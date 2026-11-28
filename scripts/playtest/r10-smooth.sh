@@ -17,6 +17,11 @@
 B="$1"; OUT="$2"; shift 2
 PARTS="${*:-load three switch low sixty hz memory}"
 LANE="${SLOT_LANE:-r10-smooth}"
+# Subsets, for a short sitting: the tiers of the three-minute runs and of the 60 fps rows, and the mountains (indices).
+THREE_DESK="${THREE_DESK:-auto low medium high ultra}"
+THREE_PHONE="${THREE_PHONE:-auto low medium high}"
+SIXTY_TIERS="${SIXTY_TIERS:-ultra high medium}"
+MOUNTAINS="${MOUNTAINS:-0 1 2 3 4 5 6 7}"
 SLOT="C:/Users/roger/OneDrive/Desktop/Ghost Sled/scripts/playtest/browser-slot.sh"
 HERE="$(cd "$(dirname "$0")" && pwd)"
 ROOT="$(cd "$HERE/../.." && pwd)"
@@ -44,16 +49,16 @@ for part in $PARTS; do
       probe load-1x "$DESK" "{ mode: 'load', throttle: 1, rounds: 3 }"
       probe load-4x-phone "$PHONE" "{ mode: 'load', throttle: 4, rounds: 3 }" ;;
     three)
-      for t in auto low medium high ultra; do probe "three-desk-$t" "$DESK" "{ mode: 'ride', tier: '$t', minutes: 3, trace: false }"; done
-      for t in auto low medium high; do probe "three-phone-$t" "$PHONE" "{ mode: 'ride', tier: '$t', minutes: 3, trace: false }"; done ;;
+      for t in $THREE_DESK; do probe "three-desk-$t" "$DESK" "{ mode: 'ride', tier: '$t', minutes: 3, trace: false }"; done
+      for t in $THREE_PHONE; do probe "three-phone-$t" "$PHONE" "{ mode: 'ride', tier: '$t', minutes: 3, trace: false }"; done ;;
     switch)
       for to in oldrun gullhaven gablefall; do probe "switch-pinecrest-$to" "$DESK" "{ mode: 'ride', saveFile: '$FX', from: 'pinecrest', to: '$to', seconds: 60, trace: false }"; done
       probe "switch-ember-sakura" "$DESK" "{ mode: 'ride', saveFile: '$FX', from: 'ember', to: 'sakura', seconds: 60, trace: false }" ;;
     low)
-      for m in 0 1 2 3 4 5 6 7; do probe "low6x-m$m" "$DESK" "{ mode: 'ride', tier: 'low', throttle: 6, extra: '&m=$m', seconds: 45, pops: false, trace: false }"; done ;;
+      for m in $MOUNTAINS; do probe "low6x-m$m" "$DESK" "{ mode: 'ride', tier: 'low', throttle: 6, extra: '&m=$m', seconds: 45, pops: false, trace: false }"; done ;;
     sixty)
-      for m in 0 1 2 3 4 5 6 7; do
-        for t in ultra high medium; do probe "sixty-$t-m$m" "$DESK" "{ mode: 'ride', tier: '$t', extra: '&m=$m', seconds: 45, pops: false, trace: false }"; done
+      for m in $MOUNTAINS; do
+        for t in $SIXTY_TIERS; do probe "sixty-$t-m$m" "$DESK" "{ mode: 'ride', tier: '$t', extra: '&m=$m', seconds: 45, pops: false, trace: false }"; done
         probe "sixty-phone-m$m" "$PHONE" "{ mode: 'ride', tier: 'auto', extra: '&debug&m=$m', seconds: 45, pops: false, trace: false }"
       done ;;
     hz)

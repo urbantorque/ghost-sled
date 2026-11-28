@@ -334,3 +334,33 @@ ghosts and the rider, the post passes) are all on its first frame. 1.5 MB needs 
 (the logo, Ride and a still first, the 3D world streamed in behind), which is a design change. I would argue for
 **2.5 MB minified (0.85 MB gzip) before the title, with "Ride works within 2 s at 4x" as the bar that matters**, since
 that one is what a player on a cheap device feels, and today it is lost after the click (below), not in the bytes.
+
+### The causes, ranked by time lost to frames over 50 ms
+
+Time lost is each frame's time beyond one 60 Hz frame (16.7 ms), summed. From the six traced runs above.
+
+| rank | cause | where it bit | time lost | the fix to aim at (P1) |
+|---|---|---|---|---|
+| 1 | **Shader compile: the new mountains' terrain variants** (`makeSnowMaterial` with `TRACK` or `STREET`: one program 5.6 to 6.1 s; Low's canvas variant of each again; the Old Run's Low sky 3.7 s) | a switch to Gablefall or the Old Run, on the title or the run's first frame | 11.5 s (Gablefall), 18.2 s (the Old Run: two compiles and a tier drop) | find what in those branches the D3D11 compiler chokes on (likely a loop it unrolls, or the mirror's taps); then compile it with `compileAsync` (KHR_parallel_shader_compile) well before it is needed, behind the veil and the title |
+| 2 | **Shader compile: the auto tier's rebuild** (`world.setQuality`: every material `needsUpdate`, then `prewarm()` compiles the whole scene at once) | every first ride on this machine: up at 10 to 21 s, down 5 to 26 s later | 1.4 to 2.1 s a first ride (two frames of 600 to 1,100 ms, then 100 to 200 ms ones) | never step up mid-run; step only behind a veil or between runs; compile the new tier with `compileAsync` before switching to it |
+| 3 | **Script: the run's first frame** (the sound engine built on the first click, 477 ms at 1x; `ride()` 93 ms; the run's chunks and first-use programs) | every first ride, every first click of a session | 0.8 to 1.0 s a first ride | build the audio engine (`Core`) on idle after the title, resume it on the click; build the run's first chunks under the title; precompile what the run's first second draws |
+| 4 | **Script compile and evaluation at boot** (the main chunk's 410 ms at 1x, inside the first frame) | the first frame | 0.6 s at 1x, about 2 s at 4x | P2's seams |
+| 5 | **Shader compile: first use** of a program the boot's prewarm did not cover (the landing ring, set-piece materials, High's extra passes) | the run's first second, a set piece's first sight | 50 to 150 ms each, a few a run | widen the prewarm to every program the mountain can draw, async |
+| 6 | **The GPU** (the main thread idle in a long frame) | High after a step up on this integrated GPU; a few 50 to 83 ms frames | under 0.1 s a run | the resolution scaler (P3) |
+
+**Not causes on this machine** (each checked in every long frame): texture uploads (98 to 112 ms over a whole
+three-minute run, in 3,800 calls, almost all the far shadow table's 23x1 `texSubImage2D`; never more than 3 ms of a
+long frame); garbage collection (never more than 20 ms of a long frame, never the largest share); audio decode (the
+5.4 MB music pack arrives as the run starts and decodes off the main thread, 0.1 ms of main-thread time a decode;
+offline renders 0.1 to 0.5 ms); asset loads mid-run (the only fetches in a run are the music pack at its start and
+the second worker's script); style and layout (at most 42 ms, in the run's first frame).
+
+**Shader programs a mountain compiles** (Pinecrest, a first visit): 89 at load and on the title (the boot's
+prewarm, then the title's chunks), 5 in the run's first 5 s, then 36 to 37 more when the auto tier steps up (the
+whole scene again, for High) and 10 when it steps down: **130 linked in a first ride, 102 to 103 alive at the end.**
+Without the tier's steps it would be about 94. After a switch: Gullhaven 13 more on the title, Gablefall 11, Sakura 9,
+the Old Run 83 (its own and then Low's whole scene).
+
+**Textures uploaded after the run starts**: none of any size outside a tier change, apart from the far shadow table
+(23x1, a few times a second), the far shadow tiles (1024x512, 22 in a run) and the label atlas rows (256 wide, 99 in
+a run). A tier change makes its targets (2048 shadow map, the MSAA and post targets at the frame's size).
