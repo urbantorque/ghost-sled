@@ -14,9 +14,14 @@ const dist = args[1] && !args[1].startsWith('--') ? args[1] : 'dist/r10-perf-map
 const opt = Object.fromEntries(args.filter((a) => a.startsWith('--')).map((a) => a.slice(2).split('=')));
 const OVER = Number(opt.over || 50);
 const raw = readFileSync(file, 'utf8');
-// (run-code prints the script's return value as JSON: a JSON string of the JSON.)
-let R = JSON.parse(raw.trim().startsWith('"') ? raw.trim() : raw.slice(raw.indexOf('{')));
-if (typeof R === 'string') R = JSON.parse(R);
+const parseOut = (raw) => {
+  // (playwright-cli may print an update banner first; run-code prints the return value as JSON, a string of JSON.)
+  const at = raw.search(/^["{]/m);
+  let v = JSON.parse(raw.slice(at < 0 ? 0 : at).trim());
+  if (typeof v === 'string') v = JSON.parse(v);
+  return v;
+};
+const R = parseOut(raw);
 const L = R.L;
 const tracePath = R.cfg.out + '.trace.json';
 const out = [];
@@ -63,7 +68,10 @@ if (existsSync(tracePath)) {
   // CPU samples (ProfileChunk), with their nodes.
   const nodes = new Map();
   const samples = [];
-  const prof = ev.filter((e) => e.pid === mpid && (e.name === 'Profile' || e.name === 'ProfileChunk')).sort((a, b) => a.ts - b.ts);
+  // (Only the main thread's profile: its Profile event is on the main thread, and its chunks carry the same id from
+  // the sampler's thread. The ghost worker profiles in the same process.)
+  const profIds = new Set(ev.filter((e) => e.name === 'Profile' && e.pid === mpid && e.tid === mtid).map((e) => e.id));
+  const prof = ev.filter((e) => e.pid === mpid && (e.name === 'Profile' || e.name === 'ProfileChunk') && profIds.has(e.id)).sort((a, b) => a.ts - b.ts);
   let st = null;
   for (const e of prof) {
     const d = e.args && e.args.data;

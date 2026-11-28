@@ -8,8 +8,9 @@ import { join } from 'node:path';
 const dir = process.argv[2];
 const read = (f) => {
   try {
-    const raw = readFileSync(join(dir, f), 'utf8').trim();
-    let v = JSON.parse(raw.startsWith('"') ? raw : raw.slice(raw.indexOf('{')));
+    const raw = readFileSync(join(dir, f), 'utf8');
+    const at = raw.search(/^["{]/m);
+    let v = JSON.parse(raw.slice(at < 0 ? 0 : at).trim());
     if (typeof v === 'string') v = JSON.parse(v);
     return v;
   } catch (e) {

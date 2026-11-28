@@ -123,3 +123,63 @@ of a module became an `import()`; from `bundle.txt`):
   High and Ultra also draw the scene at 0.7 and 0.85 of the frame under the temporal reconstruction, but never fewer
   scene pixels than CSS pixels (`renderScale`): at DPR 1 that floor makes it 1, so the reconstruction saves nothing
   on a desk at DPR 1; at DPR 2 it draws 0.7 (High).
+
+## 5. 144 and 165 Hz: what steps per frame (from the code; the virtual-clock run below)
+
+The sim cannot change with the frame rate: `FixedLoop` (loop.ts) feeds real time into whole 1/60 s ticks and the
+render interpolates between the last two (`lerpSnap`, app.ts frameRun); the input is sampled once a tick. So the
+sim's state at a tick, the clock at the line and the score are the same at any rate by construction (checked below).
+What the code steps per frame rather than per second, in render, audio and UI:
+
+- **The lens's speed blur** (`postfx/lens.ts` render, High and Ultra): the blur is the motion since the last frame,
+  scaled to a 60 Hz shutter only when a frame is long (`min(1, (1/60)/dt)`). A short frame is never scaled up, so at
+  144 Hz the streaks are 60/144 = 0.42 of their 60 Hz length, and at 165 Hz 0.36. The look at speed changes on a fast
+  screen. Fix: scale by `(1/60)/dt` both ways (a fixed shutter), capped where the reprojection breaks.
+- **The weather's gust** (`particles.ts follow`): `uGust += (target - uGust) * 0.08` a frame. It eases 2.4 times faster
+  at 144 Hz. Seen only when reduced motion is switched (the target is 0 or 1), so it is a fade's speed, not a look.
+- **The trail's ribbons** (`trailforms.ts tickRibbons`, the ribbon trail): `ribbonK += (k0 - ribbonK) * 0.08` a frame:
+  the ribbons fold and unfold 2.4 times faster at 144 Hz (their length with speed, and at a stop).
+- **The temporal reconstruction's history** (`postfx/taa.ts`): a fixed blend a frame, as every TAA is. At 144 Hz a
+  moving edge's trail is shorter in time. Standard, and not a fault.
+- **The auto tier** (quality.ts) is time-based (windows in seconds, a 21 ms long frame), so a 144 Hz screen never reads
+  as judder; its headroom rule (6.5 ms of work) is close to a 144 Hz frame's whole budget (6.9 ms), so a step up on a
+  fast screen can leave it just under 144 without ever stepping back down. Not an equality fault.
+- **Everything else read is per second**: particle emission by accumulators (`driftAcc`, `fAcc`, `sAcc`, the
+  fireworks' `emberAcc`), the camera's springs (`camera.ts update(t, dt)`), the rider's springs in substeps of at most
+  1/60 s, life's flocks, the HUD's beat (`pagebeat.ts`, 48 ms on the frame's timestamp), the results' counts
+  (`fx.ts`, read off the animation's own clock), every Web Animation and CSS transition. The music runs on the audio
+  clock, not the frame.
+- Dev only, not shipped: the `?fps` overlay refreshes every 15 frames.
+
+## 1. Every frame over 50 ms, with its cause
+
+`r10-smooth.js` ride mode on the release build, a first visit (no cache, no music cache, no save), the tier the game
+picks (no switch), the title held 2 s, Ride clicked, then the safe-line pilot with a small pop every 4 s, to the line.
+Digest: `r10-smooth-digest.mjs` (the ledger joined to the trace). Files: `shots/r10/perf/ride/desk-first.{json,md,
+trace.json}` and `phone-first.*`.
+
+### The desk, 1280x720, DPR 1 (the game picked Medium)
+
+A whole first run on Pinecrest, 3 min 5 s to the line (10,899 run frames): median 16.7 ms, p95 16.8, p99 33.2, max
+1,100. **12 frames over 50 ms in the run, 7 over 100.** Draw calls 95 a frame (median, every pass), 99 at p90.
+
+| frame | ms | when (run s, metre) | what the player was doing | cause | the parts (ms) |
+|---|---|---|---|---|---|
+| 130 | 800 | 0.0 s, 2 m | clicked Ride: the run's first frame | the audio engine built on the click, then first-use shaders | the click's `pointerdown` handler 477 ms (LoAF; `AudioEngine.create`: the context, the synth graph, its periodic waves), `ride()` 93 ms, the frame 212 ms; script 588, shader 158 (2 links), style and layout 42, GC 10 |
+| 131 | 150 | 0.1 s, 3 m | first metres | first-use shaders, the run's chunks | script 79, shader 57 (2 links), layout 13 |
+| 132 | 133 | 0.2 s, 5 m | first metres | chunk building (geometry merges, flora) | script 116 (`mergeVertices`, `convertBufferAttribute`, `flora.ts part`) |
+| 199 | 50 | 1.5 s, 26 m | riding | chunk building | script 48 (`mergeAttributes` 21%) |
+| 910 | 83 | 13.6 s, 350 m | riding | a program's first use, waiting on its compile | shader 48 (three's `onFirstUse`: the link status query blocks until the GPU process has compiled), idle 20 |
+| 1383 | 1,100 | 21.3 s, 541 m | riding | **the auto tier stepped up, Medium to High** | shader 1,028 (20 links: `setQuality` marks every material and `prewarm()` compiles them all at once), script 58; High's targets made (2048 shadow map, 1280x720 MSAA targets) |
+| 1403 | 767 | 21.8 s, 553 m | riding | High's programs on first use | shader 752 (2 links, the rest `onFirstUse` waits) |
+| 1445 | 150 | 22.8 s, 584 m | riding | more of High's programs | shader 128 |
+| 1476 | 50 | 23.5 s, 604 m | riding | the GPU (High is too much here) | main thread idle 45 of 50 |
+| 1522 | 50 | 24.5 s, 637 m | riding | the GPU | idle 45 |
+| 1603 | 117 | 26.3 s, 704 m | riding | **the auto tier stepped back down, High to Medium** | shader 77 (10 links), script 31; a 1024 shadow map again |
+| 1670 | 50 | 27.6 s, 752 m | riding | a program's first use after the step | shader 46 |
+
+Outside the run: the first frame (633 ms: the main chunk's evaluation 410 ms, the boot's prewarm compile 166 ms) and
+a 117 ms title frame (the title's terrain chunks and 6 programs).
+
+**The rest of the run, 752 m to the line (2 min 37 s), had no frame over 50 ms.** Every hitch in a first ride on
+this desk falls in its first second or in the auto tier's two steps.

@@ -10,8 +10,9 @@ import { SourceMapConsumer } from 'source-map-js';
 
 const file = process.argv[2];
 const dist = process.argv[3] || 'dist/r10-perf-map';
-let raw = readFileSync(file, 'utf8').trim();
-let C = JSON.parse(raw.startsWith('"') ? raw : raw.slice(raw.indexOf('{')));
+const raw = readFileSync(file, 'utf8');
+const at = raw.search(/^["{]/m);
+let C = JSON.parse(raw.slice(at < 0 ? 0 : at).trim());
 if (typeof C === 'string') C = JSON.parse(C);
 const norm = (s) => (s || '(unmapped)').replace(/^(\.\.\/)+/, '').replace(/^.*node_modules\//, 'node_modules/');
 const kb = (n) => +(n / 1024).toFixed(1);

@@ -308,7 +308,8 @@ async (page) => {
     await page.waitForTimeout(1500);
     await page.goto('about:blank');
   };
-  const traceCats = ['devtools.timeline', 'disabled-by-default-devtools.timeline', 'toplevel', 'v8', 'v8.execute', 'blink.user_timing', 'disabled-by-default-v8.gc', 'disabled-by-default-v8.cpu_profiler', 'loading'];
+  // (Tasks, script, GC, style and layout, the marks, CPU samples, loading: toplevel, v8 and the GC detail tripled the file.)
+  const traceCats = ['devtools.timeline', 'disabled-by-default-devtools.timeline', 'blink.user_timing', 'disabled-by-default-v8.cpu_profiler', 'loading'];
   const browser = page.context().browser();
   const summary = (L) => {
     const run = L.dts.filter((_, i) => L.ph[i] === 1);
