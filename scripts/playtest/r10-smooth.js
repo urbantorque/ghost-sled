@@ -42,7 +42,8 @@ async (page) => {
       runs: 20,
       switchEvery: 7,
       hz: [60, 144, 165],
-      zs: [200, 600, 1200, 2000, 3000, 4000],
+      zs: [300, 900, 1500],
+      toLine: false,
       m: 0,
       demo: 0,
       shots: false,
@@ -64,6 +65,7 @@ async (page) => {
       t0: performance.now(),
       dts: [],
       ph: [],
+      dc: [],
       long: [],
       acc: {},
       n: {},
@@ -249,6 +251,8 @@ async (page) => {
       const w = where();
       L.dts.push(+dt.toFixed(2));
       L.ph.push(w.ph === 'run' ? 1 : w.ph === 'title' ? 2 : w.ph === 'results' ? 3 : w.ph === 'crashed' || w.ph === 'finished' ? 4 : 0);
+      // (GL draw calls in the frame just drawn, every pass: the scene, shadows, mirrors, post.)
+      L.dc.push(L.draws);
       if (dt > 33 && L.long.length < 3000) {
         const acc = {};
         for (const k of CATS) if (L.n[k]) acc[k] = [+L.acc[k].toFixed(1), L.n[k]];
@@ -262,13 +266,17 @@ async (page) => {
   };
 
   const fresh = async () => {
-    // A first visit: no cache (no V8 code cache either), no save, no album frames.
+    // A first visit: no cache (no V8 code cache either), no music packs, no save, no album frames.
     await cdp.send('Network.enable').catch(() => {});
     await cdp.send('Network.clearBrowserCache').catch(() => {});
     await page.goto(c.base + '?platform=mock', { timeout: 120000 }).catch(() => {});
     await page.evaluate(async () => {
       try {
         localStorage.clear();
+      } catch {}
+      // (The music packs live in the Cache API, gs-music-1, apart from the HTTP cache.)
+      try {
+        for (const k of await caches.keys()) await caches.delete(k);
       } catch {}
       try {
         const dbs = (await indexedDB.databases?.()) || [];
@@ -581,6 +589,7 @@ async (page) => {
           const s = run.sim.s;
           const cam = g.world.cam.camera;
           const pc = g.world.particles;
+          const lay = (l) => (l && typeof l.n === 'number' ? l.n : null);
           const hud = document.querySelector('.gs-hud') || document.body;
           return {
             z,
@@ -593,15 +602,17 @@ async (page) => {
             frames: vc.frames,
             cam: [cam.position.x, cam.position.y, cam.position.z].map((v) => +v.toFixed(3)),
             fov: +cam.fov.toFixed(3),
-            particles: pc && typeof pc.live === 'function' ? pc.live() : pc && pc.count != null ? pc.count : null,
+            // (Frame-rate tells: live particles in each layer, the trail ribbons' eased length, the weather's gust.)
+            particles: pc ? [lay(pc.powder), lay(pc.glow)] : null,
+            ribbonK: g.world.trailForms && typeof g.world.trailForms.ribbonK === 'number' ? +g.world.trailForms.ribbonK.toFixed(4) : null,
             hud: (hud.innerText || '').replace(/\s+/g, ' ').slice(0, 240),
           };
         }, [z, hz]);
         rows.push(r);
         if (r.end) break;
       }
-      // On to the line: the clock it shows and the sim's at the finish.
-      const fin = await page.evaluate((hz) => {
+      // On to the line (with toLine): the clock it shows and the sim's at the finish.
+      const fin = !c.toLine ? null : await page.evaluate((hz) => {
         const g = window.__gs;
         const vc = window.__vc;
         for (let i = 0; i < 60 * 900 && g.phase === 'run'; i++) vc.step(1000 / hz);

@@ -57,8 +57,8 @@ for part in $PARTS; do
         probe "sixty-phone-m$m" "$PHONE" "{ mode: 'ride', tier: 'auto', extra: '&debug&m=$m', seconds: 45, pops: false, trace: false }"
       done ;;
     hz)
-      probe hz-m0 "$DESK" "{ mode: 'hz', tier: 'high', m: 0, demo: 0 }"
-      probe hz-m7 "$DESK" "{ mode: 'hz', tier: 'high', m: 7, demo: 0 }" ;;
+      probe hz-m0 "$DESK" "{ mode: 'hz', tier: 'medium', m: 0, demo: 0 }"
+      probe hz-m7 "$DESK" "{ mode: 'hz', tier: 'medium', m: 7, demo: 0 }" ;;
     memory)
       probe memory "$DESK" "{ mode: 'memory', saveFile: '$FX', from: 'pinecrest', runs: 20, seconds: 20, switchEvery: 7 }" ;;
   esac

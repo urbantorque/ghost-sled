@@ -93,3 +93,33 @@ of a module became an `import()`; from `bundle.txt`):
 | src/render/verbworld.ts | 19.2 | 2 | the four older mountains' verbs |
 
 (More below once the coverage run says which of these the title runs.)
+
+## 4. The auto tier (from the code; watched below)
+
+`src/game/quality.ts`, wired in `app.ts` (constructor and `frame`) and `world.ts setQuality`.
+
+- **The first guess is from the device, never from timing.** `guessTier()`: Low when `deviceMemory` is 2 GB or less,
+  2 cores or fewer, or a software GPU; Medium on a touch screen (`pointer: coarse`), 4 GB or less, 4 cores or fewer, or
+  any GPU named Intel, Mali, Adreno or PowerVR; High otherwise. A CPU throttle changes none of this, so a throttled run
+  starts where an unthrottled one does. On this laptop (Intel Arc 130V, 8 threads, `deviceMemory` 8): **Medium**.
+  A phone-sized window is not a phone: the size plays no part, touch does (the phone config has touch, so Medium).
+- **The ceiling.** `autoCeiling()`: Ultra only for a GPU named as discrete (RTX, GTX 10 and 16 and up, Radeon RX, Arc
+  A or B). "Arc 130V" is integrated, so the ceiling here is High.
+- **Stepping down.** After 1.5 s of warm-up (1.2 s after any change), once 1.5 s of frames are in: a median over the
+  last 1.5 s above 19.5 ms steps down one tier at once. Judder also steps down: more than 15% of frames over 21 ms in a
+  full 4 s window. Frames over 100 ms and frames while the tab is hidden are ignored (a hitch never counts). So a
+  slow device goes Medium to Low in about 3 s, High to Low in about 5.7 s. A tier left for running long is never
+  stepped back up to that session.
+- **Stepping up.** In a full 4 s window with 2% or fewer frames over 21 ms and the frame's own main-thread work under
+  6.5 ms at the 90th percentile, held for 6 s (12 s into Ultra): one tier up, at most twice a session. **The
+  controller runs in every phase, the run included**, so it can step up mid-run. P3's "never up mid-run" is not true
+  today.
+- **What a change costs.** `world.setQuality` sets the pixel ratio, shadows, MSAA, passes, every system's detail,
+  then marks every material in the scene `needsUpdate` and calls `prewarm()`, which is `renderer.compile(scene,
+  camera)`: a synchronous compile of every program in the scene. Every step, down or up, is a rebuild hitch on the
+  frame it happens (measured below).
+- **Pixel ratio by tier** (`qualityFor`): Low `clamp(dpr, 0.75, 1)`, Medium `min(dpr, 1.5)`, High and Ultra
+  `min(dpr, 2)`. On a desk at DPR 1 every tier draws at 1. On the phone config (DPR 2): Low 1, Medium 1.5, High 2.
+  High and Ultra also draw the scene at 0.7 and 0.85 of the frame under the temporal reconstruction, but never fewer
+  scene pixels than CSS pixels (`renderScale`): at DPR 1 that floor makes it 1, so the reconstruction saves nothing
+  on a desk at DPR 1; at DPR 2 it draws 0.7 (High).
