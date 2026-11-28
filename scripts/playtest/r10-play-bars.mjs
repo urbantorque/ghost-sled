@@ -39,13 +39,21 @@ const pct = (a, b) => (b ? Math.round((100 * a) / b) : 0);
 // ---------------------------------------------------------------- the HUD and the cards (rides)
 // A unit row: [key, text, x, y, w, h, minPx, maxPx, opacity, cls].
 const CARD_KEYS = new Set(['banner', 'reveal', 'fx', 'hint', 'callout']);
-const ALWAYS_SHARE = 0.95;
+// On screen in 80% or more of a ride's samples: a banner docked over the race row fades the place and rival pills
+// for its seconds, so a pill that is there whenever nothing covers it reads about 85%.
+const ALWAYS_SHARE = 0.8;
 const SETTLE_MS = 2500;
 const rides = [];
-for (const j of jobs) for (const r of j.runs || []) if (r.samples && r.samples.length) rides.push({ form: j.tag, part: j.part, run: r });
+for (const j of jobs)
+  for (const r of j.runs || [])
+    if (r.samples && r.samples.length) {
+      // (The avalanche mirror's box is in the layout all run; it is drawn only with its meter, in a chase.)
+      for (const row of r.samples) if (!row.u.some((u) => u[0] === 'avMeter')) row.u = row.u.filter((u) => u[0] !== 'avMirror');
+      rides.push({ form: j.tag, part: j.part, run: r });
+    }
 
 say('== HUD: what is always on screen (bar: at most four, position and time first)');
-say('   Reads: DOM units present in 95% or more of the ride\'s samples after its first 2.5 s. Cannot read: canvas labels.');
+say('   Reads: DOM units on screen in 80% or more of the ride\'s samples after its first 2.5 s. Cannot read: canvas labels.');
 out.bars.hud = [];
 for (const { form, part, run } of rides) {
   const s = run.samples.filter((x) => x.ph === 'run' && x.t >= SETTLE_MS);
@@ -61,8 +69,10 @@ for (const { form, part, run } of rides) {
   }
   const lead = Object.entries(big).sort((a, b) => b[1] - a[1]).map(([k, v]) => `${k} ${v}px`);
   const first = ['place', 'clock'].every((k) => always.includes(k)) && Object.entries(big).filter(([k]) => k !== 'place' && k !== 'clock').every(([, v]) => v <= Math.min(big.place || 0, big.clock || 0));
-  out.bars.hud.push({ form, part, run: run.n, always, n: always.length, lead, first });
+  const shares = [...seen].filter(([, n]) => n / s.length >= 0.3).sort((a, b) => b[1] - a[1]).map(([k, n]) => `${k} ${pct(n, s.length)}%`);
+  out.bars.hud.push({ form, part, run: run.n, always, n: always.length, lead, first, shares });
   say(`   ${form} ${part} run ${run.n}: ${always.length} always on [${always.join(', ')}]; by type size: ${lead.join(', ')}; position and time first: ${first ? 'yes' : 'no'}`);
+  say(`      on screen: ${shares.join(', ')}`);
 }
 
 say('\n== HUD: what shows at once mid-run, and how long each transient stays (bar: gone within 2 s; one card at a time)');

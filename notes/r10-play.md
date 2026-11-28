@@ -59,8 +59,54 @@ What the layout keys on (code):
 
 ## 2. The HUD
 
-Status: version 1, from the code (`src/ui/hud.ts`, `style.css`). The captures add where each sits at each size, how
-long each stays and what shows at once; version 2 replaces this table when they land.
+Status: version 2. The measured table is from the captures at 907x510 (script, and the frames looked at); the table
+after it is version 1, from the code, for what triggers each element. 800x450 and the other sizes are added as they
+land.
+
+### What the captures saw at 907x510 (High, the dev server, CrazyGames' local SDK)
+
+The rides (pilots in the script's header): run 1 is a fresh save's first ride, the pinned rider and the responder,
+ridden to the line (2:29.9, 6th of 6; 748 samples); runs 2 to 5 are 35 s each of the pool's replay (run 2 a second
+first ride, as the save did not carry over the reload; runs 3 to 5 where the results' primary sent it: the Daily, then
+two duels); mid-5, mid-20 and mid-50 are 30 s each of the replay on those fixtures. "On screen" is the share of a ride's 200 ms
+samples with the element drawn (opacity 0.15 or more).
+
+| Element | Box at 907x510 (x, y, w, h) | Type (px) | On screen: first ride / runs 2-5 / mid-50 | Words seen |
+| --- | --- | --- | --- | --- |
+| Score | 12, 12, 40 to 70, 37 | 39.2 | 100% / 100% / 100% | a bare figure |
+| Clock | 12, 51, 69, 25 | 22.4 | 100% | "0:09.3" |
+| Distance | 90, 54, 38, 20 | 16.8 | 100% | "278 m" |
+| Stage line | 12, 79, 132, 13 | **11** | 100% | "Stage 1 of 3" |
+| Lantern | 739, 12, 104, 44 | **10.1** (the "E") | 100% | "E" |
+| Pause | 851, 12, 44, 44 | icon | 100% | none |
+| Place pill | 309, 12, 89, 36 | 12 to 37.8 | 68% / 58 to 72% / 90% | "6th of 6"; hidden under a banner |
+| Rival pill | 403, 12, 195, 36 | 11 to 15.4 | 68% / 59 to 73% / 91% | "Juno Vale 8 m behind", "Chase Old Wren", "Passed Juno Vale", "Old Wren passed you", "Duel Your best neck and neck", "Slung past Old Wren", "Triple pass Pip Thistle" |
+| Combo meter | 389 to 424, 53, 60 to 130, 24 | 19.6 to 24.5 | 100% / 43 to 47% / 25% | "+510", "+5,695 x3" |
+| Combo bar | 399, 81, 109, 6 | none | 100% / 46% / 28% | none |
+| Stake | 400, 89 to 104, 98 to 106, 17 | **11** to 15 | 86% / 19 to 47% / 25% | "17,085 at stake" |
+| Callout line | 49 to 365, 106 to 110, up to 810, 26 | 16 to 21 | 19% / 23 to 31% / 20% | "Slingshot +98", "1 km", "Showdown: Old Wren", "Survived Tumbler's Gate", "Guardian Wisp: a wisp takes the first hit", "Stone Lantern: a ward costs half a lantern", "Whisker", "Sketchy", "Best combo pace", "Wipeout. 2 left" |
+| Slipstream pill | 467, 418, 165, 34 | 11.2 | 14% / rare / rare | "Slipstream" |
+| Get-up pips | 152, 81, 35, 9 | none | 0 / 0 / 37% (from the first wipeout) | none |
+
+Counts (script, `r10-play-bars.mjs`):
+
+- **Always on screen** (80% or more of the ride): **six on every ride** (score, clock, distance, stage line, lantern,
+  pause), **eight once the field is settled** (the place and rival pills join at mid-5 and up, and on the first ride
+  whenever no banner covers them). On the pinned first ride the combo meter and stake were up 86 to 100% as well:
+  the safe line collects wisps and slings without a break, so a combo runs all ride. The bar is four, position and
+  time first. **Today: 6 to 8, and the score leads**: the score's type is 39.2 px, the place numeral 37.8, the clock
+  22.4.
+- **Busiest moment:** 13 to 15 DOM elements at once in every ride (the six, the two pills, the combo meter, bar and
+  stake, a callout, a stamp or two, a lesson). The first ride's busiest, at 29.9 s: score, clock, distance, stage,
+  lantern, pause, "3rd of 6", "Slung past Old Wren", "+1,068 x4", the bar, "4,272 at stake", "Slingshot +98" and the
+  drift lesson ("Space + A D Hold while turning to drift"). Riders' name tags and the edge chip come on top, in the
+  canvas.
+- The frame `cg907-run1-21s.png` shows a first ride 21 s in: a set piece's card over the race row ("THE FIRST DROP /
+  Missed a ring"), "+750 x2" and "1,500 AT STAKE", "SLINGSHOT +200", a rider's edge chip, and the dash lesson at the
+  bottom. Four things to read in the top centre, one at the bottom.
+
+Type under 12 px on the HUD at 907x510 (800x450 has the same 14 px unit; its figures follow): the stage line (11),
+the lantern's "E" (10.1), the stake's "at stake" (11), the rival pill's gap word (11), the slipstream pill (11.2).
 
 Corners, as built (`hud.ts:776-1025`): top left the score block; top right the lantern and pause; top centre the race
 row, the combo meter and the callout line; bottom centre the drift and slipstream pills; the avalanche unit top right
@@ -92,8 +138,28 @@ the score, clock and distance are drawn there too.
 
 ## 3. The cards
 
-Status: version 1, from the code (`notices.ts`, `fx.ts`, `beatsui.ts`, `reveal.ts`, `hint.ts`); version 2 adds what
-the captures saw.
+Status: version 2: what the captures saw at 907x510 first, then version 1 from the code (`notices.ts`, `fx.ts`,
+`beatsui.ts`, `reveal.ts`, `hint.ts`) for what triggers each.
+
+### What the captures saw at 907x510
+
+| Card | Box at 907x510 | Type (px) | On screen: first ride / runs 2-5 / mid-50 | Longest stay seen | Words seen |
+| --- | --- | --- | --- | --- | --- |
+| Banner (the band over the race row) | 247 to 332, 6 to 12, 244 to 413, 35 to 55 | 11.8 to 20.3 | 32% / 26 to 39% / 7% | **19 s** (a set piece's chip, "Old Town: Stomp 0 of 3") | "Old Town / Pop and stomp your landings, one after another", then "Stomp 0 of 3", then "0 of 3 stomped"; "Mirror Lake / Slide both ways across the ice", "Slide 0 of 2", "No slide held"; "Timberline Glades 0:48.3 / 0.1 s ahead of Old Wren" (a stage line); "Mission done: Ride 800 m in one run / +25 gifts"; "The First Drop / Pop off the lip and fly the high rings"; "Frostfang Glacier unlocked / Ride it from the title"; "Duel: Bram Oakhollow / Finish ahead of 2:23.6 on Pinecrest" |
+| Landing stamp, cash-in | 431 to 436, 169 to 220, 368, 98 | 14 to 34 | 0 / 20 to 25% / 27% | 1.8 s | "Perfect landing / Stomp +1,400 New Crane Fold +2,743 · New Late Crosswind +683", "Double stomp / Perfect +304 · New Spin 180 +315", "Massive +21,468", "New best combo +23,163" |
+| Lesson | 283 to 342, 456 to 459, 223 to 341, 42 | 11.2 to 14.3 | 13% / 22 to 81% / 7% | 6 s | section 4 |
+| Callout line | see section 2 | 16 to 21 | 19% / 23 to 31% / 20% | 1.4 s | see section 2 |
+
+Counts (script):
+
+- **Cards of different kinds on screen at once** (a banner, a stamp or cash-in, a lesson, a callout): on the first
+  ride, 0 in 50% of samples, 1 in 38%, 2 in 11%, 3 in 1%. In runs 2 to 5: up to 3 in every run and 4 once; two or more
+  in 23 to 56% of samples. **The bar is one at a time. Today: up to 3 on a first ride, up to 4 by run 5.**
+- **Transients that stay over 2 s:** on the first ride 32 of 151 (the set piece's chip holds the band while its verb
+  plays, up to 19 s; a lesson up to 6 s; the slipstream pill up to 3.6 s; the stake for as long as a combo runs, 21 s).
+  In runs 2 to 5, 20 to 27 a run. Only the callout line and the stamps keep under 2 s every time (1.4 and 1.8 s).
+- The band covers the place and rival pills while it is up (`notices.ts:9-12`), so on the first ride the race row is
+  hidden for a third of the ride.
 
 Rules today: one banner at a time on the band over the race row, in a priority queue (an event's telegraph, then a
 finale, then a celebration, then a caution, then info; `notices.ts:60-68`); a banner on stage is cut short when
@@ -122,9 +188,82 @@ and the band are separate layers, so they can all be up at once.
 | A lesson | `.gs-hintlayer`, bottom | section 4 | at least 1.6 s; steer up to 8 s; until done | "Steer" (A D or arrows), "Hold, release at the lip" (Space), touch zones |
 | Thumb rings | `.gs-touch` | a finger down on touch | while held | none |
 
-## 4. The teaching (pending captures)
+## 4. The teaching
 
-## 5. The first results, and every screen at the four sizes (pending captures)
+Status: code (`src/game/hints.ts`, `src/ui/hint.ts`) and the captures at 907x510; touch from 800x450 follows.
+
+**The rules (code).** One lesson at a time, at the bottom, chosen each frame by `HintCoach.want()` (`hints.ts:154-215`):
+steer at once on a first ride (up 8 s at most, back only to a rider off the corridor who has never steered); the
+lip ("Hold, release at the lip") with a kicker ahead, up to three a run; "Release to pop" only while the button is
+already held on the snow; the landing ring ("Tap as the ring closes") 1.2 s before touchdown on a real flight once the
+lip has been taught or after 450 m; drift after 6 s and, on a first ride, past 800 m; spin and flip on long flights
+once the ring has shown; dash the first time a lantern is lit; slipstream after 20 s with a rider 2 to 25 m ahead.
+Each goes once the player does it (the save counts it); a lesson shown in two runs and never taken up is not shown
+again (the ring four). Nothing pauses the game. Settings has a switch for the lessons. **"Hold to crouch" is written
+(`hint.ts:17`) but never asked for.** There is no lesson before the run, no lesson for the combo, the stake or the
+race pills.
+
+**Glyphs.** Keys on a keyboard (A, D or the arrows; Space; E), a mouse's glyphs once the mouse has moved ("Move to
+steer", "Move in the air to spin", "Right click to dash, or keep it as a ward"), a pad's (the stick, A, X), and on a
+touch screen the two input zones drawn along the bottom with their words ("Drag to steer", "Hold to drift", "Hold,
+release at the lip"). The glyphs follow the last input used. On a desk the captures moved the mouse to press Run
+Again, and from run 3 every lesson was in the mouse's words: a desk player who plays with the mouse is taught the
+mouse, and one who clicks with the mouse and steers with keys sees the glyphs change between lessons.
+
+**The first ride at 907x510** (fresh save; the pinned rider with the responder; keyboard glyphs):
+
+| At | Lesson | Up for | Words |
+| --- | --- | --- | --- |
+| 0.4 s | steer | 1.3 s (the responder steered) | keycaps A, D, or the arrows: "Steer" |
+| 8.5 to 13.5 s | the landing ring, six times | 0.8 s each | Space: "Tap as the ring closes" |
+| 16.2 s | spin | | A, D or the arrows: "Steer in the air to spin" |
+| 19.7 s, 21.5 s | dash | 1.6 s, 3.2 s | E: "Dash: spend a lantern, or keep it as a ward" |
+| 26.7 s | drift | 4.8 s | Space + A D: "Hold while turning to drift" |
+
+The ring is asked for six times in the first 14 s, before the player has been asked to pop: the pinned rider hops
+off the course's rollers, and the coach counts those as flights once 450 m are ridden. "Hold, release at the lip"
+showed for 0.6 s in the whole ride. "Release to pop" never showed: it waits for the button to be held.
+
+**Runs 2 to 5** (the replay, the same save): "Release to pop" at 1.5 s of run 2, the lip at 8.9 s, the ring, spin,
+dash and drift again until each was done; by run 4 the new lesson is the slipstream ("Tuck in behind a ghost", from
+20 s). Lessons were up 22 to 81% of each 35 s ride.
+
+**Against the bar** (steer, pop and crouch within 20 s, on the snow, keyboard and touch glyphs, skippable, never
+blocking): steer, yes (0.4 s). Pop, no: a first ride never asks for a pop by itself; the lip lesson needs a kicker,
+and the first ride's first ask in the first 20 s was the landing ring. Crouch, no: never asked. Keyboard and touch
+glyphs: yes, one or the other by the last input, never both. Skippable and never blocking: yes (a lesson never
+pauses, and Settings turns them off).
+
+## 5. The first results, and every screen at the four sizes
+
+### The first results (907x510; seen, frames `cg907-run1-results.png` and `cg907-run1-details.png`)
+
+A real first finish: the pinned rider rode the whole of Pinecrest, 2:29.9, 6th of 6.
+
+- **First view, 35 words:** "6th of 6", "Across the line 2:29.9", the fact "Your first finish here"; the reward card
+  "Reached Rider Rank 1 / A second charm gate" with the rank's bar and "+66 gifts"; the primary **"Today's Daily /
+  Keeps your flame lit"** with its Space key; then Home, Photo, **Watch Ad: Double Gifts** and Details. Five
+  controls; the four under the primary are 44 px high.
+- **What it names, and what the player had met before it** (the title's words and every word the first ride's HUD and
+  cards showed; script): Rider Rank, charm gate, gifts, the Daily, the flame and an ad. Met before: gifts only (a
+  mission's banner, "+25 gifts", mid-ride). Not met: Rider Rank, charm gate, the Daily, the flame.
+- **Where the primary sends a new player.** The captures pressed it each time, as a new player would. After the
+  first ride: Today's Daily. After the Daily: "Next Duel: Bram Oakhollow / On Pinecrest". After that duel: the next
+  duel (Old Wren), then the next (Juno Vale), with "Old Wren beaten. 2 of 12 down." on the card: The Twelve by run 5.
+  The reward cards named "New mountain / Frostfang Glacier" (run 3) and "New mountain / Ember Peak" (run 5), with
+  Rider Rank's bar. At no point was the primary "Run Again".
+- **Details, 54 words:** the race (six rows), "“Got them all.” Juno Vale", "0.2 s from KestrelHailstone and Rank 50."
+  (a ladder's rung, never met), "You lost 12.4 s to Old Wren in Stage 3.", and the primary again.
+- At 907x510 the run 3 results' primary is cut: "NEXT DUEL: BRAM OAK..." with an ellipsis, its words running under
+  the Space keycap (`cg907-run3-results.png`). The results card is otherwise whole at this size.
+
+**Against the bar** (the first finish's one button is Run Again or the obvious next goal, never a system the player has
+not met; a reward card names what the player knows): **no**. The button is the Daily and the flame, neither met; the
+card is Rider Rank and a charm gate, neither met; four secondary buttons, one an ad.
+
+A note on the captures: on the dev server the save did not survive a reload (the second page opened on a first visit
+again, so "run 2" was a second first ride, by the replay). The dev server keeps the save in CrazyGames' local SDK's
+data module; whether its local mode keeps data across reloads is being checked in the next batch.
 
 ## 6. Escape
 

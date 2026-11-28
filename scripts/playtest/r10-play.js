@@ -101,24 +101,28 @@ async (page) => {
       const r = rs.reduce((a, b) => ({ left: Math.min(a.left, b.left), top: Math.min(a.top, b.top), right: Math.max(a.right, b.right), bottom: Math.max(a.bottom, b.bottom) }), { left: 1e9, top: 1e9, right: -1e9, bottom: -1e9 });
       r.width = r.right - r.left;
       r.height = r.bottom - r.top;
-      if (el.closest('[class*=logo]')) continue;
+      if (el.closest('[class*=logo]') || el.closest('.gs-place-nwrap')) continue;
       const k = kept(el, r);
       if (k <= 0.02) continue;
-      const kh = kept(el, r, true);
+      let kh = kept(el, r, true);
+      // (A row at a sheet's foot, under a scroller, is the scroller's fold behind the sheet's own edge.)
+      if (kh < 0.97 && r.bottom > vh - 40) { for (let e = el.parentElement; e && e !== document.body; e = e.parentElement) { const cs = getComputedStyle(e); if (/(auto|scroll)/.test(cs.overflowY) && e.scrollHeight > e.clientHeight + 2) { kh = 1; break; } } }
       const cs = getComputedStyle(el);
       // Cut: an ellipsis or clip on the element itself, or a part of the words outside a clip or the viewport.
       const own = (cs.overflowX !== 'visible' || cs.textOverflow === 'ellipsis') && el.scrollWidth > el.clientWidth + 1;
-      texts.push({ t: t.slice(0, 90), x: Math.round(r.left), y: Math.round(r.top), w: Math.round(r.width), h: Math.round(r.height), px: Math.round(parseFloat(cs.fontSize) * 10) / 10, cut: own || kh < 0.97, fold: k < 0.97 && kh >= 0.97, el });
+      texts.push({ k, t: t.slice(0, 90), x: Math.round(r.left), y: Math.round(r.top), w: Math.round(r.width), h: Math.round(r.height), px: Math.round(parseFloat(cs.fontSize) * 10) / 10, cut: own || kh < 0.97, fold: k < 0.97 && kh >= 0.97, el });
     }
     // Overlap: two runs of words from different blocks whose boxes cross by more than a fifth of the smaller.
     const overlaps = [];
     for (let i = 0; i < texts.length; i++)
       for (let j = i + 1; j < texts.length; j++) {
         const a = texts[i], b = texts[j];
-        if (a.el === b.el || a.el.contains(b.el) || b.el.contains(a.el)) continue;
+        if (a.el === b.el || a.el.contains(b.el) || b.el.contains(a.el) || a.k < 0.5 || b.k < 0.5) continue;
         const w = Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x);
         const hh = Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y);
         if (w <= 1 || hh <= 1) continue;
+        // (Two lines whose line boxes touch, the ink apart: a vertical overlap of a third of the smaller or less.)
+        if (hh <= 0.35 * Math.min(a.h, b.h)) continue;
         if (w * hh > 0.2 * Math.min(a.w * a.h, b.w * b.h)) overlaps.push([a.t.slice(0, 40), b.t.slice(0, 40), Math.round(w), Math.round(hh)]);
         if (overlaps.length > 40) break;
       }
@@ -146,7 +150,7 @@ async (page) => {
       vw,
       vh,
       words: texts.reduce((n, x) => n + x.t.split(/\s+/).filter(Boolean).length, 0),
-      texts: texts.map(({ el, ...x }) => x),
+      texts: texts.map(({ el, k, ...x }) => x),
       small: texts.filter((x) => x.px < 12).map((x) => [x.t.slice(0, 40), x.px]),
       fold: texts.filter((x) => x.fold).map((x) => x.t.slice(0, 40)),
       cut: texts.filter((x) => x.cut).map((x) => [x.t.slice(0, 50), x.x, x.y, x.w, x.h]),
@@ -459,9 +463,12 @@ async (page) => {
     report.timings.again1 = await runAgain();
     await page.waitForTimeout(1500);
     await shoot('run2-start-after-again');
+    // (Where the save lives on this page, before and after a reload: the dev server runs on CrazyGames' local SDK.)
+    report.saveBefore = await page.evaluate(() => { const k = 'ghostsled.save.v1'; let sdk = null; try { const v = window.CrazyGames && window.CrazyGames.SDK && window.CrazyGames.SDK.data.getItem(k); sdk = v ? v.length : 0; } catch (e) { sdk = 'error'; } const ls = Object.keys(localStorage).map((x) => `${x}:${(localStorage.getItem(x) || '').length}`); return { kind: window.__gs.platform.kind, runs: window.__gs.save.data.runs, sdk, ls }; }).catch((e) => String(e).slice(0, 120));
     await page.goto(`${c.base}?debug&tier=${c.tier}&demo=${c.demo}${c.q}`, { waitUntil: 'domcontentloaded', timeout: 90000 });
     await phase('title', 90000);
     await page.waitForTimeout(2500);
+    report.saveAfter = await page.evaluate(() => { const k = 'ghostsled.save.v1'; let sdk = null; try { const v = window.CrazyGames && window.CrazyGames.SDK && window.CrazyGames.SDK.data.getItem(k); sdk = v ? v.length : 0; } catch (e) { sdk = 'error'; } const ls = Object.keys(localStorage).map((x) => `${x}:${(localStorage.getItem(x) || '').length}`); return { kind: window.__gs.platform.kind, runs: window.__gs.save.data.runs, sdk, ls }; }).catch((e) => String(e).slice(0, 120));
     await audit('run2-title');
     await page.evaluate(SAMPLER);
     await pressEl('[data-fk="ride"]');
@@ -527,11 +534,11 @@ async (page) => {
       await audit(`${st}-${name}`);
       // What each key does here: Backspace, then (opened again) Escape. P only matters in a run.
       for (const key of ['Backspace', 'Escape']) {
-        const before = await page.evaluate(() => Array.from(document.querySelectorAll('.gs9-sheet')).filter((e) => e.checkVisibility() && !e.closest('[inert]')).length + (window.__gs.ui.menus.topEl ? 1 : 0));
+        const before = await page.evaluate(() => (() => { const sh = Array.from(document.querySelectorAll('.gs9-sheet')).filter((e) => e.checkVisibility() && !e.closest('[inert]') && !e.classList.contains('is-covered')); const top = window.__gs.ui.menus.topEl || sh[sh.length - 1]; const hd = top && top.querySelector('h1, h2, h3'); return top ? (hd ? hd.textContent.trim().slice(0, 30) : 'sheet') : 'none'; })());
         await page.keyboard.press(key);
         await page.waitForTimeout(800);
-        const after = await page.evaluate(() => Array.from(document.querySelectorAll('.gs9-sheet')).filter((e) => e.checkVisibility() && !e.closest('[inert]')).length + (window.__gs.ui.menus.topEl ? 1 : 0));
-        report.keys.push({ surface: name, key, before, after, closed: after < before });
+        const after = await page.evaluate(() => (() => { const sh = Array.from(document.querySelectorAll('.gs9-sheet')).filter((e) => e.checkVisibility() && !e.closest('[inert]') && !e.classList.contains('is-covered')); const top = window.__gs.ui.menus.topEl || sh[sh.length - 1]; const hd = top && top.querySelector('h1, h2, h3'); return top ? (hd ? hd.textContent.trim().slice(0, 30) : 'sheet') : 'none'; })());
+        report.keys.push({ surface: name, key, before, after, closed: after !== before });
         if (key === 'Backspace') {
           await closeTop();
           for (let i = 0; i < path.length; i++) {
@@ -598,7 +605,7 @@ async (page) => {
         // A wreck 200 m in: the Revive offer needs a crash past 120 m.
         await page.evaluate(() => { const r = window.__gs.run; r.sim.s.z = Math.max(r.sim.s.z, 260); });
         await page.waitForTimeout(400);
-        await page.evaluate(() => { const r = window.__gs.run; r.sim.s.invuln = 0; r.sim.crash('tree'); });
+        await page.evaluate(() => { const r = window.__gs.run; r.sim.s.invuln = 0; r.sim.crash('tree'); window.__gs.crashed(); });
         const crashed = await phase('crashed', 8000);
         if (!crashed) { await pin(true); }
       } else await pin(true);
