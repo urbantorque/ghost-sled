@@ -82,7 +82,6 @@ for (const r of ROWS.filter((x) => x.frame)) {
   img.alt = `Second ${r.t} of a first ride: ${r.course}`;
   img.width = 1280;
   img.height = 720;
-  img.loading = 'lazy';
   img.decoding = 'async';
   thumbs.append(h('figure', null, img, h('figcaption', null, `${r.t} s: ${r.course}`)));
 }
@@ -94,7 +93,7 @@ for (const id of Object.keys(LESSONS)) {
   const tr = h('tr', null, h('td', 'num', id));
   for (const i of INPUTS) {
     const p = prompt(id, i);
-    tr.append(h('td', null, p, h('span', 'chip', `${words(LESSONS[id].words[i])} words`)));
+    tr.append(h('td', null, p, h('span', 'chip', `${words(LESSONS[id].words[i])} ${words(LESSONS[id].words[i]) === 1 ? 'word' : 'words'}`)));
   }
   gt.append(tr);
 }

@@ -38,10 +38,11 @@ Nothing under `src/` or `tests/` changes, so a release built from this branch is
   shows and why. Its table is the "today" this design replaces, element by element (section 3's last list). Also from
   it: CrazyGames' smallest desktop iframe is 821 x 462, not 907 x 510 (the pages hold at 800 x 450, below it).
 - **The words lane's word list and voice** (`r10-words` at e7c6ded, its draft before its critic): level (not Rider
-  Rank), boost (not dash), perfect landing, lights, rings, "Stay up" for what a combo has at stake, "Race to the
-  banner" for a showdown, "You passed Old Wren", "2 falls left", "2 more ghosts open Frostfang", "Tricks and lights fill
-  your lantern", "Your lantern saved you", "What it paid" as a sum and one line. Every string on the pages is in its
-  voice: second person, verbs first on buttons, numbers with their words, no em dashes, no exclamation marks.
+  Rank), boost (not dash), perfect landing, lights, rings, "You passed Old Wren", "2 falls left", "2 more ghosts open
+  Frostfang", "Tricks and lights fill your lantern", "Your lantern saved you", "What it paid" as a sum and one line. Every
+  string on the pages is in its voice: second person, verbs first on buttons, numbers with their words, no em dashes, no
+  exclamation marks. Two of its draft strings did not survive this lane's critics: "Stay up" (read as "stay in the air";
+  here "Don't fall") and "Race to the banner" (no banner on screen; here "Race ends in 140 m").
 - **Where this design differs from the words lane's draft** (for the main lane):
   - *The charm.* The words lane names it on run 1 at the start arch. Here run 1 teaches only steer, crouch and jump
     in its first 20 s, and the arch comes at 4 to 5 s, between steer and crouch; so the arch says nothing on run 1 and
@@ -182,16 +183,128 @@ dash, slipstream) in 30 s, two of them crossfading over each other at 12 s and 1
 
 ## 8. The critics
 
-(Pending: two rounds, each page.)
+How they ran: a fresh general-purpose agent (opus, extra-high effort) per page and round, given only ART.md and a folder of
+blind pairs (`scripts/playtest/r10-sketch-pairs.mjs` then `blind-pairs.mjs --ext jpg`: today's frame of a moment against
+the prototype over the same tick's clean frame, desk 1280 x 720 and phone 390 x 844 at DPR 2, the prototype on a seeded
+side, the keys in `shots/r10/sketch/keys/`), and a neutral question: which reads more clearly to a new player, what would
+they do next, a score of 1 to 10 for each, the worst fault in each. They were told nothing of which side is which or what
+changed.
+
+**A caveat on today's results frames.** The capture carries the rider to the line to get a finish in seconds (as the
+review did), so today's results read "0:06.3" and "a new best, 105.9 s quicker". The results critic named it and
+scored today down for it; it also said today loses every pair on its words alone. Treat today's results scores as a little
+low.
+
+### Round 1 (frames in `shots/r10/sketch/pages/`, pairs in `pairs1/`)
+
+| Page | Pairs | The prototype picked | Mean score, prototype | Mean score, today |
+| --- | --- | --- | --- | --- |
+| The HUD | 16 (8 desk, 8 phone) | 16 of 16 | 7.7 | 4.1 |
+| The results | 6 (3 desk, 3 phone) | 6 of 6 | 8.0 | 4.3 |
+
+What they found in the prototype, worst first, and what changed:
+
+- **Touch controls had no words** (HUD, phone): a lone round button over the right thumb, and the thumbs' rings
+  without a lesson said nothing. Now each ring wears its word while its zone wears its pool ("Drag to steer", "Hold"), and
+  the lantern button has its word under it ("Lantern", then "Boost" once taught).
+- **On a phone the callout met the place and pause** ("You passed Old Wren" over the place's arrow). Upright, the top
+  centre now steps down under the place and the time.
+- **The results' fact sat over the rider's face on a phone** (run 5 and 50). Upright, the time and its fact now share a
+  row and the place is a step smaller, so the head block ends above the rider.
+- **"Double Gifts" did not say it plays an ad.** It now carries an "Ad" tag (three words on the button stay three).
+- **Bare figures:** "Garage 331" (now its glyph and "331 gifts"), "×3 3,291" (now "×3 3,291 points").
+- **"Banked +4,296" was jargon and printed the figure twice.** The callout says "Combo paid +4,296"; the line under the
+  time says only the score it made.
+- **"Stay up" read as "stay in the air"** (the words lane's draft). The combo's risk now says "Don't fall", the game's own
+  word for it ("2 falls left").
+- **"140 m to the banner" with no banner on screen** (the words lane's draft). Now "Race ends in 140 m".
+- **The lantern card said what fills it, not what it is for.** Now "Tricks and lights fill it. Use it to boost.", with
+  the key on the meter as the boost lesson follows.
+- **"120 m to the line" was thin type over a busy street.** Now an ink chip with the finish's flag.
+- **The "st" floated away from a tall "1"** on the results. Tightened.
+- Smaller, kept as designed: on run 1 the lantern is off screen though the run holds charge (the brief makes it run 2's
+  lesson); the charm arch says nothing on run 1; a first finish reads "1st of 6" beside "2 of 4 ghosts passed" (true to
+  the game: riders who started behind you do not count as passed). The canvas's edge chip shows a figure with no name
+  ("13 m"): that is today's `render/labels.ts`, in the backdrop, for milestone 3.
+- Also noted: a state's figures now follow the phone's own capture where the field differed (run 50 is 4th on the
+  phone and 6th on the desk at the same tick), and every state's clock matches its frame's second.
+
+(Round 2 and the first minute and cards: pending.)
 
 ## 9. The web-design-guidelines check
 
-(Pending.)
+Run against the pages' code (the skill fetches Vercel's Web Interface Guidelines; read file by file). Found and fixed:
+keycaps in the lantern and pause pills drew at 9.8 px at 450 tall (now never under 11 px); the touch lantern button had
+no focus ring, no `touch-action` and no hover; `.pause` and the results' buttons had no hover state; every lesson
+carried `role="status"`, the storyboard's static ones too (now only a live one); a figure and its unit could part at a
+line's end ("1.6 | s"; now a non-breaking space); the results' buttons were sentence case where the game's are Title Case
+("Watch Your Run"); an unused world-cue style. Passing: `lang`, `theme-color` and `color-scheme`, labels on every
+icon-only control, visible focus everywhere (the game's own two-tone ring), state in the URL (the viewer's hash), image
+sizes and lazy loading, safe-area insets, motion on transform and opacity only, reduced motion honoured, no zoom
+disabled. The shot script counts every frame's visible words, anything clipped or off screen, text under 11 px and
+buttons under 44 px: after the fixes, none at any size (Details' rows below the fold scroll, as they should).
 
-## 10. For milestone 3, by file
+## 10. For milestone 1 and milestone 3, by file
 
-(Pending: written once the critics' fixes settle.)
+Milestone 1 (the scene): section 3's camera and trail note (`src/render/camera.ts`, the trails' builders, ART.md 5).
+
+Milestone 3 (the HUD, the teaching, the results, the cards). The words are the words lane's deck; the places, sizes and
+rules are these pages':
+
+- `src/ui/hud.ts` and `style.css` (the HUD's blocks): the place moves from the top-centre pill to the top-left block
+  as the lead figure (2.9 hu), the clock under it; the score figure, the distance, the stage line, the mood chip and the
+  event countdown leave the always-on set; the score shows under the clock for 2 s after a bank (`bankAnchor` and the
+  cash-in's landing); the line to the finish in the last 300 m; the get-up pips become a callout; the rival pill's show
+  rule (within 10 m, a showdown or duel on, the last 300 m); the combo's show rule (3 moves or 1,500 at stake), its
+  figure with "points", the fuse's word; "FLOW" goes until the flow is named (run 11, the words lane).
+- `src/ui/fx.ts`: the landing stamp and the cash-in move into the one callout line, one style; nothing crosses the
+  middle of the screen.
+- `src/ui/notices.ts`: one card slot in the order of section 6 (a danger, a set piece, a race starting, a first time,
+  a stage or notice), a 3 s drop for a stale race, stage or notice, and nothing about missions, rewards or unlocks during
+  a run (they wait for the results). `beatsui.ts`: the showdown as a race card, then the pill.
+- `src/ui/reveal.ts`: no mood reveal on a first ride ("Run mood: Clear Skies. A clean run. Watch for Avalanche."); the
+  app's chaos roll gives a first ride no event (`app.ts`, the roll, never the sim).
+- `src/ui/charmcopy.ts` (and where a charm gate's callout is raised): silent on run 1.
+- `src/game/hints.ts` and `app.ts` `updateHints`: the lessons gated by run (run 1 steer, crouch, jump; run 2 the
+  boost; run 3 the landing; run 4 on one a run: drift, spin, flip, draft), the crouch lesson on a straight (its
+  `HintKind` exists and is never wanted today), "Release to jump" from 1 s before a lip while held, today's caps and
+  retirements kept. `src/ui/hint.ts`: the lane under the rider at 1.25 hu, the steer lesson's A, left, right, D; on touch
+  the lesson over its thumb with no glyph of its own, each ring with its word, upright clear of the thumbs' band.
+- `src/ui/hud.ts` (the lantern): off screen on run 1, its card on run 2's first lit, the key beside it from the boost
+  lesson; on touch the button's word under it.
+- `src/ui/touch.ts`: the rings' resting places (landscape 15% and 85% across, 9% up; upright 24% and 76%, 7% up).
+- `src/game/goals.ts` (line 243, "Today's Daily" on a first finish) and `src/ui/sequence.ts`: a first finish's button
+  is Run Again with the next mountain's ghosts as its reason; its card is the next mountain (`sequence.ts` picks it on run
+  1); the secondary buttons by what the save has met (the garage from run 2, Photo with it, the ad once something has been bought there).
+- `src/ui/results.ts` (Details, lines 445 to 473 today): "What it paid" as a sum and one line; on run 1 the gifts and
+  their line only.
+- `src/render/labels.ts`: the edge chip carries the rider's name, not only the gap.
+- ART.md 10 (the main lane): the HUD's paragraph, "One banner at a time", the hint pill, "A touch lesson", the results'
+  buttons, replaced by sections 3 to 6 here.
 
 ## 11. What the owner must decide, and what this lane could not
 
-(Pending.)
+For the owner, at the stop:
+
+1. **The score.** Here it shows under the time only for the 2 s after a combo pays (so a first ride shows three things:
+   the place, the time, pause). The brief's default keeps it under the place and the time always; that makes it a fifth
+   thing from run 2 (with the lantern). Pick one.
+2. **The lantern on run 1.** Here it is off screen until run 2 (the brief's order). The words lane would say it at the
+   first lit lantern on run 1. Either keeps the ward working on run 1.
+3. **The charm arch on run 1.** Here it says nothing until run 2, so the first 20 s teach only steer, crouch and jump.
+   The words lane names it at the start of run 1.
+4. **A first finish's card.** Here the next mountain and the ghosts passed; the words lane's draft has "Level 1 / Two
+   charms a run now".
+5. **The ad.** Here Double Gifts is never on a first finish; it joins once the player has bought something in the
+   garage, so gifts mean something (run 50 shows it), and it says "Ad" on it.
+6. **A first ride's event and mood reveal.** Here neither (an avalanche was rolled on the captured first ride).
+7. **1080 x 607 is drawn as a touch tablet** (CrazyGames calls it tablet); 907 x 510 and 1920 x 1080 as a desk.
+
+What this lane could not decide or did not do:
+
+- The show rules' figures (10 m for the pill, 3 moves or 1,500 for the combo, 300 m for the finish line, 6 s and 8 s for
+  lessons) are design figures, not measured; milestone 3 tunes them in play.
+- A world cue at a lip (the lip board lit for the jump lesson) needs the renderer; it is not drawn on the frames.
+- The camera and trail note for milestone 1 is a direction with no figures; milestone 1 measures it with
+  `readability.js`.
+- No person has seen the pages; only scripts and critics. No real touch device, pad or screen reader.

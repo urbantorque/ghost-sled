@@ -18,12 +18,15 @@
       }
       .cs-grid {
         display: grid;
-        grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 560px), 1fr));
         gap: 16px;
       }
+      /* Each frame stands for a 1280 x 720 screen, so the card is drawn at that screen's scale (the HUD's unit there is
+         16.5 px, 1.29% of the width). */
       .cs-stage {
-        --hu: 16px;
-        --st: 14px;
+        container-type: inline-size;
+        --hu: max(8px, 1.29cqw);
+        --st: 1.9cqw;
         position: relative;
         aspect-ratio: 16 / 9;
         overflow: hidden;
@@ -152,7 +155,7 @@
         <li><b>The order:</b> a danger, then a set piece, then a race starting, then a thing met for the first time, then a stage or a notice.</li>
         <li><b>A higher card</b> takes the slot at once (the lower one goes up in 200 ms and waits). A lower one waits for the slot.</li>
         <li><b>Waiting:</b> a first-time card waits as long as it must and shows once the slot is free; a race, stage or notice that has waited 3 s is dropped (its news is old).</li>
-        <li><b>Never in a run:</b> missions done, rewards, Rider Rank, stickers and challenges. They wait for the results.</li>
+        <li><b>Never in a run:</b> missions done, rewards, the level, stickers and challenges. They wait for the results.</li>
       </ul>
       <p class="note">Fire some and watch the slot. The queue under the frame shows what waits and what is dropped.</p>
       <div class="cs-fire" id="fire"></div>

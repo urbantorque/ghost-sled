@@ -73,7 +73,7 @@ const ICONS: Array<[IconName, string]> = [
   ['timer', 'A time to beat'],
   ['alert', 'A danger'],
   ['bolt', 'A boost'],
-  ['flame', 'The flame (Daily)'],
+  ['flame', 'A streak (the Daily)'],
   ['check', 'Done'],
 ];
 const icons = document.getElementById('icons')!;
