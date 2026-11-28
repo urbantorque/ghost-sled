@@ -6,7 +6,8 @@
 #   scripts/playtest/r10-words-runs.sh desk fresh mid-1 mid-5 mid-20:short novice-1:short novice-5:short
 FORM="$1"; shift
 ROOT="$(cd "$(dirname "$0")/../.." && pwd -W)"
-OUT="C:/Users/roger/OneDrive/Desktop/Ghost Sled/shots/r10/words/"
+# (W10_OUT: another folder, so a pass for one thing keeps the whole rides already taken.)
+OUT="${W10_OUT:-C:/Users/roger/OneDrive/Desktop/Ghost Sled/shots/r10/words/}"
 BASE="${W10_BASE:-http://127.0.0.1:4920/}"
 mkdir -p "$OUT/raw"
 CFG="$ROOT/.playwright/cli-headless.config.json"; TIER=high

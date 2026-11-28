@@ -47,13 +47,21 @@ async (page) => {
       const lines = document.body.innerText.split('\n').map((l) => l.replace(/\s+/g, ' ').trim()).filter(Boolean);
       // Each visible button's own words (its keycap and its reason line apart), for the three-word bar.
       const controls = [];
+      // (Its visible text nodes in order, a space between: a door's long and short labels are both in its DOM, one hidden
+      // by CSS; a row-card's name and line are two blocks.)
       for (const b of document.querySelectorAll('button, [role="button"]')) {
         if (!ok(b) || !inView(b) || b.closest('[inert]')) continue;
-        const c = b.cloneNode(true);
-        const why = [...c.querySelectorAll('[class*="-why"]')].map((e) => e.textContent.replace(/\s+/g, ' ').trim()).join(' ');
-        for (const e of c.querySelectorAll('kbd, .gs-sr, [class*="-why"], [aria-hidden="true"]')) e.remove();
-        const text = c.textContent.replace(/\s+/g, ' ').trim();
-        if (text || why) controls.push({ text, why, fk: b.getAttribute('data-fk') || '', aria: b.getAttribute('aria-label') || '' });
+        const main = [];
+        const why = [];
+        const tw = document.createTreeWalker(b, NodeFilter.SHOW_TEXT);
+        for (let n = tw.nextNode(); n; n = tw.nextNode()) {
+          const t = n.nodeValue.replace(/\s+/g, ' ').trim();
+          const el = n.parentElement;
+          if (!t || !el || el.closest('kbd, .gs-sr') || !ok(el)) continue;
+          (el.closest('[class*="-why"]') ? why : main).push(t);
+        }
+        const text = main.join(' ').trim();
+        if (text || why.length) controls.push({ text, why: why.join(' '), fk: b.getAttribute('data-fk') || '', aria: b.getAttribute('aria-label') || '', primary: b.className.includes('primary') });
       }
       return { nodes, aria, lines, controls };
     }).catch(() => ({ nodes: [], aria: [], lines: [], controls: [] }));

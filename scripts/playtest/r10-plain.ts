@@ -221,14 +221,15 @@ export const TERMS: readonly Term[] = [
   { id: 'mirror', name: 'mirrors', re: /\bmirror(?:ed|s)?\b/i },
   { id: 'hour', name: 'hours (Day, Night, Dusk, ...)', re: /\bhours?\b|^(?:day|night|dusk|dawn|evensong|first light|lamplight|at dusk|at night|at evensong|by lamplight|at first light)$/i },
   { id: 'stage', name: 'stages (stage lines)', re: /\bstages?\b/i, plain: true },
-  { id: 'track', name: 'tracks (sled parts)', re: /\btrack\b|\bits track\b/i },
+  // (Only the sled's track as the garage names it: "An old ice track" is the Old Run's plain word.)
+  { id: 'track', name: 'tracks (sled parts)', re: /\bits track\b|\bthis sled's track\b/i },
   { id: 'set', name: 'sets', re: /\bsets?\b/i },
   { id: 'lanternRow', name: 'the Lantern Row', re: /\blantern row\b/i },
   { id: 'ward', name: 'wards', re: /\bwards?\b/i },
   { id: 'dash', name: 'dashes (boost)', re: /\bdash(?:es|ed)?\b|\bboosts?\b/i },
   { id: 'stomp', name: 'stomps', re: /\bstomp(?:s|ed)?\b/i },
   { id: 'perfect', name: 'perfects (perfect landings)', re: /\bperfects?\b|\bperfectly\b/i },
-  { id: 'setPiece', name: '+ set pieces', re: /\bset pieces?\b/i, by: 'setPiece' },
+  { id: 'setPiece', name: '+ set pieces', re: /\bset pieces?\b/i },
   { id: 'ladder', name: '+ the ladder (rungs)', re: /\bladders?\b|\brungs?\b/i },
   { id: 'combo', name: '+ combos and the multiplier', re: /\bcombos?\b|\bmultiplier\b/i },
   { id: 'style', name: '+ style score', re: /\bstyle\b/i },
@@ -237,7 +238,7 @@ export const TERMS: readonly Term[] = [
   { id: 'legend', name: '+ legends', re: /\blegends?\b/i },
   { id: 'getUp', name: '+ get-ups', re: /\bget-ups?\b/i },
   { id: 'draft', name: '+ drafting and slipstreams', re: /\bdraft(?:s|ing)?\b|\bslipstreams?\b/i },
-  { id: 'mood', name: '+ moods and events (the run mood)', re: /\brun mood\b/i, by: 'mood' },
+  { id: 'mood', name: '+ moods and events (the run mood)', re: /\brun mood\b/i },
   { id: 'title', name: '+ titles (worn)', re: /\bthe title\b/i },
   { id: 'flourish', name: '+ flourishes', re: /\bflourish(?:es)?\b/i },
   { id: 'homeRiders', name: '+ home riders', re: /\bhome riders?\b/i },
@@ -253,15 +254,20 @@ export interface Names {
   mood: string[];
 }
 
+/** A system's own name is its term, never stripped as a name: the Long Night, the Spirit Album, the Lantern Row. */
+const SYSTEM_TERM_NAMES = /^(the )?(long night|spirit album|lantern row|twelve|almanac)$/i;
+
 /** The names from data, read from the inventory (each file's `name` key) and the graveyards' lists. */
 export function namesOf(strings: readonly Str[]): Names {
-  const nameKey = (s: Str): boolean => s.why === 'the name key' && !s.slots.length;
+  // (Names from data files only, never a dev tool's: a UI file's 'name' key holds a label as often as a name.)
+  const DATA = /^src\/(sim|bot)\/|^src\/game\/(garage|paints|tracks|graveyards|marquee|lanterns|keyart|almanac|twelve)\.ts$|^src\/audio\/sledsounds\.ts$/;
+  const nameKey = (s: Str): boolean => s.why === 'the name key' && !s.slots.length && !s.dev && DATA.test(s.file);
   const pick = (f: RegExp): string[] => [...new Set(strings.filter((s) => f.test(s.file) && nameKey(s)).map((s) => s.text))];
   const charm = pick(/sim\/charms\.ts$/);
   const setPiece = pick(/sim\/moments\.ts$|game\/marquee\.ts$/);
   const mood = pick(/sim\/chaos\.ts$/);
   const rest = [...new Set(strings.filter((s) => (nameKey(s) || (/graveyards\.ts$|bot\/names\.ts$/.test(s.file) && s.why === 'in a list')) && !s.slots.length).map((s) => s.text))];
-  const all = [...new Set([...charm, ...setPiece, ...mood, ...rest, 'Lantern Row', 'Lanternfall', 'Mirror Lake', 'Spirit Album'])].filter((n) => n.length >= 3).sort((a, b) => b.length - a.length);
+  const all = [...new Set([...charm, ...setPiece, ...mood, ...rest, 'Lanternfall', 'Mirror Lake'])].filter((n) => n.length >= 3 && !SYSTEM_TERM_NAMES.test(n)).sort((a, b) => b.length - a.length);
   return { all, charm, setPiece, mood };
 }
 
@@ -269,12 +275,11 @@ export function namesOf(strings: readonly Str[]): Names {
 export function termsIn(line: string, names: Names): Set<string> {
   const found = new Set<string>();
   let rest = ` ${line} `;
-  // (Names as written: a set piece or a mood shows in its own case on the HUD's cards and in Details, and "Across the
-  // line" in capitals is the results' word, not a set piece; a handle's digits are part of it: "avalanche29".)
+  // (Names as written, a handle's digits part of it: "avalanche29".) A charm's name names the charms: the offers line
+  // and the take are how a player meets the system. A set piece's or a mood's name is a place's or a weather's, like a
+  // mountain's, and names no term: only the words "set piece" and "run mood" do.
   const has = (n: string): boolean => new RegExp(`(^|[^A-Za-z0-9_])${n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}([^A-Za-z0-9_]|$)`).test(rest);
-  for (const [kind, list] of [['charm', names.charm], ['setPiece', names.setPiece], ['mood', names.mood]] as const) {
-    for (const n of list) if (n.length >= 4 && has(n)) found.add(kind);
-  }
+  for (const n of names.charm) if (n.length >= 4 && has(n)) found.add('charm');
   // (The Lantern Row is its own term; "Mirror Lake" is a stage; a name says nothing of the terms its words share.)
   if (/\blantern row\b/i.test(rest)) found.add('lanternRow');
   for (const n of names.all) if (rest.includes(n)) rest = rest.split(n).join(' · ');
@@ -286,7 +291,8 @@ export function termsIn(line: string, names: Names): Set<string> {
 // ---------------------------------------------------------------- the captures
 
 export interface Seen {
-  source: 'w10' | 'r9' | 'r10';
+  /** w10c: this lane's pass for buttons' words alone (shots/r10/words/controls/), its lines left empty. */
+  source: 'w10' | 'w10c' | 'r9' | 'r10';
   form: 'desk' | 'phone';
   /** The save stage: fresh, mid-1, novice-5, ... */
   stage: string;
@@ -357,6 +363,14 @@ export function loadSeen(main = MAIN): Seen[] {
       out.push({ source: 'w10', form, stage, run: STAGE_RUN(stage), screen: 'hud-sr', shot: 'ride (screen reader)', lines: sr });
     }
   }
+  const cdir = `${main}/shots/r10/words/controls/raw`;
+  if (existsSync(cdir)) {
+    for (const f of readdirSync(cdir).filter((x) => x.endsWith('.json'))) {
+      const j = parseRaw(`${cdir}/${f}`);
+      if (!j) continue;
+      for (const [name, s] of Object.entries(j.shots ?? {}) as Array<[string, Any]>) out.push({ source: 'w10c', form: f.startsWith('phone') ? 'phone' : 'desk', stage: j.stage, run: STAGE_RUN(j.stage), screen: screenOf(name), shot: name, lines: [], controls: s.controls });
+    }
+  }
   for (const form of ['desk', 'phone'] as const) {
     const p = `${main}/shots/r9/feelui/bars/after/${form}.json`;
     if (existsSync(p)) {
@@ -388,7 +402,7 @@ export function loadSeen(main = MAIN): Seen[] {
 
 export interface Figures {
   deck: { lines: number; inDeck: number; share: number; sourceStrings: number; sourceInDeck: number };
-  terms: { byStage: Record<string, string[]>; firstTen: string[]; firstTenCounted: number; mid20: string[] };
+  terms: { byStage: Record<string, string[]>; firstTen: string[]; firstTenCounted: number; path: string[]; pathCounted: number; mid20: string[] };
   long: { hits: Array<{ screen: string; text: string; words: number }>; byScreen: Record<string, number> };
   hud: { hits: Array<{ text: string; words: number }> };
   buttons: { hits: Array<{ screen: string; text: string; words: number }>; seen: number };
@@ -431,11 +445,18 @@ export function bars(seen: readonly Seen[], strings: readonly Str[]): Figures {
     for (const l of s.lines) for (const t of termsIn(l, names)) set.add(t);
   }
   const plain = new Set(TERMS.filter((t) => t.plain).map((t) => t.id));
-  const firstTen = [...new Set(['fresh', 'mid-1', 'mid-5', 'novice-1', 'novice-5'].flatMap((k) => [...(byStage[k] ?? [])]))];
+  const FIRST_TEN = ['fresh', 'mid-1', 'mid-5', 'novice-1', 'novice-5'];
+  const firstTen = [...new Set(FIRST_TEN.flatMap((k) => [...(byStage[k] ?? [])]))];
+  // (The path every player walks without opening a door: the title, the ride, the results.)
+  const path = new Set<string>();
+  for (const s of seen.filter((x) => x.source === 'w10' && x.form === 'desk' && FIRST_TEN.includes(x.stage) && ['title', 'hud', 'hud-sr', 'results'].includes(x.screen))) for (const l of s.lines) for (const t of termsIn(l, names)) path.add(t);
+  const order = (k: string): number => (k === 'fresh' ? 0 : Number(/-(\d+)$/.exec(k)?.[1] ?? 0) + (k.startsWith('novice') ? 0.5 : 0));
   const terms = {
-    byStage: Object.fromEntries(Object.entries(byStage).map(([k, v]) => [k, [...v].sort()])),
+    byStage: Object.fromEntries(Object.entries(byStage).sort(([a], [b]) => order(a) - order(b)).map(([k, v]) => [k, [...v].sort()])),
     firstTen: firstTen.sort(),
     firstTenCounted: firstTen.filter((t) => !plain.has(t)).length,
+    path: [...path].sort(),
+    pathCounted: [...path].filter((t) => !plain.has(t)).length,
     mid20: [...(byStage['mid-20'] ?? [])].sort(),
   };
   // Short lines.
@@ -482,7 +503,7 @@ export function bars(seen: readonly Seen[], strings: readonly Str[]): Figures {
     }
     // (Round 9's capture keeps a button's text whole, its reason line and keycap with it: only this lane's captures,
     // which keep a button's own words apart, are read for the three-word bar.)
-    for (const c of s.source === 'w10' ? (s.controls ?? []) : []) {
+    for (const c of s.source === (seen.some((x) => x.source === 'w10c') ? 'w10c' : 'w10') ? (s.controls ?? []) : []) {
       const k = `${scr}|btn|${c.text}`;
       if (done.has(k) || !c.text) continue;
       done.add(k);
@@ -499,6 +520,45 @@ export function bars(seen: readonly Seen[], strings: readonly Str[]): Figures {
     numerals: { hits: uniq(numHits, (h) => h.at + h.text), byScreen: numBy },
     slop: { byRule: slopRule, byScreen: slopBy, examples },
   };
+}
+
+// ---------------------------------------------------------------- the named terms, term by term
+
+export interface TermRow {
+  id: string;
+  name: string;
+  plain: boolean;
+  /** Screens whose strings in the source name it. */
+  sourceScreens: string[];
+  /** Screens it rendered on in the captures. */
+  seenScreens: string[];
+  /** The first run it rendered on for each pilot (a fresh save is both pilots' run 1), and where. */
+  mid: { run: number; where: string } | null;
+  novice: { run: number; where: string } | null;
+}
+
+/** Term by term: the screens that name it (source and captures) and the first run each pilot meets it on. */
+export function termTable(seen: readonly Seen[], strings: readonly Str[]): TermRow[] {
+  const names = namesOf(strings);
+  const src = new Map<string, Set<string>>();
+  for (const s of shown(strings)) for (const t of termsIn(flat(s), names)) for (const sc of s.screen) (src.get(t) ?? src.set(t, new Set()).get(t)!).add(sc);
+  const rows: TermRow[] = [];
+  for (const term of TERMS) {
+    const where = new Set<string>();
+    let mid: TermRow['mid'] = null;
+    let novice: TermRow['novice'] = null;
+    for (const s of seen) {
+      if (!s.lines.some((l) => termsIn(l, names).has(term.id))) continue;
+      where.add(s.screen === 'hud-sr' ? 'hud (screen reader)' : s.screen);
+      const at = { run: s.run, where: `${s.stage} ${s.shot} (${s.source} ${s.form})` };
+      const isMid = s.stage === 'fresh' || s.stage.startsWith('mid-');
+      const isNov = s.stage === 'fresh' || s.stage.startsWith('novice-');
+      if (isMid && (!mid || at.run < mid.run)) mid = at;
+      if (isNov && (!novice || at.run < novice.run)) novice = at;
+    }
+    rows.push({ id: term.id, name: term.name, plain: term.plain === true, sourceScreens: [...(src.get(term.id) ?? [])].sort(), seenScreens: [...where].sort(), mid, novice });
+  }
+  return rows;
 }
 
 // ---------------------------------------------------------------- the source's own figures (for the tests)
@@ -562,6 +622,7 @@ function main(): void {
   p('\nThe word list (bar: at most 12 named terms in the first 10 runs)');
   for (const [k, v] of Object.entries(f.terms.byStage)) p(`  ${k.padEnd(9)} (run ${STAGE_RUN(k)}): ${v.length} terms: ${v.join(', ')}`);
   p(`  first 10 runs (fresh, mid-1, mid-5, novice-1, novice-5 together): ${f.terms.firstTenCounted} named terms (${f.terms.firstTen.length} with the plain ones)`);
+  p(`  ...on the path every player walks (the title, the ride, the results; no door opened): ${f.terms.pathCounted} (${f.terms.path.join(', ')})`);
   p('\nShort lines');
   p(`  sentences over 14 words: ${f.long.hits.length} (${Object.entries(f.long.byScreen).map(([k, v]) => `${k} ${v}`).join(', ')})`);
   for (const h of f.long.hits.slice(0, 12)) p(`    ${h.words}  [${h.screen}] ${h.text}`);
@@ -578,7 +639,13 @@ function main(): void {
   }
   p('  by screen:');
   for (const [s, r] of Object.entries(f.slop.byScreen)) p(`    ${s}: ${Object.entries(r).map(([k, v]) => `${k} ${v}`).join(', ')}`);
-  writeFileSync(jsonOut, JSON.stringify(f, null, 1));
+  const rows = termTable(seen, inv.strings);
+  const runOf = (x: TermRow['mid']): string => (x ? `run ${x.run}` : 'not seen');
+  const md = ['| Term | Named on (source) | Rendered on (captures) | Mid pilot, first run | Novice pilot, first run | First seen at (mid) |', '|---|---|---|---|---|---|', ...rows.map((r) => `| ${r.name}${r.plain ? ' (plain)' : ''} | ${r.sourceScreens.join(', ') || '-'} | ${r.seenScreens.join(', ') || '-'} | ${runOf(r.mid)} | ${runOf(r.novice)} | ${r.mid?.where ?? '-'} |`)];
+  const termsMd = jsonOut.replace(/plain\.json$/, 'terms.md');
+  writeFileSync(termsMd, `${md.join('\n')}\n`);
+  p(`\nThe named terms, term by term: ${termsMd}`);
+  writeFileSync(jsonOut, JSON.stringify({ ...f, termTable: rows }, null, 1));
   p(`\nWritten: ${jsonOut}`);
 }
 
