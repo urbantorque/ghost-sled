@@ -73,7 +73,8 @@ These show up early today. They keep working; the screens say what happens, in p
 ### Later systems: the name, when it is reached, and its one line
 
 Each waits until the player reaches it. Nothing is taken from a save: a system the save has opened keeps working,
-and only its name waits.
+and only its name waits. The mid pilot reaches levels 8 to 10 around runs 8 to 12, so a level reached inside the
+first 10 runs is said from run 11.
 
 | System (today's name) | Name on screen | Reached | Its one line |
 |---|---|---|---|
@@ -87,9 +88,9 @@ and only its name waits.
 | Call your rival | **rival** | Level 6, said from run 11 | Pick one ghost to race every run. |
 | the Cup | **the Cup** | Run 11 | One mountain all week. The same for everyone. |
 | the league | **league** | With the Cup | The top 4 move up a division each week. |
-| hours | the hour's own name ("Pinecrest at night") | Level 8 | Pinecrest at night is open. Pick it under Ride. |
-| mirrors | **mirrored** | Level 9 | The same mountain, turned around. |
-| the Long Night | **the Long Night** | Level 10 | Mountains back to back, in one run. |
+| hours | the hour's own name ("Pinecrest at night") | Level 8, said from run 11 | Pinecrest at night is open. Pick it under Ride. |
+| mirrors | **mirrored** | Level 9, said from run 11 | The same mountain, turned around. |
+| the Long Night | **the Long Night** | Level 10, said from run 11 | Mountains back to back, in one run. |
 | the Almanac and chapters | **level rewards**, **this month** | Run 11 (the book) | What each level gives you. / Ten rewards for this month only. |
 | flow | **flow** | Run 11, the first time it lights | Keep tricking: your points double. |
 | showdown | (stays unnamed) | | |
@@ -464,10 +465,10 @@ What each slop rule catches, and what it cannot (`SLOP` in `r10-plain.ts`):
 | jargon before it is taught | the word list's counter: a term on a screen before its run | whether a player understood it: the reader test does |
 | a numeral with no word | a tier numeral ("(II)") and r9's bare figures ("+1", "/212", "Page 5", a lone count) | a figure whose word is a picture |
 
-The deck test: why at the source and over the captures, not the harness. Vitest has no DOM in this repo (no jsdom in
-`node_modules`, and milestone 0 adds no dependency). `ui-harness.html` renders the harness's fake models, not the
-game's, so a pass there says nothing about what a player sees. The captures are the game at every save stage, and the
-inventory is every string in the source. Between them they catch a string a screen renders that is not from the deck.
+The deck test reads the source and the captures, and leaves the harness out, for three reasons. Vitest has no DOM in
+this repo (no jsdom in `node_modules`, and milestone 0 adds no dependency). `ui-harness.html` renders fake models of
+its own, so a pass there says nothing about what a player sees. The captures are the game at every save stage, and the
+inventory is every string in the source: between them they catch a string a screen renders that is not from the deck.
 W1 points the vitest test's `DECK` at the deck, and `r10-plain.ts` at it.
 
 ## 7. Section 1 "Words", line by line
