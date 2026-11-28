@@ -46,7 +46,7 @@ These show up early today. They keep working; the screens say what happens, in p
 
 | Today | What a screen says instead |
 |---|---|
-| "at stake" (a combo's figure) | "Stay up: +1,275" |
+| "at stake" (a combo's figure) | "+1,275 unless you fall" |
 | showdown | "Race to the banner" (the rival pill names the rider) |
 | rival ("Your rival this run") | "Catch Suki Ember" |
 | flow ("FLOW" tag) | nothing: the ring and "×2" on the chip |
@@ -145,19 +145,49 @@ Words are counted as the bars count them (a figure is one word).
 | 4 | HUD start call | src/game/race.ts:366, director.ts:1789 | "Chase Suki Ember. Your rival this run." | "Catch Suki Ember" | `hud.call.chase` |
 | 5 | HUD combo chip | src/ui/hud.ts:953 | "FLOW" | (no word before run 11; then once: "In the flow: ×2") | `hud.flow.first` |
 | 6 | HUD style callout | src/sim/scoring.ts:38 (by key) | "DEEP CARVE +192" | "Carve +192" | `style.carve` |
-| 7 | Reward card | src/ui/sequence.ts:260, src/game/almanac.ts:276 | "Reached Rider Rank 1 / A second charm gate" | "Level 1 / Two charms a run now" | `results.card.level`, `prize.gate2` |
-| 8 | First finish's button | src/game/goals.ts:243 | "TODAY'S DAILY / Keeps your flame lit" | "Run Again / 2 more ghosts open Frostfang" | `results.button.again`, `reason.unlock` |
+| 7 | Reward card | src/ui/sequence.ts:260, src/game/almanac.ts:276 | "Reached Rider Rank 1 / A second charm gate" | "Level 1 / Pick 2 charms each run now" | `results.card.level`, `prize.gate2` |
+| 8 | First finish's button | src/game/goals.ts:243 | "TODAY'S DAILY / Keeps your flame lit" | "Run Again / Pass 2 more ghosts to open Frostfang" | `results.button.again`, `reason.unlock` |
 | 9 | Mission | src/game/missions.ts:109, :132 | "Ride through 4 spirit gates (II)" | "Ride through 4 gates on Sakura" | `mission.gates` |
-| 10 | Mission | src/game/missions.ts:102, :132 | "Land 4 perfect landings (III)" | "Land 4 perfect landings" | `mission.perfect` |
+| 10 | Mission | src/game/missions.ts:102, :132 | "Land 4 perfect landings (III)" | "Land 4 jumps perfectly" | `mission.perfect` |
 | 11 | The Twelve's bio (Suki Ember) | src/bot/roster.ts:76 (by key) | "Lights a lantern, spends it. Lights another. Spends it." | "Boosts the moment a lantern fills." | `twelve.suki.bio` |
-| 12 | Garage tier (Pine Flyer) | src/game/tracks.ts:51 | "A red diamond and scrolls inlaid on the crest, and red down the runners, that burn with your scarf in the flow" | "A glowing red inlay" | `track.pine.inlay` |
-| 13 | Garage, the sled's track | src/ui/garage.ts:392 | "0 stages ridden on this sled. Each part opens once you have ridden enough of them; then you fit it for gifts." | "Ride this sled to open its parts. Fit each one with gifts." | `garage.track.how` |
-| 14 | First-run hint | src/ui/hint.ts:29 | "Hold, release at the lip" | "Let go at the lip" | `hint.lip` |
+| 12 | Garage tier (Pine Flyer) | src/game/tracks.ts:51 | "A red diamond and scrolls inlaid on the crest, and red down the runners, that burn with your scarf in the flow" | "Red patterns that glow" | `track.pine.inlay` |
+| 13 | Garage, the sled's track | src/ui/garage.ts:392 | "0 stages ridden on this sled. Each part opens once you have ridden enough of them; then you fit it for gifts." | "Ride this sled to open its parts. Then buy each one with gifts." | `garage.track.how` |
+| 14 | First-run hint | src/ui/hint.ts:29 | "Hold, release at the lip" | two steps as the jump comes: "Hold" (the key held), then "Let go now" at the edge | `hint.lip` |
 | 15 | First-run hint | src/ui/hint.ts:32 | "Dash: spend a lantern, or keep it as a ward" | "[E] Boost: uses one lantern" (the key is the glyph: right click, the lantern on touch, X on a pad) | `hint.boost` |
 | 16 | Details, What it paid | src/ui/results.ts:445-473, src/game/rank.ts | ten rows: "Finished 110 XP", "5 behind you 40 XP", ... "Calendar day 1 20 XP", "The day's first run 200 XP" | "617 XP / Most of it for your first run today." | `details.paid.sum`, `details.paid.line` |
-| 17 | Results, screen-reader line | src/ui/sequence.ts:215 and its sr line | "1st of 9. First down the mountain, 0:29.1. Suki Ember beaten. 11 of 12 down.." | "1st of 9 in 0:29.1. You beat Suki Ember: 11 of The Twelve beaten." | `results.sr.place` |
+| 17 | Results, screen-reader line | src/ui/sequence.ts:215 and its sr line | "1st of 9. First down the mountain, 0:29.1. Suki Ember beaten. 11 of 12 down.." | "1st of 9 in 0:29.1. You beat Suki Ember. Only The Hollow King is left." | `results.sr.place` |
 | 18 | Details, the race | src/game/ladder.ts:296 | "You took 48.4 s from Old Wren in Stage 2." | "Stage 2: you were 48.4 s faster than Old Wren." | `details.race.gain` |
-| 19 | Daily and Cup room, the flame | src/ui/rooms.ts:155-156 | "Your Flame: 13 Days / Lit today. Any run tomorrow keeps it going. You hold an ember: it keeps the flame through one missed day." | "13 days in a row / Ride tomorrow for 14. A spare day covers one you miss." | `rooms.streak.head`, `rooms.streak.line` |
-| 20 | Daily and Cup room, the league | src/ui/rooms.ts:182, :232 | "Division 5 of 5, the first: you are 1st of 20. The top 4 go up when the week turns." | "Division 5. You are 1st of 20. The top 4 move up on Monday." | `rooms.league.place` |
+| 19 | Daily and Cup room, the flame | src/ui/rooms.ts:155-156 | "Your Flame: 13 Days / Lit today. Any run tomorrow keeps it going. You hold an ember: it keeps the flame through one missed day." | "13 days in a row / Ride tomorrow for 14. Miss a day and your spare day saves it." | `rooms.streak.head`, `rooms.streak.line` |
+| 20 | Daily and Cup room, the league | src/ui/rooms.ts:182, :232 | "Division 5 of 5, the first: you are 1st of 20. The top 4 go up when the week turns." | "Bottom division. You are 1st of 20. The top 4 move up on Monday." | `rooms.league.place` |
 
-The critic's reading of the after strings, its score and the fixes: section 6 (pending).
+### The reader test
+
+A fresh critic (opus, extra-high effort) got only the after strings, each with its screen and when it shows, and the
+game in one line ("a downhill sled racing game you play in the browser on CrazyGames"). It was told to read as a
+12-year-old CrazyGames player and say, for each, what it means, what to do next and which word is unclear. It was not
+told what changed, what the strings were before, or what any term means. Each answer is scored against what the line
+is meant to say: 1 when the meaning and the next step are both right, 0.5 for one, 0 for neither.
+
+- **Round 1: 17 of 20 (85%).** Wrong or half right: "Stay up: +1,275" (an order or a reward? does a fall lose it?),
+  "2 more ghosts open Frostfang" (collect, beat or race the ghosts?), "11 of The Twelve beaten" after what it took for
+  a first run, "Let go at the lip" ("lip" unknown, and nothing said to hold first), "Two charms a run now" (where do
+  I pick them?), "Division 5" (good or bad?).
+- **The fixes:** "+1,275 unless you fall" (a fall or a crash loses a combo, sim.ts; a bump banks it); "Pass 2 more
+  ghosts to open Frostfang"; "1 of The Twelve left to beat"; the lip hint as two steps, "Hold" then "Let go now";
+  "Pick 2 charms each run now"; "Bottom division"; "Land 4 jumps perfectly" ("Land 4 perfect landings" read as
+  clumsy); "Red patterns that glow" ("inlay" may be unknown).
+- **Round 2, a second fresh critic, the same brief (as a player who has played a few times): 19.5 of 20 (97.5%).** Half
+  right: "1 of The Twelve left to beat" (who are they, and which one is left?). Raised but not wrong: "Level 1" read as a
+  reward when "everyone starts at level 1"; "parts", "fit" and "gifts" together in the track line; "What it paid" as
+  a heading.
+- **After round 2** (not read again by a critic): the screen-reader line names who is left ("Only The Hollow King is
+  left."); the track line says "buy" for "fit" ("Then buy each one with gifts.").
+- **What the critics could not have known**, and the word list teaches before these lines show: ghosts, charms, the
+  lantern, gifts and The Twelve, each by its one line. Both critics named the lantern as the term that most needs its
+  line ("what fills it, how many do I have"): the lantern's intro should say both, "Tricks fill your lantern. You can
+  hold 3."
+- **For the owner, from the critics:** a fresh save is at level 0 and the first finish "reaches level 1", which a
+  player reads as no reward. Either the first level is 1 on a fresh save (shown as the page plus one, the save
+  untouched) or the first card says "Level up". Default: shown from 1, so the first finish says "Level 2".
+- The 48.4 s gain on a 29 s run is the fixture's (the review carried the rider to the line); in a real run of about two
+  minutes it reads as it should.
