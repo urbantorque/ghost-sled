@@ -77,7 +77,7 @@ body {
   box-shadow: inset 0 0 0 1px rgba(245, 243, 255, 0.34), inset 0 -3px 0 rgba(245, 243, 255, 0.12);
   color: var(--c-text);
   font: inherit;
-  font-size: 0.78em;
+  font-size: max(11px, 0.78em);
   font-style: normal;
   font-weight: 800;
   line-height: 1;
@@ -148,11 +148,21 @@ body {
   border-radius: var(--r-pill);
   background: var(--surface);
   box-shadow: inset 0 0 0 1px var(--hair-strong), var(--shadow);
-  font-size: calc(var(--hu) * 1.12);
+  font-size: calc(var(--hu) * 1.25);
   font-weight: 800;
   line-height: 1.1;
   white-space: nowrap;
   animation: k-rise var(--dur-enter) var(--ease-out) both;
+}
+
+.k-prompt.is-bare {
+  padding-left: 1.15em;
+}
+
+.k-prompt .k-arrow {
+  width: 1.1em;
+  height: 1.1em;
+  opacity: 0.9;
 }
 
 .k-prompt .k-glyphs {
@@ -272,6 +282,26 @@ body {
   color: var(--c-text);
 }
 
+/* The last 300 m: an ink chip with the finish's flag, so it holds over a busy street. */
+.race .fin {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4em;
+  margin-top: 0.3em;
+  padding: 0.3em 0.8em 0.3em 0.6em;
+  border-radius: var(--r-pill);
+  background: var(--surface);
+  box-shadow: inset 0 0 0 1px var(--hair-strong);
+  font-size: calc(var(--hu) * 0.95);
+  font-weight: 800;
+  text-shadow: none;
+  font-variant-numeric: tabular-nums;
+}
+
+.race .fin b {
+  font-weight: 900;
+}
+
 /* Top right: the lantern (from its first use), then pause. */
 .corner {
   position: absolute;
@@ -296,7 +326,7 @@ body {
 
 .lantern .k-key {
   margin-left: 0.2em;
-  font-size: 0.7em;
+  font-size: max(11px, 0.7em);
   min-width: 2.6em;
 }
 
@@ -353,10 +383,12 @@ body {
   font: inherit;
   font-weight: 800;
   cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
 }
 
 .pause .k-key {
-  font-size: 0.7em;
+  font-size: max(11px, 0.7em);
   min-width: 2.6em;
 }
 
@@ -611,7 +643,12 @@ body {
 }
 
 .combo .w {
-  font-size: calc(var(--hu) * 0.86);
+  font-size: calc(var(--hu) * 0.95);
+  font-weight: 900;
+}
+
+.combo .pts {
+  font-size: var(--hu);
   font-weight: 800;
 }
 
@@ -745,8 +782,32 @@ body {
   bottom: 7%;
 }
 
+/* ...so the gap between ring and lesson carries the lesson's foot to 23% of the height, over the band. */
+.is-touch.is-tall .thumbspot {
+  gap: max(0.5em, calc(16vh - 3.6em));
+}
+
 .thumbspot .k-prompt {
   order: -1;
+}
+
+.thumbspot .ring-w,
+.lantern-btn .lb-w {
+  padding: 0.15em 0.6em;
+  border-radius: var(--r-pill);
+  background: rgba(18, 25, 51, 0.72);
+  font-size: max(12px, calc(var(--hu) * 0.82));
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.lantern-btn .lb-w {
+  position: absolute;
+  top: calc(100% + 0.35em);
+  left: 50%;
+  translate: -50% 0;
+  color: var(--c-text);
+  font-size: max(12px, calc(var(--hu) * 0.82));
 }
 
 /* The lantern as a button above the right thumb: what touch spends it with. */
@@ -763,6 +824,22 @@ body {
   background: var(--surface);
   box-shadow: inset 0 0 0 2px rgba(255, 211, 77, 0.55), var(--shadow);
   cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.lantern-btn:focus-visible {
+  outline: none;
+  box-shadow: var(--focus);
+}
+
+@media (hover: hover) {
+  .pause:hover {
+    background: var(--surface-raised);
+  }
+  .lantern-btn:hover {
+    background: var(--surface-raised);
+  }
 }
 
 .lantern-btn .cells {
@@ -787,28 +864,10 @@ body {
   bottom: 30%;
 }
 
-/* ------------------------------------------------------------------ a world cue (milestone 3 draws it in the canvas) */
-
-.cue {
-  position: absolute;
-  translate: -50% -50%;
-  display: grid;
-  justify-items: center;
-  gap: 2px;
-  color: var(--c-text);
-  filter: drop-shadow(0 1px 2px rgba(18, 25, 51, 0.9));
-}
-
-.cue i {
-  width: 1.6em;
-  height: 0.5em;
-  border-top: 3px solid currentColor;
-  border-left: 3px solid currentColor;
-  rotate: 45deg;
-  translate: 0 0.2em;
-  border-radius: 2px;
-  scale: 1 1;
-  opacity: 0.9;
+/* Upright: the top centre steps down under the place and the time, so a callout never meets them or pause. */
+.hud.is-tall .top {
+  top: calc(var(--st) + 5.4em);
+  max-width: calc(100vw - 2 * var(--gut));
 }
 
 /* ------------------------------------------------------------------ motion: reduced keeps every beat, drops the move */

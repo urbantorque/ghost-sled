@@ -131,16 +131,26 @@ export const LESSONS: Record<string, Lesson> = {
 };
 
 /** The prompt as the HUD draws it: an ink pill, the glyphs first, then the verb. On touch it stands beside its thumb. */
-export function prompt(id: string, inp: Input, o: { state?: 'in' | 'done'; cls?: string } = {}): HTMLElement {
+export function prompt(id: string, inp: Input, o: { state?: 'in' | 'done'; cls?: string; live?: boolean; bare?: boolean } = {}): HTMLElement {
   const l = LESSONS[id];
-  const el = h('div', `k-prompt is-${l.id} is-${inp}${o.state ? ' is-' + o.state : ''}${o.cls ? ' ' + o.cls : ''}`);
+  const el = h('div', `k-prompt is-${l.id} is-${inp}${o.state ? ' is-' + o.state : ''}${o.cls ? ' ' + o.cls : ''}${o.bare ? ' is-bare' : ''}`);
+  if (id === 'steer' && inp === 'keys') {
+    // Steer says which key goes which way: A and left before the verb, right and D after it.
+    el.append(h('span', 'k-glyphs', key('A'), ico('arrowL', 'k-arrow')), h('span', 'k-verb', l.words[inp]), h('span', 'k-glyphs', ico('arrowR', 'k-arrow'), key('D')));
+    if (o.live) el.setAttribute('role', 'status');
+    return el;
+  }
   const g = h('span', 'k-glyphs');
-  for (const x of l.glyphs[inp]()) g.append(x);
+  // (bare: the lesson stands over its thumb's ring, which is its glyph.)
+  if (!o.bare) for (const x of l.glyphs[inp]()) g.append(x);
   if (g.childElementCount) el.append(g);
   el.append(h('span', 'k-verb', l.words[inp]));
-  el.setAttribute('role', 'status');
+  if (o.live) el.setAttribute('role', 'status');
   return el;
 }
+
+/** A figure and its unit never part at a line's end ("3 m", "1.6 s"). */
+export const nb = (s: string): string => s.replace(/(\d) (m\/s|m|s)\b/g, '$1\u00a0$2');
 
 /** Words count, as the brief's bars count them (a figure with its word is two). */
 export function words(s: string): number {

@@ -36,7 +36,12 @@
 
 .res-place .o {
   font-size: clamp(30px, 6.5vmin, 66px);
-  margin-left: -0.1em;
+  margin-left: -0.2em;
+}
+
+.res-tf {
+  display: grid;
+  justify-items: start;
 }
 
 .res-place .of {
@@ -287,6 +292,26 @@
   margin-left: 0.2em;
 }
 
+.res-ad {
+  padding: 0.1em 0.5em;
+  border-radius: var(--r-pill);
+  background: rgba(245, 243, 255, 0.16);
+  font-size: var(--fs-xs);
+  font-weight: 900;
+}
+
+@media (hover: hover) {
+  .res-b.is-secondary:hover {
+    background: var(--surface-raised);
+  }
+  .res-b.is-quiet:hover {
+    color: var(--c-text);
+  }
+  .res-primary:hover {
+    background: var(--c-you-hover);
+  }
+}
+
 .res-b:focus-visible {
   outline: none;
   box-shadow: var(--focus);
@@ -416,11 +441,23 @@
 }
 
 .res.is-tall .res-place .n {
-  font-size: clamp(60px, 22vw, 96px);
+  font-size: clamp(56px, 19vw, 80px);
+}
+
+/* Upright, the time and its fact share a row, so the fact stays clear of the rider's head (ART.md 10). */
+.res.is-tall .res-tf {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
 }
 
 .res.is-tall .res-time {
-  font-size: clamp(26px, 8vw, 36px);
+  font-size: clamp(24px, 7.5vw, 32px);
+}
+
+.res.is-tall .res-fact {
+  margin: 0;
 }
 
 .res.is-tall .res-col {

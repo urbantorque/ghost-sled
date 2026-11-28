@@ -6,7 +6,7 @@
 import { biomeArt } from '../../src/ui/art';
 import type { MountainCard } from '../../src/ui/contract';
 import type { IconName } from '../../src/ui/icons';
-import { backdrop, form, h, ico, input, ordinal, sr, type Input } from './kit';
+import { backdrop, form, h, ico, input, nb, ordinal, type Input } from './kit';
 
 export interface ResultsState {
   frame: string;
@@ -26,7 +26,7 @@ export interface ResultsState {
     rank?: { n: number; p: number };
   };
   primary: { verb: string; reason: string };
-  secondary: Array<{ label: string; icon: IconName; rank: 'secondary' | 'quiet'; gifts?: number }>;
+  secondary: Array<{ label: string; icon: IconName; rank: 'secondary' | 'quiet'; gifts?: number; ad?: boolean }>;
   /** Details: the race, and what the run paid as a sum and one line. */
   details?: { race: Array<[string, string, boolean?]>; paid: { gifts: number; xp?: number; line: string } };
 }
@@ -42,7 +42,7 @@ export const RUNS: Record<string, { label: string; says: string; s: ResultsState
       time: '2:31.4',
       fact: 'Your first finish',
       reward: { kicker: 'Next mountain', title: 'Frostfang Glacier', art: 'glacier', bar: { have: 2, need: 4, words: '2 of 4 ghosts passed' }, gifts: 54 },
-      primary: { verb: 'Run again', reason: '2 more ghosts open Frostfang' },
+      primary: { verb: 'Run Again', reason: '2 more ghosts open Frostfang' },
       secondary: [
         { label: 'Home', icon: 'back', rank: 'quiet' },
         { label: 'Details', icon: 'chevR', rank: 'quiet' },
@@ -72,7 +72,7 @@ export const RUNS: Record<string, { label: string; says: string; s: ResultsState
       reward: { kicker: 'New mountain', title: 'Frostfang Glacier', art: 'glacier', gifts: 115, rank: { n: 3, p: 0.62 } },
       primary: { verb: 'Ride Frostfang', reason: 'Glass ice and big drops' },
       secondary: [
-        { label: 'Run again', icon: 'reset', rank: 'secondary' },
+        { label: 'Run Again', icon: 'reset', rank: 'secondary' },
         { label: 'Garage', icon: 'gift', rank: 'secondary', gifts: 331 },
         { label: 'Home', icon: 'back', rank: 'quiet' },
         { label: 'Details', icon: 'chevR', rank: 'quiet' },
@@ -89,9 +89,9 @@ export const RUNS: Record<string, { label: string; says: string; s: ResultsState
       time: '1:58.2',
       fact: 'A new best, 4.1 s faster',
       reward: { kicker: 'Level 25 reward', title: 'Gablefall at Evensong', art: 'gablefall', gifts: 77, rank: { n: 25, p: 0.81 } },
-      primary: { verb: 'Run again', reason: 'Today’s goal: 9 perfect landings' },
+      primary: { verb: 'Run Again', reason: 'Today’s goal: 9 perfect landings' },
       secondary: [
-        { label: 'Double gifts', icon: 'video', rank: 'secondary' },
+        { label: 'Double Gifts', icon: 'video', rank: 'secondary', ad: true },
         { label: 'Photo', icon: 'camera', rank: 'secondary' },
         { label: 'Home', icon: 'back', rank: 'quiet' },
         { label: 'Details', icon: 'chevR', rank: 'quiet' },
@@ -128,8 +128,7 @@ export function drawResults(root: HTMLElement, s: ResultsState, details: boolean
     'section',
     `res-head${s.place[0] === 1 ? ' is-win' : s.place[0] <= 3 ? ' is-podium' : ''}`,
     h('h1', 'res-place', h('span', 'n', n), h('span', 'o', o), h('span', 'of', `of ${s.place[1]}`)),
-    h('div', 'res-time', s.time),
-    h('p', 'res-fact', s.fact),
+    h('div', 'res-tf', h('div', 'res-time', s.time), h('p', 'res-fact', nb(s.fact))),
   );
   scr.append(head);
 
@@ -156,7 +155,7 @@ export function drawResults(root: HTMLElement, s: ResultsState, details: boolean
   if (r.gifts) foot.append(h('span', 'res-gifts', ico('gift'), `+${r.gifts} gifts`));
   if (foot.childElementCount) card.append(foot);
 
-  const primary = h('button', 'res-primary', h('span', 'v', ico('play'), s.primary.verb), h('span', 'why', s.primary.reason));
+  const primary = h('button', 'res-primary', h('span', 'v', ico('play'), s.primary.verb), h('span', 'why', nb(s.primary.reason)));
   primary.type = 'button';
   if (inp === 'keys') primary.append(h('kbd', 'k-key', 'Space'));
   if (inp === 'pad') primary.append(h('span', 'k-pad', 'A'));
@@ -164,7 +163,9 @@ export function drawResults(root: HTMLElement, s: ResultsState, details: boolean
   for (const b of s.secondary) {
     const btn = h('button', `res-b is-${b.rank}`, ico(b.icon), b.label);
     btn.type = 'button';
-    if (b.gifts) btn.append(h('span', 'res-gifts', `${b.gifts}`), sr(' gifts'));
+    // An ad says it is one; a gift figure keeps its glyph and its word (ART.md 10).
+    if (b.ad) btn.append(h('span', 'res-ad', 'Ad'));
+    if (b.gifts) btn.append(h('span', 'res-gifts', ico('gift'), `${b.gifts} gifts`));
     row.append(btn);
   }
   const col = h('div', 'res-col', card, primary, row);
@@ -173,7 +174,11 @@ export function drawResults(root: HTMLElement, s: ResultsState, details: boolean
   const kids: HTMLElement[] = [scene, scr];
   if (details && s.details) kids.push(detailsSheet(s));
   root.replaceChildren(...kids);
-  if (details) col.setAttribute('inert', '');
+  // Details takes the column out of sight, so the sheet's ink never shows another screen's words (ART.md 10).
+  if (details) {
+    col.setAttribute('inert', '');
+    col.style.visibility = 'hidden';
+  }
 }
 
 function detailsSheet(s: ResultsState): HTMLElement {
@@ -192,9 +197,9 @@ function detailsSheet(s: ResultsState): HTMLElement {
   if (s.run >= 50) {
     const keep = h('div', 'res-row');
     for (const [l, i] of [
-      ['Watch your run', 'play'],
-      ['Save clip', 'clip'],
-      ['Challenge a friend', 'link'],
+      ['Watch Your Run', 'play'],
+      ['Save Clip', 'clip'],
+      ['Challenge a Friend', 'link'],
     ] as Array<[string, IconName]>) {
       const b = h('button', 'res-b is-secondary', ico(i), l);
       b.type = 'button';

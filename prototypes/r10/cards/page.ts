@@ -39,7 +39,7 @@ function stage(name: string, c: Spec): HTMLElement {
 const sizes = document.getElementById('sizes')!;
 const SIZES: Array<[string, Spec, string]> = [
   ['s', { kind: 'stage', title: 'Mirror Lake', line: 'Stage 2 of 3' }, 'Small: a stage or a notice. A title and one line, 2 s.'],
-  ['m', { kind: 'intro', glyph: 'lantern', title: 'Lantern lit', line: 'Tricks and lights fill your lantern.' }, 'Middle: a thing met for the first time. Its glyph, its name, what it does. 2.5 s, once a save.'],
+  ['m', { kind: 'intro', glyph: 'lantern', title: 'Lantern lit', line: 'Tricks and lights fill it. Use it to boost.' }, 'Middle: a thing met for the first time. Its glyph, its name, what it does. 2.5 s, once a save.'],
   ['l', { kind: 'set', title: 'The First Drop', line: 'Fly through 3 rings', dots: [1, 3] }, 'Large: a set piece. Its name, what to do in marigold, the count. Settles into its chip.'],
 ];
 const SIZE_FRAMES: Record<string, string> = { s: 's24', m: 's13', l: 's25' };
@@ -51,7 +51,7 @@ sizes.append(
   h(
     'figure',
     null,
-    stage('s12', { kind: 'race', title: 'Race Juno Vale', line: 'First to the banner wins' }),
+    stage('s12', { kind: 'race', title: 'Race Juno Vale', line: 'Be first in 300 m' }),
     h('figcaption', 'cs-cap', h('b', null, 'A race starting: '), 'small, 2 s, then it settles into the race pill.'),
   ),
   h(
@@ -86,8 +86,8 @@ const HOLD: Record<Kind, number> = { danger: 2500, set: 3000, race: 2000, intro:
 const FIRE: Array<[string, Spec]> = [
   ['A danger', { kind: 'danger', title: 'Avalanche behind', line: 'Stay ahead of it' }],
   ['A set piece', { kind: 'set', title: 'The First Drop', line: 'Fly through 3 rings', dots: [0, 3] }],
-  ['A race', { kind: 'race', title: 'Race Juno Vale', line: 'First to the banner wins' }],
-  ['A first time', { kind: 'intro', glyph: 'lantern', title: 'Lantern lit', line: 'Tricks and lights fill your lantern.' }],
+  ['A race', { kind: 'race', title: 'Race Juno Vale', line: 'Be first in 300 m' }],
+  ['A first time', { kind: 'intro', glyph: 'lantern', title: 'Lantern lit', line: 'Tricks and lights fill it. Use it to boost.' }],
   ['A stage', { kind: 'stage', title: 'Mirror Lake', line: 'Stage 2 of 3' }],
 ];
 const live = document.getElementById('live')!;

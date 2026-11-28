@@ -11,14 +11,14 @@ export const BEATS: Record<string, { label: string; says: string; s: HudState }>
     s: { frame: 's00', run: 1, place: null, time: '0:00.3', lesson: 'steer', pools: { l: true, r: true } },
   },
   crouch: {
-    label: '5 s: Hold to crouch',
+    label: '6 s: Hold to crouch',
     says: 'The first long straight, with lights down it. Goes once you hold for 0.4 s; crouching here is faster.',
-    s: { frame: 's06', run: 1, place: [2, 6], time: '0:05.0', lesson: 'crouch', pools: { l: false, r: true } },
+    s: { frame: 's06', run: 1, place: [2, 6], time: '0:06.0', lesson: 'crouch', pools: { l: false, r: true } },
   },
   jump: {
-    label: '7.5 s: Release to jump',
+    label: '8 s: Release to jump',
     says: 'Holding, with the drop 1 s ahead. Goes when the sled leaves the snow. Never held: no words, no penalty.',
-    s: { frame: 's08', run: 1, place: [2, 6], time: '0:07.6', lesson: 'jump', rival: { name: 'Juno Vale', gap: 7 }, pools: { l: false, r: true } },
+    s: { frame: 's08', run: 1, place: [2, 6], time: '0:08.0', lesson: 'jump', rival: { name: 'Juno Vale', gap: 7 }, pools: { l: false, r: true } },
   },
   good: {
     label: '9 s: Good jump',
@@ -34,6 +34,6 @@ export const BEATS: Record<string, { label: string; says: string; s: HudState }>
   land: {
     label: 'Run 3: Tap to land',
     says: 'The third run, a long flight. Shows 0.9 s before touchdown, as the ring closes on your shadow.',
-    s: { frame: 's13', run: 3, place: [1, 6], time: '0:13.3', lantern: { lit: 0, fill: 0.67, key: true }, lesson: 'land' },
+    s: { frame: 's13', run: 3, place: [1, 6], time: '0:13.0', lantern: { lit: 0, fill: 0.67, key: true }, lesson: 'land' },
   },
 };

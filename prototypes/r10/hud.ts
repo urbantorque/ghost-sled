@@ -6,7 +6,7 @@
 //     last 300 m; the race pill only while a rider is within 10 m, a race is on, or in the last 300 m.
 //   - A lesson stands in the lane under the rider (keys, a pad) or beside the thumb it uses (touch), one at a time.
 import type { IconName } from '../../src/ui/icons';
-import { backdrop, fmt, form, h, ico, input, ordinal, prompt, sr, type Input } from './kit';
+import { backdrop, fmt, form, h, ico, input, nb, ordinal, prompt, sr, type Input } from './kit';
 
 export interface HudState {
   /** The backdrop's name (frames/<desk|phone>-<frame>.jpg). */
@@ -30,12 +30,13 @@ export interface HudState {
   /** The lesson up (kit.ts LESSONS), and whether the touch zones still wear their pools. */
   lesson?: string | null;
   pools?: { l: boolean; r: boolean };
-  /** A world cue the canvas would draw (in % of a landscape frame, and of an upright one). */
-  cue?: { land: [number, number]; tall: [number, number]; word?: string };
+  /** What differs on a phone held upright (its own capture's race at the same tick). */
+  tall?: Partial<HudState>;
 }
 
-export function drawHud(root: HTMLElement, s: HudState, inp: Input = input()): void {
+export function drawHud(root: HTMLElement, st: HudState, inp: Input = input()): void {
   const tall = form() === 'tall';
+  const s: HudState = tall && st.tall ? { ...st, ...st.tall } : st;
   const touch = inp === 'touch';
   const scene = h('div', 'scene');
   scene.setAttribute('aria-hidden', 'true');
@@ -55,8 +56,8 @@ export function drawHud(root: HTMLElement, s: HudState, inp: Input = input()): v
     race.append(pl);
   }
   race.append(h('div', 'clock', s.time));
-  if (s.finishIn !== undefined) race.append(h('div', 'sub', h('b', null, `${s.finishIn} m`), ' to the line'));
-  if (s.bank) race.append(h('div', 'sub', h('b', null, `+${fmt(s.bank.plus)}`), ` · ${fmt(s.bank.total)} points`));
+  if (s.finishIn !== undefined) race.append(h('div', 'fin', ico('flag'), h('b', null, nb(`${s.finishIn} m`)), ' to the line'));
+  if (s.bank) race.append(h('div', 'sub', h('b', null, fmt(s.bank.total)), ' points'));
   hud.append(race);
 
   // Top right: the lantern (keys and a pad; touch spends it from a button over the right thumb), then pause.
@@ -81,19 +82,19 @@ export function drawHud(root: HTMLElement, s: HudState, inp: Input = input()): v
   if (s.card) top.append(card(s.card));
   else if (s.rival) {
     const r = s.rival;
-    const pill = h('div', 'rival', ico('ghost'), h('span', 'nm', r.name), h('span', `gap${r.gap < 0 ? ' is-behind' : ''}`, `${Math.abs(r.gap)} m ${r.gap < 0 ? 'behind' : 'ahead'}`));
+    const pill = h('div', 'rival', ico('ghost'), h('span', 'nm', r.name), h('span', `gap${r.gap < 0 ? ' is-behind' : ''}`, nb(`${Math.abs(r.gap)} m ${r.gap < 0 ? 'behind' : 'ahead'}`)));
     top.append(pill);
     if (r.line) {
       const bar = h('span', 'bar', h('i'));
       bar.style.setProperty('--p', `${Math.round(r.line.p * 100)}%`);
-      top.append(h('div', 'race-line', bar, r.line.text));
+      top.append(h('div', 'race-line', bar, nb(r.line.text)));
     }
   }
   if (s.combo) {
     const c = s.combo;
     const bar = h('div', 'clockbar', h('i'));
     bar.style.setProperty('--t', `${Math.round(c.t * 100)}%`);
-    top.append(h('div', `combo${c.fuse ? ' is-fuse' : ''}`, h('div', 'row', h('span', 'x', `×${c.x}`), h('span', 'tot', fmt(c.total))), bar, c.fuse ? h('div', 'w', 'Stay up') : null));
+    top.append(h('div', `combo${c.fuse ? ' is-fuse' : ''}`, h('div', 'row', h('span', 'x', `×${c.x}`), h('span', 'tot', fmt(c.total)), h('span', 'pts', 'points')), bar, c.fuse ? h('div', 'w', 'Don’t fall') : null));
   } else if (s.callout) {
     const c = h('div', `callout${s.callout.quiet ? ' is-quiet' : ''}`, s.callout.text);
     if (s.callout.fig) c.append(h('span', 'fig', s.callout.fig));
@@ -102,21 +103,13 @@ export function drawHud(root: HTMLElement, s: HudState, inp: Input = input()): v
   if (top.childElementCount) hud.append(top);
 
   // The lesson: in the lane under the rider, or beside its thumb.
-  if (s.lesson && !touch) hud.append(h('div', 'lane', prompt(s.lesson, inp)));
+  if (s.lesson && !touch) hud.append(h('div', 'lane', prompt(s.lesson, inp, { live: true })));
   if (touch && s.lantern) {
-    const b = h('button', `lantern-btn${s.lantern.lit > 0 ? ' is-ready' : ''}`, h('span', 'cells', ...cells(s.lantern)));
+    const b = h('button', `lantern-btn${s.lantern.lit > 0 ? ' is-ready' : ''}`, h('span', 'cells', ...cells(s.lantern)), h('span', 'lb-w', s.lantern.key ? 'Boost' : 'Lantern'));
     b.type = 'button';
     b.setAttribute('aria-label', `Lantern, ${s.lantern.lit} of 3 lit`);
-    if (s.lesson === 'boost') b.append(prompt('boost', 'touch'));
+    if (s.lesson === 'boost') b.append(prompt('boost', 'touch', { live: true }));
     hud.append(b);
-  }
-  if (s.cue) {
-    const [x, y] = tall ? s.cue.tall : s.cue.land;
-    const cue = h('div', 'cue', h('i'), h('i'));
-    cue.style.left = `${x}%`;
-    cue.style.top = `${y}%`;
-    cue.setAttribute('aria-hidden', 'true');
-    hud.append(cue);
   }
   root.replaceChildren(scene, hud);
 }
@@ -157,13 +150,13 @@ function zones(s: HudState): HTMLElement {
   const lesson = s.lesson && s.lesson !== 'boost' ? s.lesson : null;
   const left = lesson === 'steer';
   const right = lesson !== null && !left;
-  if (pools.l || left) z.append(spot('l', 'drag', left ? prompt('steer', 'touch') : null));
-  if (pools.r || right) z.append(spot('r', 'hold', right && lesson ? prompt(lesson, 'touch') : null));
+  if (pools.l || left) z.append(spot('l', 'drag', left ? prompt('steer', 'touch', { live: true, bare: true }) : null));
+  if (pools.r || right) z.append(spot('r', 'hold', right && lesson ? prompt(lesson, 'touch', { live: true, bare: true }) : null));
   return z;
 }
 
 function spot(side: 'l' | 'r', glyph: IconName, p: HTMLElement | null): HTMLElement {
-  const el = h('div', `thumbspot ${side}${p ? ' is-on' : ''}`, p, h('span', 'ring', ico(glyph)));
+  const el = h('div', `thumbspot ${side}${p ? ' is-on' : ''}`, p, h('span', 'ring', ico(glyph)), p ? null : h('span', 'ring-w', side === 'l' ? 'Drag to steer' : 'Hold'));
   return el;
 }
 
@@ -183,19 +176,19 @@ export const STATES: Record<string, { label: string; says: string; s: HudState }
   },
   duel: {
     label: 'A race with a rider',
-    says: 'Run 1, 12 s. Juno Vale is racing you to a banner of light. The pill shows the gap and how far the banner is.',
-    s: { frame: 's12', run: 1, place: [2, 6], time: '0:12.0', rival: { name: 'Juno Vale', gap: 3, line: { text: '140 m to the banner', p: 0.53 } }, pools: { l: false, r: false } },
+    says: 'Run 1, 12 s. Juno Vale is racing you to a line of light. The pill shows the gap and how far the race has to go.',
+    s: { frame: 's12', run: 1, place: [2, 6], time: '0:12.0', rival: { name: 'Juno Vale', gap: 3, line: { text: 'Race ends in 140 m', p: 0.53 } }, pools: { l: false, r: false } },
   },
   lantern: {
     label: 'The lantern, first lit (run 2)',
-    says: 'Run 2, 13.5 s. The lantern arrives the moment it is first lit, with one card that says what fills it.',
+    says: 'Run 2, 13 s. The lantern arrives the moment it is first lit, with one card: what fills it, what it is for.',
     s: {
       frame: 's13',
       run: 2,
       place: [1, 6],
-      time: '0:13.5',
-      lantern: { lit: 1, fill: 0, isNew: true },
-      card: { kind: 'intro', glyph: 'lantern', title: 'Lantern lit', line: 'Tricks and lights fill your lantern.' },
+      time: '0:13.0',
+      lantern: { lit: 1, fill: 0, isNew: true, key: true },
+      card: { kind: 'intro', glyph: 'lantern', title: 'Lantern lit', line: 'Tricks and lights fill it. Use it to boost.' },
       pools: { l: false, r: false },
     },
   },
@@ -214,12 +207,12 @@ export const STATES: Record<string, { label: string; says: string; s: HudState }
   combo: {
     label: 'A combo about to pay',
     says: 'Run 50, mid-carve. The combo shows only once it is worth keeping: the multiplier, what it pays, its clock, and the one risk.',
-    s: { frame: 'm50-quiet', run: 50, place: [6, 9], time: '0:08.0', lantern: { lit: 0, fill: 0.68, key: true }, combo: { x: 3, total: 3291, t: 0.34, fuse: true } },
+    s: { frame: 'm50-quiet', run: 50, place: [6, 9], time: '0:08.0', lantern: { lit: 0, fill: 0.68, key: true }, combo: { x: 3, total: 3291, t: 0.34, fuse: true }, tall: { place: [4, 9] } },
   },
   bank: {
     label: 'The combo paid',
-    says: 'Run 50, 44 s. What it paid joins the score under the time for 2 s, then the score goes again.',
-    s: { frame: 'm50-late', run: 50, place: [5, 9], time: '0:44.0', lantern: { lit: 1, fill: 0.5, key: true }, bank: { plus: 4296, total: 15942 }, callout: { text: 'Banked', fig: '+4,296' } },
+    says: 'Run 50, 44 s. The callout says what the combo paid; the score shows under the time for 2 s, then goes again.',
+    s: { frame: 'm50-late', run: 50, place: [5, 9], time: '0:44.0', lantern: { lit: 1, fill: 0.5, key: true }, bank: { plus: 4296, total: 15942 }, callout: { text: 'Combo paid', fig: '+4,296' }, tall: { place: [4, 9] } },
   },
   near: {
     label: 'The last 300 m',

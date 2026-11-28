@@ -69,19 +69,20 @@ Nothing under `src/` or `tests/` changes, so a release built from this branch is
 | What | Where | When it shows | When it goes | Words |
 | --- | --- | --- | --- | --- |
 | A place change | an arrow and a count beside the place | a pass or being passed | 1.5 s | "1" |
-| The score | under the time, 0.86 hu | a combo pays into it | 2 s | "+4,296 · 15,942 points" |
-| The line to the finish | under the time | the last 300 m | the line | "120 m to the line" |
-| The race pill | top centre | a rider within 10 m, a race to a banner on, or the last 300 m | 2 s after none of these holds | "Juno Vale 3 m ahead"; under it in a race "140 m to the banner" and a bar |
+| The score | under the time, 0.86 hu | a combo pays into it (the callout says "Combo paid +4,296") | 2 s | "15,942 points" |
+| The line to the finish | under the time, an ink chip with the flag, 0.95 hu | the last 300 m | the line | "120 m to the line" |
+| The race pill | top centre | a rider within 10 m, a race to a line of light on, or the last 300 m | 2 s after none of these holds | "Juno Vale 3 m ahead"; under it in a race "Race ends in 140 m" and a bar |
 | One card | top centre (the pill waits under it) | a danger, a set piece, a race starting, a thing met for the first time, a stage | section 6 | section 6 |
-| One callout line | under the card or pill | a pass, a landing, a trick, a fall | 1.5 s; the next waits its turn or is dropped | four words or fewer: "You passed Old Wren", "Good jump", "Banked +4,296", "2 falls left" |
-| The combo | the callout line's place | 3 moves or 1,500 at stake | when it pays or is lost | "×3 3,291"; amber with "Stay up" while a big one's clock runs out |
+| One callout line | under the card or pill | a pass, a landing, a trick, a fall | 1.5 s; the next waits its turn or is dropped | four words or fewer: "You passed Old Wren", "Good jump", "Combo paid +4,296", "2 falls left" |
+| The combo | the callout line's place | 3 moves or 1,500 at stake | when it pays or is lost | "×3 3,291 points"; amber with "Don't fall" while a big one's clock runs out |
 | A lesson | the lane under the rider (keys, pad); over its thumb (touch) | section 4 | section 4 | three words or fewer |
-| Touch zones | left 60% drag, right 40% hold, a soft pool each | from the start | each zone's pool once that zone has been used | none |
+| Touch zones | left 60% drag, right 40% hold, a soft pool each, each ring with its word | from the start | each zone's pool and word once that zone has been used | "Drag to steer", "Hold" |
+| The lantern button (touch) | over the right thumb, its word under it | run 2, first lit | never | "Lantern", then "Boost" |
 
 **What leaves the HUD** (the play lane's table, each now said once or not at all): the bare score figure (waits for a
 bank), the distance (gone; the line to the finish in the last 300 m), the stage line (a card at each stage), the get-up
 pips (a callout after a fall, "2 falls left"), the mood chip and the event countdown (a danger card when it matters),
-"AT STAKE" ("Stay up"), "FLOW" (nothing until run 11), the landing stamp across the middle (a callout line), the drift
+"AT STAKE" ("Don't fall"), "FLOW" (nothing until run 11), the landing stamp across the middle (a callout line), the drift
 and slipstream pills (the moves are callouts), "level", "neck and neck" and "SHOWDOWN" (the pill's gap and the race
 card), "Best in 240 m" (a callout at 100 m, gold-white).
 
@@ -114,8 +115,8 @@ trail builders), ART.md 5's trail paragraph.
 - So by 8.5 s this rider has steered, crouched and jumped, inside the bar's 20 s.
 
 **What happens when the player does or does not**, **the runs after** (run 2 the lantern and the boost, run 3 the
-landing, run 4 on one lesson a run at most: the drift, a spin, a flip, riding behind ghosts) and **skipping** (the
-"Tips" switch in Settings; nothing pauses or waits for a press) are on the page, as rules.
+landing, run 4 on one lesson a run at most: the drift, a spin, a flip, riding behind ghosts) and **skipping** (today’s
+Control Hints switch in Settings; nothing pauses or waits for a press) are on the page, as rules.
 
 **Lessons, every input** (three words or fewer each):
 
