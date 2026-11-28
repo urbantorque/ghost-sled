@@ -45,8 +45,18 @@ async (page) => {
       const aria = [];
       for (const b of document.querySelectorAll('[aria-label]')) if (ok(b) && inView(b)) aria.push(b.getAttribute('aria-label'));
       const lines = document.body.innerText.split('\n').map((l) => l.replace(/\s+/g, ' ').trim()).filter(Boolean);
-      return { nodes, aria, lines };
-    }).catch(() => ({ nodes: [], aria: [], lines: [] }));
+      // Each visible button's own words (its keycap and its reason line apart), for the three-word bar.
+      const controls = [];
+      for (const b of document.querySelectorAll('button, [role="button"]')) {
+        if (!ok(b) || !inView(b) || b.closest('[inert]')) continue;
+        const c = b.cloneNode(true);
+        const why = [...c.querySelectorAll('[class*="-why"]')].map((e) => e.textContent.replace(/\s+/g, ' ').trim()).join(' ');
+        for (const e of c.querySelectorAll('kbd, .gs-sr, [class*="-why"], [aria-hidden="true"]')) e.remove();
+        const text = c.textContent.replace(/\s+/g, ' ').trim();
+        if (text || why) controls.push({ text, why, fk: b.getAttribute('data-fk') || '', aria: b.getAttribute('aria-label') || '' });
+      }
+      return { nodes, aria, lines, controls };
+    }).catch(() => ({ nodes: [], aria: [], lines: [], controls: [] }));
   };
   const press = async (fk) => { const el = await page.$(`[data-fk="${fk}"]`); if (el && (await el.isVisible().catch(() => false))) { await el.click().catch(() => {}); return true; } return false; };
   const esc = async (ms = 800) => { await page.keyboard.press('Escape'); await page.waitForTimeout(ms); };

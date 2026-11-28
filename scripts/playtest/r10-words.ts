@@ -320,6 +320,8 @@ export function readsAsWords(s: string): boolean {
   if (/^[a-z0-9]+([-_][a-z0-9]+)+$/.test(t)) return false; // kebab-case, snake_case
   if (/^[A-Z0-9_]+$/.test(t) && t.length > 1 && /_/.test(t)) return false; // CONSTANTS
   if (/^(Key[A-Z]|Digit\d|Numpad|Arrow|F\d+$)/.test(t)) return false;
+  // (A word may hold an apostrophe or a hyphen: "Owl's Breath", "Comet's Tail", "get-ups left".)
+  if (/[A-Za-z][A-Za-z’'-]+\s+[A-Za-z0-9]/.test(t)) return true;
   // Two words or more, or a capitalised word ("Garage", "Close"), or a sentence's punctuation.
   if (/[A-Za-z]{2,}[\s\u00a0]+[A-Za-z0-9]/.test(t) || /[A-Za-z][\s\u00a0]*[.!?:,][\s\u00a0]*$/.test(t)) return true;
   if (/^[A-Z][a-z’']+$/.test(t)) return true;
@@ -430,6 +432,8 @@ function judge(top: ts.Node, text: string, deckFile: boolean): string | null {
       return null;
     }
     if (name === 'kbdIcon' || name === 'padBtn' || name === 'padStick') return argI >= 1 || name !== 'kbdIcon' ? `sure:${name}()` : null;
+    // A kit9 button's words (b9(ctx, rank, label, opts)): the three-word bar reads these.
+    if (name === 'b9') return argI === 2 && readsAsWords(text) ? 'sure:a button label' : null;
     if (name === 'btn' || name === 'button9' || name === 'pill9') return null; // its options are read by key
     if (/^console$/.test(recv)) return null;
     // (A generic name is code on a class list, a map or a store, and a helper of the screen's own elsewhere:
@@ -442,6 +446,12 @@ function judge(top: ts.Node, text: string, deckFile: boolean): string | null {
   // Under a key.
   if (ts.isPropertyAssignment(p) && p.initializer === top) {
     const key = ts.isIdentifier(p.name) || ts.isStringLiteral(p.name) ? p.name.text : '';
+    // A button's label: `label` in the options of dom.ts btn() (and the round 9 kit's b9 opts).
+    const host = p.parent.parent;
+    if (key === 'label' && host && (ts.isCallExpression(host) || ts.isNewExpression(host))) {
+      const cn = ts.isPropertyAccessExpression(host.expression) ? host.expression.name.text : ts.isIdentifier(host.expression) ? host.expression.text : '';
+      if (/^(btn|b9|button|pill|pill9|chip)$/.test(cn)) return readsAsWords(text) || /\{/.test(text) ? 'sure:a button label' : null;
+    }
     // (A copy file's record is keyed by ids: hint.ts TEXT's `dash: 'Dash: spend a lantern...'`.)
     if (deckFile) return readsAsWords(text) ? `sure:a copy file (${key})` : null;
     if (TEXT_KEYS.has(key) && !CODE_KEYS.has(key)) return readsAsWords(text) || (/\{/.test(text) && /[A-Za-z]{2}/.test(text)) ? `sure:the ${key} key` : null;
@@ -605,10 +615,27 @@ export function renderedTexts(main = MAIN): Rendered[] {
         /* a review file that is not there yet */
       }
     }
-    for (const extra of [`${main}/shots/r10/words/${form}-runs.json`]) {
-      if (!existsSync(extra)) continue;
-      const j = JSON.parse(readFileSync(extra, 'utf8')) as { shots: Record<string, { lines: string[] }> };
-      for (const [k, s] of Object.entries(j.shots)) for (const l of s.lines) out.push({ shot: `r10w ${form} ${k}`, text: l });
+  }
+  // This lane's captures (r10-words-runs.js): every screen at each save stage, and a whole ride's HUD.
+  const dir = `${main}/shots/r10/words/raw`;
+  if (existsSync(dir)) {
+    for (const f of readdirSync(dir).filter((x) => x.endsWith('.json'))) {
+      const raw = readFileSync(`${dir}/${f}`, 'utf8');
+      const i = raw.search(/"\{|\{"/);
+      if (i < 0) continue;
+      let j: { shots?: Record<string, { nodes?: string[]; aria?: string[] }>; hud?: { seen: Array<{ t: string }> } };
+      try {
+        const p = JSON.parse(raw.slice(i).trim());
+        j = typeof p === 'string' ? JSON.parse(p) : p;
+      } catch {
+        continue;
+      }
+      const tag = f.replace(/\.json$/, '');
+      for (const [k, s] of Object.entries(j.shots ?? {})) {
+        for (const n of s.nodes ?? []) out.push({ shot: `w10 ${tag} ${k}`, text: n.replace(/^\[(sr|inert)\] (\[inert\] )?/, '') });
+        for (const a of s.aria ?? []) out.push({ shot: `w10 ${tag} ${k} (aria)`, text: a });
+      }
+      for (const x of j.hud?.seen ?? []) if (!x.t.startsWith('[line] ')) out.push({ shot: `w10 ${tag} ride`, text: x.t.replace(/^\[sr\] /, '') });
     }
   }
   return out;
