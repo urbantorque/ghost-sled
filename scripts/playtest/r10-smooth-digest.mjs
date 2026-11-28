@@ -14,7 +14,9 @@ const dist = args[1] && !args[1].startsWith('--') ? args[1] : 'dist/r10-perf-map
 const opt = Object.fromEntries(args.filter((a) => a.startsWith('--')).map((a) => a.slice(2).split('=')));
 const OVER = Number(opt.over || 50);
 const raw = readFileSync(file, 'utf8');
-const R = JSON.parse(raw.slice(raw.indexOf('{')));
+// (run-code prints the script's return value as JSON: a JSON string of the JSON.)
+let R = JSON.parse(raw.trim().startsWith('"') ? raw.trim() : raw.slice(raw.indexOf('{')));
+if (typeof R === 'string') R = JSON.parse(R);
 const L = R.L;
 const tracePath = R.cfg.out + '.trace.json';
 const out = [];

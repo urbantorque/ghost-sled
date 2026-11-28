@@ -40,6 +40,12 @@ async (page) => {
     };
     const names = ['terrain', 'midground', 'far', 'props', 'setPieces', 'overlooks', 'spirit', 'marquee', 'lantern', 'rails', 'sky', 'rider', 'particles', 'weather', 'trail', 'ghosts', 'chaos', 'landing', 'life', 'speedPosts', 'sloughs', 'moments', 'lakeMirror', 'cam', 'treeLife', 'verbs', 'legends', 'climax', 'stages', 'breaks', 'poster'];
     for (const n of names) wrap(n, w[n], 'update');
+    // (Round 10: the three new mountains' worlds, Lanternfall's row, the gates, the flow, the near forest and the trail's
+    // forms; the sky and the weather follow the lens rather than update, so they were never timed before.)
+    for (const n of ['oldrun', 'gullhaven', 'gablefall', 'row', 'charmGates', 'spiritFlow', 'nearForest', 'trailForms']) wrap(n, w[n], 'update');
+    wrap('sky.follow', w.sky, 'follow');
+    wrap('weather.follow', w.weather, 'follow');
+    wrap('app.frame', app, 'frame');
     wrap('journey', w, 'journey');
     wrap('updateChunks', w, 'updateChunks');
     wrap('labels', w.ghosts, 'drawLabels');

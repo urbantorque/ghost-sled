@@ -279,11 +279,17 @@ async (page) => {
     await cdp.send('Network.clearBrowserCache').catch(() => {});
   };
   const putSave = async (save) => {
-    if (!save) return;
-    // (A switch opens the title on `from`: the save's last mountain.)
+    if (!save && !c.saveFile) return;
+    await page.goto(c.base + '?platform=mock', { timeout: 120000 }).catch(() => {});
+    // A save file (a fixture moved to today, too long for a command line) reaches the page through a route: the
+    // Playwright side reads the file, the page fetches it. (A switch opens the title on `from`: the save's mountain.)
+    if (c.saveFile) {
+      await page.route('**/__r10-save.json', (r) => r.fulfill({ path: c.saveFile, contentType: 'application/json' }));
+      save = await page.evaluate(() => fetch('./__r10-save.json').then((x) => x.text()));
+      await page.unroute('**/__r10-save.json');
+    }
     const obj = typeof save === 'string' ? JSON.parse(save) : save;
     if (c.from) obj.mountain = c.from;
-    await page.goto(c.base + '?platform=mock', { timeout: 120000 }).catch(() => {});
     await page.evaluate((s) => localStorage.setItem('ghostsled.save.v1', JSON.stringify(s)), obj);
     await page.goto('about:blank');
   };
