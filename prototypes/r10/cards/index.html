@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#121933" />
+    <title>One card system: Ghost Sled round 10 sketch</title>
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="../../../src/ui/tokens.css" />
+    <link rel="stylesheet" href="../r10.css" />
+    <link rel="stylesheet" href="../page.css" />
+    <style>
+      html,
+      body {
+        overflow: auto;
+        height: auto;
+        background: var(--c-ink);
+      }
+      .cs-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+        gap: 16px;
+      }
+      .cs-stage {
+        --hu: 16px;
+        --st: 14px;
+        position: relative;
+        aspect-ratio: 16 / 9;
+        overflow: hidden;
+        border-radius: 14px;
+        background: #0a0e20 center / cover no-repeat;
+        box-shadow: 0 0 0 1px var(--hair-strong);
+        font-size: var(--hu);
+      }
+      .cs-stage .top {
+        max-width: 92%;
+      }
+      .cs-cap {
+        margin: 6px 0 0;
+        font-size: 13px;
+        font-weight: 800;
+        color: rgba(245, 243, 255, 0.86);
+      }
+      .cs-cap b {
+        color: var(--c-text);
+        font-weight: 900;
+      }
+      .cs-icons {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+        gap: 8px;
+      }
+      .cs-icon {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 8px 12px;
+        border-radius: var(--r-pill);
+        background: rgba(245, 243, 255, 0.05);
+        box-shadow: inset 0 0 0 1px var(--hair);
+        font-size: 14px;
+        font-weight: 800;
+      }
+      .cs-icon .k-i {
+        width: 22px;
+        height: 22px;
+      }
+      .cs-fire {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin: 10px 0;
+      }
+      .cs-btn {
+        min-height: 40px;
+        padding: 0 16px;
+        border: 0;
+        border-radius: var(--r-pill);
+        background: var(--surface);
+        box-shadow: inset 0 0 0 1.5px var(--edge-secondary);
+        color: var(--c-text);
+        font: inherit;
+        font-size: 14px;
+        font-weight: 800;
+        cursor: pointer;
+        touch-action: manipulation;
+      }
+      .cs-queue {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        min-height: 28px;
+        margin-top: 8px;
+        font-size: 13px;
+        font-weight: 800;
+      }
+      .cs-queue .chip.is-dropped {
+        opacity: 0.55;
+        text-decoration: line-through;
+      }
+      .cs-stage .card.is-leaving {
+        animation: k-leave 200ms ease-in forwards;
+      }
+      .cs-stage .card.is-chip {
+        animation: k-settle 320ms var(--ease-out) forwards;
+      }
+      @keyframes k-leave {
+        to {
+          opacity: 0;
+          transform: translateY(-10px);
+        }
+      }
+      @keyframes k-settle {
+        to {
+          transform: scale(0.82);
+          opacity: 0.94;
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .cs-stage .card.is-leaving,
+        .cs-stage .card.is-chip {
+          animation: none;
+        }
+      }
+    </style>
+  </head>
+  <body class="gs-ui">
+    <div class="pg">
+      <header class="pg-h">
+        <h1>One card system</h1>
+        <a class="crumbs" href="../index.html">Round 10 sketches</a>
+      </header>
+      <p class="lede">Set pieces, things met for the first time, races, dangers and notices are one card: one size scale, the game’s one glyph family, one motion, and one at a time during a run. Rewards and missions are not cards in a run: they wait for the results.</p>
+
+      <h2 class="sec">Three sizes, one card</h2>
+      <div class="cs-grid" id="sizes"></div>
+
+      <h2 class="sec">One glyph family</h2>
+      <p class="note">The game’s own (src/ui/icons.ts: a 24 px grid, 2 px round strokes). A card wears one glyph at most, and only where the glyph means the same thing everywhere.</p>
+      <div class="cs-icons" id="icons"></div>
+
+      <h2 class="sec">One motion</h2>
+      <ul class="rules">
+        <li><b>In:</b> from the top edge, 10 px down and up from nothing, 240 ms, ease out.</li>
+        <li><b>Held:</b> 2.5 s for a first-time card, 2 s for a race or a notice; a set piece’s card holds until its piece starts, then settles into its chip (82%, 320 ms) and counts there.</li>
+        <li><b>Out:</b> back up the way it came, 200 ms, ease in. Transform and opacity only.</li>
+        <li><b>Reduced motion:</b> every card still comes and goes at the same times, without moving.</li>
+      </ul>
+
+      <h2 class="sec">One at a time</h2>
+      <ul class="rules">
+        <li><b>The order:</b> a danger, then a set piece, then a race starting, then a thing met for the first time, then a stage or a notice.</li>
+        <li><b>A higher card</b> takes the slot at once (the lower one goes up in 200 ms and waits). A lower one waits for the slot.</li>
+        <li><b>Waiting:</b> a first-time card waits as long as it must and shows once the slot is free; a race, stage or notice that has waited 3 s is dropped (its news is old).</li>
+        <li><b>Never in a run:</b> missions done, rewards, Rider Rank, stickers and challenges. They wait for the results.</li>
+      </ul>
+      <p class="note">Fire some and watch the slot. The queue under the frame shows what waits and what is dropped.</p>
+      <div class="cs-fire" id="fire"></div>
+      <div class="cs-stage" id="live"></div>
+      <div class="cs-queue" id="queue" aria-live="polite"></div>
+    </div>
+    <script type="module" src="./page.ts"></script>
+  </body>
+</html>

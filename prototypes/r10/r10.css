@@ -1,0 +1,824 @@
+/*
+  Round 10, the sketch lane: the HUD, the first minute's teaching, the first results and the card system, as working
+  prototypes over captured frames of the game. Built on the game's own tokens (src/ui/tokens.css: the role colours of
+  ART.md 1, the ink panel at 86% with its hairline, full pills and 18 px cards, the system sans at 800 and 900, four
+  durations and two easings). Nothing here ships; milestone 3 builds the game's screens from it.
+
+  The HUD's unit (--hu) is today's: it grows with the screen's height in landscape (14 px at 450 and 510 tall, 15 at
+  607, 16.5 at 720, 21 at 1080) and is 14 px on a phone held upright. Nothing is under 11 px.
+*/
+
+:root {
+  --hu: clamp(14px, calc(7.5px + 1.25vh), 22px);
+  --thumb-band: 22%;
+  --lantern-btn: clamp(60px, 15vmin, 78px);
+}
+
+@media (max-aspect-ratio: 1/1) {
+  :root {
+    --hu: clamp(14px, calc(8px + 0.9vmin), 18px);
+  }
+}
+
+html,
+body {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+  background: #0a0e20;
+  color: var(--c-text);
+  font-family: var(--font);
+  color-scheme: dark;
+  -webkit-font-smoothing: antialiased;
+}
+
+.k-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.k-i {
+  display: inline-grid;
+  flex: none;
+  width: 1.15em;
+  height: 1.15em;
+}
+
+.k-i svg {
+  width: 100%;
+  height: 100%;
+}
+
+/* ------------------------------------------------------------------ the scene */
+
+.scene {
+  position: fixed;
+  inset: 0;
+  background: #0a0e20 center / cover no-repeat;
+}
+
+/* ------------------------------------------------------------------ glyphs (ART.md 10) */
+
+/* A key: a pill at least half again as wide as it is tall, with its lip. */
+.k-key {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 2.9em;
+  height: 1.95em;
+  padding: 0 0.6em;
+  box-sizing: border-box;
+  border-radius: var(--r-pill);
+  background: rgba(245, 243, 255, 0.1);
+  box-shadow: inset 0 0 0 1px rgba(245, 243, 255, 0.34), inset 0 -3px 0 rgba(245, 243, 255, 0.12);
+  color: var(--c-text);
+  font: inherit;
+  font-size: 0.78em;
+  font-style: normal;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.k-key.is-wide {
+  min-width: 5.2em;
+}
+
+.k-key.is-ico {
+  min-width: 2.9em;
+}
+
+/* A pad's face button: round, a 2 px rim, no lip. */
+.k-pad {
+  display: inline-grid;
+  place-items: center;
+  width: 1.95em;
+  height: 1.95em;
+  border-radius: 50%;
+  background: rgba(245, 243, 255, 0.14);
+  box-shadow: inset 0 0 0 2px rgba(245, 243, 255, 0.8);
+  font-size: 0.78em;
+  font-weight: 900;
+}
+
+.k-stick {
+  display: inline-grid;
+  place-items: center;
+  font-size: 1.25em;
+}
+
+/* A touch glyph: the thumb's ring on an ink disc. Drag shows its arrows; hold a filled ring; tap a ring with a dot;
+   lift the ring opening upward. */
+.k-thumb {
+  display: inline-grid;
+  place-items: center;
+  width: 2.1em;
+  height: 2.1em;
+  border-radius: 50%;
+  background: rgba(18, 25, 51, 0.6);
+  box-shadow: inset 0 0 0 2px rgba(245, 243, 255, 0.85);
+}
+
+.k-thumb .k-i {
+  width: 1.35em;
+  height: 1.35em;
+}
+
+.k-thumb.is-lift {
+  box-shadow: inset 0 0 0 2px rgba(245, 243, 255, 0.85), 0 -0.35em 0 -0.18em rgba(245, 243, 255, 0.85);
+}
+
+.k-thumb.is-tap .k-i {
+  width: 0.9em;
+  height: 0.9em;
+}
+
+/* ------------------------------------------------------------------ the teaching prompt: one at a time */
+
+.k-prompt {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6em;
+  min-height: 2.6em;
+  padding: 0.35em 1.15em 0.35em 0.45em;
+  box-sizing: border-box;
+  border-radius: var(--r-pill);
+  background: var(--surface);
+  box-shadow: inset 0 0 0 1px var(--hair-strong), var(--shadow);
+  font-size: calc(var(--hu) * 1.12);
+  font-weight: 800;
+  line-height: 1.1;
+  white-space: nowrap;
+  animation: k-rise var(--dur-enter) var(--ease-out) both;
+}
+
+.k-prompt .k-glyphs {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3em;
+}
+
+.k-prompt.is-done {
+  background: rgba(18, 25, 51, 0.7);
+  color: var(--text-dim);
+}
+
+@keyframes k-rise {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+
+/* ------------------------------------------------------------------ the HUD */
+
+.hud {
+  position: fixed;
+  inset: 0;
+  font-size: var(--hu);
+  pointer-events: none;
+}
+
+.hud button {
+  pointer-events: auto;
+}
+
+/* Top left: where you stand. The place leads, the time under it; the line to the finish only in the last 300 m; the
+   score only for the 2 s after a combo pays into it. */
+.race {
+  position: absolute;
+  top: var(--st);
+  left: var(--sl);
+  display: grid;
+  justify-items: start;
+  row-gap: 0.12em;
+  text-shadow: var(--halo);
+}
+
+.place {
+  display: flex;
+  align-items: baseline;
+  gap: 0.22em;
+  font-style: italic;
+  font-weight: 900;
+  line-height: 1;
+}
+
+.place .n {
+  font-size: calc(var(--hu) * 2.9);
+  letter-spacing: -0.02em;
+  padding-right: 0.04em;
+}
+
+.place .o {
+  font-size: calc(var(--hu) * 1.45);
+  margin-left: -0.22em;
+}
+
+.place .of {
+  font-size: var(--hu);
+  font-style: normal;
+  font-weight: 800;
+  color: rgba(245, 243, 255, 0.86);
+}
+
+.place.is-first {
+  color: var(--c-best);
+}
+
+.place .move {
+  align-self: center;
+  margin-left: 0.25em;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.15em;
+  padding: 0.15em 0.55em 0.15em 0.4em;
+  border-radius: var(--r-pill);
+  background: var(--c-text);
+  color: var(--c-ink);
+  font-size: calc(var(--hu) * 0.82);
+  font-style: normal;
+  font-weight: 900;
+  text-shadow: none;
+}
+
+.place .move .k-i {
+  width: 0.95em;
+  height: 0.95em;
+  rotate: -90deg;
+}
+
+.clock {
+  font-size: calc(var(--hu) * 1.55);
+  font-style: italic;
+  font-weight: 900;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+
+.race .sub {
+  font-size: calc(var(--hu) * 0.86);
+  font-weight: 800;
+  line-height: 1.25;
+  color: rgba(245, 243, 255, 0.9);
+  font-variant-numeric: tabular-nums;
+}
+
+.race .sub b {
+  font-weight: 900;
+  color: var(--c-text);
+}
+
+/* Top right: the lantern (from its first use), then pause. */
+.corner {
+  position: absolute;
+  top: var(--st);
+  right: var(--sr);
+  display: flex;
+  align-items: center;
+  gap: 0.5em;
+}
+
+.lantern {
+  display: flex;
+  align-items: center;
+  gap: 0.32em;
+  min-height: 2.5em;
+  padding: 0 0.6em;
+  box-sizing: border-box;
+  border-radius: var(--r-pill);
+  background: var(--surface);
+  box-shadow: inset 0 0 0 1px rgba(255, 211, 77, 0.3), var(--shadow);
+}
+
+.lantern .k-key {
+  margin-left: 0.2em;
+  font-size: 0.7em;
+  min-width: 2.6em;
+}
+
+.cell {
+  position: relative;
+  width: 0.7em;
+  height: 1.15em;
+  overflow: hidden;
+  border-radius: 0.35em;
+  background: rgba(18, 25, 51, 0.9);
+  box-shadow: inset 0 0 0 2px var(--c-gift);
+}
+
+.cell::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(0deg, var(--c-gift), #fff1c2);
+  transform: scaleY(var(--fill, 0));
+  transform-origin: bottom;
+}
+
+.cell.is-lit {
+  box-shadow: inset 0 0 0 2px var(--c-gift), 0 0 0.5em rgba(255, 211, 77, 0.65);
+}
+
+.lantern.is-new {
+  animation: k-lift 520ms var(--ease-spring) both;
+  box-shadow: inset 0 0 0 1px rgba(255, 211, 77, 0.7), 0 0 0 3px rgba(255, 211, 77, 0.28), var(--shadow);
+}
+
+@keyframes k-lift {
+  from {
+    opacity: 0;
+    transform: translateY(-8px) scale(0.92);
+  }
+}
+
+.pause {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4em;
+  min-width: 44px;
+  min-height: 44px;
+  height: 2.5em;
+  padding: 0 0.7em;
+  box-sizing: border-box;
+  border: 0;
+  border-radius: var(--r-pill);
+  background: rgba(18, 25, 51, 0.62);
+  box-shadow: inset 0 0 0 1px var(--hair-strong);
+  color: var(--c-text);
+  font: inherit;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.pause .k-key {
+  font-size: 0.7em;
+  min-width: 2.6em;
+}
+
+.pause:focus-visible {
+  outline: none;
+  box-shadow: var(--focus);
+}
+
+/* Top centre: one card or the race pill, then one callout line. */
+.top {
+  position: absolute;
+  top: var(--st);
+  left: 50%;
+  translate: -50% 0;
+  display: grid;
+  justify-items: center;
+  gap: 0.45em;
+  width: max-content;
+  max-width: min(46vw, 40em);
+}
+
+.card {
+  display: grid;
+  justify-items: center;
+  gap: 0.1em;
+  padding: 0.5em 1.2em 0.6em;
+  border-radius: var(--r-card);
+  background: var(--surface);
+  box-shadow: inset 0 0 0 1px var(--hair), var(--shadow);
+  text-align: center;
+  animation: k-drop var(--dur-enter) var(--ease-out) both;
+}
+
+.card .t {
+  font-size: calc(var(--hu) * 1.3);
+  font-style: italic;
+  font-weight: 900;
+  line-height: 1.1;
+  padding-bottom: 0.05em;
+}
+
+.card .l {
+  font-size: calc(var(--hu) * 0.9);
+  font-weight: 800;
+  line-height: 1.25;
+  color: rgba(245, 243, 255, 0.86);
+}
+
+.card .ch {
+  display: flex;
+  align-items: center;
+  gap: 0.45em;
+  margin-top: 0.3em;
+  font-size: calc(var(--hu) * 0.86);
+  font-weight: 800;
+}
+
+.card .dots {
+  display: flex;
+  gap: 0.3em;
+}
+
+.card .dots i {
+  width: 0.62em;
+  height: 0.62em;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 2px var(--c-gift);
+}
+
+.card .dots i.on {
+  background: var(--c-gift);
+}
+
+/* A set piece's card: the marigold hairline and the line to play in marigold (ART.md 13). */
+.card.is-set {
+  box-shadow: inset 0 0 0 1px rgba(255, 211, 77, 0.6), var(--shadow);
+}
+
+.card.is-set .l {
+  color: var(--c-gift);
+}
+
+/* A thing met for the first time: its glyph over its name, and one line that says what it does. */
+.card.is-intro {
+  grid-template-columns: auto 1fr;
+  justify-items: start;
+  column-gap: 0.7em;
+  text-align: left;
+  padding: 0.55em 1.2em 0.6em 0.65em;
+}
+
+.card.is-intro .g {
+  grid-row: span 2;
+  display: grid;
+  place-items: center;
+  width: 2.3em;
+  height: 2.3em;
+  border-radius: 50%;
+  background: rgba(255, 211, 77, 0.14);
+  color: var(--c-gift);
+}
+
+.card.is-intro .g .k-i {
+  width: 1.5em;
+  height: 1.5em;
+}
+
+.card.is-intro .t {
+  font-size: calc(var(--hu) * 1.15);
+}
+
+/* A danger's card: a dark hard edge, never warm and never mint (ART.md 1). */
+.card.is-danger {
+  box-shadow: inset 0 0 0 1px rgba(245, 243, 255, 0.5), var(--shadow);
+}
+
+@keyframes k-drop {
+  from {
+    opacity: 0;
+    transform: translateY(-10px);
+  }
+}
+
+/* The race pill: who is near, and the gap in words, in the ghosts' mint. */
+.rival {
+  display: flex;
+  align-items: center;
+  gap: 0.5em;
+  min-height: 2.4em;
+  padding: 0.25em 0.3em 0.25em 0.75em;
+  box-sizing: border-box;
+  border-radius: var(--r-pill);
+  background: var(--surface);
+  box-shadow: inset 0 0 0 1px rgba(143, 243, 228, 0.4), var(--shadow);
+  white-space: nowrap;
+  animation: k-drop var(--dur-enter) var(--ease-out) both;
+}
+
+.rival > .k-i {
+  color: var(--c-ghost);
+}
+
+.rival .nm {
+  font-weight: 800;
+}
+
+.rival .gap {
+  padding: 0.3em 0.75em;
+  border-radius: var(--r-pill);
+  background: var(--c-ghost);
+  color: var(--c-ink);
+  font-size: calc(var(--hu) * 0.95);
+  font-style: italic;
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+}
+
+.rival .gap.is-behind {
+  background: transparent;
+  color: var(--c-ghost);
+  box-shadow: inset 0 0 0 2px var(--c-ghost);
+}
+
+.race-line {
+  font-size: calc(var(--hu) * 0.86);
+  font-weight: 800;
+  color: var(--c-text);
+  text-shadow: var(--halo);
+}
+
+.race-line .bar {
+  display: inline-block;
+  vertical-align: middle;
+  width: 5.5em;
+  height: 4px;
+  margin-right: 0.5em;
+  border-radius: var(--r-pill);
+  background: rgba(18, 25, 51, 0.65);
+  box-shadow: 0 0 0 1px rgba(245, 243, 255, 0.3);
+  overflow: hidden;
+}
+
+.race-line .bar i {
+  display: block;
+  height: 100%;
+  width: var(--p);
+  background: var(--c-best);
+}
+
+/* The callout line: what just happened, four words or fewer, gone within 2 s. */
+.callout {
+  display: flex;
+  align-items: baseline;
+  gap: 0.4em;
+  font-size: calc(var(--hu) * 1.35);
+  font-style: italic;
+  font-weight: 900;
+  line-height: 1.15;
+  text-shadow: var(--halo);
+  white-space: nowrap;
+  animation: k-pop var(--dur-enter) var(--ease-spring) both;
+}
+
+.callout .fig {
+  font-size: 0.8em;
+  font-variant-numeric: tabular-nums;
+}
+
+.callout.is-quiet {
+  font-size: var(--hu);
+  font-weight: 800;
+}
+
+@keyframes k-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.9);
+  }
+}
+
+/* The combo, only while it is worth keeping: the multiplier, what it pays, the clock, and the one risk in words. */
+.combo {
+  display: grid;
+  justify-items: center;
+  gap: 0.25em;
+  text-shadow: var(--halo);
+}
+
+.combo .row {
+  display: flex;
+  align-items: center;
+  gap: 0.4em;
+}
+
+.combo .x {
+  padding: 0.12em 0.55em;
+  border-radius: var(--r-pill);
+  background: var(--c-text);
+  color: var(--c-ink);
+  font-size: calc(var(--hu) * 1.05);
+  font-style: italic;
+  font-weight: 900;
+  text-shadow: none;
+}
+
+.combo .tot {
+  font-size: calc(var(--hu) * 1.6);
+  font-style: italic;
+  font-weight: 900;
+  line-height: 1.05;
+  font-variant-numeric: tabular-nums;
+}
+
+.combo .w {
+  font-size: calc(var(--hu) * 0.86);
+  font-weight: 800;
+}
+
+.combo .clockbar {
+  width: 7.5em;
+  height: 5px;
+  border-radius: var(--r-pill);
+  background: rgba(18, 25, 51, 0.7);
+  box-shadow: 0 0 0 1px rgba(245, 243, 255, 0.3);
+  overflow: hidden;
+}
+
+.combo .clockbar i {
+  display: block;
+  height: 100%;
+  width: var(--t);
+  background: var(--c-text);
+}
+
+.combo.is-fuse .clockbar i {
+  background: var(--c-time);
+}
+
+.combo.is-fuse .w {
+  color: var(--c-time);
+}
+
+/* Bottom centre (keys and a pad): the lesson's lane, under the rider, one prompt at a time. */
+.lane {
+  position: absolute;
+  left: 50%;
+  bottom: calc(var(--sb) + 2px);
+  translate: -50% 0;
+}
+
+/* ------------------------------------------------------------------ touch: the zones, the thumbs, the lantern button */
+
+.zones {
+  position: absolute;
+  inset: 0;
+}
+
+.zone {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+}
+
+.zone.l {
+  left: 0;
+  width: 60%;
+}
+
+.zone.r {
+  left: 60%;
+  right: 0;
+}
+
+/* A soft pool of ink where a thumb rests, until that zone has been used once; a hairline where the two meet. */
+.zone .pool {
+  position: absolute;
+  bottom: 0;
+  width: 100%;
+  height: 62%;
+  background: radial-gradient(60% 70% at var(--px) 82%, rgba(18, 25, 51, 0.26), rgba(18, 25, 51, 0) 70%);
+}
+
+.zone.l .pool {
+  --px: 30%;
+}
+
+.zone.r .pool {
+  --px: 62%;
+}
+
+.zone.r::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  bottom: 8%;
+  height: 34%;
+  border-left: 1px dashed rgba(245, 243, 255, 0.28);
+}
+
+.thumbspot {
+  position: absolute;
+  display: grid;
+  justify-items: center;
+  gap: 0.5em;
+  translate: -50% 0;
+}
+
+.thumbspot .ring {
+  width: 3.6em;
+  height: 3.6em;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: rgba(18, 25, 51, 0.42);
+  box-shadow: inset 0 0 0 2px rgba(245, 243, 255, 0.7);
+}
+
+.thumbspot .ring .k-i {
+  width: 1.6em;
+  height: 1.6em;
+}
+
+.thumbspot.is-on .ring {
+  box-shadow: inset 0 0 0 3px var(--c-text), 0 0 0 6px rgba(245, 243, 255, 0.18);
+}
+
+/* Landscape: the thumbs rest low in each corner, the lesson stands over its thumb. */
+.is-touch.is-land .thumbspot.l {
+  left: 15%;
+  bottom: 9%;
+}
+
+.is-touch.is-land .thumbspot.r {
+  left: 85%;
+  bottom: 9%;
+}
+
+/* Upright: the thumbs' band is the bottom 22%; a lesson stands just over it, beside its thumb (ART.md 10). */
+.is-touch.is-tall .thumbspot.l {
+  left: 24%;
+  bottom: 7%;
+}
+
+.is-touch.is-tall .thumbspot.r {
+  left: 76%;
+  bottom: 7%;
+}
+
+.thumbspot .k-prompt {
+  order: -1;
+}
+
+/* The lantern as a button above the right thumb: what touch spends it with. */
+.lantern-btn {
+  position: absolute;
+  right: calc(var(--sr) + 2%);
+  bottom: 40%;
+  width: var(--lantern-btn);
+  height: var(--lantern-btn);
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 50%;
+  background: var(--surface);
+  box-shadow: inset 0 0 0 2px rgba(255, 211, 77, 0.55), var(--shadow);
+  cursor: pointer;
+}
+
+.lantern-btn .cells {
+  display: flex;
+  gap: 0.22em;
+  font-size: calc(var(--lantern-btn) * 0.3);
+}
+
+.lantern-btn.is-ready {
+  box-shadow: inset 0 0 0 3px var(--c-gift), 0 0 0 6px rgba(255, 211, 77, 0.22), var(--shadow);
+}
+
+.lantern-btn .k-prompt {
+  position: absolute;
+  right: calc(100% + 0.6em);
+  top: 50%;
+  translate: 0 -50%;
+  font-size: var(--hu);
+}
+
+.is-tall .lantern-btn {
+  bottom: 30%;
+}
+
+/* ------------------------------------------------------------------ a world cue (milestone 3 draws it in the canvas) */
+
+.cue {
+  position: absolute;
+  translate: -50% -50%;
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  color: var(--c-text);
+  filter: drop-shadow(0 1px 2px rgba(18, 25, 51, 0.9));
+}
+
+.cue i {
+  width: 1.6em;
+  height: 0.5em;
+  border-top: 3px solid currentColor;
+  border-left: 3px solid currentColor;
+  rotate: 45deg;
+  translate: 0 0.2em;
+  border-radius: 2px;
+  scale: 1 1;
+  opacity: 0.9;
+}
+
+/* ------------------------------------------------------------------ motion: reduced keeps every beat, drops the move */
+
+@media (prefers-reduced-motion: reduce) {
+  .k-prompt,
+  .card,
+  .rival,
+  .callout,
+  .lantern.is-new {
+    animation: none;
+  }
+}

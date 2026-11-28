@@ -1,0 +1,175 @@
+// Round 10, the sketch lane: the card system as a sheet. The three sizes over frames of the game, the glyphs, and a live
+// slot that keeps the one-card rule (a danger, a set piece, a race, a first time, a notice; a higher one takes the slot,
+// a stale race or notice is dropped after 3 s, a first-time card always shows).
+import type { IconName } from '../../../src/ui/icons';
+import { h, ico } from '../kit';
+
+const frame = (name: string): string => `url("${new URL(`../frames/desk-${name}.jpg`, import.meta.url).href}")`;
+
+type Kind = 'danger' | 'set' | 'race' | 'intro' | 'stage';
+interface Spec {
+  kind: Kind;
+  title: string;
+  line: string;
+  glyph?: IconName;
+  dots?: [number, number];
+}
+
+function card(c: Spec): HTMLElement {
+  const el = h('div', `card is-${c.kind}`);
+  if (c.kind === 'intro') el.append(h('span', 'g', ico(c.glyph ?? 'lantern')));
+  el.append(h('div', 't', c.title), h('div', 'l', c.line));
+  if (c.dots) {
+    const d = h('span', 'dots');
+    for (let i = 0; i < c.dots[1]; i++) d.append(h('i', i < c.dots[0] ? 'on' : ''));
+    el.append(h('div', 'ch', d, `${c.dots[0]} of ${c.dots[1]}`));
+  }
+  el.setAttribute('role', 'status');
+  return el;
+}
+
+function stage(name: string, c: Spec): HTMLElement {
+  const s = h('div', 'cs-stage', h('div', 'top', card(c)));
+  s.style.backgroundImage = frame(name);
+  s.setAttribute('role', 'img');
+  s.setAttribute('aria-label', `${c.title}: ${c.line}`);
+  return s;
+}
+
+const sizes = document.getElementById('sizes')!;
+const SIZES: Array<[string, Spec, string]> = [
+  ['s', { kind: 'stage', title: 'Mirror Lake', line: 'Stage 2 of 3' }, 'Small: a stage or a notice. A title and one line, 2 s.'],
+  ['m', { kind: 'intro', glyph: 'lantern', title: 'Lantern lit', line: 'Tricks and lights fill your lantern.' }, 'Middle: a thing met for the first time. Its glyph, its name, what it does. 2.5 s, once a save.'],
+  ['l', { kind: 'set', title: 'The First Drop', line: 'Fly through 3 rings', dots: [1, 3] }, 'Large: a set piece. Its name, what to do in marigold, the count. Settles into its chip.'],
+];
+const SIZE_FRAMES: Record<string, string> = { s: 's24', m: 's13', l: 's25' };
+for (const [id, spec, says] of SIZES) {
+  const [size, ...rest] = says.split(': ');
+  sizes.append(h('figure', null, stage(SIZE_FRAMES[id], spec), h('figcaption', 'cs-cap', h('b', null, `${size}: `), rest.join(': '))));
+}
+sizes.append(
+  h(
+    'figure',
+    null,
+    stage('s12', { kind: 'race', title: 'Race Juno Vale', line: 'First to the banner wins' }),
+    h('figcaption', 'cs-cap', h('b', null, 'A race starting: '), 'small, 2 s, then it settles into the race pill.'),
+  ),
+  h(
+    'figure',
+    null,
+    stage('s09', { kind: 'danger', title: 'Avalanche behind', line: 'Stay ahead of it' }),
+    h('figcaption', 'cs-cap', h('b', null, 'A danger: '), 'small, an off-white edge, never warm and never mint. 2.5 s.'),
+  ),
+);
+
+const ICONS: Array<[IconName, string]> = [
+  ['lantern', 'The lantern'],
+  ['ghost', 'A ghost, a race'],
+  ['flag', 'A stage, the finish'],
+  ['avalanche', 'An avalanche'],
+  ['star', 'A set piece won'],
+  ['gift', 'Gifts'],
+  ['trophy', 'A place, a medal'],
+  ['timer', 'A time to beat'],
+  ['alert', 'A danger'],
+  ['bolt', 'A boost'],
+  ['flame', 'The flame (Daily)'],
+  ['check', 'Done'],
+];
+const icons = document.getElementById('icons')!;
+for (const [n, w] of ICONS) icons.append(h('div', 'cs-icon', ico(n), w));
+
+// ---------------------------------------------------------------- the live slot
+
+const RANK: Record<Kind, number> = { danger: 0, set: 1, race: 2, intro: 3, stage: 4 };
+const HOLD: Record<Kind, number> = { danger: 2500, set: 3000, race: 2000, intro: 2500, stage: 2000 };
+const FIRE: Array<[string, Spec]> = [
+  ['A danger', { kind: 'danger', title: 'Avalanche behind', line: 'Stay ahead of it' }],
+  ['A set piece', { kind: 'set', title: 'The First Drop', line: 'Fly through 3 rings', dots: [0, 3] }],
+  ['A race', { kind: 'race', title: 'Race Juno Vale', line: 'First to the banner wins' }],
+  ['A first time', { kind: 'intro', glyph: 'lantern', title: 'Lantern lit', line: 'Tricks and lights fill your lantern.' }],
+  ['A stage', { kind: 'stage', title: 'Mirror Lake', line: 'Stage 2 of 3' }],
+];
+const live = document.getElementById('live')!;
+live.style.backgroundImage = frame('s06');
+const top = h('div', 'top');
+live.append(top);
+const queueEl = document.getElementById('queue')!;
+interface Waiting {
+  spec: Spec;
+  at: number;
+}
+let shown: { spec: Spec; el: HTMLElement; timer: number } | null = null;
+const waiting: Waiting[] = [];
+const dropped: string[] = [];
+
+const drawQueue = (): void => {
+  queueEl.replaceChildren(
+    h('span', 'chip', shown ? `Showing: ${shown.spec.title}` : 'The slot is free'),
+    ...waiting.map((w) => h('span', 'chip', `Waiting: ${w.spec.title}`)),
+    ...dropped.slice(-3).map((d) => h('span', 'chip is-dropped', `Dropped: ${d}`)),
+  );
+};
+
+const leave = (then: () => void): void => {
+  if (!shown) return then();
+  const s = shown;
+  shown = null;
+  clearTimeout(s.timer);
+  s.el.classList.add('is-leaving');
+  setTimeout(() => {
+    s.el.remove();
+    then();
+  }, matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 200);
+};
+
+const next = (): void => {
+  const now = performance.now();
+  for (let i = waiting.length - 1; i >= 0; i--) {
+    const w = waiting[i];
+    if (w.spec.kind !== 'intro' && w.spec.kind !== 'set' && now - w.at > 3000) {
+      dropped.push(w.spec.title);
+      waiting.splice(i, 1);
+    }
+  }
+  waiting.sort((a, b) => RANK[a.spec.kind] - RANK[b.spec.kind] || a.at - b.at);
+  const w = waiting.shift();
+  if (w) show(w.spec);
+  drawQueue();
+};
+
+const show = (spec: Spec): void => {
+  const el = card(spec);
+  top.replaceChildren(el);
+  const timer = window.setTimeout(() => {
+    if (spec.kind === 'set') {
+      el.classList.add('is-chip');
+      window.setTimeout(() => leave(next), 1600);
+    } else leave(next);
+  }, HOLD[spec.kind]);
+  shown = { spec, el, timer };
+  drawQueue();
+};
+
+const fire = (spec: Spec): void => {
+  if (!shown) show(spec);
+  else if (RANK[spec.kind] < RANK[shown.spec.kind]) {
+    const pushed = shown.spec;
+    leave(() => {
+      waiting.push({ spec: pushed, at: performance.now() });
+      show(spec);
+    });
+  } else {
+    waiting.push({ spec, at: performance.now() });
+    drawQueue();
+  }
+};
+
+const fireEl = document.getElementById('fire')!;
+for (const [label, spec] of FIRE) {
+  const b = h('button', 'cs-btn', label);
+  b.type = 'button';
+  b.addEventListener('click', () => fire(spec));
+  fireEl.append(b);
+}
+drawQueue();

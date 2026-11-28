@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#121933" />
+    <title>Ghost Sled round 10: the sketches</title>
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="../../src/ui/tokens.css" />
+    <link rel="stylesheet" href="./page.css" />
+    <style>
+      .ix {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+        gap: 16px;
+        margin-top: 18px;
+      }
+      .ix a {
+        display: grid;
+        gap: 6px;
+        padding: 0 0 16px;
+        overflow: hidden;
+        border-radius: var(--r-card);
+        background: rgba(245, 243, 255, 0.05);
+        box-shadow: inset 0 0 0 1px var(--hair);
+        color: var(--c-text);
+        text-decoration: none;
+      }
+      .ix img {
+        display: block;
+        width: 100%;
+        height: auto;
+        aspect-ratio: 16 / 9;
+        object-fit: cover;
+      }
+      .ix b {
+        padding: 4px 16px 0;
+        font-size: 18px;
+        font-style: italic;
+        font-weight: 900;
+      }
+      .ix span {
+        padding: 0 16px;
+        font-weight: 700;
+        color: rgba(245, 243, 255, 0.82);
+      }
+      @media (hover: hover) {
+        .ix a:hover {
+          background: rgba(245, 243, 255, 0.09);
+        }
+      }
+    </style>
+  </head>
+  <body class="gs-ui">
+    <main class="pg">
+      <h1>Round 10: the sketches</h1>
+      <p class="lede">Milestone 0’s design half, for the owner’s stop: the run’s HUD, the first minute’s teaching, the first results, and one card system. Working pages over frames of the game, at CrazyGames’ four sizes and ours. The rules, the critics and the notes for milestones 1 and 3 are in notes/r10-sketch.md.</p>
+      <nav class="ix" aria-label="The sketches">
+        <a href="./hud/index.html"><img src="./frames/desk-s25.jpg" alt="" width="1280" height="720" /><b>The HUD</b><span>Four things stay: the place, the time, the lantern, pause. One card, one callout line.</span></a>
+        <a href="./first-minute/index.html"><img src="./frames/desk-s06.jpg" alt="" width="1280" height="720" /><b>The first minute</b><span>Steer, crouch and jump, one prompt at a time, on the snow. A storyboard by second.</span></a>
+        <a href="./results/index.html"><img src="./frames/desk-res-first.jpg" alt="" width="1280" height="720" /><b>The first results</b><span>Run Again with the next goal as its reason. Then run 5 and run 50.</span></a>
+        <a href="./cards/index.html"><img src="./frames/desk-s13.jpg" alt="" width="1280" height="720" /><b>One card system</b><span>One size scale, one glyph family, one motion, one card at a time.</span></a>
+      </nav>
+    </main>
+  </body>
+</html>

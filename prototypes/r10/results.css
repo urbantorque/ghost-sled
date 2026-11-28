@@ -1,0 +1,469 @@
+/*
+  Round 10, the sketch lane: the results, three beats over the scene (ART.md 10, round 9): how you did, the one reward,
+  the one button. Then Details, a sheet from the column's side.
+*/
+
+.res {
+  position: fixed;
+  inset: 0;
+  font-size: var(--u);
+}
+
+.res-head {
+  position: absolute;
+  top: var(--st);
+  left: var(--sl);
+  display: grid;
+  justify-items: start;
+  text-shadow: var(--halo);
+  animation: k-in-left var(--dur-beat) var(--ease-out) both;
+}
+
+.res-place {
+  display: flex;
+  align-items: baseline;
+  gap: 0.12em;
+  margin: 0;
+  font-style: italic;
+  font-weight: 900;
+  line-height: 1;
+}
+
+.res-place .n {
+  font-size: clamp(64px, 15vmin, 150px);
+  letter-spacing: -0.03em;
+}
+
+.res-place .o {
+  font-size: clamp(30px, 6.5vmin, 66px);
+  margin-left: -0.1em;
+}
+
+.res-place .of {
+  margin-left: 0.25em;
+  font-size: var(--fs-xl);
+  font-weight: 900;
+  color: var(--c-text);
+}
+
+.res-head.is-win .res-place .n,
+.res-head.is-win .res-place .o {
+  color: var(--c-best);
+}
+
+.res-head.is-podium .res-place .n,
+.res-head.is-podium .res-place .o {
+  color: var(--c-silver);
+}
+
+.res-time {
+  margin-top: 0.05em;
+  font-size: clamp(26px, 5vmin, 52px);
+  font-style: italic;
+  font-weight: 900;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+
+.res-fact {
+  margin: 0.5em 0 0;
+  padding: 0.35em 0.9em;
+  border-radius: var(--r-pill);
+  background: var(--surface);
+  box-shadow: inset 0 0 0 1px var(--hair);
+  font-size: var(--fs-m);
+  font-weight: 800;
+  text-shadow: none;
+}
+
+.res-col {
+  position: absolute;
+  right: var(--sr);
+  bottom: var(--sb);
+  width: min(440px, 38vw);
+  display: grid;
+  gap: 10px;
+}
+
+.res-card {
+  display: grid;
+  gap: 2px;
+  overflow: hidden;
+  padding: 0 var(--sp-4) var(--sp-4);
+  border-radius: var(--r-card);
+  background: var(--surface);
+  box-shadow: inset 0 0 0 1px var(--hair), var(--shadow);
+  animation: k-turn var(--dur-turn) var(--ease-out) var(--dur-beat) both;
+}
+
+.res-art {
+  margin: 0 calc(var(--sp-4) * -1) var(--sp-3);
+  height: clamp(54px, 11vmin, 96px);
+}
+
+.res-art svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.res-card:not(:has(.res-art)) {
+  padding-top: var(--sp-4);
+}
+
+.res-k {
+  font-size: var(--fs-s);
+  font-weight: 800;
+  color: var(--text-dim);
+}
+
+.res-t {
+  margin: 0;
+  font-size: var(--fs-2xl);
+  font-style: italic;
+  font-weight: 900;
+  line-height: 1.1;
+  padding-bottom: 0.05em;
+  text-wrap: balance;
+}
+
+.res-bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 8px;
+  font-weight: 800;
+}
+
+.res-bar-track {
+  display: flex;
+  gap: 5px;
+}
+
+.res-bar-track i {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 2px var(--c-ghost);
+}
+
+.res-bar-track i.on {
+  background: var(--c-ghost);
+}
+
+.res-foot {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid var(--hair);
+  font-weight: 800;
+}
+
+.res-rank {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 10px;
+  white-space: nowrap;
+}
+
+.res-rank-track {
+  flex: 1;
+  height: 6px;
+  border-radius: var(--r-pill);
+  background: rgba(245, 243, 255, 0.14);
+  overflow: hidden;
+}
+
+.res-rank-track i {
+  display: block;
+  width: var(--p);
+  height: 100%;
+  background: var(--c-text);
+}
+
+.res-gifts {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin-left: auto;
+  color: var(--c-gift);
+  font-weight: 900;
+  white-space: nowrap;
+}
+
+.res-primary {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  grid-template-areas: 'v k' 'w k';
+  align-items: center;
+  column-gap: 10px;
+  min-height: 64px;
+  padding: 10px 14px 10px 22px;
+  border: 0;
+  border-radius: var(--r-pill);
+  background: var(--c-you);
+  box-shadow: var(--shadow-primary);
+  color: var(--c-ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  touch-action: manipulation;
+  animation: k-forward var(--dur-beat) var(--ease-spring) calc(var(--dur-beat) * 2) both;
+}
+
+.res-primary .v {
+  grid-area: v;
+  display: flex;
+  align-items: center;
+  gap: 0.45em;
+  font-size: var(--fs-xl);
+  font-style: italic;
+  font-weight: 900;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  line-height: 1.1;
+}
+
+.res-primary .why {
+  grid-area: w;
+  font-size: var(--fs-s);
+  font-weight: 800;
+  line-height: 1.25;
+}
+
+.res-primary .k-key,
+.res-primary .k-pad {
+  grid-area: k;
+  color: var(--c-ink);
+  background: rgba(255, 255, 255, 0.18);
+  box-shadow: inset 0 0 0 1px rgba(18, 25, 51, 0.35), inset 0 -2px 0 rgba(18, 25, 51, 0.3);
+}
+
+.res-primary:focus-visible {
+  outline: none;
+  box-shadow: var(--focus), var(--shadow-primary);
+}
+
+.res-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  animation: k-rise var(--dur-beat) var(--ease-out) calc(var(--dur-beat) * 2.4) both;
+}
+
+.res-b {
+  display: inline-flex;
+  flex: 1 1 auto;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5em;
+  min-height: 44px;
+  padding: 0 1.1em;
+  border: 0;
+  border-radius: var(--r-pill);
+  color: var(--c-text);
+  font: inherit;
+  font-weight: 800;
+  white-space: nowrap;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.res-b.is-secondary {
+  background: var(--surface);
+  box-shadow: inset 0 0 0 1.5px var(--edge-secondary), var(--shadow);
+}
+
+.res-b.is-quiet {
+  background: rgba(18, 25, 51, 0.55);
+  box-shadow: inset 0 0 0 1px var(--hair);
+  color: rgba(245, 243, 255, 0.9);
+}
+
+.res-b .res-gifts {
+  margin-left: 0.2em;
+}
+
+.res-b:focus-visible {
+  outline: none;
+  box-shadow: var(--focus);
+}
+
+@keyframes k-in-left {
+  from {
+    opacity: 0;
+    transform: translateX(-16px);
+  }
+}
+
+@keyframes k-turn {
+  from {
+    opacity: 0;
+    transform: perspective(700px) rotateY(-70deg) scale(0.96);
+  }
+}
+
+@keyframes k-forward {
+  from {
+    opacity: 0;
+    transform: scale(0.94);
+  }
+}
+
+/* Details: a sheet from the column's side, its words and its rows. */
+.res-sheet {
+  position: fixed;
+  top: var(--st);
+  bottom: var(--sb);
+  right: var(--sr);
+  width: min(440px, 42vw);
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: var(--sp-4) var(--sp-5) var(--sp-5);
+  box-sizing: border-box;
+  border-radius: var(--r-card);
+  background: var(--surface-solid);
+  box-shadow: inset 0 0 0 1px var(--hair), var(--shadow);
+  font-size: var(--u);
+  animation: k-sheet var(--dur-enter) var(--ease-out) both;
+}
+
+.res-sheet-h {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.res-sheet-h h2 {
+  margin: 0;
+  font-size: var(--fs-xl);
+  font-style: italic;
+  font-weight: 900;
+}
+
+.res-sheet-h .res-b {
+  flex: none;
+}
+
+.res-sheet h3 {
+  margin: var(--sp-4) 0 var(--sp-2);
+  font-size: var(--fs-s);
+  font-weight: 800;
+  color: var(--text-dim);
+}
+
+.res-race {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-weight: 800;
+}
+
+.res-race li {
+  display: flex;
+  gap: 12px;
+  padding: 6px 12px;
+  border-radius: var(--r-pill);
+  background: rgba(245, 243, 255, 0.05);
+}
+
+.res-race li .p {
+  width: 2.4em;
+  font-style: italic;
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+}
+
+.res-race li.is-you {
+  background: rgba(255, 224, 138, 0.16);
+  color: var(--c-best);
+}
+
+.res-paid {
+  display: flex;
+  align-items: baseline;
+  gap: 16px;
+  font-size: var(--fs-l);
+  font-weight: 900;
+}
+
+.res-paid .res-gifts {
+  margin-left: 0;
+}
+
+.res-paid-l {
+  margin: 4px 0 0;
+  font-weight: 700;
+  color: rgba(245, 243, 255, 0.86);
+}
+
+@keyframes k-sheet {
+  from {
+    opacity: 0;
+    transform: translateX(24px);
+  }
+}
+
+/* Upright: how you did at the top, the card and the buttons at the foot, the rider between. */
+.res.is-tall .res-head {
+  right: var(--sr);
+}
+
+.res.is-tall .res-place .n {
+  font-size: clamp(60px, 22vw, 96px);
+}
+
+.res.is-tall .res-time {
+  font-size: clamp(26px, 8vw, 36px);
+}
+
+.res.is-tall .res-col {
+  left: var(--sl);
+  right: var(--sr);
+  width: auto;
+}
+
+.res.is-tall .res-art {
+  height: 56px;
+}
+
+.res-sheet.is-tall {
+  top: 18%;
+  left: var(--sl);
+  width: auto;
+  animation-name: k-sheet-up;
+}
+
+@keyframes k-sheet-up {
+  from {
+    opacity: 0;
+    transform: translateY(24px);
+  }
+}
+
+/* A low landscape (CrazyGames' 800 x 450 and 907 x 510): the art strip steps back so the button stays in reach. */
+@media (max-height: 520px) and (min-aspect-ratio: 1/1) {
+  .res-art {
+    height: 44px;
+    margin-bottom: 8px;
+  }
+  .res-primary {
+    min-height: 56px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .res-head,
+  .res-card,
+  .res-primary,
+  .res-row,
+  .res-sheet {
+    animation: none;
+  }
+}

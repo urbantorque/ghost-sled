@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#121933" />
+    <title>The HUD: Ghost Sled round 10 sketch</title>
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="../../../src/ui/tokens.css" />
+    <link rel="stylesheet" href="../page.css" />
+  </head>
+  <body class="gs-ui">
+    <div class="pg">
+      <header class="pg-h">
+        <h1>The HUD</h1>
+        <a class="crumbs" href="../index.html">Round 10 sketches</a>
+      </header>
+      <p class="lede">The run’s HUD over frames of the game, at CrazyGames’ four sizes and ours. Pick a size and an input, then a state. Every state is a real moment of a captured run; only the HUD is new.</p>
+      <main id="viewer"></main>
+
+      <h2 class="sec">The rules it draws</h2>
+      <ul class="rules">
+        <li><b>Four things stay on screen:</b> the place (the biggest figure), the time under it, the lantern from run 2, the moment it is first lit, and pause. A first ride has three.</li>
+        <li><b>The score waits.</b> It shows under the time for 2 s after a combo pays into it, then goes. The results and Details say it in full.</li>
+        <li><b>Top centre holds one card or the race pill,</b> and under it one callout line. A card is a set piece, a thing met for the first time, a race starting or a danger. One at a time: the next waits until it goes.</li>
+        <li><b>The race pill</b> shows while a rider is within 10 m, while a race to a banner of light is on, and in the last 300 m. It says the name and the gap in words, in the ghosts’ mint.</li>
+        <li><b>One callout line, one style:</b> italic 900 with the ink halo, four words or fewer, a figure beside it when there is one. Gone within 1.5 s; a second waits its turn or is dropped.</li>
+        <li><b>The combo</b> shows only once it is worth keeping (3 moves, or 1,500 at stake): the multiplier, what it pays and its clock. While its clock runs out on a big one the clock turns amber and one word says the risk: “Stay up”.</li>
+        <li><b>The line to the finish</b> joins the time in the last 300 m. The stage line, the distance, the event countdown and the get-up pips leave the screen; each is said once, as a card or a callout, when it changes.</li>
+        <li><b>Lessons</b> stand in the lane under the rider (keys, a pad) or beside the thumb they use (touch), one at a time. The first-minute page has them.</li>
+        <li><b>Touch</b> draws the two zones (drag on the left 60%, hold on the right 40%) with a soft pool each until that zone has been used, and the lantern as a button over the right thumb.</li>
+      </ul>
+
+      <h2 class="sec">For milestone 1: the rider and the trail hide the course</h2>
+      <p class="note">The HUD page does not change the scene. In the run-50 frames the rider and a garage trail (two ribbons off the runners) fill the lower middle and the arcs reach past the rider’s head. What would clear the course ahead:</p>
+      <ul class="rules">
+        <li><b>The camera:</b> in a wall ride or a hard carve the lens steps in toward the rider; hold it back to its straight-line distance and height, so the rider stays about a fifth of the frame’s height (ART.md 5) and the road shows above the hat.</li>
+        <li><b>The trail:</b> keep a trail’s shapes under the rider’s shoulder line and out of the middle third of the frame; fade them over their last 40% and at the lens. Ribbons that climb off the runners stop at the hat’s height.</li>
+        <li><b>The rider’s glow:</b> the flow’s rim and a boost’s after-images stay on the silhouette, as ART.md 13 says; nothing new to build.</li>
+      </ul>
+    </div>
+    <script type="module" src="./page.ts"></script>
+  </body>
+</html>

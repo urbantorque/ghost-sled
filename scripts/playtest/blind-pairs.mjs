@@ -6,6 +6,7 @@
 //   node scripts/playtest/blind-pairs.mjs --before <dir> --after <dir> --out <dir> --key <file.json> [--gray]
 //        [--frames high/m0-z0900,low/m1-z1200,...]   (default: every file present in both, under every tier folder)
 //        [--seed 7] [--max 10]
+//        [--ext jpg]   (round 10, the sketch lane: frames of another format; both sides must share it, png by default)
 // Score a critic's picks (a JSON of { "01": "A", ... }) against the key:
 //   node scripts/playtest/blind-pairs.mjs --score <picks.json> --key <file.json>
 import fs from 'node:fs';
@@ -49,6 +50,7 @@ const keyFile = opt('key');
 const seed = Number(opt('seed', '7'));
 const max = Number(opt('max', '0'));
 const gray = has('gray');
+const ext = opt('ext', 'png');
 if (!before || !after || !out || !keyFile) {
   console.error('needs --before --after --out --key');
   process.exit(1);
@@ -63,11 +65,11 @@ if (!frames.length) {
   const tiers = fs.readdirSync(before).filter((d) => fs.statSync(path.join(before, d)).isDirectory());
   for (const t of tiers) {
     for (const f of fs.readdirSync(path.join(before, t))) {
-      if (f.endsWith('.png') && fs.existsSync(path.join(after, t, f))) frames.push(`${t}/${f.replace(/\.png$/, '')}`);
+      if (f.endsWith(`.${ext}`) && fs.existsSync(path.join(after, t, f))) frames.push(`${t}/${f.slice(0, -ext.length - 1)}`);
     }
   }
 }
-frames = frames.filter((f) => fs.existsSync(path.join(before, `${f}.png`)) && fs.existsSync(path.join(after, `${f}.png`)));
+frames = frames.filter((f) => fs.existsSync(path.join(before, `${f}.${ext}`)) && fs.existsSync(path.join(after, `${f}.${ext}`)));
 if (max > 0 && frames.length > max) {
   frames = frames.map((f) => [hash(`${seed}:${f}`), f]).sort((a, b) => a[0] - b[0]).slice(0, max).map((x) => x[1]).sort();
 }
@@ -84,8 +86,8 @@ frames.forEach((f, i) => {
   const newSide = hash(`${seed}:${f}`) & 1 ? 'A' : 'B';
   const sides = newSide === 'A' ? { A: after, B: before } : { A: before, B: after };
   for (const s of ['A', 'B']) {
-    const src = path.join(sides[s], `${f}.png`);
-    const dst = path.join(out, `pair-${id}-${s}.png`);
+    const src = path.join(sides[s], `${f}.${ext}`);
+    const dst = path.join(out, `pair-${id}-${s}.${ext}`);
     if (gray) execFileSync(ffmpeg, ['-loglevel', 'error', '-y', '-i', src, '-vf', 'format=gray', dst]);
     else fs.copyFileSync(src, dst);
   }

@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#121933" />
+    <title>The first minute: Ghost Sled round 10 sketch</title>
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="../../../src/ui/tokens.css" />
+    <link rel="stylesheet" href="../r10.css" />
+    <link rel="stylesheet" href="../page.css" />
+    <style>
+      html,
+      body {
+        overflow: auto;
+        height: auto;
+        background: var(--c-ink);
+      }
+    </style>
+  </head>
+  <body class="gs-ui">
+    <div class="pg">
+      <header class="pg-h">
+        <h1>The first minute</h1>
+        <a class="crumbs" href="../index.html">Round 10 sketches</a>
+      </header>
+      <p class="lede">Steer, crouch and jump, taught on the snow one at a time, each at the moment the course asks for it. Nothing pauses the run and nothing waits for a press: doing the thing makes its prompt go.</p>
+
+      <h2 class="sec">The beats, live</h2>
+      <main id="viewer"></main>
+
+      <h2 class="sec">The first 20 seconds, by second</h2>
+      <p class="note">A first ride on Pinecrest, captured on the dev server: a real finisher’s run replayed as the player, the field a first ride’s. What the course offers and the race are that run’s; what is on screen is this design.</p>
+      <div class="v-seg" id="sb-input" role="group" aria-label="Glyphs in the storyboard"></div>
+      <div id="storyboard" style="margin-top: 10px"></div>
+      <h3>The seconds with a frame</h3>
+      <div class="thumbs" id="thumbs"></div>
+
+      <h2 class="sec">If the player does it, or does not</h2>
+      <ul class="rules">
+        <li><b>Steer.</b> Done: the prompt checks and goes at once. Not done: it stays 8 s, then goes. It comes back once, only if the sled is in the bank and has still never steered, with the side to go lit.</li>
+        <li><b>Hold to crouch.</b> Done (held 0.4 s): it goes. Not done: it stays 6 s and comes back once, on the next straight. Two runs without it and it is not asked again.</li>
+        <li><b>Release to jump.</b> Shown from 1 s before a lip while you hold. Released at the lip: “Good jump”. Released early: a smaller jump, no words. Never held: the sled rolls off the lip, no words, and the next lip asks “Hold to crouch” once more. Held through the lip: the next lip asks again (today’s rule).</li>
+        <li><b>The lantern.</b> Off screen on a first ride (it still works: a lit one takes a hit, and the callout says “Your lantern saved you”). On run 2 its card shows once, the first time it is lit, whatever the player does.</li>
+        <li><b>Run 2, the boost.</b> Shown on the first straight after the lantern card, not in a set piece; 6 s, twice a run, two runs at most.</li>
+        <li><b>Run 3, the landing.</b> Shown 0.9 s before touchdown on flights over 1.2 s, while the ring closes on the shadow; four runs at most (it is a timing aid).</li>
+        <li><b>Skippable.</b> Settings keeps the “Tips” switch, on by default; off, no lesson shows. A lesson never stops the run, never needs closing, and never covers the course ahead.</li>
+      </ul>
+
+      <h2 class="sec">The runs after the first</h2>
+      <ul class="rules">
+        <li><b>Run 1:</b> steer, crouch, jump. Nothing else is named; the charm arch and the lantern say nothing yet.</li>
+        <li><b>Run 2:</b> the lantern (its card, the first time it is lit), then the boost that spends it (E, the lantern button, X). The charm arch at the start says its one line.</li>
+        <li><b>Run 3:</b> the landing tap, as the ring closes.</li>
+        <li><b>Run 4 on:</b> one new lesson a run at most, each at its moment and in this order: the drift on the first long bend (“Hold and turn”), a spin on a long flight (“Steer to spin”), a flip (“Hold to flip”), riding behind a ghost (“Ride behind ghosts”). Each is shown at most twice a run and retires after two runs untaken.</li>
+      </ul>
+
+      <h2 class="sec">Every prompt, in every input</h2>
+      <p class="note">Three words or fewer. The verb is the game’s own; the word list from the words lane replaces any of them that it names differently.</p>
+      <div id="glyphs"></div>
+      <h3>The glyphs, drawn (no image or font files)</h3>
+      <div id="parts"></div>
+    </div>
+    <script type="module" src="./page.ts"></script>
+  </body>
+</html>
