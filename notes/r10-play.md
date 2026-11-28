@@ -104,7 +104,10 @@ and the band are separate layers, so they can all be up at once.
 | --- | --- | --- | --- | --- |
 | The reveal card | `.gs-slot` over the band | a run with a mood or an event, at the start | until it collapses into the mood chip | the mood's name and rule; the event and its goal ("Outrun it: +2,000") |
 | A toast | `.gs-stage` (the band) | an app moment (a Trial's rule, a grudge's start line, "Riding home as a spirit", a clip saved) | 2.2 s | "Riding home as a spirit" / "Out of the race. The town is waiting." |
-| The start-line call | the rival pill | a rival named at the start | 2.6 s | "REMATCH Mila", "SHOWDOWN: Juno Vale", "Chase Suki Ember. Your rival this run." |
+| The start-line call | the rival pill | a rival named at the start (`beatsui.ts:162`) | 2.6 s, its ring pulsing | "REMATCH Mila" |
+| A duel's or grudge's start line | the band, a toast (`app.ts:2153-2163`) | a run with a duel or a grudge, 0.7 s in (after the reveal card if any) | 2.0 to 2.2 s | "Chase Suki Ember." / "Your rival this run." |
+| A showdown | the callout line (`beatsui.ts:83-87`) | a rider of the field named as the run's showdown | as a callout, 1.15 s | "SHOWDOWN: Juno Vale" (on a first ride, in the review's frame `desk-02`) |
+| A set piece's lights, a mission's tease | the callout line or the band | | | "Frostfang Lift: every light, clean", "Mission done: ..." |
 | A stage line's card | the band | crossing a stage line | 2.4 s | the stage, the clock, the split against the rider ahead and your best |
 | A set piece's chip | the band | a set piece's verb starts | while it plays (up to 30 s), then its result 1.8 s | the set piece's name and verb |
 | A finale | the band, in the event's colour | an event ends | 2.6 s | "Outran the avalanche +2,000 style", "Caught 31 of 48" |
@@ -201,7 +204,10 @@ What the mock does that the real SDK does not (code, `mock.ts`):
 - Its storage is localStorage alone: no 1 MB limit, no sync, no save debounce.
 - Its device type is guessed from the user agent; its mute comes from `?mockMute=1` and never changes.
 
-**Would "Watch Ad: Double Gifts" show on CrazyGames today? Yes** (code). The CrazyGames backend reports ads available
+**Would "Watch Ad: Double Gifts" show on CrazyGames today? Yes** (code, and seen with CrazyGames' own SDK). On
+127.0.0.1 the dev server loads CrazyGames' real SDK, whose environment there is `local`, so the game runs on the
+CrazyGames backend (`[platform] init: crazygames-local`, ads available) and not on the mock: the offer in the
+first results' frame `cg907-run1-results.png` is the CrazyGames backend's. The CrazyGames backend reports ads available
 whatever the launch stage (`crazygames.ts:193`), and the offer shows on every results screen that paid gifts
 (`app.ts:3383`) unless the adblock check said yes. It does not show on the live gh-pages build only because the SDK's
 environment there is `disabled`, so the game keeps the mock, and the mock has no ads outside the dev build.
@@ -324,4 +330,26 @@ What it missed (code; the captures add to it):
 - The lesson keycaps say A and D on every keyboard layout.
 - Photo mode's help teaches "Esc".
 
-## 11. How to run it again (pending)
+## 11. How to run it again
+
+1. Serve the worktree: `npx vite --port 4930 --host 127.0.0.1 --strictPort` (in the background).
+2. One size at a time, each job a part of `r10-play.js` (the script takes the browser slot as `r10-play` and gives it
+   back; frames and raw JSON go to the main checkout's `shots/r10/play/`):
+
+   ```
+   bash scripts/playtest/r10-play.sh cg907 first="{ part: 'first', ride1: 150, ride: 35 }" \
+     stage-mid5="{ part: 'stage', stage: 'mid-5' }" stage-mid20="{ part: 'stage', stage: 'mid-20' }" \
+     stage-mid50="{ part: 'stage', stage: 'mid-50' }" screens="{ part: 'screens', stage: 'mid-50' }" \
+     ads="{ part: 'ads', stage: 'mid-5' }"
+   bash scripts/playtest/r10-play.sh cg800 ...     # the same jobs, touch
+   bash scripts/playtest/r10-play.sh cg1080 first="{ part: 'first', runs: 1, ride1: 20 }" screens="{ part: 'screens' }"
+   bash scripts/playtest/r10-play.sh cg1920 ...    # as cg1080
+   bash scripts/playtest/r10-play.sh desk first="{ part: 'first', ride1: 45, ride: 35 }"
+   bash scripts/playtest/r10-play.sh phone ...     # as desk
+   ```
+
+   Forms: `cg907`, `cg1920`, `cg800`, `cg1080`, `desk`, `phone` (section 1). Config keys: `part`, `stage` (a fixture),
+   `runs` (the first part's runs, default 5), `ride1` and `ride` (seconds ridden before the carry to the line), `demo`
+   (which pool rider replays, default 2), `every` (seconds between frames, default 3), `q` (more URL switches, for
+   example `&platform=mock&mockAdFail=adsDisabled`).
+3. The bars: `node scripts/playtest/r10-play-bars.mjs` (reads `shots/r10/play/raw/`; `--json <file>` keeps them).

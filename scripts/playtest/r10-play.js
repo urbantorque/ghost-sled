@@ -72,11 +72,13 @@ async (page) => {
     const shown = (el) => !!el && el.checkVisibility({ opacityProperty: true, visibilityProperty: true, contentVisibilityAuto: true }) && !el.closest('.gs-sr') && !el.closest('[inert]') && opacityOf(el) > 0.15;
     const inView = (r) => r.width >= 2 && r.height >= 4 && r.right > 0 && r.bottom > 0 && r.left < vw && r.top < vh;
     // The share of r left inside every clipping ancestor (1 = whole).
-    const kept = (el, r) => {
+    // (hard: only clips that hide for good, overflow hidden or clip, and the viewport; a scroller's fold is not a cut.)
+    const kept = (el, r, hard = false) => {
       let x0 = r.left, y0 = r.top, x1 = r.right, y1 = r.bottom;
       for (let e = el.parentElement; e && e !== document.body; e = e.parentElement) {
         const cs = getComputedStyle(e);
         if (cs.overflowX === 'visible' && cs.overflowY === 'visible') continue;
+        if (hard && /(auto|scroll)/.test(cs.overflowX + cs.overflowY)) continue;
         const b = e.getBoundingClientRect();
         if (cs.overflowX !== 'visible') { x0 = Math.max(x0, b.left); x1 = Math.min(x1, b.right); }
         if (cs.overflowY !== 'visible') { y0 = Math.max(y0, b.top); y1 = Math.min(y1, b.bottom); }
@@ -99,12 +101,14 @@ async (page) => {
       const r = rs.reduce((a, b) => ({ left: Math.min(a.left, b.left), top: Math.min(a.top, b.top), right: Math.max(a.right, b.right), bottom: Math.max(a.bottom, b.bottom) }), { left: 1e9, top: 1e9, right: -1e9, bottom: -1e9 });
       r.width = r.right - r.left;
       r.height = r.bottom - r.top;
+      if (el.closest('[class*=logo]')) continue;
       const k = kept(el, r);
       if (k <= 0.02) continue;
+      const kh = kept(el, r, true);
       const cs = getComputedStyle(el);
       // Cut: an ellipsis or clip on the element itself, or a part of the words outside a clip or the viewport.
       const own = (cs.overflowX !== 'visible' || cs.textOverflow === 'ellipsis') && el.scrollWidth > el.clientWidth + 1;
-      texts.push({ t: t.slice(0, 90), x: Math.round(r.left), y: Math.round(r.top), w: Math.round(r.width), h: Math.round(r.height), px: Math.round(parseFloat(cs.fontSize) * 10) / 10, cut: own || k < 0.97, el });
+      texts.push({ t: t.slice(0, 90), x: Math.round(r.left), y: Math.round(r.top), w: Math.round(r.width), h: Math.round(r.height), px: Math.round(parseFloat(cs.fontSize) * 10) / 10, cut: own || kh < 0.97, fold: k < 0.97 && kh >= 0.97, el });
     }
     // Overlap: two runs of words from different blocks whose boxes cross by more than a fifth of the smaller.
     const overlaps = [];
@@ -144,6 +148,7 @@ async (page) => {
       words: texts.reduce((n, x) => n + x.t.split(/\s+/).filter(Boolean).length, 0),
       texts: texts.map(({ el, ...x }) => x),
       small: texts.filter((x) => x.px < 12).map((x) => [x.t.slice(0, 40), x.px]),
+      fold: texts.filter((x) => x.fold).map((x) => x.t.slice(0, 40)),
       cut: texts.filter((x) => x.cut).map((x) => [x.t.slice(0, 50), x.x, x.y, x.w, x.h]),
       overlaps,
       controls,
@@ -163,7 +168,7 @@ async (page) => {
       ['place', '.gs-place'], ['rival', '.gs-next'], ['comboRow', '.gs-combo-row'], ['comboBar', '.gs-combo-track'],
       ['stake', '.gs-stake'], ['callout', '.gs-callouts > *'], ['avMirror', '.gs-av-mirror'], ['avMeter', '.gs-danger'],
       ['drift', '.gs-drift'], ['draft', '.gs-draft'], ['banner', '.gs-stage > *'], ['reveal', '.gs-slot > *'],
-      ['fx', '.gs-fx > *'], ['hint', '.gs-hintlayer > *'], ['touchRing', '.gs-touch > *'],
+      ['fx', '.gs-fx > :not(.gs-spark):not(.gs-burst)'], ['hint', '.gs-hintlayer > *'], ['touchRing', '.gs-touch > *'],
     ];
     const opacityOf = (el) => {
       let a = 1;
@@ -193,6 +198,18 @@ async (page) => {
       }
       return s.replace(/\s+/g, ' ').trim().slice(0, 90);
     };
+    // A box with no words is counted only if something of it is drawn: a fill, a border, an icon.
+    const painted = (el) => {
+      for (const e of [el, ...el.querySelectorAll('*')].slice(0, 40)) {
+        const cs = getComputedStyle(e);
+        if (e.tagName === 'svg' || e.tagName === 'CANVAS') return true;
+        if (cs.backgroundImage !== 'none') return true;
+        const m = /rgba?(([^)]+))/.exec(cs.backgroundColor);
+        if (m && (m[1].split(',')[3] === undefined || Number(m[1].split(',')[3]) > 0.05)) return true;
+        if (parseFloat(cs.borderTopWidth) > 0 && !/rgba([^)]*,s*0)/.test(cs.borderTopColor)) return true;
+      }
+      return false;
+    };
     const S = { t0: performance.now(), rows: [], on: false, timer: 0 };
     window.__p10s = S;
     S.timer = setInterval(() => {
@@ -206,8 +223,10 @@ async (page) => {
           if (op < 0.15) continue;
           const r = el.getBoundingClientRect();
           if (r.width < 2 || r.height < 2 || r.right < 0 || r.bottom < 0 || r.left > innerWidth || r.top > innerHeight) continue;
+          const txt = textOf(el);
+          if (!txt && !painted(el)) continue;
           const cls = String(el.className).split(' ').filter((k) => k.startsWith('gs-') || k.startsWith('is-') || k.startsWith('k-') || k.startsWith('e-') || k.startsWith('t-')).slice(0, 4).join('.');
-          units.push([key, textOf(el), Math.round(r.left), Math.round(r.top), Math.round(r.width), Math.round(r.height), ...pxOf(el), Math.round(op * 100) / 100, cls]);
+          units.push([key, txt, Math.round(r.left), Math.round(r.top), Math.round(r.width), Math.round(r.height), ...pxOf(el), Math.round(op * 100) / 100, cls]);
         }
       const run = gs && gs.run;
       const s = run && run.sim && run.sim.s;

@@ -14,7 +14,7 @@ const here = dirname(fileURLToPath(import.meta.url));
 const args = process.argv.slice(2);
 const jsonAt = args.indexOf('--json');
 const jsonOut = jsonAt >= 0 ? args[jsonAt + 1] : null;
-const rawDir = args.find((a, i) => !a.startsWith('--') && i !== jsonAt + 1) || 'C:/Users/roger/OneDrive/Desktop/Ghost Sled/shots/r10/play/raw';
+const rawDir = args.find((a, i) => !a.startsWith('--') && (jsonAt < 0 || i !== jsonAt + 1)) || 'C:/Users/roger/OneDrive/Desktop/Ghost Sled/shots/r10/play/raw';
 const src = join(here, '..', '..', 'src');
 
 const jobs = [];
@@ -23,7 +23,11 @@ for (const f of readdirSync(rawDir).filter((f) => f.endsWith('.json'))) {
   const at = txt.indexOf('{');
   if (at < 0) continue;
   try {
-    jobs.push({ file: f, ...JSON.parse(txt.slice(at)) });
+    // (playwright-cli --raw prints the returned string as JSON: a string to parse again.)
+    const q = txt.indexOf('"');
+    let j = q >= 0 && q < at ? JSON.parse(txt.slice(q).trim()) : JSON.parse(txt.slice(at));
+    if (typeof j === 'string') j = JSON.parse(j);
+    jobs.push({ file: f, ...j });
   } catch (e) {
     console.log(`(skipped ${f}: ${String(e).slice(0, 80)})`);
   }
@@ -125,7 +129,7 @@ for (const { form, part, run } of rides.filter((r) => r.part === 'first' && r.ru
   let last = null;
   for (const row of run.samples) {
     if (row.hint !== last) {
-      if (row.hint) lessons.push({ t: row.t, hint: row.hint, mode: row.mode, words: (row.u.find((u) => u[0] === 'hint') || [])[1] || '' });
+      if (row.hint) lessons.push({ t: row.t, hint: row.hint, mode: row.mode, words: (row.u.filter((u) => u[0] === 'hint').pop() || [])[1] || '' });
       last = row.hint;
     }
   }
