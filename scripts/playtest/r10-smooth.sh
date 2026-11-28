@@ -2,7 +2,7 @@
 # Round 10's "Smooth" bars (prompts/round-10-ready-for-crazygames.md section 2) as one runner over r10-smooth.js, on a
 # release build served by vite preview. Each probe is a fresh browser (open, run, close), taken through the browser
 # slot under $SLOT_LANE (default r10-smooth) and given back after it, so other lanes can go between probes. Every
-# probe's JSON lands in OUT; r10-smooth-bars.mjs reads them all and prints the bars with today's figures.
+# probe's JSON lands in OUT (SLOT_LANE=none skips the slot, for a caller that already holds it); r10-smooth-bars.mjs reads them all and prints the bars with today's figures.
 #   scripts/playtest/r10-smooth.sh http://127.0.0.1:4910/ "C:/Users/roger/OneDrive/Desktop/Ghost Sled/shots/r10/perf/bars" [parts...]
 # Parts (all when none is named), in this order:
 #   load     the JavaScript fetched before the title; first frame and Ride working at 4x (5 rounds) and 1x (3)
@@ -26,13 +26,13 @@ DESK="$ROOT/.playwright/cli-headless.config.json"
 PHONE="$ROOT/.playwright/mobile-headless.config.json"
 probe() { # name config cfg-object-literal
   local name=$1 conf=$2 cfg=$3 s="r10s-$1"
-  bash "$SLOT" take "$LANE" >/dev/null
+  [ "$LANE" = none ] || bash "$SLOT" take "$LANE" >/dev/null
   playwright-cli -s="$s" open --config="$conf" >/dev/null 2>&1
   playwright-cli -s="$s" goto "$B" >/dev/null 2>&1
   playwright-cli -s="$s" eval "window.__smCfg = Object.assign({ base: '$B', out: '$OUT/$name' }, $cfg)" >/dev/null 2>&1
   (cd "$ROOT" && playwright-cli -s="$s" --raw run-code --filename=scripts/playtest/r10-smooth.js) > "$OUT/$name.json" 2>&1
   playwright-cli -s="$s" close >/dev/null 2>&1
-  bash "$SLOT" give "$LANE" >/dev/null
+  [ "$LANE" = none ] || bash "$SLOT" give "$LANE" >/dev/null
   echo "$(date +%H:%M:%S) $name $(head -c 160 "$OUT/$name.json" | tr -d '\n')"
 }
 # The save a switch and the memory run ride from: a mid-50 fixture moved to today (every mountain open), read by the

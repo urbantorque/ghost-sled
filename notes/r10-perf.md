@@ -288,3 +288,49 @@ chunks and first-use programs) takes as long as the whole page load. The first f
 in most rounds the ghost worker (236,817 bytes) starts loading in the same millisecond as the title appears (the
 Daily's pool), so 3.76 MB by the time the title is up. A second copy of the worker script is fetched for the Cup's
 pool when the run starts (`ghost.worker` at 7,084 ms in round 1): two workers riding bot pools through a first ride.
+
+### What the title runs (V8 coverage, function by function; `shots/r10/perf/bundle/coverage.txt`)
+
+A first visit: coverage at the title (3 s after it appears) and after 30 s of a first ride (`r10-coverage.mjs`, the
+two takes laid over each other). Of the 3,478 KiB of script the title has loaded, 2,617 KiB is inside functions; the
+title calls 1,370 KiB of that (52%), and by 30 s into a first ride 1,788 KiB (68%) has run. 23 modules (147 KiB)
+had no function run at all by then.
+
+- **Never called by the title** (their top level ran, nothing else): the whole sim (`sim.ts` 56.1 KiB: the title's
+  reel poses its riders from their records, not through the sim), the whole sound engine before a gesture (`sfx.ts`
+  51.7, `music.ts` 22.6, `ambience.ts` 13.1, `scape.ts` 11.8, `stemdeck.ts` 10.3, `takes.ts` 8.8, `stemform.ts` 7.7,
+  `graph.ts` 7.2 and the rest of `src/audio`, about 180 KiB), and the three new mountains' sim mechanics.
+- **Never called by the end of 30 s of a first ride either**: `legendforms.ts` 25.8 KiB, `ui/art.ts` 14.0,
+  `ui/sequence.ts` 12.8 (the results' sequence), `lanternkit.ts` 12.7 (Lanternfall), `ui/photo.ts` 11.8, `game/rank.ts`
+  7.4, `ui/garageart.ts` 6.7, `game/goals.ts`, `spineview.ts`, `spinesave.ts`, `contracts.ts`, `album.ts`,
+  `platform/crazygames.ts` (the mock ran), `platform/mockfx.ts`.
+- **Mostly unused by the title**: `app.ts` 24% of its functions' bytes, `director.ts` 8%, `ui/fx.ts` 7%, `results.ts`
+  7%, `notices.ts` 12%, `menus.ts` 16%, `lanternworld.ts` 23%, `legendworld.ts` 11%, `verbworld.ts` 29%, `hud.ts` 39%.
+- **three.js**: three.module.js 344 KiB in the main chunk (the WebGL renderer and its shader chunks) and three.core
+  225 KiB; the title calls 67% and 38% of their functions' bytes. Tree-shaking already took the rest; nothing large
+  left to cut there short of a smaller build of three.
+- **The ghost worker** (231 KiB: the sim 167, the bot 56) is fetched as the title appears (the Daily's pool) and a
+  second time as the first run starts (the Cup's, a worker of its own), and both ride bot pools on other cores
+  through the first ride.
+
+### The P2 cut plan: which `import()` seams, and what each risks
+
+The dominator tree says what each seam takes out (minified KiB, from `bundle-seams.json`, no double counting):
+
+| seam | KiB out of the first script | how | the risk |
+|---|---|---|---|
+| the eight ghost pools | about 330 (357 as rendered) | a small index (names, scores, times) in the first script for The Twelve's ladder and the shop; each mountain's records a JSON chunk; the saved mountain's fetched at boot beside the main chunk, the rest on a switch | the title's riders arrive a moment after the first frame (the reel already waits for its tracks); a switch waits on its pool (fold it into the veil) |
+| the sound engine (`audio/engine.ts` and all it alone imports) | 212 | `import()` after the first frame, where `warm()` already defers produced.json; a few-line unlock shim keeps the first gesture's `AudioContext` and hands it over | a gesture before it lands is silent for a moment; **it also moves the 477 ms `Core` build off the first click**, which fixes the run's first frame (build it on idle after load, the context resumed on the click) |
+| the sim (`sim/sim.ts`) | 112 | `import()` during the title (the worker has its own copy) | Ride waits on it if the title is left in under a second; at 4x it must land inside 2 s |
+| later screens (results, its sequence, photo mode, art, garage art, notices, rank, goals, contracts, album, the spine, the Almanac, the night's beat) | 101 | `import()` when the run starts (results) or when opened | the results' first show waits on its chunk: load it during the run |
+| the older mountains' own worlds (legend world and forms, Lanternfall's world and kit, the verbs' world, the Old Run's flora) | 126 | with the mountain, as the three new worlds already are | a switch to one of them waits on its chunk (the veil); a first visit to Pinecrest needs the legend and verb worlds only when a moment starts: they can load during the run |
+| the director (the run's beats) | 43 | when Ride is pressed | the run's first frame waits on it |
+| the other platform | 7 | load the one in use | none |
+
+**All of these together: about 930 KiB, so the first script goes from 3.52 MB to about 2.57 MB** (gzip roughly 1.17
+to 0.85 MB). **The bar's 1.5 MB is not reachable with the title as it is**: three.js (569 KiB), the shaders (157) and
+the world the title draws (about 1,300 KiB of `src/render`: the terrain, sky, massif, forests, towns, places, the
+ghosts and the rider, the post passes) are all on its first frame. 1.5 MB needs a title that paints in two stages
+(the logo, Ride and a still first, the 3D world streamed in behind), which is a design change. I would argue for
+**2.5 MB minified (0.85 MB gzip) before the title, with "Ride works within 2 s at 4x" as the bar that matters**, since
+that one is what a player on a cheap device feels, and today it is lost after the click (below), not in the bytes.
