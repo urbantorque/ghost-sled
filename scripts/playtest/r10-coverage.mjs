@@ -55,20 +55,32 @@ const ownerOf = (url) => {
   return o;
 };
 
-const tally = (cov) => {
+// (Each takePreciseCoverage resets V8's counts, so the ride's take holds only what ran after the title: "by the end of
+// the ride" is the union of the two.)
+const masks = new Map();
+const tally = (cov, union) => {
   const mods = new Map();
   for (const s of cov) {
     const o = ownerOf(s.url);
     if (!o) continue;
-    // Ran: 1 where code ran or is top level; a function with count 0 (and everything in it) did not.
-    const ran = new Uint8Array(o.len).fill(1);
-    const fnBytes = new Uint8Array(o.len);
+    // Ran: 1 where code ran or is top level; a function with count 0 (and everything in it) did not. The title's take
+    // lists every function; a later take lists only those that ran since (and their inner functions), so it is laid
+    // over the title's: a function that ran sets its bytes, an inner one listed with count 0 clears its own.
+    const prior = union ? masks.get(s.url) : null;
+    const ran = prior ? Uint8Array.from(prior.ran) : new Uint8Array(o.len).fill(1);
+    const fnBytes = prior ? prior.fnBytes : new Uint8Array(o.len);
     for (const f of s.functions) {
       const [a, b, n] = f.r[0];
       if (!f.n && a === 0) continue;
-      for (let i = a; i < Math.min(b, o.len); i++) fnBytes[i] = 1;
-      if (n === 0) for (let i = a; i < Math.min(b, o.len); i++) ran[i] = 0;
+      if (!prior) for (let i = a; i < Math.min(b, o.len); i++) fnBytes[i] = 1;
+      if (n === 0 && !prior) for (let i = a; i < Math.min(b, o.len); i++) ran[i] = 0;
+      if (n > 0 && prior) for (let i = a; i < Math.min(b, o.len); i++) ran[i] = 1;
     }
+    if (prior) for (const f of s.functions) {
+      const [a, b, n] = f.r[0];
+      if (n === 0 && (f.n || a !== 0)) for (let i = a; i < Math.min(b, o.len); i++) ran[i] = prior.ran[i];
+    }
+    if (!union) masks.set(s.url, { ran, fnBytes });
     for (let i = 0; i < o.len; i++) {
       const m = o.own[i] < 0 ? '(unmapped: pools, imports)' : o.srcs[o.own[i]];
       let e = mods.get(m);
@@ -84,13 +96,15 @@ const tally = (cov) => {
   return mods;
 };
 
-const title = tally(C.title);
-const ride = tally(C.ride);
-const rows = [...title].map(([m, t]) => ({ m, total: t.total, chunk: t.chunk.replace(/-[\w-]{8}\.js$/, ''), titleFn: t.fnRan, fn: t.fn, rideFn: ride.get(m)?.fnRan ?? 0 }));
+const title = tally(C.title, false);
+const ride = tally(C.ride, true);
+const rows = [...title].map(([m, t]) => ({ m, total: t.total, chunk: t.chunk.replace(/-[\w-]{8}\.js$/, ''), titleFn: t.fnRan, fn: t.fn, rideFn: ride.has(m) ? ride.get(m).fnRan : t.fnRan }));
 rows.sort((a, b) => b.total - a.total);
 const sum = (k) => rows.reduce((s, r) => s + r[k], 0);
 console.log(`Coverage (${file}). KiB of characters; "functions" are bytes inside functions, top-level code excluded.`);
 console.log(`All scripts loaded by the title: ${kb(sum('total'))} KiB; inside functions ${kb(sum('fn'))}; of that called by the title ${kb(sum('titleFn'))}, by the end of the ride ${kb(sum('rideFn'))}.`);
+const never = rows.filter((r) => r.rideFn === 0 && r.fn > 0);
+console.log(`Modules none of whose functions ran by the end of the ride: ${never.length}, ${kb(never.reduce((a, r) => a + r.total, 0))} KiB.`);
 console.log(`\nModules whose functions the title never called (only their top level ran), largest first (KiB total, KiB in functions, KiB called in the ride):`);
 for (const r of rows.filter((r) => r.titleFn === 0 && r.fn > 0).slice(0, 60)) console.log(`${String(kb(r.total)).padStart(8)} ${String(kb(r.fn)).padStart(7)} ${String(kb(r.rideFn)).padStart(7)}  ${r.m}  [${r.chunk}]`);
 console.log(`\nEvery module (KiB total, in functions, called at the title, called by the end of the ride; % of its functions' bytes the title called):`);

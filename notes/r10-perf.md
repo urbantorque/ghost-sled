@@ -183,3 +183,108 @@ a 117 ms title frame (the title's terrain chunks and 6 programs).
 
 **The rest of the run, 752 m to the line (2 min 37 s), had no frame over 50 ms.** Every hitch in a first ride on
 this desk falls in its first second or in the auto tier's two steps.
+
+### The phone config, 390x844, DPR 2, touch (the game picked Medium, drawn at DPR 1.5)
+
+A whole first run on Pinecrest (10,949 run frames): median 16.7, p95 16.9, p99 17.1, max 767. **6 frames over 50 ms,
+all 6 over 100.** Draw calls 94 a frame (median), 106 at p90.
+
+| frame | ms | when | what the player was doing | cause | the parts (ms) |
+|---|---|---|---|---|---|
+| 137 | 633 | 0.0 s, 2 m | tapped Ride: the run's first frame | the audio engine built on the tap, first-use shaders | script 490 (`AudioEngine.create` 31%, the synth's buffers), shader 116 (2 links), layout 17, GC 9 |
+| 138 | 117 | 0.1 s, 3 m | first metres | chunk building | script 94 (geometry merges) |
+| 139 | 117 | 0.2 s, 5 m | first metres | chunk building | script 101, GC 13 |
+| 731 | 767 | 10.2 s, 249 m | riding | **the auto tier stepped up, Medium to High** (DPR 1.5 to 2) | shader 717 (22 links, the prewarm), script 48 |
+| 746 | 733 | 10.6 s, 260 m | riding | High's programs on first use | shader 732 |
+| 2272 | 217 | 36.4 s, 951 m | riding | **the auto tier stepped back down** after 1.5 s of judder at High (every other frame 33 ms from 34.8 s) | script 161 (three's material set-up), shader 48 (10 links) |
+
+Outside the run: the first frame (617 ms: evaluation 364, the prewarm 175) and one title frame of 117 ms.
+
+So on both forms a first ride's hitches are the same three things: the run's first second (the audio engine made on
+Ride's click, a few first-use programs, chunk builds), and the auto tier stepping up mid-run and back down, each a
+whole-scene recompile. Nothing else in three minutes went over 50 ms.
+
+### A mountain switch (the desk, a mid-50 save moved to today, the picked tier)
+
+The title opened on Pinecrest (Ember for the last), held 2 s; the mountain's chip clicked (the travel veil, the
+mountain built under it); Ride once the veil had gone; 60 s ridden. `shots/r10/perf/ride/switch-*.{json,md,trace.json}`.
+
+| switch | the title after the click: frames over 100 ms (ms) | programs linked on the title | the new run: over 100 / over 50 / max | what the run's long frames were |
+|---|---|---|---|---|
+| Pinecrest to the Old Run | 417 (the click), 133, **6,767**, **11,500** | 83 | 2 / 4 / 300 | its first second (300 ms, 133 ms of first-use shaders) |
+| Pinecrest to Gullhaven | 433 (the click), **2,117** | 13 | 4 / 9 / 583 | the first second (233), the auto tier up (583, 583 at 17.5 s), a 150 at 53 s |
+| Pinecrest to Gablefall | 433 (the click), 133, 183, **11,467** | 11 | 5 / 8 / 1,033 | the first second (333, 150), the auto tier up (983, 1,033 at 10.3 s), 233 at 15.3 s (Gablefall's world, `gablefallworld.ts:149`) |
+| Ember to Sakura | 500 (the click), 350 | 9 | 4 / 10 / 1,233 | the first second (383 and four of 67 to 83), the auto tier up (1,233, 867 at 10.4 s), 150 at 16.7 s |
+
+- **The switch itself: the new mountains freeze the title for 2 to 18 seconds.** The cause is shader compile, and
+  in all three it sits in one call: `getProgramInfoLog` inside three's `onFirstUse`. three asks for the program's
+  info log first (its `checkShaderErrors`, on by default), and that call blocks until the GPU process has compiled
+  the program. Gablefall: 5 programs took 11.4 s. The Old Run: 6 programs took 6.7 s, then the auto tier read the
+  next frames as slow, stepped down to Low on the title, and Low's rebuild (72 programs) took another 11.5 s; the Old
+  Run was then ridden on Low. Gullhaven: 11 programs, 2.1 s. One of the five (Sakura) is 350 ms. Which programs, and
+  why they cost so much on this GPU's D3D11 compiler, is the next probe (below).
+- **The click on the chip is a 417 to 500 ms frame** on its own: the first pointer press of the session builds the
+  audio engine (`AudioEngine.create`, the same 477 ms as Ride's click on a first visit). On a returning visit the
+  first press is often a chip, not Ride.
+- **Once the run starts**, the same pattern as a first ride: the first second (one frame of 233 to 383 ms, a few more
+  of 50 to 150), then the auto tier stepping up mid-run at 10 to 18 s (two frames of 600 to 1,200 ms) and later down.
+  The bar ("no frame over 100 ms once the new run starts") fails on all four, by 2 to 5 frames.
+
+**Which programs a switch waits on** (a second run of two switches, `switch2-*.json`, with each program's wait put
+down to it and named by the meshes that use it):
+
+| switch | program (three's cache key: shader ids, defines, output) | wait | used by |
+|---|---|---|---|
+| to Gablefall | the snow material (`makeSnowMaterial`, ids 91 and 92) with `STREET` (Gablefall's trodden street) | **5,608 ms** | the terrain's chunks |
+| to Gablefall | the lit prop material with `HERO`, two variants | 420 and 306 ms | Gablefall's hero pieces |
+| to Gablefall | the lit prop material with `COVERAGE_FADE, HAZARD, STONE` | 362 ms | hazards |
+| to Gablefall | `MeshDepthMaterial` | 333 ms | the shadow pass |
+| to the Old Run | the snow material with `TRACK` (the ice channel), rendered into the scene target | **6,145 ms** | the terrain |
+| to the Old Run | the same with `TRACK`, rendered straight to the canvas (Low: no post) | **5,362 ms** | the terrain on Low |
+| to the Old Run | the sky (`CLOUD_Q 0, SEA_Q 0`, to the canvas) | **3,702 ms** | the sky dome on Low |
+
+So one program each, the terrain's own snow shader in the variant only that mountain compiles (`#ifdef TRACK`,
+`#ifdef STREET` in `materials.ts`), costs 5.6 to 6.1 s to compile on this GPU (ANGLE over D3D11). The plain snow
+program of the five compiles in the boot's prewarm in a fraction of that. When the tier changes, every program
+compiles again for the new output (Low draws straight to the canvas, so each program is a new variant): that is
+the Old Run's second freeze. In this second run the step down to Low came at the run's start, and the Old Run's
+first run frame took 9,350 ms. **Gablefall and the Old Run are the worst hitches in the game by a factor of five.**
+Gullhaven has no single program like these (2.1 s for 11).
+
+### What the auto tier did (watched: `shots/r10/perf/tier/tier-*.json`)
+
+| form, throttle | first guess | what it did | when |
+|---|---|---|---|
+| desk, 1x | Medium | up to High | 12.5 s after load, 1 s into the run (z 17) |
+| desk, 4x | Medium | down to Low | 5.1 s after load, on the title |
+| desk, 6x | Medium | down to Low | 6.5 s after load, on the title |
+| phone config, 1x | Medium (DPR 1.5) | up to High (DPR 2) | 12.3 s after load, 1 s into the run |
+
+With the ride probes above: the desk stepped up at 21 s into the run and back down at 26 s; the phone up at 10 s and
+down at 36 s. So on this machine the auto tier **always** changes tier during the first ride or just before it, and
+each change is a whole-scene recompile (0.6 to 1.1 s of frozen frames on the five, many seconds on the new
+mountains). Stepping down on a throttled machine is quick (4 to 6 s, on the title). After a step up it has stepped
+back down within 5 to 26 s each time: the headroom rule (main-thread work under 6.5 ms) says nothing about the GPU,
+and on this integrated GPU High's fill rate does not hold on every stretch. **Both throttled runs logged 12 WebGL
+warnings** after the step down on the title (`GL_INVALID_VALUE: glGetProgramiv: Program object expected`): a
+program queried after it was deleted, most likely an async compile (`compileAsync` in charmgates.ts, poster.ts or
+taa.ts) polling a program the rebuild threw away. Not seen without a tier change. To check without the ledger.
+
+### The first load and Ride (load mode, `shots/r10/perf/load/`)
+
+A first visit each round (cache, music cache, save and album cleared), after one warm load; from navigation start.
+
+| | first frame ms | Ride in the page ms | a click on Ride to the run ms | Ride works ms (both) | rounds |
+|---|---|---|---|---|---|
+| desk, 4x | 2,098 (1,597 to 2,795) | 2,045 | 1,944 (1,610 to 4,316) | **3,743** (3,525 to 7,084) | 5 |
+| desk, 1x | 808 (805 to 884) | 795 | 616 (610 to 1,356) | 1,503 (1,429 to 2,166) | 3 |
+| phone, 4x | 2,171 (1,522 to 2,977) | 2,085 | 3,201 (1,887 to 4,441) | **5,397** (3,434 to 7,441) | 3 |
+
+**"Ride works within 2 s of the page loading at 4x" fails today**: about 3.7 s on the desk and 5.4 s on the phone
+config, and half of it is after the click: the run's first frame (the audio engine built on the click, the run's
+chunks and first-use programs) takes as long as the whole page load. The first frame itself is about 2.1 s at 4x.
+
+**The JavaScript fetched before the title is 3,524,239 bytes (3.52 MB)**, the entry and its eight modulepreloads;
+in most rounds the ghost worker (236,817 bytes) starts loading in the same millisecond as the title appears (the
+Daily's pool), so 3.76 MB by the time the title is up. A second copy of the worker script is fetched for the Cup's
+pool when the run starts (`ghost.worker` at 7,084 ms in round 1): two workers riding bot pools through a first ride.

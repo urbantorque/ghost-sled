@@ -126,7 +126,24 @@ async (page) => {
         const w = where();
         if (L.programs.length < 3000) L.programs.push({ t: +t0.toFixed(1), ms: +d.toFixed(2), ...w });
       });
-      for (const q of ['getProgramParameter', 'getShaderParameter', 'getProgramInfoLog', 'getShaderInfoLog', 'getShaderSource', 'getUniformLocation', 'getAttribLocation', 'getActiveUniform', 'getActiveAttrib', 'getUniformBlockIndex', 'getActiveUniformBlockParameter'])
+      // (The wait on each program's link status, by program: three asks on its first use, and the call blocks until the
+      // GPU process has compiled it. Named at the end from renderer.info.programs.)
+      // (three's onFirstUse asks for the info logs first when checkShaderErrors is on, its default, so the wait lands in
+      // whichever of getProgramInfoLog, getShaderInfoLog or getProgramParameter comes first.)
+      L.pw = new Map();
+      L.sp = new Map();
+      const pwAdd = (prog, d) => {
+        if (d > 0.5 && prog) L.pw.set(prog, (L.pw.get(prog) || 0) + d);
+      };
+      const att = P.attachShader;
+      P.attachShader = function (prog, sh) {
+        L.sp.set(sh, prog);
+        return att.call(this, prog, sh);
+      };
+      timed(P, 'getProgramParameter', 'query', (a, d) => pwAdd(a[0], d));
+      timed(P, 'getProgramInfoLog', 'query', (a, d) => pwAdd(a[0], d));
+      timed(P, 'getShaderInfoLog', 'query', (a, d) => pwAdd(L.sp.get(a[0]), d));
+      for (const q of ['getShaderParameter', 'getShaderSource', 'getUniformLocation', 'getAttribLocation', 'getActiveUniform', 'getActiveAttrib', 'getUniformBlockIndex', 'getActiveUniformBlockParameter'])
         timed(P, q, 'query');
       for (const u of ['texImage2D', 'texSubImage2D', 'texStorage2D', 'texImage3D', 'texSubImage3D', 'texStorage3D', 'compressedTexImage2D', 'copyTexImage2D'])
         timed(P, u, 'upload', (a, d, t0) => {
@@ -317,7 +334,7 @@ async (page) => {
     const qq = (p) => (s.length ? s[Math.min(s.length - 1, Math.floor(p * s.length))] : null);
     return { frames: run.length, p50: qq(0.5), p95: qq(0.95), p99: qq(0.99), max: s[s.length - 1] ?? null, over33: run.filter((x) => x > 33.4).length, over50: run.filter((x) => x > 50).length, over100: run.filter((x) => x > 100).length };
   };
-  const readL = () => page.evaluate(() => { const L = window.__L; const { where, install, lastRun, ...rest } = L; return JSON.parse(JSON.stringify(rest)); });
+  const readL = () => page.evaluate(() => { const L = window.__L; const { where, install, lastRun, pw, sp, ...rest } = L; return JSON.parse(JSON.stringify(rest)); });
 
   if (c.mode === 'ride') {
     await warm();
@@ -372,6 +389,28 @@ async (page) => {
     const endAt = await page.evaluate(() => performance.now());
     if (c.throttle > 1) await cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 });
     const L = await readL();
+    const slow = await page.evaluate(() => {
+      const pw = window.__L.pw;
+      const ps = window.__gs.world.renderer.info.programs || [];
+      // Who uses each program: the scene's meshes whose material's current program it is (name, material, a few uniforms).
+      const r = window.__gs.world.renderer;
+      const users = new Map();
+      window.__gs.world.scene.traverse((o) => {
+        const ms = Array.isArray(o.material) ? o.material : o.material ? [o.material] : [];
+        for (const m of ms) {
+          const cp = r.properties.get(m).currentProgram;
+          if (!cp) continue;
+          const u = users.get(cp) || [];
+          if (u.length < 3) u.push(`${o.name || o.type}/${m.name || m.type}[${Object.keys(m.uniforms || {}).slice(0, 4).join(' ')}]`);
+          users.set(cp, u);
+        }
+      });
+      const named = ps.map((p) => ({ name: p.name || '?', type: p.type || '', key: String(p.cacheKey || '').slice(0, 70), users: users.get(p) || [], ms: +(pw.get(p.program) || 0).toFixed(1) }));
+      const known = new Set(ps.map((p) => p.program));
+      let gone = 0;
+      for (const [k, v] of pw) if (!known.has(k)) gone += v;
+      return { top: named.sort((a, b) => b.ms - a.ms).slice(0, 25), total: +[...pw.values()].reduce((a, b) => a + b, 0).toFixed(1), disposed: +gone.toFixed(1) };
+    });
     const meta = await page.evaluate(() => {
       const a = window.__gs;
       const r = a.world.renderer;
@@ -381,7 +420,7 @@ async (page) => {
     if (c.trace) await browser.stopTracing();
     if (c.shots) await page.screenshot({ path: c.out + '-end.png' }).catch(() => {});
     await page.goto('about:blank');
-    return JSON.stringify({ cfg: { ...c, save: c.save ? '(given)' : null }, wall: Date.now() - tNav, marks: { titleAt, switchAt, rideAt, runAt, endAt }, meta, sum: summary(L), L, errors });
+    return JSON.stringify({ cfg: { ...c, save: c.save ? '(given)' : null }, wall: Date.now() - tNav, marks: { titleAt, switchAt, rideAt, runAt, endAt }, meta, slow, sum: summary(L), L, errors });
   }
 
   if (c.mode === 'load') {
