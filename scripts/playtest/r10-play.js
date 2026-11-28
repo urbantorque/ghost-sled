@@ -170,15 +170,18 @@ async (page) => {
       for (let e = el; e && e !== document.documentElement; e = e.parentElement) a *= Number(getComputedStyle(e).opacity);
       return a;
     };
-    const minPx = (el) => {
+    const pxOf = (el) => {
       let m = Infinity;
+      let x = 0;
       const tw = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
       for (let n = tw.nextNode(); n; n = tw.nextNode()) {
         if (!n.textContent.trim() || !n.parentElement || n.parentElement.closest('.gs-sr')) continue;
         if (!n.parentElement.checkVisibility({ opacityProperty: true, visibilityProperty: true })) continue;
-        m = Math.min(m, parseFloat(getComputedStyle(n.parentElement).fontSize));
+        const f = parseFloat(getComputedStyle(n.parentElement).fontSize);
+        m = Math.min(m, f);
+        x = Math.max(x, f);
       }
-      return m === Infinity ? 0 : Math.round(m * 10) / 10;
+      return m === Infinity ? [0, 0] : [Math.round(m * 10) / 10, Math.round(x * 10) / 10];
     };
     const textOf = (el) => {
       let s = '';
@@ -204,7 +207,7 @@ async (page) => {
           const r = el.getBoundingClientRect();
           if (r.width < 2 || r.height < 2 || r.right < 0 || r.bottom < 0 || r.left > innerWidth || r.top > innerHeight) continue;
           const cls = String(el.className).split(' ').filter((k) => k.startsWith('gs-') || k.startsWith('is-') || k.startsWith('k-') || k.startsWith('e-') || k.startsWith('t-')).slice(0, 4).join('.');
-          units.push([key, textOf(el), Math.round(r.left), Math.round(r.top), Math.round(r.width), Math.round(r.height), minPx(el), Math.round(op * 100) / 100, cls]);
+          units.push([key, textOf(el), Math.round(r.left), Math.round(r.top), Math.round(r.width), Math.round(r.height), ...pxOf(el), Math.round(op * 100) / 100, cls]);
         }
       const run = gs && gs.run;
       const s = run && run.sim && run.sim.s;
@@ -430,7 +433,7 @@ async (page) => {
     await phase('run', 30000);
     report.timings.rideToRun = Date.now() - tr;
     await pin(false);
-    const r1 = await ride(1, c.ride, true);
+    const r1 = await ride(1, c.ride1 || c.ride, true);
     r1.pilot = 'pinned rider with the responder';
     report.runs.push(r1);
     // Run Again from the first results, then the pool's replay for the rest (the save carried, the fixture not set again).
@@ -576,7 +579,7 @@ async (page) => {
         // A wreck 200 m in: the Revive offer needs a crash past 120 m.
         await page.evaluate(() => { const r = window.__gs.run; r.sim.s.z = Math.max(r.sim.s.z, 260); });
         await page.waitForTimeout(400);
-        await page.evaluate(() => { const r = window.__gs.run; const q = r.sim.s; q.invuln = 0; q.x = r.sim.course.safeX(q.z) + 60; });
+        await page.evaluate(() => { const r = window.__gs.run; r.sim.s.invuln = 0; r.sim.crash('tree'); });
         const crashed = await phase('crashed', 8000);
         if (!crashed) { await pin(true); }
       } else await pin(true);

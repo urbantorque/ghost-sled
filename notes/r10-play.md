@@ -57,9 +57,67 @@ What the layout keys on (code):
   (https://docs.crazygames.com/requirements/technical/). `pointer: coarse` is not the `ontouchstart` or
   `maxTouchPoints` test the page names, and a touch laptop's primary pointer is fine, so the risk is small.
 
-## 2. The HUD (pending captures)
+## 2. The HUD
 
-## 3. The cards (pending captures)
+Status: version 1, from the code (`src/ui/hud.ts`, `style.css`). The captures add where each sits at each size, how
+long each stays and what shows at once; version 2 replaces this table when they land.
+
+Corners, as built (`hud.ts:776-1025`): top left the score block; top right the lantern and pause; top centre the race
+row, the combo meter and the callout line; bottom centre the drift and slipstream pills; the avalanche unit top right
+under the lantern during a chase. Labels on riders are drawn in the canvas (`render/labels.ts`), not the DOM; on Low
+the score, clock and distance are drawn there too.
+
+| Element | Class | Where | Shows | Goes | Words | What a new player can tell |
+| --- | --- | --- | --- | --- | --- | --- |
+| Score | `.gs-score` | top left, the largest type (`clamp(32px, 2.8u, 54px)`) | always, from the HUD's arrival | never | a bare figure ("776"); "Score" for screen readers only | a number, not what it counts |
+| Clock | `.gs-clock` | top left, under the score (`clamp(18px, 1.6u, 30px)`) | always; stops on the line | never | "0:09.2" | yes |
+| Distance | `.gs-dist` | beside the clock | always | never | "226 m" | yes |
+| Best in | `.gs-best-in` | under the distance, gold-white | within 250 m of your best distance here (`hud.ts:2122-2125`); never on a first run | past it | "Best in 240 m" | yes |
+| Stage line | `.gs-leg` | under the clock | always | never | "Stage 1 of 3" and a hairline a stage; a Trial's next target instead | yes |
+| Get-up pips | `.gs-wipe` | beside the stage line | from the first wipeout the run survives (`hud.ts:1857`) | never | three rings, no word | no |
+| Mood chip | `.gs-mood` | under the stage line | the run has a mood (never a session's first run, `chaos.ts:158`), after the reveal card | never | the mood's name | the name only |
+| Event countdown | `.gs-cd` | beside the mood chip | a rolled event 400 m or less ahead (`hud.ts:2137-2140`) | at its warning | "Avalanche in 380 m" | yes |
+| Lantern | `.gs-lantern` | top right; a big round button by the right thumb on touch | always | never | three cells and an "E" keycap; no word | no, until the dash lesson |
+| Pause | `.gs-pausebtn` | top right, a round icon | always | never | none (aria "Pause") | the icon |
+| Place pill | `.gs-place` | top centre, left | once the field's count settles (`hud.ts:1884-1894`) | never | "2nd of 6", an arrow and a count on a change | yes |
+| Rival pill | `.gs-next` | top centre, right of the place | while a rider is near ahead (or just behind if you lead) | when none is | "Juno Vale 3 m ahead"; also passes ("DOUBLE PASS Mika", 1.3 to 1.5 s), "Mika PASSED YOU" (1 s), news (1.3 s), the start call ("REMATCH Mila", 2.6 s), a duel ("DUEL Mika") and its result (1.5 s) | the name and the gap; not "level", "duel" or "showdown" |
+| Combo meter | `.gs-combo-row`, `.gs-combo-track` | top centre, under the race row | while a combo runs (`hud.ts:2062`) | when it banks or is lost | "+425" and "x3", a draining bar; "Flow" on the chip in the flow | no lesson names it |
+| Stake | `.gs-stake` | under the combo meter | the combo's multiplier is 2 or more (`hud.ts:2102`) | with the combo | "1,275 AT STAKE" | no |
+| Callout line | `.gs-callouts` | under the combo meter (one line) | a trick, a carve, a gift, race words while a duel holds the pill | 1.15 s, out in 0.22 s (`fx.ts:80-81`) | "DEEP CARVE +192", "BACKFLIP +600", "In the flow" | the trick's name |
+| Avalanche unit | `.gs-av-mirror`, `.gs-danger` | top right, under the lantern | an avalanche chase | when it ends | "Avalanche", the gap in m | yes |
+| Drift pill | `.gs-drift` | bottom centre | while drifting, tier 1 or more; not on Low | when the drift ends (fade 160 ms) | "Drift" and three pips | the word |
+| Slipstream pill | `.gs-draft` | bottom centre | while drafting a rider | when it ends | "Slipstream" and chevrons | the word |
+| Name tags (canvas) | `render/labels.ts` | over each rider in view | always, every rider | when out of view | the rider's name, a mint pill | a name |
+| Edge chip (canvas) | `render/labels.ts` | the screen's edge | the run's rival off screen | when back in view | the name | yes |
+
+## 3. The cards
+
+Status: version 1, from the code (`notices.ts`, `fx.ts`, `beatsui.ts`, `reveal.ts`, `hint.ts`); version 2 adds what
+the captures saw.
+
+Rules today: one banner at a time on the band over the race row, in a priority queue (an event's telegraph, then a
+finale, then a celebration, then a caution, then info; `notices.ts:60-68`); a banner on stage is cut short when
+something waits, but stays at least 0.9 s (a legend's card 2.6 s). The stamp, the cash-in, the callout line, a lesson
+and the band are separate layers, so they can all be up at once.
+
+| Card | Layer | Shows | Stays | Words (examples) |
+| --- | --- | --- | --- | --- |
+| The reveal card | `.gs-slot` over the band | a run with a mood or an event, at the start | until it collapses into the mood chip | the mood's name and rule; the event and its goal ("Outrun it: +2,000") |
+| A toast | `.gs-stage` (the band) | an app moment (a Trial's rule, a grudge's start line, "Riding home as a spirit", a clip saved) | 2.2 s | "Riding home as a spirit" / "Out of the race. The town is waiting." |
+| The start-line call | the rival pill | a rival named at the start | 2.6 s | "REMATCH Mila", "SHOWDOWN: Juno Vale", "Chase Suki Ember. Your rival this run." |
+| A stage line's card | the band | crossing a stage line | 2.4 s | the stage, the clock, the split against the rider ahead and your best |
+| A set piece's chip | the band | a set piece's verb starts | while it plays (up to 30 s), then its result 1.8 s | the set piece's name and verb |
+| A finale | the band, in the event's colour | an event ends | 2.6 s | "Outran the avalanche +2,000 style", "Caught 31 of 48" |
+| An event's warning | the band | an event triggers | 2.6 s | the event's name |
+| Grudge settled, nemesis down | the band, rose | the grudge rider beaten | 2.0 s, 2.6 s | "GRUDGE SETTLED Mila +20 gifts", "Beat Mila after 3 runs" |
+| A mission or unlock pop | the band | a mission done or a mountain opened mid-run | 2.2 s | the mission's words; "1 more ghost opens Frostfang Glacier" |
+| A legend's card | the band | about one run in ten | 3.6 s | the word, the name, the line |
+| The finish card | the band, the largest | the line | 3.4 s, until the results | the time and the place |
+| The landing stamp | `.gs-fx` beside the rider | a perfect landing | 1.5 s, out in 0.15 s | "PERFECT +490 · BACKFLIP +600", "DOUBLE STOMP", "2 IN A ROW" |
+| The cash-in | `.gs-fx` | a combo banks | 0.35 to 0.9 s roll, then flies to the score | "+80"; a big one "+1,275" with "x4" |
+| A lost combo | `.gs-fx` | a combo lost | longer the more it cost (0.5 s fall) | "COMBO LOST" and the figure, cracked |
+| A lesson | `.gs-hintlayer`, bottom | section 4 | at least 1.6 s; steer up to 8 s; until done | "Steer" (A D or arrows), "Hold, release at the lip" (Space), touch zones |
+| Thumb rings | `.gs-touch` | a finger down on touch | while held | none |
 
 ## 4. The teaching (pending captures)
 
@@ -126,7 +184,7 @@ and what the ad offers do.
 | `ad.requestAd('rewarded')` | opt-in; reward only on adFinished; never on a gameplay screen; never on adError | Revive (`app.ts:2334`, a wreck's results past 120 m, once a run) and Double Gifts (`app.ts:2365`, any results with gifts) | reward only on adFinished: yes. See the ads facts below |
 | adError codes | `adsDisabled` (replaces `adsDisabledBasicLaunch`), `unfilled`, `adblock`, `adCooldown`, `other` | `facade.ts:16` skips `adCooldown`, `unfilled`, `adsDisabledBasicLaunch` | a stale name: `adsDisabled` now counts as an error. It only changes the result's label: Run Again goes on either way |
 | `ad.hasAdblock()` | the game must still work; a feature may be turned off for adblock users with a notice saying why (not a popup) | `app.ts:482` once at boot; the two offers hide (`app.ts:3382-3383`) | the offers hide with no notice |
-| `data` getItem, setItem, removeItem | rely on the Data Module; read before writing; 1 MB; the "Progress Save" toggle must be on at submission | `crazygames.ts:117-189`: a one-time copy of `ghostsled.*` keys, then every save through it, spilling to localStorage on a failed write | yes. The owner ticks Progress Save at submission. The save's size against 1 MB is to check |
+| `data` getItem, setItem, removeItem | rely on the Data Module; read before writing; 1 MB; the "Progress Save" toggle must be on at submission | `crazygames.ts:117-189`: a one-time copy of `ghostsled.*` keys, then every save through it, spilling to localStorage on a failed write | yes. The owner ticks Progress Save at submission. The save is one key (`ghostsled.save.v1`): 54 KB at the mid-50 fixture and 66 KB at mid-100 (script), under a tenth of the 1 MB limit |
 | `user.isUserAccountAvailable`, `getUser()` | show the username; null is a guest | `app.ts:479`: names the save's rider on a first run | yes |
 | `user.systemInfo` | device type and locale for device-specific play | `crazygames.ts:207-215`; see section 1 | partly |
 | `game.inviteLink`, `getInviteParam` | | `app.ts:2931`, `2941`, `790` | yes |
@@ -167,12 +225,103 @@ Chrome test cannot show this; it needs an iPhone.
 
 ## 8. CrazyGames' requirements that bite
 
-Status: code and docs (read 29 November 2026).
+Status: code and docs (read 29 November 2026). "Meets" is today's answer from the code or the captures named.
 
-(pending)
+Technical (https://docs.crazygames.com/requirements/technical/):
+
+| Requirement | Meets today? |
+| --- | --- |
+| Initial download 50 MB or less, 20 MB or less for the mobile homepage, measured from load to the first `gameplayStart` | likely yes: 11.72 MB to the title (brief section 1); to the first gameplayStart adds the first mountain's assets (the perf lane measures it) |
+| Total 250 MB or less, 1,500 files or fewer | yes: round 9's release is 59 files, 95 MB (`dist/game`) |
+| Relative paths only | yes: `vite.config.ts` `base: './'` |
+| Chrome and Edge; Safari or the game is turned off there | Chrome yes (every capture); Edge and Safari untested |
+| Runs smoothly on a 4 GB Chromebook, or it is turned off on Chromium OS | unknown: the perf lane's Low at 6x throttle is the stand-in, and section 1 says it is short |
+| Mouse and keyboard, and touch if mobile | yes |
+| Use systemInfo for device-specific play, not touch detection | partly: the layout keys on `pointer: coarse` (section 1 above) |
+| `user-select: none` on the body (and the webkit forms) for tablets | partly: on `.gs-ui` (`style.css:66-67`), not the body, and no `-webkit-touch-callout` |
+| Works in the CrazyGames app (fullscreen, safe areas) | likely: `viewport-fit=cover` and `safe-area-inset` in six style sheets; untested |
+| iOS audio resumes in a gesture (touchend or click) after an interruption | partly: section 7's iOS note |
+| SDK, Full: gameplayStart and gameplayStop, the Data Module, the mute setting | yes |
+
+Gameplay (https://docs.crazygames.com/requirements/gameplay/):
+
+| Requirement | Meets today? |
+| --- | --- |
+| Legible at DPR 1 at the iframe sizes (the ten listed in section 1) | to measure: section 5. By design, the 11 px size class is under 12 px at 907x510, 800x450 and 1080x607 |
+| Physics the same at 144 and 165 Hz | the sim steps at a fixed 60 Hz; render timing is the perf lane's |
+| English | yes |
+| No custom fullscreen button | yes (section 6) |
+| No cross-promotion | yes: no links out (the only URL the game builds is its own challenge link) |
+| Full: new players land in play, or one click at most | yes: a first visit is the title with Ride, one click |
+
+Ads (https://docs.crazygames.com/requirements/ads/):
+
+| Requirement | Meets today? |
+| --- | --- |
+| Only SDK ads | yes |
+| Basic Launch: the game runs as if ads were off; no rewarded button without effect | **no**: Double Gifts and Revive show and do nothing but a toast (section 7) |
+| Midgame at logical points, never on a menu, settings or shop button | yes: only on Run Again |
+| Pause the game and mute during an ad; mute only once it starts | yes: `onAdPlaying` mutes (`app.ts:773-777`), the frame freezes (`app.ts:4202`), the mute waits for adStarted |
+| Block the UI while the ad is asked for and shown, until adFinished or adError | to check: the results go, but Run Again's keys still reach `runAgain()` (`app.ts:752-755`, `2277`) |
+| An unfilled ad: the game goes on | yes: Run Again goes on to the run (`app.ts:2303-2306`) |
+| Rewarded ads are special, not on every death and not too often; hide or time the offer | **no**: Revive is offered on every wreck past 120 m (once a run), Double Gifts on every results screen with gifts |
+| Between two levels, a midgame then a restart, or a rewarded ad to keep playing; not both | **no**: a wreck's results offer Revive, and from a session's fourth run Run Again can play a midgame |
+| No rewarded offer on a gameplay screen | yes: the results only |
+| The offer says it is an ad and optional; the skip matches it | yes: "Watch Ad:" with the video glyph; the other buttons are the same rank |
+| An alternative to watching | partly: gifts are earned anyway; the double has no other way |
+| Show the reward on adFinished; never reward on adError | yes: the gift figure doubles with a coin (`app.ts:2377-2386`); adError pays nothing |
+| Adblock: never penalise; a feature turned off says why, not in a popup | partly: nothing is penalised; the offers hide with no word |
+
+Quality guidelines (https://docs.crazygames.com/requirements/quality/; guidelines, not rules):
+
+| Guideline | Today |
+| --- | --- |
+| Onboarding in play, skippable, visuals over text, a key overlay | partly: the lessons are pills (keys) and drawn zones (touch) at the moment; section 4 |
+| Avoid Escape (it leaves fullscreen) | Escape is an extra Back; Backspace does every job; photo mode's help teaches "Esc" |
+| Bindings that adapt to the layout (ZQSD on AZERTY) | the keys are physical (`input.ts` uses `e.code`), so AZERTY players get Z/Q/S/D positions; but the lesson's keycaps print "A" and "D" (`hint.ts:143`), which on AZERTY are the Q and D keys |
 
 ## 9. The clear bars, and today's figures (pending)
 
-## 10. Section 1 "Design", line by line (pending)
+## 10. Section 1 "Design", line by line
+
+Status: code first; the frames are added as the captures land.
+
+- **"The HUD leads with the wrong number. On a first ride the score is the biggest figure on screen."** Right (code).
+  The score is `clamp(32px, 2.8u, 54px)` (`style.css:886-888`): 39 px at 907x510 and 800x450, 46 px at 1280x720, 54
+  px at 1920x1080. The place numeral is 2.7em of its pill (`style.css:1134-1135`) and the clock `clamp(18px, 1.6u,
+  30px)` (`style.css:710-713`): 22 px at the two small sizes. And the score is a bare figure: no word on it, only a
+  screen reader's "Score" (`hud.ts:829`).
+- **"Around them sit the time, distance, stage, a position pill, a duel pill ("level"), ghost name tags and the lantern
+  meter."** Right, and it missed the pause button, which is always there too.
+- **"At run 50, "+425 ×3" and "1,275 AT STAKE" join them, never explained."** Right (code): the combo meter shows while
+  a combo runs and the stake once its multiplier is 2 or more (`hud.ts:2062`, `2102-2103`). No lesson names either:
+  the lesson kinds are steer, crouch, drift, pop, stomp, draft, spin, flip, the boosted pop, dash and flip-spin
+  (`contract.ts:561`).
+- **"Teaching is thin ... controls are taught only by small pills at the moment ... and touch controls are not shown."**
+  Half right. The pills are small and at the moment, yes. But touch is drawn: on a touch screen a lesson is the two
+  input zones along the bottom, each with its glyph and its words ("Drag to steer", "Hold to drift"), a soft pool until
+  that zone has been used (`hint.ts:186-226`). What is missing is any lesson before the first moment, and "crouch":
+  its words exist (`hint.ts:17`) but the coach never asks for it (`hints.ts` `want()`). "Release to pop" shows only
+  once the button is already held (`hints.ts:184`).
+- **"The results send a new player away. A first finish leads to the Daily."** Right (code): the primary's rule puts
+  Today's Daily fourth, after a rematch, a near mission and a duel in reach, and a fresh save has none of those, so a
+  first finish says "Today's Daily: Keeps your flame lit" (`goals.ts:155`, `goals.ts:243`).
+- **"Four secondary buttons sit under the primary."** Right on CrazyGames and the dev server (Home, Photo, Watch Ad:
+  Double Gifts, Details, `sequence.ts:449-458`); three on the live gh-pages build, which has no ads.
+- **"Escape is Back ... a player in fullscreen still has to press Escape twice."** Right (section 6).
+- **"No ads ... "Watch Ad: Double Gifts" shows only on the dev build's mock platform."** Wrong for CrazyGames. The
+  ad calls are wired and would run there: a paced midgame on Run Again and two rewarded offers. The offers show on
+  CrazyGames today (section 7). They are hidden only off CrazyGames, where the SDK is `disabled`.
+
+What it missed (code; the captures add to it):
+
+- The ad rules the game breaks today: the rewarded offers in a Basic Launch, Revive on every wreck, Revive beside a
+  possible midgame (section 8).
+- `reportGameCompletedPercentage` is not called; the adblock check hides the offers with no word; the SDK's
+  `adsDisabled` code is under its old name.
+- The smallest size class is 11 px at three of the four CrazyGames sizes (section 1).
+- CrazyGames lists 821 x 462 as a desktop size; it is smaller than 907 x 510.
+- The lesson keycaps say A and D on every keyboard layout.
+- Photo mode's help teaches "Esc".
 
 ## 11. How to run it again (pending)
