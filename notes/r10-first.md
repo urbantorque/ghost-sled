@@ -71,11 +71,13 @@ Status: built and committed; captures and critics in progress (sections 6 and 7 
 - `src/game/app.ts`
   - after `KICK_SIDE_M`: `LIP_LOOK_S`, `LIP_LOOK_M` (how far the lessons look for a lip).
   - `showResults`, the results model: `runs: d.runs`.
+  - `showResults`, just after the model: the line that sets `againTo` to a mountain just opened now does so whenever
+    the button's label is the spine's own (it did only for a plain Run Again), outside a Trial and the Long Night.
   - `markHint`: `this.ui.hint(null, mode, undefined, k)`, so a lesson done flashes its check.
   - after `markHint`: a new method `lineAhead(sim)` (the next lip in seconds, the line straight or bending; reads the
     course only).
-  - `updateHints`: `const line = this.lineAhead(sim)` and four frame fields (`lipIn`, `straight`, `bend`, `setPiece`
-    from `sim.mo.active`); `this.ui.lessonState?.(...)` each frame (the touch zones used); `hint.done` passed to
+  - `updateHints`: `const line = this.lineAhead(sim)` and four frame fields (`lipIn` whether or not that frame is on
+    the snow, `straight`, `bend`, `setPiece` from `sim.mo.active`); `this.ui.lessonState?.(...)` each frame (the touch zones used); `hint.done` passed to
     `this.ui.hint`.
 - `src/ui/contract.ts`
   - `ResultsModel.runs?: number`.
@@ -215,4 +217,21 @@ the phone upright on touch; a fresh critic, the same question).
 
 ## 7. What is still short
 
-(Filled in at the end.)
+- **Only scripts and critics have seen it.** No person has played the lessons; no real touch screen, pad or AZERTY
+  keyboard was used (the layout map is read from the browser; the captures ran on a US layout, so Q and D were never
+  shown). The pad's glyphs and the mouse's words were drawn but not captured.
+- **The first finish's "overtaken" and the mountain as the button** came after the second critic and are covered by
+  tests and a third capture (below), not a third critic's full round.
+- **Run 2 to run 4's lessons in play.** The captures' later runs are the pool's replay on a save the reload empties,
+  so the boost (run 2) and the landing (run 3) were not seen on screen; the coach's tests hold them.
+- **"Race The Hollow King"** is a button of four words (his name is three); every other race is three.
+- **Words outside this lane's files a first ride still shows:** "WISP STOLEN", "AT STAKE", "x2", the bare score, the
+  three charm icons over a rider, the lantern pill and its E, "neck and neck" (the hud lane); the upright camera on the
+  sky at 0 s (the camera); the dev mock's Double Gifts on a first finish (the cg lane).
+- **The HUD's own touch lantern button** read as the button to press beside the hold ring in both critics' rounds on a
+  phone. The hud lane's design keeps it off run 1; this lane made the lesson's ring a step larger and deeper.
+- **Old CSS to delete after the merge:** `style.css`'s `.gs-hint` and `.gs-zone` rules and `phone.css` 10 to 33.
+- **The main lane decides:** whether the Daily's "from run 3" should count the save's runs at the results (this lane:
+  the Daily may be the button once three runs have settled, `DAILY_FROM_RUNS`), and the text for ART.md 10: "A lesson
+  stands at the foot of the screen, one at a time, three words or fewer, its glyphs first; on touch over its thumb's
+  ring (upright, hanging from the edge with a line to it); a lesson done flashes its check."
