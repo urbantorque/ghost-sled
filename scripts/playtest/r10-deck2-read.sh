@@ -16,13 +16,20 @@ CFG="$ROOT/.playwright/cli-headless.config.json"; TIER=high
 [ "$FORM" = phone ] && { CFG="$ROOT/.playwright/mobile-headless.config.json"; TIER=medium; }
 S=r10-deck2
 SLOT="C:/Users/roger/OneDrive/Desktop/Ghost Sled/scripts/playtest/browser-slot.sh"
-# (A take asks at once and then every 20 s, so lanes that give and take again in one breath keep the slot from a waiter
-# for hours: on 30 November this lane waited three hours, and load2's smoke four. This asks every second, the slot's own
-# way: the atomic mkdir of shots/r8/slots/slot1 and its owner line, as browser-slot.sh writes them, and gives it back
-# through browser-slot.sh. One browser on the machine all the same.)
-SLOTS="C:/Users/roger/OneDrive/Desktop/Ghost Sled/shots/r8/slots"
-until mkdir "$SLOTS/slot1" 2>/dev/null; do sleep 1; done
-echo "r10-deck2-read $(date +%s)" > "$SLOTS/slot1/owner"
+# (A take asks at once and then every 20 s. On 30 November a lane's watcher took the slot within 100 ms of each give,
+# and this lane waited three hours, load2's smoke five. So this asks every 100 ms too, the slot's own way: the atomic
+# mkdir of shots/r8/slots/slot1 and its owner line, as browser-slot.sh writes them, in one node process with no shell
+# start-up between. It gives the slot back through browser-slot.sh. One browser on the machine all the same.)
+node -e "
+const fs = require('fs');
+const dir = 'C:/Users/roger/OneDrive/Desktop/Ghost Sled/shots/r8/slots/slot1';
+const tick = () => {
+  if (!fs.existsSync(dir)) {
+    try { fs.mkdirSync(dir); fs.writeFileSync(dir + '/owner', 'r10-deck2-read ' + Math.floor(Date.now() / 1000) + '\n'); process.exit(0); } catch {}
+  }
+  setTimeout(tick, 100);
+};
+tick();"
 echo "$(date +%H:%M:%S) took the slot"
 playwright-cli -s="$S" open --config="$CFG" >/dev/null 2>&1
 # A fresh browser's first loads stall 9 to 13 s: load the origin once before anything is judged.
