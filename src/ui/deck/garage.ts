@@ -8,7 +8,8 @@ import { type Deck, deckOf } from './index';
 export const GARAGE = {
   'garage.title': 'Garage',
   'garage.close': 'Close',
-  'garage.rafters': 'Town Lanterns',
+  // (Round 10, wave B: the towns' lamps are lamps; the lantern is the meter a boost spends, one name for one thing.)
+  'garage.rafters': 'Town Lamps',
   'garage.tabs': 'Shelves',
   'garage.strip': 'Pieces on this shelf',
   'garage.shelf.sled': 'Sled',
@@ -47,7 +48,7 @@ export const GARAGE = {
   'garage.toast.paint': '{name} paint',
   'garage.toast.onSled': 'On your sled',
   'garage.toast.wearing': 'Wearing it',
-  'garage.toast.lantern': 'A lantern lit',
+  'garage.toast.lantern': 'A lamp lit',
   'garage.toast.lanternWhere': 'In the finish town',
   'garage.tried': '{name}, tried on',
   'garage.new': 'New',
@@ -121,8 +122,8 @@ export const GARAGE = {
   'garage.from.month': 'From the {name} month',
   'garage.from.kept': 'No longer sold. It stays yours.',
   // ---- the town lanterns (the Lantern Row)
-  'garage.towns.head': 'Town Lanterns',
-  'garage.towns.line': 'Light a lantern in each town with gifts. It hangs over the finish.',
+  'garage.towns.head': 'Town Lamps',
+  'garage.towns.line': 'Light a lamp in each town with gifts. It hangs over the finish.',
   'garage.towns.light': 'Light: {n} gifts',
   'garage.towns.next': 'Next: ',
   'garage.towns.all': 'All lit',
@@ -131,7 +132,7 @@ export const GARAGE = {
   // ---- the moment a piece is yours (app.ts garageMoment: the words, then the name in bold after the bar)
   'garage.moment.yours': 'Yours: |{name}',
   'garage.moment.fitted': 'Your {sled}: |{part} fitted',
-  'garage.moment.lit': 'A lantern lit in |{town}',
+  'garage.moment.lit': 'A lamp lit in |{town}',
   'garage.moment.town': 'the town',
   // ---- each piece's name, by shelf and id (names are names: kept as the garage has them)
   'garage.name.scarf.classic': 'Classic Knit',
