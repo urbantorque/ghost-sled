@@ -108,10 +108,6 @@ async (page) => {
   });
   await page.goto(url(c.save, c.m, c.demo), { timeout: 120000 });
   await page.waitForFunction(() => window.__gs && window.__gs.phase === 'run' && window.__gs.run, null, { timeout: 120000 });
-  // (Round 10, the hud lane: `field: true` waits, on the real clock, for the field's ghosts to come ready before the
-  // virtual clock runs on, so a frame shows the race; on a loaded machine the workers lagged the stepped clock by
-  // tens of seconds and the frames showed a race of one.)
-  if (c.field) await page.waitForFunction(() => { const g = window.__gs.ghosts; return g && g.fieldSize > 1 && g.tracks.length >= g.fieldSize; }, null, { timeout: 60000, polling: 100 }).catch(() => errors.push('the field was not ready in 60 s'));
   await page.evaluate(() => {
     const app = window.__gs;
     // The HUD's model as the game hands it over, kept for the rows (the DOM is not read for it).
@@ -258,6 +254,10 @@ async (page) => {
       return { more: true };
     };
   });
+  // (Round 10, the hud lane: `field: true` waits, on the real clock and with the game held on the virtual one, for
+  // the field's replays to come ready, so a frame shows the race: on a loaded machine the workers lagged the stepped
+  // clock by tens of seconds and the frames showed a race of one.)
+  if (c.field) await page.waitForFunction(() => { const g = window.__gs.ghosts; return g && g.tracks.length > 0 && g.allReady; }, null, { timeout: 90000, polling: 200 }).catch(() => errors.push('the field was not ready in 90 s'));
   const info = await page.evaluate(() => window.__skInfo());
   const shots = [];
   for (const mark of c.marks) {

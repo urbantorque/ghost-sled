@@ -1713,7 +1713,9 @@
   box-shadow: inset 0 0 0 3px var(--gift), 0 0 0 6px rgba(255, 211, 77, 0.22), var(--shadow);
 }
 
-.gs-touch-mode .gs-lantern .gs-lan-key {
+.gs-touch-mode .gs-lantern .gs-lan-key,
+.gs-touch-mode .gs-lantern.is-taught .gs-lan-key.gs-key-keys,
+.gs-touch-mode .gs-lantern.is-taught .gs-lan-key.gs-key-pad {
   display: none;
 }
 
