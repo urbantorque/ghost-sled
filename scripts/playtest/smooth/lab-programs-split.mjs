@@ -4,12 +4,13 @@
 import fs from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 const [file, out] = process.argv.slice(2);
 const raw = fs.readFileSync(file, 'utf8');
 const line = raw.split(/\r?\n/).find((l) => l.startsWith('"['));
 const progs = JSON.parse(JSON.parse(line));
 fs.mkdirSync(out, { recursive: true });
-const here = path.dirname(new URL(import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1'));
+const here = path.dirname(fileURLToPath(import.meta.url));
 const index = [];
 for (const p of progs) {
   const base = `${out}/p${String(p.i).padStart(3, '0')}`;

@@ -366,9 +366,23 @@ const SAVED = {
   clearAlpha: 1,
 };
 
+/** Round 10: the studio's programs are compiled (draw). */
+let compiled = false;
+
 async function draw(r: WebGLRenderer, id: number, seated: boolean, wear: PortraitLook): Promise<string | null> {
   if (r.getContext().isContextLost()) return null;
   const s = (studio ??= setup(r));
+  // (Round 10, the smooth lane: the studio's programs compiled without waiting on the driver before the first portrait
+  // draws with them. Drawn at once, the title's first portraits waited for the GPU to finish everything queued before
+  // them, the world's whole compile on a first visit: 10 to 15 s with the page frozen.)
+  if (!compiled) {
+    const prev = r.getRenderTarget();
+    r.setRenderTarget(s.rt);
+    const done = r.compileAsync(s.scene, s.camera);
+    r.setRenderTarget(prev);
+    await done;
+    compiled = true;
+  }
   if (seated) {
     let hg = s.heads.get(wear.hat);
     if (!hg) s.heads.set(wear.hat, (hg = riderHeadGeometry(false, wear.hat)));

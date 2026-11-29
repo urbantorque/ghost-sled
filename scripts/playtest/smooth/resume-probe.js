@@ -47,7 +47,8 @@ async (page) => {
     document.dispatchEvent(new Event('visibilitychange'));
   });
   await cdp.send('Page.setWebLifecycleState', { state: 'frozen' }).catch((e) => errors.push('freeze: ' + e.message));
-  await new Promise((r) => setTimeout(r, c.hideS * 1000));
+  // (run-code has no setTimeout; Playwright's own wait runs on its side, not in the frozen page.)
+  await page.waitForTimeout(c.hideS * 1000);
   await cdp.send('Page.setWebLifecycleState', { state: 'active' }).catch((e) => errors.push('thaw: ' + e.message));
   await page.evaluate(() => {
     delete document.hidden;

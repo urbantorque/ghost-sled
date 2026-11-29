@@ -19,7 +19,7 @@ import { placeGraves, type GravePlace } from './graves';
 import { LandingAid, stompWindowS } from './landing';
 import { LakeMirror } from './lakemirror';
 import { Life } from './life';
-import { applyPalette, bands, lake, setCloudShadows, setQuickCompile, shared } from './materials';
+import { applyPalette, bands, lake, setCloudShadows, shared } from './materials';
 import { passesCompiling, passesReady } from './postfx/quad';
 import { Midground } from './midground';
 import { LIP_FROM, Overlooks } from './overlook';
@@ -172,16 +172,7 @@ const LANTERN_LIFT = new Vector3(0, 1.8, 0);
 /** The side a caster's shadow is drawn from, by its own side (three's WebGLShadowMap shadowSide). */
 const SHADOW_SIDE: Record<Side, Side> = { [FrontSide]: BackSide, [BackSide]: FrontSide, [DoubleSide]: DoubleSide };
 
-/** The GPU's name as the browser gives it (WEBGL_debug_renderer_info), empty where it is masked. */
-function rendererName(r: WebGLRenderer): string {
-  try {
-    const gl = r.getContext();
-    const ext = gl.getExtension('WEBGL_debug_renderer_info');
-    return ext ? String(gl.getParameter(ext.UNMASKED_RENDERER_WEBGL)) : '';
-  } catch {
-    return '';
-  }
-}
+
 /** Event sparkles start just above the snow (particles.ts sparkle). */
 const LOW = new Vector3(0, 0.15, 0);
 /** A whisker's glints: snow-white with a breath of ice. */
@@ -449,11 +440,6 @@ export class World {
     this.renderer.domElement.style.opacity = '0';
     container.appendChild(this.renderer.domElement);
 
-    // (Round 10: on ANGLE's Direct3D 11 the snow compiles with the optimiser off, materials.ts setQuickCompile; the dev
-    // switch `?debug&quick=0` or `=1` overrides it, for the lab.)
-    const qs = new URLSearchParams(location.search);
-    const asked = import.meta.env.DEV || qs.has('debug') ? qs.get('quick') : null;
-    setQuickCompile(asked !== null ? asked === '1' : /direct3d11|d3d11/i.test(rendererName(this.renderer)));
     this.course = courseFor(seed);
     this.palette = getPalette(this.course.biome, Mood.None);
     applyPalette(this.palette);
@@ -826,6 +812,9 @@ export class World {
         r.setRenderTarget(prev);
         await done;
         if (deep) await deep;
+        // (And what draws outside the scene pass: the lake's bake of the sky, the riders' labels and the stack's own
+        // passes. Left to their first use, the first picture after a compile waited on them, the title frozen up to 15 s.)
+        await Promise.all([this.lakeMirror.compileAsync(r, this.sky.root), this.ghosts.batch.compileAsync(r), this.post.compileAsync()]);
         // (And the passes' own programs, a tier's new passes: postfx/quad.ts.)
         await passesReady();
         const fresh = (r.info.programs ?? []).some((p) => !known.has(p.id));
@@ -1304,7 +1293,10 @@ export class World {
    *  for the large preview, drawn once by this renderer through a small offscreen scene in the toon
    *  lighting, as an image URL. Null when it cannot draw (a lost context). Loaded on first use. */
   sledPortrait(id: number, seated: boolean, look?: import('./portrait').PortraitLook): Promise<string | null> {
-    return import('./portrait').then((m) => m.sledPortrait(this.renderer, id, seated, look));
+    // (Round 10: after the world's own compile behind the title, which the portraits' would otherwise queue into.)
+    return this.whenWarm()
+      .then(() => import('./portrait'))
+      .then((m) => m.sledPortrait(this.renderer, id, seated, look));
   }
 
   private applyWeather(): void {

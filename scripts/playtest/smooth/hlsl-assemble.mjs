@@ -12,7 +12,8 @@ const block = s.slice(at, s.indexOf('static float4 out_pc_fragColor', at));
 for (const m of block.matchAll(/static\s+(float\d?|int\d?)\s+(\w+)(\[(\d+)\])?\s*=/g)) vary.push({ type: m[1], name: m[2], n: m[4] ? Number(m[4]) : 0 });
 let reg = 0;
 const params = ['in float4 _dx_Position : SV_Position'];
-const pro = ['gl_FragCoord = _dx_Position;'];
+// (Only a shader that reads gl_FragCoord declares it.)
+const pro = /static float4 gl_FragCoord\b/.test(s) ? ['gl_FragCoord = _dx_Position;'] : [];
 for (const v of vary) {
   if (v.n) {
     for (let i = 0; i < v.n; i++) {

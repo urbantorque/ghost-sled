@@ -934,16 +934,6 @@ const TRACK_GLSL = /* glsl */ `
   #endif
 `;
 
-/** Round 10 (the smooth lane): ANGLE over Direct3D 11 compiles a fragment shader that holds a discard inside a branch
- *  with the D3D compiler's optimiser off (its workaround for an old D3D9 bug, which it still keeps), and the optimiser is
- *  what the snow's program waited on: 7 to 16 s of a cold first load, a switch to Gablefall or the Old Run, a tier change
- *  (notes/r10-smooth.md 1). The driver optimises the bytecode again for its own GPU. Set by the world from the
- *  renderer's name before the terrain's material is made (world.ts); nowhere else is there a reason to. */
-let quickCompile = false;
-export function setQuickCompile(on: boolean): void {
-  quickCompile = on;
-}
-
 /** `street` (round 9, Gablefall's terrain, terrain.ts): the street's trodden snow over cobbles, under STREET. `low`
  *  (round 10): Low's own snow (SNOW_LOW), its finer work and the other tiers' poster test compiled out; terrain.ts
  *  sets it with the tier (setSnowLow). */
@@ -953,7 +943,7 @@ export function makeSnowMaterial(track = false, street = false, low = false): Sh
   return new ShaderMaterial({
     lights: true,
     // (Round 8, the light lane: the lamps' air, LIGHT_GLSL fogged. The snow already reads the local lights.)
-    defines: { LAMP_AIR: 1, ...(track ? { TRACK: 1 } : {}), ...(street ? { STREET: 1 } : {}), ...(low ? { SNOW_LOW: 1 } : {}), ...(quickCompile ? { QUICK_COMPILE: 1 } : {}) },
+    defines: { LAMP_AIR: 1, ...(track ? { TRACK: 1 } : {}), ...(street ? { STREET: 1 } : {}), ...(low ? { SNOW_LOW: 1 } : {}) },
     uniforms: { ...lightsUniforms(), ...shared, ...bands, ...rock, ...lake, ...iceMirror, ...relief },
     vertexShader: /* glsl */ `
       ${SHADOW_VERT_PARS}
@@ -1285,11 +1275,6 @@ export function makeSnowMaterial(track = false, street = false, low = false): Sh
         #endif
       }
       void main() {
-        #ifdef QUICK_COMPILE
-          // (Round 10: never taken, gl_FragCoord is never negative. Its being here is what tells ANGLE to compile this
-          // program for D3D11 without the optimiser, setQuickCompile above.)
-          if (gl_FragCoord.x < -1.0) discard;
-        #endif
         vec3 n = normalize(vNormalW);
         vec3 v = normalize(cameraPosition - vWorldPos);
         // (The far shadows take over from the shadow map past its reach, and add the terrain's own. farshadow.ts.)
