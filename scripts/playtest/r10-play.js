@@ -242,6 +242,8 @@ async (page) => {
         gr: s ? !!s.grounded : null,
         hint: gs && gs.hints ? gs.hints.shown : null,
         mode: gs && gs.input ? gs.input.mode : null,
+        // (Round 10: the save's lesson counts, so the teaching bar reads when steer, crouch and the jump were done.)
+        lc: gs && gs.save && gs.save.data.hints ? { steer: gs.save.data.hints.steer || 0, crouch: gs.save.data.hints.crouch || 0, pop: gs.save.data.hints.pop || 0 } : null,
         u: units,
       });
     }, 200);
@@ -339,9 +341,34 @@ async (page) => {
   const unpin = () => page.evaluate(() => { window.__pinOn = false; });
   const samplerOn = (on) => page.evaluate((on) => { if (window.__p10s) { window.__p10s.on = on; if (on) { window.__p10s.t0 = performance.now(); window.__p10s.rows = []; } } }, on);
   const rows = () => page.evaluate(() => (window.__p10s ? window.__p10s.rows : []));
+  // (Round 10, the first lane: "Hold to crouch" is answered by holding the button and keeping it held, "Release to jump"
+  // by letting go: a touch held by its own id, or Space kept down.)
+  let held = false;
+  const holdDown = async () => {
+    if (held) return;
+    held = true;
+    if (c.touch) {
+      if (!cdp) cdp = await page.context().newCDPSession(page);
+      await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: vp.width * 0.8, y: vp.height * 0.72, id: 7 }] });
+    } else await page.keyboard.down('Space');
+  };
+  const holdUp = async () => {
+    if (!held) return;
+    held = false;
+    if (c.touch) await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    else await page.keyboard.up('Space');
+  };
   // The responder: a moment after a lesson shows, does what it asks with this size's input.
   const respond = async (kind) => {
     const w = vp.width, hgt = vp.height;
+    if (kind === 'crouch') {
+      await holdDown();
+      return 'crouch';
+    }
+    if (kind === 'pop' && held) {
+      await holdUp();
+      return 'release';
+    }
     if (kind === 'steer' || kind === 'spin') {
       if (c.touch) await touchAt(w * 0.3, hgt * 0.72, 500, w * 0.12);
       else {
@@ -391,13 +418,15 @@ async (page) => {
         hintSince = Date.now();
         if (st.hint) out.hintsSeen.push([Math.round((Date.now() - t0) / 100) / 10, st.hint]);
       }
-      if (responder && st.hint && !answered.has(st.hint + ':' + out.hintsSeen.length) && Date.now() - hintSince > 1000) {
+      // (Round 10: the jump's lesson stands a second before its lip, so it is answered in half a second.)
+      if (responder && st.hint && !answered.has(st.hint + ':' + out.hintsSeen.length) && Date.now() - hintSince > (st.hint === 'pop' ? 500 : 1000)) {
         answered.add(st.hint + ':' + out.hintsSeen.length);
         const did = await respond(st.hint);
         if (did) out.responses.push([Math.round((Date.now() - t0) / 100) / 10, st.hint, did]);
       }
       await page.waitForTimeout(150);
     }
+    await holdUp();
     out.rideMs = Date.now() - t0;
     out.samples = await rows();
     await samplerOn(false);

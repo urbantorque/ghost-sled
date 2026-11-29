@@ -1,0 +1,88 @@
+import { describe, expect, it } from 'vitest';
+import type { ResultsModel } from '../src/ui/contract';
+import { DAILY_FROM_RUNS, levelOf, nextGoals, primaryButton } from '../src/game/goals';
+import { defaultSave } from '../src/game/save';
+import { rankBar } from '../src/game/spineview';
+import { storyButton, storyReward } from '../src/ui/sequence';
+import { paidFor } from '../src/ui/results';
+import { HINT } from '../src/ui/deck/hint';
+import { RESULTS } from '../src/ui/deck/results';
+
+// Round 10 (D1): the first results send a new player back down the hill. A first finish's one button is Run Again,
+// its reason the next mountain's ghosts; its card is the next mountain and the ghosts passed; the Daily waits for the
+// third run; the level is shown from 1. And every lesson is three words or fewer.
+
+const DAY = '2026-11-29';
+const ctx = (dailyReady = true) => ({ key: 'pinecrest', mi: 0, day: DAY, board: null, lostTo: { name: 'Old Wren', kind: 'rival' as const, seconds: 0.6, metres: null }, duelWon: false, dailyReady });
+
+function model(over: Partial<ResultsModel> = {}): ResultsModel {
+  return { score: 1, distance: 4540, finishZ: 4500, finish: { seconds: 151.4, medal: 0, splits: [], bestTime: null, newBest: true }, best: 0, newBest: true, giftsEarned: 54, wallet: 54, ghosts: [], ghostsPassed: 2, missions: [], crashCause: '', bestCombo: 0, perfects: 0, maxAir: 0, mountain: 'Pinecrest', mood: '', canRevive: false, canDouble: false, doubled: false, canChallenge: false, unlocked: [], ...over };
+}
+
+describe('the first finish', () => {
+  it('is Run Again with the next mountain as its reason: never a rematch, a mission or the Daily', () => {
+    const d = defaultSave('Ada');
+    d.runs = 1;
+    d.ghostsPassed = 2;
+    const goals = nextGoals(d, ctx());
+    expect(goals.map((g) => g.kind)).toEqual(['open']);
+    const p = primaryButton(goals);
+    expect(p).toMatchObject({ kind: 'again', text: 'Run Again', sub: 'Pass 2 more ghosts to open Frostfang' });
+  });
+
+  it('offers the Daily from the third run, and a rematch from the second', () => {
+    const d = defaultSave('Ada');
+    d.ghostsPassed = 2;
+    for (const runs of [2, DAILY_FROM_RUNS]) {
+      d.runs = runs;
+      const kinds = nextGoals(d, ctx()).map((g) => g.kind);
+      expect(kinds.includes('daily'), `run ${runs}`).toBe(runs >= DAILY_FROM_RUNS);
+      expect(kinds).toContain('rematch');
+    }
+  });
+
+  it('turns over the next mountain and the ghosts passed, not a prize the player has not met', () => {
+    const m = model({ runs: 1, nextUnlock: { kind: 'mountain', name: 'Frostfang Glacier', biome: 'glacier', have: 2, need: 4 }, spine: { ticks: [{ source: 'ride', label: 'Finished', xp: 110 }], before: rankBar(0), after: rankBar(700), opened: [{ kind: 'gate', name: 'A second charm gate', page: 1, chapter: null }], stickers: [], flame: { lit: true, streak: 1, calendarDay: 1, embered: false, emberEarned: false }, contracts: { met: [], bonus: false, form: null, today: [], formNext: null }, league: null, primary: { kind: 'again', text: 'Run Again', sub: 'Pass 2 more ghosts to open Frostfang', aria: 'Run again' }, swap: null } });
+    expect(storyReward(m)).toEqual({ kind: 'next', name: 'Frostfang Glacier', biome: 'glacier', have: 2, need: 4 });
+    expect(storyButton({ ...m, runAgainLabel: { text: 'Run Again', aria: 'Run again' } })).toMatchObject({ label: 'Run Again', why: 'Pass 2 more ghosts to open Frostfang' });
+    // From the second run, the prize is the card again, named by the level from 1.
+    expect(storyReward({ ...m, runs: 2 })).toMatchObject({ kind: 'prize', kicker: `Level ${levelOf(Math.max(1, rankBar(700).page))}` });
+  });
+
+  it('shows the level from 1: a fresh save is level 1, its first page level 2', () => {
+    expect(levelOf(0)).toBe(1);
+    expect(levelOf(rankBar(700).page)).toBe(rankBar(700).page + 1);
+  });
+});
+
+describe('what it paid', () => {
+  it('says what most of the XP was for, in plain words', () => {
+    expect(paidFor({ source: 'best', label: 'A new best time' })).toBe('your new best');
+    expect(paidFor({ source: 'ride', label: 'Finished' })).toBe('finishing the run');
+    expect(paidFor({ source: 'ride', label: '2 stage lines' })).toBe('the stages you rode');
+    expect(paidFor({ source: 'firstOfDay', label: "The day's first run" })).toBe('your first run today');
+    expect(paidFor({ source: 'duel', label: 'The last race' })).toBe('the last race');
+    expect(paidFor({ source: 'nothing-known', label: '' })).toBe('finishing the run');
+  });
+});
+
+describe('the words', () => {
+  const words = (s: string): number => s.trim().split(/\s+/).filter((w) => /[A-Za-z0-9]/.test(w)).length;
+
+  it('every lesson is three words or fewer, the verb first', () => {
+    for (const [id, s] of Object.entries(HINT)) {
+      if (!/^hint\.(steer|crouch|jump|boost|land|drift|spin|flip|draft|ring)/.test(id)) continue;
+      expect(words(s), `${id}: ${s}`).toBeLessThanOrEqual(3);
+    }
+  });
+
+  it('every button is three words or fewer, and no results sentence is over 14 words', () => {
+    for (const [id, e] of Object.entries(RESULTS)) {
+      const forms = typeof e === 'string' ? [e] : Object.values(e);
+      for (const s of forms) {
+        if (/\.(button|foot)\./.test(id)) expect(words(s.replace(/\{\w+\}/g, 'Name')), id).toBeLessThanOrEqual(3);
+        expect(words(s), id).toBeLessThanOrEqual(14);
+      }
+    }
+  });
+});

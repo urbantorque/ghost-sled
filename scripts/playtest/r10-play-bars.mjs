@@ -146,10 +146,29 @@ for (const { form, part, run } of rides.filter((r) => r.part === 'first' && r.ru
   const did = (kinds) => (run.responses || []).find((r) => kinds.includes(r[2]));
   const steer = did(['steer']);
   const hold = did(['hold']);
-  const rec = { form, lessons, responses: run.responses, steeredAt: steer ? steer[0] : null, heldAt: hold ? hold[0] : null };
+  // (Round 10, the first lane: when the save first counted each of steer, crouch and the jump, from the sampler's lesson
+  // counts; a capture from before them has none. The bar: all three within 20 s of the run's start.)
+  const doneAt = (k) => {
+    const row = run.samples.find((x) => x.lc && x.lc[k] >= 1);
+    return row ? Math.round(row.t / 100) / 10 : null;
+  };
+  const counted = run.samples.some((x) => x.lc);
+  const at = counted ? { steer: doneAt('steer'), crouch: doneAt('crouch'), jump: doneAt('pop') } : null;
+  const met = at ? Object.values(at).every((v) => v !== null && v <= 20) : null;
+  // A lesson in a burst: the same lesson up again within 6 s of going.
+  const bursts = [];
+  const last = new Map();
+  let prev = null;
+  for (const row of run.samples) {
+    if (prev && prev !== row.hint) last.set(prev, row.t);
+    if (row.hint && row.hint !== prev && last.has(row.hint) && row.t - last.get(row.hint) < 6000) bursts.push(`${row.hint} at ${(row.t / 1000).toFixed(1)} s`);
+    prev = row.hint;
+  }
+  const rec = { form, lessons, responses: run.responses, steeredAt: steer ? steer[0] : null, heldAt: hold ? hold[0] : null, doneAt: at, met, bursts };
   out.bars.teach.push(rec);
   say(`   ${form}: lessons ${lessons.map((l) => `${(l.t / 1000).toFixed(1)}s ${l.hint} [${l.mode}] "${l.words.slice(0, 40)}"`).join(' | ') || 'none'}`);
-  say(`      steered at ${steer ? steer[0] + ' s' : 'never'}; held and released at ${hold ? hold[0] + ' s' : 'never'} (crouch is the hold; it is never asked for by name)`);
+  if (at) say(`      done (the save's counts): steer ${at.steer ?? 'never'} s, crouch ${at.crouch ?? 'never'} s, jump ${at.jump ?? 'never'} s; all three within 20 s: ${met ? 'yes' : 'NO'}; a lesson again within 6 s: ${bursts.length ? bursts.join(', ') : 'none'}`);
+  else say(`      steered at ${steer ? steer[0] + ' s' : 'never'}; held and released at ${hold ? hold[0] + ' s' : 'never'} (crouch is the hold; it is never asked for by name)`);
 }
 
 // ---------------------------------------------------------------- the first results
@@ -170,7 +189,8 @@ for (const j of jobs.filter((j) => j.part === 'first')) {
   const prim = (res.primary || [])[0];
   const rec = { form: j.tag, primary: prim ? prim.name : null, buttons: res.controls.map((x) => x.name), named, met: [...met], notMet };
   out.bars.results.push(rec);
-  say(`   ${j.tag}: primary "${prim ? prim.name : 'none'}"; ${res.controls.length} controls [${res.controls.map((x) => x.name).join(' | ')}]`);
+  rec.runAgain = !!prim && /^Run Again\b/i.test(prim.name);
+  say(`   ${j.tag}: primary "${prim ? prim.name : 'none'}" (Run Again: ${rec.runAgain ? 'yes' : 'NO'}); ${res.controls.length} controls [${res.controls.map((x) => x.name).join(' | ')}]`);
   say(`      names ${named.join(', ') || 'nothing'}; of those not met before: ${notMet.join(', ') || 'none'}`);
 }
 

@@ -2395,12 +2395,27 @@ describe('round 8: charm gates, tricks and the rival rules', () => {
     sim.s.z = 330;
     const near = of(r.frame(), 'charmGate');
     expect(near).toHaveLength(1);
-    expect(near[0]).toMatchObject({ phase: 'near', gate: 0, say: { label: offersGistLine([CHARM.comet, CHARM.second, CHARM.owl]) } });
+    expect(near[0]).toMatchObject({ phase: 'near', gate: 0, say: { label: offersGistLine([CHARM.comet, CHARM.second, CHARM.owl]) } });
     expect(of(r.idle(1), 'charmGate')).toHaveLength(0);
     sim.charmGates[0].lane = 2;
     const take = r.frame([{ type: 'charm', gate: 0, lane: 2, id: CHARM.owl }, { type: 'synergy', id: 4 }]);
     expect(of(take, 'charmGate')[0]).toMatchObject({ phase: 'take', id: CHARM.owl, lane: 2, say: { label: "Owl's Breath: near misses hold the combo", tone: 'big' } });
     expect(of(take, 'synergy')[0]).toMatchObject({ name: 'Night Chorus', say: { label: 'Night Chorus' } });
+  });
+
+  it('round 10: on a first ride a gate and its take still beat, and say nothing', () => {
+    const r = new Rig();
+    const sim = r.sim as unknown as { charmGates: ReturnType<typeof gate>[]; s: { z: number }; config?: { firstRun?: boolean } };
+    sim.config = { firstRun: true };
+    sim.charmGates = [gate(0, 600, [CHARM.comet, CHARM.second, CHARM.owl])];
+    sim.s.z = 330;
+    const near = of(r.frame(), 'charmGate');
+    expect(near).toHaveLength(1);
+    expect(near[0].say).toBeUndefined();
+    sim.charmGates[0].lane = 2;
+    const take = of(r.frame([{ type: 'charm', gate: 0, lane: 2, id: CHARM.owl }]), 'charmGate');
+    expect(take[0]).toMatchObject({ phase: 'take', id: CHARM.owl });
+    expect(take[0].say).toBeUndefined();
   });
 
   it('holds a pop while a showdown runs, its clock stopped, and lets it go once the showdown is decided', () => {

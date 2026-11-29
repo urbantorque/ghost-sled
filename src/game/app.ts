@@ -150,6 +150,10 @@ const PACK_SETTLE_MS = 500;
 const KICK_LOOK_S = 2.2;
 const KICK_LOOK_M = 40;
 const KICK_SIDE_M = 3;
+/** Round 10 (D1): how far ahead the lessons look for a lip (s at the speed, or m): the crouch keeps off one closer
+ *  than 2.5 s, and the jump stands from 1.1 s out. */
+const LIP_LOOK_S = 3.5;
+const LIP_LOOK_M = 60;
 
 /** A saved or shared record that still replays on this build (a stale one degrades to no ghost). */
 function validRecord(r: string | undefined | null): boolean {
@@ -3428,6 +3432,8 @@ export class App {
         : null,
       stages: this.stageTable(sim, decided?.text ?? null, climb),
       canRideHome: sim.s.crashed && !sim.finished && sim.distance < sim.course.finishZ - 300 && !this.homeRide,
+      // (Round 10, D1: the results name a system only once the save has reached it.)
+      runs: d.runs,
     };
     // Round 9 (U2): a mountain this run opened is the one button when the spine's choice is a plain Run Again ("Ride
     // Frostfang Glacier", ui/sequence.ts storyButton), so Run Again, by the button or Space, rides it there.
@@ -4510,10 +4516,32 @@ export class App {
     const h = this.save.data.hints;
     h[k] = (h[k] ?? 0) + 1;
     if (this.hintShown === k) {
-      this.ui.hint(null, this.input.mode);
+      // (Round 10: the lesson was done, so its check flashes as it goes.)
+      this.ui.hint(null, this.input.mode, undefined, k);
       this.hintShown = null;
       this.hints.drop();
     }
+  }
+
+  /** Round 10 (D1): the next lip ahead in seconds at this speed (Infinity with none within LIP_LOOK_S or LIP_LOOK_M,
+   *  or out of a rider's reach across the slope), and whether the course's line runs straight or bends over the
+   *  next 60 m. Reads the course only. */
+  private lineAhead(sim: Sim): { lipIn: number; straight: boolean; bend: boolean } {
+    const s = sim.s;
+    const c = sim.course;
+    const reach = Math.max(LIP_LOOK_M, s.speed * LIP_LOOK_S);
+    let lip = Infinity;
+    const ci = Math.floor(s.z / 64);
+    for (let k = ci; k <= ci + 3; k++) {
+      for (const r of c.zones(k).ramps) {
+        const d = r.z + r.len - s.z;
+        if (d > 0 && d <= reach && d < lip && Math.abs(s.x - r.x) < r.w / 2 + KICK_SIDE_M) lip = d;
+      }
+    }
+    const x0 = c.safeX(s.z);
+    const lean = Math.max(Math.abs(c.safeX(s.z + 20) - x0) / 20, Math.abs(c.safeX(s.z + 40) - x0) / 40, Math.abs(c.safeX(s.z + 60) - x0) / 60);
+    const curve = Math.abs(c.safeX(s.z + 60) - 2 * c.safeX(s.z + 30) + x0);
+    return { lipIn: Number.isFinite(lip) ? lip / Math.max(4, s.speed) : Infinity, straight: lean < 0.07 && curve < 1.5, bend: lean > 0.1 || curve > 2.5 };
   }
 
   /** A kicker's lip within reach ahead (KICK_LOOK_S, KICK_LOOK_M) and within a rider's reach of it
@@ -4543,6 +4571,9 @@ export class App {
       const st = this.frameStandings ?? this.ghosts.standings(sim.tick, s.z);
       draftTarget = !!st.next && st.next.gap > 2 && st.next.gap < 25;
     }
+    // (Round 10, D1: the next lip in seconds, and the line ahead straight or bending, for the crouch, the jump and the
+    // drift. Read from the course, never written.)
+    const line = this.lineAhead(sim);
     const hint = this.hints.step(
       {
         dt,
@@ -4558,6 +4589,10 @@ export class App {
         runs: this.save.data.runs,
         z: s.z,
         kickerAhead: s.grounded && ((h.boostPop ?? 0) < 1 || this.heldLip) && this.kickerAhead(sim),
+        lipIn: s.grounded ? line.lipIn : Infinity,
+        straight: line.straight,
+        bend: line.bend,
+        setPiece: sim.mo.active >= 0,
         heldLip: this.heldLip,
         draftTarget,
         // The avalanche banner, meter and rear-view mirror own the lower screen while it chases you.
@@ -4580,10 +4615,12 @@ export class App {
     for (const k of hint.learned) h[k] = Math.max(1, h[k] ?? 0);
     // Steered and drifted once: the touch zone outlines fade out for good (the labels stay).
     const learned = (h.steer ?? 0) >= 1 && (h.drift ?? 0) >= 1;
+    // (Round 10: each thumb ring wears its word until its zone is used: steered, or the button held.)
+    this.ui.lessonState?.({ riding: true, drag: (h.steer ?? 0) >= 1, hold: (h.crouch ?? 0) >= 1 || (h.pop ?? 0) >= 1 || (h.drift ?? 0) >= 1 });
     if (hint.show !== undefined) {
       this.hintShown = hint.show;
       this.hintLearned = learned;
-      this.ui.hint(hint.show, this.input.mode, learned);
+      this.ui.hint(hint.show, this.input.mode, learned, hint.done);
     } else if (learned !== this.hintLearned) {
       this.hintLearned = learned;
       this.ui.hint(this.hintShown, this.input.mode, learned);

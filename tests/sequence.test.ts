@@ -134,7 +134,8 @@ describe('the one reward', () => {
 
   it('else the page prize that changes play most, named in words by the rank the bar reached', () => {
     const r = storyReward(model({ spine: { ...spineStub(5), opened: [page(4, 'charm', 'Charm: Kite String'), page(5, 'sled', 'A new sled')] } }));
-    expect(r).toMatchObject({ kind: 'prize', name: 'A new sled', kicker: 'Reached Rider Rank 5' });
+    // (Round 10: Rider Rank reads as the level, shown from 1: page 5 is level 6.)
+    expect(r).toMatchObject({ kind: 'prize', name: 'A new sled', kicker: 'Level 6' });
     const c = storyReward(model({ spine: { ...spineStub(5), opened: [page(4, 'charm', 'Charm: Kite String')] } }));
     expect(c).toMatchObject({ name: 'The Kite String charm' });
   });
@@ -173,8 +174,9 @@ describe('the one button', () => {
 
   it('a mountain this run opened is the button when the choice was a plain run again', () => {
     const b = storyButton(model({ unlockedMountains: [{ id: 'frostfang', name: 'Frostfang Glacier', biome: 'glacier', tagline: 'Blue hour, aurora, dawn' }], runAgainLabel: { text: 'Run Again', aria: 'Run again' }, spine: spineStub() }));
-    // (The card above it names the mountain; the button rides "it", and a reader hears the name.)
-    expect(b.label).toBe('Ride It');
+    // (The card above it names the mountain; the button rides it by its short name, and a reader hears the whole name.
+    // Round 10: "Ride It" read as riding the card.)
+    expect(b.label).toBe('Ride Frostfang');
     expect(b.aria).toMatch(/Frostfang Glacier/);
     const duel = storyButton(model({ unlockedMountains: [{ id: 'frostfang', name: 'Frostfang Glacier', biome: 'glacier', tagline: '' }], runAgainLabel: { text: 'Next Duel: Old Wren', aria: 'Duel Old Wren' }, spine: { ...spineStub(), primary: { kind: 'duel', text: 'Next Duel: Old Wren', sub: 'On Pinecrest, head to head', aria: 'Duel Old Wren' } } }));
     expect(duel.label).toBe('Next Duel: Old Wren');

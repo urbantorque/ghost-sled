@@ -1,133 +1,333 @@
-import type { HintKind, ScreenRect } from './contract';
+import type { HintKind, LessonState, ScreenRect } from './contract';
 import type { InputMode } from '../game/input';
-import { h, kbd, kbdIcon, padBtn, padStick } from './dom';
+import { th } from './deck/hint';
+import { h, kbd, kbdIcon, padBtn, padStick, sr } from './dom';
 import { pushBox } from './hud';
-import { icon } from './icons';
+import { icon, type IconName } from './icons';
 import { play } from './motion';
+import './hint.css';
 
-// Contextual onboarding along the bottom. Keyboard, mouse and gamepad get a pill with control glyphs, seated
-// just above the bottom safe area (never on the corridor under the sled); touch gets the two real
-// input zones drawn on screen (left 60% drag, right 40% hold), each glyph on an ink disc and each
-// label on an ink pill. A zone's soft ink pool goes after its first successful use (the steer zone's
-// once you have steered, the hold zone's once you have drifted), and for good once both are learned.
+// Round 10 (D1): the lessons, one at a time, at the foot of the screen (notes/r10-sketch.md 4).
+//
+// Keys, a mouse and a pad: an ink pill in the lesson lane, its glyphs first, then its verb (three words or fewer).
+// Steer stands centred under the rider with its keys either side ("A, left, Steer, right, D"); every other lesson
+// stands beside the sled, its left edge at 61% across, so it never meets the runners.
+//
+// Touch: two thumb rings rest at fixed places (landscape 15% and 85% across, 9% up; upright 24% and 76%, 7% up) and
+// never move. A ring whose zone has not been used wears its word and a soft pool while no lesson is up. A lesson
+// stands over its ring with a tail pointing at it (landscape), or hangs from the screen's edge on its thumb's side,
+// its foot at 23% of the height, with a line down to its ring (upright, clear of the thumbs' band, ART.md 10). A touch
+// lesson has no glyph of its own: its ring is its glyph. The boost's lesson points at the lantern button from its left.
+//
+// A lesson the player did flashes its check as it goes ("Good jump" for the jump). The keycaps print the player's own
+// layout where the browser says it (KeyA is Q on an AZERTY keyboard).
 
-const TEXT: Record<HintKind, string> = {
-  steer: 'Steer',
-  crouch: 'Hold to crouch',
-  drift: 'Hold while turning to drift',
-  pop: 'Release to pop',
-  // The landing ring closes as you come down (the stomp ticks count it in by ear): the words name what
-  // you see, so they hold with the sound off.
-  stomp: 'Tap as the ring closes',
-  draft: 'Tuck in behind a ghost',
-  // Taught as players reach them (teach-moves): a spin is steering in the air, so it shows the steer
-  // keys (the mouse sweep, the left zone); a flip and the boosted pop are holds, so they show the hold.
-  spin: 'Steer in the air to spin',
-  flip: 'Press and hold in the air to flip',
-  // (Round 8: a press with the steer held is a grab. A rider who meant a flip is told how the two go together.)
-  flipSpin: 'That was a grab. For a flip, press first, then steer',
-  boostPop: 'Hold, release at the lip',
-  // The lantern lit: spend it on a dash, or keep it to take a hit.
-  dash: 'Dash: spend a lantern, or keep it as a ward',
-};
+/** The lesson a hint kind teaches (the kinds keep their save keys). */
+type Lesson = 'steer' | 'crouch' | 'jump' | 'boost' | 'land' | 'drift' | 'spin' | 'flip' | 'draft';
+const LESSON: Record<HintKind, Lesson> = { steer: 'steer', crouch: 'crouch', pop: 'jump', boostPop: 'jump', dash: 'boost', stomp: 'land', drift: 'drift', spin: 'spin', flip: 'flip', flipSpin: 'flip', draft: 'draft' };
+type Way = 'keys' | 'mouse' | 'touch' | 'pad';
+const wayOf = (m: InputMode): Way => (m === 'keyboard' ? 'keys' : m === 'gamepad' ? 'pad' : m);
 
-/** A hint on screen for the occluder cache: the boxes to keep clear, and the node that animates them. */
-interface HintOcc {
+/** A lesson's words in the way the player is playing. */
+export function lessonWords(kind: HintKind, mode: InputMode): string {
+  const l = LESSON[kind];
+  const w = wayOf(mode);
+  switch (l) {
+    case 'steer':
+    case 'boost':
+    case 'land':
+    case 'drift':
+    case 'spin':
+      return th(`hint.${l}.${w}`);
+    default:
+      return th(`hint.${l}`);
+  }
+}
+
+/** Which thumb a touch lesson uses: the left (drag) or the right (hold), or neither (it stands elsewhere). */
+const THUMB: Record<Lesson, 'l' | 'r' | null> = { steer: 'l', spin: 'l', crouch: 'r', jump: 'r', land: 'r', flip: 'r', drift: 'r', boost: null, draft: null };
+
+// ---------------------------------------------------------------- the player's own keyboard
+
+/** The printed key for a code on the player's layout (navigator.keyboard, Chromium; a refusal keeps the default). */
+const printed = new Map<string, string>();
+{
+  const kb = typeof navigator !== 'undefined' ? (navigator as Navigator & { keyboard?: { getLayoutMap?: () => Promise<Map<string, string>> } }).keyboard : undefined;
+  try {
+    void kb
+      ?.getLayoutMap?.()
+      .then((m) => {
+        for (const code of ['KeyA', 'KeyD', 'KeyE']) {
+          const v = m.get(code);
+          if (v && v.length === 1 && /\p{L}/u.test(v)) printed.set(code, v.toUpperCase());
+        }
+      })
+      .catch(() => undefined);
+  } catch {
+    // (An iframe without the keyboard-map permission throws: the defaults stand.)
+  }
+}
+const keyOf = (code: 'KeyA' | 'KeyD' | 'KeyE'): string => printed.get(code) ?? code.slice(3);
+
+// ---------------------------------------------------------------- glyphs
+
+const space = (): HTMLElement => kbd('Space', 'is-wide');
+const glyph = (name: IconName, cls = ''): HTMLElement => icon(name, `gs10-g${cls ? ` ${cls}` : ''}`);
+
+function glyphs(l: Lesson, w: Way): HTMLElement[] {
+  if (l === 'draft') return [glyph('ghost', 'is-ghost')];
+  if (w === 'touch') return [];
+  if (w === 'pad') {
+    if (l === 'steer' || l === 'spin') return [padStick(th('hint.pad.stick'))];
+    if (l === 'boost') return [padBtn('X')];
+    if (l === 'drift') return [padBtn('A'), padStick(th('hint.pad.stick'))];
+    return [padBtn('A')];
+  }
+  if (w === 'mouse') {
+    if (l === 'steer' || l === 'spin') return [glyph('arrowL', 'is-arrow'), glyph('mouse'), glyph('arrowR', 'is-arrow')];
+    if (l === 'boost') return [glyph('mouse')];
+    if (l === 'drift') return [glyph('mouseHold'), glyph('arrowL', 'is-arrow'), glyph('arrowR', 'is-arrow')];
+    return [glyph('mouseHold')];
+  }
+  if (l === 'spin') return [kbd(keyOf('KeyA')), kbd(keyOf('KeyD'))];
+  if (l === 'boost') return [kbd(keyOf('KeyE'))];
+  if (l === 'drift') return [space(), kbd(keyOf('KeyD'))];
+  return [space()];
+}
+
+/** The lesson's pill: its glyphs, then its verb. Steer on keys says which key goes which way, either side of the verb. */
+function pill(kind: HintKind, mode: InputMode): HTMLElement {
+  const l = LESSON[kind];
+  const w = wayOf(mode);
+  const words = h('span', 'gs10-verb', lessonWords(kind, mode));
+  const el = h('div', `gs10-lesson is-${l} is-${w}`);
+  if (l === 'steer' && w === 'keys') {
+    const left = h('span', 'gs10-glyphs', kbd(keyOf('KeyA')), kbdIcon('arrowL', th('hint.key.left')));
+    const right = h('span', 'gs10-glyphs', kbdIcon('arrowR', th('hint.key.right')), kbd(keyOf('KeyD')));
+    el.append(left, words, right);
+    return el;
+  }
+  const g = glyphs(l, w);
+  if (g.length) el.append(h('span', 'gs10-glyphs', ...g));
+  el.append(words);
+  return el;
+}
+
+/** A pill turned into its done state: a check, and its words (the jump's own: "Good jump"). */
+function doneOf(el: HTMLElement, kind: HintKind): void {
+  el.classList.add('is-done');
+  const verb = el.querySelector('.gs10-verb');
+  if (verb && LESSON[kind] === 'jump') verb.textContent = th('hint.jump.done');
+  for (const g of Array.from(el.querySelectorAll('.gs10-glyphs'))) g.remove();
+  el.prepend(h('span', 'gs10-check', icon('check')));
+}
+
+// ---------------------------------------------------------------- the layer
+
+interface Occ {
   root: HTMLElement;
   els: Element[];
 }
 
+/** A done lesson's check stays up this long (ms), then fades. */
+const DONE_MS = 900;
+/** A new lesson rises this far into place as it enters. */
+const ENTRY_RISE = 10;
+
 export class Hint {
   readonly el: HTMLElement;
-  /** Called when a hint comes or goes (the occluder cache). */
+  /** Called when a lesson comes or goes (the occluder cache). */
   onLayout: () => void = () => undefined;
-  private key = '';
-  private zones: HTMLElement | null = null;
-  private learned = false;
-  /** The live hint, and the one still fading out after a swap (it is on screen until it is gone). */
-  private occ: HintOcc | null = null;
-  private leaving: HintOcc[] = [];
+  private kind: HintKind | null = null;
+  private mode: InputMode = 'keyboard';
+  private state: LessonState = { riding: false, drag: false, hold: false };
+  private tall = false;
+  /** What is drawn now (the lane, or the thumbs with a touch lesson in them), and what is still fading out. */
+  private cur: Occ | null = null;
+  private leaving: Occ[] = [];
+  /** The live words a reader hears as a lesson comes (the pill itself is hidden from the reader). */
+  private readonly said: HTMLElement;
 
   constructor(parent: HTMLElement) {
     this.el = h('div', 'gs-hintlayer');
-    this.el.setAttribute('role', 'status');
-    this.el.setAttribute('aria-live', 'polite');
+    this.said = sr('');
+    this.said.setAttribute('role', 'status');
+    this.said.setAttribute('aria-live', 'polite');
+    this.el.append(this.said);
     parent.append(this.el);
+    if (typeof window !== 'undefined')
+      window.addEventListener('resize', () => {
+        const tall = innerWidth < innerHeight;
+        if (tall !== this.tall && this.cur) this.draw(false);
+      });
   }
 
   /**
-   * Pushes the boxes of the hint on screen into the occluder pool from index n; returns the new count.
-   * A hint entering is measured where it lands, not where its entry animation has it this frame (it
-   * rises 10 px into place), so the ghost edge chip is clear of the new hint's keys from the frame of
-   * a swap; the hint fading out after a swap counts until it has gone. Read inside the occluder pass.
+   * Pushes the boxes of the lesson on screen into the occluder pool from index n; returns the new count. A lesson
+   * entering is measured where it lands, not where its entry animation has it this frame; one fading out counts
+   * until it has gone. Read inside the occluder pass.
    */
   measure(out: ScreenRect[], n: number): number {
     for (const o of this.leaving) n = pushBoxes(out, n, o, 0);
-    if (this.occ) n = pushBoxes(out, n, this.occ, entryOffset(this.occ.root));
+    if (this.cur) n = pushBoxes(out, n, this.cur, entryOffset(this.cur.root));
     return n;
   }
 
-  set(kind: HintKind | null, mode: InputMode, learned = this.learned): void {
-    const key = kind ? `${kind}:${mode}` : '';
-    const wasLearned = this.learned;
-    this.learned = learned;
-    if (key === this.key) {
-      // Learned while the zones are up: their pools fade out where they are.
-      if (learned && !wasLearned && this.zones) this.zones.classList.add('is-learned');
-      return;
+  /** The lesson to show (null: none), in the way the player plays; `done`: the lesson that went was done. */
+  set(kind: HintKind | null, mode: InputMode, _learned?: boolean, done?: HintKind | null): void {
+    const same = kind === this.kind && mode === this.mode;
+    if (same && !done) return;
+    const was = this.kind;
+    this.kind = kind;
+    this.mode = mode;
+    this.draw(true, done && done === was ? done : null);
+    if (kind) this.said.textContent = lessonWords(kind, mode);
+  }
+
+  /** Whether a run is ridden, and which touch zones the player has used (each ring wears its word until then). */
+  setState(s: LessonState): void {
+    const o = this.state;
+    if (o.riding === s.riding && o.drag === s.drag && o.hold === s.hold) return;
+    this.state = { ...s };
+    this.draw(false);
+  }
+
+  /** The run is over (or starts): the rings go with it. */
+  ride(on: boolean): void {
+    if (this.state.riding !== on) this.setState({ ...this.state, riding: on });
+  }
+
+  /** Draws what is up now; the last drawing fades out (or flashes its check first, when its lesson was done). */
+  private draw(animate: boolean, done: HintKind | null = null): void {
+    this.tall = typeof window !== 'undefined' && innerWidth < innerHeight;
+    const old = this.cur;
+    this.cur = null;
+    if (old) this.retire(old, animate, done);
+    const node = this.build();
+    if (node) {
+      this.el.append(node.root);
+      this.cur = node;
+      const lesson = node.root.querySelector<HTMLElement>('.gs10-lesson') ?? (node.root.classList.contains('gs10-lane') ? node.root : null);
+      if (animate && lesson && this.kind) play(lesson, [{ opacity: 0, transform: `translateY(${ENTRY_RISE}px)` }, { opacity: 1, transform: 'none' }], { duration: 240, easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)' });
+      if (this.kind === 'dash' && this.mode === 'touch') this.pointAtLantern(node.root);
     }
-    this.key = key;
-    const old = Array.from(this.el.children) as HTMLElement[];
-    if (this.occ) this.leaving.push(this.occ);
-    for (const o of old) {
-      const a = play(o, [{ opacity: 1 }, { opacity: 0 }], { duration: 140, easing: 'ease-in', fill: 'forwards' });
-      const gone = () => {
-        o.remove();
+    this.onLayout();
+  }
+
+  private retire(o: Occ, animate: boolean, done: HintKind | null): void {
+    const lesson = o.root.querySelector<HTMLElement>('.gs10-lesson');
+    const out = (): void => {
+      const a = animate ? play(o.root, [{ opacity: 1 }, { opacity: 0 }], { duration: 160, easing: 'ease-in', fill: 'forwards' }) : null;
+      const gone = (): void => {
+        o.root.remove();
         const n = this.leaving.length;
-        this.leaving = this.leaving.filter((x) => x.root !== o);
+        this.leaving = this.leaving.filter((x) => x !== o);
         if (this.leaving.length !== n) this.onLayout();
       };
       if (a) a.onfinish = gone;
       else gone();
+    };
+    this.leaving.push(o);
+    if (done && lesson) {
+      doneOf(lesson, done);
+      // (The rings around a done touch lesson go at once: the check stands alone.)
+      for (const x of Array.from(o.root.querySelectorAll('.gs10-spot, .gs10-pool'))) if (!x.contains(lesson)) x.remove();
+      o.root.classList.add('is-leaving');
+      window.setTimeout(out, DONE_MS);
+    } else out();
+  }
+
+  private build(): Occ | null {
+    const k = this.kind;
+    const touch = this.mode === 'touch';
+    if (!touch) {
+      if (!k) return null;
+      const p = pill(k, this.mode);
+      const lane = h('div', `gs10-lane${LESSON[k] === 'steer' ? '' : ' is-side'}`, p);
+      lane.setAttribute('aria-hidden', 'true');
+      return { root: lane, els: [p] };
     }
-    this.zones = null;
-    this.occ = null;
-    if (!kind) {
-      this.onLayout();
+    // Touch: the boost stands by the lantern button, the slipstream in the lane over the thumbs' band; every other
+    // lesson stands over its ring.
+    const l = k ? LESSON[k] : null;
+    const thumb = l ? THUMB[l] : null;
+    const s = this.state;
+    const idle = !k && s.riding;
+    const showL = thumb === 'l' || (idle && !s.drag) || l === 'drift';
+    const showR = thumb === 'r' || (idle && !s.hold);
+    if (!k && !showL && !showR) return null;
+    const root = h('div', `gs10-thumbs ${this.tall ? 'is-tall' : 'is-land'}`);
+    root.setAttribute('aria-hidden', 'true');
+    const els: Element[] = [];
+    // A soft pool over each zone not yet used, while nothing else is asked of it.
+    if (!k && !s.drag) root.append(h('div', 'gs10-pool is-l'));
+    if (!k && !s.hold) root.append(h('div', 'gs10-pool is-r'));
+    const spot = (side: 'l' | 'r', on: boolean): HTMLElement => {
+      const ringCls = side === 'l' ? 'is-drag' : l === 'land' ? 'is-tap' : l === 'jump' ? 'is-lift' : 'is-hold';
+      const ring = h('span', `gs10-ring ${ringCls}${on ? ' is-on' : ''}`, icon(side === 'l' ? 'drag' : 'hold'));
+      const sp = h('div', `gs10-spot is-${side}`, ring);
+      els.push(ring);
+      if (idle) {
+        const w = h('span', 'gs10-ring-w', th(side === 'l' ? 'hint.ring.drag' : 'hint.ring.hold'));
+        sp.append(w);
+        els.push(w);
+      }
+      return sp;
+    };
+    let spotL: HTMLElement | null = null;
+    let spotR: HTMLElement | null = null;
+    if (showL) root.append((spotL = spot('l', thumb === 'l' || l === 'drift')));
+    if (showR) root.append((spotR = spot('r', thumb === 'r')));
+    if (k && l) {
+      const p = pill(k, 'touch');
+      els.push(p);
+      if (thumb) {
+        const at = thumb === 'l' ? spotL : spotR;
+        if (this.tall) {
+          // Upright: from the screen's edge on the thumb's side, a line down to the ring.
+          const hang = h('div', `gs10-hang is-${thumb}`, p);
+          p.append(h('span', 'gs10-line'));
+          root.append(hang);
+        } else {
+          p.classList.add('has-tail');
+          at?.prepend(p);
+        }
+      } else {
+        // The boost by the lantern button (placed once it is in the page); the slipstream in the lane.
+        p.classList.add(l === 'boost' ? 'is-by-lantern' : 'is-lane');
+        root.append(p);
+      }
+    }
+    return { root, els };
+  }
+
+  /** The touch boost lesson stands to the left of the lantern button, its tail pointing at it. */
+  private pointAtLantern(root: HTMLElement): void {
+    const p = root.querySelector<HTMLElement>('.gs10-lesson.is-by-lantern');
+    if (!p) return;
+    const btn = Array.from(document.querySelectorAll<HTMLElement>('[data-lesson-anchor="boost"], .gs-lantern')).find((e) => e.checkVisibility?.() ?? true);
+    const r = btn?.getBoundingClientRect();
+    if (!r || r.width < 4 || r.height < 4) {
+      p.classList.add('is-fallback');
       return;
     }
-    let node: HTMLElement;
-    if (mode === 'touch' && kind !== 'draft' && kind !== 'dash') {
-      node = touchZones(kind, learned);
-      this.zones = node;
-      this.occ = { root: node, els: Array.from(node.querySelectorAll('.gs-zone-mark, .gs-zone-txt')) };
-    } else {
-      node = pill(kind, mode);
-      this.occ = { root: node, els: [node] };
-    }
-    this.el.append(node);
-    play(node, [{ opacity: 0, transform: `translateY(${ENTRY_RISE}px)` }, { opacity: 1, transform: 'none' }], { duration: 240, easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)' });
-    this.onLayout();
+    p.style.right = `${Math.round(innerWidth - r.left + 12)}px`;
+    p.style.top = `${Math.round(r.top + r.height / 2)}px`;
   }
 }
 
-/** A new hint rises this far into place as it enters. */
-const ENTRY_RISE = 10;
-
-/**
- * How far the entry animation still has a hint below where it lands (px, from its computed
- * transform): its rect minus this is its final rect. Zero once it has landed.
- */
+/** How far the entry animation still has a lesson below where it lands (px, from its computed transform). */
 function entryOffset(root: HTMLElement): number {
-  if (root.getAnimations().length === 0) return 0;
-  const t = getComputedStyle(root).transform;
+  const el = root.querySelector<HTMLElement>('.gs10-lesson') ?? root;
+  if (el.getAnimations().length === 0) return 0;
+  const t = getComputedStyle(el).transform;
   if (!t || t === 'none') return 0;
   const m = /^matrix\(([^)]+)\)$/.exec(t);
   const ty = m ? Number(m[1].split(',')[5]) : 0;
   return Number.isFinite(ty) ? ty : 0;
 }
 
-function pushBoxes(out: ScreenRect[], n: number, o: HintOcc, dy: number): number {
+function pushBoxes(out: ScreenRect[], n: number, o: Occ, dy: number): number {
   for (const el of o.els) {
     if (!el.isConnected) continue;
     const r = el.getBoundingClientRect();
@@ -135,92 +335,4 @@ function pushBoxes(out: ScreenRect[], n: number, o: HintOcc, dy: number): number
     n = pushBox(out, n, r.left, r.top - dy, r.right, r.bottom - dy);
   }
   return n;
-}
-
-function pill(kind: HintKind, mode: InputMode): HTMLElement {
-  const glyphs = h('span', 'gs-hint-keys');
-  let text = TEXT[kind];
-  const space = () => kbd('Space', 'gs-kbd-wide');
-  const plus = () => h('span', 'gs-hint-plus', '+');
-  const steerKeys = (): HTMLElement[] => [kbd('A'), kbd('D'), h('span', 'gs-hint-or', 'or'), kbdIcon('arrowL', 'Left arrow'), kbdIcon('arrowR', 'Right arrow')];
-
-  if (kind === 'draft') {
-    glyphs.append(icon('ghost', 'gs-hint-ghost'));
-  } else if (kind === 'dash') {
-    if (mode === 'mouse') {
-      glyphs.append(icon('mouse', 'gs-hint-mouse'));
-      text = 'Right click to dash, or keep it as a ward';
-    } else if (mode === 'touch') {
-      text = 'Tap the lantern to dash, or keep it as a ward';
-    } else if (mode === 'gamepad') glyphs.append(padBtn('X'));
-    else glyphs.append(kbd('E'));
-  } else if (mode === 'gamepad') {
-    // A pad: the stick for steering and spinning, A for every hold, tap and release, both for a drift.
-    if (kind === 'steer' || kind === 'spin') glyphs.append(padStick());
-    else if (kind === 'drift') glyphs.append(padBtn('A'), plus(), padStick());
-    else glyphs.append(padBtn('A'));
-  } else if (mode === 'mouse') {
-    if (kind === 'steer' || kind === 'spin') {
-      glyphs.append(icon('arrowL', 'gs-hint-arrow'), icon('mouse', 'gs-hint-mouse'), icon('arrowR', 'gs-hint-arrow'));
-      text = kind === 'spin' ? 'Move in the air to spin' : 'Move to steer';
-    } else if (kind === 'drift') {
-      glyphs.append(icon('mouseHold', 'gs-hint-mouse'), plus(), icon('arrowL', 'gs-hint-arrow'), icon('arrowR', 'gs-hint-arrow'));
-    } else {
-      glyphs.append(icon('mouseHold', 'gs-hint-mouse'));
-      if (kind === 'crouch') text = 'Hold button to crouch';
-    }
-  } else {
-    if (kind === 'steer' || kind === 'spin') glyphs.append(...steerKeys());
-    else if (kind === 'drift') glyphs.append(space(), plus(), kbd('A'), kbd('D'));
-    else glyphs.append(space());
-  }
-  const el = h('div', `gs-hint gs-panel gs-pill is-${kind}`, glyphs, h('span', 'gs-hint-txt', text));
-  return el;
-}
-
-/** Short labels for the right (hold) zone, per hint: always the verb, so the zone says what it does. */
-const HOLD_TEXT: Record<HintKind, string> = {
-  steer: 'Hold to drift',
-  crouch: 'Hold to crouch',
-  drift: 'Hold to drift',
-  pop: 'Release to pop',
-  stomp: 'Tap as the ring closes',
-  draft: 'Hold to drift',
-  // A spin is taught on the left (drag) zone; the hold zone keeps its plain air verb.
-  spin: 'Hold to flip',
-  flip: 'Hold in the air to flip',
-  flipSpin: 'Press, then steer',
-  boostPop: 'Hold, release at the lip',
-  dash: 'Hold to drift',
-};
-
-/** The left (drag) zone's label when a hint is about steering. */
-const DRAG_TEXT: Partial<Record<HintKind, string>> = {
-  steer: 'Drag to steer',
-  drift: 'Drag to steer',
-  spin: 'Drag in the air to spin',
-};
-
-/**
- * The two input zones along the bottom of the screen, each with its glyph and a short label, and a
- * soft radial pool of ink (about 18% at its heart, no edge line: a dashed outline read as a debug
- * overlay) until that zone has been used once. Steering comes first (the steer hint is the only one
- * shown before it), so the steer zone keeps its pool for that hint alone; the hold zone keeps its own
- * until the player has drifted. One soft thumb ring marks where the thumb goes for
- * this hint: on the left for steering, on the right for every hold, tap or release.
- */
-function touchZones(kind: HintKind, learned: boolean): HTMLElement {
-  const drag = DRAG_TEXT[kind];
-  const steerOn = drag !== undefined;
-  const holdOn = kind !== 'steer' && kind !== 'spin';
-  const ringLeft = kind === 'steer' || kind === 'spin';
-  const left = zone('l', 'drag', drag ?? 'Steer', steerOn, ringLeft, !learned && kind === 'steer');
-  const right = zone('r', 'hold', HOLD_TEXT[kind], holdOn, !ringLeft, !learned);
-  return h('div', 'gs-zones', left, right);
-}
-
-function zone(side: 'l' | 'r', glyph: 'drag' | 'hold', text: string, active: boolean, ring: boolean, pool: boolean): HTMLElement {
-  const mark = h('span', `gs-zone-mark${ring ? ` has-ring is-${glyph}` : ''}`, icon(glyph));
-  const edge = pool ? h('span', 'gs-zone-edge') : null;
-  return h('div', `gs-zone gs-zone-${side}${active ? ' is-active' : ''}`, edge, mark, h('span', 'gs-zone-txt', text));
 }

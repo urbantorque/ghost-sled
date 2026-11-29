@@ -3,6 +3,7 @@ import type { PoolGhostData } from './ghostdata';
 import type { Climb, SaveData } from './save';
 import { type MedalThresholds, MEDAL_GAP_S, MEDAL_NAMES, medalFor, medalThresholds, pctAt } from './settle';
 import { type Standing, aheadOf, byStanding, figure, gapSeconds, margin, timeGap } from './standing';
+import { td } from '../ui/deck/details';
 
 // What a mountain gives you to climb. Its pool is a ladder of named riders in race order (standing.ts),
 // and your rank on it is your best run's. Its stage splits set three medals on each stage, so a rider
@@ -293,5 +294,6 @@ export function decidedLine(name: string, you: readonly number[], them: readonly
   if (at < 0) return null;
   const gap = timeGap(you[at], them[at]);
   if (gap < 1) return null;
-  return won ? `You took ${gapSeconds(gap)} from ${name} in Stage ${at + 1}.` : `You lost ${gapSeconds(gap)} to ${name} in Stage ${at + 1}.`;
+  // (Round 10: "You took 48.4 s from Old Wren" read as a theft; the words are Details', in its deck.)
+  return td(won ? 'details.race.won' : 'details.race.lost', { gap: gapSeconds(gap), name, stage: at + 1 });
 }

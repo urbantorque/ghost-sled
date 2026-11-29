@@ -71,7 +71,8 @@ describe('the detectors', () => {
     const s = strings();
     const has = (t: string): boolean => s.some((x) => x.text === t);
     // A copy file's record keyed by ids, a template, a string built with `+`, a numeral added to a line, an aria label.
-    expect(has('Dash: spend a lantern, or keep it as a ward')).toBe(true);
+    // (Round 10: the lessons' record is the hint deck's now; "Dash: spend a lantern, or keep it as a ward" is gone.)
+    expect(has('Release to jump')).toBe(true);
     expect(s.some((x) => x.text.startsWith('Hit {n(t)} m/s'))).toBe(true);
     expect(has(' (II)')).toBe(true);
     expect(s.some((x) => /behind you$/.test(x.text) && x.file === 'src/game/rank.ts')).toBe(true);

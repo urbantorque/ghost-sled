@@ -1185,7 +1185,8 @@ export class Director {
         case 'charm': {
           // Round 8: a charm taken by riding through its arch. The arch answers with light; the line names it.
           const g = sim.charmGates?.[e.gate];
-          if (e.id >= 0) this.push({ type: 'charmGate', tick: p.tick, phase: 'take', gate: e.gate, offers: g ? g.offers : [], id: e.id, lane: e.lane, say: { label: charmTakeLine(e.id), points: 0, tone: 'big' } }, sim);
+          // (Round 10, D1: on a first ride the arch answers with light and says nothing; charms are named from run 2.)
+          if (e.id >= 0) this.push({ type: 'charmGate', tick: p.tick, phase: 'take', gate: e.gate, offers: g ? g.offers : [], id: e.id, lane: e.lane, ...(sim.config?.firstRun ? {} : { say: { label: charmTakeLine(e.id), points: 0, tone: 'big' as const } }) }, sim);
           break;
         }
         case 'synergy': {
@@ -1958,7 +1959,8 @@ export class Director {
         this.gatesCalled.add(g.index);
         if (g.z - s.z < GATE_CALL_LATE_M) break;
         const label = offersGistLine(this.mirrored ? [...g.offers].reverse() : g.offers);
-        this.push({ type: 'charmGate', tick: sim.tick, phase: 'near', gate: g.index, offers: g.offers, id: -1, lane: -1, say: { label, points: 0, tone: 'normal' } }, sim);
+        // (Round 10, D1: not named on a first ride.)
+        this.push({ type: 'charmGate', tick: sim.tick, phase: 'near', gate: g.index, offers: g.offers, id: -1, lane: -1, ...(sim.config?.firstRun ? {} : { say: { label, points: 0, tone: 'normal' as const } }) }, sim);
         break;
       }
     }

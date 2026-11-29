@@ -6,6 +6,7 @@ import { type RunSummary, missionDef, missionTier } from './missions';
 import type { SaveData } from './save';
 import type { Contract, RecentRun } from './spinesave';
 import { homeTime, mountainOpen, nextDuel } from './twelve';
+import { tr } from '../ui/deck/results';
 
 // The next run (round 8, G5): every goal the results could name, whether your last runs put it in reach, and the
 // rule that picks the card's ONE primary button. The bars harness (scripts/playtest/r8career.ts) judges reach the
@@ -18,11 +19,29 @@ import { homeTime, mountainOpen, nextDuel } from './twelve';
 //   3. Next Duel <rider>: the next duel's rider is within reach of your times there (0.4 s).
 //   4. Today's Daily: the day's Daily is open and not ridden today (a day of the flame, and its contract).
 //   5. Run Again, with the nearest goal in reach as its line: a page, a rung, a stage gold, a contract, the form
-//      contract (which a recent run already met, so there is always one).
+//      contract (which a recent run already met, so there is always one), the next mountain by ghosts passed.
+//
+// Round 10 (D1): a new player's first finishes never lead away. The first (the save's runs at 1 once it settles) is
+// Run Again, its reason the next mountain's ghosts ("Pass 2 more ghosts to open Frostfang"), never a rematch, a
+// mission or the Daily; the Daily is the button from the third run on (DAILY_FROM_RUNS). A save's runs at 0 is a
+// settle that counted no run (a test's save): nothing is held back there. The level is shown from 1 (levelOf).
 //
 // Pure: no DOM, render or audio imports.
 
-export type GoalKind = 'rematch' | 'mission' | 'duel' | 'daily' | 'page' | 'rung' | 'gold' | 'contract' | 'form';
+export type GoalKind = 'rematch' | 'mission' | 'duel' | 'daily' | 'page' | 'rung' | 'gold' | 'contract' | 'form' | 'open';
+
+/** The Daily may be the results' button from this many runs (the word list's run 3). */
+export const DAILY_FROM_RUNS = 3;
+
+/** The level a player reads for a Rider Rank page: a fresh save (page 0) is level 1. Display only; the save's rank
+ *  is unchanged. */
+export const levelOf = (page: number): number => page + 1;
+
+/** A mountain's short name, as a button and a reason say it: "Frostfang", "Ember", "Sakura". */
+export const shortMountain = (name: string): string => name.replace(/ (Glacier|Peak|Ridge)$/, '');
+
+/** The save's first finish has settled (its runs at 1): the results name only what the run showed. */
+export const firstFinish = (runs: number | undefined): boolean => runs === 1;
 
 export interface NextGoal {
   kind: GoalKind;
@@ -38,6 +57,8 @@ export interface NextGoal {
   /** Round 9: a contract another mountain serves (false): Run Again rides this one, so the button names one served here
    *  first. Absent: served wherever you ride. */
   here?: boolean;
+  /** Round 10: a level's number (a page's goal), for the reason's words. */
+  n?: number;
   /** Round 9: a contract on the Daily, with the Daily's field in: its button is the Daily's. */
   toDaily?: boolean;
 }
@@ -116,6 +137,14 @@ export function nextGoals(d: SaveData, ctx: GoalContext): NextGoal[] {
     const ts = recent.filter((r) => r.k === key && r.t !== null).map((r) => r.t as number);
     return ts.length ? Math.min(...ts) : null;
   };
+  // (Round 10: the next mountain by ghosts passed, a goal every run serves. On a first finish it is the only one.)
+  const nextMtn = MOUNTAINS.filter((m) => !m.finale && m.unlockGhosts > d.ghostsPassed).sort((a, b) => a.unlockGhosts - b.unlockGhosts)[0];
+  if (nextMtn) {
+    const left = nextMtn.unlockGhosts - Math.max(0, d.ghostsPassed);
+    const name = shortMountain(nextMtn.name);
+    out.push({ kind: 'open', text: tr('results.reason.ghosts', { n: left, mountain: name }), short: '', reachable: firstFinish(d.runs) || left <= 2, gap: left / Math.max(1, nextMtn.unlockGhosts) / 2, names: [nextMtn.name] });
+  }
+  if (firstFinish(d.runs)) return out;
   // 1. A rematch.
   if (ctx.lostTo) {
     const l = ctx.lostTo;
@@ -152,14 +181,18 @@ export function nextGoals(d: SaveData, ctx: GoalContext): NextGoal[] {
     out.push({ kind: 'duel', text: `${again ? 'Rematch' : 'Duel'} ${nd.rider.name}`, short: MOUNTAINS[nd.rider.home].name.replace(/ (Glacier|Peak|Ridge)$/, ''), reachable: gap <= REACH_DUEL_S, gap: Number.isFinite(gap) ? Math.max(0, gap) / 10 : 1, names: [nd.rider.name] });
   }
   // 4. Today's Daily.
-  if (ctx.dailyReady && !ctx.key.startsWith('daily:') && !recentDaily(recent, ctx.day)) out.push({ kind: 'daily', text: "Today's Daily", short: '', reachable: true, gap: 0.05, names: ['Daily'] });
+  // (Round 10: not on a new player's first finishes: the Daily is offered from DAILY_FROM_RUNS.)
+  const dailyNow = d.runs === 0 || d.runs >= DAILY_FROM_RUNS;
+  if (dailyNow && ctx.dailyReady && !ctx.key.startsWith('daily:') && !recentDaily(recent, ctx.day)) out.push({ kind: 'daily', text: tr('results.button.daily'), short: '', reachable: true, gap: 0.05, names: ['Daily'] });
   // 5. The next page.
   const at = pageAt(d.rank?.xp ?? 0);
   if (at.page < PAGES) {
     const per = median(recent.map((r) => r.xp));
     const next = ALMANAC[at.page];
     // (Round 9: a page is Rider Rank's, said with its unit: "Page 8: 300 to go" was a figure a new player could not read.)
-    out.push({ kind: 'page', text: `Rider Rank ${at.page + 1}: ${next.rewards.map(rewardName).join(', ')}`, short: `${NF.format(at.need)} XP`, reachable: per > 0 && at.need <= per, gap: per > 0 ? at.need / per / 2 : 1, names: [`Rider Rank ${at.page + 1}`] });
+    // (Round 10: said as the level, from 1: the next page is level page + 2.)
+    const level = tr('results.card.level', { n: levelOf(at.page + 1) });
+    out.push({ kind: 'page', text: `${level}: ${next.rewards.map(rewardName).join(', ')}`, short: `${NF.format(at.need)} XP`, reachable: per > 0 && at.need <= per, gap: per > 0 ? at.need / per / 2 : 1, names: [level], n: levelOf(at.page + 1) });
   }
   // 6. The ladder and the golds, on a named mountain.
   if (ctx.mi >= 0 && ctx.board) {
@@ -183,7 +216,7 @@ export function nextGoals(d: SaveData, ctx: GoalContext): NextGoal[] {
   const c = d.contracts;
   if (c && c.day === ctx.day) c.list.forEach((k, i) => {
     if (c.done & (1 << i)) return;
-    out.push({ kind: 'contract', text: contractText(k), short: '', reachable: contractInReach(k, recent), gap: 0.2, names: [contractText(k)], here: servedHere(k.on, ctx.key), toDaily: k.on === 'daily' && ctx.dailyReady });
+    out.push({ kind: 'contract', text: contractText(k), short: '', reachable: contractInReach(k, recent), gap: 0.2, names: [contractText(k)], here: servedHere(k.on, ctx.key), toDaily: k.on === 'daily' && ctx.dailyReady && dailyNow });
   });
   if (c?.form) out.push({ kind: 'form', text: contractText(c.form), short: '', reachable: contractInReach(c.form, recent), gap: 0.3, names: [contractText(c.form)], here: servedHere(c.form.on, ctx.key) });
   return out;
@@ -203,7 +236,7 @@ const lower = (s: string): string => s.charAt(0).toLowerCase() + s.slice(1);
 
 /**
  * A goal as the button's line says it (round 9's copy pass): a player's words, every figure with its unit, never
- * "Page 8: 300 to go". "Mission: ride 800 m in one run. 12 m short", "300 XP to Rider Rank 8", "SparkleCedar is 1.2 s
+ * "Page 8: 300 to go". "Mission: ride 800 m in one run. 12 m short", "300 XP to level 9", "SparkleCedar is 1.2 s
  * ahead", "Gold in stage 2: 0.4 s to find", "Contract: pass 3 ghosts on Ember Peak".
  */
 export function goalWords(g: NextGoal): string {
@@ -211,7 +244,8 @@ export function goalWords(g: NextGoal): string {
     case 'mission':
       return `Mission: ${lower(g.names[0])}.${g.short ? ` ${g.short[0].toUpperCase()}${g.short.slice(1)}` : ''}`;
     case 'page':
-      return `${g.short} to ${g.names[0]}`;
+      // (Round 10: the level, from 1, in the deck's words: "300 XP to level 9".)
+      return g.n !== undefined ? tr('results.reason.level', { xp: g.short.replace(/ XP$/, ''), level: g.n }) : `${g.short} to ${g.names[0]}`;
     case 'rung':
       return `${g.names[0]} is ${g.short} ahead`;
     case 'gold':
@@ -227,30 +261,36 @@ export function goalWords(g: NextGoal): string {
 
 /**
  * The card's one primary button (the rule in the header). Round 9: the button is always the run (Run Again, Rematch,
- * Next Duel, Today's Daily); a mission is only ever its reason, never "Finish the mission" (read as resuming a run just
- * lost). Its kind stays the rule's, for the career harness's bars.
+ * a race with one of The Twelve, Today's Daily); a mission is only ever its reason, never "Finish the mission" (read as
+ * resuming a run just lost). Its kind stays the rule's, for the career harness's bars. Round 10: the words are the
+ * results' deck's; a race with one of The Twelve is "Race Suki Ember" (they are not named duels); a first finish has
+ * only the next mountain to name (nextGoals), so it is Run Again with that reason.
  */
 export function primaryButton(goals: readonly NextGoal[]): PrimaryButton {
   const pick = (k: GoalKind): NextGoal | undefined => goals.filter((g) => g.kind === k && g.reachable).sort((a, b) => a.gap - b.gap)[0];
   const said = (g: NextGoal): PrimaryButton['goal'] => ({ kind: g.kind, names: g.names });
+  const again = tr('results.button.again');
   const rematch = pick('rematch');
   if (rematch) return { kind: 'rematch', text: rematch.text, sub: rematch.short, aria: `${rematch.text}, ${rematch.short}, run again`, goal: said(rematch) };
   const mission = goals.filter((g) => g.kind === 'mission' && g.reachable && g.gap <= NEAR_MISSION).sort((a, b) => a.gap - b.gap)[0];
-  if (mission) return { kind: 'mission', text: 'Run Again', sub: goalWords(mission), aria: `Run again. ${goalWords(mission)}`, goal: said(mission) };
+  if (mission) return { kind: 'mission', text: again, sub: goalWords(mission), aria: tr('results.aria.againWhy', { why: goalWords(mission) }), goal: said(mission) };
   const duel = pick('duel');
-  if (duel) return { kind: 'duel', text: duel.text.startsWith('Rematch') ? duel.text : `Next Duel: ${duel.names[0]}`, sub: duel.short ? `On ${duel.short}` : null, aria: `Duel ${duel.names[0]}${duel.short ? ` on ${duel.short}` : ''}`, goal: said(duel) };
+  if (duel) {
+    const where = duel.short ? tr('results.reason.duel', { mountain: duel.short }) : null;
+    return { kind: 'duel', text: duel.text.startsWith('Rematch') ? duel.text : tr('results.button.race', { rider: duel.names[0] }), sub: where, aria: duel.short ? tr('results.aria.race', { rider: duel.names[0], mountain: duel.short }) : tr('results.button.race', { rider: duel.names[0] }), goal: said(duel) };
+  }
   const daily = pick('daily');
-  if (daily) return { kind: 'daily', text: "Today's Daily", sub: 'Keeps your flame lit', aria: "Ride today's Daily", goal: said(daily) };
+  if (daily) return { kind: 'daily', text: tr('results.button.daily'), sub: tr('results.reason.daily'), aria: tr('results.aria.daily'), goal: said(daily) };
   // (A goal this mountain serves before one only another can: Run Again rides this one.)
-  const near = goals.filter((g) => g.reachable && (g.kind === 'page' || g.kind === 'rung' || g.kind === 'gold' || g.kind === 'contract' || g.kind === 'form' || g.kind === 'mission')).sort((a, b) => Number(a.here === false) - Number(b.here === false) || a.gap - b.gap)[0];
+  const near = goals.filter((g) => g.reachable && (g.kind === 'page' || g.kind === 'rung' || g.kind === 'gold' || g.kind === 'contract' || g.kind === 'form' || g.kind === 'mission' || g.kind === 'open')).sort((a, b) => Number(a.here === false) - Number(b.here === false) || a.gap - b.gap)[0];
   // (Round 9: never a goal only another place serves as Run Again's reason, which read as this run serving it, as
   // "Run Again / Contract: pass 5 ghosts on the Daily" after a Cup did. A contract on the Daily is the Daily's button,
   // said without the place its words already name; any other waits in the title's rooms.)
   if (near?.here === false) {
-    if (!near.toDaily) return { kind: 'again', text: 'Run Again', sub: null, aria: 'Run Again', goal: null };
+    if (!near.toDaily) return { kind: 'again', text: again, sub: null, aria: again, goal: null };
     const words = goalWords(near).replace(/ on the Daily\.$/, '.');
-    return { kind: 'daily', text: "Today's Daily", sub: words, aria: `Ride today's Daily. ${words}`, goal: said(near) };
+    return { kind: 'daily', text: tr('results.button.daily'), sub: words, aria: tr('results.aria.dailyWhy', { why: words }), goal: said(near) };
   }
-  if (near) return { kind: 'again', text: 'Run Again', sub: goalWords(near), aria: `Run Again. ${goalWords(near)}`, goal: said(near) };
-  return { kind: 'again', text: 'Run Again', sub: null, aria: 'Run Again', goal: null };
+  if (near) return { kind: 'again', text: again, sub: goalWords(near), aria: tr('results.aria.againWhy', { why: goalWords(near) }), goal: said(near) };
+  return { kind: 'again', text: again, sub: null, aria: again, goal: null };
 }
