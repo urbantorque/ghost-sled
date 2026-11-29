@@ -110,6 +110,8 @@
   display: grid;
   gap: var(--sp-4);
   align-content: start;
+  /* (No word alone on a last line in a sheet's rows and lines: round 10, the sizes lane.) */
+  text-wrap: pretty;
 }
 
 /* ---- a block in a room: its words on the left, its one action on the right ---- */
@@ -121,6 +123,7 @@
 }
 
 .gs9-block-h {
+  text-wrap: balance;
   font-size: var(--fs-l);
   font-weight: var(--fw-display);
   font-style: italic;

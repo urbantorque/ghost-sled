@@ -2396,23 +2396,24 @@
   z-index: 8;
 }
 
-/* On a screen held sideways they stand at the top of the column's side, over the sky above its card, so they never lie
-   over the place and its fact at the top of the other side (round 10, the sizes lane: "No ad right now" covered "Pip
-   Thistle beaten" at 907x510). */
+/* On a screen held sideways they stand at the foot of the place's side, on the snow under the rider, clear of the place
+   and its fact over them and of the column beside them (round 10, the sizes lane: at the top centre "No ad right now"
+   covered "Pip Thistle beaten" at 907x510; at the top of the column's side it covered the card at 800x450). */
 @media (min-aspect-ratio: 1/1) {
   .gs-notices.is-over-results {
-    left: auto;
-    right: var(--sr);
-    align-items: flex-end;
+    top: auto;
+    bottom: var(--sb);
+    left: var(--sl);
+    align-items: flex-start;
     max-width: min(440px, 44vw);
     transform: none;
   }
 
-  /* (A mirrored run's results change sides: the column, and its toasts with it.) */
+  /* (A mirrored run's results change sides: the place and the rider, and the toasts with them.) */
   .gs-ui:has(.gs9-results.is-flipped) > .gs-notices.is-over-results {
-    right: auto;
-    left: var(--sl);
-    align-items: flex-start;
+    left: auto;
+    right: var(--sr);
+    align-items: flex-end;
   }
 }
 

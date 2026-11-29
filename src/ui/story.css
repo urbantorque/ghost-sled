@@ -143,6 +143,9 @@
   font-size: var(--fs-l);
   font-weight: var(--fw-label);
   line-height: var(--lh-text);
+  /* (Two even lines, not a figure split from its word at the end of the first: "11 of / 12 down." at 907x510. Round 10,
+     the sizes lane.) */
+  text-wrap: balance;
 }
 
 .gs9-mo-fact.is-best {
@@ -174,6 +177,8 @@
   display: grid;
   gap: var(--sp-3);
   width: clamp(320px, 33vw, 440px);
+  /* (No word alone on a last line: round 10, the sizes lane.) */
+  text-wrap: pretty;
 }
 
 .gs9-got {
@@ -279,7 +284,8 @@
 .gs9-go {
   width: 100%;
   min-height: clamp(62px, 10vmin, 80px);
-  padding: 0 var(--sp-4) 0 var(--sp-5);
+  /* (Room above and below, so a reason in two lines never meets the pill's edge: round 10, the sizes lane.) */
+  padding: 6px var(--sp-4) 6px var(--sp-5);
   justify-content: flex-start;
   gap: 0.7em;
   font-size: var(--fs-xl);
@@ -309,6 +315,7 @@
 }
 
 .gs9-go-why {
+  text-wrap: balance;
   font-size: max(12px, 0.52em);
   font-style: normal;
   font-weight: var(--fw-label);

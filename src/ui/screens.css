@@ -522,7 +522,8 @@
 .gs9-ride {
   min-width: clamp(250px, 24vw, 340px);
   min-height: clamp(62px, 10.5vmin, 84px);
-  padding: 0 clamp(14px, 1.5vw, 22px) 0 clamp(20px, 2.2vw, 30px);
+  /* (Room above and below, so a reason in two lines never meets the pill's edge: round 10, the sizes lane.) */
+  padding: 6px clamp(14px, 1.5vw, 22px) 6px clamp(20px, 2.2vw, 30px);
   justify-content: flex-start;
   gap: 0.7em;
   font-size: var(--fs-xl);
@@ -949,6 +950,12 @@
     width: min(56vw, 600px);
   }
 
+  /* (The logo a step smaller, so the chips under it have air: at 907x510 its runner stood 10 px over them. Round 10,
+     the sizes lane.) */
+  .gs9-t > .gs-logo {
+    font-size: clamp(36px, 11vmin, 60px);
+  }
+
   .gs9-chip {
     min-height: 64px;
   }
@@ -964,16 +971,17 @@
 
 /* CrazyGames' smallest frames (800x450, 821x462): 420 to 440 px of column for the logo, two rows of chips, Ride, the
    hour, the quiet line and the doors. The logo and the chips' skies a step smaller and the gaps tighter, so the chips
-   never ride up over the logo (round 10, the sizes lane: at 800x450 they covered its lower half). */
+   never ride up over the logo, an iPhone's home bar inset (21 px) included (round 10, the sizes lane: at 800x450 they
+   covered its lower half). */
 @media (min-aspect-ratio: 1/1) and (max-height: 480px) {
   .gs9-t > .gs-logo {
-    font-size: clamp(34px, 9vmin, 48px);
+    font-size: clamp(32px, 8.5vmin, 46px);
   }
 
   .gs9-strip.is-many .gs9-chip,
   .gs9-strip.is-many .gs9-chip.is-sel {
-    min-height: 56px;
-    grid-template-rows: minmax(30px, 1fr) auto;
+    min-height: 52px;
+    grid-template-rows: minmax(26px, 1fr) auto;
   }
 
   .gs9-t-ride,
