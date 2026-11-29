@@ -1,9 +1,9 @@
 import './garage.css';
 import { btn, h, type Ctx, type Kid } from './dom';
-import { fmt } from './fmt';
 import { icon } from './icons';
 import { b9 } from './kit9';
 import { curly } from './words';
+import { tg } from './deck/garage';
 import type { GarageAct, GarageItemView, GarageShelfKey, GarageSledView, GarageView, GaragePieceShelf } from './garageview';
 
 // Round 9, the shop lane (G1): the garage's UI, over the place (render/garagescene.ts). Loaded on demand with the
@@ -29,30 +29,17 @@ import type { GarageAct, GarageItemView, GarageShelfKey, GarageSledView, GarageV
 // door that opened it (menus.ts). Reduced motion: no slide (every duration a token that is zero under it), the place's
 // camera cuts.
 
-const SHELVES: ReadonlyArray<{ key: GarageShelfKey; label: string }> = [
-  { key: 'sled', label: 'Sled' },
-  { key: 'hat', label: 'Hats' },
-  { key: 'scarf', label: 'Scarves' },
-  { key: 'trail', label: 'Trails' },
-  { key: 'finish', label: 'Finishes' },
-  { key: 'sound', label: 'Sounds' },
-];
+// Round 10 (W1, W2): every word from the deck (deck/garage.ts).
+const SHELVES: ReadonlyArray<{ key: GarageShelfKey; label: string }> = (['sled', 'hat', 'scarf', 'trail', 'finish', 'sound'] as const).map((key) => ({ key, label: tg(`garage.shelf.${key}`) }));
 
 /** What the shelf's pieces are for, in one line under the card (a look only, never an edge). */
-const NOTE: Record<GarageShelfKey, string> = {
-  sled: 'Each sled rides its own way. Its track only changes how it looks.',
-  hat: 'From behind first, as on the run. Pick it again to see its front.',
-  scarf: 'Your scarf stays vermillion, so you always know which rider is you.',
-  trail: 'What your sled leaves in the air behind it. A look only.',
-  finish: 'Every sled rides the same in any finish.',
-  sound: 'How your own runners sound. Cues that tell you something never change.',
-};
+const NOTE = (k: GarageShelfKey): string => tg(`garage.note.${k}`);
 
 /** The children worth appending (a null is a part left out). */
 const kids = (...xs: Kid[]): Array<Node | string> => xs.filter((x): x is Node | string => x !== null && x !== undefined && x !== false);
 
 /** A tile's state in words (a price is said with its word instead). */
-const STATE_WORD: Record<GarageItemView['state'], string> = { on: 'Wearing', owned: 'Yours', buy: '', short: '', found: 'Earned in play', later: 'In its month' };
+const STATE_WORD: Record<GarageItemView['state'], string> = { on: tg('garage.state.on'), owned: tg('garage.state.owned'), buy: '', short: '', found: tg('garage.state.found'), later: tg('garage.state.later') };
 
 /** A piece's, a sled's or a town's name: never translated (the game's names, as U4 marks them). */
 const noTr = <T extends HTMLElement>(el: T): T => {
@@ -61,7 +48,7 @@ const noTr = <T extends HTMLElement>(el: T): T => {
 };
 
 /** The gifts as the results draw them: the glyph and the figure with its word, in marigold. */
-const gifts = (n: number, cls = ''): HTMLElement => h('span', `gs-gar-gifts${cls ? ` ${cls}` : ''}`, icon('gift'), `${fmt(n)} gifts`);
+const gifts = (n: number, cls = ''): HTMLElement => h('span', `gs-gar-gifts${cls ? ` ${cls}` : ''}`, icon('gift'), tg('garage.gifts', { n }));
 
 export class GarageUI {
   readonly el: HTMLElement;
@@ -85,24 +72,24 @@ export class GarageUI {
     private readonly ctx: Ctx,
     private readonly act: (a: GarageAct) => void,
   ) {
-    this.heading = h('h2', 'gs9-sheet-h gs-gar-title', 'Garage');
+    this.heading = h('h2', 'gs9-sheet-h gs-gar-title', tg('garage.title'));
     this.heading.id = 'gs-gar-title';
     this.heading.tabIndex = -1;
-    const close = b9(ctx, 'quiet', 'Close', { icon: 'close', fk: 'close-garage', sound: 'back', cls: 'gs-gar-close', onClick: () => this.act({ kind: 'close' }) });
+    const close = b9(ctx, 'quiet', tg('garage.close'), { icon: 'close', fk: 'close-garage', sound: 'back', cls: 'gs-gar-close', onClick: () => this.act({ kind: 'close' }) });
     const head = h('header', 'gs9-sheet-head gs-gar-head', this.heading, close);
     this.wallet = h('p', 'gs-gar-wallet');
-    this.rowBtn = b9(ctx, 'secondary', 'Lantern Row', { icon: 'lantern', fk: 'g-rafters', cls: 'gs9-b-s gs-gar-rafters', onClick: () => this.toggleRafters() });
+    this.rowBtn = b9(ctx, 'secondary', tg('garage.rafters'), { icon: 'lantern', fk: 'g-rafters', cls: 'gs9-b-s gs-gar-rafters', onClick: () => this.toggleRafters() });
     const bar = h('div', 'gs-gar-bar', this.wallet, this.rowBtn);
     this.tabs = h('div', 'gs-gar-tabs');
     this.tabs.setAttribute('role', 'tablist');
-    this.tabs.setAttribute('aria-label', 'Shelves');
+    this.tabs.setAttribute('aria-label', tg('garage.tabs'));
     this.tabs.addEventListener('keydown', (e) => this.tabKeys(e));
     this.card = h('section', 'gs-gar-card');
     this.card.id = 'gs-gar-panel';
     this.card.setAttribute('role', 'tabpanel');
     this.strip = h('div', 'gs-gar-strip');
     this.strip.setAttribute('role', 'group');
-    this.strip.setAttribute('aria-label', 'Pieces on this shelf');
+    this.strip.setAttribute('aria-label', tg('garage.strip'));
     this.live = h('p', 'gs9-sr');
     this.live.setAttribute('aria-live', 'polite');
     // (From the logo's side, as every room and sheet comes: the place keeps the rider right of it. The family test found
@@ -155,7 +142,7 @@ export class GarageUI {
       this.shelf = v.focus.shelf;
       this.pick[v.focus.shelf] = v.focus.id;
     }
-    this.wallet.replaceChildren(gifts(v.wallet), h('span', 'gs-gar-wallet-w', ' to spend'));
+    this.wallet.replaceChildren(gifts(v.wallet), h('span', 'gs-gar-wallet-w', tg('garage.toSpend')));
     const fk = document.activeElement instanceof HTMLElement && this.el.contains(document.activeElement) ? document.activeElement.dataset.fk : undefined;
     this.render();
     if (fk) this.el.querySelector<HTMLElement>(`[data-fk="${CSS.escape(fk)}"]`)?.focus({ preventScroll: true });
@@ -274,26 +261,26 @@ export class GarageUI {
 
   /** What a piece still waits on, said with its figure's word: "80 gifts, 30 more to go". */
   private short(price: number, wallet: number): HTMLElement {
-    return h('p', 'gs-gar-state', gifts(price), h('span', 'gs-gar-dim', `, ${fmt(Math.max(0, price - wallet))} more to go`));
+    return h('p', 'gs-gar-state', gifts(price), h('span', 'gs-gar-dim', tg('garage.moreToGo', { n: Math.max(0, price - wallet) })));
   }
 
   /** The card's one action for a piece: Buy (the primary) or Confirm, Wear, what it is now, or what it waits on. */
   private action(shelf: GaragePieceShelf, it: { id: string; name: string; price: number; state: GarageItemView['state'] }, wallet: number): HTMLElement {
     const key = `${shelf}:${it.id}`;
-    if (it.state === 'on') return h('p', 'gs-gar-state is-on', icon('check'), shelf === 'sled' ? 'Your sled' : shelf === 'sound' || shelf === 'finish' || shelf === 'trail' || shelf === 'ornament' ? 'On your sled' : 'Wearing it');
-    if (it.state === 'owned') return b9(this.ctx, 'secondary', shelf === 'sled' ? 'Ride This Sled' : 'Wear It', { fk: 'g-act', sound: 'confirm', cls: 'gs-gar-act', onClick: () => this.act(shelf === 'sled' ? { kind: 'ride', sled: Number(it.id) } : { kind: 'wear', shelf, id: it.id }) });
+    if (it.state === 'on') return h('p', 'gs-gar-state is-on', icon('check'), tg(shelf === 'sled' ? 'garage.yourSled' : shelf === 'sound' || shelf === 'finish' || shelf === 'trail' || shelf === 'ornament' ? 'garage.onSled' : 'garage.wearing'));
+    if (it.state === 'owned') return b9(this.ctx, 'secondary', tg(shelf === 'sled' ? 'garage.button.ride' : 'garage.wear'), { fk: 'g-act', sound: 'confirm', cls: 'gs-gar-act', onClick: () => this.act(shelf === 'sled' ? { kind: 'ride', sled: Number(it.id) } : { kind: 'wear', shelf, id: it.id }) });
     if (it.state === 'buy') {
       const armed = this.armed === key;
-      return b9(this.ctx, 'primary', armed ? `Confirm ${fmt(it.price)} Gifts` : `Buy for ${fmt(it.price)} Gifts`, { fk: 'g-act', sound: armed ? 'confirm' : 'tap', cls: 'gs-gar-act', onClick: () => this.spend(key, () => this.act({ kind: 'buy', shelf, id: it.id })) });
+      return b9(this.ctx, 'primary', tg(armed ? 'garage.confirm' : 'garage.buy', { n: it.price }), { fk: 'g-act', sound: armed ? 'confirm' : 'tap', cls: 'gs-gar-act', onClick: () => this.spend(key, () => this.act({ kind: 'buy', shelf, id: it.id })) });
     }
     if (it.state === 'short') return this.short(it.price, wallet);
-    if (it.state === 'later') return h('p', 'gs-gar-state', 'On sale in its month');
-    return h('p', 'gs-gar-state', icon('book'), 'Never sold: earned in play');
+    if (it.state === 'later') return h('p', 'gs-gar-state', tg('garage.onSale'));
+    return h('p', 'gs-gar-state', icon('book'), tg('garage.neverSold'));
   }
 
   private renderShelf(v: GarageView, k: Exclude<GarageShelfKey, 'sled'>): void {
     const it = this.itemPicked(v, k);
-    const listen = k === 'sound' && it ? b9(this.ctx, 'quiet', 'Listen', { icon: 'speaker', fk: 'g-listen', onClick: () => this.act({ kind: 'listen', id: it.id }) }) : null;
+    const listen = k === 'sound' && it ? b9(this.ctx, 'quiet', tg('garage.listen'), { icon: 'speaker', fk: 'g-listen', onClick: () => this.act({ kind: 'listen', id: it.id }) }) : null;
     this.card.replaceChildren(...kids(
       ...(it
         ? [
@@ -303,13 +290,14 @@ export class GarageUI {
             h('div', 'gs-gar-acts', this.action(k, it, v.wallet), listen),
           ]
         : []),
-      h('p', 'gs-gar-note', NOTE[k]),
+      h('p', 'gs-gar-note', NOTE(k)),
     ));
     this.strip.replaceChildren(...v.shelves[k].map((p) => this.tile(k, p, p.id === it?.id)));
   }
 
   private tile(k: GarageShelfKey, p: { id: string; name: string; price: number; state: GarageItemView['state']; isNew?: boolean }, on: boolean): HTMLElement {
-    const word = p.state === 'buy' || p.state === 'short' ? `${fmt(p.price)} gifts` : k === 'sled' && p.state === 'on' ? 'Your sled' : STATE_WORD[p.state];
+    // (A trail, a paint or a sound is on your sled, not worn: the tile says what the card says.)
+    const word = p.state === 'buy' || p.state === 'short' ? tg('garage.gifts', { n: p.price }) : k === 'sled' && p.state === 'on' ? tg('garage.yourSled') : p.state === 'on' && k !== 'hat' && k !== 'scarf' ? tg('garage.state.onSled') : STATE_WORD[p.state];
     const b = btn(this.ctx, {
       // (The picked tile is is-picked: is-on is the state of a piece worn, and the two read as one.)
       cls: `gs-gar-tile${on ? ' is-picked' : ''} is-${p.state}`,
@@ -319,11 +307,11 @@ export class GarageUI {
         this.disarm();
         this.render();
         this.act({ kind: 'try', shelf: k, id: p.id });
-        this.live.textContent = `${curly(p.name)}, on in the garage`;
+        this.live.textContent = tg('garage.tried', { name: curly(p.name) });
       },
     });
     const glyph = p.state === 'buy' || p.state === 'short' ? icon('gift') : p.state === 'on' ? icon('check') : null;
-    b.append(...kids(noTr(h('span', 'gs-gar-tile-name', curly(p.name))), h('span', 'gs-gar-tile-state', glyph, word), p.isNew ? h('span', 'gs9-tag gs-gar-new', 'New') : null));
+    b.append(...kids(noTr(h('span', 'gs-gar-tile-name', curly(p.name))), h('span', 'gs-gar-tile-state', glyph, word), p.isNew ? h('span', 'gs9-tag gs-gar-new', tg('garage.new')) : null));
     b.setAttribute('aria-pressed', String(on));
     return b;
   }
@@ -340,16 +328,16 @@ export class GarageUI {
         const key = `fit:${s.id}:${i}`;
         const what =
           t.state === 'fitted'
-            ? h('span', 'gs-gar-tier-state is-fitted', icon('check'), 'Fitted')
+            ? h('span', 'gs-gar-tier-state is-fitted', icon('check'), tg('garage.fitted'))
             : t.state === 'later'
-              ? h('span', 'gs-gar-tier-state', `Opens after the ${s.tiers[i - 1]?.name.toLowerCase() ?? 'one before'}`)
+              ? h('span', 'gs-gar-tier-state', s.tiers[i - 1] ? tg('garage.after', { part: s.tiers[i - 1].name.toLowerCase() }) : tg('garage.afterFirst'))
               : !owned
-                ? h('span', 'gs-gar-tier-state', 'Once the sled is yours')
+                ? h('span', 'gs-gar-tier-state', tg('garage.once'))
                 : t.state === 'ride'
-                  ? h('span', 'gs-gar-tier-state', `Ride ${fmt(t.linesToGo)} more ${t.linesToGo === 1 ? 'stage' : 'stages'} on it`)
+                  ? h('span', 'gs-gar-tier-state', tg('garage.rideMore', { n: t.linesToGo }))
                   : t.state === 'short'
-                    ? h('span', 'gs-gar-tier-state', gifts(t.price), h('span', 'gs-gar-dim', `, ${fmt(Math.max(0, t.price - v.wallet))} more to go`))
-                    : b9(this.ctx, 'primary', this.armed === key ? `Confirm ${fmt(t.price)} Gifts` : `Fit for ${fmt(t.price)} Gifts`, { fk: 'g-act', cls: 'gs9-b-s gs-gar-fit', onClick: () => this.spend(key, () => this.act({ kind: 'fit', sled: s.id })) });
+                    ? h('span', 'gs-gar-tier-state', gifts(t.price), h('span', 'gs-gar-dim', tg('garage.moreToGo', { n: Math.max(0, t.price - v.wallet) })))
+                    : b9(this.ctx, 'primary', tg(this.armed === key ? 'garage.confirm' : 'garage.fit', { n: t.price }), { fk: 'g-act', cls: 'gs9-b-s gs-gar-fit', onClick: () => this.spend(key, () => this.act({ kind: 'fit', sled: s.id })) });
         return h('li', `gs-gar-tier is-${t.state}${t.state === 'open' && owned ? ' is-next' : ''}`, h('span', 'gs-gar-tier-name', t.name), h('span', 'gs-gar-tier-what', curly(t.what)), what);
       }),
     );
@@ -358,7 +346,7 @@ export class GarageUI {
       ? h(
           'section',
           'gs-gar-orns',
-          h('h4', 'gs9-cap gs-gar-sub', 'On the Post'),
+          h('h4', 'gs9-cap gs-gar-sub', tg('garage.post.head')),
           h(
             'div',
             'gs-gar-orn-row',
@@ -375,7 +363,7 @@ export class GarageUI {
                 },
               });
               b.title = curly(o.state === 'found' ? `${o.name}: ${o.from}` : o.blurb);
-              if (o.state === 'found' || o.state === 'later') b.setAttribute('aria-label', curly(`${o.name}, ${o.state === 'found' ? o.from : 'on sale in its month'}`));
+              if (o.state === 'found' || o.state === 'later') b.setAttribute('aria-label', curly(o.state === 'found' ? `${o.name}, ${o.from}` : tg('garage.postLater', { name: o.name })));
               b.setAttribute('aria-pressed', String(o.state === 'on'));
               return b;
             }),
@@ -387,12 +375,12 @@ export class GarageUI {
       h('p', 'gs-gar-blurb', curly(s.trait)),
       s.from ? h('p', 'gs-gar-from', curly(s.from)) : null,
       h('div', 'gs-gar-acts', this.action('sled', sledItem, v.wallet)),
-      h('div', 'gs-gar-sig', h('p', 'gs-gar-sig-line', h('strong', '', curly(s.signature)), curly(`: ${s.signatureHow}`)), b9(this.ctx, 'quiet', 'Watch', { icon: 'play', fk: 'g-watch', cls: 'gs9-b-s', onClick: () => this.act({ kind: 'watch', sled: s.id }) })),
-      h('h4', 'gs9-cap gs-gar-sub', 'Its Track'),
-      owned ? h('p', 'gs-gar-from', `${fmt(s.lines)} ${s.lines === 1 ? 'stage' : 'stages'} ridden on this sled. Each part opens once you have ridden enough of them; then you fit it for gifts.`) : null,
+      h('div', 'gs-gar-sig', h('p', 'gs-gar-sig-line', h('strong', '', curly(s.signature)), curly(`: ${s.signatureHow}`)), b9(this.ctx, 'quiet', tg('garage.watch'), { icon: 'play', fk: 'g-watch', cls: 'gs9-b-s', onClick: () => this.act({ kind: 'watch', sled: s.id }) })),
+      h('h4', 'gs9-cap gs-gar-sub', tg('garage.parts')),
+      owned ? h('p', 'gs-gar-from', tg('garage.partsHow', { n: s.lines })) : null,
       tiers,
       ornaments,
-      h('p', 'gs-gar-note', NOTE.sled),
+      h('p', 'gs-gar-note', NOTE('sled')),
     ));
     this.strip.replaceChildren(...v.sleds.map((x) => this.tile('sled', { id: String(x.id), name: x.name, price: x.price, state: x.state }, x.id === s.id)));
   }
@@ -400,8 +388,8 @@ export class GarageUI {
   private renderLanterns(v: GarageView): void {
     const towns = v.lanterns;
     this.card.replaceChildren(...kids(
-      h('h3', 'gs-gar-name', 'The Lantern Row'),
-      h('p', 'gs-gar-blurb', 'Lanterns you light hang over the finish town, and here in the rafters.'),
+      h('h3', 'gs-gar-name', tg('garage.towns.head')),
+      h('p', 'gs-gar-blurb', tg('garage.towns.line')),
       towns.length
         ? h(
             'ul',
@@ -411,13 +399,13 @@ export class GarageUI {
               const key = `light:${t.mountain}`;
               const act = n
                 ? n.affordable
-                  ? b9(this.ctx, 'secondary', this.armed === key ? `Confirm ${fmt(n.price)} Gifts` : `Light One for ${fmt(n.price)} Gifts`, { icon: 'lantern', fk: `g-light-${t.mountain}`, cls: 'gs9-b-s', onClick: () => this.spend(key, () => this.act({ kind: 'light', town: n.id })) })
-                  : h('span', 'gs-gar-tier-state', 'The next ', gifts(n.price), h('span', 'gs-gar-dim', `, ${fmt(Math.max(0, n.price - v.wallet))} more to go`))
-                : h('span', 'gs-gar-tier-state is-fitted', icon('check'), 'Every lantern lit');
-              return h('li', 'gs-gar-town', noTr(h('span', 'gs-gar-town-name', curly(t.town.charAt(0).toUpperCase() + t.town.slice(1)))), h('span', 'gs-gar-town-lit', `${fmt(t.lit)} of ${fmt(t.of)} lit`), act);
+                  ? b9(this.ctx, 'secondary', tg(this.armed === key ? 'garage.confirm' : 'garage.towns.light', { n: n.price }), { icon: 'lantern', fk: `g-light-${t.mountain}`, cls: 'gs9-b-s', onClick: () => this.spend(key, () => this.act({ kind: 'light', town: n.id })) })
+                  : h('span', 'gs-gar-tier-state', tg('garage.towns.next'), gifts(n.price), h('span', 'gs-gar-dim', tg('garage.moreToGo', { n: Math.max(0, n.price - v.wallet) })))
+                : h('span', 'gs-gar-tier-state is-fitted', icon('check'), tg('garage.towns.all'));
+              return h('li', 'gs-gar-town', noTr(h('span', 'gs-gar-town-name', curly(t.town.charAt(0).toUpperCase() + t.town.slice(1)))), h('span', 'gs-gar-town-lit', tg('garage.towns.lit', { lit: t.lit, of: t.of })), act);
             }),
           )
-        : h('p', 'gs-gar-note', 'Open a mountain to light its finish town.'),
+        : h('p', 'gs-gar-note', tg('garage.towns.none')),
     ));
     this.strip.replaceChildren();
   }

@@ -122,7 +122,8 @@ describe('the highlight reel', () => {
     const leap = shots.find((s) => s.kind === 'leap');
     if (scan.leaps.length) {
       expect(leap).toBeDefined();
-      expect(reelCard(leap!)).toMatch(/^Best leap, \d+\.\d s$/);
+      // (Round 10, W2: "jump", the word a 12-year-old uses, and the figure joined to its unit by a non-breaking space.)
+      expect(reelCard(leap!)).toMatch(/^Best jump, \d+\.\d s$/);
     }
     const pass = shots.find((s) => s.kind === 'pass');
     if (pass) {

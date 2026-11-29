@@ -4,6 +4,8 @@ import { MOUNTAINS, type MountainDef } from '../sim/mountains';
 import type { FieldPick } from './field';
 import type { PoolGhostData } from './ghostdata';
 import { type Standing, aheadOf, clock, marginPhrase } from './standing';
+import { tt } from '../ui/deck/title';
+import { tw } from '../ui/deck/twelve';
 // (Round 10, the load lane: the times below are read from the pools' index, every rider without the record, not the
 // eight pool files: those are a chunk each now, fetched for a run (pools.ts). Round 9's new mountains are in it for
 // the album's rival stickers there, riderTimeOn; none of The Twelve calls one home.)
@@ -132,11 +134,10 @@ export function mountainOpen(d: { ghostsPassed: number; twelve?: TwelveSave; ran
 export function lockText(d: { ghostsPassed: number; twelve?: TwelveSave }, m: Pick<MountainDef, 'unlockGhosts' | 'finale'>): string {
   if (mountainOpen(d, m)) return '';
   if (m.finale) {
-    const left = TWELVE_GATE - gateCount(d.twelve);
-    return `Beat ${left} more of The Twelve to unlock`;
+    return tt('title.lock.twelve', { n: TWELVE_GATE - gateCount(d.twelve) });
   }
-  const left = m.unlockGhosts - d.ghostsPassed;
-  return `Pass ${left} more ${left === 1 ? 'ghost' : 'ghosts'} to unlock`;
+  // (ui/title.ts reads these words back for the quiet line: the deck's title.lock entries.)
+  return tt('title.lock.ghosts', { n: m.unlockGhosts - d.ghostsPassed });
 }
 
 /** What rides next in the campaign. */
@@ -276,18 +277,18 @@ export function duelStartLine(duel: Duel, them: Standing | null): { text: string
 /** How the ladder stands, in a sentence: "3 of 12 beaten", "The Twelve are beaten". */
 export function tallyLine(t: TwelveSave | undefined): string {
   const n = t?.beaten.length ?? 0;
-  if (t?.crowned) return 'You hold the crown';
-  return n >= TWELVE.length ? 'The Twelve are beaten' : `${n} of ${TWELVE.length} beaten`;
+  if (t?.crowned) return tw('twelve.tally.crowned');
+  return n >= TWELVE.length ? tw('twelve.tally.all') : tw('twelve.tally', { n, of: TWELVE.length });
 }
 
 /** What is left before the King, for the card's hook ("3 more and the King rides"). */
 export function gateLine(t: TwelveSave | undefined, ridden = false): string | null {
   const left = TWELVE_GATE - gateCount(t);
-  if (left <= 0) return hasBeaten(t, KING.key) ? null : `${KING.name} waits on ${mountainName(KING.home)}`;
+  if (left <= 0) return hasBeaten(t, KING.key) ? null : tw('twelve.hook.waits', { name: KING.name, mountain: mountainName(KING.home) });
   // (Round 9: Lanternfall already open to ride by its Almanac page, what the eleven open is the King's duel, so the line
   // names him; "1 more opens Lanternfall" sat under a Lanternfall chip drawn open.)
-  if (ridden) return `${left} more before ${KING.name}`;
-  return `${left} more ${left === 1 ? 'opens' : 'open'} ${mountainName(KING.home)}`;
+  if (ridden) return tw('twelve.hook.before', { n: left, name: KING.name });
+  return tw('twelve.hook.open', { n: left, mountain: mountainName(KING.home) });
 }
 
 /** The results' line for a duel: who fell and what that leaves, or how close it was. */

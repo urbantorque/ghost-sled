@@ -10,6 +10,7 @@ import { SettingsPanel } from './settings';
 import { hatArt, paintArt, scarfArt, soundArt, trailArt } from './garageart';
 import type { GarageAct, GarageView } from './garageview';
 import type { GarageUI } from './garage';
+import { tp } from './deck/pause';
 
 // The pause card (Resume, the run's missions, Settings, Photo, Home), Settings, the books and the garage's layer.
 // Round 9 (U4): the pause card, Settings and the books are sheets in the round's language (kit9.ts), each in a layer
@@ -28,8 +29,9 @@ import type { GarageUI } from './garage';
 function closeWords(sheet: HTMLElement, back: boolean): void {
   const x = sheet.querySelector<HTMLElement>('.gs9-sheet-head [data-fk^="close-"]');
   const t = x?.querySelector('.gs9-b-t');
-  if (!x || !t || t.textContent === (back ? 'Back' : 'Close')) return;
-  t.textContent = back ? 'Back' : 'Close';
+  const w = tp(back ? 'pause.back' : 'pause.close');
+  if (!x || !t || t.textContent === w) return;
+  t.textContent = w;
   x.querySelector('.gs9-i')?.replaceWith(ico9(back ? 'back' : 'close'));
 }
 
@@ -283,7 +285,7 @@ export class Menus {
     // (The way back, in the keys' words and in the pad's: the UI root shows the one in use, .gs-pad-mode.)
     const keys = h('span', 'gs-kbd-only', h('span', 'gs-key-keys', kbd('P')), h('span', 'gs-key-pad', kbd('Start', 'gs-pad-start')));
     keys.setAttribute('aria-hidden', 'true');
-    this.resumeBtn = b9(ctx, 'primary', ['Resume', keys], {
+    this.resumeBtn = b9(ctx, 'primary', [tp('pause.resume'), keys], {
       icon: 'play',
       sound: 'confirm',
       fk: 'resume',
@@ -295,7 +297,7 @@ export class Menus {
     this.resumeBtn.setAttribute('aria-keyshortcuts', 'P');
     // Home throws the run away (no results, missions or rewards), so it is two taps like Buy: the first
     // arms it for a few seconds, the second quits.
-    const home = b9(ctx, 'quiet', 'Home', {
+    const home = b9(ctx, 'quiet', tp('pause.home'), {
       icon: 'back',
       sound: 'back',
       fk: 'p-home',
@@ -308,23 +310,23 @@ export class Menus {
           return;
         }
         const label = home.querySelector('.gs9-b-t');
-        if (label) label.textContent = 'Quit Run?';
+        if (label) label.textContent = tp('pause.quit');
         home.classList.add('is-armed');
-        home.setAttribute('aria-label', 'Quit Run? Press again to leave without results');
+        home.setAttribute('aria-label', tp('pause.quitAria'));
         this.homeArmed = window.setTimeout(() => this.disarmHome(), 3000);
       },
     });
     this.homeBtn = home;
-    const title = h('h2', 'gs9-pause-h', 'Paused');
+    const title = h('h2', 'gs9-pause-h', tp('pause.title'));
     title.id = 'gs9-pause-t';
     title.tabIndex = -1;
     // Under the word, what the run is working toward: each mission's live progress, Done once it popped.
     this.pauseMis = h('section', 'gs9-pause-mis');
     this.pauseMis.setAttribute('aria-labelledby', 'gs9-pause-mis-h');
     this.pauseMis.hidden = true;
-    this.pauseSettings = b9(ctx, 'secondary', 'Settings', { icon: 'gear', fk: 'p-settings', onClick: () => (this.lastSettings ? this.showSettings(this.lastSettings) : undefined) });
+    this.pauseSettings = b9(ctx, 'secondary', tp('pause.settings'), { icon: 'gear', fk: 'p-settings', onClick: () => (this.lastSettings ? this.showSettings(this.lastSettings) : undefined) });
     // Round 8 (the photo lane): photo mode holds the run where it stopped and hands the lens to the player.
-    const photo = hd.onPhoto ? b9(ctx, 'secondary', 'Photo', { icon: 'camera', fk: 'p-photo', onClick: () => hd.onPhoto?.() }) : null;
+    const photo = hd.onPhoto ? b9(ctx, 'secondary', tp('pause.photo'), { icon: 'camera', fk: 'p-photo', onClick: () => hd.onPhoto?.() }) : null;
     const card = h('section', 'gs9-sheet is-fit gs9-pause', h('header', 'gs9-sheet-head', title), h('div', 'gs9-sheet-body', this.pauseMis, this.resumeBtn, h('div', 'gs9-pause-acts', this.pauseSettings, photo, home)));
     card.setAttribute('role', 'dialog');
     card.setAttribute('aria-modal', 'true');
@@ -346,7 +348,7 @@ export class Menus {
     // Settings (round 9, U4): a sheet from the logo's side (the bottom on a phone), as a room is: Close from the title's
     // door, Back over the pause card.
     this.sheetPanel = new SettingsPanel(ctx, hd);
-    const sf = sheetFrame(ctx, { cls: 'gs9-settings', title: 'Settings', close: 'Close', closeIcon: 'close', fk: 'close-settings', onClose: () => this.closeSheet(this.settings) });
+    const sf = sheetFrame(ctx, { cls: 'gs9-settings', title: tp('pause.settings'), close: tp('pause.close'), closeIcon: 'close', fk: 'close-settings', onClose: () => this.closeSheet(this.settings) });
     sf.body.append(this.sheetPanel.el);
     this.settingsSheet = sf.el;
     const setWrap = h('div', 'gs9-layer', sf.el);
@@ -354,7 +356,7 @@ export class Menus {
     parent.append(setWrap);
 
     // The books (round 8; round 9, U4: a sheet over the Progress room, with Back, its builders loaded on demand).
-    const bf = sheetFrame(ctx, { cls: 'gs9-books', title: 'Almanac', close: 'Back', closeIcon: 'back', fk: 'close-books', onClose: () => this.closeSheet(this.books) });
+    const bf = sheetFrame(ctx, { cls: 'gs9-books', title: '', close: tp('pause.back'), closeIcon: 'back', fk: 'close-books', onClose: () => this.closeSheet(this.books) });
     this.booksSheet = bf.el;
     this.booksBody = bf.body;
     const booksWrap = h('div', 'gs9-layer', bf.el);
@@ -412,7 +414,7 @@ export class Menus {
   private sheetHead(title: string, id: string, onClose: () => void, extra: HTMLElement | null): HTMLElement {
     const t = h('h2', 'gs-sheet-title', title);
     t.id = id;
-    const close = btn(this.ctx, { cls: 'gs-btn-soft gs-btn-round', icon: 'back', aria: 'Close', sound: 'back', fk: `close-${id}`, onClick: onClose });
+    const close = btn(this.ctx, { cls: 'gs-btn-soft gs-btn-round', icon: 'back', aria: tp('pause.close'), sound: 'back', fk: `close-${id}`, onClick: onClose });
     return h('div', 'gs-sheet-head', close, t, extra);
   }
 
@@ -463,12 +465,12 @@ export class Menus {
     this.pauseMis.replaceChildren();
     if (list.length > 0) {
       // (Each as the Progress room says it: its words, a check once done, and "270 of 800".)
-      const head = h('h3', 'gs9-cap', 'This Run’s Missions');
+      const head = h('h3', 'gs9-cap', tp('pause.missions.head'));
       head.id = 'gs9-pause-mis-h';
       const ul = h('ul', 'gs9-list');
       for (const mv of list) {
         const [v, t] = progFigures(Math.min(mv.progress, mv.target), mv.target, mv.dp);
-        ul.append(h('li', `gs9-row${mv.done ? ' is-done' : ''}`, h('span', 'gs9-row-t', h('span', 'gs9-check', mv.done ? ico9('check') : null), mv.text), h('span', 'gs9-row-v gs9-num', mv.done ? 'Done' : `${v} of ${t}`)));
+        ul.append(h('li', `gs9-row${mv.done ? ' is-done' : ''}`, h('span', 'gs9-row-t', h('span', 'gs9-check', mv.done ? ico9('check') : null), mv.text), h('span', 'gs9-row-v gs9-num', mv.done ? tp('pause.done') : tp('pause.of', { v, t }))));
       }
       this.pauseMis.append(head, ul);
     }
@@ -484,7 +486,7 @@ export class Menus {
     window.clearTimeout(this.homeArmed);
     this.homeArmed = 0;
     const label = this.homeBtn.querySelector('.gs9-b-t');
-    if (label) label.textContent = 'Home';
+    if (label) label.textContent = tp('pause.home');
     this.homeBtn.classList.remove('is-armed');
     this.homeBtn.removeAttribute('aria-label');
   }
@@ -1038,7 +1040,7 @@ export class Menus {
       const tab = this.booksTab;
       const a = this.lastAlmanac;
       const al = this.lastAlbum;
-      const name = tab === 'almanac' ? 'Almanac' : 'Spirit Album';
+      const name = tab === 'almanac' ? bk.tb('books.almanac.title') : bk.tb('books.album.title');
       const head = this.booksSheet.querySelector<HTMLElement>('.gs9-sheet-h');
       if (head) head.textContent = name;
       this.booksSheet.setAttribute('aria-label', name);
@@ -1067,9 +1069,9 @@ export class Menus {
     const sec = this.lastAlbum?.sections.find((s) => s.id === id);
     if (!sec || this.bookPage) return;
     let shut = (): void => {};
-    const v = sheetFrame(this.ctx, { cls: 'gs9-books is-page', title: sec.name, close: 'Back', closeIcon: 'back', fk: 'close-page', onClose: () => shut() });
+    const v = sheetFrame(this.ctx, { cls: 'gs9-books is-page', title: sec.name, close: bk.tb('books.album.back'), closeIcon: 'back', fk: 'close-page', onClose: () => shut() });
     v.el.querySelector('.gs9-sheet-h')?.setAttribute('translate', 'no');
-    v.body.append(bk.albumPage(sec));
+    v.body.append(bk.albumPage(sec, this.lastAlbum?.reach));
     this.books.el.append(v.el);
     this.booksSheet.classList.add('is-covered');
     shut = openSheet(v.el, from, [this.booksSheet], () => {

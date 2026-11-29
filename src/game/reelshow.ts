@@ -11,7 +11,8 @@ import { resetCine } from '../render/cine';
 import { ReelUi } from '../ui/reelui';
 import { reelCard, reelKicker } from '../ui/reelcopy';
 import { clipCut } from './clip';
-import type { ClipLook } from './cliptake';
+import type { ClipLook } from './cliptake';
+import { tl } from '../ui/deck/reel';
 
 // The reel as it plays (round 7): this file, the reel's lenses and its cards are one lazy chunk, loaded
 // the first time a player asks to watch a run. It scans the record a slice a frame under an opening
@@ -141,7 +142,7 @@ export class ReelShow {
       sound: host.click,
       recording: !!host.clip,
     });
-    this.ui.say(host.clip ? 'Your run, as a clip' : 'Your run, directed', host.clip ? 'Cutting the clip…' : 'Cutting the reel…');
+    this.ui.say(tl(host.clip ? 'reel.titleClip' : 'reel.title'), tl(host.clip ? 'reel.cuttingClip' : 'reel.cutting'));
     this.ui.cut(true);
     host.world.beginRun(this.player.view, host.record.chaos.event, host.record.sled);
     host.world.lens = this.cam.frame;

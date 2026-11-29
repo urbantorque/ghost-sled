@@ -2,6 +2,7 @@ import type { ChaosEvent, Mood } from '../sim/chaos';
 import type { CrashCause } from '../sim/sim';
 import type { InputMode, TouchVisual } from '../game/input';
 import type { Beat } from '../game/beats';
+import type { Reach } from '../game/reached';
 
 // The contract between the game layer (src/game) and the DOM overlay (src/ui). The game owns all
 // state and calls these methods; the UI owns presentation only and reports intent via handlers.
@@ -220,6 +221,9 @@ export interface TitleModel {
   missions: MissionView[];
   inputMode: InputMode;
   firstVisit: boolean;
+  /** Round 10 (W3, game/reached.ts): the systems the title and its rooms may name yet, and the run it belongs to.
+   *  Absent names everything (a model from before round 10). */
+  reach?: Reach;
   /** The saved master volume, so the first-visit Mute toggle starts in the right state. */
   master?: number;
   /** Ghosts passed across all runs (the selected mountain card shows it). */
@@ -813,6 +817,8 @@ export interface AlmanacModel {
   /** Round 8, the modes lane: what the opened pages let you ride from here (only on the title): the Long Night (its
    *  legs and your deepest night in words) and the mirrors open, by mountain id. */
   modes?: { night: { legs: number; best: string | null } | null; mirrors: string[]; trial?: { name: string; rule: string } | null };
+  /** Round 10 (W3, game/reached.ts): what the book may name yet. Absent names everything. */
+  reach?: Reach;
 }
 
 /** The Spirit Album's screen: each mountain's stickers and the rest, held or a silhouette with where to find it. */
@@ -820,4 +826,6 @@ export interface AlbumModel {
   got: number;
   of: number;
   sections: Array<{ id: string; name: string; got: number; of: number; stickers: Array<StickerCard & { got: boolean }> }>;
+  /** Round 10 (W3, game/reached.ts): what the album may name yet. Absent names everything. */
+  reach?: Reach;
 }

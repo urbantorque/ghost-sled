@@ -5,7 +5,8 @@ import { MOUNTAINS } from '../sim/mountains';
 import { hash32, hashString } from '../sim/prng';
 import type { Sim, SimConfig } from '../sim/sim';
 import { cupChaos } from './cup';
-import { clock } from './standing';
+import { clock } from './standing';
+import { tr } from '../ui/deck/rooms';
 
 // Trials (round 8, G9's stretch): a weekly rule twist with its own medal. One Trial a week, derived from the ISO week
 // key the way the Cup is, the same for everyone, so a friend's link and a ghost from the same week race the same
@@ -77,7 +78,7 @@ export function weekIndex(week: string): number {
 export function daysLeftWords(week: string, now: number): string {
   const end = Date.UTC(1969, 11, 29) + (weekIndex(week) + 1) * 7 * 86400000;
   const days = Math.max(1, Math.min(7, Math.ceil((end - now) / 86400000)));
-  return days === 1 ? 'Last day' : `${days} days left`;
+  return days === 1 ? tr('rooms.trial.lastDay') : tr('rooms.trial.daysLeft', { n: days });
 }
 
 // (Round 9: "Old Run", as its chip says it: "Mirrored The Old Run in a Light Storm" was a word over the name's seven.)
@@ -97,12 +98,8 @@ const EVENT_WORDS: Readonly<Record<number, string>> = {
   [ChaosEvent.GiftStorm]: 'in a Light Storm',
   [ChaosEvent.GhostTrain]: 'with the Spirit Train',
 };
-const MEASURE_WORDS: Readonly<Record<TrialMeasure, string>> = {
-  time: 'Fastest to the line',
-  clean: 'Fastest without a get-up',
-  score: 'Most style points',
-  perfects: 'Most perfect landings',
-};
+// (Round 10, W1: the rule in the rooms' deck, its words as they were: trialFor() is in the five's fingerprint.)
+const MEASURE_WORDS: Readonly<Record<TrialMeasure, string>> = { time: tr('rooms.trial.rule.time'), clean: tr('rooms.trial.rule.clean'), score: tr('rooms.trial.rule.score'), perfects: tr('rooms.trial.rule.perfects') };
 const FAMILIES: readonly CharmFamily[] = ['speed', 'style', 'survival'];
 /** The mountains a Trial turns over: the five (round 8), and from EIGHT_FROM all eight, the three new ones after them (round
  *  9). Written out, not read off MOUNTAINS, so what a build registers never moves a week. */
@@ -184,7 +181,7 @@ export function trialFor(week: string): Trial {
   const where = `${mirror ? 'Mirrored ' : ''}${mood === Mood.Haunted ? 'Haunted ' : ''}${NAMES[mountain]}`;
   const skyWords = sky === 'mood' ? (MOOD_WORDS[mood] ?? '') : sky === 'event' ? EVENT_WORDS[event] : sky === 'hour' ? HOURS[mountain] : '';
   const name = skyWords ? `${where} ${skyWords}` : where;
-  const rule = `${MEASURE_WORDS[measure]}${family ? `, ${family} charms only` : ''}`;
+  const rule = family ? tr('rooms.trial.only', { rule: MEASURE_WORDS[measure], family }) : MEASURE_WORDS[measure];
   return { week, seed, mountain, mirror, sky, hour, chaos, family, charmPool: family ? familyPool(family) : ALL_CHARMS, measure, name, rule };
 }
 

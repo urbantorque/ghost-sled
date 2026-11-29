@@ -3,6 +3,8 @@
 // a perfect-landing ring), and never anything a ghost makes. The shop sells them for gifts; 'runners' is the
 // one every rider starts with.
 
+import { itemLine, itemName } from '../ui/deck/garage';
+
 export type SledSoundId = 'runners' | 'bells' | 'timber' | 'glass' | 'lantern';
 
 export interface SledSoundDef {
@@ -15,11 +17,11 @@ export interface SledSoundDef {
 }
 
 export const SLED_SOUNDS: readonly SledSoundDef[] = [
-  { id: 'runners', name: 'Steel Runners', blurb: 'The hiss of steel on packed snow', price: 0 },
-  { id: 'bells', name: 'Sleigh Bells', blurb: 'A string of bells that ring with every turn', price: 140 },
-  { id: 'timber', name: 'Old Timber', blurb: 'Creaking boards and a wooden knock on every landing', price: 120 },
-  { id: 'glass', name: 'Glass Chime', blurb: 'Runners that sing like a rubbed glass', price: 180 },
-  { id: 'lantern', name: 'Lantern Song', blurb: 'A warm hum that brightens as the lantern fills', price: 220 },
+  { id: 'runners', name: itemName('sound', 'runners'), blurb: itemLine('sound', 'runners'), price: 0 },
+  { id: 'bells', name: itemName('sound', 'bells'), blurb: itemLine('sound', 'bells'), price: 140 },
+  { id: 'timber', name: itemName('sound', 'timber'), blurb: itemLine('sound', 'timber'), price: 120 },
+  { id: 'glass', name: itemName('sound', 'glass'), blurb: itemLine('sound', 'glass'), price: 180 },
+  { id: 'lantern', name: itemName('sound', 'lantern'), blurb: itemLine('sound', 'lantern'), price: 220 },
 ];
 
 export function isSledSound(v: unknown): v is SledSoundId {

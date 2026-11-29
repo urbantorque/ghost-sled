@@ -1,5 +1,6 @@
 import { hash32 } from '../sim/prng';
 import type { Contract, ContractMetric, ContractsSave, RecentRun } from './spinesave';
+import { ROOMS, tr } from '../ui/deck/rooms';
 
 // Contracts (round 8, G7 and G5). Three a day from page 2 of the Almanac: one on the Daily Mountain and two on
 // named mountains you have open, drawn from the UTC day and the save's own seed (no server), each one finishable in
@@ -82,26 +83,30 @@ const median = (xs: number[]): number => {
   return s.length ? s[(s.length - 1) >> 1] : 0;
 };
 
-const SAY: Record<ContractMetric, (n: number) => string> = {
-  finish: () => 'Finish',
-  passes: (n) => `Pass ${n} ${n === 1 ? 'ghost' : 'ghosts'}`,
-  perfects: (n) => `Land ${n} perfect ${n === 1 ? 'landing' : 'landings'}`,
-  setPieces: (n) => (n === 1 ? 'Win a set piece' : `Win ${n} set pieces`),
-  tricks: (n) => (n === 1 ? 'Land a trick' : `Land ${n} different tricks`),
-  lights: (n) => `Take ${n} spirit lights`,
-  nearMisses: (n) => `Get ${n} near ${n === 1 ? 'miss' : 'misses'}`,
-  dashes: (n) => `Dash ${n} ${n === 1 ? 'time' : 'times'}`,
-  stageGold: () => 'Take a stage gold',
-  time: (n) => `Finish under ${Math.floor(n / 60)}:${String(Math.floor(n % 60)).padStart(2, '0')}`,
+/** Each measure's goal in the deck (deck/rooms.ts `rooms.goal.*`), the place said after it. */
+const SAY: Record<ContractMetric, (n: number, on: string) => string> = {
+  finish: (_, on) => tr('rooms.goal.finish', { on }),
+  passes: (n, on) => tr('rooms.goal.passes', { n, on }),
+  perfects: (n, on) => tr('rooms.goal.perfects', { n, on }),
+  setPieces: (n, on) => tr('rooms.goal.setPieces', { n, on }),
+  tricks: (n, on) => tr('rooms.goal.tricks', { n, on }),
+  lights: (n, on) => tr('rooms.goal.lights', { n, on }),
+  nearMisses: (n, on) => tr('rooms.goal.nearMisses', { n, on }),
+  dashes: (n, on) => tr('rooms.goal.dashes', { n, on }),
+  stageGold: (_, on) => tr('rooms.goal.stageGold', { on }),
+  time: (n, on) => tr('rooms.goal.time', { time: `${Math.floor(n / 60)}:${String(Math.floor(n % 60)).padStart(2, '0')}`, on }),
 };
 
-const PLACE: Record<string, string> = { daily: 'on the Daily', pinecrest: 'on Pinecrest', frostfang: 'on Frostfang', ember: 'on Ember Peak', sakura: 'on Sakura Ridge', lanternfall: 'on Lanternfall', any: '' };
+/** Where a goal is ridden, said after it (" on Frostfang"), or nowhere in particular. */
+const placeOf = (on: string): string => {
+  const k = `rooms.goal.on.${on}`;
+  return k in ROOMS ? tr(k as keyof typeof ROOMS) : '';
+};
 
-/** A contract as its card says it ("Pass 4 ghosts on Frostfang"). */
+/** A goal as its card says it ("Pass 4 ghosts on Frostfang."). */
 export function contractText(c: Contract): string {
-  return `${SAY[c.metric](c.target)} ${PLACE[c.on] ?? ''}`.trim() + '.';
+  return SAY[c.metric](c.target, placeOf(c.on));
 }
-
 /** The measures a named mountain's contract draws from. */
 const DAY_METRICS: readonly ContractMetric[] = ['passes', 'perfects', 'setPieces', 'lights', 'nearMisses', 'dashes', 'tricks', 'time'];
 /** The form contract's measures, in turn. */

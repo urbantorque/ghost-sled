@@ -9,6 +9,7 @@ import { CHARM_IDS, CHARM_NAMES, TRICK_NAMES } from './almanac';
 import { riderTimeOn } from './twelve';
 import type { AlbumSave } from './spinesave';
 import { ALBUM_RUNS } from './spinesave';
+import { tb } from '../ui/deck/books';
 
 // The Spirit Album (round 8, G8): a sticker book of everything there is to see, and what makes run 50 still new.
 // Its silhouettes show what has not been seen, each with where to find it. Every sticker is the game's own data:
@@ -41,7 +42,6 @@ export interface Sticker {
 export const TRICK_KEYS: readonly string[] = ['spin', 'backflip', 'railGrab', 'lanternReach', 'spiritStretch', 'paperWheel', 'craneFold', 'emberTwist', 'spiritKnot', 'crosswind', 'lamppost', 'snowHare', 'pineBow', 'spinningTop', 'fireside', 'cometTail', 'willowisp', 'teacup'];
 export const SYNERGY_KEYS: readonly string[] = ['ghostRider', 'cometChain', 'phoenix', 'paperStorm', 'nightChorus', 'shrineKeeper', 'blackIce'];
 const NIGHT_DEPTHS = 5;
-const LEGEND_NAMES = ['first legend', 'second legend'];
 
 let catalogue: Sticker[] | null = null;
 
@@ -68,19 +68,19 @@ export function albumCatalogue(): readonly Sticker[] {
   if (catalogue) return catalogue;
   const out: Sticker[] = [];
   for (const m of MOUNTAINS) {
-    for (const s of planMoments(courseFor(m.seed))) for (let v = 0; v < s.variants; v++) out.push({ id: `v:${m.id}:${s.key}:${v}`, mountain: m.id, group: 'variant', name: `${s.name}, ${v + 1} of ${s.variants}`, hint: `${s.line} (its variants come by turn)` });
-    for (let slot = 1; slot <= 2; slot++) out.push({ id: `l:${m.id}:${slot}`, mountain: m.id, group: 'legend', name: `${m.name}'s ${LEGEND_NAMES[slot - 1]}`, hint: 'About one run in ten meets a legend' });
-    for (const mood of MOODS) if (mood.id !== Mood.None) out.push({ id: `m:${m.id}:${mood.id}`, mountain: m.id, group: 'mood', name: `${mood.name} on ${m.name}`, hint: `Finish ${m.name} in ${mood.name}` });
-    for (const r of rivalsOn(m.id)) if (riderTimeOn(r, m.id) !== null) out.push({ id: rivalId(m.id, r), mountain: m.id, group: 'rival', name: `${r.name} on ${m.name}`, hint: `Beat ${r.name}'s record on ${m.name} to the line` });
+    for (const s of planMoments(courseFor(m.seed))) for (let v = 0; v < s.variants; v++) out.push({ id: `v:${m.id}:${s.key}:${v}`, mountain: m.id, group: 'variant', name: tb('books.sticker.variant', { name: s.name, v: v + 1, of: s.variants }), hint: tb('books.hint.variant', { line: s.line }) });
+    for (let slot = 1; slot <= 2; slot++) out.push({ id: `l:${m.id}:${slot}`, mountain: m.id, group: 'legend', name: tb(slot === 1 ? 'books.sticker.legend1' : 'books.sticker.legend2', { mountain: m.name }), hint: tb('books.hint.legend') });
+    for (const mood of MOODS) if (mood.id !== Mood.None) out.push({ id: `m:${m.id}:${mood.id}`, mountain: m.id, group: 'mood', name: tb('books.sticker.mood', { mood: mood.name, mountain: m.name }), hint: tb('books.hint.mood', { mood: mood.name, mountain: m.name }) });
+    for (const r of rivalsOn(m.id)) if (riderTimeOn(r, m.id) !== null) out.push({ id: rivalId(m.id, r), mountain: m.id, group: 'rival', name: tb('books.sticker.rival', { name: r.name, mountain: m.name }), hint: tb('books.hint.rival', { name: r.name, mountain: m.name }) });
     // (Round 9: a new mountain's mirror opens when its riders are beaten, almanac.ts mirrorOpen.)
-    const how = homeOf(m.id).length ? `beating its ${homeOf(m.id).length} riders to the line opens it` : 'an Almanac page opens it';
-    out.push({ id: `x:${m.id}`, mountain: m.id, group: 'mirror', name: `Mirror ${m.name}`, hint: `Finish ${m.name} mirrored (${how})` });
+    const home = homeOf(m.id).length;
+    out.push({ id: `x:${m.id}`, mountain: m.id, group: 'mirror', name: tb('books.sticker.mirror', { mountain: m.name }), hint: home ? tb('books.hint.mirrorRiders', { mountain: m.name, n: home }) : tb('books.hint.mirrorLevel', { mountain: m.name }) });
   }
-  for (const k of TRICK_KEYS) out.push({ id: `t:${k}`, mountain: '', group: 'trick', name: TRICK_NAMES[k] ?? TRICKS.find((t) => t.key === k)?.name ?? k, hint: 'Land it' });
-  for (const r of ROSTER) out.push({ id: `w:${r.key}`, mountain: '', group: 'duel', name: r.name, hint: `Beat ${r.name} in a duel` });
-  for (const k of Object.keys(CHARM_IDS)) out.push({ id: `c:${k}`, mountain: '', group: 'charm', name: CHARM_NAMES[k] ?? k, hint: 'Ride through its gate' });
-  for (const k of SYNERGY_KEYS) out.push({ id: `s:${k}`, mountain: '', group: 'synergy', name: SYNERGIES.find((x) => x.key === k)?.name ?? k, hint: 'Hold the two charms it pairs' });
-  for (let n = 1; n <= NIGHT_DEPTHS; n++) out.push({ id: `n:${n}`, mountain: '', group: 'night', name: `${n} ${n === 1 ? 'leg' : 'legs'} of the Long Night`, hint: 'Ride the Long Night this deep' });
+  for (const k of TRICK_KEYS) out.push({ id: `t:${k}`, mountain: '', group: 'trick', name: TRICK_NAMES[k] ?? TRICKS.find((t) => t.key === k)?.name ?? k, hint: tb('books.hint.trick') });
+  for (const r of ROSTER) out.push({ id: `w:${r.key}`, mountain: '', group: 'duel', name: r.name, hint: tb('books.hint.duel', { name: r.name }) });
+  for (const k of Object.keys(CHARM_IDS)) out.push({ id: `c:${k}`, mountain: '', group: 'charm', name: CHARM_NAMES[k] ?? k, hint: tb('books.hint.charm') });
+  for (const k of SYNERGY_KEYS) out.push({ id: `s:${k}`, mountain: '', group: 'synergy', name: SYNERGIES.find((x) => x.key === k)?.name ?? k, hint: tb('books.hint.synergy') });
+  for (let n = 1; n <= NIGHT_DEPTHS; n++) out.push({ id: `n:${n}`, mountain: '', group: 'night', name: tb('books.sticker.night', { n }), hint: tb('books.hint.night') });
   return (catalogue = out);
 }
 

@@ -44,8 +44,9 @@ function title(over: Partial<TitleModel> = {}): TitleModel {
 
 describe("Ride's reason", () => {
   it('names the duel when the next run is one, as the duel and never with the rider time', () => {
+    // (Round 10, W2: the word list says what to do, "Race Suki Ember"; The Twelve are the set's one name, never "duel".)
     const w = titleRide(title({ selected: 'ember', twelve: twelve(true) }));
-    expect(w).toMatchObject({ verb: 'Duel', why: 'Suki Ember, head to head' });
+    expect(w).toMatchObject({ verb: 'Race', why: 'Suki Ember' });
     expect(w.why).not.toMatch(/\d:\d\d/);
   });
 
@@ -57,11 +58,14 @@ describe("Ride's reason", () => {
     expect(plain(titleRide(title({ nextRung: 'Next: valo_rides, 2:06.3, 0.1 s up' })).why)).toBe('valo_rides is 0.1 s ahead');
     const w = titleRide(title());
     expect(w.why).not.toMatch(/Pinecrest/);
-    expect(w.why).toBe('Its own feeling');
+    // (Round 10, W2: each mountain's reason is the deck's plain line for it, its tagline only for one the deck lacks.)
+    expect(w.why).toBe('Pine woods and big jumps');
+    expect(titleRide(title({ mountains: [card('pinecrest', 'Pinecrest'), card('elsewhere', 'Elsewhere')], selected: 'elsewhere' })).why).toBe('Its own feeling');
   });
 
   it('says the Daily and the Cup when they are chosen', () => {
-    expect(titleRide(title({ selected: 'daily' })).why).toBe('Today\u2019s Daily. Keeps your flame lit');
+    // (Round 10, W2: "keeps your flame lit" was a metaphor, and named the streak before its time.)
+    expect(titleRide(title({ selected: 'daily' })).why).toBe('Today\u2019s Daily');
     expect(titleRide(title({ selected: 'cup', cup: { key: 'w', week: 48, ready: true, mood: 'Powder Day', event: null, best: 0, medal: 0 } })).why).toBe('This week\u2019s Cup');
   });
 });
@@ -91,13 +95,14 @@ describe('the picker of eight', () => {
   });
 
   it('says what opens the nearest locked one in the quiet line', () => {
-    expect(titleAim(title({ mountains: eight })).text).toBe('6 more ghosts open Sakura Ridge');
+    // (Round 10: the reader test asked what to do with the ghosts; the line says it, "Pass 6 more ghosts to open".)
+    expect(titleAim(title({ mountains: eight })).text).toBe('Pass 6 more ghosts to open Sakura Ridge');
   });
 });
 
 describe('the quiet line', () => {
   it('is one goal in words: the next mountain by ghosts first', () => {
-    expect(titleAim(title()).text).toBe('3 more ghosts open Sakura Ridge');
+    expect(titleAim(title()).text).toBe('Pass 3 more ghosts to open Sakura Ridge');
   });
 
   it('then Lanternfall by The Twelve, then the next Rider Rank named as a prize', () => {
@@ -113,9 +118,9 @@ describe('the quiet line', () => {
 
   it('a locked chip pressed says what opens it, as the line says it', () => {
     const m = title();
-    expect(titleAim(m, m.mountains[3]).text).toBe('3 more ghosts open Sakura Ridge');
+    expect(titleAim(m, m.mountains[3]).text).toBe('Pass 3 more ghosts to open Sakura Ridge');
     expect(titleAim(m, m.mountains[4]).text).toBe('Lanternfall: beat 6 more of The Twelve');
-    expect(titleAim(m, card('oldrun', 'The Old Run', { locked: true, unlockText: 'Pass 1 more ghost to unlock' })).text).toBe('1 more ghost opens The Old Run');
+    expect(titleAim(m, card('oldrun', 'The Old Run', { locked: true, unlockText: 'Pass 1 more ghost to unlock' })).text).toBe('Pass 1 more ghost to open The Old Run');
   });
 
   // Round 9, the polish lane: ART.md 10 gives the line a glyph and at most nine words. "1,281 XP to Rider Rank 26: the

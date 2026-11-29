@@ -169,9 +169,10 @@ describe('the album’s new pages', () => {
       expect(page.filter((s) => s.group === 'mood')).toHaveLength(6);
       // The Twelve's records there, then its own three riders'.
       expect(page.filter((s) => s.group === 'rival').map((s) => s.id.split(':')[2])).toEqual([...ROSTER.map((r) => r.key), ...riders(id).map((k) => `${k}.home`)]);
-      expect(page.find((s) => s.group === 'mirror')?.hint).toMatch(/beating its 3 riders to the line opens it/);
+      // (Round 10, W2: the hint in the books' deck, as two plain sentences; a page is a level reward.)
+      expect(page.find((s) => s.group === 'mirror')?.hint).toMatch(/Beat its 3 riders to the line to open it/);
     }
-    for (const m of MOUNTAINS.slice(0, 5)) expect(all.find((s) => s.id === `x:${m.id}`)?.hint).toMatch(/an Almanac page opens it/);
+    for (const m of MOUNTAINS.slice(0, 5)) expect(all.find((s) => s.id === `x:${m.id}`)?.hint).toMatch(/A level reward opens it/);
     expect(new Set(all.map((s) => s.id)).size).toBe(all.length);
   });
 

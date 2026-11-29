@@ -12,8 +12,10 @@
 // Pure data and save logic: no DOM, render or audio imports.
 
 import type { SaveData } from './save';
+import { sledHow, sledParts, tg } from '../ui/deck/garage';
 
-export const TIER_NAMES = ['Runners', 'Deck', 'Crest', 'Stern post', 'Spirit inlay'] as const;
+/** The five parts' names, from the deck (round 10: the fifth is "Patterns", which glow). */
+export const TIER_NAMES: readonly string[] = [0, 1, 2, 3, 4].map((i) => tg(`garage.part.${i}` as 'garage.part.0'));
 /** Stage lines ridden on a sled that open each tier: one, three, six, ten and fifteen finishes' worth. */
 export const TRACK_LINES = [3, 9, 18, 30, 45] as const;
 /** The Pine Flyer's tier prices; every other sled's are these times its factor, to the nearest ten. */
@@ -47,8 +49,8 @@ export const SLED_SHOP: readonly SledShop[] = [
     from: 'free',
     factor: 1,
     signature: 'Pine Bow',
-    signatureHow: 'Standing on the sled, a slow bow with both arms out',
-    tiers: ['The runner tails sweep up behind the seat into two tall handles', 'A cream quilted pad over the seat and a blanket roll strapped across the tail', 'The bow becomes a carved crest twice its height, edged in vermillion', 'A stern post and its lamp, lit, that warms the snow behind', 'A red diamond and scrolls inlaid on the crest, and red down the runners, that burn with your scarf in the flow'],
+    signatureHow: sledHow('flyer', ''),
+    tiers: sledParts('flyer', []),
   },
   {
     index: 1,
@@ -59,8 +61,8 @@ export const SLED_SHOP: readonly SledShop[] = [
     page: 5,
     factor: 1,
     signature: 'Spinning Top',
-    signatureHow: 'Sitting still and upright while the saucer spins flat under you',
-    tiers: ['A chased steel skid ring round the rim', 'A cream quilted cushion in the dish', 'A low curved backrest of bent wood behind you', 'A short mast at the back of the rim and its lamp, lit', 'An ink spiral in the dish that burns outward with your scarf in the flow'],
+    signatureHow: sledHow('whirl', ''),
+    tiers: sledParts('whirl', []),
   },
   {
     index: 2,
@@ -70,8 +72,8 @@ export const SLED_SHOP: readonly SledShop[] = [
     from: 'shop',
     factor: 1.1,
     signature: 'Fireside',
-    signatureHow: 'Lying back along the toboggan, hands behind the head, boots up',
-    tiers: ['Steel-shod runner strips, their ends curled up at the tail', 'A cream blanket roll strapped across the deck behind you', 'A crest board standing at the tail, edged in vermillion', 'A bent-wood hoop over the tail and its lantern, lit', 'Ink inlay along the slats that burns with your scarf in the flow'],
+    signatureHow: sledHow('lodge', ''),
+    tiers: sledParts('lodge', []),
   },
   {
     index: 3,
@@ -81,8 +83,8 @@ export const SLED_SHOP: readonly SledShop[] = [
     from: 'shop',
     factor: 1.25,
     signature: 'Comet Tail',
-    signatureHow: 'Let go and trailing behind the sled from one runner, body streamed out flat',
-    tiers: ['A second, raised steel shoe curling off each runner\'s tail', 'A quilted cream backrest across the tail behind you', 'Two low fins at the tail\'s corners, a comet streaking up each', 'A lamp on a post off the push bar, lit', 'The comet inlaid in ink that burns from its head to its tail in the flow'],
+    signatureHow: sledHow('comet', ''),
+    tiers: sledParts('comet', []),
   },
   {
     index: 4,
@@ -92,8 +94,8 @@ export const SLED_SHOP: readonly SledShop[] = [
     from: 'shop',
     factor: 1.4,
     signature: "Will-o'-Wisp",
-    signatureHow: 'Floating a hand above the sled, both hands off, arms loose like a drifting light',
-    tiers: ['Runners drawn out into long thin curls at the tail', 'A pale pad with three cream cords laced across it', 'Two swept wings off the deck\'s sides behind you', 'A hanging lamp on a long bent stalk, lit', 'Ink filigree on the wings that burns with your scarf in the flow'],
+    signatureHow: sledHow('wisp', ''),
+    tiers: sledParts('wisp', []),
   },
   {
     index: 5,
@@ -103,8 +105,8 @@ export const SLED_SHOP: readonly SledShop[] = [
     from: 'shop',
     factor: 1.6,
     signature: 'Teacup',
-    signatureHow: 'Sitting cross-legged, turning the tray slowly with both hands',
-    tiers: ['A raised gallery rail round the rim', 'A cream embroidered cloth in the tray under you', 'Two tall curled handles fore and aft, the aft one a crest behind you', 'A small lamp on the aft handle, lit', 'The chased ring inlaid in ink that burns in the flow'],
+    signatureHow: sledHow('crumpet', ''),
+    tiers: sledParts('crumpet', []),
   },
 ];
 

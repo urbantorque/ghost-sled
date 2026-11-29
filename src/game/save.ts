@@ -188,6 +188,9 @@ export interface SaveData {
    *  opened. Each written only while it holds something, and kept short (loadIntros). */
   intros?: SavedIntro[];
   introsSeen?: string[];
+  /** Round 10 (W3, reached.ts): the systems whose one line has been said, so each is introduced once. Absent on a save
+   *  from before round 10 (reached.ts reads everything named before as said); written once it holds something. */
+  reached?: string[];
 }
 
 /** A "New" on one of the title's doors and its one line in that door's room. */
@@ -610,6 +613,11 @@ function loadIntros(d: SaveData, p: Partial<SaveData>): void {
   if (Array.isArray(p.introsSeen)) for (const x of p.introsSeen as unknown[]) if (line(x) && !seen.includes(x)) seen.push(x);
   if (seen.length) d.introsSeen = seen.slice(-INTROS_SEEN_KEPT);
   else delete d.introsSeen;
+  // (Round 10, W3: the systems already introduced, each a short id, once.)
+  const reached: string[] = [];
+  if (Array.isArray(p.reached)) for (const x of p.reached as unknown[]) if (typeof x === 'string' && /^[a-zA-Z]{2,16}$/.test(x) && !reached.includes(x)) reached.push(x);
+  if (reached.length) d.reached = reached.slice(0, 32);
+  else delete d.reached;
 }
 
 /** Round 9, the shop lane: the tracks, the ornaments and the sets, each through its reader and written only when it

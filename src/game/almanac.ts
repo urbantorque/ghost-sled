@@ -4,6 +4,7 @@ import type { SaveData } from './save';
 import { SCARVES, type Source, TRAILS, chapterPieces } from './garage';
 import { readMastery } from './mastery';
 import { PAINTS } from './paints';
+import { tb } from '../ui/deck/books';
 
 // The Almanac (round 8, G4): Rider Rank's track. Every run pays experience into one rank (rank.ts), and each
 // page of the Almanac is a rank with a reward on it. Fifty pages, the first ten quick and each opening something
@@ -363,18 +364,18 @@ export interface Chapter {
 }
 
 export const CHAPTERS: readonly Chapter[] = [
-  { month: 1, name: 'First Light', line: 'The year opens on Pinecrest', title: 'First Tracks', mountain: 'pinecrest' },
-  { month: 2, name: 'The Long Frost', line: 'Glass ice and a low sun', title: 'Frostbound', mountain: 'frostfang' },
-  { month: 3, name: 'Thaw Lanterns', line: 'The lanterns come out for the thaw', title: 'Thaw Keeper', mountain: 'lanternfall' },
-  { month: 4, name: 'Blossom Run', line: 'Sakura in bloom', title: 'Petal Rider', mountain: 'sakura' },
-  { month: 5, name: 'Ash and Ember', line: 'The cone stirs', title: 'Ember Born', mountain: 'ember' },
-  { month: 6, name: 'Midsummer Snow', line: 'The longest day on the high snow', title: 'Sun Chaser', mountain: 'frostfang' },
-  { month: 7, name: 'Night Market', line: 'Lanterns over the ash market', title: 'Night Trader', mountain: 'ember' },
-  { month: 8, name: 'Paper Cranes', line: 'A thousand cranes over the benches', title: 'Crane Folder', mountain: 'sakura' },
-  { month: 9, name: 'Harvest Moon', line: 'A low gold moon over the glades', title: 'Moon Rider', mountain: 'pinecrest' },
-  { month: 10, name: 'The Haunting', line: 'The hollow is full of riders', title: 'Hollow Friend', mountain: 'lanternfall' },
-  { month: 11, name: 'First Snow', line: 'Fresh powder on every run', title: 'Powder Hound', mountain: 'pinecrest' },
-  { month: 12, name: 'Lantern Night', line: 'Every lantern lit for the year', title: 'Lamplighter', mountain: 'lanternfall' },
+  { month: 1, name: tb('books.ch.1.name'), line: tb('books.ch.1.line'), title: tb('books.ch.1.title'), mountain: 'pinecrest' },
+  { month: 2, name: tb('books.ch.2.name'), line: tb('books.ch.2.line'), title: tb('books.ch.2.title'), mountain: 'frostfang' },
+  { month: 3, name: tb('books.ch.3.name'), line: tb('books.ch.3.line'), title: tb('books.ch.3.title'), mountain: 'lanternfall' },
+  { month: 4, name: tb('books.ch.4.name'), line: tb('books.ch.4.line'), title: tb('books.ch.4.title'), mountain: 'sakura' },
+  { month: 5, name: tb('books.ch.5.name'), line: tb('books.ch.5.line'), title: tb('books.ch.5.title'), mountain: 'ember' },
+  { month: 6, name: tb('books.ch.6.name'), line: tb('books.ch.6.line'), title: tb('books.ch.6.title'), mountain: 'frostfang' },
+  { month: 7, name: tb('books.ch.7.name'), line: tb('books.ch.7.line'), title: tb('books.ch.7.title'), mountain: 'ember' },
+  { month: 8, name: tb('books.ch.8.name'), line: tb('books.ch.8.line'), title: tb('books.ch.8.title'), mountain: 'sakura' },
+  { month: 9, name: tb('books.ch.9.name'), line: tb('books.ch.9.line'), title: tb('books.ch.9.title'), mountain: 'pinecrest' },
+  { month: 10, name: tb('books.ch.10.name'), line: tb('books.ch.10.line'), title: tb('books.ch.10.title'), mountain: 'lanternfall' },
+  { month: 11, name: tb('books.ch.11.name'), line: tb('books.ch.11.line'), title: tb('books.ch.11.title'), mountain: 'pinecrest' },
+  { month: 12, name: tb('books.ch.12.name'), line: tb('books.ch.12.line'), title: tb('books.ch.12.title'), mountain: 'lanternfall' },
 ];
 
 /** The chapter key of a day ('2026-12-03' to '2026-12'). */

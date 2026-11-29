@@ -1,6 +1,7 @@
 import type { SettingsModel, UIHandlers } from './contract';
 import { h, type Ctx } from './dom';
 import { percent } from './fmt';
+import { ts } from './deck/settings';
 
 // The settings, in the round's language (round 9, U4): the settings sheet's body (menus.ts), opened from the title's
 // Settings door or the pause card's Settings. Built once, then kept in sync with set(); every change is reported live
@@ -11,15 +12,10 @@ import { percent } from './fmt';
 type Vol = 'master' | 'music' | 'sfx';
 type Quality = SettingsModel['quality'];
 
-const QUALITIES: Array<{ q: Quality; label: string }> = [
-  { q: 'auto', label: 'Auto' },
-  { q: 'low', label: 'Low' },
-  { q: 'medium', label: 'Medium' },
-  { q: 'high', label: 'High' },
-  { q: 'ultra', label: 'Ultra' },
-];
+// Round 10 (W1, W2): every word from the deck (deck/settings.ts).
+const QUALITIES: Array<{ q: Quality; label: string }> = (['auto', 'low', 'medium', 'high', 'ultra'] as const).map((q) => ({ q, label: ts(`settings.q.${q}`) }));
 
-const TIER: Record<SettingsModel['currentTier'], string> = { low: 'Low', medium: 'Medium', high: 'High', ultra: 'Ultra' };
+const TIER: Record<SettingsModel['currentTier'], string> = { low: ts('settings.q.low'), medium: ts('settings.q.medium'), high: ts('settings.q.high'), ultra: ts('settings.q.ultra') };
 
 let uid = 0;
 
@@ -39,13 +35,13 @@ export class SettingsPanel {
     const id = `set9-${++uid}`;
     this.el = h('div', 'gs9-set');
 
-    const sh = h('h3', 'gs9-cap', 'Sound');
+    const sh = h('h3', 'gs9-cap', ts('settings.sound.head'));
     sh.id = `${id}-snd`;
-    const sound = h('div', 'gs9-set-g', sh, this.slider(id, 'master', 'Master'), this.slider(id, 'music', 'Music'), this.slider(id, 'sfx', 'Effects'));
+    const sound = h('div', 'gs9-set-g', sh, this.slider(id, 'master', ts('settings.master')), this.slider(id, 'music', ts('settings.music')), this.slider(id, 'sfx', ts('settings.sfx')));
     sound.setAttribute('role', 'group');
     sound.setAttribute('aria-labelledby', sh.id);
 
-    const qh = h('h3', 'gs9-cap', 'Quality');
+    const qh = h('h3', 'gs9-cap', ts('settings.quality.head'));
     qh.id = `${id}-q`;
     const seg = h('div', 'gs9-seg gs9-set-seg');
     seg.setAttribute('role', 'group');
@@ -68,13 +64,13 @@ export class SettingsPanel {
     this.cap.setAttribute('aria-live', 'polite');
     const qual = h('div', 'gs9-set-g', qh, seg, this.cap);
 
-    this.hintsBtn = this.switchRow('hints', 'Control Hints', null, () => {
+    this.hintsBtn = this.switchRow('hints', ts('settings.hints'), null, () => {
       this.m = { ...this.m, hints: !this.m.hints };
       this.paintSwitches();
       this.hd.onSettings({ hints: this.m.hints });
     });
     // The pad's rumble. The row shows once a gamepad has been used (.gs-has-pad on the UI root).
-    this.rumbleBtn = this.switchRow('rumble', 'Controller Rumble', null, () => {
+    this.rumbleBtn = this.switchRow('rumble', ts('settings.rumble'), null, () => {
       this.m = { ...this.m, rumble: !this.m.rumble };
       this.paintSwitches();
       this.hd.onSettings({ rumble: this.m.rumble });
@@ -143,7 +139,7 @@ export class SettingsPanel {
     // in the row for a save that already chose it.
     const ultra = this.segs.get('ultra');
     if (ultra) ultra.hidden = this.m.ultra === false && this.m.quality !== 'ultra';
-    this.cap.textContent = this.m.quality === 'auto' ? `Auto is running at ${TIER[this.m.currentTier]}.` : this.m.quality === 'ultra' ? 'Ultra is built for a dedicated graphics card.' : `Fixed at ${TIER[this.m.quality]}.`;
+    this.cap.textContent = this.m.quality === 'auto' ? ts('settings.q.autoNow', { tier: TIER[this.m.currentTier] }) : this.m.quality === 'ultra' ? ts('settings.q.ultraLine') : ts('settings.q.fixed', { tier: TIER[this.m.quality] });
   }
 
   private paintSwitches(): void {
@@ -152,7 +148,7 @@ export class SettingsPanel {
     // (Its state in words beside the pill: a pill alone read as a form's control with no state.)
     for (const [b, on] of [[this.hintsBtn, this.m.hints], [this.rumbleBtn, this.m.rumble]] as const) {
       const v = b.querySelector('.gs9-switch-v');
-      if (v) v.textContent = on ? 'On' : 'Off';
+      if (v) v.textContent = ts(on ? 'settings.on' : 'settings.off');
     }
   }
 }

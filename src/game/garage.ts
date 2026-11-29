@@ -15,6 +15,8 @@
 // Pure data: no DOM, render or audio engine imports.
 
 import { SLED_SOUNDS, type SledSoundId } from '../audio/sledsounds';
+import { type From, fromWords, itemLine, itemName } from '../ui/deck/garage';
+import type { Reach } from './reached';
 
 export type ShelfId = 'scarf' | 'hat' | 'trail' | 'sound';
 
@@ -197,67 +199,67 @@ const sc = (id: string, name: string, blurb: string, price: number, look: Partia
 
 /** The classic knit comes first: every rider has it, and it is what the rider wore before round 6. */
 export const SCARVES: readonly ScarfDef[] = [
-  sc('classic', 'Classic Knit', 'Two tails, two deeper stripes near the tips', 0, { pattern: 'tipStripes' }, FREE),
-  sc('creambar', 'Cream Bar', 'Two cream bars across each tail, one mid-tail and one by the tip', 80, { pattern: 'bars', accent: 'cream' }),
+  sc('classic', itemName('scarf', 'classic'), itemLine('scarf', 'classic'), 0, { pattern: 'tipStripes' }, FREE),
+  sc('creambar', itemName('scarf', 'creambar'), itemLine('scarf', 'creambar'), 80, { pattern: 'bars', accent: 'cream' }),
   // (Round 9, G6: five rounds of critics took the Chunky Rib for the Ink Bands and the Fringe Knit for the Long
   // Streamer at race distance, each fix to one pair making another; each is kept by those who hold it, no longer
   // sold. The Ink Bands and the Long Streamer stay: the outfit critics named the bands every time.)
-  sc('chunky', 'Chunky Rib', 'Short and twice as broad, a deep rib across it', 110, { pattern: 'rib', length: 0.62, width: 2.1 }, KEPT),
-  sc('tassel', 'Fringe Knit', 'A long ink fringe at each tip, four broad strands', 150, { pattern: 'plain', accent: 'ink', length: 0.85, ends: 'fringe' }, KEPT),
-  sc('inkband', 'Ink Bands', 'Broad ink bands all down its length', 190, { pattern: 'bands', accent: 'ink', length: 1.12 }),
-  sc('snowtip', 'Snow Tip', 'The last third of each tail dipped in cream, a cream tassel', 240, { pattern: 'tip', accent: 'cream', length: 1.1, width: 1.2, ends: 'tassel' }),
-  sc('streamer', 'Long Streamer', 'One slim plain tail twice as long as any other', 300, { pattern: 'plain', width: 0.62, length: 1.45, form: 'long' }),
-  sc('pomtails', 'Pom Tails', 'Each tail swung low by a big cream pom', 480, { pattern: 'tipStripes', accent: 'cream', length: 0.92, ends: 'pom' }),
-  sc('rope', 'Rope Braid', 'One thick rope braided with a cream strand, a cream tassel', 640, { pattern: 'braid', accent: 'cream', length: 1.35, width: 1.6, form: 'one', ends: 'tassel' }),
+  sc('chunky', itemName('scarf', 'chunky'), itemLine('scarf', 'chunky'), 110, { pattern: 'rib', length: 0.62, width: 2.1 }, KEPT),
+  sc('tassel', itemName('scarf', 'tassel'), itemLine('scarf', 'tassel'), 150, { pattern: 'plain', accent: 'ink', length: 0.85, ends: 'fringe' }, KEPT),
+  sc('inkband', itemName('scarf', 'inkband'), itemLine('scarf', 'inkband'), 190, { pattern: 'bands', accent: 'ink', length: 1.12 }),
+  sc('snowtip', itemName('scarf', 'snowtip'), itemLine('scarf', 'snowtip'), 240, { pattern: 'tip', accent: 'cream', length: 1.1, width: 1.2, ends: 'tassel' }),
+  sc('streamer', itemName('scarf', 'streamer'), itemLine('scarf', 'streamer'), 300, { pattern: 'plain', width: 0.62, length: 1.45, form: 'long' }),
+  sc('pomtails', itemName('scarf', 'pomtails'), itemLine('scarf', 'pomtails'), 480, { pattern: 'tipStripes', accent: 'cream', length: 0.92, ends: 'pom' }),
+  sc('rope', itemName('scarf', 'rope'), itemLine('scarf', 'rope'), 640, { pattern: 'braid', accent: 'cream', length: 1.35, width: 1.6, form: 'one', ends: 'tassel' }),
   // The Almanac's, never sold.
-  sc('almanacknot', 'Almanac Knot', 'A big bow at the throat, two short ink-tipped tails', 0, { pattern: 'tip', accent: 'ink', length: 0.62, width: 1.05, bow: true }, { kind: 'almanac', page: 17 }),
-  sc('almanacveil', 'Night Veil', 'Long fine tails, each weighted by a little paper lamp', 0, { pattern: 'plain', length: 1.35, width: 0.62, ends: 'lamp' }, { kind: 'almanac', page: 42 }),
+  sc('almanacknot', itemName('scarf', 'almanacknot'), itemLine('scarf', 'almanacknot'), 0, { pattern: 'tip', accent: 'ink', length: 0.62, width: 1.05, bow: true }, { kind: 'almanac', page: 17 }),
+  sc('almanacveil', itemName('scarf', 'almanacveil'), itemLine('scarf', 'almanacveil'), 0, { pattern: 'plain', length: 1.35, width: 0.62, ends: 'lamp' }, { kind: 'almanac', page: 42 }),
   // The mountains' sets.
-  sc('firchevron', 'Fir Chevron', 'Cream chevrons down each tail like fir boughs', 0, { pattern: 'chevron', accent: 'cream' }, { kind: 'set', mountain: 'pinecrest', piece: 0 }),
-  sc('fangedge', 'Fang Edge', 'Tails cut to a fang at the tip, ink teeth along it', 0, { pattern: 'teeth', accent: 'ink', ends: 'point', length: 1.05 }, { kind: 'set', mountain: 'frostfang', piece: 0 }),
-  sc('ashmarket', 'Ash Market', 'Ink-dipped, flame-cut tips under a cream band', 0, { pattern: 'flameBand', accent: 'ink', ends: 'flame', length: 0.95 }, { kind: 'set', mountain: 'ember', piece: 0 }),
-  sc('petalhem', 'Petal Hem', 'Cream petals down both edges', 0, { pattern: 'scallop', accent: 'cream', width: 1.15 }, { kind: 'set', mountain: 'sakura', piece: 0 }),
-  sc('lamproad', 'Lamp Road', 'One long streamer barred in cream like a row of lamps', 0, { pattern: 'graded', accent: 'cream', form: 'long', width: 0.9 }, { kind: 'set', mountain: 'lanternfall', piece: 0 }),
+  sc('firchevron', itemName('scarf', 'firchevron'), itemLine('scarf', 'firchevron'), 0, { pattern: 'chevron', accent: 'cream' }, { kind: 'set', mountain: 'pinecrest', piece: 0 }),
+  sc('fangedge', itemName('scarf', 'fangedge'), itemLine('scarf', 'fangedge'), 0, { pattern: 'teeth', accent: 'ink', ends: 'point', length: 1.05 }, { kind: 'set', mountain: 'frostfang', piece: 0 }),
+  sc('ashmarket', itemName('scarf', 'ashmarket'), itemLine('scarf', 'ashmarket'), 0, { pattern: 'flameBand', accent: 'ink', ends: 'flame', length: 0.95 }, { kind: 'set', mountain: 'ember', piece: 0 }),
+  sc('petalhem', itemName('scarf', 'petalhem'), itemLine('scarf', 'petalhem'), 0, { pattern: 'scallop', accent: 'cream', width: 1.15 }, { kind: 'set', mountain: 'sakura', piece: 0 }),
+  sc('lamproad', itemName('scarf', 'lamproad'), itemLine('scarf', 'lamproad'), 0, { pattern: 'graded', accent: 'cream', form: 'long', width: 0.9 }, { kind: 'set', mountain: 'lanternfall', piece: 0 }),
   // The three new mountains' sets (round 9, G6), each from its own world: the Old Run's bend bells, Gullhaven's fence
   // pennants, Gablefall's market awnings.
-  sc('belltails', 'Bell Tails', 'Two long tails, a red bell with a cream lip swinging at each tip', 0, { pattern: 'plain', accent: 'cream', length: 1.2, ends: 'bell' }, { kind: 'set', mountain: 'oldrun', piece: 0 }),
-  sc('pennants', 'Pennant Ribbons', 'Four slim ribbons, each cut to a cream swallowtail like the fence\'s pennants', 0, { pattern: 'tip', accent: 'cream', width: 0.66, length: 1.2, form: 'four', ends: 'fork' }, { kind: 'set', mountain: 'gullhaven', piece: 0 }),
+  sc('belltails', itemName('scarf', 'belltails'), itemLine('scarf', 'belltails'), 0, { pattern: 'plain', accent: 'cream', length: 1.2, ends: 'bell' }, { kind: 'set', mountain: 'oldrun', piece: 0 }),
+  sc('pennants', itemName('scarf', 'pennants'), itemLine('scarf', 'pennants'), 0, { pattern: 'tip', accent: 'cream', width: 0.66, length: 1.2, form: 'four', ends: 'fork' }, { kind: 'set', mountain: 'gullhaven', piece: 0 }),
   // (Its stripes read with the Fir Chevron, the Rope Braid and the Petal Hem as one candy-striped tail: the awning is
   // now its scalloped valance, hung wide across each tip.)
-  sc('awning', 'Market Awning', 'Broad plain tails, each hung at its tip with a wide scalloped cream valance like a market awning\'s', 0, { pattern: 'plain', accent: 'cream', width: 1.3, length: 0.95, ends: 'valance' }, { kind: 'set', mountain: 'gablefall', piece: 0 }),
+  sc('awning', itemName('scarf', 'awning'), itemLine('scarf', 'awning'), 0, { pattern: 'plain', accent: 'cream', width: 1.3, length: 0.95, ends: 'valance' }, { kind: 'set', mountain: 'gablefall', piece: 0 }),
   // The months' scarves (round 9, G6, DECISIONS 398's call): four critic rounds could not tell them apart at race
   // distance, so a month's chapter is its trail, its ornament and its title, and the page that gave its scarf gives
   // gifts. None was ever on sale (the chapters arrive from ROUND8_START), but a save that somehow holds one keeps it.
-  sc('ch1scarf', 'Sunrise Bars', 'Cream bars widening toward the tips like rays', 260, { pattern: 'rays', accent: 'cream' }, KEPT),
-  sc('ch2scarf', 'Icicle Fringe', 'A fringe of stiff cream points', 260, { pattern: 'tip', accent: 'cream', ends: 'point', length: 0.95 }, KEPT),
-  sc('ch3scarf', 'Drip Hem', 'Tails that end in round drops', 260, { pattern: 'tipStripes', ends: 'drop' }, KEPT),
-  sc('ch4scarf', 'Blossom Knit', 'Cream blossoms knitted down the middle', 260, { pattern: 'dots', accent: 'cream', width: 1.1 }, KEPT),
-  sc('ch5scarf', 'Ember Knit', 'Ink-dipped tips under a cream flame band', 260, { pattern: 'flameBand', accent: 'ink', ends: 'flame' }, KEPT),
-  sc('ch6scarf', 'Midsummer Ribbons', 'Four slim ribbons', 260, { pattern: 'plain', width: 0.6, length: 1.15, form: 'four' }, KEPT),
-  sc('ch7scarf', 'Market Tassels', 'Short tails ending in heavy cream tassels', 260, { pattern: 'plain', accent: 'cream', length: 0.7, ends: 'tassel' }, KEPT),
-  sc('ch8scarf', 'Folded Fan', 'Pleated in folds that open as they stream', 260, { pattern: 'fold', width: 1.3, length: 0.9 }, KEPT),
-  sc('ch9scarf', 'Crescent Knit', 'Ink crescents down the tails', 260, { pattern: 'crescent', accent: 'ink' }, KEPT),
-  sc('ch10scarf', 'Hollow Stitch', 'Open-work holes knitted through it', 260, { pattern: 'holes', accent: 'ink', width: 1.1 }, KEPT),
-  sc('ch11scarf', 'Snowball Tails', 'Each tail ending in a round cream snowball', 260, { pattern: 'plain', accent: 'cream', ends: 'ball', length: 0.9 }, KEPT),
-  sc('ch12scarf', 'Star Knit', 'Cream stars knitted down the tails', 260, { pattern: 'dots', accent: 'cream', length: 1.15, width: 0.9 }, KEPT),
+  sc('ch1scarf', itemName('scarf', 'ch1scarf'), itemLine('scarf', 'ch1scarf'), 260, { pattern: 'rays', accent: 'cream' }, KEPT),
+  sc('ch2scarf', itemName('scarf', 'ch2scarf'), itemLine('scarf', 'ch2scarf'), 260, { pattern: 'tip', accent: 'cream', ends: 'point', length: 0.95 }, KEPT),
+  sc('ch3scarf', itemName('scarf', 'ch3scarf'), itemLine('scarf', 'ch3scarf'), 260, { pattern: 'tipStripes', ends: 'drop' }, KEPT),
+  sc('ch4scarf', itemName('scarf', 'ch4scarf'), itemLine('scarf', 'ch4scarf'), 260, { pattern: 'dots', accent: 'cream', width: 1.1 }, KEPT),
+  sc('ch5scarf', itemName('scarf', 'ch5scarf'), itemLine('scarf', 'ch5scarf'), 260, { pattern: 'flameBand', accent: 'ink', ends: 'flame' }, KEPT),
+  sc('ch6scarf', itemName('scarf', 'ch6scarf'), itemLine('scarf', 'ch6scarf'), 260, { pattern: 'plain', width: 0.6, length: 1.15, form: 'four' }, KEPT),
+  sc('ch7scarf', itemName('scarf', 'ch7scarf'), itemLine('scarf', 'ch7scarf'), 260, { pattern: 'plain', accent: 'cream', length: 0.7, ends: 'tassel' }, KEPT),
+  sc('ch8scarf', itemName('scarf', 'ch8scarf'), itemLine('scarf', 'ch8scarf'), 260, { pattern: 'fold', width: 1.3, length: 0.9 }, KEPT),
+  sc('ch9scarf', itemName('scarf', 'ch9scarf'), itemLine('scarf', 'ch9scarf'), 260, { pattern: 'crescent', accent: 'ink' }, KEPT),
+  sc('ch10scarf', itemName('scarf', 'ch10scarf'), itemLine('scarf', 'ch10scarf'), 260, { pattern: 'holes', accent: 'ink', width: 1.1 }, KEPT),
+  sc('ch11scarf', itemName('scarf', 'ch11scarf'), itemLine('scarf', 'ch11scarf'), 260, { pattern: 'plain', accent: 'cream', ends: 'ball', length: 0.9 }, KEPT),
+  sc('ch12scarf', itemName('scarf', 'ch12scarf'), itemLine('scarf', 'ch12scarf'), 260, { pattern: 'dots', accent: 'cream', length: 1.15, width: 0.9 }, KEPT),
 ];
 
 // ---------------------------------------------------------------- hats
 
 export const HATS: readonly HatDef[] = [
-  { id: 'beanie', name: 'Pom Beanie', blurb: 'A round crown and one big cream pom on top', price: 0, source: FREE },
+  { id: 'beanie', name: itemName('hat', 'beanie'), blurb: itemLine('hat', 'beanie'), price: 0, source: FREE },
   // (Round 9, G6: perched high on the crown, the hair showing round it; low and plain it read as the Trapper.)
-  { id: 'watch', name: 'Watch Cap', blurb: 'A short flat-topped cap perched high on the crown, a thick rolled cuff, the hair showing round it', price: 80, source: SHOP },
-  { id: 'twinpom', name: 'Twin Pom', blurb: 'A plain red crown and two big cream poms hung low over the ears', price: 110, source: SHOP },
-  { id: 'trapper', name: 'Trapper', blurb: 'Broad, a cream fur band and two long flaps to the scarf', price: 150, source: SHOP },
+  { id: 'watch', name: itemName('hat', 'watch'), blurb: itemLine('hat', 'watch'), price: 80, source: SHOP },
+  { id: 'twinpom', name: itemName('hat', 'twinpom'), blurb: itemLine('hat', 'twinpom'), price: 110, source: SHOP },
+  { id: 'trapper', name: itemName('hat', 'trapper'), blurb: itemLine('hat', 'trapper'), price: 150, source: SHOP },
   // (Round 9, G6: the Bobble Hem's bobbles merged with the hood's fur in cream and with the hair in ink, and three
   // critic rounds took it for the Watch Cap; kept by those who hold it, no longer sold.)
-  { id: 'bobbles', name: 'Bobble Hem', blurb: 'A hem of ink bobbles hanging round the back of the cuff', price: 200, source: KEPT },
-  { id: 'chullo', name: 'Braided Chullo', blurb: 'A short point and two long cream-and-red braids hanging behind the ears', price: 260, source: SHOP },
-  { id: 'longcap', name: 'Long Knit Cap', blurb: 'A long tail streaming back past one shoulder, a pom at its end', price: 320, source: SHOP },
-  { id: 'muffs', name: 'Pom Muffs', blurb: 'A broad knit band over the crown and two big fur muffs', price: 440, source: SHOP },
-  { id: 'downcap', name: 'Down Cap', blurb: 'A big puffed dome in fat quilted rings, a real brim', price: 580, source: SHOP },
-  { id: 'twintails', name: 'Twin Tails', blurb: 'Two long knit tails streaming back off the crown, poms at their ends', price: 700, source: SHOP },
+  { id: 'bobbles', name: itemName('hat', 'bobbles'), blurb: itemLine('hat', 'bobbles'), price: 200, source: KEPT },
+  { id: 'chullo', name: itemName('hat', 'chullo'), blurb: itemLine('hat', 'chullo'), price: 260, source: SHOP },
+  { id: 'longcap', name: itemName('hat', 'longcap'), blurb: itemLine('hat', 'longcap'), price: 320, source: SHOP },
+  { id: 'muffs', name: itemName('hat', 'muffs'), blurb: itemLine('hat', 'muffs'), price: 440, source: SHOP },
+  { id: 'downcap', name: itemName('hat', 'downcap'), blurb: itemLine('hat', 'downcap'), price: 580, source: SHOP },
+  { id: 'twintails', name: itemName('hat', 'twintails'), blurb: itemLine('hat', 'twintails'), price: 700, source: SHOP },
 ];
 
 // ---------------------------------------------------------------- trails
@@ -288,48 +290,48 @@ const AMBER = '#FFA545';
 const HONEY = '#FFE6B3';
 
 export const TRAILS: readonly TrailDef[] = [
-  tr('powder', 'Fresh Powder', 'Snow, and only snow', 0, {}, FREE),
-  tr('honey', 'Honey Plume', 'A rooster tail of big honey billows, twice as tall', 80, { tint: '#FFE2A8', tintK: 0.7, plume: 2 }),
+  tr('powder', itemName('trail', 'powder'), itemLine('trail', 'powder'), 0, {}, FREE),
+  tr('honey', itemName('trail', 'honey'), itemLine('trail', 'honey'), 80, { tint: '#FFE2A8', tintK: 0.7, plume: 2 }),
   // (Round 9, G6: too few sparks to see at race distance in five rounds, and the only way to show them, bigger
   // glowing drops arcing off the runners, is Ember Peak's Lava Drops; kept by those who hold it, no longer sold.)
-  tr('sparks', 'Lantern Sparks', 'Marigold sparks flicked off the runners', 130, { tint: '#FFF1D6', tintK: 0.2, mote: MARIGOLD, motes: 140, moteStyle: 'flick' }, KEPT),
-  tr('glints', 'Gold Leaf', 'Flakes of gold leaf that spiral up behind and flash', 180, { form: flakes('leaf', 'rise', 34, 0.2, GOLD, '#FFF0B8', true) }),
-  tr('stardust', 'Paper Snow', 'Cut-paper snowflakes that flutter and turn as they fall', 250, { form: flakes('snowflake', 'flutter', 40, 0.24, PAPER, CREAMY) }),
-  tr('comet', 'Comet Tail', 'Two ribbons of light that rise off the runners and bend with the carve', 340, { form: { kind: 'ribbons', head: AMBER, tail: MARIGOLD } }),
-  tr('petals', 'Petal Drift', 'Cream and gold petals that spin flat and sail out sideways', 450, { form: flakes('petal', 'sail', 42, 0.2, PAPER, GOLD) }),
-  tr('streamers', 'Paper Streamers', 'Strips of festival paper that tear off the stern and flap behind', 580, { form: flakes('strip', 'tumble', 26, 0.26, CREAMY, PAPER) }),
-  tr('kitetails', 'Kite Tails', 'Two strings of paper bows flying high off the stern', 750, { form: { kind: 'kites', shape: 'bow', body: PAPER, alt: MARIGOLD } }),
+  tr('sparks', itemName('trail', 'sparks'), itemLine('trail', 'sparks'), 130, { tint: '#FFF1D6', tintK: 0.2, mote: MARIGOLD, motes: 140, moteStyle: 'flick' }, KEPT),
+  tr('glints', itemName('trail', 'glints'), itemLine('trail', 'glints'), 180, { form: flakes('leaf', 'rise', 34, 0.2, GOLD, '#FFF0B8', true) }),
+  tr('stardust', itemName('trail', 'stardust'), itemLine('trail', 'stardust'), 250, { form: flakes('snowflake', 'flutter', 40, 0.24, PAPER, CREAMY) }),
+  tr('comet', itemName('trail', 'comet'), itemLine('trail', 'comet'), 340, { form: { kind: 'ribbons', head: AMBER, tail: MARIGOLD } }),
+  tr('petals', itemName('trail', 'petals'), itemLine('trail', 'petals'), 450, { form: flakes('petal', 'sail', 42, 0.2, PAPER, GOLD) }),
+  tr('streamers', itemName('trail', 'streamers'), itemLine('trail', 'streamers'), 580, { form: flakes('strip', 'tumble', 26, 0.26, CREAMY, PAPER) }),
+  tr('kitetails', itemName('trail', 'kitetails'), itemLine('trail', 'kitetails'), 750, { form: { kind: 'kites', shape: 'bow', body: PAPER, alt: MARIGOLD } }),
   // The Almanac's, never sold.
-  tr('almanacmoth', 'Lamp Moths', 'Three soft lights that loop round you and follow', 0, { form: { kind: 'moths', body: '#FFE6A8' } }, { kind: 'almanac', page: 28 }),
-  tr('almanacember', 'Banked Embers', 'Embers that lift off the runners in a glowing column', 0, { form: flakes('drop', 'rise', 60, 0.11, '#FFD9A0', '#FFF0C8', true) }, { kind: 'almanac', page: 46 }),
+  tr('almanacmoth', itemName('trail', 'almanacmoth'), itemLine('trail', 'almanacmoth'), 0, { form: { kind: 'moths', body: '#FFE6A8' } }, { kind: 'almanac', page: 28 }),
+  tr('almanacember', itemName('trail', 'almanacember'), itemLine('trail', 'almanacember'), 0, { form: flakes('drop', 'rise', 60, 0.11, '#FFD9A0', '#FFF0C8', true) }, { kind: 'almanac', page: 46 }),
   tr('almanackeeper', "Keeper's Lantern", 'A paper lantern riding behind on a line', 0, { form: { kind: 'keeper', body: PAPER } }, { kind: 'almanac', page: 50 }),
   // The mountains' sets (in the air: DECISIONS 392 keeps marks off the snow).
-  tr('staglights', 'Stag Lights', 'Little lights that bound alongside in arcs, the White Stag\'s', 0, { form: flakes('spark', 'hop', 14, 0.24, '#FFF0C8', MARIGOLD, true) }, { kind: 'set', mountain: 'pinecrest', piece: 1 }),
-  tr('frostfeathers', 'Frost Feathers', 'Fronds of cream-gold frost that drift up and melt', 0, { form: flakes('frond', 'rise', 24, 0.26, '#FFF6E8', GOLD) }, { kind: 'set', mountain: 'frostfang', piece: 1 }),
-  tr('lavadrops', 'Lava Drops', 'Glowing drops that arc off the runners', 0, { form: flakes('drop', 'flick', 26, 0.12, AMBER, MARIGOLD, true) }, { kind: 'set', mountain: 'ember', piece: 1 }),
-  tr('papercranes', 'Paper Cranes', 'Folded cranes that climb off the wake in pairs', 0, { form: flakes('crane', 'rise', 14, 0.38, PAPER, CREAMY) }, { kind: 'set', mountain: 'sakura', piece: 1 }),
-  tr('skylanterns', 'Sky Lanterns', 'Little paper lanterns that lift off the stern and rise', 0, { form: flakes('lantern', 'rise', 4, 0.26, '#FFF0D0', PAPER, true) }, { kind: 'set', mountain: 'lanternfall', piece: 1 }),
+  tr('staglights', itemName('trail', 'staglights'), itemLine('trail', 'staglights'), 0, { form: flakes('spark', 'hop', 14, 0.24, '#FFF0C8', MARIGOLD, true) }, { kind: 'set', mountain: 'pinecrest', piece: 1 }),
+  tr('frostfeathers', itemName('trail', 'frostfeathers'), itemLine('trail', 'frostfeathers'), 0, { form: flakes('frond', 'rise', 24, 0.26, '#FFF6E8', GOLD) }, { kind: 'set', mountain: 'frostfang', piece: 1 }),
+  tr('lavadrops', itemName('trail', 'lavadrops'), itemLine('trail', 'lavadrops'), 0, { form: flakes('drop', 'flick', 26, 0.12, AMBER, MARIGOLD, true) }, { kind: 'set', mountain: 'ember', piece: 1 }),
+  tr('papercranes', itemName('trail', 'papercranes'), itemLine('trail', 'papercranes'), 0, { form: flakes('crane', 'rise', 14, 0.38, PAPER, CREAMY) }, { kind: 'set', mountain: 'sakura', piece: 1 }),
+  tr('skylanterns', itemName('trail', 'skylanterns'), itemLine('trail', 'skylanterns'), 0, { form: flakes('lantern', 'rise', 4, 0.26, '#FFF0D0', PAPER, true) }, { kind: 'set', mountain: 'lanternfall', piece: 1 }),
   // The three new mountains' sets (round 9, G6): the Old Run's bells pealing, Gullhaven's gulls hanging in the sea
   // wind, Gablefall's market pinwheels.
-  tr('pealrings', 'Bell Peals', 'Cream paper arcs that ring out from each side of the sled and widen, the bend bells\' peal', 0, { form: flakes('arcs', 'peal', 6, 0.5, PAPER, GOLD) }, { kind: 'set', mountain: 'oldrun', piece: 1 }),
-  tr('gulls', 'Gulls', 'Cream gulls that hang in the wind beside you, wings beating, then peel away', 0, { form: flakes('gull', 'hang', 4, 0.6, PAPER, GOLD) }, { kind: 'set', mountain: 'gullhaven', piece: 1 }),
-  tr('pinwheels', 'Pinwheels', 'Paper pinwheels in cream and gold off the market stalls, spinning as they pop out and drift', 0, { form: flakes('pinwheel', 'pop', 8, 0.3, PAPER, GOLD) }, { kind: 'set', mountain: 'gablefall', piece: 1 }),
+  tr('pealrings', itemName('trail', 'pealrings'), itemLine('trail', 'pealrings'), 0, { form: flakes('arcs', 'peal', 6, 0.5, PAPER, GOLD) }, { kind: 'set', mountain: 'oldrun', piece: 1 }),
+  tr('gulls', itemName('trail', 'gulls'), itemLine('trail', 'gulls'), 0, { form: flakes('gull', 'hang', 4, 0.6, PAPER, GOLD) }, { kind: 'set', mountain: 'gullhaven', piece: 1 }),
+  tr('pinwheels', itemName('trail', 'pinwheels'), itemLine('trail', 'pinwheels'), 0, { form: flakes('pinwheel', 'pop', 8, 0.3, PAPER, GOLD) }, { kind: 'set', mountain: 'gablefall', piece: 1 }),
   // The months' trails (round 9, G6): cut, as the months' scarves were. Made twice as big they read as gold shards and
   // stains, and a blind critic matched four of the twelve to their months (the ornaments six), with five of them
   // paired with the shop's own (stars with Paper Snow and Kite Tails, slips with Paper Streamers). None was ever on
   // sale; a save that somehow holds one keeps it (the looks as the shop lane left them).
-  tr('ch1trail', 'Dawn Fans', 'Fans of light flicked off each carve', 380, { form: flakes('ray', 'flick', 40, 0.22, '#FFF0C8', MARIGOLD, true) }, KEPT),
-  tr('ch2trail', 'Icicle Chimes', 'Icicles that drop off the runners and burst', 380, { form: flakes('icicle', 'drop', 40, 0.36, '#FFF8EC', HONEY) }, KEPT),
-  tr('ch3trail', 'Drip Lights', 'Drops of light falling from the stern', 380, { form: flakes('drop', 'drop', 40, 0.28, '#FFE6A8', MARIGOLD, true) }, KEPT),
-  tr('ch4trail', 'Blossom Pops', 'Cream blossoms that pop out and drift', 380, { form: flakes('blossom', 'pop', 18, 0.22, PAPER, GOLD) }, KEPT),
-  tr('ch5trail', 'Ember Tongues', 'Flame-shaped tongues licking up off the runners', 380, { form: flakes('tongue', 'rise', 30, 0.22, AMBER, MARIGOLD, true) }, KEPT),
-  tr('ch6trail', 'Sun Motes', 'Rayed suns that roll beside you and fade', 380, { form: flakes('sun', 'roll', 18, 0.3, MARIGOLD, '#FFF0C8') }, KEPT),
-  tr('ch7trail', 'Market Ribbons', 'Cream paper bows that tumble off', 380, { form: flakes('bow', 'flutter', 18, 0.2, PAPER, '#FFF0C8') }, KEPT),
-  tr('ch8trail', 'Folded Fans', 'Paper fans that flutter as they fall', 380, { form: flakes('fan', 'flutter', 16, 0.3, PAPER, GOLD) }, KEPT),
-  tr('ch9trail', 'Moon Slivers', 'Thin crescents of light tumbling end over end', 380, { form: flakes('crescent', 'tumble', 16, 0.24, '#FFF0C8', GOLD, true) }, KEPT),
-  tr('ch10trail', 'Hollow Lights', 'Round paper lanterns with cut eyes that bob and wink out', 380, { form: flakes('hollow', 'bob', 6, 0.22, CREAMY, '#FFF0C8', true) }, KEPT),
-  tr('ch11trail', 'Snowballs', 'Little snowballs that roll off the runners and burst', 380, { form: flakes('ball', 'roll', 14, 0.14, '#FFFDF6', HONEY) }, KEPT),
-  tr('ch12trail', 'Star Strings', 'Strings of paper stars fluttering off the stern', 380, { form: { kind: 'kites', shape: 'star', body: PAPER, alt: GOLD } }, KEPT),
+  tr('ch1trail', itemName('trail', 'ch1trail'), itemLine('trail', 'ch1trail'), 380, { form: flakes('ray', 'flick', 40, 0.22, '#FFF0C8', MARIGOLD, true) }, KEPT),
+  tr('ch2trail', itemName('trail', 'ch2trail'), itemLine('trail', 'ch2trail'), 380, { form: flakes('icicle', 'drop', 40, 0.36, '#FFF8EC', HONEY) }, KEPT),
+  tr('ch3trail', itemName('trail', 'ch3trail'), itemLine('trail', 'ch3trail'), 380, { form: flakes('drop', 'drop', 40, 0.28, '#FFE6A8', MARIGOLD, true) }, KEPT),
+  tr('ch4trail', itemName('trail', 'ch4trail'), itemLine('trail', 'ch4trail'), 380, { form: flakes('blossom', 'pop', 18, 0.22, PAPER, GOLD) }, KEPT),
+  tr('ch5trail', itemName('trail', 'ch5trail'), itemLine('trail', 'ch5trail'), 380, { form: flakes('tongue', 'rise', 30, 0.22, AMBER, MARIGOLD, true) }, KEPT),
+  tr('ch6trail', itemName('trail', 'ch6trail'), itemLine('trail', 'ch6trail'), 380, { form: flakes('sun', 'roll', 18, 0.3, MARIGOLD, '#FFF0C8') }, KEPT),
+  tr('ch7trail', itemName('trail', 'ch7trail'), itemLine('trail', 'ch7trail'), 380, { form: flakes('bow', 'flutter', 18, 0.2, PAPER, '#FFF0C8') }, KEPT),
+  tr('ch8trail', itemName('trail', 'ch8trail'), itemLine('trail', 'ch8trail'), 380, { form: flakes('fan', 'flutter', 16, 0.3, PAPER, GOLD) }, KEPT),
+  tr('ch9trail', itemName('trail', 'ch9trail'), itemLine('trail', 'ch9trail'), 380, { form: flakes('crescent', 'tumble', 16, 0.24, '#FFF0C8', GOLD, true) }, KEPT),
+  tr('ch10trail', itemName('trail', 'ch10trail'), itemLine('trail', 'ch10trail'), 380, { form: flakes('hollow', 'bob', 6, 0.22, CREAMY, '#FFF0C8', true) }, KEPT),
+  tr('ch11trail', itemName('trail', 'ch11trail'), itemLine('trail', 'ch11trail'), 380, { form: flakes('ball', 'roll', 14, 0.14, '#FFFDF6', HONEY) }, KEPT),
+  tr('ch12trail', itemName('trail', 'ch12trail'), itemLine('trail', 'ch12trail'), 380, { form: { kind: 'kites', shape: 'star', body: PAPER, alt: GOLD } }, KEPT),
 ];
 
 // ---------------------------------------------------------------- sounds and ornaments
@@ -340,28 +342,28 @@ const orn = (id: string, name: string, blurb: string, lit: boolean, source: Sour
 
 /** The stern lamp is the post's own; the rest are never sold in the shop (the chapters' from their month). */
 export const ORNAMENTS: readonly OrnamentDef[] = [
-  orn('lamp', 'Stern Lamp', 'A cream paper lamp with an ink cap, lit', true, FREE),
-  orn('cowbell', 'Cowbell', 'A big cream-and-ink bell that swings', false, { kind: 'set', mountain: 'pinecrest', piece: 2 }),
-  orn('icefang', 'Ice Fang', 'A curved cream tooth of frost, a glint at its tip', true, { kind: 'set', mountain: 'frostfang', piece: 2 }),
-  orn('basaltcrown', 'Basalt Pipes', 'Three warm stone columns with a lit seam', true, { kind: 'set', mountain: 'ember', piece: 2 }),
-  orn('papercrane', 'Paper Crane', 'A folded cream crane, its wings lifting', false, { kind: 'set', mountain: 'sakura', piece: 2 }),
-  orn('greatlantern', 'Great Lantern', 'A storeyed lantern of lit paper, the finale\'s own', true, { kind: 'set', mountain: 'lanternfall', piece: 2 }),
+  orn('lamp', itemName('ornament', 'lamp'), itemLine('ornament', 'lamp'), true, FREE),
+  orn('cowbell', itemName('ornament', 'cowbell'), itemLine('ornament', 'cowbell'), false, { kind: 'set', mountain: 'pinecrest', piece: 2 }),
+  orn('icefang', itemName('ornament', 'icefang'), itemLine('ornament', 'icefang'), true, { kind: 'set', mountain: 'frostfang', piece: 2 }),
+  orn('basaltcrown', itemName('ornament', 'basaltcrown'), itemLine('ornament', 'basaltcrown'), true, { kind: 'set', mountain: 'ember', piece: 2 }),
+  orn('papercrane', itemName('ornament', 'papercrane'), itemLine('ornament', 'papercrane'), false, { kind: 'set', mountain: 'sakura', piece: 2 }),
+  orn('greatlantern', itemName('ornament', 'greatlantern'), itemLine('ornament', 'greatlantern'), true, { kind: 'set', mountain: 'lanternfall', piece: 2 }),
   // The three new mountains' (round 9, G6): the Old Run's timing house, Gullhaven's lighthouse, a Gablefall house.
-  orn('timingclock', 'Timing Clock', 'The timing house\'s clock: a lit cream dial in a wooden tower under a low cap', true, { kind: 'set', mountain: 'oldrun', piece: 2 }),
-  orn('lighthouse', 'Lighthouse', 'A banded tower, its lamp lit at the top', true, { kind: 'set', mountain: 'gullhaven', piece: 2 }),
-  orn('gablehouse', 'Gable House', 'A steep slate roof under snow, a chimney and a lit window', true, { kind: 'set', mountain: 'gablefall', piece: 2 }),
-  orn('ch1orn', 'Sun Disc', 'A rayed cream disc', false, { kind: 'chapter', month: 1 }, 320),
-  orn('ch2orn', 'Icicle Crown', 'A ring of hanging icicles', false, { kind: 'chapter', month: 2 }, 320),
-  orn('ch3orn', 'Thaw Lantern', 'A tall lantern of thaw-blue paper, icicles dripping from its foot', true, { kind: 'chapter', month: 3 }, 320),
-  orn('ch4orn', 'Blossom Sprig', 'A sprig of three cream blossoms', false, { kind: 'chapter', month: 4 }, 320),
-  orn('ch5orn', 'Brazier', 'A small iron brazier with a lit bed', true, { kind: 'chapter', month: 5 }, 320),
-  orn('ch6orn', 'Sun Wheel', 'A wooden wheel of six spokes round a cream hub', false, { kind: 'chapter', month: 6 }, 320),
-  orn('ch7orn', 'Lantern String', 'Five little lanterns on a string swagged across the stern', true, { kind: 'chapter', month: 7 }, 320),
-  orn('ch8orn', 'Paper Fan', 'An open paper fan', false, { kind: 'chapter', month: 8 }, 320),
-  orn('ch9orn', 'Crescent Moon', 'A cream crescent, horns up', false, { kind: 'chapter', month: 9 }, 320),
-  orn('ch10orn', 'Hollow Lantern', 'A round lantern of plum paper, lit', true, { kind: 'chapter', month: 10 }, 320),
-  orn('ch11orn', 'Snow Pair', 'Two stacked snowballs with a stick arm', false, { kind: 'chapter', month: 11 }, 320),
-  orn('ch12orn', 'Lantern Star', 'A cut-paper star lantern, lit', true, { kind: 'chapter', month: 12 }, 320),
+  orn('timingclock', itemName('ornament', 'timingclock'), itemLine('ornament', 'timingclock'), true, { kind: 'set', mountain: 'oldrun', piece: 2 }),
+  orn('lighthouse', itemName('ornament', 'lighthouse'), itemLine('ornament', 'lighthouse'), true, { kind: 'set', mountain: 'gullhaven', piece: 2 }),
+  orn('gablehouse', itemName('ornament', 'gablehouse'), itemLine('ornament', 'gablehouse'), true, { kind: 'set', mountain: 'gablefall', piece: 2 }),
+  orn('ch1orn', itemName('ornament', 'ch1orn'), itemLine('ornament', 'ch1orn'), false, { kind: 'chapter', month: 1 }, 320),
+  orn('ch2orn', itemName('ornament', 'ch2orn'), itemLine('ornament', 'ch2orn'), false, { kind: 'chapter', month: 2 }, 320),
+  orn('ch3orn', itemName('ornament', 'ch3orn'), itemLine('ornament', 'ch3orn'), true, { kind: 'chapter', month: 3 }, 320),
+  orn('ch4orn', itemName('ornament', 'ch4orn'), itemLine('ornament', 'ch4orn'), false, { kind: 'chapter', month: 4 }, 320),
+  orn('ch5orn', itemName('ornament', 'ch5orn'), itemLine('ornament', 'ch5orn'), true, { kind: 'chapter', month: 5 }, 320),
+  orn('ch6orn', itemName('ornament', 'ch6orn'), itemLine('ornament', 'ch6orn'), false, { kind: 'chapter', month: 6 }, 320),
+  orn('ch7orn', itemName('ornament', 'ch7orn'), itemLine('ornament', 'ch7orn'), true, { kind: 'chapter', month: 7 }, 320),
+  orn('ch8orn', itemName('ornament', 'ch8orn'), itemLine('ornament', 'ch8orn'), false, { kind: 'chapter', month: 8 }, 320),
+  orn('ch9orn', itemName('ornament', 'ch9orn'), itemLine('ornament', 'ch9orn'), false, { kind: 'chapter', month: 9 }, 320),
+  orn('ch10orn', itemName('ornament', 'ch10orn'), itemLine('ornament', 'ch10orn'), true, { kind: 'chapter', month: 10 }, 320),
+  orn('ch11orn', itemName('ornament', 'ch11orn'), itemLine('ornament', 'ch11orn'), false, { kind: 'chapter', month: 11 }, 320),
+  orn('ch12orn', itemName('ornament', 'ch12orn'), itemLine('ornament', 'ch12orn'), true, { kind: 'chapter', month: 12 }, 320),
 ];
 
 // ---------------------------------------------------------------- lookups
@@ -422,24 +424,12 @@ export function onShelf(src: Source, held: boolean, months: ReadonlySet<number>)
 }
 
 /** A piece's chapter, set or Almanac source in a few words, for its card ("Almanac page 42", "Frostfang's set"). */
-/** "First Light's", "Thaw Lanterns'". */
-function possessive(name: string): string {
-  return name.endsWith('s') ? `${name}'` : `${name}'s`;
-}
-
-export function sourceLine(src: Source): string {
-  switch (src.kind) {
-    case 'almanac':
-      return `Found on Almanac page ${src.page}`;
-    case 'set':
-      return `${SET_MOUNTAIN_NAMES[src.mountain] ?? src.mountain}'s set: ${['a third', 'two thirds', 'all'][src.piece]} of its mastery board`;
-    case 'chapter':
-      return `${possessive(MONTH_NAMES[src.month - 1] ?? String(src.month))} chapter`;
-    case 'kept':
-      return 'No longer sold: yours to keep';
-    default:
-      return '';
-  }
+/** Round 10 (W2, W3): in the deck's words (deck/garage.ts fromWords), a mountain's set said with its stars only once
+ *  they are named (`reach`, game/reached.ts; absent names everything). */
+export function sourceLine(src: Source, reach?: Reach): string {
+  const from: From | null =
+    src.kind === 'almanac' ? { kind: 'almanac', page: src.page } : src.kind === 'set' ? { kind: 'set', mountain: SET_MOUNTAIN_NAMES[src.mountain] ?? src.mountain, piece: src.piece } : src.kind === 'chapter' ? { kind: 'chapter', name: MONTH_NAMES[src.month - 1] ?? String(src.month) } : src.kind === 'kept' ? { kind: 'kept' } : null;
+  return from ? fromWords(from, reach) : '';
 }
 
 // ---------------------------------------------------------------- the mountains' sets

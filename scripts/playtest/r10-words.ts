@@ -517,7 +517,8 @@ export function inventory(root = ROOT, typed = true): Inventory {
   for (const abs of files) {
     const file = rel(root, abs);
     const sf = program?.getSourceFile(abs) ?? ts.createSourceFile(abs, readFileSync(abs, 'utf8'), ts.ScriptTarget.ES2022, true);
-    const deckFile = COPY_FILES.includes(file);
+    // (Round 10, W1: every file of the copy deck, src/ui/deck/, beside the old copy files.)
+    const deckFile = COPY_FILES.includes(file) || file.startsWith('src/ui/deck/');
     const closed = /^src\/(sim|bot|data)\//.test(file);
     // (No audio text reaches a screen but the sled sounds' names: the jukebox and the probe are the readers.)
     const devFile = DEV_FILES.has(file) || (/^src\/audio\//.test(file) && file !== 'src/audio/sledsounds.ts');

@@ -1,12 +1,13 @@
 import type { NightBeatView } from '../game/modes';
 import { h, sr } from './dom';
 import { icon } from './icons';
+import { tn } from './deck/night';
 import './modes.css';
 
 // Round 8, the modes lane: the Long Night's beat between two legs. One ink panel over the live scene, a breath long:
 // the leg to come and its mountain, the night deepening (its mood and event), and what rides in with you (the
 // lantern, the get-ups, the charms held). Never a menu: it goes on by itself, and a tap or Run Again's key goes at
-// once. Reduced motion keeps the beat and drops the slide.
+// once. Reduced motion keeps the beat and drops the slide. Round 10 (W1, W2): its words from the deck (deck/night.ts).
 
 /** How long the beat holds before the next leg starts (ms). */
 export const NIGHT_BEAT_MS = 2400;
@@ -27,17 +28,19 @@ export function showNightBeat(root: HTMLElement, v: NightBeatView, still: boolea
   const charms = v.charms.length > 0 ? h('span', 'gs-nb-charms', ...v.charms.map((c) => h('span', 'gs-nb-charm', c))) : null;
   const lantern = h('span', 'gs-nb-lantern', icon('lantern'), h('span', 'gs-num', `${Math.round(v.lantern * 100)}%`));
   // (Each figure says what it is: a critic read a bare 54% and three dots as a riddle.)
-  const carried = v.n > 1 ? h('p', 'gs-nb-carry', h('span', 'gs-nb-k', 'Carried in'), h('span', 'gs-nb-item', h('span', 'gs-nb-l', 'Lantern'), lantern), h('span', 'gs-nb-item', h('span', 'gs-nb-l', 'Get-ups'), pips), charms) : null;
+  const carried = v.n > 1 ? h('p', 'gs-nb-carry', h('span', 'gs-nb-k', tn('night.carry')), h('span', 'gs-nb-item', h('span', 'gs-nb-l', tn('night.lantern')), lantern), h('span', 'gs-nb-item', h('span', 'gs-nb-l', tn('night.falls')), pips), charms) : null;
+  const pct = `${Math.round(v.lantern * 100)}%`;
+  const said = [tn(v.mirror ? 'night.srMirrored' : 'night.sr', { n: v.n, of: v.of, mountain: v.mountain }), deep ? tn('night.srWeather', { deep }) : '', tn('night.srCarry', { pct, n: v.getUps }), v.charms.length ? tn('night.srCharms', { list: v.charms.join(', ') }) : ''].filter(Boolean).join(' ');
   const el = h(
     'section',
     `gs-nightbeat${still ? '' : ' is-moving'}`,
-    h('p', 'gs-nb-leg', h('span', 'gs-nb-k', 'The Long Night'), h('span', 'gs-num', `Leg ${v.n} of ${v.of}`)),
-    h('h2', 'gs-nb-head', where, v.mirror ? h('span', 'gs-nb-mirror', 'Mirrored') : null),
-    deep ? h('p', 'gs-nb-deep', icon('flame'), h('span', '', `The night deepens ahead: ${deep}`)) : null,
+    h('p', 'gs-nb-leg', h('span', 'gs-nb-k', tn('night.name')), h('span', 'gs-num', tn('night.leg', { n: v.n, of: v.of }))),
+    h('h2', 'gs-nb-head', where, v.mirror ? h('span', 'gs-nb-mirror', tn('night.mirrored')) : null),
+    deep ? h('p', 'gs-nb-deep', icon('flame'), h('span', '', tn('night.weather', { deep }))) : null,
     carried,
     // (It goes on by itself: a bar drains to the next leg, and a tap goes now.)
-    h('p', 'gs-nb-go', h('span', 'gs-nb-l', 'Next leg'), h('span', 'gs-nb-bar', h('span', 'gs-nb-fill')), h('span', 'gs-nb-l', 'Tap or Space to go now')),
-    sr(`Leg ${v.n} of ${v.of}: ${v.mountain}${v.mirror ? ', mirrored' : ''}.${deep ? ` The night deepens: ${deep}.` : ''} Carried: ${Math.round(v.lantern * 100)}% of a lantern, ${v.getUps} get-ups${v.charms.length ? `, ${v.charms.join(', ')}` : ''}.`),
+    h('p', 'gs-nb-go', h('span', 'gs-nb-l', tn('night.next')), h('span', 'gs-nb-bar', h('span', 'gs-nb-fill')), h('span', 'gs-nb-l', tn('night.go'))),
+    sr(said),
   );
   el.setAttribute('role', 'status');
   el.setAttribute('aria-live', 'polite');

@@ -72,6 +72,9 @@ import { albumModel, almanacModel, lanternRow, resultsSpine, titleSpine } from '
 import { flameNow } from './flame';
 import { type Board, type ClimbOutcome, type Spot, bestStanding, boardOf, climbMoment, decidedLine, goldHook, laps, medalsHeld, nextLine, rungHook, settleClimb, spotOn, stageSeconds } from './ladder';
 import { type BestRun, type Climb, Grudge, INTROS_KEPT, INTROS_SEEN_KEPT, SHELF_KEYS, SaveStore, oldBest, ornamentState, retireGrudge, rideableGrudge, shelfState } from './save';
+import { introOf, noteReached, reachOf } from './reached';
+import { tt } from '../ui/deck/title';
+import { sledLine, tg } from '../ui/deck/garage';
 import { useFixture } from './devsave';
 import { POOL_IDS, loadPool, poolFor, poolReady } from './pools';
 import { later, openLater } from './later';
@@ -717,25 +720,33 @@ export class App {
    *  when it is news (a new month's chapter, the day's contracts, a move in the Cup's league), until its door is opened.
    *  The flame's days are on the Daily and Cup door already. */
   private titleIntro(news: string | null): TitleIntro | null {
-    const day: TitleIntro | null = news && /^New this month/.test(news) ? { door: 'progress', line: news } : news && /contracts today|division|Trial:/.test(news) ? { door: 'events', line: news } : null;
+    const day: TitleIntro | null = news && /^New this month/.test(news) ? { door: 'progress', line: news } : news && /goals today|division|Trial:/.test(news) ? { door: 'events', line: news } : null;
     // (U4: the day's news first, until its door is opened today; then the newest a run opened, until its door is.)
     if (day && !(this.save.data.introsSeen ?? []).includes(`${dailyKey(new Date())} ${day.line}`)) return day;
     const run = this.intros;
     return run.length > 0 ? run[run.length - 1] : null;
   }
 
-  /** What a run's opened rewards introduce on the title (ui/words.ts SAYS says the same on the results' card). */
+  /** What a run's opened rewards introduce on the title (ui/words.ts SAYS says the same on the results' card). Round 10
+   *  (W3): a system's own line waits until it is reached (keepReached); a sled or a garage piece is said as it opens. */
   private keepIntros(opened: ResultsSpine['opened']): void {
-    const say: Record<string, TitleIntro> = {
-      'Daily contracts': { door: 'events', line: 'New: daily contracts. Three small goals a day, each worth XP.' },
-      'The Spirit Album': { door: 'progress', line: 'New: the Spirit Album. A sticker for all you do.' },
-      'The Long Night': { door: 'progress', line: 'New: the Long Night. Mountains back to back, ridden from here.' },
-      Trials: { door: 'events', line: 'New: Trials. A new rule every week, beside the Cup.' },
-    };
     for (const r of opened) {
-      const i = say[r.name] ?? (r.kind === 'sled' ? { door: 'garage' as const, line: 'New: a sled of your own, in the garage.' } : r.kind === 'garage' ? { door: 'garage' as const, line: `New: ${r.name}, in the garage.` } : null);
+      const i: TitleIntro | null = r.kind === 'sled' ? { door: 'garage', line: tt('title.new.sled') } : r.kind === 'garage' ? { door: 'garage', line: tt('title.new.piece', { name: r.name }) } : null;
       if (i && !this.intros.some((x) => x.line === i.line)) this.save.data.intros = [...this.intros, i].slice(-INTROS_KEPT);
     }
+  }
+
+  /** Round 10 (W3, reached.ts): the systems reached since the last title, each said once on its door, the first of them
+   *  shown first (the title shows the newest "New"). */
+  private keepReached(): void {
+    const d = this.save.data;
+    const was = d.reached;
+    const due = noteReached(d, this.daily.tagline);
+    for (const s of [...due].reverse()) {
+      const i = introOf(s, d);
+      if (!this.intros.some((x) => x.line === i.line)) d.intros = [...this.intros, i].slice(-INTROS_KEPT);
+    }
+    if (due.length || d.reached !== was) this.save.save();
   }
 
   /** A link opened this Daily or Cup before its rivals were generated: its title stands, Ride waits. */
@@ -997,6 +1008,8 @@ export class App {
 
   private refreshTitle(): void {
     if (this.phase !== 'title') return;
+    // (Round 10, W3: what this title reaches is said once on its doors.)
+    if (this.save.data.runs > 0) this.keepReached();
     const d = this.save.data;
     // (Round 8: the finish towns hang the lanterns this save has lit; the title shot's stretch hangs its own.)
     setLanternRow(litByTown(d));
@@ -1013,7 +1026,7 @@ export class App {
     const open = (id: string): boolean => MOUNTAINS.some((m) => m.id === id && this.isOpen(m));
     let spine: TitleSpine | undefined;
     // (The trials lane: a week's Trial not yet ridden is the day's news when nothing else is.)
-    const trialNews = this.trialsOpen() && this.trialReady && !tp && !d.trials?.[this.trial.week] ? `This week's Trial: ${this.trial.name}. Choose it in Daily and Cup.` : null;
+    const trialNews = this.trialsOpen() && this.trialReady && !tp && !d.trials?.[this.trial.week] ? tt('title.news.trial', { name: this.trial.name }) : null;
     const intro = (news: string | null): TitleIntro | null => this.titleIntro(news);
     const model: TitleModel = {
       mountains: MOUNTAINS.map((m) => {
@@ -1061,6 +1074,8 @@ export class App {
       missions: missionViews(d.missions),
       inputMode: this.input.mode,
       firstVisit: d.runs === 0,
+      // (Round 10, W3: what the title and its rooms may name yet.)
+      reach: reachOf(d),
       master: d.settings.master,
       ghostsPassed: d.ghostsPassed,
       greet: tp ? null : titleGreeting(d, this.mountainKey(), this.mountain.name),
@@ -1413,7 +1428,7 @@ export class App {
         if (!name) return;
         this.save.flush();
         const shot = this.tryOn(look, a.shelf, a.id);
-        this.garageMoment(() => scene.wear(look), shot, `Yours: |${name}`, false);
+        this.garageMoment(() => scene.wear(look), shot, tg('garage.moment.yours', { name }), false);
         return;
       }
       case 'fit': {
@@ -1423,7 +1438,7 @@ export class App {
         look.tiers = { ...look.tiers, [a.sled]: t + 1 };
         look.sled = a.sled;
         const s = sledShop(a.sled);
-        this.garageMoment(() => scene.wear(look), t >= 3 ? 'post' : 'sled', `Your ${s.name}: |${TIER_NAMES[t].toLowerCase()} fitted`, true);
+        this.garageMoment(() => scene.wear(look), t >= 3 ? 'post' : 'sled', tg('garage.moment.fitted', { sled: s.name, part: TIER_NAMES[t].toLowerCase() }), true);
         return;
       }
       case 'light': {
@@ -1432,7 +1447,7 @@ export class App {
         this.save.flush();
         this.audio.ui('unlock');
         scene.setLanterns(Object.values(litByTown(d)).reduce((x, n) => x + n, 0));
-        this.ui.garageMoment('A lantern lit in |' + (LANTERNS.find((l) => l.id === a.town)?.town ?? 'the town'));
+        this.ui.garageMoment(tg('garage.moment.lit', { town: LANTERNS.find((l) => l.id === a.town)?.town ?? tg('garage.moment.town') }));
         void this.ui.showGarage(this.garageView(), (x) => this.garageAct(x));
         return;
       }
@@ -1582,7 +1597,7 @@ export class App {
     const list = <T extends { id: string; name: string; blurb: string; price: number; source: Source }>(items: readonly T[], owned: readonly string[], on: string): GarageItemView[] =>
       items
         .filter((i) => onShelf(i.source, owned.includes(i.id), months))
-        .map((i) => ({ id: i.id, name: i.name, blurb: i.blurb, from: sourceLine(i.source), price: i.price, state: state(owned.includes(i.id), i.id === on, i.source, i.price) }))
+        .map((i) => ({ id: i.id, name: i.name, blurb: i.blurb, from: sourceLine(i.source, reachOf(d)), price: i.price, state: state(owned.includes(i.id), i.id === on, i.source, i.price) }))
         .sort((x, y) => ORDER[x.state] - ORDER[y.state]);
     const ORDER: Record<GarageItemView['state'], number> = { on: 0, owned: 1, buy: 2, short: 2, later: 3, found: 4 };
     const sh = (k: ShelfId) => shelfState(d, k);
@@ -1596,12 +1611,12 @@ export class App {
       return {
         id: s.index,
         name: s.name,
-        trait: sledById(s.index).trait,
+        trait: sledLine(s.key, sledById(s.index).trait),
         signature: s.signature,
         signatureHow: s.signatureHow,
         price: s.price,
         state: d.sled === s.index && owned ? 'on' : owned ? 'owned' : s.from === 'shop' ? (d.gifts >= s.price ? 'buy' : 'short') : 'found',
-        from: s.from === 'almanac' && !owned ? `Found on Almanac page ${s.page}` : '',
+        from: s.from === 'almanac' && !owned ? sourceLine({ kind: 'almanac', page: s.page ?? 0 }) : '',
         lines: t.lines,
         tiers: TIER_NAMES.map((name, i) => {
           const st = tierState(d, s.index, i);
