@@ -303,8 +303,8 @@ more clearly, and which looks better"): this branch picked in **3 of 5**. The cr
 marigold arc effect off the sled's tail" held "low and flat behind the runners" where the base's climbed past the
 shoulders "and in 01 right up to the horizon", "right where the road and the Mila Frost ghost sit". It called the two base
 picks a hair and a tie (scores 7 to 7 and 8 to 8; the 300 m pairs have no ribbons on either side), and the lower arcs "a
-slightly less spectacular burst". It saw the camera frame the course the same on both sides: these moments are on the
-straight, where the lens does not change (its change is in a carve, section 1's table).
+slightly less spectacular burst". It saw the camera frame the course the same on both sides: four of these moments are on the
+straight and one in a light turn, where the lens changes little (its change is in a hard carve, section 1's table).
 
 **A new player** (17 frames at all six sizes, first rides, a second ride and run-50 rides; "a 12-year-old on CrazyGames
 for the first time"): scores 4 to 8, mean 6.1. Its five worst, and what is whose:
