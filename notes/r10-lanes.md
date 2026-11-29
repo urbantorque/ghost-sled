@@ -32,7 +32,28 @@ specific).
   other lanes read it while you work. Do not edit `DECISIONS.md`, `README.md`, `ART.md`, `ASSETS.md` or
   `LISTENING.md`: the main lane owns them; put the text you would add to them in your notes.
 
-## What holds for every lane in milestone 0
+## What holds for the build lanes (milestones 1 to 4)
+
+- **The owner's word is given** (DECISIONS 409 to 413). Read 409 to 413 first: they are your brief's ground, with the
+  milestone 0 notes they cite (`notes/r10-perf.md`, `r10-words.md`, `r10-play.md`, `r10-sketch.md`) and the pages under
+  `prototypes/r10/`. Where 413 and a milestone 0 note differ, 413 wins.
+- **Every word you add or change goes in the deck.** `src/ui/deck/index.ts` is the core (`deckOf`, plurals, slots).
+  Each screen gets its own file there (`hud.ts`, `hint.ts`, `results.ts`, `title.ts` ...), named in your brief; never
+  write a player-facing string anywhere else. Words follow the voice (`notes/r10-words.md` 2) and the word list (413):
+  no sentence over 14 words, HUD lines 4 words or fewer, buttons 3, numbers with their words, no term before its time.
+- **A bar turns over in the commit that meets it.** The round's bars are `tests/r10plain.test.ts` and the scripts
+  `scripts/playtest/r10-smooth.sh`, `r10-plain.ts` and `r10-play-bars.mjs`. When your work makes an `it.fails` pass,
+  make it a plain `it` in the same commit.
+- **Round 9's bars and tests hold at every commit** (`tests/r9screens.test.ts`, `r9words.test.ts`, `r9u4.test.ts`,
+  `scripts/playtest/r9-screenbars.ts`). When your brief changes words that a test expects, change the test's expected
+  words in the same commit and say why in its message.
+- **Look before cutting.** A visual change for speed is measured both ways: the frame time it saves, and a blind pair
+  judged by a fresh critic (`scripts/playtest/blind-pairs.mjs`). A cut stands if the critic picks the old look in at
+  most 1 of 3 pairs.
+- **Nothing a save holds is taken away.** `save.ts` gains only optional fields read by sanitising readers, and an old
+  save always loads.
+
+## What held for every lane in milestone 0
 
 - **Milestone 0 changes nothing a player sees.** It measures, lists, writes bars and sketches. Game files change only
   for dev-only switches and probes behind the existing debug gate (`?debug`, dev server only), and a release built from
@@ -84,8 +105,9 @@ specific).
     project's; there are idle node scripts from another project on this machine, leave them alone).
 - Serve with `npx vite --port <your port> --host 127.0.0.1 --strictPort` (dev) or build with
   `npx vite build --outDir dist/r10-<lane> --emptyOutDir` (heavy slot) and `npx vite preview --outDir dist/r10-<lane>
-  --port <your port> --host 127.0.0.1 --strictPort`, in the background. Stop your server when you finish. Ports: perf
-  4910, words 4920, play 4930, sketch 4950. Never 5040 (Windows holds it), 4173, 4387, 5180, 5190 or 4188 (other
+  --port <your port> --host 127.0.0.1 --strictPort`, in the background. Stop your server when you finish. Ports in milestone
+  0: perf 4910, words 4920, play 4930, sketch 4950. The build lanes: smooth 4910, load 4920, first 4930, hud 4950,
+  deck 4960, cg 4970, low 4980, sizes 4990; the main lane 4905. Never 5040 (Windows holds it), 4173, 4387, 5180, 5190 or 4188 (other
   projects).
 - **UI and prototype work** uses the design-taste-frontend skill (ART.md and these rules win where they differ), is
   looked at under playwright on a desk and a phone with the console read, and is checked against the

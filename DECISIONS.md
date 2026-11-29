@@ -5169,3 +5169,48 @@ targets. After that it runs straight through. From this round the log is written
       - the switch bar extended to the title, where the worst freezes fall;
       - Low's p95 at 50 ms this round, 45 ms as a stretch;
       - an auto tier that never changes tier mid-run and never steps up on its own on an integrated GPU.
+
+413. **The owner's word at the stop: every recommendation, and straight through** ("Approve all", 29 November, to the
+    main lane's list of seven).
+    - *Words.* The twelve terms of 412. A fresh save shows level 1, so a first finish says level 2 (display only: the
+      save's rank is untouched). The Daily is offered from run 3. Rider Rank reads "level", the dash "boost", the stomp
+      "perfect landing", on screen only. The voice rules go into ART.md 10.
+    - *The HUD.* Place leads, then time, the lantern from run 2, and pause. The score shows for 2 s after a combo pays,
+      not always on: this replaces the brief's default (section 8 item 3). One card slot, one callout line.
+    - *The first minute.* Steer, "Hold to crouch" and "Release to jump", one at a time on the snow. The lantern waits for
+      run 2, perfect landings for run 3. The charm arch stays on run 1 but is not named there.
+    - *The first results.* One button, Run Again, with the next goal under it. The card names the next mountain, not the
+      new level. No ad on a first finish.
+    - *Ads.* The brief's default, which needs a Full Launch: rewarded Double Gifts on the results from the first garage
+      purchase, never chained; a midgame between runs at most every 3 minutes; no banners. Revive limited and never where
+      a midgame may follow. In a Basic Launch every ad button is hidden. An adblock notice instead of a silent hide.
+    - *Perf targets, changed from section 2.* The first script at 2.5 MB minified or less (from 1.5), and a click on Ride
+      starts the run within 0.25 s at 1x and 1 s at 4x. The switch bar covers the title as well as the run. Low's p95
+      at 50 ms (45 a stretch), the 30 fps median kept. The auto tier never changes tier mid-run and never steps up by
+      itself on an integrated GPU.
+    - *Left as the brief's defaults:* English only, every string in one deck (item 7); landscape first, portrait kept
+      (item 8); Escape kept as an extra Back outside fullscreen (item 9); the Trials' switch to eight set to the release
+      week (item 10), named when the release is built.
+    - *The copy deck's core* went in first (`src/ui/deck/index.ts`, `tests/deck.test.ts`): `deckOf(entries)` gives a
+      screen a typed lookup; an entry is a sentence with named slots or a plural set; numbers are grouped in en-GB. Every
+      lane writes the words it adds or changes into a deck file of its screen.
+
+414. **Milestones 1 to 4 run as two waves of lanes** (`notes/r10-briefs/`; the build lanes' rules in `notes/r10-lanes.md`).
+    - *Wave A, six lanes at once,* split so no two own the same file:
+      - smooth (P1, P4, the auto tier): the terrain shader, compile behind the veil, the tier's policy, the
+        resolution scaler, leaks, 144 Hz, resuming;
+      - load (P2): the `import()` seams, the sound engine built on idle, the second ghost worker deferred;
+      - first (D1 and the first results): the teaching, run 1's words, Run Again, Details, the level from 1;
+      - hud (D2, D3 in the run): the four-thing HUD, one card slot, the camera and trails, canvas labels, cheaper DOM;
+      - deck (W1 to W3 outside the run): every other screen's words into the deck and rewritten, systems named when
+        reached;
+      - cg (milestone 4's SDK, ads and Escape): the ads as 413 decides, Basic Launch, adblock, the SDK's calls,
+        Backspace everywhere, the technical rules.
+    - *Wave B, after A merges:* low (P3's per-system cuts at Low, with blind pairs), sizes (D4: every screen at
+      CrazyGames' sizes, type and touch targets), and the deck's second pass (the closed data's words by key, every reader
+      switched, the deck bar turned over, W4's reader tests).
+    - *Then the main lane:* D5 (a family test, blind pairs of round 9 against round 10, the guidelines check), the quiet
+      sitting (base against round 10, interleaved), QA as CrazyGames runs it, the release and the report.
+    - *Why this order:* section 5's order of value puts hitches, the first minute and the SDK first, and those are
+      wave A. Low's cuts wait for the new HUD (its DOM is half a Low frame) and the tier's new policy; the sizes pass
+      waits for the rewritten words, whose lengths it lays out.
