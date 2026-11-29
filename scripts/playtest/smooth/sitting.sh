@@ -9,14 +9,16 @@ BASEURL="$1"; MINE="$2"; OUT="$3"; LIST="$4"
 HERE="$(cd "$(dirname "$0")" && pwd)"
 SLOT="C:/Users/roger/OneDrive/Desktop/Ghost Sled/scripts/playtest/browser-slot.sh"
 SL="C:/Users/roger/OneDrive/Desktop/Ghost Sled/shots/r8/slots"
-# (Round 10, the smooth2 lane: its own slot name, and the heavy slot held for the sitting too.)
+# (Round 10, the smooth2 lane: its own slot name, and the heavy slot held for the sitting too, taken after the browser slot.)
 LANE=${LANE:-r10-smooth2-bars}
-bash "$SLOT" take-heavy $LANE >/dev/null
 for i in $(seq 1 7200); do
   if [ ! -d "$SL/slot1" ]; then bash "$SLOT" take $LANE >/dev/null; [ "$(cut -d' ' -f1 "$SL/slot1/owner" 2>/dev/null)" = $LANE ] && break; fi
   [ "$(cut -d' ' -f1 "$SL/slot1/owner" 2>/dev/null)" = $LANE ] && break
   sleep 0.5
 done
+# (The heavy slot once the browser slot is ours: held while waiting for the browser it kept every other lane's builds
+# and suites waiting 40 minutes.)
+bash "$SLOT" take-heavy $LANE >/dev/null
 echo "$(date +%H:%M:%S) took the slot"
 mkdir -p "$OUT/base" "$OUT/mine"
 one() { # build-url out part subset-env
