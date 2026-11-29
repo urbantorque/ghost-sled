@@ -224,6 +224,10 @@ function momentFact(m: ResultsModel): MomentFact | null {
   if (tw?.rider && tw.tone === 'held') return { before: '', name: tw.rider.name, after: ` held you off${near?.side === 'behind' ? ` by ${near.gap}` : ''}`, tone: 'twelve', who: 'rider', rider: tw.rider };
   if (tw?.tone === 'final') return { before: curly(tw.line.replace(/\.$/, '')), name: null, after: '', tone: 'twelve', who: null, rider: tw.rider };
   if (fin?.newBest) {
+    // (Round 10: a save's first finish says what its card counts, the ghosts it overtook, so a winner who overtook three
+    // of six reads "3 of 4 ghosts overtaken" beside it as the same three. Three critics read the place and the count as
+    // a contradiction without it.)
+    if (fin.bestTime === null && firstFinish(m.runs) && m.ghostsPassed > 0) return { before: tr('results.fact.overtook', { n: m.ghostsPassed }), name: null, after: '', tone: 'best', who: null, rider: null };
     if (fin.bestTime === null) return { before: tr(firstFinish(m.runs) ? 'results.fact.firstEver' : 'results.fact.first'), name: null, after: '', tone: 'best', who: null, rider: null };
     const gap = timeGap(fin.seconds, fin.bestTime);
     return { before: gap >= 1 ? `A new best, ${nb(gapSeconds(gap))} quicker` : 'A new best', name: null, after: '', tone: 'best', who: null, rider: null };

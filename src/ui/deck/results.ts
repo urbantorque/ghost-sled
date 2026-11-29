@@ -54,6 +54,7 @@ export const RESULTS = {
   'results.fact.first': 'Your first finish here',
   // (A save's very first finish: there is no other place it could be the first at.)
   'results.fact.firstEver': 'Your first finish',
+  'results.fact.overtook': { one: 'You overtook 1 ghost', other: 'You overtook {n} ghosts' },
 } as const satisfies Deck;
 
 export const tr = deckOf(RESULTS);

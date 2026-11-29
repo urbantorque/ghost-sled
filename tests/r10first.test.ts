@@ -3,7 +3,7 @@ import type { ResultsModel } from '../src/ui/contract';
 import { DAILY_FROM_RUNS, levelOf, nextGoals, primaryButton } from '../src/game/goals';
 import { defaultSave } from '../src/game/save';
 import { rankBar } from '../src/game/spineview';
-import { storyButton, storyReward } from '../src/ui/sequence';
+import { factText, resultsMoment, storyButton, storyReward } from '../src/ui/sequence';
 import { paidFor } from '../src/ui/results';
 import { HINT } from '../src/ui/deck/hint';
 import { RESULTS } from '../src/ui/deck/results';
@@ -47,6 +47,12 @@ describe('the first finish', () => {
     expect(storyButton({ ...m, runAgainLabel: { text: 'Run Again', aria: 'Run again' } })).toMatchObject({ label: 'Run Again', why: 'Overtake 2 more ghosts to open Frostfang' });
     // From the second run, the prize is the card again, named by the level from 1.
     expect(storyReward({ ...m, runs: 2 })).toMatchObject({ kind: 'prize', kicker: `Level ${levelOf(Math.max(1, rankBar(700).page))}` });
+  });
+
+  it('says the ghosts it overtook under the place, the count its card goes on with', () => {
+    expect(factText(resultsMoment(model({ runs: 1, ghostsPassed: 3 })).fact!)).toBe('You overtook 3 ghosts');
+    expect(factText(resultsMoment(model({ runs: 1, ghostsPassed: 0 })).fact!)).toBe('Your first finish');
+    expect(factText(resultsMoment(model({ runs: 4, ghostsPassed: 3 })).fact!)).toBe('Your first finish here');
   });
 
   it('shows the level from 1: a fresh save is level 1, its first page level 2', () => {
