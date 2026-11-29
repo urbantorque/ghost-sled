@@ -3,6 +3,7 @@ import { ALMANAC, PAGES, pageAt, rewardName } from './almanac';
 import { contractText, metricOf, type ContractRun } from './contracts';
 import { type Board, NEAR_GOLD_S, NEAR_RUNG_S, bestStanding, medalsHeld, spotOn } from './ladder';
 import { type RunSummary, missionDef, missionTier } from './missions';
+import { NAMED_FROM } from './reached';
 import type { SaveData } from './save';
 import type { Contract, RecentRun } from './spinesave';
 import { homeTime, mountainOpen, nextDuel } from './twelve';
@@ -31,7 +32,7 @@ import { tr } from '../ui/deck/results';
 export type GoalKind = 'rematch' | 'mission' | 'duel' | 'daily' | 'page' | 'rung' | 'gold' | 'contract' | 'form' | 'unlock';
 
 /** The Daily may be the results' button from this many runs (the word list's run 3). */
-export const DAILY_FROM_RUNS = 3;
+export const DAILY_FROM_RUNS = NAMED_FROM.daily;
 
 /** The level a player reads for a Rider Rank page: a fresh save (page 0) is level 1. Display only; the save's rank
  *  is unchanged. */

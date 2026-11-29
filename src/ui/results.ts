@@ -13,6 +13,7 @@ import { tr as trAd } from './deck/platform';
 import { DETAILS, td } from './deck/details';
 import { tr } from './deck/results';
 import { DAILY_FROM_RUNS, firstFinish } from '../game/goals';
+import { reachAt } from '../game/reached';
 import './meta.css';
 import './screens.css';
 import './story.css';
@@ -372,9 +373,6 @@ interface DetailsActs {
 const youAt = (m: ResultsModel): Standing => ({ time: m.finish?.seconds ?? null, distance: m.distance });
 const ghostAt = (g: ResultsGhost): Standing => ({ time: g.time ?? null, distance: g.distance ?? 0 });
 
-/** Round 10: the systems the word list names from run 11 (the ladder, stars, stickers, the league) show from here. */
-export const LATER_RUNS = 11;
-
 /** What most of a run's XP was for, as "What it paid" says it ("Most of it for your new best."). */
 export function paidFor(t: { source: string; label: string }): string {
   const key = t.source === 'ride' ? (t.label === 'Finished' ? 'finish' : 'stages') : t.source === 'duel' && t.label === 'The last race' ? 'crown' : t.source;
@@ -402,11 +400,12 @@ function medalWords(m: MedalSet): string {
 /** Details' sections into `body`; returns its foot, the one button, for the sheet to hold under the body. */
 function detailsBody(body: HTMLElement, m: ResultsModel, ctx: Ctx, hd: UIHandlers, acts: DetailsActs): HTMLElement {
   const fin = m.finish ?? null;
-  // (Round 10, D1: a system's rows wait until the player has reached it, as the word list says: the ladder, stars,
-  // stickers and the league from run 11, today's goals with the Daily from run 3. Absent runs: all of them.)
+  // (Round 10, D1: a system's rows wait until the player has reached it, as the word list says, on the deck lane's
+  // schedule (reached.ts NAMED_FROM), so Details never names what the rooms do not yet: the ladder from run 11, stickers
+  // 12, stars 13, the league 15, today's goals with the Daily from run 3. Absent runs: all of them.)
   const runs = m.runs ?? Infinity;
   const first = firstFinish(m.runs);
-  const later = runs >= LATER_RUNS;
+  const reach = reachAt(runs);
   // The race: the finishing order, you in it; what was said, and why the place is not the one you fell in.
   if (m.ghosts.length > 0) {
     const me = youAt(m);
@@ -461,14 +460,14 @@ function detailsBody(body: HTMLElement, m: ResultsModel, ctx: Ctx, hd: UIHandler
   if (m.perfects > 0) run.append(row(td('details.run.perfects'), said(fmt(m.perfects), 'perfects')));
   if ((m.bestStreak ?? 0) >= 3) run.append(row(td('details.run.inARow'), fmt(m.bestStreak ?? 0)));
   if (m.maxAir >= 1.5) run.append(row(td('details.run.air'), said(seconds(m.maxAir), 'maxAir')));
-  const lad = later ? m.ladder : null;
+  const lad = reach.ladder ? m.ladder : null;
   if (lad) {
     const place = lad.top ? td('details.run.top') : lad.rank !== null ? td(lad.up > 0 ? 'details.run.placeUp' : 'details.run.place', { place: ordinal(lad.rank), of: lad.of, up: lad.up }) : td('details.run.notYet');
     run.append(row(td('details.run.ladder', { mountain: m.mountain }), place));
     if (lad.moment) run.append(row(curly(lad.moment), lad.gifts > 0 ? giftsN(lad.gifts) : null));
     run.append(row(td('details.run.medals'), medalWords(lad.medals)));
   }
-  if (later && m.mastery) run.append(row(td('details.run.stars'), td(m.mastery.fresh.length ? 'details.run.starsNew' : 'details.run.starsOf', { got: m.mastery.got, of: m.mastery.of, fresh: m.mastery.fresh.length })));
+  if (reach.stars && m.mastery) run.append(row(td('details.run.stars'), td(m.mastery.fresh.length ? 'details.run.starsNew' : 'details.run.starsOf', { got: m.mastery.got, of: m.mastery.of, fresh: m.mastery.fresh.length })));
   body.append(section(td('details.sec.run'), run));
 
   // What it paid: a sum and one line (round 10). The gifts and the XP, then what most of the XP was for. A first
@@ -488,9 +487,9 @@ function detailsBody(body: HTMLElement, m: ResultsModel, ctx: Ctx, hd: UIHandler
   if (!first) {
     const opened = [...(m.unlockedMountains ?? []).map((u) => u.name), ...(sp?.opened ?? []).filter((r) => r.kind !== 'open').map((r) => prize(r))];
     if (opened.length) lines.push(notP(td('details.opened', { list: opened.join(', ') })));
-    if (later && sp?.stickers.length) lines.push(notP(td('details.stickers', { n: sp.stickers.length })));
+    if (reach.album && sp?.stickers.length) lines.push(notP(td('details.stickers', { n: sp.stickers.length })));
     if (runs >= DAILY_FROM_RUNS && sp?.contracts.met.length) lines.push(notP(sp.contracts.bonus ? td('details.goals.all') : td('details.goals', { n: sp.contracts.met.length })));
-    if (later && sp?.league && sp.league.place !== null) lines.push(notP(td('details.league', { place: ordinal(sp.league.place) })));
+    if (reach.league && sp?.league && sp.league.place !== null) lines.push(notP(td('details.league', { place: ordinal(sp.league.place) })));
     if (sp?.flame.lit && sp.flame.streak >= 2) lines.push(notP(td('details.streak', { n: sp.flame.streak })));
     if (sp?.flame.emberEarned) lines.push(notP(td('details.spare')));
   }

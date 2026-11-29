@@ -3,31 +3,6 @@
 
    The thumbs own the bottom 22% of a phone held upright (fx.ts LOW_FLOOR; the left 60% steers, the right 40% holds).
    A lesson about the lantern sits beside the lantern it teaches, above the thumbs' band, not across the steering
-   thumb. Measured by scripts/playtest/r8-hudfit.js (every HUD leaf's box against the screen's edges and that band). */
+   thumb. Measured by scripts/playtest/r8-hudfit.js (every HUD leaf's box against the screen's edges and that band).
+   (Round 10: the lessons are drawn by hint.ts and hint.css now; their old pills' rules here went with them.) */
 
-/* The lantern's lesson and the slipstream's, on a touch screen: one pill to the right, under the lantern button and
-   over the thumbs' band, its words on two lines if they need them. */
-.gs-touch-mode .gs-hint.is-dash,
-.gs-touch-mode .gs-hint.is-draft {
-  left: auto;
-  right: var(--sr);
-  bottom: calc(22% + 10px);
-  width: fit-content;
-  max-width: min(66vw, 320px);
-  min-height: 0;
-  padding: 8px 16px 8px 12px;
-  border-radius: var(--r-card);
-  white-space: normal;
-  translate: none;
-}
-
-.gs-touch-mode .gs-hint.is-dash .gs-hint-txt,
-.gs-touch-mode .gs-hint.is-draft .gs-hint-txt {
-  font-size: max(13px, 0.86em);
-  line-height: 1.25;
-  text-wrap: balance;
-}
-
-.gs-touch-mode .gs-hint.is-dash .gs-hint-keys:empty {
-  display: none;
-}

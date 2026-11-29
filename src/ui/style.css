@@ -2582,106 +2582,14 @@
 
 /* Keyboard and mouse hints sit just above the bottom safe area, under the drift and slipstream pills:
    never on the corridor under the sled. With touch they clear the thumb zones (below). */
-.gs-hint {
-  position: absolute;
-  left: 50%;
-  bottom: var(--sb);
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  min-height: 46px;
-  margin-left: 0;
-  padding: 6px 22px 6px 8px;
-  font-weight: 800;
-  white-space: nowrap;
-  translate: -50% 0;
-}
-
-.gs-touch-mode .gs-hint {
-  bottom: calc(var(--sb) + 100px);
-}
-
-.gs-hint-keys {
-  display: flex;
-  align-items: center;
-  gap: 5px;
-}
-
-.gs-hint .gs-kbd {
-  min-width: 2.4em;
-  height: 2.4em;
-  font-size: 0.8em;
-}
-
-.gs-hint .gs-kbd-wide {
-  min-width: 4.6em;
-}
-
-.gs-hint-or,
-.gs-hint-plus {
-  padding: 0 3px;
-  color: var(--dim);
-  font-size: 0.82em;
-  font-weight: 700;
-}
-
-.gs-hint-mouse {
-  width: 1.7em;
-  height: 1.7em;
-}
-
-.gs-hint-arrow {
-  width: 1.1em;
-  height: 1.1em;
-  color: var(--dim);
-}
-
-.gs-hint-ghost {
-  width: 1.6em;
-  height: 1.6em;
-  margin-left: 6px;
-  color: var(--ghost);
-}
-
-.gs-hint-txt {
-  font-size: 1.02em;
-}
-
-.gs-zones {
-  position: absolute;
-  inset: 0;
-}
 
 /* Touch zones stay light: a soft radial pool of ink over each zone the hint is about (the bottom 22%
    of the screen), the glyph on an ink disc, a short label and one soft thumb ring where the thumb
    should go. A dashed outline there read as a debug overlay, and washed out on white snow. */
-.gs-zone {
-  position: absolute;
-  top: 78%;
-  bottom: var(--sb);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 12px;
-  padding: 6px 10px;
-  border-radius: var(--r-card);
-  text-align: center;
-}
 
 /* The zone this hint is not about steps back without going translucent: its disc thins to about 70%
    ink and its label dims, but the label's pill keeps its full ink, so it never washes out to a grey
    lozenge on white snow (a 0.75 opacity on the whole zone did). The active zone has the thumb ring. */
-.gs-zone:not(.is-active) .gs-zone-mark {
-  background: rgba(18, 25, 51, 0.7);
-}
-
-.gs-zone:not(.is-active) .gs-zone-txt {
-  color: rgba(245, 243, 255, 0.78);
-}
-
-.gs-zone:not(.is-active) .gs-zone-edge {
-  opacity: 0.6;
-}
 
 /* The pool: a deep ink blue at about 20% over most of it (less in the zone that steps back),
    feathering out to nothing inside the zone's box with no edge line at all, so it reads as a soft
@@ -2689,85 +2597,11 @@
    grey smudge; a touch more blue keeps it in the snow's own shade. It stays until that zone's first
    use, and once the player has steered and drifted it fades out for good (later hints are built
    without it). */
-.gs-zone-edge {
-  position: absolute;
-  inset: 0;
-  background: radial-gradient(closest-side, rgba(18, 28, 84, 0.2), rgba(18, 28, 84, 0.17) 55%, rgba(18, 28, 84, 0.07) 82%, rgba(18, 28, 84, 0) 100%);
-  pointer-events: none;
-}
-
-.gs-zones.is-learned .gs-zone-edge {
-  opacity: 0;
-  animation: gs-zone-out 600ms ease both;
-}
-
-@keyframes gs-zone-out {
-  from {
-    opacity: 1;
-  }
-  to {
-    opacity: 0;
-  }
-}
-
-.gs-zone-l {
-  left: var(--sl);
-  right: calc(40% + 5px);
-}
-
-.gs-zone-r {
-  left: calc(60% + 5px);
-  right: var(--sr);
-}
 
 /* Each glyph sits on an ink-navy disc (about 60% even in the zone that steps back), so the white line
    art holds on white snow; at 45% the pad washed out to a low-contrast grey. */
-.gs-zone-mark {
-  position: relative;
-  display: grid;
-  flex: none;
-  place-items: center;
-  width: 52px;
-  height: 52px;
-  border-radius: var(--r-pill);
-  background: rgba(18, 25, 51, 0.8);
-  box-shadow: inset 0 0 0 1px var(--hair-2), 0 4px 14px -6px rgba(5, 9, 30, 0.6);
-}
-
-.gs-zone-mark .gs-i {
-  width: 1.6em;
-  height: 1.6em;
-  filter: drop-shadow(0 1px 1px rgba(18, 25, 51, 0.5));
-}
-
-.gs-zone-mark.has-ring::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  border-radius: var(--r-pill);
-  box-shadow:
-    inset 0 0 0 2px rgba(245, 243, 255, 0.55),
-    inset 0 0 0 3.5px rgba(18, 25, 51, 0.16),
-    0 0 0 1px rgba(18, 25, 51, 0.2),
-    0 0 16px rgba(245, 243, 255, 0.16);
-  animation: gs-press 1600ms ease-in-out infinite;
-}
-
-.gs-zone-mark.is-drag::before {
-  animation-name: gs-sway;
-}
 
 /* The label rides on the HUD's ink pill (no heavy text stroke, which looked crude at 2x). */
-.gs-zone-txt {
-  max-width: 11em;
-  padding: 5px 13px 6px;
-  border-radius: var(--r-pill);
-  background: var(--panel);
-  box-shadow: inset 0 0 0 1px var(--hair), 0 6px 16px -8px rgba(5, 9, 30, 0.6);
-  font-size: 0.92em;
-  font-weight: 800;
-  line-height: 1.15;
-}
 
 /* ------------------------------------------------------------- Touch rings */
 
@@ -3690,17 +3524,6 @@
     z-index: 7;
   }
 
-  .gs-hint {
-    white-space: normal;
-    width: max-content;
-    max-width: calc(100vw - var(--sl) - var(--sr));
-  }
-
-  .gs-zone {
-    flex-direction: column;
-    gap: 6px;
-  }
-
   /* Contract C6: the card's top edge sits at 44% of the height (plus the top inset; RESULTS_BAND in
      contract.ts), so the band above shows the live rider the results camera frames there, under a light
      scrim only. (At 28%, under the moment's line and the ladder, the band kept a cropped torso: the visual
@@ -3822,10 +3645,6 @@
 
   .gs-reel {
     --reel-fs: clamp(30px, 8.6vh, 44px);
-  }
-
-  .gs-hint {
-    min-height: 42px;
   }
 
   .gs-sheet-head {
@@ -4028,10 +3847,6 @@
   .gs-ui *::before,
   .gs-ui *::after {
     transition-property: opacity !important;
-  }
-
-  .gs-zone-mark.has-ring::before {
-    animation: none;
   }
 
   /* HUD loops stop; a static emphasis takes their place (the avalanche unit's ring and the wall's
