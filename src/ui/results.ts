@@ -233,8 +233,10 @@ export class Results {
         paid: () => this.pay(m),
         photo: this.hd.onPhoto ? () => this.hd.onPhoto?.() : undefined,
         sendBack: m.canChallenge && m.sendItBack === true ? () => this.hd.onChallenge() : undefined,
-        // (Round 10: the garage from the second run, until an offer of gifts stands where it would.)
-        garage: m.runs !== undefined && !(m.canDouble && !m.doubled) ? () => this.hooks.openGarage() : undefined,
+        // (Round 10: the garage from the second run, until an offer of gifts stands where it would. Once one has stood on
+        // these results, its answer keeps the slot and the garage waits for the next results: the foot keeps its four
+        // buttons and the card does not jump, DECISIONS 423.)
+        garage: m.runs !== undefined && !(m.canDouble && !m.doubled) && !this.pressed.has('double') ? () => this.hooks.openGarage() : undefined,
       },
       offers,
     );
