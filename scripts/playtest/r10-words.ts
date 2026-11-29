@@ -101,7 +101,7 @@ export interface Str {
 export const COPY_FILES = ['src/ui/momentcopy.ts', 'src/ui/reelcopy.ts', 'src/ui/hint.ts', 'src/game/charmcopy.ts', 'src/game/hints.ts', 'src/ui/words.ts'];
 
 /** Files no player reaches (the dev harness and the tools behind ?debug). */
-const DEV_FILES = new Set(['src/ui/harness.ts', 'src/game/devsave.ts', 'src/audio/jukebox.ts', 'src/audio/probe.ts', 'src/platform/mock.ts', 'src/platform/mockfx.ts', 'src/audio/listen.ts', 'src/render/postfx/tiers.ts']);
+export const DEV_FILES = new Set(['src/ui/harness.ts', 'src/game/devsave.ts', 'src/audio/jukebox.ts', 'src/audio/probe.ts', 'src/platform/mock.ts', 'src/platform/mockfx.ts', 'src/audio/listen.ts', 'src/render/postfx/tiers.ts']);
 
 /** A UI file's one screen ('file'), or a game or data file's screens read from what it is for ('guess'). */
 const FILE_SCREEN: Record<string, { s: Screen[]; how: 'file' | 'guess' }> = {

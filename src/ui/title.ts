@@ -12,7 +12,8 @@ import { pushRect } from './hud';
 import { curly, nb } from './words';
 import { ALL_NAMED, type Reach } from '../game/reached';
 import { prizeWords } from './deck/books';
-import { SLOT, TITLE, around, tt } from './deck/title';
+import { SLOT, around, tt } from './deck/title';
+import { mountainLine, mountainShort } from './deck/names';
 import './trials.css';
 
 // The title (round 9, U1): one job at a time. The main screen holds the logo; the mountains as a picker of chips with
@@ -30,24 +31,22 @@ export interface TitleMenuHooks {
 }
 
 /**
- * Each place in a few plain words (the deck's `title.place.*`), on the veil that carries the title from one mountain to
- * the next, and Ride's reason when nothing else is. Round 10 (W2): one line for one place, said the same in both.
+ * Each place in a few plain words (the names deck's `mountain.<id>.line`), on the veil that carries the title from one
+ * mountain to the next, and Ride's reason when nothing else is. Round 10 (W2): one line for one place, said the same in
+ * both.
  */
 export function placeLine(id: string): string | null {
-  const k = `title.place.${id}`;
-  return k in TITLE ? tt(k as keyof typeof TITLE) : null;
+  return mountainLine(id) || null;
 }
 
 /** What the title may name yet (game/reached.ts): a model built without a reach names everything. */
 export const reachIn = (m: Pick<TitleModel, 'reach'>): Reach => m.reach ?? ALL_NAMED;
 
-/** Short names, as a player says them: the picker's chips and Ride carry these. */
-const SHORT: Readonly<Record<string, string>> = { pinecrest: 'Pinecrest', frostfang: 'Frostfang', ember: 'Ember', sakura: 'Sakura', lanternfall: 'Lanternfall' };
-
-/** A mountain's short name, as a player says it: the table's, else its name without a leading "The" or a trailing kind
- *  of place ("The Old Run" is "Old Run", "Frostfang Glacier" "Frostfang"), so a mountain added later has one too. */
+/** A mountain's short name, as a player says it (the names deck's `mountain.<id>.short`: the picker's chips and Ride carry
+ *  these), else its name without a leading "The" or a trailing kind of place, so a mountain added later has one too. */
 export function shortName(c: Pick<MountainCard, 'id' | 'name'>): string {
-  return SHORT[c.id] ?? c.name.replace(/^The /, '').replace(/ (Glacier|Peak|Ridge|Mountain)$/, '');
+  const s = mountainShort(c.id);
+  return s !== c.id ? s : c.name.replace(/^The /, '').replace(/ (Glacier|Peak|Ridge|Mountain)$/, '');
 }
 
 /**

@@ -1,5 +1,5 @@
 import type { ResultsNextUnlock } from '../ui/contract';
-import { ChaosEvent } from '../sim/chaos';
+import { ChaosEvent, EVENTS } from '../sim/chaos';
 import { MOUNTAINS, biomeForSeed, type BiomeId } from '../sim/mountains';
 import { MissionCtx, MissionResult, MissionState, RunSummary, missionDef, missionProgressText, missionTier } from './missions';
 import { isNemesis } from './settle';
@@ -7,6 +7,7 @@ import type { SaveData } from './save';
 import { type Standing, aheadOf, figure, marginPhrase } from './standing';
 
 import { SLED_SHOP } from './tracks';
+import { eventWords, mountainName } from '../ui/deck/names';
 // Progress lines: mid-run mission pops and the pause card's live missions, the next unlock, the title
 // greeting, the Run Again label, the results race line, the crash line, the friend line, the reveal's
 // goal line and the challenge share title.
@@ -73,7 +74,7 @@ export function liveMissionViews(s: MissionState, sum: RunSummary, ctx: MissionC
  *  sled you do not own (gifts to go, 0 once affordable), then null. */
 export function nextUnlock(d: SaveData): ResultsNextUnlock | null {
   const mtn = GHOST_LADDER.find((x) => x.unlockGhosts > d.ghostsPassed);
-  if (mtn) return { kind: 'mountain', name: mtn.name, biome: biomeForSeed(mtn.seed), have: Math.max(0, d.ghostsPassed), need: mtn.unlockGhosts };
+  if (mtn) return { kind: 'mountain', name: mountainName(mtn.id), biome: biomeForSeed(mtn.seed), have: Math.max(0, d.ghostsPassed), need: mtn.unlockGhosts };
   // (Round 9, the shop lane: the garage's prices, tracks.ts SLED_SHOP; the Saucer is found on Almanac page 5.)
   const sled = SLED_SHOP.filter((s) => s.from === 'shop' && !d.ownedSleds.includes(s.index)).sort((a, b) => a.price - b.price)[0];
   if (sled) return { kind: 'sled', name: sled.name, gifts: Math.max(0, sled.price - d.gifts), price: sled.price, piece: `sled:${sled.index}` };
@@ -93,13 +94,13 @@ export function livePassed(lifetime: number, passedThisRun: number, settledPasse
 export function unlockCrossed(before: number, now: number): { id: string; name: string; biome: BiomeId } | null {
   if (now <= before) return null;
   const mtn = GHOST_LADDER.find((x) => x.unlockGhosts > before && x.unlockGhosts <= now);
-  return mtn ? { id: mtn.id, name: mtn.name, biome: biomeForSeed(mtn.seed) } : null;
+  return mtn ? { id: mtn.id, name: mountainName(mtn.id), biome: biomeForSeed(mtn.seed) } : null;
 }
 
 /** The raceNews 'unlockTease' line once a pass leaves one ghost to go, else null. */
 export function unlockTease(live: number): string | null {
   const mtn = GHOST_LADDER.find((x) => x.unlockGhosts > live);
-  return mtn && mtn.unlockGhosts - live === 1 ? `1 more ghost opens ${mtn.name}` : null;
+  return mtn && mtn.unlockGhosts - live === 1 ? `1 more ghost opens ${mountainName(mtn.id)}` : null;
 }
 
 /**
@@ -273,16 +274,6 @@ export function challengeShareTitle(name: string, run: Standing, mountain: strin
 
 /** The reveal card's goal line for the rolled event: what it pays and how. */
 export function revealGoal(event: ChaosEvent): string | null {
-  switch (event) {
-    case ChaosEvent.Avalanche:
-      return 'Outrun it: +2,000 style';
-    case ChaosEvent.Yeti:
-      return 'Hop it: +1,500 style';
-    case ChaosEvent.GiftStorm:
-      return 'Catch all 48 gifts';
-    case ChaosEvent.GhostTrain:
-      return 'Ride its slipstream';
-    default:
-      return null;
-  }
+  // (Round 10: the names deck's, by the event's key.)
+  return event === ChaosEvent.None ? null : eventWords(EVENTS[event]?.key ?? '').goal;
 }

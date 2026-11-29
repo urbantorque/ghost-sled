@@ -8,6 +8,7 @@ import type { SaveData } from './save';
 import type { Contract, RecentRun } from './spinesave';
 import { homeTime, mountainOpen, nextDuel } from './twelve';
 import { tr } from '../ui/deck/results';
+import { mountainName, mountainShort } from '../ui/deck/names';
 
 // The next run (round 8, G5): every goal the results could name, whether your last runs put it in reach, and the
 // rule that picks the card's ONE primary button. The bars harness (scripts/playtest/r8career.ts) judges reach the
@@ -145,7 +146,7 @@ export function nextGoals(d: SaveData, ctx: GoalContext): NextGoal[] {
   if (nextMtn) {
     const left = nextMtn.unlockGhosts - Math.max(0, d.ghostsPassed);
     const most = Math.max(0, ...sums.map((s) => (typeof s.ghostsPassed === 'number' ? s.ghostsPassed : 0)));
-    out.push({ kind: 'unlock', text: tr('results.reason.ghosts', { n: left, mountain: shortMountain(nextMtn.name) }), short: '', reachable: firstFinish(d.runs) || left <= most, gap: left / Math.max(1, nextMtn.unlockGhosts) / 2, names: [nextMtn.name] });
+    out.push({ kind: 'unlock', text: tr('results.reason.ghosts', { n: left, mountain: mountainShort(nextMtn.id) }), short: '', reachable: firstFinish(d.runs) || left <= most, gap: left / Math.max(1, nextMtn.unlockGhosts) / 2, names: [mountainName(nextMtn.id)] });
   }
   if (firstFinish(d.runs)) return out;
   // 1. A rematch.
@@ -181,7 +182,7 @@ export function nextGoals(d: SaveData, ctx: GoalContext): NextGoal[] {
     // slower time beside your faster best read as already beaten, DECISIONS 391.)
     // (Round 9: the duel this run just lost, again, is a rematch, said as one.)
     const again = ctx.lostTo?.kind === 'duel' && ctx.lostTo.name === nd.rider.name;
-    out.push({ kind: 'duel', text: again ? tr('results.button.rematch', { rider: nd.rider.name }) : `Duel ${nd.rider.name}`, short: shortMountain(MOUNTAINS[nd.rider.home].name), reachable: gap <= REACH_DUEL_S, gap: Number.isFinite(gap) ? Math.max(0, gap) / 10 : 1, names: [nd.rider.name] });
+    out.push({ kind: 'duel', text: again ? tr('results.button.rematch', { rider: nd.rider.name }) : `Duel ${nd.rider.name}`, short: mountainShort(MOUNTAINS[nd.rider.home].id), reachable: gap <= REACH_DUEL_S, gap: Number.isFinite(gap) ? Math.max(0, gap) / 10 : 1, names: [nd.rider.name] });
   }
   // 4. Today's Daily.
   // (Round 10: not on a new player's first finishes: the Daily is offered from DAILY_FROM_RUNS.)

@@ -9,6 +9,7 @@ import type { Board } from './ladder';
 import { leagueXp, settleLeague } from './league';
 import type { RunSummary } from './missions';
 import type { SaveData } from './save';
+import { mountainName } from '../ui/deck/names';
 import { RECENT_RUNS, type RecentRun } from './spinesave';
 
 // Rider Rank (round 8, G4): one bar every run moves. Each run pays experience by the table below, from what the
@@ -347,7 +348,7 @@ export function settleSpine(d: SaveData, run: SpineRun, prior: SpineSettlement |
     for (const r of ALMANAC[n - 1].rewards) {
       const said = grant(d, r, st);
       opened.push({ page: n, reward: r, name: said ?? rewardName(r) });
-      if (r.kind === 'open') gains.push({ kind: 'unlock', text: MOUNTAIN_NAME[r.mountain] ?? r.mountain, durable: true });
+      if (r.kind === 'open') gains.push({ kind: 'unlock', text: mountainName(r.mountain), durable: true });
       // (Round 9: a new mountain's hour, given on its page, is told as it is given: almanac.ts hourOpen.)
       if (r.kind === 'hour' && ADDED_HOURS[r.mountain] !== undefined) tell(d, `hour:${r.mountain}`);
     }
@@ -417,9 +418,6 @@ function tell(d: SaveData, key: string): void {
   if (!d.rank || d.rank.told?.includes(key)) return;
   d.rank = { ...d.rank, told: [...(d.rank.told ?? []), key] };
 }
-
-/** A mountain's name, as the unlock card and the career harness call it (sim/mountains.ts MOUNTAINS). */
-const MOUNTAIN_NAME: Readonly<Record<string, string>> = { lanternfall: 'Lanternfall' };
 
 function ordinal(n: number): string {
   const t = n % 100;

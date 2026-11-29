@@ -6,6 +6,7 @@ import type { PoolGhostData } from './ghostdata';
 import { type Standing, aheadOf, clock, marginPhrase } from './standing';
 import { tt } from '../ui/deck/title';
 import { tw } from '../ui/deck/twelve';
+import { mountainName as nameOf } from '../ui/deck/names';
 // (Round 10, the load lane: the times below are read from the pools' index, every rider without the record, not the
 // eight pool files: those are a chunk each now, fetched for a run (pools.ts). Round 9's new mountains are in it for
 // the album's rival stickers there, riderTimeOn; none of The Twelve calls one home.)
@@ -265,7 +266,7 @@ export function settleTwelve(t: TwelveSave, duel: Duel | null, you: Standing, st
 export const DUEL_GIFTS = 120;
 export const CROWN_GIFTS = 200;
 
-const mountainName = (i: number): string => MOUNTAINS[i]?.name ?? '';
+const mountainName = (i: number): string => (MOUNTAINS[i] ? nameOf(MOUNTAINS[i].id) : '');
 
 /** The line as a duel starts: who, and the time to beat. */
 export function duelStartLine(duel: Duel, them: Standing | null): { text: string; sub: string } {

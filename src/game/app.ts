@@ -53,7 +53,7 @@ import { intensity } from './intensity';
 import { InputController, startsFromMenu } from './input';
 import { FixedLoop } from './loop';
 import { type MissionCtx, type MissionResult, type MissionState, RunSummary, missionViews, swapMission, unlockedBiomes } from './missions';
-import { challengeShareTitle, crashLine, dailyHook, ellipsize, friendLine, liveMissionViews, missionsCrossed, nextUnlock, resultsRaceLine, revealGoal, runAgainLabel, runPay, titleGreeting } from './progress';
+import { challengeShareTitle, crashLine, dailyHook, ellipsize, friendLine, liveMissionViews, missionsCrossed, nextUnlock, resultsRaceLine, runAgainLabel, runPay, titleGreeting } from './progress';
 import { ResolutionScaler, TierController, deviceClimbCeiling, guessTier } from './quality';
 import { Rumble } from './rumble';
 import { type InputSource, Run, type RunExtra, copySnap, emptySnap, lerpSnap } from './run';
@@ -78,6 +78,7 @@ import { type BestRun, type Climb, Grudge, INTROS_KEPT, INTROS_SEEN_KEPT, SHELF_
 import { introOf, noteReached, reachOf } from './reached';
 import { tt } from '../ui/deck/title';
 import { sledLine, tg } from '../ui/deck/garage';
+import { eventWords, moodWords, mountainLine, mountainName, nm, stageName } from '../ui/deck/names';
 import { useFixture } from './devsave';
 import { POOL_IDS, loadPool, poolFor, poolReady } from './pools';
 import { later, openLater } from './later';
@@ -430,7 +431,7 @@ export class App {
       };
       // (Round 10: a change on the title waits behind its veil while the new tier compiles, world.warm; between runs,
       // behind the results card, the scene holds its last picture meanwhile. Never in a run: quality.ts inRun.)
-      if (this.phase === 'title' && !this.garagePlace) this.ui.titleVeil(this.mountain.id, this.mountain.name, apply);
+      if (this.phase === 'title' && !this.garagePlace) this.ui.titleVeil(this.mountain.id, mountainName(this.mountain.id), apply);
       else apply();
     };
     this.scaler.onChange = (k) => this.world.setRenderScale(k);
@@ -706,7 +707,7 @@ export class App {
       // (Round 10, the load lane: read from the pools' index, so the title has it before the records are in.)
       const time = homeTime(r);
       const state: TwelveRung['state'] = hasBeaten(t, r.key) ? 'beaten' : next?.kind === 'duel' && next.rider === r ? 'next' : open(r.home) ? 'open' : 'locked';
-      return { key: r.key, name: r.name, hat: r.hat, emblem: r.emblem, accent: r.accent, bio: r.bio, mountain: MOUNTAINS[r.home].name, time: time === null ? null : clock(time), state };
+      return { key: r.key, name: r.name, hat: r.hat, emblem: r.emblem, accent: r.accent, bio: r.bio, mountain: mountainName(MOUNTAINS[r.home].id), time: time === null ? null : clock(time), state };
     };
     const waits = waitingRider(t, open);
     const at = next ? MOUNTAINS[duelMountain(next)] : null;
@@ -718,7 +719,7 @@ export class App {
       of: TWELVE.length,
       tally: tallyLine(t),
       next: next?.kind === 'duel' && at ? { ...rung(next.rider), mountainId: at.id, here: this.mountain === at } : null,
-      final: next?.kind === 'final' && at ? { mountainId: at.id, mountain: at.name, here: this.mountain === at } : null,
+      final: next?.kind === 'final' && at ? { mountainId: at.id, mountain: mountainName(at.id), here: this.mountain === at } : null,
       waiting: waits ? { rider: rung(waits), opens: lockText(this.save.data, MOUNTAINS[waits.home]).replace(/\s+to unlock$/, '') } : null,
       hook: gateLine(t, almanacOpens(this.save.data, 'lanternfall')),
       crowned: t?.crowned === true,
@@ -1060,8 +1061,8 @@ export class App {
         };
         return {
           id: m.id,
-          name: m.name,
-          tagline: m.tagline,
+          name: mountainName(m.id),
+          tagline: mountainLine(m.id),
           biome: this.cardArt(m),
           locked: !this.isOpen(m),
           unlockText: this.isOpen(m) ? '' : lockText(d, m),
@@ -1098,7 +1099,7 @@ export class App {
       reach: reachOf(d),
       master: d.settings.master,
       ghostsPassed: d.ghostsPassed,
-      greet: tp ? null : titleGreeting(d, this.mountainKey(), this.mountain.name),
+      greet: tp ? null : titleGreeting(d, this.mountainKey(), mountainName(this.mountain.id)),
       nextRung: named ? nextLine(this.spotFor(this.mountain.id), bestStanding(d.best[this.mountain.id])) : null,
       // (The modes lane: the picked mountain's mirror toggle, once its mirror is open.)
       mirror: !tp && this.mirrorOpenHere() ? { on: this.mirrorPick } : null,
@@ -1110,8 +1111,8 @@ export class App {
         key: week,
         week: weekNumber(week),
         ready: this.cupReady,
-        mood: moodInfo(cupRoll.mood).name,
-        event: cupRoll.event !== ChaosEvent.None ? eventInfo(cupRoll.event).name : null,
+        mood: moodWords(moodInfo(cupRoll.mood).key).name,
+        event: cupRoll.event !== ChaosEvent.None ? eventWords(eventInfo(cupRoll.event).key).name : null,
         best: d.best[`cup:${week}`]?.time ?? 0,
         medal: cupMedalNow(d.cup, week),
       },
@@ -2248,9 +2249,9 @@ export class App {
     if (reveal) {
       const mi = moodInfo(chaos.mood);
       void this.ui.reveal({
-        mood: { id: chaos.mood, name: mi.name, rule: mi.rule },
-        event: chaos.event !== ChaosEvent.None ? { id: chaos.event, name: eventInfo(chaos.event).name, goal: revealGoal(chaos.event) ?? undefined } : null,
-        reel: MOODS.map((m) => m.name),
+        mood: { id: chaos.mood, name: moodWords(mi.key).name, rule: moodWords(mi.key).rule },
+        event: chaos.event !== ChaosEvent.None ? { id: chaos.event, name: eventWords(eventInfo(chaos.event).key).name, goal: eventWords(eventInfo(chaos.event).key).goal ?? undefined } : null,
+        reel: MOODS.map((m) => moodWords(m.key).name),
       });
       // The reveal's sounds on its own timeline (a tick per reel name, the slam on the stamp), with
       // nothing left over from the last screen, from the card's first animation frame: reveal.ts
@@ -2351,7 +2352,7 @@ export class App {
       friend: goal ? { name: goal.name, distance: goal.standing.distance, time: goal.standing.time } : null,
       lifetimePassed: d.ghostsPassed,
       // (Round 9: in the order they open, now that the Old Run opens at 18 after Sakura's 24 in MOUNTAINS.)
-      unlockLadder: MOUNTAINS.filter((m) => !m.finale && m.unlockGhosts > d.ghostsPassed).map((m) => ({ id: m.id, name: m.name, biome: biomeForSeed(m.seed), need: m.unlockGhosts })).sort((a, b) => a.need - b.need),
+      unlockLadder: MOUNTAINS.filter((m) => !m.finale && m.unlockGhosts > d.ghostsPassed).map((m) => ({ id: m.id, name: mountainName(m.id), biome: biomeForSeed(m.seed), need: m.unlockGhosts })).sort((a, b) => a.need - b.need),
       missionsCrossed: () => this.missionsCrossedNow(),
       graveyards: this.graves,
       // A named mountain's authored set pieces; a Daily's or a Cup's biggest places.
@@ -2742,7 +2743,7 @@ export class App {
     const time = sim ? (finished ? clock(sim.s.finishTick / 60) : metres(sim.distance)) : '';
     const of = st ? Math.max(st.of, this.ghosts.fieldSize) : 0;
     // (A mirror mountain is named as the results name it, so a mirrored run's photo or clip says so: the share lane.)
-    const mountain = this.mirroredView() ? `Mirror ${this.mountain.name}` : this.mountain.name;
+    const mountain = this.mirroredView() ? nm('mountain.mirrored', { name: mountainName(this.mountain.id) }) : mountainName(this.mountain.id);
     return { mountain, time, place: st && of > 1 ? `${ordinal(st.rank)} of ${of}` : null, first: !!st && st.rank === 1 && finished, name: this.save.data.name };
   }
 
@@ -2758,7 +2759,7 @@ export class App {
         void pngOf(out).then((b) => {
           if (!b) return resolve(null);
           // (Photo mode is open, so its chunk is in.)
-          const name = this.photoMod?.photoName(this.mountain.name, new Date(), card) ?? 'ghost-sled.png';
+          const name = this.photoMod?.photoName(mountainName(this.mountain.id), new Date(), card) ?? 'ghost-sled.png';
           const ok = download(b, name);
           if (ok) this.lastPhoto = { name, bytes: b.size, w, h };
           resolve(ok ? name : null);
@@ -2916,7 +2917,7 @@ export class App {
   private offerClip(blob: Blob, name: string, tapped: boolean): void {
     const file = tapped ? this.canShareFile(blob, name) : null;
     if (file) {
-      (navigator.share as (d: { files: File[]; title: string }) => Promise<void>)({ files: [file], title: `${this.mountain.name}, Ghost Sled` }).catch(() => undefined);
+      (navigator.share as (d: { files: File[]; title: string }) => Promise<void>)({ files: [file], title: `${mountainName(this.mountain.id)}, Ghost Sled` }).catch(() => undefined);
       return;
     }
     if (!download(blob, name)) return this.ui.toast('The clip could not be saved', 'info', 'Try Save Clip again');
@@ -2952,7 +2953,7 @@ export class App {
         void take.stop().then((blob) => {
           letGo();
           if (!blob) return this.ui.toast('The clip could not be saved', 'info', 'Try Save Clip again');
-          const name = take.name(this.mountain.name, new Date());
+          const name = take.name(mountainName(this.mountain.id), new Date());
           if (this.run) this.clipKept = { run: this.run, blob, name };
           this.lastClip = { name, type: blob.type, bytes: blob.size, w: take.canvas.width, h: take.canvas.height, sound: take.sound, frames: take.frames, drawMs: take.drawMs, secs };
           this.offerClip(blob, name, false);
@@ -3077,7 +3078,7 @@ export class App {
   private shareReel(rec: RunRecord): void {
     const link = this.platform.inviteLink({ c: recordToString(rec), reel: '1' });
     const nav = navigator as Navigator & { share?: (d: { title: string; url: string }) => Promise<void> };
-    const title = `Watch ${this.save.data.name}'s run on ${this.mountain.name}`;
+    const title = `Watch ${this.save.data.name}'s run on ${mountainName(this.mountain.id)}`;
     if (this.platform.deviceType !== 'desktop' && nav.share) nav.share({ title, url: link }).catch(() => undefined);
     else if (navigator.clipboard?.writeText) navigator.clipboard.writeText(link).then(() => this.ui.toast('Reel link copied', 'ghost', 'Whoever opens it watches the run, then races it'), () => this.ui.toast('Could not copy the link', 'info'));
   }
@@ -3091,7 +3092,7 @@ export class App {
     const fr = this.friendGoal();
     const you = this.youStanding(this.run.sim);
     const answer = !!fr && aheadOf(you, fr.standing);
-    const title = fr && answer ? challengeShareTitle(fr.name, fr.standing, this.mountain.name, marginPhrase(you, fr.standing)) : challengeShareTitle(this.save.data.name, you, this.mountain.name, null);
+    const title = fr && answer ? challengeShareTitle(fr.name, fr.standing, mountainName(this.mountain.id), marginPhrase(you, fr.standing)) : challengeShareTitle(this.save.data.name, you, mountainName(this.mountain.id), null);
     // The clipboard carries the answer back too: the same line the phone's share sheet sends, then the link.
     const done = () => (fr && answer ? this.ui.toast(`Copied your answer to ${fr.name}`, 'ghost') : this.ui.toast('Challenge link copied', 'ghost', 'Send it to a friend to race your ghost'));
     if (this.platform.deviceType !== 'desktop' && nav.share) {
@@ -3388,8 +3389,8 @@ export class App {
     const before = Math.min(settled.passedBefore, this.passedAtStart);
     for (const m of MOUNTAINS) {
       if (!m.finale && before < m.unlockGhosts && d.ghostsPassed >= m.unlockGhosts) {
-        unlocked.push(m.name);
-        unlockedMountains.push({ id: m.id, name: m.name, biome: this.cardArt(m), tagline: m.tagline });
+        unlocked.push(mountainName(m.id));
+        unlockedMountains.push({ id: m.id, name: mountainName(m.id), biome: this.cardArt(m), tagline: mountainLine(m.id) });
       }
     }
     // The Twelve: a duel settles on every card of the run (a revive's second finish may win it), and the
@@ -3415,8 +3416,8 @@ export class App {
       // (Lanternfall already open by its Almanac page said so once, on that page's card: not again here.)
       if (kept.opened && !this.lanternfallPagedAtStart) {
         const m = MOUNTAINS[KING.home];
-        unlocked.push(m.name);
-        unlockedMountains.push({ id: m.id, name: m.name, biome: this.cardArt(m), tagline: m.tagline });
+        unlocked.push(mountainName(m.id));
+        unlockedMountains.push({ id: m.id, name: mountainName(m.id), biome: this.cardArt(m), tagline: mountainLine(m.id) });
       }
       const line = outcomeLine(kept, this.lanternfallPagedAtStart);
       const r = kept.duel?.kind === 'duel' ? kept.duel.rider : null;
@@ -3450,9 +3451,9 @@ export class App {
     for (const { reward: r } of spineOut.outcome.opened) {
       if (r.kind !== 'open') continue;
       const m = MOUNTAINS.find((x) => x.id === r.mountain);
-      if (m && !unlocked.includes(m.name)) {
-        unlocked.push(m.name);
-        unlockedMountains.push({ id: m.id, name: m.name, biome: this.cardArt(m), tagline: m.tagline });
+      if (m && !unlocked.includes(mountainName(m.id))) {
+        unlocked.push(mountainName(m.id));
+        unlockedMountains.push({ id: m.id, name: mountainName(m.id), biome: this.cardArt(m), tagline: mountainLine(m.id) });
       }
     }
     this.save.flush();
@@ -3513,7 +3514,7 @@ export class App {
             medal: this.trialOut ? this.trialOut.medal : medals ? medalFor(you.time, medals) : 0,
             splits: sim.stageTicks.map((t, i) => {
               const best = at?.splits?.[i];
-              return { name: sim.course.stages[i].name, seconds: t / 60, vsBest: best === undefined ? null : t / 60 - best };
+              return { name: stageName(sim.course.stages[i]), seconds: t / 60, vsBest: best === undefined ? null : t / 60 - best };
             }),
             bestTime: at?.time ?? null,
             newBest: this.newBestTime,
@@ -3536,8 +3537,8 @@ export class App {
       perfects: sim.stats.perfects,
       maxAir: sim.stats.maxAirtime,
       records: [...this.recordsThisRun],
-      mountain: this.mountain.name,
-      mood: moodInfo(this.chaos.mood).name,
+      mountain: mountainName(this.mountain.id),
+      mood: moodWords(moodInfo(this.chaos.mood).key).name,
       canRevive: offer.offer === 'revive',
       canDouble: offer.offer === 'double',
       doubled: false,
@@ -3581,7 +3582,7 @@ export class App {
             up: climb.spot.rank === null || climb.rankWas === null ? 0 : Math.max(0, climb.rankWas - climb.spot.rank),
             medals: held,
             fresh: climb.fresh,
-            moment: climbMoment(climb, this.mountain.name, held),
+            moment: climbMoment(climb, mountainName(this.mountain.id), held),
             topNow: climb.topNow,
             gifts: climb.gifts,
           }
@@ -3664,7 +3665,7 @@ export class App {
       const have = d[list] ?? [];
       if (!have.includes(id)) d[list] = [...have, id];
       const name = shelf === 'scarf' ? scarfById(id).name : shelf === 'trail' ? trailById(id).name : ornamentById(id).name;
-      this.setPiecesOpened.push({ shelf, id, name, mountain: this.mountain.name });
+      this.setPiecesOpened.push({ shelf, id, name, mountain: mountainName(this.mountain.id) });
     }
     if (now > held) d.sets = { ...(d.sets ?? {}), [m]: now };
   }
@@ -4659,7 +4660,7 @@ export class App {
         break;
       case 'chaos':
         if (e.phase === 'warn') {
-          this.ui.warn(EVENTS[e.event]?.warn ?? 'Something stirs', e.event);
+          this.ui.warn(eventWords(EVENTS[e.event]?.key ?? '').warn, e.event);
           this.audio.ui('warn');
         }
         break;

@@ -237,10 +237,11 @@ describe('challenge share title and reveal goal', () => {
   });
 
   it('names what each event pays', () => {
-    expect(revealGoal(ChaosEvent.Avalanche)).toBe('Outrun it: +2,000 style');
-    expect(revealGoal(ChaosEvent.Yeti)).toBe('Hop it: +1,500 style');
+    // (Round 10: the names deck's words. "style" is "points", the hop a jump, the slipstream a wake.)
+    expect(revealGoal(ChaosEvent.Avalanche)).toBe('Outrun it: +2,000 points');
+    expect(revealGoal(ChaosEvent.Yeti)).toBe('Jump it: +1,500 points');
     expect(revealGoal(ChaosEvent.GiftStorm)).toBe('Catch all 48 gifts');
-    expect(revealGoal(ChaosEvent.GhostTrain)).toBe('Ride its slipstream');
+    expect(revealGoal(ChaosEvent.GhostTrain)).toBe('Ride in its wake');
     expect(revealGoal(ChaosEvent.None)).toBeNull();
   });
 });

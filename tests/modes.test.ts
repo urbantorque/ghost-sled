@@ -72,7 +72,7 @@ describe('the Long Night', () => {
   it('says between legs where the next one is, how the night deepens and what rides in', () => {
     const two = nightOn(startNight(5, 10)!, { lantern: 150, getUps: 3, charms: [0, 1] })!;
     const v = nightBeat(two);
-    expect(v).toMatchObject({ n: 2, of: 16, mountain: 'Frostfang', mirror: false, event: '', lantern: 1.5, getUps: 3 });
+    expect(v).toMatchObject({ n: 2, of: 16, mountain: 'Frostfang Glacier', mirror: false, event: '', lantern: 1.5, getUps: 3 });
     expect(v.mood.length).toBeGreaterThan(0);
     expect(v.charms).toHaveLength(2);
   });

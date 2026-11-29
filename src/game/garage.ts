@@ -17,6 +17,8 @@
 import { SLED_SOUNDS, type SledSoundId } from '../audio/sledsounds';
 import { type From, fromWords, itemLine, itemName } from '../ui/deck/garage';
 import type { Reach } from './reached';
+import { mountainName } from '../ui/deck/names';
+import { tb } from '../ui/deck/books';
 
 export type ShelfId = 'scarf' | 'hat' | 'trail' | 'sound';
 
@@ -428,7 +430,7 @@ export function onShelf(src: Source, held: boolean, months: ReadonlySet<number>)
  *  they are named (`reach`, game/reached.ts; absent names everything). */
 export function sourceLine(src: Source, reach?: Reach): string {
   const from: From | null =
-    src.kind === 'almanac' ? { kind: 'almanac', page: src.page } : src.kind === 'set' ? { kind: 'set', mountain: SET_MOUNTAIN_NAMES[src.mountain] ?? src.mountain, piece: src.piece } : src.kind === 'chapter' ? { kind: 'chapter', name: MONTH_NAMES[src.month - 1] ?? String(src.month) } : src.kind === 'kept' ? { kind: 'kept' } : null;
+    src.kind === 'almanac' ? { kind: 'almanac', page: src.page } : src.kind === 'set' ? { kind: 'set', mountain: mountainName(src.mountain), piece: src.piece } : src.kind === 'chapter' ? { kind: 'chapter', name: monthName(src.month) } : src.kind === 'kept' ? { kind: 'kept' } : null;
   return from ? fromWords(from, reach) : '';
 }
 
@@ -448,8 +450,8 @@ export const SETS: Readonly<Record<string, readonly [string, string, string]>> =
   gablefall: ['awning', 'pinwheels', 'gablehouse'],
 };
 export const SET_SHARES = [1 / 3, 2 / 3, 1] as const;
-const SET_MOUNTAIN_NAMES: Readonly<Record<string, string>> = { pinecrest: 'Pinecrest', frostfang: 'Frostfang', ember: 'Ember Peak', sakura: 'Sakura Ridge', lanternfall: 'Lanternfall', oldrun: 'The Old Run', gullhaven: 'Gullhaven', gablefall: 'Gablefall' };
-const MONTH_NAMES = ['First Light', 'The Long Frost', 'Thaw Lanterns', 'Blossom Run', 'Ash and Ember', 'Midsummer Snow', 'Night Market', 'Paper Cranes', 'Harvest Moon', 'The Haunting', 'First Snow', 'Lantern Night'];
+/** A month's chapter by its number (1 to 12), in the books' words. */
+const monthName = (month: number): string => (month >= 1 && month <= 12 ? tb(`books.ch.${month}.name` as 'books.ch.1.name') : String(month));
 
 /** Set pieces held for a share of a mastery board (0 to 3). */
 export function setPiecesFor(done: number, total: number): number {

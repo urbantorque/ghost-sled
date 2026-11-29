@@ -82,6 +82,11 @@ export const HUD = {
   'card.race.beat': 'Beat {name} in {m}',
   'card.race.line': 'Be first to the light',
   'card.finish': 'Finish',
+  /** The run's mood and event, on the reveal card (a run after the first): its event's chip, and the line read out. */
+  'card.mood.watch': 'Watch for: {event}',
+  'card.mood.sr': '{name}: {rule}',
+  'card.mood.srEvent': '{name}: {rule} Watch for the {event}.',
+  'card.mood.srGoal': '{name}: {rule} Watch for the {event}. {goal}.',
 
   // ---------------------------------------------------------------- the canvas: riders' tags and the edge chip
   /** Your own best run is never named by your name (contract C7). */

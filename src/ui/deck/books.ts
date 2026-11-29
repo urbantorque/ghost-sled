@@ -33,6 +33,27 @@ export const BOOKS = {
   'books.shelf.ornament': 'ornament',
   // (A level ahead whose prize's system is not named yet.)
   'books.prize.later': 'Something new to ride',
+  // ---- what a reward is called on its card (game/almanac.ts rewardName): prizeWords reads this form, a screen its words
+  'books.reward.charm.name': 'Charm: {name}',
+  'books.reward.gate2.name': 'A second charm gate',
+  'books.reward.gate3.name': 'A third charm gate',
+  'books.reward.contracts.name': 'Daily contracts',
+  'books.reward.album.name': 'The Spirit Album',
+  'books.reward.rival.name': 'Call your rival',
+  'books.reward.longNight.name': 'The Long Night',
+  'books.reward.trials.name': 'Trials',
+  'books.reward.sled.name': 'The {name}',
+  'books.reward.newSled.name': 'A new sled',
+  'books.reward.mirror.name': 'Mirror {mountain}',
+  'books.reward.flourish.name': 'A flourish for {trick}',
+  'books.reward.title.name': 'Title: {name}',
+  'books.reward.gifts.name': { one: '1 gift', other: '{n} gifts' },
+  'books.reward.legs.name': 'The Long Night to {n} legs',
+  'books.reward.allLegs.name': 'Every leg of the Long Night',
+  'books.reward.open.name': '{name}, open to ride',
+  // (Where an owed reward comes from, on its card.)
+  'books.reward.fromBook': 'A level reward',
+  'books.reward.fromRiders': 'For beating the riders of {mountain}',
 
   // ---- level rewards (the Almanac): this month first, then every level in sections of ten
   'books.almanac.title': 'Level Rewards',
