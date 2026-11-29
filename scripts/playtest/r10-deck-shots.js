@@ -22,7 +22,11 @@ async (page) => {
         }
         return true;
       };
-      const lines = document.body.innerText.split('\n').map((l) => l.replace(/\s+/g, ' ').trim()).filter(Boolean);
+      // (A sheet's own words where one is up: the top visible sheet, not the title made inert under it, so a reader
+      // reads what the sheet says, each line in order and as often as it shows.)
+      const sheets = [...document.querySelectorAll('.gs9-sheet')].filter((e) => vis(e) && !e.closest('[inert]') && e.getBoundingClientRect().width > 0);
+      const top = sheets[sheets.length - 1] ?? document.body;
+      const lines = top.innerText.split('\n').map((l) => l.replace(/\s+/g, ' ').trim()).filter(Boolean);
       const controls = [];
       for (const b of document.querySelectorAll('button, [role="button"]')) {
         if (!vis(b) || b.closest('[inert]')) continue;
