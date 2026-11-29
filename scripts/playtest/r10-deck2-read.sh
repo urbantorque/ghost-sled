@@ -16,9 +16,13 @@ CFG="$ROOT/.playwright/cli-headless.config.json"; TIER=high
 [ "$FORM" = phone ] && { CFG="$ROOT/.playwright/mobile-headless.config.json"; TIER=medium; }
 S=r10-deck2
 SLOT="C:/Users/roger/OneDrive/Desktop/Ghost Sled/scripts/playtest/browser-slot.sh"
-# (A take asks at once and then every 20 s, so a lane that gives and takes again in one breath keeps the slot from a
-# waiter for hours. This asks through the same script every few seconds: one browser on the machine all the same.)
-until timeout 3 bash "$SLOT" take r10-deck2-read >/dev/null 2>&1; do sleep 2; done
+# (A take asks at once and then every 20 s, so lanes that give and take again in one breath keep the slot from a waiter
+# for hours: on 30 November this lane waited three hours, and load2's smoke four. This asks every second, the slot's own
+# way: the atomic mkdir of shots/r8/slots/slot1 and its owner line, as browser-slot.sh writes them, and gives it back
+# through browser-slot.sh. One browser on the machine all the same.)
+SLOTS="C:/Users/roger/OneDrive/Desktop/Ghost Sled/shots/r8/slots"
+until mkdir "$SLOTS/slot1" 2>/dev/null; do sleep 1; done
+echo "r10-deck2-read $(date +%s)" > "$SLOTS/slot1/owner"
 echo "$(date +%H:%M:%S) took the slot"
 playwright-cli -s="$S" open --config="$CFG" >/dev/null 2>&1
 # A fresh browser's first loads stall 9 to 13 s: load the origin once before anything is judged.
