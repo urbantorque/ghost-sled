@@ -128,12 +128,12 @@ describe('BeatRouter', () => {
       ['Streak broken', 'lost'],
       ['Best combo pace', 'best'],
       ['New best score', 'best'],
-      ['Beat Mila’s 2,340 m', 'big'],
+      ['Beat Mila’s 2,340 m', 'big'],
     ]);
     // The friend's handle keeps its own case, possessive and all.
     expect(of('fx.pop')[4][4]).toBe('Mila’s');
     // The run's goal markers reach screen readers too (the callout layer is aria-hidden).
-    expect(of('hud.say').map((c) => c[1])).toEqual(expect.arrayContaining(['New best score', 'Beat Mila’s 2,340 m']));
+    expect(of('hud.say').map((c) => c[1])).toEqual(expect.arrayContaining(['New best score', 'Beat Mila’s 2,340 m']));
     expect(of('hud.paceHit')).toHaveLength(1);
     // A mid-run new best shows the score under the time, in gold-white.
     expect(of('hud.showScore')).toEqual([['hud.showScore', true]]);
@@ -360,8 +360,8 @@ describe('BeatRouter', () => {
       ['hud.say', 'Nemesis Mila. Mila beat you 3 runs running.'],
     ]);
     expect(of('hud.flashPass')).toEqual([
-      ['hud.flashPass', 'Tess', 'pool', true, 'Duel won', 'duelWon'],
-      ['hud.flashPass', 'Noor Frostberg', 'you', true, 'Held off', 'heldOff'],
+      ['hud.flashPass', 'Tess', 'pool', true, 'You won the race', 'duelWon'],
+      ['hud.flashPass', 'Noor Frostberg', 'you', true, 'They held you off', 'heldOff'],
     ]);
     expect(of('hud.lead')).toHaveLength(1);
     // A race starting: the rider named, on a small card, in plain words.

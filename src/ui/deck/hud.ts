@@ -86,6 +86,14 @@ export const HUD = {
   'say.veryNear': 'Very near miss',
   'say.rough': 'Rough landing',
   'say.km': '{km} km',
+  /** Your own best, inside a line ("0.8 s ahead of your best"); a distance read out. */
+  'say.yourBest': 'your best',
+  'say.metres': { one: '1 metre', other: '{n} metres' },
+  'say.raceWith': 'Race with {name}',
+  /** A stage line's split against a rider or your best. */
+  'say.split.level': 'Level with {who}',
+  'say.split.behind': '{gap} behind {who}',
+  'say.split.ahead': '{gap} ahead of {who}',
   /** A friend's challenge beaten, mid-run. */
   'say.friendBeaten': 'Beat {name}’s {figure}',
   'say.survived': 'Survived {name}',

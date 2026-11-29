@@ -270,9 +270,10 @@ const mountainName = (i: number): string => (MOUNTAINS[i] ? nameOf(MOUNTAINS[i].
 
 /** The line as a duel starts: who, and the time to beat. */
 export function duelStartLine(duel: Duel, them: Standing | null): { text: string; sub: string } {
-  if (duel.kind === 'final') return { text: 'The last race', sub: 'All twelve ride. Finish ahead of every one.' };
-  const goal = them && them.time !== null ? `Finish ahead of ${clock(them.time)}` : 'Finish ahead';
-  return { text: `Duel: ${duel.rider.name}`, sub: `${goal} on ${mountainName(duel.rider.home)}` };
+  // (Round 10: the Twelve's deck. A duel is a race with one of The Twelve: "duel" is never said.)
+  if (duel.kind === 'final') return { text: tw('twelve.start.final'), sub: tw('twelve.start.finalSub') };
+  const where = mountainName(duel.rider.home);
+  return { text: tw('twelve.start.race', { name: duel.rider.name }), sub: them && them.time !== null ? tw('twelve.start.beat', { time: clock(them.time), mountain: where }) : tw('twelve.start.ahead', { mountain: where }) };
 }
 
 /** How the ladder stands, in a sentence: "3 of 12 beaten", "The Twelve are beaten". */
@@ -294,16 +295,16 @@ export function gateLine(t: TwelveSave | undefined, ridden = false): string | nu
 
 /** The results' line for a duel: who fell and what that leaves, or how close it was. */
 export function outcomeLine(o: TwelveOutcome, ridden = false): string | null {
-  if (o.crowned) return 'All twelve beaten in one race. The crown is yours.';
+  if (o.crowned) return tw('twelve.out.crowned');
   if (!o.duel) return null;
-  if (o.duel.kind === 'final') return 'The last race stands. Finish ahead of all twelve.';
+  if (o.duel.kind === 'final') return tw('twelve.out.final');
   const name = o.duel.rider.name;
   if (o.fell) {
     // (Lanternfall open to ride by its Almanac page before this duel: the eleventh opens the King's duel, not the mountain.)
-    if (o.opened) return ridden ? `${name} falls. ${KING.name} waits on ${mountainName(KING.home)}.` : `${name} falls. ${mountainName(KING.home)} is open.`;
-    if (o.fell === KING) return `${name} falls. One race is left: all twelve at once.`;
-    return `${name} falls. ${o.beaten} of ${TWELVE.length} beaten.`;
+    if (o.opened) return ridden ? tw('twelve.out.kingWaits', { name, king: KING.name, mountain: mountainName(KING.home) }) : tw('twelve.out.opens', { name, mountain: mountainName(KING.home) });
+    if (o.fell === KING) return tw('twelve.out.lastLeft', { name });
+    return tw('twelve.out.beaten', { name, n: o.beaten, of: TWELVE.length });
   }
-  if (o.lost) return o.by ? `${name} held you off ${o.by}.` : `${name} held you off.`;
+  if (o.lost) return o.by ? tw('twelve.out.heldBy', { name, by: o.by }) : tw('twelve.out.held', { name });
   return null;
 }

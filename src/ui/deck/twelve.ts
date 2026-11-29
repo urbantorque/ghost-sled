@@ -27,6 +27,21 @@ export const TWELVE_DECK = {
   'twelve.hook.before': 'Beat {n} more to race {name}',
   'twelve.hook.open': { one: 'Beat 1 more to open {mountain}', other: 'Beat {n} more to open {mountain}' },
 
+  // ---- a race with one of The Twelve: its start card, and the results' line after it
+  'twelve.start.race': 'Race {name}',
+  'twelve.start.beat': 'Beat {time} on {mountain}',
+  'twelve.start.ahead': 'Finish ahead on {mountain}',
+  'twelve.start.final': 'The last race',
+  'twelve.start.finalSub': 'All twelve ride. Finish ahead of every one.',
+  'twelve.out.crowned': 'All twelve beaten in one race. The crown is yours.',
+  'twelve.out.final': 'The last race stands. Finish ahead of all twelve.',
+  'twelve.out.kingWaits': 'You beat {name}. {king} waits on {mountain}.',
+  'twelve.out.opens': 'You beat {name}. {mountain} is open.',
+  'twelve.out.lastLeft': 'You beat {name}. One race is left: all twelve at once.',
+  'twelve.out.beaten': 'You beat {name}. That is {n} of {of} beaten.',
+  'twelve.out.heldBy': '{name} held you off {by}.',
+  'twelve.out.held': '{name} held you off.',
+
   // ---- a rider's name on a button, where the whole name would make it four words ("Race the King")
   'twelve.button.crown': 'the King',
 } as const satisfies Deck;

@@ -112,6 +112,14 @@ export const PIECES = {
   'chip.glaze.miss': 'Off the wall',
   'chip.glaze.won': 'Held the wall',
   'chip.glaze.lost': 'The wall let go',
+  // ---- a set piece left behind: the lights it held, and what a reader hears of its result
+  'chip.out.lights': '{n} of {of} lights',
+  'chip.out.litClean': '{lit} · Clean',
+  'chip.out.clean': 'Clean',
+  'chip.out.ridden': 'Ridden',
+  'chip.out.allClean': '{name}: every light, clean',
+  'chip.out.lantern': '{line} · Lantern lit',
+  'chip.out.said': '{name}: {line}',
 } as const satisfies Deck;
 
 export const tp = deckOf(PIECES);
