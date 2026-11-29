@@ -281,9 +281,11 @@ card is Rider Rank and a charm gate, neither met; four secondary buttons, one an
 | Results | 42 | none | none (at mid-50; run 3's "NEXT DUEL: BRAM OAK..." is cut, section above) | none | yes |
 | Details | 46 | none | none | none | yes |
 
-A note on the captures: on the dev server the save did not survive a reload (the second page opened on a first visit
-again, so "run 2" was a second first ride, by the replay). The dev server keeps the save in CrazyGames' local SDK's
-data module; whether its local mode keeps data across reloads is being checked in the next batch.
+A note on the captures: the save did not survive the reload between run 1 and run 2, so "run 2" was a second first
+ride, by the replay. That is the fixture tool, not the game: `?save=<name>` holds the save in the page's memory and
+leaves the real save alone (`devsave.ts:106-118`), so a reload without it reads the real save, which was empty. The
+probe at 1080x607 shows the real path works: after the reload the game wrote its save into CrazyGames' local SDK data
+(541 characters under `ghostsled.save.v1`, kept in localStorage as `SDK_DATA_local`).
 
 ## 6. Escape
 
