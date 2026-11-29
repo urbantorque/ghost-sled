@@ -11,13 +11,15 @@ ROOT="$(cd "$HERE/../../.." && pwd)"
 SLOT="C:/Users/roger/OneDrive/Desktop/Ghost Sled/scripts/playtest/browser-slot.sh"
 SL="C:/Users/roger/OneDrive/Desktop/Ghost Sled/shots/r8/slots"
 FF="$ROOT/node_modules/ffmpeg-static/ffmpeg.exe"
+LANE=r10-smooth2-stills
+# (Round 10, the smooth2 lane: AT, seconds, rides at that page time on both builds: stills.js at.)
 for i in $(seq 1 7200); do
-  if [ ! -d "$SL/slot1" ]; then bash "$SLOT" take r10-smooth >/dev/null; [ "$(cut -d' ' -f1 "$SL/slot1/owner" 2>/dev/null)" = r10-smooth ] && break; fi
-  [ "$(cut -d' ' -f1 "$SL/slot1/owner" 2>/dev/null)" = r10-smooth ] && break
+  if [ ! -d "$SL/slot1" ]; then bash "$SLOT" take $LANE >/dev/null; [ "$(cut -d' ' -f1 "$SL/slot1/owner" 2>/dev/null)" = $LANE ] && break; fi
+  [ "$(cut -d' ' -f1 "$SL/slot1/owner" 2>/dev/null)" = $LANE ] && break
   sleep 0.5
 done
 echo "$(date +%H:%M:%S) took the slot"
-S=r10-smooth-stills
+S=$LANE
 for tm in $LIST; do
   t=${tm%%:*}; m=${tm#*:}
   for side in base mine; do
@@ -25,13 +27,13 @@ for tm in $LIST; do
     dir="$OUT/$side/$t"; mkdir -p "$dir"
     playwright-cli -s=$S open --config="$ROOT/.playwright/cli-headless.config.json" >/dev/null 2>&1
     playwright-cli -s=$S goto "$url" >/dev/null 2>&1
-    playwright-cli -s=$S eval "window.__stillsCfg = { base: '$url', out: '$dir/', tier: '$t', m: $m, demo: 0, zs: $ZS }" >/dev/null 2>&1
+    playwright-cli -s=$S eval "window.__stillsCfg = { base: '$url', out: '$dir/', tier: '$t', m: $m, demo: 0, zs: $ZS, at: ${AT:-0} }" >/dev/null 2>&1
     (cd "$ROOT" && timeout 900 playwright-cli -s=$S --raw run-code --filename=scripts/playtest/stills.js) > "$dir-m$m.json" 2>&1
     playwright-cli -s=$S close >/dev/null 2>&1
     echo "$(date +%H:%M:%S) $side $t m$m $(ls "$dir" | grep -c "^m$m-")"
   done
 done
-bash "$SLOT" give r10-smooth >/dev/null
+bash "$SLOT" give $LANE >/dev/null
 echo "$(date +%H:%M:%S) gave the slot"
 for f in "$OUT"/base/*/*.png; do
   rel=${f#"$OUT/base/"}; g="$OUT/mine/$rel"
