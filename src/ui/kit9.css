@@ -281,6 +281,93 @@
   /* (The first line starts under the fade, so before any scroll it reads whole, not dimmed as if disabled: the family
      critic read "Your Flame", "Rider Rank 25" and "Sound" as greyed. The head gives the same space back.) */
   padding-top: 14px;
+  /* (Where the platform draws a scrollbar, a desk's, it is a thin hairline, not a grey bar on the ink.) */
+  scrollbar-width: thin;
+  scrollbar-color: var(--hair-strong) transparent;
+}
+
+/* The scroll cue, where a style can follow a scroll (Chrome 115, Safari 26, Firefox 159): the fade shows only at an edge
+   with more past it, deeper at the foot (48 px, not 18), and a small chevron under the body says there is more below
+   until the last row is in. With nothing to scroll there is neither. A phone hides its scrollbar, so this is its cue
+   (round 10, the sizes lane: both critics, apart, read the static fade's half row as cut off). Elsewhere the static
+   fade above stands. */
+@property --gs9-fold-t {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
+
+@property --gs9-fold-b {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
+
+@keyframes gs9-fold-t {
+  from {
+    --gs9-fold-t: 0px;
+  }
+  to {
+    --gs9-fold-t: 20px;
+  }
+}
+
+@keyframes gs9-fold-b {
+  from {
+    --gs9-fold-b: 48px;
+  }
+  to {
+    --gs9-fold-b: 0px;
+  }
+}
+
+@keyframes gs9-more {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+@supports (animation-timeline: scroll()) {
+  .gs9-sheet {
+    timeline-scope: --gs9-body;
+  }
+
+  .gs9-sheet > .gs9-sheet-body {
+    scroll-timeline: --gs9-body block;
+    -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 var(--gs9-fold-t), #000 calc(100% - var(--gs9-fold-b)), transparent 100%);
+    mask-image: linear-gradient(to bottom, transparent 0, #000 var(--gs9-fold-t), #000 calc(100% - var(--gs9-fold-b)), transparent 100%);
+    animation: gs9-fold-t linear both, gs9-fold-b linear both;
+    animation-timeline: --gs9-body, --gs9-body;
+    animation-range: 0 24px, calc(100% - 48px) 100%;
+  }
+
+  /* (The chevron stands between the body and anything under it, Details' one button, over the body's last 20 px, where
+     the fade has taken the rows under it to a fifth: higher, beside settings' half-faded "Low" it read as a select.) */
+  .gs9-sheet > .gs9-sheet-body ~ * {
+    order: 2;
+  }
+
+  .gs9-sheet:has(> .gs9-sheet-body)::after {
+    content: '';
+    order: 1;
+    flex: none;
+    align-self: center;
+    box-sizing: border-box;
+    width: 10px;
+    height: 10px;
+    margin: -20px 0 10px;
+    border-right: 2px solid var(--text-dim);
+    border-bottom: 2px solid var(--text-dim);
+    transform: rotate(45deg);
+    pointer-events: none;
+    opacity: 0;
+    animation: gs9-more linear both;
+    animation-timeline: --gs9-body;
+    animation-range: calc(100% - 24px) 100%;
+  }
 }
 
 /* (And its right edge is the body's, so Close or Back ends on the column every block ends on: the second family critic saw
@@ -627,6 +714,28 @@
 .gs9-pause-home.is-armed {
   background: var(--c-text);
   color: var(--c-ink);
+}
+
+/* A phone held sideways (430 px tall or less): the card wider, so Settings, Photo and Home share one row again and
+   the card's foot stays in sight (round 10, the sizes lane: at 844x390 Home's own row stood under the card's edge). */
+@media (min-aspect-ratio: 1/1) and (max-height: 430px) {
+  .gs9-pause {
+    width: min(480px, 60vw);
+  }
+
+  .gs9-pause .gs9-sheet-head {
+    padding-top: var(--sp-4);
+  }
+
+  /* (And 22 px less height, so the card's body does not scroll at 740x360.) */
+  .gs9-pause > .gs9-sheet-body {
+    gap: var(--sp-3);
+    padding-bottom: var(--sp-4);
+  }
+
+  .gs9-pause .gs9-b-primary {
+    min-height: 50px;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

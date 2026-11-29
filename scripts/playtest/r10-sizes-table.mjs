@@ -11,8 +11,8 @@ const args = process.argv.slice(2);
 const flag = (k) => (args.indexOf(k) >= 0 ? args[args.indexOf(k) + 1] : null);
 const dir = args.find((a, i) => !a.startsWith('--') && !['--json', '--md'].includes(args[i - 1]));
 const raw = join(dir, 'raw');
-const TOUCH = new Set(['cg800', 'cg1080', 'phone']);
-const ORDER = ['cg907', 'cg821', 'cg800', 'cg1080', 'cg1920', 'desk', 'phone'];
+const TOUCH = new Set(['cg800', 'cg1080', 'phone', 'land844', 'land740']);
+const ORDER = ['cg907', 'cg821', 'cg800', 'cg1080', 'cg1920', 'desk', 'phone', 'land844', 'land740'];
 
 const jobs = [];
 for (const f of readdirSync(raw).filter((f) => f.endsWith('.json'))) {

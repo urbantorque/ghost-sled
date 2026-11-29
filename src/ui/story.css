@@ -384,6 +384,15 @@
   }
 }
 
+/* The moment ends where the column and Details begin, whatever the frame's side insets: with an iPhone's 47 px at
+   800x450 the time ran under the card, and at 844x390 the card and Details covered the fact. Details is the wider of
+   the two, a sheet's 47vw (round 10, the sizes lane). */
+@media (min-aspect-ratio: 1/1) {
+  .gs9-mo {
+    max-width: min(48vw, 640px, calc(100vw - var(--sl) - var(--sr) - min(600px, 47vw) - var(--sp-4)));
+  }
+}
+
 /* A mirrored run: the picture is turned over and the rider stands on the far side, so the words change sides. */
 @media (min-aspect-ratio: 1/1) {
   .gs9-results.is-flipped .gs9-mo {
