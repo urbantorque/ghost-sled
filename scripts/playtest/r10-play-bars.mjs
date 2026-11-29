@@ -97,7 +97,8 @@ for (const { form, part, run } of rides) {
     const slot = keys.filter((k) => SLOT_KEYS.has(k)).length;
     maxSlot = Math.max(maxSlot, slot);
     if (slot > 1) slotOverOne++;
-    maxLines = Math.max(maxLines, keys.filter((k) => k === 'callout').length);
+    // (A line in its exit fade, `is-gone`, is the one leaving under the one coming in, not a second line.)
+    maxLines = Math.max(maxLines, row.u.filter((u) => u[0] === 'callout' && !String(u[9] || '').includes('is-gone')).length);
     maxLessons = Math.max(maxLessons, keys.filter((k) => k === 'hint').length);
     const cards = keys.filter((k) => CARD_KEYS.has(k)).length;
     const trans = new Set(keys.filter((k) => !always.has(k))).size;

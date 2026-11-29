@@ -208,8 +208,8 @@ On run 2 the lantern arrives the moment it is first lit, so in a 35 s ride it is
   card (the landing stamp beside the rider, the cash-in's flying figure, the mood chip, the drift and slipstream pills).
   The "cards at once" figure (the slot, the callout line, the reveal and the lessons together) is still 2 to 4: the
   lessons are most of it (up to 3 at once on the 800x450 first ride; the first lane's).
-- The callout line: one line; the second "line at once" the sampler counts is always the leaving line in its 220 ms
-  fade under the one coming in (read from the raw: every such sample has one `is-gone`).
+- The callout line: one line at a time in every sample. (The bars counted 2 where the leaving line, in its 220 ms
+  fade, sat under the one coming in; `r10-play-bars.mjs` now leaves out a line marked `is-gone`.)
 - One-shot lines over 2 s: none on run 1 (the longest 1.4 to 1.8 s); on run 2 one in 34 (907x510, 2.0 s) and one in 19
   (phone, 2.4 s), both a repeated "Good landing" folded into its line. Fixed after (`0fcf17f`: a folded line still
   leaves by 1.8 s, a late repeat goes up on its own); not yet re-measured by a ride.
