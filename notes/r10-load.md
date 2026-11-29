@@ -115,7 +115,10 @@ Where a click on Ride went (`shots/r10/load/bars/clickprobe.json`, each part tim
   For the cg lane: the touchend and pointerup unlocks go there as planned; `unlock()` now also sets `gestured` on its
   first line.
 
-### 3. The shaders' indents and comment lines: 234 KiB
+### 3. The shaders' indents and comment lines: 224 KiB
+
+Measured on the final build with and without the plugin (`dist/r10-load-notrim`: 2,809.8 KiB, 2.88 MB, against
+2,585.9 KiB, 2.65 MB). The commit says 234 KiB: that was measured against an earlier state of the branch.
 
 - **What.** The game's GLSL is in template strings in `src/render`, written to be read: indents on every line and a
   comment for every idea. A minifier never touches a template string's text, so that was about 7% of the first script.
@@ -245,6 +248,49 @@ What the figures say:
 - **Ride works at 4x in 2.5 s, not 2.** The first frame at 4x is 1.3 s, and an immediate click then pays the device
   and the run's start.
 
+## Every screen still opens (what a script touched, and what I looked at)
+
+- **The seams on a release build** (`scripts/playtest/r10-load-smoke.js`, `shots/r10/load/smoke/`): a first visit (the
+  title's pool records at 435 ms, before the first frame at 662 ms; the sound's heavy half at 751 ms; the director and
+  the run's worlds by 1.9 s; every pool and photo mode by 2.4 s; the reel's riders all in by 0.4 s; the sound ready
+  the moment Ride is clicked), then a mid-50 save switched to each of the eight mountains under the veil and ridden.
+  No console line on any of it. I looked at the frames: the title and a run on each, Lanternfall's lanterns there on
+  its title (its world loaded on the switch), Ember's duel with its rival's record.
+- **r9-truth on the dev server, a mid-50 save** (`shots/r10/load/truth/`, desk): the titles (fresh and mid-50, the Cup
+  and the Daily picked), every sheet (the garage's six shelves, both rooms, the league, The Twelve, medals, the
+  Almanac, the album, settings, pause, photo mode), the first results with Details, and Run Again four times. Every
+  one opened; no console error or warning. Its note "almanac tabs: none" is the base's rooms (the Almanac is its own
+  sheet since round 9's last pass), not a seam.
+
+- **Green.** `npx tsc --noEmit -p .` clean. The full suite (`npx vitest run --maxWorkers=3`, in the heavy slot): 123
+  files, 2,196 passed and the 6 expected failures (the plain bars). New: `tests/pools.test.ts`, `tests/glsltrim.test.ts`.
+
+## What the main lane must decide
+
+1. **The shaders' trim** (`glslTrim` in vite.config.ts, its own commit cf8f927): 224 KiB, the same programs. My brief
+   kept vite.config.ts to chunking. Keep it or revert that commit.
+2. **The early AudioContext.** It is what makes the tap cheap (the device opens in idle time, not in the tap), and it
+   costs one console warning in a real Chrome ("The AudioContext was not allowed to start"; headless prints none).
+   Keep it, or drop the `earlyContext()` call in `AudioEngine.prepare()` and the tap opens the device again (still
+   about 100 ms cheaper than base, from the samples).
+3. **The rest of the 2.5 MB.** The branch is at 2.65 MB. The largest seam left is the run's UI and the results
+   behind `ui.ts` (120 KiB: hud, fx, notices, results, sequence, reveal, hint, touch, beatsui), best done once the hud
+   and first lanes have merged, in wave B or by the main lane; with it the first script is about 2.52 MB. The rest
+   needs `palette.ts` per mountain (about 58 KiB) or the sim's record codec apart from its replayer (round 11; the sim is
+   closed). I did neither.
+4. **The Cup's deferral rule** (`cupSoon`): a save that has ridden a Cup, or a Cup link, still makes the Cup's rivals
+   at once. Every other save waits for its first results. Say if every save should wait.
+
+## For the other lanes
+
+- **cg:** `unlock()`'s body is unchanged but for its first line (`this.gestured = true`). Add the touchend and
+  pointerup unlocks as planned; they will find the context made and only resume it.
+- **smooth:** world.ts hunks are listed above (the lantern's lines, `loadRunWorlds`). Programs: the verbs' and legends'
+  meshes are added to the scene in the idle time on the title, before any Ride (a Ride waits for them); Lanternfall's
+  world is added when its course is drawn, as the Old Run's is, so it compiles where the Old Run's does. If you
+  compile a mountain's programs behind the veil, these are in the scene by then.
+- **hud and first:** nothing of yours moved. The 120 KiB seam in `ui.ts` is noted for after your merge.
+
 ## Still to come in this file
 
-The click, measured (section 4's second half); the bars before and after; the look; the screens (r9-truth).
+The look: the same High stills on both builds compared pixel by pixel (the shaders' trim).
