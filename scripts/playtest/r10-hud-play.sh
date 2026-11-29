@@ -15,7 +15,8 @@ OUT="$ROOT/shots/r10/hud/$name/"
 mkdir -p "$OUT/raw"
 S=r10-hud-play
 SLOT="$ROOT/scripts/playtest/browser-slot.sh"
-bash "$SLOT" take r10-hud-play >/dev/null
+# (R10_HELD=1: a caller already holds the slot, r10-hud-session.sh.)
+[ -z "$R10_HELD" ] && { bash "$SLOT" take r10-hud-play >/dev/null; }
 echo "$(date +%H:%M:%S) took the slot ($forms)"
 for FORM in ${forms//,/ }; do
   TIER=high; TOUCH=false
@@ -41,5 +42,5 @@ for FORM in ${forms//,/ }; do
   done
   playwright-cli -s="$S" close >/dev/null 2>&1
 done
-bash "$SLOT" give r10-hud-play >/dev/null
+[ -z "$R10_HELD" ] && { bash "$SLOT" give r10-hud-play >/dev/null; }
 echo "$(date +%H:%M:%S) gave the slot back"

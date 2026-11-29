@@ -17,7 +17,8 @@ OUT="$ROOT/shots/r10/hud/lowdom"
 mkdir -p "$OUT"
 S=r10-hud-dom
 SLOT="$ROOT/scripts/playtest/browser-slot.sh"
-bash "$SLOT" take r10-hud-dom >/dev/null
+# (R10_HELD=1: a caller already holds the slot, r10-hud-session.sh.)
+[ -z "$R10_HELD" ] && { bash "$SLOT" take r10-hud-dom >/dev/null; }
 echo "$(date +%H:%M:%S) took the slot"
 playwright-cli -s=$S open --config="$WT/.playwright/cli-headless.config.json" >/dev/null 2>&1
 # Warm both origins: a fresh browser's first loads stall 9 to 13 s.
@@ -40,5 +41,5 @@ done
 st base "$BASE"
 st mine "$MINE"
 playwright-cli -s=$S close >/dev/null 2>&1
-bash "$SLOT" give r10-hud-dom >/dev/null
+[ -z "$R10_HELD" ] && { bash "$SLOT" give r10-hud-dom >/dev/null; }
 echo "$(date +%H:%M:%S) gave the slot back"
