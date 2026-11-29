@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BEST_IN_M, COMBO_MOVES, COMBO_STAKE, comboWorth, FINISH_M, FLOW_SNUFF_MS, GAP_DWELL_MS, gapShown, isNewsKey, lanternShown, metresToLine, newsKey, OF_STABLE_MS, OF_WAIT_MS, PILL_LINGER_MS, PILL_NEAR_M, pillGap, pillWanted, placeSettled, RANK_SETTLE_MS, rankSettled, SCORE_MS } from '../src/ui/hud';
+import { BEST_IN_M, callName, COMBO_MOVES, COMBO_STAKE, comboWorth, FINISH_M, FLOW_SNUFF_MS, GAP_DWELL_MS, gapShown, isNewsKey, lanternShown, metresToLine, newsKey, OF_STABLE_MS, OF_WAIT_MS, PILL_LINGER_MS, PILL_NEAR_M, pillGap, pillWanted, placeSettled, RANK_SETTLE_MS, rankSettled, SCORE_MS } from '../src/ui/hud';
 import { HUD, tr } from '../src/ui/deck/hud';
 import { slotsOf } from '../src/ui/deck';
 
@@ -169,5 +169,15 @@ describe('gapShown', () => {
       }
     }
     expect(changes).toBe(0);
+  });
+});
+
+describe('callName', () => {
+  it('names a rider in passing by the first word, unless that word is no name on its own', () => {
+    expect(callName('Juno Vale', 'pool')).toBe('Juno');
+    expect(callName('Old Wren', 'pool')).toBe('Old Wren');
+    expect(callName('Pip Thistle', 'pool')).toBe('Pip Thistle');
+    expect(callName('vik_rides', 'friend')).toBe('vik_rides');
+    expect(callName('Noor Frostberg', 'you')).toBe('Your best');
   });
 });

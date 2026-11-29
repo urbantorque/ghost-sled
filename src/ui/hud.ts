@@ -96,6 +96,18 @@ function shownName(name: string, kind: GhostKind): string {
 }
 
 /**
+ * A rider's name where a line names them in passing ("Beat Juno in 140 m"): the first word of a name of two, unless that
+ * word is no name on its own (three letters or fewer: "Old" of Old Wren, "Pip" of Pip Thistle), then the whole name;
+ * your best is "Your best".
+ */
+export function callName(name: string, kind: GhostKind): string {
+  const n = shownName(name, kind).trim().replace(/\s+/g, ' ');
+  if (kind === 'you') return n;
+  const first = n.split(' ')[0] ?? n;
+  return first.length <= 3 ? n : first;
+}
+
+/**
  * The whole metres the rival pill shows for a gap of `a` m, given the number it shows now and how long
  * (ms) it has shown it (C12). The race maths jitter about half a metre frame to frame, so the number
  * moves only once the gap is GAP_HOLD_M from it, and never twice within GAP_DWELL_MS.
@@ -1178,7 +1190,7 @@ export class Hud {
       const step = Math.max(10, Math.ceil(left / 10) * 10);
       if (beat && step !== this.raceFill) {
         this.raceFill = step;
-        this.raceLineT.str(tr('hud.pill.race', { name: shownName(g.name, g.kind).split(' ')[0], m: `${step}${NBSP}m` }));
+        this.raceLineT.str(tr('hud.pill.race', { name: callName(g.name, g.kind), m: `${step}${NBSP}m` }));
         this.raceBar.style.transform = `scaleX(${Math.max(0, Math.min(1, 1 - left / this.raceTo.from)).toFixed(3)})`;
       }
     }

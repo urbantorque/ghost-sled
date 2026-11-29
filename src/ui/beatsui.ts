@@ -2,7 +2,7 @@ import type { Beat, Say, StampPart } from '../game/beats';
 import { clock, splitGap } from '../game/standing';
 import { fmt, NBSP } from './fmt';
 import type { Fx } from './fx';
-import type { Hud } from './hud';
+import { callName, type Hud } from './hud';
 import type { Notices } from './notices';
 import { momentLine } from './momentcopy';
 import { tr } from './deck/hud';
@@ -293,7 +293,7 @@ export class BeatRouter {
       const z = this.hud.distanceNow;
       const left = Math.max(10, Math.ceil((b.markerZ - z) / 10) * 10);
       this.hud.raceStart(b.ghost.name, b.markerZ, z);
-      this.notices.race(tr('card.race.beat', { name: name.split(' ')[0], m: `${left}${NBSP}m` }), b.ghost.kind, tr('card.race.line'));
+      this.notices.race(tr('card.race.beat', { name: callName(b.ghost.name, b.ghost.kind), m: `${left}${NBSP}m` }), b.ghost.kind, tr('card.race.line'));
       this.hud.say(tr('card.race.beat', { name, m: `${left} metres` }));
       return;
     }
