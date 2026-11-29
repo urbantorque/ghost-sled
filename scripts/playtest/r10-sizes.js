@@ -637,6 +637,19 @@ async (page) => {
       }
       await page.waitForTimeout(90);
     }
+    // (A ride rarely repeats one line inside its life: if none folded, the same line is said twice by the callout line's
+    // own call (ui.fx.pop), 300 ms apart, and shot as it folds. Its layout is the real one; the moment is made. A line
+    // with no points, "1 km": a trick's points would go into the combo's figure and take no line while the combo shows.)
+    if (!got.fold && (await page.evaluate(() => window.__gs.phase).catch(() => '')) === 'run') {
+      await page.evaluate(() => window.__gs.ui.fx.pop('1 km', 0, 'normal')).catch(() => {});
+      await page.waitForTimeout(300);
+      await page.evaluate(() => window.__gs.ui.fx.pop('1 km', 0, 'normal')).catch(() => {});
+      await page.waitForTimeout(250);
+      const w = await page.evaluate(WATCH).catch(() => ({}));
+      const file = await shoot('moment-fold-made');
+      const a = await page.evaluate(AUDIT, !!c.touch).catch(() => null);
+      report.moments.push({ kind: 'fold (made)', at: Math.round((Date.now() - t0) / 100) / 10, words: w.fold, file, small: a && a.small, overlaps: a && a.overlaps, spills: a && a.spills });
+    }
     report.notes.push(`moments seen: fold ${got.fold}, hush ${got.hush}, behind ${got.behind}`);
   }
 

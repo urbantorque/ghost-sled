@@ -87,23 +87,27 @@
   color: var(--c-text);
 }
 
-/* The shelves: pills in one track, the picked one pressed (as settings' quality), never a filled off-white tab. In the
-   sheet's column the six are two rows of three, so every shelf is in sight at every size (round 10, the sizes lane: in
-   one scrolling row the sixth, Sounds, was cut to "So" at 800x450 and 1920x1080, and out of sight at 907x510). Two rows
-   of pills sit in a card, the 18 px radius. A phone held upright keeps one row (below). */
+/* The shelves: pills in one track, the picked one pressed (as settings' quality), never a filled off-white tab. */
 .gs-gar-tabs {
   flex: none;
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  display: flex;
   gap: 2px;
   margin: 0 var(--sp-4) var(--sp-2) var(--sp-5);
   padding: 3px;
-  border-radius: var(--r-card);
+  border-radius: var(--r-pill);
   background: rgba(245, 243, 255, 0.05);
   box-shadow: inset 0 0 0 1px var(--hair);
+  overflow-x: auto;
+  scrollbar-width: none;
+  overscroll-behavior-x: contain;
+}
+
+.gs-gar-tabs::-webkit-scrollbar {
+  display: none;
 }
 
 .gs-gar-tab.gs9-b {
+  flex: 1 0 auto;
   min-height: 36px;
   min-width: 0;
   padding: 0 0.75em;
@@ -558,16 +562,16 @@
   }
 }
 
-/* A phone held upright 390 px wide or more: the six shelves fit in one row of pills, as before, and keep the sheet's
-   height for the pieces (at 390 px with 8 px to spare). */
-@media (max-aspect-ratio: 1/1) and (min-width: 390px) {
+/* Where the six shelves do not fit one row (a desk under 1366 px wide, whose sheet is 330 to 420 px; a phone held
+   upright under 390 px), they are two rows of three, every one in sight, in a card, the 18 px radius (round 10, the
+   sizes lane: in the scrolling row the sixth, Sounds, was cut to "So" at 800x450 and 1080x607 and out of sight at
+   907x510). From 1366 px wide, and on a 390 px phone, the one row fits. */
+@media (min-aspect-ratio: 1/1) and (max-width: 1365px), (max-aspect-ratio: 1/1) and (max-width: 389px) {
   .gs-gar-tabs {
-    display: flex;
-    border-radius: var(--r-pill);
-  }
-
-  .gs-gar-tab.gs9-b {
-    flex: 1 0 auto;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    border-radius: var(--r-card);
+    overflow: visible;
   }
 }
 
