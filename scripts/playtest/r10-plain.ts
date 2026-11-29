@@ -340,7 +340,10 @@ type Any = any;
 /** Every capture of today's screens, as what a reader reads. */
 export function loadSeen(main = MAIN): Seen[] {
   const out: Seen[] = [];
-  const dir = `${main}/shots/r10/words/raw`;
+  // (R10_RAW: another lane's captures in the same shape, the deck lane's r10-deck-shots.js; R10_ONLY=1 reads only
+  // those, not round 9's or the review's, which hold the words before round 10.)
+  const dir = process.env.R10_RAW ?? `${main}/shots/r10/words/raw`;
+  const only = process.env.R10_ONLY === '1';
   if (existsSync(dir)) {
     for (const f of readdirSync(dir).filter((x) => x.endsWith('.json'))) {
       const j = parseRaw(`${dir}/${f}`);
@@ -363,7 +366,7 @@ export function loadSeen(main = MAIN): Seen[] {
       out.push({ source: 'w10', form, stage, run: STAGE_RUN(stage), screen: 'hud-sr', shot: 'ride (screen reader)', lines: sr });
     }
   }
-  const cdir = `${main}/shots/r10/words/controls/raw`;
+  const cdir = only ? '' : `${main}/shots/r10/words/controls/raw`;
   if (existsSync(cdir)) {
     for (const f of readdirSync(cdir).filter((x) => x.endsWith('.json'))) {
       const j = parseRaw(`${cdir}/${f}`);
@@ -371,7 +374,7 @@ export function loadSeen(main = MAIN): Seen[] {
       for (const [name, s] of Object.entries(j.shots ?? {}) as Array<[string, Any]>) out.push({ source: 'w10c', form: f.startsWith('phone') ? 'phone' : 'desk', stage: j.stage, run: STAGE_RUN(j.stage), screen: screenOf(name), shot: name, lines: [], controls: s.controls });
     }
   }
-  for (const form of ['desk', 'phone'] as const) {
+  for (const form of only ? [] : (['desk', 'phone'] as const)) {
     const p = `${main}/shots/r9/feelui/bars/after/${form}.json`;
     if (existsSync(p)) {
       const j = JSON.parse(readFileSync(p, 'utf8')) as { shots: Record<string, Any> };
