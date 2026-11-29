@@ -228,3 +228,31 @@ None. This lane touched no file on the lane rules' shared list (`app.ts`, `save.
 switch) and `src/render/gullhavenworld.ts` (an import, a constant, and three lines in `setDetail`). The rest is under
 `scripts/playtest/low/` and this file. `gablefallworld.ts` was changed for the valley trial (4d3a280) and put back
 exactly (65ade73).
+
+## 9. After the smooth2 lane's merge (round-10 at 7c953c7, merged into this branch at a35197a)
+
+- The coordinator opened smooth2's files once it merged (each shader compiles once, the noise hashes four corners at a
+  time, the lake's bake with a sun twin, `world.preheat`, `gldeletes.ts`). The merge was clean; none of it touches a
+  draw's order.
+- **The base for everything after this point is round-10 at 7c953c7** (`dist/r10-low-base2`, built from `git archive`
+  of that commit, served on 4980's neighbour 4981), and this lane's release is the merge plus the cuts (`dist/r10-low`).
+
+### Cut 2: the far flanks after the world (`midground`, midground.ts, 081f063)
+
+- **Why:** three draws opaque things of one order material by material, in the order the materials were made. The Old
+  Run's track and Gablefall's street are snow materials made when their course is first drawn, after the flanks'
+  material, so on those two the flanks were shaded first and then covered by the run's own snow. The GPU profile shows
+  it: the mid-ground 1.10 to 1.16 ms of a Low frame there, against 0.07 to 0.16 on the five.
+- **What:** on Low the flanks' mesh is renderOrder 1 (after every order-0 opaque draw). Opaque and depth-tested: the
+  same picture.
+- **Saving** (A/B in one page, the old base, `shots/r10/low/b/`): the scene draw's GPU on the Old Run 11.47 to 10.47 ms
+  (**-9%**), Gablefall 7.17 to 6.35 (**-12%**), Pinecrest 8.94 to 8.86 (the control: its snow is drawn first already).
+  The draw's CPU 1.03 to 1.05, 0.83 to 0.82, 0.96 to 0.95 ms.
+
+### Cut 3: the sky's dome and the far ranges after the world (`sky`, sky.ts and massif.ts, ed30e83)
+
+- Section 7's recommendation, made: on Low the dome is renderOrder 50 and the ranges 49 (Gullhaven's sea 48), set where
+  each takes its tier (`Sky.setDetail`, `Massif.setDetail`). No material's defines change, so no program is added.
+- **Saving** (A/B in one page, the old base): the dome and ranges alone 7.37 to 5.84 ms on Gullhaven (**-21%**); with
+  the sea, 18% on Pinecrest, 29% on Gullhaven, 9% on Gablefall. On the merged base, all four late draws together on all
+  eight: below.
