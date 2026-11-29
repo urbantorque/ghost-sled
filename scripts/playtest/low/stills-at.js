@@ -101,6 +101,16 @@ async (page) => {
     await page.waitForFunction(() => window.__gs && window.__gs.phase === 'run' && window.__gs.run, null, { timeout: 120000 });
   }
   await page.addStyleTag({ content: 'body * { visibility: hidden !important; } canvas { visibility: visible !important; }' });
+  // (Round 10, the low lane: `reorder`, the draw-order trial lowprof.js makes, for stills of it: `dome`, `massif`, `sea`.)
+  if (c.reorder) {
+    await page.evaluate((r) => {
+      const w = window.__gs.world;
+      const want = String(r).split(',');
+      if (want.includes('dome') && w.sky && w.sky.dome) w.sky.dome.renderOrder = 50;
+      if (want.includes('massif') && w.sky && w.sky.massif && w.sky.massif.mesh) w.sky.massif.mesh.renderOrder = 49;
+      if (want.includes('sea') && w.gullhaven && w.gullhaven.seaMesh) w.gullhaven.seaMesh.renderOrder = 48;
+    }, c.reorder);
+  }
   await page.evaluate(() => {
     // (Round 10: the clock installed at the page's first script, with `at`, is the one kept.)
     const vc = window.__vcEarly || { t: performance.now(), q: [], timers: [], id: 1 };

@@ -4,7 +4,7 @@
 # is done, then on to `at` seconds of page time, then Ride, and a pool rider replayed as the player on exact 1/60 s
 # steps to each metre. Both builds start their run at the same page time, so the lens's sway and the field's labels
 # stand at the same phase. One browser for every still, taken through the slot and given back at the end.
-#   bash scripts/playtest/low/stills.sh <abs out dir> "<name=url ...>" "<m>:<z,z,z> ..." [at seconds] [extra url params]
+#   bash scripts/playtest/low/stills.sh <abs out dir> "<name=url[@reorder] ...>" "<m>:<z,z,z> ..." [at seconds] [extra url params]
 # Frames land in <out>/<name>/low/m<M>-z<Z>.png (blind-pairs.mjs reads the tier folder), the JSON beside them.
 OUT="$1"; BUILDS="$2"; JOBS="$3"; AT="${4:-20}"; EXTRA="${5:-}"
 LANE="${SLOT_LANE:-r10-low-shots}"
@@ -30,17 +30,18 @@ echo "$(date +%H:%M:%S) took the slot"
 playwright-cli -s=$S open --config="$ROOT/.playwright/cli-headless.config.json" >/dev/null 2>&1
 # Warm each origin on Low (a fresh browser's first loads stall, and its program cache is cold).
 for b in $BUILDS; do
-  url=${b#*=}
+  url=${b#*=}; url=${url%%@*}
   playwright-cli -s=$S eval "window.__wmCfg = { origins: ['$url'], query: '&debug&tier=low' }" >/dev/null 2>&1
   (cd "$ROOT" && timeout 400 playwright-cli -s=$S --raw run-code --filename="$HERE/warm.js") >/dev/null 2>&1
 done
 for job in $JOBS; do
   M="${job%%:*}"; ZS="${job#*:}"
   for b in $BUILDS; do
-    name=${b%%=*}; url=${b#*=}
+    name=${b%%=*}; url=${b#*=}; ro=""
+    case "$url" in *@*) ro=${url#*@}; url=${url%%@*} ;; esac
     mkdir -p "$OUT/$name/low"
     playwright-cli -s=$S goto about:blank >/dev/null 2>&1
-    playwright-cli -s=$S eval "window.__stillsCfg = { base: '$url', out: '$OUT/$name/low/', tier: 'low', m: $M, demo: 0, zs: [$ZS], at: $AT, extra: '$EXTRA' }" >/dev/null 2>&1
+    playwright-cli -s=$S eval "window.__stillsCfg = { base: '$url', out: '$OUT/$name/low/', tier: 'low', m: $M, demo: 0, zs: [$ZS], at: $AT, extra: '$EXTRA', reorder: '$ro' }" >/dev/null 2>&1
     (cd "$ROOT" && timeout 900 playwright-cli -s=$S --raw run-code --filename="$HERE/stills-at.js") 2>&1 | grep -v '^[╔║╚]' | grep -v '^$' > "$OUT/$name/m$M.json"
     echo "$(date +%H:%M:%S) $name m$M $(head -c 240 "$OUT/$name/m$M.json" | tr -d '\n')"
   done

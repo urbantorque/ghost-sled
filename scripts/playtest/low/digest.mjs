@@ -144,7 +144,7 @@ if (got.lp) {
       if (r.v.glPerFrame) say(`\nWebGL's slow calls a frame (ms): ${JSON.stringify(r.v.glPerFrame)}`);
       if (r.v.census) say(`\nThe scene graph: ${r.v.census.all} objects, ${r.v.census.visible} visible, ${r.v.census.drawable} drawable visible, ${r.v.census.matrixAuto} with matrixAutoUpdate; drawable by system ${JSON.stringify(r.v.census.bySys)}`);
       if (r.v.scaleSteps && r.v.scaleSteps.length) say(`\nScaler steps: ${r.v.scaleSteps.map((x) => `${x.k} at ${x.z} m (${x.ms} ms; frames ${x.around.join(' ')})`).join('; ')}`);
-      if (r.v.longs.length) say(`\nLong callbacks (${r.v.nLong} over 40 ms): ${r.v.longs.slice(0, 8).map((l) => `${l.ms} ms at ${l.z} m [${l.parts.map((p) => p.join(' ')).join(', ')}]${l.gl && Object.keys(l.gl).length ? ' gl ' + JSON.stringify(l.gl) : ''}`).join('; ')}`);
+      if (r.v.longs.length) say(`\nLong callbacks (${r.v.nLong} over 40 ms): ${r.v.longs.slice(0, 8).map((l) => `${l.ms} ms at ${l.z} m [${l.parts.map((p) => p.join(' ')).join(', ')}]${l.gl && Object.keys(l.gl).length ? ' gl ' + JSON.stringify(l.gl) : ''}${l.rasters ? ` ${l.rasters} words rasterised` : ''}${l.bodies ? ` ${l.bodies} ghost bodies made` : ''}`).join('; ')}`);
       if (r.v.outsideTop.length) say(`\nLongest callbacks outside: ${r.v.outsideTop.slice(0, 8).map((x) => `${x.kind} ${x.ms} ms ${resolve(x.label).slice(0, 160)}`).join('; ')}`);
       if (r.v.cpu) {
         // Self time by function and by source file, ms a frame (the profile's own clock).

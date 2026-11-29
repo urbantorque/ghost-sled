@@ -23,6 +23,7 @@ import { momentPlays } from '../sim/moments';
 import type { Detail } from './postfx/tiers';
 import { reduced } from '../ui/motion';
 import type { ViewMode } from './world';
+import { lowCut } from './lowcuts';
 
 // Gullhaven's own world (round 9, notes/r9-gullhaven-world.md), loaded with its course (world.ts imports this file on
 // demand: nothing of it is in the first download). What makes the place its own, and none of the five's grammar nor the
@@ -76,6 +77,9 @@ const LAMP_HEX = new Color('#FFC88A');
 const LAMP_LIN = new Color('#FFE2BC').convertSRGBToLinear();
 const FIRE_LIN = new Color('#FFB27A').convertSRGBToLinear();
 
+/** Round 10 (the low lane): the sea's place in Low's draw order, after every opaque thing in the world (their orders run
+ *  to 9) and before the see-through ones, which three draws after all the opaque ones whatever their order. */
+const SEA_LATE = 48;
 /** Metres between the fence's posts (Low: twice that), and between its pennants. */
 const POST_GAP = 3.2;
 const FLAG_EVERY = 4;
@@ -486,6 +490,10 @@ export class GullhavenWorld {
   setDetail(d: Detail): void {
     if (d === this.detail) return;
     this.detail = d;
+    // (Round 10, the low lane: on Low the sea is drawn after the world's opaque draws, not before them. It is opaque and
+    // depth-tested either way, so the picture is the same, but drawn first it was shaded under every cliff and slope that
+    // then covered it: 0.65 ms of a 4.9 ms Low frame on this laptop's GPU, timed draw by draw, notes/r10-low.md.)
+    this.seaMesh.renderOrder = d === 'low' && lowCut('sea') ? SEA_LATE : -8;
     const q = d === 'low' ? 0 : 1;
     if (this.seaMat.defines.SEA_Q !== q) {
       this.seaMat.defines.SEA_Q = q;

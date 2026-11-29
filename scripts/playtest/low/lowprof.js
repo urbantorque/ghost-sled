@@ -71,6 +71,17 @@ async (page) => {
         return { steer: Math.max(0, Math.min(8, Math.round(4 + err * 14))), action: false };
       },
     };
+    // (With `reorder`, a draw-order trial in the page: the named far things drawn after the world's opaque draws, so the
+    // depth test turns away what the ground hides before it is shaded. `dome` the sky (at the far plane already, xyww),
+    // `massif` the far ranges (1.35 to 5 km, writing depth), `sea` Gullhaven's sea plane.)
+    if (cfg.reorder) {
+      const want = String(cfg.reorder).split(',');
+      const sky = w.sky;
+      const sea = () => w.gullhaven && w.gullhaven.seaMesh;
+      if (want.includes('dome') && sky && sky.dome) sky.dome.renderOrder = 50;
+      if (want.includes('massif') && sky && sky.massif && sky.massif.mesh) sky.massif.mesh.renderOrder = 49;
+      if (want.includes('sea') && sea()) sea().renderOrder = 48;
+    }
     const acc = new Map();
     let on = false;
     const wrap = (label, o, k) => {
@@ -141,6 +152,10 @@ async (page) => {
     app.frame = function (...a) {
       if (!on) return f0.apply(this, a);
       const before = new Map(acc);
+      // (What the ghost layer made this frame: words rasterised into the labels' atlas, and bodies given their form.)
+      const gh = w.ghosts;
+      const ras0 = gh && gh.batch ? gh.batch.rasters : 0;
+      const bod0 = gh && gh.items ? gh.items.filter((it) => it.body).length : 0;
       for (const k in gl) gl[k] = 0;
       const t0 = performance.now();
       try {
@@ -157,7 +172,7 @@ async (page) => {
           parts.sort((p, q) => q[1] - p[1]);
           const g = {};
           for (const k in gl) if (gl[k] > 0.5) g[k] = +gl[k].toFixed(1);
-          longs.push({ t: Math.round(t0), ms: +d.toFixed(1), z: Math.round(sim.s.z), parts: parts.slice(0, 6), gl: g });
+          longs.push({ t: Math.round(t0), ms: +d.toFixed(1), z: Math.round(sim.s.z), parts: parts.slice(0, 6), gl: g, rasters: gh && gh.batch ? gh.batch.rasters - ras0 : 0, bodies: gh && gh.items ? gh.items.filter((it) => it.body).length - bod0 : 0 });
         }
       }
     };
