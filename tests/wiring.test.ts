@@ -70,7 +70,8 @@ describe('the new mountains’ other hours on the Almanac', () => {
     d.rank!.xp = xpToPage(16) + 10;
     expect(hourOpen(d, 'gablefall')).toBe(false);
     const o = settleSpine(d, spineRun());
-    expect(o.opened.filter((x) => hourOf(x) === 'gablefall')).toEqual([{ page: 16, reward: { kind: 'hour', mountain: 'gablefall' }, name: 'Gablefall at Evensong' }]);
+    // (Round 10, wave B: "at day's end", not "at evensong", a word the reader test did not know.)
+    expect(o.opened.filter((x) => hourOf(x) === 'gablefall')).toEqual([{ page: 16, reward: { kind: 'hour', mountain: 'gablefall' }, name: 'Gablefall at day’s end' }]);
     expect(hourOpen(d, 'gablefall')).toBe(true);
     expect(settleSpine(d, spineRun()).opened.some((x) => hourOf(x) === 'gablefall')).toBe(false);
   });
@@ -81,11 +82,11 @@ describe('the new mountains’ other hours on the Almanac', () => {
     expect(hourOpen(d, 'gablefall')).toBe(false);
     expect(hourOpen(d, 'oldrun')).toBe(false);
     const first = settleSpine(d, spineRun());
-    expect(first.opened.filter((x) => x.reward.kind === 'hour')).toEqual([{ page: 16, from: 'From the Almanac', reward: { kind: 'hour', mountain: 'gablefall' }, name: 'Gablefall at Evensong' }]);
+    expect(first.opened.filter((x) => x.reward.kind === 'hour')).toEqual([{ page: 16, from: 'A level reward', reward: { kind: 'hour', mountain: 'gablefall' }, name: 'Gablefall at day’s end' }]);
     expect(hourOpen(d, 'gablefall')).toBe(true);
     expect(hourOpen(d, 'oldrun')).toBe(false);
     const second = settleSpine(d, spineRun());
-    expect(second.opened.filter((x) => x.reward.kind === 'hour').map((x) => [x.page, x.from, x.name])).toEqual([[23, 'From the Almanac', 'The Old Run by Lamplight']]);
+    expect(second.opened.filter((x) => x.reward.kind === 'hour').map((x) => [x.page, x.from, x.name])).toEqual([[23, 'A level reward', 'The Old Run by lamplight']]);
     expect(hourOpen(d, 'oldrun')).toBe(true);
     // Gullhaven's page is not turned yet; nothing more is owed.
     expect(hourOpen(d, 'gullhaven')).toBe(false);
@@ -135,7 +136,7 @@ describe('the new mountains’ mirrors', () => {
       d.mastery[id].riders.push(c);
       const o = settleSpine(d, spineRun());
       const name = MOUNTAINS.find((m) => m.id === id)!.name;
-      expect(o.opened.filter((x) => x.reward.kind === 'mirror'), id).toEqual([{ page: 0, from: `${name}'s riders beaten`, reward: { kind: 'mirror', mountain: id }, name: `Mirror ${name}` }]);
+      expect(o.opened.filter((x) => x.reward.kind === 'mirror'), id).toEqual([{ page: 0, from: `For beating the riders of ${name}`, reward: { kind: 'mirror', mountain: id }, name: `Mirror ${name}` }]);
       expect(mirrorOpen(d, id)).toBe(true);
       expect(settleSpine(d, spineRun()).opened.some((x) => x.reward.kind === 'mirror')).toBe(false);
     }
@@ -170,7 +171,7 @@ describe('the album’s new pages', () => {
       // The Twelve's records there, then its own three riders'.
       expect(page.filter((s) => s.group === 'rival').map((s) => s.id.split(':')[2])).toEqual([...ROSTER.map((r) => r.key), ...riders(id).map((k) => `${k}.home`)]);
       // (Round 10, W2: the hint in the books' deck, as two plain sentences; a page is a level reward.)
-      expect(page.find((s) => s.group === 'mirror')?.hint).toMatch(/Beat its 3 riders to the line to open it/);
+      expect(page.find((s) => s.group === 'mirror')?.hint).toMatch(/Beat its 3\s+riders to the line to open it/);
     }
     for (const m of MOUNTAINS.slice(0, 5)) expect(all.find((s) => s.id === `x:${m.id}`)?.hint).toMatch(/A level reward opens it/);
     expect(new Set(all.map((s) => s.id)).size).toBe(all.length);

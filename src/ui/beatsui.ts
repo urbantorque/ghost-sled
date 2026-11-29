@@ -6,6 +6,7 @@ import { callName, type Hud } from './hud';
 import type { Notices } from './notices';
 import { momentLine } from './momentcopy';
 import { tr } from './deck/hud';
+import { tp } from './deck/pieces';
 
 // The beat router: the overlay's half of the beats contract (src/game/beats.ts). The game hands the
 // UI every run-time named moment once per frame, in the order the director made them, and this turns
@@ -42,7 +43,7 @@ function newsText(b: Extract<Beat, { type: 'raceNews' }>): string {
   const name = b.ghost.name;
   if (b.ghost.kind !== 'you' || name === '' || !t.startsWith(name)) return t;
   const rest = t.slice(name.length);
-  return rest === '' || rest[0] === ' ' || rest[0] === "'" ? `Your best${rest}` : t;
+  return rest === '' || rest[0] === ' ' || rest[0] === "'" ? `${tr('hud.pill.best')}${rest}` : t;
 }
 
 /** A beat this many ticks before the latest seen is a new run's (2 s at the sim's 60 Hz; a frame's beats differ by a few). */
@@ -118,7 +119,7 @@ export class BeatRouter {
         case 'flow':
           if (b.phase === 'in') {
             // Its own line, and the ring and "Flow" tag on the multiplier chip until the flow goes out.
-            this.fx.flowIn(b.say?.label ?? 'In the flow');
+            this.fx.flowIn(b.say?.label ?? tr('hud.call.flow'));
             this.hud.flowState('on');
             break;
           }
@@ -184,7 +185,7 @@ export class BeatRouter {
           break;
         }
         case 'friendBeaten': {
-          const s = b.say ?? { label: `Beat ${b.name}’s ${fmt(b.distance)} m`, points: 0, tone: 'big' };
+          const s = b.say ?? { label: tr('say.friendBeaten', { name: b.name, figure: `${fmt(b.distance)}${NBSP}m` }), points: 0, tone: 'big' };
           // The friend's handle keeps its own case on the line, possessive and all ("BEAT Mila’s 640 M").
           const poss = `${b.name}’s`;
           this.fx.pop(s.label, s.points, s.tone, s.label.includes(poss) ? poss : b.name);
@@ -218,10 +219,10 @@ export class BeatRouter {
             const decided = this.mq?.key === b.key && this.mq.decided;
             this.mq = null;
             if (decided) {
-              if (b.clean && b.total > 0 && b.took >= b.total) this.hud.say(`${b.name}: every light, clean`);
+              if (b.clean && b.total > 0 && b.took >= b.total) this.hud.say(tp('chip.out.allClean', { name: b.name }));
             } else if (b.total > 0 || !b.clean) {
-              const lit = b.total > 0 ? `${b.took} of ${b.total} lights` : '';
-              this.notices.marquee(b.name, '', b.clean ? (lit ? `${lit} · Clean` : 'Clean') : lit || 'Ridden', b.clean);
+              const lit = b.total > 0 ? tp('chip.out.lights', { n: b.took, of: b.total }) : '';
+              this.notices.marquee(b.name, '', b.clean ? (lit ? tp('chip.out.litClean', { lit }) : tp('chip.out.clean')) : lit || tp('chip.out.ridden'), b.clean);
             }
           }
           break;
@@ -240,8 +241,8 @@ export class BeatRouter {
           if (b.phase === 'won' || b.phase === 'lost') {
             mq.decided = true;
             // (A win lights a lantern; the lantern is named from run 2.)
-            this.notices.momentDone(mq.name, b.phase === 'won' && this.hud.runNo >= 2 ? `${line} · Lantern lit` : line, b.phase === 'won');
-            this.hud.say(`${mq.name}: ${line}`);
+            this.notices.momentDone(mq.name, b.phase === 'won' && this.hud.runNo >= 2 ? tp('chip.out.lantern', { line }) : line, b.phase === 'won');
+            this.hud.say(tp('chip.out.said', { name: mq.name, line }));
           } else this.notices.momentLive(mq.name, line);
           break;
         }
@@ -249,7 +250,7 @@ export class BeatRouter {
           // The last line's moment is the finish, a frame later.
           if (b.last) break;
           const ghost = b.vsGhost ? { text: splitWords(b.seconds, b.vsGhost.delta, b.vsGhost.name), kind: b.vsGhost.kind } : null;
-          const best = b.vsBest === null ? null : splitWords(b.seconds, b.vsBest, 'your best');
+          const best = b.vsBest === null ? null : splitWords(b.seconds, b.vsBest, tr('say.yourBest'));
           this.notices.stageLine(b.name, clock(b.seconds), ghost, best);
           break;
         }
@@ -294,7 +295,7 @@ export class BeatRouter {
       const left = Math.max(10, Math.ceil((b.markerZ - z) / 10) * 10);
       this.hud.raceStart(b.ghost.name, b.markerZ, z);
       this.notices.race(tr('card.race.beat', { name: callName(b.ghost.name, b.ghost.kind), m: `${left}${NBSP}m` }), b.ghost.kind, tr('card.race.line'));
-      this.hud.say(tr('card.race.beat', { name, m: `${left} metres` }));
+      this.hud.say(tr('card.race.beat', { name, m: tr('say.metres', { n: left }) }));
       return;
     }
     this.hud.raceEnd();
@@ -308,13 +309,13 @@ export class BeatRouter {
     const g = b.ghost;
     switch (b.phase) {
       case 'open':
-        this.hud.say(`Race with ${g.kind === 'you' ? 'your best' : g.name}`);
+        this.hud.say(tr('say.raceWith', { name: g.kind === 'you' ? tr('say.yourBest') : g.name }));
         break;
       case 'won':
-        this.hud.flashPass(g.name, g.kind, true, 'Duel won', 'duelWon');
+        this.hud.flashPass(g.name, g.kind, true, tr('say.wonRace'), 'duelWon');
         break;
       case 'heldOff':
-        this.hud.flashPass(g.name, g.kind, true, 'Held off', 'heldOff');
+        this.hud.flashPass(g.name, g.kind, true, tr('say.heldOff'), 'heldOff');
         break;
       case 'lost':
         this.lostDuel.id = g.id;
@@ -349,7 +350,7 @@ export class BeatRouter {
  */
 export function splitWords(seconds: number, delta: number, who: string): string {
   const g = splitGap(seconds, delta)?.replace(' ', NBSP) ?? null;
-  return g === null ? `Level with ${who}` : delta > 0 ? `${g} behind ${who}` : `${g} ahead of ${who}`;
+  return g === null ? tr('say.split.level', { who }) : tr(delta > 0 ? 'say.split.behind' : 'say.split.ahead', { gap: g, who });
 }
 
 /**

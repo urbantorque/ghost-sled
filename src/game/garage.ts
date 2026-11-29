@@ -17,6 +17,8 @@
 import { SLED_SOUNDS, type SledSoundId } from '../audio/sledsounds';
 import { type From, fromWords, itemLine, itemName } from '../ui/deck/garage';
 import type { Reach } from './reached';
+import { mountainName } from '../ui/deck/names';
+import { tb } from '../ui/deck/books';
 
 export type ShelfId = 'scarf' | 'hat' | 'trail' | 'sound';
 
@@ -304,7 +306,7 @@ export const TRAILS: readonly TrailDef[] = [
   // The Almanac's, never sold.
   tr('almanacmoth', itemName('trail', 'almanacmoth'), itemLine('trail', 'almanacmoth'), 0, { form: { kind: 'moths', body: '#FFE6A8' } }, { kind: 'almanac', page: 28 }),
   tr('almanacember', itemName('trail', 'almanacember'), itemLine('trail', 'almanacember'), 0, { form: flakes('drop', 'rise', 60, 0.11, '#FFD9A0', '#FFF0C8', true) }, { kind: 'almanac', page: 46 }),
-  tr('almanackeeper', "Keeper's Lantern", 'A paper lantern riding behind on a line', 0, { form: { kind: 'keeper', body: PAPER } }, { kind: 'almanac', page: 50 }),
+  tr('almanackeeper', itemName('trail', 'almanackeeper'), itemLine('trail', 'almanackeeper'), 0, { form: { kind: 'keeper', body: PAPER } }, { kind: 'almanac', page: 50 }),
   // The mountains' sets (in the air: DECISIONS 392 keeps marks off the snow).
   tr('staglights', itemName('trail', 'staglights'), itemLine('trail', 'staglights'), 0, { form: flakes('spark', 'hop', 14, 0.24, '#FFF0C8', MARIGOLD, true) }, { kind: 'set', mountain: 'pinecrest', piece: 1 }),
   tr('frostfeathers', itemName('trail', 'frostfeathers'), itemLine('trail', 'frostfeathers'), 0, { form: flakes('frond', 'rise', 24, 0.26, '#FFF6E8', GOLD) }, { kind: 'set', mountain: 'frostfang', piece: 1 }),
@@ -428,7 +430,7 @@ export function onShelf(src: Source, held: boolean, months: ReadonlySet<number>)
  *  they are named (`reach`, game/reached.ts; absent names everything). */
 export function sourceLine(src: Source, reach?: Reach): string {
   const from: From | null =
-    src.kind === 'almanac' ? { kind: 'almanac', page: src.page } : src.kind === 'set' ? { kind: 'set', mountain: SET_MOUNTAIN_NAMES[src.mountain] ?? src.mountain, piece: src.piece } : src.kind === 'chapter' ? { kind: 'chapter', name: MONTH_NAMES[src.month - 1] ?? String(src.month) } : src.kind === 'kept' ? { kind: 'kept' } : null;
+    src.kind === 'almanac' ? { kind: 'almanac', page: src.page } : src.kind === 'set' ? { kind: 'set', mountain: mountainName(src.mountain), piece: src.piece } : src.kind === 'chapter' ? { kind: 'chapter', name: monthName(src.month) } : src.kind === 'kept' ? { kind: 'kept' } : null;
   return from ? fromWords(from, reach) : '';
 }
 
@@ -448,8 +450,8 @@ export const SETS: Readonly<Record<string, readonly [string, string, string]>> =
   gablefall: ['awning', 'pinwheels', 'gablehouse'],
 };
 export const SET_SHARES = [1 / 3, 2 / 3, 1] as const;
-const SET_MOUNTAIN_NAMES: Readonly<Record<string, string>> = { pinecrest: 'Pinecrest', frostfang: 'Frostfang', ember: 'Ember Peak', sakura: 'Sakura Ridge', lanternfall: 'Lanternfall', oldrun: 'The Old Run', gullhaven: 'Gullhaven', gablefall: 'Gablefall' };
-const MONTH_NAMES = ['First Light', 'The Long Frost', 'Thaw Lanterns', 'Blossom Run', 'Ash and Ember', 'Midsummer Snow', 'Night Market', 'Paper Cranes', 'Harvest Moon', 'The Haunting', 'First Snow', 'Lantern Night'];
+/** A month's chapter by its number (1 to 12), in the books' words. */
+const monthName = (month: number): string => (month >= 1 && month <= 12 ? tb(`books.ch.${month}.name` as 'books.ch.1.name') : String(month));
 
 /** Set pieces held for a share of a mastery board (0 to 3). */
 export function setPiecesFor(done: number, total: number): number {

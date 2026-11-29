@@ -89,7 +89,7 @@ describe('ghost tag beats', () => {
   it('a new wreck pass takes the ring from the ghost that rode past before it', () => {
     // A pack of three rides past the wreck: the HUD's pill names only the latest.
     const { gv, items } = visuals([1, 2, 3]);
-    gv.beats([wreckPass(1), { type: 'raceCall', tick: 0, ghost: ref(3), word: 'Racing', sr: 'Racing G3.' }], IDLE_FEEL);
+    gv.beats([wreckPass(1), { type: 'raceCall', tick: 0, ghost: ref(3), word: 'racing', sr: 'Racing G3.' }], IDLE_FEEL);
     items[0].wreckT -= 0.2;
     items[0].callT -= 0.2;
     gv.beats([wreckPass(2)], IDLE_FEEL);

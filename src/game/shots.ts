@@ -1,5 +1,6 @@
 import type { Course, SectionKind } from '../sim/course';
 import { namedMountain } from '../sim/moments';
+import { tl } from '../ui/deck/reel';
 
 // Round 7's directed shots, as data keyed to a place (ART.md 15). The chase camera plays them and the
 // director names the slow hero frame; none of them takes the steering, and nothing here reaches the sim.
@@ -98,14 +99,15 @@ interface Reveal {
  *  cloud deck, its second leap (Course.cloud ends on that lip); the row plays once the mountain is in
  *  MOUNTAINS under this id. */
 export const REVEALS: Readonly<Record<string, Reveal>> = {
-  pinecrest: { name: 'The First Drop', kind: 'leap', nth: 0, at: 'lip' },
-  frostfang: { name: 'The cavern mouth at dawn', kind: 'tunnel', nth: 0, at: 'end' },
-  ember: { name: 'The caldera', kind: 'leap', nth: 1, at: 'lip' },
-  sakura: { name: 'The Blossom Leap', kind: 'leap', nth: 1, at: 'lip' },
-  lanternfall: { name: 'The break out of the cloud', kind: 'leap', nth: 1, at: 'lip' },
+  // (Round 10: each shot's name is the reel deck's.)
+  pinecrest: { name: tl('reel.shot.reveal.pinecrest'), kind: 'leap', nth: 0, at: 'lip' },
+  frostfang: { name: tl('reel.shot.reveal.frostfang'), kind: 'tunnel', nth: 0, at: 'end' },
+  ember: { name: tl('reel.shot.reveal.ember'), kind: 'leap', nth: 1, at: 'lip' },
+  sakura: { name: tl('reel.shot.reveal.sakura'), kind: 'leap', nth: 1, at: 'lip' },
+  lanternfall: { name: tl('reel.shot.reveal.lanternfall'), kind: 'leap', nth: 1, at: 'lip' },
 };
 /** A Daily or a Cup has no authored reveal: its first leap is one. */
-const REVEAL_ANY: Reveal = { name: 'The first drop', kind: 'leap', nth: 0, at: 'lip' };
+const REVEAL_ANY: Reveal = { name: tl('reel.shot.reveal.any'), kind: 'leap', nth: 0, at: 'lip' };
 
 /** A whip lands this far short of a lip (the valley is opening and the take-off is still to come) or of a
  *  tunnel's far end (the mouth fills the frame). */
@@ -144,14 +146,14 @@ export function planShots(course: Course): Shot[] {
   for (let i = 0; i < leaps.length; i++) if (big < 0 || leaps[i].height >= leaps[big].height) big = i;
   if (big >= 0) {
     const l = leaps[big];
-    out.push({ kind: 'wide', key: 'bigleap', name: 'The biggest leap', z0: l.z - WIDE_RUN, z1: l.land1, at: l.z });
+    out.push({ kind: 'wide', key: 'bigleap', name: tl('reel.shot.bigleap'), z0: l.z - WIDE_RUN, z1: l.land1, at: l.z });
   }
 
   // The tracking shot: the first street long enough to hold it.
   const street = secs.find((s) => s.kind === 'street' && s.z1 - s.z0 >= TRACK_IN + 60 && s.z0 + TRACK_IN < course.finishZ - 80);
   if (street) {
     const z0 = street.z0 + TRACK_IN;
-    out.push({ kind: 'track', key: 'street', name: 'Down the street', z0, z1: Math.min(street.z1 - 10, z0 + TRACK_LEN), at: z0 });
+    out.push({ kind: 'track', key: 'street', name: tl('reel.shot.street'), z0, z1: Math.min(street.z1 - 10, z0 + TRACK_LEN), at: z0 });
   }
 
   // The whip-pan onto the reveal.
@@ -167,14 +169,14 @@ export function planShots(course: Course): Shot[] {
   const lens = (PLACE_HIGH ? PLACE_LENS : PLACE_SHOULDER)[course.biome];
   if (lens) {
     const first = secs[0];
-    if (first && first.kind === 'start') out.push({ kind: 'place', key: 'opening', name: 'The opening', z0: first.z1 + PLACE_IN_OPEN, z1: first.z1 + PLACE_IN_OPEN + PLACE_LEN, at: first.z1 + PLACE_IN_OPEN, lens });
+    if (first && first.kind === 'start') out.push({ kind: 'place', key: 'opening', name: tl('reel.shot.opening'), z0: first.z1 + PLACE_IN_OPEN, z1: first.z1 + PLACE_IN_OPEN + PLACE_LEN, at: first.z1 + PLACE_IN_OPEN, lens });
     let n = 0;
     for (let z = 0; PLACE_STAGES && z < course.finishZ; ) {
       const sec = course.section(z);
       if (sec.gate) {
         n++;
         const z0 = sec.z0 + PLACE_IN_STAGE;
-        out.push({ kind: 'place', key: 'stage' + n, name: 'Stage ' + (n + 1), z0, z1: Math.min(sec.z1, z0 + PLACE_LEN), at: z0, lens });
+        out.push({ kind: 'place', key: 'stage' + n, name: tl('reel.shot.stage', { n: n + 1 }), z0, z1: Math.min(sec.z1, z0 + PLACE_LEN), at: z0, lens });
       }
       z = sec.z1 + 0.01;
     }

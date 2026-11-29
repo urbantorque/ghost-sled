@@ -3,6 +3,7 @@ import { type RunRecord, applyLogEvent, simConfigOf } from '../sim/replay';
 import { Sim, type SimEvent } from '../sim/sim';
 import type { GhostKind } from '../ui/contract';
 import { copySnap, emptySnap, lerpSnap } from './run';
+import { legendWords, pieceName, stageName } from '../ui/deck/names';
 
 // Your run, directed (round 7): a highlight reel cut from a run's own deterministic record. Nothing is
 // filmed. The record (the seed, the roll, the sled and the input log) is simulated again, a scoring pass
@@ -203,10 +204,10 @@ export class ReelScanner {
       pieces: this.pieces,
       legend: this.legend,
       fastest: this.fastest,
-      pieceNames: plays.map((p) => p.name),
+      pieceNames: plays.map((p) => pieceName(p.key)),
       pieceZ: plays.map((p) => [p.z0, p.z1] as [number, number]),
-      legendName: sim.legend ? sim.legend.name : '',
-      stages: sim.course.stages.map((s) => ({ name: s.name, z0: s.z0, z1: s.z1 })),
+      legendName: sim.legend ? legendWords(sim.legend).name : '',
+      stages: sim.course.stages.map((s) => ({ name: stageName(s), z0: s.z0, z1: s.z1 })),
     };
   }
 }

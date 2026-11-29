@@ -1,6 +1,9 @@
 import { ChaosEvent } from '../sim/chaos';
 import type { Sim, SimEvent } from '../sim/sim';
 import type { BeatOf } from './beats';
+import { styleWords } from '../ui/deck/names';
+import { tr } from '../ui/deck/hud';
+import { tr as trR } from '../ui/deck/results';
 
 // Event finales: every chaos event counts down while it is coming and ends on a graded finale.
 //
@@ -23,11 +26,12 @@ export const STORM_SWEEP_GIFTS = 10;
 export const YETI_DODGE_GIFTS = 5;
 export const TRAIN_GIFTS_CAP = 10;
 
-const NOTE_NAME: Record<number, string> = {
-  [ChaosEvent.Avalanche]: 'avalanche',
-  [ChaosEvent.Yeti]: 'yeti',
-  [ChaosEvent.GiftStorm]: 'Gift Storm',
-  [ChaosEvent.GhostTrain]: 'Spirit Train',
+/** An event the run never reached, its results line by its key (deck/hud.ts `say.note.*`). */
+const NOTE: Record<number, 'results.note.avalanche' | 'results.note.yeti' | 'results.note.giftstorm' | 'results.note.ghosttrain'> = {
+  [ChaosEvent.Avalanche]: 'results.note.avalanche',
+  [ChaosEvent.Yeti]: 'results.note.yeti',
+  [ChaosEvent.GiftStorm]: 'results.note.giftstorm',
+  [ChaosEvent.GhostTrain]: 'results.note.ghosttrain',
 };
 
 function fmtInt(n: number): string {
@@ -74,17 +78,17 @@ export class FinaleTracker {
     for (const e of events) {
       if (e.type === 'style' && e.kind === 'yetiHop') {
         // The hop is a stamp of its own (the style callout is suppressed); the sim pays the 1,500.
-        push({ type: 'finale', tick: sim.tick, event: ChaosEvent.Yeti, outcome: 'hopped', text: 'Yeti hop', sub: '+1,500 style', gifts: 0, grade: 1, banner: false, stamp: true }, e);
+        push({ type: 'finale', tick: sim.tick, event: ChaosEvent.Yeti, outcome: 'hopped', text: styleWords('yetiHop'), sub: tr('say.finale.hopSub'), gifts: 0, grade: 1, banner: false, stamp: true }, e);
         continue;
       }
       if (e.type !== 'chaos' || e.event !== this.event) continue;
       if (e.phase === 'warn') this.revivedSinceWarn = false;
       if (e.event === ChaosEvent.Avalanche && e.phase === 'success') {
-        push({ type: 'finale', tick: sim.tick, event: e.event, outcome: 'outran', text: 'Outran the avalanche', sub: '+2,000 style', gifts: 0, grade: 1, banner: true, stamp: false }, e);
+        push({ type: 'finale', tick: sim.tick, event: e.event, outcome: 'outran', text: tr('say.finale.outran'), sub: tr('say.finale.outranSub'), gifts: 0, grade: 1, banner: true, stamp: false }, e);
       } else if (e.event === ChaosEvent.Yeti && e.phase === 'end') {
         if (!sim.dyn.yeti.hopped && !sim.stats.yetiHop && !sim.s.crashed && !this.revivedSinceWarn) {
           push(
-            { type: 'finale', tick: sim.tick, event: e.event, outcome: 'dodged', text: 'Yeti dodged', sub: null, gifts: YETI_DODGE_GIFTS, grade: 1, banner: false, stamp: false, say: { label: 'Yeti dodged', points: 0, tone: 'big' } },
+            { type: 'finale', tick: sim.tick, event: e.event, outcome: 'dodged', text: tr('say.finale.dodged'), sub: null, gifts: YETI_DODGE_GIFTS, grade: 1, banner: false, stamp: false, say: { label: tr('say.finale.dodged'), points: 0, tone: 'big' } },
             e,
           );
         }
@@ -98,10 +102,10 @@ export class FinaleTracker {
         if (drafted >= TRAIN_RIDE_TICKS) {
           const secs = drafted / 60;
           const gifts = Math.min(TRAIN_GIFTS_CAP, Math.floor(secs));
-          push({ type: 'finale', tick: sim.tick, event: e.event, outcome: 'rode', text: `Rode the Spirit Train ${secs.toFixed(1)} s`, sub: gifts > 0 ? `+${gifts} gifts` : null, gifts, grade: 1, banner: true, stamp: false }, e);
+          push({ type: 'finale', tick: sim.tick, event: e.event, outcome: 'rode', text: tr('say.finale.rode', { s: secs.toFixed(1) }), sub: gifts > 0 ? tr('say.finale.gifts', { n: gifts }) : null, gifts, grade: 1, banner: true, stamp: false }, e);
         } else {
           // Always a finale: a quiet one when you let it go by.
-          push({ type: 'finale', tick: sim.tick, event: e.event, outcome: 'passed', text: 'The Spirit Train passed', sub: null, gifts: 0, grade: 0, banner: false, stamp: false, say: { label: 'The Spirit Train passed', points: 0, tone: 'normal' } }, e);
+          push({ type: 'finale', tick: sim.tick, event: e.event, outcome: 'passed', text: tr('say.finale.passed'), sub: null, gifts: 0, grade: 0, banner: false, stamp: false, say: { label: tr('say.finale.passed'), points: 0, tone: 'normal' } }, e);
         }
       }
     }
@@ -125,8 +129,8 @@ export class FinaleTracker {
               tick: sim.tick,
               event: ChaosEvent.GiftStorm,
               outcome: 'caught',
-              text: `Caught ${caught} of ${total}`,
-              sub: sweep ? `Clean sweep: +${STORM_SWEEP_GIFTS} gifts` : haul ? 'Big haul' : null,
+              text: tr('say.finale.caught', { n: caught, of: total }),
+              sub: sweep ? tr('say.finale.sweep', { n: STORM_SWEEP_GIFTS }) : haul ? tr('say.finale.haul') : null,
               gifts: sweep ? STORM_SWEEP_GIFTS : 0,
               grade: sweep ? 3 : haul ? 2 : caught > 0 ? 1 : 0,
               banner: true,
@@ -153,9 +157,9 @@ export class FinaleTracker {
     if (this.event === ChaosEvent.None || !this.waiting(sim)) return null;
     const d = this.triggerZ - sim.s.z;
     if (!(d > 0) || !Number.isFinite(d)) return null;
-    const name = NOTE_NAME[this.event];
-    if (!name) return null;
-    return `The ${name} was ${fmtInt(Math.max(10, Math.round(d / 10) * 10))} m away.`;
+    const note = NOTE[this.event];
+    if (!note) return null;
+    return trR(note, { m: `${fmtInt(Math.max(10, Math.round(d / 10) * 10))} m` });
   }
 
   /** The event has not started yet (its phase is still 0). */

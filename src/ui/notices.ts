@@ -2,7 +2,7 @@ import type { GhostKind, MountainCard, ToastTone } from './contract';
 import { ChaosEvent, eventInfo } from '../sim/chaos';
 import { skyOf } from './art';
 import { h, type Kid } from './dom';
-import { fmt, kindCls, ordinal } from './fmt';
+import { kindCls, ordinal } from './fmt';
 import { icon, type IconName } from './icons';
 import { EASE_OUT, play, SPRING } from './motion';
 import { ride } from './presence';
@@ -291,8 +291,8 @@ export class Notices {
   /** A mountain unlocked: its name, with a swatch of its own sky behind the snowflake. In a run it waits for the results. */
   unlock(name: string, biome: MountainCard['biome']): void {
     if (this.inRun) return;
-    const text = `${name} unlocked`;
-    this.push({ spec: { type: 'toast', text, tone: 'unlock', name, sub: 'Ride it from the title', biome }, pri: P_NOTE, key: `t:unlock:${text}`, ms: NOTE_MS + 400, at: performance.now(), el: null, shown: 0, end: 0 });
+    const text = tr('notice.unlock', { name });
+    this.push({ spec: { type: 'toast', text, tone: 'unlock', name, sub: tr('notice.unlock.how'), biome }, pri: P_NOTE, key: `t:unlock:${text}`, ms: NOTE_MS + 400, at: performance.now(), el: null, shown: 0, end: 0 });
   }
 
   /** A legend moment coming up (about one run in ten): its name over its line, on a card of its own. Said once a run. */
@@ -613,18 +613,20 @@ function crashQuiet(s: Spec): boolean {
 
 /**
  * The settled-grudge card's copy: the kicker, the run count under the name, the reward, and the one line a screen
- * reader hears. A nemesis: "Nemesis down" over "Beat Mila after 3 runs", "+20 gifts" beside it, read as "Nemesis down.
- * Beat Mila after 3 runs · +20 gifts". Otherwise "Grudge settled" over the name ("after 2 runs" under it once it took
- * more than one). Names only, never a pronoun.
+ * reader hears. A ghost that beat you three runs running: "Payback" over "Beat Mila after 3 runs", "+20 gifts" beside
+ * it, read as "Payback. Beat Mila after 3 runs · +20 gifts". Otherwise "Payback" over the name ("after 2 runs" under
+ * it once it took more than one). Names only, never a pronoun. (Round 10: the deck's words; the grudge is never named.)
  */
 export function grudgeCopy(name: string, nemesis: boolean, after: number, paid: number, why?: string): { text: string; note?: string; why?: string; sub?: string; said: string } {
-  const text = nemesis ? 'Nemesis down' : 'Grudge settled';
+  const text = tr(nemesis ? 'notice.grudge.nemesis' : 'notice.grudge.kicker');
   const runs = Math.max(1, Math.round(after));
-  const note = nemesis ? `after ${fmt(runs)} ${runs === 1 ? 'run' : 'runs'}` : runs >= 2 ? `after ${fmt(runs)} runs` : undefined;
-  const sub = paid > 0 ? `+${fmt(paid)} gifts` : undefined;
+  const note = nemesis || runs >= 2 ? tr('notice.grudge.after', { n: runs }) : undefined;
+  const sub = paid > 0 ? tr('notice.grudge.gifts', { n: paid }) : undefined;
   const w = why?.trim() || undefined;
-  const line = `${nemesis ? 'Beat ' : ''}${name}${note ? ` ${note}` : ''}${w ? `. ${w}` : ''}`;
-  return { text, note, why: w, sub, said: `${text}. ${line}${sub ? ` · ${sub}` : ''}` };
+  const who = nemesis ? tr('notice.grudge.beat', { name }) : name;
+  const line = note ? tr('notice.grudge.line', { who, note }) : who;
+  const full = w ? tr('notice.grudge.why', { line, why: w }) : line;
+  return { text, note, why: w, sub, said: sub ? tr('notice.grudge.saidGifts', { text, line: full, sub }) : tr('notice.grudge.said', { text, line: full }) };
 }
 
 /** One card: the shape every card shares (gs-card), its size, its kind's own class, then its parts. */
@@ -644,7 +646,7 @@ function render(s: Spec): HTMLElement {
     // The word, the name, a hairline, and the line.
     const rule = h('span', 'gs-legend-rule');
     rule.setAttribute('aria-hidden', 'true');
-    return card('l', 'gs-legend', h('span', 'gs-legend-k', 'Legend'), h('span', 'gs-card-t gs-legend-n', s.name), rule, h('span', 'gs-card-l gs-legend-l', s.line));
+    return card('l', 'gs-legend', h('span', 'gs-legend-k', tr('notice.legend')), h('span', 'gs-card-t gs-legend-n', s.name), rule, h('span', 'gs-card-l gs-legend-l', s.line));
   }
   if (s.type === 'first') {
     // A thing met for the first time: its glyph on a marigold disc, its name, one line of what it does.
@@ -661,7 +663,7 @@ function render(s: Spec): HTMLElement {
     return card('s', 'gs-line', h('span', 'gs-card-t gs-line-top', h('span', 'gs-line-k', s.name), h('span', 'gs-line-t gs-num', s.time)), gaps.length ? h('span', 'gs-card-l gs-line-gaps', ...gaps) : null);
   }
   if (s.type === 'finish') {
-    const place = s.of > 1 ? h('span', `gs-done-place gs-num${s.rank === 1 ? ' is-first' : ''}`, ordinal(s.rank), h('span', 'gs-done-of', ` of ${s.of}`)) : null;
+    const place = s.of > 1 ? h('span', `gs-done-place gs-num${s.rank === 1 ? ' is-first' : ''}`, ordinal(s.rank), h('span', 'gs-done-of', tr('card.finish.of', { n: s.of }))) : null;
     return card('l', 'gs-done', icon('flag', 'gs-done-ico'), h('span', 'gs-done-k', tr('card.finish')), h('span', 'gs-done-t gs-num', s.time), place);
   }
   if (s.type === 'warn') {
@@ -687,7 +689,7 @@ function render(s: Spec): HTMLElement {
     const name = h('span', 'gs-pass-name', s.name);
     name.translate = false;
     const kicker = h('span', 'gs-pass-k', s.text);
-    const quiet = [s.nemesis ? `Beat ${s.name}` : '', s.why, s.note].filter(Boolean).join(' · ');
+    const quiet = [s.nemesis ? tr('notice.grudge.beat', { name: s.name }) : '', s.why, s.note].filter(Boolean).join(' · ');
     const txt = h('span', 'gs-card-t gs-pass-txt', kicker, s.nemesis ? null : name);
     const under = h('span', 'gs-card-l', quiet || null, s.sub ? reward(s.sub) : null);
     if (s.said) for (const part of [txt, under]) part.setAttribute('aria-hidden', 'true');

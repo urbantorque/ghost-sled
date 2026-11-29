@@ -4,6 +4,7 @@ import { SIM_VERSION } from '../sim/sim';
 import type { RideMountain } from './cup';
 import { finishZOf, recordStanding } from './standing';
 import { tt } from '../ui/deck/title';
+import { mountainName } from '../ui/deck/names';
 
 // Reading a challenge link, whichever way it arrived (`?c=` or the platform's invite param). A link
 // from this build is a friend's ghost to race. A link from an older build cannot ride this course, but
@@ -33,7 +34,7 @@ export function readChallengeLink(raw: string): ChallengeLink {
     try {
       const h = headerFromString(raw);
       const m = h.simVersion === SIM_VERSION ? undefined : MOUNTAINS.find((mm) => mm.seed === h.seed);
-      return m ? { old: { name: h.name, score: h.score, seed: h.seed, mountain: m.name, distance: h.distance } } : null;
+      return m ? { old: { name: h.name, score: h.score, seed: h.seed, mountain: mountainName(m.id), distance: h.distance } } : null;
     } catch {
       return null;
     }
@@ -78,7 +79,7 @@ export function linkLine(rec: Pick<RunRecord, 'name' | 'score' | 'distance' | 's
   const run = { distance: rec.distance, time: recordStanding(rec).time };
   if (at.id === 'daily') return { ...who, ...run, mountain: tt('title.challenge.daily'), daily: true, waiting };
   if (at.id === 'cup') return { ...who, ...run, mountain: tt('title.challenge.cup'), waiting };
-  return { ...who, ...run, mountain: at.name };
+  return { ...who, ...run, mountain: mountainName(at.id) };
 }
 
 const NF = new Intl.NumberFormat('en-GB', { maximumFractionDigits: 0 });

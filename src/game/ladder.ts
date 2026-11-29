@@ -121,8 +121,11 @@ export function bestStanding(b: { time?: number; distance: number } | null | und
 
 /** "Rank 19 of 37", or null with no run here. */
 export function rankLine(s: Pick<Spot, 'rank' | 'of'>): string | null {
-  return s.rank === null ? null : `Rank ${s.rank} of ${s.of}`;
+  return s.rank === null ? null : td('details.ladder.rank', { place: placeWord(s.rank), of: s.of });
 }
+
+/** 1st, 2nd, 3rd, 19th. */
+const placeWord = (n: number): string => `${n}${n % 100 >= 11 && n % 100 <= 13 ? 'th' : (['th', 'st', 'nd', 'rd'][n % 10] ?? 'th')}`;
 
 /**
  * The name above you and what to beat: "Next: SparkleCedar, 2:11.4, 1.6 s up". A rider who has not
@@ -131,9 +134,9 @@ export function rankLine(s: Pick<Spot, 'rank' | 'of'>): string | null {
  */
 export function nextLine(s: Pick<Spot, 'next'>, you: Standing | null): string | null {
   if (!s.next) return null;
-  const head = `Next: ${s.next.name}, ${figure(s.next.standing)}`;
+  const head = td('details.ladder.next', { name: s.next.name, figure: figure(s.next.standing) });
   const gap = you ? margin(s.next.standing, you) : null;
-  return gap === null ? head : `${head}, ${gap} up`;
+  return gap === null ? head : td('details.ladder.nextUp', { head, gap });
 }
 
 /** Your held medals as the card and the results show them: one per stage, then the whole run. */
@@ -235,7 +238,7 @@ export function settleClimb(d: SaveData, key: string, board: Board, version: num
 
 /** "Gold on Stage 1", "Gold on the whole run". */
 function medalWords(medal: number, at: number): string {
-  return `${MEDAL_NAMES[medal]} on ${at >= STAGES ? 'the whole run' : `Stage ${at + 1}`}`;
+  return at >= STAGES ? td('details.climb.medalRun', { medal: MEDAL_NAMES[medal] }) : td('details.climb.medalStage', { medal: MEDAL_NAMES[medal], n: at + 1 });
 }
 
 /**
@@ -244,13 +247,13 @@ function medalWords(medal: number, at: number): string {
  */
 export function climbMoment(o: ClimbOutcome, mountain: string, held: { stages: number[]; run: number }): string | null {
   const medals = o.fresh.length;
-  const one = medals === 1 ? medalWords(o.fresh[0] >= STAGES ? held.run : held.stages[o.fresh[0]], o.fresh[0]) : `${medals} new medals`;
-  if (o.topNow) return `Top of the ${mountain} ladder. All ${o.spot.of - 1} riders beaten.`;
+  const one = medals === 1 ? medalWords(o.fresh[0] >= STAGES ? held.run : held.stages[o.fresh[0]], o.fresh[0]) : td('details.climb.medals', { n: medals });
+  if (o.topNow) return td('details.climb.top', { mountain, n: o.spot.of - 1 });
   if (o.beaten.length > 0) {
-    const who = o.beaten.length === 1 ? `Beat ${o.beaten[0]}.` : `Beat ${o.beaten[0]} and ${o.beaten.length - 1} more.`;
-    return medals > 0 ? `${who} ${one}.` : who;
+    const who = o.beaten.length === 1 ? td('details.climb.beat', { name: o.beaten[0] }) : td('details.climb.beatMore', { name: o.beaten[0], n: o.beaten.length - 1 });
+    return medals > 0 ? td('details.climb.both', { who, one }) : who;
   }
-  return medals > 0 ? `${one}.` : null;
+  return medals > 0 ? td('details.climb.one', { one }) : null;
 }
 
 /** The results' hook for a rung this run just missed: under NEAR_RUNG_S off the rider above your best,
@@ -259,7 +262,7 @@ export function rungHook(spot: Spot, run: Standing): string | null {
   const n = spot.next;
   if (!n || spot.rank === null || run.time === null || n.standing.time === null) return null;
   if (run.time <= n.standing.time || run.time - n.standing.time >= NEAR_RUNG_S) return null;
-  return `${margin(n.standing, run)} from ${n.name} and Rank ${spot.rank - 1}.`;
+  return td('details.climb.rung', { gap: margin(n.standing, run) ?? '', name: n.name, place: placeWord(spot.rank - 1) });
 }
 
 /** The results' hook for the stage gold this run came closest to, within NEAR_GOLD_S, on a stage you
@@ -273,7 +276,7 @@ export function goldHook(ticks: readonly number[], board: Pick<Board, 'stages'>,
     if (s > gold && gap >= 1 && gap <= NEAR_GOLD_S * 10 && (!best || gap < best.gap)) best = { gap, stage: i };
   });
   const b = best as { gap: number; stage: number } | null;
-  return b ? `${gapSeconds(b.gap)} from gold in Stage ${b.stage + 1}.` : null;
+  return b ? td('details.climb.gold', { gap: gapSeconds(b.gap), n: b.stage + 1 }) : null;
 }
 
 /**

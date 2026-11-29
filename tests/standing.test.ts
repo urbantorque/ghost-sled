@@ -72,12 +72,12 @@ describe('margins agree with the rows', () => {
   });
 
   it('says so under a tenth', () => {
-    expect(margin(done(151.41), done(151.45))).toBe('less than 0.1 s');
+    expect(margin(done(151.41), done(151.45))).toBe('less than 0.1\u00a0s');
   });
 
   it('between the rest is whole metres as the rows show them', () => {
-    expect(margin(fell(759.6), fell(752.5))).toBe('7 m');
-    expect(margin(fell(500.2), fell(500.1))).toBe('less than 1 m');
+    expect(margin(fell(759.6), fell(752.5))).toBe('7\u00a0m');
+    expect(margin(fell(500.2), fell(500.1))).toBe('less than 1\u00a0m');
   });
 
   it('has no number between a time and a distance: the words are the finish', () => {

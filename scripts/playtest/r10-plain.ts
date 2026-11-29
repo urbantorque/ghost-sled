@@ -21,8 +21,9 @@
 import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { AD_OFFER, type Chunk, bareFigures, readable } from './r9-screenbars';
+import { type Chunk, bareFigures, readable } from './r9-screenbars';
 import { MAIN, type Matcher, type Str, cover, inventory, looksLikeData, matchers, norm, wordCount } from './r10-words';
+import { heldString } from './r10-held';
 
 // ---------------------------------------------------------------- sentences and words
 
@@ -267,7 +268,9 @@ export function namesOf(strings: readonly Str[]): Names {
   const setPiece = pick(/sim\/moments\.ts$|game\/marquee\.ts$/);
   const mood = pick(/sim\/chaos\.ts$/);
   const rest = [...new Set(strings.filter((s) => (nameKey(s) || (/graveyards\.ts$|bot\/names\.ts$/.test(s.file) && s.why === 'in a list')) && !s.slots.length).map((s) => s.text))];
-  const all = [...new Set([...charm, ...setPiece, ...mood, ...rest, 'Lanternfall', 'Mirror Lake'])].filter((n) => n.length >= 3 && !SYSTEM_TERM_NAMES.test(n)).sort((a, b) => b.length - a.length);
+  // (Round 10: the deck writes a name's apostrophe curly, "Owl’s Breath", where the data keeps it straight.)
+  const curl = (xs: string[]): string[] => xs.flatMap((n) => (n.includes("'") ? [n, n.replace(/'/g, '’')] : [n]));
+  const all = [...new Set(curl([...charm, ...setPiece, ...mood, ...rest, 'Lanternfall', 'Mirror Lake']))].filter((n) => n.length >= 3 && !SYSTEM_TERM_NAMES.test(n)).sort((a, b) => b.length - a.length);
   return { all, charm, setPiece, mood };
 }
 
@@ -356,7 +359,9 @@ export function loadSeen(main = MAIN): Seen[] {
         // (A sheet's reader reads the sheet: the title under it, made inert, is left out.)
         const sheet = !['title', 'results', 'hud', 'pause'].includes(screen) || name === 'details';
         const run = name === 'title' ? STAGE_RUN(stage) : name === 'title-after' ? STAGE_RUN(stage) + 1 : STAGE_RUN(stage);
-        const lines = (s.lines as string[]).filter((l) => !(sheet && titleLines.has(l)) && !AD_OFFER.test(l));
+        // (Round 10, DECISIONS 419: the round 10 bars count the ad offers' words, which CrazyGames players see; round
+        // 9's bars, r9-screenbars.ts, keep leaving them out, so its figures hold.)
+        const lines = (s.lines as string[]).filter((l) => !(sheet && titleLines.has(l)));
         out.push({ source: 'w10', form, stage, run, screen, shot: name, lines, controls: s.controls });
       }
       const hud = (j.hud?.seen ?? []) as Array<{ t: string; first: number; n: number }>;
@@ -391,7 +396,7 @@ export function loadSeen(main = MAIN): Seen[] {
         const KEYCAP = /^(Space|Enter|P|E|A|B|X|Esc|Backspace)$/;
         const kids = ((s.chunks ?? []) as K9[]).filter((c) => c.ctl && !KEYCAP.test(c.t));
         const controls = ((s.controls ?? []) as C9[])
-          .filter((c) => !c.inert && !AD_OFFER.test(c.text))
+          .filter((c) => !c.inert)
           .map((c) => {
             const inside = kids.filter((k) => k.x >= c.x - 2 && k.x <= c.x + c.w + 2 && k.y >= c.y - 2 && k.y <= c.y + c.h + 2).sort((a, b) => a.y - b.y || a.x - b.x);
             const y0 = inside[0]?.y ?? 0;
@@ -407,7 +412,7 @@ export function loadSeen(main = MAIN): Seen[] {
       const j = parseRaw(q);
       for (const [k, v] of Object.entries((j?.texts ?? {}) as Record<string, string | null>)) {
         const stage = /first/.test(k) ? 'fresh' : 'mid-50';
-        out.push({ source: 'r10', form, stage, run: STAGE_RUN(stage), screen: screenOf(k.replace(/^\d+-/, '')), shot: k, lines: (v ?? '').split('\n').map((l) => l.trim()).filter((l) => l && !AD_OFFER.test(l)) });
+        out.push({ source: 'r10', form, stage, run: STAGE_RUN(stage), screen: screenOf(k.replace(/^\d+-/, '')), shot: k, lines: (v ?? '').split('\n').map((l) => l.trim()).filter((l) => l) });
       }
     }
   }
@@ -580,7 +585,9 @@ export function termTable(seen: readonly Seen[], strings: readonly Str[]): TermR
 // ---------------------------------------------------------------- the source's own figures (for the tests)
 
 /** The strings a screen shows (dev-only left out), for the pure bars. */
-export const shown = (strings: readonly Str[]): Str[] => strings.filter((s) => !s.dev);
+// (Round 10, the deck2 lane: a string the game holds and never shows is no player's either: the closed data's words and
+// the frozen lists r10-held.ts names, which tests/decknames.test.ts holds to no reader outside the deck's mapper.)
+export const shown = (strings: readonly Str[]): Str[] => strings.filter((s) => !s.dev && !s.closed && !heldString(s.file, s.fn.split('.')[0]));
 
 /** A string's static text with each slot as one word ("{n}" reads "9"). */
 export const flat = (s: Str): string => s.text.replace(/\{[^}]*\}/g, '9');
@@ -595,7 +602,9 @@ export function longInSource(strings: readonly Str[]): Array<{ id: string; text:
 /** HUD strings over 4 words (the HUD, its cards, its hints and its notices). */
 export function hudLongInSource(strings: readonly Str[]): Array<{ id: string; text: string; words: number }> {
   return shown(strings)
-    .filter((s) => s.screen.some((x) => x === 'hud' || x === 'hud-card' || x === 'hint' || x === 'notice') && !/aria|sr\(\)|the sr key/.test(s.why))
+    // (Round 10, wave B: a deck entry read out, not shown, has "sr" or "aria" in its id: "hud.lantern.srBoost",
+    // "sr.call.rival", "card.mood.srEvent".)
+    .filter((s) => s.screen.some((x) => x === 'hud' || x === 'hud-card' || x === 'hint' || x === 'notice') && !/aria|sr\(\)|the sr key/.test(s.why) && !/\((?:[\w.]*\.)?(?:sr|aria)(?:[A-Z.][\w.]*)?\)$|Aria\)$/.test(s.why))
     .map((s) => ({ id: s.id, text: s.text, words: wordCount(flat(s)) }))
     .filter((x) => x.words > 4);
 }
@@ -615,7 +624,10 @@ export function slopInSource(strings: readonly Str[]): Record<string, Array<{ id
   for (const s of shown(strings)) {
     // (A name alone is not a sentence: the data's names are read for Title Case only inside a line.)
     if (s.why === 'the name key' && !s.slots.length) continue;
-    for (const h of slop(flat(s), names)) (out[h.rule] ??= []).push({ id: s.id, text: s.text, at: h.at });
+    // (Round 10: Title Case is a heading's, a button's or a name's, ART.md 10, and each of those is four words or fewer
+    // with no full stop; a longer one, or one that ends as a sentence, is still caught.)
+    const short = wordCount(flat(s)) <= 4 && !/[.!?]$/.test(s.text.trim());
+    for (const h of slop(flat(s), names)) if (!(h.rule === 'titleCase' && short)) (out[h.rule] ??= []).push({ id: s.id, text: s.text, at: h.at });
   }
   return out;
 }

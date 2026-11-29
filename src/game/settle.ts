@@ -4,6 +4,8 @@ import { type Standing, FINISH_Z, aheadOf, clock, marginPhrase, predictedTime } 
 import { dailyKey } from '../sim/mountains';
 import type { GhostKind } from '../ui/contract';
 import type { GhostRole } from './beats';
+import { medalWord } from '../ui/deck/names';
+import { tr } from '../ui/deck/results';
 
 // Settling a run into the save: the run count, ghosts passed, lifetime stats, missions and the
 // run-end distance. A revive followed by a second crash settles the same run again, so everything is
@@ -48,7 +50,7 @@ export interface SettleResult {
 export const MEDAL_PCT = [0.6, 0.3, 0.1] as const;
 /** Medals sit at least this far apart (s): a pool of tied or few finishers still has three to reach. */
 export const MEDAL_GAP_S = 1;
-export const MEDAL_NAMES = ['', 'Bronze', 'Silver', 'Gold'] as const;
+export const MEDAL_NAMES = ['', medalWord(1), medalWord(2), medalWord(3)] as const;
 /** The bronze, silver and gold times, seconds, slowest first. */
 export type MedalThresholds = readonly [number, number, number];
 
@@ -92,10 +94,12 @@ export function medalFor(time: number | null, t: MedalThresholds): number {
 
 /** "Daily: Silver. Gold at 2:31.4.", "Daily: Gold.", or "Daily: Bronze at 3:02.0." with none yet. The
  *  Cup says the same with its own name. */
-export function dailyLine(medal: number, t: MedalThresholds, label: 'Daily' | 'Cup' = 'Daily'): string {
-  if (medal >= 3) return `${label}: Gold.`;
-  if (medal <= 0) return `${label}: Bronze at ${clock(t[0])}.`;
-  return `${label}: ${MEDAL_NAMES[medal]}. ${MEDAL_NAMES[medal + 1]} at ${clock(t[medal])}.`;
+export function dailyLine(medal: number, t: MedalThresholds, label: 'daily' | 'cup' = 'daily'): string {
+  // (Round 10: the results deck's words; ui/sequence.ts eventMedal reads the line back by its event's id.)
+  const name = tr(label === 'cup' ? 'results.event.cup' : 'results.event.daily');
+  if (medal >= 3) return tr('results.event.gold', { name, medal: MEDAL_NAMES[3] });
+  if (medal <= 0) return tr('results.event.none', { name, next: MEDAL_NAMES[1], time: clock(t[0]) });
+  return tr('results.event.medal', { name, medal: MEDAL_NAMES[medal], next: MEDAL_NAMES[medal + 1], time: clock(t[medal]) });
 }
 
 /** The UTC day before a 'YYYY-MM-DD' key ('' when the key is not a day). */
@@ -151,7 +155,7 @@ function settleCup(d: SaveData, week: string, time: number | null, t: MedalThres
   c.medal = Math.max(c.medal ?? 0, medal);
   if (time !== null && (c.best <= 0 || time < c.best)) c.best = time;
   d.cup = c;
-  return { medal, best: c.medal ?? 0, streak: 0, line: t ? dailyLine(medal, t, 'Cup') : null };
+  return { medal, best: c.medal ?? 0, streak: 0, line: t ? dailyLine(medal, t, 'cup') : null };
 }
 
 function clone<T>(v: T): T {
@@ -246,13 +250,12 @@ export function isNemesis(g: Pick<Grudge, 'streak'> | null | undefined): boolean
  *  it won as marginPhrase says it ('by 1.2 s', 'by 85 m', 'to the finish'), the same words as the race
  *  rows; a number is metres, as rowMargin gives them. */
 export function grudgeLine(name: string, streak: number, by: number | string): string {
-  if (streak >= NEMESIS_STREAK) return `${name} beat you ${streak} runs running. Nemesis.`;
-  if (streak === 2) return `${name} beat you 2 runs running.`;
-  const how = typeof by === 'string' ? by : `by ${by < 1 ? 'less than 1 m' : fmtM(by)}`;
-  return `${name} beat you ${how}. ${name} will be waiting.`;
+  if (streak >= 2) return tr('results.grudge.runs', { name, n: streak });
+  const how = typeof by === 'string' ? by : tr('results.grudge.by', { m: by < 1 ? tr('results.grudge.lessThan1') : fmtM(by) });
+  return tr('results.grudge.beat', { name, how });
 }
 
-const NF = new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 });
+const NF = new Intl.NumberFormat('en-GB', { maximumFractionDigits: 0 });
 const fmtM = (m: number): string => `${NF.format(Math.max(1, Math.round(m)))} m`;
 
 /** A margin as the race rows show it: the difference of the two distances in whole metres each, so
@@ -311,10 +314,10 @@ export function settleGrudge(atStart: Grudge | null, o: GrudgeOutcome): { grudge
       return { grudge: g, settled: false, nemesisDown: false, line: grudgeLine(g.name, g.streak ?? 1, marginPhrase(rode, you)) };
     }
     const next = elect(pick(atStart.record)?.row ?? null);
-    const after = them >= 2 ? ` after ${them} runs` : '';
     // The settled line keeps its tally and names the successor, so the Rematch button's new name is
-    // introduced here.
-    const line = `Grudge settled with ${atStart.name}${after}.${next ? ` New grudge: ${next.name}.` : ''}`;
+    // introduced here. (Round 10: the grudge is never named: the results deck's words.)
+    const settled = them >= 2 ? tr('results.grudge.settledAfter', { name: atStart.name, n: them }) : tr('results.grudge.settled', { name: atStart.name });
+    const line = next ? tr('results.grudge.next', { settled, name: next.name }) : settled;
     return { grudge: next, settled: true, nemesisDown: streak >= NEMESIS_STREAK, line };
   }
   const p = pick(null);
@@ -323,7 +326,7 @@ export function settleGrudge(atStart: Grudge | null, o: GrudgeOutcome): { grudge
     // Elected where you fell: the line says so ('SparkleCedar was 13 m ahead when you fell.'). Over the
     // line nobody fell: its margin says it, in the rows' own terms.
     const gap = p.row.gapAtCrash ?? 0;
-    const line = !p.atCrash || you.time !== null ? grudgeLine(g.name, 1, marginPhrase(of(p.row), you)) : gap > 0 ? `${g.name} was ${fmtM(gap)} ahead when you fell.` : `${g.name} rode past your wreck.`;
+    const line = !p.atCrash || you.time !== null ? grudgeLine(g.name, 1, marginPhrase(of(p.row), you)) : gap > 0 ? tr('results.grudge.ahead', { name: g.name, m: fmtM(gap) }) : tr('results.grudge.past', { name: g.name });
     const out: ReturnType<typeof settleGrudge> = { grudge: g, settled: false, nemesisDown: false, line };
     // The one it replaces did not ride (its record is stale): electing over it must not cost its tally.
     if (atStart) out.retired = atStart;

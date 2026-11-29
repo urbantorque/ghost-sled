@@ -18,6 +18,7 @@ import { figures } from '../ui/figures';
 import { drawFigures } from './hudfigs';
 import { fx } from './fxhub';
 import { emptyTrickPose, trickPose, type TrickIn } from './trickpose';
+import { riderSaid } from '../ui/deck/names';
 
 // Spectral ghosts: one glass silhouette per rider (a depth prepass, then the glass), a wisp ribbon
 // tail, a kind-tinted shadow that sells their height, a luminous groove line showing their line, a
@@ -1136,9 +1137,10 @@ export class GhostVisuals {
   private riderSays(id: number, muted: boolean, byIt: boolean): void {
     if (muted || !this.labels || this.reel) return;
     const it = this.items.find((g) => g.id === id);
-    const says = it?.rider?.says;
-    if (!it || !says) return;
-    const line = this.riderLine(it, byIt ? says.pass : says.passed);
+    // (Round 10: the deck's words for what it says, by the rider: deck/names.ts riderSaid.)
+    const r = it?.rider;
+    if (!it || !r) return;
+    const line = this.riderLine(it, riderSaid(r, byIt ? 'pass' : 'passed'));
     if (line) this.say(id, line);
   }
 

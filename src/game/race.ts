@@ -1,5 +1,6 @@
 import type { GhostKind } from '../ui/contract';
 import { EXTRA_GIFTS_CAP, type GhostRef, type GhostRole, type PassWord } from './beats';
+import { tr } from '../ui/deck/hud';
 
 // Race words and duels: what each pass is called and pays, the duel tracker, which ghost the rival
 // pill names, the start-line call and the pass ladder.
@@ -61,31 +62,31 @@ export function classifyPass(c: PassContext): { word: PassWord; text: string; gi
   const slung = c.first && !c.wreck && c.tick - c.lastSlingTick >= 0 && c.tick - c.lastSlingTick <= SLING_TICKS;
   // 1. The start-line bunch: edging past a ghost that never got clear of you is no overtake. A
   //    slingshot out of its slipstream is: the burst through the bunch is the run's first moment.
-  if (c.tick < START_TICKS && !c.everLedBy2m && !slung) return { word: 'jostle', text: 'Passed', gifts: base, extra: 0, muted: true };
+  if (c.tick < START_TICKS && !c.everLedBy2m && !slung) return { word: 'jostle', text: tr('say.pass.passed'), gifts: base, extra: 0, muted: true };
   // 2. A wreck: you rode past where it fell. Your best's wreck right on New ground is that beat's.
   if (c.wreck) {
     const muted = c.ghost.kind === 'you' && c.tick - c.newGroundTick >= 0 && c.tick - c.newGroundTick <= NEW_GROUND_MUTE_TICKS;
-    return { word: 'beat', text: 'Beat', gifts: base, extra: 0, muted };
+    return { word: 'beat', text: tr('say.pass.beat'), gifts: base, extra: 0, muted };
   }
   // 3. A duel decided on this pass.
-  if (c.duel === 'won') return { word: 'duelWon', text: 'Duel won', gifts: base, extra: 0, muted: false };
-  if (c.duel === 'heldOff') return { word: 'heldOff', text: 'Held off', gifts: base, extra: 0, muted: false };
+  if (c.duel === 'won') return { word: 'duelWon', text: tr('say.wonRace'), gifts: base, extra: 0, muted: false };
+  if (c.duel === 'heldOff') return { word: 'heldOff', text: tr('say.heldOff'), gifts: base, extra: 0, muted: false };
   // 4. Out of a slipstream: the slingshot carried you past.
   if (slung) {
     const n = Math.max(1, Math.floor(c.slungN ?? 1));
-    return { word: 'slung', text: n >= 2 ? `Slung past ${n}` : 'Slung past', gifts: base, extra: SLUNG_GIFTS, muted: false };
+    return { word: 'slung', text: n >= 2 ? tr('say.pass.slungN', { n }) : tr('say.pass.slung'), gifts: base, extra: SLUNG_GIFTS, muted: false };
   }
   // 5. Winning a place back pays nothing more, but it is news.
-  if (!c.first) return { word: 'tookBack', text: 'Took back', gifts: 0, extra: 0, muted: false };
+  if (!c.first) return { word: 'tookBack', text: tr('say.pass.tookBack'), gifts: 0, extra: 0, muted: false };
   // 6. Live first passes in quick succession.
   if (c.chainN >= 2 && c.tick - c.lastShownPassTick <= CHAIN_TICKS) {
     const word: PassWord = c.chainN === 2 ? 'double' : c.chainN === 3 ? 'triple' : 'streak';
-    const text = c.chainN === 2 ? 'Double pass' : c.chainN === 3 ? 'Triple pass' : `Pass streak ${c.chainN}`;
+    const text = c.chainN === 2 ? tr('say.pass.double') : c.chainN === 3 ? tr('say.pass.triple') : tr('say.pass.streak', { n: c.chainN });
     return { word, text, gifts: base, extra: CHAIN_GIFTS, muted: false };
   }
   // 7. Your best, still riding (C7).
-  if (c.ghost.kind === 'you') return { word: 'yourBest', text: 'Passed', gifts: base, extra: 0, muted: false };
-  return { word: 'passed', text: 'Passed', gifts: base, extra: 0, muted: false };
+  if (c.ghost.kind === 'you') return { word: 'yourBest', text: tr('say.pass.passed'), gifts: base, extra: 0, muted: false };
+  return { word: 'passed', text: tr('say.pass.passed'), gifts: base, extra: 0, muted: false };
 }
 
 /** Extra gifts left this run (chains, slung, duels, finales, graveyards share one cap). */
@@ -339,12 +340,13 @@ export class GapReadout {
 }
 
 /**
- * The start-line call: friend 'Racing', nemesis 'Nemesis', grudge 'Rematch', the run's rival 'Chase',
- * your best (150 m or more) 'Chase', otherwise the pace ghost 'Chase'. The best candidate in the field
+ * The start-line call: friend 'racing', nemesis 'nemesis', grudge 'rematch', the run's rival 'chase',
+ * your best (150 m or more) 'chase', otherwise the pace ghost 'chase' (round 10: ids, read out in the deck's words,
+ * deck/hud.ts `say.call.*`). The best candidate in the field
  * is chosen whether or not its track is ready; until it is, there is no call yet (null), so a later
  * frame calls it rather than settling for a lesser one.
  */
-export function callPick(c: ReadonlyArray<{ id: number; kind: GhostKind; role?: GhostRole; ready: boolean; nemesis?: boolean; rival?: boolean }>, bestDist: number): { id: number; word: 'Racing' | 'Nemesis' | 'Rematch' | 'Chase' } | null {
+export function callPick(c: ReadonlyArray<{ id: number; kind: GhostKind; role?: GhostRole; ready: boolean; nemesis?: boolean; rival?: boolean }>, bestDist: number): { id: number; word: 'racing' | 'nemesis' | 'rematch' | 'chase' } | null {
   const rank = (g: (typeof c)[number]): number => {
     if (g.kind === 'friend') return 5;
     if (g.kind === 'grudge') return g.nemesis ? 4 : 3;
@@ -363,7 +365,7 @@ export function callPick(c: ReadonlyArray<{ id: number; kind: GhostKind; role?: 
     }
   }
   if (!best || !best.ready) return null;
-  const word = br === 5 ? 'Racing' : br === 4 ? 'Nemesis' : br === 3 ? 'Rematch' : 'Chase';
+  const word = br === 5 ? 'racing' : br === 4 ? 'nemesis' : br === 3 ? 'rematch' : 'chase';
   return { id: best.id, word };
 }
 

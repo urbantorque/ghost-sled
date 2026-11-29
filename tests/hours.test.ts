@@ -5,7 +5,8 @@ import { courseFor } from '../src/sim/course';
 import { MOUNTAINS } from '../src/sim/mountains';
 import { readFileSync } from 'fs';
 import { ALT_HOURS, JOURNEY, type Palette, getPalette, hourOf, hourSwatches, journeyDusk, journeyOf, journeyPalette, journeyStamp, setHour } from '../src/render/palette';
-import { ALMANAC, HOUR_PHRASES, hourOpen, rewardName, xpToPage } from '../src/game/almanac';
+import { ALMANAC, hourOpen, rewardName, xpToPage } from '../src/game/almanac';
+import { hourWords, mountainName } from '../src/ui/deck/names';
 import { SAVE_KEY, SaveStore, defaultSave, readHours } from '../src/game/save';
 
 // Round 8, the light lane: a mountain's other hour (palette.ts ALT_HOURS, the Almanac's hourOpen). It is a second
@@ -111,11 +112,18 @@ describe('the hours lane', () => {
       const m = MOUNTAINS.find((x) => x.id === r.mountain)!;
       const alt = ALT_HOURS[courseFor(m.seed).biome];
       expect(alt, r.mountain).toBeDefined();
-      expect(HOUR_PHRASES[r.mountain]).toBe(alt!.phrase);
-      expect(rewardName(r).endsWith(` ${alt!.phrase}`), rewardName(r)).toBe(true);
-      expect(m.name.startsWith(rewardName(r).slice(0, -alt!.phrase.length - 1))).toBe(true);
+      // (Round 10: the card's words are the names deck's, by the mountain's id: the palette's hour, its phrase in
+      // lower case, as a common noun is.)
+      const h = hourWords(r.mountain);
+      // (Round 10, wave B: where the palette's name is a word a 12-year-old did not know, the deck says its own:
+      // Gablefall's Evensong is "Day's End". The reader test, notes/r10-deck2.md 6.)
+      const own: Record<string, [string, string]> = { gablefall: ['Day’s End', 'at day’s end'] };
+      expect(h?.name).toBe(own[r.mountain]?.[0] ?? alt!.name);
+      expect(h?.phrase).toBe(own[r.mountain]?.[1] ?? alt!.phrase.toLowerCase());
+      expect(rewardName(r).endsWith(` ${h!.phrase}`), rewardName(r)).toBe(true);
+      expect(mountainName(m.id).startsWith(rewardName(r).slice(0, -h!.phrase.length - 1))).toBe(true);
     }
-    expect(rewardName({ kind: 'hour', mountain: 'ember' })).toBe('Ember Peak at Night');
+    expect(rewardName({ kind: 'hour', mountain: 'ember' })).toBe('Ember Peak at night');
   });
 
   it('paints a swatch of each hour that differs from the day', () => {

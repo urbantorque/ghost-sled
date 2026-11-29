@@ -51,7 +51,7 @@ const withTime = (seconds: number, over: Partial<NonNullable<ResultsModel['finis
 describe('the kind of ending', () => {
   it('first across the line is a win', () => {
     const mo = resultsMoment(model(withTime(139)));
-    expect(mo).toMatchObject({ kind: 'win', figure: '1st', of: 'of 7', word: 'First down the mountain', time: '2:19.0' });
+    expect(mo).toMatchObject({ kind: 'win', figure: '1st', of: 'of\u00a07', word: 'First down the mountain', time: '2:19.0' });
   });
 
   it('second or third of four or more is a podium', () => {
@@ -61,11 +61,11 @@ describe('the kind of ending', () => {
 
   it('third of three is a finish: a podium needs somebody off it', () => {
     const m = model({ ...withTime(150), ghosts: [ghost('a', 140), ghost('b', 145)] });
-    expect(resultsMoment(m)).toMatchObject({ kind: 'finish', figure: '3rd', of: 'of 3', word: 'Across the line' });
+    expect(resultsMoment(m)).toMatchObject({ kind: 'finish', figure: '3rd', of: 'of\u00a03', word: 'Across the line' });
   });
 
   it('any other finish is a finish, and leads with the place', () => {
-    expect(resultsMoment(model())).toMatchObject({ kind: 'finish', figure: '4th', of: 'of 7', time: '2:30.0' });
+    expect(resultsMoment(model())).toMatchObject({ kind: 'finish', figure: '4th', of: 'of\u00a07', time: '2:30.0' });
   });
 
   it('a finish with nobody to race leads with its time', () => {
@@ -88,7 +88,7 @@ describe('the one fact', () => {
 
   it('a rider of The Twelve beaten comes before everything, named in their colour', () => {
     const mo = resultsMoment(model({ ...withTime(139, { newBest: true }), twelve: fell }));
-    expect(mo.said).toBe('Bram Oakhollow beaten. 3 of 12 down.');
+    expect(mo.said).toBe('Bram Oakhollow beaten. You have beaten 3 of 12.');
     expect(mo.fact).toMatchObject({ tone: 'twelve', who: 'rider', name: 'Bram Oakhollow' });
   });
 

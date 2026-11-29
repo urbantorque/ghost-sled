@@ -1,4 +1,5 @@
 import { STAGE_LENGTHS, finishZFor } from '../sim/course';
+import { tr as trR } from '../ui/deck/results';
 
 // The race's one order. Finishers rank by finish time, then riders who did not finish rank by
 // distance. Every comparator, every row and every line of copy goes through here, so no two places
@@ -100,11 +101,11 @@ export function splitGap(seconds: number, delta: number): string | null {
 export function margin(lead: Standing, trail: Standing): string | null {
   if (lead.time !== null && trail.time !== null) {
     const d = timeGap(lead.time, trail.time);
-    return d < 1 ? 'less than 0.1 s' : gapSeconds(d);
+    return d < 1 ? trR('results.margin.underTenth') : gapSeconds(d);
   }
   if (lead.time === null && trail.time === null) {
     const d = Math.round(lead.distance) - Math.round(trail.distance);
-    return d < 1 ? 'less than 1 m' : `${NF.format(d)} m`;
+    return d < 1 ? trR('results.grudge.lessThan1') : trR('results.margin.m', { n: NF.format(d) });
   }
   return null;
 }
@@ -112,7 +113,7 @@ export function margin(lead: Standing, trail: Standing): string | null {
 /** "by 1.2 s", "by 85 m" or "to the finish": what follows "beat you" or "You beat Mila". */
 export function marginPhrase(lead: Standing, trail: Standing): string {
   const m = margin(lead, trail);
-  return m === null ? 'to the finish' : `by ${m}`;
+  return m === null ? trR('results.margin.finish') : trR('results.grudge.by', { m });
 }
 
 /**

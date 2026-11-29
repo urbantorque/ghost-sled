@@ -1,6 +1,7 @@
 import { ChaosEvent, type ChaosRoll, Mood } from '../sim/chaos';
 import type { MountainDef } from '../sim/mountains';
 import { hash32, hashString } from '../sim/prng';
+import { mountainName } from '../ui/deck/names';
 
 // The weekly Cup: one mountain for the ISO week, with the same mood, event and field for everyone,
 // every bit of it derived from the week key the way dailySeed derives a Daily from its day. Same run
@@ -49,7 +50,7 @@ export function cupSeed(key: string): number {
 }
 
 export function cupMountain(key: string): CupMountain {
-  return { id: 'cup', name: 'Weekly Cup', tagline: key, seed: cupSeed(key), unlockGhosts: 0 };
+  return { id: 'cup', name: mountainName('cup'), tagline: key, seed: cupSeed(key), unlockGhosts: 0 };
 }
 
 /** The week's mood, event and event placement: fixed, whoever rides and however often. */

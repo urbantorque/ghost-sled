@@ -5,6 +5,8 @@ import { CHARMS } from '../sim/charms';
 import { hash32 } from '../sim/prng';
 import { LANTERN } from '../sim/sim';
 import type { LongNightSave } from './spinesave';
+import { charmName, eventWords, moodWords, mountainName } from '../ui/deck/names';
+import { tn } from '../ui/deck/night';
 
 // Somewhere to go after The Twelve (round 8, G9): the Long Night and the mirror mountains.
 //
@@ -155,14 +157,13 @@ export function nightDepth(n: Night, finished: boolean, metres: number): LongNig
   return { legs, z: finished ? 0 : Math.max(0, Math.round(metres)) };
 }
 
-const LEG_NAMES: Readonly<Record<string, string>> = { pinecrest: 'Pinecrest', frostfang: 'Frostfang', ember: 'Ember Peak', sakura: 'Sakura Ridge', lanternfall: 'Lanternfall', oldrun: 'The Old Run', gullhaven: 'Gullhaven', gablefall: 'Gablefall' };
-
 /** A depth in words: "3 legs", "2 legs and 640 m", "640 m into the first leg". */
 export function depthWords(d: LongNightSave): string {
-  const m = `${Math.round(d.z).toLocaleString('en-GB')} m`;
-  if (d.legs <= 0) return `${m} into the first leg`;
-  const legs = `${d.legs} ${d.legs === 1 ? 'leg' : 'legs'}`;
-  return d.z > 0 ? `${legs} and ${m}` : legs;
+  // (Round 10: the night deck's words.)
+  const m = tn('night.depth.m', { n: Math.round(d.z) });
+  if (d.legs <= 0) return tn('night.depth.first', { m });
+  const legs = tn('night.depth.legs', { n: d.legs });
+  return d.z > 0 ? tn('night.depth.legsAnd', { legs, m }) : legs;
 }
 
 /** What the beat between two legs says over the live scene: the leg to come and where, the night's chaos for it, and
@@ -186,13 +187,13 @@ export function nightBeat(n: Night): NightBeatView {
   return {
     n: leg.n,
     of: leg.of,
-    mountain: LEG_NAMES[leg.mountain] ?? leg.mountain,
+    mountain: mountainName(leg.mountain),
     mirror: leg.mirror,
-    mood: leg.chaos.mood !== Mood.None ? moodInfo(leg.chaos.mood).name : '',
-    event: leg.chaos.event !== ChaosEvent.None ? eventInfo(leg.chaos.event).name : '',
+    mood: leg.chaos.mood !== Mood.None ? moodWords(moodInfo(leg.chaos.mood).key).name : '',
+    event: leg.chaos.event !== ChaosEvent.None ? eventWords(eventInfo(leg.chaos.event).key).name : '',
     lantern: c ? Math.max(0, Math.min(3, c.lantern / LANTERN)) : 0,
     getUps: c ? c.getUps : 0,
-    charms: c ? c.charms.filter((id) => id >= 0 && id < CHARMS.length).map((id) => CHARMS[id].name) : [],
+    charms: c ? c.charms.filter((id) => id >= 0 && id < CHARMS.length).map((id) => charmName(CHARMS[id].key)) : [],
   };
 }
 

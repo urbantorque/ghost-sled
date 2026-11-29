@@ -26,7 +26,7 @@ export function showNightBeat(root: HTMLElement, v: NightBeatView, still: boolea
   pips.setAttribute('aria-hidden', 'true');
   for (let i = 0; i < GET_UPS; i++) pips.append(h('span', `gs-nb-pip${i < v.getUps ? ' is-on' : ''}`));
   const charms = v.charms.length > 0 ? h('span', 'gs-nb-charms', ...v.charms.map((c) => h('span', 'gs-nb-charm', c))) : null;
-  const lantern = h('span', 'gs-nb-lantern', icon('lantern'), h('span', 'gs-num', `${Math.round(v.lantern * 100)}%`));
+  const lantern = h('span', 'gs-nb-lantern', icon('lantern'), h('span', 'gs-num', tn('night.pct', { n: Math.round(v.lantern * 100) })));
   // (Each figure says what it is: a critic read a bare 54% and three dots as a riddle.)
   const carried = v.n > 1 ? h('p', 'gs-nb-carry', h('span', 'gs-nb-k', tn('night.carry')), h('span', 'gs-nb-item', h('span', 'gs-nb-l', tn('night.lantern')), lantern), h('span', 'gs-nb-item', h('span', 'gs-nb-l', tn('night.falls')), pips), charms) : null;
   const pct = `${Math.round(v.lantern * 100)}%`;

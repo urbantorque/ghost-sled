@@ -8,10 +8,10 @@ import { type Deck, deckOf } from './index';
 export const HUD = {
   // ---------------------------------------------------------------- the corners, always on
   /** After the place's numeral and its suffix ("2nd of 6"). */
-  'hud.place.of': 'of {n}',
+  'hud.place.of': 'of {n}',
   'hud.clock.sr': 'Time',
   /** Under the time for 2 s after a combo pays into it. */
-  'hud.score': { one: '{n} point', other: '{n} points' },
+  'hud.score': { one: '{n} point', other: '{n} points' },
   /** The last 300 m, on an ink chip with the finish's flag; `m` is "120 m". */
   'hud.line': '{m} to the line',
   'hud.pause': 'Pause',
@@ -22,10 +22,20 @@ export const HUD = {
   'hud.lantern.boost': 'Boost',
   'hud.key.boost': 'E',
   'hud.pad.boost': 'X',
-  'hud.lantern.sr': { zero: 'Lantern: none lit', one: 'Lantern: 1 of 3 lit', other: 'Lantern: {n} of 3 lit' },
-  'hud.lantern.srBoost': { zero: 'Lantern: none lit', one: 'Lantern: 1 of 3 lit. Press {key} to boost', other: 'Lantern: {n} of 3 lit. Press {key} to boost' },
+  'hud.lantern.sr': { zero: 'Lantern: none lit', one: 'Lantern: 1 of 3 lit', other: 'Lantern: {n} of 3 lit' },
+  'hud.lantern.srBoost': { zero: 'Lantern: none lit', one: 'Lantern: 1 of 3 lit. Press {key} to boost', other: 'Lantern: {n} of 3 lit. Press {key} to boost' },
+
+  /** A distance's unit beside its figure; the line to the finish's figure ("120 m"). */
+  'hud.unit.m': 'm',
+  'hud.unit.mGap': ' m ',
+  'hud.line.m': '{n} m',
+  /** The avalanche's chase, read out. */
+  'hud.danger.sr': 'Avalanche chasing, {n} metres behind',
+  'hud.danger.close': 'Avalanche close behind',
 
   // ---------------------------------------------------------------- the race pill (a rider within 10 m, a race on, the last 300 m)
+  /** Between two names on the pill. */
+  'hud.pill.vs': 'vs',
   'hud.pill.ahead': 'ahead',
   'hud.pill.behind': 'behind you',
   'hud.pill.even': 'side by side',
@@ -37,6 +47,8 @@ export const HUD = {
   // ---------------------------------------------------------------- the combo, once it is worth keeping
   'hud.combo.x': '×{x}',
   'hud.combo.points': 'points',
+  /** The cash-in's figure as it rolls up, beside "Combo". */
+  'hud.combo.plus': '+{n}',
   /** The fuse: a big combo's clock running out. A fall loses it. */
   'hud.combo.fuse': 'Don’t fall',
   /** The flow's tag on the multiplier, from run 11 (the word list names the flow there). */
@@ -59,9 +71,9 @@ export const HUD = {
   /** A perfect landing before run 3, when perfect landings are taught. */
   'hud.call.goodLanding': 'Good landing',
   /** A streak of perfect landings, one after another. */
-  'hud.call.perfectRow': '{n} perfect landings',
+  'hud.call.perfectRow': '{n} perfect landings',
   'hud.call.wipeout': 'Wipeout',
-  'hud.call.falls': { zero: 'No falls left', one: '1 fall left', other: '{n} falls left' },
+  'hud.call.falls': { zero: 'No falls left', one: '1 fall left', other: '{n} falls left' },
   /** Your best distance here 100 m ahead (gold-white); `m` is "100 m". */
   'hud.call.bestIn': 'Your best in {m}',
   /** A lantern took a hit for you (the ward, unnamed). */
@@ -73,15 +85,103 @@ export const HUD = {
   'hud.call.paceBest': 'Best combo pace',
   'hud.call.streakBroken': 'Streak broken',
 
+  // ---------------------------------------------------------------- the director's lines (game/director.ts, race.ts, streak.ts, finales.ts)
+  // (What the game layer hands the callout line and the cards; four words or fewer. A rider's name is one slot.)
+  'say.newGround': 'Past your best',
+  'say.wonRace': 'You won the race',
+  'say.heldOff': 'They held you off',
+  'say.wipedBehind': 'Wiped out behind you',
+  'say.beatenToLine': 'Beaten to the line',
+  'say.wipeout': '{name} wiped out',
+  'say.wipeoutBehind': '{name} crashed behind you',
+  'say.bestWipeout': 'Your best wiped out',
+  'say.veryNear': 'Very near miss',
+  'say.rough': 'Rough landing',
+  'say.km': '{km} km',
+  /** Your own best, inside a line ("0.8 s ahead of your best"); a distance read out. */
+  'say.yourBest': 'your best',
+  'say.metres': { one: '1 metre', other: '{n} metres' },
+  // (Round 10, wave B: "Race with" read as one team.)
+  'say.raceWith': 'Neck and neck: {name}',
+  /** A stage line's split against a rider or your best. */
+  'say.split.level': 'Level with {who}',
+  'say.split.behind': '{gap} behind {who}',
+  'say.split.ahead': '{gap} ahead of {who}',
+  /** A friend's challenge beaten, mid-run. */
+  'say.friendBeaten': 'Beat {name}’s {figure}',
+  'say.survived': 'Survived {name}',
+  'say.flowBroken': 'Double points lost',
+  'say.raceToBanner': 'Race to the banner',
+  'say.tumble': 'Wipeout',
+  'say.tumbleLeft': { zero: 'Wipeout. No falls left', one: 'Wipeout. 1 fall left', other: 'Wipeout. {n} falls left' },
+  /** A pass that leaves one ghost to open a mountain (said after the run, never in it). */
+  'say.tease': '1 more opens {mountain}',
+  /** A pass's word (race.ts classifyPass); the callout line says "You passed {name}". */
+  'say.pass.passed': 'Passed',
+  'say.pass.beat': 'Beat',
+  'say.pass.slung': 'Slung past',
+  'say.pass.slungN': 'Slung past {n}',
+  'say.pass.tookBack': 'Took back',
+  'say.pass.double': 'Double pass',
+  'say.pass.triple': 'Triple pass',
+  'say.pass.streak': 'Pass streak {n}',
+  /** The start's call, read out: who to race, and why. */
+  'sr.call.racing': 'Race {name}.',
+  'sr.call.nemesis': 'Beat {name}.',
+  'sr.call.rematch': 'Rematch {name}.',
+  'sr.call.chase': 'Catch {name}.',
+  'sr.call.rival': 'You race {name} every run.',
+  'sr.call.rode': '{name} rode {figure}.',
+  'sr.call.beatRuns': '{name} beat you {n} runs in a row.',
+  'sr.call.beatLast': '{name} beat you last time.',
+  'sr.call.best': 'Your best: {figure}.',
+  /** A perfect landing's stamp: its lead, and the title of a streak of them. */
+  'say.perfect': 'Perfect',
+  /** The finales: an event ridden to its end. */
+  'say.finale.hopSub': '+1,500 points',
+  'say.finale.outran': 'Outran the avalanche',
+  'say.finale.outranSub': '+2,000 points',
+  'say.finale.dodged': 'Yeti dodged',
+  'say.finale.rode': 'Train ridden: {s} s',
+  'say.finale.gifts': '+{n} gifts',
+  'say.finale.passed': 'The Spirit Train passed',
+  'say.finale.caught': 'Caught {n} of {of}',
+  'say.finale.sweep': 'Clean sweep: +{n} gifts',
+  'say.finale.sweepBare': 'Clean sweep',
+  'say.finale.haul': 'Big haul',
+
+  // ---------------------------------------------------------------- the notices outside the run (ui/notices.ts)
+  /** A mountain opened (in a run it waits for the results). */
+  'notice.unlock': '{name} is open',
+  'notice.unlock.how': 'Pick it under Ride',
+  /** A legend's card: its kicker over its name. */
+  'notice.legend': 'Legend',
+  /** You beat the ghost who beat you (the grudge, never named): the kicker, the name, the runs it took, the gifts. */
+  'notice.grudge.kicker': 'Payback',
+  'notice.grudge.nemesis': 'Payback',
+  'notice.grudge.beat': 'Beat {name}',
+  'notice.grudge.after': { one: 'after 1 run', other: 'after {n} runs' },
+  'notice.grudge.gifts': '+{n} gifts',
+  'notice.grudge.line': '{who} {note}',
+  'notice.grudge.why': '{line}. {why}',
+  'notice.grudge.said': '{text}. {line}',
+  'notice.grudge.saidGifts': '{text}. {line} · {sub}',
+
   // ---------------------------------------------------------------- the one card slot (D3)
   /** A thing met for the first time: the lantern, the moment it is first lit on run 2. The lesson teaches its control. */
   'card.lantern.title': 'Lantern lit',
-  'card.lantern.line': 'Tricks and lights fill it.',
+  'card.lantern.line': 'Tricks fill it up',
   /** A race starting: a rider named at the start, or a race to a line of light; `m` is "300 m". */
   'card.race.catch': 'Catch {name}',
   'card.race.beat': 'Beat {name} in {m}',
-  'card.race.line': 'Be first to the light',
+  'card.race.line': 'Reach the light first',
   'card.finish': 'Finish',
+  'card.finish.of': ' of {n}',
+  /** The run's mood and event, on the reveal card (a run after the first): its event's chip, and the line read out. */
+  'card.mood.watch': 'Watch for: {event}',
+  'card.mood.sr': '{name}: {rule}',
+  'card.mood.srEvent': '{name}: {rule} Watch for the {event}.',
+  'card.mood.srGoal': '{name}: {rule} Watch for the {event}. {goal}.',
 
   // ---------------------------------------------------------------- the canvas: riders' tags and the edge chip
   /** Your own best run is never named by your name (contract C7). */
@@ -92,7 +192,7 @@ export const HUD = {
   'label.marker': '{name} wiped out here',
   /** A tag's kind word under the name: the ghost who beat you (the grudge, unnamed), three runs running, a friend's. */
   'label.kind.grudge': 'beat you',
-  'label.kind.nemesis': 'beat you 3 times',
+  'label.kind.nemesis': 'beat you 3 times',
   'label.kind.challenge': 'challenge',
   'label.kind.daily': 'Daily',
   /** A graveyard's cairn on the bank: its name over how many fell there. */
