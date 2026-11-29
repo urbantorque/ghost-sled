@@ -109,3 +109,13 @@ Written as I go; other lanes may read it at any time. The bars before and after 
   program, so each wants compiling on idle before a switch.
 - **And so the compile is taken off the critical path instead** (section 2): nothing waits on it any more, and what
   must wait does so behind a veil.
+- **What the scene's compile does not reach** (the waits probe, `waits-probe.js`, and r10-smooth.js's switch runs on
+  the dev server, a mid-50 save): the first picture after the warm waited 10.6 s (the Old Run's run) and 14.9 s
+  (Gablefall's) on the title, in three's first use of programs the scene compile never made: the sky drawn alone for
+  the lake's bake (so with no lights: another program than the scene pass's; 6.2 and 2.5 s waits), the composite to
+  the canvas (1.6 s), the riders' labels (1.0 s). The sled portraits, drawn on the title 1.2 s after it opens, waited
+  on theirs behind everything queued before them. Now the warm compiles the lake's sky, the labels and the stack's own
+  passes too (`lakeMirror.compileAsync`, `LabelBatch.compileAsync`, `post.compileAsync`), and a portrait compiles its
+  studio first and waits for the world's warm (`world.sledPortrait`, `portrait.ts draw`).
+- **Polling is free.** In the lab, the longest single `COMPLETION_STATUS_KHR` ask in a 15 s compile took 1 ms: the
+  browser really compiles in parallel, so a page that only polls never freezes.
