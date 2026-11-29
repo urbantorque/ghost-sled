@@ -560,6 +560,21 @@
   .gs-gar-strip {
     min-height: 4.8em;
   }
+
+  /* (And the piece's one action stands under its name, before its lines, so it is in sight without scrolling the card:
+     at 800x450 with an iPhone's insets a sound's Listen, and at 844x390 every shelf's action, stood under the card's
+     fold. Round 10, the sizes lane.) */
+  .gs-gar-card > * {
+    order: 2;
+  }
+
+  .gs-gar-card > .gs-gar-name {
+    order: 0;
+  }
+
+  .gs-gar-card > .gs-gar-acts {
+    order: 1;
+  }
 }
 
 /* Where the six shelves do not fit one row (a desk under 1366 px wide, whose sheet is 330 to 420 px; a phone held
@@ -572,6 +587,81 @@
     grid-template-columns: repeat(3, minmax(0, 1fr));
     border-radius: var(--r-card);
     overflow: visible;
+  }
+}
+
+/* A phone held sideways (430 px tall or less): height is what is short, so the sheet is wider and the six shelves are
+   one row again, which gives the piece picked and its one action a row of their own in sight (round 10, the sizes
+   lane: at 844x390 two rows of shelves left the card its name and nothing under it). The scene keeps the rider clear
+   of it (17% right of centre). */
+@media (min-aspect-ratio: 1/1) and (max-height: 430px) {
+  .gs-gar-sheet.gs9-sheet {
+    width: min(440px, 56vw);
+  }
+
+  .gs-gar-tabs {
+    display: flex;
+    border-radius: var(--r-pill);
+    overflow-x: auto;
+  }
+
+  .gs-gar-tab.gs9-b {
+    padding: 0 0.6em;
+  }
+
+  /* (And 23 px less above the card, so the piece's name and its action both stand in sight: at 844x390 with an
+     iPhone's insets the card had 73 px, and they need 94.) */
+  .gs-gar-sheet > .gs-gar-head {
+    padding-top: var(--sp-3);
+    padding-bottom: var(--sp-2);
+  }
+
+  .gs-gar-bar {
+    padding-bottom: var(--sp-2);
+  }
+
+  .gs-gar-tabs {
+    margin-bottom: var(--sp-1);
+  }
+
+  .gs-gar-strip {
+    min-height: 4.4em;
+  }
+
+  .gs-gar-card {
+    padding-top: var(--sp-2);
+  }
+}
+
+/* The scroll cue, as the sheets' (kit9.css): the strip's and the card's fades show only at an edge with more past it,
+   at their own depths (the strip is one row of 44 px tiles tall on a short frame: the sheets' 48 px would fade it).
+   (Held upright the strip is a row that scrolls sideways under its own fade, above: left as it is.) */
+@supports (animation-timeline: scroll()) {
+  .gs-gar-card {
+    -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 calc(var(--gs9-fold-t) * 0.6), #000 calc(100% - var(--gs9-fold-b) * 0.45), transparent 100%);
+    mask-image: linear-gradient(to bottom, transparent 0, #000 calc(var(--gs9-fold-t) * 0.6), #000 calc(100% - var(--gs9-fold-b) * 0.45), transparent 100%);
+    animation: gs9-fold-t linear both, gs9-fold-b linear both;
+    animation-timeline: scroll(self block), scroll(self block);
+    animation-range: 0 16px, calc(100% - 24px) 100%;
+  }
+
+  @media (min-aspect-ratio: 1/1) {
+    .gs-gar-strip {
+      -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 calc(var(--gs9-fold-t) * 0.6), #000 calc(100% - var(--gs9-fold-b) * 0.45), transparent 100%);
+      mask-image: linear-gradient(to bottom, transparent 0, #000 calc(var(--gs9-fold-t) * 0.6), #000 calc(100% - var(--gs9-fold-b) * 0.45), transparent 100%);
+      animation: gs9-fold-t linear both, gs9-fold-b linear both;
+      animation-timeline: scroll(self block), scroll(self block);
+      animation-range: 0 16px, calc(100% - 24px) 100%;
+    }
+  }
+
+  /* (On a phone held sideways the card is just the piece's name and its action: a 10 px fade, so the action at its foot
+     stays whole.) */
+  @media (min-aspect-ratio: 1/1) and (max-height: 430px) {
+    .gs-gar-card {
+      -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 calc(var(--gs9-fold-t) * 0.6), #000 calc(100% - var(--gs9-fold-b) * 0.2), transparent 100%);
+      mask-image: linear-gradient(to bottom, transparent 0, #000 calc(var(--gs9-fold-t) * 0.6), #000 calc(100% - var(--gs9-fold-b) * 0.2), transparent 100%);
+    }
   }
 }
 
