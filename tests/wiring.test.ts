@@ -70,7 +70,8 @@ describe('the new mountains’ other hours on the Almanac', () => {
     d.rank!.xp = xpToPage(16) + 10;
     expect(hourOpen(d, 'gablefall')).toBe(false);
     const o = settleSpine(d, spineRun());
-    expect(o.opened.filter((x) => hourOf(x) === 'gablefall')).toEqual([{ page: 16, reward: { kind: 'hour', mountain: 'gablefall' }, name: 'Gablefall at evensong' }]);
+    // (Round 10, wave B: "at day's end", not "at evensong", a word the reader test did not know.)
+    expect(o.opened.filter((x) => hourOf(x) === 'gablefall')).toEqual([{ page: 16, reward: { kind: 'hour', mountain: 'gablefall' }, name: 'Gablefall at day’s end' }]);
     expect(hourOpen(d, 'gablefall')).toBe(true);
     expect(settleSpine(d, spineRun()).opened.some((x) => hourOf(x) === 'gablefall')).toBe(false);
   });
@@ -81,7 +82,7 @@ describe('the new mountains’ other hours on the Almanac', () => {
     expect(hourOpen(d, 'gablefall')).toBe(false);
     expect(hourOpen(d, 'oldrun')).toBe(false);
     const first = settleSpine(d, spineRun());
-    expect(first.opened.filter((x) => x.reward.kind === 'hour')).toEqual([{ page: 16, from: 'A level reward', reward: { kind: 'hour', mountain: 'gablefall' }, name: 'Gablefall at evensong' }]);
+    expect(first.opened.filter((x) => x.reward.kind === 'hour')).toEqual([{ page: 16, from: 'A level reward', reward: { kind: 'hour', mountain: 'gablefall' }, name: 'Gablefall at day’s end' }]);
     expect(hourOpen(d, 'gablefall')).toBe(true);
     expect(hourOpen(d, 'oldrun')).toBe(false);
     const second = settleSpine(d, spineRun());

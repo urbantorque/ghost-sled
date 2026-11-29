@@ -356,7 +356,8 @@ describe('BeatRouter', () => {
       { type: 'unlockPop', tick: 10, id: 'frostfang', name: 'Frostfang Glacier', biome: 'glacier' },
     ]);
     expect(of('hud.say')).toEqual([
-      ['hud.say', 'Race with Tess'],
+      // (Round 10, wave B: "Race with" read as one team; the reader test.)
+      ['hud.say', 'Neck and neck: Tess'],
       ['hud.say', 'Nemesis Mila. Mila beat you 3 runs running.'],
     ]);
     expect(of('hud.flashPass')).toEqual([

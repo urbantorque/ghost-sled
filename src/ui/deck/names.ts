@@ -48,6 +48,11 @@ export const NAMES = {
 
   // ---------------------------------------------------------------- each mountain's other hour: its name, and how a line says it
   'hour.day': 'Day',
+  'hour.day.phrase': 'by day',
+  // (Round 10, wave B: a mountain whose day is no day says its own. Frostfang rides a blue hour into night and dawn, so
+  // "Day" beside "Noon" read as one hour twice.)
+  'hour.frostfang.base': 'Twilight',
+  'hour.frostfang.basePhrase': 'at twilight',
   'hour.pinecrest': 'Dusk',
   'hour.pinecrest.phrase': 'at dusk',
   'hour.frostfang': 'Noon',
@@ -62,8 +67,9 @@ export const NAMES = {
   'hour.oldrun.phrase': 'by lamplight',
   'hour.gullhaven': 'Moonrise',
   'hour.gullhaven.phrase': 'at moonrise',
-  'hour.gablefall': 'Evensong',
-  'hour.gablefall.phrase': 'at evensong',
+  // (Round 10, wave B: plain words for the hour, "Day's End", not "Evensong".)
+  'hour.gablefall': 'Day’s End',
+  'hour.gablefall.phrase': 'at day’s end',
   /** A mountain at its other hour, as a prize or a card says it: "Pinecrest at dusk". */
   'hour.at': '{name} {phrase}',
 
@@ -87,7 +93,7 @@ export const NAMES = {
   'stage.the-labyrinth': 'The Labyrinth',
   'stage.the-horseshoe': 'The Horseshoe',
   'stage.the-cape': 'The Cape',
-  'stage.the-geos': 'The Geos',
+  'stage.the-geos': 'The Cliff Gaps',
   'stage.the-harbour-road': 'The Harbour Road',
   'stage.church-hill': 'Church Hill',
   'stage.the-market': 'The Market',
@@ -99,7 +105,7 @@ export const NAMES = {
   'piece.firstdrop': 'The First Drop',
   'piece.firstdrop.goal': 'Fly all three rings',
   'piece.mirror': 'Mirror Lake',
-  'piece.mirror.goal': 'Hold one long slide across the ice',
+  'piece.mirror.goal': 'Hold one long drift across the ice',
   'piece.oldtown': 'Old Town',
   'piece.oldtown.goal': 'Land each jump perfectly through the town',
   'piece.seracgate': 'Serac Gate',
@@ -134,8 +140,8 @@ export const NAMES = {
   'piece.horseshoe.goal': 'Ride the ice wall round the Horseshoe',
   'piece.lighthouse': 'The Lighthouse',
   'piece.lighthouse.goal': 'Stay in the lighthouse beam at every mark',
-  'piece.greatgeo': 'The Great Geo',
-  'piece.greatgeo.goal': 'Fly across the Great Geo',
+  'piece.greatgeo': 'The Great Gap',
+  'piece.greatgeo.goal': 'Fly across the Great Gap',
   'piece.seastacks': 'The Sea Stacks',
   'piece.seastacks.goal': 'Thread every gap between the sea stacks',
   'piece.roofrun': 'The Roof Run',
@@ -154,7 +160,7 @@ export const NAMES = {
   'piece.host.street.gates': 'Thread every lantern gate',
   'piece.host.street.shatter': 'Jump up and ring every bell',
   'piece.host.street.steps': 'Land each jump perfectly down the street',
-  'piece.host.lake.slide': 'Hold one long slide across the ice',
+  'piece.host.lake.slide': 'Hold one long drift across the ice',
   'piece.host.lake.race': 'Beat the cable car across the ice',
   'piece.host.leap.rings': 'Fly all three rings',
   'piece.host.leap.surge': 'Jump the leap to the far shelf',
@@ -208,8 +214,8 @@ export const NAMES = {
   'play.rings.low': 'Fly all three rings',
   'play.rings.far': 'Fly the far rings',
   'play.rings.high': 'Fly the high rings',
-  'play.slide.long': 'Hold one long slide',
-  'play.slide.both': 'Slide both ways',
+  'play.slide.long': 'Hold one long drift',
+  'play.slide.both': 'Drift both ways',
   'play.shatter.even': 'Ring every bell',
   'play.shatter.rising': 'Ring the rising bells',
   'play.shatter.wall': 'Ring the wall bells',
@@ -255,7 +261,7 @@ export const NAMES = {
   'play.beam.sweep': 'Stay in the beam',
   'play.beam.quick': 'Stay in the quick beam',
   'play.beam.narrow': 'Stay in the narrow beam',
-  'play.soar.over': 'Fly across the geo',
+  'play.soar.over': 'Fly across the gap',
   'play.soar.long': 'Fly for 6 seconds',
   'play.soar.stomp': 'Fly it, land perfectly',
   'play.chain.five': 'Land 5 roofs in a row',
@@ -302,10 +308,10 @@ export const NAMES = {
   'charm.stride.gist': 'a deep crouch',
   'charm.owl': 'Owl’s Breath',
   'charm.owl.does': 'Near misses keep your combo going longer.',
-  'charm.owl.gist': 'near misses',
+  'charm.owl.gist': 'longer combos',
   'charm.hearth': 'Hearthstone',
   'charm.hearth.does': 'Your first perfect landing after a boost gives some lantern back.',
-  'charm.hearth.gist': 'boosts back',
+  'charm.hearth.gist': 'lantern back',
   'charm.paper': 'Paper Kite',
   'charm.paper.does': 'Grabs come sooner and pay more. Spins turn slower.',
   'charm.paper.gist': 'grabs pay',
@@ -396,7 +402,8 @@ export const NAMES = {
   'trick.call.flips': '{n} Backflips',
   'trick.call.late': 'Late {name}',
   /** A trick the run has not landed before. */
-  'trick.call.new': 'New {name}',
+  // (Round 10, wave B: "First", for the run's first: "New" read as never done before.)
+  'trick.call.new': 'First {name}',
 
   // ---------------------------------------------------------------- style: the callout for each way of scoring
   'style.carve': 'Carve',
@@ -437,8 +444,8 @@ export const NAMES = {
 
   // ---------------------------------------------------------------- moods and events: a name, its rule, and the card's short line
   'mood.plain': 'Clear Skies',
-  'mood.plain.rule': 'Nothing changes on this run.',
-  'mood.plain.mod': 'A clean run',
+  'mood.plain.rule': 'The snow rides as it always does.',
+  'mood.plain.mod': 'Normal snow',
   'mood.blizzard': 'Blizzard',
   'mood.blizzard.rule': 'Snow hides the course. Riding behind ghosts pays 60% more.',
   'mood.blizzard.mod': 'Ghost wakes 60% stronger',
@@ -690,6 +697,14 @@ export function hourWords(id: string): { name: string; phrase: string } | null {
   const k = `hour.${id}`;
   const p = `hour.${id}.phrase`;
   return has(k) && has(p) ? { name: nm(k), phrase: nm(p) } : null;
+}
+
+/** A mountain's own hour, the one it rides by default: "Day", or its own where its day is no day (Frostfang's
+ *  twilight), beside its other hour on the title's pair. */
+export function hourBase(id: string): { name: string; phrase: string } {
+  const k = `hour.${id}.base`;
+  const p = `hour.${id}.basePhrase`;
+  return has(k) && has(p) ? { name: nm(k), phrase: nm(p) } : { name: nm('hour.day'), phrase: nm('hour.day.phrase') };
 }
 
 /** A stage's name, by the sim's name for it (sim/course.ts Stage: its slug is the key; the deck's mapper is the one

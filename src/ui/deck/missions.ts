@@ -15,7 +15,7 @@ export const MISSIONS_DECK = {
   'mission.near': 'Get {n} near misses in one run',
   'mission.spin': 'Land a {deg} spin',
   'mission.draft': 'Ride close behind ghosts for {n} seconds',
-  'mission.finish': 'Finish a run',
+  'mission.finish': 'Finish your next run',
   'mission.wall': { one: 'Ride a wall', other: 'Ride {n} walls in one run' },
   'mission.combo': 'Chain tricks for {n} points without falling',
   'mission.flip': { one: 'Land a backflip', other: 'Land {n} backflips in one run' },

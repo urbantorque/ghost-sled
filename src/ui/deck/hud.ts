@@ -101,7 +101,8 @@ export const HUD = {
   /** Your own best, inside a line ("0.8 s ahead of your best"); a distance read out. */
   'say.yourBest': 'your best',
   'say.metres': { one: '1 metre', other: '{n} metres' },
-  'say.raceWith': 'Race with {name}',
+  // (Round 10, wave B: "Race with" read as one team.)
+  'say.raceWith': 'Neck and neck: {name}',
   /** A stage line's split against a rider or your best. */
   'say.split.level': 'Level with {who}',
   'say.split.behind': '{gap} behind {who}',

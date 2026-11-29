@@ -190,8 +190,9 @@ describe('Lanternfall opens by The Twelve, not by ghosts passed', () => {
   it('the other mountains still open by ghosts passed', () => {
     expect(mountainOpen({ ghostsPassed: 3 }, MOUNTAINS[1])).toBe(false);
     expect(mountainOpen({ ghostsPassed: 4 }, MOUNTAINS[1])).toBe(true);
-    expect(lockText({ ghostsPassed: 3 }, MOUNTAINS[1])).toBe('Pass 1 more ghost to unlock');
-    expect(lockText({ ghostsPassed: 1 }, MOUNTAINS[1])).toBe('Pass 3 more ghosts to unlock');
+    // (Round 10, wave B: "Overtake", the results' verb for the same count.)
+    expect(lockText({ ghostsPassed: 3 }, MOUNTAINS[1])).toBe('Overtake 1 more ghost to unlock');
+    expect(lockText({ ghostsPassed: 1 }, MOUNTAINS[1])).toBe('Overtake 3 more ghosts to unlock');
   });
 
   it('the ghost ladder never names the finale: no "next unlock", no mid-run pop, no tease', () => {

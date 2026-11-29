@@ -222,7 +222,7 @@ function choose(f: Fill, kind: 'daily' | 'cup' | 'trial'): HTMLElement | null {
   if (picked) return h('span', 'gs9-tag', ico9('check'), tr('rooms.picked'));
   const ready = kind === 'daily' ? m.daily.ready : kind === 'cup' ? (m.cup?.ready ?? false) : (m.trial?.ready ?? false);
   if (!ready) return null;
-  return b9(o.ctx, 'secondary', tr('rooms.choose'), {
+  return b9(o.ctx, 'secondary', tr(`rooms.pick.${kind}`), {
     icon: 'play',
     fk: `choose-${kind}`,
     sound: 'confirm',

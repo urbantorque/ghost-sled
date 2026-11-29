@@ -13,7 +13,7 @@ import { curly, nb } from './words';
 import { ALL_NAMED, type Reach } from '../game/reached';
 import { prizeWords } from './deck/books';
 import { SLOT, around, tt } from './deck/title';
-import { mountainLine, mountainName, mountainShort } from './deck/names';
+import { hourBase, mountainLine, mountainName, mountainShort } from './deck/names';
 import { tk } from './deck/keys';
 import './trials.css';
 
@@ -426,6 +426,8 @@ export class Title {
       const seg = h('div', 'gs9-seg');
       seg.setAttribute('role', 'group');
       seg.setAttribute('aria-label', tt('title.how.hour'));
+      // (Round 10, wave B: the mountain's own hour by its own name, "Twilight" beside Frostfang's "Noon".)
+      const base = hourBase(named.id);
       for (const alt of [false, true]) {
         const [z, hz] = alt ? hr.alt : hr.day;
         // (Each sky carries its light, so two skies near one colour still read as two hours: Ember's day and night
@@ -434,7 +436,7 @@ export class Title {
         sw.style.setProperty('--z', z);
         sw.style.setProperty('--hz', hz);
         sw.setAttribute('aria-hidden', 'true');
-        const b = b9(this.ctx, 'quiet', [sw, alt ? hr.name : tt('title.how.day')], { fk: alt ? 'hour-alt' : 'hour-day', aria: alt ? tt('title.how.rideHour', { name, phrase: hr.phrase }) : tt('title.how.rideDay', { name }), onClick: () => this.hd.onHour?.(alt) });
+        const b = b9(this.ctx, 'quiet', [sw, alt ? hr.name : base.name], { fk: alt ? 'hour-alt' : 'hour-day', aria: alt ? tt('title.how.rideHour', { name, phrase: hr.phrase }) : tt('title.how.rideHour', { name, phrase: base.phrase }), onClick: () => this.hd.onHour?.(alt) });
         b.setAttribute('aria-pressed', String(hr.on === alt));
         seg.append(b);
       }

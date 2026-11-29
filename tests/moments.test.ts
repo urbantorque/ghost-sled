@@ -283,11 +283,12 @@ describe('set pieces', () => {
     rec.moments.push('mirror', 'mirror:won', 'firstdrop:won');
     const board = masteryBoard(c, 'pinecrest', rec, 0).filter((s) => s.group === 'moment');
     // (Round 10: the goals are the names deck's: a stomp is a perfect landing, said as what to do.)
-    expect(board.map((s) => s.label)).toEqual(['The First Drop: Fly all three rings', 'Mirror Lake: Hold one long slide across the ice', 'Old Town: Land each jump perfectly through the town']);
+    expect(board.map((s) => s.label)).toEqual(['The First Drop: Fly all three rings', 'Mirror Lake: Hold one long drift across the ice', 'Old Town: Land each jump perfectly through the town']);
     // (The First Drop asks what it asked in round 6, so its star stands.)
     expect(board.map((s) => s.done)).toEqual([true, false, false]);
     const fresh = settleMastery(c, 'pinecrest', rec, { gates: [], moments: [{ key: 'mirror', took: 0, total: 9, clean: false, won: true }], time: null, riderTimes: new Map(), clean: false }, 0, 0);
-    expect(fresh).toEqual(['Mirror Lake: Hold one long slide across the ice']);
+    // (Round 10, wave B: a slide on the ice is a drift, as the HUD says it; the reader test.)
+    expect(fresh).toEqual(['Mirror Lake: Hold one long drift across the ice']);
     // Lanternfall's board has its three, and the Hollow King's star.
     const lf = masteryBoard(courseFor(MOUNTAINS[4].seed), 'lanternfall', emptyMastery(), 0);
     expect(lf.filter((s) => s.group === 'moment').map((s) => s.key)).toEqual(['mq:cloudsea', 'mq:lamproad', 'mq:firstflame']);

@@ -834,7 +834,9 @@ export class Hud {
       this.onSideLine({ text: t, tone: 'normal', key: name, name: shown });
       return;
     }
-    const t = word === 'duelWon' ? tr('hud.call.beat', { name: shown }) : word === 'heldOff' ? tr('hud.call.heldOff', { name: shown }) : tr('hud.call.passed', { name: shown });
+    // (Round 10, wave B: inside a sentence your best is "your best", "You passed your best"; the tag keeps its capital.)
+    const mid = kind === 'you' ? tr('say.yourBest') : shown;
+    const t = word === 'duelWon' ? tr('hud.call.beat', { name: mid }) : word === 'heldOff' ? tr('hud.call.heldOff', { name: mid }) : tr('hud.call.passed', { name: mid });
     this.say(t);
     this.onSideLine({ text: t, tone: STRONG_WORDS.has(word) ? 'big' : 'normal', key: word === 'slung' ? SLUNG_KEY : name, name: shown });
   }

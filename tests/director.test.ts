@@ -2399,7 +2399,7 @@ describe('round 8: charm gates, tricks and the rival rules', () => {
     expect(of(r.idle(1), 'charmGate')).toHaveLength(0);
     sim.charmGates[0].lane = 2;
     const take = r.frame([{ type: 'charm', gate: 0, lane: 2, id: CHARM.owl }, { type: 'synergy', id: 4 }]);
-    expect(of(take, 'charmGate')[0]).toMatchObject({ phase: 'take', id: CHARM.owl, lane: 2, say: { label: 'Owl’s Breath: near misses', tone: 'big' } });
+    expect(of(take, 'charmGate')[0]).toMatchObject({ phase: 'take', id: CHARM.owl, lane: 2, say: { label: 'Owl’s Breath: longer combos', tone: 'big' } });
     expect(of(take, 'synergy')[0]).toMatchObject({ name: 'Night Chorus', say: { label: 'Night Chorus' } });
   });
 
@@ -2437,7 +2437,8 @@ describe('round 8: charm gates, tricks and the rival rules', () => {
   it('calls a trick by its name, New the first time in a run', () => {
     const r = new Rig();
     const a = r.frame([style('trick', 300, 2, { trick: TRICK.paperWheel, halfTurns: 2, fresh: true })]);
-    expect(of(a, 'callout')[0].say.label).toBe('New Paper Wheel 360');
+    // (Round 10, wave B: "First", the run's first; "New" read to the reader test as never done before.)
+    expect(of(a, 'callout')[0].say.label).toBe('First Paper Wheel 360');
     r.idle(1);
     const b = r.frame([style('trick', 300, 2, { trick: TRICK.paperWheel, halfTurns: 2, fresh: false })]);
     expect(of(b, 'callout')[0].say.label).toBe('Paper Wheel 360');

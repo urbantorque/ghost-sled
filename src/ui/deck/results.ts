@@ -107,7 +107,8 @@ export const RESULTS = {
   'results.goal.ahead': '{name} is {gap} ahead',
   'results.goal.find': '{text}: {gap} faster',
   'results.goal.contract': 'Today’s goal: {text}',
-  'results.goal.form': 'Your goal: {text}',
+  // (Round 10, wave B: the Daily room's name for it.)
+  'results.goal.form': 'Extra goal: {text}',
   'results.goal.default': '{text}: {short}',
   'results.goal.page': '{level}: {rewards}',
   'results.goal.xp': '{n} XP',

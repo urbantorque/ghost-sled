@@ -55,7 +55,7 @@ describe("Ride's reason", () => {
   });
 
   it("names the rung above you, and never the picked chip's name a second time", () => {
-    expect(plain(titleRide(title({ nextRung: 'Next: valo_rides, 2:06.3, 0.1 s up' })).why)).toBe('valo_rides is 0.1 s ahead');
+    expect(plain(titleRide(title({ nextRung: 'Next: valo_rides, 2:06.3, 0.1 s up' })).why)).toBe('valo_rides is 0.1 s faster'); // (Round 10, wave B: the ladder's rider is faster, not ahead in the race.)
     const w = titleRide(title());
     expect(w.why).not.toMatch(/Pinecrest/);
     // (Round 10, W2: each mountain's reason is the deck's plain line for it, its tagline only for one the deck lacks.)
@@ -95,14 +95,15 @@ describe('the picker of eight', () => {
   });
 
   it('says what opens the nearest locked one in the quiet line', () => {
-    // (Round 10: the reader test asked what to do with the ghosts; the line says it, "Pass 6 more ghosts to open".)
-    expect(titleAim(title({ mountains: eight })).text).toBe('Pass 6 more ghosts to open Sakura Ridge');
+    // (Round 10: the reader test asked what to do with the ghosts; the line says it, "Overtake 6 more ghosts to open".
+    // Wave B: "Overtake", the results' verb for the same count.)
+    expect(titleAim(title({ mountains: eight })).text).toBe('Overtake 6 more ghosts to open Sakura Ridge');
   });
 });
 
 describe('the quiet line', () => {
   it('is one goal in words: the next mountain by ghosts first', () => {
-    expect(titleAim(title()).text).toBe('Pass 3 more ghosts to open Sakura Ridge');
+    expect(titleAim(title()).text).toBe('Overtake 3 more ghosts to open Sakura Ridge');
   });
 
   it('then Lanternfall by The Twelve, then the next Rider Rank named as a prize', () => {
@@ -118,9 +119,9 @@ describe('the quiet line', () => {
 
   it('a locked chip pressed says what opens it, as the line says it', () => {
     const m = title();
-    expect(titleAim(m, m.mountains[3]).text).toBe('Pass 3 more ghosts to open Sakura Ridge');
+    expect(titleAim(m, m.mountains[3]).text).toBe('Overtake 3 more ghosts to open Sakura Ridge');
     expect(titleAim(m, m.mountains[4]).text).toBe('Lanternfall: beat 6 more of The Twelve');
-    expect(titleAim(m, card('oldrun', 'The Old Run', { locked: true, unlockText: 'Pass 1 more ghost to unlock' })).text).toBe('Pass 1 more ghost to open The Old Run');
+    expect(titleAim(m, card('oldrun', 'The Old Run', { locked: true, unlockText: 'Pass 1 more ghost to unlock' })).text).toBe('Overtake 1 more ghost to open The Old Run');
   });
 
   // Round 9, the polish lane: ART.md 10 gives the line a glyph and at most nine words. "1,281 XP to Rider Rank 26: the

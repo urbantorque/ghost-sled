@@ -26,7 +26,8 @@ export const TITLE = {
   'title.chip.place': '{place} of {of} here',
   'title.chip.placeLadder': '{place} of {of} on its ladder',
   // (What opens a locked mountain, game/twelve.ts lockText. The quiet line below reads these words back.)
-  'title.lock.ghosts': { one: 'Pass 1 more ghost to unlock', other: 'Pass {n} more ghosts to unlock' },
+  // (Round 10, wave B: "overtake", as the results count them, so the title and the results say one verb.)
+  'title.lock.ghosts': { one: 'Overtake 1 more ghost to unlock', other: 'Overtake {n} more ghosts to unlock' },
   'title.lock.twelve': { one: 'Beat 1 more of The Twelve to unlock', other: 'Beat {n} more of The Twelve to unlock' },
   'title.lock.later': 'Opens later in the game',
 
@@ -34,7 +35,6 @@ export const TITLE = {
   'title.how.best': 'Best',
   'title.how.hour': 'Time of day',
   'title.how.day': 'Day',
-  'title.how.rideDay': 'Ride {name} by day',
   'title.how.rideHour': 'Ride {name} {phrase}',
   'title.how.mirrored': 'Mirrored',
   'title.how.rideMirrored': 'Ride {name} mirrored',
@@ -58,8 +58,9 @@ export const TITLE = {
   'title.ride.finalAria': 'Race all of The Twelve at once on {mountain}',
   'title.ride.grudgeWhy': '{name} is waiting',
   'title.ride.grudgeAria': 'Ride {where}. {name} is waiting here',
-  'title.ride.rungWhy': '{name} is {gap} ahead',
-  'title.ride.rungAria': 'Ride {where}. {name} is {gap} ahead of you here',
+  // (Round 10, wave B: "faster", not "ahead": the rider above you on the ladder, not one in the race.)
+  'title.ride.rungWhy': '{name} is {gap} faster',
+  'title.ride.rungAria': 'Ride {where}. {name} is {gap} faster than you here',
   // (Where it rides, in one phrase: the hour and the mirror said after the name.)
   'title.where.plain': '{name}',
   'title.where.hour': '{name} {phrase}',
@@ -72,8 +73,8 @@ export const TITLE = {
   'title.veil.trial': 'Week {week} Trial',
 
   // ---- the quiet line: the nearest thing you are working toward
-  'title.aim.first': 'Pass ghosts to open new mountains',
-  'title.aim.ghosts': { one: 'Pass 1 more ghost to open {name}', other: 'Pass {n} more ghosts to open {name}' },
+  'title.aim.first': 'Overtake ghosts to open new mountains',
+  'title.aim.ghosts': { one: 'Overtake 1 more ghost to open {name}', other: 'Overtake {n} more ghosts to open {name}' },
   'title.aim.twelve': { one: '{name}: beat 1 more of The Twelve', other: '{name}: beat {n} more of The Twelve' },
   'title.aim.later': '{name} opens later in the game',
   'title.aim.other': '{name}: {what} to open it',

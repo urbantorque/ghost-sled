@@ -159,7 +159,7 @@ export const BOOKS = {
   'books.star.gate': 'Fly through the ring on stage {n}',
   'books.star.moment': '{name}: {goal}',
   'books.star.rider': 'Beat {name} to the line',
-  'books.star.clean': 'Finish without a fall or a lantern save',
+  'books.star.clean': 'Finish without a fall, and without your lantern saving you',
 } as const satisfies Deck;
 
 export const tb = deckOf(BOOKS);
