@@ -814,6 +814,8 @@ export interface AlmanacModel {
   /** Round 8, the modes lane: what the opened pages let you ride from here (only on the title): the Long Night (its
    *  legs and your deepest night in words) and the mirrors open, by mountain id. */
   modes?: { night: { legs: number; best: string | null } | null; mirrors: string[]; trial?: { name: string; rule: string } | null };
+  /** Round 10 (W3, game/reached.ts): what the book may name yet. Absent names everything. */
+  reach?: Reach;
 }
 
 /** The Spirit Album's screen: each mountain's stickers and the rest, held or a silhouette with where to find it. */
@@ -821,4 +823,6 @@ export interface AlbumModel {
   got: number;
   of: number;
   sections: Array<{ id: string; name: string; got: number; of: number; stickers: Array<StickerCard & { got: boolean }> }>;
+  /** Round 10 (W3, game/reached.ts): what the album may name yet. Absent names everything. */
+  reach?: Reach;
 }

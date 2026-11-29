@@ -161,6 +161,8 @@ export function almanacModel(d: SaveData, today: string): AlmanacModel {
     bar: rankBar(d.rank?.xp ?? 0, d.title ?? null),
     pages: ALMANAC.map((p) => ({ n: p.n, state: p.n <= opened ? 'opened' : p.n <= turned ? 'turned' : p.n === turned + 1 ? 'next' : 'ahead', rewards: p.rewards.map((r) => card(r, p.n)) })),
     chapter: chapterView(d, today),
+    // (Round 10, W3: a level ahead names its prize only once its system is named.)
+    reach: reachOf(d),
   };
 }
 
@@ -178,5 +180,6 @@ export function albumModel(d: SaveData): AlbumModel {
   sections.push(section('charms', 'Charms', all.filter((s) => s.group === 'charm' || s.group === 'synergy')));
   sections.push(section('night', 'The Long Night', all.filter((s) => s.group === 'night')));
   const c = albumCompletion(d.album);
-  return { got: c.got, of: c.of, sections };
+  // (Round 10, W3: a sticker still to find says where only once its system is named.)
+  return { got: c.got, of: c.of, sections, reach: reachOf(d) };
 }

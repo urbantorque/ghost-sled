@@ -1,5 +1,4 @@
 import type { Reach } from '../../game/reached';
-import { GARAGE_EXTRAS } from '../../game/almanac';
 import { type Deck, deckOf } from './index';
 
 // The books' words (round 10, W1 and W2): level rewards (the Almanac), this month (the chapter), the album, and what
@@ -32,6 +31,67 @@ export const BOOKS = {
   'books.shelf.trail': 'trail',
   'books.shelf.paint': 'paint',
   'books.shelf.ornament': 'ornament',
+  // (A level ahead whose prize's system is not named yet.)
+  'books.prize.later': 'Something new to ride',
+
+  // ---- level rewards (the Almanac): this month first, then every level in sections of ten
+  'books.almanac.title': 'Level Rewards',
+  'books.month.head': 'This Month: ',
+  'books.month.line': '{line}. You have {page} of its {of} rewards. {xp} XP to the next.',
+  'books.month.done': '{line}. You have all {of} of its rewards.',
+  'books.month.set': 'This month’s set',
+  'books.month.aria': 'This month: {name}',
+  'books.level': 'Level',
+  'books.level.toGo': '{xp} XP to go',
+  'books.level.soon': 'Yours on your next results',
+  'books.level.yoursAria': 'Level {n}, yours: {prizes}',
+  'books.level.nextAria': 'Level {n}, next: {prizes}. {xp} XP to go',
+  'books.level.soonAria': 'Level {n}: {prizes}. Yours on your next results',
+  'books.level.aheadAria': 'Level {n}, ahead: {prizes}',
+  'books.levels.head': 'Levels {a} to {b}',
+  'books.ride': 'Ride',
+  'books.ride.mirrorAria': 'Ride {mountain} mirrored',
+  'books.ride.nightAria': 'Ride the Long Night, {n} legs',
+  'books.ride.nightBestAria': 'Ride the Long Night, {n} legs. Your deepest: {best}',
+  'books.ride.trialAria': 'Ride this week’s Trial: {name}. {rule}',
+
+  // ---- the album (named from run 12)
+  'books.album.title': 'Album',
+  'books.album.count': '{got} of {of} stickers found.',
+  'books.album.pageAll': 'All {n} found',
+  'books.album.pageSome': '{got} of {of} found',
+  'books.album.none': 'None found yet. All {n} are still to find.',
+  'books.album.all': 'All {n} found.',
+  'books.album.some': '{got} of {of} found.',
+  'books.album.found': 'Found',
+  'books.album.toFind': 'Still to Find',
+  'books.album.later': 'Keep riding to find this one.',
+  'books.album.back': 'Back',
+  // (Each sticker's name and where to find it, game/album.ts albumCatalogue.)
+  'books.sticker.variant': '{name}, {v} of {of}',
+  'books.hint.variant': '{line}. Each version comes on a different run',
+  'books.sticker.legend1': '{mountain}’s first legend',
+  'books.sticker.legend2': '{mountain}’s second legend',
+  'books.hint.legend': 'About one run in ten meets a legend',
+  'books.sticker.mood': '{mood} on {mountain}',
+  'books.hint.mood': 'Finish {mountain} in {mood}',
+  'books.sticker.rival': '{name} on {mountain}',
+  'books.hint.rival': 'Beat {name}’s record on {mountain} to the line',
+  'books.sticker.mirror': '{mountain}, mirrored',
+  'books.hint.mirrorRiders': { one: 'Finish {mountain} mirrored. Beat its rider to the line to open it', other: 'Finish {mountain} mirrored. Beat its {n} riders to the line to open it' },
+  'books.hint.mirrorLevel': 'Finish {mountain} mirrored. A level reward opens it',
+  'books.hint.trick': 'Land it',
+  'books.hint.duel': 'Beat {name} on their own mountain',
+  'books.hint.charm': 'Pick it from a charm arch',
+  'books.hint.synergy': 'Pick the two charms that make it',
+  'books.sticker.night': { one: '1 leg of the Long Night', other: '{n} legs of the Long Night' },
+  'books.hint.night': 'Ride the Long Night this far',
+  // (A mountain's stars, game/mastery.ts masteryBoard.)
+  'books.star.medal': '{medal} medal',
+  'books.star.gate': 'Fly through the ring on stage {n}',
+  'books.star.moment': '{name}: {goal}',
+  'books.star.rider': 'Beat {name} to the line',
+  'books.star.clean': 'Finish without a fall or a lantern save',
 } as const satisfies Deck;
 
 export const tb = deckOf(BOOKS);
@@ -74,8 +134,8 @@ function prizeLowerWords(p: Prize, r: Reach): string | null {
     case 'flourish':
       return r.almanac ? tb('books.prize.flourish', { trick: n.replace(/^A flourish for /, '') }) : null;
     case 'garage': {
-      const g = GARAGE_EXTRAS.find((x) => x.name === n);
-      const shelf = p.shelf ?? g?.shelf;
+      // (A piece's card carries its shelf, spineview.ts card.)
+      const shelf = p.shelf;
       return shelf && `books.shelf.${shelf}` in BOOKS ? tb('books.prize.piece', { name: n, shelf: tb(`books.shelf.${shelf}` as keyof typeof BOOKS) }) : n;
     }
     case 'title':

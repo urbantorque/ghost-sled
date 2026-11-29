@@ -1038,7 +1038,7 @@ export class Menus {
       const tab = this.booksTab;
       const a = this.lastAlmanac;
       const al = this.lastAlbum;
-      const name = tab === 'almanac' ? 'Almanac' : 'Spirit Album';
+      const name = tab === 'almanac' ? bk.tb('books.almanac.title') : bk.tb('books.album.title');
       const head = this.booksSheet.querySelector<HTMLElement>('.gs9-sheet-h');
       if (head) head.textContent = name;
       this.booksSheet.setAttribute('aria-label', name);
@@ -1067,9 +1067,9 @@ export class Menus {
     const sec = this.lastAlbum?.sections.find((s) => s.id === id);
     if (!sec || this.bookPage) return;
     let shut = (): void => {};
-    const v = sheetFrame(this.ctx, { cls: 'gs9-books is-page', title: sec.name, close: 'Back', closeIcon: 'back', fk: 'close-page', onClose: () => shut() });
+    const v = sheetFrame(this.ctx, { cls: 'gs9-books is-page', title: sec.name, close: bk.tb('books.album.back'), closeIcon: 'back', fk: 'close-page', onClose: () => shut() });
     v.el.querySelector('.gs9-sheet-h')?.setAttribute('translate', 'no');
-    v.body.append(bk.albumPage(sec));
+    v.body.append(bk.albumPage(sec, this.lastAlbum?.reach));
     this.books.el.append(v.el);
     this.booksSheet.classList.add('is-covered');
     shut = openSheet(v.el, from, [this.booksSheet], () => {
