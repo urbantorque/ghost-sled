@@ -287,3 +287,51 @@ To follow "One system (round 9...)", and to change "nothing in the HUD is under 
   the layout real, the moment made). The play bars' callout lines: at most one at a time in every ride at every size;
   the longest a line stayed, its exit fade included, 1.4 to 2.2 s (the 2.0 to 2.2 s ones are a 1.8 s line and its
   fade, sampled every 200 ms).
+
+## 10. What is still short
+
+- **Only scripts, headless Chrome and two critics have seen it.** No real phone, iPhone, iPad, Android tablet, Safari or
+  CrazyGames' frame. The safe areas were checked with Chrome's own inset override (an iPhone's 47 px notch and 34 px
+  home bar upright, 47, 47 and 21 px on its side), not on a device: with them the results' bottom row stands 46 px
+  from the edge upright and 33 px on its side. Without insets (Android, a desk) it stands 12 px from the edge, the
+  gutter at that height.
+- **A phone held sideways under 450 px tall** (an iPhone in landscape, 844x390): the title's column does not fit
+  (section 9). Not a bar size; not shot.
+- **Other CrazyGames sizes** were not shot but sit between those that were: 1216x684, 1077x606, 1366x768 and 1536x864
+  (desktop), all taller than 520 px. 821x462 was shot (the first ride, every screen at mid-50) and is clean.
+- **The fold** was never folded by a ride in any capture; the shot is a made one, and its timing rests on the play bars
+  (section 7) and the hud lane's tests.
+- **Text the canvas draws** (riders' tags, the edge chip) is outside the audit: a ghost's tag stood over "Release to
+  jump" at 907x510 in one frame (the hud and first lanes').
+- **Words a longer translation or a rename would push out**: section 8's tight places.
+- **The ad's wait and the garage's late arrival in the results' foot** (section 9): the critic's second worst, not
+  layout.
+
+## 4. After: each screen at each size (this branch)
+
+Captured on 30 November with the same scripts (`shots/r10/sizes/after/`, `table.md`, `faults.json` and `bars.txt`
+there): every size's first ride, a mid-50 ride for the bars, every screen at mid-5 and mid-50, the ad's notices, the
+HUD's moments, and the safe-area insets at 800x450 and on the phone. The critic sizes (800x450, 907x510) and the
+phone's screens were shot again after the critic's fixes; 1080x607, 1920x1080, 1280x720 and 821x462 before the last of
+them (the wraps, the reasons' padding, the shelves' rows at 1366 px), which change no fault the audit counts. Seen: the
+frames of every screen at 800x450, 907x510 and the phone, and the title, results, garage, photo mode, pause, medals,
+Almanac and notices at 1080x607, 1920x1080, 1280x720 and 821x462.
+
+| Screen | 907x510 (keys) | 800x450 (touch) | 1080x607 (touch) | 1920x1080 | 1280x720 | 390x844 phone (touch) |
+| --- | --- | --- | --- | --- | --- | --- |
+| Title | none | none: the logo whole, the chips under it, the doors one row by their words; hour, mirror 44 px | none (the doors wrap to two rows; the column has the height) | none | none | none: four equal chips a row, names 12 px |
+| Daily room, Progress, league, The Twelve, medals, board, Almanac, album, album page | none | none (the Almanac's Ride 44 px) | none | none | none (the medal rows' lines apart) | none |
+| Garage | none: two rows of three shelves, all six in sight | none: shelves 44 px, one row of pieces always whole | none | none | none | none: one row of six, 44 px |
+| Settings (title and pause) | none | none: quality pills 44 px | none | none | none | none |
+| Pause card | none: Home on its own row | none | none | none | none | none |
+| Photo mode | none: the lens and tilt on their own row | none: and the sliders 44 px tall | none | none | none | none |
+| HUD (6 s, and the moments) | none | none: the race pill's unit 12 px | none | none | none | none |
+| Results, its offer and its answers | none: two equal columns, the offer's box steady | none | none | none | none | none |
+| Details, the reel | none | none: the reel's shot word 12 px | none | none | none | none |
+| Ad notices | none: the toast on the snow under the rider | none | none | none (the travel veil's words caught mid-slide by the audit in one frame) | none | none: the toast under the place and the time |
+| Backspace | every surface | every surface | every surface | every surface | every surface | every surface |
+| Console | clean | clean | clean | clean | clean | clean |
+
+Touch targets under 44 px where touch is on (the play bars' count over every control on every screen shot): 800x450
+109 of 368 before, 0 of 534 after; 1080x607 70 of 252, 0 of 430; the phone 123 of 352, 0 of 532. A mouse keeps its 36 px pills (907x510, 821x462, 1280x720 and 1920x1080 count them, by
+design).
