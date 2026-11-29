@@ -62,7 +62,7 @@ Nothing under `src/` or `tests/` changes, so a release built from this branch is
 | --- | --- | --- | --- |
 | The place | top left, the biggest figure | the numeral 2.9 hu italic 900 (41 px at 450, 48 at 720, 61 at 1080), "nd" 1.45 hu, "of 6" 1 hu 800; gold-white in 1st | once the field settles (about 1 s) |
 | The time | under the place | 1.55 hu italic 900, tabular | the start |
-| The lantern | top right, before pause; on touch a round button over the right thumb | three cells 0.7 by 1.15 hu on an ink pill 2.5 hu tall; the key (E, X) beside them once the boost is taught; touch button 60 to 78 px | run 2, the moment it is first lit |
+| The lantern | top right, before pause; on touch a round button over the right thumb (44% up when upright) | three cells 0.7 by 1.15 hu on an ink pill 2.5 hu tall; "Boost" and its key (E, X) beside them once the boost is taught; touch button 60 to 78 px, its word under it | run 2, the moment it is first lit |
 | Pause | top right corner | a pill at least 44 px, its glyph and its key (P, Start); on touch the glyph alone | always |
 
 **Everything else shows when it matters and is gone within 2 s:**
@@ -70,14 +70,14 @@ Nothing under `src/` or `tests/` changes, so a release built from this branch is
 | What | Where | When it shows | When it goes | Words |
 | --- | --- | --- | --- | --- |
 | A place change | an arrow and a count beside the place | a pass or being passed | 1.5 s | "1" |
-| The score | under the time, 0.86 hu | a combo pays into it (the callout says "Combo paid +4,296") | 2 s | "15,942 points" |
+| The score | under the time, 0.86 hu | a combo pays into it (the callout says "Combo +4,296") | 2 s | "15,942 points" |
 | The line to the finish | under the time, an ink chip with the flag, 0.95 hu | the last 300 m | the line | "120 m to the line" |
-| The race pill | top centre | a rider within 10 m, a race to a line of light on, or the last 300 m | 2 s after none of these holds | "Juno Vale 3 m ahead"; under it in a race "Race ends in 140 m" and a bar |
-| One card | top centre (the pill waits under it) | a danger, a set piece, a race starting, a thing met for the first time, a stage | section 6 | section 6 |
-| One callout line | under the card or pill | a pass, a landing, a trick, a fall | 1.5 s; the next waits its turn or is dropped | four words or fewer: "You passed Old Wren", "Good jump", "Combo paid +4,296", "2 falls left" |
+| The race pill | top centre | a rider within 10 m, a race to a line of light on, or the last 300 m | 2 s after none of these holds | "Juno Vale 3 m ahead"; under it in a race "Beat Juno in 140 m" and a bar |
+| One card | top centre (the pill waits for it; upright, the top centre steps under the place and the time) | a danger, a set piece, a race starting, a thing met for the first time, a stage | section 6 | section 6 |
+| One callout line | under the card or pill | a pass, a landing, a trick, a fall | 1.5 s; the next waits its turn or is dropped | four words or fewer: "You passed Old Wren", "Good jump", "Combo +4,296", "2 falls left" |
 | The combo | the callout line's place | 3 moves or 1,500 at stake | when it pays or is lost | "×3 3,291 points"; amber with "Don't fall" while a big one's clock runs out |
-| A lesson | the lane under the rider (keys, pad); over its thumb (touch) | section 4 | section 4 | three words or fewer |
-| Touch zones | left 60% drag, right 40% hold, a soft pool each, each ring with its word | from the start | each zone's pool and word once that zone has been used | "Drag to steer", "Hold" |
+| A lesson | the foot of the screen beside the sled, steer under it (keys, pad); over its thumb, pointing at it (touch) | section 4 | section 4 | three words or fewer |
+| Touch zones | left 60% drag, right 40% hold, a soft pool each, each ring with its word while no lesson is up | from the start | each zone's pool and word once that zone has been used | "Drag to steer", "Hold to crouch" |
 | The lantern button (touch) | over the right thumb, its word under it | run 2, first lit | never | "Lantern", then "Boost" |
 
 **What leaves the HUD** (the play lane's table, each now said once or not at all): the bare score figure (waits for a
@@ -88,7 +88,7 @@ and slipstream pills (the moves are callouts), "level", "neck and neck" and "SHO
 card), "Best in 240 m" (a callout at 100 m, gold-white).
 
 **States shown, each over its own frame:** a first ride quiet (run 1, 4 s, three things on screen), a pass (3 s), a
-race with a rider (12 s), the lantern first lit (run 2, 13.5 s), a set piece (25 s, The First Drop), a combo about to pay
+race with a rider (12 s), the lantern first lit (run 2, 13 s), a set piece (25 s, The First Drop), a combo about to pay
 (run 50, Ember mid-carve), the combo paid (44 s), the last 300 m (Pinecrest's finish street). Each at the six sizes.
 
 **For milestone 1 (the scene, not the HUD):** the rider and a garage trail hide the course in the run-50 frames.
@@ -103,13 +103,13 @@ trail builders), ART.md 5's trail paragraph.
 **The storyboard** is on the page, by second, from a captured first ride (its rows every quarter second are in
 `shots/r10/sketch/frames/desk-ride-first.json`). In short, on Pinecrest:
 
-- **0 s, the gate:** "Steer" (A D; touch "Drag to steer" over the left thumb; a pad's stick). Goes the moment the
+- **0 s, the gate:** "Steer" (A, left, right, D; touch "Drag to steer" over the left thumb; a pad's stick). Goes the moment the
   player steers past a third of full lock (this rider at 1.2 s), or after 8 s.
 - **2 s:** a pass, "You passed Old Wren", the place's arrow.
 - **3 to 5 s:** a charm arch and the first lights: nothing said on run 1.
 - **5 s, the first long straight:** "Hold to crouch" (Space; touch "Hold to crouch" over the right thumb; A). Goes
   once held 0.4 s; the crouch is about 3 m/s faster on a straight, so it pays at once.
-- **7.5 s, the drop 1 s ahead, still holding:** "Release to jump" (touch "Lift to jump"). Goes when the sled leaves
+- **7.5 s, the drop 1 s ahead, still holding:** "Release to jump" (every input). Goes when the sled leaves
   the snow (8.5 s). Released at the lip: "Good jump".
 - **9 to 20 s:** no new lesson. The race pill for Juno Vale, "You took the lead" at 12.5 s, a fall at 14.5 s ("Wipeout",
   then "2 falls left"), riders passing.
@@ -123,51 +123,67 @@ Control Hints switch in Settings; nothing pauses or waits for a press) are on th
 
 | Lesson | Keys | Touch | Pad |
 | --- | --- | --- | --- |
-| steer | A D "Steer" | drag ring "Drag to steer" | stick "Steer" |
+| steer | A, left, "Steer", right, D | drag ring "Drag to steer" | stick "Steer" |
 | crouch | Space "Hold to crouch" | hold ring "Hold to crouch" | A "Hold to crouch" |
-| jump | Space "Release to jump" | lift ring "Lift to jump" | A "Release to jump" |
+| jump | Space "Release to jump" | hold ring "Release to jump" | A "Release to jump" |
 | boost (run 2) | E "Press to boost" | the lantern button "Tap to boost" | X "Press to boost" |
-| land (run 3) | Space "Tap to land" | tap ring "Tap to land" | A "Tap to land" |
+| land (run 3) | Space "Tap when landing" | tap ring "Tap when landing" | A "Tap when landing" |
 | drift (run 4 on) | Space D "Hold and turn" | hold and drag "Hold and drag" | A and stick "Hold and turn" |
 
 **Glyphs,** drawn in CSS and the game's own icon paths (no image or font files): a key is a pill at least half again as
 wide as it is tall with its lip; a pad's face button a round cap with a 2 px rim and no lip; the stick bare; a touch
 glyph a ring on an ink disc (drag with its arrows, hold filled, tap a dot, lift a ring with a lip above).
 
-**Sizes:** a lesson is an ink pill 2.6 em tall at 1.12 hu (16 px at 450, 18.5 at 720, 23.5 at 1080); a keycap 1.95 em
-tall. Keys and pad: centred in the lane under the rider, the safe edge plus 2 px from the bottom. Touch: over its
-thumb's ring (3.6 hu), landscape at 15% and 85% across and 9% up; upright at 24% and 76% across and 7% up, so the
-lesson stands just over the thumbs' band (ART.md 10).
+**Sizes and places:** a lesson is an ink pill 2.6 em tall at 1.25 hu (17.5 px at 450, 20.5 at 720, 26 at 1080); a
+keycap 1.95 em tall and never under 11 px. Keys and pad: at the foot of the screen, the safe edge plus 2 px up; steer
+centred under the rider (its keys either side), every other lesson beside the sled, its left edge at 61% across, so it
+never meets the runners. Touch: the thumbs' rings (3.6 hu) rest at 15% and 85% across and 9% up in landscape, 24% and
+76% across and 7% up upright, and never move. In landscape a lesson stands over its ring with a tail pointing down at
+it. Upright it hangs from the screen's edge on its thumb's side, its foot at 23% of the height (clear of the thumbs'
+band, ART.md 10), with a line down to its ring. The boost's lesson points at the lantern button from its left. A touch
+lesson has no glyph of its own: its ring is its glyph.
 
 ## 5. The first results (`prototypes/r10/results/`)
 
 Round 9's three beats stand (how you did at 0 ms, the card turning at 380 ms, the button at 760 ms, the rest at 912 ms;
 reduced motion shows the end). The rules, on the page, in short: a first finish's one button is Run Again with the
-next goal as its reason ("2 more ghosts open Frostfang"); its card names only what the run showed (the next mountain,
-2 of 4 ghosts passed in mint, the gifts picked up); its other buttons are Home and Details, quiet. Run 5: the new
-mountain is the card and the button ("Ride Frostfang"), Run Again and Garage (with the gifts to spend) secondary, the
-level's bar at the card's foot. Run 50: a level reward (an hour), the day's goal as Run Again's reason, Double Gifts
-(the ad) and Photo. Details: the race, "What it paid" as a sum and one line ("+77 gifts, +401 XP. Most of it for your
+next goal as its reason ("2 more ghosts open Frostfang"); its card names only what the run showed (the next mountain
+with its picture, 2 of 4 ghosts passed in mint, the gifts picked up); its other buttons are Home and Details, quiet. Run
+5: the new mountain is the card and the button ("Ride Frostfang"), the garage the one secondary, Run Again, Home and
+Details quiet, the level's bar at the card's foot. Run 50: a new hour ("Gablefall at Evensong. Pick it under Ride."),
+the day's goal as Run Again's reason, Double Gifts (with an "Ad" tag) and Photo. Details: the race, "What it paid" as a sum and one line ("+77 gifts, +401 XP. Most of it for your
 new best."), and at run 50 keeping the run.
 
-Sizes: the place clamp(64 px, 15 vmin, 150 px) italic 900, gold-white for a win and the silver step for a podium; the
-time clamp(26 px, 5 vmin, 52 px); the column min(440 px, 38 vw) at the bottom right; the button 64 px tall (56 px under
-520 px tall); every other button 44 px tall; upright, the head at the top and the column across the foot.
+Sizes: the place clamp(64 px, 15 vmin, 150 px) italic 900 (upright clamp(56 px, 19 vw, 80 px)), gold-white for a win and
+the silver step for a podium; the time clamp(26 px, 5 vmin, 52 px) with its fact beside it on one row, so the head
+ends above the rider; the column min(440 px, 38 vw) at the bottom right; the card's picture 2:1, 88 to 132 px wide,
+beside its name; the button 64 px tall (56 px under 520 px tall); every other button 44 px tall; upright, the head at
+the top and the column across the foot. Details hides the column under it.
 
 ## 6. One card system (`prototypes/r10/cards/`)
 
-- **Sizes:** small (a stage, a notice, a race starting, a danger: a title and one line), middle (a thing met for the
-  first time: its glyph on a marigold-tinted disc, its name, one line of what it does), large (a set piece: its name,
-  what to do in marigold, the count as dots and words, a marigold hairline). One card shape: ink at 86%, the 18 px
-  radius, the inner hairline; the title 1.3 hu italic 900 (1.15 hu with a glyph), the line 0.9 hu 800.
-- **Glyphs:** the game's own family (`src/ui/icons.ts`), one a card at most, each meaning one thing everywhere.
-- **Motion:** in from the top edge, 10 px and from nothing, 240 ms ease-out; held 2.5 s (first time, danger), 2 s (a
-  race, a stage, a notice), or until its piece starts (a set piece, which then settles into its chip at 82% in 320 ms);
-  out the way it came, 200 ms ease-in. Transform and opacity only; reduced motion keeps the times and drops the move.
+- **Sizes (one shape: ink at 86%, the 18 px radius, the inner hairline; at most 30 em wide; hu is 16.5 px at 720):**
+  small (a stage, a race starting, a notice: the title 1.3 hu italic 900, the line 0.9 hu 800, no glyph); middle (a
+  thing met for the first time: its glyph on a 2.3 hu marigold-tinted disc, its name 1.15 hu, a line of what it does and
+  its control at 1 hu, "Tricks and lights fill it. Press E to boost."); large (a set piece: its name 1.3 hu, what to do
+  in marigold 0.9 hu, the count as dots and words, a marigold hairline, at least 15 em wide). A danger is solid ink with
+  a 2 px off-white edge and its glyph on an off-white disc, in at 160 ms.
+- **Glyphs:** the game's own family (`src/ui/icons.ts`), one a card at most (a first time and a danger wear one; a set
+  piece, a race and a stage do not), one meaning each: the lantern, a rider you race (the ghost), the finish (the flag),
+  an avalanche, any other danger, a boost, gifts, a place (the trophy), a time to beat, done. The star stays a signature
+  rider's emblem.
+- **Motion:** in from the top edge, 10 px and from nothing, 240 ms ease-out (a danger 160 ms); held 2.5 s (first time,
+  danger), 2 s (a race starting, a stage, a notice), or until its piece starts (a set piece, which then settles into its
+  chip: the same card a step down the type scale, its title at 1 hu, its line gone); out the way it came, 200 ms
+  ease-in. Transform and opacity only; reduced motion keeps the times and drops the move.
 - **One at a time:** a danger, a set piece, a race starting, a first time, a stage or notice. A higher card takes the
-  slot (the lower goes up and waits); a lower one waits. A first-time card or a set piece always shows; a race, stage
-  or notice that has waited 3 s is dropped. Missions, rewards, the level, stickers and challenges never show in a run:
-  they wait for the results.
+  slot (the lower goes up and waits); a lower one waits. A set piece's chip and a race's pill hold the slot while their
+  piece runs; a race that starts during a set piece shows as its pill when the chip goes. A race, stage or notice that
+  has waited 3 s is dropped; a first-time card shows only on the snow, out of a set piece, within 5 s of its moment, or
+  waits for the next time that thing happens. Missions, rewards, the level, stickers and challenges never show in a run:
+  they wait for the results (a change to ART.md 10, which lets a mission play after a landing's stamp).
+- **The layers, and nothing else:** the slot (top centre), one callout line under it, one lesson lane, the corners.
+  Today's stamps across the middle and the cash-in's figure become the callout line.
 
 ## 7. Today, counted (the first 30 s of a first ride, `desk-ride-first.json`)
 

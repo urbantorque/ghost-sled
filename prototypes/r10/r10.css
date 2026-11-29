@@ -730,7 +730,7 @@ body {
 
 /* Every lesson but steer stands beside the sled (its left edge just right of the rider's line), clear of the runners. */
 .lane.is-side {
-  left: 57%;
+  left: 61%;
   translate: 0 0;
 }
 
@@ -851,9 +851,42 @@ body {
   bottom: 7%;
 }
 
-/* ...the ring stays on the thumb and the lesson rises over it, its foot at 23% of the height, clear of the band. */
-.is-touch.is-tall .thumbspot .k-prompt {
-  margin-bottom: max(0px, calc(16vh - 4.1em));
+/* ...the ring stays on the thumb and its lesson hangs from the screen's edge over it, its foot at 23% of the height,
+   clear of the band, with a line down to the ring (the ring's centre is 24% in from its edge). */
+.tall-lesson {
+  position: absolute;
+  bottom: 23%;
+}
+
+.tall-lesson.is-r {
+  right: var(--sr);
+}
+
+.tall-lesson.is-l {
+  left: var(--sl);
+}
+
+.tall-lesson .k-prompt {
+  position: relative;
+}
+
+.tall-lesson .k-prompt::before {
+  content: '';
+  position: absolute;
+  top: 100%;
+  width: 2px;
+  height: calc(16vh - 3.6em - 7px);
+  border-radius: 1px;
+  background: rgba(245, 243, 255, 0.85);
+  box-shadow: 0 0 0 1px rgba(18, 25, 51, 0.55);
+}
+
+.tall-lesson.is-r .k-prompt::before {
+  right: calc(24vw - var(--gut) - 1px);
+}
+
+.tall-lesson.is-l .k-prompt::before {
+  left: calc(24vw - var(--gut) - 1px);
 }
 
 .thumbspot .k-prompt {
@@ -931,6 +964,23 @@ body {
 
 .is-tall .lantern-btn {
   bottom: 44%;
+}
+
+/* Upright the rider stands left of the button, so its lesson stands over it, the tail pointing down. */
+.is-tall .lantern-btn .k-prompt {
+  right: 0;
+  top: auto;
+  bottom: calc(100% + 0.7em);
+  translate: none;
+}
+
+.is-tall .lantern-btn .k-prompt::after {
+  left: auto;
+  right: calc(var(--lantern-btn) / 2 - 0.45em);
+  top: 100%;
+  translate: none;
+  border-left-color: transparent;
+  border-top-color: var(--surface);
 }
 
 /* Upright: the top centre steps down under the place and the time, so a callout never meets them or pause; further

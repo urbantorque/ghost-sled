@@ -45,7 +45,7 @@ export function drawHud(root: HTMLElement, st: HudState, inp: Input = input()): 
   const hud = h('div', `hud ${tall ? 'is-tall' : 'is-land'}${touch ? ' is-touch' : ''}`);
   hud.setAttribute('role', 'region');
   hud.setAttribute('aria-label', 'Run');
-  if (touch) hud.append(zones(s));
+  if (touch) hud.append(zones(s, tall));
 
   // Top left: the place leads, the time under it.
   const race = h('div', 'race');
@@ -144,7 +144,7 @@ export function card(c: NonNullable<HudState['card']>, inp: Input = 'keys'): HTM
 }
 
 /** Touch: the two zones and the thumbs. A zone wears its pool until it has been used; the lesson stands over its thumb. */
-function zones(s: HudState): HTMLElement {
+function zones(s: HudState, tall: boolean): HTMLElement {
   const z = h('div', 'zones');
   z.setAttribute('aria-hidden', 'true');
   const pools = s.pools ?? { l: false, r: false };
@@ -157,13 +157,17 @@ function zones(s: HudState): HTMLElement {
   const left = lesson === 'steer';
   const right = lesson !== null && !left;
   const quiet = lesson !== null || s.lesson === 'boost';
-  if (pools.l || left) z.append(spot('l', 'drag', left ? prompt('steer', 'touch', { live: true, bare: true }) : null, quiet));
-  if (pools.r || right) z.append(spot('r', 'hold', right && lesson ? prompt(lesson, 'touch', { live: true, bare: true }) : null, quiet));
+  // Upright, a lesson hangs from the screen's edge over its thumb, out of the thumbs' band, a line down to its ring.
+  const p = lesson ? prompt(lesson, 'touch', { live: true, bare: true }) : null;
+  const inSpot = tall ? null : p;
+  if (pools.l || left) z.append(spot('l', 'drag', left ? inSpot : null, quiet, left && !!p));
+  if (pools.r || right) z.append(spot('r', 'hold', right ? inSpot : null, quiet, right && !!p));
+  if (tall && p) z.append(h('div', `tall-lesson is-${left ? 'l' : 'r'}`, p));
   return z;
 }
 
-function spot(side: 'l' | 'r', glyph: IconName, p: HTMLElement | null, quiet: boolean): HTMLElement {
-  const el = h('div', `thumbspot ${side}${p ? ' is-on' : ''}`, p, h('span', 'ring', ico(glyph)), p || quiet ? null : h('span', 'ring-w', side === 'l' ? 'Drag to steer' : 'Hold to crouch'));
+function spot(side: 'l' | 'r', glyph: IconName, p: HTMLElement | null, quiet: boolean, on: boolean): HTMLElement {
+  const el = h('div', `thumbspot ${side}${on ? ' is-on' : ''}`, p, h('span', 'ring', ico(glyph)), on || quiet ? null : h('span', 'ring-w', side === 'l' ? 'Drag to steer' : 'Hold to crouch'));
   return el;
 }
 
