@@ -291,3 +291,26 @@ round-10 at 7c953c7; one GPU timer query round each frame's scene draw:
 
 The CPU column moves -0.13 to +0.15 ms with a mean of -0.01: no cost to the CPU. (This laptop's GPU at 720p; a cheap
 device's GPU is several times weaker, so the same share is several milliseconds there.)
+
+## 11. What the main lane must decide
+
+1. **How Low's bar is measured.** On this laptop, at 6x, Chrome's throttle is a thread that suspends the page every
+   200 µs; when the machine is busy that thread is pre-empted and the page stays suspended for 100 ms and more, in
+   whatever system happens to be running. At 1x Low has no frame over 17.6 ms in 25 s; at 6x the same build reads a
+   16.7 ms median when the machine is quiet and 50 to 67 ms when it is loaded, minutes apart. The p95 at 6x measures
+   the machine's load and the throttle as much as the game. Options: keep the bar and judge it only in the quiet
+   sitting with nothing else running (and the orphan `r10-load` browser closed); or judge the tail by the frame's own
+   work (the callback and the page's lifecycle from Long Animation Frames) rather than frame intervals; or add a 1x
+   bar on the frame's main-thread work (about 4.2 ms on Pinecrest today).
+2. **The resolution scaler on Low** (section 6): at 6x it takes Low to 0.6 of its pixel ratio and keeps it there,
+   because its GPU test reads the page's own work and the throttle's pauses as the GPU's. Whether Low should keep its
+   pixel ratio of 1 (the brief: "Low's DPR stays 1"), or the test should count the page's lifecycle as main-thread
+   work.
+3. **Low's real limit on a cheap device is likely its GPU.** Low's scene draw is 7.5 to 9.8 ms of this laptop's GPU
+   at 720p (the whole-frame query); a GPU four or five times weaker is 30 to 50 ms, under 30 fps whatever the CPU
+   does. The three cuts take 9 to 32% off it. What is left is mostly the snow (2 to 4 ms of the per-draw sum) and the
+   canvas's 4x MSAA on Low (`antialias: !quality.post`), both visible choices: for a later round, with blind pairs.
+4. **The remaining real tails** (outside the frame, at 1x): a set piece's build step on idle time (up to 7.3 ms), the
+   far shadows' bake slices (up to 7.4 ms), a ghost's body form the first time each seat and hat is seen (5.6 to 8.2
+   ms, the frame it shows), and the sound engine's idle sample steps that can run into the first run on a slow
+   device. None changes a picture; each is a later round's job.
