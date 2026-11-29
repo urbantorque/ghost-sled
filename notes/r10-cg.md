@@ -78,9 +78,28 @@ meets the second rule; once a session meets the first and the guide.
 
 ### Escape
 
+What each key did, on the dev server at 1280x720 on the mid-50 fixture (script, `shots/r10/cg/raw/desk-keys.json`; the
+key pressed with the surface open, then the top surface's heading read):
+
 | Surface | Backspace | Escape | P | On screen |
 | --- | --- | --- | --- | --- |
-| (filled from the `keys` capture in section 3) | | | | |
+| Daily and Cup room | closes it (to the title) | the same | nothing | Close |
+| Progress room | closes it | the same | nothing | Close |
+| Almanac, over Progress | back to Progress | the same | nothing | Back |
+| Spirit Album, over Progress | back to Progress | the same | nothing | Back |
+| The Twelve, over Progress | back to Progress | the same | nothing | Back |
+| Medals, over Progress | back to Progress | the same | nothing | Back |
+| The league's table, over Daily and Cup | back to Daily and Cup | the same | nothing | Back |
+| Garage | closes it | the same | nothing | Close |
+| Settings | closes it | the same | nothing | Close |
+| A run | nothing | nothing | pauses | the pause button |
+| The pause card | nothing (it stays paused) | nothing | resumes | Resume |
+| Photo mode, from pause | leaves, to the pause card | the same | leaves | Done |
+| Details, over the results | back to the results | the same | nothing | Back |
+| The ride home as a spirit | (the next capture) | | | none; it ends by itself at the town |
+
+Photo mode's help, read off the page: "Drag turns", "Right-drag moves", "Wheel zooms", "Enter saves", "Backspace done".
+So nothing needs Escape: Backspace does every job Escape does, and P and the on-screen buttons do the rest.
 
 - **A correction to milestone 0.** `notes/r10-play.md` 9 says Backspace did not close The Twelve, medals or the league
   at 907x510. It did: that capture counted the sheets on screen, and a view pushed in a room leaves the room, so the
@@ -134,7 +153,35 @@ the wait never trap a player: the SDK backend gives up on an ad that never start
 
 ## 3. The captures
 
-(Filled in as they run.)
+All on this lane's dev server (4970), headless Chrome through `scripts/playtest/r10-cg.sh`, one browser through the
+slot. Raw JSON and frames in the main checkout's `shots/r10/cg/` (`raw/<form>-<job>.json`). "Script" means the page's
+own state and the `[platform]` log, read by the script; "seen" means I looked at the frame. The console had no error
+and no warning in any job.
+
+### Batch 2 (desk, 1280x720), with `?adclock=5` standing for the 3 minutes where named
+
+| Job | Platform | What happened (script) |
+| --- | --- | --- |
+| `double` | mock, `adclock=5`, mid-20 (has bought) | Runs 1 to 3: no offer (ads not yet shown to work). Run Again 3: `requestAd midgame`, `adStarted`, `adFinished`, then `gameplayStart`; keys and a click pressed during it, the run started only after `adFinished`, and the overlay root was inert with the wait up. Run 4: "AD Double Gifts". Pressed: `requestAd rewarded`, `adStarted`, `adFinished`; the wallet went 922 to 982 only then, and the offer read "Gifts Doubled". Run Again 4: no midgame |
+| `basic` | mock, `mockAdFail=adsDisabled` | Runs 1 to 3: no offer. Run Again 3: `requestAd midgame`, `adError adsDisabled`, the run started (0.3 s). After it: ads off, no offer on runs 4 to 6 (run 5 a wreck: no Revive), and no ad asked for again |
+| `adblock` | mock, `mockAdFail=adblock` | Every results: no offer, and the line "An ad blocker is on, so ad rewards are off." The game played on. The midgames answered `adblock` at once |
+| `revive` | mock | After the first midgame, run 4 a wreck at 264 m: "AD Revive" alone. Pressed: the ad, then `gameplayStart` and the run went on from the wreck. Its second card: no offer. Its Run Again: no midgame |
+| `fail` | mock, `mockAdFail=1` (an ad starts, then breaks) | Double Gifts pressed: `adStarted`, `adError other`; the wallet did not move; the offer read "No Ad Ready"; the toast said "No ad right now. You keep the gifts from this run." **Fault found:** the next Run Again played a midgame 2 s after that broken rewarded ad. Fixed in 176ee51 (an ad that started counts for the pacing); the job runs again in batch 3 |
+| `localsdk` | CrazyGames' local SDK (`crazygames-local`) | The same as `double` on the real SDK: its midgame ("A midgame ad would appear here", 5 s), then Double Gifts paid only on `adFinished` (926 to 986) |
+| `session` | CrazyGames' local SDK, fresh save, real time | **Fault found:** a midgame played on Run Again 3, 41 s in. The dev-only clock switch read an absent `?adclock` as 0, so on the dev server the 3 minutes were none. The release never reads the switch. Fixed in 176ee51; the session runs again in batch 3. What did hold: the first finish had no offer; the Watch Cap bought after run 1 (207 to 127 gifts); the body's computed `user-select` is `none` (Chrome has no `-webkit-touch-callout`, so it reads empty there) |
+| `keys` | local SDK, mid-50 | The table in section 1 |
+
+The SDK's calls, in order, from `localsdk` (seconds from the page's load): `loadingStart` (asked for at 0.7, the SDK
+hears it at 1.4 as init settles), `init: crazygames-local`, `reportGameCompletedPercentage 14`, `loadingStop`, then a
+`gameplayStart` and `gameplayStop` round each run, `happytime` once (run 1 opened something on this fixture), the
+completion 15 then 16 as the level rose, `requestAd midgame`/`adStarted`/`adFinished` then `gameplayStart`, and
+`requestAd rewarded`/`adStarted`/`adFinished`.
+
+Frames looked at: the results with "AD Double Gifts" in the row beside Home and Photo, the same rank and size
+(`desk-offers-run4-results.png`); "Gifts Doubled" and "+120 gifts" after it (`desk-offers-run4-double-after.png`); the
+local SDK's midgame overlay over the scene with the results gone (`desk-offers-again3-ad-wait.png`); the ad blocker's
+line under Home and Photo, above Details, quiet and readable (`desk-offers-run5-results.png`). (Batch 2's offers jobs
+shared one frame name; batch 3 names frames by job.)
 
 ## 4. What only CrazyGames' QA tool or a real device can check
 
