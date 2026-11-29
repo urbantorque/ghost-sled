@@ -7,13 +7,15 @@ import type { Platform, PlatformKind, PlatformUser } from './platform';
 import { type AdOutcome, type AdType, type Backend, type DeviceType, type PlatformHooks, type PlatformStorage, log, urlParam, withTimeout } from './backend';
 import { MockPlatform } from './mock';
 import { CrazyGamesPlatform, type CrazySDK, loadCrazySdk } from './crazygames';
+import { type AdsState, learnFrom } from './ads';
 
 const HAPPYTIME_MIN_MS = 120000;
 const INIT_TIMEOUT_MS = 3000;
 const ADBLOCK_TIMEOUT_MS = 3000;
 const USER_TIMEOUT_MS = 4000;
-// adError codes that mean "no ad right now" rather than "something broke".
-const SKIP_CODES = new Set(['adCooldown', 'unfilled', 'adsDisabledBasicLaunch']);
+// adError codes that mean "no ad right now" rather than "something broke". (Round 10: `adsDisabled` is the SDK's
+// name now, for a Basic Launch among others; `adsDisabledBasicLaunch` was the old one.)
+const SKIP_CODES = new Set(['adCooldown', 'unfilled', 'adsDisabled', 'adsDisabledBasicLaunch']);
 
 export interface FacadeOptions {
   /** Resolves the SDK object, or null when it cannot be loaded. Tests inject a fake. */
@@ -41,11 +43,20 @@ export class PlatformFacade implements Platform {
   private sentPlaying = false;
   private loading = false;
   private lastHappy = -Infinity;
-  private adBusy = false;
+  private adBusyNow = false;
   private adOn = false;
   private muted: boolean;
   private readonly adListeners: AdListener[] = [];
+  private readonly busyListeners: AdListener[] = [];
   private readonly settingsListeners: SettingsListener[] = [];
+  /** Round 10: what this session's answers have said about ads (ads.ts learnFrom). */
+  private ads: AdsState = 'unknown';
+  /** Round 10: an ad blocker was found, by hasAdblock or by an ad's `adblock` error. */
+  private blocked = false;
+  /** Round 10: the completion percentage last sent (null: none yet this session). */
+  private completion: number | null = null;
+  /** Round 10: the last ad asked for started playing, whatever its end. */
+  private startedLast = false;
 
   constructor(opts: FacadeOptions = {}) {
     this.loadSdk = opts.loadSdk ?? (() => loadCrazySdk());
@@ -71,6 +82,22 @@ export class PlatformFacade implements Platform {
 
   get adsAvailable(): boolean {
     return this.impl.adsAvailable;
+  }
+
+  get adsState(): AdsState {
+    return this.ads;
+  }
+
+  get adblock(): boolean {
+    return this.blocked;
+  }
+
+  get adStartedLast(): boolean {
+    return this.startedLast;
+  }
+
+  get adBusy(): boolean {
+    return this.adBusyNow || this.adOn;
   }
 
   get muteAudio(): boolean {
@@ -121,10 +148,20 @@ export class PlatformFacade implements Platform {
     this.impl.happytime();
   }
 
+  /** Round 10: a whole percentage, sent when it changes; forward only once one has been sent this session. The first
+   *  of a session is sent whatever it is (the SDK asks for the corrected value on game start). */
+  reportCompletion(percent: number): void {
+    const p = Math.max(0, Math.min(100, Math.floor(Number(percent) || 0)));
+    if (this.completion !== null && p <= this.completion) return;
+    this.completion = p;
+    this.impl.reportCompletion(p);
+  }
+
   async requestMidgame(): Promise<'shown' | 'skipped' | 'error'> {
     const r = await this.runAd('midgame');
     if (!r) return 'skipped';
-    if (r.ok) return 'shown';
+    // (Round 10: an ad that started and then broke was still seen, and the pacing counts it as shown.)
+    if (r.ok || this.startedLast) return 'shown';
     return SKIP_CODES.has(r.code) ? 'skipped' : 'error';
   }
 
@@ -135,7 +172,10 @@ export class PlatformFacade implements Platform {
 
   hasAdblock(): Promise<boolean> {
     try {
-      return withTimeout(this.impl.hasAdblock(), ADBLOCK_TIMEOUT_MS, false);
+      return withTimeout(this.impl.hasAdblock(), ADBLOCK_TIMEOUT_MS, false).then((b) => {
+        if (b) this.blocked = true;
+        return b;
+      });
     } catch {
       return Promise.resolve(false);
     }
@@ -143,6 +183,10 @@ export class PlatformFacade implements Platform {
 
   onAdPlaying(cb: AdListener): void {
     this.adListeners.push(cb);
+  }
+
+  onAdBusy(cb: AdListener): void {
+    this.busyListeners.push(cb);
   }
 
   onSettingsChange(cb: SettingsListener): void {
@@ -215,21 +259,39 @@ export class PlatformFacade implements Platform {
   }
 
   private async runAd(type: AdType): Promise<AdOutcome | null> {
-    if (this.adBusy || this.adOn || !this.impl.adsAvailable) return null;
-    this.adBusy = true;
+    // (Round 10: once the SDK has said ads are off this session, nothing asks again.)
+    if (this.adBusyNow || this.adOn || !this.impl.adsAvailable || this.ads === 'off') return null;
+    this.adBusyNow = true;
+    this.startedLast = false;
+    this.setBusy(true);
     // An ad is a break: the SDK must never see gameplay running underneath it. The game calls
     // gameplayStart again when play actually resumes.
     this.gameplayStop();
     log(`requestAd ${type}`);
+    let out: AdOutcome = { ok: false, code: 'other' };
     try {
-      return await this.impl.requestAd(type);
+      out = await this.impl.requestAd(type);
+      return out;
     } catch {
-      return { ok: false, code: 'other' };
+      return out;
     } finally {
-      this.adBusy = false;
+      this.adBusyNow = false;
       // Guarantees listeners always see a closing false, even if a backend forgot to send it.
       this.setAdPlaying(false);
       this.syncGameplay();
+      this.ads = learnFrom(this.ads, out);
+      if (!out.ok && out.code === 'adblock') this.blocked = true;
+      this.setBusy(false);
+    }
+  }
+
+  private setBusy(b: boolean): void {
+    for (const cb of this.busyListeners.slice()) {
+      try {
+        cb(b);
+      } catch (e) {
+        console.error(e);
+      }
     }
   }
 
@@ -238,7 +300,7 @@ export class PlatformFacade implements Platform {
    * or playing is sent once it ends, and a late-starting ad stops gameplay that was already running.
    */
   private syncGameplay(): void {
-    const want = this.playing && !this.adBusy && !this.adOn;
+    const want = this.playing && !this.adBusyNow && !this.adOn;
     if (want === this.sentPlaying) return;
     this.sentPlaying = want;
     if (want) this.impl.gameplayStart();
@@ -248,6 +310,9 @@ export class PlatformFacade implements Platform {
   private setAdPlaying(p: boolean): void {
     if (p === this.adOn) return;
     this.adOn = p;
+    // (An ad that started says ads work this session, whatever its end says.)
+    if (p && this.ads === 'unknown') this.ads = 'on';
+    if (p) this.startedLast = true;
     this.syncGameplay();
     for (const cb of this.adListeners.slice()) {
       try {

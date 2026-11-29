@@ -48,6 +48,8 @@ export interface CrazySDK {
     loadingStart(): void;
     loadingStop(): void;
     happytime(): void;
+    /** 0 to 100 (round 10). Optional here: an older SDK build may not have it. */
+    reportGameCompletedPercentage?(percent: number): void;
     readonly settings: CrazySettings;
     addSettingsChangeListener(listener: (s: CrazySettings) => void): void;
     removeSettingsChangeListener(listener: (s: CrazySettings) => void): void;
@@ -247,6 +249,14 @@ export class CrazyGamesPlatform implements Backend {
 
   happytime(): void {
     this.call('happytime', () => this.sdk.game.happytime());
+  }
+
+  reportCompletion(percent: number): void {
+    this.call(`reportGameCompletedPercentage ${percent}`, () => {
+      const f = this.sdk.game.reportGameCompletedPercentage;
+      if (typeof f !== 'function') throw new Error('not in this SDK build');
+      f.call(this.sdk.game, percent);
+    });
   }
 
   requestAd(type: AdType): Promise<AdOutcome> {

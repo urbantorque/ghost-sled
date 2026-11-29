@@ -463,6 +463,7 @@ export class AudioEngine {
   unlock(): void {
     this.gestured = true;
     if (this.disposed || this.unavailable) return;
+    this.listenForGestures();
     try {
       if (!this.ctx && !this.create()) return;
       const ctx = this.ctx;
@@ -485,6 +486,26 @@ export class AudioEngine {
     } catch (err) {
       this.warn(err);
     }
+  }
+
+  /**
+   * Round 10 (the cg lane): iOS lets a context start, or come back after an interruption (a call, the app switcher),
+   * only inside a gesture it counts as activation: a touch's touchend or pointerup, not its pointerdown
+   * (https://docs.crazygames.com/requirements/technical/). The game's own unlocks come on pointerdown and keydown; from
+   * the first of them on, every touchend and pointerup also brings a stopped context back. A running one costs one state
+   * check. Mid-run, where the only touches are steering on the canvas, these are the gestures there are.
+   */
+  private gestures = false;
+  private listenForGestures(): void {
+    if (this.gestures) return;
+    const g = globalThis as unknown as { addEventListener?: (type: string, f: () => void, o?: AddEventListenerOptions) => void };
+    if (typeof g.addEventListener !== 'function') return;
+    this.gestures = true;
+    const wake = (): void => {
+      if (this.disposed || this.ctx?.state === 'running') return;
+      this.unlock();
+    };
+    for (const type of ['touchend', 'pointerup']) g.addEventListener(type, wake, { capture: true, passive: true });
   }
 
   /** The garage's sled sound (sledsounds.ts): the timbre of your own runners, landings and carves. */

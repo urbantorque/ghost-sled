@@ -35,24 +35,36 @@ function indexes(src: string, needle: string): number[] {
 const app = code('src/game/app.ts');
 
 describe('app guards', () => {
-  it('happytime is reached only from the new-best path in persistRun and the grudge settle', () => {
+  // Round 10 (the cg lane): happytime moved from a new best (persistRun) to the results' real achievements
+  // (progress.ts happyFor), and the midgame is asked for through the ad desk (ads.ts between), still only from
+  // runAgain().
+  it('happytime is reached only from the results, for a real achievement, and the grudge settle', () => {
     const at = indexes(app, 'platform.happytime(');
     expect(at).toHaveLength(2);
-    const persist = method(app, 'persistRun');
+    const results = method(app, 'showResults');
     const frame = method(app, 'frameRun');
-    expect(at.some((i) => i > persist.start && i < persist.end)).toBe(true);
+    const fromResults = at.find((i) => i > results.start && i < results.end);
+    expect(fromResults).toBeDefined();
+    expect(app.slice(Math.max(0, fromResults! - 200), fromResults)).toMatch(/if \(happyFor\(/);
+    expect(method(app, 'persistRun').body).not.toMatch(/happytime/);
     // The other is the grudgeSettled beat's handler.
-    const other = at.find((i) => !(i > persist.start && i < persist.end))!;
+    const other = at.find((i) => i !== fromResults)!;
     expect(other > frame.start && other < frame.end).toBe(true);
     expect(app.slice(Math.max(0, other - 200), other)).toMatch(/case 'grudgeSettled'/);
   });
 
-  it('a midgame ad is requested only inside runAgain()', () => {
-    const at = indexes(app, 'requestMidgame');
+  it('a midgame ad is requested only inside runAgain(), through the ad desk', () => {
+    expect(indexes(app, 'requestMidgame')).toEqual([]);
+    const at = indexes(app, 'ads.between(');
     expect(at.length).toBeGreaterThan(0);
     const ra = method(app, 'runAgain');
     expect(ra.start).toBeGreaterThan(0);
-    for (const i of at) expect(i > ra.start && i < ra.end, `requestMidgame at ${i}`).toBe(true);
+    for (const i of at) expect(i > ra.start && i < ra.end, `ads.between at ${i}`).toBe(true);
+    const desk = code('src/platform/ads.ts');
+    const between = method(desk, 'between');
+    const asks = indexes(desk, 'requestMidgame(');
+    expect(asks.length).toBe(1);
+    expect(asks[0] > between.start && asks[0] < between.end).toBe(true);
   });
 
   it('every way into a run goes through ride() or runAgain()', () => {

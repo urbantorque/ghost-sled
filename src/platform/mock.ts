@@ -142,12 +142,15 @@ export class MockPlatform implements Backend {
   /** null = ads succeed, '1' = start then fail, any other value = fail before start with that code. */
   private readonly failMode: string | null;
   private readonly user: string | null;
+  /** Round 10: ?mockAdDelay=<ms> starts each ad that late, as a real one takes a moment to come (the wait shows). */
+  private readonly delay: number;
 
   constructor(private readonly hooks: PlatformHooks) {
     this.adsAvailable = urlParam('mockAds') === '1' || devBuild();
     this.failMode = urlParam('mockAdFail') || null;
     this.muteAudio = urlParam('mockMute') === '1';
     this.user = urlParam('mockUser') || null;
+    this.delay = Math.max(0, Math.min(10000, Number(urlParam('mockAdDelay')) || 0));
     const dev = urlParam('mockDevice');
     this.deviceType = isDeviceType(dev) ? dev : guessDeviceType();
     this.locale = guessLocale();
@@ -174,8 +177,12 @@ export class MockPlatform implements Backend {
     confettiBurst();
   }
 
+  reportCompletion(percent: number): void {
+    log(`reportGameCompletedPercentage ${percent}`);
+  }
+
   requestAd(type: AdType): Promise<AdOutcome> {
-    if (!this.adsAvailable) return Promise.resolve({ ok: false, code: 'adsDisabledBasicLaunch' });
+    if (!this.adsAvailable) return Promise.resolve({ ok: false, code: 'adsDisabled' });
     const fail = this.failMode;
     if (fail && fail !== '1') {
       return new Promise((resolve) => {
@@ -185,6 +192,14 @@ export class MockPlatform implements Backend {
         }, MOCK_FAIL_BEFORE_START_MS);
       });
     }
+    if (this.delay > 0) {
+      const d = this.delay;
+      return new Promise<void>((r) => setTimeout(r, d)).then(() => this.playAd(type, fail));
+    }
+    return this.playAd(type, fail);
+  }
+
+  private playAd(type: AdType, fail: string | null): Promise<AdOutcome> {
     return new Promise((resolve) => {
       const close = showAdOverlay(type === 'rewarded' ? 'Rewarded' : 'Midgame', MOCK_AD_MS);
       log(`adStarted ${type} (mock)`);

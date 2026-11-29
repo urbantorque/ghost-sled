@@ -142,46 +142,47 @@ afterEach(() => {
   vi.unstubAllEnvs();
 });
 
+// Round 10 (the cg lane, DECISIONS 413): a midgame between runs at most every 3 minutes, the first after 3 runs and 3
+// minutes of the session (until round 10: 4 runs and 3.5 minutes apart, the first after 3 runs).
 describe('AdPacing', () => {
-  it('never shows a midgame during the first three runs', () => {
-    const a = new AdPacing();
-    expect(a.shouldShowMidgame(0)).toBe(false);
+  it('never shows a midgame during the first three runs or the first 3 minutes', () => {
+    const a = new AdPacing({ startMs: 1000 });
+    expect(a.shouldShowMidgame(1000)).toBe(false);
     a.runEnded();
     a.runEnded();
     expect(a.shouldShowMidgame(1e9)).toBe(false);
     a.runEnded();
-    expect(a.shouldShowMidgame(0)).toBe(true);
+    expect(a.shouldShowMidgame(1000 + 179999)).toBe(false);
+    expect(a.shouldShowMidgame(1000 + 180000)).toBe(true);
     // Asking is free: no state changes until adShown.
-    expect(a.shouldShowMidgame(0)).toBe(true);
+    expect(a.shouldShowMidgame(1000 + 180000)).toBe(true);
   });
 
-  it('after an ad needs both 4 more runs and 210 s', () => {
+  it('after an ad needs another run and 3 minutes', () => {
     const a = new AdPacing();
     for (let i = 0; i < 3; i++) a.runEnded();
-    a.adShown(1000);
-    for (let i = 0; i < 3; i++) a.runEnded();
-    expect(a.shouldShowMidgame(1000 + 999999)).toBe(false); // runs short
+    a.adShown(200000);
+    expect(a.shouldShowMidgame(200000 + 999999)).toBe(false); // no run since
     a.runEnded();
-    expect(a.shouldShowMidgame(1000 + 209999)).toBe(false); // time short
-    expect(a.shouldShowMidgame(1000 + 210000)).toBe(true);
+    expect(a.shouldShowMidgame(200000 + 179999)).toBe(false); // time short
+    expect(a.shouldShowMidgame(200000 + 180000)).toBe(true);
     for (let i = 0; i < 10; i++) a.runEnded();
-    expect(a.shouldShowMidgame(1000 + 210000)).toBe(true);
+    expect(a.shouldShowMidgame(200000 + 180000)).toBe(true);
   });
 
   it('a rewarded ad resets the midgame clock and run count', () => {
     const a = new AdPacing();
     for (let i = 0; i < 5; i++) a.runEnded();
-    expect(a.shouldShowMidgame(0)).toBe(true);
-    a.adShown(50000); // revive
-    a.runEnded();
-    expect(a.shouldShowMidgame(500000)).toBe(false);
+    expect(a.shouldShowMidgame(200000)).toBe(true);
+    a.adShown(250000); // revive or doubled gifts
+    expect(a.shouldShowMidgame(250000 + 999999)).toBe(false);
     for (let i = 0; i < 3; i++) a.runEnded();
-    expect(a.shouldShowMidgame(50000 + 100000)).toBe(false);
-    expect(a.shouldShowMidgame(50000 + 210000)).toBe(true);
+    expect(a.shouldShowMidgame(250000 + 100000)).toBe(false);
+    expect(a.shouldShowMidgame(250000 + 180000)).toBe(true);
   });
 
   it('respects custom options', () => {
-    const a = new AdPacing({ minRunsBeforeFirst: 0, minRunsBetween: 1, minMsBetween: 10 });
+    const a = new AdPacing({ minRunsBeforeFirst: 0, minMsBeforeFirst: 0, minRunsBetween: 1, minMsBetween: 10 });
     expect(a.shouldShowMidgame(0)).toBe(true);
     a.adShown(0);
     expect(a.shouldShowMidgame(100)).toBe(false);
@@ -287,7 +288,7 @@ describe('platform facade on the mock', () => {
     expect(gameplay()).toEqual(['gameplayStart', 'gameplayStop']);
   });
 
-  it('?mockAdFail=1 starts the ad then fails without a reward', async () => {
+  it('?mockAdFail=1 starts the ad then fails without a reward (a midgame that started counts as shown)', async () => {
     vi.useFakeTimers();
     platformLog();
     stubLocation('http://127.0.0.1:5173/?mockAdFail=1');
@@ -300,7 +301,7 @@ describe('platform facade on the mock', () => {
     expect(seen).toEqual([true, false]);
     const mid = p.requestMidgame();
     await vi.advanceTimersByTimeAsync(2000);
-    await expect(mid).resolves.toBe('error');
+    await expect(mid).resolves.toBe('shown');
   });
 
   it('?mockAdFail=<code> fails before start; cooldown is a skip', async () => {
@@ -425,8 +426,11 @@ describe('platform facade on the CrazyGames SDK', () => {
     const seen3: boolean[] = [];
     broken.p.onAdPlaying((on) => seen3.push(on));
     await expect(broken.p.requestRewarded()).resolves.toBe(false);
-    await expect(broken.p.requestMidgame()).resolves.toBe('error');
+    // (Round 10: a midgame that started was seen, whatever its end, so the pacing counts it.)
+    await expect(broken.p.requestMidgame()).resolves.toBe('shown');
     expect(seen3).toEqual([true, false, true, false]);
+    const never = await sdkFacade('crazygames', errorWith('other'));
+    await expect(never.p.requestMidgame()).resolves.toBe('error');
 
     const cooldown = await sdkFacade('crazygames', errorWith('adCooldown'));
     await expect(cooldown.p.requestMidgame()).resolves.toBe('skipped');
@@ -559,5 +563,87 @@ describe('platform facade on the CrazyGames SDK', () => {
     expect(local.p.inviteLink({ challenge: 'abc' })).toBe('http://localhost:5173/?challenge=abc');
     expect(local.p.getInviteParam('challenge')).toBe('from-url');
     expect(local.calls).not.toContain('inviteLink');
+  });
+});
+
+// Round 10 (the cg lane): what the facade learns from the SDK's answers (ads.ts learnFrom), the UI's block from the ask
+// to the end, and the completion percentage.
+describe('platform facade, round 10', () => {
+  it('learns a Basic Launch from adsDisabled and never asks again; an ad shown or unfilled says ads work', async () => {
+    platformLog();
+    const basic = await sdkFacade('crazygames', errorWith('adsDisabled'));
+    expect(basic.p.adsState).toBe('unknown');
+    await expect(basic.p.requestMidgame()).resolves.toBe('skipped');
+    expect(basic.p.adsState).toBe('off');
+    await expect(basic.p.requestRewarded()).resolves.toBe(false);
+    await expect(basic.p.requestMidgame()).resolves.toBe('skipped');
+    expect(basic.calls.filter((c) => c.startsWith('requestAd'))).toEqual(['requestAd midgame']);
+    const full = await sdkFacade('crazygames');
+    await expect(full.p.requestMidgame()).resolves.toBe('shown');
+    expect(full.p.adsState).toBe('on');
+    const empty = await sdkFacade('crazygames', errorWith('unfilled'));
+    await empty.p.requestMidgame();
+    expect(empty.p.adsState).toBe('on');
+    const broken = await sdkFacade('crazygames', errorWith('other'));
+    await broken.p.requestMidgame();
+    expect(broken.p.adsState).toBe('unknown');
+  });
+
+  it('keeps an ad blocker found by hasAdblock or by an adblock error', async () => {
+    platformLog();
+    const a = await sdkFacade('crazygames');
+    expect(a.p.adblock).toBe(false);
+    await expect(a.p.hasAdblock()).resolves.toBe(true);
+    expect(a.p.adblock).toBe(true);
+    const b = await sdkFacade('crazygames', errorWith('adblock'));
+    b.raw.ad.hasAdblock = async () => false;
+    await b.p.hasAdblock();
+    expect(b.p.adblock).toBe(false);
+    await b.p.requestRewarded();
+    expect(b.p.adblock).toBe(true);
+  });
+
+  it('?mockAdFail=adsDisabled plays a Basic Launch on the mock', async () => {
+    vi.useFakeTimers();
+    platformLog();
+    stubLocation('http://127.0.0.1:4970/?mockAdFail=adsDisabled');
+    const p = new PlatformFacade();
+    const mid = p.requestMidgame();
+    await vi.advanceTimersByTimeAsync(500);
+    await expect(mid).resolves.toBe('skipped');
+    expect(p.adsState).toBe('off');
+  });
+
+  it('tells the UI it is busy from the ask until the ad has ended, either way', async () => {
+    platformLog();
+    for (const script of [finishAfter(5), errorWith('unfilled'), errorWith('other', true)]) {
+      const f = await sdkFacade('crazygames', script);
+      const seen: boolean[] = [];
+      f.p.onAdBusy((b) => seen.push(b));
+      const r = f.p.requestRewarded();
+      expect(seen).toEqual([true]);
+      expect(f.p.adBusy).toBe(true);
+      await r;
+      expect(seen).toEqual([true, false]);
+      expect(f.p.adBusy).toBe(false);
+    }
+  });
+
+  it('sends the completion percentage whole, clamped and forward only, the first of a session as it is', async () => {
+    const log = platformLog();
+    const f = await sdkFacade('crazygames');
+    const sent: number[] = [];
+    (f.raw.game as Record<string, unknown>).reportGameCompletedPercentage = (n: number) => sent.push(n);
+    f.p.reportCompletion(12.7);
+    f.p.reportCompletion(12.2);
+    f.p.reportCompletion(11);
+    f.p.reportCompletion(40);
+    f.p.reportCompletion(140);
+    f.p.reportCompletion(Number.NaN);
+    expect(sent).toEqual([12, 40, 100]);
+    // An SDK build without the call: logged, never thrown.
+    const old = await sdkFacade('crazygames');
+    expect(() => old.p.reportCompletion(5)).not.toThrow();
+    expect(log.lines()).toContain('reportGameCompletedPercentage 5 failed: not in this SDK build');
   });
 });

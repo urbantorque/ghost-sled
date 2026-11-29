@@ -35,6 +35,8 @@ export interface Backend {
   gameplayStart(): void;
   gameplayStop(): void;
   happytime(): void;
+  /** Round 10: SDK.game.reportGameCompletedPercentage, 0 to 100 (the facade rounds, clamps and keeps it forward). */
+  reportCompletion(percent: number): void;
   requestAd(type: AdType): Promise<AdOutcome>;
   hasAdblock(): Promise<boolean>;
   inviteLink(params: Record<string, string>): string;

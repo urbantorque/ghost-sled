@@ -3,7 +3,10 @@ import { resultsCues } from '../audio/cues';
 import { AudioEngine, AudioFrame, type UiSound } from '../audio/engine';
 import { ghostName } from '../bot/names';
 import { getPlatform, Platform } from '../platform/platform';
-import { AdPacing } from '../platform/pacing';
+import { AdDesk } from '../platform/ads';
+import { completionPercent, happyFor } from '../platform/progress';
+import { adWait, adWaitPlaying } from '../ui/adui';
+import { tr as trAd } from '../ui/deck/platform';
 import { World, detailOf, qualityFor, Tier } from '../render/world';
 import { TIERS } from '../render/postfx/tiers';
 import { ChaosEvent, ChaosRoll, EVENTS, MOODS, Mood, eventInfo, moodInfo, rollChaos } from '../sim/chaos';
@@ -198,7 +201,8 @@ export class App {
       },
     ));
   }
-  private pacing = new AdPacing();
+  /** Round 10 (the cg lane): which offer a results screen shows and when Run Again plays a midgame (ads.ts). */
+  private readonly ads = new AdDesk(getPlatform());
   private tiers: TierController;
   /** Round 10 (the smooth lane): the drawing buffer's scale, holding the frame time inside the tier (quality.ts). */
   private readonly scaler = new ResolutionScaler();
@@ -371,7 +375,6 @@ export class App {
   private crashTicks = 0;
   /** This run's stats that beat the lifetime record, noted before persistRun raises it. */
   private recordsThisRun = new Set<'bestCombo' | 'maxAir'>();
-  private adblock = false;
   /** Recent frame times in ms, for play-test scripts and the ?fps overlay. */
   readonly frameTimes: number[] = [];
   private fpsEl: HTMLElement | null = null;
@@ -496,6 +499,8 @@ export class App {
     this.ui.setLoading(0.2);
     // First frame immediately: the title scene renders while the SDK loads.
     requestAnimationFrame((t) => this.frame(t));
+    // (Round 10: loading starts now; the platform holds it and the SDK hears it the moment init settles.)
+    this.platform.loadingStart();
     this.enterTitle();
     // (Round 10, the load lane: what the first script leaves out comes once the first frame is up, a piece per idle
     // moment, later.ts: what a Ride needs, then the sound engine (so a tap only resumes it), the other mountains' records.)
@@ -506,8 +511,9 @@ export class App {
     later(() => this.loadPhoto());
     openLater();
     await this.platform.init();
-    this.platform.loadingStart();
     this.save.rebind(this.platform.storage);
+    // (Round 10: the share of the game done, sent at start as the SDK asks, from the save the platform holds.)
+    this.platform.reportCompletion(completionPercent(this.save.data));
     // (Round 9, dev server only: `?debug&gifts=<n>` sets the wallet once the platform's save is read, so the owner's
     // play route can buy and fit in the garage on a fixture. The release compiles this away.)
     if (import.meta.env.DEV && DEV.has('gifts')) this.save.data.gifts = Math.max(0, Math.floor(Number(DEV.get('gifts')) || 0));
@@ -518,7 +524,8 @@ export class App {
     const user = await this.platform.getUser().catch(() => null);
     if (user?.username && this.save.data.runs === 0) this.save.data.name = user.username.slice(0, 16);
     this.readChallenge();
-    this.adblock = await this.platform.hasAdblock().catch(() => false);
+    // (Round 10: the platform keeps the answer; ads.ts reads it for the results' offer or its notice.)
+    await this.platform.hasAdblock().catch(() => false);
     this.ui.setLoading(null);
     this.platform.loadingStop();
     this.refreshTitle();
@@ -788,10 +795,12 @@ export class App {
 
   private wireInput(): void {
     // The pad: the menus get the first turn at its presses, and the glyphs on screen follow the last input used.
-    this.input.onPadMenu((p) => this.ui.padMenu(p));
+    // (Round 10: while an ad is asked for or plays, nothing a press does reaches the game or the menus: ads.ts.)
+    this.input.onPadMenu((p) => (this.ads.busy ? true : this.ui.padMenu(p)));
     this.input.onMode((m) => this.ui.inputModeChanged(m));
     this.input.onPress((source, code) => {
       this.audio.unlock();
+      if (this.ads.busy) return;
       if (this.ui.modal && this.phase !== 'results') return;
       // On the title and the results only Space (Enter below) and a click or tap start a run: Shift is
       // an action key in a run, and Shift+Tab there only moves focus.
@@ -804,8 +813,9 @@ export class App {
     window.addEventListener('keydown', (e) => {
       this.audio.unlock();
       if (e.code === 'KeyP' && (this.phase === 'run' || this.paused)) this.setPaused(!this.paused);
-      // Riding home: Escape (or P) goes straight back to the card.
-      if ((e.code === 'Escape' || e.code === 'KeyP') && this.phase === 'home') this.endHome();
+      // Riding home: Backspace, P (or Escape) goes straight back to the card. (Round 10: Backspace too, so nothing
+      // needs Escape, which leaves fullscreen first on CrazyGames.)
+      if ((e.code === 'Escape' || e.code === 'KeyP' || e.code === 'Backspace') && this.phase === 'home') this.endHome();
       if ((e.code === 'Enter' || e.code === 'NumpadEnter') && !e.repeat) {
         if (this.phase === 'title' && !this.ui.modal) this.ride();
         else if (this.phase === 'results') this.runAgain();
@@ -830,6 +840,12 @@ export class App {
     this.platform.onAdPlaying((playing) => {
       this.adPlaying = playing;
       this.audio.setMuted('ad', playing);
+      this.input.releaseAll();
+      adWaitPlaying(playing);
+    });
+    // (Round 10: the UI is blocked from the moment an ad is asked for until it ends, either way.)
+    this.platform.onAdBusy((busy) => {
+      adWait(busy);
       this.input.releaseAll();
     });
     this.platform.onSettingsChange((s) => this.audio.setMuted('sdk', s.muteAudio));
@@ -2368,6 +2384,8 @@ export class App {
 
   private runAgain(): void {
     if (this.phase !== 'results' && this.phase !== 'crashed') return;
+    // (Round 10: a second press while an ad is asked for or plays does nothing; the first press starts the run after.)
+    if (this.ads.busy) return;
     // (Round 10: a tier change between runs compiles behind the results card first, world.warm.)
     if (this.world.warming) {
       void this.world.whenWarm().then(() => this.runAgain());
@@ -2386,7 +2404,7 @@ export class App {
     // its results; a crash beat skipped into Run Again ends it where it fell, settled as its results would.)
     if (this.night) {
       this.endNightRun();
-      this.pacing.runEnded();
+      this.ads.runEnded();
       this.night = null;
       if (this.newNight()) {
         this.startRun();
@@ -2394,19 +2412,20 @@ export class App {
       }
     }
     this.followAgain();
-    this.pacing.runEnded();
-    if (this.platform.adsAvailable && this.pacing.shouldShowMidgame(Date.now())) {
+    this.ads.runEnded();
+    // (Round 10: a midgame only here, between runs, at most every 3 minutes, and never after a screen that offered a
+    // revive: ads.ts. The UI is blocked until it ends, either way.)
+    const ad = this.ads.between();
+    if (ad) {
       this.hideResults();
-      void this.platform.requestMidgame().then((r) => {
-        if (r === 'shown') this.pacing.adShown(Date.now());
-        this.startRun();
-      });
+      void ad.then(() => this.startRun());
       return;
     }
     this.startRun();
   }
 
   private home(): void {
+    if (this.ads.busy) return;
     this.finalizeRun();
     this.platform.gameplayStop();
     this.enterTitle();
@@ -2429,19 +2448,18 @@ export class App {
   }
 
   private revive(): void {
-    if (!this.run || this.reviveUsed || !this.run.crashed) return;
+    if (!this.run || this.reviveUsed || !this.run.crashed || this.ads.busy) return;
     this.reviveUsed = true;
-    void this.platform.requestRewarded().then((ok) => {
+    void this.ads.rewarded().then((ok) => {
       if (!ok || !this.run) {
         // The revive is spent either way (one per run), so say so.
-        this.ui.toast('No ad available, so no revive this run', 'info');
+        this.ui.toast(trAd('platform.toast.noAd'), 'info');
         if (this.results) {
           this.results.canRevive = false;
           this.ui.updateResults(this.results);
         }
         return;
       }
-      this.pacing.adShown(Date.now());
       this.hideResults();
       // What the first results card already showed Done is not news again mid-run.
       for (const id of this.missionsSettled) this.missionsPopped.add(id);
@@ -2461,15 +2479,18 @@ export class App {
   }
 
   private doubleGifts(): void {
-    if (!this.results || this.doubled || !this.run) return;
-    void this.platform.requestRewarded().then((ok) => {
+    if (!this.results || this.doubled || !this.run || this.ads.busy) return;
+    void this.ads.rewarded().then((ok) => {
       if (!ok || !this.results || !this.run) {
-        this.ui.toast('No ad available. Try again in a moment.', 'info');
-        // Re-arm the offer: its button waits on "Loading…" until the results are updated.
-        if (this.results) this.ui.updateResults(this.results);
+        this.ui.toast(trAd('platform.toast.noAd'), 'info');
+        // (Round 10: no second ask from the same screen. The offer turns to "No Ad Ready" and comes back on the next
+        // results, as CrazyGames asks: hide the offer while no ad is there.)
+        if (this.results) {
+          this.results.canDouble = false;
+          this.ui.updateResults(this.results);
+        }
         return;
       }
-      this.pacing.adShown(Date.now());
       this.doubled = true;
       const bonus = runPay(this.run.sim) + this.passBonus;
       this.save.data.gifts += bonus;
@@ -3220,9 +3241,8 @@ export class App {
     const run = this.run;
     const at = this.bestAtStart;
     const best = settleBest(d, key, at, { score, distance: sim.distance, time: this.youStanding(sim).time, splits: sim.stageTicks.map((t) => t / 60), record: () => recordToString(run.toRecord(d.name)) });
-    // (Once a run, and only for a best there was one to beat: a first record is no news.)
-    const beatOld = (best.newTop && topScore(at) > 0) || (best.newTime && at?.time !== undefined);
-    if (beatOld && !this.newBestThisRun && !this.newBestTime) this.platform.happytime();
+    // (Round 10: a best alone no longer sends happytime, which a new player's early runs did almost every time; the
+    // results send it for a real achievement: progress.ts happyFor.)
     if (best.newTop) this.newBestThisRun = true;
     if (best.newTime) this.newBestTime = true;
     // (Spread, so fields a later build adds to the daily record survive this write.)
@@ -3370,6 +3390,8 @@ export class App {
     // settle that beat the rider keeps the news. A rider who falls pays once; the eleventh opens
     // Lanternfall, which is the card's unlock.
     let twelve: ResultsModel['twelve'] = null;
+    // (Round 10: a rider beaten or the crown on this settle, for happytime below.)
+    let duelWon = false;
     if (this.duel) {
       const t = (d.twelve = readTwelve(d.twelve));
       const standings = new Map<string, Standing>();
@@ -3379,6 +3401,7 @@ export class App {
       const won = this.twelveOutcome?.fell || this.twelveOutcome?.crowned;
       const kept = (this.twelveOutcome = won ? this.twelveOutcome! : o);
       const pay = o.fell ? DUEL_GIFTS : o.crowned ? CROWN_GIFTS : 0;
+      duelWon = pay > 0;
       if (pay) {
         d.gifts += pay;
         d.lifetimeGifts += pay;
@@ -3427,6 +3450,9 @@ export class App {
       }
     }
     this.save.flush();
+    // (Round 10: the site's celebration for a real achievement only, and the share of the game done: progress.ts.)
+    if (happyFor({ opened: unlockedMountains.length, duelWon, ladderTop: climb?.topNow === true })) this.platform.happytime();
+    this.platform.reportCompletion(completionPercent(d));
     // The race is decided by time, then distance (standing.ts): each ghost carries its whole run (the
     // replay worker reports it), and the Passed stamps are exactly the overtakes counted this run.
     const ghosts = this.ghosts.tracks
@@ -3465,6 +3491,8 @@ export class App {
     // The duel that rides next on this mountain names Run Again: a rematch with the rider who held you
     // off, or the next of The Twelve when their home is this ground too.
     const duelNext = friendLabel?.beaten === false ? null : this.duelHere();
+    // (Round 10, the cg lane: the one ad offer this screen shows, if any, or the ad blocker's line in its place: ads.ts.)
+    const offer = this.ads.offers({ runs: d.runs, bought: d.lifetimeGifts > d.gifts, gifts: runPay(sim) + this.passBonus, wreck: sim.s.crashed, distance: sim.distance, reviveUsed: this.reviveUsed, doubled: this.doubled });
     const duelLabel = !duelNext
       ? null
       : duelNext.kind === 'final'
@@ -3504,9 +3532,10 @@ export class App {
       records: [...this.recordsThisRun],
       mountain: this.mountain.name,
       mood: moodInfo(this.chaos.mood).name,
-      canRevive: sim.s.crashed && !this.reviveUsed && this.platform.adsAvailable && !this.adblock && sim.distance > 120,
-      canDouble: this.platform.adsAvailable && !this.adblock && runPay(sim) + this.passBonus > 0,
+      canRevive: offer.offer === 'revive',
+      canDouble: offer.offer === 'double',
       doubled: false,
+      adblockNote: offer.adblock,
       canChallenge: sim.score > 0,
       unlocked,
       unlockedMountains,
@@ -3533,7 +3562,7 @@ export class App {
       // the finishing place (results.ts, only when it was better).
       rankAtCrash: this.rankAtCrash,
       runAgainLabel: this.againLabel(duelLabel ?? runAgainLabel(friendLabel, grudgeNext, friendLabel?.beaten === false || grudgeNext ? null : this.promiseNext(you, key, climb?.spot ?? null)), spineOut.primary, friendLabel?.beaten === false, spineOut.lostTo, key),
-      spine: sim.s.crashed && !this.reviveUsed && this.platform.adsAvailable && !this.adblock && sim.distance > 120 ? { ...spineOut.view, swap: null } : spineOut.view,
+      spine: offer.offer === 'revive' ? { ...spineOut.view, swap: null } : spineOut.view,
       twelve,
       nextUnlock: unlocked.length ? null : nextUnlock(d),
       sendItBack: this.friendBeaten(sim),

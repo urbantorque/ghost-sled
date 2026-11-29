@@ -11,7 +11,7 @@ import './photo.css';
 //
 //   mouse    drag turns round the rider, a right or middle drag (or Shift with a drag) moves across, the wheel moves in
 //   keys     arrows or WASD turn, with Shift they move across, + and - move in, [ and ] the lens, , and . the tilt,
-//            G the grid, Enter saves, Escape (or P) goes back
+//            G the grid, Enter saves, Backspace (or P, or Escape) goes back
 //   pad      the left stick turns, the right stick moves, the triggers move in and out, the bumpers set the lens, the
 //            d-pad tilts, A saves, Y the grid, X hides the bar, B goes back
 //   touch    one finger turns, two move across and pinch in and out, a tap puts the bar away and brings it back
@@ -179,7 +179,8 @@ export class PhotoMode {
     this.focusBtn?.setAttribute('aria-pressed', 'false');
     const reset = rankBtn(ctx, 'quiet', 'First Frame', { icon: 'reset', fk: 'ph-reset', sound: 'back', onClick: () => this.reset() });
     const back = rankBtn(ctx, 'quiet', 'Done', { icon: 'back', sound: 'back', fk: 'ph-back', cls: 'gs-ph-back', onClick: () => this.leave() });
-    back.setAttribute('aria-keyshortcuts', 'Escape');
+    // (Round 10: Backspace is the key taught; Escape leaves CrazyGames' fullscreen first, so it is only an extra.)
+    back.setAttribute('aria-keyshortcuts', 'Backspace');
     const save = rankBtn(ctx, 'primary', 'Save Photo', { icon: 'camera', sound: 'confirm', fk: 'ph-save', onClick: () => void this.save(false) });
     save.setAttribute('aria-keyshortcuts', 'Enter');
     const card = opts.card ? rankBtn(ctx, 'secondary', 'With Run Card', { icon: 'flag', sound: 'confirm', fk: 'ph-card', aria: 'With Run Card: save the photo with the mountain, the time, the place and your name', onClick: () => void this.save(true) }) : null;
@@ -235,7 +236,7 @@ export class PhotoMode {
     const list = h('ul', 'gs-ph-help-list');
     if (mode === 'touch') list.append(row(h('b', '', 'One finger'), ' turns'), row(h('b', '', 'Two'), ' move and pinch'), row(h('b', '', 'A tap'), ' hides this'));
     else if (mode === 'gamepad') list.append(row(h('b', '', 'Left stick'), ' turns'), row(h('b', '', 'Right stick'), ' moves'), row(h('b', '', 'Triggers'), ' zoom'), row(padBtn('A'), ' saves'), row(padBtn('B'), ' done'));
-    else list.append(row(h('b', '', 'Drag'), ' turns'), row(h('b', '', 'Right-drag'), ' moves'), row(h('b', '', 'Wheel'), ' zooms'), row(kbd('Enter'), ' saves'), row(kbd('Esc'), ' done'));
+    else list.append(row(h('b', '', 'Drag'), ' turns'), row(h('b', '', 'Right-drag'), ' moves'), row(h('b', '', 'Wheel'), ' zooms'), row(kbd('Enter'), ' saves'), row(kbd('Backspace'), ' done'));
     return list;
   }
 
