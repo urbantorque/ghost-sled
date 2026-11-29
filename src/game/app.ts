@@ -806,6 +806,7 @@ export class App {
     this.input.onPadMenu((p) => (this.ads.busy ? true : this.ui.padMenu(p)));
     this.input.onMode((m) => this.ui.inputModeChanged(m));
     this.input.onPress((source, code) => {
+      this.askRide();
       this.audio.unlock();
       if (this.ads.busy) return;
       if (this.ui.modal && this.phase !== 'results') return;
@@ -818,6 +819,7 @@ export class App {
       else if (this.phase === 'results' && performance.now() - this.crashTime > 700) this.runAgain();
     });
     window.addEventListener('keydown', (e) => {
+      this.askRide();
       this.audio.unlock();
       if (e.code === 'KeyP' && (this.phase === 'run' || this.paused)) this.setPaused(!this.paused);
       // Riding home: Backspace, P (or Escape) goes straight back to the card. (Round 10: Backspace too, so nothing
@@ -828,7 +830,16 @@ export class App {
         else if (this.phase === 'results') this.runAgain();
       }
     });
-    window.addEventListener('pointerdown', () => this.audio.unlock(), { capture: true });
+    // (Round 10, the load2 lane: a press on the title asks for what a Ride waits for before the sound's first unlock,
+    // which opens the audio device in the same gesture, so the fetches run while it opens: askRide.)
+    window.addEventListener(
+      'pointerdown',
+      () => {
+        this.askRide();
+        this.audio.unlock();
+      },
+      { capture: true },
+    );
     document.addEventListener('visibilitychange', () => {
       const hidden = document.hidden;
       this.audio.setMuted('hidden', hidden);
@@ -1696,6 +1707,17 @@ export class App {
   }
 
   // ------------------------------------------------------------------ runs
+
+  /** Round 10 (the load2 lane): a press or a key on the title asks at once for what a Ride waits for (the mountain's
+   *  records, the director, the run's worlds, the run's UI and the sheets), which the idle queue asks for anyway, so a
+   *  Ride in the first moment finds them on their way. Costs nothing once they are in. */
+  private askRide(): void {
+    if (this.phase !== 'title' || (this.dir && this.runWorlds && this.ui.runReady && poolReady(this.mountain.id))) return;
+    void loadPool(this.mountain.id);
+    void this.loadDirector();
+    void this.loadRunWorlds();
+    void this.ui.loadRun();
+  }
 
   private ride(): void {
     if (this.phase !== 'title' || this.rivalsComing()) return;
