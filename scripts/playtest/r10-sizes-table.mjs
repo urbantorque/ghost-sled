@@ -47,11 +47,13 @@ for (const form of ORDER) {
       const f = {
         cut: (a.cut || []).map((x) => short(x[0])),
         overlap: [...(a.overlaps || []).map((x) => `${short(x[0], 18)} / ${short(x[1], 18)}`), ...(a.ctlOverText || []).map((x) => `${short(x[0], 18)} over "${short(x[1], 18)}"`), ...(a.logoHits || []).map((x) => `${short(x[0], 18)} over the logo`)],
-        spill: (a.spills || []).map((x) => `${short(x[0], 20)} (${x[2]} px out of ${x[1]})`),
+        // (The touch lantern's word stands under its round button by design: ART.md 10, the hud lane.)
+        spill: (a.spills || []).filter((x) => x[1] !== 'gs-lantern').map((x) => `${short(x[0], 20)} (${x[2]} px out of ${x[1]})`),
         small: [...new Set((a.small || []).map((x) => `${short(x[0], 18)} ${x[1]}`))],
         targets: touch ? (a.smallTargets || []).map((x) => `${short(x[0], 18)} ${x[1]}x${x[2]}`) : [],
         crossing: (a.ctlOverlaps || []).map((x) => `${short(x[0], 16)} / ${short(x[1], 16)}`),
-        edge: touch ? (a.nearEdge || []).filter((x) => Math.min(...x.slice(1)) < 8).map((x) => `${short(x[0], 16)} ${Math.min(...x.slice(1))} px`) : [],
+        // (A control half under a scroller's fold at the sheet's foot is the fold, not a control at the edge.)
+        edge: touch ? (a.controls || []).filter((x) => x.inView && x.kept >= 0.97 && x.gaps && Math.min(...x.gaps) < 8).map((x) => `${short(x.name || x.fk, 16)} ${Math.min(...x.gaps)} px`) : [],
         primary: (a.primary || []).some((p) => p.inView === false) ? ['out of view'] : [],
       };
       const n = Object.values(f).reduce((s, v) => s + v.length, 0);

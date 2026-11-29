@@ -176,7 +176,8 @@
   bottom: var(--sb);
   display: grid;
   gap: var(--sp-3);
-  width: clamp(320px, 33vw, 440px);
+  /* (Round 10, the sizes lane: 35vw, not 33: at 1080x607 a half of 356 px left the offer 3 px to spare.) */
+  width: clamp(320px, 35vw, 440px);
   /* (No word alone on a last line: round 10, the sizes lane.) */
   text-wrap: pretty;
 }
@@ -594,8 +595,10 @@
     font-size: var(--fs-l);
   }
 
+  /* (380 px, not 360: two equal buttons a row, and the offer's glyph, its Ad tag and "Double Gifts" had 3 px to spare in
+     a half of 360. Round 10, the sizes lane.) */
   .gs9-col {
-    width: min(360px, 44vw);
+    width: min(380px, 46vw);
     gap: var(--sp-2);
   }
 

@@ -71,7 +71,9 @@ async (page) => {
       for (let e = el.parentElement; e && e !== document.body; e = e.parentElement) {
         const cs = getComputedStyle(e);
         if (cs.overflowX === 'visible' && cs.overflowY === 'visible') continue;
-        if (hard && /(auto|scroll)/.test(cs.overflowX + cs.overflowY)) continue;
+        // (This lane: a scroller is where a hard clip ends. What lies past its edge is its fold, a row or a tile to
+        // scroll to, even where a sheet round the scroller hides it too: the phone garage's third tile, by design.)
+        if (hard && /(auto|scroll)/.test(cs.overflowX + cs.overflowY)) break;
         const b = e.getBoundingClientRect();
         if (cs.overflowX !== 'visible') { x0 = Math.max(x0, b.left); x1 = Math.min(x1, b.right); }
         if (cs.overflowY !== 'visible') { y0 = Math.max(y0, b.top); y1 = Math.min(y1, b.bottom); }
@@ -277,14 +279,14 @@ async (page) => {
   // ------------------------------------------------------------ helpers
   const phase = (p, t = 90000) => page.waitForFunction((p) => window.__gs && window.__gs.phase === p, p, { timeout: t, polling: 50 }).then(() => true).catch(() => false);
   const shoot = async (name) => {
-    const file = `${c.tag}-${c.stage}-${name}.png`;
+    const file = `${c.tag}-${c.stage}${c.safe ? '-safe' : ''}-${name}.png`;
     await page.screenshot({ path: c.out + file }).catch((e) => errors.push('shot ' + name + ': ' + String(e).slice(0, 120)));
     return file;
   };
   const audit = async (name) => {
     const file = await shoot(name);
     const a = await page.evaluate(AUDIT, !!c.touch).catch((e) => ({ error: String(e).slice(0, 200) }));
-    report.screens[`${c.stage}-${name}`] = { file, ...a };
+    report.screens[`${c.stage}${c.safe ? '-safe' : ''}-${name}`] = { file, ...a };
     return a;
   };
   const sig = () => page.evaluate(SIG).catch(() => 'error');
