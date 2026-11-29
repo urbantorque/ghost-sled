@@ -229,7 +229,36 @@ The machine's load just before each visit is in brackets.
   lab now shows the GPU process compiles programs side by side, and the warm's own programs are asked for first and
   done before any Ride.
 
-## 7. The suite
+## 8. The look
+
+- **What can change a picture, by construction:** the noises' hashes side by side. Each lane takes the same steps as
+  before, but a dot product becomes multiply-adds, so a hash can differ in its last bits, and a value noise by a few
+  thousandths at most. Everything else here changes when a program is compiled or deleted, not what it draws: the
+  stand-in's normal, the bake's twin (its shadow is never drawn, and the sky reads no shadow), the order, the first
+  uses, the holds, the preheat, the deferred deletes. three's log checks only read logs.
+- **Stills at an equal page time** (`stills.js` with `at: 40`: the page on a virtual clock from its first script,
+  frames stepped until the world's compile is done, on to 40 s of that clock, then Ride; `stills-pair.sh`, the base
+  on 4911 and this lane on 4912). Both builds shoot the same ticks (625, 2,891 and 7,324 on Pinecrest at High), so the
+  sim is the same. The pictures are not the same to the bit, and not between two runs of the same build either: the
+  base against itself is 23 to 26 dB PSNR, the base against this lane 17 to 23 dB. The rider's gestures, the ghosts'
+  places on the screen and the lens's sway differ run to run (the idle queue and the ghost worker run in real time
+  while the clock waits). So PSNR cannot say the look held, and the blind pairs are the test.
+
+- **The blind pairs** (`blind-pairs.mjs`, ten of the fifteen stills, the new frame on a seeded side, the key kept
+  apart in `shots/r10/smooth2/keys/`): Pinecrest at High, Medium and Low, the Old Run and Gablefall at High, at 300,
+  1,200 and 2,400 m. A fresh critic (opus, extra effort) was told only that the two frames of a pair are the same
+  moment rendered twice and that pose, ghosts, framing and particles may differ for other reasons, and asked to judge
+  the rendering. **Verdict: no rendering difference in 9 of 10** ("same"; it also measured tile by tile: fine detail
+  0.994 to 1.002 between the two, colour within 0.5/255). In the tenth (Pinecrest, Low, 300 m) it picked the old
+  frame, at low confidence, for one thing: two far pines on the crest that the new frame did not draw. **The critic
+  picked the old in 1 of 10: the bar (1 of 3 at most) holds.**
+- **The pines, explained:** something filled after the warm (here a Low far forest's pieces) now sits out until its
+  program is compiled (`holdUnready`, with the warm leaving shapes not made yet to it), where the base drew it at once
+  and waited on the driver in that frame. In play that is a pop-in of a fraction of a second on a cold cache in place of
+  a hitch. The stills step a virtual clock fast while the compile runs in real time, so there the wait spans many
+  frames, and the frame at 300 m caught it.
+
+## 9. The suite
 
 - `npx vitest run --maxWorkers=3` in the heavy slot at 96544cb's code: 123 files, 2,206 passed and the 6 expected to
   fail (`shots/r10/smooth2/vitest1.txt`). `npx tsc --noEmit -p .` clean.
