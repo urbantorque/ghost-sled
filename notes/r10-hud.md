@@ -26,7 +26,7 @@ with the owner's word (DECISIONS 413: the score shows for 2 s after a combo pays
 | --- | --- | --- | --- | --- |
 | The score | under the time | a combo pays into it, or a mid-run new best (gold-white) | 2 s | "15,942 points" |
 | The line to the finish | under the time, an ink chip with the flag | the last 300 m, in 10 m steps | the line | "120 m to the line" |
-| The race pill | top centre | a rider within 10 m, a race to a line of light, or the last 300 m | 2 s after none holds | "Juno Vale 3 m ahead" |
+| The race pill | top centre | a rider within 10 m, a race to a line of light, or the last 300 m | 2 s after none holds | "Juno Vale 3 m ahead", "Old Wren 10 m behind you" |
 | The race line | under the pill | a race to a line of light runs | it is decided | "Beat Juno in 140 m" and a bar |
 | The combo | under the pill | 3 moves, or 1,500 at stake | it pays or is lost | "×3 3,291 points", "Don't fall" (amber) on the fuse |
 | One callout line | under the combo or the pill | a pass, a landing, a trick, a fall, a combo paid | about 1.2 s (a paid combo 1.75 s; a repeat folded in never keeps it past 1.8 s) | "You passed Old Wren", "Good landing", "Combo +4,296", "2 falls left" |
@@ -160,7 +160,7 @@ bank's chip slams...":
 - **Everything else comes when it matters and goes.** The score under the time for 2 s after a combo pays into it; the
   line to the finish, an ink chip with the flag, in the last 300 m; the race pill at top centre while a rider is within
   10 m, a race to a line of light is on, or in the last 300 m, and 2 s after (its gap a number and a word, "6 m ahead",
-  "6 m behind"); the combo once it is worth keeping (3 moves or 1,500 at stake: "×3 3,291 points" over its clock, "Don't
+  "6 m behind you"); the combo once it is worth keeping (3 moves or 1,500 at stake: "×3 3,291 points" over its clock, "Don't
   fall" in amber while a big one's clock runs out). A place change is an arrow and a count beside the place.
 - **One callout line** under the pill or the combo, four words or fewer, one size and one style (italic 900 with the
   ink halo; a minor line a step quieter; a loss on an ink pill), gone within 2 s: a pass ("You passed Old Wren"), a

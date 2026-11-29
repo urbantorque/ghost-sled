@@ -27,7 +27,7 @@ export const HUD = {
 
   // ---------------------------------------------------------------- the race pill (a rider within 10 m, a race on, the last 300 m)
   'hud.pill.ahead': 'ahead',
-  'hud.pill.behind': 'behind',
+  'hud.pill.behind': 'behind you',
   'hud.pill.even': 'side by side',
   /** Your own best run is never named by your name (contract C7). */
   'hud.pill.best': 'Your best',
