@@ -181,3 +181,21 @@ and on this laptop's GPU:
 - **Whatever else the profile names.** On the GPU, the dome and the far ranges drawn first (for after smooth2's merge,
   section 7) and Gablefall's far valley drawn first (cut 2). On the CPU, nothing a visible cut would pay for: the frame
   is 4.2 ms of work spread over twenty modules.
+
+## 7. For after the smooth2 lane's merge: the dome and the far ranges after the world
+
+Two lines, in files the smooth2 lane holds, so written here and not made:
+
+- `sky.ts`: `this.dome.renderOrder = -10` becomes a late order (50) on every tier, or on Low alone. The dome already
+  writes its depth at the far plane (`gl_Position = p.xyww`), does not write depth, and three's default depth test is
+  less-or-equal, so drawn after the world it fills only what nothing nearer covered: the same picture. (Its comment
+  "first" holds for nothing on Low: Low has no pass that reads the sky before the world.)
+- `massif.ts`: `this.mesh.renderOrder = -9` becomes 49. The ranges stand at 1.35 to 5 km and write depth, so the world
+  in front of them hides them either way; drawn after it, the depth test turns their hidden fragments away unshaded.
+- **The measure** (A/B in one page, Low, 1x, section 3): with Gullhaven's sea, the scene draw's GPU time fell 18% on
+  Pinecrest and 29% on Gullhaven, 9% on Gablefall; the CPU's draw time did not rise. The dome and ranges alone:
+  `lp-absky-m6` (below). Medium: `lp-abmed-m0` (below). Stills with the trial against the base: `b/stills/trial*`,
+  diffed and judged (below).
+- **Why it matters for Low:** Low's whole frame is 4.9 to 9 ms of this laptop's GPU at 720p, and a cheap device's GPU is
+  several times weaker; there Low is held by its GPU before its CPU, and the resolution scaler then steps the picture
+  down. A fifth less GPU work holds the picture sharper for longer.
