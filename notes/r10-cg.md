@@ -96,7 +96,7 @@ key pressed with the surface open, then the top surface's heading read):
 | The pause card | nothing (it stays paused) | nothing | resumes | Resume |
 | Photo mode, from pause | leaves, to the pause card | the same | leaves | Done |
 | Details, over the results | back to the results | the same | nothing | Back |
-| The ride home as a spirit | (the next capture) | | | none; it ends by itself at the town |
+| The ride home as a spirit (after a wreck, from Details) | ends it, back to the results | the same | the same | none; it ends by itself at the town |
 
 Photo mode's help, read off the page: "Drag turns", "Right-drag moves", "Wheel zooms", "Enter saves", "Backspace done".
 So nothing needs Escape: Backspace does every job Escape does, and P and the on-screen buttons do the rest.
@@ -166,9 +166,9 @@ and no warning in any job.
 | `basic` | mock, `mockAdFail=adsDisabled` | Runs 1 to 3: no offer. Run Again 3: `requestAd midgame`, `adError adsDisabled`, the run started (0.3 s). After it: ads off, no offer on runs 4 to 6 (run 5 a wreck: no Revive), and no ad asked for again |
 | `adblock` | mock, `mockAdFail=adblock` | Every results: no offer, and the line "An ad blocker is on, so ad rewards are off." The game played on. The midgames answered `adblock` at once |
 | `revive` | mock | After the first midgame, run 4 a wreck at 264 m: "AD Revive" alone. Pressed: the ad, then `gameplayStart` and the run went on from the wreck. Its second card: no offer. Its Run Again: no midgame |
-| `fail` | mock, `mockAdFail=1` (an ad starts, then breaks) | Double Gifts pressed: `adStarted`, `adError other`; the wallet did not move; the offer read "No Ad Ready"; the toast said "No ad right now. You keep the gifts from this run." **Fault found:** the next Run Again played a midgame 2 s after that broken rewarded ad. Fixed in 176ee51 (an ad that started counts for the pacing); the job runs again in batch 3 |
+| `fail` | mock, `mockAdFail=1` (an ad starts, then breaks) | Double Gifts pressed: `adStarted`, `adError other`; the wallet did not move; the offer read "No Ad Ready"; the toast said "No ad right now. You keep the gifts from this run." **Fault found:** the next Run Again played a midgame 2 s after that broken rewarded ad. Fixed in 176ee51 (an ad that started counts for the pacing); batch 4 ran it again |
 | `localsdk` | CrazyGames' local SDK (`crazygames-local`) | The same as `double` on the real SDK: its midgame ("A midgame ad would appear here", 5 s), then Double Gifts paid only on `adFinished` (926 to 986) |
-| `session` | CrazyGames' local SDK, fresh save, real time | **Fault found:** a midgame played on Run Again 3, 41 s in. The dev-only clock switch read an absent `?adclock` as 0, so on the dev server the 3 minutes were none. The release never reads the switch. Fixed in 176ee51; the session runs again in batch 3. What did hold: the first finish had no offer; the Watch Cap bought after run 1 (207 to 127 gifts); the body's computed `user-select` is `none` (Chrome has no `-webkit-touch-callout`, so it reads empty there) |
+| `session` | CrazyGames' local SDK, fresh save, real time | **Fault found:** a midgame played on Run Again 3, 41 s in. The dev-only clock switch read an absent `?adclock` as 0, so on the dev server the 3 minutes were none. The release never reads the switch. Fixed in 176ee51; batch 4 ran the session again. What did hold: the first finish had no offer; the Watch Cap bought after run 1 (207 to 127 gifts); the body's computed `user-select` is `none` (Chrome has no `-webkit-touch-callout`, so it reads empty there) |
 | `keys` | local SDK, mid-50 | The table in section 1 |
 
 The SDK's calls, in order, from `localsdk` (seconds from the page's load): `loadingStart` (asked for at 0.7, the SDK
@@ -181,7 +181,40 @@ Frames looked at: the results with "AD Double Gifts" in the row beside Home and 
 (`desk-offers-run4-results.png`); "Gifts Doubled" and "+120 gifts" after it (`desk-offers-run4-double-after.png`); the
 local SDK's midgame overlay over the scene with the results gone (`desk-offers-again3-ad-wait.png`); the ad blocker's
 line under Home and Photo, above Details, quiet and readable (`desk-offers-run5-results.png`). (Batch 2's offers jobs
-shared one frame name; batch 3 names frames by job.)
+shared one frame name; later batches name frames by job.)
+
+### Batch 4 (after 176ee51): the session in real time, the broken ad, the keys, the look at every size
+
+| Job | What happened (script, and frames seen) |
+| --- | --- |
+| `session` (fresh save, real time) | The page was slow to load under the machine's load (other lanes), the SDK script missed its 2.5 s window, and the game fell back to the mock, as built (`init: mock (SDK unavailable)`); the mock in a dev build has ads. Run 1, the first finish: no offer. The Watch Cap bought after it (197 to 117 gifts). Runs 2 to 5: no offer and **no midgame, though 4 runs had ended, until 3 minutes of the session had passed**: Run Again 4 came at 163 s of the page's life and played none; Run Again 5 at 180 s played the first (`requestAd midgame`, `adStarted`, `adFinished`, then `gameplayStart`, the keys and clicks during it doing nothing). Run 6, a wreck right after: "AD Revive" alone; its Run Again: no midgame. Run 7: "AD Double Gifts" (Revive once a session). The next midgame: 185 s after the last ad finished. No error, no warning |
+| `fail` (mock, an ad starts then breaks) | The broken rewarded ad: no pay, "No Ad Ready", the toast. The next Run Again 2.4 s later: **no midgame** (before 176ee51 it played one) |
+| `keys` (local SDK, mid-50) | As in section 1, and now the ride home: Backspace, P and Escape each ended it, back to the results |
+| `look` (mock with the ad 1.5 s late; 1280x720, 907x510, 1920x1080 on a desk, 800x450 touch, the phone) | Frames below and the critic |
+
+**The frames, seen.** The offer, "[video] AD Double Gifts", stands in the row under Run Again at every size, 44 px tall,
+the same rank as Photo and Details, its words whole (`desk-look-<size>-offer-results.png`, `cg800-look-800x450-…`,
+`phone-look-390x844-…`). The ad blocker's line stands where it would have been, above Details. At 907x510 and on the
+phone, while a rewarded ad was asked for, the wait's pill sat on Home and Photo, where the pressed offer already said
+"Loading…": fixed in b231b7a (the pill shows only when nothing on screen says it).
+
+**The critic** (a fresh Opus critic at extra effort, given ART.md 10's rules, CrazyGames' ad rules and ten frames, asked
+to judge the offer, its state after the ad, the ad blocker's line and the wait): the offer 8 of 10 (clearly an ad and
+optional, the same rank as its neighbours, 44 px at every size), after the ad 7, the ad blocker's line 7, the wait 6.
+Its faults, worst first, and what I did:
+
+1. The wait's runner track was 1.6:1 and showed no runner in the frame, so a slow fetch looked hung. The wait now sits
+   mid-screen over an ink wash, with a hairline and a brighter track (167b546).
+2. The ad blocker's line was about 3.9:1 on a warm scene at 800x450 (scene text with no panel). It now wears the game's
+   ink halo (ART.md 10's rule for scene text) at weight 800 (167b546).
+3. The "Ad" tag was 11 to 12 px with a 2:1 ring, the weakest-drawn thing in the button. Now 12 px or more with the
+   secondary edge's ring (167b546).
+4. "Gifts Doubled" read as greyed out, not as a reward. Now full strength, its check in marigold, the gifts' colour
+   (167b546).
+5. The row reflows when the offer's label changes, and the 2 by 2 grid's splits do not line up at 907, 800, 1920 and the
+   phone, with the offer the widest secondary. Left to the first lane, which owns the results' layout.
+6. On the phone the bottom row ends about 13 CSS px above the screen's edge: the home indicator on an iPhone. For the
+   sizes lane, and a real iPhone.
 
 ## 4. What only CrazyGames' QA tool or a real device can check
 
