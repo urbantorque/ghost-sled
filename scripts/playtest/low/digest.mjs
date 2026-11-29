@@ -135,6 +135,12 @@ if (got.lp) {
       for (const [k, n, ms, tr] of r.v.draws.slice(0, NDRAWS)) say(`| ${k} | ${n} | ${ms} | ${tr} |`);
       const tot = r.v.draws.reduce((s, d) => s + d[2], 0);
       say(`| (all ${r.v.draws.length} kinds listed) | ${r.v.draws.reduce((s, d) => s + d[1], 0).toFixed(1)} | ${tot.toFixed(2)} | |`);
+      if (r.v.gpu) {
+        say(`\nGPU time a frame (timer queries round each draw; ${r.v.gpu.frames} frames, ${r.v.gpu.lost} lost to disjoint, ${r.v.gpu.pending} unread): **${r.v.gpu.msPerFrame} ms**`);
+        say('\n| drawn | n | GPU ms |');
+        say('|---|---|---|');
+        for (const [k, n, ms] of r.v.gpu.draws.slice(0, NDRAWS)) say(`| ${k} | ${n} | ${ms} |`);
+      }
       if (r.v.glPerFrame) say(`\nWebGL's slow calls a frame (ms): ${JSON.stringify(r.v.glPerFrame)}`);
       if (r.v.census) say(`\nThe scene graph: ${r.v.census.all} objects, ${r.v.census.visible} visible, ${r.v.census.drawable} drawable visible, ${r.v.census.matrixAuto} with matrixAutoUpdate; drawable by system ${JSON.stringify(r.v.census.bySys)}`);
       if (r.v.scaleSteps && r.v.scaleSteps.length) say(`\nScaler steps: ${r.v.scaleSteps.map((x) => `${x.k} at ${x.z} m (${x.ms} ms; frames ${x.around.join(' ')})`).join('; ')}`);

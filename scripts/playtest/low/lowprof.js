@@ -190,12 +190,51 @@ async (page) => {
         const u = m.uniforms ? Object.keys(m.uniforms).length : 0;
         return `${sys || '?'}/${o.name || o.type}|${m.name || m.type}${u ? `[${u}u]` : ''}${m.transparent ? ' t' : ''}`;
       };
+      // (With `gpu`, each draw also inside a GPU timer query (EXT_disjoint_timer_query_webgl2), read back a few frames
+      // later: the GPU's own time by thing drawn. Meaningful at 1x, where the CPU throttle does not stretch the frame.)
+      const g = r.getContext();
+      const tq = cfg.gpu ? g.getExtension('EXT_disjoint_timer_query_webgl2') : null;
+      const pending = [];
+      const gpuDraws = new Map();
+      let gpuFrames = 0;
+      let gpuLost = 0;
+      if (tq) {
+        window.__lpGpu = { gpuDraws, pending, stats: () => ({ gpuFrames, gpuLost }) };
+        const poll = () => {
+          if (on) gpuFrames++;
+          const disjoint = g.getParameter(tq.GPU_DISJOINT_EXT);
+          while (pending.length && g.getQueryParameter(pending[0].q, g.QUERY_RESULT_AVAILABLE)) {
+            const p = pending.shift();
+            const ns = g.getQueryParameter(p.q, g.QUERY_RESULT);
+            g.deleteQuery(p.q);
+            if (disjoint) {
+              gpuLost++;
+              continue;
+            }
+            const e = gpuDraws.get(p.k) || { n: 0, ms: 0 };
+            e.n++;
+            e.ms += ns / 1e6;
+            gpuDraws.set(p.k, e);
+          }
+          requestAnimationFrame(poll);
+        };
+        requestAnimationFrame(poll);
+      }
       r.renderBufferDirect = function (camera, scene, geometry, material, object, group) {
         if (!on) return rbd.apply(this, arguments);
+        let q = null;
+        if (tq && pending.length < 4000) {
+          q = g.createQuery();
+          g.beginQuery(tq.TIME_ELAPSED_EXT, q);
+        }
         const t0 = performance.now();
         try {
           return rbd.apply(this, arguments);
         } finally {
+          if (q) {
+            g.endQuery(tq.TIME_ELAPSED_EXT);
+            pending.push({ q, k: keyOf(object, material) });
+          }
           const d = performance.now() - t0;
           const k = keyOf(object, material);
           const e = draws.get(k) || { n: 0, ms: 0, tris: 0 };
@@ -264,7 +303,9 @@ async (page) => {
             }
           });
         } catch {}
-        return { census, gl: glAll, stamps: [...stamps], acc: [...acc], draws: [...draws], nDraws, longs: [...longs], T: window.__lpT, scale: w.renderScale ?? null, scales: [...scales], dpr: w.renderer.getPixelRatio(), size: [innerWidth, innerHeight], tier: app.frameStats ? app.frameStats().tier : null };
+        const G = window.__lpGpu;
+        const gpu = G ? { draws: [...G.gpuDraws], ...G.stats(), pending: G.pending.length } : null;
+        return { gpu, census, gl: glAll, stamps: [...stamps], acc: [...acc], draws: [...draws], nDraws, longs: [...longs], T: window.__lpT, scale: w.renderScale ?? null, scales: [...scales], dpr: w.renderer.getPixelRatio(), size: [innerWidth, innerHeight], tier: app.frameStats ? app.frameStats().tier : null, sampleRate: app.audio && app.audio.ctx ? app.audio.ctx.sampleRate : null };
       },
     };
   }, cfg);
@@ -320,5 +361,5 @@ async (page) => {
     const i = r.stamps.findIndex((t) => t >= x.t);
     return { ...x, around: i > 0 ? iv.slice(Math.max(0, i - 3), i + 3).map((d) => +d.toFixed(1)) : [] };
   });
-  return JSON.stringify({ m: cfg.m, tier: cfg.tier, ranTier: r.tier, throttle: cfg.throttle, z0, z1, phase, scaleSteps: steps, fps: +(frames / span).toFixed(1), p50: q(0.5), p95: q(0.95), p99: q(0.99), max: q(1), hist, dpr: r.dpr, scale: r.scale, size: r.size, drawsPerFrame: +(r.nDraws / frames).toFixed(1), census: r.census, glPerFrame: Object.fromEntries(Object.entries(r.gl).map(([k, v]) => [k, +(v / frames).toFixed(3)])), rows, draws: draws.slice(0, 60), outside: kinds, outsideTop: top, longs: r.longs.sort((a, b) => b.ms - a.ms).slice(0, 25), nLong: r.longs.length, cpu, frames, errors: errors.slice(0, 20) });
+  return JSON.stringify({ m: cfg.m, tier: cfg.tier, ranTier: r.tier, sampleRate: r.sampleRate, throttle: cfg.throttle, z0, z1, phase, scaleSteps: steps, fps: +(frames / span).toFixed(1), p50: q(0.5), p95: q(0.95), p99: q(0.99), max: q(1), hist, dpr: r.dpr, scale: r.scale, size: r.size, drawsPerFrame: +(r.nDraws / frames).toFixed(1), gpu: r.gpu ? { frames: r.gpu.gpuFrames, lost: r.gpu.gpuLost, pending: r.gpu.pending, msPerFrame: +(r.gpu.draws.reduce((a, d) => a + d[1].ms, 0) / Math.max(1, r.gpu.gpuFrames)).toFixed(3), draws: r.gpu.draws.sort((a, b) => b[1].ms - a[1].ms).slice(0, 40).map(([k, e]) => [k, +(e.n / Math.max(1, r.gpu.gpuFrames)).toFixed(2), +(e.ms / Math.max(1, r.gpu.gpuFrames)).toFixed(4)]) } : null, census: r.census, glPerFrame: Object.fromEntries(Object.entries(r.gl).map(([k, v]) => [k, +(v / frames).toFixed(3)])), rows, draws: draws.slice(0, 60), outside: kinds, outsideTop: top, longs: r.longs.sort((a, b) => b.ms - a.ms).slice(0, 25), nLong: r.longs.length, cpu, frames, errors: errors.slice(0, 20) });
 }

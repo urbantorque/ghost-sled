@@ -64,3 +64,23 @@ build interleaved with the round's base.
   the page's own work and the throttle's pauses, not the GPU. It steps down at once in each 2 s window (1, 0.85, 0.72,
   0.6) and never back up (that needs a 17.6 ms median), so it does not oscillate; Low is drawn at 60% of its pixel ratio
   for the rest of the session, a softer picture that buys no CPU time. The step's own cost is being measured.
+
+## 2. Real work against the throttle's pauses (base)
+
+- **At 1x there is no tail.** `lowprof.js` with no throttle (`lp-base1x-m0`, `-m6`): every one of 1,499 frames at 16.7 ms
+  (p95 16.9 to 17.1, the longest 17.6), the frame callback 3.19 ms on Pinecrest and 2.46 on Gullhaven, three's draw
+  1.21 and 1.15 of it, 44 and 52 draws costing 0.68 ms together. Only two frames in 25 s had a callback over 8 ms, both
+  a ghost's body form made the frame it first shows (5.6 and 8.2 ms, `ghostBodyGeometry`).
+- **The builds a Low run makes inside its frames are small** (`build-bench.ts`, node, 1x, the least of five runs): a
+  mid-ground row 0.18 to 0.74 ms, the props' instances laid out again on a chunk step 0.25 to 0.39 ms. So the 100 to
+  240 ms `updateChunks` and `midground` frames at 6x are not their work.
+- **The same build, the same mountain, minutes apart:** Pinecrest at 6x with the machine at about a third idle
+  (01:10): callback 12.1 ms, median frame 16.7 ms. At 01:43, with the machine at 91% load: callback 42.2 ms, median
+  50.1 ms (16.9 fps), p95 116.7. The bar probe on Pinecrest at 01:46: median 50.0 ms (20 fps), p95 149.9. Low at 6x on
+  this laptop measures the machine's load first and the game second: only builds interleaved in one sitting compare.
+- **What is real in the tail, once the pauses are set aside** (outside the frame callback, at 1x and at 6x):
+  - a set piece's build step on idle time (`landmarks.ts` pump): up to 7.3 ms at 1x, 31 to 252 ms at 6x;
+  - the far shadows' bake slices: up to 5.7 ms at 1x, 23 to 47 ms at 6x;
+  - the sound engine's samples made in idle steps (`engine.ts` prepareAudio, the load lane's): still running in the
+    run at 6x, up to 203 ms a step under load (designed as 34 ms or less at 1x);
+  - a ghost's body form, the first time each seat and hat is seen (5.6 to 8.2 ms at 1x).
