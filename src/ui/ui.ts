@@ -198,14 +198,11 @@ export class UI implements GameUI {
     this.el.append(this.occProbe);
     if (typeof ResizeObserver === 'function') this.occRO = new ResizeObserver(() => this.measureOcc());
     const dirty = () => this.markOcc();
-    // A pass of yours flashing in the race row (at once, or after waiting out a landing stamp) is the
-    // headline: minor callout lines roll up into the total.
-    this.hud.onPassFlash = () => this.fx.yieldToPass();
-    // While a duel (or its result) holds the pill, another ghost's pass or news is a line under the
-    // combo meter.
+    // (Round 10, the hud lane: passes, race news and the HUD's own lines take the one callout line; a thing met for
+    // the first time takes the one card slot.)
     this.hud.onSideLine = (w) => this.fx.side(w);
-    // A pass waiting under the banner that names its ghost ("GRUDGE SETTLED Mila") was said by it.
-    this.hud.bannerName = () => this.notices.currentName;
+    this.hud.onCallout = (label, tone) => this.fx.pop(label, 0, tone);
+    this.hud.onFirst = (what) => this.notices.first(what);
     this.hud.onLayout = dirty;
     // (Round 9: a title's room opening or closing moves its panels.)
     this.title.onLayout = dirty;
@@ -247,10 +244,7 @@ export class UI implements GameUI {
     const pool = this.occPool;
     let n = this.hud.measure(pool, 0);
     if (this.hud.layer.open) {
-      const stamp = this.fx.stampEl;
-      if (stamp) n = pushRect(pool, n, stamp);
-      // The cash-in figure (until it flies) and a lost combo's cracked figure (contract C8).
-      n = this.fx.measure(pool, n);
+      // (Round 10: the landing stamp and the cash-in's figure are callout lines now, measured with the HUD.)
       const banner = this.notices.current;
       if (banner) n = pushRect(pool, n, banner);
       for (const c of Array.from(this.notices.revealSlot.children)) n = pushRect(pool, n, c);
@@ -365,8 +359,10 @@ export class UI implements GameUI {
     this.title.cut();
   }
 
-  showHud(): void {
-    this.hud.show();
+  showHud(run?: number): void {
+    this.hud.show(run);
+    // (Round 10: in a run, missions, rewards and unlocks wait for the results.)
+    this.notices.setRun(true);
   }
 
   /** Whether the world draws the avalanche rear-view mirror (not on the Low tier). */
@@ -388,8 +384,8 @@ export class UI implements GameUI {
 
   updateHud(m: HudModel): void {
     this.hud.update(m);
-    // Each number once: a callout whose points are the whole combo total shows its label alone.
-    this.fx.syncTotal(m.combo.active, m.combo.pending);
+    // (Round 10: once the boost's lesson is up, the lantern says "Boost" with its key.)
+    if (this.hintKind === 'dash') this.hud.setBoostTaught();
     // A hint the player is already doing goes at once (the game marks a drift only on its release,
     // and holds a hint on screen for a beat): "Hold while turning to drift" never sits under a drift.
     if (m.driftTier > 0 && !this.didDrift) {

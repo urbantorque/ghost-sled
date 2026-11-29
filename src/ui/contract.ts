@@ -563,7 +563,8 @@ export type HintKind = 'steer' | 'crouch' | 'drift' | 'pop' | 'stomp' | 'draft' 
 export interface GameUI {
   showTitle(m: TitleModel): void;
   hideTitle(): void;
-  showHud(): void;
+  /** `run`: the run's number (1 for a save's first ride), so the HUD brings each thing in on its run (round 10). */
+  showHud(run?: number): void;
   hideHud(): void;
   updateHud(m: HudModel): void;
   /**

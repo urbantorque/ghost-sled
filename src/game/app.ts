@@ -2129,8 +2129,10 @@ export class App {
 
     this.audio.setScene('run');
     this.audio.setMood(chaos.mood, biomeForSeed(this.mountain.seed), this.mountain.id);
-    this.ui.showHud();
-    const reveal = chaos.mood !== Mood.None || chaos.event !== ChaosEvent.None;
+    // (Round 10, the hud lane: the run's number, so the lantern, the boost's key and the flow's word arrive on their runs;
+    // a first ride has no reveal card, and a rolled event is said by its warning when it comes.)
+    this.ui.showHud(d.runs + 1);
+    const reveal = (chaos.mood !== Mood.None || chaos.event !== ChaosEvent.None) && d.runs > 0;
     if (reveal) {
       const mi = moodInfo(chaos.mood);
       void this.ui.reveal({

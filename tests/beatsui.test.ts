@@ -7,7 +7,9 @@ import type { Hud } from '../src/ui/hud';
 import { grudgeCopy, Notices } from '../src/ui/notices';
 
 // The overlay's half of the beats contract, against recording stand-ins for the HUD, the fx layer
-// and the notice band: every beat the director emits lands in exactly one picture.
+// and the card slot: every beat the director emits lands in exactly one picture. (Round 10: passes,
+// duel results and falls are lines on the one callout line; a race starting is a card; missions,
+// rewards and unlocks wait for the results.)
 
 type Call = [string, ...unknown[]];
 
@@ -21,18 +23,19 @@ function rig() {
   const hud = {
     flashPass: rec('hud.flashPass'),
     news: rec('hud.news'),
-    retract: rec('hud.retract'),
-    call: rec('hud.call'),
     lead: rec('hud.lead'),
     say: rec('hud.say'),
     paceHit: rec('hud.paceHit'),
-    flashBest: rec('hud.flashBest'),
-    holdDuel: rec('hud.holdDuel'),
+    showScore: rec('hud.showScore'),
     flowState: rec('hud.flowState'),
     rankNow: rec('hud.rankNow'),
+    raceStart: rec('hud.raceStart'),
+    raceEnd: rec('hud.raceEnd'),
+    runNo: 5,
+    distanceNow: 1200,
   } as unknown as Hud;
-  const fx = { pop: rec('fx.pop'), flowIn: rec('fx.flowIn'), stomp: rec('fx.stomp'), stamp: rec('fx.stamp'), cashIn: rec('fx.cashIn'), lost: rec('fx.lost'), retireStamp: rec('fx.retireStamp') } as unknown as Fx;
-  const notices = { toast: rec('notices.toast'), grudge: rec('notices.grudge'), grudgeSettled: rec('notices.grudgeSettled'), finale: rec('notices.finale'), unlock: rec('notices.unlock'), yieldToCrash: rec('notices.yieldToCrash'), stageLine: rec('notices.stageLine'), finish: rec('notices.finish') } as unknown as Notices;
+  const fx = { pop: rec('fx.pop'), side: rec('fx.side'), flowIn: rec('fx.flowIn'), stomp: rec('fx.stomp'), stamp: rec('fx.stamp'), cashIn: rec('fx.cashIn'), lost: rec('fx.lost'), retireStamp: rec('fx.retireStamp') } as unknown as Fx;
+  const notices = { toast: rec('notices.toast'), race: rec('notices.race'), grudge: rec('notices.grudge'), grudgeSettled: rec('notices.grudgeSettled'), finale: rec('notices.finale'), unlock: rec('notices.unlock'), yieldToCrash: rec('notices.yieldToCrash'), stageLine: rec('notices.stageLine'), finish: rec('notices.finish'), marquee: rec('notices.marquee'), momentLive: rec('notices.momentLive'), momentDone: rec('notices.momentDone') } as unknown as Notices;
   const router = new BeatRouter(hud, fx, notices);
   return { calls, router, of: (tag: string) => calls.filter((c) => c[0] === tag) };
 }
@@ -42,14 +45,18 @@ const mila: GhostRef = { id: 3, name: 'Mila', kind: 'grudge', dx: 1 };
 describe('the new moments of a descent', () => {
   const base = { tick: 1 };
 
-  it('a tumble is one short line and nothing else', () => {
+  it('a fall is "Wipeout", then how many falls are left once the rider is up, and nothing else', () => {
     const r = rig();
     r.router.handle([{ ...base, type: 'tumble', phase: 'start', cause: 'tree', left: 1, free: false, x: 0, z: 900, say: { label: 'Wipeout. 1 left', points: 0, tone: 'lost' } }]);
-    expect(r.of('fx.pop').map((c) => c[1])).toEqual(['Wipeout. 1 left']);
+    expect(r.of('fx.pop').map((c) => [c[1], c[3]])).toEqual([['Wipeout', 'lost']]);
     expect(r.of('fx.retireStamp')).toHaveLength(1);
     expect(r.of('notices.yieldToCrash')).toHaveLength(0);
+    expect(r.of('hud.say').map((c) => c[1])).toEqual(['Wipeout. 1 fall left']);
     r.router.handle([{ ...base, type: 'tumble', phase: 'end', cause: 'tree', left: 1, free: false, x: 0, z: 900 }]);
-    expect(r.of('fx.pop')).toHaveLength(1);
+    expect(r.of('fx.pop').map((c) => c[1])).toEqual(['Wipeout', '1 fall left']);
+    // A free fall (a charm's) costs none, so says no more.
+    r.router.handle([{ ...base, type: 'tumble', phase: 'end', cause: 'tree', left: 1, free: true, x: 0, z: 900 }]);
+    expect(r.of('fx.pop')).toHaveLength(2);
   });
 
   it('a stage line flashes its clock and both splits, in the race-gap grammar', () => {
@@ -128,7 +135,8 @@ describe('BeatRouter', () => {
     // The run's goal markers reach screen readers too (the callout layer is aria-hidden).
     expect(of('hud.say').map((c) => c[1])).toEqual(expect.arrayContaining(['New best score', 'Beat Mila’s 2,340 m']));
     expect(of('hud.paceHit')).toHaveLength(1);
-    expect(of('hud.flashBest')).toHaveLength(1);
+    // A mid-run new best shows the score under the time, in gold-white.
+    expect(of('hud.showScore')).toEqual([['hud.showScore', true]]);
   });
 
   it('heads a stomp with its own stamp and hands banks and lost combos their figures', () => {
@@ -230,7 +238,7 @@ describe('BeatRouter', () => {
     expect(of('fx.pop').map((c) => c[1])).toEqual(['Flow broken']);
   });
 
-  it("holds the pill on a duel's ghost for its result (won, held off, lost), before the result's flash", () => {
+  it("says a duel's result on the line (held off, lost), and nothing for its close", () => {
     const { router, calls } = rig();
     router.handle([
       { type: 'duel', tick: 1, phase: 'open', ghost: pool, gifts: 0 },
@@ -239,14 +247,12 @@ describe('BeatRouter', () => {
       { type: 'duel', tick: 4, phase: 'closed', ghost: you, gifts: 0 },
     ]);
     expect(calls.filter((c) => c[0] !== 'hud.say').map((c) => c.slice(0, 2))).toEqual([
-      ['hud.holdDuel', 'Tess'],
       ['hud.flashPass', 'Tess'],
-      ['hud.holdDuel', 'Mila'],
       ['hud.news', 'Mila'],
     ]);
   });
 
-  it('flashes shown passes in the pill, keeps muted ones silent, and names a settled grudge once', () => {
+  it('says shown passes on the line, keeps muted ones silent, and says a settled grudge as the race it was', () => {
     const { router, of } = rig();
     router.handle([
       { type: 'pass', tick: 1, ghost: pool, word: 'jostle', text: 'Passed', first: true, chain: 0, ladder: 1, octave: false, gifts: 5, muted: true },
@@ -256,31 +262,33 @@ describe('BeatRouter', () => {
       { type: 'passedBy', tick: 4, ghost: pool, muted: true },
     ]);
     expect(of('hud.flashPass')).toEqual([
+      ['hud.flashPass', 'Mila', 'grudge', true, '', 'duelWon'],
       ['hud.flashPass', 'Mila', 'grudge', true, 'Double pass', 'double'],
       ['hud.flashPass', 'Tess', 'pool', false],
     ]);
-    expect(of('notices.grudgeSettled')).toStrictEqual([['notices.grudgeSettled', 'Mila', true, 3, 20, undefined]]);
+    // Its reward waits for the results: no card in the run.
+    expect(of('notices.grudgeSettled')).toEqual([]);
+    expect(of('notices.grudge')).toEqual([]);
   });
 
-  it("puts a merged grudge wipeout on the settle banner's sub-line, not in the callout slot", () => {
+  it('keeps a merged grudge wipeout off the line (the results say it) and puts no card up', () => {
     const { router, of } = rig();
     router.handle([{ type: 'grudgeSettled', tick: 2, ghost: mila, nemesis: false, after: 1, paid: 10, say: { label: 'Wiped out behind you', points: 0, tone: 'normal' } }]);
-    expect(of('notices.grudgeSettled')).toStrictEqual([['notices.grudgeSettled', 'Mila', false, 1, 10, 'Wiped out behind you']]);
+    expect(of('notices.grudgeSettled')).toEqual([]);
     expect(of('fx.pop')).toEqual([]);
-    expect(of('hud.say')).toEqual([]);
+    expect(of('hud.flashPass')).toEqual([['hud.flashPass', 'Mila', 'grudge', true, '', 'duelWon']]);
   });
 
-  it('says a lost duel once, never by your own name, as the duel result that keeps the pill', () => {
+  it('says a lost duel once, never by your own name, on the line', () => {
     const { router, of } = rig();
     router.handle([
       { type: 'duel', tick: 1, phase: 'lost', ghost: you, gifts: 0 },
       { type: 'raceNews', tick: 1, ghost: you, news: 'pulledAway', text: 'Noor Frostberg pulled away', pan: 0, gain: 0.6 },
     ]);
-    // The last argument marks it the duel's result: other news goes to the callout line in a duel.
-    expect(of('hud.news')).toEqual([['hud.news', 'Noor Frostberg', 'you', 'Your best pulled away', undefined, true]]);
+    expect(of('hud.news')).toEqual([['hud.news', 'Noor Frostberg', 'you', 'Your best pulled away']]);
   });
 
-  it('keeps race news about your best as "Your best", and lets the unlock tease wait out its pass', () => {
+  it('keeps race news about your best as "Your best", and drops the unlock tease (the results say it)', () => {
     const { router, of } = rig();
     router.handle([
       { type: 'raceNews', tick: 1, ghost: you, news: 'pulledAway', text: 'Noor Frostberg pulled away', pan: 0, gain: 0.6 },
@@ -290,30 +298,23 @@ describe('BeatRouter', () => {
     const news = of('hud.news');
     expect(news[0]).toEqual(['hud.news', 'Noor Frostberg', 'you', 'Your best pulled away']);
     expect(news[1]).toEqual(['hud.news', 'Tess', 'pool', 'Tess wiped out']);
-    expect(news[2][3]).toBe('1 more ghost opens Frostfang Glacier');
-    expect(news[2][4]).toBeGreaterThanOrEqual(2600);
+    expect(news).toHaveLength(2);
   });
 
-  it('takes the unlock tease back once the next first pass (or the unlock itself) makes it untrue', () => {
-    const tease = '1 more ghost opens Frostfang Glacier';
-    const pass = (g: GhostRef, first: boolean, muted: boolean): Beat => ({ type: 'pass', tick: 1, ghost: g, word: muted ? 'jostle' : 'passed', text: 'Passed', first, chain: 0, ladder: 1, octave: false, gifts: 5, muted });
-    const a = rig();
-    // The pass that leaves one to go comes before its tease in the same list: it does not retract it.
-    a.router.handle([pass(pool, true, false), { type: 'raceNews', tick: 1, ghost: pool, news: 'unlockTease', text: tease, pan: 0, gain: 0 }]);
-    expect(a.of('hud.retract')).toHaveLength(0);
-    // A repeat pass of a ghost already passed opens nothing.
-    a.router.handle([pass(pool, false, false)]);
-    expect(a.of('hud.retract')).toHaveLength(0);
-    // A start-line jostle (muted) still counts toward the unlock.
-    a.router.handle([pass(mila, true, true)]);
-    expect(a.of('hud.retract')).toEqual([['hud.retract', tease]]);
-    a.router.handle([{ type: 'unlockPop', tick: 2, id: 'frostfang', name: 'Frostfang Glacier', biome: 'glacier' }]);
-    expect(a.of('hud.retract')).toHaveLength(1);
-
-    const b = rig();
-    b.router.handle([{ type: 'raceNews', tick: 1, ghost: pool, news: 'unlockTease', text: tease, pan: 0, gain: 0 }]);
-    b.router.handle([{ type: 'unlockPop', tick: 2, id: 'frostfang', name: 'Frostfang Glacier', biome: 'glacier' }]);
-    expect(b.of('hud.retract')).toEqual([['hud.retract', tease]]);
+  it('starts a race to a line of light as a card and the pill, and ends it as a line', () => {
+    const { router, of } = rig();
+    const juno: GhostRef = { id: 6, name: 'Juno Vale', kind: 'pool', dx: 0 };
+    router.handle([{ type: 'showdown', tick: 1, phase: 'start', ghost: juno, markerZ: 1495, say: { label: 'Showdown: Juno Vale', points: 0, tone: 'big' } }]);
+    // 295 m to the line of light, from 1,200 m: said as 300 m, in 10 m steps.
+    expect(of('hud.raceStart')).toEqual([['hud.raceStart', 'Juno Vale', 1495, 1200]]);
+    expect(of('notices.race')).toEqual([['notices.race', 'Beat Juno in 300\u00a0m', 'pool', 'Be first to the light']]);
+    // Never the word "Showdown".
+    expect(of('fx.pop')).toEqual([]);
+    router.handle([{ type: 'showdown', tick: 2, phase: 'won', ghost: juno, markerZ: 1495 }]);
+    expect(of('hud.raceEnd')).toHaveLength(1);
+    expect(of('fx.side').map((c) => (c[1] as { text: string }).text)).toEqual(['You beat Juno Vale']);
+    router.handle([{ type: 'showdown', tick: 3, phase: 'lost', ghost: juno, markerZ: 1495 }]);
+    expect(of('fx.side').map((c) => (c[1] as { text: string }).text)).toEqual(['You beat Juno Vale', 'Juno Vale beat you']);
   });
 
   it('routes duels, the lead, the start-line call, finales and the pops', () => {
@@ -330,18 +331,23 @@ describe('BeatRouter', () => {
       { type: 'missionPop', tick: 9, id: 'pass1', text: 'Pass a ghost', reward: 25 },
       { type: 'unlockPop', tick: 10, id: 'frostfang', name: 'Frostfang Glacier', biome: 'glacier' },
     ]);
-    expect(of('hud.say')).toEqual([['hud.say', 'Duel with Tess']]);
+    expect(of('hud.say')).toEqual([
+      ['hud.say', 'Race with Tess'],
+      ['hud.say', 'Nemesis Mila. Mila beat you 3 runs running.'],
+    ]);
     expect(of('hud.flashPass')).toEqual([
       ['hud.flashPass', 'Tess', 'pool', true, 'Duel won', 'duelWon'],
       ['hud.flashPass', 'Noor Frostberg', 'you', true, 'Held off', 'heldOff'],
     ]);
     expect(of('hud.lead')).toHaveLength(1);
-    expect(of('hud.call')).toEqual([['hud.call', 'Nemesis', 'Mila', 'grudge', 'Nemesis Mila. Mila beat you 3 runs running.']]);
+    // A race starting: the rider named, on a small card, in plain words.
+    expect(of('notices.race')).toEqual([['notices.race', 'Catch Mila', 'grudge']]);
     expect(of('notices.finale')).toEqual([['notices.finale', 'Outran the avalanche', '+2,000 style', ChaosEvent.Avalanche]]);
     expect(of('fx.stamp')).toEqual([['fx.stamp', 'Yeti hop', [{ label: 'Yeti hop', points: 1500 }]]]);
     expect(of('fx.pop')).toEqual([['fx.pop', 'Caught 31 of 48', 0, 'big']]);
-    expect(of('notices.toast')).toEqual([['notices.toast', 'Mission done: Pass a ghost', 'mission', '+25 gifts']]);
-    expect(of('notices.unlock')).toEqual([['notices.unlock', 'Frostfang Glacier', 'glacier']]);
+    // Missions and unlocks wait for the results.
+    expect(of('notices.toast')).toEqual([]);
+    expect(of('notices.unlock')).toEqual([]);
   });
 });
 

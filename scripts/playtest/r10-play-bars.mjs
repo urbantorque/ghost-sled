@@ -39,6 +39,8 @@ const pct = (a, b) => (b ? Math.round((100 * a) / b) : 0);
 // ---------------------------------------------------------------- the HUD and the cards (rides)
 // A unit row: [key, text, x, y, w, h, minPx, maxPx, opacity, cls].
 const CARD_KEYS = new Set(['banner', 'reveal', 'fx', 'hint', 'callout']);
+// The one card slot (round 10, D3): a card on the notices' stage, or the run-start reveal.
+const SLOT_KEYS = new Set(['banner', 'reveal']);
 // On screen in 80% or more of a ride's samples: a banner docked over the race row fades the place and rival pills
 // for its seconds, so a pill that is there whenever nothing covers it reads about 85%.
 const ALWAYS_SHARE = 0.8;
@@ -86,9 +88,17 @@ for (const { form, part, run } of rides) {
   for (const row of s) for (const k of new Set(row.u.map((u) => u[0]))) seen.set(k, (seen.get(k) || 0) + 1);
   const always = new Set([...seen].filter(([, n]) => n / s.length >= ALWAYS_SHARE).map(([k]) => k));
   let maxAll = 0, maxAllAt = 0, maxCards = 0, maxCardsAt = 0, overOne = 0, maxTrans = 0;
+  // (Round 10, the hud lane: the one card slot alone, a card or the reveal in it, apart from the callout line and the
+  // lesson lane, the two other layers the design keeps; and how many callout lines and lessons show at once.)
+  let maxSlot = 0, slotOverOne = 0, maxLines = 0, maxLessons = 0;
   let busiest = null;
   for (const row of s) {
     const keys = row.u.map((u) => u[0]);
+    const slot = keys.filter((k) => SLOT_KEYS.has(k)).length;
+    maxSlot = Math.max(maxSlot, slot);
+    if (slot > 1) slotOverOne++;
+    maxLines = Math.max(maxLines, keys.filter((k) => k === 'callout').length);
+    maxLessons = Math.max(maxLessons, keys.filter((k) => k === 'hint').length);
     const cards = keys.filter((k) => CARD_KEYS.has(k)).length;
     const trans = new Set(keys.filter((k) => !always.has(k))).size;
     if (keys.length > maxAll) { maxAll = keys.length; maxAllAt = row.t; busiest = row.u.map((u) => `${u[0]}${u[1] ? `"${u[1].slice(0, 28)}"` : ''}`); }
@@ -122,9 +132,10 @@ for (const { form, part, run } of rides) {
     if (d > 2000) b.over2s++;
     if (d > b.max) { b.max = d; b.text = e.text; }
   }
-  const rec = { form, part, run: run.n, samples: s.length, maxAll, maxAllAt, busiest, maxTransients: maxTrans, maxCards, maxCardsAt, samplesOverOneCard: overOne, shareOverOneCard: pct(overOne, s.length), episodes: eps.length, over2s: long.length, byKey };
+  const rec = { form, part, run: run.n, samples: s.length, maxAll, maxAllAt, busiest, maxTransients: maxTrans, maxCards, maxCardsAt, samplesOverOneCard: overOne, shareOverOneCard: pct(overOne, s.length), maxSlot, shareSlotOverOne: pct(slotOverOne, s.length), maxLines, maxLessons, episodes: eps.length, over2s: long.length, byKey };
   out.bars.atOnce.push(rec);
   say(`   ${form} ${part} run ${run.n}: busiest ${maxAll} units at ${(maxAllAt / 1000).toFixed(1)} s; transients at once up to ${maxTrans}; cards at once up to ${maxCards} (${pct(overOne, s.length)}% of samples over one); transients ${eps.length}, over 2 s ${long.length}`);
+  say(`      the card slot alone: up to ${maxSlot} at once (${pct(slotOverOne, s.length)}% over one); callout lines at once up to ${maxLines}; lessons up to ${maxLessons}`);
   say(`      busiest: ${(busiest || []).join(', ')}`);
   say(`      longest by kind: ${Object.entries(byKey).sort((a, b) => b[1].max - a[1].max).slice(0, 8).map(([k, b]) => `${k} ${(b.max / 1000).toFixed(1)}s (${b.over2s}/${b.n} over 2 s) "${(b.text || '').slice(0, 30)}"`).join('; ')}`);
 }

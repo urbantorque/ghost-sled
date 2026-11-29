@@ -173,6 +173,8 @@ async (page) => {
       ['stake', '.gs-stake'], ['callout', '.gs-callouts > *'], ['avMirror', '.gs-av-mirror'], ['avMeter', '.gs-danger'],
       ['drift', '.gs-drift'], ['draft', '.gs-draft'], ['banner', '.gs-stage > *'], ['reveal', '.gs-slot > *'],
       ['fx', '.gs-fx > :not(.gs-spark):not(.gs-burst)'], ['hint', '.gs-hintlayer > *'], ['touchRing', '.gs-touch > *'],
+      // (Round 10, the hud lane: the line to the finish under the time, and a race's line under the pill.)
+      ['toline', '.gs-toline'], ['raceline', '.gs-raceline'],
     ];
     const opacityOf = (el) => {
       let a = 1;
