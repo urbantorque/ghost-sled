@@ -261,6 +261,26 @@ A real first finish: the pinned rider rode the whole of Pinecrest, 2:29.9, 6th o
 not met; a reward card names what the player knows): **no**. The button is the Daily and the flame, neither met; the
 card is Rider Rank and a charm gate, neither met; four secondary buttons, one an ad.
 
+### Every screen at 907x510 (the mid-50 fixture; script, frames looked at)
+
+| Screen | Words | Type under 12 px | Cut or overlapping | Controls under 44 px | Primary in view |
+| --- | --- | --- | --- | --- | --- |
+| Title | 38 | 5 at 11 px ("Best 1:52.2" on the picked chip, Ride's "Space", the doors' "13-day flame" and "90 gifts") | none | 3: the hour's two halves (69x36, 80x36) and the mirror switch (115x42) | yes |
+| Daily and Cup room | 87 | 7 at 11 px (the flame's seven day labels) | none | none | (no primary) |
+| Progress room | 68 | none | none (the last row sits under the sheet's fold) | none | |
+| Almanac | 79 | none | none (fold) | 1: a mirror's switch (69x36) | |
+| Spirit Album | 43 | none | none | none | |
+| The Twelve | 75 | 6 at 11 px ("Beaten" under five busts, "Rides Now") | none | none | |
+| Medals | 85 | 2 at 11 px ("Stages", "Run") | none | none | |
+| League | 55 | none | none | none | |
+| Garage | 65 | none | none (the tile strip's rim and the track's line are folds, by design) | 7: the five shelf tabs (44 to 67 x 36), Lantern Row (118x36), Watch (81x36) | |
+| Settings | 23 | none | none | 5: the quality pills (72x36 each) | |
+| HUD, 6 s in | 27 | 5 (the stage line 11, the lantern's "E" 10.1, the stake's and the rival's words 11) | none | none (the pause button is 44x44) | |
+| Pause card | 33 | none | none | none | yes ("Resume P") |
+| Photo mode | 26 | none | **yes: "LENS 26 mm" and "TILT Level" run into each other ("26LT")** (`cg907-mid-50-photo.png`) | none | yes |
+| Results | 42 | none | none (at mid-50; run 3's "NEXT DUEL: BRAM OAK..." is cut, section above) | none | yes |
+| Details | 46 | none | none | none | yes |
+
 A note on the captures: on the dev server the save did not survive a reload (the second page opened on a first visit
 again, so "run 2" was a second first ride, by the replay). The dev server keeps the save in CrazyGames' local SDK's
 data module; whether its local mode keeps data across reloads is being checked in the next batch.
