@@ -522,7 +522,8 @@
 .gs9-ride {
   min-width: clamp(250px, 24vw, 340px);
   min-height: clamp(62px, 10.5vmin, 84px);
-  padding: 0 clamp(14px, 1.5vw, 22px) 0 clamp(20px, 2.2vw, 30px);
+  /* (Room above and below, so a reason in two lines never meets the pill's edge: round 10, the sizes lane.) */
+  padding: 6px clamp(14px, 1.5vw, 22px) 6px clamp(20px, 2.2vw, 30px);
   justify-content: flex-start;
   gap: 0.7em;
   font-size: var(--fs-xl);
@@ -670,6 +671,15 @@
   transform: translateX(14px);
 }
 
+/* Under a finger the hour's halves and the mirror keep a thumb's 44 px (round 10, the sizes lane: 36 and 42 px tall at
+   800x450 and 1080x607 with touch). */
+@media (pointer: coarse) {
+  .gs9-seg .gs9-b,
+  .gs9-mirror.gs9-b {
+    min-height: var(--hit);
+  }
+}
+
 /* ---- the one quiet line: what you are working toward ---- */
 .gs9-t-aim {
   grid-row: 6;
@@ -812,7 +822,7 @@
   .gs9-chip-name,
   .gs9-chip.is-sel .gs9-chip-name {
     padding: 4px 5px 6px;
-    font-size: 11px;
+    font-size: 12px;
     letter-spacing: -0.01em;
   }
 
@@ -891,7 +901,7 @@
   }
 
   .gs9-door-s {
-    font-size: 11px;
+    font-size: 12px;
   }
 
   .gs9-new {
@@ -906,9 +916,11 @@
   }
 }
 
-/* A phone narrower than 390 px: a fifth of it would cut "Lanternfall", so the eight stay four equal chips a row and the
-   pick is its ring and its heavier name (round 9, the feelui lane; every name whole comes first). */
-@media (max-aspect-ratio: 1/1) and (max-width: 389px) {
+/* A phone narrower than 430 px: a fifth of it would cut "Lanternfall", so the eight stay four equal chips a row and the
+   pick is its ring and its heavier name (round 9, the feelui lane; every name whole comes first). (Round 10, the sizes
+   lane: from 390 px up to 430 now, as the chips' names are 12 px, not 11; at 390 a fifth less its padding is 62 px,
+   and "Lanternfall" at 12 px is 65.) */
+@media (max-aspect-ratio: 1/1) and (max-width: 429px) {
   .gs9-strip.is-many.has-pick {
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
@@ -938,6 +950,12 @@
     width: min(56vw, 600px);
   }
 
+  /* (The logo a step smaller, so the chips under it have air: at 907x510 its runner stood 10 px over them. Round 10,
+     the sizes lane.) */
+  .gs9-t > .gs-logo {
+    font-size: clamp(36px, 11vmin, 60px);
+  }
+
   .gs9-chip {
     min-height: 64px;
   }
@@ -948,5 +966,38 @@
 
   .gs9-doors {
     margin-top: var(--sp-2);
+  }
+}
+
+/* CrazyGames' smallest frames (800x450, 821x462): 420 to 440 px of column for the logo, two rows of chips, Ride, the
+   hour, the quiet line and the doors. The logo and the chips' skies a step smaller and the gaps tighter, so the chips
+   never ride up over the logo, an iPhone's home bar inset (21 px) included (round 10, the sizes lane: at 800x450 they
+   covered its lower half). */
+@media (min-aspect-ratio: 1/1) and (max-height: 480px) {
+  .gs9-t > .gs-logo {
+    font-size: clamp(32px, 8.5vmin, 46px);
+  }
+
+  .gs9-strip.is-many .gs9-chip,
+  .gs9-strip.is-many .gs9-chip.is-sel {
+    min-height: 52px;
+    grid-template-rows: minmax(26px, 1fr) auto;
+  }
+
+  .gs9-t-ride,
+  .gs9-t-aim {
+    margin-top: var(--sp-2);
+  }
+}
+
+/* A short frame narrower than 900 px: the four doors keep one row by their words alone (their glyphs come back on a
+   wider frame; the Garage door keeps its gifts' glyph). Two rows of doors did not fit under the column at 800x450. */
+@media (min-aspect-ratio: 1/1) and (max-height: 520px) and (max-width: 900px) {
+  .gs9-door > .gs9-i {
+    display: none;
+  }
+
+  .gs9-door {
+    padding: 0 0.85em;
   }
 }

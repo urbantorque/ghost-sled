@@ -1,4 +1,4 @@
-import { HalfFloatType, LinearFilter, Object3D, PerspectiveCamera, RGBAFormat, UnsignedByteType, Vector3, WebGLRenderTarget, WebGLRenderer } from 'three';
+import { DirectionalLight, HalfFloatType, LinearFilter, Object3D, PerspectiveCamera, RGBAFormat, UnsignedByteType, Vector3, WebGLRenderTarget, WebGLRenderer } from 'three';
 import type { Course } from '../sim/course';
 import { lake } from './materials';
 
@@ -19,6 +19,9 @@ const AHEAD = 480;
 const EVERY = 3.5;
 /** The app's clock (s) before which nothing is baked. */
 const FIRST_BAKE = 0.4;
+/** Round 10 (the smooth2 lane): the layer only the bake's lens sees (the scene's lens sees 0, 1 and 5; postfx/after.ts,
+ *  poster.ts), for its twin of the sun. */
+const TWIN_LAYER = 6;
 
 export class LakeMirror {
   private target: WebGLRenderTarget;
@@ -29,6 +32,15 @@ export class LakeMirror {
   /** Round 7: every glaze mirrors the bake (ice patches, Glass Ice, the fork's strip), so it is kept
    *  fresh on any stretch of any mountain, not only near a lake. Off on Low, which keeps round 6's. */
   everywhere = false;
+  /**
+   * Round 10 (the smooth2 lane): a light that casts a shadow, seen by the bake's lens alone (TWIN_LAYER), under the
+   * sky's root. The bake draws the sky by itself, so with no light casting a shadow three wrote the sky's programs for
+   * it without the shadow map's two defines, which the scene pass has (the sky reads neither): the same shaders a second
+   * time, the sky's and the panorama's, 4 s of a cold first visit on the round's laptop (shots/r10/smooth2/progs1). With
+   * the twin there the bake's programs are the scene's own text, and the browser's program cache answers them at once.
+   * Its shadow is never drawn: the bake leaves the shadow map's updates off (update), as the reconstruction's passes do.
+   */
+  private readonly twin = new DirectionalLight();
 
   constructor(renderer: WebGLRenderer) {
     const half = renderer.capabilities.isWebGL2;
@@ -37,6 +49,15 @@ export class LakeMirror {
     lake.uLakeSky.value = this.target.texture;
     lake.uLakeMap.value.set(TAN_X, TAN_Y, 0);
     this.cam.setViewOffset(W, H * 2, 0, 0, W, H);
+    this.twin.castShadow = true;
+    this.twin.layers.set(TWIN_LAYER);
+    this.twin.name = 'lake-bake twin';
+    this.cam.layers.enable(TWIN_LAYER);
+  }
+
+  /** The twin of the sun under the sky's root (where the bake draws from). */
+  private hang(sky: Object3D): void {
+    if (this.twin.parent !== sky) sky.add(this.twin);
   }
 
   /** The next bake happens at once (a new mood or course repaints what the lake mirrors). */
@@ -50,10 +71,11 @@ export class LakeMirror {
     return false;
   }
 
-  /** Round 10 (the smooth lane): the sky's programs as the bake draws them (the sky alone, so no lights: other programs
-   *  than the scene pass's), compiled without waiting on the driver, for the world's warm (world.ts). Its first bake
-   *  waited 6 s on them on this laptop, the title frozen. */
+  /** Round 10 (the smooth lane): the sky's programs as the bake draws them, compiled without waiting on the driver, for
+   *  the world's warm (world.ts). Its first bake waited 6 s on them on this laptop, the title frozen. (The smooth2 lane:
+   *  they are the scene pass's own text now, twin; asked for once the scene's are done, the cache answers them.) */
   compileAsync(renderer: WebGLRenderer, sky: Object3D): Promise<unknown> {
+    this.hang(sky);
     const prev = renderer.getRenderTarget();
     renderer.setRenderTarget(this.target);
     const done = renderer.compileAsync(sky, this.cam);
@@ -70,11 +92,16 @@ export class LakeMirror {
     // as it does before any bake, and the very first frame does not pay for a second render of the sky.)
     if (time < FIRST_BAKE || time - this.last < EVERY || !(this.everywhere || this.near(c, z))) return;
     this.last = time;
+    this.hang(sky);
     const prev = renderer.getRenderTarget();
     this.cam.position.copy(sky.position);
     this.cam.lookAt(this.fwd.copy(sky.position).setZ(sky.position.z - 100));
     renderer.setRenderTarget(this.target);
+    // (The twin's shadow is never drawn: three draws shadows in a render only with its updates on.)
+    const autoShadow = renderer.shadowMap.autoUpdate;
+    renderer.shadowMap.autoUpdate = false;
     renderer.render(sky, this.cam);
+    renderer.shadowMap.autoUpdate = autoShadow;
     renderer.setRenderTarget(prev);
     lake.uLakeMap.value.z = 1;
   }

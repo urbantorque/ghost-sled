@@ -5436,3 +5436,35 @@ targets. After that it runs straight through. From this round the log is written
       are deck2's and the layout is sizes'; when a line does not fit, sizes tells deck2. load2 keeps its shared hunks to
       imports, seams and call sites.
     - *The loading bar* (419) is wired by the main lane at smooth2's merge.
+
+423. **The sizes lane merged: every screen reads and works at CrazyGames' sizes** (`notes/r10-sizes.md`; CSS only, in
+    11 sheets, no word changed; the merged tree is the lane's tested tip, its suite green: 129 files, 2,274 tests, 4
+    expected failures).
+    - *What it met:* no type under 12 px at 907x510, 800x450, 1080x607, 1920x1080, 1280x720 or the phone (the token
+      floor is 12 px now, not 11). Touch targets under 44 px where touch is on went from 109, 70 and 123 (800x450,
+      1080x607, the phone) to none. The 800x450 title no longer covers its logo; all six garage shelves are in sight;
+      the results' buttons stand in two even columns and an offer's answer moves nothing; photo mode's lens has its own
+      row; a toast over the results stands clear of the place. Backspace closed every surface at every size, and the
+      console was clean. Round 9's screen bars hold (37 and 34 words on the desk, 36 and 33 on the phone).
+    - *The critics:* two fresh critics read 800x450 by touch and 907x510 by keys, 6.7 and 6.9, then 6.6 and 6.9 after
+      the fixes. Their worst left are outside layout: the ad's wait, the sheets' folds, the capture's cold first frame.
+    - *Decided here, from the lane's section 9:*
+      - The garage waits for the next results once an offer has stood on this one. The answered offer ("Gifts Doubled",
+        "No Ad Ready") keeps its place, so the card does not jump 50 px and the player sees what their press did. The
+        main lane makes it in `results.ts` after load2 merges, since load2 is moving that file.
+      - 44 px stays a touch rule. A mouse keeps the 36 px pills: the bar is for a thumb, and CrazyGames' desk players
+        point.
+      - The sheets get a stronger scroll cue: both critics, apart, read a sheet's fold as cut off. The sizes lane makes
+        it in a second pass, CSS only, and it must work where a phone hides its scrollbars.
+      - A phone held sideways (844x390 less its insets) gets the title's third step, and every other screen is shot
+        there: the CrazyGames app runs fullscreen, so a player meets it. The sizes lane's second pass, with the re-shoot
+        of 1080, 1920, 1280 and 821 after its last wraps.
+      - The title's two chip rows stay as round 9 drew them.
+      - Figures stay with their words ("10 of 12", "12 of 13 stars"): deck2 puts a non-breaking space in each.
+      - ART.md 10 takes the lane's text (its section 12) with the voice text at the round's end.
+    - *To reproduce:* both critic runs show the scene behind the results dark red, with the rider gone, a moment after
+      the Double Gifts press (critic1 a-23 and b-23), while the midgame's wait (a-29) shows the scene lit. Nothing in
+      the ask's path changes the scene, so it is either the local SDK's demo ad arriving or the results' camera passing
+      through something red at the same moment of its orbit. The main lane looks in the QA pass, with a browser free.
+    - *Still short:* no real phone, iPhone, Safari or CrazyGames frame has seen it; the insets were checked with
+      Chrome's override. The fold and the canvas-drawn tags are outside its audit.

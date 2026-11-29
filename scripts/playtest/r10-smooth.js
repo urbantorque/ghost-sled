@@ -82,6 +82,9 @@ async (page) => {
       // (Round 10, the smooth lane: every change of tier, when and in which phase; the bar is none in a run.)
       tiers: [],
       lastTier: null,
+      // (Round 10, the smooth2 lane: every step of the resolution scaler, with the frame index it came at.)
+      scales: [],
+      lastScale: null,
     });
     const CATS = ['compile', 'link', 'query', 'upload', 'mip', 'buffer', 'sync', 'audio', 'worklet'];
     const zero = () => {
@@ -273,6 +276,11 @@ async (page) => {
       if (tierNow !== L.lastTier) {
         if (L.lastTier !== null) L.tiers.push({ t: +t.toFixed(1), from: L.lastTier, to: tierNow, ph: w.ph });
         L.lastTier = tierNow;
+      }
+      const scaleNow = a && a.world ? a.world.renderScale : null;
+      if (scaleNow !== L.lastScale) {
+        if (L.lastScale !== null) L.scales.push({ t: +t.toFixed(1), i: L.dts.length, from: L.lastScale, to: scaleNow, ph: w.ph });
+        L.lastScale = scaleNow;
       }
       L.dts.push(+dt.toFixed(2));
       L.ph.push(w.ph === 'run' ? 1 : w.ph === 'title' ? 2 : w.ph === 'results' ? 3 : w.ph === 'crashed' || w.ph === 'finished' ? 4 : 0);

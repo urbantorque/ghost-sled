@@ -119,7 +119,8 @@
   margin: 0;
   padding: 0 var(--sp-1);
   color: rgba(245, 243, 255, 0.9);
-  font-size: var(--fs-s);
+  /* (Body size, not a quiet line's: at 12 px on pale snow a new player read it as tiny. Round 10, the sizes lane.) */
+  font-size: var(--fs-m);
   font-weight: var(--fw-label);
   line-height: var(--lh-text);
   text-shadow: var(--halo);
