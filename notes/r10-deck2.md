@@ -162,7 +162,37 @@ What round 1 read that is not a word fault:
 - **Not this lane's to fix** (section 9): the charm offers line on run 1, the gifts that do not add up, the level
   reward card's level, Lanternfall's two ways in.
 
-(Round 2 follows.)
+**Round 2** (`read2`, `f231697`, every ride in full; two fresh critics). 56.5 of 63 screens, 90% to one place
+(89.7%).
+
+| Run | Screens | Score | Half right |
+|---:|---:|---:|---|
+| 1 | 6 | 6 | none |
+| 3 | 18 | 16 | title (the quiet line named The Twelve, a bug, below), Progress (missions per run), The Twelve (order), Details ("You beat FlurrySpruce back" with FlurrySpruce ahead) |
+| 11 | 18 | 16.5 | title ("Swift Kenji"), results ("Gold in stage 1: a whisker faster"), Details ("You beat Bram Oakhollow back" with Bram 2nd) |
+| 21 | 21 | 18 | Daily room (no Cup button), board ("your lantern saving you"), level rewards (Lanternfall two ways), sounds ("as your lantern fills"), results ("held you off by 2.8 s", the gap 8.7 s), Details (+57 against +127 gifts) |
+
+Fixed after it (`e066840`, `26d86c2`):
+
+- **A bug the round found.** The title read a locked mountain's figure back from its words, and those said "Pass".
+  After round 1's "Overtake" it read nothing, so run 3's quiet line fell through to "Lanternfall: beat 11 more of The
+  Twelve" (round 1 had "Pass 3 more ghosts to open Ember Peak"). It reads the figure by what follows it now.
+- "You beat Mila back" said a win where the grudge settles on a pass: "You got past Mila this time. Rematch Tess next."
+- "Pip Thistle held you off by 2.8 s" gave the gap to whoever was just ahead: the gap now shows only when that rider is
+  the one of The Twelve.
+- "Gold in stage 1: a whisker faster" read as a gold won: "Ride a little faster for gold in stage 1".
+- "+57 gifts" in Details beside "+127" on the results: "+57 gifts from the run", the page's 70 listed under it.
+- "3 of 4 ghosts overtaken" in a race of five ghosts (both run 1 critics, and three of the first lane's): "3 of 4
+  ghosts it needs", under the next mountain's name.
+- Missions: "Each is done in one run and pays gifts."; "Finish your next run" read wrong mid-run: "Ride to the finish".
+- "Town Lanterns" in the garage beside the lantern the boost spends: "Town Lamps" (`57a2a35`, after round 2's freeze).
+
+**Between rounds 2 and 3, the sizes lane's ask** (DECISIONS 423): a figure never wraps away from what it counts. The
+deck joins a figure to its "of" and to its word with a non-breaking space in 333 values across 15 files ("11 of 12
+down.", "12 stars", "600 gifts"); `tests/deckscreens.test.ts` holds every entry of every deck to it. Four parsers that
+read a figure back now read across either space, and the tests that expect those words write the space as ` `.
+
+(Round 3 follows.)
 
 ## 7. Every hunk in a shared file
 
