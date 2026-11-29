@@ -1,6 +1,6 @@
 # Round 10: the perf lane (milestone 0, P0: where the time goes)
 
-Work in progress. Written as I go; the main lane and the other lanes may read it at any time.
+Written as I went; the main lane and the other lanes may read it at any time. The summary for the stop is at the end.
 
 ## Builds and method
 
@@ -31,125 +31,6 @@ Work in progress. Written as I go; the main lane and the other lanes may read it
 - `scripts/playtest/r10-smooth-digest.mjs`: joins a ride's ledger to its devtools trace (garbage collection, style and
   layout, script compile and evaluation, the main thread's busy time, CPU samples put down to source modules) and
   names each long frame's cause.
-
-## 3. The first script, by module
-
-From `r10-bundle.mjs` on `dist/r10-perf-map` (`shots/r10/perf/bundle/bundle.txt`). KiB are 1,024 bytes; MB are
-1,000,000.
-
-**Fetched before the title** (the entry and its eight modulepreloads, all in index.html): **3,441.6 KiB, 3.52 MB
-minified, 1,167.7 KiB gzipped.** The main chunk alone is 3,090.6 KiB (the brief's "3.09 MB" is this, in MiB; it is
-3.16 MB). The other eight: three.core 227.3, course 90.8, garage (the shop's data) 14.8, roster 6.7, charms 5.8,
-chaos 4.2, motion 0.9, sledsounds 0.5. The ghost worker (231.3 KiB) is apart: when it is fetched is measured below.
-
-| before the title, by directory | KiB minified | KiB gzip (each module alone) | modules |
-|---|---|---|---|
-| src/render | 1,588.7 | 562.1 | 91 |
-| three.js (three.module 344.0, three.core 225.2) | 574.1 | 143.4 | 3 |
-| unmapped: the eight ghost pools (JSON) and the import lines | 331.5 | 179.4 | |
-| src/game | 304.5 | 115.0 | 56 |
-| src/ui | 230.5 | 81.0 | 30 |
-| src/audio | 217.0 | 76.4 | 25 |
-| src/sim | 170.1 | 62.8 | 19 |
-| src/platform | 15.0 | 6.3 | 7 |
-| src/bot | 9.5 | 4.1 | 2 |
-
-The unmapped bytes: rolldown emits a JSON module with no mapping. Line 2 of the main chunk has its first mapping at
-column 331,841, and the pools (`{version:1,simVersion:10,mountain:\`pinecrest\`...`) sit before it. The pools are
-337 KB as files; app.ts imports all eight eagerly (`import.meta.glob(..., { eager: true })`) and twelve.ts imports
-all eight again by name.
-
-The largest modules before the title: three.module.js 344.0 KiB, three.core.js 225.2, src/render/materials.ts 156.7
-(most of it GLSL in template strings), app.ts 93.2, rider.ts 69.4, palette.ts 68.0, particles.ts 60.4, meshes.ts
-58.8, sim.ts 56.1, post.ts 54.0, ghosts.ts 53.0, sfx.ts 51.7, world.ts 50.5, life.ts 46.4, camera.ts 45.1, massif.ts
-44.3, lanternworld.ts 43.0, course.ts 42.1, hud.ts 41.3, sky.ts 39.2, director.ts 36.8. The full list of 80 is in
-`bundle.txt`.
-
-**What is already behind `import()`** (255.6 KiB): the three new mountains' worlds (gullhavenworld 48.3,
-gablefallworld 41.4, oldrunworld 21.7), produced.json (the stem manifest, 27.6), the audio probe 21.6, reelshow 16.2,
-garagescene 16.1, jukebox 15.0, rooms 13.0, the garage UI 11.6, portrait 8.6, books 5.6, cliptake 4.9, clip 3.0.
-
-**The ghost worker** (231.3 KiB): src/sim 167.1 (the whole sim and course), src/bot 56.4, src/game 4.8.
-
-**Seams** (the dominator tree of the static imports from main.ts: what leaves the first script if every static import
-of a module became an `import()`; from `bundle.txt`):
-
-| module | KiB that would leave | importers | what it is |
-|---|---|---|---|
-| src/render/world.ts | 809.9 | 1 | the whole 3D world (the title draws it) |
-| three.module.js | 569.2 (with three.core) | 75 | the renderer |
-| src/audio/engine.ts | 211.9 | 1 | every sound: engine, music, sfx, ambience, stems |
-| src/render/materials.ts | 161.2 | 40 | the shaders |
-| src/sim/sim.ts | 111.5 | 11 | the sim (the title's reel replays through it) |
-| src/render/marqueeworld.ts | 95.7 | 2 | the set pieces' world, every mountain |
-| the eight ghost pools | 41 to 50 each, 357 in all | 2 each | pool records (app.ts's glob and twelve.ts) |
-| src/ui/ui.ts | 64.3 | 1 | the screens' root |
-| src/audio/music.ts | 58.4 | 1 | the score |
-| src/render/landmarks.ts | 55.2 | 2 | towns, tunnels, bridges |
-| src/render/legendworld.ts | 45.7 | 1 | the four older mountains' legend moments |
-| src/render/lanternworld.ts | 43.0 | 1 | Lanternfall's own world |
-| src/ui/menus.ts | 37.6 | 2 | the shop and menus |
-| src/ui/results.ts | 25.5 | 2 | the results |
-| src/render/verbworld.ts | 19.2 | 2 | the four older mountains' verbs |
-
-(More below once the coverage run says which of these the title runs.)
-
-## 4. The auto tier (from the code; watched below)
-
-`src/game/quality.ts`, wired in `app.ts` (constructor and `frame`) and `world.ts setQuality`.
-
-- **The first guess is from the device, never from timing.** `guessTier()`: Low when `deviceMemory` is 2 GB or less,
-  2 cores or fewer, or a software GPU; Medium on a touch screen (`pointer: coarse`), 4 GB or less, 4 cores or fewer, or
-  any GPU named Intel, Mali, Adreno or PowerVR; High otherwise. A CPU throttle changes none of this, so a throttled run
-  starts where an unthrottled one does. On this laptop (Intel Arc 130V, 8 threads, `deviceMemory` 8): **Medium**.
-  A phone-sized window is not a phone: the size plays no part, touch does (the phone config has touch, so Medium).
-- **The ceiling.** `autoCeiling()`: Ultra only for a GPU named as discrete (RTX, GTX 10 and 16 and up, Radeon RX, Arc
-  A or B). "Arc 130V" is integrated, so the ceiling here is High.
-- **Stepping down.** After 1.5 s of warm-up (1.2 s after any change), once 1.5 s of frames are in: a median over the
-  last 1.5 s above 19.5 ms steps down one tier at once. Judder also steps down: more than 15% of frames over 21 ms in a
-  full 4 s window. Frames over 100 ms and frames while the tab is hidden are ignored (a hitch never counts). So a
-  slow device goes Medium to Low in about 3 s, High to Low in about 5.7 s. A tier left for running long is never
-  stepped back up to that session.
-- **Stepping up.** In a full 4 s window with 2% or fewer frames over 21 ms and the frame's own main-thread work under
-  6.5 ms at the 90th percentile, held for 6 s (12 s into Ultra): one tier up, at most twice a session. **The
-  controller runs in every phase, the run included**, so it can step up mid-run. P3's "never up mid-run" is not true
-  today.
-- **What a change costs.** `world.setQuality` sets the pixel ratio, shadows, MSAA, passes, every system's detail,
-  then marks every material in the scene `needsUpdate` and calls `prewarm()`, which is `renderer.compile(scene,
-  camera)`: a synchronous compile of every program in the scene. Every step, down or up, is a rebuild hitch on the
-  frame it happens (measured below).
-- **Pixel ratio by tier** (`qualityFor`): Low `clamp(dpr, 0.75, 1)`, Medium `min(dpr, 1.5)`, High and Ultra
-  `min(dpr, 2)`. On a desk at DPR 1 every tier draws at 1. On the phone config (DPR 2): Low 1, Medium 1.5, High 2.
-  High and Ultra also draw the scene at 0.7 and 0.85 of the frame under the temporal reconstruction, but never fewer
-  scene pixels than CSS pixels (`renderScale`): at DPR 1 that floor makes it 1, so the reconstruction saves nothing
-  on a desk at DPR 1; at DPR 2 it draws 0.7 (High).
-
-## 5. 144 and 165 Hz: what steps per frame (from the code; the virtual-clock run below)
-
-The sim cannot change with the frame rate: `FixedLoop` (loop.ts) feeds real time into whole 1/60 s ticks and the
-render interpolates between the last two (`lerpSnap`, app.ts frameRun); the input is sampled once a tick. So the
-sim's state at a tick, the clock at the line and the score are the same at any rate by construction (checked below).
-What the code steps per frame rather than per second, in render, audio and UI:
-
-- **The lens's speed blur** (`postfx/lens.ts` render, High and Ultra): the blur is the motion since the last frame,
-  scaled to a 60 Hz shutter only when a frame is long (`min(1, (1/60)/dt)`). A short frame is never scaled up, so at
-  144 Hz the streaks are 60/144 = 0.42 of their 60 Hz length, and at 165 Hz 0.36. The look at speed changes on a fast
-  screen. Fix: scale by `(1/60)/dt` both ways (a fixed shutter), capped where the reprojection breaks.
-- **The weather's gust** (`particles.ts follow`): `uGust += (target - uGust) * 0.08` a frame. It eases 2.4 times faster
-  at 144 Hz. Seen only when reduced motion is switched (the target is 0 or 1), so it is a fade's speed, not a look.
-- **The trail's ribbons** (`trailforms.ts tickRibbons`, the ribbon trail): `ribbonK += (k0 - ribbonK) * 0.08` a frame:
-  the ribbons fold and unfold 2.4 times faster at 144 Hz (their length with speed, and at a stop).
-- **The temporal reconstruction's history** (`postfx/taa.ts`): a fixed blend a frame, as every TAA is. At 144 Hz a
-  moving edge's trail is shorter in time. Standard, and not a fault.
-- **The auto tier** (quality.ts) is time-based (windows in seconds, a 21 ms long frame), so a 144 Hz screen never reads
-  as judder; its headroom rule (6.5 ms of work) is close to a 144 Hz frame's whole budget (6.9 ms), so a step up on a
-  fast screen can leave it just under 144 without ever stepping back down. Not an equality fault.
-- **Everything else read is per second**: particle emission by accumulators (`driftAcc`, `fAcc`, `sAcc`, the
-  fireworks' `emberAcc`), the camera's springs (`camera.ts update(t, dt)`), the rider's springs in substeps of at most
-  1/60 s, life's flocks, the HUD's beat (`pagebeat.ts`, 48 ms on the frame's timestamp), the results' counts
-  (`fx.ts`, read off the animation's own clock), every Web Animation and CSS transition. The music runs on the audio
-  clock, not the frame.
-- Dev only, not shipped: the `?fps` overlay refreshes every 15 frames.
 
 ## 1. Every frame over 50 ms, with its cause
 
@@ -251,90 +132,6 @@ the Old Run's second freeze. In this second run the step down to Low came at the
 first run frame took 9,350 ms. **Gablefall and the Old Run are the worst hitches in the game by a factor of five.**
 Gullhaven has no single program like these (2.1 s for 11).
 
-### What the auto tier did (watched: `shots/r10/perf/tier/tier-*.json`)
-
-| form, throttle | first guess | what it did | when |
-|---|---|---|---|
-| desk, 1x | Medium | up to High | 12.5 s after load, 1 s into the run (z 17) |
-| desk, 4x | Medium | down to Low | 5.1 s after load, on the title |
-| desk, 6x | Medium | down to Low | 6.5 s after load, on the title |
-| phone config, 1x | Medium (DPR 1.5) | up to High (DPR 2) | 12.3 s after load, 1 s into the run |
-
-With the ride probes above: the desk stepped up at 21 s into the run and back down at 26 s; the phone up at 10 s and
-down at 36 s. So on this machine the auto tier **always** changes tier during the first ride or just before it, and
-each change is a whole-scene recompile (0.6 to 1.1 s of frozen frames on the five, many seconds on the new
-mountains). Stepping down on a throttled machine is quick (4 to 6 s, on the title). After a step up it has stepped
-back down within 5 to 26 s each time: the headroom rule (main-thread work under 6.5 ms) says nothing about the GPU,
-and on this integrated GPU High's fill rate does not hold on every stretch. **Both throttled runs logged 12 WebGL
-warnings** after the step down on the title (`GL_INVALID_VALUE: glGetProgramiv: Program object expected`): a
-program queried after it was deleted, most likely an async compile (`compileAsync` in charmgates.ts, poster.ts or
-taa.ts) polling a program the rebuild threw away. Not seen without a tier change. To check without the ledger.
-
-### The first load and Ride (load mode, `shots/r10/perf/load/`)
-
-A first visit each round (cache, music cache, save and album cleared), after one warm load; from navigation start.
-
-| | first frame ms | Ride in the page ms | a click on Ride to the run ms | Ride works ms (both) | rounds |
-|---|---|---|---|---|---|
-| desk, 4x | 2,098 (1,597 to 2,795) | 2,045 | 1,944 (1,610 to 4,316) | **3,743** (3,525 to 7,084) | 5 |
-| desk, 1x | 808 (805 to 884) | 795 | 616 (610 to 1,356) | 1,503 (1,429 to 2,166) | 3 |
-| phone, 4x | 2,171 (1,522 to 2,977) | 2,085 | 3,201 (1,887 to 4,441) | **5,397** (3,434 to 7,441) | 3 |
-
-**"Ride works within 2 s of the page loading at 4x" fails today**: about 3.7 s on the desk and 5.4 s on the phone
-config, and half of it is after the click: the run's first frame (the audio engine built on the click, the run's
-chunks and first-use programs) takes as long as the whole page load. The first frame itself is about 2.1 s at 4x.
-
-**The JavaScript fetched before the title is 3,524,239 bytes (3.52 MB)**, the entry and its eight modulepreloads;
-in most rounds the ghost worker (236,817 bytes) starts loading in the same millisecond as the title appears (the
-Daily's pool), so 3.76 MB by the time the title is up. A second copy of the worker script is fetched for the Cup's
-pool when the run starts (`ghost.worker` at 7,084 ms in round 1): two workers riding bot pools through a first ride.
-
-### What the title runs (V8 coverage, function by function; `shots/r10/perf/bundle/coverage.txt`)
-
-A first visit: coverage at the title (3 s after it appears) and after 30 s of a first ride (`r10-coverage.mjs`, the
-two takes laid over each other). Of the 3,478 KiB of script the title has loaded, 2,617 KiB is inside functions; the
-title calls 1,370 KiB of that (52%), and by 30 s into a first ride 1,788 KiB (68%) has run. 23 modules (147 KiB)
-had no function run at all by then.
-
-- **Never called by the title** (their top level ran, nothing else): the whole sim (`sim.ts` 56.1 KiB: the title's
-  reel poses its riders from their records, not through the sim), the whole sound engine before a gesture (`sfx.ts`
-  51.7, `music.ts` 22.6, `ambience.ts` 13.1, `scape.ts` 11.8, `stemdeck.ts` 10.3, `takes.ts` 8.8, `stemform.ts` 7.7,
-  `graph.ts` 7.2 and the rest of `src/audio`, about 180 KiB), and the three new mountains' sim mechanics.
-- **Never called by the end of 30 s of a first ride either**: `legendforms.ts` 25.8 KiB, `ui/art.ts` 14.0,
-  `ui/sequence.ts` 12.8 (the results' sequence), `lanternkit.ts` 12.7 (Lanternfall), `ui/photo.ts` 11.8, `game/rank.ts`
-  7.4, `ui/garageart.ts` 6.7, `game/goals.ts`, `spineview.ts`, `spinesave.ts`, `contracts.ts`, `album.ts`,
-  `platform/crazygames.ts` (the mock ran), `platform/mockfx.ts`.
-- **Mostly unused by the title**: `app.ts` 24% of its functions' bytes, `director.ts` 8%, `ui/fx.ts` 7%, `results.ts`
-  7%, `notices.ts` 12%, `menus.ts` 16%, `lanternworld.ts` 23%, `legendworld.ts` 11%, `verbworld.ts` 29%, `hud.ts` 39%.
-- **three.js**: three.module.js 344 KiB in the main chunk (the WebGL renderer and its shader chunks) and three.core
-  225 KiB; the title calls 67% and 38% of their functions' bytes. Tree-shaking already took the rest; nothing large
-  left to cut there short of a smaller build of three.
-- **The ghost worker** (231 KiB: the sim 167, the bot 56) is fetched as the title appears (the Daily's pool) and a
-  second time as the first run starts (the Cup's, a worker of its own), and both ride bot pools on other cores
-  through the first ride.
-
-### The P2 cut plan: which `import()` seams, and what each risks
-
-The dominator tree says what each seam takes out (minified KiB, from `bundle-seams.json`, no double counting):
-
-| seam | KiB out of the first script | how | the risk |
-|---|---|---|---|
-| the eight ghost pools | about 330 (357 as rendered) | a small index (names, scores, times) in the first script for The Twelve's ladder and the shop; each mountain's records a JSON chunk; the saved mountain's fetched at boot beside the main chunk, the rest on a switch | the title's riders arrive a moment after the first frame (the reel already waits for its tracks); a switch waits on its pool (fold it into the veil) |
-| the sound engine (`audio/engine.ts` and all it alone imports) | 212 | `import()` after the first frame, where `warm()` already defers produced.json; a few-line unlock shim keeps the first gesture's `AudioContext` and hands it over | a gesture before it lands is silent for a moment; **it also moves the 477 ms `Core` build off the first click**, which fixes the run's first frame (build it on idle after load, the context resumed on the click) |
-| the sim (`sim/sim.ts`) | 112 | `import()` during the title (the worker has its own copy) | Ride waits on it if the title is left in under a second; at 4x it must land inside 2 s |
-| later screens (results, its sequence, photo mode, art, garage art, notices, rank, goals, contracts, album, the spine, the Almanac, the night's beat) | 101 | `import()` when the run starts (results) or when opened | the results' first show waits on its chunk: load it during the run |
-| the older mountains' own worlds (legend world and forms, Lanternfall's world and kit, the verbs' world, the Old Run's flora) | 126 | with the mountain, as the three new worlds already are | a switch to one of them waits on its chunk (the veil); a first visit to Pinecrest needs the legend and verb worlds only when a moment starts: they can load during the run |
-| the director (the run's beats) | 43 | when Ride is pressed | the run's first frame waits on it |
-| the other platform | 7 | load the one in use | none |
-
-**All of these together: about 930 KiB, so the first script goes from 3.52 MB to about 2.57 MB** (gzip roughly 1.17
-to 0.85 MB). **The bar's 1.5 MB is not reachable with the title as it is**: three.js (569 KiB), the shaders (157) and
-the world the title draws (about 1,300 KiB of `src/render`: the terrain, sky, massif, forests, towns, places, the
-ghosts and the rider, the post passes) are all on its first frame. 1.5 MB needs a title that paints in two stages
-(the logo, Ride and a still first, the 3D world streamed in behind), which is a design change. I would argue for
-**2.5 MB minified (0.85 MB gzip) before the title, with "Ride works within 2 s at 4x" as the bar that matters**, since
-that one is what a player on a cheap device feels, and today it is lost after the click (below), not in the bytes.
-
 ### The causes, ranked by time lost to frames over 50 ms
 
 Time lost is each frame's time beyond one 60 Hz frame (16.7 ms), summed. From the six traced runs above.
@@ -420,33 +217,208 @@ is busy 989 / 988 / 991 ms a second, so it is saturated and every millisecond an
    budget already keeps them cheap), Lanternfall's and the new mountains' own worlds (0.2 to 0.7). Shadows and
    reflections cost nothing on Low (none are drawn; the lake mirror did not reach 0.15 ms).
 
-## 7. The bars as scripts
+## 3. The first script, by module
 
-**How to run them** (the main lane's quiet sitting; on mains, held awake, nothing else running):
+From `r10-bundle.mjs` on `dist/r10-perf-map` (`shots/r10/perf/bundle/bundle.txt`). KiB are 1,024 bytes; MB are
+1,000,000.
 
-```
-npx vite build --outDir dist/r10-perf-map --emptyOutDir --sourcemap hidden     # the release's JS byte for byte, plus maps
-npx vite preview --outDir dist/r10-perf-map --port 4910 --host 127.0.0.1 --strictPort &
-npx tsx scripts/playtest/r10-fixture.ts mid-50                                 # the save a switch and the memory run ride from
-scripts/playtest/r10-smooth.sh http://127.0.0.1:4910/ "C:/Users/roger/OneDrive/Desktop/Ghost Sled/shots/r10/main/smooth"
-```
+**Fetched before the title** (the entry and its eight modulepreloads, all in index.html): **3,441.6 KiB, 3.52 MB
+minified, 1,167.7 KiB gzipped.** The main chunk alone is 3,090.6 KiB (the brief's "3.09 MB" is this, in MiB; it is
+3.16 MB). The other eight: three.core 227.3, course 90.8, garage (the shop's data) 14.8, roster 6.7, charms 5.8,
+chaos 4.2, motion 0.9, sledsounds 0.5. The ghost worker (231.3 KiB) is apart: when it is fetched is measured below.
 
-Parts in order (all by default, or name them: `load three switch low sixty hz memory`); a fresh browser per probe,
-each through the slot (`SLOT_LANE`, default `r10-smooth`; `none` when the caller holds it); subsets with
-`THREE_DESK`, `THREE_PHONE`, `SIXTY_TIERS`, `MOUNTAINS`. At the end `r10-smooth-bars.mjs` prints every bar with its
-figure and "meets" or "short" into `bars.md`. A whole sitting is about 1 h 40 min: load 5 min, three 35, switch 8, low
-12, sixty 35, hz 5, memory 12.
+| before the title, by directory | KiB minified | KiB gzip (each module alone) | modules |
+|---|---|---|---|
+| src/render | 1,588.7 | 562.1 | 91 |
+| three.js (three.module 344.0, three.core 225.2) | 574.1 | 143.4 | 3 |
+| unmapped: the eight ghost pools (JSON) and the import lines | 331.5 | 179.4 | |
+| src/game | 304.5 | 115.0 | 56 |
+| src/ui | 230.5 | 81.0 | 30 |
+| src/audio | 217.0 | 76.4 | 25 |
+| src/sim | 170.1 | 62.8 | 19 |
+| src/platform | 15.0 | 6.3 | 7 |
+| src/bot | 9.5 | 4.1 | 2 |
 
-- **The rider.** Every ride uses perf.js's safe-line pilot (the input replaced on each new run) with a small pop every
-  4 s; three minutes of riding go through Run Again (`app.runAgain`, the results' button) when a run ends. Low and the
-  60 fps rows ride without pops (perf.js's plan). The 144 Hz check replays a pool rider (`?demo=0`) on a virtual clock.
-- **The figures.** Frames are the page's own rAF intervals in the game's `run` phase (the first run's first frame
-  included); Low and 60 fps skip each run's first 5 s, as perf.js did. "fps" in the 60 rows is frames a second, not
-  the median.
-- **Forced tiers** use `?debug&tier=X` (the release honours `?debug`; perf.js's way); the picked tier uses no switch.
-  `?platform=mock` everywhere.
+The unmapped bytes: rolldown emits a JSON module with no mapping. Line 2 of the main chunk has its first mapping at
+column 331,841, and the pools (`{version:1,simVersion:10,mountain:\`pinecrest\`...`) sit before it. The pools are
+337 KB as files; app.ts imports all eight eagerly (`import.meta.glob(..., { eager: true })`) and twelve.ts imports
+all eight again by name.
 
-**Today's figures** (one run each on `dist/r10-perf-map`, this lane's shared machine: indicative only):
+The largest modules before the title: three.module.js 344.0 KiB, three.core.js 225.2, src/render/materials.ts 156.7
+(most of it GLSL in template strings), app.ts 93.2, rider.ts 69.4, palette.ts 68.0, particles.ts 60.4, meshes.ts
+58.8, sim.ts 56.1, post.ts 54.0, ghosts.ts 53.0, sfx.ts 51.7, world.ts 50.5, life.ts 46.4, camera.ts 45.1, massif.ts
+44.3, lanternworld.ts 43.0, course.ts 42.1, hud.ts 41.3, sky.ts 39.2, director.ts 36.8. The full list of 80 is in
+`bundle.txt`.
+
+**What is already behind `import()`** (255.6 KiB): the three new mountains' worlds (gullhavenworld 48.3,
+gablefallworld 41.4, oldrunworld 21.7), produced.json (the stem manifest, 27.6), the audio probe 21.6, reelshow 16.2,
+garagescene 16.1, jukebox 15.0, rooms 13.0, the garage UI 11.6, portrait 8.6, books 5.6, cliptake 4.9, clip 3.0.
+
+**The ghost worker** (231.3 KiB): src/sim 167.1 (the whole sim and course), src/bot 56.4, src/game 4.8.
+
+**Seams** (the dominator tree of the static imports from main.ts: what leaves the first script if every static import
+of a module became an `import()`; from `bundle.txt`):
+
+| module | KiB that would leave | importers | what it is |
+|---|---|---|---|
+| src/render/world.ts | 809.9 | 1 | the whole 3D world (the title draws it) |
+| three.module.js | 569.2 (with three.core) | 75 | the renderer |
+| src/audio/engine.ts | 211.9 | 1 | every sound: engine, music, sfx, ambience, stems |
+| src/render/materials.ts | 161.2 | 40 | the shaders |
+| src/sim/sim.ts | 111.5 | 11 | the sim (the title's reel replays through it) |
+| src/render/marqueeworld.ts | 95.7 | 2 | the set pieces' world, every mountain |
+| the eight ghost pools | 41 to 50 each, 357 in all | 2 each | pool records (app.ts's glob and twelve.ts) |
+| src/ui/ui.ts | 64.3 | 1 | the screens' root |
+| src/audio/music.ts | 58.4 | 1 | the score |
+| src/render/landmarks.ts | 55.2 | 2 | towns, tunnels, bridges |
+| src/render/legendworld.ts | 45.7 | 1 | the four older mountains' legend moments |
+| src/render/lanternworld.ts | 43.0 | 1 | Lanternfall's own world |
+| src/ui/menus.ts | 37.6 | 2 | the shop and menus |
+| src/ui/results.ts | 25.5 | 2 | the results |
+| src/render/verbworld.ts | 19.2 | 2 | the four older mountains' verbs |
+
+(More below once the coverage run says which of these the title runs.)
+
+### What the title runs (V8 coverage, function by function; `shots/r10/perf/bundle/coverage.txt`)
+
+A first visit: coverage at the title (3 s after it appears) and after 30 s of a first ride (`r10-coverage.mjs`, the
+two takes laid over each other). Of the 3,478 KiB of script the title has loaded, 2,617 KiB is inside functions; the
+title calls 1,370 KiB of that (52%), and by 30 s into a first ride 1,788 KiB (68%) has run. 23 modules (147 KiB)
+had no function run at all by then.
+
+- **Never called by the title** (their top level ran, nothing else): the whole sim (`sim.ts` 56.1 KiB: the title's
+  reel poses its riders from their records, not through the sim), the whole sound engine before a gesture (`sfx.ts`
+  51.7, `music.ts` 22.6, `ambience.ts` 13.1, `scape.ts` 11.8, `stemdeck.ts` 10.3, `takes.ts` 8.8, `stemform.ts` 7.7,
+  `graph.ts` 7.2 and the rest of `src/audio`, about 180 KiB), and the three new mountains' sim mechanics.
+- **Never called by the end of 30 s of a first ride either**: `legendforms.ts` 25.8 KiB, `ui/art.ts` 14.0,
+  `ui/sequence.ts` 12.8 (the results' sequence), `lanternkit.ts` 12.7 (Lanternfall), `ui/photo.ts` 11.8, `game/rank.ts`
+  7.4, `ui/garageart.ts` 6.7, `game/goals.ts`, `spineview.ts`, `spinesave.ts`, `contracts.ts`, `album.ts`,
+  `platform/crazygames.ts` (the mock ran), `platform/mockfx.ts`.
+- **Mostly unused by the title**: `app.ts` 24% of its functions' bytes, `director.ts` 8%, `ui/fx.ts` 7%, `results.ts`
+  7%, `notices.ts` 12%, `menus.ts` 16%, `lanternworld.ts` 23%, `legendworld.ts` 11%, `verbworld.ts` 29%, `hud.ts` 39%.
+- **three.js**: three.module.js 344 KiB in the main chunk (the WebGL renderer and its shader chunks) and three.core
+  225 KiB; the title calls 67% and 38% of their functions' bytes. Tree-shaking already took the rest; nothing large
+  left to cut there short of a smaller build of three.
+- **The ghost worker** (231 KiB: the sim 167, the bot 56) is fetched as the title appears (the Daily's pool) and a
+  second time as the first run starts (the Cup's, a worker of its own), and both ride bot pools on other cores
+  through the first ride.
+
+### The P2 cut plan: which `import()` seams, and what each risks
+
+The dominator tree says what each seam takes out (minified KiB, from `bundle-seams.json`, no double counting):
+
+| seam | KiB out of the first script | how | the risk |
+|---|---|---|---|
+| the eight ghost pools | about 330 (357 as rendered) | a small index (names, scores, times) in the first script for The Twelve's ladder and the shop; each mountain's records a JSON chunk; the saved mountain's fetched at boot beside the main chunk, the rest on a switch | the title's riders arrive a moment after the first frame (the reel already waits for its tracks); a switch waits on its pool (fold it into the veil) |
+| the sound engine (`audio/engine.ts` and all it alone imports) | 212 | `import()` after the first frame, where `warm()` already defers produced.json; a few-line unlock shim keeps the first gesture's `AudioContext` and hands it over | a gesture before it lands is silent for a moment; **it also moves the 477 ms `Core` build off the first click**, which fixes the run's first frame (build it on idle after load, the context resumed on the click) |
+| the sim (`sim/sim.ts`) | 112 | `import()` during the title (the worker has its own copy) | Ride waits on it if the title is left in under a second; at 4x it must land inside 2 s |
+| later screens (results, its sequence, photo mode, art, garage art, notices, rank, goals, contracts, album, the spine, the Almanac, the night's beat) | 101 | `import()` when the run starts (results) or when opened | the results' first show waits on its chunk: load it during the run |
+| the older mountains' own worlds (legend world and forms, Lanternfall's world and kit, the verbs' world, the Old Run's flora) | 126 | with the mountain, as the three new worlds already are | a switch to one of them waits on its chunk (the veil); a first visit to Pinecrest needs the legend and verb worlds only when a moment starts: they can load during the run |
+| the director (the run's beats) | 43 | when Ride is pressed | the run's first frame waits on it |
+| the other platform | 7 | load the one in use | none |
+
+**All of these together: about 930 KiB, so the first script goes from 3.52 MB to about 2.57 MB** (gzip roughly 1.17
+to 0.85 MB). **The bar's 1.5 MB is not reachable with the title as it is**: three.js (569 KiB), the shaders (157) and
+the world the title draws (about 1,300 KiB of `src/render`: the terrain, sky, massif, forests, towns, places, the
+ghosts and the rider, the post passes) are all on its first frame. 1.5 MB needs a title that paints in two stages
+(the logo, Ride and a still first, the 3D world streamed in behind), which is a design change. I would argue for
+**2.5 MB minified (0.85 MB gzip) before the title, with "Ride works within 2 s at 4x" as the bar that matters**, since
+that one is what a player on a cheap device feels, and today it is lost after the click (below), not in the bytes.
+
+### The first load and Ride (load mode, `shots/r10/perf/load/`)
+
+A first visit each round (cache, music cache, save and album cleared), after one warm load; from navigation start.
+
+| | first frame ms | Ride in the page ms | a click on Ride to the run ms | Ride works ms (both) | rounds |
+|---|---|---|---|---|---|
+| desk, 4x | 2,098 (1,597 to 2,795) | 2,045 | 1,944 (1,610 to 4,316) | **3,743** (3,525 to 7,084) | 5 |
+| desk, 1x | 808 (805 to 884) | 795 | 616 (610 to 1,356) | 1,503 (1,429 to 2,166) | 3 |
+| phone, 4x | 2,171 (1,522 to 2,977) | 2,085 | 3,201 (1,887 to 4,441) | **5,397** (3,434 to 7,441) | 3 |
+
+**"Ride works within 2 s of the page loading at 4x" fails today**: about 3.7 s on the desk and 5.4 s on the phone
+config, and half of it is after the click: the run's first frame (the audio engine built on the click, the run's
+chunks and first-use programs) takes as long as the whole page load. The first frame itself is about 2.1 s at 4x.
+
+**The JavaScript fetched before the title is 3,524,239 bytes (3.52 MB)**, the entry and its eight modulepreloads;
+in most rounds the ghost worker (236,817 bytes) starts loading in the same millisecond as the title appears (the
+Daily's pool), so 3.76 MB by the time the title is up. A second copy of the worker script is fetched for the Cup's
+pool when the run starts (`ghost.worker` at 7,084 ms in round 1): two workers riding bot pools through a first ride.
+
+## 4. The auto tier (from the code; watched below)
+
+`src/game/quality.ts`, wired in `app.ts` (constructor and `frame`) and `world.ts setQuality`.
+
+- **The first guess is from the device, never from timing.** `guessTier()`: Low when `deviceMemory` is 2 GB or less,
+  2 cores or fewer, or a software GPU; Medium on a touch screen (`pointer: coarse`), 4 GB or less, 4 cores or fewer, or
+  any GPU named Intel, Mali, Adreno or PowerVR; High otherwise. A CPU throttle changes none of this, so a throttled run
+  starts where an unthrottled one does. On this laptop (Intel Arc 130V, 8 threads, `deviceMemory` 8): **Medium**.
+  A phone-sized window is not a phone: the size plays no part, touch does (the phone config has touch, so Medium).
+- **The ceiling.** `autoCeiling()`: Ultra only for a GPU named as discrete (RTX, GTX 10 and 16 and up, Radeon RX, Arc
+  A or B). "Arc 130V" is integrated, so the ceiling here is High.
+- **Stepping down.** After 1.5 s of warm-up (1.2 s after any change), once 1.5 s of frames are in: a median over the
+  last 1.5 s above 19.5 ms steps down one tier at once. Judder also steps down: more than 15% of frames over 21 ms in a
+  full 4 s window. Frames over 100 ms and frames while the tab is hidden are ignored (a hitch never counts). So a
+  slow device goes Medium to Low in about 3 s, High to Low in about 5.7 s. A tier left for running long is never
+  stepped back up to that session.
+- **Stepping up.** In a full 4 s window with 2% or fewer frames over 21 ms and the frame's own main-thread work under
+  6.5 ms at the 90th percentile, held for 6 s (12 s into Ultra): one tier up, at most twice a session. **The
+  controller runs in every phase, the run included**, so it can step up mid-run. P3's "never up mid-run" is not true
+  today.
+- **What a change costs.** `world.setQuality` sets the pixel ratio, shadows, MSAA, passes, every system's detail,
+  then marks every material in the scene `needsUpdate` and calls `prewarm()`, which is `renderer.compile(scene,
+  camera)`: a synchronous compile of every program in the scene. Every step, down or up, is a rebuild hitch on the
+  frame it happens (measured below).
+- **Pixel ratio by tier** (`qualityFor`): Low `clamp(dpr, 0.75, 1)`, Medium `min(dpr, 1.5)`, High and Ultra
+  `min(dpr, 2)`. On a desk at DPR 1 every tier draws at 1. On the phone config (DPR 2): Low 1, Medium 1.5, High 2.
+  High and Ultra also draw the scene at 0.7 and 0.85 of the frame under the temporal reconstruction, but never fewer
+  scene pixels than CSS pixels (`renderScale`): at DPR 1 that floor makes it 1, so the reconstruction saves nothing
+  on a desk at DPR 1; at DPR 2 it draws 0.7 (High).
+
+### What the auto tier did (watched: `shots/r10/perf/tier/tier-*.json`)
+
+| form, throttle | first guess | what it did | when |
+|---|---|---|---|
+| desk, 1x | Medium | up to High | 12.5 s after load, 1 s into the run (z 17) |
+| desk, 4x | Medium | down to Low | 5.1 s after load, on the title |
+| desk, 6x | Medium | down to Low | 6.5 s after load, on the title |
+| phone config, 1x | Medium (DPR 1.5) | up to High (DPR 2) | 12.3 s after load, 1 s into the run |
+
+With the ride probes above: the desk stepped up at 21 s into the run and back down at 26 s; the phone up at 10 s and
+down at 36 s. So on this machine the auto tier **always** changes tier during the first ride or just before it, and
+each change is a whole-scene recompile (0.6 to 1.1 s of frozen frames on the five, many seconds on the new
+mountains). Stepping down on a throttled machine is quick (4 to 6 s, on the title). After a step up it has stepped
+back down within 5 to 26 s each time: the headroom rule (main-thread work under 6.5 ms) says nothing about the GPU,
+and on this integrated GPU High's fill rate does not hold on every stretch. **Both throttled runs logged 12 WebGL
+warnings** after the step down on the title (`GL_INVALID_VALUE: glGetProgramiv: Program object expected`): a
+program queried after it was deleted, most likely an async compile (`compileAsync` in charmgates.ts, poster.ts or
+taa.ts) polling a program the rebuild threw away. Not seen without a tier change. To check without the ledger.
+
+## 5. 144 and 165 Hz: what steps per frame (from the code; the virtual-clock run below)
+
+The sim cannot change with the frame rate: `FixedLoop` (loop.ts) feeds real time into whole 1/60 s ticks and the
+render interpolates between the last two (`lerpSnap`, app.ts frameRun); the input is sampled once a tick. So the
+sim's state at a tick, the clock at the line and the score are the same at any rate by construction (checked below).
+What the code steps per frame rather than per second, in render, audio and UI:
+
+- **The lens's speed blur** (`postfx/lens.ts` render, High and Ultra): the blur is the motion since the last frame,
+  scaled to a 60 Hz shutter only when a frame is long (`min(1, (1/60)/dt)`). A short frame is never scaled up, so at
+  144 Hz the streaks are 60/144 = 0.42 of their 60 Hz length, and at 165 Hz 0.36. The look at speed changes on a fast
+  screen. Fix: scale by `(1/60)/dt` both ways (a fixed shutter), capped where the reprojection breaks.
+- **The weather's gust** (`particles.ts follow`): `uGust += (target - uGust) * 0.08` a frame. It eases 2.4 times faster
+  at 144 Hz. Seen only when reduced motion is switched (the target is 0 or 1), so it is a fade's speed, not a look.
+- **The trail's ribbons** (`trailforms.ts tickRibbons`, the ribbon trail): `ribbonK += (k0 - ribbonK) * 0.08` a frame:
+  the ribbons fold and unfold 2.4 times faster at 144 Hz (their length with speed, and at a stop).
+- **The temporal reconstruction's history** (`postfx/taa.ts`): a fixed blend a frame, as every TAA is. At 144 Hz a
+  moving edge's trail is shorter in time. Standard, and not a fault.
+- **The auto tier** (quality.ts) is time-based (windows in seconds, a 21 ms long frame), so a 144 Hz screen never reads
+  as judder; its headroom rule (6.5 ms of work) is close to a 144 Hz frame's whole budget (6.9 ms), so a step up on a
+  fast screen can leave it just under 144 without ever stepping back down. Not an equality fault.
+- **Everything else read is per second**: particle emission by accumulators (`driftAcc`, `fAcc`, `sAcc`, the
+  fireworks' `emberAcc`), the camera's springs (`camera.ts update(t, dt)`), the rider's springs in substeps of at most
+  1/60 s, life's flocks, the HUD's beat (`pagebeat.ts`, 48 ms on the frame's timestamp), the results' counts
+  (`fx.ts`, read off the animation's own clock), every Web Animation and CSS transition. The music runs on the audio
+  clock, not the frame.
+- Dev only, not shipped: the `?fps` overlay refreshes every 15 frames.
 
 ### The virtual-clock run at 60, 144 and 165 Hz (`shots/r10/perf/bars/hz-m0.json`, `hz-m7.json`)
 
@@ -504,3 +476,31 @@ memory is not exposed: three's counts stand in for it.
 - **The JS heap after a forced GC grows 29.2 to 40.1 MB** (about 0.5 MB a run, slowing: 37 to 40 over runs 9 to 20).
   Part of it is expected (each mountain's course and caches once ridden, the Daily's pools); the geometries' own
   arrays are the rest's first suspect. A heap snapshot diff between run 10 and run 20 on one mountain would settle it.
+
+## 7. The bars as scripts
+
+**How to run them** (the main lane's quiet sitting; on mains, held awake, nothing else running):
+
+```
+npx vite build --outDir dist/r10-perf-map --emptyOutDir --sourcemap hidden     # the release's JS byte for byte, plus maps
+npx vite preview --outDir dist/r10-perf-map --port 4910 --host 127.0.0.1 --strictPort &
+npx tsx scripts/playtest/r10-fixture.ts mid-50                                 # the save a switch and the memory run ride from
+scripts/playtest/r10-smooth.sh http://127.0.0.1:4910/ "C:/Users/roger/OneDrive/Desktop/Ghost Sled/shots/r10/main/smooth"
+```
+
+Parts in order (all by default, or name them: `load three switch low sixty hz memory`); a fresh browser per probe,
+each through the slot (`SLOT_LANE`, default `r10-smooth`; `none` when the caller holds it); subsets with
+`THREE_DESK`, `THREE_PHONE`, `SIXTY_TIERS`, `MOUNTAINS`. At the end `r10-smooth-bars.mjs` prints every bar with its
+figure and "meets" or "short" into `bars.md`. A whole sitting is about 1 h 40 min: load 5 min, three 35, switch 8, low
+12, sixty 35, hz 5, memory 12.
+
+- **The rider.** Every ride uses perf.js's safe-line pilot (the input replaced on each new run) with a small pop every
+  4 s; three minutes of riding go through Run Again (`app.runAgain`, the results' button) when a run ends. Low and the
+  60 fps rows ride without pops (perf.js's plan). The 144 Hz check replays a pool rider (`?demo=0`) on a virtual clock.
+- **The figures.** Frames are the page's own rAF intervals in the game's `run` phase (the first run's first frame
+  included); Low and 60 fps skip each run's first 5 s, as perf.js did. "fps" in the 60 rows is frames a second, not
+  the median.
+- **Forced tiers** use `?debug&tier=X` (the release honours `?debug`; perf.js's way); the picked tier uses no switch.
+  `?platform=mock` everywhere.
+
+**Today's figures** (one run each on `dist/r10-perf-map`, this lane's shared machine: indicative only):
