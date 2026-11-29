@@ -426,7 +426,8 @@ function detailsBody(body: HTMLElement, m: ResultsModel, ctx: Ctx, hd: UIHandler
     }
     if (!mine) add(td('details.race.you'), me, 'is-you');
     const notes: string[] = [];
-    const q = m.twelve?.rider && m.twelve.says ? { name: m.twelve.rider.name, text: m.twelve.says } : m.quote ? { name: m.quote.name, text: m.quote.text } : null;
+    // (Round 10: a signature rider's word waits for The Twelve, from the third run.)
+    const q = runs < DAILY_FROM_RUNS ? null : m.twelve?.rider && m.twelve.says ? { name: m.twelve.rider.name, text: m.twelve.says } : m.quote ? { name: m.quote.name, text: m.quote.text } : null;
     if (q) notes.push(`“${q.text}” ${q.name}`);
     // (The Daily's, the Cup's and the Trial's medal lines are beat one's words and the button's reason already.)
     if (m.raceLine && m.raceLine.text !== m.crashNote && !/^(Daily|Cup|Trial):/.test(m.raceLine.text) && m.raceLine.tone !== 'event') notes.push(m.raceLine.text);

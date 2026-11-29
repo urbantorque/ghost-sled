@@ -224,7 +224,7 @@ function momentFact(m: ResultsModel): MomentFact | null {
   if (tw?.rider && tw.tone === 'held') return { before: '', name: tw.rider.name, after: ` held you off${near?.side === 'behind' ? ` by ${near.gap}` : ''}`, tone: 'twelve', who: 'rider', rider: tw.rider };
   if (tw?.tone === 'final') return { before: curly(tw.line.replace(/\.$/, '')), name: null, after: '', tone: 'twelve', who: null, rider: tw.rider };
   if (fin?.newBest) {
-    if (fin.bestTime === null) return { before: tr('results.fact.first'), name: null, after: '', tone: 'best', who: null, rider: null };
+    if (fin.bestTime === null) return { before: tr(firstFinish(m.runs) ? 'results.fact.firstEver' : 'results.fact.first'), name: null, after: '', tone: 'best', who: null, rider: null };
     const gap = timeGap(fin.seconds, fin.bestTime);
     return { before: gap >= 1 ? `A new best, ${nb(gapSeconds(gap))} quicker` : 'A new best', name: null, after: '', tone: 'best', who: null, rider: null };
   }
@@ -439,7 +439,8 @@ export class Story {
       const sky = h('span', 'gs-mtn-sky');
       sky.innerHTML = biomeArt(reward.biome);
       const art = h('span', `gs9-got-art b-${reward.biome}`, sky);
-      const n = h('span', 'gs9-got-n', reward.name);
+      // (Its short name, as the title's chips and the button say it: "Frostfang".)
+      const n = h('span', 'gs9-got-n', shortMountain(reward.name));
       n.setAttribute('translate', 'no');
       const pips = h('span', 'gs10-pips');
       pips.setAttribute('aria-hidden', 'true');

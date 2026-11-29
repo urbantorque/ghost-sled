@@ -28,7 +28,9 @@ export const RESULTS = {
   // The card: what the run opened, or on a first finish the next mountain.
   'results.card.next': 'Next mountain',
   'results.card.new': 'New mountain',
-  'results.card.passed': { one: '{have} of 1 ghost passed', other: '{have} of {n} ghosts passed' },
+  // ("so far": the count runs across every race, so a winner who passed only the two who started ahead does not read
+  // it as this race's.)
+  'results.card.passed': { one: '{have} of 1 ghost passed so far', other: '{have} of {n} ghosts passed so far' },
   'results.card.level': 'Level {n}',
   'results.card.levelWord': 'Level',
   'results.card.chapter': 'This month’s chapter',
@@ -50,6 +52,8 @@ export const RESULTS = {
   'results.sr.label': 'Run results',
   // Beat one's fact on a first finish here.
   'results.fact.first': 'Your first finish here',
+  // (A save's very first finish: there is no other place it could be the first at.)
+  'results.fact.firstEver': 'Your first finish',
 } as const satisfies Deck;
 
 export const tr = deckOf(RESULTS);
