@@ -28,3 +28,16 @@ build interleaved with the round's base.
   done, so the probe never pays a cold program cache.
 - `run.sh`: a jobs file of `name|tool|config` lines, each probe in a fresh browser taken through the slot and given
   back after it.
+- `stills.sh`: Low stills of builds side by side at an equal page time (`stills-at.js`, the smooth2 lane's stills.js
+  with `at`, copied so this lane's frames do not wait on its merge), one browser for every still.
+- `digest.mjs`: the tables below from a sitting's folder, stack positions read back to source files through the
+  build's hidden maps.
+
+## The slot
+
+- The other lanes' runners take the slot back the moment they give it (a half-second poll), so `browser-slot.sh
+  take`'s 20 s poll did not get it for over 40 minutes. `run.sh` asks every half second through the same protocol (an
+  atomic `mkdir` and its owner line) and holds it for four probes at a time (`HOLD`), each still its own fresh browser,
+  then gives it back for at least 20 s.
+- At 00:31 two playwright browsers were open on the machine at once: a `r10-load` session (the mobile config) with no
+  slot held, beside `r10-sizes`, which held it. Not this lane's; for the main lane.
