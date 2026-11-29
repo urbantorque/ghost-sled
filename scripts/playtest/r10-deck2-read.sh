@@ -16,7 +16,9 @@ CFG="$ROOT/.playwright/cli-headless.config.json"; TIER=high
 [ "$FORM" = phone ] && { CFG="$ROOT/.playwright/mobile-headless.config.json"; TIER=medium; }
 S=r10-deck2
 SLOT="C:/Users/roger/OneDrive/Desktop/Ghost Sled/scripts/playtest/browser-slot.sh"
-bash "$SLOT" take r10-deck2-read >/dev/null || { echo "no slot"; exit 2; }
+# (A take asks at once and then every 20 s, so a lane that gives and takes again in one breath keeps the slot from a
+# waiter for hours. This asks through the same script every few seconds: one browser on the machine all the same.)
+until timeout 3 bash "$SLOT" take r10-deck2-read >/dev/null 2>&1; do sleep 2; done
 echo "$(date +%H:%M:%S) took the slot"
 playwright-cli -s="$S" open --config="$CFG" >/dev/null 2>&1
 # A fresh browser's first loads stall 9 to 13 s: load the origin once before anything is judged.
