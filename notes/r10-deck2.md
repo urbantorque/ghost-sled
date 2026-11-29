@@ -1,0 +1,212 @@
+# Round 10, the deck2 lane (W1 to W4 for what is left)
+
+Status: in progress. Every string a player reads lives in the deck (`src/ui/deck/`), and the closed data's words are
+shown only through it, by key. The deck bar and the three other source bars it met are plain `it`s now. The reader
+test is section 6.
+
+## 1. The deck's share, before and after
+
+Measured the way `tests/r10plain.test.ts` measures it ("one copy deck"): the strings a player can read, by the inventory
+(`scripts/playtest/r10-words.ts`), and how many of them live under `src/ui/deck/`.
+
+| | Strings a player reads | Outside the deck | In the deck |
+|---|---:|---:|---:|
+| Before: `round-10` at `d43db23` (wave A merged) | 2,894 | 1,802 | 37.7% |
+| After: `r10-deck2` at `f3ef507` | 2,153 | 0 | 100% |
+
+- Before, the 1,802 outside were: `src/game` 585, `src/sim` 482, `src/bot` 392, `src/ui` 315, `src/render` 21,
+  `index.html` 5, `src/main.ts` 1, `src/platform` 1. Of them, 874 were the closed data's (`src/sim`, `src/bot`).
+- After, the closed data keeps its words, and none of them reaches a screen. The TypeScript checker finds no read of a
+  closed display field outside the closed files and the deck's mapper (section 2). So those strings are no player's
+  any more, and the inventory leaves them out (`shown()` in `r10-plain.ts`). That is why the total fell by 741.
+- The page's own words (its title, description and boot screen) were the last five in `index.html`. They are in
+  `src/ui/deck/boot.ts` now, and a Vite plugin writes them in (section 7, `vite.config.ts`).
+
+## 2. The closed data, by key (for the other lanes)
+
+`src/ui/deck/names.ts` holds the words for the data under `src/sim`, `src/bot` and `src/data/ghosts`, by key. The data
+is not edited. A screen asks the deck with the key the data carries:
+
+| What | Ask | Example |
+|---|---|---|
+| A mountain, its short name, its line | `mountainName(id)`, `mountainShort(id)`, `mountainLine(id)` | "Frostfang Glacier", "Frostfang" |
+| Mirrored | `nm('mountain.mirrored', { name })` | "Frostfang Glacier, mirrored" |
+| A mountain's other hour | `hourWords(mountainId)` | "Dusk", "at dusk" |
+| A stage | `stageName(stage)` | by the stage's own name, slugged |
+| A set piece, its goal, its ask | `pieceName(key)`, `pieceGoal(key, verb)`, `piecePlay(play)` | asks four words or fewer |
+| A legend | `legendWords(legend)` | its name and line |
+| A charm | `charmName(key)`, `charmWords(key, 'does' or 'gist')` | "Comet’s Tail", "long boosts" |
+| A pair of charms | `synergyWords(key)` | "Comet Chain" |
+| A trick, a trick's call | `trickName(key)`, `trickCallWords(...)` | "Paper Wheel 540" |
+| A way of scoring | `styleWords(key)` | "Ghost wake", "Boosted jump" |
+| A sled, its own move | `sledName(key)`, `sledMove(key)` | "Tea Tray", "Teacup" |
+| A mood, an event | `moodWords(key)`, `eventWords(key)` | name, rule, the card's line, the warning |
+| A rider's quips | `riderSaid(rider, 'pass' or 'passed' or 'won' or 'lost')` | The Twelve's and the home riders' |
+| The Twelve's bios | `twelveBio(key)` (deck/twelve.ts) | |
+| An Almanac title, a graveyard | `titleName(title)`, `graveName(name)` | |
+| The Trial | `trialWords(trial)` (deck/trial.ts) | "Fastest without a fall", "Most points" |
+
+- **The guard.** `scripts/playtest/r10-held.ts` lists every closed display field (a charm's `name`, `does` and
+  `signal`, a mountain's `name` and `tagline`, a rider's `bio` and `says`, a trial's `name` and `rule`, and the rest)
+  and asks the TypeScript checker for every read of one. `tests/decknames.test.ts` holds that list empty outside the
+  closed files and `deck/names.ts`, and that every key a screen can meet has its words.
+- **Held, not closed.** Four lists outside the closed folders keep their words because a test or a hash reads them:
+  the Trial's `NAMES`, `HOURS`, `MOOD_WORDS`, `EVENT_WORDS` and `RULE_WORDS` (five.test.ts digests `trialFor()`), the
+  graveyards' `GRAVE_NAMES` and `GRAVE_MORE` (a mountain's graveyard is picked by hashing them), and the palette's
+  `ALT_HOURS` (render). `r10-held.ts` names them, and no screen reads them.
+- **People's names stay data.** The ghosts' handles, The Twelve's names and the player's own name are names, not
+  words. The deck says "Race {name}", never a name itself.
+- **Two riders share the key `wren`.** Old Wren of The Twelve and Gablefall's Wren Slater. `riderSaid` tells them
+  apart by the roster, so each says their own.
+
+## 3. One power, one name
+
+The word list says boost for the act and lantern for the meter. Every screen and card says so now:
+
+- No "dash" or "ward" on any screen. A charm that "wards" now says the lantern "saves you". A mission or goal that
+  counts dashes says "Boost 8 times on Pinecrest."
+- The touch button says "Boost" once the boost is taught (the hud lane's), and its read-out says "Lantern: 2 of 3
+  lit. Press E to boost".
+- Comet's Tail is one charm and nothing else. The Comet Bob's own trick was "Comet Tail" and is "Windsock" now (its
+  pose streams the rider out flat behind the sled). The garage trail was "Comet Tail" and is "Comet Ribbons" now. The
+  charm says what it does where it is taken: "Comet’s Tail: long boosts".
+
+## 4. What wave A left
+
+- **Photo mode's words**: `src/ui/deck/photo.ts`, after the cg lane's change ("Reset View", "Save With Card", its help
+  rows in the player's own keys).
+- **The unlock notice** in `notices.ts`: "{name} is open", then "Pick it under Ride".
+- **"Race The Hollow King"**, four words: the button says "Race the King" (`twelve.button.crown`), and the aria says
+  the whole name. Every other rider's button is "Race" with their name (`raceName()`).
+- **The HUD's set-piece names and asks** read the deck by key (`deck/pieces.ts` for the chips, `piecePlay()` for the
+  asks, four words or fewer).
+
+## 5. The bars turned over
+
+In `tests/r10plain.test.ts`, each in the commit that met it (`f3ef507`):
+
+| Bar | Before (wave A) | Now |
+|---|---|---|
+| One copy deck: every string a player reads lives in the deck | `it.fails`, 37.7% | `it`, 100% |
+| Short lines: no sentence over 14 words | `it.fails` | `it` |
+| Short lines: HUD callouts, hints and cards 4 words or fewer | `it.fails` | `it` |
+| No slop: section 6 has no hits | `it.fails` | `it` |
+
+- Buttons 3 words or fewer and no tier numeral were plain `it`s already (the deck lane's, wave A).
+- **The ad offers are counted** (DECISIONS 419): `r10-plain.ts` no longer filters them out of the captures. Round 9's
+  bars (`r9-screenbars.ts`) still do, so its figures hold.
+- **Title Case**: a name, a heading or a button may be Title Case when it is four words or fewer with no full stop, as
+  ART.md 10 has it ("The Crevasse Fields", "Keep This Run"). The source bar and `deckscreens.test.ts` read it the same
+  way. A longer line in Title Case is still caught.
+- **The HUD bar** reads a deck entry with "sr" or "aria" in its id as read out, not shown.
+- `tests/deckscreens.test.ts` holds the new decks to the same bars: names, pieces, trial, photo, keys, boot, and the
+  run's, the results' and Details' decks.
+
+## 6. The reader test (W4)
+
+(Filled in as the rounds come in.)
+
+## 7. Every hunk in a shared file
+
+Line numbers are the base's (`d43db23`).
+
+### `src/game/app.ts`
+
+| Line | Hunk |
+|---:|---|
+| 56 | `revealGoal` no longer imported from `./progress` (the event's goal is the deck's). |
+| 80 | Imports added: names, twelve, results (`trR`), reel (`tl`), night (`tn`), missions (`tm`), trial decks. |
+| 433 | `titleVeil` gets `mountainName(id)`. |
+| 660-667 | The Trial's model: `trialWords(t).name`, `.rule`; its unit from `ttr('trial.unit.*')`. |
+| 709 | The Twelve's model: `bio: twelveBio(key)`, `mountain: mountainName(...)`. |
+| 721 | The final's mountain by `mountainName`. |
+| 1049 | The title's Trial news by `trialWords`. |
+| 1063-1064 | Mountain chips: `mountainName(m.id)`, `mountainLine(m.id)`. |
+| 1092 | `sledName` by key. |
+| 1101 | `titleGreeting(..., mountainName(...))`. |
+| 1113-1114 | The Cup's mood and event by `moodWords`, `eventWords`. |
+| 1174, 1197, 1262 | Garage toasts from `tg('garage.toast.*')`. |
+| 1281 | A sled bought: `tg('garage.bought')` and `sledLine(key)`. |
+| 1634 | `sledLine(s.key)` (no fallback from the data). |
+| 1672 | The sled cards: `sledName(key)`, `sledLine(key)`. |
+| 1805 | `hourHere` returns `hourWords(mountainId)` (the palette's own name stays the render's). |
+| 1953 | The results' Trial by `trialWords`. |
+| 1976-1985 | The Long Night's again button and line from `tn('night.*')`. |
+| 1995-1997 | The Trial's again button and line from `ttr('trial.again.*')`, its medal by `medalWord`. |
+| 2251-2253 | The reveal card's mood, event, goal and reel by `moodWords`, `eventWords`. |
+| 2354 | The unlock ladder's names by `mountainName`. |
+| 2566 | Riding home as a spirit: `trR('results.home')`, `.sub`. |
+| 2745-2746 | The photo card: mirrored by `nm('mountain.mirrored')`, the place by `trR('results.card.place')`. |
+| 2761 | The photo's file name by `mountainName`. |
+| 2919-2990 | Clip toasts and share title from `tl('reel.*')`; the clip's file name by `mountainName`. |
+| 2998 | "your best" from `trR('results.yourBest')`. |
+| 3061 | Reel load toasts from `tl`. |
+| 3080-3100 | Reel and challenge share titles and toasts from `tl`, mountain by `mountainName`. |
+| 3391-3392, 3418-3419, 3453-3455 | Unlocked mountains: `mountainName`, `mountainLine`. |
+| 3423, 3486 | A rider's words by `riderSaid(r, 'won' or 'lost')`. |
+| 3478 | "Your best" from `trR('results.yourBestCap')`. |
+| 3505-3506 | The Last Race and the race button from `trR('results.button.*')`, the rider by `raceName`. |
+| 3516 | Split rows by `stageName`. |
+| 3539-3540 | The run card's mountain and mood by `mountainName`, `moodWords`. |
+| 3584 | `climbMoment(..., mountainName(...))`. |
+| 3667 | A set piece's mountain by `mountainName`. |
+| 3790 | "Mission swapped" from `tm('missions.swapped')`. |
+| 3860 | Stage rows: `nm('stage.n', { n })`. |
+| 3884 | "your best" from `trR`. |
+| 3928-3947 | `crashText`: `trR('results.crash.' + cause)`, `trR('results.crash.other')`; the case labels kept. |
+| 4662 | An event's warning by `eventWords(key).warn`. |
+
+### `src/game/spineview.ts`
+
+| Line | Hunk |
+|---:|---|
+| 17 | `import { mountainName } from '../ui/deck/names'`. |
+| 178 | The album's sections by `mountainName(m.id)`. |
+
+### `src/ui/ui.ts`
+
+| Line | Hunk |
+|---:|---|
+| 43 | `import { tbo } from './deck/boot'`. |
+| 187 | The loading screen's aria by `tbo('boot.wait')`. |
+
+### `vite.config.ts`
+
+| Line | Hunk |
+|---:|---|
+| 3 | `import { BOOT } from './src/ui/deck/boot'`. |
+| 26 | `deckHtml()`: fills `%deck:<id>%` in `index.html` from the boot deck, for the dev server and the build. An id the deck does not hold fails the build. |
+| 108 | `plugins: [deckHtml(), saveFixtures(), glslTrim()]`. |
+
+### Other files more than one lane may meet
+
+- `index.html`: the title, description and boot words are `%deck:boot.*%` placeholders.
+- `scripts/playtest/r10-words.ts`: `DEV_FILES` exported; code shapes and judge rules for the deck's own entries; every
+  deck file has its screen (`FILE_SCREEN`); a plural form's id carries its entry's.
+- `scripts/playtest/r10-plain.ts`: section 5's changes.
+- `scripts/playtest/r9-fixtures.ts`: `--at 2,10` writes saves at the runs asked for (mid-2 and mid-10 are not
+  committed; the fixture count test holds eleven).
+- `src/render/ghosts.ts` (`riderSaid`), `src/render/graves.ts` (`graveName`), `src/audio/sfx.ts` (the race call ids
+  lower case), `src/audio/probe.ts` (dev), `src/game/beats.ts` (types).
+
+## 8. Tests whose words changed
+
+Each in the commit that changed the words, with why in a comment beside it:
+
+- `84133c2` (names): `hours`, `modes`, `progress`, `wiring`.
+- `ce0bc4b` (the run): `beatsui`, `director`, `ghosttags`, `moments`, `r8play`, `race`, `stake`, `streak`.
+- `80d2d44` (the Trial, sleds, riders): `moments`, `rivalry`, `trials`.
+- `04ec0b5` (results, Details, toasts): `ladder`, `moment`, `progress`, `r9words`, `rivalry`, `sequence`, `settle`,
+  `shop`.
+- `13a1bf2` (The Twelve's race): `beatsui`, `twelve`.
+- `f3ef507` (the bars): `beatsui`, `cup`, `deckscreens`, `graves`, `r10plain`, `sequence`; new `decknames`.
+
+`tests/five.test.ts` is untouched and passes: `trialFor()` keeps its words.
+
+## 9. What is still short, and what the main lane must decide
+
+(Filled in at the end.)
+
+## 10. Text for DECISIONS and ART.md 10
+
+(Filled in at the end.)

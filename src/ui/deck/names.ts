@@ -383,7 +383,8 @@ export const NAMES = {
   'trick.pineBow': 'Pine Bow',
   'trick.spinningTop': 'Spinning Top',
   'trick.fireside': 'Fireside',
-  'trick.cometTail': 'Comet Tail',
+  // (Round 10, wave B: "Windsock", not "Comet Tail": the charm is Comet's Tail, and one name means one thing.)
+  'trick.cometTail': 'Windsock',
   'trick.willowisp': 'Will-o’-Wisp',
   'trick.teacup': 'Teacup',
   /** A spin by its size ("Spin 360"), a trick that spins by its size ("Paper Wheel 540"). */

@@ -181,7 +181,7 @@ export const GARAGE = {
   'garage.name.trail.sparks': 'Lantern Sparks',
   'garage.name.trail.glints': 'Gold Leaf',
   'garage.name.trail.stardust': 'Paper Snow',
-  'garage.name.trail.comet': 'Comet Tail',
+  'garage.name.trail.comet': 'Comet Ribbons',
   'garage.name.trail.petals': 'Petal Drift',
   'garage.name.trail.streamers': 'Paper Streamers',
   'garage.name.trail.kitetails': 'Kite Tails',
