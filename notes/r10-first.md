@@ -101,6 +101,19 @@ Status: built and committed; captures and critics in progress (sections 6 and 7 
 
 ## 5. The bars, before and after
 
+**A fault the first official capture found.** At 907 x 510 the play script's pinned rider showed the crouch only at
+18 s and neither crouch nor the jump counted. Its pin sets the sled's vertical speed to nothing every frame, and on a
+downhill the game reads that as leaving the snow; my coach asked to be on the snow at the exact frame. A real rider on
+Pinecrest's rollers is lifted for a frame at a time too, so the fault was real: the coach now counts a hop of 0.12 s or
+less as the snow (`HOP_S`, tested). The script gained an opt-in soft pin (`softPin`, the rider's height left to the sim;
+the default pin unchanged for the other lanes), and every capture below rides with it. That first capture is kept apart
+in `shots/r10/first/play/old/`.
+
+**An incident.** Stopping that capture's queued loop left its slot take orphaned; stopping the take by its process id
+let the script go on to open a browser without the slot, beside another lane's, for about a minute before this lane
+closed it and stopped its processes by their ids (`r10-first-play`'s daemon and Chrome only). Nothing crashed. The
+lesson for the scripts: `r10-play.sh` treats a killed `take` as taken; stop the loop's whole shell, never its take.
+
 **Before** (today's game, the play lane's milestone 0 captures in the main checkout's `shots/r10/play/raw/`, read by
 this branch's `r10-play-bars.mjs`; the pinned rider with the responder on run 1):
 
