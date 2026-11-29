@@ -475,7 +475,29 @@ Quality guidelines (https://docs.crazygames.com/requirements/quality/; guideline
 | Avoid Escape (it leaves fullscreen) | Escape is an extra Back; Backspace does every job; photo mode's help teaches "Esc" |
 | Bindings that adapt to the layout (ZQSD on AZERTY) | the keys are physical (`input.ts` uses `e.code`), so AZERTY players get Z/Q/S/D positions; but the lesson's keycaps print "A" and "D" (`hint.ts:143`), which on AZERTY are the Q and D keys |
 
-## 9. The clear bars, and today's figures (pending)
+## 9. The clear bars, and today's figures
+
+Status: script, over the captures in `shots/r10/play/raw/` (20 jobs at six sizes). Run by the main lane after the lane
+stopped at a usage limit: `node scripts/playtest/r10-play-bars.mjs --json <out>`. The full print is in the main
+checkout's `shots/r10/play/bars.txt` and `bars.json`. Every bar is short today except the three CrazyGames rules that
+were already met.
+
+| Bar | Today | Verdict |
+| --- | --- | --- |
+| At most four things always on the HUD, position and time first | 6 to 9 always on. A first run at 907x510 and 800x450: 9 (score, clock, distance, stage, lantern, pause, combo row, combo bar, stake). Runs 2 to 5: 6. Mid-5 to mid-50: 8 (adds place and rival). The score is the biggest type at every size (39 px at 907x510, 54 px at 1920x1080); the clock is 22 to 30 px; place is 38 px when it shows | Short everywhere |
+| Transients gone within 2 s | 7 to 32 transients a ride over 2 s. The longest: place 5 to 11 s, the first set piece's banner 6.6 to 7.2 s, combo row and bar 5 to 15 s, stake up to 7.4 s, a hint up to 6.8 s | Short |
+| At most one card at a time mid-run | Up to 3 cards at once on every first run, 4 on the phone, 5 once on the desk's run 3. Over one card in 6 to 69% of samples; 54 to 66% on runs 2 and 3 | Short |
+| Steer, pop and crouch within 20 s, on the snow, with keyboard and touch glyphs | Steer is asked at 0.1 to 0.4 s and done at about 2 s. Pop's hold and release came at 9 to 29 s. Crouch is never asked by name. Touch shows drawn zones with words; the keyboard shows keycaps (A D, Space, E). The stomp lesson repeats up to six times in 6 s | Short on pop and crouch |
+| The first finish's one button is Run Again or the next goal | "Ride today's Daily" at every size, with four more controls (Home, Photo, Watch Ad: Double Gifts, Details). The results name Rider Rank, gift, flame, charm, charm gate and Daily; five of the six were never met before | Short |
+| Every screen readable at the four sizes | 907x510 worst: 7 screens with cut text, 7 with overlaps, 9 with type under 12 px (the Almanac, the Progress room, the garage's track line, medals' rows, the HUD's 1,326 over 0:06.3). 800x450: 1, 1 and 7. 1080x607: 1 cut ("Sounds" on the garage's shelf), 6 under 12 px. 1920x1080: 1 cut, none under 12 px. "Next Duel: Bram Oakhollow" cuts on results and Details at three sizes | Short at 907x510 and 800x450 |
+| Touch targets 44 px or more | 16 to 29 controls under 44 px at each size, most 36 px tall: the garage's shelf tabs, settings' quality buttons, the title's mountain variants, the Almanac's ride buttons | Short |
+| No custom fullscreen button | Nothing calls `requestFullscreen` | Meets |
+| Nothing relies on Escape | Six Escape handlers (`app.ts:751`, `garage.ts:117`, `photo.ts:182`, `photo.ts:389`, `reelui.ts:68`, `ui.ts:158`). Backspace failed to close three surfaces in the 907x510 captures: The Twelve, medals and the league. That corrects section 6's "Backspace does every job": it does on the sheets the code lists, but these three did not close in the key checks. Photo mode's help still teaches "Esc" | Short |
+| No console errors | 0 over 20 jobs (page errors and `console.error`, the dev server) | Meets on the dev server; the release build and CrazyGames' iframe are not checked |
+
+What the scripts cannot tell: canvas labels (riders' name tags, the edge chip), so the HUD counts are a floor; a fault
+that shows only mid-animation; real fullscreen (headless has none); whether a player understood a word they met. The
+pilot is the pool's replay with the review script's carry to the line, so what happens in a ride is the pilot's.
 
 ## 10. Section 1 "Design", line by line
 
