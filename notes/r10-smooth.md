@@ -300,6 +300,16 @@ pools and the caches a session fills. The memory run's console carried the WebGL
   the brief names, stills taken at an equal page time (stills.js waiting for `world.warming` to be false before it
   rides, on both builds).
 
+## The suite
+
+- At the last code commit (b2df944), `npx vitest run --maxWorkers=3` in the heavy slot: 119 of 121 files and 2,180
+  tests passed, 6 expected to fail did. Two tests timed out at 120 s: `tests/bot.test.ts` ("adds a fast end of real
+  records") and `tests/ghostpool.test.ts` (Lanternfall's replays). `shots/r10/smooth/vitest2.txt`.
+- Run again alone (`--maxWorkers=2`, the heavy slot, `vitest3.txt`): the same two and Sakura's replays timed out, at
+  125 to 141 s each; the two files took 283 and 597 s. The machine was under other projects' node jobs then.
+- These files import only `src/sim` and `src/bot`, and those import only `src/sim`. This branch changes neither, so
+  its diff cannot reach them. **Owed:** a full run on a quieter machine, or with the replay tests given more time.
+
 ## Summary
 
 - **The cause of the worst hitches was not where it was thought.** The snow program is slow to compile in every
