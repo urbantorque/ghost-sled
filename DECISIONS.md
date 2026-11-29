@@ -5293,3 +5293,29 @@ targets. After that it runs straight through. From this round the log is written
     - *It runs beside the four wave A lanes* because it owns only render files no other lane holds (`materials.ts`,
       `terrain.ts`, `world.ts`, `quality.ts`, `post.ts` and the sky). The title's words for the wait are the main
       lane's at the deck lane's merge; this lane gives the UI a hook.
+
+418. **The deck lane merged: every screen outside the run speaks from the deck, and names a system when it is reached**
+    (`notes/r10-deck.md`; frames and figures in `shots/r10/deck/`).
+    - *What was built:* the title, rooms, books, The Twelve, garage, missions, settings, pause, the Long Night and the
+      reel each have a deck file under `src/ui/deck/`, rewritten in the voice. Missions say what to do with their
+      numbers ("Ride through 4 gates on Sakura"); a garage part is five words or fewer; The Twelve's lines say what each
+      rider does. On screen: the level from 1, boost, perfect landing, Race for The Twelve; save keys and ids stay.
+    - *The reach (W3, `src/game/reached.ts`):* the first ten runs name only the word list's twelve terms. The Daily,
+      today's goals and The Twelve come on run 3; from run 11 one later system comes a run (the ladder and streak 11,
+      the album 12, stars 13, level rewards 14, the Cup, league and Trial 15, hours 16, mirrored 17, the Long Night 18).
+      Each system's one line is said once on its door, through the save's new optional `reached` list. A save from
+      before round 10 is never told what it knows, and a system the save holds keeps working before it is named.
+    - *Kept: one system a run from run 11, not all on run 11.* A mid player holds nine of them by run 11. Nine new names
+      on one title would break the plain bar, and the title says one "New" at a time, so most would never be said.
+      The word list's rule (nothing before run 11) holds either way.
+    - *The bars on its captures (desk at seven saves, phone at two):* the twelve terms and no more in the first ten
+      runs; no sentence over 14 words; no action button over 3 words; tier numerals gone (that bar is a plain `it`
+      now); one bare figure left (The Twelve's order, 1 to 12). The deck holds 37.8% of all strings (8.4% before); the
+      deck bar stays an expected failure until wave B. Two fresh critics read 26 screens as a 12-year-old: 94% and 98%
+      right. The last fixes were not read again.
+    - *Decided at the merge:* the first lane's Details asks `reachAt(save.runs)`, so the results never name what the
+      rooms do not yet (done at the first lane's merge). The Trial's rule keeps its words in `trialFor()`, because
+      `tests/five.test.ts` digests them and the five's fingerprint must not move. The Trial's screen shows the deck's
+      plain words by the rule's key instead ("Fastest without a fall", "Most points"), in wave B's names pass. Photo
+      mode's words move after the cg lane's merge, which changes the same lines.
+    - *At the merge,* `twelve.ts` keeps the deck's imports beside the load lane's pool index.
