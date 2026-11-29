@@ -160,3 +160,24 @@ times each frame's whole scene draw with one query. Scene draw, GPU ms a frame (
   a CPU-bound Low frame reads as GPU-bound and is drawn at 60% of its pixel ratio for the rest of the session. That
   buys no CPU time and softens the picture. On a cheap device whose GPU really is the limit (section 3) the step is
   right, so the test is what is wrong, not the scaler. (`quality.ts` is the smooth2 lane's; for the main lane.)
+
+### What the brief named, and why the rest was not cut
+
+The profile decides, and it names little on Low's CPU (section 4). Each named system, base, Low, figures at 1x (CPU)
+and on this laptop's GPU:
+
+- **The field's glass at a distance.** The ghost layer's update 0.13 to 0.18 ms a frame, the labels 0.06, and the
+  field's draws (the far ghosts' glass alone since round 8, the shared wisp, shadow, halo and sleds) about 0.1 ms of GPU.
+  Round 8 already took a far ghost to one draw, and a build with no far ghost at all was no cheaper within its noise.
+  Taking the glass away at a distance would change what Low shows (the field racing beside you is the design) for
+  under 0.1 ms. Not cut.
+- **Particle budgets.** The particles' update 0.02 ms and their two draws 0.03 ms of GPU; Low's budget (0.45) already
+  holds them there. Not cut.
+- **Shadow and reflection updates.** Low draws no shadow map and no mirror (`lakeMirror` 0.01 to 0.03 ms). Its only
+  shadow is the far field, baked on idle time: 2.35 ms a second at 1x on Pinecrest, slices up to 7.4 ms. Its texels
+  are what Low's shadows are made of, so a coarser bake would show; it runs outside the frame. Not cut; its slices are
+  one of the real tails (section 2).
+- **Gullhaven's sea on Low.** Cut, by draw order (cut 1), with no change to how it is drawn.
+- **Whatever else the profile names.** On the GPU, the dome and the far ranges drawn first (for after smooth2's merge,
+  section 7) and Gablefall's far valley drawn first (cut 2). On the CPU, nothing a visible cut would pay for: the frame
+  is 4.2 ms of work spread over twenty modules.
