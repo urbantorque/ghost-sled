@@ -127,7 +127,7 @@ those whose text differs only in three's defines. Three of the groups are compil
 
 Indicative: the laptop at 90% CPU or more for most of it (four lanes and other projects), on mains by then.
 
-### First sitting (`shots/r10/smooth2/sit2/cold/`): this lane at 9b-ish (the dedupe and the noises, not the order)
+### First sitting (`shots/r10/smooth2/sit2/cold/`): this lane with the dedupe and the noises (before the snow was asked for first)
 
 | | base (98c3b52) | this lane |
 |---|---|---|
@@ -142,3 +142,31 @@ Indicative: the laptop at 90% CPU or more for most of it (four lanes and other p
   70 ms on three's first use of programs, `getProgramInfoLog`). The base had the same.
 - One switch on this lane (the first round's) waited 1.1 s on a program's log after its veil had gone (29.3 s); the
   next sitting names the programs and their times.
+
+### Second sitting (`shots/r10/smooth2/sit3/cold/`): the snow and the sky asked for first, first uses while the warm waits, three's log checks off in a release
+
+The machine's load just before each visit is in brackets.
+
+| | base (98c3b52) | this lane |
+|---|---|---|
+| Ride rides, s from navigation | 20.0 (27%), 25.0 (26%), 22.4 (49%) | **8.57 (16%), 8.91 (14%), 8.93 (15%)** |
+| the title's picture in | 20.2, 25.3, 22.6 | 8.70, 9.07, 9.09 |
+| frames over 100 ms in the run's first ten seconds | 2, 3, 3 | 1, 1, 1 (183, 233, 283 ms: the run's first frame) |
+| a switch's veil, Gablefall / the Old Run, s | 9.8 / 10.4 (18%), 9.0 / 10.0 (24%) | 6.5 / 5.7 (23%), 6.1 / 5.6 (19%) |
+| console | clean | clean |
+
+- **What the base waited on** (`big` in each run's JSON: every program over 20,000 characters of fragment shader, from
+  its link to its completion): the stand-in's snow 8.3 s from 0.3 s; then, asked for only once the scene's were done,
+  the lake bake's sky 5.3 s and panorama 2.6 s; then the chunks' snow, a second time, 6.1 s. Twenty seconds in a chain.
+- **What this lane waits on:** the snow, 7.7 to 8.1 s from 0.3 s, with the sky (6.0 to 6.5 s) and the panorama (4.1 to
+  4.5 s) beside it. Then four of the ghosts' programs, asked for in the pass after the snow's (the reel's riders came
+  in while it compiled): 0.3 s more. (Since then they are asked for beside it: below.)
+- **The run's first frame** is still 183 to 283 ms (the base 267 to 283, then one or two of 100 to 117): its waits on
+  first uses are gone (a 32 to 35 ms ask of a shader's type is the probe's own), so it is the run's own start
+  (`startRun`, the field, the sound): not a compile. Still short of no frame over 100 ms in a run.
+- **A switch** is the course's own snow (STREET 5.3 s, TRACK 4.6 s) and about 1.2 s of the veil's own travel and the
+  last pass: 5.6 to 6.5 s, short of 5 by up to 1.5 s. So that program now compiles in the background on the title
+  (below).
+- **The boot's first frame** is still about 2 s on both builds: 1.4 to 2.0 s of it one ask of the driver waiting on the
+  GPU process while it takes in the eighty-odd programs' shaders. It is before the title's picture and the loading bar
+  is over it; it is in the 8.6 s above.

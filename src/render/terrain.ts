@@ -578,6 +578,28 @@ export class Terrain {
     return this.standIn;
   }
 
+  /** Round 10 (the smooth2 lane): a never-drawn mesh with the snow material a mountain with its own (the Old Run's
+   *  TRACK, Gablefall's STREET) will draw with, made now and kept, for the world to compile on the title (preheat);
+   *  null for a mountain on the plain snow or the course drawn now. Not in the scene. */
+  kitStandIn(id: string): Mesh | null {
+    if (id === this.course.kit?.id) return null;
+    const mat = id === 'oldrun' ? (this.trackMat ??= makeSnowMaterial(true, false, this.low)) : id === 'gablefall' ? (this.streetMat ??= makeSnowMaterial(false, true, this.low)) : null;
+    if (!mat) return null;
+    let m = this.kitStandIns.get(id);
+    if (!m) {
+      const geo = new BufferGeometry();
+      geo.setAttribute('position', new BufferAttribute(new Float32Array(3), 3));
+      geo.setAttribute('normal', new BufferAttribute(new Float32Array([0, 1, 0]), 3));
+      m = new Mesh(geo, mat);
+      m.frustumCulled = false;
+      this.kitStandIns.set(id, m);
+    }
+    m.material = mat;
+    m.receiveShadow = this.shadows;
+    return m;
+  }
+  private readonly kitStandIns = new Map<string, Mesh>();
+
   /** Round 10 (the smooth lane): Low's own snow program (materials.ts SNOW_LOW), set with the tier. */
   private low = false;
 

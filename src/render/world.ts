@@ -841,6 +841,31 @@ export class World {
     return root;
   }
 
+  /**
+   * Round 10 (the smooth2 lane): on the title, with no compile behind the veil running, the snow of each mountain named
+   * that has its own (the Old Run's TRACK, Gablefall's STREET) is compiled in the background, without the veil and
+   * without holding a frame (the browser compiles programs on threads of its own, side by side: notes/r10-smooth2.md 4),
+   * so a switch to either finds its longest compile done. A switch to them waited 10 to 16 s behind the veil on the base;
+   * with each shader compiled once, 5.6 to 6.5 s, most of it this one program. Each material is asked for once at each
+   * version (a tier's change makes it again).
+   */
+  preheat(ids: readonly string[]): void {
+    if (this.warms > 0) return;
+    const r = this.renderer;
+    for (const id of ids) {
+      const m = this.terrain.kitStandIn(id);
+      if (!m) continue;
+      const mat = m.material as Material;
+      if (this.preheated.get(mat) === mat.version) continue;
+      this.preheated.set(mat, mat.version);
+      const prev = r.getRenderTarget();
+      r.setRenderTarget(this.post.sceneTarget);
+      void r.compileAsync(m, this.cam.camera, this.scene);
+      r.setRenderTarget(prev);
+    }
+  }
+  private readonly preheated = new WeakMap<Material, number>();
+
   /** Resolves once no compile is running behind the veil (at once if none is). */
   whenWarm(): Promise<void> {
     return this.warmDone;
@@ -920,19 +945,7 @@ export class World {
         // the browser's compile threads take programs in the order they are asked for, and the snow is the longest chain
         // of a cold load, so it starts at once instead of behind the scene's eighty others.)
         const lead = Promise.all([r.compileAsync(this.terrain.standInMesh ?? this.terrain.root, this.cam.camera, this.scene), r.compileAsync(this.sky.root, this.cam.camera, this.scene)]);
-        // (The smooth2 lane: what has no shape yet, and holds nothing, is left out, its material set aside for the call
-        // (three's compile walks every mesh, hidden or not). Compiled empty, its program lacked HAS_NORMAL: a program
-        // nothing ever drew with, six of them on the title, and holdUnready compiles it once it has its shape.)
-        const blanks: Array<[Mesh, Mesh['material']]> = [];
-        this.scene.traverse((o) => {
-          const m = o as Mesh;
-          if (m.material && m.geometry && blank(m.geometry) && m.children.length === 0) {
-            blanks.push([m, m.material]);
-            m.material = null as unknown as Mesh['material'];
-          }
-        });
-        const done = r.compileAsync(this.scene, this.cam.camera);
-        for (const [m, mat] of blanks) m.material = mat;
+        const done = this.compileScene();
         // (And what the shadow pass draws the casters with, into a target as the shadow map is one: depthStandIns.)
         const depth = this.depthStandIns();
         r.setRenderTarget((this.depthTarget ??= new WebGLRenderTarget(1, 1)));
@@ -946,7 +959,26 @@ export class World {
         const bake = done.then(() => this.lakeMirror.compileAsync(r, this.sky.root));
         const jobs = [lead, done, deep, bake, this.ghosts.batch.compileAsync(r), this.post.compileAsync(), this.compileAfter()];
         this.weighPrograms();
-        await Promise.all(jobs);
+        // (The smooth2 lane: while the pass waits on its longest compile, what came into the scene meanwhile (the reel's
+        // riders, a world's pieces) is asked for every quarter second beside it, not in a pass after it: on a cold load
+        // the reel's ghosts came in while the snow compiled and then waited for it, half a second at the end.)
+        let settled = false;
+        const all = Promise.all(jobs);
+        void all.then(
+          () => (settled = true),
+          () => (settled = true),
+        );
+        const more: Promise<unknown>[] = [];
+        while (!settled) {
+          await new Promise((res) => setTimeout(res, 250));
+          if (settled) break;
+          const prevMore = r.getRenderTarget();
+          r.setRenderTarget(this.post.sceneTarget);
+          more.push(this.compileScene());
+          r.setRenderTarget(prevMore);
+          this.weighPrograms();
+        }
+        await Promise.all([all, ...more]);
         // (And the passes' own programs, a tier's new passes: postfx/quad.ts.)
         await passesReady();
         const fresh = (r.info.programs ?? []).some((p) => !known.has(p.id));
@@ -2135,6 +2167,26 @@ export class World {
       p.getAttributes();
       n++;
     }
+  }
+
+  /**
+   * Round 10 (the smooth2 lane): the scene's programs asked for (three's compileAsync, into the target already set), but
+   * for what has no shape yet and holds nothing: its material is set aside for the call (three's compile walks every
+   * mesh, hidden or not). Compiled empty, its program lacked HAS_NORMAL, a program nothing ever drew with (six on the
+   * title), and holdUnready compiles it once it has its shape.
+   */
+  private compileScene(): Promise<unknown> {
+    const blanks: Array<[Mesh, Mesh['material']]> = [];
+    this.scene.traverse((o) => {
+      const m = o as Mesh;
+      if (m.material && m.geometry && blank(m.geometry) && m.children.length === 0) {
+        blanks.push([m, m.material]);
+        m.material = null as unknown as Mesh['material'];
+      }
+    });
+    const done = this.renderer.compileAsync(this.scene, this.cam.camera);
+    for (const [m, mat] of blanks) m.material = mat;
+    return done;
   }
 
   /** Round 10 (the smooth2 lane): firstUses for the programs a running warm has compiled so far, four a frame. */
