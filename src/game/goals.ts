@@ -154,7 +154,7 @@ export function nextGoals(d: SaveData, ctx: GoalContext): NextGoal[] {
   if (ctx.lostTo) {
     const l = ctx.lostTo;
     const near = l.seconds !== null ? l.seconds <= (l.kind === 'duel' ? REMATCH_DUEL_S : REMATCH_S) : l.metres !== null && l.metres <= REMATCH_M;
-    out.push({ kind: 'rematch', text: tr('results.button.rematch', { rider: l.name }), short: l.seconds !== null ? `${l.seconds.toFixed(1)} s behind` : `${Math.round(l.metres ?? 0)} m behind`, reachable: near, gap: l.seconds !== null ? l.seconds / 10 : (l.metres ?? 999) / 500, names: [l.name] });
+    out.push({ kind: 'rematch', text: tr('results.button.rematch', { rider: l.name }), short: l.seconds !== null ? tr('results.goal.behindS', { s: l.seconds.toFixed(1) }) : tr('results.goal.behindM', { m: Math.round(l.metres ?? 0) }), reachable: near, gap: l.seconds !== null ? l.seconds / 10 : (l.metres ?? 999) / 500, names: [l.name] });
   }
   // 2. Missions.
   for (const a of d.missions.active) {
@@ -252,7 +252,7 @@ export function goalWords(g: NextGoal): string {
       return g.short ? tr('results.goal.missionShort', { text: lower(g.names[0]), short: g.short.charAt(0).toUpperCase() + g.short.slice(1) }) : tr('results.goal.mission', { text: lower(g.names[0]) });
     case 'page':
       // (Round 10: the level, from 1, in the deck's words: "300 XP to level 9".)
-      return g.n !== undefined ? tr('results.reason.level', { xp: g.short.replace(/ XP$/, ''), level: g.n }) : tr('results.goal.to', { short: g.short, name: g.names[0] });
+      return g.n !== undefined ? tr('results.reason.level', { xp: g.short.replace(/\s+XP$/, ''), level: g.n }) : tr('results.goal.to', { short: g.short, name: g.names[0] });
     case 'rung':
       return tr('results.goal.ahead', { name: g.names[0], gap: g.short });
     case 'gold':

@@ -82,3 +82,33 @@ describe('the deck of the screens outside the run', () => {
     });
   }
 });
+
+// Round 10, wave B (the sizes lane, DECISIONS 423): a figure never wraps away from what holds it. Inside "{n} of {m}"
+// and between a figure and its word ("12 stars", "600 gifts") the deck writes a non-breaking space, so a line that
+// wraps at 907 x 510 reads "11 of 12 down." whole, never "11 of" over "12 down.". Every deck file, every form.
+const ALL = import.meta.glob('../src/ui/deck/*.ts', { eager: true }) as Record<string, Record<string, unknown>>;
+const FIG = ['n', 'of', 'have', 'got', 'lit', 'xp', 'gifts', 'a', 'b', 'c', 't', 'v', 'legs', 'score', 'week', 'pct', 's', 'price', 'page', 'deg', 'up', 'place', 'done'];
+const NUM = String.raw`(?:\{(?:${FIG.join('|')})\}|\b\d+(?![\d:.,%]))`;
+const BREAKS = [new RegExp(String.raw`${NUM} of\b`), new RegExp(String.raw`\bof ${NUM}`), new RegExp(String.raw`${NUM} (?=[A-Za-z{’])`)];
+
+describe('every deck', () => {
+  it('never lets a figure wrap away from its "of" or its word', () => {
+    const bad: string[] = [];
+    let seen = 0;
+    for (const [file, mod] of Object.entries(ALL)) {
+      for (const deck of Object.values(mod)) {
+        if (!deck || typeof deck !== 'object' || Array.isArray(deck)) continue;
+        const entries = Object.entries(deck as Record<string, unknown>).filter(([id]) => /^[a-z]+\./i.test(id));
+        for (const [id, e] of entries) {
+          const fs = typeof e === 'string' ? [e] : e && typeof e === 'object' ? Object.values(e).filter((x): x is string => typeof x === 'string') : [];
+          for (const t of fs) {
+            seen++;
+            if (BREAKS.some((re) => re.test(t))) bad.push(`${file.replace(/.*\//, '')} ${id}: ${t}`);
+          }
+        }
+      }
+    }
+    expect(seen).toBeGreaterThan(1000);
+    expect(bad).toEqual([]);
+  });
+});

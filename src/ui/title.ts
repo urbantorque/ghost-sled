@@ -587,9 +587,11 @@ export class Title {
 /** What opens a locked mountain, read from its card's words (game/twelve.ts lockText says them from the deck): so
  *  many ghosts, so many of The Twelve, or another way. */
 function lockOf(c: Pick<MountainCard, 'unlockText'>): { ghosts: number } | { twelve: number } | null {
-  const g = /^Pass (\d+) more ghosts? to unlock$/.exec(c.unlockText);
+  // (Round 10, wave B: the deck joins a figure to its word with a non-breaking space, and the verb is the results' own,
+  // so the figure is read by what follows it.)
+  const g = /(\d+)\s+more\s+ghosts?\s+to unlock$/.exec(c.unlockText);
   if (g) return { ghosts: Number(g[1]) };
-  const tw = /^Beat (\d+) more of The Twelve to unlock$/.exec(c.unlockText);
+  const tw = /^Beat (\d+)\s+more\s+of\s+The Twelve\s+to unlock$/.exec(c.unlockText);
   return tw ? { twelve: Number(tw[1]) } : null;
 }
 

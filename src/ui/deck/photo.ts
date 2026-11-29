@@ -36,8 +36,8 @@ export const PHOTO = {
   'photo.help.saves': ' saves',
   'photo.help.leaves': ' leaves',
   // ---- the lens and the tilt as they read
-  'photo.mm': '{n} mm',
-  'photo.mmAria': '{n} millimetres',
+  'photo.mm': '{n} mm',
+  'photo.mmAria': '{n} millimetres',
   'photo.level': 'Level',
   'photo.tiltLeft': '{n}° left',
   'photo.tiltRight': '{n}° right',

@@ -183,7 +183,7 @@ describe('Lanternfall opens by The Twelve, not by ghosts passed', () => {
   it('stays locked however many ghosts are passed, and opens on the eleventh rider', () => {
     expect(mountainOpen({ ghostsPassed: 9999 }, lantern)).toBe(false);
     expect(mountainOpen({ ghostsPassed: 0, twelve: everyoneBut('crown') }, lantern)).toBe(true);
-    expect(lockText({ ghostsPassed: 9999, twelve: beat('bram', 'rosa') }, lantern)).toBe('Beat 9 more of The Twelve to unlock');
+    expect(lockText({ ghostsPassed: 9999, twelve: beat('bram', 'rosa') }, lantern)).toBe('Beat 9\u00a0more of The Twelve to unlock');
     expect(lockText({ ghostsPassed: 0, twelve: everyoneBut('crown') }, lantern)).toBe('');
   });
 
@@ -191,8 +191,8 @@ describe('Lanternfall opens by The Twelve, not by ghosts passed', () => {
     expect(mountainOpen({ ghostsPassed: 3 }, MOUNTAINS[1])).toBe(false);
     expect(mountainOpen({ ghostsPassed: 4 }, MOUNTAINS[1])).toBe(true);
     // (Round 10, wave B: "Overtake", the results' verb for the same count.)
-    expect(lockText({ ghostsPassed: 3 }, MOUNTAINS[1])).toBe('Overtake 1 more ghost to unlock');
-    expect(lockText({ ghostsPassed: 1 }, MOUNTAINS[1])).toBe('Overtake 3 more ghosts to unlock');
+    expect(lockText({ ghostsPassed: 3 }, MOUNTAINS[1])).toBe('Overtake 1\u00a0more ghost to unlock');
+    expect(lockText({ ghostsPassed: 1 }, MOUNTAINS[1])).toBe('Overtake 3\u00a0more ghosts to unlock');
   });
 
   it('the ghost ladder never names the finale: no "next unlock", no mid-run pop, no tease', () => {
@@ -204,7 +204,7 @@ describe('Lanternfall opens by The Twelve, not by ghosts passed', () => {
     expect(unlockTease(47)).toBeNull();
     // The four it does name are untouched.
     expect(unlockCrossed(3, 4)?.id).toBe('frostfang');
-    expect(unlockTease(23)).toBe('1 more opens Sakura Ridge');
+    expect(unlockTease(23)).toBe('1\u00a0more opens Sakura Ridge');
   });
 });
 
@@ -274,7 +274,7 @@ describe('settling a run', () => {
     expect(o.beaten).toBe(1);
     expect(o.by).toBe('by 2.8 s');
     expect(t.beaten).toEqual(['bram']);
-    expect(outcomeLine(o)).toBe('You beat Bram Oakhollow. That is 1 of 12 beaten.');
+    expect(outcomeLine(o)).toBe('You beat Bram Oakhollow. That is 1\u00a0of\u00a012\u00a0beaten.');
     const again = settleTwelve(t, duel, fin(130), standings({ [bram.name]: fin(132.8) }));
     expect(again.fell).toBeNull();
     expect(t.beaten).toEqual(['bram']);
@@ -355,16 +355,16 @@ describe('the last race’s field', () => {
 
 describe('the card’s lines', () => {
   it('counts what is beaten and what is left before the King', () => {
-    expect(tallyLine(undefined)).toBe('0 of 12 beaten');
-    expect(tallyLine(beat('bram', 'rosa', 'pip'))).toBe('3 of 12 beaten');
+    expect(tallyLine(undefined)).toBe('0\u00a0of\u00a012\u00a0beaten');
+    expect(tallyLine(beat('bram', 'rosa', 'pip'))).toBe('3\u00a0of\u00a012\u00a0beaten');
     // (Round 10, W2: the hook says what to do, "Beat 8 more to open Lanternfall"; "8 more open" left who to the reader.)
-    expect(gateLine(beat('bram', 'rosa', 'pip'))).toBe('Beat 8 more to open Lanternfall');
-    expect(gateLine(everyoneBut('crown', 'mila'))).toBe('Beat 1 more to open Lanternfall');
+    expect(gateLine(beat('bram', 'rosa', 'pip'))).toBe('Beat 8\u00a0more to open Lanternfall');
+    expect(gateLine(everyoneBut('crown', 'mila'))).toBe('Beat 1\u00a0more to open Lanternfall');
     expect(gateLine(everyoneBut('crown'))).toBe('The Hollow King waits on Lanternfall');
     expect(gateLine(everyoneBut())).toBeNull();
     // (Round 9: Lanternfall open to ride by its Almanac page, the line names the King, never a mountain already open.)
-    expect(gateLine(everyoneBut('crown', 'mila'), true)).toBe('Beat 1 more to race The Hollow King');
-    expect(gateLine(beat('bram', 'rosa', 'pip'), true)).toBe('Beat 8 more to race The Hollow King');
+    expect(gateLine(everyoneBut('crown', 'mila'), true)).toBe('Beat 1\u00a0more to race The Hollow King');
+    expect(gateLine(beat('bram', 'rosa', 'pip'), true)).toBe('Beat 8\u00a0more to race The Hollow King');
     expect(gateLine(everyoneBut('crown'), true)).toBe('The Hollow King waits on Lanternfall');
     expect(tallyLine(everyoneBut())).toBe('The Twelve are beaten');
     expect(tallyLine({ ...everyoneBut(), crowned: true })).toBe('You hold the crown');

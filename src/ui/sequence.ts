@@ -211,7 +211,7 @@ export function resultsMoment(m: ResultsModel): Moment {
 export function nightDepth(m: ResultsModel): { legs: number; best: boolean; deepest: string | null } | null {
   const got = /^The Long Night: (.+?)(?:: (your deepest night)|\. Your deepest: (.+))$/.exec(m.raceLine?.text ?? '');
   if (!got) return null;
-  const legs = /^(\d+) legs?\b/.exec(got[1]);
+  const legs = /^(\d+)\s+legs?\b/.exec(got[1]);
   return { legs: legs ? Number(legs[1]) : 0, best: !!got[2], deepest: got[3] ?? null };
 }
 
@@ -248,7 +248,7 @@ const RANK_ORDER: readonly RewardCard['kind'][] = ['open', 'sled', 'feature', 'm
 
 /** Every gift this run paid: the run's own and any prize of gifts a page it reached gave ("70 gifts"). */
 export function storyGifts(m: ResultsModel): number {
-  return (m.giftsEarned > 0 ? m.giftsEarned : 0) + (m.spine?.opened ?? []).reduce((s, o) => s + (o.kind === 'gifts' ? Number(/^([\d,]+) gifts$/.exec(o.name)?.[1].replace(/,/g, '') ?? 0) : 0), 0);
+  return (m.giftsEarned > 0 ? m.giftsEarned : 0) + (m.spine?.opened ?? []).reduce((s, o) => s + (o.kind === 'gifts' ? Number(/^([\d,]+)\s+gifts$/.exec(o.name)?.[1].replace(/,/g, '') ?? 0) : 0), 0);
 }
 
 /** The one reward the second beat turns over, or null for a run that opened nothing (the bar turns over alone). */

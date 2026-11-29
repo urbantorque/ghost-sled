@@ -115,8 +115,11 @@ describe('the hours lane', () => {
       // (Round 10: the card's words are the names deck's, by the mountain's id: the palette's hour, its phrase in
       // lower case, as a common noun is.)
       const h = hourWords(r.mountain);
-      expect(h?.name).toBe(alt!.name);
-      expect(h?.phrase).toBe(alt!.phrase.toLowerCase());
+      // (Round 10, wave B: where the palette's name is a word a 12-year-old did not know, the deck says its own:
+      // Gablefall's Evensong is "Day's End". The reader test, notes/r10-deck2.md 6.)
+      const own: Record<string, [string, string]> = { gablefall: ['Day’s End', 'at day’s end'] };
+      expect(h?.name).toBe(own[r.mountain]?.[0] ?? alt!.name);
+      expect(h?.phrase).toBe(own[r.mountain]?.[1] ?? alt!.phrase.toLowerCase());
       expect(rewardName(r).endsWith(` ${h!.phrase}`), rewardName(r)).toBe(true);
       expect(mountainName(m.id).startsWith(rewardName(r).slice(0, -h!.phrase.length - 1))).toBe(true);
     }

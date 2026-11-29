@@ -51,9 +51,9 @@ describe('the new moments of a descent', () => {
     expect(r.of('fx.pop').map((c) => [c[1], c[3]])).toEqual([['Wipeout', 'lost']]);
     expect(r.of('fx.retireStamp')).toHaveLength(1);
     expect(r.of('notices.yieldToCrash')).toHaveLength(0);
-    expect(r.of('hud.say').map((c) => c[1])).toEqual(['Wipeout. 1 fall left']);
+    expect(r.of('hud.say').map((c) => c[1])).toEqual(['Wipeout. 1\u00a0fall left']);
     r.router.handle([{ ...base, type: 'tumble', phase: 'end', cause: 'tree', left: 1, free: false, x: 0, z: 900 }]);
-    expect(r.of('fx.pop').map((c) => c[1])).toEqual(['Wipeout', '1 fall left']);
+    expect(r.of('fx.pop').map((c) => c[1])).toEqual(['Wipeout', '1\u00a0fall left']);
     // A free fall (a charm's) costs none, so says no more.
     r.router.handle([{ ...base, type: 'tumble', phase: 'end', cause: 'tree', left: 1, free: true, x: 0, z: 900 }]);
     expect(r.of('fx.pop')).toHaveLength(2);
@@ -381,25 +381,25 @@ describe('grudgeCopy', () => {
     const c = grudgeCopy('Mila', true, 3, 20);
     // (Round 10: the deck's words; the grudge and the nemesis are never named.)
     expect(c.text).toBe('Payback');
-    expect(c.note).toBe('after 3 runs');
-    expect(c.sub).toBe('+20 gifts');
-    expect(c.said).toBe('Payback. Beat Mila after 3 runs · +20 gifts');
+    expect(c.note).toBe('after 3\u00a0runs');
+    expect(c.sub).toBe('+20\u00a0gifts');
+    expect(c.said).toBe('Payback. Beat Mila after 3\u00a0runs · +20\u00a0gifts');
   });
 
   it('settles a plain grudge with the name and its reward, a run count only past one run', () => {
-    expect(grudgeCopy('Tess', false, 1, 10)).toEqual({ text: 'Payback', note: undefined, sub: '+10 gifts', said: 'Payback. Tess · +10 gifts' });
-    expect(grudgeCopy('Tess', false, 2, 20).said).toBe('Payback. Tess after 2 runs · +20 gifts');
+    expect(grudgeCopy('Tess', false, 1, 10)).toEqual({ text: 'Payback', note: undefined, sub: '+10\u00a0gifts', said: 'Payback. Tess · +10\u00a0gifts' });
+    expect(grudgeCopy('Tess', false, 2, 20).said).toBe('Payback. Tess after 2\u00a0runs · +20\u00a0gifts');
   });
 
   it('reads the moment that settled it after the name, and keeps it off the copy when absent', () => {
-    expect(grudgeCopy('Tess', false, 1, 10, 'Wiped out behind you')).toEqual({ text: 'Payback', note: undefined, why: 'Wiped out behind you', sub: '+10 gifts', said: 'Payback. Tess. Wiped out behind you · +10 gifts' });
-    expect(grudgeCopy('Mila', true, 3, 15, 'Wiped out behind you').said).toBe('Payback. Beat Mila after 3 runs. Wiped out behind you · +15 gifts');
+    expect(grudgeCopy('Tess', false, 1, 10, 'Wiped out behind you')).toEqual({ text: 'Payback', note: undefined, why: 'Wiped out behind you', sub: '+10\u00a0gifts', said: 'Payback. Tess. Wiped out behind you · +10\u00a0gifts' });
+    expect(grudgeCopy('Mila', true, 3, 15, 'Wiped out behind you').said).toBe('Payback. Beat Mila after 3\u00a0runs. Wiped out behind you · +15\u00a0gifts');
     expect(grudgeCopy('Tess', false, 2, 10, '  ').why).toBeUndefined();
   });
 
   it('never prints an em or en dash, and formats big numbers', () => {
     const c = grudgeCopy('Mila', true, 12, 1200);
-    expect(c.said).toBe('Payback. Beat Mila after 12 runs · +1,200 gifts');
+    expect(c.said).toBe('Payback. Beat Mila after 12\u00a0runs · +1,200\u00a0gifts');
     for (const s of [c.said, grudgeCopy('A', false, 1, 0).said]) expect(s).not.toMatch(/[–—]/);
   });
 });

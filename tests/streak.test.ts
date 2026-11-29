@@ -76,8 +76,8 @@ describe('stomp titles', () => {
   // (Round 10: the HUD deck's words. A perfect landing is never a stomp, and a streak counts its landings.)
   it('names grow with the streak', () => {
     expect(stompTitle(1)).toBe('Perfect landing');
-    expect(stompTitle(2)).toBe('2 perfect landings');
-    expect(stompTitle(3)).toBe('3 perfect landings');
-    expect(stompTitle(12)).toBe('12 perfect landings');
+    expect(stompTitle(2)).toBe('2\u00a0perfect landings');
+    expect(stompTitle(3)).toBe('3\u00a0perfect landings');
+    expect(stompTitle(12)).toBe('12\u00a0perfect landings');
   });
 });

@@ -33,14 +33,14 @@ export const TRIAL = {
   'trial.event.ghosttrain': 'with the Spirit Train',
 
   // ---- figures in the week's measure (a medal's word is the names deck's, medalWord)
-  'trial.points': { one: '1 point', other: '{n} points' },
-  'trial.perfects': { one: '1 perfect landing', other: '{n} perfect landings' },
+  'trial.points': { one: '1 point', other: '{n} points' },
+  'trial.perfects': { one: '1 perfect landing', other: '{n} perfect landings' },
   /** The unit under the results' big figure. */
   'trial.unit.points': 'points',
   'trial.unit.perfect': 'perfect landing',
   'trial.unit.perfects': 'perfect landings',
-  'trial.faster': '{s} s faster',
-  'trial.more': '{n} more',
+  'trial.faster': '{s} s faster',
+  'trial.more': '{n} more',
   'trial.with.time': 'in {figure}',
   'trial.with.count': 'with {figure}',
 
@@ -53,7 +53,7 @@ export const TRIAL = {
   'trial.stage.under': '{medal} under {time}',
   'trial.stage.past': 'Past the bronze time',
   'trial.stage.gold': 'Gold reached',
-  'trial.stage.perfects': '{n} of {of} for {medal}',
+  'trial.stage.perfects': '{n} of {of} for {medal}',
   'trial.stage.at': '{medal} at {figure}',
 
   // ---- the results' line (Details and the race line), and what they lead with
@@ -69,9 +69,9 @@ export const TRIAL = {
   'trial.moment.word': '{medal} in the Trial',
   'trial.moment.fell': 'You fell: no medal',
   'trial.moment.finish': 'Finish to take a medal',
-  'trial.moment.inside': '{s} s inside gold',
-  'trial.moment.off': '{s} s off {medal}',
-  'trial.moment.short': '{n} short of {medal}',
+  'trial.moment.inside': '{s} s inside gold',
+  'trial.moment.off': '{s} s off {medal}',
+  'trial.moment.short': '{n} short of {medal}',
 
   // ---- the results' one button after a Trial's run: ride it again, and the medal to take next
   'trial.again': 'Ride the Trial',

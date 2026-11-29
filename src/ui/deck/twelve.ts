@@ -20,12 +20,12 @@ export const TWELVE_DECK = {
   'twelve.bio.rosa': 'Tries every trick at once. Often lands upside down.',
 
   // ---- the tally and the hook (game/twelve.ts tallyLine, gateLine)
-  'twelve.tally': '{n} of {of} beaten',
+  'twelve.tally': '{n} of {of} beaten',
   'twelve.tally.all': 'The Twelve are beaten',
   'twelve.tally.crowned': 'You hold the crown',
   'twelve.hook.waits': '{name} waits on {mountain}',
-  'twelve.hook.before': 'Beat {n} more to race {name}',
-  'twelve.hook.open': { one: 'Beat 1 more to open {mountain}', other: 'Beat {n} more to open {mountain}' },
+  'twelve.hook.before': 'Beat {n} more to race {name}',
+  'twelve.hook.open': { one: 'Beat 1 more to open {mountain}', other: 'Beat {n} more to open {mountain}' },
 
   // ---- a race with one of The Twelve: its start card, and the results' line after it
   'twelve.start.race': 'Race {name}',
@@ -38,7 +38,7 @@ export const TWELVE_DECK = {
   'twelve.out.kingWaits': 'You beat {name}. {king} waits on {mountain}.',
   'twelve.out.opens': 'You beat {name}. {mountain} is open.',
   'twelve.out.lastLeft': 'You beat {name}. One race is left: all twelve at once.',
-  'twelve.out.beaten': 'You beat {name}. That is {n} of {of} beaten.',
+  'twelve.out.beaten': 'You beat {name}. That is {n} of {of} beaten.',
   'twelve.out.heldBy': '{name} held you off {by}.',
   'twelve.out.held': '{name} held you off.',
 

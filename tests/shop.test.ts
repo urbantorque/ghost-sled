@@ -250,7 +250,7 @@ describe('no Almanac page is ever silent', () => {
     const before = d.gifts;
     const o = settleSpine(d, spineRun({ day: '2026-12-03' }));
     const card = o.opened.find((x) => x.chapter === '2026-12' && x.page === 8);
-    expect(card?.name).toBe('You had the Lantern Star already: 320 gifts back');
+    expect(card?.name).toBe('You had the Lantern Star already: 320\u00a0gifts back');
     expect(d.gifts - before).toBeGreaterThanOrEqual(320);
   });
 

@@ -12,7 +12,7 @@ export const PAUSE = {
   'pause.quitAria': 'Quit this run? Press again to leave with no results.',
   'pause.missions.head': 'Missions',
   'pause.done': 'Done',
-  'pause.of': '{v} of {t}',
+  'pause.of': '{v} of {t}',
   'pause.back': 'Back',
   'pause.close': 'Close',
 } as const satisfies Deck;

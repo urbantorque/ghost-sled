@@ -75,7 +75,7 @@ describe('the detectors', () => {
     // found by their kind; the deck's own entries are words.)
     expect(s.some((x) => x.kind === 'template' && x.figures)).toBe(true);
     expect(s.some((x) => x.kind === 'concat')).toBe(true);
-    expect(has('Land {n} jumps perfectly')).toBe(true);
+    expect(has('Land {n}\u00a0jumps perfectly')).toBe(true);
     // (Round 10, wave B: rank.ts's "{n} behind you" is the Details deck's now.)
     expect(s.some((x) => /behind you$/.test(x.text) && x.file === 'src/ui/deck/details.ts')).toBe(true);
     expect(s.some((x) => x.why.includes('aria'))).toBe(true);

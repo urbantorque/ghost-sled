@@ -12,7 +12,7 @@ export const REEL = {
   'reel.card.legend': 'A legend',
   'reel.card.speed': 'Top speed, {n} m/s',
   'reel.card.finish': 'Over the line in {time}',
-  'reel.card.finishPlace': '{place} over the line, {time}',
+  'reel.card.finishPlace': '{place} over the line, {time}',
   'reel.card.wreck': 'The run ended at {m}',
   'reel.kick.leap': 'In the air',
   'reel.kick.pass': 'The race',

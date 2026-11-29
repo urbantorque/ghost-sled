@@ -134,14 +134,14 @@ describe('stomps', () => {
     r.idle(1);
     const b = r.frame([style('perfect', 280), { type: 'boost', amount: 3, source: 'perfect' }, land('perfect')]);
     // 'DOUBLE STOMP' over 'PERFECT +280': the title counts the streak, the lead names the landing.
-    expect(of(b, 'stomp')[0]).toMatchObject({ streak: 2, title: '2 perfect landings', lead: [{ label: 'Perfect', points: 280 }] });
+    expect(of(b, 'stomp')[0]).toMatchObject({ streak: 2, title: '2\u00a0perfect landings', lead: [{ label: 'Perfect', points: 280 }] });
     for (let i = 0; i < 2; i++) {
       r.idle(1);
       r.frame([style('perfect', 250), land('perfect')]);
     }
     r.idle(1);
     const five = of(r.frame([style('perfect', 250), land('perfect')]), 'stomp')[0];
-    expect(five).toMatchObject({ streak: 5, title: '5 perfect landings', lead: [{ label: 'Perfect', points: 250 }] });
+    expect(five).toMatchObject({ streak: 5, title: '5\u00a0perfect landings', lead: [{ label: 'Perfect', points: 250 }] });
   });
 
   it('a late stomp is a single stomp that counts once', () => {
@@ -1163,7 +1163,7 @@ describe('finales', () => {
     r.sim.s.z = 260;
     const b = r.frame();
     const f = of(b, 'finale')[0];
-    expect(f).toMatchObject({ text: 'Caught 40 of 48', sub: 'Big haul', banner: true, gifts: 0 });
+    expect(f).toMatchObject({ text: 'Caught 40\u00a0of\u00a048', sub: 'Big haul', banner: true, gifts: 0 });
     expect(of(r.idle(3), 'finale')).toHaveLength(0);
   });
 
@@ -1175,17 +1175,17 @@ describe('finales', () => {
     late.frame([{ type: 'chaos', phase: 'end', event: ChaosEvent.GiftStorm }]);
     expect(of(late.idle(4), 'finale')).toHaveLength(0);
     late.sim.dyn.storm[47].collected = true;
-    expect(of(late.frame(), 'finale')[0]).toMatchObject({ text: 'Caught 48 of 48', sub: 'Clean sweep: +10 gifts', gifts: 10 });
+    expect(of(late.frame(), 'finale')[0]).toMatchObject({ text: 'Caught 48\u00a0of\u00a048', sub: 'Clean sweep: +10\u00a0gifts', gifts: 10 });
     const r = new Rig({ event: ChaosEvent.GiftStorm, triggerZ: 500 });
     for (let k = 0; k < 48; k++) r.sim.dyn.storm.push({ z: 1000, collected: k < 47 });
     r.frame([{ type: 'chaos', phase: 'end', event: ChaosEvent.GiftStorm }]);
     expect(of(r.idle(5.9), 'finale')).toHaveLength(0);
     const out = r.idle(0.2);
-    expect(of(out, 'finale')[0]).toMatchObject({ text: 'Caught 47 of 48' });
+    expect(of(out, 'finale')[0]).toMatchObject({ text: 'Caught 47\u00a0of\u00a048' });
     const q = new Rig({ event: ChaosEvent.GiftStorm, triggerZ: 500 });
     for (let k = 0; k < 48; k++) q.sim.dyn.storm.push({ z: 0, collected: true });
     const s = q.frame([{ type: 'chaos', phase: 'end', event: ChaosEvent.GiftStorm }]);
-    expect(of(s, 'finale')[0]).toMatchObject({ sub: 'Clean sweep: +10 gifts', gifts: 10 });
+    expect(of(s, 'finale')[0]).toMatchObject({ sub: 'Clean sweep: +10\u00a0gifts', gifts: 10 });
   });
 
   it('no Yeti dodged after a revive; dodged otherwise; the hop is a stamp', () => {
@@ -1216,7 +1216,7 @@ describe('finales', () => {
     r.frame([{ type: 'chaos', phase: 'start', event: ChaosEvent.GhostTrain }]);
     r.sim.stats.draftTicks += 372;
     const a = r.frame([{ type: 'chaos', phase: 'end', event: ChaosEvent.GhostTrain }]);
-    expect(of(a, 'finale')[0]).toMatchObject({ outcome: 'rode', text: 'Train ridden: 6.2 s', sub: '+6 gifts', gifts: 6 });
+    expect(of(a, 'finale')[0]).toMatchObject({ outcome: 'rode', text: 'Train ridden: 6.2\u00a0s', sub: '+6\u00a0gifts', gifts: 6 });
     const q = new Rig({ event: ChaosEvent.GhostTrain, triggerZ: 500 });
     q.frame([{ type: 'chaos', phase: 'start', event: ChaosEvent.GhostTrain }]);
     q.sim.stats.draftTicks += 20;
@@ -1227,7 +1227,7 @@ describe('finales', () => {
   it('the avalanche escape is the banner, and its +2,000 style callout is not shown twice', () => {
     const r = new Rig({ event: ChaosEvent.Avalanche, triggerZ: 500 });
     const a = r.frame([{ type: 'chaos', phase: 'success', event: ChaosEvent.Avalanche }, style('avalanche', 2000)]);
-    expect(of(a, 'finale')[0]).toMatchObject({ text: 'Outran the avalanche', sub: '+2,000 points', banner: true });
+    expect(of(a, 'finale')[0]).toMatchObject({ text: 'Outran the avalanche', sub: '+2,000\u00a0points', banner: true });
     expect(of(a, 'callout')).toHaveLength(0);
   });
 
@@ -1690,7 +1690,7 @@ describe('mission and unlock pops', () => {
     r.passed = 1;
     const a = r.frame([], { race: [{ type: 'pass', track: g, first: true }] });
     // News about the field, keyed to no ghost: a duel ghost's pill never takes it for its own news.
-    expect(of(a, 'raceNews')[0]).toMatchObject({ news: 'unlockTease', text: '1 more opens Frostfang Glacier', ghost: { id: -1, name: '' } });
+    expect(of(a, 'raceNews')[0]).toMatchObject({ news: 'unlockTease', text: '1\u00a0more opens Frostfang Glacier', ghost: { id: -1, name: '' } });
   });
 });
 
@@ -2182,7 +2182,7 @@ describe('a descent with a finish', () => {
     const free = of(r.frame([{ type: 'tumble', phase: 'start', cause: 'tree', left: 2 }]), 'tumble')[0];
     expect(free).toMatchObject({ phase: 'start', free: true, left: 2, say: { label: 'Wipeout', tone: 'lost' } });
     r.sim.s.z = 1200;
-    expect(of(r.frame([{ type: 'tumble', phase: 'start', cause: 'rock', left: 1 }]), 'tumble')[0].say?.label).toBe('Wipeout. 1 fall left');
+    expect(of(r.frame([{ type: 'tumble', phase: 'start', cause: 'rock', left: 1 }]), 'tumble')[0].say?.label).toBe('Wipeout. 1\u00a0fall left');
     expect(of(r.frame([{ type: 'tumble', phase: 'start', cause: 'rock', left: 0 }]), 'tumble')[0].say?.label).toBe('Wipeout. No falls left');
     // Back on the line says nothing, and none of it is a crash.
     const end = r.frame([{ type: 'tumble', phase: 'end', cause: 'rock', left: 0 }]);
