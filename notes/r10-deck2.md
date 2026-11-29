@@ -215,7 +215,24 @@ What round 3 read that is not a word fault: the results were grabbed while the l
 was not in when the capture opened the room). The rest of the round's notes were nits: "Earned in play" without a how,
 "Warnings" (which?), chullo, lacquer, "Mark 0 of 4", "Survived Last Orders".
 
-(Round 4 follows.)
+**Round 4** (`read4`, `8a1735c`, as round 3). 59.5 of 63 screens, 94%.
+
+| Run | Screens | Score | Half right |
+|---:|---:|---:|---|
+| 1 | 6 | 6 | none |
+| 3 | 18 | 16.5 | Progress (what a charm is), The Twelve (order), results (the level row counting up) |
+| 11 | 18 | 18 | none |
+| 21 | 21 | 19 | Daily room (no Cup button), level rewards (Lanternfall two ways), results ("A level reward" with no level gained), Details ("The Lodge Toboggan is ready in the garage": given, or affordable?) |
+
+The grudge line read right this time ("It says I passed FlurrySpruce"); the readers asked only why it is said. Fixed
+after it (`d97470d`):
+
+- "What's a charm?" (every run 3 read): the take says "Guardian Wisp charm: a free hit".
+- "The Lodge Toboggan is ready in the garage.": "You can buy the Lodge Toboggan now."
+- "Swift Kenji is 1.9 s faster" (who?): "Swift Kenji's best: 1.9 s faster".
+- The Great Leap missed, beside a perfect landing: "Short of the cliff".
+
+(Round 5 follows.)
 
 ## 7. Every hunk in a shared file
 
