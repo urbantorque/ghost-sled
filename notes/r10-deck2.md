@@ -276,6 +276,16 @@ Line numbers are the base's (`d43db23`).
   committed; the fixture count test holds eleven).
 - `src/render/ghosts.ts` (`riderSaid`), `src/render/graves.ts` (`graveName`), `src/audio/sfx.ts` (the race call ids
   lower case), `src/audio/probe.ts` (dev), `src/game/beats.ts` (types).
+- After the bars (the reader test's rounds and the sizes lane's ask), outside the shared list: `src/ui/title.ts` (the
+  lock's parse, the hour pair's own name), `src/ui/rooms.ts` (the Pick buttons), `src/ui/hud.ts` (`flashPass`: "your
+  best" inside a sentence), `src/ui/sequence.ts` (the held-off gap, two parsers), `src/game/goals.ts` (the small gap
+  and the rematch gap from the deck, the XP parse).
+- `scripts/playtest/r10-words-runs.js` (the words lane's capture): one more try at a title door after 1.5 s.
+- `tests/guards.test.ts`: a pure game module may import `src/ui/deck/`; a new `it` holds every deck file to no DOM,
+  no UI runtime, render or audio (it imports only the deck, `src/sim`, `src/bot`, `src/data` and types from
+  `src/game`).
+
+No shared file changed after `f3ef507`.
 
 ## 8. Tests whose words changed
 
@@ -288,13 +298,73 @@ Each in the commit that changed the words, with why in a comment beside it:
   `shop`.
 - `13a1bf2` (The Twelve's race): `beatsui`, `twelve`.
 - `f3ef507` (the bars): `beatsui`, `cup`, `deckscreens`, `graves`, `r10plain`, `sequence`; new `decknames`.
+- `aabc51f` (the deck in pure modules): `guards`.
+- `12de999` (reader round 1): `beatsui`, `director`, `moments`, `r9words`, `twelve`, `wiring`.
+- `e066840` (figures joined): 22 files whose expected words hold a figure, the joined space written ` `;
+  `hours` (Gablefall's own hour); `deckscreens` (the new rule).
+- `26d86c2` (reader round 2): `settle`.
 
-`tests/five.test.ts` is untouched and passes: `trialFor()` keeps its words.
+`tests/five.test.ts` is untouched and passes: `trialFor()` keeps its words. The full suite (heavy slot,
+`--maxWorkers=3`) at `e066840`: 130 files, 2,328 passed.
 
 ## 9. What is still short, and what the main lane must decide
 
-(Filled in at the end.)
+**For the main lane to decide:**
+
+- **The lantern has no name on the HUD after run 2.** The meter's word is "Lantern" until the boost is taught, then
+  "Boost" beside the key (the hud lane's design: the key says what it does). So from run 3 on, nothing on screen is
+  called the lantern, and every line that says "your lantern" ("Your lantern saves you", "Hearthstone: lantern back",
+  "A warm hum that grows as your lantern fills") has no thing to point at. Both run 21 readers asked "what lantern?".
+  One way: "Lantern" stays under the cells and the key cap reads "E Boost". The words are in the deck either way
+  (`hud.lantern`, `hud.lantern.boost`); the layout is the hud lane's.
+- **The charm offers line on run 1** ("Owl’s Breath: longer combos · Guardian Wisp: a free hit · Long Stride: a deep
+  crouch") is the worst line of run 1 in all four reads, as it was for the hud lane. Nothing says these are charms or
+  that riding through an arch picks one. What it shows and when is the first and hud lanes'.
+- **Lanternfall opens two ways** (level 22, and The Twelve), and each screen names one (the deck lane flagged it too).
+- **The gifts do not add up across screens.** The results' "+120 gifts" is the run and a page's gifts; the title then
+  shows hundreds more: the ladder's top prize pays before the ladder is named (run 11), and missions pay after.
+  Details now says "+57 gifts from the run" and lists the rest, but the ladder's prize is silent before run 11.
+- **The level reward card** shows the level reached beside a reward from the level before ("A level reward, Gablefall
+  at day's end, Level 18", listed under level 17), when a save past its page is told the hour on its next results.
+- **The fixtures** hold no `tracks` ("You have ridden 0 stages on it" after 20 runs), and each stage is its own save.
+  `mid-2` and `mid-10` (made with `r9-fixtures.ts --at 2,10`) are not committed; the fixture count test holds eleven.
+  The main lane may want them as yardsticks for runs 3 and 11.
+- **The browser slot starves a waiter.** A take asks every 20 s, and a lane's 100 ms watcher (the sizes lane's
+  `slotwatch.mjs`) wins every give. This lane waited three hours; load2's smoke five. `browser-slot.sh` could keep a
+  queue (a ticket file each, served in order). This lane's capture now watches every 100 ms too.
+- **Title Case**: a name, a heading or a button may be Title Case when it is four words or fewer with no full stop.
+  The source bar and the deck test read it that way. It belongs in ART.md 10 if the main lane agrees.
+
+**Still short (this lane's, not done):**
+
+- People's names stay data: the ghosts' handles, The Twelve's names, the player's name. The deck says "Race {name}".
+- `Graveyard.name` is not under the guard (its words are mapped by slug, and its lists are hashed); the guard holds
+  the readers of every other closed display field.
+- `books.reward.*.name` keep their old shapes ("Title: Night Rider") because `prizeWords` parses them; no screen shows
+  them raw.
+- Some names a 12-year-old did not know remain: Serac Gate, the ropeway, chullo, lacquer, Bell Peals. They are names
+  (ART.md 10 keeps a name's flavour); each is shown beside the thing it names.
+- "Earned in play" on a garage tile does not say how. The item's own card does; the tile has no room.
 
 ## 10. Text for DECISIONS and ART.md 10
 
-(Filled in at the end.)
+**For DECISIONS (the main lane numbers it):** The deck2 lane merged. Every string a player reads lives in
+`src/ui/deck/` (100% by the source bar, from 37.7% at the wave A merge). The closed data's words are shown only by key
+through `deck/names.ts`; the TypeScript checker holds that no reader of a closed display field is left outside it
+(`tests/decknames.test.ts`). One power, one name: boost is the act and the lantern is the meter; Comet's Tail is a
+charm and nothing else (the Comet Bob's trick is the Windsock, its trail Comet Ribbons); the garage's town lamps are
+lamps. The four source bars of round 10 still failing (one copy deck, 14-word sentences, 4-word HUD lines, no slop)
+are plain `it`s, and the ad offers' words are counted. A figure is joined to its word by a non-breaking space in the
+deck (the sizes lane's ask, DECISIONS 423). The reader test at runs 1, 3, 11 and 21: (scores in section 6).
+
+**For ART.md 10 (the voice):**
+
+- One thing, one name, on every screen: the boost is the act, the lantern the meter; a slide on ice is a drift; a
+  ghost passed toward a mountain is "overtaken" on the title and the results alike.
+- A line says what happened, and no more: a grudge settled by a pass says "You got past Mila", not "You beat Mila".
+- A goal says what to do first: "Ride 0.4 s faster for gold in stage 1", not "Gold in stage 1: 0.4 s faster".
+- Plain words over metaphor even when short: "a little", not "a whisker".
+- A name may be Title Case at four words or fewer with no full stop; a sentence never is.
+- A figure is joined to its "of" and its word by a non-breaking space in the entry itself.
+- The page's own words (its title, description and boot screen) are deck entries too, written into `index.html` by
+  the build.
