@@ -7,8 +7,10 @@
  *  - `sea`: Gullhaven's sea plane drawn after the world's opaque draws (gullhavenworld.ts), so what the ground hides of
  *    it is never shaded;
  *  - `midground`: the far flanks drawn after the world's other opaque draws (midground.ts), so on the Old Run and
- *    Gablefall, whose run snow is drawn after them, they are no longer shaded under it. */
-export type LowCut = 'sea' | 'midground';
+ *    Gablefall, whose run snow is drawn after them, they are no longer shaded under it;
+ *  - `sky`: the sky's dome and the far ranges drawn after the world's opaque draws (sky.ts, massif.ts), so what the
+ *    ground covers of them is never shaded. */
+export type LowCut = 'sea' | 'midground' | 'sky';
 
 const off = new Set<string>();
 (() => {

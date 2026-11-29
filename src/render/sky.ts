@@ -2,6 +2,12 @@ import { BackSide, BufferAttribute, BufferGeometry, Color, DoubleSide, Mesh, Obj
 import { COMET_DIR, Palette, tierLook } from './palette';
 import { shared } from './materials';
 import { Massif, NOISE, SEA_GLSL, makeSeaUniforms, type SeaUniforms } from './massif';
+import { lowCut } from './lowcuts';
+
+/** Round 10 (the low lane): the dome's place in Low's draw order, after every opaque thing in the world (their orders run
+ *  to 9; Gullhaven's sea 48, the far ranges 49). The see-through things are drawn after all the opaque ones whatever
+ *  their order. */
+const DOME_LATE = 50;
 
 // Sky dome (gradient, sun or moon, stars, aurora, comet, and the sea of clouds below the horizon)
 // and the mountain panorama (massif.ts). Both follow the camera so they read as infinitely far away.
@@ -706,6 +712,11 @@ export class Sky {
    *  high wisps and the sea of clouds' fine octave (no extra pass on any tier: the clouds are part of
    *  the dome's own shader), and draws one coarse range (massif.ts). */
   setDetail(tier: 'low' | 'medium' | 'high'): void {
+    // (Round 10, the low lane: on Low the dome is drawn after the world's opaque draws, not first. It sits at the far
+    // plane (p.xyww) and writes no depth, so drawn last it fills only what nothing nearer covered, the same picture; drawn
+    // first it was shaded over the whole frame and then mostly covered: 1.0 to 1.5 ms of a Low frame's GPU on this
+    // laptop, a fifth of it. notes/r10-low.md.)
+    this.dome.renderOrder = tier === 'low' && lowCut('sky') ? DOME_LATE : -10;
     const q = tier === 'low' ? 0 : 1;
     this.wisps = q > 0;
     this.poster = tier === 'low';
