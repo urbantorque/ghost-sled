@@ -192,7 +192,30 @@ deck joins a figure to its "of" and to its word with a non-breaking space in 333
 down.", "12 stars", "600 gifts"); `tests/deckscreens.test.ts` holds every entry of every deck to it. Four parsers that
 read a figure back now read across either space, and the tests that expect those words write the space as ` `.
 
-(Round 3 follows.)
+**Round 3** (`read3`, `95f63c6`; run 2 captured too and given to the run 3 reader as memory, not scored, since a real
+run 3 player has seen it). 59 of 63 screens, 94%.
+
+| Run | Screens | Score | Half right |
+|---:|---:|---:|---|
+| 1 | 6 | 6 | none |
+| 3 | 18 | 16 | Progress (what a charm is), The Twelve (order, who they are), results ("Level 4" beside "Level 5": the capture's, below), Details ("You got past FlurrySpruce this time" with FlurrySpruce ahead) |
+| 11 | 18 | 17.5 | Details ("You got past Bram Oakhollow this time. Rematch Juno Vale next.") |
+| 21 | 21 | 19.5 | Daily room (no Cup button), level rewards (Lanternfall two ways), results (the level row read as the reward's) |
+
+Fixed after it (`8a1735c`):
+
+- The grudge line still read as a win, in both reads: "You passed Bram Oakhollow on the way down. Next run, catch Juno
+  Vale." ("Catch Juno Vale" is what the next run's card says.)
+- On Gullhaven "gap" was three things: the jump is the Great Leap, its stage the Sea Cliffs; the stacks keep "Gap 2 of
+  7".
+- "1 of 8 lit" read as eight towns: "1 of 8 lamps lit".
+
+What round 3 read that is not a word fault: the results were grabbed while the level row counted up, so its lines held
+"Level 4" and the read-out's "Level 5, 651 XP this run." at once. The Cup's block had no button at run 21 (its field
+was not in when the capture opened the room). The rest of the round's notes were nits: "Earned in play" without a how,
+"Warnings" (which?), chullo, lacquer, "Mark 0 of 4", "Survived Last Orders".
+
+(Round 4 follows.)
 
 ## 7. Every hunk in a shared file
 
