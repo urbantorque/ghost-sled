@@ -112,9 +112,9 @@ export function unlockTease(live: number): string | null {
  * was 220 m away." Feeds resultsRaceLine at event priority. Null for no event or no distance left.
  */
 export function eventNote(event: ChaosEvent, metresAway: number): string | null {
-  const note = event === ChaosEvent.Avalanche ? 'say.note.avalanche' : event === ChaosEvent.Yeti ? 'say.note.yeti' : event === ChaosEvent.GiftStorm ? 'say.note.giftstorm' : event === ChaosEvent.GhostTrain ? 'say.note.ghosttrain' : null;
+  const note = event === ChaosEvent.Avalanche ? 'results.note.avalanche' : event === ChaosEvent.Yeti ? 'results.note.yeti' : event === ChaosEvent.GiftStorm ? 'results.note.giftstorm' : event === ChaosEvent.GhostTrain ? 'results.note.ghosttrain' : null;
   const away = Math.round(metresAway);
-  return note && away >= 1 ? trH(note, { m: m(away) }) : null;
+  return note && away >= 1 ? trR(note, { m: m(away) }) : null;
 }
 
 /**

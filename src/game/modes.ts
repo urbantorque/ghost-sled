@@ -6,6 +6,7 @@ import { hash32 } from '../sim/prng';
 import { LANTERN } from '../sim/sim';
 import type { LongNightSave } from './spinesave';
 import { charmName, eventWords, moodWords, mountainName } from '../ui/deck/names';
+import { tn } from '../ui/deck/night';
 
 // Somewhere to go after The Twelve (round 8, G9): the Long Night and the mirror mountains.
 //
@@ -158,10 +159,11 @@ export function nightDepth(n: Night, finished: boolean, metres: number): LongNig
 
 /** A depth in words: "3 legs", "2 legs and 640 m", "640 m into the first leg". */
 export function depthWords(d: LongNightSave): string {
-  const m = `${Math.round(d.z).toLocaleString('en-GB')} m`;
-  if (d.legs <= 0) return `${m} into the first leg`;
-  const legs = `${d.legs} ${d.legs === 1 ? 'leg' : 'legs'}`;
-  return d.z > 0 ? `${legs} and ${m}` : legs;
+  // (Round 10: the night deck's words.)
+  const m = tn('night.depth.m', { n: Math.round(d.z) });
+  if (d.legs <= 0) return tn('night.depth.first', { m });
+  const legs = tn('night.depth.legs', { n: d.legs });
+  return d.z > 0 ? tn('night.depth.legsAnd', { legs, m }) : legs;
 }
 
 /** What the beat between two legs says over the live scene: the leg to come and where, the night's chaos for it, and

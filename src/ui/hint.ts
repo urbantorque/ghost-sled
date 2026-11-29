@@ -1,6 +1,7 @@
 import type { HintKind, LessonState, ScreenRect } from './contract';
 import type { InputMode } from '../game/input';
 import { th } from './deck/hint';
+import { tk } from './deck/keys';
 import { h, kbd, kbdIcon, padBtn, padStick, sr } from './dom';
 import { pushBox } from './hud';
 import { icon, type IconName } from './icons';
@@ -71,7 +72,7 @@ const keyOf = (code: 'KeyA' | 'KeyD' | 'KeyE'): string => printed.get(code) ?? c
 
 // ---------------------------------------------------------------- glyphs
 
-const space = (): HTMLElement => kbd('Space', 'is-wide');
+const space = (): HTMLElement => kbd(tk('key.space'), 'is-wide');
 const glyph = (name: IconName, cls = ''): HTMLElement => icon(name, `gs10-g${cls ? ` ${cls}` : ''}`);
 
 function glyphs(l: Lesson, w: Way): HTMLElement[] {
@@ -79,9 +80,9 @@ function glyphs(l: Lesson, w: Way): HTMLElement[] {
   if (w === 'touch') return [];
   if (w === 'pad') {
     if (l === 'steer' || l === 'spin') return [padStick(th('hint.pad.stick'))];
-    if (l === 'boost') return [padBtn('X')];
-    if (l === 'drift') return [padBtn('A'), padStick(th('hint.pad.stick'))];
-    return [padBtn('A')];
+    if (l === 'boost') return [padBtn(tk('key.x'))];
+    if (l === 'drift') return [padBtn(tk('key.a')), padStick(th('hint.pad.stick'))];
+    return [padBtn(tk('key.a'))];
   }
   if (w === 'mouse') {
     if (l === 'steer' || l === 'spin') return [glyph('arrowL', 'is-arrow'), glyph('mouse'), glyph('arrowR', 'is-arrow')];

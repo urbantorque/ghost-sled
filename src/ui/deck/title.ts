@@ -6,6 +6,9 @@ import { type Deck, deckOf } from './index';
 
 export const TITLE = {
   'title.name': 'Ghost Sled',
+  /** The logo's two lines. */
+  'title.logo.1': 'Ghost',
+  'title.logo.2': 'Sled',
   // ---- a first visit: the one line under the logo is the ghosts' own (the word list's first term)
   'title.tagline': 'Ghosts are other players’ runs. Race them.',
   'title.sound.on': 'Sound On',

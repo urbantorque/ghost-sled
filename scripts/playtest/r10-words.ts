@@ -105,6 +105,29 @@ export const DEV_FILES = new Set(['src/ui/harness.ts', 'src/game/devsave.ts', 's
 
 /** A UI file's one screen ('file'), or a game or data file's screens read from what it is for ('guess'). */
 const FILE_SCREEN: Record<string, { s: Screen[]; how: 'file' | 'guess' }> = {
+  // (Round 10, wave B: each deck file is its screen's, so the screens' bars read the deck: the HUD's four words, a
+  // card's, a lesson's. The names deck's words are shown on many screens.)
+  'src/ui/deck/hud.ts': { s: ['hud'], how: 'file' },
+  'src/ui/deck/pieces.ts': { s: ['hud-card'], how: 'file' },
+  'src/ui/deck/hint.ts': { s: ['hint'], how: 'file' },
+  'src/ui/deck/title.ts': { s: ['title'], how: 'file' },
+  'src/ui/deck/rooms.ts': { s: ['rooms'], how: 'file' },
+  'src/ui/deck/books.ts': { s: ['books'], how: 'file' },
+  'src/ui/deck/twelve.ts': { s: ['rooms'], how: 'file' },
+  'src/ui/deck/results.ts': { s: ['results'], how: 'file' },
+  'src/ui/deck/details.ts': { s: ['details'], how: 'file' },
+  'src/ui/deck/garage.ts': { s: ['garage'], how: 'file' },
+  'src/ui/deck/missions.ts': { s: ['rooms'], how: 'file' },
+  'src/ui/deck/settings.ts': { s: ['settings'], how: 'file' },
+  'src/ui/deck/pause.ts': { s: ['pause'], how: 'file' },
+  'src/ui/deck/photo.ts': { s: ['photo'], how: 'file' },
+  'src/ui/deck/reel.ts': { s: ['reel'], how: 'file' },
+  'src/ui/deck/night.ts': { s: ['night'], how: 'file' },
+  'src/ui/deck/platform.ts': { s: ['platform'], how: 'file' },
+  'src/ui/deck/boot.ts': { s: ['loading'], how: 'file' },
+  'src/ui/deck/keys.ts': { s: ['shared'], how: 'file' },
+  'src/ui/deck/trial.ts': { s: ['rooms', 'results'], how: 'file' },
+  'src/ui/deck/names.ts': { s: ['shared'], how: 'file' },
   'src/ui/title.ts': { s: ['title'], how: 'file' },
   'src/ui/rooms.ts': { s: ['rooms'], how: 'file' },
   'src/ui/books.ts': { s: ['books'], how: 'file' },
@@ -305,6 +328,11 @@ const CODE_KEYS = new Set([
 
 /** A string that reads as words (for the 'likely' class). */
 export function readsAsWords(s: string): boolean {
+  // (Round 10, the deck2 lane: shapes that are code, never words: a deck id with its slots, "title.new.{s}"; markup,
+  // "<svg ...>"; a key's prefix, "ghostsled."; an SVG fit, "xMidYMid meet"; a CSS transition, "opacity 0.35s ease-out".)
+  if (/^[a-z][a-zA-Z0-9]*(\.(?:[a-zA-Z0-9_:]+|\{[^}]*\}))+$/.test(s.trim())) return false;
+  if (/^\s*</.test(s) || /^[a-z]+\.$/.test(s.trim()) || /^x(Min|Mid|Max)Y(Min|Mid|Max)\b/.test(s.trim())) return false;
+  if (/\b\d+(\.\d+)?s\b.*\b(ease|ease-in|ease-out|ease-in-out|linear)\b/.test(s)) return false;
   const t = s.replace(/\{[^}]*\}/g, ' ').trim();
   if (!/[A-Za-z]/.test(t)) return false;
   if (/(^|\s)(gs9?-|is-|has-)[a-z]/.test(t) || /--[a-z]/.test(t)) return false;
@@ -394,6 +422,16 @@ function slot(e: ts.Expression, slots: string[], checker: ts.TypeChecker | null,
 function judge(top: ts.Node, text: string, deckFile: boolean): string | null {
   const p = top.parent;
   if (!p) return null;
+  // (Round 10, the deck2 lane: code a player never reads. A CSS rule set as a style element's text; a branch inside a
+  // shader's template; a key built for a cache or a tile, "tile = 'fine ' + ci", "key += 'c' + n + ','".)
+  if (/[#.a-zA-Z][^{]*\{[^}]*:[^}]*;/.test(text)) return null;
+  for (let a: ts.Node | undefined = top.parent; a; a = a.parent) if (ts.isTemplateExpression(a) && /\bvec[234]\b|\bgl_[A-Z]|\buniform |\bmix\(|\bsmoothstep\(/.test(a.getText())) return null;
+  if (ts.isBinaryExpression(p) && p.right === top && (p.operatorToken.kind === ts.SyntaxKind.EqualsToken || p.operatorToken.kind === ts.SyntaxKind.PlusEqualsToken) && /^(key|tile|id|cls|k|cacheKey)$/.test(p.left.getText())) return null;
+  // (A set or a list of key codes, "Space" and "Enter" as KeyboardEvent.code names them, is code: a keycap's word is
+  // the deck's.)
+  const KEY_CODE = /^(Space|Enter|NumpadEnter|Escape|Backspace|Tab|Key[A-Z]|Digit\d|Arrow[A-Za-z]+|Equal|Minus|Period|Comma|Bracket(Left|Right)|Numpad[A-Za-z]+|Shift(Left|Right)?|[A-Z])$/;
+  if (ts.isArrayLiteralExpression(p) && p.parent && ts.isNewExpression(p.parent) && p.elements.every((e) => (ts.isStringLiteral(e) || ts.isNoSubstitutionTemplateLiteral(e)) && KEY_CODE.test(e.text))) return null;
+  if (ts.isCallExpression(p) && ts.isPropertyAccessExpression(p.expression) && /^(has|add|delete)$/.test(p.expression.name.text) && KEY_CODE.test(text)) return null;
   // A button's label chosen by a branch (`b9(ctx, 'primary', armed ? `Confirm ${n} Gifts` : `Fit for ${n} Gifts`)`).
   let up: ts.Node = top;
   while (up.parent && (ts.isConditionalExpression(up.parent) || ts.isParenthesizedExpression(up.parent)) && up !== (ts.isConditionalExpression(up.parent) ? up.parent.condition : null)) up = up.parent;
@@ -431,6 +469,9 @@ function judge(top: ts.Node, text: string, deckFile: boolean): string | null {
     const name = ts.isPropertyAccessExpression(callee) ? callee.name.text : ts.isIdentifier(callee) ? callee.text : '';
     const recv = ts.isPropertyAccessExpression(callee) ? callee.expression.getText() : '';
     if (name === 'h') return argI >= 2 ? 'sure:a kid of h()' : null;
+    // (A keycap's or a pad button's second argument is its class list, and a press() names a button by its id.)
+    if ((name === 'kbd' || name === 'padBtn') && argI >= 1) return null;
+    if (name === 'press') return null;
     if (name === 'sr' || name === 'kbd' || name === 'srWithName' || name === 'notP' || name === 'payoff' || name === 'reward') return `sure:${name}()`;
     if (name === 'str' || name === 'toast' || name === 'announce' || ((name === 'set' || name === 'say' || name === 'show') && /Txt|txt|word|Word|label|Label|line|Line|hint|Hint|notice|Notice/.test(recv))) return readsAsWords(text) || /\{/.test(text) ? `sure:${name}()` : null;
     if (name === 'setAttribute') {
@@ -461,7 +502,9 @@ function judge(top: ts.Node, text: string, deckFile: boolean): string | null {
       if (/^(btn|b9|button|pill|pill9|chip)$/.test(cn)) return readsAsWords(text) || /\{/.test(text) ? 'sure:a button label' : null;
     }
     // (A copy file's record is keyed by ids: hint.ts TEXT's `dash: 'Dash: spend a lantern...'`.)
-    if (deckFile) return readsAsWords(text) ? `sure:a copy file (${key})` : null;
+    // (Round 10: a plural set's form names its entry too, "hud.lantern.sr.one", so a bar can read the entry's id.)
+    const outer = p.parent.parent && ts.isPropertyAssignment(p.parent.parent) && (ts.isIdentifier(p.parent.parent.name) || ts.isStringLiteral(p.parent.parent.name)) ? `${p.parent.parent.name.text}.` : '';
+    if (deckFile) return readsAsWords(text) ? `sure:a copy file (${outer}${key})` : null;
     if (TEXT_KEYS.has(key) && !CODE_KEYS.has(key)) return readsAsWords(text) || (/\{/.test(text) && /[A-Za-z]{2}/.test(text)) ? `sure:the ${key} key` : null;
     // (A key that holds an id elsewhere holds words here when the value is a sentence of three words or more.)
     if (CODE_KEYS.has(key) && !TEXT_KEYS.has(key)) return wordCount(text) >= 3 && readsAsWords(text) ? `likely:the ${key} key, a sentence` : null;
@@ -532,7 +575,10 @@ export function inventory(root = ROOT, typed = true): Inventory {
           const figs = { v: false };
           const isConcat = top !== n || ts.isBinaryExpression(top);
           const text = isConcat || ts.isTemplateExpression(top) ? flatten(top as ts.Expression, slots, checker, figs) : (n as ts.StringLiteral).text;
-          const verdict = judge(top, text, deckFile);
+          // (Round 10, the deck2 lane: markup and an id built with a slot are code wherever they are set, "<svg ...>"
+          // as innerHTML, "ch{month}orn" as an id.)
+          const codeShape = /^\s*</.test(text) || /^[a-z]{1,6}\{[^}]*\}[a-z]{0,8}$/.test(text.trim());
+          const verdict = codeShape ? null : judge(top, text, deckFile);
           const { line } = sf.getLineAndCharacterOfPosition(top.getStart(sf));
           const id = `${file}:${line + 1}`;
           if (verdict && wordCount(text) > 0) {
@@ -575,6 +621,8 @@ export function inventory(root = ROOT, typed = true): Inventory {
     const src = readFileSync(html, 'utf8');
     const lines = src.split(/\r?\n/);
     const add = (t: string, i: number, why: string): void => {
+      // (Round 10: a `%deck:<id>%` is the deck's word, src/ui/deck/boot.ts, written in by vite.config.ts deckHtml.)
+      if (/^%deck:[\w.]+%$/.test(t)) return;
       strings.push({ id: `index.html:${i + 1}`, file: 'index.html', line: i + 1, fn: '', text: t, slots: [], kind: 'literal', figures: false, plural: false, words: wordCount(t), screen: ['loading'], screenHow: 'file', moment: 'the boot screen and the browser tab', sure: 'sure', why, deck: false, closed: false, dev: false });
     };
     lines.forEach((l, i) => {

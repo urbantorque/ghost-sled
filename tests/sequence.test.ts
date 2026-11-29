@@ -142,7 +142,7 @@ describe('the one reward', () => {
 
   it('a system met for the first time says what it is, in one line', () => {
     const r = storyReward(model({ spine: { ...spineStub(2), opened: [page(2, 'feature', 'Daily contracts')] } }));
-    expect(r).toMatchObject({ name: 'Daily contracts', line: 'Three small goals a day' });
+    expect(r).toMatchObject({ name: 'Daily contracts', line: 'Three goals each day' });
   });
 
   it('a run that opened nothing turns over the bar alone', () => {

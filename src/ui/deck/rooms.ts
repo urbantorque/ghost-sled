@@ -84,6 +84,11 @@ export const ROOMS = {
   'rooms.league.up': 'The top {n} move up on Monday.',
   'rooms.league.down': 'The bottom {n} move down on Monday.',
   'rooms.league.others': 'The others are ghosts of this week’s Cup runs.',
+  /** The league's line in the room and over its table. */
+  'rooms.league.placeMoves': '{place} {moves}',
+  'rooms.league.tableLine': '{division}. {moves} {others}',
+  /** A medal's word beside its disc. */
+  'rooms.medal.word': ' {word}',
   'rooms.league.tableAria': 'The league table',
   'rooms.league.you': 'You',
   'rooms.league.last': 'Last week: {place} in division {n}.',

@@ -12,6 +12,7 @@ import type { GarageAct, GarageView } from './garageview';
 import type { GarageUI } from './garage';
 import { tp } from './deck/pause';
 import { sledName } from './deck/names';
+import { tk } from './deck/keys';
 
 // The pause card (Resume, the run's missions, Settings, Photo, Home), Settings, the books and the garage's layer.
 // Round 9 (U4): the pause card, Settings and the books are sheets in the round's language (kit9.ts), each in a layer
@@ -284,7 +285,7 @@ export class Menus {
     // Photo and Home, each with its word. The settings are one press away, not on the card.
     const pauseEl = h('div', 'gs9-layer gs9-pause-layer');
     // (The way back, in the keys' words and in the pad's: the UI root shows the one in use, .gs-pad-mode.)
-    const keys = h('span', 'gs-kbd-only', h('span', 'gs-key-keys', kbd('P')), h('span', 'gs-key-pad', kbd('Start', 'gs-pad-start')));
+    const keys = h('span', 'gs-kbd-only', h('span', 'gs-key-keys', kbd(tk('key.p'))), h('span', 'gs-key-pad', kbd(tk('key.start'), 'gs-pad-start')));
     keys.setAttribute('aria-hidden', 'true');
     this.resumeBtn = b9(ctx, 'primary', [tp('pause.resume'), keys], {
       icon: 'play',

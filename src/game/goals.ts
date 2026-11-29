@@ -188,7 +188,7 @@ export function nextGoals(d: SaveData, ctx: GoalContext): NextGoal[] {
   // 4. Today's Daily.
   // (Round 10: not on a new player's first finishes: the Daily is offered from DAILY_FROM_RUNS.)
   const dailyNow = d.runs === 0 || d.runs >= DAILY_FROM_RUNS;
-  if (dailyNow && ctx.dailyReady && !ctx.key.startsWith('daily:') && !recentDaily(recent, ctx.day)) out.push({ kind: 'daily', text: tr('results.button.daily'), short: '', reachable: true, gap: 0.05, names: ['Daily'] });
+  if (dailyNow && ctx.dailyReady && !ctx.key.startsWith('daily:') && !recentDaily(recent, ctx.day)) out.push({ kind: 'daily', text: tr('results.button.daily'), short: '', reachable: true, gap: 0.05, names: [tr('results.event.daily')] });
   // 5. The next page.
   const at = pageAt(d.rank?.xp ?? 0);
   if (at.page < PAGES) {
@@ -197,7 +197,7 @@ export function nextGoals(d: SaveData, ctx: GoalContext): NextGoal[] {
     // (Round 9: a page is Rider Rank's, said with its unit: "Page 8: 300 to go" was a figure a new player could not read.)
     // (Round 10: said as the level, from 1: the next page is level page + 2.)
     const level = tr('results.card.level', { n: levelOf(at.page + 1) });
-    out.push({ kind: 'page', text: `${level}: ${next.rewards.map(rewardName).join(', ')}`, short: `${NF.format(at.need)} XP`, reachable: per > 0 && at.need <= per, gap: per > 0 ? at.need / per / 2 : 1, names: [level], n: levelOf(at.page + 1) });
+    out.push({ kind: 'page', text: tr('results.goal.page', { level, rewards: next.rewards.map(rewardName).join(', ') }), short: tr('results.goal.xp', { n: NF.format(at.need) }), reachable: per > 0 && at.need <= per, gap: per > 0 ? at.need / per / 2 : 1, names: [level], n: levelOf(at.page + 1) });
   }
   // 6. The ladder and the golds, on a named mountain.
   if (ctx.mi >= 0 && ctx.board) {
@@ -249,7 +249,7 @@ const ordinalOf = (n: number): string => `${n}${n % 100 >= 11 && n % 100 <= 13 ?
 export function goalWords(g: NextGoal): string {
   switch (g.kind) {
     case 'mission':
-      return g.short ? tr('results.goal.missionShort', { text: lower(g.names[0]), short: `${g.short[0].toUpperCase()}${g.short.slice(1)}` }) : tr('results.goal.mission', { text: lower(g.names[0]) });
+      return g.short ? tr('results.goal.missionShort', { text: lower(g.names[0]), short: g.short.charAt(0).toUpperCase() + g.short.slice(1) }) : tr('results.goal.mission', { text: lower(g.names[0]) });
     case 'page':
       // (Round 10: the level, from 1, in the deck's words: "300 XP to level 9".)
       return g.n !== undefined ? tr('results.reason.level', { xp: g.short.replace(/ XP$/, ''), level: g.n }) : tr('results.goal.to', { short: g.short, name: g.names[0] });

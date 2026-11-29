@@ -78,7 +78,7 @@ import { type BestRun, type Climb, Grudge, INTROS_KEPT, INTROS_SEEN_KEPT, SHELF_
 import { introOf, noteReached, reachOf } from './reached';
 import { tt } from '../ui/deck/title';
 import { sledLine, tg } from '../ui/deck/garage';
-import { eventWords, moodWords, mountainLine, mountainName, nm, riderSaid, sledName, stageName } from '../ui/deck/names';
+import { eventWords, hourWords, moodWords, mountainLine, mountainName, nm, riderSaid, sledName, stageName } from '../ui/deck/names';
 import { raceName, twelveBio } from '../ui/deck/twelve';
 import { tr as trR } from '../ui/deck/results';
 import { tl } from '../ui/deck/reel';
@@ -1809,7 +1809,8 @@ export class App {
   private hourHere(): { name: string; phrase: string } | null {
     if (!MOUNTAINS.some((m) => m === this.mountain)) return null;
     const alt = ALT_HOURS[courseFor(this.mountain.seed).biome];
-    return alt && (hourOpen(this.save.data, this.mountain.id) || (DEV_ON && DEV.get('hour') === 'alt')) ? alt : null;
+    // (Round 10: its words are the names deck's, by the mountain: the palette's own name stays the render's.)
+    return alt && (hourOpen(this.save.data, this.mountain.id) || (DEV_ON && DEV.get('hour') === 'alt')) ? hourWords(this.mountain.id) : null;
   }
 
   /** Whether the selected mountain is lit at its other hour: the title's pick, remembered per mountain in the save.

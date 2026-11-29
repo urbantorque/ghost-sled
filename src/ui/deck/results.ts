@@ -34,6 +34,7 @@ export const RESULTS = {
   'results.card.passed': { one: '{have} of 1 ghost overtaken', other: '{have} of {n} ghosts overtaken' },
   'results.card.level': 'Level {n}',
   'results.card.levelWord': 'Level',
+  'results.card.levelLead': 'Level ',
   'results.card.chapter': 'This month’s chapter',
   'results.card.ready': 'Ready in the garage',
   'results.card.gifts': '+{n} gifts',
@@ -49,6 +50,7 @@ export const RESULTS = {
   // What a reader hears for the card.
   'results.sr.level': 'Level {n}, {xp} XP this run.',
   'results.sr.gifts': { one: '1 gift.', other: '{n} gifts.' },
+  'results.sr.levelGifts': '{level} {gifts}',
   'results.sr.label': 'Run results',
   // Beat one's fact on a first finish here.
   'results.fact.first': 'Your first finish here',
@@ -107,6 +109,8 @@ export const RESULTS = {
   'results.goal.contract': 'Today’s goal: {text}',
   'results.goal.form': 'Your goal: {text}',
   'results.goal.default': '{text}: {short}',
+  'results.goal.page': '{level}: {rewards}',
+  'results.goal.xp': '{n} XP',
   'results.aria.rematch': '{text}, {short}, run again',
   'results.aria.rematchRun': 'Rematch {rider}, run again',
   'results.aria.raceRun': 'Race {rider}, run again',
@@ -121,6 +125,11 @@ export const RESULTS = {
   'results.crashLine.more': { one: '1 more ghost', other: '{n} more ghosts' },
   'results.crashLine.and': ' and ',
   'results.crashLine.namedMore': '{names} and {more}',
+  /** An event the run never reached, on the results. */
+  'results.note.avalanche': 'The avalanche was {m} away.',
+  'results.note.yeti': 'The yeti was {m} away.',
+  'results.note.giftstorm': 'The light storm was {m} away.',
+  'results.note.ghosttrain': 'The Spirit Train was {m} away.',
   /** The Daily's or the Cup's medal on the race line (game/settle.ts dailyLine; ui/sequence.ts eventMedal reads it). */
   'results.event.daily': 'Daily',
   'results.event.cup': 'Cup',
@@ -131,6 +140,10 @@ export const RESULTS = {
   'results.grudge.runs': '{name} beat you {n} runs in a row.',
   'results.grudge.by': 'by {m}',
   'results.grudge.lessThan1': 'less than 1 m',
+  /** A margin between two runs (game/standing.ts): under a tenth, in metres, or a finish against a fall. */
+  'results.margin.underTenth': 'less than 0.1 s',
+  'results.margin.m': '{n} m',
+  'results.margin.finish': 'to the finish',
   'results.grudge.beat': '{name} beat you {how}. Race {name} again next run.',
   'results.grudge.settled': 'You beat {name} back.',
   'results.grudge.settledAfter': 'You beat {name} back after {n} runs.',
@@ -141,6 +154,12 @@ export const RESULTS = {
   'results.friend.won': 'You beat {name} {by}.',
   'results.friend.lost': '{name} beat you {by}.',
   'results.friend.level': 'You and {name} tied.',
+  /** What a newly opened system is, in one line, under its reward card (ui/words.ts SAYS). */
+  'results.says.contracts': 'Three goals each day',
+  'results.says.album': 'A sticker for each thing you find',
+  'results.says.longNight': 'Mountains back to back, in one run',
+  'results.says.rival': 'Pick one ghost to race every run',
+  'results.says.trials': 'A new rule each week, with its own medal',
   // (Round 10, wave B: the game layer's lines on the results, app.ts.)
   'results.button.lastRace': 'The Last Race',
   'results.aria.lastRace': 'The last race against all twelve, run again',

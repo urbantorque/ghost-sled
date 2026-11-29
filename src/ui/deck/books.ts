@@ -51,6 +51,11 @@ export const BOOKS = {
   'books.reward.legs.name': 'The Long Night to {n} legs',
   'books.reward.allLegs.name': 'Every leg of the Long Night',
   'books.reward.open.name': '{name}, open to ride',
+  // (A prize as the title, the Progress room and a reward card name it, ui/words.ts prize.)
+  'books.card.charm': 'The {name} charm',
+  'books.card.title': 'The title {name}',
+  'books.card.piece': 'The {name} {shelf}',
+  'books.card.pieceBare': 'The {name}',
   // (Where an owed reward comes from, on its card.)
   'books.reward.fromBook': 'A level reward',
   'books.reward.fromRiders': 'For beating the riders of {mountain}',

@@ -306,7 +306,7 @@ export const TRAILS: readonly TrailDef[] = [
   // The Almanac's, never sold.
   tr('almanacmoth', itemName('trail', 'almanacmoth'), itemLine('trail', 'almanacmoth'), 0, { form: { kind: 'moths', body: '#FFE6A8' } }, { kind: 'almanac', page: 28 }),
   tr('almanacember', itemName('trail', 'almanacember'), itemLine('trail', 'almanacember'), 0, { form: flakes('drop', 'rise', 60, 0.11, '#FFD9A0', '#FFF0C8', true) }, { kind: 'almanac', page: 46 }),
-  tr('almanackeeper', "Keeper's Lantern", 'A paper lantern riding behind on a line', 0, { form: { kind: 'keeper', body: PAPER } }, { kind: 'almanac', page: 50 }),
+  tr('almanackeeper', itemName('trail', 'almanackeeper'), itemLine('trail', 'almanackeeper'), 0, { form: { kind: 'keeper', body: PAPER } }, { kind: 'almanac', page: 50 }),
   // The mountains' sets (in the air: DECISIONS 392 keeps marks off the snow).
   tr('staglights', itemName('trail', 'staglights'), itemLine('trail', 'staglights'), 0, { form: flakes('spark', 'hop', 14, 0.24, '#FFF0C8', MARIGOLD, true) }, { kind: 'set', mountain: 'pinecrest', piece: 1 }),
   tr('frostfeathers', itemName('trail', 'frostfeathers'), itemLine('trail', 'frostfeathers'), 0, { form: flakes('frond', 'rise', 24, 0.26, '#FFF6E8', GOLD) }, { kind: 'set', mountain: 'frostfang', piece: 1 }),

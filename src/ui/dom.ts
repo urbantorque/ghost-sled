@@ -1,6 +1,7 @@
 import { icon, type IconName } from './icons';
 import { fmt } from './fmt';
 import { reduced } from './motion';
+import { tk } from './deck/keys';
 
 // Small DOM toolkit: element builder, button factory, and diffing slots that only touch the DOM
 // when a value actually changed (the HUD calls update every frame).
@@ -33,11 +34,11 @@ export function kbdIcon(name: IconName, label: string): HTMLElement {
 export function padBtn(letter: string, cls = ''): HTMLElement {
   const face = h('span', '', letter);
   face.setAttribute('aria-hidden', 'true');
-  return h('kbd', cls ? `gs-kbd gs-pad-btn ${cls}` : 'gs-kbd gs-pad-btn', face, sr(`${letter} button`));
+  return h('kbd', cls ? `gs-kbd gs-pad-btn ${cls}` : 'gs-kbd gs-pad-btn', face, sr(tk('key.padButton', { letter })));
 }
 
 /** A gamepad's stick, pushed left and right. */
-export function padStick(label = 'Stick'): HTMLElement {
+export function padStick(label = tk('key.stick')): HTMLElement {
   return h('span', 'gs-pad-stick', icon('stick'), sr(label));
 }
 

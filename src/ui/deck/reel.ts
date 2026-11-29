@@ -35,6 +35,20 @@ export const REEL = {
   'reel.share': 'Share',
   // (Round 10, wave B: the clip's and the links' toasts, app.ts, and what a share is titled.)
   'reel.share.title': '{mountain}, Ghost Sled',
+  // (Each shot's name: game/shots.ts. A mountain's reveal, then the shots any run has.)
+  'reel.shot.reveal.pinecrest': 'The First Drop',
+  'reel.shot.reveal.frostfang': 'Out of the ice cave at dawn',
+  'reel.shot.reveal.ember': 'The volcano’s crater',
+  'reel.shot.reveal.sakura': 'The Blossom Leap',
+  'reel.shot.reveal.lanternfall': 'Out of the cloud',
+  'reel.shot.reveal.any': 'The first drop',
+  'reel.shot.bigleap': 'The biggest jump',
+  'reel.shot.street': 'Down the street',
+  'reel.shot.opening': 'The start',
+  'reel.shot.stage': 'Stage {n}',
+  /** Over a clip's first shot and on a photo's card: the game's name. */
+  'reel.game': 'Ghost Sled',
+  'reel.mark': '{game}  {where}',
   'reel.share.watch': 'Watch {name} ride {mountain}',
   'reel.share.answer': '{name}, I beat your {figure} on {where} {by}. Your move.',
   'reel.share.challenge': 'Beat my {figure} on {where} in Ghost Sled',

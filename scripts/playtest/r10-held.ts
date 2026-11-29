@@ -35,6 +35,7 @@ export const HELD_FIELDS: Readonly<Record<string, readonly string[]>> = {
   'src/sim/scoring.ts': ['STYLE_LABEL'],
   'src/bot/roster.ts': ['Rider.bio', 'Rider.says'],
   'src/game/trial.ts': ['Trial.name', 'Trial.rule'],
+  'src/render/palette.ts': ['AltHour.name', 'AltHour.phrase'],
 };
 
 /** Files that may read a held field: the closed data itself, and the deck's mapper, which reads a key where the data
@@ -50,9 +51,13 @@ export const HELD_KEYS: ReadonlyArray<{ held: string; through: RegExp; file?: Re
   { held: 'src/sim/moments.ts:LegendPlay.name', through: /^lg\.name$/, file: /^src\/render\/(legendworld|lanternworld)\.ts$/ },
 ];
 
-/** Declarations outside the closed files whose strings are held, not shown: the words `trialFor()` digests. */
+/** Declarations outside the closed files whose strings are held, not shown: the words `trialFor()` digests (the five's
+ *  fingerprint); the graveyards' names, which the five and every Daily hash a place's name from (graveyards.ts: frozen
+ *  lists, shown through deck/names.ts graveName); and the palette's hours, the render's own (shown through hourWords). */
 export const HELD_DECLS: Readonly<Record<string, readonly string[]>> = {
   'src/game/trial.ts': ['NAMES', 'HOURS', 'MOOD_WORDS', 'EVENT_WORDS', 'RULE_WORDS', 'trialFor'],
+  'src/game/graveyards.ts': ['GRAVE_NAMES', 'GRAVE_MORE'],
+  'src/render/palette.ts': ['ALT_HOURS'],
 };
 
 export interface HeldRead {

@@ -12,7 +12,8 @@
 // Pure data: no DOM, render or audio imports.
 
 import type { Source } from './garage';
-import { itemLine, itemName } from '../ui/deck/garage';
+import { itemLine, itemName, tg } from '../ui/deck/garage';
+import { tb } from '../ui/deck/books';
 
 /** Where a finish's motif falls, in its accent (cream or ink): a pinstripe round the deck's edge, star specks over
  *  the tail, a light frame round a dark deck, burnt scrolls at the slats' ends, a chequer band across the tail, a
@@ -48,8 +49,8 @@ export const PAINTS: readonly Paint[] = [
 
 /** The months' chapter paints of round 8, kept for a save that holds one (never sold, never found again). */
 const CHAPTER_PAINT_HEX = ['#5B7F6A', '#8FB4D9', '#3F3A66', '#C79AB0', '#5A3B36', '#A8C6D8', '#6B4A3A', '#B49AC0', '#7A6A3A', '#3A3A52', '#D8DEE9', '#4A3550'];
-const CHAPTER_PAINT_NAMES = ['First Light', 'The Long Frost', 'Thaw Lanterns', 'Blossom Run', 'Ash and Ember', 'Midsummer Snow', 'Night Market', 'Paper Cranes', 'Harvest Moon', 'The Haunting', 'First Snow', 'Lantern Night'];
-export const KEPT_PAINTS: readonly Paint[] = CHAPTER_PAINT_HEX.map((hex, i) => ({ id: `ch${i + 1}paint`, name: `${CHAPTER_PAINT_NAMES[i]} Paint`, blurb: itemLine('paint', 'kept'), hex, price: 0, motif: 'none', accent: 'cream', source: { kind: 'chapter', month: i + 1 } }));
+// (Round 10: each one's name is its month's chapter's, in the books' words, and the garage's word for a paint.)
+export const KEPT_PAINTS: readonly Paint[] = CHAPTER_PAINT_HEX.map((hex, i) => ({ id: `ch${i + 1}paint`, name: tg('garage.paint.kept', { name: tb(`books.ch.${i + 1}.name` as 'books.ch.1.name') }), blurb: itemLine('paint', 'kept'), hex, price: 0, motif: 'none', accent: 'cream', source: { kind: 'chapter', month: i + 1 } }));
 
 export function paintById(id: string | null | undefined): Paint {
   return PAINTS.find((p) => p.id === id) ?? KEPT_PAINTS.find((p) => p.id === id) ?? PAINTS[0];

@@ -24,6 +24,7 @@ export const DETAILS = {
   'details.run.wreck': '{m} down',
   'details.run.wiped': 'Wiped out',
   'details.run.medal': 'Medal for your time',
+  'details.run.medalName': ' {medal}',
   'details.run.points': 'Points',
   'details.run.chain': 'Best trick chain',
   'details.run.chainPoints': '{n} points',

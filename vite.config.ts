@@ -1,6 +1,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { type Plugin, defineConfig } from 'vite';
+import { BOOT } from './src/ui/deck/boot';
 
 /** Round 9, the truth lane, dev server only: `?debug&save=<name>` puts scripts/playtest/fixtures/<name>.json in the page
  *  as a JSON script element (#gs-fixture), which app.ts reads before the save is made (src/game/devsave.ts). A build
@@ -20,6 +21,26 @@ function saveFixtures(): Plugin {
       if (!existsSync(file)) return html;
       const json = readFileSync(file, 'utf8').replace(/</g, '\\u003c');
       return [{ tag: 'script', attrs: { id: 'gs-fixture', type: 'application/json' }, children: json, injectTo: 'head-prepend' }];
+    },
+  };
+}
+
+/** Round 10, the deck2 lane: the page's own words (its title, description and boot screen) live in the copy deck
+ *  (src/ui/deck/boot.ts) like every other word a player reads; index.html holds `%deck:<id>%` where each goes, and this
+ *  writes them in, for the dev server and the build alike. An id the deck does not hold fails the build. */
+function deckHtml(): Plugin {
+  return {
+    name: 'ghost-sled-deck-html',
+    transformIndexHtml: {
+      order: 'pre',
+      handler(html) {
+        const esc = (s: string): string => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
+        return html.replace(/%deck:([\w.]+)%/g, (_, id: string) => {
+          const w = (BOOT as Readonly<Record<string, string>>)[id];
+          if (w === undefined) throw new Error(`index.html: no deck entry ${id}`);
+          return esc(w);
+        });
+      },
     },
   };
 }
@@ -105,7 +126,7 @@ export function glslTrim(): Plugin {
 
 export default defineConfig({
   base: './',
-  plugins: [saveFixtures(), glslTrim()],
+  plugins: [deckHtml(), saveFixtures(), glslTrim()],
   build: {
     target: 'es2020',
     outDir: 'dist/game',

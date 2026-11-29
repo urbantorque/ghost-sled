@@ -25,6 +25,13 @@ export const NIGHT = {
   'night.again.deepest': '{said}. Your deepest: {deepest}',
   'night.again.aria': 'Ride the Long Night again from its first leg. This night: {said}.',
   'night.race': 'The Long Night: {sub}',
+  // (How deep a night went, game/modes.ts depthWords: "2 legs and 640 m".)
+  'night.depth.m': '{n} m',
+  'night.depth.first': '{m} into the first leg',
+  'night.depth.legs': { one: '1 leg', other: '{n} legs' },
+  'night.depth.legsAnd': '{legs} and {m}',
+  /** The lantern's share carried into a leg. */
+  'night.pct': '{n}%',
 } as const satisfies Deck;
 
 export const tn = deckOf(NIGHT);

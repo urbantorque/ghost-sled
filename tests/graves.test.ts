@@ -44,7 +44,8 @@ describe('graveyard placement', () => {
 describe('graveyard tag copy', () => {
   it('reads the name over the count with its noun', () => {
     const c = graveCopy("Widow's Bend", 4);
-    expect(c.name).toBe("Widow's Bend");
+    // (Round 10: the names deck's word for the place, its apostrophe curly.)
+    expect(c.name).toBe('Widow’s Bend');
     expect(c.line).toBe('4 ghosts fell here');
     expect(graveCopy('  ', 3).name).toBe('Graveyard');
     expect(graveCopy('x', 1).line).toBe('1 ghost fell here');

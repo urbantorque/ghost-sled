@@ -684,7 +684,7 @@ export class Fx {
       const v = bankFigure(b, performance.now() - t0);
       if (v !== shown) {
         shown = v;
-        item.ptsEl.textContent = '+' + fmt(v);
+        item.ptsEl.textContent = tr('hud.combo.plus', { n: fmt(v) });
       }
       item.raf = v < b.points ? requestAnimationFrame(step) : 0;
     };

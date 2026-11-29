@@ -53,7 +53,7 @@ const COIN_LEAD_MS = 300;
 const COIN_STEP_MS = 140;
 /** Challenge is answered by a toast, not by updateResults: it re-arms after this long. */
 const CHAL_LOCK_MS = 1500;
-const MEDAL = ['', 'Bronze', 'Silver', 'Gold'].map((_, i) => (i ? medalWord(i) : ''));
+const MEDAL = ['', medalWord(1), medalWord(2), medalWord(3)];
 
 export interface ResultsHooks {
   /** The garage, opened the way the title opens it (a sled ready in it, from Details), at a piece when given
@@ -450,7 +450,7 @@ function detailsBody(body: HTMLElement, m: ResultsModel, ctx: Ctx, hd: UIHandler
   }
   if (!fin) run.append(row(m.crashCause || td('details.run.wiped'), td('details.run.wreck', { m: metres(m.distance) })));
   const em = eventMedal(m);
-  if (fin && fin.medal > 0 && !m.trial && !em) run.append(row(td('details.run.medal'), h('span', '', medalDisc(fin.medal), ` ${MEDAL[fin.medal]}`)));
+  if (fin && fin.medal > 0 && !m.trial && !em) run.append(row(td('details.run.medal'), h('span', '', medalDisc(fin.medal), td('details.run.medalName', { medal: MEDAL[fin.medal] }))));
   const rec = new Set(m.records ?? []);
   const said = (v: string, k: 'bestCombo' | 'perfects' | 'maxAir'): string => (rec.has(k) ? td('details.run.record', { v }) : v);
   // (Round 10: the word list's words: "Points", not "Style score"; a trick chain, not a combo; perfect landings in a

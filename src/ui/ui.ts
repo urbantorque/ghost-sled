@@ -41,6 +41,7 @@ import { Results } from './results';
 import { Reveal } from './reveal';
 import { Title } from './title';
 import { TouchViz } from './touch';
+import { tbo } from './deck/boot';
 
 /**
  * Optional hooks beyond the fixed contract. The title screen's Sleds and Settings buttons need the
@@ -184,7 +185,7 @@ export class UI implements GameUI {
 
     this.loadEl = h('div', 'gs-load');
     this.loadEl.setAttribute('role', 'progressbar');
-    this.loadEl.setAttribute('aria-label', 'Loading…');
+    this.loadEl.setAttribute('aria-label', tbo('boot.wait'));
     this.loadEl.setAttribute('aria-valuemin', '0');
     this.loadEl.setAttribute('aria-valuemax', '100');
     this.loadEl.hidden = true;

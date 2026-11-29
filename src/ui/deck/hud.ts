@@ -25,7 +25,17 @@ export const HUD = {
   'hud.lantern.sr': { zero: 'Lantern: none lit', one: 'Lantern: 1 of 3 lit', other: 'Lantern: {n} of 3 lit' },
   'hud.lantern.srBoost': { zero: 'Lantern: none lit', one: 'Lantern: 1 of 3 lit. Press {key} to boost', other: 'Lantern: {n} of 3 lit. Press {key} to boost' },
 
+  /** A distance's unit beside its figure; the line to the finish's figure ("120 m"). */
+  'hud.unit.m': 'm',
+  'hud.unit.mGap': ' m ',
+  'hud.line.m': '{n} m',
+  /** The avalanche's chase, read out. */
+  'hud.danger.sr': 'Avalanche chasing, {n} metres behind',
+  'hud.danger.close': 'Avalanche close behind',
+
   // ---------------------------------------------------------------- the race pill (a rider within 10 m, a race on, the last 300 m)
+  /** Between two names on the pill. */
+  'hud.pill.vs': 'vs',
   'hud.pill.ahead': 'ahead',
   'hud.pill.behind': 'behind you',
   'hud.pill.even': 'side by side',
@@ -37,6 +47,8 @@ export const HUD = {
   // ---------------------------------------------------------------- the combo, once it is worth keeping
   'hud.combo.x': '×{x}',
   'hud.combo.points': 'points',
+  /** The cash-in's figure as it rolls up, beside "Combo". */
+  'hud.combo.plus': '+{n}',
   /** The fuse: a big combo's clock running out. A fall loses it. */
   'hud.combo.fuse': 'Don’t fall',
   /** The flow's tag on the multiplier, from run 11 (the word list names the flow there). */
@@ -113,15 +125,15 @@ export const HUD = {
   'say.pass.triple': 'Triple pass',
   'say.pass.streak': 'Pass streak {n}',
   /** The start's call, read out: who to race, and why. */
-  'say.call.racing': 'Race {name}.',
-  'say.call.nemesis': 'Beat {name}.',
-  'say.call.rematch': 'Rematch {name}.',
-  'say.call.chase': 'Catch {name}.',
-  'say.call.rival': 'You race {name} every run.',
-  'say.call.rode': '{name} rode {figure}.',
-  'say.call.beatRuns': '{name} beat you {n} runs in a row.',
-  'say.call.beatLast': '{name} beat you last time.',
-  'say.call.best': 'Your best: {figure}.',
+  'sr.call.racing': 'Race {name}.',
+  'sr.call.nemesis': 'Beat {name}.',
+  'sr.call.rematch': 'Rematch {name}.',
+  'sr.call.chase': 'Catch {name}.',
+  'sr.call.rival': 'You race {name} every run.',
+  'sr.call.rode': '{name} rode {figure}.',
+  'sr.call.beatRuns': '{name} beat you {n} runs in a row.',
+  'sr.call.beatLast': '{name} beat you last time.',
+  'sr.call.best': 'Your best: {figure}.',
   /** A perfect landing's stamp: its lead, and the title of a streak of them. */
   'say.perfect': 'Perfect',
   /** The finales: an event ridden to its end. */
@@ -136,11 +148,6 @@ export const HUD = {
   'say.finale.sweep': 'Clean sweep: +{n} gifts',
   'say.finale.sweepBare': 'Clean sweep',
   'say.finale.haul': 'Big haul',
-  /** An event the run never reached, on the results. */
-  'say.note.avalanche': 'The avalanche was {m} away.',
-  'say.note.yeti': 'The yeti was {m} away.',
-  'say.note.giftstorm': 'The light storm was {m} away.',
-  'say.note.ghosttrain': 'The Spirit Train was {m} away.',
 
   // ---------------------------------------------------------------- the notices outside the run (ui/notices.ts)
   /** A mountain opened (in a run it waits for the results). */
@@ -162,12 +169,13 @@ export const HUD = {
   // ---------------------------------------------------------------- the one card slot (D3)
   /** A thing met for the first time: the lantern, the moment it is first lit on run 2. The lesson teaches its control. */
   'card.lantern.title': 'Lantern lit',
-  'card.lantern.line': 'Tricks and lights fill it.',
+  'card.lantern.line': 'Tricks fill it up',
   /** A race starting: a rider named at the start, or a race to a line of light; `m` is "300 m". */
   'card.race.catch': 'Catch {name}',
   'card.race.beat': 'Beat {name} in {m}',
-  'card.race.line': 'Be first to the light',
+  'card.race.line': 'Reach the light first',
   'card.finish': 'Finish',
+  'card.finish.of': ' of {n}',
   /** The run's mood and event, on the reveal card (a run after the first): its event's chip, and the line read out. */
   'card.mood.watch': 'Watch for: {event}',
   'card.mood.sr': '{name}: {rule}',

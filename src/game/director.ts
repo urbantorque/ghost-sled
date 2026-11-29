@@ -1785,12 +1785,12 @@ export class Director {
     const ghost = this.ref(t, f, sim);
     const name = t.entry.kind === 'you' ? tr('hud.pill.best') : t.entry.name;
     // (Read out: who to race and why, each a sentence of the deck's.)
-    let sr = tr(`say.call.${pick.word}`, { name });
+    let sr = tr(`sr.call.${pick.word}`, { name });
     const g = run.grudgeAtStart;
-    if (t.entry.rival) sr += ` ${tr('say.call.rival', { name })}`;
-    if (t.entry.kind === 'friend' && run.friend) sr += ` ${tr('say.call.rode', { name, figure: figure({ time: run.friend.time ?? null, distance: run.friend.distance }) })}`;
-    else if (t.entry.kind === 'grudge' && g) sr += ` ${g.streak >= 2 ? tr('say.call.beatRuns', { name, n: g.streak }) : tr('say.call.beatLast', { name })}`;
-    else if (t.entry.kind === 'you') sr += ` ${tr('say.call.best', { figure: figure({ time: run.bestTimeAtStart ?? null, distance: run.bestDistAtStart }) })}`;
+    if (t.entry.rival) sr += ` ${tr('sr.call.rival', { name })}`;
+    if (t.entry.kind === 'friend' && run.friend) sr += ` ${tr('sr.call.rode', { name, figure: figure({ time: run.friend.time ?? null, distance: run.friend.distance }) })}`;
+    else if (t.entry.kind === 'grudge' && g) sr += ` ${g.streak >= 2 ? tr('sr.call.beatRuns', { name, n: g.streak }) : tr('sr.call.beatLast', { name })}`;
+    else if (t.entry.kind === 'you') sr += ` ${tr('sr.call.best', { figure: figure({ time: run.bestTimeAtStart ?? null, distance: run.bestDistAtStart }) })}`;
     this.push({ type: 'raceCall', tick: sim.tick, ghost, word: pick.word, sr }, sim);
   }
 

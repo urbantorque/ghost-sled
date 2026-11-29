@@ -118,7 +118,7 @@ export const factText = (f: MomentFact): string => `${f.before}${f.name ?? ''}${
 const youAt = (m: ResultsModel): Standing => ({ time: m.finish?.seconds ?? null, distance: m.distance });
 const ghostAt = (g: ResultsModel['ghosts'][number]): Standing => ({ time: g.time ?? null, distance: g.distance ?? 0 });
 // (The words of the Daily's and the Cup's race line, game/settle.ts dailyLine: eventMedal reads them back.)
-const MEDAL = ['', 'Bronze', 'Silver', 'Gold'].map((_, i) => (i ? medalWord(i) : ''));
+const MEDAL = ['', medalWord(1), medalWord(2), medalWord(3)];
 
 /** Where you finished: one more than the ghosts ahead of you in the race's order (standing.ts). */
 export function placeOf(m: ResultsModel): { rank: number; of: number } | null {
@@ -472,10 +472,10 @@ export class Story {
       bar.setAttribute('aria-hidden', 'true');
       this.fillEl.style.transform = `scaleX(${(reduced() ? barShare(a) : this.segs.length > 0 ? this.segs[0].from : barShare(a)).toFixed(4)})`;
       this.pageEl = h('span', 'gs9-num', String(levelOf(reduced() || this.segs.length === 0 ? a.page : this.segs[0].page)));
-      const label = rankInKicker ? null : h('span', 'gs9-rank-l', `${tr('results.card.levelWord')} `, this.pageEl);
+      const label = rankInKicker ? null : h('span', 'gs9-rank-l', tr('results.card.levelLead'), this.pageEl);
       const gifts = all > 0 ? giftsEl() : null;
       const xp = level.ticks.reduce((s, t) => s + t.xp, 0);
-      got.append(h('div', `gs9-rank${label ? '' : ' is-bare'}`, label, bar, gifts), sr(`${tr('results.sr.level', { n: levelOf(a.page), xp: fmt(xp) })}${all > 0 ? ` ${tr('results.sr.gifts', { n: all })}` : ''}`));
+      got.append(h('div', `gs9-rank${label ? '' : ' is-bare'}`, label, bar, gifts), sr(all > 0 ? tr('results.sr.levelGifts', { level: tr('results.sr.level', { n: levelOf(a.page), xp: fmt(xp) }), gifts: tr('results.sr.gifts', { n: all }) }) : tr('results.sr.level', { n: levelOf(a.page), xp: fmt(xp) })));
     } else if (all > 0) got.append(h('div', 'gs9-rank is-bare', giftsEl()));
     const showCard = got.childElementCount > 0;
 

@@ -4,6 +4,8 @@
 // mirrored (a mirror mountain: CSS turns the canvas over, so its own pixels are the unmirrored picture), so every
 // frame taken here takes `mirrored` and turns itself over to match what the player saw.
 
+import { tl } from '../ui/deck/reel';
+
 /** An album sticker's frame (px): the sticker cards' shape, twice the size they are drawn at on a phone. */
 export const THUMB_W = 320;
 export const THUMB_H = 200;
@@ -101,7 +103,7 @@ export function drawRunCard(g: CanvasRenderingContext2D, w: number, h: number, c
   const pad = 22 * u;
   const m = 28 * u;
   const lines: Array<{ text: string; font: string; color: string; gap: number; track?: number }> = [
-    { text: 'GHOST SLED', font: `800 ${13 * u}px ${FACE}`, color: 'rgba(245, 243, 255, 0.68)', gap: 0, track: 0.14 },
+    { text: tl('reel.game').toUpperCase(), font: `800 ${13 * u}px ${FACE}`, color: 'rgba(245, 243, 255, 0.68)', gap: 0, track: 0.14 },
     { text: card.mountain.toUpperCase(), font: `italic 900 ${34 * u}px ${FACE}`, color: '#F5F3FF', gap: 10 * u },
   ];
   g.save();

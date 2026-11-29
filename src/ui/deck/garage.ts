@@ -41,6 +41,8 @@ export const GARAGE = {
   'garage.onSale': 'On sale in its month',
   'garage.neverSold': 'Never sold: earned in play',
   'garage.listen': 'Listen',
+  /** A round 8 chapter's paint a save still holds: its month's name and the word. */
+  'garage.paint.kept': '{name} paint',
   // (Round 10, wave B: the garage's toasts, app.ts.)
   'garage.toast.paint': '{name} paint',
   'garage.toast.onSled': 'On your sled',
@@ -185,6 +187,7 @@ export const GARAGE = {
   'garage.name.trail.kitetails': 'Kite Tails',
   'garage.name.trail.almanacmoth': 'Lamp Moths',
   'garage.name.trail.almanacember': 'Banked Embers',
+  'garage.name.trail.almanackeeper': 'Keeper’s Lantern',
   'garage.name.trail.staglights': 'Stag Lights',
   'garage.name.trail.frostfeathers': 'Frost Feathers',
   'garage.name.trail.lavadrops': 'Lava Drops',
@@ -293,6 +296,7 @@ export const GARAGE = {
   'garage.item.trail.kitetails': 'Two strings of paper bows behind you',
   'garage.item.trail.almanacmoth': 'Three soft lights that loop round you',
   'garage.item.trail.almanacember': 'A glowing column of embers off the runners',
+  'garage.item.trail.almanackeeper': 'A paper lantern on a line behind you',
   'garage.item.trail.staglights': 'Little lights that leap alongside you',
   'garage.item.trail.frostfeathers': 'Cream frost that drifts up and melts',
   'garage.item.trail.lavadrops': 'Glowing drops that arc off the runners',

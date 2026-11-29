@@ -13,7 +13,8 @@ import { curly, nb } from './words';
 import { ALL_NAMED, type Reach } from '../game/reached';
 import { prizeWords } from './deck/books';
 import { SLOT, around, tt } from './deck/title';
-import { mountainLine, mountainShort } from './deck/names';
+import { mountainLine, mountainName, mountainShort } from './deck/names';
+import { tk } from './deck/keys';
 import './trials.css';
 
 // The title (round 9, U1): one job at a time. The main screen holds the logo; the mountains as a picker of chips with
@@ -84,7 +85,7 @@ const DOOR_ICON: Record<TitleDoor, IconName> = { events: 'flame', progress: 'boo
 /** Ride's prompt for the last input used: the Space keycap, the pad's A, or none for touch. */
 function rideKey(mode: InputMode): HTMLElement | null {
   if (mode === 'touch') return null;
-  const k = mode === 'gamepad' ? padBtn('A', 'gs-ride-key') : kbd('Space', 'gs-ride-key');
+  const k = mode === 'gamepad' ? padBtn(tk('key.a'), 'gs-ride-key') : kbd(tk('key.space'), 'gs-ride-key');
   k.setAttribute('aria-hidden', 'true');
   return k;
 }
@@ -613,7 +614,7 @@ export function titleRide(m: TitleModel): { verb: string; why: string; aria: str
   const name = sel ? shortName(sel) : '';
   const ride = tt('title.ride.ride');
   if (m.firstVisit && !m.challenge) {
-    const first = sel?.name ?? 'Pinecrest';
+    const first = sel?.name ?? mountainName('pinecrest');
     return { verb: ride, why: first, aria: tt('title.ride.aria', { where: first }), who: null };
   }
   const raced = m.challenge && (m.challenge.old || m.challenge.mountain) ? m.challenge : null;
@@ -762,7 +763,7 @@ function logo(): HTMLElement {
   const runner = h('span', 'gs-logo-runner');
   runner.innerHTML =
     '<svg viewBox="0 0 200 24" preserveAspectRatio="none" aria-hidden="true" focusable="false"><path d="M3 17H160c16 0 26-4 32-13" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" vector-effect="non-scaling-stroke"/></svg>';
-  l.append(h('span', 'gs-logo-l1', 'Ghost'), ' ', h('span', 'gs-logo-l2', 'Sled'), runner);
+  l.append(h('span', 'gs-logo-l1', tt('title.logo.1')), ' ', h('span', 'gs-logo-l2', tt('title.logo.2')), runner);
   return l;
 }
 

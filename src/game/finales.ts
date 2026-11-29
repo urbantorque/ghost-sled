@@ -3,6 +3,7 @@ import type { Sim, SimEvent } from '../sim/sim';
 import type { BeatOf } from './beats';
 import { styleWords } from '../ui/deck/names';
 import { tr } from '../ui/deck/hud';
+import { tr as trR } from '../ui/deck/results';
 
 // Event finales: every chaos event counts down while it is coming and ends on a graded finale.
 //
@@ -26,11 +27,11 @@ export const YETI_DODGE_GIFTS = 5;
 export const TRAIN_GIFTS_CAP = 10;
 
 /** An event the run never reached, its results line by its key (deck/hud.ts `say.note.*`). */
-const NOTE: Record<number, 'say.note.avalanche' | 'say.note.yeti' | 'say.note.giftstorm' | 'say.note.ghosttrain'> = {
-  [ChaosEvent.Avalanche]: 'say.note.avalanche',
-  [ChaosEvent.Yeti]: 'say.note.yeti',
-  [ChaosEvent.GiftStorm]: 'say.note.giftstorm',
-  [ChaosEvent.GhostTrain]: 'say.note.ghosttrain',
+const NOTE: Record<number, 'results.note.avalanche' | 'results.note.yeti' | 'results.note.giftstorm' | 'results.note.ghosttrain'> = {
+  [ChaosEvent.Avalanche]: 'results.note.avalanche',
+  [ChaosEvent.Yeti]: 'results.note.yeti',
+  [ChaosEvent.GiftStorm]: 'results.note.giftstorm',
+  [ChaosEvent.GhostTrain]: 'results.note.ghosttrain',
 };
 
 function fmtInt(n: number): string {
@@ -158,7 +159,7 @@ export class FinaleTracker {
     if (!(d > 0) || !Number.isFinite(d)) return null;
     const note = NOTE[this.event];
     if (!note) return null;
-    return tr(note, { m: `${fmtInt(Math.max(10, Math.round(d / 10) * 10))} m` });
+    return trR(note, { m: `${fmtInt(Math.max(10, Math.round(d / 10) * 10))} m` });
   }
 
   /** The event has not started yet (its phase is still 0). */
