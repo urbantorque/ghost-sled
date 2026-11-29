@@ -146,3 +146,17 @@ times each frame's whole scene draw with one query. Scene draw, GPU ms a frame (
   frames only, asked which frame is the better picture or "same") answered **"same" on all six** and found nothing in the
   scene that differs, only what moves on its own (falling snow, spray, the scarf, the sea's sparkle). The old picked in
   0 of 6: the cut stands.
+
+## 6. The resolution scaler at Low 6x (the brief's check)
+
+- **It steps down and stays down; it does not oscillate.** Pinecrest at 6x (`lp-base-m0`, the machine loaded): to 0.85
+  at 268 m, 0.72 at 430 m and 0.6 at 491 m, each step within a 2 s window of the last, the frame callback 41.6, 46.6 and
+  38.4 ms at the time. It never came back up in any probe (that needs a 17.6 ms median held 4 s). Every 6x probe of
+  the base ended at `dpr 0.6`; no 1x probe stepped at all (`dpr 1`).
+- **A step costs 9 to 17 ms at 6x** (`setRenderScale`, the canvas resized): no long frame of its own. The frames either
+  side of each step were 33 to 183 ms, the throttle's, not the step's.
+- **Why it steps:** its test for a frame the GPU holds is the frame callback under 60% of the frame. At 6x the rest of
+  the frame is the page's style, layout and paint, the timers, and the throttle's own pauses, none of them the GPU, so
+  a CPU-bound Low frame reads as GPU-bound and is drawn at 60% of its pixel ratio for the rest of the session. That
+  buys no CPU time and softens the picture. On a cheap device whose GPU really is the limit (section 3) the step is
+  right, so the test is what is wrong, not the scaler. (`quality.ts` is the smooth2 lane's; for the main lane.)
