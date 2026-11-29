@@ -63,7 +63,7 @@ Outside the run: the first frame (633 ms: the main chunk's evaluation 410 ms, th
 a 117 ms title frame (the title's terrain chunks and 6 programs).
 
 **The rest of the run, 752 m to the line (2 min 37 s), had no frame over 50 ms.** Every hitch in a first ride on
-this desk falls in its first second or in the auto tier's two steps.
+this desk falls in its first second, in the auto tier's two steps, or on one program's first use (83 ms at 13.6 s).
 
 ### The phone config, 390x844, DPR 2, touch (the game picked Medium, drawn at DPR 1.5)
 
@@ -514,7 +514,8 @@ figure and "meets" or "short" into `bars.md`. A whole sitting is about 1 h 40 mi
 | No frame over 100 ms once a switched mountain's run starts | Pinecrest to the Old Run / Gullhaven / Gablefall, Ember to Sakura | 3 / 3 / 3 / 3 over 100 (and on the title after the click: 6,267, 2,567, 6,050 and 350 ms) | short on all four |
 | Low at 6x: 30 fps median, p95 45 ms or less, all eight | a fresh browser each, 45 s, first 5 s skipped | medians 33.3 to 33.6 ms (30 fps) on Frostfang, the Old Run, Gullhaven, Gablefall; 49.8 to 50 ms (20 fps) on Pinecrest, Ember, Sakura, Lanternfall; p95 83 to 133 ms | short on all eight (the p95) |
 | JavaScript before the title 1.5 MB or less | load, 4x | 3.52 MB (3.76 with the worker that starts with the title) | short |
-| Ride works within 2 s at 4x | load, 4x, 5 rounds | 3.7 s median (3.5 to 7.1); the phone config 5.4 s | short |
+| Ride works within 2 s at 4x | load, 4x, 5 rounds, two sittings | 3.7 and 5.3 s medians (3.5 to 7.1); the phone config 5.4 and 6.6 s | short |
+| High, Medium, Ultra and the phone hold 60 fps on all eight | 45 s each, the first 5 s skipped; frames a second | Medium 59.1 to 60.0 on all eight; High 58.6 to 60.0 on six, Pinecrest 54.5, Ember 57.8; Ultra Pinecrest 56.9, the Old Run 58.6 (two mountains only); the phone config (stepped up to High) 57.4 to 58.8 | Medium meets; High, Ultra and the phone short on some |
 | The first frame no slower | load | 2.1 s at 4x, 0.81 s at 1x (today's; the yardstick for P2) | the baseline |
 | The same at 60, 144 and 165 Hz | virtual clock, two mountains | the sim identical at equal ticks; the camera within a tick | met for the sim; see section 5 for the look |
 | Memory doesn't grow over 20 runs | memory, 20 runs, three switches | heap after GC 29.2 to 38.6 MB (peak 40.1); geometries 120 to 194 | short (geometries) |
@@ -555,7 +556,7 @@ figure and "meets" or "short" into `bars.md`. A whole sitting is about 1 h 40 mi
 - **"Draw calls 90 to 110 a frame on High, 42 to 52 on Low."** Right for Low: **42 to 50 GL draw calls a frame** (median, every pass) on the eight. Medium on Pinecrest 95 (desk) and 94 (phone config). High: section 7.
 - **"Gullhaven draws 10 to 24% more than Pinecrest on Low"**: it costs more than that on the CPU: three's draw on
   Gullhaven is 18.3 ms a frame at 6x against Pinecrest's 13.9 (+31%), and the whole callback 39.1 against 32.7.
-- **"The Old Run on Ultra 57 to 59 fps; one High pass on Pinecrest at 47."** SIXTYLINE
+- **"The Old Run on Ultra 57 to 59 fps; one High pass on Pinecrest at 47."** Close: in one 45 s pass each (first 5 s skipped) High held 58 to 60 frames a second on six of the eight, but **Pinecrest on High ran 54.5** (9.3% of frames over 21 ms, p95 33.3) and Ember 57.8; Ultra on Pinecrest 56.9 and on the Old Run 58.6; Medium 59.1 to 60.0 on all eight; the phone config (the picked tier, which stepped up to High at DPR 2) 57.4 to 58.8.
 - **"Size is fine: the first download is 11.72 MB"**: not re-measured as a whole; the parts this lane saw on a cold
   start are 3.52 MB of script and 130 KB of CSS before the title, the title's first music section (a 189 KiB slice of
   its pack, decoded) and the first run's music pack (5.4 MB) as it starts. Size is fine; the time it takes to make use of it is not.
