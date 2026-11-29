@@ -36,7 +36,11 @@ run() {
 TRUTH=""
 for job in "$@"; do
   case "$job" in
-    smoke) run r10-load-smoke.js __skCfg "{ base: 'http://127.0.0.1:4920/r10-load2/', out: '$OUT/smoke/load2', save: '$ROOT/scripts/playtest/fixtures/mid-50.json' }" "$OUT/smoke/smoke.json" ;;
+    smoke)
+      # (The smoke puts its save straight into the page's storage: the fixture's own save, not the fixture file, which
+      # wraps it with its meta for the dev server's ?save=.)
+      node -e "const fs=require('fs');fs.writeFileSync(process.argv[2],JSON.stringify(JSON.parse(fs.readFileSync(process.argv[1],'utf8')).save))" "$ROOT/scripts/playtest/fixtures/mid-50.json" "$OUT/smoke/mid-50-save.json"
+      run r10-load-smoke.js __skCfg "{ base: 'http://127.0.0.1:4920/r10-load2/', out: '$OUT/smoke/load2', save: '$OUT/smoke/mid-50-save.json' }" "$OUT/smoke/smoke.json" ;;
     click:*) j="${job#click:}"; run r10-click.js __ckCfg "${j#*=}" "$OUT/click/${j%%=*}.json" ;;
     bars:*) j="${job#bars:}"; run r10-load.js __ldCfg "${j#*=}" "$OUT/bars/${j%%=*}.json" ;;
     phone)
