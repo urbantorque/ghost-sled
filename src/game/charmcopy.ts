@@ -17,7 +17,7 @@ export function charmGist(id: number): string {
 }
 
 /** The offers line as a gate comes up, left to right as its arches stand: what they are and how to take one, then each
- *  charm's name and gist ("Ride through a charm: Drift Drum (faster drifts) · ..."). */
+ *  charm's name and gist ("Ride through a charm. Drift Drum (faster drifts) · ..."). */
 export function offersGistLine(offers: readonly number[]): string {
   const list = offers
     .filter((id) => id >= 0 && CHARMS[id])

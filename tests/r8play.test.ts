@@ -232,8 +232,8 @@ describe('charm gates', () => {
     }
     const dot = '  ' + String.fromCharCode(0xb7) + '  ';
     // (Round 10, wave B, DECISIONS 425: the line says what the three are and how to take one before the list, and each
-    // gist is in brackets, so the line holds one colon.)
-    const ask = 'Ride through a charm: ';
+    // gist is in brackets; the ask is its own sentence, so no sentence passes 14 words.)
+    const ask = 'Ride through a charm. ';
     expect(offersGistLine([CHARM.drum, CHARM.wisp, CHARM.paper])).toBe(ask + ['Drift Drum (faster drifts)', 'Guardian Wisp (a free hit)', 'Paper Kite (grabs pay)'].join(dot));
     expect(offersGistLine([-1, CHARM.wisp, CHARM.paper])).toBe(ask + ['Guardian Wisp (a free hit)', 'Paper Kite (grabs pay)'].join(dot));
     // The longest three a gate can deal, one of each family, with the ask: one line on a 1280 px desktop at 15 px or
