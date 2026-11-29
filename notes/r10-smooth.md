@@ -84,3 +84,28 @@ Written as I go; other lanes may read it at any time. The bars before and after 
   once when the frames run long (a 19.5 ms median or 15% over 21 ms in 2 s) and the main thread's work is under 60% of
   the frame (a frame the CPU holds is not helped by fewer pixels); back up a scale after 4 s on time (12 s to a scale
   it left within half a minute). A new tier starts at the full scale.
+
+## 1b. The terrain shader: what was tried in the lab, and what stands
+
+- **Every program the title makes, timed** (`lab-programs.js` in a fresh browser, `fxc.ps1` on each pixel shader
+  ANGLE translated, CPU time on one P-core; 48 of 101 programs came back with their HLSL): the snow 11.4 s, the sky
+  (`CLOUD_Q SEA_Q`) 2.6 s, its `SEA_Q` variant 1.5 s, and the other 45 under 0.35 s each (3.8 s in all). The snow is
+  59% of a cold first load's compile, the sky 21%. (`shots/r10/smooth/A/progs/fxc.txt`.)
+- **A discard no pixel takes did not help.** ANGLE once compiled a shader holding a conditional discard with the D3D
+  optimiser off (a workaround for an old D3D9 bug); in this Chrome it does not: the plain program with and without it
+  took 15.0 and 13.5 s, 11.3 and 11.4 s in the lab. Dropped.
+- **Loops are not it.** Making every loop's bound something the compiler cannot see through (so it never tries to
+  unroll one) moved nothing outside the noise, offline and in the browser.
+- **What does help: compiling out what a program can never draw.** Offline on STREET's shader (`stubs/def*.hlsl`, two
+  passes each, CPU s): as it is 7.2 and 9.0; the poster's test given as 0 (every tier but Low) 6.6 and 6.7; with the
+  rock kind fixed and no aurora too (one mountain's) 5.2 and 6.1; Low's (uSnowFx 0, the poster on) 2.9 and 4.0.
+- **In the game now:** `SNOW_LOW` (terrain.ts `setSnowLow`, with the tier) gives Low its own snow program with its finer
+  work compiled out, and `POSTER_ON` gives the poster's test as a constant in the snow. Both are exact: uSnowFx is 0 on
+  Low and 1 elsewhere, the poster on on Low alone (materials.ts `setCloudShadows`), and Low draws to the canvas, so its
+  programs were its own already. No picture changes, so no blind pair is owed for them.
+- **Not done, for the main lane:** a snow program per mountain, with what that mountain can never draw compiled out
+  (the other rock kinds, the aurora off Frostfang, the lake and the pond where there are none). Offline that is a
+  further 20 to 30%; it needs an audit of what every mood and hour may switch on, and it gives each of the five its own
+  program, so each wants compiling on idle before a switch.
+- **And so the compile is taken off the critical path instead** (section 2): nothing waits on it any more, and what
+  must wait does so behind a veil.
