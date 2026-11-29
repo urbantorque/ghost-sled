@@ -5,6 +5,7 @@ import { h, kbd, Layer, padBtn, type Ctx } from './dom';
 import { fmt, metres, ordinal, progFigures, seconds } from './fmt';
 import { b9, closeTopSheet, ico9, medalDisc, openSheet, sheetFrame, topSheet } from './kit9';
 import { reduced } from './motion';
+import { paidLines } from './paid';
 import { Story, eventMedal, storyButton } from './sequence';
 import { curly, nb, prize } from './words';
 import { adNote, adTag } from './adui';
@@ -484,8 +485,11 @@ function detailsBody(body: HTMLElement, m: ResultsModel, ctx: Ctx, hd: UIHandler
   const most = sp && !first ? [...sp.ticks].sort((a, b) => b.xp - a.xp)[0] : null;
   if (first) lines.push(notP(td('details.paid.first')));
   else if (most) lines.push(notP(td('details.paid.most', { what: paidFor(most) })));
+  // (Round 10, wave B, DECISIONS 425: every other gift the run paid, a line each, and the total: paid.ts. A prize of
+  // gifts is said there, not under Opened.)
+  for (const l of paidLines(m, reach)) lines.push(notP(l));
   if (!first) {
-    const opened = [...(m.unlockedMountains ?? []).map((u) => u.name), ...(sp?.opened ?? []).filter((r) => r.kind !== 'open').map((r) => prize(r))];
+    const opened = [...(m.unlockedMountains ?? []).map((u) => u.name), ...(sp?.opened ?? []).filter((r) => r.kind !== 'open' && r.kind !== 'gifts').map((r) => prize(r))];
     if (opened.length) lines.push(notP(td('details.opened', { list: opened.join(', ') })));
     if (reach.album && sp?.stickers.length) lines.push(notP(td('details.stickers', { n: sp.stickers.length })));
     if (runs >= DAILY_FROM_RUNS && sp?.contracts.met.length) lines.push(notP(sp.contracts.bonus ? td('details.goals.all') : td('details.goals', { n: sp.contracts.met.length })));
