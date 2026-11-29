@@ -311,3 +311,24 @@ The machine's load just before each visit is in brackets.
    or the dev server, so they still see one.
 3. **The loading bar's wiring** (`app.ts start()`, yours at the merge): `world.warmProgress()` each frame and
    `await world.whenWarm()` before `ui.setLoading(null)` and `platform.loadingStop()` (section 3).
+
+## Summary
+
+- **The cold wait was mostly compiles nothing needed.** On the base a cold first visit compiled the snow twice (my
+  own stand-in from the smooth lane lacked a normal, so its program was not the chunks'), and the lake's bake
+  compiled the sky and the panorama a second time (no shadow defines when the bake draws the sky alone), each asked
+  for only after the one before: a twenty-second chain. 101 programs on the title; 84 now.
+- **What was built:** each shader compiled once (the stand-in's normal, the bake's twin of the sun, shapes not made
+  yet left to `holdUnready`); the noises' hashes side by side (a fifth fewer instructions in the snow, the same
+  values to a rounding); the snow and the sky asked for first, the late arrivals beside them, first uses while the
+  warm waits, three's log checks only where a developer reads them; the Old Run's and Gablefall's snow preheated on
+  the title; a program never deleted while it links (the console's "Program object expected" gone); and a hook for the
+  boot's loading bar (`warmProgress`, forward only, 1 at `whenWarm`).
+- **The bars (indicative, a shared laptop):** a cold first visit rides at 8.6 to 9.0 s from navigation with the laptop
+  at 14 to 17%, 9.3 to 12.3 s at 25 to 71%; the base 20 to 34 s. A returning visit 0.6 to 0.8 s (the base 0.7 to
+  0.9). A switch to the Old Run or Gablefall: 1.3 s when its snow was preheated, 7.7 to 8.1 s for the first switch to
+  the other within the preheat's first seconds, 5.6 to 6.5 s with no preheat; the base 9 to 16 s. The console clean.
+- **The look held:** the blind pairs at an equal page time, 9 of 10 the same to a fresh critic, the old picked once
+  (two far pines a late piece held back for its compile): within the bar.
+- **Still short:** 10 s at any load (one 7.7 to 11 s program, the snow), a switch's 5 s at every moment, the run's
+  first frame (167 to 283 ms, not a compile), the boot's first frame (about 2 s under the loading bar).
