@@ -232,3 +232,32 @@ main lane's. Files: `shots/r10/smooth/sit1/{base,mine}/`, and `sit2/` for the la
 | | the Old Run | 5, the title frozen **14,133 ms** | 6, the longest **483 ms** |
 | | Gullhaven | 7, the title frozen 3,500 ms | 20 (the loaded run) |
 | | Sakura | 4, the longest 450 ms | 7, the longest 400 ms |
+
+## Still short
+
+- **The snow's compile is still long.** No one construct owns it (section 1b); Low's program is 2.5 times quicker to
+  compile and the others about 20%. A cold first visit waits behind the title (21 to 27 s on this loaded laptop, the
+  title up and answering) and a switch to the Old Run or Gablefall behind its veil (10 to 14 s) unless the background
+  compile has run. The next step is a snow program per mountain with what it never draws compiled out (a further 20 to
+  30% offline), after an audit of what moods and hours switch on.
+- **A tier change's own rebuild** (`world.setQuality`, every system remade for the new tier) is one long frame under
+  the veil: 1.2 to 3.1 s here. It is CPU work, not compile; spreading it over frames is a refactor of every system's
+  `setQuality`/`setTier`.
+- **The WebGL warnings** ("glGetProgramiv: Program object expected") after a tier change and after a mood's rebuild of
+  the props: the page never asks for a deleted program, so it is the GPU process's view of a program deleted while its
+  parallel compile ran. A console warning, not an error.
+- **The run's first frames** (250 to 300 ms, then about 100 to 117): mostly the sound engine built on the Ride click
+  (the load lane moves it to idle) and the run's set-up (`startRun`, the start's chunks primed at once). Each compiled
+  program now gets three's first use on the title, a few a frame (`firstUses`); measured in `sit2`.
+- **What arrives after a compile is held a frame or more** until its program is ready (`holdUnready`): on a cold cache
+  a prop group or a set piece's piece can come in a beat late instead of freezing the page. Not seen in the stills.
+- **The resolution scaler** acted (High forced on the desk under load went to 0.85); its floor (0.6) and its steps are
+  untried on a really slow GPU. The tier's controller was not tried on a throttled device in this lane (the perf lane's
+  4x and 6x runs stepped down on the title within 5 to 6 s, which this lane leaves as it was).
+- **Not run here:** Low at 6x (wave B's low lane), the 60 fps rows on all eight, 144 Hz on a real fast screen.
+
+## What the main lane must decide
+
+- Whether to take the per-mountain snow program next (section 1b), with its audit.
+- Whether the title should show the cold first visit's wait (a line, or the veil over the title's scene) rather than
+  the empty canvas fading in when the compile is done.
