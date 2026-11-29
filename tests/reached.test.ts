@@ -99,3 +99,23 @@ describe('the list in the save', () => {
     expect(store({ ...defaultSave('A'), reached: ['daily', 'daily', 7, '<b>', 'twelve', ''] }).reached).toEqual(['daily', 'twelve']);
   });
 });
+
+describe('the screens ask the reach', () => {
+  it('names a level prize only once its system is named, and otherwise the level', async () => {
+    const { prizeWords } = await import('../src/ui/deck/books');
+    const album = { kind: 'feature', name: 'The Spirit Album' };
+    expect(prizeWords(album, reachAt(2), true)).toBeNull();
+    expect(prizeWords(album, reachAt(12), true)).toBe('the album');
+    expect(prizeWords({ kind: 'gate', name: 'A second charm gate' }, reachAt(1), true)).toBe('a second charm each run');
+    expect(prizeWords({ kind: 'charm', name: 'Charm: Kite String' }, reachAt(1))).toBe('The Kite String charm');
+  });
+
+  it("keeps The Twelve and the ladder off the title's words before their runs", async () => {
+    const { lockWords, placeWords } = await import('../src/ui/title');
+    const lf = { unlockText: 'Beat 11 more of The Twelve to unlock' };
+    expect(lockWords(lf, reachAt(2))).toBe('Opens later in the game');
+    expect(lockWords(lf, reachAt(3))).toBe('Beat 11 more of The Twelve to unlock');
+    expect(placeWords({ rank: 3, rankOf: 12 }, reachAt(5))).toBe('3rd of 12 here');
+    expect(placeWords({ rank: 3, rankOf: 12 }, reachAt(11))).toBe('3rd of 12 on its ladder');
+  });
+});
