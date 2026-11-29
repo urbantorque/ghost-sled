@@ -254,7 +254,8 @@ export function storyGifts(m: ResultsModel): number {
 /** The one reward the second beat turns over, or null for a run that opened nothing (the bar turns over alone). */
 export type StoryReward =
   | { kind: 'mountain'; mountain: UnlockedMountain }
-  | { kind: 'prize'; reward: RewardCard; kicker: string; name: string; line: string | null }
+  /** `own`: the kicker names the level the bar stands at, so the bar's own label is left off. */
+  | { kind: 'prize'; reward: RewardCard; kicker: string; name: string; line: string | null; own: boolean }
   | { kind: 'sled'; name: string }
   /** Round 10: a first finish's card, the next mountain and the ghosts passed toward it. */
   | { kind: 'next'; name: string; biome: UnlockedMountain['biome']; have: number; need: number };
@@ -278,8 +279,14 @@ export function storyReward(m: ResultsModel): StoryReward | null {
     // bar at page 6 read as not reached. A chapter's page is the month's chapter, not Rider Rank.)
     // (A piece that is no page's says where it came from, "Pinecrest’s set": a mastery board gave it, not the rank.)
     // (Round 10: the level, shown from 1: "Level 6".)
-    const kicker = r.from ? curly(r.from) : r.chapter ? tr('results.card.chapter') : tr('results.card.level', { n: levelOf(Math.max(r.page, sp?.after.page ?? r.page)) });
-    return { kind: 'prize', reward: r, kicker, name: prize(r), line: SAYS[r.name] ?? null };
+    // (Round 10, wave B, DECISIONS 425: the level whose reward it is, as level rewards list it. A page that waited a run
+    // for the one-a-run pace, or a new mountain's hour told on a later run (almanac.ts owedRewards, "A level reward"),
+    // said the bar's level: "Level 18" over a reward listed under level 17. Those say "Level 17 reward" now, over the
+    // bar's own level; a reward of the level just reached keeps "Level 18" alone.)
+    const lv = levelOf(r.page);
+    const own = !r.from && !r.chapter && lv >= levelOf(sp?.after.page ?? r.page);
+    const kicker = r.from && r.page <= 0 ? curly(r.from) : r.chapter ? tr('results.card.chapter') : own ? tr('results.card.level', { n: lv }) : tr('results.card.levelReward', { n: lv });
+    return { kind: 'prize', reward: r, kicker, name: prize(r), line: SAYS[r.name] ?? null, own };
   }
   // A sled this run's gifts made affordable: named, and it waits in the garage (Details has the way in).
   const u = m.nextUnlock;
@@ -433,7 +440,7 @@ export class Story {
       n.setAttribute('translate', 'no');
       got.append(art, h('span', 'gs9-got-k', tr('results.card.new')), n);
     } else if (reward?.kind === 'prize') {
-      rankInKicker = !reward.reward.chapter && !reward.reward.from;
+      rankInKicker = reward.own;
       const n = h('span', 'gs9-got-n', reward.name);
       n.setAttribute('translate', 'no');
       got.append(h('span', 'gs9-got-art is-gift', ico9(rewardGlyph(reward.reward.kind, reward.reward))), h('span', 'gs9-got-k', reward.kicker), n);

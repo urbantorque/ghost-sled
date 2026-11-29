@@ -35,6 +35,8 @@ export const RESULTS = {
   // tests read "3 of 4 ghosts overtaken" as this race's ghosts, of five.)
   'results.card.passed': { one: '{have} of 1 ghost it needs', other: '{have} of {n} ghosts it needs' },
   'results.card.level': 'Level {n}',
+  // (Round 10, wave B, DECISIONS 425: a reward from a level before the one the bar stands at, sequence.ts storyReward.)
+  'results.card.levelReward': 'Level {n} reward',
   'results.card.levelWord': 'Level',
   'results.card.levelLead': 'Level ',
   'results.card.chapter': 'This month’s chapter',

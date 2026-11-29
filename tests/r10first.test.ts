@@ -46,7 +46,12 @@ describe('the first finish', () => {
     expect(storyReward(m)).toEqual({ kind: 'next', name: 'Frostfang Glacier', biome: 'glacier', have: 2, need: 4 });
     expect(storyButton({ ...m, runAgainLabel: { text: 'Run Again', aria: 'Run again' } })).toMatchObject({ label: 'Run Again', why: 'Overtake 2 more ghosts to open Frostfang' });
     // From the second run, the prize is the card again, named by the level from 1.
-    expect(storyReward({ ...m, runs: 2 })).toMatchObject({ kind: 'prize', kicker: `Level ${levelOf(Math.max(1, rankBar(700).page))}` });
+    // (Round 10, wave B, DECISIONS 425: the level whose reward it is. Page 1's prize comes with level 2; the bar stands at
+    // level 3 here, so the card says "Level 2 reward" over the bar's own "Level 3", not "Level 3" over level 2's prize.)
+    expect(rankBar(700).page).toBe(2);
+    expect(storyReward({ ...m, runs: 2 })).toMatchObject({ kind: 'prize', kicker: `Level ${levelOf(1)} reward`, own: false });
+    const now = { ...m, runs: 2, spine: { ...m.spine!, opened: [{ kind: 'gate' as const, name: 'A second charm gate', page: 2, chapter: null }] } };
+    expect(storyReward(now)).toMatchObject({ kind: 'prize', kicker: `Level ${levelOf(rankBar(700).page)}`, own: true });
   });
 
   it('says the ghosts it overtook under the place, the count its card goes on with', () => {
