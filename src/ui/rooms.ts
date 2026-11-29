@@ -432,10 +432,9 @@ function medalWall(body: HTMLElement, m: TitleModel, f: Fill): void {
     const dots = c.medals ? medalDots(c.medals, [], true) : null;
     const aria = tr(st ? 'rooms.wall.ariaStars' : 'rooms.wall.aria', { name: c.name, place: said || tr('rooms.wall.noRun'), medals: c.medals ? medalWords(c.medals) : medalWords({ stages: [], run: 0 }) });
     if (!st) {
-      // (Before stars are named a row opens nothing: it is a row, not a button.)
-      const li = h('li', 'gs9-row', words, dots ?? h('span', ''), h('span', 'gs9-wall-key-s'));
-      li.setAttribute('aria-label', aria);
-      list.append(li);
+      // (Before stars are named a row opens nothing: it is a row, not a button. Its words are read as they stand, and its
+      // discs say their medals as a picture with words, the web guidelines' way, not a label on a list item.)
+      list.append(h('li', 'gs9-row', words, c.medals ? medalDots(c.medals) : h('span', ''), h('span', 'gs9-wall-key-s')));
       continue;
     }
     const b: HTMLButtonElement = b9(f.o.ctx, 'quiet', [words, dots, ico9('chevR', 'gs9-wall-chev')], { fk: `board-${c.id}`, aria, cls: 'gs9-wall-b', onClick: () => f.push(tr('rooms.board.title', { name: c.name }), (bb) => masteryBoard(bb, c, st, r), b) });
