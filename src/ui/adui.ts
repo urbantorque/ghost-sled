@@ -5,7 +5,8 @@
 //   The overlay's root goes inert (no clicks, no focus), a capture listener on the window swallows every key press
 //   before the game's own handlers see it (a release still reaches them, so no key is left held), and a layer over
 //   everything takes the pointer. After a short beat a pill says the ad is loading, with the boot screen's runner as
-//   its bar; it steps aside once the ad plays over it.
+//   its bar, unless a pressed offer already says "Loading…" (a rewarded ad: the pill would cover the results' row); it
+//   steps aside once the ad plays over it.
 // - The offer's tag (adTag): the "Ad" beside the video glyph on Double Gifts and Revive.
 // - The notice (adNote): one quiet line in the results' row where an offer would have been, when an ad blocker is on.
 //   Never a popup, and nothing is taken away for it.
@@ -58,6 +59,9 @@ export function adWait(busy: boolean): void {
     layer.hidden = false;
     layer.classList.remove('is-talking', 'is-playing');
     pillTimer = window.setTimeout(() => {
+      // (A pressed offer already says "Loading…" where the player looked: the pill would only cover the results' row.
+      // It speaks for the midgame, whose results have gone.)
+      if (Array.from(document.querySelectorAll<HTMLElement>('[aria-busy="true"]')).some((e) => e.checkVisibility())) return;
       const t = layer?.querySelector('.gs-adwait-t');
       if (t) t.textContent = tr('platform.wait');
       layer?.classList.add('is-talking');
