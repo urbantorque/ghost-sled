@@ -74,6 +74,7 @@ import { type Board, type ClimbOutcome, type Spot, bestStanding, boardOf, climbM
 import { type BestRun, type Climb, Grudge, INTROS_KEPT, INTROS_SEEN_KEPT, SHELF_KEYS, SaveStore, oldBest, ornamentState, retireGrudge, rideableGrudge, shelfState } from './save';
 import { introOf, noteReached, reachOf } from './reached';
 import { tt } from '../ui/deck/title';
+import { sledLine, tg } from '../ui/deck/garage';
 import { useFixture } from './devsave';
 import { type GrudgeRow, type SettleResult, Settlement, cupMedalNow, dailyMedalNow, dailyStreakNow, isNemesis, medalFor, medalThresholds, settleBest, settleGrudge, settleRun, topScore } from './settle';
 import { inReach } from './pacer';
@@ -1367,7 +1368,7 @@ export class App {
         if (!name) return;
         this.save.flush();
         const shot = this.tryOn(look, a.shelf, a.id);
-        this.garageMoment(() => scene.wear(look), shot, `Yours: |${name}`, false);
+        this.garageMoment(() => scene.wear(look), shot, tg('garage.moment.yours', { name }), false);
         return;
       }
       case 'fit': {
@@ -1377,7 +1378,7 @@ export class App {
         look.tiers = { ...look.tiers, [a.sled]: t + 1 };
         look.sled = a.sled;
         const s = sledShop(a.sled);
-        this.garageMoment(() => scene.wear(look), t >= 3 ? 'post' : 'sled', `Your ${s.name}: |${TIER_NAMES[t].toLowerCase()} fitted`, true);
+        this.garageMoment(() => scene.wear(look), t >= 3 ? 'post' : 'sled', tg('garage.moment.fitted', { sled: s.name, part: TIER_NAMES[t].toLowerCase() }), true);
         return;
       }
       case 'light': {
@@ -1386,7 +1387,7 @@ export class App {
         this.save.flush();
         this.audio.ui('unlock');
         scene.setLanterns(Object.values(litByTown(d)).reduce((x, n) => x + n, 0));
-        this.ui.garageMoment('A lantern lit in |' + (LANTERNS.find((l) => l.id === a.town)?.town ?? 'the town'));
+        this.ui.garageMoment(tg('garage.moment.lit', { town: LANTERNS.find((l) => l.id === a.town)?.town ?? tg('garage.moment.town') }));
         void this.ui.showGarage(this.garageView(), (x) => this.garageAct(x));
         return;
       }
@@ -1536,7 +1537,7 @@ export class App {
     const list = <T extends { id: string; name: string; blurb: string; price: number; source: Source }>(items: readonly T[], owned: readonly string[], on: string): GarageItemView[] =>
       items
         .filter((i) => onShelf(i.source, owned.includes(i.id), months))
-        .map((i) => ({ id: i.id, name: i.name, blurb: i.blurb, from: sourceLine(i.source), price: i.price, state: state(owned.includes(i.id), i.id === on, i.source, i.price) }))
+        .map((i) => ({ id: i.id, name: i.name, blurb: i.blurb, from: sourceLine(i.source, reachOf(d)), price: i.price, state: state(owned.includes(i.id), i.id === on, i.source, i.price) }))
         .sort((x, y) => ORDER[x.state] - ORDER[y.state]);
     const ORDER: Record<GarageItemView['state'], number> = { on: 0, owned: 1, buy: 2, short: 2, later: 3, found: 4 };
     const sh = (k: ShelfId) => shelfState(d, k);
@@ -1550,12 +1551,12 @@ export class App {
       return {
         id: s.index,
         name: s.name,
-        trait: sledById(s.index).trait,
+        trait: sledLine(s.key, sledById(s.index).trait),
         signature: s.signature,
         signatureHow: s.signatureHow,
         price: s.price,
         state: d.sled === s.index && owned ? 'on' : owned ? 'owned' : s.from === 'shop' ? (d.gifts >= s.price ? 'buy' : 'short') : 'found',
-        from: s.from === 'almanac' && !owned ? `Found on Almanac page ${s.page}` : '',
+        from: s.from === 'almanac' && !owned ? sourceLine({ kind: 'almanac', page: s.page ?? 0 }) : '',
         lines: t.lines,
         tiers: TIER_NAMES.map((name, i) => {
           const st = tierState(d, s.index, i);

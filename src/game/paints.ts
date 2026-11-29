@@ -12,6 +12,7 @@
 // Pure data: no DOM, render or audio imports.
 
 import type { Source } from './garage';
+import { itemLine } from '../ui/deck/garage';
 
 /** Where a finish's motif falls, in its accent (cream or ink): a pinstripe round the deck's edge, star specks over
  *  the tail, a light frame round a dark deck, burnt scrolls at the slats' ends, a chequer band across the tail, a
@@ -34,21 +35,21 @@ const SHOP: Source = { kind: 'shop' };
 
 /** No mint (ghosts), no rose (a grudge), no gold-white (your best), no vermillion (you), no ink navy (the coat). */
 export const PAINTS: readonly Paint[] = [
-  { id: 'natural', name: 'Natural', blurb: 'Oiled wood: two browns and the grain', hex: '', price: 0, motif: 'none', accent: 'cream', source: { kind: 'free' } },
-  { id: 'pine', name: 'Pine Lacquer', blurb: 'Forest green lacquer, a cream pinstripe round the edge', hex: '#3C6A34', price: 80, motif: 'pinstripe', accent: 'cream', source: SHOP },
-  { id: 'glacier', name: 'Glacier Enamel', blurb: 'Steel-blue enamel, an ink pinstripe round the edge', hex: '#6F8FB2', price: 110, motif: 'pinstripe', accent: 'ink', source: SHOP },
-  { id: 'midnight', name: 'Midnight Stars', blurb: 'A warm night-black, cream stars across the tail', hex: '#2E2220', price: 150, motif: 'stars', accent: 'cream', source: SHOP },
-  { id: 'plum', name: 'Plum Two-Tone', blurb: 'Deep plum slats in a cream frame', hex: '#56296A', price: 200, motif: 'twotone', accent: 'cream', source: SHOP },
-  { id: 'cocoa', name: 'Burnt Scroll', blurb: 'Walnut stain with scrolls burnt into the slats\' ends', hex: '#8A5534', price: 250, motif: 'scroll', accent: 'ink', source: SHOP },
-  { id: 'snow', name: 'Snowfield Frame', blurb: 'Snow-white slats in a dark walnut frame', hex: '#EEF0F6', price: 310, motif: 'twotone', accent: 'ink', source: SHOP },
-  { id: 'ash', name: 'Basalt Hex', blurb: 'Dark slate under a fine cream hex lattice', hex: '#57525C', price: 380, motif: 'hex', accent: 'cream', source: SHOP },
-  { id: 'almanacdusk', name: 'Almanac Pages', blurb: 'An old vellum deck ruled in ink like a page of the Almanac', hex: '#B3A46A', price: 0, motif: 'ruled', accent: 'ink', source: { kind: 'almanac', page: 38 } },
+  { id: 'natural', name: 'Natural', blurb: itemLine('paint', 'natural'), hex: '', price: 0, motif: 'none', accent: 'cream', source: { kind: 'free' } },
+  { id: 'pine', name: 'Pine Lacquer', blurb: itemLine('paint', 'pine'), hex: '#3C6A34', price: 80, motif: 'pinstripe', accent: 'cream', source: SHOP },
+  { id: 'glacier', name: 'Glacier Enamel', blurb: itemLine('paint', 'glacier'), hex: '#6F8FB2', price: 110, motif: 'pinstripe', accent: 'ink', source: SHOP },
+  { id: 'midnight', name: 'Midnight Stars', blurb: itemLine('paint', 'midnight'), hex: '#2E2220', price: 150, motif: 'stars', accent: 'cream', source: SHOP },
+  { id: 'plum', name: 'Plum Two-Tone', blurb: itemLine('paint', 'plum'), hex: '#56296A', price: 200, motif: 'twotone', accent: 'cream', source: SHOP },
+  { id: 'cocoa', name: 'Burnt Scroll', blurb: itemLine('paint', 'cocoa'), hex: '#8A5534', price: 250, motif: 'scroll', accent: 'ink', source: SHOP },
+  { id: 'snow', name: 'Snowfield Frame', blurb: itemLine('paint', 'snow'), hex: '#EEF0F6', price: 310, motif: 'twotone', accent: 'ink', source: SHOP },
+  { id: 'ash', name: 'Basalt Hex', blurb: itemLine('paint', 'ash'), hex: '#57525C', price: 380, motif: 'hex', accent: 'cream', source: SHOP },
+  { id: 'almanacdusk', name: 'Almanac Pages', blurb: itemLine('paint', 'almanacdusk'), hex: '#B3A46A', price: 0, motif: 'ruled', accent: 'ink', source: { kind: 'almanac', page: 38 } },
 ];
 
 /** The months' chapter paints of round 8, kept for a save that holds one (never sold, never found again). */
 const CHAPTER_PAINT_HEX = ['#5B7F6A', '#8FB4D9', '#3F3A66', '#C79AB0', '#5A3B36', '#A8C6D8', '#6B4A3A', '#B49AC0', '#7A6A3A', '#3A3A52', '#D8DEE9', '#4A3550'];
 const CHAPTER_PAINT_NAMES = ['First Light', 'The Long Frost', 'Thaw Lanterns', 'Blossom Run', 'Ash and Ember', 'Midsummer Snow', 'Night Market', 'Paper Cranes', 'Harvest Moon', 'The Haunting', 'First Snow', 'Lantern Night'];
-export const KEPT_PAINTS: readonly Paint[] = CHAPTER_PAINT_HEX.map((hex, i) => ({ id: `ch${i + 1}paint`, name: `${CHAPTER_PAINT_NAMES[i]} Paint`, blurb: 'A chapter paint of round 8, kept', hex, price: 0, motif: 'none', accent: 'cream', source: { kind: 'chapter', month: i + 1 } }));
+export const KEPT_PAINTS: readonly Paint[] = CHAPTER_PAINT_HEX.map((hex, i) => ({ id: `ch${i + 1}paint`, name: `${CHAPTER_PAINT_NAMES[i]} Paint`, blurb: itemLine('paint', 'kept'), hex, price: 0, motif: 'none', accent: 'cream', source: { kind: 'chapter', month: i + 1 } }));
 
 export function paintById(id: string | null | undefined): Paint {
   return PAINTS.find((p) => p.id === id) ?? KEPT_PAINTS.find((p) => p.id === id) ?? PAINTS[0];
