@@ -394,6 +394,14 @@ function slot(e: ts.Expression, slots: string[], checker: ts.TypeChecker | null,
 function judge(top: ts.Node, text: string, deckFile: boolean): string | null {
   const p = top.parent;
   if (!p) return null;
+  // A button's label chosen by a branch (`b9(ctx, 'primary', armed ? `Confirm ${n} Gifts` : `Fit for ${n} Gifts`)`).
+  let up: ts.Node = top;
+  while (up.parent && (ts.isConditionalExpression(up.parent) || ts.isParenthesizedExpression(up.parent)) && up !== (ts.isConditionalExpression(up.parent) ? up.parent.condition : null)) up = up.parent;
+  if (up !== top && up.parent) {
+    const q = up.parent;
+    if (ts.isCallExpression(q) && ts.isIdentifier(q.expression) && q.expression.text === 'b9' && q.arguments.indexOf(up as ts.Expression) === 2) return readsAsWords(text) ? 'sure:a button label' : null;
+    if (ts.isPropertyAssignment(q) && ts.isIdentifier(q.name) && q.name.text === 'label' && q.parent.parent && ts.isCallExpression(q.parent.parent) && ts.isIdentifier(q.parent.parent.expression) && /^(btn|b9)$/.test(q.parent.parent.expression.text)) return readsAsWords(text) ? 'sure:a button label' : null;
+  }
   // Code positions.
   if (ts.isImportDeclaration(p) || ts.isExportDeclaration(p) || ts.isExternalModuleReference(p) || ts.isImportTypeNode(p) || ts.isLiteralTypeNode(p)) return null;
   if (ts.isCaseClause(p) && p.expression === top) return null;

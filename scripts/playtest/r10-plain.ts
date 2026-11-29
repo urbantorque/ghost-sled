@@ -381,7 +381,20 @@ export function loadSeen(main = MAIN): Seen[] {
         const boxes = new Map<number, string[]>();
         for (const c of ch) boxes.set(c.box, [...(boxes.get(c.box) ?? []), c.t]);
         const lines = [...boxes.values()].map((b) => b.join(' '));
-        const controls = ((s.controls ?? []) as Array<{ text: string; top?: boolean; inert?: boolean }>).filter((c) => !c.inert && !AD_OFFER.test(c.text)).map((c) => ({ text: c.text.replace(/\s+(Space|Enter|P)$/, '') }));
+        // A button's own words are its first line: the text nodes inside its box at the first one's height ("Next Duel:
+        // Tavi Rook"); the lines under it are its reason ("On Frostfang"); a keycap ("Space") is neither.
+        type C9 = { text: string; inert?: boolean; x: number; y: number; w: number; h: number };
+        type K9 = { t: string; x: number; y: number; ctl?: boolean };
+        const KEYCAP = /^(Space|Enter|P|E|A|B|X|Esc|Backspace)$/;
+        const kids = ((s.chunks ?? []) as K9[]).filter((c) => c.ctl && !KEYCAP.test(c.t));
+        const controls = ((s.controls ?? []) as C9[])
+          .filter((c) => !c.inert && !AD_OFFER.test(c.text))
+          .map((c) => {
+            const inside = kids.filter((k) => k.x >= c.x - 2 && k.x <= c.x + c.w + 2 && k.y >= c.y - 2 && k.y <= c.y + c.h + 2).sort((a, b) => a.y - b.y || a.x - b.x);
+            const y0 = inside[0]?.y ?? 0;
+            return { text: inside.filter((k) => Math.abs(k.y - y0) <= 6).map((k) => k.t).join(' '), why: inside.filter((k) => Math.abs(k.y - y0) > 6).map((k) => k.t).join(' ') };
+          })
+          .filter((c) => c.text);
         const screen = screenOf(k);
         out.push({ source: 'r9', form, stage, run: STAGE_RUN(stage) + (/results/.test(k) ? 0 : 0), screen, shot: k, lines, controls });
       }
@@ -501,9 +514,9 @@ export function bars(seen: readonly Seen[], strings: readonly Str[]): Figures {
       numHits.push(h);
       numBy[scr] = (numBy[scr] ?? 0) + 1;
     }
-    // (Round 9's capture keeps a button's text whole, its reason line and keycap with it: only this lane's captures,
-    // which keep a button's own words apart, are read for the three-word bar.)
-    for (const c of s.source === (seen.some((x) => x.source === 'w10c') ? 'w10c' : 'w10') ? (s.controls ?? []) : []) {
+    // (This lane's buttons pass keeps a button's own words apart from its keycap and reason; without it, round 9's
+    // capture is read, a button's first line its words. This lane's whole-run captures kept a button's text whole.)
+    for (const c of s.source === (seen.some((x) => x.source === 'w10c') ? 'w10c' : 'r9') ? (s.controls ?? []) : []) {
       const k = `${scr}|btn|${c.text}`;
       if (done.has(k) || !c.text) continue;
       done.add(k);
