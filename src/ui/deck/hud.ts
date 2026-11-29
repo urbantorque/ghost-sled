@@ -21,7 +21,8 @@ export const HUD = {
   'hud.lantern': 'Lantern',
   /** The key cap once the boost is taught: the player's key and what it does ("E Boost"). (Round 10, wave B, DECISIONS
    *  425: the meter keeps its name from run 3 on, so "your lantern" on a card or a charm has a thing to point at.) */
-  'hud.lantern.boost': '{key} Boost',
+  // (A non-breaking space: the cap never wraps between its key and its word.)
+  'hud.lantern.boost': '{key} Boost',
   // (The key's letter is the player's own layout's, keycaps.ts: E on most keyboards.)
   'hud.pad.boost': 'X',
   'hud.lantern.sr': { zero: 'Lantern: none lit', one: 'Lantern: 1 of 3 lit', other: 'Lantern: {n} of 3 lit' },
