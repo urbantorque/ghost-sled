@@ -186,3 +186,24 @@ Written as I go; other lanes may read it at any time. The bars before and after 
   before each ask and found none), so the GPU process is rejecting a program that the page still holds: most likely a
   program deleted while its parallel compile is in flight (a rebuild disposing materials whose programs are still
   compiling). Not fixed; it needs a reduced case outside the game.
+
+## Hunks in shared files (for the merge)
+
+- **`src/game/app.ts`**: the quality import (`ResolutionScaler`, `deviceClimbCeiling` for `deviceCeiling`); the `scaler`
+  field after `tiers`; the TierController made with `deviceClimbCeiling(guess)`; `tiers.onChange` (the apply under
+  `ui.titleVeil` on the title, `scaler.reset`) and `scaler.onChange`; the UI handlers' `whenWorldReady`; `start()`:
+  `world.precompileSnow` once the world's own compile is done; `frame()`: `tiers.inRun` set each frame, the tier and
+  the scaler fed only while the world is not compiling; `ride()` and `runAgain()`: each waits for a compile behind the
+  veil first (two lines at the top of each, after the phase guard).
+- **`src/ui/contract.ts`**: `whenWorldReady?()` in UIHandlers. **`src/ui/ui.ts`**: `titleVeil()` after `titleCut()`.
+  **`src/ui/title.ts`**: `travel()` holds the veil until `whenWorldReady` (at least `HOLD_MS`); `cover()` (new).
+- **`src/render/world.ts`** (the load lane edits it too: its lantern, `syncLantern`, `loadRunWorlds`): the three
+  import (more names); `materials` and `postfx/after` imports; `passesReady` import; module scope: `SHADOW_SIDE`, the
+  frame's pooled vectors; fields after `journeyAt` (`warms`, `warmDone`, `loads`); the constructor (the canvas hidden
+  at 0, `terrain.setSnowLow`, `warm()` for `prewarm()`); `prewarm()` removed, and after it `warming`, `whenWarm`,
+  `precompileSnow`, `warm`, `compileAfter`, `depthStandIns` (new); `setRenderScale` and `renderScale` before
+  `setQuality`; `setQuality` (`renderScale` reset, `setSnowLow`, `warm()`); `setCourse` (`warm()` at its end);
+  `syncOldRun`, `syncGullhaven`, `syncGablefall` (their imports through `loading()`, new after `syncOldRun`);
+  `drawPlace` and `sledPortrait` (a line each); `frame()` (the terrain's budget, the vectors, the early return while
+  compiling, `holdUnready` and its restore); `feedBodies` through `toAfter()` (new); `holdUnready`, `markReady`,
+  `showCanvas` (new).
