@@ -5393,3 +5393,46 @@ targets. After that it runs straight through. From this round the log is written
       at the first lane's merge, whose brief leaves the arch unnamed on run 1.
     - *Owed:* the last fixes (the fold, the hush and "behind you") were never re-measured; the main lane re-shoots them
       with the first lane's work merged. Blind pairs exist for the desk and phone only.
+
+421. **The first lane merged, and wave A is in** (`notes/r10-first.md`; captures, bars and the critics' frames in
+    `shots/r10/first/`).
+    - *Run 1 teaches three things,* each three words or fewer with the player's own glyphs (keys, mouse, pad or touch):
+      steer at the gate, "Hold to crouch" on the first straight, "Release to jump" a second before a lip while the button
+      is held. Run 2 adds the boost, run 3 the landing, and from run 4 one lesson a run. No lesson comes back within 6
+      s; a lesson done flashes its check ("Good jump"); keycaps print the player's own layout where the browser says
+      it (Q and D on AZERTY); touch draws two fixed thumb rings. The charm arch says nothing on run 1. Control Hints
+      still turns it all off, and nothing pauses.
+    - *The teaching bar met at every size shot* (the save's counts, seconds into run 1): steer 1.5 to 2.3 s, crouch 3.9
+      to 6.0 s, jump 9.5 to 10.3 s, at 907x510, 800x450 touch, 1280x720 and 390x844 touch. Before: crouch never asked
+      for, the jump lesson never shown, the landing's ring six times in 6 s.
+    - *The first results:* the one button is Run Again ("Overtake 1 more ghost to open Frostfang"), and the screen
+      names nothing the player has not met, at 34 words (round 9's bar is 35). The fact under the place counts what
+      the player did ("You overtook 3 ghosts"); the card shows the next mountain with "3 of 4 ghosts overtaken". The
+      Daily is the results' button from run 3; the level bar, the garage and photo from run 2; a newly opened
+      mountain becomes the button. Details sums what it paid in one line.
+    - *Critics* (three fresh rounds): the first finish 5, 5 and 6, the third finish 4 then 8; the worst fault three
+      rounds running was "1st of 6" beside the ghost count, now "You overtook 3 ghosts" (tested and seen, not read by a
+      fourth critic). The lessons scored 6 to 7, held down by the old HUD around them, which 420 replaced.
+    - *At the merge:* `results.ts` keeps the cg lane's ad imports beside this lane's deck. The buttons bar (3 words or
+      fewer) is met with every lane's words together, so it is a plain `it` now. Details' rows follow the deck lane's
+      reach (`reachAt`), and `DAILY_FROM_RUNS` is `NAMED_FROM.daily`, one figure for the title and the results. The old
+      `.gs-hint` and `.gs-zone` rules (29 in `style.css`, 3 in `phone.css`) are gone; nothing draws them.
+    - *Still owed:* no person, real phone, pad or AZERTY keyboard has tried the lessons; the boost and landing lessons
+      were never seen on screen (a capture's reload emptied the save); "Race The Hollow King" is a four-word button
+      (wave B's deck pass). The main lane re-shoots run 1 and runs 2 and 3 with every lane merged.
+    - *An incident:* a capture the lane stopped went on in a child process and opened a browser beside another lane's for
+      a minute. Nothing crashed. `r10-play.sh` already stops when `take` fails, so the cause is a child left running: a
+      lane that stops a capture stops its children too, as the lane rules say.
+
+422. **Wave B starts on the merged wave A** (the full suite green at the merge: 129 files, 2,274 tests, 4 expected
+    failures; briefs in `notes/r10-briefs/`).
+    - *Four lanes, beside smooth2:* low (P3's per-system cuts at Low 6x, each with its blind pair, to a 30 fps median
+      and a 50 ms p95 on all eight); sizes (D4: every screen at 907x510, 800x450, 1080x607, 1920x1080 and ours, type 12
+      px and touch targets 44 px, the faults the wave A lanes left at the sizes); deck2 (the closed data's words by key,
+      one name for the boost, wave A's leftovers, the deck bar turned over, W4's reader test at runs 1, 3, 11 and 21);
+      load2 (the last 0.15 MB: the run's UI and the results behind a seam, and what wave A added to the first script).
+    - *Who owns what:* smooth2 keeps the snow and sky programs, `materials.ts`, `terrain.ts`, `world.ts`'s warm,
+      `quality.ts`, `post.ts` and `sky.ts` until it merges; low writes any cut that needs them into its notes. The words
+      are deck2's and the layout is sizes'; when a line does not fit, sizes tells deck2. load2 keeps its shared hunks to
+      imports, seams and call sites.
+    - *The loading bar* (419) is wired by the main lane at smooth2's merge.
