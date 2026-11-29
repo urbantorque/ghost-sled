@@ -664,5 +664,72 @@ async (page) => {
     await page.goto('about:blank');
     return JSON.stringify({ cfg: c, res, errors });
   }
+  if (c.mode === 'hzreal') {
+    // Real time at a set rate: a browser without vsync or a frame-rate limit (.playwright/cli-headless-unvsync.config.json)
+    // runs rAF as fast as it can, and a shim put in before the game's script hands the frames on at `?hzr=` Hz on the real
+    // clock, so the page's timeline, its animations and timers all run as on a screen of that rate. The pilot rides
+    // `seconds`; kept: the rate achieved, the sim's ticks a second, the HUD's DOM changes a second, draws a second.
+    const shim = () => {
+      const hz = Number(new URLSearchParams(location.search).get('hzr')) || 0;
+      if (!hz) return;
+      const raf = window.requestAnimationFrame.bind(window);
+      const q = [];
+      let next = 0;
+      window.__hzr = { hz, frames: 0, t0: 0 };
+      const pump = (t) => {
+        if (!next) next = t;
+        if (t >= next - 0.25 && q.length) {
+          const cbs = q.splice(0, q.length);
+          window.__hzr.frames++;
+          for (const cb of cbs) cb(t);
+          next = Math.max(next + 1000 / hz, t - 1000 / hz);
+        }
+        raf(pump);
+      };
+      raf(pump);
+      window.requestAnimationFrame = (cb) => (q.push(cb), q.length);
+      window.cancelAnimationFrame = () => {};
+    };
+    const res = {};
+    for (const hz of c.hz) {
+      await page.goto(c.base + '?platform=mock');
+      await page.evaluate(() => { try { localStorage.clear(); } catch {} });
+      await page.addInitScript(shim);
+      await page.addInitScript(ledger);
+      await page.goto(`${c.base}?platform=mock&debug&tier=${c.tier === 'auto' ? 'medium' : c.tier}&hzr=${hz}`, { timeout: 120000 });
+      await phase('title');
+      await page.waitForTimeout(1500);
+      await page.evaluate(() => { window.__L.pilot = true; window.__L.pops = true; });
+      await page.locator('[data-fk="ride"]').first().click();
+      await phase('run', 60000);
+      await page.waitForTimeout(3000);
+      const a = await page.evaluate(() => {
+        window.__mut = 0;
+        const hud = document.getElementById('app');
+        new MutationObserver((l) => (window.__mut += l.length)).observe(hud, { subtree: true, childList: true, characterData: true, attributes: true });
+        return { t: performance.now(), f: window.__hzr ? window.__hzr.frames : 0, tick: window.__gs.run.sim.tick, i: window.__L.dts.length };
+      });
+      await page.waitForTimeout(c.seconds * 1000);
+      const b = await page.evaluate((i0) => {
+        const L = window.__L;
+        const d = L.dts.slice(i0);
+        const dc = L.dc.slice(i0);
+        return { t: performance.now(), f: window.__hzr ? window.__hzr.frames : 0, tick: window.__gs.run ? window.__gs.run.sim.tick : -1, mut: window.__mut, n: d.length, draws: dc.reduce((x, y) => x + y, 0), over21: d.filter((x) => x > 21).length, p50: [...d].sort((x, y) => x - y)[d.length >> 1], phase: window.__gs.phase };
+      }, a.i);
+      const s2 = (b.t - a.t) / 1000;
+      res[hz] = { seconds: +s2.toFixed(2), fps: +(b.n / s2).toFixed(1), shimFrames: +((b.f - a.f) / s2).toFixed(1), ticksPerS: +((b.tick - a.tick) / s2).toFixed(2), hudChangesPerS: +(b.mut / s2).toFixed(1), drawsPerS: Math.round(b.draws / s2), drawsPerFrame: +(b.draws / Math.max(1, b.n)).toFixed(1), p50: b.p50, over21: b.over21, phase: b.phase };
+      // (A fresh page for the next rate: the init scripts stay with the page, so it is closed and reopened.)
+      const ctx = page.context();
+      if (hz === c.hz[c.hz.length - 1]) break;
+      const np = await ctx.newPage();
+      np.on('pageerror', (e) => errors.push('pageerror: ' + String(e).slice(0, 300)));
+      np.on('console', (m) => {
+        if (m.type() === 'error' || m.type() === 'warning') errors.push(m.type() + ': ' + m.text().slice(0, 300));
+      });
+      await page.close();
+      page = np;
+    }
+    return JSON.stringify({ cfg: c, res, errors });
+  }
   return JSON.stringify({ error: 'unknown mode ' + c.mode });
 }

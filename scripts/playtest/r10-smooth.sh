@@ -11,7 +11,8 @@
 #   switch   Pinecrest to each new mountain and Ember to Sakura: frames over 100 ms once the new run starts
 #   low      Low at 6x on all eight, 45 s each, a fresh browser each (the median and the 95th percentile frame)
 #   sixty    Ultra, High, Medium and the phone at its picked tier on all eight, 45 s each
-#   hz       a pool rider on a virtual clock at 60, 144 and 165 Hz: the sim, the clock, the camera
+#   hz       a pool rider on a virtual clock at 60, 144 and 165 Hz: the sim, the clock, the camera; then real time at
+#            each rate (no vsync, a rAF shim at the rate): the rate achieved, the HUD's changes and the draws a second
 #   memory   twenty runs in one session (a switch every seven): heap, DOM, GPU objects, run 20 against run 1
 # For a quiet sitting: mains power, the machine held awake, nothing else running (the lane rules).
 B="$1"; OUT="$2"; shift 2
@@ -63,7 +64,9 @@ for part in $PARTS; do
       done ;;
     hz)
       probe hz-m0 "$DESK" "{ mode: 'hz', tier: 'medium', m: 0, demo: 0 }"
-      probe hz-m7 "$DESK" "{ mode: 'hz', tier: 'medium', m: 7, demo: 0 }" ;;
+      probe hz-m7 "$DESK" "{ mode: 'hz', tier: 'medium', m: 7, demo: 0 }"
+      # Real time at each rate, in a browser without vsync or a frame-rate limit (its own config), a fresh one each.
+      for r in 60 144 165; do probe "hzreal-$r" "$ROOT/.playwright/cli-headless-unvsync.config.json" "{ mode: 'hzreal', hz: [$r], tier: 'medium', seconds: 20 }"; done ;;
     memory)
       probe memory "$DESK" "{ mode: 'memory', saveFile: '$FX', from: 'pinecrest', runs: 20, seconds: 20, switchEvery: 7 }" ;;
   esac

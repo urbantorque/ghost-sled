@@ -184,6 +184,24 @@ for (const k of hz) {
   if (diffs.length) say(`HUD text where it differs:\n${diffs.join('\n')}`);
 }
 
+// Real time at each rate.
+const hzr = Object.keys(got).filter((k) => k.startsWith('hzreal-'));
+if (hzr.length) {
+  say(`
+## Real time at 60, 144 and 165 Hz (no vsync, a rAF shim at the rate; the pilot on Medium)
+`);
+  say(`| probe | frames a second | sim ticks a second | HUD changes a second | draws a frame | draws a second | p50 ms | frames over 21 ms |`);
+  say(`|---|---|---|---|---|---|---|---|`);
+  for (const k of hzr) {
+    const R = got[k];
+    if (!R.res) {
+      say(`| ${k} | ${R.bad || R.error} |`);
+      continue;
+    }
+    for (const [hz, r] of Object.entries(R.res)) say(`| ${k} (${hz} Hz) | ${r.fps} | ${r.ticksPerS} | ${r.hudChangesPerS} | ${r.drawsPerFrame} | ${r.drawsPerS} | ${r.p50} | ${r.over21} |`);
+  }
+}
+
 // Memory.
 const mem = got.memory;
 if (mem && mem.rows) {
