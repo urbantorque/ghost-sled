@@ -99,6 +99,41 @@
   text-shadow: var(--halo-tight);
 }
 
+/* Round 10 (DECISIONS 426): under the line, how far the compile under the veil has got, once the wait runs past the
+   veil's own beat (a first visit, a switch to a mountain not yet compiled). The boot screen's runner bar on the veil:
+   round-ended, the off-white fill on an ink track, the name's hard shadow under it. While it shows, the thin bar at the
+   screen's top edge (the accessible progressbar, ui.ts) steps back. */
+.gs-t-veil-bar {
+  display: block;
+  width: min(240px, 36vw);
+  height: 5px;
+  margin-top: 8px;
+  overflow: hidden;
+  border-radius: var(--r-pill);
+  background: rgba(18, 25, 51, 0.3);
+  box-shadow: 0 2px 0 rgba(18, 25, 51, 0.35);
+  opacity: 0;
+  transition: opacity 240ms ease;
+}
+
+.gs-t-veil-bar.is-on {
+  opacity: 1;
+}
+
+.gs-t-veil-bar > i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--text);
+  transform: scaleX(0);
+  transform-origin: left center;
+  transition: transform 220ms var(--out);
+}
+
+.gs-ui:has(.gs-t-veil-bar.is-on) > .gs-load {
+  opacity: 0;
+}
+
 @keyframes gs-veil-in {
   from {
     transform: translateX(-132%) skewX(-14deg);
