@@ -574,16 +574,18 @@ uniform float uMistDrift;
 /** How much of the low mist lies over a point d metres from the lens: it settles on the course's floor
  *  (uFogFloor) and thins with height above it, and it only gathers with distance, so the rider and the
  *  snow round it always stay clear. */
-float mistHash(vec2 p) {
-  vec3 p3 = fract(vec3(p.xyx) * 0.1031);
-  p3 += dot(p3, p3.yzx + 33.33);
-  return fract((p3.x + p3.y) * p3.z);
-}
 float mistNoise(vec2 p) {
   vec2 i = floor(p);
   vec2 f = fract(p);
   f = f * f * (3.0 - 2.0 * f);
-  return mix(mix(mistHash(i), mistHash(i + vec2(1.0, 0.0)), f.x), mix(mistHash(i + vec2(0.0, 1.0)), mistHash(i + vec2(1.0, 1.0)), f.x), f.y);
+  // (Round 10, the smooth2 lane: the hash at the four corners side by side, each lane of a vec4 taking the steps of
+  // the old mistHash(c): c3 = fract(c.xyx * 0.1031), c3 += dot(c3, c3.yzx + 33.33), fract((c3.x + c3.y) * c3.z). The
+  // same values to a rounding, a quarter of the instructions: hash13x4.)
+  vec4 px = fract((i.x + vec4(0.0, 1.0, 0.0, 1.0)) * 0.1031);
+  vec4 py = fract((i.y + vec4(0.0, 0.0, 1.0, 1.0)) * 0.1031);
+  vec4 d = px * (py + 33.33) + py * (px + 33.33) + px * (px + 33.33);
+  vec4 h = fract(((px + d) + (py + d)) * (px + d));
+  return mix(mix(h.x, h.y, f.x), mix(h.z, h.w, f.x), f.y);
 }
 float mistAt(vec3 wp, float d) {
   float h = wp.y - (uFogFloor.x + uFogFloor.y * wp.z);
@@ -678,6 +680,23 @@ float hash13(vec3 p) {
   p = fract(p * 0.1031);
   p += dot(p, p.zyx + 31.32);
   return fract((p.x + p.y) * p.z);
+}
+/** Round 10 (the smooth2 lane): hash13 at a lattice cell's four corners, (i), (i + x), (i + y), (i + x + y), with z 0,
+ *  hash13's own steps on each lane of a vec4 (z's fract is 0, so its terms drop out of the dot). The same values to a
+ *  rounding; the D3D compiler, which inlines every call of a shader's noise, gets a quarter of the instructions for
+ *  them, and the snow (43 value noises) compiles a fifth sooner (notes/r10-smooth2.md). */
+vec4 hash13x4(vec2 i) {
+  vec4 px = fract((i.x + vec4(0.0, 1.0, 0.0, 1.0)) * 0.1031);
+  vec4 py = fract((i.y + vec4(0.0, 0.0, 1.0, 1.0)) * 0.1031);
+  vec4 d = px * 31.32 + py * (py + 31.32);
+  return fract(((px + d) + (py + d)) * d);
+}
+/** Round 10: hash13(vec3(c, z.x)) and hash13(vec3(c, z.y)) side by side, as hash13x4 (the cell's x and y shared). */
+vec2 hash13z2(vec2 c, vec2 z) {
+  vec2 q = fract(c * 0.1031);
+  vec2 pz = fract(z * 0.1031);
+  vec2 d = q.x * (pz + 31.32) + q.y * (q.y + 31.32) + pz * (q.x + 31.32);
+  return fract(((q.x + d) + (q.y + d)) * (pz + d));
 }
 ${FAR_GLSL}
 `;
@@ -824,10 +843,11 @@ export const SNOW_SURF_GLSL = /* glsl */ `
     vec2 f = fract(p);
     vec2 u = f * f * (3.0 - 2.0 * f);
     vec2 du = 6.0 * f * (1.0 - f);
-    float a = hash13(vec3(i, 0.0));
-    float b = hash13(vec3(i + vec2(1.0, 0.0), 0.0));
-    float c = hash13(vec3(i + vec2(0.0, 1.0), 0.0));
-    float d = hash13(vec3(i + vec2(1.0, 1.0), 0.0));
+    vec4 h = hash13x4(i);
+    float a = h.x;
+    float b = h.y;
+    float c = h.z;
+    float d = h.w;
     float k = a - b - c + d;
     return vec3(a + (b - a) * u.x + (c - a) * u.y + k * u.x * u.y, du * (vec2(b - a, c - a) + k * u.yx));
   }
@@ -868,7 +888,7 @@ export const SNOW_SURF_GLSL = /* glsl */ `
     vec2 c = floor(q);
     vec2 f = fract(q) - 0.5;
     float h = hash13(vec3(c, 37.0));
-    vec2 o = vec2(hash13(vec3(c, 5.3)), hash13(vec3(c, 8.9))) - 0.5;
+    vec2 o = hash13z2(c, vec2(5.3, 8.9)) - 0.5;
     float m = 1.0 - smoothstep(0.2, 0.4, length(f - o * 0.34));
     return vec4(h < 0.36 ? -1.0 : (h > 0.7 ? 1.0 : 0.0), o * 2.0, m);
   }
@@ -942,6 +962,8 @@ export function makeSnowMaterial(track = false, street = false, low = false): Sh
   startReliefBake(() => shared.uSnowFx.value > 0);
   return new ShaderMaterial({
     lights: true,
+    // (Round 10, the smooth2 lane: its share of a cold compile's time, for the title's wait: world.ts warmProgress.)
+    userData: { compileCost: low ? 3 : 7 },
     // (Round 8, the light lane: the lamps' air, LIGHT_GLSL fogged. The snow already reads the local lights.)
     defines: { LAMP_AIR: 1, ...(track ? { TRACK: 1 } : {}), ...(street ? { STREET: 1 } : {}), ...(low ? { SNOW_LOW: 1 } : {}) },
     uniforms: { ...lightsUniforms(), ...shared, ...bands, ...rock, ...lake, ...iceMirror, ...relief },
@@ -1071,11 +1093,9 @@ export function makeSnowMaterial(track = false, street = false, low = false): Sh
         vec2 i = floor(p);
         vec2 f = fract(p);
         f = f * f * (3.0 - 2.0 * f);
-        float a = hash13(vec3(i, 0.0));
-        float b = hash13(vec3(i + vec2(1.0, 0.0), 0.0));
-        float c = hash13(vec3(i + vec2(0.0, 1.0), 0.0));
-        float d = hash13(vec3(i + vec2(1.0, 1.0), 0.0));
-        return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
+        // (The four corners' hashes side by side: hash13x4.)
+        vec4 h = hash13x4(i);
+        return mix(mix(h.x, h.y, f.x), mix(h.z, h.w, f.x), f.y);
       }
       float dunes(vec2 p) {
         // Wind-sculpted snow: stretched along the fall line, two octaves.
@@ -1118,7 +1138,7 @@ export function makeSnowMaterial(track = false, street = false, low = false): Sh
         for (int y = -1; y <= 1; y++) {
           for (int x = -1; x <= 1; x++) {
             vec2 g = vec2(float(x), float(y));
-            vec2 o = vec2(hash13(vec3(i + g, 3.1)), hash13(vec3(i + g, 7.7))) * 0.85 + 0.075;
+            vec2 o = hash13z2(i + g, vec2(3.1, 7.7)) * 0.85 + 0.075;
             float d = length(g + o - f);
             if (d < d1) {
               d2 = d1;
@@ -1839,7 +1859,7 @@ export function makeSnowMaterial(track = false, street = false, low = false): Sh
               vec2 bc = floor(bq);
               float bh = hash13(vec3(bc, 12.0));
               if (bh > 0.86) {
-                float br = length(fract(bq) - 0.5 - (vec2(hash13(vec3(bc, 3.0)), hash13(vec3(bc, 5.0))) - 0.5) * 0.5);
+                float br = length(fract(bq) - 0.5 - (hash13z2(bc, vec2(3.0, 5.0)) - 0.5) * 0.5);
                 float bs = 0.09 + 0.1 * (bh - 0.86) / 0.14;
                 col = mix(col, mix(uSnowShade, uSnowLit, 0.8), (1.0 - smoothstep(bs * 0.7, bs + footprint * 2.6, br)) * 0.5 * lakeK * (1.0 - smoothstep(7.0, 22.0, dist)));
               }
@@ -1939,7 +1959,7 @@ export function makeSnowMaterial(track = false, street = false, low = false): Sh
               vec2 bc = floor(bq);
               float bh = hash13(vec3(bc, 21.0));
               if (bh > 0.88) {
-                float br = length(fract(bq) - 0.5 - (vec2(hash13(vec3(bc, 4.0)), hash13(vec3(bc, 6.0))) - 0.5) * 0.5);
+                float br = length(fract(bq) - 0.5 - (hash13z2(bc, vec2(4.0, 6.0)) - 0.5) * 0.5);
                 float bs = 0.08 + 0.1 * (bh - 0.88) / 0.12;
                 col = mix(col, mix(uSnowShade, uSnowLit, 0.85), (1.0 - smoothstep(bs * 0.7, bs + footprint * 2.4, br)) * 0.4 * (1.0 - tSlush) * (1.0 - smoothstep(8.0, 22.0, dist)));
               }
@@ -2011,7 +2031,7 @@ export function makeSnowMaterial(track = false, street = false, low = false): Sh
           // night's glitter is dense already and more read as noise.)
           float gather = toSun * uRelief.w * dayK;
           if (h > 0.5 - 0.12 * nightK - 0.1 * nearG - 0.14 * gather) {
-            vec2 pt = cell + 0.18 + 0.64 * vec2(hash13(vec3(cell, 1.7)), hash13(vec3(cell, 9.2)));
+            vec2 pt = cell + 0.18 + 0.64 * hash13z2(cell, vec2(1.7, 9.2));
             vec2 o = (gp - pt) / 2.4;
             float rad = 0.008 + 0.004 * nearG + dist * 0.0021;
             // The z offset is foreshortened at grazing angles: undo it, so the glint stays round.
@@ -2028,7 +2048,7 @@ export function makeSnowMaterial(track = false, street = false, low = false): Sh
               // third critic as a four-point star stuck on the ice.)
               rays *= 1.0 - tIn;
             #endif
-            vec2 ftilt = (vec2(hash13(vec3(cell, 2.3)), hash13(vec3(cell, 6.1))) - 0.5) * 2.2;
+            vec2 ftilt = (hash13z2(cell, vec2(2.3, 6.1)) - 0.5) * 2.2;
             float fm = facetMirror(n, ftilt, v);
             float on = smoothstep(0.94 - 0.1 * nightK - 0.03 * gather, 0.985 - 0.06 * nightK - 0.015 * gather, fm);
             // A powder crystal flashes harder than a packed or glazed one; each its own strength.
@@ -2046,12 +2066,12 @@ export function makeSnowMaterial(track = false, street = false, low = false): Sh
           float mh = hash13(vec3(mc, 21.0));
           float mSun = smoothstep(0.3, 0.95, dot(normalize(vWorldPos.xz - cameraPosition.xz + vec2(0.0001, 0.0)), normalize(uSunDir.xz + vec2(0.0001, 0.0))));
           if (mh > 0.5 - 0.1 * mSun) {
-            vec2 mpt = mc + 0.2 + 0.6 * vec2(hash13(vec3(mc, 4.1)), hash13(vec3(mc, 6.6)));
+            vec2 mpt = mc + 0.2 + 0.6 * hash13z2(mc, vec2(4.1, 6.6));
             vec2 mo = (mp - mpt) / 7.0;
             // One pixel either way on screen, whatever the foreshortening (each axis by its own footprint).
             vec2 mq = mo / max(vec2(fwx, fwz) * 1.1, vec2(0.002));
             // (Round 8: a facet too, so the fine glitter turns with the view as the star glints do.)
-            float mon = smoothstep(0.93, 0.98, facetMirror(n, (vec2(hash13(vec3(mc, 1.9)), hash13(vec3(mc, 3.3))) - 0.5) * 2.2, v));
+            float mon = smoothstep(0.93, 0.98, facetMirror(n, (hash13z2(mc, vec2(1.9, 3.3)) - 0.5) * 2.2, v));
             vec3 prism = mix(vec3(1.0), 0.5 + 0.5 * cos(6.2831 * (mh * 7.0 + vec3(0.0, 0.33, 0.67))), 0.1);
             col += mix(uSunColor, vec3(1.0), 0.3) * prism * smoothstep(1.0, 0.25, length(mq)) * mon * (1.0 - smoothstep(12.0, 22.0, dist)) * (1.0 + 0.8 * mSun) * smoothstep(0.0, 0.35, ndl) * mix(shadowR, 1.0, 0.3) * 1.8 * uSparkle;
           }

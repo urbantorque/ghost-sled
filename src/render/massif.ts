@@ -920,6 +920,8 @@ export class Massif {
     const sy = ((seed * 0.4142135) % 1) * 40 - 20;
     this.mat = new ShaderMaterial({
       side: DoubleSide,
+      // (Round 10, the smooth2 lane: its share of a cold compile's time, for the title's wait: world.ts warmProgress.)
+      userData: { compileCost: 1.5 },
       uniforms: {
         ...sea,
         uTime: shared.uTime,

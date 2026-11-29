@@ -27,6 +27,8 @@ export class Sky {
     this.domeMat = new ShaderMaterial({
       side: BackSide,
       depthWrite: false,
+      // (Round 10, the smooth2 lane: its share of a cold compile's time, for the title's wait: world.ts warmProgress.)
+      userData: { compileCost: 2 },
       uniforms: {
         uZenith: { value: new Color() },
         uHorizon: { value: new Color() },
@@ -170,6 +172,15 @@ export class Sky {
           p += dot(p, p + 45.32);
           return fract(p.x * p.y);
         }
+        // Round 10 (the smooth2 lane): hash2 at four points (x[k], y[k]) side by side, its own steps on each lane of a
+        // vec4. The same values to a rounding; the D3D compiler inlines every noise the sky draws (each eight hashes),
+        // and with them a quarter of the instructions the sky compiles sooner (notes/r10-smooth2.md).
+        vec4 hash2x4(vec4 x, vec4 y) {
+          vec4 qx = fract(x * 123.34);
+          vec4 qy = fract(y * 456.21);
+          vec4 d = qx * (qx + 45.32) + qy * (qy + 45.32);
+          return fract((qx + d) * (qy + d));
+        }
         // Zenith to horizon through a mid colour, interpolated in a perceptual (square-root) space so a
         // dark zenith reads as dark instead of being swamped by a bright horizon in linear light.
         vec3 gradient(float h) {
@@ -189,16 +200,20 @@ export class Sky {
           vec2 i = floor(p);
           vec2 f = fract(p);
           vec2 u = f * f * f * (f * (f * 6.0 - 15.0) + 10.0);
-          vec2 ga = vec2(hash2(i), hash2(i + 17.31)) * 2.0 - 1.0;
-          vec2 gb = vec2(hash2(i + vec2(1.0, 0.0)), hash2(i + vec2(18.31, 17.31))) * 2.0 - 1.0;
-          vec2 gc = vec2(hash2(i + vec2(0.0, 1.0)), hash2(i + vec2(17.31, 18.31))) * 2.0 - 1.0;
-          vec2 gd = vec2(hash2(i + vec2(1.0, 1.0)), hash2(i + 18.31)) * 2.0 - 1.0;
+          // (Each corner's gradient is the hash at the corner and at the corner + 17.31: the four corners' x parts in one
+          // hash2x4 and their y parts in another.)
+          vec4 hx = hash2x4(i.x + vec4(0.0, 1.0, 0.0, 1.0), i.y + vec4(0.0, 0.0, 1.0, 1.0)) * 2.0 - 1.0;
+          vec4 hy = hash2x4(i.x + vec4(17.31, 18.31, 17.31, 18.31), i.y + vec4(17.31, 17.31, 18.31, 18.31)) * 2.0 - 1.0;
+          vec2 ga = vec2(hx.x, hy.x);
+          vec2 gb = vec2(hx.y, hy.y);
+          vec2 gc = vec2(hx.z, hy.z);
+          vec2 gd = vec2(hx.w, hy.w);
           float n = mix(mix(dot(ga, f), dot(gb, f - vec2(1.0, 0.0)), u.x), mix(dot(gc, f - vec2(0.0, 1.0)), dot(gd, f - vec2(1.0, 1.0)), u.x), u.y);
           return clamp(0.5 + n, 0.0, 1.0);
         }
         // The same gradient noise wrapped every period cells along x, so clouds laid round the sky by
-        // azimuth close up behind the lens without a seam (the results hero shot turns right round).
-        vec2 pgrad(vec2 c) { return vec2(hash2(c), hash2(c + 17.31)) * 2.0 - 1.0; }
+        // azimuth close up behind the lens without a seam (the results hero shot turns right round). A corner c's
+        // gradient is (hash2(c), hash2(c + 17.31)) * 2 - 1.
         float pnoise(vec2 p, float period) {
           vec2 i = floor(p);
           vec2 f = fract(p);
@@ -207,10 +222,15 @@ export class Sky {
           // and hash a different corner, which tore the clouds with vertical seams.
           float x0 = i.x >= period - 0.5 ? i.x - period : i.x;
           float x1 = i.x + 1.0 >= period - 0.5 ? i.x + 1.0 - period : i.x + 1.0;
-          float a = dot(pgrad(vec2(x0, i.y)), f);
-          float b = dot(pgrad(vec2(x1, i.y)), f - vec2(1.0, 0.0));
-          float c = dot(pgrad(vec2(x0, i.y + 1.0)), f - vec2(0.0, 1.0));
-          float d = dot(pgrad(vec2(x1, i.y + 1.0)), f - vec2(1.0, 1.0));
+          // (The four corners' gradients: their x parts in one hash2x4 and their y parts, at the corner + 17.31, in another.)
+          vec4 cx = vec4(x0, x1, x0, x1);
+          vec4 cy = vec4(i.y, i.y, i.y + 1.0, i.y + 1.0);
+          vec4 hx = hash2x4(cx, cy) * 2.0 - 1.0;
+          vec4 hy = hash2x4(cx + 17.31, cy + 17.31) * 2.0 - 1.0;
+          float a = dot(vec2(hx.x, hy.x), f);
+          float b = dot(vec2(hx.y, hy.y), f - vec2(1.0, 0.0));
+          float c = dot(vec2(hx.z, hy.z), f - vec2(0.0, 1.0));
+          float d = dot(vec2(hx.w, hy.w), f - vec2(1.0, 1.0));
           return clamp(0.5 + mix(mix(a, b, u.x), mix(c, d, u.x), u.y), 0.0, 1.0);
         }
         // Painted shading: light stepped into three flat values with short soft transitions (gouache,

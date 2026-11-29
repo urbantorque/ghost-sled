@@ -210,6 +210,8 @@ export class App {
   private tiers: TierController;
   /** Round 10 (the smooth lane): the drawing buffer's scale, holding the frame time inside the tier (quality.ts). */
   private readonly scaler = new ResolutionScaler();
+  /** Round 10 (the smooth2 lane): the app's clock when the title last asked the world to preheat (world.preheat). */
+  private preheatAt = 0;
   private phase: Phase = 'boot';
   private run: Run | null = null;
   private loop: FixedLoop | null = null;
@@ -458,6 +460,8 @@ export class App {
       onSelectMountain: (id) => this.selectMountain(id),
       // (Round 10: the travel veil holds while the new mountain compiles behind it, world.warm.)
       whenWorldReady: () => this.world.whenWarm(),
+      // (Round 10, the smooth2 lane: the compile behind the veil and how far through it is, for the title's wait.)
+      worldWarm: () => ({ warming: this.world.warming, share: this.world.warmProgress() }),
       onDaily: () => this.selectMountain('daily'),
       onCup: () => this.selectMountain('cup'),
       // (The trials lane: the Cup's card's two halves under Ride, the week's Cup or its Trial.)
@@ -3968,6 +3972,12 @@ export class App {
     if (!this.world.warming) {
       this.tiers.frame(dt);
       this.scaler.frame(dt, this.tiers.lastWork);
+    }
+    // (Round 10, the smooth2 lane: on the title, the snow of the open mountains that have their own compiles in the
+    // background, so a switch to the Old Run or Gablefall finds it done: world.preheat.)
+    if (this.phase === 'title' && !this.world.warming && this.time - this.preheatAt > 2) {
+      this.preheatAt = this.time;
+      this.world.preheat(MOUNTAINS.filter((m) => this.isOpen(m)).map((m) => m.id));
     }
     this.frameTimes.push(dt * 1000);
     if (this.frameTimes.length > 300) this.frameTimes.shift();
