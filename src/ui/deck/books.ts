@@ -215,7 +215,9 @@ function prizeLowerWords(p: Prize, r: Reach): string | null {
       return tb('books.prize.gifts', { n: Number(/\d+/.exec(n)?.[0] ?? 0) });
     case 'legs': {
       if (!r.longNight) return null;
-      const legs = Number(/(\d+) legs/.exec(n)?.[1] ?? 0);
+      // (Round 10, wave B: the figure is joined to "legs" by a non-breaking space since deck2; read across either, or
+      // every page of legs said "every leg of the Long Night".)
+      const legs = Number(/(\d+)[\s\u00a0]+legs/.exec(n)?.[1] ?? 0);
       return legs > 0 ? tb('books.prize.legs', { n: legs }) : tb('books.prize.allLegs');
     }
     case 'open':
