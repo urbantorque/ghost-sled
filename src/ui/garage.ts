@@ -4,6 +4,7 @@ import { icon } from './icons';
 import { b9 } from './kit9';
 import { curly } from './words';
 import { tg } from './deck/garage';
+import { ROW_LENGTH } from '../game/lanterns';
 import type { GarageAct, GarageItemView, GarageShelfKey, GarageSledView, GarageView, GaragePieceShelf } from './garageview';
 
 // Round 9, the shop lane (G1): the garage's UI, over the place (render/garagescene.ts). Loaded on demand with the
@@ -389,7 +390,7 @@ export class GarageUI {
     const towns = v.lanterns;
     this.card.replaceChildren(...kids(
       h('h3', 'gs-gar-name', tg('garage.towns.head')),
-      h('p', 'gs-gar-blurb', tg('garage.towns.line')),
+      h('p', 'gs-gar-blurb', tg('garage.towns.line', { n: ROW_LENGTH })),
       towns.length
         ? h(
             'ul',

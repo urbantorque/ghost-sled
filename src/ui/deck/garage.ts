@@ -123,7 +123,8 @@ export const GARAGE = {
   'garage.from.kept': 'No longer sold. It stays yours.',
   // ---- the town lanterns (the Lantern Row)
   'garage.towns.head': 'Town Lamps',
-  'garage.towns.line': 'Light a lamp in each town with gifts. It hangs over the finish.',
+  // (Round 10, wave B, the fifth reader round: "a lamp in each town" beside "0 of 8 lamps lit" read as one lamp or eight?)
+  'garage.towns.line': 'Each town has {n} lamps to light with gifts. Lit ones hang over its finish.',
   'garage.towns.light': 'Light: {n} gifts',
   'garage.towns.next': 'Next: ',
   'garage.towns.all': 'All lit',

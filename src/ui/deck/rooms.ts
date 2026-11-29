@@ -133,8 +133,10 @@ export const ROOMS = {
   'rooms.twelve.bust.locked': '{name}, {mountain}: their mountain is locked',
   'rooms.twelve.bust.open': '{name}, {mountain}: waiting',
   'rooms.twelve.howCrowned': 'You beat every one of them, then all of them at once.',
-  'rooms.twelve.how': 'Beat each rider on their own mountain, one at a time.',
-  'rooms.twelve.howHook': 'Beat each rider on their own mountain, one at a time. {hook}.',
+  // (Round 10, wave B, the fifth reader round: the order read wrong in four rounds running, a locked rider at the top and
+  // the next one second. The list is gentlest first, and a rider waits while their mountain is locked.)
+  'rooms.twelve.how': 'Beat each rider on their own mountain, from the top. A locked rider waits for their mountain.',
+  'rooms.twelve.howHook': 'Beat each rider on their own mountain, from the top. A locked rider waits for their mountain. {hook}.',
   'rooms.twelve.time': '{time} on {mountain}',
   'rooms.twelve.beaten': 'Beaten',
   'rooms.twelve.locked': 'Locked',
