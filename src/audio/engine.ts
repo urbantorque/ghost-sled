@@ -4,15 +4,14 @@ import type { SimEvent } from '../sim/sim';
 import type { Beat } from '../game/beats';
 import { RUN_FLOOR } from '../game/intensity';
 import { START_TICKS } from '../game/race';
-import { Core } from './core';
+import type { Core } from './core';
 import type { Course } from '../sim/course';
 import { planMoments } from '../sim/moments';
-import { ChoirTracker, type Mark, type ResultsCue, type ResultsShow, type RevealCue, buildLift, climaxK, floorDrive, grooveLift, marksOf, markWindow, openUp, resultsCues, revealCues, stageIndex } from './cues';
+import { ChoirTracker, type Mark, type ResultsCue, type ResultsShow, type RevealCue, bankRoll, buildLift, climaxK, floorDrive, grooveLift, marksOf, markWindow, openUp, resultsCues, revealCues, stageIndex } from './cues';
 import type { Force } from './music';
 import { Listener, type ListenSources, newView } from './listen';
 import { MOTIFS } from './motifs';
 import type { Scene } from './music';
-import { bankLandDelay } from './sfx';
 import type { SledSoundId } from './sledsounds';
 import type { StemManifest } from './stemform';
 import { StemStore } from './stemstore';
@@ -256,6 +255,86 @@ interface CpuMeter {
   depth: number;
 }
 
+/** The engine's heavy half (core.ts and all it brings: the synth graph, the music, the effects, the ambience and the
+ *  soundscape), a chunk of its own since round 10 (the load lane, P2): fetched once the title is up (later.ts), or at
+ *  once by a gesture that comes first. One for the page: every engine builds its Core from it. */
+let coreMod: typeof import('./core') | null = null;
+let coreAsk: Promise<void> | null = null;
+
+/** Fetches the engine's heavy half, once (again after a failed fetch). */
+export function loadAudioCore(): Promise<void> {
+  return (coreAsk ??= import('./core').then(
+    (m) => {
+      coreMod = m;
+    },
+    () => {
+      coreAsk = null;
+    },
+  ));
+}
+
+/** The rate the first tap's context is guessed to run at: most devices' output runs at 48 kHz. At another rate that
+ *  tap's Core makes its own samples, as every Core did before round 10. */
+const SAMPLE_RATE_GUESS = 48000;
+/** The Core's samples (core.ts Samples), made in the idle time before the first tap, and the steps still to make. */
+let samples: import('./core').Samples | null = null;
+let pending: Generator<void, import('./core').Samples> | null = null;
+let samplesAsk: Promise<void> | null = null;
+
+type IdleCb = (d?: { timeRemaining(): number }) => void;
+function onIdle(f: IdleCb): void {
+  const w = globalThis as unknown as { requestIdleCallback?: (cb: IdleCb, o?: { timeout: number }) => number };
+  if (typeof w.requestIdleCallback === 'function') w.requestIdleCallback(f, { timeout: 1000 });
+  else setTimeout(() => f(), 30);
+}
+
+/** Round 10, the load lane: the heavy half fetched, then the Core's samples made a few milliseconds at a time in the
+ *  idle time, so the first tap only makes the context and its nodes and copies the samples in. Resolves when done. */
+export function prepareAudio(): Promise<void> {
+  return (samplesAsk ??= loadAudioCore().then(
+    () =>
+      new Promise<void>((resolve) => {
+        if (!coreMod || samples) return resolve();
+        pending = coreMod.sampleSteps(SAMPLE_RATE_GUESS);
+        const step: IdleCb = (d) => {
+          const g = pending;
+          if (!g) return resolve();
+          try {
+            let r = g.next();
+            while (!r.done && d && d.timeRemaining() > 4) r = g.next();
+            if (!r.done) return onIdle(step);
+            samples = r.value;
+          } catch {
+            // (Made on the tap instead, as before.)
+          }
+          pending = null;
+          resolve();
+        };
+        onIdle(step);
+      }),
+  ));
+}
+
+/** The samples for a context at this rate, the rest of their steps made now if a tap came first; given once (the
+ *  buffers keep their own copies). */
+function takeSamples(sr: number): import('./core').Samples | null {
+  if (sr !== SAMPLE_RATE_GUESS) return null;
+  if (!samples && pending) {
+    try {
+      for (let r = pending.next(); ; r = pending.next()) if (r.done) {
+        samples = r.value;
+        break;
+      }
+    } catch {
+      samples = null;
+    }
+    pending = null;
+  }
+  const out = samples;
+  samples = null;
+  return out;
+}
+
 export class AudioEngine {
   private ctx: AudioContext | null = null;
   private core: Core | null = null;
@@ -264,6 +343,8 @@ export class AudioEngine {
   private primed = false;
   /** The context has been seen running at least once. */
   private started = false;
+  /** A gesture has come (unlock): until one has, no context made early is let run (earlyContext). */
+  private gestured = false;
   private warned = false;
   private readonly mutes = new Set<MuteReason>();
   private volumes = { master: 1, music: 1, sfx: 1 };
@@ -380,6 +461,7 @@ export class AudioEngine {
 
   /** Call inside a user gesture (pointerdown / keydown / touchend). Creates or resumes the AudioContext. Safe to call repeatedly (also re-resumes after iOS interruptions). */
   unlock(): void {
+    this.gestured = true;
     if (this.disposed || this.unavailable) return;
     try {
       if (!this.ctx && !this.create()) return;
@@ -1167,7 +1249,8 @@ export class AudioEngine {
         if (b.points >= 1500) {
           amt = 0.08;
           // On the figure's landing (the slam), not as the roll starts.
-          at = now + bankLandDelay(b);
+          // (sfx.ts bankLandDelay, read from cues.ts: the effects stay in the engine's own chunk, core.ts.)
+          at = now + bankRoll(b).land;
         }
         break;
       case 'km':
@@ -1221,34 +1304,87 @@ export class AudioEngine {
 
   // ---------------------------------------------------------------- internals
 
-  private create(): boolean {
+  /** A new AudioContext, or null (and the engine marked unavailable) where there is none to make. */
+  private newContext(): AudioContext | null {
     const g = globalThis as unknown as { AudioContext?: AudioContextCtor; webkitAudioContext?: AudioContextCtor };
     const Ctor = g.AudioContext ?? g.webkitAudioContext;
     if (!Ctor) {
       this.unavailable = true;
-      return false;
+      return null;
     }
-    let ctx: AudioContext;
     try {
-      ctx = new Ctor({ latencyHint: 'interactive' });
+      return new Ctor({ latencyHint: 'interactive' });
     } catch {
       try {
-        ctx = new Ctor();
+        return new Ctor();
       } catch {
         this.unavailable = true;
-        return false;
+        return null;
       }
     }
+  }
+
+  /**
+   * Round 10, the load lane: the context and the Core made in the idle time before the first tap, once the samples
+   * are (prepareAudio), so the tap only resumes the context (unlock). Making a context opens the audio device: 40 to
+   * 490 ms on the first tap on this laptop, which is what that tap cost. A browser makes a context made before a
+   * gesture suspended (Chrome says so in its console, as a warning); one that would let it run (autoplay allowed) has
+   * it suspended here until the tap, so nothing sounds before one, as before. A tap that comes first makes it, as
+   * every tap did before.
+   */
+  /** Round 10, the load lane: the heavy half, its samples, then the context and the Core, all in the idle time once the
+   *  title is up (the app queues it, later.ts), so a tap only resumes the context. */
+  prepare(): Promise<void> {
+    return prepareAudio().then(() => this.earlyContext());
+  }
+
+  private earlyContext(): Promise<void> {
+    if (this.ctx || this.disposed || this.unavailable || this.gestured) return Promise.resolve();
+    const ctx = this.newContext();
+    if (!ctx) return Promise.resolve();
+    this.ctx = ctx;
+    this.store?.setRate(ctx.sampleRate);
+    const held = ctx.state === 'running' && !this.gestured ? Promise.resolve(ctx.suspend()).catch(() => undefined) : Promise.resolve();
+    return held.then(
+      () =>
+        new Promise<void>((done) =>
+          onIdle(() => {
+            if (!this.disposed && this.ctx === ctx) void loadAudioCore().then(() => this.ctx === ctx && !this.core && !this.disposed && this.buildCore());
+            done();
+          }),
+        ),
+    );
+  }
+
+  private create(): boolean {
+    const ctx = this.newContext();
+    if (!ctx) return false;
+    this.ctx = ctx;
+    this.store?.setRate(ctx.sampleRate);
+    // (Round 10, the load lane: the heavy half is a chunk of its own, core.ts; a gesture before it lands makes the
+    // context, and the Core is built into it the moment it does, buildCore.)
+    if (coreMod) return this.buildCore();
+    // (A tap that comes before it: the Core is built in the next idle moment once the chunk is in, so the run that tap
+    // starts is not held up by it.)
+    void loadAudioCore().then(() => onIdle(() => this.ctx && !this.core && !this.disposed && this.buildCore()));
+    return true;
+  }
+
+  /** The Core into the context made: everything a sound plays through, set to what the game has asked for so far. */
+  private buildCore(): boolean {
+    const ctx = this.ctx;
+    const mod = coreMod;
+    if (!ctx || !mod || this.core) return !!this.core;
     let core: Core;
     try {
-      core = new Core(ctx);
+      core = new mod.Core(ctx, takeSamples(ctx.sampleRate));
     } catch (err) {
       this.warn(err);
       quiet(ctx.close());
+      this.ctx = null;
       this.unavailable = true;
       return false;
     }
-    this.ctx = ctx;
     this.core = core;
     if (this.store) {
       this.store.setRate(ctx.sampleRate);
@@ -1380,8 +1516,9 @@ export class AudioEngine {
         // coming, and a parked clock would stack them all on its first block.)
         if (parked && this.started) this.unmuteUntil = clockMs() + RESUME_GRACE_MS;
         // Unconditional: a suspend() requested a moment ago can still report 'running' until it
-        // settles, and resume() queued after it wins. On a running context it is a no-op.
-        quiet(ctx.resume());
+        // settles, and resume() queued after it wins. On a running context it is a no-op. (Round 10: never
+        // before the first gesture, so a context made early stays silent until one, earlyContext.)
+        if (this.gestured) quiet(ctx.resume());
       }
     } catch (err) {
       this.warn(err);

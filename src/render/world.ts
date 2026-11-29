@@ -57,7 +57,8 @@ import { planShots } from '../game/shots';
 import { SpeedPosts } from './speedposts';
 import { SpiritFx } from './spirit';
 import { MarqueeWorld } from './marqueeworld';
-import { LanternWorld } from './lanternworld';
+import type { LanternWorld } from './lanternworld';
+import { type Reach as CanalReach, canalClearings, canalReaches } from './lanternplan';
 import type { OldRunWorld } from './oldrunworld';
 import { isOldRun, oldrunClearings } from './oldrunplan';
 import type { GullhavenWorld } from './gullhavenworld';
@@ -268,8 +269,14 @@ export class World {
   /** The set pieces' own world: race machines, lantern gates, a falling span (round 6). */
   private readonly marquee: MarqueeWorld;
   /** Lanternfall's own world: the cloud sea, the valley of lanterns, its lamps and set pieces (round 7, the
-   *  lanternworld lane). Empty on every other mountain. */
-  private readonly lantern: LanternWorld;
+   *  lanternworld lane). Round 10, the load lane: loaded on demand the first time its course is drawn, into its own root,
+   *  as round 9's three are (nothing of it is in the first download); null until then. Its canal's reaches, which the
+   *  forest keeps clear, are laid from the course alone (lanternplan.ts) and kept for the course and the tier here. */
+  private lantern: LanternWorld | null = null;
+  private lanternLoading = false;
+  private readonly lanternRoot = new Object3D();
+  private lanternPx = 0;
+  private canal: CanalReach[] | null = null;
   /** Round 9: the Old Run's own world (oldrunworld.ts: the hotel and start house, the parapet and its iron lamps, the
    *  timing house, the lake), loaded on demand the first time its course is drawn, into its own root. Null until then
    *  and on every other mountain. */
@@ -519,15 +526,12 @@ export class World {
     this.marquee = new MarqueeWorld(this.particles);
     this.marquee.setCourse(this.course);
     // (Round 7, the lanternworld lane.)
-    this.lantern = new LanternWorld(this.particles);
-    this.lantern.kept = (x, z) => this.setPieces.keeps(x, z);
-    this.lantern.setDetail(quality.detail);
-    this.lantern.setCourse(this.course);
+    this.syncLantern();
     this.row.setDetail(quality.detail);
     this.row.setCourse(this.course);
     this.props.siteClearings = (z0, z1, out) => {
       this.overlooks.clearings(z0, z1, out);
-      this.lantern.clearings(z0, z1, out);
+      canalClearings((this.canal ??= canalReaches(this.course, this.quality.detail, (x, z) => this.setPieces.keeps(x, z))), z0, z1, out);
       // (The Old Run's hotel and timing house, known before its world has loaded: oldrunplan.ts.)
       oldrunClearings(this.course, z0, z1, out);
       // (Gullhaven's sea cliff and moor, its world's alone: gullhavenplan.ts.)
@@ -543,7 +547,7 @@ export class World {
     this.scene.add(
       this.spirit.root,
       this.marquee.root,
-      this.lantern.root,
+      this.lanternRoot,
       this.oldrunRoot,
       this.gullhavenRoot,
       this.gablefallRoot,
@@ -731,7 +735,8 @@ export class World {
     const px = h * pr;
     this.particles.setQuality(this.quality.particleBudget, px);
     this.spirit.setViewport(w * pr, px);
-    this.lantern.setViewport(px);
+    this.lanternPx = px;
+    this.lantern?.setViewport(px);
     // (The charm gates hold their medallions to a size the eye sees: CSS pixels, whatever the tier renders at.)
     this.charmGates.setViewport(h);
     this.weather.setScale(px);
@@ -772,7 +777,8 @@ export class World {
     this.post.shaftTaps = q.detail === 'high' ? 14 : 8;
     this.sky.setDetail(q.detail);
     this.poster.setTier(q.detail === 'low');
-    this.lantern.setDetail(q.detail);
+    this.canal = null;
+    this.lantern?.setDetail(q.detail);
     this.oldrun?.setDetail(q.detail);
     this.gullhaven?.setDetail(q.detail);
     this.gablefall?.setDetail(q.detail);
@@ -818,7 +824,8 @@ export class World {
     // massif's own default bearing", which the eruption cannot know, so it keeps its own then).
     if (this.palette.massif.heroAz) this.marquee.setConeBearing(this.palette.massif.heroAz);
     this.setPieces.setCourse(c, this.palette, this.mood);
-    this.lantern.setCourse(c);
+    this.canal = null;
+    this.syncLantern();
     this.syncOldRun();
     this.syncGullhaven();
     this.syncGablefall();
@@ -922,6 +929,26 @@ export class World {
     const mood = this.mood;
     this.mood = -1 as Mood;
     this.setMood(mood);
+  }
+
+  /** Round 10, the load lane: Lanternfall's world, loaded the first time its course is drawn (nothing of it is in the
+   *  first download), and handed every course after (it empties itself on any other mountain), as the Old Run's is. */
+  private syncLantern(): void {
+    if (this.lantern) {
+      this.lantern.setCourse(this.course);
+      return;
+    }
+    if (this.lanternLoading || this.course.biome !== 'lantern') return;
+    this.lanternLoading = true;
+    void import('./lanternworld').then((m) => {
+      const w = new m.LanternWorld(this.particles);
+      w.kept = (x, z) => this.setPieces.keeps(x, z);
+      w.setDetail(this.quality.detail);
+      w.setViewport(this.lanternPx);
+      w.setCourse(this.course);
+      this.lanternRoot.add(w.root);
+      this.lantern = w;
+    });
   }
 
   /** Round 9: the Old Run's world, loaded the first time its course is drawn (nothing of it is in the first
@@ -1126,6 +1153,13 @@ export class World {
   /** The sled shop's previews (src/render/portrait.ts): the real sled mesh, with the rider seated
    *  for the large preview, drawn once by this renderer through a small offscreen scene in the toon
    *  lighting, as an image URL. Null when it cannot draw (a lost context). Loaded on first use. */
+  /** Round 10, the load lane: what only a run draws and the first script leaves out (the set pieces' verbs and the
+   *  legends, marqueeworld.ts loadWorlds), fetched once; resolves true once it is in. The app asks for it once the title
+   *  is up, and a Ride waits for it. */
+  loadRunWorlds(): Promise<boolean> {
+    return this.marquee.loadWorlds();
+  }
+
   sledPortrait(id: number, seated: boolean, look?: import('./portrait').PortraitLook): Promise<string | null> {
     return import('./portrait').then((m) => m.sledPortrait(this.renderer, id, seated, look));
   }
@@ -1178,7 +1212,7 @@ export class World {
     this.moments.reset();
     this.spirit.reset();
     this.marquee.reset();
-    this.lantern.reset();
+    this.lantern?.reset();
     this.oldrun?.reset();
     this.gullhaven?.reset();
     this.gablefall?.reset();
@@ -1287,7 +1321,7 @@ export class World {
     this.marquee.stage(this.quality.detail === 'low' ? 0 : this.quality.detail === 'medium' ? 1 : this.quality.detail === 'high' ? 2 : 3, feel.reduced || reduced(), this.spirit.fireworks, this.spirit.breaks);
     this.marquee.leading = v.lead !== false;
     this.marquee.update(dt, v.time, v.mode, s, v.sim, this.quality.detail === 'low');
-    this.lantern.update(dt, v.time, v.mode, s, v.sim, this.cam.camera, this.palette);
+    this.lantern?.update(dt, v.time, v.mode, s, v.sim, this.cam.camera, this.palette);
     this.oldrun?.update(dt, v.time, v.mode, s, v.sim, this.cam.camera);
     this.gullhaven?.update(dt, v.time, v.mode, s, v.sim, this.cam.camera, this.palette);
     this.gablefall?.update(dt, v.time, v.mode, s, v.sim, this.cam.camera, this.palette);
@@ -1299,7 +1333,7 @@ export class World {
     if (v.mode === 'run') this.moments.beats(beats, s);
     this.spirit.beats(beats);
     if (v.mode === 'run') this.marquee.beats(beats, s);
-    if (v.mode === 'run') this.lantern.beats(beats, s);
+    if (v.mode === 'run') this.lantern?.beats(beats, s);
     if (v.mode === 'run') this.oldrun?.beats(beats, s);
     if (v.mode === 'run') this.gullhaven?.beats(beats, s);
     if (v.mode === 'run') this.gablefall?.beats(beats, s);
@@ -1521,7 +1555,7 @@ export class World {
     const drifting = v.mode === 'run' && s.drifting;
     // The legend in reach (the four mountains' from the marquee's world, Lanternfall's from its own): the
     // chase looks a little toward it.
-    const legend = v.mode === 'run' ? (this.marquee.legendShot() ?? this.lantern.legendShot() ?? this.showdownLook(v, dt)) : null;
+    const legend = v.mode === 'run' ? (this.marquee.legendShot() ?? this.lantern?.legendShot() ?? this.showdownLook(v, dt)) : null;
     // Round 8 (speed): Spirit Flow (spiritflow.ts) off the sim's eased flow and its level events, with the rider's
     // scarf as it now stands; its breath goes to the lens, its colour to the composite, its lift to the ghosts.
     const flowing = v.mode === 'run' && riding && showRider;

@@ -6,7 +6,7 @@ import { FW_PAIRS, type ShellKind } from './fireworks';
 import { seg } from './landmarkKit';
 import { pushLocalLight } from './lights';
 import { DECAL_LINE, GLOW_SOFT, GLOW_STAR, type MomentKit, type Pool, type StageCtx } from './momentkit';
-import { lanternGeo } from './verbworld';
+import { lanternGeo } from './lanterngeo';
 
 // Round 7 (the momentsworld lane): the last stage's picture, built to peak at the line. From the last leap's
 // lip (moments.ts climaxOf: where the music takes its breath) to the finish, strings of lanterns over the

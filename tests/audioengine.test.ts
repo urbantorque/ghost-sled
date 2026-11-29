@@ -1,5 +1,5 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { AudioEngine } from '../src/audio/engine';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { AudioEngine, loadAudioCore } from '../src/audio/engine';
 import { fmBell } from '../src/audio/instruments';
 import type { Voice } from '../src/audio/voices';
 import type { Beat } from '../src/game/beats';
@@ -9,6 +9,10 @@ import { RESULTS_TIMING } from '../src/ui/results';
 // The engine on a stub AudioContext that keeps only the clock and the state (the graph's nodes are
 // inert): what a rewarded ad's mute, the parked context and its resume do to the UI sounds asked for
 // around them, and where a Done chime asked for at its stamp lands.
+
+// (Round 10, the load lane: the engine's heavy half is a chunk of its own; here it is in before any engine is made, so
+// unlock() builds the Core at once, as a gesture does once the title is up.)
+beforeAll(() => loadAudioCore());
 
 class Param {
   value = 0;

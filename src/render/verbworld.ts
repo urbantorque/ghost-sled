@@ -1,9 +1,10 @@
-import { type BufferGeometry, Color, CylinderGeometry, LatheGeometry, Mesh, Object3D, Quaternion, Vector2, Vector3 } from 'three';
+import { type BufferGeometry, Color, LatheGeometry, Mesh, Object3D, Quaternion, Vector2, Vector3 } from 'three';
 import type { Beat } from '../game/beats';
 import type { Course } from '../sim/course';
 import { type MomentPlay, fallZ, gateX, machineZ } from '../sim/moments';
 import { merge, part, shade } from './flora';
 import { box, quad, seg } from './landmarkKit';
+import { lanternGeo } from './lanterngeo';
 import { pushLocalLight } from './lights';
 import { cablePoint } from './marqueeworld';
 import { DECAL_CHEVRON, DECAL_LINE, DECAL_POOL, DECAL_RING, DECAL_RIPPLE, GLOW_FLAME, GLOW_RING, GLOW_SOFT, GLOW_STAR, type MomentKit, type Pool, type StageCtx } from './momentkit';
@@ -64,23 +65,6 @@ const q1 = new Quaternion();
 const q2 = new Quaternion();
 const v1 = new Vector3();
 const v2 = new Vector3();
-
-/** A paper lantern: a bulged drum, pale so the instance's colour is its light, with a dark cap, foot and tassel. */
-export function lanternGeo(sides: number): BufferGeometry {
-  // (Four bands of paper between hoops: each band its own value, palest at the waist, so the drum has
-  // ribs and a glowing belly.)
-  const bands: BufferGeometry[] = [];
-  const ys = [-0.33, -0.17, 0, 0.17, 0.33];
-  const rad = (y: number): number => 0.34 * (1 + 0.36 * (1 - Math.min(1, Math.abs(y) / 0.33) ** 2));
-  const tones = ['#D9A070', '#FFFFFF', '#FFF2DC', '#E2AC7C'];
-  for (let b = 0; b < 4; b++) {
-    const g = new CylinderGeometry(rad(ys[b + 1]), rad(ys[b]), ys[b + 1] - ys[b], sides, 1, true);
-    g.translate(0, (ys[b] + ys[b + 1]) / 2, 0);
-    bands.push(part(g, tones[b]));
-  }
-  const dark = new Color('#241C2A');
-  return merge([...bands, box(0.4, 0.09, 0.4, dark, [0, 0.37, 0]), box(0.32, 0.07, 0.32, dark, [0, -0.36, 0]), box(0.06, 0.34, 0.06, new Color('#7A2A20'), [0, -0.56, 0])]);
-}
 
 /** A temple bell, hung from its crown at the origin: a flared bronze body, a dark lip and a clapper. */
 function bellGeo(sides: number): BufferGeometry {

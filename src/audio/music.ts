@@ -1,6 +1,6 @@
 import { Mood } from '../sim/chaos';
 import type { BiomeId } from '../sim/mountains';
-import { type Kit, createKit } from './drums';
+import { type Kit, type KitSamples, createKit } from './drums';
 import { type Sec, type SectionName, LAND_MIN_STEPS, cutTo, landingStep, nextSec, sec } from './form';
 import type { Bus } from './graph';
 import { Formants, Sung, fadeSung, fmBell, formants, pad, pluck, sigh, sing } from './instruments';
@@ -1018,8 +1018,10 @@ export class Music {
     private readonly ctx: BaseAudioContext,
     private readonly pool: VoicePool,
     private readonly bus: Bus,
+    kitSamples: KitSamples | null = null,
   ) {
-    this.kit = createKit(ctx);
+    // (Round 10, the load lane: the kit from samples made before the first tap when there are some, core.ts.)
+    this.kit = createKit(ctx, kitSamples);
   }
 
   /** The drum kit, shared with the effects (the set pieces' drums). */

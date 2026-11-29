@@ -87,11 +87,9 @@ function noiseChannel(colour: NoiseColour, len: number): Float32Array {
   return out;
 }
 
-function noise(ctx: BaseAudioContext, colour: NoiseColour): AudioBuffer {
-  const len = Math.floor(ctx.sampleRate * NOISE_SECONDS);
-  const buf = ctx.createBuffer(2, len, ctx.sampleRate);
-  for (let ch = 0; ch < 2; ch++) buf.getChannelData(ch).set(noiseChannel(colour, len));
-  return buf;
+function noise(sr: number, colour: NoiseColour): Float32Array[] {
+  const len = Math.floor(sr * NOISE_SECONDS);
+  return [noiseChannel(colour, len), noiseChannel(colour, len)];
 }
 
 /**
@@ -100,8 +98,7 @@ function noise(ctx: BaseAudioContext, colour: NoiseColour): AudioBuffer {
  * first runs over the source's last samples, so the result loops as seamlessly as the source does
  * (its start continues its end, as a live filter running across the loop would).
  */
-export function highpassed(ctx: BaseAudioContext, src: AudioBuffer, f: number, q: number): AudioBuffer {
-  const sr = src.sampleRate;
+export function highpassed(src: readonly Float32Array[], sr: number, f: number, q: number): Float32Array[] {
   const w0 = (2 * Math.PI * Math.min(f, sr / 2)) / sr;
   const cw = Math.cos(w0);
   const alpha = 0.5 * Math.sin(w0) * Math.pow(10, -0.05 * q);
@@ -110,10 +107,10 @@ export function highpassed(ctx: BaseAudioContext, src: AudioBuffer, f: number, q
   const b1 = (-1 - cw) / a0;
   const a1 = (-2 * cw) / a0;
   const a2 = (1 - alpha) / a0;
-  const out = ctx.createBuffer(src.numberOfChannels, src.length, sr);
-  for (let ch = 0; ch < src.numberOfChannels; ch++) {
-    const x = src.getChannelData(ch);
-    const y = out.getChannelData(ch);
+  const out = src.map((x) => new Float32Array(x.length));
+  for (let ch = 0; ch < src.length; ch++) {
+    const x = src[ch];
+    const y = out[ch];
     const n = x.length;
     let x1 = 0;
     let x2 = 0;
@@ -141,12 +138,13 @@ export function highpassed(ctx: BaseAudioContext, src: AudioBuffer, f: number, q
   return out;
 }
 
-function grains(ctx: BaseAudioContext): AudioBuffer {
-  // A low rate is plenty for an envelope and keeps the buffer tiny.
-  const sr = 22050;
+/** The grain train's own rate: a low rate is plenty for an envelope and keeps the buffer tiny. */
+const GRAIN_SR = 22050;
+
+function grains(): Float32Array {
+  const sr = GRAIN_SR;
   const len = sr * 2;
-  const buf = ctx.createBuffer(1, len, sr);
-  const d = buf.getChannelData(0);
+  const d = new Float32Array(len);
   const att = Math.floor(0.0015 * sr);
   let t = 0;
   while (t < len) {
@@ -161,14 +159,12 @@ function grains(ctx: BaseAudioContext): AudioBuffer {
     t += Math.max(1, Math.floor((sr / 22) * (0.3 + Math.random() * 1.4)));
   }
   for (let i = 0; i < len; i++) if (d[i] > 1) d[i] = 1;
-  return buf;
+  return d;
 }
 
-function jingle(ctx: BaseAudioContext): AudioBuffer {
-  const sr = ctx.sampleRate;
+function jingle(sr: number): Float32Array {
   const len = Math.floor(sr * 0.42);
-  const buf = ctx.createBuffer(1, len, sr);
-  const d = buf.getChannelData(0);
+  const d = new Float32Array(len);
   for (let b = 0; b < 4; b++) {
     const base = 2600 + Math.random() * 1800;
     const ratios = [1, 1.47 + Math.random() * 0.1, 2.09 + Math.random() * 0.15, 2.76 + Math.random() * 0.2, 3.9 + Math.random() * 0.3];
@@ -210,17 +206,16 @@ function jingle(ctx: BaseAudioContext): AudioBuffer {
   for (let i = 0; i < len; i++) peak = Math.max(peak, Math.abs(d[i]));
   const k = peak > 0 ? 0.9 / peak : 1;
   for (let i = 0; i < len; i++) d[i] *= k;
-  return buf;
+  return d;
 }
 
-function impulse(ctx: BaseAudioContext): AudioBuffer {
-  const sr = ctx.sampleRate;
+function impulse(sr: number): Float32Array[] {
   const rt = 1.9;
   const len = Math.floor(sr * 2.05);
   const pre = Math.floor(sr * 0.012);
-  const buf = ctx.createBuffer(2, len, sr);
+  const out = [new Float32Array(len), new Float32Array(len)];
   for (let ch = 0; ch < 2; ch++) {
-    const d = buf.getChannelData(ch);
+    const d = out[ch];
     let lp = 0;
     // -60 dB at rt; the one-pole coefficient falls over time so the tail gets darker, like air.
     // Both exponentials advance by a constant factor per sample instead of a Math.exp each.
@@ -243,7 +238,7 @@ function impulse(ctx: BaseAudioContext): AudioBuffer {
       if (i < len) d[i] += (Math.random() < 0.5 ? -1 : 1) * (0.55 - k * 0.06);
     }
   }
-  return buf;
+  return out;
 }
 
 function wave(ctx: BaseAudioContext, harmonics: number, amp: (n: number) => number): PeriodicWave {
@@ -253,18 +248,71 @@ function wave(ctx: BaseAudioContext, harmonics: number, amp: (n: number) => numb
   return ctx.createPeriodicWave(real, imag);
 }
 
-export function createBank(ctx: BaseAudioContext): Bank {
-  const white = noise(ctx, 'white');
+/** The bank's samples at a rate, before any context (round 10, the load lane): what createBank puts in its buffers.
+ *  Made in the idle time before the first tap (core.ts prepareSamples), so the tap only copies them in. The noise is
+ *  new noise each time it is made, as it always was. */
+export interface BankSamples {
+  sr: number;
+  white: Float32Array[];
+  pink: Float32Array[];
+  brown: Float32Array[];
+  hatNoise: Float32Array[];
+  kickNoise: Float32Array[];
+  clickNoise: Float32Array[];
+  grains: Float32Array;
+  jingle: Float32Array;
+  impulse: Float32Array[];
+}
+
+/** The bank's samples, a part a step (each step a few milliseconds of work). */
+export function* bankSteps(sr: number): Generator<void, BankSamples> {
+  const white = noise(sr, 'white');
+  yield;
+  const pink = noise(sr, 'pink');
+  yield;
+  const brown = noise(sr, 'brown');
+  yield;
+  const hatNoise = highpassed(white, sr, 7200, 0.7);
+  yield;
+  const kickNoise = highpassed(white, sr, 2000, 0.7);
+  yield;
+  const clickNoise = highpassed(white, sr, 4000, 0.7);
+  yield;
+  const g = grains();
+  yield;
+  const j = jingle(sr);
+  yield;
+  const room = impulse(sr);
+  yield;
+  return { sr, white, pink, brown, hatNoise, kickNoise, clickNoise, grains: g, jingle: j, impulse: room };
+}
+
+function toBuffer(ctx: BaseAudioContext, chans: readonly Float32Array[], sr = ctx.sampleRate): AudioBuffer {
+  const b = ctx.createBuffer(chans.length, chans[0].length, sr);
+  chans.forEach((c, i) => b.getChannelData(i).set(c));
+  return b;
+}
+
+/** The bank in buffers on a context, from samples made beforehand at its rate if there are any (else made now). */
+export function createBank(ctx: BaseAudioContext, pre: BankSamples | null = null): Bank {
+  let s = pre && pre.sr === ctx.sampleRate ? pre : null;
+  if (!s) {
+    const g = bankSteps(ctx.sampleRate);
+    for (let r = g.next(); ; r = g.next()) if (r.done) {
+      s = r.value;
+      break;
+    }
+  }
   return {
-    white,
-    pink: noise(ctx, 'pink'),
-    brown: noise(ctx, 'brown'),
-    hatNoise: highpassed(ctx, white, 7200, 0.7),
-    kickNoise: highpassed(ctx, white, 2000, 0.7),
-    clickNoise: highpassed(ctx, white, 4000, 0.7),
-    grains: grains(ctx),
-    jingle: jingle(ctx),
-    impulse: impulse(ctx),
+    white: toBuffer(ctx, s.white),
+    pink: toBuffer(ctx, s.pink),
+    brown: toBuffer(ctx, s.brown),
+    hatNoise: toBuffer(ctx, s.hatNoise),
+    kickNoise: toBuffer(ctx, s.kickNoise),
+    clickNoise: toBuffer(ctx, s.clickNoise),
+    grains: toBuffer(ctx, [s.grains], GRAIN_SR),
+    jingle: toBuffer(ctx, [s.jingle]),
+    impulse: toBuffer(ctx, s.impulse),
     warmSaw: wave(ctx, 40, (n) => Math.exp(-(n - 1) / 11) / n),
     hollow: wave(ctx, 25, (n) => (n % 2 === 1 ? Math.exp(-(n - 1) / 9) / n : 0)),
   };

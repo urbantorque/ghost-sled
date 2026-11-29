@@ -240,24 +240,64 @@ function buf(ctx: BaseAudioContext, chans: Float32Array[]): AudioBuffer {
   return b;
 }
 
-export function createKit(ctx: BaseAudioContext): Kit {
-  const sr = ctx.sampleRate;
+/** The kit's samples at a rate, before any context (round 10, the load lane): what createKit puts in its buffers.
+ *  The kit is seeded, so these are the same samples whenever they are made; made in the idle time before the first
+ *  tap (core.ts prepareSamples), the tap only copies them in. */
+export interface KitSamples {
+  sr: number;
+  kick: Record<KickKind, Float32Array>;
+  snare: Record<SnareKind, Float32Array>;
+  hat: Float32Array;
+  open: Float32Array;
+  shaker: Float32Array;
+  crash: [Float32Array, Float32Array];
+  taiko: Float32Array;
+  boom: Float32Array;
+}
+
+/** The kit's samples, a drum a step (each step a few milliseconds of work). */
+export function* kitSteps(sr: number): Generator<void, KitSamples> {
   const crashL = crash(sr, 0);
+  yield;
   const crashR = crash(sr, 1);
+  yield;
   let m = 0;
   for (let i = 0; i < crashL.length; i++) m = Math.max(m, Math.abs(crashL[i]), Math.abs(crashR[i]));
   if (m > 0) for (let i = 0; i < crashL.length; i++) {
     crashL[i] /= m;
     crashR[i] /= m;
   }
+  yield;
+  const kicks = { tight: kick(sr, 'tight'), deep: kick(sr, 'deep'), soft: kick(sr, 'soft') };
+  yield;
+  const snares = { snare: snare(sr, 'snare'), clap: snare(sr, 'clap'), rim: snare(sr, 'rim') };
+  yield;
+  const hats = { hat: hat(sr, false), open: hat(sr, true), shaker: shaker(sr) };
+  yield;
+  const tk = taiko(sr);
+  yield;
+  return { sr, kick: kicks, snare: snares, ...hats, crash: [crashL, crashR], taiko: tk, boom: boom(sr) };
+}
+
+/** Runs a step generator to its end at once. */
+function run<T>(g: Generator<void, T>): T {
+  for (;;) {
+    const r = g.next();
+    if (r.done) return r.value;
+  }
+}
+
+/** The kit in buffers on a context, from samples made beforehand at its rate if there are any (else made now). */
+export function createKit(ctx: BaseAudioContext, pre: KitSamples | null = null): Kit {
+  const s = pre && pre.sr === ctx.sampleRate ? pre : run(kitSteps(ctx.sampleRate));
   return {
-    kick: { tight: buf(ctx, [kick(sr, 'tight')]), deep: buf(ctx, [kick(sr, 'deep')]), soft: buf(ctx, [kick(sr, 'soft')]) },
-    snare: { snare: buf(ctx, [snare(sr, 'snare')]), clap: buf(ctx, [snare(sr, 'clap')]), rim: buf(ctx, [snare(sr, 'rim')]) },
-    hat: buf(ctx, [hat(sr, false)]),
-    open: buf(ctx, [hat(sr, true)]),
-    shaker: buf(ctx, [shaker(sr)]),
-    crash: buf(ctx, [crashL, crashR]),
-    taiko: buf(ctx, [taiko(sr)]),
-    boom: buf(ctx, [boom(sr)]),
+    kick: { tight: buf(ctx, [s.kick.tight]), deep: buf(ctx, [s.kick.deep]), soft: buf(ctx, [s.kick.soft]) },
+    snare: { snare: buf(ctx, [s.snare.snare]), clap: buf(ctx, [s.snare.clap]), rim: buf(ctx, [s.snare.rim]) },
+    hat: buf(ctx, [s.hat]),
+    open: buf(ctx, [s.open]),
+    shaker: buf(ctx, [s.shaker]),
+    crash: buf(ctx, s.crash),
+    taiko: buf(ctx, [s.taiko]),
+    boom: buf(ctx, [s.boom]),
   };
 }
