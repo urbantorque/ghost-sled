@@ -32,6 +32,9 @@ async (page) => {
   // lens's sway and the field's labels stand at the same phase in both. Without it, ?autoride rides once ready.)
   if (c.at) {
     await page.addInitScript(() => {
+      // (The game's page only: on about:blank, after the shots, the clocks stay real. A page left with no real frames
+      // held the run-code call that shot it until the runner's timeout, 15 minutes a run.)
+      if (!location.search.includes('platform=')) return;
       const vc = { t: performance.now(), q: [], timers: [], id: 1 };
       window.__vcEarly = vc;
       performance.now = () => vc.t;

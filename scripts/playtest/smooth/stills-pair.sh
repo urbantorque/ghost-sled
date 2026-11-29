@@ -28,7 +28,7 @@ for tm in $LIST; do
     playwright-cli -s=$S open --config="$ROOT/.playwright/cli-headless.config.json" >/dev/null 2>&1
     playwright-cli -s=$S goto "$url" >/dev/null 2>&1
     playwright-cli -s=$S eval "window.__stillsCfg = { base: '$url', out: '$dir/', tier: '$t', m: $m, demo: 0, zs: $ZS, at: ${AT:-0} }" >/dev/null 2>&1
-    (cd "$ROOT" && timeout 900 playwright-cli -s=$S --raw run-code --filename=scripts/playtest/stills.js) > "$dir-m$m.json" 2>&1
+    (cd "$ROOT" && timeout 420 playwright-cli -s=$S --raw run-code --filename=scripts/playtest/stills.js) > "$dir-m$m.json" 2>&1
     playwright-cli -s=$S close >/dev/null 2>&1
     echo "$(date +%H:%M:%S) $side $t m$m $(ls "$dir" | grep -c "^m$m-")"
   done
