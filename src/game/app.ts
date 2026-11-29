@@ -525,7 +525,7 @@ export class App {
     // its name, the bar filling with the compile (frame), and the veil sweeps off the picture once Ride rides. No title
     // with no picture behind it.)
     this.booting = true;
-    if (this.world.warming) this.ui.titleVeil(this.mountain.id, this.mountain.name, () => {});
+    if (this.world.warming) this.ui.titleVeil(this.mountain.id, mountainName(this.mountain.id), () => {});
     // (Round 10, the load lane: what the first script leaves out comes once the first frame is up, a piece per idle
     // moment, later.ts: what a Ride needs, then the sound engine (so a tap only resumes it), the other mountains' records.)
     later(() => this.loadDirector());
