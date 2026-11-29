@@ -282,11 +282,12 @@ To follow "One system (round 9...)", and to change "nothing in the HUD is under 
   51 to 62 samples a ride; its unit 12 px now, 11.5 before), seen at 800x450 and on the phone.
 - **The hush** (the combo at half in the air, nothing new) was shot twice at every size in a mid-50 ride: the combo
   stays readable at half, and nothing else fades.
-- **The fold** (a repeat folded into the callout line, kept no longer than 1.8 s): no ride folded a line on its own in
-  the captures, so the line was said twice by the game's own callout call and shot as it folded (`moment-fold-made`,
-  the layout real, the moment made). The play bars' callout lines: at most one at a time in every ride at every size;
-  the longest a line stayed, its exit fade included, 1.4 to 2.2 s (the 2.0 to 2.2 s ones are a 1.8 s line and its
-  fade, sampled every 200 ms).
+- **The fold** (a repeat folded into the callout line, kept no longer than 1.8 s) **was not shot.** No ride folded a line
+  in any capture (eleven rides at seven sizes), and a fold made by saying one line twice through the game's own callout
+  call did not come up either (in the air the line waited under a combo's pay line; `moment-fold-made` frames show
+  none). What the play bars read: at most one callout line at a time in every ride at every size, and the longest a
+  line stayed, its exit fade included, 1.4 to 2.2 s (the 2.0 to 2.2 s ones are a 1.8 s line and its fade, sampled every
+  200 ms). The hud lane's tests hold the fold's 1.8 s.
 
 ## 10. What is still short
 
@@ -299,8 +300,7 @@ To follow "One system (round 9...)", and to change "nothing in the HUD is under 
   (section 9). Not a bar size; not shot.
 - **Other CrazyGames sizes** were not shot but sit between those that were: 1216x684, 1077x606, 1366x768 and 1536x864
   (desktop), all taller than 520 px. 821x462 was shot (the first ride, every screen at mid-50) and is clean.
-- **The fold** was never folded by a ride in any capture; the shot is a made one, and its timing rests on the play bars
-  (section 7) and the hud lane's tests.
+- **The fold was not shot** (section 7): its timing rests on the play bars and the hud lane's tests.
 - **Text the canvas draws** (riders' tags, the edge chip) is outside the audit: a ghost's tag stood over "Release to
   jump" at 907x510 in one frame (the hud and first lanes').
 - **Words a longer translation or a rename would push out**: section 8's tight places.
