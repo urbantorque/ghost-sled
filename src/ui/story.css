@@ -143,6 +143,9 @@
   font-size: var(--fs-l);
   font-weight: var(--fw-label);
   line-height: var(--lh-text);
+  /* (Two even lines, not a figure split from its word at the end of the first: "11 of / 12 down." at 907x510. Round 10,
+     the sizes lane.) */
+  text-wrap: balance;
 }
 
 .gs9-mo-fact.is-best {
@@ -173,7 +176,8 @@
   bottom: var(--sb);
   display: grid;
   gap: var(--sp-3);
-  width: clamp(320px, 33vw, 440px);
+  /* (Round 10, the sizes lane: 35vw, not 33: at 1080x607 a half of 356 px left the offer 3 px to spare.) */
+  width: clamp(320px, 35vw, 440px);
 }
 
 .gs9-got {
@@ -279,7 +283,8 @@
 .gs9-go {
   width: 100%;
   min-height: clamp(62px, 10vmin, 80px);
-  padding: 0 var(--sp-4) 0 var(--sp-5);
+  /* (Room above and below, so a reason in two lines never meets the pill's edge: round 10, the sizes lane.) */
+  padding: 6px var(--sp-4) 6px var(--sp-5);
   justify-content: flex-start;
   gap: 0.7em;
   font-size: var(--fs-xl);
@@ -309,6 +314,7 @@
 }
 
 .gs9-go-why {
+  text-wrap: balance;
   font-size: max(12px, 0.52em);
   font-style: normal;
   font-weight: var(--fw-label);
@@ -319,14 +325,25 @@
   opacity: 0.86;
 }
 
+/* Two equal columns, so the rows' splits line up and a button whose words change (the offer's "Loading…", "Gifts
+   Doubled", "No Ad Ready") keeps its box and moves nothing (round 10, the sizes lane: as a wrapping row each button was
+   as wide as its words, so the 2 by 2 did not line up and the offer's answer reflowed the row). An odd count gives the
+   first button, the offer or the garage, the row's width; the ad blocker's line takes a row of its own. */
 .gs9-foot {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--sp-2);
 }
 
 .gs9-foot > .gs9-b {
-  flex: 1 1 auto;
+  min-width: 0;
+  padding: 0 0.8em;
+  gap: 0.45em;
+}
+
+.gs9-foot > button:first-of-type:nth-last-of-type(odd),
+.gs9-foot > .gs9-ad-note {
+  grid-column: 1 / -1;
 }
 
 .gs9-opt-pre {
@@ -576,8 +593,10 @@
     font-size: var(--fs-l);
   }
 
+  /* (380 px, not 360: two equal buttons a row, and the offer's glyph, its Ad tag and "Double Gifts" had 3 px to spare in
+     a half of 360. Round 10, the sizes lane.) */
   .gs9-col {
-    width: min(360px, 44vw);
+    width: min(380px, 46vw);
     gap: var(--sp-2);
   }
 

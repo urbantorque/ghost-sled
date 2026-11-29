@@ -33,6 +33,8 @@ async (page) => {
         const k = gl.getShaderParameter(s, gl.SHADER_TYPE) === gl.VERTEX_SHADER ? 'vs' : 'fs';
         src[k] = dbg ? dbg.getTranslatedShaderSource(s) : '';
         src[k + 'Glsl'] = gl.getShaderSource(s).length;
+        // (Round 10, the smooth2 lane: the GLSL itself too, for the compile lab, lab-time.js.)
+        src[k + 'Src'] = gl.getShaderSource(s);
       }
       const key = String(p.cacheKey);
       return { i, id: p.id, name: p.name, defines: key.split(',').filter((x) => /^[A-Z_][A-Z0-9_]{2,}$/.test(x)).slice(0, 10).join(' '), users: users.get(p) || [], ...src };

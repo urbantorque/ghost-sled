@@ -512,6 +512,15 @@
   box-shadow: inset 0 0 0 1px rgba(245, 243, 255, 0.5);
 }
 
+/* Under a finger every control keeps a thumb's 44 px: the smaller secondary in a row (the Almanac's ride) and the
+   quality pills (round 10, the sizes lane: 36 px tall at 800x450 and 1080x607 with touch). */
+@media (pointer: coarse) {
+  .gs9-b.gs9-b-s,
+  .gs9-set-seg .gs9-b {
+    min-height: var(--hit);
+  }
+}
+
 .gs9-switch-v {
   margin-left: auto;
   color: var(--text-dim);
@@ -608,8 +617,11 @@
   gap: var(--sp-2);
 }
 
+/* Each as wide as its words at least, the row shared out from there; where three do not fit (the card at 800x450 and
+   907x510) Home takes a row of its own under the other two (round 10, the sizes lane: three equal thirds of 80 px
+   squeezed "Settings" against its edge and pushed its glyph out of the pill). */
 .gs9-pause-acts .gs9-b {
-  flex: 1;
+  flex: 1 1 auto;
 }
 
 .gs9-pause-home.is-armed {

@@ -323,7 +323,46 @@
   }
 }
 
-/* A short landscape screen: the bar keeps to one row and the help to its title. */
+/* A narrow landscape screen: the lens and the tilt get a row of their own over the buttons (round 10, the sizes lane: in
+   one row at 800x450 and 907x510 the two sliders were 65 to 110 px wide and "26 mm" ran into "Tilt"). */
+@media (min-aspect-ratio: 1/1) and (max-width: 1000px) {
+  .gs-ph-bar {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-template-areas:
+      'lens lens lens'
+      'back togs saves';
+  }
+
+  .gs-ph-lens {
+    grid-area: lens;
+  }
+
+  .gs-ph-back {
+    grid-area: back;
+  }
+
+  .gs-ph-togs {
+    grid-area: togs;
+    justify-content: center;
+  }
+
+  .gs-ph-saves {
+    grid-area: saves;
+  }
+
+  .gs-ph-status {
+    bottom: calc(var(--sb) + 136px);
+  }
+}
+
+/* Under a finger a slider's track keeps a thumb's 44 px of height to press in (it was 30). */
+@media (pointer: coarse) {
+  .gs-ph-range {
+    height: var(--hit);
+  }
+}
+
+/* A short landscape screen: the bar tighter and the help kept to its title. */
 @media (max-height: 460px) and (min-aspect-ratio: 1/1) {
   .gs-ph-help-list {
     display: none;
