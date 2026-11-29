@@ -1,6 +1,7 @@
 import './reel.css';
 import { h } from './dom';
 import { icon, type IconName } from './icons';
+import { tl } from './deck/reel';
 
 // The highlight reel's page: a title card at the frame's foot, a hairline a shot along its head, and the
 // controls (pause, watch again, share, skip). Built when a reel starts and removed when it ends. The
@@ -46,20 +47,20 @@ export class ReelUi {
     this.line = h('div', 'gs-film-line');
     this.card = h('div', 'gs-film-card', this.kicker, this.line);
     this.card.setAttribute('aria-live', 'polite');
-    this.pauseBtn = b('pause', 'Pause', null, 'tap', hd.onPause);
+    this.pauseBtn = b('pause', tl('reel.pause'), null, 'tap', hd.onPause);
     const rec = !!hd.recording;
-    const skip = b('close', rec ? 'Cancel' : 'Skip', rec ? 'Cancel' : 'Skip', 'back', hd.onSkip);
+    const skip = b('close', tl(rec ? 'reel.cancel' : 'reel.skip'), tl(rec ? 'reel.cancel' : 'reel.skip'), 'back', hd.onSkip);
     // (A clip: a quiet chip says what it is doing, the dot vermillion once it records; Cancel drops it.)
-    this.recEl = rec ? h('span', 'gs-film-rec', h('i', 'gs-film-rec-dot'), h('span', 'gs-film-rec-t', 'Getting Ready…')) : null;
+    this.recEl = rec ? h('span', 'gs-film-rec', h('i', 'gs-film-rec-dot'), h('span', 'gs-film-rec-t', tl('reel.ready'))) : null;
     this.recEl?.setAttribute('role', 'status');
     this.recEl?.firstElementChild?.setAttribute('aria-hidden', 'true');
     const ctl = rec
       ? h('div', 'gs-film-ctl', this.recEl, skip)
-      : h('div', 'gs-film-ctl', this.pauseBtn, b('back', 'Watch again', null, 'tap', hd.onReplay), hd.onShare ? b('link', 'Share', 'Share', 'tap', hd.onShare) : null, skip);
+      : h('div', 'gs-film-ctl', this.pauseBtn, b('back', tl('reel.again'), null, 'tap', hd.onReplay), hd.onShare ? b('link', tl('reel.share'), tl('reel.share'), 'tap', hd.onShare) : null, skip);
     this.bar = h('div', 'gs-film-bar');
     this.bar.setAttribute('aria-hidden', 'true');
     this.el = h('section', 'gs-film', h('div', 'gs-film-dip'), this.bar, h('div', 'gs-film-foot', this.card, ctl));
-    this.el.setAttribute('aria-label', 'Your run, directed');
+    this.el.setAttribute('aria-label', tl('reel.title'));
     parent.append(this.el);
     // Skippable at any moment: Escape (and Backspace, round 9's other way back), as well as the button. Space and K
     // pause. (Round 9, U4: taken at capture and marked taken, so ui.ts back(), which runs on the window's bubbling
@@ -118,7 +119,7 @@ export class ReelUi {
     if (!el) return;
     el.classList.toggle('is-on', state === 'on');
     const t = el.querySelector('.gs-film-rec-t');
-    if (t) t.textContent = 'Recording';
+    if (t) t.textContent = tl('reel.recording');
   }
 
   cut(on: boolean): void {
@@ -128,7 +129,7 @@ export class ReelUi {
   paused(on: boolean): void {
     this.el.classList.toggle('is-paused', on);
     this.pauseBtn.replaceChildren(icon(on ? 'play' : 'pause'));
-    this.pauseBtn.setAttribute('aria-label', on ? 'Play' : 'Pause');
+    this.pauseBtn.setAttribute('aria-label', tl(on ? 'reel.play' : 'reel.pause'));
   }
 
   dispose(): void {
