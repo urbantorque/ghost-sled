@@ -3,7 +3,8 @@
 # sketch lane's frames of today's game (shots/r10/sketch/frames/*-today.jpg). Runs the sketch lane's
 # r10-sketch-frames.js (a pool rider replayed as the player on a virtual clock, so a mark is the same tick on any build)
 # with its base and output moved. One browser on the machine through the slot (notes/r10-lanes.md).
-#   bash scripts/playtest/r10-hud-frames.sh <desk|phone|cg800|cg907|cg1080|cg1920> <out-folder-name> <set>... [BASE=http://127.0.0.1:4950/]
+#   bash scripts/playtest/r10-hud-frames.sh <form[,form...]> <out-folder-name> <set>... [BASE=http://127.0.0.1:4950/]
+# Forms: desk, phone, cg800, cg907, cg1080, cg1920 (a comma list runs them one after another in one hold of the slot).
 # Sets: first (marks at 3, 4, 12, 13, 25 s of a first ride on Pinecrest), firstall (every second to 30 s), second (a run-2
 # ride, demo 9999, for the lantern's arrival), mid50 (a run-50 ride on Ember: quiet, a combo, late), near (the last
 # 300 m on Pinecrest).
@@ -11,10 +12,22 @@ ROOT="C:/Users/roger/OneDrive/Desktop/Ghost Sled"
 HERE="$(cd "$(dirname "$0")" && pwd)"
 WT="$(cd "$HERE/../.." && pwd)"
 BASE="${BASE:-http://127.0.0.1:4950/}"
-form="$1"; name="$2"; shift 2
+forms="$1"; name="$2"; shift 2
 OUT="$ROOT/shots/r10/hud/$name/"
 mkdir -p "$OUT"
 S=r10-hud
+
+SLOT="$ROOT/scripts/playtest/browser-slot.sh"
+bash "$SLOT" take r10-hud-shots >/dev/null
+echo "$(date +%H:%M:%S) took the slot ($forms)"
+run() { # name cfg-object
+  playwright-cli -s=$S goto "about:blank" >/dev/null 2>&1
+  playwright-cli -s=$S eval "window.__skCfg = Object.assign({ base: '$BASE', out: '$OUT' }, $2)" >/dev/null 2>&1
+  timeout 900 playwright-cli -s=$S --raw run-code --filename="$WT/scripts/playtest/r10-sketch-frames.js" 2>&1 | grep -v '^[╔║╚]' | grep -v '^$' > "$OUT/$1.json"
+  echo "$(date +%H:%M:%S) $1: $(head -c 200 "$OUT/$1.json")"
+}
+secs() { local a="" i; for i in $(seq 0 "$1"); do a="$a{ name: 's$(printf %02d "$i")', t: $i.$( [ "$i" = 0 ] && echo 3 || echo 0) },"; done; echo "$a"; }
+for form in ${forms//,/ }; do
 case "$form" in
   desk) CFG="$WT/.playwright/cli-headless.config.json" ;;
   phone) CFG="$WT/.playwright/mobile-headless.config.json" ;;
@@ -24,16 +37,6 @@ case "$form" in
   cg1920) CFG="$WT/.playwright/cg-1920-headless.config.json" ;;
   *) echo "unknown form $form"; exit 1 ;;
 esac
-SLOT="$ROOT/scripts/playtest/browser-slot.sh"
-bash "$SLOT" take r10-hud-shots >/dev/null
-echo "$(date +%H:%M:%S) took the slot ($form)"
-run() { # name cfg-object
-  playwright-cli -s=$S goto "about:blank" >/dev/null 2>&1
-  playwright-cli -s=$S eval "window.__skCfg = Object.assign({ base: '$BASE', out: '$OUT' }, $2)" >/dev/null 2>&1
-  timeout 900 playwright-cli -s=$S --raw run-code --filename="$WT/scripts/playtest/r10-sketch-frames.js" 2>&1 | grep -v '^[╔║╚]' | grep -v '^$' > "$OUT/$1.json"
-  echo "$(date +%H:%M:%S) $1: $(head -c 200 "$OUT/$1.json")"
-}
-secs() { local a="" i; for i in $(seq 0 "$1"); do a="$a{ name: 's$(printf %02d "$i")', t: $i.$( [ "$i" = 0 ] && echo 3 || echo 0) },"; done; echo "$a"; }
 playwright-cli -s=$S open --config="$CFG" >/dev/null 2>&1
 # Warm the origin: a fresh browser's first loads stall 9 to 13 s (memory: fresh-browser-load-stall).
 playwright-cli -s=$S goto "$BASE" >/dev/null 2>&1
@@ -49,5 +52,6 @@ for set in "$@"; do
   esac
 done
 playwright-cli -s=$S close >/dev/null 2>&1
+done
 bash "$SLOT" give r10-hud-shots >/dev/null
 echo "$(date +%H:%M:%S) gave the slot back"

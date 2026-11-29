@@ -76,7 +76,15 @@ and its meter) stays as it was: a chase's own instrument, top right.
 - The chase lens holds its height through a hard carve (it dropped 9 cm toward the snow) and its straight-line distance
   through a carve and a wall ride (the wall ride's 0.5 m step off the bank is gone; the horizon still leans with the
   bank). Held by `holdDistance` in `camera.ts`: on a straight it learns the distance; turning, it keeps 99.5% of it at
-  least. `tests/viewahead.test.ts` holds both.
+  least. `tests/viewahead.test.ts` holds both. Measured on the lens alone (a synthetic ride at 26 m/s, 3 s straight then
+  1.5 s of carve; script, not a frame):
+
+  | Case | Straight: distance, height | Before: nearest, lowest | After: nearest, lowest |
+  | --- | --- | --- | --- |
+  | carve at 1.3 rad/s, desk | 3.32 m, 1.43 m | 3.24 m, 1.34 m | 3.30 m, 1.42 m |
+  | carve at 2.2 rad/s, desk | 3.32 m, 1.43 m | 3.10 m, 1.34 m | 3.30 m, 1.42 m |
+  | wall ride, desk | 3.32 m, 1.43 m | 3.32 m (out to 3.74 m sideways), 1.34 m | 3.30 m (out to 3.32 m), 1.42 m |
+  | carve at 1.3 rad/s, phone upright | 4.21 m, 3.10 m | 4.09 m, 3.09 m | 4.19 m, 3.09 m |
 - The garage's ribbon trail stops at the hat's height (it arced to 2 m), and its ease is per second (the 144 Hz fix:
   0.08 a frame folded it 2.4 times faster at 144 Hz).
 
@@ -109,6 +117,56 @@ and its meter) stays as it was: a chase's own instrument, top right.
   callouts, the fx layer, the notices and the cards, the lantern, and the HUD's rules inside the portrait, narrow and
   short-landscape blocks). No rule of another screen was changed.
 
-## 4. Still to do
+## 4. The web-design-guidelines check (hud.ts, notices.ts, fx.ts and the round 10 CSS block)
+
+Run against Vercel's Web Interface Guidelines (fetched fresh). Found and fixed: pause had no `touch-action` or tap
+highlight of its own; the place carried an `aria-label` on a plain `div` (no role, so meaningless: its visible words
+read "2nd of 6"); the race line's bar and the combo's clock kept their transition under reduced motion. Passing:
+labels on the icon-only controls (pause, the lantern's live label), decorative glyphs `aria-hidden`, one polite live
+region for the HUD's lines and an assertive one for a danger, visible focus on pause and the lantern (the two-tone
+ring), hover states on both, motion on transform and opacity only and reduced motion honoured (every `play()` falls
+back to a fade), the curly apostrophe, the ellipsis, figures held to their units by a non-breaking space, tabular
+figures on the time, the score, the combo and the line to the finish, balanced card titles, long names cut with an
+ellipsis (the pill, the edge chip) or shrunk to fit (the callout line), numbers through `Intl.NumberFormat` (the deck),
+handles kept from machine translation, safe-area insets on every corner, layout read only in the occluder pass after
+the browser's own. Left as the project's voice has it: HUD lines and card titles are sentence case ("Lantern lit",
+"Catch Old Wren"), where the guidelines ask Title Case for headings (ART.md 10's voice: Title Case only for headings and
+names; a card's title is read as a line).
+
+## 5. The text ART.md 10 needs (for the main lane)
+
+To replace the HUD's paragraph ("The HUD's type grows with the screen height..."), "One banner at a time..." and "A
+bank's chip slams...":
+
+- **The HUD is four things, place and time first.** Top left the place as the lead figure, its numeral the biggest type
+  on the HUD (2.9 of the HUD's unit), its suffix half that and "of 6" a step quieter, gold-white in first; the time under
+  it (1.55 units, italic 900, tabular). Top right the lantern (from run 2, the moment it is first lit; "Boost" and its
+  key beside it once the boost is taught; on touch a round button over the right thumb with its word under it) and pause
+  (a pill with its key). The HUD's unit grows with the screen's height in landscape (14 px at 450 and 510 tall, 16.5 at
+  720, 21 at 1080) and is 14 px on a phone held upright; nothing in the HUD is under 12 px at DPR 1, and every control is
+  44 px or more.
+- **Everything else comes when it matters and goes.** The score under the time for 2 s after a combo pays into it; the
+  line to the finish, an ink chip with the flag, in the last 300 m; the race pill at top centre while a rider is within
+  10 m, a race to a line of light is on, or in the last 300 m, and 2 s after (its gap a number and a word, "6 m ahead",
+  "6 m behind"); the combo once it is worth keeping (3 moves or 1,500 at stake: "×3 3,291 points" over its clock, "Don't
+  fall" in amber while a big one's clock runs out). A place change is an arrow and a count beside the place.
+- **One callout line** under the pill or the combo, four words or fewer, one size and one style (italic 900 with the
+  ink halo; a minor line a step quieter; a loss on an ink pill), gone within 2 s: a pass ("You passed Old Wren"), a
+  landing ("Good landing" on runs 1 and 2, "Perfect landing" from run 3), a trick, a combo paid ("Combo +4,296", its
+  figure rolling up to what the multiplier made of it) or lost, a fall ("Wipeout", then "2 falls left"). While the combo
+  shows, a trick's points go into its figure. Nothing crosses the middle of the screen.
+- **One card at a time** in the slot at top centre, docked over the race pill (which waits under it). One shape (ink at
+  86%, the 18 px radius, the inner hairline), three sizes and a danger: small for a stage, a race starting or a notice;
+  middle, with its glyph on a marigold disc, for a thing met for the first time; large for a set piece, which settles
+  into its chip, a step smaller, while its piece runs (won: rimmed in marigold; lost: said plainly); a danger solid ink
+  with the full off-white edge and its glyph bare. In from the top edge, 10 px and from nothing, over --dur-enter (a
+  danger --dur-tap), out the way it came. The order: a danger, a set piece (an event's finale, a legend, the finish), a
+  race starting, a first time, a stage or notice; a higher one takes the slot and the lower waits; a race, stage or notice
+  waiting 3 s is dropped. Missions, rewards and unlocks never show in a run: the results say them.
+- **The view ahead stays open.** The chase lens holds its distance and height through a carve and a wall ride; a
+  garage trail keeps under the rider's shoulder line (ribbons stop at the hat), and the flow's flame no higher than a
+  hand over the scarf's knot.
+
+## 6. Still to do
 
 (Being filled in.)
