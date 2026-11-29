@@ -5,7 +5,7 @@
 # Parts: lab (the compile lab's jobs.json), boot (a cold first load, quick=0 and quick=1), programs (every program's
 # HLSL for fxc.ps1), switch (Pinecrest to Gablefall and to the Old Run, r10-smooth.js), objects (leaks and run
 # programs), waits (every wait on the driver through a cold boot, a switch and a run's start), resume (a tab switch and an
-# ad mid-run), tier (tier changes on the title, the settings' way), gpu (the GPU's time by pass, quick=0 against 1, twice).
+# ad mid-run), tier (tier changes on the title, the settings' way), tierwaits (the same through the waits probe), runstart.
 B="$1"; OUT="$2"; shift 2
 PARTS="${*:-lab boot programs switch objects resume}"
 HERE="$(cd "$(dirname "$0")" && pwd)"
@@ -39,9 +39,9 @@ for part in $PARTS; do
     resume) run resume "$DESK" scripts/playtest/smooth/resume-probe.js "window.__resumeCfg = { base: '$B', q: '&debug&tier=medium' }" ;;
     waits)
       for to in gablefall oldrun; do run "waits-$to" "$DESK" scripts/playtest/smooth/waits-probe.js "window.__waitsCfg = { base: '$B', to: '$to' }"; done ;;
+    runstart) run runstart "$DESK" scripts/playtest/smooth/waits-probe.js "window.__waitsCfg = { base: '$B', to: null, hold: 3, after: 2, run: 8 }" ;;
     tier) run tier "$DESK" scripts/playtest/smooth/boot-probe.js "window.__bootCfg = { base: '$B', q: '&debug&tier=medium', seconds: 60, tiers: ['low', 'high', 'medium'] }" ;;
-    gpu)
-      for q in 0 1 0 1; do run "gpu-quick$q-$(date +%H%M%S)" "$DESK" scripts/playtest/smooth/gpu-probe.js "window.__gpuCfg = { base: '$B', q: '&debug&gpu&quick=$q&tier=high' }"; done ;;
+    tierwaits) run tierwaits "$DESK" scripts/playtest/smooth/waits-probe.js "window.__waitsCfg = { base: '$B', q: '&debug&tier=medium', to: null, hold: 2, after: 2, run: 3, tiers: ['low', 'high', 'medium'] }" ;;
   esac
 done
 bash "$SLOT" give r10-smooth >/dev/null

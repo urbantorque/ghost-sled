@@ -31,7 +31,7 @@ import { BRUSH_REACH_BOUGH, brushPoint } from './brush';
 import { PostFX } from './post';
 import { POSTER_LAYER, PosterLayer } from './poster';
 import { PASSES, allSwitches, detailOf, parseSwitches, sceneSamples, type Detail, type PassSettings, type PassSwitches, type Tier } from './postfx/tiers';
-import { AFTER_LAYER } from './postfx/after';
+import { AFTER_LAYER, HERO_LAYER } from './postfx/after';
 import { BODIES } from './postfx/taa';
 import { VIEWS, type PipeView } from './postfx/pipeline';
 import { cine } from './cine';
@@ -724,6 +724,30 @@ export class World {
     return this.warms > 0;
   }
 
+  /**
+   * Round 10: what the temporal reconstruction draws again after itself (postfx/after.ts: the after layer, and the
+   * rider's opaque parts on the hero layer), as that pass draws it: with the lens seeing those layers alone, so with no
+   * lights (the sun is on the scene's layer), which makes other programs than the scene pass's. Its first frame on High
+   * waited 1.1 s on them. Nothing when the tier has no reconstruction.
+   */
+  private compileAfter(): Promise<unknown> {
+    if (!this.post.enabled || !this.quality.passes.taa || !this.post.pipe.switches.taa) return Promise.resolve();
+    const r = this.renderer;
+    const cam = this.cam.camera;
+    const mask = cam.layers.mask;
+    const after = (1 << AFTER_LAYER) | (1 << HERO_LAYER);
+    const jobs: Promise<unknown>[] = [];
+    const prev = r.getRenderTarget();
+    r.setRenderTarget((this.depthTarget ??= new WebGLRenderTarget(1, 1)));
+    cam.layers.mask = after;
+    this.scene.traverse((o) => {
+      if ((o as Mesh).material && (o.layers.mask & after) !== 0) jobs.push(r.compileAsync(o, cam, this.scene));
+    });
+    cam.layers.mask = mask;
+    r.setRenderTarget(prev);
+    return Promise.all(jobs);
+  }
+
   private depthRoot: Object3D | null = null;
   private depthTarget: WebGLRenderTarget | null = null;
   /** The stand-ins' depth materials, one per program, kept across warms (never a new one per pass). */
@@ -814,11 +838,14 @@ export class World {
         if (deep) await deep;
         // (And what draws outside the scene pass: the lake's bake of the sky, the riders' labels and the stack's own
         // passes. Left to their first use, the first picture after a compile waited on them, the title frozen up to 15 s.)
-        await Promise.all([this.lakeMirror.compileAsync(r, this.sky.root), this.ghosts.batch.compileAsync(r), this.post.compileAsync()]);
+        await Promise.all([this.lakeMirror.compileAsync(r, this.sky.root), this.ghosts.batch.compileAsync(r), this.post.compileAsync(), this.compileAfter()]);
         // (And the passes' own programs, a tier's new passes: postfx/quad.ts.)
         await passesReady();
         const fresh = (r.info.programs ?? []).some((p) => !known.has(p.id));
-        if (pass > 0 && !fresh && !this.terrain.building && this.loads.size === 0 && !passesCompiling()) return;
+        if (pass > 0 && !fresh && !this.terrain.building && this.loads.size === 0 && !passesCompiling()) {
+          this.markReady();
+          return;
+        }
         await new Promise((res) => setTimeout(res, 40));
       }
     };
@@ -1844,6 +1871,8 @@ export class World {
     }
     // (Round 10: nothing is drawn while a compile runs behind the veil, warm(); the canvas keeps its last picture.)
     if (this.warms > 0) return;
+    // (Round 10: and what came in since with a program not compiled yet sits this frame out: holdUnready.)
+    const held = this.holdUnready();
     this.lakeMirror.everywhere = this.post.enabled && this.quality.passes.mirror !== 'sky' && this.post.pipe.switches.mirror;
     this.lakeMirror.update(this.renderer, this.sky.root, this.course, s.z, v.time);
     if (this.cineHold) Object.assign(cine, this.cineHold);
@@ -1854,8 +1883,73 @@ export class World {
     if (!this.shown) this.showCanvas();
     if (this.onPicture) this.onPicture(this.renderer.domElement);
     this.renderMirror(v, focus, dir, dt);
+    for (const o of held) o.visible = true;
     // The riders' labels, over the finished frame (labels.ts: one draw, nothing in the DOM). Photo mode draws none.
     if (!this.photo) this.ghosts.drawLabels(this.renderer);
+  }
+
+  /** Round 10: each material's version as last known compiled (holdUnready, warm). */
+  private readonly readyAt = new WeakMap<Material, number>();
+  private readonly compiling = new WeakSet<Material>();
+  private readonly unready: Object3D[] = [];
+
+  /**
+   * Round 10 (the smooth lane): what came into the scene since the last warm with a program three has not compiled (a
+   * prop built on idle, a set piece's late parts, a material a tier change remade) is held out of this frame's picture
+   * and compiled without waiting on the driver, and drawn on the first frame its program is ready. Drawn at once, each
+   * waited on the driver in three's first use: 165 to 630 ms after a tier change on the title, 50 to 150 ms in a run
+   * (notes/r10-smooth.md 2). Returns what it held, for the frame to give back once it is drawn.
+   */
+  private holdUnready(): Object3D[] {
+    const out = this.unready;
+    out.length = 0;
+    const r = this.renderer;
+    const known = this.readyAt;
+    this.scene.traverseVisible((o) => {
+      const m = (o as Mesh).material as Material | Material[] | undefined;
+      if (!m) return;
+      let wait = false;
+      for (const mat of Array.isArray(m) ? m : [m]) {
+        if (known.get(mat) === mat.version) continue;
+        const p = r.properties.get(mat) as { currentProgram?: { isReady(): boolean }; __version?: number };
+        // (Drawn already at this version, and ready: three's own record.)
+        if (p.currentProgram && p.__version === mat.version && p.currentProgram.isReady()) {
+          known.set(mat, mat.version);
+          continue;
+        }
+        wait = true;
+        if (this.compiling.has(mat)) continue;
+        this.compiling.add(mat);
+        const version = mat.version;
+        const prev = r.getRenderTarget();
+        r.setRenderTarget(this.post.sceneTarget);
+        const done = r.compileAsync(o, this.cam.camera, this.scene);
+        r.setRenderTarget(prev);
+        const settle = (): void => {
+          this.compiling.delete(mat);
+          known.set(mat, version);
+        };
+        done.then(settle, settle);
+      }
+      if (wait) {
+        o.visible = false;
+        out.push(o);
+      }
+    });
+    return out;
+  }
+
+  /** Round 10: every material the scene draws, as compiled at its version now (after a warm: holdUnready). */
+  private markReady(): void {
+    const r = this.renderer;
+    this.scene.traverse((o) => {
+      const m = (o as Mesh).material as Material | Material[] | undefined;
+      if (!m) return;
+      for (const mat of Array.isArray(m) ? m : [m]) {
+        const p = r.properties.get(mat) as { currentProgram?: { isReady(): boolean } };
+        if (p.currentProgram?.isReady()) this.readyAt.set(mat, mat.version);
+      }
+    });
   }
 
   /** Round 8, the forest's level of detail by the lens: once the lens has moved, the trees within about 26 m of it are

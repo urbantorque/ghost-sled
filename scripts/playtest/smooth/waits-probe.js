@@ -14,18 +14,38 @@ async (page) => {
   });
   await page.addInitScript(() => {
     Error.stackTraceLimit = 30;
-    const W = (window.__W = { waits: [], d: [] });
+    const W = (window.__W = { waits: [], d: [], deleted: [] });
     const P = WebGL2RenderingContext.prototype;
+    const isProgram = P.isProgram;
     for (const name of ['getProgramParameter', 'getProgramInfoLog', 'getShaderInfoLog', 'getShaderParameter']) {
       const f = P[name];
       P[name] = function (...a) {
+        // (A program asked after it was deleted: the warnings after a tier change, "Program object expected".)
+        if ((name === 'getProgramParameter' || name === 'getProgramInfoLog') && a[0] && !isProgram.call(this, a[0]) && W.deleted.length < 20) {
+          W.deleted.push({ t: +(performance.now() / 1000).toFixed(2), fn: name, pname: a[1], stack: new Error().stack.split('\n').slice(2, 9).map((l) => l.trim().replace(/https?:\/\/[^/]+/, '').replace(/\?t=\d+/, '')).join(' < ') });
+        }
         const t0 = performance.now();
         const r = f.apply(this, a);
         const d = performance.now() - t0;
         if (d > 30 && W.waits.length < 200) {
           const stack = new Error().stack.split('\n').slice(2).map((l) => (l.match(/\/src\/([^?:)]+)[^:]*:(\d+)/) || [])[0]).filter(Boolean).map((s) => s.replace(/\?[^:]*/, '')).slice(0, 6).join(' < ');
           const g = window.__gs;
-          W.waits.push({ t: +(t0 / 1000).toFixed(2), ms: Math.round(d), fn: name, warming: !!(g && g.world && g.world.warming), phase: g ? g.phase : 'boot', stack });
+          // (The program waited on, by three's cache key, and the meshes that draw with it.)
+          let key = '';
+          let users = [];
+          try {
+            const r = g.world.renderer;
+            const target = name === 'getShaderInfoLog' || name === 'getShaderParameter' ? null : a[0];
+            const p = target && (r.info.programs || []).find((pp) => pp.program === target);
+            if (p) {
+              key = String(p.cacheKey).slice(0, 90);
+              g.world.scene.traverse((o) => {
+                const ms = Array.isArray(o.material) ? o.material : o.material ? [o.material] : [];
+                for (const m of ms) if (users.length < 4 && r.properties.get(m).currentProgram === p) users.push(`${o.name || o.type}/${m.name || m.type}${o.parent ? ' in ' + (o.parent.name || o.parent.type) : ''}`);
+              });
+            }
+          } catch {}
+          W.waits.push({ t: +(t0 / 1000).toFixed(2), ms: Math.round(d), fn: name, warming: !!(g && g.world && g.world.warming), phase: g ? g.phase : 'boot', stack, key, users });
         }
         return r;
       };
@@ -41,13 +61,19 @@ async (page) => {
   await page.goto(`${c.base}?platform=mock${c.q}`, { timeout: 120000 });
   await page.waitForFunction(() => window.__gs && window.__gs.phase === 'title', null, { timeout: 120000, polling: 100 });
   const marks = {};
+  // (Tier changes on the title, as the settings make them, each after the last one's warm.)
+  for (const t of c.tiers || []) {
+    await page.waitForFunction(() => !window.__gs.world.warming, null, { timeout: 180000, polling: 100 }).catch(() => {});
+    await page.waitForTimeout(3000);
+    marks['tier-' + t] = await page.evaluate((t) => { window.__gs.applySettings({ quality: t }); return +(performance.now() / 1000).toFixed(2); }, t);
+  }
   await page.waitForFunction(() => !window.__gs.world.warming, null, { timeout: 180000, polling: 100 }).catch(() => {});
   marks.bootWarm = await page.evaluate(() => +(performance.now() / 1000).toFixed(2));
   // (The programs the warm made, by id, so those made after it are named: their keys in full.)
   await page.evaluate(() => { window.__W.known = new Set(window.__gs.world.renderer.info.programs.map((p) => p.id)); });
   await page.waitForTimeout(c.hold * 1000);
   marks.switch = await page.evaluate((to) => {
-    window.__gs.selectMountain(to);
+    if (to) window.__gs.selectMountain(to);
     return +(performance.now() / 1000).toFixed(2);
   }, c.to);
   await page.waitForTimeout(500);

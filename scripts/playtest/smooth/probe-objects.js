@@ -31,14 +31,17 @@ async (page) => {
     });
     const made = new WeakMap();
     const held = new Set();
+    // (Each frame of the stack in /src/ as its function and file: line numbers in the dev server's modules are its own.)
     const where = (stack) =>
       stack
         .split('\n')
         .slice(2)
-        .map((l) => (l.match(/\/src\/([^?:)]+)[^:]*:(\d+)/) || [])[0])
+        .map((l) => {
+          const m = l.match(/at (?:new )?([\w.$<>]+) \(.*\/src\/([^?:)]+)/) || l.match(/at .*\/src\/([^?:)]+)/);
+          return m ? (m.length > 2 ? `${m[1]}@${m[2].split('/').pop()}` : `?@${m[1].split('/').pop()}`) : null;
+        })
         .filter(Boolean)
-        .map((s) => s.replace(/\?[^:]*/, ''))
-        .slice(0, 4)
+        .slice(0, 5)
         .join(' < ');
     const note = (g) => {
       if (!made.has(g)) made.set(g, where(new Error().stack));
