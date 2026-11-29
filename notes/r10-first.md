@@ -24,15 +24,17 @@ Status: built and committed; captures and critics in progress (sections 6 and 7 
 - **Skippable and never blocking.** Settings' Control Hints switch turns every lesson and ring off. Nothing pauses.
 - **The charm arch says nothing on a first ride.** The arches stand and answer with light; the offers line and the
   take line wait for run 2.
-- **The first finish sends you back down.** One button, Run Again, its reason the next mountain's ghosts ("Pass 2
-  more ghosts to open Frostfang"). The card is the next mountain (its picture and name), the ghosts passed toward it
-  as mint pips with their words ("2 of 4 ghosts passed") and the gifts ("+54 gifts"). Under it Home and Details, both
-  quiet. No level bar, no prize, no Photo on a first finish.
+- **The first finish sends you back down.** One button, Run Again, its reason the next mountain's ghosts ("Overtake 2
+  more ghosts to open Frostfang"). The card is the next mountain (its picture and short name), the ghosts overtaken
+  toward it as mint pips with their words ("2 of 4 ghosts overtaken") and the gifts ("+54 gifts"). Under it Home and
+  Details, both quiet. No level bar, no prize, no Photo on a first finish. The fact under the place: "Your first
+  finish".
 - **The Daily waits for run 3** as the results' button (and a contract on the Daily no longer makes it the button
   before then). A rematch can be the button from run 2.
 - **The screen grows as systems arrive.** From run 2 the level's bar (shown from 1), a prize by its level ("Level 6"),
-  the garage and Photo as secondaries; the offers ride first. A mountain opened is "Ride Frostfang", not "Ride It". A
-  race with one of The Twelve is "Race Suki Ember", not "Next Duel: Suki Ember".
+  the garage and Photo as secondaries; the offers ride first. A mountain opened is the button, "Ride Frostfang" (not
+  "Ride It"), whatever else the button would have ridden. A race with one of The Twelve is "Race Suki Ember", not
+  "Next Duel: Suki Ember". The Twelve's quips wait for run 3 in Details. A done crouch says "Crouching is faster".
 - **Details.** "What it paid" is a sum and one line: "+77 gifts +401 XP" and "Most of it for your new best." A first
   finish says the gifts and "Gifts buy sleds and hats in the garage." Rows for systems not reached wait: the ladder,
   stars, stickers and the league from run 11; today's goals from run 3; the streak from day 2. "Style score" is
@@ -125,8 +127,34 @@ this branch's `r10-play-bars.mjs`; the pinned rider with the responder on run 1)
   Ad: Double Gifts and Photo). It names Rider Rank, gifts, the flame, a charm and a charm gate, and the Daily; not met
   before: Rider Rank, the flame, the charm, the charm gate, the Daily (and gifts too at 1080 and 1920).
 
-**After** (this branch on the dev server, `scripts/playtest/r10-play.sh` and the lane's own quick look; filled in
-below as each shoot lands).
+**After** (this branch on the dev server at 4930, `scripts/playtest/r10-play.sh <form> first="{ part: 'first', runs: 5,
+softPin: true }"` at 907 x 510 and 1280 x 720 on keys, 800 x 450 and the phone upright on touch; the pinned rider with
+the responder on run 1, the pool's replay after; raw JSON, frames and `bars.txt` in the main checkout's
+`shots/r10/first/play/`, read by `scripts/playtest/r10-play-bars.mjs`). Shot before the second critic's fixes below.
+
+| Form | Steer done | Crouch done | Jump done | All within 20 s | A lesson again within 6 s | First finish's primary | Terms not met before |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 907 x 510, keys | 1.5 s | 4.3 s | 9.5 s | yes | none | Run Again ("Pass 1 more ghost to open Frostfang") | none |
+| 800 x 450, touch | 1.9 s | 3.9 s | 9.5 s | yes | none | Run Again | none |
+| 1280 x 720, keys | 2.0 s | 6.0 s | 9.6 s | yes | none | Run Again | none |
+| 390 x 844, touch | 2.3 s | 4.3 s | 10.3 s | yes | none | Run Again | none |
+
+- Lessons on run 1, every form: steer (0.0 to 0.4 s), crouch (1.9 to 3.2 s), "Release to jump" (8.5 to 9.1 s), and
+  nothing else in the ride's 40 s. Today: steer, then the landing ring six times, spin, dash and drift.
+- The first finish: four controls (Run Again, Home and Details quiet, and the dev mock's Watch Ad: Double Gifts, which
+  the cg lane takes off a first finish), 34 words without the mock's offer (round 9's bar 35), naming gifts (met in the
+  ride) and nothing unmet. Today: "Ride today's Daily", five controls, five unmet terms.
+- Runs 2 to 5 (the pool's replay; the page reload after run 1 brings back the empty save, as the play lane found, so
+  "run 2" is a second first finish): run 3 is the first race with one of The Twelve ("Race Bram Oakhollow / On
+  Pinecrest"), the level's bar with it ("Level 4"), Photo in the foot; the Daily is the button on the fifth (the save's
+  third finish: "Today's Daily / A new mountain every day"). The lessons there: the jump again where the replay held
+  through a lip, the drift on run 5 (the save's fourth run).
+- Every screen at the four sizes: nothing cut, nothing overlapping, every primary in view on this lane's screens; type
+  under 12 px only on the title and the Daily room (11 px keycaps and day labels), one cut name in the phone's garage,
+  and the small targets in the garage and settings: none of them this lane's.
+- No console errors over the four jobs.
+- The quick look (`shots/r10/first/look/`, the lane's own script, a rider that rides the snow): steer, crouch and the
+  jump counted by 10.4 s on a desk, 9.6 s at 800 x 450 and about 10 s upright; nothing else taught in the next 12 s.
 
 ## 6. The critic
 
@@ -160,6 +188,30 @@ problems). It was not told what changed, what any term means or what the makers 
      lantern button is the hud lane's, off screen on run 1 in its design; this lane made the lesson's ring a step
      larger and deeper).
 - Also fixed after it: The Twelve's quip in a first Details ("Fair. Shiny run.") waits for run 3.
+
+**Round 2** (`shots/r10/first/critic2/`, the official captures: 907 x 510 on keys to the third finish, 800 x 450 and
+the phone upright on touch; a fresh critic, the same question).
+
+| Frames | Scores |
+| --- | --- |
+| The title | 8 |
+| The lessons at 907 x 510 (0, 3, 6, 9 s) | 6, 5, 7, 7 |
+| The first results, Details, the third results (907 x 510) | 5, 5, 4 |
+| The lessons at 800 x 450 (0, 3, 9 s) and its first results | 6, 6, 7; 5 |
+| The lessons upright (0, 3, 9 s) and its first results | 4, 6, 7; 5 |
+
+- *By 20 s:* steered, crouched and jumped, yes for each ("Hold to crouch shows up at 3 s ... Release to jump shows up
+  while I'm already holding"), with one doubt: "nothing says it makes me faster".
+- *After the first finish:* Run Again.
+- *Worst, and whose:*
+  1. "1st of 6" beside "3 of 4 ghosts passed, pass 1 more" again (this lane: a ghost is now "overtaken": "3 of 4
+     ghosts overtaken", "Overtake 1 more ghost to open Frostfang"; the count is of ghosts that started ahead, which a
+     winner read "passed" as not saying).
+  2. After the third ride Frostfang was opened on the card, but the button sent the player to race Bram Oakhollow on
+     Pinecrest (this lane: a mountain just opened is the button now, "Ride Frostfang", as the sketch's run 5 has it).
+  3. The first second is noise ("+510", "WISP STOLEN", a score of 9) and upright the camera is on the sky with the
+     rider below the frame at 0 s (the hud lane's HUD and the camera, not this lane's).
+- Also fixed after it: the crouch's check says "Crouching is faster".
 
 ## 7. What is still short
 
