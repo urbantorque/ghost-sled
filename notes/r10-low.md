@@ -201,3 +201,17 @@ Two lines, in files the smooth2 lane holds, so written here and not made:
 - **Why it matters for Low:** Low's whole frame is 4.9 to 9 ms of this laptop's GPU at 720p, and a cheap device's GPU is
   several times weaker; there Low is held by its GPU before its CPU, and the resolution scaler then steps the picture
   down. A fifth less GPU work holds the picture sharper for longer.
+
+### The single trials (A/B in one page, base, 1x; `shots/r10/low/b/`)
+
+| trial | mountain, tier | scene draw GPU as it is | with the trial | GPU | the draw's CPU |
+|---|---|---|---|---|---|
+| the sea late (cut 1) | Gullhaven, Low | 8.25 ms | 7.40 ms | **-10%** | 2.03 to 2.11 ms |
+| the dome and the ranges late (section 7) | Gullhaven, Low | 7.37 | 5.84 | **-21%** | 1.69 to 1.87 |
+| the same | Pinecrest, Medium | 14.50 | 12.19 | **-16%** | 3.98 to 4.43 |
+| Gablefall's valley late (tried, put back) | Gablefall, Low | 7.20 | 7.26 | +1% | 1.51 to 1.73 |
+
+- **The CPU column is not settled.** Across the seven A/Bs the draw's CPU moved -0.18, -0.09, 0, +0.08, +0.22, +0.18
+  and +0.45 ms: no sign either way that holds, and the windows alternate every half second, so a slow stretch of the
+  machine lands on both sides. A drawn object's place in the order costs three the same work wherever it is, so a real
+  rise would be a surprise; the final sitting's 1x profile (base against this lane, Gullhaven) is the second reading.
