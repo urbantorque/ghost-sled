@@ -159,3 +159,30 @@ Written as I go; other lanes may read it at any time. The bars before and after 
   clock jump), 734 at the ad and 735 after it; the 2 s after the show, the unpause and the ad's end held no frame over
   50 ms (the longest 16.9 and 17.2 ms). Nothing to fix; the code already resets the frame clock on visibility
   (`app.ts`, `this.last`) and the run holds through an ad.
+
+## 2b. What the switch and the boot do now (dev server, indicative; `shots/r10/smooth/B`, `D`)
+
+- **The waits probe, a fresh browser (a cold program cache, as a first visit), the mid-50 save, Medium**: after the
+  last fixes not one wait on the driver over 30 ms anywhere: through the boot, a switch to Gablefall or the Old Run
+  under the veil, and a run's start (`D/waits-*.json`). The frames over 100 ms left are the boot's own (450 to 567 ms
+  and 267 to 317 ms: the main chunk's evaluation and the world's construction, the load lane's), the first picture
+  after the boot's compile (117 to 233 ms), the switch's own building (117 to 133 ms: `setCourse`), and the run's
+  first frames (317 to 450 ms, then 133: the sound engine built on the Ride click, which is the load lane's, and the
+  run's set-up).
+- **How long the veil holds on a cold cache** on this loaded machine: the boot's compile 21 to 27 s after navigation
+  (the title is up and answers meanwhile; the canvas fades in when it is done), a switch to Gablefall 10 to 14 s, to the
+  Old Run 13 s. The snow is most of it (section 1b). Once the save has them open, the two are now compiled in the
+  background on the title 4 s after its own compile (`world.precompileSnow`), so a player who looks at the title for a
+  while finds the switch instant; one who switches at once waits behind the veil, never in a frozen page.
+- **r10-smooth.js's switch runs** (a warm-up visit first, as its other probes): the Old Run's run had no frame over
+  100 ms, Gablefall's two (117 and 150 ms, its first frames); from the click to the run's 10th second 2 (300, 200 ms,
+  the switch's own building) and 6 (283 to 100 ms). On the base build the perf lane measured the title frozen 6.8 s
+  then 11.5 s (the Old Run) and 11.5 s (Gablefall), and 3 frames over 100 ms in each run.
+- **A tier change on the title** still costs one long frame under the veil: `world.setQuality`'s own rebuild of every
+  system for the new tier (2.7 to 3.1 s for Medium to Low on this machine, 1.2 s for Low to High), which is CPU work, not
+  compile. Its compile now runs behind the veil, and the after layer's (High's rider) compiles with it.
+- **The WebGL warnings after a tier change** ("glGetProgramiv: Program object expected") are still there, and now also
+  after a mood's rebuild of the props. The page never asks for a deleted program (the waits probe checks `isProgram`
+  before each ask and found none), so the GPU process is rejecting a program that the page still holds: most likely a
+  program deleted while its parallel compile is in flight (a rebuild disposing materials whose programs are still
+  compiling). Not fixed; it needs a reduced case outside the game.
