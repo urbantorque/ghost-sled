@@ -13,6 +13,7 @@ SL="C:/Users/roger/OneDrive/Desktop/Ghost Sled/shots/r8/slots"
 FF="$ROOT/node_modules/ffmpeg-static/ffmpeg.exe"
 for i in $(seq 1 7200); do
   if [ ! -d "$SL/slot1" ]; then bash "$SLOT" take r10-smooth >/dev/null; [ "$(cut -d' ' -f1 "$SL/slot1/owner" 2>/dev/null)" = r10-smooth ] && break; fi
+  [ "$(cut -d' ' -f1 "$SL/slot1/owner" 2>/dev/null)" = r10-smooth ] && break
   sleep 0.5
 done
 echo "$(date +%H:%M:%S) took the slot"

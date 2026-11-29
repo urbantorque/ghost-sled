@@ -207,3 +207,28 @@ Written as I go; other lanes may read it at any time. The bars before and after 
   `drawPlace` and `sledPortrait` (a line each); `frame()` (the terrain's budget, the vectors, the early return while
   compiling, `holdUnready` and its restore); `feedBodies` through `toAfter()` (new); `holdUnready`, `markReady`,
   `showCanvas` (new).
+
+## 7. The bars, base against this lane (release builds side by side)
+
+**How:** `scripts/playtest/smooth/sitting.sh` ran r10-smooth.sh's probes on the round's base (the perf lane's
+`dist/r10-perf`, round-10's release byte for byte, on 4911) and on this lane's release (`dist/r10-smooth` at 5aa64dc,
+on 4910), interleaved probe by probe, under one hold of the slot. On mains; **not quiet**: five other lanes and other
+projects shared the laptop, its CPU was at 100% for parts of the sitting (one Gullhaven run's main script took 2.8 s
+to evaluate against 0.5 s on the base minutes before). Indicative, as every lane's figures are; the quiet sitting is the
+main lane's. Files: `shots/r10/smooth/sit1/{base,mine}/`, and `sit2/` for the later build (38df224).
+
+| bar | probe | base | this lane |
+|---|---|---|---|
+| No frame over 100 ms in three minutes from a first run, at most 3 over 50 | desk, the picked tier | 5 over 100, 9 over 50, max 784 ms; the tier changed twice in the run (to High at 14.7 s, back at 42.3 s) | 2 over 100 (300 ms and 100 ms, the run's first frames), 5 over 50; no tier change |
+| | phone config, the picked tier | 7 over 100, 14 over 50, max 1,150 ms; two tier changes in the run | 2 over 100 (250, 117: the run's first frames), 3 over 50; no tier change |
+| | desk, High forced | (perf lane, milestone 0: 2 over 100, 4 over 50) | 7 over 100, 33 over 50, max 450; the resolution scaler took it to 0.85 (the GPU held High's frame on this laptop under load) |
+| | phone, Medium forced | (perf lane: 1 over 100, 3 over 50) | 8 over 100, 11 over 50, max 466 (the machine at 100% CPU) |
+| The tier never changes in a run | every three-minute run and switch | 2 changes in each of the six | 0 in all eight |
+| No frame over 100 ms once a switched mountain's run starts | Pinecrest to Gablefall | 7 (max 1,150) | 3 (max 167) |
+| | Pinecrest to the Old Run | 5 (max 1,417) | 4 (three of 117 to 183 at its start; one of 983 ms at 964 m with no script and no compile in it: the GPU or the machine) |
+| | Pinecrest to Gullhaven | 6 (max 1,050) | 5 (max 950; the machine at 100%, see above) |
+| | Ember to Sakura | 5 (max 1,667) | 8 (max 317; the frames over 100 at 856 to 1,909 m held no compile and no script of note) |
+| From the click on the chip to the run's 10th second, no frame over 100 ms (round 10's extension) | Gablefall | 8, the title frozen **9,267 ms** | 7, the longest **383 ms** |
+| | the Old Run | 5, the title frozen **14,133 ms** | 6, the longest **483 ms** |
+| | Gullhaven | 7, the title frozen 3,500 ms | 20 (the loaded run) |
+| | Sakura | 4, the longest 450 ms | 7, the longest 400 ms |
