@@ -215,7 +215,7 @@ export class Results {
     if (m.canRevive) offers.push(this.rewarded('revive', 'video', trAd('platform.offer.revive'), true, () => this.hd.onRevive(), trAd('platform.offer.reviveAria')));
     else if (this.pressed.has('revive')) offers.push(this.spent('revive', trAd('platform.offer.none')));
     if (m.canDouble && !m.doubled) offers.push(this.rewarded('double', 'video', trAd('platform.offer.double'), true, () => this.hd.onDouble(), trAd('platform.offer.doubleAria')));
-    else if (this.pressed.has('double')) offers.push(this.spent('double', trAd(m.doubled ? 'platform.offer.doubled' : 'platform.offer.none')));
+    else if (this.pressed.has('double')) offers.push(this.spent('double', trAd(m.doubled ? 'platform.offer.doubled' : 'platform.offer.none'), m.doubled ? 'gs9-ad-done' : undefined));
     if (m.adblockNote) offers.push(adNote());
     const story = new Story(
       m,
@@ -343,8 +343,8 @@ export class Results {
   }
 
   /** A withdrawn offer's slot: a quiet status with the offer's focus key, inert but focusable. */
-  private spent(key: string, label: string): HTMLButtonElement {
-    const b = b9(this.ctx, 'quiet', label, { icon: 'check', fk: key, onClick: () => undefined });
+  private spent(key: string, label: string, cls?: string): HTMLButtonElement {
+    const b = b9(this.ctx, 'quiet', label, { icon: 'check', fk: key, cls, onClick: () => undefined });
     b.setAttribute('aria-disabled', 'true');
     b.addEventListener('click', (e) => e.stopImmediatePropagation(), { capture: true });
     return b;

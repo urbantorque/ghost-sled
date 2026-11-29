@@ -20,10 +20,16 @@
   display: none;
 }
 
+/* (Round 10, the critic: when the pill speaks, the results have gone and the scene alone is under it; an ink wash says the
+   game is waiting, not hung.) */
+.gs-adwait.is-talking:not(.is-playing) {
+  background: rgba(10, 14, 32, 0.42);
+}
+
 .gs-adwait-pill {
   position: absolute;
   left: 50%;
-  bottom: calc(env(safe-area-inset-bottom, 0px) + clamp(12px, 2.4vmin, 28px) + 56px);
+  top: 50%;
   display: inline-flex;
   align-items: center;
   gap: 12px;
@@ -31,7 +37,7 @@
   padding: 0 20px;
   border-radius: var(--r-pill);
   background: var(--surface);
-  box-shadow: inset 0 0 0 1px var(--hair), var(--shadow);
+  box-shadow: inset 0 0 0 1px var(--hair-strong), var(--shadow);
   color: var(--c-text);
   font-family: var(--font);
   font-size: var(--u);
@@ -39,13 +45,13 @@
   line-height: 1;
   white-space: nowrap;
   opacity: 0;
-  transform: translate(-50%, 6px);
+  transform: translate(-50%, calc(-50% + 6px));
   transition: opacity var(--dur-enter) var(--ease-out), transform var(--dur-enter) var(--ease-out);
 }
 
 .gs-adwait.is-talking .gs-adwait-pill {
   opacity: 1;
-  transform: translate(-50%, 0);
+  transform: translate(-50%, -50%);
 }
 
 .gs-adwait.is-playing .gs-adwait-pill {
@@ -55,10 +61,10 @@
 .gs-adwait-bar {
   position: relative;
   display: block;
-  width: 2.6em;
+  width: 3em;
   height: 4px;
   border-radius: 999px;
-  background: rgba(245, 243, 255, 0.15);
+  background: rgba(245, 243, 255, 0.28);
   overflow: hidden;
 }
 
@@ -98,22 +104,33 @@
   min-height: 1.55em;
   padding: 0 0.5em;
   border-radius: var(--r-pill);
-  box-shadow: inset 0 0 0 1px var(--hair-strong);
-  font-size: var(--fs-xs);
+  box-shadow: inset 0 0 0 1px var(--edge-secondary);
+  font-size: max(12px, 0.8em);
   font-weight: var(--fw-label);
   letter-spacing: var(--track-caps);
   text-transform: uppercase;
   line-height: 1;
 }
 
-/* Where an offer would have been, with an ad blocker on: one quiet line, the row's full width. */
+/* Where an offer would have been, with an ad blocker on: one quiet line, the row's full width. Scene text with no panel
+   behind it, so it wears the ink halo (ART.md 10) and holds on snow and sky. */
 .gs9-ad-note {
   flex: 1 1 100%;
   margin: 0;
   padding: 0 var(--sp-1);
-  color: var(--text-dim);
+  color: rgba(245, 243, 255, 0.9);
   font-size: var(--fs-s);
-  font-weight: var(--fw-text);
+  font-weight: var(--fw-label);
   line-height: var(--lh-text);
-  text-shadow: 0 0 6px rgba(18, 25, 51, 0.85);
+  text-shadow: var(--halo);
+}
+
+/* The offer once its ad paid: done, not withdrawn. Its check in marigold, the gifts' role. */
+.gs9-b.gs9-ad-done[aria-disabled='true'] {
+  opacity: 1;
+  color: var(--c-text);
+}
+
+.gs9-ad-done .gs9-i {
+  color: var(--c-gift);
 }
