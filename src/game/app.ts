@@ -212,6 +212,9 @@ export class App {
   private readonly scaler = new ResolutionScaler();
   /** Round 10 (the smooth2 lane): the app's clock when the title last asked the world to preheat (world.preheat). */
   private preheatAt = 0;
+  /** Round 10 (DECISIONS 424): from start() until the title can be ridden; the loading bar follows the world's
+   *  first compile meanwhile (frame). */
+  private booting = false;
   private phase: Phase = 'boot';
   private run: Run | null = null;
   private loop: FixedLoop | null = null;
@@ -510,6 +513,12 @@ export class App {
     // (Round 10: loading starts now; the platform holds it and the SDK hears it the moment init settles.)
     this.platform.loadingStart();
     this.enterTitle();
+    // (Round 10, DECISIONS 419 and 424: the world's first compile is most of a first visit's wait, 9 to 12 s cold on
+    // the owner's laptop and under a second on a return. The title opens under its veil, in the place's own air with
+    // its name, the bar filling with the compile (frame), and the veil sweeps off the picture once Ride rides. No title
+    // with no picture behind it.)
+    this.booting = true;
+    if (this.world.warming) this.ui.titleVeil(this.mountain.id, this.mountain.name, () => {});
     // (Round 10, the load lane: what the first script leaves out comes once the first frame is up, a piece per idle
     // moment, later.ts: what a Ride needs, then the sound engine (so a tap only resumes it), the other mountains' records.)
     later(() => this.loadDirector());
@@ -534,6 +543,10 @@ export class App {
     this.readChallenge();
     // (Round 10: the platform keeps the answer; ads.ts reads it for the results' offer or its notice.)
     await this.platform.hasAdblock().catch(() => false);
+    // (The CrazyGames loading ends when the title can be ridden, not when the SDK settles: DECISIONS 419. A compile the
+    // platform's save set off, its look, is waited for too.)
+    while (this.world.warming) await this.world.whenWarm();
+    this.booting = false;
     this.ui.setLoading(null);
     this.platform.loadingStop();
     this.refreshTitle();
@@ -3975,6 +3988,8 @@ export class App {
     }
     // (Round 10, the smooth2 lane: on the title, the snow of the open mountains that have their own compiles in the
     // background, so a switch to the Old Run or Gablefall finds it done: world.preheat.)
+    // (Round 10, DECISIONS 424: the loading bar, a fifth for the page and the rest for the world's first compile.)
+    if (this.booting) this.ui.setLoading(0.2 + 0.8 * this.world.warmProgress());
     if (this.phase === 'title' && !this.world.warming && this.time - this.preheatAt > 2) {
       this.preheatAt = this.time;
       this.world.preheat(MOUNTAINS.filter((m) => this.isOpen(m)).map((m) => m.id));
