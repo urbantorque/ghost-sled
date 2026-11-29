@@ -169,4 +169,44 @@ the wait never trap a player: the SDK backend gives up on an ad that never start
 
 ## 6. Every hunk in a shared file
 
-(Filled at the end.)
+Against `round-10` (e1197c7). Line numbers are the base's.
+
+`src/game/app.ts` (every hunk adds or swaps a call; nothing is reordered or reformatted):
+
+| Base line | Function | Hunk |
+| --- | --- | --- |
+| 6 | imports | `AdPacing` out; `AdDesk`, `completionPercent`, `happyFor`, `adWait`, `adWaitPlaying` and the platform deck's `tr as trAd` in |
+| 186 | fields | `private pacing = new AdPacing()` becomes `private readonly ads = new AdDesk(getPlatform())` |
+| 357 | fields | `private adblock` removed (the platform keeps the answer) |
+| 467 to 471 | `start()` | `loadingStart()` moved before `enterTitle()` and `init()`; `reportCompletion(completionPercent(...))` after `save.rebind` |
+| 482 | `start()` | `this.adblock = await hasAdblock()` becomes `await hasAdblock()` |
+| 734 to 737 | `wireInput()` | the pad's menu press and the input's presses do nothing while `ads.busy` |
+| 750 to 751 | `wireInput()` keydown | Backspace ends the ride home, beside Escape and P |
+| 776 | `wirePlatformEvents()` | `adWaitPlaying(playing)` in the ad listener; a new `onAdBusy` listener (`adWait`, `releaseAll`) |
+| 2278 to 2312 | `runAgain()`, `home()` | a busy guard at the top of each; `pacing.runEnded()` becomes `ads.runEnded()` (twice); the midgame through `ads.between()` |
+| 2335 to 2347 | `revive()` | a busy guard; `ads.rewarded()` for `platform.requestRewarded()`; the toast from the deck; `pacing.adShown` gone (the desk does it) |
+| 2367 to 2375 | `doubleGifts()` | the same, and on adError the offer is withdrawn (`canDouble = false`) instead of re-armed |
+| 3103 to 3105 | `persistRun()` | the new-best happytime removed |
+| 3247, 3256 | `showResults()`, The Twelve | `let duelWon`, set from the settle's pay |
+| 3304 | `showResults()`, after `save.flush()` | `happyFor(...)` then `happytime()`; `reportCompletion(...)` |
+| 3342 | `showResults()` | `const offer = this.ads.offers({...})` |
+| 3382 to 3384, 3411 | the results model | `canRevive`, `canDouble`, `adblockNote` and `spine`'s swap from `offer` |
+
+Other shared files:
+
+| File and base line | Hunk |
+| --- | --- |
+| `src/ui/contract.ts` 369 | `ResultsModel.adblockNote?: boolean` (optional, new) |
+| `src/ui/results.ts` 10 | imports `adNote`, `adTag` (`./adui`) and `tr as trAd` (`./deck/platform`) |
+| `src/ui/results.ts` 211 to 214 | the offers' words from the deck, their aria labels, "No Ad Ready" for an answered one, `adNote()` pushed when `m.adblockNote` |
+| `src/ui/results.ts` 302 to 306, 333 | `rewarded()`: an optional `aria` argument, the "Ad" tag in place of the "Watch Ad: " span, "Loading…" from the deck |
+| `src/ui/photo.ts` 14, 182, 238 | the header comment, Done's `aria-keyshortcuts` and the help row: Backspace for Esc (the deck lane may move these words into `deck/photo.ts`; keep Backspace) |
+| `src/audio/engine.ts` 383, after 407 | `unlock()` calls `listenForGestures()`; the field `gestures` and that method, right after `unlock()` |
+| `scripts/playtest/r9-screenbars.ts` 89 | `AD_OFFER` knows the new offer words |
+| `tests/platform.test.ts` 145 to 185, end | the AdPacing tests' expected gaps (3 minutes, DECISIONS 413); a new block of round 10 facade tests |
+| `tests/guards.test.ts` 38 to 55 | the happytime and midgame guards follow the new paths |
+
+New files, this lane's alone: `src/platform/ads.ts`, `src/platform/progress.ts`, `src/ui/adui.ts`, `src/ui/adui.css`,
+`src/ui/deck/platform.ts`, `tests/ads.test.ts`, `tests/iosunlock.test.ts`, `scripts/playtest/r10-cg.js` and
+`r10-cg.sh`. The platform layer's own files (`facade.ts`, `backend.ts`, `crazygames.ts`, `mock.ts`, `pacing.ts`,
+`platform.ts`) are this lane's (the load lane's brief leaves the platform layer here).
