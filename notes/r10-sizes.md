@@ -475,7 +475,12 @@ Seen: settings, Progress and the medal wall at 800x450 and on the phone, at each
 sheets at 844x390 and 740x360; Details at 844x390 and 740x360 (the chevron over its last row, above Run Again).
 The chevron sat beside settings' half-faded "Low" in the first look and read as a select's arrow; it was moved down
 into the fade's last 20 px, where it stands under the words. On the medal wall it stands at the end of the last faded
-row's line ("0 of 10 stars"), under the fade.
+row's line ("0 of 10 stars"), under the fade. Where the quality pills fall exactly at the fold (settings over the pause
+card at 740x360) it still stands between the faded "Low" and "Medium"; they are at a fifth there, but it is the one
+place the chevron could still be read as a select's arrow.
+
+Still short for the cue: only Chrome has drawn it (headless, at DPR 1 and 2). Safari 26's and Firefox's scroll
+timelines were not seen, and neither was a desk's real scrollbar (the captures draw none).
 
 ## 16. The web-design-guidelines check, second pass
 
