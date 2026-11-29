@@ -272,3 +272,22 @@ exactly (65ade73).
 - The draw orders on the title, by the scene's own count: the base has one object at -10 (the dome) and one at -9 (the
   ranges); with the cuts they are at 50 and 49, and the flanks' mesh joins the order-1 group.
 - (The smooth2 lane's 84 is the title at Medium, the auto tier's pick on this laptop; Low's title makes fewer.)
+
+### The three cuts together on the merged base, all eight (A/B in one page, Low, 1x, `shots/r10/low/d/`)
+
+The four late draws (the dome, the ranges, the flanks, Gullhaven's sea) switched on and off every 30 frames on
+round-10 at 7c953c7; one GPU timer query round each frame's scene draw:
+
+| mountain | scene draw GPU as it is | with the cuts | GPU | the draw's CPU |
+|---|---|---|---|---|
+| Pinecrest | 9.08 ms | 7.41 ms | **-18%** | 1.67 to 1.54 ms |
+| Frostfang | 9.71 | 8.74 | **-10%** | 1.26 to 1.39 |
+| Ember | 9.10 | 7.75 | **-15%** | 0.94 to 0.93 |
+| Sakura | 8.74 | 7.99 | **-9%** | 1.92 to 2.06 |
+| Lanternfall | 8.63 | 7.22 | **-16%** | 1.37 to 1.32 |
+| Old Run | 9.82 | 8.34 | **-15%** | 1.61 to 1.55 |
+| Gullhaven | 9.05 | 6.16 | **-32%** | 1.46 to 1.39 |
+| Gablefall | 7.50 | 5.81 | **-22%** | 1.03 to 1.02 |
+
+The CPU column moves -0.13 to +0.15 ms with a mean of -0.01: no cost to the CPU. (This laptop's GPU at 720p; a cheap
+device's GPU is several times weaker, so the same share is several milliseconds there.)
