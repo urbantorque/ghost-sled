@@ -440,6 +440,33 @@ read at the first frame at or past 300, 900 and 1,500 m, on Pinecrest and Gablef
   code).
 - **The clock at the line** is the sim's tick count, so it matches with the sim.
 
+### Real time at 60, 144 and 165 Hz (`hzreal`: `shots/r10/perf/bars/hzreal-*.json`, `hzreal2-*.json`)
+
+A browser started without vsync or a frame-rate limit (`.playwright/cli-headless-unvsync.config.json`) and a shim, put
+in before the game's script, that hands rAF frames on at the rate on the real clock, so the page's timeline, its
+animations and its timers run as on a screen of that rate. A first run, the pilot, 20 s timed from 3 s in.
+
+| tier, target | frames a second | sim ticks a second | HUD changes a second | draws a frame | frames over 100 ms (time past 100 ms) |
+|---|---|---|---|---|---|
+| Low, 60 Hz | 60.0 | 59.99 | 20.8 | 48.8 | 0 |
+| Low, 144 Hz | 135.0 | 58.39 | 22.8 | 48.4 | 4 (534 ms) |
+| Medium, 60 Hz | 60.0 | 59.99 | 65.7 | 93.3 | |
+| Medium, 144 Hz | 85.6 | 49.46 | 48.3 | 92.9 | |
+| Medium, 165 Hz | 83.3 | 46.81 | 46.8 | 90.6 | |
+
+- **The HUD steps by time, not by frame**: about 21 to 23 changes a second at 60 and at 144 Hz on Low (the page's
+  48 ms beat). On Medium the count is noisier (the run's events differ), and no higher at the higher rates.
+- **Draws a frame do not change with the rate**, so a 144 Hz screen asks 2.2 times the draws a second: this machine
+  managed 135 frames a second on Low and about 85 on Medium.
+- **The sim's ticks a second fell below 60 at the high rates, and the cause is the app's 100 ms cap on a frame's
+  time** (`app.ts frame`: `dt = min(0.1, ...)`), not the rate: on Low at 144 Hz, 4 frames over 100 ms carried 534 ms
+  past the cap, exactly the 2.7% of time the sim lost (58.39 of 60 a second). Those long frames are this method's (a
+  browser without vsync stalls when the GPU's queue fills); a real 144 Hz screen has vsync. But the cap holds at every
+  rate: **any frame over 100 ms drops its time past 100 ms from the run**, while the music runs on the audio clock, so
+  a hitch also slips the music against the run by the same amount.
+- What this method cannot show: how the look reads at 144 Hz (the lens's shorter speed blur, the two per-frame eases
+  in the list above). That needs eyes on a fast screen.
+
 ## 6. Memory and long sessions
 
 `r10-smooth.js` memory mode (`shots/r10/perf/bars/memory.json`): the mid-50 save on Pinecrest, desk, the picked
@@ -517,7 +544,7 @@ figure and "meets" or "short" into `bars.md`. A whole sitting is about 1 h 40 mi
 | Ride works within 2 s at 4x | load, 4x, 5 rounds, two sittings | 3.7 and 5.3 s medians (3.5 to 7.1); the phone config 5.4 and 6.6 s | short |
 | High, Medium, Ultra and the phone hold 60 fps on all eight | 45 s each, the first 5 s skipped; frames a second | Medium 59.1 to 60.0 on all eight; High 58.6 to 60.0 on six, Pinecrest 54.5, Ember 57.8; Ultra Pinecrest 56.9, the Old Run 58.6 (two mountains only); the phone config (stepped up to High) 57.4 to 58.8 | Medium meets; High, Ultra and the phone short on some |
 | The first frame no slower | load | 2.1 s at 4x, 0.81 s at 1x (today's; the yardstick for P2) | the baseline |
-| The same at 60, 144 and 165 Hz | virtual clock, two mountains | the sim identical at equal ticks; the camera within a tick | met for the sim; see section 5 for the look |
+| The same at 60, 144 and 165 Hz | virtual clock, two mountains; real time without vsync | the sim identical at equal ticks; the camera within a tick; the HUD on its time beat at every rate; the lens's speed blur 0.42 of its length at 144 (from the code) | met for the sim and the HUD; short for the look |
 | Memory doesn't grow over 20 runs | memory, 20 runs, three switches | heap after GC 29.2 to 38.6 MB (peak 40.1); geometries 120 to 194 | short (geometries) |
 | Run 20 no slower than run 1 | memory | p50 16.7 and p95 17.0 on both | met |
 
@@ -633,5 +660,6 @@ under `src/` or `tests/`, so the full suite was not needed.
 - **The leaking geometries** are counted, not named (section 6).
 - **The WebGL warnings after a tier change** were seen with the ledger in the page; the ledger only forwards calls, but
   the check without it was not made.
-- **144 and 165 Hz on the real clock**: the `hzreal` mode and its config are in; see section 5 for what it measured.
+- **144 and 165 Hz on the real clock** were measured without vsync (section 5); a real fast screen is still needed for
+  the look.
 - **No real low-end device or CrazyGames' iframe** was used; 4x and 6x CPU throttles stand in for them.

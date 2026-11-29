@@ -714,10 +714,12 @@ async (page) => {
         const L = window.__L;
         const d = L.dts.slice(i0);
         const dc = L.dc.slice(i0);
-        return { t: performance.now(), f: window.__hzr ? window.__hzr.frames : 0, tick: window.__gs.run ? window.__gs.run.sim.tick : -1, mut: window.__mut, n: d.length, draws: dc.reduce((x, y) => x + y, 0), over21: d.filter((x) => x > 21).length, p50: [...d].sort((x, y) => x - y)[d.length >> 1], phase: window.__gs.phase };
+        // (The app clamps a frame's dt at 100 ms: time in frames past that is never fed to the sim.)
+        const clamped = d.reduce((x, y) => x + Math.max(0, y - 100), 0);
+        return { t: performance.now(), f: window.__hzr ? window.__hzr.frames : 0, tick: window.__gs.run ? window.__gs.run.sim.tick : -1, mut: window.__mut, n: d.length, draws: dc.reduce((x, y) => x + y, 0), over21: d.filter((x) => x > 21).length, over50: d.filter((x) => x > 50).length, over100: d.filter((x) => x > 100).length, max: Math.max(...d), clampedMs: Math.round(clamped), sum: Math.round(d.reduce((x, y) => x + y, 0)), p50: [...d].sort((x, y) => x - y)[d.length >> 1], phase: window.__gs.phase };
       }, a.i);
       const s2 = (b.t - a.t) / 1000;
-      res[hz] = { seconds: +s2.toFixed(2), fps: +(b.n / s2).toFixed(1), shimFrames: +((b.f - a.f) / s2).toFixed(1), ticksPerS: +((b.tick - a.tick) / s2).toFixed(2), hudChangesPerS: +(b.mut / s2).toFixed(1), drawsPerS: Math.round(b.draws / s2), drawsPerFrame: +(b.draws / Math.max(1, b.n)).toFixed(1), p50: b.p50, over21: b.over21, phase: b.phase };
+      res[hz] = { over50: b.over50, over100: b.over100, max: b.max, clampedMs: b.clampedMs, framesSumMs: b.sum, seconds: +s2.toFixed(2), fps: +(b.n / s2).toFixed(1), shimFrames: +((b.f - a.f) / s2).toFixed(1), ticksPerS: +((b.tick - a.tick) / s2).toFixed(2), hudChangesPerS: +(b.mut / s2).toFixed(1), drawsPerS: Math.round(b.draws / s2), drawsPerFrame: +(b.draws / Math.max(1, b.n)).toFixed(1), p50: b.p50, over21: b.over21, phase: b.phase };
       // (A fresh page for the next rate: the init scripts stay with the page, so it is closed and reopened.)
       const ctx = page.context();
       if (hz === c.hz[c.hz.length - 1]) break;
