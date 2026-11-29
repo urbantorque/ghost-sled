@@ -774,8 +774,8 @@ function challengeBanner(c: NonNullable<TitleModel['challenge']>): HTMLElement {
     const fig = typeof c.distance === 'number' && c.distance > 0;
     const num = h('span', 'gs-num', fig ? (typeof c.time === 'number' ? clock(c.time) : metres(c.distance ?? 0)) : fmt(c.score));
     // (The figure and the place are elements of their own: the words around them come from the deck, cut at each.)
-    const [a, rest] = around(tt(fig ? 'title.challenge.on' : 'title.challenge.score', { what: SLOT, score: SLOT, where: '' }));
-    const [b, c2] = rest.split('');
+    const [a, rest] = around(tt(fig ? 'title.challenge.on' : 'title.challenge.score', { what: SLOT, score: SLOT, where: '\u0001' }));
+    const [b, c2] = rest.split('\u0001');
     v = h('span', 'gs-challenge-v', a, num, b, place, c2 ?? '');
   }
   return h('div', 'gs-challenge', icon('ghost', 'gs-challenge-ico'), h('div', 'gs-challenge-txt', k, v));
