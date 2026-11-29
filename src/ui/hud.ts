@@ -9,6 +9,7 @@ import { pageBeat } from './pagebeat';
 import { ride } from './presence';
 import { figures, figuresAllowed, type Fig } from './figures';
 import { tr } from './deck/hud';
+import { pushBox, pushRect } from './rects';
 
 // In-run HUD (round 10, D2): a racer reads it at a glance. Four things stay on screen, place and time first:
 //   - top left, the place as the lead figure ("2nd of 6"), the time under it;
@@ -1406,34 +1407,6 @@ const DANGER_URGENT = 25;
 const DANGER_BANDS = [60, 44, 32, DANGER_URGENT, 12];
 const EDGE_BAND = 5;
 
-/** Writes a padded box (CSS px) into the reused slot `out[n]`; returns the new count. */
-export function pushBox(out: ScreenRect[], n: number, x0: number, y0: number, x1: number, y1: number): number {
-  if (!(x1 > x0 && y1 > y0)) return n;
-  let o = out[n];
-  if (!o) {
-    o = { x0: 0, y0: 0, x1: 0, y1: 0 };
-    out[n] = o;
-  }
-  o.x0 = x0 - 4;
-  o.y0 = y0 - 4;
-  o.x1 = x1 + 4;
-  o.y1 = y1 + 4;
-  return n + 1;
-}
-
-/** Writes an element's padded viewport rect into the reused slot `out[n]`; returns the new count. */
-export function pushRect(out: ScreenRect[], n: number, el: Element): number {
-  const r = el.getBoundingClientRect();
-  if (r.width <= 0 || r.height <= 0) return n;
-  let o = out[n];
-  if (!o) {
-    o = { x0: 0, y0: 0, x1: 0, y1: 0 };
-    out[n] = o;
-  }
-  // A little padding: a tag that only grazes a pill still reads as clutter.
-  o.x0 = r.left - 4;
-  o.y0 = r.top - 4;
-  o.x1 = r.right + 4;
-  o.y1 = r.bottom + 4;
-  return n + 1;
-}
+// (Round 10, the load2 lane: pushBox and pushRect are in rects.ts, so the title measures its panels without this file in
+// the first script. They are exported from here as before.)
+export { pushBox, pushRect };

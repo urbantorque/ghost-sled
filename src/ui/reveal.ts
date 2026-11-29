@@ -5,6 +5,7 @@ import type { Hud } from './hud';
 import { icon, type IconName } from './icons';
 import { EASE_IN, play, reduced, SPRING } from './motion';
 import { EVENT_ICON } from './notices';
+import { REVEAL_TIMING } from './timing';
 
 // Chaos reveal: a slot-machine card at top centre, under the race row (your place stays up, so the run reads as a race
 // from its first frame), in the combo tier's place. The reel spins through the mood names and the rolled one is
@@ -18,16 +19,11 @@ import { EVENT_ICON } from './notices';
 // collapse 1.94 to 2.22 s. The clock starts on the first animation frame after the card goes in (the
 // run's first frame is often long), the frame the game cues the reveal's sound in.
 
-const T_REEL = 80;
-const REEL_MS = 660;
-const T_STAMP = T_REEL + REEL_MS;
-const T_RULE = T_STAMP + 30;
-const T_EVENT = 940;
-const HOLD_MS = 1200;
-const T_LEAVE = T_STAMP + HOLD_MS;
-const LEAVE_MS = 280;
+// (Round 10, the load2 lane: the timeline's figures are in timing.ts, so the game's sound cues read them without this
+// screen in the first script.)
+const { T_REEL, REEL_MS, T_STAMP, T_RULE, T_EVENT, T_LEAVE, LEAVE_MS } = REVEAL_TIMING;
 /** The event's goal line lands this long after its chip. */
-const GOAL_LAG = 110;
+const GOAL_LAG = REVEAL_TIMING.T_GOAL - T_EVENT;
 
 /**
  * Each mood's gameplay modifier as an icon and one short line, on the reveal card. `key` is the part of the line the
@@ -50,8 +46,8 @@ function goalParts(goal: string): Array<string | HTMLElement> {
   return [goal.slice(0, at.index), h('b', 'gs-num', at[0]), goal.slice(at.index + at[0].length)];
 }
 
-/** The reveal's timeline (ms from the card's start), for sound sync (engine.ui delays) and the count-in. */
-export const REVEAL_TIMING = { T_REEL, REEL_MS, T_STAMP, T_RULE, T_EVENT, T_GOAL: T_EVENT + GOAL_LAG, T_LEAVE, LEAVE_MS } as const;
+/** The reveal's timeline (ms from the card's start), for sound sync (engine.ui delays) and the count-in (timing.ts). */
+export { REVEAL_TIMING };
 
 export class Reveal {
   private timers: number[] = [];

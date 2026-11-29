@@ -26,9 +26,9 @@ import { allFrames, putFrame } from './framestore';
 import { type RunCard, download, encodeThumb, photoOf, pngOf, thumbOf } from './photoshoot';
 import { UI } from '../ui/ui';
 import { reduced } from '../ui/motion';
-import { REVEAL_TIMING } from '../ui/reveal';
-import { RESULTS_TIMING } from '../ui/results';
-import { forgetSeatedPortraits, prewarmSledPortraits, setSledPortraits } from '../ui/menus';
+// (Round 10, the load2 lane: the reveal's and the results' timelines without their screens, a chunk of their own.)
+import { RESULTS_TIMING, REVEAL_TIMING } from '../ui/timing';
+import { forgetSeatedPortraits, prewarmSledPortraits, setSledPortraits } from '../ui/portraits';
 import type { AlmanacModel, GarageShelf, GhostKind, HintKind, HudModel, MountainCard, PaintCard, ResultsModel, ResultsSpine, TitleIntro, TitleSpine, LanternTownView, SettingsModel, TitleModel, TitleTrial, TitleTwelve, TwelveRung } from '../ui/contract';
 import { CRASH_PACK_MAX_MS, CRASH_PACK_NEAR_M, CRASH_RESULTS_MS, CRASH_RESULTS_REDUCED_MS, FINISH_RESULTS_MS, FINISH_SKIP_MS, IDLE_FEEL } from './beats';
 import { type OldLink, linkLine, linkMountain, readChallengeLink, targetZ } from './challenge';
@@ -510,6 +510,9 @@ export class App {
     // moment, later.ts: what a Ride needs, then the sound engine (so a tap only resumes it), the other mountains' records.)
     later(() => this.loadDirector());
     later(() => this.loadRunWorlds());
+    // (Round 10, the load2 lane: the sheets, then the run's UI and the results, ui.ts loadMenus and loadRun.)
+    later(() => this.ui.loadMenus());
+    later(() => this.ui.loadRun());
     later(() => this.audio.prepare());
     for (const id of POOL_IDS) later(() => loadPool(id));
     later(() => this.loadPhoto());
@@ -1700,10 +1703,11 @@ export class App {
     // then rides. A Long Night or a Trial may ride another mountain, so it waits for every pool. The title asks for all
     // of it as it settles, so this is a wait of a moment at most, and only for a click in the first second or two.)
     const need = this.night || this.trialPick ? POOL_IDS : [this.mountain.id];
-    if (need.some((id) => !poolReady(id)) || !this.dir || !this.runWorlds) {
+    // (Round 10, the load2 lane: and for the run's UI and the sheets, ui.ts loadRun.)
+    if (need.some((id) => !poolReady(id)) || !this.dir || !this.runWorlds || !this.ui.runReady) {
       this.audio.unlock();
       const m = this.mountain;
-      void Promise.all([...need.map(loadPool), this.loadDirector(), this.loadRunWorlds()]).then((ok) => ok.every(Boolean) && this.mountain === m && this.ride());
+      void Promise.all([...need.map(loadPool), this.loadDirector(), this.loadRunWorlds(), this.ui.loadRun()]).then((ok) => ok.every(Boolean) && this.mountain === m && this.ride());
       return;
     }
     // (Round 10, the smooth lane: Ride waits for a compile behind the veil, world.warm, so the run's first frames never
