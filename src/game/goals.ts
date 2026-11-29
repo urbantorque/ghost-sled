@@ -28,7 +28,7 @@ import { tr } from '../ui/deck/results';
 //
 // Pure: no DOM, render or audio imports.
 
-export type GoalKind = 'rematch' | 'mission' | 'duel' | 'daily' | 'page' | 'rung' | 'gold' | 'contract' | 'form' | 'open';
+export type GoalKind = 'rematch' | 'mission' | 'duel' | 'daily' | 'page' | 'rung' | 'gold' | 'contract' | 'form' | 'unlock';
 
 /** The Daily may be the results' button from this many runs (the word list's run 3). */
 export const DAILY_FROM_RUNS = 3;
@@ -137,12 +137,14 @@ export function nextGoals(d: SaveData, ctx: GoalContext): NextGoal[] {
     const ts = recent.filter((r) => r.k === key && r.t !== null).map((r) => r.t as number);
     return ts.length ? Math.min(...ts) : null;
   };
-  // (Round 10: the next mountain by ghosts passed, a goal every run serves. On a first finish it is the only one.)
+  // (Round 10: the next mountain by ghosts passed, a goal every run serves: in reach when a recent run passed as many as
+  // are left, as the career harness judges it (scripts/playtest/r8career.ts, its 'unlock'). On a first finish it is the
+  // only goal, and always the reason.)
   const nextMtn = MOUNTAINS.filter((m) => !m.finale && m.unlockGhosts > d.ghostsPassed).sort((a, b) => a.unlockGhosts - b.unlockGhosts)[0];
   if (nextMtn) {
     const left = nextMtn.unlockGhosts - Math.max(0, d.ghostsPassed);
-    const name = shortMountain(nextMtn.name);
-    out.push({ kind: 'open', text: tr('results.reason.ghosts', { n: left, mountain: name }), short: '', reachable: firstFinish(d.runs) || left <= 2, gap: left / Math.max(1, nextMtn.unlockGhosts) / 2, names: [nextMtn.name] });
+    const most = Math.max(0, ...sums.map((s) => (typeof s.ghostsPassed === 'number' ? s.ghostsPassed : 0)));
+    out.push({ kind: 'unlock', text: tr('results.reason.ghosts', { n: left, mountain: shortMountain(nextMtn.name) }), short: '', reachable: firstFinish(d.runs) || left <= most, gap: left / Math.max(1, nextMtn.unlockGhosts) / 2, names: [nextMtn.name] });
   }
   if (firstFinish(d.runs)) return out;
   // 1. A rematch.
@@ -282,7 +284,7 @@ export function primaryButton(goals: readonly NextGoal[]): PrimaryButton {
   const daily = pick('daily');
   if (daily) return { kind: 'daily', text: tr('results.button.daily'), sub: tr('results.reason.daily'), aria: tr('results.aria.daily'), goal: said(daily) };
   // (A goal this mountain serves before one only another can: Run Again rides this one.)
-  const near = goals.filter((g) => g.reachable && (g.kind === 'page' || g.kind === 'rung' || g.kind === 'gold' || g.kind === 'contract' || g.kind === 'form' || g.kind === 'mission' || g.kind === 'open')).sort((a, b) => Number(a.here === false) - Number(b.here === false) || a.gap - b.gap)[0];
+  const near = goals.filter((g) => g.reachable && (g.kind === 'page' || g.kind === 'rung' || g.kind === 'gold' || g.kind === 'contract' || g.kind === 'form' || g.kind === 'mission' || g.kind === 'unlock')).sort((a, b) => Number(a.here === false) - Number(b.here === false) || a.gap - b.gap)[0];
   // (Round 9: never a goal only another place serves as Run Again's reason, which read as this run serving it, as
   // "Run Again / Contract: pass 5 ghosts on the Daily" after a Cup did. A contract on the Daily is the Daily's button,
   // said without the place its words already name; any other waits in the title's rooms.)

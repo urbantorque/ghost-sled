@@ -133,8 +133,9 @@ describe('the screens get plain models', () => {
   };
 
   it('fills the results: the bar before and after, what opened, stickers with their frame, the one button', () => {
+    // (Round 10: on the second run; a first finish is Run Again with the next mountain as its reason, below.)
     const d = defaultSave('Rider');
-    d.runs = 1;
+    d.runs = 2;
     const o = settleSpine(d, run);
     const m = resultsSpine(o, d, TODAY);
     expect(m.after.xp).toBe(m.before.xp + o.xp);
@@ -142,6 +143,9 @@ describe('the screens get plain models', () => {
     expect(m.stickers.every((s) => s.frame)).toBe(true);
     expect(m.primary).toMatchObject({ kind: 'rematch', text: 'Rematch Old Wren' });
     expect(m.ticks.reduce((a, t) => a + t.xp, 0)).toBe(o.xp);
+    const first = defaultSave('Rider');
+    first.runs = 1;
+    expect(resultsSpine(settleSpine(first, run), first, TODAY).primary).toMatchObject({ kind: 'again', text: 'Run Again' });
   });
 
   it('fills the title, the Almanac and the album from a plain save', () => {

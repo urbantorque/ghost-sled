@@ -1114,7 +1114,9 @@ function nearGoals(M: Mods, d: Any, hist: CareerRun[], at: { today: string; week
   if (nu?.kind === 'mountain') {
     const need = nu.need - nu.have;
     const most = Math.max(0, ...recent.map((r) => r.facts.sum.ghostsPassed));
-    out.push({ kind: 'unlock', text: `${need} more ghosts open ${nu.name}`, reachable: need <= most, gap: need, names: [nu.name] });
+    // (Round 10, the first lane: a first finish's one button is Run Again with the next mountain as its reason, the goal
+    // a first run serves whatever it passed; game/goals.ts nextGoals.)
+    out.push({ kind: 'unlock', text: `${need} more ghosts open ${nu.name}`, reachable: need <= most || d.runs === 1, gap: need, names: [nu.name] });
   }
   // Today's Daily, not yet ridden: a streak day is one run away.
   if (at.daily && d.daily.last !== at.today) out.push({ kind: 'daily', text: "Today's Daily", reachable: true, gap: 0, names: ['Daily'] });

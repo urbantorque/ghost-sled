@@ -157,11 +157,11 @@ for (const { form, part, run } of rides.filter((r) => r.part === 'first' && r.ru
   const met = at ? Object.values(at).every((v) => v !== null && v <= 20) : null;
   // A lesson in a burst: the same lesson up again within 6 s of going.
   const bursts = [];
-  const last = new Map();
+  const wentAt = new Map();
   let prev = null;
   for (const row of run.samples) {
-    if (prev && prev !== row.hint) last.set(prev, row.t);
-    if (row.hint && row.hint !== prev && last.has(row.hint) && row.t - last.get(row.hint) < 6000) bursts.push(`${row.hint} at ${(row.t / 1000).toFixed(1)} s`);
+    if (prev && prev !== row.hint) wentAt.set(prev, row.t);
+    if (row.hint && row.hint !== prev && wentAt.has(row.hint) && row.t - wentAt.get(row.hint) < 6000) bursts.push(`${row.hint} at ${(row.t / 1000).toFixed(1)} s, ${((row.t - wentAt.get(row.hint)) / 1000).toFixed(1)} s after it went`);
     prev = row.hint;
   }
   const rec = { form, lessons, responses: run.responses, steeredAt: steer ? steer[0] : null, heldAt: hold ? hold[0] : null, doneAt: at, met, bursts };

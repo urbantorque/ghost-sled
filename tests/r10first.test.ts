@@ -25,7 +25,7 @@ describe('the first finish', () => {
     d.runs = 1;
     d.ghostsPassed = 2;
     const goals = nextGoals(d, ctx());
-    expect(goals.map((g) => g.kind)).toEqual(['open']);
+    expect(goals.map((g) => g.kind)).toEqual(['unlock']);
     const p = primaryButton(goals);
     expect(p).toMatchObject({ kind: 'again', text: 'Run Again', sub: 'Pass 2 more ghosts to open Frostfang' });
   });
