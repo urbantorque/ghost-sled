@@ -228,3 +228,27 @@ The machine's load just before each visit is in brackets.
   once the title has been up about 10 s finds both done (each 4.6 to 5.3 s alone). Without the preheat (second sitting)
   both were 5.6 to 6.5 s. Neither way meets 5 s for every switch at every moment: what stands in the way is one
   program of 4.6 to 5.3 s on this laptop, compiled only once the switch is known.
+
+## 7. The suite
+
+- `npx vitest run --maxWorkers=3` in the heavy slot at 96544cb's code: 123 files, 2,206 passed and the 6 expected to
+  fail (`shots/r10/smooth2/vitest1.txt`). `npx tsc --noEmit -p .` clean.
+
+## Hunks in shared files (for the merge)
+
+- **`src/game/app.ts`** (three hunks): in the UI handlers, `worldWarm` after `whenWorldReady`; the field `preheatAt`
+  after `scaler`; in `frame()`, after the tier's and the scaler's lines, the call to `world.preheat` on the title.
+- **`src/ui/contract.ts`**: `worldWarm?()` after `whenWorldReady?()`.
+- **`src/render/world.ts`** (the load lane edits it too: its lantern, `syncLantern`, `loadRunWorlds`; none of mine
+  touch those): the gldeletes import; module scope after `SHADOW_SIDE` (`COST_SMALL`, `WARM_SHARE_MAX`,
+  `FIRST_USE_MS`, `blank()`, `shapeSig()`); fields after `warmDone` (`warmBase`, `progCost`, `warmShare`, `progSeen`,
+  `releasePrograms`) and after `geoAt` (`sigAt`); the constructor's two lines after `setPixelRatio`; `preheat`,
+  `warmProgress` and `weighPrograms` (new, by `whenWarm`); in `warm()`: the share's reset, the lead compile,
+  `compileScene`, the bake after the scene's, the pass's wait; `compileScene` and `firstUsesWarming` (new, before
+  `markReady`); `frame()`: `releasePrograms()` first, the first uses while warming; `holdUnready`: the blank hold and
+  `shapeSig`; `markReady`: `sigAt`; `depthStandIns`: the blank skip.
+- **`scripts/playtest/stills.js`**: the `at` option (a virtual clock from the game page's first script; without `at`
+  it runs as it did), and its last navigation given up after 5 s.
+- **`scripts/playtest/r10-smooth.js`**: the ledger logs the scaler's steps (`L.scales`).
+- Mine alone: `materials.ts`, `sky.ts`, `massif.ts`, `midground.ts`, `post.ts` (the avalanche powder's noise),
+  `terrain.ts`, `lakemirror.ts`, `gldeletes.ts` (new), and `scripts/playtest/smooth/`.
