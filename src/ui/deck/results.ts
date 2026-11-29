@@ -157,10 +157,13 @@ export const RESULTS = {
   'results.grudge.beat': '{name} beat you {how}. Race {name} again next run.',
   // (Round 10, wave B: a grudge settles on a pass, so the line says the pass, not a win: the reader test read "You beat
   // Mila back" beside Mila's better time.)
-  'results.grudge.settled': 'You got past {name} this time.',
-  'results.grudge.settledAfter': 'You got past {name} after {n} runs.',
+  'results.grudge.settled': 'You passed {name} on the way down.',
+  'results.grudge.settledAfter': 'After {n} runs, you passed {name} on the way down.',
   // ("Next to beat" read as The Twelve's next; this is the ghost the Rematch button names, ahead or behind.)
-  'results.grudge.next': '{settled} Rematch {name} next.',
+  // (Round 10, wave B, the third reader test: "You got past Bram this time" still read as a win beside Bram's better
+  // time, and "Rematch Juno next" named a button not shown. The pass is "on the way down"; the next run's card says
+  // "Catch Juno Vale", so the line says that.)
+  'results.grudge.next': '{settled} Next run, catch {name}.',
   'results.grudge.ahead': '{name} was {m} ahead when you fell.',
   'results.grudge.past': '{name} rode past your wreck.',
   /** A friend's challenge on this mountain: who won, and by how much. */

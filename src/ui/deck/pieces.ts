@@ -86,7 +86,7 @@ export const PIECES = {
   'chip.beam.miss': 'Out of the beam',
   'chip.beam.won': 'All {of} marks',
   'chip.beam.lost': 'Not every mark',
-  'chip.soar.start': 'Fly the Great Gap',
+  'chip.soar.start': 'Make the Great Leap',
   'chip.soar.step': 'On the wind',
   'chip.soar.miss': 'Too low',
   'chip.soar.won': 'You flew it',

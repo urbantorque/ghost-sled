@@ -127,7 +127,8 @@ export const GARAGE = {
   'garage.towns.light': 'Light: {n} gifts',
   'garage.towns.next': 'Next: ',
   'garage.towns.all': 'All lit',
-  'garage.towns.lit': '{lit} of {of} lit',
+  // (Round 10, wave B: "1 of 8 lit" read as eight towns.)
+  'garage.towns.lit': '{lit} of {of} lamps lit',
   'garage.towns.none': 'Open a mountain to light its finish town.',
   // ---- the moment a piece is yours (app.ts garageMoment: the words, then the name in bold after the bar)
   'garage.moment.yours': 'Yours: |{name}',
