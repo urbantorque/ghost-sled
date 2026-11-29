@@ -194,28 +194,30 @@ describe('mission tiers', () => {
   const def = (id: string) => missionDef(id)!;
 
   it('tier text, targets and rewards per metric', () => {
-    expect(missionTier(def('dist800'), 2)).toEqual({ tier: 2, text: 'Ride 1,600 m in one run (II)', target: 1600, reward: 40 });
-    expect(missionTier(def('dist800'), 3)).toEqual({ tier: 3, text: 'Ride 3,200 m in one run (III)', target: 3200, reward: 55 });
-    expect(missionTier(def('score12k'), 2)).toMatchObject({ text: 'Score 24,000 in one run (II)', target: 24000, reward: 90 });
-    expect(missionTier(def('combo3k'), 3)).toMatchObject({ text: 'Bank a 12,000 point combo (III)', target: 12000 });
-    expect(missionTier(def('perfect2'), 2)).toMatchObject({ text: 'Land 3 perfect landings (II)', target: 3, reward: 45 });
-    expect(missionTier(def('pass1'), 2)).toMatchObject({ text: 'Pass 2 ghosts in one run (II)', target: 2 });
-    expect(missionTier(def('flip1'), 3)).toMatchObject({ text: 'Land 3 backflips in one run (III)', target: 3 });
-    expect(missionTier(def('spin360'), 2)).toMatchObject({ text: 'Land a 540 spin (II)', target: 3 });
-    expect(missionTier(def('air15'), 2)).toMatchObject({ text: 'Get 2 seconds of air (II)', target: 2 });
+    // (Round 10, W2: a tier says its bigger figure and nothing more, "(II)" was a numeral with no word; a figure and its
+    // unit are joined by a non-breaking space; the words are the word list's: jumps perfectly, the ghost who beat you.)
+    expect(missionTier(def('dist800'), 2)).toEqual({ tier: 2, text: 'Ride 1,600\u00a0m in one run', target: 1600, reward: 40 });
+    expect(missionTier(def('dist800'), 3)).toEqual({ tier: 3, text: 'Ride 3,200\u00a0m in one run', target: 3200, reward: 55 });
+    expect(missionTier(def('score12k'), 2)).toMatchObject({ text: 'Score 24,000 points in one run', target: 24000, reward: 90 });
+    expect(missionTier(def('combo3k'), 3)).toMatchObject({ text: 'Chain tricks for 12,000 points without falling', target: 12000 });
+    expect(missionTier(def('perfect2'), 2)).toMatchObject({ text: 'Land 3 jumps perfectly', target: 3, reward: 45 });
+    expect(missionTier(def('pass1'), 2)).toMatchObject({ text: 'Pass 2 ghosts in one run', target: 2 });
+    expect(missionTier(def('flip1'), 3)).toMatchObject({ text: 'Land 3 backflips in one run', target: 3 });
+    expect(missionTier(def('spin360'), 2)).toMatchObject({ text: 'Land a 540 spin', target: 3 });
+    expect(missionTier(def('air15'), 2)).toMatchObject({ text: 'Stay in the air for 2 seconds', target: 2 });
     // Ceilings keep a tier III ridable.
     // The course ends at 4,500 m: no distance tier asks for a run nobody can ride.
-    expect(missionTier(def('dist4000'), 3)).toMatchObject({ target: 4500, text: 'Ride 4,500 m in one run (III)' });
+    expect(missionTier(def('dist4000'), 3)).toMatchObject({ target: 4500, text: 'Ride 4,500\u00a0m in one run' });
     for (const m of MISSIONS) if (m.unit === 'm') for (const t of [1, 2, 3]) expect(missionTier(m, t).target, m.id).toBeLessThanOrEqual(FINISH_Z);
     expect(missionTier(def('score40k'), 3).target).toBe(100000);
     // The grudge mission cannot grow, so it stays tier I.
-    expect(missionTier(def('grudge'), 3)).toEqual({ tier: 1, text: 'Beat your grudge ghost', target: 1, reward: 60 });
+    expect(missionTier(def('grudge'), 3)).toEqual({ tier: 1, text: 'Beat the ghost who beat you', target: 1, reward: 60 });
   });
 
   it('an old save without tiers reads as tier I', () => {
-    expect(missionTier(def('dist800'), undefined)).toEqual({ tier: 1, text: 'Ride 800 m in one run', target: 800, reward: 25 });
+    expect(missionTier(def('dist800'), undefined)).toEqual({ tier: 1, text: 'Ride 800\u00a0m in one run', target: 800, reward: 25 });
     const s: MissionState = { active: [{ id: 'dist800', best: 0 }], cursor: 50, completed: 0, seed: 3 };
-    expect(missionViews(s)[0]).toMatchObject({ text: 'Ride 800 m in one run', target: 800, reward: 25 });
+    expect(missionViews(s)[0]).toMatchObject({ text: 'Ride 800\u00a0m in one run', target: 800, reward: 25 });
   });
 
   it('entries filled from the second cycle on carry their tier, and applyRun pays the tiered reward', () => {
@@ -229,7 +231,7 @@ describe('mission tiers', () => {
     expect(applyRun(t, summary({ distance: 1200 })).reward).toBe(0);
     const r = applyRun(t, summary({ distance: 1650 }));
     expect(r.reward).toBe(40);
-    expect(r.views[0].text).toBe('Ride 1,600 m in one run (II)');
+    expect(r.views[0].text).toBe('Ride 1,600\u00a0m in one run');
   });
 });
 
@@ -243,7 +245,7 @@ describe('mid-run mission pops (missionsCrossed)', () => {
     expect(a).toEqual([{ id: 'pass1', text: 'Pass a ghost', reward: 25 }]);
     for (const x of a) popped.add(x.id);
     expect(missionsCrossed(s, summary({ ghostsPassed: 2, distance: 1000 }), popped, ctx)).toEqual([]);
-    expect(missionsCrossed(s, summary({ ghostsPassed: 2, distance: 1700 }), popped, ctx)).toEqual([{ id: 'dist800', text: 'Ride 1,600 m in one run (II)', reward: 40 }]);
+    expect(missionsCrossed(s, summary({ ghostsPassed: 2, distance: 1700 }), popped, ctx)).toEqual([{ id: 'dist800', text: 'Ride 1,600\u00a0m in one run', reward: 40 }]);
     expect(missionsCrossed(s, summary({ biome: 'blossom', gates: 3 }), popped, ctx).map((x) => x.id)).toEqual(['gates3']);
   });
 

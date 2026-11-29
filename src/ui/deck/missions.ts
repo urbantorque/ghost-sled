@@ -1,0 +1,39 @@
+import { type Deck, deckOf } from './index';
+
+// The missions' words (round 10, W1 and W2): each mission as one plain goal, every figure with its word and no tier
+// numeral (a harder tier says its bigger figure, nothing more), in the word list's terms: lights, rings and gates,
+// boost, perfect landings as "jumps perfectly", the ghost who beat you. Read by game/missions.ts by the mission's id.
+
+export const MISSIONS_DECK = {
+  'mission.dist': 'Ride {m} in one run',
+  'mission.perfect': { one: 'Land 1 jump perfectly', other: 'Land {n} jumps perfectly' },
+  'mission.pass': { one: 'Pass a ghost', other: 'Pass {n} ghosts in one run' },
+  'mission.lights': 'Take {n} lights in one run',
+  'mission.dash': { one: 'Boost once in one run', other: 'Boost {n} times in one run' },
+  'mission.drift': 'Drift for {n} seconds in one run',
+  'mission.air': { one: 'Stay in the air for 1 second', other: 'Stay in the air for {n} seconds' },
+  'mission.near': 'Get {n} near misses in one run',
+  'mission.spin': 'Land a {deg} spin',
+  'mission.draft': 'Ride close behind ghosts for {n} seconds',
+  'mission.finish': 'Finish a run',
+  'mission.wall': { one: 'Ride a wall', other: 'Ride {n} walls in one run' },
+  'mission.combo': 'Chain tricks for {n} points without falling',
+  'mission.flip': { one: 'Land a backflip', other: 'Land {n} backflips in one run' },
+  'mission.speed': 'Reach {n} m/s',
+  'mission.smash': 'Smash {n} snowmen',
+  'mission.phase': { one: 'Boost through a tree or a rock', other: 'Boost through {n} trees or rocks in one run' },
+  'mission.skygate': { one: 'Fly through a ring', other: 'Fly through {n} rings in one run' },
+  'mission.grind': 'Grind {n} rails in one run',
+  'mission.clean': 'Finish without falling',
+  'mission.time': 'Finish in under {time}',
+  'mission.gates': 'Ride through {n} gates on Sakura',
+  'mission.score': 'Score {n} points in one run',
+  'mission.grudge': 'Beat the ghost who beat you',
+  // ---- how far along ("540 of 800 m")
+  'mission.of.m': '{v} of {t} m',
+  'mission.of.s': '{v} of {t} s',
+  'mission.of.speed': '{v} of {t} m/s',
+  'mission.of.n': '{v} of {t}',
+} as const satisfies Deck;
+
+export const tm = deckOf(MISSIONS_DECK);

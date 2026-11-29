@@ -1,6 +1,7 @@
 import { MOUNTAINS, biomeForSeed } from '../sim/mountains';
 import { Rng, hash32 } from '../sim/prng';
 import { FINISH_Z, clock } from './standing';
+import { tm } from '../ui/deck/missions';
 
 // Rotating missions: three active at a time, each a one-run goal. Completing one pays gifts and
 // the slot rolls to the next mission in the rotation. The rotation is a seeded shuffle per cycle
@@ -73,48 +74,47 @@ export interface MissionDef {
   unit: MissionUnit;
 }
 
-const NF = new Intl.NumberFormat('en-US', { maximumFractionDigits: 1 });
-/** 1600 -> "1,600"; 1.5 -> "1.5"; 2 -> "2". */
-const n = (v: number): string => NF.format(v);
-const plural = (v: number, one: string, many: string): string => (v === 1 ? one : many);
+const NF = new Intl.NumberFormat('en-GB', { maximumFractionDigits: 1 });
+/** A distance with its unit, joined so it never breaks: 1600 -> "1,600 m". */
+const metresOf = (v: number): string => `${NF.format(v)}\u00a0m`;
 /** A finish faster than `s` seconds: met or not (a slower time is no progress toward it). Only on a course of the five's
  *  length (round 9): a shorter mountain's time is not a quicker run. */
 const under = (s: number) => (r: RunSummary): number => (r.finished && r.finishSeconds < s && (r.finishZ ?? FINISH_Z) === FINISH_Z ? 1 : 0);
 
 const DEFS: MissionDef[] = [
-  { id: 'dist800', text: '', target: 800, reward: 25, metric: (r) => r.distance, grow: 'x2', cap: FINISH_Z, unit: 'm', say: (t) => `Ride ${n(t)} m in one run` },
-  { id: 'perfect2', text: '', target: 2, reward: 30, metric: (r) => r.perfects, grow: 1, unit: 'n', say: (t) => `Land ${n(t)} perfect landings` },
-  { id: 'pass1', text: '', target: 1, reward: 25, metric: (r) => r.ghostsPassed, grow: 1, unit: 'n', say: (t) => (t === 1 ? 'Pass a ghost' : `Pass ${n(t)} ghosts in one run`) },
-  { id: 'lights20', text: '', target: 20, reward: 25, metric: (r) => r.lights, grow: 10, unit: 'n', say: (t) => `Take ${n(t)} spirit lights in one run` },
-  { id: 'dash2', text: '', target: 2, reward: 30, metric: (r) => r.dashes, grow: 2, unit: 'n', say: (t) => `Dash ${n(t)} times in one run` },
-  { id: 'drift5', text: '', target: 5, reward: 30, metric: (r) => r.driftSeconds, grow: 2, unit: 's', say: (t) => `Drift for ${n(t)} seconds in one run` },
-  { id: 'air15', text: '', target: 1.5, reward: 25, metric: (r) => r.maxAirtime, grow: 0.5, unit: 's', say: (t) => `Get ${n(t)} ${plural(t, 'second', 'seconds')} of air` },
-  { id: 'near4', text: '', target: 4, reward: 35, metric: (r) => r.nearMisses, grow: 1, unit: 'n', say: (t) => `Get ${n(t)} near misses in one run` },
-  { id: 'spin360', text: '', target: 2, reward: 35, metric: (r) => r.maxHalfTurns, grow: 1, unit: 'deg', say: (t) => `Land a ${n(t * 180)} spin` },
-  { id: 'draft4', text: '', target: 4, reward: 35, metric: (r) => r.draftSeconds, grow: 2, unit: 's', say: (t) => `Draft ghosts for ${n(t)} seconds` },
-  { id: 'finish1', text: '', target: 1, reward: 40, metric: (r) => (r.finished ? 1 : 0), grow: 0, unit: 'n', say: () => 'Finish a mountain' },
-  { id: 'wall1', text: '', target: 1, reward: 35, metric: (r) => r.wallRides, grow: 1, unit: 'n', say: (t) => (t === 1 ? 'Ride a wall' : `Ride ${n(t)} walls in one run`) },
-  { id: 'combo3k', text: '', target: 3000, reward: 40, metric: (r) => r.bestCombo, grow: 'x2', cap: 40000, unit: 'n', say: (t) => `Bank a ${n(t)} point combo` },
-  { id: 'dist2000', text: '', target: 2000, reward: 45, metric: (r) => r.distance, grow: 'x2', cap: FINISH_Z, unit: 'm', say: (t) => `Ride ${n(t)} m in one run` },
-  { id: 'flip1', text: '', target: 1, reward: 50, metric: (r) => r.flips, grow: 1, unit: 'n', say: (t) => (t === 1 ? 'Land a backflip' : `Land ${n(t)} backflips in one run`) },
-  { id: 'pass3', text: '', target: 3, reward: 50, metric: (r) => r.ghostsPassed, grow: 1, unit: 'n', say: (t) => `Pass ${n(t)} ghosts in one run` },
-  { id: 'speed36', text: '', target: 36, reward: 40, metric: (r) => r.maxSpeed, grow: 2, cap: 42, unit: 'm/s', say: (t) => `Hit ${n(t)} m/s` },
-  { id: 'perfect5', text: '', target: 5, reward: 55, metric: (r) => r.perfects, grow: 1, unit: 'n', say: (t) => `Land ${n(t)} perfect landings` },
-  { id: 'smash3', text: '', target: 3, reward: 35, metric: (r) => r.smashes, biome: 'alpine', grow: 1, unit: 'n', say: (t) => `Smash ${n(t)} snowmen` },
-  { id: 'phase1', text: '', target: 1, reward: 45, metric: (r) => r.phased, grow: 2, unit: 'n', say: (t) => (t === 1 ? 'Dash through a tree or a rock' : `Dash through ${n(t)} trees or rocks in one run`) },
-  { id: 'skygate1', text: '', target: 1, reward: 50, metric: (r) => r.skyGates, grow: 1, unit: 'n', say: (t) => (t === 1 ? 'Fly through a sky gate' : `Fly through ${n(t)} sky gates in one run`) },
-  { id: 'grind2', text: '', target: 2, reward: 45, metric: (r) => r.grinds, grow: 1, unit: 'n', say: (t) => `Grind ${n(t)} rails in one run` },
-  { id: 'clean1', text: '', target: 1, reward: 55, metric: (r) => (r.finished && r.tumbles === 0 ? 1 : 0), grow: 0, unit: 'n', say: () => 'Finish with no wipeouts' },
-  { id: 'time210', text: '', target: 1, reward: 50, metric: under(210), grow: 0, unit: 'n', say: () => `Finish in under ${clock(210).slice(0, -2)}` },
-  { id: 'gates3', text: '', target: 3, reward: 40, metric: (r) => r.gates, biome: 'blossom', grow: 1, unit: 'n', say: (t) => `Ride through ${n(t)} spirit gates` },
-  { id: 'score12k', text: '', target: 12000, reward: 60, metric: (r) => r.score, grow: 'x2', cap: 100000, unit: 'n', say: (t) => `Score ${n(t)} in one run` },
-  { id: 'spin720', text: '', target: 4, reward: 70, metric: (r) => r.maxHalfTurns, grow: 1, unit: 'deg', say: (t) => `Land a ${n(t * 180)}` },
-  { id: 'grudge', text: '', target: 1, reward: 60, metric: (r) => (r.grudgeBeaten ? 1 : 0), grow: 0, unit: 'n', say: () => 'Beat your grudge ghost' },
-  { id: 'combo10k', text: '', target: 10000, reward: 80, metric: (r) => r.bestCombo, grow: 'x2', cap: 40000, unit: 'n', say: (t) => `Bank a ${n(t)} point combo` },
-  { id: 'dist4000', text: '', target: 4000, reward: 90, metric: (r) => r.distance, grow: 'x2', cap: FINISH_Z, unit: 'm', say: (t) => `Ride ${n(t)} m in one run` },
-  { id: 'score40k', text: '', target: 40000, reward: 120, metric: (r) => r.score, grow: 'x2', cap: 100000, unit: 'n', say: (t) => `Score ${n(t)} in one run` },
-  { id: 'time185', text: '', target: 1, reward: 80, metric: under(185), grow: 0, unit: 'n', say: () => `Finish in under ${clock(185).slice(0, -2)}` },
-  { id: 'time160', text: '', target: 1, reward: 120, metric: under(160), grow: 0, unit: 'n', say: () => `Finish in under ${clock(160).slice(0, -2)}` },
+  { id: 'dist800', text: '', target: 800, reward: 25, metric: (r) => r.distance, grow: 'x2', cap: FINISH_Z, unit: 'm', say: (t) => tm('mission.dist', { m: metresOf(t) }) },
+  { id: 'perfect2', text: '', target: 2, reward: 30, metric: (r) => r.perfects, grow: 1, unit: 'n', say: (t) => tm('mission.perfect', { n: t }) },
+  { id: 'pass1', text: '', target: 1, reward: 25, metric: (r) => r.ghostsPassed, grow: 1, unit: 'n', say: (t) => tm('mission.pass', { n: t }) },
+  { id: 'lights20', text: '', target: 20, reward: 25, metric: (r) => r.lights, grow: 10, unit: 'n', say: (t) => tm('mission.lights', { n: t }) },
+  { id: 'dash2', text: '', target: 2, reward: 30, metric: (r) => r.dashes, grow: 2, unit: 'n', say: (t) => tm('mission.dash', { n: t }) },
+  { id: 'drift5', text: '', target: 5, reward: 30, metric: (r) => r.driftSeconds, grow: 2, unit: 's', say: (t) => tm('mission.drift', { n: t }) },
+  { id: 'air15', text: '', target: 1.5, reward: 25, metric: (r) => r.maxAirtime, grow: 0.5, unit: 's', say: (t) => tm('mission.air', { n: t }) },
+  { id: 'near4', text: '', target: 4, reward: 35, metric: (r) => r.nearMisses, grow: 1, unit: 'n', say: (t) => tm('mission.near', { n: t }) },
+  { id: 'spin360', text: '', target: 2, reward: 35, metric: (r) => r.maxHalfTurns, grow: 1, unit: 'deg', say: (t) => tm('mission.spin', { deg: String(t * 180) }) },
+  { id: 'draft4', text: '', target: 4, reward: 35, metric: (r) => r.draftSeconds, grow: 2, unit: 's', say: (t) => tm('mission.draft', { n: t }) },
+  { id: 'finish1', text: '', target: 1, reward: 40, metric: (r) => (r.finished ? 1 : 0), grow: 0, unit: 'n', say: () => tm('mission.finish') },
+  { id: 'wall1', text: '', target: 1, reward: 35, metric: (r) => r.wallRides, grow: 1, unit: 'n', say: (t) => tm('mission.wall', { n: t }) },
+  { id: 'combo3k', text: '', target: 3000, reward: 40, metric: (r) => r.bestCombo, grow: 'x2', cap: 40000, unit: 'n', say: (t) => tm('mission.combo', { n: t }) },
+  { id: 'dist2000', text: '', target: 2000, reward: 45, metric: (r) => r.distance, grow: 'x2', cap: FINISH_Z, unit: 'm', say: (t) => tm('mission.dist', { m: metresOf(t) }) },
+  { id: 'flip1', text: '', target: 1, reward: 50, metric: (r) => r.flips, grow: 1, unit: 'n', say: (t) => tm('mission.flip', { n: t }) },
+  { id: 'pass3', text: '', target: 3, reward: 50, metric: (r) => r.ghostsPassed, grow: 1, unit: 'n', say: (t) => tm('mission.pass', { n: t }) },
+  { id: 'speed36', text: '', target: 36, reward: 40, metric: (r) => r.maxSpeed, grow: 2, cap: 42, unit: 'm/s', say: (t) => tm('mission.speed', { n: t }) },
+  { id: 'perfect5', text: '', target: 5, reward: 55, metric: (r) => r.perfects, grow: 1, unit: 'n', say: (t) => tm('mission.perfect', { n: t }) },
+  { id: 'smash3', text: '', target: 3, reward: 35, metric: (r) => r.smashes, biome: 'alpine', grow: 1, unit: 'n', say: (t) => tm('mission.smash', { n: t }) },
+  { id: 'phase1', text: '', target: 1, reward: 45, metric: (r) => r.phased, grow: 2, unit: 'n', say: (t) => tm('mission.phase', { n: t }) },
+  { id: 'skygate1', text: '', target: 1, reward: 50, metric: (r) => r.skyGates, grow: 1, unit: 'n', say: (t) => tm('mission.skygate', { n: t }) },
+  { id: 'grind2', text: '', target: 2, reward: 45, metric: (r) => r.grinds, grow: 1, unit: 'n', say: (t) => tm('mission.grind', { n: t }) },
+  { id: 'clean1', text: '', target: 1, reward: 55, metric: (r) => (r.finished && r.tumbles === 0 ? 1 : 0), grow: 0, unit: 'n', say: () => tm('mission.clean') },
+  { id: 'time210', text: '', target: 1, reward: 50, metric: under(210), grow: 0, unit: 'n', say: () => tm('mission.time', { time: clock(210).slice(0, -2) }) },
+  { id: 'gates3', text: '', target: 3, reward: 40, metric: (r) => r.gates, biome: 'blossom', grow: 1, unit: 'n', say: (t) => tm('mission.gates', { n: t }) },
+  { id: 'score12k', text: '', target: 12000, reward: 60, metric: (r) => r.score, grow: 'x2', cap: 100000, unit: 'n', say: (t) => tm('mission.score', { n: t }) },
+  { id: 'spin720', text: '', target: 4, reward: 70, metric: (r) => r.maxHalfTurns, grow: 1, unit: 'deg', say: (t) => tm('mission.spin', { deg: String(t * 180) }) },
+  { id: 'grudge', text: '', target: 1, reward: 60, metric: (r) => (r.grudgeBeaten ? 1 : 0), grow: 0, unit: 'n', say: () => tm('mission.grudge') },
+  { id: 'combo10k', text: '', target: 10000, reward: 80, metric: (r) => r.bestCombo, grow: 'x2', cap: 40000, unit: 'n', say: (t) => tm('mission.combo', { n: t }) },
+  { id: 'dist4000', text: '', target: 4000, reward: 90, metric: (r) => r.distance, grow: 'x2', cap: FINISH_Z, unit: 'm', say: (t) => tm('mission.dist', { m: metresOf(t) }) },
+  { id: 'score40k', text: '', target: 40000, reward: 120, metric: (r) => r.score, grow: 'x2', cap: 100000, unit: 'n', say: (t) => tm('mission.score', { n: t }) },
+  { id: 'time185', text: '', target: 1, reward: 80, metric: under(185), grow: 0, unit: 'n', say: () => tm('mission.time', { time: clock(185).slice(0, -2) }) },
+  { id: 'time160', text: '', target: 1, reward: 120, metric: under(160), grow: 0, unit: 'n', say: () => tm('mission.time', { time: clock(160).slice(0, -2) }) },
 ];
 
 export const MISSIONS: readonly MissionDef[] = DEFS.map((d) => ({ ...d, text: d.say(d.target) }));
@@ -129,7 +129,6 @@ const BANDS: ReadonlyArray<readonly [number, number]> = [
   [24, MISSIONS.length],
 ];
 
-const ROMAN = ['', '', ' (II)', ' (III)'];
 
 export interface MissionState {
   /** tier: 1 to 3 from the second cycle on (read as a.tier ?? 1). stale: runs in a row it has made no progress in
@@ -232,7 +231,8 @@ export function missionTier(def: MissionDef, tier: number | undefined): { tier: 
   let target = def.grow === 'x2' ? def.target * 2 ** up : def.target + def.grow * up;
   if (def.cap !== undefined) target = Math.min(def.cap, target);
   const reward = Math.round((def.reward * 1.5 ** up) / 5) * 5;
-  return { tier: t, text: def.say(target) + ROMAN[t], target, reward };
+  // (Round 10, W2: a harder tier says its bigger figure and nothing more; "(II)" was a numeral with no word.)
+  return { tier: t, text: def.say(target), target, reward };
 }
 
 /** How far along a mission is, in its own unit ("540 of 800 m", "1.2 of 1.5 s", "1 of 2"). */
@@ -240,15 +240,15 @@ export function missionProgressText(def: MissionDef, progress: number, target: n
   const p = Math.min(progress, target);
   switch (def.unit) {
     case 'm':
-      return `${n(Math.floor(p))} of ${n(target)} m`;
+      return tm('mission.of.m', { v: Math.floor(p), t: target });
     case 's':
-      return `${n(Math.floor(p * 10) / 10)} of ${n(target)} s`;
+      return tm('mission.of.s', { v: Math.floor(p * 10) / 10, t: target });
     case 'm/s':
-      return `${n(Math.floor(p))} of ${n(target)} m/s`;
+      return tm('mission.of.speed', { v: Math.floor(p), t: target });
     case 'deg':
-      return `${n(Math.floor(p) * 180)} of ${n(target * 180)}`;
+      return tm('mission.of.n', { v: String(Math.floor(p) * 180), t: String(target * 180) });
     default:
-      return `${n(Math.floor(p))} of ${n(target)}`;
+      return tm('mission.of.n', { v: Math.floor(p), t: target });
   }
 }
 

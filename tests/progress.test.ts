@@ -41,14 +41,15 @@ describe('title greeting', () => {
   it('then the closest open mission, with how far along it is', () => {
     const d = returning({ ghostsPassed: 5 });
     d.missions.active = [{ id: 'dist800', best: 540.6 }, { id: 'perfect2', best: 1 }, { id: 'pass1', best: 0 }];
-    expect(titleGreeting(d, 'pinecrest', 'Pinecrest')).toBe('Ride 800 m in one run: 540 of 800 m');
+    expect(titleGreeting(d, 'pinecrest', 'Pinecrest')).toBe('Ride 800\u00a0m in one run: 540 of 800\u00a0m');
     d.missions.active[1].best = 1.9;
     d.missions.active[0].best = 0;
-    expect(titleGreeting(d, 'pinecrest', 'Pinecrest')).toBe('Land 2 perfect landings: 1 of 2');
+    expect(titleGreeting(d, 'pinecrest', 'Pinecrest')).toBe('Land 2 jumps perfectly: 1 of 2');
     d.missions.active = [{ id: 'air15', best: 1.24 }];
-    expect(titleGreeting(d, 'pinecrest', 'Pinecrest')).toBe('Get 1.5 seconds of air: 1.2 of 1.5 s');
+    // (Round 10, W2: the missions' words are the deck's, a figure and its unit joined by a non-breaking space.)
+    expect(titleGreeting(d, 'pinecrest', 'Pinecrest')).toBe('Stay in the air for 1.5 seconds: 1.2 of 1.5 s');
     d.missions.active = [{ id: 'pass3', best: 0, tier: 2 }];
-    expect(titleGreeting(d, 'pinecrest', 'Pinecrest')).toBe('Pass 4 ghosts in one run (II)');
+    expect(titleGreeting(d, 'pinecrest', 'Pinecrest')).toBe('Pass 4 ghosts in one run');
   });
 });
 
@@ -185,7 +186,7 @@ describe('live missions (the pause card)', () => {
     const s = state([{ id: 'dist800', best: 540 }, { id: 'perfect2', best: 1 }, { id: 'pass1', best: 0 }]);
     const v = liveMissionViews(s, sum({ distance: 312.7, perfects: 1 }), alpine, new Set());
     expect(v.map((x) => x.id)).toEqual(['dist800', 'perfect2', 'pass1']);
-    expect(v[0]).toMatchObject({ text: 'Ride 800 m in one run', progress: 540, target: 800, done: false });
+    expect(v[0]).toMatchObject({ text: 'Ride 800\u00a0m in one run', progress: 540, target: 800, done: false });
     expect(v[1]).toMatchObject({ progress: 1, target: 2, done: false });
     const w = liveMissionViews(s, sum({ distance: 753, perfects: 2 }), alpine, new Set());
     expect(w[0]).toMatchObject({ progress: 753, done: false });

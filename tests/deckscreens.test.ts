@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { type Deck, slotsOf } from '../src/ui/deck';
 import { BOOKS } from '../src/ui/deck/books';
 import { GARAGE } from '../src/ui/deck/garage';
+import { MISSIONS_DECK } from '../src/ui/deck/missions';
 import { ROOMS } from '../src/ui/deck/rooms';
 import { TITLE } from '../src/ui/deck/title';
 import { TWELVE_DECK } from '../src/ui/deck/twelve';
@@ -13,7 +14,7 @@ import { namesOf, sentences, slop, termsIn, words } from '../scripts/playtest/r1
 // The terms an entry names are listed per screen, so a system named before its time shows up here and in the reader
 // (game/reached.ts gates which entry a screen picks).
 
-const DECKS: Record<string, Deck> = { title: TITLE, rooms: ROOMS, books: BOOKS, twelve: TWELVE_DECK, garage: GARAGE };
+const DECKS: Record<string, Deck> = { title: TITLE, rooms: ROOMS, books: BOOKS, twelve: TWELVE_DECK, garage: GARAGE, missions: MISSIONS_DECK };
 
 /** Every form of every entry, with its id. */
 const forms = (d: Deck): Array<{ id: string; text: string }> =>

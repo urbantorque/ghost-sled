@@ -72,8 +72,11 @@ describe('the detectors', () => {
     const has = (t: string): boolean => s.some((x) => x.text === t);
     // A copy file's record keyed by ids, a template, a string built with `+`, a numeral added to a line, an aria label.
     expect(has('Dash: spend a lantern, or keep it as a ward')).toBe(true);
-    expect(s.some((x) => x.text.startsWith('Hit {n(t)} m/s'))).toBe(true);
-    expect(has(' (II)')).toBe(true);
+    // (Round 10: the missions' words moved into the deck, so a template with a figure and a string built with + are
+    // found by their kind; the deck's own entries are words.)
+    expect(s.some((x) => x.kind === 'template' && x.figures)).toBe(true);
+    expect(s.some((x) => x.kind === 'concat')).toBe(true);
+    expect(has('Land {n} jumps perfectly')).toBe(true);
     expect(s.some((x) => /behind you$/.test(x.text) && x.file === 'src/game/rank.ts')).toBe(true);
     expect(s.some((x) => x.why.includes('aria'))).toBe(true);
     // No shader, class list, key name or cache key.
@@ -108,7 +111,8 @@ describe('the plain bars on the source (fail today)', () => {
     expect(l).toEqual([]);
   });
 
-  it.fails('every number with its word: no tier numeral', () => {
+  // (Round 10, the deck lane: met. The missions say their bigger figure at a harder tier, never a numeral.)
+  it('every number with its word: no tier numeral', () => {
     const n = slopInSource(strings()).numeral ?? [];
     console.log(`  ${n.length} tier numerals (${n.map((x) => x.id).join(', ')})`);
     expect(n).toEqual([]);
