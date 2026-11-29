@@ -119,3 +119,43 @@ Written as I go; other lanes may read it at any time. The bars before and after 
   studio first and waits for the world's warm (`world.sledPortrait`, `portrait.ts draw`).
 - **Polling is free.** In the lab, the longest single `COMPLETION_STATUS_KHR` ask in a 15 s compile took 1 ms: the
   browser really compiles in parallel, so a page that only polls never freezes.
+
+## 4. Garbage and leaks (P4)
+
+- **Named** (`probe-objects.js`: BufferGeometry's own methods wrapped on the dev server, each geometry named by the
+  stack that first filled it; after each run, those the renderer holds that no scene reaches). Over four runs on
+  Pinecrest at Medium (a mood rolled each run): 10, 19, 26, 34 such. Growing with the runs: the props' kicker lip and
+  each obstacle's form (`kickerLipGeometry`, `obstacleGeometry` through `Props.obNeed`), made fresh for every build
+  and never freed (a build follows each new mood, `World.setMood`), with the vent and the gate beam the same way; and
+  the forest's first variant views until the next build. Held on purpose, so not leaks: the ghosts' body forms (one
+  per seat and hat, `ghostBodyGeometry`), the sled portraits' studio, the set pieces kept round the rider
+  (`KEEP_BUILT`).
+- **Fixed** (props.ts): the build owns the lip, the vent, the beam and every obstacle form it makes (`owned`), and the
+  next build frees them.
+- **Per frame**: world.frame's five vectors and the gradient's object a frame are made once now (`frameNormal`,
+  `frameFwd`, `frameDir`, two constant lifts). The perf lane found garbage collection never more than 20 ms of a long
+  frame, so this is tidiness, not a hitch.
+- **Album frames, sticker captures, clip buffers**: a sticker's frame is a small `drawImage` of the canvas inside the
+  frame that shows the moment (it cannot be taken later), encoded on idle (`requestIdleCallback`, `keepShots`); the
+  clip records only when asked. Neither showed in any long frame here or in the perf lane's ledger, so they stay.
+
+## 5. 144 and 165 Hz, and the frame cap (P4)
+
+- **The lens's speed blur** (postfx/lens.ts): the motion is scaled to a 60 Hz shutter both ways now (it was only
+  scaled down for long frames), so at 144 Hz the streaks are as long as at 60 (they were 0.42 of it); a frame under
+  1/240 s counts as 1/240 s.
+- **The weather's gust** (particles.ts `follow`): eased per second (`1 - exp(-5 dt)`, the old 0.08 a 60 Hz frame), and
+  the camera's velocity for the streaks likewise (`1 - exp(-41.6 dt)`, the old half a frame).
+- **The trail's ribbons** are the hud lane's (trails.ts, trailforms.ts).
+- **The 100 ms cap and the music**: the music runs on the audio clock and follows the run's state (its intensity, its
+  events), not its position, so a capped frame slips the run behind the wall clock and never the music out of step
+  with the run; an event's sound plays when the sim reaches it. With no frame over 100 ms the cap never bites.
+
+## 6. Resuming (P4)
+
+- `resume-probe.js` (dev server, Medium): mid-run, the page hidden as a tab switch hides it (visibilitychange, then
+  the page frozen with CDP's lifecycle state for 5 s), shown, the pause it opened closed with P; later an ad over the
+  run (the platform's adPlaying hook, 4 s). The sim's tick was 374 at the hide and 374 when shown and unpaused (no
+  clock jump), 734 at the ad and 735 after it; the 2 s after the show, the unpause and the ad's end held no frame over
+  50 ms (the longest 16.9 and 17.2 ms). Nothing to fix; the code already resets the frame clock on visibility
+  (`app.ts`, `this.last`) and the run holds through an ad.
