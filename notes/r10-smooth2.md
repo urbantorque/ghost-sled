@@ -281,3 +281,33 @@ The machine's load just before each visit is in brackets.
 - **`scripts/playtest/r10-smooth.js`**: the ledger logs the scaler's steps (`L.scales`).
 - Mine alone: `materials.ts`, `sky.ts`, `massif.ts`, `midground.ts`, `post.ts` (the avalanche powder's noise),
   `terrain.ts`, `lakemirror.ts`, `gldeletes.ts` (new), and `scripts/playtest/smooth/`.
+
+## Still short
+
+- **10 s at any load.** A cold first visit rides at 8.6 to 9.0 s when the laptop is at 14 to 17% before it starts, and
+  at 9.3 to 12.3 s at 25 to 71% (the base: 20 to 34 s). What is left is one program: the snow, 7.7 to 11 s from its
+  link to done, the longest chain of a cold load, CPU on one of the browser's compile threads. Each step that made it
+  smaller is in section 1; the next ones are of the same size (a few per cent each: the ice's cracks' loop, the paired
+  hashes left in the rock), or change a picture (a quick snow first, compiled out of its fine work, swapped in later:
+  4.7 s against 7.6 s offline, but it shows near the lens, and a swap needs a cut to hide behind).
+- **A switch's veil at most 5 s.** With the preheat, a switch made once the title has been up about 10 s waits 1.3 s
+  (the veil's travel); the first switch made 3 s after the title's picture, to the mountain not being preheated, waits
+  7.7 to 8.1 s (two big compiles side by side). Without the preheat both were 5.6 to 6.5 s. The program is 4.6 to 5.3 s
+  alone; the click starts it only once the veil has swept in (about 0.6 s, title.ts's travel, the deck lane's file).
+- **The run's first frame** is 167 to 283 ms on both builds: not a compile any more (its waits on first uses are gone);
+  the run's own start.
+- **The boot's first frame** is about 2 s on both builds: one ask of the driver waits 1.4 to 2.0 s while the GPU
+  process takes in the eighty-odd programs. It is under the loading bar (DECISIONS 419) and before the title's picture.
+- **Late pieces pop in** for a fraction of a second on a cold cache where the base hitched instead (section 8).
+- Indicative only: four lanes and other projects shared the laptop; the main lane's quiet sitting decides.
+
+## What the main lane must decide
+
+1. **The preheat** (`world.preheat`, the app's call in `frame()`): keep it (a switch after about 10 s on the title is
+   1.3 s; the first switch inside that, to the other mountain, 7.7 to 8.1 s), or drop the app's three lines (both
+   switches 5.6 to 6.5 s).
+2. **three's log checks off in a release** (`renderer.debug.checkShaderErrors`, on with `?debug` and on the dev
+   server): a broken shader then draws nothing without a console error in a release. Every lane's probes use `?debug`
+   or the dev server, so they still see one.
+3. **The loading bar's wiring** (`app.ts start()`, yours at the merge): `world.warmProgress()` each frame and
+   `await world.whenWarm()` before `ui.setLoading(null)` and `platform.loadingStop()` (section 3).
