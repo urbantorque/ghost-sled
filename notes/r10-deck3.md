@@ -152,8 +152,9 @@ Line numbers are the base's (`16e34f8`).
 | Line | Hunk |
 |---:|---|
 | 8 | `import { paidLines } from './paid'`. |
+| 12 | `import { prizeWords } from './deck/books'` (round 5's fix). |
 | 486 | Details' paid section: `for (const l of paidLines(m, reach)) lines.push(notP(l))`. |
-| 488 | Opened leaves out a prize of gifts (`r.kind !== 'gifts'`): paid.ts says it. |
+| 488 | Opened leaves out a prize of gifts (`r.kind !== 'gifts'`): paid.ts says it. A system opened (`kind === 'feature'`) is named by `prizeWords(r, reach)`, and left out until it is named (round 5's fix). |
 
 ### `src/ui/title.ts` (load2)
 
@@ -181,6 +182,8 @@ No hunk in `ui.ts`, `menus.ts`, `contract.ts`, `save.ts`, `spineview.ts` or `vit
 - `src/ui/books.ts`: the level rewards row names The Twelve beside Lanternfall's level until it is yours.
 - `src/ui/sequence.ts`: the reward card's kicker and its `own` flag.
 - `src/ui/harness.ts` (dev): Lanternfall's lock in the new words.
+- After round 5: `src/game/settle.ts` (the grudge passed back), `src/ui/garage.ts` (the lamp count from `ROW_LENGTH`),
+  `scripts/playtest/r10-words-runs.js` (the capture waits for the Daily's Pick and for the story to land).
 
 ## 8. Tests whose words changed
 
@@ -191,3 +194,19 @@ Each in the commit that changed the words, with why in a comment beside it:
 - `f908af1`: `r10first` (the reward card's own level).
 - `2714a52`: `devsave` (thirteen fixtures).
 - New: `tests/r10paid.test.ts` (Details' gifts).
+- After round 5: `b441a0c` `r9words` (Ride's reason for the rider above you); `88a1fdf` `settle` (the grudge passed
+  back, and the next ghost said as what happened); `04c9c0d` `r10paid` (a medal counted, this month's rewards);
+  `7a03108` `r8play` (the ask its own sentence).
+
+## 6. Looked at, and the guidelines
+
+- **Frames** (`shots/r10/deck3/read5/look/`, desk 1280x720 and phone 390x844 at `mid-20`; the console clean in
+  both). The desk lantern pill reads "Lantern" and a marigold-lettered "E Boost" cap, in one pill beside pause, no
+  wrap. The phone's touch button keeps "Lantern" under it. The title's quiet line, "Lanternfall: level 22 or 6 more of
+  The Twelve", stands on one line under the hour chips. The level 22 row reads "Lanternfall, open to ride (or beat 11
+  of The Twelve)" on one line at 1280. The reward card reads "Level 17 reward / Gablefall at day’s end / Level 18".
+  Details' gift lines are plain lines under the gold sum row; the total is a line like the others (its weight is the
+  sizes lane's to give, if wanted).
+- **Web interface guidelines** (fetched fresh) over the changed UI files: one finding, fixed: the key cap could wrap
+  between "E" and "Boost" (`0803342`, a non-breaking space). Figures keep their words by non-breaking spaces, quotes
+  are curly, the gift figures are grouped by `Intl.NumberFormat` (fmt.ts). No layout, focus or motion changed.
