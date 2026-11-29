@@ -46,7 +46,7 @@ describe('classifyPass precedence', () => {
 
   it('a duel decided on the pass names it', () => {
     expect(classifyPass(ctx({ duel: 'won', lastSlingTick: 1990 })).word).toBe('duelWon');
-    expect(classifyPass(ctx({ duel: 'heldOff' })).text).toBe('Held off');
+    expect(classifyPass(ctx({ duel: 'heldOff' })).text).toBe('They held you off');
   });
 
   it('slung past within 90 ticks of a slingshot pays +2', () => {
@@ -293,19 +293,19 @@ describe('rivalPick and callPick', () => {
     const grudge = { id: 3, kind: 'grudge' as const, ready: true };
     const nem = { id: 4, kind: 'grudge' as const, ready: true, nemesis: true };
     const friend = { id: 5, kind: 'friend' as const, ready: true };
-    expect(callPick([pace], 0)).toEqual({ id: 1, word: 'Chase' });
-    expect(callPick([pace, you], 900)).toEqual({ id: 2, word: 'Chase' });
-    expect(callPick([pace, you], 100)).toEqual({ id: 1, word: 'Chase' });
-    expect(callPick([pace, you, grudge], 900)).toEqual({ id: 3, word: 'Rematch' });
-    expect(callPick([pace, you, nem], 900)).toEqual({ id: 4, word: 'Nemesis' });
-    expect(callPick([pace, you, nem, friend], 900)).toEqual({ id: 5, word: 'Racing' });
+    expect(callPick([pace], 0)).toEqual({ id: 1, word: 'chase' });
+    expect(callPick([pace, you], 900)).toEqual({ id: 2, word: 'chase' });
+    expect(callPick([pace, you], 100)).toEqual({ id: 1, word: 'chase' });
+    expect(callPick([pace, you, grudge], 900)).toEqual({ id: 3, word: 'rematch' });
+    expect(callPick([pace, you, nem], 900)).toEqual({ id: 4, word: 'nemesis' });
+    expect(callPick([pace, you, nem, friend], 900)).toEqual({ id: 5, word: 'racing' });
     expect(callPick([{ id: 9, kind: 'pool', ready: true }], 0)).toBeNull();
   });
 
   it('waits for the best candidate to be ready instead of settling for a lesser one', () => {
     const pace = { id: 1, kind: 'pool' as const, role: 'pace' as const, ready: true };
     expect(callPick([pace, { id: 5, kind: 'friend', ready: false }], 0)).toBeNull();
-    expect(callPick([pace, { id: 5, kind: 'friend', ready: true }], 0)).toEqual({ id: 5, word: 'Racing' });
+    expect(callPick([pace, { id: 5, kind: 'friend', ready: true }], 0)).toEqual({ id: 5, word: 'racing' });
   });
 });
 

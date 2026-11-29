@@ -70,7 +70,7 @@ export type Beat =
   | (B & { type: 'nearMiss'; grade: 'whisker' | 'near'; gap: number; side: -1 | 1; x: number; z: number; obs: ObstacleKind; speed: number })
   | (B & { type: 'driftRelease'; tier: 1 | 2 | 3; x: number; z: number; heading: number; driftDir: number })
   | (B & { type: 'flow'; phase: 'in' | 'snuff' })
-  | (B & { type: 'bank'; points: number; mult: number; origin: number; tier: BankTier; header: 'New best combo' | 'Massive' | null; bump: boolean })
+  | (B & { type: 'bank'; points: number; mult: number; origin: number; tier: BankTier; header: 'best' | 'big' | null; bump: boolean })
   | (B & { type: 'comboLost'; points: number; stake: number; best: boolean; crack: boolean })
   | (B & { type: 'bestComboPace'; stake: number })
   /** gifts: credited by the app. muted: no flash, no ping, no camera. */
@@ -81,7 +81,7 @@ export type Beat =
   | (B & { type: 'raceNews'; ghost: GhostRef; news: RaceNews; text: string; pan: number; gain: number })
   /** gifts: credited by the app (won / heldOff only). over: lost with the ghost over the finish line. */
   | (B & { type: 'duel'; phase: 'open' | 'won' | 'heldOff' | 'lost' | 'closed'; ghost: GhostRef; gifts: number; over?: boolean })
-  | (B & { type: 'raceCall'; ghost: GhostRef; word: 'Racing' | 'Nemesis' | 'Rematch' | 'Chase'; sr: string })
+  | (B & { type: 'raceCall'; ghost: GhostRef; word: 'racing' | 'nemesis' | 'rematch' | 'chase'; sr: string })
   /** paid: display only (the same gifts ride on the grudge's pass beat). App calls happytime here. */
   | (B & { type: 'grudgeSettled'; ghost: GhostRef; nemesis: boolean; after: number; paid: number })
   | (B & { type: 'newGround'; z: number })

@@ -1,6 +1,7 @@
 import { Color, SRGBColorSpace } from 'three';
 import { describe, expect, it } from 'vitest';
-import { CHARM_GIST, CHARM_SHORT, charmTakeLine, offersGistLine } from '../src/game/charmcopy';
+import { charmGist, charmTakeLine, offersGistLine } from '../src/game/charmcopy';
+import { charmName } from '../src/ui/deck/names';
 import { SIG, lanternSignals, wispUp } from '../src/game/charmsignals';
 import { ARCH_TOP, BURST_S, DRAW_AHEAD, GUTTER_S, MEDAL_FLOOR_PX, MEDAL_GAP, MEDAL_HALF, archPath, archState, charmGateGeometry, medalHalf, medalSpread, offersLine } from '../src/render/charmgates';
 import { FAMILY_HEX, GLYPH_COLS, GLYPH_ROWS, STYLE_DEEP_HEX, glyphCell, glyphIds } from '../src/render/charmglyphs';
@@ -225,7 +226,7 @@ describe('charm gates', () => {
 
   it('names each offer with a gist of two or three words before the choice, one line on a desktop', () => {
     for (const c of CHARMS) {
-      const words = (CHARM_GIST[c.id] ?? '').split(' ').filter(Boolean).length;
+      const words = charmGist(c.id).split(' ').filter(Boolean).length;
       expect(words).toBeGreaterThanOrEqual(2);
       expect(words).toBeLessThanOrEqual(3);
     }
@@ -234,19 +235,17 @@ describe('charm gates', () => {
     expect(offersGistLine([-1, CHARM.wisp, CHARM.paper])).toBe(['Guardian Wisp: a free hit', 'Paper Kite: grabs pay'].join(dot));
     // The longest three a gate can deal, one of each family: one line on a 1280 px desktop at 15 px or more, and two
     // lines on a 390 px phone at 11 px or more (style.css .is-gate: 0.62 em a letter, 16 px gutters).
-    const longest = (fam: string) => Math.max(...CHARMS.filter((c) => c.family === fam).map((c) => c.name.length + 2 + CHARM_GIST[c.id].length));
+    const longest = (fam: string) => Math.max(...CHARMS.filter((c) => c.family === fam).map((c) => charmName(c.key).length + 2 + charmGist(c.id).length));
     const len = longest('speed') + longest('style') + longest('survival') + 10;
     expect((1280 - 32) / (len * 0.62)).toBeGreaterThanOrEqual(15);
     expect((390 - 32) / ((len / 2) * 0.62)).toBeGreaterThanOrEqual(11);
   });
 
+  // (Round 10: the take says the charm's name and its gist, four words or so, as a callout line does: the names deck's
+  // words, by key.)
   it('says what each charm does as it is taken, in a few words after its name', () => {
-    for (const c of CHARMS) {
-      expect(CHARM_SHORT[c.id]?.length ?? 0).toBeGreaterThan(8);
-      expect(CHARM_SHORT[c.id].length).toBeLessThanOrEqual(34);
-      expect(charmTakeLine(c.id)).toBe(`${c.name}: ${CHARM_SHORT[c.id]}`);
-    }
-    expect(charmTakeLine(CHARM.slip)).toBe('Slipstream Lantern: drafting fills your lantern');
+    for (const c of CHARMS) expect(charmTakeLine(c.id)).toBe(`${charmName(c.key)}: ${charmGist(c.id)}`);
+    expect(charmTakeLine(CHARM.slip)).toBe('Slipstream Lantern: wakes fill it');
   });
 
   it('names the three offers left to right as the arches stand, an empty one left out', () => {

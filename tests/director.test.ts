@@ -129,19 +129,19 @@ describe('stomps', () => {
     const s1 = of(a, 'stomp');
     expect(s1).toHaveLength(1);
     // 'PERFECT LANDING' over 'STOMP +300': never 'Perfect' twice on one stamp.
-    expect(s1[0]).toMatchObject({ streak: 1, late: false, title: 'Perfect landing', lead: [{ label: 'Stomp', points: 300 }] });
+    expect(s1[0]).toMatchObject({ streak: 1, late: false, title: 'Perfect landing', lead: [{ label: 'Perfect', points: 300 }] });
     expect(of(a, 'callout')).toHaveLength(0);
     r.idle(1);
     const b = r.frame([style('perfect', 280), { type: 'boost', amount: 3, source: 'perfect' }, land('perfect')]);
     // 'DOUBLE STOMP' over 'PERFECT +280': the title counts the streak, the lead names the landing.
-    expect(of(b, 'stomp')[0]).toMatchObject({ streak: 2, title: 'Double stomp', lead: [{ label: 'Perfect', points: 280 }] });
+    expect(of(b, 'stomp')[0]).toMatchObject({ streak: 2, title: '2 perfect landings', lead: [{ label: 'Perfect', points: 280 }] });
     for (let i = 0; i < 2; i++) {
       r.idle(1);
       r.frame([style('perfect', 250), land('perfect')]);
     }
     r.idle(1);
     const five = of(r.frame([style('perfect', 250), land('perfect')]), 'stomp')[0];
-    expect(five).toMatchObject({ streak: 5, title: 'Stomp streak 5', lead: [{ label: 'Perfect', points: 250 }] });
+    expect(five).toMatchObject({ streak: 5, title: '5 perfect landings', lead: [{ label: 'Perfect', points: 250 }] });
   });
 
   it('a late stomp is a single stomp that counts once', () => {
@@ -169,7 +169,7 @@ describe('stomps', () => {
     expect(of(a, 'streakBroken')[0]).toMatchObject({ was: 3, say: { label: 'Streak broken', tone: 'lost' } });
     expect(of(a, 'callout')).toHaveLength(0);
     const b = r.frame([land('sketchy')]);
-    expect(of(b, 'callout')[0].say.label).toBe('Sketchy');
+    expect(of(b, 'callout')[0].say.label).toBe('Rough landing');
   });
 
   it('the hit-stop grows with the streak and is skipped under reduced motion', () => {
@@ -189,7 +189,7 @@ describe('near misses', () => {
     const r = new Rig();
     r.sim.s.speed = 20;
     const a = r.frame([style('nearMiss', 120, 2, { gap: 0.2, side: -1, x: 3, z: 104, obs: 'pine', id: 5 })]);
-    expect(of(a, 'nearMiss')[0]).toMatchObject({ grade: 'whisker', side: -1, say: { label: 'Whisker', tone: 'big', points: 120 } });
+    expect(of(a, 'nearMiss')[0]).toMatchObject({ grade: 'whisker', side: -1, say: { label: 'Very near miss', tone: 'big', points: 120 } });
     r.sim.s.speed = 15;
     const b = r.frame([style('nearMiss', 84, 3, { gap: 0.2, side: 1, x: 3, z: 104, obs: 'rock', id: 6 })]);
     expect(of(b, 'nearMiss')[0]).toMatchObject({ grade: 'near', say: { label: 'Near miss' } });
@@ -292,7 +292,7 @@ describe('banks, flow and lost combos', () => {
     r.idle(1.5);
     const a = r.frame([style('air', 60, 9), land('sketchy')]);
     // A loss line, as the 'Sketchy' it stands in for (a plain line would stay out of the one slot).
-    expect(of(a, 'flow')[0]).toMatchObject({ phase: 'snuff', say: { label: 'Flow broken', tone: 'lost' } });
+    expect(of(a, 'flow')[0]).toMatchObject({ phase: 'snuff', say: { label: 'Double points lost', tone: 'lost' } });
     // One line for the landing: no 'Sketchy' under it (the air it caught keeps its own callout).
     expect(of(a, 'callout').map((c) => c.source)).toEqual(['air']);
     r.idle(0.3);
@@ -308,7 +308,7 @@ describe('banks, flow and lost combos', () => {
     // A sketchy landing under 1.2 shown is just Sketchy.
     const b = r.frame([land('sketchy')]);
     expect(of(b, 'flow')).toHaveLength(0);
-    expect(of(b, 'callout')[0].say.label).toBe('Sketchy');
+    expect(of(b, 'callout')[0].say.label).toBe('Rough landing');
   });
 
   it('a sketchy landing that breaks a streak snuffs flow without a second line', () => {
@@ -359,7 +359,7 @@ describe('banks, flow and lost combos', () => {
       { tick: t, e: { type: 'comboBank', points: 600, mult: 2 } },
       { tick: t, e: { type: 'bump', id: 77 } },
     ]);
-    expect(of(a, 'flow')[0]).toMatchObject({ phase: 'snuff', say: { label: 'Flow broken' } });
+    expect(of(a, 'flow')[0]).toMatchObject({ phase: 'snuff', say: { label: 'Double points lost' } });
   });
 
   it("a slingshot's boost and a slipstream say drafting to the drive; other boosts do not", () => {
@@ -404,7 +404,7 @@ describe('banks, flow and lost combos', () => {
     ]);
     expect(of(a, 'bank')[0]).toMatchObject({ bump: true, points: 2400, origin: 600 });
     expect(of(a, 'bump')[0]).toMatchObject({ bank: true });
-    expect(of(a, 'flow')[0]).toMatchObject({ phase: 'snuff', say: { label: 'Flow broken' } });
+    expect(of(a, 'flow')[0]).toMatchObject({ phase: 'snuff', say: { label: 'Double points lost' } });
     r.idle(0.2);
     const o = r.d.step({ phase: 'run', dt: 1 / 60, sim: r.sim as unknown as Sim, events: [], race: [], tracks: [], poses: new Map(), standings: { next: null, rank: 1, of: 1 }, passedThisRun: 0, settledPassed: 0, timeToLand: Infinity, airTicks: 0, reduced: false });
     expect(o.feel.flow).toBe(0);
@@ -489,7 +489,7 @@ describe('milestones', () => {
     r.sim.distance = 399;
     expect(of(r.frame(), 'newGround')).toHaveLength(0);
     r.sim.distance = 401;
-    expect(of(r.frame(), 'newGround')[0]).toMatchObject({ z: 400, say: { label: 'New ground', tone: 'best' } });
+    expect(of(r.frame(), 'newGround')[0]).toMatchObject({ z: 400, say: { label: 'Past your best', tone: 'best' } });
     r.sim.distance = 500;
     expect(of(r.idle(1), 'newGround')).toHaveLength(0);
   });
@@ -523,7 +523,7 @@ describe('milestones', () => {
     for (let i = 0; i < 3; i++) r.frame([style('air', 100, i + 1)]);
     r.sim.score = 7790;
     const a = r.frame([{ type: 'comboBank', points: 3790, mult: 4 }]);
-    expect(of(a, 'bank')[0]).toMatchObject({ tier: 3, header: 'New best combo' });
+    expect(of(a, 'bank')[0]).toMatchObject({ tier: 3, header: 'best' });
     expect(of(r.idle(1.85), 'newBest')).toHaveLength(0);
     expect(of(r.idle(0.1), 'newBest')).toHaveLength(1);
     // A cash-in that lands while New best is still due holds it too.
@@ -1207,7 +1207,7 @@ describe('finales', () => {
     h.idle(0.5);
     const st = h.frame([style('perfect', 300), land('perfect')]);
     // The hop's 1,500 is its finale stamp's: the stomp keeps the title but never shows 1,500 again.
-    expect(of(st, 'stomp')[0]).toMatchObject({ title: 'Yeti hop', yetiHop: true, lead: [{ label: 'Stomp', points: 300 }] });
+    expect(of(st, 'stomp')[0]).toMatchObject({ title: 'Yeti hop', yetiHop: true, lead: [{ label: 'Perfect', points: 300 }] });
     expect(of(st, 'stomp')[0].lead.some((p) => p.points === 1500)).toBe(false);
   });
 
@@ -1216,7 +1216,7 @@ describe('finales', () => {
     r.frame([{ type: 'chaos', phase: 'start', event: ChaosEvent.GhostTrain }]);
     r.sim.stats.draftTicks += 372;
     const a = r.frame([{ type: 'chaos', phase: 'end', event: ChaosEvent.GhostTrain }]);
-    expect(of(a, 'finale')[0]).toMatchObject({ outcome: 'rode', text: 'Rode the Spirit Train 6.2 s', sub: '+6 gifts', gifts: 6 });
+    expect(of(a, 'finale')[0]).toMatchObject({ outcome: 'rode', text: 'Train ridden: 6.2 s', sub: '+6 gifts', gifts: 6 });
     const q = new Rig({ event: ChaosEvent.GhostTrain, triggerZ: 500 });
     q.frame([{ type: 'chaos', phase: 'start', event: ChaosEvent.GhostTrain }]);
     q.sim.stats.draftTicks += 20;
@@ -1227,7 +1227,7 @@ describe('finales', () => {
   it('the avalanche escape is the banner, and its +2,000 style callout is not shown twice', () => {
     const r = new Rig({ event: ChaosEvent.Avalanche, triggerZ: 500 });
     const a = r.frame([{ type: 'chaos', phase: 'success', event: ChaosEvent.Avalanche }, style('avalanche', 2000)]);
-    expect(of(a, 'finale')[0]).toMatchObject({ text: 'Outran the avalanche', sub: '+2,000 style', banner: true });
+    expect(of(a, 'finale')[0]).toMatchObject({ text: 'Outran the avalanche', sub: '+2,000 points', banner: true });
     expect(of(a, 'callout')).toHaveLength(0);
   });
 
@@ -1242,7 +1242,7 @@ describe('finales', () => {
     r.sim.s.z = 685;
     expect(step().hud.countdown).toEqual({ event: ChaosEvent.Yeti, metres: 220 });
     r.sim.s.crashed = true;
-    expect(r.d.eventNote(r.sim as unknown as Sim)).toBe('The yeti was 220 m away.');
+    expect(r.d.eventNote(r.sim as unknown as Sim)).toBe('The yeti was 220 m away.');
     r.sim.dyn.yeti.phase = 1;
     expect(r.d.eventNote(r.sim as unknown as Sim)).toBeNull();
   });
@@ -1498,7 +1498,7 @@ describe('mission and unlock pops', () => {
     g.ready = true;
     h.ready = true;
     const late = r.idle(0.2);
-    expect(of(late, 'raceCall')[0]).toMatchObject({ word: 'Rematch', ghost: { name: 'Mila' } });
+    expect(of(late, 'raceCall')[0]).toMatchObject({ word: 'rematch', ghost: { name: 'Mila' } });
   });
 
   it('defers behind a shown pass, then shows', () => {
@@ -1544,7 +1544,7 @@ describe('mission and unlock pops', () => {
     r.tracks = [g];
     r.poses.set(1001, pose(105));
     const a = r.idle(2.5);
-    expect(of(a, 'raceCall')[0]).toMatchObject({ word: 'Racing' });
+    expect(of(a, 'raceCall')[0]).toMatchObject({ word: 'racing' });
     expect(of(a, 'missionPop')).toHaveLength(0);
     expect(of(r.idle(1), 'missionPop')).toHaveLength(1);
   });
@@ -1690,7 +1690,7 @@ describe('mission and unlock pops', () => {
     r.passed = 1;
     const a = r.frame([], { race: [{ type: 'pass', track: g, first: true }] });
     // News about the field, keyed to no ghost: a duel ghost's pill never takes it for its own news.
-    expect(of(a, 'raceNews')[0]).toMatchObject({ news: 'unlockTease', text: '1 more ghost opens Frostfang Glacier', ghost: { id: -1, name: '' } });
+    expect(of(a, 'raceNews')[0]).toMatchObject({ news: 'unlockTease', text: '1 more opens Frostfang Glacier', ghost: { id: -1, name: '' } });
   });
 });
 
@@ -1777,7 +1777,7 @@ describe('the grudge settled', () => {
     const w = q.r.frame();
     expect(w.map((b) => b.type).filter((t) => t === 'grudgeSettled' || t === 'duel')).toEqual(['grudgeSettled', 'duel']);
     // One moment, not a banner stacked on a result: the banner carries the duel's word.
-    expect(of(w, 'grudgeSettled')[0].say?.label).toBe('Duel won');
+    expect(of(w, 'grudgeSettled')[0].say?.label).toBe('You won the race');
     expect(q.r.d.grudgeSettled).toBe(true);
   });
 
@@ -1955,7 +1955,7 @@ describe('graveyards', () => {
     r.sim.distance = 415.5;
     const a = of(r.frame(), 'graveyard');
     expect(a).toHaveLength(1);
-    expect(a[0]).toMatchObject({ name: "Widow's Bend", fell: 4, gifts: 3, say: { label: "Survived Widow's Bend", tone: 'big' } });
+    expect(a[0]).toMatchObject({ name: 'Widow’s Bend', fell: 4, gifts: 3, say: { label: 'Survived Widow’s Bend', tone: 'big' } });
     expect(of(r.idle(1), 'graveyard')).toHaveLength(0);
     // Crashed past the next one: nothing; a revive keeps what was survived and still pays the rest.
     r.sim.s.crashed = true;
@@ -2026,7 +2026,7 @@ describe('bests within a run', () => {
     };
     chain();
     const a = of(r.frame([{ type: 'comboBank', points: 3000, mult: 3 }]), 'bank')[0];
-    expect(a).toMatchObject({ tier: 3, header: 'New best combo', origin: 1000 });
+    expect(a).toMatchObject({ tier: 3, header: 'best', origin: 1000 });
     chain();
     const b = of(r.frame([{ type: 'comboBank', points: 2500, mult: 5 }]), 'bank')[0];
     expect(b).toMatchObject({ tier: 1, header: null, origin: 500 });
@@ -2182,8 +2182,8 @@ describe('a descent with a finish', () => {
     const free = of(r.frame([{ type: 'tumble', phase: 'start', cause: 'tree', left: 2 }]), 'tumble')[0];
     expect(free).toMatchObject({ phase: 'start', free: true, left: 2, say: { label: 'Wipeout', tone: 'lost' } });
     r.sim.s.z = 1200;
-    expect(of(r.frame([{ type: 'tumble', phase: 'start', cause: 'rock', left: 1 }]), 'tumble')[0].say?.label).toBe('Wipeout. 1 left');
-    expect(of(r.frame([{ type: 'tumble', phase: 'start', cause: 'rock', left: 0 }]), 'tumble')[0].say?.label).toBe('Wipeout. None left');
+    expect(of(r.frame([{ type: 'tumble', phase: 'start', cause: 'rock', left: 1 }]), 'tumble')[0].say?.label).toBe('Wipeout. 1 fall left');
+    expect(of(r.frame([{ type: 'tumble', phase: 'start', cause: 'rock', left: 0 }]), 'tumble')[0].say?.label).toBe('Wipeout. No falls left');
     // Back on the line says nothing, and none of it is a crash.
     const end = r.frame([{ type: 'tumble', phase: 'end', cause: 'rock', left: 0 }]);
     expect(of(end, 'tumble')[0].say).toBeUndefined();
@@ -2371,7 +2371,7 @@ describe('legends', () => {
     (rig.sim as unknown as { legend: unknown }).legend = { slot: 1, key: 'stag', name: 'The White Stag', line: 'Follow its lights', kind: 'runner', side: -1 };
     const warn = of(rig.frame([{ type: 'legend', phase: 'warn', slot: 1, n: 0 }]), 'legend');
     expect(warn).toHaveLength(1);
-    expect(warn[0]).toMatchObject({ phase: 'warn', key: 'stag', name: 'The White Stag', line: 'Follow its lights', kind: 'runner', side: -1 });
+    expect(warn[0]).toMatchObject({ phase: 'warn', key: 'stag', name: 'The White Stag', line: 'Follow the stag’s lights', kind: 'runner', side: -1 });
     const step = of(rig.frame([{ type: 'legend', phase: 'step', slot: 1, n: 3 }]), 'legend');
     expect(step[0]).toMatchObject({ phase: 'step', n: 3 });
     expect(of(rig.frame([{ type: 'legend', phase: 'end', slot: 1, n: 3 }]), 'legend')[0].phase).toBe('end');
@@ -2399,7 +2399,7 @@ describe('round 8: charm gates, tricks and the rival rules', () => {
     expect(of(r.idle(1), 'charmGate')).toHaveLength(0);
     sim.charmGates[0].lane = 2;
     const take = r.frame([{ type: 'charm', gate: 0, lane: 2, id: CHARM.owl }, { type: 'synergy', id: 4 }]);
-    expect(of(take, 'charmGate')[0]).toMatchObject({ phase: 'take', id: CHARM.owl, lane: 2, say: { label: "Owl's Breath: near misses hold the combo", tone: 'big' } });
+    expect(of(take, 'charmGate')[0]).toMatchObject({ phase: 'take', id: CHARM.owl, lane: 2, say: { label: 'Owl’s Breath: near misses', tone: 'big' } });
     expect(of(take, 'synergy')[0]).toMatchObject({ name: 'Night Chorus', say: { label: 'Night Chorus' } });
   });
 
@@ -2450,13 +2450,13 @@ describe('round 8: charm gates, tricks and the rival rules', () => {
     r.poses.set(2, pose(115, 0));
     (r.sim.s as { z: number }).z = 100;
     const start = r.frame([], { rivals: [{ tick: r.sim.tick, e: { type: 'showdown', phase: 'start', rival: 0, markerZ: 402 } }] });
-    expect(of(start, 'showdown')[0]).toMatchObject({ phase: 'start', markerZ: 402, ghost: { name: 'Old Wren' }, say: { label: 'Showdown: Old Wren' } });
+    expect(of(start, 'showdown')[0]).toMatchObject({ phase: 'start', markerZ: 402, ghost: { name: 'Old Wren' }, say: { label: 'Race to the banner' } });
     // The pill names the showdown's rival (G1, 30 m ahead) though another rider is nearer (ahead of any duel, so
     // the player sees who they race).
     r.idle(0.5);
     expect(r.d.step({ phase: 'run', dt: 1 / 60, sim: r.sim as unknown as Sim, events: [], race: [], tracks: r.tracks, poses: r.poses, standings: { next: null, rank: 1, of: 3 }, passedThisRun: 0, settledPassed: 0, timeToLand: Infinity, airTicks: 0, reduced: false }).rival?.id).toBe(1);
     const lost = r.frame([], { rivals: [{ tick: r.sim.tick, e: { type: 'showdown', phase: 'lost', rival: 0, markerZ: 402 } }] });
-    expect(of(lost, 'showdown')[0]).toMatchObject({ phase: 'lost', say: { label: 'Old Wren took the showdown', tone: 'normal' } });
+    expect(of(lost, 'showdown')[0]).toMatchObject({ phase: 'lost', say: { label: 'Old Wren beat you', tone: 'normal' } });
     // The result owns the pill for a moment, as a duel's does; then the nearest rider has it back.
     const pill = () => r.d.step({ phase: 'run', dt: 1 / 60, sim: r.sim as unknown as Sim, events: [], race: [], tracks: r.tracks, poses: r.poses, standings: { next: null, rank: 1, of: 3 }, passedThisRun: 0, settledPassed: 0, timeToLand: Infinity, airTicks: 0, reduced: false }).rival?.id;
     r.idle(1);
@@ -2466,6 +2466,6 @@ describe('round 8: charm gates, tricks and the rival rules', () => {
     // A won showdown and a stolen wisp are said by the sim's own style line, with their points.
     const won = r.frame([style('showdown', 1000)], { rivals: [{ tick: r.sim.tick, e: { type: 'steal', rival: 0 } }] });
     expect(of(won, 'steal')).toHaveLength(1);
-    expect(of(won, 'callout')[0].say.label).toBe('Showdown won');
+    expect(of(won, 'callout')[0].say.label).toBe('Race won');
   });
 });

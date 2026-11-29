@@ -29,14 +29,15 @@ describe('bankTier', () => {
 
   it('grades a new lifetime best as tier 3 with its header', () => {
     expect(bankTier(4000, 5, 3000)).toBe(3);
-    expect(bankHeader(4000, 3, 3000)).toBe('New best combo');
-    // Not beaten: graded by size, a big one is 'Massive'.
+    // (Round 10: the header is an id; the callout says the deck's words.)
+    expect(bankHeader(4000, 3, 3000)).toBe('best');
+    // Not beaten: graded by size, a big one is 'big'.
     expect(bankTier(4000, 5, 6000)).toBe(1);
     expect(bankHeader(4000, 1, 6000)).toBeNull();
-    expect(bankHeader(25000, 3, 30000)).toBe('Massive');
+    expect(bankHeader(25000, 3, 30000)).toBe('big');
     // A first record is no news.
     expect(bankTier(4000, 5, 0)).toBe(1);
-    expect(bankHeader(25000, 3, 0)).toBe('Massive');
+    expect(bankHeader(25000, 3, 0)).toBe('big');
     // A best beaten by a tiny bank is not a slam.
     expect(bankTier(300, 5, 200)).toBe(0);
   });

@@ -5,6 +5,7 @@ import { h } from './dom';
 import { fmt } from './fmt';
 import { isNewsKey, type Hud, type SideWord } from './hud';
 import { tr } from './deck/hud';
+import { styleWords } from './deck/names';
 import { play, reduced, SPRING } from './motion';
 
 // The one callout line (round 10, D2 and D3): what just happened, four words or fewer, under the race pill and the
@@ -153,10 +154,10 @@ export function bankFigure(b: { points: number; mult: number; origin: number; ti
 
 /** The run perfect landings are named on (the first lane teaches them then). */
 const LANDING_RUN = 3;
-/** The sim's style label for drafting a ghost: its line is said once a spell, in words a player knows. */
-const DRAFT = 'Draft';
-/** Labels said in words a player knows: drafting, and a lantern taking a hit for you (the ward, unnamed). */
-const DISPLAY: Record<string, () => string> = { Draft: () => tr('hud.call.draft'), Warded: () => tr('hud.call.saved') };
+/** The callout for drafting a ghost (the names deck's `style.draft`): its line is said once a spell, as the HUD deck's
+ *  "In a ghost's wake". (Round 10: a lantern taking a hit is the director's own line now, `hud.call.saved`.) */
+const DRAFT = styleWords('draft');
+const DISPLAY: Record<string, () => string> = { [DRAFT]: () => tr('hud.call.draft') };
 
 interface Callout {
   wrap: HTMLElement;
@@ -670,8 +671,8 @@ export class Fx {
    * your best combo yet in gold-white; the score shows under the time for 2 s. Reduced motion shows the paid figure at
    * once.
    */
-  cashIn(b: { points: number; mult: number; origin: number; tier: BankTier; header: 'New best combo' | 'Massive' | null; bump: boolean }): void {
-    const best = b.header === 'New best combo';
+  cashIn(b: { points: number; mult: number; origin: number; tier: BankTier; header: 'best' | 'big' | null; bump: boolean }): void {
+    const best = b.header === 'best';
     // The line it replaces is the combo's own story: it goes now.
     for (const c of this.items.slice()) if (c.race === undefined && c.tone !== 'lost') this.leave(c, true);
     const item = this.line(tr(best ? 'hud.call.bestCombo' : 'hud.call.combo'), b.points, best ? 'best' : 'big', { force: true, life: b.tier > 0 ? BANK_LIFE_MS : LIFE_MS });

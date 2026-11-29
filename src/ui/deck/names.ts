@@ -167,6 +167,41 @@ export const NAMES = {
   'piece.machine.ore train': 'ore train',
   'piece.machine.cable car': 'cable car',
 
+  // ---------------------------------------------------------------- the legends (about one run in ten): a name, and what its card says
+  // (By the slug of the sim's name: two mountains' legends share a key.)
+  'legend.the-white-stag': 'The White Stag',
+  'legend.the-white-stag.line': 'Follow the stag’s lights',
+  'legend.the-lantern-fleet': 'The Lantern Fleet',
+  'legend.the-lantern-fleet.line': 'A thousand lanterns rise',
+  'legend.the-aurora-comes-down': 'The Aurora Comes Down',
+  'legend.the-aurora-comes-down.line': 'Ride in the aurora',
+  'legend.the-ghost-herd': 'The Ghost Herd',
+  'legend.the-ghost-herd.line': 'Ride with the herd',
+  'legend.the-cone-wakes': 'The Cone Wakes',
+  'legend.the-cone-wakes.line': 'The volcano is awake',
+  'legend.the-cinder-wyrm': 'The Cinder Wyrm',
+  'legend.the-cinder-wyrm.line': 'Follow the wyrm’s sparks',
+  'legend.the-lantern-dragon': 'The Lantern Dragon',
+  'legend.the-lantern-dragon.line': 'Follow the lantern dragon',
+  'legend.the-thousand-cranes': 'The Thousand Cranes',
+  'legend.the-thousand-cranes.line': 'Paper cranes take flight',
+  'legend.the-great-rising': 'The Great Rising',
+  'legend.the-great-rising.line': 'Every lantern is rising',
+  'legend.the-tall-lamplighter': 'The Tall Lamplighter',
+  'legend.the-tall-lamplighter.line': 'Ride in his light',
+  'legend.the-ghost-bob': 'The Ghost Bob',
+  'legend.the-ghost-bob.line': 'Follow the ghost bob',
+  'legend.the-ballroom-night': 'The Ballroom Night',
+  'legend.the-ballroom-night.line': 'The hotel lights up',
+  'legend.the-beacon-keeper': 'The Beacon Keeper',
+  'legend.the-beacon-keeper.line': 'Follow his lamp',
+  'legend.the-herring-lights': 'The Herring Lights',
+  'legend.the-herring-lights.line': 'The fleet comes home',
+  'legend.the-lamplighter': 'The Lamplighter',
+  'legend.the-lamplighter.line': 'Follow his lamp',
+  'legend.candlemas': 'Candlemas',
+  'legend.candlemas.line': 'Every window is lit',
+
   // ---------------------------------------------------------------- what a run's variant asks, on its card: four words or so
   // (By the variant's family, sim/moments.ts FAMILY: a verb, or a verb and its style; `{m}` is the race's machine.)
   'play.rings.low': 'Fly all three rings',
@@ -239,105 +274,81 @@ export const NAMES = {
   'play.carry.ember': 'Feed the low flame',
 
   // ---------------------------------------------------------------- the charms: a name, what it does, its short form and its gist
-  // (`does` is the books' line; `short` the take's callout after the name; `gist` the offers line's, two or three words.)
+  // (`does` is the books' line; `gist` two or three words, for the offers line and the take's callout after the name.)
   'charm.slip': 'Slipstream Lantern',
   'charm.slip.does': 'Riding behind a ghost fills your lantern.',
-  'charm.slip.short': 'riding behind ghosts fills your lantern',
-  'charm.slip.gist': 'wakes fill lanterns',
+  'charm.slip.gist': 'wakes fill it',
   'charm.comet': 'Comet’s Tail',
   'charm.comet.does': 'Boosts last longer and go faster. Your lantern never saves you.',
-  'charm.comet.short': 'longer boosts, but no saves',
   'charm.comet.gist': 'long boosts',
   'charm.kite': 'Kite String',
   'charm.kite.does': 'Slingshots past a ghost come sooner and pay more.',
-  'charm.kite.short': 'quicker, bigger slingshots',
   'charm.kite.gist': 'big slingshots',
   'charm.frost': 'Frost Runners',
   'charm.frost.does': 'More grip and speed on ice. Drifts on snow charge slower.',
-  'charm.frost.short': 'grip and speed on ice',
   'charm.frost.gist': 'grip on ice',
   'charm.star': 'Falling Star',
   'charm.star.does': 'A good landing off a big drop gives speed. A bad one costs more.',
-  'charm.star.short': 'big drops become speed',
   'charm.star.gist': 'drops to speed',
   'charm.drum': 'Drift Drum',
   'charm.drum.does': 'Drifts charge faster and pay more, but only at speed.',
-  'charm.drum.short': 'faster drifts at speed',
   'charm.drum.gist': 'faster drifts',
   'charm.step': 'Ember Step',
   'charm.step.does': 'A boost right after a perfect landing costs half.',
-  'charm.step.short': 'a boost after a perfect landing costs half',
   'charm.step.gist': 'cheap boosts',
   'charm.stride': 'Long Stride',
   'charm.stride.does': 'A deeper crouch, but you can hardly steer in it.',
-  'charm.stride.short': 'a deeper crouch, less steering',
   'charm.stride.gist': 'a deep crouch',
   'charm.owl': 'Owl’s Breath',
   'charm.owl.does': 'Near misses keep your combo going longer.',
-  'charm.owl.short': 'near misses keep the combo',
   'charm.owl.gist': 'near misses',
   'charm.hearth': 'Hearthstone',
   'charm.hearth.does': 'Your first perfect landing after a boost gives some lantern back.',
-  'charm.hearth.short': 'a perfect landing after a boost refills some',
   'charm.hearth.gist': 'boosts back',
   'charm.paper': 'Paper Kite',
   'charm.paper.does': 'Grabs come sooner and pay more. Spins turn slower.',
-  'charm.paper.short': 'grabs come sooner and pay more',
   'charm.paper.gist': 'grabs pay',
   'charm.whirl': 'Whirlwind',
   'charm.whirl.does': 'You spin faster and big spins pay more. Flips turn slower.',
-  'charm.whirl.short': 'faster spins that pay more',
   'charm.whirl.gist': 'spins pay',
   'charm.memory': 'Crane’s Memory',
   'charm.memory.does': 'A trick new to this run pays triple. A repeat pays half.',
-  'charm.memory.short': 'new tricks pay triple',
   'charm.memory.gist': 'new tricks pay',
   'charm.festival': 'Festival Drum',
   'charm.festival.does': 'Your combo grows faster, but a bump loses it.',
-  'charm.festival.short': 'combos grow faster',
   'charm.festival.gist': 'quick combos',
   'charm.bell': 'Bell Rope',
   'charm.bell.does': 'Rails catch you from further away and pay double.',
-  'charm.bell.short': 'rails catch you and pay double',
   'charm.bell.gist': 'rails pay',
   'charm.spirit': 'Spirit Drum',
   'charm.spirit.does': 'Flow builds faster. A bump costs more of it.',
-  'charm.spirit.short': 'flow builds twice as fast',
   'charm.spirit.gist': 'faster flow',
   'charm.second': 'Second Wind',
   'charm.second.does': 'A fall is free, but it empties your lantern.',
-  'charm.second.short': 'falls are free, but empty your lantern',
-  'charm.second.gist': 'free falls',
+  'charm.second.gist': 'falls are free',
   'charm.feather': 'Featherfall',
   'charm.feather.does': 'Once a stage, a bad landing does not knock you down. Tricks pay less.',
-  'charm.feather.short': 'one bad landing a stage forgiven',
   'charm.feather.gist': 'soft landings',
   'charm.stone': 'Stone Lantern',
   'charm.stone.does': 'Your lantern saves you for half a lantern. A boost costs more.',
-  'charm.stone.short': 'saves cost half a lantern',
   'charm.stone.gist': 'cheap saves',
   'charm.bark': 'Bark Skin',
   'charm.bark.does': 'Bumps keep your combo and barely slow you. A little less top speed.',
-  'charm.bark.short': 'bumps keep your combo',
   'charm.bark.gist': 'tough bumps',
   'charm.lamp': 'Last Lamp',
   'charm.lamp.does': 'With no falls left, your lantern saves you once a stage, even empty.',
-  'charm.lamp.short': 'a last save when no falls are left',
   'charm.lamp.gist': 'a last save',
   'charm.path': 'Lamplit Path',
   'charm.path.does': 'Sparks light the safe line. Lights off it fill your lantern less.',
-  'charm.path.short': 'sparks along the safe line',
   'charm.path.gist': 'a lit path',
   'charm.quick': 'Quick Feet',
   'charm.quick.does': 'You get up faster after a fall, but lose part of your lantern.',
-  'charm.quick.short': 'back up faster after a fall',
   'charm.quick.gist': 'up faster',
   'charm.wisp': 'Guardian Wisp',
   'charm.wisp.does': 'Your first hit each stage does no harm. Lights fill your lantern slower.',
-  'charm.wisp.short': 'your first hit each stage is free',
   'charm.wisp.gist': 'a free hit',
   /** The take's callout, and one charm on the offers line. */
-  'charm.take': '{name}: {short}',
+  'charm.take': '{name}: {gist}',
   'charm.offer': '{name}: {gist}',
   /** Two charms held together that add a rule: its name and what it adds. */
   'synergy.ghostRider': 'Ghost Rider',
@@ -581,29 +592,6 @@ export const NAMES = {
   'says.home.hettie.won.0': 'Every window counted.',
   'says.home.hettie.lost.0': 'Back for the second batch.',
 
-  // ---------------------------------------------------------------- the Trial: its rule by the week's measure, and its name's parts
-  // (game/trial.ts trialFor() keeps the words it digests; these are the ones a screen shows, by key.)
-  'trial.rule.time': 'Fastest to the line',
-  'trial.rule.clean': 'Fastest without a fall',
-  'trial.rule.score': 'Most points',
-  'trial.rule.perfects': 'Most perfect landings',
-  'trial.only': '{rule}, {family} charms only',
-  'trial.family.speed': 'speed',
-  'trial.family.style': 'style',
-  'trial.family.survival': 'survival',
-  'trial.mirrored': 'Mirrored {name}',
-  'trial.haunted': 'Haunted {name}',
-  'trial.sky': '{name} {sky}',
-  'trial.mood.blizzard': 'in a blizzard',
-  'trial.mood.lantern': 'on a Lantern Night',
-  'trial.mood.glassice': 'on glass ice',
-  'trial.mood.comet': 'under a comet',
-  'trial.mood.powder': 'on a Powder Day',
-  'trial.event.avalanche': 'with an avalanche',
-  'trial.event.yeti': 'with a yeti crossing',
-  'trial.event.giftstorm': 'in a light storm',
-  'trial.event.ghosttrain': 'with the Spirit Train',
-
   // ---------------------------------------------------------------- the titles a rider can wear (level rewards), by slug
   'title.rider': 'Rider',
   'title.night-rider': 'Night Rider',
@@ -720,6 +708,12 @@ export function pieceGoal(key: string, verb: string): string {
   return has(host) ? nm(host) : '';
 }
 
+/** A legend's name and its card's line, by the sim's name for it (sim/moments.ts LegendPlay: its slug is the key). */
+export function legendWords(legend: { readonly name: string }): { name: string; line: string } {
+  const k = `legend.${slugOf(legend.name)}`;
+  return { name: has(k) ? nm(k) : '', line: has(`${k}.line`) ? nm(`${k}.line` as NameId) : '' };
+}
+
 /** The race's machine, by the sim's word for it. */
 export function machineWords(machine: string): string {
   const k = `piece.machine.${machine}`;
@@ -738,7 +732,7 @@ export function charmName(key: string): string {
   const k = `charm.${key}`;
   return has(k) ? nm(k) : key;
 }
-export function charmWords(key: string, part: 'does' | 'short' | 'gist'): string {
+export function charmWords(key: string, part: 'does' | 'gist'): string {
   const k = `charm.${key}.${part}`;
   return has(k) ? nm(k) : '';
 }

@@ -10,6 +10,7 @@ import { MOUNTAINS, dailySeed } from '../src/sim/mountains';
 import { type RunRecord, recordFromString, recordToString, replayRecord } from '../src/sim/replay';
 import { Sim, TRACK_BANK, TRACK_DAMP, wallYaw } from '../src/sim/sim';
 import { momentLine } from '../src/ui/momentcopy';
+import { piecePlay } from '../src/ui/deck/names';
 
 // Set pieces (round 6, DECISIONS 240; round 7, DECISIONS 277 and notes/r7-moments.md): each mountain's three
 // biggest places, one a stage, each with a verb the sim plays, so every rider and every replay meets the same
@@ -168,7 +169,9 @@ describe('set pieces', () => {
           }
           seen.set(p.key, set);
         }
-        expect(planMarquee(c, m.id, roll).map((q) => `${q.key}/${q.variant}/${q.line}`)).toEqual(plays.map((p) => `${p.key}/${p.variantKey}/${p.say}`));
+        // (Round 10: the card's line is the names deck's for the variant the sim rode, never empty.)
+        expect(planMarquee(c, m.id, roll).map((q) => `${q.key}/${q.variant}/${q.line}`)).toEqual(plays.map((p) => `${p.key}/${p.variantKey}/${piecePlay(p.verb, p.style, p.variantKey, p.machine)}`));
+        for (const q of planMarquee(c, m.id, roll)) expect(q.line, `${q.key}/${q.variant}`).not.toBe('');
       }
       // The ring line of the plain day is in the course's one list of rings, tagged with its set piece.
       for (const p of momentPlays(c)) for (const r of p.rings) expect(c.skyGates.some((g) => g.id === r.id && g.moment === p.index)).toBe(true);
@@ -279,11 +282,12 @@ describe('set pieces', () => {
     // A round 5 sweep, and a round 6 win of a set piece that asks something else now, claim nothing.
     rec.moments.push('mirror', 'mirror:won', 'firstdrop:won');
     const board = masteryBoard(c, 'pinecrest', rec, 0).filter((s) => s.group === 'moment');
-    expect(board.map((s) => s.label)).toEqual(['The First Drop: Fly all three rings', 'Mirror Lake: Hold a long slide across the ice', 'Old Town: Pop and stomp your landings through the town']);
+    // (Round 10: the goals are the names deck's: a stomp is a perfect landing, said as what to do.)
+    expect(board.map((s) => s.label)).toEqual(['The First Drop: Fly all three rings', 'Mirror Lake: Hold one long slide across the ice', 'Old Town: Land each jump perfectly through the town']);
     // (The First Drop asks what it asked in round 6, so its star stands.)
     expect(board.map((s) => s.done)).toEqual([true, false, false]);
     const fresh = settleMastery(c, 'pinecrest', rec, { gates: [], moments: [{ key: 'mirror', took: 0, total: 9, clean: false, won: true }], time: null, riderTimes: new Map(), clean: false }, 0, 0);
-    expect(fresh).toEqual(['Mirror Lake: Hold a long slide across the ice']);
+    expect(fresh).toEqual(['Mirror Lake: Hold one long slide across the ice']);
     // Lanternfall's board has its three, and the Hollow King's star.
     const lf = masteryBoard(courseFor(MOUNTAINS[4].seed), 'lanternfall', emptyMastery(), 0);
     expect(lf.filter((s) => s.group === 'moment').map((s) => s.key)).toEqual(['mq:cloudsea', 'mq:lamproad', 'mq:firstflame']);

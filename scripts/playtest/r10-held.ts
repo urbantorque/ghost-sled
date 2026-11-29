@@ -26,7 +26,7 @@ const ROOT = resolve(HERE, '../..');
  *  a record that returns or holds words). */
 export const HELD_FIELDS: Readonly<Record<string, readonly string[]>> = {
   'src/sim/charms.ts': ['CharmDef.name', 'CharmDef.does', 'CharmDef.signal', 'Synergy.name', 'Synergy.adds'],
-  'src/sim/moments.ts': ['MomentSpec.name', 'MomentSpec.line', 'MomentSpec.machine', 'MomentPlay.variantName', 'MomentPlay.say'],
+  'src/sim/moments.ts': ['MomentSpec.name', 'MomentSpec.line', 'MomentSpec.machine', 'MomentPlay.variantName', 'MomentPlay.say', 'LegendPlay.name', 'LegendPlay.line'],
   'src/sim/tricks.ts': ['TrickDef.name', 'TrickDef.how', 'TrickDef.pose', 'trickCall'],
   'src/sim/mountains.ts': ['MountainDef.name', 'MountainDef.tagline'],
   'src/sim/sleds.ts': ['SledDef.name', 'SledDef.trait'],
@@ -43,8 +43,12 @@ export const HELD_READERS: readonly RegExp[] = [/^src\/(sim|bot|data)\//, /^src\
 
 /** Reads of a held field that are keys, not words, by the field and the text it is read through: the Daily's and the
  *  Cup's `tagline` is their date key ('2026-11-30', '2026-W48': sim/mountains.ts dailyMountain, game/cup.ts
- *  cupMountain), which seeds their pools and names their saves. Never shown. */
-export const HELD_KEYS: ReadonlyArray<{ held: string; through: RegExp }> = [{ held: 'src/sim/mountains.ts:MountainDef.tagline', through: /^(this\.)?(daily|cup|today|week)\.tagline$/ }];
+ *  cupMountain), which seeds their pools and names their saves. A legend's name copied into the render's look state
+ *  (render/legendworld.ts, lanternworld.ts LegendShot) is what the camera knows of it, and nothing draws it. Never shown. */
+export const HELD_KEYS: ReadonlyArray<{ held: string; through: RegExp; file?: RegExp }> = [
+  { held: 'src/sim/mountains.ts:MountainDef.tagline', through: /^(this\.)?(daily|cup|today|week)\.tagline$/ },
+  { held: 'src/sim/moments.ts:LegendPlay.name', through: /^lg\.name$/, file: /^src\/render\/(legendworld|lanternworld)\.ts$/ },
+];
 
 /** Declarations outside the closed files whose strings are held, not shown: the words `trialFor()` digests. */
 export const HELD_DECLS: Readonly<Record<string, readonly string[]>> = {
@@ -113,7 +117,7 @@ export function heldReads(root = ROOT): HeldRead[] {
           held = heldOf(t.getProperty(prop.text));
         }
       }
-      if (held && HELD_KEYS.some((k) => k.held === held && k.through.test(n.getText()))) held = null;
+      if (held && HELD_KEYS.some((k) => k.held === held && k.through.test(n.getText()) && (!k.file || k.file.test(f)))) held = null;
       if (held) {
         const { line } = sf.getLineAndCharacterOfPosition(n.getStart());
         out.push({ file: f, line: line + 1, held, text: n.getText().slice(0, 80) });

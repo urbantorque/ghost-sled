@@ -73,6 +73,82 @@ export const HUD = {
   'hud.call.paceBest': 'Best combo pace',
   'hud.call.streakBroken': 'Streak broken',
 
+  // ---------------------------------------------------------------- the director's lines (game/director.ts, race.ts, streak.ts, finales.ts)
+  // (What the game layer hands the callout line and the cards; four words or fewer. A rider's name is one slot.)
+  'say.newGround': 'Past your best',
+  'say.wonRace': 'You won the race',
+  'say.heldOff': 'They held you off',
+  'say.wipedBehind': 'Wiped out behind you',
+  'say.beatenToLine': 'Beaten to the line',
+  'say.wipeout': '{name} wiped out',
+  'say.wipeoutBehind': '{name} crashed behind you',
+  'say.bestWipeout': 'Your best wiped out',
+  'say.veryNear': 'Very near miss',
+  'say.rough': 'Rough landing',
+  'say.km': '{km} km',
+  'say.survived': 'Survived {name}',
+  'say.flowBroken': 'Double points lost',
+  'say.raceToBanner': 'Race to the banner',
+  'say.tumble': 'Wipeout',
+  'say.tumbleLeft': { zero: 'Wipeout. No falls left', one: 'Wipeout. 1 fall left', other: 'Wipeout. {n} falls left' },
+  /** A pass that leaves one ghost to open a mountain (said after the run, never in it). */
+  'say.tease': '1 more opens {mountain}',
+  /** A pass's word (race.ts classifyPass); the callout line says "You passed {name}". */
+  'say.pass.passed': 'Passed',
+  'say.pass.beat': 'Beat',
+  'say.pass.slung': 'Slung past',
+  'say.pass.slungN': 'Slung past {n}',
+  'say.pass.tookBack': 'Took back',
+  'say.pass.double': 'Double pass',
+  'say.pass.triple': 'Triple pass',
+  'say.pass.streak': 'Pass streak {n}',
+  /** The start's call, read out: who to race, and why. */
+  'say.call.racing': 'Race {name}.',
+  'say.call.nemesis': 'Beat {name}.',
+  'say.call.rematch': 'Rematch {name}.',
+  'say.call.chase': 'Catch {name}.',
+  'say.call.rival': 'You race {name} every run.',
+  'say.call.rode': '{name} rode {figure}.',
+  'say.call.beatRuns': '{name} beat you {n} runs in a row.',
+  'say.call.beatLast': '{name} beat you last time.',
+  'say.call.best': 'Your best: {figure}.',
+  /** A perfect landing's stamp: its lead, and the title of a streak of them. */
+  'say.perfect': 'Perfect',
+  /** The finales: an event ridden to its end. */
+  'say.finale.hopSub': '+1,500 points',
+  'say.finale.outran': 'Outran the avalanche',
+  'say.finale.outranSub': '+2,000 points',
+  'say.finale.dodged': 'Yeti dodged',
+  'say.finale.rode': 'Train ridden: {s} s',
+  'say.finale.gifts': '+{n} gifts',
+  'say.finale.passed': 'The Spirit Train passed',
+  'say.finale.caught': 'Caught {n} of {of}',
+  'say.finale.sweep': 'Clean sweep: +{n} gifts',
+  'say.finale.sweepBare': 'Clean sweep',
+  'say.finale.haul': 'Big haul',
+  /** An event the run never reached, on the results. */
+  'say.note.avalanche': 'The avalanche was {m} away.',
+  'say.note.yeti': 'The yeti was {m} away.',
+  'say.note.giftstorm': 'The light storm was {m} away.',
+  'say.note.ghosttrain': 'The Spirit Train was {m} away.',
+
+  // ---------------------------------------------------------------- the notices outside the run (ui/notices.ts)
+  /** A mountain opened (in a run it waits for the results). */
+  'notice.unlock': '{name} is open',
+  'notice.unlock.how': 'Pick it under Ride',
+  /** A legend's card: its kicker over its name. */
+  'notice.legend': 'Legend',
+  /** You beat the ghost who beat you (the grudge, never named): the kicker, the name, the runs it took, the gifts. */
+  'notice.grudge.kicker': 'Payback',
+  'notice.grudge.nemesis': 'Payback',
+  'notice.grudge.beat': 'Beat {name}',
+  'notice.grudge.after': { one: 'after 1 run', other: 'after {n} runs' },
+  'notice.grudge.gifts': '+{n} gifts',
+  'notice.grudge.line': '{who} {note}',
+  'notice.grudge.why': '{line}. {why}',
+  'notice.grudge.said': '{text}. {line}',
+  'notice.grudge.saidGifts': '{text}. {line} · {sub}',
+
   // ---------------------------------------------------------------- the one card slot (D3)
   /** A thing met for the first time: the lantern, the moment it is first lit on run 2. The lesson teaches its control. */
   'card.lantern.title': 'Lantern lit',

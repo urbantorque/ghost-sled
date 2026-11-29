@@ -123,7 +123,7 @@ function burst(core: Core, t: number, n: number): void {
       core.ambience.whineRelease(t);
       break;
     case 4:
-      beats.push({ type: 'bank', tick: 0, points: 24000, mult: 10, origin: 2400, tier: 3, header: 'Massive', bump: false });
+      beats.push({ type: 'bank', tick: 0, points: 24000, mult: 10, origin: 2400, tier: 3, header: 'big', bump: false });
       events.push({ type: 'comboBank', points: 24000, mult: 10 });
       break;
     case 5:
@@ -203,7 +203,7 @@ function moment(core: Core, kind: string, t: number): void {
     beats.push({ type: 'bank', tick: 0, points: 9000, mult: 6, origin: 1500, tier: 2, header: null, bump: false });
     events.push({ type: 'comboBank', points: 9000, mult: 6 });
   } else if (kind === 'massive') {
-    beats.push({ type: 'bank', tick: 0, points: 24000, mult: 10, origin: 2400, tier: 3, header: 'Massive', bump: false });
+    beats.push({ type: 'bank', tick: 0, points: 24000, mult: 10, origin: 2400, tier: 3, header: 'big', bump: false });
     events.push({ type: 'comboBank', points: 24000, mult: 10 });
   } else if (kind === 'lost') {
     // A crash with 2,500 on the line: the stumble, the sagging pad, the sub drop, the hard duck.
