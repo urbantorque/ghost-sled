@@ -1,7 +1,9 @@
 # Round 10, the deck lane (W1 to W3 outside the run)
 
-Status: in progress. The screens are in the deck and rewritten; the captures, the bars over them and the critic follow
-in sections 5 and 6.
+Status: done for wave A. Every screen outside the run is in the deck and rewritten, and each system is named only once
+the player reaches it. On this lane's screens the first ten runs name exactly the word list's twelve terms (section 5).
+Two fresh critics read the screens as a 12-year-old: 24.5 of 26, then 25.5 of 26 after the fixes (section 6). What is
+left, and what the main lane must decide, is section 7.
 
 ## 1. For the other lanes: the reach (W3)
 
@@ -138,8 +140,8 @@ Counted by `r10-words.ts` over the source (round-10's inventory against this bra
     through `sourceLine`.
 - `src/game/save.ts`: `SaveData.reached?: string[]` after `introsSeen`; its reader at the end of `loadIntros`.
 - `src/ui/contract.ts`: `TitleModel.reach?`, `AlmanacModel.reach?`, `AlbumModel.reach?`; the type import.
-- `src/game/spineview.ts`: `whatsNew` gated and from the deck (imports `reachOf`, `tt`); `almanacModel` and
-  `albumModel` carry `reach`.
+- `src/game/spineview.ts`: `whatsNew` gated and from the deck (imports `reachOf`, `tt`, `tb`); `almanacModel` and
+  `albumModel` carry `reach`; the album's last four pages' names from the books' deck.
 - `src/ui/menus.ts` (pause, settings and books share it): string swaps only, to deck lookups; the books' sheet head
   from the books' deck (`bk.tb`), an album page given the album's reach.
 - `tests/r10plain.test.ts`: the deck folder counts as the deck; the tier numeral bar turned to a plain `it`; the
@@ -179,16 +181,105 @@ code asks for an id and fills its slots. The voice:
 
 ## 5. The bars over the captures
 
-(To come: `r10-plain.ts` over this lane's captures at fresh, mid-1, mid-5, mid-20 and mid-50; round 9's screen bars.)
+`scripts/playtest/r10-deck-shots.sh desk fresh mid-1 mid-5 novice-1 novice-5 mid-20 mid-50` and `... phone mid-5 mid-20`
+on the dev server at 4960: the title, each room and the views in it, the books, the garage and its shelves, settings and
+the pause card, at each save stage. Frames in the main checkout's `shots/r10/deck/desk/` and `phone/`, words in
+`shots/r10/deck/raw/`. Then `R10_RAW=<that raw folder> R10_ONLY=1 npx tsx scripts/playtest/r10-plain.ts --json
+.../shots/r10/deck/plain.json`. Seen by me in the frames (desk at 1280x720, the phone at 390x844): every screen at
+every stage. **The console was clean in every capture** (`errors: []` in all nine files).
+
+| Bar | Before (round-10) | After, on this lane's screens |
+|---|---|---|
+| Terms in the first ten runs (fresh, mid-1, mid-5, novice-1, novice-5) | 50 across every screen (the words lane's count) | **12**: ghosts, charm, perfect landing, lantern, boost, medal, gifts, level, XP, missions, the Daily, The Twelve (and "stage", plain) |
+| ...by run | run 1: 31; run 2: 49; run 6: 49 | run 1: 2; run 2: 8 (mid) and 9 (novice); run 6: 13 with "stage" |
+| Sentences over 14 words | 14 on screen | 0 |
+| Buttons over 3 words | "Next Duel: Tavi Rook" and the garage's "Buy for 600 Gifts" | 0 action buttons. A row that is a button (a mountain's medals, an album page, a garage tile) reads a name over its status line, as round 9 counts it |
+| Tier numerals | " (II)", " (III)" on every tiered mission | 0, and the source bar turned into a plain `it` |
+| Bare figures | 17 slots | 1: a list's own order number in The Twelve ("1" to "12") |
+| Slop | Title Case 32, comma chains 17, metaphors 17, fragments 15, triplets 10 | Title Case 2 (a hat's name, "Long Knit Cap", and the heading "This Month: First Snow"); nothing else |
+| One copy deck | 8.4% of strings in a copy file; 8.3% of rendered lines | 37.8% of the game's strings (1,093 of 2,890); 62.1% of my screens' rendered lines (345 of 556; the rest are names from data and other lanes' words) |
+| Round 9's title at 40 words | | 20 (first visit) to 37 (runs 6 to 51) |
+
+- The first capture had 15 terms in the first ten runs: two garage pieces' names said the Almanac ("Almanac Knot",
+  "Almanac Pages") and a paint said stars ("Midnight Stars", "cream stars on the tail"). Renamed on screen (Bow Knot,
+  Ruled Pages, Midnight Sky); the ids stay. The second capture reads twelve.
+- "Your rival this run" shows under the pause card at runs 2 and 6: it is the HUD's start call (the hud lane's), not
+  this lane's screens. The board's set piece goals ("Pop and stomp your landings") are the closed data's (wave B).
+- At runs 21 and 51 the screens name 29 terms: every later system, each from its run.
+- `tests/deckscreens.test.ts` holds every entry of the ten deck files to the bars (no sentence over 14 words, no slop
+  but a heading's, a button's or a name's Title Case). `tests/reached.test.ts` holds the reach and the gates.
+- The full suite on this branch, in the heavy slot at --maxWorkers=3, after the last source commit (6dab967): 123 files,
+  2,224 passed, 5 expected failures (the plain bars still short), none failed. `npx tsc --noEmit -p .` clean.
 
 ## 6. The reader test
 
-(To come: a fresh critic reads the screens' words as a 12-year-old CrazyGames player.)
+Two fresh critics (opus, extra effort), each given only the game in one line, the words of 26 screens as captured at
+runs 2, 6 and 21 (the title, the rooms and their views, the books, the garage, settings, the pause card), and the task:
+read as a 12-year-old CrazyGames player who has played those runs; for each screen, what it means, what you would do
+next, and which words confuse you. Neither was told what changed or why. Scored by me against what each screen is
+for: 1 when its meaning and the next step are both right, 0.5 for one.
 
-## 7. Files and output
+- **Round 1: 24.5 of 26 (94%).** Half right: the Daily room at run 6 ("Ride tomorrow for 3": 3 what?), an album page
+  ("Each version comes on a different run": a version of what?), the trail shelf. Many of its other complaints were my
+  text extraction's, not the screens': it dropped lines also on the title and repeated words ("Locked", ", held"), so
+  rows read as nameless. Fixed: the capture keeps a sheet's own words in order.
+- **The fixes after round 1:** "Pass 3 more ghosts to open Sakura Ridge" (what to do with the ghosts); "Ride tomorrow
+  for 3 days in a row."; "Three garage pieces open at 5, 9 and 13 stars." (the garage has no "set" tab); "This week's
+  Cup" in Medals as in the Daily room; Pip Thistle "goes flat out in bursts, then has to slow down" (his line said
+  "fastest of all" beside a slow time); a trail "On your sled" on its tile as on its card; "Paint" for "Finishes";
+  "Lamp post" for "Stern post"; "Win a challenge on Frostfang." and "Beat 8 more to open Lanternfall".
+- **Round 2, a second fresh critic, cleaner captures: 25.5 of 26 (98%).** Half right: the Daily room at run 6 ("I
+  don't know what a Daily is": the critic had not seen the Daily's one line, said once on its door at run 3; and
+  "Silver today, best 1:58.6" read as a target). Fixed after: "You won silver today, best 1:58.6.", the pause card's
+  "Missions" (not "This run's missions", which read as gone if not done now), and the month's "103 XP to its next
+  one".
+- **Raised by both, not this lane's words to fix:**
+  - "You have ridden 0 stages on it" after 20 runs. The fixtures hold no `tracks` (r9-fixtures.ts does not credit a
+    sled's lines), so every fixture reads 0. A real save counts its lines after each run. Not a word fault.
+  - Lanternfall opens two ways: by level 22 ("Lanternfall, open to ride") and by The Twelve ("beat 6 more of The
+    Twelve" on the title). Both are true; the title names the one nearer. The main lane may want one line that says
+    both.
+  - What a charm is. The word list introduces it on the run (the arch, run 2's offers line): the first lane's and the
+    hud lane's.
+  - "Day" beside "Noon" on Frostfang's hour pair: the hours' names are the palette's (render), and Frostfang's other
+    hour is noon.
+
+## 7. What is left, and what the main lane must decide
+
+- **The schedule after run 10** (section 1): one system a run from run 11, not all on run 11. Flatten `NAMED_FROM` to 11
+  if the owner wants the word list read literally.
+- **The first lane's Details names the ladder, stars, stickers and the league from run 11** (its `LATER_RUNS`); this
+  lane's rooms name the ladder from 11, the album from 12, stars from 13 and the league from 15. After the merge,
+  Details should ask `reachAt(save.runs)` so the results never name what the rooms do not. The first lane also exports
+  `levelOf(page)` and `DAILY_FROM_RUNS` (3) in `goals.ts`: this lane shows the level as `page + 1` and the Daily from
+  run 3, the same figures; the main lane can point both at one helper.
+- **The Trial's rule keeps "Fastest without a get-up" and "Most style points".** `tests/five.test.ts` digests
+  `trialFor()`, its rule text included, so a new word there moves the five's fingerprint, which the test forbids a lane
+  to capture again. The words are in the rooms' deck (`rooms.trial.rule.*`), ready for "Fastest without a fall" and
+  "Most points" once the main lane decides the fingerprint.
+- **Photo mode's words** stay in `photo.ts`: the cg lane changed its help and its keys in the same lines (Backspace for
+  Esc), so they move after that merge. They are short labels and pass the bars.
+- **The unlock notice** ("{name} unlocked / Ride it from the title") is in `notices.ts`, which the hud lane rewrote.
+- **Wave B:** the closed data's display words by key (`names.ts`): the mountains' taglines (Ride now uses this lane's
+  own line per mountain, `title.place.*`), the set pieces' names and goals ("Pop and stomp your landings"), the charms'
+  and tricks' names the Almanac copies, The Twelve's quips. And the game layer's names still kept as data: the
+  Almanac's titles, a set's mountain names, the sleds' and their moves' names.
+- **The deck test** (`tests/r10plain.test.ts`, "one copy deck") stays an expected failure: 1,093 of 2,890 strings are in
+  the deck. Wave B's closed data and the HUD's, the results' and the hints' decks (the other lanes) turn it over.
+
+## 8. Files and output
 
 - `src/game/reached.ts`, `tests/reached.test.ts`: the reach and its tests.
 - `src/ui/deck/title.ts`, `rooms.ts`, `books.ts`, `twelve.ts`, `garage.ts`, `missions.ts`, `settings.ts`, `pause.ts`,
   `night.ts`, `reel.ts`; `tests/deckscreens.test.ts` holds every entry to the plain bars.
 - `scripts/playtest/r10-deck-shots.js` and `.sh`: frames and words of the screens outside the run at each save stage,
   into the main checkout's `shots/r10/deck/<form>/` (the slot as `r10-deck-shots`, the dev server at 4960).
+- The game layer's words, now read from the deck by id: `game/contracts.ts` (today's goals), `twelve.ts` (the lock
+  lines, the tally, the hook), `missions.ts`, `garage.ts`, `tracks.ts`, `paints.ts`, `audio/sledsounds.ts`, `album.ts`,
+  `mastery.ts`, `almanac.ts` (each month's chapter), `trial.ts` (the rule and days left), `challenge.ts`, `spineview.ts`
+  (the day's news, the album's pages). The UI: `title.ts`, `rooms.ts`, `books.ts`, `garage.ts`, `settings.ts`,
+  `menus.ts`, `nightbeat.ts`, `reelui.ts`, `reelcopy.ts`, `game/reelshow.ts`.
+- Tests whose expected words changed, each said in its commit: `r9words` (Race and the rider for The Twelve, a
+  mountain's plain line, "Today's Daily", "Pass 3 more ghosts to open"), `migration` (a figure joined to its unit),
+  `shop` (a set's line in stars), `missions` and `progress` (the missions' words, no tier numeral), `reel` ("Best
+  jump"), `twelve` (the hook), `wiring` (the album's mirror hint), `r10plain` (the deck folder, the numeral bar met).
