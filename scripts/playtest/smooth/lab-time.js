@@ -69,8 +69,15 @@ async (page) => {
       let src = { vs: await read(j.vs), fs: await read(j.fs) };
       if (j.edit) src = new Function('vs', 'fs', j.edit)(src.vs, src.fs);
       const runs = [];
-      for (let i = 0; i < (j.repeat ?? 1); i++) runs.push(await one(put(src.vs), put(src.fs), j.limit ?? 90));
-      out.push({ name: j.name, ms: runs.map((r) => r.ms), poll: runs.map((r) => r.poll), polls: runs.map((r) => r.polls), ok: runs.every((r) => r.ok), log: (runs.find((r) => !r.ok) ?? runs[0])?.log ?? '', fsLen: src.fs.length });
+      // (`together`: that many copies, each its own nonce, linked at once and polled side by side; `wall` is the time
+      // to the last. One queue in the GPU process makes it the sum of their times, a pool of threads the longest.)
+      let wall = null;
+      if (j.together) {
+        const t0 = performance.now();
+        runs.push(...(await Promise.all(Array.from({ length: j.together }, () => one(put(src.vs), put(src.fs), j.limit ?? 90)))));
+        wall = Math.round(performance.now() - t0);
+      } else for (let i = 0; i < (j.repeat ?? 1); i++) runs.push(await one(put(src.vs), put(src.fs), j.limit ?? 90));
+      out.push({ name: j.name, ms: runs.map((r) => r.ms), wall, poll: runs.map((r) => r.poll), polls: runs.map((r) => r.polls), ok: runs.every((r) => r.ok), log: (runs.find((r) => !r.ok) ?? runs[0])?.log ?? '', fsLen: src.fs.length });
     }
     return out;
   }, c.jobs);

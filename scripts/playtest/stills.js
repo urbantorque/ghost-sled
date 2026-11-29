@@ -26,12 +26,88 @@ async (page) => {
       localStorage.clear();
     } catch {}
   });
-  await page.goto(`${c.base}?platform=mock&debug&tier=${c.tier}&autoride=1&m=${c.m}&demo=${c.demo}${c.extra}`);
-  await page.waitForFunction(() => window.__gs && window.__gs.phase === 'run' && window.__gs.run, null, { timeout: 120000 });
+  // (Round 10, the smooth2 lane: `at`, seconds. The page runs on the virtual clock below from its first script, its
+  // frames stepped here until the world's compile behind the title is done, then on to `at` on that clock, and only
+  // then does Ride go: two builds whose compiles take different times start the run at the same page time, so the
+  // lens's sway and the field's labels stand at the same phase in both. Without it, ?autoride rides once ready.)
+  if (c.at) {
+    await page.addInitScript(() => {
+      // (The game's page only: on about:blank, after the shots, the clocks stay real. A page left with no real frames
+      // held the run-code call that shot it until the runner's timeout, 15 minutes a run.)
+      if (!location.search.includes('platform=')) return;
+      const vc = { t: performance.now(), q: [], timers: [], id: 1 };
+      window.__vcEarly = vc;
+      performance.now = () => vc.t;
+      window.requestAnimationFrame = (cb) => {
+        vc.q.push(cb);
+        return vc.id++;
+      };
+      window.cancelAnimationFrame = () => {};
+      window.setTimeout = (fn, ms, ...a) => {
+        const id = vc.id++;
+        vc.timers.push({ id, at: vc.t + (Number(ms) || 0), fn: typeof fn === 'function' ? () => fn(...a) : () => {} });
+        return id;
+      };
+      window.clearTimeout = (id) => {
+        vc.timers = vc.timers.filter((x) => x.id !== id);
+      };
+      vc.step = (dt) => {
+        vc.t += dt;
+        const due = vc.timers.filter((x) => x.at <= vc.t);
+        if (due.length) vc.timers = vc.timers.filter((x) => x.at > vc.t);
+        for (const x of due) {
+          try {
+            x.fn();
+          } catch (e) {
+            console.error(e);
+          }
+        }
+        const q = vc.q;
+        vc.q = [];
+        for (const cb of q) cb(vc.t);
+      };
+    });
+    await page.goto(`${c.base}?platform=mock&debug&tier=${c.tier}&m=${c.m}&demo=${c.demo}${c.extra}`);
+    // (Frames stepped one at a time at about the real rate, so the page's real work (the compile, the chunks fetched)
+    // goes on as it would and the clock does not run on past `at` meanwhile. No waitForFunction: its polling runs on the
+    // clocks replaced.)
+    const t0 = Date.now();
+    for (;;) {
+      const st = await page.evaluate(() => {
+        const vc = window.__vcEarly;
+        vc.step(1000 / 60);
+        const g = window.__gs;
+        return { ok: !!(g && g.phase === 'title' && g.world && !g.world.warming && document.querySelector('[data-fk="ride"]')), t: vc.t };
+      });
+      if (st.ok) {
+        if (st.t > c.at * 1000) throw new Error('stills: the title came ready at ' + Math.round(st.t) + ' ms, after at');
+        break;
+      }
+      if (Date.now() - t0 > 240000) throw new Error('stills: the title never came ready');
+      await page.waitForTimeout(16);
+    }
+    // (On to `at` on the page's clock, then Ride; its waits (the records, the director) are long done by then.)
+    for (;;) {
+      const t = await page.evaluate((at) => {
+        const vc = window.__vcEarly;
+        for (let i = 0; i < 30 && vc.t < at * 1000; i++) vc.step(1000 / 60);
+        return vc.t;
+      }, c.at);
+      if (t >= c.at * 1000) break;
+    }
+    await page.evaluate(() => {
+      window.__gs.ride();
+      for (let i = 0; i < 3 && !(window.__gs.phase === 'run' && window.__gs.run); i++) window.__vcEarly.step(1000 / 60);
+    });
+  } else {
+    await page.goto(`${c.base}?platform=mock&debug&tier=${c.tier}&autoride=1&m=${c.m}&demo=${c.demo}${c.extra}`);
+    await page.waitForFunction(() => window.__gs && window.__gs.phase === 'run' && window.__gs.run, null, { timeout: 120000 });
+  }
   await page.addStyleTag({ content: 'body * { visibility: hidden !important; } canvas { visibility: visible !important; }' });
   await page.evaluate(() => {
-    const vc = { t: performance.now(), q: [], timers: [], id: 1 };
-    performance.now = () => vc.t;
+    // (Round 10: the clock installed at the page's first script, with `at`, is the one kept.)
+    const vc = window.__vcEarly || { t: performance.now(), q: [], timers: [], id: 1 };
+    if (!window.__vcEarly) performance.now = () => vc.t;
     window.requestAnimationFrame = (cb) => {
       vc.q.push(cb);
       return vc.id++;
@@ -102,6 +178,8 @@ async (page) => {
     await page.screenshot({ path: `${c.out}${name}` });
     shots.push({ z, at: Math.round(st.z * 10) / 10, tick: st.tick, calls: st.info && st.info.calls, tris: st.info && st.info.tris });
   }
-  await page.goto('about:blank');
+  // (Round 10, the smooth2 lane: not waited on to its load, and given up after 5 s. With `at`, the page left on the
+  // virtual clock held this goto until the runner's own timeout, 15 minutes a run.)
+  await page.goto('about:blank', { waitUntil: 'commit', timeout: 5000 }).catch(() => {});
   return JSON.stringify({ m: c.m, tier: c.tier, demo: c.demo, shots, errors });
 }

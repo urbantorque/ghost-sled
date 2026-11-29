@@ -372,7 +372,13 @@ export class PostFX {
           vec2 i = floor(p);
           vec2 f = fract(p);
           f = f * f * (3.0 - 2.0 * f);
-          return mix(mix(hashL(i), hashL(i + vec2(1.0, 0.0)), f.x), mix(hashL(i + vec2(0.0, 1.0)), hashL(i + vec2(1.0, 1.0)), f.x), f.y);
+          // (Round 10, the smooth2 lane: hashL at the four corners side by side, its own steps on each lane of a vec4,
+          // p.xyx making its z the x lane. The same values to a rounding, a quarter of the instructions to compile.)
+          vec4 px = fract((i.x + vec4(0.0, 1.0, 0.0, 1.0)) * 0.1031);
+          vec4 py = fract((i.y + vec4(0.0, 0.0, 1.0, 1.0)) * 0.1031);
+          vec4 d = px * (py + 33.33) + py * (px + 33.33) + px * (px + 33.33);
+          vec4 h = fract(((px + d) + (py + d)) * (px + d));
+          return mix(mix(h.x, h.y, f.x), mix(h.z, h.w, f.x), f.y);
         }
         // Three octaves of value noise: the avalanche's powder.
         float fbm3(vec2 p) {
