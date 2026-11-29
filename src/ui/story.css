@@ -178,8 +178,6 @@
   gap: var(--sp-3);
   /* (Round 10, the sizes lane: 35vw, not 33: at 1080x607 a half of 356 px left the offer 3 px to spare.) */
   width: clamp(320px, 35vw, 440px);
-  /* (No word alone on a last line: round 10, the sizes lane.) */
-  text-wrap: pretty;
 }
 
 .gs9-got {
