@@ -61,8 +61,10 @@ export const TITLE = {
   'title.ride.grudgeAria': 'Ride {where}. {name} is waiting here',
   // (Round 10, wave B: "faster", not "ahead": the rider above you on the ladder, not one in the race.)
   // (Round 10, wave B: whose time it is, a best here; "Swift Kenji is 1.9 s faster" read as a rider in the race.)
-  'title.ride.rungWhy': '{name}’s best: {gap} faster',
-  'title.ride.rungAria': 'Ride {where}. {name}’s best here is {gap} faster than yours',
+  // (Round 10, wave B, the fifth reader round: "SnowdropYeti’s best: 2.1 s faster" read as a rider in the next race,
+  // "who is that?". It is a time on this mountain to beat.)
+  'title.ride.rungWhy': 'Beat {name}’s time here: {gap} faster',
+  'title.ride.rungAria': 'Ride {where}. Beat {name}’s time here, {gap} faster than yours',
   // (Where it rides, in one phrase: the hour and the mirror said after the name.)
   'title.where.plain': '{name}',
   'title.where.hour': '{name} {phrase}',
@@ -133,7 +135,9 @@ export const TITLE = {
   'title.news.month': 'New this month: {name}. {line}.',
   'title.news.streak': 'Day {n} of your streak. Ride today to keep it.',
   'title.news.days': 'Ride today for {n} days in a row.',
-  'title.news.goals': 'Three new goals today.',
+  // (Round 10, wave B, the fifth reader round: today's goals are drawn on the day's first run, so the room said "Three
+  // new goals today." over none.)
+  'title.news.goals': 'Your first run today brings three new goals.',
   'title.news.up': 'Up to division {n} of the Cup.',
   'title.news.down': 'Down to division {n} of the Cup. Win it back.',
   'title.news.trial': 'This week’s Trial: {name}. Choose it in Daily and Cup.',
