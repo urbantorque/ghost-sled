@@ -181,7 +181,8 @@ export class Hint {
     this.kind = kind;
     this.mode = mode;
     this.draw(true, done && done === was ? done : null);
-    if (kind) this.said.textContent = lessonWords(kind, mode);
+    // (Emptied when nothing is up, so the same lesson shown again is read out again.)
+    this.said.textContent = kind ? lessonWords(kind, mode) : '';
   }
 
   /** Whether a run is ridden, and which touch zones the player has used (each ring wears its word until then). */
@@ -202,14 +203,16 @@ export class Hint {
     this.tall = typeof window !== 'undefined' && innerWidth < innerHeight;
     const old = this.cur;
     this.cur = null;
+    // (The lantern button's box is read before anything is written, so the boost's lesson costs no forced layout.)
+    const lantern = this.kind === 'dash' && this.mode === 'touch' ? lanternBox() : null;
     if (old) this.retire(old, animate, done);
     const node = this.build();
     if (node) {
+      if (this.kind === 'dash' && this.mode === 'touch') placeByLantern(node.root, lantern);
       this.el.append(node.root);
       this.cur = node;
       const lesson = node.root.querySelector<HTMLElement>('.gs10-lesson') ?? (node.root.classList.contains('gs10-lane') ? node.root : null);
       if (animate && lesson && this.kind) play(lesson, [{ opacity: 0, transform: `translateY(${ENTRY_RISE}px)` }, { opacity: 1, transform: 'none' }], { duration: 240, easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)' });
-      if (this.kind === 'dash' && this.mode === 'touch') this.pointAtLantern(node.root);
     }
     this.onLayout();
   }
@@ -301,19 +304,26 @@ export class Hint {
     return { root, els };
   }
 
-  /** The touch boost lesson stands to the left of the lantern button, its tail pointing at it. */
-  private pointAtLantern(root: HTMLElement): void {
-    const p = root.querySelector<HTMLElement>('.gs10-lesson.is-by-lantern');
-    if (!p) return;
-    const btn = Array.from(document.querySelectorAll<HTMLElement>('[data-lesson-anchor="boost"], .gs-lantern')).find((e) => e.checkVisibility?.() ?? true);
-    const r = btn?.getBoundingClientRect();
-    if (!r || r.width < 4 || r.height < 4) {
-      p.classList.add('is-fallback');
-      return;
-    }
-    p.style.right = `${Math.round(innerWidth - r.left + 12)}px`;
-    p.style.top = `${Math.round(r.top + r.height / 2)}px`;
+}
+
+/** The lantern button's box on screen (the hud lane's; `data-lesson-anchor="boost"` or `.gs-lantern`), or null. */
+function lanternBox(): DOMRect | null {
+  const btn = Array.from(document.querySelectorAll<HTMLElement>('[data-lesson-anchor="boost"], .gs-lantern')).find((e) => e.checkVisibility?.() ?? true);
+  const r = btn?.getBoundingClientRect();
+  return r && r.width >= 4 && r.height >= 4 ? r : null;
+}
+
+/** The touch boost lesson stands to the left of the lantern button, its tail pointing at it (over the right thumb
+ *  when there is no button to point at). */
+function placeByLantern(root: HTMLElement, r: DOMRect | null): void {
+  const p = root.querySelector<HTMLElement>('.gs10-lesson.is-by-lantern');
+  if (!p) return;
+  if (!r) {
+    p.classList.add('is-fallback');
+    return;
   }
+  p.style.right = `${Math.round(innerWidth - r.left + 12)}px`;
+  p.style.top = `${Math.round(r.top + r.height / 2)}px`;
 }
 
 /** How far the entry animation still has a lesson below where it lands (px, from its computed transform). */

@@ -18,6 +18,11 @@ import { firstFinish, levelOf, shortMountain } from '../game/goals';
 // reason under its words, then Home, Photo and Details. A tap or a key lands it whole; reduced motion shows the end;
 // every beat keeps its sound through onResultsBeat. Everything else (every point of XP, the splits, the race, the
 // missions, the stickers, the contracts met, the league, Watch Your Run and Save Clip) is Details, one level down.
+//
+// Round 10 (D1): the screen grows as the player reaches what it names. A first finish (ResultsModel.runs at 1) turns
+// over the next mountain and the ghosts passed toward it, says the gifts alone at the card's foot, and has Run Again
+// with that mountain's ghosts as its reason, then Home and Details, quiet. The level's bar joins from the second run
+// (shown from 1), with the garage and Photo as secondaries; the offers ride first, as the game gives them.
 
 /** When each beat lands (ms after the results open), and the bar's fill between. */
 export const STORY_TIMING = {

@@ -34,9 +34,6 @@ export const RESULTS = {
   'results.card.chapter': 'This month’s chapter',
   'results.card.ready': 'Ready in the garage',
   'results.card.gifts': '+{n} gifts',
-  // Said once, the first time each shows on the results.
-  'results.intro.gifts': 'Gifts buy sleds and hats in the garage.',
-  'results.intro.level': 'Every run raises your level.',
   // The foot.
   'results.foot.home': 'Home',
   'results.foot.garage': 'Garage',
