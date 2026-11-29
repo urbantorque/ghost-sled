@@ -5319,3 +5319,42 @@ targets. After that it runs straight through. From this round the log is written
       plain words by the rule's key instead ("Fastest without a fall", "Most points"), in wave B's names pass. Photo
       mode's words move after the cg lane's merge, which changes the same lines.
     - *At the merge,* `twelve.ts` keeps the deck's imports beside the load lane's pool index.
+
+419. **The cg lane merged: the ads as 413 has them, and the SDK checked call by call** (`notes/r10-cg.md`; frames and raw
+    output in `shots/r10/cg/`).
+    - *One ad desk* (`src/platform/ads.ts`, pure rules with 15 tests) decides every ad; the app only asks it. No offer on
+      a first finish or before the first garage purchase ("bought" is read from the save as it is: no new field). One
+      rewarded offer a screen and one rewarded ad a run; Double Gifts pays only on adFinished, and a failed ad turns the
+      offer into "No Ad Ready". Revive once a session, on a wreck past 120 m, and only on a screen whose Run Again plays
+      no midgame. The midgame on Run Again after 3 runs and 3 minutes, then at most every 3 minutes; an ad that starts
+      and breaks still counts. The UI is blocked from the ask to the end (a second Run Again during a midgame no longer
+      starts the run under the ad).
+    - *Basic Launch, decided as built:* the SDK cannot be asked whether ads are on (the docs and the script name no
+      flag), so no offer shows until the session's first midgame shows ads work. A Basic Launch's `adsDisabled` then
+      hides every ad button for the session. The cost is that a Full Launch's first offer each session waits for its
+      first midgame. That is the price of never showing a dead button, which the requirements forbid.
+    - *Adblock:* one quiet line where the offer would have been ("An ad blocker is on, so ad rewards are off."), nothing
+      taken away.
+    - *The SDK:* `reportGameCompletedPercentage` from the level toward the Almanac's last page (whole numbers, forward
+      only, 100 at page 50, sent at start and after each run); `happytime` only for a mountain opened, a rider of The
+      Twelve beaten, the crown, a ladder's top or a grudge settled, never a best alone; `loadingStart` asked for before
+      init and sent the moment it settles; `adsDisabled` read as a skip.
+    - *Escape:* Backspace ends the ride home and photo mode teaches it. Two corrections to milestone 0: Backspace did
+      close The Twelve, medals and the league (the 907x510 capture counted sheets, and a pushed view closing back to its
+      room left the count at 1), and `user-select: none` and `-webkit-touch-callout: none` were already on the body.
+    - *iOS audio* also resumes on `touchend` and `pointerup`, armed on the first unlock; the load lane's `gestured` line
+      and this lane's arming sit together in `unlock()`.
+    - *Checked on the dev server* against CrazyGames' local SDK and the mock's switches: no ad on a first finish; Double
+      Gifts after a purchase, paid only on adFinished; no midgame before 3 minutes in a real-time session, the second
+      185 s after the last; `?mockAdFail=adsDisabled` asks once and shows no offer; the adblock line; Revive alone. The
+      lane's suite passed; the console was clean in every capture. A copy critic read 20 of 22 right (both fixed); a
+      visual critic's four faults fixed.
+    - *Decided at the merge:* the round 10 plain bars count the offers' words, because CrazyGames players see them (round
+      9's bars keep leaving them out, so its figures hold); wave B's deck pass makes that change. **The CrazyGames loading
+      ends when the title can be ridden, not when the SDK settles:** `loadingStop` and the loading bar wait for the
+      world's warm, so a cold first visit shows the bar over the title instead of a title with no picture. The main lane
+      wires it at the smooth2 lane's merge, with its progress hook.
+    - *Still for CrazyGames' QA tool or a device:* a real Basic Launch, a real ad's timing and cooldown, a real ad
+      blocker, iOS audio after an interruption, and a release build in their iframe. For the sizes lane: the phone's
+      bottom row sits about 13 px from the screen's edge. For the first lane: the results row reflows when the offer's
+      label changes.
