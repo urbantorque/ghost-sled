@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { GapReadout } from '../src/game/race';
-import { rivalChipText } from '../src/render/ghosts';
+import { chipName, rivalChipText } from '../src/render/ghosts';
 import { pillGap } from '../src/ui/hud';
 
 // Contract C12: the off-screen rival chip and the rival pill read one number, the director's held gap.
@@ -26,5 +26,23 @@ describe('rivalChipText (C12)', () => {
       last = pill;
       expect(rivalChipText(shown)).toBe(`${pill} m`);
     }
+  });
+});
+
+// Round 10: the edge chip names its rider as the tag over the rider does, so the two are read as one.
+describe('chipName', () => {
+  it('keeps a short name whole, so a name that starts with a word is not cut to it', () => {
+    expect(chipName('Old Wren')).toBe('Old Wren');
+    expect(chipName('Juno Vale')).toBe('Juno Vale');
+    expect(chipName('Pip Thistle')).toBe('Pip Thistle');
+    expect(chipName('vik_rides')).toBe('vik_rides');
+    expect(chipName('Kira Wintergreen')).toBe('Kira Wintergreen');
+    expect(chipName('The Hollow King')).toBe('The Hollow King');
+  });
+
+  it('says your best as itself, and gives a long name its first word, cut at ten letters', () => {
+    expect(chipName('Your best')).toBe('Your best');
+    expect(chipName('Ivanka Stormbridge')).toBe('Ivanka');
+    expect(chipName('snowglobeprincess')).toBe('snowglobep…');
   });
 });

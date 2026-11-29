@@ -32,6 +32,25 @@ export interface TrailFeed {
 }
 
 const UP = new Vector3(0, 1, 0);
+/** The ribbons' ease toward their length with speed, a second (0.08 a frame at 60 Hz). */
+const RIBBON_RATE = -Math.log(1 - 0.08) * 60;
+/** How high the ribbons arc over the runners (m): with the sway they top out at the rider's hat, about 1.35 m. */
+const RIBBON_RISE = 1.15;
+/**
+ * Round 10 (the hud lane): a trail stays under the rider's shoulder line (SHOULDER_UP over the sled), so the course
+ * ahead shows over the hat (notes/r10-sketch.md 3). A shape thrown higher is drawn into a soft ceiling: the part over
+ * it is kept at CEIL_GIVE. Kites stream back past KITE_TOP; the keeper's lantern rides at KEEPER_UP.
+ */
+const SHOULDER_UP = 1.05;
+const CEIL_GIVE = 0.25;
+const KITE_TOP = 1.4;
+const KEEPER_UP = 1.1;
+
+/** A height drawn under the shoulder line's soft ceiling (sled at `base`). */
+export function underShoulder(y: number, base: number): number {
+  const top = base + SHOULDER_UP;
+  return y > top ? top + (y - top) * CEIL_GIVE : y;
+}
 const v1 = new Vector3();
 const q1 = new Quaternion();
 const e1 = new Euler();
@@ -421,7 +440,7 @@ export class TrailForms {
     const fwd = hs > 0.5 ? this.fwdV.set(s.vel.x / hs, 0, s.vel.z / hs) : this.fwdV.set(Math.sin(s.heading), 0, -Math.cos(s.heading));
     const side = this.sideV.set(-fwd.z, 0, fwd.x);
     if (form.kind === 'flakes') this.tickFlakes(dt, s, form, fwd, side);
-    else if (form.kind === 'ribbons') this.tickRibbons(s, form, fwd, side);
+    else if (form.kind === 'ribbons') this.tickRibbons(dt, s, form, fwd, side);
     else if (form.kind === 'kites') this.tickKites(dt, s, fwd, side);
     else if (form.kind === 'moths') this.tickMoths(s);
     else this.tickKeeper(dt, s, fwd, side);
@@ -464,7 +483,8 @@ export class TrailForms {
       if (form.motion === 'drop' && k > 0.7) sc = 1 + (k - 0.7) * 3;
       // (A peal widens as it rings out, then is gone.)
       if (form.motion === 'peal') sc = (0.35 + 1.05 * k) * (k > 0.85 ? Math.max(0, (1 - k) / 0.15) : 1);
-      let y = f.p.y;
+      // (Round 10: drawn under the rider's shoulder line, a soft ceiling, so the course ahead shows over them.)
+      let y = underShoulder(f.p.y, s.pos.y);
       if (form.motion === 'bob') y += Math.sin(s.time * 5 + f.phase) * 0.12;
       if (M.flat) e1.set(-Math.PI / 2 + Math.sin(f.phase) * 0.3, f.r.y, 0);
       else if (form.motion === 'hang') e1.set(0.18 * Math.sin(s.time * 2.1 + f.phase), -Math.atan2(fwd.x, -fwd.z), 0.22 * Math.sin(s.time * 1.7 + f.phase));
@@ -556,13 +576,14 @@ export class TrailForms {
     }
   }
 
-  private tickRibbons(s: TrailFeed, form: Extract<TrailForm, { kind: 'ribbons' }>, fwd: Vector3, side: Vector3): void {
+  private tickRibbons(dt: number, s: TrailFeed, form: Extract<TrailForm, { kind: 'ribbons' }>, fwd: Vector3, side: Vector3): void {
     const head = hex(form.head, true);
     const tail = hex(form.tail, true);
     const c = new Color();
     // (They stream with speed: folded down to nothing at a stop, at full length from a cruise.)
     const k0 = Math.min(1, Math.max(0, (s.speed - 4) / 14)) * (s.active ? 1 : 0);
-    this.ribbonK += (k0 - this.ribbonK) * 0.08;
+    // (Round 10, the hud lane: eased per second, RIBBON_RATE, where 0.08 a frame folded them 2.4 times faster at 144 Hz.)
+    this.ribbonK += (k0 - this.ribbonK) * (1 - Math.exp(-dt * RIBBON_RATE));
     const K = this.ribbonK;
     for (let k = 0; k < this.ribbons.length; k++) {
       const r = this.ribbons[k];
@@ -574,7 +595,8 @@ export class TrailForms {
         // (From the chase lens anything laid back down the run lies toward the lens's foot as a stripe: these climb.)
         const back = (u * 0.5 + u * u * 1.1) * K;
         const out = (0.3 + u * 0.55 + u * u * 0.6 + Math.sin(s.time * 5 + u * 5 + k) * 0.22 * u) * K + 0.3 * (1 - K);
-        const up = 0.14 + (Math.sin(u * Math.PI * 0.62) * 1.9 + Math.sin(s.time * 6.3 + u * 4 + k * 2) * 0.16 * u) * K;
+        // (Round 10: they stop at the hat's height (RIBBON_RISE), so the course ahead shows over them; they rose to 2 m.)
+        const up = 0.14 + (Math.sin(u * Math.PI * 0.62) * RIBBON_RISE + Math.sin(s.time * 6.3 + u * 4 + k * 2) * 0.12 * u) * K;
         const px = s.pos.x - fwd.x * (0.7 + back) + side.x * sx * out;
         const py = s.pos.y + up;
         const pz = s.pos.z - fwd.z * (0.7 + back) + side.z * sx * out;
@@ -633,7 +655,9 @@ export class TrailForms {
       for (let i = 1; i < pts.length; i++) {
         const swing = Math.sin(s.time * 3.2 + i * 0.55 + k * 1.7) * (0.12 + 0.05 * i);
         const wx = pts[i - 1].x - fwd.x * seg * 0.25 + side.x * (sx * 0.3 + swing);
-        const wy = pts[i - 1].y + 0.24 + Math.sin(s.time * 4.1 + i) * 0.05;
+        // (Round 10: past the hat's height the string streams back instead of up, so it never hangs over the road ahead.)
+        const rise = pts[i - 1].y < s.pos.y + KITE_TOP ? 0.24 : 0.02;
+        const wy = pts[i - 1].y + rise + Math.sin(s.time * 4.1 + i) * 0.05;
         const wz = pts[i - 1].z - fwd.z * seg * 0.25 + side.z * (sx * 0.3 + swing);
         pts[i].lerp(v1.set(wx, wy, wz), Math.min(1, dt * 12));
         const d = v1.subVectors(pts[i], pts[i - 1]);
@@ -663,7 +687,8 @@ export class TrailForms {
     for (let i = 0; i < 3; i++) {
       const a = s.time * (2.6 + i * 0.4) + (i * Math.PI * 2) / 3;
       const r = 1.25 + 0.2 * Math.sin(s.time * 1.7 + i);
-      m.setMatrixAt(i, m1.makeTranslation(s.pos.x + Math.cos(a) * r, s.pos.y + 1.35 + Math.sin(s.time * 3 + i * 2) * 0.3, s.pos.z + Math.sin(a) * r));
+      // (Round 10: they loop at the chest, under the shoulder line, where they looped at the hat.)
+      m.setMatrixAt(i, m1.makeTranslation(s.pos.x + Math.cos(a) * r, s.pos.y + 0.95 + Math.sin(s.time * 3 + i * 2) * 0.18, s.pos.z + Math.sin(a) * r));
     }
     m.count = 3;
     m.instanceMatrix.needsUpdate = true;
@@ -674,9 +699,10 @@ export class TrailForms {
     const line = this.keeperLine;
     if (!g || !line) return;
     // Where it rides, in the sled's frame (back, out, up), on a soft spring there, and swaying on its line.
-    if (!this.keeperInit) this.keeperAt.set(0.4, 1.25, 1.5);
+    // (Round 10: it rides at the shoulder, 1.1 m up, where it rode at 1.5 m over the road ahead.)
+    if (!this.keeperInit) this.keeperAt.set(0.4, 1.25, KEEPER_UP);
     this.keeperInit = true;
-    this.keeperAt.lerp(v1.set(0.4 + Math.min(0.5, s.speed * 0.012), 1.25, 1.5), Math.min(1, dt * 4));
+    this.keeperAt.lerp(v1.set(0.4 + Math.min(0.5, s.speed * 0.012), 1.25, KEEPER_UP), Math.min(1, dt * 4));
     const o = this.keeperAt;
     g.position.set(s.pos.x - fwd.x * o.x + side.x * o.y, s.pos.y + o.z, s.pos.z - fwd.z * o.x + side.z * o.y).add(v1.set(Math.sin(s.time * 2.3) * 0.08, Math.sin(s.time * 3.1) * 0.05, 0));
     g.rotation.z = Math.sin(s.time * 2.3) * 0.12;

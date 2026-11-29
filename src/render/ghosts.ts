@@ -11,6 +11,7 @@ import { GHOST_PATH } from '../ui/icons';
 import { fmt, NBSP } from '../ui/fmt';
 import { FACES, INK, LabelBatch, PAPER, rgb, type FaceId, type RGB, type Run } from './labels';
 import { graveCopy, type GravePlace } from './graves';
+import { tr } from '../ui/deck/hud';
 import { ROSTER, riderByName, type Emblem, type HatKind, type Rider } from '../bot/roster';
 import { reduced as reducedMotion } from '../ui/motion';
 import { figures } from '../ui/figures';
@@ -59,6 +60,20 @@ export const GHOST_COLORS: Record<GhostKind, string> = {
 export function rivalChipText(gap: number): string {
   return `${Math.max(1, Math.round(Math.abs(gap)))} m`;
 }
+
+/**
+ * The edge chip's name for its rider (round 10): the name whole while it is short, as the tag over the rider reads it
+ * ("Old Wren", never "Old"), your best as "Your best" (C7), and a longer name its first word, cut to ten letters and an
+ * ellipsis, so the chip stays a chip.
+ */
+export function chipName(name: string): string {
+  const n = name.trim().replace(/\s+/g, ' ');
+  if (n === tr('label.best') || n.length <= CHIP_NAME_MAX) return n;
+  const first = n.split(' ')[0] ?? '';
+  return first.length > 11 ? `${first.slice(0, 10)}\u2026` : first;
+}
+/** The longest name the edge chip shows whole (every rider and legend in the data is 16 letters or fewer). */
+const CHIP_NAME_MAX = 16;
 
 /**
  * Whether a ghost's tag wears the rival's ring (in its kind colour, placed before every other tag,
@@ -962,8 +977,9 @@ export class GhostVisuals {
   private byPrio = (a: Tag, b: Tag) => a.prio - b.prio || a.d - b.d;
   private byPlayer = (a: Tag, b: Tag) => a.dp - b.dp;
   // The off-screen rival marker: an edge chevron pointing at the ghost the HUD's rival pill names.
-  /** The gap text on the chip. */
+  /** The gap text on the chip, and the name before it (round 10: a bare "13 m" said nothing of who). */
   private rivalTxt = '';
+  private rivalName = '';
   private rivalA = 0;
   private rivalId = -1;
   /** The chip's kind colour. */
@@ -1202,8 +1218,9 @@ export class GhostVisuals {
       mesh.scale.setScalar(RIDER_SCALE);
       // Contract C7: your own best is never named by your own name, which read as a rival wearing it.
       // A grudge that has beaten you three runs running is a nemesis (rose, like any grudge).
-      const kw = g.kind === 'pool' || g.kind === 'you' ? null : g.kind === 'grudge' ? (g.nemesis ? 'nemesis' : 'grudge') : g.kind === 'friend' ? 'challenge' : 'daily';
-      const art: TagArt = { form: 'ghost', c: rgb(GHOST_COLORS[g.kind]), a: rider ? rgb(rider.accent) : null, emblem: rider?.emblem ?? null, text: g.kind === 'you' ? 'Your best' : rider?.name ?? g.name, sub: kw };
+      // (Round 10: the kind words from the deck. The grudge is not named before run 11: it is the ghost who beat you.)
+      const kw = g.kind === 'pool' || g.kind === 'you' ? null : g.kind === 'grudge' ? tr(g.nemesis ? 'label.kind.nemesis' : 'label.kind.grudge') : g.kind === 'friend' ? tr('label.kind.challenge') : tr('label.kind.daily');
+      const art: TagArt = { form: 'ghost', c: rgb(GHOST_COLORS[g.kind]), a: rider ? rgb(rider.accent) : null, emblem: rider?.emblem ?? null, text: g.kind === 'you' ? tr('label.best') : rider?.name ?? g.name, sub: kw };
       this.root.add(mesh);
       const special = g.kind === 'you' || g.kind === 'grudge' || g.kind === 'friend';
       this.items.push({
@@ -1915,7 +1932,7 @@ export class GhostVisuals {
     const best = on ? f.bestLine : null;
     if (this.bestTag) this.bestTag.ok = false;
     if (best && !this.items.some((it) => it.kind === 'you' && it.marker)) {
-      const txt = `Your best${NBSP}·${NBSP}${fmt(best.distance)}${NBSP}m`;
+      const txt = tr('label.band', { name: tr('label.best'), m: `${fmt(best.distance)}${NBSP}m` }).replace(' · ', `${NBSP}·${NBSP}`);
       const t = (this.bestTag ??= this.makeLineTag(GHOST_COLORS.you));
       if (txt !== this.bestTxt) {
         this.bestTxt = txt;
@@ -1928,7 +1945,7 @@ export class GhostVisuals {
     const friend = on ? f.friendLine : null;
     if (this.friendTag) this.friendTag.ok = false;
     if (friend) {
-      const txt = `${friend.name}${NBSP}·${NBSP}${fmt(friend.distance)}${NBSP}m`;
+      const txt = tr('label.band', { name: friend.name, m: `${fmt(friend.distance)}${NBSP}m` }).replace(' · ', `${NBSP}·${NBSP}`);
       const t = (this.friendTag ??= this.makeLineTag(GHOST_COLORS.friend));
       if (txt !== this.friendTxt) {
         this.friendTxt = txt;
@@ -2042,9 +2059,10 @@ export class GhostVisuals {
     const txt = rivalChipText(gap);
     if (txt !== this.rivalTxt || !this.rivalW) {
       this.rivalTxt = txt;
-      // The chip's width, from its digits' own sprites: 7 px, the glyph's 16, a 4 px gap, the gap, 11 px.
+      // The chip's width, from its sprites: 7 px, the glyph's 16, a 4 px gap, the name and 6 px, the gap, 11 px.
       const tw = this.chipText(0, 0, false);
-      this.rivalW = tw > 0 ? Math.ceil(38 + tw) : 0;
+      const nw = this.chipNameW(0, 0, false);
+      this.rivalW = tw > 0 && nw >= 0 ? Math.ceil(38 + (nw > 0 ? nw + 6 : 0) + tw) : 0;
     }
   }
 
@@ -2090,6 +2108,8 @@ export class GhostVisuals {
         if (it.id !== this.rivalId) {
           this.rivalId = it.id;
           this.rivalC = it.tag.art.c;
+          this.rivalName = chipName(it.kind === 'you' ? tr('label.best') : it.rider?.name ?? it.name);
+          this.rivalW = 0;
         }
         this.rivalText(rival!.gap);
         // Room for the arrowhead outside the chip, on whichever side it points.
@@ -2141,6 +2161,16 @@ export class GhostVisuals {
     if (this.rivalA > 0 && this.rivalW > 0) this.drawChip();
   }
 
+  /** The chip's name, one sprite at local (x, y): returns its width (0 with no name, -1 with its sprite still to
+   *  come), and draws it when asked, in the rider's kind colour. */
+  private chipNameW(x: number, y: number, draw: boolean): number {
+    if (this.rivalName === '') return 0;
+    const r = this.batch.run(this.rivalName, 'chip');
+    if (!r) return -1;
+    if (draw) this.batch.sprite(r, x, y, this.rivalC, 1);
+    return r.w;
+  }
+
   /** The chip's gap, set from its digits' sprites at local (x, y): returns its width (0 with a sprite
    *  still to come), and draws it when asked. */
   private chipText(x: number, y: number, draw: boolean): number {
@@ -2179,7 +2209,8 @@ export class GhostVisuals {
     b.shadow(0, 2, hw, 14, 14, INK, 0.45, 8);
     b.box(0, 0, hw, 14, 14, INK, 1, c, 1, close ? 2 : 1.5);
     b.sprite(glyph, -hw + 7, -8, c, 1);
-    this.chipText(-hw + 27, -8, true);
+    const nw = Math.max(0, this.chipNameW(-hw + 27, -8, true));
+    this.chipText(-hw + 27 + (nw > 0 ? nw + 6 : 0), -8, true);
     // The arrowhead: out from the chip's centre to just past its pill-shaped edge along its direction.
     const co = Math.cos(this.rivalAng);
     const si = Math.sin(this.rivalAng);
@@ -3045,7 +3076,7 @@ export class GhostVisuals {
         add(it.tag.dot ? 'dot' : 'ghost');
         if (it.duelOn) out.duelRing = 1;
         if (it.tw) out.trick = it.tw;
-        if (it.tag.art.sub === 'nemesis') out.nemesis = 1;
+        if (it.tag.art.sub === tr('label.kind.nemesis')) out.nemesis = 1;
       }
       if (it.markTag && it.markTag.a === 1) add('marker');
     }
@@ -3069,8 +3100,8 @@ export class GhostVisuals {
     it.marker = g;
     // Contract C7: your own best is "Your best", never your name. A signature rider's marker carries its
     // emblem too.
-    const who = it.kind === 'you' ? 'Your best' : it.rider?.name ?? it.name;
-    const art: TagArt = { form: 'marker', c: it.tag.art.c, a: it.tag.art.a, emblem: it.tag.art.emblem, text: `${who} wiped out here`, sub: null };
+    const who = it.kind === 'you' ? tr('label.best') : it.rider?.name ?? it.name;
+    const art: TagArt = { form: 'marker', c: it.tag.art.c, a: it.tag.art.a, emblem: it.tag.art.emblem, text: tr('label.marker', { name: who }), sub: null };
     it.markTag = newTag(art, 2);
   }
 }

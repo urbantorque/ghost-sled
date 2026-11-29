@@ -4,45 +4,48 @@ import { skyOf } from './art';
 import { h, type Kid } from './dom';
 import { fmt, kindCls, ordinal } from './fmt';
 import { icon, type IconName } from './icons';
-import { EASE_OUT, play, reduced, SPRING } from './motion';
+import { EASE_OUT, play, SPRING } from './motion';
+import { ride } from './presence';
+import { tr } from './deck/hud';
 
-// The notice band: one banner at a time, docked over the race row at the top of the screen (the row
-// fades out under it, and the combo and callout slot step down only by the extra height), so the
-// top-centre stack never grows past two tiers. Under it, the chaos reveal slot. Ghost passes no
-// longer take a banner: they flash inside the race row. Banners are the bigger moments (event
-// telegraphs, event finales, grudge settled, missions, unlocks) and wait in a small priority queue: an
-// event telegraph beats a finale, a finale beats a celebration, a celebration beats plain info. While
-// something waits, the banner on stage is cut short (it still gets MIN_MS). Nothing here takes pointer
-// events.
+// The one card slot (round 10, D3): at most one card at a time in a run, docked over the race pill at top centre (the
+// pill waits under it, and the combo and the callout line step down only by the card's extra height). Every card is
+// one shape (ink at 86%, the 18 px radius, the inner hairline) in one of three sizes, wears at most one glyph from the
+// game's own family, and moves one way: in from the top edge, 10 px and from nothing, over --dur-enter (a danger over
+// --dur-tap), and out the way it came.
 //
-// A finale is the round an event ends on ("Outran the avalanche +2,000 style", "Caught 31 of 48"): a
-// card in the event's own role colour with the payoff beside it, ranked above missions and unlocks, so
-// a mission pop waits for it and can never push it out of the queue.
+//   small   a stage, a race starting, a notice: its title, and a quiet line under it
+//   middle  a thing met for the first time (the lantern on run 2): its glyph on a marigold disc, its name, one line
+//   large   a set piece: its name, what to do in marigold, then its chip (the same card a step down) while it runs
+//   danger  an event's warning: solid ink, the full off-white edge, its glyph bare
 //
-// A stage line is a quiet card: the stage, the clock, and the split against the ghost just ahead and
-// your best in their own colours (the race-gap grammar, a number and a word). The finish is the band's
-// biggest card and outranks everything but a telegraph: the time and your place, up until the results.
+// The order, highest first: a danger, a set piece (and an event's finale, a legend, the finish), a race starting, a
+// first time, a stage or a notice. A higher card takes the slot (the lower goes back and waits); a lower one waits. A
+// race, a stage or a notice that has waited 3 s is dropped; a first time waits up to 5 s for the snow, out of a set
+// piece, then goes. Missions, rewards and unlocks never show in a run: they wait for the results, which say them.
+// Nothing here takes pointer events.
+//
+// Outside a run (the results, the title) the slot still carries the game's feedback ("Challenge link copied").
 
-const TOAST_MS = 2200;
-const GRUDGE_MS = 2000;
-const NEMESIS_MS = 2600;
-const FINALE_MS = 2600;
-const WARN_MS = 2600;
-const STAGE_MS = 2400;
-/** A set piece's chip holds the band while its verb plays (a race, the longest, runs about 12 s); its result after. */
+const NOTE_MS = 2000;
+const RACE_MS = 2000;
+const FIRST_MS = 2000;
+const FINALE_MS = 2000;
+const WARN_MS = 2000;
+const STAGE_MS = 2000;
+/** A set piece's chip holds the slot while its verb plays (a race, the longest, runs about 12 s); its result after. */
 const LIVE_MS = 30000;
 const RESULT_MS = 1800;
-/** The finish card holds until the results cover it (FINISH_RESULTS_MS). */
+/** The finish card holds until the results cover it. */
 const FINISH_MS = 3400;
-/** A legend's card: about one run in ten has one, so it is given the time to be read whole. */
-const LEGEND_MS = 3600;
-/** Shortest time a banner stays up once shown, even with others waiting. */
+/** A legend's card: about one run in ten has one, and its line is a dozen words, so it is given a little longer. */
+const LEGEND_MS = 2600;
+/** Shortest time a card stays up once shown, even with others waiting. */
 const MIN_MS = 900;
-/** A legend's card is not hurried off as other banners are: its name and its line are a dozen words, read
- *  once in ten runs, and a mission's toast waiting behind it used to take it down in under a second. */
-const LEGEND_MIN_MS = 2600;
+/** A legend's card is not hurried off as other cards are: its name and its line are read once in ten runs. */
+const LEGEND_MIN_MS = 2000;
 
-/** The least a banner of this kind stays up once shown, whatever waits behind it (ms). */
+/** The least a card of this kind stays up once shown, whatever waits behind it (ms). */
 export function minShowMs(type: string): number {
   return type === 'legend' ? LEGEND_MIN_MS : MIN_MS;
 }
@@ -50,22 +53,23 @@ export function minShowMs(type: string): number {
 const MERGE_MS = 400;
 const MAX_QUEUE = 3;
 /**
- * How long the crash beat's latch keeps a mission, unlock or grudge toast off the band. The results
- * always open within CRASH_PACK_MAX_MS (1,600 ms) of the crash and clear it there; the latch still
- * runs out on its own, so a Run Again during the crash beat (which never passes the results) starts a
- * run whose banners all go up.
+ * How long the crash beat's latch keeps a mission, unlock or grudge card off the slot. The results always open within
+ * CRASH_PACK_MAX_MS (1,600 ms) of the crash and clear it there; the latch still runs out on its own, so a Run Again
+ * during the crash beat (which never passes the results) starts a run whose cards all go up.
  */
 const CRASH_QUIET_MS = 2500;
+/** A first-time card waiting for the snow (not airborne, not under a set piece) looks again this often. */
+const FIRST_RETRY_MS = 250;
 
-// Priorities, highest first. They index MAX_WAIT, so they stay consecutive integers.
-const P_ALERT = 4; // chaos event telegraph
-const P_FINALE = 3; // an event's finale
-const P_CELEBRATE = 2; // grudge, mission, unlock, gift
-const P_CAUTION = 1; // warn-tone toast
-const P_INFO = 0; // info and ghost-tone toasts
+// The order, highest first. They index MAX_WAIT, so they stay consecutive integers.
+const P_DANGER = 4; // an event's warning
+const P_SET = 3; // a set piece, an event's finale, a legend, the finish
+const P_RACE = 2; // a race starting (a rider named at the start, a race to a line of light, a duel)
+const P_FIRST = 1; // a thing met for the first time
+const P_NOTE = 0; // a stage, a notice
 
-/** How long each priority may sit in the queue before it is stale and dropped. */
-const MAX_WAIT = [2500, 2500, 6000, 6000, 1500];
+/** How long each priority may wait in the queue before it is stale and dropped (D3: a race, stage or notice 3 s). */
+const MAX_WAIT = [3000, 5000, 3000, 6000, 2500];
 
 const TOAST_ICON: Record<ToastTone, IconName | null> = {
   ghost: 'ghost',
@@ -79,15 +83,18 @@ const TOAST_ICON: Record<ToastTone, IconName | null> = {
 };
 
 const TOAST_PRI: Record<ToastTone, number> = {
-  grudge: P_CELEBRATE,
-  mission: P_CELEBRATE,
-  gift: P_CELEBRATE,
-  finale: P_FINALE,
-  unlock: P_CELEBRATE,
-  warn: P_CAUTION,
-  ghost: P_INFO,
-  info: P_INFO,
+  grudge: P_RACE,
+  mission: P_NOTE,
+  gift: P_NOTE,
+  finale: P_SET,
+  unlock: P_NOTE,
+  warn: P_NOTE,
+  ghost: P_NOTE,
+  info: P_NOTE,
 };
+
+/** Tones that are a mission, a reward or an unlock: in a run they wait for the results. */
+const REWARD_TONES = new Set<ToastTone>(['mission', 'gift', 'unlock']);
 
 export const EVENT_ICON: Record<ChaosEvent, IconName> = {
   [ChaosEvent.None]: 'alert',
@@ -102,16 +109,20 @@ type Spec =
   | { type: 'warn'; text: string; event: ChaosEvent }
   | { type: 'finale'; text: string; sub: string | null; event: ChaosEvent }
   | { type: 'stage'; name: string; time: string; ghost: { text: string; kind: GhostKind } | null; best: string | null }
-  /** A marquee moment: its title as it comes up with the line to play, or its score as it is ridden out. */
+  /** A set piece: its title as it comes up with the line to play, or its score as it is ridden out. */
   | { type: 'marquee'; name: string; line: string; score: string | null; clean: boolean; live?: boolean; won?: boolean }
-  /** A legend moment, as it comes up: the rarest card on the band. */
+  /** A legend moment, as it comes up: the rarest card in the slot. */
   | { type: 'legend'; name: string; line: string }
-  | { type: 'finish'; time: string; rank: number; of: number };
+  | { type: 'finish'; time: string; rank: number; of: number }
+  /** A race starting: who, and what to do ("Catch Old Wren", "Beat Juno in 300 m"); `chase`, the rider a "Catch" names. */
+  | { type: 'race'; text: string; sub?: string; kind: GhostKind; chase?: string }
+  /** A thing met for the first time: its glyph, its name and one line of what it does. */
+  | { type: 'first'; what: 'lantern'; glyph: IconName; text: string; sub: string };
 
 interface Banner {
   spec: Spec;
   pri: number;
-  /** Same key = same banner: a repeat refreshes it instead of queueing a copy. */
+  /** Same key = same card: a repeat refreshes it instead of queueing a copy. */
   key: string;
   ms: number;
   /** Arrival time. */
@@ -127,24 +138,27 @@ export class Notices {
   readonly el: HTMLElement;
   readonly revealSlot: HTMLElement;
   private readonly stage: HTMLElement;
-  /** Event telegraphs are announced here, a sibling of the polite stage (never nested in it). */
+  /** Event warnings are announced here, a sibling of the polite stage (never nested in it). */
   private readonly alertEl: HTMLElement;
   private cur: Banner | null = null;
   private queue: Banner[] = [];
   private timer = 0;
+  private retry = 0;
   private bandOn = false;
-  /** Bumped whenever the band is claimed or released, so a stale exit's release is ignored. */
+  /** Bumped whenever the slot is claimed or released, so a stale exit's release is ignored. */
   private bandToken = 0;
   private bandH = -1;
   /**
-   * The crash beat holds the band for the pack riding past the wreck (yieldToCrash) until the results
-   * clear it: a mission, unlock or grudge toast arriving meanwhile never goes up. The latch lapses
+   * The crash beat holds the slot for the pack riding past the wreck (yieldToCrash) until the results
+   * clear it: a mission, unlock or grudge card arriving meanwhile never goes up. The latch lapses
    * CRASH_QUIET_MS after crashedAt even if nothing clears it.
    */
   private crashed = false;
   /** When yieldToCrash latched, in performance.now() time. */
   private crashedAt = 0;
-  /** Called when a banner or the reveal card comes or goes (the occluder cache). */
+  /** A run is being ridden (UI.showHud): missions, rewards and unlocks wait for the results. */
+  private inRun = false;
+  /** Called when a card or the reveal comes or goes (the occluder cache). */
   onLayout: () => void = () => undefined;
 
   constructor(private readonly parent: HTMLElement) {
@@ -158,17 +172,16 @@ export class Notices {
     this.alertEl.setAttribute('aria-atomic', 'true');
     this.el.append(this.stage, this.revealSlot, this.alertEl);
     parent.append(this.el);
-    // The reveal card holds the band at run start; whatever queued behind it goes up once it leaves.
-    // While it is up, the combo meter and callout slot under it wait (gs-reveal-on).
+    // The reveal card holds the slot at run start; whatever queued behind it goes up once it leaves.
+    // While it is up, the combo and the callout line under it wait (gs-reveal-on).
     new MutationObserver(() => {
       this.onLayout();
       this.parent.classList.toggle('gs-reveal-on', this.revealSlot.childElementCount > 0);
       if (!this.cur && this.revealSlot.childElementCount === 0) this.next();
     }).observe(this.revealSlot, { childList: true });
-    // The band height drives how far the combo meter steps down: observed, never read after a write.
-    // The write and onLayout wait for the next frame: inside this observer pass they resized what the
-    // observers watch (the stage's own column, the occluder probe re-observed by onLayout), and the
-    // browser reported "ResizeObserver loop completed with undelivered notifications".
+    // The card's height drives how far the combo and the callout line step down: observed, never read after a write.
+    // The write and onLayout wait for the next frame: inside this observer pass they resized what the observers watch,
+    // and the browser reported "ResizeObserver loop completed with undelivered notifications".
     if (typeof ResizeObserver === 'function') {
       let raf = 0;
       new ResizeObserver((entries) => {
@@ -186,17 +199,54 @@ export class Notices {
     }
   }
 
+  /** A run starts or ends (UI.showHud, UI.hideHud): in a run, missions, rewards and unlocks wait for the results. */
+  setRun(on: boolean): void {
+    this.inRun = on;
+  }
+
   toast(text: string, tone: ToastTone, sub?: string): void {
-    this.push({ spec: { type: 'toast', text, tone, sub }, pri: TOAST_PRI[tone], key: `t:${tone}:${text}`, ms: tone === 'grudge' ? GRUDGE_MS : TOAST_MS, at: performance.now(), el: null, shown: 0, end: 0 });
+    if (this.inRun && REWARD_TONES.has(tone)) return;
+    // (A grudge-tone toast in a run is a duel's start line: a race starting.)
+    this.push({ spec: { type: 'toast', text, tone, sub }, pri: TOAST_PRI[tone], key: `t:${tone}:${text}`, ms: tone === 'grudge' ? RACE_MS : NOTE_MS, at: performance.now(), el: null, shown: 0, end: 0 });
   }
 
   /**
-   * The grudge ghost was just passed. The game sends "Grudge settled" in the same tick: that banner
-   * takes the ghost's name and becomes the big rose celebration.
+   * A race starting: a rider named at the start ("Catch Old Wren", with `chase` the rider's name), or a race to a line
+   * of light ("Beat Juno in 300 m").
+   */
+  race(text: string, kind: GhostKind, sub?: string, chase?: string): void {
+    const t = text.trim();
+    if (t === '') return;
+    this.push({ spec: { type: 'race', text: t, sub, kind, chase }, pri: P_RACE, key: `r:${t}`, ms: RACE_MS, at: performance.now(), el: null, shown: 0, end: 0 });
+  }
+
+  /**
+   * A rider was passed: a "Catch" card naming them is no longer true, so it goes, from the queue or off the slot at once
+   * (the way it came; whatever waits goes up).
+   */
+  passed(name: string): void {
+    const stale = (b: Banner): boolean => b.spec.type === 'race' && b.spec.chase === name;
+    this.queue = this.queue.filter((q) => !stale(q));
+    const cur = this.cur;
+    if (cur && stale(cur)) this.arm(cur, performance.now());
+  }
+
+  /**
+   * A thing met for the first time: the lantern, the moment it is first lit on run 2 ("Lantern lit / Tricks and lights
+   * fill it."). It shows only on the snow and out of a set piece, within 5 s of its moment, or not at all. The lesson
+   * (hint.ts) teaches its control.
+   */
+  first(what: 'lantern'): void {
+    this.push({ spec: { type: 'first', what, glyph: 'lantern', text: tr('card.lantern.title'), sub: tr('card.lantern.line') }, pri: P_FIRST, key: `f:${what}`, ms: FIRST_MS, at: performance.now(), el: null, shown: 0, end: 0 });
+  }
+
+  /**
+   * The grudge ghost was just passed. A "Grudge settled" toast in the same tick takes the ghost's name and becomes the
+   * rose celebration.
    */
   grudge(name: string): void {
     const now = performance.now();
-    const b = this.find((x) => x.spec.type === 'toast' && x.spec.tone === 'grudge' && now - x.at <= MERGE_MS);
+    const b = this.find((x) => x.spec.type === 'toast' && x.spec.tone === 'grudge' && x.spec.text !== '' && x.spec.sub === undefined && now - x.at <= MERGE_MS);
     if (!b || b.spec.type !== 'toast' || b.spec.name === name) return;
     b.spec.name = name;
     b.spec.said = undefined;
@@ -209,20 +259,18 @@ export class Notices {
   }
 
   /**
-   * The grudge settled (the director's grudgeSettled beat, which names its ghost): the rose banner,
-   * "GRUDGE SETTLED" over the name with the paid gifts beside it. A nemesis is "NEMESIS DOWN" over
-   * "Beat Mila after 3 runs", the gifts beside it ("Beat Mila after 3 runs · +20 gifts" read as one
-   * line), with a longer hold. `why` names the moment that settled it when the director merged one
-   * in (the beat's say, "Wiped out behind you"): a quiet line under the name.
+   * The grudge settled (the director's grudgeSettled beat, which names its ghost): the rose card, "Grudge settled"
+   * over the name with the paid gifts beside it. In a run this is a reward and waits for the results (the beat router
+   * says the race's side on the callout line instead); it stays for a caller outside a run.
    */
   grudgeSettled(name: string, nemesis: boolean, after: number, paid: number, why?: string): void {
     const c = grudgeCopy(name, nemesis, after, paid, why);
     const text = c.text;
     this.push({
       spec: { type: 'toast', text, tone: 'grudge', sub: c.sub, name, note: c.note, why: c.why, nemesis, said: c.said },
-      pri: P_CELEBRATE,
+      pri: P_RACE,
       key: `t:grudge:${text}`,
-      ms: nemesis ? NEMESIS_MS : GRUDGE_MS,
+      ms: RACE_MS,
       at: performance.now(),
       el: null,
       shown: 0,
@@ -231,38 +279,36 @@ export class Notices {
   }
 
   /**
-   * An event's finale as a banner: the line in the event's role colour (the hazards ice blue, the Gift
-   * Storm marigold, the Spirit Train mint) and its payoff beside it ("+2,000 style", "+10 gifts").
-   * Ranked above every celebration, below only an event telegraph.
+   * An event's finale ("Outran the avalanche +2,000 style", "Caught 31 of 48"): the line in the event's role colour and
+   * its payoff beside it, with the set pieces.
    */
   finale(text: string, sub: string | null, event: ChaosEvent): void {
     const t = text.trim();
     if (t === '') return;
-    this.push({ spec: { type: 'finale', text: t, sub: sub?.trim() || null, event }, pri: P_FINALE, key: `f:${event}:${t}`, ms: FINALE_MS, at: performance.now(), el: null, shown: 0, end: 0 });
+    this.push({ spec: { type: 'finale', text: t, sub: sub?.trim() || null, event }, pri: P_SET, key: `f:${event}:${t}`, ms: FINALE_MS, at: performance.now(), el: null, shown: 0, end: 0 });
   }
 
-  /** A mountain unlocked mid-run: its name, with a swatch of its own sky behind the snowflake. */
+  /** A mountain unlocked: its name, with a swatch of its own sky behind the snowflake. In a run it waits for the results. */
   unlock(name: string, biome: MountainCard['biome']): void {
+    if (this.inRun) return;
     const text = `${name} unlocked`;
-    this.push({ spec: { type: 'toast', text, tone: 'unlock', name, sub: 'Ride it from the title', biome }, pri: P_CELEBRATE, key: `t:unlock:${text}`, ms: TOAST_MS + 400, at: performance.now(), el: null, shown: 0, end: 0 });
+    this.push({ spec: { type: 'toast', text, tone: 'unlock', name, sub: 'Ride it from the title', biome }, pri: P_NOTE, key: `t:unlock:${text}`, ms: NOTE_MS + 400, at: performance.now(), el: null, shown: 0, end: 0 });
   }
 
-  /** A legend moment coming up (about one run in ten): its name over its line, on a card of its own that
-   *  nothing but an event's telegraph hurries. Said once a run. */
+  /** A legend moment coming up (about one run in ten): its name over its line, on a card of its own. Said once a run. */
   legend(name: string, line: string): void {
-    this.push({ spec: { type: 'legend', name, line }, pri: P_FINALE, key: `l:${name}`, ms: LEGEND_MS, at: performance.now(), el: null, shown: 0, end: 0 });
+    this.push({ spec: { type: 'legend', name, line }, pri: P_SET, key: `l:${name}`, ms: LEGEND_MS, at: performance.now(), el: null, shown: 0, end: 0 });
   }
 
-  /** A marquee moment's title card, or its score on the way out ("9 of 11 lights · Clean"). */
+  /** A set piece's card as it comes up, or its score on the way out ("9 of 11 lights · Clean"). */
   marquee(name: string, line: string, score: string | null, clean: boolean): void {
-    this.push({ spec: { type: 'marquee', name, line, score, clean }, pri: P_CELEBRATE, key: `m:${name}:${score ? 'out' : 'in'}`, ms: score ? STAGE_MS - 400 : STAGE_MS + 300, at: performance.now(), el: null, shown: 0, end: 0 });
+    this.push({ spec: { type: 'marquee', name, line, score, clean }, pri: P_SET, key: `m:${name}:${score ? 'out' : 'in'}`, ms: score ? STAGE_MS - 400 : STAGE_MS + 700, at: performance.now(), el: null, shown: 0, end: 0 });
   }
 
   /**
-   * The set piece is under way: its card becomes its chip, the progress of its verb under its name ("Gate 3
-   * of 6", "You lead the cable car"), held over the race row until it is decided. Nothing waiting hurries
-   * the chip or goes stale under it: a mission pop plays after it. A new line only rewrites the chip's
-   * text, so it never enters again.
+   * The set piece is under way: its card becomes its chip, the progress of its verb under its name ("Gate 3 of 6", "You
+   * lead the cable car"), held over the race pill until it is decided. A new line only rewrites the chip's text, so it
+   * never enters again.
    */
   momentLive(name: string, text: string): void {
     const key = `m:${name}:in`;
@@ -270,10 +316,9 @@ export class Notices {
     if (cur && cur.key === key && cur.spec.type === 'marquee') {
       cur.spec.line = text;
       cur.spec.live = true;
-      cur.pri = P_FINALE;
       if (cur.el) {
-        // The count is for the eye: the card was read as it came up, and the result is said (BeatRouter),
-        // so the polite stage does not read "Gate 1 of 6", "Gate 2 of 6" every second.
+        // The count is for the eye: the card was read as it came up, and the result is said (BeatRouter), so the
+        // polite stage does not read "Gate 1 of 6", "Gate 2 of 6" every second.
         cur.el.setAttribute('aria-hidden', 'true');
         cur.el.classList.add('is-live');
         const l = cur.el.querySelector('.gs-mq-l');
@@ -283,7 +328,7 @@ export class Notices {
       this.syncLive();
       return;
     }
-    this.push({ spec: { type: 'marquee', name, line: text, score: null, clean: false, live: true }, pri: P_FINALE, key, ms: LIVE_MS, at: performance.now(), el: null, shown: 0, end: 0 });
+    this.push({ spec: { type: 'marquee', name, line: text, score: null, clean: false, live: true }, pri: P_SET, key, ms: LIVE_MS, at: performance.now(), el: null, shown: 0, end: 0 });
     this.syncLive();
   }
 
@@ -295,13 +340,12 @@ export class Notices {
       cur.spec.line = text;
       cur.spec.live = false;
       cur.spec.won = won;
-      cur.pri = P_CELEBRATE;
       if (cur.el) {
         cur.el.classList.remove('is-live');
         cur.el.classList.add(won ? 'is-won' : 'is-lost');
         const l = cur.el.querySelector('.gs-mq-l');
         if (l) l.textContent = text;
-        if (won) play(cur.el, [{ transform: 'scale(1)' }, { transform: 'scale(1.08)', offset: 0.35 }, { transform: 'scale(1)' }], { duration: 360, easing: SPRING });
+        if (won) play(cur.el, [{ transform: 'scale(1)' }, { transform: 'scale(1.06)', offset: 0.35 }, { transform: 'scale(1)' }], { duration: 300, easing: SPRING });
       }
       const now = performance.now();
       this.arm(cur, now + RESULT_MS);
@@ -310,27 +354,30 @@ export class Notices {
       return;
     }
     this.queue = this.queue.filter((q) => q.key !== key);
-    this.push({ spec: { type: 'marquee', name, line: text, score: null, clean: won, won }, pri: P_CELEBRATE, key: `m:${name}:out`, ms: RESULT_MS, at: performance.now(), el: null, shown: 0, end: 0 });
+    this.push({ spec: { type: 'marquee', name, line: text, score: null, clean: won, won }, pri: P_SET, key: `m:${name}:out`, ms: RESULT_MS, at: performance.now(), el: null, shown: 0, end: 0 });
   }
 
   stageLine(name: string, time: string, ghost: { text: string; kind: GhostKind } | null, best: string | null): void {
-    this.push({ spec: { type: 'stage', name, time, ghost, best }, pri: P_CELEBRATE, key: `s:${name}`, ms: STAGE_MS, at: performance.now(), el: null, shown: 0, end: 0 });
+    this.push({ spec: { type: 'stage', name, time, ghost, best }, pri: P_NOTE, key: `s:${name}`, ms: STAGE_MS, at: performance.now(), el: null, shown: 0, end: 0 });
   }
 
   /** Over the line: the time and your place. Nothing else is news now: the queue goes with it. */
   finish(time: string, rank: number, of: number): void {
     this.queue = [];
-    this.push({ spec: { type: 'finish', time, rank, of }, pri: P_FINALE, key: 'finish', ms: FINISH_MS, at: performance.now(), el: null, shown: 0, end: 0 });
+    this.push({ spec: { type: 'finish', time, rank, of }, pri: P_SET, key: 'finish', ms: FINISH_MS, at: performance.now(), el: null, shown: 0, end: 0 });
   }
 
-  /** Mid-run event telegraph: big banner with a pulsing border for about 2.6 s. */
+  /** An event's warning: the danger card, solid ink with a hard edge, in fast. */
   warn(text: string, event: ChaosEvent): void {
     this.alertEl.textContent = text;
-    this.push({ spec: { type: 'warn', text, event }, pri: P_ALERT, key: `w:${event}`, ms: WARN_MS, at: performance.now(), el: null, shown: 0, end: 0 });
+    this.push({ spec: { type: 'warn', text, event }, pri: P_DANGER, key: `w:${event}`, ms: WARN_MS, at: performance.now(), el: null, shown: 0, end: 0 });
   }
 
+  /** The HUD is going (UI.hideHud): the slot empties, and the run is over, so the game's feedback shows again. */
   clear(): void {
+    this.inRun = false;
     window.clearTimeout(this.timer);
+    window.clearTimeout(this.retry);
     this.cur = null;
     this.queue = [];
     this.stage.replaceChildren();
@@ -341,12 +388,10 @@ export class Notices {
   }
 
   /**
-   * The crash beat owns the race row: a mission, unlock or grudge toast over it (or waiting for it)
-   * gives the band back at once, and one that arrives later in the crash beat (the held settle the run's
-   * end pushes) never goes up, so the place chip and the pack riding past the wreck are seen until the
-   * results clear the band. The results card shows the same missions and carries the settle on its race
-   * line, and the settle's gifts are paid with its beat all the same. A finale and an event warning keep
-   * their turn: a finale at a crash is that crash's own story.
+   * The crash beat owns the race row: a mission, unlock or grudge card over it (or waiting for it) gives the slot back
+   * at once, and one that arrives later in the crash beat never goes up, so the place and the pack riding past the
+   * wreck are seen until the results clear the slot. A finale and an event warning keep their turn: a finale at a
+   * crash is that crash's own story.
    */
   yieldToCrash(): void {
     this.crashed = true;
@@ -354,8 +399,8 @@ export class Notices {
     this.queue = this.queue.filter((b) => !crashQuiet(b.spec));
     const cur = this.cur;
     if (!cur || !crashQuiet(cur.spec)) {
-      // A race banner that hurried for a toast now dropped keeps its full time again.
-      if (cur && cur.pri < P_ALERT && this.queue.length === 0) this.arm(cur, Math.max(cur.end, cur.shown + cur.ms));
+      // A card that hurried for one now dropped keeps its full time again.
+      if (cur && cur.pri < P_DANGER && this.queue.length === 0) this.arm(cur, Math.max(cur.end, cur.shown + cur.ms));
       return;
     }
     window.clearTimeout(this.timer);
@@ -365,14 +410,14 @@ export class Notices {
     this.next(out);
   }
 
-  /** The banner on stage, for the occluder cache. */
+  /** The card on stage, for the occluder cache. */
   get current(): HTMLElement | null {
     return this.cur?.el ?? null;
   }
 
   /**
-   * The ghost the banner on stage names ("GRUDGE SETTLED Mila"), or null: that banner is its pass's
-   * picture, so the pass flash waiting under it does not play again after it (Hud.bannerName).
+   * The ghost the card on stage names ("Grudge settled Mila"), or null: that card is its pass's picture, so the pass
+   * waiting under it does not play again after it.
    */
   get currentName(): string | null {
     const s = this.cur?.spec;
@@ -400,18 +445,16 @@ export class Notices {
       return;
     }
     if (b.pri > cur.pri) {
-      // Outranked: the banner on stage collapses. A celebration only yields to an event telegraph and
-      // comes back after it; anything lower is stale by then and is dropped.
+      // Outranked: the card on stage goes back up and waits, if it can still have its moment; a live chip comes back
+      // when the card that took its place has gone.
       window.clearTimeout(this.timer);
       this.cur = null;
       if (cur.el) this.exit(cur.el, cur.spec.type, true);
       cur.el = null;
-      if (cur.pri >= P_CELEBRATE) {
-        cur.ms = Math.max(MIN_MS, cur.end - now);
-        cur.at = now;
-        cur.shown = 0;
-        this.enqueue(cur, true);
-      }
+      cur.ms = Math.max(MIN_MS, cur.end - now);
+      cur.at = now;
+      cur.shown = 0;
+      this.enqueue(cur, true);
       this.show(b);
       return;
     }
@@ -419,21 +462,19 @@ export class Notices {
     this.hurry(now);
   }
 
-  /** Priority order, first come first served within a priority; `front` jumps its own priority class. */
   /** A set piece's chip is on stage while its verb plays. */
   private liveChip(): boolean {
     const s = this.cur?.spec;
     return !!s && s.type === 'marquee' && s.live === true;
   }
 
-  /** The overlay knows a set piece holds the top centre (gs-moment-on), from its title card through its chip
-   *  to its result: on a phone the stake and the minor callouts wait under it, so the card, the combo and a
-   *  callout never stack. */
+  /** The overlay knows a set piece holds the top centre (gs-moment-on), from its card through its chip to its result. */
   private syncLive(): void {
     const s = this.cur?.spec;
     this.parent.classList.toggle('gs-moment-on', !!s && s.type === 'marquee' && !s.score);
   }
 
+  /** Priority order, first come first served within a priority; `front` jumps its own priority class. */
   private enqueue(b: Banner, front = false): void {
     let i = this.queue.findIndex((q) => (front ? q.pri <= b.pri : q.pri < b.pri));
     if (i < 0) i = this.queue.length;
@@ -442,26 +483,41 @@ export class Notices {
   }
 
   private prune(now: number): void {
-    // Under a set piece's live chip nothing waiting goes stale: it plays once the chip has gone.
-    if (this.liveChip()) {
-      for (const q of this.queue) q.at = Math.max(q.at, now - 400);
-      return;
-    }
-    this.queue = this.queue.filter((q) => now - q.at <= MAX_WAIT[q.pri]);
-  }
-
-  /** The reveal card owns the band while it is up; only an event telegraph may join it. */
-  private gated(b: Banner): boolean {
-    return b.pri < P_ALERT && this.revealSlot.childElementCount > 0;
+    // Under a set piece's live chip a set piece's result or a danger waits as long as the chip; a race, a stage, a
+    // notice or a first time still goes stale (the race's pill says it once the chip has gone).
+    const live = this.liveChip();
+    this.queue = this.queue.filter((q) => (live && q.pri >= P_SET ? true : now - q.at <= MAX_WAIT[q.pri]));
   }
 
   /**
-   * With banners waiting, the one on stage leaves as soon as it has had its minimum time. An event
-   * telegraph is the exception: it is a warning, so it always runs its full length.
+   * The reveal card owns the slot while it is up; only an event's warning may join it. A first time waits for the snow
+   * and for the slot to be clear of a set piece.
+   */
+  private gated(b: Banner): boolean {
+    if (b.pri < P_DANGER && this.revealSlot.childElementCount > 0) return true;
+    if (b.pri === P_FIRST && (ride.air || this.liveChip())) {
+      this.armRetry();
+      return true;
+    }
+    return false;
+  }
+
+  /** A first time waiting for the snow looks again shortly (nothing else wakes the queue when the rider lands). */
+  private armRetry(): void {
+    window.clearTimeout(this.retry);
+    this.retry = window.setTimeout(() => {
+      if (!this.cur) this.next();
+      else if (this.queue.some((q) => q.pri === P_FIRST)) this.armRetry();
+    }, FIRST_RETRY_MS);
+  }
+
+  /**
+   * With cards waiting, the one on stage leaves as soon as it has had its minimum time. A danger is the exception: it
+   * is a warning, so it always runs its full length.
    */
   private hurry(now: number): void {
     const cur = this.cur;
-    if (!cur || cur.pri >= P_ALERT || this.queue.length === 0 || this.liveChip()) return;
+    if (!cur || cur.pri >= P_DANGER || this.queue.length === 0 || this.liveChip()) return;
     const end = Math.max(now, cur.shown + minShowMs(cur.spec.type));
     if (end < cur.end) this.arm(cur, end);
   }
@@ -482,20 +538,20 @@ export class Notices {
   }
 
   /**
-   * Puts the next banner up, or gives the band back to the race row. `out` is the exit of the banner
-   * that just left: the row fades back in only once that exit has finished, so the leaving banner and
-   * the row never print over each other ("GRUDGE SETTLED chill49" over "1st of 7").
+   * Puts the next card up, or gives the slot back to the race pill. `out` is the exit of the card that just left: the
+   * pill fades back in only once that exit has finished, so the leaving card and the pill never print over each other.
    */
   private next(out: Animation | null = null): void {
     if (this.cur) return;
     const now = performance.now();
     this.prune(now);
-    const b = this.queue[0];
-    if (!b || this.gated(b)) {
+    const i = this.queue.findIndex((q) => !this.gated(q));
+    const b = i >= 0 ? this.queue[i] : undefined;
+    if (!b) {
       if (out && out.playState !== 'finished') {
         const token = ++this.bandToken;
         const off = () => {
-          // A banner that went up meanwhile keeps the band.
+          // A card that went up meanwhile keeps the slot.
           if (token === this.bandToken && !this.cur) this.setBand(false);
         };
         out.addEventListener('finish', off, { once: true });
@@ -503,7 +559,7 @@ export class Notices {
       } else this.setBand(false);
       return;
     }
-    this.queue.shift();
+    this.queue.splice(i, 1);
     this.show(b);
   }
 
@@ -523,16 +579,12 @@ export class Notices {
   }
 
   /**
-   * Banner leaves. Exits overlap the next entrance in the same grid cell, so nothing jumps. Returns the
-   * exit animation (null when there is none and the banner went at once).
+   * A card leaves the way it came: up and out (a danger a little faster). Exits overlap the next entrance in the same
+   * grid cell, so nothing jumps. Returns the exit animation (null when there is none and the card went at once).
    */
   private exit(el: HTMLElement, type: Spec['type'], fast: boolean): Animation | null {
     el.classList.add('is-leaving');
-    const frames: Keyframe[] =
-      type === 'warn'
-        ? [{ opacity: 1 }, { opacity: 0, transform: 'translateY(-8px) scale(0.97)' }]
-        : [{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translateY(-6px) scale(0.96)' }];
-    const a = play(el, frames, { duration: fast ? 120 : type === 'warn' ? 240 : 200, easing: 'ease-in', fill: 'forwards' });
+    const a = play(el, [{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translateY(-10px)' }], { duration: fast || type === 'warn' ? 140 : 240, easing: EASE_OUT, fill: 'forwards' });
     const rm = () => el.remove();
     if (a) a.onfinish = rm;
     else rm();
@@ -540,8 +592,8 @@ export class Notices {
   }
 
   /**
-   * Tells the rest of the overlay a banner holds the band: the race row fades out under it and the
-   * combo meter and callout slot step down by the extra height (--band-h, set by the observer).
+   * Tells the rest of the overlay a card holds the slot: the race pill fades out under it and the combo and the
+   * callout line step down by the extra height (--band-h, set by the observer).
    */
   private setBand(on: boolean): void {
     if (on === this.bandOn) return;
@@ -552,19 +604,18 @@ export class Notices {
 }
 
 /**
- * The banners that give the race row back to the crash beat (Notices.yieldToCrash): mission and unlock
- * toasts, and a grudge settled or nemesis down. The card carries all of them. A finale, an event
- * warning and plain info keep their turn.
+ * The cards that give the race row back to the crash beat (Notices.yieldToCrash): mission and unlock cards, a grudge
+ * settled, a stage. The results carry all of them. A finale, an event warning and plain info keep their turn.
  */
 function crashQuiet(s: Spec): boolean {
-  return s.type === 'stage' || (s.type === 'toast' && (s.tone === 'mission' || s.tone === 'unlock' || s.tone === 'grudge'));
+  return s.type === 'stage' || s.type === 'first' || (s.type === 'toast' && (s.tone === 'mission' || s.tone === 'unlock' || s.tone === 'grudge'));
 }
 
 /**
- * The settled-grudge banner's copy: the kicker, the run count under the name, the reward, and the one
- * line a screen reader hears. A nemesis: "Nemesis down" over "Beat Mila after 3 runs", "+20 gifts"
- * beside it, read as "Nemesis down. Beat Mila after 3 runs · +20 gifts". Otherwise "Grudge settled"
- * over the name ("after 2 runs" under it once it took more than one). Names only, never a pronoun.
+ * The settled-grudge card's copy: the kicker, the run count under the name, the reward, and the one line a screen
+ * reader hears. A nemesis: "Nemesis down" over "Beat Mila after 3 runs", "+20 gifts" beside it, read as "Nemesis down.
+ * Beat Mila after 3 runs · +20 gifts". Otherwise "Grudge settled" over the name ("after 2 runs" under it once it took
+ * more than one). Names only, never a pronoun.
  */
 export function grudgeCopy(name: string, nemesis: boolean, after: number, paid: number, why?: string): { text: string; note?: string; why?: string; sub?: string; said: string } {
   const text = nemesis ? 'Nemesis down' : 'Grudge settled';
@@ -576,72 +627,75 @@ export function grudgeCopy(name: string, nemesis: boolean, after: number, paid: 
   return { text, note, why: w, sub, said: `${text}. ${line}${sub ? ` · ${sub}` : ''}` };
 }
 
+/** One card: the shape every card shares (gs-card), its size, its kind's own class, then its parts. */
+function card(size: 's' | 'm' | 'l' | 'd', cls: string, ...kids: Kid[]): HTMLElement {
+  return h('div', `gs-card is-${size} ${cls}`, ...kids);
+}
+
 function render(s: Spec): HTMLElement {
   if (s.type === 'marquee') {
-    // The set piece's title over the race row, its line in the lantern's marigold; on the way out, the score.
+    // The set piece's name, its line in the lantern's marigold; on the way out, the score.
     const state = s.live ? ' is-live' : s.won === true ? ' is-won' : s.won === false ? ' is-lost' : '';
-    const mq = h('div', `gs-mq${s.score ? ' is-out' : ''}${s.clean && s.score ? ' is-clean' : ''}${state}`, h('span', 'gs-mq-k', s.name), h('span', 'gs-mq-l', s.score ?? s.line));
+    const mq = card('l', `gs-mq${s.score ? ' is-out' : ''}${s.clean && s.score ? ' is-clean' : ''}${state}`, h('span', 'gs-card-t gs-mq-k', s.name), h('span', 'gs-card-l gs-mq-l', s.score ?? s.line));
     if (s.live || s.won !== undefined) mq.setAttribute('aria-hidden', 'true');
     return mq;
   }
   if (s.type === 'legend') {
-    // The word, the name, a hairline that draws out from the middle, and the line. One gesture: the rule.
+    // The word, the name, a hairline, and the line.
     const rule = h('span', 'gs-legend-rule');
     rule.setAttribute('aria-hidden', 'true');
-    return h('div', 'gs-legend', h('span', 'gs-legend-k', 'Legend'), h('span', 'gs-legend-n', s.name), rule, h('span', 'gs-legend-l', s.line));
+    return card('l', 'gs-legend', h('span', 'gs-legend-k', 'Legend'), h('span', 'gs-card-t gs-legend-n', s.name), rule, h('span', 'gs-card-l gs-legend-l', s.line));
+  }
+  if (s.type === 'first') {
+    // A thing met for the first time: its glyph on a marigold disc, its name, one line of what it does.
+    return card('m', `gs-first is-${s.what}`, h('span', 'gs-card-g', icon(s.glyph)), h('span', 'gs-card-t', s.text), h('span', 'gs-card-l', s.sub));
+  }
+  if (s.type === 'race') {
+    // A race starting: who and what to do, the name in its kind colour on the card's hairline.
+    return card('s', `gs-racecard ${kindCls(s.kind)}`, h('span', 'gs-card-t', s.text), s.sub ? h('span', 'gs-card-l', s.sub) : null);
   }
   if (s.type === 'stage') {
     const gaps: HTMLElement[] = [];
     if (s.ghost) gaps.push(h('span', `gs-line-gap ${kindCls(s.ghost.kind)}`, s.ghost.text));
     if (s.best) gaps.push(h('span', 'gs-line-gap k-you', s.best));
-    return h('div', 'gs-line', h('span', 'gs-line-top', h('span', 'gs-line-k', s.name), h('span', 'gs-line-t gs-num', s.time)), gaps.length ? h('span', 'gs-line-gaps', ...gaps) : null);
+    return card('s', 'gs-line', h('span', 'gs-card-t gs-line-top', h('span', 'gs-line-k', s.name), h('span', 'gs-line-t gs-num', s.time)), gaps.length ? h('span', 'gs-card-l gs-line-gaps', ...gaps) : null);
   }
   if (s.type === 'finish') {
     const place = s.of > 1 ? h('span', `gs-done-place gs-num${s.rank === 1 ? ' is-first' : ''}`, ordinal(s.rank), h('span', 'gs-done-of', ` of ${s.of}`)) : null;
-    return h('div', 'gs-done', icon('flag', 'gs-done-ico'), h('span', 'gs-done-k', 'Finish'), h('span', 'gs-done-t gs-num', s.time), place);
+    return card('l', 'gs-done', icon('flag', 'gs-done-ico'), h('span', 'gs-done-k', tr('card.finish')), h('span', 'gs-done-t gs-num', s.time), place);
   }
   if (s.type === 'warn') {
     const key = eventInfo(s.event).key;
-    const el = h('div', `gs-warn gs-panel e-${key}`, h('span', 'gs-warn-ico', icon(EVENT_ICON[s.event] ?? 'alert')), h('span', 'gs-warn-txt', s.text));
+    // A danger: solid ink, the full off-white edge, its glyph bare.
+    const el = card('d', `gs-warn e-${key}`, h('span', 'gs-card-g gs-warn-ico', icon(EVENT_ICON[s.event] ?? 'alert')), h('span', 'gs-card-t gs-warn-txt', s.text));
     // Announced through the assertive sibling region instead of the polite stage.
     el.setAttribute('aria-hidden', 'true');
     return el;
   }
   if (s.type === 'finale') {
-    // The event's finale: a card in its role colour, the line as the headline and the payoff beside it.
+    // The event's finale: the line as the title in its role colour, the payoff under it.
     const key = eventInfo(s.event).key;
-    const ico = h('span', 'gs-fin-ico', icon(EVENT_ICON[s.event] ?? 'flag'));
+    const t = h('span', 'gs-card-t gs-fin-t', s.text);
     const pay = s.sub ? payoff(s.sub) : null;
-    const t = h('span', 'gs-fin-t', s.text);
-    // Screen readers hear one line ("Caught 48 of 48. Clean sweep: +10 gifts"); the hairline before the
-    // payoff is only a visible separator.
+    // Screen readers hear one line ("Caught 48 of 48. Clean sweep: +10 gifts").
     const said = s.sub ? `${s.text}. ${s.sub}` : null;
-    if (said) for (const part of [ico, t, pay]) part?.setAttribute('aria-hidden', 'true');
-    return h('div', `gs-fin gs-panel e-${key}`, ico, t, pay, said ? h('span', 'gs-sr', said) : null);
+    if (said) for (const part of [t, pay]) part?.setAttribute('aria-hidden', 'true');
+    return card('s', `gs-fin e-${key}`, t, pay, said ? h('span', 'gs-sr', said) : null);
   }
   if (s.tone === 'grudge' && s.name) {
-    // Grudge settled: the rose celebration, with the ghost's name as the headline and the reward
-    // beside it at the same size. A nemesis reads "Beat Mila after 3 runs" under its kicker, the name
-    // still the headline (the run count wraps under it when a phone has no room beside it).
-    const ico = h('span', 'gs-pass-ico', icon('ghost'), icon('ghost', 'gs-pass-trail'));
+    // Grudge settled (outside a run only): the kicker over the ghost's name and the reward under it.
     const name = h('span', 'gs-pass-name', s.name);
     name.translate = false;
     const kicker = h('span', 'gs-pass-k', s.text);
-    const line = s.nemesis ? h('span', 'gs-pass-line', h('span', 'gs-pass-pre', 'Beat'), name, s.note ? h('span', 'gs-pass-note', s.note) : null) : null;
-    // The moment that settled it ("Wiped out behind you") shares the quiet line under the name with a
-    // plain grudge's run count, so the banner never grows a fourth row.
-    const quiet = line ? s.why : [s.why, s.note].filter(Boolean).join(' · ');
-    const under = quiet ? h('span', 'gs-pass-note', quiet) : null;
-    const txt = line ? h('span', 'gs-pass-txt', kicker, line, under) : h('span', 'gs-pass-txt', kicker, name, under);
-    const pay = s.sub ? reward(s.sub) : null;
-    // Screen readers hear it as one line ("Nemesis down. Beat Mila after 3 runs · +20 gifts"); the
-    // hairline before the reward is its visible separator.
-    if (s.said) for (const part of [ico, txt, pay]) part?.setAttribute('aria-hidden', 'true');
-    return h('div', `gs-pass gs-panel k-grudge${s.nemesis ? ' is-nemesis' : ''}`, ico, txt, pay, s.said ? srWithName(s.said, s.name) : null);
+    const quiet = [s.nemesis ? `Beat ${s.name}` : '', s.why, s.note].filter(Boolean).join(' · ');
+    const txt = h('span', 'gs-card-t gs-pass-txt', kicker, s.nemesis ? null : name);
+    const under = h('span', 'gs-card-l', quiet || null, s.sub ? reward(s.sub) : null);
+    if (s.said) for (const part of [txt, under]) part.setAttribute('aria-hidden', 'true');
+    return card('s', `gs-pass k-grudge${s.nemesis ? ' is-nemesis' : ''}`, txt, under, s.said ? srWithName(s.said, s.name) : null);
   }
   const ic = TOAST_ICON[s.tone];
   // An unlocked mountain's snowflake sits on a swatch of that mountain's own sky (round 9: art.ts skyOf, every look's).
-  const glyph = ic ? (s.biome ? h('span', 'gs-toast-sky', icon(ic)) : icon(ic)) : null;
+  const glyph = ic && s.biome ? h('span', 'gs-toast-sky', icon(ic)) : null;
   if (glyph && s.biome) glyph.style.background = skyOf(s.biome);
   // A mountain's name is never machine-translated, as on the title.
   let body: Kid[] = [s.text];
@@ -650,12 +704,12 @@ function render(s: Spec): HTMLElement {
     nm.translate = false;
     body = [nm, s.text.slice(s.name.length)];
   }
-  // The sub follows a spoken stop ("Ember Peak unlocked. Ride it from the title").
-  return h('div', `gs-toast gs-panel gs-pill t-${s.tone}`, glyph, h('span', 'gs-toast-txt', ...body), s.sub ? h('span', 'gs-sr', '. ') : null, s.sub ? h('span', 'gs-toast-sub', s.sub) : null);
+  // The line follows a spoken stop ("Ember Peak unlocked. Ride it from the title").
+  return card('s', `gs-toast t-${s.tone}`, glyph, h('span', 'gs-card-t gs-toast-txt', ...body), s.sub ? h('span', 'gs-sr', '. ') : null, s.sub ? h('span', 'gs-card-l gs-toast-sub', s.sub) : null);
 }
 
-/** A screen-reader line with the ghost's handle in it kept out of machine translation, like the
- *  visible name it stands for. */
+/** A screen-reader line with the ghost's handle in it kept out of machine translation, like the visible name it
+ *  stands for. */
 function srWithName(said: string, name: string): HTMLElement {
   const i = said.indexOf(name);
   if (i < 0) return h('span', 'gs-sr', said);
@@ -665,16 +719,16 @@ function srWithName(said: string, name: string): HTMLElement {
 }
 
 /**
- * A finale's payoff, past a hairline: a gift reward ("+10 gifts") in marigold with the gift glyph, a
- * style reward ("+2,000 style") in off-white, any words before it ("Clean sweep:") a step smaller.
+ * A finale's payoff: a gift reward ("+10 gifts") in marigold with the gift glyph, a points reward ("+2,000 style") in
+ * off-white, any words before it ("Clean sweep:") a step smaller.
  */
 function payoff(sub: string): HTMLElement {
   const m = /^(.*?)\s*([+][\d,]+)\s+(gifts?|style)$/i.exec(sub);
-  if (!m) return h('span', 'gs-fin-pay', h('span', 'gs-fin-pay-w', sub));
+  if (!m) return h('span', 'gs-card-l gs-fin-pay', h('span', 'gs-fin-pay-w', sub));
   const gift = m[3].toLowerCase().startsWith('gift');
   return h(
     'span',
-    `gs-fin-pay${gift ? ' is-gift' : ''}`,
+    `gs-card-l gs-fin-pay${gift ? ' is-gift' : ''}`,
     m[1] ? h('span', 'gs-fin-pay-pre', m[1]) : null,
     gift ? icon('gift') : null,
     h('span', 'gs-fin-pay-n gs-num', m[2]),
@@ -682,60 +736,14 @@ function payoff(sub: string): HTMLElement {
   );
 }
 
-/** A reward line ("+10 gifts"): the gift glyph, the number at the name's size, the word a step smaller. */
+/** A reward line ("+10 gifts"): the gift glyph, the number, the word. */
 function reward(sub: string): HTMLElement {
   const m = /^([+]?[\d,]+)\s+(.+)$/.exec(sub);
   const parts = m ? [h('span', 'gs-pass-gift-n gs-num', m[1]), h('span', 'gs-pass-gift-w', m[2])] : [h('span', 'gs-pass-gift-n', sub)];
   return h('span', 'gs-pass-gift', icon('gift'), ...parts);
 }
 
+/** Every card comes in the same way: from the top edge, 10 px and from nothing; a danger faster. */
 function enter(el: HTMLElement, s: Spec): void {
-  if (s.type === 'finish') {
-    // The biggest card there is: slammed down onto the band, as a finale is, with one gold-white ring.
-    play(
-      el,
-      [
-        { opacity: 0, transform: 'scale(1.3)' },
-        { opacity: 1, transform: 'scale(0.96)', offset: 0.55, easing: SPRING },
-        { opacity: 1, transform: 'none' },
-      ],
-      { duration: 420, easing: 'ease-in' },
-    );
-    if (!reduced()) {
-      const ring = h('span', 'gs-fin-ring');
-      el.append(ring);
-      play(ring, [{ opacity: 0.95, transform: 'scale(1)' }, { opacity: 0, transform: 'scale(1.08, 1.4)' }], { duration: 760, delay: 200, easing: EASE_OUT, fill: 'both' });
-    }
-    return;
-  }
-  if (s.type === 'warn') {
-    play(el, [{ opacity: 0, transform: 'translateY(-12px) scale(0.9)' }, { opacity: 1, transform: 'none' }], { duration: 300, easing: SPRING });
-    return;
-  }
-  if (s.type === 'finale') {
-    // Won the round: slammed down onto the band, then one ring flash in the event's colour.
-    play(
-      el,
-      [
-        { opacity: 0, transform: 'scale(1.3)' },
-        { opacity: 1, transform: 'scale(0.95)', offset: 0.55, easing: SPRING },
-        { opacity: 1, transform: 'none' },
-      ],
-      { duration: 380, easing: 'ease-in' },
-    );
-    if (!reduced()) {
-      const ring = h('span', 'gs-fin-ring');
-      el.append(ring);
-      play(ring, [{ opacity: 0.95, transform: 'scale(1)' }, { opacity: 0, transform: 'scale(1.08, 1.4)' }], { duration: 700, delay: 180, easing: EASE_OUT, fill: 'both' });
-    }
-    return;
-  }
-  if (s.type === 'toast' && s.tone === 'grudge' && s.name) {
-    play(el, [{ opacity: 0, transform: 'scale(0.82)' }, { opacity: 1, transform: 'scale(1.05)', offset: 0.6 }, { opacity: 1, transform: 'scale(1)' }], { duration: 320, easing: 'ease-out' });
-    // The ghost you settled with falls behind: it slips out of its badge to the left (clipped there).
-    const trail = el.querySelector('.gs-pass-trail');
-    if (trail) play(trail, [{ opacity: 0.9, transform: 'translateX(0) scale(1)' }, { opacity: 0, transform: 'translateX(-26px) scale(0.7)' }], { duration: 760, delay: 120, easing: EASE_OUT, fill: 'both' });
-    return;
-  }
-  play(el, [{ opacity: 0, transform: 'translateY(-10px) scale(0.94)' }, { opacity: 1, transform: 'none' }], { duration: 260, easing: SPRING });
+  play(el, [{ opacity: 0, transform: 'translateY(-10px)' }, { opacity: 1, transform: 'none' }], { duration: s.type === 'warn' ? 140 : 240, easing: EASE_OUT });
 }

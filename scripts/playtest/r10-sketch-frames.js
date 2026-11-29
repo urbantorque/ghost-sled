@@ -53,13 +53,13 @@ async (page) => {
   if (c.part === 'results') {
     const out = [];
     for (const r of c.runs) {
-      await page.goto(c.base);
+      await page.goto(c.base, { timeout: 120000 });
       await page.evaluate(() => {
         try {
           localStorage.clear();
         } catch {}
       });
-      await page.goto(url(r.save, r.m ?? c.m, null));
+      await page.goto(url(r.save, r.m ?? c.m, null), { timeout: 120000 });
       await page.waitForFunction(() => window.__gs && window.__gs.phase === 'run' && window.__gs.run, null, { timeout: 120000 });
       await page.waitForTimeout(3000);
       await page.evaluate(() => {
@@ -99,13 +99,14 @@ async (page) => {
   }
 
   // ride: a fresh save is a clean localStorage; a fixture is the dev server's ?save=.
-  await page.goto(c.base);
+  // (Round 10, the hud lane: a dev server under load can take longer than 30 s to load the game.)
+  await page.goto(c.base, { timeout: 120000 });
   await page.evaluate(() => {
     try {
       localStorage.clear();
     } catch {}
   });
-  await page.goto(url(c.save, c.m, c.demo));
+  await page.goto(url(c.save, c.m, c.demo), { timeout: 120000 });
   await page.waitForFunction(() => window.__gs && window.__gs.phase === 'run' && window.__gs.run, null, { timeout: 120000 });
   await page.evaluate(() => {
     const app = window.__gs;
@@ -253,6 +254,10 @@ async (page) => {
       return { more: true };
     };
   });
+  // (Round 10, the hud lane: `field: true` waits, on the real clock and with the game held on the virtual one, for
+  // the field's replays to come ready, so a frame shows the race: on a loaded machine the workers lagged the stepped
+  // clock by tens of seconds and the frames showed a race of one.)
+  if (c.field) await page.waitForFunction(() => { const g = window.__gs.ghosts; return g && g.tracks.length > 0 && g.allReady; }, null, { timeout: 90000, polling: 200 }).catch(() => errors.push('the field was not ready in 90 s'));
   const info = await page.evaluate(() => window.__skInfo());
   const shots = [];
   for (const mark of c.marks) {

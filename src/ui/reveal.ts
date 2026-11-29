@@ -1,19 +1,18 @@
 import type { RevealModel } from './contract';
 import { ChaosEvent, eventInfo, Mood, moodInfo } from '../sim/chaos';
 import { h } from './dom';
-import { MOOD_MOD, type Hud } from './hud';
-import { icon } from './icons';
+import type { Hud } from './hud';
+import { icon, type IconName } from './icons';
 import { EASE_IN, play, reduced, SPRING } from './motion';
 import { EVENT_ICON } from './notices';
 
-// Chaos reveal: a slot-machine card at top centre, right under the race row (your place and the next
-// ghost stay up, so the run reads as a race from its first frame), in the combo tier's place. The reel
-// spins through the mood names and the rolled one is slammed onto a mood-tinted glow at about 1.6x the
-// old size, in the mood's own UI accent (Lantern Night moon blue, Comet Night lilac), then held. Under
-// it, the one gameplay modifier with its icon (the same icon then lives on in the HUD mood chip) and
-// its key number in the accent, and the event chip. No eyebrow and no slab: glowing type on a soft
-// ink halo, so the sky (an aurora, a comet) keeps its band. The card then collapses into the mood chip
-// under the score.
+// Chaos reveal: a slot-machine card at top centre, under the race row (your place stays up, so the run reads as a race
+// from its first frame), in the combo tier's place. The reel spins through the mood names and the rolled one is
+// slammed onto a mood-tinted glow at about 1.6x the old size, in the mood's own UI accent (Lantern Night moon blue,
+// Comet Night lilac), then held. Under it, the one gameplay modifier with its icon and its key number in the accent,
+// and the event chip. No eyebrow and no slab: glowing type on a soft ink halo, so the sky (an aurora, a comet) keeps
+// its band. The card then leaves the way it came (round 10: the HUD has no mood chip for it to collapse into). A
+// first ride has none (app.ts).
 // Timeline (about 2.2 s, collapse included): card in 0.2 s, reel spins 0.08 to 0.74 s, slam, modifier
 // punched in with it at 0.77 s (opaque within two frames), event chip at 0.94 s, hold to 1.94 s,
 // collapse 1.94 to 2.22 s. The clock starts on the first animation frame after the card goes in (the
@@ -29,6 +28,20 @@ const T_LEAVE = T_STAMP + HOLD_MS;
 const LEAVE_MS = 280;
 /** The event's goal line lands this long after its chip. */
 const GOAL_LAG = 110;
+
+/**
+ * Each mood's gameplay modifier as an icon and one short line, on the reveal card. `key` is the part of the line the
+ * reveal sets in the mood's accent (the number that changes play).
+ */
+export const MOOD_MOD: Record<Mood, { icon: IconName; text: string; key: string }> = {
+  [Mood.None]: { icon: 'snowflake', text: 'A clean run', key: '' },
+  [Mood.Blizzard]: { icon: 'slip', text: 'Drafting 60% stronger', key: '60%' },
+  [Mood.Lantern]: { icon: 'timer', text: 'Combos last 50% longer', key: '50%' },
+  [Mood.GlassIce]: { icon: 'bolt', text: 'Drifts charge 60% faster', key: '60%' },
+  [Mood.Comet]: { icon: 'feather', text: 'Low gravity, huge air', key: 'huge air' },
+  [Mood.Haunted]: { icon: 'ghostPlus', text: '4 extra ghosts, passes pay double', key: 'double' },
+  [Mood.Powder]: { icon: 'gift', text: 'Gifts worth double', key: 'double' },
+};
 
 /** "Outrun it: +2,000 style" as text with its figure ("+2,000", "48") in bold. */
 function goalParts(goal: string): Array<string | HTMLElement> {
@@ -66,8 +79,6 @@ export class Reveal {
 
   private start(m: RevealModel): void {
     const rm = reduced();
-    const hasMood = m.mood.id !== Mood.None;
-    this.hud.setRevealing(hasMood);
 
     // Reel strip: a shuffled run of names that always ends on the rolled mood.
     const pool = m.reel.length > 0 ? m.reel.filter((n) => n !== m.mood.name) : [];
@@ -124,13 +135,13 @@ export class Reveal {
     // then keeps time with the reel instead of ticking over a frozen card.
     this.raf = requestAnimationFrame(() => {
       this.raf = 0;
-      if (this.card === card) this.timeline(card, { rm, hasMood, travel, strip, reel, stamp, rule, chip, goal });
+      if (this.card === card) this.timeline(card, { rm, travel, strip, reel, stamp, rule, chip, goal });
     });
   }
 
   /** The reveal's beats, timed from its first frame (REVEAL_TIMING). */
-  private timeline(card: HTMLElement, p: { rm: boolean; hasMood: boolean; travel: number; strip: HTMLElement; reel: HTMLElement; stamp: HTMLElement; rule: HTMLElement; chip: HTMLElement | null; goal: HTMLElement | null }): void {
-    const { rm, hasMood, travel, strip, reel, stamp, rule, chip, goal } = p;
+  private timeline(card: HTMLElement, p: { rm: boolean; travel: number; strip: HTMLElement; reel: HTMLElement; stamp: HTMLElement; rule: HTMLElement; chip: HTMLElement | null; goal: HTMLElement | null }): void {
+    const { rm, travel, strip, reel, stamp, rule, chip, goal } = p;
     card.style.opacity = '';
     play(card,[{ opacity: 0, transform: 'translateY(-10px) scale(0.92)' }, { opacity: 1, transform: 'none' }], { duration: 200, easing: SPRING });
 
@@ -174,26 +185,12 @@ export class Reveal {
       });
     }
 
-    this.at(T_LEAVE, () => this.leave(card, hasMood));
+    this.at(T_LEAVE, () => this.leave(card));
   }
 
-  private leave(card: HTMLElement, hasMood: boolean): void {
-    const target = hasMood && this.hud.moodVisibleSoon ? this.hud.moodEl.getBoundingClientRect() : null;
-    const from = card.getBoundingClientRect();
-    let frames: Keyframe[];
-    if (target && target.width > 0 && !reduced()) {
-      const dx = target.left + target.width / 2 - (from.left + from.width / 2);
-      const dy = target.top + target.height / 2 - (from.top + from.height / 2);
-      const s = Math.max(0.12, target.width / Math.max(1, from.width));
-      frames = [
-        { opacity: 1, transform: 'none' },
-        { opacity: 0, transform: `translate(${dx.toFixed(1)}px, ${dy.toFixed(1)}px) scale(${s.toFixed(3)})` },
-      ];
-    } else {
-      frames = [{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translateY(-10px) scale(0.96)' }];
-    }
-    const a = play(card, frames, { duration: LEAVE_MS, easing: EASE_IN, fill: 'forwards' });
-    this.at(Math.round(LEAVE_MS * 0.75), () => this.hud.setRevealing(false));
+  /** The card leaves the way it came: up and out. */
+  private leave(card: HTMLElement): void {
+    const a = play(card, [{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translateY(-10px)' }], { duration: LEAVE_MS, easing: EASE_IN, fill: 'forwards' });
     const done = () => this.finish();
     if (a) a.onfinish = done;
     else this.at(LEAVE_MS, done);
@@ -209,9 +206,6 @@ export class Reveal {
     this.card = null;
     const r = this.resolve;
     this.resolve = null;
-    if (r) {
-      this.hud.setRevealing(false);
-      r();
-    }
+    if (r) r();
   }
 }

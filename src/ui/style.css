@@ -605,17 +605,6 @@
   animation: gs-fade-in 240ms ease both;
 }
 
-/* The HUD's entrance (round 7): each corner arrives from its own edge, a step apart, once. The score
-   block first (it is what a run is counted in), then the race row, then the lantern. On Low the score
-   block's numerals are in the canvas at their resting place, so there it only fades. */
-.gs-hud.is-in .gs-hud-tl {
-  animation: gs-hud-from-left 320ms cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
-}
-
-.gs-hud.is-in .gs-hud-tc {
-  animation: gs-hud-from-top 320ms cubic-bezier(0.2, 0.8, 0.2, 1) 70ms backwards;
-}
-
 .gs-hud.is-in .gs-hud-tr {
   animation: gs-hud-from-right 320ms cubic-bezier(0.2, 0.8, 0.2, 1) 140ms backwards;
 }
@@ -624,10 +613,6 @@
    carry it off its thumb for the length of the slide. There the block fades and stays put. */
 .gs-touch-mode .gs-hud.is-in .gs-hud-tr {
   animation: gs-fade-in 320ms ease 140ms backwards;
-}
-
-.gs-hud.gs-figs.is-in .gs-hud-tl {
-  animation: gs-fade-in 320ms ease both;
 }
 
 @keyframes gs-hud-from-left {
@@ -663,12 +648,6 @@
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .gs-hud.is-in :is(.gs-hud-tl, .gs-hud-tc, .gs-hud-tr) {
-    animation: none;
-  }
-}
-
 .gs-hud.is-out {
   animation: gs-fade-out 200ms ease both;
 }
@@ -679,241 +658,6 @@
   outline: 2px solid var(--text);
   outline-offset: 2px;
   box-shadow: 0 0 0 6px var(--ink), var(--shadow);
-}
-
-.gs-hud-tl {
-  position: absolute;
-  top: var(--st);
-  left: var(--sl);
-  display: grid;
-  justify-items: start;
-}
-
-.gs-hud-sub {
-  display: grid;
-  justify-items: start;
-}
-
-/* The clock leads: the race is decided on it. Distance sits beside it, a step quieter. */
-.gs-hud-run {
-  display: flex;
-  align-items: baseline;
-  gap: 0.6em;
-}
-
-/* The distance, and under it "Best in 240 m" while your best is within 250 m. */
-.gs-hud-dist {
-  display: grid;
-  justify-items: start;
-}
-
-.gs-clock {
-  margin-top: 2px;
-  color: var(--text);
-  font-size: clamp(18px, calc(var(--u) * 1.6), 30px);
-  font-style: italic;
-  font-weight: 900;
-  line-height: 1.1;
-  text-shadow: var(--halo);
-}
-
-/* The stage line: its words, a hairline per stage that fills as you ride it, and the wipeout pips. */
-.gs-leg {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin-top: 3px;
-  color: rgba(245, 243, 255, 0.86);
-  font-size: max(11px, calc(var(--u) * 0.72));
-  font-weight: 800;
-  line-height: 1.2;
-  text-shadow: var(--halo);
-  white-space: nowrap;
-}
-
-.gs-leg-bar {
-  display: inline-flex;
-  gap: 3px;
-}
-
-.gs-leg-seg {
-  position: relative;
-  width: clamp(14px, calc(var(--u) * 1.3), 26px);
-  height: 3px;
-  overflow: hidden;
-  border-radius: var(--r-pill);
-  background: rgba(18, 25, 51, 0.62);
-  box-shadow: 0 0 0 1px rgba(245, 243, 255, 0.28);
-}
-
-.gs-leg-fill {
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  background: var(--text);
-  transform: scaleX(0);
-  transform-origin: left center;
-  will-change: transform;
-}
-
-.gs-wipe {
-  display: none;
-  align-items: center;
-  gap: 4px;
-}
-
-.gs-wipe.is-on {
-  display: inline-flex;
-}
-
-.gs-wipe-pip {
-  position: relative;
-  width: 9px;
-  height: 9px;
-  overflow: hidden;
-  border-radius: 50%;
-  box-shadow: inset 0 0 0 1.5px rgba(245, 243, 255, 0.72), 0 0 0 1px rgba(18, 25, 51, 0.6);
-  /* A spent pip is ink inside its ring: on snow and sky a hollow one read the same as a held one. */
-  background: rgba(18, 25, 51, 0.62);
-}
-
-/* A get-up on its way back: the hollow pip fills from the bottom, a step dimmer than one that is held. */
-.gs-wipe-fill {
-  position: absolute;
-  inset: 0;
-  background: rgba(245, 243, 255, 0.62);
-  transform: scaleY(0);
-  transform-origin: center bottom;
-}
-
-.gs-wipe-pip.is-left {
-  background: var(--text);
-}
-
-/* The mood chip and the event countdown chip, side by side (the countdown never takes the mood's place). */
-.gs-hud-chips {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  column-gap: 6px;
-}
-
-/* Your best's own colour (gold-white), a step under the distance, every number with its unit. */
-.gs-best-in {
-  display: none;
-  margin-top: 1px;
-  color: var(--you);
-  font-size: max(12px, 0.86em);
-  font-style: italic;
-  font-weight: 850;
-  line-height: 1.15;
-  text-shadow: var(--halo);
-  white-space: nowrap;
-}
-
-.gs-best-in.is-on {
-  display: block;
-}
-
-/* A mid-run New best: the score turns gold-white for 0.6 s (the colour snaps). */
-.gs-score.is-best {
-  color: var(--you);
-}
-
-/* The rolled event on its way: an ink pill like the mood chip, its glyph and edge in the event's role
-   colour (hazards ice blue, the Gift Storm marigold, the Spirit Train mint), "Avalanche in 380 m". */
-.gs-cd {
-  --e: #6fc3ff;
-  --e-a: rgba(111, 195, 255, 0.55);
-  display: none;
-  align-items: center;
-  gap: 6px;
-  height: 2.2em;
-  margin-top: 9px;
-  padding: 0 0.95em 0 0.6em;
-  background: var(--panel);
-  box-shadow: inset 0 0 0 1px var(--e-a), var(--shadow);
-  font-size: max(12px, 0.88em);
-  font-style: italic;
-  font-weight: 850;
-  text-shadow: var(--halo-tight);
-  white-space: nowrap;
-}
-
-.gs-cd.is-on {
-  display: inline-flex;
-}
-
-.gs-cd.e-giftstorm {
-  --e: var(--gift);
-  --e-a: rgba(255, 211, 77, 0.55);
-}
-
-.gs-cd.e-ghosttrain {
-  --e: var(--ghost);
-  --e-a: rgba(143, 243, 228, 0.5);
-}
-
-/* The last 100 m: the edge firms up in the role colour (static, no loop). */
-.gs-cd.is-near {
-  box-shadow: inset 0 0 0 1.5px var(--e), 0 0 14px -4px var(--e), var(--shadow);
-}
-
-.gs-cd-ico {
-  display: inline-grid;
-  color: var(--e);
-}
-
-.gs-cd-ico .gs-i {
-  width: 1.3em;
-  height: 1.3em;
-}
-
-.gs-cd-in {
-  color: rgba(245, 243, 255, 0.82);
-}
-
-/* The phone's one-word event name ("Storm in 20 m"); wide screens say it in full (.gs-cd-name). */
-.gs-cd-tiny {
-  display: none;
-}
-
-/* A plain run has no mood chip at all (it would only hold empty space beside the countdown). */
-.gs-mood.is-gone {
-  display: none;
-}
-
-.gs-score {
-  padding-right: 0.1em;
-  font-size: clamp(32px, calc(var(--u) * 2.8), 54px);
-  font-style: italic;
-  font-weight: 900;
-  letter-spacing: -0.02em;
-  line-height: 0.95;
-  text-shadow: var(--halo);
-  transform-origin: left center;
-}
-
-/* Distance ranks the riders who do not finish: a step under the clock, never a footnote. */
-.gs-dist {
-  margin-top: 2px;
-  color: rgba(245, 243, 255, 0.86);
-  font-size: clamp(15px, calc(var(--u) * 1.2), 23px);
-  font-style: italic;
-  font-weight: 850;
-  line-height: 1.1;
-  text-shadow: var(--halo);
-}
-
-/* Bright moods (pale sky, white snow, ice): the score block sits on a soft radial ink plate at about
-   30%, so the white numerals keep their contrast without a hard panel. */
-.gs-hud:is([data-mood='glassice'], [data-mood='powder'], [data-mood='blizzard']) .gs-hud-tl::before {
-  content: '';
-  position: absolute;
-  inset: -34px -70px -34px -46px;
-  z-index: -1;
-  background: radial-gradient(closest-side, rgba(18, 25, 51, 0.32), rgba(18, 25, 51, 0.16) 55%, rgba(18, 25, 51, 0));
-  pointer-events: none;
 }
 
 /* Night moods (Lantern Night, Comet Night, Haunted Hollow): navy pills on a navy sky lost their
@@ -978,44 +722,6 @@
   --m-bg2: #2b67b0;
 }
 
-/* The mood chip carries the modifier's icon (a feather for Comet Night's low gravity), so the rule
-   stays on screen after the reveal card leaves. */
-.gs-mood {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  height: 2.2em;
-  margin-top: 9px;
-  padding: 0 0.95em 0 0.65em;
-  background: var(--panel);
-  box-shadow: inset 0 0 0 1px var(--m-a), var(--shadow);
-  font-size: max(12px, 0.88em);
-  font-style: italic;
-  font-weight: 850;
-  text-shadow: var(--halo-tight);
-  opacity: 0;
-  visibility: hidden;
-  transform: translateY(-4px);
-  transition: opacity 200ms ease, transform 240ms var(--spring), visibility 0s linear 200ms;
-}
-
-.gs-mood.is-on {
-  opacity: 1;
-  visibility: visible;
-  transform: none;
-  transition: opacity 200ms ease, transform 240ms var(--spring), visibility 0s;
-}
-
-.gs-mood-ico {
-  display: inline-grid;
-  color: var(--m);
-}
-
-.gs-mood-ico .gs-i {
-  width: 1.3em;
-  height: 1.3em;
-}
-
 .gs-hud-tr {
   position: absolute;
   top: var(--st);
@@ -1023,27 +729,6 @@
   display: flex;
   align-items: center;
   gap: 8px;
-}
-
-.gs-pausebtn .gs-i {
-  width: 1.15em;
-  height: 1.15em;
-}
-
-/* Top centre, two tiers at most: the race row (where passes flash), then the combo meter with the
-   one trick callout slot directly under it, packed tight so a cruise with a combo running ends above
-   the sky's middle band (about 18% of a 16:9 frame), where the low sun sits behind the rider. A banner
-   docks over the race row (which fades under it) and the second tier steps down only by the banner's
-   extra height. */
-.gs-hud-tc {
-  position: absolute;
-  top: var(--st);
-  left: 50%;
-  display: grid;
-  justify-items: center;
-  gap: 5px;
-  width: max-content;
-  transform: translateX(-50%);
 }
 
 /* Never wider than the screen's safe width: with "12 m behind" and a long name the row ran past both
@@ -1069,18 +754,12 @@
   transition: none;
 }
 
-.gs-band-on .gs-combo,
-.gs-band-on .gs-callouts {
-  translate: 0 max(0px, calc(var(--band-h, 0px) - var(--race-h)));
-}
-
 /* The run-start reveal card covers the second tier for its two seconds: the combo and callouts wait. */
 .gs-reveal-on .gs-combo.is-on,
 .gs-reveal-on .gs-callouts {
   opacity: 0;
 }
 
-.gs-place,
 .gs-next {
   position: relative;
   display: inline-flex;
@@ -1091,162 +770,10 @@
   transition: opacity 180ms ease, visibility 0s linear 180ms;
 }
 
-.gs-place.is-on,
 .gs-next.is-on {
   opacity: 1;
   visibility: visible;
   transition: opacity 180ms ease, visibility 0s;
-}
-
-/* Race position is the first number the eye should read in a ghost race: an italic numeral in the
-   score's size class with a small raised suffix ("5th"), then a quiet "of 7". A gained place punches
-   the pill up from its right edge (away from the rival pill) and flashes it mint under the numeral;
-   the pill isolates so the flash paints over its fill, under its text. The glow ring is the pass's
-   alone, in the rival pill: two glowing pills at once read as no event at all. */
-.gs-place {
-  flex: none;
-  gap: 0.3em;
-  padding: 0 0.95em 0 0.8em;
-  isolation: isolate;
-  transform-origin: 100% 50%;
-}
-
-/* The rank flips over on a gain and drops in from above on a loss, inside this clip. It reaches a
-   little past the pill's edges, so the tall numeral is never cut. */
-.gs-place-nwrap {
-  display: inline-flex;
-  align-items: center;
-  align-self: stretch;
-  margin: -0.4em -0.14em -0.4em 0;
-  padding-right: 0.14em;
-  overflow: hidden;
-}
-
-.gs-place-n {
-  display: inline-flex;
-  align-items: baseline;
-  font-style: italic;
-  font-weight: 900;
-  line-height: 1;
-  text-shadow: var(--halo-tight);
-}
-
-.gs-place-num {
-  font-size: 2.7em;
-  letter-spacing: -0.03em;
-}
-
-/* The suffix rides high, like a racing position ("4th"), a step under the numeral's cap height. */
-.gs-place-suf {
-  margin-left: 0.04em;
-  font-size: 1em;
-  translate: 0 -0.62em;
-}
-
-/* The colour snaps (never animated): mint for a moment after a gain. */
-.gs-place .gs-place-n.is-gain {
-  color: var(--ghost);
-}
-
-.gs-place-of {
-  color: var(--dim);
-  font-size: max(12px, 0.84em);
-  font-weight: 700;
-}
-
-.gs-place-flash {
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  border-radius: inherit;
-  background: var(--ghost);
-  opacity: 0;
-  pointer-events: none;
-}
-
-/* "of 7" and a place change share one grid cell after the numeral, so the race row keeps its width:
-   for a moment "5th of 7" reads "5th ▲2" (a mint arrow: places gained) or "6th ▼1" (dim: lost). An
-   arrow and a count, never a sign beside the numeral ("5th −2" read as losing places in the middle of
-   a pass), and never a badge (a disc on the pill's corner read as a dropdown). */
-.gs-place-tail {
-  display: inline-grid;
-  align-items: center;
-}
-
-.gs-place-tail > * {
-  grid-area: 1 / 1;
-}
-
-.gs-place-delta {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.14em;
-  justify-self: start;
-  font-size: 1.1em;
-  font-style: italic;
-  font-weight: 900;
-  line-height: 1;
-  text-shadow: var(--halo-tight);
-  white-space: nowrap;
-  visibility: hidden;
-}
-
-.gs-place-delta .gs-place-dir {
-  width: 0.74em;
-  height: 0.74em;
-  filter: drop-shadow(0 1px 1px rgba(18, 25, 51, 0.8));
-}
-
-.gs-place:is(.is-up, .is-down) .gs-place-of {
-  visibility: hidden;
-}
-
-.gs-place:is(.is-up, .is-down) .gs-place-delta {
-  visibility: visible;
-}
-
-.gs-place.is-up .gs-place-delta {
-  color: var(--ghost);
-}
-
-.gs-place.is-down .gs-place-delta {
-  color: rgba(245, 243, 255, 0.62);
-}
-
-.gs-place.is-down .gs-place-dir {
-  rotate: 180deg;
-}
-
-/* Leading the race: a gold-white crown and numeral, and a gold-white edge on the pill. */
-.gs-place-crown {
-  display: none;
-  width: 1.3em;
-  height: 1.3em;
-  margin-right: 1px;
-  color: var(--you);
-  filter: drop-shadow(0 1px 1px rgba(18, 25, 51, 0.9));
-}
-
-.gs-place.is-first .gs-place-crown {
-  display: inline-block;
-}
-
-.gs-place.is-first .gs-place-n:not(.is-gain) {
-  color: var(--you);
-}
-
-.gs-place.is-first {
-  box-shadow: inset 0 0 0 1.5px rgba(255, 224, 138, 0.6), var(--shadow);
-}
-
-/* A one-shot ring for passes, played by the HUD (mint, or the ghost's kind colour). */
-.gs-ring-pulse {
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  box-shadow: 0 0 0 2px var(--k, var(--ghost)), 0 0 18px 2px var(--k-a, rgba(143, 243, 228, 0.45));
-  opacity: 0;
-  pointer-events: none;
 }
 
 /* Kind-coloured text (rose for the grudge) sits on the denser panel so it keeps 4.5:1 over snow. */
@@ -1271,22 +798,6 @@
   grid-area: 1 / 1;
   width: 1.3em;
   height: 1.3em;
-}
-
-.gs-next-ico .gs-next-trail {
-  opacity: 0;
-}
-
-.gs-next-k {
-  display: none;
-  color: var(--k);
-  font-size: max(11px, 0.84em);
-  font-weight: 900;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  /* One line: a long name gives way (it ellipsizes), never the word. */
-  flex: none;
-  white-space: nowrap;
 }
 
 .gs-next-name {
@@ -1354,74 +865,8 @@
   display: none;
 }
 
-/* A pass takes the pill over for a moment: "PASSED <name>" in the ghost's colour, ring lit. */
-.gs-next.is-flash {
-  padding-right: 16px;
-  box-shadow: inset 0 0 0 1.5px var(--k), 0 0 22px -4px var(--k), var(--shadow);
-}
-
-.gs-next.is-flash .gs-next-k {
-  display: inline;
-}
-
-.gs-next.is-flash .gs-next-gap {
-  display: none;
-}
-
-.gs-next.is-flash .gs-next-name {
-  font-style: italic;
-  font-weight: 900;
-}
-
-/* Being passed is quieter than a pass you make: the name in off-white (rose for the grudge,
-   gold-white for your best, their own kind colours) a step smaller, on a plain 1 px edge with no
-   glow, then "passed you", for about a second (the HUD only settles it in, no punch or shake), and
-   the place pill shows a dim down-arrow. Mint stays the colour of your own passes. */
-.gs-next.is-flash.is-lost:not(.k-grudge, .k-you) {
-  --k: var(--text);
-  --k-a: rgba(245, 243, 255, 0.36);
-}
-
-.gs-next.is-flash.is-lost {
-  gap: 7px;
-  padding-right: 14px;
-  box-shadow: inset 0 0 0 1px var(--k-a), var(--shadow);
-  font-size: 0.9em;
-}
-
-.gs-next.is-lost .gs-next-ico {
-  color: var(--k);
-}
-
-.gs-next.is-lost .gs-next-name {
-  color: var(--k);
-  font-style: italic;
-  font-weight: 850;
-}
-
-/* "<name> PASSED YOU": the name, then the tail in small spaced caps, a little dimmer than the name
-   (never under 11 px on a phone). */
-.gs-next-tail {
-  display: none;
-  color: rgba(245, 243, 255, 0.8);
-  font-size: max(11px, 0.82em);
-  font-weight: 900;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  white-space: nowrap;
-}
-
-.gs-next.is-flash.is-lost .gs-next-tail {
-  display: inline;
-}
-
-.gs-next.is-flash.is-lost .gs-next-k {
-  display: none;
-}
-
 /* Your own best run reads "Your best" in gold-white wherever it shows (contract C7), passed or not. */
-.gs-next.k-you .gs-next-name,
-.gs-next.is-lost.k-you .gs-next-name {
+.gs-next.k-you .gs-next-name {
   color: var(--you);
 }
 
@@ -1449,517 +894,6 @@
 
 .gs-next.is-friend .gs-next-vs {
   display: inline-block;
-}
-
-/* On a phone held upright an open duel's pill already carries DUEL and the gap chip: the badge steps
-   out so the friend's name keeps its room (its mint and the duel ring still say who it is). */
-.gs-hud.is-portrait .gs-next.is-duel .gs-next-vs {
-  display: none;
-}
-
-/* Race news ("Tess wiped out"): quieter than a pass, the name in its kind colour on a plain 1 px edge,
-   then the news in off-white sentence case, a step smaller, for 1.3 s. Never a glow or a punch. */
-.gs-next.is-flash.is-news {
-  gap: 7px;
-  padding-right: 14px;
-  box-shadow: inset 0 0 0 1px var(--k-a), var(--shadow);
-  font-size: 0.9em;
-}
-
-.gs-next.is-news .gs-next-name {
-  color: var(--k);
-  font-style: italic;
-  font-weight: 850;
-}
-
-.gs-next.is-flash.is-news .gs-next-tail {
-  display: inline;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  color: rgba(245, 243, 255, 0.9);
-  font-size: max(11px, 0.92em);
-  font-style: italic;
-  font-weight: 800;
-  letter-spacing: 0;
-  text-transform: none;
-}
-
-.gs-next.is-flash.is-news .gs-next-k {
-  display: none;
-}
-
-/* A chain, a sling, a duel result: the word a touch larger and the ring a step brighter. */
-.gs-next.is-flash.is-strong .gs-next-k {
-  font-size: max(11.5px, 0.9em);
-}
-
-.gs-next.is-flash.is-strong {
-  box-shadow: inset 0 0 0 2px var(--k), 0 0 26px -2px var(--k), var(--shadow);
-}
-
-/* The start-line call: "REMATCH Mila" in the kind colour on a firm edge, no gap number (C12). */
-.gs-next.is-flash.is-call {
-  box-shadow: inset 0 0 0 1.5px var(--k), 0 0 18px -4px var(--k), var(--shadow);
-}
-
-/* An open duel: "DUEL" before the name over the usual gap ("2 m ahead", "neck and neck"), and a ring
-   in the kind colour beating at the C11 marker's 1.2 Hz (opacity only). */
-.gs-next.is-duel .gs-next-k {
-  display: inline;
-}
-
-.gs-next.is-duel {
-  box-shadow: inset 0 0 0 1.5px var(--k), var(--shadow);
-}
-
-.gs-next.is-duel::after {
-  content: '';
-  position: absolute;
-  inset: -3px;
-  border-radius: inherit;
-  box-shadow: 0 0 0 2px var(--k), 0 0 16px 1px var(--k-a);
-  opacity: 0;
-  pointer-events: none;
-  animation: gs-ring-beat 833ms ease-out infinite;
-}
-
-/* Taking the lead: one gold-white ring off the place pill as the crown pulses. */
-.gs-place-ring {
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  box-shadow: 0 0 0 2px var(--you), 0 0 20px 2px rgba(255, 224, 138, 0.5);
-  opacity: 0;
-  pointer-events: none;
-}
-
-.gs-place-crown {
-  transform-origin: 50% 80%;
-}
-
-/* A lost combo takes the meter away at once, so a fading total never reads as greyed out. */
-.gs-combo {
-  display: grid;
-  justify-items: center;
-  gap: 3px;
-  opacity: 0;
-  visibility: hidden;
-  transform: translateY(-6px) scale(0.94);
-  transition: opacity 90ms ease, transform 260ms var(--spring), translate 240ms var(--out), visibility 0s linear 90ms;
-}
-
-.gs-combo.is-on {
-  opacity: 1;
-  visibility: visible;
-  transform: none;
-  transition: opacity 160ms ease, transform 260ms var(--spring), translate 240ms var(--out), visibility 0s;
-}
-
-/* A lost combo's crack takes the meter's place in the frame it paints (the HUD's snap): the meter goes
-   at once, with no fade, so no "x5" chip or stake line shows beside the cracked figure. */
-.gs-combo.is-snap,
-.gs-combo.is-snap * {
-  transition: none;
-}
-
-.gs-combo.is-snap {
-  opacity: 0;
-  visibility: hidden;
-}
-
-/* A fixed row height, empty or not: the avalanche unit hangs under this column and must not shift.
-   The total waits (opacity only, its height kept) until it adds something over the one callout under
-   it: a multiplier of x2 or a second move banked. */
-.gs-combo-row {
-  position: relative;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-height: clamp(22px, calc(var(--u) * 1.75), 34px);
-  opacity: 0;
-  transition: opacity 120ms ease;
-}
-
-.gs-combo.has-total .gs-combo-row {
-  opacity: 1;
-}
-
-/* A banked total still holds over the meter: the new combo's total waits under it (never two numbers
-   printed over each other). */
-.gs-combo.is-banking .gs-combo-row {
-  opacity: 0;
-}
-
-.gs-combo-pts {
-  padding-right: 0.08em;
-  font-size: clamp(22px, calc(var(--u) * 1.75), 34px);
-  font-style: italic;
-  font-weight: 900;
-  line-height: 1;
-  text-shadow: var(--halo);
-}
-
-/* The multiplier is what the player is protecting, so it is no footnote: its "x3" stands about the
-   cap height of the total beside it, on a pill as tall as the total's numerals. */
-.gs-combo-mult {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  height: 1.24em;
-  padding: 0 0.42em 0 0.36em;
-  border-radius: var(--r-pill);
-  background: var(--text);
-  color: var(--ink);
-  font-size: clamp(18px, calc(var(--u) * 1.4), 27px);
-  font-style: italic;
-  font-weight: 900;
-  letter-spacing: -0.01em;
-  line-height: 1;
-  box-shadow: 0 0 0 1.5px rgba(18, 25, 51, 0.85), 0 4px 14px -6px rgba(5, 9, 30, 0.6);
-}
-
-/* Nothing multiplied yet: the total stands alone over the timer, no "x1". */
-.gs-combo-mult.is-x1 {
-  display: none;
-}
-
-/* In the flow (vermillion: the player's colour, and flow's): a ring round the multiplier chip, just
-   outside its ink edge, and a FLOW tag hung off its right (out of the row's flow, so the total never
-   shifts) at the HUD's own unit, about the chip digits' cap height, until the combo ends. A snuff
-   snaps both grey and fades them out (150 ms); the flare rings out once as the flow comes in (the HUD
-   plays it, never under reduced motion). */
-.gs-combo-ring,
-.gs-combo-flare {
-  position: absolute;
-  inset: -4.5px;
-  border-radius: inherit;
-  opacity: 0;
-  pointer-events: none;
-}
-
-.gs-combo-ring {
-  box-shadow: inset 0 0 0 3px var(--signal), 0 0 0 1px rgba(18, 25, 51, 0.7), 0 0 14px 1px rgba(255, 77, 46, 0.55);
-}
-
-.gs-combo-flare {
-  box-shadow: 0 0 0 2px var(--signal), 0 0 18px 4px rgba(255, 77, 46, 0.6);
-}
-
-.gs-combo-flow {
-  position: absolute;
-  top: 50%;
-  left: 100%;
-  margin-left: 0.55em;
-  color: var(--signal);
-  font-size: clamp(15px, var(--u), 21px);
-  font-style: italic;
-  font-weight: 900;
-  letter-spacing: 0.08em;
-  line-height: 1;
-  text-shadow: var(--halo);
-  text-transform: uppercase;
-  white-space: nowrap;
-  opacity: 0;
-  transform: translateY(-50%);
-  pointer-events: none;
-}
-
-.gs-combo.is-flow .gs-combo-ring,
-.gs-combo.is-flow .gs-combo-flow {
-  opacity: 1;
-}
-
-.gs-combo.is-flow.is-snuff .gs-combo-ring {
-  box-shadow: inset 0 0 0 3px #8d94b4, 0 0 0 1px rgba(18, 25, 51, 0.7);
-}
-
-.gs-combo.is-flow.is-snuff .gs-combo-flow {
-  color: #8d94b4;
-}
-
-.gs-combo.is-flow.is-snuff :is(.gs-combo-ring, .gs-combo-flow) {
-  opacity: 0;
-  transition: opacity 150ms ease;
-}
-
-/* The combo timer: an off-white fill draining from the right over a dark ink track, so the time left
-   reads at speed (the track shows what is gone). The last quarter turns amber and blinks; a fuse turns
-   it amber sooner and holds it steady, the chip's throb taking the beat. */
-.gs-combo-track {
-  width: clamp(104px, 12vw, 176px);
-  height: 6px;
-  overflow: hidden;
-  border-radius: var(--r-pill);
-  background: rgba(10, 15, 36, 0.62);
-  /* An ink edge keeps the track visible on white snow. */
-  box-shadow: 0 0 0 1.5px rgba(18, 25, 51, 0.85), 0 1px 6px rgba(18, 25, 51, 0.5);
-}
-
-.gs-combo-bar {
-  width: 100%;
-  height: 100%;
-  border-radius: inherit;
-  background: var(--text);
-  transform-origin: left center;
-  /* It is written on the page's beat (20 Hz) and glides between beats here, on its own layer: no
-     repaint, and no write on the frames between. */
-  will-change: transform;
-  transition: transform 60ms linear;
-}
-
-/* Low: the score, the clock and the distance are drawn in the canvas (figures.ts). Their boxes stay,
-   with the text clear, for the layout and for a reader. */
-.gs-hud.gs-figs :is(.gs-score, .gs-clock, .gs-dist) {
-  color: transparent;
-  text-shadow: none;
-}
-
-/* The canvas sets each numeral centred on one shared advance with a halo round it, so an italic clock ending in a
-   wide 9 met a distance starting with a 4 ("3:13.94,442 m"): Low keeps a wider gap between them. */
-.gs-hud.gs-figs .gs-hud-run {
-  gap: 0.85em;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .gs-combo-bar {
-    transition: none;
-  }
-}
-
-.gs-combo.is-low .gs-combo-bar {
-  background: var(--amber);
-  animation: gs-blink 320ms ease-in-out infinite alternate;
-}
-
-/* The fuse on the meter, where the eye is (the HUD sets the stake line's band here too): while a big
-   stake drains, the timer's fill is amber (time running out) with no blink, and the multiplier chip,
-   what cashes in unless a move is added, throbs on the stake figure's beat, quickening in the same
-   bands (500, 250 and 167 ms). These tie with the low quarter's rule on specificity and come later. */
-.gs-combo:not([data-fuse='0']) .gs-combo-bar {
-  background: var(--amber);
-  animation: none;
-}
-
-.gs-combo:not([data-fuse='0']) .gs-combo-mult {
-  animation: gs-fuse 500ms cubic-bezier(0.2, 0.8, 0.2, 1) infinite;
-}
-
-.gs-combo[data-fuse='2'] .gs-combo-mult {
-  animation-duration: 250ms;
-}
-
-.gs-combo[data-fuse='3'] .gs-combo-mult {
-  animation-duration: 167ms;
-}
-
-/* The one number at stake, under the timer from x2: "4,960 AT STAKE", the figure a step larger than its
-   words. Its row is always reserved (visibility, not display), so the callout line under the meter
-   never moves as it comes and goes. Gold-white once it passes your best combo (your best's colour),
-   amber with a throb while a big stake drains (the fuse), quickening in bands as the timer runs out,
-   and from the second band the figure grows a step. The row's height is the grown figure's, always,
-   so the growth never nudges the callout line under it. */
-.gs-stake {
-  display: flex;
-  align-items: baseline;
-  gap: 0.36em;
-  min-height: calc(1.1 * max(15px, 1em));
-  margin-top: -1px;
-  line-height: 1.1;
-  font-style: italic;
-  white-space: nowrap;
-  text-shadow: var(--halo);
-  visibility: hidden;
-  opacity: 0;
-  transition: opacity 140ms ease, visibility 0s linear 140ms;
-}
-
-.gs-stake.is-on {
-  visibility: visible;
-  opacity: 1;
-  transition: opacity 140ms ease, visibility 0s;
-}
-
-.gs-stake-n {
-  display: inline-block;
-  font-size: max(13px, 0.92em);
-  font-weight: 900;
-}
-
-.gs-stake-w {
-  color: rgba(245, 243, 255, 0.86);
-  font-size: max(11px, 0.66em);
-  font-weight: 850;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-}
-
-.gs-stake:not([data-fuse='0']) .gs-stake-n {
-  color: var(--amber);
-  animation: gs-fuse 500ms cubic-bezier(0.2, 0.8, 0.2, 1) infinite;
-}
-
-.gs-stake[data-fuse='2'] .gs-stake-n {
-  animation-duration: 250ms;
-}
-
-.gs-stake[data-fuse='3'] .gs-stake-n {
-  animation-duration: 167ms;
-}
-
-.gs-stake:is([data-fuse='2'], [data-fuse='3']) .gs-stake-n {
-  font-size: max(15px, 1em);
-}
-
-.gs-stake.is-pace .gs-stake-n,
-.gs-stake.is-pace .gs-stake-w {
-  color: var(--you);
-}
-
-/* On pace and draining: the words keep your best's gold-white and the figure keeps the fuse's amber
-   (the pace rule above ties with the fuse rule on specificity and comes later). */
-.gs-stake.is-pace:not([data-fuse='0']) .gs-stake-n {
-  color: var(--amber);
-}
-
-/* Keyboard and mouse hints seat right under this row, so it keeps a hint's height clear below it. */
-.gs-hud-bc {
-  position: absolute;
-  left: 50%;
-  bottom: calc(var(--sb) + 54px);
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 26px;
-  width: max-content;
-  transform: translateX(-50%);
-}
-
-.gs-drift,
-.gs-draft {
-  display: flex;
-  align-items: center;
-  gap: 9px;
-  height: 34px;
-  padding: 0 14px;
-  opacity: 0;
-  visibility: hidden;
-  transition: opacity 160ms ease, visibility 0s linear 160ms;
-}
-
-.gs-drift.is-on,
-.gs-draft.is-on {
-  opacity: 1;
-  visibility: visible;
-  transition: opacity 160ms ease, visibility 0s;
-}
-
-.gs-drift {
-  justify-self: end;
-}
-
-.gs-draft {
-  justify-self: start;
-  color: var(--ghost);
-}
-
-.gs-drift-l,
-.gs-draft-l {
-  font-size: 0.8em;
-  font-style: italic;
-  font-weight: 900;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-}
-
-.gs-draft {
-  padding-left: 10px;
-}
-
-.gs-pips {
-  display: flex;
-  gap: 5px;
-}
-
-.gs-pip {
-  width: 11px;
-  height: 11px;
-  border-radius: var(--r-pill);
-  background: rgba(245, 243, 255, 0.2);
-}
-
-/* The tier colour lives on the pips and the pill's ring; the label stays off-white so it keeps
-   AA contrast on the translucent panel over bright snow (rose text does not). */
-.gs-drift[data-tier='1'] {
-  box-shadow: inset 0 0 0 1.5px rgba(255, 194, 168, 0.7), var(--shadow);
-}
-
-.gs-drift[data-tier='2'] {
-  box-shadow: inset 0 0 0 1.5px rgba(255, 138, 92, 0.78), var(--shadow);
-}
-
-.gs-drift[data-tier='3'] {
-  box-shadow: inset 0 0 0 1.5px rgba(255, 77, 46, 0.85), 0 0 14px -3px rgba(255, 77, 46, 0.6), var(--shadow);
-}
-
-.gs-drift[data-tier='1'] .gs-pip:nth-child(-n + 1) {
-  background: var(--tier1);
-}
-
-.gs-drift[data-tier='2'] .gs-pip:nth-child(-n + 2) {
-  background: var(--tier2);
-}
-
-.gs-drift[data-tier='3'] .gs-pip:nth-child(-n + 3) {
-  background: var(--tier3);
-}
-
-/* Slipstream charge: unlit chevrons are ink-grey, lit ones full mint with a soft glow, so "2 of 5"
-   reads at a glance at speed (mint at 22% read too close to lit). A full charge is its own state:
-   the pill fills mint with ink type and chevrons and a glow ring breathes round it, so "ready" never
-   looks like "4 of 5". The colours snap; only the ring's opacity loops. */
-.gs-draft {
-  position: relative;
-}
-
-.gs-chevs {
-  display: flex;
-}
-
-.gs-chev {
-  width: 14px;
-  height: 17px;
-  margin-right: -3px;
-  color: #4a5579;
-}
-
-.gs-chev.is-on {
-  color: var(--ghost);
-  filter: drop-shadow(0 0 3px rgba(143, 243, 228, 0.85));
-}
-
-.gs-draft::after {
-  content: '';
-  position: absolute;
-  inset: -3px;
-  border-radius: inherit;
-  box-shadow: 0 0 0 2px rgba(143, 243, 228, 0.75), 0 0 20px 4px rgba(143, 243, 228, 0.5);
-  opacity: 0;
-  pointer-events: none;
-}
-
-.gs-draft.is-full {
-  background: var(--ghost);
-  box-shadow: inset 0 0 0 1.5px rgba(18, 25, 51, 0.32), 0 0 16px 1px rgba(143, 243, 228, 0.5), var(--shadow);
-  color: var(--ink);
-}
-
-.gs-draft.is-full .gs-chev {
-  color: var(--ink);
-  filter: none;
-}
-
-.gs-draft.is-full::after {
-  animation: gs-pulse 560ms ease-in-out infinite alternate;
 }
 
 /* The avalanche unit (contract C2): the WebGL rear-view mirror with an AVALANCHE tab on its top edge
@@ -2019,17 +953,13 @@
 
 /* The portrait race row's top (Portrait layouts, below), plus the row and the column's gap. */
 .gs-chase-p .gs-notices {
-  top: calc(var(--st) + 4.6 * var(--u) + 14px + var(--race-h) + 6px);
+  top: calc(var(--st) + 5.4 * var(--u) + var(--race-h) + 6px);
 }
 
 .gs-chase-p.gs-band-on .gs-race {
   opacity: 1;
   visibility: visible;
   transition: opacity 160ms ease, visibility 0s;
-}
-
-.gs-chase-p.gs-band-on :is(.gs-combo, .gs-callouts) {
-  translate: 0 calc(var(--band-h, 0px) + 6px);
 }
 
 /* Urgency climbs in steps as the gap closes (the HUD sets data-band): the mirror's ring and the
@@ -2468,6 +1398,961 @@
   transition: opacity 500ms ease, visibility 0s;
 }
 
+/* ------------------------------------------------- Round 10: the HUD a racer reads at a glance (D2, D3)
+
+   Four things stay on screen, place and time first: top left the place as the lead figure ("2nd of 6") with the time
+   under it, top right the lantern (from run 2) and pause. Everything else shows when it matters: the score under the
+   time for 2 s after a combo pays, the line to the finish in the last 300 m, the race pill at top centre while a rider
+   is near, the combo once it is worth keeping, one callout line, and one card at a time (the card docks over the race
+   pill). Sizes are steps of the HUD's unit (--u: 14 px at 450 and 510 tall, 15.1 at 607, 16.5 at 720, 21 at 1080, 14
+   on a phone held upright); nothing is under 12 px at DPR 1, and every control is 44 px or more. */
+
+/* The HUD's card and title sizes follow the HUD's own unit (tokens.css sets them on the overlay's). */
+.gs-hud,
+.gs-notices {
+  --fs-xl: clamp(18px, calc(var(--u) * 1.45), 30px);
+  --fs-2xl: clamp(24px, calc(var(--u) * 2.1), 44px);
+}
+
+/* The corners arrive from their edges once (the place and time from the left, the top centre from above). */
+.gs-hud.is-in .gs-hud-tl {
+  animation: gs-hud-from-left 320ms var(--out) backwards;
+}
+
+.gs-hud.is-in .gs-hud-tc {
+  animation: gs-hud-from-top 320ms var(--out) 70ms backwards;
+}
+
+.gs-hud.gs-figs.is-in .gs-hud-tl {
+  animation: gs-fade-in 320ms ease both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gs-hud.is-in :is(.gs-hud-tl, .gs-hud-tc, .gs-hud-tr) {
+    animation: none;
+  }
+}
+
+/* Top left: where you stand. Bare type on the scene with the ink halo, so it holds on white snow and bright sky. */
+.gs-hud-tl {
+  position: absolute;
+  top: var(--st);
+  left: var(--sl);
+  display: grid;
+  justify-items: start;
+  row-gap: 0.1em;
+  text-shadow: var(--halo);
+}
+
+/* Bright moods (pale sky, white snow, ice): the corner sits on a soft radial ink plate at about 30%, so the white
+   numerals keep their contrast without a hard panel. */
+.gs-hud:is([data-mood='glassice'], [data-mood='powder'], [data-mood='blizzard']) .gs-hud-tl::before {
+  content: '';
+  position: absolute;
+  inset: -30px -60px -30px -40px;
+  z-index: -1;
+  background: radial-gradient(closest-side, rgba(18, 25, 51, 0.32), rgba(18, 25, 51, 0.16) 55%, rgba(18, 25, 51, 0));
+  pointer-events: none;
+}
+
+/* The place: the numeral is the biggest type on the HUD, its suffix half its size, "of 6" a step quieter. It waits,
+   unseen but holding its room, until the field's count has settled (about a second in). */
+.gs-place {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.24em;
+  font-style: italic;
+  font-weight: 900;
+  line-height: 1;
+  visibility: hidden;
+}
+
+.gs-place.is-on {
+  visibility: visible;
+}
+
+.gs-place-nwrap {
+  display: inline-flex;
+}
+
+.gs-place-n {
+  display: inline-flex;
+  align-items: baseline;
+}
+
+.gs-place-num {
+  font-size: 2.9em;
+  letter-spacing: -0.02em;
+  padding-right: 0.04em;
+}
+
+.gs-place-suf {
+  margin-left: -0.08em;
+  font-size: 1.45em;
+}
+
+/* First place: gold-white (first place's and your best's colour). A gained place holds mint for a moment (the colour
+   snaps, it is never animated). */
+.gs-place.is-first .gs-place-n:not(.is-gain) {
+  color: var(--you);
+}
+
+.gs-place .gs-place-n.is-gain {
+  color: var(--ghost);
+}
+
+/* "of 6" and a place change share one grid cell after the numeral, so the block never changes width: for 1.5 s
+   "5th of 7" reads "5th ▲2" (mint: places gained) or "6th ▼1" (dim: lost). An arrow and a count, never a sign. */
+.gs-place-tail {
+  display: inline-grid;
+  align-items: baseline;
+}
+
+.gs-place-tail > * {
+  grid-area: 1 / 1;
+}
+
+.gs-place-of {
+  font-size: 1em;
+  font-style: normal;
+  font-weight: 800;
+  color: rgba(245, 243, 255, 0.86);
+}
+
+.gs-place-delta {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.12em;
+  font-size: 1.15em;
+  white-space: nowrap;
+  visibility: hidden;
+}
+
+.gs-place-delta .gs-place-dir {
+  width: 0.72em;
+  height: 0.72em;
+  filter: drop-shadow(0 1px 1px rgba(18, 25, 51, 0.8));
+}
+
+.gs-place:is(.is-up, .is-down) .gs-place-of {
+  visibility: hidden;
+}
+
+.gs-place.is-on:is(.is-up, .is-down) .gs-place-delta {
+  visibility: visible;
+}
+
+.gs-place.is-up .gs-place-delta {
+  color: var(--ghost);
+}
+
+.gs-place.is-down .gs-place-delta {
+  color: rgba(245, 243, 255, 0.7);
+}
+
+.gs-place.is-down .gs-place-dir {
+  rotate: 180deg;
+}
+
+/* The time, under the place: italic 900, tabular, so it never jitters as it counts. */
+.gs-clock {
+  font-size: 1.55em;
+  font-style: italic;
+  font-weight: 900;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+
+/* The score, for the 2 s after a combo pays into it ("15,942 points"); gold-white on a mid-run new best. */
+.gs-score {
+  display: none;
+  font-size: 0.86em;
+  font-weight: 800;
+  line-height: 1.25;
+  color: rgba(245, 243, 255, 0.92);
+  font-variant-numeric: tabular-nums;
+}
+
+.gs-score.is-on {
+  display: block;
+}
+
+.gs-score.is-best {
+  color: var(--you);
+}
+
+/* The last 300 m: an ink chip with the finish's flag, so it holds over a busy street. */
+.gs-toline {
+  display: none;
+  align-items: center;
+  gap: 0.4em;
+  margin-top: 0.3em;
+  padding: 0.3em 0.8em 0.3em 0.6em;
+  border-radius: var(--r-pill);
+  background: var(--panel);
+  box-shadow: inset 0 0 0 1px var(--hair-2), var(--shadow);
+  font-size: 0.95em;
+  font-weight: 800;
+  text-shadow: none;
+  font-variant-numeric: tabular-nums;
+}
+
+.gs-toline.is-on {
+  display: inline-flex;
+}
+
+.gs-toline b {
+  font-weight: 900;
+}
+
+.gs-toline-ico {
+  width: 1.05em;
+  height: 1.05em;
+}
+
+/* Low: the time is drawn in the canvas (figures.ts). Its box stays, its own text painted clear, so the layout and a
+   screen reader keep it. */
+.gs-hud.gs-figs .gs-clock {
+  color: transparent;
+  text-shadow: none;
+}
+
+/* Top right: the lantern (from its first use), then pause. */
+.gs-hud-tr {
+  gap: 0.5em;
+}
+
+/* Pause: a pill at least 44 px, its glyph and its key (P on keys, Start on a pad); on touch the glyph alone. */
+.gs-hud .gs-pausebtn {
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  gap: 0.4em;
+  min-width: 44px;
+  min-height: 44px;
+  height: 2.5em;
+  padding: 0 0.75em;
+  border-radius: var(--r-pill);
+  font-weight: 800;
+}
+
+.gs-pausebtn .gs-i {
+  width: 1.15em;
+  height: 1.15em;
+}
+
+.gs-pausebtn .gs-kbd,
+.gs-lantern .gs-kbd {
+  min-width: 2.7em;
+  height: 1.8em;
+  font-size: max(12px, 0.7em);
+}
+
+.gs-touch-mode .gs-pausebtn :is(.gs-key-keys, .gs-key-pad) {
+  display: none;
+}
+
+/* The lantern: off the HUD until its run (hud.ts lanternShown). Once the boost is taught it says what it is for, with
+   its key, beside the cells. */
+.gs-lantern:not(.is-on) {
+  display: none;
+}
+
+.gs-hud .gs-lantern {
+  height: 2.5em;
+  min-height: 44px;
+  padding: 0 0.7em;
+  border-radius: var(--r-pill);
+  background: var(--panel);
+  box-shadow: inset 0 0 0 1px rgba(255, 211, 77, 0.3), var(--shadow);
+}
+
+.gs-lan-w {
+  display: none;
+  color: var(--text);
+  font-size: max(12px, 0.82em);
+  font-weight: 800;
+}
+
+.gs-lantern .gs-lan-key {
+  display: none;
+}
+
+.gs-lantern.is-taught .gs-lan-w,
+.gs-lantern.is-taught .gs-lan-key.gs-key-keys {
+  display: inline-flex;
+}
+
+.gs-pad-mode .gs-lantern.is-taught .gs-lan-key.gs-key-keys {
+  display: none;
+}
+
+.gs-pad-mode .gs-lantern.is-taught .gs-lan-key.gs-key-pad {
+  display: inline-flex;
+}
+
+.gs-lantern.is-ready .gs-lan-key.gs-key-keys {
+  background: var(--gift);
+  color: var(--ink);
+}
+
+/* Touch: the lantern is a round button over the right thumb (44% up on a phone held upright), its word under it:
+   "Lantern", then "Boost" once the boost is taught. The touch lessons point at this box (hint.ts). */
+.gs-touch-mode .gs-lantern {
+  position: fixed;
+  right: calc(var(--sr) + 2%);
+  bottom: 40%;
+  width: clamp(60px, 15vmin, 78px);
+  height: clamp(60px, 15vmin, 78px);
+  padding: 0;
+  border-radius: 50%;
+  justify-content: center;
+  box-shadow: inset 0 0 0 2px rgba(255, 211, 77, 0.55), var(--shadow);
+}
+
+.gs-touch-mode .gs-lantern.is-ready {
+  box-shadow: inset 0 0 0 3px var(--gift), 0 0 0 6px rgba(255, 211, 77, 0.22), var(--shadow);
+}
+
+.gs-touch-mode .gs-lantern .gs-lan-key,
+.gs-touch-mode .gs-lantern.is-taught .gs-lan-key.gs-key-keys,
+.gs-touch-mode .gs-lantern.is-taught .gs-lan-key.gs-key-pad {
+  display: none;
+}
+
+.gs-touch-mode .gs-lantern .gs-lan-w {
+  position: absolute;
+  top: calc(100% + 0.35em);
+  left: 50%;
+  display: block;
+  translate: -50% 0;
+  padding: 0.15em 0.6em;
+  border-radius: var(--r-pill);
+  background: rgba(18, 25, 51, 0.72);
+  white-space: nowrap;
+}
+
+@media (max-aspect-ratio: 1/1) {
+  .gs-touch-mode .gs-lantern {
+    bottom: 44%;
+  }
+}
+
+/* Top centre: the race pill (a card docks over it, notices.ts), the combo once it is worth keeping, then the one
+   callout line. Narrow, so the sky's middle and the course ahead stay open. */
+.gs-hud-tc {
+  position: absolute;
+  top: var(--st);
+  left: 50%;
+  display: grid;
+  justify-items: center;
+  gap: 0.4em;
+  width: max-content;
+  max-width: min(46vw, 40em);
+  transform: translateX(-50%);
+}
+
+/* A card over the race pill: the combo and the callout line step down only by its extra height. */
+.gs-band-on .gs-hud-tc > :is(.gs-raceline, .gs-combo, .gs-callouts) {
+  translate: 0 max(0px, calc(var(--band-h, 0px) - var(--race-h)));
+}
+
+/* The race pill: the rider's glyph in mint, the name, and the gap as a number and a word ("3 m ahead"). */
+.gs-next {
+  min-height: var(--race-h);
+  height: auto;
+  padding: 0.25em 0.3em 0.25em 0.75em;
+  background: var(--panel);
+  white-space: nowrap;
+}
+
+.gs-next-w {
+  font-size: max(12px, 0.78em);
+}
+
+/* Under the pill while a race to a line of light runs: how far it has to go, and a bar. */
+.gs-raceline {
+  display: none;
+  align-items: center;
+  gap: 0.5em;
+  font-size: 0.86em;
+  font-weight: 800;
+  text-shadow: var(--halo);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.gs-raceline.is-on {
+  display: inline-flex;
+}
+
+.gs-band-on .gs-raceline {
+  visibility: hidden;
+}
+
+.gs-raceline-bar {
+  width: 5.5em;
+  height: 4px;
+  border-radius: var(--r-pill);
+  background: rgba(18, 25, 51, 0.65);
+  box-shadow: 0 0 0 1px rgba(245, 243, 255, 0.3);
+  overflow: hidden;
+}
+
+.gs-raceline-fill {
+  display: block;
+  height: 100%;
+  background: var(--text);
+  transform: scaleX(0);
+  transform-origin: left center;
+  transition: transform 120ms linear;
+}
+
+/* The combo, once it is worth keeping: the multiplier on an off-white chip, what it pays with its word, its clock, and
+   the one risk in words while a big one's clock runs out ("Don't fall", in amber: time running out, never a reward). */
+.gs-combo {
+  display: none;
+  justify-items: center;
+  gap: 0.25em;
+  text-shadow: var(--halo);
+}
+
+.gs-combo.is-on {
+  display: grid;
+}
+
+.gs-reveal-on .gs-combo.is-on {
+  opacity: 0;
+}
+
+.gs-combo-row {
+  position: relative;
+  display: flex;
+  align-items: baseline;
+  gap: 0.4em;
+}
+
+.gs-combo-mult {
+  position: relative;
+  align-self: center;
+  padding: 0.12em 0.55em;
+  border-radius: var(--r-pill);
+  background: var(--text);
+  color: var(--ink);
+  font-size: 1.05em;
+  font-style: italic;
+  font-weight: 900;
+  text-shadow: none;
+}
+
+.gs-combo-mult.is-x1 {
+  display: none;
+}
+
+.gs-combo-pts {
+  font-size: 1.6em;
+  font-style: italic;
+  font-weight: 900;
+  line-height: 1.05;
+  font-variant-numeric: tabular-nums;
+}
+
+.gs-combo-w {
+  font-size: 1em;
+  font-weight: 800;
+}
+
+.gs-combo.is-pace .gs-combo-pts {
+  color: var(--you);
+}
+
+.gs-combo-track {
+  width: 7.5em;
+  height: 5px;
+  border-radius: var(--r-pill);
+  background: rgba(18, 25, 51, 0.7);
+  box-shadow: 0 0 0 1px rgba(245, 243, 255, 0.3);
+  overflow: hidden;
+}
+
+.gs-combo-bar {
+  height: 100%;
+  background: var(--text);
+  transform-origin: left center;
+  transition: transform 60ms linear;
+}
+
+.gs-combo.is-low .gs-combo-bar,
+.gs-combo:not([data-fuse='0']) .gs-combo-bar {
+  background: var(--amber);
+}
+
+.gs-combo-fuse {
+  display: none;
+  color: var(--amber);
+  font-size: 0.95em;
+  font-weight: 900;
+}
+
+.gs-combo:not([data-fuse='0']) .gs-combo-fuse {
+  display: block;
+}
+
+/* In the flow (from run 11): a vermillion ring round the multiplier and a "Flow" tag beside the figure. */
+.gs-combo-ring,
+.gs-combo-flare {
+  position: absolute;
+  inset: -3px;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: 0;
+}
+
+.gs-combo-ring {
+  box-shadow: 0 0 0 2px var(--signal);
+}
+
+.gs-combo-flare {
+  box-shadow: 0 0 0 2px var(--signal), 0 0 14px 2px rgba(255, 77, 46, 0.6);
+}
+
+.gs-combo-flow {
+  position: absolute;
+  left: calc(100% + 0.4em);
+  top: 50%;
+  translate: 0 -50%;
+  color: var(--signal);
+  font-size: max(12px, 0.82em);
+  font-style: italic;
+  font-weight: 900;
+  opacity: 0;
+}
+
+.gs-combo.is-flow :is(.gs-combo-ring, .gs-combo-flow) {
+  opacity: 1;
+}
+
+.gs-combo.is-flow.is-snuff :is(.gs-combo-ring, .gs-combo-flow) {
+  filter: grayscale(1);
+  opacity: 0;
+  transition: opacity 150ms ease;
+}
+
+/* Hush: in the air with nothing new, the combo fades back by half (a filter, so its own fades never fight it), so the
+   jump against the sun is the picture. Any new beat brings it back at once. The callout line is not hushed: it is gone
+   within 2 s anyway, and a line faded to a trace was neither read nor gone (the second blind pairs' critic). */
+.gs-hud.is-hush .gs-combo {
+  filter: opacity(0.5);
+  transition: filter 360ms ease;
+}
+
+/* The one callout line: what just happened, four words or fewer, one size and one style (italic 900 with the ink
+   halo), gone within 2 s. Its box is one line tall, so nothing under it moves as lines come and go. */
+.gs-callouts {
+  display: grid;
+  justify-items: center;
+  height: calc(var(--u) * 1.75 + 2px);
+  contain: layout;
+}
+
+.gs-reveal-on .gs-callouts {
+  opacity: 0;
+}
+
+.gs-call-wrap {
+  grid-area: 1 / 1;
+  display: grid;
+  justify-items: center;
+}
+
+.gs-call {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.4em;
+  font-size: 1.35em;
+  font-style: italic;
+  font-weight: 900;
+  line-height: 1.15;
+  text-shadow: var(--halo);
+  white-space: nowrap;
+}
+
+/* A minor line (a slipstream tick, a near miss) is a step quieter; a race word or a payoff keeps the full size. */
+.gs-call.is-normal:not(.is-race) {
+  font-size: 1.05em;
+  font-weight: 800;
+}
+
+.gs-call-label {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.3em;
+}
+
+.gs-call-who {
+  font-style: normal;
+}
+
+.gs-call-pts {
+  font-size: 0.8em;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Merged repeats: a row of small pips after the label (--n of them, up to five), never "×3". */
+.gs-call-count {
+  width: calc(var(--n, 2) * 0.42em);
+  height: 0.3em;
+  align-self: center;
+  background: radial-gradient(circle, currentColor 0.13em, transparent 0.15em) 0 50% / 0.42em 100% repeat-x;
+}
+
+/* Your own best (New best score, Best combo pace, Your best in 100 m): gold-white. */
+.gs-call.is-best {
+  color: var(--you);
+}
+
+/* A loss (Wipeout, Combo lost, Streak broken): on a solid ink pill, off-white, so it reads as plain news. */
+.gs-call.is-lost {
+  padding: 0.05em 0.7em 0.1em;
+  border-radius: var(--r-pill);
+  background: var(--panel-solid);
+  box-shadow: inset 0 0 0 1px var(--hair-2);
+  text-shadow: none;
+  font-size: 1.15em;
+}
+
+/* 'In the flow' (from run 11): the player's vermillion. */
+.gs-call.is-flow {
+  color: var(--signal);
+}
+
+/* A long line shrinks to fit a phone's width (--len is its letter count). */
+.gs-call.is-fit {
+  font-size: min(1.35em, calc((100vw - 2 * var(--gut)) / (var(--len, 18) * 0.62)));
+}
+
+.gs-call.is-gate {
+  white-space: normal;
+  text-align: center;
+  text-wrap: balance;
+  max-width: calc(100vw - 2 * var(--gut));
+}
+
+.gs-call-wrap.is-gone {
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gs-raceline-fill,
+  .gs-combo-bar {
+    transition: none;
+  }
+}
+
+/* Upright: the top centre steps down under the place and the time, so a line never meets them or pause; further when
+   a third line (the score, the line to the finish) is under the time. */
+.gs-hud.is-portrait .gs-hud-tc {
+  top: calc(var(--st) + 5.4em);
+  max-width: calc(100vw - 2 * var(--gut));
+}
+
+.gs-hud.is-portrait:has(:is(.gs-score, .gs-toline).is-on) .gs-hud-tc {
+  top: calc(var(--st) + 7.6em);
+}
+
+/* ---- The one card slot (notices.ts): one shape, three sizes and a danger, one motion. Ink at 86%, the 18 px radius,
+   the inner hairline; at most 30 em wide; type on the kit's sizes (--fs-xl a card's title, --fs-l a first time's name,
+   --fs-m and --fs-s its line). A card wears at most one glyph: a first time and a danger do, the rest are words. */
+.gs-card {
+  display: grid;
+  justify-items: center;
+  gap: 0.1em;
+  max-width: min(30em, calc(100vw - var(--sl) - var(--sr)));
+  padding: 0.5em 1.2em 0.6em;
+  border-radius: var(--r-card);
+  background: var(--panel);
+  box-shadow: inset 0 0 0 1px var(--hair), var(--shadow);
+  color: var(--text);
+  text-align: center;
+}
+
+.gs-card-t {
+  font-size: var(--fs-xl);
+  font-style: italic;
+  font-weight: 900;
+  line-height: 1.1;
+  text-wrap: balance;
+}
+
+.gs-card-l {
+  font-size: var(--fs-s);
+  font-weight: 800;
+  line-height: 1.25;
+  color: rgba(245, 243, 255, 0.86);
+  text-wrap: balance;
+}
+
+/* A thing met for the first time: its glyph on a marigold disc, its name, one line of what it does. */
+.gs-card.is-m {
+  grid-template-columns: auto 1fr;
+  justify-items: start;
+  column-gap: 0.7em;
+  padding: 0.55em 1.2em 0.6em 0.65em;
+  text-align: left;
+}
+
+.gs-card.is-m .gs-card-g {
+  grid-row: span 2;
+  display: grid;
+  place-items: center;
+  width: 2.3em;
+  height: 2.3em;
+  border-radius: 50%;
+  background: rgba(255, 211, 77, 0.14);
+  color: var(--gift);
+}
+
+.gs-card.is-m .gs-card-g .gs-i {
+  width: 1.5em;
+  height: 1.5em;
+}
+
+.gs-card.is-m .gs-card-t {
+  font-size: var(--fs-l);
+}
+
+.gs-card.is-m .gs-card-l {
+  font-size: var(--fs-m);
+}
+
+/* A set piece: the marigold hairline and the line to play in marigold (ART.md 13); while it runs, its chip (the same
+   card a step down the type scale). Won: rimmed in marigold. Lost: said plainly. */
+.gs-card.is-l {
+  min-width: min(15em, calc(100vw - var(--sl) - var(--sr)));
+}
+
+.gs-card.gs-mq {
+  box-shadow: inset 0 0 0 1px rgba(255, 211, 77, 0.6), var(--shadow);
+}
+
+.gs-card.gs-mq .gs-card-l {
+  color: var(--gift);
+}
+
+.gs-card.gs-mq.is-live {
+  padding: 0.35em 1em 0.4em;
+}
+
+.gs-card.gs-mq.is-live .gs-card-t {
+  font-size: var(--fs-m);
+}
+
+.gs-card.gs-mq.is-won {
+  box-shadow: inset 0 0 0 2px var(--gift), 0 0 18px rgba(255, 211, 77, 0.35), var(--shadow);
+}
+
+.gs-card.gs-mq.is-lost .gs-card-l {
+  color: var(--text);
+}
+
+/* A danger: solid ink, the full off-white edge, its glyph bare. Hard and cold: never warm, never mint (ART.md 1). */
+.gs-card.is-d {
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  justify-items: start;
+  column-gap: 0.6em;
+  padding: 0.5em 1.2em 0.55em 0.8em;
+  background: var(--panel-solid);
+  box-shadow: inset 0 0 0 2px var(--text), var(--shadow);
+  text-align: left;
+}
+
+.gs-card.is-d .gs-card-g {
+  display: grid;
+  color: var(--text);
+}
+
+.gs-card.is-d .gs-card-g .gs-i {
+  width: 1.6em;
+  height: 1.6em;
+}
+
+.gs-card.is-d .gs-card-t {
+  font-size: var(--fs-l);
+}
+
+/* A race starting: its hairline in the rider's kind colour. */
+.gs-card.gs-racecard {
+  box-shadow: inset 0 0 0 1px var(--k-a), var(--shadow);
+}
+
+/* A stage: its name and the clock, then the splits in their own colours (a number and a word). */
+.gs-line-top {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.5em;
+}
+
+.gs-line-t {
+  font-size: 0.82em;
+  font-variant-numeric: tabular-nums;
+}
+
+.gs-line-gaps {
+  display: inline-flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.2em 0.8em;
+}
+
+.gs-line-gap {
+  color: var(--k);
+}
+
+/* An event's finale: its line in the event's role colour, its payoff under it. */
+.gs-card.gs-fin .gs-card-t {
+  color: var(--e);
+}
+
+.gs-fin-pay {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3em;
+}
+
+.gs-fin-pay.is-gift {
+  color: var(--gift);
+}
+
+.gs-fin-pay .gs-i {
+  width: 1.1em;
+  height: 1.1em;
+}
+
+.gs-fin-pay-n {
+  font-weight: 900;
+}
+
+/* The finish: the biggest card there is, the flag, the time and your place (gold-white in first). */
+.gs-card.gs-done {
+  grid-auto-flow: column;
+  align-items: center;
+  column-gap: 0.55em;
+  padding: 0.5em 1.3em 0.55em 1em;
+}
+
+.gs-done-ico {
+  width: 1.4em;
+  height: 1.4em;
+}
+
+.gs-done-k {
+  font-size: var(--fs-s);
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: var(--track-caps);
+}
+
+.gs-done-t {
+  font-size: var(--fs-2xl);
+  font-style: italic;
+  font-weight: 900;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.gs-done-place {
+  font-size: var(--fs-xl);
+  font-style: italic;
+  font-weight: 900;
+}
+
+.gs-done-place.is-first {
+  color: var(--you);
+}
+
+.gs-done-of {
+  font-size: 0.6em;
+  font-style: normal;
+  font-weight: 800;
+}
+
+/* A legend (about one run in ten): moonlight on ink, the word, the name, a hairline, the line. */
+.gs-legend-k {
+  font-size: var(--fs-s);
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: var(--track-caps);
+  color: #c9d4ff;
+}
+
+.gs-legend-rule {
+  width: 60%;
+  height: 1px;
+  margin: 0.2em 0;
+  background: linear-gradient(90deg, transparent, rgba(201, 212, 255, 0.7), transparent);
+}
+
+/* A notice (a Trial's rule, the game's feedback over the results): the plain small card. An unlocked mountain's
+   snowflake sits on a disc of its own sky beside its name. */
+.gs-card.gs-toast:has(.gs-toast-sky) {
+  grid-template-columns: auto 1fr;
+  column-gap: 0.6em;
+  justify-items: start;
+  text-align: left;
+}
+
+.gs-toast-sky {
+  grid-row: span 2;
+  display: grid;
+  place-items: center;
+  width: 2.1em;
+  height: 2.1em;
+  border-radius: 50%;
+  color: var(--text);
+}
+
+.gs-toast-sky .gs-i {
+  width: 1.2em;
+  height: 1.2em;
+}
+
+.t-mission .gs-card-l,
+.t-gift .gs-card-l {
+  color: var(--gift);
+}
+
+.gs-card.k-grudge {
+  box-shadow: inset 0 0 0 1px var(--k-a), var(--shadow);
+}
+
+.gs-pass-k {
+  margin-right: 0.35em;
+}
+
+.gs-pass-name {
+  color: var(--k);
+}
+
+.gs-pass-gift {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25em;
+  margin-left: 0.4em;
+  color: var(--gift);
+}
+
+.gs-pass-gift .gs-i {
+  width: 1.05em;
+  height: 1.05em;
+}
+
+/* Upright the slot steps under the place and the time, as the top centre does. */
+@media (max-aspect-ratio: 1/1) {
+  .gs-card {
+    max-width: calc(100vw - 2 * var(--gut));
+  }
+}
+
 /* --------------------------------------------------------------- Callouts */
 
 .gs-fx {
@@ -2476,355 +2361,7 @@
   z-index: 3;
 }
 
-/* The one trick callout slot, directly under the combo meter (the second tier of the top-centre
-   stack). One line at a time, "BACKFLIP +600" or "SLIPSTREAM ••• +28"; the multiplier lives on the
-   combo meter only. A line a newcomer replaces rises into the total while its grid row eases to
-   zero, so the new line slides up into place. Perfect landings are a stamp (below). The slot's box
-   is one line tall, so nothing under it moves as lines come and go. */
-.gs-callouts {
-  display: grid;
-  justify-items: center;
-  height: calc(var(--u) * 1.68 + 2px);
-  transition: translate 240ms var(--out), filter 0s;
-  contain: layout;
-}
-
-/* Hush: in the air with nothing new, the callout line and the stake fade back to a trace (a filter,
-   so their own opacity fades never fight it), easing out over a third of a second, so the jump against
-   the sun is the picture. Any new beat brings them back at once (no transition on the way back). */
-.gs-hud.is-hush .gs-callouts,
-.gs-hud.is-hush .gs-stake {
-  filter: opacity(0.3);
-  transition: translate 240ms var(--out), opacity 140ms ease, filter 360ms ease, visibility 0s;
-}
-
-/* A leaving line collapses its row (grid-template-rows) so the line under it closes up instead of
-   jumping. This is a layout transition on purpose: it only runs on exit, for at most two short lines,
-   inside a fixed-height slot whose layout is contained, so it never reflows the rest of the HUD. */
-.gs-call-wrap {
-  display: grid;
-  grid-template-rows: 1fr;
-  transition: grid-template-rows 220ms var(--out);
-}
-
-.gs-call-wrap.is-gone {
-  grid-template-rows: 0fr;
-}
-
-.gs-call-wrap.is-fast {
-  transition-duration: 140ms;
-}
-
-.gs-call {
-  position: relative;
-  display: flex;
-  align-items: baseline;
-  justify-content: center;
-  gap: 0.42em;
-  min-height: 0;
-  padding: 1px 0.2em;
-  font-style: italic;
-  font-weight: 900;
-  line-height: 1.12;
-  white-space: nowrap;
-  text-shadow: var(--halo);
-}
-
-.gs-call-label {
-  font-size: clamp(17px, calc(var(--u) * 1.22), 23px);
-  letter-spacing: 0.02em;
-  text-transform: uppercase;
-}
-
-.gs-call-t {
-  position: relative;
-}
-
-/* A ghost's name in a race word on this line keeps its own case, as in the rival pill ("TOOK BACK
-   Kai_on_Tour"): it is a handle. */
-.gs-call-who {
-  text-transform: none;
-}
-
-/* Round 8: in a long line a rider's name is what gives way to a phone's edges ("Showdown: Bram Oakh..."), never the
-   words round it: --rest is their letter count (Fx), 0.78 em a heavy italic capital, 32 px the gutters. */
-.gs-call.is-fit .gs-call-who {
-  display: inline-block;
-  max-width: calc(100vw - 32px - var(--rest, 0) * 0.78em);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  vertical-align: bottom;
-}
-
-/* Merged repeats: a row of small pips after the label (--n of them, up to five), "SLIPSTREAM ••• +28".
-   Never "x3": "x" is the combo multiplier's alone. Drawn as one repeated dot, with an ink edge so it
-   holds on white snow like the halo'd type. */
-.gs-call-count {
-  --n: 2;
-  display: inline-block;
-  width: calc((var(--n) - 1) * 0.46em + 0.32em);
-  height: 0.34em;
-  margin-left: 0.4em;
-  vertical-align: 0.2em;
-  background: radial-gradient(circle at 0.16em 50%, currentColor 0.135em, transparent 0.155em) 0 0 / 0.46em 100% repeat-x;
-  opacity: 0.9;
-  filter: drop-shadow(0 0 1px rgba(18, 25, 51, 0.95)) drop-shadow(0 1px 2px rgba(18, 25, 51, 0.6));
-}
-
-/* Points ride on the same line, a step under the label: never a tiny line crushed beneath it. */
-.gs-call-pts {
-  display: inline-flex;
-  align-items: baseline;
-  gap: 0.36em;
-  color: rgba(245, 243, 255, 0.96);
-  font-size: clamp(16px, calc(var(--u) * 1.12), 21px);
-}
-
-.gs-call.is-big .gs-call-label {
-  font-size: clamp(21px, calc(var(--u) * 1.5), 29px);
-}
-
-.gs-call.is-big .gs-call-pts {
-  font-size: clamp(18px, calc(var(--u) * 1.3), 25px);
-}
-
-/* A lost combo sits on a solid ink pill with off-white words, and only the number in vermillion
-   (5.2:1 on the ink), so it reads at full strength over an aurora or white snow alike. The pill keeps
-   to the slot's one line. */
-.gs-call.is-lost {
-  align-items: center;
-  padding: 2px 0.8em 3px;
-  border-radius: var(--r-pill);
-  background: var(--panel-solid);
-  box-shadow: inset 0 0 0 1.5px rgba(255, 77, 46, 0.5), 0 6px 16px -6px rgba(5, 9, 30, 0.8);
-  color: var(--text);
-  text-shadow: none;
-}
-
-.gs-call.is-lost .gs-call-label,
-.gs-call.is-lost .gs-call-pts {
-  font-size: clamp(18px, calc(var(--u) * 1.3), 24px);
-}
-
-.gs-call.is-lost .gs-call-pts {
-  color: var(--signal);
-}
-
-/* Your own best (Best combo pace, New ground, New best): gold-white, a big line's size. */
-.gs-call.is-best {
-  color: var(--you);
-}
-
-.gs-call.is-best .gs-call-label {
-  font-size: clamp(21px, calc(var(--u) * 1.5), 29px);
-}
-
-/* A race word on the side line, or any long line (is-fit: "BEAT SPARKLECEDAR'S 1,240 M"), keeps a
-   16 px gutter on a phone: a long one ("1 MORE GHOST OPENS FROSTFANG GLACIER", 393 px at 17 px)
-   shrinks to fit instead of running off both edges at 360 to 390 px. --len is its letter count (Fx);
-   0.68 em is a wide estimate of one heavy capital. */
-.gs-call.is-fit .gs-call-label {
-  font-size: min(clamp(17px, calc(var(--u) * 1.22), 23px), calc((100vw - 32px) / (var(--len, 1) * 0.68)));
-}
-
-/* Round 8: a charm gate's offers line (Fx.gate) wraps to two balanced lines on a phone; on a desktop it is one. */
-.gs-call.is-gate .gs-call-label {
-  white-space: normal;
-  text-align: center;
-  max-width: calc(100vw - 32px);
-  text-wrap: balance;
-  /* One line where it fits at up to 20 px (0.62 em a letter); else two balanced lines, never under 11 px. */
-  font-size: min(20px, max(calc((100vw - 32px) / (var(--len, 1) * 0.62)), min(13px, max(11px, calc((100vw - 32px) / (var(--len, 1) * 0.31))))));
-}
-
-.gs-call.is-fit.is-lost .gs-call-label {
-  font-size: min(clamp(18px, calc(var(--u) * 1.3), 24px), calc((100vw - 32px) / (var(--len, 1) * 0.68)));
-}
-
-.gs-call.is-fit:is(.is-big, .is-best) .gs-call-label {
-  font-size: min(clamp(21px, calc(var(--u) * 1.5), 29px), calc((100vw - 32px) / (var(--len, 1) * 0.68)));
-}
-
-.gs-call.is-best .gs-call-pts {
-  color: var(--you);
-  font-size: clamp(18px, calc(var(--u) * 1.3), 25px);
-}
-
-/* 'In the flow', the run's momentum reward: its own line in vermillion (the player's colour, and
-   flow's), 1.2x a trick line's size, with a short underline sweeping in under the words (static under
-   reduced motion). */
-.gs-call.is-flow {
-  color: var(--signal);
-}
-
-.gs-call.is-flow .gs-call-label {
-  font-size: clamp(25px, calc(var(--u) * 1.8), 35px);
-  line-height: 1;
-}
-
-.gs-call.is-flow .gs-call-t::after {
-  content: '';
-  position: absolute;
-  right: 0.04em;
-  bottom: -0.12em;
-  left: 0.04em;
-  height: 0.11em;
-  border-radius: var(--r-pill);
-  background: var(--signal);
-  box-shadow: 0 0 0 1.5px rgba(18, 25, 51, 0.8);
-  transform-origin: left center;
-  animation: gs-sweep 360ms var(--out) 90ms both;
-}
-
-/* The perfect-landing stamp: one hero line placed by Fx beside the rider (left, top, width and
-   --hero-f, once per landing), off the sky where the low sun sits. "PERFECT LANDING" is white-gold,
-   white at the top of each letter to #FFE08A at the foot (never the marigold of gifts), tilted like a
-   stamp, inside a heavy ink-navy stroke and a hard drop shadow, so it holds its contrast on a pink
-   sky, white trees or the sun's glow. Its points and the landing's tricks share one small sub-line. */
-.gs-hero {
-  position: absolute;
-  display: grid;
-  justify-items: center;
-  font-size: var(--hero-f, 32px);
-  transform: translateX(-50%);
-  white-space: nowrap;
-  pointer-events: none;
-}
-
-.gs-hero-in {
-  position: relative;
-  display: grid;
-  justify-items: center;
-  gap: 0.1em;
-  max-width: 100%;
-  color: var(--you);
-  font-style: italic;
-  font-weight: 900;
-  line-height: 1;
-  text-shadow: var(--halo);
-  rotate: -4deg;
-}
-
-/* The stroke scales with the type (about 3 px at 40 px): eight ink offsets, then a hard ink drop and
-   a soft dark glow. The gradient face (::after) paints on top of it. */
-.gs-hero-t {
-  --o: 0.075em;
-  --d: 0.053em;
-  position: relative;
-  padding: 0 0.06em;
-  letter-spacing: 0.02em;
-  text-transform: uppercase;
-  text-shadow:
-    var(--o) 0 0 var(--ink),
-    calc(var(--o) * -1) 0 0 var(--ink),
-    0 var(--o) 0 var(--ink),
-    0 calc(var(--o) * -1) 0 var(--ink),
-    var(--d) var(--d) 0 var(--ink),
-    calc(var(--d) * -1) var(--d) 0 var(--ink),
-    var(--d) calc(var(--d) * -1) 0 var(--ink),
-    calc(var(--d) * -1) calc(var(--d) * -1) 0 var(--ink),
-    0.02em 0.14em 0 var(--ink),
-    0 0.12em 0.35em rgba(5, 9, 30, 0.6);
-}
-
-.gs-hero-t::after {
-  content: attr(data-t);
-  position: absolute;
-  inset: 0;
-  padding: inherit;
-  background: linear-gradient(180deg, #fff 24%, #ffe08a 84%);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-  -webkit-text-fill-color: transparent;
-  text-shadow: none;
-}
-
-/* The sub-line: every number with its label, "PERFECT +490 · BACKFLIP +600". Three or more parts
-   break after the landing's own points (Fx puts the break in), and it never runs wider than the stamp. */
-.gs-hero-sub {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  justify-content: center;
-  gap: 0.08em 0.42em;
-  max-width: 100%;
-  font-size: max(16px, 0.6em);
-  line-height: 1.15;
-  white-space: normal;
-}
-
-.gs-hero-sub:empty {
-  display: none;
-}
-
-.gs-hero-part {
-  display: inline-flex;
-  align-items: baseline;
-  gap: 0.32em;
-  white-space: nowrap;
-}
-
-/* Labels a step smaller, off-white, so the stamp keeps one headline; numbers in pale gold-white. */
-.gs-hero-lbl {
-  color: var(--text);
-  font-size: 0.8em;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-}
-
-.gs-hero-pts {
-  color: #fff4cf;
-}
-
-.gs-hero-sep {
-  color: rgba(245, 243, 255, 0.62);
-  font-size: 0.8em;
-}
-
-.gs-hero-br {
-  flex-basis: 100%;
-  height: 0;
-}
-
-.gs-burst {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  z-index: -1;
-  /* Kept small and faint: the hero stamp should read, not flare over the scene. */
-  width: 3.6em;
-  height: 3.6em;
-  margin: -1.8em 0 0 -1.8em;
-  color: var(--you);
-  pointer-events: none;
-  animation: gs-burst 600ms var(--out) both;
-}
-
-.gs-burst svg {
-  display: block;
-  width: 100%;
-  height: 100%;
-}
-
-/* A stomp streak's burst opens wider with each stomp. */
-.gs-hero[data-streak='2'] .gs-burst {
-  scale: 1.12;
-}
-
-.gs-hero[data-streak='3'] .gs-burst {
-  scale: 1.24;
-}
-
-.gs-hero[data-streak='4'] .gs-burst,
-.gs-hero[data-streak='5'] .gs-burst {
-  scale: 1.36;
-}
-
-/* The cash-in. The figure is the combo total's type at a bigger size, with the ink halo; a tier-1 to 3
-   bank shows its origin with the "x4" chip hanging beside it (the multiplier pill's look), and rolls
-   up to the product. The fx layer takes the HUD's type unit so the sizes match the meter. */
+/* The fx layer takes the HUD's type unit (it is empty since round 10: the callout line is the HUD's). */
 .gs-fx {
   --u: clamp(14px, calc(8px + 0.9vmin), 18px);
 }
@@ -2833,137 +2370,6 @@
   .gs-fx {
     --u: clamp(14px, calc(7.5px + 1.25vh), 22px);
   }
-}
-
-/* A cash-in under a banner stands where the combo stepped down to: the finish banks your last combo on
-   the very frame its banner goes up. */
-.gs-band-on .gs-bank {
-  translate: 0 max(0px, calc(var(--band-h, 0px) - max(36px, calc(var(--u, 16px) * 2.5))));
-}
-
-.gs-bank {
-  position: absolute;
-  top: 0;
-  left: 0;
-  display: grid;
-  /* Centred on its anchor even when reduced motion drops the animated transform. */
-  transform: translate(-50%, -50%);
-  justify-items: center;
-  gap: 0.1em;
-  font-style: italic;
-  font-weight: 900;
-  white-space: nowrap;
-  pointer-events: none;
-}
-
-.gs-bank-fig {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-}
-
-.gs-bank-tick {
-  display: inline-block;
-}
-
-.gs-bank-num {
-  display: inline-block;
-  padding: 0 0.06em;
-  font-size: clamp(30px, calc(var(--u) * 2.4), 46px);
-  line-height: 1.05;
-  text-shadow: var(--halo);
-}
-
-.gs-bank-x {
-  position: absolute;
-  top: 50%;
-  left: 100%;
-  display: inline-flex;
-  align-items: center;
-  height: 1.24em;
-  margin: -0.62em 0 0 0.28em;
-  padding: 0 0.42em 0 0.36em;
-  border-radius: var(--r-pill);
-  background: var(--text);
-  color: var(--ink);
-  font-size: clamp(20px, calc(var(--u) * 1.5), 30px);
-  letter-spacing: -0.01em;
-  line-height: 1;
-  box-shadow: 0 0 0 1.5px rgba(18, 25, 51, 0.85), 0 4px 14px -6px rgba(5, 9, 30, 0.6);
-}
-
-/* Tier 3's header over the figure: "NEW BEST COMBO" in gold-white (your best), else "MASSIVE". */
-.gs-bank-head {
-  color: var(--text);
-  font-size: clamp(14px, calc(var(--u) * 0.92), 19px);
-  font-weight: 900;
-  letter-spacing: 0.14em;
-  line-height: 1.1;
-  text-shadow: var(--halo);
-  text-transform: uppercase;
-}
-
-.gs-bank-head.is-best {
-  color: var(--you);
-}
-
-/* Sparks: soft round off-white motes with an ink edge (never marigold, never four-point stars). */
-.gs-spark {
-  position: absolute;
-  top: 0;
-  left: 0;
-  border-radius: 50%;
-  background: var(--text);
-  box-shadow: 0 0 0 1px rgba(18, 25, 51, 0.55), 0 0 6px rgba(245, 243, 255, 0.55);
-  opacity: 0;
-  pointer-events: none;
-}
-
-/* A lost combo's figure: it punches, greys (a second copy snaps in over it) and a crack runs through it
-   as it tilts and falls under the COMBO LOST line. Fx sets its size to the cash-in figure's (this one
-   is the fallback). */
-.gs-crack {
-  position: absolute;
-  top: 0;
-  left: 0;
-  display: grid;
-  transform: translate(-50%, -50%);
-  font-size: clamp(26px, calc(var(--u) * 2.1), 40px);
-  font-style: italic;
-  font-weight: 900;
-  line-height: 1.05;
-  white-space: nowrap;
-  pointer-events: none;
-  transform-origin: 40% 60%;
-}
-
-.gs-crack > * {
-  grid-area: 1 / 1;
-}
-
-.gs-crack-n,
-.gs-crack-g {
-  padding: 0 0.08em;
-  text-shadow: var(--halo);
-}
-
-.gs-crack-g {
-  color: #8d94b4;
-  opacity: 0;
-}
-
-.gs-crack-line {
-  position: relative;
-  inset: 0;
-  opacity: 0;
-}
-
-.gs-crack-line svg {
-  position: absolute;
-  inset: 8% -4%;
-  width: 108%;
-  height: 84%;
-  overflow: visible;
 }
 
 /* ----------------------------------------------------------------- Notices */
@@ -3021,516 +2427,6 @@
   z-index: -1;
 }
 
-.gs-toast {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  max-width: min(560px, calc(100vw - var(--sl) - var(--sr)));
-  min-height: 36px;
-  padding: 6px 16px 6px 12px;
-  font-size: 0.92em;
-  font-weight: 800;
-}
-
-.gs-toast .gs-i {
-  width: 1.3em;
-  height: 1.3em;
-}
-
-.gs-toast-txt {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-/* When space runs out the secondary line gives way first: it shrinks far faster than the main text. */
-.gs-toast-sub {
-  flex: 0 100 auto;
-  min-width: 0;
-  overflow: hidden;
-  color: var(--dim);
-  font-weight: 650;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.gs-toast.t-info {
-  padding-left: 16px;
-}
-
-.t-ghost .gs-i {
-  color: var(--ghost);
-}
-
-.t-grudge .gs-i {
-  color: var(--grudge);
-}
-
-.t-gift .gs-i,
-.t-gift .gs-toast-sub {
-  color: var(--gift);
-}
-
-.t-warn .gs-i {
-  color: var(--alarm);
-}
-
-.t-ghost {
-  box-shadow: inset 0 0 0 1px rgba(143, 243, 228, 0.35), var(--shadow);
-}
-
-.t-grudge {
-  box-shadow: inset 0 0 0 1px rgba(255, 90, 122, 0.45), var(--shadow);
-}
-
-.t-warn {
-  box-shadow: inset 0 0 0 1px rgba(255, 56, 72, 0.5), var(--shadow);
-}
-
-/* A mission done mid-run: the flag and the reward in marigold (a finished mission turns marigold). */
-.t-mission .gs-i,
-.t-mission .gs-toast-sub {
-  color: var(--gift);
-}
-
-/* A reward never gives way: "+30 gifts" keeps its number and its label (the line before it shortens
-   instead). */
-.t-mission .gs-toast-sub,
-.t-gift .gs-toast-sub {
-  flex: none;
-}
-
-.t-mission {
-  box-shadow: inset 0 0 0 1px rgba(255, 211, 77, 0.4), var(--shadow);
-}
-
-/* Unlock and plain finale pills. An unlocked mountain's snowflake sits on a disc of its own sky. */
-.gs-toast.t-finale,
-.gs-toast.t-unlock {
-  padding-left: 7px;
-}
-
-.t-unlock {
-  box-shadow: inset 0 0 0 1px rgba(245, 243, 255, 0.34), var(--shadow);
-}
-
-.gs-toast-sky {
-  display: grid;
-  flex: none;
-  place-items: center;
-  width: 2em;
-  height: 2em;
-  border-radius: var(--r-pill);
-  box-shadow: inset 0 0 0 1.5px rgba(245, 243, 255, 0.5);
-  color: #fff;
-}
-
-.gs-toast-sky .gs-i {
-  width: 1.2em;
-  height: 1.2em;
-  filter: drop-shadow(0 1px 1px rgba(18, 25, 51, 0.7));
-}
-
-/* An event's finale: the round it ends on, in the event's role colour (the hazards ice blue, the Gift
-   Storm marigold, the Spirit Train mint). An 18 px card like the telegraph, the glyph on its disc, the
-   line as the headline and the payoff beside it past a hairline. */
-.gs-fin {
-  --e: #6fc3ff;
-  --e-a: rgba(111, 195, 255, 0.6);
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  gap: 12px;
-  max-width: calc(100vw - var(--sl) - var(--sr));
-  min-height: 52px;
-  padding: 7px 22px 7px 8px;
-  border-radius: var(--r-card);
-  background: var(--panel-solid);
-  box-shadow: inset 0 0 0 1.5px var(--e-a), 0 0 22px -6px var(--e-a), var(--shadow);
-}
-
-.gs-fin.e-giftstorm {
-  --e: var(--gift);
-  --e-a: rgba(255, 211, 77, 0.6);
-}
-
-.gs-fin.e-ghosttrain {
-  --e: var(--ghost);
-  --e-a: rgba(143, 243, 228, 0.6);
-}
-
-.gs-fin-ico {
-  display: grid;
-  flex: none;
-  place-items: center;
-  width: 40px;
-  height: 40px;
-  border-radius: var(--r-pill);
-  background: var(--e);
-  color: var(--ink);
-}
-
-/* The hazards keep their cold voice: an ink disc with a light glyph and an ice ring. */
-.gs-fin:is(.e-avalanche, .e-yeti, .e-none) .gs-fin-ico {
-  background: #04060f;
-  box-shadow: inset 0 0 0 2px rgba(150, 214, 255, 0.8);
-  color: #eef7ff;
-}
-
-.gs-fin-ico .gs-i {
-  width: 1.45em;
-  height: 1.45em;
-}
-
-.gs-fin-t {
-  min-width: 0;
-  overflow: hidden;
-  font-size: clamp(18px, calc(var(--u) * 1.3), 26px);
-  font-style: italic;
-  font-weight: 900;
-  letter-spacing: 0.01em;
-  line-height: 1.1;
-  text-overflow: ellipsis;
-  text-transform: uppercase;
-  white-space: nowrap;
-}
-
-.gs-fin-pay {
-  display: inline-flex;
-  flex: none;
-  align-items: baseline;
-  gap: 0.28em;
-  padding: 4px 0 4px 14px;
-  box-shadow: inset 1px 0 0 var(--hair-2);
-  font-style: italic;
-  font-weight: 900;
-  line-height: 1.1;
-  white-space: nowrap;
-}
-
-.gs-fin-pay-pre {
-  color: var(--dim);
-  font-size: max(12px, 0.86em);
-  font-weight: 800;
-}
-
-.gs-fin-pay-n {
-  font-size: clamp(18px, calc(var(--u) * 1.3), 26px);
-}
-
-.gs-fin-pay-w {
-  font-size: max(12px, 0.9em);
-  font-weight: 850;
-}
-
-.gs-fin-pay.is-gift {
-  color: var(--gift);
-}
-
-.gs-fin-pay.is-gift .gs-i {
-  align-self: center;
-  width: 1.4em;
-  height: 1.4em;
-}
-
-/* A stage line: the stage and the clock, then its splits in their own colours (a number and a word:
-   the race-gap grammar). Two rows at most, so the card stands no taller than a finale. */
-.gs-line {
-  display: inline-grid;
-  grid-template-columns: minmax(0, 1fr);
-  justify-items: center;
-  gap: 1px;
-  max-width: calc(100vw - var(--sl) - var(--sr));
-  padding: 6px 18px 7px;
-  border-radius: var(--r-card);
-  background: var(--panel-solid);
-  box-shadow: inset 0 0 0 1px var(--hair-2), var(--shadow);
-}
-
-.gs-line-top {
-  display: inline-flex;
-  align-items: baseline;
-  gap: 10px;
-}
-
-.gs-line-k {
-  font-size: 0.86em;
-  font-style: italic;
-  font-weight: 900;
-  letter-spacing: 0.03em;
-  text-transform: uppercase;
-}
-
-.gs-line-t {
-  font-size: clamp(18px, calc(var(--u) * 1.3), 26px);
-  font-style: italic;
-  font-weight: 900;
-  line-height: 1.1;
-}
-
-.gs-line-gaps {
-  display: flex;
-  justify-content: center;
-  gap: 0 12px;
-  min-width: 0;
-  max-width: 100%;
-}
-
-.gs-line-gap {
-  min-width: 0;
-  overflow: hidden;
-  color: var(--k);
-  font-size: max(11px, 0.84em);
-  font-weight: 850;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-/* The finish: the band's biggest card, in gold-white (first place's and your best's colour). */
-.gs-done {
-  --e: var(--you);
-  --e-a: rgba(255, 224, 138, 0.6);
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  gap: 12px;
-  max-width: calc(100vw - var(--sl) - var(--sr));
-  min-height: 60px;
-  padding: 8px 22px 8px 10px;
-  border-radius: var(--r-card);
-  background: var(--panel-solid);
-  box-shadow: inset 0 0 0 1.5px var(--e-a), 0 0 22px -6px var(--e-a), var(--shadow);
-}
-
-.gs-done-ico {
-  flex: none;
-  width: 42px;
-  height: 42px;
-  padding: 9px;
-  border-radius: var(--r-pill);
-  background: var(--e);
-  color: var(--ink);
-}
-
-.gs-done-k {
-  color: var(--e);
-  font-size: 0.92em;
-  font-style: italic;
-  font-weight: 900;
-  letter-spacing: 0.03em;
-  text-transform: uppercase;
-}
-
-.gs-done-t {
-  padding-right: 0.06em;
-  font-size: clamp(28px, calc(var(--u) * 2.1), 44px);
-  font-style: italic;
-  font-weight: 900;
-  letter-spacing: -0.02em;
-  line-height: 1.05;
-}
-
-.gs-done-place {
-  font-size: clamp(16px, calc(var(--u) * 1.15), 24px);
-  font-style: italic;
-  font-weight: 900;
-}
-
-.gs-done-place.is-first {
-  color: var(--you);
-}
-
-.gs-done-of {
-  color: var(--dim);
-  font-size: 0.72em;
-  font-weight: 800;
-}
-
-.gs-fin-ring {
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  box-shadow: 0 0 0 2px var(--e), 0 0 22px 2px var(--e-a);
-  opacity: 0;
-  pointer-events: none;
-}
-
-/* A nemesis settled: how many runs it took, a quiet line under the name. */
-.gs-pass-note {
-  color: rgba(245, 243, 255, 0.78);
-  font-size: max(11px, 0.78em);
-  font-weight: 800;
-  letter-spacing: 0.02em;
-}
-
-/* "Beat Mila after 3 runs": the words around the name are quiet, the name stays the headline. With
-   no room beside a long name (a phone), the run count wraps under it; the name gives way last. */
-.gs-pass-line {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  column-gap: 0.32em;
-  min-width: 0;
-}
-
-.gs-pass-line > .gs-pass-name {
-  flex: 0 1 auto;
-  min-width: 0;
-}
-
-.gs-pass-pre {
-  flex: none;
-  color: rgba(245, 243, 255, 0.86);
-  font-size: max(12px, 0.86em);
-  font-style: italic;
-  font-weight: 850;
-}
-
-.gs-pass-line > .gs-pass-note {
-  flex: none;
-  white-space: nowrap;
-}
-
-/* Bounded to the safe width: with the reward beside the name a long name ran the banner off a 360 px
-   phone. The name gives way first (an ellipsis); the badge and "+10 gifts" keep their size. */
-.gs-pass {
-  background: var(--panel-solid);
-  display: inline-flex;
-  align-items: center;
-  gap: 12px;
-  max-width: calc(100vw - var(--sl) - var(--sr));
-  min-height: 50px;
-  padding: 6px 24px 6px 10px;
-  box-shadow: inset 0 0 0 1px var(--k-a), var(--shadow);
-}
-
-.gs-pass-ico {
-  position: relative;
-  display: grid;
-  flex: none;
-  place-items: center;
-  width: 38px;
-  height: 38px;
-  overflow: hidden;
-  border-radius: var(--r-pill);
-  background: var(--k-b);
-  color: var(--k);
-}
-
-.gs-pass-ico > .gs-i {
-  width: 1.5em;
-  height: 1.5em;
-}
-
-.gs-pass-trail {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  margin: -0.75em 0 0 -0.75em;
-}
-
-.gs-pass-txt {
-  display: grid;
-  gap: 1px;
-  min-width: 0;
-}
-
-.gs-pass-k {
-  color: var(--k);
-  font-size: max(11px, 0.8em);
-  font-weight: 850;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-}
-
-.gs-pass-name {
-  max-width: 13em;
-  overflow: hidden;
-  font-size: clamp(19px, calc(var(--u) * 1.4), 27px);
-  font-style: italic;
-  font-weight: 900;
-  line-height: 1.1;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-/* The grudge settled celebration (the only pass that takes a banner): the kicker over the ghost's
-   name as the headline, and the gift reward beside them at the name's size, past a hairline. The
-   reward is the payoff of the grudge: as a small third line it was the least legible thing on it. */
-.gs-pass.k-grudge {
-  border-radius: var(--r-card);
-}
-
-.gs-pass-gift {
-  display: inline-flex;
-  align-items: baseline;
-  gap: 0.28em;
-  margin-left: 2px;
-  padding: 4px 0 4px 16px;
-  box-shadow: inset 1px 0 0 var(--hair-2);
-  color: var(--gift);
-  font-style: italic;
-  font-weight: 900;
-  line-height: 1.1;
-  white-space: nowrap;
-}
-
-.gs-pass-gift .gs-i {
-  align-self: center;
-  width: 1.45em;
-  height: 1.45em;
-  margin-right: 0.1em;
-}
-
-.gs-pass-gift-n {
-  font-size: clamp(19px, calc(var(--u) * 1.4), 27px);
-}
-
-.gs-pass-gift-w {
-  font-size: max(12px, 0.9em);
-  font-weight: 850;
-}
-
-.gs-warn {
-  position: relative;
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  max-width: calc(100vw - var(--sl) - var(--sr));
-  padding: 12px 26px 12px 12px;
-  border-radius: var(--r-card);
-  background: var(--panel-solid);
-  box-shadow: inset 0 0 0 1px var(--e-a), var(--shadow);
-}
-
-.gs-warn::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  box-shadow: inset 0 0 0 2px var(--e);
-  opacity: 0;
-  pointer-events: none;
-  animation: gs-pulse 440ms ease-in-out 6 alternate both;
-}
-
-.gs-warn-ico {
-  display: grid;
-  flex: none;
-  place-items: center;
-  width: 48px;
-  height: 48px;
-  border-radius: var(--r-pill);
-  background: var(--e);
-  color: var(--ink);
-}
-
-.gs-warn-ico .gs-i {
-  width: 1.6em;
-  height: 1.6em;
-}
-
 /* Hazard telegraphs (the avalanche, the yeti) and the reveal's "Watch for" chip speak in the
    avalanche unit's cold voice: an ice-blue edge and pulse, and the hazard as an ink-dark disc with a
    light glyph, like the meter's. Danger reads dark and hard, never warm: a red disc and edge read as
@@ -3538,22 +2434,6 @@
 .gs-notices :is(.e-avalanche, .e-yeti, .e-none) {
   --e: #6fc3ff;
   --e-a: rgba(111, 195, 255, 0.6);
-}
-
-.gs-warn:is(.e-avalanche, .e-yeti, .e-none) .gs-warn-ico {
-  background: #04060f;
-  box-shadow: inset 0 0 0 2px rgba(150, 214, 255, 0.8);
-  color: #eef7ff;
-}
-
-.gs-warn-txt {
-  font-size: clamp(20px, calc(var(--u) * 1.6), 32px);
-  font-style: italic;
-  font-weight: 900;
-  letter-spacing: 0.01em;
-  line-height: 1.05;
-  text-transform: uppercase;
-  text-wrap: balance;
 }
 
 /* Reveal card */
@@ -4792,114 +3672,14 @@
     max-width: none;
   }
 
-  /* Distance and the mood chip share one row under the score, so the left column stays short. */
-  .gs-hud-sub {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    margin-top: 5px;
-  }
-
-  .gs-hud-sub .gs-dist,
-  .gs-hud-sub .gs-mood,
-  .gs-hud-sub .gs-cd {
-    margin-top: 0;
-  }
-
-  /* Portrait stacking: distance (with "Best in 240 m" tucked under it), then the mood chip, then the
-     countdown, all in the one row under the score, so the block never reaches the race row. The
-     countdown keeps its glyph and one short word for its event ("Storm in 380 m"); the full name
-     steps out visually (screen readers keep it). */
-  .gs-hud-chips {
-    flex-wrap: nowrap;
-  }
-
-  /* The row never runs off a 390 px phone: with a four-digit distance, a long mood name and the
-     countdown's word ("Avalanche in 390 m"), the mood's name gives way (its glyph stays, and the
-     reveal named it), never the countdown. */
-  .gs-hud-tl {
-    max-width: calc(100vw - var(--sl) - var(--sr));
-  }
-
-  .gs-hud-sub,
-  .gs-hud-chips {
-    min-width: 0;
-    max-width: 100%;
-  }
-
-  .gs-hud-chips .gs-mood {
-    flex: 0 1 auto;
-    min-width: 0;
-  }
-
-  .gs-mood-name {
-    min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-
-  .gs-hud-chips .gs-cd {
-    flex: none;
-  }
-
-  /* The row holds the clock, the distance, the stage line and the chips. With a countdown in it, for
-     its 400 m, the distance and the stage's words step out and the clock and hairlines stay: what is
-     coming is the news, and "Avalanche in 380 m" ran 49 px off a 360 px phone beside them. */
-  .gs-hud-sub:has(.gs-cd.is-on) .gs-leg-t,
-  .gs-hud-sub:has(.gs-cd.is-on) .gs-hud-dist {
-    display: none;
-  }
-
-  .gs-leg {
-    flex: none;
-    margin-top: 0;
-    gap: 6px;
-  }
-
-  .gs-leg-seg {
-    width: 16px;
-  }
-
-  .gs-hud-run {
-    flex: none;
-    gap: 0.45em;
-  }
-
-  .gs-best-in {
-    margin-top: 0;
-    font-size: max(11px, 0.74em);
-    line-height: 1.05;
-  }
-
-  .gs-hud-dist:has(.gs-best-in.is-on) .gs-dist {
-    line-height: 1;
-  }
-
-  .gs-cd {
-    gap: 4px;
-    padding: 0 0.8em 0 0.5em;
-  }
-
-  .gs-cd-name {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
-  }
-
-  .gs-cd-tiny {
-    display: inline;
-  }
-
-  /* The whole top-centre stack (race row, combo, callouts, banner, reveal) sits in the top band, about
-     9 px clear of the score row (whose height follows the unit), and ends well above the horizon. A
-     portrait chase docks its banner one race row lower (the avalanche unit, above). */
-  .gs-hud-tc,
+  /* The card slot (and the reveal) steps down under the place and the time, as the HUD's top centre does (round 10,
+     hud.ts); a portrait chase docks it one race row lower (the avalanche unit, above). */
   .gs-notices {
-    top: calc(var(--st) + 4.6 * var(--u) + 14px);
+    top: calc(var(--st) + 5.4 * var(--u));
+  }
+
+  .gs-ui:has(.gs-hud.is-portrait :is(.gs-score, .gs-toline).is-on) > .gs-notices {
+    top: calc(var(--st) + 7.6 * var(--u));
   }
 
   /* On the title the wordmark holds the top centre: a toast (a stale challenge link, "Challenge link
@@ -4908,52 +3688,6 @@
   .gs-ui:has(> .gs-title:not([hidden])) > .gs-notices {
     top: calc(var(--title-dock, 150px) + 12px);
     z-index: 7;
-  }
-
-  /* A toast on a phone wraps to two lines rather than cutting itself off, and its reward never gives
-     way: "Mission done: Collect 20 gifts in one run" over two lines with "+25 gifts" whole beside it
-     (it read "Mission done: Collect 20 gifts in one r... +25 g..."). */
-  .gs-toast {
-    min-height: 40px;
-    padding-block: 5px;
-  }
-
-  .gs-toast-txt {
-    display: -webkit-box;
-    -webkit-box-orient: vertical;
-    -webkit-line-clamp: 2;
-    line-clamp: 2;
-    line-height: 1.18;
-    white-space: normal;
-    overflow-wrap: anywhere;
-    text-wrap: pretty;
-  }
-
-  .gs-toast-sub {
-    flex: none;
-    max-width: 42%;
-    line-height: 1.18;
-    white-space: normal;
-    text-align: right;
-    text-wrap: pretty;
-  }
-
-  /* A word sub ("Ride it from the title") may wrap; a reward ("+25 gifts") keeps to one line. */
-  .t-mission .gs-toast-sub,
-  .t-gift .gs-toast-sub {
-    max-width: none;
-    white-space: nowrap;
-  }
-
-  .gs-hud-bc {
-    bottom: calc(var(--sb) + 48px);
-    gap: 18px;
-  }
-
-  /* With touch, the bottom 22% belongs to the thumbs and the zone labels: the drift and slipstream
-     pills sit just above it (the avalanche unit hangs at the top, so they keep this spot in a chase). */
-  .gs-touch-mode .gs-hud-bc {
-    bottom: calc(22% + 14px);
   }
 
   .gs-hint {
@@ -5065,61 +3799,6 @@
   }
 }
 
-/* Narrow phones in portrait (360 to 420 px wide) */
-
-@media (max-aspect-ratio: 1/1) and (max-width: 420px) {
-
-  /* Drift and Slipstream pills must fit side by side inside the gutters. */
-  .gs-hud-bc {
-    gap: 8px;
-  }
-
-  .gs-drift {
-    gap: 7px;
-    padding: 0 12px;
-  }
-
-  .gs-draft {
-    gap: 6px;
-    padding: 0 11px 0 8px;
-  }
-
-  .gs-chev {
-    width: 12px;
-    margin-right: -4px;
-  }
-}
-
-/* A phone held upright has no room for a finale's line and its payoff side by side ("CAUGHT 48 OF 48"
-   beside "Clean sweep: +10 gifts" cut the line to "CAUGH..."): the payoff steps under the line, past no
-   hairline, the glyph's disc beside both, and the line wraps (balanced) rather than ellipsizes. */
-@media (max-aspect-ratio: 1/1) and (max-width: 520px) {
-  .gs-fin {
-    display: inline-grid;
-    grid-template-columns: auto minmax(0, auto);
-    align-items: center;
-    column-gap: 12px;
-    row-gap: 1px;
-    padding: 7px 20px 7px 8px;
-  }
-
-  .gs-fin:has(.gs-fin-pay) .gs-fin-ico {
-    grid-row: span 2;
-  }
-
-  .gs-fin-t {
-    overflow: visible;
-    text-wrap: balance;
-    white-space: normal;
-  }
-
-  .gs-fin-pay {
-    justify-self: start;
-    padding: 0;
-    box-shadow: none;
-  }
-}
-
 /* Short landscape (CrazyGames iframe, phones held sideways) */
 
 @media (min-aspect-ratio: 1/1) and (max-height: 560px) {
@@ -5136,20 +3815,6 @@
     min-height: 54px;
   }
 
-  .gs-hud-bc {
-    bottom: calc(var(--sb) + 46px);
-  }
-
-  /* Short screens: the warn banner and the reveal card tighten so the stack stays above the rider. */
-  .gs-warn {
-    padding: 8px 22px 8px 8px;
-  }
-
-  .gs-warn-ico {
-    width: 40px;
-    height: 40px;
-  }
-
   .gs-reveal {
     gap: 5px;
     padding: 9px 18px 12px;
@@ -5157,16 +3822,6 @@
 
   .gs-reel {
     --reel-fs: clamp(30px, 8.6vh, 44px);
-  }
-
-  .gs-pass {
-    min-height: 44px;
-    padding: 4px 20px 4px 6px;
-  }
-
-  .gs-pass-ico {
-    width: 34px;
-    height: 34px;
   }
 
   .gs-hint {
@@ -5381,46 +4036,20 @@
 
   /* HUD loops stop; a static emphasis takes their place (the avalanche unit's ring and the wall's
      front keep the band's glow, which still climbs as the gap closes). */
-  .gs-combo.is-low .gs-combo-bar,
-  .gs-draft.is-full::after,
   .gs-danger.is-urgent,
-  .gs-danger.is-urgent::after,
-  .gs-danger.is-urgent .gs-danger-you,
-  .gs-danger.is-urgent .gs-danger-you::after,
-  .gs-hud.is-chased .gs-av-mirror::before,
-  .gs-hud.is-chased .gs-danger-wall::after,
-  .gs-zone-edge {
+.gs-danger.is-urgent::after,
+.gs-danger.is-urgent .gs-danger-you,
+.gs-danger.is-urgent .gs-danger-you::after,
+.gs-hud.is-chased .gs-av-mirror::before,
+.gs-hud.is-chased .gs-danger-wall::after,
+.gs-zone-edge {
     animation: none;
   }
 
-  .gs-combo.is-low .gs-combo-bar {
-    background: var(--amber);
-  }
-
-  /* The fuse keeps its amber (the stake figure and the timer's fill), without the throb on the figure
-     or the multiplier chip; the duel ring stays lit instead of beating; the flow line's underline is
-     drawn, not swept in. */
-  .gs-stake .gs-stake-n,
-  .gs-combo .gs-combo-mult,
-  .gs-next.is-duel::after,
-  .gs-call.is-flow .gs-call-t::after {
-    animation: none !important;
-  }
-
-  .gs-next.is-duel::after {
-    opacity: 0.8;
-  }
-
   .gs-danger.is-urgent::after,
-  .gs-danger.is-urgent .gs-danger-you::after,
-  .gs-draft.is-full::after,
-  .gs-hud.is-chased .gs-av-mirror::before,
-  .gs-warn::after {
+.gs-danger.is-urgent .gs-danger-you::after,
+.gs-hud.is-chased .gs-av-mirror::before {
     opacity: 1;
-  }
-
-  .gs-warn::after {
-    animation: none;
   }
 
   @keyframes gs-rise {
@@ -5535,26 +4164,6 @@
   }
 }
 
-.gs-lan-key {
-  min-width: 20px;
-  height: 20px;
-  padding: 0 4px;
-  border-radius: 5px;
-  background: rgba(245, 243, 255, 0.14);
-  color: var(--txt, #f5f3ff);
-  font-size: 0.72em;
-  font-weight: 900;
-  line-height: 20px;
-  text-align: center;
-  opacity: 0.5;
-}
-
-.gs-lantern.is-ready .gs-lan-key {
-  background: #ffd34d;
-  color: #121933;
-  opacity: 1;
-}
-
 .gs-lantern.is-ready {
   box-shadow: 0 0 0 2px rgba(255, 211, 77, 0.55), 0 0 18px rgba(255, 211, 77, 0.35);
 }
@@ -5659,71 +4268,10 @@
   }
 }
 
-/* Touch: the lantern is the spirit button, round and big by the right thumb, above the zone labels. */
-.gs-touch-mode .gs-lantern {
-  position: fixed;
-  right: calc(var(--sr) + 6px);
-  bottom: calc(22% + 92px);
-  width: 78px;
-  height: 78px;
-  padding: 0;
-  border-radius: 50%;
-  justify-content: center;
-}
-
-.gs-touch-mode .gs-lantern .gs-lan-key {
-  display: none;
-}
-
 @media (prefers-reduced-motion: reduce) {
   .gs-lan-fill {
     will-change: auto;
   }
-}
-
-/* A marquee moment's title card (round 5): the set piece's name, larger and wider-set than a stage line,
-   over the line to play in the lantern's marigold; on the way out the line becomes the score. */
-.gs-mq {
-  display: inline-grid;
-  justify-items: center;
-  gap: 2px;
-  max-width: calc(100vw - var(--sl) - var(--sr));
-  padding: 8px 22px 9px;
-  border-radius: var(--r-card);
-  background: var(--panel-solid);
-  box-shadow: inset 0 0 0 1px rgba(255, 211, 77, 0.45), var(--shadow);
-}
-
-.gs-mq-k {
-  font-size: clamp(19px, calc(var(--u) * 1.45), 30px);
-  font-style: italic;
-  font-weight: 900;
-  letter-spacing: 0.06em;
-  line-height: 1.05;
-  text-transform: uppercase;
-}
-
-.gs-mq-l {
-  color: var(--gift);
-  font-size: 0.84em;
-  font-weight: 800;
-  text-wrap: balance;
-}
-
-.gs-mq.is-out .gs-mq-k {
-  font-size: clamp(15px, calc(var(--u) * 1.05), 22px);
-}
-
-.gs-mq.is-clean {
-  box-shadow: inset 0 0 0 2px #ffd34d, 0 0 18px rgba(255, 211, 77, 0.35), var(--shadow);
-}
-
-/* While its verb plays the card is the set piece's chip: the name steps down a size and the count under it
-   reads in the HUD's off-white with tabular figures, so "Gate 3 of 6" never jitters as it counts. */
-.gs-mq.is-live {
-  padding: 6px 18px 7px;
-  /* The card closing down to its chip is one settle, not a snap. */
-  animation: gs-mq-live 260ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
 }
 
 @keyframes gs-mq-live {
@@ -5735,95 +4283,6 @@
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .gs-mq.is-live {
-    animation: none;
-  }
-}
-
-.gs-mq.is-live .gs-mq-k,
-.gs-mq.is-won .gs-mq-k,
-.gs-mq.is-lost .gs-mq-k {
-  font-size: clamp(14px, calc(var(--u) * 0.95), 20px);
-  letter-spacing: 0.1em;
-  opacity: 0.86;
-}
-
-.gs-mq.is-live .gs-mq-l {
-  color: var(--text);
-  font-size: clamp(17px, calc(var(--u) * 1.2), 26px);
-  font-style: italic;
-  font-weight: 900;
-  font-variant-numeric: tabular-nums;
-}
-
-/* Won: the lantern's marigold, rimmed and glowing (a whole lantern lit). Lost: said plainly, no colour. */
-.gs-mq.is-won {
-  box-shadow: inset 0 0 0 2px #ffd34d, 0 0 22px rgba(255, 211, 77, 0.45), var(--shadow);
-}
-
-.gs-mq.is-won .gs-mq-l {
-  color: var(--gift);
-  font-size: clamp(17px, calc(var(--u) * 1.2), 26px);
-  font-style: italic;
-  font-weight: 900;
-}
-
-.gs-mq.is-lost .gs-mq-l {
-  color: var(--text);
-  opacity: 0.8;
-}
-
-/* A legend's card (round 7): about one run in ten has a legend, and this is the one time it is named. Ink,
-   like every card, and none of the roles' colours: the lantern's marigold, the ghosts' mint and the rider's
-   vermillion are spoken for, so a legend is moonlight, the HUD's own off-white with a cool rim. Its one
-   gesture is the hairline under the name, which draws out from the middle as the card arrives. */
-.gs-legend {
-  display: inline-grid;
-  justify-items: center;
-  gap: 3px;
-  max-width: calc(100vw - var(--sl) - var(--sr));
-  padding: 10px 30px 12px;
-  border-radius: var(--r-card);
-  background: var(--panel-solid);
-  box-shadow: inset 0 0 0 1.5px rgba(205, 220, 255, 0.55), 0 0 26px rgba(170, 195, 255, 0.28), var(--shadow);
-}
-
-.gs-legend-k {
-  color: rgba(205, 220, 255, 0.86);
-  font-size: max(11px, 0.72em);
-  font-weight: 800;
-  letter-spacing: 0.22em;
-  text-transform: uppercase;
-}
-
-.gs-legend-n {
-  padding: 0 0.1em 0.04em;
-  font-size: clamp(22px, calc(var(--u) * 1.8), 38px);
-  font-style: italic;
-  font-weight: 900;
-  letter-spacing: 0.04em;
-  line-height: 1.12;
-  text-transform: uppercase;
-  text-wrap: balance;
-}
-
-.gs-legend-rule {
-  width: 100%;
-  height: 2px;
-  margin: 2px 0 3px;
-  border-radius: var(--r-pill);
-  background: rgba(205, 220, 255, 0.8);
-  animation: gs-legend-rule 900ms cubic-bezier(0.2, 0.8, 0.2, 1) 120ms both;
-}
-
-.gs-legend-l {
-  color: var(--dim);
-  font-size: max(12px, 0.86em);
-  font-weight: 800;
-  text-wrap: balance;
-}
-
 @keyframes gs-legend-rule {
   from {
     transform: scaleX(0);
@@ -5831,28 +4290,6 @@
   to {
     transform: scaleX(1);
   }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .gs-legend-rule {
-    animation: none;
-  }
-}
-
-/* A set piece holds the top centre on a phone: the stake and the minor callout line wait under its chip,
-   so its card, the combo and a callout never stack (DECISIONS 240). */
-@media (max-aspect-ratio: 1/1) {
-  .gs-moment-on .gs-stake,
-  .gs-moment-on .gs-callouts {
-    opacity: 0;
-    visibility: hidden;
-  }
-}
-
-/* A cash-in owns the second tier while it holds over the combo row: its figure reaches down over the
-   callout line, so the line waits until the figure flies into the score. */
-.gs-combo.is-banking ~ .gs-callouts {
-  opacity: 0;
 }
 
 /* The garage (round 6): a row of tab pills over the shop, then the open shelf. Every shelf is the sled

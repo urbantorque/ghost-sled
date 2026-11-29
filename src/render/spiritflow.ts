@@ -66,6 +66,9 @@ export const SPARK_RATE: Record<Tier, number> = { low: 0, medium: 22, high: 44, 
 export const FLAME_MAX: Record<Tier, number> = { low: 48, medium: 80, high: 120, ultra: 120 };
 export const FLAME_RATE: Record<Tier, number> = { low: 110, medium: 150, high: 210, ultra: 210 };
 
+/** How far over the scarf's knot (the rider's shoulder line) a tongue may climb before its soft ceiling (m). */
+export const FLAME_TOP = 0.1;
+
 /** How long a tongue of the flame lives (seconds): a lick at level 2, the tallest flame at full flow. */
 export function trailLife(look: FlowLook): number {
   return 0.16 + 0.12 * look.trail + 0.06 * look.top;
@@ -578,7 +581,11 @@ export class SpiritFlow {
       const v = k + 1;
       const at = o.scarfAt(this.fu[k], tmpB);
       pa[v * 3] = this.fp[k * 3] + at.x;
-      pa[v * 3 + 1] = this.fp[k * 3 + 1] + at.y;
+      // (Round 10, the hud lane: a tongue climbs no higher than a hand over the scarf's knot, the rider's shoulder
+      // line, in a soft ceiling, so the flame never stands over the road ahead.)
+      const fy = this.fp[k * 3 + 1] + at.y;
+      const top = o.knot.y + FLAME_TOP;
+      pa[v * 3 + 1] = fy > top ? top + (fy - top) * 0.25 : fy;
       pa[v * 3 + 2] = this.fp[k * 3 + 2] + at.z;
       const t = this.fa[k] / this.fl[k];
       // Each tongue grows a moment, then narrows to nothing as it climbs; a flicker in its size (never under reduced motion).

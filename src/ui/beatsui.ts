@@ -2,45 +2,37 @@ import type { Beat, Say, StampPart } from '../game/beats';
 import { clock, splitGap } from '../game/standing';
 import { fmt, NBSP } from './fmt';
 import type { Fx } from './fx';
-import type { Hud } from './hud';
+import { callName, type Hud } from './hud';
 import type { Notices } from './notices';
 import { momentLine } from './momentcopy';
+import { tr } from './deck/hud';
 
 // The beat router: the overlay's half of the beats contract (src/game/beats.ts). The game hands the
 // UI every run-time named moment once per frame, in the order the director made them, and this turns
-// each one into its fx line, stamp, cash-in, race-row flash or banner. The list is the director's
-// reused array: nothing here keeps it.
+// each one into its callout line, card or HUD state. The list is the director's reused array: nothing
+// here keeps it.
 //
-// Where each beat lands:
-// - the callout slot (fx.pop): callouts, and the `say` of any beat that has no picture of its own
-//   (Whisker, Max drift, 1 km...); Streak broken, Best combo pace, New best and a friend beaten get
-//   their own words when the director sends none. 'In the flow' is its own line (fx.flowIn), never
-//   queued behind a trick nor under a stamp.
-// - the hero stamp (fx.stomp, fx.stamp): a stomp, its title and streak line leading the landing's
-//   tricks; a finale with stamp:true ("Yeti hop"). A crash, a lost combo, a broken streak, a
-//   sketchy landing or 'Flow broken' retires a stamp still up (fx.retireStamp), so the loss owns
-//   its beat.
-// - the cash-in (fx.cashIn) by tier, and the cracked figure of a lost combo (fx.lost).
-// - the flow state on the multiplier chip (hud.flowState): on at 'In the flow', grey and gone at a
-//   snuff, gone at once when the combo banks or is lost and at the crash (flow-in is per combo).
-// - the rival pill (hud): pass words and names, "passed you" (past your wreck, the place chip steps on
-//   the same frame), race news, duel results, the start-line call; the crown pulse when you take the
-//   lead; the stake line's pace punch; the score's New best flash.
-// - the banner band (notices), one at a time by priority: grudge settled or nemesis down, finales,
-//   mission and unlock pops, a stage line's split and the finish. From the crash to the results the
-//   band is the pack's: only a finale or an event warning still goes up.
-// - a wipeout the run survives is one short line, and nothing else: no crash, no results.
+// Where each beat lands (round 10, D2 and D3):
+// - the one callout line (fx.pop, fx.side), four words or fewer: callouts, and the `say` of any beat
+//   that has no picture of its own (Whisker, Max drift, 1 km...); passes and being passed ("You passed
+//   Old Wren"; the place's arrow and count say how many); race news; duel results ("You beat Mila");
+//   the lead; a perfect landing (fx.stomp); a finale with stamp:true ("Yeti hop +1,500"); a combo paid
+//   (fx.cashIn: "Combo +4,296", the score under the time for 2 s) or lost (fx.lost); a fall
+//   ("Wipeout", then "2 falls left"). A crash, a lost combo, a broken streak, a sketchy landing or
+//   'Flow broken' retires a perfect landing's line still up (fx.retireStamp), so the loss owns its
+//   beat. 'In the flow' is its own line from run 11 (fx.flowIn).
+// - the flow state on the multiplier chip (hud.flowState), from run 11.
+// - the race pill (hud): a race to a line of light keeps its rider on the pill, with how far it has to go.
+// - the one card slot (notices), one at a time by priority: a danger, a set piece (its card, its chip,
+//   its result), an event's finale, a legend and the finish; a race starting (a rider named at the
+//   start, a race to a line of light); a stage line's split. Missions, rewards and unlocks wait for
+//   the results. From the crash to the results the slot is the pack's: only a finale or an event's
+//   warning still goes up.
 // Muted passes show nothing at all.
 
 /** Beats that draw their own picture: a `say` on them would print the same moment twice. */
 const OWN_PICTURE = new Set<Beat['type']>(['charmGate', 'showdown', 'callout', 'stomp', 'bank', 'comboLost', 'pass', 'passedBy', 'lead', 'raceNews', 'duel', 'raceCall', 'grudgeSettled', 'finale', 'missionPop', 'unlockPop', 'streakBroken', 'bestComboPace', 'newBest', 'friendBeaten']);
 
-/**
- * The unlock tease ("1 more ghost opens Frostfang Glacier") only ever comes with the pass that made it
- * true, so it always waits behind that pass's flash: it may wait as long as a pass would (the hud's
- * PEND_MS), where other news goes stale after 1.3 s.
- */
-const TEASE_WAIT_MS = 2600;
 /** A duel lost and its "pulled away" news arrive together: the news is the same line, shown once. */
 const SAME_LINE_MS = 500;
 
@@ -53,16 +45,21 @@ function newsText(b: Extract<Beat, { type: 'raceNews' }>): string {
   return rest === '' || rest[0] === ' ' || rest[0] === "'" ? `Your best${rest}` : t;
 }
 
+/** A beat this many ticks before the latest seen is a new run's (2 s at the sim's 60 Hz; a frame's beats differ by a few). */
+const NEW_RUN_TICKS = 120;
+
 export class BeatRouter {
   /** The ghost whose duel was just lost, and when: its "pulled away" news is the same line. */
   private lostDuel = { id: -1, at: -1e9 };
-  /**
-   * The unlock tease still waiting or up ("1 more ghost opens Frostfang Glacier"). The next first pass
-   * of any ghost opens that mountain (jostles and wrecks count), so from then on it is not true.
-   */
-  private tease: string | null = null;
   /** The set piece being ridden (its card's name), and whether its verb's result has been shown. */
   private mq: { key: string; name: string; decided: boolean } | null = null;
+  /**
+   * The riders passed this run and not passed back (ids), so a start-line call never names a rider already behind you
+   * ("Catch Old Wren" with Old Wren 11 m back, after the start-line jostle). A run's ticks start again from 0: a beat
+   * well before the latest seen is a new run's, and the set starts again.
+   */
+  private behind = new Set<number>();
+  private tickSeen = -1;
 
   constructor(
     private readonly hud: Hud,
@@ -72,6 +69,10 @@ export class BeatRouter {
 
   handle(list: readonly Beat[]): void {
     for (const b of list) {
+      if (b.tick + NEW_RUN_TICKS < this.tickSeen) {
+        this.behind.clear();
+        this.tickSeen = b.tick;
+      } else this.tickSeen = Math.max(this.tickSeen, b.tick);
       switch (b.type) {
         case 'charmGate':
           // Round 8: the offers line may take two lines on a phone; the take is said as any callout is.
@@ -81,9 +82,7 @@ export class BeatRouter {
           }
           break;
         case 'showdown':
-          // Round 8: the rider's name is its own span, so on a phone it is the name that gives way to the edges
-          // (ellipsized), never the word "Showdown".
-          if (b.say) this.fx.pop(b.say.label, b.say.points, b.say.tone, b.ghost.kind === 'you' ? undefined : b.ghost.name);
+          this.showdown(b);
           break;
         case 'callout':
           // A sketchy landing is a loss of the landing: a PERFECT LANDING stamp still up retires first.
@@ -93,14 +92,17 @@ export class BeatRouter {
         case 'stomp':
           // The stamp heads its beat (decision 52): its title, its lead parts ("2 IN A ROW" or
           // "PERFECT +250"), then the tricks this landing already put in the slot.
-          this.fx.stomp(b.title, b.lead, b.streak);
+          // (A yeti hop is its own line, its title and its points.)
+          if (b.yetiHop) this.fx.stamp(b.title, b.lead);
+          else this.fx.stomp(b.title, b.lead, b.streak);
           break;
         case 'streakBroken':
-          // The loss owns its beat: the streak's stamp ("QUAD STOMP") retires before the line says so.
+          // The loss owns its beat: the streak's line retires before the line says so.
           this.fx.retireStamp();
-          this.say(b.say ?? { label: 'Streak broken', points: 0, tone: 'lost' });
+          this.say({ label: tr('hud.call.streakBroken'), points: 0, tone: 'lost' });
           break;
         case 'bank':
+          // "Combo +4,296" on the line; the score shows under the time for 2 s.
           this.fx.cashIn(b);
           // The combo is over: its flow goes with it (the next combo earns its own 'In the flow').
           this.hud.flowState('off');
@@ -132,21 +134,22 @@ export class BeatRouter {
           this.hud.flowState('off');
           break;
         case 'bestComboPace':
-          this.say(b.say ?? { label: 'Best combo pace', points: 0, tone: 'best' });
+          this.say({ label: tr('hud.call.paceBest'), points: 0, tone: 'best' });
           this.hud.paceHit();
           break;
         case 'pass':
-          if (b.first) this.dropTease();
+          // Behind you now, muted or not: a "Catch" card naming them goes.
+          this.behind.add(b.ghost.id);
+          this.notices.passed(b.ghost.name);
           if (b.muted) break;
-          // The word and the name flash in the race row ("DOUBLE PASS Mika"); passing the grudge also
-          // names its "Grudge settled" banner from the same beat (when the settle beat did not already).
+          // "You passed Mika" on the callout line; the place's arrow and count say how many.
           this.hud.flashPass(b.ghost.name, b.ghost.kind, true, b.text, b.word);
-          if (b.ghost.kind === 'grudge') this.notices.grudge(b.ghost.name);
           break;
         case 'passedBy':
+          this.behind.delete(b.ghost.id);
           if (b.muted) break;
           // A ghost riding past your wreck: the standings crossed before the director's wreck pass, so
-          // the place chip steps now, on the pill's frame, with no settle (one picture, never two).
+          // the place steps now, on the line's frame, with no settle (one picture, never two).
           if (b.wreck) this.hud.rankNow();
           this.hud.flashPass(b.ghost.name, b.ghost.kind, false);
           break;
@@ -159,18 +162,25 @@ export class BeatRouter {
         case 'duel':
           this.duel(b);
           break;
-        case 'raceCall':
-          this.hud.call(b.word, b.ghost.name, b.ghost.kind, b.sr);
+        case 'raceCall': {
+          // A race starting: the rider named at the start, on a small card ("Catch Old Wren"). Never a rider already
+          // behind you; the card goes if you pass them while it is up or waiting.
+          if (this.behind.has(b.ghost.id)) break;
+          const name = b.ghost.kind === 'you' ? tr('hud.pill.best') : b.ghost.name;
+          this.notices.race(tr('card.race.catch', { name }), b.ghost.kind, undefined, b.ghost.name);
+          this.hud.say(b.sr.trim() || tr('card.race.catch', { name }));
           break;
+        }
         case 'grudgeSettled':
-          this.notices.grudgeSettled(b.ghost.name, b.nemesis, b.after, b.paid, b.say?.label);
+          // Its reward waits for the results; on the line, the race's side of it ("You beat Mila" takes its pass's place).
+          this.hud.flashPass(b.ghost.name, b.ghost.kind, true, '', 'duelWon');
           break;
         case 'newBest': {
           // The run's goal markers are spoken too: the callout layer is hidden from screen readers.
-          const s = b.say ?? { label: 'New best score', points: 0, tone: 'best' };
+          const s = { label: tr('hud.call.newBest'), points: 0, tone: 'best' as const };
           this.say(s);
           this.hud.say(s.label);
-          this.hud.flashBest();
+          this.hud.showScore(true);
           break;
         }
         case 'friendBeaten': {
@@ -184,14 +194,21 @@ export class BeatRouter {
         case 'finale':
           this.finale(b);
           break;
-        case 'tumble':
-          // Down in the snow: a stamp still up retires (the loss owns its beat), then its line.
-          if (b.phase !== 'start') break;
+        case 'tumble': {
+          // Down in the snow: a perfect landing's line still up retires (the loss owns its beat), then "Wipeout"; back
+          // up, how many falls are left (the get-up pips said it before). A free fall costs none, so says no more.
+          const falls = tr('hud.call.falls', { n: Math.max(0, b.left) });
+          if (b.phase === 'end') {
+            if (!b.free) this.say({ label: falls, points: 0, tone: 'normal' });
+            break;
+          }
           this.fx.retireStamp();
           this.hud.flowState('off');
-          if (b.say) this.say(b.say);
-          this.hud.say(b.say?.label ?? 'Wipeout');
+          const w = tr('hud.call.wipeout');
+          this.say({ label: w, points: 0, tone: 'lost' });
+          this.hud.say(b.free ? w : `${w}. ${falls}`);
           break;
+        }
         case 'marquee': {
           if (b.phase === 'enter') {
             this.mq = { key: b.key, name: b.name, decided: false };
@@ -222,7 +239,8 @@ export class BeatRouter {
           if (!line) break;
           if (b.phase === 'won' || b.phase === 'lost') {
             mq.decided = true;
-            this.notices.momentDone(mq.name, b.phase === 'won' ? `${line} · Lantern lit` : line, b.phase === 'won');
+            // (A win lights a lantern; the lantern is named from run 2.)
+            this.notices.momentDone(mq.name, b.phase === 'won' && this.hud.runNo >= 2 ? `${line} · Lantern lit` : line, b.phase === 'won');
             this.hud.say(`${mq.name}: ${line}`);
           } else this.notices.momentLive(mq.name, line);
           break;
@@ -240,14 +258,9 @@ export class BeatRouter {
           // (The banner band is a polite live region: this says itself.)
           this.notices.finish(clock(b.seconds), b.rank, b.of);
           break;
-        case 'missionPop': {
-          const text = /^mission/i.test(b.text) ? b.text : `Mission done: ${b.text}`;
-          this.notices.toast(text, 'mission', b.reward > 0 ? `+${fmt(b.reward)} gifts` : undefined);
-          break;
-        }
+        case 'missionPop':
         case 'unlockPop':
-          this.dropTease();
-          this.notices.unlock(b.name, b.biome);
+          // Missions and unlocks wait for the results, which say them.
           break;
         default:
           if (b.say && !OWN_PICTURE.has(b.type)) this.say(b.say);
@@ -261,37 +274,41 @@ export class BeatRouter {
   }
 
   /**
-   * Race news in the pass-flash slot. A duel lost already said "Mila pulled away" from the same beat, so
-   * its news says nothing more; the unlock tease may wait out the pass it came with.
+   * Race news on the callout line. A duel lost already said "Mila pulled away" from the same beat, so its news says
+   * nothing more. The unlock tease ("1 more ghost opens Frostfang") is a reward to come: the results say it.
    */
   private news(b: Extract<Beat, { type: 'raceNews' }>): void {
     if (b.news === 'pulledAway' && b.ghost.id === this.lostDuel.id && performance.now() - this.lostDuel.at < SAME_LINE_MS) return;
-    const text = newsText(b);
-    if (b.news === 'unlockTease') {
-      this.dropTease();
-      this.tease = text;
-      this.hud.news(b.ghost.name, b.ghost.kind, text, TEASE_WAIT_MS);
-      return;
-    }
-    this.hud.news(b.ghost.name, b.ghost.kind, text);
-  }
-
-  private dropTease(): void {
-    if (this.tease === null) return;
-    this.hud.retract(this.tease);
-    this.tease = null;
+    if (b.news === 'unlockTease') return;
+    this.hud.news(b.ghost.name, b.ghost.kind, newsText(b));
   }
 
   /**
-   * Duel phases: the open duel shows in the pill itself (the model's duel flag); results flash, and
-   * keep the pill on the duel ghost for their hold (hud.holdDuel, the director's RIVAL_HOLD_S).
+   * A race to a line of light (the showdown): it starts as a race card ("Beat Juno in 300 m") and the pill keeps its
+   * rider with how far it has to go; it ends as a line ("You beat Juno", "Juno beat you").
    */
+  private showdown(b: Extract<Beat, { type: 'showdown' }>): void {
+    const name = b.ghost.kind === 'you' ? tr('hud.pill.best') : b.ghost.name;
+    if (b.phase === 'start') {
+      const z = this.hud.distanceNow;
+      const left = Math.max(10, Math.ceil((b.markerZ - z) / 10) * 10);
+      this.hud.raceStart(b.ghost.name, b.markerZ, z);
+      this.notices.race(tr('card.race.beat', { name: callName(b.ghost.name, b.ghost.kind), m: `${left}${NBSP}m` }), b.ghost.kind, tr('card.race.line'));
+      this.hud.say(tr('card.race.beat', { name, m: `${left} metres` }));
+      return;
+    }
+    this.hud.raceEnd();
+    const t = tr(b.phase === 'won' ? 'hud.call.beat' : 'hud.call.raceLost', { name });
+    this.fx.side({ text: t, tone: b.phase === 'won' ? 'big' : 'normal', key: b.ghost.name, name });
+    this.hud.say(t);
+  }
+
+  /** Duel phases: the open duel shows in the pill itself (the model's duel flag); its result is a line. */
   private duel(b: Extract<Beat, { type: 'duel' }>): void {
     const g = b.ghost;
-    if (b.phase === 'won' || b.phase === 'heldOff' || b.phase === 'lost') this.hud.holdDuel(g.name);
     switch (b.phase) {
       case 'open':
-        this.hud.say(`Duel with ${g.kind === 'you' ? 'your best' : g.name}`);
+        this.hud.say(`Race with ${g.kind === 'you' ? 'your best' : g.name}`);
         break;
       case 'won':
         this.hud.flashPass(g.name, g.kind, true, 'Duel won', 'duelWon');
@@ -302,8 +319,8 @@ export class BeatRouter {
       case 'lost':
         this.lostDuel.id = g.id;
         this.lostDuel.at = performance.now();
-        // The duel's result, worded as news: it keeps the pill (other news goes to the line meanwhile).
-        this.hud.news(g.name, g.kind, `${g.kind === 'you' ? 'Your best' : g.name} ${b.over ? 'finished first' : 'pulled away'}`, undefined, true);
+        // The duel's result, on the line.
+        this.hud.news(g.name, g.kind, tr(b.over ? 'hud.call.finishedFirst' : 'hud.call.pulledAway', { name: g.kind === 'you' ? tr('hud.pill.best') : g.name }));
         break;
       default:
         break;
