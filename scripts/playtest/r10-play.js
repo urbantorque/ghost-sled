@@ -601,7 +601,7 @@ async (page) => {
     for (let n = 1; n <= 4; n++) {
       await phase('run', 30000);
       await page.waitForTimeout(2500);
-      if (n === 1) {
+      if (n === 1 && !c.noCrash) {
         // A wreck 200 m in: the Revive offer needs a crash past 120 m.
         await page.evaluate(() => { const r = window.__gs.run; r.sim.s.z = Math.max(r.sim.s.z, 260); });
         await page.waitForTimeout(400);
@@ -615,7 +615,7 @@ async (page) => {
       const offers = await page.evaluate(() => Array.from(document.querySelectorAll('button')).filter((b) => b.checkVisibility() && /Watch Ad|Revive|Double/.test(b.innerText)).map((b) => b.innerText.replace(/\s+/g, ' ').trim()));
       ads.results.push({ n, crashed: await page.evaluate(() => window.__gs.run && window.__gs.run.sim.s.crashed), offers });
       await shoot(`ads-results-${n}`);
-      if (n === 2 && offers.some((o) => /Double/.test(o))) {
+      if (n === 2 && !c.noDouble && offers.some((o) => /Double/.test(o))) {
         const before = platformLog.length;
         await byText(/Double Gifts/);
         await page.waitForTimeout(1200);

@@ -281,6 +281,27 @@ card is Rider Rank and a charm gate, neither met; four secondary buttons, one an
 | Results | 42 | none | none (at mid-50; run 3's "NEXT DUEL: BRAM OAK..." is cut, section above) | none | yes |
 | Details | 46 | none | none | none | yes |
 
+### 1080x607 (touch, Medium) and 1920x1080 (High), the same screens
+
+At 1080x607 the type is the same as at 907x510 where it is small: 11 px on the title (4), the Daily room's flame days
+(7), The Twelve (8), medals (2) and the HUD (2). At 1920x1080 nothing is under 12 px. At both:
+
+- **Targets at 36 px on a touch screen.** The garage's shelf tabs (44 to 85 x 36), Lantern Row and Watch (36 high),
+  settings' quality pills (107 to 111 x 36), the hour's two halves and the mirror switch on the title (36 and 42
+  high), a mirror's and the Long Night's switches in the Almanac (36 high). A `(pointer: coarse)` rule gives the
+  garage's tabs 44 px (`style.css:5918`), but it is written for `.gs-gtab`, which round 9's garage no longer uses: at
+  1080x607 with a touch pointer they are 36 px.
+- **The garage's sixth shelf is cut.** Its tab strip ends in "Sou" (Sounds) at 1080x607 and 1920x1080
+  (`cg1920-mid-50-garage.png`); at 907x510 it is out of sight. The garage's sheet keeps about 440 px wide at 1920x1080
+  while the room's sheets grow.
+- Nothing else is cut or overlapping, and every primary is in view without a scroll. The rooms and books carry more
+  words at the larger sizes (the Almanac 79 at 907x510, 158 at 1920x1080), as more rows fit.
+- At 1080x607 the first ride's lessons are the touch zones (`cg1080-run1-00s.png`: "Drag to steer" on the left,
+  "Hold to drift" on the right, each with its glyph on an ink disc), and the lantern is a round button on the right
+  edge at mid-height.
+- The flow trail's two arcs fill the left half of the frame and cross the course ahead at mid-50 on every size
+  (`cg1080-mid-50-hud-6s.png`, `cg907-mid-50-hud-6s.png`).
+
 A note on the captures: the save did not survive the reload between run 1 and run 2, so "run 2" was a second first
 ride, by the replay. That is the fixture tool, not the game: `?save=<name>` holds the save in the page's memory and
 leaves the real save alone (`devsave.ts:106-118`), so a reload without it reads the real save, which was empty. The
@@ -373,7 +394,14 @@ whatever the launch stage (`crazygames.ts:193`), and the offer shows on every re
 (`app.ts:3383`) unless the adblock check said yes. It does not show on the live gh-pages build only because the SDK's
 environment there is `disabled`, so the game keeps the mock, and the mock has no ads outside the dev build.
 
-- In Full Launch it works as the docs ask: the reward only on adFinished, a toast on adError, one ad a reward.
+- In Full Launch it works as the docs ask: the reward only on adFinished, a toast on adError, one ad a reward. Seen
+  with the local SDK at 1920x1080 (`cg1920-ads-*.png`, script): a wreck's results offered **"Watch Ad: Revive" and
+  "Watch Ad: Double Gifts" together**; a finish's offered Double Gifts; pressing it ran `requestAd rewarded`,
+  `adStarted`, `adFinished`, then the button read "Gifts Doubled". The rewarded ad also reset the midgame's pacing
+  (`app.ts:2375`), so the next Run Again asked for no midgame.
+- A midgame did play on the dev server: on the third Run Again of a page's session (907x510, after run 4), as the
+  pacing says (none before three runs have ended), `requestAd midgame`,
+  `adStarted`, `adFinished`, then `gameplayStart` (that Run Again took 5.2 s, the local SDK's ad).
 - In **Basic Launch** CrazyGames serves no ads: the SDK answers `adsDisabled`. The game then shows "No ad available.
   Try again in a moment." and puts the button back (`app.ts:2368-2373`). Revive says "No ad available, so no revive
   this run" and goes. The ads page says a Basic Launch game with the ads SDK must run as if ads were off, with "no
