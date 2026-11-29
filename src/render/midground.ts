@@ -8,6 +8,7 @@ import { Palette } from './palette';
 import { MID_ROW, groundOf } from './ground';
 import { isGullhaven, seaLevelOf } from './gullhavenplan';
 import { isGablefall } from './gablefallplan';
+import { lowCut } from './lowcuts';
 import { VILLAGE_SLOTS, buildHamlet, buildVillage, makeVillageMaterial, type VillageBuild, type VillageLight } from './village';
 
 // The middle of the world: the mountainside from the edge of the terrain mesh out to about a
@@ -34,6 +35,14 @@ import { VILLAGE_SLOTS, buildHamlet, buildVillage, makeVillageMaterial, type Vil
 
 /** Metres between shoulder rows (down the course). */
 const ROW = MID_ROW;
+/** Round 10 (the low lane): on Low the flanks are drawn after the world's other opaque draws. three draws opaque things
+ *  of one order material by material in the order the materials were made, and the Old Run's track and Gablefall's
+ *  street are made after the flanks' material, so there the flanks were shaded first and then covered by the run's own
+ *  snow (1.1 to 1.2 ms of a Low frame's GPU on this laptop, against 0.1 on the five). Opaque and depth-tested, the
+ *  picture is the same either way. */
+function shoulderOrder(tier: 'low' | 'medium' | 'high'): number {
+  return tier === 'low' && lowCut('midground') ? 1 : 0;
+}
 /** Rows kept behind the rider (the title camera and the crash orbit look back up the slope). */
 const BEHIND = 192;
 /** Lateral reference: heights are measured from the High tier's terrain edge, so the geography is
@@ -600,6 +609,7 @@ export class Midground {
     this.shoulder = new Mesh(this.geo, this.shoulderMat);
     this.shoulder.frustumCulled = false;
     this.shoulder.matrixAutoUpdate = false;
+    this.shoulder.renderOrder = shoulderOrder(tier);
     this.root.add(this.shoulder);
     const quad = new PlaneGeometry(1, 1);
     this.haloGeo = new InstancedBufferGeometry();
@@ -644,6 +654,7 @@ export class Midground {
 
   setTier(tier: 'low' | 'medium' | 'high', reach: number): void {
     this.cfg = TIERS[tier];
+    this.shoulder.renderOrder = shoulderOrder(tier);
     this.layout(reach);
   }
 

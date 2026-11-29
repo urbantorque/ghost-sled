@@ -100,6 +100,8 @@ async (page) => {
       if (want.includes('massif') && sky && sky.massif && sky.massif.mesh) objs.push([sky.massif.mesh, 49]);
       if (want.includes('sea') && w.gullhaven && w.gullhaven.seaMesh) objs.push([w.gullhaven.seaMesh, 48]);
       if (want.includes('valley') && w.gablefall && w.gablefall.valleyMesh) objs.push([w.gablefall.valleyMesh, 47]);
+      // (`midground`: the far flanks' shoulder mesh, drawn after the world's other opaque draws.)
+      if (want.includes('midground') && w.midground && w.midground.shoulder) objs.push([w.midground.shoulder, 1]);
       const orig = objs.map(([o]) => o.renderOrder);
       const g = w.renderer.getContext();
       const tq = g.getExtension('EXT_disjoint_timer_query_webgl2');

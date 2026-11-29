@@ -136,6 +136,7 @@ async (page0) => {
       if (want.includes('massif') && w.sky && w.sky.massif && w.sky.massif.mesh) w.sky.massif.mesh.renderOrder = 49;
       if (want.includes('sea') && w.gullhaven && w.gullhaven.seaMesh) w.gullhaven.seaMesh.renderOrder = 48;
       if (want.includes('valley') && w.gablefall && w.gablefall.valleyMesh) w.gablefall.valleyMesh.renderOrder = 47;
+      if (want.includes('midground') && w.midground && w.midground.shoulder) w.midground.shoulder.renderOrder = 1;
     }, c.reorder);
   }
   await page.evaluate(() => {
