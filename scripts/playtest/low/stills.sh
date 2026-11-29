@@ -40,5 +40,5 @@ for job in $JOBS; do
   done
 done
 playwright-cli -s=$S close >/dev/null 2>&1
-give
-echo "$(date +%H:%M:%S) gave the slot back"
+# (KEEP_SLOT: a caller that holds the slot on through its next sitting keeps it.)
+if [ -z "$KEEP_SLOT" ]; then give; echo "$(date +%H:%M:%S) gave the slot back"; else echo "$(date +%H:%M:%S) kept the slot"; fi
