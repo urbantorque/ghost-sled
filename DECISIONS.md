@@ -5468,3 +5468,56 @@ targets. After that it runs straight through. From this round the log is written
       through something red at the same moment of its orbit. The main lane looks in the QA pass, with a browser free.
     - *Still short:* no real phone, iPhone, Safari or CrazyGames frame has seen it; the insets were checked with
       Chrome's override. The fold and the canvas-drawn tags are outside its audit.
+
+424. **The smooth2 lane merged: a cold first visit rides in about 9 s, and the loading ends when Ride rides**
+    (`notes/r10-smooth2.md`; raw output in `shots/r10/smooth2/`).
+    - *What the wait was:* most of a cold first visit's 20 to 34 s was the same programs compiled twice. The snow
+      compiled twice (the smooth lane's stand-in had no normal); the sky and its panorama twice (the lake's bake drew
+      them without the scene's shadow defines, and only after the scene's compile); six toon programs for shapes not yet
+      filled. The title makes 84 programs now, not 101. The snow's noise hashes four corners at a time (6,480 to 5,060
+      instruction slots, the same values to rounding), and the snow and sky are asked for first.
+    - *The bars, against the base on the shared laptop:* cold, Ride rides in 8.6 to 9.0 s at 14 to 17% load and 9.3 to
+      12.3 s at 25 to 71% (the base 20 to 34); the phone config 11.2 to 12.6 (the base 25 to 28); a return 0.6 to 0.8 s;
+      one frame over 100 ms in a run's first 10 s, its first (the base 2 to 3). The WebGL "Program object expected"
+      warning is gone: `gldeletes.ts` holds a delete until its program's link ends. Blind pairs: 9 of 10 judged the
+      same, the old picked once (1 in 10, inside 1 in 3), for two far pines filled in a beat late.
+    - *Decided at the merge:* the title's preheat stays. A switch to the Old Run or Gablefall takes 1.3 s once its snow
+      is done, and 7.7 to 8.1 s in the first seconds on the title, against 5.6 to 6.5 s every time without it; most
+      switches come after the title has sat. three's shader logs are read only on the dev server and under `?debug`,
+      as the lane built; the QA pass loads the release build once with `?debug` to read them.
+    - *The loading bar (419), wired here:* a first visit opens the title under its veil, in the place's own air with
+      its name, and the bar fills with the world's first compile (a fifth for the page, the rest by `warmProgress`).
+      `loadingStop` waits until no compile runs, one the platform's save set off included, and the veil sweeps off the
+      picture once Ride rides. No title stands over a blank scene. The suite is green with it (129 files, 2,274 tests,
+      4 expected failures); its look on screen is checked when the browser slot frees.
+    - *Still short:* 10 s at any load (the snow alone is 7.7 to 11 s by the CPU's load); 5 s for a switch made early to
+      a mountain not yet preheated; the run's first frame (167 to 283 ms on both builds, no longer a compile). Not run
+      for want of the slot: the scaler beside the base, twenty runs' console, the final build cold. They join the main
+      lane's quiet sitting.
+
+425. **The deck2 lane merged: every word a player reads lives in the deck** (`notes/r10-deck2.md`; its process ended with
+    the main session's restart at 07:50 and could not be resumed, so its work merged as it stood at its fourth reader
+    round).
+    - *What it met:* the deck's share by the source bar is 100% (37.7% at the wave A merge). The closed data's display
+      words are shown only by key through `deck/names.ts`, and the type checker holds every reader there
+      (`tests/decknames.test.ts`). One power, one name: boost is the act and the lantern the meter; Comet's Tail is a
+      charm and nothing else (the Comet Bob's trick is the Windsock, its trail Comet Ribbons). A figure is joined to its
+      word by a non-breaking space (423). The one copy deck, 14-word sentence, 4-word HUD line and slop bars are plain
+      `it`s, and the ad offers' words count. A new player read 52, 56.5, 59 and 59.5 of 63 screens right over four
+      rounds at runs 1, 3, 11 and 21 (94% at the last; the bar is 90%).
+    - *Decided from its section 9:*
+      - The lantern keeps its name on the HUD from run 3 on: "Lantern" under the cells, and the key cap says the act
+        ("E Boost"). Both run 21 readers asked "what lantern?" of lines that name it.
+      - The charm offers line, run 1's worst in every read, says what the three are and how to take one before the
+        list. When it shows stays as the first lane built it.
+      - Lanternfall's two ways in are named together wherever either is.
+      - Details names every gift a run paid, the ladder's top prize too before the ladder is named, so the results and
+        the title's wallet add up.
+      - The level reward card shows the level whose reward it is.
+      - `mid-2` and `mid-10` join the fixtures as yardsticks for runs 3 and 11.
+      - Title Case is for a name, a heading or a button of four words or fewer with no full stop; it goes into ART.md
+        10 with the lane's voice text (its section 10) at the round's end.
+      - The browser slot keeps its script while lanes run on it. A take that polls every 20 s loses to a 100 ms
+        watcher, so the main lane's own takes poll as fast; a ticket queue waits for a quiet day.
+    - *The deck3 lane* (`notes/r10-briefs/deck3.md`, fresh, opus at extra effort) makes those changes and runs the
+      reader rounds on from the fifth, until one has nothing worse than a nit.
