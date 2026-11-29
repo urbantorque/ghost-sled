@@ -288,7 +288,7 @@ describe('platform facade on the mock', () => {
     expect(gameplay()).toEqual(['gameplayStart', 'gameplayStop']);
   });
 
-  it('?mockAdFail=1 starts the ad then fails without a reward', async () => {
+  it('?mockAdFail=1 starts the ad then fails without a reward (a midgame that started counts as shown)', async () => {
     vi.useFakeTimers();
     platformLog();
     stubLocation('http://127.0.0.1:5173/?mockAdFail=1');
@@ -301,7 +301,7 @@ describe('platform facade on the mock', () => {
     expect(seen).toEqual([true, false]);
     const mid = p.requestMidgame();
     await vi.advanceTimersByTimeAsync(2000);
-    await expect(mid).resolves.toBe('error');
+    await expect(mid).resolves.toBe('shown');
   });
 
   it('?mockAdFail=<code> fails before start; cooldown is a skip', async () => {
@@ -426,8 +426,11 @@ describe('platform facade on the CrazyGames SDK', () => {
     const seen3: boolean[] = [];
     broken.p.onAdPlaying((on) => seen3.push(on));
     await expect(broken.p.requestRewarded()).resolves.toBe(false);
-    await expect(broken.p.requestMidgame()).resolves.toBe('error');
+    // (Round 10: a midgame that started was seen, whatever its end, so the pacing counts it.)
+    await expect(broken.p.requestMidgame()).resolves.toBe('shown');
     expect(seen3).toEqual([true, false, true, false]);
+    const never = await sdkFacade('crazygames', errorWith('other'));
+    await expect(never.p.requestMidgame()).resolves.toBe('error');
 
     const cooldown = await sdkFacade('crazygames', errorWith('adCooldown'));
     await expect(cooldown.p.requestMidgame()).resolves.toBe('skipped');

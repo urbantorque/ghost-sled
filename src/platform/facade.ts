@@ -55,6 +55,8 @@ export class PlatformFacade implements Platform {
   private blocked = false;
   /** Round 10: the completion percentage last sent (null: none yet this session). */
   private completion: number | null = null;
+  /** Round 10: the last ad asked for started playing, whatever its end. */
+  private startedLast = false;
 
   constructor(opts: FacadeOptions = {}) {
     this.loadSdk = opts.loadSdk ?? (() => loadCrazySdk());
@@ -154,7 +156,8 @@ export class PlatformFacade implements Platform {
   async requestMidgame(): Promise<'shown' | 'skipped' | 'error'> {
     const r = await this.runAd('midgame');
     if (!r) return 'skipped';
-    if (r.ok) return 'shown';
+    // (Round 10: an ad that started and then broke was still seen, and the pacing counts it as shown.)
+    if (r.ok || this.startedLast) return 'shown';
     return SKIP_CODES.has(r.code) ? 'skipped' : 'error';
   }
 
@@ -255,6 +258,7 @@ export class PlatformFacade implements Platform {
     // (Round 10: once the SDK has said ads are off this session, nothing asks again.)
     if (this.adBusyNow || this.adOn || !this.impl.adsAvailable || this.ads === 'off') return null;
     this.adBusyNow = true;
+    this.startedLast = false;
     this.setBusy(true);
     // An ad is a break: the SDK must never see gameplay running underneath it. The game calls
     // gameplayStart again when play actually resumes.
@@ -304,6 +308,7 @@ export class PlatformFacade implements Platform {
     this.adOn = p;
     // (An ad that started says ads work this session, whatever its end says.)
     if (p && this.ads === 'unknown') this.ads = 'on';
+    if (p) this.startedLast = true;
     this.syncGameplay();
     for (const cb of this.adListeners.slice()) {
       try {
