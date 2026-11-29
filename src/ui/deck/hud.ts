@@ -17,10 +17,12 @@ export const HUD = {
   'hud.pause': 'Pause',
   'hud.key.pause': 'P',
   'hud.pad.pause': 'Start',
-  /** The lantern's word under the touch button, then the boost's once it is taught. */
+  /** The lantern's word beside its cells (under the touch button), on every run it shows. */
   'hud.lantern': 'Lantern',
-  'hud.lantern.boost': 'Boost',
-  'hud.key.boost': 'E',
+  /** The key cap once the boost is taught: the player's key and what it does ("E Boost"). (Round 10, wave B, DECISIONS
+   *  425: the meter keeps its name from run 3 on, so "your lantern" on a card or a charm has a thing to point at.) */
+  'hud.lantern.boost': '{key} Boost',
+  // (The key's letter is the player's own layout's, keycaps.ts: E on most keyboards.)
   'hud.pad.boost': 'X',
   'hud.lantern.sr': { zero: 'Lantern: none lit', one: 'Lantern: 1 of 3 lit', other: 'Lantern: {n} of 3 lit' },
   'hud.lantern.srBoost': { zero: 'Lantern: none lit', one: 'Lantern: 1 of 3 lit. Press {key} to boost', other: 'Lantern: {n} of 3 lit. Press {key} to boost' },

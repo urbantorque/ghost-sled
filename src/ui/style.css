@@ -1696,8 +1696,9 @@
   color: var(--ink);
 }
 
-/* Touch: the lantern is a round button over the right thumb (44% up on a phone held upright), its word under it:
-   "Lantern", then "Boost" once the boost is taught. The touch lessons point at this box (hint.ts). */
+/* Touch: the lantern is a round button over the right thumb (44% up on a phone held upright), its word under it,
+   "Lantern" on every run (round 10, wave B: the boost's lesson says a tap boosts). The touch lessons point at this
+   box (hint.ts). */
 .gs-touch-mode .gs-lantern {
   position: fixed;
   right: calc(var(--sr) + 2%);
