@@ -581,6 +581,16 @@ export class Terrain {
     }
   }
 
+  /** Round 10: the Old Run's and Gablefall's snow, made now on meshes that are never drawn nor put in the scene, for the
+   *  world to compile in the background while another mountain is on screen (world.precompileSnow). */
+  spares(track: boolean, street: boolean): Object3D {
+    const root = new Object3D();
+    if (track) root.add(new Mesh(new BufferGeometry(), (this.trackMat ??= makeSnowMaterial(true, false, this.low))));
+    if (street) root.add(new Mesh(new BufferGeometry(), (this.streetMat ??= makeSnowMaterial(false, true, this.low))));
+    for (const m of root.children) (m as Mesh).receiveShadow = this.shadows;
+    return root;
+  }
+
   /** Round 10: chunks in range are still to be built (a warm waits for them). */
   get building(): boolean {
     return this.unbuilt;
