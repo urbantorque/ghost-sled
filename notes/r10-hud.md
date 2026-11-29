@@ -241,7 +241,9 @@ targets under 44 px are the garage's tabs and the settings' segmented buttons (3
 
 `scripts/playtest/r10-hud-lowdom.sh`: `frametrace` on Pinecrest (m 0) at Low with the CPU throttled 6x, the round's base
 release (port 4951) and this branch's release (4952) interleaved, three passes each; then `systime.js` once on each.
-Raw in the main checkout's `shots/r10/hud/lowdom/`. Milliseconds of main-thread work per second of play:
+Raw in the main checkout's `shots/r10/hud/lowdom/`. This branch's release was built at `fe298ea`; the commits after it change
+words, timing rules and the hush (now on the combo only), not what the HUD writes a frame. Milliseconds of main-thread
+work per second of play:
 
 | | Base: passes 1, 2, 3 (mean) | This branch: passes 1, 2, 3 (mean) | Change |
 | --- | --- | --- | --- |
