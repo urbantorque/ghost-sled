@@ -47,3 +47,17 @@ Written as I go; other lanes may read it at any time. The bars before and after 
   (`hlsl-stub.mjs`): the ice mirror's march 12.1 s, the ice cracks 10.8 s, against 12.7 to 14.5 s. Making the loops'
   bounds something the compiler cannot see through (so it never tries to unroll them) changed nothing outside the
   noise. The cost grows faster than the shader: any part taken out saves about twice its share.
+
+## 2. Compile before the run (written as built; the figures follow)
+
+- **`world.warm()`** (world.ts) replaces the synchronous `prewarm()`. It compiles every program the scene can draw
+  with three's `compileAsync` (KHR_parallel_shader_compile: the page never waits on the driver), into the target the
+  scene pass draws into, pass after pass until a pass makes nothing new and the terrain in range is built. While it
+  runs the world draws nothing (`warming`): the canvas keeps its last picture, so no frame waits on a compile.
+- **Where it runs:** at the boot (the canvas fades in over its first picture), on every course change
+  (`setCourse`), and on every tier change (`setQuality`).
+- **The course's own snow** (TRACK, STREET) is made when the course is set and held by a mesh that is never drawn
+  (`terrain.prepare`), so the warm compiles it before a chunk of it is built. The three new worlds' modules are
+  waited for (`world.loading`).
+- **The veil holds** until the warm is done (`title.ts travel` waits on `hd.whenWorldReady`, at least its old
+  `HOLD_MS`). Ride and Run Again wait for a warm too.
