@@ -244,6 +244,73 @@ How: the time is the one figure that changes every frame (on Low the canvas draw
 gap and the line to the finish write only on change, on the shared 48 ms beat; the combo's clock and the race line's bar
 are transforms; nothing else is on screen to restyle.
 
-## 8. Still to do
+## 8. The critics
+
+Fresh critics (opus, extra effort), each given only the frames and a neutral question. Frames: the sketch lane's
+`r10-sketch-frames.js` (a pool rider replayed as the player on a virtual clock, so a mark is the same tick on any build)
+through `scripts/playtest/r10-hud-frames.sh`, which waits for the field's replays before the clock runs on. The base side
+is the sketch lane's frames of the round's base (`shots/r10/sketch/frames/*-today.jpg`); this branch's are in the main
+checkout's `shots/r10/hud/look1` to `look4`. Pairs by `blind-pairs.mjs`; the keys and the picks are in
+`shots/r10/hud/keys/`.
+
+**Blind pairs, round 1** (13 pairs, desk and phone: a run-50 ride, the last 300 m, a first ride's 3, 4, 12, 13 and 25 s;
+ART.md 1 and 10 as the brief): this HUD picked in **11 of 13**. The base was picked at the phone's run-50 quiet moment
+and the phone's first ride at 3 s. The faults it found on this side, and what came of them:
+
+| Fault | Done |
+| --- | --- |
+| The touch lantern showed the E keycap and its cells ran out of their box | fixed (`2b5ef5a`) |
+| "Catch Old Wren" up while Old Wren was already behind (the start-line jostle) | fixed: a "Catch" card goes when its rider is passed, and no call names a rider behind you (`a5c7d30`) |
+| The edge chip cut "Old Wren" to "Old" | fixed: names whole up to 16 letters (`a5c7d30`) |
+| "You took the lead" beside "2nd" (the place's 180 ms settle) | fixed: the lead steps the place on its frame (`a5c7d30`) |
+| At 3 s the base said "PASSED Old Wren"; this side only "▲1" | left: the director mutes a pass in the first 6 s (a start-line jostle, `src/game/race.ts`); the place's arrow says it |
+| No lantern near the finish | by design: that ride is a fresh save's run 1 (the lantern comes on run 2) |
+| The phone's lantern button over a ghost's tag | left: the button's place is the touch layout's (40% up the right edge) |
+| "1st" in mint for a moment | left: the gain's arrow and count, 1.5 s |
+
+**Blind pairs, round 2**, after those fixes (10 pairs: the desk's and the phone's first ride at 3, 4, 12, 13 and 25 s; the
+same prompt): this HUD picked in **10 of 10** (scores: this side 6 to 8 in every pair, the base 3 to 6). Its faults on
+this side: the pill naming the rider behind ("Old Wren 10 m behind" read as the player behind: now "10 m behind you",
+`6be45fd`); callout lines faded in the air ("You took the lead" at 30%: the hush now fades only the combo, by half,
+`890e0dc`); "You missed some." over a rider's tag (a ghost's own line, `src/bot/roster.ts`, closed); and, on both sides,
+the lessons' labels printed over each other on touch and "spend a lantern" taught on run 1 with no lantern on screen
+(section 9).
+
+**A new player** (17 frames at all six sizes, first rides, a second ride and run-50 rides; "a 12-year-old on CrazyGames
+for the first time"): scores 4 to 8, mean 6.1. Its five worst, and what is whose:
+
+1. Text faded or printed over other text: the hushed callout lines (fixed, `890e0dc`, after these frames were shot), a
+   pill caught mid-fade at the 300 m mark; the lessons' touch labels crossfading over each other (the first lane's).
+2. The touch buttons change what they say (Steer, "Drag in the air to spin", "Hold to flip", "Tap as the ring closes",
+   "Release to pop", "Hold to drift"), none at the very start, and "Tap the lantern" with no lantern on run 1 (the first
+   lane's lessons).
+3. One power, five names: Boost, Lantern, Dash, ward, Comet's Tail. On the HUD the meter is "Lantern" and, once the
+   boost is taught, its button or key says "Boost" (the word list: the lantern is the meter, boost is spending it);
+   "Dash" and "ward" are the base's lesson words (the words lane's `hint.boost` replaces them) and "Comet's Tail" a charm's.
+4. No sense of how far through the race: the distance and the stage line left the always-on HUD (DECISIONS 413); the
+   line to the finish shows in the last 300 m. "X m behind" read the wrong way round (fixed, `6be45fd`).
+5. Ember's haze over the snow, ghosts' tags stacked on the line ahead and tiny on 1920x1080 (the scene's and the tags'
+   layout, not their words: not this lane's).
+
+Also said: two "points" (the combo's running figure and the score after it pays) and the combo's figure "dropping" when
+a new combo starts; the multiplier and the combo's clock never explained.
+
+## 9. For the main lane (what crosses another lane)
+
+- **The first lane's lessons on run 1** still teach the dash ("E Dash: spend a lantern, or keep it as a ward", 20 s in)
+  while the lantern is off the HUD until run 2 (413). One of the two moves: the lesson waits for run 2, or the HUD shows
+  the lantern on run 1 from its first lit cell. The touch lessons crossfade two labels over each other, and up to three
+  lessons are up at once on the 800x450 first ride.
+- **The charm gate's offers line** speaks on the callout line on run 1 ("Owl's Breath: near misses · Guardian Wisp: a
+  free hit · Comet's Tail: long dashes", "Stone Lantern: a ward costs half a lantern"): 14 words where a callout is four,
+  and a system the first brief says is not named on run 1. The words come from the game (`charmGate` beats'
+  `say.label`, routed by `beatsui.ts` to `fx.gate`); the first lane or the words lane owns them.
+- **No reveal card on a first ride** is a hunk in `app.ts` (section 3): only the card is gated; the event still rolls.
+- **Looks a player sees in render:** the chase lens (`camera.ts`), the garage trails (ribbons, flakes, kites, moths, the
+  keeper's lantern) and the flow's flame are lower or held (section 1); their blind pair is above.
+- **Other screens' bars:** the play bars' type under 12 px is on the title, the home title and the Daily room, and the
+  targets under 44 px are the garage's tabs and the settings' buttons (section 6).
+
+## 10. Still short
 
 (Being filled in.)
