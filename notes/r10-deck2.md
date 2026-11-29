@@ -104,7 +104,65 @@ In `tests/r10plain.test.ts`, each in the commit that met it (`f3ef507`):
 
 ## 6. The reader test (W4)
 
-(Filled in as the rounds come in.)
+**How.** `scripts/playtest/r10-deck2-read.sh` runs the words lane's `r10-words-runs.js` on a frozen copy of the branch
+(served on 4960, so no edit reloads it mid-capture). It visits the title, the rooms and their views, the garage and its
+shelves, settings, a ride (every line sampled each 250 ms), the pause card, the results, Details and the title after,
+for the fresh save (run 1) and the mid pilot after 2, 10 and 20 runs (runs 3, 11 and 21). The fixtures for runs 3 and
+11 are made with `r9-fixtures.ts --at 2,10` and kept out of the repo (the fixture count test holds eleven). A packet
+per run lists each screen's words in order, buttons in brackets. The raw JSON is in the main checkout's
+`shots/r10/deck2/<round>/raw/`.
+
+Each critic is a fresh general-purpose agent (opus, effort xhigh). It is given the game in one line and the packets,
+and asked, as a 12-year-old CrazyGames player, what each screen means, what to do next, and which words confuse. It is
+never told what changed. One critic reads runs 1 and 3. Another skims those two and answers for runs 11 and 21. I
+score each screen 1 when its meaning and its next step are both right, and 0.5 when one is.
+
+**Round 1** (`read1`, `f3ef507`). 53.5 of 62 screens, 86%.
+
+| Run | Screens | Score | Half right |
+|---:|---:|---:|---|
+| 1 | 6 | 6 | none |
+| 3 | 17 | 14 | title (what the Daily is), Progress (missions read as for all runs), The Twelve (order), Medals (headings), sounds (its note), Details (gifts) |
+| 11 | 18 | 16 | title ("Swift Kenji is 1.9 s ahead"), Daily room ("Choose"), sounds, results ("Your goal: boost 11 times") |
+| 21 | 21 | 17.5 | title and title after ("Day" beside "Noon"), Daily room ("Choose"), board ("lantern save", slide), level rewards (Lanternfall two ways), sounds, results (evensong's level) |
+
+The worst lines, and what changed (`12de999`, `f231697`):
+
+- "Pass 1 more ghost to open Frostfang Glacier" on the title beside "Overtake 1 more ghost to open Frostfang" on the
+  results, two verbs for one count. The title says "Overtake" now.
+- "Mirror Lake: No slide held": nothing taught a slide; the HUD and touch call it a drift. "Drift both ways", "No drift
+  held", "Hold one long drift across the ice".
+- "0 of 46 lights · Clean": "Lights 3 of 46 · No falls". Clear Skies' "A clean run" is "Normal snow".
+- "Old Town: 0 of 3 landed" beside "Perfect landings 6": "0 of 3 perfect", "Perfect 2 of 3".
+- "Race with Juno Vale" read as one team: "Neck and neck: Juno Vale". "You passed Your best": "your best" in a sentence.
+- "New Spin 180" on run 3 for a trick done on run 1: "First Spin 180" (the run's first).
+- "Choose" in the Daily room: "Pick the Daily", "Pick the Cup", "Pick the Trial".
+- "Swift Kenji is 1.9 s ahead" (a ladder rider, not in the race): "is 1.9 s faster".
+- "Day" beside "Noon" on Frostfang: its own hour is "Twilight" now (its day rides a blue hour into night and dawn).
+  "Evensong" is "Day's End". The Great Geo is the Great Gap, in the Cliff Gaps.
+- "Your goal: boost 11 times." under Run Again: "Extra goal: ...", the Daily room's name for it.
+- "Sounds that tell you something never change.": "Warnings always sound the same." The scarf "stays red", not
+  vermillion. "Every sled rides the same in any paint.": "Paint changes how a sled looks, never how it rides."
+- "Finish a run 0 of 1" after two finishes: "Finish your next run". "A row opens its stars.": "Pick a row to see its
+  stars." "Stages" and "Run" over the medal wall: "Stage medals", "Run medal".
+- "Finish without a fall or a lantern save": "without your lantern saving you".
+- "Opened: ..., The title Rider, ...": 'The “Rider” title'.
+- Charm gists that said nothing: "Owl's Breath: longer combos", "Hearthstone: lantern back".
+
+What round 1 read that is not a word fault:
+
+- **The capture's.** A short ride moves the rider on to near the finish at 45 s, so runs 3 to 21 finished in 47 s with
+  every pass at once (round 2 rides in full). The page's text also held the screen reader's lines (the lone ".",
+  "Rematch Bram Oakhollow. You race Bram Oakhollow every run. Bram Oakhollow beat you last time."), which no one sees;
+  round 2's packets leave them out. At run 3 the Daily's new door was not there to press at 3.5 s, so the Daily room
+  went unread (the capture tries again now).
+- **The fixtures'.** Each stage is its own save, so the run 11 reader had beaten Bram on run 3 and still met him next,
+  and topped Gullhaven on run 11 but read "No run yet" there on run 21. The fixtures hold no `tracks`, so "You have
+  ridden 0 stages on it" after 20 runs (the deck lane saw it too).
+- **Not this lane's to fix** (section 9): the charm offers line on run 1, the gifts that do not add up, the level
+  reward card's level, Lanternfall's two ways in.
+
+(Round 2 follows.)
 
 ## 7. Every hunk in a shared file
 
