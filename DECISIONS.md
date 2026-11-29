@@ -5240,3 +5240,56 @@ targets. After that it runs straight through. From this round the log is written
       cannot move this round: `src/sim/replay.ts` imports `Sim`, `save.ts` needs it at boot, and the sim is closed.
     - *A correction to 411:* the perf lane's seam table counted the ghost worker's bytes too. The sim's seam is 56 KiB of
       the first script, and the plan's total was about 870 KiB, not 930.
+
+416. **The smooth lane merged: nothing waits on a compile in a frame** (`notes/r10-smooth.md`, raw output in
+    `shots/r10/smooth/`).
+    - *The cause was not where 409 put it.* The snow program is slow to compile in every variant, not only TRACK and
+      STREET: the D3D compiler's optimiser takes 7 to 16 s of CPU on it on this laptop, spread over the whole shader
+      (any part taken out saves about twice its share). The "fresh browser load stall" of rounds 8 and 9 is the plain
+      snow compiling on a cold program cache. Every probe since round 8 warmed the origin first, so only TRACK and
+      STREET were seen paying. A real player's first visit pays it too: on the base a fresh browser drew its first frame
+      26.5 s after navigation, the page frozen.
+    - *What was built:* `world.warm()` compiles every program the scene, the lake's bake, the labels, the post stack, the
+      shadow pass and the reconstruction's after layer will draw, with `compileAsync`. The world draws nothing
+      meanwhile, the travel veil holds, and Ride and Run Again wait for it. Anything that arrives later sits out until
+      its program is ready (`holdUnready`). On a cold cache no wait on the driver over 30 ms was found through a boot, a
+      switch to Gablefall or the Old Run, or a run's start. Low gets its own snow program with its finer work compiled
+      out; nothing else in a picture changes.
+    - *The auto tier:* never changes in a run (a step waits for the title or the results), never climbs by itself on an
+      integrated GPU, and compiles a change behind the veil. A resolution scaler (1, 0.85, 0.72, 0.6 of the tier's
+      pixel ratio) holds frame time by resizing the drawing buffer, never by recompiling.
+    - *Leaks and 144 Hz:* the props' and obstacles' geometries are freed (120 to 194 over twenty runs at the base, 115
+      to 133 now, levelling within a mountain); the frame's vectors are pooled; the lens blur, the gust and the camera's
+      velocity ease per second, the same as before at 60 Hz. Tab switches and ad pauses resume with no clock jump.
+    - *The bars, interleaved on a loaded laptop (indicative):* three minutes from a first run, desk 5 frames over 100 ms
+      to 2, phone 7 to 2; the tier changed twice in each base run and never on this lane; a switch froze the title 9.3 s
+      (Gablefall) and 14.1 s (the Old Run), and now its longest frame is 383 and 483 ms.
+    - *At the merge,* Ride waits first for the load lane's pieces, then for the warm, and each wait unlocks the sound on
+      the click itself (the ride that follows a wait is not in a gesture).
+    - *Still short, and taken next (417):* a cold first visit waits 21 to 27 s behind the title on this loaded laptop
+      (the title answers; the canvas fades in when the compile is done), and a switch to the Old Run or Gablefall 10 to
+      14 s behind its veil. A tier change's own CPU rebuild is one long frame under the veil (1.2 to 3.1 s). WebGL's
+      "Program object expected" warning still follows a tier change or a props rebuild. No blind pair was judged: the
+      run now starts after the warm, so stills at the same tick differ in phase, and pairs are owed at an equal page
+      time. Forced High on the desk (7 over 100 ms, the scaler at 0.85) and forced Medium on the phone (8) were not run
+      beside the base, so they say nothing yet against the perf lane's quieter 2 and 1. Two replay tests timed out
+      under load on the lane; the merged suite runs in the heavy slot.
+
+417. **A first visit's wait is the next perf job, and it starts now, before wave B** (`notes/r10-briefs/smooth2.md`).
+    - *Why now:* every CrazyGames player's first visit has a cold program cache. On this laptop the base froze 26.5 s
+      before its first frame, and round 10 now waits 21 to 27 s behind an answering title. A desktop CPU is faster, but
+      the order is the same, and a new player who waits that long on a title that does nothing may leave before the
+      first run. It is the largest wait left in the game, and section 5 puts the first minute first.
+    - *The lane's own measurements point at the way:* the snow is about 11 s of a cold load's 19 s of compile, the sky
+      about 4 s. Skipping the D3D optimiser took STREET's snow from 13 to 2.4 s offline. Low's snow compiles 2.5 times
+      quicker, and compiling out what a mountain never draws saves a further 20 to 30%. The cost grows faster than the
+      shader.
+    - *The bar:* on a cold program cache, on this laptop, the title shows its picture and Ride rides within 10 s of
+      navigation, and a switch's veil lasts at most 5 s. Each still matches today's in a blind pair (the critic picks
+      the old in at most 1 of 3), and round 10's frame bars hold. Where 10 s cannot be met, the lane says what it
+      reached and what stood in the way.
+    - *Its other items:* the "Program object expected" warning, the owed blind pairs at an equal page time, and forced
+      High and Medium run beside the base (is the scaler costing frames when it steps?).
+    - *It runs beside the four wave A lanes* because it owns only render files no other lane holds (`materials.ts`,
+      `terrain.ts`, `world.ts`, `quality.ts`, `post.ts` and the sky). The title's words for the wait are the main
+      lane's at the deck lane's merge; this lane gives the UI a hook.
