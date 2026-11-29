@@ -16,9 +16,14 @@ CONF="$ROOT/.playwright/cold-headless.config.json"
 [ "$PHONE" = phone ] && CONF="$ROOT/.playwright/cold-mobile-headless.config.json"
 mkdir -p "$OUT"
 mine() { [ "$(cut -d' ' -f1 "$SL/slot1/owner" 2>/dev/null)" = $LANE ] || [ "$(cut -d' ' -f1 "$SL/slot2/owner" 2>/dev/null)" = $LANE ]; }
-for i in $(seq 1 7200); do
+# (HOLD=1: a caller holds the browser slot already, sitting.sh: no take here, and no give.)
+# (The take only when the slot is free, polled each half second: browser-slot.sh's own take waits 20 s between tries,
+# and lost to the lanes that poll faster for two hours.)
+for i in $(seq 1 14400); do
+  [ "$HOLD" = 1 ] && break
   mine && break
-  bash "$SLOT" take $LANE >/dev/null; mine && break
+  [ -d "$SL/slot1" ] || bash "$SLOT" take $LANE >/dev/null
+  mine && break
   sleep 0.5
 done
 echo "$(date +%H:%M:%S) took the slot"
@@ -43,5 +48,5 @@ for i in $(seq 1 "$N"); do
     echo "$(date +%H:%M:%S) $name $LABEL $i load $load% $(node "$HERE/cold-sum.cjs" "$OUT/$name-$LABEL-$i.json")"
   done
 done
-bash "$SLOT" give $LANE >/dev/null
+[ "$HOLD" = 1 ] || bash "$SLOT" give $LANE >/dev/null
 echo "$(date +%H:%M:%S) gave the slot"

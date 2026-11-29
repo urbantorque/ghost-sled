@@ -25,7 +25,13 @@ one() { # build-url out part subset-env
   local url=$1 dir=$2 part=$3 env=$4
   (eval "export SLOT_LANE=none $env"; bash "$HERE/../r10-smooth.sh" "$url" "$dir" "$part") | grep -v '^#\|^|\|^$' | tail -3
 }
+FX="C:/Users/roger/OneDrive/Desktop/Ghost Sled/shots/r10/perf/fixtures/mid-50.json"
 for p in $LIST; do
+  # (Round 10, the smooth2 lane: cold:<rounds> and coldswitch:<rounds>, first visits through cold.sh under this hold.)
+  case $p in
+    cold:*) HOLD=1 bash "$HERE/cold.sh" "$OUT/cold" "${p#cold:}" "base=$BASEURL mine=$MINE" ride "ride: 'asap', seconds: 10" | grep -v -E "═|║|╔|╚"; continue ;;
+    warmcold:*) HOLD=1 bash "$HERE/cold.sh" "$OUT/cold" "${p#warmcold:}" "base=$BASEURL mine=$MINE" warmride "ride: 'asap', seconds: 10" warm | grep -v -E "═|║|╔|╚"; continue ;;
+  esac
   only=""; case $p in *+) only=mine; p=${p%+} ;; esac
   part=${p%%:*}; sub=${p#*:}; [ "$sub" = "$p" ] && sub=""
   env=""
