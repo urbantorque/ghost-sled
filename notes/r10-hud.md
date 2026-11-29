@@ -297,6 +297,15 @@ this side: the pill naming the rider behind ("Old Wren 10 m behind" read as the 
 the lessons' labels printed over each other on touch and "spend a lantern" taught on run 1 with no lantern on screen
 (section 9).
 
+**The view ahead, blind** (5 pairs on the phone held upright, the HUD hidden: a run-50 ride on Ember with the garage's
+ribbon trail at 8 s, a combo and 44 s, and the last 300 m on Pinecrest; "which side lets a player see the course ahead
+more clearly, and which looks better"): this branch picked in **3 of 5**. The critic named the change unprompted: "the
+marigold arc effect off the sled's tail" held "low and flat behind the runners" where the base's climbed past the
+shoulders "and in 01 right up to the horizon", "right where the road and the Mila Frost ghost sit". It called the two base
+picks a hair and a tie (scores 7 to 7 and 8 to 8; the 300 m pairs have no ribbons on either side), and the lower arcs "a
+slightly less spectacular burst". It saw the camera frame the course the same on both sides: these moments are on the
+straight, where the lens does not change (its change is in a carve, section 1's table).
+
 **A new player** (17 frames at all six sizes, first rides, a second ride and run-50 rides; "a 12-year-old on CrazyGames
 for the first time"): scores 4 to 8, mean 6.1. Its five worst, and what is whose:
 
