@@ -68,17 +68,21 @@ async (page) => {
     const inView = (r) => r.width >= 2 && r.height >= 4 && r.right > 0 && r.bottom > 0 && r.left < vw && r.top < vh;
     const kept = (el, r, hard = false) => {
       let x0 = r.left, y0 = r.top, x1 = r.right, y1 = r.bottom;
+      let inScroller = false;
       for (let e = el.parentElement; e && e !== document.body; e = e.parentElement) {
         const cs = getComputedStyle(e);
         if (cs.overflowX === 'visible' && cs.overflowY === 'visible') continue;
         // (This lane: a scroller is where a hard clip ends. What lies past its edge is its fold, a row or a tile to
-        // scroll to, even where a sheet round the scroller hides it too: the phone garage's third tile, by design.)
-        if (hard && /(auto|scroll)/.test(cs.overflowX + cs.overflowY)) break;
+        // scroll to, even where a sheet or the screen's edge hides it too: the phone garage's third tile, by design.)
+        if (hard && /(auto|scroll)/.test(cs.overflowX + cs.overflowY)) {
+          inScroller = true;
+          break;
+        }
         const b = e.getBoundingClientRect();
         if (cs.overflowX !== 'visible') { x0 = Math.max(x0, b.left); x1 = Math.min(x1, b.right); }
         if (cs.overflowY !== 'visible') { y0 = Math.max(y0, b.top); y1 = Math.min(y1, b.bottom); }
       }
-      x0 = Math.max(x0, 0); y0 = Math.max(y0, 0); x1 = Math.min(x1, vw); y1 = Math.min(y1, vh);
+      if (!inScroller) { x0 = Math.max(x0, 0); y0 = Math.max(y0, 0); x1 = Math.min(x1, vw); y1 = Math.min(y1, vh); }
       const a = Math.max(0, x1 - x0) * Math.max(0, y1 - y0);
       return r.width * r.height > 0 ? a / (r.width * r.height) : 0;
     };
