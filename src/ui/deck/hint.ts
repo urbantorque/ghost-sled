@@ -44,9 +44,7 @@ export const HINT = {
   // Read out with a key's glyph (the glyph itself is drawn).
   'hint.key.left': 'Left arrow',
   'hint.key.right': 'Right arrow',
-  'hint.key.or': 'or',
   'hint.pad.stick': 'Stick',
-  'hint.pad.button': '{b} button',
 } as const satisfies Deck;
 
 export type HintId = keyof typeof HINT;

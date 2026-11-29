@@ -45,8 +45,6 @@ export const DETAILS = {
   'details.paid.gifts': '+{n} gifts',
   'details.paid.doubled': '+{n} gifts, doubled',
   'details.paid.xp': '+{n} XP',
-  'details.paid.wallet': '{n} gifts to spend',
-  'details.paid.level': 'Level {n}',
   'details.paid.first': 'Gifts buy sleds and hats in the garage.',
   'details.paid.most': 'Most of it for {what}.',
   // ...what most of the XP was for, by its source (game/rank.ts xpTicks and settleSpine).

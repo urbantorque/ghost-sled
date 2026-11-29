@@ -390,7 +390,7 @@ function row(t: Node | string | Array<Node | string | null>, v: Node | string | 
 function medalWords(m: MedalSet): string {
   const parts = m.stages.flatMap((x, i) => (x > 0 ? [`stage ${i + 1} ${MEDAL[x].toLowerCase()}`] : []));
   if (m.run > 0) parts.push(`whole run ${MEDAL[m.run].toLowerCase()}`);
-  return parts.length > 0 ? parts.join(', ').replace(/^./, (c) => c.toUpperCase()) : 'None yet';
+  return parts.length > 0 ? parts.join(', ').replace(/^./, (c) => c.toUpperCase()) : td('details.run.none');
 }
 
 /** Details' sections into `body`; returns its foot, the one button, for the sheet to hold under the body. */

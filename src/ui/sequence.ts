@@ -422,7 +422,7 @@ export class Story {
       const art = h('span', `gs9-got-art b-${reward.mountain.biome}`, sky);
       const n = h('span', 'gs9-got-n', reward.mountain.name);
       n.setAttribute('translate', 'no');
-      got.append(art, h('span', 'gs9-got-k', 'New mountain'), n);
+      got.append(art, h('span', 'gs9-got-k', tr('results.card.new')), n);
     } else if (reward?.kind === 'prize') {
       rankInKicker = !reward.reward.chapter && !reward.reward.from;
       const n = h('span', 'gs9-got-n', reward.name);

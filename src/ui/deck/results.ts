@@ -48,7 +48,6 @@ export const RESULTS = {
   // What a reader hears for the card.
   'results.sr.level': 'Level {n}, {xp} XP this run.',
   'results.sr.gifts': { one: '1 gift.', other: '{n} gifts.' },
-  'results.sr.next': 'Next mountain: {mountain}. {have} of {need} ghosts passed.',
   'results.sr.label': 'Run results',
   // Beat one's fact on a first finish here.
   'results.fact.first': 'Your first finish here',

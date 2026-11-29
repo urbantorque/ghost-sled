@@ -151,7 +151,7 @@ export function nextGoals(d: SaveData, ctx: GoalContext): NextGoal[] {
   if (ctx.lostTo) {
     const l = ctx.lostTo;
     const near = l.seconds !== null ? l.seconds <= (l.kind === 'duel' ? REMATCH_DUEL_S : REMATCH_S) : l.metres !== null && l.metres <= REMATCH_M;
-    out.push({ kind: 'rematch', text: `Rematch ${l.name}`, short: l.seconds !== null ? `${l.seconds.toFixed(1)} s behind` : `${Math.round(l.metres ?? 0)} m behind`, reachable: near, gap: l.seconds !== null ? l.seconds / 10 : (l.metres ?? 999) / 500, names: [l.name] });
+    out.push({ kind: 'rematch', text: tr('results.button.rematch', { rider: l.name }), short: l.seconds !== null ? `${l.seconds.toFixed(1)} s behind` : `${Math.round(l.metres ?? 0)} m behind`, reachable: near, gap: l.seconds !== null ? l.seconds / 10 : (l.metres ?? 999) / 500, names: [l.name] });
   }
   // 2. Missions.
   for (const a of d.missions.active) {
@@ -180,7 +180,7 @@ export function nextGoals(d: SaveData, ctx: GoalContext): NextGoal[] {
     // slower time beside your faster best read as already beaten, DECISIONS 391.)
     // (Round 9: the duel this run just lost, again, is a rematch, said as one.)
     const again = ctx.lostTo?.kind === 'duel' && ctx.lostTo.name === nd.rider.name;
-    out.push({ kind: 'duel', text: `${again ? 'Rematch' : 'Duel'} ${nd.rider.name}`, short: MOUNTAINS[nd.rider.home].name.replace(/ (Glacier|Peak|Ridge)$/, ''), reachable: gap <= REACH_DUEL_S, gap: Number.isFinite(gap) ? Math.max(0, gap) / 10 : 1, names: [nd.rider.name] });
+    out.push({ kind: 'duel', text: again ? tr('results.button.rematch', { rider: nd.rider.name }) : `Duel ${nd.rider.name}`, short: shortMountain(MOUNTAINS[nd.rider.home].name), reachable: gap <= REACH_DUEL_S, gap: Number.isFinite(gap) ? Math.max(0, gap) / 10 : 1, names: [nd.rider.name] });
   }
   // 4. Today's Daily.
   // (Round 10: not on a new player's first finishes: the Daily is offered from DAILY_FROM_RUNS.)
@@ -272,6 +272,7 @@ export function primaryButton(goals: readonly NextGoal[]): PrimaryButton {
   const pick = (k: GoalKind): NextGoal | undefined => goals.filter((g) => g.kind === k && g.reachable).sort((a, b) => a.gap - b.gap)[0];
   const said = (g: NextGoal): PrimaryButton['goal'] => ({ kind: g.kind, names: g.names });
   const again = tr('results.button.again');
+  const againAria = tr('results.aria.again');
   const rematch = pick('rematch');
   if (rematch) return { kind: 'rematch', text: rematch.text, sub: rematch.short, aria: `${rematch.text}, ${rematch.short}, run again`, goal: said(rematch) };
   const mission = goals.filter((g) => g.kind === 'mission' && g.reachable && g.gap <= NEAR_MISSION).sort((a, b) => a.gap - b.gap)[0];
@@ -289,10 +290,10 @@ export function primaryButton(goals: readonly NextGoal[]): PrimaryButton {
   // "Run Again / Contract: pass 5 ghosts on the Daily" after a Cup did. A contract on the Daily is the Daily's button,
   // said without the place its words already name; any other waits in the title's rooms.)
   if (near?.here === false) {
-    if (!near.toDaily) return { kind: 'again', text: again, sub: null, aria: again, goal: null };
+    if (!near.toDaily) return { kind: 'again', text: again, sub: null, aria: againAria, goal: null };
     const words = goalWords(near).replace(/ on the Daily\.$/, '.');
     return { kind: 'daily', text: tr('results.button.daily'), sub: words, aria: tr('results.aria.dailyWhy', { why: words }), goal: said(near) };
   }
   if (near) return { kind: 'again', text: again, sub: goalWords(near), aria: tr('results.aria.againWhy', { why: goalWords(near) }), goal: said(near) };
-  return { kind: 'again', text: again, sub: null, aria: again, goal: null };
+  return { kind: 'again', text: again, sub: null, aria: againAria, goal: null };
 }
