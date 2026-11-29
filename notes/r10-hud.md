@@ -254,7 +254,7 @@ checkout's `shots/r10/hud/look1` to `look4`. Pairs by `blind-pairs.mjs`; the key
 `shots/r10/hud/keys/`.
 
 **Blind pairs, round 1** (13 pairs, desk and phone: a run-50 ride, the last 300 m, a first ride's 3, 4, 12, 13 and 25 s;
-ART.md 1 and 10 as the brief): this HUD picked in **11 of 13**. The base was picked at the phone's run-50 quiet moment
+the critic read ART.md 1 and 10 first): this HUD picked in **11 of 13**. The base was picked at the phone's run-50 quiet moment
 and the phone's first ride at 3 s. The faults it found on this side, and what came of them:
 
 | Fault | Done |
@@ -269,7 +269,7 @@ and the phone's first ride at 3 s. The faults it found on this side, and what ca
 | "1st" in mint for a moment | left: the gain's arrow and count, 1.5 s |
 
 **Blind pairs, round 2**, after those fixes (10 pairs: the desk's and the phone's first ride at 3, 4, 12, 13 and 25 s; the
-same prompt): this HUD picked in **10 of 10** (scores: this side 6 to 8 in every pair, the base 3 to 6). Its faults on
+same prompt): this HUD picked in **10 of 10** (scores: this side 6 to 8 in every pair, the base 3 to 7). Its faults on
 this side: the pill naming the rider behind ("Old Wren 10 m behind" read as the player behind: now "10 m behind you",
 `6be45fd`); callout lines faded in the air ("You took the lead" at 30%: the hush now fades only the combo, by half,
 `890e0dc`); "You missed some." over a rider's tag (a ghost's own line, `src/bot/roster.ts`, closed); and, on both sides,
