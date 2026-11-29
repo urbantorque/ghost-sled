@@ -15,9 +15,13 @@ OUT="C:/Users/roger/OneDrive/Desktop/Ghost Sled/shots/r10/load2"
 SLOT="C:/Users/roger/OneDrive/Desktop/Ghost Sled/scripts/playtest/browser-slot.sh"
 S="r10-load2"
 LANE="r10-load2"
-# (A take that fails for any reason other than holding the slot is tried again: the slot script can exit on a read of an
-# owner file another lane is writing. No browser opens until a take has said slot1.)
-until t="$(bash "$SLOT" take "$LANE" 2>/dev/null)" && [ "${t#slot}" != "$t" ]; do sleep 20; done
+# (The slot taken its own way, an atomic mkdir and the owner line written at once, asked for every half second: a take
+# that polls every 20 s loses every give to a lane that polls faster (DECISIONS 425), and browser-slot.sh's take can exit
+# on reading an owner file another lane has just made and not yet written. A slot held over 90 minutes is the slot
+# script's to clear. No browser opens until the directory is ours.)
+SLOTS="C:/Users/roger/OneDrive/Desktop/Ghost Sled/shots/r8/slots"
+until mkdir "$SLOTS/slot1" 2>/dev/null; do sleep 0.5; done
+echo "$LANE $(date +%s)" > "$SLOTS/slot1/owner"
 echo "$(date +%H:%M:%S) took the slot"
 CFG="$ROOT/.playwright/cli-headless.config.json"
 playwright-cli -s="$S" open --config="$CFG" >/dev/null 2>&1

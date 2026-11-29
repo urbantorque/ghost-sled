@@ -9,7 +9,8 @@
 //               and the warm (world.whenWarm: the compile behind the veil)
 //   startRun    the run's start itself (world.beginRun inside it)
 //   run         the run's phase, ms after the pointer went down
-// From navigation: ff (the first frame), rideIn (Ride in the page), runAt (the run's phase).
+// From navigation: ff (the first frame), rideIn (Ride in the page), downAt (the pointer down: a click waits for the
+// title's veil, which holds while the world compiles), runAt (the run's phase).
 //   playwright-cli -s=r10-load2 eval "window.__ckCfg = { builds: { base: 'http://127.0.0.1:4920/r10-load2-base/', load2: 'http://127.0.0.1:4920/r10-load2/' }, throttles: [1, 4], rounds: 3 }"
 //   playwright-cli -s=r10-load2 --raw run-code --filename=scripts/playtest/r10-click.js > out.json
 async (page) => {
@@ -107,7 +108,7 @@ async (page) => {
         await page.waitForTimeout(600 * t);
         const m = await page.evaluate(() => ({ ff: (performance.getEntriesByName('gs-first-frame')[0] || {}).startTime, down: window.__ckDown, T: window.__ckT }));
         await cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 });
-        rows.push({ build: name, throttle: t, round: r, ff: Math.round(m.ff), rideIn: Math.round(rideIn), runAt: Math.round(runAt), run: Math.round(runAt - m.down), atClick, T: m.T, msgs: msgs.slice(before) });
+        rows.push({ build: name, throttle: t, round: r, ff: Math.round(m.ff), rideIn: Math.round(rideIn), downAt: Math.round(m.down), runAt: Math.round(runAt), run: Math.round(runAt - m.down), atClick, T: m.T, msgs: msgs.slice(before) });
         await page.goto('about:blank');
       }
     }
@@ -124,6 +125,7 @@ async (page) => {
       summary[`${name} ${t}x`] = {
         ff: med(R.map((x) => x.ff)),
         rideIn: med(R.map((x) => x.rideIn)),
+        downAt: med(R.map((x) => x.downAt)),
         runAt: med(R.map((x) => x.runAt)),
         run: med(R.map((x) => x.run)),
         unlock1: med(R.map((x) => first(x, 'unlock').ms)),
