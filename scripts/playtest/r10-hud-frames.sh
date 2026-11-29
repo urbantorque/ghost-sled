@@ -6,7 +6,7 @@
 #   bash scripts/playtest/r10-hud-frames.sh <form[,form...]> <out-folder-name> <set>... [BASE=http://127.0.0.1:4950/]
 # Forms: desk, phone, cg800, cg907, cg1080, cg1920 (a comma list runs them one after another in one hold of the slot).
 # Sets: first (marks at 3, 4, 12, 13, 25 s of a first ride on Pinecrest), firstall (every second to 30 s), second (a run-2
-# ride, demo 9999, for the lantern's arrival), mid50 (a run-50 ride on Ember: quiet, a combo, late), near (the last
+# ride, demo 9999, for the lantern's arrival), mid50 (a run-50 ride on Ember: quiet, a combo, a carve at 38 s, late), near (the last
 # 300 m on Pinecrest).
 ROOT="C:/Users/roger/OneDrive/Desktop/Ghost Sled"
 HERE="$(cd "$(dirname "$0")" && pwd)"
@@ -47,7 +47,7 @@ for set in "$@"; do
     first) run "$form-ride-first" "{ part: 'ride', field: true, tag: '$form', m: 0, demo: 9999, marks: [{ name: 's03', t: 3 }, { name: 's04', t: 4 }, { name: 's12', t: 12 }, { name: 's13', t: 13 }, { name: 's14', t: 14.5 }, { name: 's25', t: 25 }] }" ;;
     firstall) run "$form-ride-firstall" "{ part: 'ride', field: true, tag: '$form', m: 0, demo: 9999, marks: [$(secs 30)] }" ;;
     second) run "$form-ride-second" "{ part: 'ride', field: true, tag: '$form-r2', save: 'mid-1', m: 0, demo: 9999, marks: [{ name: 's06', t: 6 }, { name: 's13', t: 13 }, { name: 's20', t: 20 }] }" ;;
-    mid50) run "$form-ride-mid50" "{ part: 'ride', field: true, tag: '$form-m50', save: 'mid-50', m: 2, demo: 12, marks: [{ name: 'quiet', t: 8 }, { name: 'combo', t: 14, until: 'combo', mult: 2, max: 20 }, { name: 'late', t: 44 }] }" ;;
+    mid50) run "$form-ride-mid50" "{ part: 'ride', field: true, tag: '$form-m50', save: 'mid-50', m: 2, demo: 12, marks: [{ name: 'quiet', t: 8 }, { name: 'combo', t: 14, until: 'combo', mult: 2, max: 20 }, { name: 'carve', t: 38.02 }, { name: 'late', t: 44 }] }" ;;
     near) run "$form-ride-near" "{ part: 'ride', field: true, tag: '$form-pc', m: 0, demo: 3, marks: [{ name: 'near', fromFinish: 300 }, { name: 'final', fromFinish: 120 }] }" ;;
     *) echo "unknown set $set" ;;
   esac
