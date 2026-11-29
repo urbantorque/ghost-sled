@@ -21,7 +21,7 @@ take() {
       [ $(( $(date +%s) - since )) -gt 5400 ] && rm -rf "$d"
     fi
     if mkdir "$d" 2>/dev/null; then echo "$LANE $(date +%s)" > "$d/owner"; return 0; fi
-    sleep 0.5
+    sleep 0.1
   done
 }
 give() { [ "$(cut -d' ' -f1 "$SLOTS/slot1/owner" 2>/dev/null)" = "$LANE" ] && rm -rf "$SLOTS/slot1"; }

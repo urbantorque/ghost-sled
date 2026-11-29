@@ -16,6 +16,7 @@ import type { Detail } from './postfx/tiers';
 import { GablefallPieces } from './gablefallpieces';
 import type { Particles } from './particles';
 import type { ViewMode } from './world';
+import { lowCut } from './lowcuts';
 
 // Gablefall's own world (round 9, notes/r9-gablefall-world.md), loaded with its course (world.ts imports this file on
 // demand: nothing of it is in the first download). The town: the sim's ground is the snow on its roofs, its street and
@@ -35,6 +36,9 @@ const SEG = 128;
 /** How far ahead a segment is drawn (sim metres past the rider), and behind. */
 const REACH: Record<Detail, number> = { low: 420, medium: 640, high: 760 };
 const BEHIND = 60;
+/** Round 10 (the low lane): the valley's place in Low's draw order, after every opaque thing in the world and before the
+ *  see-through ones (three draws those after all the opaque ones whatever their order). */
+const VALLEY_LATE = 47;
 /** The houses' storeys: the window's sill and head over the street, ground floor and first floor. */
 const STOREYS: ReadonlyArray<[number, number]> = [
   [1.15, 2.45],
@@ -1453,7 +1457,9 @@ export class GablefallWorld {
     m.frustumCulled = false;
     m.matrixAutoUpdate = false;
     m.updateMatrix();
-    m.renderOrder = -6;
+    // (Round 10, the low lane: on Low it is drawn after the world's opaque draws, as Gullhaven's sea is. It is opaque and
+    // depth-tested, so the picture is the same; drawn first it was shaded wherever the town in front then covered it.)
+    m.renderOrder = low && lowCut('valley') ? VALLEY_LATE : -6;
     this.root.add(m);
     this.valleyMesh = m;
   }

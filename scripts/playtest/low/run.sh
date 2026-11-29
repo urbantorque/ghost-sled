@@ -15,7 +15,7 @@ S="r10-low"
 mkdir -p "$OUT"
 js_list() { local a=""; for o in $ORIGINS; do a="$a'$o',"; done; echo "[${a%,}]"; }
 # The slot through browser-slot.sh's own protocol (an atomic mkdir of shots/r8/slots/slot1 and its owner line), asked
-# for every half second as the other lanes' runners do, so their back-to-back takes do not hold it for hours. It is
+# for every tenth of a second (the other lanes take it back the moment they give it), so this lane is not starved. It is
 # held for HOLD probes in a row (each still its own fresh browser), then given back for at least 20 s.
 SLOTS="C:/Users/roger/OneDrive/Desktop/Ghost Sled/shots/r8/slots"
 HOLD="${HOLD:-4}"
@@ -29,7 +29,7 @@ take() {
       [ $(( $(date +%s) - since )) -gt 5400 ] && rm -rf "$d"
     fi
     if mkdir "$d" 2>/dev/null; then echo "$LANE $(date +%s)" > "$d/owner"; return 0; fi
-    sleep 0.5
+    sleep 0.1
   done
 }
 give() {
