@@ -314,7 +314,9 @@ function buttonWords(m: ResultsModel): StoryButton {
   // A mountain this run opened becomes the button when the spine's choice is a plain run again (app.ts sends Run Again
   // there, by the button or Space); otherwise it is named on the card and waits on the title's picker.
   const mt = m.unlockedMountains?.[0];
-  if (mt && (!p || p.kind === 'again') && label === tr('results.button.again')) return { label: tr('results.button.ride', { mountain: shortMountain(mt.name) }), why: curly(mt.tagline), aria: tr('results.aria.ride', { mountain: mt.name }) };
+  // (Round 10: whatever else the spine would ride, as long as the label is its own and not a friend's or the night's:
+  // the mountain just opened is what a player wants next. The sketch's run 5.)
+  if (mt && (p ? p.text === label : label === tr('results.button.again')) && !m.trial && !nightDepth(m)) return { label: tr('results.button.ride', { mountain: shortMountain(mt.name) }), why: curly(mt.tagline), aria: tr('results.aria.ride', { mountain: mt.name }) };
   // A rematch's reason is the rival's own time this run: beat one already says how far behind you were.
   if (p?.kind === 'rematch' && p.text === label) {
     const name = label.replace(/^Rematch /, '');

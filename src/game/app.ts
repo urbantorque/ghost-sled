@@ -3438,7 +3438,9 @@ export class App {
     // Round 9 (U2): a mountain this run opened is the one button when the spine's choice is a plain Run Again ("Ride
     // Frostfang Glacier", ui/sequence.ts storyButton), so Run Again, by the button or Space, rides it there.
     const opened = unlockedMountains[0];
-    if (opened && spineOut.primary.kind === 'again' && this.results.runAgainLabel?.text === 'Run Again') this.againTo = opened.id;
+    // (Round 10, D1: whatever else the spine's button would ride, as long as the label is its own: the mountain just
+    // opened is what a player wants next. A friend's challenge, a Trial and the Long Night keep their own.)
+    if (opened && !trial && !this.nightEnd && this.results.runAgainLabel?.text === spineOut.primary.text) this.againTo = opened.id;
     this.ui.hideHud();
     if (nightGoesOn) {
       this.save.flush();

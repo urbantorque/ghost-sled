@@ -119,6 +119,7 @@ function doneOf(el: HTMLElement, kind: HintKind): void {
   el.classList.add('is-done');
   const verb = el.querySelector('.gs10-verb');
   if (verb && LESSON[kind] === 'jump') verb.textContent = th('hint.jump.done');
+  if (verb && LESSON[kind] === 'crouch') verb.textContent = th('hint.crouch.done');
   el.prepend(h('span', 'gs10-check', icon('check')));
 }
 

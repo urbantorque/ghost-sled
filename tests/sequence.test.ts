@@ -178,8 +178,12 @@ describe('the one button', () => {
     // Round 10: "Ride It" read as riding the card.)
     expect(b.label).toBe('Ride Frostfang');
     expect(b.aria).toMatch(/Frostfang Glacier/);
+    // (Round 10: the mountain just opened is the button whatever else the spine would ride, while the label is the
+    // spine's own; a friend's challenge keeps its own.)
     const duel = storyButton(model({ unlockedMountains: [{ id: 'frostfang', name: 'Frostfang Glacier', biome: 'glacier', tagline: '' }], runAgainLabel: { text: 'Next Duel: Old Wren', aria: 'Duel Old Wren' }, spine: { ...spineStub(), primary: { kind: 'duel', text: 'Next Duel: Old Wren', sub: 'On Pinecrest, head to head', aria: 'Duel Old Wren' } } }));
-    expect(duel.label).toBe('Next Duel: Old Wren');
+    expect(duel.label).toBe('Ride Frostfang');
+    const friend = storyButton(model({ unlockedMountains: [{ id: 'frostfang', name: 'Frostfang Glacier', biome: 'glacier', tagline: '' }], runAgainLabel: { text: 'Accept', aria: 'Accept the challenge' }, spine: spineStub() }));
+    expect(friend.label).toBe('Accept');
   });
 
   it("a rematch's reason is the rival's own time to beat", () => {

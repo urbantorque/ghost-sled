@@ -17,6 +17,8 @@ export const HINT = {
   'hint.jump': 'Release to jump',
   // Said once, as the jump it taught leaves the lip.
   'hint.jump.done': 'Good jump',
+  // ...and as the crouch is held: what it is for (a critic: "nothing says it makes me faster").
+  'hint.crouch.done': 'Crouching is faster',
   // The boost (run 2): it spends a lit lantern.
   'hint.boost.keys': 'Press to boost',
   'hint.boost.mouse': 'Right-click to boost',

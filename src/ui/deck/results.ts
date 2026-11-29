@@ -14,7 +14,9 @@ export const RESULTS = {
   'results.button.rematch': 'Rematch {rider}',
   'results.button.rematchShort': 'Rematch',
   'results.button.daily': 'Today’s Daily',
-  'results.reason.ghosts': { one: 'Pass 1 more ghost to open {mountain}', other: 'Pass {n} more ghosts to open {mountain}' },
+  // ("Overtake", not "pass": a winner read "passed" as "beaten" and asked which ghost it had not passed. A ghost
+  // overtaken is one that started ahead of you.)
+  'results.reason.ghosts': { one: 'Overtake 1 more ghost to open {mountain}', other: 'Overtake {n} more ghosts to open {mountain}' },
   'results.reason.daily': 'A new mountain every day',
   'results.reason.duel': 'On {mountain}',
   'results.reason.level': '{xp} XP to level {level}',
@@ -28,9 +30,8 @@ export const RESULTS = {
   // The card: what the run opened, or on a first finish the next mountain.
   'results.card.next': 'Next mountain',
   'results.card.new': 'New mountain',
-  // ("so far": the count runs across every race, so a winner who passed only the two who started ahead does not read
-  // it as this race's.)
-  'results.card.passed': { one: '{have} of 1 ghost passed so far', other: '{have} of {n} ghosts passed so far' },
+  // (Counted over every race; a ghost that started behind you is not overtaken however far you beat it.)
+  'results.card.passed': { one: '{have} of 1 ghost overtaken', other: '{have} of {n} ghosts overtaken' },
   'results.card.level': 'Level {n}',
   'results.card.levelWord': 'Level',
   'results.card.chapter': 'This month’s chapter',

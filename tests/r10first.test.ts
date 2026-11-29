@@ -27,7 +27,7 @@ describe('the first finish', () => {
     const goals = nextGoals(d, ctx());
     expect(goals.map((g) => g.kind)).toEqual(['unlock']);
     const p = primaryButton(goals);
-    expect(p).toMatchObject({ kind: 'again', text: 'Run Again', sub: 'Pass 2 more ghosts to open Frostfang' });
+    expect(p).toMatchObject({ kind: 'again', text: 'Run Again', sub: 'Overtake 2 more ghosts to open Frostfang' });
   });
 
   it('offers the Daily from the third run, and a rematch from the second', () => {
@@ -42,9 +42,9 @@ describe('the first finish', () => {
   });
 
   it('turns over the next mountain and the ghosts passed, not a prize the player has not met', () => {
-    const m = model({ runs: 1, nextUnlock: { kind: 'mountain', name: 'Frostfang Glacier', biome: 'glacier', have: 2, need: 4 }, spine: { ticks: [{ source: 'ride', label: 'Finished', xp: 110 }], before: rankBar(0), after: rankBar(700), opened: [{ kind: 'gate', name: 'A second charm gate', page: 1, chapter: null }], stickers: [], flame: { lit: true, streak: 1, calendarDay: 1, embered: false, emberEarned: false }, contracts: { met: [], bonus: false, form: null, today: [], formNext: null }, league: null, primary: { kind: 'again', text: 'Run Again', sub: 'Pass 2 more ghosts to open Frostfang', aria: 'Run again' }, swap: null } });
+    const m = model({ runs: 1, nextUnlock: { kind: 'mountain', name: 'Frostfang Glacier', biome: 'glacier', have: 2, need: 4 }, spine: { ticks: [{ source: 'ride', label: 'Finished', xp: 110 }], before: rankBar(0), after: rankBar(700), opened: [{ kind: 'gate', name: 'A second charm gate', page: 1, chapter: null }], stickers: [], flame: { lit: true, streak: 1, calendarDay: 1, embered: false, emberEarned: false }, contracts: { met: [], bonus: false, form: null, today: [], formNext: null }, league: null, primary: { kind: 'again', text: 'Run Again', sub: 'Overtake 2 more ghosts to open Frostfang', aria: 'Run again' }, swap: null } });
     expect(storyReward(m)).toEqual({ kind: 'next', name: 'Frostfang Glacier', biome: 'glacier', have: 2, need: 4 });
-    expect(storyButton({ ...m, runAgainLabel: { text: 'Run Again', aria: 'Run again' } })).toMatchObject({ label: 'Run Again', why: 'Pass 2 more ghosts to open Frostfang' });
+    expect(storyButton({ ...m, runAgainLabel: { text: 'Run Again', aria: 'Run again' } })).toMatchObject({ label: 'Run Again', why: 'Overtake 2 more ghosts to open Frostfang' });
     // From the second run, the prize is the card again, named by the level from 1.
     expect(storyReward({ ...m, runs: 2 })).toMatchObject({ kind: 'prize', kicker: `Level ${levelOf(Math.max(1, rankBar(700).page))}` });
   });
