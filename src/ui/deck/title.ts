@@ -28,7 +28,8 @@ export const TITLE = {
   // (What opens a locked mountain, game/twelve.ts lockText. The quiet line below reads these words back.)
   // (Round 10, wave B: "overtake", as the results count them, so the title and the results say one verb.)
   'title.lock.ghosts': { one: 'Overtake 1 more ghost to unlock', other: 'Overtake {n} more ghosts to unlock' },
-  'title.lock.twelve': { one: 'Beat 1 more of The Twelve to unlock', other: 'Beat {n} more of The Twelve to unlock' },
+  // (Round 10, wave B, DECISIONS 425: Lanternfall's two ways in are named together, the level first.)
+  'title.lock.twelve': { one: 'Reach level {lvl} or beat 1 more of The Twelve to unlock', other: 'Reach level {lvl} or beat {n} more of The Twelve to unlock' },
   'title.lock.later': 'Opens later in the game',
 
   // ---- how you ride the picked mountain: its hour and its mirror
@@ -76,7 +77,8 @@ export const TITLE = {
   // ---- the quiet line: the nearest thing you are working toward
   'title.aim.first': 'Overtake ghosts to open new mountains',
   'title.aim.ghosts': { one: 'Overtake 1 more ghost to open {name}', other: 'Overtake {n} more ghosts to open {name}' },
-  'title.aim.twelve': { one: '{name}: beat 1 more of The Twelve', other: '{name}: beat {n} more of The Twelve' },
+  // (Both ways in, nine words at most: "Lanternfall: level 22 or 6 more of The Twelve".)
+  'title.aim.twelve': { one: '{name}: level {lvl} or 1 more of The Twelve', other: '{name}: level {lvl} or {n} more of The Twelve' },
   'title.aim.later': '{name} opens later in the game',
   'title.aim.other': '{name}: {what} to open it',
   'title.aim.prize': '{xp} XP to {prize}',

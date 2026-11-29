@@ -112,9 +112,10 @@ describe('the screens ask the reach', () => {
 
   it("keeps The Twelve and the ladder off the title's words before their runs", async () => {
     const { lockWords, placeWords } = await import('../src/ui/title');
-    const lf = { unlockText: 'Beat 11 more of The Twelve to unlock' };
+    // (Round 10, wave B, DECISIONS 425: Lanternfall's lock names its level too.)
+    const lf = { unlockText: 'Reach level 22 or beat 11 more of The Twelve to unlock' };
     expect(lockWords(lf, reachAt(2))).toBe('Opens later in the game');
-    expect(lockWords(lf, reachAt(3))).toBe('Beat 11 more of The Twelve to unlock');
+    expect(lockWords(lf, reachAt(3))).toBe('Reach level 22 or beat 11 more of The Twelve to unlock');
     expect(placeWords({ rank: 3, rankOf: 12 }, reachAt(5))).toBe('3rd\u00a0of\u00a012\u00a0here');
     expect(placeWords({ rank: 3, rankOf: 12 }, reachAt(11))).toBe('3rd\u00a0of\u00a012\u00a0on its ladder');
   });

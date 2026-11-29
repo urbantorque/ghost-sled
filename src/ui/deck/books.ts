@@ -26,6 +26,8 @@ export const BOOKS = {
   'books.prize.legs': '{n} legs of the Long Night',
   'books.prize.allLegs': 'every leg of the Long Night',
   'books.prize.open': '{name}, open to ride',
+  // (Round 10, wave B, DECISIONS 425: a level ahead that opens Lanternfall names the other way in beside it.)
+  'books.prize.openOr': '{prize} (or beat {n} of The Twelve)',
   'books.prize.and': '{list} and {last}',
   'books.shelf.scarf': 'scarf',
   'books.shelf.trail': 'trail',

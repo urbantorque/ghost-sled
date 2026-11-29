@@ -28,7 +28,7 @@ function twelve(rides: boolean, here = true): TitleTwelve {
 
 function title(over: Partial<TitleModel> = {}): TitleModel {
   return {
-    mountains: [card('pinecrest', 'Pinecrest', { bestTime: 124 }), card('frostfang', 'Frostfang Glacier'), card('ember', 'Ember Peak'), card('sakura', 'Sakura Ridge', { locked: true, unlockText: 'Pass 3 more ghosts to unlock' }), card('lanternfall', 'Lanternfall', { locked: true, unlockText: 'Beat 6 more of The Twelve to unlock' })],
+    mountains: [card('pinecrest', 'Pinecrest', { bestTime: 124 }), card('frostfang', 'Frostfang Glacier'), card('ember', 'Ember Peak'), card('sakura', 'Sakura Ridge', { locked: true, unlockText: 'Pass 3 more ghosts to unlock' }), card('lanternfall', 'Lanternfall', { locked: true, unlockText: 'Reach level 22 or beat 6 more of The Twelve to unlock' })],
     selected: 'pinecrest',
     daily: { key: '2026-11-23', best: 0, ready: true },
     best: 0,
@@ -78,7 +78,7 @@ describe('the picker of eight', () => {
     card('frostfang', 'Frostfang Glacier', { unlockGhosts: 4 }),
     card('ember', 'Ember Peak', { unlockGhosts: 12 }),
     card('sakura', 'Sakura Ridge', { unlockGhosts: 24, locked: true, unlockText: 'Pass 6 more ghosts to unlock' }),
-    card('lanternfall', 'Lanternfall', { unlockGhosts: 48, finale: true, biome: 'lantern', locked: true, unlockText: 'Beat 9 more of The Twelve to unlock' }),
+    card('lanternfall', 'Lanternfall', { unlockGhosts: 48, finale: true, biome: 'lantern', locked: true, unlockText: 'Reach level 22 or beat 9 more of The Twelve to unlock' }),
     card('gablefall', 'Gablefall', { unlockGhosts: 8 }),
     card('oldrun', 'The Old Run', { unlockGhosts: 18 }),
     card('gullhaven', 'Gullhaven', { unlockGhosts: 32, locked: true, unlockText: 'Pass 14 more ghosts to unlock' }),
@@ -108,7 +108,8 @@ describe('the quiet line', () => {
 
   it('then Lanternfall by The Twelve, then the next Rider Rank named as a prize', () => {
     const open = title().mountains.map((c) => (c.id === 'sakura' ? { ...c, locked: false, unlockText: '' } : c));
-    expect(titleAim(title({ mountains: open })).text).toBe('Lanternfall: beat 6\u00a0more of The Twelve');
+    // (Round 10, wave B, DECISIONS 425: Lanternfall's two ways in, named together.)
+    expect(titleAim(title({ mountains: open })).text).toBe('Lanternfall: level\u00a022 or 6\u00a0more of The Twelve');
     const all = open.map((c) => ({ ...c, locked: false, unlockText: '' }));
     const bar = rankBar(31299);
     const spine = { bar } as unknown as NonNullable<TitleModel['spine']>;
@@ -120,7 +121,7 @@ describe('the quiet line', () => {
   it('a locked chip pressed says what opens it, as the line says it', () => {
     const m = title();
     expect(titleAim(m, m.mountains[3]).text).toBe('Overtake 3\u00a0more ghosts to open Sakura Ridge');
-    expect(titleAim(m, m.mountains[4]).text).toBe('Lanternfall: beat 6\u00a0more of The Twelve');
+    expect(titleAim(m, m.mountains[4]).text).toBe('Lanternfall: level\u00a022 or 6\u00a0more of The Twelve');
     expect(titleAim(m, card('oldrun', 'The Old Run', { locked: true, unlockText: 'Pass 1 more ghost to unlock' })).text).toBe('Overtake 1\u00a0more ghost to open The Old Run');
   });
 
@@ -136,7 +137,7 @@ describe('the quiet line', () => {
       most = Math.max(most, count(titleAim(title({ mountains: open, spine: { bar } as unknown as NonNullable<TitleModel['spine']> })).text));
       xp += bar.need + 1;
     }
-    const locked = [card('oldrun', 'The Old Run', { locked: true, unlockText: 'Pass 18 more ghosts to unlock' }), card('lanternfall', 'Lanternfall', { locked: true, unlockText: 'Beat 12 more of The Twelve to unlock' })];
+    const locked = [card('oldrun', 'The Old Run', { locked: true, unlockText: 'Pass 18 more ghosts to unlock' }), card('lanternfall', 'Lanternfall', { locked: true, unlockText: 'Reach level 22 or beat 12 more of The Twelve to unlock' })];
     for (const c of locked) most = Math.max(most, count(titleAim(title(), c).text));
     console.log(`  the quiet line's longest: ${most} words`);
     expect(most).toBeLessThanOrEqual(9);

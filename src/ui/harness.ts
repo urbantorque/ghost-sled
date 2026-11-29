@@ -113,7 +113,7 @@ function titleModel(over: Partial<TitleModel> = {}): TitleModel {
       { id: 'frostfang', name: 'Frostfang Glacier', tagline: 'Glass ice and big drops', biome: 'glacier', locked: false, unlockText: '', best: 6315 },
       { id: 'ember', name: 'Ember Peak', tagline: 'Ash snow over a lava glow', biome: 'volcanic', locked: true, unlockText: 'Pass 8 more ghosts to unlock', best: 0 },
       { id: 'sakura', name: 'Sakura Ridge', tagline: 'Petals and spirit gates', biome: 'blossom', locked: true, unlockText: 'Pass 20 more ghosts to unlock', best: 0 },
-      { id: 'lanternfall', name: 'Lanternfall', tagline: 'Where the spirit lights come from', biome: 'lantern', locked: true, unlockText: 'Beat 9 more of The Twelve to unlock', best: 0 },
+      { id: 'lanternfall', name: 'Lanternfall', tagline: 'Where the spirit lights come from', biome: 'lantern', locked: true, unlockText: 'Reach level 22 or beat 9 more of The Twelve to unlock', best: 0 },
     ],
     selected,
     daily: { key: '2026-10-24', best: 8420, ready: true },

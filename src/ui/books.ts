@@ -9,6 +9,7 @@ import { curly } from './words';
 import { pickerOrder } from './title';
 import { MOUNTAINS } from '../sim/mountains';
 import { ALL_NAMED, type Reach } from '../game/reached';
+import { TWELVE_GATE } from '../game/twelve';
 import { prizeWords, tb } from './deck/books';
 
 /** The books' words, for menus.ts's sheet heads (they load with the books, not the first download). */
@@ -70,8 +71,11 @@ export function almanacBody(m: AlmanacModel, ctx: Ctx, ride?: (mode: RideMode) =
   const reach: Reach = m.reach ?? ALL_NAMED;
   // (A prize in words, or that it is something new while its system is not named yet.)
   const said = (r: AlmanacModel['pages'][number]['rewards'][number]): string => prizeWords(r, reach) ?? tb('books.prize.later');
-  const line = (list: AlmanacModel['pages'][number]['rewards']): string => {
-    const w = [...new Set(list.map(said))];
+  // (Round 10, wave B, DECISIONS 425: the level that opens Lanternfall names the other way in beside it, until it is
+  // yours: "Lanternfall, open to ride (or beat 11 of The Twelve)".)
+  const sayAt = (r: AlmanacModel['pages'][number]['rewards'][number], state: string): string => (r.kind === 'open' && state !== 'opened' && reach.twelve ? tb('books.prize.openOr', { prize: said(r), n: TWELVE_GATE }) : said(r));
+  const line = (list: AlmanacModel['pages'][number]['rewards'], state: string): string => {
+    const w = [...new Set(list.map((r) => sayAt(r, state)))];
     return w.length <= 1 ? (w[0] ?? '') : tb('books.prize.and', { list: w.slice(0, -1).join(', '), last: w[w.length - 1].charAt(0).toLowerCase() + w[w.length - 1].slice(1) });
   };
   if (m.chapter) out.append(chapterBlock(m.chapter));
@@ -84,7 +88,7 @@ export function almanacBody(m: AlmanacModel, ctx: Ctx, ride?: (mode: RideMode) =
       const lv = p.n + 1;
       const n = h('span', 'gs9-bk-n', tb('books.level'), NBSP, h('span', 'gs9-num', String(lv)));
       // (A level's prizes a line each: "Sakura Ridge, mirrored and the title Petal Chaser" read as one thing.)
-      const prizes = h('span', 'gs9-bk-p', ...[...new Set(p.rewards.map(said))].map((w) => h('span', '', curly(w))));
+      const prizes = h('span', 'gs9-bk-p', ...[...new Set(p.rewards.map((r) => sayAt(r, p.state)))].map((w) => h('span', '', curly(w))));
       let v: HTMLElement | null = null;
       if (p.state === 'opened') v = h('span', 'gs9-check', ico9('check'));
       else if (p.state === 'next') v = h('span', 'gs9-bk-v gs9-num', tb('books.level.toGo', { xp: fmt(m.bar.need) }).replace(' XP', `${NBSP}XP`));
@@ -92,7 +96,7 @@ export function almanacBody(m: AlmanacModel, ctx: Ctx, ride?: (mode: RideMode) =
       const go = p.state === 'opened' && ride ? rideOn(m, p.rewards, ctx, ride) : null;
       const li = h('li', `gs9-row gs9-bk-rank is-${p.state}`, h('span', 'gs9-row-t', n, h('span', `gs9-bk-g${glyph === 'gift' ? ' is-gift' : ''}`, ico9(glyph)), prizes), go, v);
       if (p.state === 'next') li.dataset.next = '';
-      const all = line(p.rewards);
+      const all = line(p.rewards, p.state);
       if (p.state === 'opened') li.setAttribute('aria-label', tb('books.level.yoursAria', { n: lv, prizes: all }));
       else if (p.state === 'next') li.setAttribute('aria-label', tb('books.level.nextAria', { n: lv, prizes: all, xp: fmt(m.bar.need) }));
       else if (p.state === 'turned') li.setAttribute('aria-label', tb('books.level.soonAria', { n: lv, prizes: all }));
