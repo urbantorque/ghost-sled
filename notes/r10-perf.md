@@ -245,7 +245,7 @@ down to it and named by the meshes that use it):
 
 So one program each, the terrain's own snow shader in the variant only that mountain compiles (`#ifdef TRACK`,
 `#ifdef STREET` in `materials.ts`), costs 5.6 to 6.1 s to compile on this GPU (ANGLE over D3D11). The plain snow
-program of the five compiles in the boot's prewarm in a fraction of that. When the tier changes, every program
+program of the five is in the boot's prewarm, whose 10 programs took 166 ms all told on Pinecrest. When the tier changes, every program
 compiles again for the new output (Low draws straight to the canvas, so each program is a new variant): that is
 the Old Run's second freeze. In this second run the step down to Low came at the run's start, and the Old Run's
 first run frame took 9,350 ms. **Gablefall and the Old Run are the worst hitches in the game by a factor of five.**
@@ -419,3 +419,88 @@ is busy 989 / 988 / 991 ms a second, so it is saturated and every millisecond an
 7. Small: Sakura's set pieces (1.4), the camera (0.8 to 1.1), chunk updates (0.5 to 1.4), particles (0.1: Low's
    budget already keeps them cheap), Lanternfall's and the new mountains' own worlds (0.2 to 0.7). Shadows and
    reflections cost nothing on Low (none are drawn; the lake mirror did not reach 0.15 ms).
+
+## 7. The bars as scripts
+
+**How to run them** (the main lane's quiet sitting; on mains, held awake, nothing else running):
+
+```
+npx vite build --outDir dist/r10-perf-map --emptyOutDir --sourcemap hidden     # the release's JS byte for byte, plus maps
+npx vite preview --outDir dist/r10-perf-map --port 4910 --host 127.0.0.1 --strictPort &
+npx tsx scripts/playtest/r10-fixture.ts mid-50                                 # the save a switch and the memory run ride from
+scripts/playtest/r10-smooth.sh http://127.0.0.1:4910/ "C:/Users/roger/OneDrive/Desktop/Ghost Sled/shots/r10/main/smooth"
+```
+
+Parts in order (all by default, or name them: `load three switch low sixty hz memory`); a fresh browser per probe,
+each through the slot (`SLOT_LANE`, default `r10-smooth`; `none` when the caller holds it); subsets with
+`THREE_DESK`, `THREE_PHONE`, `SIXTY_TIERS`, `MOUNTAINS`. At the end `r10-smooth-bars.mjs` prints every bar with its
+figure and "meets" or "short" into `bars.md`. A whole sitting is about 1 h 40 min: load 5 min, three 35, switch 8, low
+12, sixty 35, hz 5, memory 12.
+
+- **The rider.** Every ride uses perf.js's safe-line pilot (the input replaced on each new run) with a small pop every
+  4 s; three minutes of riding go through Run Again (`app.runAgain`, the results' button) when a run ends. Low and the
+  60 fps rows ride without pops (perf.js's plan). The 144 Hz check replays a pool rider (`?demo=0`) on a virtual clock.
+- **The figures.** Frames are the page's own rAF intervals in the game's `run` phase (the first run's first frame
+  included); Low and 60 fps skip each run's first 5 s, as perf.js did. "fps" in the 60 rows is frames a second, not
+  the median.
+- **Forced tiers** use `?debug&tier=X` (the release honours `?debug`; perf.js's way); the picked tier uses no switch.
+  `?platform=mock` everywhere.
+
+**Today's figures** (one run each on `dist/r10-perf-map`, this lane's shared machine: indicative only):
+
+### The virtual-clock run at 60, 144 and 165 Hz (`shots/r10/perf/bars/hz-m0.json`, `hz-m7.json`)
+
+A pool rider replayed as the player (`?demo=0`, its own inputs a tick) from a fresh save on Medium, stepped on a virtual
+clock at 1000/60, 1000/144 and 1000/165 ms a frame (stills.js's shim: `performance.now`, rAF and `setTimeout`), and
+read at the first frame at or past 300, 900 and 1,500 m, on Pinecrest and Gablefall.
+
+- **The sim is the same at all three rates.** At 900 and 1,500 m on Pinecrest and at all three metres on Gablefall the
+  frame falls on the same tick at every rate, and the tick, x, z and speed match to the fourth decimal. (Pinecrest's
+  300 m row is read before any tick that far: the sled starts past it, so each rate stopped at its first frame.)
+- **The camera** differs by 0.08 to 0.55 m between rates at the same tick, less than one tick's travel at those
+  speeds (16 to 43 m/s, 0.27 to 0.72 m a tick): the frames fall at different points inside the tick, and the render
+  interpolates. No drift.
+- **The HUD's text cannot be compared this way**, and differs: the virtual clock moves `performance.now`, rAF and
+  timers, but not the document's timeline, so the page beat (`pagebeat.ts`, on `document.timeline.currentTime`) and
+  every card's Web Animation run on real time while the run runs on virtual time. A real-time check needs a browser
+  started with `--disable-gpu-vsync --disable-frame-rate-limit` and a rAF shim that hands frames on at 144 or 165 Hz
+  on the real clock, with the achieved rate measured (not done here: the per-frame list above is from reading the
+  code).
+- **The clock at the line** is the sim's tick count, so it matches with the sim.
+
+## 6. Memory and long sessions
+
+`r10-smooth.js` memory mode (`shots/r10/perf/bars/memory.json`): the mid-50 save on Pinecrest, desk, the picked
+tier; 20 runs in one session, each ridden 20 s by the pilot, carried to the line by the review's pin, the results
+held 3.5 s, then Run Again (`app.runAgain`, which also took the save to the Daily after the first results, as the
+results' own button does on this save), and every seventh run home to the title and over to the next mountain
+(Gablefall at 8, Ember at 15). After each run a forced GC (`HeapProfiler.collectGarbage`), then the JS heap
+(`Runtime.getHeapUsage`), the DOM's counters (`Memory.getDOMCounters`), the renderer's `info` and the run's frames.
+`performance.measureUserAgentSpecificMemory` is not available here (no cross-origin isolation), and the GPU's own
+memory is not exposed: three's counts stand in for it.
+
+| run | mountain | heap after GC MB | DOM nodes | listeners | programs | geometries | textures | scene objects | p50 | p95 |
+|---|---|---|---|---|---|---|---|---|---|---|
+| 1 | Pinecrest | 29.2 | 752 | 119 | 106 | 120 | 32 | 221 | 16.7 | 17.0 |
+| 7 | the Daily | 34.8 | 749 | 119 | 106 | 130 | 27 | 212 | 16.7 | 17.0 |
+| 8 | Gablefall | 36.2 | 747 | 112 | 103 | 162 | 27 | 268 | 16.6 | 17.1 |
+| 12 | Gablefall | 37.7 | 758 | 112 | 105 | 172 | 30 | 274 | 16.7 | 17.0 |
+| 15 | Ember | 38.2 | 788 | 114 | 110 | 175 | 30 | 221 | 16.7 | 17.0 |
+| 19 | Ember | 40.1 | 777 | 118 | 110 | 199 | 30 | 222 | 16.7 | 17.0 |
+| 20 | the Daily | 38.6 | 763 | 118 | 110 | 194 | 30 | 213 | 16.7 | 17.0 |
+
+(Every run is in `bars.md`.)
+
+- **Run 20 is no slower than run 1**: median 16.7 ms and p95 17.0 on both (at 1x on this machine; frames over 50 ms:
+  2 in each of runs 1 to 3, none after).
+- **Stable**: the DOM (740 to 788 nodes, one document), listeners (112 to 120), programs (103 to 110), textures (27 to
+  32), the scene's objects (back to 212 to 222 on a mountain of the five after Gablefall's 274).
+- **What grows: geometries**, 120 to 194 over 20 runs, and they grow on one mountain from run to run: the Daily 124
+  to 130 over runs 2 to 7, Gablefall 162 to 172 over 8 to 12, Ember 175 to 199 over 15 to 19 (about 2 to 6 a run),
+  and switching away does not give them back (the Daily at run 20 has 194 where it had 130). three counts a geometry
+  from its first draw to its `dispose()`, so these are geometries drawn once and dropped without being disposed:
+  GPU buffers that are never freed. P4 should find them (a per-run diff of the geometries in the scene against
+  `info.memory.geometries`).
+- **The JS heap after a forced GC grows 29.2 to 40.1 MB** (about 0.5 MB a run, slowing: 37 to 40 over runs 9 to 20).
+  Part of it is expected (each mountain's course and caches once ridden, the Daily's pools); the geometries' own
+  arrays are the rest's first suspect. A heap snapshot diff between run 10 and run 20 on one mountain would settle it.
