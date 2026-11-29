@@ -5358,3 +5358,38 @@ targets. After that it runs straight through. From this round the log is written
       blocker, iOS audio after an interruption, and a release build in their iframe. For the sizes lane: the phone's
       bottom row sits about 13 px from the screen's edge. For the first lane: the results row reflows when the offer's
       label changes.
+
+420. **The hud lane merged: a HUD a racer reads at a glance, and one card at a time** (`notes/r10-hud.md`; frames, keys
+    and bars in `shots/r10/hud/`).
+    - *Always on, four things at most:* the place (the largest type, gold-white in first), the time under it, the
+      lantern from run 2 (from its first lit cell, with a "Lantern lit" card the first time; "Boost" with its key once
+      the boost is taught; a round button on touch), and pause (44 px or more).
+    - *Shown when it matters, each gone within 2 s:* the score under the time for 2 s after a combo pays (413); "120 m to
+      the line" in the last 300 m; the race pill when a rider is within 10 m, a race is on, or in the last 300 m ("3 m
+      ahead", "10 m behind you"); the race line ("Beat Juno in 140 m"); the combo once it is worth keeping ("×3 3,291
+      points", "Don't fall" when it is at risk). "At stake", "FLOW" and "SHOWDOWN" are gone as words.
+    - *One callout line* of four words or fewer; a repeat folds into it and never holds it past 1.8 s. *One card slot:*
+      one shape in three sizes plus a danger card, one motion, a priority order (danger, set piece, race, first time,
+      note), a stale card gone after 3 s, a "Catch X" card gone the moment X is passed. Missions, rewards and unlocks wait
+      for the results. No reveal card on a first ride.
+    - *Words:* every HUD, card and canvas word from `src/ui/deck/hud.ts`, the riders' tags, bands, crash markers,
+      graveyards and the edge chip included ("Old Wren 11 m", not "Old").
+    - *The view ahead:* the chase lens holds its distance and height through a carve and a wall ride (a 2.2 rad/s carve
+      pulled it from 3.32 to 3.10 m; it holds 3.30 now, `tests/viewahead.test.ts`); the trails stay under the shoulder
+      line and their ease is per second; the flow flame stops above the scarf's knot.
+    - *The bars* (`r10-play-bars.mjs`): always on, 6 to 9 things before; 3 on runs 1 and 2 and 4 at run 50 now.
+      Everything on screen at once, 13 to 15 before and 8 or 9 now. One card and one callout line at a time; no HUD
+      type under 12 px and no HUD control under 44 px. At Low with 6x CPU throttle (three interleaved passes), the
+      frame's lifecycle, its style and layout, and its paint each fell by about a fifth (183, 85 and 53 ms a second to
+      145, 67 and 42), and the frame rate rose from 26.0 to 28.8.
+    - *The critics:* in blind pairs with every rider loaded, the new HUD was picked in 10 of 10 (desk and phone first
+      rides). The view ahead was picked in 3 of 5 on the phone; the critic called the two it gave the old view "a hair"
+      and "a tie", so the cut stands by the 1-in-3 rule only loosely, and the lens in a carve was never judged blind. A
+      new-player critic over all six sizes scored a mean of 6.1 of 10. Its worst faults outside this lane go to wave B:
+      lesson labels overlapping on touch (the first lane's, checked at its merge), and one power under five names
+      (boost, lantern, dash, ward, Comet's Tail) for the deck's names pass.
+    - *Decided at the merge:* the lantern stays off run 1's HUD. The first lane teaches the boost on run 2 (its deck's
+      `hint.boost.*`), so the run 1 lesson the hud lane saw was the old teaching. The charm gate's run 1 line is checked
+      at the first lane's merge, whose brief leaves the arch unnamed on run 1.
+    - *Owed:* the last fixes (the fold, the hush and "behind you") were never re-measured; the main lane re-shoots them
+      with the first lane's work merged. Blind pairs exist for the desk and phone only.
