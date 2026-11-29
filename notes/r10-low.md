@@ -219,3 +219,12 @@ Two lines, in files the smooth2 lane holds, so written here and not made:
   and +0.45 ms: no sign either way that holds, and the windows alternate every half second, so a slow stretch of the
   machine lands on both sides. A drawn object's place in the order costs three the same work wherever it is, so a real
   rise would be a surprise; the final sitting's 1x profile (base against this lane, Gullhaven) is the second reading.
+
+## 8. Hunks in shared files
+
+None. This lane touched no file on the lane rules' shared list (`app.ts`, `save.ts`, `spineview.ts`, `contract.ts`,
+`ui.ts`, `vite.config.ts`) and none the smooth2 lane holds (`materials.ts`, `terrain.ts`, `world.ts`, `quality.ts`,
+`post.ts`, `sky.ts`). What changed in `src/`: `src/render/lowcuts.ts` (new: the cuts' names and the `?debug&lowcut=`
+switch) and `src/render/gullhavenworld.ts` (an import, a constant, and three lines in `setDetail`). The rest is under
+`scripts/playtest/low/` and this file. `gablefallworld.ts` was changed for the valley trial (4d3a280) and put back
+exactly (65ade73).
