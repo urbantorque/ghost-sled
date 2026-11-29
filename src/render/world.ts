@@ -1,4 +1,4 @@
-import { BackSide, Color, DirectionalLight, DoubleSide, FrontSide, InstancedMesh, type Material, Mesh, MeshDepthMaterial, Object3D, PCFShadowMap, NoToneMapping, PerspectiveCamera, SRGBColorSpace, Scene, type Side, Vector3, WebGLRenderer, WebGLRenderTarget } from 'three';
+import { BackSide, type BufferGeometry, Color, DirectionalLight, DoubleSide, FrontSide, InstancedMesh, type Material, Mesh, MeshDepthMaterial, Object3D, PCFShadowMap, NoToneMapping, PerspectiveCamera, SRGBColorSpace, Scene, type Side, Vector3, WebGLRenderer, WebGLRenderTarget } from 'three';
 import { ChaosEvent, Mood } from '../sim/chaos';
 import { CHUNK_LEN, Course, courseFor } from '../sim/course';
 import type { Snap } from '../game/run';
@@ -1907,7 +1907,11 @@ export class World {
 
   /** Round 10: each material's version as last known compiled (holdUnready, warm). */
   private readonly readyAt = new WeakMap<Material, number>();
-  private readonly compiling = new WeakSet<Material>();
+  /** Round 10: objects holdUnready has prepared, and held, since the page opened (for play-tests). */
+  prepared = 0;
+  heldFrames = 0;
+  /** Round 10: each object's geometry as last compiled with (holdUnready). */
+  private readonly geoAt = new WeakMap<Object3D, BufferGeometry>();
   private readonly unready: Object3D[] = [];
 
   /**
@@ -1922,37 +1926,41 @@ export class World {
     out.length = 0;
     const r = this.renderer;
     const known = this.readyAt;
+    const geos = this.geoAt;
+    let prev: ReturnType<WebGLRenderer['getRenderTarget']> | undefined;
     this.scene.traverseVisible((o) => {
       const m = (o as Mesh).material as Material | Material[] | undefined;
       if (!m) return;
-      let wait = false;
-      for (const mat of Array.isArray(m) ? m : [m]) {
-        if (known.get(mat) === mat.version) continue;
-        const p = r.properties.get(mat) as { currentProgram?: { program?: WebGLProgram; isReady(): boolean }; __version?: number };
-        // (Drawn already at this version, and ready: three's own record. A freed program is never asked.)
-        if (p.currentProgram?.program && p.__version === mat.version && p.currentProgram.isReady()) {
-          known.set(mat, mat.version);
-          continue;
+      const mats = Array.isArray(m) ? m : [m];
+      // (A program is the material's and the object's together: a new material, a version remade, or a new geometry
+      // on the object (a set piece's slot given its piece) can each want one. Made, or found, now: renderer.compile
+      // issues a new one without waiting on it.)
+      const geo = (o as Mesh).geometry;
+      let prep = geo !== undefined && geos.get(o) !== geo;
+      for (const mat of mats) if (known.get(mat) !== mat.version) prep = true;
+      if (prep) {
+        if (prev === undefined) {
+          prev = r.getRenderTarget();
+          r.setRenderTarget(this.post.sceneTarget);
         }
-        wait = true;
-        if (this.compiling.has(mat)) continue;
-        this.compiling.add(mat);
-        const version = mat.version;
-        const prev = r.getRenderTarget();
-        r.setRenderTarget(this.post.sceneTarget);
-        const done = r.compileAsync(o, this.cam.camera, this.scene);
-        r.setRenderTarget(prev);
-        const settle = (): void => {
-          this.compiling.delete(mat);
-          known.set(mat, version);
-        };
-        done.then(settle, settle);
+        r.compile(o, this.cam.camera, this.scene);
+        this.prepared++;
+        if (geo) geos.set(o, geo);
+      }
+      let wait = false;
+      for (const mat of mats) {
+        const p = (r.properties.get(mat) as { currentProgram?: { program?: WebGLProgram; isReady(): boolean } }).currentProgram;
+        // (A freed program is never asked: asked, the driver warns.)
+        if (!p?.program || !p.isReady()) wait = true;
+        else known.set(mat, mat.version);
       }
       if (wait) {
         o.visible = false;
         out.push(o);
       }
     });
+    if (prev !== undefined) r.setRenderTarget(prev);
+    if (out.length) this.heldFrames++;
     return out;
   }
 
@@ -1991,6 +1999,8 @@ export class World {
     this.scene.traverse((o) => {
       const m = (o as Mesh).material as Material | Material[] | undefined;
       if (!m) return;
+      const geo = (o as Mesh).geometry;
+      if (geo) this.geoAt.set(o, geo);
       for (const mat of Array.isArray(m) ? m : [m]) {
         const p = r.properties.get(mat) as { currentProgram?: { program?: WebGLProgram; isReady(): boolean } };
         if (p.currentProgram?.program && p.currentProgram.isReady()) this.readyAt.set(mat, mat.version);
