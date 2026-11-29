@@ -1,6 +1,8 @@
 # Round 10, the first lane (D1 and the first results)
 
-Status: built and committed; captures and critics in progress (sections 6 and 7 fill in as they run).
+Status: done for wave A. Built, shot at four sizes three times, read by three fresh critics, and green: `npx tsc
+--noEmit -p .` clean, the full suite (`npx vitest run --maxWorkers=3`, heavy slot) 122 files, 2,173 passed, 6
+expected failures (the round's plain bars, unchanged). Every bar this lane owns is met at every size shot (section 5).
 
 ## 1. What changed, for a player
 
