@@ -1,7 +1,7 @@
 # Round 10, the cg lane: the SDK, the ads, Escape and CrazyGames' technical rules
 
-Status: built and committed; the captures are in section 3. Each line says whether it rests on code, a test, a
-script or a frame I looked at.
+Status: done, 29 November 2026. Built, tested (the full suite green), played through on the dev server at five sizes
+and looked at. Each line says whether it rests on code, a test, a script or a frame I looked at.
 
 ## 0. For the other lanes
 
@@ -215,6 +215,38 @@ Its faults, worst first, and what I did:
    phone, with the offer the widest secondary. Left to the first lane, which owns the results' layout.
 6. On the phone the bottom row ends about 13 CSS px above the screen's edge: the home indicator on an iPhone. For the
    sizes lane, and a real iPhone.
+
+### Batch 6 (after 167b546): the same frames again, seen
+
+At 1280x720, 907x510, 1920x1080, 800x450 (touch) and the phone (`<form>-look3-<size>-*.png`): while a rewarded ad is
+asked for, the row shows "[video] AD Loading…" and no pill covers it; the wait between runs is the pill mid-screen over
+an ink wash, its runner track visible; "Gifts Doubled" stands at full strength with a marigold check; the ad blocker's
+line holds on the warm 800x450 scene and on the phone. No console error or warning in any of the three jobs. I did not
+send these to a second critic; the four faults it scored are each fixed as it described, and I looked at every frame.
+
+### Not seen in a browser
+
+- A Basic Launch on CrazyGames' own SDK (only the mock's `adsDisabled`), a real ad's timing, a real ad blocker, iOS
+  audio: section 4.
+- The release build (`vite build`): every capture is the dev server. The dev-only switches (`?adclock`,
+  `?mockAdDelay`, the mock's ads) are behind `import.meta.env.DEV` or `?mockAds=1`, as the mock's were.
+
+## 7. Tests
+
+- `tests/ads.test.ts` (new, 15 tests): which offer a screen shows (first finish, before a purchase, before ads are
+  shown to work, Basic Launch, Double Gifts once a run, Revive's rules, the ad blocker's line); what each SDK answer
+  teaches; whole sessions through the desk (a Basic Launch asks once and never again; a Full Launch's 3 runs and 3
+  minutes, then an offer, then 3 minutes after a rewarded ad; Revive once a session and no midgame after its screen; an
+  unfilled first midgame); the ad clock (absent is 3 minutes) and a broken rewarded ad holding the midgame back; the
+  completion percentage; happytime.
+- `tests/platform.test.ts`: the AdPacing tests' expected gaps changed to the owner's 3 minutes; new facade tests (a
+  Basic Launch learnt from `adsDisabled` and never asked again; the ad blocker kept; the busy bracket either way; the
+  completion sent whole, clamped and forward only; a midgame that started counts as shown).
+- `tests/iosunlock.test.ts` (new, 3 tests): the touch-release gestures armed once, a stopped context resumed, a muted
+  one left parked.
+- `tests/guards.test.ts`: the happytime and midgame guards follow the new paths.
+- The full suite on this branch at 167b546, in the heavy slot with `--maxWorkers=3`: 123 files, 2,195 passed, 6
+  expected failures (the round's plain bars, unchanged). `tsc --noEmit -p .` clean.
 
 ## 4. What only CrazyGames' QA tool or a real device can check
 
