@@ -558,9 +558,9 @@
   }
 }
 
-/* A phone held upright 380 px wide or more: the six shelves fit in one row of pills, as before, and keep the sheet's
-   height for the pieces. */
-@media (max-aspect-ratio: 1/1) and (min-width: 380px) {
+/* A phone held upright 390 px wide or more: the six shelves fit in one row of pills, as before, and keep the sheet's
+   height for the pieces (at 390 px with 8 px to spare). */
+@media (max-aspect-ratio: 1/1) and (min-width: 390px) {
   .gs-gar-tabs {
     display: flex;
     border-radius: var(--r-pill);
