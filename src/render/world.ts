@@ -1887,6 +1887,7 @@ export class World {
     if (this.onPicture) this.onPicture(this.renderer.domElement);
     this.renderMirror(v, focus, dir, dt);
     for (const o of held) o.visible = true;
+    this.heldOut = false;
     // The riders' labels, over the finished frame (labels.ts: one draw, nothing in the DOM). Photo mode draws none.
     if (!this.photo) this.ghosts.drawLabels(this.renderer);
   }
@@ -1896,6 +1897,8 @@ export class World {
   /** Round 10: objects holdUnready has prepared, and held, since the page opened (for play-tests). */
   prepared = 0;
   heldFrames = 0;
+  /** Round 10: a frame's held objects are not given back yet (holdUnready). */
+  private heldOut = false;
   /** Round 10: each object's geometry as last compiled with (holdUnready). */
   private readonly geoAt = new WeakMap<Object3D, BufferGeometry>();
   private readonly unready: Object3D[] = [];
@@ -1909,7 +1912,10 @@ export class World {
    */
   private holdUnready(): Object3D[] {
     const out = this.unready;
+    // (A frame that threw before giving back what it held gives it back here, once.)
+    if (this.heldOut) for (const o of out) o.visible = true;
     out.length = 0;
+    this.heldOut = true;
     const r = this.renderer;
     const known = this.readyAt;
     const geos = this.geoAt;
