@@ -1,5 +1,5 @@
 import type { ResultsNextUnlock } from '../ui/contract';
-import { ChaosEvent } from '../sim/chaos';
+import { ChaosEvent, EVENTS } from '../sim/chaos';
 import { MOUNTAINS, biomeForSeed, type BiomeId } from '../sim/mountains';
 import { MissionCtx, MissionResult, MissionState, RunSummary, missionDef, missionProgressText, missionTier } from './missions';
 import { isNemesis } from './settle';
@@ -7,6 +7,11 @@ import type { SaveData } from './save';
 import { type Standing, aheadOf, figure, marginPhrase } from './standing';
 
 import { SLED_SHOP } from './tracks';
+import { eventWords, mountainName } from '../ui/deck/names';
+import { tr as trR } from '../ui/deck/results';
+import { tr as trH } from '../ui/deck/hud';
+import { tt } from '../ui/deck/title';
+import { tl } from '../ui/deck/reel';
 // Progress lines: mid-run mission pops and the pause card's live missions, the next unlock, the title
 // greeting, the Run Again label, the results race line, the crash line, the friend line, the reveal's
 // goal line and the challenge share title.
@@ -73,7 +78,7 @@ export function liveMissionViews(s: MissionState, sum: RunSummary, ctx: MissionC
  *  sled you do not own (gifts to go, 0 once affordable), then null. */
 export function nextUnlock(d: SaveData): ResultsNextUnlock | null {
   const mtn = GHOST_LADDER.find((x) => x.unlockGhosts > d.ghostsPassed);
-  if (mtn) return { kind: 'mountain', name: mtn.name, biome: biomeForSeed(mtn.seed), have: Math.max(0, d.ghostsPassed), need: mtn.unlockGhosts };
+  if (mtn) return { kind: 'mountain', name: mountainName(mtn.id), biome: biomeForSeed(mtn.seed), have: Math.max(0, d.ghostsPassed), need: mtn.unlockGhosts };
   // (Round 9, the shop lane: the garage's prices, tracks.ts SLED_SHOP; the Saucer is found on Almanac page 5.)
   const sled = SLED_SHOP.filter((s) => s.from === 'shop' && !d.ownedSleds.includes(s.index)).sort((a, b) => a.price - b.price)[0];
   if (sled) return { kind: 'sled', name: sled.name, gifts: Math.max(0, sled.price - d.gifts), price: sled.price, piece: `sled:${sled.index}` };
@@ -93,13 +98,13 @@ export function livePassed(lifetime: number, passedThisRun: number, settledPasse
 export function unlockCrossed(before: number, now: number): { id: string; name: string; biome: BiomeId } | null {
   if (now <= before) return null;
   const mtn = GHOST_LADDER.find((x) => x.unlockGhosts > before && x.unlockGhosts <= now);
-  return mtn ? { id: mtn.id, name: mtn.name, biome: biomeForSeed(mtn.seed) } : null;
+  return mtn ? { id: mtn.id, name: mountainName(mtn.id), biome: biomeForSeed(mtn.seed) } : null;
 }
 
 /** The raceNews 'unlockTease' line once a pass leaves one ghost to go, else null. */
 export function unlockTease(live: number): string | null {
   const mtn = GHOST_LADDER.find((x) => x.unlockGhosts > live);
-  return mtn && mtn.unlockGhosts - live === 1 ? `1 more ghost opens ${mtn.name}` : null;
+  return mtn && mtn.unlockGhosts - live === 1 ? trH('say.tease', { mountain: mountainName(mtn.id) }) : null;
 }
 
 /**
@@ -107,10 +112,9 @@ export function unlockTease(live: number): string | null {
  * was 220 m away." Feeds resultsRaceLine at event priority. Null for no event or no distance left.
  */
 export function eventNote(event: ChaosEvent, metresAway: number): string | null {
-  const what =
-    event === ChaosEvent.Avalanche ? 'The avalanche' : event === ChaosEvent.Yeti ? 'The yeti' : event === ChaosEvent.GiftStorm ? 'The gift storm' : event === ChaosEvent.GhostTrain ? 'The Spirit Train' : null;
+  const note = event === ChaosEvent.Avalanche ? 'results.note.avalanche' : event === ChaosEvent.Yeti ? 'results.note.yeti' : event === ChaosEvent.GiftStorm ? 'results.note.giftstorm' : event === ChaosEvent.GhostTrain ? 'results.note.ghosttrain' : null;
   const away = Math.round(metresAway);
-  return what && away >= 1 ? `${what} was ${m(away)} away.` : null;
+  return note && away >= 1 ? trR(note, { m: m(away) }) : null;
 }
 
 /**
@@ -121,14 +125,11 @@ export function eventNote(event: ChaosEvent, metresAway: number): string | null 
  */
 export function titleGreeting(d: SaveData, key: string, mountainName: string): string | null {
   if (d.runs <= 0) return null;
-  const where = key.startsWith('daily') ? 'the Daily Mountain' : key.startsWith('cup') ? 'the Weekly Cup' : mountainName;
+  const where = key.startsWith('daily') ? tt('title.greet.daily') : key.startsWith('cup') ? tt('title.greet.cup') : mountainName;
   const g = d.grudge[key];
-  if (g && g.name && g.record) return isNemesis(g) ? `Your nemesis ${g.name} is waiting on ${where}` : `${g.name} is waiting on ${where}`;
+  if (g && g.name && g.record) return isNemesis(g) ? tt('title.greet.nemesis', { name: g.name, where }) : tt('title.greet.waiting', { name: g.name, where });
   const u = nextUnlock(d);
-  if (u && u.kind === 'mountain' && u.need - u.have <= 2) {
-    const left = u.need - u.have;
-    return `${left} more ${left === 1 ? 'ghost opens' : 'ghosts open'} ${u.name}`;
-  }
+  if (u && u.kind === 'mountain' && u.need - u.have <= 2) return tt('title.greet.opens', { n: u.need - u.have, mountain: u.name });
   let best: { text: string; frac: number } | null = null;
   for (const a of d.missions.active) {
     const def = missionDef(a.id);
@@ -156,10 +157,9 @@ export function ellipsize(name: string, max = LABEL_NAME_MAX): string {
  */
 export function runAgainLabel(friend: { name: string; beaten: boolean } | null, grudge: { name: string } | null, next?: { name: string; rode: boolean } | null): { text: string; aria: string } {
   const name = friend && !friend.beaten ? friend.name : grudge ? grudge.name : '';
-  if (name) return { text: `Rematch ${ellipsize(name)}`, aria: `Rematch ${name}, run again` };
-  if (!next) return { text: 'Run Again', aria: 'Run Again' };
-  const word = next.rode ? 'Rematch' : 'Race';
-  return { text: `${word} ${ellipsize(next.name)}`, aria: `${word} ${next.name}, run again` };
+  if (name) return { text: trR('results.button.rematch', { rider: ellipsize(name) }), aria: trR('results.aria.rematchRun', { rider: name }) };
+  if (!next) return { text: trR('results.button.again'), aria: trR('results.button.again') };
+  return next.rode ? { text: trR('results.button.rematch', { rider: ellipsize(next.name) }), aria: trR('results.aria.rematchRun', { rider: next.name }) } : { text: trR('results.button.race', { rider: ellipsize(next.name) }), aria: trR('results.aria.raceRun', { rider: next.name }) };
 }
 
 /** What may fill the results card's one race line. */
@@ -211,7 +211,7 @@ export function resultsRaceLine(l: RaceLines): { text: string; tone: 'friend' | 
 /** The last hook: today's Daily, still open, and the streak riding on it. Null once you have ridden it. */
 export function dailyHook(streak: number, riddenToday: boolean): string | null {
   if (riddenToday) return null;
-  return streak >= 2 ? `Ride today's Daily to keep your ${streak} day streak.` : "Today's Daily is still open.";
+  return streak >= 2 ? trR('results.hook.streak', { n: streak }) : trR('results.hook.daily');
 }
 
 /** "1st", "2nd", "23rd". */
@@ -231,31 +231,30 @@ function ordinal(n: number): string {
  */
 export function crashLine(rankAtCrash: number, past: readonly string[], shown: number): string | null {
   if (past.length === 0 || !(rankAtCrash >= 1)) return null;
-  const where = rankAtCrash === 1 ? 'You led at the crash.' : `${ordinal(Math.floor(rankAtCrash))} at the crash.`;
+  const where = rankAtCrash === 1 ? trR('results.crashLine.led') : trR('results.crashLine.at', { place: ordinal(Math.floor(rankAtCrash)) });
   const named = past.slice(0, Math.max(0, Math.min(2, Math.floor(shown), past.length)));
   const rest = past.length - named.length;
-  const ghosts = (n: number, more: boolean): string => `${n} ${more ? 'more ' : ''}${n === 1 ? 'ghost' : 'ghosts'}`;
-  const who = named.length === 0 ? ghosts(rest, false) : rest === 0 ? named.join(' and ') : `${named.join(', ')} and ${ghosts(rest, true)}`;
-  return `${where} ${who} rode on past.`;
+  const who = named.length === 0 ? trR('results.crashLine.ghosts', { n: rest }) : rest === 0 ? named.join(trR('results.crashLine.and')) : trR('results.crashLine.namedMore', { names: named.join(', '), more: trR('results.crashLine.more', { n: rest }) });
+  return trR('results.crashLine', { where, who });
 }
 
 /** The friend line on the results, in the race's terms: "You beat Mila by 1.2 s.", "Mila beat you by
  *  340 m.", "You beat Mila to the finish." The margin is the difference of the two rows as the race
  *  shows them, so the line and the rows agree; under a tenth or a metre it says so. */
 export function friendLine(name: string, friend: Standing, you: Standing): string {
-  if (aheadOf(you, friend)) return `You beat ${name} ${marginPhrase(you, friend)}.`;
-  if (aheadOf(friend, you)) return `${name} beat you ${marginPhrase(friend, you)}.`;
-  return `Dead level with ${name}.`;
+  if (aheadOf(you, friend)) return trR('results.friend.won', { name, by: marginPhrase(you, friend) });
+  if (aheadOf(friend, you)) return trR('results.friend.lost', { name, by: marginPhrase(friend, you) });
+  return trR('results.friend.level', { name });
 }
 
 /** The friend's run beaten: the callout on the friendBeaten beat ("Beat Mila's 2,340 m"). */
 export function friendBeatenText(name: string, friend: Standing): string {
-  return `Beat ${name}\u2019s ${figure(friend)}`;
+  return trH('say.friendBeaten', { name, figure: figure(friend) });
 }
 
 /** Where a challenge was ridden, for copy: a Daily Mountain reads "the Daily Mountain". */
 function placeName(mountain: string): string {
-  return /^daily/i.test(mountain) ? 'the Daily Mountain' : mountain;
+  return /^daily/i.test(mountain) ? tt('title.greet.daily') : mountain;
 }
 
 /**
@@ -266,23 +265,13 @@ function placeName(mountain: string): string {
  */
 export function challengeShareTitle(name: string, run: Standing, mountain: string, by: string | null): string {
   const where = placeName(mountain);
-  if (by !== null && name) return `${name}, I beat your ${figure(run)} on ${where} ${by}. Your move.`;
-  if (run.time !== null || run.distance > 0) return `Beat my ${figure(run)} on ${where} in Ghost Sled`;
-  return 'Beat my Ghost Sled run';
+  if (by !== null && name) return tl('reel.share.answer', { name, figure: figure(run), where, by });
+  if (run.time !== null || run.distance > 0) return tl('reel.share.challenge', { figure: figure(run), where });
+  return tl('reel.share.challengeBare');
 }
 
 /** The reveal card's goal line for the rolled event: what it pays and how. */
 export function revealGoal(event: ChaosEvent): string | null {
-  switch (event) {
-    case ChaosEvent.Avalanche:
-      return 'Outrun it: +2,000 style';
-    case ChaosEvent.Yeti:
-      return 'Hop it: +1,500 style';
-    case ChaosEvent.GiftStorm:
-      return 'Catch all 48 gifts';
-    case ChaosEvent.GhostTrain:
-      return 'Ride its slipstream';
-    default:
-      return null;
-  }
+  // (Round 10: the names deck's, by the event's key.)
+  return event === ChaosEvent.None ? null : eventWords(EVENTS[event]?.key ?? '').goal;
 }

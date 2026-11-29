@@ -79,10 +79,10 @@ describe('the HUD deck', () => {
     }
     expect(slotsOf(HUD['hud.call.passed'])).toEqual(['name']);
     expect(tr('hud.call.passed', { name: 'Old Wren' })).toBe('You passed Old Wren');
-    expect(tr('hud.call.falls', { n: 2 })).toBe('2 falls left');
-    expect(tr('hud.call.falls', { n: 1 })).toBe('1 fall left');
+    expect(tr('hud.call.falls', { n: 2 })).toBe('2\u00a0falls left');
+    expect(tr('hud.call.falls', { n: 1 })).toBe('1\u00a0fall left');
     expect(tr('hud.call.falls', { n: 0 })).toBe('No falls left');
-    expect(tr('hud.score', { n: 15942 })).toBe('15,942 points');
+    expect(tr('hud.score', { n: 15942 })).toBe('15,942\u00a0points');
     expect(tr('hud.combo.x', { x: 3 })).toBe('×3');
   });
 

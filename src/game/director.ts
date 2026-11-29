@@ -1,10 +1,12 @@
 import { type ChaosEvent, Mood } from '../sim/chaos';
 import type { BiomeId } from '../sim/mountains';
 import type { RivalEvent } from '../sim/rivals';
-import { STYLE_LABEL, type StyleKind } from '../sim/scoring';
+import type { StyleKind } from '../sim/scoring';
 import { SYNERGIES } from '../sim/charms';
 import { charmTakeLine, offersGistLine } from './charmcopy';
-import { trickCall } from '../sim/tricks';
+import { TRICKS } from '../sim/tricks';
+import { flipWords, graveName, legendWords, nm, stageName, styleWords, synergyWords, trickCallWords } from '../ui/deck/names';
+import { tr } from '../ui/deck/hud';
 import { FIRST_RUN_STOMP, FREE_TUMBLE_Z, type Sim, type SimEvent } from '../sim/sim';
 import type { StyleTone } from '../ui/contract';
 import { CRASH_PACK_NEAR_M, IDLE_FEEL, NAMED, POP_DEFER, WHISKER_GAP, WHISKER_SPEED, type Beat, type BeatLogEntry, type BeatOf, type Feel, type GhostRef } from './beats';
@@ -149,7 +151,6 @@ export interface DirectorOutput {
 
 /** Telemetry keeps the most recent entries of a run. */
 const LOG_MAX = 4096;
-const FLIPS = ['Backflip', 'Double Backflip', 'Triple Backflip'];
 /** Stomp hit-stop by streak (1, 2, 3, 4, 5+), seconds on the sim feed at 0.35. */
 const STOMP_STOP = [0.13, 0.15, 0.17, 0.19, 0.19];
 const HITSTOP_SCALE = 0.35;
@@ -296,13 +297,13 @@ function smoothstep(a: number, b: number, x: number): number {
 
 /** A survived wipeout's one short line: what it cost. The free stretch costs nothing. */
 export function tumbleText(free: boolean, left: number): string {
-  if (free) return 'Wipeout';
-  return left <= 0 ? 'Wipeout. None left' : `Wipeout. ${left} left`;
+  if (free) return tr('say.tumble');
+  return tr('say.tumbleLeft', { n: Math.max(0, left) });
 }
 
 function trickWord(halfTurns: number, flips: number): string | null {
-  if (flips > 0) return FLIPS[flips - 1] ?? `${flips} Backflips`;
-  if (halfTurns > 0) return `Spin ${halfTurns * 180}`;
+  if (flips > 0) return flipWords(flips);
+  if (halfTurns > 0) return nm('trick.call.spin', { deg: halfTurns * 180 });
   return null;
 }
 
@@ -777,7 +778,7 @@ export class Director {
     if (live && run && this.newGroundAt < 0 && line >= 150 && sim.distance > line) {
       this.newGroundAt = now;
       this.newGroundTick = sim.tick;
-      this.push({ type: 'newGround', tick: sim.tick, z: line, say: { label: 'New ground', points: 0, tone: 'best' } }, sim);
+      this.push({ type: 'newGround', tick: sim.tick, z: line, say: { label: tr('say.newGround'), points: 0, tone: 'best' } }, sim);
     }
 
     // ---- Duels, stepped with whole sim ticks.
@@ -820,7 +821,7 @@ export class Director {
           // Beating the grudge in a duel settles it (its passes were muted while the duel ran). One
           // moment: the banner goes up with the result, and carries its word on the sub-line (the
           // result's own flash waits under the banner and is spent there).
-          if (t.entry.kind === 'grudge') this.settle(t, ghost, sim, haunted, d.phase === 'won' ? 'Duel won' : 'Held off', true);
+          if (t.entry.kind === 'grudge') this.settle(t, ghost, sim, haunted, d.phase === 'won' ? tr('say.wonRace') : tr('say.heldOff'), true);
           const gifts = this.extras.take(DUEL_GIFTS * (haunted ? 2 : 1));
           this.push({ type: 'duel', tick: sim.tick, phase: d.phase, ghost, gifts }, sim);
           this.lastPassAt = now;
@@ -839,7 +840,7 @@ export class Director {
           if (d.over) b.over = true;
           this.push(b, sim);
           if (d.phase === 'lost') {
-            this.push({ type: 'raceNews', tick: sim.tick, ghost, news: 'pulledAway', text: `${ghost.kind === 'you' ? 'Your best' : ghost.name} ${d.over ? 'finished first' : 'pulled away'}`, pan: Math.max(-0.7, Math.min(0.7, ghost.dx / 10)), gain: 0.6 }, sim);
+            this.push({ type: 'raceNews', tick: sim.tick, ghost, news: 'pulledAway', text: tr(d.over ? 'hud.call.finishedFirst' : 'hud.call.pulledAway', { name: ghost.kind === 'you' ? tr('hud.pill.best') : ghost.name }), pan: Math.max(-0.7, Math.min(0.7, ghost.dx / 10)), gain: 0.6 }, sim);
             this.lastNewsAt = now;
           }
         }
@@ -862,18 +863,16 @@ export class Director {
         // The grudge wiping out behind you settles it, and the wipeout is the banner's sub-line: one
         // moment, not a banner over nothing followed by a quiet line.
         if (live && behind && t.entry.kind === 'grudge' && !this.grudgeDone) {
-          this.settle(t, ghost, sim, haunted, 'Wiped out behind you');
+          this.settle(t, ghost, sim, haunted, tr('say.wipedBehind'));
           this.lastNewsAt = now;
           continue;
         }
         if (behind ? -gap > WIPE_BEHIND || this.duels.open !== null : gap > WIPE_AHEAD) continue;
         const text = behind
-          ? `${t.entry.kind === 'you' ? 'Your best' : t.entry.name} wiped out behind you`
+          ? tr('say.wipeoutBehind', { name: t.entry.kind === 'you' ? tr('hud.pill.best') : t.entry.name })
           : t.entry.kind === 'you'
-            ? 'Your best wiped out'
-            : t.entry.kind === 'grudge'
-              ? `${t.entry.name} wiped out. Pass the lantern`
-              : `${t.entry.name} wiped out`;
+            ? tr('say.bestWipeout')
+            : tr('say.wipeout', { name: t.entry.name });
         this.push({ type: 'raceNews', tick: sim.tick, ghost, news: behind ? 'wipeoutBehind' : 'wipeout', text, pan: Math.max(-0.7, Math.min(0.7, ghost.dx / 10)), gain: Math.max(0, Math.min(1, 1 - Math.abs(gap) / 300)) }, sim);
         this.lastNewsAt = now;
       } else if (ev.type === 'pass') {
@@ -954,7 +953,7 @@ export class Director {
       if (!this.grudgeDone) {
         for (const t of f.tracks) {
           if (t.entry.kind !== 'grudge' || !t.ready || (t.finishTick >= 0 && t.finishTick < s.finishTick)) continue;
-          this.settle(t, this.ref(t, f, sim), sim, haunted, 'Beaten to the line');
+          this.settle(t, this.ref(t, f, sim), sim, haunted, tr('say.beatenToLine'));
         }
       }
     }
@@ -1008,7 +1007,7 @@ export class Director {
       if (p.e.type === 'bump' || p.e.type === 'ward' || (p.e.type === 'tumble' && p.e.phase === 'start')) this.hits++;
       if (p.e.type === 'ward' || (p.e.type === 'tumble' && p.e.phase === 'start')) this.falls++;
       // A ward is the lantern taking a hit: said once, quietly, in the callout slot.
-      if (p.e.type === 'ward') this.push({ type: 'callout', tick: p.tick, source: 'note', say: { label: 'Warded', points: 0, tone: 'normal' } }, sim);
+      if (p.e.type === 'ward') this.push({ type: 'callout', tick: p.tick, source: 'note', say: { label: tr('hud.call.saved'), points: 0, tone: 'normal' } }, sim);
       const e = p.e;
       switch (e.type) {
         case 'moment': {
@@ -1020,7 +1019,7 @@ export class Director {
         case 'legend': {
           // The run's legend (src/sim/moments.ts), as the sim plays it: every consumer hears the same beat.
           const lg = sim.legend;
-          if (lg) this.push({ type: 'legend', tick: p.tick, phase: e.phase, key: lg.key, name: lg.name, line: lg.line, kind: lg.kind, side: lg.side, n: e.n }, sim);
+          if (lg) this.push({ type: 'legend', tick: p.tick, phase: e.phase, key: lg.key, name: legendWords(lg).name, line: legendWords(lg).line, kind: lg.kind, side: lg.side, n: e.n }, sim);
           break;
         }
         case 'chaos':
@@ -1053,25 +1052,25 @@ export class Director {
                 z: e.z ?? s.z,
                 obs: e.obs ?? 'pine',
                 speed: s.speed,
-                say: whisker ? { label: 'Whisker', points: e.points, tone: 'big' } : { label: 'Near miss', points: e.points, tone: 'normal' },
+                say: whisker ? { label: tr('say.veryNear'), points: e.points, tone: 'big' } : { label: styleWords('nearMiss'), points: e.points, tone: 'normal' },
               },
               sim,
             );
             break;
           }
-          let label = STYLE_LABEL[e.kind];
+          let label = styleWords(e.kind);
           // Every number on a callout carries its label, and "x" is the combo multiplier's alone.
-          if (e.kind === 'spin' && this.lastLand && this.lastLand.halfTurns > 0) label = `Spin ${this.lastLand.halfTurns * 180}`;
-          if (e.kind === 'flip' && this.lastLand) label = FLIPS[Math.max(1, this.lastLand.flips) - 1] ?? `${this.lastLand.flips} Backflips`;
-          if (e.kind === 'drift') label = this.lastReleaseTier >= 3 ? 'Max drift' : this.lastReleaseTier === 2 ? 'Big drift' : label;
+          if (e.kind === 'spin' && this.lastLand && this.lastLand.halfTurns > 0) label = nm('trick.call.spin', { deg: this.lastLand.halfTurns * 180 });
+          if (e.kind === 'flip' && this.lastLand) label = flipWords(Math.max(1, this.lastLand.flips));
+          if (e.kind === 'drift') label = this.lastReleaseTier >= 3 ? styleWords('drift.max') : this.lastReleaseTier === 2 ? styleWords('drift.big') : label;
           // (Round 8: a named trick is called by its own name, from the event: tricks.ts; one new to the run says so.
           // A showdown won and a stolen wisp say what happened.)
-          if (e.trick) label = trickCall(e.trick, e.halfTurns ?? 0, e.flips ?? 0, e.late === true);
-          if (e.trick && e.fresh) label = `New ${label}`;
+          if (e.trick) label = trickCallWords(TRICKS[e.trick]?.key ?? '', e.halfTurns ?? 0, e.flips ?? 0, e.late === true);
+          if (e.trick && e.fresh) label = nm('trick.call.new', { name: label });
           // (Round 8, a quiet first run: its first FIRST_QUIET_S seconds call no slipstream or slingshot.)
           if ((e.kind === 'draft' || e.kind === 'slingshot') && sim.config?.firstRun && p.tick < FIRST_QUIET_S * 60) break;
-          if (e.kind === 'showdown') label = 'Showdown won';
-          else if (e.kind === 'steal') label = 'Wisp stolen';
+          if (e.kind === 'showdown') label = styleWords('showdown');
+          else if (e.kind === 'steal') label = styleWords('steal');
           this.push({ type: 'callout', tick: p.tick, source: e.kind, say: { label, points: e.points, tone: styleTone(e.kind, e.points) } }, sim);
           break;
         }
@@ -1083,8 +1082,8 @@ export class Director {
             // A botched landing puts out the flow it had earned: 'Flow broken' is then its line (a broken
             // streak keeps its own, and the snuff goes without words).
             const snuff = this.canSnuff();
-            if (r.broke >= 3) this.push({ type: 'streakBroken', tick: p.tick, was: r.broke, say: { label: 'Streak broken', points: 0, tone: 'lost' } }, sim);
-            else if (!snuff) this.push({ type: 'callout', tick: p.tick, source: 'sketchy', say: { label: 'Sketchy', points: 0, tone: 'lost' } }, sim);
+            if (r.broke >= 3) this.push({ type: 'streakBroken', tick: p.tick, was: r.broke, say: { label: tr('hud.call.streakBroken'), points: 0, tone: 'lost' } }, sim);
+            else if (!snuff) this.push({ type: 'callout', tick: p.tick, source: 'sketchy', say: { label: tr('say.rough'), points: 0, tone: 'lost' } }, sim);
             if (snuff) this.snuff(p.tick, sim, now, r.broke < 3);
           } else this.streak.land(e.quality, e.late, p.tick);
           break;
@@ -1130,7 +1129,7 @@ export class Director {
           // The same measure as the banks: a combo under one this run already banked is no best.
           const best = this.comboBest(run?.bestComboAtStart ?? 0);
           const isBest = best > 0 && e.points > best;
-          this.push({ type: 'comboLost', tick: p.tick, points: e.points, stake: e.points, best: isBest, crack: e.points >= 300, say: { label: isBest ? 'Best combo lost' : 'Combo lost', points: e.points, tone: 'lost' } }, sim);
+          this.push({ type: 'comboLost', tick: p.tick, points: e.points, stake: e.points, best: isBest, crack: e.points >= 300, say: { label: isBest ? tr('hud.call.bestComboLost') : tr('hud.call.comboLost'), points: e.points, tone: 'lost' } }, sim);
           // The crash took the combo, and its flow goes out with it (the glow, the scarf's puff, the
           // wind's bend), without words: the crash and 'Combo lost' own the line.
           if (this.canSnuff()) this.snuff(p.tick, sim, now, false);
@@ -1165,7 +1164,7 @@ export class Director {
           const last = e.index === st.length - 1;
           const seconds = e.tick / 60;
           const best = run?.bestSplitsAtStart?.[e.index];
-          this.push({ type: 'stage', tick: p.tick, index: e.index, name: st[e.index].name, last, seconds, vsGhost: this.splitGhost(f, e.index, e.tick), vsBest: best === undefined ? null : seconds - best }, sim);
+          this.push({ type: 'stage', tick: p.tick, index: e.index, name: stageName(st[e.index]), last, seconds, vsGhost: this.splitGhost(f, e.index, e.tick), vsBest: best === undefined ? null : seconds - best }, sim);
           // Its flash is a banner over the race row: no duel opens under it, and pops wait it out. The
           // last line's moment is the finish.
           if (!last) this.settleBannerUntil = Math.max(this.settleBannerUntil, now + POP_BANNER_S);
@@ -1192,7 +1191,7 @@ export class Director {
         case 'synergy': {
           // A named pair is called once, as its second half is taken.
           const syn = SYNERGIES[e.id];
-          if (syn) this.push({ type: 'synergy', tick: p.tick, id: e.id, name: syn.name, say: { label: syn.name, points: 0, tone: 'big' } }, sim);
+          if (syn) this.push({ type: 'synergy', tick: p.tick, id: e.id, name: synergyWords(syn.key).name, say: { label: synergyWords(syn.key).name, points: 0, tone: 'big' } }, sim);
           break;
         }
         default:
@@ -1226,11 +1225,11 @@ export class Director {
         this.newBestAt = -1;
         // 'New best score': the score's best, never read as the distance's ('Best in 60 m' counts down
         // to that one, and 'New ground' says when you pass it).
-        this.push({ type: 'newBest', tick: sim.tick, score: sim.score, say: { label: 'New best score', points: 0, tone: 'best' } }, sim);
+        this.push({ type: 'newBest', tick: sim.tick, score: sim.score, say: { label: tr('hud.call.newBest'), points: 0, tone: 'best' } }, sim);
       }
       if (!this.paceDone && run.bestComboAtStart >= 1000 && stake > run.bestComboAtStart) {
         this.paceDone = true;
-        this.push({ type: 'bestComboPace', tick: sim.tick, stake, say: { label: 'Best combo pace', points: 0, tone: 'best' } }, sim);
+        this.push({ type: 'bestComboPace', tick: sim.tick, stake, say: { label: tr('hud.call.paceBest'), points: 0, tone: 'best' } }, sim);
       }
       const fr = run.friend;
       if (fr && !this.friendDone && this.friendPast(fr, s.finished, s.finishTick, sim.distance)) {
@@ -1243,7 +1242,7 @@ export class Director {
       const km = Math.floor(sim.distance / 1000);
       if (km > this.kmDone) {
         this.kmDone = km;
-        this.push({ type: 'km', tick: sim.tick, km, say: { label: `${km} km`, points: 0, tone: 'big' } }, sim);
+        this.push({ type: 'km', tick: sim.tick, km, say: { label: tr('say.km', { km }), points: 0, tone: 'big' } }, sim);
       }
       // A graveyard ridden 20 m past alive: survived, once per run (a revive keeps what was survived).
       const graves = run.graveyards;
@@ -1253,7 +1252,7 @@ export class Director {
           if (this.gravesDone.has(i) || sim.distance < g.z + GRAVE_PAST) continue;
           this.gravesDone.add(i);
           const gifts = this.extras.take(GRAVE_GIFTS);
-          this.push({ type: 'graveyard', tick: sim.tick, name: g.name, fell: g.fell, gifts, say: { label: `Survived ${g.name}`, points: 0, tone: 'big' } }, sim);
+          this.push({ type: 'graveyard', tick: sim.tick, name: graveName(g.name), fell: g.fell, gifts, say: { label: tr('say.survived', { name: graveName(g.name) }), points: 0, tone: 'big' } }, sim);
         }
       }
       this.metronome(f, sim);
@@ -1278,7 +1277,7 @@ export class Director {
       this.flowInDone = true;
       this.lastFlowAt = now;
       this.pulseAt = now;
-      this.push({ type: 'flow', tick: sim.tick, phase: 'in', say: { label: 'In the flow', points: 0, tone: 'big' } }, sim);
+      this.push({ type: 'flow', tick: sim.tick, phase: 'in', say: { label: tr('hud.call.flow'), points: 0, tone: 'big' } }, sim);
     }
     // The pops go last: one never goes up on the frame 'In the flow' is named.
     if (live && run) this.queuePops(f, sim, now, dt, passedNow);
@@ -1504,7 +1503,7 @@ export class Director {
   private snuff(tick: number, sim: Sim, now: number, say: boolean): void {
     this.snuffDisplay(now);
     const b: BeatOf<'flow'> = { type: 'flow', tick, phase: 'snuff' };
-    if (say) b.say = { label: 'Flow broken', points: 0, tone: 'lost' };
+    if (say) b.say = { label: tr('say.flowBroken'), points: 0, tone: 'lost' };
     this.push(b, sim);
   }
 
@@ -1581,7 +1580,7 @@ export class Director {
     const owed = this.youJostled.delete(ghost.id) ? PASS_GIFTS * (haunted ? 2 : 1) : 0;
     const ladder = ++this.ladderN;
     this.lastPassAt = this.youPassAt = this.clock;
-    this.push({ type: 'pass', tick: sim.tick, ghost, word: 'yourBest', text: 'Passed', first: false, chain: 0, ladder, octave: ladderIndex(ladder).octave, gifts: owed, muted: false }, sim);
+    this.push({ type: 'pass', tick: sim.tick, ghost, word: 'yourBest', text: tr('say.pass.passed'), first: false, chain: 0, ladder, octave: ladderIndex(ladder).octave, gifts: owed, muted: false }, sim);
   }
 
   /** Your best, beaten in a duel with the crossing behind you: 'Passed Your best' once the result's
@@ -1613,7 +1612,7 @@ export class Director {
     // A yeti hop keeps its title; its 1,500 is the hop's own finale stamp ('+1,500 style'), shown once.
     // Inside a streak its lead carries the streak's title instead ('YETI HOP / DOUBLE STOMP +250').
     const yeti = tick - this.yetiHopTick >= 0 && tick - this.yetiHopTick <= YETI_TITLE_TICKS;
-    const lead: Array<{ label: string; points: number }> = [{ label: n >= 2 ? (yeti ? stompTitle(n) : 'Perfect') : 'Stomp', points }];
+    const lead: Array<{ label: string; points: number }> = [{ label: n >= 2 && yeti ? stompTitle(n) : tr('say.perfect'), points }];
     if (motion) this.time.pulse(HITSTOP_SCALE, STOMP_STOP[Math.min(n, STOMP_STOP.length) - 1] ?? 0.13, 'feed');
     // (Round 8: and the picture holds on the impact for a beat, longer for a streak: timescale.ts stompHoldS.)
     if (motion) this.time.pulse(STOMP_HOLD_SCALE, stompHoldS(n), 'render');
@@ -1621,7 +1620,7 @@ export class Director {
     const h = this.rivalHold;
     if (h && this.clock - (h.until - RIVAL_HOLD_S) < REQUEUE_S) h.until = this.clock + STAMP_S + RIVAL_HOLD_S;
     const s = sim.s;
-    this.push({ type: 'stomp', tick, streak: n, late, title: yeti ? 'Yeti hop' : stompTitle(n), lead, x: s.x, z: s.z, heading: s.heading, yetiHop: yeti }, sim);
+    this.push({ type: 'stomp', tick, streak: n, late, title: yeti ? styleWords('yetiHop') : stompTitle(n), lead, x: s.x, z: s.z, heading: s.heading, yetiHop: yeti }, sim);
   }
 
   private pushFinale(b: BeatOf<'finale'>, sim: Sim, now: number, motion: boolean): void {
@@ -1629,8 +1628,8 @@ export class Director {
     if (g !== b.gifts) {
       // The run's extras ran out: the line says only what was credited.
       b.gifts = g;
-      if (b.outcome === 'caught' && b.sub) b.sub = g > 0 ? `Clean sweep: +${g} gifts` : 'Clean sweep';
-      else if (b.outcome === 'rode') b.sub = g > 0 ? `+${g} gifts` : null;
+      if (b.outcome === 'caught' && b.sub) b.sub = g > 0 ? tr('say.finale.sweep', { n: g }) : tr('say.finale.sweepBare');
+      else if (b.outcome === 'rode') b.sub = g > 0 ? tr('say.finale.gifts', { n: g }) : null;
     }
     if (b.stamp && motion) this.time.pulse(HITSTOP_SCALE, 0.1, 'feed');
     if (b.outcome === 'outran') this.avalancheAt = now;
@@ -1784,13 +1783,14 @@ export class Director {
     this.callWaiting = false;
     this.call = { id: pick.id, at: now };
     const ghost = this.ref(t, f, sim);
-    const name = t.entry.kind === 'you' ? 'Your best' : t.entry.name;
-    let sr = `${pick.word} ${name}.`;
+    const name = t.entry.kind === 'you' ? tr('hud.pill.best') : t.entry.name;
+    // (Read out: who to race and why, each a sentence of the deck's.)
+    let sr = tr(`sr.call.${pick.word}`, { name });
     const g = run.grudgeAtStart;
-    if (t.entry.rival) sr += ' Your rival this run.';
-    if (t.entry.kind === 'friend' && run.friend) sr += ` ${name} rode ${figure({ time: run.friend.time ?? null, distance: run.friend.distance })}.`;
-    else if (t.entry.kind === 'grudge' && g) sr += g.streak >= 2 ? ` ${name} beat you ${g.streak} runs running.` : ` ${name} beat you last time.`;
-    else if (t.entry.kind === 'you') sr += ` ${figure({ time: run.bestTimeAtStart ?? null, distance: run.bestDistAtStart })}.`;
+    if (t.entry.rival) sr += ` ${tr('sr.call.rival', { name })}`;
+    if (t.entry.kind === 'friend' && run.friend) sr += ` ${tr('sr.call.rode', { name, figure: figure({ time: run.friend.time ?? null, distance: run.friend.distance }) })}`;
+    else if (t.entry.kind === 'grudge' && g) sr += ` ${g.streak >= 2 ? tr('sr.call.beatRuns', { name, n: g.streak }) : tr('sr.call.beatLast', { name })}`;
+    else if (t.entry.kind === 'you') sr += ` ${tr('sr.call.best', { figure: figure({ time: run.bestTimeAtStart ?? null, distance: run.bestDistAtStart }) })}`;
     this.push({ type: 'raceCall', tick: sim.tick, ghost, word: pick.word, sr }, sim);
   }
 
@@ -1820,7 +1820,7 @@ export class Director {
     // in that duel's pill (C1/C11).
     if (passed && tease && !this.teased) {
       this.teased = true;
-      this.push({ type: 'raceNews', tick: sim.tick, ghost: { id: -1, name: '', kind: 'pool', dx: 0 }, news: 'unlockTease', text: `1 more ghost opens ${tease.name}`, pan: 0, gain: 0 }, sim);
+      this.push({ type: 'raceNews', tick: sim.tick, ghost: { id: -1, name: '', kind: 'pool', dx: 0 }, news: 'unlockTease', text: tr('say.tease', { mountain: tease.name }), pan: 0, gain: 0 }, sim);
       this.lastNewsAt = now;
     }
     // (Round 8: a showdown holds the top of the HUD until it is decided: pops wait, their clocks stopped, so the
@@ -1974,16 +1974,16 @@ export class Director {
         this.push({ type: 'steal', tick, ghost }, sim);
         continue;
       }
-      const who = ghost.kind === 'you' ? 'Your best' : ghost.name;
+      const who = ghost.kind === 'you' ? tr('hud.pill.best') : ghost.name;
       if (e.phase === 'start') {
         this.showdownId = t.entry.id;
-        this.push({ type: 'showdown', tick, phase: 'start', ghost, markerZ: e.markerZ, say: { label: `Showdown: ${who}`, points: 0, tone: 'big' } }, sim);
+        this.push({ type: 'showdown', tick, phase: 'start', ghost, markerZ: e.markerZ, say: { label: tr('say.raceToBanner'), points: 0, tone: 'big' } }, sim);
       } else {
         this.showdownId = null;
         // (The result owns the rival pill for a moment, as a duel's does: ART.md 10.)
         this.rivalHold = { id: t.entry.id, until: this.clock + RIVAL_HOLD_S };
         if (e.phase === 'won') this.push({ type: 'showdown', tick, phase: 'won', ghost, markerZ: e.markerZ }, sim);
-        else this.push({ type: 'showdown', tick, phase: 'lost', ghost, markerZ: e.markerZ, say: { label: `${who} took the showdown`, points: 0, tone: 'normal' } }, sim);
+        else this.push({ type: 'showdown', tick, phase: 'lost', ghost, markerZ: e.markerZ, say: { label: tr('hud.call.raceLost', { name: who }), points: 0, tone: 'normal' } }, sim);
       }
     }
   }

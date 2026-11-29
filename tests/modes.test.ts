@@ -62,8 +62,8 @@ describe('the Long Night', () => {
     const n = { ...startNight(5, 3)!, leg: 2 };
     expect(nightDepth(n, false, 640.4)).toEqual({ legs: 2, z: 640 });
     expect(nightDepth(n, true, 3100)).toEqual({ legs: 3, z: 0 });
-    expect(depthWords({ legs: 2, z: 640 })).toBe('2 legs and 640 m');
-    expect(depthWords({ legs: 1, z: 0 })).toBe('1 leg');
+    expect(depthWords({ legs: 2, z: 640 })).toBe('2\u00a0legs\u00a0and 640\u00a0m');
+    expect(depthWords({ legs: 1, z: 0 })).toBe('1\u00a0leg');
     expect(depthWords({ legs: 0, z: 1230 })).toBe('1,230 m into the first leg');
     expect(settleLongNight({ legs: 2, z: 640 }, 2, 600)).toEqual({ save: { legs: 2, z: 640 }, newBest: false });
     expect(settleLongNight({ legs: 2, z: 640 }, 3, 0)).toEqual({ save: { legs: 3, z: 0 }, newBest: true });
@@ -72,7 +72,7 @@ describe('the Long Night', () => {
   it('says between legs where the next one is, how the night deepens and what rides in', () => {
     const two = nightOn(startNight(5, 10)!, { lantern: 150, getUps: 3, charms: [0, 1] })!;
     const v = nightBeat(two);
-    expect(v).toMatchObject({ n: 2, of: 16, mountain: 'Frostfang', mirror: false, event: '', lantern: 1.5, getUps: 3 });
+    expect(v).toMatchObject({ n: 2, of: 16, mountain: 'Frostfang Glacier', mirror: false, event: '', lantern: 1.5, getUps: 3 });
     expect(v.mood.length).toBeGreaterThan(0);
     expect(v.charms).toHaveLength(2);
   });

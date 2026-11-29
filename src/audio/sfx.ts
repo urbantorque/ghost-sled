@@ -2800,12 +2800,12 @@ export class Sfx {
   /** The start-line call: a two-note 'vs' motif, coloured by who is waiting. */
   private raceCall(word: BeatOf<'raceCall'>['word'], t: number): void {
     const v = this.voice(t, 0.4, 0, 1.2, PRIO.payoff);
-    const second = word === 'Nemesis' ? -1 : word === 'Racing' ? 5 : 7;
+    const second = word === 'nemesis' ? -1 : word === 'racing' ? 5 : 7;
     fmBell(v, t, this.note(0), 0.06, 0.3, 2, 1);
     fmBell(v, t + 0.12, this.note(second), 0.06, 0.55, 2, 1);
-    if (word === 'Nemesis' || word === 'Rematch') thump(v, t + 0.12, 70, 42, word === 'Nemesis' ? 0.24 : 0.16, 0.1);
-    if (word === 'Nemesis') this.brass(v, t + 0.12, [brightRoot(this.key(), 43)], 0.35, 0.035);
-    if (word === 'Racing') this.shimmer(t + 0.16, 6, 10, 0.025);
+    if (word === 'nemesis' || word === 'rematch') thump(v, t + 0.12, 70, 42, word === 'nemesis' ? 0.24 : 0.16, 0.1);
+    if (word === 'nemesis') this.brass(v, t + 0.12, [brightRoot(this.key(), 43)], 0.35, 0.035);
+    if (word === 'racing') this.shimmer(t + 0.16, 6, 10, 0.025);
   }
 
   /** Grudge settled: the chord turns from minor to major 0.22 s later, on a timpani. A nemesis

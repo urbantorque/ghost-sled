@@ -15,6 +15,7 @@ import { prevDay } from './settle';
 import { reachOf } from './reached';
 import { tt } from '../ui/deck/title';
 import { tb } from '../ui/deck/books';
+import { mountainName } from '../ui/deck/names';
 
 // The spine's models for the screens (round 8): the results' part (the bar filling, what opened, the stickers, the
 // flame, the contracts, the league, the one button), the title's (the bar, the flame and its calendar, contracts,
@@ -175,7 +176,7 @@ export function albumModel(d: SaveData): AlbumModel {
     const stickers = list.map((s) => ({ id: s.id, name: s.name, mountain: s.mountain, group: s.group, hint: s.hint, got: got[s.id] !== undefined, frame: got[s.id] !== undefined && runs[String(got[s.id])] !== undefined }));
     return { id, name, got: stickers.filter((s) => s.got).length, of: stickers.length, stickers };
   };
-  const sections = MOUNTAINS.map((m) => section(m.id, m.name, all.filter((s) => s.mountain === m.id)));
+  const sections = MOUNTAINS.map((m) => section(m.id, mountainName(m.id), all.filter((s) => s.mountain === m.id)));
   sections.push(section('tricks', tb('books.page.tricks'), all.filter((s) => s.group === 'trick')));
   sections.push(section('twelve', tb('books.page.twelve'), all.filter((s) => s.group === 'duel')));
   sections.push(section('charms', tb('books.page.charms'), all.filter((s) => s.group === 'charm' || s.group === 'synergy')));

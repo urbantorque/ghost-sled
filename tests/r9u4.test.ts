@@ -68,10 +68,10 @@ describe('the Long Night in words', () => {
   it('says any number of legs, up to every one there is', async () => {
     const { nightLegs } = await import('../src/ui/rooms');
     const half = LEGS.length / 2;
-    expect(nightLegs(3)).toBe('3 mountains back to back.');
+    expect(nightLegs(3)).toBe('3\u00a0mountains back to back.');
     expect(nightLegs(half + 1)).toMatch(/then the first mirrored\.$/);
-    expect(nightLegs(LEGS.length)).toBe(`${LEGS.length} legs: every mountain back to back, then all of them mirrored.`);
+    expect(nightLegs(LEGS.length)).toBe(`${LEGS.length}\u00a0legs: every mountain back to back, then all of them mirrored.`);
     // (Sixteen legs once Gablefall, the Old Run and Gullhaven are all registered: the words need no second pass.)
-    expect(nightLegs(16).startsWith('16 legs: every mountain back to back')).toBe(true);
+    expect(nightLegs(16).startsWith('16\u00a0legs: every mountain back to back')).toBe(true);
   });
 });

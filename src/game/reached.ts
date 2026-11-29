@@ -1,7 +1,8 @@
 import { MOUNTAINS } from '../sim/mountains';
 import type { TitleIntro } from '../ui/contract';
 import { tt } from '../ui/deck/title';
-import { HOUR_PHRASES, featureOpen, hourOpen, legsOpen, mirrorOpen } from './almanac';
+import { featureOpen, hourOpen, legsOpen, mirrorOpen } from './almanac';
+import { hourWords, mountainName } from '../ui/deck/names';
 import { albumCompletion } from './album';
 import { flameNow } from './flame';
 import type { SaveData } from './save';
@@ -133,7 +134,7 @@ export function introOf(s: System, d: SaveData): TitleIntro {
       return progress(tt('title.new.album', { n: albumCompletion(d.album).got }));
     case 'hours': {
       const m = MOUNTAINS.find((x) => hourOpen(d, x.id));
-      return progress(m ? tt('title.new.hours', { mountain: m.name, phrase: (HOUR_PHRASES[m.id] ?? 'at night').toLowerCase() }) : tt('title.new.hours', { mountain: 'A mountain', phrase: 'at another hour' }));
+      return progress(m ? tt('title.new.hours', { mountain: mountainName(m.id), phrase: hourWords(m.id)?.phrase ?? '' }) : tt('title.new.hoursAny'));
     }
     default:
       return progress(tt(`title.new.${s}` as const));

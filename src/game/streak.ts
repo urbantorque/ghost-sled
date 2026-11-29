@@ -7,6 +7,8 @@
 // break waits 6 ticks (by event tick) and a late perfect in that window cancels it and counts once.
 // Sketchy landings, a crash and a revive break the streak. Hops (under 0.3 s of air) are neutral.
 
+import { tr } from '../ui/deck/hud';
+
 /** Ticks a clean landing waits before it breaks the streak (a late stomp lands within 5). */
 export const CLEAN_BREAK_TICKS = 6;
 
@@ -83,11 +85,7 @@ export class StompStreak {
   }
 }
 
-/** The stamp's title for a streak of n: the name grows instead of its points shrinking. */
+/** The stamp's title for a streak of n perfect landings, in the deck's words (round 10: never "stomp"). */
 export function stompTitle(n: number): string {
-  if (n <= 1) return 'Perfect landing';
-  if (n === 2) return 'Double stomp';
-  if (n === 3) return 'Triple stomp';
-  if (n === 4) return 'Quad stomp';
-  return `Stomp streak ${n}`;
+  return n <= 1 ? tr('hud.call.perfect') : tr('hud.call.perfectRow', { n });
 }

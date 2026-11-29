@@ -51,9 +51,9 @@ describe('the new moments of a descent', () => {
     expect(r.of('fx.pop').map((c) => [c[1], c[3]])).toEqual([['Wipeout', 'lost']]);
     expect(r.of('fx.retireStamp')).toHaveLength(1);
     expect(r.of('notices.yieldToCrash')).toHaveLength(0);
-    expect(r.of('hud.say').map((c) => c[1])).toEqual(['Wipeout. 1 fall left']);
+    expect(r.of('hud.say').map((c) => c[1])).toEqual(['Wipeout. 1\u00a0fall left']);
     r.router.handle([{ ...base, type: 'tumble', phase: 'end', cause: 'tree', left: 1, free: false, x: 0, z: 900 }]);
-    expect(r.of('fx.pop').map((c) => c[1])).toEqual(['Wipeout', '1 fall left']);
+    expect(r.of('fx.pop').map((c) => c[1])).toEqual(['Wipeout', '1\u00a0fall left']);
     // A free fall (a charm's) costs none, so says no more.
     r.router.handle([{ ...base, type: 'tumble', phase: 'end', cause: 'tree', left: 1, free: true, x: 0, z: 900 }]);
     expect(r.of('fx.pop')).toHaveLength(2);
@@ -128,12 +128,12 @@ describe('BeatRouter', () => {
       ['Streak broken', 'lost'],
       ['Best combo pace', 'best'],
       ['New best score', 'best'],
-      ['Beat Mila’s 2,340 m', 'big'],
+      ['Beat Mila’s 2,340 m', 'big'],
     ]);
     // The friend's handle keeps its own case, possessive and all.
     expect(of('fx.pop')[4][4]).toBe('Mila’s');
     // The run's goal markers reach screen readers too (the callout layer is aria-hidden).
-    expect(of('hud.say').map((c) => c[1])).toEqual(expect.arrayContaining(['New best score', 'Beat Mila’s 2,340 m']));
+    expect(of('hud.say').map((c) => c[1])).toEqual(expect.arrayContaining(['New best score', 'Beat Mila’s 2,340 m']));
     expect(of('hud.paceHit')).toHaveLength(1);
     // A mid-run new best shows the score under the time, in gold-white.
     expect(of('hud.showScore')).toEqual([['hud.showScore', true]]);
@@ -277,7 +277,7 @@ describe('BeatRouter', () => {
     router.handle([
       // The start-line jostle (muted: no line) still puts Old Wren behind you.
       { type: 'pass', tick: 100, ghost: wren, word: 'jostle', text: 'Passed', first: true, chain: 0, ladder: 1, octave: false, gifts: 5, muted: true },
-      { type: 'raceCall', tick: 130, ghost: wren, word: 'Racing', sr: 'Racing Old Wren.' },
+      { type: 'raceCall', tick: 130, ghost: wren, word: 'racing', sr: 'Racing Old Wren.' },
     ]);
     expect(of('notices.passed')).toEqual([['notices.passed', 'Old Wren']]);
     expect(of('notices.race')).toEqual([]);
@@ -285,13 +285,13 @@ describe('BeatRouter', () => {
     // Passed back, Old Wren is ahead again: the call is made.
     router.handle([
       { type: 'passedBy', tick: 200, ghost: wren, muted: true },
-      { type: 'raceCall', tick: 210, ghost: wren, word: 'Racing', sr: 'Racing Old Wren.' },
+      { type: 'raceCall', tick: 210, ghost: wren, word: 'racing', sr: 'Racing Old Wren.' },
     ]);
     expect(of('notices.race')).toEqual([['notices.race', 'Catch Old Wren', 'pool', undefined, 'Old Wren']]);
     // A new run (its ticks start again) forgets who was behind in the last one.
     const next = rig();
     next.router.handle([{ type: 'pass', tick: 5000, ghost: wren, word: 'passed', text: 'Passed', first: true, chain: 0, ladder: 1, octave: false, gifts: 5, muted: false }]);
-    next.router.handle([{ type: 'raceCall', tick: 40, ghost: wren, word: 'Racing', sr: 'Racing Old Wren.' }]);
+    next.router.handle([{ type: 'raceCall', tick: 40, ghost: wren, word: 'racing', sr: 'Racing Old Wren.' }]);
     expect(next.of('notices.race')).toHaveLength(1);
   });
 
@@ -331,7 +331,7 @@ describe('BeatRouter', () => {
     router.handle([{ type: 'showdown', tick: 1, phase: 'start', ghost: juno, markerZ: 1495, say: { label: 'Showdown: Juno Vale', points: 0, tone: 'big' } }]);
     // 295 m to the line of light, from 1,200 m: said as 300 m, in 10 m steps.
     expect(of('hud.raceStart')).toEqual([['hud.raceStart', 'Juno Vale', 1495, 1200]]);
-    expect(of('notices.race')).toEqual([['notices.race', 'Beat Juno in 300\u00a0m', 'pool', 'Be first to the light']]);
+    expect(of('notices.race')).toEqual([['notices.race', 'Beat Juno in 300\u00a0m', 'pool', 'Reach the light first']]);
     // Never the word "Showdown".
     expect(of('fx.pop')).toEqual([]);
     router.handle([{ type: 'showdown', tick: 2, phase: 'won', ghost: juno, markerZ: 1495 }]);
@@ -348,7 +348,7 @@ describe('BeatRouter', () => {
       { type: 'duel', tick: 2, phase: 'won', ghost: pool, gifts: 10 },
       { type: 'duel', tick: 3, phase: 'heldOff', ghost: you, gifts: 10 },
       { type: 'lead', tick: 4, of: 6 },
-      { type: 'raceCall', tick: 5, ghost: mila, word: 'Nemesis', sr: 'Nemesis Mila. Mila beat you 3 runs running.' },
+      { type: 'raceCall', tick: 5, ghost: mila, word: 'nemesis', sr: 'Nemesis Mila. Mila beat you 3 runs running.' },
       { type: 'finale', tick: 6, event: ChaosEvent.Avalanche, outcome: 'outran', text: 'Outran the avalanche', sub: '+2,000 style', gifts: 0, grade: 1, banner: true, stamp: false },
       { type: 'finale', tick: 7, event: ChaosEvent.Yeti, outcome: 'hopped', text: 'Yeti hop', sub: '+1,500', gifts: 0, grade: 1, banner: false, stamp: true },
       { type: 'finale', tick: 8, event: ChaosEvent.GiftStorm, outcome: 'caught', text: 'Caught 31 of 48', sub: null, gifts: 0, grade: 1, banner: false, stamp: false },
@@ -356,12 +356,13 @@ describe('BeatRouter', () => {
       { type: 'unlockPop', tick: 10, id: 'frostfang', name: 'Frostfang Glacier', biome: 'glacier' },
     ]);
     expect(of('hud.say')).toEqual([
-      ['hud.say', 'Race with Tess'],
+      // (Round 10, wave B: "Race with" read as one team; the reader test.)
+      ['hud.say', 'Neck and neck: Tess'],
       ['hud.say', 'Nemesis Mila. Mila beat you 3 runs running.'],
     ]);
     expect(of('hud.flashPass')).toEqual([
-      ['hud.flashPass', 'Tess', 'pool', true, 'Duel won', 'duelWon'],
-      ['hud.flashPass', 'Noor Frostberg', 'you', true, 'Held off', 'heldOff'],
+      ['hud.flashPass', 'Tess', 'pool', true, 'You won the race', 'duelWon'],
+      ['hud.flashPass', 'Noor Frostberg', 'you', true, 'They held you off', 'heldOff'],
     ]);
     expect(of('hud.lead')).toHaveLength(1);
     // A race starting: the rider named, on a small card, in plain words.
@@ -378,26 +379,27 @@ describe('BeatRouter', () => {
 describe('grudgeCopy', () => {
   it('reads a nemesis down as one line with the gifts after a middle dot', () => {
     const c = grudgeCopy('Mila', true, 3, 20);
-    expect(c.text).toBe('Nemesis down');
-    expect(c.note).toBe('after 3 runs');
-    expect(c.sub).toBe('+20 gifts');
-    expect(c.said).toBe('Nemesis down. Beat Mila after 3 runs · +20 gifts');
+    // (Round 10: the deck's words; the grudge and the nemesis are never named.)
+    expect(c.text).toBe('Payback');
+    expect(c.note).toBe('after 3\u00a0runs');
+    expect(c.sub).toBe('+20\u00a0gifts');
+    expect(c.said).toBe('Payback. Beat Mila after 3\u00a0runs · +20\u00a0gifts');
   });
 
   it('settles a plain grudge with the name and its reward, a run count only past one run', () => {
-    expect(grudgeCopy('Tess', false, 1, 10)).toEqual({ text: 'Grudge settled', note: undefined, sub: '+10 gifts', said: 'Grudge settled. Tess · +10 gifts' });
-    expect(grudgeCopy('Tess', false, 2, 20).said).toBe('Grudge settled. Tess after 2 runs · +20 gifts');
+    expect(grudgeCopy('Tess', false, 1, 10)).toEqual({ text: 'Payback', note: undefined, sub: '+10\u00a0gifts', said: 'Payback. Tess · +10\u00a0gifts' });
+    expect(grudgeCopy('Tess', false, 2, 20).said).toBe('Payback. Tess after 2\u00a0runs · +20\u00a0gifts');
   });
 
   it('reads the moment that settled it after the name, and keeps it off the copy when absent', () => {
-    expect(grudgeCopy('Tess', false, 1, 10, 'Wiped out behind you')).toEqual({ text: 'Grudge settled', note: undefined, why: 'Wiped out behind you', sub: '+10 gifts', said: 'Grudge settled. Tess. Wiped out behind you · +10 gifts' });
-    expect(grudgeCopy('Mila', true, 3, 15, 'Wiped out behind you').said).toBe('Nemesis down. Beat Mila after 3 runs. Wiped out behind you · +15 gifts');
+    expect(grudgeCopy('Tess', false, 1, 10, 'Wiped out behind you')).toEqual({ text: 'Payback', note: undefined, why: 'Wiped out behind you', sub: '+10\u00a0gifts', said: 'Payback. Tess. Wiped out behind you · +10\u00a0gifts' });
+    expect(grudgeCopy('Mila', true, 3, 15, 'Wiped out behind you').said).toBe('Payback. Beat Mila after 3\u00a0runs. Wiped out behind you · +15\u00a0gifts');
     expect(grudgeCopy('Tess', false, 2, 10, '  ').why).toBeUndefined();
   });
 
   it('never prints an em or en dash, and formats big numbers', () => {
     const c = grudgeCopy('Mila', true, 12, 1200);
-    expect(c.said).toBe('Nemesis down. Beat Mila after 12 runs · +1,200 gifts');
+    expect(c.said).toBe('Payback. Beat Mila after 12\u00a0runs · +1,200\u00a0gifts');
     for (const s of [c.said, grudgeCopy('A', false, 1, 0).said]) expect(s).not.toMatch(/[–—]/);
   });
 });

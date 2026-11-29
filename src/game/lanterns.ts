@@ -9,14 +9,16 @@ import type { SaveData } from './save';
 //
 // The lanterns are marigold, the lantern's and the gifts' colour role (ART.md section 1).
 //
-// Pure: no DOM, render or audio imports.
+// Pure: no DOM, render or audio imports. (Round 10: each town's name is the names deck's.)
+
+import { townName } from '../ui/deck/names';
 
 export const LANTERN_TOWNS: readonly { mountain: string; town: string }[] = [
-  { mountain: 'pinecrest', town: 'Old Town' },
-  { mountain: 'frostfang', town: 'the Ice Hall' },
-  { mountain: 'ember', town: 'the Ash Market' },
-  { mountain: 'sakura', town: 'Temple Town' },
-  { mountain: 'lanternfall', town: 'Firstlight' },
+  { mountain: 'pinecrest', town: townName('pinecrest') },
+  { mountain: 'frostfang', town: townName('frostfang') },
+  { mountain: 'ember', town: townName('ember') },
+  { mountain: 'sakura', town: townName('sakura') },
+  { mountain: 'lanternfall', town: townName('lanternfall') },
 ];
 
 /** Lanterns in each town's row. */

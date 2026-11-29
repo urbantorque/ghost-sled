@@ -12,7 +12,9 @@ import { pushRect } from './rects';
 import { curly, nb } from './words';
 import { ALL_NAMED, type Reach } from '../game/reached';
 import { prizeWords } from './deck/books';
-import { SLOT, TITLE, around, tt } from './deck/title';
+import { SLOT, around, tt } from './deck/title';
+import { hourBase, mountainLine, mountainName, mountainShort } from './deck/names';
+import { tk } from './deck/keys';
 import './trials.css';
 
 // The title (round 9, U1): one job at a time. The main screen holds the logo; the mountains as a picker of chips with
@@ -30,24 +32,22 @@ export interface TitleMenuHooks {
 }
 
 /**
- * Each place in a few plain words (the deck's `title.place.*`), on the veil that carries the title from one mountain to
- * the next, and Ride's reason when nothing else is. Round 10 (W2): one line for one place, said the same in both.
+ * Each place in a few plain words (the names deck's `mountain.<id>.line`), on the veil that carries the title from one
+ * mountain to the next, and Ride's reason when nothing else is. Round 10 (W2): one line for one place, said the same in
+ * both.
  */
 export function placeLine(id: string): string | null {
-  const k = `title.place.${id}`;
-  return k in TITLE ? tt(k as keyof typeof TITLE) : null;
+  return mountainLine(id) || null;
 }
 
 /** What the title may name yet (game/reached.ts): a model built without a reach names everything. */
 export const reachIn = (m: Pick<TitleModel, 'reach'>): Reach => m.reach ?? ALL_NAMED;
 
-/** Short names, as a player says them: the picker's chips and Ride carry these. */
-const SHORT: Readonly<Record<string, string>> = { pinecrest: 'Pinecrest', frostfang: 'Frostfang', ember: 'Ember', sakura: 'Sakura', lanternfall: 'Lanternfall' };
-
-/** A mountain's short name, as a player says it: the table's, else its name without a leading "The" or a trailing kind
- *  of place ("The Old Run" is "Old Run", "Frostfang Glacier" "Frostfang"), so a mountain added later has one too. */
+/** A mountain's short name, as a player says it (the names deck's `mountain.<id>.short`: the picker's chips and Ride carry
+ *  these), else its name without a leading "The" or a trailing kind of place, so a mountain added later has one too. */
 export function shortName(c: Pick<MountainCard, 'id' | 'name'>): string {
-  return SHORT[c.id] ?? c.name.replace(/^The /, '').replace(/ (Glacier|Peak|Ridge|Mountain)$/, '');
+  const s = mountainShort(c.id);
+  return s !== c.id ? s : c.name.replace(/^The /, '').replace(/ (Glacier|Peak|Ridge|Mountain)$/, '');
 }
 
 /**
@@ -85,7 +85,7 @@ const DOOR_ICON: Record<TitleDoor, IconName> = { events: 'flame', progress: 'boo
 /** Ride's prompt for the last input used: the Space keycap, the pad's A, or none for touch. */
 function rideKey(mode: InputMode): HTMLElement | null {
   if (mode === 'touch') return null;
-  const k = mode === 'gamepad' ? padBtn('A', 'gs-ride-key') : kbd('Space', 'gs-ride-key');
+  const k = mode === 'gamepad' ? padBtn(tk('key.a'), 'gs-ride-key') : kbd(tk('key.space'), 'gs-ride-key');
   k.setAttribute('aria-hidden', 'true');
   return k;
 }
@@ -426,6 +426,8 @@ export class Title {
       const seg = h('div', 'gs9-seg');
       seg.setAttribute('role', 'group');
       seg.setAttribute('aria-label', tt('title.how.hour'));
+      // (Round 10, wave B: the mountain's own hour by its own name, "Twilight" beside Frostfang's "Noon".)
+      const base = hourBase(named.id);
       for (const alt of [false, true]) {
         const [z, hz] = alt ? hr.alt : hr.day;
         // (Each sky carries its light, so two skies near one colour still read as two hours: Ember's day and night
@@ -434,7 +436,7 @@ export class Title {
         sw.style.setProperty('--z', z);
         sw.style.setProperty('--hz', hz);
         sw.setAttribute('aria-hidden', 'true');
-        const b = b9(this.ctx, 'quiet', [sw, alt ? hr.name : tt('title.how.day')], { fk: alt ? 'hour-alt' : 'hour-day', aria: alt ? tt('title.how.rideHour', { name, phrase: hr.phrase }) : tt('title.how.rideDay', { name }), onClick: () => this.hd.onHour?.(alt) });
+        const b = b9(this.ctx, 'quiet', [sw, alt ? hr.name : base.name], { fk: alt ? 'hour-alt' : 'hour-day', aria: alt ? tt('title.how.rideHour', { name, phrase: hr.phrase }) : tt('title.how.rideHour', { name, phrase: base.phrase }), onClick: () => this.hd.onHour?.(alt) });
         b.setAttribute('aria-pressed', String(hr.on === alt));
         seg.append(b);
       }
@@ -585,9 +587,11 @@ export class Title {
 /** What opens a locked mountain, read from its card's words (game/twelve.ts lockText says them from the deck): so
  *  many ghosts, so many of The Twelve, or another way. */
 function lockOf(c: Pick<MountainCard, 'unlockText'>): { ghosts: number } | { twelve: number } | null {
-  const g = /^Pass (\d+) more ghosts? to unlock$/.exec(c.unlockText);
+  // (Round 10, wave B: the deck joins a figure to its word with a non-breaking space, and the verb is the results' own,
+  // so the figure is read by what follows it.)
+  const g = /(\d+)\s+more\s+ghosts?\s+to unlock$/.exec(c.unlockText);
   if (g) return { ghosts: Number(g[1]) };
-  const tw = /^Beat (\d+) more of The Twelve to unlock$/.exec(c.unlockText);
+  const tw = /^Beat (\d+)\s+more\s+of\s+The Twelve\s+to unlock$/.exec(c.unlockText);
   return tw ? { twelve: Number(tw[1]) } : null;
 }
 
@@ -614,7 +618,7 @@ export function titleRide(m: TitleModel): { verb: string; why: string; aria: str
   const name = sel ? shortName(sel) : '';
   const ride = tt('title.ride.ride');
   if (m.firstVisit && !m.challenge) {
-    const first = sel?.name ?? 'Pinecrest';
+    const first = sel?.name ?? mountainName('pinecrest');
     return { verb: ride, why: first, aria: tt('title.ride.aria', { where: first }), who: null };
   }
   const raced = m.challenge && (m.challenge.old || m.challenge.mountain) ? m.challenge : null;
@@ -763,7 +767,7 @@ function logo(): HTMLElement {
   const runner = h('span', 'gs-logo-runner');
   runner.innerHTML =
     '<svg viewBox="0 0 200 24" preserveAspectRatio="none" aria-hidden="true" focusable="false"><path d="M3 17H160c16 0 26-4 32-13" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" vector-effect="non-scaling-stroke"/></svg>';
-  l.append(h('span', 'gs-logo-l1', 'Ghost'), ' ', h('span', 'gs-logo-l2', 'Sled'), runner);
+  l.append(h('span', 'gs-logo-l1', tt('title.logo.1')), ' ', h('span', 'gs-logo-l2', tt('title.logo.2')), runner);
   return l;
 }
 

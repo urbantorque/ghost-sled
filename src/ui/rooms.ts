@@ -64,7 +64,7 @@ const medalLine = (medal: number, entry: string): HTMLElement => {
   const word = entry.includes(MEDAL[medal]) ? MEDAL[medal] : MEDAL[medal].toLowerCase();
   const at = entry.indexOf(word);
   const rest = at >= 0 ? entry.slice(at + word.length) : ` ${entry}`;
-  return h('span', '', at > 0 ? entry.slice(0, at) : null, h('span', 'gs9-nw', medalDisc(medal), `${NBSP}${word}`), rest);
+  return h('span', '', at > 0 ? entry.slice(0, at) : null, h('span', 'gs9-nw', medalDisc(medal), tr('rooms.medal.word', { word })), rest);
 };
 
 export function openRoom(door: TitleDoor, m: TitleModel, o: RoomOpts): Room {
@@ -200,7 +200,7 @@ function eventsRoom(f: Fill): void {
     let league: HTMLElement;
     if (lg && lg.place) {
       const tb = b9(o.ctx, 'secondary', tr('rooms.league.button'), { icon: 'trophy', fk: 'league', aria: tr('rooms.league.buttonAria', { n: lg.division }), onClick: () => f.push(tr('rooms.league.view.title'), (b) => leagueTable(b, m), tb) });
-      league = h('div', 'gs9-det-act', h('p', 'gs9-block-p', `${tr('rooms.league.place', { division: divisionWords(lg.division), place: ordinal9(lg.place), of: LEAGUE_SIZE })} ${leagueMoves(lg.division)}`), tb);
+      league = h('div', 'gs9-det-act', h('p', 'gs9-block-p', tr('rooms.league.placeMoves', { place: tr('rooms.league.place', { division: divisionWords(lg.division), place: ordinal9(lg.place), of: LEAGUE_SIZE }), moves: leagueMoves(lg.division) })), tb);
     } else league = h('p', 'gs9-block-p', tr('rooms.cup.join'));
     body.append(block(tr('rooms.cup.head'), line, choose(f, 'cup'), league));
   }
@@ -222,7 +222,7 @@ function choose(f: Fill, kind: 'daily' | 'cup' | 'trial'): HTMLElement | null {
   if (picked) return h('span', 'gs9-tag', ico9('check'), tr('rooms.picked'));
   const ready = kind === 'daily' ? m.daily.ready : kind === 'cup' ? (m.cup?.ready ?? false) : (m.trial?.ready ?? false);
   if (!ready) return null;
-  return b9(o.ctx, 'secondary', tr('rooms.choose'), {
+  return b9(o.ctx, 'secondary', tr(`rooms.pick.${kind}`), {
     icon: 'play',
     fk: `choose-${kind}`,
     sound: 'confirm',
@@ -257,7 +257,7 @@ function leagueMoves(division: number): string {
 function leagueTable(body: HTMLElement, m: TitleModel): void {
   const lg = m.spine?.league ?? null;
   if (!lg) return;
-  body.append(h('p', 'gs9-block-p', `${divisionWords(lg.division)}. ${leagueMoves(lg.division)} ${tr('rooms.league.others')}`));
+  body.append(h('p', 'gs9-block-p', tr('rooms.league.tableLine', { division: divisionWords(lg.division), moves: leagueMoves(lg.division), others: tr('rooms.league.others') })));
   const list = h('ol', 'gs9-list gs9-order');
   list.setAttribute('aria-label', tr('rooms.league.tableAria'));
   lg.rows.forEach((r, i) => {

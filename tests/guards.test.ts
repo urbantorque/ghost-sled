@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
@@ -88,6 +88,9 @@ describe('pure game modules', () => {
       for (const imp of imports) {
         const from = /from\s+['"]([^'"]+)['"]/.exec(imp)?.[1] ?? '';
         if (/^three/.test(from)) throw new Error(`${name}.ts imports three`);
+        // (Round 10, wave B, the deck2 lane: the copy deck is words and plural rules, no DOM and no UI runtime, so a pure
+        // module may say its words from it. The deck is held to that below.)
+        if (/^\.\.\/ui\/deck\//.test(from)) continue;
         if (/\.\.\/(render|audio|ui|platform|workers)\//.test(from) || /^\.\/(app|input|quality|loop|ghosts)$/.test(from)) {
           // Types only (the contract's shapes), never runtime code.
           expect(/^\s*import\s+type\b/.test(imp), `${name}.ts: ${imp.trim()}`).toBe(true);
@@ -96,4 +99,16 @@ describe('pure game modules', () => {
       for (const b of [/\bdocument\./, /\bwindow\./, /\blocalStorage\b/, /\brequestAnimationFrame\b/, /\bsetTimeout\b/, /\bperformance\.now\b/]) expect(src, `${name}.ts ${b}`).not.toMatch(b);
     });
   }
+
+  it('the copy deck imports only the deck, the sim, the bot and the game layer’s types, and touches no DOM', () => {
+    for (const f of readdirSync(join(process.cwd(), 'src/ui/deck')).filter((x) => x.endsWith('.ts'))) {
+      const src = code(`src/ui/deck/${f}`);
+      for (const imp of src.match(/^\s*import[^;]*;/gm) ?? []) {
+        const from = /from\s+['"]([^'"]+)['"]/.exec(imp)?.[1] ?? '';
+        const ok = /^\.\/[\w]+$/.test(from) || /^\.\.\/\.\.\/(sim|bot|data)\//.test(from) || (/^\.\.\/\.\.\/game\//.test(from) && /^\s*import\s+type\b/.test(imp));
+        expect(ok, `deck/${f}: ${imp.trim()}`).toBe(true);
+      }
+      for (const b of [/\bdocument\./, /\bwindow\./, /\blocalStorage\b/, /\brequestAnimationFrame\b/, /\bsetTimeout\b/, /\bperformance\.now\b/]) expect(src, `deck/${f} ${b}`).not.toMatch(b);
+    }
+  });
 });

@@ -1,5 +1,6 @@
 import type { Course } from '../sim/course';
 import { tr } from '../ui/deck/hud';
+import { graveName } from '../ui/deck/names';
 
 // Graveyards: this run's spots where several pool ghosts fell (the director's clusters). Each gets a
 // cairn on the bank beside the corridor (props.ts, Medium and High) and a tag over it in the ghost
@@ -41,5 +42,6 @@ export function placeGraves(c: Course, list: ReadonlyArray<{ z: number; name: st
 export function graveCopy(name: string, fell: number): { name: string; line: string } {
   const n = Math.max(1, Math.round(fell));
   // (Round 10: the words from the deck; the figure is held to its word by the entry's own non-breaking space.)
-  return { name: name.trim() || tr('label.grave'), line: tr('label.grave.fell', { n }) };
+  // (A cairn's name is the names deck's, by the name graveyards.ts gave the place.)
+  return { name: name.trim() ? graveName(name.trim()) : tr('label.grave'), line: tr('label.grave.fell', { n }) };
 }

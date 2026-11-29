@@ -1528,15 +1528,15 @@ const SCENARIOS: Record<string, () => void> = {
   // The start-line call: "CHASE fjord348", then (as on later runs) the rose "REMATCH Juniper" and "NEMESIS".
   'race-call': () => {
     staticHud({ ...quietHud, place: { rank: 5, of: 6 }, nextGhost: { name: 'fjord348', kind: 'pool', gap: 42 } });
-    beats({ type: 'raceCall', tick: 0, ghost: ghost('fjord348'), word: 'Chase', sr: 'Chase fjord348. fjord348 rode 1,820 m.' });
+    beats({ type: 'raceCall', tick: 0, ghost: ghost('fjord348'), word: 'chase', sr: 'Chase fjord348. fjord348 rode 1,820 m.' });
   },
   'race-call-grudge': () => {
     staticHud({ ...quietHud, place: { rank: 5, of: 6 }, nextGhost: { name: 'Juniper', kind: 'grudge', gap: 12 } });
-    beats({ type: 'raceCall', tick: 0, ghost: ghost('Juniper', 'grudge'), word: 'Rematch', sr: 'Rematch Juniper. Juniper beat you by 38 m.' });
+    beats({ type: 'raceCall', tick: 0, ghost: ghost('Juniper', 'grudge'), word: 'rematch', sr: 'Rematch Juniper. Juniper beat you by 38 m.' });
   },
   'race-call-you': () => {
     staticHud({ ...quietHud, place: { rank: 5, of: 6 }, nextGhost: { name: 'Nico Sledsen', kind: 'you', gap: 30 } });
-    beats({ type: 'raceCall', tick: 0, ghost: ghost('Nico Sledsen', 'you'), word: 'Chase', sr: 'Chase your best. 1,240 m.' });
+    beats({ type: 'raceCall', tick: 0, ghost: ghost('Nico Sledsen', 'you'), word: 'chase', sr: 'Chase your best. 1,240 m.' });
   },
   // A duel: "DUEL Mika" with its ring beating, neck and neck, then "DUEL WON Mika".
   duel: () => {

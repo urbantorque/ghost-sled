@@ -2,6 +2,8 @@ import type { InputMode } from '../game/input';
 import { btn, h, kbd, padBtn, type Ctx, type UiSound } from './dom';
 import type { IconName } from './icons';
 import './photo.css';
+import { tph } from './deck/photo';
+import { tk } from './deck/keys';
 
 // Round 8, photo mode (the photo lane; V8 and G11's frame). From pause, or from the results while the scene still
 // stands, the run is held and the lens is the player's: the HUD and every card leave, and what is left is the picture
@@ -130,7 +132,7 @@ export class PhotoMode {
     this.el = h('div', `gs-ui gs-photo${opts.mode === 'touch' ? ' gs-touch-mode' : ''}${opts.mode === 'gamepad' ? ' gs-pad-mode' : ''}${opts.reduced ? ' is-still' : ''}`);
     this.el.setAttribute('role', 'dialog');
     this.el.setAttribute('aria-modal', 'true');
-    this.el.setAttribute('aria-label', 'Photo mode');
+    this.el.setAttribute('aria-label', tph('photo.aria'));
 
     // The surface the view is moved on: the whole picture.
     const surface = h('div', 'gs-ph-surface');
@@ -142,7 +144,7 @@ export class PhotoMode {
     this.flash.setAttribute('aria-hidden', 'true');
 
     // The help: what moves the view, in the language of the input in use.
-    this.help = h('div', 'gs-ph-help', h('h2', 'gs-ph-title gs9-speed', 'Photo'), this.helpLines(opts.mode));
+    this.help = h('div', 'gs-ph-help', h('h2', 'gs-ph-title gs9-speed', tph('photo.title')), this.helpLines(opts.mode));
 
     // The lens: a focal length, right is longer.
     this.lensIn = h('input', 'gs9-range gs-ph-range');
@@ -153,7 +155,7 @@ export class PhotoMode {
       this.lens.setFov(fovOf(Number(this.lensIn.value)));
       this.syncLens();
     });
-    const lensLab = h('label', 'gs-ph-lab', 'Lens');
+    const lensLab = h('label', 'gs-ph-lab', tph('photo.lens'));
     lensLab.htmlFor = 'gs-ph-lens';
     const lensBox = h('div', 'gs-ph-ctl', h('span', 'gs-ph-ctl-h', lensLab, this.lensOut), this.lensIn);
 
@@ -166,24 +168,24 @@ export class PhotoMode {
       this.lens.setRoll((-Number(this.tiltIn.value) * Math.PI) / 180);
       this.syncTilt();
     });
-    const tiltLab = h('label', 'gs-ph-lab', 'Tilt');
+    const tiltLab = h('label', 'gs-ph-lab', tph('photo.tilt'));
     tiltLab.htmlFor = 'gs-ph-tilt';
     const tiltBox = h('div', 'gs-ph-ctl', h('span', 'gs-ph-ctl-h', tiltLab, this.tiltOut), this.tiltIn);
 
     // (Round 9, U4: every control in the round's three ranks with its words; the grid, the focus and the first frame were
     // lone glyphs. Save Photo is the one primary.)
     const ctx = { sound: (k: UiSound) => hooks.sound(k), gameKeyJustPressed: () => false };
-    this.gridBtn = rankBtn(ctx, 'quiet', 'Grid', { icon: 'grid', fk: 'ph-grid', aria: 'Grid: the thirds over the picture', cls: 'gs-ph-tog', onClick: () => this.toggleGrid() });
+    this.gridBtn = rankBtn(ctx, 'quiet', tph('photo.grid'), { icon: 'grid', fk: 'ph-grid', aria: tph('photo.gridAria'), cls: 'gs-ph-tog', onClick: () => this.toggleGrid() });
     this.gridBtn.setAttribute('aria-pressed', 'false');
-    this.focusBtn = opts.canFocus ? rankBtn(ctx, 'quiet', 'Focus', { icon: 'focus', fk: 'ph-focus', aria: 'Focus on the rider', cls: 'gs-ph-tog', onClick: () => this.toggleFocus() }) : null;
+    this.focusBtn = opts.canFocus ? rankBtn(ctx, 'quiet', tph('photo.focus'), { icon: 'focus', fk: 'ph-focus', aria: tph('photo.focusAria'), cls: 'gs-ph-tog', onClick: () => this.toggleFocus() }) : null;
     this.focusBtn?.setAttribute('aria-pressed', 'false');
-    const reset = rankBtn(ctx, 'quiet', 'First Frame', { icon: 'reset', fk: 'ph-reset', sound: 'back', onClick: () => this.reset() });
-    const back = rankBtn(ctx, 'quiet', 'Done', { icon: 'back', sound: 'back', fk: 'ph-back', cls: 'gs-ph-back', onClick: () => this.leave() });
+    const reset = rankBtn(ctx, 'quiet', tph('photo.reset'), { icon: 'reset', fk: 'ph-reset', sound: 'back', onClick: () => this.reset() });
+    const back = rankBtn(ctx, 'quiet', tph('photo.done'), { icon: 'back', sound: 'back', fk: 'ph-back', cls: 'gs-ph-back', onClick: () => this.leave() });
     // (Round 10: Backspace is the key taught; Escape leaves CrazyGames' fullscreen first, so it is only an extra.)
     back.setAttribute('aria-keyshortcuts', 'Backspace');
-    const save = rankBtn(ctx, 'primary', 'Save Photo', { icon: 'camera', sound: 'confirm', fk: 'ph-save', onClick: () => void this.save(false) });
+    const save = rankBtn(ctx, 'primary', tph('photo.save'), { icon: 'camera', sound: 'confirm', fk: 'ph-save', onClick: () => void this.save(false) });
     save.setAttribute('aria-keyshortcuts', 'Enter');
-    const card = opts.card ? rankBtn(ctx, 'secondary', 'With Run Card', { icon: 'flag', sound: 'confirm', fk: 'ph-card', aria: 'With Run Card: save the photo with the mountain, the time, the place and your name', onClick: () => void this.save(true) }) : null;
+    const card = opts.card ? rankBtn(ctx, 'secondary', tph('photo.card'), { icon: 'flag', sound: 'confirm', fk: 'ph-card', aria: tph('photo.cardAria'), onClick: () => void this.save(true) }) : null;
     this.status = h('p', 'gs-ph-status');
     this.status.setAttribute('role', 'status');
     this.status.setAttribute('aria-live', 'polite');
@@ -234,24 +236,25 @@ export class PhotoMode {
   private helpLines(mode: InputMode): HTMLElement {
     const row = (...kids: Array<Node | string>) => h('li', 'gs-ph-help-row', ...kids);
     const list = h('ul', 'gs-ph-help-list');
-    if (mode === 'touch') list.append(row(h('b', '', 'One finger'), ' turns'), row(h('b', '', 'Two'), ' move and pinch'), row(h('b', '', 'A tap'), ' hides this'));
-    else if (mode === 'gamepad') list.append(row(h('b', '', 'Left stick'), ' turns'), row(h('b', '', 'Right stick'), ' moves'), row(h('b', '', 'Triggers'), ' zoom'), row(padBtn('A'), ' saves'), row(padBtn('B'), ' done'));
-    else list.append(row(h('b', '', 'Drag'), ' turns'), row(h('b', '', 'Right-drag'), ' moves'), row(h('b', '', 'Wheel'), ' zooms'), row(kbd('Enter'), ' saves'), row(kbd('Backspace'), ' done'));
+    const b = (id: Parameters<typeof tph>[0]): HTMLElement => h('b', '', tph(id));
+    if (mode === 'touch') list.append(row(b('photo.help.oneFinger'), tph('photo.help.turns')), row(b('photo.help.twoFingers'), tph('photo.help.moveZoom')), row(b('photo.help.tap'), tph('photo.help.hides')));
+    else if (mode === 'gamepad') list.append(row(b('photo.help.leftStick'), tph('photo.help.turns')), row(b('photo.help.rightStick'), tph('photo.help.moves')), row(b('photo.help.triggers'), tph('photo.help.zoom')), row(padBtn(tk('key.a')), tph('photo.help.saves')), row(padBtn(tk('key.b')), tph('photo.help.leaves')));
+    else list.append(row(b('photo.help.drag'), tph('photo.help.turns')), row(b('photo.help.rightDrag'), tph('photo.help.moves')), row(b('photo.help.wheel'), tph('photo.help.zooms')), row(kbd(tk('key.enter')), tph('photo.help.saves')), row(kbd(tk('key.backspace')), tph('photo.help.leaves')));
     return list;
   }
 
   private syncLens(): void {
     const mm = Math.round(Math.max(MM_LO, Math.min(MM_HI, mmOf(this.lens.fov))));
     if (this.lensIn.value !== String(mm)) this.lensIn.value = String(mm);
-    this.lensOut.value = `${mm} mm`;
-    this.lensIn.setAttribute('aria-valuetext', `${mm} millimetres`);
+    this.lensOut.value = tph('photo.mm', { n: mm });
+    this.lensIn.setAttribute('aria-valuetext', tph('photo.mmAria', { n: mm }));
     this.lensIn.style.setProperty('--p', `${(((mm - MM_LO) / (MM_HI - MM_LO)) * 100).toFixed(1)}%`);
   }
 
   private syncTilt(): void {
     const deg = Math.round((-this.lens.roll * 180) / Math.PI);
     if (this.tiltIn.value !== String(deg)) this.tiltIn.value = String(deg);
-    this.tiltOut.value = deg === 0 ? 'Level' : `${Math.abs(deg)}° ${deg < 0 ? 'left' : 'right'}`;
+    this.tiltOut.value = deg === 0 ? tph('photo.level') : tph(deg < 0 ? 'photo.tiltLeft' : 'photo.tiltRight', { n: Math.abs(deg) });
     this.tiltIn.setAttribute('aria-valuetext', this.tiltOut.value);
     this.tiltIn.style.setProperty('--p', `${(((deg + TILT_DEG) / (2 * TILT_DEG)) * 100).toFixed(1)}%`);
   }
@@ -303,7 +306,7 @@ export class PhotoMode {
       void this.flash.offsetWidth;
       this.flash.classList.add('is-on');
     }
-    this.say(name ? `Saved ${name}` : 'The photo could not be saved');
+    this.say(name ? tph('photo.saved', { name }) : tph('photo.notSaved'));
   }
 
   private say(text: string): void {

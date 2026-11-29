@@ -6,6 +6,8 @@ import { icon, type IconName } from './icons';
 import { EASE_IN, play, reduced, SPRING } from './motion';
 import { EVENT_ICON } from './notices';
 import { REVEAL_TIMING } from './timing';
+import { moodWords } from './deck/names';
+import { tr } from './deck/hud';
 
 // Chaos reveal: a slot-machine card at top centre, under the race row (your place stays up, so the run reads as a race
 // from its first frame), in the combo tier's place. The reel spins through the mood names and the rolled one is
@@ -29,14 +31,16 @@ const GOAL_LAG = REVEAL_TIMING.T_GOAL - T_EVENT;
  * Each mood's gameplay modifier as an icon and one short line, on the reveal card. `key` is the part of the line the
  * reveal sets in the mood's accent (the number that changes play).
  */
+// (Round 10: each line is the names deck's `mood.<key>.mod`.)
+const mod = (m: Mood): string => moodWords(moodInfo(m).key).mod;
 export const MOOD_MOD: Record<Mood, { icon: IconName; text: string; key: string }> = {
-  [Mood.None]: { icon: 'snowflake', text: 'A clean run', key: '' },
-  [Mood.Blizzard]: { icon: 'slip', text: 'Drafting 60% stronger', key: '60%' },
-  [Mood.Lantern]: { icon: 'timer', text: 'Combos last 50% longer', key: '50%' },
-  [Mood.GlassIce]: { icon: 'bolt', text: 'Drifts charge 60% faster', key: '60%' },
-  [Mood.Comet]: { icon: 'feather', text: 'Low gravity, huge air', key: 'huge air' },
-  [Mood.Haunted]: { icon: 'ghostPlus', text: '4 extra ghosts, passes pay double', key: 'double' },
-  [Mood.Powder]: { icon: 'gift', text: 'Gifts worth double', key: 'double' },
+  [Mood.None]: { icon: 'snowflake', text: mod(Mood.None), key: '' },
+  [Mood.Blizzard]: { icon: 'slip', text: mod(Mood.Blizzard), key: '60%' },
+  [Mood.Lantern]: { icon: 'timer', text: mod(Mood.Lantern), key: '50%' },
+  [Mood.GlassIce]: { icon: 'bolt', text: mod(Mood.GlassIce), key: '60%' },
+  [Mood.Comet]: { icon: 'feather', text: mod(Mood.Comet), key: 'huge air' },
+  [Mood.Haunted]: { icon: 'ghostPlus', text: mod(Mood.Haunted), key: 'double' },
+  [Mood.Powder]: { icon: 'gift', text: mod(Mood.Powder), key: 'double' },
 };
 
 /** "Outrun it: +2,000 style" as text with its figure ("+2,000", "48") in bold. */
@@ -103,12 +107,12 @@ export class Reveal {
     // region (a freshly inserted status node is not announced reliably).
     card.setAttribute('aria-hidden', 'true');
     const ev = m.event && m.event.id !== ChaosEvent.None ? m.event : null;
-    this.hud.say(`Run mood: ${m.mood.name}. ${m.mood.rule}${ev ? `. Watch for ${ev.name}${ev.goal ? `. ${ev.goal}` : ''}` : ''}`);
+    this.hud.say(ev ? tr(ev.goal ? 'card.mood.srGoal' : 'card.mood.srEvent', { name: m.mood.name, rule: m.mood.rule, event: ev.name, goal: ev.goal ?? '' }) : tr('card.mood.sr', { name: m.mood.name, rule: m.mood.rule }));
 
     let chip: HTMLElement | null = null;
     let goal: HTMLElement | null = null;
     if (ev) {
-      chip = h('span', `gs-reveal-ev gs-pill e-${eventInfo(ev.id).key}`, icon(EVENT_ICON[ev.id] ?? 'alert'), `Watch for: ${ev.name}`);
+      chip = h('span', `gs-reveal-ev gs-pill e-${eventInfo(ev.id).key}`, icon(EVENT_ICON[ev.id] ?? 'alert'), tr('card.mood.watch', { event: ev.name }));
       card.append(chip);
       // What the event pays and how ("Outrun it: +2,000 style"), the figure at full weight.
       if (ev.goal) {

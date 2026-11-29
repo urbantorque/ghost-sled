@@ -2,7 +2,7 @@
 // the game layer as it really plays (r8career.ts: the real sim, every run settled into a real save through the game
 // layer, a fake clock moving the days), and `fresh`, a first visit. The dev server loads one with
 // `?debug&save=<name>` (src/game/devsave.ts, vite.config.ts), its days moved to today.
-//   npx tsx scripts/playtest/r9-fixtures.ts [--runs 100] [--pilots mid,novice] [--out scripts/playtest/fixtures]
+//   npx tsx scripts/playtest/r9-fixtures.ts [--runs 100] [--pilots mid,novice] [--at 1,5,20,50,100] [--out scripts/playtest/fixtures]
 // Heavy: two careers of 100 runs on the real sim (take the heavy slot). The Daily's and the Cup's pools are read from
 // the main checkout's shots/r8/spine/cache when r8-bars.ts has made them, else generated and kept there.
 //
@@ -36,7 +36,8 @@ const RUNS = +opt('runs', '100');
 const PILOTS = opt('pilots', 'mid,novice').split(',');
 const OUT = resolve(opt('out', 'scripts/playtest/fixtures'));
 const CACHE = opt('cache', 'C:/Users/roger/OneDrive/Desktop/Ghost Sled/shots/r8/spine/cache');
-const AT = [1, 5, 20, 50, 100].filter((n) => n <= RUNS);
+// (Round 10, the deck2 lane: `--at 2,10` writes the saves after those runs instead, for a reader at runs 3 and 11.)
+const AT = opt('at', '1,5,20,50,100').split(',').map(Number).filter((n) => n > 0 && n <= RUNS);
 
 const M = await loadMods('.');
 const names = await import('../../src/bot/names');

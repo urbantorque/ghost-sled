@@ -8,6 +8,8 @@ import type { SaveData } from './save';
 import type { Contract, RecentRun } from './spinesave';
 import { homeTime, mountainOpen, nextDuel } from './twelve';
 import { tr } from '../ui/deck/results';
+import { mountainName, mountainShort, nm } from '../ui/deck/names';
+import { raceName } from '../ui/deck/twelve';
 
 // The next run (round 8, G5): every goal the results could name, whether your last runs put it in reach, and the
 // rule that picks the card's ONE primary button. The bars harness (scripts/playtest/r8career.ts) judges reach the
@@ -106,7 +108,7 @@ export const REMATCH_M = 50;
 export const REACH_DUEL_S = 0.4;
 
 /** A small gap in words: "0.4 s", or "a whisker" under a tenth ("0.0 s ahead" read as level). */
-const secs = (gap: number): string => (gap < 0.05 ? 'a whisker' : `${gap.toFixed(1)} s`);
+const secs = (gap: number): string => (gap < 0.05 ? tr('results.goal.little') : tr('results.goal.secs', { s: gap.toFixed(1) }));
 
 const median = (xs: number[]): number => {
   const s = xs.slice().sort((a, b) => a - b);
@@ -145,14 +147,14 @@ export function nextGoals(d: SaveData, ctx: GoalContext): NextGoal[] {
   if (nextMtn) {
     const left = nextMtn.unlockGhosts - Math.max(0, d.ghostsPassed);
     const most = Math.max(0, ...sums.map((s) => (typeof s.ghostsPassed === 'number' ? s.ghostsPassed : 0)));
-    out.push({ kind: 'unlock', text: tr('results.reason.ghosts', { n: left, mountain: shortMountain(nextMtn.name) }), short: '', reachable: firstFinish(d.runs) || left <= most, gap: left / Math.max(1, nextMtn.unlockGhosts) / 2, names: [nextMtn.name] });
+    out.push({ kind: 'unlock', text: tr('results.reason.ghosts', { n: left, mountain: mountainShort(nextMtn.id) }), short: '', reachable: firstFinish(d.runs) || left <= most, gap: left / Math.max(1, nextMtn.unlockGhosts) / 2, names: [mountainName(nextMtn.id)] });
   }
   if (firstFinish(d.runs)) return out;
   // 1. A rematch.
   if (ctx.lostTo) {
     const l = ctx.lostTo;
     const near = l.seconds !== null ? l.seconds <= (l.kind === 'duel' ? REMATCH_DUEL_S : REMATCH_S) : l.metres !== null && l.metres <= REMATCH_M;
-    out.push({ kind: 'rematch', text: tr('results.button.rematch', { rider: l.name }), short: l.seconds !== null ? `${l.seconds.toFixed(1)} s behind` : `${Math.round(l.metres ?? 0)} m behind`, reachable: near, gap: l.seconds !== null ? l.seconds / 10 : (l.metres ?? 999) / 500, names: [l.name] });
+    out.push({ kind: 'rematch', text: tr('results.button.rematch', { rider: l.name }), short: l.seconds !== null ? tr('results.goal.behindS', { s: l.seconds.toFixed(1) }) : tr('results.goal.behindM', { m: Math.round(l.metres ?? 0) }), reachable: near, gap: l.seconds !== null ? l.seconds / 10 : (l.metres ?? 999) / 500, names: [l.name] });
   }
   // 2. Missions.
   for (const a of d.missions.active) {
@@ -168,8 +170,8 @@ export function nextGoals(d: SaveData, ctx: GoalContext): NextGoal[] {
     // on the run that meets it, so `left` at nothing means the run that met it came first, and the card used to say
     // "done before, so again", on about half of all results.)
     if (left <= 0) continue;
-    const short = def.unit === 'm' ? `${Math.ceil(left)} m short` : def.unit === 's' ? `${left.toFixed(1)} s short` : def.unit === 'deg' ? `${left * 180} degrees short` : def.unit === 'm/s' ? `${Math.ceil(left)} m/s short` : `${Math.ceil(left)} more to go`;
-    out.push({ kind: 'mission', text: `Finish: ${t.text}`, short, reachable, gap: t.target > 0 ? left / t.target : 0, names: [t.text] });
+    const short = def.unit === 'm' ? tr('results.goal.shortM', { n: Math.ceil(left) }) : def.unit === 's' ? tr('results.goal.shortS', { s: left.toFixed(1) }) : def.unit === 'deg' ? tr('results.goal.shortDeg', { n: left * 180 }) : def.unit === 'm/s' ? tr('results.goal.shortSpeed', { n: Math.ceil(left) }) : tr('results.goal.shortN', { n: Math.ceil(left) });
+    out.push({ kind: 'mission', text: tr('results.goal.finish', { text: t.text }), short, reachable, gap: t.target > 0 ? left / t.target : 0, names: [t.text] });
   }
   // 3. The next duel.
   const nd = nextDuel(d.twelve, open);
@@ -181,12 +183,12 @@ export function nextGoals(d: SaveData, ctx: GoalContext): NextGoal[] {
     // slower time beside your faster best read as already beaten, DECISIONS 391.)
     // (Round 9: the duel this run just lost, again, is a rematch, said as one.)
     const again = ctx.lostTo?.kind === 'duel' && ctx.lostTo.name === nd.rider.name;
-    out.push({ kind: 'duel', text: again ? tr('results.button.rematch', { rider: nd.rider.name }) : `Duel ${nd.rider.name}`, short: shortMountain(MOUNTAINS[nd.rider.home].name), reachable: gap <= REACH_DUEL_S, gap: Number.isFinite(gap) ? Math.max(0, gap) / 10 : 1, names: [nd.rider.name] });
+    out.push({ kind: 'duel', text: tr(again ? 'results.button.rematch' : 'results.button.race', { rider: raceName(nd.rider.name) }), short: mountainShort(MOUNTAINS[nd.rider.home].id), reachable: gap <= REACH_DUEL_S, gap: Number.isFinite(gap) ? Math.max(0, gap) / 10 : 1, names: [nd.rider.name] });
   }
   // 4. Today's Daily.
   // (Round 10: not on a new player's first finishes: the Daily is offered from DAILY_FROM_RUNS.)
   const dailyNow = d.runs === 0 || d.runs >= DAILY_FROM_RUNS;
-  if (dailyNow && ctx.dailyReady && !ctx.key.startsWith('daily:') && !recentDaily(recent, ctx.day)) out.push({ kind: 'daily', text: tr('results.button.daily'), short: '', reachable: true, gap: 0.05, names: ['Daily'] });
+  if (dailyNow && ctx.dailyReady && !ctx.key.startsWith('daily:') && !recentDaily(recent, ctx.day)) out.push({ kind: 'daily', text: tr('results.button.daily'), short: '', reachable: true, gap: 0.05, names: [tr('results.event.daily')] });
   // 5. The next page.
   const at = pageAt(d.rank?.xp ?? 0);
   if (at.page < PAGES) {
@@ -195,7 +197,7 @@ export function nextGoals(d: SaveData, ctx: GoalContext): NextGoal[] {
     // (Round 9: a page is Rider Rank's, said with its unit: "Page 8: 300 to go" was a figure a new player could not read.)
     // (Round 10: said as the level, from 1: the next page is level page + 2.)
     const level = tr('results.card.level', { n: levelOf(at.page + 1) });
-    out.push({ kind: 'page', text: `${level}: ${next.rewards.map(rewardName).join(', ')}`, short: `${NF.format(at.need)} XP`, reachable: per > 0 && at.need <= per, gap: per > 0 ? at.need / per / 2 : 1, names: [level], n: levelOf(at.page + 1) });
+    out.push({ kind: 'page', text: tr('results.goal.page', { level, rewards: next.rewards.map(rewardName).join(', ') }), short: tr('results.goal.xp', { n: NF.format(at.need) }), reachable: per > 0 && at.need <= per, gap: per > 0 ? at.need / per / 2 : 1, names: [level], n: levelOf(at.page + 1) });
   }
   // 6. The ladder and the golds, on a named mountain.
   if (ctx.mi >= 0 && ctx.board) {
@@ -203,7 +205,7 @@ export function nextGoals(d: SaveData, ctx: GoalContext): NextGoal[] {
     const q = quickest(ctx.key);
     if (spot.next && spot.next.standing.time !== null && q !== null && spot.rank !== null) {
       const gap = q - spot.next.standing.time;
-      out.push({ kind: 'rung', text: `Rank ${spot.rank - 1}: ${spot.next.name}`, short: secs(gap), reachable: gap <= NEAR_RUNG_S, gap: Math.max(0, gap) / 20, names: [spot.next.name] });
+      out.push({ kind: 'rung', text: tr('results.goal.rung', { name: spot.next.name, place: ordinalOf(spot.rank - 1) }), short: secs(gap), reachable: gap <= NEAR_RUNG_S, gap: Math.max(0, gap) / 20, names: [spot.next.name] });
     }
     const held = medalsHeld(d.climb?.[ctx.key]);
     for (let i = 0; i < 3; i++) {
@@ -212,7 +214,7 @@ export function nextGoals(d: SaveData, ctx: GoalContext): NextGoal[] {
       const ss = recent.filter((r) => r.k === ctx.key).map((r) => r.ss[i]).filter((s): s is number => typeof s === 'number');
       if (!ss.length) continue;
       const gap = Math.min(...ss) - gold;
-      out.push({ kind: 'gold', text: `Gold in stage ${i + 1}`, short: secs(gap), reachable: gap <= NEAR_GOLD_S, gap: Math.max(0, gap) / 10, names: [`Stage ${i + 1}`] });
+      out.push({ kind: 'gold', text: tr('results.goal.gold', { n: i + 1 }), short: secs(gap), reachable: gap <= NEAR_GOLD_S, gap: Math.max(0, gap) / 10, names: [nm('stage.n', { n: i + 1 })] });
     }
   }
   // 7. Contracts: today's not yet met, and the form contract.
@@ -234,8 +236,10 @@ function recentDaily(recent: readonly RecentRun[], day: string): boolean {
   return recent.some((r) => r.k === `daily:${day}`);
 }
 
-const NF = new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 });
+const NF = new Intl.NumberFormat('en-GB', { maximumFractionDigits: 0 });
 const lower = (s: string): string => s.charAt(0).toLowerCase() + s.slice(1);
+/** 1st, 2nd, 3rd: a place as a line says it. */
+const ordinalOf = (n: number): string => `${n}${n % 100 >= 11 && n % 100 <= 13 ? 'th' : (['th', 'st', 'nd', 'rd'][n % 10] ?? 'th')}`;
 
 /**
  * A goal as the button's line says it (round 9's copy pass): a player's words, every figure with its unit, never
@@ -245,20 +249,20 @@ const lower = (s: string): string => s.charAt(0).toLowerCase() + s.slice(1);
 export function goalWords(g: NextGoal): string {
   switch (g.kind) {
     case 'mission':
-      return `Mission: ${lower(g.names[0])}.${g.short ? ` ${g.short[0].toUpperCase()}${g.short.slice(1)}` : ''}`;
+      return g.short ? tr('results.goal.missionShort', { text: lower(g.names[0]), short: g.short.charAt(0).toUpperCase() + g.short.slice(1) }) : tr('results.goal.mission', { text: lower(g.names[0]) });
     case 'page':
       // (Round 10: the level, from 1, in the deck's words: "300 XP to level 9".)
-      return g.n !== undefined ? tr('results.reason.level', { xp: g.short.replace(/ XP$/, ''), level: g.n }) : `${g.short} to ${g.names[0]}`;
+      return g.n !== undefined ? tr('results.reason.level', { xp: g.short.replace(/\s+XP$/, ''), level: g.n }) : tr('results.goal.to', { short: g.short, name: g.names[0] });
     case 'rung':
-      return `${g.names[0]} is ${g.short} ahead`;
+      return tr('results.goal.ahead', { name: g.names[0], gap: g.short });
     case 'gold':
-      return `${g.text}: ${g.short} to find`;
+      return tr('results.goal.find', { text: lower(g.text), gap: g.short });
     case 'contract':
-      return `Contract: ${lower(g.text)}`;
+      return tr('results.goal.contract', { text: lower(g.text) });
     case 'form':
-      return `Your form: ${lower(g.text)}`;
+      return tr('results.goal.form', { text: lower(g.text) });
     default:
-      return g.short ? `${g.text}: ${g.short}` : g.text;
+      return g.short ? tr('results.goal.default', { text: g.text, short: g.short }) : g.text;
   }
 }
 
@@ -275,13 +279,13 @@ export function primaryButton(goals: readonly NextGoal[]): PrimaryButton {
   const again = tr('results.button.again');
   const againAria = tr('results.aria.again');
   const rematch = pick('rematch');
-  if (rematch) return { kind: 'rematch', text: rematch.text, sub: rematch.short, aria: `${rematch.text}, ${rematch.short}, run again`, goal: said(rematch) };
+  if (rematch) return { kind: 'rematch', text: rematch.text, sub: rematch.short, aria: tr('results.aria.rematch', { text: rematch.text, short: rematch.short }), goal: said(rematch) };
   const mission = goals.filter((g) => g.kind === 'mission' && g.reachable && g.gap <= NEAR_MISSION).sort((a, b) => a.gap - b.gap)[0];
   if (mission) return { kind: 'mission', text: again, sub: goalWords(mission), aria: tr('results.aria.againWhy', { why: goalWords(mission) }), goal: said(mission) };
   const duel = pick('duel');
   if (duel) {
     const where = duel.short ? tr('results.reason.duel', { mountain: duel.short }) : null;
-    return { kind: 'duel', text: duel.text.startsWith('Rematch') ? duel.text : tr('results.button.race', { rider: duel.names[0] }), sub: where, aria: duel.short ? tr('results.aria.race', { rider: duel.names[0], mountain: duel.short }) : tr('results.button.race', { rider: duel.names[0] }), goal: said(duel) };
+    return { kind: 'duel', text: duel.text, sub: where, aria: duel.short ? tr('results.aria.race', { rider: duel.names[0], mountain: duel.short }) : tr('results.button.race', { rider: duel.names[0] }), goal: said(duel) };
   }
   const daily = pick('daily');
   if (daily) return { kind: 'daily', text: tr('results.button.daily'), sub: tr('results.reason.daily'), aria: tr('results.aria.daily'), goal: said(daily) };

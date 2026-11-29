@@ -1,9 +1,8 @@
 import type { MedalSet, ResultsGhost, ResultsModel, UIHandlers } from './contract';
 import type { InputMode } from '../game/input';
 import { type Standing, aheadOf, byStanding, clock, splitGap } from '../game/standing';
-import { SLEDS } from '../sim/sleds';
 import { h, kbd, Layer, padBtn, type Ctx } from './dom';
-import { fmt, metres, NBSP, ordinal, progFigures, seconds } from './fmt';
+import { fmt, metres, ordinal, progFigures, seconds } from './fmt';
 import { b9, closeTopSheet, ico9, medalDisc, openSheet, sheetFrame, topSheet } from './kit9';
 import { reduced } from './motion';
 import { Story, eventMedal, storyButton } from './sequence';
@@ -12,6 +11,7 @@ import { adNote, adTag } from './adui';
 import { tr as trAd } from './deck/platform';
 import { DETAILS, td } from './deck/details';
 import { tr } from './deck/results';
+import { medalWord } from './deck/names';
 import { DAILY_FROM_RUNS, firstFinish } from '../game/goals';
 import { reachAt } from '../game/reached';
 import './meta.css';
@@ -33,7 +33,7 @@ const COIN_LEAD_MS = 300;
 const COIN_STEP_MS = 140;
 /** Challenge is answered by a toast, not by updateResults: it re-arms after this long. */
 const CHAL_LOCK_MS = 1500;
-const MEDAL = ['', 'Bronze', 'Silver', 'Gold'] as const;
+const MEDAL = ['', medalWord(1), medalWord(2), medalWord(3)];
 
 export interface ResultsHooks {
   /** The garage, opened the way the title opens it (a sled ready in it, from Details), at a piece when given
@@ -255,7 +255,7 @@ export class Results {
             this.hd.onSaveClip?.();
           }
         : null,
-      challenge: m.canChallenge ? this.rewarded('challenge', 'link', m.sendItBack ? 'Send It Back' : 'Challenge a Friend', false, () => this.hd.onChallenge()) : null,
+      challenge: m.canChallenge ? this.rewarded('challenge', 'link', m.sendItBack ? tr('results.foot.send') : td('details.keep.challenge'), false, () => this.hd.onChallenge()) : null,
       swap: m.spine?.swap && this.hd.onSwapMission ? m.spine.swap : null,
       swapped: this.pressed.has('swap'),
       onSwap: (id) => {
@@ -355,7 +355,7 @@ const ghostAt = (g: ResultsGhost): Standing => ({ time: g.time ?? null, distance
 
 /** What most of a run's XP was for, as "What it paid" says it ("Most of it for your new best."). */
 export function paidFor(t: { source: string; label: string }): string {
-  const key = t.source === 'ride' ? (t.label === 'Finished' ? 'finish' : 'stages') : t.source === 'duel' && t.label === 'The last race' ? 'crown' : t.source;
+  const key = t.source === 'ride' ? (t.label === td('details.tick.finished') ? 'finish' : 'stages') : t.source === 'duel' && t.label === td('details.tick.crown') ? 'crown' : t.source;
   const id = `details.for.${key}`;
   return id in DETAILS ? td(id as keyof typeof DETAILS) : td('details.for.finish');
 }
@@ -372,8 +372,8 @@ function row(t: Node | string | Array<Node | string | null>, v: Node | string | 
 
 /** A row of medals in words: "Stage 1 gold, whole run bronze", only what you hold. */
 function medalWords(m: MedalSet): string {
-  const parts = m.stages.flatMap((x, i) => (x > 0 ? [`stage ${i + 1} ${MEDAL[x].toLowerCase()}`] : []));
-  if (m.run > 0) parts.push(`whole run ${MEDAL[m.run].toLowerCase()}`);
+  const parts = m.stages.flatMap((x, i) => (x > 0 ? [td('details.medal.stage', { n: i + 1, medal: MEDAL[x].toLowerCase() })] : []));
+  if (m.run > 0) parts.push(td('details.medal.run', { medal: MEDAL[m.run].toLowerCase() }));
   return parts.length > 0 ? parts.join(', ').replace(/^./, (c) => c.toUpperCase()) : td('details.run.none');
 }
 
@@ -425,12 +425,12 @@ function detailsBody(body: HTMLElement, m: ResultsModel, ctx: Ctx, hd: UIHandler
   const run = h('ul', 'gs9-list');
   for (const s of fin?.splits ?? []) {
     const g = s.vsBest === null ? null : splitGap(s.seconds, s.vsBest);
-    const vs = s.vsBest === null ? '' : g === null ? ', level with your best' : `, ${nb(g)} ${s.vsBest < 0 ? 'ahead of' : 'behind'} your best`;
+    const vs = s.vsBest === null ? '' : g === null ? td('details.split.level') : td(s.vsBest < 0 ? 'details.split.ahead' : 'details.split.behind', { gap: nb(g) });
     run.append(row(s.name, `${clock(s.seconds)}${vs}`));
   }
   if (!fin) run.append(row(m.crashCause || td('details.run.wiped'), td('details.run.wreck', { m: metres(m.distance) })));
   const em = eventMedal(m);
-  if (fin && fin.medal > 0 && !m.trial && !em) run.append(row(td('details.run.medal'), h('span', '', medalDisc(fin.medal), ` ${MEDAL[fin.medal]}`)));
+  if (fin && fin.medal > 0 && !m.trial && !em) run.append(row(td('details.run.medal'), h('span', '', medalDisc(fin.medal), td('details.run.medalName', { medal: MEDAL[fin.medal] }))));
   const rec = new Set(m.records ?? []);
   const said = (v: string, k: 'bestCombo' | 'perfects' | 'maxAir'): string => (rec.has(k) ? td('details.run.record', { v }) : v);
   // (Round 10: the word list's words: "Points", not "Style score"; a trick chain, not a combo; perfect landings in a
@@ -478,7 +478,8 @@ function detailsBody(body: HTMLElement, m: ResultsModel, ctx: Ctx, hd: UIHandler
   if (u?.kind === 'mountain') lines.push(notP(td('details.next.mountain', { n: Math.max(1, u.need - Math.min(u.have, u.need)), mountain: u.name })));
   else if (u?.kind === 'sled' && !first) {
     // (The garage's price, which nextUnlock carries since the shop lane; sim/sleds.ts keeps an older one.)
-    const price = u.price ?? SLEDS.find((s) => s.name === u.name)?.price ?? 0;
+    // (The garage's price, which nextUnlock carries for a sled.)
+    const price = u.price ?? 0;
     // (As the garage says what a piece waits on: "600 gifts, 93 more to go".)
     if (u.gifts > 0) lines.push(notP(price ? td('details.next.sled', { sled: u.name, price: fmt(price), left: fmt(u.gifts) }) : td('details.next.sledLeft', { sled: u.name, left: fmt(u.gifts) })));
     else lines.push(h('div', 'gs9-det-act', notP(td('details.next.ready', { sled: u.name })), b9(ctx, 'secondary', td('details.next.open'), { icon: 'sledBold', fk: 'det-garage', aria: td('details.next.openAria', { sled: u.name }), onClick: () => acts.garage(u.piece) })));
@@ -514,7 +515,7 @@ function detailsBody(body: HTMLElement, m: ResultsModel, ctx: Ctx, hd: UIHandler
   const bw = storyButton(m);
   const t = h('span', 'gs9-go-t', h('span', 'gs9-go-v', bw.label), bw.why ? h('span', 'gs9-go-why', bw.why) : null);
   t.querySelector('.gs9-go-v')?.setAttribute('translate', 'no');
-  const key = acts.mode === 'touch' ? null : acts.mode === 'gamepad' ? padBtn('A') : kbd('Space');
+  const key = acts.mode === 'touch' ? null : acts.mode === 'gamepad' ? padBtn(tr('results.pad.go')) : kbd(tr('results.key.go'));
   key?.setAttribute('aria-hidden', 'true');
   const again = b9(ctx, 'primary', [t, key], { icon: 'play', fk: 'again-det', sound: 'confirm', gameKey: true, aria: bw.aria, cls: `gs9-go${[...bw.label].length > 18 ? ' is-long' : ''}`, onClick: () => hd.onRunAgain() });
   if (key) again.setAttribute('aria-keyshortcuts', 'Space');
@@ -529,4 +530,4 @@ const notP = (...t: Array<string | Node>): HTMLParagraphElement => {
 
 /** A gift figure with its word and the gift's glyph, in marigold wherever it stands, as the results, the Garage door
  *  and the garage draw it (ART.md 1; round 9, the polish lane): "77 gifts", "600 gifts". */
-const giftsN = (n: number, tail = ''): HTMLSpanElement => h('span', 'gs9-gift-n', ico9('gift'), h('span', 'gs9-num', `${fmt(n)}${NBSP}gifts${tail ? ` ${tail}` : ''}`));
+const giftsN = (n: number, tail = ''): HTMLSpanElement => h('span', 'gs9-gift-n', ico9('gift'), h('span', 'gs9-num', tail ? td('details.giftsTail', { n: fmt(n), tail }) : td('details.gifts', { n: fmt(n) })));

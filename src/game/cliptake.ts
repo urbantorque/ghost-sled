@@ -1,5 +1,6 @@
 import { CLIP_AUDIO_BPS, CLIP_FPS, ClipRecorder, clipBitrate, clipName, clipSize, pickClipFormat, type ClipFormat, type RecorderLike } from './clip';
 import { FACE, drawRunCard, type RunCard } from './photoshoot';
+import { tl } from '../ui/deck/reel';
 
 // Round 8, G11 (the share lane): the clip as it is taken. The reel draws the picture; each frame, in the picture's own
 // callback (World.onPicture, before the riders' tags go over it, so no HUD and no tag is ever in it), the picture is
@@ -269,7 +270,7 @@ export class ClipTake {
     this.halo(kicker.toUpperCase(), m, kY, 3 * u, 'rgba(245, 243, 255, 0.72)');
     // (The first shot also says whose clip it is: the game and the mountain, small over the kicker, so a clip seen for
     // a second in a feed is named; the second critic: "nobody names the game until the last 3%".)
-    if (where) this.halo(`GHOST SLED  ${where.toUpperCase()}`, m, kY - kPx * 1.5, 3 * u, 'rgba(245, 243, 255, 0.56)');
+    if (where) this.halo(tl('reel.mark', { game: tl('reel.game'), where }).toUpperCase(), m, kY - kPx * 1.5, 3 * u, 'rgba(245, 243, 255, 0.56)');
     if (spaced) (g as CanvasRenderingContext2D & { letterSpacing: string }).letterSpacing = '0px';
     g.font = lineFont;
     for (const r of rows) {

@@ -198,13 +198,13 @@ describe('mission tiers', () => {
     // unit are joined by a non-breaking space; the words are the word list's: jumps perfectly, the ghost who beat you.)
     expect(missionTier(def('dist800'), 2)).toEqual({ tier: 2, text: 'Ride 1,600\u00a0m in one run', target: 1600, reward: 40 });
     expect(missionTier(def('dist800'), 3)).toEqual({ tier: 3, text: 'Ride 3,200\u00a0m in one run', target: 3200, reward: 55 });
-    expect(missionTier(def('score12k'), 2)).toMatchObject({ text: 'Score 24,000 points in one run', target: 24000, reward: 90 });
-    expect(missionTier(def('combo3k'), 3)).toMatchObject({ text: 'Chain tricks for 12,000 points without falling', target: 12000 });
-    expect(missionTier(def('perfect2'), 2)).toMatchObject({ text: 'Land 3 jumps perfectly', target: 3, reward: 45 });
-    expect(missionTier(def('pass1'), 2)).toMatchObject({ text: 'Pass 2 ghosts in one run', target: 2 });
-    expect(missionTier(def('flip1'), 3)).toMatchObject({ text: 'Land 3 backflips in one run', target: 3 });
-    expect(missionTier(def('spin360'), 2)).toMatchObject({ text: 'Land a 540 spin', target: 3 });
-    expect(missionTier(def('air15'), 2)).toMatchObject({ text: 'Stay in the air for 2 seconds', target: 2 });
+    expect(missionTier(def('score12k'), 2)).toMatchObject({ text: 'Score 24,000\u00a0points in one run', target: 24000, reward: 90 });
+    expect(missionTier(def('combo3k'), 3)).toMatchObject({ text: 'Chain tricks for 12,000\u00a0points without falling', target: 12000 });
+    expect(missionTier(def('perfect2'), 2)).toMatchObject({ text: 'Land 3\u00a0jumps perfectly', target: 3, reward: 45 });
+    expect(missionTier(def('pass1'), 2)).toMatchObject({ text: 'Pass 2\u00a0ghosts in one run', target: 2 });
+    expect(missionTier(def('flip1'), 3)).toMatchObject({ text: 'Land 3\u00a0backflips in one run', target: 3 });
+    expect(missionTier(def('spin360'), 2)).toMatchObject({ text: 'Land a 540\u00a0spin', target: 3 });
+    expect(missionTier(def('air15'), 2)).toMatchObject({ text: 'Stay in the air for 2\u00a0seconds', target: 2 });
     // Ceilings keep a tier III ridable.
     // The course ends at 4,500 m: no distance tier asks for a run nobody can ride.
     expect(missionTier(def('dist4000'), 3)).toMatchObject({ target: 4500, text: 'Ride 4,500\u00a0m in one run' });

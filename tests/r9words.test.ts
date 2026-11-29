@@ -55,7 +55,7 @@ describe("Ride's reason", () => {
   });
 
   it("names the rung above you, and never the picked chip's name a second time", () => {
-    expect(plain(titleRide(title({ nextRung: 'Next: valo_rides, 2:06.3, 0.1 s up' })).why)).toBe('valo_rides is 0.1 s ahead');
+    expect(plain(titleRide(title({ nextRung: 'Next: valo_rides, 2:06.3, 0.1 s up' })).why)).toBe('valo_rides’s best: 0.1 s faster'); // (Round 10, wave B: the ladder's rider's best, not a rider in the race.)
     const w = titleRide(title());
     expect(w.why).not.toMatch(/Pinecrest/);
     // (Round 10, W2: each mountain's reason is the deck's plain line for it, its tagline only for one the deck lacks.)
@@ -95,19 +95,20 @@ describe('the picker of eight', () => {
   });
 
   it('says what opens the nearest locked one in the quiet line', () => {
-    // (Round 10: the reader test asked what to do with the ghosts; the line says it, "Pass 6 more ghosts to open".)
-    expect(titleAim(title({ mountains: eight })).text).toBe('Pass 6 more ghosts to open Sakura Ridge');
+    // (Round 10: the reader test asked what to do with the ghosts; the line says it, "Overtake 6 more ghosts to open".
+    // Wave B: "Overtake", the results' verb for the same count.)
+    expect(titleAim(title({ mountains: eight })).text).toBe('Overtake 6\u00a0more ghosts to open Sakura Ridge');
   });
 });
 
 describe('the quiet line', () => {
   it('is one goal in words: the next mountain by ghosts first', () => {
-    expect(titleAim(title()).text).toBe('Pass 3 more ghosts to open Sakura Ridge');
+    expect(titleAim(title()).text).toBe('Overtake 3\u00a0more ghosts to open Sakura Ridge');
   });
 
   it('then Lanternfall by The Twelve, then the next Rider Rank named as a prize', () => {
     const open = title().mountains.map((c) => (c.id === 'sakura' ? { ...c, locked: false, unlockText: '' } : c));
-    expect(titleAim(title({ mountains: open })).text).toBe('Lanternfall: beat 6 more of The Twelve');
+    expect(titleAim(title({ mountains: open })).text).toBe('Lanternfall: beat 6\u00a0more of The Twelve');
     const all = open.map((c) => ({ ...c, locked: false, unlockText: '' }));
     const bar = rankBar(31299);
     const spine = { bar } as unknown as NonNullable<TitleModel['spine']>;
@@ -118,9 +119,9 @@ describe('the quiet line', () => {
 
   it('a locked chip pressed says what opens it, as the line says it', () => {
     const m = title();
-    expect(titleAim(m, m.mountains[3]).text).toBe('Pass 3 more ghosts to open Sakura Ridge');
-    expect(titleAim(m, m.mountains[4]).text).toBe('Lanternfall: beat 6 more of The Twelve');
-    expect(titleAim(m, card('oldrun', 'The Old Run', { locked: true, unlockText: 'Pass 1 more ghost to unlock' })).text).toBe('Pass 1 more ghost to open The Old Run');
+    expect(titleAim(m, m.mountains[3]).text).toBe('Overtake 3\u00a0more ghosts to open Sakura Ridge');
+    expect(titleAim(m, m.mountains[4]).text).toBe('Lanternfall: beat 6\u00a0more of The Twelve');
+    expect(titleAim(m, card('oldrun', 'The Old Run', { locked: true, unlockText: 'Pass 1 more ghost to unlock' })).text).toBe('Overtake 1\u00a0more ghost to open The Old Run');
   });
 
   // Round 9, the polish lane: ART.md 10 gives the line a glyph and at most nine words. "1,281 XP to Rider Rank 26: the
@@ -231,7 +232,7 @@ describe('the results of a Long Night', () => {
   it('leads with the depth, not the last leg race, and the button says what it does', () => {
     const deepest = night('The Long Night: 2 legs: your deepest night');
     expect(resultsMoment(deepest)).toMatchObject({ figure: '2', of: 'legs', word: 'Your deepest night', time: null });
-    expect(factText(resultsMoment(deepest).fact!)).toBe('1st of 2 on the last leg');
+    expect(factText(resultsMoment(deepest).fact!)).toBe('1st\u00a0of\u00a02\u00a0on the last leg');
     expect(storyButton(deepest)).toMatchObject({ label: 'Ride the Long Night', why: 'From its first leg' });
     const short = night('The Long Night: 1 leg. Your deepest: 2 legs and 340 m');
     expect(resultsMoment(short)).toMatchObject({ figure: '1', of: 'leg', word: 'Through the Long Night' });
@@ -245,11 +246,11 @@ describe("the results' button and where its reason is served", () => {
   it("never gives Run Again a reason only another place serves: a contract on the Daily is the Daily's button", () => {
     // (A Cup's results said "Run Again / Contract: pass 5 ghosts on the Daily.", and Run Again rides the Cup.)
     // (Round 10: the button's words come from the results' deck, with its curly apostrophe.)
-    expect(primaryButton([contract('Pass 5 ghosts on the Daily.', false, true)])).toMatchObject({ kind: 'daily', text: 'Today’s Daily', sub: 'Contract: pass 5 ghosts.' });
+    expect(primaryButton([contract('Pass 5 ghosts on the Daily.', false, true)])).toMatchObject({ kind: 'daily', text: 'Today’s Daily', sub: 'Today’s goal: pass 5 ghosts.' });
     expect(primaryButton([contract('Pass 3 ghosts on Frostfang.', false)])).toMatchObject({ kind: 'again', text: 'Run Again', sub: null });
   });
 
   it('names a goal served here before one served elsewhere', () => {
-    expect(primaryButton([contract('Pass 5 ghosts on the Daily.', false, true), contract('Land a trick.', true)])).toMatchObject({ kind: 'again', sub: 'Contract: land a trick.' });
+    expect(primaryButton([contract('Pass 5 ghosts on the Daily.', false, true), contract('Land a trick.', true)])).toMatchObject({ kind: 'again', sub: 'Today’s goal: land a trick.' });
   });
 });

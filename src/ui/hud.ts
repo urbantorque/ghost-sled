@@ -10,6 +10,7 @@ import { ride } from './presence';
 import { figures, figuresAllowed, type Fig } from './figures';
 import { tr } from './deck/hud';
 import { pushBox, pushRect } from './rects';
+import { eventWords } from './deck/names';
 
 // In-run HUD (round 10, D2): a racer reads it at a glance. Four things stay on screen, place and time first:
 //   - top left, the place as the lead figure ("2nd of 6"), the time under it;
@@ -487,12 +488,12 @@ export class Hud {
     nameEl.translate = false;
     const gapNum = h('span', 'gs-next-n gs-num');
     const gapWord = h('span', 'gs-next-w');
-    const gapEl = h('span', 'gs-next-gap', gapNum, h('span', 'gs-next-u', NBSP + 'm '), gapWord);
+    const gapEl = h('span', 'gs-next-gap', gapNum, h('span', 'gs-next-u', tr('hud.unit.mGap')), gapWord);
     this.nextName = new Txt(nameEl);
     this.nextGap = new Txt(gapNum);
     this.nextWord = new Txt(gapWord);
     // A friend's challenge ghost wears the same small mint "vs" badge as its row on the results card.
-    const vsEl = h('span', 'gs-next-vs', 'vs');
+    const vsEl = h('span', 'gs-next-vs', tr('hud.pill.vs'));
     vsEl.setAttribute('aria-hidden', 'true');
     this.nextEl = h('div', 'gs-next gs-pill k-ghost', h('span', 'gs-next-ico', icon('ghost')), nameEl, vsEl, gapEl);
     this.nextOn = new Flag(this.nextEl);
@@ -542,7 +543,7 @@ export class Hud {
     // the track is too short for it. On a phone held upright the meter takes the race pill's place in the
     // race row (fit()). Screen readers get the appearance and the urgent moment through the live region.
     const gapN = h('span', 'gs-danger-n');
-    this.dangerGapEl = h('span', 'gs-danger-gap gs-num', gapN, h('span', 'gs-danger-m', 'm'));
+    this.dangerGapEl = h('span', 'gs-danger-gap gs-num', gapN, h('span', 'gs-danger-m', tr('hud.unit.m')));
     this.dangerGap = new Txt(gapN);
     this.wall = h('div', 'gs-danger-wall');
     this.dangerEl = h('div', 'gs-danger', h('div', 'gs-danger-clip', this.wall), icon('avalanche', 'gs-danger-ico'), this.dangerGapEl, h('span', 'gs-danger-you', icon('rider')));
@@ -551,7 +552,7 @@ export class Hud {
     this.dangerEl.setAttribute('aria-hidden', 'true');
     this.dangerOn = new Flag(this.dangerEl);
     this.dangerUrgent = new Flag(this.dangerEl, 'is-urgent');
-    const avLabel = h('div', 'gs-av-label', icon('avalanche'), h('span', 'gs-av-label-t', 'Avalanche'));
+    const avLabel = h('div', 'gs-av-label', icon('avalanche'), h('span', 'gs-av-label-t', eventWords('avalanche').name));
     this.mirrorBox = h('div', 'gs-av-mirror', avLabel);
     this.avEl = h('div', 'gs-av', this.mirrorBox, this.dangerEl);
     this.avEl.setAttribute('aria-hidden', 'true');
@@ -826,7 +827,7 @@ export class Hud {
    * is one line that the newest pass in it replaces in place. A duel's result is its own words ("You beat Mila",
    * "You held off Mila"). Screen readers hear it at once.
    */
-  flashPass(name: string, kind: GhostKind, passed: boolean, _text = 'Passed', word = 'passed'): void {
+  flashPass(name: string, kind: GhostKind, passed: boolean, _text = '', word = 'passed'): void {
     const shown = shownName(name, kind);
     if (!passed) {
       const t = tr('hud.call.passedBy', { name: shown });
@@ -834,7 +835,9 @@ export class Hud {
       this.onSideLine({ text: t, tone: 'normal', key: name, name: shown });
       return;
     }
-    const t = word === 'duelWon' ? tr('hud.call.beat', { name: shown }) : word === 'heldOff' ? tr('hud.call.heldOff', { name: shown }) : tr('hud.call.passed', { name: shown });
+    // (Round 10, wave B: inside a sentence your best is "your best", "You passed your best"; the tag keeps its capital.)
+    const mid = kind === 'you' ? tr('say.yourBest') : shown;
+    const t = word === 'duelWon' ? tr('hud.call.beat', { name: mid }) : word === 'heldOff' ? tr('hud.call.heldOff', { name: mid }) : tr('hud.call.passed', { name: mid });
     this.say(t);
     this.onSideLine({ text: t, tone: STRONG_WORDS.has(word) ? 'big' : 'normal', key: word === 'slung' ? SLUNG_KEY : name, name: shown });
   }
@@ -1057,7 +1060,7 @@ export class Hud {
       const step = Math.max(10, Math.ceil(toLine / 10) * 10);
       if (step !== this.lastLine) {
         this.lastLine = step;
-        this.lineNum.str(`${step}${NBSP}m`);
+        this.lineNum.str(tr('hud.line.m', { n: step }));
       }
     }
 
@@ -1251,7 +1254,7 @@ export class Hud {
     const wasChased = this.dangerOn.on;
     if (this.dangerOn.set(d !== null)) {
       moved = true;
-      if (d) this.say(`Avalanche chasing, ${Math.round(d.gap)} metres behind`);
+      if (d) this.say(tr('hud.danger.sr', { n: Math.round(d.gap) }));
       else if (wasChased) this.dangerOffAt = performance.now();
     }
     if (this.chased.set(d !== null)) this.el.parentElement?.classList.toggle('gs-chase-p', this.portrait && d !== null);
@@ -1270,7 +1273,7 @@ export class Hud {
         }
         this.placeWall(gap, num.length);
       }
-      if (this.dangerUrgent.set(gap < DANGER_URGENT) && gap < DANGER_URGENT) this.say('Avalanche close behind');
+      if (this.dangerUrgent.set(gap < DANGER_URGENT) && gap < DANGER_URGENT) this.say(tr('hud.danger.close'));
     } else {
       this.dangerUrgent.set(false);
       this.edgeOn.set(false);

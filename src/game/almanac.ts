@@ -5,6 +5,7 @@ import { SCARVES, type Source, TRAILS, chapterPieces } from './garage';
 import { readMastery } from './mastery';
 import { PAINTS } from './paints';
 import { tb } from '../ui/deck/books';
+import { charmName, hourWords, mountainName, nm, sledName, titleName, trickName } from '../ui/deck/names';
 
 // The Almanac (round 8, G4): Rider Rank's track. Every run pays experience into one rank (rank.ts), and each
 // page of the Almanac is a rank with a reward on it. Fifty pages, the first ten quick and each opening something
@@ -84,7 +85,7 @@ export interface Page {
 }
 
 const c = (charm: string): Reward => ({ kind: 'charm', charm });
-const t = (title: string): Reward => ({ kind: 'title', title });
+const t = (title: Parameters<typeof nm>[0]): Reward => ({ kind: 'title', title: nm(title) });
 const f = (trick: string): Reward => ({ kind: 'flourish', trick });
 
 /** The fifty pages. Pages 1 to 10 each open something that changes play. (Round 9: the three new mountains' other hours
@@ -94,54 +95,54 @@ export const ALMANAC: readonly Page[] = (
   [
     [{ kind: 'gate', gates: 2 }, c('slip')],
     [{ kind: 'feature', feature: 'contracts' }, c('step')],
-    [{ kind: 'feature', feature: 'album' }, t('Rider')],
+    [{ kind: 'feature', feature: 'album' }, t('title.rider')],
     [{ kind: 'gate', gates: 3 }, c('paper')],
     [{ kind: 'sled', sled: 1 }, f('spinningTop')],
     [{ kind: 'feature', feature: 'rival' }, c('bark')],
     [c('kite')],
     [{ kind: 'hour', mountain: 'pinecrest' }, c('feather')],
     [{ kind: 'mirror', mountain: 'pinecrest' }],
-    [{ kind: 'feature', feature: 'longNight' }, { kind: 'legs', legs: 3 }, t('Night Rider')],
+    [{ kind: 'feature', feature: 'longNight' }, { kind: 'legs', legs: 3 }, t('title.night-rider')],
     [c('drum')],
     [{ kind: 'hour', mountain: 'frostfang' }],
     [c('whirl')],
     [f('spin')],
-    [{ kind: 'mirror', mountain: 'frostfang' }, t('Glass Walker')],
+    [{ kind: 'mirror', mountain: 'frostfang' }, t('title.glass-walker')],
     [{ kind: 'hour', mountain: 'gablefall' }, c('quick')],
     [{ kind: 'garage', shelf: 'scarf', id: 'almanacknot' }],
     [{ kind: 'hour', mountain: 'ember' }],
     [c('festival')],
-    [{ kind: 'mirror', mountain: 'ember' }, t('Ash Runner')],
+    [{ kind: 'mirror', mountain: 'ember' }, t('title.ash-runner')],
     [{ kind: 'open', mountain: 'lanternfall' }, f('backflip')],
     [{ kind: 'legs', legs: 6 }, c('stone')],
     [{ kind: 'hour', mountain: 'oldrun' }, { kind: 'gifts', gifts: 200 }],
     [{ kind: 'hour', mountain: 'sakura' }],
-    [{ kind: 'mirror', mountain: 'sakura' }, t('Petal Chaser')],
+    [{ kind: 'mirror', mountain: 'sakura' }, t('title.petal-chaser')],
     [c('memory')],
     [f('railGrab')],
     [{ kind: 'garage', shelf: 'trail', id: 'almanacmoth' }],
     [{ kind: 'hour', mountain: 'gullhaven' }, c('frost')],
-    [{ kind: 'mirror', mountain: 'lanternfall' }, t('Mirror Walker')],
+    [{ kind: 'mirror', mountain: 'lanternfall' }, t('title.mirror-walker')],
     [f('lanternReach')],
     [{ kind: 'hour', mountain: 'lanternfall' }],
     [{ kind: 'legs', legs: 10 }, c('bell')],
     [{ kind: 'gifts', gifts: 250 }],
-    [{ kind: 'feature', feature: 'trials' }, t('Trial Rider')],
+    [{ kind: 'feature', feature: 'trials' }, t('title.trial-rider')],
     [c('lamp')],
     [f('paperWheel')],
     [{ kind: 'garage', shelf: 'paint', id: 'almanacdusk' }],
     [c('spirit')],
-    [c('path'), t('Pathfinder')],
+    [c('path'), t('title.pathfinder')],
     [f('craneFold')],
     [{ kind: 'garage', shelf: 'scarf', id: 'almanacveil' }],
     [c('star')],
     [f('emberTwist')],
-    [{ kind: 'gifts', gifts: 300 }, t('Old Hand')],
+    [{ kind: 'gifts', gifts: 300 }, t('title.old-hand')],
     [{ kind: 'garage', shelf: 'trail', id: 'almanacember' }],
     [f('spiritKnot')],
     [{ kind: 'gifts', gifts: 300 }],
     [f('crosswind')],
-    [t('Lantern Keeper'), { kind: 'garage', shelf: 'trail', id: 'almanackeeper' }],
+    [t('title.lantern-keeper'), { kind: 'garage', shelf: 'trail', id: 'almanackeeper' }],
   ] as Reward[][]
 ).map((rewards, i) => ({ n: i + 1, rewards }));
 
@@ -230,11 +231,11 @@ export function owedRewards(d: Pick<SaveData, 'rank' | 'mastery'>): OwedReward[]
     const [m, page] = hours[0];
     // (Round 9, the main lane: the card names its book, not the page's rank, which sat over the bar's own rank as a
     // second, lower one: "New on Rider Rank 16" over "Rider Rank 25".)
-    out.push({ key: `hour:${m}`, page, from: 'From the Almanac', reward: { kind: 'hour', mountain: m } });
+    out.push({ key: `hour:${m}`, page, from: tb('books.reward.fromBook'), reward: { kind: 'hour', mountain: m } });
   }
   for (const m of MOUNTAINS) {
     const h = homeRiders(d, m.id);
-    if (h && h.beaten >= h.of && !told(d, `mirror:${m.id}`)) out.push({ key: `mirror:${m.id}`, page: 0, from: `${m.name}'s riders beaten`, reward: { kind: 'mirror', mountain: m.id } });
+    if (h && h.beaten >= h.of && !told(d, `mirror:${m.id}`)) out.push({ key: `mirror:${m.id}`, page: 0, from: tb('books.reward.fromRiders', { mountain: mountainName(m.id) }), reward: { kind: 'mirror', mountain: m.id } });
   }
   return out;
 }
@@ -268,52 +269,38 @@ export function titlesEarned(d: Pick<SaveData, 'rank' | 'chapters'>): string[] {
   return out;
 }
 
-/** What a reward is called on its card. */
+/** What a reward is called on its card: the books deck's `books.reward.*` (its things named by the names deck). A screen
+ *  says it in a player's words through deck/books.ts prizeWords, which reads this form. */
 export function rewardName(r: Reward): string {
   switch (r.kind) {
     case 'charm':
-      return `Charm: ${CHARM_NAMES[r.charm] ?? r.charm}`;
+      return tb('books.reward.charm.name', { name: charmName(r.charm) });
     case 'gate':
-      return r.gates === 2 ? 'A second charm gate' : 'A third charm gate';
+      return tb(r.gates === 2 ? 'books.reward.gate2.name' : 'books.reward.gate3.name');
     case 'feature':
-      return { contracts: 'Daily contracts', album: 'The Spirit Album', rival: 'Call your rival', longNight: 'The Long Night', trials: 'Trials' }[r.feature];
+      return tb(`books.reward.${r.feature}.name` as const);
     case 'sled':
-      return r.sled === 1 ? 'The Whirl Saucer' : 'A new sled';
+      return r.sled === 1 ? tb('books.reward.sled.name', { name: sledName('whirl') }) : tb('books.reward.newSled.name');
     case 'mirror':
-      return `Mirror ${MOUNTAIN_NAMES[r.mountain] ?? r.mountain}`;
-    case 'hour':
-      return `${MOUNTAIN_NAMES[r.mountain] ?? r.mountain} ${HOUR_PHRASES[r.mountain] ?? 'at its other hour'}`;
+      return tb('books.reward.mirror.name', { mountain: mountainName(r.mountain) });
+    case 'hour': {
+      const h = hourWords(r.mountain);
+      return h ? nm('hour.at', { name: mountainName(r.mountain), phrase: h.phrase }) : mountainName(r.mountain);
+    }
     case 'flourish':
-      return `A flourish for ${TRICK_NAMES[r.trick] ?? r.trick}`;
+      return tb('books.reward.flourish.name', { trick: trickName(r.trick) });
     case 'garage':
       return [...GARAGE_EXTRAS, ...CHAPTER_EXTRAS].find((g) => g.id === r.id)?.name ?? r.id;
     case 'title':
-      return `Title: ${r.title}`;
+      return tb('books.reward.title.name', { name: titleName(r.title) });
     case 'gifts':
-      return `${r.gifts} gifts`;
+      return tb('books.reward.gifts.name', { n: r.gifts });
     case 'legs':
-      return r.legs >= 10 ? 'Every leg of the Long Night' : `The Long Night to ${r.legs} legs`;
+      return r.legs >= 10 ? tb('books.reward.allLegs.name') : tb('books.reward.legs.name', { n: r.legs });
     case 'open':
-      return `${MOUNTAIN_NAMES[r.mountain] ?? r.mountain}, open to ride`;
+      return tb('books.reward.open.name', { name: mountainName(r.mountain) });
   }
 }
-
-const MOUNTAIN_NAMES: Readonly<Record<string, string>> = { pinecrest: 'Pinecrest', frostfang: 'Frostfang', ember: 'Ember Peak', sakura: 'Sakura Ridge', lanternfall: 'Lanternfall', oldrun: 'The Old Run', gullhaven: 'Gullhaven', gablefall: 'Gablefall' };
-/** Round 8, the hours lane: each mountain's other hour as its card says it after the name ("Ember Peak at Night"). The
- *  same words as the palettes' (render/palette.ts ALT_HOURS phrase, which tests/hours.test.ts holds them to), kept here
- *  so the game layer reads no render code. */
-export const HOUR_PHRASES: Readonly<Record<string, string>> = { pinecrest: 'at Dusk', frostfang: 'at Noon', ember: 'at Night', sakura: 'in the Evening', lanternfall: 'at First Light', oldrun: 'by Lamplight', gullhaven: 'at Moonrise', gablefall: 'at Evensong' };
-/** The charms' names (charms.ts CHARMS), for the cards. */
-export const CHARM_NAMES: Readonly<Record<string, string>> = {
-  slip: 'Slipstream Lantern', comet: "Comet's Tail", kite: 'Kite String', frost: 'Frost Runners', star: 'Falling Star', drum: 'Drift Drum', step: 'Ember Step', stride: 'Long Stride',
-  owl: "Owl's Breath", hearth: 'Hearthstone', paper: 'Paper Kite', whirl: 'Whirlwind', memory: "Crane's Memory", festival: 'Festival Drum', bell: 'Bell Rope', spirit: 'Spirit Drum',
-  second: 'Second Wind', feather: 'Featherfall', stone: 'Stone Lantern', bark: 'Bark Skin', lamp: 'Last Lamp', path: 'Lamplit Path', quick: 'Quick Feet', wisp: 'Guardian Wisp',
-};
-/** The tricks' names (tricks.ts TRICKS), for the flourish cards. */
-export const TRICK_NAMES: Readonly<Record<string, string>> = {
-  spin: 'Spin', backflip: 'Backflip', railGrab: 'Rail Grab', lanternReach: 'Lantern Reach', spiritStretch: 'Spirit Stretch', paperWheel: 'Paper Wheel', craneFold: 'Crane Fold',
-  emberTwist: 'Ember Twist', spiritKnot: 'Spirit Knot', crosswind: 'Crosswind', spinningTop: 'Spinning Top',
-};
 
 // ---------------------------------------------------------------- the garage's pieces
 

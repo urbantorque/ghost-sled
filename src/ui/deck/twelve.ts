@@ -1,3 +1,4 @@
+import { ROSTER } from '../../bot/roster';
 import { type Deck, deckOf } from './index';
 
 // The Twelve's words (round 10, W1 and W2): each rider's one line, saying what they do on the snow, and the tally and
@@ -19,18 +20,43 @@ export const TWELVE_DECK = {
   'twelve.bio.rosa': 'Tries every trick at once. Often lands upside down.',
 
   // ---- the tally and the hook (game/twelve.ts tallyLine, gateLine)
-  'twelve.tally': '{n} of {of} beaten',
+  'twelve.tally': '{n} of {of} beaten',
   'twelve.tally.all': 'The Twelve are beaten',
   'twelve.tally.crowned': 'You hold the crown',
   'twelve.hook.waits': '{name} waits on {mountain}',
-  'twelve.hook.before': 'Beat {n} more to race {name}',
-  'twelve.hook.open': { one: 'Beat 1 more to open {mountain}', other: 'Beat {n} more to open {mountain}' },
+  'twelve.hook.before': 'Beat {n} more to race {name}',
+  'twelve.hook.open': { one: 'Beat 1 more to open {mountain}', other: 'Beat {n} more to open {mountain}' },
+
+  // ---- a race with one of The Twelve: its start card, and the results' line after it
+  'twelve.start.race': 'Race {name}',
+  'twelve.start.beat': 'Beat {time} on {mountain}',
+  'twelve.start.ahead': 'Finish ahead on {mountain}',
+  'twelve.start.final': 'The last race',
+  'twelve.start.finalSub': 'All twelve ride. Finish ahead of every one.',
+  'twelve.out.crowned': 'All twelve beaten in one race. The crown is yours.',
+  'twelve.out.final': 'The last race stands. Finish ahead of all twelve.',
+  'twelve.out.kingWaits': 'You beat {name}. {king} waits on {mountain}.',
+  'twelve.out.opens': 'You beat {name}. {mountain} is open.',
+  'twelve.out.lastLeft': 'You beat {name}. One race is left: all twelve at once.',
+  'twelve.out.beaten': 'You beat {name}. That is {n} of {of} beaten.',
+  'twelve.out.heldBy': '{name} held you off {by}.',
+  'twelve.out.held': '{name} held you off.',
+
+  // ---- a rider's name on a button, where the whole name would make it four words ("Race the King")
+  'twelve.button.crown': 'the King',
 } as const satisfies Deck;
 
 export const tw = deckOf(TWELVE_DECK);
 
+/** A rider's name on a button: The Hollow King is "the King", so "Race the King" is three words. */
+export function raceName(name: string): string {
+  const r = ROSTER.find((x) => x.name === name);
+  const k = r ? `twelve.button.${r.key}` : '';
+  return k in TWELVE_DECK ? tw(k as keyof typeof TWELVE_DECK) : name;
+}
+
 /** A rider of The Twelve's line, by key; the bot's own line for a rider the deck does not hold. */
-export function twelveBio(key: string, fallback: string): string {
+export function twelveBio(key: string, fallback = ''): string {
   const k = `twelve.bio.${key}`;
   return k in TWELVE_DECK ? tw(k as keyof typeof TWELVE_DECK) : fallback;
 }

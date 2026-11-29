@@ -56,12 +56,12 @@ export function isLifetimeBest(points: number, bestComboAtStart: number): boolea
 }
 
 /**
- * The header over a tier-3 figure: 'New best combo' (gold-white) when it beats your lifetime best,
- * otherwise 'Massive'. Lower tiers have none.
+ * The header over a tier-3 figure: 'best' (gold-white) when it beats your lifetime best, otherwise 'big'. Lower tiers
+ * have none. (Round 10: an id; the callout says the deck's words.)
  */
-export function bankHeader(points: number, tier: BankTier, bestComboAtStart: number): 'New best combo' | 'Massive' | null {
+export function bankHeader(points: number, tier: BankTier, bestComboAtStart: number): 'best' | 'big' | null {
   if (tier < 3) return null;
-  return isLifetimeBest(points, bestComboAtStart) ? 'New best combo' : 'Massive';
+  return isLifetimeBest(points, bestComboAtStart) ? 'best' : 'big';
 }
 
 /**

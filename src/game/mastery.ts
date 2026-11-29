@@ -3,6 +3,7 @@ import { MOUNTAINS } from '../sim/mountains';
 import type { Course } from '../sim/course';
 import { planMarquee } from './marquee';
 import { tb } from '../ui/deck/books';
+import { medalWord } from '../ui/deck/names';
 
 // Mountain mastery (round 5): a board of goals on each named mountain that teaches its places, worth a
 // star each, and each star pays once. Medals (bronze, silver, gold for the whole run), each of its sky
@@ -55,7 +56,7 @@ function momentDone(rec: MasteryRecord, key: string, verb: string): boolean {
   return rec.moments.includes(`${key}:${verb}`) || (SAME_AS_R6.has(key) && rec.moments.includes(`${key}:won`));
 }
 
-const MEDAL = ['Bronze', 'Silver', 'Gold'];
+const MEDAL = [medalWord(1), medalWord(2), medalWord(3)];
 
 /** A mountain's board and what you hold of it. `runMedal`: your best whole-run medal there (0 to 3). */
 export function masteryBoard(course: Course, mountainId: string, rec: MasteryRecord, runMedal: number): Star[] {

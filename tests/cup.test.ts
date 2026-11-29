@@ -138,7 +138,7 @@ describe('settling a Cup run', () => {
   });
 
   it('words its line as the Daily\'s', () => {
-    expect(dailyLine(3, T, 'Cup')).toBe('Cup: Gold.');
+    expect(dailyLine(3, T, 'cup')).toBe('Cup: Gold.');
     expect(dailyLine(1, T)).toBe('Daily: Bronze. Silver at 2:20.0.');
   });
 });

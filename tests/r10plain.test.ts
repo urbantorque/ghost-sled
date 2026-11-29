@@ -14,8 +14,6 @@ import { buttonsLongInSource, hudLongInSource, longInSource, namesOf, sentences,
 // 0 adds no dependency), ui-harness.html renders the harness's fake models rather than the game's, and r10-plain.ts
 // already reads what the game renders at every save stage. W1 points DECK at its module.
 
-const DECK = ['src/ui/momentcopy.ts', 'src/ui/reelcopy.ts', 'src/ui/hint.ts', 'src/game/charmcopy.ts', 'src/game/hints.ts', 'src/ui/words.ts'];
-
 let inv: Str[] | null = null;
 const strings = (): Str[] => (inv ??= inventory(undefined, false).strings);
 
@@ -77,30 +75,35 @@ describe('the detectors', () => {
     // found by their kind; the deck's own entries are words.)
     expect(s.some((x) => x.kind === 'template' && x.figures)).toBe(true);
     expect(s.some((x) => x.kind === 'concat')).toBe(true);
-    expect(has('Land {n} jumps perfectly')).toBe(true);
-    expect(s.some((x) => /behind you$/.test(x.text) && x.file === 'src/game/rank.ts')).toBe(true);
+    expect(has('Land {n}\u00a0jumps perfectly')).toBe(true);
+    // (Round 10, wave B: rank.ts's "{n} behind you" is the Details deck's now.)
+    expect(s.some((x) => /behind you$/.test(x.text) && x.file === 'src/ui/deck/details.ts')).toBe(true);
     expect(s.some((x) => x.why.includes('aria'))).toBe(true);
     // No shader, class list, key name or cache key.
     expect(s.some((x) => /void main|gs9-b |^ArrowLeft$|^mirror:/.test(x.text))).toBe(false);
   });
 });
 
-describe('the plain bars on the source (fail today)', () => {
-  it.fails('one copy deck: every string a player reads lives in the deck', () => {
+describe('the plain bars on the source', () => {
+  // (Round 10, wave B, the deck2 lane: met. The deck is src/ui/deck/ alone; the old copy files hold no words now. The
+  // closed data keeps its words and shows none (tests/decknames.test.ts holds that no reader outside the deck's mapper
+  // reads one), so `shown` leaves them out, with the frozen lists r10-held.ts names.)
+  it('one copy deck: every string a player reads lives in the deck', () => {
     const s = shown(strings());
-    // (Round 10, W1: the deck is src/ui/deck/; the old copy files count until each moves in.)
-    const out = s.filter((x) => !DECK.includes(x.file) && !x.file.startsWith('src/ui/deck/'));
-    console.log(`  ${out.length} of ${s.length} player strings live outside the copy files (${((100 * (s.length - out.length)) / s.length).toFixed(1)}% in them)`);
-    expect(out).toEqual([]);
+    const out = s.filter((x) => !x.file.startsWith('src/ui/deck/'));
+    console.log(`  ${out.length} of ${s.length} player strings live outside the deck (${((100 * (s.length - out.length)) / s.length).toFixed(1)}% in it)`);
+    expect(out.map((x) => `${x.id} ${x.text}`)).toEqual([]);
   });
 
-  it.fails('short lines: no sentence over 14 words', () => {
+  // (Round 10, wave B: met, with the deck's words.)
+  it('short lines: no sentence over 14 words', () => {
     const l = longInSource(strings());
     console.log(`  ${l.length} sentences over 14 words (the longest ${Math.max(...l.map((x) => x.words))}: ${l.sort((a, b) => b.words - a.words)[0]?.id})`);
     expect(l).toEqual([]);
   });
 
-  it.fails('short lines: HUD callouts, hints and cards 4 words or fewer', () => {
+  // (Round 10, wave B: met, with the deck's words.)
+  it('short lines: HUD callouts, hints and cards 4 words or fewer', () => {
     const l = hudLongInSource(strings());
     console.log(`  ${l.length} HUD strings over 4 words (e.g. "${l[0]?.text}")`);
     expect(l).toEqual([]);
@@ -120,7 +123,8 @@ describe('the plain bars on the source (fail today)', () => {
     expect(n).toEqual([]);
   });
 
-  it.fails('no slop: section 6 has no hits', () => {
+  // (Round 10, wave B: met. Title Case is a heading's, a button's or a name's, four words or fewer: slopInSource.)
+  it('no slop: section 6 has no hits', () => {
     const s = slopInSource(strings());
     const figs = Object.entries(s).map(([k, v]) => `${k} ${v.length}`).join(', ');
     console.log(`  slop in the source: ${figs}`);
