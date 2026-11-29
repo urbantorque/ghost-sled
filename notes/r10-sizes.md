@@ -87,8 +87,9 @@ Layout and type size only: no word, no rule of what a screen shows or when, no f
 - **The phone's title chips** are four equal to a row up to 430 px wide (round 9 had that under 390 only): at 12 px
   "Lanternfall" no longer fits a fifth of a 390 px phone. The picked chip keeps its ring and heavier name, and its best
   stands under Ride as before.
-- **The garage's six shelves are two rows of three** in the sheet's column, every one in sight (a phone held upright
-  keeps one row, which fits from 390 px). On a short frame the strip of pieces keeps one whole row in sight.
+- **The garage's six shelves are two rows of three where one row does not fit** (a desk under 1366 px wide, a phone held
+  upright under 390 px), every one in sight; from 1366 px and on a 390 px phone the one row stays as it was. On a short
+  frame the strip of pieces keeps one whole row in sight.
 - **The results' column is a step wider** at 800x450 to 1080x607 (380 px on a short frame, 35vw otherwise), so the
   offer's glyph, its Ad tag and "Double Gifts" keep room in half a row. Run Again's and Ride's reasons have 6 px above
   and below and balance their two lines; the place's fact balances its two lines.
@@ -154,8 +155,8 @@ to jump" at 907x510 (the canvas labels and the lessons: the hud and first lanes'
 - **The results' offer** ("Ad" tag, "Double Gifts") stands in half a row: at 800x450 it has about 20 px to spare in the
   wider column, at 1080x607 about 18. "Double Gifts", "Gifts Doubled", "No Ad Ready" and "Revive" fit; a longer offer
   word would not.
-- **The garage's shelves** are two rows of three on a desk and one row of six on a phone held upright (it fits from 390
-  px wide). The six words (Sled, Hats, Scarves, Trails, Paint, Sounds) fit both; a seventh shelf or a longer word
+- **The garage's shelves** are two rows of three on a desk under 1366 px wide and one row of six from 1366 px and on a
+  phone held upright 390 px wide or more. The six words (Sled, Hats, Scarves, Trails, Paint, Sounds) fit both; a seventh shelf or a longer word
   ("Finishes" was one) would not fit the phone's row.
 - **The Almanac's rows with a Ride button** at 800x450 ("Sakura Ridge, mirrored / Petal Chaser, a title to wear") run
   to four short lines beside the button. They fit; a shorter prize line would read better.
@@ -192,9 +193,9 @@ checked line by line.
   `.gs9-go-why` `text-wrap: balance`; 321 to 329 the foot as two equal columns (its comment, the grid, the buttons'
   padding, the odd count and the ad blocker's line on a row of their own); 580 the short-landscape column
   `min(380px, 46vw)`, with a comment.
-- `src/ui/garage.css` (the garage's): 90 to 110 the shelves as a 3 by 2 grid in a card (the scrolling row's rules
-  gone); after 437 a coarse-pointer rule (shelves and chips 44 px); after 546 a short-frame rule (the strip keeps one
-  row) and a phone rule (one row of shelves from 390 px).
+- `src/ui/garage.css` (the garage's): after 437 a coarse-pointer rule (shelves and chips 44 px); after 546 a short-frame
+  rule (the strip keeps one row) and the shelves as a 3 by 2 grid in a card under 1366 px wide in landscape and under
+  390 px upright (the one-row rules above are untouched).
 - `src/ui/photo.css` (photo mode's, the cg lane's last): 326 a narrow-landscape rule (the lens on its own row), a
   coarse-pointer rule (the sliders 44 px), the short-landscape comment reworded.
 - `src/ui/adui.css` (the cg lane's): 122 the ad blocker's line at `--fs-m`, with a comment.
@@ -259,10 +260,30 @@ To follow "One system (round 9...)", and to change "nothing in the HUD is under 
   smaller, so the chips stand under the logo, never over it; under 900 px wide the four doors keep one row by their
   words (the Garage door keeps its gifts' glyph). On a phone held upright narrower than 430 px the eight chips are four
   equal to a row and the pick is its ring and its heavier name.
-- **The garage's shelves** are two rows of three in the sheet's column, every shelf in sight; a phone held upright 390 px
-  wide or more keeps one row of six.
+- **The garage's shelves** are one row of pills where it fits (1366 px wide and up, a phone held upright 390 px wide or
+  more) and two rows of three in a card where it does not, every shelf in sight.
 - **The results' buttons under the one button** are two equal columns, so their splits line up and an offer whose words
   change keeps its box; an odd count gives the first the row, and the ad blocker's line has a row of its own. A toast
   over the results stands on the snow under the rider (held sideways) or under the place and the time (held upright),
   clear of every word.
 - **Photo mode** on a frame up to 1000 px wide gives the lens and the tilt a row of their own over the buttons.
+
+## 7. Escape, the lessons on touch, and the HUD's last fixes at every size
+
+- **Backspace closed every surface at every size,** after as before: each room, each view pushed in a room (the
+  league, The Twelve, medals, a mountain's board, the Almanac, the album and an album page), the garage, settings from
+  the title and from the pause card, photo mode, Details and the reel (the key checks in each `screens` job; the pause
+  card and a run answer P and the pause button by design). Escape is never needed.
+- **The lessons on touch do not overlap** at 800x450, 1080x607 or on the phone, before or after: at most two lesson
+  layers at once (5 to 7 samples a first ride), steer's check leaving over the left thumb while "Hold to crouch" comes
+  over the right; upright, the two hang from opposite edges 16 px apart (seen, `phone-run1-03s.png`). On a phone
+  narrower than 390 px they would close up: not shot.
+- **"Behind you"** shows in the race pill from the first second of every size's first ride ("Old Wren 2 m behind you",
+  51 to 62 samples a ride; its unit 12 px now, 11.5 before), seen at 800x450 and on the phone.
+- **The hush** (the combo at half in the air, nothing new) was shot twice at every size in a mid-50 ride: the combo
+  stays readable at half, and nothing else fades.
+- **The fold** (a repeat folded into the callout line, kept no longer than 1.8 s): no ride folded a line on its own in
+  the captures, so the line was said twice by the game's own callout call and shot as it folded (`moment-fold-made`,
+  the layout real, the moment made). The play bars' callout lines: at most one at a time in every ride at every size;
+  the longest a line stayed, its exit fade included, 1.4 to 2.2 s (the 2.0 to 2.2 s ones are a 1.8 s line and its
+  fade, sampled every 200 ms).
