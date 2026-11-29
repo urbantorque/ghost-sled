@@ -53,7 +53,8 @@ export const BOOKS = {
   'books.reward.open.name': '{name}, open to ride',
   // (A prize as the title, the Progress room and a reward card name it, ui/words.ts prize.)
   'books.card.charm': 'The {name} charm',
-  'books.card.title': 'The title {name}',
+  // (Round 10, wave B: the title's name in quotes, so a list of what opened reads it as one thing.)
+  'books.card.title': 'The “{name}” title',
   'books.card.piece': 'The {name} {shelf}',
   'books.card.pieceBare': 'The {name}',
   // (Where an owed reward comes from, on its card.)

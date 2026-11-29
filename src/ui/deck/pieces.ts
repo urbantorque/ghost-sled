@@ -30,11 +30,12 @@ export const PIECES = {
   'chip.collapse.won': 'Outran the fall',
   'chip.collapse.wonFar': 'Made it across',
   'chip.collapse.lost': 'The fall caught you',
-  'chip.steps.step': 'Land {n} of {of}',
+  // (Round 10, wave B: the count is of perfect landings, as the ask says: "0 of 3 landed" read as three bad ones.)
+  'chip.steps.step': 'Perfect {n} of {of}',
   'chip.steps.broken': 'The row is broken',
   'chip.steps.miss': 'A bad landing',
-  'chip.steps.won': 'All {of} landed',
-  'chip.steps.lost': '{n} of {of} landed',
+  'chip.steps.won': 'All {of} perfect',
+  'chip.steps.lost': '{n} of {of} perfect',
   // (Round 10, wave B: a slide on the ice is a drift, as the HUD and the touch button say it.)
   'chip.slide.count': 'Drift {n} of 2',
   'chip.slide.start': 'Hold the drift',

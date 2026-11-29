@@ -75,7 +75,9 @@ async (page) => {
   await grab('title');
   if (c.sheets) {
     for (const door of ['events', 'progress']) {
-      if (!(await press(`door-${door}`))) continue;
+      // (Round 10, wave B, the deck2 lane: at run 3 the Daily's door, new that run, was not there to press at 3.5 s; one
+      // more try after a breath.)
+      if (!(await press(`door-${door}`)) && !(await page.waitForTimeout(1500).then(() => press(`door-${door}`)))) continue;
       await page.waitForTimeout(1800);
       await grab(`room-${door}`);
       if (door === 'progress') {
