@@ -21,6 +21,9 @@ let layer: HTMLElement | null = null;
 let pillTimer = 0;
 let on = false;
 const wasInert = new Map<HTMLElement, boolean>();
+/** The control that had focus as the wait began: inert drops focus to the page, where the next Space would be the
+ *  game's Run Again, so it goes back when the wait ends (round 9's rule for a pressed offer: results.ts). */
+let refocus: HTMLElement | null = null;
 
 function swallow(e: KeyboardEvent): void {
   e.preventDefault();
@@ -28,7 +31,8 @@ function swallow(e: KeyboardEvent): void {
 }
 
 function build(): HTMLElement {
-  const pill = h('div', 'gs-adwait-pill', h('span', 'gs-adwait-t', tr('platform.wait')), h('span', 'gs-adwait-bar', h('i', '')));
+  // (The words are set as the pill shows, so a screen reader hears them: the live region is there, empty, before.)
+  const pill = h('div', 'gs-adwait-pill', h('span', 'gs-adwait-t'), h('span', 'gs-adwait-bar', h('i', '')));
   pill.setAttribute('role', 'status');
   pill.setAttribute('aria-live', 'polite');
   const el = h('div', 'gs-adwait', pill);
@@ -44,6 +48,8 @@ export function adWait(busy: boolean): void {
   layer ??= build();
   window.clearTimeout(pillTimer);
   if (busy) {
+    const a = document.activeElement;
+    refocus = a instanceof HTMLElement && a !== document.body ? a : null;
     for (const r of Array.from(document.querySelectorAll<HTMLElement>('.gs-ui'))) {
       wasInert.set(r, r.inert);
       r.inert = true;
@@ -51,13 +57,24 @@ export function adWait(busy: boolean): void {
     window.addEventListener('keydown', swallow, { capture: true });
     layer.hidden = false;
     layer.classList.remove('is-talking', 'is-playing');
-    pillTimer = window.setTimeout(() => layer?.classList.add('is-talking'), PILL_DELAY_MS);
+    pillTimer = window.setTimeout(() => {
+      const t = layer?.querySelector('.gs-adwait-t');
+      if (t) t.textContent = tr('platform.wait');
+      layer?.classList.add('is-talking');
+    }, PILL_DELAY_MS);
   } else {
     for (const [r, was] of wasInert) r.inert = was;
     wasInert.clear();
     window.removeEventListener('keydown', swallow, { capture: true });
     layer.hidden = true;
     layer.classList.remove('is-talking', 'is-playing');
+    const t = layer.querySelector('.gs-adwait-t');
+    if (t) t.textContent = '';
+    const back = refocus;
+    refocus = null;
+    // (Only to a control still on screen: after a midgame the results have gone and the run has begun.)
+    const idle = document.activeElement === null || document.activeElement === document.body;
+    if (back?.isConnected && idle && back.checkVisibility() && !back.closest('[inert]')) back.focus({ preventScroll: true });
   }
 }
 

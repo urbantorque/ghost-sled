@@ -25,7 +25,7 @@ export const PLATFORM = {
   /** Where an offer would have been, with an ad blocker on. */
   'platform.note.adblock': 'An ad blocker is on, so ad rewards are off.',
   /** The wait while an ad is asked for (the game takes no input). */
-  'platform.wait': 'Loading the ad',
+  'platform.wait': 'Loading the ad…',
 } as const satisfies Deck;
 
 export const tr = deckOf(PLATFORM);
