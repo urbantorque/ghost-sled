@@ -4,6 +4,7 @@ import { MOUNTAINS, type MountainDef } from '../sim/mountains';
 import type { FieldPick } from './field';
 import type { PoolGhostData } from './ghostdata';
 import { type Standing, aheadOf, clock, marginPhrase } from './standing';
+import { tt } from '../ui/deck/title';
 import ember from '../data/ghosts/ember.json';
 import frostfang from '../data/ghosts/frostfang.json';
 import lanternfall from '../data/ghosts/lanternfall.json';
@@ -129,11 +130,10 @@ export function mountainOpen(d: { ghostsPassed: number; twelve?: TwelveSave; ran
 export function lockText(d: { ghostsPassed: number; twelve?: TwelveSave }, m: Pick<MountainDef, 'unlockGhosts' | 'finale'>): string {
   if (mountainOpen(d, m)) return '';
   if (m.finale) {
-    const left = TWELVE_GATE - gateCount(d.twelve);
-    return `Beat ${left} more of The Twelve to unlock`;
+    return tt('title.lock.twelve', { n: TWELVE_GATE - gateCount(d.twelve) });
   }
-  const left = m.unlockGhosts - d.ghostsPassed;
-  return `Pass ${left} more ${left === 1 ? 'ghost' : 'ghosts'} to unlock`;
+  // (ui/title.ts reads these words back for the quiet line: the deck's title.lock entries.)
+  return tt('title.lock.ghosts', { n: m.unlockGhosts - d.ghostsPassed });
 }
 
 /** What rides next in the campaign. */

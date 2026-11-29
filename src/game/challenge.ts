@@ -3,6 +3,7 @@ import { type RunRecord, headerFromString, recordFromString } from '../sim/repla
 import { SIM_VERSION } from '../sim/sim';
 import type { RideMountain } from './cup';
 import { finishZOf, recordStanding } from './standing';
+import { tt } from '../ui/deck/title';
 
 // Reading a challenge link, whichever way it arrived (`?c=` or the platform's invite param). A link
 // from this build is a friend's ghost to race. A link from an older build cannot ride this course, but
@@ -75,14 +76,14 @@ export function linkLine(rec: Pick<RunRecord, 'name' | 'score' | 'distance' | 's
   if (!at) return { ...who, mountain: '', daily: true };
   if (at.seed !== riding.seed) return null;
   const run = { distance: rec.distance, time: recordStanding(rec).time };
-  if (at.id === 'daily') return { ...who, ...run, mountain: 'the Daily Mountain', daily: true, waiting };
-  if (at.id === 'cup') return { ...who, ...run, mountain: 'the Weekly Cup', waiting };
+  if (at.id === 'daily') return { ...who, ...run, mountain: tt('title.challenge.daily'), daily: true, waiting };
+  if (at.id === 'cup') return { ...who, ...run, mountain: tt('title.challenge.cup'), waiting };
   return { ...who, ...run, mountain: at.name };
 }
 
-const NF = new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 });
+const NF = new Intl.NumberFormat('en-GB', { maximumFractionDigits: 0 });
 
 /** The title's line for an old link: "Mila rode 2,340 m on the old Pinecrest. Beat it." */
 export function oldLinkLine(o: Pick<OldLink, 'name' | 'distance' | 'mountain'>): string {
-  return `${o.name} rode ${NF.format(Math.round(o.distance))} m on the old ${o.mountain}. Beat it.`;
+  return tt('title.challenge.old', { name: o.name, distance: `${NF.format(Math.round(o.distance))} m`, mountain: o.mountain });
 }

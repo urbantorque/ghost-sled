@@ -9,7 +9,10 @@ import { icon, type IconName } from './icons';
 import { b9, ico9, medalDisc, ordinal9, sheetOpen } from './kit9';
 import { EASE_OUT, play, reduced } from './motion';
 import { pushRect } from './hud';
-import { curly, nb, prizeLower } from './words';
+import { curly, nb } from './words';
+import { ALL_NAMED, type Reach } from '../game/reached';
+import { prizeWords } from './deck/books';
+import { SLOT, TITLE, around, tt } from './deck/title';
 import './trials.css';
 
 // The title (round 9, U1): one job at a time. The main screen holds the logo; the mountains as a picker of chips with
@@ -27,18 +30,16 @@ export interface TitleMenuHooks {
 }
 
 /**
- * Each place's feeling, on the veil that carries the title from one mountain to the next (ART.md 15, in a few
- * words). Round 9 took it from under the logo: the picked chip names the place, Ride rides it.
+ * Each place in a few plain words (the deck's `title.place.*`), on the veil that carries the title from one mountain to
+ * the next, and Ride's reason when nothing else is. Round 10 (W2): one line for one place, said the same in both.
  */
-const PLACES: Readonly<Record<string, string>> = {
-  pinecrest: 'The bright day that turns to gold',
-  frostfang: 'Blue hour, aurora, dawn',
-  ember: 'Under the mountain’s breath',
-  sakura: 'The spring morning',
-  lanternfall: 'Where the lights come from',
-  daily: 'One mountain, new every day',
-  cup: 'One week, one field, one mood',
-};
+export function placeLine(id: string): string | null {
+  const k = `title.place.${id}`;
+  return k in TITLE ? tt(k as keyof typeof TITLE) : null;
+}
+
+/** What the title may name yet (game/reached.ts): a model built without a reach names everything. */
+export const reachIn = (m: Pick<TitleModel, 'reach'>): Reach => m.reach ?? ALL_NAMED;
 
 /** Short names, as a player says them: the picker's chips and Ride carry these. */
 const SHORT: Readonly<Record<string, string>> = { pinecrest: 'Pinecrest', frostfang: 'Frostfang', ember: 'Ember', sakura: 'Sakura', lanternfall: 'Lanternfall' };
@@ -74,7 +75,11 @@ export const TRAVEL_TIMING = { IN_MS: 260, HOLD_MS: 420, OUT_MS: 460 } as const;
 /** How long the quiet line says what opens a locked chip that was pressed. */
 const LOCKED_SAY_MS = 3200;
 
-const DOOR_LABEL: Record<TitleDoor, string> = { events: 'Daily and Cup', progress: 'Progress', garage: 'Garage', settings: 'Settings' };
+/** A door's words. The Daily's door says "Daily" until the Cup is named beside it (reached.ts). */
+function doorLabel(d: TitleDoor, r: Reach): string {
+  if (d === 'events') return r.cup ? tt('title.door.events') : tt('title.door.daily');
+  return tt(`title.door.${d}`);
+}
 const DOOR_ICON: Record<TitleDoor, IconName> = { events: 'flame', progress: 'book', garage: 'sledBold', settings: 'gear' };
 
 /** Ride's prompt for the last input used: the Space keycap, the pad's A, or none for touch. */
@@ -127,7 +132,7 @@ export class Title {
     private readonly hooks: TitleMenuHooks,
   ) {
     this.el = h('section', 'gs-title gs9-title');
-    this.el.setAttribute('aria-label', 'Ghost Sled');
+    this.el.setAttribute('aria-label', tt('title.name'));
     parent.append(this.el);
     this.veilName = h('span', 'gs-t-veil-name');
     this.veilName.setAttribute('translate', 'no');
@@ -224,7 +229,7 @@ export class Title {
     this.travelling = true;
     this.veil.className = `gs-t-veil v-${id} is-in`;
     this.veilName.textContent = name;
-    this.veilLine.textContent = line ?? PLACES[id] ?? '';
+    this.veilLine.textContent = line ?? placeLine(id) ?? '';
     this.veil.hidden = false;
     const T = TRAVEL_TIMING;
     this.travelTimers.push(
@@ -272,7 +277,7 @@ export class Title {
     const main = h('div', 'gs9-t');
     this.main = main;
     main.append(logo());
-    if (m.firstVisit) main.append(h('p', 'gs9-t-tagline', 'Race the ghosts of every great run.'));
+    if (m.firstVisit) main.append(h('p', 'gs9-t-tagline', tt('title.tagline')));
     else main.append(this.picker(m));
     main.append(this.rideBlock(m));
     const how = m.firstVisit ? null : this.how(m);
@@ -304,7 +309,7 @@ export class Title {
   private picker(m: TitleModel): HTMLElement {
     const strip = h('div', 'gs9-strip');
     strip.setAttribute('role', 'group');
-    strip.setAttribute('aria-label', 'Where you ride');
+    strip.setAttribute('aria-label', tt('title.picker.aria'));
     const order = pickerOrder(m.mountains);
     const at = order.findIndex((c) => c.id === m.selected);
     // (Eight mountains do not fit one row on a 1280 desk or a 390 px phone with every name whole: two rows of four. The
@@ -340,14 +345,16 @@ export class Title {
     sky.innerHTML = biomeArt(c.biome);
     if (c.locked) sky.append(h('span', 'gs9-chip-lock', ico9('lock')));
     // (Your best in words: a trophy beside a time read as a medal, or as someone else's record.)
-    const best = sel && c.bestTime ? h('span', 'gs9-chip-best', 'Best', NBSP, h('span', 'gs9-num', clock(c.bestTime))) : null;
+    const best = sel && c.bestTime ? h('span', 'gs9-chip-best', tt('title.chip.best'), NBSP, h('span', 'gs9-num', clock(c.bestTime))) : null;
     if (best) sky.append(best);
     const name = h('span', 'gs9-chip-name', shortName(c));
     name.setAttribute('translate', 'no');
     b.append(sky, name);
-    const rank = c.top ? 'Top of the ladder' : typeof c.rank === 'number' ? `${ordinal9(c.rank)} of ${c.rankOf ?? c.rank} on its ladder` : '';
-    b.setAttribute('aria-label', c.locked ? `${c.name}. Locked. ${c.unlockText}` : `${c.name}${c.bestTime ? `. Your best ${clock(c.bestTime)}` : ''}${rank ? `. ${rank}` : ''}`);
-    if (c.locked) b.title = c.unlockText;
+    const rank = placeWords(c, reachIn(this.model ?? {}));
+    const lock = lockWords(c, reachIn(this.model ?? {}));
+    const named = c.bestTime ? tt('title.chip.bestAria', { name: c.name, time: clock(c.bestTime) }) : c.name;
+    b.setAttribute('aria-label', c.locked ? tt('title.chip.lockedAria', { name: c.name, how: lock }) : `${named}${rank ? `. ${rank}` : ''}`);
+    if (c.locked) b.title = lock;
     b.addEventListener('click', () => {
       if (c.locked) {
         this.ctx.sound('back');
@@ -394,22 +401,22 @@ export class Title {
     const named = m.mountains.find((x) => x.id === m.selected) ?? null;
     if (!named || m.challenge) return null;
     const out = h('div', 'gs9-how');
-    if (named.bestTime) out.append(h('span', 'gs9-how-best', 'Best', NBSP, h('span', 'gs9-num', clock(named.bestTime))));
+    if (named.bestTime) out.append(h('span', 'gs9-how-best', tt('title.how.best'), NBSP, h('span', 'gs9-num', clock(named.bestTime))));
     const name = named.name;
     if (m.hour) {
       const hr = m.hour;
       const seg = h('div', 'gs9-seg');
       seg.setAttribute('role', 'group');
-      seg.setAttribute('aria-label', 'Hour');
+      seg.setAttribute('aria-label', tt('title.how.hour'));
       for (const alt of [false, true]) {
         const [z, hz] = alt ? hr.alt : hr.day;
         // (Each sky carries its light, so two skies near one colour still read as two hours: Ember's day and night
         // were one brown. Round 9, the polish lane.)
-        const sw = h('span', `gs9-swatch l-${hourLight(alt ? hr.name : 'Day')}`);
+        const sw = h('span', `gs9-swatch l-${hourLight(alt ? hr.name : tt('title.how.day'))}`);
         sw.style.setProperty('--z', z);
         sw.style.setProperty('--hz', hz);
         sw.setAttribute('aria-hidden', 'true');
-        const b = b9(this.ctx, 'quiet', [sw, alt ? hr.name : 'Day'], { fk: alt ? 'hour-alt' : 'hour-day', aria: alt ? `Ride ${name} ${hr.phrase}` : `Ride ${name} by day`, onClick: () => this.hd.onHour?.(alt) });
+        const b = b9(this.ctx, 'quiet', [sw, alt ? hr.name : tt('title.how.day')], { fk: alt ? 'hour-alt' : 'hour-day', aria: alt ? tt('title.how.rideHour', { name, phrase: hr.phrase }) : tt('title.how.rideDay', { name }), onClick: () => this.hd.onHour?.(alt) });
         b.setAttribute('aria-pressed', String(hr.on === alt));
         seg.append(b);
       }
@@ -421,7 +428,7 @@ export class Title {
     // them. Round 9, the feelui lane, DECISIONS 404: on the title it cost five words a new mountain's title did not have.)
     if (m.mirror) {
       const on = m.mirror.on;
-      const b = b9(this.ctx, 'quiet', ['Mirrored', h('span', 'gs9-switch')], { fk: 'mirror', aria: `Ride ${name} mirrored`, cls: 'gs9-mirror', onClick: () => this.hd.onMirror?.(!on) });
+      const b = b9(this.ctx, 'quiet', [tt('title.how.mirrored'), h('span', 'gs9-switch')], { fk: 'mirror', aria: tt('title.how.rideMirrored', { name }), cls: 'gs9-mirror', onClick: () => this.hd.onMirror?.(!on) });
       b.setAttribute('role', 'switch');
       b.setAttribute('aria-checked', String(on));
       out.append(b);
@@ -449,8 +456,9 @@ export class Title {
 
   private doors(m: TitleModel): HTMLElement {
     const nav = h('nav', 'gs9-doors');
-    nav.setAttribute('aria-label', 'More');
-    for (const d of ['events', 'progress', 'garage', 'settings'] as TitleDoor[]) nav.append(this.door(d, m));
+    nav.setAttribute('aria-label', tt('title.doors.aria'));
+    // (Round 10, W3: the Daily's door waits for the Daily, on run 3; until then its room would hold nothing named.)
+    for (const d of ['events', 'progress', 'garage', 'settings'] as TitleDoor[]) if (d !== 'events' || reachIn(m).daily) nav.append(this.door(d, m));
     return nav;
   }
 
@@ -462,27 +470,30 @@ export class Title {
 
   private door(d: TitleDoor, m: TitleModel): HTMLButtonElement {
     const sp = m.spine ?? null;
+    const r = reachIn(m);
+    const name = doorLabel(d, r);
     let status: string | null = null;
-    let aria: string = DOOR_LABEL[d];
-    // Each door wears the one figure that belongs to it, with its word: the flame on the Daily's (it is kept by
-    // riding), the gifts on the Garage's (they are spent there). Progress wears none: its room says Rider Rank whole.
-    if (d === 'events' && sp && sp.flame.streak > 0) {
+    let aria: string = name;
+    // Each door wears the one figure that belongs to it, with its word: your days in a row on the Daily's (kept by
+    // riding), the gifts on the Garage's (spent there). Progress wears none: its room says your level whole. Round 10
+    // (W3): the days show from the second, as days in a row until the streak is named on run 11. Nothing lists what a
+    // room holds: a reader hears it inside, as each system is reached.
+    if (d === 'events' && sp && sp.flame.streak >= 2) {
       const n = sp.flame.streak;
-      status = `${n}-day flame`;
-      aria += `. Your flame: ${n} ${n === 1 ? 'day' : 'days'}${sp.flame.litToday ? ', lit today' : ', ride today to keep it'}`;
-    } else if (d === 'progress' && sp) aria += `. Rider Rank ${sp.bar.page}`;
-    else if (d === 'garage') aria += `. ${fmt(m.wallet)} gifts to spend`;
-    // (A reader hears what is behind a room's door, so every system is named from the title.)
-    if (d === 'events') aria += `. Inside: your flame, today's Daily and contracts, this week's Cup and its league${m.trial ? ', the Trial' : ''}`;
-    else if (d === 'progress') aria += `. Inside: the Almanac, The Twelve${sp?.longNight ? ', the Long Night' : ''}${sp?.album ? ', the Spirit Album' : ''}, medals and mastery stars, and missions`;
+      status = r.streak ? tt('title.door.streak', { n }) : tt('title.door.days', { n });
+      aria = tt(sp.flame.litToday ? 'title.door.ridden' : 'title.door.ride', { aria: r.streak ? tt('title.door.streakAria', { door: name, n }) : tt('title.door.daysAria', { door: name, n }) });
+    } else if (d === 'progress' && sp) aria = tt('title.door.levelAria', { n: sp.bar.page + 1 });
+    else if (d === 'garage') aria = tt('title.door.giftsAria', { n: m.wallet });
     const intro = this.introFor(d, m);
-    // (A phone under 340 px says "Daily & Cup", so the door's words keep one line over its flame; screens.css.)
-    const label = d === 'events' ? h('span', 'gs9-door-l', h('span', 'gs9-door-long', DOOR_LABEL[d]), h('span', 'gs9-door-short', 'Daily & Cup')) : h('span', 'gs9-door-l', DOOR_LABEL[d]);
+    // (A phone under 340 px says "Daily & Cup", so the door's words keep one line over its days; screens.css.)
+    const label = d === 'events' && r.cup ? h('span', 'gs9-door-l', h('span', 'gs9-door-long', name), h('span', 'gs9-door-short', tt('title.door.eventsShort'))) : h('span', 'gs9-door-l', name);
     // (The gifts drawn as the results and the garage draw them: the glyph, the figure and its word, in marigold. Round
     // 9, the polish lane: in the door's grey they were a third look for one currency, ART.md 1.)
-    const said = d === 'garage' ? h('span', 'gs9-door-s is-gift', ico9('gift'), h('span', 'gs9-num', `${fmt(m.wallet)}${NBSP}gifts`)) : status ? h('span', `gs9-door-s${d === 'events' ? ' is-flame' : ''}`, status) : null;
+    const said = d === 'garage' ? h('span', 'gs9-door-s is-gift', ico9('gift'), h('span', 'gs9-num', tt('title.door.gifts', { n: m.wallet }).replace(' ', NBSP))) : status ? h('span', `gs9-door-s${d === 'events' ? ' is-flame' : ''}`, status) : null;
     const words = h('span', 'gs9-door-t', label, said);
-    const b = b9(this.ctx, 'secondary', [words, intro ? h('span', 'gs9-tag is-gift gs9-new', 'New') : null], { icon: DOOR_ICON[d], fk: `door-${d}`, cls: 'gs9-door', aria: intro ? `${aria}. Something new` : aria, onClick: () => this.openDoor(d, b) });
+    const b = b9(this.ctx, 'secondary', [words, intro ? h('span', 'gs9-tag is-gift gs9-new', tt('title.door.new')) : null], { icon: DOOR_ICON[d], fk: `door-${d}`, cls: 'gs9-door', aria: intro ? tt('title.door.newAria', { aria }) : aria, onClick: () => this.openDoor(d, b) });
+    // (What a reader hears once the door is opened and its "New" goes.)
+    b.dataset.aria = aria;
     if (d === 'events' || d === 'progress') b.setAttribute('aria-haspopup', 'dialog');
     return b;
   }
@@ -495,7 +506,7 @@ export class Title {
       this.seen.add(intro);
       this.hd.onIntroSeen?.(intro);
       from.querySelector('.gs9-new')?.remove();
-      from.setAttribute('aria-label', (from.getAttribute('aria-label') ?? '').replace(/\. Something new$/, ''));
+      if (from.dataset.aria) from.setAttribute('aria-label', from.dataset.aria);
     }
     if (d === 'garage') return this.hooks.openSleds();
     if (d === 'settings') return this.hooks.openSettings();
@@ -528,12 +539,12 @@ export class Title {
    * the same setting the Settings door shows once the doors appear.
    */
   private soundToggle(): HTMLButtonElement {
-    const label = h('span', 'gs9-b-t', this.muted ? 'Sound Off' : 'Sound On');
+    const label = h('span', 'gs9-b-t', tt(this.muted ? 'title.sound.off' : 'title.sound.on'));
     const b = b9(this.ctx, 'quiet', label, {
       icon: 'speaker',
       fk: 'sound',
       // (Named "Sound", its state pressed or not: the visible words say the same, and contain the name.)
-      aria: 'Sound',
+      aria: tt('title.sound.aria'),
       cls: 'gs9-sound',
       onClick: () => {
         this.muted = !this.muted;
@@ -545,7 +556,7 @@ export class Title {
     const on = glyph?.innerHTML ?? '';
     const paint = () => {
       b.setAttribute('aria-pressed', String(!this.muted));
-      label.textContent = this.muted ? 'Sound Off' : 'Sound On';
+      label.textContent = tt(this.muted ? 'title.sound.off' : 'title.sound.on');
       if (glyph) glyph.innerHTML = this.muted ? MUTED_SVG : on;
     };
     paint();
@@ -553,81 +564,118 @@ export class Title {
   }
 }
 
+/** What opens a locked mountain, read from its card's words (game/twelve.ts lockText says them from the deck): so
+ *  many ghosts, so many of The Twelve, or another way. */
+function lockOf(c: Pick<MountainCard, 'unlockText'>): { ghosts: number } | { twelve: number } | null {
+  const g = /^Pass (\d+) more ghosts? to unlock$/.exec(c.unlockText);
+  if (g) return { ghosts: Number(g[1]) };
+  const tw = /^Beat (\d+) more of The Twelve to unlock$/.exec(c.unlockText);
+  return tw ? { twelve: Number(tw[1]) } : null;
+}
+
+/** A locked mountain's lock, as a reader hears it: The Twelve are not named before run 3 (reached.ts). */
+export function lockWords(c: Pick<MountainCard, 'unlockText'>, r: Reach): string {
+  const l = lockOf(c);
+  return l && 'twelve' in l && !r.twelve ? tt('title.lock.later') : c.unlockText;
+}
+
+/** Your place among a mountain's riders, for a reader: "3rd of 12 here", or "on its ladder" once the ladder is named. */
+export function placeWords(c: Pick<MountainCard, 'top' | 'rank' | 'rankOf'>, r: Reach): string {
+  if (c.top) return tt(r.ladder ? 'title.chip.topLadder' : 'title.chip.top');
+  if (typeof c.rank !== 'number') return '';
+  return tt(r.ladder ? 'title.chip.placeLadder' : 'title.chip.place', { place: ordinal9(c.rank), of: c.rankOf ?? c.rank });
+}
+
 /** Ride's words: the verb, and its reason (what this run is for), in this order: a friend's challenge; The Twelve's
- *  next duel here; the Daily, the Cup or the Trial picked; your grudge waiting here; the rung above you on this
- *  mountain's ladder; the mountain itself. A duel's reason says the duel, never the rider's time: their slower time
- *  beside your faster best read as already beaten (DECISIONS 391). */
+ *  next rider here; the Daily, the Cup or the Trial picked; the ghost who beat you waiting here; the rider just ahead of
+ *  you on this mountain; the mountain itself. A race with one of The Twelve says the rider, never their time: their
+ *  slower time beside your faster best read as already beaten (DECISIONS 391). Round 10 (W2): "Race" for The Twelve, as
+ *  the word list says, and each mountain's reason in plain words from the deck. */
 export function titleRide(m: TitleModel): { verb: string; why: string; aria: string; who: string | null } {
   const sel = m.mountains.find((x) => x.id === m.selected) ?? null;
   const name = sel ? shortName(sel) : '';
-  if (m.firstVisit && !m.challenge) return { verb: 'Ride', why: sel?.name ?? 'Pinecrest', aria: `Ride ${sel?.name ?? 'Pinecrest'}`, who: null };
+  const ride = tt('title.ride.ride');
+  if (m.firstVisit && !m.challenge) {
+    const first = sel?.name ?? 'Pinecrest';
+    return { verb: ride, why: first, aria: tt('title.ride.aria', { where: first }), who: null };
+  }
   const raced = m.challenge && (m.challenge.old || m.challenge.mountain) ? m.challenge : null;
-  if (raced) return { verb: 'Accept', why: raced.mountain, aria: `Accept: ${raced.mountain}`, who: null };
-  if (m.selected === 'trial' && m.trial) return { verb: 'Ride', why: 'This week’s Trial', aria: `Ride this week's Trial: ${m.trial.name}. ${m.trial.rule}`, who: null };
+  if (raced) return { verb: tt('title.ride.accept'), why: raced.mountain, aria: tt('title.ride.acceptAria', { mountain: raced.mountain }), who: null };
+  if (m.selected === 'trial' && m.trial) return { verb: ride, why: tt('title.ride.trialWhy'), aria: tt('title.ride.trialAria', { name: m.trial.name, rule: m.trial.rule }), who: null };
   if (m.selected === 'daily') {
     const t = m.daily.time ?? 0;
-    return { verb: 'Ride', why: t > 0 ? `Today’s Daily. Best ${clock(t)}` : 'Today’s Daily. Keeps your flame lit', aria: "Ride today's Daily", who: null };
+    return { verb: ride, why: t > 0 ? tt('title.ride.dailyBest', { time: clock(t) }) : tt('title.ride.dailyWhy'), aria: tt('title.ride.dailyAria'), who: null };
   }
   if (m.selected === 'cup') {
     const b = m.cup?.best ?? 0;
-    return { verb: 'Ride', why: b > 0 ? `This week’s Cup. Best ${clock(b)}` : 'This week’s Cup', aria: "Ride this week's Cup", who: null };
+    return { verb: ride, why: b > 0 ? tt('title.ride.cupBest', { time: clock(b) }) : tt('title.ride.cupWhy'), aria: tt('title.ride.cupAria'), who: null };
   }
   const mirrored = !!m.mirror?.on;
   const hour = m.hour?.on ? m.hour : null;
-  const where = `${name}${hour ? ` ${hour.phrase}` : ''}${mirrored ? ', mirrored' : ''}`;
+  const where = tt(hour && mirrored ? 'title.where.both' : hour ? 'title.where.hour' : mirrored ? 'title.where.mirrored' : 'title.where.plain', { name, phrase: hour?.phrase ?? '' });
   const tw = m.twelve ?? null;
-  if (tw?.next?.here && tw.rides !== false && !mirrored) return { verb: 'Duel', why: `${tw.next.name}, head to head`, aria: `Duel ${tw.next.name} on ${tw.next.mountain}, head to head`, who: tw.next.name };
-  if (tw?.final?.here && tw.rides !== false && !mirrored) return { verb: 'Ride', why: 'The last race, all twelve', aria: `Ride the last race: all twelve of The Twelve on ${tw.final.mountain}`, who: null };
+  if (tw?.next?.here && tw.rides !== false && !mirrored) return { verb: tt('title.ride.race'), why: tw.next.name, aria: tt('title.ride.duelAria', { name: tw.next.name, mountain: tw.next.mountain }), who: tw.next.name };
+  if (tw?.final?.here && tw.rides !== false && !mirrored) return { verb: tt('title.ride.race'), why: tt('title.ride.finalWhy'), aria: tt('title.ride.finalAria', { mountain: tw.final.mountain }), who: null };
   const grudge = m.greet ? /^(?:Your nemesis )?(.+) is waiting on /.exec(m.greet) : null;
-  if (grudge && !mirrored) return { verb: 'Ride', why: `${grudge[1]} is waiting`, aria: `Ride ${where}. ${grudge[1]} is waiting here`, who: grudge[1] };
+  if (grudge && !mirrored) return { verb: ride, why: tt('title.ride.grudgeWhy', { name: grudge[1] }), aria: tt('title.ride.grudgeAria', { where, name: grudge[1] }), who: grudge[1] };
   const rung = /^Next: (.+), [\d:.]+, ([\d.]+ s) up$/.exec(m.nextRung ?? '');
-  if (rung && !mirrored && !hour) return { verb: 'Ride', why: `${rung[1]} is ${nb(rung[2])} ahead`, aria: `Ride ${where}. ${rung[1]} is ${rung[2]} ahead of you on its ladder`, who: rung[1] };
+  if (rung && !mirrored && !hour) return { verb: ride, why: tt('title.ride.rungWhy', { name: rung[1], gap: nb(rung[2]) }), aria: tt('title.ride.rungAria', { where, name: rung[1], gap: rung[2] }), who: rung[1] };
   // (The picked chip names the place: Ride says how it rides, or what it is like, never its name a second time.)
-  const how = [hour ? hour.phrase.charAt(0).toUpperCase() + hour.phrase.slice(1) : '', mirrored ? (hour ? 'mirrored' : 'Mirrored') : ''].filter(Boolean).join(', ');
-  return { verb: 'Ride', why: how || (sel?.tagline ?? where), aria: `Ride ${where}`, who: null };
+  const phrase = hour ? hour.phrase.charAt(0).toUpperCase() + hour.phrase.slice(1) : '';
+  const how = hour && mirrored ? tt('title.how.hourMirrored', { phrase }) : hour ? phrase : mirrored ? tt('title.how.mirrored') : '';
+  return { verb: ride, why: how || (sel ? (placeLine(sel.id) ?? sel.tagline) : where), aria: tt('title.ride.aria', { where }), who: null };
 }
 
 /** The one quiet line: the nearest thing you are working toward, in words, and never what Ride already says. A
- *  locked chip just pressed (what opens it); the next mountain by ghosts; Lanternfall by The Twelve; the next page of
- *  the Almanac, named as a prize. Nine words at most (ART.md 10): each says the goal and how far, in the same words
- *  whichever way it comes ("3 more ghosts open The Old Run"). */
+ *  locked chip just pressed (what opens it); the next mountain by ghosts; Lanternfall by The Twelve; the next level,
+ *  named by its prize once that prize's system is named (reached.ts), else by the level. Nine words at most (ART.md 10):
+ *  each says the goal and how far, in the same words whichever way it comes ("3 more ghosts open The Old Run"). */
 export function titleAim(m: TitleModel, locked: MountainCard | null = null): { icon: IconName; text: string; tone: 'ghost' | 'plain' } {
-  if (m.firstVisit) return { icon: 'ghost', text: 'Pass ghosts to unlock new mountains', tone: 'ghost' };
+  if (m.firstVisit) return { icon: 'ghost', text: tt('title.aim.first'), tone: 'ghost' };
+  const r = reachIn(m);
   const c = locked;
   if (c) {
     // (Round 9, the polish lane: "The Old Run: pass 3 more ghosts to open it" was ten words; the line's own sentence
     // for that mountain is six.)
-    const g = /^Pass (\d+) more ghosts? to unlock$/.exec(c.unlockText);
-    const tw = /^Beat (\d+) more of The Twelve to unlock$/.exec(c.unlockText);
-    if (g) return { icon: 'lock', text: `${g[1]} more ${g[1] === '1' ? 'ghost opens' : 'ghosts open'} ${c.name}`, tone: 'plain' };
-    if (tw) return { icon: 'lock', text: twelveAim(tw[1], c.name), tone: 'plain' };
+    const l = lockOf(c);
+    if (l && 'ghosts' in l) return { icon: 'lock', text: tt('title.aim.ghosts', { n: l.ghosts, name: c.name }), tone: 'plain' };
+    if (l) return { icon: 'lock', text: twelveAim(l.twelve, c.name, r), tone: 'plain' };
     const what = c.unlockText.replace(/ to unlock$/, '').replace(/^Pass/, 'pass').replace(/^Beat/, 'beat');
-    return { icon: 'lock', text: `${c.name}: ${what} to open it`, tone: 'plain' };
+    return { icon: 'lock', text: tt('title.aim.other', { name: c.name, what }), tone: 'plain' };
   }
   const byGhosts = m.mountains
-    .filter((x) => x.locked && /ghost/.test(x.unlockText))
-    .map((x) => ({ c: x, n: Number(/(\d+)/.exec(x.unlockText)?.[1] ?? 999) }))
+    .map((x) => ({ c: x, l: x.locked ? lockOf(x) : null }))
+    .flatMap((x) => (x.l && 'ghosts' in x.l ? [{ c: x.c, n: x.l.ghosts }] : []))
     .sort((a, b) => a.n - b.n)[0];
-  if (byGhosts) return { icon: 'ghost', text: `${fmt(byGhosts.n)} more ${byGhosts.n === 1 ? 'ghost opens' : 'ghosts open'} ${byGhosts.c.name}`, tone: 'ghost' };
+  if (byGhosts) return { icon: 'ghost', text: tt('title.aim.ghosts', { n: byGhosts.n, name: byGhosts.c.name }), tone: 'ghost' };
   const lf = m.mountains.find((x) => x.locked && /Twelve/.test(x.unlockText));
-  if (lf) return { icon: 'trophy', text: twelveAim(/(\d+)/.exec(lf.unlockText)?.[1] ?? '', lf.name), tone: 'plain' };
+  if (lf) {
+    const l = lockOf(lf);
+    return { icon: 'trophy', text: twelveAim(l && 'twelve' in l ? l.twelve : 0, lf.name, r), tone: 'plain' };
+  }
   const bar = m.spine?.bar;
   const next = bar?.next?.[0];
-  // (How far, then the prize: "1,281 XP to the Crane's Memory charm". Round 9, the polish lane: with "Rider Rank 26:"
-  // between them the line was ten words against ART.md's nine; the prize and the XP are what it is for, and the
-  // Progress door's room names the rank whole.)
-  if (bar && next) return { icon: 'book', text: `${fmt(bar.need)}${NBSP}XP to ${prizeLower(next)}`, tone: 'plain' };
-  return { icon: 'book', text: 'Every page of the Almanac turned', tone: 'plain' };
+  // (How far, then the prize: "1,281 XP to the Crane's Memory charm". Round 9, the polish lane: with the rank between
+  // them the line was ten words against ART.md's nine; the prize and the XP are what it is for, and the Progress door's
+  // room names the level whole. Round 10: a prize whose system is not named yet is said as the level it comes on.)
+  if (bar && next) {
+    const prize = prizeWords(next, r, true);
+    const xp = fmt(bar.need);
+    const text = prize ? tt('title.aim.prize', { xp, prize }) : tt('title.aim.level', { xp, n: bar.page + 2 });
+    return { icon: 'book', text: text.replace(/(\d) XP/, `$1${NBSP}XP`), tone: 'plain' };
+  }
+  return { icon: 'book', text: tt('title.aim.done'), tone: 'plain' };
 }
 
 /** The finale's goal by The Twelve, in seven words: the place, then what opens it ("Lanternfall: beat 9 more of The
  *  Twelve"). Round 9, the feelui lane, DECISIONS 404: "Beat 9 more of The Twelve to open Lanternfall" was nine, and with
- *  eight chips the run-50 title went past its forty; the count and its word are kept. */
-function twelveAim(n: string, name: string): string {
-  return n ? `${name}: beat ${n} more of The Twelve` : `${name}: beat more of The Twelve`;
+ *  eight chips the run-50 title went past its forty; the count and its word are kept. Before The Twelve are named (run
+ *  3), it only says the place opens later. */
+function twelveAim(n: number, name: string, r: Reach): string {
+  return r.twelve ? tt('title.aim.twelve', { n, name }) : tt('title.aim.later', { name });
 }
 
-const MEDAL = ['', 'Bronze', 'Silver', 'Gold'] as const;
+const MEDAL = ['', tt('title.medal.1'), tt('title.medal.2'), tt('title.medal.3')] as const;
 
 /** The light an hour's swatch carries, by the hour's name (palette.ts ALT_HOURS): the sun high, the sun low, the moon,
  *  a glow under the range, a lamp. */
@@ -641,9 +689,9 @@ export function hourLight(name: string): 'sun' | 'low' | 'moon' | 'glow' | 'lamp
 
 /** What a row of medals says to a reader: "Stage 1 gold, whole run bronze", only what you hold. */
 export function medalWords(m: MedalSet): string {
-  const parts = m.stages.flatMap((x, i) => (x > 0 ? [`Stage ${i + 1} ${MEDAL[x].toLowerCase()}`] : []));
-  if (m.run > 0) parts.push(`whole run ${MEDAL[m.run].toLowerCase()}`);
-  return parts.length > 0 ? `Medals: ${parts.join(', ')}` : 'No medals yet';
+  const parts = m.stages.flatMap((x, i) => (x > 0 ? [tt('title.medals.stage', { n: i + 1, medal: MEDAL[x].toLowerCase() })] : []));
+  if (m.run > 0) parts.push(tt('title.medals.run', { medal: MEDAL[m.run].toLowerCase() }));
+  return parts.length > 0 ? tt('title.medals.list', { list: parts.join(', ') }) : tt('title.medals.none');
 }
 
 /**
@@ -678,10 +726,10 @@ function trialPanel(t: TitleTrial): HTMLElement {
     const goals = h('p', 'gs9-trial-goals');
     t.targets.forEach((v, i) => {
       const held = t.medal > i;
-      const goal = h('span', `gs9-trial-goal${held ? ' is-held' : ''}`, medalDisc(i + 1), h('span', 'gs9-num', `${MEDAL[i + 1]} ${v}${i === 2 && t.unit ? ` ${t.unit}` : ''}`), held ? sr(', held') : null);
+      const goal = h('span', `gs9-trial-goal${held ? ' is-held' : ''}`, medalDisc(i + 1), h('span', 'gs9-num', i === 2 && t.unit ? tt('title.trial.goalUnit', { medal: MEDAL[i + 1], v, unit: t.unit }) : tt('title.trial.goal', { medal: MEDAL[i + 1], v })), held ? sr(tt('title.trial.held')) : null);
       goals.append(goal);
     });
-    box.append(goals, h('p', 'gs9-trial-left', t.best ? `Your best this week ${t.best}. ${t.left}.` : `${t.left}.`));
+    box.append(goals, h('p', 'gs9-trial-left', t.best ? tt('title.trial.best', { best: t.best, left: t.left }) : tt('title.trial.left', { left: t.left })));
   }
   return box;
 }
@@ -692,7 +740,7 @@ const MUTED_SVG =
 
 function logo(): HTMLElement {
   const l = h('h1', 'gs-logo');
-  l.setAttribute('aria-label', 'Ghost Sled');
+  l.setAttribute('aria-label', tt('title.name'));
   l.setAttribute('translate', 'no');
   const runner = h('span', 'gs-logo-runner');
   runner.innerHTML =
@@ -712,18 +760,21 @@ function challengeBanner(c: NonNullable<TitleModel['challenge']>): HTMLElement {
     line.setAttribute('translate', 'no');
     return h('div', 'gs-challenge', icon('ghost', 'gs-challenge-ico'), h('div', 'gs-challenge-txt', line));
   }
-  const who = h('span', '', `${c.name}’s`);
+  const who = h('span', '', tt('title.challenge.who', { name: c.name }));
   who.setAttribute('translate', 'no');
-  const k = c.mountain ? h('span', 'gs-challenge-k', 'Racing ', who, ' ghost') : h('span', 'gs-challenge-k', who, ' race has closed');
-  const where = c.daily ? (c.mountain ? 'the Daily Mountain' : '') : c.mountain;
+  const [kb, ka] = around(tt(c.mountain ? 'title.challenge.racing' : 'title.challenge.closed', { who: SLOT }));
+  const k = h('span', 'gs-challenge-k', kb, who, ka);
+  const where = c.daily ? (c.mountain ? tt('title.challenge.daily') : '') : c.mountain;
   let v: HTMLElement | null = null;
   if (where) {
     const place = h('span', '', where);
     place.setAttribute('translate', 'no');
-    v =
-      typeof c.distance === 'number' && c.distance > 0
-        ? h('span', 'gs-challenge-v', h('span', 'gs-num', typeof c.time === 'number' ? clock(c.time) : metres(c.distance)), ' on ', place)
-        : h('span', 'gs-challenge-v', 'Beat a score of ', h('span', 'gs-num', fmt(c.score)), ' on ', place);
+    const fig = typeof c.distance === 'number' && c.distance > 0;
+    const num = h('span', 'gs-num', fig ? (typeof c.time === 'number' ? clock(c.time) : metres(c.distance ?? 0)) : fmt(c.score));
+    // (The figure and the place are elements of their own: the words around them come from the deck, cut at each.)
+    const [a, rest] = around(tt(fig ? 'title.challenge.on' : 'title.challenge.score', { what: SLOT, score: SLOT, where: '' }));
+    const [b, c2] = rest.split('');
+    v = h('span', 'gs-challenge-v', a, num, b, place, c2 ?? '');
   }
   return h('div', 'gs-challenge', icon('ghost', 'gs-challenge-ico'), h('div', 'gs-challenge-txt', k, v));
 }

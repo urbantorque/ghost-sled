@@ -673,7 +673,7 @@ export class App {
    *  when it is news (a new month's chapter, the day's contracts, a move in the Cup's league), until its door is opened.
    *  The flame's days are on the Daily and Cup door already. */
   private titleIntro(news: string | null): TitleIntro | null {
-    const day: TitleIntro | null = news && /^New this month/.test(news) ? { door: 'progress', line: news } : news && /contracts today|division|Trial:/.test(news) ? { door: 'events', line: news } : null;
+    const day: TitleIntro | null = news && /^New this month/.test(news) ? { door: 'progress', line: news } : news && /goals today|division|Trial:/.test(news) ? { door: 'events', line: news } : null;
     // (U4: the day's news first, until its door is opened today; then the newest a run opened, until its door is.)
     if (day && !(this.save.data.introsSeen ?? []).includes(`${dailyKey(new Date())} ${day.line}`)) return day;
     const run = this.intros;
@@ -965,7 +965,7 @@ export class App {
     const open = (id: string): boolean => MOUNTAINS.some((m) => m.id === id && this.isOpen(m));
     let spine: TitleSpine | undefined;
     // (The trials lane: a week's Trial not yet ridden is the day's news when nothing else is.)
-    const trialNews = this.trialsOpen() && this.trialReady && !tp && !d.trials?.[this.trial.week] ? `This week's Trial: ${this.trial.name}. Choose it in Daily and Cup.` : null;
+    const trialNews = this.trialsOpen() && this.trialReady && !tp && !d.trials?.[this.trial.week] ? tt('title.news.trial', { name: this.trial.name }) : null;
     const intro = (news: string | null): TitleIntro | null => this.titleIntro(news);
     const model: TitleModel = {
       mountains: MOUNTAINS.map((m) => {

@@ -84,7 +84,8 @@ describe('the detectors', () => {
 describe('the plain bars on the source (fail today)', () => {
   it.fails('one copy deck: every string a player reads lives in the deck', () => {
     const s = shown(strings());
-    const out = s.filter((x) => !DECK.includes(x.file));
+    // (Round 10, W1: the deck is src/ui/deck/; the old copy files count until each moves in.)
+    const out = s.filter((x) => !DECK.includes(x.file) && !x.file.startsWith('src/ui/deck/'));
     console.log(`  ${out.length} of ${s.length} player strings live outside the copy files (${((100 * (s.length - out.length)) / s.length).toFixed(1)}% in them)`);
     expect(out).toEqual([]);
   });

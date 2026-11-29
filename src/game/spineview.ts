@@ -12,6 +12,8 @@ import type { SpineOutcome } from './rank';
 import type { SaveData } from './save';
 import type { Contract } from './spinesave';
 import { prevDay } from './settle';
+import { reachOf } from './reached';
+import { tt } from '../ui/deck/title';
 
 // The spine's models for the screens (round 8): the results' part (the bar filling, what opened, the stickers, the
 // flame, the contracts, the league, the one button), the title's (the bar, the flame and its calendar, contracts,
@@ -106,17 +108,19 @@ export function leagueView(d: SaveData, week: string, pool: readonly PoolGhostDa
   return { week, division: l.div, place: l.place ?? null, rows, last: l.last ? { division: l.last.div, place: l.last.place, moved: l.last.moved } : null };
 }
 
-/** The one line of what is new today, for a returning player: the first that applies. */
+/** The one line of what is new today, for a returning player: the first that applies. Round 10 (W3): each only once
+ *  its system is named (reached.ts), in the deck's words. */
 export function whatsNew(d: SaveData, today: string): string | null {
+  const r = reachOf(d);
   const f = flameNow(d.flame, today);
   const ck = chapterKey(today);
   const ch = chapterOf(ck);
-  if (d.flame && f.atRisk && d.flame.last !== prevDay(today)) return 'Your ember will keep your flame if you ride today.';
-  if (ch && d.runs > 0 && !d.chapters?.[ck]) return `New this month: ${ch.name}. ${ch.line}.`;
-  if (f.atRisk && f.streak >= 2) return `Day ${f.streak + 1} of your flame: ride today to keep it lit.`;
-  if (featureOpen(d, 'contracts') && d.contracts?.day !== today) return 'Three new contracts today.';
+  if (d.flame && f.atRisk && d.flame.last !== prevDay(today) && r.spareDay) return tt('title.news.spareDay');
+  if (ch && d.runs > 0 && !d.chapters?.[ck] && r.almanac) return tt('title.news.month', { name: ch.name, line: ch.line });
+  if (f.atRisk && f.streak >= 2) return r.streak ? tt('title.news.streak', { n: f.streak + 1 }) : tt('title.news.days', { n: f.streak + 1 });
+  if (featureOpen(d, 'contracts') && d.contracts?.day !== today && r.contracts) return tt('title.news.goals');
   const moved = d.league?.last;
-  if (moved && moved.moved !== 0) return moved.moved < 0 ? `Up to division ${moved.div - 1} of the Cup.` : `Down to division ${moved.div + 1} of the Cup: win it back.`;
+  if (moved && moved.moved !== 0 && r.league) return moved.moved < 0 ? tt('title.news.up', { n: moved.div - 1 }) : tt('title.news.down', { n: moved.div + 1 });
   return null;
 }
 

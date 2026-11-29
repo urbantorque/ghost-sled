@@ -44,8 +44,9 @@ function title(over: Partial<TitleModel> = {}): TitleModel {
 
 describe("Ride's reason", () => {
   it('names the duel when the next run is one, as the duel and never with the rider time', () => {
+    // (Round 10, W2: the word list says what to do, "Race Suki Ember"; The Twelve are the set's one name, never "duel".)
     const w = titleRide(title({ selected: 'ember', twelve: twelve(true) }));
-    expect(w).toMatchObject({ verb: 'Duel', why: 'Suki Ember, head to head' });
+    expect(w).toMatchObject({ verb: 'Race', why: 'Suki Ember' });
     expect(w.why).not.toMatch(/\d:\d\d/);
   });
 
@@ -57,11 +58,14 @@ describe("Ride's reason", () => {
     expect(plain(titleRide(title({ nextRung: 'Next: valo_rides, 2:06.3, 0.1 s up' })).why)).toBe('valo_rides is 0.1 s ahead');
     const w = titleRide(title());
     expect(w.why).not.toMatch(/Pinecrest/);
-    expect(w.why).toBe('Its own feeling');
+    // (Round 10, W2: each mountain's reason is the deck's plain line for it, its tagline only for one the deck lacks.)
+    expect(w.why).toBe('Pine woods and big jumps');
+    expect(titleRide(title({ mountains: [card('pinecrest', 'Pinecrest'), card('elsewhere', 'Elsewhere')], selected: 'elsewhere' })).why).toBe('Its own feeling');
   });
 
   it('says the Daily and the Cup when they are chosen', () => {
-    expect(titleRide(title({ selected: 'daily' })).why).toBe('Today\u2019s Daily. Keeps your flame lit');
+    // (Round 10, W2: "keeps your flame lit" was a metaphor, and named the streak before its time.)
+    expect(titleRide(title({ selected: 'daily' })).why).toBe('Today\u2019s Daily');
     expect(titleRide(title({ selected: 'cup', cup: { key: 'w', week: 48, ready: true, mood: 'Powder Day', event: null, best: 0, medal: 0 } })).why).toBe('This week\u2019s Cup');
   });
 });

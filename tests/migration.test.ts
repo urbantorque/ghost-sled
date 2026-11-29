@@ -347,12 +347,13 @@ describe('old challenge links', () => {
     expect(r?.ghost).toBeUndefined();
     expect(r?.old).toEqual({ name: 'Mila', score: 4100, seed: PINECREST.seed, mountain: PINECREST.name, distance: 2340 });
     expect(targetZ(r!.old!)).toBe(2340);
-    expect(oldLinkLine(r!.old!)).toBe('Mila rode 2,340 m on the old Pinecrest. Beat it.');
+    // (Round 10: the figure and its unit are joined by a non-breaking space, as every line in the deck joins them.)
+    expect(oldLinkLine(r!.old!)).toBe('Mila rode 2,340 m on the old Pinecrest. Beat it.');
   });
 
   it('clamps to the finish a distance the new course never reaches', () => {
     const r = readChallengeLink(v5('Mila', 9000, 6120.5));
-    expect(oldLinkLine(r!.old!)).toBe('Mila rode 6,121 m on the old Pinecrest. Beat it.');
+    expect(oldLinkLine(r!.old!)).toBe('Mila rode 6,121 m on the old Pinecrest. Beat it.');
     expect(targetZ(r!.old!)).toBe(FINISH_Z);
   });
 
