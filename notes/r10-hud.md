@@ -334,4 +334,15 @@ a new combo starts; the multiplier and the combo's clock never explained.
 
 ## 10. Still short
 
-(Being filled in.)
+- **Blind pairs at two sizes.** The base's frames exist for the desk and the phone only, so the pairs are those two;
+  907x510, 800x450 touch, 1080x607 touch and 1920x1080 were looked at (this lane's frames in `look2` and `look3`, and the
+  new player's critic read all six sizes), not paired.
+- **The run-1 lantern against the dash lesson** (section 9) waits for the main lane's word.
+- **The pill names the rider the game names** (the model's `nextGhost`), which can be behind you; both critics wanted the
+  leader's gap. Worded "behind you" now; which rider the pill follows is the game's, not the HUD's.
+- **No pass line in a run's first 6 s:** the director mutes a start-line jostle; the place's arrow and count say it.
+- **How far through the race** shows only in the last 300 m (413); the new player missed it.
+- **The HUD's script time a frame** is not lower (0.60 ms before, 0.69 after, one pass each in a pass 7% slower overall);
+  the saving is the page's style, layout and paint (about a fifth).
+- **Not re-measured after their fix:** the hush (now the combo only, `890e0dc`) and "behind you" (`6be45fd`) have not had a
+  blind pair of their own.
