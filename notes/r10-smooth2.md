@@ -190,3 +190,24 @@ The machine's load just before each visit is in brackets.
   pays for it. This is what the smooth lane tried and took out (a Ride soon after waited behind it, it said then): the
   lab now shows the GPU process compiles programs side by side, and the warm's own programs are asked for first and
   done before any Ride.
+
+### Third sitting (`shots/r10/smooth2/sit4/`): with the late arrivals beside the snow and the preheat (two at once)
+
+| | base | this lane |
+|---|---|---|
+| Ride rides, cold, desk, s (load) | 33.7 (37%), 29.3 (97%), 22.2 (26%) | 11.9 (35%), 12.3 (71%), **9.0 (17%)** |
+| Ride rides, cold, phone config | 25.2 (40%), 27.7 (39%) | 11.2 (39%), 12.6 (40%) |
+| Ride rides, warm (the same browser's second load) | 0.78 (52%), 0.69 (33%) | 1.71 (39%), 1.78 (85%) |
+| a switch's veil, Gablefall / the Old Run | 11.1 / 10.6 (45%), 10.1 / 11.9 (32%) | 8.4 / **1.8** (19%), 7.5 / **2.1** (29%) |
+| the warning, three tier changes and three runs | | none (43 deletes, none while linking) |
+
+- **The load decides the cold figure.** The snow alone took 7.7 to 8.1 s at 14 to 16% and 11 s at 35%: the D3D
+  compiler is CPU, and the other lanes' work takes the same cores. At 15 to 17% this lane rode at 8.6, 8.9, 8.9 and 9.0 s
+  over two sittings; the base never under 20 s.
+- **The preheat, two at once, was worse for the first switch.** STREET and TRACK compiled side by side from the
+  warm's end took 10.6 and 11.2 s each, and the switch to Gablefall 3 s later waited for STREET: 7.5 to 8.4 s. The
+  switch to the Old Run after it found TRACK done: 1.8 and 2.1 s (the veil's own travel and a pass). So the preheat now
+  takes one at a time (c3a1098).
+- **A returning visit was slower by a second.** The new wait between a pass's checks was a quarter second whether the
+  compiles were done or not, and a warm cache finishes them in a frame: now it ends as soon as they are done (c3a1098).
+- **The phone config** (390x844 at DPR 2) compiles the same programs as the desk: the same chain, the same figures.
