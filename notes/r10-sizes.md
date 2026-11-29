@@ -239,10 +239,10 @@ Run against Vercel's Web Interface Guidelines, fetched fresh (`command.md`), ove
   line stayed, its exit fade included, 1.4 to 2.2 s (the 2.0 to 2.2 s ones are a 1.8 s line and its fade, sampled every
   200 ms). The hud lane's tests hold the fold's 1.8 s.
 
-- **Round 9's screen bars hold** on this branch (`r9-truth.js` through `r9-truth.sh` on the desk: the titles fresh, mid-5
+- **Round 9's screen bars hold** on this branch (`r9-truth.js` through `r9-truth.sh` on the desk and the phone: the titles fresh, mid-5
   and mid-50 with the Cup and the Daily picked, the first results and Details, every mid-50 sheet; read by
-  `r9-screenbars.ts`, raw in `shots/r10/sizes/r9truth/`): the title at run 50 37 words (bar 40, met), the first results
-  34 (bar 35, met); one primary on the title, the results, Details, pause and photo, and none styled like one; no bare
+  `r9-screenbars.ts`, raw in `shots/r10/sizes/r9truth/`): the title at run 50 37 words on the desk and 36 on the phone (bar
+  40, met), the first results 34 and 33 (bar 35, met); one primary on the title, the results, Details, pause and photo, and none styled like one; no bare
   figure; Escape and the pad's B close every sheet (the pause card answers P, as built). The rooms and sheets carry no
   primary by design, as in round 9. `tests/r9screens.test.ts` is green in the suite. No word changed, so the counts are
   the deck's.
