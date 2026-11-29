@@ -172,7 +172,7 @@ function prizeLowerWords(p: Prize, r: Reach): string | null {
     case 'mirror':
       return r.mirror ? tb('books.prize.mirror', { mountain: n.replace(/^Mirror /, '') }) : null;
     case 'hour':
-      return r.hours ? tb('books.prize.hour', { name: n.replace(/ (at|in|by) (\w)/, (_, a: string, b: string) => ` ${a} ${b.toLowerCase()}`) }) : null;
+      return r.hours ? tb('books.prize.hour', { name: n.replace(/ (at|in|by) (.+)$/, (_, a: string, b: string) => ` ${a} ${b.toLowerCase()}`) }) : null;
     case 'flourish':
       return r.almanac ? tb('books.prize.flourish', { trick: n.replace(/^A flourish for /, '') }) : null;
     case 'garage': {

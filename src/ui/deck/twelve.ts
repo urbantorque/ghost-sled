@@ -23,8 +23,8 @@ export const TWELVE_DECK = {
   'twelve.tally.all': 'The Twelve are beaten',
   'twelve.tally.crowned': 'You hold the crown',
   'twelve.hook.waits': '{name} waits on {mountain}',
-  'twelve.hook.before': '{n} more before {name}',
-  'twelve.hook.open': { one: '1 more opens {mountain}', other: '{n} more open {mountain}' },
+  'twelve.hook.before': 'Beat {n} more to race {name}',
+  'twelve.hook.open': { one: 'Beat 1 more to open {mountain}', other: 'Beat {n} more to open {mountain}' },
 } as const satisfies Deck;
 
 export const tw = deckOf(TWELVE_DECK);

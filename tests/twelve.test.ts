@@ -356,13 +356,14 @@ describe('the card’s lines', () => {
   it('counts what is beaten and what is left before the King', () => {
     expect(tallyLine(undefined)).toBe('0 of 12 beaten');
     expect(tallyLine(beat('bram', 'rosa', 'pip'))).toBe('3 of 12 beaten');
-    expect(gateLine(beat('bram', 'rosa', 'pip'))).toBe('8 more open Lanternfall');
-    expect(gateLine(everyoneBut('crown', 'mila'))).toBe('1 more opens Lanternfall');
+    // (Round 10, W2: the hook says what to do, "Beat 8 more to open Lanternfall"; "8 more open" left who to the reader.)
+    expect(gateLine(beat('bram', 'rosa', 'pip'))).toBe('Beat 8 more to open Lanternfall');
+    expect(gateLine(everyoneBut('crown', 'mila'))).toBe('Beat 1 more to open Lanternfall');
     expect(gateLine(everyoneBut('crown'))).toBe('The Hollow King waits on Lanternfall');
     expect(gateLine(everyoneBut())).toBeNull();
     // (Round 9: Lanternfall open to ride by its Almanac page, the line names the King, never a mountain already open.)
-    expect(gateLine(everyoneBut('crown', 'mila'), true)).toBe('1 more before The Hollow King');
-    expect(gateLine(beat('bram', 'rosa', 'pip'), true)).toBe('8 more before The Hollow King');
+    expect(gateLine(everyoneBut('crown', 'mila'), true)).toBe('Beat 1 more to race The Hollow King');
+    expect(gateLine(beat('bram', 'rosa', 'pip'), true)).toBe('Beat 8 more to race The Hollow King');
     expect(gateLine(everyoneBut('crown'), true)).toBe('The Hollow King waits on Lanternfall');
     expect(tallyLine(everyoneBut())).toBe('The Twelve are beaten');
     expect(tallyLine({ ...everyoneBut(), crowned: true })).toBe('You hold the crown');

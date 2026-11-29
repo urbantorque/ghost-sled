@@ -49,7 +49,7 @@ export const ROOMS = {
   'rooms.goal.finish': 'Finish a run{on}.',
   'rooms.goal.passes': { one: 'Pass 1 ghost{on}.', other: 'Pass {n} ghosts{on}.' },
   'rooms.goal.perfects': { one: 'Land 1 jump perfectly{on}.', other: 'Land {n} jumps perfectly{on}.' },
-  'rooms.goal.setPieces': { one: 'Win a challenge on the way down{on}.', other: 'Win {n} challenges on the way down{on}.' },
+  'rooms.goal.setPieces': { one: 'Win a challenge{on}.', other: 'Win {n} challenges{on}.' },
   'rooms.goal.tricks': { one: 'Land a trick{on}.', other: 'Land {n} different tricks{on}.' },
   'rooms.goal.lights': { one: 'Take 1 light{on}.', other: 'Take {n} lights{on}.' },
   'rooms.goal.nearMisses': { one: 'Get 1 near miss{on}.', other: 'Get {n} near misses{on}.' },
