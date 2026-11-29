@@ -101,12 +101,53 @@ Status: built and committed; captures and critics in progress (sections 6 and 7 
 
 ## 5. The bars, before and after
 
-(Filled in from the captures.)
+**Before** (today's game, the play lane's milestone 0 captures in the main checkout's `shots/r10/play/raw/`, read by
+this branch's `r10-play-bars.mjs`; the pinned rider with the responder on run 1):
+
+- *The teaching.* Steer at 0.1 to 0.4 s on every form. Crouch never asked for. "Release to pop" never shown; the lip
+  lesson once (phone, 8.0 s, no words read). The landing ring six times between 8.3 and 14.4 s on five of six forms
+  ("Tap as the ring closes"), then spin, dash ("Dash: spend a lantern, or keep it as a ward") and drift inside 27 s. The
+  first hold and release came 9.4 to 28.6 s in, unasked.
+- *The first results.* The primary "Ride today's Daily" on all six forms (Run Again: no), five controls (with Watch
+  Ad: Double Gifts and Photo). It names Rider Rank, gifts, the flame, a charm and a charm gate, and the Daily; not met
+  before: Rider Rank, the flame, the charm, the charm gate, the Daily (and gifts too at 1080 and 1920).
+
+**After** (this branch on the dev server, `scripts/playtest/r10-play.sh` and the lane's own quick look; filled in
+below as each shoot lands).
 
 ## 6. The critic
 
-(Filled in.)
+How it ran: a fresh general-purpose agent (opus, extra effort) per round, given only a folder of frames numbered in
+order, the device each group was shot on, and a neutral question (as a 12-year-old opening a sled game on CrazyGames for
+the first time: what each screen means, what you would do next, what you cannot read, a score of 1 to 10; then whether
+you would have steered, crouched and jumped by 20 s, what you would press after the first finish, and the three worst
+problems). It was not told what changed, what any term means or what the makers hoped.
+
+**Round 1** (`shots/r10/first/critic1/`, the quick look's frames: a desk on keys, 800 x 450 on touch, the phone upright).
+
+| Frames | Scores |
+| --- | --- |
+| The title | 9 |
+| The lessons on a desk (steer, its check, crouch, jump, Good jump) | 6, 6, 7, 7, 8 |
+| The lessons on touch at 800 x 450 (steer, crouch, jump, Good jump) | 6, 5, 6, 8 |
+| The lessons upright (steer, jump) | 6, 6 |
+| The first results (desk, 800 x 450, upright) | 5, 5, 5 |
+| Details | 3 |
+
+- *By 20 s:* steered, crouched and jumped, yes for each, on keys and on touch ("Hold Space to crouch shows at about
+  4 s", "Release to jump shows right at the ramp and Good jump confirms it").
+- *After the first finish:* Run Again ("the biggest, brightest button and promises a new mountain").
+- *Worst, as it named them, and whose:*
+  1. "1st of 6" beside "2 of 4 ghosts passed" read as a contradiction: which ghosts did I not pass? (this lane: now "2
+     of 4 ghosts passed so far"). Its Details complaints are the capture's (the script carries the rider to the line,
+     so a 28.6 s run beside rivals at 2:00 and "48.4 s faster in Stage 2"); a real first ride is about two minutes.
+  2. Words before their time on the HUD: "WISP STOLEN" at 1 s, "924 AT STAKE", "x2", the bare score, the three icons
+     over a rider, the lantern pill and its E (the hud lane: today's HUD in these frames).
+  3. On a phone the glowing lantern button read as the button to press, and the hold ring under it as smaller (the
+     lantern button is the hud lane's, off screen on run 1 in its design; this lane made the lesson's ring a step
+     larger and deeper).
+- Also fixed after it: The Twelve's quip in a first Details ("Fair. Shiny run.") waits for run 3.
 
 ## 7. What is still short
 
-(Filled in.)
+(Filled in at the end.)
