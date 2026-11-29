@@ -29,7 +29,7 @@ with the owner's word (DECISIONS 413: the score shows for 2 s after a combo pays
 | The race pill | top centre | a rider within 10 m, a race to a line of light, or the last 300 m | 2 s after none holds | "Juno Vale 3 m ahead" |
 | The race line | under the pill | a race to a line of light runs | it is decided | "Beat Juno in 140 m" and a bar |
 | The combo | under the pill | 3 moves, or 1,500 at stake | it pays or is lost | "×3 3,291 points", "Don't fall" (amber) on the fuse |
-| One callout line | under the combo or the pill | a pass, a landing, a trick, a fall, a combo paid | about 1.2 s (a paid combo 1.75 s) | "You passed Old Wren", "Good landing", "Combo +4,296", "2 falls left" |
+| One callout line | under the combo or the pill | a pass, a landing, a trick, a fall, a combo paid | about 1.2 s (a paid combo 1.75 s; a repeat folded in never keeps it past 1.8 s) | "You passed Old Wren", "Good landing", "Combo +4,296", "2 falls left" |
 | One card | top centre, docked over the pill | section 1's card rules | 2 s (a set piece's chip while it runs) | the card's words |
 
 - While the combo shows, a trick's points fold into its figure and the trick takes no line of its own; words with no
@@ -68,7 +68,11 @@ and its meter) stays as it was: a chase's own instrument, top right.
   settle and its gifts. They wait for the results. Outside a run the slot still carries the game's feedback.
 - **Race starting:** a rider named at the start is "Catch Old Wren"; a race to a line of light is "Beat Juno in 300 m"
   with "Be first to the light"; it ends as a line ("You beat Juno Vale", "Juno Vale beat you"). "Showdown" and "Duel" are
-  never said.
+  never said. A "Catch" card goes the moment its rider is passed (muted start-line jostles included), and no call is made
+  for a rider already behind you. A line names a rider in passing by the first word of the name unless that word is no
+  name on its own ("Beat Juno in 140 m", "Beat Old Wren in 240 m", "Beat Your best in 140 m").
+- **The lead:** "You took the lead" steps the place to 1st on its own frame (no 180 ms settle), so the two never
+  disagree.
 - **No reveal card on a first ride** (app.ts): a rolled event is said by its danger card when it comes.
 
 ### The view ahead
@@ -90,7 +94,9 @@ and its meter) stays as it was: a chase's own instrument, top right.
 
 ### Canvas words
 
-- The edge chip names its rider ("Juno 13 m"; your best "Your best"; a long handle cut at ten letters).
+- The edge chip names its rider as the tag over the rider does ("Juno Vale 13 m", "Old Wren 11 m"; your best "Your
+  best"): the whole name up to 16 letters (every rider and legend in the data), past that its first word cut at ten
+  letters and an ellipsis.
 - Riders' tags, the bands' tags, the crash markers and the graveyards' tags take their words from the deck. The
   grudge's kind word is "beat you" (the grudge is not named before run 11), a nemesis "beat you 3 times".
 
@@ -167,6 +173,71 @@ bank's chip slams...":
   garage trail keeps under the rider's shoulder line (ribbons stop at the hat), and the flow's flame no higher than a
   hand over the scarf's knot.
 
-## 6. Still to do
+## 6. The bars, before and after (`r10-play-bars.mjs`)
+
+Before: the play lane's raw from round 10's base (`shots/r10/hud/bars/before.json`). After: this branch on its dev
+server, `r10-play.js` through `scripts/playtest/r10-hud-play.sh` (first rides, runs 1 and 2 of a fresh save, 35 s each, at
+907x510, 800x450 touch and the 390x844 phone; a mid-50 stage on the desk), raw in the main checkout's
+`shots/r10/hud/play/raw/`, figures in `shots/r10/hud/bars/after.json`. The before rides ran longer (the play lane's own
+lengths), so the counts of moments differ; the shares and the "at once" figures compare.
+
+**Always on** (on screen in 80% or more of a ride's samples after its first 2.5 s; bar: at most four, place and time first):
+
+| Ride | Before | After |
+| --- | --- | --- |
+| 800x450 touch, run 1 | 9: score, clock, distance, stage, lantern, pause, combo row, combo bar, "at stake"; the score leads (39.2 px) | 3: place, clock, pause; the place leads (40.6 px) |
+| 800x450 touch, run 2 | 6: score, clock, distance, stage, lantern, pause | 3: place, clock, pause |
+| 907x510, run 1 | 9 (as 800x450) | 3: place, clock, pause |
+| 907x510, run 2 | 6 | 3 |
+| 390x844 phone, run 1 | 8 | 3 |
+| 390x844 phone, run 2 | 6 | 3 |
+| mid-50 (before 907 and 800; after the desk) | 8: score, clock, distance, stage, lantern, pause, place, rival | 4: place (47.9 px), clock (25.6 px), lantern, pause |
+
+On run 2 the lantern arrives the moment it is first lit, so in a 35 s ride it is on screen for less than 80% of it.
+
+**At once and how long** (every unit in each 200 ms sample):
+
+- Everything on screen at the busiest moment: 13 to 15 before, 8 or 9 after.
+- The card slot: one card at a time before and after (it already was); what left is everything else that acted as a
+  card (the landing stamp beside the rider, the cash-in's flying figure, the mood chip, the drift and slipstream pills).
+  The "cards at once" figure (the slot, the callout line, the reveal and the lessons together) is still 2 to 4: the
+  lessons are most of it (up to 3 at once on the 800x450 first ride; the first lane's).
+- The callout line: one line; the second "line at once" the sampler counts is always the leaving line in its 220 ms
+  fade under the one coming in (read from the raw: every such sample has one `is-gone`).
+- One-shot lines over 2 s: none on run 1 (the longest 1.4 to 1.8 s); on run 2 one in 34 (907x510, 2.0 s) and one in 19
+  (phone, 2.4 s), both a repeated "Good landing" folded into its line. Fixed after (`0fcf17f`: a folded line still
+  leaves by 1.8 s, a late repeat goes up on its own); not yet re-measured by a ride.
+- Over 2 s by their rule, not one-shot: the race pill while a rider is within 10 m (up to 10.8 s), the combo while it
+  runs (up to 14.8 s on a first ride), a set piece's chip while its piece runs (6.8 s), the race line while a race runs,
+  and the lessons (the first lane's; up to 18 s on the phone).
+- No console errors in any of the four jobs.
+
+**Type and targets:** the HUD has no type under 12 px and no control under 44 px at any of these sizes. The play bars'
+"type under 12 px" (11 px) are on the title, the home title and the Daily room ("Space", "1-day flame", "Day 1"...); the
+targets under 44 px are the garage's tabs and the settings' segmented buttons (36 px tall). None is the HUD's.
+
+## 7. Cheaper DOM: the page's work at Low 6x
+
+`scripts/playtest/r10-hud-lowdom.sh`: `frametrace` on Pinecrest (m 0) at Low with the CPU throttled 6x, the round's base
+release (port 4951) and this branch's release (4952) interleaved, three passes each; then `systime.js` once on each.
+Raw in the main checkout's `shots/r10/hud/lowdom/`. Milliseconds of main-thread work per second of play:
+
+| | Base: passes 1, 2, 3 (mean) | This branch: passes 1, 2, 3 (mean) | Change |
+| --- | --- | --- | --- |
+| The frame's lifecycle (UpdateLifecycle) | 188.5, 190.7, 171.4 (183.5) | 132.4, 153.2, 150.7 (145.4) | -21% |
+| Style and layout | 90.1, 90.7, 75.1 (85.3) | 59.1, 71.2, 69.5 (66.6) | -22% |
+| of which style (UpdateLayoutTree) | 52.3, 57.7, 43.2 (51.1) | 32.4, 44.2, 41.2 (39.3) | -23% |
+| of which layout | 27.0, 22.3, 22.0 (23.8) | 18.7, 17.6, 18.4 (18.2) | -23% |
+| Paint | 54.2, 53.7, 51.7 (53.2) | 37.0, 43.1, 44.6 (41.6) | -22% |
+| Frames a second | 23.6, 29.8, 24.7 (26.0) | 28.1, 29.7, 28.6 (28.8) | +11% |
+
+`systime.js` (one pass each, ms a frame): the HUD's script 0.60 before and 0.69 after, the labels 0.94 and 0.81, the
+whole frame 22.48 and 24.01 (that pass ran about 7% slower overall, so the HUD's share is 2.7% and 2.9%: no saving
+claimed for the script; the saving is in the page's style, layout and paint, where fewer and steadier units write less).
+How: the time is the one figure that changes every frame (on Low the canvas draws it, as before); the place, the pill's
+gap and the line to the finish write only on change, on the shared 48 ms beat; the combo's clock and the race line's bar
+are transforms; nothing else is on screen to restyle.
+
+## 8. Still to do
 
 (Being filled in.)
