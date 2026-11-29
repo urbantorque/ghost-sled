@@ -1,6 +1,6 @@
 # Round 10, the hud lane (milestone 3's D2 and D3 in the run)
 
-Status: in progress. This file grows as the work lands; other lanes may read it at any time.
+Status: done for this lane (wave A). What is still short is section 10.
 
 The job (`notes/r10-briefs/hud.md`): the HUD a racer reads at a glance, and one card system with at most one card at a
 time. The design is the sketch lane's (`notes/r10-sketch.md` 3 and 6, `prototypes/r10/hud/`, `prototypes/r10/cards/`)
@@ -359,4 +359,10 @@ sheet only the sheet counts); their tests are in the suite and hold.
 - **The HUD's script time a frame** is not lower (0.60 ms before, 0.69 after, one pass each in a pass 7% slower overall);
   the saving is the page's style, layout and paint (about a fifth).
 - **Not re-measured after their fix:** the hush (now the combo only, `890e0dc`) and "behind you" (`6be45fd`) have not had a
-  blind pair of their own.
+  blind pair of their own, and the fold cap (`0fcf17f`) no ride of the play bars. A last batch (the desk's and the
+  phone's run-50 rides with the sketch lane's carve at 38 s, for a view pair of the lens in a carve, and the phone's
+  first rides for the bars) waited 40 minutes for the browser slot behind other lanes' batches and was called off; it is
+  one command: `bash scripts/playtest/r10-hud-session.sh frames desk look4 mid50 :: frames phone look4 mid50 :: play phone
+  play2 first="{ part: 'first', runs: 2, ride: 35 }"`.
+- **The lens in a carve** is measured by script (section 1's table, `tests/viewahead.test.ts`), not judged blind: the
+  view pairs are on the straight or nearly.
