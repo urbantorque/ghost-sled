@@ -403,7 +403,9 @@ export class Title {
     const out = h('div', 'gs9-how');
     if (named.bestTime) out.append(h('span', 'gs9-how-best', tt('title.how.best'), NBSP, h('span', 'gs9-num', clock(named.bestTime))));
     const name = named.name;
-    if (m.hour) {
+    // (Round 10, W3: the hour and the mirror show once each is named, runs 16 and 17, reached.ts.)
+    const r = reachIn(m);
+    if (m.hour && r.hours) {
       const hr = m.hour;
       const seg = h('div', 'gs9-seg');
       seg.setAttribute('role', 'group');
@@ -426,7 +428,7 @@ export class Title {
     // third pill beside them it read as a third hour. Round 9, the polish lane. (A mirror not yet open says nothing here,
     // the five's and the new mountains' alike: a new one's way in, its three home riders, is said on its board under
     // them. Round 9, the feelui lane, DECISIONS 404: on the title it cost five words a new mountain's title did not have.)
-    if (m.mirror) {
+    if (m.mirror && r.mirror) {
       const on = m.mirror.on;
       const b = b9(this.ctx, 'quiet', [tt('title.how.mirrored'), h('span', 'gs9-switch')], { fk: 'mirror', aria: tt('title.how.rideMirrored', { name }), cls: 'gs9-mirror', onClick: () => this.hd.onMirror?.(!on) });
       b.setAttribute('role', 'switch');
