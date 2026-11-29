@@ -327,9 +327,15 @@ const LEAD_MAX = 0.28;
 const TUMBLE_OUT = 1.3;
 const TUMBLE_UP = 0.8;
 const TUMBLE_NDC = -0.08;
-/** A wall ride's lean of the horizon (radians) and the lens's step in off the bank (metres). */
+/** A wall ride's lean of the horizon (radians). */
 const WALL_ROLL = 0.03;
-const WALL_IN = 0.5;
+/**
+ * Round 10 (the hud lane): the chase lens holds the horizontal distance it keeps on a straight through a carve or a
+ * wall ride, never nearer than this share of it. The eased follow cuts the chord of a carve's arc, and stepped in by
+ * up to 7% (the rider grew and the road ahead went behind its hat). The straight's distance is followed at HOLD_RATE.
+ */
+const HOLD_SHARE = 0.995;
+const HOLD_RATE = 2.5;
 /** The finish: seconds of render time the lens takes swinging round to the rider's front, the angle it
  *  stops short of head-on (a three-quarter view), and where it comes to rest. */
 const FINISH_SWING_S = 2.5;
@@ -567,6 +573,8 @@ export class ChaseCamera {
   private leadYaw = 0;
   private tumbleK = 0;
   private wallK = 0;
+  /** The chase lens's horizontal distance on the last straight (HOLD_SHARE), 0 until it has one. */
+  private holdD = 0;
   /** The finish shot: render seconds into it, the swing's start (azimuth, radius, height), which way it
    *  goes round, and the eased weight of the room it makes for the results card. */
   private finT = 0;
@@ -1305,6 +1313,30 @@ export class ChaseCamera {
     }
   }
 
+  /**
+   * Round 10 (the hud lane): through a carve or a wall ride the chase lens keeps the horizontal distance it holds on a
+   * straight (HOLD_SHARE of it at least), pushed back out along its own line to the rider, so the rider stays its size
+   * and the course shows over its hat. On a straight, and whenever a shot of its own moves the lens (a flight's vista,
+   * a hero frame, a tumble, a set piece's framing), it only learns the distance.
+   */
+  private holdDistance(t: CamTarget, dt: number): void {
+    const hx = this.pos.x - t.pos.x;
+    const hz = this.pos.z - t.pos.z;
+    const d = Math.hypot(hx, hz);
+    if (!(d > 0.01)) return;
+    const shot = this.heroK > 0.01 || this.vistaK > 0.01 || this.tumbleK > 0.01 || this.mqK > 0.01 || t.airborne;
+    const turning = Math.abs(t.steer) >= 0.25 || Math.abs(this.wallK) > 0.05 || t.drifting === true;
+    if (this.holdD <= 0 || shot || !turning) {
+      this.holdD += (d - this.holdD) * (this.holdD <= 0 ? 1 : 1 - Math.exp(-dt * HOLD_RATE));
+      return;
+    }
+    const min = this.holdD * HOLD_SHARE;
+    if (d >= min) return;
+    const k = min / d;
+    this.pos.x = t.pos.x + hx * k;
+    this.pos.z = t.pos.z + hz * k;
+  }
+
   /** The slope's eased fall along the lens's line: how much higher the snow stands at the lens than
    *  under the rider, per metre. Eased, so a mogul or a kicker's lip never bobs the lens. */
   private stepFall(t: CamTarget, dt: number): void {
@@ -1527,6 +1559,7 @@ export class ChaseCamera {
   snap(t: CamTarget): void {
     this.initialized = false;
     this.lastSpeed = NaN;
+    this.holdD = 0;
     // (The title reel's cut: the lens faces the hero's way at once, where the eased travel direction would swing it
     // round from the end of the shot over a second. Round 9, the feelui lane.)
     if (this.mode === 'orbit') this.dirS.copy(t.dir);
@@ -1651,16 +1684,15 @@ export class ChaseCamera {
       this.chaseK += (chaseT - this.chaseK) * (1 - Math.exp(-dt * 1.5));
       // A long flight opens out into the vista (out, up and a little aside, so the jump reads as big
       // and the valley opens under the rider), and a section coming into reach lifts the lens to
-      // frame it. A hard carve at speed drops the lens a little toward the snow (with the dutch roll
-      // below, the carve reads as low and fast).
-      const carveLow = this.airK < 0.5 ? Math.min(1, Math.abs(t.steer)) * fast * 0.14 * (1 - intro) : 0;
+      // frame it. (Round 10: a hard carve no longer drops the lens toward the snow. Lower, the rider
+      // grew and its hat covered the road ahead; the dutch roll below still says the carve.)
       const tumble = this.tumbleK;
       const back = chaseBack(t.speed) + intro * 1.1 + this.airK * 0.7 + this.chaseK * 0.6 + vista * VISTA_OUT + rise * RISE_OUT + reveal * REVEAL_OUT + tumble * TUMBLE_OUT + this.mqBack() + wideM * WIDE_OUT - trackM * TRACK_CLOSE + pl.back * pk;
       // Height is read against the slope, not the sled: the lens stands behind the rider, up the fall
       // line, where the snow is that much higher. From about 28 m/s all of that is made up.
       this.stepFall(t, dt);
       const clear = this.fallS * (back + t.speed / FOLLOW_RATE) * smooth01((t.speed - CLEAR_FROM) / (CLEAR_FULL - CLEAR_FROM));
-      const up = chaseUp(t.speed) + clear + this.airK * 0.05 + intro * 1.0 + this.chaseK * 0.3 + vista * VISTA_UP + rise * RISE_UP + Math.abs(open) * OPEN_UP + reveal * REVEAL_UP + tumble * TUMBLE_UP - carveLow + this.mqUp() + wideM * WIDE_UP - trackM * TRACK_DOWN * (this.mqKind === 'low' ? 1 - 0.6 * this.mqK : 1) + pl.up * pk;
+      const up = chaseUp(t.speed) + clear + this.airK * 0.05 + intro * 1.0 + this.chaseK * 0.3 + vista * VISTA_UP + rise * RISE_UP + Math.abs(open) * OPEN_UP + reveal * REVEAL_UP + tumble * TUMBLE_UP + this.mqUp() + wideM * WIDE_UP - trackM * TRACK_DOWN * (this.mqKind === 'low' ? 1 - 0.6 * this.mqK : 1) + pl.up * pk;
       // (The hero frame pushes in from wherever all of that left the lens.)
       desired.copy(t.pos).addScaledVector(this.dirS, -MathUtils.lerp(back, HERO_BACK, heroM));
       desired.y += MathUtils.lerp(up, HERO_UP, heroM);
@@ -1689,8 +1721,7 @@ export class ChaseCamera {
       this.slipX += (slipT - this.slipX) * (1 - Math.exp(-dt * 2));
       desired.x += -this.dirS.z * this.slipX;
       desired.z += this.dirS.x * this.slipX;
-      // A wall ride steps the lens in off the bank, so the rider stands out against the snow behind it.
-      desired.x -= this.wallK * WALL_IN;
+      // (Round 10: a wall ride no longer steps the lens off the bank: the horizon leans with it, the frame holds.)
       lookAt.copy(t.pos).addScaledVector(this.dirS, 6.5 + spK * 9);
       lookAt.y += 0.25;
     } else if (this.mode === 'crash') {
@@ -1774,6 +1805,7 @@ export class ChaseCamera {
     // The chase height follows faster than the trail: dropping out of a jump, the rider would
     // otherwise leave the lens high above it, staring down onto the landing.
     if (this.mode === 'chase') this.pos.y = y0 + (desired.y - y0) * (1 - Math.exp(-fdt * 16));
+    if (this.mode === 'chase') this.holdDistance(t, fdt);
     // Never dip below the snow just behind the sled (the title orbit keeps its own ground clearance).
     // (The hero shot keeps its own clearance: on a phone it lies low on the snow downhill of the wreck,
     // and held 0.8 m over the wreck it looked down onto blank snow.)
