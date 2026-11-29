@@ -4,6 +4,7 @@
 # part), cold first visits interleaved, base against this lane (cold.sh), and switches the same way.
 #   bash scripts/playtest/smooth/sitting2.sh <abs out dir> "<parts>"
 # Parts: lab (shots/r10/smooth2/lab) progs:<name>=<url> ride:<rounds> switch:<rounds> warmride:<rounds> phone:<rounds>
+# warn (warn-probe.js on this lane's build: tier changes and runs, the console's warnings)
 OUT="$1"; PARTS="$2"
 HERE="$(cd "$(dirname "$0")" && pwd)"
 ROOT="$(cd "$HERE/../../.." && pwd)"
@@ -19,6 +20,7 @@ for part in $PARTS; do
     ride) bash "$HERE/cold.sh" "$OUT/cold" "$arg" "$B" ride "ride: 'asap', seconds: 10" ;;
     warmride) bash "$HERE/cold.sh" "$OUT/cold" "$arg" "$B" warmride "ride: 'asap', seconds: 10" warm ;;
     phone) bash "$HERE/cold.sh" "$OUT/cold" "$arg" "$B" phone "ride: 'asap', seconds: 10" "" phone ;;
+    warn) bash "$HERE/run1.sh" warn .playwright/cli-headless.config.json scripts/playtest/smooth/warn-probe.js "window.__warnCfg = { base: 'http://127.0.0.1:4910/', defer: false }|$OUT/warn-mine.json" ;;
     switch) bash "$HERE/cold.sh" "$OUT/cold" "$arg" "$B" switch "to: ['gablefall','oldrun'], save: '$FX', from: 'pinecrest'" ;;
   esac
 done

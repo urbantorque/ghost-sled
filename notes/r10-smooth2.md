@@ -122,3 +122,23 @@ those whose text differs only in three's defines. Three of the groups are compil
   the chunks' are one), one of each sky program, and no toon program without its normal. What groups remain differ in
   what they draw (instancing, a side, a define of the material's own), or are the portrait studio's and the
   reconstruction's own lights (`shots/r10/smooth2/sit2/progs/`).
+
+## 5. The bars, cold (release builds side by side, `cold.sh`, a fresh browser each visit)
+
+Indicative: the laptop at 90% CPU or more for most of it (four lanes and other projects), on mains by then.
+
+### First sitting (`shots/r10/smooth2/sit2/cold/`): this lane at 9b-ish (the dedupe and the noises, not the order)
+
+| | base (98c3b52) | this lane |
+|---|---|---|
+| Ride rides (a click the moment Ride is in the page; the run's first frame), s from navigation | 20.5, 28.4, 29.5 | 10.8, 12.7, 12.3 |
+| the title's picture in (the canvas faded in) | 20.6, 28.6, 29.7 | 11.1, 13.0, 12.6 |
+| frames over 100 ms to the run's 10th second | 6, 7, 8 | 8, 6, 6 |
+| a switch's veil, Gablefall / the Old Run, s | 15.8 / 15.4, 10.0 / 9.4 | 13.3 / 11.3, 6.8 / 9.8 |
+| console | clean | clean |
+
+- Every one of this lane's frames over 100 ms came on the boot (the first frame, 1.3 to 1.7 s, and two or three of
+  150 to 780 ms while it compiled behind the title) or in the run's first second (100 to 350 ms, with waits of 30 to
+  70 ms on three's first use of programs, `getProgramInfoLog`). The base had the same.
+- One switch on this lane (the first round's) waited 1.1 s on a program's log after its veil had gone (29.3 s); the
+  next sitting names the programs and their times.

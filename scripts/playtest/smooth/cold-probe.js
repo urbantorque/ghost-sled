@@ -26,13 +26,21 @@ async (page) => {
     await page.unroute('**/__cold-save.json');
   }
   await page.addInitScript(() => {
-    const C = (window.__C = { d: [], marks: {}, links: 0, waits: [], share: [] });
+    const C = (window.__C = { d: [], marks: {}, links: 0, waits: [], share: [], big: [] });
+    const pend = [];
     const P = window.WebGL2RenderingContext && WebGL2RenderingContext.prototype;
     if (P) {
       const lp = P.linkProgram;
       P.linkProgram = function (...a) {
         C.links++;
-        return lp.apply(this, a);
+        // (A big program's link, timed to its completion in the frame loop: the longest chain of a cold load, named.)
+        let fsLen = 0;
+        try {
+          for (const sh of this.getAttachedShaders(a[0]) || []) if (this.getShaderParameter(sh, 0x8b4f) === 0x8b30) fsLen = this.getShaderSource(sh).length;
+        } catch {}
+        const out = lp.apply(this, a);
+        if (fsLen > 20000) pend.push({ gl: this, p: a[0], fsLen, t0: performance.now() });
+        return out;
       };
       // (Any ask of the driver that waited: a compile the page did wait on after all.)
       for (const name of ['getProgramParameter', 'getProgramInfoLog', 'getShaderInfoLog', 'getShaderParameter']) {
@@ -53,6 +61,17 @@ async (page) => {
     let last = performance.now();
     let booted = false;
     const f = (t) => {
+      for (let i = pend.length - 1; i >= 0; i--) {
+        const e = pend[i];
+        let ok = true;
+        try {
+          ok = e.gl.getProgramParameter(e.p, 0x91b1);
+        } catch {}
+        if (ok) {
+          C.big.push([+(e.t0 / 1000).toFixed(2), +((performance.now() - e.t0) / 1000).toFixed(2), e.fsLen]);
+          pend.splice(i, 1);
+        }
+      }
       const a = window.__gs;
       const ph = a ? a.phase : 'boot';
       const w = a && a.world;
@@ -115,7 +134,7 @@ async (page) => {
     const C = window.__C;
     const ff = performance.getEntriesByName('gs-first-frame')[0];
     const a = window.__gs;
-    return { marks: { firstFrame: ff ? +(ff.startTime / 1000).toFixed(3) : null, ...C.marks }, long: C.d, waits: C.waits, share: C.share, shareBack: C.share.filter((x, i) => i > 0 && x[1] < C.share[i - 1][1]).length, links: C.links, programs: a && a.world ? (a.world.renderer.info.programs || []).length : null, tier: a && a.tiers ? a.tiers.tier : null, phase: a && a.phase, mountain: a && a.mountain && a.mountain.id };
+    return { marks: { firstFrame: ff ? +(ff.startTime / 1000).toFixed(3) : null, ...C.marks }, long: C.d, waits: C.waits, big: C.big.sort((x, y) => x[0] - y[0]), share: C.share, shareBack: C.share.filter((x, i) => i > 0 && x[1] < C.share[i - 1][1]).length, links: C.links, programs: a && a.world ? (a.world.renderer.info.programs || []).length : null, tier: a && a.tiers ? a.tiers.tier : null, phase: a && a.phase, mountain: a && a.mountain && a.mountain.id };
   });
   const over100 = (to) => r.long.filter((x) => x[0] <= to).length;
   const runEnd = r.marks.run !== undefined ? r.marks.run + c.seconds : null;

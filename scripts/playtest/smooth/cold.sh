@@ -28,6 +28,8 @@ for i in $(seq 1 "$N"); do
   [ $((i % 2)) = 0 ] && list=$(echo $BUILDS | tr ' ' '\n' | tac | tr '\n' ' ')
   for b in $list; do
     name=${b%%=*}; url=${b#*=}
+    # (The machine's load just before each visit: the lanes share it, and a cold compile is CPU.)
+    load=$(powershell -NoProfile -Command "(Get-CimInstance Win32_Processor | Measure-Object -Property LoadPercentage -Average).Average" 2>/dev/null | tr -dc '0-9')
     playwright-cli -s=$S open --config="$CONF" >/dev/null 2>&1
     playwright-cli -s=$S goto about:blank >/dev/null 2>&1
     if [ "$WARM" = warm ]; then
@@ -38,7 +40,7 @@ for i in $(seq 1 "$N"); do
     playwright-cli -s=$S eval "window.__coldCfg = { base: '$url', $CFG }" >/dev/null 2>&1
     (cd "$ROOT" && timeout 600 playwright-cli -s=$S --raw run-code --filename=scripts/playtest/smooth/cold-probe.js) > "$OUT/$name-$LABEL-$i.json" 2>&1
     playwright-cli -s=$S close >/dev/null 2>&1
-    echo "$(date +%H:%M:%S) $name $LABEL $i $(node -e "try{const r=JSON.parse(require('fs').readFileSync(process.argv[1],'utf8'));console.log(JSON.stringify({m:r.marks,v:r.veils&&r.veils.map(v=>v.to+' '+v.veil),o:r.over100ToRun10,e:r.errors.length}))}catch(e){console.log('unread')}" "$OUT/$name-$LABEL-$i.json")"
+    echo "$(date +%H:%M:%S) $name $LABEL $i load $load% $(node "$HERE/cold-sum.cjs" "$OUT/$name-$LABEL-$i.json")"
   done
 done
 bash "$SLOT" give $LANE >/dev/null
