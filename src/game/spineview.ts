@@ -14,6 +14,7 @@ import type { Contract } from './spinesave';
 import { prevDay } from './settle';
 import { reachOf } from './reached';
 import { tt } from '../ui/deck/title';
+import { tb } from '../ui/deck/books';
 
 // The spine's models for the screens (round 8): the results' part (the bar filling, what opened, the stickers, the
 // flame, the contracts, the league, the one button), the title's (the bar, the flame and its calendar, contracts,
@@ -175,10 +176,10 @@ export function albumModel(d: SaveData): AlbumModel {
     return { id, name, got: stickers.filter((s) => s.got).length, of: stickers.length, stickers };
   };
   const sections = MOUNTAINS.map((m) => section(m.id, m.name, all.filter((s) => s.mountain === m.id)));
-  sections.push(section('tricks', 'Tricks', all.filter((s) => s.group === 'trick')));
-  sections.push(section('twelve', 'The Twelve', all.filter((s) => s.group === 'duel')));
-  sections.push(section('charms', 'Charms', all.filter((s) => s.group === 'charm' || s.group === 'synergy')));
-  sections.push(section('night', 'The Long Night', all.filter((s) => s.group === 'night')));
+  sections.push(section('tricks', tb('books.page.tricks'), all.filter((s) => s.group === 'trick')));
+  sections.push(section('twelve', tb('books.page.twelve'), all.filter((s) => s.group === 'duel')));
+  sections.push(section('charms', tb('books.page.charms'), all.filter((s) => s.group === 'charm' || s.group === 'synergy')));
+  sections.push(section('night', tb('books.page.night'), all.filter((s) => s.group === 'night')));
   const c = albumCompletion(d.album);
   // (Round 10, W3: a sticker still to find says where only once its system is named.)
   return { got: c.got, of: c.of, sections, reach: reachOf(d) };

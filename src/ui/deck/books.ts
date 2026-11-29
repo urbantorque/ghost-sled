@@ -105,6 +105,10 @@ export const BOOKS = {
   'books.album.toFind': 'Still to Find',
   'books.album.later': 'Keep riding to find this one.',
   'books.album.back': 'Back',
+  'books.page.tricks': 'Tricks',
+  'books.page.twelve': 'The Twelve',
+  'books.page.charms': 'Charms',
+  'books.page.night': 'The Long Night',
   // (Each sticker's name and where to find it, game/album.ts albumCatalogue.)
   'books.sticker.variant': '{name}, {v} of {of}',
   'books.hint.variant': '{line}. Each version comes on a different run',
