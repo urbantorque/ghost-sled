@@ -58,12 +58,13 @@ for (const form of ORDER) {
       rows.push({ screen: name, job: j.file, words: a.words, bottomGap: a.bottomGap, n, ...f });
     }
   }
-  const keys = js.flatMap((j) => (j.keys || []).filter((k) => k.key === 'Backspace'));
-  const keyFails = keys.filter((k) => k.closed === false && !['pause', 'run'].includes(k.surface));
+  // (Backspace on the pause card and in a run does nothing by design: P and the pause button do those.)
+  const keys = js.flatMap((j) => (j.keys || []).filter((k) => k.key === 'Backspace' && !['pause', 'run'].includes(k.surface)));
+  const keyFails = keys.filter((k) => k.closed === false);
   const errors = js.reduce((s, j) => s + (j.errors || []).length, 0);
   out.forms[form] = { rows, keys, keyFails, errors };
   const faulty = rows.filter((r) => r.n);
-  say(`\n## ${form}${touch ? ' (touch)' : ''}: ${rows.length} screens, ${faulty.length} with faults; Backspace closed ${keys.length - keyFails.length} of ${keys.filter((k) => !['pause', 'run'].includes(k.surface)).length} surfaces; console errors ${errors}`);
+  say(`\n## ${form}${touch ? ' (touch)' : ''}: ${rows.length} screens, ${faulty.length} with faults; Backspace closed ${keys.length - keyFails.length} of ${keys.length} surfaces; console errors ${errors}`);
   if (keyFails.length) say(`Backspace did not close: ${keyFails.map((k) => `${k.surface} (${k.before})`).join(', ')}`);
   say('');
   say('| Screen | Cut | Overlap | Out of its box | Under 12 px | Under 44 px (touch) | Controls crossing | At the edge (touch) | Bottom gap |');

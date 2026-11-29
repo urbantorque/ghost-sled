@@ -80,6 +80,19 @@ async (page) => {
       const a = Math.max(0, x1 - x0) * Math.max(0, y1 - y0);
       return r.width * r.height > 0 ? a / (r.width * r.height) : 0;
     };
+    // (This lane: the part of a box left in sight inside every clipping ancestor and the viewport, a scroller's fold
+    // included, so a tile under a strip's fold is not taken for one laid over the words below the strip.)
+    const seen = (el, r) => {
+      let x0 = r.left, y0 = r.top, x1 = r.right, y1 = r.bottom;
+      for (let e = el.parentElement; e && e !== document.body; e = e.parentElement) {
+        const cs = getComputedStyle(e);
+        if (cs.overflowX === 'visible' && cs.overflowY === 'visible') continue;
+        const b = e.getBoundingClientRect();
+        if (cs.overflowX !== 'visible') { x0 = Math.max(x0, b.left); x1 = Math.min(x1, b.right); }
+        if (cs.overflowY !== 'visible') { y0 = Math.max(y0, b.top); y1 = Math.min(y1, b.bottom); }
+      }
+      return { left: Math.max(x0, 0), top: Math.max(y0, 0), right: Math.min(x1, vw), bottom: Math.min(y1, vh) };
+    };
     // (This lane: the box a run of words is drawn in, the nearest ancestor drawn as one: a control, a filled or ringed
     // pill, a card. Words whose line box runs past it have left their box.)
     const alphaOf = (col) => {
@@ -145,13 +158,30 @@ async (page) => {
       }
     const controls = [];
     const ctlEls = [];
+    const ctlSpills = [];
     for (const el of scope.querySelectorAll('button, [role=button], [role=tab], [role=switch], a[href], input, select')) {
       if (!shown(el)) continue;
       const r = el.getBoundingClientRect();
       if (!inView(r) || kept(el, r) < 0.34) continue;
       const vis = (el.innerText || '').replace(/\s+/g, ' ').trim();
       const name = (el.getAttribute('aria-label') || vis || el.getAttribute('title') || el.value || '').replace(/\s+/g, ' ').trim().slice(0, 60);
-      ctlEls.push([el, r]);
+      ctlEls.push([el, seen(el, r)]);
+      // (This lane: what a control holds is wider or taller than the control, its words or its glyph out of the pill.)
+      // (A control that clips its own overflow, Ride with its passing light, is left to the cut check.)
+      // (A centred row of a glyph and words overflows on both sides, and scrollWidth counts only the right: each child in
+      // the flow is held to the control's box too.)
+      // (Up and down, a line box set at line-height 1 reaches a few pixels past its glyphs: 4 px of that is not counted.)
+      let over = Math.max(el.scrollWidth - el.clientWidth, el.scrollHeight - el.clientHeight - 4);
+      for (const k of el.querySelectorAll(':scope > *, :scope > * > *')) {
+        const kcs = getComputedStyle(k);
+        if (kcs.position === 'absolute' || kcs.position === 'fixed' || kcs.display === 'none') continue;
+        const kr = k.getBoundingClientRect();
+        if (kr.width < 1 || kr.height < 1) continue;
+        over = Math.max(over, r.left - kr.left, kr.right - r.right);
+      }
+      over = Math.round(over);
+      const ccs = getComputedStyle(el);
+      if (over > 1 && el.clientWidth > 0 && ccs.display !== 'contents' && ccs.overflowX === 'visible' && ccs.overflowY === 'visible') ctlSpills.push([name.slice(0, 40) || el.dataset.fk || '', String(el.className).split(' ')[0].slice(0, 24), over]);
       controls.push({ name, fk: el.dataset.fk || '', primary: el.classList.contains('gs-btn-primary') || el.classList.contains('gs9-b-primary') || /primary/.test(el.className), x: Math.round(r.left), y: Math.round(r.top), w: Math.round(r.width), h: Math.round(r.height), inView: r.bottom <= vh + 1 && r.top >= -1 && r.left >= -1 && r.right <= vw + 1, kept: Math.round(kept(el, r) * 100) / 100, gaps: [Math.round(r.left), Math.round(r.top), Math.round(vw - r.right), Math.round(vh - r.bottom)] });
     }
     // (This lane: two controls whose boxes cross, neither inside the other.)
@@ -207,7 +237,7 @@ async (page) => {
       small: texts.filter((x) => x.px < 12).map((x) => [x.t.slice(0, 40), x.px]),
       fold: texts.filter((x) => x.fold).map((x) => x.t.slice(0, 40)),
       cut: texts.filter((x) => x.cut).map((x) => [x.t.slice(0, 50), x.x, x.y, x.w, x.h]),
-      spills: texts.filter((x) => x.spill).map((x) => [x.t.slice(0, 40), ...x.spill]),
+      spills: [...texts.filter((x) => x.spill).map((x) => [x.t.slice(0, 40), ...x.spill]), ...ctlSpills],
       overlaps,
       controls,
       ctlOverlaps,
@@ -235,8 +265,8 @@ async (page) => {
     if (top) {
       const hd = top.querySelector('h1, h2, h3');
       // (Its own close key too: an album page and the album's contents share a heading.)
-      const x = top.querySelector('[data-fk^="close-"]');
-      return 'sheet:' + (hd ? hd.textContent.replace(/\s+/g, ' ').trim().slice(0, 30) : String(top.className).split(' ')[0]) + (x ? ':' + x.getAttribute('data-fk') : '');
+      const xs = Array.from(top.querySelectorAll('[data-fk^="close-"]')).filter((e) => e.checkVisibility()).map((e) => e.getAttribute('data-fk'));
+      return 'sheet:' + (hd ? hd.textContent.replace(/\s+/g, ' ').trim().slice(0, 30) : String(top.className).split(' ')[0]) + (xs.length ? ':' + xs.join(',') : '');
     }
     if (gs.paused) return 'paused';
     if (ui.results && ui.results.layer.open) return 'results';
@@ -484,6 +514,55 @@ async (page) => {
         window.__gs.platform.blocked = true;
       });
       await audit('results-adblock');
+    }
+  }
+
+  if (c.part === 'quick') {
+    // A quick look while fixing: the screens named in `screens` (title, garage, settings, hud, photo, results), one each.
+    const want = new Set(c.screens || ['title']);
+    await warm(`?debug&save=${c.stage}&tier=${c.tier}&platform=mock${c.q}`);
+    await page.waitForTimeout(2500);
+    if (want.has('title')) await audit('q-title');
+    if (want.has('garage') && (await fk('door-garage'))) {
+      await page.waitForTimeout(3500);
+      await audit('q-garage');
+      await closeAll();
+      await page.waitForTimeout(1800);
+    }
+    if (want.has('settings') && (await fk('door-settings'))) {
+      await page.waitForTimeout(1200);
+      await audit('q-settings');
+      await closeAll();
+      await page.waitForTimeout(900);
+    }
+    if (want.has('hud') || want.has('photo') || want.has('pause') || want.has('results')) {
+      await fk('ride');
+      await phase('run', 60000);
+      await page.waitForTimeout(5000);
+      if (want.has('hud')) await audit('q-hud');
+      if (want.has('photo') || want.has('pause')) {
+        if (c.touch) await pressEl('.gs-pausebtn');
+        else await page.keyboard.press('KeyP');
+        await page.waitForTimeout(1000);
+        if (want.has('pause')) await audit('q-pause');
+        if (want.has('photo') && (await fk('p-photo'))) {
+          await page.waitForTimeout(1600);
+          await audit('q-photo');
+          await page.keyboard.press('Backspace');
+          await page.waitForTimeout(900);
+        }
+        if (!(await fk('resume'))) await page.keyboard.press('KeyP');
+        await page.waitForTimeout(600);
+      }
+      if (want.has('results')) {
+        await toResults(() => {
+          const gs = window.__gs;
+          gs.platform.ads = 'on';
+          const d = gs.save.data;
+          if (!(d.lifetimeGifts > d.gifts)) d.lifetimeGifts = d.gifts + 1;
+        });
+        await audit('q-results');
+      }
     }
   }
 
