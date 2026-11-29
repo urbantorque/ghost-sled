@@ -55,7 +55,7 @@ describe("Ride's reason", () => {
   });
 
   it("names the rung above you, and never the picked chip's name a second time", () => {
-    expect(plain(titleRide(title({ nextRung: 'Next: valo_rides, 2:06.3, 0.1 s up' })).why)).toBe('valo_rides is 0.1 s faster'); // (Round 10, wave B: the ladder's rider is faster, not ahead in the race.)
+    expect(plain(titleRide(title({ nextRung: 'Next: valo_rides, 2:06.3, 0.1 s up' })).why)).toBe('valo_rides’s best: 0.1 s faster'); // (Round 10, wave B: the ladder's rider's best, not a rider in the race.)
     const w = titleRide(title());
     expect(w.why).not.toMatch(/Pinecrest/);
     // (Round 10, W2: each mountain's reason is the deck's plain line for it, its tagline only for one the deck lacks.)

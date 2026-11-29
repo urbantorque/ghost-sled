@@ -356,7 +356,9 @@ export const NAMES = {
   'charm.wisp.does': 'Your first hit each stage does no harm. Lights fill your lantern slower.',
   'charm.wisp.gist': 'a free hit',
   /** The take's callout, and one charm on the offers line. */
-  'charm.take': '{name}: {gist}',
+  // (Round 10, wave B: the take names the thing a charm is, so "a third charm each run" in Progress has something
+  // to point at; every reader at run 3 asked what a charm was.)
+  'charm.take': '{name} charm: {gist}',
   'charm.offer': '{name}: {gist}',
   /** Two charms held together that add a rule: its name and what it adds. */
   'synergy.ghostRider': 'Ghost Rider',

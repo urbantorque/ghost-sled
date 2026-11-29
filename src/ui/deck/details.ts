@@ -80,7 +80,8 @@ export const DETAILS = {
   'details.next.mountain': { one: 'Overtake 1 more ghost to open {mountain}.', other: 'Overtake {n} more ghosts to open {mountain}.' },
   'details.next.sled': 'The {sled} costs {price} gifts. {left} more to go.',
   'details.next.sledLeft': 'The {sled}: {left} gifts to go.',
-  'details.next.ready': 'The {sled} is ready in the garage.',
+  // (Round 10, wave B: "ready in the garage" read as given; three reader rounds asked.)
+  'details.next.ready': 'You can buy the {sled} now.',
   'details.next.open': 'Open the Garage',
   'details.next.openAria': 'Open the garage at the {sled}',
   // Missions.

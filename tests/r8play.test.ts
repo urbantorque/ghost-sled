@@ -244,8 +244,9 @@ describe('charm gates', () => {
   // (Round 10: the take says the charm's name and its gist, four words or so, as a callout line does: the names deck's
   // words, by key.)
   it('says what each charm does as it is taken, in a few words after its name', () => {
-    for (const c of CHARMS) expect(charmTakeLine(c.id)).toBe(`${charmName(c.key)}: ${charmGist(c.id)}`);
-    expect(charmTakeLine(CHARM.slip)).toBe('Slipstream Lantern: wakes fill it');
+    // (Round 10, wave B: the take names the thing a charm is; every reader at run 3 asked what a charm was.)
+    for (const c of CHARMS) expect(charmTakeLine(c.id)).toBe(`${charmName(c.key)} charm: ${charmGist(c.id)}`);
+    expect(charmTakeLine(CHARM.slip)).toBe('Slipstream Lantern charm: wakes fill it');
   });
 
   it('names the three offers left to right as the arches stand, an empty one left out', () => {

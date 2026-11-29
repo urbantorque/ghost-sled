@@ -59,8 +59,9 @@ export const TITLE = {
   'title.ride.grudgeWhy': '{name} is waiting',
   'title.ride.grudgeAria': 'Ride {where}. {name} is waiting here',
   // (Round 10, wave B: "faster", not "ahead": the rider above you on the ladder, not one in the race.)
-  'title.ride.rungWhy': '{name} is {gap} faster',
-  'title.ride.rungAria': 'Ride {where}. {name} is {gap} faster than you here',
+  // (Round 10, wave B: whose time it is, a best here; "Swift Kenji is 1.9 s faster" read as a rider in the race.)
+  'title.ride.rungWhy': '{name}’s best: {gap} faster',
+  'title.ride.rungAria': 'Ride {where}. {name}’s best here is {gap} faster than yours',
   // (Where it rides, in one phrase: the hour and the mirror said after the name.)
   'title.where.plain': '{name}',
   'title.where.hour': '{name} {phrase}',

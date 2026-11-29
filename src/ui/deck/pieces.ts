@@ -90,7 +90,7 @@ export const PIECES = {
   'chip.soar.step': 'On the wind',
   'chip.soar.miss': 'Too low',
   'chip.soar.won': 'You flew it',
-  'chip.soar.lost': 'Short of the edge',
+  'chip.soar.lost': 'Short of the cliff',
   'chip.stacks.step': 'Gap {n} of {of}',
   'chip.stacks.miss': 'Missed a gap',
   'chip.stacks.won': 'All {of} gaps',
