@@ -31,17 +31,18 @@ The bars (DECISIONS 413):
 
 ## The chunk table, before and after
 
-KiB minified (1,024 bytes); * is fetched before the title (the entry and its modulepreloads in index.html).
+KiB minified (1,024 bytes); * is fetched before the title (the entry and its modulepreloads in index.html). The load lane's
+figures are the branch's last build (`dist/r10-load-final`).
 
 | chunk | base | load lane | what |
 |---|---:|---:|---|
-| * index (the main chunk) | 3,090.6 | 2,233.7 | the game |
+| * index (the main chunk) | 3,090.6 | 2,235.0 | the game |
 | * three.core | 227.3 | 226.6 | three.js's core |
 | * course | 90.8 | 90.8 | the course (the sim's, shared with lazy chunks) |
 | * garage, roster, charms, chaos, motion, sledsounds | 33.0 | 33.0 | shared data |
 | * beats | | 0.7 | shared by the main chunk and the director's |
-| **before the title** | **3,441.6 (3.52 MB)** | **2,584.7 (2.65 MB)** | gzip 1,167.7 to 822.1 |
-| core | | 181.2 | the sound engine's heavy half |
+| **before the title** | **3,441.6 (3.52 MB)** | **2,585.9 (2.65 MB)** | gzip 1,167.7 to 822.4 |
+| core | | 182.2 | the sound engine's heavy half (and its samples' steps) |
 | director | | 42.9 | the run's beats |
 | legendworld, verbworld | | 41.2, 18.9 | the set pieces' legends and verbs (run only) |
 | lanternworld | | 37.8 | Lanternfall's world |
