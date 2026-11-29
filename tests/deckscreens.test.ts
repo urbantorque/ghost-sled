@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { type Deck, slotsOf } from '../src/ui/deck';
 import { BOOKS } from '../src/ui/deck/books';
+import { ROOMS } from '../src/ui/deck/rooms';
 import { TITLE } from '../src/ui/deck/title';
+import { TWELVE_DECK } from '../src/ui/deck/twelve';
 import { type Str, inventory } from '../scripts/playtest/r10-words';
 import { namesOf, sentences, slop, termsIn, words } from '../scripts/playtest/r10-plain';
 
@@ -10,14 +12,14 @@ import { namesOf, sentences, slop, termsIn, words } from '../scripts/playtest/r1
 // The terms an entry names are listed per screen, so a system named before its time shows up here and in the reader
 // (game/reached.ts gates which entry a screen picks).
 
-const DECKS: Record<string, Deck> = { title: TITLE, books: BOOKS };
+const DECKS: Record<string, Deck> = { title: TITLE, rooms: ROOMS, books: BOOKS, twelve: TWELVE_DECK };
 
 /** Every form of every entry, with its id. */
 const forms = (d: Deck): Array<{ id: string; text: string }> =>
   Object.entries(d).flatMap(([id, e]) => (typeof e === 'string' ? [{ id, text: e }] : Object.entries(e).map(([k, v]) => ({ id: `${id}.${k}`, text: v as string }))));
 
 /** An entry as a screen shows it: each slot a stand-in word ("9" for a figure). */
-const STAND: Record<string, string> = { n: '9', xp: '120', place: '3rd', of: '12', score: '1,275', v: '16', legs: '3', week: '48', time: '1:23.4', best: '1:23.4', gap: '1.6 s', distance: '2,340 m', medal: 'gold', unit: 'perfects', left: '4 days left', list: 'a sled', last: 'a charm' };
+const STAND: Record<string, string> = { n: '9', xp: '120', of: '12', score: '1,275', v: '16', legs: '3', week: '48', time: '1:23.4', best: '1:23.4', gap: '1.6 s', distance: '2,340 m', medal: 'gold', unit: 'perfects', left: '4 days left', list: 'a sled', last: 'a charm', a: '13', b: '16', c: '18', name: 'Old Wren', mountain: 'Frostfang Glacier', rule: 'Most perfect landings, survival charms only', place: '3rd of 12 here', medals: 'Medals: Stage 1 gold', mood: 'Powder Day', event: 'an Avalanche', prizes: 'A second charm each run', text: 'Pass 7 ghosts on Pinecrest.', aria: 'Garage. 90 gifts to spend', bio: 'Boosts the moment a lantern fills.', opens: 'Pass 3 more ghosts', hook: '3 more open Lanternfall', who: 'Mila’s', what: '2:31.4', where: 'Pinecrest', how: 'Pass 3 more ghosts to unlock', phrase: 'at dusk', stars: '3 of 13 stars', division: 'Bottom division', on: ' on Pinecrest', more: 'the first 2', m: '1,200 m', got: '9', gifts: '25', t: '4', door: 'Daily', trick: 'Spinning Top', shelf: 'scarf' };
 const filled = (t: string): string => t.replace(/\{(\w+)\}/g, (_, k: string) => STAND[k] ?? k.charAt(0).toUpperCase() + k.slice(1));
 
 let inv: Str[] | null = null;
