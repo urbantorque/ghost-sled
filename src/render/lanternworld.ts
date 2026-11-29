@@ -10,6 +10,8 @@ import { ledgeAt, standable, visualGround } from './ground';
 import { box, seg } from './landmarkKit';
 import { LAMP_BRONZE, LAMP_SLATE, LAMP_TIMBER, LAMP_TIMBER_LIT, PAPER_DARK, WAY_LAMP_FLAME, paper, wayLampGeometry } from './lanternkit';
 import type { LegendShot } from './legendworld';
+// (Round 10, the load lane: the canal's reaches are laid in lanternplan.ts, so the forest knows them before this file loads.)
+import { CANAL_W, type Reach, canalClearings, canalReaches } from './lanternplan';
 import { pushLocalLight } from './lights';
 import { pushShaftSource } from './postfx/shafts';
 import { NOISE } from './massif';
@@ -78,9 +80,6 @@ const GREAT_SIDE = 12;
 const GREAT_DROP = 3.6;
 /** The guide light keeps this far ahead of the rider. */
 const GUIDE_AHEAD = 26;
-/** The canal's reaches lie this far past the edge. */
-const CANAL_E = 13;
-const CANAL_W = 6.5;
 
 /** How far out a legend is said (sim.ts's LEGEND_WARN), and how far past its end the look lets go (m). */
 const LEGEND_WARN_M = 220;
@@ -683,14 +682,6 @@ interface WayLamp {
   seed: number;
 }
 
-interface Reach {
-  /** Samples down the reach: sim x, world y of the water, sim z. */
-  pts: Array<[number, number, number]>;
-  side: number;
-  z0: number;
-  z1: number;
-}
-
 const tm = new Matrix4();
 const tq = new Quaternion();
 const tv = new Vector3();
@@ -805,7 +796,7 @@ export class LanternWorld {
 
   /** Ground the canal keeps clear of the forest (props.ts asks through world.ts). */
   clearings(z0: number, z1: number, out: Clearing[]): void {
-    for (const r of this.reaches) if (r.z1 >= z0 - 10 && r.z0 <= z1 + 10) out.push({ side: r.side, e: CANAL_E, z0: r.z0 - 4, z1: r.z1 + 4, w: CANAL_W / 2 + 4 });
+    canalClearings(this.reaches, z0, z1, out);
   }
 
   private dispose(): void {
@@ -1083,30 +1074,7 @@ export class LanternWorld {
   /** The canal: a stone channel of level water down the open stretches of the Lamp Road, on the bank, with
    *  kerbs that stand a hand over the water and walls that run down into the snow. */
   private buildCanal(c: Course): void {
-    const reaches: Reach[] = [];
-    let cur: Reach | null = null;
-    const cl = c.cloud!;
-    for (let z = cl.z1 + 200; z < c.finishZ - 620; z += 6) {
-      const sec = c.section(z);
-      const ok = (sec.kind === 'fork' || sec.kind === 'bowl' || sec.kind === 'benches' || sec.kind === 'cruise' || sec.kind === 'treerun') && z > sec.z0 + 14 && z < sec.z1 - 14 && !ledgeAt(c, z, 30);
-      const side = sec.side;
-      const x = c.centerX(z) + side * (c.halfWidth(z) + CANAL_E);
-      // (An open bank, not a walled one: the shoulder a sled may ride is at most ten metres, and the canal lies
-      // past it. The first cut asked for a shoulder wider than the canal's far kerb, which no metre of the
-      // course has, so the river of lights was never built.)
-      if (ok && standable(c, z, CANAL_E) && !this.kept(x, z) && c.edgeLimit(z) >= 7) {
-        if (!cur || cur.side !== side) {
-          cur = { pts: [], side, z0: z, z1: z };
-          reaches.push(cur);
-        }
-        // Level water: the lowest of the ground across the channel, so its uphill kerb is a step.
-        let y = Infinity;
-        for (const u of [-0.5, 0, 0.5]) y = Math.min(y, visualGround(c, x + u * CANAL_W, z));
-        cur.pts.push([x, y - 0.25, z]);
-        cur.z1 = z;
-      } else cur = null;
-    }
-    this.reaches = reaches.filter((r) => r.pts.length > 8);
+    this.reaches = canalReaches(c, this.detail, this.kept);
     if (!this.reaches.length) return;
     const P: number[] = [];
     const U: number[] = [];

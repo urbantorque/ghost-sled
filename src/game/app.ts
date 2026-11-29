@@ -16,7 +16,7 @@ import { SLEDS, sledById } from '../sim/sleds';
 import { PhotoRig } from '../render/camera';
 import { type CineState, cine } from '../render/cine';
 import { pipeUniforms } from '../render/postfx/pipeline';
-import { PhotoMode, photoName } from '../ui/photo';
+import type { PhotoMode } from '../ui/photo';
 import { metres, ordinal } from '../ui/fmt';
 import { StickerShots } from './albumframes';
 import { allFrames, putFrame } from './framestore';
@@ -29,7 +29,7 @@ import { forgetSeatedPortraits, prewarmSledPortraits, setSledPortraits } from '.
 import type { AlmanacModel, GarageShelf, GhostKind, HintKind, HudModel, MountainCard, PaintCard, ResultsModel, ResultsSpine, TitleIntro, TitleSpine, LanternTownView, SettingsModel, TitleModel, TitleTrial, TitleTwelve, TwelveRung } from '../ui/contract';
 import { CRASH_PACK_MAX_MS, CRASH_PACK_NEAR_M, CRASH_RESULTS_MS, CRASH_RESULTS_REDUCED_MS, FINISH_RESULTS_MS, FINISH_SKIP_MS, IDLE_FEEL } from './beats';
 import { type OldLink, linkLine, linkMountain, readChallengeLink, targetZ } from './challenge';
-import { Director } from './director';
+import type { Director } from './director';
 import { anchorFor, fieldCount, pickField, poolTime, recentFor } from './field';
 import { PoolGhostData } from './ghostdata';
 import { GhostEntry, GhostManager, GhostPose, RaceEvent, emptyPose, realStanding, trackStanding } from './ghosts';
@@ -73,10 +73,12 @@ import { flameNow } from './flame';
 import { type Board, type ClimbOutcome, type Spot, bestStanding, boardOf, climbMoment, decidedLine, goldHook, laps, medalsHeld, nextLine, rungHook, settleClimb, spotOn, stageSeconds } from './ladder';
 import { type BestRun, type Climb, Grudge, INTROS_KEPT, INTROS_SEEN_KEPT, SHELF_KEYS, SaveStore, oldBest, ornamentState, retireGrudge, rideableGrudge, shelfState } from './save';
 import { useFixture } from './devsave';
+import { POOL_IDS, loadPool, poolFor, poolReady } from './pools';
+import { later, openLater } from './later';
 import { type GrudgeRow, type SettleResult, Settlement, cupMedalNow, dailyMedalNow, dailyStreakNow, isNemesis, medalFor, medalThresholds, settleBest, settleGrudge, settleRun, topScore } from './settle';
 import { inReach } from './pacer';
 import { PLAIN_SHOT, type TitleShot, devShot, reelField, titleShot } from './keyart';
-import { CROWN_GIFTS, DUEL_GIFTS, type Duel, KING, TWELVE, type TwelveOutcome, duelMountain, duelOn, duelRecord, duelStartLine, finalField, gateLine, hasBeaten, lockText, mountainOpen, nextDuel, outcomeLine, poolStanding, readTwelve, settleTwelve, tallyLine, waitingRider, withheldRiders } from './twelve';
+import { CROWN_GIFTS, DUEL_GIFTS, type Duel, KING, TWELVE, type TwelveOutcome, duelMountain, duelOn, duelRecord, duelStartLine, finalField, gateLine, hasBeaten, homeTime, lockText, mountainOpen, nextDuel, outcomeLine, poolStanding, readTwelve, settleTwelve, tallyLine, waitingRider, withheldRiders } from './twelve';
 import { type Standing, aheadOf, byStanding, clock, finishZOf, marginPhrase, placeAtFinish, predictedTime, recordStanding } from './standing';
 
 // The app: boot, title attract mode, run lifecycle, results, menus, ads and saves. Owns every
@@ -121,20 +123,8 @@ function reelSpacing(): void {
   reelMate.lat = tall ? 1.6 : 2.3;
 }
 
-const pools = import.meta.glob('../data/ghosts/*.json', { eager: true, import: 'default' }) as Record<string, { mountain: string; ghosts: PoolGhostData[] }>;
-
-const fullPools = new Map<string, PoolGhostData[]>();
-
-/** A bundled mountain's pool with its slow riders (made once). */
-function poolFor(id: string): PoolGhostData[] {
-  let full = fullPools.get(id);
-  if (!full) {
-    full = [];
-    for (const [path, data] of Object.entries(pools)) if (path.endsWith(`/${id}.json`)) full = withSlowRiders(data.ghosts ?? [], id);
-    fullPools.set(id, full);
-  }
-  return full;
-}
+// (Round 10, the load lane: the bundled pools are pools.ts's now, an index in the first script and each mountain's
+// records a chunk of their own. poolFor reads as it did, with empty records until loadPool has fetched them.)
 
 
 /** No race events outside the run phase. */
@@ -181,8 +171,30 @@ export class App {
   /** The pad's rumble: only while the pad is the last input used, the setting is on and motion is not reduced. */
   private readonly rumble = new Rumble({ pad: () => this.input.activePad(), on: () => this.input.mode === 'gamepad' && this.save.data.settings.rumble && !reduced() });
   private ghosts = new GhostManager();
-  /** Turns each frame's sim and race events into beats and feel (window.__gs.director for probes). */
-  readonly director = new Director(reduced);
+  /** Turns each frame's sim and race events into beats and feel (window.__gs.director for probes). (Round 10, the load
+   *  lane: a chunk of its own, made once the title is up, loadDirector; a run waits for it, so from Ride on it is there.) */
+  private dir: Director | null = null;
+  get director(): Director {
+    return this.dir as Director;
+  }
+  private dirAsk: Promise<boolean> | null = null;
+  /** The run's own worlds are in (world.ts loadRunWorlds: the set pieces' verbs and the legends). */
+  private runWorlds = false;
+  private loadRunWorlds(): Promise<boolean> {
+    return this.world.loadRunWorlds().then((ok) => (this.runWorlds = ok));
+  }
+  private loadDirector(): Promise<boolean> {
+    return (this.dirAsk ??= import('./director').then(
+      (m) => {
+        this.dir ??= new m.Director(reduced);
+        return true;
+      },
+      () => {
+        this.dirAsk = null;
+        return false;
+      },
+    ));
+  }
   private pacing = new AdPacing();
   private tiers: TierController;
   private phase: Phase = 'boot';
@@ -389,6 +401,9 @@ export class App {
     this.trial = trialFor(this.trialWeek());
     // (The hours lane: the world's first light is the hour picked for the mountain it opens on.)
     setHour(this.hourPicked() ? 'alt' : 'day');
+    // (Round 10, the load lane: the title's own mountain's records are asked for now, so they arrive while the world is
+    // built and the reel has them by the first frame; pools.ts.)
+    void loadPool(this.mountain.id);
     this.world = new World(root, this.mountain.seed, qualityFor(this.tiers.tier));
     if (DEV_ON) this.world.devPipe(DEV);
     this.applyLook();
@@ -466,6 +481,14 @@ export class App {
     // First frame immediately: the title scene renders while the SDK loads.
     requestAnimationFrame((t) => this.frame(t));
     this.enterTitle();
+    // (Round 10, the load lane: what the first script leaves out comes once the first frame is up, a piece per idle
+    // moment, later.ts: what a Ride needs, then the sound engine (so a tap only resumes it), the other mountains' records.)
+    later(() => this.loadDirector());
+    later(() => this.loadRunWorlds());
+    later(() => this.audio.prepare());
+    for (const id of POOL_IDS) later(() => loadPool(id));
+    later(() => this.loadPhoto());
+    openLater();
     await this.platform.init();
     this.platform.loadingStart();
     this.save.rebind(this.platform.storage);
@@ -505,8 +528,18 @@ export class App {
       this.dailyReady = true;
       if (this.mountain === daily) this.showMountain();
       if (this.phase === 'title') this.refreshTitle();
-      this.generateCup();
+      if (this.cupSoon()) this.generateCup();
     });
+  }
+
+  /** Round 10, the load lane: the session's first run is over (its results are up). */
+  private firstRunDone = false;
+
+  /** Whether the week's Cup's rivals are made now, after the Daily's, or wait for the session's first results: its bot
+   *  runs take a core for seconds, and a cheap device's first ride needs them all (DECISIONS 412). A link to the Cup and a
+   *  save that has ridden a Cup before still have them made at once, as before. */
+  private cupSoon(): boolean {
+    return this.firstRunDone || this.mountain === this.cup || this.save.data.cup !== undefined;
   }
 
   /** The week's rivals, the Daily's way (a worker of their own, so a race never queues behind them),
@@ -643,8 +676,8 @@ export class App {
     const open = (i: number): boolean => this.isOpen(MOUNTAINS[i]);
     const next = nextDuel(t, open);
     const rung = (r: (typeof TWELVE)[number]): TwelveRung => {
-      const g = duelRecord(poolFor(MOUNTAINS[r.home].id), r);
-      const time = g ? poolStanding(g).time : null;
+      // (Round 10, the load lane: read from the pools' index, so the title has it before the records are in.)
+      const time = homeTime(r);
       const state: TwelveRung['state'] = hasBeaten(t, r.key) ? 'beaten' : next?.kind === 'duel' && next.rider === r ? 'next' : open(r.home) ? 'open' : 'locked';
       return { key: r.key, name: r.name, hat: r.hat, emblem: r.emblem, accent: r.accent, bio: r.bio, mountain: MOUNTAINS[r.home].name, time: time === null ? null : clock(time), state };
     };
@@ -846,7 +879,7 @@ export class App {
     // (The title is the mountain's key art, composed for the logo's side: it is never shown mirrored. The toggle says
     // what Ride rides.)
     this.input.mirrored = false;
-    this.director.mirrored = false;
+    if (this.dir) this.dir.mirrored = false;
     this.applyMirror(false);
     this.audio.setScene('title');
     this.audio.setMood(Mood.None, biomeForSeed(this.mountain.seed), this.mountain.id);
@@ -864,13 +897,11 @@ export class App {
   }
 
   private setAttractField(): void {
-    const pool = this.poolForMountain(this.mountain);
-    // Mid-pool riders: stylish but clean, so the hero reel is carving and flying, not tumbling. (Round 9: where in the
-    // pool is the shot's, keyart.ts reelField, and never The Hollow King before his duel.)
-    const picks = reelField(pool.map((g) => g.name), this.mountain.id, withheldRiders(this.save.data.twelve)).map((i) => pool[i]).filter(Boolean);
-    const entries = picks.map((g) => ({ name: g.name, kind: 'pool' as GhostKind, score: g.score, record: g.record }));
-    this.ghosts.setField(entries);
-    this.world.setGhostField(this.ghostField());
+    // (Round 10, the load lane: a bundled mountain's records may still be on their way, pools.ts. Its reel's riders
+    // join once they land, as they already join once their replays are in; nothing else here waits on them.)
+    const m = this.mountain;
+    if (!poolReady(m.id)) void loadPool(m.id).then((ok) => ok && this.phase === 'title' && this.mountain === m && this.setReelRiders());
+    this.setReelRiders();
     // The mountain's composition: where its reel rides and where the lens sits. The world opens there, so
     // the first frame is already the shot (the riders join it once their replays are in).
     this.shot = DEV_ON ? devShot(titleShot(this.mountain.id), DEV) : titleShot(this.mountain.id);
@@ -882,6 +913,17 @@ export class App {
     pose.x = this.world.course.safeX(pose.z);
     pose.y = this.world.course.ground(pose.x, pose.z);
     this.world.beginRun(pose, ChaosEvent.None);
+  }
+
+  /** The title reel's riders, from the mountain's pool once its records are in (none until then). */
+  private setReelRiders(): void {
+    const pool = poolReady(this.mountain.id) ? this.poolForMountain(this.mountain) : [];
+    // Mid-pool riders: stylish but clean, so the hero reel is carving and flying, not tumbling. (Round 9: where in the
+    // pool is the shot's, keyart.ts reelField, and never The Hollow King before his duel.)
+    const picks = reelField(pool.map((g) => g.name), this.mountain.id, withheldRiders(this.save.data.twelve)).map((i) => pool[i]).filter(Boolean);
+    const entries = picks.map((g) => ({ name: g.name, kind: 'pool' as GhostKind, score: g.score, record: g.record }));
+    this.ghosts.setField(entries);
+    this.world.setGhostField(this.ghostField());
   }
 
   /** Round 8: what the save decides for the run's SimConfig (charmpool.ts), and the dev switches that let the owner
@@ -912,7 +954,12 @@ export class App {
   /** A named mountain's ladder and medal times. */
   private boardFor(id: string): Board {
     let b = this.boards.get(id);
-    if (!b) this.boards.set(id, (b = boardOf(poolFor(id))));
+    // (Round 10, the load lane: a board read from the pools' index has the same riders and times, but no records, so
+    // it is kept only once the records are in: the results ride the next rung's record.)
+    if (!b) {
+      b = boardOf(poolFor(id));
+      if (poolReady(id)) this.boards.set(id, b);
+    }
     return b;
   }
 
@@ -1601,6 +1648,16 @@ export class App {
 
   private ride(): void {
     if (this.phase !== 'title' || this.rivalsComing()) return;
+    // (Round 10, the load lane: a Ride before its mountain's records or the director have come waits a moment for them,
+    // then rides. A Long Night or a Trial may ride another mountain, so it waits for every pool. The title asks for all
+    // of it as it settles, so this is a wait of a moment at most, and only for a click in the first second or two.)
+    const need = this.night || this.trialPick ? POOL_IDS : [this.mountain.id];
+    if (need.some((id) => !poolReady(id)) || !this.dir || !this.runWorlds) {
+      this.audio.unlock();
+      const m = this.mountain;
+      void Promise.all([...need.map(loadPool), this.loadDirector(), this.loadRunWorlds()]).then((ok) => ok.every(Boolean) && this.mountain === m && this.ride());
+      return;
+    }
     this.audio.unlock();
     // With a reveal card coming, 'go' waits for the card's first frame (startRun) and then 0.9 s, so
     // it never stacks on the card's slam.
@@ -2531,9 +2588,31 @@ export class App {
     for (const j of jobs) j(c);
   };
 
+  /** Round 10, the load lane: photo mode is a chunk of its own (the brief's later screens), asked for once the title is
+   *  up and at once by the first open that comes before it. */
+  private photoMod: typeof import('../ui/photo') | null = null;
+  private photoAsk: Promise<boolean> | null = null;
+  private loadPhoto(): Promise<boolean> {
+    return (this.photoAsk ??= import('../ui/photo').then(
+      (m) => {
+        this.photoMod = m;
+        return true;
+      },
+      () => {
+        this.photoAsk = null;
+        return false;
+      },
+    ));
+  }
+
   /** Photo mode: from pause (the run held where it stopped) or from the results (the scene as it stands). */
   private openPhoto(): void {
     if (this.photo || this.runReel || this.adPlaying) return;
+    const mod = this.photoMod;
+    if (!mod) {
+      void this.loadPhoto().then((ok) => ok && this.openPhoto());
+      return;
+    }
     const from = this.phase === 'run' && this.paused ? 'pause' : this.phase === 'results' ? 'results' : null;
     if (!from) return;
     if (from === 'pause') this.ui.hidePause();
@@ -2557,7 +2636,7 @@ export class App {
     };
     this.world.photo = true;
     const tier = this.tiers.tier;
-    const ui = new PhotoMode(this.world.renderer.domElement.parentElement ?? document.body, rig, {
+    const ui = new mod.PhotoMode(this.world.renderer.domElement.parentElement ?? document.body, rig, {
       save: (card) => this.savePhoto(card),
       leave: () => this.leavePhoto(),
       sound: (k) => {
@@ -2611,7 +2690,8 @@ export class App {
         const h = out.height;
         void pngOf(out).then((b) => {
           if (!b) return resolve(null);
-          const name = photoName(this.mountain.name, new Date(), card);
+          // (Photo mode is open, so its chunk is in.)
+          const name = this.photoMod?.photoName(this.mountain.name, new Date(), card) ?? 'ghost-sled.png';
           const ok = download(b, name);
           if (ok) this.lastPhoto = { name, bytes: b.size, w, h };
           resolve(ok ? name : null);
@@ -3174,6 +3254,11 @@ export class App {
     if (sim.finished) {
       this.crashTime = performance.now();
       this.persistRun();
+    }
+    // (Round 10, the load lane: the Cup's rivals waited for the session's first results, cupSoon.)
+    if (!this.firstRunDone) {
+      this.firstRunDone = true;
+      if (this.dailyReady && !this.cupAsked) this.generateCup();
     }
     this.phase = 'results';
     this.packHold = false;

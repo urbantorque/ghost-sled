@@ -1,5 +1,6 @@
 import { Ambience } from './ambience';
-import { Bank, createBank } from './buffers';
+import { Bank, type BankSamples, bankSteps, createBank } from './buffers';
+import { type KitSamples, kitSteps } from './drums';
 import { Graph } from './graph';
 import { Music } from './music';
 import { Prerender } from './prerender';
@@ -11,6 +12,22 @@ import { NodeReserve, VoicePool } from './voices';
 export const SFX_VOICES = 24;
 /** Music notes have their own pool so effects never steal the soundtrack (or the reverse). */
 export const MUSIC_VOICES = 32;
+
+/** Round 10, the load lane: the Core's samples made before any context (the bank's noise, room and bells, the band's
+ *  drum kit), about two thirds of what a Core cost to make on the first tap. Made at a rate in steps of a few
+ *  milliseconds, in the idle time once the title is up (engine.ts), and taken by the Core made on that tap if its
+ *  context runs at the same rate (else it makes its own, as before). */
+export interface Samples {
+  bank: BankSamples;
+  kit: KitSamples;
+}
+
+/** The samples a step at a time (each step a few milliseconds of work). */
+export function* sampleSteps(sr: number): Generator<void, Samples> {
+  const bank = yield* bankSteps(sr);
+  const kit = yield* kitSteps(sr);
+  return { bank, kit };
+}
 
 /** Everything that lives on one AudioContext. It holds no timers or globals, so the same code can
  *  be driven by the real-time scheduler or stepped through an OfflineAudioContext. */
@@ -32,14 +49,14 @@ export class Core {
    *  duel heartbeat (0..1 each; set every frame by the engine). */
   readonly pulse = { fuse: 0, duel: 0 };
 
-  constructor(readonly ctx: BaseAudioContext) {
-    this.bank = createBank(ctx);
+  constructor(readonly ctx: BaseAudioContext, pre: Samples | null = null) {
+    this.bank = createBank(ctx, pre?.bank ?? null);
     this.graph = new Graph(ctx, this.bank.impulse);
     this.reserve = new NodeReserve(ctx);
     this.renders = new Prerender(ctx, this.bank);
     this.sfxPool = new VoicePool(ctx, this.bank, SFX_VOICES, this.reserve);
     this.musicPool = new VoicePool(ctx, this.bank, MUSIC_VOICES, this.reserve);
-    this.music = new Music(ctx, this.musicPool, this.graph.music);
+    this.music = new Music(ctx, this.musicPool, this.graph.music, pre?.kit ?? null);
     this.sfx = new Sfx(ctx, this.sfxPool, this.graph.sfx, () => this.music.key(), this.graph.music);
     this.sfx.renders = this.renders;
     this.sfx.band = this.music;

@@ -34,8 +34,10 @@ export function paceOf(record: string): number {
 const race = (g: PoolGhostData): number => (typeof g.finishTick === 'number' && g.finishTick > 0 ? 1e7 - g.finishTick : g.distance);
 
 /** The pool with slow riders filling the race down to SLOWEST, in race order, weakest first. The same
- *  pool and salt always make the same riders. */
-export function withSlowRiders(pool: readonly PoolGhostData[], salt: string): PoolGhostData[] {
+ *  pool and salt always make the same riders. (Round 10, the load lane: with `records` false the pool is a
+ *  pool index's riders, records not in yet (pools.ts), and the slow riders come out the same in every field
+ *  but the record, left empty: names, times, stage times and order do not depend on it.) */
+export function withSlowRiders(pool: readonly PoolGhostData[], salt: string, records = true): PoolGhostData[] {
   const finishers = pool.filter((g) => typeof g.finishTick === 'number' && g.finishTick > 0).sort((a, b) => race(a) - race(b));
   if (finishers.length === 0) return [...pool];
   const rng = new Rng(hashString('slow/' + salt));
@@ -65,16 +67,18 @@ export function withSlowRiders(pool: readonly PoolGhostData[], salt: string): Po
     const base = target > secs(from[0]) ? bases[i % bases.length] : under[0];
     if (!base) continue;
     const pace = base.finishTick! / 60 / target;
-    let rec;
-    try {
-      rec = recordFromString(base.record);
-    } catch {
-      // A stale pool has no replays to slow down.
-      return [...pool];
+    let rec = null;
+    if (records) {
+      try {
+        rec = recordFromString(base.record);
+      } catch {
+        // A stale pool has no replays to slow down.
+        return [...pool];
+      }
     }
     const name = uniqueGhostName(rng, taken);
-    const record = recordToString({ ...rec, name });
-    paces.set(record, pace);
+    const record = rec ? recordToString({ ...rec, name }) : '';
+    if (rec) paces.set(record, pace);
     rows.push({
       ...base,
       name,

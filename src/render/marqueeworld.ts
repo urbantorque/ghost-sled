@@ -10,12 +10,12 @@ import type { Breaks } from './breaks';
 import { ClimaxWorld } from './climaxworld';
 import type { Fireworks } from './fireworks';
 import { box, seg } from './landmarkKit';
-import { type LegendShot, LegendWorld } from './legendworld';
+import type { LegendShot, LegendWorld } from './legendworld';
 import { pushLocalLight } from './lights';
 import { makeToonMaterial } from './materials';
 import { MomentKit, type StageCtx, type Tier } from './momentkit';
 import type { Particles } from './particles';
-import { VerbWorld } from './verbworld';
+import type { VerbWorld } from './verbworld';
 
 // The set pieces' own world (round 6, DECISIONS 240): what each verb needs to be seen.
 //  - Race: the machine on its cable along the bank, its towers where the ground is open, waiting at its
@@ -250,8 +250,13 @@ export class MarqueeWorld {
   private active: { key: string; seen: number } | null = null;
   // Round 7 (the momentsworld lane): the verbs', the legends' and the climax's own worlds, drawn with one kit.
   readonly kit = new MomentKit();
-  private readonly verbs = new VerbWorld(this.kit);
-  private readonly legends = new LegendWorld(this.kit);
+  // (Round 10, the load lane: the verbs' and the legends' worlds are a chunk each, made once the title is up, loadWorlds.
+  // Neither draws on the title, verbworld.ts and legendworld.ts update, and a run waits for them, so nothing is seen
+  // to arrive. Until then a set piece reads as theirs, so no stand-in is drawn in their place.)
+  private verbs: VerbWorld | null = null;
+  private legends: LegendWorld | null = null;
+  private coneAz: number | null = null;
+  private worldsAsk: Promise<boolean> | null = null;
   private readonly climax = new ClimaxWorld(this.kit);
   private tier: Tier = 2;
   private reducedMotion = false;
@@ -282,7 +287,30 @@ export class MarqueeWorld {
       m.setColorAt(0, LIGHT);
       this.root.add(m);
     }
-    this.root.add(this.kit.root, this.verbs.root, this.legends.root, this.climax.root);
+    this.root.add(this.kit.root, this.climax.root);
+  }
+
+  /** Round 10, the load lane: fetches the verbs' and the legends' worlds, once, and builds them on the course as it
+   *  stands; resolves true once both are in. */
+  loadWorlds(): Promise<boolean> {
+    return (this.worldsAsk ??= Promise.all([import('./verbworld'), import('./legendworld')]).then(
+      ([v, l]) => {
+        if (this.verbs) return true;
+        this.verbs = new v.VerbWorld(this.kit);
+        this.legends = new l.LegendWorld(this.kit);
+        this.root.add(this.verbs.root, this.legends.root);
+        if (this.coneAz !== null) this.legends.setConeBearing(this.coneAz);
+        if (this.course) {
+          this.legends.setCourse(this.course);
+          this.verbs.build(this.course, this.plays);
+        }
+        return true;
+      },
+      () => {
+        this.worldsAsk = null;
+        return false;
+      },
+    ));
   }
 
   /** The frame's tier (0 Low to 3 Ultra), reduced motion, and the effects a stage may call. */
@@ -300,17 +328,18 @@ export class MarqueeWorld {
 
   /** The legend on screen this frame (for the reel's legend beat, the camera and the HUD), or null. */
   legendShot(): LegendShot | null {
-    return this.legends.shot();
+    return this.legends?.shot() ?? null;
   }
 
   /** Where the hero cone stands (the palette's massif.heroAz, degrees): the eruption rises from it. */
   setConeBearing(deg: number): void {
-    this.legends.setConeBearing(deg);
+    this.coneAz = deg;
+    this.legends?.setConeBearing(deg);
   }
 
   setCourse(c: Course): void {
     this.course = c;
-    this.legends.setCourse(c);
+    this.legends?.setCourse(c);
     this.climax.setCourse(c);
     this.build(c, momentPlays(c));
   }
@@ -344,7 +373,7 @@ export class MarqueeWorld {
       // (Round 7: the gates are verbworld.ts's now, hung lanterns on a yoke; round 6's strings are not built.)
     }
     this.buildGates(c);
-    this.verbs.build(c, plays);
+    this.verbs?.build(c, plays);
     this.reset();
   }
 
@@ -352,8 +381,8 @@ export class MarqueeWorld {
   reset(): void {
     this.active = null;
     this.kept.clear();
-    this.verbs.reset();
-    this.legends.reset();
+    this.verbs?.reset();
+    this.legends?.reset();
     this.climax.reset();
     for (const m of this.machines) m.z = m.cabins.map((_, k) => m.play.z0 + (m.play.cars[k]?.lead ?? m.play.lead));
     for (const g of this.gates) {
@@ -505,7 +534,7 @@ export class MarqueeWorld {
 
   /** The director's beats: which set piece is on, and each gate threaded or missed as the sim decides it. */
   beats(list: readonly Beat[], s: Snap): void {
-    if (this.ctx) this.verbs.beats(list, this.ctx);
+    if (this.ctx) this.verbs?.beats(list, this.ctx);
     for (const b of list) {
       if (b.type === 'marquee' && b.phase === 'enter') this.active = { key: b.key, seen: 0 };
       if (b.type !== 'moment') continue;
@@ -646,8 +675,8 @@ export class MarqueeWorld {
       ctx.reduced = this.reducedMotion;
       ctx.fireworks = this.fireworks;
       ctx.breaks = this.breaks;
-      this.verbs.update(ctx);
-      this.legends.update(ctx);
+      this.verbs?.update(ctx);
+      this.legends?.update(ctx);
       this.climax.leading = this.leading;
       this.climax.update(ctx);
     }
@@ -687,7 +716,7 @@ export class MarqueeWorld {
       const mo = sim.mo;
       const breathe = 1.3 + 0.35 * Math.sin(time * 6.2);
       for (const p of this.plays) {
-        if (s.z < p.z0 - SHOW_M || s.z > p.z1 + 80 || this.verbs.owns(p)) continue;
+        if (s.z < p.z0 - SHOW_M || s.z > p.z1 + 80 || (this.verbs?.owns(p) ?? true)) continue;
         const active = mo.active === p.index;
         const over = !active && mo.next > p.index;
         if (active) this.kept.set(p.index, mo.mask);
@@ -732,7 +761,7 @@ export class MarqueeWorld {
       const lg = sim.legend;
       // (Round 9's feel pass: Gullhaven's two legends are its world's, gullhavenlegends.ts.)
       const ownWorld = c.kit?.id === 'gullhaven' && (lg?.key === 'keeper' || lg?.key === 'fleet');
-      if (lg && lg.key !== 'rising' && lg.key !== 'lamplighter' && !this.legends.owns(lg.key) && !ownWorld && s.z > lg.z0 - SHOW_M && s.z < lg.z1 + 120) {
+      if (lg && lg.key !== 'rising' && lg.key !== 'lamplighter' && !(this.legends?.owns(lg.key) ?? true) && !ownWorld && s.z > lg.z0 - SHOW_M && s.z < lg.z1 + 120) {
         const col = LEGEND_COL[lg.key] ?? LIGHT;
         if (lg.kind === 'runner' && lg.path && sim.lg.phase < 3) {
           const head = sim.lg.phase === 2 ? sim.lg.head : lg.z0 + LEGEND_AHEAD;

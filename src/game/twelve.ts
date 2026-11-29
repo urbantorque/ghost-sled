@@ -4,16 +4,11 @@ import { MOUNTAINS, type MountainDef } from '../sim/mountains';
 import type { FieldPick } from './field';
 import type { PoolGhostData } from './ghostdata';
 import { type Standing, aheadOf, clock, marginPhrase } from './standing';
-import ember from '../data/ghosts/ember.json';
-import frostfang from '../data/ghosts/frostfang.json';
-import lanternfall from '../data/ghosts/lanternfall.json';
-import pinecrest from '../data/ghosts/pinecrest.json';
-import sakura from '../data/ghosts/sakura.json';
-// (Round 9: the new mountains' pools, for the album's rival stickers there, riderTimeOn. The Twelve ride them and never
-// duel on them, since none of The Twelve calls one home.)
-import gablefall from '../data/ghosts/gablefall.json';
-import gullhaven from '../data/ghosts/gullhaven.json';
-import oldrun from '../data/ghosts/oldrun.json';
+// (Round 10, the load lane: the times below are read from the pools' index, every rider without the record, not the
+// eight pool files: those are a chunk each now, fetched for a run (pools.ts). Round 9's new mountains are in it for
+// the album's rival stickers there, riderTimeOn; none of The Twelve calls one home.)
+import INDEX from './poolindex.json';
+import { type IndexRow, fromRow } from './poolrows';
 
 // The Twelve: the campaign spine (round 7). Beat each signature rider on their home ground, one duel at a
 // time, from the gentlest to The Hollow King. A duel is a normal run on that rider's home mountain in which
@@ -44,21 +39,29 @@ export function poolStanding(g: Pick<PoolGhostData, 'distance' | 'finishTick'>):
   return { time: typeof g.finishTick === 'number' && g.finishTick > 0 ? g.finishTick / 60 : null, distance: g.distance };
 }
 
-/** The bundled pools by mountain id: the records the duels are ridden against. */
-const POOLS: Record<string, { ghosts: PoolGhostData[] }> = { pinecrest, frostfang, ember, sakura, lanternfall, oldrun, gullhaven, gablefall };
+/** The bundled pools by mountain id, as their index holds them (no records: the duels ride the records pools.ts
+ *  fetches). Every bundled rider has a record (tests/pools.test.ts), so a row here is a record there. */
+const POOLS: Record<string, { ghosts: PoolGhostData[] }> = Object.fromEntries(
+  Object.entries((INDEX as unknown as { pools: Record<string, IndexRow[]> }).pools ?? {}).map(([id, rows]) => [id, { ghosts: rows.map(fromRow) }]),
+);
+
+/** A rider's row in a bundled pool's index (duelRecord's pick, read without the record). */
+function rowOf(pool: readonly PoolGhostData[], rider: Rider): PoolGhostData | null {
+  return pool.find((g) => g.name === rider.name) ?? null;
+}
 
 /** A signature rider's time on any bundled mountain (seconds), or null with no finished record there: what a rival
  *  sticker asks you to beat (album.ts). */
 export function riderTimeOn(r: Rider, mountainId: string): number | null {
   const pool = POOLS[mountainId]?.ghosts;
-  const g = pool ? duelRecord(pool, r) : null;
+  const g = pool ? rowOf(pool, r) : null;
   return g ? poolStanding(g).time : null;
 }
 
 /** A rider's time on their own home ground in the bundled pools (seconds), or null with no finished record. */
 export function homeTime(r: Rider): number | null {
   const pool = POOLS[MOUNTAINS[r.home]?.id ?? '']?.ghosts;
-  const g = pool ? duelRecord(pool, r) : null;
+  const g = pool ? rowOf(pool, r) : null;
   return g ? poolStanding(g).time : null;
 }
 
