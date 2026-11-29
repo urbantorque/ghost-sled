@@ -319,14 +319,25 @@
   opacity: 0.86;
 }
 
+/* Two equal columns, so the rows' splits line up and a button whose words change (the offer's "Loading…", "Gifts
+   Doubled", "No Ad Ready") keeps its box and moves nothing (round 10, the sizes lane: as a wrapping row each button was
+   as wide as its words, so the 2 by 2 did not line up and the offer's answer reflowed the row). An odd count gives the
+   first button, the offer or the garage, the row's width; the ad blocker's line takes a row of its own. */
 .gs9-foot {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--sp-2);
 }
 
 .gs9-foot > .gs9-b {
-  flex: 1 1 auto;
+  min-width: 0;
+  padding: 0 0.8em;
+  gap: 0.45em;
+}
+
+.gs9-foot > button:first-of-type:nth-last-of-type(odd),
+.gs9-foot > .gs9-ad-note {
+  grid-column: 1 / -1;
 }
 
 .gs9-opt-pre {

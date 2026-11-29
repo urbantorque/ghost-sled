@@ -316,7 +316,8 @@
   box-shadow: inset 0 0 0 1px var(--hair-2), inset 0 -2px 0 rgba(245, 243, 255, 0.08);
   color: inherit;
   font-family: inherit;
-  font-size: 0.72em;
+  /* (Never under 12 px: round 10, the sizes lane, CrazyGames' sizes at DPR 1; Ride's Space was 11 px at 907x510.) */
+  font-size: max(12px, 0.72em);
   font-style: normal;
   font-weight: 800;
   letter-spacing: 0.04em;
@@ -505,7 +506,7 @@
 }
 
 .gs-ride-key {
-  font-size: 0.54em;
+  font-size: max(12px, 0.54em);
 }
 
 .gs-challenge {
@@ -834,11 +835,11 @@
 }
 
 .gs-next-u {
-  font-size: 0.82em;
+  font-size: max(12px, 0.82em);
 }
 
 .gs-next-w {
-  font-size: max(11px, 0.78em);
+  font-size: max(12px, 0.78em);
   font-weight: 850;
   letter-spacing: 0.01em;
 }
@@ -884,7 +885,7 @@
   border-radius: var(--r-pill);
   box-shadow: inset 0 0 0 1.5px var(--ghost);
   color: var(--ghost);
-  font-size: max(11px, 0.7em);
+  font-size: max(12px, 0.7em);
   font-style: italic;
   font-weight: 900;
   letter-spacing: 0.04em;
@@ -2395,6 +2396,26 @@
   z-index: 8;
 }
 
+/* On a screen held sideways they stand at the top of the column's side, over the sky above its card, so they never lie
+   over the place and its fact at the top of the other side (round 10, the sizes lane: "No ad right now" covered "Pip
+   Thistle beaten" at 907x510). */
+@media (min-aspect-ratio: 1/1) {
+  .gs-notices.is-over-results {
+    left: auto;
+    right: var(--sr);
+    align-items: flex-end;
+    max-width: min(440px, 44vw);
+    transform: none;
+  }
+
+  /* (A mirrored run's results change sides: the column, and its toasts with it.) */
+  .gs-ui:has(.gs9-results.is-flipped) > .gs-notices.is-over-results {
+    right: auto;
+    left: var(--sl);
+    align-items: flex-start;
+  }
+}
+
 /* The run-start reveal card hangs right under the race row for its two seconds, in the combo tier's
    place (the combo and callouts wait under it), so the race (your place and the next ghost) reads
    from the first frame. It took the row's place before, and the first second said nothing about a
@@ -3522,6 +3543,12 @@
   .gs-ui:has(> .gs-title:not([hidden])) > .gs-notices {
     top: calc(var(--title-dock, 150px) + 12px);
     z-index: 7;
+  }
+
+  /* Over the results the place, its fact and the time hold the top (the place's figure is 17vw): a toast stands under
+     them, over the rider's band (round 10, the sizes lane: "No ad right now" lay over "Suki Ember beaten"). */
+  .gs-ui > .gs-notices.is-over-results {
+    top: calc(var(--st) + 17vw + 3.6 * var(--u));
   }
 
   /* Contract C6: the card's top edge sits at 44% of the height (plus the top inset; RESULTS_BAND in

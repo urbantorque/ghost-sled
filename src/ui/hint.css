@@ -3,7 +3,7 @@
   tokens (tokens.css): the ink panel at 86% with its hairline, full pills, the system sans at 800, two easings.
 
   The lesson's unit (--lu) grows with the screen's height in landscape (14 px at 450 and 510 tall, 15 at 607, 16.5 at
-  720, 21 at 1080) and is 14 px on a phone held upright; a lesson is 1.25 lu, a keycap never under 11 px.
+  720, 21 at 1080) and is 14 px on a phone held upright; a lesson is 1.25 lu, a keycap never under 12 px.
 
   Today's .gs-hint and .gs-zone rules in style.css are no longer drawn; they are left there for the main lane to delete
   after the merge (the hud lane owns that file this wave).
@@ -64,7 +64,7 @@
   box-sizing: border-box;
   background: rgba(245, 243, 255, 0.1);
   box-shadow: inset 0 0 0 1px rgba(245, 243, 255, 0.34), inset 0 -3px 0 rgba(245, 243, 255, 0.12);
-  font-size: max(11px, 0.78em);
+  font-size: max(12px, 0.78em);
 }
 
 .gs10-lesson .gs-kbd.is-wide {

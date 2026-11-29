@@ -87,27 +87,23 @@
   color: var(--c-text);
 }
 
-/* The shelves: pills in one track, the picked one pressed (as settings' quality), never a filled off-white tab. */
+/* The shelves: pills in one track, the picked one pressed (as settings' quality), never a filled off-white tab. In the
+   sheet's column the six are two rows of three, so every shelf is in sight at every size (round 10, the sizes lane: in
+   one scrolling row the sixth, Sounds, was cut to "So" at 800x450 and 1920x1080, and out of sight at 907x510). Two rows
+   of pills sit in a card, the 18 px radius. A phone held upright keeps one row (below). */
 .gs-gar-tabs {
   flex: none;
-  display: flex;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 2px;
   margin: 0 var(--sp-4) var(--sp-2) var(--sp-5);
   padding: 3px;
-  border-radius: var(--r-pill);
+  border-radius: var(--r-card);
   background: rgba(245, 243, 255, 0.05);
   box-shadow: inset 0 0 0 1px var(--hair);
-  overflow-x: auto;
-  scrollbar-width: none;
-  overscroll-behavior-x: contain;
-}
-
-.gs-gar-tabs::-webkit-scrollbar {
-  display: none;
 }
 
 .gs-gar-tab.gs9-b {
-  flex: 1 0 auto;
   min-height: 36px;
   min-width: 0;
   padding: 0 0.75em;
@@ -435,6 +431,16 @@
   cursor: default;
 }
 
+/* Under a finger the shelves and the chips keep a thumb's 44 px (round 10, the sizes lane: 36 px tall at 800x450 and
+   1080x607 with touch; style.css's coarse rule was written for round 8's tabs, which nothing draws; Town Lanterns and
+   Watch are kit9's smaller secondary, which keeps its own). */
+@media (pointer: coarse) {
+  .gs-gar-tab.gs9-b,
+  .gs-gar-chip {
+    min-height: var(--hit);
+  }
+}
+
 .gs-gar-towns {
   list-style: none;
   margin: 0;
@@ -541,6 +547,27 @@
   .gs-gar-moment {
     left: 50%;
     bottom: calc(56dvh + var(--sp-3));
+  }
+}
+
+/* A short frame (800x450 to 907x510): the strip keeps one whole row of pieces in sight, and the piece picked scrolls
+   under it instead (round 10, the sizes lane: under two rows of 44 px shelves the strip fell to 46 px and cut its row). */
+@media (min-aspect-ratio: 1/1) and (max-height: 520px) {
+  .gs-gar-strip {
+    min-height: 4.8em;
+  }
+}
+
+/* A phone held upright 380 px wide or more: the six shelves fit in one row of pills, as before, and keep the sheet's
+   height for the pieces. */
+@media (max-aspect-ratio: 1/1) and (min-width: 380px) {
+  .gs-gar-tabs {
+    display: flex;
+    border-radius: var(--r-pill);
+  }
+
+  .gs-gar-tab.gs9-b {
+    flex: 1 0 auto;
   }
 }
 
