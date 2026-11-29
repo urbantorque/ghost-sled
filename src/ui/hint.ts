@@ -113,12 +113,12 @@ function pill(kind: HintKind, mode: InputMode): HTMLElement {
   return el;
 }
 
-/** A pill turned into its done state: a check, and its words (the jump's own: "Good jump"). */
+/** A pill turned into its done state: a check, its glyphs kept (the key or button that did it), and its words (the
+ *  jump's own: "Good jump"). */
 function doneOf(el: HTMLElement, kind: HintKind): void {
   el.classList.add('is-done');
   const verb = el.querySelector('.gs10-verb');
   if (verb && LESSON[kind] === 'jump') verb.textContent = th('hint.jump.done');
-  for (const g of Array.from(el.querySelectorAll('.gs10-glyphs'))) g.remove();
   el.prepend(h('span', 'gs10-check', icon('check')));
 }
 
