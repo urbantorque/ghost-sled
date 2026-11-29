@@ -102,8 +102,7 @@ Layout and type size only: no word, no rule of what a screen shows or when, no f
   own row.
 - **Photo mode on a frame up to 1000 px wide** gives the lens and the tilt a row of their own over the buttons.
 - **The medal wall's rows** keep a little air between a mountain's name and its line.
-- **No word alone on a last line** in a sheet's rows and lines or the results' column (`text-wrap: pretty`), and the
-  rooms' block headings balance. **The ad blocker's line** is at body size (14 px), not the quiet 12.
+- **The ad blocker's line** is at body size (14 px), not the quiet 12.
 
 ## 5. The critics
 
@@ -130,8 +129,8 @@ then the five worst problems. It was not told what changed, what the lane is for
    at body size now (it was the quiet 12 px size).
 5. Words breaking badly: "11 of / 12 down." in the results' fact, "perfectly." alone and tight to Run Again's edge,
    single words alone on a sheet's last line. **Done:** the fact's two lines balance, Run Again's and Ride's reasons
-   balance and have 6 px of room above and below, and every sheet's body and the results' column avoid a word alone
-   on a last line (`text-wrap: pretty`). The figure and its word should also be held by a non-breaking space in the
+   balance and have 6 px of room above and below. (A no-orphan wrap on every sheet came and went: round 2 below.) The
+   figure and its word should also be held by a non-breaking space in the
    deck (for deck2, section 8).
 
 Also said, and what came of it: the logo's runner 10 px over the chips at 907x510 (done: the logo a step smaller on a
@@ -142,12 +141,36 @@ the rider to the line); every found sticker's painted card (the fixture keeps no
 to jump" at 907x510 (the canvas labels and the lessons: the hud and first lanes'); the translucent disc behind
 "Release to jump" at 800x450 (the capture's held finger).
 
+**Round 2** (`shots/r10/sizes/critic2/`, a fresh critic, the same question, 57 frames shot after round 1's fixes). Mean
+6.6 at 800x450, 6.9 at 907x510: the same as round 1, because its worst are outside layout or by design. Its five
+worst, and what came of each:
+
+1. "Panels cut content off at the bottom or under the header with no scroll cue" (settings' last toggle at 800x450, a
+   room's last button, the medal wall's last row, a sliver of the garage's next row of pieces). **By design so far:** a
+   sheet's body scrolls and fades at its edges (ART.md 10, round 9 U4), and the fold is where a row is half in sight.
+   Both critics read it as cut off; a stronger scroll cue is a design call for the main lane (section 9).
+2. The ad's wait and "✓ No Ad Ready" (the cg lane's; section 9), and Run Again leading to "Loading the ad…".
+3. The HUD's canvas tags piled on the gate icons at 907x510 (the hud lane's labels), the capture's finger mark behind
+   "Release to jump", the small "▲2" by the place (12 px; the hud lane's design).
+4. The phone's first title with no picture (the capture's cold first visit) and the album's painted cards (the
+   fixture).
+5. **Layout:** the title's two rows of chips do not line up (the picked chip is twice as wide in its row and both rows
+   end on one edge: ART.md 10, round 9's design, left as it is); and **figures split from their words**: "The Twelve:
+   10 / of 12 beaten", "12 of / 13 stars". **Done:** those two came from this lane's own no-orphan wrap on the sheets
+   (`text-wrap: pretty`, and `balance` on block headings), which moved a figure to dodge a lone last word. It is taken
+   out (5bab1ec) and the lines wrap as before ("10 of 12 / beaten"). The real fix is the deck's non-breaking space
+   inside "{n} of {m}" (section 8).
+
+Also said: the phone's bottom row 13 px from the edge without insets (section 10), the reel's unlabelled back arrow and
+its small shot word, the race times the capture's carry makes.
+
 ## 8. Lines that do not fit, or barely: for deck2 (the words are deck2's; nothing here rewrites one)
 
-- **"Suki Ember beaten. 11 of 12 down."** (the results' fact, `deck/results.ts`): at 907x510 it broke "11 of / 12
-  down." The fact now wraps in two even lines, but the figure and its word should be held together by a non-breaking
-  space in the deck ("11 of 12" as one), as the voice's own rule asks ("Every figure keeps its word, joined by a
-  non-breaking space"). The same for any "{n} of {m}" a line can break inside.
+- **Figures split from their words** wherever a line wraps: "Suki Ember beaten. 11 of / 12 down." (the results' fact at
+  907x510), "The Twelve: 10 of 12 / beaten" (Progress at 800x450), "…on its ladder, 12 of 13 / stars" (medals at
+  800x450; with a no-orphan wrap these became "10 / of 12" and "12 of / 13"). The fact now balances its two lines, but
+  each "{n} of {m}" and "{n} {unit}" should be held by non-breaking spaces in the deck (the voice's own rule: "Every
+  figure keeps its word, joined by a non-breaking space"); then the sheets can take a no-orphan wrap.
 - **The title's four doors at 800x450 and 821x462** keep one row by their words alone (their glyphs drop on a frame
   under 900 px wide and 520 px tall). "Daily and Cup" with its line "13-day streak" is the widest; the row has about
   50 px to spare at 800x450. A longer door name or a longer line under a door would wrap the doors to two rows, and two
@@ -185,11 +208,10 @@ checked line by line.
   - after 940 (the 520 px block): the logo `clamp(36px, 11vmin, 60px)`;
   - after 952: a 480 px block (the logo, the chips' skies, two gaps) and a short-and-narrow block (the doors' glyphs
     off, their padding).
-- `src/ui/kit9.css` (the kit's): after 112 `.gs9-sheet-body` `text-wrap: pretty`; after 123 `.gs9-block-h`
-  `text-wrap: balance`; after 514 a coarse-pointer rule (the smaller secondary and the quality pills 44 px); 610 and 612
+- `src/ui/kit9.css` (the kit's): after 514 a coarse-pointer rule (the smaller secondary and the quality pills 44 px); 610 and 612
   the pause card's buttons `flex: 1 1 auto`, with a comment.
 - `src/ui/story.css` (the results'; the first lane's this wave): after 145 the fact `text-wrap: balance`; 176 the
-  column `clamp(320px, 35vw, 440px)` and `text-wrap: pretty`; 282 `.gs9-go` padding 6 px top and bottom; after 311
+  column `clamp(320px, 35vw, 440px)`; 282 `.gs9-go` padding 6 px top and bottom; after 311
   `.gs9-go-why` `text-wrap: balance`; 321 to 329 the foot as two equal columns (its comment, the grid, the buttons'
   padding, the odd count and the ad blocker's line on a row of their own); 580 the short-landscape column
   `min(380px, 46vw)`, with a comment.
@@ -215,7 +237,8 @@ Run against Vercel's Web Interface Guidelines, fetched fresh (`command.md`), ove
 - Passing: touch targets 44 px under a coarse pointer, and the controls already carry `touch-action: manipulation` and
   their tap highlight; no `transition: all`, no new motion (nothing to honour under reduced motion); no outline removed;
   every edge of a moved surface (the results' toasts, the garage's strip) sits on the safe-area gutters (`--sb`,
-  `--sl`, `--sr`); `text-wrap: balance` on headings and short two-line reasons, `pretty` on running lines; grid over
+  `--sl`, `--sr`); `text-wrap: balance` on the short two-line fact and reasons (a no-orphan wrap on running lines was tried and taken out:
+  without non-breaking spaces in the deck it split figures from their words); grid over
   measurement for the results' foot and the garage's shelves (`min-width: 0` on the grid's children); the doors whose
   glyph drops keep their words, so no control is left icon-only; the photo sliders keep their labels (`for`).
 - Noted, not changed: the results' foot labels do not wrap or truncate (`white-space: nowrap` in a half-row cell). Each
