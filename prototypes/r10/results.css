@@ -39,9 +39,16 @@
   margin-left: -0.2em;
 }
 
+/* The time and its fact share a row, so the head block ends above the rider (ART.md 10: the fact clear of the rider). */
 .res-tf {
-  display: grid;
-  justify-items: start;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+}
+
+.res-tf .res-fact {
+  margin: 0;
 }
 
 .res-place .of {
@@ -94,16 +101,31 @@
   display: grid;
   gap: 2px;
   overflow: hidden;
-  padding: 0 var(--sp-4) var(--sp-4);
+  padding: var(--sp-4);
   border-radius: var(--r-card);
   background: var(--surface);
   box-shadow: inset 0 0 0 1px var(--hair), var(--shadow);
   animation: k-turn var(--dur-turn) var(--ease-out) var(--dur-beat) both;
 }
 
+.res-ch {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+}
+
+.res-cw {
+  display: grid;
+  min-width: 0;
+}
+
 .res-art {
-  margin: 0 calc(var(--sp-4) * -1) var(--sp-3);
-  height: clamp(54px, 11vmin, 96px);
+  flex: none;
+  width: clamp(88px, 16vmin, 132px);
+  aspect-ratio: 2 / 1;
+  overflow: hidden;
+  border-radius: 10px;
+  box-shadow: inset 0 0 0 1px var(--hair);
 }
 
 .res-art svg {
@@ -112,8 +134,10 @@
   height: 100%;
 }
 
-.res-card:not(:has(.res-art)) {
-  padding-top: var(--sp-4);
+.res-l {
+  margin: 6px 0 0;
+  font-weight: 800;
+  color: rgba(245, 243, 255, 0.86);
 }
 
 .res-k {
@@ -466,9 +490,6 @@
   width: auto;
 }
 
-.res.is-tall .res-art {
-  height: 56px;
-}
 
 .res-sheet.is-tall {
   top: 18%;
@@ -487,8 +508,7 @@
 /* A low landscape (CrazyGames' 800 x 450 and 907 x 510): the art strip steps back so the button stays in reach. */
 @media (max-height: 520px) and (min-aspect-ratio: 1/1) {
   .res-art {
-    height: 44px;
-    margin-bottom: 8px;
+    width: 80px;
   }
   .res-primary {
     min-height: 56px;

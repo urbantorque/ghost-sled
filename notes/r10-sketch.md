@@ -229,7 +229,54 @@ What they found in the prototype, worst first, and what changed:
 - Also noted: a state's figures now follow the phone's own capture where the field differed (run 50 is 4th on the
   phone and 6th on the desk at the same tick), and every state's clock matches its frame's second.
 
-(Round 2 and the first minute and cards: pending.)
+### Round 2 (frames in `pages2/`, pairs in `pairs2/`; fresh critics; the first minute's first round; the cards' only)
+
+| Page | Pairs | The prototype picked | Mean score, prototype | Mean score, today |
+| --- | --- | --- | --- | --- |
+| The HUD (round 2) | 16 | 16 of 16 | 8.2 | 4.5 |
+| The results (round 2) | 6 | 6 of 6 | 8.0 | 4.0 |
+| The first minute (round 1) | 12 (6 desk on keys, 6 phone on touch) | 12 of 12 | 7.1 | 3.1 |
+| The cards (one critic: today's frames against this system's frames and its sheet) | | this system | 7 | 3; the sheet as a system to build from: 5 |
+
+Faults found, worst first, and what changed after round 2:
+
+- **The first minute: "Tap to land" stood under the lantern button's word on a phone**, so it read as "tap Boost to
+  land". The lantern button now sits higher upright (44% up), the thumb ring stays on the thumb and only the lesson rises
+  over it, and a touch lesson now points at its control with a small tail, so it reads as a label and not as a button.
+- **The first minute: two things at the first second on a phone** (the steer lesson and a "Hold" word with its ring
+  moved off the thumb). A ring's word now shows only while no lesson is up, and the ring stays on the thumb.
+- **"Lift to jump" did not say lift what.** Touch now says "Release to jump" too. "Tap to land" read as "come down now":
+  it is "Tap when landing".
+- **The desktop lesson clipped the sled's runners** where the sled sits low. Every lesson but steer now stands beside the
+  sled (its left edge at 57% across); steer stays under the rider with its keys either side.
+- **The dashed line between the touch zones ran through the rider's scarf.** Gone; the pools say the zones.
+- **The HUD: "Hold" on a phone, alone and far from its ring, said nothing of what holding does.** The ring's word is
+  "Hold to crouch".
+- **The HUD: the race pill covered "120 m to the line" on a phone.** Upright, the top centre steps further down when a
+  third line is under the time.
+- **The HUD: "Race ends in 140 m" read as the whole run ending.** Now "Beat Juno in 140 m".
+- **The HUD: the lantern pill's E had no word.** Once the boost is taught the meter says "Boost" beside its key.
+- **The HUD: "Combo paid" read oddly.** The callout is "Combo +4,296".
+- **The results: the run-50 reward was opaque** ("Gablefall at Evensong", "Level 25" twice). The card says "New hour",
+  its name and "Pick it under Ride."; the level is said once, on its bar.
+- **The results: "1st of 6" beside "2 of 4 ghosts passed"** read as a contradiction. A first finish is now 4th of 6 with
+  2 passed (a first rider's likely race; the backdrop's pose is a winner's, a capture limit).
+- **The results: run 5 had too many pulls and two gift figures.** The garage is the one secondary, without its figure;
+  Run Again, Home and Details are quiet.
+- **The results: the picture band read as a placeholder.** The mountain's picture is now whole (2:1, as `art.ts` draws
+  it) beside its name.
+- **The results: on a desk the fact touched the rider's raised mitt.** The time and its fact share a row on every form.
+- **The cards' sheet gave no sizes, put the chip between type steps, gave glyphs two meanings, and said nothing of the
+  layers that collide today.** It now gives each size in the HUD's unit and in px, the chip as a step down the type
+  scale (no scale transform), one meaning a glyph (no star, which is a signature rider's emblem), the danger card solid
+  with a 2 px off-white edge and its glyph, in at 160 ms, what holds the slot (a set piece's chip, a race's pill) and what
+  waits, when a first-time card may show (on the snow, not in a set piece, within 5 s of its moment), and the layers: the
+  slot, one callout line, one lesson lane, the corners, nothing across the middle.
+- **The cards: the first-time card did not name its control.** "Tricks and lights fill it." is followed by the control in
+  the input in use: "Press E to boost.", "Tap it to boost.", "Press X to boost."
+- Kept, for the owner: the lantern off screen on run 1 (both HUD critics flagged it again at the set piece; section 11).
+
+(Round 3 for the first minute and the cards: pending.)
 
 ## 9. The web-design-guidelines check
 

@@ -23,6 +23,7 @@ export interface HudState {
   bank?: { plus: number; total: number };
   /** The lantern: lanterns lit, the next one's fill (0 to 1); `isNew` on its first use; `key` once the boost is taught. */
   lantern?: { lit: number; fill: number; isNew?: boolean; key?: boolean } | null;
+  /** A card. Its line may say the input's control: {boost} is "Press E to boost." on keys, "Tap it to boost." on touch. */
   card?: { kind: 'set' | 'intro' | 'race' | 'danger' | 'stage'; title: string; line: string; dots?: [number, number]; glyph?: IconName } | null;
   rival?: { name: string; gap: number; line?: { text: string; p: number } } | null;
   callout?: { text: string; fig?: string; quiet?: boolean } | null;
@@ -65,7 +66,8 @@ export function drawHud(root: HTMLElement, st: HudState, inp: Input = input()): 
   if (s.lantern && !touch) {
     const l = h('div', `lantern${s.lantern.isNew ? ' is-new' : ''}`);
     for (const c of cells(s.lantern)) l.append(c);
-    if (s.lantern.key) l.append(inp === 'pad' ? h('span', 'k-pad', 'X') : h('kbd', 'k-key', 'E'));
+    // Once the boost is taught the meter says what it is for, with its key.
+    if (s.lantern.key) l.append(h('span', 'lw', 'Boost'), inp === 'pad' ? h('span', 'k-pad', 'X') : h('kbd', 'k-key', 'E'));
     l.append(sr(`Lantern: ${s.lantern.lit} of 3 lit`));
     corner.append(l);
   }
@@ -79,7 +81,7 @@ export function drawHud(root: HTMLElement, st: HudState, inp: Input = input()): 
 
   // Top centre: one card or the race pill, and one callout line.
   const top = h('div', 'top');
-  if (s.card) top.append(card(s.card));
+  if (s.card) top.append(card(s.card, inp));
   else if (s.rival) {
     const r = s.rival;
     const pill = h('div', 'rival', ico('ghost'), h('span', 'nm', r.name), h('span', `gap${r.gap < 0 ? ' is-behind' : ''}`, nb(`${Math.abs(r.gap)} m ${r.gap < 0 ? 'behind' : 'ahead'}`)));
@@ -103,7 +105,8 @@ export function drawHud(root: HTMLElement, st: HudState, inp: Input = input()): 
   if (top.childElementCount) hud.append(top);
 
   // The lesson: in the lane under the rider, or beside its thumb.
-  if (s.lesson && !touch) hud.append(h('div', 'lane', prompt(s.lesson, inp, { live: true })));
+  // (Steer stands under the rider, its keys either side; the rest beside the sled, clear of its runners.)
+  if (s.lesson && !touch) hud.append(h('div', `lane${s.lesson === 'steer' ? '' : ' is-side'}`, prompt(s.lesson, inp, { live: true })));
   if (touch && s.lantern) {
     const b = h('button', `lantern-btn${s.lantern.lit > 0 ? ' is-ready' : ''}`, h('span', 'cells', ...cells(s.lantern)), h('span', 'lb-w', s.lantern.key ? 'Boost' : 'Lantern'));
     b.type = 'button';
@@ -124,11 +127,14 @@ function cells(l: NonNullable<HudState['lantern']>): HTMLElement[] {
   return out;
 }
 
-function card(c: NonNullable<HudState['card']>): HTMLElement {
+const BOOST: Record<Input, string> = { keys: 'Press E to boost.', touch: 'Tap it to boost.', pad: 'Press X to boost.' };
+
+export function card(c: NonNullable<HudState['card']>, inp: Input = 'keys'): HTMLElement {
   const el = h('div', `card is-${c.kind}`);
   el.setAttribute('role', 'status');
-  if (c.kind === 'intro') el.append(h('span', 'g', ico(c.glyph ?? 'lantern')));
-  el.append(h('div', 't', c.title), h('div', 'l', c.line));
+  // A first time and a danger wear their glyph; a set piece, a race and a stage are said by their words alone.
+  if (c.kind === 'intro' || c.kind === 'danger') el.append(h('span', 'g', ico(c.glyph ?? (c.kind === 'danger' ? 'alert' : 'lantern'))));
+  el.append(h('div', 't', c.title), h('div', 'l', c.line.replace('{boost}', BOOST[inp])));
   if (c.dots) {
     const d = h('span', 'dots');
     for (let i = 0; i < c.dots[1]; i++) d.append(h('i', i < c.dots[0] ? 'on' : ''));
@@ -150,13 +156,14 @@ function zones(s: HudState): HTMLElement {
   const lesson = s.lesson && s.lesson !== 'boost' ? s.lesson : null;
   const left = lesson === 'steer';
   const right = lesson !== null && !left;
-  if (pools.l || left) z.append(spot('l', 'drag', left ? prompt('steer', 'touch', { live: true, bare: true }) : null));
-  if (pools.r || right) z.append(spot('r', 'hold', right && lesson ? prompt(lesson, 'touch', { live: true, bare: true }) : null));
+  const quiet = lesson !== null || s.lesson === 'boost';
+  if (pools.l || left) z.append(spot('l', 'drag', left ? prompt('steer', 'touch', { live: true, bare: true }) : null, quiet));
+  if (pools.r || right) z.append(spot('r', 'hold', right && lesson ? prompt(lesson, 'touch', { live: true, bare: true }) : null, quiet));
   return z;
 }
 
-function spot(side: 'l' | 'r', glyph: IconName, p: HTMLElement | null): HTMLElement {
-  const el = h('div', `thumbspot ${side}${p ? ' is-on' : ''}`, p, h('span', 'ring', ico(glyph)), p ? null : h('span', 'ring-w', side === 'l' ? 'Drag to steer' : 'Hold'));
+function spot(side: 'l' | 'r', glyph: IconName, p: HTMLElement | null, quiet: boolean): HTMLElement {
+  const el = h('div', `thumbspot ${side}${p ? ' is-on' : ''}`, p, h('span', 'ring', ico(glyph)), p || quiet ? null : h('span', 'ring-w', side === 'l' ? 'Drag to steer' : 'Hold to crouch'));
   return el;
 }
 
@@ -177,7 +184,7 @@ export const STATES: Record<string, { label: string; says: string; s: HudState }
   duel: {
     label: 'A race with a rider',
     says: 'Run 1, 12 s. Juno Vale is racing you to a line of light. The pill shows the gap and how far the race has to go.',
-    s: { frame: 's12', run: 1, place: [2, 6], time: '0:12.0', rival: { name: 'Juno Vale', gap: 3, line: { text: 'Race ends in 140 m', p: 0.53 } }, pools: { l: false, r: false } },
+    s: { frame: 's12', run: 1, place: [2, 6], time: '0:12.0', rival: { name: 'Juno Vale', gap: 3, line: { text: 'Beat Juno in 140 m', p: 0.53 } }, pools: { l: false, r: false } },
   },
   lantern: {
     label: 'The lantern, first lit (run 2)',
@@ -188,7 +195,7 @@ export const STATES: Record<string, { label: string; says: string; s: HudState }
       place: [1, 6],
       time: '0:13.0',
       lantern: { lit: 1, fill: 0, isNew: true, key: true },
-      card: { kind: 'intro', glyph: 'lantern', title: 'Lantern lit', line: 'Tricks and lights fill it. Use it to boost.' },
+      card: { kind: 'intro', glyph: 'lantern', title: 'Lantern lit', line: 'Tricks and lights fill it. {boost}' },
       pools: { l: false, r: false },
     },
   },
@@ -211,8 +218,8 @@ export const STATES: Record<string, { label: string; says: string; s: HudState }
   },
   bank: {
     label: 'The combo paid',
-    says: 'Run 50, 44 s. The callout says what the combo paid; the score shows under the time for 2 s, then goes again.',
-    s: { frame: 'm50-late', run: 50, place: [5, 9], time: '0:44.0', lantern: { lit: 1, fill: 0.5, key: true }, bank: { plus: 4296, total: 15942 }, callout: { text: 'Combo paid', fig: '+4,296' }, tall: { place: [4, 9] } },
+    says: 'Run 50, 44 s. The callout says what the combo paid; the score shows under the time for 2 s, then goes.',
+    s: { frame: 'm50-late', run: 50, place: [5, 9], time: '0:44.0', lantern: { lit: 1, fill: 0.5, key: true }, bank: { plus: 4296, total: 15942 }, callout: { text: 'Combo', fig: '+4,296' }, tall: { place: [4, 9] } },
   },
   near: {
     label: 'The last 300 m',

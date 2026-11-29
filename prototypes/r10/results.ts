@@ -20,6 +20,8 @@ export interface ResultsState {
     title: string;
     art?: MountainCard['biome'];
     glyph?: IconName;
+    /** What it is and how to use it, when its name does not say. */
+    line?: string;
     /** A count toward a goal the player knows, with its words ("2 of 4 ghosts passed"). */
     bar?: { have: number; need: number; words: string };
     gifts?: number;
@@ -38,7 +40,7 @@ export const RUNS: Record<string, { label: string; says: string; s: ResultsState
     s: {
       frame: 'res-first',
       run: 1,
-      place: [1, 6],
+      place: [4, 6],
       time: '2:31.4',
       fact: 'Your first finish',
       reward: { kicker: 'Next mountain', title: 'Frostfang Glacier', art: 'glacier', bar: { have: 2, need: 4, words: '2 of 4 ghosts passed' }, gifts: 54 },
@@ -49,10 +51,10 @@ export const RUNS: Record<string, { label: string; says: string; s: ResultsState
       ],
       details: {
         race: [
-          ['1st', 'You', true],
-          ['2nd', 'Juno Vale'],
-          ['3rd', 'Pip Thistle'],
-          ['4th', 'Old Wren'],
+          ['1st', 'Juno Vale'],
+          ['2nd', 'Pip Thistle'],
+          ['3rd', 'Old Wren'],
+          ['4th', 'You', true],
           ['5th', 'vik_rides'],
           ['6th', 'avalanche29'],
         ],
@@ -72,8 +74,8 @@ export const RUNS: Record<string, { label: string; says: string; s: ResultsState
       reward: { kicker: 'New mountain', title: 'Frostfang Glacier', art: 'glacier', gifts: 115, rank: { n: 3, p: 0.62 } },
       primary: { verb: 'Ride Frostfang', reason: 'Glass ice and big drops' },
       secondary: [
-        { label: 'Run Again', icon: 'reset', rank: 'secondary' },
-        { label: 'Garage', icon: 'gift', rank: 'secondary', gifts: 331 },
+        { label: 'Garage', icon: 'gift', rank: 'secondary' },
+        { label: 'Run Again', icon: 'reset', rank: 'quiet' },
         { label: 'Home', icon: 'back', rank: 'quiet' },
         { label: 'Details', icon: 'chevR', rank: 'quiet' },
       ],
@@ -88,7 +90,7 @@ export const RUNS: Record<string, { label: string; says: string; s: ResultsState
       place: [1, 9],
       time: '1:58.2',
       fact: 'A new best, 4.1 s faster',
-      reward: { kicker: 'Level 25 reward', title: 'Gablefall at Evensong', art: 'gablefall', gifts: 77, rank: { n: 25, p: 0.81 } },
+      reward: { kicker: 'New hour', title: 'Gablefall at Evensong', line: 'Pick it under Ride.', art: 'gablefall', gifts: 77, rank: { n: 25, p: 0.81 } },
       primary: { verb: 'Run Again', reason: 'Today’s goal: 9 perfect landings' },
       secondary: [
         { label: 'Double Gifts', icon: 'video', rank: 'secondary', ad: true },
@@ -136,12 +138,16 @@ export function drawResults(root: HTMLElement, s: ResultsState, details: boolean
   const r = s.reward;
   const card = h('section', 'res-card');
   card.setAttribute('aria-label', r.kicker);
+  // The mountain's picture, whole (2:1, as art.ts draws it), beside its name.
+  const ch = h('div', 'res-ch');
   if (r.art) {
     const art = h('div', 'res-art');
     art.innerHTML = biomeArt(r.art);
-    card.append(art);
+    ch.append(art);
   }
-  card.append(h('div', 'res-k', r.kicker), h('h2', 'res-t', r.title));
+  ch.append(h('div', 'res-cw', h('div', 'res-k', r.kicker), h('h2', 'res-t', r.title)));
+  card.append(ch);
+  if (r.line) card.append(h('p', 'res-l', r.line));
   if (r.bar) {
     const bar = h('div', 'res-bar', h('span', 'res-bar-track', ...Array.from({ length: r.bar.need }, (_, i) => h('i', i < r.bar!.have ? 'on' : ''))), h('span', 'res-bar-w', r.bar.words));
     card.append(bar);

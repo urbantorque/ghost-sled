@@ -32,7 +32,7 @@ export const BEATS: Record<string, { label: string; says: string; s: HudState }>
     s: { frame: 's24', run: 2, place: [4, 6], time: '0:24.0', lantern: { lit: 1, fill: 0.2, key: true }, lesson: 'boost' },
   },
   land: {
-    label: 'Run 3: Tap to land',
+    label: 'Run 3: Tap when landing',
     says: 'The third run, a long flight. Shows 0.9 s before touchdown, as the ring closes on your shadow.',
     s: { frame: 's13', run: 3, place: [1, 6], time: '0:13.0', lantern: { lit: 0, fill: 0.67, key: true }, lesson: 'land' },
   },

@@ -104,24 +104,16 @@
       .cs-stage .card.is-leaving {
         animation: k-leave 200ms ease-in forwards;
       }
-      .cs-stage .card.is-chip {
-        animation: k-settle 320ms var(--ease-out) forwards;
-      }
+
       @keyframes k-leave {
         to {
           opacity: 0;
           transform: translateY(-10px);
         }
       }
-      @keyframes k-settle {
-        to {
-          transform: scale(0.82);
-          opacity: 0.94;
-        }
-      }
+
       @media (prefers-reduced-motion: reduce) {
-        .cs-stage .card.is-leaving,
-        .cs-stage .card.is-chip {
+        .cs-stage .card.is-leaving {
           animation: none;
         }
       }
@@ -136,6 +128,7 @@
       <p class="lede">Set pieces, things met for the first time, races, dangers and notices are one card: one size scale, the game’s one glyph family, one motion, and one at a time during a run. Rewards and missions are not cards in a run: they wait for the results.</p>
 
       <h2 class="sec">Three sizes, one card</h2>
+      <p class="note">One shape (ink at 86%, the 18 px radius, the inner hairline), one slot (top centre, the safe edge down, at most 30 em wide), the HUD’s unit (hu: 16.5 px at 720 tall, 14 px at 450). Each frame below stands for a 1280 x 720 screen.</p>
       <div class="cs-grid" id="sizes"></div>
 
       <h2 class="sec">One glyph family</h2>
@@ -145,7 +138,8 @@
       <h2 class="sec">One motion</h2>
       <ul class="rules">
         <li><b>In:</b> from the top edge, 10 px down and up from nothing, 240 ms, ease out.</li>
-        <li><b>Held:</b> 2.5 s for a first-time card, 2 s for a race or a notice; a set piece’s card holds until its piece starts, then settles into its chip (82%, 320 ms) and counts there.</li>
+        <li><b>Held:</b> 2.5 s for a first-time card and a danger, 2 s for a race starting, a stage or a notice. A set piece’s card holds until its piece starts, then settles into its chip: the same card a step down the type scale (its title at 1 hu), its line gone, the count staying, in a 240 ms crossfade.</li>
+        <li><b>A danger</b> comes in faster (160 ms) and wears its glyph and a 2 px off-white edge, so it reads as a danger before it is read.</li>
         <li><b>Out:</b> back up the way it came, 200 ms, ease in. Transform and opacity only.</li>
         <li><b>Reduced motion:</b> every card still comes and goes at the same times, without moving.</li>
       </ul>
@@ -154,8 +148,16 @@
       <ul class="rules">
         <li><b>The order:</b> a danger, then a set piece, then a race starting, then a thing met for the first time, then a stage or a notice.</li>
         <li><b>A higher card</b> takes the slot at once (the lower one goes up in 200 ms and waits). A lower one waits for the slot.</li>
-        <li><b>Waiting:</b> a first-time card waits as long as it must and shows once the slot is free; a race, stage or notice that has waited 3 s is dropped (its news is old).</li>
-        <li><b>Never in a run:</b> missions done, rewards, the level, stickers and challenges. They wait for the results.</li>
+        <li><b>Holding the slot:</b> a set piece’s chip and a race’s pill hold the slot while their piece runs. A race that starts during a set piece shows as its pill when the chip goes (it is not dropped); a danger takes the slot and gives it back.</li>
+        <li><b>Waiting:</b> a race, stage or notice that has waited 3 s is dropped (its news is old). A first-time card shows only on the snow, not in the air and not in a set piece, within 5 s of its moment; past that it waits for the next time that thing happens.</li>
+        <li><b>Never in a run:</b> missions done, rewards, the level, stickers and challenges. They wait for the results. (ART.md 10 today lets a mission play after a landing’s stamp; this changes it.)</li>
+      </ul>
+      <h2 class="sec">The layers, and nothing else</h2>
+      <ul class="rules">
+        <li><b>The slot</b> (top centre): one card, a set piece’s chip or the race pill.</li>
+        <li><b>The callout line</b> (under the slot): one line of four words or fewer, gone in 1.5 s. A trick, a landing, a pass, a combo paid, a fall. Today’s stamps across the middle and the cash-in’s figure become this line.</li>
+        <li><b>The lesson lane</b> (under the rider on keys and a pad; over its thumb on touch): one lesson, and only while no card is new in the slot.</li>
+        <li><b>The corners:</b> the place and the time top left, the lantern and pause top right. Nothing is drawn across the middle of the screen or over the rider.</li>
       </ul>
       <p class="note">Fire some and watch the slot. The queue under the frame shows what waits and what is dropped.</p>
       <div class="cs-fire" id="fire"></div>

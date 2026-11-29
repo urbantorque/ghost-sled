@@ -106,7 +106,7 @@ export const LESSONS: Record<string, Lesson> = {
   },
   jump: {
     id: 'jump',
-    words: { keys: 'Release to jump', touch: 'Lift to jump', pad: 'Release to jump' },
+    words: { keys: 'Release to jump', touch: 'Release to jump', pad: 'Release to jump' },
     glyphs: { keys: space, touch: () => [thumb('lift')], pad: () => [padBtn('A')] },
     side: 'right',
   },
@@ -118,7 +118,7 @@ export const LESSONS: Record<string, Lesson> = {
   },
   land: {
     id: 'land',
-    words: { keys: 'Tap to land', touch: 'Tap to land', pad: 'Tap to land' },
+    words: { keys: 'Tap when landing', touch: 'Tap when landing', pad: 'Tap when landing' },
     glyphs: { keys: space, touch: () => [thumb('tap')], pad: () => [padBtn('A')] },
     side: 'right',
   },

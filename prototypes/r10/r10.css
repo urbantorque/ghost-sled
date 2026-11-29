@@ -324,6 +324,12 @@ body {
   box-shadow: inset 0 0 0 1px rgba(255, 211, 77, 0.3), var(--shadow);
 }
 
+.lantern .lw {
+  margin-left: 0.25em;
+  font-size: max(12px, 0.82em);
+  font-weight: 800;
+}
+
 .lantern .k-key {
   margin-left: 0.2em;
   font-size: max(11px, 0.7em);
@@ -430,6 +436,10 @@ body {
   padding-bottom: 0.05em;
 }
 
+.card {
+  max-width: 30em;
+}
+
 .card .l {
   font-size: calc(var(--hu) * 0.9);
   font-weight: 800;
@@ -472,7 +482,21 @@ body {
 }
 
 /* A thing met for the first time: its glyph over its name, and one line that says what it does. */
-.card.is-intro {
+.card.is-set {
+  min-width: 15em;
+}
+
+/* The chip a set piece's card settles into: the same card a step smaller on the type scale, its line gone. */
+.card.is-chip .t {
+  font-size: var(--hu);
+}
+
+.card.is-chip .l {
+  display: none;
+}
+
+.card.is-intro,
+.card.is-danger {
   grid-template-columns: auto 1fr;
   justify-items: start;
   column-gap: 0.7em;
@@ -480,7 +504,12 @@ body {
   padding: 0.55em 1.2em 0.6em 0.65em;
 }
 
-.card.is-intro .g {
+.card.is-intro .l {
+  font-size: var(--hu);
+}
+
+.card.is-intro .g,
+.card.is-danger .g {
   grid-row: span 2;
   display: grid;
   place-items: center;
@@ -491,7 +520,13 @@ body {
   color: var(--c-gift);
 }
 
-.card.is-intro .g .k-i {
+.card.is-danger .g {
+  background: rgba(245, 243, 255, 0.16);
+  color: var(--c-text);
+}
+
+.card.is-intro .g .k-i,
+.card.is-danger .g .k-i {
   width: 1.5em;
   height: 1.5em;
 }
@@ -500,9 +535,18 @@ body {
   font-size: calc(var(--hu) * 1.15);
 }
 
-/* A danger's card: a dark hard edge, never warm and never mint (ART.md 1). */
+/* A danger's card: solid ink and a hard off-white edge, its glyph, in faster. Never warm and never mint (ART.md 1). */
 .card.is-danger {
-  box-shadow: inset 0 0 0 1px rgba(245, 243, 255, 0.5), var(--shadow);
+  justify-items: start;
+  text-align: left;
+  padding: 0.55em 1.2em 0.6em 0.65em;
+  background: var(--surface-solid);
+  box-shadow: inset 0 0 0 2px var(--c-text), var(--shadow);
+  animation-duration: 160ms;
+}
+
+.card.is-danger .t {
+  font-size: calc(var(--hu) * 1.15);
 }
 
 @keyframes k-drop {
@@ -684,6 +728,40 @@ body {
   translate: -50% 0;
 }
 
+/* Every lesson but steer stands beside the sled (its left edge just right of the rider's line), clear of the runners. */
+.lane.is-side {
+  left: 57%;
+  translate: 0 0;
+}
+
+/* A touch lesson points at its control, so it reads as a label and not as a button to press. */
+.thumbspot .k-prompt::after,
+.lantern-btn .k-prompt::after {
+  content: '';
+  position: absolute;
+  width: 0;
+  height: 0;
+  border: 0.45em solid transparent;
+}
+
+.thumbspot .k-prompt {
+  position: relative;
+}
+
+.thumbspot .k-prompt::after {
+  top: 100%;
+  left: 50%;
+  translate: -50% 0;
+  border-top-color: var(--surface);
+}
+
+.lantern-btn .k-prompt::after {
+  left: 100%;
+  top: 50%;
+  translate: 0 -50%;
+  border-left-color: var(--surface);
+}
+
 /* ------------------------------------------------------------------ touch: the zones, the thumbs, the lantern button */
 
 .zones {
@@ -722,15 +800,6 @@ body {
 
 .zone.r .pool {
   --px: 62%;
-}
-
-.zone.r::before {
-  content: '';
-  position: absolute;
-  left: 0;
-  bottom: 8%;
-  height: 34%;
-  border-left: 1px dashed rgba(245, 243, 255, 0.28);
 }
 
 .thumbspot {
@@ -782,9 +851,9 @@ body {
   bottom: 7%;
 }
 
-/* ...so the gap between ring and lesson carries the lesson's foot to 23% of the height, over the band. */
-.is-touch.is-tall .thumbspot {
-  gap: max(0.5em, calc(16vh - 3.6em));
+/* ...the ring stays on the thumb and the lesson rises over it, its foot at 23% of the height, clear of the band. */
+.is-touch.is-tall .thumbspot .k-prompt {
+  margin-bottom: max(0px, calc(16vh - 4.1em));
 }
 
 .thumbspot .k-prompt {
@@ -861,13 +930,18 @@ body {
 }
 
 .is-tall .lantern-btn {
-  bottom: 30%;
+  bottom: 44%;
 }
 
-/* Upright: the top centre steps down under the place and the time, so a callout never meets them or pause. */
+/* Upright: the top centre steps down under the place and the time, so a callout never meets them or pause; further
+   when a third line (the finish, the score) is under the time. */
 .hud.is-tall .top {
   top: calc(var(--st) + 5.4em);
   max-width: calc(100vw - 2 * var(--gut));
+}
+
+.hud.is-tall:has(.race .fin, .race .sub) .top {
+  top: calc(var(--st) + 7.6em);
 }
 
 /* ------------------------------------------------------------------ motion: reduced keeps every beat, drops the move */
