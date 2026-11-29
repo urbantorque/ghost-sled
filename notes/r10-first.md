@@ -62,8 +62,9 @@ Status: built and committed; captures and critics in progress (sections 6 and 7 
 - `src/game/director.ts`: two hunks, the charm lines dropped on a first ride.
 - Tests: `tests/hints.test.ts` (rewritten), `tests/r10first.test.ts` (new), and the cases in `pacing`, `ladder`,
   `sequence`, `r9words`, `r10plain` and `director` named in the commit.
-- Scripts: `scripts/playtest/r10-play.js` (the responder holds on "Hold to crouch" and lets go on "Release to jump";
-  the sampler keeps the save's lesson counts) and `r10-play-bars.mjs` (the teaching bar reads when steer, crouch and
+- Scripts: `scripts/playtest/r8career.ts` (its next-mountain goal in reach on a first finish, so round 8's "one run away" bar
+  reads a first finish's Run Again as naming a goal), `scripts/playtest/r10-play.js` (the responder holds on "Hold to crouch" and lets go on "Release to jump";
+  the sampler keeps the save's lesson counts; an opt-in soft pin) and `r10-play-bars.mjs` (the teaching bar reads when steer, crouch and
   the jump were done, and any lesson back within 6 s; the results bar says whether the primary is Run Again).
 
 ## 3. Shared files: every hunk
@@ -215,13 +216,39 @@ the phone upright on touch; a fresh critic, the same question).
      rider below the frame at 0 s (the hud lane's HUD and the camera, not this lane's).
 - Also fixed after it: the crouch's check says "Crouching is faster".
 
+**Round 3** (`shots/r10/first/critic3/`, a third capture after round 2's fixes, `shots/r10/first/play3/`: 1280 x 720
+on keys to the third finish, 800 x 450 on touch; a fresh critic, the same question). The bars there: steer, crouch and
+the jump done at 1.7, 4.5 and 9.3 s (desk) and 1.9, 4.5 and 9.7 s (touch); the first finish's primary Run Again
+("Overtake 1 more ghost to open Frostfang"), nothing unmet; the third finish's "Ride Frostfang / Glass ice and big
+drops"; no console errors.
+
+| Frames | Round 1 | Round 2 | Round 3 |
+| --- | --- | --- | --- |
+| The first finish (desk; touch) | 5; 5 | 5; 5 | 6; 6 |
+| The third finish (desk) | | 4 | 8 |
+| Details | 3 | 5 | 4 |
+| The lessons, mean (11, 10 and 7 frames) | 6.5 | 6.1 | 5.9 |
+
+- *By 20 s:* steered, crouched and jumped, yes for each (the jump "probably yes. The ramps plus Release to jump make it
+  obvious").
+- *After the first finish:* Run Again. *After the third:* "RIDE FROSTFANG. New mountain, and big drops sounds cool."
+- *Worst, and whose:*
+  1. "1st of 6" against "3 of 4 ghosts overtaken" a third time (this lane: a save's first finish now says the ghosts it
+     overtook under the place, "You overtook 3 ghosts", so the card's count reads as the same three; tested, and looked
+     at on a desk after). Its Details complaints are again the capture's carry to the line.
+  2. The charm arches' icons and "1,346 AT STAKE" at 3 s with no words (the hud lane).
+  3. "WISP STOLEN +510" at 0 s, and the lantern meter lit with no instruction on run 1 (the hud lane: its design keeps
+     the lantern off run 1; this lane's boost lesson starts on run 2).
+- The lessons' scores (5 to 7) are held down by the HUD around them in every round; the critics' notes on the lessons
+  themselves were the reason to crouch (fixed after round 2) and, once, "release what?" where the frame caught the
+  lesson as the held button was let go.
+
 ## 7. What is still short
 
 - **Only scripts and critics have seen it.** No person has played the lessons; no real touch screen, pad or AZERTY
   keyboard was used (the layout map is read from the browser; the captures ran on a US layout, so Q and D were never
   shown). The pad's glyphs and the mouse's words were drawn but not captured.
-- **The first finish's "overtaken" and the mountain as the button** came after the second critic and are covered by
-  tests and a third capture (below), not a third critic's full round.
+- **"You overtook 3 ghosts" under the place** came after the third critic: tested and looked at, not read by a fourth.
 - **Run 2 to run 4's lessons in play.** The captures' later runs are the pool's replay on a save the reload empties,
   so the boost (run 2) and the landing (run 3) were not seen on screen; the coach's tests hold them.
 - **"Race The Hollow King"** is a button of four words (his name is three); every other race is three.
