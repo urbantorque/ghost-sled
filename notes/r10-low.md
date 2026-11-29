@@ -139,8 +139,8 @@ times each frame's whole scene draw with one query. Scene draw, GPU ms a frame (
 ### Cut 1: Gullhaven's sea after the world (`sea`, gullhavenworld.ts `setDetail`)
 
 - **What:** on Low the sea plane's renderOrder is 48 (after every opaque draw in the world) instead of -8. Nothing else.
-- **Saving:** in the A/B with the dome and the ranges, Gullhaven's scene draw fell 29% (8.99 to 6.35 ms of GPU); the sea
-  alone is being measured (`lp-absea-m6`). The CPU's draw time does not move (1.64 to 1.55 ms).
+- **Saving:** the sea alone, A/B in one page on the base (`lp-absea-m6`): Gullhaven's scene draw **8.25 to 7.40 ms of GPU
+  (-10%)**, the CPU's draw 2.03 and 2.11 ms (within its noise). With the dome and the ranges too, 29%.
 - **Blind pair 1** (`stills1`, not seeded: the base and this lane's release at an equal page time, six frames from the
   cape to the harbour, `pairs/sea1`, key `keys/sea1.json`): a fresh critic (opus, extra effort, ART.md 1 and 10 and the
   frames only, asked which frame is the better picture or "same") answered **"same" on all six** and found nothing in the
@@ -179,7 +179,9 @@ and on this laptop's GPU:
   one of the real tails (section 2).
 - **Gullhaven's sea on Low.** Cut, by draw order (cut 1), with no change to how it is drawn.
 - **Whatever else the profile names.** On the GPU, the dome and the far ranges drawn first (for after smooth2's merge,
-  section 7) and Gablefall's far valley drawn first (cut 2). On the CPU, nothing a visible cut would pay for: the frame
+  section 7). Gablefall's far valley is drawn first too, at -6; drawn after the world (tried as a cut, 4d3a280) it saved
+  nothing in an A/B in one page (7.20 against 7.26 ms; it stands past the run's end, behind the town for most of the
+  run), so it was put back (65ade73). On the CPU, nothing a visible cut would pay for: the frame
   is 4.2 ms of work spread over twenty modules.
 
 ## 7. For after the smooth2 lane's merge: the dome and the far ranges after the world
