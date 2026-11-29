@@ -608,6 +608,29 @@
   .gs-gar-tab.gs9-b {
     padding: 0 0.6em;
   }
+
+  /* (And 23 px less above the card, so the piece's name and its action both stand in sight: at 844x390 with an
+     iPhone's insets the card had 73 px, and they need 94.) */
+  .gs-gar-sheet > .gs-gar-head {
+    padding-top: var(--sp-3);
+    padding-bottom: var(--sp-2);
+  }
+
+  .gs-gar-bar {
+    padding-bottom: var(--sp-2);
+  }
+
+  .gs-gar-tabs {
+    margin-bottom: var(--sp-1);
+  }
+
+  .gs-gar-strip {
+    min-height: 4.4em;
+  }
+
+  .gs-gar-card {
+    padding-top: var(--sp-2);
+  }
 }
 
 /* The scroll cue, as the sheets' (kit9.css): the strip's and the card's fades show only at an edge with more past it,
@@ -629,6 +652,15 @@
       animation: gs9-fold-t linear both, gs9-fold-b linear both;
       animation-timeline: scroll(self block), scroll(self block);
       animation-range: 0 16px, calc(100% - 24px) 100%;
+    }
+  }
+
+  /* (On a phone held sideways the card is just the piece's name and its action: a 10 px fade, so the action at its foot
+     stays whole.) */
+  @media (min-aspect-ratio: 1/1) and (max-height: 430px) {
+    .gs-gar-card {
+      -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 calc(var(--gs9-fold-t) * 0.6), #000 calc(100% - var(--gs9-fold-b) * 0.2), transparent 100%);
+      mask-image: linear-gradient(to bottom, transparent 0, #000 calc(var(--gs9-fold-t) * 0.6), #000 calc(100% - var(--gs9-fold-b) * 0.2), transparent 100%);
     }
   }
 }
