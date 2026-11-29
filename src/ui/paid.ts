@@ -40,7 +40,7 @@ export function paidLines(m: ResultsModel, reach: Reach): string[] {
   if (lad && lad.gifts > 0) {
     const medals = lad.fresh.length > 0;
     const id = lad.topNow ? 'details.paid.top' : medals && lad.up > 0 ? 'details.paid.medalsPlace' : medals ? 'details.paid.medals' : 'details.paid.place';
-    add(lad.gifts, td(id, { gifts: fmt(lad.gifts) }));
+    add(lad.gifts, td(id, { gifts: fmt(lad.gifts), n: lad.fresh.length }));
   }
   const stars = m.mastery?.fresh.length ?? 0;
   const sg = stars * STAR_GIFTS;

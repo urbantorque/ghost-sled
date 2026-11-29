@@ -41,7 +41,7 @@ describe('Details names every gift a run paid', () => {
     expect(paidLines(m, reachAt(21))).toEqual([
       `+70${N}gifts from level 17`,
       `+80${N}gifts from a mission`,
-      `+40${N}gifts for your medals and place here`,
+      `+40${N}gifts for your medal and place here`,
       `+${2 * STAR_GIFTS}${N}gifts for 2${N}new stars`,
       `+100${N}gifts for beating Bram Oakhollow`,
       `+${CALENDAR_GIFTS}${N}gifts for day 7${N}of riding`,
@@ -56,6 +56,12 @@ describe('Details names every gift a run paid', () => {
     for (const l of paidLines(m, reachAt(3))) expect(l).not.toMatch(/ladder|star/i);
   });
 
+  it('counts the medals: one is a medal, two are medals', () => {
+    const m = model({ ladder: ladder({ gifts: 20, fresh: [3] }) });
+    expect(paidLines(m, reachAt(1))[0]).toBe(`+20${N}gifts for your medal here`);
+    expect(paidLines(model({ ladder: ladder({ gifts: 35, fresh: [0, 3] }) }), reachAt(1))[0]).toBe(`+35${N}gifts for your medals here`);
+  });
+
   it('counts the missions done this run, not those done before', () => {
     const m = model({ missions: [mission(30), mission(50), mission(25, false)] });
     expect(paidLines(m, reachAt(21))).toEqual([`+80${N}gifts from 2${N}missions`, `137${N}gifts in all`]);
@@ -63,6 +69,6 @@ describe('Details names every gift a run paid', () => {
 
   it("names a chapter's prize of gifts by its month", () => {
     const m = model({ spine: spine({ opened: [{ kind: 'gifts', name: `120${N}gifts`, page: 4, chapter: '2026-11' }] }) });
-    expect(paidLines(m, reachAt(21))[0]).toBe(`+120${N}gifts from this month’s chapter`);
+    expect(paidLines(m, reachAt(21))[0]).toBe(`+120${N}gifts from this month’s rewards`);
   });
 });

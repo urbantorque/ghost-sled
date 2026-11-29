@@ -37,7 +37,9 @@ export const DETAILS = {
   'details.run.place': '{place} of {of}',
   'details.run.placeUp': '{place} of {of}, up {up}',
   'details.run.notYet': 'Not on it yet',
-  'details.run.medals': 'Medals held here',
+  // (Round 10, wave B, the fifth reader round: "Medals held here" under "Medal for your time: Bronze" read as this
+  // run's; they are the best held on the mountain.)
+  'details.run.medals': 'Your best medals here',
   'details.run.none': 'None yet',
   'details.run.stars': 'Stars',
   'details.run.starsOf': '{got} of {of} stars',
@@ -51,11 +53,12 @@ export const DETAILS = {
   // (Round 10, wave B, DECISIONS 425: every other gift the run paid, a line each, in plain words, so Details and the
   // Garage door add up: the ladder's prizes are said as what they are for before the ladder is named. ui/paid.ts.)
   'details.paid.level': '+{gifts} gifts from level {n}',
-  'details.paid.month': '+{gifts} gifts from this month’s chapter',
+  // (As level rewards name it: "This Month: First Snow ... 8 of its 10 rewards"; "chapter" was read as a new thing.)
+  'details.paid.month': '+{gifts} gifts from this month’s rewards',
   'details.paid.missions': { one: '+{gifts} gifts from a mission', other: '+{gifts} gifts from {n} missions' },
   'details.paid.top': '+{gifts} gifts for the fastest time here',
-  'details.paid.medalsPlace': '+{gifts} gifts for your medals and place here',
-  'details.paid.medals': '+{gifts} gifts for your medals here',
+  'details.paid.medalsPlace': { one: '+{gifts} gifts for your medal and place here', other: '+{gifts} gifts for your medals and place here' },
+  'details.paid.medals': { one: '+{gifts} gifts for your medal here', other: '+{gifts} gifts for your medals here' },
   'details.paid.place': '+{gifts} gifts for your place here',
   'details.paid.stars': { one: '+{gifts} gifts for a new star', other: '+{gifts} gifts for {n} new stars' },
   // (Before stars are named, run 13: what a star is, the word list's own line.)
