@@ -16,12 +16,14 @@ export function charmGist(id: number): string {
   return charmWords(keyOf(id), 'gist');
 }
 
-/** The offers line as a gate comes up, left to right as its arches stand: each charm's name and gist. */
+/** The offers line as a gate comes up, left to right as its arches stand: what they are and how to take one, then each
+ *  charm's name and gist ("Ride through a charm: Drift Drum (faster drifts) · ..."). */
 export function offersGistLine(offers: readonly number[]): string {
-  return offers
+  const list = offers
     .filter((id) => id >= 0 && CHARMS[id])
     .map((id) => nm('charm.offer', { name: charmName(keyOf(id)), gist: charmGist(id) }))
     .join('  ·  ');
+  return list ? nm('charm.offers', { list }) : '';
 }
 
 /** The take's callout: the charm's name and its gist (four words or so: the callout line's). */

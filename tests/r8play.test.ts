@@ -231,14 +231,18 @@ describe('charm gates', () => {
       expect(words).toBeLessThanOrEqual(3);
     }
     const dot = '  ' + String.fromCharCode(0xb7) + '  ';
-    expect(offersGistLine([CHARM.drum, CHARM.wisp, CHARM.paper])).toBe(['Drift Drum: faster drifts', 'Guardian Wisp: a free hit', 'Paper Kite: grabs pay'].join(dot));
-    expect(offersGistLine([-1, CHARM.wisp, CHARM.paper])).toBe(['Guardian Wisp: a free hit', 'Paper Kite: grabs pay'].join(dot));
-    // The longest three a gate can deal, one of each family: one line on a 1280 px desktop at 15 px or more, and two
-    // lines on a 390 px phone at 11 px or more (style.css .is-gate: 0.62 em a letter, 16 px gutters).
-    const longest = (fam: string) => Math.max(...CHARMS.filter((c) => c.family === fam).map((c) => charmName(c.key).length + 2 + charmGist(c.id).length));
-    const len = longest('speed') + longest('style') + longest('survival') + 10;
+    // (Round 10, wave B, DECISIONS 425: the line says what the three are and how to take one before the list, and each
+    // gist is in brackets, so the line holds one colon.)
+    const ask = 'Ride through a charm: ';
+    expect(offersGistLine([CHARM.drum, CHARM.wisp, CHARM.paper])).toBe(ask + ['Drift Drum (faster drifts)', 'Guardian Wisp (a free hit)', 'Paper Kite (grabs pay)'].join(dot));
+    expect(offersGistLine([-1, CHARM.wisp, CHARM.paper])).toBe(ask + ['Guardian Wisp (a free hit)', 'Paper Kite (grabs pay)'].join(dot));
+    // The longest three a gate can deal, one of each family, with the ask: one line on a 1280 px desktop at 15 px or
+    // more, and three lines on a 390 px phone at 12 px or more (style.css .is-gate: 0.62 em a letter, 16 px gutters).
+    // (Round 10, wave B: two lines at 11 px before the ask; 12 px is the type floor since the sizes lane.)
+    const longest = (fam: string) => Math.max(...CHARMS.filter((c) => c.family === fam).map((c) => charmName(c.key).length + 3 + charmGist(c.id).length));
+    const len = ask.length + longest('speed') + longest('style') + longest('survival') + 10;
     expect((1280 - 32) / (len * 0.62)).toBeGreaterThanOrEqual(15);
-    expect((390 - 32) / ((len / 2) * 0.62)).toBeGreaterThanOrEqual(11);
+    expect((390 - 32) / ((len / 3) * 0.62)).toBeGreaterThanOrEqual(12);
   });
 
   // (Round 10: the take says the charm's name and its gist, four words or so, as a callout line does: the names deck's
