@@ -173,24 +173,6 @@ The machine's load just before each visit is in brackets.
   GPU process while it takes in the eighty-odd programs' shaders. It is before the title's picture and the loading bar
   is over it; it is in the 8.6 s above.
 
-## 6. What else was built (after the second sitting)
-
-- **The snow and the sky asked for first** (`world.warm`: the stand-in's and the sky root's compileAsync before the
-  scene's). The compile threads take programs in the order asked for, so the longest chain starts at once.
-- **First uses while the warm waits** (`firstUsesWarming`, four a frame): the programs already done get three's first
-  use (their uniforms and attributes read) while the page waits on the snow, not in the run's first frames.
-- **Three's log checks only where a developer reads them** (`renderer.debug.checkShaderErrors` on the dev server and
-  with `?debug`): its first use of a program asked the driver for three logs and the link status, each a wait.
-- **Late arrivals beside the long compile** (`compileScene` every quarter second while a pass waits): the reel's
-  ghosts came in while the snow compiled and waited a pass for it.
-- **The Old Run's and Gablefall's snow on the title** (`world.preheat`, asked by the app every 2 s on the title when
-  no warm runs, for the open mountains): compiled in the background, without the veil and without holding a frame
-  (section 4: the browser compiles side by side), so a switch to either finds its longest compile done or under way.
-  Once per material and version (a tier change makes it again). A fresh save has neither open, so a first visit never
-  pays for it. This is what the smooth lane tried and took out (a Ride soon after waited behind it, it said then): the
-  lab now shows the GPU process compiles programs side by side, and the warm's own programs are asked for first and
-  done before any Ride.
-
 ### Third sitting (`shots/r10/smooth2/sit4/`): with the late arrivals beside the snow and the preheat (two at once)
 
 | | base | this lane |
@@ -228,6 +210,24 @@ The machine's load just before each visit is in brackets.
   once the title has been up about 10 s finds both done (each 4.6 to 5.3 s alone). Without the preheat (second sitting)
   both were 5.6 to 6.5 s. Neither way meets 5 s for every switch at every moment: what stands in the way is one
   program of 4.6 to 5.3 s on this laptop, compiled only once the switch is known.
+
+## 6. What else was built (the order, the first uses, the late arrivals, the preheat)
+
+- **The snow and the sky asked for first** (`world.warm`: the stand-in's and the sky root's compileAsync before the
+  scene's). The compile threads take programs in the order asked for, so the longest chain starts at once.
+- **First uses while the warm waits** (`firstUsesWarming`, four a frame): the programs already done get three's first
+  use (their uniforms and attributes read) while the page waits on the snow, not in the run's first frames.
+- **Three's log checks only where a developer reads them** (`renderer.debug.checkShaderErrors` on the dev server and
+  with `?debug`): its first use of a program asked the driver for three logs and the link status, each a wait.
+- **Late arrivals beside the long compile** (`compileScene` every quarter second while a pass waits): the reel's
+  ghosts came in while the snow compiled and waited a pass for it.
+- **The Old Run's and Gablefall's snow on the title** (`world.preheat`, asked by the app every 2 s on the title when
+  no warm runs, for the open mountains): compiled in the background, without the veil and without holding a frame
+  (section 4: the browser compiles side by side), so a switch to either finds its longest compile done or under way.
+  Once per material and version (a tier change makes it again). A fresh save has neither open, so a first visit never
+  pays for it. This is what the smooth lane tried and took out (a Ride soon after waited behind it, it said then): the
+  lab now shows the GPU process compiles programs side by side, and the warm's own programs are asked for first and
+  done before any Ride.
 
 ## 7. The suite
 
