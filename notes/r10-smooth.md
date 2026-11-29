@@ -61,3 +61,26 @@ Written as I go; other lanes may read it at any time. The bars before and after 
   waited for (`world.loading`).
 - **The veil holds** until the warm is done (`title.ts travel` waits on `hd.whenWorldReady`, at least its old
   `HOLD_MS`). Ride and Run Again wait for a warm too.
+
+## 3. The auto tier and the resolution scaler (as built; quality.ts, app.ts)
+
+- **Never in a run.** `TierController.inRun` is set by the app every frame: true in every phase but the title, the
+  results and the boot (and while the garage is open). A step the frames call for in a run waits (`pending`; a step
+  down outranks a step up) and is taken on the first frame out of it (`settle`). The measuring goes on in the run, so
+  a slow device steps down at the run's results, within a frame of them.
+- **Never up by itself on an integrated GPU.** `climbCeiling(name, start)`: a discrete GPU by name climbs (to Ultra,
+  between runs); every other GPU's ceiling is the tier it starts on, so it only ever steps down. (On this laptop every
+  step up to High came back down 5 to 36 s later, each a whole-scene rebuild mid-ride: notes/r10-perf.md 4.)
+- **Down within seconds on the title or between runs**: the rules are round 9's (a 19.5 ms median over 1.5 s, or 15%
+  of frames over 21 ms in 4 s), so 1.5 to 4 s of frames after the 1.5 s warm-up.
+- **A tier change compiles behind the veil.** On the title it runs under the travel veil over the mountain on screen
+  (`ui.titleVeil`, `title.cover`): the veil sweeps in, the tier changes, the world compiles it (`warm`), the veil goes
+  once it has. At the results it compiles behind the card (the scene holds its last picture); Run Again waits for it.
+  Neither the tier nor the scaler reads the frames a compile leaves undrawn.
+- **DPR stays capped by tier** (already so: `qualityFor`, Low 1, Medium 1.5, High and Ultra 2).
+- **The resolution scaler** (`ResolutionScaler`) holds the frame time on every tier, the forced ones too, by drawing
+  fewer pixels: the drawing buffer at 1, 0.85, 0.72 or 0.6 of the tier's pixel ratio (`world.setRenderScale`, a
+  resize of the buffer and the passes' targets; no program changes, so nothing compiles). It steps down a scale at
+  once when the frames run long (a 19.5 ms median or 15% over 21 ms in 2 s) and the main thread's work is under 60% of
+  the frame (a frame the CPU holds is not helped by fewer pixels); back up a scale after 4 s on time (12 s to a scale
+  it left within half a minute). A new tier starts at the full scale.
