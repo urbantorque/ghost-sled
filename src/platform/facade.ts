@@ -92,6 +92,10 @@ export class PlatformFacade implements Platform {
     return this.blocked;
   }
 
+  get adStartedLast(): boolean {
+    return this.startedLast;
+  }
+
   get adBusy(): boolean {
     return this.adBusyNow || this.adOn;
   }

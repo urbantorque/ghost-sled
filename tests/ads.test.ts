@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { AdDesk, type AdsState, type OfferFacts, type OfferState, REVIVE_MIN_M, learnFrom, pickOffer } from '../src/platform/ads';
 import { AdPacing } from '../src/platform/pacing';
 import type { Platform } from '../src/platform/platform';
@@ -72,13 +72,14 @@ describe('what the SDK answers teach', () => {
 });
 
 /** A platform whose ad answers the test scripts: a midgame's or a rewarded's outcome sets what the session learnt. */
-function fakePlatform(answer: { midgame: 'shown' | 'disabled' | 'unfilled'; rewarded?: boolean }) {
+function fakePlatform(answer: { midgame: 'shown' | 'disabled' | 'unfilled'; rewarded?: boolean; started?: boolean }) {
   const asked: string[] = [];
   const p = {
     adsAvailable: true,
     adsState: 'unknown' as AdsState,
     adblock: false,
     adBusy: false,
+    adStartedLast: false,
     requestMidgame: async () => {
       asked.push('midgame');
       if (answer.midgame === 'disabled') {
@@ -90,6 +91,7 @@ function fakePlatform(answer: { midgame: 'shown' | 'disabled' | 'unfilled'; rewa
     },
     requestRewarded: async () => {
       asked.push('rewarded');
+      p.adStartedLast = answer.started ?? answer.rewarded ?? true;
       return answer.rewarded ?? true;
     },
   };
@@ -233,5 +235,42 @@ describe('what the platform is told about progress', () => {
     expect(happyFor({ opened: 1, duelWon: false, ladderTop: false })).toBe(true);
     expect(happyFor({ opened: 0, duelWon: true, ladderTop: false })).toBe(true);
     expect(happyFor({ opened: 0, duelWon: false, ladderTop: true })).toBe(true);
+  });
+});
+
+afterEach(() => vi.unstubAllGlobals());
+
+describe('the ad clock', () => {
+  it('is 3 minutes unless the dev switch ?adclock=<s> says otherwise (an absent switch is not 0)', async () => {
+    const clock = { t: 0 };
+    const f = fakePlatform({ midgame: 'shown' });
+    const ads = new AdDesk(f.platform, { now: () => clock.t });
+    for (let i = 0; i < 3; i++) ads.runEnded();
+    clock.t = 60000;
+    expect(ads.between()).toBeNull();
+    clock.t = 180000;
+    await ads.between();
+    expect(f.asked).toEqual(['midgame']);
+    vi.stubGlobal('location', { search: '?debug&adclock=5' });
+    const quick = new AdDesk(fakePlatform({ midgame: 'shown' }).platform, { now: () => clock.t });
+    clock.t += 5000;
+    for (let i = 0; i < 3; i++) quick.runEnded();
+    expect(quick.midgameDue()).toBe(true);
+  });
+
+  it('a rewarded ad that started and then broke still holds the next midgame back 3 minutes', async () => {
+    const clock = { t: 0 };
+    const f = fakePlatform({ midgame: 'shown', rewarded: false, started: true });
+    const ads = desk(f.platform, clock);
+    for (let i = 0; i < 3; i++) ads.runEnded();
+    clock.t = 200000;
+    await ads.between();
+    clock.t = 400000;
+    expect(await ads.rewarded()).toBe(false);
+    ads.runEnded();
+    clock.t = 400000 + 179999;
+    expect(ads.midgameDue()).toBe(false);
+    clock.t = 400000 + 180000;
+    expect(ads.midgameDue()).toBe(true);
   });
 });

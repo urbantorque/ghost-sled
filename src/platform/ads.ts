@@ -110,7 +110,9 @@ export class AdDesk {
   ) {
     this.now = opts.now ?? (() => (typeof performance !== 'undefined' ? performance.now() : Date.now()));
     // (Dev server only, for the captures: `?debug&adclock=<s>` stands for the 3 minutes. The release has none of it.)
-    const clock = devBuild() ? Number(urlParam('adclock')) : NaN;
+    // (Absent, it is the 3 minutes: Number(null) would read as 0.)
+    const raw = devBuild() ? urlParam('adclock') : null;
+    const clock = raw === null || raw.trim() === '' ? NaN : Number(raw);
     const gap = Number.isFinite(clock) && clock >= 0 ? clock * 1000 : MIDGAME_GAP_MS;
     this.pacing = opts.pacing ?? new AdPacing({ startMs: this.now(), minMsBeforeFirst: gap, minMsBetween: gap });
   }
@@ -160,10 +162,11 @@ export class AdDesk {
     });
   }
 
-  /** A rewarded ad for the offer pressed. True only once the ad finished. */
+  /** A rewarded ad for the offer pressed. True only once the ad finished. An ad that started counts for the pacing
+   *  whatever its end (the player saw it), so no midgame follows it straight away. */
   async rewarded(): Promise<boolean> {
     const ok = await this.platform.requestRewarded();
-    if (ok) this.pacing.adShown(this.now());
+    if (ok || this.platform.adStartedLast) this.pacing.adShown(this.now());
     return ok;
   }
 }

@@ -87,6 +87,8 @@ export interface Platform {
   readonly adblock: boolean;
   /** Round 10: an ad is asked for or playing. */
   readonly adBusy: boolean;
+  /** Round 10: the last ad asked for started playing, whatever its end. */
+  readonly adStartedLast: boolean;
   requestMidgame(): Promise<'shown' | 'skipped' | 'error'>;
   /** Resolves true only when adFinished fired. */
   requestRewarded(): Promise<boolean>;

@@ -33,7 +33,7 @@ async (page) => {
 
   const phase = (p, t = 60000) => page.waitForFunction((p) => window.__gs && window.__gs.phase === p, p, { timeout: t, polling: 50 }).then(() => true).catch(() => false);
   const shoot = async (name) => {
-    const file = `${c.tag}-${c.part}-${name}.png`;
+    const file = `${c.tag}-${c.name || c.part}-${name}.png`;
     await page.screenshot({ path: c.out + file }).catch((e) => errors.push('shot ' + name + ': ' + String(e).slice(0, 120)));
     report.frames.push(file);
     return file;
@@ -277,7 +277,6 @@ async (page) => {
       ['Spirit Album', ['door-progress', 'album']],
       ['The Twelve', ['door-progress', 'twelve']],
       ['Medals', ['door-progress', 'medals']],
-      ['Missions', ['door-progress', 'missions']],
       ['League table', ['door-events', 'league']],
       ['Garage', ['door-garage']],
       ['Settings', ['door-settings']],
@@ -344,19 +343,31 @@ async (page) => {
       await page.waitForTimeout(800);
       report.keys.push({ surface: 'Details', key, before, after: await top() });
     }
-    // The ride home as a spirit (Details' last button): Backspace ends it, as P and Escape do.
+    // The ride home as a spirit (Details' last button after a wreck, once a run): Backspace ends it, as P and Escape
+    // do. A wreck 260 m in for each key.
     for (const key of ['Backspace', 'KeyP', 'Escape']) {
+      await pressEl('[data-fk="again"]');
+      if (!(await phase('run', 60000))) { report.notes.push(`no run for the ride home (${key})`); break; }
+      await page.waitForTimeout(1500);
+      await page.evaluate(() => { const r = window.__gs.run; r.sim.s.z = Math.max(r.sim.s.z, 260); });
+      await page.waitForTimeout(400);
+      await page.evaluate(() => { const r = window.__gs.run; r.sim.s.invuln = 0; r.sim.crash('tree'); window.__gs.crashed(); });
+      await phase('results', 30000);
+      await page.waitForTimeout(3800);
       await byText(/^Details/);
       await page.waitForTimeout(1300);
       if (!(await byText(/Ride Home/))) { report.notes.push(`no Ride Home in Details (${key})`); break; }
       await phase('home', 10000);
       await page.waitForTimeout(1500);
       const before = await top();
+      if (key === 'Backspace') await shoot('ride-home');
       await page.keyboard.press(key);
       await page.waitForTimeout(1200);
       report.keys.push({ surface: 'the ride home', key, before, after: await top() });
       await phase('results', 15000);
       await page.waitForTimeout(1500);
+      await page.evaluate(() => { const ui = window.__gs.ui; const sh = Array.from(document.querySelectorAll('.gs9-sheet')).filter((e) => e.checkVisibility() && !e.closest('[inert]')); const t = ui.menus.topEl || sh.pop(); const x = t && t.querySelector('[data-fk^="close-"]'); if (x) x.click(); });
+      await page.waitForTimeout(800);
     }
   }
 

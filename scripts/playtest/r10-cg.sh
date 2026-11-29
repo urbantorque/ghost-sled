@@ -32,7 +32,7 @@ sleep 12
 for job in "$@"; do
   name="${job%%=*}"; obj="${job#*=}"
   playwright-cli -s="$S" goto about:blank >/dev/null 2>&1
-  playwright-cli -s="$S" eval "window.__cg = Object.assign({ base: '$BASE', out: '$OUT', tag: '$FORM', tier: '$TIER', touch: $TOUCH }, $obj)" >/dev/null 2>&1
+  playwright-cli -s="$S" eval "window.__cg = Object.assign({ base: '$BASE', out: '$OUT', tag: '$FORM', tier: '$TIER', touch: $TOUCH, name: '$name' }, $obj)" >/dev/null 2>&1
   timeout 1500 playwright-cli -s="$S" --raw run-code --filename="$ROOT/scripts/playtest/r10-cg.js" 2>&1 | grep -v '^[╔║╚]' | grep -v '^$' > "$OUT/raw/$FORM-$name.json"
   echo "$(date +%H:%M:%S) $FORM $name $(head -c 160 "$OUT/raw/$FORM-$name.json")"
 done
