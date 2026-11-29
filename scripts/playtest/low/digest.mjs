@@ -137,7 +137,7 @@ if (got.lp) {
       const tot = r.v.draws.reduce((s, d) => s + d[2], 0);
       say(`| (all ${r.v.draws.length} kinds listed) | ${r.v.draws.reduce((s, d) => s + d[1], 0).toFixed(1)} | ${tot.toFixed(2)} | |`);
       if (r.v.gpu) {
-        say(`\nGPU time a frame (timer queries round each draw; ${r.v.gpu.frames} frames, ${r.v.gpu.lost} lost to disjoint, ${r.v.gpu.pending} unread): **${r.v.gpu.msPerFrame} ms**`);
+        say(`\n${t}, ${NAMES[i]}: GPU time a frame (timer queries round each draw; ${r.v.gpu.frames} frames, ${r.v.gpu.lost} lost to disjoint, ${r.v.gpu.pending} unread): **${r.v.gpu.msPerFrame} ms**`);
         say('\n| drawn | n | GPU ms |');
         say('|---|---|---|');
         for (const [k, n, ms] of r.v.gpu.draws.slice(0, NDRAWS)) say(`| ${k} | ${n} | ${ms} |`);

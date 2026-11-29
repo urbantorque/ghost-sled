@@ -39,8 +39,12 @@ build interleaved with the round's base.
   take`'s 20 s poll did not get it for over 40 minutes. `run.sh` asks every half second through the same protocol (an
   atomic `mkdir` and its owner line) and holds it for four probes at a time (`HOLD`), each still its own fresh browser,
   then gives it back for at least 20 s.
-- At 00:31 two playwright browsers were open on the machine at once: a `r10-load` session (the mobile config) with no
-  slot held, beside `r10-sizes`, which held it. Not this lane's; for the main lane.
+- **A browser left open since 18:34 on 29 November:** a `r10-load` playwright session (`cliDaemon.js r10-load`, the
+  mobile config, Chrome pid 15332, its daemon 31516), with no slot held. It was seen beside the slot holder's browser at
+  00:31 and was still open at 05:47 on 30 November, using about a third of a core (Windows' per-process counter: 31%).
+  The wave A load lane merged hours before, so it is most likely an orphan. Every perf figure taken on this machine
+  since it opened, this lane's and the other lanes', ran beside it. Not this lane's to stop (the lane rules); **for the
+  main lane**, before its quiet sitting.
 
 ## 1. First look at the merged build (base, 01:00 to 01:20, on mains, the machine quieter than milestone 0's)
 
