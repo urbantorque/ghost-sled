@@ -128,7 +128,8 @@ if (got.lp) {
     say('');
     for (let i = 0; i < 8; i++) {
       const r = (got.lp[t][i] || [])[0];
-      if (!r || !r.v || !r.v.draws.length) continue;
+      if (!r || !r.v || (!r.v.draws.length && !r.v.cpu && !r.v.ab)) continue;
+      if (r.v.ab) say(`\n${t}, ${NAMES[i]}: A/B, the trial \`${r.v.abTrial}\` switched every 30 frames: scene draw GPU ${r.v.ab.a.gpu} ms as it is, ${r.v.ab.b.gpu} ms with the trial; CPU ${r.v.ab.a.cpu} and ${r.v.ab.b.cpu} ms (${r.v.ab.a.frames} and ${r.v.ab.b.frames} frames, ${r.v.ab.lost} lost)`);
       say(`### ${t}, ${NAMES[i]}: the draws (a frame: count, ms, triangles a draw), the ${NDRAWS} costliest of ${r.v.drawsPerFrame} a frame\n`);
       say('| drawn | n | ms | tris |');
       say('|---|---|---|---|');

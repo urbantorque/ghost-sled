@@ -88,6 +88,57 @@ async (page) => {
       if (want.includes('massif') && sky && sky.massif && sky.massif.mesh) sky.massif.mesh.renderOrder = 49;
       if (want.includes('sea') && sea()) sea().renderOrder = 48;
     }
+    // (With `ab`, the same trial switched on and off every 30 frames in the one page, and one GPU timer query round each
+    // frame's scene draw: the GPU's clock, the machine's load and the stretch of run are the same for both, which two
+    // pages minutes apart never are. ab.a and ab.b: the GPU and CPU milliseconds of the scene draw, each side.)
+    const ab = cfg.ab ? { a: { n: 0, gpu: 0, cpu: 0, gn: 0 }, b: { n: 0, gpu: 0, cpu: 0, gn: 0 }, frame: 0, lost: 0 } : null;
+    if (ab) {
+      const want = String(cfg.ab).split(',');
+      const sky = w.sky;
+      const objs = [];
+      if (want.includes('dome') && sky && sky.dome) objs.push([sky.dome, 50]);
+      if (want.includes('massif') && sky && sky.massif && sky.massif.mesh) objs.push([sky.massif.mesh, 49]);
+      if (want.includes('sea') && w.gullhaven && w.gullhaven.seaMesh) objs.push([w.gullhaven.seaMesh, 48]);
+      const orig = objs.map(([o]) => o.renderOrder);
+      const g = w.renderer.getContext();
+      const tq = g.getExtension('EXT_disjoint_timer_query_webgl2');
+      const pend = [];
+      const pr = w.post.render;
+      w.post.render = function () {
+        if (!on) return pr.apply(this, arguments);
+        const side = Math.floor(ab.frame++ / 30) % 2 ? 'b' : 'a';
+        objs.forEach(([o, late], i) => (o.renderOrder = side === 'b' ? late : orig[i]));
+        let q = null;
+        if (tq) {
+          q = g.createQuery();
+          g.beginQuery(tq.TIME_ELAPSED_EXT, q);
+        }
+        const t0 = performance.now();
+        try {
+          return pr.apply(this, arguments);
+        } finally {
+          ab[side].cpu += performance.now() - t0;
+          ab[side].n++;
+          if (q) {
+            g.endQuery(tq.TIME_ELAPSED_EXT);
+            pend.push({ q, side });
+          }
+          const disjoint = tq ? g.getParameter(tq.GPU_DISJOINT_EXT) : false;
+          while (pend.length && g.getQueryParameter(pend[0].q, g.QUERY_RESULT_AVAILABLE)) {
+            const p = pend.shift();
+            const ns = g.getQueryParameter(p.q, g.QUERY_RESULT);
+            g.deleteQuery(p.q);
+            if (disjoint) {
+              ab.lost++;
+              continue;
+            }
+            ab[p.side].gpu += ns / 1e6;
+            ab[p.side].gn++;
+          }
+        }
+      };
+      window.__lpAb = ab;
+    }
     const acc = new Map();
     let on = false;
     const wrap = (label, o, k) => {
@@ -326,7 +377,10 @@ async (page) => {
         } catch {}
         const G = window.__lpGpu;
         const gpu = G ? { draws: [...G.gpuDraws], ...G.stats(), pending: G.pending.length } : null;
-        return { gpu, census, gl: glAll, stamps: [...stamps], acc: [...acc], draws: [...draws], nDraws, longs: [...longs], T: window.__lpT, scale: w.renderScale ?? null, scales: [...scales], dpr: w.renderer.getPixelRatio(), size: [innerWidth, innerHeight], tier: app.frameStats ? app.frameStats().tier : null, sampleRate: app.audio && app.audio.ctx ? app.audio.ctx.sampleRate : null };
+        const AB = window.__lpAb;
+        const abOut = AB ? Object.fromEntries(['a', 'b'].map((k) => [k, { frames: AB[k].n, gpu: +(AB[k].gpu / Math.max(1, AB[k].gn)).toFixed(3), cpu: +(AB[k].cpu / Math.max(1, AB[k].n)).toFixed(3) }])) : null;
+        if (abOut) abOut.lost = AB.lost;
+        return { ab: abOut, gpu, census, gl: glAll, stamps: [...stamps], acc: [...acc], draws: [...draws], nDraws, longs: [...longs], T: window.__lpT, scale: w.renderScale ?? null, scales: [...scales], dpr: w.renderer.getPixelRatio(), size: [innerWidth, innerHeight], tier: app.frameStats ? app.frameStats().tier : null, sampleRate: app.audio && app.audio.ctx ? app.audio.ctx.sampleRate : null };
       },
     };
   }, cfg);
@@ -383,5 +437,5 @@ async (page) => {
     const i = r.stamps.findIndex((t) => t >= x.t);
     return { ...x, around: i > 0 ? iv.slice(Math.max(0, i - 3), i + 3).map((d) => +d.toFixed(1)) : [] };
   });
-  return JSON.stringify({ m: cfg.m, tier: cfg.tier, ranTier: r.tier, sampleRate: r.sampleRate, throttle: cfg.throttle, z0, z1, phase, scaleSteps: steps, fps: +(frames / span).toFixed(1), p50: q(0.5), p95: q(0.95), p99: q(0.99), max: q(1), hist, dpr: r.dpr, scale: r.scale, size: r.size, drawsPerFrame: +(r.nDraws / frames).toFixed(1), gpu: r.gpu ? { frames: r.gpu.gpuFrames, lost: r.gpu.gpuLost, pending: r.gpu.pending, msPerFrame: +(r.gpu.draws.reduce((a, d) => a + d[1].ms, 0) / Math.max(1, r.gpu.gpuFrames)).toFixed(3), draws: r.gpu.draws.sort((a, b) => b[1].ms - a[1].ms).slice(0, 40).map(([k, e]) => [k, +(e.n / Math.max(1, r.gpu.gpuFrames)).toFixed(2), +(e.ms / Math.max(1, r.gpu.gpuFrames)).toFixed(4)]) } : null, census: r.census, glPerFrame: Object.fromEntries(Object.entries(r.gl).map(([k, v]) => [k, +(v / frames).toFixed(3)])), rows, draws: draws.slice(0, 60), outside: kinds, outsideByLabel: byLabel, outsideTop: top, longs: r.longs.sort((a, b) => b.ms - a.ms).slice(0, 25), nLong: r.longs.length, cpu, frames, errors: errors.slice(0, 20) });
+  return JSON.stringify({ ab: r.ab, abTrial: cfg.ab || null, m: cfg.m, tier: cfg.tier, ranTier: r.tier, sampleRate: r.sampleRate, throttle: cfg.throttle, z0, z1, phase, scaleSteps: steps, fps: +(frames / span).toFixed(1), p50: q(0.5), p95: q(0.95), p99: q(0.99), max: q(1), hist, dpr: r.dpr, scale: r.scale, size: r.size, drawsPerFrame: +(r.nDraws / frames).toFixed(1), gpu: r.gpu ? { frames: r.gpu.gpuFrames, lost: r.gpu.gpuLost, pending: r.gpu.pending, msPerFrame: +(r.gpu.draws.reduce((a, d) => a + d[1].ms, 0) / Math.max(1, r.gpu.gpuFrames)).toFixed(3), draws: r.gpu.draws.sort((a, b) => b[1].ms - a[1].ms).slice(0, 40).map(([k, e]) => [k, +(e.n / Math.max(1, r.gpu.gpuFrames)).toFixed(2), +(e.ms / Math.max(1, r.gpu.gpuFrames)).toFixed(4)]) } : null, census: r.census, glPerFrame: Object.fromEntries(Object.entries(r.gl).map(([k, v]) => [k, +(v / frames).toFixed(3)])), rows, draws: draws.slice(0, 60), outside: kinds, outsideByLabel: byLabel, outsideTop: top, longs: r.longs.sort((a, b) => b.ms - a.ms).slice(0, 25), nLong: r.longs.length, cpu, frames, errors: errors.slice(0, 20) });
 }

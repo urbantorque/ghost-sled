@@ -108,3 +108,13 @@ and on one Low would be held by it before its CPU. GPU milliseconds a frame at 1
 - The sea is this lane's to change (`gullhavenworld.ts`); the dome and the ranges are `sky.ts` and `massif.ts`, which
   the smooth2 lane holds. The trial below measures all three in the page (`reorder`), so the main lane has the figure
   and the frames before it applies the two lines after smooth2's merge.
+
+## 4. Low's CPU at 1x, function by function (base, Pinecrest, V8's sampler at 100 µs)
+
+Of 16.7 ms a frame sampled, 12.5 ms idle: **4.2 ms of main-thread work a frame**, spread thin. three.js 0.96 ms (the
+uniform upload loop the largest single function, 0.11 ms; the matrix walk 0.07; culling 0.05), native time not in any
+script 0.69 ms (mostly the page's style, layout, paint and commit), the profiler's own wrappers 0.23 ms, and then every
+game module under 0.15 ms: the course's ground samples 0.15, `app.ts` 0.14, `world.ts` 0.12, the rider 0.10, the tier
+and scaler sorting their windows every frame (`quality.ts` 346 and 86) 0.09, the ghost layer 0.09, the sim 0.07, the
+sound engine 0.06, the camera 0.06. No system on Low costs enough to be worth a visible cut; a cheap device six times
+slower than this laptop would spend about 25 ms a frame, which holds 30 fps.
