@@ -133,3 +133,16 @@ times each frame's whole scene draw with one query. Scene draw, GPU ms a frame (
 | Gablefall | 5.18 | 4.70 | -9% | 0.89 to 0.89 |
 
 (The whole-scene query counts the canvas's clear and its 4x MSAA, which the per-draw sum does not: 8.9 ms against 4.9.)
+
+## 5. The cuts
+
+### Cut 1: Gullhaven's sea after the world (`sea`, gullhavenworld.ts `setDetail`)
+
+- **What:** on Low the sea plane's renderOrder is 48 (after every opaque draw in the world) instead of -8. Nothing else.
+- **Saving:** in the A/B with the dome and the ranges, Gullhaven's scene draw fell 29% (8.99 to 6.35 ms of GPU); the sea
+  alone is being measured (`lp-absea-m6`). The CPU's draw time does not move (1.64 to 1.55 ms).
+- **Blind pair 1** (`stills1`, not seeded: the base and this lane's release at an equal page time, six frames from the
+  cape to the harbour, `pairs/sea1`, key `keys/sea1.json`): a fresh critic (opus, extra effort, ART.md 1 and 10 and the
+  frames only, asked which frame is the better picture or "same") answered **"same" on all six** and found nothing in the
+  scene that differs, only what moves on its own (falling snow, spray, the scarf, the sea's sparkle). The old picked in
+  0 of 6: the cut stands.
