@@ -31,7 +31,9 @@ export const RESULTS = {
   'results.card.next': 'Next mountain',
   'results.card.new': 'New mountain',
   // (Counted over every race; a ghost that started behind you is not overtaken however far you beat it.)
-  'results.card.passed': { one: '{have} of 1 ghost overtaken', other: '{have} of {n} ghosts overtaken' },
+  // (Round 10, wave B: the count is toward the next mountain, all runs together, so it says what it is for: two reader
+  // tests read "3 of 4 ghosts overtaken" as this race's ghosts, of five.)
+  'results.card.passed': { one: '{have} of 1 ghost it needs', other: '{have} of {n} ghosts it needs' },
   'results.card.level': 'Level {n}',
   'results.card.levelWord': 'Level',
   'results.card.levelLead': 'Level ',
@@ -105,7 +107,11 @@ export const RESULTS = {
   'results.goal.gold': 'Gold in stage {n}',
   'results.goal.to': '{short} to {name}',
   'results.goal.ahead': '{name} is {gap} ahead',
-  'results.goal.find': '{text}: {gap} faster',
+  // (Round 10, wave B: what to do, first: "Gold in stage 1: a whisker faster" read as a gold won by a whisker.)
+  'results.goal.find': 'Ride {gap} faster for {text}',
+  /** A small gap in words: under a tenth of a second, a little (no metaphor); else its seconds. */
+  'results.goal.little': 'a little',
+  'results.goal.secs': '{s} s',
   'results.goal.contract': 'Today’s goal: {text}',
   // (Round 10, wave B: the Daily room's name for it.)
   'results.goal.form': 'Extra goal: {text}',
@@ -149,9 +155,12 @@ export const RESULTS = {
   'results.margin.m': '{n} m',
   'results.margin.finish': 'to the finish',
   'results.grudge.beat': '{name} beat you {how}. Race {name} again next run.',
-  'results.grudge.settled': 'You beat {name} back.',
-  'results.grudge.settledAfter': 'You beat {name} back after {n} runs.',
-  'results.grudge.next': '{settled} Next to beat: {name}.',
+  // (Round 10, wave B: a grudge settles on a pass, so the line says the pass, not a win: the reader test read "You beat
+  // Mila back" beside Mila's better time.)
+  'results.grudge.settled': 'You got past {name} this time.',
+  'results.grudge.settledAfter': 'You got past {name} after {n} runs.',
+  // ("Next to beat" read as The Twelve's next; this is the ghost the Rematch button names, ahead or behind.)
+  'results.grudge.next': '{settled} Rematch {name} next.',
   'results.grudge.ahead': '{name} was {m} ahead when you fell.',
   'results.grudge.past': '{name} rode past your wreck.',
   /** A friend's challenge on this mountain: who won, and by how much. */

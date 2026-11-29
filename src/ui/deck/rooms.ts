@@ -196,7 +196,8 @@ export const ROOMS = {
 
   // ---- missions
   'rooms.missions.head': 'Missions',
-  'rooms.missions.left': { one: '1 to finish. It pays gifts.', other: '{n} to finish. Each pays gifts.' },
+  // (Round 10, wave B: a mission is done in one run, so "0 of 1.5" before a ride reads as the next ride's.)
+  'rooms.missions.left': { one: '1 to finish. It is done in one run and pays gifts.', other: '{n} to finish. Each is done in one run and pays gifts.' },
   'rooms.missions.done': 'All done. New ones come with your next run.',
   'rooms.missions.of': '{v} of {t}',
 } as const satisfies Deck;

@@ -43,8 +43,9 @@ export const DETAILS = {
   'details.run.starsOf': '{got} of {of} stars',
   'details.run.starsNew': '{got} of {of} stars, {fresh} new',
   // What it paid: the sum, then one line.
-  'details.paid.gifts': '+{n} gifts',
-  'details.paid.doubled': '+{n} gifts, doubled',
+  // (Round 10, wave B: the run's own pay; what a page opened, gifts too, is listed under it, and the results add both.)
+  'details.paid.gifts': '+{n} gifts from the run',
+  'details.paid.doubled': '+{n} gifts from the run, doubled',
   'details.paid.xp': '+{n} XP',
   'details.paid.first': 'Gifts buy sleds and hats in the garage.',
   'details.paid.most': 'Most of it for {what}.',

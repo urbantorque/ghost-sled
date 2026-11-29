@@ -108,7 +108,7 @@ export const REMATCH_M = 50;
 export const REACH_DUEL_S = 0.4;
 
 /** A small gap in words: "0.4 s", or "a whisker" under a tenth ("0.0 s ahead" read as level). */
-const secs = (gap: number): string => (gap < 0.05 ? 'a whisker' : `${gap.toFixed(1)} s`);
+const secs = (gap: number): string => (gap < 0.05 ? tr('results.goal.little') : tr('results.goal.secs', { s: gap.toFixed(1) }));
 
 const median = (xs: number[]): number => {
   const s = xs.slice().sort((a, b) => a - b);
@@ -256,7 +256,7 @@ export function goalWords(g: NextGoal): string {
     case 'rung':
       return tr('results.goal.ahead', { name: g.names[0], gap: g.short });
     case 'gold':
-      return tr('results.goal.find', { text: g.text, gap: g.short });
+      return tr('results.goal.find', { text: lower(g.text), gap: g.short });
     case 'contract':
       return tr('results.goal.contract', { text: lower(g.text) });
     case 'form':

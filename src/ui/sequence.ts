@@ -222,7 +222,7 @@ function momentFact(m: ResultsModel): MomentFact | null {
   const near = nearLine(m);
   if (tw?.rider && tw.tone === 'fell') return { before: '', name: tw.rider.name, after: tr('results.fact.beaten', { n: tw.beaten, of: tw.of }), tone: 'twelve', who: 'rider', rider: tw.rider };
   if (tw?.tone === 'crowned') return { before: tr('results.fact.crowned'), name: null, after: '', tone: 'twelve', who: null, rider: tw.rider };
-  if (tw?.rider && tw.tone === 'held') return { before: '', name: tw.rider.name, after: near?.side === 'behind' ? tr('results.fact.heldOffBy', { gap: near.gap }) : tr('results.fact.heldOff'), tone: 'twelve', who: 'rider', rider: tw.rider };
+  if (tw?.rider && tw.tone === 'held') return { before: '', name: tw.rider.name, after: near?.side === 'behind' && near.name === tw.rider.name ? tr('results.fact.heldOffBy', { gap: near.gap }) : tr('results.fact.heldOff'), tone: 'twelve', who: 'rider', rider: tw.rider };
   if (tw?.tone === 'final') return { before: curly(tw.line.replace(/\.$/, '')), name: null, after: '', tone: 'twelve', who: null, rider: tw.rider };
   if (fin?.newBest) {
     // (Round 10: a save's first finish says what its card counts, the ghosts it overtook, so a winner who overtook three
