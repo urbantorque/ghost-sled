@@ -488,6 +488,10 @@ export interface UIHandlers {
   /** Round 10 (the smooth lane): resolves once the world has compiled what it now draws (world.ts warm); the title's
    *  travel veil holds until it has. */
   whenWorldReady?(): Promise<void>;
+  /** Round 10 (the smooth2 lane): whether the world is compiling behind the veil, and how far through it is (0 to 1, by
+   *  each program's expected share of the time; it only moves forward, and is 1 once done, when whenWorldReady
+   *  resolves), for a bar to fill: the boot's loading bar on a cold first visit, the title's wait. Cheap every frame. */
+  worldWarm?(): { warming: boolean; share: number };
   onDaily(): void;
   /** Select the weekly Cup. */
   onCup?(): void;

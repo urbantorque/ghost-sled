@@ -448,6 +448,8 @@ export class App {
       onSelectMountain: (id) => this.selectMountain(id),
       // (Round 10: the travel veil holds while the new mountain compiles behind it, world.warm.)
       whenWorldReady: () => this.world.whenWarm(),
+      // (Round 10, the smooth2 lane: the compile behind the veil and how far through it is, for the title's wait.)
+      worldWarm: () => ({ warming: this.world.warming, share: this.world.warmProgress() }),
       onDaily: () => this.selectMountain('daily'),
       onCup: () => this.selectMountain('cup'),
       // (The trials lane: the Cup's card's two halves under Ride, the week's Cup or its Trial.)

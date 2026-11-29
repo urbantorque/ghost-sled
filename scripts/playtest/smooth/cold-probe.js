@@ -26,7 +26,7 @@ async (page) => {
     await page.unroute('**/__cold-save.json');
   }
   await page.addInitScript(() => {
-    const C = (window.__C = { d: [], marks: {}, links: 0, waits: [] });
+    const C = (window.__C = { d: [], marks: {}, links: 0, waits: [], share: [] });
     const P = window.WebGL2RenderingContext && WebGL2RenderingContext.prototype;
     if (P) {
       const lp = P.linkProgram;
@@ -60,6 +60,8 @@ async (page) => {
       if (dt > 100) C.d.push([+(t / 1000).toFixed(2), Math.round(dt), ph, !!(w && w.warming)]);
       last = t;
       if (w) {
+        // (The wait's share, where the build has it (world.warmProgress), every quarter second while it runs.)
+        if (typeof w.warmProgress === 'function' && w.warming && (!C.share.length || t / 1000 - C.share[C.share.length - 1][0] >= 0.25)) C.share.push([+(t / 1000).toFixed(2), +w.warmProgress().toFixed(3)]);
         if (!booted && w.warming) booted = true;
         if (booted && !w.warming) mark('warm');
         if (w.renderer.domElement.style.opacity === '1') mark('shown');
@@ -113,7 +115,7 @@ async (page) => {
     const C = window.__C;
     const ff = performance.getEntriesByName('gs-first-frame')[0];
     const a = window.__gs;
-    return { marks: { firstFrame: ff ? +(ff.startTime / 1000).toFixed(3) : null, ...C.marks }, long: C.d, waits: C.waits, links: C.links, programs: a && a.world ? (a.world.renderer.info.programs || []).length : null, tier: a && a.tiers ? a.tiers.tier : null, phase: a && a.phase, mountain: a && a.mountain && a.mountain.id };
+    return { marks: { firstFrame: ff ? +(ff.startTime / 1000).toFixed(3) : null, ...C.marks }, long: C.d, waits: C.waits, share: C.share, shareBack: C.share.filter((x, i) => i > 0 && x[1] < C.share[i - 1][1]).length, links: C.links, programs: a && a.world ? (a.world.renderer.info.programs || []).length : null, tier: a && a.tiers ? a.tiers.tier : null, phase: a && a.phase, mountain: a && a.mountain && a.mountain.id };
   });
   const over100 = (to) => r.long.filter((x) => x[0] <= to).length;
   const runEnd = r.marks.run !== undefined ? r.marks.run + c.seconds : null;

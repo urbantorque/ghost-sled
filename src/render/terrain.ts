@@ -556,7 +556,13 @@ export class Terrain {
     const id = this.course.kit?.id;
     const mat = id === 'oldrun' ? (this.trackMat ??= makeSnowMaterial(true, false, this.low)) : id === 'gablefall' ? (this.streetMat ??= makeSnowMaterial(false, true, this.low)) : this.material;
     if (!this.standIn) {
-      this.standIn = new Mesh(new BufferGeometry(), mat);
+      // (Round 10, the smooth2 lane: with a normal, as a chunk has, so the program it makes is the chunks' own. Without
+      // one three left out HAS_NORMAL, and the snow, the longest compile of all, was compiled twice on a cold load:
+      // once for this stand-in, which never draws, and again for the first chunk.)
+      const geo = new BufferGeometry();
+      geo.setAttribute('position', new BufferAttribute(new Float32Array(3), 3));
+      geo.setAttribute('normal', new BufferAttribute(new Float32Array([0, 1, 0]), 3));
+      this.standIn = new Mesh(geo, mat);
       this.standIn.name = 'terrain stand-in';
       this.standIn.visible = false;
       this.standIn.frustumCulled = false;
@@ -565,6 +571,11 @@ export class Terrain {
     }
     this.standIn.material = mat;
     this.standIn.receiveShadow = this.shadows;
+  }
+
+  /** Round 10 (the smooth2 lane): the stand-in, for the world's warm to ask for its program before any other. */
+  get standInMesh(): Mesh | null {
+    return this.standIn;
   }
 
   /** Round 10 (the smooth lane): Low's own snow program (materials.ts SNOW_LOW), set with the tier. */

@@ -189,11 +189,9 @@ float vnoise(vec2 p) {
   vec2 i = floor(p);
   vec2 f = fract(p);
   f = f * f * (3.0 - 2.0 * f);
-  float a = hash13(vec3(i, 0.0));
-  float b = hash13(vec3(i + vec2(1.0, 0.0), 0.0));
-  float c = hash13(vec3(i + vec2(0.0, 1.0), 0.0));
-  float d = hash13(vec3(i + vec2(1.0, 1.0), 0.0));
-  return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
+  // (Round 10, the smooth2 lane: the four corners' hashes side by side, LIGHT_GLSL hash13x4.)
+  vec4 h = hash13x4(i);
+  return mix(mix(h.x, h.y, f.x), mix(h.z, h.w, f.x), f.y);
 }
 `;
 

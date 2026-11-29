@@ -50,6 +50,12 @@ Written as I go; other lanes may read it at any time. The bar is DECISIONS 417 (
   done side by side on a vec4 (the same steps on each lane), the bytecode fell from 205 to 165 KB and the compile to
   7.6 s, from 9.0 and 10.4 s in two runs as it was. With the snow's fine work also compiled out (uSnowFx a constant 0,
   as Low's is): 4.7 s, and 5.9 s without the noise change.
+- **The D3D compiler's own count of instruction slots** (`fxc.ps1` now reads it from the disassembly: a figure the
+  machine's load does not move, where the times do): STREET's snow 6,480 slots (8.6 s), with the noise side by side
+  5,060 (6.6 s), with the fine work compiled out too 3,822 (3.9 s). Taking out one part at a time from the 5,060 shows
+  no part that owns the rest: the ice's cracks 458 slots, the fog and mist 259, the sastrugi 245, the ice's mirror
+  231, the glints 160, the relief's shadow 153, the dunes 150, the cast shadow 136, the pillows 126, the rest under
+  120 each (`shots/r10/smooth2/fxc/stubs.txt`).
 - **So the noises are written that way now** (exact up to a rounding: the same steps on each lane, the dot product as
   multiply-adds): the snow's value noise and its gradient twin (`hash13x4`), the paired hashes of the ice's plates,
   the grain, the bubbles and the glints (`hash13z2`), the mist's noise (every lit material's fog), the sky's gradient
@@ -88,3 +94,31 @@ those whose text differs only in three's defines. Three of the groups are compil
   warning (`shots/r10/smooth2/warn/base-defer.json`).
 - **Built:** `src/render/gldeletes.ts` wraps the renderer's context's `deleteProgram` so a program still linking is
   deleted once its link is done; `world.frame` deletes those each frame. A context without the extension is left alone.
+
+## 3. A hook for the wait (the boot's loading bar, DECISIONS 419)
+
+- `world.warmProgress()`: 0 to 1 through a run of compiles behind the veil. It only moves forward (a later pass of the
+  warm that finds more programs holds it where it is), stays at 0.99 or under while any compile runs, and is 1 once
+  none does. `world.whenWarm()` resolves then. Through the UI's handlers: `worldWarm()` (`{ warming, share }`) and
+  `whenWorldReady()` in `src/ui/contract.ts`, cheap to ask every frame.
+- **For the main lane's wiring in `app.ts start()`** (not done here: the boot's bar and CrazyGames' loadingStop are
+  yours at the merge): the world's first warm starts in its constructor, so by `start()` the bar can read
+  `this.world.warmProgress()` each frame and `await this.world.whenWarm()` before `ui.setLoading(null)` and
+  `platform.loadingStop()`. A switch's or a tier change's warm starts its own run of the share at 0.
+- The share weighs each program by its expected part of the time, not by count: by count it reached nine tenths in the
+  first second and then stood still while the snow compiled. A material names its cost in `userData.compileCost`
+  (seconds on this laptop, roughly): the snow 7 (Low's 3), the sky 2, the panorama 1.5; any other program 0.05.
+
+## 4. The browser lab (a fresh browser, the plain snow's GLSL as the base had it, `shots/r10/smooth2/lab/`)
+
+- **The pragma, timed:** the plain snow 5.5, 5.9 and 5.1 s; with `#pragma optimize(off)` in both shaders 6.7 and 5.1 s.
+  No effect, as ANGLE's source says. (The machine was quieter at 23:35 than in the smooth lane's lab: the same
+  program took 15.9 s then.)
+- **The GPU process compiles programs side by side.** Two copies of the snow linked at once (each its own nonce):
+  done at 7.9 and 8.0 s, against 5.1 to 5.9 s for one alone. Two at once cost 8 s, not 11: the browser has more than one
+  compile thread. So a cold load's wait is the longest chain of programs, not their sum, and a second compile of the
+  snow beside the first (section 1c) is not free either: it slows the first.
+- **This lane's title, read the same way:** 84 programs where the base made 101. One snow program (the stand-in's and
+  the chunks' are one), one of each sky program, and no toon program without its normal. What groups remain differ in
+  what they draw (instancing, a side, a define of the material's own), or are the portrait studio's and the
+  reconstruction's own lights (`shots/r10/smooth2/sit2/progs/`).

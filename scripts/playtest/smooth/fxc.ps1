@@ -16,6 +16,8 @@ public static class Fxc {
   struct Macro { public IntPtr Name; public IntPtr Definition; }
   [DllImport("d3dcompiler_47.dll")]
   static extern int D3DCompile(byte[] src, UIntPtr size, IntPtr name, IntPtr defines, IntPtr include, IntPtr entry, IntPtr target, uint flags1, uint flags2, out IntPtr code, out IntPtr errors);
+  [DllImport("d3dcompiler_47.dll")]
+  static extern int D3DDisassemble(IntPtr src, UIntPtr size, uint flags, IntPtr comments, out IntPtr text);
   delegate IntPtr GetPtr(IntPtr self);
   delegate UIntPtr GetSize(IntPtr self);
   delegate uint Rel(IntPtr self);
@@ -39,8 +41,19 @@ public static class Fxc {
     double c1 = proc.TotalProcessorTime.TotalMilliseconds;
     string msgs = Text(err);
     long size = Size(code);
+    // (Round 10, the smooth2 lane: the instruction slots the compiler reports in its own disassembly, a count that does
+    // not move with the machine's load as the times do.)
+    string slots = "?";
+    if (code != IntPtr.Zero) {
+      IntPtr dis;
+      if (D3DDisassemble(Slot<GetPtr>(code, 3)(code), Slot<GetSize>(code, 4)(code), 0, IntPtr.Zero, out dis) == 0) {
+        var m = System.Text.RegularExpressions.Regex.Match(Text(dis), @"Approximately (\d+) instruction slots");
+        if (m.Success) slots = m.Groups[1].Value;
+        Release(dis);
+      }
+    }
     Release(code); Release(err);
-    return String.Format("hr=0x{0:X8} wall={1} cpu={2} bytes={3}", hr, sw.ElapsedMilliseconds, Math.Round(c1 - c0), size) + Environment.NewLine + msgs;
+    return String.Format("hr=0x{0:X8} wall={1} cpu={2} bytes={3} slots={4}", hr, sw.ElapsedMilliseconds, Math.Round(c1 - c0), size, slots) + Environment.NewLine + msgs;
   }
 }
 '@

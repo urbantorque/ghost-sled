@@ -9,9 +9,12 @@ BASEURL="$1"; MINE="$2"; OUT="$3"; LIST="$4"
 HERE="$(cd "$(dirname "$0")" && pwd)"
 SLOT="C:/Users/roger/OneDrive/Desktop/Ghost Sled/scripts/playtest/browser-slot.sh"
 SL="C:/Users/roger/OneDrive/Desktop/Ghost Sled/shots/r8/slots"
+# (Round 10, the smooth2 lane: its own slot name, and the heavy slot held for the sitting too.)
+LANE=${LANE:-r10-smooth2-bars}
+bash "$SLOT" take-heavy $LANE >/dev/null
 for i in $(seq 1 7200); do
-  if [ ! -d "$SL/slot1" ]; then bash "$SLOT" take r10-smooth >/dev/null; [ "$(cut -d' ' -f1 "$SL/slot1/owner" 2>/dev/null)" = r10-smooth ] && break; fi
-  [ "$(cut -d' ' -f1 "$SL/slot1/owner" 2>/dev/null)" = r10-smooth ] && break
+  if [ ! -d "$SL/slot1" ]; then bash "$SLOT" take $LANE >/dev/null; [ "$(cut -d' ' -f1 "$SL/slot1/owner" 2>/dev/null)" = $LANE ] && break; fi
+  [ "$(cut -d' ' -f1 "$SL/slot1/owner" 2>/dev/null)" = $LANE ] && break
   sleep 0.5
 done
 echo "$(date +%H:%M:%S) took the slot"
@@ -31,6 +34,7 @@ for p in $LIST; do
   [ "$only" = mine ] || one "$BASEURL" "$OUT/base" "$part" "$env"
   one "$MINE" "$OUT/mine" "$part" "$env"
 done
-bash "$SLOT" give r10-smooth >/dev/null
+bash "$SLOT" give $LANE >/dev/null
+bash "$SLOT" give-heavy $LANE >/dev/null
 echo "$(date +%H:%M:%S) done"
 for d in base mine; do node "$HERE/../r10-smooth-bars.mjs" "$OUT/$d" > "$OUT/$d/bars.md" 2>&1; done
