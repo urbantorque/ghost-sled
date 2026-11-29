@@ -613,8 +613,10 @@ On `r10-words`:
   (`npx vite --port 4920 --host 127.0.0.1 --strictPort`), then
   `bash scripts/playtest/r10-words-runs.sh desk fresh mid-1 mid-5 mid-20:short novice-1:short novice-5:short` (14 min;
   it takes and gives back the browser slot) and `... phone fresh mid-5:short` (5 min). Each stage writes
-  `shots/r10/words/raw/<form>-<stage>.json`. `W10_OUT=<folder>` writes elsewhere (the buttons pass wrote to
-  `shots/r10/words/controls/`).
+  `shots/r10/words/raw/<form>-<stage>.json`. `W10_OUT=<folder>` writes elsewhere. A buttons pass for the garage, settings, pause and the books
+  (`W10_OUT=.../shots/r10/words/controls/ ... desk fresh:short mid-1:short mid-5:short`) did not get the slot in 40
+  minutes and was stopped: `r10-plain.ts` reads it when it exists, and reads round 9's title, rooms and results until
+  then.
 - `scripts/playtest/r10-plain.ts`: the bars over the captures. `npx tsx scripts/playtest/r10-plain.ts` prints every bar
   and writes `plain.json` and `terms.md`.
 - `tests/r10plain.test.ts`: the detectors (they pass) and the source bars (`it.fails`).
