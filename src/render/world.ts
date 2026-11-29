@@ -733,6 +733,8 @@ export class World {
   private compileAfter(): Promise<unknown> {
     if (!this.post.enabled || !this.quality.passes.taa || !this.post.pipe.switches.taa) return Promise.resolve();
     const r = this.renderer;
+    // (What feedBodies puts on those layers each drawn frame, put there now: no frame has been drawn on this tier yet.)
+    this.toAfter();
     const cam = this.cam.camera;
     const mask = cam.layers.mask;
     const after = (1 << AFTER_LAYER) | (1 << HERO_LAYER);
@@ -1961,6 +1963,16 @@ export class World {
     this.nearForest.update(this.cam.camera.position, this.props, this.quality.detail === 'high' || this.width < this.height);
   }
 
+  /** What the reconstruction draws again after itself, put on its layers (feedBodies each frame; compileAfter). */
+  private toAfter(): void {
+    if (!this.post.pipe.switches.hero) return;
+    const after = this.post.pipe.after;
+    this.rider.heroRoots((o, on) => after.hero(o, on));
+    for (const o of this.life.movers) after.adopt(o);
+    for (const o of this.setPieces.movers) after.adopt(o);
+    for (const o of this.trailForms.movers) after.adopt(o);
+  }
+
   /** The bodies that move on their own, for the temporal reconstruction's reprojection (postfx/taa.ts): the
    *  rider (or its wreck's two parts) and the ghosts nearest the lens. */
   private feedBodies(): void {
@@ -1970,13 +1982,7 @@ export class World {
     // Round 8 (image): the rider's parts are drawn again over the rebuilt frame (a part added since, a hat from the
     // garage, is found here on its first frame).
     // What moves on its own is drawn only after the rebuild (adopted once, for good).
-    if (this.post.pipe.switches.hero) {
-      const after = this.post.pipe.after;
-      this.rider.heroRoots((o, on) => after.hero(o, on));
-      for (const o of this.life.movers) after.adopt(o);
-      for (const o of this.setPieces.movers) after.adopt(o);
-      for (const o of this.trailForms.movers) after.adopt(o);
-    }
+    this.toAfter();
     let n = 0;
     this.rider.motionParts((id, frame, c, h) => {
       frame.updateWorldMatrix(true, false);
