@@ -53,7 +53,8 @@
 //
 // Dev URL switches (mock only): ?platform=mock skips the SDK; ?mockAds=1 enables mock ads outside
 // dev; ?mockAdFail=1 makes ads start then fail, ?mockAdFail=<code> fails before start with that SDK
-// code (`?mockAdFail=adsDisabled` is a Basic Launch, `adblock` an ad blocker); ?mockMute=1, ?mockUser=<name>,
+// code (`?mockAdFail=adsDisabled` is a Basic Launch, `adblock` an ad blocker); ?mockAdDelay=<ms> starts each ad that
+// late; ?mockMute=1, ?mockUser=<name>,
 // ?mockDevice=desktop|tablet|mobile fake the rest. On the dev server only, ?debug&adclock=<s> stands for the 3 minutes
 // of the midgame's pacing (ads.ts), for captures.
 

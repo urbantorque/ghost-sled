@@ -373,26 +373,32 @@ async (page) => {
 
   if (c.part === 'look') {
     const clock = `&adclock=${c.adclock ?? 4}`;
-    for (const [label, q] of [['offer', '&platform=mock'], ['adblock', '&platform=mock&mockAdFail=adblock']]) {
+    // (Each size in turn on this page's own context: `sizes` as [w, h] pairs, else the form's own size. The mock's ad starts
+    // 1.5 s late here, so the wait and the offer's Loading show.)
+    for (const [w, hh] of c.sizes || [[innerW(), innerH()]]) {
+    await page.setViewportSize({ width: w, height: hh });
+    const sz = `${w}x${hh}`;
+    for (const [label, q] of [['offer', '&platform=mock&mockAdDelay=1500'], ['adblock', '&platform=mock&mockAdFail=adblock']]) {
       await goto(`?debug&save=${c.save}&tier=${c.tier}${clock}${q}`);
       await pressEl('[data-fk="ride"]');
       for (let n = 1; n <= 4; n++) {
         const r = await ride(n, false);
         if (n === 4 || r.offers.length || r.note) {
-          await shoot(`${label}-results`);
+          await shoot(`${sz}-${label}-results`);
           if (label === 'offer' && r.offers.some((o) => o.fk === 'double')) {
             await pressEl('[data-fk="double"]');
-            await page.waitForTimeout(120);
-            await shoot('offer-loading');
+            await page.waitForTimeout(700);
+            await shoot(`${sz}-offer-loading`);
             for (let i = 0; i < 20 && (await page.evaluate(() => window.__gs.platform.adBusy)); i++) await page.waitForTimeout(250);
             await page.waitForTimeout(1600);
-            await shoot('offer-doubled');
+            await shoot(`${sz}-offer-doubled`);
           }
           break;
         }
         if (n === 3) await page.waitForTimeout((c.adclock ?? 4) * 1000 + 500);
         await again(n);
       }
+    }
     }
   }
 
