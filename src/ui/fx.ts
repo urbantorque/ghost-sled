@@ -33,6 +33,12 @@ const COLLAPSE_MS = 140;
 /** A paid combo's line holds until its figure has rolled up and been read, never past 2 s on screen. */
 const BANK_LIFE_MS = 1750;
 /**
+ * The longest a line stays on screen before its exit starts, however often a repeat folds into it (its exit, OUT_MS,
+ * brings it under 2 s, D3). A repeat that would leave its line less than FOLD_MIN_MS goes up as a line of its own.
+ */
+export const LINE_MAX_MS = 1800;
+const FOLD_MIN_MS = 450;
+/**
  * A line that waits out the old line's exit starts this much after it: the two animations start on
  * their own frames, and the old line's ease-in keeps most of its opacity till its last frames.
  */
@@ -103,6 +109,15 @@ export function sideAction(top: { race?: string; born: number } | null | undefin
 }
 
 /** Whether the line on the slot is a race word still inside its HOLD_MS (a minor line stays out). */
+/**
+ * How long a line that went up at `up` stays once a repeat folds into it at `now` (ms): a fresh line's life, cut so it
+ * leaves by LINE_MAX_MS on screen; 0 when that would leave it less than FOLD_MIN_MS (the repeat goes up on its own).
+ */
+export function foldLife(up: number, now: number): number {
+  const left = Math.min(LIFE_MS, up + LINE_MAX_MS - now);
+  return left >= FOLD_MIN_MS ? left : 0;
+}
+
 export function raceHolds(top: { race?: string; born: number } | null | undefined, now: number): boolean {
   return top !== null && top !== undefined && top.race !== undefined && now - top.born < HOLD_MS;
 }
@@ -159,6 +174,8 @@ interface Callout {
   /** 'In the flow' (Fx.flowIn): its own look and rank (FLOW_RANK). */
   flow: boolean;
   born: number;
+  /** When it went on screen (after any wait for the old line's exit): a fold never keeps it past LINE_MAX_MS from here. */
+  up: number;
   /**
    * A race word: when it first arrived (its stale clock, kept however often it waits again), and
    * whether a trick of yours already stepped it back off the line once (a second one retires it).
@@ -319,7 +336,7 @@ export class Fx {
     }
 
     // A repeat of the newest label folds into it: one line with summed points and a count pip more.
-    const fold = top !== undefined && top.label === text && (top.tone === 'lost') === (tone === 'lost') && top.raf === 0;
+    const fold = top !== undefined && top.label === text && (top.tone === 'lost') === (tone === 'lost') && top.raf === 0 && foldLife(top.up, now) > 0;
     // A loss line, a second best, a perfect landing, a race word, or a payoff over a payoff waits behind a payoff line
     // that has only just landed rather than erasing it, and takes the slot once that line has had its moment.
     const waits = tone === 'lost' || tone === 'best' || tone === 'perfect' || race !== undefined || (tone === 'big' && top?.tone === 'big' && top.race === undefined);
@@ -337,8 +354,9 @@ export class Fx {
       if (top.tone === 'normal') this.remember(text, points, 1, now);
       this.fill(top);
       top.anim?.cancel();
-      top.anim = play(top.inner, refreshFrames(top.tone), { duration: LIFE_MS, easing: 'linear', fill: 'forwards' }, true);
-      this.arm(top, LIFE_MS);
+      const life = foldLife(top.up, now);
+      top.anim = play(top.inner, refreshFrames(top.tone), { duration: life, easing: 'linear', fill: 'forwards' }, true);
+      this.arm(top, life);
       this.onLayout();
       return top;
     }
@@ -384,7 +402,7 @@ export class Fx {
 
     const wrap = h('div', 'gs-call-wrap', inner);
     this.slot.append(wrap);
-    const item: Callout = { wrap, inner, label: text, tone, count, points: pts, countEl, ptsEl, tEl, race, who: o.who, flow, born: now, arrived: o.back ?? now, stepped: o.stepped === true, due: 0, anim: null, timer: 0, raf: 0 };
+    const item: Callout = { wrap, inner, label: text, tone, count, points: pts, countEl, ptsEl, tEl, race, who: o.who, flow, born: now, up: now, arrived: o.back ?? now, stepped: o.stepped === true, due: 0, anim: null, timer: 0, raf: 0 };
     this.fill(item);
 
     // Beyond the line limit, the lowest-ranked (then the oldest) collapses. The previous newest becomes the older line
@@ -405,6 +423,7 @@ export class Fx {
     const delay = left > 0 ? Math.round(left + ENTRY_SLACK_MS) : 0;
     const life = o.life ?? LIFE_MS;
     item.born = now + delay;
+    item.up = now + delay;
     item.anim = play(inner, holdFrames(tone, flow, life), { duration: life, delay, easing: 'linear', fill: 'both' }, true);
     this.arm(item, life + delay);
     this.onLayout();
@@ -431,6 +450,7 @@ export class Fx {
     // A line still waiting out the old line's exit simply enters with the newer words.
     if (c.born <= now) {
       c.born = now;
+      c.up = now;
       c.anim?.cancel();
       c.anim = play(c.inner, refreshFrames(c.tone), { duration: LIFE_MS, easing: 'linear', fill: 'forwards' }, true);
       this.arm(c, LIFE_MS);

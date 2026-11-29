@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { BANK_CHIP_MS, BANK_ROLL_MS, BANK_TICKS } from '../src/game/stake';
-import { admit, bankFigure, HOLD_MS, queueFresh, raceHolds, SAME_FRAME_MS, sideAction, stepBackAt } from '../src/ui/fx';
+import { admit, bankFigure, foldLife, HOLD_MS, LINE_MAX_MS, queueFresh, raceHolds, SAME_FRAME_MS, sideAction, stepBackAt } from '../src/ui/fx';
 
 // The one callout line (round 10, D2): a payoff line that has only just landed (New ground, New best, a trick, a
 // perfect landing) keeps the slot against a lower-ranked or 'lost' newcomer, which waits its turn instead of erasing
@@ -166,5 +166,19 @@ describe('bankFigure', () => {
   it('shows a tier-0 bank, or one with nothing to multiply, at once', () => {
     expect(bankFigure({ points: 80, mult: 1, origin: 80, tier: 0 }, 0)).toBe(80);
     expect(bankFigure({ points: 2400, mult: 1, origin: 2400, tier: 1 }, 0)).toBe(2400);
+  });
+});
+
+describe('foldLife', () => {
+  it('keeps a folded line no longer than LINE_MAX_MS on screen, and gives a late repeat a line of its own', () => {
+    // A repeat soon after the line went up: a fresh life.
+    expect(foldLife(1000, 1200)).toBe(1150);
+    // Later, the life is cut so the line leaves by LINE_MAX_MS.
+    expect(foldLife(1000, 1000 + 1000)).toBe(LINE_MAX_MS - 1000);
+    expect(1000 + 1000 + foldLife(1000, 2000)).toBe(1000 + LINE_MAX_MS);
+    // Too late to be read: no fold.
+    expect(foldLife(1000, 1000 + LINE_MAX_MS - 200)).toBe(0);
+    // A line still waiting out the old line's exit folds with a fresh life.
+    expect(foldLife(1500, 1400)).toBe(1150);
   });
 });
