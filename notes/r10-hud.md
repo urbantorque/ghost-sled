@@ -272,7 +272,10 @@ checkout's `shots/r10/hud/look1` to `look4`. Pairs by `blind-pairs.mjs`; the key
 
 **Blind pairs, round 1** (13 pairs, desk and phone: a run-50 ride, the last 300 m, a first ride's 3, 4, 12, 13 and 25 s;
 the critic read ART.md 1 and 10 first): this HUD picked in **11 of 13**. The base was picked at the phone's run-50 quiet moment
-and the phone's first ride at 3 s. The faults it found on this side, and what came of them:
+and the phone's first ride at 3 s. A flaw in that round: its three desk frames on this side were shot before the
+frames waited for the field, so they had no ghosts in them (the base's had); those three picks are not worth much.
+Round 2 has no such flaw (every frame on both sides has its field). The faults it found on this side, and what came of
+them:
 
 | Fault | Done |
 | --- | --- |
