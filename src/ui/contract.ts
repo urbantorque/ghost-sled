@@ -367,6 +367,8 @@ export interface ResultsModel {
   canRevive: boolean;
   canDouble: boolean;
   doubled: boolean;
+  /** Round 10 (the cg lane): an ad blocker is on where an offer would have been; the results say so in its place. */
+  adblockNote?: boolean;
   /** Show the "Challenge a friend" button. */
   canChallenge: boolean;
   unlocked: string[];

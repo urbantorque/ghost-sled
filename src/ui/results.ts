@@ -8,6 +8,8 @@ import { b9, closeTopSheet, ico9, medalDisc, openSheet, sheetFrame, topSheet } f
 import { reduced } from './motion';
 import { Story, eventMedal, storyButton } from './sequence';
 import { curly, nb, prize } from './words';
+import { adNote, adTag } from './adui';
+import { tr as trAd } from './deck/platform';
 import './meta.css';
 import './screens.css';
 import './story.css';
@@ -208,10 +210,13 @@ export class Results {
     const offers: HTMLElement[] = [];
     // (Rewarded ads are dormant in the published build, which has none; the dev server's mock platform still offers
     // them, and they ride in the story's foot.)
-    if (m.canRevive) offers.push(this.rewarded('revive', 'video', 'Revive', true, () => this.hd.onRevive()));
-    else if (this.pressed.has('revive')) offers.push(this.spent('revive', 'Revive Used'));
-    if (m.canDouble && !m.doubled) offers.push(this.rewarded('double', 'video', 'Double Gifts', true, () => this.hd.onDouble()));
-    else if (this.pressed.has('double')) offers.push(this.spent('double', m.doubled ? 'Gifts Doubled' : 'No Ad Right Now'));
+    // (Round 10, the cg lane: the game shows one offer at most (src/platform/ads.ts), its words from the deck; an
+    // answered one keeps its slot; with an ad blocker on, one line in its place says why there is none.)
+    if (m.canRevive) offers.push(this.rewarded('revive', 'video', trAd('platform.offer.revive'), true, () => this.hd.onRevive(), trAd('platform.offer.reviveAria')));
+    else if (this.pressed.has('revive')) offers.push(this.spent('revive', trAd('platform.offer.none')));
+    if (m.canDouble && !m.doubled) offers.push(this.rewarded('double', 'video', trAd('platform.offer.double'), true, () => this.hd.onDouble(), trAd('platform.offer.doubleAria')));
+    else if (this.pressed.has('double')) offers.push(this.spent('double', trAd(m.doubled ? 'platform.offer.doubled' : 'platform.offer.none')));
+    if (m.adblockNote) offers.push(adNote());
     const story = new Story(
       m,
       this.ctx,
@@ -299,11 +304,12 @@ export class Results {
    * re-arms after a moment. A pressed offer is aria-disabled, never `disabled`, so focus never drops to the page (and
    * then onto Run Again, where the next Space would start a run).
    */
-  private rewarded(key: string, ic: 'video' | 'link', label: string, ad: boolean, run: () => void): HTMLButtonElement {
-    const words = h('span', 'gs9-b-t', ad ? h('span', 'gs9-opt-pre', 'Watch Ad: ') : null, label);
-    const b = b9(this.ctx, 'secondary', words, {
+  private rewarded(key: string, ic: 'video' | 'link', label: string, ad: boolean, run: () => void, aria?: string): HTMLButtonElement {
+    const words = h('span', 'gs9-b-t', label);
+    const b = b9(this.ctx, 'secondary', ad ? [adTag(), words] : words, {
       icon: ic,
       fk: key,
+      aria,
       onClick: () => {
         this.pending.add(key);
         this.pressed.add(key);
@@ -330,7 +336,7 @@ export class Results {
       if (on) b.setAttribute('aria-disabled', 'true');
       else b.removeAttribute('aria-disabled');
       b.setAttribute('aria-busy', String(on && ad));
-      if (ad) words.replaceChildren(...(on ? ['Loading…'] : idle));
+      if (ad) words.replaceChildren(...(on ? [trAd('platform.offer.loading')] : idle));
     };
     if (this.pending.has(key)) busy(true);
     return b;

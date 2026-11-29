@@ -174,8 +174,12 @@ export class MockPlatform implements Backend {
     confettiBurst();
   }
 
+  reportCompletion(percent: number): void {
+    log(`reportGameCompletedPercentage ${percent}`);
+  }
+
   requestAd(type: AdType): Promise<AdOutcome> {
-    if (!this.adsAvailable) return Promise.resolve({ ok: false, code: 'adsDisabledBasicLaunch' });
+    if (!this.adsAvailable) return Promise.resolve({ ok: false, code: 'adsDisabled' });
     const fail = this.failMode;
     if (fail && fail !== '1') {
       return new Promise((resolve) => {

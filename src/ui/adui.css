@@ -1,0 +1,119 @@
+/*
+  Round 10 (the cg lane): the ads' UI (adui.ts). On tokens.css's one system: full pills, the ink panel at 86% with its
+  hairline, the system sans at 800, nothing under 12 px. The tokens sit on :root too, so the wait (outside the overlay)
+  reads them. No new colour role: the wait's runner is the boot screen's (index.html #boot), and the offer's tag is a tag
+  (tokens.css .gs9-tag) in the button's own words colour.
+*/
+
+/* The wait: over everything (the overlay's root is inert under it), taking the pointer; the pill comes after a beat. */
+.gs-adwait {
+  position: fixed;
+  inset: 0;
+  z-index: 2147483000;
+  cursor: progress;
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.gs-adwait[hidden] {
+  display: none;
+}
+
+.gs-adwait-pill {
+  position: absolute;
+  left: 50%;
+  bottom: calc(env(safe-area-inset-bottom, 0px) + clamp(12px, 2.4vmin, 28px) + 56px);
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+  padding: 0 20px;
+  border-radius: var(--r-pill);
+  background: var(--surface);
+  box-shadow: inset 0 0 0 1px var(--hair), var(--shadow);
+  color: var(--c-text);
+  font-family: var(--font);
+  font-size: var(--u);
+  font-weight: var(--fw-label);
+  line-height: 1;
+  white-space: nowrap;
+  opacity: 0;
+  transform: translate(-50%, 6px);
+  transition: opacity var(--dur-enter) var(--ease-out), transform var(--dur-enter) var(--ease-out);
+}
+
+.gs-adwait.is-talking .gs-adwait-pill {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
+
+.gs-adwait.is-playing .gs-adwait-pill {
+  opacity: 0;
+}
+
+.gs-adwait-bar {
+  position: relative;
+  display: block;
+  width: 2.6em;
+  height: 4px;
+  border-radius: 999px;
+  background: rgba(245, 243, 255, 0.15);
+  overflow: hidden;
+}
+
+.gs-adwait-bar i {
+  display: block;
+  width: 40%;
+  height: 100%;
+  border-radius: 999px;
+  background: var(--c-you);
+  animation: gs-adwait-run 1.1s ease-in-out infinite;
+}
+
+@keyframes gs-adwait-run {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(260%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gs-adwait-pill {
+    transition: none;
+  }
+  .gs-adwait-bar i {
+    width: 100%;
+    opacity: 0.6;
+    animation: none;
+  }
+}
+
+/* The offer's tag: "Ad" beside the video glyph, before the offer's words. */
+.gs9-b .gs9-ad-tag {
+  display: inline-flex;
+  align-items: center;
+  min-height: 1.55em;
+  padding: 0 0.5em;
+  border-radius: var(--r-pill);
+  box-shadow: inset 0 0 0 1px var(--hair-strong);
+  font-size: var(--fs-xs);
+  font-weight: var(--fw-label);
+  letter-spacing: var(--track-caps);
+  text-transform: uppercase;
+  line-height: 1;
+}
+
+/* Where an offer would have been, with an ad blocker on: one quiet line, the row's full width. */
+.gs9-ad-note {
+  flex: 1 1 100%;
+  margin: 0;
+  padding: 0 var(--sp-1);
+  color: var(--text-dim);
+  font-size: var(--fs-s);
+  font-weight: var(--fw-text);
+  line-height: var(--lh-text);
+  text-shadow: 0 0 6px rgba(18, 25, 51, 0.85);
+}
