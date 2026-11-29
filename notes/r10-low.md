@@ -84,3 +84,27 @@ build interleaved with the round's base.
   - the sound engine's samples made in idle steps (`engine.ts` prepareAudio, the load lane's): still running in the
     run at 6x, up to 203 ms a step under load (designed as 34 ms or less at 1x);
   - a ghost's body form, the first time each seat and hat is seen (5.6 to 8.2 ms at 1x).
+
+## 3. Low's GPU, draw by draw (base, 1x, a timer query round each draw)
+
+`lowprof.js` with `gpu: true` (EXT_disjoint_timer_query_webgl2; no frame lost to a disjoint). The CPU throttle does not
+touch the GPU, so the bar never sees this; a cheap device's GPU is several times weaker than this laptop's Arc 130V,
+and on one Low would be held by it before its CPU. GPU milliseconds a frame at 1280x720, DPR 1, Low:
+
+| draw | Pinecrest | Gullhaven |
+|---|---|---|
+| the snow (terrain, 8 to 9 chunks) | 2.01 | 1.70 |
+| the sky's dome | 1.30 | 1.47 |
+| the far ranges (massif) | 0.60 | 0.21 |
+| Gullhaven's sea plane | | 0.65 |
+| props, rider, poster, mid-ground, the rest | 1.04 | 0.87 |
+| **all draws** | **4.95** | **4.90** |
+
+- **The dome, the far ranges and the sea are drawn first and then mostly covered.** The dome is at renderOrder -10,
+  the ranges -9 and Gullhaven's sea -8, so each is shaded over the whole frame before the ground is drawn over most of
+  it. All three are opaque and depth-tested, and the dome already sits at the far plane (`gl_Position = p.xyww`), so
+  drawn after the world's opaque draws they give the same picture while the depth test turns away what the ground
+  hides. Together they are 2.2 to 2.3 ms of Low's 4.9 ms.
+- The sea is this lane's to change (`gullhavenworld.ts`); the dome and the ranges are `sky.ts` and `massif.ts`, which
+  the smooth2 lane holds. The trial below measures all three in the page (`reorder`), so the main lane has the figure
+  and the frames before it applies the two lines after smooth2's merge.

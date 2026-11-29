@@ -20,7 +20,7 @@ async (page) => {
   await page.evaluate(() => { try { localStorage.clear(); } catch {} });
   // Callbacks outside the frame, timed by kind (installed before the game's own script).
   await page.addInitScript(() => {
-    const T = (window.__lpT = { on: false, kinds: {}, top: [] });
+    const T = (window.__lpT = { on: false, kinds: {}, top: [], byLabel: {} });
     const where = () => {
       const s = String(new Error().stack || '').split('\n').slice(3, 6).map((l) => l.trim().replace(/^at /, '')).join(' < ');
       return s.slice(0, 220);
@@ -36,6 +36,12 @@ async (page) => {
           const k = (T.kinds[kind] = T.kinds[kind] || { n: 0, ms: 0 });
           k.n++;
           k.ms += d;
+          // (And by where it was asked for: its first frame of stack, the digest reads it back to a source line.)
+          const lk = kind + ' ' + String(label).split(' < ')[0];
+          const b = (T.byLabel[lk] = T.byLabel[lk] || { n: 0, ms: 0, max: 0 });
+          b.n++;
+          b.ms += d;
+          b.max = Math.max(b.max, d);
           if (d > 4) {
             T.top.push({ kind, ms: +d.toFixed(1), label, t: Math.round(t0) });
             if (T.top.length > 400) T.top.sort((x, y) => y.ms - x.ms).length = 100;
@@ -371,10 +377,11 @@ async (page) => {
   const draws = r.draws.sort((a, b) => b[1].ms - a[1].ms).map(([k, e]) => [k, +(e.n / frames).toFixed(2), +(e.ms / frames).toFixed(3), Math.round(e.tris / Math.max(1, e.n))]);
   const kinds = Object.fromEntries(Object.entries(r.T.kinds).map(([k, v]) => [k, { perS: +(v.n / span).toFixed(1), msPerS: +(v.ms / span).toFixed(1) }]));
   const top = r.T.top.sort((a, b) => b.ms - a.ms).slice(0, 15);
+  const byLabel = Object.entries(r.T.byLabel).sort((a, b) => b[1].ms - a[1].ms).slice(0, 12).map(([k, v]) => [k, +(v.ms / span).toFixed(2), v.n, +v.max.toFixed(1)]);
   // Each scaler step with the frames either side of it.
   const steps = (r.scales || []).map((x) => {
     const i = r.stamps.findIndex((t) => t >= x.t);
     return { ...x, around: i > 0 ? iv.slice(Math.max(0, i - 3), i + 3).map((d) => +d.toFixed(1)) : [] };
   });
-  return JSON.stringify({ m: cfg.m, tier: cfg.tier, ranTier: r.tier, sampleRate: r.sampleRate, throttle: cfg.throttle, z0, z1, phase, scaleSteps: steps, fps: +(frames / span).toFixed(1), p50: q(0.5), p95: q(0.95), p99: q(0.99), max: q(1), hist, dpr: r.dpr, scale: r.scale, size: r.size, drawsPerFrame: +(r.nDraws / frames).toFixed(1), gpu: r.gpu ? { frames: r.gpu.gpuFrames, lost: r.gpu.gpuLost, pending: r.gpu.pending, msPerFrame: +(r.gpu.draws.reduce((a, d) => a + d[1].ms, 0) / Math.max(1, r.gpu.gpuFrames)).toFixed(3), draws: r.gpu.draws.sort((a, b) => b[1].ms - a[1].ms).slice(0, 40).map(([k, e]) => [k, +(e.n / Math.max(1, r.gpu.gpuFrames)).toFixed(2), +(e.ms / Math.max(1, r.gpu.gpuFrames)).toFixed(4)]) } : null, census: r.census, glPerFrame: Object.fromEntries(Object.entries(r.gl).map(([k, v]) => [k, +(v / frames).toFixed(3)])), rows, draws: draws.slice(0, 60), outside: kinds, outsideTop: top, longs: r.longs.sort((a, b) => b.ms - a.ms).slice(0, 25), nLong: r.longs.length, cpu, frames, errors: errors.slice(0, 20) });
+  return JSON.stringify({ m: cfg.m, tier: cfg.tier, ranTier: r.tier, sampleRate: r.sampleRate, throttle: cfg.throttle, z0, z1, phase, scaleSteps: steps, fps: +(frames / span).toFixed(1), p50: q(0.5), p95: q(0.95), p99: q(0.99), max: q(1), hist, dpr: r.dpr, scale: r.scale, size: r.size, drawsPerFrame: +(r.nDraws / frames).toFixed(1), gpu: r.gpu ? { frames: r.gpu.gpuFrames, lost: r.gpu.gpuLost, pending: r.gpu.pending, msPerFrame: +(r.gpu.draws.reduce((a, d) => a + d[1].ms, 0) / Math.max(1, r.gpu.gpuFrames)).toFixed(3), draws: r.gpu.draws.sort((a, b) => b[1].ms - a[1].ms).slice(0, 40).map(([k, e]) => [k, +(e.n / Math.max(1, r.gpu.gpuFrames)).toFixed(2), +(e.ms / Math.max(1, r.gpu.gpuFrames)).toFixed(4)]) } : null, census: r.census, glPerFrame: Object.fromEntries(Object.entries(r.gl).map(([k, v]) => [k, +(v / frames).toFixed(3)])), rows, draws: draws.slice(0, 60), outside: kinds, outsideByLabel: byLabel, outsideTop: top, longs: r.longs.sort((a, b) => b.ms - a.ms).slice(0, 25), nLong: r.longs.length, cpu, frames, errors: errors.slice(0, 20) });
 }
