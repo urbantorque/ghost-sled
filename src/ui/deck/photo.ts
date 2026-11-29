@@ -43,7 +43,8 @@ export const PHOTO = {
   'photo.tiltRight': '{n}° right',
   // ---- a photo saved, or not
   'photo.saved': 'Saved {name}',
-  'photo.notSaved': 'The photo could not be saved',
+  // (An error says the next step, as the reel's toasts do.)
+  'photo.notSaved': 'The photo could not be saved. Try again.',
 } as const satisfies Deck;
 
 export const tph = deckOf(PHOTO);
