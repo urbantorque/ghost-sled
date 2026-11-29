@@ -32,9 +32,11 @@ const fixtures: Fixture[] = readdirSync(DIR)
 const TODAY = '2026-11-23';
 
 describe('save fixtures', () => {
-  it('there are eleven: fresh, and the mid and novice pilots at runs 1, 5, 20, 50 and 100', () => {
+  // (Round 10, wave B, DECISIONS 425: mid-2 and mid-10 join them, the yardsticks for a reader at runs 3 and 11,
+  // made with `r9-fixtures.ts --pilots mid --runs 10 --at 2,10`.)
+  it('there are thirteen: fresh, the mid and novice pilots at runs 1, 5, 20, 50 and 100, and the mid pilot at 2 and 10', () => {
     const names = fixtures.map((f) => f.meta.name).sort();
-    expect(names).toEqual(['fresh', ...['mid', 'novice'].flatMap((p) => [1, 5, 20, 50, 100].map((n) => `${p}-${n}`))].sort());
+    expect(names).toEqual(['fresh', ...['mid', 'novice'].flatMap((p) => [1, 5, 20, 50, 100].map((n) => `${p}-${n}`)), 'mid-2', 'mid-10'].sort());
   });
 
   for (const fx of fixtures) {
