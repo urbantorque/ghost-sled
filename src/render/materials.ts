@@ -719,16 +719,21 @@ export const POSTER_GLSL = /* glsl */ `
 uniform vec4 uPoster;
 uniform vec4 uPosterShade;
 uniform vec4 uPosterSnow;
+// (Round 10, the smooth lane: whether the poster is on, which a material that knows its tier gives as a constant, the
+// snow's SNOW_LOW, so the compiler drops the other tier's branch.)
+#ifndef POSTER_ON
+#define POSTER_ON uPoster.x
+#endif
 /** The snow's light in a poster's flat values: shade to lit in uPosterSnow.x steps (2: shade, a middle and lit),
  *  each edge a short soft ramp uPosterSnow.y wide, so a slope reads as shapes of light and shade rather
  *  than an airbrushed fall-off. */
 float posterValue(float t) {
-  if (uPoster.x <= 0.0 || uPosterSnow.x < 0.5) return t;
+  if (POSTER_ON <= 0.0 || uPosterSnow.x < 0.5) return t;
   float q = clamp(t, 0.0, 1.0) * uPosterSnow.x;
   return (floor(q) + smoothstep(0.5 - uPosterSnow.y, 0.5 + uPosterSnow.y, fract(q))) / uPosterSnow.x;
 }
 vec3 posterRim(vec3 col, vec3 base, vec3 n, vec3 v, float shadow, float k, float hero) {
-  if (uPoster.x <= 0.0) return col;
+  if (POSTER_ON <= 0.0) return col;
   float edge = 1.0 - clamp(dot(n, v), 0.0, 1.0);
   // The side toward the light, and the whole outline when the light is behind the form.
   float facing = smoothstep(-0.15, 0.35, dot(n, uSunDir));
@@ -748,11 +753,11 @@ vec3 posterRim(vec3 col, vec3 base, vec3 n, vec3 v, float shadow, float k, float
   return mix(col, max(col, rimC), amt);
 }
 float posterShadow(float s) {
-  if (uPoster.x <= 0.0) return s;
+  if (POSTER_ON <= 0.0) return s;
   return mix(s, smoothstep(0.38, 0.62, s), uPoster.w);
 }
 vec3 posterShade(vec3 shade, float s) {
-  if (uPoster.x <= 0.0) return shade;
+  if (POSTER_ON <= 0.0) return shade;
   return mix(shade, uPosterShade.rgb, uPosterShade.w * (1.0 - s));
 }
 `;
@@ -929,14 +934,26 @@ const TRACK_GLSL = /* glsl */ `
   #endif
 `;
 
-/** `street` (round 9, Gablefall's terrain, terrain.ts): the street's trodden snow over cobbles, under STREET. */
-export function makeSnowMaterial(track = false, street = false): ShaderMaterial {
+/** Round 10 (the smooth lane): ANGLE over Direct3D 11 compiles a fragment shader that holds a discard inside a branch
+ *  with the D3D compiler's optimiser off (its workaround for an old D3D9 bug, which it still keeps), and the optimiser is
+ *  what the snow's program waited on: 7 to 16 s of a cold first load, a switch to Gablefall or the Old Run, a tier change
+ *  (notes/r10-smooth.md 1). The driver optimises the bytecode again for its own GPU. Set by the world from the
+ *  renderer's name before the terrain's material is made (world.ts); nowhere else is there a reason to. */
+let quickCompile = false;
+export function setQuickCompile(on: boolean): void {
+  quickCompile = on;
+}
+
+/** `street` (round 9, Gablefall's terrain, terrain.ts): the street's trodden snow over cobbles, under STREET. `low`
+ *  (round 10): Low's own snow (SNOW_LOW), its finer work and the other tiers' poster test compiled out; terrain.ts
+ *  sets it with the tier (setSnowLow). */
+export function makeSnowMaterial(track = false, street = false, low = false): ShaderMaterial {
   // (Round 8, second attempt: the wind's relief tiles, baked once on idle after the first frame. snowrelief.ts.)
   startReliefBake(() => shared.uSnowFx.value > 0);
   return new ShaderMaterial({
     lights: true,
     // (Round 8, the light lane: the lamps' air, LIGHT_GLSL fogged. The snow already reads the local lights.)
-    defines: { LAMP_AIR: 1, ...(track ? { TRACK: 1 } : {}), ...(street ? { STREET: 1 } : {}) },
+    defines: { LAMP_AIR: 1, ...(track ? { TRACK: 1 } : {}), ...(street ? { STREET: 1 } : {}), ...(low ? { SNOW_LOW: 1 } : {}), ...(quickCompile ? { QUICK_COMPILE: 1 } : {}) },
     uniforms: { ...lightsUniforms(), ...shared, ...bands, ...rock, ...lake, ...iceMirror, ...relief },
     vertexShader: /* glsl */ `
       ${SHADOW_VERT_PARS}
@@ -1028,6 +1045,15 @@ export function makeSnowMaterial(track = false, street = false): ShaderMaterial 
       /** Terrain (aGroom, round 8): how groomed the corridor's lane is here (snowsurf.ts). */
       varying float vGroom;
       uniform float uSnowFx;
+      // (Round 10, the smooth lane: the tier's own snow. uSnowFx is 0 on Low and 1 on every other tier, and the poster
+      // is on on Low alone (setCloudShadows); Low draws to the canvas, so its programs are its own already. Given as
+      // constants, the other tier's work is compiled out, which the D3D compiler took seconds over: notes/r10-smooth.md.)
+      #ifdef SNOW_LOW
+        #define uSnowFx 0.0
+        #define POSTER_ON 1.0
+      #else
+        #define POSTER_ON 0.0
+      #endif
       uniform float uSnowBands;
       uniform sampler2D uReliefP;
       uniform sampler2D uReliefS;
@@ -1259,6 +1285,11 @@ export function makeSnowMaterial(track = false, street = false): ShaderMaterial 
         #endif
       }
       void main() {
+        #ifdef QUICK_COMPILE
+          // (Round 10: never taken, gl_FragCoord is never negative. Its being here is what tells ANGLE to compile this
+          // program for D3D11 without the optimiser, setQuickCompile above.)
+          if (gl_FragCoord.x < -1.0) discard;
+        #endif
         vec3 n = normalize(vNormalW);
         vec3 v = normalize(cameraPosition - vWorldPos);
         // (The far shadows take over from the shadow map past its reach, and add the terrain's own. farshadow.ts.)

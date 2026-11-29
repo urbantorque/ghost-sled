@@ -81,8 +81,8 @@ if (loads.length) {
 const threes = Object.keys(got).filter((k) => k.startsWith('three-'));
 if (threes.length) {
   say(`\n## No hitches: three minutes of riding from a first run\n`);
-  say(`| probe | tier at the end | run frames | over 100 ms | over 50 ms | over 33 ms | p50 | p95 | p99 | max | runs | bar |`);
-  say(`|---|---|---|---|---|---|---|---|---|---|---|---|`);
+  say(`| probe | tier at the end | run frames | over 100 ms | over 50 ms | over 33 ms | p50 | p95 | p99 | max | runs | tier changes in a run | bar |`);
+  say(`|---|---|---|---|---|---|---|---|---|---|---|---|---|`);
   for (const k of threes) {
     const R = got[k];
     if (!R.sum) {
@@ -90,16 +90,18 @@ if (threes.length) {
       continue;
     }
     const s = R.sum;
-    say(`| ${k} | ${R.meta.tier} (dpr ${R.meta.dpr}) | ${s.frames} | ${s.over100} | ${s.over50} | ${s.over33} | ${s.p50} | ${s.p95} | ${s.p99} | ${s.max} | ${R.L.runs} | ${ok(s.over100 === 0 && s.over50 <= 3)} |`);
+    // (Round 10: and the tier never changes in a run.)
+    const inRun = (R.L.tiers || []).filter((x) => x.ph === 'run' || x.ph === 'crashed' || x.ph === 'finished').length;
+    say(`| ${k} | ${R.meta.tier} (dpr ${R.meta.dpr}) | ${s.frames} | ${s.over100} | ${s.over50} | ${s.over33} | ${s.p50} | ${s.p95} | ${s.p99} | ${s.max} | ${R.L.runs} | ${inRun} | ${ok(s.over100 === 0 && s.over50 <= 3 && inRun === 0)} |`);
   }
 }
 
 // Switches.
 const sw = Object.keys(got).filter((k) => k.startsWith('switch-'));
 if (sw.length) {
-  say(`\n## Switching mountains doesn't hitch (frames over 100 ms once the new run starts)\n`);
-  say(`| probe | on | run frames | over 100 ms | over 50 ms | max | longest title frames after the switch (ms) | bar |`);
-  say(`|---|---|---|---|---|---|---|---|`);
+  say(`\n## Switching mountains doesn't hitch (frames over 100 ms once the new run starts; round 10: and from the click on the mountain to its run's 10th second)\n`);
+  say(`| probe | on | run frames | over 100 ms | over 50 ms | max | longest title frames after the switch (ms) | click to the run's 10th s: over 100 ms | tier changes in a run | bar |`);
+  say(`|---|---|---|---|---|---|---|---|---|---|`);
   for (const k of sw) {
     const R = got[k];
     if (!R.sum) {
@@ -108,7 +110,11 @@ if (sw.length) {
     }
     const at = R.marks.switchAt && R.marks.switchAt.at;
     const title = R.L.long.filter((f) => f.ph === 'title' && at && f.t >= at).map((f) => Math.round(f.dt)).sort((a, b) => b - a).slice(0, 5);
-    say(`| ${k} | ${R.marks.switchAt ? R.marks.switchAt.now : '?'} | ${R.sum.frames} | ${R.sum.over100} | ${R.sum.over50} | ${R.sum.max} | ${title.join(', ')} | ${ok(R.sum.over100 === 0)} |`);
+    // (Round 10: the switch bar on the title too, from the click on the chip to the new run's 10th second.)
+    const upto = R.marks.runAt + 10000;
+    const span = R.L.long.filter((f) => at && f.t >= at && f.t <= upto && f.dt > 100).map((f) => Math.round(f.dt));
+    const inRun = (R.L.tiers || []).filter((x) => x.ph === 'run' || x.ph === 'crashed' || x.ph === 'finished').length;
+    say(`| ${k} | ${R.marks.switchAt ? R.marks.switchAt.now : '?'} | ${R.sum.frames} | ${R.sum.over100} | ${R.sum.over50} | ${R.sum.max} | ${title.join(', ')} | ${span.length}${span.length ? ` (${span.join(', ')})` : ''} | ${inRun} | ${ok(R.sum.over100 === 0 && span.length === 0 && inRun === 0)} |`);
   }
 }
 

@@ -241,8 +241,10 @@ export class LensPass {
     const u = this.lens.uniforms;
     u.tScene.value = scene;
     u.uDofMix.value.set(dof > 0 ? 1 : 0, Math.max(0.5, focus), coc, 0);
-    // The motion is a frame's worth; a long frame is brought back to a 60 Hz shutter.
-    const scale = blur > 0 ? this.shutter * Math.min(1, blur) * Math.min(1, 1 / 60 / Math.max(dt, 1 / 240)) : 0;
+    // The motion is a frame's worth, brought to a 60 Hz shutter both ways: a long frame's down, and (round 10) a short
+    // frame's up, so a 144 Hz screen draws the streaks as long as a 60 Hz one (they were 0.42 of it). A frame under
+    // 1/240 s counts as one of 1/240 s.
+    const scale = blur > 0 ? this.shutter * Math.min(1, blur) * (1 / 60 / Math.max(dt, 1 / 240)) : 0;
     u.uBlur.value.set(scale, this.maxBlur * Math.min(1, blur), aspect, Math.max(0, Math.min(1, edge)));
     u.uKeep.value.set(rider.x, rider.y + 0.02, 0.11 / aspect + 0.03, 0.2);
     this.quad.draw(this.lens, this.full);

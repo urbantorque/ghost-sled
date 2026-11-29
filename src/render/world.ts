@@ -1,4 +1,4 @@
-import { Color, DirectionalLight, Object3D, PCFShadowMap, NoToneMapping, PerspectiveCamera, SRGBColorSpace, Scene, Vector3, WebGLRenderer } from 'three';
+import { BackSide, Color, DirectionalLight, DoubleSide, FrontSide, InstancedMesh, type Material, Mesh, MeshDepthMaterial, Object3D, PCFShadowMap, NoToneMapping, PerspectiveCamera, SRGBColorSpace, Scene, type Side, Vector3, WebGLRenderer, WebGLRenderTarget } from 'three';
 import { ChaosEvent, Mood } from '../sim/chaos';
 import { CHUNK_LEN, Course, courseFor } from '../sim/course';
 import type { Snap } from '../game/run';
@@ -19,7 +19,8 @@ import { placeGraves, type GravePlace } from './graves';
 import { LandingAid, stompWindowS } from './landing';
 import { LakeMirror } from './lakemirror';
 import { Life } from './life';
-import { applyPalette, bands, lake, setCloudShadows, shared } from './materials';
+import { applyPalette, bands, lake, setCloudShadows, setQuickCompile, shared } from './materials';
+import { passesCompiling, passesReady } from './postfx/quad';
 import { Midground } from './midground';
 import { LIP_FROM, Overlooks } from './overlook';
 import type { LookSet } from './compose';
@@ -160,6 +161,27 @@ const NO_BEATS: readonly Beat[] = [];
 
 const tmpV = new Vector3();
 const tmpV2 = new Vector3();
+/** Round 10 (P4): what world.frame made each frame, made once (every reader takes the values within the frame). */
+const frameGrad = { x: 0, z: 0 };
+const frameNormal = new Vector3();
+const frameFwd = new Vector3();
+const frameDir = new Vector3();
+const FOCUS_LIFT = new Vector3(0, 0.9, 0);
+const LANTERN_LIFT = new Vector3(0, 1.8, 0);
+
+/** The side a caster's shadow is drawn from, by its own side (three's WebGLShadowMap shadowSide). */
+const SHADOW_SIDE: Record<Side, Side> = { [FrontSide]: BackSide, [BackSide]: FrontSide, [DoubleSide]: DoubleSide };
+
+/** The GPU's name as the browser gives it (WEBGL_debug_renderer_info), empty where it is masked. */
+function rendererName(r: WebGLRenderer): string {
+  try {
+    const gl = r.getContext();
+    const ext = gl.getExtension('WEBGL_debug_renderer_info');
+    return ext ? String(gl.getParameter(ext.UNMASKED_RENDERER_WEBGL)) : '';
+  } catch {
+    return '';
+  }
+}
 /** Event sparkles start just above the snow (particles.ts sparkle). */
 const LOW = new Vector3(0, 0.15, 0);
 /** A whisker's glints: snow-white with a breath of ice. */
@@ -403,6 +425,13 @@ export class World {
   private journeyFall = -1;
   /** Play-tests: ride the journey at this many metres instead of the run's distance (null: off). */
   journeyAt: number | null = null;
+  /** Round 10 (the smooth lane): compiles running behind a veil (warm()). While any runs the world draws nothing, so no
+   *  draw waits on the driver for a program still compiling (three reads a program's log on its first use, and that
+   *  read waits for the GPU process to finish it); the canvas keeps its last picture. */
+  private warms = 0;
+  private warmDone: Promise<void> = Promise.resolve();
+  /** The world's own modules still loading (the three new mountains' worlds): a warm waits for them. */
+  private readonly loads = new Set<Promise<unknown>>();
 
   constructor(container: HTMLElement, seed: number, quality: QualitySettings) {
     this.quality = quality;
@@ -416,12 +445,20 @@ export class World {
     this.renderer.shadowMap.enabled = quality.shadows;
     this.renderer.shadowMap.type = PCFShadowMap;
     this.renderer.domElement.className = 'game-canvas';
+    // (Round 10: the world compiles behind the title before it draws, warm(); the canvas comes in once it has.)
+    this.renderer.domElement.style.opacity = '0';
     container.appendChild(this.renderer.domElement);
 
+    // (Round 10: on ANGLE's Direct3D 11 the snow compiles with the optimiser off, materials.ts setQuickCompile; the dev
+    // switch `?debug&quick=0` or `=1` overrides it, for the lab.)
+    const qs = new URLSearchParams(location.search);
+    const asked = import.meta.env.DEV || qs.has('debug') ? qs.get('quick') : null;
+    setQuickCompile(asked !== null ? asked === '1' : /direct3d11|d3d11/i.test(rendererName(this.renderer)));
     this.course = courseFor(seed);
     this.palette = getPalette(this.course.biome, Mood.None);
     applyPalette(this.palette);
     this.terrain = new Terrain(this.course, quality.terrain, quality.shadows);
+    this.terrain.setSnowLow(quality.detail === 'low');
     this.midground = new Midground(this.course, this.palette, quality.detail, quality.terrain.reach);
     this.props = new Props(this.course, this.palette, quality.forestDensity, quality.shadows, smoothFade(quality, allSwitches(true), this.renderer), quality.detail !== 'low');
     this.setPieces = new SetPieces(this.course, this.palette, Mood.None, quality.detail, quality.shadows);
@@ -605,7 +642,7 @@ export class World {
     this.applyWeather();
     this.resize();
     window.addEventListener('resize', () => this.resize());
-    this.prewarm();
+    void this.warm();
   }
 
   /**
@@ -685,15 +722,128 @@ export class World {
   /** Dev: cine values held over whatever the camera wrote (devPipe). */
   cineHold: { dof?: number; focus?: number; motionBlur?: number; letterbox?: number } | null = null;
 
-  /** Compiles every material in the scene now, the hidden ones too, into the target the scene pass
-   *  draws into. The landing ring first draws on the run's first jump and the stomp crater on its first
-   *  perfect landing: compiled there, each stalled the frame of the moment it was meant to sell. */
-  private prewarm(): void {
+  /** Round 10: the canvas has had its first picture (it is hidden until then: the boot's compile runs behind the title). */
+  private shown = false;
+
+  /** Round 10: the canvas fades in over its first picture (at once under reduced motion). */
+  private showCanvas(): void {
+    this.shown = true;
+    const st = this.renderer.domElement.style;
+    st.transition = reduced() ? '' : 'opacity 0.35s ease-out';
+    st.opacity = '1';
+  }
+
+  /** Round 10: a compile is running behind the veil (warm()); the world draws nothing until it is done. */
+  get warming(): boolean {
+    return this.warms > 0;
+  }
+
+  private depthRoot: Object3D | null = null;
+  private depthTarget: WebGLRenderTarget | null = null;
+  /** The stand-ins' depth materials, one per program, kept across warms (never a new one per pass). */
+  private readonly depthMats = new Map<string, MeshDepthMaterial>();
+
+  /**
+   * Round 10: what the shadow pass will draw each caster with (three's WebGLShadowMap getDepthMaterial: the caster's
+   * customDepthMaterial, or a depth material on the caster's shadow side carrying its alpha test and maps), as meshes
+   * that are never drawn, one for each program the pass will want, for warm() to compile beside the scene. Without them
+   * the first shadow pass after a switch or a tier change waited on its depth programs (333 ms on Gablefall's,
+   * notes/r10-perf.md 1). They share the casters' geometry (a morph is the caster's own) and instance colours.
+   */
+  private depthStandIns(): Object3D | null {
+    if (!this.renderer.shadowMap.enabled || !this.sun.castShadow) return null;
+    const root = (this.depthRoot ??= new Object3D());
+    root.clear();
+    const seen = new Set<string>();
+    this.scene.traverse((o) => {
+      const m = o as Mesh;
+      if (!m.isMesh || !m.castShadow) return;
+      const inst = (o as InstancedMesh).isInstancedMesh === true ? (o as InstancedMesh) : null;
+      for (const mat of (Array.isArray(m.material) ? m.material : [m.material]) as Material[]) {
+        const custom = m.customDepthMaterial;
+        let d: Material;
+        let key: string;
+        if (custom) {
+          d = custom;
+          key = custom.uuid;
+        } else {
+          const src = mat as Material & { map?: MeshDepthMaterial['map']; alphaMap?: MeshDepthMaterial['alphaMap']; displacementMap?: MeshDepthMaterial['displacementMap'] };
+          const side = mat.shadowSide ?? SHADOW_SIDE[mat.side];
+          const alphaTest = mat.alphaToCoverage ? 0.5 : mat.alphaTest;
+          key = `d${side}:${alphaTest > 0}:${!!src.map}:${!!src.alphaMap}:${!!src.displacementMap}`;
+          let dm = this.depthMats.get(key);
+          if (!dm) this.depthMats.set(key, (dm = new MeshDepthMaterial()));
+          dm.side = side;
+          dm.alphaTest = alphaTest;
+          dm.map = src.map ?? null;
+          dm.alphaMap = src.alphaMap ?? null;
+          dm.displacementMap = src.displacementMap ?? null;
+          d = dm;
+        }
+        key += `:${inst ? 1 : 0}:${inst?.instanceColor ? 1 : 0}:${m.geometry.morphAttributes.position ? 1 : 0}`;
+        if (seen.has(key)) continue;
+        seen.add(key);
+        const s = inst ? new InstancedMesh(m.geometry, d, 1) : new Mesh(m.geometry, d);
+        if (inst && s instanceof InstancedMesh) s.instanceColor = inst.instanceColor;
+        s.visible = false;
+        root.add(s);
+      }
+    });
+    return root;
+  }
+
+  /** Resolves once no compile is running behind the veil (at once if none is). */
+  whenWarm(): Promise<void> {
+    return this.warmDone;
+  }
+
+  /**
+   * Round 10 (the smooth lane, P1): every program the scene can draw, compiled before anything draws with it and
+   * without waiting on the driver (three's compileAsync, KHR_parallel_shader_compile where the browser has it), into the
+   * target the scene pass draws into, the hidden ones too (the landing ring first draws on the run's first jump and the
+   * stomp crater on its first perfect landing: compiled there, each stalled the frame of the moment it was meant to
+   * sell). Pass after pass, until a pass finds nothing new and the ground in range is built: what streams in while the
+   * first pass compiles (the chunks, the course's own snow material, a new mountain's own world) is caught by the
+   * next. Meanwhile the world draws nothing (warming), so no frame waits on a compile. Until round 10 the same compile
+   * was synchronous (prewarm) and the next frame waited on every program at once: the boot's first frame, a tier
+   * change mid-run (0.6 to 1.1 s) and a switch to Gablefall or the Old Run (6 to 18 s on the title). Never rejects.
+   */
+  warm(): Promise<void> {
     const r = this.renderer;
-    const prev = r.getRenderTarget();
-    r.setRenderTarget(this.post.sceneTarget);
-    r.compile(this.scene, this.cam.camera);
-    r.setRenderTarget(prev);
+    this.warms++;
+    const run = async (): Promise<void> => {
+      for (let pass = 0; pass < 80; pass++) {
+        if (this.loads.size) await Promise.allSettled([...this.loads]);
+        this.terrain.prepare();
+        const known = new Set((r.info.programs ?? []).map((p) => p.id));
+        const prev = r.getRenderTarget();
+        r.setRenderTarget(this.post.sceneTarget);
+        const done = r.compileAsync(this.scene, this.cam.camera);
+        // (And what the shadow pass draws the casters with, into a target as the shadow map is one: depthStandIns.)
+        const depth = this.depthStandIns();
+        r.setRenderTarget((this.depthTarget ??= new WebGLRenderTarget(1, 1)));
+        const deep = depth ? r.compileAsync(depth, this.cam.camera, this.scene) : null;
+        r.setRenderTarget(prev);
+        await done;
+        if (deep) await deep;
+        // (And the passes' own programs, a tier's new passes: postfx/quad.ts.)
+        await passesReady();
+        const fresh = (r.info.programs ?? []).some((p) => !known.has(p.id));
+        if (pass > 0 && !fresh && !this.terrain.building && this.loads.size === 0 && !passesCompiling()) return;
+        await new Promise((res) => setTimeout(res, 40));
+      }
+    };
+    const done = run().then(
+      () => {
+        this.warms--;
+      },
+      () => {
+        this.warms--;
+      },
+    );
+    const all = this.warmDone.then(() => done);
+    this.warmDone = all;
+    return done;
   }
 
   private configureShadow(): void {
@@ -743,15 +893,30 @@ export class World {
     return { w: this.width, h: this.height };
   }
 
+  /** Round 10 (P3): the drawing buffer's share of the tier's pixel ratio (the resolution scaler's, quality.ts). */
+  private renderScale = 1;
+
+  /** Round 10 (P3, the smooth lane): draws the frame at `k` of the tier's pixel ratio, the passes' targets with it
+   *  (resize). The resolution scaler holds the frame time this way inside a tier: no program changes, so nothing
+   *  compiles. A new tier starts at its full scale. */
+  setRenderScale(k: number): void {
+    if (k === this.renderScale) return;
+    this.renderScale = k;
+    this.renderer.setPixelRatio(this.quality.pixelRatio * k);
+    this.resize();
+  }
+
   setQuality(q: QualitySettings): void {
     const shadowsChanged = q.shadows !== this.quality.shadows || q.shadowSize !== this.quality.shadowSize;
     this.quality = q;
+    this.renderScale = 1;
     this.renderer.setPixelRatio(q.pixelRatio);
     this.renderer.shadowMap.enabled = q.shadows;
     this.sun.castShadow = q.shadows;
     this.landing.painted = !q.shadows;
     if (shadowsChanged) this.configureShadow();
     this.terrain.setDetail(q.terrain, q.shadows);
+    this.terrain.setSnowLow(q.detail === 'low');
     this.midground.setTier(q.detail, q.terrain.reach);
     this.overlooks.setTier(q.detail);
     this.ghosts.pixelRatio = q.pixelRatio;
@@ -793,7 +958,7 @@ export class World {
       const m = (o as { material?: { needsUpdate: boolean } }).material;
       if (m) m.needsUpdate = true;
     });
-    this.prewarm();
+    void this.warm();
   }
 
   setCourse(seed: number): void {
@@ -846,6 +1011,8 @@ export class World {
     this.journeyKey = -1;
     this.journeyAt0 = -Infinity;
     this.far.invalidate();
+    // (Round 10: the new mountain's programs compile behind the title's veil before anything draws them: warm().)
+    void this.warm();
   }
 
   /** A mirror mountain (the modes lane, modes.ts): the picture flipped left for right, the sim untouched. The canvas
@@ -933,13 +1100,22 @@ export class World {
     }
     if (this.oldrunLoading || !isOldRun(this.course)) return;
     this.oldrunLoading = true;
-    void import('./oldrunworld').then((m) => {
+    this.loading(import('./oldrunworld').then((m) => {
       const w = new m.OldRunWorld(this.particles);
       w.setDetail(this.quality.detail);
       w.setCourse(this.course);
       this.oldrunRoot.add(w.root);
       this.oldrun = w;
-    });
+    }));
+  }
+
+  /** Round 10: a module of the world's own loading (a warm waits for it, warm()). */
+  private loading(p: Promise<unknown>): void {
+    this.loads.add(p);
+    const gone = (): void => {
+      this.loads.delete(p);
+    };
+    p.then(gone, gone);
   }
 
   /** Round 9: Gullhaven's world, loaded the first time its course is drawn (nothing of it is in the first download),
@@ -957,13 +1133,13 @@ export class World {
     }
     if (this.gullhavenLoading || !isGullhaven(this.course)) return;
     this.gullhavenLoading = true;
-    void import('./gullhavenworld').then((m) => {
+    this.loading(import('./gullhavenworld').then((m) => {
       const w = new m.GullhavenWorld(this.particles, this.sky.seaUniforms);
       w.setDetail(this.quality.detail);
       w.setCourse(this.course);
       this.gullhavenRoot.add(w.root);
       this.gullhaven = w;
-    });
+    }));
   }
 
   /** Round 9: Gablefall's world, loaded the first time its course is drawn (nothing of it is in the first download), and
@@ -975,13 +1151,13 @@ export class World {
     }
     if (this.gablefallLoading || !isGablefall(this.course)) return;
     this.gablefallLoading = true;
-    void import('./gablefallworld').then((m) => {
+    this.loading(import('./gablefallworld').then((m) => {
       const w = new m.GablefallWorld(this.particles);
       w.setDetail(this.quality.detail);
       w.setCourse(this.course);
       this.gablefallRoot.add(w.root);
       this.gablefall = w;
-    });
+    }));
   }
 
   /** The ghosts' glow for the palette (Ghosts.setGlow), with Spirit Flow's lift on it (round 8, speed). */
@@ -1109,6 +1285,7 @@ export class World {
       this.post.setGrade({ ...grade.grade, bloom: grade.bloom });
     }
     this.post.renderPlain(scene, camera, time);
+    if (!this.shown) this.showCanvas();
   }
 
   private placeGrade: Palette | null = null;
@@ -1250,6 +1427,8 @@ export class World {
     const over = this.journeyAt === null && v.mode !== 'title' && this.mood === Mood.None ? Math.round(overRoof(s.y - this.course.ground(s.x, s.z)) * 8) / 8 : 0;
     this.journey(this.journeyAt ?? (v.mode === 'title' ? 0 : Math.max(0, s.z)), over);
     this.sky.setStill(this.mood === Mood.None && reduced());
+    // (Round 10: a frame behind the veil draws nothing, so the ground streams in faster there: warm() waits on it.)
+    this.terrain.budgetMs = this.warms > 0 ? 8 : 2.5;
     this.updateChunks(s.z);
     const ci = Math.floor(s.z / CHUNK_LEN);
     this.props.update(ci <= 0 ? -2 : ci - 1, ci + this.quality.viewChunks, v.collected, v.destroyed, ci);
@@ -1257,9 +1436,11 @@ export class World {
 
     const pos = tmpV.set(s.x, s.y, -s.z);
     const vel = tmpV2.set(s.vx, s.vy, -s.vz);
-    const g = { x: 0, z: 0 };
+    const g = frameGrad;
+    g.x = 0;
+    g.z = 0;
     this.course.gradient(s.x, s.z, g);
-    const normal = new Vector3(-g.x, 1, g.z).normalize();
+    const normal = frameNormal.set(-g.x, 1, g.z).normalize();
     this.crouch += ((s.action ? 1 : 0) - this.crouch) * Math.min(1, dt * 12);
     this.perfectPulse = Math.max(0, this.perfectPulse - dt * 3);
     this.flash = Math.max(0, this.flash - dt * 4);
@@ -1461,10 +1642,10 @@ export class World {
     // (Round 8, the snow lane: the wind lifts spindrift off the banks' crests ahead. particles.ts.)
     this.particles.spindrift(this.course, s.z, dt);
 
-    shared.uFocus.value.copy(focus).add(new Vector3(0, 0.9, 0));
+    shared.uFocus.value.copy(focus).add(FOCUS_LIFT);
     // Lantern ahead of the sled at night.
-    const fwd = new Vector3(Math.sin(s.heading), 0, -Math.cos(s.heading));
-    shared.uLanternPos.value.copy(focus).addScaledVector(fwd, 5).add(new Vector3(0, 1.8, 0));
+    const fwd = frameFwd.set(Math.sin(s.heading), 0, -Math.cos(s.heading));
+    shared.uLanternPos.value.copy(focus).addScaledVector(fwd, 5).add(LANTERN_LIFT);
     // The lantern's pool lies on the snow just under the sled's prow, shrinking and dimming as the sled
     // rises off it (materials.ts lanternPool), so it never floats detached under an airborne rider.
     if (shared.uLantern.value > 0) {
@@ -1477,7 +1658,7 @@ export class World {
     }
 
     // Camera.
-    const dir = s.speed > 1 ? new Vector3(s.vx, 0, -s.vz).normalize() : fwd;
+    const dir = s.speed > 1 ? frameDir.set(s.vx, 0, -s.vz).normalize() : fwd;
     // Contract C4: a wide landscape results screen settles into a hero shot of the wreck beside the
     // panel. Contract C6: on a portrait screen the card leaves the top RESULTS_BAND (plus the safe-area
     // inset) open, and the hero shot centres the wreck in that band. Narrow landscape screens keep
@@ -1669,6 +1850,8 @@ export class World {
         pp.vpY = Math.max(0.5, Math.min(1.1, vp.y * 0.5 + 0.5));
       }
     }
+    // (Round 10: nothing is drawn while a compile runs behind the veil, warm(); the canvas keeps its last picture.)
+    if (this.warms > 0) return;
     this.lakeMirror.everywhere = this.post.enabled && this.quality.passes.mirror !== 'sky' && this.post.pipe.switches.mirror;
     this.lakeMirror.update(this.renderer, this.sky.root, this.course, s.z, v.time);
     if (this.cineHold) Object.assign(cine, this.cineHold);
@@ -1676,6 +1859,7 @@ export class World {
     this.poster.update(this.cam.camera, this.width / this.height, feel.reduced || reduced(), this.setPieces.light.shade);
     this.feedBodies();
     this.post.render(this.scene, this.cam.camera);
+    if (!this.shown) this.showCanvas();
     if (this.onPicture) this.onPicture(this.renderer.domElement);
     this.renderMirror(v, focus, dir, dt);
     // The riders' labels, over the finished frame (labels.ts: one draw, nothing in the DOM). Photo mode draws none.

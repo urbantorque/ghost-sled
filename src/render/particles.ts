@@ -2294,21 +2294,24 @@ export class Weather {
    *  the powder and the blizzard streaks use to stretch along their motion through the lens. */
   follow(cam: Vector3): void {
     this.mat.uniforms.uCam.value.copy(cam);
+    const t = shared.uTime.value;
+    const dt = t - this.lastT;
+    // (Round 10: the eases below are per second, as they were at 60 Hz; per frame they ran 2.4 times as fast at 144 Hz.)
+    const step = this.lastT < 0 || dt > 0.25 || dt < 0 ? 1 / 60 : dt;
     // Reduced motion stills the gusts (the fall itself stays: weather is a beat, its lurch is motion).
     const g = this.mat.uniforms.uGust;
-    g.value += ((fx.reduced ? 0 : 1) - g.value) * 0.08;
+    g.value += ((fx.reduced ? 0 : 1) - g.value) * (1 - Math.exp(-5 * step));
     // Low: the same three layers with less in the far box, each flake a little larger.
     const low = fx.tier === 0;
     this.mat.uniforms.uBig.value = low ? 1.35 : 1;
     (this.mat.uniforms.uLayers.value as Vector2).set((low ? 0.08 : 0.06) * this.nearK, low ? 0.8 : 0.66);
-    const t = shared.uTime.value;
-    const dt = t - this.lastT;
     if (this.lastT < 0 || dt > 0.25 || dt < 0) camVel.set(0, 0, 0);
     else if (dt > 1e-4) {
       this.tmp.subVectors(cam, this.lastCam).divideScalar(dt);
       // Camera cuts (revive, results) would read as a huge velocity for a frame.
       if (this.tmp.lengthSq() > 80 * 80) this.tmp.setLength(80);
-      camVel.lerp(this.tmp, 0.5);
+      // (Half the way a 60 Hz frame: 1 - 0.5^(60 dt).)
+      camVel.lerp(this.tmp, 1 - Math.exp(-41.6 * dt));
     }
     if (dt !== 0 || this.lastT < 0) {
       this.lastCam.copy(cam);

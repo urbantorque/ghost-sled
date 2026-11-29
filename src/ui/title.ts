@@ -230,14 +230,30 @@ export class Title {
     this.travelTimers.push(
       window.setTimeout(() => {
         go();
-        this.travelTimers.push(
-          window.setTimeout(() => {
-            this.veil.className = `gs-t-veil v-${id} is-out`;
-            this.travelTimers.push(window.setTimeout(() => this.endTravel(), T.OUT_MS));
-          }, T.HOLD_MS),
-        );
+        // (Round 10, the smooth lane: the veil holds at least HOLD_MS, and until the world has compiled what the new place
+        // draws, so nothing under it ever waits on a compile.)
+        const t0 = performance.now();
+        void Promise.resolve(this.hd.whenWorldReady?.()).then(() => {
+          if (!this.travelling) return;
+          this.travelTimers.push(
+            window.setTimeout(
+              () => {
+                this.veil.className = `gs-t-veil v-${id} is-out`;
+                this.travelTimers.push(window.setTimeout(() => this.endTravel(), T.OUT_MS));
+              },
+              Math.max(0, T.HOLD_MS - (performance.now() - t0)),
+            ),
+          );
+        });
       }, T.IN_MS),
     );
+  }
+
+  /** Round 10 (the smooth lane): a change made under the veil, over the place on screen (a tier change compiling,
+   *  app.ts): the veil crosses as a travel does, or the change is made at once under one already crossing. */
+  cover(id: string, name: string, go: () => void): void {
+    if (this.travelling || !this.layer.open) return go();
+    this.travel(id, name, go);
   }
 
   private endTravel(): void {

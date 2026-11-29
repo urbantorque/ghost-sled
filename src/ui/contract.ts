@@ -485,6 +485,9 @@ export interface UIHandlers {
   /** The lantern button (touch, or a click on it): a dash, if one is lit. */
   onSpirit?(): void;
   onSelectMountain(id: string): void;
+  /** Round 10 (the smooth lane): resolves once the world has compiled what it now draws (world.ts warm); the title's
+   *  travel veil holds until it has. */
+  whenWorldReady?(): Promise<void>;
   onDaily(): void;
   /** Select the weekly Cup. */
   onCup?(): void;

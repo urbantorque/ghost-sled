@@ -1,5 +1,5 @@
 import { beforeAll, describe, expect, it } from 'vitest';
-import { TierController, autoCeiling, gpuClass } from '../src/game/quality';
+import { RENDER_SCALES, ResolutionScaler, TierController, autoCeiling, climbCeiling, gpuClass } from '../src/game/quality';
 
 // The controller only reads document.hidden from the DOM.
 beforeAll(() => {
@@ -153,5 +153,115 @@ describe('TierController', () => {
     c.locked = true;
     feed(c, Array.from({ length: 600 }, () => 33.3));
     expect(c.tier).toBe('high');
+  });
+});
+
+// Round 10 (the smooth lane, DECISIONS 413): the auto tier never changes during a run, never climbs by itself on an
+// integrated GPU, and a resolution scaler holds the frame time inside a tier.
+describe('the climb ceiling', () => {
+  it('lets only a discrete GPU climb, and keeps every other at the tier it starts on', () => {
+    expect(climbCeiling('ANGLE (NVIDIA, NVIDIA GeForce RTX 3060 (0x00002503) Direct3D11 vs_5_0 ps_5_0, D3D11)', 'high')).toBe('ultra');
+    expect(climbCeiling('ANGLE (Intel, Intel(R) Arc(TM) 130V GPU (8GB) (0x000064A0) Direct3D11 vs_5_0 ps_5_0, D3D11)', 'medium')).toBe('medium');
+    expect(climbCeiling('Adreno (TM) 740', 'medium')).toBe('medium');
+    expect(climbCeiling('', 'high')).toBe('high');
+  });
+
+  it('never steps up under its own tier as the ceiling, whatever the headroom', () => {
+    const c = new TierController('medium', 'medium');
+    for (let i = 0; i < 6000; i++) c.frame(1 / 60, 1);
+    expect(c.tier).toBe('medium');
+  });
+});
+
+describe('TierController in a run', () => {
+  it('holds the tier through a run however long the frames run, and steps down on the first frame out of it', () => {
+    const c = new TierController('high');
+    const seen: string[] = [];
+    c.onChange = (t) => seen.push(t);
+    c.inRun = true;
+    feed(c, Array.from({ length: 600 }, () => 33.3));
+    expect(c.tier).toBe('high');
+    expect(c.pending).toBe('medium');
+    expect(seen).toEqual([]);
+    c.inRun = false;
+    c.frame(1 / 60);
+    expect(c.tier).toBe('medium');
+    expect(seen).toEqual(['medium']);
+    expect(c.pending).toBeNull();
+  });
+
+  it('keeps a step up for between runs, and a step down outranks it', () => {
+    const c = new TierController('medium');
+    c.inRun = true;
+    for (let i = 0; i < 1200; i++) c.frame(1 / 60, 3);
+    expect(c.tier).toBe('medium');
+    expect(c.pending).toBe('high');
+    c.inRun = false;
+    c.frame(1 / 60, 3);
+    expect(c.tier).toBe('high');
+    const d = new TierController('high', 'ultra');
+    d.inRun = true;
+    for (let i = 0; i < 60 * 25; i++) d.frame(1 / 60, 3);
+    expect(d.pending).toBe('ultra');
+    for (let i = 0; i < 200; i++) d.frame(0.03, 3);
+    expect(d.pending).toBe('medium');
+    d.inRun = false;
+    d.frame(1 / 60);
+    expect(d.tier).toBe('medium');
+  });
+
+  it('drops a waiting step when the player picks a tier', () => {
+    const c = new TierController('high');
+    c.inRun = true;
+    feed(c, Array.from({ length: 600 }, () => 33.3));
+    expect(c.pending).toBe('medium');
+    c.force('high', 'high');
+    c.inRun = false;
+    c.frame(1 / 60);
+    expect(c.tier).toBe('high');
+  });
+});
+
+describe('ResolutionScaler', () => {
+  const run = (s: ResolutionScaler, seconds: number, ms: number, work: number) => {
+    for (let t = 0; t < seconds; t += ms / 1000) s.frame(ms / 1000, work);
+  };
+
+  it('holds the full scale while the frames are on time', () => {
+    const s = new ResolutionScaler();
+    run(s, 30, 16.7, 4);
+    expect(s.scale).toBe(1);
+  });
+
+  it('draws fewer pixels within seconds when the GPU holds the frame', () => {
+    const s = new ResolutionScaler();
+    const seen: number[] = [];
+    s.onChange = (k) => seen.push(k);
+    run(s, 4, 25, 5);
+    expect(s.scale).toBeLessThan(1);
+    expect(seen[0]).toBe(RENDER_SCALES[1]);
+  });
+
+  it('leaves the scale alone when the main thread is what holds the frame', () => {
+    const s = new ResolutionScaler();
+    run(s, 20, 33.3, 30);
+    expect(s.scale).toBe(1);
+  });
+
+  it('comes back up a step at a time once the frames hold, slowly to a scale it just left', () => {
+    const s = new ResolutionScaler();
+    run(s, 3, 25, 5);
+    const low = s.scale;
+    expect(low).toBeLessThan(1);
+    run(s, 6, 16.7, 4);
+    expect(s.scale).toBe(low);
+    run(s, 20, 16.7, 4);
+    expect(s.scale).toBeGreaterThan(low);
+  });
+
+  it('never goes under its last scale', () => {
+    const s = new ResolutionScaler();
+    run(s, 60, 40, 5);
+    expect(s.scale).toBe(RENDER_SCALES[RENDER_SCALES.length - 1]);
   });
 });
