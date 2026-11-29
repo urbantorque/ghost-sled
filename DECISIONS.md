@@ -5214,3 +5214,29 @@ targets. After that it runs straight through. From this round the log is written
     - *Why this order:* section 5's order of value puts hitches, the first minute and the SDK first, and those are
       wave A. Low's cuts wait for the new HUD (its DOM is half a Low frame) and the tier's new policy; the sizes pass
       waits for the rewritten words, whose lengths it lays out.
+
+415. **The load lane merged: the title loads 2.65 MB, not 3.52** (`notes/r10-load.md`, raw output in `shots/r10/load/`).
+    - *What moved out of the first script:* the ghost pools (292 KiB; a 27 KiB index of every rider stays, each
+      mountain's records are their own chunk, the title's own fetched while the world builds), the sound engine's heavy
+      half (182 KiB, its samples made in idle steps of 34 ms or less), the director (43 KiB), the run-only worlds (98
+      KiB) and photo mode (12 KiB). The Cup's bot pool waits for the session's first results, unless a Cup link or a
+      past Cup ride asks for it. An idle queue (`src/game/later.ts`) loads the rest after the first frame; a Ride that
+      comes first waits a moment, then rides.
+    - *The bars, interleaved first visits on a shared laptop (indicative):* first frame 1,185 to 871 ms at 1x and 1,755
+      to 1,319 at 4x; a click on Ride after a 3 s look costs 75 ms in the page (290 at the base); 589 ms at 4x (663).
+      Still short: the first script by 0.15 MB, a click the moment Ride appears (328 ms, the audio device opening), and
+      Ride working within 2 s of load at 4x (2.49 s).
+    - *Kept: the shaders' trim* (`vite.config.ts` glslTrim, a build step only). It strips indents and whole-line comments
+      from the GLSL and keeps every newline. All 28,416 template strings of a build with it and one without match up to
+      whitespace and comments, and `tests/glsltrim.test.ts` holds it. It is 234 KiB of the first script; without it the
+      bar is missed by 0.38 MB, not 0.15. The brief kept `vite.config.ts` to chunking; the saving and the proof outweigh
+      that.
+    - *Kept: the early AudioContext.* It is made silent in idle time and only resumed by the first tap, so the tap costs
+      0.1 ms, not 195. A real Chrome prints one warning for it ("The AudioContext was not allowed to start"). The bar is
+      no console errors, and this is Chrome's own autoplay notice, not the game's and not an error. If CrazyGames' QA
+      tool flags it, dropping the `earlyContext()` call in `AudioEngine.prepare()` removes it at the cost of the click.
+    - *The last 0.15 MB goes to wave B.* The run's UI and the results behind `ui.ts` (120 KiB, to about 2.52 MB) wait for
+      the hud and first lanes, which rewrite those files; then `palette.ts` per mountain (about 58 KiB). The sim's 59 KiB
+      cannot move this round: `src/sim/replay.ts` imports `Sim`, `save.ts` needs it at boot, and the sim is closed.
+    - *A correction to 411:* the perf lane's seam table counted the ghost worker's bytes too. The sim's seam is 56 KiB of
+      the first script, and the plan's total was about 870 KiB, not 930.
