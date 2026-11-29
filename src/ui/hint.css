@@ -251,18 +251,6 @@
   translate: -50% 0;
 }
 
-/* A lesson near the right edge keeps inside it: its box ends at the safe edge, its tail still on the ring. */
-.is-land .gs10-spot.is-r .gs10-lesson {
-  justify-self: end;
-  margin-right: calc(var(--ring) * -0.5 + 0.5em);
-}
-
-.is-land .gs10-spot.is-r .gs10-lesson.has-tail::after {
-  left: auto;
-  right: calc(var(--ring) * 0.5 - 0.5em);
-  translate: 50% 0;
-}
-
 /* Upright: the lesson hangs from the screen's edge over its thumb, its foot at 23% of the height, clear of the
    thumbs' band, with a line down to the ring (whose centre is 24% in from that edge). */
 .gs10-hang {
