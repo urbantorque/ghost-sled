@@ -175,6 +175,8 @@ async (page) => {
     await page.screenshot({ path: `${c.out}${name}` });
     shots.push({ z, at: Math.round(st.z * 10) / 10, tick: st.tick, calls: st.info && st.info.calls, tris: st.info && st.info.tris });
   }
-  await page.goto('about:blank');
+  // (Round 10, the smooth2 lane: not waited on to its load, and given up after 5 s. With `at`, the page left on the
+  // virtual clock held this goto until the runner's own timeout, 15 minutes a run.)
+  await page.goto('about:blank', { waitUntil: 'commit', timeout: 5000 }).catch(() => {});
   return JSON.stringify({ m: c.m, tier: c.tier, demo: c.demo, shots, errors });
 }
