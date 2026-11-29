@@ -30,7 +30,7 @@ export const TWELVE_DECK = {
 export const tw = deckOf(TWELVE_DECK);
 
 /** A rider of The Twelve's line, by key; the bot's own line for a rider the deck does not hold. */
-export function twelveBio(key: string, fallback: string): string {
+export function twelveBio(key: string, fallback = ''): string {
   const k = `twelve.bio.${key}`;
   return k in TWELVE_DECK ? tw(k as keyof typeof TWELVE_DECK) : fallback;
 }

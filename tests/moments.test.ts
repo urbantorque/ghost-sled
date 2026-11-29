@@ -170,7 +170,7 @@ describe('set pieces', () => {
           seen.set(p.key, set);
         }
         // (Round 10: the card's line is the names deck's for the variant the sim rode, never empty.)
-        expect(planMarquee(c, m.id, roll).map((q) => `${q.key}/${q.variant}/${q.line}`)).toEqual(plays.map((p) => `${p.key}/${p.variantKey}/${piecePlay(p.verb, p.style, p.variantKey, p.machine)}`));
+        expect(planMarquee(c, m.id, roll).map((q) => `${q.key}/${q.variant}/${q.line}`)).toEqual(plays.map((p) => `${p.key}/${p.variantKey}/${piecePlay(p)}`));
         for (const q of planMarquee(c, m.id, roll)) expect(q.line, `${q.key}/${q.variant}`).not.toBe('');
       }
       // The ring line of the plain day is in the course's one list of rings, tagged with its set piece.

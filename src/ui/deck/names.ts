@@ -1,3 +1,4 @@
+import { ROSTER } from '../../bot/roster';
 import { type Deck, deckOf } from './index';
 
 // The closed data's display words, by key (round 10, wave B). The sim, the bot and the ghost pools keep their own names,
@@ -164,8 +165,8 @@ export const NAMES = {
   'piece.host.terraces.steps': 'Land three steps perfectly',
   // (The machines a race is run against, as its lines call them.)
   'piece.machine.ropeway': 'ropeway',
-  'piece.machine.ore train': 'ore train',
-  'piece.machine.cable car': 'cable car',
+  'piece.machine.oretrain': 'ore train',
+  'piece.machine.cablecar': 'cable car',
 
   // ---------------------------------------------------------------- the legends (about one run in ten): a name, and what its card says
   // (By the slug of the sim's name: two mountains' legends share a key.)
@@ -714,17 +715,19 @@ export function legendWords(legend: { readonly name: string }): { name: string; 
   return { name: has(k) ? nm(k) : '', line: has(`${k}.line`) ? nm(`${k}.line` as NameId) : '' };
 }
 
-/** The race's machine, by the sim's word for it. */
+/** The race's machine, by the sim's word for it ('ore train') or its id ('oretrain'). */
 export function machineWords(machine: string): string {
-  const k = `piece.machine.${machine}`;
-  return has(k) ? nm(k) : nm('piece.machine.cable car');
+  const k = `piece.machine.${machine.replace(/\s+/g, '')}`;
+  return has(k) ? nm(k) : nm('piece.machine.cablecar');
 }
 
-/** What this run's variant asks, on its card: by its family (a verb, or a verb and its style) and its key. */
-export function piecePlay(verb: string, style: string, variant: string, machine: string): string {
+/** What this run's variant asks, on its card: by its family (a verb, or a verb and its style) and its key; a race's by
+ *  its machine (sim/moments.ts MomentPlay: the machine's word is the key of `piece.machine.*`). */
+export function piecePlay(play: { readonly verb: string; readonly style: string; readonly variantKey: string; readonly machine: string }): string {
+  const { verb, style, variantKey: variant } = play;
   const fam = style && has(`play.${verb}:${style}.${variant}`) ? `${verb}:${style}` : verb;
   const k = `play.${fam}.${variant}`;
-  return has(k) ? nm(k, { m: machineWords(machine) }) : '';
+  return has(k) ? nm(k, { m: machineWords(play.machine) }) : '';
 }
 
 /** A charm by its key ('slip', 'comet'): its name, what it does, its short form, its gist. */
@@ -802,6 +805,11 @@ export function riderSays(key: string, home: boolean, kind: SaysKind): string[] 
     out.push(nm(k));
   }
   return out;
+}
+
+/** What a signature rider says, by the rider (one of The Twelve, or a mountain's home rider: two share the key 'wren'). */
+export function riderSaid(r: { readonly key: string }, kind: SaysKind): string[] {
+  return riderSays(r.key, !ROSTER.some((x) => x === r), kind);
 }
 
 /** A title a rider wears, by its words as the save keeps them. */

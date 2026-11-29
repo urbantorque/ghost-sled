@@ -57,7 +57,7 @@ export function planMarquee(course: Course, _mountain?: string | null, roll?: Ch
     name: pieceName(m.key),
     verb: m.verb,
     style: m.style,
-    line: roll ? piecePlay(m.verb, m.style, m.variantKey, m.machine) : pieceGoal(m.key, m.verb),
+    line: roll ? piecePlay(m) : pieceGoal(m.key, m.verb),
     goal: pieceGoal(m.key, m.verb),
     variant: roll ? m.variantKey : '',
     cam: m.cam,

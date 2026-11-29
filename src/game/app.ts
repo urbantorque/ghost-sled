@@ -78,7 +78,9 @@ import { type BestRun, type Climb, Grudge, INTROS_KEPT, INTROS_SEEN_KEPT, SHELF_
 import { introOf, noteReached, reachOf } from './reached';
 import { tt } from '../ui/deck/title';
 import { sledLine, tg } from '../ui/deck/garage';
-import { eventWords, moodWords, mountainLine, mountainName, nm, stageName } from '../ui/deck/names';
+import { eventWords, moodWords, mountainLine, mountainName, nm, riderSaid, sledName, stageName } from '../ui/deck/names';
+import { twelveBio } from '../ui/deck/twelve';
+import { medalWord, trialWords, ttr } from '../ui/deck/trial';
 import { useFixture } from './devsave';
 import { POOL_IDS, loadPool, poolFor, poolReady } from './pools';
 import { later, openLater } from './later';
@@ -658,14 +660,14 @@ export class App {
     return {
       week: weekNumber(t.week),
       mountain: t.mountain,
-      name: t.name,
-      rule: t.rule,
+      name: trialWords(t).name,
+      rule: trialWords(t).rule,
       ready: this.trialReady,
       on: this.trialPick,
       medal: trialMedalNow(d.trials, t.week),
       best: best !== undefined ? figureShort(t.measure, best) : null,
       targets: g ? [figureShort(t.measure, g[0]), figureShort(t.measure, g[1]), figureShort(t.measure, g[2])] : null,
-      unit: t.measure === 'score' ? 'points' : t.measure === 'perfects' ? 'perfects' : '',
+      unit: t.measure === 'score' ? ttr('trial.unit.points') : t.measure === 'perfects' ? ttr('trial.unit.perfects') : '',
       left: daysLeftWords(t.week, Date.now()),
     };
   }
@@ -707,7 +709,7 @@ export class App {
       // (Round 10, the load lane: read from the pools' index, so the title has it before the records are in.)
       const time = homeTime(r);
       const state: TwelveRung['state'] = hasBeaten(t, r.key) ? 'beaten' : next?.kind === 'duel' && next.rider === r ? 'next' : open(r.home) ? 'open' : 'locked';
-      return { key: r.key, name: r.name, hat: r.hat, emblem: r.emblem, accent: r.accent, bio: r.bio, mountain: mountainName(MOUNTAINS[r.home].id), time: time === null ? null : clock(time), state };
+      return { key: r.key, name: r.name, hat: r.hat, emblem: r.emblem, accent: r.accent, bio: twelveBio(r.key), mountain: mountainName(MOUNTAINS[r.home].id), time: time === null ? null : clock(time), state };
     };
     const waits = waitingRider(t, open);
     const at = next ? MOUNTAINS[duelMountain(next)] : null;
@@ -1047,7 +1049,7 @@ export class App {
     const open = (id: string): boolean => MOUNTAINS.some((m) => m.id === id && this.isOpen(m));
     let spine: TitleSpine | undefined;
     // (The trials lane: a week's Trial not yet ridden is the day's news when nothing else is.)
-    const trialNews = this.trialsOpen() && this.trialReady && !tp && !d.trials?.[this.trial.week] ? tt('title.news.trial', { name: this.trial.name }) : null;
+    const trialNews = this.trialsOpen() && this.trialReady && !tp && !d.trials?.[this.trial.week] ? tt('title.news.trial', { name: trialWords(this.trial).name }) : null;
     const intro = (news: string | null): TitleIntro | null => this.titleIntro(news);
     const model: TitleModel = {
       mountains: MOUNTAINS.map((m) => {
@@ -1090,7 +1092,7 @@ export class App {
       bestTime: tp ? 0 : (d.best[this.mountain.id]?.time ?? 0),
       oldBest: tp ? 0 : (oldBest(d, this.mountain.id)?.score ?? 0),
       wallet: d.gifts,
-      sledName: sledById(d.sled).name,
+      sledName: sledName(sledById(d.sled).key),
       challenge: this.challengeModel(),
       missions: missionViews(d.missions),
       inputMode: this.input.mode,
@@ -1279,7 +1281,7 @@ export class App {
     d.sled = id;
     this.save.flush();
     this.audio.ui('unlock');
-    this.ui.toast(`${def.name} unlocked`, 'gift', def.trait);
+    this.ui.toast(tg('garage.bought', { name: sledName(def.key) }), 'gift', sledLine(def.key));
     this.ui.showSleds(this.sledCards(), d.gifts, this.paintCards(), this.garageShelves(), this.lanternRows());
     this.refreshTitle();
   }
@@ -1632,7 +1634,7 @@ export class App {
       return {
         id: s.index,
         name: s.name,
-        trait: sledLine(s.key, sledById(s.index).trait),
+        trait: sledLine(s.key),
         signature: s.signature,
         signatureHow: s.signatureHow,
         price: s.price,
@@ -1670,7 +1672,7 @@ export class App {
 
   sledCards() {
     const d = this.save.data;
-    return SLEDS.map((s) => ({ id: s.id, name: s.name, trait: s.trait, price: s.price, owned: d.ownedSleds.includes(s.id), equipped: d.sled === s.id, affordable: d.gifts >= s.price }));
+    return SLEDS.map((s) => ({ id: s.id, name: sledName(s.key), trait: sledLine(s.key), price: s.price, owned: d.ownedSleds.includes(s.id), equipped: d.sled === s.id, affordable: d.gifts >= s.price }));
   }
 
   private settingsModel(): SettingsModel {
@@ -1951,7 +1953,7 @@ export class App {
       modes: {
         night: legs > 0 ? { legs, best: best && (best.legs > 0 || best.z > 0) ? depthWords(best) : null } : null,
         mirrors: MOUNTAINS.filter((x) => this.isOpen(x) && mirrorOpen(d, x.id)).map((x) => x.id),
-        trial: this.trialsOpen() && this.trialReady ? { name: this.trial.name, rule: this.trial.rule } : null,
+        trial: this.trialsOpen() && this.trialReady ? trialWords(this.trial) : null,
       },
     };
   }
@@ -1993,9 +1995,9 @@ export class App {
     const d = this.save.data;
     const held = out.best;
     const best = d.trials?.[t.week]?.best;
-    const sub = held >= 3 ? (best !== undefined ? `Gold held. Your best: ${figureText(t.measure, best)}` : 'Gold held') : `${['Bronze', 'Silver', 'Gold'][held]} at ${figureText(t.measure, g[held])}`;
-    const text = 'Ride the Trial';
-    const aria = `Ride this week's Trial again: ${t.name}. ${sub}.`;
+    const sub = held >= 3 ? (best !== undefined ? ttr('trial.again.heldBest', { figure: figureText(t.measure, best) }) : ttr('trial.again.held')) : ttr('trial.again.at', { medal: medalWord(held + 1), figure: figureText(t.measure, g[held]) });
+    const text = ttr('trial.again');
+    const aria = ttr('trial.again.aria', { name: trialWords(t).name, sub });
     this.againTo = null;
     this.promised = null;
     return {
@@ -3421,7 +3423,7 @@ export class App {
       }
       const line = outcomeLine(kept, this.lanternfallPagedAtStart);
       const r = kept.duel?.kind === 'duel' ? kept.duel.rider : null;
-      const said = r ? (kept.fell ? r.says.lost : kept.lost ? r.says.won : []) : [];
+      const said = r ? (kept.fell ? riderSaid(r, 'lost') : kept.lost ? riderSaid(r, 'won') : []) : [];
       if (line && sim.finished)
         twelve = {
           tone: kept.crowned ? 'crowned' : kept.fell ? 'fell' : kept.duel?.kind === 'final' ? 'final' : 'held',
@@ -3484,7 +3486,7 @@ export class App {
     const over = sig.filter((g) => aheadOf({ time: g.time ?? null, distance: g.distance }, you));
     const under = sig.filter((g) => !aheadOf({ time: g.time ?? null, distance: g.distance }, you));
     const said = over.length ? { r: riderByName(over[over.length - 1].name)!, won: true } : under.length ? { r: riderByName(under[0].name)!, won: false } : null;
-    const lines = said ? (said.won ? said.r.says.won : said.r.says.lost) : [];
+    const lines = said ? riderSaid(said.r, said.won ? 'won' : 'lost') : [];
     const quote = said && lines.length ? { name: said.r.name, text: lines[(this.save.data.runs + said.r.key.length) % lines.length], accent: said.r.accent } : null;
     const at = this.bestAtStart;
     const decided = this.decided(sim, you);

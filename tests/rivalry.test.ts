@@ -111,12 +111,12 @@ describe('the start-line call', () => {
   const rival = { id: 3, kind: 'pool' as const, role: 'pack' as const, ready: true, rival: true };
 
   it('names the rival over your best and the pace rider', () => {
-    expect(callPick([pace, you, rival], 900)).toEqual({ id: 3, word: 'Chase' });
+    expect(callPick([pace, you, rival], 900)).toEqual({ id: 3, word: 'chase' });
   });
 
   it('still gives way to a grudge or a friend', () => {
-    expect(callPick([rival, { id: 4, kind: 'grudge', ready: true }], 900)).toEqual({ id: 4, word: 'Rematch' });
-    expect(callPick([rival, { id: 5, kind: 'friend', ready: true }], 900)).toEqual({ id: 5, word: 'Racing' });
+    expect(callPick([rival, { id: 4, kind: 'grudge', ready: true }], 900)).toEqual({ id: 4, word: 'rematch' });
+    expect(callPick([rival, { id: 5, kind: 'friend', ready: true }], 900)).toEqual({ id: 5, word: 'racing' });
   });
 
   it('waits for the rival to load rather than settle for a lesser ghost', () => {

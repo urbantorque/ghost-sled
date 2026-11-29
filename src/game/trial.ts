@@ -7,6 +7,7 @@ import type { Sim, SimConfig } from '../sim/sim';
 import { cupChaos } from './cup';
 import { clock } from './standing';
 import { tr } from '../ui/deck/rooms';
+import { medalWord, trialWords, ttr } from '../ui/deck/trial';
 
 // Trials (round 8, G9's stretch): a weekly rule twist with its own medal. One Trial a week, derived from the ISO week
 // key the way the Cup is, the same for everyone, so a friend's link and a ghost from the same week race the same
@@ -98,8 +99,9 @@ const EVENT_WORDS: Readonly<Record<number, string>> = {
   [ChaosEvent.GiftStorm]: 'in a Light Storm',
   [ChaosEvent.GhostTrain]: 'with the Spirit Train',
 };
-// (Round 10, W1: the rule in the rooms' deck, its words as they were: trialFor() is in the five's fingerprint.)
-const MEASURE_WORDS: Readonly<Record<TrialMeasure, string>> = { time: tr('rooms.trial.rule.time'), clean: tr('rooms.trial.rule.clean'), score: tr('rooms.trial.rule.score'), perfects: tr('rooms.trial.rule.perfects') };
+// (Round 10, wave B: the words trialFor() builds its name and rule from, kept as they were because tests/five.test.ts
+// digests them. No screen shows them: deck/trial.ts trialWords says the week's Trial from its keys.)
+const RULE_WORDS: Readonly<Record<TrialMeasure, string>> = { time: 'Fastest to the line', clean: 'Fastest without a get-up', score: 'Most style points', perfects: 'Most perfect landings' };
 const FAMILIES: readonly CharmFamily[] = ['speed', 'style', 'survival'];
 /** The mountains a Trial turns over: the five (round 8), and from EIGHT_FROM all eight, the three new ones after them (round
  *  9). Written out, not read off MOUNTAINS, so what a build registers never moves a week. */
@@ -127,7 +129,9 @@ const EVENTS: readonly ChaosEvent[] = [ChaosEvent.Avalanche, ChaosEvent.Yeti, Ch
  *  dealt, or with every charm the twist's name. The mirror and the sky need no words there: the picture and the reveal
  *  card already say them. */
 export function startWords(t: Trial): { text: string; sub: string } {
-  return { text: `Trial: ${MEASURE_WORDS[t.measure]}`, sub: t.family ? `${t.family[0].toUpperCase()}${t.family.slice(1)} charms only` : t.name };
+  const w = trialWords(t);
+  const family = t.family ? ttr(`trial.family.${t.family}`) : '';
+  return { text: ttr('trial.start', { rule: ttr(`trial.rule.${t.measure}`) }), sub: family ? ttr('trial.start.family', { family: family.charAt(0).toUpperCase() + family.slice(1) }) : w.name };
 }
 
 /** The charm pool of one family (the sim's 24-bit mask). */
@@ -181,7 +185,7 @@ export function trialFor(week: string): Trial {
   const where = `${mirror ? 'Mirrored ' : ''}${mood === Mood.Haunted ? 'Haunted ' : ''}${NAMES[mountain]}`;
   const skyWords = sky === 'mood' ? (MOOD_WORDS[mood] ?? '') : sky === 'event' ? EVENT_WORDS[event] : sky === 'hour' ? HOURS[mountain] : '';
   const name = skyWords ? `${where} ${skyWords}` : where;
-  const rule = family ? tr('rooms.trial.only', { rule: MEASURE_WORDS[measure], family }) : MEASURE_WORDS[measure];
+  const rule = family ? `${RULE_WORDS[measure]}, ${family} charms only` : RULE_WORDS[measure];
   return { week, seed, mountain, mirror, sky, hour, chaos, family, charmPool: family ? familyPool(family) : ALL_CHARMS, measure, name, rule };
 }
 
@@ -318,32 +322,28 @@ export function trialMedal(m: TrialMeasure, value: number | null, t: TrialTarget
 
 // ---------------------------------------------------------------- words
 
-const MEDAL_NAMES = ['', 'Bronze', 'Silver', 'Gold'] as const;
-
-/** A figure in its measure's words: "2:03.5", "182,410 points", "16 perfects". */
+/** A figure in its measure's words (deck/trial.ts): "2:03.5", "182,410 points", "16 perfect landings". */
 export function figureText(m: TrialMeasure, v: number): string {
   if (lowerBetter(m)) return clock(v);
-  if (m === 'score') return `${Math.round(v).toLocaleString('en-US')} points`;
-  return `${Math.round(v)} ${Math.round(v) === 1 ? 'perfect' : 'perfects'}`;
+  return ttr(m === 'score' ? 'trial.points' : 'trial.perfects', { n: Math.round(v) });
 }
 
 /** A figure bare, where the rule beside it names the measure: "2:03.5", "182,410", "16". */
 export function figureShort(m: TrialMeasure, v: number): string {
-  return lowerBetter(m) ? clock(v) : Math.round(v).toLocaleString('en-US');
+  return lowerBetter(m) ? clock(v) : Math.round(v).toLocaleString('en-GB');
 }
 
 /** How far a figure is from a target, in a few words ("1.3 s faster", "2 more", "3,400 more"); '' once it is met. */
 export function shortOf(m: TrialMeasure, v: number, target: number): string {
   if (atLeast(m, v, target)) return '';
   // (Read to the hundredth first, so 123.4 against 120 is 3.4, not the float's 3.4000001 rounded up.)
-  if (lowerBetter(m)) return `${(Math.ceil(Math.round((v - target) * 100) / 10) / 10).toFixed(1)} s faster`;
-  const d = Math.round(target - v);
-  return `${d.toLocaleString('en-US')} more`;
+  if (lowerBetter(m)) return ttr('trial.faster', { s: (Math.ceil(Math.round((v - target) * 100) / 10) / 10).toFixed(1) });
+  return ttr('trial.more', { n: Math.round(target - v) });
 }
 
 /** The run's own figure as a line says it after a medal: "in 2:01.0", "with 16 perfects", "with 132,223 points". */
 function withFigure(m: TrialMeasure, v: number): string {
-  return `${lowerBetter(m) ? 'in' : 'with'} ${figureText(m, v)}`;
+  return ttr(lowerBetter(m) ? 'trial.with.time' : 'trial.with.count', { figure: figureText(m, v) });
 }
 
 /**
@@ -353,13 +353,13 @@ function withFigure(m: TrialMeasure, v: number): string {
  * ridden without one.
  */
 export function trialLine(t: Trial, medal: number, targets: TrialTargets, value: number | null, tumbles = 0): string {
-  if (medal >= 3) return value === null ? 'Trial: Gold.' : `Trial: Gold ${withFigure(t.measure, value)}.`;
+  if (medal >= 3) return value === null ? ttr('trial.line.gold') : ttr('trial.line.goldWith', { with: withFigure(t.measure, value) });
   const next = targets[medal];
-  const at = `${MEDAL_NAMES[medal + 1]} at ${figureText(t.measure, next)}`;
-  if (value === null) return `Trial: ${at}. ${t.measure === 'clean' && tumbles > 0 ? 'Ride it without a get-up.' : 'Finish to take a medal.'}`;
-  const head = medal > 0 ? `Trial: ${MEDAL_NAMES[medal]} ${withFigure(t.measure, value)}. ${at}` : `Trial: ${figureText(t.measure, value)}. ${at}`;
+  const at = ttr('trial.line.at', { medal: medalWord(medal + 1), figure: figureText(t.measure, next) });
+  if (value === null) return ttr(t.measure === 'clean' && tumbles > 0 ? 'trial.line.noFall' : 'trial.line.finish', { at });
+  const head = medal > 0 ? ttr('trial.line.medal', { medal: medalWord(medal), with: withFigure(t.measure, value), at }) : ttr('trial.line.none', { figure: figureText(t.measure, value), at });
   const short = shortOf(t.measure, value, next);
-  return short ? `${head}, ${short}.` : `${head}.`;
+  return short ? ttr('trial.line.short', { head, short }) : ttr('trial.line.end', { head });
 }
 
 /** What a Trial's results lead with: the run's own figure (bare, "132,223", "1:57.0", "16") and its unit ("points",
@@ -378,16 +378,16 @@ export interface TrialMomentView {
  * measure, not its place (the race still stands in the place line and Details), said short enough for a phone.
  */
 export function trialMoment(t: Trial, medal: number, targets: TrialTargets, value: number | null, tumbles = 0): TrialMomentView {
-  const word = medal > 0 ? `${MEDAL_NAMES[medal]} in the Trial` : null;
-  const unit = t.measure === 'score' ? 'points' : t.measure === 'perfects' ? (value === 1 ? 'perfect' : 'perfects') : '';
-  if (value === null) return { figure: null, unit: '', word, fact: t.measure === 'clean' && tumbles > 0 ? 'A get-up used: no medal' : 'Finish to take a medal' };
+  const word = medal > 0 ? ttr('trial.moment.word', { medal: medalWord(medal) }) : null;
+  const unit = t.measure === 'score' ? ttr('trial.unit.points') : t.measure === 'perfects' ? ttr(value === 1 ? 'trial.unit.perfect' : 'trial.unit.perfects') : '';
+  if (value === null) return { figure: null, unit: '', word, fact: ttr(t.measure === 'clean' && tumbles > 0 ? 'trial.moment.fell' : 'trial.moment.finish') };
   const figure = figureShort(t.measure, value);
   const tenths = (s: number): string => (Math.round(s * 10) / 10).toFixed(1);
-  if (medal >= 3) return { figure, unit, word, fact: lowerBetter(t.measure) ? `${tenths(targets[2] - value)} s inside gold` : null };
+  if (medal >= 3) return { figure, unit, word, fact: lowerBetter(t.measure) ? ttr('trial.moment.inside', { s: tenths(targets[2] - value) }) : null };
   const next = targets[medal];
-  const name = MEDAL_NAMES[medal + 1].toLowerCase();
-  if (lowerBetter(t.measure)) return { figure, unit, word, fact: `${(Math.ceil(Math.round((value - next) * 100) / 10) / 10).toFixed(1)} s off ${name}` };
-  return { figure, unit, word, fact: `${Math.round(next - value).toLocaleString('en-US')} short of ${name}` };
+  const name = medalWord(medal + 1).toLowerCase();
+  if (lowerBetter(t.measure)) return { figure, unit, word, fact: ttr('trial.moment.off', { s: (Math.ceil(Math.round((value - next) * 100) / 10) / 10).toFixed(1), medal: name }) };
+  return { figure, unit, word, fact: ttr('trial.moment.short', { n: Math.round(next - value), medal: name }) };
 }
 
 /** The HUD's stage line in a Trial: the next medal this run can still take ("Gold under 2:03.5", "9 of 13 perfects for
@@ -395,18 +395,18 @@ export function trialMoment(t: Trial, medal: number, targets: TrialTargets, valu
  *  get-up: no medal". */
 export function stageWords(t: Trial, targets: TrialTargets, now: { seconds: number; score: number; perfects: number; tumbles: number }): string {
   const m = t.measure;
-  if (m === 'clean' && now.tumbles > 0) return 'A get-up used: no medal';
+  if (m === 'clean' && now.tumbles > 0) return ttr('trial.stage.fell');
   if (lowerBetter(m)) {
     // The best medal the clock still allows.
-    for (let i = 2; i >= 0; i--) if (now.seconds <= targets[i]) return `${MEDAL_NAMES[i + 1]} under ${clock(targets[i])}`;
-    return 'Past the bronze time';
+    for (let i = 2; i >= 0; i--) if (now.seconds <= targets[i]) return ttr('trial.stage.under', { medal: medalWord(i + 1), time: clock(targets[i]) });
+    return ttr('trial.stage.past');
   }
   const v = m === 'score' ? now.score : now.perfects;
   let got = 0;
   for (let i = 0; i < 3; i++) if (v >= targets[i]) got = i + 1;
-  if (got >= 3) return 'Gold reached';
+  if (got >= 3) return ttr('trial.stage.gold');
   const next = targets[got];
-  return m === 'perfects' ? `${Math.round(v)} of ${next} perfects for ${MEDAL_NAMES[got + 1]}` : `${MEDAL_NAMES[got + 1]} at ${Math.round(next).toLocaleString('en-US')}`;
+  return m === 'perfects' ? ttr('trial.stage.perfects', { n: Math.round(v), of: next, medal: medalWord(got + 1) }) : ttr('trial.stage.at', { medal: medalWord(got + 1), figure: Math.round(next) });
 }
 
 // ---------------------------------------------------------------- the save

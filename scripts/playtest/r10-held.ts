@@ -39,7 +39,7 @@ export const HELD_FIELDS: Readonly<Record<string, readonly string[]>> = {
 
 /** Files that may read a held field: the closed data itself, and the deck's mapper, which reads a key where the data
  *  has no other (a stage's name) and never shows what it reads. */
-export const HELD_READERS: readonly RegExp[] = [/^src\/(sim|bot|data)\//, /^src\/ui\/deck\/names\.ts$/, /^src\/game\/trial\.ts$/];
+export const HELD_READERS: readonly RegExp[] = [/^src\/(sim|bot|data)\//, /^src\/ui\/deck\/names\.ts$/];
 
 /** Reads of a held field that are keys, not words, by the field and the text it is read through: the Daily's and the
  *  Cup's `tagline` is their date key ('2026-11-30', '2026-W48': sim/mountains.ts dailyMountain, game/cup.ts

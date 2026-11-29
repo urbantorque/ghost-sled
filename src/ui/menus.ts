@@ -11,6 +11,7 @@ import { hatArt, paintArt, scarfArt, soundArt, trailArt } from './garageart';
 import type { GarageAct, GarageView } from './garageview';
 import type { GarageUI } from './garage';
 import { tp } from './deck/pause';
+import { sledName } from './deck/names';
 
 // The pause card (Resume, the run's missions, Settings, Photo, Home), Settings, the books and the garage's layer.
 // Round 9 (U4): the pause card, Settings and the books are sheets in the round's language (kit9.ts), each in a layer
@@ -897,7 +898,7 @@ export class Menus {
     // What it does in one plain sentence, from the sim's own numbers; the bars below show how much.
     const effect = h('p', 'gs-shop-effect', sledEffect(stats));
     const list = h('ul', 'gs-stats');
-    list.setAttribute('aria-label', `Trade-offs against the ${sledById(0).name}`);
+    list.setAttribute('aria-label', `Trade-offs against the ${sledName('flyer')}`);
     if (stats.length === 0) list.append(h('li', 'gs-stat-row is-even', h('span', 'gs-stat-even-sub', 'The baseline every other sled is measured against.')));
     else for (const r of stats) list.append(statRow(r));
     const act = h('div', 'gs-shop-act');

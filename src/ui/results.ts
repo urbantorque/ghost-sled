@@ -1,7 +1,6 @@
 import type { MedalSet, ResultsGhost, ResultsModel, UIHandlers } from './contract';
 import type { InputMode } from '../game/input';
 import { type Standing, aheadOf, byStanding, clock, splitGap } from '../game/standing';
-import { SLEDS } from '../sim/sleds';
 import { h, kbd, Layer, padBtn, type Ctx } from './dom';
 import { fmt, metres, NBSP, ordinal, progFigures, seconds } from './fmt';
 import { b9, closeTopSheet, ico9, medalDisc, openSheet, sheetFrame, topSheet } from './kit9';
@@ -498,7 +497,8 @@ function detailsBody(body: HTMLElement, m: ResultsModel, ctx: Ctx, hd: UIHandler
   if (u?.kind === 'mountain') lines.push(notP(td('details.next.mountain', { n: Math.max(1, u.need - Math.min(u.have, u.need)), mountain: u.name })));
   else if (u?.kind === 'sled' && !first) {
     // (The garage's price, which nextUnlock carries since the shop lane; sim/sleds.ts keeps an older one.)
-    const price = u.price ?? SLEDS.find((s) => s.name === u.name)?.price ?? 0;
+    // (The garage's price, which nextUnlock carries for a sled.)
+    const price = u.price ?? 0;
     // (As the garage says what a piece waits on: "600 gifts, 93 more to go".)
     if (u.gifts > 0) lines.push(notP(price ? td('details.next.sled', { sled: u.name, price: fmt(price), left: fmt(u.gifts) }) : td('details.next.sledLeft', { sled: u.name, left: fmt(u.gifts) })));
     else lines.push(h('div', 'gs9-det-act', notP(td('details.next.ready', { sled: u.name })), b9(ctx, 'secondary', td('details.next.open'), { icon: 'sledBold', fk: 'det-garage', aria: td('details.next.openAria', { sled: u.name }), onClick: () => acts.garage(u.piece) })));

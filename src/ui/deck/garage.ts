@@ -60,6 +60,8 @@ export const GARAGE = {
   'garage.part.2': 'Crest',
   'garage.part.3': 'Lamp post',
   'garage.part.4': 'Patterns',
+  /** A sled bought: its name, and its line under it. */
+  'garage.bought': '{name} is yours',
   'garage.sled.flyer': 'Good at everything',
   'garage.sled.whirl': 'Spins 20% faster and fills your lantern faster. Grips 8% less.',
   'garage.sled.lodge': 'Lands softer and forgives more. Turns 8% slower.',
@@ -361,7 +363,7 @@ export function itemName(shelf: string, id: string): string {
 }
 
 /** A sled's line, its move and its five parts, by its key (game/tracks.ts SLED_SHOP). */
-export function sledLine(key: string, fallback: string): string {
+export function sledLine(key: string, fallback = ''): string {
   const k = `garage.sled.${key}`;
   return has(k) ? tg(k) : fallback;
 }

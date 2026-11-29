@@ -1,7 +1,6 @@
 import type { GhostKind, RankBarView, ResultsModel, RewardCard, RiderFace, UnlockedMountain } from './contract';
 import type { InputMode } from '../game/input';
 import { type Standing, aheadOf, byStanding, clock, margin, timeGap, gapSeconds } from '../game/standing';
-import { SLEDS } from '../sim/sleds';
 import { biomeArt, riderBust } from './art';
 import { h, kbd, padBtn, sr, type Ctx } from './dom';
 import { fmt, metres, ordinal } from './fmt';
@@ -283,7 +282,8 @@ export function storyReward(m: ResultsModel): StoryReward | null {
   // A sled this run's gifts made affordable: named, and it waits in the garage (Details has the way in).
   const u = m.nextUnlock;
   if (u?.kind === 'sled' && u.gifts <= 0) {
-    const price = u.price ?? SLEDS.find((s) => s.name === u.name)?.price ?? 0;
+    // (The garage's price, which nextUnlock carries for a sled.)
+    const price = u.price ?? 0;
     if (price > 0 && m.wallet - m.giftsEarned < price) return { kind: 'sled', name: u.name };
   }
   return null;

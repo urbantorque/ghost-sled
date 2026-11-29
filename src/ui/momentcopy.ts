@@ -6,15 +6,15 @@ import { tp } from './deck/pieces';
 // stomp is a landing on screen, the word list's). The words are the deck's (deck/pieces.ts), four words or fewer, so a
 // chip fits a phone held upright at 390 px; this picks one by the verb's phase and count.
 
-/** The race's machine, by set piece: what the chip calls it. */
+/** The race's machine, by set piece: the names deck's id for what the chip calls it. */
 const MACHINE: Record<string, string> = {
-  mirror: 'cable car',
+  mirror: 'cablecar',
   crevasse: 'ropeway',
-  cindergate: 'ore train',
+  cindergate: 'oretrain',
 };
 
 export function machineName(key: string): string {
-  return machineWords(MACHINE[key] ?? 'cable car');
+  return machineWords(MACHINE[key] ?? 'cablecar');
 }
 
 export type MomentPhase = 'start' | 'step' | 'miss' | 'lead' | 'trail' | 'close' | 'won' | 'lost';

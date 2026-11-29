@@ -149,21 +149,22 @@ describe("the Trial's medal", () => {
   it('says which medal and how far from the next', () => {
     const t = { ...trialFor(WEEK), measure: 'perfects' as const };
     const g = [10, 13, 16] as const;
-    expect(trialLine(t, 1, g, 11)).toBe('Trial: Bronze with 11 perfects. Silver at 13 perfects, 2 more.');
-    expect(trialLine(t, 3, g, 17)).toBe('Trial: Gold with 17 perfects.');
-    expect(trialLine(t, 0, g, 4)).toBe('Trial: 4 perfects. Bronze at 10 perfects, 6 more.');
-    expect(trialLine(t, 0, g, null)).toBe('Trial: Bronze at 10 perfects. Finish to take a medal.');
-    expect(trialMoment(t, 2, g, 14)).toEqual({ figure: '14', unit: 'perfects', word: 'Silver in the Trial', fact: '2 short of gold' });
-    expect(trialMoment(t, 3, g, 19)).toEqual({ figure: '19', unit: 'perfects', word: 'Gold in the Trial', fact: null });
+    // (Round 10: the Trial's deck, deck/trial.ts. A perfect is a perfect landing, a get-up a fall.)
+    expect(trialLine(t, 1, g, 11)).toBe('Trial: Bronze with 11 perfect landings. Silver at 13 perfect landings, 2 more.');
+    expect(trialLine(t, 3, g, 17)).toBe('Trial: Gold with 17 perfect landings.');
+    expect(trialLine(t, 0, g, 4)).toBe('Trial: 4 perfect landings. Bronze at 10 perfect landings, 6 more.');
+    expect(trialLine(t, 0, g, null)).toBe('Trial: Bronze at 10 perfect landings. Finish to take a medal.');
+    expect(trialMoment(t, 2, g, 14)).toEqual({ figure: '14', unit: 'perfect landings', word: 'Silver in the Trial', fact: '2 short of gold' });
+    expect(trialMoment(t, 3, g, 19)).toEqual({ figure: '19', unit: 'perfect landings', word: 'Gold in the Trial', fact: null });
     expect(trialMoment(t, 0, g, null)).toEqual({ figure: null, unit: '', word: null, fact: 'Finish to take a medal' });
     const c = { ...t, measure: 'clean' as const };
     expect(trialLine(c, 2, [130, 125, 120], 123.4)).toBe('Trial: Silver in 2:03.4. Gold at 2:00.0, 3.4 s faster.');
     expect(trialMoment(c, 2, [130, 125, 120], 123.4)).toEqual({ figure: '2:03.4', unit: '', word: 'Silver in the Trial', fact: '3.4 s off gold' });
     expect(trialMoment(c, 3, [130, 125, 120], 117.1)).toEqual({ figure: '1:57.1', unit: '', word: 'Gold in the Trial', fact: '2.9 s inside gold' });
-    expect(trialLine(c, 0, [130, 125, 120], null, 1)).toBe('Trial: Bronze at 2:10.0. Ride it without a get-up.');
+    expect(trialLine(c, 0, [130, 125, 120], null, 1)).toBe('Trial: Bronze at 2:10.0. Ride it without a fall.');
     expect(stageWords(c, [130, 125, 120], { seconds: 121, score: 0, perfects: 0, tumbles: 0 })).toBe('Silver under 2:05.0');
-    expect(stageWords(c, [130, 125, 120], { seconds: 10, score: 0, perfects: 0, tumbles: 1 })).toBe('A get-up used: no medal');
-    expect(stageWords(t, g, { seconds: 10, score: 0, perfects: 11, tumbles: 0 })).toBe('11 of 13 perfects for Silver');
+    expect(stageWords(c, [130, 125, 120], { seconds: 10, score: 0, perfects: 0, tumbles: 1 })).toBe('You fell: no medal');
+    expect(stageWords(t, g, { seconds: 10, score: 0, perfects: 11, tumbles: 0 })).toBe('11 of 13 for Silver');
   });
 
   it('saves per week, survives a reload and never goes down', () => {
