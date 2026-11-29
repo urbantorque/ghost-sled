@@ -504,3 +504,18 @@ figure and "meets" or "short" into `bars.md`. A whole sitting is about 1 h 40 mi
   `?platform=mock` everywhere.
 
 **Today's figures** (one run each on `dist/r10-perf-map`, this lane's shared machine: indicative only):
+
+| bar | probe | today | verdict |
+|---|---|---|---|
+| No frame over 100 ms, at most 3 over 50, in three minutes from a first run | desk, the picked tier (Medium, up to High at 10 s) | 5 over 100, 7 over 50, max 900 ms | short |
+| | desk, High forced | 2 over 100, 4 over 50, max 783 (the run's first frame) | short |
+| | phone config, the picked tier (Medium, up to High) | 4 over 100, 5 over 50, max 783 | short |
+| | phone config, Medium forced | 1 over 100, 3 over 50, max 567 (the run's first frame) | short, by one frame |
+| No frame over 100 ms once a switched mountain's run starts | Pinecrest to the Old Run / Gullhaven / Gablefall, Ember to Sakura | 3 / 3 / 3 / 3 over 100 (and on the title after the click: 6,267, 2,567, 6,050 and 350 ms) | short on all four |
+| Low at 6x: 30 fps median, p95 45 ms or less, all eight | a fresh browser each, 45 s, first 5 s skipped | medians 33.3 to 33.6 ms (30 fps) on Frostfang, the Old Run, Gullhaven, Gablefall; 49.8 to 50 ms (20 fps) on Pinecrest, Ember, Sakura, Lanternfall; p95 83 to 133 ms | short on all eight (the p95) |
+| JavaScript before the title 1.5 MB or less | load, 4x | 3.52 MB (3.76 with the worker that starts with the title) | short |
+| Ride works within 2 s at 4x | load, 4x, 5 rounds | 3.7 s median (3.5 to 7.1); the phone config 5.4 s | short |
+| The first frame no slower | load | 2.1 s at 4x, 0.81 s at 1x (today's; the yardstick for P2) | the baseline |
+| The same at 60, 144 and 165 Hz | virtual clock, two mountains | the sim identical at equal ticks; the camera within a tick | met for the sim; see section 5 for the look |
+| Memory doesn't grow over 20 runs | memory, 20 runs, three switches | heap after GC 29.2 to 38.6 MB (peak 40.1); geometries 120 to 194 | short (geometries) |
+| Run 20 no slower than run 1 | memory | p50 16.7 and p95 17.0 on both | met |
