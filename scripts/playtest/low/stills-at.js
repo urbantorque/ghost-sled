@@ -103,6 +103,10 @@ async (page0) => {
       if (Date.now() - t0 > 240000) throw new Error('stills: the title never came ready');
       await page.waitForTimeout(16);
     }
+    // (Round 10, the low lane: `settle`, ms of real time with the page's clock held, so what loads in the background (the
+    // mountain's riders' records, the director, the run's worlds) is in on both builds before Ride. Without it two builds
+    // could pick another field at Ride, and the chase framed its rival: frames of one tick that differed in framing.)
+    if (c.settle !== 0) await page.waitForTimeout(c.settle || 8000);
     // (On to `at` on the page's clock, then Ride; its waits (the records, the director) are long done by then.)
     for (;;) {
       const t = await page.evaluate((at) => {
@@ -131,6 +135,7 @@ async (page0) => {
       if (want.includes('dome') && w.sky && w.sky.dome) w.sky.dome.renderOrder = 50;
       if (want.includes('massif') && w.sky && w.sky.massif && w.sky.massif.mesh) w.sky.massif.mesh.renderOrder = 49;
       if (want.includes('sea') && w.gullhaven && w.gullhaven.seaMesh) w.gullhaven.seaMesh.renderOrder = 48;
+      if (want.includes('valley') && w.gablefall && w.gablefall.valleyMesh) w.gablefall.valleyMesh.renderOrder = 47;
     }, c.reorder);
   }
   await page.evaluate(() => {

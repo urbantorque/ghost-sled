@@ -5,10 +5,8 @@
 
 /** The cuts, each where it is made:
  *  - `sea`: Gullhaven's sea plane drawn after the world's opaque draws (gullhavenworld.ts), so what the ground hides of
- *    it is never shaded;
- *  - `valley`: Gablefall's far side of the valley (the town's other half, the viaduct) drawn after the world's opaque
- *    draws too (gablefallworld.ts). */
-export type LowCut = 'sea' | 'valley';
+ *    it is never shaded. */
+export type LowCut = 'sea';
 
 const off = new Set<string>();
 (() => {
