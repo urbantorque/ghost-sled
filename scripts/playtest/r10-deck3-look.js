@@ -49,6 +49,17 @@ async (page) => {
     await shot(name);
   }
   said.push(`lantern: ${await page.evaluate(() => document.querySelector('.gs-lantern')?.innerText.replace(/\s+/g, ' ') ?? '')}`);
+  // The charm offers line, the next time a gate comes up (up to 60 s).
+  const gate = await page.waitForFunction(() => { const e = document.querySelector('.gs-call.is-gate'); return !!e && getComputedStyle(e).opacity > 0.5 && e.getBoundingClientRect().width > 0; }, null, { timeout: 60000, polling: 100 }).then(() => true).catch(() => false);
+  if (gate) {
+    const g0 = Date.now();
+    await page.waitForTimeout(250);
+    await shot('offers');
+    said.push(`offers: ${await page.evaluate(() => { const e = document.querySelector('.gs-call.is-gate'); const r = e.getBoundingClientRect(); return `${e.innerText.replace(/\s+/g, ' ')} (${Math.round(r.width)}x${Math.round(r.height)} px)`; })}`);
+    // How long it stays readable.
+    await page.waitForFunction(() => { const e = document.querySelector('.gs-call.is-gate'); return !e || getComputedStyle(e).opacity < 0.5 || e.getBoundingClientRect().width === 0; }, null, { timeout: 15000, polling: 50 }).catch(() => {});
+    said.push(`offers shown about ${Date.now() - g0} ms`);
+  }
   // Carry the rider to the line on the safe line.
   await page.evaluate(() => {
     window.__pinOn = true;
