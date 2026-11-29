@@ -18,6 +18,13 @@ export const NIGHT = {
   'night.srWeather': 'Next: {deep}.',
   'night.srCarry': { one: 'You carry {pct} of a lantern and 1 fall left.', other: 'You carry {pct} of a lantern and {n} falls left.' },
   'night.srCharms': 'Your charms: {list}.',
+  // (The results' one button after a night, app.ts nightResults.)
+  'night.again': 'Ride the Long Night',
+  'night.again.why': 'From its first leg',
+  'night.again.best': '{said}: your deepest night',
+  'night.again.deepest': '{said}. Your deepest: {deepest}',
+  'night.again.aria': 'Ride the Long Night again from its first leg. This night: {said}.',
+  'night.race': 'The Long Night: {sub}',
 } as const satisfies Deck;
 
 export const tn = deckOf(NIGHT);

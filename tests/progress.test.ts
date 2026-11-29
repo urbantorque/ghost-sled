@@ -17,9 +17,9 @@ describe('title greeting', () => {
   it('a grudge on this mountain comes first, a nemesis says so', () => {
     const d = returning({ ghostsPassed: 3 });
     d.grudge.pinecrest = { name: 'Mila', score: 900, record: 'rec' };
-    expect(titleGreeting(d, 'pinecrest', 'Pinecrest')).toBe('Mila is waiting on Pinecrest');
+    expect(titleGreeting(d, 'pinecrest', 'Pinecrest')).toBe('Mila beat you and waits on Pinecrest');
     d.grudge.pinecrest.streak = 3;
-    expect(titleGreeting(d, 'pinecrest', 'Pinecrest')).toBe('Your nemesis Mila is waiting on Pinecrest');
+    expect(titleGreeting(d, 'pinecrest', 'Pinecrest')).toBe('Mila beat you 3 times and waits on Pinecrest');
     // Another mountain's grudge does not greet here; a grudge that can no longer ride does not either.
     expect(titleGreeting(d, 'frostfang', 'Frostfang Glacier')).not.toContain('Mila');
     d.grudge.pinecrest.record = '';
@@ -29,13 +29,13 @@ describe('title greeting', () => {
   it('a daily grudge waits on the Daily Mountain', () => {
     const d = returning();
     d.grudge['daily:2026-10-26'] = { name: 'Tess', score: 1, record: 'rec' };
-    expect(titleGreeting(d, 'daily:2026-10-26', 'Daily Mountain')).toBe('Tess is waiting on the Daily Mountain');
+    expect(titleGreeting(d, 'daily:2026-10-26', 'Daily Mountain')).toBe('Tess beat you and waits on the Daily Mountain');
   });
 
   it('then the next mountain when 2 ghosts or fewer open it', () => {
-    expect(titleGreeting(returning({ ghostsPassed: 2 }), 'pinecrest', 'Pinecrest')).toBe('2 more ghosts open Frostfang Glacier');
-    expect(titleGreeting(returning({ ghostsPassed: 3 }), 'pinecrest', 'Pinecrest')).toBe('1 more ghost opens Frostfang Glacier');
-    expect(titleGreeting(returning({ ghostsPassed: 11 }), 'pinecrest', 'Pinecrest')).toBe('1 more ghost opens Ember Peak');
+    expect(titleGreeting(returning({ ghostsPassed: 2 }), 'pinecrest', 'Pinecrest')).toBe('Overtake 2 more ghosts to open Frostfang Glacier');
+    expect(titleGreeting(returning({ ghostsPassed: 3 }), 'pinecrest', 'Pinecrest')).toBe('Overtake 1 more ghost to open Frostfang Glacier');
+    expect(titleGreeting(returning({ ghostsPassed: 11 }), 'pinecrest', 'Pinecrest')).toBe('Overtake 1 more ghost to open Ember Peak');
   });
 
   it('then the closest open mission, with how far along it is', () => {
@@ -76,7 +76,7 @@ describe('results race line', () => {
     const settled = { text: 'Grudge settled with Tess.', strong: true };
     const daily = 'Daily: Bronze. Silver at 2,916 m.';
     const yeti = 'The yeti was 220 m away.';
-    const crash = 'You led at the crash. Mila rode on past.';
+    const crash = 'You led when you crashed. Mila rode past.';
     expect(resultsRaceLine({ friend: 'You beat Mila by 120 m.', daily, grudge: settled, crash, event: yeti })).toEqual({ text: 'You beat Mila by 120 m.', tone: 'friend' });
     expect(resultsRaceLine({ friend: null, daily, grudge: settled, crash, event: yeti })).toEqual({ text: daily, tone: 'event' });
     expect(resultsRaceLine({ friend: null, grudge: settled, crash, event: yeti })).toEqual({ text: settled.text, tone: 'grudge' });
@@ -108,32 +108,32 @@ describe('results race line', () => {
     expect(friendLine('Mila', done(170.8, 4560), done(172, 4720))).toBe('Mila beat you by 1.2 s.');
     expect(friendLine('Mila', done(170, 4600), { time: null, distance: 4100 })).toBe('Mila beat you to the finish.');
     expect(friendLine('Mila', { time: null, distance: 4100 }, done(170, 4600))).toBe('You beat Mila to the finish.');
-    expect(friendLine('Mila', done(170, 4600), done(170, 4620))).toBe('Dead level with Mila.');
+    expect(friendLine('Mila', done(170, 4600), done(170, 4620))).toBe('You and Mila tied.');
     expect(friendBeatenText('Mila', done(151.4, 4600))).toBe('Beat Mila\u2019s 2:31.4');
   });
 });
 
 describe('the crash line', () => {
   it('says where you stood as you fell and who rode on past: the passes shown, two names at most', () => {
-    expect(crashLine(1, ['SparkleCedar', 'RidgeUlla'], 2)).toBe('You led at the crash. SparkleCedar and RidgeUlla rode on past.');
-    expect(crashLine(1, ['Your best'], 1)).toBe('You led at the crash. Your best rode on past.');
-    expect(crashLine(3, ['Mila'], 1)).toBe('3rd at the crash. Mila rode on past.');
-    expect(crashLine(11, ['Mila'], 1)).toBe('11th at the crash. Mila rode on past.');
-    expect(crashLine(22, ['Mila'], 1)).toBe('22nd at the crash. Mila rode on past.');
+    expect(crashLine(1, ['SparkleCedar', 'RidgeUlla'], 2)).toBe('You led when you crashed. SparkleCedar and RidgeUlla rode past.');
+    expect(crashLine(1, ['Your best'], 1)).toBe('You led when you crashed. Your best rode past.');
+    expect(crashLine(3, ['Mila'], 1)).toBe('3rd when you crashed. Mila rode past.');
+    expect(crashLine(11, ['Mila'], 1)).toBe('11th when you crashed. Mila rode past.');
+    expect(crashLine(22, ['Mila'], 1)).toBe('22nd when you crashed. Mila rode past.');
     // Three shown: two names, and the third counted.
-    expect(crashLine(2, ['fox84', 'Your best', 'Mila'], 3)).toBe('2nd at the crash. fox84, Your best and 1 more ghost rode on past.');
+    expect(crashLine(2, ['fox84', 'Your best', 'Mila'], 3)).toBe('2nd when you crashed. fox84, Your best and 1 more ghost rode past.');
   });
 
   it('names only the passes the HUD showed and counts the rest (r2-rivals-06)', () => {
     // One 'passed you' played before the card opened; two more rode past the wreck after it.
-    expect(crashLine(1, ['SparkleCedar', 'RidgeUlla', 'fjord348'], 1)).toBe('You led at the crash. SparkleCedar and 2 more ghosts rode on past.');
-    expect(crashLine(2, ['SparkleCedar', 'RidgeUlla'], 1)).toBe('2nd at the crash. SparkleCedar and 1 more ghost rode on past.');
-    expect(crashLine(1, ['SparkleCedar', 'RidgeUlla', 'fjord348', 'Mila'], 2)).toBe('You led at the crash. SparkleCedar, RidgeUlla and 2 more ghosts rode on past.');
+    expect(crashLine(1, ['SparkleCedar', 'RidgeUlla', 'fjord348'], 1)).toBe('You led when you crashed. SparkleCedar and 2 more ghosts rode past.');
+    expect(crashLine(2, ['SparkleCedar', 'RidgeUlla'], 1)).toBe('2nd when you crashed. SparkleCedar and 1 more ghost rode past.');
+    expect(crashLine(1, ['SparkleCedar', 'RidgeUlla', 'fjord348', 'Mila'], 2)).toBe('You led when you crashed. SparkleCedar, RidgeUlla and 2 more ghosts rode past.');
     // None shown (reduced motion opens the card at once): a count, never a name.
-    expect(crashLine(2, ['fox84', 'Your best', 'Mila'], 0)).toBe('2nd at the crash. 3 ghosts rode on past.');
-    expect(crashLine(1, ['Mila'], 0)).toBe('You led at the crash. 1 ghost rode on past.');
+    expect(crashLine(2, ['fox84', 'Your best', 'Mila'], 0)).toBe('2nd when you crashed. 3 ghosts rode past.');
+    expect(crashLine(1, ['Mila'], 0)).toBe('You led when you crashed. 1 ghost rode past.');
     // A shown count past the list names only the list.
-    expect(crashLine(1, ['Mila'], 4)).toBe('You led at the crash. Mila rode on past.');
+    expect(crashLine(1, ['Mila'], 4)).toBe('You led when you crashed. Mila rode past.');
   });
 
   it('is null when nobody rode past (the place held)', () => {
@@ -262,9 +262,9 @@ describe('mid-run unlocks and event notes', () => {
   });
 
   it('teases the next mountain with one ghost to go', () => {
-    expect(unlockTease(3)).toBe('1 more ghost opens Frostfang Glacier');
+    expect(unlockTease(3)).toBe('1 more opens Frostfang Glacier');
     expect(unlockTease(2)).toBeNull();
-    expect(unlockTease(23)).toBe('1 more ghost opens Sakura Ridge');
+    expect(unlockTease(23)).toBe('1 more opens Sakura Ridge');
     expect(unlockTease(30)).toBeNull();
   });
 

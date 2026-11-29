@@ -227,7 +227,7 @@ describe('no Almanac page is ever silent', () => {
     d.ownedSleds = [0, 1];
     const o = settleSpine(d, spineRun());
     const card = o.opened.find((x) => x.reward.kind === 'sled');
-    expect(card?.name).toMatch(/Whirl Saucer: its runners and deck fitted/);
+    expect(card?.name).toMatch(/Whirl Saucer: runners and deck fitted/);
     expect(trackOf(d, 1).fitted).toBe(2);
     // A revive's second settle takes it back first, then gives it once.
     const again = settleSpine(d, spineRun(), o.settlement);
@@ -250,7 +250,7 @@ describe('no Almanac page is ever silent', () => {
     const before = d.gifts;
     const o = settleSpine(d, spineRun({ day: '2026-12-03' }));
     const card = o.opened.find((x) => x.chapter === '2026-12' && x.page === 8);
-    expect(card?.name).toBe('You had the Lantern Star: 320 gifts back');
+    expect(card?.name).toBe('You had the Lantern Star already: 320 gifts back');
     expect(d.gifts - before).toBeGreaterThanOrEqual(320);
   });
 

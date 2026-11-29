@@ -86,6 +86,8 @@ export const HUD = {
   'say.veryNear': 'Very near miss',
   'say.rough': 'Rough landing',
   'say.km': '{km} km',
+  /** A friend's challenge beaten, mid-run. */
+  'say.friendBeaten': 'Beat {name}’s {figure}',
   'say.survived': 'Survived {name}',
   'say.flowBroken': 'Double points lost',
   'say.raceToBanner': 'Race to the banner',

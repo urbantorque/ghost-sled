@@ -34,6 +34,8 @@ export const MISSIONS_DECK = {
   'mission.of.s': '{v} of {t} s',
   'mission.of.speed': '{v} of {t} m/s',
   'mission.of.n': '{v} of {t}',
+  /** A mission swapped from the pause card or the rooms (app.ts). */
+  'missions.swapped': 'Mission swapped',
 } as const satisfies Deck;
 
 export const tm = deckOf(MISSIONS_DECK);

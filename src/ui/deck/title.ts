@@ -146,6 +146,12 @@ export const TITLE = {
   'title.new.trial': 'New: the Trial. A new rule each week, with its own medal.',
   'title.new.hours': 'New: {mountain} {phrase}. Pick it under Ride.',
   'title.new.hoursAny': 'New: a mountain at another hour. Pick it under Ride.',
+  // (The title's greeting for a returning player, game/progress.ts titleGreeting: the ghost who beat you, waiting.)
+  'title.greet.daily': 'the Daily Mountain',
+  'title.greet.cup': 'the Weekly Cup',
+  'title.greet.nemesis': '{name} beat you 3 times and waits on {where}',
+  'title.greet.waiting': '{name} beat you and waits on {where}',
+  'title.greet.opens': { one: 'Overtake 1 more ghost to open {mountain}', other: 'Overtake {n} more ghosts to open {mountain}' },
   'title.new.mirror': 'New: mirrored. The same mountain, turned around. Switch it on under Ride.',
   'title.new.longNight': 'New: the Long Night. Mountains back to back, in one run.',
   'title.new.sled': 'New: a sled of your own, in the garage.',

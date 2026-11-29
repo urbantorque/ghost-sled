@@ -187,9 +187,9 @@ describe('the one line on the results', () => {
   });
 
   it('asks you to ride the Daily only while it is open, and names a streak at stake', () => {
-    expect(dailyHook(0, false)).toBe("Today's Daily is still open.");
-    expect(dailyHook(1, false)).toBe("Today's Daily is still open.");
-    expect(dailyHook(3, false)).toBe("Ride today's Daily to keep your 3 day streak.");
+    expect(dailyHook(0, false)).toBe('Today’s Daily is still open.');
+    expect(dailyHook(1, false)).toBe('Today’s Daily is still open.');
+    expect(dailyHook(3, false)).toBe('Ride today’s Daily to keep your 3 days in a row.');
     expect(dailyHook(3, true)).toBeNull();
   });
 });

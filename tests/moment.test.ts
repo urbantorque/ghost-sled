@@ -88,7 +88,7 @@ describe('the one fact', () => {
 
   it('a rider of The Twelve beaten comes before everything, named in their colour', () => {
     const mo = resultsMoment(model({ ...withTime(139, { newBest: true }), twelve: fell }));
-    expect(mo.said).toBe('Bram Oakhollow beaten. 3 of 12 down.');
+    expect(mo.said).toBe('Bram Oakhollow beaten. You have beaten 3 of 12.');
     expect(mo.fact).toMatchObject({ tone: 'twelve', who: 'rider', name: 'Bram Oakhollow' });
   });
 

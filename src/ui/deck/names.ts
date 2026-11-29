@@ -641,6 +641,11 @@ export const NAMES = {
   'grave.slate-fall': 'Slate Fall',
   'grave.tide-hush': 'Tide Hush',
 
+  // ---------------------------------------------------------------- the medals, by number
+  'medal.1': 'Bronze',
+  'medal.2': 'Silver',
+  'medal.3': 'Gold',
+
   // ---------------------------------------------------------------- the towns whose lanterns the garage lights (game/lanterns.ts)
   'town.pinecrest': 'Old Town',
   'town.frostfang': 'the Ice Hall',
@@ -822,6 +827,11 @@ export function titleName(saved: string): string {
 export function graveName(saved: string): string {
   const k = `grave.${slugOf(saved)}`;
   return has(k) ? nm(k) : saved;
+}
+
+/** A medal by its number (1 bronze, 2 silver, 3 gold); '' for none. */
+export function medalWord(n: number): string {
+  return n >= 1 && n <= 3 ? nm(`medal.${n}` as 'medal.1') : '';
 }
 
 /** A town whose lanterns the garage lights, by its mountain. */

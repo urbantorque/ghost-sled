@@ -245,11 +245,11 @@ describe("the results' button and where its reason is served", () => {
   it("never gives Run Again a reason only another place serves: a contract on the Daily is the Daily's button", () => {
     // (A Cup's results said "Run Again / Contract: pass 5 ghosts on the Daily.", and Run Again rides the Cup.)
     // (Round 10: the button's words come from the results' deck, with its curly apostrophe.)
-    expect(primaryButton([contract('Pass 5 ghosts on the Daily.', false, true)])).toMatchObject({ kind: 'daily', text: 'Today’s Daily', sub: 'Contract: pass 5 ghosts.' });
+    expect(primaryButton([contract('Pass 5 ghosts on the Daily.', false, true)])).toMatchObject({ kind: 'daily', text: 'Today’s Daily', sub: 'Today’s goal: pass 5 ghosts.' });
     expect(primaryButton([contract('Pass 3 ghosts on Frostfang.', false)])).toMatchObject({ kind: 'again', text: 'Run Again', sub: null });
   });
 
   it('names a goal served here before one served elsewhere', () => {
-    expect(primaryButton([contract('Pass 5 ghosts on the Daily.', false, true), contract('Land a trick.', true)])).toMatchObject({ kind: 'again', sub: 'Contract: land a trick.' });
+    expect(primaryButton([contract('Pass 5 ghosts on the Daily.', false, true), contract('Land a trick.', true)])).toMatchObject({ kind: 'again', sub: 'Today’s goal: land a trick.' });
   });
 });

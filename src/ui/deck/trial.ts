@@ -32,10 +32,7 @@ export const TRIAL = {
   'trial.event.giftstorm': 'in a light storm',
   'trial.event.ghosttrain': 'with the Spirit Train',
 
-  // ---- figures in the week's measure
-  'trial.medal.1': 'Bronze',
-  'trial.medal.2': 'Silver',
-  'trial.medal.3': 'Gold',
+  // ---- figures in the week's measure (a medal's word is the names deck's, medalWord)
   'trial.points': { one: '1 point', other: '{n} points' },
   'trial.perfects': { one: '1 perfect landing', other: '{n} perfect landings' },
   /** The unit under the results' big figure. */
@@ -108,7 +105,4 @@ export function trialWords(t: Pick<Trial, 'mountain' | 'mirror' | 'sky' | 'chaos
   return { name, rule: t.family ? ttr('trial.only', { rule, family: ttr(`trial.family.${t.family}`) }) : rule };
 }
 
-/** A medal by its number (1 bronze, 2 silver, 3 gold). */
-export function medalWord(n: number): string {
-  return n >= 1 && n <= 3 ? ttr(`trial.medal.${n}` as 'trial.medal.1') : '';
-}
+export { medalWord } from './names';

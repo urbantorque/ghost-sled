@@ -9,6 +9,8 @@ import { barShare, rewardGlyph } from './almanac';
 import { EASE_OUT, reduced } from './motion';
 import { curly, nb, prize, SAYS } from './words';
 import { tr } from './deck/results';
+import { medalWord } from './deck/names';
+import { tn } from './deck/night';
 import { firstFinish, levelOf, shortMountain } from '../game/goals';
 
 // Round 9 (U2): the results in three beats over the live scene, about 2.5 s (round 8's directed sequence was about
@@ -115,7 +117,8 @@ export const factText = (f: MomentFact): string => `${f.before}${f.name ?? ''}${
 
 const youAt = (m: ResultsModel): Standing => ({ time: m.finish?.seconds ?? null, distance: m.distance });
 const ghostAt = (g: ResultsModel['ghosts'][number]): Standing => ({ time: g.time ?? null, distance: g.distance ?? 0 });
-const MEDAL = ['', 'Bronze', 'Silver', 'Gold'] as const;
+// (The words of the Daily's and the Cup's race line, game/settle.ts dailyLine: eventMedal reads them back.)
+const MEDAL = ['', 'Bronze', 'Silver', 'Gold'].map((_, i) => (i ? medalWord(i) : ''));
 
 /** Where you finished: one more than the ghosts ahead of you in the race's order (standing.ts). */
 export function placeOf(m: ResultsModel): { rank: number; of: number } | null {
@@ -149,7 +152,7 @@ export function nearLine(m: ResultsModel): NearLine | null {
   const below = order.find((g) => !aheadOf(ghostAt(g), me));
   if (!below) return null;
   const gap = margin(me, ghostAt(below));
-  if (gap === null) return m.finish ? { side: 'clear', gap: 'the only finisher', name: null, kind: null } : null;
+  if (gap === null) return m.finish ? { side: 'clear', gap: tr('results.fact.onlyFinisher'), name: null, kind: null } : null;
   return { side: 'clear', gap: nb(gap), name: below.name, kind: below.kind };
 }
 
@@ -158,12 +161,11 @@ export function nearLine(m: ResultsModel): NearLine | null {
 export function eventMedal(m: ResultsModel): { event: 'Daily' | 'Cup'; medal: number; next: string | null } | null {
   const l = m.raceLine?.text ?? '';
   const got = /^(Daily|Cup): (Bronze|Silver|Gold)\.(?: ((?:Silver|Gold) at [\d:.]+)\.)?$/.exec(l);
-  if (got) return { event: got[1] as 'Daily' | 'Cup', medal: MEDAL.indexOf(got[2] as (typeof MEDAL)[number]), next: got[3] ?? null };
+  if (got) return { event: got[1] as 'Daily' | 'Cup', medal: MEDAL.indexOf(got[2]), next: got[3] ?? null };
   const none = /^(Daily|Cup): (Bronze at [\d:.]+)\.$/.exec(l);
   return none ? { event: none[1] as 'Daily' | 'Cup', medal: 0, next: none[2] } : null;
 }
 
-const EVENT_WHERE = { Daily: 'on today’s Daily', Cup: 'in this week’s Cup' } as const;
 
 /**
  * The moment a results screen leads with. A wreck says how far it got and where it ended. A Trial leads with its own
@@ -176,32 +178,32 @@ export function resultsMoment(m: ResultsModel): Moment {
   const fin = m.finish ?? null;
   if (!fin) {
     const short = typeof m.finishZ === 'number' ? Math.round(m.finishZ - m.distance) : 0;
-    const where = short > 0 ? `${metres(short)} from the line` : '';
+    const where = short > 0 ? tr('results.moment.fromLine', { m: metres(short) }) : '';
     const before = [m.crashCause, where].filter(Boolean).join(', ');
-    return { kind: 'wreck', figure: metres(m.distance), of: '', word: 'Wiped out', time: null, medal: 0, fact: before ? { before, name: null, after: '', tone: 'plain', who: null, rider: null } : null };
+    return { kind: 'wreck', figure: metres(m.distance), of: '', word: tr('results.moment.wiped'), time: null, medal: 0, fact: before ? { before, name: null, after: '', tone: 'plain', who: null, rider: null } : null };
   }
   if (m.trial?.figure) {
     const md = Math.max(0, Math.min(3, Math.floor(m.trial.medal)));
     // (No medal: the words still say it was the Trial, which only the button said: "0 perfects / Across the line".)
-    return { kind: md >= 3 ? 'win' : md > 0 ? 'podium' : 'finish', figure: m.trial.figure, of: m.trial.unit, word: m.trial.word ?? 'This week’s Trial', time: null, medal: md, fact: null };
+    return { kind: md >= 3 ? 'win' : md > 0 ? 'podium' : 'finish', figure: m.trial.figure, of: m.trial.unit, word: m.trial.word ?? tr('results.moment.trial'), time: null, medal: md, fact: null };
   }
   const place = placeOf(m);
   // (A Long Night ridden through leads with its depth, not the last leg's race: "2 legs / Your deepest night".)
   const night = nightDepth(m);
   if (night && night.legs > 0) {
-    const fact: MomentFact | null = night.deepest ? { before: `Your deepest: ${night.deepest}`, name: null, after: '', tone: 'plain', who: null, rider: null } : place ? { before: `${ordinal(place.rank)} of ${place.of} on the last leg`, name: null, after: '', tone: 'plain', who: null, rider: null } : null;
-    return { kind: night.best ? 'win' : 'finish', figure: String(night.legs), of: night.legs === 1 ? 'leg' : 'legs', word: night.best ? 'Your deepest night' : 'Through the Long Night', time: null, medal: 0, fact };
+    const fact: MomentFact | null = night.deepest ? { before: tr('results.moment.deepest', { deepest: night.deepest }), name: null, after: '', tone: 'plain', who: null, rider: null } : place ? { before: tr('results.moment.lastLeg', { place: ordinal(place.rank), of: place.of }), name: null, after: '', tone: 'plain', who: null, rider: null } : null;
+    return { kind: night.best ? 'win' : 'finish', figure: String(night.legs), of: tr('results.moment.legs', { n: night.legs }), word: tr(night.best ? 'results.moment.deepestNight' : 'results.moment.night'), time: null, medal: 0, fact };
   }
   const em = eventMedal(m);
   if (em && em.medal > 0) {
-    const fact: MomentFact | null = place ? { before: `${ordinal(place.rank)} of ${place.of} in the race`, name: null, after: '', tone: 'plain', who: null, rider: null } : null;
-    return { kind: em.medal >= 3 ? 'win' : 'podium', figure: clock(fin.seconds), of: '', word: `${MEDAL[em.medal]} ${EVENT_WHERE[em.event]}`, time: null, medal: em.medal, fact };
+    const fact: MomentFact | null = place ? { before: tr('results.moment.inRace', { place: ordinal(place.rank), of: place.of }), name: null, after: '', tone: 'plain', who: null, rider: null } : null;
+    return { kind: em.medal >= 3 ? 'win' : 'podium', figure: clock(fin.seconds), of: '', word: tr(em.event === 'Daily' ? 'results.moment.medalDaily' : 'results.moment.medalCup', { medal: MEDAL[em.medal] }), time: null, medal: em.medal, fact };
   }
   const fact = momentFact(m);
-  if (!place) return { kind: 'finish', figure: clock(fin.seconds), of: '', word: 'Across the line', time: null, medal: 0, fact };
+  if (!place) return { kind: 'finish', figure: clock(fin.seconds), of: '', word: tr('results.moment.across'), time: null, medal: 0, fact };
   const kind: MomentKind = place.rank === 1 ? 'win' : place.rank <= 3 && place.of >= 4 ? 'podium' : 'finish';
-  const word = kind === 'win' ? 'First down the mountain' : kind === 'podium' ? 'On the podium' : 'Across the line';
-  return { kind, figure: ordinal(place.rank), of: `of ${place.of}`, word, time: clock(fin.seconds), medal: 0, fact };
+  const word = tr(kind === 'win' ? 'results.moment.first' : kind === 'podium' ? 'results.moment.podium' : 'results.moment.across');
+  return { kind, figure: ordinal(place.rank), of: tr('results.moment.of', { n: place.of }), word, time: clock(fin.seconds), medal: 0, fact };
 }
 
 /** A Long Night's depth, from the race line app.ts writes for one ("The Long Night: 2 legs: your deepest night", "The
@@ -218,9 +220,9 @@ function momentFact(m: ResultsModel): MomentFact | null {
   const fin = m.finish ?? null;
   const tw = m.twelve ?? null;
   const near = nearLine(m);
-  if (tw?.rider && tw.tone === 'fell') return { before: '', name: tw.rider.name, after: ` beaten. ${tw.beaten} of ${tw.of} down.`, tone: 'twelve', who: 'rider', rider: tw.rider };
-  if (tw?.tone === 'crowned') return { before: 'All twelve beaten. The crown is yours.', name: null, after: '', tone: 'twelve', who: null, rider: tw.rider };
-  if (tw?.rider && tw.tone === 'held') return { before: '', name: tw.rider.name, after: ` held you off${near?.side === 'behind' ? ` by ${near.gap}` : ''}`, tone: 'twelve', who: 'rider', rider: tw.rider };
+  if (tw?.rider && tw.tone === 'fell') return { before: '', name: tw.rider.name, after: tr('results.fact.beaten', { n: tw.beaten, of: tw.of }), tone: 'twelve', who: 'rider', rider: tw.rider };
+  if (tw?.tone === 'crowned') return { before: tr('results.fact.crowned'), name: null, after: '', tone: 'twelve', who: null, rider: tw.rider };
+  if (tw?.rider && tw.tone === 'held') return { before: '', name: tw.rider.name, after: near?.side === 'behind' ? tr('results.fact.heldOffBy', { gap: near.gap }) : tr('results.fact.heldOff'), tone: 'twelve', who: 'rider', rider: tw.rider };
   if (tw?.tone === 'final') return { before: curly(tw.line.replace(/\.$/, '')), name: null, after: '', tone: 'twelve', who: null, rider: tw.rider };
   if (fin?.newBest) {
     // (Round 10: a save's first finish says what its card counts, the ghosts it overtook, so a winner who overtook three
@@ -229,12 +231,12 @@ function momentFact(m: ResultsModel): MomentFact | null {
     if (fin.bestTime === null && firstFinish(m.runs) && m.ghostsPassed > 0) return { before: tr('results.fact.overtook', { n: m.ghostsPassed }), name: null, after: '', tone: 'best', who: null, rider: null };
     if (fin.bestTime === null) return { before: tr(firstFinish(m.runs) ? 'results.fact.firstEver' : 'results.fact.first'), name: null, after: '', tone: 'best', who: null, rider: null };
     const gap = timeGap(fin.seconds, fin.bestTime);
-    return { before: gap >= 1 ? `A new best, ${nb(gapSeconds(gap))} quicker` : 'A new best', name: null, after: '', tone: 'best', who: null, rider: null };
+    return { before: gap >= 1 ? tr('results.fact.newBest', { gap: nb(gapSeconds(gap)) }) : tr('results.fact.newBestBare'), name: null, after: '', tone: 'best', who: null, rider: null };
   }
   if (near && near.name) {
     const who = near.kind === 'grudge' ? 'grudge' : near.kind === 'you' ? 'you' : 'ghost';
-    const name = near.kind === 'you' ? 'your best' : near.name;
-    return near.side === 'behind' ? { before: `${near.gap} behind `, name, after: '', tone: 'plain', who, rider: null } : { before: `${near.gap} ahead of `, name, after: '', tone: 'plain', who, rider: null };
+    const name = near.kind === 'you' ? tr('results.yourBest') : near.name;
+    return near.side === 'behind' ? { before: tr('results.fact.behind', { gap: near.gap }), name, after: '', tone: 'plain', who, rider: null } : { before: tr('results.fact.ahead', { gap: near.gap }), name, after: '', tone: 'plain', who, rider: null };
   }
   return null;
 }
@@ -312,7 +314,7 @@ export function storyButton(m: ResultsModel): StoryButton {
 
 function buttonWords(m: ResultsModel): StoryButton {
   const p = m.spine?.primary ?? null;
-  const label = m.runAgainLabel?.text ?? p?.text ?? 'Run Again';
+  const label = m.runAgainLabel?.text ?? p?.text ?? tr('results.button.again');
   // The spine's line, when the label is the spine's (a friend's challenge names its own label and has no line).
   const raw = p && p.text === label ? p.sub : null;
   // A mountain this run opened becomes the button when the spine's choice is a plain run again (app.ts sends Run Again
@@ -328,13 +330,13 @@ function buttonWords(m: ResultsModel): StoryButton {
     if (rival && typeof rival.time === 'number') return { label, why: tr('results.reason.beat', { time: clock(rival.time) }), aria: p.aria };
   }
   // A Long Night ridden through says its depth in beat one: the button says what it does.
-  if (m.finish && label === 'Ride the Long Night' && (nightDepth(m)?.legs ?? 0) > 0) return { label, why: 'From its first leg', aria: m.runAgainLabel?.aria ?? label };
+  if (m.finish && label === tn('night.again') && (nightDepth(m)?.legs ?? 0) > 0) return { label, why: tn('night.again.why'), aria: m.runAgainLabel?.aria ?? label };
   // The Daily's or the Cup's next medal is what another run there is for: its mark and how far off it was.
   const em = eventMedal(m);
   if (em?.next && (!p || p.kind === 'again') && m.finish) {
     const mark = /^(Bronze|Silver|Gold) at (\d+):(\d+\.\d)$/.exec(em.next);
     const gap = mark ? m.finish.seconds - (Number(mark[2]) * 60 + Number(mark[3])) : 0;
-    return { label, why: nb(gap >= 0.05 ? `${em.next}, ${gap.toFixed(1)} s to find` : em.next), aria: `${label}. ${em.next}` };
+    return { label, why: nb(gap >= 0.05 ? tr('results.goal.markGap', { mark: em.next, s: gap.toFixed(1) }) : em.next), aria: tr('results.aria.mark', { label, mark: em.next }) };
   }
   return { label, why: raw ? nb(curly(raw)) : null, aria: m.runAgainLabel?.aria ?? p?.aria ?? label };
 }
@@ -414,7 +416,8 @@ export class Story {
     }
     // What a reader hears for beat one: the same words, once. (Round 10: one full stop, where a fact ends in its own:
     // "11 of 12 down.." was read out.)
-    const said = sr(`${mo.figure}${mo.of ? ` ${mo.of}` : ''}. ${mo.word}${mo.time ? `, ${mo.time}` : ''}.${mo.fact ? ` ${factText(mo.fact).replace(/[.\s]+$/, '')}.` : ''}`);
+    const head = tr(mo.time ? 'results.sr.momentTime' : 'results.sr.moment', { figure: mo.of ? `${mo.figure} ${mo.of}` : mo.figure, word: mo.word, time: mo.time ?? '' });
+    const said = sr(mo.fact ? tr('results.sr.withFact', { head, fact: factText(mo.fact).replace(/[.\s]+$/, '') }) : head);
 
     // Beat two: the one reward, turned over, with Rider Rank's bar and the gifts at its foot.
     const col = h('div', 'gs9-col');
@@ -478,7 +481,7 @@ export class Story {
 
     // Beat three: the one button with its reason, then Home, Photo and Details.
     const bw = storyButton(m);
-    const key = mode === 'touch' ? null : mode === 'gamepad' ? padBtn('A') : kbd('Space');
+    const key = mode === 'touch' ? null : mode === 'gamepad' ? padBtn(tr('results.pad.go')) : kbd(tr('results.key.go'));
     key?.setAttribute('aria-hidden', 'true');
     const t = h('span', 'gs9-go-t', h('span', 'gs9-go-v', bw.label), bw.why ? h('span', 'gs9-go-why', bw.why) : null);
     t.querySelector('.gs9-go-v')?.setAttribute('translate', 'no');

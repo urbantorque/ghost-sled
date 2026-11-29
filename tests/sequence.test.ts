@@ -196,7 +196,7 @@ describe('the one button', () => {
 
   it("a Daily's reason is the next medal's mark and how far off it was", () => {
     const b = storyButton(model({ finish: { seconds: 150.2, medal: 1, splits: [], bestTime: null, newBest: false }, raceLine: { text: 'Daily: Bronze. Silver at 2:27.6.', tone: 'event' }, runAgainLabel: { text: 'Run Again', aria: 'Run again' }, spine: spineStub() }));
-    expect(plain(b.why)).toBe('Silver at 2:27.6, 2.6 s to find');
+    expect(plain(b.why)).toBe('Silver at 2:27.6, 2.6 s faster');
   });
 });
 

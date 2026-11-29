@@ -10,6 +10,7 @@ import { leagueXp, settleLeague } from './league';
 import type { RunSummary } from './missions';
 import type { SaveData } from './save';
 import { mountainName } from '../ui/deck/names';
+import { td } from '../ui/deck/details';
 import { RECENT_RUNS, type RecentRun } from './spinesave';
 
 // Rider Rank (round 8, G4): one bar every run moves. Each run pays experience by the table below, from what the
@@ -174,20 +175,20 @@ export function xpTicks(run: SpineRun, fresh: { variants: number; charms: number
   const add = (source: string, label: string, xp: number): void => {
     if (xp > 0) t.push({ source, label, xp: Math.round(xp) });
   };
-  add('ride', run.sum.finished ? 'Finished' : `${run.stageSeconds.length} stage ${run.stageSeconds.length === 1 ? 'line' : 'lines'}`, XP.ride + XP.stage * run.stageSeconds.length + (run.sum.finished ? XP.finish : 0));
-  add('place', `${run.beaten} behind you`, XP.place * run.beaten);
-  add('pass', `${run.passed} passed`, XP.pass * Math.min(XP.passCap, run.passed));
-  add('tricks', `${run.tricks.length} ${run.tricks.length === 1 ? 'trick' : 'tricks'}`, Math.min(XP.trickCap, run.tricks.reduce((a, k) => a + XP.trick + (k.fresh ? XP.trickFresh : 0), 0)));
+  add('ride', run.sum.finished ? td('details.tick.finished') : td('details.tick.stages', { n: run.stageSeconds.length }), XP.ride + XP.stage * run.stageSeconds.length + (run.sum.finished ? XP.finish : 0));
+  add('place', td('details.tick.behind', { n: run.beaten }), XP.place * run.beaten);
+  add('pass', td('details.tick.passed', { n: run.passed }), XP.pass * Math.min(XP.passCap, run.passed));
+  add('tricks', td('details.tick.tricks', { n: run.tricks.length }), Math.min(XP.trickCap, run.tricks.reduce((a, k) => a + XP.trick + (k.fresh ? XP.trickFresh : 0), 0)));
   const won = run.moments.filter((m) => m.won).length;
-  add('setPiece', `${won} set ${won === 1 ? 'piece' : 'pieces'}`, XP.setPiece * won + XP.variantNew * fresh.variants);
-  add('showdown', `${run.showdownsWon} ${run.showdownsWon === 1 ? 'showdown' : 'showdowns'}`, XP.showdown * run.showdownsWon);
-  add('charm', 'A new charm', XP.charmNew * fresh.charms);
-  add('mission', `${run.missions.length} ${run.missions.length === 1 ? 'mission' : 'missions'}`, run.missions.reduce((a, tier) => a + (XP.mission[tier] ?? XP.mission[1]), 0));
-  add('rung', `${run.rungs} ${run.rungs === 1 ? 'rung' : 'rungs'}`, Math.min(XP.rungCap, XP.rung * run.rungs));
-  add('medal', 'Medals', run.stageMedals.reduce((a, m) => a + (XP.stageMedal[m] ?? 0), 0) + (XP.runMedal[run.runMedal] ?? 0) + (XP.dayMedal[run.dayMedal] ?? 0));
-  add('star', `${run.stars} ${run.stars === 1 ? 'star' : 'stars'}`, XP.star * run.stars);
-  add('duel', run.crowned ? 'The last race' : run.duelWon ? 'A duel won' : 'A duel ridden', run.crowned ? XP.crown : run.duelWon ? XP.duel : run.duelLost ? XP.duelLost : 0);
-  add('best', 'A new best time', run.newBestTime ? XP.bestTime : 0);
+  add('setPiece', td('details.tick.challenges', { n: won }), XP.setPiece * won + XP.variantNew * fresh.variants);
+  add('showdown', td('details.tick.races', { n: run.showdownsWon }), XP.showdown * run.showdownsWon);
+  add('charm', td('details.tick.charm'), XP.charmNew * fresh.charms);
+  add('mission', td('details.tick.missions', { n: run.missions.length }), run.missions.reduce((a, tier) => a + (XP.mission[tier] ?? XP.mission[1]), 0));
+  add('rung', td('details.tick.rungs', { n: run.rungs }), Math.min(XP.rungCap, XP.rung * run.rungs));
+  add('medal', td('details.tick.medals'), run.stageMedals.reduce((a, m) => a + (XP.stageMedal[m] ?? 0), 0) + (XP.runMedal[run.runMedal] ?? 0) + (XP.dayMedal[run.dayMedal] ?? 0));
+  add('star', td('details.tick.stars', { n: run.stars }), XP.star * run.stars);
+  add('duel', run.crowned ? td('details.tick.crown') : run.duelWon ? td('details.tick.duelWon') : td('details.tick.duel'), run.crowned ? XP.crown : run.duelWon ? XP.duel : run.duelLost ? XP.duelLost : 0);
+  add('best', td('details.tick.best'), run.newBestTime ? XP.bestTime : 0);
   return t;
 }
 
@@ -195,7 +196,7 @@ export function xpTicks(run: SpineRun, fresh: { variants: number; charms: number
 export function nextPage(d: Pick<SaveData, 'rank'>): { page: number; need: number; label: string } | null {
   const at = pageAt(d.rank?.xp ?? 0);
   if (at.page >= PAGES) return null;
-  return { page: at.page + 1, need: at.need, label: `Page ${at.page + 1}` };
+  return { page: at.page + 1, need: at.need, label: td('details.tick.page', { n: at.page + 2 }) };
 }
 
 /** A run as the recent list keeps it. */
@@ -224,13 +225,13 @@ function grant(d: SaveData, r: Reward, st: SpineSettlement): string | null {
     const was = trackOf(d, r.sled).fitted;
     if (giveTiers(d, r.sled, 2) > 0) {
       (st.tiers ??= []).push({ sled: r.sled, was });
-      return `Your ${name}: its runners and deck fitted`;
+      return td('details.grant.fitted', { name });
     }
     const back = trackPrice(r.sled, 0) + trackPrice(r.sled, 1);
     d.gifts += back;
     d.lifetimeGifts += back;
     st.gifts += back;
-    return `You had the ${name}: ${back} gifts back`;
+    return td('details.grant.back', { name, n: back });
   } else if (r.kind === 'garage') {
     const list = r.shelf === 'scarf' ? 'scarves' : r.shelf === 'trail' ? 'trails' : r.shelf === 'ornament' ? 'ornaments' : 'paints';
     const have = d[list] ?? [];
@@ -244,7 +245,7 @@ function grant(d: SaveData, r: Reward, st: SpineSettlement): string | null {
       d.gifts += piece.price;
       d.lifetimeGifts += piece.price;
       st.gifts += piece.price;
-      return `You had the ${piece.name}: ${piece.price} gifts back`;
+      return td('details.grant.back', { name: piece.name, n: piece.price });
     }
   }
   return null;
@@ -279,8 +280,8 @@ export function settleSpine(d: SaveData, run: SpineRun, prior: SpineSettlement |
   // The flame: any run lights the day.
   const fl = lightDay(d.flame, run.day);
   d.flame = fl.flame;
-  if (fl.lit.lit) gains.push({ kind: 'streak', text: fl.lit.embered ? `Day ${fl.lit.streak}: your ember kept the flame` : `Day ${fl.lit.streak} of your flame`, durable: true });
-  if (fl.lit.emberEarned) gains.push({ kind: 'ember', text: 'An ember for a missed day', durable: true });
+  if (fl.lit.lit) gains.push({ kind: 'streak', text: fl.lit.embered ? td('details.gain.saved', { n: fl.lit.streak }) : td('details.gain.streak', { n: fl.lit.streak }), durable: true });
+  if (fl.lit.emberEarned) gains.push({ kind: 'ember', text: td('details.gain.spare'), durable: true });
   if (fl.lit.gifts) {
     d.gifts += fl.lit.gifts;
     d.lifetimeGifts += fl.lit.gifts;
@@ -308,10 +309,10 @@ export function settleSpine(d: SaveData, run: SpineRun, prior: SpineSettlement |
   const co = settleContracts(d.contracts, run.day, cr, { seed: d.missions.seed ?? 0, open: run.open, recent, daily: featureOpen(d, 'contracts') });
   d.contracts = co.save;
   for (const m of co.met) gains.push({ kind: 'contract', text: m, durable: true });
-  if (co.bonus) gains.push({ kind: 'contract', text: 'All three contracts', durable: true });
+  if (co.bonus) gains.push({ kind: 'contract', text: td('details.goals.all'), durable: true });
   if (co.formMet) gains.push({ kind: 'contract', text: co.formMet, durable: true });
-  if (co.xp) ticks.push({ source: 'contract', label: 'Contracts', xp: co.xp });
-  if (fl.lit.xp) ticks.push({ source: 'calendar', label: `Calendar day ${fl.lit.calendar}`, xp: fl.lit.xp });
+  if (co.xp) ticks.push({ source: 'contract', label: td('details.tick.goals'), xp: co.xp });
+  if (fl.lit.xp) ticks.push({ source: 'calendar', label: td('details.tick.day', { n: fl.lit.calendar }), xp: fl.lit.xp });
 
   // The Cup's league.
   let league: SpineOutcome['league'] = null;
@@ -321,14 +322,14 @@ export function settleSpine(d: SaveData, run: SpineRun, prior: SpineSettlement |
     league = { place: lg.place, was: lg.was, div: lg.save.div };
     const x = leagueXp(lg.was, lg.place);
     if (x) {
-      ticks.push({ source: 'league', label: `Cup league: ${lg.place}${ordinal(lg.place ?? 0)}`, xp: x });
-      gains.push({ kind: 'league', text: `Cup league: ${lg.place}${ordinal(lg.place ?? 0)} in division ${lg.save.div}`, durable: true });
+      ticks.push({ source: 'league', label: td('details.tick.league', { place: `${lg.place}${ordinal(lg.place ?? 0)}` }), xp: x });
+      gains.push({ kind: 'league', text: td('details.gain.league', { place: `${lg.place}${ordinal(lg.place ?? 0)}`, div: lg.save.div }), durable: true });
     }
   }
 
   // The day's first run counts twice, up to firstOfDay more.
   const base = ticks.reduce((a, k) => a + k.xp, 0);
-  if (fl.lit.lit) ticks.push({ source: 'firstOfDay', label: "The day's first run", xp: Math.min(XP.firstOfDay, base) });
+  if (fl.lit.lit) ticks.push({ source: 'firstOfDay', label: td('details.tick.firstOfDay'), xp: Math.min(XP.firstOfDay, base) });
   const xp = ticks.reduce((a, k) => a + k.xp, 0);
   recent[recent.length - 1].xp = xp;
 
@@ -352,7 +353,7 @@ export function settleSpine(d: SaveData, run: SpineRun, prior: SpineSettlement |
       // (Round 9: a new mountain's hour, given on its page, is told as it is given: almanac.ts hourOpen.)
       if (r.kind === 'hour' && ADDED_HOURS[r.mountain] !== undefined) tell(d, `hour:${r.mountain}`);
     }
-    gains.push({ kind: 'page', text: `Page ${n}`, durable: true });
+    gains.push({ kind: 'page', text: td('details.tick.page', { n: n + 1 }), durable: true });
   }
   // Round 9 (M3): what the save is owed that no page turned now gave it (almanac.ts owedRewards): a new mountain's other
   // hour on a page it had turned before the page held it, and a new mountain's mirror once its home riders are all
@@ -383,7 +384,7 @@ export function settleSpine(d: SaveData, run: SpineRun, prior: SpineSettlement |
         const said = grant(d, r, st);
         opened.push({ page: n, chapter: key, reward: r, name: said ?? rewardName(r) });
       }
-      gains.push({ kind: 'chapter', text: `${chapterOf(key)!.name}, page ${n}`, durable: true });
+      gains.push({ kind: 'chapter', text: td('details.gain.month', { name: chapterOf(key)!.name, n }), durable: true });
     }
     ch.claimed = Math.max(ch.claimed, to);
     chapters[key] = ch;

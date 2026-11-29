@@ -32,7 +32,7 @@ describe('the ladder', () => {
     expect(s.of).toBe(8);
     expect(s.next?.name).toBe('Tess');
     expect(s.top).toBe(false);
-    expect(rankLine(s)).toBe('Rank 3 of 8');
+    expect(rankLine(s)).toBe('3rd of 8');
   });
 
   it('sits a rider who has not finished below every finisher, however far they went', () => {
@@ -234,7 +234,7 @@ describe('settling a climb', () => {
     expect(o.stageMedals).toEqual([3]);
     expect(o.runMedal).toBe(0);
     expect(medalsHeld(d.climb!.pinecrest)).toEqual({ stages: [3, 0, 0], run: 0 });
-    expect(climbMoment(o, 'Pinecrest', medalsHeld(d.climb!.pinecrest))).toBe('Beat Early. Gold on Stage 1.');
+    expect(climbMoment(o, 'Pinecrest', medalsHeld(d.climb!.pinecrest))).toBe('You beat Early. Gold in stage 1.');
   });
 
   it('pays the top of the ladder once, and says so', () => {
@@ -243,7 +243,7 @@ describe('settling a climb', () => {
     expect(o.topNow).toBe(true);
     expect(d.climb!.pinecrest.top).toBe(true);
     expect(o.credit).toBeGreaterThanOrEqual(TOP_GIFTS + 7 * RUNG_GIFTS);
-    expect(climbMoment(o, 'Pinecrest', medalsHeld(d.climb!.pinecrest))).toBe('Top of the Pinecrest ladder. All 7 riders beaten.');
+    expect(climbMoment(o, 'Pinecrest', medalsHeld(d.climb!.pinecrest))).toBe('Top of the Pinecrest ladder. You beat all 7 riders.');
     const held = JSON.parse(JSON.stringify(d.climb!.pinecrest)) as Climb;
     const later = settle(d, held, finished(104), ticks(38, 38, 28));
     expect(later.topNow).toBe(false);
@@ -281,7 +281,7 @@ describe('the lines', () => {
     const d = save();
     const o = settle(d, null, finished(141), []);
     expect(o.beaten.length).toBeGreaterThan(1);
-    expect(climbMoment(o, 'Pinecrest', medalsHeld(d.climb!.pinecrest))).toBe('Beat Ansel and 2 more. Bronze on the whole run.');
+    expect(climbMoment(o, 'Pinecrest', medalsHeld(d.climb!.pinecrest))).toBe('You beat Ansel and 2 more. Bronze on the whole run.');
   });
 
   it('counts several new medals', () => {
@@ -291,7 +291,7 @@ describe('the lines', () => {
 
   it('hooks a rung missed by under 2 s, and only then', () => {
     const s = spotOn(board, finished(121.6));
-    expect(rungHook(s, finished(121.6))).toBe('1.6 s from Tess and Rank 2.');
+    expect(rungHook(s, finished(121.6))).toBe('1.6 s from Tess and 2nd place.');
     expect(rungHook(spotOn(board, finished(122)), finished(122))).toBeNull();
     expect(rungHook(spotOn(board, finished(109)), finished(109))).toBeNull();
     // This run was slower than your best: it still missed by what it missed by.
@@ -301,8 +301,8 @@ describe('the lines', () => {
 
   it('hooks the stage gold you came closest to, within a second, on a stage you lack it', () => {
     const b = { stages: [STAGE_T, STAGE_T, STAGE_T] };
-    expect(goldHook(ticks(40.4, 40.8, 45), b, [0, 0, 0])).toBe('0.4 s from gold in Stage 1.');
-    expect(goldHook(ticks(40.4, 40.8, 45), b, [3, 0, 0])).toBe('0.8 s from gold in Stage 2.');
+    expect(goldHook(ticks(40.4, 40.8, 45), b, [0, 0, 0])).toBe('0.4 s from gold in stage 1.');
+    expect(goldHook(ticks(40.4, 40.8, 45), b, [3, 0, 0])).toBe('0.8 s from gold in stage 2.');
     expect(goldHook(ticks(39, 42, 45), b, [0, 0, 0])).toBeNull();
     expect(goldHook(ticks(39), { stages: [null, null, null] }, [0, 0, 0])).toBeNull();
   });

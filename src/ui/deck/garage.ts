@@ -41,6 +41,12 @@ export const GARAGE = {
   'garage.onSale': 'On sale in its month',
   'garage.neverSold': 'Never sold: earned in play',
   'garage.listen': 'Listen',
+  // (Round 10, wave B: the garage's toasts, app.ts.)
+  'garage.toast.paint': '{name} paint',
+  'garage.toast.onSled': 'On your sled',
+  'garage.toast.wearing': 'Wearing it',
+  'garage.toast.lantern': 'A lantern lit',
+  'garage.toast.lanternWhere': 'In the finish town',
   'garage.tried': '{name}, tried on',
   'garage.new': 'New',
   // ---- a sled: its line, its move, and its five parts

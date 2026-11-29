@@ -1,3 +1,4 @@
+import { ROSTER } from '../../bot/roster';
 import { type Deck, deckOf } from './index';
 
 // The Twelve's words (round 10, W1 and W2): each rider's one line, saying what they do on the snow, and the tally and
@@ -25,9 +26,19 @@ export const TWELVE_DECK = {
   'twelve.hook.waits': '{name} waits on {mountain}',
   'twelve.hook.before': 'Beat {n} more to race {name}',
   'twelve.hook.open': { one: 'Beat 1 more to open {mountain}', other: 'Beat {n} more to open {mountain}' },
+
+  // ---- a rider's name on a button, where the whole name would make it four words ("Race the King")
+  'twelve.button.crown': 'the King',
 } as const satisfies Deck;
 
 export const tw = deckOf(TWELVE_DECK);
+
+/** A rider's name on a button: The Hollow King is "the King", so "Race the King" is three words. */
+export function raceName(name: string): string {
+  const r = ROSTER.find((x) => x.name === name);
+  const k = r ? `twelve.button.${r.key}` : '';
+  return k in TWELVE_DECK ? tw(k as keyof typeof TWELVE_DECK) : name;
+}
 
 /** A rider of The Twelve's line, by key; the bot's own line for a rider the deck does not hold. */
 export function twelveBio(key: string, fallback = ''): string {

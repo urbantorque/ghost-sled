@@ -79,7 +79,11 @@ import { introOf, noteReached, reachOf } from './reached';
 import { tt } from '../ui/deck/title';
 import { sledLine, tg } from '../ui/deck/garage';
 import { eventWords, moodWords, mountainLine, mountainName, nm, riderSaid, sledName, stageName } from '../ui/deck/names';
-import { twelveBio } from '../ui/deck/twelve';
+import { raceName, twelveBio } from '../ui/deck/twelve';
+import { tr as trR } from '../ui/deck/results';
+import { tl } from '../ui/deck/reel';
+import { tn } from '../ui/deck/night';
+import { tm } from '../ui/deck/missions';
 import { medalWord, trialWords, ttr } from '../ui/deck/trial';
 import { useFixture } from './devsave';
 import { POOL_IDS, loadPool, poolFor, poolReady } from './pools';
@@ -1174,7 +1178,7 @@ export class App {
       d.gifts -= p.price;
       d.paints = [...(d.paints ?? []), p.id];
       this.audio.ui('unlock');
-      this.ui.toast(`${p.name} paint`, 'gift', 'On your sled');
+      this.ui.toast(tg('garage.toast.paint', { name: p.name }), 'gift', tg('garage.toast.onSled'));
     }
     if (p === PAINTS[0]) delete d.paint;
     else d.paint = p.id;
@@ -1197,7 +1201,7 @@ export class App {
       d.gifts -= item.price;
       d[k.owned] = [...(d[k.owned] ?? []), id];
       this.audio.ui('unlock');
-      this.ui.toast(item.name, 'gift', shelf === 'sound' ? 'On your sled' : shelf === 'trail' ? 'On your sled' : 'Wearing it');
+      this.ui.toast(item.name, 'gift', shelf === 'sound' || shelf === 'trail' ? tg('garage.toast.onSled') : tg('garage.toast.wearing'));
     }
     if (id === freeItem(shelf)) delete d[k.on];
     else d[k.on] = id;
@@ -1262,7 +1266,7 @@ export class App {
     if (!lightLantern(d, id, open)) return;
     this.save.flush();
     this.audio.ui('unlock');
-    this.ui.toast('A lantern lit', 'gift', 'In the finish town');
+    this.ui.toast(tg('garage.toast.lantern'), 'gift', tg('garage.toast.lanternWhere'));
     this.ui.showSleds(this.sledCards(), d.gifts, this.paintCards(), this.garageShelves(), this.lanternRows());
     this.refreshTitle();
   }
@@ -1976,16 +1980,16 @@ export class App {
     const d = this.save.data;
     const deepest = d.longNight ?? end;
     const said = depthWords(end);
-    const sub = end.best ? `${said}: your deepest night` : `${said}. Your deepest: ${depthWords(deepest)}`;
-    const text = 'Ride the Long Night';
-    const aria = `Ride the Long Night again from its first leg. This night: ${said}.`;
+    const sub = end.best ? tn('night.again.best', { said }) : tn('night.again.deepest', { said, deepest: depthWords(deepest) });
+    const text = tn('night.again');
+    const aria = tn('night.again.aria', { said });
     this.againTo = null;
     this.promised = null;
     return {
       ...r,
       runAgainLabel: { text, aria },
       spine: r.spine ? { ...r.spine, primary: { kind: 'again', text, sub, aria } } : r.spine,
-      raceLine: { text: `The Long Night: ${sub}`, tone: 'event' },
+      raceLine: { text: tn('night.race', { sub }), tone: 'event' },
     };
   }
 
@@ -2566,7 +2570,7 @@ export class App {
     this.world.cam.mode = 'chase';
     this.phase = 'home';
     this.audio.setScene('run');
-    this.ui.toast('Riding home as a spirit', 'ghost', 'Out of the race. The town is waiting.');
+    this.ui.toast(trR('results.home'), 'ghost', trR('results.home.sub'));
   }
 
   private endHome(): void {
@@ -2746,7 +2750,7 @@ export class App {
     const of = st ? Math.max(st.of, this.ghosts.fieldSize) : 0;
     // (A mirror mountain is named as the results name it, so a mirrored run's photo or clip says so: the share lane.)
     const mountain = this.mirroredView() ? nm('mountain.mirrored', { name: mountainName(this.mountain.id) }) : mountainName(this.mountain.id);
-    return { mountain, time, place: st && of > 1 ? `${ordinal(st.rank)} of ${of}` : null, first: !!st && st.rank === 1 && finished, name: this.save.data.name };
+    return { mountain, time, place: st && of > 1 ? trR('results.card.place', { place: ordinal(st.rank), of }) : null, first: !!st && st.rank === 1 && finished, name: this.save.data.name };
   }
 
   /** Saves the picture as it stands as a PNG at the canvas's size (the run's card in a corner when asked). */
@@ -2919,13 +2923,13 @@ export class App {
   private offerClip(blob: Blob, name: string, tapped: boolean): void {
     const file = tapped ? this.canShareFile(blob, name) : null;
     if (file) {
-      (navigator.share as (d: { files: File[]; title: string }) => Promise<void>)({ files: [file], title: `${mountainName(this.mountain.id)}, Ghost Sled` }).catch(() => undefined);
+      (navigator.share as (d: { files: File[]; title: string }) => Promise<void>)({ files: [file], title: tl('reel.share.title', { mountain: mountainName(this.mountain.id) }) }).catch(() => undefined);
       return;
     }
-    if (!download(blob, name)) return this.ui.toast('The clip could not be saved', 'info', 'Try Save Clip again');
+    if (!download(blob, name)) return this.ui.toast(tl('reel.toast.notSaved'), 'info', tl('reel.toast.tryAgain'));
     // (A phone, or a page in a portal's frame that may drop a download made without a tap: the second tap shares it.)
     const again = this.canShareFile(blob, name) !== null || window.self !== window.top;
-    this.ui.toast('Clip saved', 'info', again && !tapped ? 'Tap the clip again to share it' : name);
+    this.ui.toast(tl('reel.toast.saved'), 'info', again && !tapped ? tl('reel.toast.tapToShare') : name);
   }
 
   /** The reel's hooks for a clip: the take draws each frame from the picture's own callback, starts at the first cut,
@@ -2946,7 +2950,7 @@ export class App {
         const ok = take.start();
         if (!ok) {
           letGo();
-          this.ui.toast('The clip could not be recorded', 'info', 'Try Save Clip again');
+          this.ui.toast(tl('reel.toast.notRecorded'), 'info', tl('reel.toast.tryAgain'));
         }
         return ok;
       },
@@ -2954,7 +2958,7 @@ export class App {
         const secs = (performance.now() - t0.at) / 1000;
         void take.stop().then((blob) => {
           letGo();
-          if (!blob) return this.ui.toast('The clip could not be saved', 'info', 'Try Save Clip again');
+          if (!blob) return this.ui.toast(tl('reel.toast.notSaved'), 'info', tl('reel.toast.tryAgain'));
           const name = take.name(mountainName(this.mountain.id), new Date());
           if (this.run) this.clipKept = { run: this.run, blob, name };
           this.lastClip = { name, type: blob.type, bytes: blob.size, w: take.canvas.width, h: take.canvas.height, sound: take.sound, frames: take.frames, drawMs: take.drawMs, secs };
@@ -2982,7 +2986,7 @@ export class App {
         let take: import('./cliptake').ClipTake | null = null;
         if (ct) {
           take = ct.ClipTake.open({ source: this.world.renderer.domElement, mirrored: this.mirroredView(), reduced: reduced(), audio: this.audio.clipTap(), card: this.runCard(), bars: () => pipeUniforms.uBars.value });
-          if (!take) return this.ui.toast('This browser cannot save a clip', 'info');
+          if (!take) return this.ui.toast(tl('reel.toast.cannot'), 'info');
         }
         const tracks = own ? this.ghosts.tracks : [];
         const tmp = emptyPose();
@@ -2998,7 +3002,7 @@ export class App {
         this.runReel = new m.ReelShow({
           record: rec,
           riders: tracks.map((t) => ({
-            name: t.entry.kind === 'you' ? 'your best' : t.entry.name,
+            name: t.entry.kind === 'you' ? trR('results.yourBest') : t.entry.name,
             kind: t.entry.kind,
             at: (tick, out) => {
               if (!this.ghosts.poseThen(t, tick, tmp)) return false;
@@ -3061,7 +3065,7 @@ export class App {
       },
       () => {
         this.reelLoading = false;
-        this.ui.toast(clip ? 'The clip could not load' : 'The reel could not load', 'info');
+        this.ui.toast(tl(clip ? 'reel.toast.clipLoad' : 'reel.toast.reelLoad'), 'info');
       },
     );
   }
@@ -3080,9 +3084,9 @@ export class App {
   private shareReel(rec: RunRecord): void {
     const link = this.platform.inviteLink({ c: recordToString(rec), reel: '1' });
     const nav = navigator as Navigator & { share?: (d: { title: string; url: string }) => Promise<void> };
-    const title = `Watch ${this.save.data.name}'s run on ${mountainName(this.mountain.id)}`;
+    const title = tl('reel.share.watch', { name: this.save.data.name, mountain: mountainName(this.mountain.id) });
     if (this.platform.deviceType !== 'desktop' && nav.share) nav.share({ title, url: link }).catch(() => undefined);
-    else if (navigator.clipboard?.writeText) navigator.clipboard.writeText(link).then(() => this.ui.toast('Reel link copied', 'ghost', 'Whoever opens it watches the run, then races it'), () => this.ui.toast('Could not copy the link', 'info'));
+    else if (navigator.clipboard?.writeText) navigator.clipboard.writeText(link).then(() => this.ui.toast(tl('reel.toast.linkCopied'), 'ghost', tl('reel.toast.linkWhat')), () => this.ui.toast(tl('reel.toast.noCopy'), 'info'));
   }
 
   private shareChallenge(): void {
@@ -3096,11 +3100,11 @@ export class App {
     const answer = !!fr && aheadOf(you, fr.standing);
     const title = fr && answer ? challengeShareTitle(fr.name, fr.standing, mountainName(this.mountain.id), marginPhrase(you, fr.standing)) : challengeShareTitle(this.save.data.name, you, mountainName(this.mountain.id), null);
     // The clipboard carries the answer back too: the same line the phone's share sheet sends, then the link.
-    const done = () => (fr && answer ? this.ui.toast(`Copied your answer to ${fr.name}`, 'ghost') : this.ui.toast('Challenge link copied', 'ghost', 'Send it to a friend to race your ghost'));
+    const done = () => (fr && answer ? this.ui.toast(tl('reel.toast.answerCopied', { name: fr.name }), 'ghost') : this.ui.toast(tl('reel.toast.challengeCopied'), 'ghost', tl('reel.toast.challengeWhat')));
     if (this.platform.deviceType !== 'desktop' && nav.share) {
       nav.share({ title, url: link }).catch(() => undefined);
     } else if (navigator.clipboard?.writeText) {
-      navigator.clipboard.writeText(answer ? `${title} ${link}` : link).then(done, () => this.ui.toast('Could not copy the link', 'info'));
+      navigator.clipboard.writeText(answer ? `${title} ${link}` : link).then(done, () => this.ui.toast(tl('reel.toast.noCopy'), 'info'));
     } else done();
   }
 
@@ -3478,7 +3482,7 @@ export class App {
       return i < 0 ? Infinity : i;
     };
     const pastTracks = sim.finished ? [] : this.ghosts.tracks.filter((t) => t.ready && gapAt(t) < 0 && aheadOf(trackStanding(t), you)).sort((a, b) => shownAt(a) - shownAt(b) || gapAt(b) - gapAt(a));
-    const past = pastTracks.map((t) => (t.entry.kind === 'you' ? 'Your best' : t.entry.name));
+    const past = pastTracks.map((t) => (t.entry.kind === 'you' ? trR('results.yourBestCap') : t.entry.name));
     const shownPast = pastTracks.filter((t) => shownAt(t) < Infinity).length;
     const crashNote = this.rankAtCrash !== null ? crashLine(this.rankAtCrash, past, shownPast) : null;
     // A signature rider has the last word: the one just ahead of you, else the one you just beat.
@@ -3505,8 +3509,8 @@ export class App {
     const duelLabel = !duelNext
       ? null
       : duelNext.kind === 'final'
-        ? { text: 'The Last Race', aria: 'The last race against all twelve, run again' }
-        : { text: `${this.duel?.kind === 'duel' && this.duel.rider === duelNext.rider ? 'Rematch' : 'Duel'} ${ellipsize(duelNext.rider.name)}`, aria: `Duel ${duelNext.rider.name}, run again` };
+        ? { text: trR('results.button.lastRace'), aria: trR('results.aria.lastRace') }
+        : { text: trR(this.duel?.kind === 'duel' && this.duel.rider === duelNext.rider ? 'results.button.rematch' : 'results.button.race', { rider: ellipsize(raceName(duelNext.rider.name)) }), aria: trR('results.aria.raceAgain', { rider: duelNext.rider.name }) };
     const finish: ResultsModel['finish'] =
       you.time === null
         ? null
@@ -3790,7 +3794,7 @@ export class App {
     const fresh = missionViews(d.missions).find((v) => !r.missions.some((o) => o.text === v.text));
     this.results = { ...r, spine: { ...r.spine, swap: null }, missions: [...r.missions.filter((v) => v.text !== was), ...(fresh ? [fresh] : [])] };
     this.ui.updateResults(this.results);
-    this.ui.toast('Mission swapped', 'mission', fresh?.text);
+    this.ui.toast(tm('missions.swapped'), 'mission', fresh?.text);
   }
 
   /** The results' one button may name another place (today's Daily, a duel's home ground): Run Again goes there. */
@@ -3860,7 +3864,7 @@ export class App {
       rival: t ? { name: t.entry.name, kind: t.entry.kind } : null,
       best: best.length > 0,
       line,
-      rows: stageSeconds(sim.stageTicks).map((seconds, i) => ({ name: `Stage ${i + 1}`, seconds, medal: climb?.stageMedals[i] ?? 0, rival: them[i] ?? null, best: best[i] ?? null })),
+      rows: stageSeconds(sim.stageTicks).map((seconds, i) => ({ name: nm('stage.n', { n: i + 1 }), seconds, medal: climb?.stageMedals[i] ?? 0, rival: them[i] ?? null, best: best[i] ?? null })),
     };
   }
 
@@ -3884,7 +3888,7 @@ export class App {
     const rider = ahead ? { name: ahead.entry.name, score: ahead.entry.score, record: ahead.entry.record } : spot?.next ? { name: spot.next.name, score: spot.next.score, record: spot.next.record } : null;
     this.promised = rider ? { key, ...rider } : null;
     if (rider) return { name: rider.name, rode: ahead !== null || this.ghosts.tracks.some((t) => t.entry.record === rider.record) };
-    return best ? { name: 'your best', rode: true } : null;
+    return best ? { name: trR('results.yourBest'), rode: true } : null;
   }
 
   private friendForLabel(sim: Sim): { name: string; beaten: boolean } | null {
@@ -3929,25 +3933,18 @@ export class App {
 
   private crashText(cause: string | null): string {
     switch (cause) {
+      // (Round 10: the results deck's words, by the cause's key; round 9's Gablefall added the chimney.)
       case 'tree':
-        return 'Hugged a tree';
       case 'rock':
-        return 'Found a rock';
-      // (Round 9, Gablefall.)
       case 'chimney':
-        return 'Met a chimney';
       case 'forest':
-        return 'Lost in the forest';
       case 'landing':
-        return 'Bad landing';
       case 'yeti':
-        return 'Met the yeti';
       case 'avalanche':
-        return 'Buried by the avalanche';
       case 'daylight':
-        return 'Out of daylight';
+        return trR(`results.crash.${cause}`);
       default:
-        return 'Wipeout';
+        return trR('results.crash.other');
     }
   }
 

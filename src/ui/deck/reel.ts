@@ -33,6 +33,26 @@ export const REEL = {
   'reel.recording': 'Recording',
   'reel.again': 'Watch Again',
   'reel.share': 'Share',
+  // (Round 10, wave B: the clip's and the links' toasts, app.ts, and what a share is titled.)
+  'reel.share.title': '{mountain}, Ghost Sled',
+  'reel.share.watch': 'Watch {name} ride {mountain}',
+  'reel.share.answer': '{name}, I beat your {figure} on {where} {by}. Your move.',
+  'reel.share.challenge': 'Beat my {figure} on {where} in Ghost Sled',
+  'reel.share.challengeBare': 'Beat my Ghost Sled run',
+  'reel.toast.saved': 'Clip saved',
+  'reel.toast.notSaved': 'The clip could not be saved',
+  'reel.toast.notRecorded': 'The clip could not be recorded',
+  'reel.toast.tryAgain': 'Try Save Clip again',
+  'reel.toast.tapToShare': 'Tap the clip again to share it',
+  'reel.toast.cannot': 'This browser cannot save a clip',
+  'reel.toast.clipLoad': 'The clip could not load',
+  'reel.toast.reelLoad': 'The film could not load',
+  'reel.toast.linkCopied': 'Link copied',
+  'reel.toast.linkWhat': 'A friend who opens it watches your run, then races it',
+  'reel.toast.noCopy': 'Could not copy the link',
+  'reel.toast.answerCopied': 'Copied your answer to {name}',
+  'reel.toast.challengeCopied': 'Challenge link copied',
+  'reel.toast.challengeWhat': 'Send it to a friend to race your ghost',
 } as const satisfies Deck;
 
 export const tl = deckOf(REEL);
