@@ -263,3 +263,12 @@ exactly (65ade73).
   2,274 passed, 4 expected failures (`shots/r10/low/vitest1.txt`); at f0e3f8b (round-10 merged, the sea, flanks and
   sky cuts) 129 files, 2,274 passed, 4 expected failures (`vitest2.txt`). `npx tsc --noEmit -p .` clean at each code
   commit.
+
+### The title's programs with the cuts (`progs.js`, Low, `shots/r10/low/d/`)
+
+- Pinecrest: **74 programs on the base and 74 with the cuts**; Old Run: 74 and 75 (a repeat is queued). No cut
+  changes a material's defines, so none should add one; the title's reel field differs run to run (which riders, so
+  which ghosts' programs), which can move the count by one. The console was clean on all four loads.
+- The draw orders on the title, by the scene's own count: the base has one object at -10 (the dome) and one at -9 (the
+  ranges); with the cuts they are at 50 and 49, and the flanks' mesh joins the order-1 group.
+- (The smooth2 lane's 84 is the title at Medium, the auto tier's pick on this laptop; Low's title makes fewer.)
