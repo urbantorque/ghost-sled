@@ -663,3 +663,23 @@ under `src/` or `tests/`, so the full suite was not needed.
 - **144 and 165 Hz on the real clock** were measured without vsync (section 5); a real fast screen is still needed for
   the look.
 - **No real low-end device or CrazyGames' iframe** was used; 4x and 6x CPU throttles stand in for them.
+
+## Summary for the stop
+
+- **The hitches, ranked by time lost**: (1) Gablefall's and the Old Run's terrain shaders (`STREET`, `TRACK`), 5.6
+  to 6.1 s each to compile, freezing the title 6 to 18 s on a switch; (2) the auto tier's mid-run rebuilds, which
+  recompile the whole scene (0.6 to 1.1 s frames, twice a first ride on this machine); (3) the run's first frame (the
+  sound engine built on the first click, 477 ms; chunk builds; first-use programs), 0.6 to 0.8 s; (4) the boot's
+  evaluation, 0.4 s at 1x. Not causes: texture uploads, GC, audio decode, mid-run asset loads.
+- **Low at 6x**: 20 to 30 fps, p95 83 to 133 ms; three's draw (11 to 18 ms a frame), the page's lifecycle (6 to 12),
+  the audio timer (2.5), the ghosts and labels (3 to 4).
+- **The first script**: 3.52 MB before the title (3.76 with the worker). About 930 KiB of `import()` seams (the ghost
+  pools, the sound engine, the sim, later screens, the older mountains' worlds, the director) take it to about 2.57 MB;
+  1.5 MB needs a two-stage title. Ride works at 3.7 to 5.3 s at 4x, half of it after the click.
+- **The auto tier**: Medium here by name (Intel), up to High within 10 to 21 s of a ride, back down 5 to 36 s later,
+  every time; down to Low within 4 to 6 s at 4x and 6x, on the title. It runs during runs.
+- **144 and 165 Hz**: the sim is the same at every rate; the HUD steps by time; the lens's speed blur is 0.42 of its
+  length at 144 Hz, and two eases step a frame; any frame over 100 ms drops its excess from the run.
+- **Memory**: run 20 as fast as run 1; geometries leak (120 to 194 over 20 runs).
+- **Decide**: the auto tier's policy, the two terrain shaders, P2's bar, the switch bar on the title (section 9 and the
+  list above).
