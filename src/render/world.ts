@@ -719,20 +719,6 @@ export class World {
     st.opacity = '1';
   }
 
-  /**
-   * Round 10 (the smooth lane): the snow of the Old Run (TRACK) and of Gablefall (STREET), compiled in the background
-   * while the title shows another mountain, so a switch to one finds its program ready and the veil goes at once. Each
-   * is the GPU process's work for seconds (notes/r10-smooth.md 1); the page never waits on it and the world draws on.
-   */
-  precompileSnow(track: boolean, street: boolean): void {
-    if (!track && !street) return;
-    const r = this.renderer;
-    const prev = r.getRenderTarget();
-    r.setRenderTarget(this.post.sceneTarget);
-    void r.compileAsync(this.terrain.spares(track, street), this.cam.camera, this.scene);
-    r.setRenderTarget(prev);
-  }
-
   /** Round 10: a compile is running behind the veil (warm()); the world draws nothing until it is done. */
   get warming(): boolean {
     return this.warms > 0;

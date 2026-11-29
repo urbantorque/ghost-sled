@@ -498,14 +498,6 @@ export class App {
     this.refreshTitle();
     // Once the title has settled, the shop's portraits are drawn in the background (title only).
     window.setTimeout(() => prewarmSledPortraits(SLEDS.map((s) => s.id), this.save.data.sled, () => this.phase === 'title'), 1200);
-    // (Round 10: and the Old Run's and Gablefall's snow, once the world's own compile is done, where the save has them
-    // open, so a switch to either is not a wait behind the veil: world.precompileSnow.)
-    void this.world.whenWarm().then(() =>
-      window.setTimeout(() => {
-        const open = (id: string): boolean => MOUNTAINS.some((m) => m.id === id && this.isOpen(m));
-        if (this.phase === 'title') this.world.precompileSnow(open('oldrun') && this.mountain.id !== 'oldrun', open('gablefall') && this.mountain.id !== 'gablefall');
-      }, 4000),
-    );
     // (The modes lane: ?night rides a Long Night from its first leg, ?legs=N with N legs whatever the save holds.)
     if (DEV_ON && DEV.has('autoride')) {
       if (DEV.has('night')) this.rideNight();
