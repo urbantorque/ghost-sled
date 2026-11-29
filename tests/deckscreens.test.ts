@@ -43,7 +43,8 @@ describe('the deck of the screens outside the run', () => {
         const names = new Set(namesOf(strings()).all);
         const hits = forms(deck).flatMap((f) =>
           slop(filled(f.text), names)
-            .filter((h) => !(h.rule === 'titleCase' && /\.(head|title|door|button|b)\b|\.label$/.test(f.id)))
+            // (A name keeps its capitals, ART.md 10: "Long Knit Cap" is a piece's name, not a Title Case sentence.)
+            .filter((h) => !(h.rule === 'titleCase' && /\.(head|title|door|button|b|name)\b|\.label$/.test(f.id)))
             .map((h) => `${f.id}: ${h.rule} (${h.at})`),
         );
         expect(hits).toEqual([]);

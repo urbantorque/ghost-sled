@@ -12,7 +12,7 @@
 // Pure data: no DOM, render or audio imports.
 
 import type { Source } from './garage';
-import { itemLine } from '../ui/deck/garage';
+import { itemLine, itemName } from '../ui/deck/garage';
 
 /** Where a finish's motif falls, in its accent (cream or ink): a pinstripe round the deck's edge, star specks over
  *  the tail, a light frame round a dark deck, burnt scrolls at the slats' ends, a chequer band across the tail, a
@@ -35,15 +35,15 @@ const SHOP: Source = { kind: 'shop' };
 
 /** No mint (ghosts), no rose (a grudge), no gold-white (your best), no vermillion (you), no ink navy (the coat). */
 export const PAINTS: readonly Paint[] = [
-  { id: 'natural', name: 'Natural', blurb: itemLine('paint', 'natural'), hex: '', price: 0, motif: 'none', accent: 'cream', source: { kind: 'free' } },
-  { id: 'pine', name: 'Pine Lacquer', blurb: itemLine('paint', 'pine'), hex: '#3C6A34', price: 80, motif: 'pinstripe', accent: 'cream', source: SHOP },
-  { id: 'glacier', name: 'Glacier Enamel', blurb: itemLine('paint', 'glacier'), hex: '#6F8FB2', price: 110, motif: 'pinstripe', accent: 'ink', source: SHOP },
-  { id: 'midnight', name: 'Midnight Stars', blurb: itemLine('paint', 'midnight'), hex: '#2E2220', price: 150, motif: 'stars', accent: 'cream', source: SHOP },
-  { id: 'plum', name: 'Plum Two-Tone', blurb: itemLine('paint', 'plum'), hex: '#56296A', price: 200, motif: 'twotone', accent: 'cream', source: SHOP },
-  { id: 'cocoa', name: 'Burnt Scroll', blurb: itemLine('paint', 'cocoa'), hex: '#8A5534', price: 250, motif: 'scroll', accent: 'ink', source: SHOP },
-  { id: 'snow', name: 'Snowfield Frame', blurb: itemLine('paint', 'snow'), hex: '#EEF0F6', price: 310, motif: 'twotone', accent: 'ink', source: SHOP },
-  { id: 'ash', name: 'Basalt Hex', blurb: itemLine('paint', 'ash'), hex: '#57525C', price: 380, motif: 'hex', accent: 'cream', source: SHOP },
-  { id: 'almanacdusk', name: 'Almanac Pages', blurb: itemLine('paint', 'almanacdusk'), hex: '#B3A46A', price: 0, motif: 'ruled', accent: 'ink', source: { kind: 'almanac', page: 38 } },
+  { id: 'natural', name: itemName('paint', 'natural'), blurb: itemLine('paint', 'natural'), hex: '', price: 0, motif: 'none', accent: 'cream', source: { kind: 'free' } },
+  { id: 'pine', name: itemName('paint', 'pine'), blurb: itemLine('paint', 'pine'), hex: '#3C6A34', price: 80, motif: 'pinstripe', accent: 'cream', source: SHOP },
+  { id: 'glacier', name: itemName('paint', 'glacier'), blurb: itemLine('paint', 'glacier'), hex: '#6F8FB2', price: 110, motif: 'pinstripe', accent: 'ink', source: SHOP },
+  { id: 'midnight', name: itemName('paint', 'midnight'), blurb: itemLine('paint', 'midnight'), hex: '#2E2220', price: 150, motif: 'stars', accent: 'cream', source: SHOP },
+  { id: 'plum', name: itemName('paint', 'plum'), blurb: itemLine('paint', 'plum'), hex: '#56296A', price: 200, motif: 'twotone', accent: 'cream', source: SHOP },
+  { id: 'cocoa', name: itemName('paint', 'cocoa'), blurb: itemLine('paint', 'cocoa'), hex: '#8A5534', price: 250, motif: 'scroll', accent: 'ink', source: SHOP },
+  { id: 'snow', name: itemName('paint', 'snow'), blurb: itemLine('paint', 'snow'), hex: '#EEF0F6', price: 310, motif: 'twotone', accent: 'ink', source: SHOP },
+  { id: 'ash', name: itemName('paint', 'ash'), blurb: itemLine('paint', 'ash'), hex: '#57525C', price: 380, motif: 'hex', accent: 'cream', source: SHOP },
+  { id: 'almanacdusk', name: itemName('paint', 'almanacdusk'), blurb: itemLine('paint', 'almanacdusk'), hex: '#B3A46A', price: 0, motif: 'ruled', accent: 'ink', source: { kind: 'almanac', page: 38 } },
 ];
 
 /** The months' chapter paints of round 8, kept for a save that holds one (never sold, never found again). */
