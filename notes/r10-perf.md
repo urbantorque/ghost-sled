@@ -519,3 +519,118 @@ figure and "meets" or "short" into `bars.md`. A whole sitting is about 1 h 40 mi
 | The same at 60, 144 and 165 Hz | virtual clock, two mountains | the sim identical at equal ticks; the camera within a tick | met for the sim; see section 5 for the look |
 | Memory doesn't grow over 20 runs | memory, 20 runs, three switches | heap after GC 29.2 to 38.6 MB (peak 40.1); geometries 120 to 194 | short (geometries) |
 | Run 20 no slower than run 1 | memory | p50 16.7 and p95 17.0 on both | met |
+
+## 8. Section 1 "Performance", line by line
+
+- **"The lag is hitches, not frame rate."** Right at 1x on both forms: a whole first run has a median of 16.7 ms and a
+  p95 of 16.8 to 16.9 (desk and phone config). Wrong for a cheap device: at Low 6x the frame rate itself is the
+  problem (17 to 27 fps; section 2).
+- **"A 40-second first ride runs at a 60 fps median, but on a desk the worst frame took 900 ms, with 2 frames over
+  100 ms. On a phone-sized window the worst took 1,250 ms, with 3 over 100 ms and 25 over 33 ms."** The same order:
+  on a whole first run the desk's worst is 1,100 ms with 7 over 100 (all in the first 27 s), the phone config's 767
+  with 6 over 100. The review's sample differs in three ways that matter: the live site (the CrazyGames SDK's fetch
+  and its 2.5 s timeout run in that window), no steering (the rider meets whatever is in the line), and a 40 s window,
+  which catches the run's first second and the auto tier's step up (10 to 21 s in) but not the step down.
+- **"Likely causes: shaders compiling on first use (68 to 78 programs a mountain)"**: right that shader compile is
+  the top cause, wrong about where. On the five the big compiles are **the auto tier's mid-run rebuild** (a whole
+  scene compiled at once, twice a first ride), not first sight; first use costs 50 to 150 ms a time. And it missed the
+  worst: **the new mountains' terrain shader** (one program 5.6 to 6.1 s on Gablefall and the Old Run). Count: 94
+  programs a first ride on Pinecrest without the tier's steps, 130 with them, 102 alive at the end.
+- **"textures uploading on first sight"**: wrong. Uploads in a whole first run are 98 to 112 ms in all, almost all the
+  far shadow table's 23x1 updates; no long frame had more than 3 ms of uploads.
+- **"music and set-piece assets arriving mid-run"**: wrong. The music pack (5.4 MB) arrives as the run starts and
+  decodes off the main thread (0.1 ms of main-thread time a decode); set pieces are built in code. The sound's cost is
+  **the engine built on the first click** (477 ms at 1x), which it missed.
+- **"garbage collection"**: wrong. Never more than 20 ms of a long frame; 1 ms a second at Low 6x.
+- **"The main bundle is 3.09 MB of JavaScript, plus a 231 KB worker, a 227 KB three.js core and 127 KB of CSS, all
+  parsed before the title."** Nearly: the main chunk is 3.16 MB (3.09 MiB); with three.core and seven smaller
+  modulepreloads (course 93 KB, the shop's data 15 KB and five under 7 KB) **3.52 MB is fetched before the title**;
+  the worker is fetched as the title appears, and fetched again as the first run starts (a second worker, the Cup's);
+  CSS 130 KB.
+- **"On a 4 GB Chromebook, parsing that much takes seconds."** Plausible: the main chunk's evaluation is about 410 ms
+  of the first frame at 1x, and at 4x the first frame lands at about 2.1 s. But the larger loss on a slow device is
+  **after the click**: at 4x a click on Ride takes about 1.9 s (desk) to 3.2 s (phone config) to start the run, so Ride
+  works at 3.7 and 5.4 s.
+- **"Low is slow on a slow CPU: 17 to 23 fps medians at 6x."** Right in kind, slower here: on this build and machine the medians are **20 to 30 fps** (the median frame is two or three vsyncs: 33.3 ms on Frostfang, the Old Run, Gullhaven and Gablefall, 50 ms on Pinecrest, Ember, Sakura and Lanternfall), the 95th percentile 83 to 133 ms, and 37 to 77 frames over 100 ms in 40 s. The main thread is saturated (989 ms busy a second).
+- **"Draw calls 90 to 110 a frame on High, 42 to 52 on Low."** Right for Low: **42 to 50 GL draw calls a frame** (median, every pass) on the eight. Medium on Pinecrest 95 (desk) and 94 (phone config). High: section 7.
+- **"Gullhaven draws 10 to 24% more than Pinecrest on Low"**: it costs more than that on the CPU: three's draw on
+  Gullhaven is 18.3 ms a frame at 6x against Pinecrest's 13.9 (+31%), and the whole callback 39.1 against 32.7.
+- **"The Old Run on Ultra 57 to 59 fps; one High pass on Pinecrest at 47."** SIXTYLINE
+- **"Size is fine: the first download is 11.72 MB"**: not re-measured as a whole; the parts this lane saw on a cold
+  start are 3.52 MB of script and 130 KB of CSS before the title, the title's first music section (a 189 KiB slice of
+  its pack, decoded) and the first run's music pack (5.4 MB) as it starts. Size is fine; the time it takes to make use of it is not.
+- **"Never measured: 144 and 165 Hz, memory over a long session"**: measured here (sections 5 and 6).
+
+**What it missed**: the auto tier changing tier during the first ride on this machine every time, each change a
+whole-scene recompile, and on the new mountains a multi-second one; the audio engine built on the first click (on
+the title's mountain chip as often as on Ride); Gablefall's and the Old Run's 6 to 18 s title freeze on a switch;
+two bot workers riding pools through a first ride; WebGL warnings after a tier change on the title; and that on Low
+the page's own style and layout is the second largest cost.
+
+## 9. Changes to section 2's perf targets I would argue for
+
+- **"The first script is lighter: 1.5 MB or less before the title."** Not reachable with the title as designed (three.js,
+  the shaders and the world it draws are about 2.4 MB on its first frame; section 3). Either make it **2.5 MB
+  minified, 0.85 MB gzipped, before the title**, or keep 1.5 MB and design a title that paints in two stages. Keep
+  **"Ride works within 2 s of the page loading at 4x"**, and add **"a click on Ride starts the run within 0.25 s at 1x
+  and 1 s at 4x"**: today the click alone takes 0.6 to 1.4 s at 1x and 1.6 to 4.4 s at 4x, and no byte cut fixes it.
+- **"Switching mountains doesn't hitch: no frame over 100 ms once the new mountain's run starts."** It misses the worst
+  hitch in the game, which is on the title, before the run: Gablefall's and the Old Run's 6 to 18 s freezes would pass
+  it if they finished before Ride. Add: **"from the chip to the new title, no frame over 250 ms (the veil may carry a
+  short wait, not a freeze), and the new mountain's run starts on the same tier the title was on"**.
+- **"No hitches"**: keep the figures; add that **the tier never changes during a run** (P3 says it; the bar should
+  test it: a three-minute run at the picked tier counts every tier change as a fail).
+- **"Low at 6x: a 30 fps median and a 95th percentile frame of 45 ms or less."** Under vsync a frame is 16.7, 33.3 or
+  50 ms, so "p95 45 ms or less" is "95% of frames within two vsyncs", the same as a steady 30 floor, and far from today
+  (p95 83 to 133 ms). From the profile, getting Low from a 50 ms to a 33 ms median at 6x needs about 17 ms a frame out
+  of three's draw (11 to 18), the page's lifecycle (6 to 12), the audio timer (2.5) and the ghosts and labels (3 to 4);
+  that is P3's whole list. I would keep the 30 fps median and make the tail **p95 50 ms or less** (three vsyncs) for
+  this round, with 45 as the stretch.
+- **"Steady over time: memory doesn't grow over 20 runs."** Make it testable: **geometries back to their first lap's
+  count on each mountain (today they grow 2 to 6 a run and never come back), and the heap after a forced GC within
+  5 MB of run 2's** (today +6.7 MB from run 2 to run 20).
+- **"The same at 60, 144 and 165 Hz."** Add the look at speed: **the lens's speed blur the same length at 144 Hz as at
+  60** (today 0.42 of it), and the two eases that step a frame (the weather's gust, the trail's ribbons).
+
+## What the main lane must decide
+
+1. **The auto tier.** It changed tier in or just before every first ride on this machine, each a whole-scene
+   recompile, and in all five rides that stepped up to High (the shadow map going 1024 to 2048) it stepped back down 5 to
+   36 s later. Choose: never step mid-run (only on the title, behind a
+   veil, or between runs), and on an integrated GPU never step up to High by itself (start at the guess, step down
+   only). P3 can then add the resolution scaler to hold frame time inside the tier.
+2. **Gablefall's and the Old Run's terrain shaders** (`makeSnowMaterial` with `STREET`, `TRACK`): 5.6 to 6.1 s each to
+   compile on ANGLE's D3D11. Simplify the branches until they compile in under 0.3 s (the lever with no risk to the
+   frame), or start compiling them with `compileAsync` as soon as the title is up for whichever mountain is open (they
+   still cost the GPU process 6 s each). Either way the look needs its blind pair.
+3. **P2's bar**: 2.5 MB or a two-stage title.
+4. **The switch bar**: extend it to the title (above).
+5. **The sound engine's build** (`AudioEngine.create`, 477 ms at 1x on the first click): build it on idle after the
+   title's first frame and only resume the context on the click. This is P1's quickest win (a 0.8 s frame becomes a
+   0.3 s one on every first ride).
+6. **The two bot workers through the first ride** (the Daily's from the title, the Cup's from the run's start): defer
+   the Cup's to the first results, or run both in one worker. They take cores a 4-core device needs.
+7. **The WebGL warnings after a tier change** (`glGetProgramiv: Program object expected`, 12 a time): a console that
+   is not clean. Find which async compile polls a deleted program.
+
+## The release from this branch
+
+Nothing a player gets has changed: `git diff d8af4e0 --stat -- src tests vite.config.ts index.html public` is empty.
+The branch adds only notes, scripts under `scripts/playtest/` and one playwright config, none of which ships. A release
+built from `r10-perf` is round-10's at d8af4e0 byte for byte. `npx tsc --noEmit -p .` is clean; I touched nothing
+under `src/` or `tests/`, so the full suite was not needed.
+
+## Still short (what this lane did not settle)
+
+- **Frame rates are indicative**: one run each on a shared laptop (on mains at the start). The bars' figures that count
+  come from the main lane's quiet sitting with `r10-smooth.sh`.
+- **Why the TRACK and STREET programs are so slow to compile** on D3D11: the branches are named, the instruction that
+  costs is not. Compile each variant alone in a page (with and without each block) and time `getProgramInfoLog`.
+- **The returning title's second frame** (300 ms on a mid-50 save; 33 ms on a first visit) is one task with only
+  15 ms of script in it; the trace's categories here did not name the rest. A trace with `toplevel` and
+  `disabled-by-default-devtools.timeline.frame` on that frame would.
+- **The leaking geometries** are counted, not named (section 6).
+- **The WebGL warnings after a tier change** were seen with the ledger in the page; the ledger only forwards calls, but
+  the check without it was not made.
+- **144 and 165 Hz on the real clock**: the `hzreal` mode and its config are in; see section 5 for what it measured.
+- **No real low-end device or CrazyGames' iframe** was used; 4x and 6x CPU throttles stand in for them.
