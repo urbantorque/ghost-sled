@@ -192,8 +192,7 @@ Written as I go; other lanes may read it at any time. The bars before and after 
 
 - **`src/game/app.ts`**: the quality import (`ResolutionScaler`, `deviceClimbCeiling` for `deviceCeiling`); the `scaler`
   field after `tiers`; the TierController made with `deviceClimbCeiling(guess)`; `tiers.onChange` (the apply under
-  `ui.titleVeil` on the title, `scaler.reset`) and `scaler.onChange`; the UI handlers' `whenWorldReady`; `start()`:
-  `world.precompileSnow` once the world's own compile is done; `frame()`: `tiers.inRun` set each frame, the tier and
+  `ui.titleVeil` on the title, `scaler.reset`) and `scaler.onChange`; the UI handlers' `whenWorldReady`; `frame()`: `tiers.inRun` set each frame, the tier and
   the scaler fed only while the world is not compiling; `ride()` and `runAgain()`: each waits for a compile behind the
   veil first (two lines at the top of each, after the phase guard).
 - **`src/ui/contract.ts`**: `whenWorldReady?()` in UIHandlers. **`src/ui/ui.ts`**: `titleVeil()` after `titleCut()`.
@@ -202,11 +201,11 @@ Written as I go; other lanes may read it at any time. The bars before and after 
   import (more names); `materials` and `postfx/after` imports; `passesReady` import; module scope: `SHADOW_SIDE`, the
   frame's pooled vectors; fields after `journeyAt` (`warms`, `warmDone`, `loads`); the constructor (the canvas hidden
   at 0, `terrain.setSnowLow`, `warm()` for `prewarm()`); `prewarm()` removed, and after it `warming`, `whenWarm`,
-  `precompileSnow`, `warm`, `compileAfter`, `depthStandIns` (new); `setRenderScale` and `renderScale` before
+  `warm`, `compileAfter`, `depthStandIns` (new); `setRenderScale` and `renderScale` before
   `setQuality`; `setQuality` (`renderScale` reset, `setSnowLow`, `warm()`); `setCourse` (`warm()` at its end);
   `syncOldRun`, `syncGullhaven`, `syncGablefall` (their imports through `loading()`, new after `syncOldRun`);
   `drawPlace` and `sledPortrait` (a line each); `frame()` (the terrain's budget, the vectors, the early return while
-  compiling, `holdUnready` and its restore); `feedBodies` through `toAfter()` (new); `holdUnready`, `markReady`,
+  compiling, `holdUnready` and its restore); `feedBodies` through `toAfter()` (new); `holdUnready`, `firstUses`, `markReady`,
   `showCanvas` (new).
 
 ## 7. The bars, base against this lane (release builds side by side)
