@@ -235,6 +235,25 @@ main lane's. Files: `shots/r10/smooth/sit1/{base,mine}/`, and `sit2/` for the la
 | | Gullhaven | 7, the title frozen 3,500 ms | 20 (the loaded run) |
 | | Sakura | 4, the longest 450 ms | 7, the longest 400 ms |
 
+**Twenty runs' memory** (this lane's release at 38df224, `sit2/mine/memory.json`; r10-smooth.js memory mode: the mid-50
+save, Pinecrest, a switch every seven runs; the base's from the perf lane's milestone 0 on the same machine):
+
+| | base (perf lane) | this lane |
+|---|---|---|
+| geometries, run 1 to run 20 | 120 to 194 | 115 to 133 |
+| on the Daily, runs 2 to 7 | 124 to 130 | 109 to 119 |
+| on Gablefall, runs 8 to 12 | 162 to 172 | 127 to 135 (the last three level) |
+| on Ember, runs 15 to 19 | 175 to 199 | 131 to 141 |
+| back on the Daily at run 20 | 194 (where run 7 had 130) | 133 (run 14 had 127) |
+| JS heap after a forced GC | 29.2 to 38.6 MB (peak 40.1) | 29.4 to 39.4 MB (peak 39.8) |
+| DOM nodes, listeners, programs, textures | steady | steady (738 to 781, 112 to 120, 99 to 115, 22 to 25) |
+| run 20 against run 1 (p50, p95) | 16.7 and 17.0 on both | 16.7 on both; p95 33.3 at run 1, 16.8 at run 20 |
+
+The growth is a third of what it was and levels within a mountain; what is left climbs about 1 to 2 a run on the
+Daily and Ember (the forest's first variant views and the set pieces kept round the rider, both freed later, and the
+ghosts' cached bodies). The heap's growth is not the geometries' (the same with and without the fix): the courses, the
+pools and the caches a session fills. The memory run's console carried the WebGL warnings (still short).
+
 ## Still short
 
 - **The snow's compile is still long.** No one construct owns it (section 1b); Low's program is 2.5 times quicker to
@@ -263,25 +282,6 @@ main lane's. Files: `shots/r10/smooth/sit1/{base,mine}/`, and `sit2/` for the la
 - Whether to take the per-mountain snow program next (section 1b), with its audit.
 - Whether the title should show the cold first visit's wait (a line, or the veil over the title's scene) rather than
   the empty canvas fading in when the compile is done.
-
-**Twenty runs' memory** (this lane's release at 38df224, `sit2/mine/memory.json`; r10-smooth.js memory mode: the mid-50
-save, Pinecrest, a switch every seven runs; the base's from the perf lane's milestone 0 on the same machine):
-
-| | base (perf lane) | this lane |
-|---|---|---|
-| geometries, run 1 to run 20 | 120 to 194 | 115 to 133 |
-| on the Daily, runs 2 to 7 | 124 to 130 | 109 to 119 |
-| on Gablefall, runs 8 to 12 | 162 to 172 | 127 to 135 (the last three level) |
-| on Ember, runs 15 to 19 | 175 to 199 | 131 to 141 |
-| back on the Daily at run 20 | 194 (where run 7 had 130) | 133 (run 14 had 127) |
-| JS heap after a forced GC | 29.2 to 38.6 MB (peak 40.1) | 29.4 to 39.4 MB (peak 39.8) |
-| DOM nodes, listeners, programs, textures | steady | steady (738 to 781, 112 to 120, 99 to 115, 22 to 25) |
-| run 20 against run 1 (p50, p95) | 16.7 and 17.0 on both | 16.7 on both; p95 33.3 at run 1, 16.8 at run 20 |
-
-The growth is a third of what it was and levels within a mountain; what is left climbs about 1 to 2 a run on the
-Daily and Ember (the forest's first variant views and the set pieces kept round the rider, both freed later, and the
-ghosts' cached bodies). The heap's growth is not the geometries' (the same with and without the fix): the courses, the
-pools and the caches a session fills. The memory run's console carried the WebGL warnings (still short).
 
 ## 8. The look
 
