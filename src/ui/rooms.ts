@@ -60,9 +60,11 @@ const MEDAL = ['', tr('rooms.medal.1'), tr('rooms.medal.2'), tr('rooms.medal.3')
  *  family critic found the disc ending one line and "Silver this week." starting the next). The words after it come
  *  from the deck's entry, cut where the medal goes. */
 const medalLine = (medal: number, entry: string): HTMLElement => {
-  const at = entry.indexOf(MEDAL[medal]);
-  const rest = at >= 0 ? entry.slice(at + MEDAL[medal].length) : ` ${entry}`;
-  return h('span', '', at > 0 ? entry.slice(0, at) : null, h('span', 'gs9-nw', medalDisc(medal), `${NBSP}${MEDAL[medal]}`), rest);
+  // (The medal's word as the entry has it: "Silver this week" opens a line, "You won silver" sits in one.)
+  const word = entry.includes(MEDAL[medal]) ? MEDAL[medal] : MEDAL[medal].toLowerCase();
+  const at = entry.indexOf(word);
+  const rest = at >= 0 ? entry.slice(at + word.length) : ` ${entry}`;
+  return h('span', '', at > 0 ? entry.slice(0, at) : null, h('span', 'gs9-nw', medalDisc(medal), `${NBSP}${word}`), rest);
 };
 
 export function openRoom(door: TitleDoor, m: TitleModel, o: RoomOpts): Room {
@@ -176,7 +178,7 @@ function eventsRoom(f: Fill): void {
   }
   // Today's Daily.
   const dm = m.daily;
-  const dailyLine = dm.medal ? medalLine(dm.medal, dm.time && dm.time > 0 ? tr('rooms.daily.medalBest', { medal: MEDAL[dm.medal], time: clock(dm.time) }) : tr('rooms.daily.medal', { medal: MEDAL[dm.medal] })) : tr('rooms.daily.line');
+  const dailyLine = dm.medal ? medalLine(dm.medal, dm.time && dm.time > 0 ? tr('rooms.daily.medalBest', { medal: MEDAL[dm.medal].toLowerCase(), time: clock(dm.time) }) : tr('rooms.daily.medal', { medal: MEDAL[dm.medal].toLowerCase() })) : tr('rooms.daily.line');
   body.append(block(tr('rooms.daily.head'), dailyLine, choose(f, 'daily')));
   // Today's goals and the extra one (the word list's contracts and form contract), from run 3 with the Daily.
   if (sp && sp.contracts.length > 0 && r.contracts) {
@@ -193,7 +195,7 @@ function eventsRoom(f: Fill): void {
   if (cup) {
     body.append(sep());
     const mood = cup.event ? tr('rooms.cup.moodEvent', { mood: cup.mood, event: aOr(cup.event) }) : tr('rooms.cup.mood', { mood: cup.mood });
-    const line = h('span', '', mood, cup.medal ? h('span', '', ' ', medalLine(cup.medal, cup.best > 0 ? tr('rooms.cup.medalBest', { medal: MEDAL[cup.medal], time: clock(cup.best) }) : tr('rooms.cup.medal', { medal: MEDAL[cup.medal] }))) : null);
+    const line = h('span', '', mood, cup.medal ? h('span', '', ' ', medalLine(cup.medal, cup.best > 0 ? tr('rooms.cup.medalBest', { medal: MEDAL[cup.medal].toLowerCase(), time: clock(cup.best) }) : tr('rooms.cup.medal', { medal: MEDAL[cup.medal].toLowerCase() }))) : null);
     const lg = r.league ? (sp?.league ?? null) : null;
     let league: HTMLElement;
     if (lg && lg.place) {

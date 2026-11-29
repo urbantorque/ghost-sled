@@ -37,7 +37,7 @@ export const BOOKS = {
   // ---- level rewards (the Almanac): this month first, then every level in sections of ten
   'books.almanac.title': 'Level Rewards',
   'books.month.head': 'This Month: ',
-  'books.month.line': '{line}. You have {page} of its {of} rewards. {xp} XP to the next.',
+  'books.month.line': '{line}. You have {page} of its {of} rewards. {xp} XP to its next one.',
   'books.month.done': '{line}. You have all {of} of its rewards.',
   'books.month.set': 'This month’s set',
   'books.month.aria': 'This month: {name}',
