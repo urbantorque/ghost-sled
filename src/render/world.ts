@@ -1889,6 +1889,7 @@ export class World {
     if (this.warms > 0) return;
     // (Round 10: and what came in since with a program not compiled yet sits this frame out: holdUnready.)
     const held = this.holdUnready();
+    this.firstUses();
     this.lakeMirror.everywhere = this.post.enabled && this.quality.passes.mirror !== 'sky' && this.post.pipe.switches.mirror;
     this.lakeMirror.update(this.renderer, this.sky.root, this.course, s.z, v.time);
     if (this.cineHold) Object.assign(cine, this.cineHold);
@@ -1927,9 +1928,9 @@ export class World {
       let wait = false;
       for (const mat of Array.isArray(m) ? m : [m]) {
         if (known.get(mat) === mat.version) continue;
-        const p = r.properties.get(mat) as { currentProgram?: { isReady(): boolean }; __version?: number };
-        // (Drawn already at this version, and ready: three's own record.)
-        if (p.currentProgram && p.__version === mat.version && p.currentProgram.isReady()) {
+        const p = r.properties.get(mat) as { currentProgram?: { program?: WebGLProgram; isReady(): boolean }; __version?: number };
+        // (Drawn already at this version, and ready: three's own record. A freed program is never asked.)
+        if (p.currentProgram?.program && p.__version === mat.version && p.currentProgram.isReady()) {
           known.set(mat, mat.version);
           continue;
         }
@@ -1955,15 +1956,44 @@ export class World {
     return out;
   }
 
+  /** Round 10: programs compiled and not yet used once (firstUses). */
+  private unused: Array<{ program: WebGLProgram | undefined; isReady(): boolean; getUniforms(): unknown; getAttributes(): unknown }> = [];
+  private readonly used = new WeakSet<object>();
+
+  /**
+   * Round 10 (the smooth lane): a few compiled programs a frame given the first use three makes of each (its logs read,
+   * its uniforms and attributes listed: hundreds of asks of the driver for the big ones), so the frame that first draws
+   * with one does not: a run's first frames spent 40 to 80 ms on them for what the title compiled and never drew (the
+   * landing ring, the run's own parts).
+   */
+  private firstUses(): void {
+    let n = 0;
+    while (this.unused.length && n < 3) {
+      const p = this.unused.pop()!;
+      // (A program freed since, with the material that made it, is never asked again: asked, the driver warns.)
+      if (this.used.has(p) || p.program === undefined) continue;
+      if (!p.isReady()) {
+        this.unused.unshift(p);
+        break;
+      }
+      this.used.add(p);
+      p.getUniforms();
+      p.getAttributes();
+      n++;
+    }
+  }
+
   /** Round 10: every material the scene draws, as compiled at its version now (after a warm: holdUnready). */
   private markReady(): void {
     const r = this.renderer;
+    // (And every program not used yet, for firstUses to take a few a frame.)
+    for (const p of r.info.programs ?? []) if (!this.used.has(p)) this.unused.push(p as unknown as World['unused'][number]);
     this.scene.traverse((o) => {
       const m = (o as Mesh).material as Material | Material[] | undefined;
       if (!m) return;
       for (const mat of Array.isArray(m) ? m : [m]) {
-        const p = r.properties.get(mat) as { currentProgram?: { isReady(): boolean } };
-        if (p.currentProgram?.isReady()) this.readyAt.set(mat, mat.version);
+        const p = r.properties.get(mat) as { currentProgram?: { program?: WebGLProgram; isReady(): boolean } };
+        if (p.currentProgram?.program && p.currentProgram.isReady()) this.readyAt.set(mat, mat.version);
       }
     });
   }
