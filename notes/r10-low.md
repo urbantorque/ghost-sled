@@ -256,3 +256,10 @@ exactly (65ade73).
 - **Saving** (A/B in one page, the old base): the dome and ranges alone 7.37 to 5.84 ms on Gullhaven (**-21%**); with
   the sea, 18% on Pinecrest, 29% on Gullhaven, 9% on Gablefall. On the merged base, all four late draws together on all
   eight: below.
+
+## 10. The suite
+
+- `npx vitest run --maxWorkers=3` in the heavy slot: at 4d3a280 (the sea and valley cuts, before the merge) 129 files,
+  2,274 passed, 4 expected failures (`shots/r10/low/vitest1.txt`); at f0e3f8b (round-10 merged, the sea, flanks and
+  sky cuts) 129 files, 2,274 passed, 4 expected failures (`vitest2.txt`). `npx tsc --noEmit -p .` clean at each code
+  commit.
