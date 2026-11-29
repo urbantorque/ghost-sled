@@ -2,7 +2,8 @@
 # Round 10, the low lane: a list of probes, each in a fresh headless browser taken through the one browser slot and
 # given back after every HOLD of them (other lanes go between). Every probe's origins are warmed first with its own tier and
 # mountain (warm.js). A jobs file holds one probe a line, `name|tool|config`:
-#   tool    lowprof (low/lowprof.js), frametrace (frametrace.js), smooth (r10-smooth.js), stills (low/stills-at.js)
+#   tool    lowprof (low/lowprof.js), frametrace (frametrace.js), smooth (r10-smooth.js), stills (low/stills-at.js),
+#           progs (low/progs.js)
 #   config  the tool's config as a JS object literal (its `base` the build's origin)
 #   bash scripts/playtest/low/run.sh <out-dir> <jobs-file> [warm-origins (space separated)]
 # Lines starting with # are skipped. Raw JSON lands in <out-dir>/<name>.json.
@@ -49,6 +50,7 @@ while IFS='|' read -r name tool cfg; do
     frametrace) file="$ROOT/scripts/playtest/frametrace.js"; var=__ftCfg ;;
     smooth) file="$ROOT/scripts/playtest/r10-smooth.js"; var=__smCfg ;;
     stills) file="$HERE/stills-at.js"; var=__stillsCfg ;;
+    progs) file="$HERE/progs.js"; var=__pgCfg ;;
     *) echo "unknown tool $tool"; continue ;;
   esac
   # The warm's query: the probe's tier and mountain, read from its config.
