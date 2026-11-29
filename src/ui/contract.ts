@@ -415,6 +415,9 @@ export interface ResultsModel {
   trial?: { medal: number; line: string; figure: string | null; unit: string; word: string | null; fact: string | null } | null;
   /** Round 8: the spine's part of the results (the bar, what opened, the one button). */
   spine?: ResultsSpine | null;
+  /** Round 10 (D1): the save's runs once this one has settled (1 on a first finish). The results name a system only
+   *  once the player has reached it; absent reads as a player who has met them all. */
+  runs?: number;
 }
 
 /** Your place on this mountain's ladder as the run left it, and what the run earned on it. */
@@ -569,6 +572,14 @@ export type StyleTone = 'normal' | 'big' | 'perfect' | 'lost' | 'best';
 export type ToastTone = 'ghost' | 'mission' | 'gift' | 'warn' | 'info' | 'grudge' | 'finale' | 'unlock';
 export type HintKind = 'steer' | 'crouch' | 'drift' | 'pop' | 'stomp' | 'draft' | 'spin' | 'flip' | 'boostPop' | 'dash' | 'flipSpin';
 
+/** Round 10 (D1): the lesson layer's state beside the lesson (ui/hint.ts): a run is being ridden, and the touch zones
+ *  the player has used (drag: steered; hold: held the button). A ring wears its word until its zone is used. */
+export interface LessonState {
+  riding: boolean;
+  drag: boolean;
+  hold: boolean;
+}
+
 export interface GameUI {
   showTitle(m: TitleModel): void;
   hideTitle(): void;
@@ -599,7 +610,10 @@ export interface GameUI {
    * Onboarding hint. `learned` is true once the player has steered and drifted: the touch zone
    * outlines then fade out for good and only the labels remain.
    */
-  hint(kind: HintKind | null, mode: InputMode, learned?: boolean): void;
+  hint(kind: HintKind | null, mode: InputMode, learned?: boolean, done?: HintKind | null): void;
+  /** Round 10 (D1): the lesson layer's state (LessonState). `hint`'s `done` is the lesson that just went because the
+   *  player did it: its check flashes as it goes. Optional. */
+  lessonState?(s: LessonState): void;
   showResults(m: ResultsModel): void;
   /** Round 8: the Almanac and the Spirit Album (the screens lane builds them; optional until it does). */
   showAlmanac?(m: AlmanacModel): void;

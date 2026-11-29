@@ -7,6 +7,7 @@ import type {
   GameUI,
   GhostKind,
   HintKind,
+  LessonState,
   HudModel,
   LanternTownView,
   MissionView,
@@ -386,6 +387,7 @@ export class UI implements GameUI {
     this.didDrift = false;
     this.didDraft = false;
     this.hints.set(null, this.inputMode, this.learned);
+    this.hints.ride(false);
   }
 
   updateHud(m: HudModel): void {
@@ -450,13 +452,18 @@ export class UI implements GameUI {
     if (event === ChaosEvent.Avalanche) this.hud.expectChase();
   }
 
-  hint(kind: HintKind | null, mode: InputMode, learned?: boolean): void {
+  hint(kind: HintKind | null, mode: InputMode, learned?: boolean, done?: HintKind | null): void {
     this.setMode(mode);
     if (learned !== undefined) this.learned = learned;
     this.hintKind = kind;
     const up = kind !== null && !this.performed(kind);
     this.hintUp = up;
-    this.hints.set(up ? kind : null, mode, this.learned);
+    this.hints.set(up ? kind : null, mode, this.learned, done);
+  }
+
+  /** Round 10 (D1): the lesson layer's state (a run ridden, the touch zones used). */
+  lessonState(s: LessonState): void {
+    this.hints.setState(s);
   }
 
   showResults(m: ResultsModel): void {

@@ -71,7 +71,8 @@ describe('the detectors', () => {
     const s = strings();
     const has = (t: string): boolean => s.some((x) => x.text === t);
     // A copy file's record keyed by ids, a template, a string built with `+`, a numeral added to a line, an aria label.
-    expect(has('Dash: spend a lantern, or keep it as a ward')).toBe(true);
+    // (Round 10: the lessons' record is the hint deck's now; "Dash: spend a lantern, or keep it as a ward" is gone.)
+    expect(has('Release to jump')).toBe(true);
     // (Round 10: the missions' words moved into the deck, so a template with a figure and a string built with + are
     // found by their kind; the deck's own entries are words.)
     expect(s.some((x) => x.kind === 'template' && x.figures)).toBe(true);
@@ -105,7 +106,8 @@ describe('the plain bars on the source (fail today)', () => {
     expect(l).toEqual([]);
   });
 
-  it.fails('short lines: buttons 3 words or fewer', () => {
+  // (Round 10: met at the first lane's merge, every lane's words together.)
+  it('short lines: buttons 3 words or fewer', () => {
     const l = buttonsLongInSource(strings());
     console.log(`  ${l.length} button labels over 3 words in the source (${l.map((x) => `"${x.text}"`).join(', ')}); the title's and the results' primaries are built from parts, read in r10-plain.ts`);
     expect(l).toEqual([]);

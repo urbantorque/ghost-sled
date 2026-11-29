@@ -244,6 +244,8 @@ async (page) => {
         gr: s ? !!s.grounded : null,
         hint: gs && gs.hints ? gs.hints.shown : null,
         mode: gs && gs.input ? gs.input.mode : null,
+        // (Round 10: the save's lesson counts, so the teaching bar reads when steer, crouch and the jump were done.)
+        lc: gs && gs.save && gs.save.data.hints ? { steer: gs.save.data.hints.steer || 0, crouch: gs.save.data.hints.crouch || 0, pop: gs.save.data.hints.pop || 0 } : null,
         u: units,
       });
     }, 200);
@@ -316,17 +318,26 @@ async (page) => {
     }
   };
   // The pinned rider (r10-review.js): on the safe line at 30 m/s, never wrecking; `to` carries it to the finish.
+  // (Round 10, the first lane: `softPin` holds the rider on the safe line and its speed up, but leaves its height to the
+  // sim, so it rides the snow, holds a crouch and jumps off a lip as a player does; the default pin sets the sled's
+  // vertical speed to nothing every frame, which the game reads as leaving the snow on a downhill.)
   const pin = (to) =>
-    page.evaluate((to) => {
+    page.evaluate(([to, soft]) => {
       window.__pinOn = true;
+      window.__pinSoft = soft;
       if (!window.__pinLoop) {
         window.__pinLoop = true;
         const loop = () => {
           const rr = window.__gs && window.__gs.run;
           if (rr && !rr.sim.s.crashed && window.__pinOn && window.__gs.phase === 'run') {
             const q = rr.sim.s, cc = rr.sim.course;
-            q.x = cc.safeX(q.z); q.y = cc.ground(q.x, q.z);
-            q.vx = ((cc.safeX(q.z + 1) - cc.safeX(q.z - 1)) * 30) / 2; q.vz = 30; q.vy = 0; q.speed = 30; q.grounded = true;
+            if (window.__pinSoft) {
+              q.x = cc.safeX(q.z);
+              q.vx = ((cc.safeX(q.z + 1) - cc.safeX(q.z - 1)) * 30) / 2; q.vz = 30; q.speed = Math.max(q.speed, 22);
+            } else {
+              q.x = cc.safeX(q.z); q.y = cc.ground(q.x, q.z);
+              q.vx = ((cc.safeX(q.z + 1) - cc.safeX(q.z - 1)) * 30) / 2; q.vz = 30; q.vy = 0; q.speed = 30; q.grounded = true;
+            }
             q.heading = Math.atan2(q.vx, q.vz); q.velHeading = q.heading; q.invuln = 10;
           }
           requestAnimationFrame(loop);
@@ -337,13 +348,38 @@ async (page) => {
         const r = window.__gs.run;
         if (r) r.sim.s.z = Math.max(r.sim.s.z, (r.sim.course.finishZ ?? r.sim.course.length ?? 4470) - 90);
       }
-    }, to);
+    }, [to, !!c.softPin]);
   const unpin = () => page.evaluate(() => { window.__pinOn = false; });
   const samplerOn = (on) => page.evaluate((on) => { if (window.__p10s) { window.__p10s.on = on; if (on) { window.__p10s.t0 = performance.now(); window.__p10s.rows = []; } } }, on);
   const rows = () => page.evaluate(() => (window.__p10s ? window.__p10s.rows : []));
+  // (Round 10, the first lane: "Hold to crouch" is answered by holding the button and keeping it held, "Release to jump"
+  // by letting go: a touch held by its own id, or Space kept down.)
+  let held = false;
+  const holdDown = async () => {
+    if (held) return;
+    held = true;
+    if (c.touch) {
+      if (!cdp) cdp = await page.context().newCDPSession(page);
+      await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: vp.width * 0.8, y: vp.height * 0.72, id: 7 }] });
+    } else await page.keyboard.down('Space');
+  };
+  const holdUp = async () => {
+    if (!held) return;
+    held = false;
+    if (c.touch) await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    else await page.keyboard.up('Space');
+  };
   // The responder: a moment after a lesson shows, does what it asks with this size's input.
   const respond = async (kind) => {
     const w = vp.width, hgt = vp.height;
+    if (kind === 'crouch') {
+      await holdDown();
+      return 'crouch';
+    }
+    if (kind === 'pop' && held) {
+      await holdUp();
+      return 'release';
+    }
     if (kind === 'steer' || kind === 'spin') {
       if (c.touch) await touchAt(w * 0.3, hgt * 0.72, 500, w * 0.12);
       else {
@@ -393,13 +429,15 @@ async (page) => {
         hintSince = Date.now();
         if (st.hint) out.hintsSeen.push([Math.round((Date.now() - t0) / 100) / 10, st.hint]);
       }
-      if (responder && st.hint && !answered.has(st.hint + ':' + out.hintsSeen.length) && Date.now() - hintSince > 1000) {
+      // (Round 10: the jump's lesson stands a second before its lip, so it is answered in half a second.)
+      if (responder && st.hint && !answered.has(st.hint + ':' + out.hintsSeen.length) && Date.now() - hintSince > (st.hint === 'pop' ? 500 : 1000)) {
         answered.add(st.hint + ':' + out.hintsSeen.length);
         const did = await respond(st.hint);
         if (did) out.responses.push([Math.round((Date.now() - t0) / 100) / 10, st.hint, did]);
       }
       await page.waitForTimeout(150);
     }
+    await holdUp();
     out.rideMs = Date.now() - t0;
     out.samples = await rows();
     await samplerOn(false);

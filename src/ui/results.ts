@@ -10,6 +10,9 @@ import { Story, eventMedal, storyButton } from './sequence';
 import { curly, nb, prize } from './words';
 import { adNote, adTag } from './adui';
 import { tr as trAd } from './deck/platform';
+import { DETAILS, td } from './deck/details';
+import { tr } from './deck/results';
+import { DAILY_FROM_RUNS, firstFinish } from '../game/goals';
 import './meta.css';
 import './screens.css';
 import './story.css';
@@ -229,6 +232,8 @@ export class Results {
         paid: () => this.pay(m),
         photo: this.hd.onPhoto ? () => this.hd.onPhoto?.() : undefined,
         sendBack: m.canChallenge && m.sendItBack === true ? () => this.hd.onChallenge() : undefined,
+        // (Round 10: the garage from the second run, until an offer of gifts stands where it would.)
+        garage: m.runs !== undefined && !(m.canDouble && !m.doubled) ? () => this.hooks.openGarage() : undefined,
       },
       offers,
     );
@@ -236,7 +241,7 @@ export class Results {
     story.el.tabIndex = -1;
     story.el.setAttribute('role', 'dialog');
     story.el.setAttribute('aria-modal', 'true');
-    story.el.setAttribute('aria-label', 'Run results');
+    story.el.setAttribute('aria-label', tr('results.sr.label'));
     if (!intro) story.finish();
     this.el.replaceChildren(story.el);
     // A mirrored run's picture is turned over (the canvas at scaleX(-1), world.ts), so its results shot stands the rider
@@ -253,7 +258,7 @@ export class Results {
     this.story?.finish();
     const from = this.el.querySelector<HTMLElement>('[data-fk="details"]');
     let close = (): void => {};
-    const f = sheetFrame(this.ctx, { cls: 'gs9-det is-right', title: 'Details', close: 'Back', closeIcon: 'back', fk: 'close-details', onClose: () => close() });
+    const f = sheetFrame(this.ctx, { cls: 'gs9-det is-right', title: td('details.title'), close: td('details.back'), closeIcon: 'back', fk: 'close-details', onClose: () => close() });
     const foot = detailsBody(f.body, m, this.ctx, this.hd, {
       mode: this.inputMode,
       garage: (piece) => this.hooks.openGarage(piece),
@@ -367,6 +372,16 @@ interface DetailsActs {
 const youAt = (m: ResultsModel): Standing => ({ time: m.finish?.seconds ?? null, distance: m.distance });
 const ghostAt = (g: ResultsGhost): Standing => ({ time: g.time ?? null, distance: g.distance ?? 0 });
 
+/** Round 10: the systems the word list names from run 11 (the ladder, stars, stickers, the league) show from here. */
+export const LATER_RUNS = 11;
+
+/** What most of a run's XP was for, as "What it paid" says it ("Most of it for your new best."). */
+export function paidFor(t: { source: string; label: string }): string {
+  const key = t.source === 'ride' ? (t.label === 'Finished' ? 'finish' : 'stages') : t.source === 'duel' && t.label === 'The last race' ? 'crown' : t.source;
+  const id = `details.for.${key}`;
+  return id in DETAILS ? td(id as keyof typeof DETAILS) : td('details.for.finish');
+}
+
 /** A section of Details: its small caps heading, then its rows. */
 function section(title: string, ...kids: Array<Node | null>): HTMLElement {
   return h('section', 'gs9-det-sec', h('h3', 'gs9-det-h', title), ...kids);
@@ -381,18 +396,23 @@ function row(t: Node | string | Array<Node | string | null>, v: Node | string | 
 function medalWords(m: MedalSet): string {
   const parts = m.stages.flatMap((x, i) => (x > 0 ? [`stage ${i + 1} ${MEDAL[x].toLowerCase()}`] : []));
   if (m.run > 0) parts.push(`whole run ${MEDAL[m.run].toLowerCase()}`);
-  return parts.length > 0 ? parts.join(', ').replace(/^./, (c) => c.toUpperCase()) : 'None yet';
+  return parts.length > 0 ? parts.join(', ').replace(/^./, (c) => c.toUpperCase()) : td('details.run.none');
 }
 
 /** Details' sections into `body`; returns its foot, the one button, for the sheet to hold under the body. */
 function detailsBody(body: HTMLElement, m: ResultsModel, ctx: Ctx, hd: UIHandlers, acts: DetailsActs): HTMLElement {
   const fin = m.finish ?? null;
+  // (Round 10, D1: a system's rows wait until the player has reached it, as the word list says: the ladder, stars,
+  // stickers and the league from run 11, today's goals with the Daily from run 3. Absent runs: all of them.)
+  const runs = m.runs ?? Infinity;
+  const first = firstFinish(m.runs);
+  const later = runs >= LATER_RUNS;
   // The race: the finishing order, you in it; what was said, and why the place is not the one you fell in.
   if (m.ghosts.length > 0) {
     const me = youAt(m);
     const order = [...m.ghosts].sort((a, b) => byStanding(ghostAt(a), ghostAt(b)));
     const list = h('ol', 'gs9-list gs9-order');
-    list.setAttribute('aria-label', 'Finishing order');
+    list.setAttribute('aria-label', td('details.race.order'));
     let i = 1;
     const fig = (s: Standing): string => (s.time !== null ? clock(s.time) : metres(s.distance));
     const add = (name: string, s: Standing, cls: string): void => {
@@ -405,20 +425,21 @@ function detailsBody(body: HTMLElement, m: ResultsModel, ctx: Ctx, hd: UIHandler
     let mine = false;
     for (const g of order) {
       if (!mine && !aheadOf(ghostAt(g), me)) {
-        add('You', me, 'is-you');
+        add(td('details.race.you'), me, 'is-you');
         mine = true;
       }
-      add(g.kind === 'you' ? 'Your best' : g.name, ghostAt(g), g.kind === 'grudge' ? 'is-grudge' : g.kind === 'you' ? 'is-best' : 'is-ghost');
+      add(g.kind === 'you' ? td('details.race.best') : g.name, ghostAt(g), g.kind === 'grudge' ? 'is-grudge' : g.kind === 'you' ? 'is-best' : 'is-ghost');
     }
-    if (!mine) add('You', me, 'is-you');
+    if (!mine) add(td('details.race.you'), me, 'is-you');
     const notes: string[] = [];
-    const q = m.twelve?.rider && m.twelve.says ? { name: m.twelve.rider.name, text: m.twelve.says } : m.quote ? { name: m.quote.name, text: m.quote.text } : null;
+    // (Round 10: a signature rider's word waits for The Twelve, from the third run.)
+    const q = runs < DAILY_FROM_RUNS ? null : m.twelve?.rider && m.twelve.says ? { name: m.twelve.rider.name, text: m.twelve.says } : m.quote ? { name: m.quote.name, text: m.quote.text } : null;
     if (q) notes.push(`“${q.text}” ${q.name}`);
     // (The Daily's, the Cup's and the Trial's medal lines are beat one's words and the button's reason already.)
     if (m.raceLine && m.raceLine.text !== m.crashNote && !/^(Daily|Cup|Trial):/.test(m.raceLine.text) && m.raceLine.tone !== 'event') notes.push(m.raceLine.text);
     if (m.crashNote) notes.push(m.crashNote);
     if (m.stages?.line && !notes.includes(m.stages.line)) notes.push(m.stages.line);
-    body.append(section('The Race', list, ...notes.map((n) => notP(n))));
+    body.append(section(td('details.sec.race'), list, ...notes.map((n) => notP(n))));
   }
 
   // Your run: the clock at each stage line against your best, and what it did worth naming.
@@ -428,79 +449,86 @@ function detailsBody(body: HTMLElement, m: ResultsModel, ctx: Ctx, hd: UIHandler
     const vs = s.vsBest === null ? '' : g === null ? ', level with your best' : `, ${nb(g)} ${s.vsBest < 0 ? 'ahead of' : 'behind'} your best`;
     run.append(row(s.name, `${clock(s.seconds)}${vs}`));
   }
-  if (!fin) run.append(row(m.crashCause || 'Wiped out', `${metres(m.distance)} down`));
+  if (!fin) run.append(row(m.crashCause || td('details.run.wiped'), td('details.run.wreck', { m: metres(m.distance) })));
   const em = eventMedal(m);
-  if (fin && fin.medal > 0 && !m.trial && !em) run.append(row('Medal for your time', h('span', '', medalDisc(fin.medal), ` ${MEDAL[fin.medal]}`)));
+  if (fin && fin.medal > 0 && !m.trial && !em) run.append(row(td('details.run.medal'), h('span', '', medalDisc(fin.medal), ` ${MEDAL[fin.medal]}`)));
   const rec = new Set(m.records ?? []);
-  const said = (v: string, k: 'bestCombo' | 'perfects' | 'maxAir'): string => (rec.has(k) ? `${v}, a record` : v);
-  run.append(row('Style score', fmt(m.score)));
-  if (m.bestCombo >= 1000) run.append(row('Best combo', said(`${fmt(m.bestCombo)} points`, 'bestCombo')));
-  if (m.perfects > 0) run.append(row('Perfect landings', said(fmt(m.perfects), 'perfects')));
-  if ((m.bestStreak ?? 0) >= 3) run.append(row('Stomp streak', fmt(m.bestStreak ?? 0)));
-  if (m.maxAir >= 1.5) run.append(row('Longest air', said(seconds(m.maxAir), 'maxAir')));
-  const lad = m.ladder;
+  const said = (v: string, k: 'bestCombo' | 'perfects' | 'maxAir'): string => (rec.has(k) ? td('details.run.record', { v }) : v);
+  // (Round 10: the word list's words: "Points", not "Style score"; a trick chain, not a combo; perfect landings in a
+  // row, not a stomp streak.)
+  run.append(row(td('details.run.points'), fmt(m.score)));
+  if (m.bestCombo >= 1000) run.append(row(td('details.run.chain'), said(td('details.run.chainPoints', { n: fmt(m.bestCombo) }), 'bestCombo')));
+  if (m.perfects > 0) run.append(row(td('details.run.perfects'), said(fmt(m.perfects), 'perfects')));
+  if ((m.bestStreak ?? 0) >= 3) run.append(row(td('details.run.inARow'), fmt(m.bestStreak ?? 0)));
+  if (m.maxAir >= 1.5) run.append(row(td('details.run.air'), said(seconds(m.maxAir), 'maxAir')));
+  const lad = later ? m.ladder : null;
   if (lad) {
-    const place = lad.top ? 'Top of the ladder' : lad.rank !== null ? `${ordinal(lad.rank)} of ${lad.of}${lad.up > 0 ? `, up ${lad.up}` : ''}` : 'Not on it yet';
-    run.append(row(`The ${m.mountain} ladder`, place));
+    const place = lad.top ? td('details.run.top') : lad.rank !== null ? td(lad.up > 0 ? 'details.run.placeUp' : 'details.run.place', { place: ordinal(lad.rank), of: lad.of, up: lad.up }) : td('details.run.notYet');
+    run.append(row(td('details.run.ladder', { mountain: m.mountain }), place));
     if (lad.moment) run.append(row(curly(lad.moment), lad.gifts > 0 ? giftsN(lad.gifts) : null));
-    run.append(row('Medals held here', medalWords(lad.medals)));
+    run.append(row(td('details.run.medals'), medalWords(lad.medals)));
   }
-  if (m.mastery) run.append(row('Mastery', `${m.mastery.got} of ${m.mastery.of} stars${m.mastery.fresh.length ? `, ${m.mastery.fresh.length} new` : ''}`));
-  body.append(section('Your Run', run));
+  if (later && m.mastery) run.append(row(td('details.run.stars'), td(m.mastery.fresh.length ? 'details.run.starsNew' : 'details.run.starsOf', { got: m.mastery.got, of: m.mastery.of, fresh: m.mastery.fresh.length })));
+  body.append(section(td('details.sec.run'), run));
 
-  // What it paid: every point of XP (the total is the sum of the rows above it), the gifts, and all that opened.
+  // What it paid: a sum and one line (round 10). The gifts and the XP, then what most of the XP was for. A first
+  // finish says the gifts and their one line only: the level joins from the second run.
   const sp = m.spine ?? null;
-  const paid = h('ul', 'gs9-list');
-  if (sp) {
-    const total = sp.ticks.reduce((s, t) => s + t.xp, 0);
-    for (const t of sp.ticks) paid.append(row(t.label, `${fmt(t.xp)}${NBSP}XP`));
-    paid.append(row(h('b', '', `Rider Rank ${sp.after.page}`), `${fmt(total)}${NBSP}XP this run`, 'is-total'));
-  }
-  // (The row's word is "Gifts"; its figures in marigold, as every gift figure is.)
-  paid.append(row('Gifts', h('span', 'gs9-gift-n', ico9('gift'), h('span', 'gs9-num', `${fmt(m.giftsEarned)} this run${m.doubled ? ', doubled' : ''}, ${fmt(m.wallet)} to spend`))));
+  const xp = sp ? sp.ticks.reduce((s, t) => s + t.xp, 0) : 0;
+  const sum = h(
+    'div',
+    'gs10-paid',
+    h('span', 'gs9-gift-n gs10-paid-gifts', ico9('gift'), h('span', 'gs9-num', td(m.doubled ? 'details.paid.doubled' : 'details.paid.gifts', { n: fmt(m.giftsEarned) }))),
+    sp && !first && xp > 0 ? h('span', 'gs10-paid-xp gs9-num', td('details.paid.xp', { n: fmt(xp) })) : null,
+  );
   const lines: Array<Node> = [];
-  const opened = [...(m.unlockedMountains ?? []).map((u) => u.name), ...(sp?.opened ?? []).filter((r) => r.kind !== 'open').map((r) => prize(r))];
-  if (opened.length) lines.push(notP(`Opened: ${opened.join(', ')}.`));
-  if (sp?.stickers.length) lines.push(notP(`${sp.stickers.length} ${sp.stickers.length === 1 ? 'sticker' : 'stickers'} for the album: ${sp.stickers.slice(0, 3).map((s) => s.name).join(', ')}${sp.stickers.length > 3 ? ' and more' : ''}.`));
-  if (sp?.contracts.met.length) lines.push(notP(`${sp.contracts.met.length === 1 ? 'Contract' : 'Contracts'} met: ${sp.contracts.met.join(', ')}${sp.contracts.bonus ? ', and all three today' : ''}.`));
-  if (sp?.contracts.form) lines.push(notP(`Your form: ${sp.contracts.form}.`));
-  if (sp?.league && sp.league.place !== null) lines.push(notP(`Your Cup league: ${ordinal(sp.league.place)} in division ${sp.league.division}${sp.league.was !== null && sp.league.was !== sp.league.place ? `, was ${ordinal(sp.league.was)}` : ''}.`));
-  if (sp?.flame.lit) lines.push(notP(`Day ${sp.flame.streak} of your flame${sp.flame.emberEarned ? ', and an ember: it keeps the flame through one missed day' : ''}.`));
+  const most = sp && !first ? [...sp.ticks].sort((a, b) => b.xp - a.xp)[0] : null;
+  if (first) lines.push(notP(td('details.paid.first')));
+  else if (most) lines.push(notP(td('details.paid.most', { what: paidFor(most) })));
+  if (!first) {
+    const opened = [...(m.unlockedMountains ?? []).map((u) => u.name), ...(sp?.opened ?? []).filter((r) => r.kind !== 'open').map((r) => prize(r))];
+    if (opened.length) lines.push(notP(td('details.opened', { list: opened.join(', ') })));
+    if (later && sp?.stickers.length) lines.push(notP(td('details.stickers', { n: sp.stickers.length })));
+    if (runs >= DAILY_FROM_RUNS && sp?.contracts.met.length) lines.push(notP(sp.contracts.bonus ? td('details.goals.all') : td('details.goals', { n: sp.contracts.met.length })));
+    if (later && sp?.league && sp.league.place !== null) lines.push(notP(td('details.league', { place: ordinal(sp.league.place) })));
+    if (sp?.flame.lit && sp.flame.streak >= 2) lines.push(notP(td('details.streak', { n: sp.flame.streak })));
+    if (sp?.flame.emberEarned) lines.push(notP(td('details.spare')));
+  }
   // The next unlock, and the way into the garage when a sled is ready there.
   const u = m.nextUnlock ?? null;
-  if (u?.kind === 'mountain') lines.push(notP(`${u.name} opens at ${fmt(u.need)} ghosts passed: you have ${fmt(Math.min(u.have, u.need))}.`));
-  else if (u?.kind === 'sled') {
+  if (u?.kind === 'mountain') lines.push(notP(td('details.next.mountain', { n: Math.max(1, u.need - Math.min(u.have, u.need)), mountain: u.name })));
+  else if (u?.kind === 'sled' && !first) {
     // (The garage's price, which nextUnlock carries since the shop lane; sim/sleds.ts keeps an older one.)
     const price = u.price ?? SLEDS.find((s) => s.name === u.name)?.price ?? 0;
     // (As the garage says what a piece waits on: "600 gifts, 93 more to go".)
-    if (u.gifts > 0) lines.push(price ? notP(`The ${u.name}: `, giftsN(price), `, ${fmt(u.gifts)} more to go.`) : notP(`The ${u.name}: `, giftsN(u.gifts, 'to go'), '.'));
-    else lines.push(h('div', 'gs9-det-act', notP(`The ${u.name} is ready in the garage.`), b9(ctx, 'secondary', 'Open the Garage', { icon: 'sledBold', fk: 'det-garage', aria: `Open the garage at the ${u.name}`, onClick: () => acts.garage(u.piece) })));
+    if (u.gifts > 0) lines.push(notP(price ? td('details.next.sled', { sled: u.name, price: fmt(price), left: fmt(u.gifts) }) : td('details.next.sledLeft', { sled: u.name, left: fmt(u.gifts) })));
+    else lines.push(h('div', 'gs9-det-act', notP(td('details.next.ready', { sled: u.name })), b9(ctx, 'secondary', td('details.next.open'), { icon: 'sledBold', fk: 'det-garage', aria: td('details.next.openAria', { sled: u.name }), onClick: () => acts.garage(u.piece) })));
   }
-  body.append(section('What It Paid', paid, ...lines));
+  body.append(section(td('details.sec.paid'), sum, ...lines));
 
   // The missions, each with its progress in words.
   if (m.missions.length > 0) {
     const mis = h('ul', 'gs9-list');
     for (const mv of m.missions) {
       const [v, t] = progFigures(Math.min(mv.progress, mv.target), mv.target, mv.dp);
-      const li = row([h('span', 'gs9-check', mv.done ? ico9('check') : null), mv.text], mv.done ? (mv.justCompleted ? h('span', '', 'Done this run, ', giftsN(mv.reward)) : 'Done') : `${v} of ${t}`, mv.done ? 'is-done' : '');
+      const li = row([h('span', 'gs9-check', mv.done ? ico9('check') : null), mv.text], mv.done ? (mv.justCompleted ? h('span', '', td('details.mission.doneNow'), giftsN(mv.reward)) : td('details.mission.done')) : td('details.mission.of', { v, t }), mv.done ? 'is-done' : '');
       mis.append(li);
     }
     const swap = acts.swap;
-    const sw = swap ? b9(ctx, 'quiet', 'Swap Mission', { icon: 'flag', fk: 'swap', aria: `Swap the mission: ${swap.text}`, onClick: () => acts.onSwap(swap.id) }) : acts.swapped ? notP('Mission swapped.') : null;
-    body.append(section('Missions', mis, sw));
+    const sw = swap ? b9(ctx, 'quiet', td('details.mission.swap'), { icon: 'flag', fk: 'swap', aria: td('details.mission.swapAria', { text: swap.text }), onClick: () => acts.onSwap(swap.id) }) : acts.swapped ? notP(td('details.mission.swapped')) : null;
+    body.append(section(td('details.sec.missions'), mis, sw));
   }
 
   // Keep this run: the reel, the clip, the link; and a wreck's ride home.
   const keep = h(
     'div',
     'gs9-det-acts',
-    acts.watch ? b9(ctx, 'secondary', 'Watch Your Run', { icon: 'video', fk: 'reel', onClick: () => acts.watch?.() }) : null,
-    acts.clip ? b9(ctx, 'secondary', 'Save Clip', { icon: 'clip', fk: 'clip', onClick: () => acts.clip?.() }) : null,
+    acts.watch ? b9(ctx, 'secondary', td('details.keep.watch'), { icon: 'video', fk: 'reel', onClick: () => acts.watch?.() }) : null,
+    acts.clip ? b9(ctx, 'secondary', td('details.keep.clip'), { icon: 'clip', fk: 'clip', onClick: () => acts.clip?.() }) : null,
     acts.challenge,
-    m.canRideHome ? b9(ctx, 'secondary', 'Ride Home as a Spirit', { icon: 'ghost', fk: 'homeward', onClick: () => hd.onRideHome?.() }) : null,
+    m.canRideHome ? b9(ctx, 'secondary', td('details.keep.home'), { icon: 'ghost', fk: 'homeward', onClick: () => hd.onRideHome?.() }) : null,
   );
-  if (keep.childElementCount > 0) body.append(section('Keep This Run', keep));
+  if (keep.childElementCount > 0) body.append(section(td('details.sec.keep'), keep));
 
   // And the same one button at its foot, so Details never has to be closed to ride. (Round 9, the polish lane: the
   // sheet's own foot, under the list it ends, not over its last rows: openDetails puts it there.)

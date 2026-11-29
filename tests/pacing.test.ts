@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { xpToPage } from '../src/game/almanac';
 import { CONTRACT_REFILLS, type ContractRun, settleContracts } from '../src/game/contracts';
 import { FIRST_RUN_PACE, pickField, poolTime } from '../src/game/field';
-import { HINT_RUN_SHOWS, HintCoach, STOMP_RUN_SHOWS, type HintFrame } from '../src/game/hints';
+import { HintCoach, LAND_SHOWS, LIP_SHOWS, type HintFrame } from '../src/game/hints';
 import { boardOf, settleClimb } from '../src/game/ladder';
 import { emptyMastery, settleMastery } from '../src/game/mastery';
 import { XP, settleSpine, xpTicks, type SpineRun } from '../src/game/rank';
@@ -122,19 +122,24 @@ describe('the race has a floor', () => {
 });
 
 describe('a quiet first run', () => {
-  it('shows each lesson a few times a run at most: the stomp cue six, the rest three', () => {
+  it('teaches only the jump of its three to a first ride that holds at every lip, and no lesson shows over three times a run', () => {
     const coach = new HintCoach();
     const shows: Record<string, number> = {};
-    const frame = (air: boolean, t: number): HintFrame => ({ dt: 1 / 60, timer: t, steered: true, grounded: !air, drifting: false, action: !air, drafting: false, airTicks: air ? 30 : 0, ttl: air ? 0.8 : Infinity, runs: 0, z: 1000 + t * 30, kickerAhead: false, heldLip: false, draftTarget: false, chased: false, lit: false, dashed: false });
-    // A hundred flights with no perfect landing, the button held between them (the pop lesson), all ignored.
-    let t = 0;
-    for (let k = 0; k < 100; k++) {
-      for (let i = 0; i < 60; i++, t += 1 / 60) {
-        const s = coach.step(frame(i < 40, t), { steer: 1 }, {});
-        if (s.show) shows[s.show] = (shows[s.show] ?? 0) + 1;
+    // (Round 10: a lip a second ahead each time the sled is down, a lantern lit, so every lesson has its chance.)
+    const frame = (air: boolean, t: number, runs: number): HintFrame => ({ dt: 1 / 60, timer: t, steered: true, grounded: !air, drifting: false, action: !air, drafting: false, airTicks: air ? 30 : 0, ttl: air ? 0.8 : Infinity, runs, z: 1000 + t * 30, kickerAhead: false, lipIn: air ? Infinity : 1, heldLip: false, draftTarget: false, chased: false, lit: true, dashed: false });
+    // A hundred flights with no perfect landing, the button held between them, all ignored: on a first run, then a third.
+    for (const runs of [0, 2]) {
+      coach.reset();
+      let t = 0;
+      for (let k = 0; k < 100; k++) {
+        for (let i = 0; i < 60; i++, t += 1 / 60) {
+          const s = coach.step(frame(i < 40, t, runs), { steer: 1, crouch: 1 }, {});
+          if (s.show) shows[`${runs}:${s.show}`] = (shows[`${runs}:${s.show}`] ?? 0) + 1;
+        }
       }
     }
-    expect(shows.stomp).toBeLessThanOrEqual(STOMP_RUN_SHOWS);
-    for (const [k, n] of Object.entries(shows)) if (k !== 'stomp') expect(n, k).toBeLessThanOrEqual(HINT_RUN_SHOWS);
+    expect(Object.keys(shows).filter((k) => k.startsWith('0:'))).toEqual(['0:pop']);
+    expect(shows['2:stomp']).toBeLessThanOrEqual(LAND_SHOWS);
+    for (const [k, n] of Object.entries(shows)) expect(n, k).toBeLessThanOrEqual(LIP_SHOWS);
   });
 });

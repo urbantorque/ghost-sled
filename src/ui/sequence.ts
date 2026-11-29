@@ -4,11 +4,13 @@ import { type Standing, aheadOf, byStanding, clock, margin, timeGap, gapSeconds 
 import { SLEDS } from '../sim/sleds';
 import { biomeArt, riderBust } from './art';
 import { h, kbd, padBtn, sr, type Ctx } from './dom';
-import { fmt, metres, NBSP, ordinal } from './fmt';
+import { fmt, metres, ordinal } from './fmt';
 import { b9, ico9, medalDisc } from './kit9';
 import { barShare, rewardGlyph } from './almanac';
 import { EASE_OUT, reduced } from './motion';
 import { curly, nb, prize, SAYS } from './words';
+import { tr } from './deck/results';
+import { firstFinish, levelOf, shortMountain } from '../game/goals';
 
 // Round 9 (U2): the results in three beats over the live scene, about 2.5 s (round 8's directed sequence was about
 // five). One, how you did: the place, the word and the time, then one fact in words. Two, the one reward that matters
@@ -16,6 +18,11 @@ import { curly, nb, prize, SAYS } from './words';
 // reason under its words, then Home, Photo and Details. A tap or a key lands it whole; reduced motion shows the end;
 // every beat keeps its sound through onResultsBeat. Everything else (every point of XP, the splits, the race, the
 // missions, the stickers, the contracts met, the league, Watch Your Run and Save Clip) is Details, one level down.
+//
+// Round 10 (D1): the screen grows as the player reaches what it names. A first finish (ResultsModel.runs at 1) turns
+// over the next mountain and the ghosts passed toward it, says the gifts alone at the card's foot, and has Run Again
+// with that mountain's ghosts as its reason, then Home and Details, quiet. The level's bar joins from the second run
+// (shown from 1), with the garage and Photo as secondaries; the offers ride first, as the game gives them.
 
 /** When each beat lands (ms after the results open), and the bar's fill between. */
 export const STORY_TIMING = {
@@ -217,7 +224,11 @@ function momentFact(m: ResultsModel): MomentFact | null {
   if (tw?.rider && tw.tone === 'held') return { before: '', name: tw.rider.name, after: ` held you off${near?.side === 'behind' ? ` by ${near.gap}` : ''}`, tone: 'twelve', who: 'rider', rider: tw.rider };
   if (tw?.tone === 'final') return { before: curly(tw.line.replace(/\.$/, '')), name: null, after: '', tone: 'twelve', who: null, rider: tw.rider };
   if (fin?.newBest) {
-    if (fin.bestTime === null) return { before: 'Your first finish here', name: null, after: '', tone: 'best', who: null, rider: null };
+    // (Round 10: a save's first finish says what its card counts, the ghosts it overtook, so a winner who overtook three
+    // of six reads "3 of 4 ghosts overtaken" beside it as the same three. Three critics read the place and the count as
+    // a contradiction without it.)
+    if (fin.bestTime === null && firstFinish(m.runs) && m.ghostsPassed > 0) return { before: tr('results.fact.overtook', { n: m.ghostsPassed }), name: null, after: '', tone: 'best', who: null, rider: null };
+    if (fin.bestTime === null) return { before: tr(firstFinish(m.runs) ? 'results.fact.firstEver' : 'results.fact.first'), name: null, after: '', tone: 'best', who: null, rider: null };
     const gap = timeGap(fin.seconds, fin.bestTime);
     return { before: gap >= 1 ? `A new best, ${nb(gapSeconds(gap))} quicker` : 'A new best', name: null, after: '', tone: 'best', who: null, rider: null };
   }
@@ -243,11 +254,19 @@ export function storyGifts(m: ResultsModel): number {
 export type StoryReward =
   | { kind: 'mountain'; mountain: UnlockedMountain }
   | { kind: 'prize'; reward: RewardCard; kicker: string; name: string; line: string | null }
-  | { kind: 'sled'; name: string };
+  | { kind: 'sled'; name: string }
+  /** Round 10: a first finish's card, the next mountain and the ghosts passed toward it. */
+  | { kind: 'next'; name: string; biome: UnlockedMountain['biome']; have: number; need: number };
 
 export function storyReward(m: ResultsModel): StoryReward | null {
   const mt = m.unlockedMountains?.[0];
   if (mt) return { kind: 'mountain', mountain: mt };
+  // (Round 10, D1: a first finish names only what the run showed. Its card is the next mountain and the ghosts
+  // passed toward it, never a prize of a system not met yet: "A second charm gate" waits.)
+  if (firstFinish(m.runs)) {
+    const u = m.nextUnlock;
+    return u?.kind === 'mountain' ? { kind: 'next', name: u.name, biome: u.biome, have: Math.min(u.have, u.need), need: u.need } : null;
+  }
   const sp = m.spine;
   // (A prize of gifts is not turned over: it joins the run's own on the bar, one figure, "+124 gifts". A card of "70
   // gifts" over "+54 gifts" read as two hauls that disagree, the bigger one not yours.)
@@ -257,7 +276,8 @@ export function storyReward(m: ResultsModel): StoryReward | null {
     // (The kicker names the rank the bar reached, whichever page gave the prize: "Rider Rank 5" over a part-filled
     // bar at page 6 read as not reached. A chapter's page is the month's chapter, not Rider Rank.)
     // (A piece that is no page's says where it came from, "Pinecrest’s set": a mastery board gave it, not the rank.)
-    const kicker = r.from ? curly(r.from) : r.chapter ? 'This month’s chapter' : `Reached Rider Rank ${Math.max(r.page, sp?.after.page ?? r.page)}`;
+    // (Round 10: the level, shown from 1: "Level 6".)
+    const kicker = r.from ? curly(r.from) : r.chapter ? tr('results.card.chapter') : tr('results.card.level', { n: levelOf(Math.max(r.page, sp?.after.page ?? r.page)) });
     return { kind: 'prize', reward: r, kicker, name: prize(r), line: SAYS[r.name] ?? null };
   }
   // A sled this run's gifts made affordable: named, and it waits in the garage (Details has the way in).
@@ -281,13 +301,11 @@ export interface StoryButton {
 export function storyButton(m: ResultsModel): StoryButton {
   const b = buttonWords(m);
   // Said once: the rider the moment's fact names is not named again on the button ("Pip Thistle held you off" over
-  // "Rematch"), and the mountain the card turns over is "it" ("New mountain / Sakura Ridge" over "Ride It"). A reader
-  // hears the whole name in the button's own.
+  // "Rematch"). A reader hears the whole name in the button's own. (Round 10: the mountain the card turns over is
+  // said by its short name, "Ride Frostfang": "Ride It" read as riding the card.)
   const fact = resultsMoment(m).fact;
-  const named = /^(Rematch|Next Duel:) (.+)$/.exec(b.label);
-  if (named && fact?.name && named[2] === fact.name) return { ...b, label: named[1] === 'Rematch' ? 'Rematch' : 'Next Duel' };
-  const mt = m.unlockedMountains?.[0];
-  if (mt && b.label === `Ride ${mt.name}`) return { ...b, label: 'Ride It' };
+  const named = /^(Rematch|Next Duel:|Race) (.+)$/.exec(b.label);
+  if (named && fact?.name && named[2] === fact.name) return { ...b, label: named[1] === 'Rematch' ? tr('results.button.rematchShort') : tr('results.button.raceAgain') };
   // (Curly apostrophes on what is drawn: "Today’s Daily"; the spine's words keep their own for its tests and harness.)
   return { ...b, label: curly(b.label) };
 }
@@ -300,12 +318,14 @@ function buttonWords(m: ResultsModel): StoryButton {
   // A mountain this run opened becomes the button when the spine's choice is a plain run again (app.ts sends Run Again
   // there, by the button or Space); otherwise it is named on the card and waits on the title's picker.
   const mt = m.unlockedMountains?.[0];
-  if (mt && (!p || p.kind === 'again') && label === 'Run Again') return { label: `Ride ${mt.name}`, why: curly(mt.tagline), aria: `Ride ${mt.name}, just opened` };
+  // (Round 10: whatever else the spine would ride, as long as the label is its own and not a friend's or the night's:
+  // the mountain just opened is what a player wants next. The sketch's run 5.)
+  if (mt && (p ? p.text === label : label === tr('results.button.again')) && !m.trial && !nightDepth(m)) return { label: tr('results.button.ride', { mountain: shortMountain(mt.name) }), why: curly(mt.tagline), aria: tr('results.aria.ride', { mountain: mt.name }) };
   // A rematch's reason is the rival's own time this run: beat one already says how far behind you were.
   if (p?.kind === 'rematch' && p.text === label) {
     const name = label.replace(/^Rematch /, '');
     const rival = m.ghosts.find((g) => g.name === name);
-    if (rival && typeof rival.time === 'number') return { label, why: `${clock(rival.time)} to beat`, aria: p.aria };
+    if (rival && typeof rival.time === 'number') return { label, why: tr('results.reason.beat', { time: clock(rival.time) }), aria: p.aria };
   }
   // A Long Night ridden through says its depth in beat one: the button says what it does.
   if (m.finish && label === 'Ride the Long Night' && (nightDepth(m)?.legs ?? 0) > 0) return { label, why: 'From its first leg', aria: m.runAgainLabel?.aria ?? label };
@@ -333,6 +353,8 @@ export interface StoryHooks {
   photo?: () => void;
   /** You beat a friend's challenge: send yours back (absent: no button). */
   sendBack?: () => void;
+  /** Round 10: the garage, from the second run while nothing has been bought there (absent: no button). */
+  garage?: () => void;
 }
 
 /**
@@ -390,8 +412,9 @@ export class Story {
       moEl.append(factEl);
       moEl.classList.add('has-fact');
     }
-    // What a reader hears for beat one: the same words, once.
-    const said = sr(`${mo.figure}${mo.of ? ` ${mo.of}` : ''}. ${mo.word}${mo.time ? `, ${mo.time}` : ''}.${mo.fact ? ` ${factText(mo.fact)}.` : ''}`);
+    // What a reader hears for beat one: the same words, once. (Round 10: one full stop, where a fact ends in its own:
+    // "11 of 12 down.." was read out.)
+    const said = sr(`${mo.figure}${mo.of ? ` ${mo.of}` : ''}. ${mo.word}${mo.time ? `, ${mo.time}` : ''}.${mo.fact ? ` ${factText(mo.fact).replace(/[.\s]+$/, '')}.` : ''}`);
 
     // Beat two: the one reward, turned over, with Rider Rank's bar and the gifts at its foot.
     const col = h('div', 'gs9-col');
@@ -405,7 +428,7 @@ export class Story {
       const art = h('span', `gs9-got-art b-${reward.mountain.biome}`, sky);
       const n = h('span', 'gs9-got-n', reward.mountain.name);
       n.setAttribute('translate', 'no');
-      got.append(art, h('span', 'gs9-got-k', 'New mountain'), n);
+      got.append(art, h('span', 'gs9-got-k', tr('results.card.new')), n);
     } else if (reward?.kind === 'prize') {
       rankInKicker = !reward.reward.chapter && !reward.reward.from;
       const n = h('span', 'gs9-got-n', reward.name);
@@ -415,23 +438,42 @@ export class Story {
     } else if (reward?.kind === 'sled') {
       const n = h('span', 'gs9-got-n', reward.name);
       n.setAttribute('translate', 'no');
-      got.append(h('span', 'gs9-got-art is-gift', ico9('sledBold')), h('span', 'gs9-got-k', 'Ready in the garage'), n);
+      got.append(h('span', 'gs9-got-art is-gift', ico9('sledBold')), h('span', 'gs9-got-k', tr('results.card.ready')), n);
+    } else if (reward?.kind === 'next') {
+      // (Round 10: a first finish's card. The next mountain's picture and name, and the ghosts passed toward it as
+      // pips in mint, the ghosts' colour, with their words.)
+      const sky = h('span', 'gs-mtn-sky');
+      sky.innerHTML = biomeArt(reward.biome);
+      const art = h('span', `gs9-got-art b-${reward.biome}`, sky);
+      // (Its short name, as the title's chips and the button say it: "Frostfang".)
+      const n = h('span', 'gs9-got-n', shortMountain(reward.name));
+      n.setAttribute('translate', 'no');
+      const pips = h('span', 'gs10-pips');
+      pips.setAttribute('aria-hidden', 'true');
+      // (A pip a ghost while they fit; past eight the words say it alone.)
+      if (reward.need <= 8) for (let i = 0; i < reward.need; i++) pips.append(h('i', i < reward.have ? 'is-lit' : ''));
+      const passed = h('span', 'gs10-passed', pips, h('span', 'gs10-passed-w', tr('results.card.passed', { have: reward.have, n: reward.need })));
+      got.classList.add('is-next');
+      got.append(art, h('span', 'gs9-got-k', tr('results.card.next')), n, passed);
     }
     const sp = m.spine ?? null;
     const all = storyGifts(m);
-    this.segs = sp ? barSegments(sp.before, sp.after) : [];
-    if (sp) {
-      const a = sp.after;
+    const giftsEl = (): HTMLElement => h('span', 'gs9-gifts', ico9('gift'), h('span', 'gs9-num', tr('results.card.gifts', { n: fmt(all) })));
+    // (Round 10: the level joins the card from the second run; a first finish says the gifts alone.)
+    const level = sp && !firstFinish(m.runs) ? sp : null;
+    this.segs = level ? barSegments(level.before, level.after) : [];
+    if (level) {
+      const a = level.after;
       this.fillEl = h('span', 'gs9-bar-fill');
       const bar = h('span', 'gs9-bar', this.fillEl);
       bar.setAttribute('aria-hidden', 'true');
       this.fillEl.style.transform = `scaleX(${(reduced() ? barShare(a) : this.segs.length > 0 ? this.segs[0].from : barShare(a)).toFixed(4)})`;
-      this.pageEl = h('span', 'gs9-num', String(reduced() || this.segs.length === 0 ? a.page : this.segs[0].page));
-      const label = rankInKicker ? null : h('span', 'gs9-rank-l', 'Rider Rank ', this.pageEl);
-      const gifts = all > 0 ? h('span', 'gs9-gifts', ico9('gift'), h('span', 'gs9-num', `+${fmt(all)}${NBSP}gifts`)) : null;
-      const xp = sp.ticks.reduce((s, t) => s + t.xp, 0);
-      got.append(h('div', `gs9-rank${label ? '' : ' is-bare'}`, label, bar, gifts), sr(`Rider Rank ${a.page}, ${fmt(xp)} XP this run.${all > 0 ? ` ${fmt(all)} gifts.` : ''}`));
-    } else if (all > 0) got.append(h('div', 'gs9-rank is-bare', h('span', 'gs9-gifts', ico9('gift'), h('span', 'gs9-num', `+${fmt(all)}${NBSP}gifts`))));
+      this.pageEl = h('span', 'gs9-num', String(levelOf(reduced() || this.segs.length === 0 ? a.page : this.segs[0].page)));
+      const label = rankInKicker ? null : h('span', 'gs9-rank-l', `${tr('results.card.levelWord')} `, this.pageEl);
+      const gifts = all > 0 ? giftsEl() : null;
+      const xp = level.ticks.reduce((s, t) => s + t.xp, 0);
+      got.append(h('div', `gs9-rank${label ? '' : ' is-bare'}`, label, bar, gifts), sr(`${tr('results.sr.level', { n: levelOf(a.page), xp: fmt(xp) })}${all > 0 ? ` ${tr('results.sr.gifts', { n: all })}` : ''}`));
+    } else if (all > 0) got.append(h('div', 'gs9-rank is-bare', giftsEl()));
     const showCard = got.childElementCount > 0;
 
     // Beat three: the one button with its reason, then Home, Photo and Details.
@@ -444,17 +486,23 @@ export class Story {
     if (key) this.again.setAttribute('aria-keyshortcuts', 'Space');
     const go = h('div', 'gs9-go-row', this.again);
     go.dataset.beat = '4';
-    const photo = this.hooks.photo;
+    // (Round 10, D1: the foot grows as the player reaches what it opens. A first finish has Home and Details alone,
+    // both quiet. From the second run, the garage while nothing has been bought there (an offer of gifts shows once
+    // something has), and Photo. The offers ride first, as the game gives them.)
+    const first = firstFinish(m.runs);
+    const photo = first ? undefined : this.hooks.photo;
+    const garage = first ? undefined : this.hooks.garage;
     const send = this.hooks.sendBack;
     const foot = h(
       'div',
       'gs9-foot',
-      b9(ctx, 'quiet', 'Home', { icon: 'back', fk: 'home', sound: 'back', onClick: () => this.hooks.home() }),
-      // (Photo is secondary, as on the pause card; Home alone is quiet on both. Round 9, the polish lane.)
-      photo ? b9(ctx, 'secondary', 'Photo', { icon: 'camera', fk: 'photo', onClick: () => photo() }) : null,
-      send ? b9(ctx, 'secondary', 'Send It Back', { icon: 'link', fk: 'send', aria: 'Send your run back to your friend', onClick: () => send() }) : null,
       ...offers,
-      b9(ctx, 'secondary', 'Details', { icon: 'chevR', fk: 'details', aria: 'Details: the race, your run and what it paid', onClick: () => this.hooks.details() }),
+      garage ? b9(ctx, 'secondary', tr('results.foot.garage'), { icon: 'gift', fk: 'garage', aria: tr('results.aria.garage'), onClick: () => garage() }) : null,
+      // (Photo is secondary, as on the pause card. Round 9, the polish lane.)
+      photo ? b9(ctx, 'secondary', tr('results.foot.photo'), { icon: 'camera', fk: 'photo', onClick: () => photo() }) : null,
+      send ? b9(ctx, 'secondary', tr('results.foot.send'), { icon: 'link', fk: 'send', aria: tr('results.aria.send'), onClick: () => send() }) : null,
+      b9(ctx, 'quiet', tr('results.foot.home'), { icon: 'back', fk: 'home', sound: 'back', onClick: () => this.hooks.home() }),
+      b9(ctx, 'quiet', tr('results.foot.details'), { icon: 'chevR', fk: 'details', aria: tr('results.aria.details'), onClick: () => this.hooks.details() }),
     );
     foot.dataset.beat = '5';
     if (showCard) col.append(got);
@@ -490,13 +538,13 @@ export class Story {
       const f = plan[i];
       this.timers.push(
         window.setTimeout(() => {
-          if (this.pageEl) this.pageEl.textContent = String(g.page);
+          if (this.pageEl) this.pageEl.textContent = String(levelOf(g.page));
           if (typeof fillEl.animate === 'function') this.anims.push(fillEl.animate([{ transform: `scaleX(${g.from})` }, { transform: `scaleX(${g.to})` }], { duration: f.ms, easing: i === this.segs.length - 1 ? EASE_OUT : 'linear', fill: 'forwards' }));
           this.hooks.beat('fill', i);
           if (g.to >= 1)
             this.timers.push(
               window.setTimeout(() => {
-                if (this.pageEl) this.pageEl.textContent = String(g.page + 1);
+                if (this.pageEl) this.pageEl.textContent = String(levelOf(g.page + 1));
                 this.hooks.beat('page', i);
               }, f.ms),
             );
@@ -515,7 +563,7 @@ export class Story {
     this.anims.length = 0;
     const sp = this.m.spine;
     if (sp && this.fillEl) this.fillEl.style.transform = `scaleX(${barShare(sp.after).toFixed(4)})`;
-    if (sp && this.pageEl) this.pageEl.textContent = String(sp.after.page);
+    if (sp && this.pageEl) this.pageEl.textContent = String(levelOf(sp.after.page));
     for (const s of Array.from(this.el.querySelectorAll<HTMLElement>('[data-beat]'))) s.classList.add('is-on');
     this.el.classList.remove('is-playing');
     this.el.classList.add('is-done');
