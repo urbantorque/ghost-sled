@@ -15,26 +15,16 @@ SLOT="C:/Users/roger/OneDrive/Desktop/Ghost Sled/scripts/playtest/browser-slot.s
 S="r10-low"
 mkdir -p "$OUT"
 js_list() { local a=""; for o in $ORIGINS; do a="$a'$o',"; done; echo "[${a%,}]"; }
-# The slot through browser-slot.sh's own protocol (an atomic mkdir of shots/r8/slots/slot1 and its owner line), asked
-# for every tenth of a second (the other lanes take it back the moment they give it), so this lane is not starved. It is
-# held for HOLD probes in a row (each still its own fresh browser), then given back for at least 20 s.
+# The slot through browser-slot.sh take, held for HOLD probes in a row (each still its own fresh browser), then given
+# back for at least 20 s. (For a while this runner polled the slot's folder every tenth of a second; after the session
+# restart of 30 November the coordinator asked every lane to wait its turn through browser-slot.sh.)
 SLOTS="C:/Users/roger/OneDrive/Desktop/Ghost Sled/shots/r8/slots"
+SLOT_SH="C:/Users/roger/OneDrive/Desktop/Ghost Sled/scripts/playtest/browser-slot.sh"
 HOLD="${HOLD:-4}"
 held=0
 take() {
-  local d="$SLOTS/slot1" o t
-  while :; do
-    # (Builtins only while the slot is held: reading the owner line and testing the folder spawn nothing, so the loop
-    # notices a give within the sleep's tenth of a second. A slot held past 90 minutes is stale, as browser-slot.sh has it.)
-    if [ -d "$d" ]; then
-      o=''; t=0
-      [ -f "$d/owner" ] && read -r o t < "$d/owner"
-      [ "$o" = "$LANE" ] && return 0
-      if [ -n "$t" ] && [ "$t" -gt 0 ] && [ $(( EPOCHSECONDS - t )) -gt 5400 ]; then rm -rf "$d"; fi
-    fi
-    if [ ! -d "$d" ] && mkdir "$d" 2>/dev/null; then echo "$LANE $EPOCHSECONDS" > "$d/owner"; return 0; fi
-    sleep 0.1
-  done
+  # (browser-slot.sh's own take, as the coordinator asked after the restart of 30 November: it waits its turn.)
+  bash "$SLOT_SH" take "$LANE" >/dev/null
 }
 give() {
   held=$((held + 1))
