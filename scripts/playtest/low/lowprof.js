@@ -217,7 +217,8 @@ async (page) => {
         try {
           return srs.apply(this, arguments);
         } finally {
-          if (on) scales.push({ t: Math.round(t0), k, ms: +(performance.now() - t0).toFixed(1), z: Math.round(sim.s.z) });
+          // (Every step from the run's start, timed or not: the scaler acts in the warm-up too.)
+          scales.push({ t: Math.round(t0), k, ms: +(performance.now() - t0).toFixed(1), z: Math.round(sim.s.z), timed: on, work: app.tiers ? +(+app.tiers.lastWork).toFixed(1) : null });
         }
       };
     }

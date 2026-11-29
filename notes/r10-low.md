@@ -41,3 +41,26 @@ build interleaved with the round's base.
   then gives it back for at least 20 s.
 - At 00:31 two playwright browsers were open on the machine at once: a `r10-load` session (the mobile config) with no
   slot held, beside `r10-sizes`, which held it. Not this lane's; for the main lane.
+
+## 1. First look at the merged build (base, 01:00 to 01:20, on mains, the machine quieter than milestone 0's)
+
+- **The median is not the problem now; the tail is.** Gullhaven and Pinecrest at Low 6x: the frame callback 11 to 12 ms
+  (it was 33 to 39 ms in the perf lane's milestone 0 profile, on a machine at 50 to 100% load), the main thread idle
+  for a third of the sampled time, the median frame 16.7 ms. The bar probe on Gullhaven: median 16.7 ms (59.9 fps),
+  **p95 116.7 ms**, p99 233 ms; 177 of 1,339 frames over 50 ms and 84 over 100.
+- **The long frames are the frame callback** (LoAF entries put down to scripts through the maps, `loaf.mjs`: 11.4 s of
+  the 12.0 s of script in Gullhaven's 186 long frames is `app.frame`). Inside it, `lowprof.js` finds two kinds:
+  - real builds: `updateChunks` and `midground` 100 to 240 ms at 6x in one frame, `far.update` 95 ms;
+  - one system that normally takes under 1 ms taking 108 to 147 ms (`cam`, `rider`, `spirit`, `advance`, `ghosts`),
+    several times a second. Garbage collection is 0.5 ms a frame in the profile, so it is not that.
+- **The throttle itself pauses the page.** On Windows, Chrome's CPU throttling (`thread_cpu_throttler.cc`, Blink's
+  scheduler) is a thread that busy-waits through a 200 µs cycle and suspends the page's main thread for `200 - 200/rate`
+  µs of it with `SuspendThread`, then resumes it. When that thread is itself pre-empted (the machine's other work), the
+  main thread stays suspended until it runs again. The 108 to 147 ms spikes in systems that never cost that are most
+  likely those pauses; a 1x profile (queued) will tell real spikes from them. If so, Low's p95 at 6x on this laptop
+  depends on the machine's load as much as on the game, and only the main lane's quiet sitting can say where it stands.
+- **The resolution scaler takes Low to 0.6 at 6x**, in every probe so far (the bar's and lowprof's): `dpr 0.6`. Its
+  test for a frame the GPU holds is the frame callback under 60% of the frame time, and at 6x the rest of the frame is
+  the page's own work and the throttle's pauses, not the GPU. It steps down at once in each 2 s window (1, 0.85, 0.72,
+  0.6) and never back up (that needs a 17.6 ms median), so it does not oscillate; Low is drawn at 60% of its pixel ratio
+  for the rest of the session, a softer picture that buys no CPU time. The step's own cost is being measured.
