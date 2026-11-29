@@ -229,6 +229,21 @@ The machine's load just before each visit is in brackets.
   lab now shows the GPU process compiles programs side by side, and the warm's own programs are asked for first and
   done before any Ride.
 
+## 7. Not run: the scaler beside the base, twenty runs' console, the final build cold
+
+- **Not run, for want of the browser slot.** The last sitting (`sitting.sh`: two cold visits and a warm one on the
+  final build, desk High and phone Medium forced beside the base for the scaler, twenty runs' memory and console)
+  waited from 04:56 to 06:31 and never got the slot: other lanes took it the moment it came free. The base's server
+  and this lane's were stopped at 06:31. The sitting is ready to run as it stands:
+  `bash scripts/playtest/smooth/sitting.sh <base url> <this lane's url> <out> "cold:2 warmcold:1 three:high three-phone:medium memory+"`,
+  then `node scripts/playtest/smooth/scales.mjs <out>/base <out>/mine` for every scale step with the frames beside it
+  (`r10-smooth.js` now logs the steps).
+- **What the code says about the scaler** (not measured): a step calls `renderer.setPixelRatio` and `world.resize()`,
+  which sizes the drawing buffer and the post stack's targets again. Its cost is that frame's reallocation; whether it
+  is a long frame, and whether the scaler goes up and down under load, are owed.
+- **The final build** (96544cb on: the first uses' time budget, 6 ms a frame) was not run cold. The fourth sitting's
+  build differs from it only there. Twenty runs' console is owed; three tier changes and three runs (twice) were clean.
+
 ## 8. The look
 
 - **What can change a picture, by construction:** the noises' hashes side by side. Each lane takes the same steps as
