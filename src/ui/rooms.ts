@@ -442,8 +442,8 @@ function medalWall(body: HTMLElement, m: TitleModel, f: Fill): void {
   // (A week's medal with no figure kept for it says the medal, not "No run yet" beside a disc.)
   const week = (medal: number, best: string | null): string => (best ? tr('rooms.wall.best', { best }) : medal > 0 ? tr('rooms.wall.weekMedal', { medal: MEDAL[medal] }) : tr('rooms.wall.noRun'));
   // (A week's one disc stands in the Run column, the chevron's room kept beside it.)
-  if (m.cup && r.cup) list.append(h('li', 'gs9-row', h('span', 'gs9-row-t', h('span', 'gs9-wall-n', tr('rooms.wall.cup', { n: m.cup.week })), h('span', 'gs9-wall-p', week(m.cup.medal, m.cup.best > 0 ? clock(m.cup.best) : null))), medalDots({ stages: [], run: m.cup.medal }), h('span', 'gs9-wall-key-s')));
-  if (m.trial && r.trial) list.append(h('li', 'gs9-row', h('span', 'gs9-row-t', h('span', 'gs9-wall-n', tr('rooms.wall.trial', { n: m.trial.week })), h('span', 'gs9-wall-p', week(m.trial.medal, m.trial.best ?? null))), medalDots({ stages: [], run: m.trial.medal }), h('span', 'gs9-wall-key-s')));
+  if (m.cup && r.cup) list.append(h('li', 'gs9-row', h('span', 'gs9-row-t', h('span', 'gs9-wall-n', tr('rooms.wall.cup')), h('span', 'gs9-wall-p', week(m.cup.medal, m.cup.best > 0 ? clock(m.cup.best) : null))), medalDots({ stages: [], run: m.cup.medal }), h('span', 'gs9-wall-key-s')));
+  if (m.trial && r.trial) list.append(h('li', 'gs9-row', h('span', 'gs9-row-t', h('span', 'gs9-wall-n', tr('rooms.wall.trial')), h('span', 'gs9-wall-p', week(m.trial.medal, m.trial.best ?? null))), medalDots({ stages: [], run: m.trial.medal }), h('span', 'gs9-wall-key-s')));
   body.append(list);
 }
 

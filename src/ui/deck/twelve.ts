@@ -14,7 +14,7 @@ export const TWELVE_DECK = {
   'twelve.bio.tavi': 'Jumps high for the lights up top, and flies through every ring.',
   'twelve.bio.nessa': 'Carries her own lantern and takes the risky lines.',
   'twelve.bio.juno': 'Goes out of her way for every light on the mountain.',
-  'twelve.bio.pip': 'The fastest rider of all, for half a minute at a time.',
+  'twelve.bio.pip': 'Goes flat out in bursts, then has to slow down.',
   'twelve.bio.bram': 'Born on Pinecrest. Rides it slowly and never misses a turn.',
   'twelve.bio.rosa': 'Tries every trick at once. Often lands upside down.',
 

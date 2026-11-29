@@ -111,7 +111,7 @@ export const BOOKS = {
   'books.page.night': 'The Long Night',
   // (Each sticker's name and where to find it, game/album.ts albumCatalogue.)
   'books.sticker.variant': '{name}, {v} of {of}',
-  'books.hint.variant': '{line}. Each version comes on a different run',
+  'books.hint.variant': '{line}. It changes from run to run, so find each version',
   'books.sticker.legend1': '{mountain}’s first legend',
   'books.sticker.legend2': '{mountain}’s second legend',
   'books.hint.legend': 'About one run in ten meets a legend',

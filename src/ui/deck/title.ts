@@ -80,7 +80,7 @@ export const TITLE = {
 
   // ---- the quiet line: the nearest thing you are working toward
   'title.aim.first': 'Pass ghosts to open new mountains',
-  'title.aim.ghosts': { one: '1 more ghost opens {name}', other: '{n} more ghosts open {name}' },
+  'title.aim.ghosts': { one: 'Pass 1 more ghost to open {name}', other: 'Pass {n} more ghosts to open {name}' },
   'title.aim.twelve': { one: '{name}: beat 1 more of The Twelve', other: '{name}: beat {n} more of The Twelve' },
   'title.aim.later': '{name} opens later in the game',
   'title.aim.other': '{name}: {what} to open it',
