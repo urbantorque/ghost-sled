@@ -118,7 +118,8 @@ if (outFile) writeFileSync(outFile, JSON.stringify({ dir, entry, preload, firstB
 const graphFile = process.argv[4];
 if (graphFile) {
   const g = JSON.parse(readFileSync(graphFile, 'utf8'));
-  const rel = (id) => norm(id.replace(/^.*?[\/]r10-perf[\/]/, '').replace(/^\0/, ''));
+  // (Round 10, the load lane: any worktree's or the main checkout's absolute ids, not only r10-perf's.)
+  const rel = (id) => norm(id.replace(/\\/g, '/').replace(/^.*?\/Ghost Sled\/(?:\.claude\/worktrees\/[^/]+\/)?/, '').replace(/^.*?[\/]r10-perf[\/]/, '').replace(/^\0/, ''));
   const minBy = new Map();
   for (const c of chunks) for (const m of c.mods) minBy.set(m.src, (minBy.get(m.src) || 0) + m.bytes);
   const size = (id) => {
