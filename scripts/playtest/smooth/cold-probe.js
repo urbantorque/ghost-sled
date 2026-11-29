@@ -36,7 +36,8 @@ async (page) => {
         // (A big program's link, timed to its completion in the frame loop: the longest chain of a cold load, named.)
         let fsLen = 0;
         try {
-          for (const sh of this.getAttachedShaders(a[0]) || []) if (this.getShaderParameter(sh, 0x8b4f) === 0x8b30) fsLen = this.getShaderSource(sh).length;
+          // (The longer of its two sources, read from the page's own copy: asking a shader's type waits on the GPU process.)
+          for (const sh of this.getAttachedShaders(a[0]) || []) fsLen = Math.max(fsLen, (this.getShaderSource(sh) || '').length);
         } catch {}
         const out = lp.apply(this, a);
         if (fsLen > 20000) pend.push({ gl: this, p: a[0], fsLen, t0: performance.now() });

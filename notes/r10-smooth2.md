@@ -94,6 +94,8 @@ those whose text differs only in three's defines. Three of the groups are compil
   warning (`shots/r10/smooth2/warn/base-defer.json`).
 - **Built:** `src/render/gldeletes.ts` wraps the renderer's context's `deleteProgram` so a program still linking is
   deleted once its link is done; `world.frame` deletes those each frame. A context without the extension is left alone.
+- **On this lane's release** (`shots/r10/smooth2/sit3/warn-mine.json`): three tier changes on the title and three runs,
+  41 deletes, none while linking, no warning and nothing else in the console. (Twenty runs: the memory run, section 7.)
 
 ## 3. A hook for the wait (the boot's loading bar, DECISIONS 419)
 
@@ -170,3 +172,21 @@ The machine's load just before each visit is in brackets.
 - **The boot's first frame** is still about 2 s on both builds: 1.4 to 2.0 s of it one ask of the driver waiting on the
   GPU process while it takes in the eighty-odd programs' shaders. It is before the title's picture and the loading bar
   is over it; it is in the 8.6 s above.
+
+## 6. What else was built (after the second sitting)
+
+- **The snow and the sky asked for first** (`world.warm`: the stand-in's and the sky root's compileAsync before the
+  scene's). The compile threads take programs in the order asked for, so the longest chain starts at once.
+- **First uses while the warm waits** (`firstUsesWarming`, four a frame): the programs already done get three's first
+  use (their uniforms and attributes read) while the page waits on the snow, not in the run's first frames.
+- **Three's log checks only where a developer reads them** (`renderer.debug.checkShaderErrors` on the dev server and
+  with `?debug`): its first use of a program asked the driver for three logs and the link status, each a wait.
+- **Late arrivals beside the long compile** (`compileScene` every quarter second while a pass waits): the reel's
+  ghosts came in while the snow compiled and waited a pass for it.
+- **The Old Run's and Gablefall's snow on the title** (`world.preheat`, asked by the app every 2 s on the title when
+  no warm runs, for the open mountains): compiled in the background, without the veil and without holding a frame
+  (section 4: the browser compiles side by side), so a switch to either finds its longest compile done or under way.
+  Once per material and version (a tier change makes it again). A fresh save has neither open, so a first visit never
+  pays for it. This is what the smooth lane tried and took out (a Ride soon after waited behind it, it said then): the
+  lab now shows the GPU process compiles programs side by side, and the warm's own programs are asked for first and
+  done before any Ride.

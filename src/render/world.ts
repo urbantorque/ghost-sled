@@ -847,10 +847,11 @@ export class World {
    * without holding a frame (the browser compiles programs on threads of its own, side by side: notes/r10-smooth2.md 4),
    * so a switch to either finds its longest compile done. A switch to them waited 10 to 16 s behind the veil on the base;
    * with each shader compiled once, 5.6 to 6.5 s, most of it this one program. Each material is asked for once at each
-   * version (a tier's change makes it again).
+   * version (a tier's change makes it again), and one at a time: the two side by side took 11 s each, and a switch to
+   * the first waited longer than it had with none.
    */
   preheat(ids: readonly string[]): void {
-    if (this.warms > 0) return;
+    if (this.warms > 0 || this.preheating) return;
     const r = this.renderer;
     for (const id of ids) {
       const m = this.terrain.kitStandIn(id);
@@ -860,11 +861,14 @@ export class World {
       this.preheated.set(mat, mat.version);
       const prev = r.getRenderTarget();
       r.setRenderTarget(this.post.sceneTarget);
-      void r.compileAsync(m, this.cam.camera, this.scene);
+      this.preheating = true;
+      void r.compileAsync(m, this.cam.camera, this.scene).finally(() => (this.preheating = false));
       r.setRenderTarget(prev);
+      return;
     }
   }
   private readonly preheated = new WeakMap<Material, number>();
+  private preheating = false;
 
   /** Resolves once no compile is running behind the veil (at once if none is). */
   whenWarm(): Promise<void> {
@@ -970,7 +974,8 @@ export class World {
         );
         const more: Promise<unknown>[] = [];
         while (!settled) {
-          await new Promise((res) => setTimeout(res, 250));
+          // (A quarter second, or less when the pass is done sooner: on a warm cache it is done in a frame or two.)
+          await Promise.race([all.catch(() => undefined), new Promise((res) => setTimeout(res, 250))]);
           if (settled) break;
           const prevMore = r.getRenderTarget();
           r.setRenderTarget(this.post.sceneTarget);

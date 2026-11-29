@@ -23,4 +23,4 @@ playwright-cli -s=$S eval "window.__labCfg = { base: '$B', dir: '$DIR' }" >/dev/
 playwright-cli -s=$S close >/dev/null 2>&1
 bash "$SLOT" give $LANE >/dev/null
 echo "$(date +%H:%M:%S) gave the slot"
-ls -t "$DIR"/out-*.json | head -1 | xargs cat | head -c 3000
+head -c 3000 "$(ls -t "$DIR"/out-*.json | head -1)"
