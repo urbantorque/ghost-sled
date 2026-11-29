@@ -16,6 +16,16 @@ and looked at. Each line says whether it rests on code, a test, a script or a fr
   `unlock()` on its first call (`listenForGestures`). The `pointerdown` listener in `app.ts` that builds the engine
   stays yours; whoever builds the context, the first unlock arms them.
 - **Every hunk in a shared file** is in section 6.
+- **The merge** (checked with `git merge-tree` against `round-10` at de51b9b, after the smooth, load and deck lanes
+  merged): one file conflicts, `src/game/app.ts`, in two places. Keep both sides in each:
+  - the fields (near the director): take round-10's lazy `director` block whole, and in place of its last line,
+    `private pacing = new AdPacing();`, put this branch's
+    `private readonly ads = new AdDesk(getPlatform());` (with its comment). No other `this.pacing` or `this.adblock` is
+    left in the merged file.
+  - the top of `runAgain()`: this branch's busy guard first (`if (this.ads.busy) return;`), then round-10's
+    `this.world.warming` wait (it calls `runAgain()` again, which meets the guard again).
+  The deck lane made no `deck/platform.ts`, so that file adds cleanly. `photo.ts`, `engine.ts`, `contract.ts` and
+  `results.ts` merge on their own.
 
 ## 1. Each requirement, what changed, how it was checked
 
