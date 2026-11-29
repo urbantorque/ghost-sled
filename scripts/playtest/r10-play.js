@@ -316,17 +316,26 @@ async (page) => {
     }
   };
   // The pinned rider (r10-review.js): on the safe line at 30 m/s, never wrecking; `to` carries it to the finish.
+  // (Round 10, the first lane: `softPin` holds the rider on the safe line and its speed up, but leaves its height to the
+  // sim, so it rides the snow, holds a crouch and jumps off a lip as a player does; the default pin sets the sled's
+  // vertical speed to nothing every frame, which the game reads as leaving the snow on a downhill.)
   const pin = (to) =>
-    page.evaluate((to) => {
+    page.evaluate(([to, soft]) => {
       window.__pinOn = true;
+      window.__pinSoft = soft;
       if (!window.__pinLoop) {
         window.__pinLoop = true;
         const loop = () => {
           const rr = window.__gs && window.__gs.run;
           if (rr && !rr.sim.s.crashed && window.__pinOn && window.__gs.phase === 'run') {
             const q = rr.sim.s, cc = rr.sim.course;
-            q.x = cc.safeX(q.z); q.y = cc.ground(q.x, q.z);
-            q.vx = ((cc.safeX(q.z + 1) - cc.safeX(q.z - 1)) * 30) / 2; q.vz = 30; q.vy = 0; q.speed = 30; q.grounded = true;
+            if (window.__pinSoft) {
+              q.x = cc.safeX(q.z);
+              q.vx = ((cc.safeX(q.z + 1) - cc.safeX(q.z - 1)) * 30) / 2; q.vz = 30; q.speed = Math.max(q.speed, 22);
+            } else {
+              q.x = cc.safeX(q.z); q.y = cc.ground(q.x, q.z);
+              q.vx = ((cc.safeX(q.z + 1) - cc.safeX(q.z - 1)) * 30) / 2; q.vz = 30; q.vy = 0; q.speed = 30; q.grounded = true;
+            }
             q.heading = Math.atan2(q.vx, q.vz); q.velHeading = q.heading; q.invuln = 10;
           }
           requestAnimationFrame(loop);
@@ -337,7 +346,7 @@ async (page) => {
         const r = window.__gs.run;
         if (r) r.sim.s.z = Math.max(r.sim.s.z, (r.sim.course.finishZ ?? r.sim.course.length ?? 4470) - 90);
       }
-    }, to);
+    }, [to, !!c.softPin]);
   const unpin = () => page.evaluate(() => { window.__pinOn = false; });
   const samplerOn = (on) => page.evaluate((on) => { if (window.__p10s) { window.__p10s.on = on; if (on) { window.__p10s.t0 = performance.now(); window.__p10s.rows = []; } } }, on);
   const rows = () => page.evaluate(() => (window.__p10s ? window.__p10s.rows : []));
