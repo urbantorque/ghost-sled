@@ -1937,10 +1937,11 @@
   transition: opacity 150ms ease;
 }
 
-/* Hush: in the air with nothing new, the callout line and the combo fade back to a trace (a filter, so their own
-   fades never fight it), so the jump against the sun is the picture. Any new beat brings them back at once. */
-.gs-hud.is-hush :is(.gs-callouts, .gs-combo) {
-  filter: opacity(0.3);
+/* Hush: in the air with nothing new, the combo fades back by half (a filter, so its own fades never fight it), so the
+   jump against the sun is the picture. Any new beat brings it back at once. The callout line is not hushed: it is gone
+   within 2 s anyway, and a line faded to a trace was neither read nor gone (the second blind pairs' critic). */
+.gs-hud.is-hush .gs-combo {
+  filter: opacity(0.5);
   transition: filter 360ms ease;
 }
 

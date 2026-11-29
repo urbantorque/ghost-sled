@@ -40,7 +40,8 @@ with the owner's word (DECISIONS 413: the score shows for 2 s after a combo pays
 - "Your best in 100 m" once, in gold-white, as your best distance here comes within 100 m.
 - A drafting spell is said once: "In a ghost's wake".
 - A fall: "Wipeout" (on an ink pill), then "2 falls left" once the rider is up (a free fall says no more).
-- Hush (kept): in the air with nothing new, the callout line and the combo fade to 30%.
+- Hush: in the air with nothing new, the combo fades to half. The callout line no longer hushes (it faded to 30%, and
+  the second blind pairs’ critic found the faded lines neither read nor gone).
 
 What left the HUD: the bare score, the distance, the stage line, the get-up pips, the mood chip, the event countdown,
 "at stake", "FLOW" before run 11, the drift and slipstream pills, the landing stamp beside the rider, the cash-in's

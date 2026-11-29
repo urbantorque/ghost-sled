@@ -39,8 +39,9 @@ import { tr } from './deck/hud';
 // the lantern and pause in landscape, beside them on a phone held upright (contract C2).
 
 /**
- * Airborne and nothing new for this long: the callout line and the combo fade back (hush), so the jump against the
- * sun is the picture. Any new beat brings them back at once.
+ * Airborne and nothing new for this long: the combo fades back by half (hush), so the jump against the sun is the
+ * picture. Any new beat brings it back at once. (The callout line is not hushed: a line faded to a trace was neither
+ * read nor gone.)
  */
 export const HUSH_AFTER_MS = 450;
 /** The mirror's rect outlives the chase by the world's fade-out, and goes out with the telegraph. */
