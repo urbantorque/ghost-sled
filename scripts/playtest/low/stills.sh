@@ -13,14 +13,17 @@ ROOT="$(cd "$HERE/../../.." && pwd)"
 SLOTS="C:/Users/roger/OneDrive/Desktop/Ghost Sled/shots/r8/slots"
 S=r10-low-shots
 take() {
-  local d="$SLOTS/slot1"
+  local d="$SLOTS/slot1" o t
   while :; do
-    if [ -f "$d/owner" ] && [ "$(cut -d' ' -f1 "$d/owner")" = "$LANE" ]; then return 0; fi
-    if [ -f "$d/owner" ]; then
-      local since; since=$(cut -d' ' -f2 "$d/owner" 2>/dev/null || echo 0)
-      [ $(( $(date +%s) - since )) -gt 5400 ] && rm -rf "$d"
+    # (Builtins only while the slot is held: reading the owner line and testing the folder spawn nothing, so the loop
+    # notices a give within the sleep's tenth of a second. A slot held past 90 minutes is stale, as browser-slot.sh has it.)
+    if [ -d "$d" ]; then
+      o=''; t=0
+      [ -f "$d/owner" ] && read -r o t < "$d/owner"
+      [ "$o" = "$LANE" ] && return 0
+      if [ -n "$t" ] && [ "$t" -gt 0 ] && [ $(( EPOCHSECONDS - t )) -gt 5400 ]; then rm -rf "$d"; fi
     fi
-    if mkdir "$d" 2>/dev/null; then echo "$LANE $(date +%s)" > "$d/owner"; return 0; fi
+    if [ ! -d "$d" ] && mkdir "$d" 2>/dev/null; then echo "$LANE $EPOCHSECONDS" > "$d/owner"; return 0; fi
     sleep 0.1
   done
 }
