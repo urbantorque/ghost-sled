@@ -283,3 +283,20 @@ The growth is a third of what it was and levels within a mountain; what is left 
 Daily and Ember (the forest's first variant views and the set pieces kept round the rider, both freed later, and the
 ghosts' cached bodies). The heap's growth is not the geometries' (the same with and without the fix): the courses, the
 pools and the caches a session fills. The memory run's console carried the WebGL warnings (still short).
+
+## 8. The look
+
+- **What changes a picture, by construction:** nothing in this lane. `SNOW_LOW` and `POSTER_ON` give the snow, as
+  constants, two values the tier already fixed (uSnowFx 0 on Low and 1 elsewhere; the poster on on Low alone), so the
+  compiler drops branches no pixel took; the compile, warm and hold work changes when a picture is drawn, not what it
+  holds; the 144 Hz eases are the same at 60 Hz (the lens's scale is 1 at a 60 Hz frame, the gust's and the camera
+  velocity's per-second rates are the old per-frame ones at 60 Hz). The resolution scaler draws fewer pixels only while
+  the GPU is late (it did on High forced on the desk under load, 0.85).
+- **The stills** (`stills-pair.sh`: stills.js's virtual clock, Gablefall and the Old Run at High, Pinecrest at Low, at
+  300, 1,200 and 2,400 m, base and this lane; `shots/r10/smooth/sit2/pairs/`) are not the same to the bit, and cannot be
+  compared that way any more: the run now starts once the world's compile is done, later in the page's time than on the
+  base, so the camera's time-based sway and the field's tags stand at another phase at the same tick (Gablefall at
+  1,200 m: the lens a little lower, a rider's "12 m" tag in view; PSNR 22.9 to 24.9 dB). No critic was asked to judge
+  them: a pair that differs in framing is not a pair about the look. **Owed:** if the main lane wants the blind pairs
+  the brief names, stills taken at an equal page time (stills.js waiting for `world.warming` to be false before it
+  rides, on both builds).
