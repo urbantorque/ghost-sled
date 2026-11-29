@@ -1,7 +1,12 @@
 # Round 10, the sizes lane (milestone 3's D4): every screen at CrazyGames' sizes
 
-Status: in progress. The before captures are running; the first fixes are written and not yet seen. This file grows as
-the work lands.
+Status: done for wave B. Every screen at 907x510, 800x450 (touch), 1080x607 (touch), 1920x1080, 1280x720, 821x462 and
+the 390x844 phone (touch) shot before and after: no screen with words cut, overlapping or out of their box, no type
+under 12 px and no control under 44 px where touch is on, at any size the brief names (section 4; the phone garage's
+third tile is a rim by design). Backspace closes every surface at every size. Two fresh critics read 800x450 and
+907x510 (6.7 and 6.9, then 6.6 and 6.9; their worst faults are outside layout, section 5). CSS only, in eleven sheets.
+Green: `npx tsc --noEmit -p .` clean, and the full suite (heavy slot, `--maxWorkers=3`) 129 files, 2,274 passed, 4
+expected failures.
 
 The job (`notes/r10-briefs/sizes.md`): every screen reads and works at DPR 1 at 907x510, 800x450, 1080x607 and
 1920x1080, and at ours (1280x720 and the 390x844 phone), by keys, mouse and touch. Nothing cut off, overlapping or out
