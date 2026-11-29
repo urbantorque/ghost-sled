@@ -211,3 +211,20 @@ The machine's load just before each visit is in brackets.
 - **A returning visit was slower by a second.** The new wait between a pass's checks was a quarter second whether the
   compiles were done or not, and a warm cache finishes them in a frame: now it ends as soon as they are done (c3a1098).
 - **The phone config** (390x844 at DPR 2) compiles the same programs as the desk: the same chain, the same figures.
+
+### Fourth sitting (`shots/r10/smooth2/sit5/`): the final order (one preheat at a time, a pass that ends when done)
+
+| | base | this lane |
+|---|---|---|
+| Ride rides, cold, desk, s (load) | 26.2 (31%), 30.7 (68%), 22.6 (23%) | 10.2 (25%), 10.8 (35%), 9.3 (41%) |
+| Ride rides, warm | 0.91 (16%), 0.82 (31%) | 0.62 (60%), 0.78 (27%) |
+| a switch's veil, Gablefall / the Old Run, 3 s after the title's picture | 11.0 / 11.2 (27%), 11.4 / 14.3 (20%) | 8.1 / 1.3 (24%), 7.7 / 1.3 (44%) |
+
+- The machine was busier than in the second sitting (25 to 41% against 14 to 17%), and the snow with it: 9.7 s.
+- **A returning visit** rides as fast as the base again (0.6 to 0.8 s).
+- **The switches, preheated one at a time:** the Old Run's TRACK compiles first (the mountains' own order), from the
+  title's picture on. The probe switches to Gablefall 3 s after it, while TRACK is still compiling: STREET then
+  compiles beside it, 7.7 and 8.1 s. The Old Run after it finds TRACK done: 1.3 s, the veil's own travel. A switch made
+  once the title has been up about 10 s finds both done (each 4.6 to 5.3 s alone). Without the preheat (second sitting)
+  both were 5.6 to 6.5 s. Neither way meets 5 s for every switch at every moment: what stands in the way is one
+  program of 4.6 to 5.3 s on this laptop, compiled only once the switch is known.

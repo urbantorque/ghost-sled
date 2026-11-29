@@ -178,6 +178,8 @@ const SHADOW_SIDE: Record<Side, Side> = { [FrontSide]: BackSide, [BackSide]: Fro
 const COST_SMALL = 0.05;
 /** Round 10: the most warmProgress reports while a compile still runs (1 is kept for done). */
 const WARM_SHARE_MAX = 0.99;
+/** Round 10: the most of a frame first uses take while a warm runs (ms; firstUsesWarming). */
+const FIRST_USE_MS = 6;
 /** Round 10 (the smooth2 lane): a geometry with no shape yet (no positions, or none to draw): made empty and filled later. */
 function blank(g: BufferGeometry): boolean {
   const p = g.attributes.position;
@@ -2194,17 +2196,17 @@ export class World {
     return done;
   }
 
-  /** Round 10 (the smooth2 lane): firstUses for the programs a running warm has compiled so far, four a frame. */
+  /** Round 10 (the smooth2 lane): firstUses for the programs a running warm has compiled so far, as many as fit in
+   *  FIRST_USE_MS of a frame (at least one): four a frame made frames of 200 to 350 ms under the loading bar. */
   private firstUsesWarming(): void {
-    let n = 0;
+    const t0 = performance.now();
     for (const raw of this.renderer.info.programs ?? []) {
-      if (n >= 4) break;
+      if (performance.now() - t0 > FIRST_USE_MS) break;
       const p = raw as unknown as World['unused'][number];
       if (this.used.has(p) || p.program === undefined || !p.isReady()) continue;
       this.used.add(p);
       p.getUniforms();
       p.getAttributes();
-      n++;
     }
   }
 
