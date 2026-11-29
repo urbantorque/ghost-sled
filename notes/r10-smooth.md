@@ -300,3 +300,24 @@ pools and the caches a session fills. The memory run's console carried the WebGL
   them: a pair that differs in framing is not a pair about the look. **Owed:** if the main lane wants the blind pairs
   the brief names, stills taken at an equal page time (stills.js waiting for `world.warming` to be false before it
   rides, on both builds).
+
+## Summary
+
+- **The cause of the worst hitches was not where it was thought.** The snow program is slow to compile in every
+  variant (7 to 16 s of the D3D compiler's optimiser on this laptop, loaded), and the "fresh browser load stall" of
+  rounds 8 and 9 is its plain variant on a cold program cache; Gablefall's and the Old Run's only stood out because
+  every probe warmed Pinecrest first. A first visit pays it too. No one construct owns the cost.
+- **Nothing waits on a compile any more.** Every program the scene, the lake's bake, the labels, the post stack, the
+  shadow pass and the reconstruction's after layer will draw compiles without waiting (`world.warm`), the world draws
+  nothing meanwhile, the travel veil holds until it is done, Ride and Run Again wait for it, and anything that arrives
+  later sits out until its program is ready (`holdUnready`). The waits probe, a cold cache: not one wait over 30 ms
+  through a boot, a switch to Gablefall or the Old Run and a run's start.
+- **The bars, base against this lane (indicative, a shared laptop at up to 100% CPU):** three minutes from a first run
+  at the picked tier, desk 5 over 100 ms to 2 (later build 5, all in the run's first second), phone 7 to 2; a switch,
+  the title frozen 9.3 s (Gablefall) and 14.1 s (the Old Run) to a longest frame of 383 and 483 ms; the tier changed
+  twice in every run on the base and never on this lane; geometries over twenty runs 120 to 194 on the base, 115 to
+  133 here. The bars stay short where the run's first second has frames of 150 to 450 ms (the sound engine built on
+  the click is the load lane's) and where the machine stalled under load.
+- **Still short:** the snow's own compile time (a per-mountain program is the next step), a tier change's CPU
+  rebuild (one long frame under the veil), the WebGL warnings after a rebuild, and blind pairs of stills at an equal
+  page time.
