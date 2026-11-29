@@ -334,7 +334,8 @@ a new combo starts; the multiplier and the combo's clock never explained.
 
 **The suite** (the heavy slot, `--maxWorkers=3`) at `66a660b`: 122 files, 2,163 passed and the 6 expected fails (the
 round's bars, `r10plain.test.ts`, none turned over by this lane); `tsc --noEmit` clean. Round 9's screen bars read no HUD
-(`r9-screenbars.ts` counts the title, the results and the rooms); their tests are in the suite and hold.
+(`r9-truth.js` shoots the title, the rooms, the garage, the pause and photo sheets, the night's break and the results; on a
+sheet only the sheet counts); their tests are in the suite and hold.
 
 ## 10. Still short
 
