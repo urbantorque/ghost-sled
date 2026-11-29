@@ -2356,7 +2356,7 @@ export class App {
     void this.ads.rewarded().then((ok) => {
       if (!ok || !this.run) {
         // The revive is spent either way (one per run), so say so.
-        this.ui.toast(trAd('platform.toast.noRevive'), 'info');
+        this.ui.toast(trAd('platform.toast.noAd'), 'info');
         if (this.results) {
           this.results.canRevive = false;
           this.ui.updateResults(this.results);
@@ -2385,8 +2385,8 @@ export class App {
     if (!this.results || this.doubled || !this.run || this.ads.busy) return;
     void this.ads.rewarded().then((ok) => {
       if (!ok || !this.results || !this.run) {
-        this.ui.toast(trAd('platform.toast.noDouble'), 'info');
-        // (Round 10: no second ask from the same screen. The offer turns to "No Ad Now" and comes back on the next
+        this.ui.toast(trAd('platform.toast.noAd'), 'info');
+        // (Round 10: no second ask from the same screen. The offer turns to "No Ad Ready" and comes back on the next
         // results, as CrazyGames asks: hide the offer while no ad is there.)
         if (this.results) {
           this.results.canDouble = false;

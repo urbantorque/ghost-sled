@@ -30,7 +30,7 @@ ad.
 | No ad on a first finish | No offer while the save's runs are 1; the midgame needs 3 runs of the session | test (`tests/ads.test.ts`), script (session, run 1) |
 | Double Gifts from the first garage purchase | "Bought" is gifts spent: `lifetimeGifts > gifts`. Every gift credit raises both and every spend lowers only `gifts` (app.ts, ladder.ts, rank.ts, settle.ts, lanterns.ts, tracks.ts), so no save field is added and an old save that has bought reads as bought | test, script (session: none before the Watch Cap, then the offer) |
 | Never chained | One rewarded ad a run (a revive watched or gifts doubled: no second offer); one ad a reward; after any ad the next midgame waits 3 minutes (pacing.ts counts a rewarded ad) | test |
-| Never paid on adError | Unchanged: the reward only on `adFinished`. New: an offer whose ad fails turns into a quiet "No Ad Now" until the next results (no second ask from the same screen), with a toast | test (facade), script (`fail`) |
+| Never paid on adError | Unchanged: the reward only on `adFinished`. New: an offer whose ad fails turns into a quiet "No Ad Ready" until the next results (no second ask from the same screen), with a toast | test (facade), script (`fail`) |
 | The midgame only on Run Again, at most every 3 minutes | `pacing.ts`: none until 3 runs have ended and 3 minutes have passed since the session began (CrazyGames suggests 3 to 5 minutes before the first); then 3 minutes and one run after the last ad. Until round 10: 4 runs and 3.5 minutes apart | test (`tests/platform.test.ts` AdPacing), script (session) |
 | Revive limited | Once a session, on a wreck past 120 m, and only on a screen whose Run Again would play no midgame; the screen that offered it plays none after it, even if the player waits there past the 3 minutes. One offer a screen: Revive takes the slot when it qualifies, else Double Gifts | test, script (`revive`) |
 | No banners | None (unchanged) | code |
@@ -113,16 +113,24 @@ meets the second rule; once a session meets the first and the guide.
 | `platform.offer.reviveAria` | Ad, Revive: watch an ad to ride on from where you fell |
 | `platform.offer.loading` | Loading… |
 | `platform.offer.doubled` | Gifts Doubled |
-| `platform.offer.none` | No Ad Now |
-| `platform.toast.noDouble` | No ad right now. Try again after your next run. |
-| `platform.toast.noRevive` | No ad right now, so no revive this time. |
+| `platform.offer.none` | No Ad Ready |
+| `platform.toast.noAd` | No ad right now. You keep the gifts from this run. |
 | `platform.note.adblock` | An ad blocker is on, so ad rewards are off. |
 | `platform.wait` | Loading the ad… |
 
 The offer reads "Ad Double Gifts" with the video glyph: 3 words, where "Watch Ad: Double Gifts" was 4 (buttons are 3 or
-fewer). The tag and the glyph say it is an ad; the other buttons beside it are the same rank and size. Gone: "Watch Ad:
-", "Revive Used" (shown when a revive's ad failed, which used nothing), "No Ad Right Now", "No ad available, so no
+fewer). The tag and the glyph say it is an ad; the other buttons beside it are the same rank and size. Gone: "Watch
+Ad: ", "Revive Used" (shown when a revive's ad failed, which used nothing), "No Ad Right Now", "No ad available, so no
 revive this run", "No ad available. Try again in a moment."
+
+**The critic** (a fresh Opus critic at extra effort, given the voice rules, where each string shows and the strings,
+asked to read them as a 12-year-old CrazyGames player): 20 of 22 on the first set. "No Ad Now" could read for a second
+as "no ads now", an ad-free treat (1 of 2); "No ad right now, so no revive this time." sounded like a punishment and
+gave no next step (1 of 2). Both changed as it suggested: "No Ad Ready", and one toast for either offer, "No ad right
+now. You keep the gifts from this run.", which also drops the old Double Gifts toast's promise that an offer comes after
+the next run (it does only on a run that paid gifts). It found no string that makes the ad seem required. It asked that
+the wait never trap a player: the SDK backend gives up on an ad that never starts after 15 s (`crazygames.ts`
+`AD_START_TIMEOUT_MS`), and the wait ends with it.
 
 ## 3. The captures
 

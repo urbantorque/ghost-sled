@@ -13,7 +13,7 @@
 // - One rewarded offer a screen, one rewarded ad a run, never chained: one ad for one reward, and after any ad the
 //   next midgame waits 3 minutes (pacing.ts).
 // - Double Gifts on a results screen whose run paid gifts. The reward only on adFinished; on adError the offer turns
-//   into a quiet "No Ad Now" until the next results (no second request from the same screen).
+//   into a quiet "No Ad Ready" until the next results (no second request from the same screen).
 // - Revive: "Don't offer a rewarded ad every time the player dies" and, between two runs, a midgame with a restart or
 //   a rewarded ad to keep playing, "but not both". So Revive is offered once a session at most, on a wreck past
 //   120 m, and only on a screen whose Run Again would play no midgame; a screen that offered it plays none after it.

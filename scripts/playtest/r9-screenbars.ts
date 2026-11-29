@@ -87,9 +87,9 @@ export function readable(shot: Shot): Chunk[] {
 
 /** A rewarded ad's offer, which only the dev server's mock platform makes. */
 // (Round 9: an offer's prefix is its own chunk, "Watch Ad:" with its colon. Round 10, the cg lane: the prefix is the
-// "Ad" tag now, an answered offer reads "No Ad Now" or "Gifts Doubled", and with an ad blocker one line stands in its
+// "Ad" tag now, an answered offer reads "No Ad Ready" or "Gifts Doubled", and with an ad blocker one line stands in its
 // place: src/ui/deck/platform.ts.)
-export const AD_OFFER = /^(Ad|Ad Double Gifts|Ad Revive|Double Gifts|Watch Ad: Double Gifts|Watch Ad:?|Revive|Watch an ad.*|No Ad Now|Gifts Doubled|An ad blocker is on, so ad rewards are off\.)$/i;
+export const AD_OFFER = /^(Ad|Ad Double Gifts|Ad Revive|Double Gifts|Watch Ad: Double Gifts|Watch Ad:?|Revive|Watch an ad.*|No Ad Ready|Gifts Doubled|An ad blocker is on, so ad rewards are off\.)$/i;
 
 const boxesOf = (chunks: readonly Chunk[]): { box: number; text: string; chunks: Chunk[] }[] => {
   const m = new Map<number, Chunk[]>();

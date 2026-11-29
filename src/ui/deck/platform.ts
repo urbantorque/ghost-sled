@@ -18,10 +18,9 @@ export const PLATFORM = {
   'platform.offer.loading': 'Loading…',
   /** What stands in an offer's place once it is answered. */
   'platform.offer.doubled': 'Gifts Doubled',
-  'platform.offer.none': 'No Ad Now',
-  /** The toast when no ad came. */
-  'platform.toast.noDouble': 'No ad right now. Try again after your next run.',
-  'platform.toast.noRevive': 'No ad right now, so no revive this time.',
+  'platform.offer.none': 'No Ad Ready',
+  /** The toast when no ad came (either offer): nothing is lost, and nothing is promised. */
+  'platform.toast.noAd': 'No ad right now. You keep the gifts from this run.',
   /** Where an offer would have been, with an ad blocker on. */
   'platform.note.adblock': 'An ad blocker is on, so ad rewards are off.',
   /** The wait while an ad is asked for (the game takes no input). */
