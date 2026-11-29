@@ -364,3 +364,58 @@ the Old Run 83 (its own and then Low's whole scene).
 **Textures uploaded after the run starts**: none of any size outside a tier change, apart from the far shadow table
 (23x1, a few times a second), the far shadow tiles (1024x512, 22 in a run) and the label atlas rows (256 wide, 99 in
 a run). A tier change makes its targets (2048 shadow map, the MSAA and post targets at the frame's size).
+
+## 2. Low at 6x, per system, on all eight
+
+`systime.js` (extended to the three new worlds, the row, the gates, the flow, the near forest, the trail's forms, the
+sky and the weather, and the whole rAF callback `app.frame`), Low forced, 6x, a very first run, 8 s warm and 25 s
+timed, each mountain in a fresh browser; `frametrace.js` on Pinecrest, Gullhaven and Gablefall (12 s traced). Files:
+`shots/r10/perf/low/`. Milliseconds a frame at 6x (divide by 6 for 1x); indicative frame rates.
+
+| system | Pinecrest | Frostfang | Ember | Sakura | Lanternfall | Old Run | Gullhaven | Gablefall |
+|---|---|---|---|---|---|---|---|---|
+| fps (indicative) | 20.0 | 17.7 | 17.2 | 19.5 | 23.0 | 25.7 | 17.4 | 27.4 |
+| the rAF callback (`app.frame`) | 32.7 | 37.2 | 37.0 | 32.8 | 29.3 | 28.3 | 39.1 | 27.2 |
+| the world (`world.frame`) | 25.0 | 28.7 | 28.5 | 25.5 | 22.7 | 22.1 | 30.6 | 20.6 |
+| of it, three's draw (`renderer.render`) | **13.9** | 16.2 | 15.1 | 13.2 | 11.8 | 13.0 | **18.3** | 11.1 |
+| the sim's ticks (`advance`) | 2.1 | 2.2 | 2.5 | 1.9 | 1.8 | 1.8 | 2.3 | 1.7 |
+| ghosts (poses, ribbons) | 1.8 | 1.9 | 2.7 | 1.7 | 1.6 | 1.6 | 2.3 | 1.3 |
+| labels (the name tags) | 1.4 | 1.6 | 1.4 | 1.1 | 1.2 | 1.1 | 1.5 | 1.5 |
+| rider | 1.4 | 1.5 | 1.4 | 1.4 | 1.3 | 1.2 | 1.4 | 1.2 |
+| chunk updates | 1.0 | 1.2 | 1.3 | 1.2 | 1.3 | 0.5 | 1.4 | 0.7 |
+| camera | 1.0 | 1.0 | 1.1 | 1.1 | 0.9 | 0.9 | 1.0 | 0.8 |
+| HUD (`updateHud`, script only) | 0.9 | 1.1 | 1.1 | 1.0 | 0.7 | 0.7 | 1.0 | 0.8 |
+| terrain | 0.6 | 0.5 | 0.7 | 0.6 | 0.7 | 0.3 | 0.6 | 0.3 |
+| set pieces | 0.2 | 0.3 | 0.6 | **1.4** | 0.3 | 0.3 | 0.3 | 0.2 |
+| the mountain's own world | | | | | 0.6 (lantern) | 0.2 | **0.7** | 0.4 |
+| everything else timed (marquee, spirit, midground, landing, props, gates, far, particles, flow, journey) | 2.5 | 3.1 | 2.8 | 2.7 | 2.3 | 1.4 | 2.0 | 1.6 |
+
+**Outside the callback** (frametrace, per second of a 6x Low ride; Pinecrest / Gullhaven / Gablefall): the main thread
+is busy 989 / 988 / 991 ms a second, so it is saturated and every millisecond anywhere costs frames.
+
+- **The page's own lifecycle** (style, layout, paint, commit, after the callback): 196 / 148 / 149 ms a second, about
+  **11.6 / 7.4 / 6.3 ms a frame**, the second largest cost after three's draw: style and layout 107 / 64 / 79, paint 48 /
+  47 / 35, commit 28 / 28 / 31. This is the HUD's DOM over the canvas (DECISIONS 205 and 217 found the same).
+- **The audio scheduler's timer** (`engine.ts:1269`, `setInterval` tick): 44 / 40 / 29 ms a second (up to 67 ms in one
+  tick at 6x): about 2.5 ms a frame.
+- **Idle work on its timeout**: the far shadows' bake (`farshadow.ts:554`) 13 / 15 / 16 ms a second, the towns' builds
+  (`landmarks.ts:193`) 7 on Pinecrest, the snow relief (`snowrelief.ts`) 1.
+- **Garbage collection**: 1 ms a second. Not a cost.
+- The frame intervals: Pinecrest median 50 ms (16.9 fps), p90 100; Gullhaven median 33.4, p90 83; Gablefall 33.4 and 67.
+
+**What costs time without showing on screen at Low** (the P3 list, largest first):
+
+1. **Three's draw**: 11 to 18 ms a frame at 6x, about 40% of the callback. It is the CPU side of the draw calls (state,
+   uniforms, the walk). Gullhaven's is 4.4 ms more than Pinecrest's: its sea, cliffs, drifts and fence are draws that
+   Low still makes (the world's own update adds 0.7). The draw count on Low is in section 7.
+2. **The page's lifecycle**: 6 to 12 ms a frame, the HUD's DOM. Fewer things changing on the page (four HUD things, as
+   D2 asks) is also P3's biggest single saving on Low.
+3. **The audio scheduler**: about 2.5 ms a frame, off the frame callback. Low's audio could tick less often or
+   schedule further ahead.
+4. **The ghosts and their labels**: 2.7 to 4.1 ms a frame together (poses, ribbons, the tags' canvas), all eight.
+5. **The far shadows' bake**: 13 to 16 ms a second of idle work on its timeout (a saturated frame leaves no idle time).
+6. **The sim's ticks**: 1.7 to 2.5 ms a frame. Closed (the sim is not ours to change), but more ticks run in a long
+   frame, so every saving above also saves sim time.
+7. Small: Sakura's set pieces (1.4), the camera (0.8 to 1.1), chunk updates (0.5 to 1.4), particles (0.1: Low's
+   budget already keeps them cheap), Lanternfall's and the new mountains' own worlds (0.2 to 0.7). Shadows and
+   reflections cost nothing on Low (none are drawn; the lake mirror did not reach 0.15 ms).
