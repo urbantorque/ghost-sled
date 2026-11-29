@@ -30,3 +30,239 @@ of its box; no type under 12 px; no touch target under 44 px where touch is on; 
 - **The before** is the round's base for this lane, `round-10` at d43db23, served from a copy of that commit on this
   lane's port (`git archive d43db23` into the lane's scratch folder, `node_modules` a junction to the main checkout's),
   so the lane could edit while the before captures queued for the browser slot.
+
+## 2. Before: each screen at each size (`round-10` at d43db23)
+
+Captured on 30 November with the lane's scripts (`shots/r10/sizes/before/`, `table.md` and `faults.json` there). Seen:
+I looked at the frames of every screen at 800x450, 907x510 and the phone, and at the title, results, garage, medals,
+almanac and HUD at 1080x607, 1920x1080 and 1280x720. Script: the counts. Saves: fresh (the first ride and its results,
+the first title), mid-5 (907x510, 800x450, the phone) and mid-50 (every size).
+
+| Screen | 907x510 (keys) | 800x450 (touch) | 1080x607 (touch) | 1920x1080 | 1280x720 | 390x844 phone (touch) |
+| --- | --- | --- | --- | --- | --- | --- |
+| Title | 11 px: Ride's Space, the picked chip's best, the doors' lines ("13-day streak", "90 gifts") | **the two rows of chips over the logo's lower half** (mid-5 and mid-50, seen); the doors in two rows; 11 px as 907; the hour's halves 36 px and the mirror 42 px tall | 11 px as 907; hour 36, mirror 42 | none | 11 px (Space 11.3) | the chips' names 11 px (all eight); the doors' lines 11 px; hour 36, mirror 42 |
+| Daily room | the seven days 11 px | the same | the same | none | the same | the same |
+| Progress, league, album, album page, board | none | none | none | none | none | none |
+| Medals | "Stages", "Run", "Locked" 11 px | the same | the same | none | the same, and each row's name and its line touch (line height 1: 8 rows) | the same as 907 |
+| The Twelve | "Beaten", "Next", "Locked" 11 px | the same | the same | none | the same | the same |
+| Almanac | none | its Ride buttons 36 px tall | the same | none | none | the same |
+| Garage | **the sixth shelf, Sounds, out of sight** at the end of a scrolling row | **Sounds cut to "So"**; the six shelves and Town Lanterns 36 px tall | Sounds cut; tabs 36 px | none | none | the shelves 36 px tall; the third tile's rim (by design, ART.md 10) |
+| Settings (title and pause) | none | the quality pills 36 px tall | the same | none | none | the same |
+| Pause card | Settings, Photo and Home in three 80 px thirds: "Settings" against its edge, its glyph out of the pill (seen) | the same (seen) | none | none | none | none |
+| Photo mode | **"26 mm" ran into "Tilt"**, the two sliders about 110 px wide, Grid's box over "Level" | the same, sliders 65 px wide and 30 px tall | the sliders 30 px tall | none | none | the sliders 30 px tall |
+| HUD (a run at 6 s) | none | the race pill's "m" 11.5 px | none | none | none | "m" 11.5 px |
+| Results | **the 2 by 2 did not line up**; the offer's box shrank to "Ad Loading…" and Photo grew (seen) | the same | the same | the same (seen) | the same | the same; the bottom row 12 px from the screen's edge |
+| Details | none | none | none | none | none | none |
+| The reel | its shot's small word ("In the air") 11 px | the same | the same | none | 11.9 px | none |
+| Ad notices | **"No ad right now" over "Pip Thistle beaten"** at the top of the results (seen); after the broken ad the Garage joins the foot, which grows a row | the same | not shot | not shot | not shot | not shot |
+| Backspace | closed every surface (the album page's close was miscounted: its sheet keeps the album's heading) | every surface | every surface | every surface | every surface | every surface |
+
+Read with care:
+- The touch lantern's word under its round button ("Boost") counts as leaving its box: it is drawn there by design
+  (ART.md 10, the hud lane). So is the phone garage's third tile, a rim under the fade.
+- In a run and on the pause card Backspace does nothing, by design (P and the pause button; the cg lane's table).
+- The first lane's lessons on touch did not overlap at 800x450, 1080x607 or on the phone: steer's check leaves over the
+  left thumb as "Hold to crouch" comes over the right (five samples at 1.9 to 2.7 s), and the jump's check leaves alone.
+  A translucent disc behind "Release to jump" in the 800x450 frame at 9 s is the game's touch mark under the capture's
+  held finger, not a lesson.
+- The console was clean in every job (0 errors over 16 jobs).
+
+## 3. What changed, for a player
+
+Layout and type size only: no word, no rule of what a screen shows or when, no file under `src/game`, `src/sim` or
+`src/bot`. CSS alone, in eleven sheets.
+
+- **No type under 12 px.** The smallest step of the type scale (`--fs-xs`, a tag or a keycap) is 12 px at least, not
+  11: the title's best and door lines, the Daily room's days, the medal wall's legend, The Twelve's "Beaten" and
+  "Next". The keycaps (`.gs-kbd`, Ride's Space), the race pill's unit and words, the reel's shot word, the lessons'
+  keycaps and the phone title's chip names and door lines are 12 px at least too.
+- **Every control a thumb presses is 44 px tall where touch is on** (`pointer: coarse`): the hour's halves and the
+  mirror under Ride, the garage's shelves and chips, the smaller secondary in a row (the Almanac's Ride, Town Lanterns,
+  Watch), settings' quality pills, photo mode's two sliders. A mouse keeps the old sizes.
+- **The title at 800x450 and 821x462** (a frame 480 px tall or less): the logo a step smaller (8.5 vmin, 32 to 46 px),
+  the chips 52 px tall, two gaps tighter, so the chips stand under the logo, an iPhone's 21 px home bar inset included;
+  under 900 px wide on a short frame the four doors keep one row by their words (their glyphs come back on a wider
+  frame; the Garage door keeps its gifts' glyph). On any frame 520 px tall or less (907x510) the logo is a step smaller
+  too (11 vmin), so its runner no longer stands 10 px over the chips.
+- **The phone's title chips** are four equal to a row up to 430 px wide (round 9 had that under 390 only): at 12 px
+  "Lanternfall" no longer fits a fifth of a 390 px phone. The picked chip keeps its ring and heavier name, and its best
+  stands under Ride as before.
+- **The garage's six shelves are two rows of three** in the sheet's column, every one in sight (a phone held upright
+  keeps one row, which fits from 390 px). On a short frame the strip of pieces keeps one whole row in sight.
+- **The results' column is a step wider** at 800x450 to 1080x607 (380 px on a short frame, 35vw otherwise), so the
+  offer's glyph, its Ad tag and "Double Gifts" keep room in half a row. Run Again's and Ride's reasons have 6 px above
+  and below and balance their two lines; the place's fact balances its two lines.
+- **The results' buttons are two equal columns.** The 2 by 2 lines up at every size, and the offer's box keeps its
+  width when its words change ("Loading…", "Gifts Doubled", "No Ad Ready"). An odd count gives the first button (the
+  offer or the garage) the row; the ad blocker's line has its own row.
+- **A toast over the results stands clear of every word:** on a screen held sideways at the foot of the place's side,
+  on the snow under the rider (the other side for a mirrored run); held upright under the place and the time.
+- **The pause card's three buttons** are each as wide as their words at least; where three do not fit, Home takes its
+  own row.
+- **Photo mode on a frame up to 1000 px wide** gives the lens and the tilt a row of their own over the buttons.
+- **The medal wall's rows** keep a little air between a mountain's name and its line.
+- **No word alone on a last line** in a sheet's rows and lines or the results' column (`text-wrap: pretty`), and the
+  rooms' block headings balance. **The ad blocker's line** is at body size (14 px), not the quiet 12.
+
+## 5. The critics
+
+How they ran: a fresh general-purpose agent (opus, extra effort) each round, given only a folder of frames numbered in
+the order a player meets them (`a-` at 800x450 by touch, `b-` at 907x510 by mouse and keys), a one-line list of what
+moment each frame is ("the title after about 50 runs", "the same results, a moment after pressing the button with AD on
+it") and a neutral question: as a player who has just found the game on CrazyGames, for each frame what it is for and
+what you would press, what you cannot read, what is hard to press, what looks broken, crowded or out of line, a score;
+then the five worst problems. It was not told what changed, what the lane is for, or anything about the game.
+
+**Round 1** (`shots/r10/sizes/critic1/`, the after captures before the critic's fixes; 56 frames). Mean 6.7 at
+800x450, 6.9 at 907x510. Its five worst, and what came of each:
+
+1. "On the phone there is no way to start the Daily from the Daily room" (a-07 against b-07). **Not a layout fault:**
+   the capture opened the room before the Daily's field had loaded, and a block whose field is not in shows no button
+   (ART.md 10, "nothing loading is shown"). The before capture at 800x450 has the Choose button.
+2. Pressing the AD button turns the scene behind the results dark red, which "looks like a crash"; the wait before a
+   midgame has nothing to press (a-23, b-23, a-29, b-29). **Not this lane's:** the cg lane's wait (the UI blocked from
+   the ask to the end, the ad's own 15 s cap). For the main lane.
+3. The phone's first screen is flat navy (a-01). **A capture artefact:** a fresh headless browser's first visit, its
+   world still compiling (the smooth2 lane's wait; the title answers before the picture comes).
+4. White text on pale snow: the title's quiet line, the ad blocker's line, photo mode's help, the locked chips' names.
+   Each wears the ink halo (ART.md 10's scene text); I looked again and they read. **Done:** the ad blocker's line is
+   at body size now (it was the quiet 12 px size).
+5. Words breaking badly: "11 of / 12 down." in the results' fact, "perfectly." alone and tight to Run Again's edge,
+   single words alone on a sheet's last line. **Done:** the fact's two lines balance, Run Again's and Ride's reasons
+   balance and have 6 px of room above and below, and every sheet's body and the results' column avoid a word alone
+   on a last line (`text-wrap: pretty`). The figure and its word should also be held by a non-breaking space in the
+   deck (for deck2, section 8).
+
+Also said, and what came of it: the logo's runner 10 px over the chips at 907x510 (done: the logo a step smaller on a
+frame 520 px tall or less); the results' card jumping up about 50 px after the ad (the garage joins the foot once an
+offer is answered: the first lane's rule, for the main lane, section 9); "✓ No Ad Ready" with a success tick (the cg
+lane's glyph); the reel's "watch again" arrow read as Back; my time against the field's in Details (the capture carries
+the rider to the line); every found sticker's painted card (the fixture keeps no frames); a ghost's tag over "Release
+to jump" at 907x510 (the canvas labels and the lessons: the hud and first lanes'); the translucent disc behind
+"Release to jump" at 800x450 (the capture's held finger).
+
+## 8. Lines that do not fit, or barely: for deck2 (the words are deck2's; nothing here rewrites one)
+
+- **"Suki Ember beaten. 11 of 12 down."** (the results' fact, `deck/results.ts`): at 907x510 it broke "11 of / 12
+  down." The fact now wraps in two even lines, but the figure and its word should be held together by a non-breaking
+  space in the deck ("11 of 12" as one), as the voice's own rule asks ("Every figure keeps its word, joined by a
+  non-breaking space"). The same for any "{n} of {m}" a line can break inside.
+- **The title's four doors at 800x450 and 821x462** keep one row by their words alone (their glyphs drop on a frame
+  under 900 px wide and 520 px tall). "Daily and Cup" with its line "13-day streak" is the widest; the row has about
+  50 px to spare at 800x450. A longer door name or a longer line under a door would wrap the doors to two rows, and two
+  rows do not fit under the column there.
+- **The results' offer** ("Ad" tag, "Double Gifts") stands in half a row: at 800x450 it has about 20 px to spare in the
+  wider column, at 1080x607 about 18. "Double Gifts", "Gifts Doubled", "No Ad Ready" and "Revive" fit; a longer offer
+  word would not.
+- **The garage's shelves** are two rows of three on a desk and one row of six on a phone held upright (it fits from 390
+  px wide). The six words (Sled, Hats, Scarves, Trails, Paint, Sounds) fit both; a seventh shelf or a longer word
+  ("Finishes" was one) would not fit the phone's row.
+- **The Almanac's rows with a Ride button** at 800x450 ("Sakura Ridge, mirrored / Petal Chaser, a title to wear") run
+  to four short lines beside the button. They fit; a shorter prize line would read better.
+- **"Race The Hollow King"** (the first lane's note): fits Run Again at every size, its words at the long-label size.
+
+## 11. Every hunk, by file (against `round-10` at d43db23; line numbers are the base's)
+
+None of the lane rules' shared files (`app.ts`, `save.ts`, `spineview.ts`, `contract.ts`, `ui.ts`, `vite.config.ts`) is
+touched, and no TypeScript at all. Every hunk is CSS, in sheets other lanes also own; each is listed so a merge can be
+checked line by line.
+
+- `src/ui/tokens.css` (the system's): 81 the type unit's comment (nothing under 12 px); 83 `--fs-xs: max(12px, 0.76em)`
+  (was 11 px).
+- `src/ui/style.css` (the hud lane's HUD block and older rules):
+  - 319 `.gs-kbd` `font-size: max(12px, 0.72em)`, with a comment;
+  - 508 `.gs-ride-key` `font-size: max(12px, 0.54em)`;
+  - 837, 841, 887 the race pill's unit, word and "vs" badge: `max(12px, ...)`;
+  - after 2397 (`.gs-notices.is-over-results`): a landscape rule placing the results' toasts at the foot of the place's
+    side, and its mirrored twin;
+  - after 3525 (in the portrait block, after the title's toast dock): the results' toasts under the place and the time.
+- `src/ui/screens.css` (the title's):
+  - 525 `.gs9-ride` padding 6 px top and bottom;
+  - after 672: a coarse-pointer rule, the hour's halves and the mirror 44 px;
+  - 815 the phone's chip names 12 px; 894 the phone's door lines 12 px;
+  - 909 to 911 the four-equal-chips rule for phones under 430 px (was 390), its comment;
+  - after 940 (the 520 px block): the logo `clamp(36px, 11vmin, 60px)`;
+  - after 952: a 480 px block (the logo, the chips' skies, two gaps) and a short-and-narrow block (the doors' glyphs
+    off, their padding).
+- `src/ui/kit9.css` (the kit's): after 112 `.gs9-sheet-body` `text-wrap: pretty`; after 123 `.gs9-block-h`
+  `text-wrap: balance`; after 514 a coarse-pointer rule (the smaller secondary and the quality pills 44 px); 610 and 612
+  the pause card's buttons `flex: 1 1 auto`, with a comment.
+- `src/ui/story.css` (the results'; the first lane's this wave): after 145 the fact `text-wrap: balance`; 176 the
+  column `clamp(320px, 35vw, 440px)` and `text-wrap: pretty`; 282 `.gs9-go` padding 6 px top and bottom; after 311
+  `.gs9-go-why` `text-wrap: balance`; 321 to 329 the foot as two equal columns (its comment, the grid, the buttons'
+  padding, the odd count and the ad blocker's line on a row of their own); 580 the short-landscape column
+  `min(380px, 46vw)`, with a comment.
+- `src/ui/garage.css` (the garage's): 90 to 110 the shelves as a 3 by 2 grid in a card (the scrolling row's rules
+  gone); after 437 a coarse-pointer rule (shelves and chips 44 px); after 546 a short-frame rule (the strip keeps one
+  row) and a phone rule (one row of shelves from 390 px).
+- `src/ui/photo.css` (photo mode's, the cg lane's last): 326 a narrow-landscape rule (the lens on its own row), a
+  coarse-pointer rule (the sliders 44 px), the short-landscape comment reworded.
+- `src/ui/adui.css` (the cg lane's): 122 the ad blocker's line at `--fs-m`, with a comment.
+- `src/ui/hint.css` (the first lane's): 6 the comment, 67 the lesson keycap `max(12px, 0.78em)`.
+- `src/ui/reel.css`: 48 the shot word `max(12px, 0.72em)`.
+- `src/ui/rooms.css`: after 184 the medal wall's rows `gap: 2px; line-height: var(--lh-tight)`.
+
+Scripts and configs (this lane's, new): `scripts/playtest/r10-sizes.js`, `r10-sizes.sh`, `r10-sizes-table.mjs`,
+`.playwright/cg-821-headless.config.json`. No other lane's script is changed.
+
+## 6. The web-design-guidelines check (every sheet this lane changed)
+
+Run against Vercel's Web Interface Guidelines, fetched fresh (`command.md`), over the ten sheets' hunks:
+`tokens.css`, `style.css`, `screens.css`, `kit9.css`, `story.css`, `garage.css`, `photo.css`, `adui.css`, `hint.css`,
+`reel.css`, `rooms.css`.
+
+- Passing: touch targets 44 px under a coarse pointer, and the controls already carry `touch-action: manipulation` and
+  their tap highlight; no `transition: all`, no new motion (nothing to honour under reduced motion); no outline removed;
+  every edge of a moved surface (the results' toasts, the garage's strip) sits on the safe-area gutters (`--sb`,
+  `--sl`, `--sr`); `text-wrap: balance` on headings and short two-line reasons, `pretty` on running lines; grid over
+  measurement for the results' foot and the garage's shelves (`min-width: 0` on the grid's children); the doors whose
+  glyph drops keep their words, so no control is left icon-only; the photo sliders keep their labels (`for`).
+- Noted, not changed: the results' foot labels do not wrap or truncate (`white-space: nowrap` in a half-row cell). Each
+  fits with room (section 8); a longer word would run out of its pill, and the lane's audit would flag it. A truncation
+  guard (`overflow: hidden` on the label) would clip the descenders of a line set at line height 1, so it was tried and
+  taken out.
+- Outside the lane's files: `index.html`'s viewport has `maximum-scale=1, user-scalable=no`, which the guidelines list as
+  an anti-pattern (zoom disabled). For a game in CrazyGames' frame a pinch must steer, not zoom, so it is left as built.
+
+## 9. What the main lane must decide
+
+1. **The garage joins the results' foot once an offer is answered** (`results.ts`, the first lane's rule: the garage
+   shows "until an offer of gifts stands where it would"). After "Gifts Doubled" or "No Ad Ready" the foot has five
+   buttons, so it grows a row and the card and Run Again move up about 50 px (the critic saw it: a-24, b-24). The
+   label change itself no longer moves anything. Two ways out, both a rule of what the screen shows, so not this lane's:
+   the garage waits for the next results once an offer has stood on this one; or the answered offer leaves and the
+   garage takes its place.
+2. **The ad's wait** (the cg lane's): while a rewarded ad is asked for the scene behind the results goes dark red, and the
+   wait between runs has nothing to press. The critic read both as a crash (its second worst). The UI is blocked by
+   design (CrazyGames' rule), and the backend gives up after 15 s; whether to say how long, or keep the scene lit, is
+   the main lane's call with the cg lane's notes.
+3. **44 px only under a finger.** A mouse keeps the 36 px pills (the hour's halves, the quality pills, the garage's
+   shelves). The brief's bar is for touch; WCAG's own floor is 24 px. Make them 44 everywhere if the family should
+   match.
+4. **ART.md 10's text** (section 12): the type floor (12 px, not 11), the phone's chips (four equal to a row under 430 px,
+   not 390), the short title's doors by their words, the shelves in two rows, the results' two columns, the toasts'
+   places.
+5. **A phone held sideways shorter than 450 px** (an iPhone in landscape is 844x390, less its insets): not a bar size,
+   and the title's column does not fit there (at the 480 px step it needs about 380 px; it has about 345). The CrazyGames app runs
+   fullscreen, so a player can meet it. A third step (one row of chips that scrolls, or the doors beside Ride) is a
+   design call.
+
+## 12. Text for ART.md 10 (for the main lane to put there)
+
+To follow "One system (round 9...)", and to change "nothing in the HUD is under 11 px on a phone" to the first line here:
+
+- **Every screen at CrazyGames' sizes (round 10).** Nothing is under 12 px at DPR 1, anywhere (the smallest size class,
+  a tag or a keycap, is 12 px at least). Under a finger every control is 44 px tall at least; a mouse keeps the 36 px
+  pills. A frame's edges are the safe-area insets plus the gutter (12 to 28 px), so an iPhone's notch and home bar stay
+  clear.
+- **The title on a short frame** (480 px tall or less, as CrazyGames' 800x450): the logo and the chips' skies a step
+  smaller, so the chips stand under the logo, never over it; under 900 px wide the four doors keep one row by their
+  words (the Garage door keeps its gifts' glyph). On a phone held upright narrower than 430 px the eight chips are four
+  equal to a row and the pick is its ring and its heavier name.
+- **The garage's shelves** are two rows of three in the sheet's column, every shelf in sight; a phone held upright 390 px
+  wide or more keeps one row of six.
+- **The results' buttons under the one button** are two equal columns, so their splits line up and an offer whose words
+  change keeps its box; an odd count gives the first the row, and the ad blocker's line has a row of its own. A toast
+  over the results stands on the snow under the rider (held sideways) or under the place and the time (held upright),
+  clear of every word.
+- **Photo mode** on a frame up to 1000 px wide gives the lens and the tilt a row of their own over the buttons.
