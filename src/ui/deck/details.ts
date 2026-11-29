@@ -91,7 +91,8 @@ export const DETAILS = {
   // Keep this run.
   'details.keep.watch': 'Watch Your Run',
   'details.keep.clip': 'Save Clip',
-  'details.keep.home': 'Ride Home as a Spirit',
+  // (A wreck short of the town: the rest of the way, outside the race. Three words at most on a button.)
+  'details.keep.home': 'Ride Home',
 } as const satisfies Deck;
 
 export const td = deckOf(DETAILS);

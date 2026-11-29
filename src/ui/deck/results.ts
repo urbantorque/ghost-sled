@@ -42,7 +42,7 @@ export const RESULTS = {
   'results.foot.photo': 'Photo',
   'results.foot.details': 'Details',
   'results.foot.send': 'Send It Back',
-  'results.aria.details': 'Details: the race, your run and what it paid',
+  'results.aria.details': 'Details of the race and what it paid',
   'results.aria.send': 'Send your run back to your friend',
   'results.aria.garage': 'Open the garage',
   // What a reader hears for the card.
