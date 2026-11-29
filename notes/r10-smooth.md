@@ -172,8 +172,9 @@ Written as I go; other lanes may read it at any time. The bars before and after 
 - **How long the veil holds on a cold cache** on this loaded machine: the boot's compile 21 to 27 s after navigation
   (the title is up and answers meanwhile; the canvas fades in when it is done), a switch to Gablefall 10 to 14 s, to the
   Old Run 13 s. The snow is most of it (section 1b). A background compile of the two on the title was tried and taken
-  out again (f0f5889): the GPU process is one queue, so a Ride soon after it waited behind it (the run's first frames
-  in `sit2`). A switch to either waits behind its veil, never in a frozen page.
+  out again (f0f5889): the GPU process is one queue, so whatever the page next needs (a Ride's first frames, another
+  switch) would wait behind seconds of it, and most first visits ride within seconds. Not measured either way. A switch
+  to either waits behind its veil, never in a frozen page.
 - **r10-smooth.js's switch runs** (a warm-up visit first, as its other probes): the Old Run's run had no frame over
   100 ms, Gablefall's two (117 and 150 ms, its first frames); from the click to the run's 10th second 2 (300, 200 ms,
   the switch's own building) and 6 (283 to 100 ms). On the base build the perf lane measured the title frozen 6.8 s
@@ -223,7 +224,7 @@ main lane's. Files: `shots/r10/smooth/sit1/{base,mine}/`, and `sit2/` for the la
 | | phone config, the picked tier | 7 over 100, 14 over 50, max 1,150 ms; two tier changes in the run | 2 over 100 (250, 117: the run's first frames), 3 over 50; no tier change |
 | | desk, High forced | (perf lane, milestone 0: 2 over 100, 4 over 50) | 7 over 100, 33 over 50, max 450; the resolution scaler took it to 0.85 (the GPU held High's frame on this laptop under load) |
 | | phone, Medium forced | (perf lane: 1 over 100, 3 over 50) | 8 over 100, 11 over 50, max 466 (the machine at 100% CPU) |
-| | desk, the picked tier, the later build (38df224, `sit2`) | | 5 over 100 (433, 167, 433, 117, 167: all in the run's first second, the background compile then in, since taken out), 16 over 50 |
+| | desk, the picked tier, the later build (38df224, `sit2`) | | 5 over 100 (433, 167, 433, 117, 167: all in the run's first second, with 120 and 56 ms waits on two canvas programs not seen before; the background compile began 4 s after them), 16 over 50 |
 | | phone config, the picked tier, the later build | | 2 over 100 (233, 150), 4 over 50 |
 | The tier never changes in a run | every three-minute run and switch | 2 changes in each of the six | 0 in all ten |
 | No frame over 100 ms once a switched mountain's run starts | Pinecrest to Gablefall | 7 (max 1,150) | 3 (max 167) |
