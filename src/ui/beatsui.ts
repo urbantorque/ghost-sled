@@ -45,11 +45,21 @@ function newsText(b: Extract<Beat, { type: 'raceNews' }>): string {
   return rest === '' || rest[0] === ' ' || rest[0] === "'" ? `Your best${rest}` : t;
 }
 
+/** A beat this many ticks before the latest seen is a new run's (2 s at the sim's 60 Hz; a frame's beats differ by a few). */
+const NEW_RUN_TICKS = 120;
+
 export class BeatRouter {
   /** The ghost whose duel was just lost, and when: its "pulled away" news is the same line. */
   private lostDuel = { id: -1, at: -1e9 };
   /** The set piece being ridden (its card's name), and whether its verb's result has been shown. */
   private mq: { key: string; name: string; decided: boolean } | null = null;
+  /**
+   * The riders passed this run and not passed back (ids), so a start-line call never names a rider already behind you
+   * ("Catch Old Wren" with Old Wren 11 m back, after the start-line jostle). A run's ticks start again from 0: a beat
+   * well before the latest seen is a new run's, and the set starts again.
+   */
+  private behind = new Set<number>();
+  private tickSeen = -1;
 
   constructor(
     private readonly hud: Hud,
@@ -59,6 +69,10 @@ export class BeatRouter {
 
   handle(list: readonly Beat[]): void {
     for (const b of list) {
+      if (b.tick + NEW_RUN_TICKS < this.tickSeen) {
+        this.behind.clear();
+        this.tickSeen = b.tick;
+      } else this.tickSeen = Math.max(this.tickSeen, b.tick);
       switch (b.type) {
         case 'charmGate':
           // Round 8: the offers line may take two lines on a phone; the take is said as any callout is.
@@ -124,11 +138,15 @@ export class BeatRouter {
           this.hud.paceHit();
           break;
         case 'pass':
+          // Behind you now, muted or not: a "Catch" card naming them goes.
+          this.behind.add(b.ghost.id);
+          this.notices.passed(b.ghost.name);
           if (b.muted) break;
           // "You passed Mika" on the callout line; the place's arrow and count say how many.
           this.hud.flashPass(b.ghost.name, b.ghost.kind, true, b.text, b.word);
           break;
         case 'passedBy':
+          this.behind.delete(b.ghost.id);
           if (b.muted) break;
           // A ghost riding past your wreck: the standings crossed before the director's wreck pass, so
           // the place steps now, on the line's frame, with no settle (one picture, never two).
@@ -145,9 +163,11 @@ export class BeatRouter {
           this.duel(b);
           break;
         case 'raceCall': {
-          // A race starting: the rider named at the start, on a small card ("Catch Old Wren").
+          // A race starting: the rider named at the start, on a small card ("Catch Old Wren"). Never a rider already
+          // behind you; the card goes if you pass them while it is up or waiting.
+          if (this.behind.has(b.ghost.id)) break;
           const name = b.ghost.kind === 'you' ? tr('hud.pill.best') : b.ghost.name;
-          this.notices.race(tr('card.race.catch', { name }), b.ghost.kind);
+          this.notices.race(tr('card.race.catch', { name }), b.ghost.kind, undefined, b.ghost.name);
           this.hud.say(b.sr.trim() || tr('card.race.catch', { name }));
           break;
         }

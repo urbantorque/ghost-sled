@@ -35,7 +35,7 @@ function rig() {
     distanceNow: 1200,
   } as unknown as Hud;
   const fx = { pop: rec('fx.pop'), side: rec('fx.side'), flowIn: rec('fx.flowIn'), stomp: rec('fx.stomp'), stamp: rec('fx.stamp'), cashIn: rec('fx.cashIn'), lost: rec('fx.lost'), retireStamp: rec('fx.retireStamp') } as unknown as Fx;
-  const notices = { toast: rec('notices.toast'), race: rec('notices.race'), grudge: rec('notices.grudge'), grudgeSettled: rec('notices.grudgeSettled'), finale: rec('notices.finale'), unlock: rec('notices.unlock'), yieldToCrash: rec('notices.yieldToCrash'), stageLine: rec('notices.stageLine'), finish: rec('notices.finish'), marquee: rec('notices.marquee'), momentLive: rec('notices.momentLive'), momentDone: rec('notices.momentDone') } as unknown as Notices;
+  const notices = { toast: rec('notices.toast'), race: rec('notices.race'), passed: rec('notices.passed'), grudge: rec('notices.grudge'), grudgeSettled: rec('notices.grudgeSettled'), finale: rec('notices.finale'), unlock: rec('notices.unlock'), yieldToCrash: rec('notices.yieldToCrash'), stageLine: rec('notices.stageLine'), finish: rec('notices.finish'), marquee: rec('notices.marquee'), momentLive: rec('notices.momentLive'), momentDone: rec('notices.momentDone') } as unknown as Notices;
   const router = new BeatRouter(hud, fx, notices);
   return { calls, router, of: (tag: string) => calls.filter((c) => c[0] === tag) };
 }
@@ -271,6 +271,30 @@ describe('BeatRouter', () => {
     expect(of('notices.grudge')).toEqual([]);
   });
 
+  it("drops a race card naming a rider you pass, and never calls a rider already behind you", () => {
+    const { router, of } = rig();
+    const wren: GhostRef = { id: 7, name: 'Old Wren', kind: 'pool', dx: -1 };
+    router.handle([
+      // The start-line jostle (muted: no line) still puts Old Wren behind you.
+      { type: 'pass', tick: 100, ghost: wren, word: 'jostle', text: 'Passed', first: true, chain: 0, ladder: 1, octave: false, gifts: 5, muted: true },
+      { type: 'raceCall', tick: 130, ghost: wren, word: 'Racing', sr: 'Racing Old Wren.' },
+    ]);
+    expect(of('notices.passed')).toEqual([['notices.passed', 'Old Wren']]);
+    expect(of('notices.race')).toEqual([]);
+    expect(of('hud.say')).toEqual([]);
+    // Passed back, Old Wren is ahead again: the call is made.
+    router.handle([
+      { type: 'passedBy', tick: 200, ghost: wren, muted: true },
+      { type: 'raceCall', tick: 210, ghost: wren, word: 'Racing', sr: 'Racing Old Wren.' },
+    ]);
+    expect(of('notices.race')).toEqual([['notices.race', 'Catch Old Wren', 'pool', undefined, 'Old Wren']]);
+    // A new run (its ticks start again) forgets who was behind in the last one.
+    const next = rig();
+    next.router.handle([{ type: 'pass', tick: 5000, ghost: wren, word: 'passed', text: 'Passed', first: true, chain: 0, ladder: 1, octave: false, gifts: 5, muted: false }]);
+    next.router.handle([{ type: 'raceCall', tick: 40, ghost: wren, word: 'Racing', sr: 'Racing Old Wren.' }]);
+    expect(next.of('notices.race')).toHaveLength(1);
+  });
+
   it('keeps a merged grudge wipeout off the line (the results say it) and puts no card up', () => {
     const { router, of } = rig();
     router.handle([{ type: 'grudgeSettled', tick: 2, ghost: mila, nemesis: false, after: 1, paid: 10, say: { label: 'Wiped out behind you', points: 0, tone: 'normal' } }]);
@@ -341,7 +365,7 @@ describe('BeatRouter', () => {
     ]);
     expect(of('hud.lead')).toHaveLength(1);
     // A race starting: the rider named, on a small card, in plain words.
-    expect(of('notices.race')).toEqual([['notices.race', 'Catch Mila', 'grudge']]);
+    expect(of('notices.race')).toEqual([['notices.race', 'Catch Mila', 'grudge', undefined, 'Mila']]);
     expect(of('notices.finale')).toEqual([['notices.finale', 'Outran the avalanche', '+2,000 style', ChaosEvent.Avalanche]]);
     expect(of('fx.stamp')).toEqual([['fx.stamp', 'Yeti hop', [{ label: 'Yeti hop', points: 1500 }]]]);
     expect(of('fx.pop')).toEqual([['fx.pop', 'Caught 31 of 48', 0, 'big']]);

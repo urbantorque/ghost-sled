@@ -758,6 +758,8 @@ export class Hud {
 
   /** Taking the lead: one line, and screen readers hear it. */
   lead(): void {
+    // The place steps to 1st on this frame, with its line: "You took the lead" is never read beside "2nd".
+    this.rankNow();
     this.say(tr('hud.call.lead'));
     this.onSideLine({ text: tr('hud.call.lead'), tone: 'big', key: '\u0000lead' });
   }

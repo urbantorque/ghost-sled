@@ -114,8 +114,8 @@ type Spec =
   /** A legend moment, as it comes up: the rarest card in the slot. */
   | { type: 'legend'; name: string; line: string }
   | { type: 'finish'; time: string; rank: number; of: number }
-  /** A race starting: who, and what to do ("Catch Old Wren", "Beat Juno in 300 m"). */
-  | { type: 'race'; text: string; sub?: string; kind: GhostKind }
+  /** A race starting: who, and what to do ("Catch Old Wren", "Beat Juno in 300 m"); `chase`, the rider a "Catch" names. */
+  | { type: 'race'; text: string; sub?: string; kind: GhostKind; chase?: string }
   /** A thing met for the first time: its glyph, its name and one line of what it does. */
   | { type: 'first'; what: 'lantern'; glyph: IconName; text: string; sub: string };
 
@@ -210,11 +210,25 @@ export class Notices {
     this.push({ spec: { type: 'toast', text, tone, sub }, pri: TOAST_PRI[tone], key: `t:${tone}:${text}`, ms: tone === 'grudge' ? RACE_MS : NOTE_MS, at: performance.now(), el: null, shown: 0, end: 0 });
   }
 
-  /** A race starting: a rider named at the start ("Catch Old Wren"), or a race to a line of light ("Beat Juno in 300 m"). */
-  race(text: string, kind: GhostKind, sub?: string): void {
+  /**
+   * A race starting: a rider named at the start ("Catch Old Wren", with `chase` the rider's name), or a race to a line
+   * of light ("Beat Juno in 300 m").
+   */
+  race(text: string, kind: GhostKind, sub?: string, chase?: string): void {
     const t = text.trim();
     if (t === '') return;
-    this.push({ spec: { type: 'race', text: t, sub, kind }, pri: P_RACE, key: `r:${t}`, ms: RACE_MS, at: performance.now(), el: null, shown: 0, end: 0 });
+    this.push({ spec: { type: 'race', text: t, sub, kind, chase }, pri: P_RACE, key: `r:${t}`, ms: RACE_MS, at: performance.now(), el: null, shown: 0, end: 0 });
+  }
+
+  /**
+   * A rider was passed: a "Catch" card naming them is no longer true, so it goes, from the queue or off the slot at once
+   * (the way it came; whatever waits goes up).
+   */
+  passed(name: string): void {
+    const stale = (b: Banner): boolean => b.spec.type === 'race' && b.spec.chase === name;
+    this.queue = this.queue.filter((q) => !stale(q));
+    const cur = this.cur;
+    if (cur && stale(cur)) this.arm(cur, performance.now());
   }
 
   /**

@@ -62,15 +62,18 @@ export function rivalChipText(gap: number): string {
 }
 
 /**
- * The edge chip's name for its rider (round 10): the first word of a name of two ("Juno" for Juno Vale), your best as
- * "Your best" (C7), and a long handle cut to ten letters and an ellipsis, so the chip stays a chip.
+ * The edge chip's name for its rider (round 10): the name whole while it is short, as the tag over the rider reads it
+ * ("Old Wren", never "Old"), your best as "Your best" (C7), and a longer name its first word, cut to ten letters and an
+ * ellipsis, so the chip stays a chip.
  */
 export function chipName(name: string): string {
-  const n = name.trim();
-  if (n === tr('label.best')) return n;
-  const first = n.split(/\s+/)[0] ?? '';
+  const n = name.trim().replace(/\s+/g, ' ');
+  if (n === tr('label.best') || n.length <= CHIP_NAME_MAX) return n;
+  const first = n.split(' ')[0] ?? '';
   return first.length > 11 ? `${first.slice(0, 10)}\u2026` : first;
 }
+/** The longest name the edge chip shows whole (every rider and legend in the data is 16 letters or fewer). */
+const CHIP_NAME_MAX = 16;
 
 /**
  * Whether a ghost's tag wears the rival's ring (in its kind colour, placed before every other tag,
