@@ -89,8 +89,13 @@ and its meter) stays as it was: a chase's own instrument, top right.
   | carve at 2.2 rad/s, desk | 3.32 m, 1.43 m | 3.10 m, 1.34 m | 3.30 m, 1.42 m |
   | wall ride, desk | 3.32 m, 1.43 m | 3.32 m (out to 3.74 m sideways), 1.34 m | 3.30 m (out to 3.32 m), 1.42 m |
   | carve at 1.3 rad/s, phone upright | 4.21 m, 3.10 m | 4.09 m, 3.09 m | 4.19 m, 3.09 m |
-- The garage's ribbon trail stops at the hat's height (it arced to 2 m), and its ease is per second (the 144 Hz fix:
-  0.08 a frame folded it 2.4 times faster at 144 Hz).
+- The garage trails keep under the rider's shoulder line, so the course ahead shows over them (`trailforms.ts`): the
+  ribbons arc to the hat (a rise of 1.15 m where it was 1.9, the sway 0.12 where it was 0.16) and ease per second (the
+  144 Hz fix: 0.08 a frame folded them 2.4 times faster at 144 Hz); the flakes are drawn under a soft ceiling 1.05 m over
+  the sled (a quarter of anything over it is kept: `underShoulder`); a kite's string streams back past 1.4 m instead of
+  climbing; the moths loop at the chest (0.95 m, where they looped at the hat, 1.35 m); the keeper's lantern rides at
+  1.1 m (it rode at 1.5 m). The flow's flame (`spiritflow.ts`): a tongue climbs no higher than a hand (0.1 m) over the
+  scarf's knot before the same soft ceiling. These are looks a player sees: the blind pairs are in section 8.
 
 ### Canvas words
 
