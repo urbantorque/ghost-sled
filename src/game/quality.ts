@@ -38,6 +38,19 @@ export function deviceCeiling(): Tier {
   return autoCeiling(gpuName());
 }
 
+/** Round 10 (the smooth lane, DECISIONS 413): how high the automatic controller climbs by itself from `start` on a GPU
+ *  of this name. Only a discrete GPU by name climbs (to Ultra, between runs). Anything else starts at its guess and
+ *  only ever steps down: on this laptop's integrated GPU every step up to High came back down 5 to 36 s later, each a
+ *  whole-scene rebuild in the middle of a ride (notes/r10-perf.md 4). */
+export function climbCeiling(name: string, start: Tier): Tier {
+  return gpuClass(name) === 'discrete' ? 'ultra' : start;
+}
+
+/** The climb ceiling on this device (climbCeiling with the browser's GPU name). */
+export function deviceClimbCeiling(start: Tier): Tier {
+  return climbCeiling(gpuName(), start);
+}
+
 export function guessTier(): Tier {
   const nav = navigator as Navigator & { deviceMemory?: number };
   const mem = nav.deviceMemory ?? 8;
@@ -94,11 +107,18 @@ export class TierController {
   /** The work of the frame in flight (frame() to the microtask checkpoint after its callback). */
   private t0 = 0;
   private work = Number.NaN;
+  /** The main-thread work (ms) of the frame before the one fed last (NaN where unmeasured): the resolution scaler's. */
+  lastWork = Number.NaN;
   private endWork = () => {
     this.work = performance.now() - this.t0;
   };
   private sorted: number[] = [];
   locked = false;
+  /** Round 10: a run is on. The tier never changes during one: a step the frames call for waits here (`pending`) and is
+   *  taken at the next safe point, when the app calls settle() (the results, the title). A step down outranks a step
+   *  up; the measuring goes on meanwhile. */
+  inRun = false;
+  pending: Tier | null = null;
   onChange: ((t: Tier) => void) | null = null;
   /** The highest tier the controller steps up to by itself ('high' unless the GPU is a discrete one:
    *  deviceCeiling). A forced tier ignores it. */
@@ -110,6 +130,7 @@ export class TierController {
   }
 
   force(t: Tier | 'auto', guess: Tier): void {
+    this.pending = null;
     if (t === 'auto') {
       this.locked = false;
       this.failed.clear();
@@ -137,10 +158,16 @@ export class TierController {
    *  frames are ignored. */
   frame(dt: number, workMs?: number): void {
     const measured = this.work;
+    this.lastWork = measured;
     this.work = Number.NaN;
     if (workMs === undefined && typeof performance !== 'undefined' && typeof queueMicrotask === 'function') {
       this.t0 = performance.now();
       queueMicrotask(this.endWork);
+    }
+    // (Round 10: a step that waited for the run takes effect on the first frame out of it.)
+    if (!this.inRun && this.pending !== null) {
+      this.settle();
+      return;
     }
     if (this.locked || document.hidden || dt > 0.1 || dt <= 0) return;
     if (this.warmup > 0) {
@@ -180,8 +207,11 @@ export class TierController {
       if (w < HEADROOM_MS) {
         this.goodTime += dt;
         if (this.goodTime > (up === 'ultra' ? HEADROOM_ULTRA_S : HEADROOM_S)) {
-          this.upgradesLeft--;
-          this.set(up);
+          if (this.inRun) this.pending ??= up;
+          else {
+            this.upgradesLeft--;
+            this.set(up);
+          }
         }
         return;
       }
@@ -190,8 +220,28 @@ export class TierController {
   }
 
   private down(idx: number): void {
+    if (this.inRun) {
+      this.pending = ORDER[idx - 1];
+      return;
+    }
     this.failed.add(this.tier);
     this.set(ORDER[idx - 1]);
+  }
+
+  /** Takes the step that waited for the run to end, if any (a step down marks the tier left as failed; a step up
+   *  spends one of the session's two). Returns whether the tier changed. */
+  settle(): boolean {
+    const t = this.pending;
+    this.pending = null;
+    if (t === null || this.locked || t === this.tier) return false;
+    const down = ORDER.indexOf(t) < ORDER.indexOf(this.tier);
+    if (down) this.failed.add(this.tier);
+    else {
+      if (this.failed.has(t) || this.upgradesLeft <= 0) return false;
+      this.upgradesLeft--;
+    }
+    this.set(t);
+    return true;
   }
 
   /** The q quantile of a[from..to) (NaN entries sort last, so unmeasured work never counts as room). */
@@ -199,6 +249,104 @@ export class TierController {
     const s = this.sorted;
     s.length = 0;
     for (let i = from; i < to; i++) s.push(Number.isNaN(a[i]) ? Infinity : a[i]);
+    s.sort(ascending);
+    return s.length ? s[Math.min(s.length - 1, Math.floor(s.length * q))] : 0;
+  }
+}
+
+/** Round 10 (P3, the smooth lane): the drawing buffer's scales the resolution scaler steps through, under the tier's own
+ *  pixel ratio (1 is the tier as it is). */
+export const RENDER_SCALES = [1, 0.85, 0.72, 0.6] as const;
+/** Seconds of frames the scaler judges by, and how long a scale must hold the frames on time before the next one up
+ *  is tried (three times as long for a scale it left within the last half minute). */
+const SCALE_WINDOW = 2;
+const SCALE_UP_S = 4;
+const SCALE_RETRY_S = 30;
+
+/**
+ * Round 10 (P3, the smooth lane): holds a frame-time target on every tier by drawing fewer pixels when the GPU is what
+ * holds the frame, never by recompiling (a tier change rebuilds the scene; this only resizes the drawing buffer and
+ * the passes' targets). It steps down a scale at once when the frames run long while the main thread's own work is
+ * well inside them (a frame the CPU holds is not helped by fewer pixels, and is the tier's to answer, between runs),
+ * and back up one scale at a time once the frames have held on time for a while.
+ */
+export class ResolutionScaler {
+  /** Index into RENDER_SCALES. */
+  private i = 0;
+  private samples: number[] = [];
+  private works: number[] = [];
+  private span = 0;
+  private wait = 1.5;
+  private goodTime = 0;
+  /** When each scale was last left for running long (seconds on the scaler's own clock), so a scale the GPU could not
+   *  hold is not tried again straight away. */
+  private leftAt: number[] = RENDER_SCALES.map(() => -Infinity);
+  private clock = 0;
+  private sorted: number[] = [];
+  onChange: ((scale: number) => void) | null = null;
+
+  get scale(): number {
+    return RENDER_SCALES[this.i];
+  }
+
+  /** Back to the full scale, the window cleared (a tier change: the new tier is judged afresh). */
+  reset(): void {
+    this.go(0);
+  }
+
+  private go(i: number): void {
+    const changed = i !== this.i;
+    this.i = i;
+    this.samples.length = 0;
+    this.works.length = 0;
+    this.span = 0;
+    this.goodTime = 0;
+    this.wait = 1;
+    if (changed) this.onChange?.(this.scale);
+  }
+
+  /** One frame's duration (s) and the main-thread work of a recent frame (ms, NaN where unmeasured). Hidden-tab and
+   *  stalled frames are ignored, as the tier's controller ignores them. */
+  frame(dt: number, workMs: number): void {
+    if (dt > 0.1 || dt <= 0 || (typeof document !== 'undefined' && document.hidden)) return;
+    this.clock += dt;
+    if (this.wait > 0) {
+      this.wait -= dt;
+      return;
+    }
+    this.samples.push(dt * 1000);
+    this.works.push(workMs);
+    this.span += dt;
+    while (this.span - this.samples[0] / 1000 >= SCALE_WINDOW) {
+      this.span -= this.samples.shift()! / 1000;
+      this.works.shift();
+    }
+    if (this.span < SCALE_WINDOW * 0.5) return;
+    const n = this.samples.length;
+    let long = 0;
+    for (const x of this.samples) if (x > LONG_MS) long++;
+    const frameMs = this.quantile(this.samples, 0.5);
+    const workMs50 = this.quantile(this.works, 0.5);
+    const slow = frameMs > 19.5 || long > n * 0.15;
+    // (The GPU holds the frame: the main thread's own work is under 60% of it. Unmeasured work counts as the CPU's.)
+    if (slow && workMs50 < frameMs * 0.6 && this.i < RENDER_SCALES.length - 1) {
+      this.leftAt[this.i] = this.clock;
+      return this.go(this.i + 1);
+    }
+    const full = this.span >= SCALE_WINDOW - 0.25;
+    if (this.i > 0 && full && long <= n * 0.02 && frameMs < 17.6) {
+      this.goodTime += dt;
+      const recent = this.clock - this.leftAt[this.i - 1] < SCALE_RETRY_S;
+      if (this.goodTime > SCALE_UP_S * (recent ? 3 : 1)) this.go(this.i - 1);
+      return;
+    }
+    this.goodTime = 0;
+  }
+
+  private quantile(a: number[], q: number): number {
+    const s = this.sorted;
+    s.length = 0;
+    for (const x of a) s.push(Number.isNaN(x) ? Infinity : x);
     s.sort(ascending);
     return s.length ? s[Math.min(s.length - 1, Math.floor(s.length * q))] : 0;
   }

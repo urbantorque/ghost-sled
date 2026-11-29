@@ -79,6 +79,9 @@ async (page) => {
       pilot: false,
       pops: true,
       runs: 0,
+      // (Round 10, the smooth lane: every change of tier, when and in which phase; the bar is none in a run.)
+      tiers: [],
+      lastTier: null,
     });
     const CATS = ['compile', 'link', 'query', 'upload', 'mip', 'buffer', 'sync', 'audio', 'worklet'];
     const zero = () => {
@@ -266,6 +269,11 @@ async (page) => {
         L.install(a.run);
       }
       const w = where();
+      const tierNow = a && a.tiers ? a.tiers.tier : null;
+      if (tierNow !== L.lastTier) {
+        if (L.lastTier !== null) L.tiers.push({ t: +t.toFixed(1), from: L.lastTier, to: tierNow, ph: w.ph });
+        L.lastTier = tierNow;
+      }
       L.dts.push(+dt.toFixed(2));
       L.ph.push(w.ph === 'run' ? 1 : w.ph === 'title' ? 2 : w.ph === 'results' ? 3 : w.ph === 'crashed' || w.ph === 'finished' ? 4 : 0);
       // (GL draw calls in the frame just drawn, every pass: the scene, shadows, mirrors, post.)
@@ -334,7 +342,7 @@ async (page) => {
     const qq = (p) => (s.length ? s[Math.min(s.length - 1, Math.floor(p * s.length))] : null);
     return { frames: run.length, p50: qq(0.5), p95: qq(0.95), p99: qq(0.99), max: s[s.length - 1] ?? null, over33: run.filter((x) => x > 33.4).length, over50: run.filter((x) => x > 50).length, over100: run.filter((x) => x > 100).length };
   };
-  const readL = () => page.evaluate(() => { const L = window.__L; const { where, install, lastRun, pw, sp, ...rest } = L; return JSON.parse(JSON.stringify(rest)); });
+  const readL = () => page.evaluate(() => { const L = window.__L; const { where, install, lastRun, pw, sp, lastTier, ...rest } = L; return JSON.parse(JSON.stringify(rest)); });
 
   if (c.mode === 'ride') {
     await warm();

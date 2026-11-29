@@ -365,6 +365,12 @@ export class UI implements GameUI {
     this.title.cut();
   }
 
+  /** Round 10 (the smooth lane): the title's travel veil over the mountain it shows, for a change made under it (a tier
+   *  change compiling behind it, app.ts). */
+  titleVeil(id: string, name: string, go: () => void): void {
+    this.title.cover(id, name, go);
+  }
+
   showHud(): void {
     this.hud.show();
   }

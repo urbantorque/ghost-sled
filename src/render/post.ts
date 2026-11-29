@@ -1106,6 +1106,31 @@ export class PostFX {
     return 1 - Math.max(0, Math.min(1, (off - 1) / margin));
   }
 
+  /** Round 10 (the smooth lane): every program of this stack's own passes (the bloom's chain, the composite to the canvas,
+   *  the rear-view inset's), each into the target it draws into, compiled without waiting on the driver, for the world's
+   *  warm (world.ts). On a first frame they were compiled on first use, the composite's waited 1.6 s on this laptop. */
+  compileAsync(): Promise<unknown> {
+    const r = this.renderer;
+    const prev = r.getRenderTarget();
+    const jobs: Promise<unknown>[] = [];
+    const one = (mat: ShaderMaterial, target: WebGLRenderTarget | null): void => {
+      this.quad.material = mat;
+      r.setRenderTarget(target);
+      jobs.push(r.compileAsync(this.qScene, this.qCam));
+    };
+    if (this.enabled) {
+      if (this.bloomEnabled && this.mips.length) {
+        one(this.prefilter, this.mips[0]);
+        if (this.mips.length > 1) one(this.down, this.mips[1]);
+        if (this.ups.length) one(this.up, this.ups[0]);
+      }
+      one(this.composite, null);
+    }
+    one(this.inset, null);
+    r.setRenderTarget(prev);
+    return Promise.all(jobs);
+  }
+
   private pass(mat: ShaderMaterial, target: WebGLRenderTarget | null): void {
     this.quad.material = mat;
     this.renderer.setRenderTarget(target);

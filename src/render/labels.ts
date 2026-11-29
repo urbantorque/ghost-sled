@@ -594,6 +594,16 @@ export class LabelBatch {
     renderer.autoClear = auto;
   }
 
+  /** Round 10 (the smooth lane): the labels' program, drawn straight to the canvas, compiled without waiting on the
+   *  driver, for the world's warm (world.ts). */
+  compileAsync(renderer: WebGLRenderer): Promise<unknown> {
+    const prev = renderer.getRenderTarget();
+    renderer.setRenderTarget(null);
+    const done = renderer.compileAsync(this.scene, this.camera);
+    renderer.setRenderTarget(prev);
+    return done;
+  }
+
   dispose(): void {
     this.tex?.dispose();
     this.mat.dispose();

@@ -536,9 +536,15 @@ export class Props {
     add('gift', spiritFlameGeometry(), this.giftMat, 1100, false);
     add('glow', spiritGlowGeometry(), this.glowMat, 2400, false);
     this.batches.get('glow')!.mesh.renderOrder = 2;
-    add('lip', kickerLipGeometry(p, !this.arches), plain, 120, false);
-    add('vent', ventGeometry(), glow, 120, false);
-    add('beam', gateBeamGeometry(p, biome === 'lantern'), plain, 60);
+    // (Round 10, the smooth lane: these three are made fresh for each build, so the build owns them and the next one
+    // frees them. Unfreed, every mood a run rolled left its lip, vent and beam in the GPU's memory: notes/r10-smooth.md.)
+    const lip = kickerLipGeometry(p, !this.arches);
+    const vent = ventGeometry();
+    const beam = gateBeamGeometry(p, biome === 'lantern');
+    this.owned.push(lip, vent, beam);
+    add('lip', lip, plain, 120, false);
+    add('vent', vent, glow, 120, false);
+    add('beam', beam, plain, 60);
     if (this.arches) {
       // Kilometre arches: one batch of at most two, in the plain toon material (no new shader), casting
       // no shadow. It is culled by its own bounds (update), so it costs a draw only while one is in view;
@@ -1144,7 +1150,11 @@ export class Props {
     if (!make) return;
     this.obMake.delete(key);
     const b = this.batches.get(key);
-    if (b) b.mesh.geometry = make();
+    if (!b) return;
+    // (Round 10: the build owns the form it made, and the next build frees it.)
+    const g = make();
+    this.owned.push(g);
+    b.mesh.geometry = g;
   }
 
   private push(key: string, pos: Vector3, q: Quaternion, s: Vector3, pick = 0, r = 1, g = 1, bl = 1): void {

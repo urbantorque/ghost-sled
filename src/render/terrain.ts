@@ -477,6 +477,9 @@ export class Terrain {
   /** The course's overlooks (null: none). Chunks built for another plan are rebuilt. */
   overlooks: Overlooks | null = null;
   private plan: OverlookPlan | null = null;
+  /** Round 10 (the smooth lane): a mesh that is never drawn, holding the snow material this course's chunks will draw
+   *  with (prepare()), so the world's warm() compiles that program before the first chunk needs it. */
+  private standIn: Mesh | null = null;
 
   constructor(
     private course: Course,
@@ -547,6 +550,44 @@ export class Terrain {
     this.clear();
   }
 
+  /** Round 10: the snow material this course's chunks draw with (plain, the Old Run's TRACK or Gablefall's STREET), made
+   *  now and held by the stand-in, so a warm compiles it before a chunk of it is built. */
+  prepare(): void {
+    const id = this.course.kit?.id;
+    const mat = id === 'oldrun' ? (this.trackMat ??= makeSnowMaterial(true, false, this.low)) : id === 'gablefall' ? (this.streetMat ??= makeSnowMaterial(false, true, this.low)) : this.material;
+    if (!this.standIn) {
+      this.standIn = new Mesh(new BufferGeometry(), mat);
+      this.standIn.name = 'terrain stand-in';
+      this.standIn.visible = false;
+      this.standIn.frustumCulled = false;
+      this.standIn.matrixAutoUpdate = false;
+      this.root.add(this.standIn);
+    }
+    this.standIn.material = mat;
+    this.standIn.receiveShadow = this.shadows;
+  }
+
+  /** Round 10 (the smooth lane): Low's own snow program (materials.ts SNOW_LOW), set with the tier. */
+  private low = false;
+
+  setSnowLow(low: boolean): void {
+    if (low === this.low) return;
+    this.low = low;
+    for (const m of [this.material, this.trackMat, this.streetMat]) {
+      if (!m) continue;
+      if (low) m.defines.SNOW_LOW = 1;
+      else delete m.defines.SNOW_LOW;
+      m.needsUpdate = true;
+    }
+  }
+
+  /** Round 10: chunks in range are still to be built (a warm waits for them). */
+  get building(): boolean {
+    return this.unbuilt;
+  }
+
+  private unbuilt = true;
+
   setDetail(detail: TerrainDetail, shadows: boolean): void {
     this.detail = detail;
     this.shadows = shadows;
@@ -560,6 +601,7 @@ export class Terrain {
     }
     this.meshes.clear();
     this.job = null;
+    this.unbuilt = true;
   }
 
   /** Fits the floor the low mist settles on (shared.uFogFloor) to the course's base height over the
@@ -600,7 +642,10 @@ export class Terrain {
             break;
           }
         }
-        if (next < 0) return;
+        if (next < 0) {
+          this.unbuilt = false;
+          return;
+        }
         this.job = new ChunkJob(this.course, next, this.detail, this.plan);
       }
       this.job.step(deadline);
@@ -609,6 +654,7 @@ export class Terrain {
         this.job = null;
       }
     }
+    this.unbuilt = true;
   }
 
   /** Build everything in range immediately (run start). */
@@ -632,9 +678,9 @@ export class Terrain {
 
   private add(i: number, geo: BufferGeometry): void {
     const track = geo.getAttribute('aTrack') !== undefined;
-    if (track && !this.trackMat) this.trackMat = makeSnowMaterial(true);
+    if (track && !this.trackMat) this.trackMat = makeSnowMaterial(true, false, this.low);
     const street = geo.userData.street === true;
-    if (street && !this.streetMat) this.streetMat = makeSnowMaterial(false, true);
+    if (street && !this.streetMat) this.streetMat = makeSnowMaterial(false, true, this.low);
     const mesh = new Mesh(geo, track ? this.trackMat! : street ? this.streetMat! : this.material);
     mesh.receiveShadow = this.shadows;
     mesh.matrixAutoUpdate = false;

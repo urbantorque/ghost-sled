@@ -50,6 +50,17 @@ export class LakeMirror {
     return false;
   }
 
+  /** Round 10 (the smooth lane): the sky's programs as the bake draws them (the sky alone, so no lights: other programs
+   *  than the scene pass's), compiled without waiting on the driver, for the world's warm (world.ts). Its first bake
+   *  waited 6 s on them on this laptop, the title frozen. */
+  compileAsync(renderer: WebGLRenderer, sky: Object3D): Promise<unknown> {
+    const prev = renderer.getRenderTarget();
+    renderer.setRenderTarget(this.target);
+    const done = renderer.compileAsync(sky, this.cam);
+    renderer.setRenderTarget(prev);
+    return done;
+  }
+
   update(renderer: WebGLRenderer, sky: Object3D, c: Course, z: number, time: number): void {
     if (c !== this.course) {
       this.course = c;

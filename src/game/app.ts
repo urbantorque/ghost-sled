@@ -51,7 +51,7 @@ import { InputController, startsFromMenu } from './input';
 import { FixedLoop } from './loop';
 import { type MissionCtx, type MissionResult, type MissionState, RunSummary, missionViews, swapMission, unlockedBiomes } from './missions';
 import { challengeShareTitle, crashLine, dailyHook, ellipsize, friendLine, liveMissionViews, missionsCrossed, nextUnlock, resultsRaceLine, revealGoal, runAgainLabel, runPay, titleGreeting } from './progress';
-import { TierController, deviceCeiling, guessTier } from './quality';
+import { ResolutionScaler, TierController, deviceClimbCeiling, guessTier } from './quality';
 import { Rumble } from './rumble';
 import { type InputSource, Run, type RunExtra, copySnap, emptySnap, lerpSnap } from './run';
 import { charmGatesOf, charmPoolOf, firstRunOf } from './charmpool';
@@ -197,6 +197,8 @@ export class App {
   }
   private pacing = new AdPacing();
   private tiers: TierController;
+  /** Round 10 (the smooth lane): the drawing buffer's scale, holding the frame time inside the tier (quality.ts). */
+  private readonly scaler = new ResolutionScaler();
   private phase: Phase = 'boot';
   private run: Run | null = null;
   private loop: FixedLoop | null = null;
@@ -386,7 +388,8 @@ export class App {
     const pref = this.save.data.settings.quality;
     const asked = DEV_ON && DEV.has('tier') ? (DEV.get('tier') as Tier) : null;
     const forced = asked && TIERS.includes(asked) ? asked : null;
-    this.tiers = new TierController(forced ?? (pref === 'auto' ? guess : pref), deviceCeiling());
+    // (Round 10: the controller climbs by itself on a discrete GPU alone, and never mid-run: quality.ts climbCeiling.)
+    this.tiers = new TierController(forced ?? (pref === 'auto' ? guess : pref), deviceClimbCeiling(guess));
     this.tiers.locked = forced !== null || pref !== 'auto';
     this.mountain = this.savedMountain();
     if (DEV_ON && DEV.has('m')) this.mountain = MOUNTAINS[Number(DEV.get('m'))] ?? this.mountain;
@@ -409,10 +412,18 @@ export class App {
     this.applyLook();
     this.audio.setQuality(detailOf(this.tiers.tier));
     this.tiers.onChange = (t: Tier) => {
-      this.world.setQuality(qualityFor(t));
-      this.audio.setQuality(detailOf(t));
-      this.ui.setMirror(t !== 'low');
+      const apply = (): void => {
+        this.world.setQuality(qualityFor(t));
+        this.audio.setQuality(detailOf(t));
+        this.ui.setMirror(t !== 'low');
+        this.scaler.reset();
+      };
+      // (Round 10: a change on the title waits behind its veil while the new tier compiles, world.warm; between runs,
+      // behind the results card, the scene holds its last picture meanwhile. Never in a run: quality.ts inRun.)
+      if (this.phase === 'title' && !this.garagePlace) this.ui.titleVeil(this.mountain.id, this.mountain.name, apply);
+      else apply();
     };
+    this.scaler.onChange = (k) => this.world.setRenderScale(k);
     // The shop shows the real sled meshes, rendered once each by the main renderer.
     // The large preview seats the rider in the garage's hat and scarf: the look the save says is worn.
     setSledPortraits((id, seated) => {
@@ -435,6 +446,8 @@ export class App {
       onPause: (p) => this.setPaused(p),
       onSpirit: () => this.input.spiritTap(),
       onSelectMountain: (id) => this.selectMountain(id),
+      // (Round 10: the travel veil holds while the new mountain compiles behind it, world.warm.)
+      whenWorldReady: () => this.world.whenWarm(),
       onDaily: () => this.selectMountain('daily'),
       onCup: () => this.selectMountain('cup'),
       // (The trials lane: the Cup's card's two halves under Ride, the week's Cup or its Trial.)
@@ -1658,6 +1671,13 @@ export class App {
       void Promise.all([...need.map(loadPool), this.loadDirector(), this.loadRunWorlds()]).then((ok) => ok.every(Boolean) && this.mountain === m && this.ride());
       return;
     }
+    // (Round 10, the smooth lane: Ride waits for a compile behind the veil, world.warm, so the run's first frames never
+    // do. The sound unlocks on the click itself: the ride that follows the wait is not in a gesture.)
+    if (this.world.warming) {
+      this.audio.unlock();
+      void this.world.whenWarm().then(() => this.ride());
+      return;
+    }
     this.audio.unlock();
     // With a reveal card coming, 'go' waits for the card's first frame (startRun) and then 0.9 s, so
     // it never stacks on the card's slam.
@@ -2333,6 +2353,11 @@ export class App {
 
   private runAgain(): void {
     if (this.phase !== 'results' && this.phase !== 'crashed') return;
+    // (Round 10: a tier change between runs compiles behind the results card first, world.warm.)
+    if (this.world.warming) {
+      void this.world.whenWarm().then(() => this.runAgain());
+      return;
+    }
     // (Between two legs of a night, Run Again's key goes on to the next leg at once, and the beat's own end comes
     // here to start it.)
     if (this.nightGo) return this.nightGo();
@@ -3883,7 +3908,13 @@ export class App {
     const dt = Math.min(0.1, Math.max(0, (now - this.last) / 1000));
     this.last = now;
     this.time += dt;
-    this.tiers.frame(dt);
+    // (Round 10: the tier changes only on the title and the results, never in a run; and neither the tier nor the
+    // scale reads the frames a compile behind the veil leaves undrawn.)
+    this.tiers.inRun = !(this.phase === 'title' || this.phase === 'results' || this.phase === 'boot') || this.garagePlace !== null;
+    if (!this.world.warming) {
+      this.tiers.frame(dt);
+      this.scaler.frame(dt, this.tiers.lastWork);
+    }
     this.frameTimes.push(dt * 1000);
     if (this.frameTimes.length > 300) this.frameTimes.shift();
     if (DEV.has('fps')) this.drawFps();

@@ -19,8 +19,9 @@ B="$1"; OUT="$2"; shift 2
 PARTS="${*:-load three switch low sixty hz memory}"
 LANE="${SLOT_LANE:-r10-smooth}"
 # Subsets, for a short sitting: the tiers of the three-minute runs and of the 60 fps rows, and the mountains (indices).
-THREE_DESK="${THREE_DESK:-auto low medium high ultra}"
-THREE_PHONE="${THREE_PHONE:-auto low medium high}"
+# (Round 10, the smooth lane: set and empty means none of that form.)
+THREE_DESK="${THREE_DESK-auto low medium high ultra}"
+THREE_PHONE="${THREE_PHONE-auto low medium high}"
 SIXTY_TIERS="${SIXTY_TIERS:-ultra high medium}"
 MOUNTAINS="${MOUNTAINS:-0 1 2 3 4 5 6 7}"
 SLOT="C:/Users/roger/OneDrive/Desktop/Ghost Sled/scripts/playtest/browser-slot.sh"
