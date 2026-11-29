@@ -316,7 +316,9 @@ export function settleGrudge(atStart: Grudge | null, o: GrudgeOutcome): { grudge
     const next = elect(pick(atStart.record)?.row ?? null);
     // The settled line keeps its tally and names the successor, so the Rematch button's new name is
     // introduced here. (Round 10: the grudge is never named: the results deck's words.)
-    const settled = them >= 2 ? tr('results.grudge.settledAfter', { name: atStart.name, n: them }) : tr('results.grudge.settled', { name: atStart.name });
+    // (Round 10, wave B, the fifth reader round: a pass settles it even when the rider passes you back and ends up
+    // ahead (or rides on past your wreck); the line says both, or "You passed Bram" beside Bram's better finish reads as wrong.)
+    const settled = aheadOf(rode, you) ? tr('results.grudge.settledBack', { name: atStart.name }) : them >= 2 ? tr('results.grudge.settledAfter', { name: atStart.name, n: them }) : tr('results.grudge.settled', { name: atStart.name });
     const line = next ? tr('results.grudge.next', { settled, name: next.name }) : settled;
     return { grudge: next, settled: true, nemesisDown: streak >= NEMESIS_STREAK, line };
   }

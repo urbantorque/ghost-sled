@@ -33,10 +33,14 @@ export const RESULTS = {
   // (Counted over every race; a ghost that started behind you is not overtaken however far you beat it.)
   // (Round 10, wave B: the count is toward the next mountain, all runs together, so it says what it is for: two reader
   // tests read "3 of 4 ghosts overtaken" as this race's ghosts, of five.)
-  'results.card.passed': { one: '{have} of 1 ghost it needs', other: '{have} of {n} ghosts it needs' },
+  // (Round 10, wave B, the fifth reader round: "it needs", who is it? The mountain named above.)
+  'results.card.passed': { one: '{have} of 1 ghost to open it', other: '{have} of {n} ghosts to open it' },
   'results.card.level': 'Level {n}',
   // (Round 10, wave B, DECISIONS 425: a reward from a level before the one the bar stands at, sequence.ts storyReward.)
   'results.card.levelReward': 'Level {n} reward',
+  // (A reward new to a level the save had passed, told once on its next results: almanac.ts owedRewards. "Level 17
+  // reward" read as "why now, I was already 17?")
+  'results.card.levelNew': 'New for level {n}',
   'results.card.levelWord': 'Level',
   'results.card.levelLead': 'Level ',
   'results.card.chapter': 'This month’s chapter',
@@ -161,11 +165,16 @@ export const RESULTS = {
   // Mila back" beside Mila's better time.)
   'results.grudge.settled': 'You passed {name} on the way down.',
   'results.grudge.settledAfter': 'After {n} runs, you passed {name} on the way down.',
+  // (Round 10, wave B, the fifth reader round: a pass settles it even when the rider passes you back, and "You passed
+  // Bram on the way down" beside Bram's better finish read as wrong. The line says both.)
+  'results.grudge.settledBack': 'You passed {name} on the way down, but they ended up ahead.',
   // ("Next to beat" read as The Twelve's next; this is the ghost the Rematch button names, ahead or behind.)
   // (Round 10, wave B, the third reader test: "You got past Bram this time" still read as a win beside Bram's better
   // time, and "Rematch Juno next" named a button not shown. The pass is "on the way down"; the next run's card says
   // "Catch Juno Vale", so the line says that.)
-  'results.grudge.next': '{settled} Next run, catch {name}.',
+  // (The fifth reader round: "Next run, catch Tavi Rook" beside the title's "Race Old Wren" was two nexts. The ghost
+  // the Rematch button names is said as what happened.)
+  'results.grudge.next': '{settled} {name} beat you this time.',
   'results.grudge.ahead': '{name} was {m} ahead when you fell.',
   'results.grudge.past': '{name} rode past your wreck.',
   /** A friend's challenge on this mountain: who won, and by how much. */

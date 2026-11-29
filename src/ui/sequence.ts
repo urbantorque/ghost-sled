@@ -285,7 +285,8 @@ export function storyReward(m: ResultsModel): StoryReward | null {
     // bar's own level; a reward of the level just reached keeps "Level 18" alone.)
     const lv = levelOf(r.page);
     const own = !r.from && !r.chapter && lv >= levelOf(sp?.after.page ?? r.page);
-    const kicker = r.from && r.page <= 0 ? curly(r.from) : r.chapter ? tr('results.card.chapter') : own ? tr('results.card.level', { n: lv }) : tr('results.card.levelReward', { n: lv });
+    // (The fifth reader round: an hour told late, "Level 17 reward" at level 17, read as "why now?". It says it is new.)
+    const kicker = r.from && r.page <= 0 ? curly(r.from) : r.chapter ? tr('results.card.chapter') : own ? tr('results.card.level', { n: lv }) : r.from ? tr('results.card.levelNew', { n: lv }) : tr('results.card.levelReward', { n: lv });
     return { kind: 'prize', reward: r, kicker, name: prize(r), line: SAYS[r.name] ?? null, own };
   }
   // A sled this run's gifts made affordable: named, and it waits in the garage (Details has the way in).
