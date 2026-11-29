@@ -78,7 +78,9 @@ export class BeatRouter {
         case 'stomp':
           // The stamp heads its beat (decision 52): its title, its lead parts ("2 IN A ROW" or
           // "PERFECT +250"), then the tricks this landing already put in the slot.
-          this.fx.stomp(b.title, b.lead, b.streak);
+          // (A yeti hop is its own line, its title and its points.)
+          if (b.yetiHop) this.fx.stamp(b.title, b.lead);
+          else this.fx.stomp(b.title, b.lead, b.streak);
           break;
         case 'streakBroken':
           // The loss owns its beat: the streak's line retires before the line says so.

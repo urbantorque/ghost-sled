@@ -1624,6 +1624,8 @@
 
 /* Pause: a pill at least 44 px, its glyph and its key (P on keys, Start on a pad); on touch the glyph alone. */
 .gs-hud .gs-pausebtn {
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
   gap: 0.4em;
   min-width: 44px;
   min-height: 44px;
@@ -2034,6 +2036,13 @@
 
 .gs-call-wrap.is-gone {
   pointer-events: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gs-raceline-fill,
+  .gs-combo-bar {
+    transition: none;
+  }
 }
 
 /* Upright: the top centre steps down under the place and the time, so a line never meets them or pause; further when

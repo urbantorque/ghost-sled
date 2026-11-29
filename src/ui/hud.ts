@@ -1099,7 +1099,6 @@ export class Hud {
         this.rankSuf.str(ordinal(r).slice(num.length));
         this.placeFirst.set(r === 1);
         this.of.str(tr('hud.place.of', { n: m.place.of }));
-        this.placeEl.setAttribute('aria-label', tr('hud.place.sr', { place: ordinal(r), n: m.place.of }));
         moved = true;
         if (prev > 0 && r !== prev) {
           const animate = now - this.tickAt > TICK_GAP_MS;

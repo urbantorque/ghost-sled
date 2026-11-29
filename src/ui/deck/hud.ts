@@ -9,7 +9,6 @@ export const HUD = {
   // ---------------------------------------------------------------- the corners, always on
   /** After the place's numeral and its suffix ("2nd of 6"). */
   'hud.place.of': 'of {n}',
-  'hud.place.sr': '{place} of {n}',
   'hud.clock.sr': 'Time',
   /** Under the time for 2 s after a combo pays into it. */
   'hud.score': { one: '{n} point', other: '{n} points' },

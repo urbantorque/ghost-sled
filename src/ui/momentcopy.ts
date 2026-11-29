@@ -1,6 +1,7 @@
 import type { MomentVerb } from '../game/marquee';
 
-// The words a set piece's chip says while its verb plays and when it is decided (round 6; round 7's verbs). Short,
+// The words a set piece's chip says while its verb plays and when it is decided (round 6; round 7's verbs; round 10: a
+// stomp is a landing on screen, the word list's). Short,
 // so a chip fits a phone held upright at 390 px; no em dashes, and no pronoun for a rider.
 
 /** The race's machine, by set piece: what the chip calls it. */
@@ -51,11 +52,11 @@ export function momentLine(verb: MomentVerb, key: string, phase: MomentPhase, n:
       if (phase === 'lost') return n === 1 ? 'The fall met you' : 'The span caught you';
       return null;
     case 'steps':
-      if (phase === 'start') return `Stomp 0 of ${of}`;
-      if (phase === 'step') return `Stomp ${n} of ${of}`;
+      if (phase === 'start') return `Land 0 of ${of}`;
+      if (phase === 'step') return `Land ${n} of ${of}`;
       if (phase === 'miss') return n === 0 ? 'The row is broken' : 'A sketchy landing';
-      if (phase === 'won') return `Stomped, ${of} of ${of}`;
-      if (phase === 'lost') return `${n} of ${of} stomped`;
+      if (phase === 'won') return `All ${of} landed`;
+      if (phase === 'lost') return `${n} of ${of} landed`;
       return null;
     case 'slide':
       // (One long slide counts quarters; a slide each way counts its two.)
@@ -160,7 +161,7 @@ export function momentLine(verb: MomentVerb, key: string, phase: MomentPhase, n:
       if (phase === 'start') return `Awning 0 of ${of}`;
       if (phase === 'step') return `Awning ${n} of ${of}`;
       if (phase === 'miss') return 'A rough landing';
-      if (phase === 'won') return `${of} awnings stomped`;
+      if (phase === 'won') return `All ${of} awnings`;
       if (phase === 'lost') return `${n} of ${of} awnings`;
       return null;
     case 'washing':
