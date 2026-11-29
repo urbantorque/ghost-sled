@@ -72,6 +72,8 @@ import { albumModel, almanacModel, lanternRow, resultsSpine, titleSpine } from '
 import { flameNow } from './flame';
 import { type Board, type ClimbOutcome, type Spot, bestStanding, boardOf, climbMoment, decidedLine, goldHook, laps, medalsHeld, nextLine, rungHook, settleClimb, spotOn, stageSeconds } from './ladder';
 import { type BestRun, type Climb, Grudge, INTROS_KEPT, INTROS_SEEN_KEPT, SHELF_KEYS, SaveStore, oldBest, ornamentState, retireGrudge, rideableGrudge, shelfState } from './save';
+import { introOf, noteReached, reachOf } from './reached';
+import { tt } from '../ui/deck/title';
 import { useFixture } from './devsave';
 import { type GrudgeRow, type SettleResult, Settlement, cupMedalNow, dailyMedalNow, dailyStreakNow, isNemesis, medalFor, medalThresholds, settleBest, settleGrudge, settleRun, topScore } from './settle';
 import { inReach } from './pacer';
@@ -678,18 +680,26 @@ export class App {
     return run.length > 0 ? run[run.length - 1] : null;
   }
 
-  /** What a run's opened rewards introduce on the title (ui/words.ts SAYS says the same on the results' card). */
+  /** What a run's opened rewards introduce on the title (ui/words.ts SAYS says the same on the results' card). Round 10
+   *  (W3): a system's own line waits until it is reached (keepReached); a sled or a garage piece is said as it opens. */
   private keepIntros(opened: ResultsSpine['opened']): void {
-    const say: Record<string, TitleIntro> = {
-      'Daily contracts': { door: 'events', line: 'New: daily contracts. Three small goals a day, each worth XP.' },
-      'The Spirit Album': { door: 'progress', line: 'New: the Spirit Album. A sticker for all you do.' },
-      'The Long Night': { door: 'progress', line: 'New: the Long Night. Mountains back to back, ridden from here.' },
-      Trials: { door: 'events', line: 'New: Trials. A new rule every week, beside the Cup.' },
-    };
     for (const r of opened) {
-      const i = say[r.name] ?? (r.kind === 'sled' ? { door: 'garage' as const, line: 'New: a sled of your own, in the garage.' } : r.kind === 'garage' ? { door: 'garage' as const, line: `New: ${r.name}, in the garage.` } : null);
+      const i: TitleIntro | null = r.kind === 'sled' ? { door: 'garage', line: tt('title.new.sled') } : r.kind === 'garage' ? { door: 'garage', line: tt('title.new.piece', { name: r.name }) } : null;
       if (i && !this.intros.some((x) => x.line === i.line)) this.save.data.intros = [...this.intros, i].slice(-INTROS_KEPT);
     }
+  }
+
+  /** Round 10 (W3, reached.ts): the systems reached since the last title, each said once on its door, the first of them
+   *  shown first (the title shows the newest "New"). */
+  private keepReached(): void {
+    const d = this.save.data;
+    const was = d.reached;
+    const due = noteReached(d, this.daily.tagline);
+    for (const s of [...due].reverse()) {
+      const i = introOf(s, d);
+      if (!this.intros.some((x) => x.line === i.line)) d.intros = [...this.intros, i].slice(-INTROS_KEPT);
+    }
+    if (due.length || d.reached !== was) this.save.save();
   }
 
   /** A link opened this Daily or Cup before its rivals were generated: its title stands, Ride waits. */
@@ -937,6 +947,8 @@ export class App {
 
   private refreshTitle(): void {
     if (this.phase !== 'title') return;
+    // (Round 10, W3: what this title reaches is said once on its doors.)
+    if (this.save.data.runs > 0) this.keepReached();
     const d = this.save.data;
     // (Round 8: the finish towns hang the lanterns this save has lit; the title shot's stretch hangs its own.)
     setLanternRow(litByTown(d));
@@ -1001,6 +1013,8 @@ export class App {
       missions: missionViews(d.missions),
       inputMode: this.input.mode,
       firstVisit: d.runs === 0,
+      // (Round 10, W3: what the title and its rooms may name yet.)
+      reach: reachOf(d),
       master: d.settings.master,
       ghostsPassed: d.ghostsPassed,
       greet: tp ? null : titleGreeting(d, this.mountainKey(), this.mountain.name),

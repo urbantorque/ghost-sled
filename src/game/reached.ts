@@ -1,0 +1,141 @@
+import { MOUNTAINS } from '../sim/mountains';
+import type { TitleIntro } from '../ui/contract';
+import { tt } from '../ui/deck/title';
+import { HOUR_PHRASES, featureOpen, hourOpen, legsOpen, mirrorOpen } from './almanac';
+import { albumCompletion } from './album';
+import { flameNow } from './flame';
+import type { SaveData } from './save';
+
+// Round 10 (W3): each system is named only once the player reaches it (DECISIONS 412 and 413, notes/r10-words.md 1).
+// A player's first ten runs name twelve terms: ghosts, charm, perfect landing, lantern, boost, medal, gifts, level, XP,
+// missions, the Daily and The Twelve. The Daily and The Twelve arrive on run 3. Every later system waits until run 11
+// and then comes one a run, so each is said once, in one line, and never ten at a time (notes/r10-deck.md 2).
+//
+// Nothing a save holds is taken away. A system the save has opened keeps working before it is named: the album still
+// takes stickers and the contracts still pay. Only its name, its door and its block wait. A screen reads `reach` from
+// its model; a model built without one names everything, as before round 10 (old tests, the harness).
+//
+// Pure: no DOM, render or audio imports.
+
+export type System = 'daily' | 'twelve' | 'contracts' | 'ladder' | 'streak' | 'spareDay' | 'album' | 'stars' | 'almanac' | 'cup' | 'league' | 'trial' | 'hours' | 'mirror' | 'longNight';
+
+/** The run each system is first named on. The first ten runs name none of the later ones; from run 11 one comes a run
+ *  (two that are one thing come together: the Cup and its league, the streak and its spare day). A system that opens
+ *  later than its run (the Long Night on level 10) is named when it opens. */
+export const NAMED_FROM: Readonly<Record<System, number>> = {
+  daily: 3,
+  twelve: 3,
+  contracts: 3,
+  ladder: 11,
+  streak: 11,
+  spareDay: 11,
+  album: 12,
+  stars: 13,
+  almanac: 14,
+  cup: 15,
+  league: 15,
+  trial: 15,
+  hours: 16,
+  mirror: 17,
+  longNight: 18,
+};
+
+/** The order the systems are introduced in when several are due at once (a save loaded late, a level that opens two). */
+export const SYSTEMS: readonly System[] = ['daily', 'contracts', 'twelve', 'ladder', 'streak', 'spareDay', 'album', 'stars', 'almanac', 'cup', 'league', 'trial', 'hours', 'mirror', 'longNight'];
+
+/** What a screen may name: each system, and the run the screen belongs to (1 on a fresh save's title). */
+export type Reach = Readonly<Record<System, boolean>> & { readonly run: number };
+
+/** The reach of a screen on a given run: the title before run `run`, or that run's results. */
+export function reachAt(run: number): Reach {
+  const out = { run } as Record<System, boolean> & { run: number };
+  for (const s of SYSTEMS) out[s] = run >= NAMED_FROM[s];
+  return out;
+}
+
+/** The title's reach: the run the player rides next (runs done, plus one). */
+export function reachOf(d: Pick<SaveData, 'runs'>): Reach {
+  return reachAt(d.runs + 1);
+}
+
+/** Everything named: a model built without a reach (old tests, the harness, a save from before round 10's first run). */
+export const ALL_NAMED: Reach = reachAt(Number.POSITIVE_INFINITY);
+
+/** Whether the save holds the system, so its one line has something to point at. The Daily, The Twelve, the ladder, the
+ *  stars, the level rewards and the Cup are every player's; the rest open on a level, a flame or a duel. */
+export function heldIn(s: System, d: SaveData, today: string): boolean {
+  switch (s) {
+    case 'contracts':
+      return featureOpen(d, 'contracts');
+    case 'album':
+      return featureOpen(d, 'album');
+    case 'trial':
+      return featureOpen(d, 'trials') || d.twelve?.crowned === true;
+    case 'streak':
+      return flameNow(d.flame, today).streak >= 2;
+    case 'spareDay':
+      return flameNow(d.flame, today).ember;
+    case 'hours':
+      return MOUNTAINS.some((m) => hourOpen(d, m.id));
+    case 'mirror':
+      return MOUNTAINS.some((m) => mirrorOpen(d, m.id));
+    case 'longNight':
+      return legsOpen(d) > 0;
+    case 'ladder':
+      return d.runs > 0;
+    default:
+      return true;
+  }
+}
+
+/** The systems due their one line now: named on the next title, held by the save, and not said before. `said` is the
+ *  save's list (SaveData.reached); absent (a save from before round 10), everything named on the run before counts as
+ *  said, so an old save is never told what it already knows. */
+export function dueNow(d: SaveData, today: string): System[] {
+  const reach = reachOf(d);
+  const said = saidIn(d, today);
+  return SYSTEMS.filter((s) => reach[s] && !said.includes(s) && heldIn(s, d, today));
+}
+
+/** The systems said, from the save, or for a save from before round 10 everything it held that was named on the run
+ *  before. */
+function saidIn(d: SaveData, today: string): string[] {
+  if (d.reached) return d.reached;
+  const before = reachAt(d.runs);
+  return SYSTEMS.filter((s) => before[s] && heldIn(s, d, today));
+}
+
+/** The systems due now, marked said in the save (SaveData.reached, written once it holds something), in the order
+ *  they are introduced. The caller says each one's line once (introOf) and saves. */
+export function noteReached(d: SaveData, today: string): System[] {
+  const was = d.reached;
+  const said = saidIn(d, today);
+  const due = dueNow(d, today);
+  const all = [...said, ...due.filter((s) => !said.includes(s))];
+  if (all.length && (due.length || !was)) d.reached = all;
+  return due;
+}
+
+/** A system's one line and the door it waits behind ("New" on the door until it is opened). */
+export function introOf(s: System, d: SaveData): TitleIntro {
+  const progress = (line: string): TitleIntro => ({ door: 'progress', line });
+  const events = (line: string): TitleIntro => ({ door: 'events', line });
+  switch (s) {
+    case 'daily':
+    case 'contracts':
+    case 'streak':
+    case 'spareDay':
+    case 'cup':
+    case 'league':
+    case 'trial':
+      return events(tt(`title.new.${s}` as const));
+    case 'album':
+      return progress(tt('title.new.album', { n: albumCompletion(d.album).got }));
+    case 'hours': {
+      const m = MOUNTAINS.find((x) => hourOpen(d, x.id));
+      return progress(m ? tt('title.new.hours', { mountain: m.name, phrase: (HOUR_PHRASES[m.id] ?? 'at night').toLowerCase() }) : tt('title.new.hours', { mountain: 'A mountain', phrase: 'at another hour' }));
+    }
+    default:
+      return progress(tt(`title.new.${s}` as const));
+  }
+}

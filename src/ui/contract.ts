@@ -2,6 +2,7 @@ import type { ChaosEvent, Mood } from '../sim/chaos';
 import type { CrashCause } from '../sim/sim';
 import type { InputMode, TouchVisual } from '../game/input';
 import type { Beat } from '../game/beats';
+import type { Reach } from '../game/reached';
 
 // The contract between the game layer (src/game) and the DOM overlay (src/ui). The game owns all
 // state and calls these methods; the UI owns presentation only and reports intent via handlers.
@@ -220,6 +221,9 @@ export interface TitleModel {
   missions: MissionView[];
   inputMode: InputMode;
   firstVisit: boolean;
+  /** Round 10 (W3, game/reached.ts): the systems the title and its rooms may name yet, and the run it belongs to.
+   *  Absent names everything (a model from before round 10). */
+  reach?: Reach;
   /** The saved master volume, so the first-visit Mute toggle starts in the right state. */
   master?: number;
   /** Ghosts passed across all runs (the selected mountain card shows it). */
