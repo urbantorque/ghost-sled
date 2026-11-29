@@ -129,6 +129,21 @@ and its meter) stays as it was: a chase's own instrument, top right.
   callouts, the fx layer, the notices and the cards, the lantern, and the HUD's rules inside the portrait, narrow and
   short-landscape blocks). No rule of another screen was changed.
 
+Outside the brief's named files, and other lanes' scripts:
+
+- `src/ui/beatsui.ts` (the beat router): rewritten where it routes to the HUD, the callout line and the card slot
+  (sections 1's rules); the beats themselves (`src/game/beats.ts`, the director) are untouched.
+- `src/ui/reveal.ts`: `MOOD_MOD` moved here from `hud.ts` word for word (the HUD has no mood chip now); the card leaves
+  the way it came instead of collapsing into the chip.
+- `src/ui/momentcopy.ts`: five lines' words in place ("Land 2 of 3", "All 3 landed", "2 of 3 landed", "All 6 awnings",
+  never "Stomp"): the file is one of the copy files the deck lane maps by key in wave B, so they stay there with the rest.
+- `src/render/graves.ts`: `graveCopy` takes its two words from the deck.
+- `scripts/playtest/r10-play.js` (the play lane's sampler): two units, `toline` and `raceline`.
+- `scripts/playtest/r10-play-bars.mjs` (the play lane's bars): the card slot alone (`SLOT_KEYS`), callout lines at once
+  (a line in its exit fade not counted), lessons at once, and the line that prints them.
+- `scripts/playtest/r10-sketch-frames.js` (the sketch lane's frames): every load given 120 s, and `field: true`, which
+  waits for the field's replays with the game held on the virtual clock.
+
 ## 4. The web-design-guidelines check (hud.ts, notices.ts, fx.ts and the round 10 CSS block)
 
 Run against Vercel's Web Interface Guidelines (fetched fresh). Found and fixed: pause had no `touch-action` or tap
