@@ -30,6 +30,23 @@ for job in "$@"; do
   timeout 900 playwright-cli -s="$S" --raw run-code --filename="$ROOT/scripts/playtest/r10-words-runs.js" 2>&1 | grep -v '^[╔║╚]' | grep -v '^$' > "$OUT/raw/$FORM-$stage.json"
   echo "$(date +%H:%M:%S) $FORM $stage $(head -c 120 "$OUT/raw/$FORM-$stage.json")"
 done
+# D3_LOOK=1: in the same hold of the slot, frames of the screens this lane changed (r10-deck3-look.js), this form's,
+# then a phone's (the mobile config, touch), each browser closed before the next opens.
+look() { # tag
+  playwright-cli -s="$S" goto about:blank >/dev/null 2>&1
+  playwright-cli -s="$S" eval "window.__d3 = { base: '$BASE', out: '$OUT/look/', tag: '$1', tier: '$2' }" >/dev/null 2>&1
+  timeout 600 playwright-cli -s="$S" --raw run-code --filename="$ROOT/scripts/playtest/r10-deck3-look.js" 2>&1 | grep -v '^[╔║╚]' | grep -v '^$' > "$OUT/look/$1.json"
+  echo "$(date +%H:%M:%S) look $1 $(head -c 300 "$OUT/look/$1.json")"
+}
+if [ -n "$D3_LOOK" ]; then
+  mkdir -p "$OUT/look"
+  look "$FORM" "$TIER"
+  playwright-cli -s="$S" close >/dev/null 2>&1
+  playwright-cli -s="$S" open --config="$ROOT/.playwright/mobile-headless.config.json" >/dev/null 2>&1
+  playwright-cli -s="$S" goto "${BASE}?debug&save=fresh&tier=medium" >/dev/null 2>&1
+  sleep 12
+  look phone medium
+fi
 playwright-cli -s="$S" close >/dev/null 2>&1
 bash "$SLOT" give r10-deck3-read >/dev/null
 echo "$(date +%H:%M:%S) gave the slot back"
