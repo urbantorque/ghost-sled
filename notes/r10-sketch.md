@@ -1,7 +1,8 @@
 # Round 10, the sketch lane (D0's design half)
 
-Status: the four pages are built and shot at every size; the critics' rounds are in section 8 as they land. Pages,
-rules and copy here are what the owner approves at the stop; milestone 3 builds from them.
+Status: done for the stop. The four pages are built, shot at every size (the last shots in `shots/r10/sketch/pages4/`,
+the upright boost lesson in `pages5/`) and judged in two rounds each (section 8). Pages, rules and copy here are what
+the owner approves at the stop; milestone 3 builds from them.
 
 Milestone 0 changes nothing a player sees. This lane adds pages under `prototypes/r10/` (the game never imports from
 there), three capture scripts (`scripts/playtest/r10-sketch-frames.js` and `.sh`, `r10-sketch-shots.js` and `.sh`) and
@@ -27,8 +28,10 @@ Nothing under `src/` or `tests/` changes, so a release built from this branch is
   pool's slowest finisher, Clear Skies); run 50 is the `mid-50` fixture on Ember; the near-finish is Pinecrest
   (demo 3); the results are the review's pinned finish on a fresh save, `mid-5` and `mid-50`.
 - **Everything captured** is in the main checkout's `shots/r10/sketch/` (git-ignored): `frames/` (both shots of every
-  mark, desk and phone, and the rows every quarter second in `desk-ride-first.json`), `pages/` (every prototype state
-  at every size, and the owner's pages whole), `pairs*/` (the critics' blind pairs; keys in `keys/`).
+  mark, desk and phone, and the rows every quarter second in `desk-ride-first.json`), `pages/` to `pages5/` (every
+  prototype state at every size after each round of fixes, the owner's pages whole, and each shoot's report of words,
+  clipping, small type, small targets and console errors in `land.json` and `tall.json`), `pairs1/` to `pairs3/` and
+  `cards1/`, `cards2/` (the critics' folders; keys in `keys/`).
 - **Landscape sizes share one frame.** Every CrazyGames size is 16:9, so one 1280 x 720 frame covers them all; the
   canvas's own labels are drawn at that frame's scale (a little small at 800 x 450, a little soft at 1920 x 1080).
 
@@ -292,7 +295,48 @@ Faults found, worst first, and what changed after round 2:
   the input in use: "Press E to boost.", "Tap it to boost.", "Press X to boost."
 - Kept, for the owner: the lantern off screen on run 1 (both HUD critics flagged it again at the set piece; section 11).
 
-(Round 3 for the first minute and the cards: pending.)
+### Round 3 (the first minute's second round, the cards' second; frames in `pages4/`, `pages5/`)
+
+| Page | Pairs | The prototype picked | Mean score, prototype | Mean score, today |
+| --- | --- | --- | --- | --- |
+| The first minute (round 2) | 12 | 12 of 12 | 7.5 (round 1: 7.1) | 3.4 |
+| The cards (round 2) | | this system | 7 | 3; the sheet as a system to build from: 6 (round 1: 5) |
+
+Before this round, from the lane's own look at `pages3/`: on a phone "Tap when landing" ran off the screen beside the
+right thumb, and "Tap to boost" stood over the rider's hat. Upright, a lesson now hangs from the screen's edge on its
+thumb's side, its foot at 23% of the height, with a line down to its ring; the boost lesson stands over the lantern
+button. Desk lessons start at 61% across, clear of the runners. Shot again at every size: no console errors, nothing
+clipped, nothing under 11 px, no button under 44 px.
+
+Not fixed here, carried to milestone 3 (the round was the last at the stop), worst first:
+
+- **The first minute: on a phone the landing lesson covers part of the landing ring it times, and the marigold-ringed
+  Boost button above it, the last thing taught to tap, invites the wrong tap.** Milestone 3: upright, the landing lesson
+  hangs on the ring's far side from the landing shadow, and the lantern button dims while a landing lesson is up.
+- **"Release to jump" assumes the hold.** The rule on the page covers it (not holding at the lip: "Hold to crouch"
+  first), but the frames show only the held case; milestone 3 builds both. On a phone the lesson's foot grazes the sled's
+  runner in two frames.
+- **"Good jump" names no input, and in the air a phone shows no control.** Milestone 3: the callout flashes the key or
+  the ring that made the jump.
+- **The cards: the boost is taught by a once-a-save card of ten words.** The page's order is the card ("Lantern lit"),
+  then the boost lesson in the lane (run 2) until it is done; the sheet should say so, and on touch the card should not
+  carry the control ("Tap it to boost" sits far from the button). Milestone 3: the card names the thing, the lesson
+  teaches the control.
+- **The cards: a danger reads too like a first-time card** (ink, a glyph on a disc, a 2 px edge, 80 ms sooner).
+  Milestone 3: its own shape cue (its edge the full off-white, no disc, the glyph bare) and the danger's lead time and
+  list (an avalanche, the yeti) written down.
+- **The cards: the sizes and times sit off the kit.** 1.3, 1.15, 1 and 0.9 hu are not `tokens.css`'s eight sizes, and
+  160 ms, 200 ms and an ease-in are not its four durations and two easings. Milestone 3 maps them onto the kit
+  (`--fs-xl`, `--fs-l`, `--fs-m`, `--fs-s`; `--dur-tap` for the danger, `--dur-enter` in and out).
+- **The cards: outcomes and the phone are not on the sheet.** A set piece won or lost (ART.md 14: the chip rimmed in
+  marigold, or the loss said plainly in off-white) and a race's result (ART.md 10: the pill holds it 1.5 s) stand as
+  today. Upright, the slot steps under the place and the time (5.4 em, 7.6 em with a third line under the time; section
+  3), which the sheet should repeat.
+- **The cards: "Race Juno Vale / Be first in 300 m" and the pill's "Beat Juno in 140 m"** say one race two ways; one
+  wording for both ("Beat Juno in 300 m", then the pill counts down).
+- **Small:** a one-letter key at 11 px (P, E) is 1.33 times as wide as it is tall, under ART.md 10's half again; the
+  canvas's edge chip ("13 m") carries no name or word (`render/labels.ts`); the avalanche mirror and its meter keep
+  today's place during a chase, which the sheet does not name.
 
 ## 9. The web-design-guidelines check
 
@@ -363,6 +407,9 @@ For the owner, at the stop:
 6. **A first ride's event and mood reveal.** Here neither (an avalanche was rolled on the captured first ride).
 7. **1080 x 607 is drawn as a touch tablet** (CrazyGames calls it tablet); 907 x 510 and 1920 x 1080 as a desk.
 
+8. **"Boost" for the dash, "level" for Rider Rank** are the words lane's draft, used here throughout; a critic noted
+   the code and ART.md say "dash". The words lane's list decides.
+
 What this lane could not decide or did not do:
 
 - The show rules' figures (10 m for the pill, 3 moves or 1,500 for the combo, 300 m for the finish line, 6 s and 8 s for
@@ -371,3 +418,9 @@ What this lane could not decide or did not do:
 - The camera and trail note for milestone 1 is a direction with no figures; milestone 1 measures it with
   `readability.js`.
 - No person has seen the pages; only scripts and critics. No real touch device, pad or screen reader.
+- The pages are prototypes over still frames: the timings (the lessons' 6 s and 8 s, the cards' holds, the results'
+  beats) run only in the card sheet's live slot and the results' entrance, never in a ride.
+- Today's results frames carry the review's pinned finish ("0:06.3"); the critics marked today down for it (section 8).
+- Today's word counts are not given: the DOM read includes today's screen-reader lines, so they are not a fair count.
+  The prototype's visible words a screen: HUD 6 to 16, lessons 5 to 15, results 28 to 34 (round 9's bar for the results
+  is 35).
