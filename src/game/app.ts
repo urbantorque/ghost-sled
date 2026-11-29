@@ -4589,7 +4589,7 @@ export class App {
         runs: this.save.data.runs,
         z: s.z,
         kickerAhead: s.grounded && ((h.boostPop ?? 0) < 1 || this.heldLip) && this.kickerAhead(sim),
-        lipIn: s.grounded ? line.lipIn : Infinity,
+        lipIn: line.lipIn,
         straight: line.straight,
         bend: line.bend,
         setPiece: sim.mo.active >= 0,

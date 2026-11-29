@@ -85,6 +85,15 @@ describe('the first ride: steer, crouch, jump', () => {
     expect(out[1].st.done).toBe('crouch');
   });
 
+  it('a roller lifting the sled for a frame is still the snow: the crouch shows, and a hold over bumps counts', () => {
+    const c = new HintCoach();
+    const h: HintCounts = { steer: 1 };
+    const bumpy = (i: number, o: Partial<HintFrame> = {}): HintFrame => first({ timer: 4, grounded: i % 2 === 0, airTicks: i % 2, ...o });
+    expect(shows(play(c, h, (i) => bumpy(i), 0.5))).toEqual(['crouch']);
+    play(c, h, (i) => bumpy(i, { action: true }), CROUCH_HELD_S + 0.1);
+    expect(h.crouch).toBe(1);
+  });
+
   it('asks for the crouch only on a straight with no lip close, and for at most its time', () => {
     const c = new HintCoach();
     const h: HintCounts = { steer: 1 };

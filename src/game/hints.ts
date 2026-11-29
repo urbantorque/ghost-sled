@@ -44,6 +44,8 @@ export const CROUCH_LIP_S = 2.5;
  *  run. Never held near a lip, the crouch is asked for once more, at that lip (from LIP_REMIND_S out). */
 export const JUMP_LIP_S = 1.1;
 export const JUMP_AIR_TICKS = 12;
+/** A hop off the snow this short (s) is still riding on it: rollers lift the sled for a frame or two. */
+export const HOP_S = 0.12;
 export const LIP_SHOWS = 3;
 export const LIP_REMIND_S = 2.3;
 /** The boost: up this long (s), twice a run. */
@@ -154,6 +156,8 @@ export class HintCoach {
   private lipNear = false;
   /** From run 4: the one new lesson this run, once one has shown. */
   private late: HintKind | null = null;
+  /** Seconds the sled has been off the snow (0 on it). */
+  private air = 0;
 
   /** A new run: nothing up, the per-run caps start over. */
   reset(): void {
@@ -170,6 +174,7 @@ export class HintCoach {
     this.lips = 0;
     this.lipNear = false;
     this.late = null;
+    this.air = 0;
   }
 
   /** The shown lesson was learned (its count went up): it goes at once. */
@@ -190,6 +195,8 @@ export class HintCoach {
   want(f: HintFrame, h: HintCounts, seen: HintCounts = {}): { want: HintKind | null; learned: HintKind[] } {
     const learned: HintKind[] = [];
     const n = (k: HintKind): number => h[k] ?? 0;
+    // (On the snow, or in a hop over a roller too short to be a flight: a crouch held over a bump is still held.)
+    const snow = f.grounded || this.air <= HOP_S;
     const known = (k: HintKind): boolean => n(k) >= (LEARN[k] ?? 1);
     // Shown in enough earlier runs and never taken up: retired (this run's own showing is not counted).
     const gone = (k: HintKind): boolean => (seen[k] ?? 0) - (this.seenRun.has(k) ? 1 : 0) >= (k === 'stomp' ? RETIRE_RING_RUNS : RETIRE_RUNS);
@@ -211,30 +218,30 @@ export class HintCoach {
     const steerDone = known('steer') || learned.includes('steer') || (shows('steer') > 0 && !up('steer'));
 
     // Crouch: held on the snow, out of a drift, for CROUCH_HELD_S.
-    this.heldFor = f.action && f.grounded && !f.drifting ? this.heldFor + f.dt : 0;
+    this.heldFor = f.action && snow && !f.drifting ? this.heldFor + f.dt : 0;
     if (this.heldFor >= CROUCH_HELD_S && !known('crouch')) learned.push('crouch');
     const crouchKnown = known('crouch') || learned.includes('crouch');
 
     // The jump: while held, a lip a second away.
-    const lipNow = f.grounded && lip <= LIP_REMIND_S;
+    const lipNow = snow && lip <= LIP_REMIND_S;
     if (lipNow && !this.lipNear && !up('pop')) this.lips++;
     this.lipNear = lipNow;
     const jumpOpen = (!known('pop') || f.heldLip) && (up('pop') || this.lips <= LIP_SHOWS);
-    if (!want && jumpOpen && f.grounded && f.action && lip <= JUMP_LIP_S && (up('pop') || this.sinceAny >= 0.3)) want = 'pop';
+    if (!want && jumpOpen && snow && f.action && lip <= JUMP_LIP_S && (up('pop') || this.sinceAny >= 0.3)) want = 'pop';
     // (It stays up off the lip for JUMP_AIR_TICKS: a release just after rolling off still pops, and the app's count of
     // that pop is what says the jump was done.)
     if (!want && up('pop') && !f.grounded && f.airTicks <= JUMP_AIR_TICKS) want = 'pop';
     // ...never held as a lip comes: hold first, once a run, at that lip.
-    if (!want && !known('pop') && !gone('crouch') && f.grounded && !f.action && lip <= LIP_REMIND_S && lip > 0.6 && (up('crouch') || (!this.lipReminded && (crouchKnown || shows('crouch') > 0) && this.sinceAny >= GAP_S))) want = 'crouch';
+    if (!want && !known('pop') && !gone('crouch') && snow && !f.action && lip <= LIP_REMIND_S && lip > 0.6 && (up('crouch') || (!this.lipReminded && (crouchKnown || shows('crouch') > 0) && this.sinceAny >= GAP_S))) want = 'crouch';
     // ...else on a straight with no lip close, once the steer lesson is over.
     const crouchLeft = up('crouch') ? this.upFor('crouch') < CROUCH_UP_S : shows('crouch') < CROUCH_SHOWS;
-    if (!want && !crouchKnown && open('crouch') && crouchLeft && steerDone && f.timer >= CROUCH_AFTER_S && f.grounded && !f.drifting && (up('crouch') || (f.straight !== false && lip > CROUCH_LIP_S))) want = 'crouch';
+    if (!want && !crouchKnown && open('crouch') && crouchLeft && steerDone && f.timer >= CROUCH_AFTER_S && snow && !f.drifting && (up('crouch') || (f.straight !== false && lip > CROUCH_LIP_S))) want = 'crouch';
     if (want === 'crouch' && crouchKnown && lip > LIP_REMIND_S) want = null;
 
     // Run 2: the boost, a lantern lit, on the snow, out of a drift and out of a set piece.
     if (f.dashed && !known('dash')) learned.push('dash');
     const boostLeft = up('dash') ? this.upFor('dash') < BOOST_UP_S : shows('dash') < BOOST_SHOWS;
-    if (!want && open('dash') && !learned.includes('dash') && boostLeft && f.lit && f.grounded && !f.drifting && !f.setPiece && steerDone) want = 'dash';
+    if (!want && open('dash') && !learned.includes('dash') && boostLeft && f.lit && snow && !f.drifting && !f.setPiece && steerDone) want = 'dash';
 
     // Run 3: the landing, on a long flight, a beat before touchdown.
     const flight = f.airTicks / 60 + (Number.isFinite(f.ttl) ? f.ttl : 0);
@@ -248,9 +255,9 @@ export class HintCoach {
         if (this.late && this.late !== k) continue;
         if (!this.late && !this.lateTurn(k, f, h, seen)) continue;
         if (!open(k) || learned.includes(k)) continue;
-        const left = up(k) ? (f.grounded && this.upFor(k) < LATE_UP_S) || (!f.grounded && (k === 'spin' || k === 'flip')) : shows(k) < LATE_SHOWS;
+        const left = up(k) ? (snow && this.upFor(k) < LATE_UP_S) || (!f.grounded && (k === 'spin' || k === 'flip')) : shows(k) < LATE_SHOWS;
         if (!left) continue;
-        if (k === 'drift' && f.grounded && !f.drifting && f.timer >= DRIFT_AFTER_S && (up(k) || f.bend === true)) want = k;
+        if (k === 'drift' && snow && !f.drifting && f.timer >= DRIFT_AFTER_S && (up(k) || f.bend === true)) want = k;
         else if (k === 'spin' && !f.grounded && f.airTicks > 6 && (up(k) || f.ttl > SPIN_TTL_S)) want = k;
         else if (k === 'flip' && !f.grounded && f.airTicks > 6 && known('spin') && (up(k) || f.ttl > SPIN_TTL_S)) want = k;
         else if (k === 'draft' && f.timer >= DRAFT_AFTER_S && (up(k) || f.draftTarget)) want = k;
@@ -282,6 +289,7 @@ export class HintCoach {
     for (const [k, v] of this.since) this.since.set(k, v + f.dt);
     if (!this.shown) this.sinceAny += f.dt;
     if (this.shown !== 'steer') this.sinceSteer += f.dt;
+    this.air = f.grounded ? 0 : this.air + f.dt;
     const { want, learned } = this.want(f, h, seen);
     this.hold = Math.max(0, this.hold - f.dt);
     if (this.shown) this.up += f.dt;
@@ -297,7 +305,7 @@ export class HintCoach {
         (s === 'dash' && f.dashed === true) ||
         (s === 'drift' && f.drifting) ||
         (s === 'draft' && f.drafting));
-    const over = s !== null && (((s === 'spin' || s === 'flip' || s === 'stomp') && f.grounded) || (s === 'dash' && !f.lit) || (s === 'pop' && (f.airTicks > JUMP_AIR_TICKS || (!f.action && f.grounded))));
+    const over = s !== null && (((s === 'spin' || s === 'flip' || s === 'stomp') && f.grounded) || (s === 'dash' && !f.lit) || (s === 'pop' && (f.airTicks > JUMP_AIR_TICKS || (!f.action && this.air <= HOP_S))));
     // (A lip will not wait: the jump, or the crouch asked for again at a lip, takes the lane from any lesson's hold.)
     const urgent = want !== s && (want === 'pop' || (want === 'crouch' && this.lipNear));
     const swap = this.hold <= 0 || f.chased || f.tumbling || done || over || urgent;
