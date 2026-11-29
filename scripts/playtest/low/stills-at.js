@@ -8,10 +8,14 @@
 //   playwright-cli -s=st eval "window.__stillsCfg = { base: 'http://127.0.0.1:4860/', out: 'C:/.../high/', tier: 'high', m: 0, demo: 0, zs: [300, 900] }"
 //   playwright-cli -s=st run-code --filename=scripts/playtest/stills.js
 // scripts/playtest/stills.sh shoots the round's fixed list (frames-r7.json) for every mountain on the tiers named.
-async (page) => {
+async (page0) => {
+  // (Round 10, the low lane: the stills are taken in a page of their own, closed at the end without its unload handlers.
+  // Left on the virtual clock, the CLI's own page once hung its next navigation for ten minutes after the last still.)
+  const page = await page0.context().newPage();
+  try {
   const c = Object.assign(
     { base: 'http://127.0.0.1:4860/', out: 'C:/Users/roger/OneDrive/Desktop/Ghost Sled/shots/r8/stills-default/', tier: 'high', m: 0, demo: 0, zs: [300], extra: '' },
-    (await page.evaluate(() => window.__stillsCfg).catch(() => null)) || {},
+    (await page0.evaluate(() => window.__stillsCfg).catch(() => null)) || {},
   );
   const errors = [];
   page.on('pageerror', (e) => errors.push('pageerror: ' + String(e).slice(0, 300)));
@@ -30,6 +34,22 @@ async (page) => {
   // frames stepped here until the world's compile behind the title is done, then on to `at` on that clock, and only
   // then does Ride go: two builds whose compiles take different times start the run at the same page time, so the
   // lens's sway and the field's labels stand at the same phase in both. Without it, ?autoride rides once ready.)
+  // (Round 10, the low lane: `seed`, Math.random seeded from the page's first script, so the snowfall, the spray and
+  // every other effect that rolls dice roll the same on two builds whose code takes the same path: a still pair then
+  // differs only where the change does, and a change that should show nothing can be proved pixel for pixel.)
+  if (c.seed) {
+    await page.addInitScript((seed) => {
+      let a = seed >>> 0;
+      window.__reseed = (x) => (a = x >>> 0);
+      Math.random = () => {
+        a = (a + 0x6d2b79f5) >>> 0;
+        let t = a;
+        t = Math.imul(t ^ (t >>> 15), t | 1);
+        t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+      };
+    }, Number(c.seed) || 7);
+  }
   if (c.at) {
     await page.addInitScript(() => {
       const vc = { t: performance.now(), q: [], timers: [], id: 1 };
@@ -92,10 +112,12 @@ async (page) => {
       }, c.at);
       if (t >= c.at * 1000) break;
     }
-    await page.evaluate(() => {
+    await page.evaluate((seed) => {
+      // (The dice set again at Ride: the frames before it depend on how long the compile took.)
+      if (window.__reseed && seed) window.__reseed(Number(seed) || 7);
       window.__gs.ride();
       for (let i = 0; i < 3 && !(window.__gs.phase === 'run' && window.__gs.run); i++) window.__vcEarly.step(1000 / 60);
-    });
+    }, c.seed || 0);
   } else {
     await page.goto(`${c.base}?platform=mock&debug&tier=${c.tier}&autoride=1&m=${c.m}&demo=${c.demo}${c.extra}`);
     await page.waitForFunction(() => window.__gs && window.__gs.phase === 'run' && window.__gs.run, null, { timeout: 120000 });
@@ -185,6 +207,8 @@ async (page) => {
     await page.screenshot({ path: `${c.out}${name}` });
     shots.push({ z, at: Math.round(st.z * 10) / 10, tick: st.tick, calls: st.info && st.info.calls, tris: st.info && st.info.tris });
   }
-  await page.goto('about:blank');
-  return JSON.stringify({ m: c.m, tier: c.tier, demo: c.demo, shots, errors });
+    return JSON.stringify({ m: c.m, tier: c.tier, demo: c.demo, shots, errors });
+  } finally {
+    await page.close({ runBeforeUnload: false }).catch(() => {});
+  }
 }

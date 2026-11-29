@@ -118,3 +118,18 @@ game module under 0.15 ms: the course's ground samples 0.15, `app.ts` 0.14, `wor
 and scaler sorting their windows every frame (`quality.ts` 346 and 86) 0.09, the ghost layer 0.09, the sim 0.07, the
 sound engine 0.06, the camera 0.06. No system on Low costs enough to be worth a visible cut; a cheap device six times
 slower than this laptop would spend about 25 ms a frame, which holds 30 fps.
+
+### The draw-order trial, A/B in one page (base, Low, 1x)
+
+Two pages minutes apart are not a fair test of the GPU: its clock follows its load, and the per-draw queries overlap
+each other (the first trial, `lp-gpuro`, read Pinecrest 0.7 ms *slower* with the dome late, the rider's five draws
+four times their cost). So `lowprof.js`'s `ab` mode switches the trial on and off every 30 frames in the one page and
+times each frame's whole scene draw with one query. Scene draw, GPU ms a frame (and the CPU's, for the same draws):
+
+| mountain | as it is | the dome, the far ranges and the sea after the world | GPU saved | CPU |
+|---|---|---|---|---|
+| Pinecrest | 8.86 | 7.26 | **-18%** | 1.81 to 1.63 ms |
+| Gullhaven | 8.99 | 6.35 | **-29%** | 1.64 to 1.55 |
+| Gablefall | 5.18 | 4.70 | -9% | 0.89 to 0.89 |
+
+(The whole-scene query counts the canvas's clear and its 4x MSAA, which the per-draw sum does not: 8.9 ms against 4.9.)

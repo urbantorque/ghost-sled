@@ -41,8 +41,8 @@ for job in $JOBS; do
     case "$url" in *@*) ro=${url#*@}; url=${url%%@*} ;; esac
     mkdir -p "$OUT/$name/low"
     playwright-cli -s=$S goto about:blank >/dev/null 2>&1
-    playwright-cli -s=$S eval "window.__stillsCfg = { base: '$url', out: '$OUT/$name/low/', tier: 'low', m: $M, demo: 0, zs: [$ZS], at: $AT, extra: '$EXTRA', reorder: '$ro' }" >/dev/null 2>&1
-    (cd "$ROOT" && timeout 900 playwright-cli -s=$S --raw run-code --filename="$HERE/stills-at.js") 2>&1 | grep -v '^[╔║╚]' | grep -v '^$' > "$OUT/$name/m$M.json"
+    playwright-cli -s=$S eval "window.__stillsCfg = { base: '$url', out: '$OUT/$name/low/', tier: 'low', m: $M, demo: 0, zs: [$ZS], at: $AT, extra: '$EXTRA', reorder: '$ro', seed: ${SEED:-7} }" >/dev/null 2>&1
+    (cd "$ROOT" && timeout 420 playwright-cli -s=$S --raw run-code --filename="$HERE/stills-at.js") 2>&1 | grep -v '^[╔║╚]' | grep -v '^$' > "$OUT/$name/m$M.json"
     echo "$(date +%H:%M:%S) $name m$M $(head -c 240 "$OUT/$name/m$M.json" | tr -d '\n')"
   done
 done
