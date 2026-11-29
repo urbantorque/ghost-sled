@@ -292,6 +292,28 @@ What the figures say:
   compile a mountain's programs behind the veil, these are in the scene by then.
 - **hud and first:** nothing of yours moved. The 120 KiB seam in `ui.ts` is noted for after your merge.
 
-## Still to come in this file
+## The look
 
-The look: the same High stills on both builds compared pixel by pixel (the shaders' trim).
+- **The shaders' trim changes no shader.** `scripts/playtest/r10-load-glsl.mjs` reads every template string of two builds
+  of the same source, one with the trim and one without (`dist/r10-load-notrim`, `dist/r10-load-final2`), in order,
+  and compares them with comments out and every run of whitespace made one space (chunk names without their hash).
+  All 28,416 are the same; the trimmed build has 235.5 KiB fewer characters over all its chunks. The trim keeps every
+  newline and never touches the text inside a line, so no two tokens can join. (A blind pair would judge noise: stills
+  of two rides differ anyway, the field and the rider's poses ride to ride on any build. I shot High stills of Pinecrest,
+  Lanternfall and Gablefall on both builds, `dist/stills-base`, `dist/stills-load`, and looked at them: the same world,
+  the same lanterns on Lanternfall, different fields.)
+- **Nothing else drawn changed.** The seams move code, not looks. The verbs' and legends' worlds draw only in a run and
+  are in before one; Lanternfall's world arrives as round 9's three do (a moment after a first load straight onto it,
+  under the veil on a switch). I looked at the title and a run on every mountain (`shots/r10/load/smoke/`).
+
+## Summary
+
+- **The first script: 3.52 to 2.65 MB** (gzip 1.17 to 0.82 MB), 0.15 MB short of the 2.5 MB bar. Without the shaders'
+  trim, which the main lane must keep or drop, 2.88 MB.
+- **A click on Ride after a look costs 75 ms in the page at 1x** (base 290): the tap only resumes a context made in
+  the idle time, and the run starts. An immediate click still opens the audio device (328 ms; base 459).
+- **The first frame is 25 to 27% sooner** at 1x and 4x. **Ride works at 4x in 2.5 s** (base 3.1), short of 2.
+- **Every screen opens**, the console is clean on every capture, the suite is green.
+- **Still short:** 0.15 MB (the run's UI behind `ui.ts`, 120 KiB, after wave A; `palette.ts` per mountain); Ride at 4x
+  in 2 s; the immediate click (the device opens in a gesture unless the early context is in first). All figures are
+  a shared laptop's, indicative only.
