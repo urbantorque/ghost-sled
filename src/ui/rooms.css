@@ -182,6 +182,10 @@
 .gs9-wall-b .gs9-row-t {
   flex: 1;
   min-width: 0;
+  /* (A button's line height is 1: the name and its line under it touched, and at 800x450 the line's second row ran into
+     its first. Round 10, the sizes lane.) */
+  gap: 2px;
+  line-height: var(--lh-tight);
 }
 
 /* (A week's row, the Cup's or the Trial's, lines up with the mountains' buttons over it.) */

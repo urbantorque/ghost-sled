@@ -78,9 +78,10 @@
   /* (GS Apostrophe draws the curly apostrophe alone, ahead of the system font: see its faces below.) */
   --font: 'GS Apostrophe', system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
   /* The base unit grows with the screen (today's --u): 14 px on a phone, about 14.5 on a 1280 x 720 desk, about 18
-     on a wide one. Every size below is a step of it, and nothing is under 11 px (ART.md 10). */
+     on a wide one. Every size below is a step of it, and nothing is under 12 px (round 10, the sizes lane: CrazyGames'
+     sizes at DPR 1; at 11 px a tag or a keycap was the smallest type at 907x510, 800x450 and 1080x607). */
   --u: clamp(14px, calc(8px + 0.9vmin), 18px);
-  --fs-xs: max(11px, 0.76em); /* a tag, a keycap */
+  --fs-xs: max(12px, 0.76em); /* a tag, a keycap */
   --fs-s: max(12px, 0.88em); /* a quiet line, a sub-label */
   --fs-m: 1em; /* body and labels */
   --fs-l: 1.2em; /* a card's name, a secondary button */
