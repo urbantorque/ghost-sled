@@ -5073,3 +5073,99 @@ straight through.
     - *Left for the owner:* the release week for the Trials' switch to eight (`EIGHT_FROM`, a placeholder at 2028-W01
       until named), the report's open questions and fifteen-minute route (`notes/r9-report.md`). Nobody has played round 9
       by hand.
+
+## Round 10: smooth, plain and clear, ready for CrazyGames
+
+The brief is `prompts/round-10-ready-for-crazygames.md`. The round adds nothing. It has one stop, the end of milestone
+0: the owner approves the word list and voice, the HUD and first-minute direction, the ads decision and the perf
+targets. After that it runs straight through. From this round the log is written in the round's own plain voice.
+
+409. **Milestone 0 ran as four lanes, then one merge** (`notes/r10-lanes.md`, `notes/r10-briefs/`).
+    - *The lanes.* perf (P0: where the time goes, the smooth bars), words (W0: every string, the word list, the voice,
+      the plain bars), play (D0's audit: the first ten minutes at CrazyGames' sizes, Escape, the SDK, the clear bars)
+      and sketch (D0's designs: the HUD, the first minute, the first results and a card system as prototype pages).
+      Each worked in its own worktree from `round-10`, on Opus 5.5 at extra effort, with one browser on the machine.
+    - *A usage limit.* The play and sketch lanes stopped at the weekly limit. The play lane had only its bars section
+      left: the main lane ran its script over the captures and wrote it (4f98527). The sketch lane was resumed and
+      finished its last fix (7aa90dc).
+    - *What reached `round-10`.* All four merged (6ce82a7, aaafe72, 8a0501e, af28ac4) with no conflicts. Nothing a player
+      sees changed: no file under `src/`, `public/`, `index.html` or `vite.config.ts` differs from d8af4e0. `tsc` is
+      clean on the game and on `prototypes/r10`. The words lane ran the full suite on its branch (120 files, 2,168 passed,
+      6 expected failures, the new plain bars); the other lanes changed no test or source file.
+    - *The pages.* `npx vite --port 4950` and `/prototypes/r10/index.html`. The main lane looked at the HUD, first
+      minute and results pages at 907x510 and the HUD at 800x450 with touch (`shots/r10/main/m0/`); the console was
+      clean.
+    - *Disk.* The perf lane's traces take about 1.2 GB under `shots/r10/perf/ride/`. They are git-ignored but inside
+      OneDrive.
+    - *No baseline sitting yet.* The lanes' perf figures are indicative: one shared laptop, partly on battery. A quiet
+      sitting now would not be compared with anything later, because only builds run side by side compare. Milestone 1's
+      sittings run the `round-10` base build beside each new one.
+
+410. **Section 1 checked line by line: right, wrong and missed** (`notes/r10-perf.md` 8, `notes/r10-words.md`,
+    `notes/r10-play.md` 10).
+    - *Performance.* Right that the lag is hitches, not frame rate, at 1x (a first run's median 16.7 ms). Wrong about
+      the causes. Texture uploads, garbage collection, audio decode and mid-run asset loads cost almost nothing. The
+      real causes, ranked:
+      - the new mountains' terrain shader (`makeSnowMaterial`'s `STREET` and `TRACK` variants): one program takes 5.6
+        to 6.1 s to compile on this GPU, so a switch to Gablefall or the Old Run freezes the title for 6 to 18 s;
+      - the auto tier changing tier mid-run, which recompiles the whole scene (0.6 to 1.1 s, twice in every first ride
+        on this laptop);
+      - the sound engine built on the first click (about 0.5 s), which lands on the title if that click is a mountain;
+      - the boot's script (0.4 s inside the first frame).
+      Low at 6x is slow per frame, not only in hitches: three's draw 11 to 18 ms and the page's style and layout 6 to
+      12 ms a frame. The first script is 3.52 MB, not 3.09. 20 runs leak geometries (120 to 194). The sim and HUD hold at
+      144 and 165 Hz; the lens's speed blur and two trail eases step per frame.
+    - *Words.* Right in substance. 2,852 strings a player can read; 8% in copy files (six files, not five); 31% are
+      names and lines in the closed sim and bot data. A new player meets 31 named terms on run 1 and 50 in the first ten
+      runs. Two quotes are slightly off: "Your rival this run." is only read out, and "level" shows on a phone only.
+    - *Design.* Right that the score leads (39 to 54 px, the biggest type at every size) and that the first finish
+      sends a new player to the Daily. Half right on teaching: touch zones are drawn, but crouch is never taught by
+      name and pop only once the button is held. Wrong on ads: the rewarded offers would show on CrazyGames today,
+      not only on the mock. It missed that the offers break the Basic Launch rule, that Revive shows on every wreck, that
+      `reportGameCompletedPercentage` is never called, that type is 11 px at three CrazyGames sizes, and that the
+      lesson keycaps print A and D on every keyboard layout.
+
+411. **Section 2's bars, as scripts and tests, with today's figures** (indicative; how to run each is in the lanes'
+    notes).
+    - *Smooth* (`scripts/playtest/r10-smooth.sh`, `notes/r10-perf.md` 7). All short except "run 20 is no slower than run
+      1". A three-minute first ride: 5 frames over 100 ms on a desk at the picked tier, 4 on the phone; with the tier
+      forced, only the run's first frame fails. Every switch has 3 frames over 100 ms once the run starts. Low at 6x: a
+      30 fps median on four of eight, a p95 of 83 to 133 ms on all. JS before the title 3.52 MB. Ride works 3.7 to 5.3 s
+      after load at 4x. High short of 60 on Pinecrest (54.5) and Ember (57.8).
+    - *Plain* (`tests/r10plain.test.ts` as expected failures, `scripts/playtest/r10-plain.ts`). One deck: 8.4% of
+      strings. Terms in the first ten runs: 50 against 12. 14 sentences over 14 words on screen, 79 HUD lines over 4
+      words, one button over 3 ("Next Duel: Tavi Rook"). Slop on screen: 32 Title Case, 17 comma chains, 17 metaphors, 15
+      fragments, 10 triplets. Bare numerals on every tiered mission.
+    - *Clear* (`scripts/playtest/r10-play-bars.mjs`). 6 to 9 things always on the HUD. Up to 4 cards at once. 7 to 32
+      transients a ride last over 2 s. Crouch is never asked for by name; the first hold and release came 9 to 29 s in.
+      The stomp lesson repeats up to six times in 6 s. The first finish's button is the Daily, and
+      its cards name five systems the player has not met. At 907x510, 7 screens cut text and 9 have type under 12 px.
+      16 to 29 targets a size are under 44 px. Backspace did not close The Twelve, medals or the league in the key
+      checks. Met: no custom fullscreen button, no console errors on the dev server.
+
+412. **The stop: what the owner decides** (the brief's defaults hold unless the owner says otherwise).
+    - *The word list and voice* (`notes/r10-words.md`). Twelve terms for the first ten runs: ghosts, charm, perfect
+      landing, lantern, boost, medal, gifts, level, XP, missions, the Daily and The Twelve. Everything else waits until
+      run 11 and is named once, in one line. Renames on screen only (save keys and ids stay): Rider Rank becomes level,
+      dash becomes boost, stomp becomes perfect landing. The voice rules, and 20 strings before and after, scored 19.5 of
+      20 by a critic reading as a 12-year-old. Two smaller calls: a fresh save shows level 1, so a first finish says
+      level 2; and the Daily arrives at run 3.
+    - *The HUD and first minute* (`notes/r10-sketch.md`, `prototypes/r10/`). Four things stay: place (the lead
+      figure), time, the lantern from run 2, and pause. The score shows only for 2 s after a combo pays. One card slot
+      and one callout line. Steer at 0 s, "Hold to crouch" on the first straight, "Release to jump" before the drop; run
+      2 teaches the lantern and boost. The first finish's one button is Run Again with the next goal under it. In blind
+      pairs critics picked every prototype frame over today's (HUD 16 of 16, results 6 of 6, first minute 12 of 12). Where
+      the two lanes differ the owner picks: the score after a combo only, or always on and small (the brief's default);
+      the first finish's card naming the next mountain (sketch) or the new level (words); the charm arch silent on run 1
+      or named.
+    - *Ads* (`notes/r10-play.md` 7 and 8). The default (rewarded Double Gifts on the results and a midgame between
+      runs, no banners) needs a Full Launch. Today's game breaks three ads rules: rewarded buttons show and do nothing in
+      a Basic Launch; Revive shows on every wreck; Revive can come beside a midgame. The plan: no ad on a first finish;
+      Double Gifts from the first garage purchase, never chained; Revive limited, or dropped where a midgame may follow;
+      in a Basic Launch every ad button hidden; an adblock notice instead of a silent hide.
+    - *The perf targets* (`notes/r10-perf.md` 9). The perf lane argues for:
+      - the first script at 2.5 MB minified, not 1.5 MB, because the title draws the 3D world on its first frame; plus
+        Ride starting the run within 0.25 s at 1x and 1 s at 4x;
+      - the switch bar extended to the title, where the worst freezes fall;
+      - Low's p95 at 50 ms this round, 45 ms as a stretch;
+      - an auto tier that never changes tier mid-run and never steps up on its own on an integrated GPU.
