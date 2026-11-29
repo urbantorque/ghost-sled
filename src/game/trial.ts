@@ -98,7 +98,7 @@ const EVENT_WORDS: Readonly<Record<number, string>> = {
   [ChaosEvent.GiftStorm]: 'in a Light Storm',
   [ChaosEvent.GhostTrain]: 'with the Spirit Train',
 };
-// (Round 10, W2: the rule in the rooms' deck; a get-up is a fall, the style score is points.)
+// (Round 10, W1: the rule in the rooms' deck, its words as they were: trialFor() is in the five's fingerprint.)
 const MEASURE_WORDS: Readonly<Record<TrialMeasure, string>> = { time: tr('rooms.trial.rule.time'), clean: tr('rooms.trial.rule.clean'), score: tr('rooms.trial.rule.score'), perfects: tr('rooms.trial.rule.perfects') };
 const FAMILIES: readonly CharmFamily[] = ['speed', 'style', 'survival'];
 /** The mountains a Trial turns over: the five (round 8), and from EIGHT_FROM all eight, the three new ones after them (round

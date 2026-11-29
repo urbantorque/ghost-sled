@@ -97,10 +97,11 @@ export const ROOMS = {
   'rooms.trial.heldBest': '{medal} held, best {best}.',
   'rooms.trial.goals': 'Gold at {c}. Silver at {b}, bronze at {a}. {left}.',
   'rooms.trial.goalsUnit': 'Gold at {c} {unit}. Silver at {b}, bronze at {a}. {left}.',
-  // (The Trial's rule and how long it has, game/trial.ts: get-ups are falls, the style score is points.)
+  // (The Trial's rule and how long it has, game/trial.ts. The rule's words stay as they were: tests/five.test.ts digests
+  // trialFor(), its rule included, so a new word there moves the five's fingerprint; the main lane decides.)
   'rooms.trial.rule.time': 'Fastest to the line',
-  'rooms.trial.rule.clean': 'Fastest without a fall',
-  'rooms.trial.rule.score': 'Most points',
+  'rooms.trial.rule.clean': 'Fastest without a get-up',
+  'rooms.trial.rule.score': 'Most style points',
   'rooms.trial.rule.perfects': 'Most perfect landings',
   'rooms.trial.only': '{rule}, {family} charms only',
   'rooms.trial.lastDay': 'Last day',
