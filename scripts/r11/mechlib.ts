@@ -155,7 +155,7 @@ function aimOf(sim: Any, tries: (line: number) => boolean): ((z: number) => numb
     const line = m.lines[m.lineAt];
     if (!line || m.lampAt < 0 || !tries(line.index)) return null;
     const lamp = line.lamps[m.lampAt];
-    if (lamp.z - s.z > Math.max(30, s.speed * 2.2)) return null;
+    if (lamp.z - s.z > Math.max(60, s.speed * 3.5)) return null;
     const ls = line.lamps;
     return (z: number) => {
       if (z <= ls[0].z) return ls[0].x;
@@ -196,7 +196,8 @@ export function mechHands(base: Pilot, sim: Any, who: string, seed: number, igno
     if (!aim) return o;
     const wob = who === 'novice' ? 0.4 * Math.sin(sim.tick / 40) : 0;
     const lvl = steerFor(sim, (z) => aim(z) + wob, who === 'novice' ? 10 : 14);
-    return { steer: lvl, action: Math.abs(o.steer - 4) <= 1 ? o.action : false };
+    // (No crouch while lining up: a pop off a kicker on the way flies the sled past the first lamp.)
+    return { steer: lvl, action: Math.abs(o.steer - 4) <= 1 && sim.mx?.kind !== 'risk' ? o.action : false };
   };
   p.after = base.after;
   return p;

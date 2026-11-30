@@ -9,6 +9,7 @@ type Any = any;
 const DIR = `${OUT}/lab`;
 const files = readdirSync(DIR)
   .filter((f) => f.endsWith('.json'))
+  .sort((a, b) => a.split('.').length - b.split('.').length || a.localeCompare(b))
   .map((f) => JSON.parse(readFileSync(`${DIR}/${f}`, 'utf8')) as Any);
 // (A tagged sweep's file joins its mountain's: its rides, ignored rides and bot runs.)
 const labs: Any[] = [];
@@ -16,9 +17,11 @@ for (const l of files) {
   const at = labs.find((q) => q.id === l.id);
   if (!at) labs.push({ ...l });
   else {
-    at.rides = [...at.rides, ...l.rides];
-    at.ignored = [...at.ignored, ...l.ignored];
-    at.bots = [...at.bots, ...l.bots];
+    // (A variant a later sweep rode again is that sweep's alone: its placements or hands changed.)
+    const again = new Set<string>(l.rides.map((r: Any) => r.variant));
+    at.rides = [...at.rides.filter((r: Any) => !again.has(r.variant)), ...l.rides];
+    at.ignored = [...at.ignored.filter((r: Any) => !again.has(r.variant.replace('-ignored', ''))), ...l.ignored];
+    at.bots = [...at.bots.filter((b: Any) => !again.has(b.variant)), ...l.bots];
   }
 }
 const ORDER = ['pinecrest', 'frostfang', 'ember', 'sakura', 'lanternfall', 'oldrun', 'gullhaven', 'gablefall'];
@@ -62,17 +65,18 @@ for (const v of variants)
 say();
 say('## The bars, by mountain');
 say();
-say("Spread: the bot's finishers across nine skills alone (p90 / p10 of their times). Clumsy: its finish rate raced. Mid: its median time and the paired change.");
+say("Spread: the bot's finishers across nine skills alone, and the expert, mid and novice pilots' raced finishers together (p90 / p10 of their times). Clumsy: its finish rate raced. Mid: its median time and the paired change.");
 say();
-say('| mountain | variant | bot finish | bot p10 s | bot p90 s | spread p90/p10 | clumsy finish | mid s | mid change s | expert-mid gap s | mid-novice gap s |');
-say('| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |');
+say('| mountain | variant | bot finish | bot p10 s | bot p90 s | bots p90/p10 | pilots p90/p10 | clumsy finish | mid s | mid change s | expert-mid gap s | mid-novice gap s |');
+say('| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |');
 for (const id of ids)
   for (const v of variants) {
     const bs = bots.filter((b) => b.id === id && b.variant === v);
     const bf = bs.filter((b) => b.finished).map((b) => b.seconds);
     const spread = bs.length ? `${n1(pct(bf, 0.9) / pct(bf, 0.1), 3)}` : '-';
     const mid = secs(sel('mid', v, id));
-    say(`| ${id} | ${v} | ${bs.length ? `${bf.length}/${bs.length}` : '-'} | ${bs.length ? n1(pct(bf, 0.1)) : '-'} | ${bs.length ? n1(pct(bf, 0.9)) : '-'} | ${spread} | ${pc(fin(sel('clumsy', v, id)))} | ${n1(mid)} | ${v === 'off' ? '' : n1(dSecs(sel('mid', v, id)), 2)} | ${n1(mid - secs(sel('expert', v, id)))} | ${n1(secs(sel('novice', v, id)) - mid)} |`);
+    const pf = ['expert', 'mid', 'novice'].flatMap((q) => sel(q, v, id).filter((r) => r.finished).map((r) => r.seconds));
+    say(`| ${id} | ${v} | ${bs.length ? `${bf.length}/${bs.length}` : '-'} | ${bs.length ? n1(pct(bf, 0.1)) : '-'} | ${bs.length ? n1(pct(bf, 0.9)) : '-'} | ${spread} | ${n1(pct(pf, 0.9) / pct(pf, 0.1), 3)} | ${pc(fin(sel('clumsy', v, id)))} | ${n1(mid)} | ${v === 'off' ? '' : n1(dSecs(sel('mid', v, id)), 2)} | ${n1(mid - secs(sel('expert', v, id)))} | ${n1(secs(sel('novice', v, id)) - mid)} |`);
   }
 
 say();

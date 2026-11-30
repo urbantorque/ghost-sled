@@ -176,12 +176,24 @@ function busyOf(course: Course): { z0: number; z1: number }[] {
   for (const z of course.charmGateZs) out.push({ z0: z - 45, z1: z + 10 });
   for (const s of course.stages) out.push({ z0: s.z1 - 20, z1: s.z1 + 10 });
   for (let k = 0; k * CHUNK_LEN < course.finishZ; k++) {
-    for (const r of course.zones(k).ramps) if (r.online) out.push({ z0: r.z - 15, z1: r.z + r.len + 50 });
+    // (A kicker off the line too: a rider who takes it is in the air over whatever stands past it.)
+    for (const r of course.zones(k).ramps) out.push(r.online ? { z0: r.z - 15, z1: r.z + r.len + 50 } : { z0: r.z - 10, z1: r.z + r.len + 40 });
   }
   return out;
 }
 
 const busyAt = (busy: readonly { z0: number; z1: number }[], z0: number, z1: number): boolean => busy.some((b) => b.z0 < z1 && b.z1 > z0);
+
+/** Ground a sled stays on: along the path no crest sharp enough to throw a sled at 35 m/s into the air (the sim's launch
+ *  is the ground falling away faster than 1.5 g; at 35 m/s that is a second difference under -0.048 over 2 m steps). A
+ *  moth or a lamp over a roller, a mogul or a drop is one a rider flies past. */
+function smooth(course: Course, xAt: (z: number) => number, z0: number, z1: number): boolean {
+  for (let z = z0; z <= z1; z += 2) {
+    const d2 = course.ground(xAt(z - 2), z - 2) - 2 * course.ground(xAt(z), z) + course.ground(xAt(z + 2), z + 2);
+    if (d2 < -0.04) return false;
+  }
+  return true;
+}
 
 /** Open snow for a moth: inside the corridor, and no hard thing within 2 m of a sled riding to it. */
 function openFor(course: Course, x: number, z: number): boolean {
@@ -203,7 +215,7 @@ export function mothRows(course: Course, rows = MECH_TUNE.mothRows, lane = MECH_
   for (const st of course.stages) {
     const len = st.z1 - st.z0;
     const free: number[] = [];
-    for (let z = st.z0 + 6; z < st.z1; z += 6) if (!busyAt(busy, z - 25, z + 12) && openFor(course, course.safeX(z), z)) free.push(z);
+    for (let z = st.z0 + 6; z < st.z1; z += 6) if (!busyAt(busy, z - 25, z + 12) && openFor(course, course.safeX(z), z) && smooth(course, (q) => course.safeX(q), z - 30, z + 4)) free.push(z);
     for (let r = 0; r < rows; r++) {
       const target = st.z0 + len * (0.1 + (0.8 * (r + 0.2 + 0.6 * hashFloat(course.seed, SALT, st.index, r))) / rows);
       let z = NaN;
@@ -255,7 +267,8 @@ export function riskLines(course: Course, lamps = MECH_TUNE.riskLamps, step = ME
     for (const edge of [false, true]) {
     if (best) break;
     for (let z0 = st.z0 + len * 0.1; z0 + span < st.z1 - len * 0.05; z0 += 10) {
-      if (busyAt(busy, z0 - 30, z0 + span + 10)) continue;
+      // (Seventy metres clear before it: two seconds to line up, out of a set piece or off a kicker.)
+      if (busyAt(busy, z0 - 70, z0 + span + 10)) continue;
       for (const side of [-1, 1] as const) {
         const hw = course.halfWidth(z0);
         for (const off of edge ? [hw - 1.8] : [1.5, 2.5, 3.5, 4.5, 5.5, 6.5, 7.5, 8.5]) {
@@ -280,7 +293,7 @@ export function riskLines(course: Course, lamps = MECH_TUNE.riskLamps, step = ME
               }
             }
           }
-          if (!ok || (!edge && near.size < 2)) continue;
+          if (!ok || (!edge && near.size < 2) || !smooth(course, xAt, z0 - 30, z0 + span + 2)) continue;
           const key = near.size * 4 + (hash32(course.seed, SALT ^ 0x515, st.index, Math.round(z0), side, Math.round(off * 2)) & 3);
           if (key > bestKey) {
             bestKey = key;
