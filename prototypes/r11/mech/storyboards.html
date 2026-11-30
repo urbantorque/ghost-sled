@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#121933">
 <title>Ghost Sled: storyboards</title>
 <!--
   Round 11, the mech0 lane: storyboards of three candidate mechanics and of the game as it is, for a blind critic
@@ -25,7 +26,8 @@
   body { margin: 0; }
   main { max-width: 1040px; margin: 0 auto; padding: 28px 20px 48px; }
   .board + .board { margin-top: 72px; }
-  h1 { font-size: 30px; line-height: 1.15; margin: 0 0 10px; letter-spacing: -0.01em; }
+  h1, h2 { font-size: 30px; line-height: 1.15; margin: 0 0 10px; letter-spacing: -0.01em; text-wrap: balance; }
+  .page-h { font-size: 22px; color: var(--muted); margin-bottom: 28px; }
   .rule { margin: 0 0 22px; max-width: 70ch; color: var(--text); }
   .panels { display: grid; gap: 26px; }
   figure { margin: 0; }
@@ -34,7 +36,7 @@
   figcaption { display: grid; grid-template-columns: 28px 1fr; gap: 4px 10px; margin-top: 10px; font-size: 15px; }
   .n { grid-row: span 2; font-weight: 800; color: var(--gold); font-size: 18px; }
   .see b, .hear b { color: var(--muted); font-weight: 600; margin-right: 6px; }
-  @media (max-width: 640px) { h1 { font-size: 24px; } main { padding: 18px 12px 32px; } }
+  @media (max-width: 640px) { h1, h2 { font-size: 24px; } main { padding: 18px 12px 32px; } }
 </style>
 </head>
 <body>
@@ -124,9 +126,9 @@ const BOARDS = {
       { svg: lantern([0.55, 0, 0]) + `<circle cx="792" cy="470" r="26" fill="url(#glowMint)"/>` + `<circle cx="792" cy="470" r="6" fill="#e9fffb"/>`,
         see: 'A ghost riding level with you, close on your right, a small mint light at its hand.', hear: 'Its runners hiss beside yours; a faint hum from its light.' },
       { svg: lantern([0.55, 0, 0]) + trail('M792 470 C760 420 700 420 655 470', '#8ff3e4', 5, '1 9') + `<circle cx="720" cy="428" r="20" fill="url(#glowMint)"/><circle cx="720" cy="428" r="7" fill="#e9fffb"/>` + `<circle cx="660" cy="470" r="22" fill="url(#glowGold)"/>` + callout('Gift from avalanche29'),
-        see: 'As you draw past, the mint light leaves the ghost and arcs to you, turning gold as it reaches you. One line under the score names who gave it.', hear: 'Two soft notes from the ghost\'s side, panned with it.' },
+        see: 'As you draw past, the mint light leaves the ghost and arcs to you, turning gold as it reaches you. One line under the score names who gave it.', hear: 'Two soft notes from the ghost’s side, panned with it.' },
       { svg: lantern([0.72, 0, 0], { pulse: 0 }) + trail('M650 470 C760 330 900 170 1033 58', '#ffd34d', 5) + motes([[720, 390, 4], [820, 280, 3.5], [930, 160, 3]]),
-        see: 'The gold light flies to the lantern and the cell fills a step. The ghost rides on, unchanged.', hear: 'The lantern\'s fill tick.' },
+        see: 'The gold light flies to the lantern and the cell fills a step. The ghost rides on, unchanged.', hear: 'The lantern’s fill tick.' },
     ],
   },
   risk: {
@@ -138,7 +140,7 @@ const BOARDS = {
       { svg: burst(610, 470, 18) + lamp(610, 470, 24, true, 0.6) + lamp(545, 435, 19, true) + lamp(497, 412, 15, true) + lamp(462, 399, 12, false) + lamp(437, 390, 10, false) + chip('3 of 5'),
         see: 'Each lamp lights as you pass through it; a small chip counts them. The trunks go by a metre off.', hear: 'A rising note for each lamp, a step up the scale.' },
       { svg: lantern([1, 1, 0], { pulse: 1 }) + burst(437, 390, 22) + lamp(462, 399, 12, true, 0.6) + lamp(437, 390, 10, true) + trail('M437 390 C640 200 900 110 1046 58', '#ffd34d', 5) + callout('Lantern lit'),
-        see: 'The fifth lamp bursts and a whole cell of the lantern fills at once. One line under the score: Lantern lit.', hear: 'The scale resolves into a chord, and the lantern\'s own lit sting.' },
+        see: 'The fifth lamp bursts and a whole cell of the lantern fills at once. One line under the score: Lantern lit.', hear: 'The scale resolves into a chord, and the lantern’s own lit sting.' },
     ],
   },
   game: {
@@ -148,7 +150,7 @@ const BOARDS = {
       { svg: lantern([0.7, 0, 0]) + flame(705, 420, 12) + flame(738, 406, 10) + flame(762, 397, 8) + flame(781, 390, 7),
         see: 'A line of spirit lights ahead, small marigold flames on the snow beside your line.', hear: 'A soft crackle from each light as it nears.' },
       { svg: lantern([1, 0, 0], { pulse: 0 }) + burst(640, 430, 20) + trail('M640 430 C760 300 900 160 1033 58', '#ffd34d', 5) + motes([[700, 360, 4], [800, 250, 3.5], [900, 160, 3]]) + callout('Lantern lit'),
-        see: 'You ride through them, their light flies to the lantern and the first cell fills and glows. One line under the score: Lantern lit.', hear: 'Rising pings for the lights, then the lantern\'s lit sting.' },
+        see: 'You ride through them, their light flies to the lantern and the first cell fills and glows. One line under the score: Lantern lit.', hear: 'Rising pings for the lights, then the lantern’s lit sting.' },
       { svg: lantern([1, 0, 0], { white: 0, press: true }) + rim(622, 470) + wind(622, 470),
         see: 'Press E: the cell burns white and the rider rides as a spirit, a white-gold rim and streaks off the sled, for a second and a half.', hear: 'A whoosh and a long shimmer while it lasts.' },
     ],
@@ -159,13 +161,16 @@ const LETTERS = { K: 'gifts', M: 'game', R: 'moths', T: 'risk' };
 
 const one = new URLSearchParams(location.search).get('b');
 const root = document.getElementById('root');
+// (All four: one page heading and a heading a board. One board, as the critic gets it: the board's own heading.)
+if (!one) root.insertAdjacentHTML('beforeend', '<h1 class="page-h">Ghost Sled: four storyboards</h1>');
+const H = one ? 'h1' : 'h2';
 for (const [letter, key] of Object.entries(LETTERS)) {
   if (one && one !== letter) continue;
   const b = BOARDS[key];
   const sec = document.createElement('section');
   sec.className = 'board';
-  sec.innerHTML = `<h1>Storyboard ${letter}</h1><p class="rule">${b.rule}</p><div class="panels">${b.panels
-    .map((p, i) => `<figure><div class="shot"><img src="${b.frame}" alt="A ride in the game, frame ${i + 1} of storyboard ${letter}"><svg viewBox="0 0 1280 720" role="img" aria-label="Sketch over frame ${i + 1}">${p.svg}</svg></div>
+  sec.innerHTML = `<${H}>Storyboard ${letter}</${H}><p class="rule">${b.rule}</p><div class="panels">${b.panels
+    .map((p, i) => `<figure><div class="shot"><img src="${b.frame}" width="1280" height="720" alt="A ride in the game, frame ${i + 1} of storyboard ${letter}"><svg viewBox="0 0 1280 720" role="img" aria-label="Sketch over frame ${i + 1}">${p.svg}</svg></div>
       <figcaption><span class="n">${i + 1}</span><span class="see"><b>See</b>${p.see}</span><span class="hear"><b>Hear</b>${p.hear}</span></figcaption></figure>`)
     .join('')}</div>`;
   root.appendChild(sec);

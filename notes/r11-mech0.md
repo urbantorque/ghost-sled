@@ -207,20 +207,48 @@ Read against section 2's bars:
   1.9 more lanterns lit a run, 1.5 more dashes); at 0.5, 190. The clumsy pilot's many small combos light 944 units a run
   at 1 and its time drops 27 s (8%) with its finish rate 98 to 100%. Section 5.
 
-### 3.3 The cost a tick (`scripts/r11/mech-cost.ts`, `shots/r11/mech0/cost.json`)
+### 3.3 A Daily (`scripts/r11/mech-daily.ts`, `shots/r11/mech0/daily-tables.md`)
+
+The fairness suite's six Dailies. On each, one roll and one field of twelve bot runs shared by everyone, as a Daily is;
+three rides each of the expert, mid and novice pilots raced on it (54 pairs of riders of two skills a variant).
+
+| variant | pairs of two skills swapped | a less skilled rider ahead (of 162 pairs) | mid-novice gap s | expert-mid gap s | one pilot's three rides, spread s |
+| --- | --- | --- | --- | --- | --- |
+| round 10 (off) | | 24 | 26.9 | 5.3 | 17.9 |
+| placebo | 5% | 22 | 26.3 | 2.8 | 17.8 |
+| moths | 22% | 18 | 20.3 | 4.5 | 12.5 |
+| lamplit line | 20% | 33 | 23.9 | 1.7 | 14.0 |
+| gifts | 17% | 28 | 31.1 | 1.2 | 11.7 |
+| combo pays 1 | 11% | 18 | 26.6 | 2.8 | 14.1 |
+
+- Almost every swap is the expert and the mid pilot, whose times sit 5 s apart: any change reshuffles them. A novice
+  finished ahead of the mid pilot in 3 of 54 pairs with round 10's rules, 0 with the moths, 2 with the line or the
+  gifts, 0 with the combo's pay; ahead of the expert 3, 3, 2, 2 and 0.
+- So on a Daily no candidate lets the novice past a better rider more often than today. The moths and the combo's pay
+  put a less skilled rider ahead less often (18 pairs against 24); the lamplit line and the gifts more often (33 and
+  28), all of it the mid pilot catching the expert (29 and 24 of 54 against 18): the line rewards nerve, the gifts the
+  rider who passes more ghosts. The moths close the novice's gap to the mid pilot by a quarter (26.9 to 20.3 s): the
+  catch-up the roll is for, inside the skill order.
+- Luck: one pilot's three rides spread less with every candidate than with round 10's rules (17.9 s). The moths' roll
+  adds no luck a lab can see.
+
+### 3.4 The cost a tick (`scripts/r11/mech-cost.ts`, `shots/r11/mech0/cost.json`)
 
 A mid pilot's ride recorded with each variant, then replayed into a fresh Sim of its variant with only the step loop
 timed, seven passes interleaved, the median of each pass's difference from round 10's. On battery, with other lanes
 working: the differences are the measure, not the absolute figures.
 
-| | round 10 (off) | moths | lamplit line | gifts | combo pays 1 | laying it, once a course |
-| --- | --- | --- | --- | --- | --- | --- |
-| Pinecrest, us a tick | 4.86 | +0.07 | +0.68 | -0.07 | -0.05 | moths 16 ms, lines 76 ms |
-| Gullhaven, us a tick | 4.55 | +0.08 | +0.99 | -0.08 | -0.07 | moths 11 ms, lines 72 ms |
+| pass | | round 10 (off) | moths | lamplit line | gifts | combo pays 1 | laying it, once a course |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| first | Pinecrest, us a tick | 4.86 | +0.07 | +0.68 | -0.07 | -0.05 | moths 16 ms, lines 76 ms |
+| first | Gullhaven, us a tick | 4.55 | +0.08 | +0.99 | -0.08 | -0.07 | moths 11 ms, lines 72 ms |
+| second (the line's fix) | Pinecrest, us a tick | 5.22 | +0.47 | +0.05 | -0.04 | -0.09 | moths 16 ms, lines 84 ms |
+| second (the line's fix) | Gullhaven, us a tick | 4.38 | +0.01 | +0.08 | +0.28 | +0.10 | moths 11 ms, lines 68 ms |
 
-- The moths cost under a tenth of a microsecond a tick (about 2%): nothing at 60 Hz.
-- The lamplit line cost a ground lookup every tick under the next lamp. Now read only once the sled is level with the
-  lamp (`riskStep`), which leaves it at the moths' cost.
+- The noise on this laptop is about half a microsecond a tick (the gifts do no sim work a tick and read -0.08 to
+  +0.28). Inside that, every candidate costs nothing that shows at 60 Hz (a tick is 16,667 us).
+- The first pass caught the lamplit line reading the ground under its next lamp every tick (+0.7 to 1 us). It now
+  reads it only once the sled is level with the lamp (`riskStep`), and the second pass puts it in the noise.
 - Laying the lamplit lines searches the whole course (72 to 76 ms): too long for Ride's moment. Milestone 3 would lay
   them behind the veil, in the course's own build, or not at all. The moths' 11 to 16 ms is the same story, smaller.
 - The look's cost at Low is milestone 3's to measure (P5's budget, 0.5 ms a frame). A row is three small sprites in the
