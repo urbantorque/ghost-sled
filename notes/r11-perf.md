@@ -172,3 +172,23 @@ to 82%. The frame counts of the first five are the machine's more than the game'
   Bend Bells) took 19 to 21 ms a frame on the GPU (10 to 18 frames a second over 21 ms) and then 14.5 to 16 ms for
   the rest of the course, with nothing else ending at that moment (the pools and the decodes were done 10 s before):
   that stretch of the Old Run is the heaviest place on Medium found so far, by the GPU. Re-run in a quieter hour.
+
+## 4. The run's first frame (round 10's sitting re-read first; this lane's trace below)
+
+The long frame is the second interval after the click, not the first: the click's handler runs between frames, and the
+frame after it waits for it and then for its own callback. In round 10's quiet sitting (`three-*.json`, the Long
+Animation Frame that holds it):
+
+| probe | the long frame | the click's handler (`BUTTON.onclick`: ride, startRun) | the next frame's callback | style and layout |
+|---|---|---|---|---|
+| desk, picked tier | 117 | 72.5 | 39.2 | 5.3 |
+| desk, Low | 133 | (a timer 63.8) | 80.3 | 6.0 |
+| desk, Medium | 133 | 78.5 | 41.1 | 5.4 |
+| desk, High | 150 | 97.2 | 48.5 | 6.6 |
+| desk, Ultra | 167 | 127.1 | 41.0 | 7.0 |
+| phone config, picked | 100 | 65.2 | 39.0 | 3.5 |
+| phone config, Medium | 100 | 72.2 | 33.4 | 5.8 |
+
+So about two thirds of it is the click's own work (`startRun`, 65 to 127 ms, more on the higher tiers) and a third the
+first run frame's callback (33 to 48 ms). No compile, no upload of note, style and layout 4 to 7 ms. What inside
+`startRun` costs is split by this lane's `ff` probes (App methods timed by path, a trace with CPU samples).
