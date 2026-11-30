@@ -29,7 +29,7 @@ import { reduced } from '../ui/motion';
 // (Round 10, the load2 lane: the reveal's and the results' timelines without their screens, a chunk of their own.)
 import { RESULTS_TIMING, REVEAL_TIMING } from '../ui/timing';
 import { forgetSeatedPortraits, prewarmSledPortraits, setSledPortraits } from '../ui/portraits';
-import type { AlmanacModel, GarageShelf, GhostKind, HintKind, HudModel, MountainCard, PaintCard, ResultsModel, ResultsSpine, TitleIntro, TitleSpine, LanternTownView, SettingsModel, TitleModel, TitleTrial, TitleTwelve, TwelveRung } from '../ui/contract';
+import type { AlmanacModel, GarageShelf, GhostKind, HintKind, HudModel, MountainCard, PaintCard, ResultsModel, ResultsSpine, TitleDoor, TitleIntro, TitleSpine, LanternTownView, SettingsModel, TitleModel, TitleTrial, TitleTwelve, TwelveRung } from '../ui/contract';
 import { CRASH_PACK_MAX_MS, CRASH_PACK_NEAR_M, CRASH_RESULTS_MS, CRASH_RESULTS_REDUCED_MS, FINISH_RESULTS_MS, FINISH_SKIP_MS, IDLE_FEEL } from './beats';
 import { type OldLink, linkLine, linkMountain, readChallengeLink, targetZ } from './challenge';
 import type { Director } from './director';
@@ -474,6 +474,7 @@ export class App {
       worldWarm: () => ({ warming: this.world.warming, share: this.world.warmProgress() }),
       onDaily: () => this.selectMountain('daily'),
       onCup: () => this.selectMountain('cup'),
+      onRoomOpen: (door) => this.roomOpening(door),
       // (The trials lane: the Cup's card's two halves under Ride, the week's Cup or its Trial.)
       onTrial: (on) => this.pickTrial(on),
       onSelectSled: (id) => this.selectSled(id),
@@ -593,7 +594,18 @@ export class App {
    *  runs take a core for seconds, and a cheap device's first ride needs them all (DECISIONS 412). A link to the Cup and a
    *  save that has ridden a Cup before still have them made at once, as before. */
   private cupSoon(): boolean {
-    return this.firstRunDone || this.mountain === this.cup || this.save.data.cup !== undefined;
+    return this.firstRunDone || this.cupWanted || this.mountain === this.cup || this.save.data.cup !== undefined;
+  }
+
+  /** Round 10 (DECISIONS 428): the Daily's room was opened this session, so the Cup it names is asked for now: from run
+   *  15 it said "Ride the Cup once to join this week's league." with no button until the session's first results. */
+  private cupWanted = false;
+
+  /** A title room is opening: the Daily's room asks for the week's Cup's rivals (generated once the Daily's are in). */
+  private roomOpening(door: TitleDoor): void {
+    if (door !== 'events' || this.cupWanted) return;
+    this.cupWanted = true;
+    if (this.dailyReady && !this.cupAsked) this.generateCup();
   }
 
   /** The week's rivals, the Daily's way (a worker of their own, so a race never queues behind them),

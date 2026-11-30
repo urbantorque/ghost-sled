@@ -504,6 +504,9 @@ export interface UIHandlers {
   onDaily(): void;
   /** Select the weekly Cup. */
   onCup?(): void;
+  /** Round 10 (DECISIONS 428): a title room is opening, so the game can ask for what it shows (the Daily's room: the
+   *  week's Cup's rivals, which otherwise wait for the session's first results). */
+  onRoomOpen?(door: TitleDoor): void;
   /** Round 8, the trials lane: pick the week's Trial (true) or its Cup (false), from the Cup's card under Ride. */
   onTrial?(on: boolean): void;
   onSelectSled(id: number): void;

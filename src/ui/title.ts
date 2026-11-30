@@ -562,6 +562,9 @@ export class Title {
     if (d === 'garage') return this.hooks.openSleds();
     if (d === 'settings') return this.hooks.openSettings();
     if (this.room || sheetOpen()) return;
+    // (Round 10, DECISIONS 428: a room asks for what it shows: the Daily's room the week's Cup's rivals, which otherwise
+    // wait for the session's first results. Its button comes once they are in, as the Daily's does.)
+    this.hd.onRoomOpen?.(d);
     // The rooms load on demand (not in the first download).
     void import('./rooms').then((r) => {
       if (!this.layer.open || this.room || !this.model || !this.main) return;
