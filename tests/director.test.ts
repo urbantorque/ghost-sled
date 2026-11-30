@@ -580,7 +580,7 @@ describe('milestones', () => {
     // (The callout is meta's copy, progress.friendBeatenText, with its typographic apostrophe.)
     expect(of(a, 'friendBeaten')[0]).toMatchObject({ name: 'Mila', say: { label: 'Beat Mila’s 900 m' } });
     r.sim.distance = 1001;
-    expect(of(r.frame(), 'km')[0]).toMatchObject({ km: 1, say: { label: '1 km' } });
+    expect(of(r.frame(), 'km')[0]).toMatchObject({ km: 1, say: { label: '1 km' } });
     expect(of(r.frame(), 'km')).toHaveLength(0);
   });
 
