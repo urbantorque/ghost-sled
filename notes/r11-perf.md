@@ -30,30 +30,6 @@ Written as I go. Other lanes and the main lane may read it at any time. The summ
   probe's average beside its figures. **Frame rates here are indicative.** Causes, counts and sizes are settled.
 - Raw output: `C:/Users/roger/OneDrive/Desktop/Ghost Sled/shots/r11/perf0/`.
 
-## 6c. The snow spray at 144 and 165 Hz (from the code, `shots/r11/perf0/spray/`)
-
-`world.ts` adds `sprayAmt * dt * 60 * 1.6` to an accumulator each frame and, once it reaches 1, emits one spray of
-`min(2, acc)` and empties it; `particles.ts spray()` makes grains, puffs, plume and mist in proportion to that amount,
-and each grain's speed and size grow with it. `spray.cjs` runs the same arithmetic at each rate (particles a second
-before the tier's budget):
-
-| riding | sprayAmt | 60 Hz | 144 Hz | 165 Hz | 144 against 60 |
-|---|---|---|---|---|---|
-| a light carve, 20 m/s | 0.4 | 305 a second, amount 1.28 a spray | 305, amount 1.07 | 305, amount 1.16 | the same |
-| a drift, 26 m/s | 1.0 | 996, amount 1.6 | 996, amount 1.33 | 996, amount 1.16 | the same |
-| a hard carve at speed, 36 m/s | 1.31 | 1,496 (capped at 2) | 1,568 | 1,568 | 1.05x |
-| a drift at speed, 40 m/s | 1.4 | 1,608 (capped) | 1,801 | 1,801 | 1.12x |
-| Honey Plume, a drift at 36 m/s | 2.0 | 1,496 (capped) | 2,394 | 2,394 | **1.60x** |
-
-- **Two faults, not one.** Where a 60 Hz frame's share passes 2 (a hard carve or drift above about 30 m/s, and the
-  Honey Plume trail nearly always), the cap throws the rest away at 60 Hz and not at 144, so a fast screen throws 5 to
-  12% more spray, and 60% more with the Honey Plume. And at every speed each spray's amount is smaller at higher rates
-  (1.6 at 60 Hz, 1.33 at 144, 1.16 at 165 in a drift), so each grain is slower and smaller: the plume looks thinner
-  and lower on a fast screen even where the count matches.
-- **The fix (P4):** emit by the second with a fixed amount a spray (accumulate grains, not amount; cap the rate a
-  second, not the frame), so the count and each grain are the same at any rate. A test can hold it: the same
-  particles a second and the same mean amount at 60, 144 and 165 Hz.
-
 ## 0. Incidents on the machine (for the main lane)
 
 - **23:00 to 23:17, 30 November:** another project's Playwright suite (`Deepest Hole`, `npm run e2e`, `headless_shell`
@@ -67,66 +43,7 @@ before the tier's budget):
   before they open one (`r11-matrix.sh` `others`), whoever the slot says holds it. **For the main lane:** a lane's take
   that overwrites an owner line, or opens without one, defeats the slot.
 
-## 3a. What runs beside a first ride: the bot pools (found on the way to the High gap)
-
-- **The Daily's rivals take one core for 8.4 s** (node on this laptop, `generatePool` with the worker's own
-  arguments: 16 budget runs, three signature riders, two fast riders of three tries each). The worker starts as the
-  title is entered, so a Ride two seconds later rides its first 6 or more seconds beside it.
-- **A returning save makes three in a row**: the Daily's, then the Cup's (at once when the save has ridden a Cup),
-  then the Trial's (when Trials are open). That is up to about 25 s of one core from the title on.
-- **Under load it is far longer.** In `m1/desk-daily` (two browsers on the machine) the Daily's pool took 56 s (3.6 to
-  59.8 s), and the Daily's own Ride waited for it (`rivalsComing`): the player picks the Daily and Ride does nothing
-  until its rivals exist. Then the Cup's started at 59.9 s and ran through the whole Daily run.
-- **The field's replays** (the race's ten ghosts simulated whole, the long-lived replay worker, at every run's start)
-  are 0.72 s of one core for ten Pinecrest records in node: small beside the pools.
-
-## 3b. The resolution scaler on High: one step, always taken back, then locked (from the code and round 10's sitting)
-
-- **When it steps.** `ResolutionScaler.frame` is fed on the title and in runs alike (`app.ts frame`, whenever no warm
-  runs). After its 1.5 s wait and 1 s of frames it steps from 1 to 0.85 if the median frame is over 19.5 ms or more
-  than 15% of frames are over 21 ms. In round 10's sitting it stepped on High on all eight but Gablefall, and on Ultra
-  on all eight: 0.4 to 1.2 s into the run when Ride came 2 s after the title, and on the title (16 s before Ride) when
-  the title was held 20 s. So it is "3.5 to 4 s after the title's warm ends", wherever that falls, not "4 s into the
-  run".
-- **Why it always comes back.** A step down is kept only if the next full window's median frame is 8% faster. On a
-  60 Hz display the median frame is 16.7 ms at both scales whenever the GPU is only a little over budget (judder:
-  most frames on vsync, some missing it), so no step can show a gain: it is taken back 2.5 to 3 s later, every time
-  (2 changes in 15 of 16 High and Ultra probes; the Old Run's High once went to 0.72 and back).
-- **Then it is off for the tier.** The take-back sets `floor = i - 1` = 0, so the scaler never steps down again until
-  the tier changes. **On High and Ultra on this laptop the scaler does nothing after its first second or two**, and the
-  resize it makes twice costs one 33 to 60 ms GPU frame each way (`smoke/s-ride`: 60.6 ms of GPU on the frame back
-  to 1).
-- **What it needs** (P1): judge the GPU's own time, not the frame interval. A timer query per frame
-  (`EXT_disjoint_timer_query_webgl2`, the probe's way) gives the GPU's milliseconds directly: step down when the GPU's
-  median is over about 15 ms for 2 s, keep the step when it falls by 8%, and never lock for the tier on one failed
-  try. Where the extension is missing (Safari, some phones), keep today's rule but do not judge it until the run has
-  settled (not in the title's first seconds, when the bot pools run; section 3a).
-
-## 3c. Where in a run High's slow frames fall (round 10's quiet sitting, re-read)
-
-Frames over 21 ms in each 5 s of the 45 s run, a fresh browser per probe, Ride 2 s after the title
-(`shots/r10/main/sit/r10/sixty-*.json`):
-
-| tier | Pinecrest | Frostfang | Ember | Sakura | Lanternfall | Old Run | Gullhaven | Gablefall |
-|---|---|---|---|---|---|---|---|---|
-| High | 31,28,84,1,0,6,12,0,0 | 30,63,34,0... | 15,14,62,0,5,0... | 21,40,41,0,0,0,0,3,4 | 25,6,82,2,0... | 91,9,0,0,14,28,28,25,1 | 17,54,29,0... | 14,5,0,0,0,0,0,1,0 |
-| Ultra | 42,8,27,0,0,2,0,0,1 | 68,88,51,0... | 20,49,27,0... | 34,68,23,0,0,3,0,32,13 | 28,24,75,0,0,2,0,0,2 | 100,51,40,20,0... | 45,2,0... | 23,11,0... |
-| Medium | 4,7,11,0... | 5,12,5,0... | 2,0... | 5,0... | 4,0... | 27,0... | 3,7,1,0... | 5,0... |
-| phone (Medium, DPR 1.5) | 3,0... | 3,0... | 2,0... | 3,0... | 3,0... | 5,0... | 4,0... | 3,0... |
-
-- **High's gap is the run's first 15 seconds.** After 15 s High and Ultra hold their frames on seven of eight (the Old
-  Run is the exception, on its glaze). In the first 15 s, 50 to 180 frames miss a vsync on High and 70 to 210 on
-  Ultra. Medium shows the same window faintly (5 to 27 frames). The phone config shows none.
-- **That window is the Daily's pool** (section 3a): 8.4 s of one core, started as the title is entered, so with Ride
-  2 s later it runs into the run's first 6 to 10 s (longer in a browser beside the page's own work), and **the
-  music pack's decode** at the run's start (2 to 6 MB of stems decoded off the main thread). A 20 s look lets the
-  pool finish first; the decode still comes with the run, which is why a 20 s look still shows a few in the first 5 s.
-- **The mechanism, to be proved (3d):** on this laptop the CPU and the Arc 130V share one package's power. A core
-  held busy by a worker lowers what the GPU can draw, and High's GPU time (14 to 16 ms a frame at 1280x720) has no
-  room for that. The probe's `burn` scenario holds a paused run's picture steady and adds 0 to 3 spinning workers in
-  turn: if the GPU's own time per frame rises with them, that is the gap's cause.
-
-## 1. The matrix (filled in as it runs)
+## 1. The matrix
 
 ### 1a. The 21 set-piece verbs on their mountains, desk, the picked tier (Medium), `shots/r11/perf0/m2/`
 
@@ -173,35 +90,6 @@ to 82%. The frame counts of the first five are the machine's more than the game'
   the rest of the course, with nothing else ending at that moment (the pools and the decodes were done 10 s before):
   that stretch of the Old Run is the heaviest place on Medium found so far, by the GPU. Re-run in a quieter hour.
 
-## 4. The run's first frame (round 10's sitting re-read first; this lane's trace below)
-
-The long frame is the second interval after the click, not the first: the click's handler runs between frames, and the
-frame after it waits for it and then for its own callback. In round 10's quiet sitting (`three-*.json`, the Long
-Animation Frame that holds it):
-
-| probe | the long frame | the click's handler (`BUTTON.onclick`: ride, startRun) | the next frame's callback | style and layout |
-|---|---|---|---|---|
-| desk, picked tier | 117 | 72.5 | 39.2 | 5.3 |
-| desk, Low | 133 | (a timer 63.8) | 80.3 | 6.0 |
-| desk, Medium | 133 | 78.5 | 41.1 | 5.4 |
-| desk, High | 150 | 97.2 | 48.5 | 6.6 |
-| desk, Ultra | 167 | 127.1 | 41.0 | 7.0 |
-| phone config, picked | 100 | 65.2 | 39.0 | 3.5 |
-| phone config, Medium | 100 | 72.2 | 33.4 | 5.8 |
-
-So about two thirds of it is the click's own work (`startRun`, 65 to 127 ms, more on the higher tiers) and a third the
-first run frame's callback (33 to 48 ms). No compile, no upload of note, style and layout 4 to 7 ms. What inside
-`startRun` costs is split by this lane's `ff` probes (App methods timed by path, a trace with CPU samples).
-
-## 3d. The CPU-load test, first try: void
-
-`gap2/burn-high-m1` (00:20) is thrown away. A runner of mine from a queue I had stopped at 00:03 survived (the
-queue's child had just started), waited for the slot under the same lane name, and at 00:20:12 took it beside the new
-one: both drove the same browser session, so `m3/desk-title` and `m3/desk-garage` ran in a second page of that
-browser during the burn windows. Its GPU times (15.5 to 29 ms for one paused High frame) are that second page's as much
-as the machine's. `m3`'s two files from that time are overwritten by the rerun. From now on one queue at a time,
-checked by process before each start.
-
 ### 1b. Screens, moods, events and switches, desk, the picked tier, `shots/r11/perf0/m3/` (light traces on)
 
 A mid-50 save (mid-100 for the switches). Long frames named with the trace's thread time ("waiting for a core" is wall
@@ -243,29 +131,6 @@ sled carried to the line) and the 1.5 s after them are left out (`r11-digest.mjs
   controller could judge. Gablefall's switch: 0.47 s of veil, its longest title frame
   150 ms (the new world's build), no tier change.
 
-## 6a. Low's figures by pass (round 10's sitting re-read; this lane's traced pass below)
-
-Round 10's two Low passes on round 10's build (`shots/r10/main/sit/r10/low6x-*` and `r10-low2/`), the first 5 s
-skipped, with each pass's Long Animation Frames over 50 ms summed a second (wall time, by what ran):
-
-| mountain | pass 1 (began at 85% CPU from outside, `sit.log` 19:33) | pass 2 (6% at its start, 19:56) |
-|---|---|---|
-| Pinecrest | p50 16.7, p95 50.1; LoAF 174 ms a second, of it frame callbacks 114 | p50 16.8, p95 33.5; LoAF 44, callbacks 19 |
-| Frostfang | p50 16.7, p95 50.1; LoAF 169, callbacks 121 | p95 33.4; LoAF 24, callbacks 10 |
-| Ember | p50 33.2, p95 50; LoAF 54, callbacks 35 | p95 33.5; LoAF 21, callbacks 11 |
-| Sakura to Gablefall | p95 33.4 to 33.5; LoAF 9 to 38 | p95 33.4 to 33.5; LoAF 6 to 36 |
-
-- **The pass that missed is the pass that began under someone else's load.** The same build's frame callbacks took
-  6 to 12 times longer (wall time) on Pinecrest and Frostfang in pass 1, its first two probes, than in pass 2. The
-  game did the same work: a 6x throttle makes the page's main thread the bottleneck, so every core another process
-  takes shows up whole in Low's frames. The variance is the machine's.
-- **Long Animation Frames do not separate the two.** They are wall time too: round 10's decision to judge Low "by its
-  own work (LoAF)" (426) reads the machine's load as the game's. **Thread time does**: a trace's top-level tasks carry
-  both their wall time (`dur`) and the thread's CPU time (`tdur`); the difference is time the thread waited for a core.
-  This lane's digest reports both for every long frame (`busy / thread`), and section 6b runs Low at 6x traced.
-- **For the bar** (P4): judge Low at 6x on the frame callback's thread time and the frames together, and run each
-  mountain twice interleaved in the quiet sitting, taking the better pass only if its thread time matches the other's.
-
 ### 1c. The modes, desk, the picked tier (Medium), `shots/r11/perf0/m1/` (light traces on)
 
 A mid-50 save (mid-100 for the Trial). The Daily, the Cup and the Trial picked on the title by `selectMountain` once
@@ -300,7 +165,104 @@ Lanternfall; Pinecrest's first legend and Frostfang's avalanche ridden from 150 
 - **The Daily's Ride waits for its rivals** (`rivalsComing`): on this loaded machine 56 s for the Daily's pool
   (section 3a). A player who picks the Daily in the first seconds of a session presses Ride and waits.
 
-## 3e. The CPU-load test, in a quiet pass: refuted (`gap2/burn-high-m1`, 01:17, both slots held, the machine at 21 to 44% before it)
+## 2. Every frame over 50 ms, with its cause: the causes ranked
+
+From every probe of the desk matrix (1a to 1c), the first-frame and gap batches (`ff/`, `gap2/`), each long frame
+named by `r11-digest.mjs` (the ledger's WebGL accounting, the Long Animation Frame, the GPU's time for the frame, and
+where traced, the main thread's wall and thread time and the CPU samples by source function). Time lost is each
+frame's time past 16.7 ms. The probe's own puts (the sled carried to a set piece or the line) are left out.
+
+| rank | cause | frames over 50 ms (over 100) | time lost | where it fell | the fix (section 10) |
+|---|---|---|---|---|---|
+| 1 | **The run's start**: the click's `startRun` (the run's ground primed at once, the HUD's DOM, the field) and the first run frame's builds (the start's landmark, the ghosts' bodies) | 79 (46) in 43 probes: one of 100 to 267 ms and one or two of 50 to 100 in every run's first 0.3 s, every mode, every leg of a Long Night | 9.5 s | the run's first 3 frames, at 0 to 5 m | 1 |
+| 2 | **The machine**: the page's main thread idle or waiting for a core while another process held the machine (named by the trace's thread time against wall time) | 49 + 7 | 3.8 s | anywhere; 44 of them in the set pieces' pass at 100% machine load | none in the game; the bars' method (9) |
+| 3 | **The GPU**: a frame whose own GPU time ran past the vsync | 13 | 0.9 s | Pinecrest's First Drop and Mirror Lake, Lanternfall's follow, Sakura's flourish, at Medium under load | 2 (the scaler on the GPU's time) |
+| 4 | **Script**: a new mountain's world built on the title after a switch (Gablefall: 2 frames of 117 and 150 ms), the night's beat (100 ms timer), single 50 to 100 ms frames on a blizzard and a mirrored run | 12 | 0.9 s | the title after a switch; the beat between legs | 1 (the leg's start), and a switch's build split over frames |
+| 5 | **Buffer uploads** of a chunk's geometry (34 to 38 ms of a frame) | 2 | 0.1 s | set pieces | none needed |
+
+**Not causes in any probe:** shader compile or link in a run (none after the warm in any of these runs), texture
+uploads (never over 3 ms of a long frame), garbage collection (4 to 11 ms of a long frame at most, 8 in the run's
+first), audio decodes (off the main thread; the music's 2 to 6 MB pack decodes in the run's first 15 s on other
+threads).
+
+**Outside the frame counts, and larger than any of them:**
+
+- **High's first 10 s** (3f): 42 to 45 frames of 33 ms (single missed vsyncs, none over 50) on a first run ridden at
+  once, the GPU the bound. The same on Ultra in round 10's sitting (70 to 210 in its first 15 s).
+- **A switch to the Old Run** (1b): the tier stepped to Low on the title 7.9 s after the pick, then 7 s or more under
+  Low's veil.
+- **The Daily's Ride** (1c, 3a): it waits for the Daily's rivals (56 s on a loaded machine, 2.7 s on a quiet one).
+
+## 3. High's first-run gap
+### 3a. What runs beside a first ride: the bot pools (found on the way to the High gap)
+
+- **The Daily's rivals take one core for 8.4 s** (node on this laptop, `generatePool` with the worker's own
+  arguments: 16 budget runs, three signature riders, two fast riders of three tries each). The worker starts as the
+  title is entered, so a Ride two seconds later rides its first 6 or more seconds beside it.
+- **A returning save makes three in a row**: the Daily's, then the Cup's (at once when the save has ridden a Cup),
+  then the Trial's (when Trials are open). That is up to about 25 s of one core from the title on.
+- **Under load it is far longer.** In `m1/desk-daily` (two browsers on the machine) the Daily's pool took 56 s (3.6 to
+  59.8 s), and the Daily's own Ride waited for it (`rivalsComing`): the player picks the Daily and Ride does nothing
+  until its rivals exist. Then the Cup's started at 59.9 s and ran through the whole Daily run.
+- **The field's replays** (the race's ten ghosts simulated whole, the long-lived replay worker, at every run's start)
+  are 0.72 s of one core for ten Pinecrest records in node: small beside the pools.
+
+### 3b. The resolution scaler on High: one step, always taken back, then locked (from the code and round 10's sitting)
+
+- **When it steps.** `ResolutionScaler.frame` is fed on the title and in runs alike (`app.ts frame`, whenever no warm
+  runs). After its 1.5 s wait and 1 s of frames it steps from 1 to 0.85 if the median frame is over 19.5 ms or more
+  than 15% of frames are over 21 ms. In round 10's sitting it stepped on High on all eight but Gablefall, and on Ultra
+  on all eight: 0.4 to 1.2 s into the run when Ride came 2 s after the title, and on the title (16 s before Ride) when
+  the title was held 20 s. So it is "3.5 to 4 s after the title's warm ends", wherever that falls, not "4 s into the
+  run".
+- **Why it always comes back.** A step down is kept only if the next full window's median frame is 8% faster. On a
+  60 Hz display the median frame is 16.7 ms at both scales whenever the GPU is only a little over budget (judder:
+  most frames on vsync, some missing it), so no step can show a gain: it is taken back 2.5 to 3 s later, every time
+  (2 changes in 15 of 16 High and Ultra probes; the Old Run's High once went to 0.72 and back).
+- **Then it is off for the tier.** The take-back sets `floor = i - 1` = 0, so the scaler never steps down again until
+  the tier changes. **On High and Ultra on this laptop the scaler does nothing after its first second or two**, and the
+  resize it makes twice costs one 33 to 60 ms GPU frame each way (`smoke/s-ride`: 60.6 ms of GPU on the frame back
+  to 1).
+- **What it needs** (P1): judge the GPU's own time, not the frame interval. A timer query per frame
+  (`EXT_disjoint_timer_query_webgl2`, the probe's way) gives the GPU's milliseconds directly: step down when the GPU's
+  median is over about 15 ms for 2 s, keep the step when it falls by 8%, and never lock for the tier on one failed
+  try. Where the extension is missing (Safari, some phones), keep today's rule but do not judge it until the run has
+  settled (not in the title's first seconds, when the bot pools run; section 3a).
+
+### 3c. Where in a run High's slow frames fall (round 10's quiet sitting, re-read)
+
+Frames over 21 ms in each 5 s of the 45 s run, a fresh browser per probe, Ride 2 s after the title
+(`shots/r10/main/sit/r10/sixty-*.json`):
+
+| tier | Pinecrest | Frostfang | Ember | Sakura | Lanternfall | Old Run | Gullhaven | Gablefall |
+|---|---|---|---|---|---|---|---|---|
+| High | 31,28,84,1,0,6,12,0,0 | 30,63,34,0... | 15,14,62,0,5,0... | 21,40,41,0,0,0,0,3,4 | 25,6,82,2,0... | 91,9,0,0,14,28,28,25,1 | 17,54,29,0... | 14,5,0,0,0,0,0,1,0 |
+| Ultra | 42,8,27,0,0,2,0,0,1 | 68,88,51,0... | 20,49,27,0... | 34,68,23,0,0,3,0,32,13 | 28,24,75,0,0,2,0,0,2 | 100,51,40,20,0... | 45,2,0... | 23,11,0... |
+| Medium | 4,7,11,0... | 5,12,5,0... | 2,0... | 5,0... | 4,0... | 27,0... | 3,7,1,0... | 5,0... |
+| phone (Medium, DPR 1.5) | 3,0... | 3,0... | 2,0... | 3,0... | 3,0... | 5,0... | 4,0... | 3,0... |
+
+- **High's gap is the run's first 15 seconds.** After 15 s High and Ultra hold their frames on seven of eight (the Old
+  Run is the exception, on its glaze). In the first 15 s, 50 to 180 frames miss a vsync on High and 70 to 210 on
+  Ultra. Medium shows the same window faintly (5 to 27 frames). The phone config shows none.
+- **That window is the Daily's pool** (section 3a): 8.4 s of one core, started as the title is entered, so with Ride
+  2 s later it runs into the run's first 6 to 10 s (longer in a browser beside the page's own work), and **the
+  music pack's decode** at the run's start (2 to 6 MB of stems decoded off the main thread). A 20 s look lets the
+  pool finish first; the decode still comes with the run, which is why a 20 s look still shows a few in the first 5 s.
+- **The mechanism, to be proved (3d):** on this laptop the CPU and the Arc 130V share one package's power. A core
+  held busy by a worker lowers what the GPU can draw, and High's GPU time (14 to 16 ms a frame at 1280x720) has no
+  room for that. The probe's `burn` scenario holds a paused run's picture steady and adds 0 to 3 spinning workers in
+  turn: if the GPU's own time per frame rises with them, that is the gap's cause.
+
+### 3d. The CPU-load test, first try: void
+
+`gap2/burn-high-m1` (00:20) is thrown away. A runner of mine from a queue I had stopped at 00:03 survived (the
+queue's child had just started), waited for the slot under the same lane name, and at 00:20:12 took it beside the new
+one: both drove the same browser session, so `m3/desk-title` and `m3/desk-garage` ran in a second page of that
+browser during the burn windows. Its GPU times (15.5 to 29 ms for one paused High frame) are that second page's as much
+as the machine's. `m3`'s two files from that time are overwritten by the rerun. From now on one queue at a time,
+checked by process before each start.
+
+### 3e. The CPU-load test, in a quiet pass: refuted (`gap2/burn-high-m1`, 01:17, both slots held, the machine at 21 to 44% before it)
 
 The same test, this lane holding the browser slot and the heavy slot (no build, suite or lab beside it): a paused High
 run on Frostfang, then 4 s windows beside 0, 1, 2 and 3 spinning workers, twice through.
@@ -318,7 +280,7 @@ run on Frostfang, then 4 s windows beside 0, 1, 2 and 3 spinning workers, twice 
   on this laptop.)
 - Section 3d's 15.5 to 29 ms swings were the second page's, not the package's.
 
-## 3f. High's first-run gap, found (`gap2/`, 01:19 to 01:28, both slots held, the machine at 21 to 44% before each)
+### 3f. High's first-run gap, found (`gap2/`, 01:19 to 01:28, both slots held, the machine at 21 to 44% before each)
 
 Frostfang on High, 45 s from a first run, the pilot without pops, two passes of five conditions in one browser
 (`r11-gap.mjs`): A Ride 2 s after the title; B after 20 s; C 2 s, the bot pools held to the end; D 20 s, the pools held
@@ -354,33 +316,6 @@ starts, 17 to 20 ms.** With Ride 2 s after the title the two overlap, so the run
   `gpu-warm-high-*`, below): first draws of a new context (the driver turning cached programs into its own code at
   their first draw, and making each pipeline state it first meets), or the GPU's clocks ramping from the idle veil.
   Either way it is per page and per run, and it is the GPU's time, not the page's script.
-
-### 4b. The run's first frame in parts (`ff/`, a fresh save on Pinecrest, Ride 4 s after the title, App methods timed by path, CPU samples at 100 µs through the hidden maps)
-
-| part (ms, inclusive) | Medium (picked) | High | Low |
-|---|---|---|---|
-| **the long frame** (the click's task and the first run frame's callback) | **183** | **250** | **100** |
-| the click: `startRun` | 75 to 80 | 112 to 118 | 61 |
-| of it: `world.beginRun` (its `terrain.prime`: the run's ground built at once) | 44 (31 to 36) | 51 to 55 (42 to 47) | 24 (16) |
-| of it: `world.setGhostField` (`ghosts.setField`, its `clear` of the last field) | 8 | 28 (17) | 9 |
-| of it: `ui.showHud` (the HUD's DOM, `dom.ts replay`) | 11 to 12 | 17 | 11.5 |
-| of it: the director, the field, the mood, the graves | 9 | 8 | 9 |
-| the first run frame: `world.frame` | 81 to 103 | 105 to 138 | 20 |
-| of it: `landmarks.makeNow` (the start's landmark built the frame it is first in view; `chamfer.ts withChamfer`) | 51 | 71 (65) | small |
-| of it: `ghosts.update` (each ghost's body form made the frame it first shows, `ghostBodyGeometry`) | 18 | 21 | |
-| of it: the post stack's draw | 7 | 8 | 9 |
-| garbage collection in the two | 8 | | |
-
-- **Nothing in it is a compile or an upload.** It is geometry built on the frame it is first needed: the run's ground,
-  the start's landmark, the ghosts' bodies, and the HUD's DOM. All of it could be made before Ride: the title stands
-  at the same place the run starts, the field is known when Ride is pressed (and the title's reel already rides most
-  of its riders), and the HUD's DOM does not depend on the run.
-- **The fix (P1), and what it gives.** Build on the title's idle time, behind the veil or between Ride's press and
-  release: prime the run's first chunks (31 to 47 ms), make the start's landmark and keep it (51 to 71), make the
-  field's ghost bodies (18 to 21) and the HUD hidden (11 to 17). That takes 110 to 155 ms out, leaving about 70 ms on
-  Medium and High and under 50 on Low: under the 100 ms bar on every tier. Split `startRun` so the click only marks
-  the run and the next frame builds it (no frame then holds both).
-- **The Long Night pays it at every leg** (167 to 250 ms, 1c), and Run Again likewise: the same parts, the same fix.
 
 ### 3g. What the GPU is doing in those seconds (`ff/gpu-warm-high-*`, `ff/gpu-pass-*`: the GPU process traced; every `renderer.render` in its own timer query)
 
@@ -418,42 +353,151 @@ starts, 17 to 20 ms.** With Ride 2 s after the title the two overlap, so the run
   (3) a GPU warm behind the veil and in Ride's moment: draw the run's first view once off-screen before the veil lifts
   and before the click lands (the first draws' driver work then falls where no frame is shown).
 
-## 10. Fixes for milestone 2, ranked by gain (draft; figures from sections 1 to 7)
+## 4. The run's first frame
 
-1. **The run's start built before Ride** (P1). Prime the run's first chunks on the title, make the start's landmark
-   and keep it, make the field's ghost bodies when the field is picked, build the HUD's DOM hidden, and split
-   `startRun` so the click only marks the run. *Gain:* the run's first frame from 100 to 250 ms to about 50 to 80 on
-   every tier and mode, the Long Night's legs and Run Again included (110 to 155 ms of the long frame is that work:
-   4b). It is the one frame over 100 ms left in every mode's run (1c).
-2. **The resolution scaler judged on the GPU's own time** (P1, P4). A timer query a frame where the extension exists;
-   step down when the GPU's median passes about 15.5 ms for 1 s, keep a step that brings it under, never lock for the
-   tier after one failed try, and on a 60 Hz display never judge by the frame interval alone. *Gain:* High's first
-   10 s from 55.5 to about 59 fps (A against E already saved 23 of 68 misses in 2.4 s at 0.85), and every GPU-bound
-   moment on Medium too (the legend, the avalanche, Glass Ice, the Old Run's start: 17 to 21 ms on the GPU): this
-   laptop's Medium and High both sit within 1 ms of a 60 Hz frame (3g).
-3. **The sled portraits off the title** (P1). Make them when the garage first opens (it already waits on its chunk)
-   or on the first results. *Gain:* 150 to 450 ms of readbacks on the GPU process's main thread leave the title's
-   first seconds, where they delay every WebGL frame queued behind them (3g); with 2 above, High's first-run gap.
-4. **A switch never ends under a second veil** (P2). On the title right after a switch the tier controller read the
-   Old Run's Medium title as judder and stepped to Low 7.9 s after the pick, then Low's 80 programs compiled behind the
-   veil for 7 s or more (1b). Judge the tier on the GPU's time (2), never in the first 10 s after a switch, and preheat
-   the next tier down's terrain variant for a mountain that has one. *Gain:* the Old Run's title stays up; no 7 s veil.
-5. **The bot pools out of the run** (P2, P3). The Daily's pool and the ones that follow it (the Cup's, the Trial's) run
-   only on the title or the results, never while a run rides; a run that starts while one is in flight holds it (the
-   worker's job can wait at its next bot run). *Gain:* D against B in 3f (16 to 18 more missed vsyncs in a run's first
-   seconds when a pool overlaps it); on a 4-core phone a core back through the first ride. And the Daily's Ride
-   should never wait 56 s for its rivals on a slow machine: start its pool when the title opens on the Daily, and say
-   so on Ride while it runs.
-6. **A GPU warm behind the veil and in Ride's moment** (P1). Draw the run's first view once off-screen before the veil
-   lifts and on Ride's press, so the first draws' driver work (the scene pass 2 to 5 ms heavier for its first
-   seconds, 3g) falls where no frame is shown. *Gain:* the rest of High's first-run gap; to be measured, since its
-   cause inside the driver is the least settled part of this list.
-7. **The spray by the second** (P4). A fixed amount a spray, a rate a second. *Gain:* the look the same at 144 and
-   165 Hz (5 to 60% more spray where the cap bites today, smaller grains at every speed: 6c). No frame-time gain.
-8. **Low judged by thread time** (P4, the bar's method, not the game). *Gain:* a bar that measures the game, not the
-   machine's other load (6a).
+Round 10's sitting re-read first; this lane's parts in 4b.
 
-## 7b. What a run's frame allocates (`late/alloc-desk-pine`: a sampling heap profile, garbage included, 15 s of a Pinecrest run at Medium from 6 s in, one sample each 4 KB)
+The long frame is the second interval after the click, not the first: the click's handler runs between frames, and the
+frame after it waits for it and then for its own callback. In round 10's quiet sitting (`three-*.json`, the Long
+Animation Frame that holds it):
+
+| probe | the long frame | the click's handler (`BUTTON.onclick`: ride, startRun) | the next frame's callback | style and layout |
+|---|---|---|---|---|
+| desk, picked tier | 117 | 72.5 | 39.2 | 5.3 |
+| desk, Low | 133 | (a timer 63.8) | 80.3 | 6.0 |
+| desk, Medium | 133 | 78.5 | 41.1 | 5.4 |
+| desk, High | 150 | 97.2 | 48.5 | 6.6 |
+| desk, Ultra | 167 | 127.1 | 41.0 | 7.0 |
+| phone config, picked | 100 | 65.2 | 39.0 | 3.5 |
+| phone config, Medium | 100 | 72.2 | 33.4 | 5.8 |
+
+So about two thirds of it is the click's own work (`startRun`, 65 to 127 ms, more on the higher tiers) and a third the
+first run frame's callback (33 to 48 ms). No compile, no upload of note, style and layout 4 to 7 ms. What inside
+`startRun` costs is split by this lane's `ff` probes (App methods timed by path, a trace with CPU samples).
+
+### 4b. The run's first frame in parts (`ff/`, a fresh save on Pinecrest, Ride 4 s after the title, App methods timed by path, CPU samples at 100 µs through the hidden maps)
+
+| part (ms, inclusive) | Medium (picked) | High | Low |
+|---|---|---|---|
+| **the long frame** (the click's task and the first run frame's callback) | **183** | **250** | **100** |
+| the click: `startRun` | 75 to 80 | 112 to 118 | 61 |
+| of it: `world.beginRun` (its `terrain.prime`: the run's ground built at once) | 44 (31 to 36) | 51 to 55 (42 to 47) | 24 (16) |
+| of it: `world.setGhostField` (`ghosts.setField`, its `clear` of the last field) | 8 | 28 (17) | 9 |
+| of it: `ui.showHud` (the HUD's DOM, `dom.ts replay`) | 11 to 12 | 17 | 11.5 |
+| of it: the director, the field, the mood, the graves | 9 | 8 | 9 |
+| the first run frame: `world.frame` | 81 to 103 | 105 to 138 | 20 |
+| of it: `landmarks.makeNow` (the start's landmark built the frame it is first in view; `chamfer.ts withChamfer`) | 51 | 71 (65) | small |
+| of it: `ghosts.update` (each ghost's body form made the frame it first shows, `ghostBodyGeometry`) | 18 | 21 | |
+| of it: the post stack's draw | 7 | 8 | 9 |
+| garbage collection in the two | 8 | | |
+
+- **Nothing in it is a compile or an upload.** It is geometry built on the frame it is first needed: the run's ground,
+  the start's landmark, the ghosts' bodies, and the HUD's DOM. All of it could be made before Ride: the title stands
+  at the same place the run starts, the field is known when Ride is pressed (and the title's reel already rides most
+  of its riders), and the HUD's DOM does not depend on the run.
+- **The fix (P1), and what it gives.** Build on the title's idle time, behind the veil or between Ride's press and
+  release: prime the run's first chunks (31 to 47 ms), make the start's landmark and keep it (51 to 71), make the
+  field's ghost bodies (18 to 21) and the HUD hidden (11 to 17). That takes 110 to 155 ms out, leaving about 70 ms on
+  Medium and High and under 50 on Low: under the 100 ms bar on every tier. Split `startRun` so the click only marks
+  the run and the next frame builds it (no frame then holds both).
+- **The Long Night pays it at every leg** (167 to 250 ms, 1c), and Run Again likewise: the same parts, the same fix.
+
+## 6. Low, Ultra, and the spray at 144 and 165 Hz
+### 6a. Low's figures by pass (round 10's sitting re-read; this lane's traced pass below)
+
+Round 10's two Low passes on round 10's build (`shots/r10/main/sit/r10/low6x-*` and `r10-low2/`), the first 5 s
+skipped, with each pass's Long Animation Frames over 50 ms summed a second (wall time, by what ran):
+
+| mountain | pass 1 (began at 85% CPU from outside, `sit.log` 19:33) | pass 2 (6% at its start, 19:56) |
+|---|---|---|
+| Pinecrest | p50 16.7, p95 50.1; LoAF 174 ms a second, of it frame callbacks 114 | p50 16.8, p95 33.5; LoAF 44, callbacks 19 |
+| Frostfang | p50 16.7, p95 50.1; LoAF 169, callbacks 121 | p95 33.4; LoAF 24, callbacks 10 |
+| Ember | p50 33.2, p95 50; LoAF 54, callbacks 35 | p95 33.5; LoAF 21, callbacks 11 |
+| Sakura to Gablefall | p95 33.4 to 33.5; LoAF 9 to 38 | p95 33.4 to 33.5; LoAF 6 to 36 |
+
+- **The pass that missed is the pass that began under someone else's load.** The same build's frame callbacks took
+  6 to 12 times longer (wall time) on Pinecrest and Frostfang in pass 1, its first two probes, than in pass 2. The
+  game did the same work: a 6x throttle makes the page's main thread the bottleneck, so every core another process
+  takes shows up whole in Low's frames. The variance is the machine's.
+- **Long Animation Frames do not separate the two.** They are wall time too: round 10's decision to judge Low "by its
+  own work (LoAF)" (426) reads the machine's load as the game's. **Thread time does**: a trace's top-level tasks carry
+  both their wall time (`dur`) and the thread's CPU time (`tdur`); the difference is time the thread waited for a core.
+  This lane's digest reports both for every long frame (`busy / thread`), and section 6b runs Low at 6x traced.
+- **For the bar** (P4): judge Low at 6x on the frame callback's thread time and the frames together, and run each
+  mountain twice interleaved in the quiet sitting, taking the better pass only if its thread time matches the other's.
+
+### 6b. Low at 6x, traced (`late/low6x-m0-trace`, `low6x-m6-trace`, 02:01, the machine at 37 to 56%)
+
+| mountain | fps | p50 / p95 | frames over 50 / 100 | the frame callback p50 / p95 (wall, 6x) | main-thread thread time in the frames over 50 ms |
+|---|---|---|---|---|---|
+| Pinecrest | 18.9 | 49.9 / 100.1 | 208 / 32 | 29.3 / 53.7 | 2.92 s of CPU in 19.5 s of those frames (15%) |
+| Gullhaven | 20.5 | 50.0 / 83.4 | 191 / 11 | 28.7 / 47.2 | 2.37 s in 16.1 s (15%) |
+
+- With the trace's own cost on a 6x-throttled page these are not the bar's figures (round 10's quiet untraced pass
+  read 40 fps and a 33.5 ms p95 on both); they are here for the method. DevTools' throttle holds the page's main
+  thread off its core five frames in six, so a saturated page at 6x runs at thread time = wall time / 6 (17%). These
+  passes ran at 15%: 10% more wall time than the throttle alone makes, the share the machine's other work took.
+- **So Low's own work at 6x is its thread time times six.** A pass whose thread-to-wall ratio falls under 1/6 by more
+  than a few percent was sharing the machine, and its frame figures say so before they say anything about the game.
+  The bar's probe should report the ratio beside the frames and drop a pass under 0.15.
+
+### 6c. The snow spray at 144 and 165 Hz (from the code, `shots/r11/perf0/spray/`)
+
+`world.ts` adds `sprayAmt * dt * 60 * 1.6` to an accumulator each frame and, once it reaches 1, emits one spray of
+`min(2, acc)` and empties it; `particles.ts spray()` makes grains, puffs, plume and mist in proportion to that amount,
+and each grain's speed and size grow with it. `spray.cjs` runs the same arithmetic at each rate (particles a second
+before the tier's budget):
+
+| riding | sprayAmt | 60 Hz | 144 Hz | 165 Hz | 144 against 60 |
+|---|---|---|---|---|---|
+| a light carve, 20 m/s | 0.4 | 305 a second, amount 1.28 a spray | 305, amount 1.07 | 305, amount 1.16 | the same |
+| a drift, 26 m/s | 1.0 | 996, amount 1.6 | 996, amount 1.33 | 996, amount 1.16 | the same |
+| a hard carve at speed, 36 m/s | 1.31 | 1,496 (capped at 2) | 1,568 | 1,568 | 1.05x |
+| a drift at speed, 40 m/s | 1.4 | 1,608 (capped) | 1,801 | 1,801 | 1.12x |
+| Honey Plume, a drift at 36 m/s | 2.0 | 1,496 (capped) | 2,394 | 2,394 | **1.60x** |
+
+- **Two faults, not one.** Where a 60 Hz frame's share passes 2 (a hard carve or drift above about 30 m/s, and the
+  Honey Plume trail nearly always), the cap throws the rest away at 60 Hz and not at 144, so a fast screen throws 5 to
+  12% more spray, and 60% more with the Honey Plume. And at every speed each spray's amount is smaller at higher rates
+  (1.6 at 60 Hz, 1.33 at 144, 1.16 at 165 in a drift), so each grain is slower and smaller: the plume looks thinner
+  and lower on a fast screen even where the count matches.
+- **The fix (P4):** emit by the second with a fixed amount a spray (accumulate grains, not amount; cap the rate a
+  second, not the frame), so the count and each grain are the same at any rate. A test can hold it: the same
+  particles a second and the same mean amount at 60, 144 and 165 Hz.
+
+## 7. Memory over forty runs, and what a frame allocates
+### 7a. Forty runs in one session (`late/mem-40`: a mid-50 save, each run ridden 10 s and carried to the line, the results 3 s, then a forced GC and the counts; Run Again, three switches, two Dailies picked, two Long Nights of three legs)
+
+The whole table is in `shots/r11/perf0/late/mem-40.md`. Picked rows:
+
+| run | how | mountain | heap after GC, MB | DOM nodes | listeners | programs | geometries | textures | p50 / p95 |
+|---|---|---|---|---|---|---|---|---|---|
+| 1 | first | Ember | 27.1 | 772 | 109 | 88 | 111 | 23 | 16.7 / 16.8 |
+| 6 | switch | Gablefall | 34.2 | 737 | 108 | 94 | 131 | 26 | 16.7 / 16.8 |
+| 14 | Run Again | the Daily | 37.9 | 722 | 106 | 95 | 121 | 26 | 16.7 / 16.8 |
+| 17 | a Night's third leg | Gablefall | 37.9 | 725 | 103 | 94 | 130 | 26 | 16.7 / 16.8 |
+| 27 | Run Again | Gullhaven | 41.7 | 742 | 106 | 105 | 139 | 26 | 16.7 / 33.3 |
+| 28 | the Daily (the tier then stepped to Low on its results) | the Daily | 41.6 | 723 | 106 | 109 | 126 | 26 | 16.7 / 33.3 |
+| 29 | Run Again, on Low | the Daily | 42.4 | 724 | 106 | **195** | 107 | 15 | 16.7 / 33.3 |
+| 34 | a Night's third leg | Gablefall | 42.6 | 726 | 103 | 199 | 117 | 15 | 16.7 / 16.8 |
+| 40 | Run Again | the Daily | **45.0** | 755 | 109 | **213** | 116 | 15 | 16.7 / 16.8 |
+
+- **Run 40 is no slower than run 1** (a 16.7 ms median, p95 16.8 on both). The DOM (722 to 788 nodes), the listeners
+  (103 to 116), the geometries (104 to 139, each mountain level within itself: round 10's leak is fixed) and the scene's
+  objects (209 to 279 by mountain) level.
+- **The heap does not level.** After a forced GC it grows 27.1 MB to 37.9 by run 14, then on at about 0.27 MB a run to
+  45.0 at run 40, through switches and nights alike: round 10's twenty runs ended in the same slope (38.7 at run 20).
+  It is a steady 0.25 to 0.4 MB a run whatever the mode, which fits something kept per run (the album's sticker
+  frames, the session's run records, the reel's records) more than a mountain's caches. A heap snapshot diff of run 20
+  against run 40 names it (P3).
+- **The programs double at a tier change and stay doubled.** The auto tier stepped Medium to Low on run 28's results
+  (this laptop under load), and the program count went from 109 to 195, then 213: Low's programs were made and
+  Medium's were never freed. That is GPU memory a long session keeps for a tier it will not draw again (and on a
+  phone, the GPU memory it has least of). P3: free a tier's programs when it is left (three frees a program when no
+  material uses it; something still does: the warm's stand-ins, the preheat's kit stand-in or `holdUnready`'s lists
+  are the first places to look).
+
+### 7b. What a run's frame allocates (`late/alloc-desk-pine`: a sampling heap profile, garbage included, 15 s of a Pinecrest run at Medium from 6 s in, one sample each 4 KB)
 
 **About 23.5 MB a second, 390 KB a frame**, by the first game function up each stack (KB a second; the top 60 sites):
 
@@ -479,50 +523,6 @@ starts, 17 to 20 ms.** With Ride 2 s after the title the two overlap, so the run
 - **P3's list, by gain:** the quality controller's sorts (2.3 MB a second, one file, no look change), the bell takes'
   generator (1.0), the scarf (0.4), the ribbons (0.6), the camera, the landing ring and the figures (0.9 together);
   then find three's per-frame program re-check (1.8).
-
-### 6b. Low at 6x, traced (`late/low6x-m0-trace`, `low6x-m6-trace`, 02:01, the machine at 37 to 56%)
-
-| mountain | fps | p50 / p95 | frames over 50 / 100 | the frame callback p50 / p95 (wall, 6x) | main-thread thread time in the frames over 50 ms |
-|---|---|---|---|---|---|
-| Pinecrest | 18.9 | 49.9 / 100.1 | 208 / 32 | 29.3 / 53.7 | 2.92 s of CPU in 19.5 s of those frames (15%) |
-| Gullhaven | 20.5 | 50.0 / 83.4 | 191 / 11 | 28.7 / 47.2 | 2.37 s in 16.1 s (15%) |
-
-- With the trace's own cost on a 6x-throttled page these are not the bar's figures (round 10's quiet untraced pass
-  read 40 fps and a 33.5 ms p95 on both); they are here for the method. DevTools' throttle holds the page's main
-  thread off its core five frames in six, so a saturated page at 6x runs at thread time = wall time / 6 (17%). These
-  passes ran at 15%: 10% more wall time than the throttle alone makes, the share the machine's other work took.
-- **So Low's own work at 6x is its thread time times six.** A pass whose thread-to-wall ratio falls under 1/6 by more
-  than a few percent was sharing the machine, and its frame figures say so before they say anything about the game.
-  The bar's probe should report the ratio beside the frames and drop a pass under 0.15.
-
-## 9. The perf targets I would set for section 2 (and why)
-
-- **"No hitches in any mode": keep it, and say where the run starts.** "No frame over 100 ms from the click on Ride to
-  the line, the click's own frame included, and at most 3 over 50 ms in three minutes", in every mode, at the tier the
-  game picks and at each forced tier, desk and phone. Today every mode fails it by one frame (the run's first, 100 to
-  250 ms) and by nothing else that is the game's; fix 1 meets it. Add: **"a Long Night's every leg, and Run Again, as
-  the first run"** (they pay the same frame).
-- **"The frame rate holds": judge the first 10 s on their own.** "High, Medium and the phone hold 60 fps on all eight
-  on a first run ridden at once: at least 58 fps in the run's first 10 s and 59.5 after." The old wording (no gap to a
-  run ridden after a wait) is right in kind, but the whole of today's gap lies in the first 10 s (55.5 against 60.0 on
-  High) and a 45 s figure dilutes it 4.5 times.
-- **Add a GPU budget, measured on the GPU.** "The GPU's median frame at most 14 ms (85% of 60 Hz) on the picked tier on
-  this laptop, in every mode." Today Medium and High both sit at 15 to 17 ms here, which is why any first draw or
-  readback costs a vsync. The probe's timer query is the measure, and the scaler (fix 2) is what holds it.
-- **Ultra: the default stands** ("holds 60 here, or the auto tier never picks it here"); today the auto tier cannot
-  pick it on this laptop at all (an Arc 130V is integrated by name; only a discrete GPU by name climbs, between runs).
-  The figure Ultra needs is in 6d.
-- **Low at 6x: judge it on its own work.** "A 30 fps median and a p95 of 50 ms or less on all eight, in a pass whose
-  page thread ran at least 0.15 of wall time (the throttle's 1/6, less 10%); a pass under that is the machine's and is
-  run again." Keep 45 ms as the stretch. Round 10's 45 ms on all eight met once and missed once on the same build.
-- **The first load:** keep **Ride within 2 s at 4x** and **a cold first visit within 8 s** (section 5's figures say what
-  each needs).
-- **Steady over time:** keep forty runs level (section 7a), and make "no allocation a pool could hold" a figure: **a
-  run's frame allocates under 4 MB a second** at Medium (23.5 today: 7b).
-- **The same at 144 and 165 Hz:** add **"the spray's particles a second and each spray's amount the same at 60, 144 and
-  165 Hz"** (a test can hold it: 6c).
-- **A switch:** add **"no second veil: the title after a switch keeps its tier until the player rides"** (the Old Run,
-  1b).
 
 ## 8. Section 1 "Performance", line by line
 
@@ -561,61 +561,68 @@ starts, 17 to 20 ms.** With Ride 2 s after the title the two overlap, so the run
   Old Run's switch ending under Low's veil (1b); 23.5 MB a second of garbage in a run (7b); and that Medium costs this
   laptop's GPU about what High does at DPR 1 (3g).
 
-## 7a. Forty runs in one session (`late/mem-40`: a mid-50 save, each run ridden 10 s and carried to the line, the results 3 s, then a forced GC and the counts; Run Again, three switches, two Dailies picked, two Long Nights of three legs)
+## 9. The perf targets I would set
 
-The whole table is in `shots/r11/perf0/late/mem-40.md`. Picked rows:
+*The perf targets I would set for section 2 (and why)*
 
-| run | how | mountain | heap after GC, MB | DOM nodes | listeners | programs | geometries | textures | p50 / p95 |
-|---|---|---|---|---|---|---|---|---|---|
-| 1 | first | Ember | 27.1 | 772 | 109 | 88 | 111 | 23 | 16.7 / 16.8 |
-| 6 | switch | Gablefall | 34.2 | 737 | 108 | 94 | 131 | 26 | 16.7 / 16.8 |
-| 14 | Run Again | the Daily | 37.9 | 722 | 106 | 95 | 121 | 26 | 16.7 / 16.8 |
-| 17 | a Night's third leg | Gablefall | 37.9 | 725 | 103 | 94 | 130 | 26 | 16.7 / 16.8 |
-| 27 | Run Again | Gullhaven | 41.7 | 742 | 106 | 105 | 139 | 26 | 16.7 / 33.3 |
-| 28 | the Daily (the tier then stepped to Low on its results) | the Daily | 41.6 | 723 | 106 | 109 | 126 | 26 | 16.7 / 33.3 |
-| 29 | Run Again, on Low | the Daily | 42.4 | 724 | 106 | **195** | 107 | 15 | 16.7 / 33.3 |
-| 34 | a Night's third leg | Gablefall | 42.6 | 726 | 103 | 199 | 117 | 15 | 16.7 / 16.8 |
-| 40 | Run Again | the Daily | **45.0** | 755 | 109 | **213** | 116 | 15 | 16.7 / 16.8 |
+- **"No hitches in any mode": keep it, and say where the run starts.** "No frame over 100 ms from the click on Ride to
+  the line, the click's own frame included, and at most 3 over 50 ms in three minutes", in every mode, at the tier the
+  game picks and at each forced tier, desk and phone. Today every mode fails it by one frame (the run's first, 100 to
+  250 ms) and by nothing else that is the game's; fix 1 meets it. Add: **"a Long Night's every leg, and Run Again, as
+  the first run"** (they pay the same frame).
+- **"The frame rate holds": judge the first 10 s on their own.** "High, Medium and the phone hold 60 fps on all eight
+  on a first run ridden at once: at least 58 fps in the run's first 10 s and 59.5 after." The old wording (no gap to a
+  run ridden after a wait) is right in kind, but the whole of today's gap lies in the first 10 s (55.5 against 60.0 on
+  High) and a 45 s figure dilutes it 4.5 times.
+- **Add a GPU budget, measured on the GPU.** "The GPU's median frame at most 14 ms (85% of 60 Hz) on the picked tier on
+  this laptop, in every mode." Today Medium and High both sit at 15 to 17 ms here, which is why any first draw or
+  readback costs a vsync. The probe's timer query is the measure, and the scaler (fix 2) is what holds it.
+- **Ultra: the default stands** ("holds 60 here, or the auto tier never picks it here"); today the auto tier cannot
+  pick it on this laptop at all (an Arc 130V is integrated by name; only a discrete GPU by name climbs, between runs).
+  The figure Ultra needs is in 6d.
+- **Low at 6x: judge it on its own work.** "A 30 fps median and a p95 of 50 ms or less on all eight, in a pass whose
+  page thread ran at least 0.15 of wall time (the throttle's 1/6, less 10%); a pass under that is the machine's and is
+  run again." Keep 45 ms as the stretch. Round 10's 45 ms on all eight met once and missed once on the same build.
+- **The first load:** keep **Ride within 2 s at 4x** and **a cold first visit within 8 s** (section 5's figures say what
+  each needs).
+- **Steady over time:** keep forty runs level (section 7a), and make "no allocation a pool could hold" a figure: **a
+  run's frame allocates under 4 MB a second** at Medium (23.5 today: 7b).
+- **The same at 144 and 165 Hz:** add **"the spray's particles a second and each spray's amount the same at 60, 144 and
+  165 Hz"** (a test can hold it: 6c).
+- **A switch:** add **"no second veil: the title after a switch keeps its tier until the player rides"** (the Old Run,
+  1b).
 
-- **Run 40 is no slower than run 1** (a 16.7 ms median, p95 16.8 on both). The DOM (722 to 788 nodes), the listeners
-  (103 to 116), the geometries (104 to 139, each mountain level within itself: round 10's leak is fixed) and the scene's
-  objects (209 to 279 by mountain) level.
-- **The heap does not level.** After a forced GC it grows 27.1 MB to 37.9 by run 14, then on at about 0.27 MB a run to
-  45.0 at run 40, through switches and nights alike: round 10's twenty runs ended in the same slope (38.7 at run 20).
-  It is a steady 0.25 to 0.4 MB a run whatever the mode, which fits something kept per run (the album's sticker
-  frames, the session's run records, the reel's records) more than a mountain's caches. A heap snapshot diff of run 20
-  against run 40 names it (P3).
-- **The programs double at a tier change and stay doubled.** The auto tier stepped Medium to Low on run 28's results
-  (this laptop under load), and the program count went from 109 to 195, then 213: Low's programs were made and
-  Medium's were never freed. That is GPU memory a long session keeps for a tier it will not draw again (and on a
-  phone, the GPU memory it has least of). P3: free a tier's programs when it is left (three frees a program when no
-  material uses it; something still does: the warm's stand-ins, the preheat's kit stand-in or `holdUnready`'s lists
-  are the first places to look).
+## 10. Fixes for milestone 2, ranked by gain
 
-## 2. Every frame over 50 ms, with its cause: the causes ranked
-
-From every probe of the desk matrix (1a to 1c), the first-frame and gap batches (`ff/`, `gap2/`), each long frame
-named by `r11-digest.mjs` (the ledger's WebGL accounting, the Long Animation Frame, the GPU's time for the frame, and
-where traced, the main thread's wall and thread time and the CPU samples by source function). Time lost is each
-frame's time past 16.7 ms. The probe's own puts (the sled carried to a set piece or the line) are left out.
-
-| rank | cause | frames over 50 ms (over 100) | time lost | where it fell | the fix (section 10) |
-|---|---|---|---|---|---|
-| 1 | **The run's start**: the click's `startRun` (the run's ground primed at once, the HUD's DOM, the field) and the first run frame's builds (the start's landmark, the ghosts' bodies) | 79 (46) in 43 probes: one of 100 to 267 ms and one or two of 50 to 100 in every run's first 0.3 s, every mode, every leg of a Long Night | 9.5 s | the run's first 3 frames, at 0 to 5 m | 1 |
-| 2 | **The machine**: the page's main thread idle or waiting for a core while another process held the machine (named by the trace's thread time against wall time) | 49 + 7 | 3.8 s | anywhere; 44 of them in the set pieces' pass at 100% machine load | none in the game; the bars' method (9) |
-| 3 | **The GPU**: a frame whose own GPU time ran past the vsync | 13 | 0.9 s | Pinecrest's First Drop and Mirror Lake, Lanternfall's follow, Sakura's flourish, at Medium under load | 2 (the scaler on the GPU's time) |
-| 4 | **Script**: a new mountain's world built on the title after a switch (Gablefall: 2 frames of 117 and 150 ms), the night's beat (100 ms timer), single 50 to 100 ms frames on a blizzard and a mirrored run | 12 | 0.9 s | the title after a switch; the beat between legs | 1 (the leg's start), and a switch's build split over frames |
-| 5 | **Buffer uploads** of a chunk's geometry (34 to 38 ms of a frame) | 2 | 0.1 s | set pieces | none needed |
-
-**Not causes in any probe:** shader compile or link in a run (none after the warm in any of these runs), texture
-uploads (never over 3 ms of a long frame), garbage collection (4 to 11 ms of a long frame at most, 8 in the run's
-first), audio decodes (off the main thread; the music's 2 to 6 MB pack decodes in the run's first 15 s on other
-threads).
-
-**Outside the frame counts, and larger than any of them:**
-
-- **High's first 10 s** (3f): 42 to 45 frames of 33 ms (single missed vsyncs, none over 50) on a first run ridden at
-  once, the GPU the bound. The same on Ultra in round 10's sitting (70 to 210 in its first 15 s).
-- **A switch to the Old Run** (1b): the tier stepped to Low on the title 7.9 s after the pick, then 7 s or more under
-  Low's veil.
-- **The Daily's Ride** (1c, 3a): it waits for the Daily's rivals (56 s on a loaded machine, 2.7 s on a quiet one).
+1. **The run's start built before Ride** (P1). Prime the run's first chunks on the title, make the start's landmark
+   and keep it, make the field's ghost bodies when the field is picked, build the HUD's DOM hidden, and split
+   `startRun` so the click only marks the run. *Gain:* the run's first frame from 100 to 250 ms to about 50 to 80 on
+   every tier and mode, the Long Night's legs and Run Again included (110 to 155 ms of the long frame is that work:
+   4b). It is the one frame over 100 ms left in every mode's run (1c).
+2. **The resolution scaler judged on the GPU's own time** (P1, P4). A timer query a frame where the extension exists;
+   step down when the GPU's median passes about 15.5 ms for 1 s, keep a step that brings it under, never lock for the
+   tier after one failed try, and on a 60 Hz display never judge by the frame interval alone. *Gain:* High's first
+   10 s from 55.5 to about 59 fps (A against E already saved 23 of 68 misses in 2.4 s at 0.85), and every GPU-bound
+   moment on Medium too (the legend, the avalanche, Glass Ice, the Old Run's start: 17 to 21 ms on the GPU): this
+   laptop's Medium and High both sit within 1 ms of a 60 Hz frame (3g).
+3. **The sled portraits off the title** (P1). Make them when the garage first opens (it already waits on its chunk)
+   or on the first results. *Gain:* 150 to 450 ms of readbacks on the GPU process's main thread leave the title's
+   first seconds, where they delay every WebGL frame queued behind them (3g); with 2 above, High's first-run gap.
+4. **A switch never ends under a second veil** (P2). On the title right after a switch the tier controller read the
+   Old Run's Medium title as judder and stepped to Low 7.9 s after the pick, then Low's 80 programs compiled behind the
+   veil for 7 s or more (1b). Judge the tier on the GPU's time (2), never in the first 10 s after a switch, and preheat
+   the next tier down's terrain variant for a mountain that has one. *Gain:* the Old Run's title stays up; no 7 s veil.
+5. **The bot pools out of the run** (P2, P3). The Daily's pool and the ones that follow it (the Cup's, the Trial's) run
+   only on the title or the results, never while a run rides; a run that starts while one is in flight holds it (the
+   worker's job can wait at its next bot run). *Gain:* D against B in 3f (16 to 18 more missed vsyncs in a run's first
+   seconds when a pool overlaps it); on a 4-core phone a core back through the first ride. And the Daily's Ride
+   should never wait 56 s for its rivals on a slow machine: start its pool when the title opens on the Daily, and say
+   so on Ride while it runs.
+6. **A GPU warm behind the veil and in Ride's moment** (P1). Draw the run's first view once off-screen before the veil
+   lifts and on Ride's press, so the first draws' driver work (the scene pass 2 to 5 ms heavier for its first
+   seconds, 3g) falls where no frame is shown. *Gain:* the rest of High's first-run gap; to be measured, since its
+   cause inside the driver is the least settled part of this list.
+7. **The spray by the second** (P4). A fixed amount a spray, a rate a second. *Gain:* the look the same at 144 and
+   165 Hz (5 to 60% more spray where the cap bites today, smaller grains at every speed: 6c). No frame-time gain.
+8. **Low judged by thread time** (P4, the bar's method, not the game). *Gain:* a bar that measures the game, not the
+   machine's other load (6a).
