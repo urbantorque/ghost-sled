@@ -3,7 +3,8 @@ import { CHARM, CHARMS, offersFor, STARTER_POOL } from '../src/sim/charms';
 import { charmPoolOf, FIRST_RUN_POOL } from '../src/game/charmpool';
 import { defaultSave } from '../src/game/save';
 import { cardKey, firstLessonsDone, firstMet, hudTeachOf, SEASONED_RUNS, taughtRows, Teacher, type TeachSim } from '../src/game/teach';
-import { partTags } from '../src/render/archtags';
+import { ARCH_TOP_M, MEDAL, partTags } from '../src/render/archtags';
+import { ARCH_TOP, MEDAL_CAP, MEDAL_FLOOR_PX, MEDAL_HALF } from '../src/render/charmgates';
 import { pointsLine } from '../src/ui/sequence';
 import type { FirstKind, GameUI, HudTeach } from '../src/ui/contract';
 import type { SimEvent } from '../src/sim/sim';
@@ -180,6 +181,11 @@ describe("the charm arches' tags", () => {
     expect(at[1] - at[0]).toBeGreaterThanOrEqual(95 + 6 - 0.01);
     expect(at[2] - at[1]).toBeGreaterThanOrEqual(95 + 6 - 0.01);
     expect(partTags([100, 400, 700], [90, 90, 90])).toEqual([100, 400, 700]);
+  });
+
+  it('stand over the medallions as the gates draw them', () => {
+    expect([...ARCH_TOP_M]).toEqual([...ARCH_TOP]);
+    expect(MEDAL).toEqual({ half: MEDAL_HALF, floorPx: MEDAL_FLOOR_PX, cap: MEDAL_CAP });
   });
 });
 

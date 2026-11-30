@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { xpToPage } from '../src/game/almanac';
 import { CONTRACT_REFILLS, type ContractRun, settleContracts } from '../src/game/contracts';
 import { FIRST_RUN_PACE, pickField, poolTime } from '../src/game/field';
-import { HintCoach, LAND_SHOWS, LIP_SHOWS, type HintFrame } from '../src/game/hints';
+import { BOOST_SHOWS, HintCoach, LAND_SHOWS, LIP_SHOWS, type HintFrame } from '../src/game/hints';
 import { boardOf, settleClimb } from '../src/game/ladder';
 import { emptyMastery, settleMastery } from '../src/game/mastery';
 import { XP, settleSpine, xpTicks, type SpineRun } from '../src/game/rank';
@@ -122,7 +122,9 @@ describe('the race has a floor', () => {
 });
 
 describe('a quiet first run', () => {
-  it('teaches only the jump of its three to a first ride that holds at every lip, and no lesson shows over three times a run', () => {
+  // (Round 11, DECISIONS 435: once the jump's lesson has spent its lips, run 1's lessons are spent and the boost's tip may
+  // come at a lit lantern: twice a run at most.)
+  it('teaches only the jump of its three to a first ride that holds at every lip, then the boost, and no lesson shows over three times a run', () => {
     const coach = new HintCoach();
     const shows: Record<string, number> = {};
     // (Round 10: a lip a second ahead each time the sled is down, a lantern lit, so every lesson has its chance.)
@@ -138,7 +140,8 @@ describe('a quiet first run', () => {
         }
       }
     }
-    expect(Object.keys(shows).filter((k) => k.startsWith('0:'))).toEqual(['0:pop']);
+    expect(Object.keys(shows).filter((k) => k.startsWith('0:'))).toEqual(['0:pop', '0:dash']);
+    expect(shows['0:dash']).toBeLessThanOrEqual(BOOST_SHOWS);
     expect(shows['2:stomp']).toBeLessThanOrEqual(LAND_SHOWS);
     for (const [k, n] of Object.entries(shows)) expect(n, k).toBeLessThanOrEqual(LIP_SHOWS);
   });

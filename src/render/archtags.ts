@@ -2,7 +2,6 @@ import { Vector3, type PerspectiveCamera } from 'three';
 import { CHARMS, type CharmGate, charmFamily, laneX } from '../sim/charms';
 import type { Course } from '../sim/course';
 import { charmWords } from '../ui/deck/names';
-import { ARCH_TOP, MEDAL_CAP, MEDAL_FLOOR_PX, MEDAL_HALF } from './charmgates';
 import { FAMILY_HEX } from './charmglyphs';
 import { INK, PAPER, rgb, type LabelBatch, type RGB, type Run } from './labels';
 
@@ -17,6 +16,12 @@ import { INK, PAPER, rgb, type LabelBatch, type RGB, type Run } from './labels';
 // close; a tag never overlaps another. Each stands over its arch's medallion (charmgates.ts sizes it), never on it.
 // Fades in over the first 10 m and out over the last few metres before the gate. On a mirrored run the world projects
 // them as the player sees the screen (world.ts mirrorView, as the riders' tags are: labels.ts setFlip).
+
+/** The arch and its medallion as the gates draw them (charmgates.ts ARCH_TOP, MEDAL_HALF, MEDAL_FLOOR_PX, MEDAL_CAP),
+ *  kept here as numbers so this file stays in the first chunk without fetching the gates' (round 10, the load3 lane:
+ *  world.ts reads charmgates.ts as a type only). tests/r11teach.test.ts holds them equal. */
+export const ARCH_TOP_M = [3 + Math.sqrt(3) * 1.75, 3 + 1.75, 4.3] as const;
+export const MEDAL = { half: 0.95, floorPx: 32, cap: 5 } as const;
 
 /** Tags show from this far out (m), fully from FULL_M, and fade out from OUT_M to GONE_M before the arch. */
 export const TAG_FROM_M = 60;
@@ -85,11 +90,11 @@ export class ArchTags {
         if (!text) continue;
         const fam = charmFamily(id);
         const x = laneX(g.x, lane);
-        const top = course.ground(x, g.z) + ARCH_TOP[fam === 'speed' ? 0 : fam === 'style' ? 1 : 2];
+        const top = course.ground(x, g.z) + ARCH_TOP_M[fam === 'speed' ? 0 : fam === 'style' ? 1 : 2];
         // Over the medallion: its half size at this distance, as the gate's shader sizes it.
         const dist = v.set(x, top, -g.z).distanceTo(cam.position);
         const px = (2 * dist * tanV) / h;
-        const half = MEDAL_HALF * Math.min(MEDAL_CAP, Math.max(1, ((MEDAL_FLOOR_PX / 2) * px) / MEDAL_HALF));
+        const half = MEDAL.half * Math.min(MEDAL.cap, Math.max(1, ((MEDAL.floorPx / 2) * px) / MEDAL.half));
         v.set(x, top + 0.35 + 2 * half, -g.z).project(cam);
         if (v.z > 1 || v.z < -1) continue;
         const sx = (v.x * 0.5 + 0.5) * w;
