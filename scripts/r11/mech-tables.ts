@@ -45,6 +45,8 @@ const fin = (rs: RideOut[]): number => rs.filter((r) => r.finished).length / Mat
 const secs = (rs: RideOut[]): number => med(rs.filter((r) => r.finished).map((r) => r.seconds));
 /** Paired change in seconds (both finished), median. */
 const dSecs = (rs: RideOut[]): number => med(rs.flatMap((r) => (r.finished && twin(r)?.finished ? [r.seconds - twin(r)!.seconds] : [])));
+/** The same, the mean (a median of a ride a moth never touched hides the ones it did). */
+const dMean = (rs: RideOut[]): number => mean(rs.flatMap((r) => (r.finished && twin(r)?.finished ? [r.seconds - twin(r)!.seconds] : [])));
 const placeMoved = (rs: RideOut[]): number => rs.filter((r) => twin(r) && twin(r)!.place !== r.place).length / Math.max(1, rs.length);
 const placeD = (rs: RideOut[]): number => mean(rs.flatMap((r) => (twin(r) ? [r.place - twin(r)!.place] : [])));
 
@@ -54,12 +56,12 @@ say(`Raced: each pilot against eight riders of its mountain's bundled pool laid 
 say();
 say('## Every pilot, all mountains together');
 say();
-say('| variant | pilot | rides | finish | median s | change s (paired) | falls/run | wards/run | dashes/run | lanterns lit/run | place moved | mean place change |');
-say('| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |');
+say('| variant | pilot | rides | finish | median s | change s (paired median) | change s (paired mean) | falls/run | wards/run | dashes/run | lanterns lit/run | place moved | mean place change |');
+say('| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |');
 for (const v of variants)
   for (const p of ['expert', 'mid', 'novice', 'clumsy']) {
     const rs = sel(p, v);
-    say(`| ${v} | ${p} | ${rs.length} | ${pc(fin(rs))} | ${n1(secs(rs))} | ${v === 'off' ? '' : n1(dSecs(rs), 2)} | ${n1(mean(rs.map((r) => r.falls)), 2)} | ${n1(mean(rs.map((r) => r.wards)), 2)} | ${n1(mean(rs.map((r) => r.dashes)), 1)} | ${n1(mean(rs.map((r) => r.lanterns)), 1)} | ${v === 'off' ? '' : pc(placeMoved(rs))} | ${v === 'off' ? '' : n1(placeD(rs), 2)} |`);
+    say(`| ${v} | ${p} | ${rs.length} | ${pc(fin(rs))} | ${n1(secs(rs))} | ${v === 'off' ? '' : n1(dSecs(rs), 2)} | ${v === 'off' ? '' : n1(dMean(rs), 2)} | ${n1(mean(rs.map((r) => r.falls)), 2)} | ${n1(mean(rs.map((r) => r.wards)), 2)} | ${n1(mean(rs.map((r) => r.dashes)), 1)} | ${n1(mean(rs.map((r) => r.lanterns)), 1)} | ${v === 'off' ? '' : pc(placeMoved(rs))} | ${v === 'off' ? '' : n1(placeD(rs), 2)} |`);
   }
 
 say();
@@ -80,12 +82,12 @@ for (const id of ids)
   }
 
 say();
-say('## Use (the mid pilot, raced)');
+say('## Use (raced; every pilot)');
 say();
-say('| variant | runs | used every run | uses/run | what it gave/run |');
-say('| --- | --- | --- | --- | --- |');
-for (const v of variants) {
-  const rs = sel('mid', v).filter((r) => r.mech);
+say('| variant | pilot | runs | used every run | uses/run | what it gave/run |');
+say('| --- | --- | --- | --- | --- | --- |');
+for (const v of variants) for (const pilot of ['mid', 'expert', 'novice', 'clumsy']) {
+  const rs = sel(pilot, v).filter((r) => r.mech);
   if (!rs.length) continue;
   const m = (r: RideOut): Any => r.mech;
   let used: (r: RideOut) => number;
@@ -103,7 +105,7 @@ for (const v of variants) {
     used = (r) => m(r).combos;
     gave = `combos paid ${n1(mean(rs.map((r) => m(r).combos)), 1)}, units ${n1(mean(rs.map((r) => m(r).comboUnits)), 0)}`;
   }
-  say(`| ${v} | ${rs.length} | ${pc(rs.filter((r) => used(r) > 0).length / rs.length)} | ${n1(mean(rs.map(used)), 2)} | ${gave} |`);
+  say(`| ${v} | ${pilot} | ${rs.length} | ${pc(rs.filter((r) => used(r) > 0).length / rs.length)} | ${n1(mean(rs.map(used)), 2)} | ${gave} |`);
 }
 
 say();
@@ -142,6 +144,32 @@ for (const id of ids)
     const use = (r: RideOut): number => (!r.mech ? 0 : v.startsWith('moths') ? r.mech.moths : v.startsWith('risk') ? r.mech.riskLit : v.startsWith('gifts') ? r.mech.gifts : r.mech.combos);
     say(`| ${id} | ${v} | ${v === 'off' ? '' : n1(mean(rs.map(use)), 2)} | ${n1(mean(rs.map((r) => r.lanterns)), 1)} | ${n1(mean(rs.map((r) => r.dashes)), 1)} | ${n1(mean(rs.map((r) => r.wards)), 2)} | ${n1(mean(rs.map((r) => r.falls)), 2)} |`);
   }
+
+say();
+say('## The bars, summed over the mountains');
+say();
+say("Section 2's depth bars: the clumsy pilot's finish rate and the field's spread within 10% of round 10's (off); a clean rider without it beats a sloppy rider with it; the mid pilot uses it every run. Spread is the mean over the mountains of each mountain's p90/p10. 'Place moved' is the share of the mid pilot's raced rides whose place in its field of nine differs from the same seed with round 10's rules; the placebo (one lantern unit a banked combo, nothing a rider would feel) is the lab's floor for it, since any change at all sends a ride down another path.");
+say();
+say('| variant | clumsy finish | bots p90/p10 | pilots p90/p10 | mid change s | novice change s | mid uses it every run | mid place moved | clean beats sloppy |');
+say('| --- | --- | --- | --- | --- | --- | --- | --- | --- |');
+for (const v of variants) {
+  const spreadOf = (who: 'bots' | 'pilots'): number =>
+    mean(
+      ids
+        .map((id) => {
+          const xs = who === 'bots' ? bots.filter((b) => b.id === id && b.variant === v && b.finished).map((b) => b.seconds) : ['expert', 'mid', 'novice'].flatMap((q) => sel(q, v, id).filter((r) => r.finished).map((r) => r.seconds));
+          return xs.length ? pct(xs, 0.9) / pct(xs, 0.1) : NaN;
+        })
+        .filter((x) => Number.isFinite(x)),
+    );
+  const mids = sel('mid', v);
+  const useOf = (r: RideOut): number => (!r.mech ? 0 : v.startsWith('moths') ? r.mech.moths : v.startsWith('risk') ? r.mech.riskMet : v.startsWith('gifts') ? r.mech.gifts : r.mech.combos);
+  let beats = '';
+  if (v.startsWith('moths') || v.startsWith('risk')) beats = `${ids.filter((id) => secs(ignored.filter((r) => r.variant === `${v}-ignored` && r.id === id)) < secs(sel('novice', v, id))).length} of ${ids.length}`;
+  else if (v !== 'off') beats = `${ids.filter((id) => secs(sel('mid', 'off', id)) < secs(sel('novice', v, id))).length} of ${ids.length}`;
+  const on = v !== 'off';
+  say(`| ${v} | ${pc(fin(sel('clumsy', v)))} | ${n1(spreadOf('bots'), 3)} | ${n1(spreadOf('pilots'), 3)} | ${on ? n1(dSecs(mids), 2) : ''} | ${on ? n1(dSecs(sel('novice', v)), 2) : ''} | ${on ? pc(mids.filter((r) => useOf(r) > 0).length / Math.max(1, mids.length)) : ''} | ${on ? pc(placeMoved(mids)) : ''} | ${beats} |`);
+}
 
 writeFileSync(`${OUT}/lab-tables.md`, lines.join('\n') + '\n');
 console.log(`\nwrote ${OUT}/lab-tables.md`);

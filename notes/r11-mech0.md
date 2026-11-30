@@ -140,3 +140,133 @@ Two strengths: 0.5 and 1 unit a hundred points.
 - The lab: `scripts/r11/` (`mechlib.ts` the harness, `mech-lab.ts` the sweep, `mech-tables.ts` the tables,
   `mech-daily.ts` the Dailies, `mech-cost.ts` the cost a tick, `mech-pooltime.ts` the pools, `mech-probe.ts`
   the placements). Raw output under the main checkout's `shots/r11/mech0/`.
+
+## 3. The lab (all eight mountains, against round 10)
+
+How it was ridden (`scripts/r11/mech-lab.ts`, `mechlib.ts`; full tables in `shots/r11/mech0/lab-tables.md`, raw JSON in
+`shots/r11/mech0/lab/`):
+
+- The lab's own pilots (`labpilots.ts`, untouched): expert and mid (the trickster), novice, clumsy. Eight seeds a pilot
+  a mountain, the clumsy pilot 24: 64 rides a pilot a variant, 192 for the clumsy pilot, 2,432 raced rides and 304 bot
+  runs over two sweeps.
+- **Raced, not alone**: each pilot against eight riders of its mountain's bundled pool laid round its own time (as
+  field.ts lays a field), the records replayed as recorded (no pacer warps), with the live game's field rules: the
+  slipstream bit, showdowns, and round 10's steals (or, for the gifts, the gift in the steal's place).
+- Hands: the mid and expert pilots take a moth row's nearest lane and every lamplit line; the novice every row and one
+  line in two; the clumsy pilot aims at nothing (it takes a moth only when one is on its way). Riding a line, a pilot
+  holds its lantern. The bot rides with the same hands over its steer.
+- Paired: every figure of change is the same pilot, seed and mountain against round 10's rules.
+- **The noise floor.** A placebo variant lights one lantern unit for each banked combo: nothing a rider would feel. It
+  moves the pilots' spread by 3%, a novice's mean time by up to 2 s and the mid pilot's place in 23% of races. A figure
+  inside those is not a finding.
+
+### 3.1 The bars, summed over the eight
+
+| variant | clumsy finish | bots p90/p10 | pilots p90/p10 | mid change s (median / mean) | novice change s (median / mean) | mid uses it every run | mid place moved | clean beats sloppy |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| round 10 (off) | 98% | 1.188 | 1.298 | | | | | |
+| moths | 98% | 1.184 | 1.288 | -0.55 / -1.55 | -2.27 / -2.70 | 100% (4.0 a run) | 80% | 8 of 8 |
+| lamplit line | 98% | 1.170 | 1.274 | 0.00 / +0.25 | 0.00 / -2.10 | 73% (1.4 lit a run) | 50% | 8 of 8 |
+| gifts | 97% | | 1.285 | 0.00 / +0.92 | -1.29 / -1.40 | 100% (4.1 a run) | 55% | 8 of 8 |
+| combo pays 0.5 | 98% | | 1.297 | -0.52 / -1.96 | -1.56 / -0.78 | 100% | 56% | 8 of 8 |
+| combo pays 1 | 100% | 1.199 | 1.285 | -1.20 / -2.64 | -3.07 / -2.40 | 100% | 53% | 8 of 8 |
+| placebo | 98% | | 1.257 | 0.00 / +0.51 | -0.06 / -1.90 | | 23% | 8 of 8 |
+
+Read against section 2's bars:
+
+- **The clumsy pilot's finish rate within 10% of round 10's**: every candidate (97 to 100% against 98%).
+- **The field's spread within 10%**: every candidate, by both measures (the bot across nine skills alone, and the
+  expert, mid and novice pilots raced together): the largest move is the lamplit line's 2% tighter, inside the noise.
+- **A clean rider without it beats a sloppy rider with it**: on all eight mountains for every candidate (the mid pilot
+  with the mechanic on and its hands off it, against the novice going for it: 63 of 64 paired seeds for the moths, 62
+  of 64 for the line).
+- **The mid pilot uses it every run**: the moths and the gifts in every run; the lamplit line in 73% (none stands on
+  Gablefall, and on the Old Run and Gullhaven they are edge lines the mid pilot mostly misses).
+- **It changes a race's order**: the moths move the mid pilot's place in its field of nine in 80% of races against the
+  placebo's 23%, a mean of half a place up; the other candidates about 50%, near no net change.
+
+### 3.2 What each gave (the mid pilot unless named)
+
+- **Moths.** 5.3 rows a run (3 to 6 by mountain), 4.0 taken. The roll put the mid pilot in front at 3.9 of its 4 moths
+  (the novice 2.6 front, 0.7 middle, 0.2 back; the clumsy pilot back at 1.1 of its 1.2), so the mid pilot drew mostly
+  lures: 2.0 lures a run (25 lights, 162 lantern units, a lantern and a half), 0.9 gusts, 1.1 cloaks (0.02 saves: the
+  mid pilot hardly falls). The clumsy pilot takes a moth in 72% of runs without aiming and gets gusts and cloaks (0.07
+  saves a run). Times: about a second quicker for the mid pilot, two and a half for the novice. **One fault found**: on
+  Gullhaven (+7.3 s) and Gablefall (+2.2 s) the mid pilot is slower going for moths, because the rows stand on the safe
+  line and those mountains' racing line is elsewhere (over a gully, along the roofs). Ignoring the moths it rides as
+  before. Milestone 3 lays the rows on the mountain's own line (`course.lineFor` for a mid rider) where it has one.
+- **The lamplit line.** 2.1 lines a run (three on the five; none on Gablefall, one edge line on the Old Run, three edge
+  lines on Gullhaven); the mid pilot meets 1.6 and lights 1.4 (out 0.2): about 140 lantern units a run. The expert
+  lights 1.1, the novice 0.5, the clumsy pilot none. Its time change is zero: the detour off the line costs about what
+  the lantern pays back (Pinecrest's lines cost the mid pilot 4.7 s, Sakura's pay 4.7). A real choice, and a small one.
+- **Gifts.** 4.1 a run for the mid pilot (60 units), 2.8 for the expert, 6.8 for the novice and 6.6 for the clumsy
+  pilot (about a lantern): the riders who pass the most ghosts get the most. Round 10's steal gave the mid pilot 1.4 a
+  run (49 units). So in lantern terms the gift is the steal again with a little more; what changes is how often it
+  happens (4 times a run, not once) and that it can be seen.
+- **Combo pays.** At 1 unit a hundred points the mid pilot's combos light 253 units a run (two and a half lanterns;
+  1.9 more lanterns lit a run, 1.5 more dashes); at 0.5, 190. The clumsy pilot's many small combos light 944 units a run
+  at 1 and its time drops 27 s (8%) with its finish rate 98 to 100%. Section 5.
+
+## 6. What opening the sim costs (item 6)
+
+The brief assumed the opening bumps `SIM_VERSION` (section 3). The prototype shows a cheaper road, so both are listed,
+with what a player sees under each. The recommendation is the second.
+
+### 6.1 What a bump to 11 does (read in `replay.ts`, `save.ts`, `challenge.ts`, `ladder.ts`)
+
+- `decodeRecord` refuses a record whose byte 3 is not `SIM_VERSION`. Every version 10 record stops replaying: every
+  saved best and grudge, a friend's link, and every bundled pool.
+- **What a player sees on the next load** (`save.ts` load, nothing deleted, all moved whole to `archive`):
+  - each mountain's best ghost stops riding; its card shows the old figure as "Old best" until a new best is set;
+  - grudges keep their name and tally but stop riding and stop calling a rematch;
+  - each mountain's Climb (its rung and its stage and run medals) moves to the archive: every ladder starts again at
+    the bottom and every medal shows as unearned until ridden again (`loadClimb`, `v !== SIM_VERSION`);
+  - a friend's link from round 10 is read from its header (`readChallengeLink`): a target band at its distance, no
+    ghost;
+  - the album, the garage, gifts, charms, rank and the Almanac are not version-gated and do not move.
+- The pools must all be generated again, the five included (`npm run generate-ghosts -- --five`; section 6.3 for the
+  time and size), and every test pinned to a pool's contents moves: `graveyards.test.ts` (where riders fall, by
+  mountain), `ghostpool.test.ts` (the version), and the tests that pick fields, ladders, reels, slow riders and The
+  Twelve from the bundled pools (`field`, `ladder`, `pools`, `reel`, `slowriders`, `twelve`, `pacing`, `clip`). The
+  graveyards (where pool riders fell, with their names) move on the five.
+- `tests/five.test.ts` does not need capturing again: its rides build their Sims without the flag, so they prove the
+  base still holds. A second fingerprint (the five ridden with the mechanic) is added once, at the opening.
+
+### 6.2 The road without a bump: the mechanic as a record's flag (recommended)
+
+- `tests/five.test.ts` green with the flag off proves a Sim without the flag is round 10's, statement for statement. So a
+  version 10 record replays exactly on the new build, as long as its replay builds its Sim without the flag. The record
+  says which: `replay.ts` packs a u32 after the name (the charm pool in bits 0 to 23, the gates in 24 and 25, the carry
+  in 26, the first run in 27); bit 28 is free. Set it when the mechanic stood, and `simConfigOf` turns it on.
+- Old builds must not misread a new record: write the record's format byte as 4 when the bit is set (3 otherwise).
+  Round 10's `decodeRecord` and `readHeader` refuse a 4, so a new link opened on a stale build is no link, never a
+  wrong replay. The new build reads 2 (header only), 3 and 4.
+- `SIM_VERSION` stays 10. **What a player sees: nothing moves.** Every best, grudge, Climb, medal, friend's link and
+  graveyard stays. A best set before the update is a run without moths; the first runs with them will beat it more
+  easily (the lab's mid pilot is about a second quicker a run), which reads as the new thing helping.
+- The pools may stay as they are (the field's riders never took a moth; field.ts lays the field round your own times,
+  so a field that is a second slower is still laid round you) or be generated again with the bot's hands for the
+  mechanic (then the pinned tests above move, the graveyards move and each Climb's rungs refer to the new ladder,
+  without anything being archived). Recommendation: the five's pools stay; the three newer mountains' too. Generate them
+  only if the main lane wants the field to visibly take moths.
+- The Daily's and the Cup's pools are made by the bot in a worker each day or week, so they take the mechanic as soon as
+  the bot has the hands.
+- The catch: once records with the bit exist, a change to the mechanic's own numbers changes how they replay, and that
+  is a bump (6.1) after all. So the numbers are tuned in N3 before the first build anyone outside plays, and frozen with
+  it.
+
+### 6.3 The steps milestone 3 takes (either road)
+
+1. Lift the chosen candidate out of `mech.ts` into the sim proper, still behind the flag (`SimConfig.mech`), with its
+   own named events in place of the lab's `'mech'` event; drop the candidates not chosen and the lab's tune.
+2. The record's bit (6.2) or the bump (6.1). Either way `simConfigOf`, `encodeRecord`, `decodeRecord` and `readHeader`
+   learn it, and `tests/encoding.test.ts` gains a case for each.
+3. `run.ts` builds the player's Sim with the flag in every mode decision 3 names; a Trial whose rule switches it off
+   writes no bit.
+4. The bot learns the hands (as `scripts/r11/mechlib.ts` `aimOf` and `steerFor`), drawing on its own stream only when
+   the flag is on, so the five's bot fingerprint holds.
+5. Tests: `tests/five.test.ts` unchanged and green; a new fingerprint of the five ridden with the flag, captured once;
+   the same Daily seed gives every player the same placements and the same roll for the same standing; a record with
+   the bit replays to its own hash; `tests/r11mech.test.ts` carried over.
+6. The pools, if the main lane wants them (6.2); `npm run generate-ghosts -- --five` and the new three, in the heavy
+   slot, then the pinned tests re-pinned with a note saying why.
