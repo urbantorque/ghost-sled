@@ -62,6 +62,10 @@ const PAST = 90;
 const PIVOT_H = 11;
 const YOKE_H = 5.7;
 const WIRE_H = 9.1;
+/** Round 11: the surge's far line stands a mast this tall each side, a column of fire on it. */
+const FAR_MAST = 7.5;
+/** Round 11: the First Drop's ring poles at the lip (their rings are light). */
+const RING_POLE = 8.5;
 /** How far apart the lantern arches of a street of hops stand. */
 const ARCH_STEP = 36;
 
@@ -242,7 +246,10 @@ export class VerbWorld {
         for (let k = 0; k < 3; k++) {
           const z = p.far + (k - 1) * 5;
           const x = edge(z, side, 1.4);
-          out.push(seg([x, c.ground(x, z) - 0.4, -z], [x, c.ground(x, z) + 1.1, -z], 0.1, iron, 5), box(0.9, 0.14, 0.9, shade(rock, 1.6), [x, c.ground(x, z) + 1.1, -z], [0, 0.6, 0]));
+          // (Round 11, the course1 lane: the middle one a tall mast, a column of fire to come down past, seen from the
+          // lip and from the air; a blind sort never saw the low braziers at the far line.)
+          const h = k === 1 ? FAR_MAST : 1.1;
+          out.push(seg([x, c.ground(x, z) - 0.4, -z], [x, c.ground(x, z) + h, -z], k === 1 ? 0.16 : 0.1, iron, 5), box(k === 1 ? 1.3 : 0.9, 0.18, k === 1 ? 1.3 : 0.9, shade(rock, 1.6), [x, c.ground(x, z) + h, -z], [0, 0.6, 0]));
         }
       }
     } else if (p.verb === 'collapse') {
@@ -284,6 +291,24 @@ export class VerbWorld {
             out.push(seg([x, g - 0.4, -z], [x, y + 0.6, -z], 0.07, INK, 4), seg([x, y, -z], [x - side * 1.5, y, -z], 0.04, INK, 3));
             out.push(box(1.3, 2.6, 0.06, blue, [x - side * 0.8, y - 1.35, -z]), box(1.32, 0.42, 0.08, cream, [x - side * 0.8, y - 1.1, -z]));
           }
+        }
+      }
+    } else if (p.verb === 'rings') {
+      // (Round 11, the course1 lane: the tell. A blind sort found the rings past the brow at the card's moment, so the lip
+      // stands two tall poles, a ring of light on each (rings() lights them), seen from the run-in.)
+      for (const side of [-1, 1]) {
+        const x = edge(lip - 3, side, 2.2);
+        const y = c.ground(x, lip - 3);
+        out.push(seg([x, y - 0.5, -(lip - 3)], [x, y + RING_POLE, -(lip - 3)], 0.13, INK, 5));
+      }
+    } else if (p.verb === 'slide') {
+      // (Round 11: the tell. Standing lamps at the ice's edge where the lake opens, the scribe's ice blue, either bank.)
+      for (let k = 0; k < 3; k++) {
+        const z = p.z0 + 6 + k * 16;
+        for (const side of [-1, 1]) {
+          const x = edge(z, side, 1.6);
+          const y = c.ground(x, z);
+          out.push(seg([x, y - 0.4, -z], [x, y + 5.2, -z], 0.1, new Color('#56607E'), 5));
         }
       }
     } else if (p.verb === 'flourish') {
@@ -586,13 +611,15 @@ export class VerbWorld {
           const by = ey - 0.55;
           const dead = st === -1 || (over && !l.won);
           const blaze = st === 1 ? 1.6 + 1.6 * Math.exp(-1.6 * age) : over && l.won ? 1.5 + 0.8 * Math.max(0, 1 - done / 3) : next ? 0.9 + 0.35 * breathe : 0.8;
-          this.lanterns.put(ex, by, g.z, null, 2.2, 0.85, 2.2, IRON, 1);
+          // (A basket as wide as the lanterns' string is tall, and a fire as tall again: at 40 m the first ones read as
+          // two candles.)
+          this.lanterns.put(ex, by, g.z, null, 3.2, 1.1, 3.2, IRON, 1);
           if (!dead) {
             const fl = ctx.reduced ? 1 : 0.9 + 0.2 * Math.sin(ctx.time * 11 + i * 2 + side);
-            kit.glow(ex, by + 1.5 * blaze, g.z, 4.2 * blaze, st === 1 && age < 0.6 ? WHITE_GOLD : EMBER, 2.2 * fl, GLOW_FLAME, 0.7);
-            kit.glow(ex, by + 0.9 * blaze, g.z, 2.2 * blaze, HOT, 2.4 * fl, GLOW_FLAME, 0.7);
-            kit.glow(ex, by + 1, g.z, 9 * blaze, EMBER, 0.32 * blaze, GLOW_SOFT, 0.7);
-          } else kit.glow(ex, by + 0.4, g.z, 1.4, DIM, 1.2, GLOW_FLAME, 0.7);
+            kit.glow(ex, by + 2.2 * blaze, g.z, 6.4 * blaze, st === 1 && age < 0.6 ? WHITE_GOLD : EMBER, 2.4 * fl, GLOW_FLAME, 0.7);
+            kit.glow(ex, by + 1.3 * blaze, g.z, 3.4 * blaze, HOT, 2.6 * fl, GLOW_FLAME, 0.7);
+            kit.glow(ex, by + 1.4, g.z, 13 * blaze, EMBER, 0.34 * blaze, GLOW_SOFT, 0.7);
+          } else kit.glow(ex, by + 0.6, g.z, 2, DIM, 1.2, GLOW_FLAME, 0.7);
           continue;
         }
         // Three lanterns down each string, the largest lowest. Threaded, they slip the string and rise; missed, they
@@ -747,6 +774,13 @@ export class VerbWorld {
           const z = p.far + (j - 1) * 5;
           const x = c.centerX(z) + side * (hw + 1.4);
           kit.glow(x, c.ground(x, z) + 2.4, z, j === 1 ? 3.6 : 2.6, col, lum * 1.3, GLOW_FLAME, 0.7);
+          if (j === 1) {
+            // The column of fire on its mast: tall while the far line waits, roaring white-hot for the win.
+            const fy = c.ground(x, z) + FAR_MAST;
+            kit.glow(x, fy + 2.6, z, 6.5 * Math.min(1.6, 0.7 + 0.5 * lum), col, 2.2, GLOW_FLAME, 0.6);
+            kit.glow(x, fy + 1.4, z, 3.2, HOT, 2.2, GLOW_FLAME, 0.6);
+            kit.glow(x, fy + 2, z, 14, EMBER, 0.35 * lum, GLOW_SOFT);
+          }
         }
       }
       if (Math.abs(p.far - s.z) < 120) pushLocalLight(c.centerX(p.far), c.baseY(p.far) + 2, -p.far, 1, 0.6, 0.3, 20, Math.min(2, lum));
@@ -935,6 +969,16 @@ export class VerbWorld {
         kit.glow(x0, y0 + 1.6, lip - 1, 3.2, WHITE_GOLD, 0.9 * breathe, GLOW_STAR);
       }
     }
+    // (Round 11: the lip's two poles carry a ring of light each, breathing until the leap is flown.)
+    if (s.z < lip + 30) {
+      for (const side of [-1, 1]) {
+        const x = c.centerX(lip - 3) + side * (c.halfWidth(lip - 3) + 2.2);
+        const y = c.ground(x, lip - 3) + RING_POLE + 1.3;
+        const lum = over ? (l.won ? 1.6 : 0.3) : 1.1 * breathe;
+        kit.glow(x, y, lip - 3, 3.4, over && !l.won ? DIM : MARK, lum, GLOW_RING);
+        kit.glow(x, y, lip - 3, 7, LIGHT, 0.25 * lum, GLOW_SOFT);
+      }
+    }
     // A dotted arc of light from the lip through the three rings: taken, a span turns white gold; missed,
     // it gutters.
     const at = active ? sim.mo.at : over ? 3 : 0;
@@ -979,6 +1023,20 @@ export class VerbWorld {
     const c = ctx.course;
     const p = l.p;
     if (!sim) return;
+    // (Round 11: the lamps at the ice's edge, a cold light until the drift is won, then white-gold.)
+    if (s.z < p.z0 + 120) {
+      const done = l.doneAt > 0 ? ctx.time - l.doneAt : -1;
+      for (let k = 0; k < 3; k++) {
+        const z = p.z0 + 6 + k * 16;
+        for (const side of [-1, 1]) {
+          const x = c.centerX(z) + side * (c.halfWidth(z) + 1.6);
+          const y = c.ground(x, z) + 5.6;
+          const won = over && l.won && done >= 0;
+          kit.glow(x, y, z, 2.6, won ? WHITE_GOLD : ICE, won ? 2 : 1.5, GLOW_STAR);
+          kit.glow(x, y, z, 6, ICE, 0.3, GLOW_SOFT);
+        }
+      }
+    }
     // The sign on the ice as the lake opens: one long crescent, or two that face each other.
     if (!over && s.z < p.z0 + 70) {
       const n = ctx.low ? 5 : 8;
@@ -1085,8 +1143,8 @@ export class VerbWorld {
       void per;
       for (const side of [-1, 1]) {
         const x = (side < 0 ? xa : xb) - side * (stair ? 0.75 : 0.9);
-        const by = y - (stair ? 2.1 : 3.9);
-        if (stair) this.lanterns.put(x, by, z, null, 0.36, 4.6, 1.5, col, lum * 1.6);
+        const by = y - (stair ? 3.1 : 3.9);
+        if (stair) this.lanterns.put(x, by, z, null, 0.45, 6.2, 2.2, col, lum * 1.6);
         else this.lan(x, by + 2.3, z, null, 0.75, 0.75, 0.75, col, lum);
         if (lum > 0.8 && !ctx.low) kit.glow(x, by, z, 4.5, col, 0.14 * lum, GLOW_SOFT, 0.5);
       }

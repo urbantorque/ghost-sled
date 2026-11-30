@@ -86,8 +86,8 @@ const DRESS: Record<BiomeId, readonly [Dress, Dress, Dress]> = {
 };
 
 /** Metres between posts down a bank (the other bank staggered half of it), and how far past the edge they stand. */
-const STEP = 30;
-const OUT = 2.2;
+const STEP = 24;
+const OUT = 1.4;
 /** A stage's dressing is drawn from this far before its line to this far past its end. */
 const REACH = 320;
 const PAST = 60;
@@ -140,32 +140,32 @@ function post(d: Dress, x: number, y: number, z: number, side: number, tall: num
   switch (d.kind) {
     case 'banner': {
       // A mast and an arm over the run's side, a long banner hung from it facing up the run, banded at its head.
-      out.push(seg([x, y - 0.4, Z], [x, top + 0.4, Z], 0.12, pole, 5), seg([x, top, Z], [x - side * 2.1, top, Z], 0.07, pole, 4));
-      const bx = x - side * 1.1;
-      out.push(box(1.9, tall * 0.5, 0.08, a, [bx, top - 0.2 - tall * 0.25, Z]), box(1.92, tall * 0.07, 0.1, b, [bx, top - 0.35 - tall * 0.06, Z]));
-      out.push(box(1.92, tall * 0.05, 0.1, b, [bx, top - 0.3 - tall * 0.46, Z]));
+      out.push(seg([x, y - 0.4, Z], [x, top + 0.4, Z], 0.12, pole, 5), seg([x, top, Z], [x - side * 3.0, top, Z], 0.08, pole, 4));
+      const bx = x - side * 1.6;
+      out.push(box(2.8, tall * 0.5, 0.08, a, [bx, top - 0.2 - tall * 0.25, Z]), box(2.82, tall * 0.07, 0.1, b, [bx, top - 0.35 - tall * 0.06, Z]));
+      out.push(box(2.82, tall * 0.05, 0.1, b, [bx, top - 0.3 - tall * 0.46, Z]));
       break;
     }
     case 'pennant': {
       // A banded marker pole with a long swallow of cloth from its head, streaming toward the run.
       out.push(seg([x, y - 0.4, Z], [x, top, Z], 0.1, pole, 5));
       for (let k = 0; k < 3; k++) out.push(part(new CylinderGeometry(0.12, 0.12, tall * 0.08, 6, 1), k % 2 ? b : a, { pos: [x, y + tall * (0.35 + 0.16 * k), Z] }));
-      out.push(part(new ConeGeometry(0.95, 3.8, 3, 1), a, { pos: [x - side * 1.8, top - 0.75, Z], rot: [0, 0, side * (Math.PI / 2)], scale: [1, 1, 0.12] }));
-      out.push(part(new ConeGeometry(0.55, 2.4, 3, 1), b, { pos: [x - side * 1.3, top - 1.75, Z], rot: [0, 0, side * (Math.PI / 2)], scale: [1, 1, 0.12] }));
+      out.push(part(new ConeGeometry(1.4, 5.6, 3, 1), a, { pos: [x - side * 2.7, top - 0.75, Z], rot: [0, 0, side * (Math.PI / 2)], scale: [1, 1, 0.12] }));
+      out.push(part(new ConeGeometry(0.8, 3.6, 3, 1), b, { pos: [x - side * 1.9, top - 2.3, Z], rot: [0, 0, side * (Math.PI / 2)], scale: [1, 1, 0.12] }));
       break;
     }
     case 'lamp': {
       // A lamp on its post: a stone or iron foot, a lit head (its glass a step over 1, so it reads lit by day), a cap.
       const lit = a.clone().multiplyScalar(1.5);
       out.push(box(1.0, 0.7, 1.0, b, [x, y + 0.2, Z]), seg([x, y, Z], [x, top - 1.6, Z], 0.16, pole, 6));
-      out.push(box(1.4, 0.2, 1.4, pole, [x, top - 1.55, Z]), box(1.05, 1.4, 1.05, lit, [x, top - 0.8, Z]), part(new ConeGeometry(1.1, 0.9, 4, 1), pole, { pos: [x, top + 0.3, Z], rot: [0, Math.PI / 4, 0] }));
+      out.push(box(1.9, 0.24, 1.9, pole, [x, top - 2.1, Z]), box(1.5, 2.0, 1.5, lit, [x, top - 1.05, Z]), part(new ConeGeometry(1.5, 1.1, 4, 1), pole, { pos: [x, top + 0.3, Z], rot: [0, Math.PI / 4, 0] }));
       break;
     }
     case 'cairn': {
       // Stones stacked to a point, a beacon at the top (a lit cone of fire or of cold light).
       let yy = y - 0.2;
       for (let k = 0; k < 5; k++) {
-        const w = 2.3 - k * 0.36;
+        const w = 3.0 - k * 0.46;
         const h = 1.3 + (k % 2) * 0.3;
         out.push(box(w, h, w, k % 2 ? a : pole, [x + (k % 2 ? 0.08 : -0.06) * side, yy + h / 2, Z], [0, 0.3 * k, 0.05 * side]));
         yy += h * 0.95;
@@ -183,10 +183,10 @@ function post(d: Dress, x: number, y: number, z: number, side: number, tall: num
     }
     case 'streamer': {
       // A tall pole hung with three long narrow streamers of paper.
-      out.push(seg([x, y - 0.4, Z], [x, top + 0.3, Z], 0.09, pole, 5), seg([x, top, Z], [x - side * 2.0, top - 0.3, Z], 0.06, pole, 4));
+      out.push(seg([x, y - 0.4, Z], [x, top + 0.3, Z], 0.09, pole, 5), seg([x, top, Z], [x - side * 2.8, top - 0.3, Z], 0.07, pole, 4));
       for (let k = 0; k < 4; k++) {
-        const sx = x - side * (0.35 + 0.5 * k);
-        out.push(box(0.4, tall * 0.58, 0.05, k % 2 ? b : a, [sx, top - 0.2 - tall * 0.29 - 0.1 * k, Z]));
+        const sx = x - side * (0.45 + 0.7 * k);
+        out.push(box(0.6, tall * 0.58, 0.05, k % 2 ? b : a, [sx, top - 0.2 - tall * 0.29 - 0.1 * k, Z]));
       }
       break;
     }
@@ -226,7 +226,7 @@ export class StageDress {
         for (const sd of opening ? ([-1, 1] as const) : [side]) {
           const at = spotAt(c, z, sd, opening ? OUT + 1.5 : OUT, ground);
           if (!at) continue;
-          parts.push(...post(d, at.x, at.y, z, sd, opening && d.kind !== 'wallflag' ? 12 : 8.5));
+          parts.push(...post(d, at.x, at.y, z, sd, opening && d.kind !== 'wallflag' ? 15 : 11));
         }
       }
       if (!parts.length) return;

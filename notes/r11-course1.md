@@ -96,10 +96,31 @@ already did.
     1.7); the Roof Run's lantern glass a third larger. Won, the market's bunting runs up the street in the stalls'
     stripes, the washing lifts off its lines like flags; lost, the snow slides off.
 
-## 3. The stages (C1, C2)
+## 3. The stages (C1, C2) and the five's finishes (C3 of the plan)
 
-`src/render/stagedress.ts` (new): each of the five's stages dressed down both banks from its line to its end with a
-form and colours of its own, and a taller pair at its threshold. (In progress.)
+- **Each stage dressed as its own place** (`src/render/stagedress.ts`, new; five hunks in `world.ts`). The sort's
+  finding was that a stage's last frame and the next one's first are one place, because the places change mid-stage. So
+  every stage carries a dressing of its own down its banks from its line to its end, a form and colours from the
+  mountain's own things, different from the stage before, and a taller pair at its threshold:
+  - Pinecrest: the glades' trail-marker pennants, the lake's regatta banners, the old town's green banners.
+  - Frostfang: the gate's ice cairns with a cold beacon, the station's survey pennants, the Fang's violet dawn banners.
+  - Ember: the mine's lamps, the caldera's ash cairns with a fire at the top, the forge town's plum banners.
+  - Sakura: the steps' stone lanterns, the torii's wine nobori, the temple town's pink streamers.
+  - Lanternfall: the cloud's lilac streamers, the road's indigo banners, Firstlight's paper lamps.
+  - The Old Run (on its crests): the hotel's green and cream banners, the Labyrinth's slate marker pennants, the
+    Horseshoe's iron lamps.
+  - Gullhaven (on the moor's side; seaward is the cliff): the Cape's daymark pennants, the Geos' blue storm streamers,
+    the harbour's lamps.
+  - Gablefall: flags out from the house fronts over the street, the church's lilac, the market's green, the river's
+    blue, hung clear of a rider's head (a test reads every vertex in the street).
+  - Never a locked role's colour, poles pale (never a dark hazard's silhouette): `tests/stagedress.test.ts`.
+  - Cost: one merged mesh a stage, built at `setCourse`, drawn only while the rider is within 320 m of it: one draw,
+    two at a line, on every tier.
+- **The five's finishes as five places** (`src/render/places.ts` `finishCrown`, over the board, which already clears the
+  air at the line): Pinecrest a town hall's gable with its clock, belfry and spire; Frostfang an arch of ice blocks from
+  tower to tower with a lamp at its keystone; Ember a basalt lintel on columns with the melt in its joints; Sakura the
+  torii's round black posts under the kasagi; Lanternfall keeps its lantern crowns and the great lantern. Pinecrest's
+  finish on Low is held under its 78,000-triangle budget (`tests/setpieces.test.ts`).
 
 ## 4. The re-sort (C3)
 
@@ -117,6 +138,16 @@ form and colours of its own, and a taller pair at its threshold. (In progress.)
 ## 6. Draws at Low
 
 (To come: measured on Low at the same ticks.)
+
+## 6b. A fault of mine in the slot's use (for the main lane to know)
+
+At 04:20 to 04:34 on 1 December two of my capture scripts ran at once. Stopping a backgrounded capture with the
+harness's task stop killed only its wrapper shell, not the `r11-course0-sp.sh` loop under it, so the loop went on
+taking the slot under my lane's name. A second capture under the same name then took the slot at once (a take is
+re-entrant for its own lane), the two drove one session's browser, and one gave the slot back while the other was still
+running: from about 04:33:07 to 04:34 my browser was open while r11-mech1 held the slot. Nothing crashed. Since then I
+stop a capture by the loop's own process id and its children, and run one capture at a time. Recommend for
+`browser-slot.sh`: a take that writes its caller's process id, so a second take under one name can be refused.
 
 ## 7. What the main lane must decide
 

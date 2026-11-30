@@ -28,14 +28,16 @@ const IRON = new Color('#3A2A26');
 const EMBER = new Color('#FF8A3A');
 const HOT = new Color('#FFD9A0');
 
-/** Round 11 (the course1 lane): what a mountain's last-stage strings hang. Paper lanterns are Sakura's and
- *  Lanternfall's own; the glacier hangs ice lamps, the forge mountain braziers, the rest bunting in their colours. */
+/** Round 11 (the course1 lane): what a mountain's last-stage strings hang. Paper lanterns are Lanternfall's own; the
+ *  glacier hangs ice lamps, the forge mountain braziers, the rest bunting in their colours. */
 type Hanging = 'lanterns' | 'ice' | 'fire' | 'bunting';
 export function hangingOf(biome: BiomeId): Hanging {
-  return biome === 'blossom' || biome === 'lantern' ? 'lanterns' : biome === 'glacier' ? 'ice' : biome === 'volcanic' ? 'fire' : 'bunting';
+  return biome === 'lantern' ? 'lanterns' : biome === 'glacier' ? 'ice' : biome === 'volcanic' ? 'fire' : 'bunting';
 }
 const BUNTING: Partial<Record<BiomeId, readonly Color[]>> = {
   alpine: [new Color('#2F4A6E'), new Color('#F0E6D2'), new Color('#A8553A')],
+  // (Sakura's last stage is Temple Town, where the bells hang: paper lanterns on a wire there read as the gates.)
+  blossom: [new Color('#E9A6C4'), new Color('#F6F0F4'), new Color('#8A3456')],
   oldrun: [new Color('#2F5446'), new Color('#EEE4D0')],
   gullhaven: [new Color('#3E6CA8'), new Color('#ECE6DA'), new Color('#2E3448')],
   gablefall: [new Color('#3A5A8A'), new Color('#EEE4D0'), new Color('#6A5A7E')],
