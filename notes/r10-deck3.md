@@ -123,7 +123,48 @@ Read in round 5, not a word fault:
 - **Not this lane's** (section 9): the Cup's button waits for the session's first results, so a run 15 player who has
   not ridden a Cup reads "Ride the Cup once to join this week's league." over no button; the offers line's time.
 
-(Round 6 follows.)
+**Round 6** (`read6`, frozen at `0803342`: round 5's fixes, the offers line's ask its own sentence, the cap's joined
+space). 59.5 of 62 screens, 96%. The run 21 Daily room was read empty: the capture waited 12 s for its Pick and the
+room had closed by then, so it is not scored (the capture reads it at once now, and again only if the Pick comes).
+
+| Run | Screens | Score | Half right |
+|---:|---:|---:|---|
+| 1 | 6 | 5.5 | results ("You overtook 3 ghosts" beside a fall from 3rd to 4th: "the numbers don't add up") |
+| 3 | 18 | 17.5 | results (Ember Peak opened with nothing saying how many ghosts were overtaken) |
+| 11 | 18 | 17.5 | Details ("3 new medals" on a run slower than the best; "Juno Vale beat you this time": why only Juno?) |
+| 21 | 20 | 19 | The Twelve ("1:58.3 on Frostfang" beside a best of 1:53.0 read as Pip already beaten), results ("New for level 17" at level 17: why now?; "+127 gifts" beside Details' "207 in all") |
+
+What round 5's fixes did, as read: "Beat SnowdropYeti’s time here" read as a goal ("it wants me to beat SnowdropYeti",
+who they are still asked); "3 of 4 ghosts to open it" read; the Town Lamps' eight lamps read; "Your best medals here"
+read as the best held ("took a second"); the grudge line passed back read ("when did they pass me back?"); the legs read
+as figures; "Beam 0 of 4" still asked whether one beam or four; "You missed the cliff" beside "Perfect landing" still
+asked "did I make it?". Details' total and the Garage door still add up at every stage.
+
+Fixed after it (`5638013` to `3b2254e`):
+
+- The results' card shows every gift the run paid, Details' total (`paid.ts paidTotal`, `sequence.ts storyGifts`): the
+  card, Details and the Garage door add up.
+- "You overtook 3 ghosts on the way down" (a pass counts when it is made, though the ghost may pass you back), and
+  Details says how many a run overtook ("You overtook 4 ghosts on the way down.") from the second finish on.
+- "Good landings" in Details before run 3, as the HUD says "Good landing" then (perfect landings are taught on run 3;
+  `reached.ts LANDING_RUN`, which `fx.ts` reads too).
+- "Added to level 17" (not "New for level 17") for a reward new to a level already passed.
+- The settled grudge line names only the settled ghost: "Tavi Rook beat you this time" read as why only Tavi of the
+  six ahead. The Rematch button and the next run's card name the new one.
+- The Twelve: "Race each one on their own mountain and finish ahead. Go down the list in order. Riders on a locked
+  mountain wait." ("from the top" read as the top of the mountain, and a faster best as a rider beaten); the tag
+  "Mountain locked" (a rider tagged "Locked" beside a race with them read as the rider locked).
+- "New: the Daily. Pick it here, then press Ride." (the room's own line said the same as the intro).
+- "Every scarf is red with its own pattern, so you can always spot yourself." ("stays red" beside "Cream Bar").
+- The Great Leap missed: "You landed short" (4 words; "Landed short of the cliff" was 5).
+- Tried and taken back: "a third charm to take each run" put the title's quiet line at ten words (its limit is nine,
+  `tests/r9words.test.ts`), and the reader's question came from the capture's three gates on every run.
+
+**The restart.** The main session restarted at about 12:15 with round 6's fixes uncommitted and the suite running.
+They were checked, finished (the tests their words changed) and committed. Round-10 was merged in at `b591838` (low,
+the sizes lane's second pass and load2: the run's UI, the results and the sheets behind seams), with no conflict.
+
+(Round 7 follows.)
 
 ## 7. Every hunk in a shared file
 
