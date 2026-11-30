@@ -314,12 +314,15 @@ export function settleGrudge(atStart: Grudge | null, o: GrudgeOutcome): { grudge
       return { grudge: g, settled: false, nemesisDown: false, line: grudgeLine(g.name, g.streak ?? 1, marginPhrase(rode, you)) };
     }
     const next = elect(pick(atStart.record)?.row ?? null);
-    // The settled line keeps its tally and names the successor, so the Rematch button's new name is
-    // introduced here. (Round 10: the grudge is never named: the results deck's words.)
+    // The settled line keeps its tally; the successor is elected here and named by the Rematch button. (Round 10: the
+    // grudge is never named: the results deck's words.)
     // (Round 10, wave B, the fifth reader round: a pass settles it even when the rider passes you back and ends up
     // ahead (or rides on past your wreck); the line says both, or "You passed Bram" beside Bram's better finish reads as wrong.)
     const settled = aheadOf(rode, you) ? tr('results.grudge.settledBack', { name: atStart.name }) : them >= 2 ? tr('results.grudge.settledAfter', { name: atStart.name, n: them }) : tr('results.grudge.settled', { name: atStart.name });
-    const line = next ? tr('results.grudge.next', { settled, name: next.name }) : settled;
+    // (The sixth reader round: the next ghost named here, as "Next run, catch Tavi Rook" or "Tavi Rook beat you this
+    // time", read as a second next beside the title's, or as why only Tavi of the six ahead. The Rematch button and the
+    // next run's card name the new one; this line says what happened to the old.)
+    const line = settled;
     return { grudge: next, settled: true, nemesisDown: streak >= NEMESIS_STREAK, line };
   }
   const p = pick(null);

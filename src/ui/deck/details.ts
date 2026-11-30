@@ -20,6 +20,8 @@ export const DETAILS = {
   'details.race.order': 'Finishing order',
   'details.race.won': 'You were {gap} faster than {name} in Stage {stage}.',
   'details.race.lost': 'You lost {gap} to {name} in Stage {stage}.',
+  // (Round 10, wave B, the sixth reader round: a mountain opened by ghosts overtaken, with nothing saying how many.)
+  'details.race.overtook': { one: 'You overtook 1 ghost on the way down.', other: 'You overtook {n} ghosts on the way down.' },
   // Your run.
   'details.run.wreck': '{m} down',
   'details.run.wiped': 'Wiped out',
@@ -30,6 +32,10 @@ export const DETAILS = {
   'details.run.chainPoints': '{n} points',
   'details.run.perfects': 'Perfect landings',
   'details.run.inARow': 'Perfect landings in a row',
+  // (Before run 3 the HUD says "Good landing", perfect landings being taught on run 3: Details says the same. The sixth
+  // reader round read "Perfect landings 6" beside a ride that never said perfect.)
+  'details.run.good': 'Good landings',
+  'details.run.goodRow': 'Good landings in a row',
   'details.run.air': 'Longest air',
   'details.run.record': '{v}, a record',
   'details.run.ladder': 'The {mountain} ladder',

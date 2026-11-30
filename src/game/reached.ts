@@ -20,6 +20,10 @@ import type { SaveData } from './save';
 
 export type System = 'daily' | 'twelve' | 'contracts' | 'ladder' | 'streak' | 'spareDay' | 'album' | 'stars' | 'almanac' | 'cup' | 'league' | 'trial' | 'hours' | 'mirror' | 'longNight';
 
+/** The run perfect landings are named on (DECISIONS 413: the first lane teaches them then). Before it the HUD says "Good
+ *  landing" (ui/fx.ts) and Details "Good landings" (ui/results.ts). */
+export const LANDING_RUN = 3;
+
 /** The run each system is first named on. The first ten runs name none of the later ones; from run 11 one comes a run
  *  (two that are one thing come together: the Cup and its league, the streak and its spare day). A system that opens
  *  later than its run (the Long Night on level 10) is named when it opens. */

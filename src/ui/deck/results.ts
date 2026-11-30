@@ -40,7 +40,8 @@ export const RESULTS = {
   'results.card.levelReward': 'Level {n} reward',
   // (A reward new to a level the save had passed, told once on its next results: almanac.ts owedRewards. "Level 17
   // reward" read as "why now, I was already 17?")
-  'results.card.levelNew': 'New for level {n}',
+  // (The sixth reader round: "New for level 17" at level 17 still read as "why now?". It was added to a level passed.)
+  'results.card.levelNew': 'Added to level {n}',
   'results.card.levelWord': 'Level',
   'results.card.levelLead': 'Level ',
   'results.card.chapter': 'This month’s chapter',
@@ -64,7 +65,9 @@ export const RESULTS = {
   'results.fact.first': 'Your first finish here',
   // (A save's very first finish: there is no other place it could be the first at.)
   'results.fact.firstEver': 'Your first finish',
-  'results.fact.overtook': { one: 'You overtook 1 ghost', other: 'You overtook {n} ghosts' },
+  // (Round 10, wave B, the sixth reader round: "You overtook 3 ghosts" beside a fall from 3rd to 4th read as wrong. A
+  // pass counts when it is made, though the ghost may pass you back.)
+  'results.fact.overtook': { one: 'You overtook 1 ghost on the way down', other: 'You overtook {n} ghosts on the way down' },
   // (Round 10, wave B: beat one, what the results lead with, ui/sequence.ts resultsMoment.)
   'results.moment.fromLine': '{m} from the line',
   'results.moment.wiped': 'Wiped out',
@@ -172,9 +175,6 @@ export const RESULTS = {
   // (Round 10, wave B, the third reader test: "You got past Bram this time" still read as a win beside Bram's better
   // time, and "Rematch Juno next" named a button not shown. The pass is "on the way down"; the next run's card says
   // "Catch Juno Vale", so the line says that.)
-  // (The fifth reader round: "Next run, catch Tavi Rook" beside the title's "Race Old Wren" was two nexts. The ghost
-  // the Rematch button names is said as what happened.)
-  'results.grudge.next': '{settled} {name} beat you this time.',
   'results.grudge.ahead': '{name} was {m} ahead when you fell.',
   'results.grudge.past': '{name} rode past your wreck.',
   /** A friend's challenge on this mountain: who won, and by how much. */

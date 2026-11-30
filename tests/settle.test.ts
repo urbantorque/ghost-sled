@@ -239,7 +239,7 @@ describe('the grudge (settleGrudge)', () => {
     expect(down.line).toBe('After 3\u00a0runs, you passed Mila on the way down.');
   });
 
-  it('a pass settles it and elects the Next row fresh, named on the settled line with the tally', () => {
+  it('a pass settles it and elects the Next row fresh; the settled line keeps the tally and names only the settled', () => {
     const r = settleGrudge({ ...mila, them: 2, streak: 2 }, { youDistance: 500, rode: { distance: 620, passed: true }, next: next('Tess', 560) });
     expect(r.settled).toBe(true);
     expect(r.nemesisDown).toBe(false);
@@ -247,10 +247,11 @@ describe('the grudge (settleGrudge)', () => {
     // The successor is introduced where the Rematch button will name it, as the new grudge: never as
     // 'next' (the race list's NEXT tag can sit on another row), and the tally stays.
     // (Round 10, wave B, the fifth reader round: Mila ended up ahead, so the line says so, and the successor is said as
-    // what happened, not as "Next run, catch Tess", which read as a second next beside the title's.)
-    expect(r.line).toBe('You passed Mila on the way down, but they ended up ahead. Tess beat you this time.');
-    expect(settleGrudge(mila, { youDistance: 500, rode: { distance: 620, passed: true }, next: next('Tess', 560) }).line).toBe('You passed Mila on the way down, but they ended up ahead. Tess beat you this time.');
-    expect(settleGrudge({ ...mila, them: 2, streak: 2 }, { youDistance: 700, rode: { distance: 620, passed: true }, next: next('Tess', 760) }).line).toBe('After 2\u00a0runs, you passed Mila on the way down. Tess beat you this time.');
+    // what happened. The sixth: the successor is not named on it at all ("Tess beat you this time" read as why only
+    // Tess); the Rematch button and the next run's card name it.)
+    expect(r.line).toBe('You passed Mila on the way down, but they ended up ahead.');
+    expect(settleGrudge(mila, { youDistance: 500, rode: { distance: 620, passed: true }, next: next('Tess', 560) }).line).toBe('You passed Mila on the way down, but they ended up ahead.');
+    expect(settleGrudge({ ...mila, them: 2, streak: 2 }, { youDistance: 700, rode: { distance: 620, passed: true }, next: next('Tess', 760) }).line).toBe('After 2\u00a0runs, you passed Mila on the way down.');
   });
 
   it('a settled grudge never elects itself again, even when its whole run went further', () => {
@@ -259,7 +260,7 @@ describe('the grudge (settleGrudge)', () => {
     const tess = next('Tess', 900);
     const r = settleGrudge(mila, { youDistance: 783, rode: { distance: 846, passed: true }, next: milaRow, ahead: [milaRow, tess] });
     expect(r.settled).toBe(true);
-    expect(r.line).toBe('You passed Mila on the way down, but they ended up ahead. Tess beat you this time.');
+    expect(r.line).toBe('You passed Mila on the way down, but they ended up ahead.');
     expect(r.grudge).toMatchObject({ name: 'Tess', them: 1, streak: 1, by: 117 });
     // Nobody else went further: no grudge rather than the one you just settled.
     expect(settleGrudge(mila, { youDistance: 783, rode: { distance: 846, passed: true }, next: milaRow, ahead: [milaRow] }).grudge).toBeNull();
@@ -315,7 +316,7 @@ describe('the grudge (settleGrudge)', () => {
     expect(c.line).toBe('Brave Rhea beat you by 47\u00a0m. Race Brave Rhea again next run.');
     // A settled grudge's successor is picked the same way.
     const d = settleGrudge(mila, { youDistance: 753, rode: { distance: 600, passed: true }, next: pack, ahead: [pack, pace] });
-    expect(d.line).toBe('You passed Mila on the way down. RidgeUlla beat you this time.');
+    expect(d.line).toBe('You passed Mila on the way down.');
     // Never stored: the save's grudge keeps exactly its fields.
     expect(Object.keys(a.grudge!).sort()).toEqual(['by', 'distance', 'name', 'record', 'score', 'streak', 'them']);
   });
@@ -349,7 +350,7 @@ describe('the grudge (settleGrudge)', () => {
     expect(r).toMatchObject({ grudge: null, settled: true, line: 'You passed SparkleCedar on the way down, but they ended up ahead.' });
     // Within reach, the line names it as the new grudge.
     const near = settleGrudge(sparkle, { youDistance: 1397, rode: { distance: 1898, passed: true }, next: null, ahead: [{ ...ridge, distance: 1700 }] });
-    expect(near.line).toBe('You passed SparkleCedar on the way down, but they ended up ahead. RidgeUlla beat you this time.');
+    expect(near.line).toBe('You passed SparkleCedar on the way down, but they ended up ahead.');
     expect(near.grudge).toMatchObject({ name: 'RidgeUlla', them: 1, streak: 1, by: 303 });
   });
 
