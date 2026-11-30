@@ -22,8 +22,8 @@ Written as I go. Other lanes and the main lane may read it at any time. The summ
 - **Saves.** The dev fixtures do not load in a release build, so a probe writes the save into localStorage first:
   `mid-50`, `mid-100` and `novice-100` moved to today (`devsave.ts fixtureSaveJson`, as round 10's `r10-fixture.ts`),
   in `shots/r11/perf0/fixtures/`. A scenario with no save starts from a cleared origin (a new player).
-- **The machine** (Core Ultra 5 226V, 4 P-cores and 4 LP E-cores, Arc 130V, 16 GB). On battery for the whole lane
-  (BatteryStatus 1, 95 to 100%): I cannot plug it in. Shared with three other lanes, another agent's work in two other
+- **The machine** (Core Ultra 5 226V, 4 P-cores and 4 LP E-cores, Arc 130V, 16 GB). On battery until 23:47
+  on 30 November (BatteryStatus 1, balanced), on mains after it ("Best performance"). Shared with three other lanes, another agent's work in two other
   projects, and at times another project's Playwright end-to-end suite (`headless_shell` at 40 to 63% of the whole CPU,
   23:00 to 23:12). `shots/r11/perf0/loadlog.ps1` logs the load every few seconds (total CPU, the CPU's clock share,
   the GPU's 3D engines by process, the battery, the busiest processes) to `load.log`, and `r11-gap.mjs` puts each
