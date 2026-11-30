@@ -175,6 +175,12 @@ share times 10. Everything under the main checkout's `shots/r11/teach1/`: `cap1/
     without "Lantern" until the boost tip, 7.5 to 13.3 s), and a tip stepping aside when a first-time card comes (the
     boost tip and the first ward's card shared 1.5 s).
 
+- **Touch** (`cap1/touch`, 800 x 450, Medium, 05:41 to 05:55): runs 1 to 6 (Pinecrest twice, Frostfang, Ember, The Old Run,
+  Pinecrest), 0 console errors. Run 1: "Lantern lit / Gold lights fill it" at 12.5 s, the first paid combo's card at
+  14.9 s, "Tap here to boost" beside the button at 24.6 s, the first ward's card at 28.2 s. Every ward said (4 of 4: the
+  first as its card, three lines; round 10's touch capture: 2 of 3). No fall without a ward in six runs, so no combo was
+  lost on screen.
+
 ### The sheet, keys
 
 | | Q1 | Q2 | Q3 | Q4 | Q5 | Q6 | Q7 | Q8 | Q9 | Marker 1 | Marker 2 | This lane |
@@ -209,6 +215,33 @@ asked which side would better help a new player understand what is going on and 
 - Its fixes that were this lane's: a first-time card and a tip on screen together (fixed: a tip yields to the card at
   once); the boost tip under the lantern repeats the key cap's "E" (kept: it points at it). Its others are not this
   lane's or are the map's on purpose (the first ward and first paid combo as cards, later ones as lines).
+
+### The sheet, touch
+
+| | Q1 | Q2 | Q3 | Q4 | Q5 | Q6 | Q7 | Q8 | Q9 | Marker 1 | Marker 2 | This lane |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Critic A | 1 | 1 | 1 | 1 | 1 | 1 | 1 | 0.5 | 1 | 8.5 | 8.5 | 8.5 |
+| Critic B | 1 | 1 | 1 | 1 | 0.5 | 1 | 1 | 0.5 | 0.5 | 7.5 | 7.5 | 7.5 |
+
+- **Touch: 8.0 of 9 by the markers' mean, 8.9 of 10** (critic A 9.4, critic B 8.3); the bar is 9. Round 10's touch
+  capture scored 8.9 on the same sheet. The markers agreed on every question (and, more leniently than the keys markers,
+  gave question 6 its point for "sure" on moves one after another with the clock a guess).
+- What held it back: question 8 (both critics: falling, "a guess: I never actually saw one lost": no combo was lost in
+  six touch runs), question 5 for critic B (unsure whether one lit cell is enough; the boost tip came when all three were
+  lit), question 9's why for critic B.
+- What taught them most, both: run 1 at 24 to 28 s, "Tap here to boost" pointing at the button, then the first ward's
+  card, the gold bubble and a crossed cell.
+- Answer to question 8: the first combo worth keeping now has a tip, "Keep moving, don't fall", with the combo's chip as
+  its glyph (T2 and T3 cover the combo's first moment; teach0 found the same gap in its storyboards). Re-measured on a
+  second touch capture below.
+
+### Blind pairs, touch
+
+The same eight kinds of moment against teach0's touch capture of the base (`cap1/touch`), sides by a seeded hash
+(`pairkeys/touch.json`), a fresh critic, the same question: **the map picked in 6 of 8.** Lost: a quiet ride (round 10's
+frame had a pass line explaining a place lost: content) and the boost (round 10's run 2 frame had the lit card and the
+lesson together, "says what the meter is and how it fills"). Its worst fix that was this lane's: a callout line printed
+over the arches' tags (08-A). Fixed: an arch's tag steps back to a trace under any HUD box, as a rider's tag gives way.
 
 ### The first five minutes, keys
 
