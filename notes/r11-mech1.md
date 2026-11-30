@@ -126,54 +126,58 @@ for every lamplit line (the novice one in two, the clumsy pilot none), hold the 
 end, pop off a Gullhaven lip, and on Gablefall take a roof line only from the row they are on, keeping their own hops.
 Variants: `off` round 10's rules; `gifts` runs 1 to 5; `final` run 6 on; `placebo` the rules on with a gift of 1
 unit and 1 point (the noise floor). Every change is paired: the same pilot, seed and mountain. Tables:
-`shots/r11/mech1/lab-tables.md` (raw `lab/*.json`; the first sweep, 8 seeds, in `lab-v1/`).
+`shots/r11/mech1/lab-tables.md` (raw `lab/*.json`). Three sweeps: `lab-v1/` (8 seeds), `lab-v2/` (16 seeds, lamps 8 m
+apart; gifts held off the start; the Gablefall hands fixed), and the final one below (16 seeds, lamps 13 m apart).
 
 | variant | clumsy finish | bots p90/p10 | pilots p90/p10 | mid change s (median / mean) | novice change s (median / mean) | mid uses it every run (the line alone) | mid place moved (placebo 49%) | clean beats sloppy |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | off (round 10) | 98% | 1.188 | 1.321 | | | | | |
 | gifts (runs 1 to 5) | 97% | | 1.308 | 0.00 / +0.52 | -1.01 / -2.13 | 100% | 51% | 8 of 8 |
-| final (run 6 on) | 97% | 1.177 | 1.307 | +0.03 / +0.37 | -1.20 / -2.50 | 100% (90%) | 65% | 8 of 8 |
+| final (run 6 on) | 97% | 1.165 | 1.288 | -0.17 / -0.84 | -1.06 / -1.29 | 100% (89%) | 70% | 8 of 8 |
 
 Against section 2's bars: the clumsy pilot's finish rate (97% against 98%) and the field's spread (both measures, 1%
-tighter) within 10% of round 10's; a clean rider without it beats a sloppy rider with it on all eight (the mid pilot
-with its hands off the line against the novice going for it: 15 or 16 of 16 paired seeds on every mountain); the mid
-pilot uses the rules every run, and meets a lamplit line in 90% of its runs.
+tighter: 2% and 2.5%) within 10% of round 10's; a clean rider without it beats a sloppy rider with it on all eight (the
+mid pilot with its hands off the line against the novice going for it: 15 or 16 of 16 paired seeds on every mountain);
+the mid pilot uses the rules every run, and meets a lamplit line in 89% of its runs.
 
 **The line, the mid pilot by mountain** (lines standing, met a run, lit a run, out a run, lantern units it lit a run,
 and its own worth: the time with the final rules against the gift alone, same seed):
 
 | mountain | lines | met | lit | out (all misses) | units | worth s (median / mean) |
 | --- | --- | --- | --- | --- | --- | --- |
-| Pinecrest | 3 | 2.56 | 2.38 | 0.19 | 186 | +2.27 / +2.14 |
-| Frostfang | 3 | 1.94 | 1.75 | 0.19 | 151 | -2.83 / -3.70 |
-| Ember | 3 | 1.63 | 1.63 | 0 | 113 | -0.53 / +0.45 |
-| Sakura | 3 | 2.44 | 2.38 | 0.06 | 189 | +2.04 / +0.79 |
-| Lanternfall | 2 | 1.63 | 1.56 | 0.06 | 90 | +0.35 / +0.36 |
+| Pinecrest | 3 | 2.56 | 2.44 | 0.13 | 170 | -4.78 / -4.08 |
+| Frostfang | 3 | 2.63 | 2.44 | 0.19 | 212 | +2.19 / +0.69 |
+| Ember | 3 | 1.56 | 1.56 | 0 | 107 | +0.19 / -0.64 |
+| Sakura | 3 | 2.81 | 2.75 | 0.06 | 156 | -1.82 / -1.88 |
+| Lanternfall | 2 | 1.50 | 1.50 | 0 | 59 | +0.37 / +0.28 |
 | The Old Run | 1 | 1.00 | 0.63 | 0.38 | 55 | 0.00 / +0.05 |
 | Gullhaven | 3 | 3.00 | 2.81 | 0.19 | 270 | -2.60 / -3.21 |
-| Gablefall | 2 | 0.19 | 0.13 | 0.06 | 6 | +0.01 / +1.94 |
-| all eight | 2.5 | 1.80 | 1.66 | 0.14 | 133 | 0.00 / -0.15 |
+| Gablefall | 2 | 0.19 | 0 | 0.19 | 0 | 0.00 / -2.11 |
+| all eight | 2.5 | 1.91 | 1.77 | 0.14 | 129 | -0.22 / -1.36 |
 
-- **The line is a choice, not a must:** over the eight its worth is nil (0.00 s median): the detour costs about what the
-  lantern it lights pays back. Pinecrest's and Sakura's cost the mid pilot 2 s, Frostfang's and Gullhaven's pay it 3.
-- **Once met, a line is lit 92% of the time** by the mid pilot, 93% by the expert, 85% by the novice; the clumsy pilot,
-  which aims at nothing, lights none. Every line that went out after its first lamp went out on a missed lamp: no hard
-  hit or boost broke one in the lab (`scripts/r11/mech-knocks.ts`: no bump met a line under way in 72 rides). The
+- **The line is a choice, not a must:** over the eight its worth is near nil (-0.22 s median, -1.36 mean): the detour
+  costs about what the lantern it lights pays back. Frostfang's costs the mid pilot 2 s, Pinecrest's and Gullhaven's pay
+  it 3 to 5.
+- **Once met, a line is lit 93% of the time** by the mid pilot, 91% by the expert, 78% by the novice; the clumsy pilot,
+  which aims at nothing, lights none. Almost every line that went out after its first lamp went out on a missed lamp
+  (a ward broke 0.01 a run): no bump or boost broke one in the lab (`scripts/r11/mech-knocks.ts`: no bump met a line under way in 72 rides). The
   pilots steer to the lamps' path exactly; how often a player's hands bump or brush on the way is for the new-player
   sheet, not the lab.
 - **The Old Run's glaze is the hard one** (the mid pilot lights 63% of the lines it meets, the expert 88%): the lamps sit
   at the glaze's top, where only a sled carrying its speed settles. **Gablefall's are met least** (0.19 a run): the
-  pilots are on the line's row a tenth of the time. A player who rides the roofs meets them; one in the street does not.
+  pilots are on the line's row a tenth of the time, and with the lamps 13 m apart (one a roof, across steps and alleys)
+  none of the lab's rides lit one. A player who rides the roofs meets them; one in the street does not. (8 m apart, the
+  mid pilot lit 0.13 a run.)
 - **The gift** (mid pilot): 3.16 a run, 45 lantern units, against round 10's steals' 1.34 a run and 46 units: the same
   light, given three times as often and seen. Holding gifts off the first 3 s took the clumsy pilot's from 6.6 a run to
   0.5 and the novice's from 6.8 to 3.6: the start's bunched field had been handing them out.
-- **The race:** the mid pilot's place in its field of nine moves in 65% of races against the placebo's 49%, with no net
-  change (+0.04 places).
+- **The race:** the mid pilot's place in its field of nine moves in 70% of races against the placebo's 49%, with no net
+  change.
 - **A Daily** (`scripts/r11/mech-daily.ts`, `shots/r11/mech1/daily-tables.md`; the six fairness Dailies, one roll and a
   shared field of twelve bot runs each, three rides of each pilot): pairs of riders of two skills whose order swaps
-  against round 10: 17% (the gift alone 16%, the placebo 13%), nearly all the expert and the mid pilot, whose times sit
-  close; the mid to novice gap 30.3 s against 26.9 (the novice gains nothing on the mid pilot); one pilot's three rides
-  spread 19.0 s against 17.9. No Daily upset.
+  against round 10: 14% (the gift alone 16%, the placebo 13%), nearly all the expert and the mid pilot, whose times sit
+  close; the mid to novice gap 27.4 s against 26.9 (the novice gains nothing on the mid pilot); one pilot's three rides
+  spread 14.5 s against 17.9. No Daily upset.
 - **The cost a tick:** the gift does no work a tick; the line reads one lamp's distance a tick and the tick's own
   events (mech0's cost runs put the line's tick in the half-microsecond noise of this laptop once it read the ground
   only when level with a lamp, which it still does: the lamps' heights are laid with the line).
@@ -243,6 +247,26 @@ after its lamps were hung over the rider's head and their unlit paper darkened):
 - **Done:** a line's lamps stand 13 m apart, not 8 (a sim change, made before any build ships the bit: every mountain
   keeps its lines; the tests and the lab ran again); the unlit lamps glow warm from within at half strength with a soft
   halo, so a lamp is never a dark hard silhouette.
+
+**Critic 4** (fresh, `critic/prompt-4.md`, `critic/blind4/`: the same set, Pinecrest's line taken again with the lamps
+13 m apart and glowing):
+
+- Told the builds apart, high confidence. **The line: readable 6, belongs 8, "Keep it: yes. It is texture that becomes a
+  small highlight in the forest."** Highlights: "warm bulbs strung over the gantry", "All five landing with the bell
+  chord". Its asks: each lamp flaring brighter as you pass, the lantern button visibly lit, the duel card waiting its
+  turn, the lamps off the camera line ("a yellow lamp sits on the rider's head and reads as a glitch").
+- **The gift: readable 3, belongs 7, "maybe: it needs a visible marigold mote flying from the ghost into your lantern;
+  as it stands it is noise you would miss".** (Critic 2 had called the same frames "yes, a highlight"; critics 3 and 4
+  could not tell the gift's stretch apart from the round 10 steal's.)
+- **Done:** a lamp taken shrinks away sooner (it flares and throws its motes, then goes); a gift arcs marigold from the
+  ghost's side into the rider beside the ghost's mint thread.
+
+**Where the bar stands.** Over four fresh critics the line went from "texture, leaning yes" (5 readable) to "yes, a small
+highlight" (6 readable), and none called it noise. The gift was "yes, a highlight" to one critic and "maybe, noise you
+would miss" to another, on the same frames: in stills its moment is a few motes and a line that comes and goes with the
+pass's race words. Not met cleanly for either; the line is closest. What stands in the way: the lamps at a phone's
+size (now glowing, spread and over the rider's head; not yet judged after the last change), the lantern's lighting
+unseen in the captures (a run-1 capture: from run 6 the lantern is on the HUD), and the card slot shared with a duel.
 
 ## 4. Shared files: every hunk I made
 
