@@ -5720,3 +5720,11 @@ targets. After that it runs straight through. From this round the log is written
       High on a first run ridden at once. The owner's other questions are in the report: the Trials' switch to eight
       (`EIGHT_FROM`), Safari, the game covers, the family test's list, and real devices.
     - *Nothing is merged to `main`, pushed or published;* that waits for the owner's word.
+
+431. **Round 10 merged and pushed on the owner's word** ("Merge and push", 30 November, to the report's question).
+    - *Merged:* `main` fast-forwarded from 436ce7f to `round-10`, as rounds 7 to 9 were, and pushed with the `round-10`
+      branch. The release check on `main` before the push: `npm run release`'s three steps (the tests on three workers).
+    - *Not published:* the public site stays at round 9. Publishing it is a step past merging and pushing (408), asked
+      for separately; CrazyGames' upload of `dist/ghost-sled.zip` is the owner's.
+    - *Left for the owner:* the report's open questions (`notes/r10-report.md`): the Trials' switch to eight, Safari, the
+      game covers, the family test's list, the three smooth bars still short, real devices.
