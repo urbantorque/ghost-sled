@@ -201,3 +201,43 @@ one: both drove the same browser session, so `m3/desk-title` and `m3/desk-garage
 browser during the burn windows. Its GPU times (15.5 to 29 ms for one paused High frame) are that second page's as much
 as the machine's. `m3`'s two files from that time are overwritten by the rerun. From now on one queue at a time,
 checked by process before each start.
+
+### 1b. Screens, moods, events and switches, desk, the picked tier, `shots/r11/perf0/m3/` (light traces on)
+
+A mid-50 save (mid-100 for the switches). Long frames named with the trace's thread time ("waiting for a core" is wall
+time the page's main thread was ready but had no core: the machine's, not the game's). The probe's own puts (the
+sled carried to the line) and the 1.5 s after them are left out (`r11-digest.mjs`).
+
+| scenario | window | fps | p95 | over 33 / 50 / 100 | longest (cause) | GPU ms p50 / p95 | machine CPU |
+|---|---|---|---|---|---|---|---|
+| the title, 20 s | title | 59.8 | 16.8 | 0 / 0 / 0 | 33 | 14.6 / 16.6 | 100% |
+| the garage, its shelves stepped through | garage | 59.6 | 16.8 | 1 / 1 / 1 | 117 (its chunk's evaluation and 3 programs on opening) | 5.5 / 5.7 | 100% |
+| photo mode, the lens dragged about | photo | 59.6 | 16.8 | 1 / 1 / 0 | 67 | 15.5 / 17.3 | 100% |
+| the finish and its fireworks | finish | 59.7 | 16.8 | 1 / 0 / 0 | 50 | 16.0 / 17.8 | 100% |
+| the results | results | 60.0 | 16.8 | 0 / 0 / 0 | 17 | 14.9 / 17.1 | 100% |
+| the highlight reel, 24 s | reel | 59.5 | 16.8 | 0 / 0 / 0 | 33 | 15.9 / 18.6 | 85% |
+| Lantern Night (mood 2) | run | 58.6 | 16.8 | 2 / 0 / 0 | 50 | 15.7 / 18.7 | 76% |
+| Glass Ice (mood 3) | run | 56.0 | 33.3 | 5 / 1 / 1 | 100 (waiting for a core) | **16.9 / 19.8** | 78% |
+| Comet Night (mood 4) | run | 59.6 | 16.8 | 0 / 0 / 0 | 33 | 15.6 / 18.1 | 62% |
+| Haunted (mood 5) | run | 58.9 | 16.8 | 2 / 0 / 0 | 34 | 15.5 / 18.4 | 63% |
+| Powder (mood 6) | run | 59.8 | 16.8 | 0 / 0 / 0 | 33 | 15.3 / 17.9 | 78% |
+| a blizzard on Gablefall | run | 60.0 | 16.8 | 0 / 0 / 0 | 33 | 13.3 / 16.5 | 83% |
+| the yeti | event | 57.8 | 16.8 | 2 / 1 / 1 | 100 (waiting for a core) | 16.1 / 19.3 | 72% |
+| the gift storm | event | 57.7 | 16.8 | 4 / 0 / 0 | 50 | 16.3 / 19.1 | 88% |
+| the ghost train | event | 58.3 | 16.8 | 4 / 0 / 0 | 34 | 16.2 / 18.9 | 87% |
+| Sakura's second legend | legend | 59.0 | 16.8 | 2 / 0 / 0 | 34 | 16.0 / 18.5 | 87% |
+| a switch to Gablefall (from the pick, 15 s) | title | 58.8 | 16.8 | 3 / 3 / 2 | 150 (script, the new world's build) | 12.0 / 14.2 | 84% |
+| a switch to the Old Run (from the pick, 15 s) | title | 53.8 | 33.3 | 10 / 7 / 2 | 183 (script) | **16 to 20 on Medium** | 93% |
+
+- **Every screen and mood held 60 on Medium with nothing over 100 ms of the game's own**, under 62 to 100% machine
+  load. The two frames of 100 ms were the page waiting for a core.
+- **Medium's GPU is close to its budget.** The GPU's median frame is 15 to 17 ms in every run scenario on this desk at
+  1280x720 (14.6 on the title, 5.5 in the garage), and 18 to 20 ms at the 95th percentile. Glass Ice is the heaviest
+  mood (16.9 median). Under this load (section 3) that is enough for judder; on a quiet machine round 10 measured 60.
+- **A switch to the Old Run still ends under Low's veil on this laptop.** The preheat did its work (the Old Run's
+  world was drawn 0.3 s after the pick), but its title at Medium took 16 to 20 ms of GPU a frame, the tier controller
+  read the judder (over 15% of frames over 21 ms) and stepped down to Low 7.9 s after the pick, and Low's 80 programs
+  then compiled behind the veil: the title drew nothing from 8 s to past the 15 s window. A player who picks the Old
+  Run and waits on the title sees its picture for 8 s, then the veil for 7 s or more. Round 10's sitting saw the
+  same Low step on the Old Run's switch (DECISIONS 416). Gablefall's switch: 0.47 s of veil, its longest title frame
+  150 ms (the new world's build), no tier change.
