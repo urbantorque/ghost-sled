@@ -83,6 +83,12 @@
   translate: 0 0;
 }
 
+/* The lantern says its name from the moment it is on the HUD, on run 1 too (round 10 showed "Lantern" only once the boost
+   was taught, from run 2, so run 1's lantern came in unnamed). The key cap still waits for the boost's tip. */
+.gs-ui:not(.gs-touch-mode) .gs-hud .gs-lantern .gs-lan-w {
+  display: inline-flex;
+}
+
 /* The light rises with a bright edge: the top of the fill is the lantern's white-hot core. */
 .gs-lan-cell:not(.is-full) .gs-lan-fill {
   background: linear-gradient(180deg, #fffbe8 0%, #fff0b8 9%, #ffd34d 30%, #ffb83a 100%);
