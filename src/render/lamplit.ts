@@ -29,8 +29,11 @@ import type { Particles } from './particles';
 // takes them and says what happened; nothing here reaches back.
 
 /** A lamp's height (m), cap to foot, and the least it keeps on screen (CSS px). */
-const LAMP_H = 0.78;
-export const LAMP_FLOOR_PX = 13;
+// (Round 11's first critic: "mostly heard, not seen". A lamp grew by a third, to about a metre, and holds 18 px, a
+// twenty-fifth of a phone's frame, where it held 13.)
+const LAMP_H = 1.02;
+const LAMP_SCALE = 1.3;
+export const LAMP_FLOOR_PX = 18;
 /** How far ahead of the rider a line is drawn (its first lamp), and behind (its last) while its light streams home. */
 const AHEAD = 280;
 const BEHIND = 40;
@@ -93,6 +96,7 @@ function lampGeometry(): BufferGeometry {
     oi += idx.count;
     p.g.dispose();
   }
+  for (let i = 0; i < P.length; i++) P[i] *= LAMP_SCALE;
   const g = new BufferGeometry();
   g.setAttribute('position', new BufferAttribute(P, 3));
   g.setAttribute('normal', new BufferAttribute(N, 3));
@@ -190,7 +194,7 @@ function lampMaterial(): ShaderMaterial {
         else if (vState > 1.5) col = uPaperLit * (1.25 + 0.6 * vFade);
         else if (vState > 0.5) col = mix(uPaperDim, uPaperLit, 0.55 + (1.0 - uCalm) * 0.25 * sin(uTime * 4.2 + vSeed * 6.28)) * 1.1;
         // (Unlit paper keeps an ember's warmth at its waist, so a still-dark lamp reads as a lamp, not a stone.)
-        else col = mix(uPaperDim * sun, uPaperLit, 0.18);
+        else col = mix(uPaperDim * sun, uPaperLit, 0.3);
         // Lit paper stands out of the fog more than the frame does: a light is seen through weather first.
         float fogK = smoothstep(uFogNear, uFogFar, vDist) * (vKind > 0.5 && vState > 0.5 && vState < 2.5 ? 0.45 : 0.85);
         gl_FragColor = vec4(mix(col, uFog, fogK), 1.0);
@@ -224,9 +228,12 @@ function haloMaterial(): ShaderMaterial {
         vFade = aState.y;
         vSeed = aLamp.w;
         vUv = uv;
-        // A quad facing the lens, about two lamps across.
+        // A quad facing the lens, about two lamps across; over the next lamp to take, drawn out into a soft column of light
+        // four times as tall, standing on it, so where to ride shows from far off.
+        vec2 q = position.xy;
+        if (aState.x > 0.5 && aState.x < 1.5) q = vec2(q.x * 0.8, q.y * 4.0 + 1.5);
         vec4 v = viewMatrix * vec4(at, 1.0);
-        v.xy += position.xy * 1.5 * s;
+        v.xy += q * 1.7 * s;
         gl_Position = projectionMatrix * v;
       }
     `,
@@ -243,7 +250,7 @@ function haloMaterial(): ShaderMaterial {
       varying float vSeed;
       void main() {
         float r = length(vUv - 0.5) * 2.0;
-        float k = vState > 2.5 ? 0.0 : vState > 1.5 ? 0.85 + 0.9 * vFade : vState > 0.5 ? 0.42 + (1.0 - uCalm) * 0.18 * sin(uTime * 4.2 + vSeed * 6.28) : 0.1;
+        float k = vState > 2.5 ? 0.0 : vState > 1.5 ? 0.85 + 0.9 * vFade : vState > 0.5 ? 0.55 + (1.0 - uCalm) * 0.2 * sin(uTime * 4.2 + vSeed * 6.28) : 0.22;
         float a = k * pow(max(0.0, 1.0 - r), 2.2) * (1.0 - smoothstep(uFogNear, uFogFar, vDist) * 0.6);
         gl_FragColor = vec4(uCol * a, a);
       }
@@ -276,6 +283,8 @@ export class LamplitLine {
   private litLine = -1;
   private litT = 0;
   private outLine = -1;
+  /** The line drawn now (for a lamp's flare where it hangs). */
+  private shown: LampLine | null = null;
   /** The line whose light has streamed to the rider (its index), so it streams once. */
   private streamed = -1;
   private readonly at = new Vector3();
@@ -320,9 +329,11 @@ export class LamplitLine {
         this.litLine = b.line;
         this.litT = 0;
       } else if (b.phase === 'out' && b.n > 0) this.outLine = b.line;
-      else if (b.phase === 'lamp' && this.particles && this.drawn === b.line) {
-        // (A lamp taken throws a few motes of its light round the rider.)
+      else if (b.phase === 'lamp' && this.particles && this.drawn === b.line && this.shown) {
+        // (A lamp taken flares where it hangs and throws a few motes of its light round the rider.)
         this.car.set(s.vx, s.vy, -s.vz).multiplyScalar(1 / 60);
+        const lp = this.shown.lamps[Math.max(0, Math.min(this.shown.lamps.length - 1, b.n - 1))];
+        this.particles.sparkle(this.at.set(lp.x, lp.y, -lp.z), MARIGOLD, this.low ? 8 : 18, 2.4, 0.5, 0.22, this.car, 0.5);
         this.particles.sparkle(this.to.set(s.x, s.y + 0.9, -s.z), MARIGOLD, this.low ? 4 : 9, 1.4, 0.4, 0.16, this.car, 0.4);
       }
     }
@@ -336,6 +347,7 @@ export class LamplitLine {
     // (Out of the scene's lists while no line is near: no draw, and no program set, on any tier.)
     this.root.visible = prime || line !== null;
     this.halos.visible = prime || !this.low;
+    this.shown = line;
     if (!line) {
       this.lamps.count = 0;
       this.halos.count = 0;

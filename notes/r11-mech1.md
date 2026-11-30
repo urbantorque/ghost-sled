@@ -98,7 +98,7 @@ the critic are next.
 - **The lamps** (`src/render/lamplit.ts`): five small paper lamps of the lantern kit's own kind (a ribbed drum, a slate
   cap and foot, a tassel), floating where the sim lays them. Dim violet paper with an ember's warmth still to take; the
   next breathing marigold; lit marigold with a halo; grey and sunk a hand's width when the line goes dark; all five
-  flaring and streaming their light to the rider when it lights. Each keeps at least 13 px of the frame's height.
+  flaring and streaming their light to the rider when it lights. Each is about a metre tall and keeps at least 18 px of the frame's height; over the next lamp to take its halo is drawn out into a soft column of light four lamps tall; a lamp taken flares where it hangs.
 - **The ghost's light** brightens as the rider closes on a ghost that can still give, inside its reach across
   (`render/ghosts.ts giftReach`: full from 3 m behind it to level and within 1.5 m across, easing to nothing at 16 m
   behind and 2.5 m wider). Its glass and its halo burn brighter; no new draw.
@@ -211,7 +211,8 @@ and its own worth: the time with the final rules against the gift alone, same se
 >   slate cap and foot, a tassel. They float where the line asks a rider to go (through the tightest gap near the
 >   line, up the top of the Old Run's glaze, off a Gullhaven lip into the wind, along a Gablefall ridge), as spirit
 >   lights float, and their shape tells them from a spirit light at once: a lamp is a lantern to come, a light is fuel.
->   Each holds at least 13 px of the frame's height, so a line reads as five lamps from about four seconds out.
+>   Each is about a metre tall and holds at least 18 px of the frame's height, so a line reads as five lamps from about
+>   four seconds out; over the next lamp to take, a soft column of marigold light stands four lamps tall.
 > - **What a lamp says.** Still to take: dusky violet paper (the lantern kit's unlit paper) with an ember's warmth at
 >   its waist. The next one to take: breathing marigold, a little larger. Taken: full marigold with a soft halo. All
 >   five: they flare together and their light streams to the rider as the lantern lights. Gone dark: the paper greys,

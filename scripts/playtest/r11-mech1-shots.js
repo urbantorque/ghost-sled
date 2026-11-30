@@ -27,6 +27,15 @@ async (page) => {
       return ls[ls.length - 1].x;
     };
     window.__mechPilot = { target: 'line' };
+    // (Every line the page shows that says a gift, with the run's clock: the gift's words go up and come down within a
+    // second among the pass's own race words, quicker than a still can be asked for.)
+    window.__lights = [];
+    new MutationObserver((ms) => {
+      for (const m of ms) for (const n of m.addedNodes) {
+        const t = n.textContent || '';
+        if (t.includes('Light from')) window.__lights.push({ t: sim.tick / 60, text: t.trim() });
+      }
+    }).observe(document.body, { childList: true, subtree: true });
     run.input = {
       sample: () => {
         const s = sim.s;
@@ -84,6 +93,7 @@ async (page) => {
   let lastOut = 0;
   let lastGift = 0;
   let glowShot = false;
+  let shotLights = 0;
   const log = [];
   // (frames: a strip through each line, every 300 ms from its card to just past its result.)
   let strip = -1;
@@ -152,6 +162,11 @@ async (page) => {
         await shoot('gift-reach');
       }
     }
+    const lights = await page.evaluate(() => window.__lights.length);
+    if (lights > shotLights && shotLights < 2) {
+      shotLights = lights;
+      await shoot(`giftline${lights}`);
+    }
     if (st.gifts > lastGift) {
       lastGift = st.gifts;
       if (lastGift <= 2) {
@@ -167,5 +182,6 @@ async (page) => {
   }
   const end = await state();
   const draws = await page.evaluate(() => window.__gs.world?.renderer?.info?.render?.calls ?? null).catch(() => null);
-  return JSON.stringify({ cfg: { m: cfg.m, tag: cfg.tag, rules: cfg.rules }, end, log, shots, draws, errors });
+  const lightsSaid = await page.evaluate(() => window.__lights).catch(() => null);
+  return JSON.stringify({ cfg: { m: cfg.m, tag: cfg.tag, rules: cfg.rules }, end, log, lightsSaid, shots, draws, errors });
 }
