@@ -57,6 +57,18 @@ for (const f of readdirSync(dir).filter((f) => f.endsWith('.json')).sort()) {
   console.log(`   over21/5s ${buckets.map((x) => (x ? x.o21 : 0)).join(',')}`);
   console.log(`   gpu50/5s  ${buckets.map((x) => (x ? med(x.g) : '-')).join(',')}`);
   console.log(`   workers/5s ${buckets.map((x) => (x ? x.w : 0)).join(',')} | scaler ${sc || 'none'} | ${wk}`);
+  // (By place as well as time: the same metres in every probe, so a heavier stretch of course is not read as a slower
+  // moment. GPU median and frames over 21 ms per 100 m, to 1,000 m.)
+  const zb = [];
+  for (let i = a; i < b; i++) {
+    const z = L.z[i];
+    if (z < 0 || z >= 1000) continue;
+    const k = Math.floor(z / 100);
+    const e = (zb[k] ??= { g: [], o: 0 });
+    e.g.push(L.gpu[i]);
+    if (L.dts[i] > 21) e.o++;
+  }
+  console.log(`   by 100 m gpu50/over21 ${zb.map((e, k) => (e ? `${k * 100}:${med(e.g)}/${e.o}` : '')).filter(Boolean).join(' ')}`);
   if (L.decodes && L.decodes.length) {
     const big = L.decodes.filter((d) => d.bytes > 200000);
     const mb = (big.reduce((s, d) => s + d.bytes, 0) / 1e6).toFixed(1);
