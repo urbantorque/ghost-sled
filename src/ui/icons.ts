@@ -58,7 +58,8 @@ export type IconName =
   | 'scarf'
   | 'trail'
   | 'ornament'
-  | 'brush';
+  | 'brush'
+  | 'arch';
 
 const STROKE = 'fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"';
 const FILL = 'fill="currentColor"';
@@ -182,6 +183,9 @@ const GLYPHS: Record<IconName, string> = {
   trail: `<path ${STROKE} d="M3.5 18.5c4.2-.6 7.6-3 10-6.4s5-5.8 7-6.6"/><g ${FILL}><circle cx="6.6" cy="21" r="1.2"/><circle cx="11.6" cy="18.6" r="1.2"/><circle cx="16" cy="14.8" r="1.2"/></g>`,
   ornament: `<g ${STROKE}><path d="M12 21V10.2M8.4 21h7.2M12 3.2v2"/><path d="M9.4 5.2h5.2l.9 5H8.5z"/></g>`,
   brush: `<g ${STROKE}><path d="M14.2 4.6l5.2 5.2-6.6 6.6-5.2-5.2z"/><path d="M7.6 11.2c-2.2.6-3.4 2.4-3.4 4.6 0 1.6-.6 2.6-1.4 3.2 2.8.4 6.6-.4 7.8-3.2"/></g>`,
+  // Round 11 (teach1): a charm gate's arch, as the world draws one: a round arch on its two posts over the snow (the
+  // "Ride through one" tip and the "How to ride" sheet).
+  arch: `<g ${STROKE}><path d="M6.5 20.5V11.5a5.5 5.5 0 0 1 11 0v9"/><path d="M3.5 20.5h17"/><path d="M12 3v1.6"/></g>`,
 };
 
 /** Raw SVG markup for a glyph (24 x 24 viewBox). */

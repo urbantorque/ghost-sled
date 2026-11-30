@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BOOST_SHOWS, CROUCH_HELD_S, CROUCH_UP_S, GAP_S, HintCoach, JUMP_AIR_TICKS, LAND_SHOWS, LIP_SHOWS, REST_S, RETIRE_RING_RUNS, RETIRE_RUNS, STEER_REST_S, STEER_SHOWS, STEER_UP_S, type HintCounts, type HintFrame, type HintStep } from '../src/game/hints';
+import { BOOST_SHOWS, CROUCH_HELD_S, CROUCH_UP_S, GAP_S, GATE_TIP_M, HintCoach, JUMP_AIR_TICKS, LAND_SHOWS, LIP_SHOWS, REST_S, RETIRE_RING_RUNS, RETIRE_RUNS, STEER_REST_S, STEER_SHOWS, STEER_UP_S, TIP_READ_S, TIP_RETIRE_RUNS, WAKE_HOLD_S, type HintCounts, type HintFrame, type HintStep } from '../src/game/hints';
 import { defaultSave, merge } from '../src/game/save';
 import type { HintKind } from '../src/ui/contract';
 
@@ -126,11 +126,25 @@ describe('the first ride: steer, crouch, jump', () => {
     expect(shows(play(c, h, lip, 2.2)).filter(Boolean)).toEqual([]);
   });
 
-  it('teaches nothing else on a first ride: no landing, no boost, no drift, no slipstream', () => {
+  // (Round 11, DECISIONS 435: the boost is taught at run 1's first quiet lit cell, once its three lessons are done.)
+  it('teaches nothing else on a first ride but the boost: no landing, no drift, no slipstream, no gate', () => {
     const c = new HintCoach();
     const h: HintCounts = { steer: 1, crouch: 1, pop: 1 };
-    const out = play(c, h, (i) => (i % 120 < 60 ? air(1.2 - (i % 60) * DT, { runs: 0, airTicks: 40 + (i % 60) }) : first({ timer: 30, lit: true, bend: true, draftTarget: true, straight: false })), 60);
-    expect(out.filter((x) => x.show)).toEqual([]);
+    const out = play(c, h, (i) => (i % 120 < 60 ? air(1.2 - (i % 60) * DT, { runs: 0, airTicks: 40 + (i % 60) }) : first({ timer: 30, lit: true, bend: true, draftTarget: true, drafting: true, straight: false, gateIn: 40 })), 60);
+    expect([...new Set(out.filter((x) => x.show).map((x) => x.show))]).toEqual(['dash']);
+  });
+
+  it('brings the boost on run 1 at the first quiet lit cell, once the three lessons are done or spent', () => {
+    // Lit, but the lessons not done: nothing.
+    const c = new HintCoach();
+    expect(shows(play(c, { steer: 1 }, () => first({ timer: 1, lit: true, lipIn: 1.8 }), 1)).filter((k) => k === 'dash')).toEqual([]);
+    // Done: the boost, on the snow, out of a set piece, no rider within 10 m, the card slot quiet.
+    const h: HintCounts = { steer: 1, crouch: 1, pop: 1 };
+    for (const o of [{ near: true }, { busy: true }, { setPiece: true }, { drifting: true }, { chased: true }]) expect(shows(play(new HintCoach(), h, () => first({ timer: 20, lit: true, ...o }), 2)), JSON.stringify(o)).toEqual([]);
+    const d = new HintCoach();
+    expect(shows(play(d, h, () => first({ timer: 20, lit: true }), 1))).toEqual(['dash']);
+    // The cell spent another way (a ward): it goes, and waits for the next lit one.
+    expect(d.step(first({ timer: 21, lit: false }), h).show).toBeNull();
   });
 
   it('a rider who never steers is not told for a whole run: it is up for its time, then back only in the bank', () => {
@@ -204,6 +218,44 @@ describe('the runs after', () => {
     expect(c.step(ground({ runs: 4 }), h, seen).show).toBeNull();
   });
 
+  it('from run 2, "Ride through one" as a gate comes up, gone once it is ridden; never on run 1', () => {
+    const h: HintCounts = { steer: 1, crouch: 1, pop: 1, dash: 1 };
+    expect(shows(play(new HintCoach(), h, () => ground({ runs: 0, gateIn: 40 }), 2))).toEqual([]);
+    const c = new HintCoach();
+    expect(shows(play(c, h, () => ground({ runs: 1, gateIn: GATE_TIP_M + 20 }), 1))).toEqual([]);
+    expect(shows(play(c, h, (i) => ground({ runs: 1, gateIn: GATE_TIP_M - 2 - i * 0.5 }), 1))).toEqual(['charm']);
+    // Ridden: the next gate is far, so its moment has passed.
+    expect(c.step(ground({ runs: 1, gateIn: Infinity }), h).show).toBeNull();
+    // (It stands with the field near: a run's first gate comes with the pack still together.)
+    expect(shows(play(new HintCoach(), h, () => ground({ runs: 1, gateIn: 40, near: true }), 1))).toEqual(['charm']);
+  });
+
+  it('from run 2, "Stay in their wake" in the first wake; held, it is done', () => {
+    const h: HintCounts = { steer: 1, crouch: 1, pop: 1, dash: 1, charm: 1 };
+    expect(shows(play(new HintCoach(), h, () => ground({ runs: 0, timer: 30, drafting: true }), 2))).toEqual([]);
+    const c = new HintCoach();
+    const out = play(c, h, () => ground({ runs: 1, drafting: true }), WAKE_HOLD_S + 0.5);
+    expect(shows(out)).toEqual(['draft', null]);
+    expect(out[1].st.done).toBe('draft');
+    expect(h.draft).toBe(1);
+    // Left before it was held: it goes, its moment passed.
+    const c2 = new HintCoach();
+    const h2: HintCounts = { steer: 1, crouch: 1, pop: 1, dash: 1, charm: 1 };
+    play(c2, h2, () => ground({ runs: 1, drafting: true }), 0.5);
+    expect(c2.step(ground({ runs: 1, drafting: false }), h2).show).toBeNull();
+    expect(h2.draft ?? 0).toBe(0);
+  });
+
+  it('gives the lamplit line and the gift a tip at their first moment, read once', () => {
+    const h: HintCounts = { steer: 1, crouch: 1, pop: 1, dash: 1 };
+    const c = new HintCoach();
+    expect(shows(play(c, h, () => ground({ runs: 5, lineSince: 1 }), TIP_READ_S + 0.2))).toEqual(['line', null]);
+    expect(h.line).toBe(1);
+    expect(shows(play(new HintCoach(), h, () => ground({ runs: 5, lineSince: 30 }), 1))).toEqual([]);
+    const g = new HintCoach();
+    expect(shows(play(g, h, () => ground({ runs: 0, timer: 40, giftSince: 2 }), 0.5))).toEqual(['gift']);
+  });
+
   it('the run 1 lessons keep asking on later runs until learned or retired', () => {
     const c = new HintCoach();
     const out = play(c, {}, (i) => ground({ runs: 2, timer: i * DT }), 1);
@@ -236,6 +288,14 @@ describe('lessons that leave', () => {
     for (let r = 0; r < RETIRE_RUNS; r++) expect(shown[r]).toContain('crouch');
     expect(shown[RETIRE_RUNS]).toEqual([]);
     expect(seen.crouch).toBe(RETIRE_RUNS);
+  });
+
+  it('a tip has three runs: the boost shown in three and never taken up is not shown in a fourth', () => {
+    const h: HintCounts = { steer: 1, crouch: 1, pop: 1 };
+    const seen: HintCounts = {};
+    const shown = runs(TIP_RETIRE_RUNS + 1, h, seen, () => ground({ runs: 1, lit: true }), 3);
+    for (let r = 0; r < TIP_RETIRE_RUNS; r++) expect(shown[r]).toContain('dash');
+    expect(shown[TIP_RETIRE_RUNS]).toEqual([]);
   });
 
   it('the landing has longer: four runs', () => {

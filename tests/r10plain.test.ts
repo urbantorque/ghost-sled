@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { type Str, inventory, readsAsWords, wordCount } from '../scripts/playtest/r10-words';
-import { buttonsLongInSource, hudLongInSource, longInSource, namesOf, sentences, shown, slop, slopInSource, termsIn, words } from '../scripts/playtest/r10-plain';
+import { buttonsLongInSource, hudLongInSource, longInSource, namesOf, sentences, shown, slop, slopInSource, TERM_BAR, termsIn, words } from '../scripts/playtest/r10-plain';
+import { xpNamed } from '../src/game/reached';
 
 // Round 10, the words lane (W0): section 2's "Plain" bars that can be read from the source, and the detectors that read
 // them, held to known cases. The detectors pass. The bars fail today and are written as `it.fails`, so the suite stays
@@ -63,6 +64,18 @@ describe('the detectors', () => {
     expect([...termsIn('avalanche29', names)]).toEqual([]);
     expect([...termsIn('Reached Rider Rank 1', names)]).toContain('riderRank');
     expect([...termsIn('Keeps your flame lit', names)]).toContain('flame');
+  });
+
+  // Round 11 (teach1, DECISIONS 435): the word list's bar is thirteen. "Combo" counts (it has been on the HUD from run 1
+  // since round 10) and so does the lamplit line (the round's new mechanic, from run 6); XP waits until run 11, as the
+  // later systems do (game/reached.ts XP_RUN). One term more than round 10's twelve is the honest cost of the line.
+  it('hold the word list at thirteen terms: combo and the lamplit line counted, XP waiting for run 11', () => {
+    expect(TERM_BAR).toBe(13);
+    const names = namesOf(strings());
+    expect([...termsIn('Combo +4,296', names)]).toContain('combo');
+    expect([...termsIn('The lamplit line', names)]).toContain('lamplitLine');
+    for (let run = 1; run <= 10; run++) expect(xpNamed(run), `run ${run}`).toBe(false);
+    expect(xpNamed(11)).toBe(true);
   });
 
   it('list every kind of string a player reads, and nothing that is code', () => {

@@ -13,7 +13,7 @@ import { grudgeCopy, Notices } from '../src/ui/notices';
 
 type Call = [string, ...unknown[]];
 
-function rig() {
+function rig(firsts: string[] = []) {
   const calls: Call[] = [];
   const rec =
     (tag: string) =>
@@ -34,13 +34,38 @@ function rig() {
     runNo: 5,
     distanceNow: 1200,
   } as unknown as Hud;
-  const fx = { pop: rec('fx.pop'), side: rec('fx.side'), flowIn: rec('fx.flowIn'), stomp: rec('fx.stomp'), stamp: rec('fx.stamp'), cashIn: rec('fx.cashIn'), lost: rec('fx.lost'), retireStamp: rec('fx.retireStamp') } as unknown as Fx;
-  const notices = { toast: rec('notices.toast'), race: rec('notices.race'), passed: rec('notices.passed'), grudge: rec('notices.grudge'), grudgeSettled: rec('notices.grudgeSettled'), finale: rec('notices.finale'), unlock: rec('notices.unlock'), yieldToCrash: rec('notices.yieldToCrash'), stageLine: rec('notices.stageLine'), finish: rec('notices.finish'), marquee: rec('notices.marquee'), momentLive: rec('notices.momentLive'), momentDone: rec('notices.momentDone') } as unknown as Notices;
+  const fx = { pop: rec('fx.pop'), side: rec('fx.side'), flowIn: rec('fx.flowIn'), stomp: rec('fx.stomp'), stamp: rec('fx.stamp'), cashIn: rec('fx.cashIn'), lost: rec('fx.lost'), retireStamp: rec('fx.retireStamp'), ward: rec('fx.ward') } as unknown as Fx;
+  const notices = { toast: rec('notices.toast'), race: rec('notices.race'), passed: rec('notices.passed'), grudge: rec('notices.grudge'), grudgeSettled: rec('notices.grudgeSettled'), finale: rec('notices.finale'), unlock: rec('notices.unlock'), yieldToCrash: rec('notices.yieldToCrash'), stageLine: rec('notices.stageLine'), finish: rec('notices.finish'), marquee: rec('notices.marquee'), momentLive: rec('notices.momentLive'), momentDone: rec('notices.momentDone'), hasFirst: (w: string) => firsts.includes(w) } as unknown as Notices;
   const router = new BeatRouter(hud, fx, notices);
   return { calls, router, of: (tag: string) => calls.filter((c) => c[0] === tag) };
 }
 
 const mila: GhostRef = { id: 3, name: 'Mila', kind: 'grudge', dx: 1 };
+
+// Round 11 (teach1, T1 and T2): a ward's line never loses the slot (fx.ward); the save's first ward and first paid combo
+// are their first-time cards, so their lines are not said twice.
+describe('the teaching map on the callout line', () => {
+  const saved = { tick: 1, type: 'callout' as const, source: 'ward' as const, say: { label: 'Your lantern saved you', points: 0, tone: 'big' as const } };
+  const bank = { tick: 1, type: 'bank' as const, points: 4296, mult: 3, origin: 1432, tier: 1 as const, header: null, bump: false };
+
+  it('says a ward on its own line, never as a plain callout', () => {
+    const r = rig();
+    r.router.handle([saved]);
+    expect(r.of('fx.ward')).toEqual([['fx.ward', 'Your lantern saved you']]);
+    expect(r.of('fx.pop')).toHaveLength(0);
+  });
+
+  it('leaves the first ward and the first paid combo to their cards', () => {
+    const r = rig(['ward', 'combo']);
+    r.router.handle([saved, bank]);
+    expect(r.of('fx.ward')).toHaveLength(0);
+    expect(r.of('fx.cashIn')).toHaveLength(0);
+    expect(r.of('hud.showScore')).toHaveLength(1);
+    const plain = rig();
+    plain.router.handle([bank]);
+    expect(plain.of('fx.cashIn')).toHaveLength(1);
+  });
+});
 
 describe('the new moments of a descent', () => {
   const base = { tick: 1 };

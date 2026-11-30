@@ -271,7 +271,8 @@ export interface HudModel {
    * stake: the figure at stake (pending x multiplier); fuse: 0..1 tension while a big stake drains
    * (stake.fuseLevel); pace: the stake has passed your lifetime best combo this run.
    */
-  combo: { active: boolean; pending: number; mult: number; chain: number; timer: number; stake?: number; fuse?: number; pace?: boolean };
+  /** Round 11 (teach1, T2): charge, the lantern charge this combo's moves have sent (100 a cell). */
+  combo: { active: boolean; pending: number; mult: number; chain: number; timer: number; stake?: number; fuse?: number; pace?: boolean; charge?: number };
   speed: number;
   /**
    * The nearest ghost ahead of you (or the one just behind if you lead). `gap` is signed, positive
@@ -418,6 +419,9 @@ export interface ResultsModel {
   /** Round 10 (D1): the save's runs once this one has settled (1 on a first finish). The results name a system only
    *  once the player has reached it; absent reads as a player who has met them all. */
   runs?: number;
+  /** Round 11 (teach1, T2): a combo paid into this run's points, so the results say where they went, once ("Points
+   *  15,942 · your best here"). Absent: no combo paid, and no line. */
+  comboPaid?: boolean;
 }
 
 /** Your place on this mountain's ladder as the run left it, and what the run earned on it. */
@@ -477,7 +481,13 @@ export interface SettingsModel {
   hints: boolean;
   /** The gamepad's rumble. */
   rumble: boolean;
+  /** Round 11 (teach1, T4): the rows of "How to ride" this save has been taught (ui/howto.ts), in its order. Absent or
+   *  empty: no way in to the sheet. */
+  taught?: readonly HowToRow[];
 }
+
+/** Round 11 (teach1, T4): a row of the "How to ride" sheet, each shown once its lesson or tip has been (ui/howto.ts). */
+export type HowToRow = 'steer' | 'crouch' | 'jump' | 'land' | 'lantern' | 'boost' | 'saved' | 'combo' | 'charm' | 'wake' | 'drift' | 'spin' | 'flip' | 'line' | 'gift';
 
 export interface UIHandlers {
   onRide(): void;
@@ -577,7 +587,18 @@ export interface MirrorRect {
 
 export type StyleTone = 'normal' | 'big' | 'perfect' | 'lost' | 'best';
 export type ToastTone = 'ghost' | 'mission' | 'gift' | 'warn' | 'info' | 'grudge' | 'finale' | 'unlock';
-export type HintKind = 'steer' | 'crouch' | 'drift' | 'pop' | 'stomp' | 'draft' | 'spin' | 'flip' | 'boostPop' | 'dash' | 'flipSpin';
+export type HintKind = 'steer' | 'crouch' | 'drift' | 'pop' | 'stomp' | 'draft' | 'spin' | 'flip' | 'boostPop' | 'dash' | 'flipSpin' | TipKind;
+/** Round 11 (teach1, T3): the first-time tips the lesson lane also carries: the charm gate's "Ride through one", and the
+ *  slots for the lamplit line's and the ghosts' gift's first moments (the mech1 lane's words). */
+export type TipKind = 'charm' | 'line' | 'gift';
+/** Round 11 (teach1, T1 and T2): a thing met for the first time on a save, on the one card slot's middle card. */
+export type FirstKind = 'lantern' | 'ward' | 'combo';
+/** Round 11 (teach1): what the HUD has been taught on this save, so each piece arrives once: the lantern on run 1 once
+ *  its lessons are done (later runs from the start), and the boost's key cap once its tip has shown. */
+export interface HudTeach {
+  lantern: boolean;
+  boost: boolean;
+}
 
 /** Round 10 (D1): the lesson layer's state beside the lesson (ui/hint.ts): a run is being ridden, and the touch zones
  *  the player has used (drag: steered; hold: held the button). A ring wears its word until its zone is used. */
@@ -621,6 +642,17 @@ export interface GameUI {
   /** Round 10 (D1): the lesson layer's state (LessonState). `hint`'s `done` is the lesson that just went because the
    *  player did it: its check flashes as it goes. Optional. */
   lessonState?(s: LessonState): void;
+  /** Round 11 (teach1): what the HUD has been taught on this save (HudTeach), sent when it changes. */
+  teach?(t: HudTeach): void;
+  /** Round 11 (teach1): a thing met for the first time on the save, as the middle card ("Your lantern saved you / It
+   *  took the crash"); `n`, a paid combo's figure. Returns false when the slot cannot take it now (a set piece holds
+   *  it): the game says it again at the next one. */
+  first?(what: FirstKind, n?: number): boolean;
+  /** Round 11 (teach1, T1): charge reached the lantern: a light taken, or a style move's share. A mote flies to it. */
+  lanternGain?(from: 'light' | 'move', gain: number): void;
+  /** Round 11 (teach1, T3): whether the one card slot is quiet enough for a tip (no danger, set piece or first-time
+   *  card in it, none waiting, and none gone in the last moment). A race card may stand. */
+  tipQuiet?(): boolean;
   showResults(m: ResultsModel): void;
   /** Round 8: the Almanac and the Spirit Album (the screens lane builds them; optional until it does). */
   showAlmanac?(m: AlmanacModel): void;

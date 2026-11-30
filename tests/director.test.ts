@@ -7,7 +7,6 @@ import { ChaosEvent, Mood } from '../src/sim/chaos';
 import type { StyleKind } from '../src/sim/scoring';
 import type { Sim, SimEvent } from '../src/sim/sim';
 import { CHARM } from '../src/sim/charms';
-import { offersGistLine } from '../src/game/charmcopy';
 import { TRICK } from '../src/sim/tricks';
 
 // Synthetic batches through the director: the order rules (a 'perfect' style before its land, a bank
@@ -2395,7 +2394,9 @@ describe('round 8: charm gates, tricks and the rival rules', () => {
     sim.s.z = 330;
     const near = of(r.frame(), 'charmGate');
     expect(near).toHaveLength(1);
-    expect(near[0]).toMatchObject({ phase: 'near', gate: 0, say: { label: offersGistLine([CHARM.comet, CHARM.second, CHARM.owl]) } });
+    // (Round 11, teach1: the arches wear their gists as tags, render/archtags.ts: the gate's beat says no line.)
+    expect(near[0]).toMatchObject({ phase: 'near', gate: 0 });
+    expect(near[0].say).toBeUndefined();
     expect(of(r.idle(1), 'charmGate')).toHaveLength(0);
     sim.charmGates[0].lane = 2;
     const take = r.frame([{ type: 'charm', gate: 0, lane: 2, id: CHARM.owl }, { type: 'synergy', id: 4 }]);

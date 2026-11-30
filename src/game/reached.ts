@@ -24,6 +24,21 @@ export type System = 'daily' | 'twelve' | 'contracts' | 'ladder' | 'streak' | 's
  *  landing" (ui/fx.ts) and Details "Good landings" (ui/results.ts). */
 export const LANDING_RUN = 3;
 
+/**
+ * Round 11 (teach1, DECISIONS 435): the word list. The first ten runs name thirteen terms: ghosts, charm, perfect
+ * landing, lantern, boost, combo, medal, gifts, level, missions, the Daily, The Twelve and the lamplit line. "Combo" has
+ * been on the HUD from run 1 since round 10, and the lamplit line arrives on run 6; to make room, XP waits until it is
+ * reached, as the later systems do: until run 11 a level is said without its XP ("Level 2 opens the Kite String charm",
+ * "Ride on for level 3"), and Details pays gifts alone. Nothing a save holds changes: the XP is earned and counted as
+ * before, and only its word waits.
+ */
+export const XP_RUN = 11;
+
+/** Whether a screen of this run may say "XP" (the title's run, or the results' runs once settled). */
+export function xpNamed(run: number): boolean {
+  return run >= XP_RUN;
+}
+
 /** The run each system is first named on. The first ten runs name none of the later ones; from run 11 one comes a run
  *  (two that are one thing come together: the Cup and its league, the streak and its spare day). A system that opens
  *  later than its run (the Long Night on level 10) is named when it opens. */

@@ -13,6 +13,7 @@ import { tr } from './deck/results';
 import { medalWord } from './deck/names';
 import { tn } from './deck/night';
 import { firstFinish, levelOf, shortMountain } from '../game/goals';
+import { xpNamed } from '../game/reached';
 
 // Round 9 (U2): the results in three beats over the live scene, about 2.5 s (round 8's directed sequence was about
 // five). One, how you did: the place, the word and the time, then one fact in words. Two, the one reward that matters
@@ -111,6 +112,20 @@ export interface Moment {
   /** A medal's disc before the word: a Trial's, or a Daily's or a Cup's when the medal leads. */
   medal: number;
   fact: MomentFact | null;
+}
+
+/** Round 11 (teach1, T2): the results' one line on a run's points, where a combo paid into them: your best here, or how
+ *  far from it. Null with no combo paid (a run's points are a combo's), or nothing to say. */
+export function pointsLine(m: Pick<ResultsModel, 'comboPaid' | 'score' | 'best' | 'newBest'>): string | null {
+  if (!m.comboPaid || !(m.score > 0)) return null;
+  const n = Math.round(m.score);
+  if (m.newBest || m.best <= n) return tr('results.points.best', { n });
+  return tr('results.points.toBest', { n, gap: fmt(Math.round(m.best) - n) });
+}
+
+/** Round 11 (teach1): the level as the results read it out, with its XP once XP is named (game/reached.ts XP_RUN). */
+function levelSaid(page: number, xp: number, runs: number | undefined): string {
+  return xpNamed(runs ?? Infinity) ? tr('results.sr.level', { n: levelOf(page), xp: fmt(xp) }) : tr('results.sr.levelBare', { n: levelOf(page) });
 }
 
 /** The fact as one line of words (the screen reader's, and the tests'). */
@@ -425,6 +440,13 @@ export class Story {
       moEl.append(factEl);
       moEl.classList.add('has-fact');
     }
+    // Round 11 (teach1, T2): where a paid combo's points went, once, under the fact: "Points 15,942 · your best here".
+    const pts = pointsLine(m);
+    if (pts) {
+      const p = h('p', 'gs9-mo-pts gs9-num', pts);
+      p.dataset.beat = '2';
+      moEl.append(p);
+    }
     // What a reader hears for beat one: the same words, once. (Round 10: one full stop, where a fact ends in its own:
     // "11 of 12 down.." was read out.)
     const head = tr(mo.time ? 'results.sr.momentTime' : 'results.sr.moment', { figure: mo.of ? `${mo.figure} ${mo.of}` : mo.figure, word: mo.word, time: mo.time ?? '' });
@@ -486,7 +508,7 @@ export class Story {
       const label = rankInKicker ? null : h('span', 'gs9-rank-l', tr('results.card.levelLead'), this.pageEl);
       const gifts = all > 0 ? giftsEl() : null;
       const xp = level.ticks.reduce((s, t) => s + t.xp, 0);
-      got.append(h('div', `gs9-rank${label ? '' : ' is-bare'}`, label, bar, gifts), sr(all > 0 ? tr('results.sr.levelGifts', { level: tr('results.sr.level', { n: levelOf(a.page), xp: fmt(xp) }), gifts: tr('results.sr.gifts', { n: all }) }) : tr('results.sr.level', { n: levelOf(a.page), xp: fmt(xp) })));
+      got.append(h('div', `gs9-rank${label ? '' : ' is-bare'}`, label, bar, gifts), sr(all > 0 ? tr('results.sr.levelGifts', { level: levelSaid(a.page, xp, m.runs), gifts: tr('results.sr.gifts', { n: all }) }) : levelSaid(a.page, xp, m.runs)));
     } else if (all > 0) got.append(h('div', 'gs9-rank is-bare', giftsEl()));
     const showCard = got.childElementCount > 0;
 

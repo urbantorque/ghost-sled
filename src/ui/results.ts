@@ -15,7 +15,7 @@ import { prizeWords } from './deck/books';
 import { tr } from './deck/results';
 import { medalWord } from './deck/names';
 import { DAILY_FROM_RUNS, firstFinish } from '../game/goals';
-import { LANDING_RUN, reachAt } from '../game/reached';
+import { LANDING_RUN, reachAt, xpNamed } from '../game/reached';
 import './meta.css';
 import './screens.css';
 import './story.css';
@@ -467,7 +467,8 @@ function detailsBody(body: HTMLElement, m: ResultsModel, ctx: Ctx, hd: UIHandler
     'div',
     'gs10-paid',
     h('span', 'gs9-gift-n gs10-paid-gifts', ico9('gift'), h('span', 'gs9-num', td(m.doubled ? 'details.paid.doubled' : 'details.paid.gifts', { n: fmt(m.giftsEarned) }))),
-    sp && !first && xp > 0 ? h('span', 'gs10-paid-xp gs9-num', td('details.paid.xp', { n: fmt(xp) })) : null,
+    // (Round 11, teach1: XP is named from run 11, game/reached.ts XP_RUN.)
+    sp && !first && xp > 0 && xpNamed(m.runs ?? Infinity) ? h('span', 'gs10-paid-xp gs9-num', td('details.paid.xp', { n: fmt(xp) })) : null,
   );
   const lines: Array<Node> = [];
   const most = sp && !first ? [...sp.ticks].sort((a, b) => b.xp - a.xp)[0] : null;

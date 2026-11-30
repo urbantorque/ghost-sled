@@ -8,11 +8,13 @@ import { slotsOf } from '../src/ui/deck';
 // routing and the score's hold for a flying cash-in: passes and a paid combo are callout lines now, fx.ts.)
 
 describe('the four things always on', () => {
-  it('keeps the lantern off run 1, brings it in on run 2 the moment it is first lit, and always from run 3', () => {
+  // (Round 11, DECISIONS 435: run 1 brings the lantern in once its three lessons are done, or as a cell first lights; from
+  // run 2 it is there from the start.)
+  it('brings the lantern in on run 1 once its lessons are done or a cell lights, and from the start of run 2 on', () => {
     expect(lanternShown(1, false)).toBe(false);
-    expect(lanternShown(1, true)).toBe(false);
-    expect(lanternShown(2, false)).toBe(false);
-    expect(lanternShown(2, true)).toBe(true);
+    expect(lanternShown(1, false, true)).toBe(true);
+    expect(lanternShown(1, true)).toBe(true);
+    expect(lanternShown(2, false)).toBe(true);
     expect(lanternShown(3, false)).toBe(true);
     expect(lanternShown(50, false)).toBe(true);
   });

@@ -63,7 +63,8 @@ interface B {
 
 // ---------- the Beat union
 export type Beat =
-  | (B & { type: 'callout'; source: StyleKind | 'sketchy' | 'note'; say: Say })
+  /** (Round 11, teach1: 'ward', a lit lantern took a crash: its line never loses the slot, ui/fx.ts ward.) */
+  | (B & { type: 'callout'; source: StyleKind | 'sketchy' | 'note' | 'ward'; say: Say })
   | (B & { type: 'stomp'; streak: number; late: boolean; title: string; lead: StampPart[]; x: number; z: number; heading: number; yetiHop: boolean })
   | (B & { type: 'streakBroken'; was: number })
   | (B & { type: 'bump'; side: -1 | 1; bank: boolean })

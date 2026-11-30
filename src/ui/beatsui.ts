@@ -76,7 +76,8 @@ export class BeatRouter {
       } else this.tickSeen = Math.max(this.tickSeen, b.tick);
       switch (b.type) {
         case 'charmGate':
-          // Round 8: the offers line may take two lines on a phone; the take is said as any callout is.
+          // Round 8: the offers line may take two lines on a phone; the take is said as any callout is. (Round 11, teach1:
+          // the director no longer says the offers: the arches wear them as tags.)
           if (b.say) {
             if (b.phase === 'near') this.fx.gate(b.say.label);
             else this.say(b.say);
@@ -86,6 +87,11 @@ export class BeatRouter {
           this.showdown(b);
           break;
         case 'callout':
+          // Round 11 (teach1): a ward's line never loses the slot (fx.ward); the save's first is its card, said once.
+          if (b.source === 'ward') {
+            if (!this.notices.hasFirst('ward')) this.fx.ward(b.say.label);
+            break;
+          }
           // A sketchy landing is a loss of the landing: a PERFECT LANDING stamp still up retires first.
           if (b.source === 'sketchy') this.fx.retireStamp();
           this.say(b.say);
@@ -103,8 +109,10 @@ export class BeatRouter {
           this.say({ label: tr('hud.call.streakBroken'), points: 0, tone: 'lost' });
           break;
         case 'bank':
-          // "Combo +4,296" on the line; the score shows under the time for 2 s.
-          this.fx.cashIn(b);
+          // "Combo +4,296" on the line; the score shows under the time for 2 s. (Round 11, teach1: the save's first paid
+          // combo is its card instead, "Combo +4,296 / Moves fill your lantern".)
+          if (this.notices.hasFirst('combo')) this.hud.showScore();
+          else this.fx.cashIn(b);
           // The combo is over: its flow goes with it (the next combo earns its own 'In the flow').
           this.hud.flowState('off');
           break;

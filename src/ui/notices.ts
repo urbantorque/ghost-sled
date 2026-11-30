@@ -1,8 +1,8 @@
-import type { GhostKind, MountainCard, ToastTone } from './contract';
+import type { FirstKind, GhostKind, MountainCard, ToastTone } from './contract';
 import { ChaosEvent, eventInfo } from '../sim/chaos';
 import { skyOf } from './art';
 import { h, type Kid } from './dom';
-import { kindCls, ordinal } from './fmt';
+import { fmt, kindCls, ordinal } from './fmt';
 import { icon, type IconName } from './icons';
 import { EASE_OUT, play, SPRING } from './motion';
 import { ride } from './presence';
@@ -60,6 +60,8 @@ const MAX_QUEUE = 3;
 const CRASH_QUIET_MS = 2500;
 /** A first-time card waiting for the snow (not airborne, not under a set piece) looks again this often. */
 const FIRST_RETRY_MS = 250;
+/** Round 11: a tip waits this long after a first-time card has gone (the card first, its tip after it). */
+const TIP_GAP_MS = 1200;
 
 // The order, highest first. They index MAX_WAIT, so they stay consecutive integers.
 const P_DANGER = 4; // an event's warning
@@ -117,7 +119,7 @@ type Spec =
   /** A race starting: who, and what to do ("Catch Old Wren", "Beat Juno in 300 m"); `chase`, the rider a "Catch" names. */
   | { type: 'race'; text: string; sub?: string; kind: GhostKind; chase?: string }
   /** A thing met for the first time: its glyph, its name and one line of what it does. */
-  | { type: 'first'; what: 'lantern'; glyph: IconName; text: string; sub: string };
+  | { type: 'first'; what: FirstKind; glyph: IconName; text: string; sub: string };
 
 interface Banner {
   spec: Spec;
@@ -232,12 +234,39 @@ export class Notices {
   }
 
   /**
-   * A thing met for the first time: the lantern, the moment it is first lit on run 2 ("Lantern lit / Tricks and lights
-   * fill it."). It shows only on the snow and out of a set piece, within 5 s of its moment, or not at all. The lesson
-   * (hint.ts) teaches its control.
+   * A thing met for the first time on the save (round 11, teach1): the lantern lit ("Lantern lit / Gold lights fill
+   * it"), the first ward ("Your lantern saved you / It took the crash"), the first combo paid ("Combo +4,296 / Moves
+   * fill your lantern", in place of its callout). It shows only on the snow and out of a set piece, within 5 s of its
+   * moment, or not at all. While a set piece holds the slot it is refused (false), so the game says it at the next
+   * one instead; the ward's line and the combo's callout then say this one. The tip that teaches its control (hint.ts)
+   * waits until it has gone.
    */
-  first(what: 'lantern'): void {
-    this.push({ spec: { type: 'first', what, glyph: 'lantern', text: tr('card.lantern.title'), sub: tr('card.lantern.line') }, pri: P_FIRST, key: `f:${what}`, ms: FIRST_MS, at: performance.now(), el: null, shown: 0, end: 0 });
+  first(what: FirstKind, n = 0): boolean {
+    if (this.liveChip() || this.cur?.pri === P_SET || this.cur?.pri === P_DANGER) return false;
+    const [text, sub] = what === 'lantern' ? [tr('card.lantern.title'), tr('card.lantern.line')] : what === 'ward' ? [tr('card.ward.title'), tr('card.ward.line')] : [tr('card.combo.title', { n: fmt(n) }), tr('card.combo.line')];
+    this.push({ spec: { type: 'first', what, glyph: 'lantern', text, sub }, pri: P_FIRST, key: `f:${what}`, ms: FIRST_MS, at: performance.now(), el: null, shown: 0, end: 0 });
+    return true;
+  }
+
+  /** Round 11: a first-time card of this kind is up or waiting (its line on the callout would say it twice). */
+  hasFirst(what: FirstKind): boolean {
+    return this.find((b) => b.spec.type === 'first' && b.spec.what === what) !== null;
+  }
+
+  /** When the last first-time card left the slot (performance.now()), for the tips' gap after it. */
+  private firstGoneAt = -1e9;
+
+  /**
+   * Round 11 (teach1, T3): quiet enough for a tip. No danger, set piece or first-time card on the slot or waiting, and
+   * none gone in the last TIP_GAP_MS (the card first, its tip after it). A race card, a stage or a notice may stand.
+   */
+  tipQuiet(): boolean {
+    const now = performance.now();
+    const cur = this.cur;
+    if (cur && (cur.pri === P_DANGER || cur.pri === P_SET || cur.pri === P_FIRST)) return false;
+    if (this.queue.some((q) => q.pri === P_DANGER || q.pri === P_SET || q.pri === P_FIRST)) return false;
+    if (this.revealSlot.childElementCount > 0) return false;
+    return now - this.firstGoneAt >= TIP_GAP_MS;
   }
 
   /**
@@ -531,6 +560,7 @@ export class Notices {
   private advance(): void {
     const cur = this.cur;
     this.cur = null;
+    if (cur?.spec.type === 'first') this.firstGoneAt = performance.now();
     const out = cur?.el ? this.exit(cur.el, cur.spec.type, false) : null;
     if (cur) cur.el = null;
     this.next(out);

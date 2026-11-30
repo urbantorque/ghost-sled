@@ -56,6 +56,16 @@
   margin: 0;
 }
 
+/* Round 11 (teach1, T2): where a paid combo's points went, once, a quiet line under the word (sequence.ts pointsLine). */
+.gs9-mo > .gs9-mo-pts {
+  grid-column: 1 / -1;
+  margin: 2px 0 0;
+  color: var(--text-dim, rgba(245, 243, 255, 0.86));
+  font-size: var(--fs-m);
+  font-weight: var(--fw-label);
+  line-height: var(--lh-text);
+}
+
 .gs9-mo.is-win {
   --mo: var(--c-best);
 }

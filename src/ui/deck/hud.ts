@@ -1,7 +1,7 @@
 // Round 10 (D2, D3): the words of the run. The HUD's four corners, its race pill and combo, the one callout line, the
 // in-run cards and the riders' tags in the canvas. Voice: notes/r10-words.md 2 and ART.md 10. A HUD line is four words or
-// fewer, a figure keeps its word, and no term shows before its time (DECISIONS 413: the lantern from run 2, perfect
-// landings from run 3, the flow named from run 11). The set pieces' names and asks still come from the closed data
+// fewer, a figure keeps its word, and no term shows before its time (DECISIONS 413: perfect landings from run 3, the
+// flow named from run 11; round 11, DECISIONS 435: the lantern from run 1, once its three lessons are done). The set pieces' names and asks still come from the closed data
 // (wave B maps them here by key); everything the HUD says of its own is here.
 import { type Deck, deckOf } from './index';
 
@@ -171,9 +171,17 @@ export const HUD = {
   'notice.grudge.saidGifts': '{text}. {line} · {sub}',
 
   // ---------------------------------------------------------------- the one card slot (D3)
-  /** A thing met for the first time: the lantern, the moment it is first lit on run 2. The lesson teaches its control. */
+  /** A thing met for the first time: the lantern, the moment it is first lit (round 11: on the save, from run 1). The
+   *  boost's tip teaches its control 1.2 s after the card goes. (Round 11: its line names the gold lights; the first
+   *  combo's card names the moves. "Tricks fill it up" left the lights a guess.) */
   'card.lantern.title': 'Lantern lit',
-  'card.lantern.line': 'Tricks fill it up',
+  'card.lantern.line': 'Gold lights fill it',
+  /** Round 11 (teach1, T1): the save's first ward, the first time a lit lantern takes a crash ("cell" is never taught). */
+  'card.ward.title': 'Your lantern saved you',
+  'card.ward.line': 'It took the crash',
+  /** Round 11 (teach1, T2): the save's first combo paid, once run 1's lessons are done, in place of its callout. */
+  'card.combo.title': 'Combo +{n}',
+  'card.combo.line': 'Moves fill your lantern',
   /** A race starting: a rider named at the start, or a race to a line of light; `m` is "300 m". */
   'card.race.catch': 'Catch {name}',
   'card.race.beat': 'Beat {name} in {m}',

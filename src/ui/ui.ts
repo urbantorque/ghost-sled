@@ -6,7 +6,9 @@ import type {
   AlmanacModel,
   GameUI,
   GhostKind,
+  FirstKind,
   HintKind,
+  HudTeach,
   LessonState,
   HudModel,
   LanternTownView,
@@ -89,6 +91,8 @@ export class UI implements GameUI {
   private riderX = Number.NaN;
   private riderY = Number.NaN;
   private lesson: LessonState | null = null;
+  /** Round 11 (teach1): what the HUD has been taught, for a HUD built after it was said. */
+  private taught: HudTeach | null = null;
   private readonly toasts: Array<[string, ToastTone, string | undefined]> = [];
   private get hud(): Hud | null {
     return this.run?.hud ?? null;
@@ -307,7 +311,6 @@ export class UI implements GameUI {
     // the first time takes the one card slot.)
     run.hud.onSideLine = (w) => run.fx.side(w);
     run.hud.onCallout = (label, tone) => run.fx.pop(label, 0, tone);
-    run.hud.onFirst = (what) => run.notices.first(what);
     run.hud.onLayout = dirty;
     run.fx.onLayout = dirty;
     run.notices.onLayout = dirty;
@@ -316,6 +319,7 @@ export class UI implements GameUI {
     run.hud.setMirror(this.mirrorOn);
     run.results.inputMode = this.inputMode;
     if (this.lesson) run.hints.setState(this.lesson);
+    if (this.taught) run.hud.teach(this.taught);
     if (this.hintUp) run.hints.set(this.hintKind, this.inputMode, this.learned);
     if (this.touchV) run.touch.set(this.touchV, this.touchOn);
     if (!Number.isNaN(this.riderX)) this.setRiderScreen(this.riderX, this.riderY);
@@ -525,9 +529,10 @@ export class UI implements GameUI {
     }
   }
 
-  /** True when the player has already performed this hint's move this run. */
+  /** True when the player has already performed this hint's move this run. (Round 11: the wake's tip is said while in
+   *  a wake, "Stay in their wake", so being in one does not send it.) */
   private performed(kind: HintKind): boolean {
-    return (kind === 'drift' && this.didDrift) || (kind === 'draft' && this.didDraft);
+    return kind === 'drift' && this.didDrift;
   }
 
   private syncHint(): void {
@@ -588,6 +593,27 @@ export class UI implements GameUI {
   lessonState(s: LessonState): void {
     this.lesson = s;
     this.hints?.setState(s);
+  }
+
+  /** Round 11 (teach1): what the HUD has been taught (the lantern on run 1, the boost's key cap). */
+  teach(t: HudTeach): void {
+    this.taught = { ...t };
+    this.hud?.teach(t);
+  }
+
+  /** Round 11 (teach1): a thing met for the first time on the save, on the one card slot. */
+  first(what: FirstKind, n?: number): boolean {
+    return this.notices?.first(what, n) ?? false;
+  }
+
+  /** Round 11 (teach1): charge reached the lantern: a mote flies to it. */
+  lanternGain(from: 'light' | 'move', gain: number): void {
+    this.hud?.gain(from, gain);
+  }
+
+  /** Round 11 (teach1): the card slot is quiet enough for a tip. */
+  tipQuiet(): boolean {
+    return this.notices?.tipQuiet() ?? true;
   }
 
   showResults(m: ResultsModel): void {

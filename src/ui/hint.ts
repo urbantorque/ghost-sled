@@ -21,14 +21,20 @@ import './hint.css';
 // its foot at 23% of the height, with a line down to its ring (upright, clear of the thumbs' band, ART.md 10). A touch
 // lesson has no glyph of its own: its ring is its glyph. The boost's lesson points at the lantern button from its left.
 //
+// Round 11 (teach1, T3): the first-time tips share the lane, one at a time with the lessons: the boost's tip on keys, a
+// mouse and a pad hangs under the lantern with a caret up at it ("E Press to boost"), as touch's stands by its button
+// ("Tap here to boost"); the gate's ("Ride through one", an arch first), the wake's ("Stay in their wake", a ghost
+// first) and the line's and the gift's stand beside the sled (on touch, in the lane over the thumbs' band).
+//
 // A lesson the player did flashes its check as it goes ("Good jump" for the jump). The keycaps print the player's own
 // layout where the browser says it (KeyA is Q on an AZERTY keyboard).
 
 /** The lesson a hint kind teaches (the kinds keep their save keys). */
-type Lesson = 'steer' | 'crouch' | 'jump' | 'boost' | 'land' | 'drift' | 'spin' | 'flip' | 'draft';
-const LESSON: Record<HintKind, Lesson> = { steer: 'steer', crouch: 'crouch', pop: 'jump', boostPop: 'jump', dash: 'boost', stomp: 'land', drift: 'drift', spin: 'spin', flip: 'flip', flipSpin: 'flip', draft: 'draft' };
-type Way = 'keys' | 'mouse' | 'touch' | 'pad';
-const wayOf = (m: InputMode): Way => (m === 'keyboard' ? 'keys' : m === 'gamepad' ? 'pad' : m);
+type Lesson = 'steer' | 'crouch' | 'jump' | 'boost' | 'land' | 'drift' | 'spin' | 'flip' | 'draft' | 'charm' | 'line' | 'gift';
+const LESSON: Record<HintKind, Lesson> = { steer: 'steer', crouch: 'crouch', pop: 'jump', boostPop: 'jump', dash: 'boost', stomp: 'land', drift: 'drift', spin: 'spin', flip: 'flip', flipSpin: 'flip', draft: 'draft', charm: 'charm', line: 'line', gift: 'gift' };
+export type Way = 'keys' | 'mouse' | 'touch' | 'pad';
+export type { Lesson };
+export const wayOf = (m: InputMode): Way => (m === 'keyboard' ? 'keys' : m === 'gamepad' ? 'pad' : m);
 
 /** A lesson's words in the way the player is playing. */
 export function lessonWords(kind: HintKind, mode: InputMode): string {
@@ -47,7 +53,7 @@ export function lessonWords(kind: HintKind, mode: InputMode): string {
 }
 
 /** Which thumb a touch lesson uses: the left (drag) or the right (hold), or neither (it stands elsewhere). */
-const THUMB: Record<Lesson, 'l' | 'r' | null> = { steer: 'l', spin: 'l', crouch: 'r', jump: 'r', land: 'r', flip: 'r', drift: 'r', boost: null, draft: null };
+const THUMB: Record<Lesson, 'l' | 'r' | null> = { steer: 'l', spin: 'l', crouch: 'r', jump: 'r', land: 'r', flip: 'r', drift: 'r', boost: null, draft: null, charm: null, line: null, gift: null };
 
 // ---------------------------------------------------------------- the player's own keyboard
 
@@ -58,8 +64,11 @@ const THUMB: Record<Lesson, 'l' | 'r' | null> = { steer: 'l', spin: 'l', crouch:
 const space = (): HTMLElement => kbd(tk('key.space'), 'is-wide');
 const glyph = (name: IconName, cls = ''): HTMLElement => icon(name, `gs10-g${cls ? ` ${cls}` : ''}`);
 
-function glyphs(l: Lesson, w: Way): HTMLElement[] {
-  if (l === 'draft') return [glyph('ghost', 'is-ghost')];
+/** A lesson's glyphs in the way the player plays (the "How to ride" sheet draws the same: howto.ts). */
+export function glyphs(l: Lesson, w: Way): HTMLElement[] {
+  if (l === 'draft' || l === 'gift') return [glyph('ghost', 'is-ghost')];
+  if (l === 'charm') return [glyph('arch', 'is-arch')];
+  if (l === 'line') return [glyph('lantern', 'is-lamp')];
   if (w === 'touch') return [];
   if (w === 'pad') {
     if (l === 'steer' || l === 'spin') return [padStick(th('hint.pad.stick'))];
@@ -188,12 +197,13 @@ export class Hint {
     this.tall = typeof window !== 'undefined' && innerWidth < innerHeight;
     const old = this.cur;
     this.cur = null;
-    // (The lantern button's box is read before anything is written, so the boost's lesson costs no forced layout.)
-    const lantern = this.kind === 'dash' && this.mode === 'touch' ? lanternBox() : null;
+    // (The lantern's box is read before anything is written, so the boost's lesson costs no forced layout.)
+    const lantern = this.kind === 'dash' ? lanternBox() : null;
     if (old) this.retire(old, animate, done);
     const node = this.build();
     if (node) {
       if (this.kind === 'dash' && this.mode === 'touch') placeByLantern(node.root, lantern);
+      else if (this.kind === 'dash') placeUnderLantern(node.root, lantern);
       this.el.append(node.root);
       this.cur = node;
       const lesson = node.root.querySelector<HTMLElement>('.gs10-lesson') ?? (node.root.classList.contains('gs10-lane') ? node.root : null);
@@ -231,7 +241,8 @@ export class Hint {
     if (!touch) {
       if (!k) return null;
       const p = pill(k, this.mode);
-      const lane = h('div', `gs10-lane${LESSON[k] === 'steer' ? '' : ' is-side'}`, p);
+      // (Round 11: the boost's tip hangs under the lantern, its caret up at it: placeUnderLantern.)
+      const lane = h('div', `gs10-lane${LESSON[k] === 'steer' ? '' : LESSON[k] === 'boost' ? ' is-lantern' : ' is-side'}`, p);
       lane.setAttribute('aria-hidden', 'true');
       return { root: lane, els: [p] };
     }
@@ -309,6 +320,18 @@ function placeByLantern(root: HTMLElement, r: DOMRect | null): void {
   }
   p.style.right = `${Math.round(innerWidth - r.left + 12)}px`;
   p.style.top = `${Math.round(r.top + r.height / 2)}px`;
+}
+
+/** Round 11: on keys, a mouse or a pad the boost's tip hangs under the lantern, right-aligned to it, its caret up at
+ *  the cells (in the lane beside the sled when there is no lantern to point at). */
+function placeUnderLantern(root: HTMLElement, r: DOMRect | null): void {
+  if (!r) {
+    root.classList.replace('is-lantern', 'is-side');
+    return;
+  }
+  root.style.top = `${Math.round(r.bottom + 12)}px`;
+  root.style.right = `${Math.max(8, Math.round(innerWidth - r.right))}px`;
+  root.style.setProperty('--caret-x', `${Math.round(Math.min(r.width, 120) / 2)}px`);
 }
 
 /** How far the entry animation still has a lesson below where it lands (px, from its computed transform). */

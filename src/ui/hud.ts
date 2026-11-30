@@ -1,4 +1,4 @@
-import type { GhostKind, HudModel, MirrorRect, ScreenRect, StyleTone, UIHandlers } from './contract';
+import type { GhostKind, HudModel, HudTeach, MirrorRect, ScreenRect, StyleTone, UIHandlers } from './contract';
 import { Mood, moodInfo } from '../sim/chaos';
 import { btn, Flag, h, kbd, Layer, padBtn, sr, Txt, type Ctx } from './dom';
 import { clock } from '../game/standing';
@@ -12,10 +12,13 @@ import { figures, figuresAllowed, type Fig } from './figures';
 import { tr } from './deck/hud';
 import { pushBox, pushRect } from './rects';
 import { eventWords } from './deck/names';
+import { Motes, type MoteKind } from './motes';
+import './teach.css';
 
 // In-run HUD (round 10, D2): a racer reads it at a glance. Four things stay on screen, place and time first:
 //   - top left, the place as the lead figure ("2nd of 6"), the time under it;
-//   - top right, the lantern (from run 2, the moment it is first lit) and pause.
+//   - top right, the lantern (round 11: on run 1 once its three lessons are done or a cell lights, from the start on
+//     every later run) and pause.
 // Everything else shows when it matters and goes again:
 //   - the score, under the time, for 2 s after a combo pays into it;
 //   - the line to the finish, an ink chip with the flag, in the last 300 m;
@@ -85,11 +88,13 @@ export const COMBO_STAKE = 1500;
 export const SCORE_MS = 2000;
 /** "Your best in 100 m": said once, as your best distance here comes this close. */
 export const BEST_IN_M = 100;
-/** The runs things arrive on (DECISIONS 413): the lantern from run 2, the boost's key from run 3 (run 2 teaches it), the
- *  flow named from run 11. */
+/** The runs things arrive on (DECISIONS 413): the flow named from run 11. Round 11 (DECISIONS 435): the lantern is on
+ *  from the start of run 2 on, and on run 1 once its lessons are done or a cell lights; the boost's key cap once its
+ *  tip has shown, on any run (HudTeach). */
 export const LANTERN_RUN = 2;
-export const BOOST_RUN = 3;
 export const FLOW_RUN = 11;
+/** Round 11: a cell that has just lit rings once; a ward cracks the cell it spent for this long (ms). */
+export const CRACK_MS = 1400;
 
 /** Moods with a dark sky: navy pills there get a moon-blue hairline so their edges hold (style.css, ART.md 10). */
 const NIGHT = new Set<Mood>([Mood.Lantern, Mood.Comet, Mood.Haunted]);
@@ -169,9 +174,10 @@ export function comboWorth(chain: number, stake: number): boolean {
   return chain >= COMBO_MOVES || stake >= COMBO_STAKE;
 }
 
-/** Whether the lantern is on the HUD: from run 3 always; on run 2 from the moment it is first lit; never on run 1. */
-export function lanternShown(run: number, litThisRun: boolean): boolean {
-  return run > LANTERN_RUN || (run === LANTERN_RUN && litThisRun);
+/** Whether the lantern is on the HUD (round 11): from the start of run 2 on; on run 1 once its three lessons are done
+ *  (`taught`) or a cell has lit. */
+export function lanternShown(run: number, litThisRun: boolean, taught = false): boolean {
+  return run >= LANTERN_RUN || litThisRun || taught;
 }
 
 /** A race word for the callout line: its text, its tone, and what it is about (a ghost, or a sling burst). */
@@ -215,8 +221,6 @@ export class Hud {
   onSideLine: (w: SideWord) => void = () => undefined;
   /** A line of the HUD's own for the callout line (Fx.pop): falls left, your best near. */
   onCallout: (label: string, tone: StyleTone) => void = () => undefined;
-  /** A thing met for the first time, for the one card slot (Notices.first): the lantern on run 2. */
-  onFirst: (what: 'lantern') => void = () => undefined;
 
   private readonly tl: HTMLElement;
   private readonly tr: HTMLElement;
@@ -246,11 +250,32 @@ export class Hud {
   private lanWards = -1;
   private lanLit = -1;
   private lanSig = 0;
-  /** Lit at least once this run (run 2 shows the lantern from then). */
+  /** Lit at least once this run (run 1 shows the lantern from then, if its lessons have not brought it already). */
   private litThisRun = false;
-  /** The run this is (1 for a save's first), and whether the boost has been taught (run 3 on, or its lesson shown). */
+  /** The run this is (1 for a save's first), and whether the boost has been taught (its tip shown, HudTeach). */
   private run = 99;
   private boostTaught = true;
+  /** Round 11 (teach1): what the save has been taught (ui teach), the boosts seen this run, the cells full as last
+   *  drawn (a bit each), the charge as last drawn, and the crack's timer. */
+  private taught: HudTeach = { lantern: true, boost: true };
+  private lanDashes = -1;
+  private fullMask = 0;
+  private lanCharge = 0;
+  private crackTimer = 0;
+  /** The motes that carry charge to the lantern, and the lit ring over the cells. */
+  private readonly motes: Motes;
+  private readonly lanRing: HTMLElement;
+  /** Where the cells and the combo's own cell stand (CSS px), read with the HUD's other rects (measure). */
+  private readonly cellAt: Array<{ x: number; y: number }> = [];
+  private comboAt: { x: number; y: number } | null = null;
+  private boxesRead = false;
+  /** The rider on screen (setRider), for the motes. */
+  private riderX = Number.NaN;
+  private riderY = Number.NaN;
+  /** The combo's own lantern cell: the charge its moves have sent. */
+  private readonly comboLanFill: HTMLElement;
+  private readonly comboLan: Flag;
+  private comboCharge = -1;
   private readonly race: HTMLElement;
   private readonly placeEl: HTMLElement;
   private readonly placeOn: Flag;
@@ -459,10 +484,13 @@ export class Hud {
     this.lanWord = new Txt(lanW);
     const lanK = kbd(tr('hud.lantern.boost', { key: keyOf('KeyE') }), 'gs-lan-key gs-key-keys');
     this.lanKey = new Txt(lanK);
+    // (Round 11: a cell that lights rings once, over the cells and outside the cell's own clip: teach.css.)
+    this.lanRing = h('span', 'gs-lan-ring');
+    this.lanRing.setAttribute('aria-hidden', 'true');
     this.lanternEl = h(
       'button',
       'gs-lantern',
-      h('span', 'gs-lan-cells', ...cells),
+      h('span', 'gs-lan-cells', ...cells, this.lanRing),
       lanW,
       lanK,
       padBtn(tr('hud.pad.boost'), 'gs-lan-key gs-key-pad'),
@@ -526,7 +554,12 @@ export class Hud {
     // The "Flow" tag hangs off the chip's right (out of the row's flow, so the total never shifts). From run 11.
     this.flowTag = h('span', 'gs-combo-flow', tr('hud.combo.flow'));
     this.flowTag.setAttribute('aria-hidden', 'true');
-    const comboRow = h('div', 'gs-combo-row', this.multEl, ptsEl, h('span', 'gs-combo-w', tr('hud.combo.points')), this.flowTag);
+    // Round 11 (teach1, T2): a small lantern cell on the chip fills with the charge this combo's moves have sent (its
+    // motes fly on from it to the lantern), once the lantern is on the HUD: a combo's moves fill your lantern.
+    this.comboLanFill = h('span', 'gs-combo-lan-fill');
+    const comboLanEl = h('span', 'gs-combo-lan', this.comboLanFill);
+    comboLanEl.setAttribute('aria-hidden', 'true');
+    const comboRow = h('div', 'gs-combo-row', this.multEl, ptsEl, h('span', 'gs-combo-w', tr('hud.combo.points')), comboLanEl, this.flowTag);
     this.comboEl = h('div', 'gs-combo', comboRow, h('div', 'gs-combo-track', this.comboBar), h('div', 'gs-combo-fuse', tr('hud.combo.fuse')));
     this.comboEl.dataset.fuse = '0';
     this.comboOn = new Flag(this.comboEl);
@@ -534,6 +567,7 @@ export class Hud {
     this.comboPace = new Flag(this.comboEl, 'is-pace');
     this.flowOnF = new Flag(this.comboEl, 'is-flow');
     this.flowSnuff = new Flag(this.comboEl, 'is-snuff');
+    this.comboLan = new Flag(this.comboEl, 'has-lan');
     this.calloutSlot = h('div', 'gs-callouts');
     this.calloutSlot.setAttribute('aria-hidden', 'true');
 
@@ -575,6 +609,7 @@ export class Hud {
 
     this.el.append(edge, this.tl, this.tr, this.tc, this.avEl, this.live);
     parent.append(this.el);
+    this.motes = new Motes(this.el);
     window.addEventListener('resize', () => this.fit());
     this.fit();
   }
@@ -586,15 +621,19 @@ export class Hud {
   show(run?: number): void {
     // (A revive comes back up with no number: it is the same run.)
     if (run !== undefined) this.run = Math.max(1, Math.round(run));
-    this.boostTaught = this.run >= BOOST_RUN;
+    // (Round 11: the key cap from the boost's tip on, on any run: HudTeach, sent by the game as a run begins.)
+    this.boostTaught = this.taught.boost;
     this.lanTaught.set(this.boostTaught);
     this.lanWord.str(tr('hud.lantern'));
     // (The player's own key, read each run: the layout map answers after the HUD is built.)
     this.lanKey.str(tr('hud.lantern.boost', { key: keyOf('KeyE') }));
     if (this.layer.show()) {
-      this.lanShown = this.lanWards = this.lanLit = -1;
+      this.lanShown = this.lanWards = this.lanLit = this.lanDashes = -1;
+      this.fullMask = 0;
+      this.comboCharge = -1;
+      this.boxesRead = false;
       this.litThisRun = false;
-      this.lanOn.set(lanternShown(this.run, false));
+      this.lanOn.set(lanternShown(this.run, false, this.taught.lantern));
       this.lastMult = 0;
       this.lastRank = -1;
       this.wantRank = -1;
@@ -622,7 +661,7 @@ export class Hud {
     }
   }
 
-  /** The boost has been taught (its lesson is up, run 2): the lantern says its name and its key cap "E Boost" from now on. */
+  /** The boost has been taught (its tip is up): the lantern says its name and its key cap "E Boost" from now on. */
   setBoostTaught(): void {
     if (this.boostTaught) return;
     this.boostTaught = true;
@@ -631,8 +670,68 @@ export class Hud {
     this.onLayout();
   }
 
+  /**
+   * Round 11 (teach1, T1): what the save has been taught (the game sends it as a run begins and as it changes). On
+   * run 1 the lantern comes onto the HUD once its three lessons are done (from its corner, as the corners came at the
+   * run's start); the key cap once the boost's tip has shown.
+   */
+  teach(t: HudTeach): void {
+    this.taught = { ...t };
+    if (t.boost) this.setBoostTaught();
+    if (!this.layer.open || !lanternShown(this.run, this.litThisRun, t.lantern)) return;
+    this.lanternIn();
+  }
+
+  /** The lantern comes onto the HUD mid-run: from its corner, once. */
+  private lanternIn(): boolean {
+    if (!this.lanOn.set(true)) return false;
+    this.boxesRead = false;
+    if (!reduced()) play(this.lanternEl, [{ opacity: 0, transform: 'translateY(-8px) scale(0.92)' }, { opacity: 1, transform: 'none' }], { duration: 520, easing: EASE_OUT });
+    this.onLayout();
+    return true;
+  }
+
+  /**
+   * Round 11 (teach1, T1 and T2): charge reached the lantern (the game's lanternGain). A light taken flies a mote from
+   * the rider to the cell it fills; a move's share flies from the combo's own cell while the combo shows, else from the
+   * rider. Nothing flies to a lantern not on the HUD.
+   */
+  gain(from: 'light' | 'move', amount: number): void {
+    if (!this.lanOn.on || !this.layer.open || amount <= 0) return;
+    const to = this.cellBox(Math.min(2, Math.floor(this.lanCharge / 100)));
+    if (!to) return;
+    const src = from === 'move' && this.comboOn.on && this.comboLan.on && this.comboAt ? this.comboAt : Number.isFinite(this.riderX) ? { x: this.riderX, y: this.riderY - 22 } : null;
+    if (src) this.motes.fly(from, src.x, src.y, to.x, to.y);
+  }
+
+  /** The centre of a cell (or of the combo's cell), as last read with the HUD's rects; read now if never read. */
+  private cellBox(i: number): { x: number; y: number } | null {
+    if (!this.boxesRead) this.readBoxes();
+    return this.cellAt[i] ?? null;
+  }
+
+  /** Reads where the cells and the combo's cell stand (after layout: measure, or the first mote of a layout). */
+  private readBoxes(): void {
+    this.boxesRead = true;
+    for (let i = 0; i < 3; i++) {
+      const r = this.lanFills[i].parentElement!.getBoundingClientRect();
+      this.cellAt[i] = r.width > 0 ? { x: r.left + r.width / 2, y: r.top + r.height / 2 } : { x: Number.NaN, y: Number.NaN };
+    }
+    const c = this.comboLanFill.parentElement!.getBoundingClientRect();
+    this.comboAt = c.width > 0 ? { x: c.left + c.width / 2, y: c.top + c.height / 2 } : null;
+  }
+
+  /** A lantern's light sent back to the sled (a boost), or arcing to it and ringing round it (a ward). */
+  private sendBack(kind: MoteKind, cell: number): void {
+    const from = this.cellBox(Math.max(0, Math.min(2, cell)));
+    if (!from || !Number.isFinite(this.riderX)) return;
+    this.motes.fly(kind, from.x, from.y, this.riderX, this.riderY - 18);
+  }
+
   hide(): void {
     this.layer.hide();
+    this.motes.clear();
+    window.clearTimeout(this.crackTimer);
     this.flowState('off');
     window.clearTimeout(this.deltaTimer);
     figures.score.text = '';
@@ -736,6 +835,8 @@ export class Hud {
    * layout; if a big air ever lifts the rider up under it anyway, the meter and its tag step back.
    */
   setRider(x: number, y: number): void {
+    this.riderX = x;
+    this.riderY = y;
     const b = this.avBox;
     this.avDodge.set(this.dangerOn.on && y - 34 < b.y1 + 6 && x > b.x0 - 28 && x < b.x1 + 28);
   }
@@ -921,6 +1022,8 @@ export class Hud {
   measure(out: ScreenRect[], n: number): number {
     if (!this.layer.open) return n;
     this.readLayout();
+    // (Round 11: where the motes fly to, read in the same pass.)
+    this.readBoxes();
     if (this.canvasFigs) {
       this.placeFigure(this.clockEl, figures.clock);
       figures.on = true;
@@ -983,30 +1086,48 @@ export class Hud {
   }
 
   /**
-   * The lantern's cells fill on the page's beat (decision 205); lighting, a boost and a ward show at once. On run 2 it
-   * joins the HUD the moment it is first lit, with its card (the first-time card, notices.ts); run 1 keeps it off the
-   * screen though it still works ("Your lantern saved you").
+   * The lantern's cells fill on the page's beat (decision 205); lighting, a boost and a ward show at once. Round 11
+   * (teach1, T1): on run 1 it joins the HUD once its three lessons are done or the moment it is first lit (the game says
+   * the first lit cell's card, "Lantern lit / Gold lights fill it"); from run 2 it is there from the start. A cell that
+   * lights rings once; a boost sends the spent cell's light back to the sled; a ward cracks the cell it spent and arcs
+   * its light to the rider, ringing round it.
    */
   private lantern(l: HudModel['lantern'], beat: boolean): boolean {
     let moved = false;
+    this.lanCharge = l.charge;
     if (l.cells > 0 && !this.litThisRun) {
       this.litThisRun = true;
-      if (this.run === LANTERN_RUN) {
-        moved = this.lanOn.set(true) || moved;
-        if (!reduced()) play(this.lanternEl, [{ opacity: 0, transform: 'translateY(-8px) scale(0.92)' }, { opacity: 1, transform: 'none' }], { duration: 520, easing: EASE_OUT });
-        this.onFirst('lantern');
-      }
+      moved = this.lanternIn() || moved;
     }
-    if (!this.lanOn.on) return moved;
+    if (!this.lanOn.on) {
+      // (Off the HUD, its counts still follow, so nothing is drawn late when it comes in.)
+      this.lanWards = l.wards;
+      this.lanDashes = l.dashes;
+      return moved;
+    }
     const shown = Math.round(l.charge);
     if (beat && shown !== this.lanShown) {
+      const first = this.lanShown < 0;
       this.lanShown = shown;
+      let mask = 0;
       for (let i = 0; i < 3; i++) {
         const f = Math.max(0, Math.min(1, (l.charge - i * 100) / 100));
         this.lanFills[i].style.transform = `scaleY(${f.toFixed(3)})`;
         this.lanFills[i].parentElement!.classList.toggle('is-full', f >= 1);
+        if (f >= 1) mask |= 1 << i;
       }
+      // A cell that has just lit rings once over the cells (not the run's first drawing of a carried lantern).
+      const lit = mask & ~this.fullMask;
+      if (lit && !first && !reduced()) {
+        const i = lit & 4 ? 2 : lit & 2 ? 1 : 0;
+        this.lanRing.style.setProperty('--ring-i', String(i));
+        play(this.lanRing, [{ opacity: 0.95, transform: 'translateX(-50%) scale(0.6)' }, { opacity: 0, transform: 'translateX(-50%) scale(1.7)' }], { duration: 560, easing: EASE_OUT });
+      }
+      this.fullMask = mask;
     }
+    // A boost: the spent cell's light streaks back to the sled.
+    if (this.lanDashes >= 0 && l.dashes > this.lanDashes) this.sendBack('spend', l.cells);
+    this.lanDashes = l.dashes;
     this.lanReady.set(l.cells > 0);
     this.lanDash.set(l.dashing);
     if (l.cells !== this.lanLit) {
@@ -1014,7 +1135,16 @@ export class Hud {
       this.lanLit = l.cells;
       this.lanternEl.setAttribute('aria-label', this.boostTaught ? tr('hud.lantern.srBoost', { n: l.cells, key: keyOf('KeyE') }) : tr('hud.lantern.sr', { n: l.cells }));
     }
-    if (this.lanWards >= 0 && l.wards > this.lanWards) play(this.lanternEl, [{ filter: 'brightness(2.2)' }, { filter: 'brightness(1)' }], { duration: 420, easing: EASE_OUT });
+    if (this.lanWards >= 0 && l.wards > this.lanWards) {
+      play(this.lanternEl, [{ filter: 'brightness(2.2)' }, { filter: 'brightness(1)' }], { duration: 420, easing: EASE_OUT });
+      // (Round 11: the cell the ward spent cracks for a moment, and its light arcs to the rider and rings round it.)
+      const cell = this.lanFills[Math.max(0, Math.min(2, l.cells))].parentElement!;
+      for (const f of this.lanFills) f.parentElement!.classList.remove('is-crack');
+      cell.classList.add('is-crack');
+      window.clearTimeout(this.crackTimer);
+      this.crackTimer = window.setTimeout(() => cell.classList.remove('is-crack'), CRACK_MS);
+      this.sendBack('ward', l.cells);
+    }
     this.lanWards = l.wards;
     // Round 8: a held charm's one signal is on the lantern itself (charmsignals.ts), a class each; the HUD grows
     // nothing else for it.
@@ -1246,7 +1376,15 @@ export class Hud {
         this.comboEl.dataset.fuse = String(fb);
       }
       this.comboPace.set(c.pace === true || this.comboPace.on);
+      // Round 11 (teach1, T2): the combo's own lantern cell, once the lantern is on the HUD: the charge its moves sent.
+      if (this.comboLan.set(this.lanOn.on)) moved = true;
+      const ch = Math.max(0, Math.min(100, Math.round(c.charge ?? 0)));
+      if (beat && ch !== this.comboCharge) {
+        this.comboCharge = ch;
+        this.comboLanFill.style.transform = `scaleY(${(ch / 100).toFixed(2)})`;
+      }
     } else {
+      this.comboCharge = -1;
       this.lastMult = 0;
       this.comboLow.set(false);
       if (this.comboEl.dataset.fuse !== '0') this.comboEl.dataset.fuse = '0';

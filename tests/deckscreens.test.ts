@@ -19,6 +19,7 @@ import { BOOT } from '../src/ui/deck/boot';
 import { HUD } from '../src/ui/deck/hud';
 import { RESULTS } from '../src/ui/deck/results';
 import { DETAILS } from '../src/ui/deck/details';
+import { HOWTO } from '../src/ui/deck/howto';
 import { type Str, inventory } from '../scripts/playtest/r10-words';
 import { namesOf, sentences, slop, termsIn, words } from '../scripts/playtest/r10-plain';
 
@@ -29,7 +30,7 @@ import { namesOf, sentences, slop, termsIn, words } from '../scripts/playtest/r1
 
 // (Round 10, wave B: the closed data's names, a set piece's chips, the Trial, photo mode, the keys, the page's own words,
 // and the run's, the results' and Details' decks, which the other wave A lanes wrote and this lane added to.)
-const DECKS: Record<string, Deck> = { title: TITLE, rooms: ROOMS, books: BOOKS, twelve: TWELVE_DECK, garage: GARAGE, missions: MISSIONS_DECK, settings: SETTINGS, pause: PAUSE, night: NIGHT, reel: REEL, names: NAMES, pieces: PIECES, trial: TRIAL, photo: PHOTO, keys: KEYS, boot: BOOT, hud: HUD, results: RESULTS, details: DETAILS };
+const DECKS: Record<string, Deck> = { title: TITLE, rooms: ROOMS, books: BOOKS, twelve: TWELVE_DECK, garage: GARAGE, missions: MISSIONS_DECK, settings: SETTINGS, pause: PAUSE, night: NIGHT, reel: REEL, names: NAMES, pieces: PIECES, trial: TRIAL, photo: PHOTO, keys: KEYS, boot: BOOT, hud: HUD, results: RESULTS, details: DETAILS, howto: HOWTO };
 
 /** Every form of every entry, with its id. */
 const forms = (d: Deck): Array<{ id: string; text: string }> =>

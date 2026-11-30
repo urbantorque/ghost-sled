@@ -1,0 +1,182 @@
+import type { SimEvent } from '../sim/sim';
+import type { FirstKind, GameUI, HowToRow, HudTeach } from '../ui/contract';
+
+// Round 11 (teach1, T1 to T4: DECISIONS 435, notes/r11-teach0.md 7): the game layer's half of the teaching map, beside
+// the lesson coach (hints.ts). What a run has to teach and when it may, kept out of app.ts:
+//   - the lantern joins the HUD on run 1 once its three lessons are done (or its first cell lights), and from the start
+//     on every later run; the boost's key cap from the moment its tip has shown;
+//   - a thing met for the first time on the save gets its middle card once: the first lit cell ("Lantern lit / Gold
+//     lights fill it"), the first ward ("Your lantern saved you / It took the crash"), the first combo paid once run 1's
+//     lessons are done ("Combo +4,296 / Moves fill your lantern");
+//   - charge reaching the lantern sends a mote to it: each light taken, and a style move's share (the sim's own
+//     count of skill charge, so a mote is never shown for charge that did not land);
+//   - the combo's lantern cell: the skill charge its moves have sent since it began;
+//   - the tips' moments the coach reads: the next charm gate's distance, the lamplit line's and the gift's first moments
+//     (the mech1 lane's events, `{ type: 'mech', what: 'lamp' | 'lineOut' | 'lineLit' | 'gift' }`);
+//   - the rows of "How to ride" the save has been taught.
+// The save keeps what has been met in its lesson counts (save.hints, any key), so it needs no new field: 'card.lantern',
+// 'card.ward', 'card.combo'. A save past its first ten runs (round 10's, or a player who has ridden on) met them all.
+//
+// No DOM, render or audio imports: the UI is reached only through the contract.
+
+/** A save that has ridden this many runs has met everything the first ten runs teach. */
+export const SEASONED_RUNS = 10;
+/** The first combo's card waits for a combo worth keeping (hud.ts COMBO_STAKE): a small one is said on the line. */
+export const FIRST_COMBO_POINTS = 1500;
+
+/** The save's lesson counts, where the first-time cards are kept too. */
+export type Counts = Record<string, number>;
+
+/** The key a first-time card is kept under in save.hints. */
+export const cardKey = (what: FirstKind): string => `card.${what}`;
+
+/** Whether a save has met a first-time thing already: its card shown, or the save is past its first ten runs, or (the
+ *  lantern) round 10 showed its card on run 2. */
+export function firstMet(what: FirstKind, h: Counts, runs: number): boolean {
+  if ((h[cardKey(what)] ?? 0) > 0) return true;
+  if (runs > SEASONED_RUNS) return true;
+  return what === 'lantern' && runs >= 2 && (h.dash ?? 0) > 0;
+}
+
+/** Run 1's three lessons are learned (steer, crouch, jump). */
+export function firstLessonsDone(h: Counts): boolean {
+  return (h.steer ?? 0) > 0 && (h.crouch ?? 0) > 0 && (h.pop ?? 0) > 0;
+}
+
+/** What the HUD may show of the lantern this run (HudTeach): on run 1 once its lessons are done; the key cap once the
+ *  boost's tip has shown or a boost has been spent. */
+export function hudTeachOf(h: Counts, seen: Counts, runs: number): HudTeach {
+  return { lantern: runs >= 1 || firstLessonsDone(h), boost: (seen.dash ?? 0) > 0 || (h.dash ?? 0) > 0 || runs > SEASONED_RUNS };
+}
+
+/** The rows of "How to ride" a save has been taught, in the sheet's order: each once its lesson or tip has shown (or
+ *  been done), so nothing on it is new to the player. */
+export function taughtRows(h: Counts, seen: Counts, runs: number): HowToRow[] {
+  const met = (k: string): boolean => (h[k] ?? 0) > 0 || (seen[k] ?? 0) > 0 || runs > SEASONED_RUNS;
+  const out: HowToRow[] = [];
+  if (met('steer')) out.push('steer');
+  if (met('crouch')) out.push('crouch');
+  if (met('pop')) out.push('jump');
+  if (met('stomp') && runs >= 2) out.push('land');
+  if (firstMet('lantern', h, runs) || met('dash')) out.push('lantern');
+  if (met('dash')) out.push('boost');
+  if (firstMet('ward', h, runs)) out.push('saved');
+  if (firstMet('combo', h, runs)) out.push('combo');
+  if (met('charm')) out.push('charm');
+  if (met('draft')) out.push('wake');
+  if (met('drift')) out.push('drift');
+  if (met('spin')) out.push('spin');
+  if (met('flip')) out.push('flip');
+  if ((h.line ?? 0) > 0 || (seen.line ?? 0) > 0) out.push('line');
+  if ((h.gift ?? 0) > 0 || (seen.gift ?? 0) > 0) out.push('gift');
+  return out;
+}
+
+/** The few sim facts a frame of teaching reads (a structural slice of Sim, so tests can stand one in). */
+export interface TeachSim {
+  readonly s: { readonly z: number; readonly lantern: number };
+  readonly stats: { readonly litBySkill: number };
+  readonly combo: { readonly active: boolean };
+  readonly charmGates?: ReadonlyArray<{ readonly z: number; readonly lane: number; readonly offers: readonly number[] }>;
+}
+
+export class Teacher {
+  /** The run's number less one (the save's runs before it). */
+  private runs = 0;
+  private teach: HudTeach = { lantern: false, boost: false };
+  private sent = false;
+  /** The sim's skill charge as of the last frame, and as the running combo began. */
+  private skillWas = 0;
+  private comboFrom = -1;
+  /** Run seconds, and when this run met the save's first lamplit line and first gift (-1: not yet). */
+  private clock = 0;
+  private lineAt = -1;
+  private giftAt = -1;
+  /** A combo paid into this run's points (the results' points line). */
+  paid = false;
+
+  /** A run begins: the save's runs before it and its lesson counts. */
+  begin(runs: number, h: Counts, seen: Counts, sim: TeachSim, ui: GameUI): void {
+    this.runs = runs;
+    this.skillWas = sim.stats.litBySkill;
+    this.comboFrom = -1;
+    this.clock = 0;
+    this.lineAt = -1;
+    this.giftAt = -1;
+    this.paid = false;
+    this.sent = false;
+    this.teach = hudTeachOf(h, seen, runs);
+    this.send(ui);
+  }
+
+  private send(ui: GameUI): void {
+    this.sent = true;
+    ui.teach?.({ ...this.teach });
+  }
+
+  /** The lesson counts changed (a lesson learned, a tip shown): what the HUD has been taught may have too. */
+  sync(h: Counts, seen: Counts, ui: GameUI): void {
+    const t = hudTeachOf(h, seen, this.runs);
+    // (Once in, the lantern and the key cap stay for the run.)
+    t.lantern ||= this.teach.lantern;
+    t.boost ||= this.teach.boost;
+    if (this.sent && t.lantern === this.teach.lantern && t.boost === this.teach.boost) return;
+    this.teach = t;
+    this.send(ui);
+  }
+
+  /** A first-time card, once a save: true when it is shown (and kept as met). */
+  first(what: FirstKind, h: Counts, ui: GameUI, n?: number): boolean {
+    if (firstMet(what, h, this.runs)) return false;
+    if (what === 'combo' && (this.runs < 1 && !firstLessonsDone(h))) return false;
+    if (!(ui.first?.(what, n) ?? false)) return false;
+    h[cardKey(what)] = 1;
+    return true;
+  }
+
+  /** This frame's sim events and state: motes to the lantern, the combo's charge, the tips' moments. */
+  frame(dt: number, events: readonly SimEvent[], sim: TeachSim, h: Counts, ui: GameUI): void {
+    this.clock += dt;
+    for (const e of events) {
+      if (e.type === 'light' && e.gain > 0) ui.lanternGain?.('light', e.gain);
+      else if (e.type === 'comboBank' && e.points > 0) this.paid = true;
+      else if (e.type === 'mech') {
+        // (The mech1 lane's moments: a line's first lamp, a ghost's gift. Only the save's first of each is a tip's.)
+        if (e.what === 'lamp' && this.lineAt < 0 && (h.line ?? 0) < 1) this.lineAt = this.clock;
+        if (e.what === 'gift' && this.giftAt < 0 && (h.gift ?? 0) < 1) this.giftAt = this.clock;
+      }
+    }
+    const skill = sim.stats.litBySkill;
+    if (skill > this.skillWas + 0.5) {
+      ui.lanternGain?.('move', skill - this.skillWas);
+      this.skillWas = skill;
+    } else if (skill < this.skillWas) this.skillWas = skill;
+    if (sim.combo.active) {
+      if (this.comboFrom < 0) this.comboFrom = skill;
+    } else this.comboFrom = -1;
+  }
+
+  /** The lantern charge the running combo's moves have sent (0 with none running). */
+  comboCharge(sim: TeachSim): number {
+    return this.comboFrom < 0 ? 0 : Math.max(0, sim.stats.litBySkill - this.comboFrom);
+  }
+
+  /** Metres to the next charm gate not yet ridden that offers something (Infinity with none). */
+  gateIn(sim: TeachSim): number {
+    for (const g of sim.charmGates ?? []) {
+      if (g.lane >= 0 || !g.offers.some((o) => o >= 0)) continue;
+      const d = g.z - sim.s.z;
+      if (d >= -2) return d;
+    }
+    return Infinity;
+  }
+
+  /** Seconds since this run met the save's first lamplit line, and its first gift (Infinity: not met). */
+  get lineSince(): number {
+    return this.lineAt < 0 ? Infinity : this.clock - this.lineAt;
+  }
+
+  get giftSince(): number {
+    return this.giftAt < 0 ? Infinity : this.clock - this.giftAt;
+  }
+}

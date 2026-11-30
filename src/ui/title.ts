@@ -10,7 +10,7 @@ import { b9, ico9, medalDisc, ordinal9, sheetOpen } from './kit9';
 import { EASE_OUT, play, reduced } from './motion';
 import { pushRect } from './rects';
 import { curly, nb } from './words';
-import { ALL_NAMED, type Reach } from '../game/reached';
+import { ALL_NAMED, type Reach, xpNamed } from '../game/reached';
 import { prizeWords } from './deck/books';
 import { SLOT, around, tt } from './deck/title';
 import { hourBase, mountainLine, mountainName, mountainShort } from './deck/names';
@@ -715,7 +715,9 @@ export function titleAim(m: TitleModel, locked: MountainCard | null = null): { i
   if (bar && next) {
     const prize = prizeWords(next, r, true);
     const xp = fmt(bar.need);
-    const text = prize ? tt('title.aim.prize', { xp, prize }) : tt('title.aim.level', { xp, n: bar.page + 2 });
+    // (Round 11, teach1: XP is named from run 11, DECISIONS 435; before it the line says the level the prize comes on.)
+    const named = xpNamed(r.run);
+    const text = named ? (prize ? tt('title.aim.prize', { xp, prize }) : tt('title.aim.level', { xp, n: bar.page + 2 })) : prize ? tt('title.aim.prizeAt', { prize, n: bar.page + 2 }) : tt('title.aim.levelNext', { n: bar.page + 2 });
     return { icon: 'book', text: text.replace(/(\d) XP/, `$1${NBSP}XP`), tone: 'plain' };
   }
   return { icon: 'book', text: tt('title.aim.done'), tone: 'plain' };
