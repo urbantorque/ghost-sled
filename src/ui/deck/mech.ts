@@ -4,7 +4,7 @@ import { type Deck, deckOf } from './index';
 // go through the one card slot (the set pieces' card: its name, what to do in marigold, then the chip that counts, then
 // the result); a lit line and a gift each say themselves once on the callout line, with their points. Four words or
 // fewer a line, a figure with its word, the voice of ART.md 10. The terms: "lamplit line" joins the word list (435); a
-// gift is said by what it is, not named as a system. "Lantern" is the meter, a boost is the act (never dash, never ward).
+// gift is said by what it is (light from a ghost), not named as a system, and never as "gift" (the currency's word). "Lantern" is the meter, a boost is the act (never dash, never ward).
 // The first-time tips (teach1's tip system reads them, keyed on the sim's 'mech' events): `tip.*`. The "How to ride"
 // sheet's rows: `sheet.*`.
 
@@ -31,10 +31,11 @@ export const MECH = {
   // ---------------------------------------------------------------- the callout line, with points
   /** A line lit ("Lamplit line +600"). */
   'style.lamplit': 'Lamplit line',
-  /** A ghost's gift: who gave it ("Gift from Mila +150"). Your own best ghost is "your best". */
-  'style.gift': 'Ghost gift',
-  'gift.from': 'Gift from {name}',
-  'gift.fromBest': 'Gift from your best',
+  /** A ghost's gift: who gave it, as light ("Light from Mila +150"; your own best ghost is "your best"). Never "gift" on
+   *  screen: gifts are what the game pays out, and a ghost's gift is light for the lantern, not those. */
+  'style.gift': 'Ghost light',
+  'gift.from': 'Light from {name}',
+  'gift.fromBest': 'Light from your best',
 
   // ---------------------------------------------------------------- the first-time tips (teach1's slots)
   /** The first line in sight, run 6 or after, if the card has gone and the first lamp is still ahead. */

@@ -1,0 +1,130 @@
+# Round 11, the mech1 lane: the lamplit line and the ghosts' gift, built (milestone 3, N1 to N4)
+
+Working notes, written as the lane goes. The brief is `notes/r11-briefs/mech1.md`; the rules `notes/r11-lanes.md`; the
+calls DECISIONS 435; the design `notes/r11-mech0.md` sections 1, 3, 6 and 7.
+
+Status: in progress. The sim is opened and both rules ride in the game; the look, sound and words are in; the lab and
+the critic are next.
+
+## 1. The sim, opened once (N1)
+
+- **The record says which rules a run rode.** `src/sim/replay.ts`: bit 28 of the u32 after the name is the new rules
+  (the ghosts' gift in the steal's place), bit 29 that the run's lamplit lines stood too (run 6 on). The record's format
+  byte is 4 when bit 28 is set, 3 otherwise. `SIM_VERSION` stays 10. A 3 with bit 28 set, a 4 without it, or a 4 with
+  bits 30 or 31 is refused (no game wrote one). `readHeader` reads 2, 3 and 4, so a friend's link from either build
+  still names its rider. `simConfigOf` carries the bits to `SimConfig.mech = { lines }`.
+- **Round 10's records ride exactly.** With `mech` absent the sim runs round 10's statements: every new statement in
+  `sim.ts` sits behind `this.mx !== null`, and the hash mixes the new state only then. Proof:
+  - `tests/five.test.ts` green (19 of 19) after each sim edit.
+  - `tests/r11open.test.ts`: two bundled records a mountain, each carrying a stolen wisp (the steal is what the gift
+    replaces), replay to the hash they ended on before the sim was touched (captured by `scripts/r11/old-records.ts` on
+    b42ecab); and a round 10 record encodes again to the very bytes it came in.
+- **What changed in `sim.ts`** (all behind `mx`): the gift in `stealWisp` (the same `LogEvent.Steal` token; with the
+  new rules it pays `giftUnits` raw and `giftPoints` as style kind `gift`); the line's step at the end of `step()` (after
+  everything the tick did, so it reads the tick's own events); the blow of a bump kept for the line (`collide`, one
+  line); the hash. mech0's moths, the cloak, the gust and the combo's payoff are gone, with their hooks in
+  `groundStep`, `capSpeed`, `wipeout`, `bumpCombo` and the ward.
+- **The lines are laid from the course alone** (`src/sim/mech.ts lampLines`), once a stage where there is room, from a
+  stream of their own; cached per course. A run drops a line its own legend rides over (a runner or a ribbon; a legend
+  in the sky leaves the snow to it). So a Daily hangs the same lines for every player.
+  - **The five, every Daily and every Cup:** through the tightest gap, as mech0 laid them (the window and offset whose
+    path passes most hard things 0.5 to 2 m off with nothing nearer), now threading two, else one, else along the bank's
+    edge. Pinecrest, Ember and Sakura 3 gap lines each; Frostfang 2 gap and 1 edge; Lanternfall 2 (its first stage has
+    no room clear of its set pieces).
+  - **The Old Run: the top of the glaze.** Through the deepest free bend whose outside wall carries the glaze, five
+    lamps across its held middle at 0.86 of the way up the wall, just under the lip: where only a sled carrying its speed
+    settles, a hand's width from a scrape. One line (stage 3's lead S-bend): the Bend Bells and the Labyrinth take the
+    other two stages' bends whole.
+  - **Gullhaven: off a gully's lip.** Two lamps on the bold line along the shelf, then three rising over the mouth along
+    the flight of a sled that pops off the lip into the sea wind (the lab's pilots pass 1.5, 3.8 and 5.7 m over the rim's
+    line there at 24 to 41 m/s, within 0.6 m of each other; a sled that only rolls off drops under the first). Three
+    lines, one a stage, never the Great Geo (its set piece).
+  - **Gablefall: a ridge between chimneys.** Five lamps along a row's ridge, each on a house's roof clear of its ends,
+    on the row the last corner drift before it climbs to (a rider coming up from the street lands on the line's row),
+    threading the most chimneys. Two lines (the Market's and the Water Stairs' roofs); the Roof Run fills Church Hill.
+- **Taking a line** (`Sim.mechStep`): a lamp is taken within 1.4 m along and across and within its own reach up and down
+  (1.2 m on the snow; more on the Old Run's steep wall, the wall's own rise over a metre either side; 1.6 m over a
+  Gullhaven mouth), riding clean (no boost, no ward's spirit, not down). The fifth lights a whole lantern (100 units,
+  raw) and 600 points. Once the first is taken, the line goes dark on a hard knock: a bump whose blow square to the
+  thing is 5 m/s or more (a brush is not), a scrape, a ward, a fall or a crash, or a boost; or a lamp passed. Each
+  `lineOut` says why (`fall`, `ward`, `bump`, `scrape`, `boost`, `miss`); a line passed by with no lamp taken is said
+  too, with n 0, for teach1's "first line missed" tip.
+- **The gift** (`rivals.ts`): `RivalWatch` with `gifts` on decides a gift where it decided a steal, wider and more often:
+  a rival passed within 1.5 m (the steal's 0.6), both riding and you clean, once a rival and 8 a run (the steal's 2). It
+  pays 15 units (a sixth of a lantern) and 150 points. `canGive(i)` says whether a rival may still give.
+- **Events** (teach1's tips key on them; names kept as the brief asks): `{ type: 'mech', what: 'lamp' | 'lineOut' |
+  'lineLit' | 'gift', n, gain, line?, why? }`.
+- **Laying is cheap now.** mech0's search took 72 to 84 ms a course. Each stage's path samples are read once (a metre
+  apart, every offset) and every window reads those: 2 to 8 ms a course once its chunks are made (`scripts/r11/
+  mech-laytime.ts`), and the chunks (3 to 7 ms) a run makes anyway as it goes. The Old Run and Gullhaven lay in 0.1 ms.
+- **The bot and the pools stay round 10's** (435). The bot never rides the new rules: its pools, a Daily's field and a
+  Trial's field are format 3 records with steals, so the five's bot fingerprint and every pinned pool test hold.
+- **Tests:** `tests/r11open.test.ts` (the opening: old records' hashes, re-encoding, the format and its bits, refusals);
+  `tests/r11mech.test.ts` (every mountain stands lines, the newer three from their own ground, the five through a gap on
+  12 of 15 stages or more; a Daily's lines are the course's whatever the roll; laying leaves the course's digest; a
+  legend over a line drops it; the mid pilot lights lines on Pinecrest, Ember, the Old Run and Gullhaven, five lamps in
+  order then a lantern; a boost after the second lamp puts the line out named; a run with lines and gifts recorded,
+  encoded and replayed ends on its own hash; the gift's watch, 1.5 m once a ghost, never to a rider not clean, 8 a run;
+  the steal's token pays a gift on a run with the rules).
+
+## 2. In the game (N2, N4)
+
+- **Turned on** (`app.ts runExtra`): every run rides the new rules, the gift from run 1, the lines from run 6
+  (`LINES_RUN` in mech.ts), in every mode: a Trial keeps them through its own config, a Long Night leg carries them, a
+  demo replays its record's own. Dev: `?lamps` stands the lines on any run, `?r10rules` rides round 10's.
+- **The line's card and callouts** go through the existing slots (`beatsui.ts` routes the director's new `lamplit`
+  beat to `notices`): the card as the line comes into sight, about four seconds out (140 m at the least): "Lamplit
+  line", "Clean, no boost"; it becomes the chip that counts ("Lamp 3 of 5"); then the result: "All five, lantern lit"
+  in the set pieces' won style, or the break named ("Bumped: line dark", "Scraped: ...", "Crashed: ...", "Fell: ...",
+  "Boosted: ...", "Missed a lamp"). A lit line says itself once on the callout line with its points ("Lamplit line
+  +600"). A line passed by says nothing more.
+- **The gift says who gave it, as light:** "Light from Mila +150" ("Light from your best" for your own ghost). Not
+  "Gift from": gifts are the game's currency, paid for passes, and a ghost's gift is light for the lantern.
+- **Every word** is in `src/ui/deck/mech.ts`, with the tips' words for teach1's slots (`tip.line` "Ride all five
+  lamps", `tip.lineMissed` "Thread the lamps clean", `tip.gift` "Pass ghosts close") and the "How to ride" sheet's rows.
+  `names.ts styleWords` reads the mech deck for the two new style kinds (`gift`, `lamplit`). The lamplit line joins the
+  word list (`scripts/playtest/r10-plain.ts TERMS`).
+
+## 3. The look and the sound (N2)
+
+- **The lamps** (`src/render/lamplit.ts`): five small paper lamps of the lantern kit's own kind (a ribbed drum, a slate
+  cap and foot, a tassel), floating where the sim lays them. Dim violet paper with an ember's warmth still to take; the
+  next breathing marigold; lit marigold with a halo; grey and sunk a hand's width when the line goes dark; all five
+  flaring and streaming their light to the rider when it lights. Each keeps at least 13 px of the frame's height.
+- **The ghost's light** brightens as the rider closes on a ghost that can still give, inside its reach across
+  (`render/ghosts.ts giftReach`: full from 3 m behind it to level and within 1.5 m across, easing to nothing at 16 m
+  behind and 2.5 m wider). Its glass and its halo burn brighter; no new draw.
+- **The sounds** (`src/audio/sfx.ts`, beside the set pieces' cues): a low bell as the card shows; a step up a five-note
+  scale for each lamp with a breath of paper; the fifth resolving into a chord over the lantern's own lit sting; a soft
+  hiss and a cut-short low bell for a line gone dark; for a gift, two soft notes of the ghosts' rounder bell from the
+  ghost's side.
+
+## 4. Shared files: every hunk I made
+
+- `src/sim/sim.ts`: the import; the `mech` event's shape; `SimConfig.mech` and `mechTune`; `Sim.mx` built in the
+  constructor; the line's step at the end of `step()`; `stealWisp`'s gift branch; the gift and the line's methods (in
+  place of mech0's block); the bump's blow kept in `collide`; the hash. mech0's hooks removed.
+- `src/game/director.ts`: the mech deck import; two fields (`lineCalled`, `giftFrom`) and their resets in `beginRun`; the
+  gift's ghost read from the frame's rival events; the gift's label in the style case; a `mech` case in the sim events'
+  switch; `lineStep` and its call beside `marqueeStep`; the gift rival event as a `steal` beat with `gift`.
+- `src/game/beats.ts`: the mech types' import; `steal` gains `gift?`; the `lamplit` beat; `lamplit` in NAMED.
+- `src/game/app.ts`: the `LINES_RUN` import; `runExtra` sets `mech` (and the two dev switches); the demo's record keeps
+  its own `mech`; a Trial keeps `mech` through its config; `rivalProbe` asks for gifts on a run with the rules.
+- `src/game/run.ts`: `RunExtra` gains `mech`; a `gift` rival event queues the steal's token.
+- `src/game/ghosts.ts`: `rivalProbe(finishZ, gifts)`.
+- `src/render/world.ts`: the import; the `lamplit` field; `ghosts.giftsOn` set each frame; the lamps made, tiered,
+  updated and given the frame's beats beside the Lantern Row's update.
+- `src/render/ghosts.ts` (the ghosts' render): the gift constants' import; `giftK` on an item and its reset; `giftsOn`
+  and `gifted`; the gift's `steal` beats noted; `giftReach`; the glass's and the halo's glow multiplied by it.
+- `src/ui/beatsui.ts`: the mech deck import; the `lamplit` case and its method.
+- `src/ui/deck/names.ts`: the mech deck import; `styleWords` reads it for `gift` and `lamplit`.
+- `src/audio/sfx.ts`: two cases beside the set pieces' (`lamplit`, `steal` with `gift`) and their two methods.
+- `src/sim/scoring.ts`: the style kinds `gift` and `lamplit`.
+- `scripts/playtest/r10-plain.ts`: the lamplit line in `TERMS`.
+
+## 5. Still to do
+
+- The lab against the bars on all eight with the final numbers.
+- Stills at 1280x720 and 800x450, the console read; the draw count on Low.
+- A fresh critic on captures with and without.
+- ART.md text, the full suite in the heavy slot.
