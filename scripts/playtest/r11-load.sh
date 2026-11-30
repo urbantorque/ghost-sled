@@ -12,8 +12,8 @@ SLOTS="C:/Users/roger/OneDrive/Desktop/Ghost Sled/shots/r8/slots"
 mkdir -p "$OUT"
 d="$SLOTS/slot1"
 while :; do
-  if [ -f "$d/owner" ] && [ "$(cut -d' ' -f1 "$d/owner")" = "$LANE" ]; then break; fi
   if mkdir "$d" 2>/dev/null; then echo "$LANE $(date +%s)" > "$d/owner"; break; fi
+  if [ -f "$d/owner" ] && read -r o _ < "$d/owner" && [ "$o" = "$LANE" ]; then break; fi
   sleep 0.5
 done
 # (And no other lane's Playwright browser open, slot or not.)

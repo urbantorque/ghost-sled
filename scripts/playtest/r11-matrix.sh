@@ -17,9 +17,11 @@ mkdir -p "$OUT"
 S="r11-perf0-mx"
 take() {
   local d="$SLOTS/slot1"
+  # (The atomic mkdir first, and the owner line read only when it fails: each tool is a process on Windows, so a check
+  # first cost this lane every race for the slot on 1 December, 01:30 to 01:55.)
   while :; do
-    if [ -f "$d/owner" ] && [ "$(cut -d' ' -f1 "$d/owner")" = "$LANE" ]; then break; fi
     if mkdir "$d" 2>/dev/null; then echo "$LANE $(date +%s)" > "$d/owner"; break; fi
+    if [ -f "$d/owner" ] && read -r o _ < "$d/owner" && [ "$o" = "$LANE" ]; then break; fi
     sleep 0.5
   done
   # (And no other lane's Playwright browser open, slot or not: on 30 November one opened over this lane's slot.)
