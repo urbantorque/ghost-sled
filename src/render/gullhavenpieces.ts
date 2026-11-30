@@ -1,4 +1,4 @@
-import { AdditiveBlending, BufferGeometry, Color, CylinderGeometry, DoubleSide, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, Object3D, PlaneGeometry, Quaternion, ShaderMaterial, SphereGeometry, Vector3 } from 'three';
+import { AdditiveBlending, NormalBlending, BufferGeometry, Color, CylinderGeometry, DoubleSide, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, Object3D, PlaneGeometry, Quaternion, ShaderMaterial, SphereGeometry, Vector3 } from 'three';
 import type { Snap } from '../game/run';
 import type { Beat } from '../game/beats';
 import type { Course } from '../sim/course';
@@ -42,6 +42,10 @@ const Y = new Vector3(0, 1, 0);
 /** Round 11, the course0 lane's sketch (dev only, `?debug&c11=beam`): the lighthouse's beam seen by day, its shaft plain
  *  onto the next mark; a mark ridden flashes the lantern; won, the lantern flashes three times down the beam. */
 const BEAM_DAY = sketch('beam');
+/** (The beam sketch: by day an added pool of warm white on sunlit snow is white on white, so the beam's pools are laid
+ *  in the lantern's marigold over the snow, and the shaft is drawn wider and stronger over the dark sea.) */
+const POOL_DAY = new Color('#FFC24A');
+const FLARE_DAY = new Color('#FFD34D');
 
 const tm = new Matrix4();
 const tq = new Quaternion();
@@ -52,6 +56,7 @@ const tc = new Color();
 /** A flat pool of light on the snow: a radial falloff, added to what is under it (instanced, each its own colour). */
 function poolMaterial(): ShaderMaterial {
   return new ShaderMaterial({
+    defines: BEAM_DAY ? { DAY: 1 } : {},
     vertexShader: /* glsl */ `
       varying vec2 vUv;
       varying vec3 vCol;
@@ -70,11 +75,17 @@ function poolMaterial(): ShaderMaterial {
       void main() {
         float d = length(vUv - 0.5) * 2.0;
         float a = 1.0 - smoothstep(0.3, 1.0, d);
+        #ifdef DAY
+        // (The beam sketch: laid over the snow, its strength the alpha, so a dim pool is faint, never dark.)
+        float k = max(vCol.r, max(vCol.g, vCol.b));
+        gl_FragColor = vec4(vCol / max(k, 0.001), a * a * min(0.85, k * 0.7));
+        #else
         gl_FragColor = vec4(vCol, a * a);
+        #endif
       }`,
     transparent: true,
     depthWrite: false,
-    blending: AdditiveBlending,
+    blending: BEAM_DAY ? NormalBlending : AdditiveBlending,
     polygonOffset: true,
     polygonOffsetFactor: -4,
   });
@@ -350,10 +361,10 @@ export class GullhavenPieces {
         if (m.gate && m.st === 0 && active) m.x = gateX(m.gate, ticks);
         const age = time - m.at;
         let k = 0;
-        let col = POOL;
+        let col = BEAM_DAY && m.gate ? POOL_DAY : POOL;
         if (m.st === 1) {
           k = age < 0.25 ? 1.6 : Math.max(0.15, 1.4 * (1 - (age - 0.25) / 0.9));
-          col = FLARE;
+          col = BEAM_DAY && m.gate ? FLARE_DAY : FLARE;
         } else if (m.st === -1) k = Math.max(0, 0.5 * (1 - age / 0.5));
         else if (over) k = 0;
         else k = i === next ? 0.7 + 0.5 * breathe : 0.3;
@@ -388,8 +399,8 @@ export class GullhavenPieces {
         tq.setFromUnitVectors(Y, dir.normalize());
         this.shaft.position.copy(from);
         this.shaft.quaternion.copy(tq);
-        this.shaft.scale.set(shaftW * 1.1, len, shaftW * 1.1);
-        this.shaftMat.uniforms.uK.value = Math.min(1, shaftK) * (BEAM_DAY ? 0.55 + 0.25 * Math.min(1, lamps) : 0.14 + 0.36 * Math.min(1, lamps));
+        this.shaft.scale.set(shaftW * (BEAM_DAY ? 2.4 : 1.1), len, shaftW * (BEAM_DAY ? 2.4 : 1.1));
+        this.shaftMat.uniforms.uK.value = Math.min(1, shaftK) * (BEAM_DAY ? 1.3 : 0.14 + 0.36 * Math.min(1, lamps));
       }
     }
     // (The beam sketch: the lantern's flashes, a burst of light at the lamp room each 0.45 s owed, and the shaft with it.)

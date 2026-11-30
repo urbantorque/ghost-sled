@@ -9,6 +9,7 @@
 //   keys/*.json                   which is which (never shown to a critic: outside sort/)
 import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 
 const [raw, out] = process.argv.slice(2);
 const seedAt = process.argv.indexOf('--seed');
@@ -25,7 +26,7 @@ const shuffle = (a) => {
   }
   return b;
 };
-const SHEET = new URL('./r11-course0-sheet.mjs', import.meta.url).pathname.replace(/^\/([A-Z]:)/, '$1');
+const SHEET = fileURLToPath(new URL('./r11-course0-sheet.mjs', import.meta.url));
 const sheet = (file, cols, w, h, items) => execFileSync('node', [SHEET, file, String(cols), String(w), String(h), ...items], { stdio: ['ignore', 'ignore', 'inherit'] });
 for (const d of ['sheets', 'sort/verbs', 'sort/stages', 'sort/same', 'keys']) mkdirSync(out + d, { recursive: true });
 
