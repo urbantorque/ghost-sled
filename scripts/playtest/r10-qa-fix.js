@@ -179,7 +179,7 @@ async (page) => {
       const read = (e) => {
         if (!e) return null;
         const cs = getComputedStyle(e);
-        return { name: e.textContent.replace(/\s+/g, ' ').trim().slice(0, 24), boxShadow: cs.boxShadow.slice(0, 160), outline: `${cs.outlineStyle} ${cs.outlineWidth} ${cs.outlineOffset}` };
+        return { name: e.textContent.replace(/\s+/g, ' ').trim().slice(0, 24), boxShadow: cs.boxShadow.slice(0, 160), outline: `${cs.outlineStyle} ${cs.outlineWidth} ${cs.outlineOffset}`, ring: getComputedStyle(e, '::after').boxShadow.slice(0, 200) };
       };
       return { vw: innerWidth, vh: innerHeight, many: !!document.querySelector('.gs9-strip.is-many'), selPad: read(sel), otherBefore: read(other) };
     });
@@ -194,7 +194,7 @@ async (page) => {
       const e = document.activeElement;
       if (!e || !e.classList.contains('gs9-chip')) return null;
       const cs = getComputedStyle(e);
-      return { name: e.textContent.replace(/\s+/g, ' ').trim().slice(0, 24), focusVisible: e.matches(':focus-visible'), boxShadow: cs.boxShadow.slice(0, 160), outline: `${cs.outlineStyle} ${cs.outlineWidth} ${cs.outlineOffset}` };
+      return { name: e.textContent.replace(/\s+/g, ' ').trim().slice(0, 24), focusVisible: e.matches(':focus-visible'), boxShadow: cs.boxShadow.slice(0, 160), outline: `${cs.outlineStyle} ${cs.outlineWidth} ${cs.outlineOffset}`, ring: getComputedStyle(e, '::after').boxShadow.slice(0, 200) };
     });
     await shoot('chipfocus-key');
   }
