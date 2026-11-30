@@ -643,6 +643,10 @@ The whole table is in `shots/r11/perf0/late/mem-40.md`. Picked rows:
   climb on the GPU's own time and close that run too.
 - **Round 10's sitting** (3c's table): Ultra's slow frames lie in the first 15 s as High's (70 to 210 of them), then
   hold on seven of eight; the Old Run's Ultra kept judder past 15 s. Ultra's 56 to 60 is High's first-run gap, larger.
+- **This lane's figures** (1e): with 20 s on the title Ultra rides 58.5 to 59.1 fps (3 to 8 frames over 33 ms in 40 s),
+  its GPU frame 16 ms, the same as High's at this size; what it costs over High is under 1 ms of GPU here. Ultra holds
+  60 on this laptop once its first seconds are past, and the fixes for High's gap (2, 3 and 6) are Ultra's too. Its
+  run's first frame is the longest of any tier (183 to 367 ms).
 
 ### 1d. The phone config (390x844, DPR 2, touch: the game picks Medium at DPR 1.5), `shots/r11/perf0/m4/` (light traces on, the machine at 33 to 52%)
 
@@ -733,3 +737,19 @@ click's own). Each is a few hundred milliseconds at 4x; together they are the 1.
 The lever round 10 left is the one with the gain: **draw the first title with Low's snow variant** (it compiles 2.5
 times quicker, DECISIONS 424) **and swap in the full snow when its compile ends**, behind the picture rather than the
 veil, so a cold first visit rides in about 4 to 5 s; it needs a blind pair for the first seconds' look.
+
+### 1e. Forced tiers, the heaviest places (`shots/r11/perf0/heavyB/`, 02:57 to 03:06, both slots held, the machine at 30 to 53%; 20 s on the title before Ride, so the first-run gap of 3f is mostly out of these)
+
+| tier | scenario | fps | p95 | over 33 / 50 / 100 | longest | GPU ms p50 / p95 | the run's first frame |
+|---|---|---|---|---|---|---|---|
+| Ultra | Pinecrest | 59.0 | 16.8 | 3 / 0 / 0 | 50 | 16.1 / 19.0 | 183 |
+| Ultra | the Old Run | 59.1 | 16.8 | 3 / 0 / 0 | 34 | 16.1 / 19.2 | **367** |
+| Ultra | a blizzard on Pinecrest | 58.5 | 16.8 | 8 / 1 / 0 | 67 | 16.0 / 19.2 | 200 |
+| High | Gullhaven | 60.0 | 16.8 | 0 / 0 / 0 | 18 | 15.8 / 17.8 | 100 |
+| Medium | Gullhaven | 59.9 | 16.8 | 0 / 0 / 0 | 33 | 15.4 / 18.0 | 67 |
+| Low | Gullhaven | 60.0 | 16.8 | 0 / 0 / 0 | 17 | **4.4** / 6.2 | 67 |
+
+Per pass, Pinecrest once the run has settled (`ultra-pass-m0`, `high-pass-m0`): Ultra's frame 15.0 to 16.2 ms of GPU
+and High's 14.9 to 16.2, the scene pass 9.9 to 11.1 on both; Ultra's AO, its 22-tap depth of field and its screen
+mirror add under 1 ms here (the mirror draws only by water). **On this laptop at DPR 1 Ultra costs the GPU about what
+High does**, and both what Medium does (15.4 on Gullhaven); Low is a third of it (4.4).
