@@ -130,3 +130,61 @@ last per-look code, and the charm gates are a run-only render piece that already
 - **Cost.** A first visit fetches its mountain's light and the moods (two small chunks, in parallel) after the main
   chunk has run and before the World is built: one more round trip before the first frame. Served from the same host as
   the main chunk, it is one request on a connection already open. The first frame is measured below.
+
+## The bars, interleaved against round-10 at my cut
+
+Release builds served by one `vite preview --outDir dist/sit --port 4926`: `pre` (round-10 at 9686d07, before load2),
+`cut` (7b833ed), `cut1` (the cut with one chunk), `load3` (this branch), `load31` (this branch with one chunk). Each job a
+fresh browser, warmed on each origin first, builds interleaved (the order turns each round), each round a first visit
+(the HTTP cache and the save cleared). On mains (BatteryStatus 2) throughout; the CPU's load beside each job is in
+`machine.log`. The laptop was shared with the deck3 lane's reader rounds and the main lane: **indicative only**; the
+main lane's quiet sitting decides.
+
+### The first frame, and load2's question first (`boot/boot.json`, 13:16 to 13:18, six rounds)
+
+`r10-load3-boot.js` reads, from navigation: the first script in (every file the HTML names), the mountain's light asked
+for and in, the first frame (`gs-first-frame`), and the main thread's long tasks before it, summed ("busy": the page's
+own work, which a shared machine stretches less than the wall clock). Medians of six:
+
+| build | 1x first script in | 1x first frame | 1x busy | 4x first frame | 4x busy |
+|---|---:|---:|---:|---:|---:|
+| pre (before load2) | 119 | 469 | 274 | 1,272 | 1,057 |
+| cut | 118 | 471 | 277 | 1,270 | 1,062 |
+| cut1 (one chunk) | 123 | 471 | 273 | 1,333 | 1,100 |
+| **load3** | **77** | **390** | **216** | **1,186** | **990** |
+| load31 (one chunk) | 98 | 409 | 203 | 1,253 | 1,007 |
+
+- **Load2's question is settled for this sitting: no.** Before and after load2 the first frame is the same at 1x (469
+  and 471 ms) and at 4x (1,272 and 1,270); every round of the six is within the spread of the other build's. The 150 ms
+  load2 saw at 4x was the machine. So I kept its chunks as they are.
+- **One chunk does not help.** The same tree with every first-script module in one file is no sooner (cut1 against cut,
+  load31 against load3): the files come in later (one 2.4 MB file against 15 or 19 in parallel) and the work is the
+  same. It saves 5.7 KiB of glue; the default chunking is kept, and the main lane has the rule if it ever needs the
+  bytes (below).
+- **load3's first frame is 81 ms sooner at 1x and 84 at 4x** (17% and 7%), and the main thread does 61 to 72 ms less
+  before it: 121 KiB less script to compile and run, and the run's pieces no longer built in the World's constructor.
+- **The light's round trip** is in that: asked at 101 to 116 ms at 1x, in 5 or 6 ms later (151 to 237 ms at 4x, in 3 to 6
+  ms later), on this machine's own server. On a CDN it is one round trip on a connection already open, before the World
+  is built.
+- The first sitting of the day (`bars/ff.json`, 13:07, 100% CPU from other lanes) is in the folder: its spread (512 to
+  1,751 ms for one build at 1x) says nothing either way.
+
+### A switch's veil, and the run's first 10 s (`switch/switch.json`, `smooth/*.json`, 13:20 to 13:25)
+
+These were taken on `load3` as it stood then (the pieces asked for two frames after the World); the change since
+touches only the boot.
+
+- **A switch's veil stands no longer.** `r10-load3-switch.js`: a mid-50 save on Pinecrest, the title held 3 s (the
+  idle chunks, every light among them, in), then the chip for each of four mountains, the veil timed from the click to
+  its going; two rounds each, interleaved. Medians: Gablefall 1,311 ms on the cut and 1,299 on load3, Ember 1,307 and
+  1,318, the Old Run 1,301 and 1,273, Lanternfall 1,314 and 1,331 (the cut's first Gablefall, its snow's first compile,
+  7,494). The longest frame under the veil: 51 to 133 ms on both, at most one over 100 ms in a switch on either. Every
+  switch reached its mountain; no console line.
+- **The run's first 10 s have no more frames over 100 ms.** `r10-smooth.js` ride mode, 10 s from a first visit's Ride
+  (the pilot riding, the tier the game picks: Medium on this laptop), three rides each, interleaved: one frame over 100
+  ms in every ride on both builds, the run's first (117 to 133 ms, the cut; 117, load3). Over 50 ms: 1, 1 and 2 on the
+  cut, 2, 3 and 3 on load3: load3's second run frame read 67 ms in all three, the cut's 33 to 50. That frame's own work
+  is small on both (a buffer upload, a query); what lands in it on load3 is a compile poll of three's (a 26 to 31 ms
+  setTimeout) that on the cut lands a frame sooner, in the click's own frame. Its source is a compile still running
+  when Ride is pressed 2 s after the title: on that build the run's pieces came in two frames after the World and cost
+  the veil a pass of its own. The boot now asks for them beside the light; checked again below.

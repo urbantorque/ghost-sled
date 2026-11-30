@@ -58,6 +58,9 @@ export const HELD_DECLS: Readonly<Record<string, readonly string[]>> = {
   'src/game/trial.ts': ['NAMES', 'HOURS', 'MOOD_WORDS', 'EVENT_WORDS', 'RULE_WORDS', 'trialFor'],
   'src/game/graveyards.ts': ['GRAVE_NAMES', 'GRAVE_MORE'],
   'src/render/palette.ts': ['ALT_HOURS'],
+  // (Round 10, the load3 lane: each mountain's other hour moved with its light into light/<biome>light.ts, its rows in
+  // the file's one declaration, LIGHT; the words are the same and still shown through hourWords.)
+  ...Object.fromEntries(['alpine', 'blossom', 'glacier', 'volcanic', 'lantern', 'oldrun', 'gullhaven', 'gablefall'].map((b) => [`src/render/light/${b}light.ts`, ['LIGHT']])),
 };
 
 export interface HeldRead {
