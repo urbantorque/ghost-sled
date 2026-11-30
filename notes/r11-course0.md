@@ -11,7 +11,13 @@ Where the output is:
     `-b`, `-c` for a stage's start, middle and end), and a log per run.
   - `sheets/` the contact sheets (one a verb, one a mountain's stages).
   - `stages.txt` and `stages.json` the stage table; `pool.json` the pool riders' set pieces; `plan.json` the shots.
-  - `sort/` what the critics saw, and their answers.
+  - `sort/` what the critics saw (`verbs/`, `verbs2/`, `stages/`, `same/`, `sketches/`), and their answers
+    (`answers-*.json`); `keys/` which is which (never opened by a critic).
+  - `sketch/` the sketches' before and after frames and logs (High and Low).
+  - The plans: `plan.json` (the catalogue), `plan-pre.json` (the frames 0.67 s before each peak), `plan-sketch*.json`
+    and `plan-look-pairs.json` (the sketches). The pre-peak runs wrote their logs over the catalogue's logs of the same
+    runs in `raw/`; the catalogue's frames are untouched, and their logs were checked (the won mask and the count
+    against the replay, every shot) before that.
 - Scripts (in this worktree, nothing in the game imports them):
   - `scripts/playtest/r11-course0-stages.ts` the stages measured one by one (the lab's measures, cut at the stage
     lines), and each stage against the one before it.
@@ -20,9 +26,22 @@ Where the output is:
   - `scripts/playtest/r11-course0-pick.mjs` the fewest plain-sky pool riders that between them win and lose every set
     piece, and the shots each run takes.
   - `scripts/playtest/r11-course0-sp.js` and `.sh` the capture: a pool rider replayed as the player (`?demo=N`) on a
-    virtual clock, fast-forwarded and then stepped tick by tick into each shot, the HUD's DOM hidden.
+    virtual clock, fast-forwarded and then stepped tick by tick into each shot, the HUD's DOM hidden;
+    `r11-course0-pairs.sh` a plan whose runs carry their own query and folder, in one take of the slot.
+  - `scripts/playtest/r11-course0-sheet.mjs` a grid of frames with ffmpeg (no browser), `r11-course0-sort.mjs` the
+    contact sheets and the critics' blind sets.
 
-Nothing a player sees has changed. Milestone 0 changes no game file in this lane (see the last section).
+Nothing a player sees has changed: the game files touched here are dev-only (the `?demo` fix and the `?debug&c11`
+sketches, section 8).
+
+**In short.** Today the set pieces are named by verb 62.5% of the time from their four beats, 75% with a frame before
+the peak (bar 90%); one of the three verbs played twice is told apart. The stages are placed on their mountain 24 of
+24, but "same stage or not" is 80% (bar 90%), and the lab finds two back-to-back shape repeats (Gullhaven 1 to 2,
+Frostfang 1 to 2). The alike: one win, one loss and one miss sound for all 21 verbs and ten silent pieces; no set piece
+shows a win or a loss in its own objects; the lantern on a wire hung for three verbs; the clifftop three, the Old
+Run's three and Gablefall's roofs; the five's one finish stadium; a stage's place changing mid-stage, not at its line.
+The plan (section 5) leads with sound, wins and losses in the world, and the clusters (the beam by day, picked blind),
+then the stage lines and the new mountains' stages. Keep the five's course shapes (section 6).
 
 ## 1. How a set piece is staged today (read from the code)
 
@@ -276,9 +295,36 @@ Each mountain's start and end of each stage, six frames lettered and shuffled; g
   Caldera's lava lake, the Thousand Torii's bars of light, the Ice Cavern, the beacon, the lighthouse at the Cape, the
   squall, the Great Geo's column, the hotel and the Labyrinth's dial, the church and the market's awnings.
 
-**Today's scores against section 2's bars:** set pieces by verb 62.5% (bar 90%), the same verb on two mountains told
-apart 0 of 3; stages by mountain 100% (bar met); same stage or not 80% pairwise, 50% of stages (bar 90%); the lab: two
-mountains repeat a shape back to back (Gullhaven 1 to 2, Frostfang 1 to 2).
+### 4b. The set pieces again, with a frame before the peak
+
+The sketches (section 7) showed the peak was shot at the moment a gate or bell passes overhead, while 0.67 s earlier
+the props are in the frame. So the verb sort was run again by a second fresh critic, each set piece as a 3x2 (tell,
+0.67 s before the peak, the peak / won, lost), shuffled under new names (`sort/verbs2/`, `keys/verbs2.json`,
+`sort/answers-verbs2.json`). Same verbs list, same questions.
+
+- **Verbs named right: 18 of 24 (75%)**, 14 of them with medium-low confidence or better.
+- **Read wrong:** Ash Market (gates, read as steps), the Ice Cavern (gates, read as surge), Old Town (steps, read as
+  gates), Petal Steps (steps, read as shatter), Temple Town (shatter, read as gates), the Caldera Leap (surge, read as
+  collapse). Now read right that the first sort missed: the Crevasse Fields and Cinder Gate (both races, the gondola
+  and the skip in the frame), the Serac Gate (by its span, low), the Blossom Leap (the rider upside down over the jump).
+- **The same verb on two mountains told apart: 1 of 3** (the races; gates and steps not found).
+- **The cause it names, in one line:** "the same yellow lantern model strung across the run ... nothing tells you
+  whether to thread the gap or pop up and ring". Gates, steps' arches and shatter's bells all hang lanterns on a wire
+  across the run (and the climax strings hang them again on every mountain): the three verbs share one prop.
+- **Most alike:** the Washing Lines and the Roof Run ("a player sees 'ride the roofs' in both"); the Sea Stacks and the
+  Lighthouse ("identical approach ... only the lighthouse separates them"); Petal Steps and Temple Town with Old Town
+  close behind (the lantern strings).
+- **Do not read:** the Labyrinth ("just an ice channel with bunting"), the Ice Cavern ("a dark gorge or tunnel"), the
+  Serac Gate ("an intact bridge ... nothing falling or chasing"), the Sea Stacks ("no sea stacks visible"), Cinder Gate
+  (the skip "a box at the frame edge"), Petal Steps; weak: the First Flame, the Great Geo, the Lighthouse.
+
+**Today's scores against section 2's bars:**
+- **Set pieces by verb: 62.5%** at the four beats (tell, peak, won, lost), **75%** with a frame before the peak added.
+  Bar 90%. The same verb on two mountains told apart: 0 of 3, then 1 of 3.
+- **Stages by mountain: 100%** (bar met).
+- **Same stage or not: 80% pairwise, 50% of stages** (a fresh critic; bar 90%).
+- **The lab:** two mountains repeat a shape back to back (Gullhaven 1 to 2, Frostfang 1 to 2), and the Dailies
+  inherit Frostfang's in 6 of 56 stage pairs.
 
 ## 5. The plan
 
@@ -338,7 +384,14 @@ The details, item by item:
   - *Gablefall's roofs* (the Roof Run and the Washing Lines ride the same ridges): the washing lines and sheets
     larger and lower in the frame, flapping when rung; Market Day's awnings out over the street where a rider meets
     them (the critic never saw one used).
-  - *Ash Market and the Ice Cavern* (S3) and *Old Town and Petal Steps* (S4): as below.
+  - *The lantern on a wire, three verbs* (the second sort's main cause): gates, steps' arches and shatter's bells all
+    hang the same paper lanterns across the run. Give each verb its own hanging thing: gates keep the paper lanterns
+    and their gap; steps lose the wire across the run (each landing marked on the ground, the arches' posts as
+    banners at the sides); shatter's bells grow and stand alone on their wires, no lanterns beside them; and the last
+    stage's climax strings take each mountain's own hanging (`climaxworld.ts` :120) so the yellow lantern string stops
+    being everywhere. Where: `verbworld.ts` gates (:408), steps (:852), shatter (:493), statics (:200).
+  - *Ash Market and the Ice Cavern* (S3) and *Old Town and Petal Steps* (S4): as below, read through the line above;
+    the brazier sketch showed dark baskets read as nothing, so Ash Market's own must be a light.
 
 - **S1. A sound of its own for every verb.** Today every verb shares one win, one loss and one miss; ten pieces are
   silent while they play; no machine is heard.
@@ -566,7 +619,8 @@ non-empty) and +28 to +466 triangles. Raw logs in `sketch/low-before/` and `sket
 - **Shared files touched:** `src/game/app.ts` (the demo fix, three hunks as above). Not on the shared list but read by
   other lanes: `src/render/world.ts` (the look sketch). No change to `save.ts`, `contract.ts`, `ui.ts` or
   `vite.config.ts`.
-- **Tests:** `npx tsc --noEmit -p .` clean at every commit. The full suite is run before the last commit (section 9).
+- **Tests:** `npx tsc --noEmit -p .` clean at every commit. The full suite (`npx vitest run --maxWorkers=3`, heavy
+  slot) after the last change under `src/`: 132 files, 2,347 tests, all passed (`shots/r11/course0/vitest.log`).
 
 ### What the main lane must decide (with my recommendation)
 
@@ -578,9 +632,11 @@ non-empty) and +28 to +466 triangles. Raw logs in `sketch/low-before/` and `sket
    change nothing yet: render first, and open Gullhaven's stage 2 shape only if C3's re-sort still cannot tell the
    Cape from the Geos. No Daily deal change (C5) unless N1 opens the sim for another reason.
 3. **How C3 re-sorts:** the same sets, the same questions, the same seeds (the shots are deterministic: the same pool
-   riders at the same ticks), so the before and after are like for like. **Recommend** adding one more beat to each
-   set piece's sheet in the re-sort (a frame 0.7 s before the peak), since the peak tick puts a gate or a bell
-   overhead, and keeping the 90% bar on the sheet as a whole.
+   riders at the same ticks), so the before and after are like for like. **Recommend** the 3x2 sheet of section 4b
+   (with the frame 0.67 s before the peak) as the bar's measure, today 75%, since the peak tick puts a gate or a bell
+   overhead; and a fresh critic for "same stage or not" who has not seen the strips (the first one recognised them).
+   To re-shoot: `r11-course0-pool.ts`, `r11-course0-pick.mjs`, `r11-course0-sp.sh` (and `r11-course0-pairs.sh` with
+   `plan-pre.json` for the pre-peak frames), then `r11-course0-sort.mjs`.
 4. **What "repeats a shape back to back" means** for section 2's lab bar: **recommend** the reading in section 2 (the
    same parts, a shared run of three kinds, or 85% of the informative measures alike).
 5. **The set pieces the field never wins or never loses** (no pool rider wins the Lighthouse, 0 of 53; none loses the
@@ -590,3 +646,18 @@ non-empty) and +28 to +466 triangles. Raw logs in `sketch/low-before/` and `sket
 6. **Low's budget for this work:** P5 allows 0.5 ms a frame at Low for milestone 4's refinements. The sketches'
    counts on Low (section 7) are 0 draws for the look, the pace light and the beam, and +1 for the brazier (its basket
    pool): **recommend** holding milestone 4 to 0 new draws per set piece on Low, pooled forms and particles only.
+
+### Text the main lane may take for DECISIONS
+
+> **C0, the set pieces and stages catalogued and sorted blind** (`r11-course0`, `notes/r11-course0.md`; frames and
+> raw output in `shots/r11/course0/`). Every set piece shot won and lost by pool riders replayed as the player, every
+> stage at its start, middle and end, High, 1280x720, on a virtual clock. Fresh critics, blind: the set pieces named by
+> verb 62.5% at four beats and 75% with a frame before the peak (bar 90%), one of three twice-played verbs told apart;
+> the stages placed on their mountain 24 of 24; same stage or not 80% (bar 90%). The lab, stage by stage: Gullhaven's
+> Cape and Geos and Frostfang's two ravine acts repeat a shape back to back, and the Dailies inherit the second. The
+> code: one win, one loss and one miss sound for every verb, ten pieces silent; no win or loss in a set piece's own
+> objects; three verbs hang one lantern on a wire. The plan, ranked by gain against cost, all render or audio side, 0
+> new draws a set piece on Low: a sound of its own, a win and a loss in the world, the alike clusters (the beam by day
+> picked blind), the stage lines, the new mountains' stages, tells, the five's finishes, then the lens. The five's
+> course shapes kept; Gullhaven's stage 2 opened only if C3's re-sort still fails after its dressing. A dev-only fix:
+> `?demo` replays its record's own tokens, so captures show the run the record holds.
