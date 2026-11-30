@@ -5,9 +5,11 @@
 import { courseFor, CHUNK_LEN } from '../../../src/sim/course';
 import { MOUNTAINS } from '../../../src/sim/mountains';
 import { Mood } from '../../../src/sim/chaos';
-import { getPalette } from '../../../src/render/palette';
+import { getPalette, loadLights } from '../../../src/render/palette';
 import { Midground } from '../../../src/render/midground';
 import { Props } from '../../../src/render/props';
+// (Round 10, the load3 lane: each mountain's light is a chunk of its own; loaded first.)
+await loadLights();
 (globalThis as any).requestIdleCallback = undefined;
 const least = (n: number, f: () => void): number => {
   let b = Infinity;

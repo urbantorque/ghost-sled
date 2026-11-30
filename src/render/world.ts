@@ -26,7 +26,7 @@ import { Midground } from './midground';
 import { LIP_FROM, Overlooks } from './overlook';
 import type { LookSet } from './compose';
 import { beginLocalLights } from './lights';
-import { Palette, getPalette, journeyDusk, journeyPalette, journeyStamp, overRoof } from './palette';
+import { Palette, getPalette, journeyDusk, journeyPalette, journeyStamp, lightReady, loadLight, overRoof } from './palette';
 import { Particles, Weather, lensPx } from './particles';
 import { BRUSH_REACH_BOUGH, brushPoint } from './brush';
 import { PostFX } from './post';
@@ -44,7 +44,7 @@ import { Moments } from './moments';
 import { Rails } from './rails';
 import { Rider, type RiderPose } from './rider';
 import { grabDanger } from './trickpose';
-import { CharmGates } from './charmgates';
+import type { CharmGates } from './charmgates';
 import { FAMILY_HEX } from './charmglyphs';
 import { setLetteringMirror } from './lettering';
 import { CHARM, PATH_STEP, charmFamily } from '../sim/charms';
@@ -308,6 +308,8 @@ export class World {
   private piecesAsk: Promise<boolean> | null = null;
   /** What the fireworks were last told of Lanternfall's light (journey), for pieces built after it. */
   private fwNoRed = false;
+  /** Round 10, the load3 lane: a switch waiting on its mountain's light (setCourse). */
+  private lightFor: number | null = null;
   /** The set pieces' own world: race machines, lantern gates, a falling span (round 6). */
   private readonly marquee: MarqueeWorld;
   /** Lanternfall's own world: the cloud sea, the valley of lanterns, its lamps and set pieces (round 7, the
@@ -342,8 +344,9 @@ export class World {
   /** The rails and the marks of the leaps and forks (rails.ts): one draw, on every tier. */
   readonly rails: Rails;
   /** Round 8: the charm gates' arches and a showdown's marker (charmgates.ts): one draw, on every tier, built on
-   *  idle time after the first frame. */
-  readonly charmGates = new CharmGates();
+   *  idle time after the first frame. (Round 10, the load3 lane: run-only, so one of the run's pieces, runpieces.ts;
+   *  null until they are in, mountPieces.) */
+  charmGates: CharmGates | null = null;
   readonly sky: Sky;
   readonly rider = new Rider();
   readonly particles: Particles;
@@ -602,9 +605,6 @@ export class World {
       gablefallClearings(this.course, z0, z1, out);
     };
     this.trailForms.setLow(quality.detail === 'low');
-    this.charmGates.setCourse(this.course);
-    this.charmGates.setLow(quality.detail === 'low');
-    this.charmGates.host = { renderer: this.renderer, scene: this.scene, camera: this.cam.camera };
     this.scene.add(
       this.spiritAt,
       this.marquee.root,
@@ -669,6 +669,10 @@ export class World {
     this.resize();
     window.addEventListener('resize', () => this.resize());
     void this.warm();
+    // (Round 10, the load3 lane: the run's pieces are asked for once the first frame is up, two frames from now, so the
+    // compile behind the title's veil, which runs for longer, waits for them and compiles them with the place: the title
+    // is never drawn without them, and a run never compiles them. The app's idle queue asks for the same, loadRunWorlds.)
+    requestAnimationFrame(() => requestAnimationFrame(() => void this.loadPieces()));
   }
 
   /**
@@ -1048,7 +1052,7 @@ export class World {
     this.lanternPx = px;
     this.lantern?.setViewport(px);
     // (The charm gates hold their medallions to a size the eye sees: CSS pixels, whatever the tier renders at.)
-    this.charmGates.setViewport(h);
+    this.charmGates?.setViewport(h);
     this.weather.setScale(px);
     this.post.setSize(Math.max(1, Math.floor(w * pr)), Math.max(1, Math.floor(h * pr)));
     for (const cb of this.onResize) cb(w, h);
@@ -1108,7 +1112,7 @@ export class World {
     this.gullhaven?.setDetail(q.detail);
     this.gablefall?.setDetail(q.detail);
     this.row.setDetail(q.detail);
-    this.charmGates.setLow(q.detail === 'low');
+    this.charmGates?.setLow(q.detail === 'low');
     this.life.setQuality(q.detail, q.forestDensity);
     this.speedPosts.setTier(q.detail);
     this.spiritFlow.setTier(q.detail);
@@ -1130,6 +1134,21 @@ export class World {
   setCourse(seed: number): void {
     const c = courseFor(seed);
     if (c === this.course) return;
+    // (Round 10, the load3 lane: a mountain's light is a chunk of its own, palette.ts loadLight. The app asks for it
+    // before a switch; one that comes first is made once it is in, behind a compile's veil, the old place held till then.)
+    if (!lightReady(c.biome)) {
+      this.lightFor = seed;
+      this.loading(
+        loadLight(c.biome).then(() => {
+          if (this.lightFor !== seed) return;
+          this.lightFor = null;
+          this.setCourse(seed);
+        }),
+      );
+      void this.warm();
+      return;
+    }
+    this.lightFor = null;
     this.course = c;
     // Another mountain's graveyards never stand on this one (the next run sets its own).
     if (this.graves.length) this.setGraveyards([]);
@@ -1143,7 +1162,7 @@ export class World {
     this.rails.setCourse(c, this.palette);
     this.props.setCourse(c, this.palette);
     this.spirit?.setCourse(c);
-    this.charmGates.setCourse(c);
+    this.charmGates?.setCourse(c);
     this.marquee.setCourse(c);
     // The eruption rises from the cone where the massif stands it (only Ember's erupts; 0 would be "the
     // massif's own default bearing", which the eruption cannot know, so it keeps its own then).
@@ -1200,7 +1219,7 @@ export class World {
     this.renderer.domElement.style.transform = on ? 'scaleX(-1)' : '';
     this.ghosts.batch.setFlip(on);
     this.ghosts.mirrored = on;
-    this.charmGates.setMirrored(on);
+    this.charmGates?.setMirrored(on);
     // (The boards are baked into their pieces: those made the other way are made again, as a new mood remakes them.)
     if (setLetteringMirror(on)) this.setPieces.setCourse(this.course, this.palette, this.mood);
   }
@@ -1546,6 +1565,13 @@ export class World {
     this.spiritAt.add(sp.root);
     this.landingAt.add(this.landing.root);
     this.chaosAt.add(this.chaos.root);
+    // (The charm gates build their own mesh on idle time and add it to the scene once compiled, charmgates.ts join.)
+    const cg = (this.charmGates = new m.CharmGates());
+    cg.setCourse(this.course);
+    cg.setLow(q.detail === 'low');
+    cg.setViewport(this.height);
+    cg.setMirrored(this.isMirrored);
+    cg.host = { renderer: this.renderer, scene: this.scene, camera: this.cam.camera };
   }
 
   /** Round 10, the load3 lane: what came into the scene after its compile behind the veil, compiled out of sight
@@ -1571,9 +1597,10 @@ export class World {
 
   sledPortrait(id: number, seated: boolean, look?: import('./portrait').PortraitLook): Promise<string | null> {
     // (Round 10: after the world's own compile behind the title, which the portraits' would otherwise queue into.)
+    // (Round 10, the load3 lane: the portraits are lit as Pinecrest is, its light a chunk of its own.)
     return this.whenWarm()
-      .then(() => import('./portrait'))
-      .then((m) => m.sledPortrait(this.renderer, id, seated, look));
+      .then(() => Promise.all([import('./portrait'), loadLight('alpine')]))
+      .then(([m]) => m.sledPortrait(this.renderer, id, seated, look));
   }
 
   private applyWeather(): void {
@@ -1629,7 +1656,7 @@ export class World {
     this.oldrun?.reset();
     this.gullhaven?.reset();
     this.gablefall?.reset();
-    this.charmGates.reset();
+    this.charmGates?.reset();
     this.sdLook = null;
     this.dashK = 0;
     this.ghosts.resetRun();
@@ -1735,7 +1762,7 @@ export class World {
     this.spirit?.update(dt, v.mode, s, v.sim, v.ghostPoses, this.quality.detail === 'low');
     // Round 8: the charm gates and a showdown's marker; Lamplit Path's sparks for the rider who holds it.
     const runSim = v.mode === 'run' ? v.sim : null;
-    this.charmGates.update(dt, runSim ? runSim.charmGates : null, s.z, feel.reduced || reduced());
+    this.charmGates?.update(dt, runSim ? runSim.charmGates : null, s.z, feel.reduced || reduced());
     this.props.pathFrom = runSim ? pathFromOf(runSim) : -1;
     // Round 7, the momentsworld lane: the set pieces' stages take the tier, reduced motion and the effects.
     this.marquee.stage(this.quality.detail === 'low' ? 0 : this.quality.detail === 'medium' ? 1 : this.quality.detail === 'high' ? 2 : 3, feel.reduced || reduced(), this.spirit?.fireworks ?? null, this.spirit?.breaks ?? null);
@@ -2544,7 +2571,8 @@ export class World {
     if (!g || b.lane < 0) return;
     const col = FAMILY_C[charmFamily(b.id)];
     const low = this.quality.detail === 'low';
-    const top = this.charmGates.crown(g, b.lane, this.fxA);
+    // (A run waits for the run's pieces, loadRunWorlds.)
+    const top = this.charmGates!.crown(g, b.lane, this.fxA);
     this.particles.ring(top, col, low ? 12 : 26, 3.4, null, 4, 1.6, 0.55, 0.22);
     this.particles.sparkle(this.fxB.set(v.snap.x, v.snap.y + 0.9, -v.snap.z), col, low ? 8 : 16, 2.2, 0.5, 0.2, this.riderCarrier(v.snap), 0.6);
   }
@@ -2555,11 +2583,11 @@ export class World {
     const rival = GHOST_C[b.ghost.kind] ?? GHOST_C.pool;
     if (b.phase === 'start') {
       this.sdLook = { id: b.ghost.id, t: 0 };
-      this.charmGates.showdown(b.markerZ, rival);
+      this.charmGates?.showdown(b.markerZ, rival);
       return;
     }
     const won = b.phase === 'won';
-    this.charmGates.showdownEnd(won ? LIGHT_C : rival, won);
+    this.charmGates?.showdownEnd(won ? LIGHT_C : rival, won);
     const z = b.markerZ;
     const x = this.course.safeX(z);
     const at = this.fxA.set(x, this.course.ground(x, z) + 8, -z);

@@ -5,11 +5,13 @@
 import { courseFor } from '../../src/sim/course';
 import { MOUNTAINS } from '../../src/sim/mountains';
 import { Mood } from '../../src/sim/chaos';
-import { getPalette, journeyPalette, type Palette } from '../../src/render/palette';
+import { getPalette, journeyPalette, loadLights, type Palette } from '../../src/render/palette';
 import { Midground } from '../../src/render/midground';
 import { Props } from '../../src/render/props';
 import { visualGround } from '../../src/render/ground';
 import { FarShadow, type FarWorld } from '../../src/render/farshadow';
+// (Round 10, the load3 lane: each mountain's light is a chunk of its own; loaded first.)
+await loadLights();
 (globalThis as any).requestIdleCallback = undefined;
 const least = (n: number, f: () => void): number => { let b = Infinity; for (let i = 0; i < n; i++) { const t = performance.now(); f(); b = Math.min(b, performance.now() - t); } return b; };
 for (const mi of (process.argv[2] ?? '0,1,2,3,4').split(',').map(Number)) {

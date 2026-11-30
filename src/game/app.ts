@@ -69,7 +69,7 @@ import { SYNERGY_KEYS } from './album';
 import { type LostTo, type PrimaryButton, primaryButton } from './goals';
 import { LANTERNS, litByTown, lightLantern } from './lanterns';
 import { setLanternRow } from '../render/lanternrow';
-import { ALT_HOURS, type Hour, hourOf, hourSwatches, setHour } from '../render/palette';
+import { type Hour, LIGHT_IDS, hasAltHour, hourOf, hourSwatches, lightReady, loadLight, loadLights, setHour } from '../render/palette';
 import { type SpineOutcome, type SpineRun, type SpineSettlement, settleSpine } from './rank';
 import { albumModel, almanacModel, lanternRow, resultsSpine, titleSpine } from './spineview';
 import { flameNow } from './flame';
@@ -181,10 +181,11 @@ interface Challenge {
 export class App {
   private platform: Platform;
   private save: SaveStore;
-  private world: World;
-  private ui: UI;
+  // (Round 10, the load3 lane: built in build(), at once or once the mountain's light is in.)
+  private world!: World;
+  private ui!: UI;
   private audio = new AudioEngine();
-  private input: InputController;
+  private input!: InputController;
   /** The pad's rumble: only while the pad is the last input used, the setting is on and motion is not reduced. */
   private readonly rumble = new Rumble({ pad: () => this.input.activePad(), on: () => this.input.mode === 'gamepad' && this.save.data.settings.rumble && !reduced() });
   private ghosts = new GhostManager();
@@ -429,7 +430,22 @@ export class App {
     // (Round 10, the load lane: the title's own mountain's records are asked for now, so they arrive while the world is
     // built and the reel has them by the first frame; pools.ts.)
     void loadPool(this.mountain.id);
-    this.world = new World(root, this.mountain.seed, qualityFor(this.tiers.tier));
+    // (Round 10, the load3 lane: the World is built from its mountain's light, a chunk of its own (palette.ts loadLight),
+    // so the light is asked for now and the rest of the boot is build(): at once when the light is in, else in start()
+    // once it is. main.ts keeps the boot screen up until then.)
+    this.lightAsk = loadLight(biomeForSeed(this.mountain.seed));
+    if (lightReady(biomeForSeed(this.mountain.seed))) this.build();
+  }
+
+  /** Round 10, the load3 lane: the mountain's light asked for by the boot, and the boot's second half done. */
+  private lightAsk: Promise<boolean>;
+  private builtDone: () => void = () => {};
+  /** Resolves once the World and the UI are built (main.ts takes the boot screen down then). */
+  readonly built = new Promise<void>((res) => (this.builtDone = res));
+
+  /** The boot's second half (the constructor's until round 10): the World, the UI and their wiring. */
+  private build(): void {
+    this.world = new World(this.root, this.mountain.seed, qualityFor(this.tiers.tier));
     if (DEV_ON) this.world.devPipe(DEV);
     this.applyLook();
     this.audio.setQuality(detailOf(this.tiers.tier));
@@ -453,7 +469,7 @@ export class App {
       return this.world.sledPortrait(id, seated, seated ? { hat: hatById(shelfState(d, 'hat').on).id, scarf: scarfById(shelfState(d, 'scarf').on) } : undefined);
     });
     this.input = new InputController(this.world.renderer.domElement);
-    this.ui = new UI(root, {
+    this.ui = new UI(this.root, {
       onRide: () => this.ride(),
       onRunAgain: () => this.runAgain(),
       onRevive: () => this.revive(),
@@ -469,7 +485,8 @@ export class App {
       onSpirit: () => this.input.spiritTap(),
       onSelectMountain: (id) => this.selectMountain(id),
       // (Round 10: the travel veil holds while the new mountain compiles behind it, world.warm.)
-      whenWorldReady: () => this.world.whenWarm(),
+      // (Round 10, the load3 lane: and for the new mountain's light first, showMountain.)
+      whenWorldReady: () => this.lightWait.then(() => this.world.whenWarm()),
       // (Round 10, the smooth2 lane: the compile behind the veil and how far through it is, for the title's wait.)
       worldWarm: () => ({ warming: this.world.warming, share: this.world.warmProgress() }),
       onDaily: () => this.selectMountain('daily'),
@@ -511,9 +528,19 @@ export class App {
     this.wireInput();
     this.wirePlatformEvents();
     this.applyAudioSettings();
+    this.builtDone();
   }
 
   async start(): Promise<void> {
+    // (Round 10, the load3 lane: a mountain whose light is not in yet is built once it is, build.)
+    if (!this.world) {
+      const b = biomeForSeed(this.mountain.seed);
+      for (let i = 0; !(await this.lightAsk) && i < 20; i++) {
+        await new Promise((res) => setTimeout(res, 500));
+        this.lightAsk = loadLight(b);
+      }
+      this.build();
+    }
     this.ui.setLoading(0.2);
     // First frame immediately: the title scene renders while the SDK loads.
     requestAnimationFrame((t) => this.frame(t));
@@ -530,6 +557,8 @@ export class App {
     // moment, later.ts: what a Ride needs, then the sound engine (so a tap only resumes it), the other mountains' records.)
     later(() => this.loadDirector());
     later(() => this.loadRunWorlds());
+    // (Round 10, the load3 lane: every mountain's light, so a switch finds its own in, palette.ts loadLights.)
+    later(() => loadLights());
     // (Round 10, the load2 lane: the sheets, then the run's UI and the results, ui.ts loadMenus and loadRun.)
     later(() => this.ui.loadMenus());
     later(() => this.ui.loadRun());
@@ -932,6 +961,18 @@ export class App {
   /** The title's scene and sound, rebuilt on the selected mountain. */
   private showMountain(): void {
     if (this.phase !== 'title') return;
+    // (Round 10, the load3 lane: a mountain's light is a chunk of its own, palette.ts loadLight, all of them asked for
+    // once the title is up. A switch that comes before its light waits for it, under the travel veil, whenWorldReady.)
+    const m = this.mountain;
+    if (!lightReady(biomeForSeed(m.seed))) {
+      this.lightWait = loadLight(biomeForSeed(m.seed)).then((ok) => {
+        if (this.phase !== 'title' || this.mountain !== m) return;
+        if (!ok) return void window.setTimeout(() => this.showMountain(), 500);
+        this.showMountain();
+        this.refreshTitle();
+      });
+      return;
+    }
     this.applyHour();
     this.world.setCourse(this.mountain.seed);
     // (The trials lane: the Trial picked is shown in its sky, so the title shows what its name says.)
@@ -939,6 +980,9 @@ export class App {
     this.audio.setMood(Mood.None, biomeForSeed(this.mountain.seed), this.mountain.id);
     this.setAttractField();
   }
+
+  /** Round 10, the load3 lane: a switch waiting on its mountain's light (showMountain); the travel veil waits on it. */
+  private lightWait: Promise<unknown> = Promise.resolve();
 
   // ------------------------------------------------------------------ title
 
@@ -1339,7 +1383,8 @@ export class App {
     this.garageOpening = true;
     const asked = performance.now();
     try {
-      const mod = await import('../render/garagescene');
+      // (Round 10, the load3 lane: the garage is lit as Pinecrest is, its light a chunk of its own.)
+      const [mod] = await Promise.all([import('../render/garagescene'), loadLight('alpine')]);
       const importMs = performance.now() - asked;
       setHour('alt');
       const d = this.save.data;
@@ -1750,10 +1795,12 @@ export class App {
     // of it as it settles, so this is a wait of a moment at most, and only for a click in the first second or two.)
     const need = this.night || this.trialPick ? POOL_IDS : [this.mountain.id];
     // (Round 10, the load2 lane: and for the run's UI and the sheets, ui.ts loadRun.)
-    if (need.some((id) => !poolReady(id)) || !this.dir || !this.runWorlds || !this.ui.runReady) {
+    // (Round 10, the load3 lane: and for the mountain's light, or every light for a run that may ride another.)
+    const lights = this.night || this.trialPick ? LIGHT_IDS : [biomeForSeed(this.mountain.seed)];
+    if (need.some((id) => !poolReady(id)) || !this.dir || !this.runWorlds || !this.ui.runReady || lights.some((b) => !lightReady(b))) {
       this.audio.unlock();
       const m = this.mountain;
-      void Promise.all([...need.map(loadPool), this.loadDirector(), this.loadRunWorlds(), this.ui.loadRun()]).then((ok) => ok.every(Boolean) && this.mountain === m && this.ride());
+      void Promise.all([...need.map(loadPool), this.loadDirector(), this.loadRunWorlds(), this.ui.loadRun(), loadLights(lights)]).then((ok) => ok.every(Boolean) && this.mountain === m && this.ride());
       return;
     }
     // (Round 10, the smooth lane: Ride waits for a compile behind the veil, world.warm, so the run's first frames never
@@ -1851,7 +1898,7 @@ export class App {
    *  line puts it. Null for the Daily, the Cup and a mountain with no other hour. */
   private hourHere(): { name: string; phrase: string } | null {
     if (!MOUNTAINS.some((m) => m === this.mountain)) return null;
-    const alt = ALT_HOURS[courseFor(this.mountain.seed).biome];
+    const alt = hasAltHour(courseFor(this.mountain.seed).biome);
     // (Round 10: its words are the names deck's, by the mountain: the palette's own name stays the render's.)
     return alt && (hourOpen(this.save.data, this.mountain.id) || (DEV_ON && DEV.get('hour') === 'alt')) ? hourWords(this.mountain.id) : null;
   }
@@ -1862,7 +1909,7 @@ export class App {
   private hourPicked(): boolean {
     // (A Trial rides the hour its week names, open or not: a look only.)
     const tr = this.trialHere();
-    if (tr) return tr.hour && ALT_HOURS[courseFor(trialMountain(tr).seed).biome] !== undefined;
+    if (tr) return tr.hour && hasAltHour(courseFor(trialMountain(tr).seed).biome);
     if (this.night || !this.hourHere()) return false;
     return this.hourDev || (this.save.data.hours ?? []).includes(this.mountain.id);
   }
@@ -1895,7 +1942,9 @@ export class App {
   /** The title's hour pick for the selected mountain, with each hour's sky for its swatch. */
   private hourModel(): TitleModel['hour'] {
     const alt = this.hourHere();
-    if (!alt) return null;
+    // (Round 10, the load3 lane: the swatches are the mountain's light, so a switch waiting on it shows the pick once it
+    // is in, showMountain.)
+    if (!alt || !lightReady(courseFor(this.mountain.seed).biome)) return null;
     const sw = hourSwatches(courseFor(this.mountain.seed).biome);
     return { name: alt.name, phrase: alt.phrase, on: this.hourPicked(), day: sw.day, alt: sw.alt };
   }
