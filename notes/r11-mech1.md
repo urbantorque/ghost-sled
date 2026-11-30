@@ -50,8 +50,9 @@ the critic are next.
   `lineOut` says why (`fall`, `ward`, `bump`, `scrape`, `boost`, `miss`); a line passed by with no lamp taken is said
   too, with n 0, for teach1's "first line missed" tip.
 - **The gift** (`rivals.ts`): `RivalWatch` with `gifts` on decides a gift where it decided a steal, wider and more often:
-  a rival passed within 1.5 m (the steal's 0.6), both riding and you clean, once a rival and 8 a run (the steal's 2). It
-  pays 15 units (a sixth of a lantern) and 150 points. `canGive(i)` says whether a rival may still give.
+  a rival passed within 1.5 m (the steal's 0.6), both riding and you clean, once a rival and 8 a run (the steal's 2),
+  never in a run's first 3 s (the first stills showed the start's bunched field giving one or two at once, for nothing
+  done). It pays 15 units (a sixth of a lantern) and 150 points. `canGive(i)` says whether a rival may still give.
 - **Events** (teach1's tips key on them; names kept as the brief asks): `{ type: 'mech', what: 'lamp' | 'lineOut' |
   'lineLit' | 'gift', n, gain, line?, why? }`.
 - **Laying is cheap now.** mech0's search took 72 to 84 ms a course. Each stage's path samples are read once (a metre
@@ -78,8 +79,15 @@ the critic are next.
   in the set pieces' won style, or the break named ("Bumped: line dark", "Scraped: ...", "Crashed: ...", "Fell: ...",
   "Boosted: ...", "Missed a lamp"). A lit line says itself once on the callout line with its points ("Lamplit line
   +600"). A line passed by says nothing more.
-- **The gift says who gave it, as light:** "Light from Mila +150" ("Light from your best" for your own ghost). Not
-  "Gift from": gifts are the game's currency, paid for passes, and a ghost's gift is light for the lantern.
+- **The gift says who gave it, as light:** "Light from Mila" ("Light from your best" for your own ghost), on the
+  callout line as the pass's own line, in place: a gift always comes with its pass, a few ticks before the pass's race
+  word, and a plain style line stays out under a race word, so the first build never showed it (the stills). The beat
+  router holds the gift up to 0.6 s for its pass and then says it in the pass's place; a muted or uncalled pass leaves
+  it to say itself. Not "Gift from": gifts are the game's currency, paid for passes, and a ghost's gift is light for the
+  lantern.
+- **A result keeps its own least time on the card slot** (`notices.ts momentDone`): counted from when the chip first
+  went up, a card waiting behind it (a race starting) cut a lit line's "All five, lantern lit" off the frame it came
+  (a Gullhaven still). A set piece's result gains the same.
 - **Every word** is in `src/ui/deck/mech.ts`, with the tips' words for teach1's slots (`tip.line` "Ride all five
   lamps", `tip.lineMissed` "Thread the lamps clean", `tip.gift` "Pass ghosts close") and the "How to ride" sheet's rows.
   `names.ts styleWords` reads the mech deck for the two new style kinds (`gift`, `lamplit`). The lamplit line joins the
@@ -99,14 +107,23 @@ the critic are next.
   hiss and a cut-short low bell for a line gone dark; for a gift, two soft notes of the ghosts' rounder bell from the
   ghost's side.
 
+### 3.1 What it costs to draw
+
+`scripts/playtest/r11-mech1-draws.js` rides Pinecrest with the lines standing and counts the renderer's draws over each
+frame; while the lamps are drawn they are hidden every other frame, so two frames side by side differ only by the line's
+own draws. **Low: 1 draw** (median of 522 frame pairs; mean 0.98). High: 1 for the lamps (the halos one more, by
+construction). Nothing is drawn while no line is within 280 m ahead or 40 m behind (on Pinecrest the lamps were drawn
+for z 735 to 1087, about 8 s of a 2 minute run). Raw: `shots/r11/mech1/draws-*.json`. (Indicative: other lanes shared
+the GPU.)
+
 ## 4. Shared files: every hunk I made
 
 - `src/sim/sim.ts`: the import; the `mech` event's shape; `SimConfig.mech` and `mechTune`; `Sim.mx` built in the
   constructor; the line's step at the end of `step()`; `stealWisp`'s gift branch; the gift and the line's methods (in
   place of mech0's block); the bump's blow kept in `collide`; the hash. mech0's hooks removed.
-- `src/game/director.ts`: the mech deck import; two fields (`lineCalled`, `giftFrom`) and their resets in `beginRun`; the
-  gift's ghost read from the frame's rival events; the gift's label in the style case; a `mech` case in the sim events'
-  switch; `lineStep` and its call beside `marqueeStep`; the gift rival event as a `steal` beat with `gift`.
+- `src/game/director.ts`: a field (`lineCalled`) and its reset in `beginRun`; a gift's style event makes no callout
+  of its own (the beat router says it); a `mech` case in the sim events' switch; `lineStep` and its call beside
+  `marqueeStep`; the gift rival event as a `steal` beat with `gift`.
 - `src/game/beats.ts`: the mech types' import; `steal` gains `gift?`; the `lamplit` beat; `lamplit` in NAMED.
 - `src/game/app.ts`: the `LINES_RUN` import; `runExtra` sets `mech` (and the two dev switches); the demo's record keeps
   its own `mech`; a Trial keeps `mech` through its config; `rivalProbe` asks for gifts on a run with the rules.
@@ -116,7 +133,9 @@ the critic are next.
   updated and given the frame's beats beside the Lantern Row's update.
 - `src/render/ghosts.ts` (the ghosts' render): the gift constants' import; `giftK` on an item and its reset; `giftsOn`
   and `gifted`; the gift's `steal` beats noted; `giftReach`; the glass's and the halo's glow multiplied by it.
-- `src/ui/beatsui.ts`: the mech deck import; the `lamplit` case and its method.
+- `src/ui/beatsui.ts`: the mech deck import; `GIFT_WAIT_MS`; the `gift` field; the `lamplit` case and its
+  method; a `steal` case (a gift waits for its pass); the pass case says a waiting gift in place; `sayGift`.
+- `src/ui/notices.ts`: one line in `momentDone` (a result's least time counted from the result).
 - `src/ui/deck/names.ts`: the mech deck import; `styleWords` reads it for `gift` and `lamplit`.
 - `src/audio/sfx.ts`: two cases beside the set pieces' (`lamplit`, `steal` with `gift`) and their two methods.
 - `src/sim/scoring.ts`: the style kinds `gift` and `lamplit`.

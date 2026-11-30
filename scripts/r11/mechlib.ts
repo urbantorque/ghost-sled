@@ -17,7 +17,6 @@ import { Sim, TRACK_BANK, TRACK_DAMP, wallYaw } from '../../src/sim/sim';
 import { Bot } from '../../src/bot/bot';
 import { riderByName } from '../../src/bot/roster';
 import { type Kit, type Pilot, classic, clumsy, mulberry, spenderFor, trickster } from '../playtest/labpilots';
-import { RIDGE, driftsOf } from '../../src/sim/gablefall';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Any = any;
@@ -156,34 +155,19 @@ export function aimOf(sim: Any, tries: (line: number) => boolean): ((z: number) 
   if (!line || m.lampAt < 0 || !tries(line.index)) return null;
   const lamp = line.lamps[m.lampAt];
   if (!s.grounded) return null;
-  // (Gablefall's way up is a corner drift, as much as 250 m before the line: its own reach.)
-  if (line.ground === 'roof') return roofAim(sim, line);
   if (lamp.z - s.z > Math.max(60, s.speed * 3.5)) return null;
+  if (line.ground === 'roof') return roofAim(sim, line);
   return (z: number) => lineX(line, z);
 }
 
-/** Gablefall: a rider up on the line's row goes along its ridge; one in the street takes the last corner drift on the
- *  line's side before the line (lineFor's way up: over the pavement to its foot, up it onto the ridge); one up on the
- *  other row lets the line go. */
+/** Gablefall: a rider up on the line's row goes along its ridge; one on the other row, or in the street, lets the line
+ *  go, as a player would. (The first two sweeps sent the hands down off the other row, then up a drift on the line's
+ *  side: 16 to 17 s a run for the mid pilot, falls off a drift taken late. A rider meets a roof line from its row.) */
 function roofAim(sim: Any, line: LampLine): ((z: number) => number) | null {
   const s = sim.s;
   const c = sim.course;
   const up = s.y - c.baseY(s.z) >= 2;
-  const side = line.side;
-  let d: { side: number; z0: number; z1: number } | null = null;
-  for (const q of driftsOf(c)) if (q.side === side && q.z0 > s.z + 5 && q.z1 < line.lamps[0].z - 10) d = q;
-  // (Up on the other row it lets the line go, as a player would: dropping into the street for it cost the mid pilot 16 s
-  // a run in the first sweep.)
-  if (up) return (s.x - c.centerX(s.z)) * side > 4 ? (z: number) => lineX(line, z) : null;
-  if (!d || d.z0 - s.z > 220) return null;
-  const foot = 6.5;
-  const dz = d;
-  return (z: number) => {
-    const cx = c.centerX(z);
-    if (z < dz.z0) return cx + side * foot * Math.min(1, Math.max(0, 1 - (dz.z0 - z) / 60));
-    if (z < dz.z1) return cx + side * (foot + (RIDGE - foot) * Math.min(1, (z - dz.z0) / ((dz.z1 - dz.z0) * 0.6)));
-    return lineX(line, z);
-  };
+  return up && (s.x - c.centerX(s.z)) * line.side > 4 ? (z: number) => lineX(line, z) : null;
 }
 
 /** The steer level that takes a sled to a line, as the classic pilots steer (labpilots.ts steerTo). */
@@ -224,7 +208,8 @@ export function mechHands(base: Pilot, sim: Any, who: string, seed: number, igno
       const s = sim.s;
       return { steer: lvl, action: s.grounded && s.z > line.lamps[1].z - 2 && s.z < lip - 0.5 };
     }
-    return { steer: lvl, action: false };
+    // (On Gablefall's roofs the pilot keeps its own crouch and jump: it hops the alleys and steps between the lamps.)
+    return { steer: lvl, action: line.ground === 'roof' ? o.action : false };
   };
   p.after = base.after;
   return p;

@@ -155,8 +155,11 @@ async (page) => {
     if (st.gifts > lastGift) {
       lastGift = st.gifts;
       if (lastGift <= 2) {
-        await page.waitForTimeout(150);
+        // (The gift's line goes up with its pass, a few ticks on: shoot as it shows, within a second.)
+        await page.waitForFunction(() => document.body.innerText.includes('Light from'), null, { timeout: 1000, polling: 'raf' }).catch(() => null);
         await shoot(`gift${lastGift}`);
+        await page.waitForTimeout(250);
+        await shoot(`gift${lastGift}b`);
         log.push({ at: 'gift', ...st });
       }
     }
