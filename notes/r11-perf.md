@@ -354,3 +354,30 @@ starts, 17 to 20 ms.** With Ride 2 s after the title the two overlap, so the run
   `gpu-warm-high-*`, below): first draws of a new context (the driver turning cached programs into its own code at
   their first draw, and making each pipeline state it first meets), or the GPU's clocks ramping from the idle veil.
   Either way it is per page and per run, and it is the GPU's time, not the page's script.
+
+### 4b. The run's first frame in parts (`ff/`, a fresh save on Pinecrest, Ride 4 s after the title, App methods timed by path, CPU samples at 100 µs through the hidden maps)
+
+| part (ms, inclusive) | Medium (picked) | High | Low |
+|---|---|---|---|
+| **the long frame** (the click's task and the first run frame's callback) | **183** | **250** | **100** |
+| the click: `startRun` | 75 to 80 | 112 to 118 | 61 |
+| of it: `world.beginRun` (its `terrain.prime`: the run's ground built at once) | 44 (31 to 36) | 51 to 55 (42 to 47) | 24 (16) |
+| of it: `world.setGhostField` (`ghosts.setField`, its `clear` of the last field) | 8 | 28 (17) | 9 |
+| of it: `ui.showHud` (the HUD's DOM, `dom.ts replay`) | 11 to 12 | 17 | 11.5 |
+| of it: the director, the field, the mood, the graves | 9 | 8 | 9 |
+| the first run frame: `world.frame` | 81 to 103 | 105 to 138 | 20 |
+| of it: `landmarks.makeNow` (the start's landmark built the frame it is first in view; `chamfer.ts withChamfer`) | 51 | 71 (65) | small |
+| of it: `ghosts.update` (each ghost's body form made the frame it first shows, `ghostBodyGeometry`) | 18 | 21 | |
+| of it: the post stack's draw | 7 | 8 | 9 |
+| garbage collection in the two | 8 | | |
+
+- **Nothing in it is a compile or an upload.** It is geometry built on the frame it is first needed: the run's ground,
+  the start's landmark, the ghosts' bodies, and the HUD's DOM. All of it could be made before Ride: the title stands
+  at the same place the run starts, the field is known when Ride is pressed (and the title's reel already rides most
+  of its riders), and the HUD's DOM does not depend on the run.
+- **The fix (P1), and what it gives.** Build on the title's idle time, behind the veil or between Ride's press and
+  release: prime the run's first chunks (31 to 47 ms), make the start's landmark and keep it (51 to 71), make the
+  field's ghost bodies (18 to 21) and the HUD hidden (11 to 17). That takes 110 to 155 ms out, leaving about 70 ms on
+  Medium and High and under 50 on Low: under the 100 ms bar on every tier. Split `startRun` so the click only marks
+  the run and the next frame builds it (no frame then holds both).
+- **The Long Night pays it at every leg** (167 to 250 ms, 1c), and Run Again likewise: the same parts, the same fix.
