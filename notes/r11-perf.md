@@ -417,3 +417,38 @@ starts, 17 to 20 ms.** With Ride 2 s after the title the two overlap, so the run
   and comes back when it is not (A against E: the scaler's 2.4 s at 0.85 saved 23 of 68 missed vsyncs even as it is);
   (3) a GPU warm behind the veil and in Ride's moment: draw the run's first view once off-screen before the veil lifts
   and before the click lands (the first draws' driver work then falls where no frame is shown).
+
+## 10. Fixes for milestone 2, ranked by gain (draft; figures from sections 1 to 7)
+
+1. **The run's start built before Ride** (P1). Prime the run's first chunks on the title, make the start's landmark
+   and keep it, make the field's ghost bodies when the field is picked, build the HUD's DOM hidden, and split
+   `startRun` so the click only marks the run. *Gain:* the run's first frame from 100 to 250 ms to about 50 to 80 on
+   every tier and mode, the Long Night's legs and Run Again included (110 to 155 ms of the long frame is that work:
+   4b). It is the one frame over 100 ms left in every mode's run (1c).
+2. **The resolution scaler judged on the GPU's own time** (P1, P4). A timer query a frame where the extension exists;
+   step down when the GPU's median passes about 15.5 ms for 1 s, keep a step that brings it under, never lock for the
+   tier after one failed try, and on a 60 Hz display never judge by the frame interval alone. *Gain:* High's first
+   10 s from 55.5 to about 59 fps (A against E already saved 23 of 68 misses in 2.4 s at 0.85), and every GPU-bound
+   moment on Medium too (the legend, the avalanche, Glass Ice, the Old Run's start: 17 to 21 ms on the GPU): this
+   laptop's Medium and High both sit within 1 ms of a 60 Hz frame (3g).
+3. **The sled portraits off the title** (P1). Make them when the garage first opens (it already waits on its chunk)
+   or on the first results. *Gain:* 150 to 450 ms of readbacks on the GPU process's main thread leave the title's
+   first seconds, where they delay every WebGL frame queued behind them (3g); with 2 above, High's first-run gap.
+4. **A switch never ends under a second veil** (P2). On the title right after a switch the tier controller read the
+   Old Run's Medium title as judder and stepped to Low 7.9 s after the pick, then Low's 80 programs compiled behind the
+   veil for 7 s or more (1b). Judge the tier on the GPU's time (2), never in the first 10 s after a switch, and preheat
+   the next tier down's terrain variant for a mountain that has one. *Gain:* the Old Run's title stays up; no 7 s veil.
+5. **The bot pools out of the run** (P2, P3). The Daily's pool and the ones that follow it (the Cup's, the Trial's) run
+   only on the title or the results, never while a run rides; a run that starts while one is in flight holds it (the
+   worker's job can wait at its next bot run). *Gain:* D against B in 3f (16 to 18 more missed vsyncs in a run's first
+   seconds when a pool overlaps it); on a 4-core phone a core back through the first ride. And the Daily's Ride
+   should never wait 56 s for its rivals on a slow machine: start its pool when the title opens on the Daily, and say
+   so on Ride while it runs.
+6. **A GPU warm behind the veil and in Ride's moment** (P1). Draw the run's first view once off-screen before the veil
+   lifts and on Ride's press, so the first draws' driver work (the scene pass 2 to 5 ms heavier for its first
+   seconds, 3g) falls where no frame is shown. *Gain:* the rest of High's first-run gap; to be measured, since its
+   cause inside the driver is the least settled part of this list.
+7. **The spray by the second** (P4). A fixed amount a spray, a rate a second. *Gain:* the look the same at 144 and
+   165 Hz (5 to 60% more spray where the cap bites today, smaller grains at every speed: 6c). No frame-time gain.
+8. **Low judged by thread time** (P4, the bar's method, not the game). *Gain:* a bar that measures the game, not the
+   machine's other load (6a).
