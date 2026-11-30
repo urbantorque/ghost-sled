@@ -59,12 +59,14 @@ export function adWait(busy: boolean): void {
     layer.hidden = false;
     layer.classList.remove('is-talking', 'is-playing');
     pillTimer = window.setTimeout(() => {
-      // (A pressed offer already says "Loading…" where the player looked: the pill would only cover the results' row.
-      // It speaks for the midgame, whose results have gone.)
-      // (checkVisibility is Safari 17.4's, Chrome 105's: before them a pressed offer counts as shown, as hint.ts reads it.)
-      if (Array.from(document.querySelectorAll<HTMLElement>('[aria-busy="true"]')).some((e) => e.checkVisibility?.() ?? true)) return;
+      // (Round 10, the main lane, DECISIONS 429: the words go to a screen reader whether or not the pill shows, the
+      // pressed offer's own "Loading…" being under the inert root; the pill is unseen at opacity 0, not hidden.)
       const t = layer?.querySelector('.gs-adwait-t');
       if (t) t.textContent = tr('platform.wait');
+      // (A pressed offer already says "Loading…" where the player looked: the pill would only cover the results' row.
+      // It shows for the midgame, whose results have gone.)
+      // (checkVisibility is Safari 17.4's, Chrome 105's: before them a pressed offer counts as shown, as hint.ts reads it.)
+      if (Array.from(document.querySelectorAll<HTMLElement>('[aria-busy="true"]')).some((e) => e.checkVisibility?.() ?? true)) return;
       layer?.classList.add('is-talking');
     }, PILL_DELAY_MS);
   } else {

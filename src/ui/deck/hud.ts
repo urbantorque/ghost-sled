@@ -100,7 +100,7 @@ export const HUD = {
   'say.bestWipeout': 'Your best wiped out',
   'say.veryNear': 'Very near miss',
   'say.rough': 'Rough landing',
-  'say.km': '{km} km',
+  'say.km': '{km} km',
   /** Your own best, inside a line ("0.8 s ahead of your best"); a distance read out. */
   'say.yourBest': 'your best',
   'say.metres': { one: '1 metre', other: '{n} metres' },

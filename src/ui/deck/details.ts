@@ -104,7 +104,7 @@ export const DETAILS = {
   'details.spare': 'You earned a spare day. It saves your streak if you miss one.',
   'details.next.mountain': { one: 'Overtake 1 more ghost to open {mountain}.', other: 'Overtake {n} more ghosts to open {mountain}.' },
   'details.next.sled': 'The {sled} costs {price} gifts. {left} more to go.',
-  'details.next.sledLeft': 'The {sled}: {left} gifts to go.',
+  'details.next.sledLeft': 'The {sled}: {left} gifts to go.',
   // (Round 10, wave B: "ready in the garage" read as given; three reader rounds asked.)
   'details.next.ready': 'You can buy the {sled} now.',
   'details.next.open': 'Open the Garage',
