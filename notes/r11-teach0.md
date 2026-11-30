@@ -82,7 +82,20 @@ The Old Run, Sakura. 0 console errors.
 | 5 | The Old Run, 89 s | nothing new | on | offers lines at 22.4 s and 50.1 s (both during set pieces) | 0 |
 | 6 | Sakura, 133 s | nothing new | on | offers lines at 37.1 s (during the avalanche) and 84.3 s (during Blossom Leap) | 2 (1): the one at 28.1 s, a set piece's loss, not said |
 
-### What the captures show (touch; keys in its own subsection once ridden)
+### Keys, runs 1 to 6 (cap2)
+
+Pinecrest twice (run 1 overtook 3 ghosts of 4), then Frostfang, Ember, Pinecrest again, The Old Run. 0 console errors.
+
+| Run | Where | What it taught (on screen) | The lantern | Charms | Wards (said) |
+| --- | --- | --- | --- | --- | --- |
+| 1 | Pinecrest, 149 s | "A Steer D" 0.1 s; "Space Hold to crouch" 2.6 s; "Crouching is faster" 3.7 s; "Good jump" 10.1 s | off the HUD; (sim) a cell lit 10.2 s, three by 54.2 s | (sim) Guardian Wisp at 5.0 s, said nowhere | 1 (0): 15.8 s, its line taken by "Combo +952" |
+| 2 | Pinecrest, 136 s | at 5.6 s, one frame: "E Press to boost", the card "Lantern lit / Tricks fill it up", the lantern with "E Boost"; boosted 6.5 s | from 5.6 s | Guardian Wisp, first gate unannounced; offers line at 38.0 s | 3 (1): 12.7 and 54.6 s lost to "Combo +"; 59.2 s said |
+| 3 | Frostfang, 137 s | nothing new | on | offers lines at 0.1 s and 37.7 s (in Serac Gate) | 0 |
+| 4 | Ember, 131 s | nothing new | on | offers line at 38.6 s (in a set piece) | 0 |
+| 5 | Pinecrest, 128 s | nothing new | on | offers lines at 0.1, 38.9 and 82.4 s | 2 (0): both lost to "Combo +" |
+| 6 | The Old Run, 95 s | nothing new | on | offers lines at 27.5 and 56.1 s (both in set pieces) | 0 |
+
+### What the captures show
 
 1. **The lantern fills, lights and wards on run 1 with nothing on screen.** Touch run 1: a cell lit at 19.5 s, all
    three by 25.2 s (a set piece's three rings lit two at once), then 140 s of a full lantern nobody can see or use.
@@ -106,9 +119,9 @@ The Old Run, Sakura. 0 console errors.
    runs shows the points again: the results lead with the place and the time, Details with the race.
 7. **The charm gate's line is the longest on the HUD, and comes at the wrong time.** "Ride through a charm. Owl's
    Breath (longer combos) · Guardian Wisp (a free hit) · Long Stride (a deep crouch)": 16 words on the one callout line
-   (the bar is four), said 8 times in runs 2 to 6, 6 of them during a set piece or a chase. The first gate of every run
-   (5 to 9 s in) was announced once in five runs (run 4, over the opening view at 0.3 s): the arch met first each run is
-   ridden unexplained.
+   (the bar is four), said 17 times in runs 2 to 6 of the two captures, 10 of them during a set piece or a chase (touch
+   6 of 8, keys 4 of 9). The first gate of a run (5 to 9 s in) was announced 3 times in 10, each over the opening view
+   in its first 0.3 s: the arch met first each run is ridden unexplained.
 8. **Two lessons at once.** The steer lesson's check and "Hold to crouch" stand together for about a second (touch 3.5
    s; keys smoke 7.2 s, the pills overlapping).
 9. **Runs 3 to 6 taught nothing new to this pilot.** It landed, drifted, spun, flipped and drafted by itself before
@@ -160,3 +173,120 @@ daemon and Chrome by process id (its own only), and threw the partial capture aw
 writes its owner file, waits 0.4 s and reads it back, and reads it once more before the browser opens; it never opens
 one without its name on the slot. The shared `browser-slot.sh` writes its owner file without reading it back too: the
 main lane may want the same read-back there.
+
+## 6. Today's score on the sheet
+
+How it ran: the board (`r11-teach-board.mjs`, runs 1 to 5, 22 frames a run at most plus each results screen and
+Details: 125 frames on touch) and `words.md` (every word on screen with its time) went to a fresh critic (opus, extra
+effort) as "a 12-year-old on a games website for the first time", with only the sheet's questions (section 1 of
+`notes/r11-sheet.md`, question 10 left out). A second fresh critic marked its answers against the key and the rules
+(sections 2 and 3), given nothing else; this lane marked them too. Answers, key and marks:
+`shots/r11/teach0/sheet/`.
+
+| Question | Touch: the answer, in short | Touch: this lane, the marker | Keys: the answer, in short | Keys: this lane, the marker |
+| --- | --- | --- | --- | --- |
+| 1. What the lantern is for | a boost you save up; it saved me once ("fairly sure, I only saw that once") | 1, 1 | the boost meter; it saved me once (fairly sure) | 1, 1 |
+| 2. What fills it | tricks (sure), landings and spins (guess), set pieces won (fairly sure); "the little yellow drops... don't know" | 0.5, 0.5 | tricks and set pieces (sure); "the gold drops... guess" | 0.5, 0.5 |
+| 3. The key, and what it does | tap the round Lantern button; a boost | 1, 1 | E; a speed boost | 1, 1 |
+| 4. A crash with a lit cell | the lantern saves you, one cell goes | 1, 1 | it saves you, the meter goes down (fairly sure, once) | 1, 1 |
+| 5. Ready at a glance | a cell solid yellow, the button's ring gold | 1, 1 | a cell solid gold, "E Boost" lit | 1, 1 |
+| 6. What a combo is | tricks close together before the bar runs out; ×2, ×3 | 1, 1 | tricks chained, the × climbs (sure); the bar (guess) | 1, 1 |
+| 7. What a combo gives | points (sure); "probably lantern fill... guess"; "I don't know what points are for" | 0.5, 0.5 | points (sure); "maybe lantern light... guess"; speed or place, "don't know" | 0.5, 0.5 |
+| 8. How you lose one | a fall | 1, 1 | "probably by falling... a guess" | 0.5, 0.5 |
+| 9. A charm gate | ride through one for its power; pick what suits you | 1, 1 | ride through for its charm; pick the power you want | 1, 1 |
+| **Total** | | **8 of 9: 8.9 of 10** | | **7.5 of 9: 8.3 of 10** |
+
+- **Today, by both markers: touch 8.9 of 10, keys 8.3.** The bar is 9 on each. (The keys marker called question 6 its
+  closest call: 7 of 9, 7.8, by a stricter reading.)
+- **What held them back:** on both, the lights (question 2) and the combo's link to the lantern (question 7), the two
+  things no screen says; on keys, how a combo is lost (never seen lost, so a guess). Both answered the ward from one
+  line seen once. Its "still unsure" list: whether a boost spends one cell or all; why run 1 had no lantern; what "Light
+  stolen" and the yellow drops are; how to drift or spin on touch; what "2 falls left" counts.
+- **How lucky the captures were:** both critics' answers about the ward rest on one line each, seen once (touch run 2 at
+  84.6 s, keys run 2 at 59.2 s). Over both captures the ward's line showed for 3 of 9 wards (touch 2 of 3, keys 1 of
+  6); in 5 of the 6 it missed, the "Combo +" line of the combo that same ward banked took the slot (keys run 1 15.8 s,
+  run 2 12.7 and 54.6 s, run 5 13.4 and 63.6 s); the sixth fell in a set piece's loss (touch run 6 28.1 s). A capture
+  without that one line would lose most of questions 1 and 4: today is between about 6.7 and 8.9 of 10 on one callout.
+- **A critic is not a 12-year-old.** It read "Combos last 50% longer" on a charm and inferred that combos run out; it
+  read a set piece's "· Lantern lit" and inferred that set pieces fill the lantern. Round 10's new-player critic scored
+  the first rides 6.1 of 10. The sheet measures what the screens make possible to know, not what a child would.
+
+## 7. The teaching map
+
+What is taught, where and how, run by run and moment by moment. Each moment has its trigger (when the game may show
+it), its words (deck-ready: four words or fewer on a lesson, a tip or a callout; a card's title and line as round 10's
+cards have them) and what the HUD does. The deck ids are proposals for milestone 1.
+
+### The rules every tip keeps (T3's one small system)
+
+- **One lesson or tip on screen at a time,** glyphs first, four words or fewer. A tip waits until the lesson before it
+  has gone, its check too (today the steer lesson's check and "Hold to crouch" stand together for a second).
+- **Quiet moments only.** On the snow (a hop over a roller counts), out of a set piece (from 1 s before its first gate
+  to its result card), no rider within 10 m (the race pill not up for nearness), no card in the slot but the tip's own
+  first-time card, 1.2 s after any lesson, never in the 6 s after itself, never while the avalanche chases.
+- **It waits for its moment and drops when the moment passes.** The boost tip waits while a cell is lit; if the cell
+  is spent another way (a ward) it waits for the next lit cell. Up 6 s, twice a run, three runs at most.
+- **Once a save.** Done is done (the save's lesson counts, as today); a tip never comes back except in the "How to
+  ride" sheet. Control Hints off turns off every tip; a first-time card's news ("Lantern lit") stays.
+- **First-time cards** (the middle card: its glyph on a marigold disc, a title, a line) say what a thing is the first
+  time it is met; tips say how to use it. The two never stand in the same second: the card first, its tip 1.2 s after
+  the card goes.
+
+### Run 1: the ride, and the lantern seen
+
+| Moment | Trigger | On screen | Words (deck) | From today |
+| --- | --- | --- | --- | --- |
+| Steer | the gate | the lesson | as today (`hint.steer.*`) | kept |
+| Crouch | the first straight, steer done and its check gone | the lesson | "Hold to crouch" | kept; waits for the check |
+| Jump | a lip a second ahead, the button held | the lesson | "Release to jump" | kept |
+| **The lantern on the HUD** | the first light or move that charges it (about 2 s in) | the three cells (keys, top right) or the round button (touch), "Lantern" with them; each light taken flies a mote from the rider to the cell it fills; the filling cell's light has a bright rising edge | none | **moved from run 2** (413, 420): a new player's lantern fills from the first seconds and lights about 25 s in |
+| A style move's charge | a trick, landing, carve or drift that charges it | one mote from the combo's chip (if it shows) or the rider to the lantern | none | new |
+| **The first lit cell** | a cell lights for the first time on the save | the cell lifts and rings with its own beat and a chime; the first-time card | card: "Lantern lit" / "Lights and tricks fill it" (`card.lantern.line`) | **its line names the lights** (today "Tricks fill it up"); moved to run 1 |
+| **The boost tip** | a cell lit, run 1's three lessons done (or spent for the run), quiet; otherwise the first quiet lit moment of run 2 | keys and pad: under the lantern, a caret up at it; touch: left of the button, a caret at it | keys "E  Press to boost", pad "X  Press to boost", touch "Tap to boost" (the player's own key, `hint.boost.*`) | **moved to the first lit cell, and to the lantern**: today run 2, at the foot of the screen on keys |
+| After the boost | the boost spent | the key cap "E Boost" beside the cells from now on (today from run 3) | `hud.lantern.boost` | from the tip, any run |
+| A boost | E or a tap with a cell lit | the cell spent burns down white from its top and streaks back to the sled; the cells burn white for the boost (today) | none | the streak is new |
+| **The first ward** | the first ward of the save, whenever it comes | the lit cell that took the hit cracks open; its light arcs to the rider and rings the sled for a moment (the world's ward beat already slows the picture); the first-time card | card: "Your lantern saved you" / "A lit cell takes a crash" | **new card**; today one minor callout line, which can lose the line |
+| Every later ward | a ward | the crack, the arc and the ring; the callout | "Your lantern saved you" (`hud.call.saved`), raised to a line that never loses the slot: it waits at most 0.6 s behind a race word, and the "Combo +" line the ward brings waits behind it | today a minor line |
+| The combo | 3 moves or 1,500 at stake (today) | the chip "×3 3,291 points" (today) with a small lantern cell on it that fills with the charge this combo's moves have sent; each move's mote flies on to the lantern | none new | the cell and the motes are new |
+| **The first combo paid** | the first combo that pays on the save, run 1's lessons done | the first-time card in place of the callout; the score under the time for 2 s (today) | card: "Combo +4,296" / "Moves in a row multiply" | new |
+| Every later combo paid | a combo pays | today's callout | "Combo +4,296" | kept |
+| The charm arches | run 1's gates | the arches answer with light; nothing said (today) | none | kept, **but run 1's arches give only charms that leave the lantern's rules alone** (section 9) |
+
+### Run 2 on
+
+| Moment | Trigger | On screen | Words (deck) | From today |
+| --- | --- | --- | --- | --- |
+| **The first charm gate** | the first gate of run 2, 60 m out (about 2 s), quiet | the tip in the lesson lane, the arch's glyph first; each arch wears its charm's gist as a tag over it, drawn as the riders' tags are | tip "Ride through one" (`hint.charm`); tags `charm.<key>.gist` ("a free hit", "longer combos", "a deep crouch") | **replaces the offers line** (16 words on the callout line, said in a set piece or a chase 6 times of 8, the first gate of each run unannounced) |
+| Every later gate | a gate 60 m out | the tags over the arches; no line | the gists | the offers line goes |
+| A charm taken | riding through an arch | the take line (today) | "Owl's Breath charm: longer combos" | kept |
+| The boost tip, if run 1 never had a quiet lit moment | run 2's first quiet lit cell | as above | as above | |
+| Perfect landing | run 3, as today | the lesson | "Tap when landing" | kept |
+| **Drafting** | the first time in a ghost's wake, run 2 on, quiet but for that ghost | the tip, a ghost's glyph first | "Stay in their wake" | today run 4 or later behind the drift, spin and flip, or never, while "In a ghost's wake +40" shows from run 1 |
+| The slingshot | the first slingshot out of a wake | the callout | "Slingshot +200" (today's style word) | kept |
+| Drift, spin, flip | run 4 on, one a run (today) | the lesson | today's words | kept |
+| **The new mechanic** | its first pickup (from run 6 by section 8's default) | its first-time card; then, if it needs a key, its tip in the player's own key, by its place on the HUD | its name and a four-word line; its tip | the slot is held for it |
+
+### The results
+
+- On a finish where a combo paid, the results say where the points went, once, in one line under the place's fact:
+  "Points 15,942 · your best here" (or "· 2,000 to your best"). Missions and Trials are named only from their runs (the
+  word list). Today no screen of the first six runs shows the points after the run.
+
+### "How to ride" (T4: from the pause card and Settings)
+
+One sheet, in the same words and glyphs the player was taught, each row only once its lesson or tip has shown:
+
+| Row | Glyphs | Words |
+| --- | --- | --- |
+| Steer | A ← → D (keys), the left thumb's ring (touch), the stick (pad) | Steer |
+| Crouch | Space, the right thumb's ring, A | Hold to crouch. Crouching is faster. |
+| Jump | the same | Release to jump |
+| Perfect landing | the same | Tap when landing |
+| The lantern | the three cells | Lights and tricks fill it. |
+| Boost | E, the lantern's button, X | Press to boost. It spends a lit cell. |
+| Saved | the lantern | A lit cell takes a crash for you. |
+| Combo | the chip | Moves in a row multiply. A fall loses it. Its moves fill your lantern. |
+| Charms | the arch | Ride through one. It changes this run. |
+| A ghost's wake | the ghost | Stay in their wake, then slingshot past. |
+| Drift, spin, flip | as taught | as taught |
+| The new mechanic | its glyph | its line |
