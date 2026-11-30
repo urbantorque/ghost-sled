@@ -479,3 +479,18 @@ starts, 17 to 20 ms.** With Ride 2 s after the title the two overlap, so the run
 - **P3's list, by gain:** the quality controller's sorts (2.3 MB a second, one file, no look change), the bell takes'
   generator (1.0), the scarf (0.4), the ribbons (0.6), the camera, the landing ring and the figures (0.9 together);
   then find three's per-frame program re-check (1.8).
+
+### 6b. Low at 6x, traced (`late/low6x-m0-trace`, `low6x-m6-trace`, 02:01, the machine at 37 to 56%)
+
+| mountain | fps | p50 / p95 | frames over 50 / 100 | the frame callback p50 / p95 (wall, 6x) | main-thread thread time in the frames over 50 ms |
+|---|---|---|---|---|---|
+| Pinecrest | 18.9 | 49.9 / 100.1 | 208 / 32 | 29.3 / 53.7 | 2.92 s of CPU in 19.5 s of those frames (15%) |
+| Gullhaven | 20.5 | 50.0 / 83.4 | 191 / 11 | 28.7 / 47.2 | 2.37 s in 16.1 s (15%) |
+
+- With the trace's own cost on a 6x-throttled page these are not the bar's figures (round 10's quiet untraced pass
+  read 40 fps and a 33.5 ms p95 on both); they are here for the method. DevTools' throttle holds the page's main
+  thread off its core five frames in six, so a saturated page at 6x runs at thread time = wall time / 6 (17%). These
+  passes ran at 15%: 10% more wall time than the throttle alone makes, the share the machine's other work took.
+- **So Low's own work at 6x is its thread time times six.** A pass whose thread-to-wall ratio falls under 1/6 by more
+  than a few percent was sharing the machine, and its frame figures say so before they say anything about the game.
+  The bar's probe should report the ratio beside the frames and drop a pass under 0.15.
