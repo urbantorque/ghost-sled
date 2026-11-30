@@ -165,6 +165,11 @@ export class Run {
   /** Log tokens to apply at the start of the next tick (a revive, a showdown won, a wisp stolen). */
   private readonly tokens: LogEvent[] = [];
 
+  /** Dev (app.ts, `?demo`): a replayed record's own token, applied at the start of the next tick as the record had it. */
+  queueToken(e: LogEvent): void {
+    this.tokens.push(e);
+  }
+
   constructor(
     readonly seed: number,
     readonly chaos: ChaosRoll,
