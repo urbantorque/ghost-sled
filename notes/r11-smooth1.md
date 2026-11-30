@@ -214,3 +214,16 @@ are measured again in the last batch.
   branch; what it waits on at 4x is traced in the last batch (`trace4x/`).
 - **Not done:** the rider's and the ghosts' geometry cached between visits. The bar is a first visit (the probe clears
   every cache and the save each round), which a cache cannot help.
+- **Where the rest goes** (`trace4x/`, one traced first load at 4x each, Ride clicked the moment it is in the page; the
+  trace slows both): the click lands while the boot's compile behind the veil still runs (this branch: Ride in 2.92 s,
+  the click 4.16, the compile done 4.58, `startRun` 5.02; the base: 2.34, 3.31, 3.70, 4.33), and Ride waits for it.
+  That compile waits, by round 10's design, for the run's pieces (`runpieces`, asked for two frames after the first,
+  fetched, built and compiled in the pass they land in) and for the view's ground, and at 4x every step of it is the
+  main thread's: the title's frames meanwhile are long (`world.frame` 4.5 s summed over the trace, the post stack's
+  first draws 2.7 of it). The run's chunks now arrive a second earlier; what holds Ride is the compile's own passes.
+  **What I would try next** (not done, wave B): let the boot's compile end without the run's pieces and compile them
+  after it, out of sight, as a switch already does (`compileLate`), so a Ride at once waits only for the title's own
+  programs; and the title's first frames drawn at Low's post until the first Ride at 4x-class devices.
+- **The probe's "run" lags the start at 4x.** `r10-smooth.js` reads the phase from the page, and at 4x its read waits
+  behind the start's frames (the base's 0.56 s after `startRun`, this branch's 1.2 s with its three frames each a task
+  of 80 to 200 ms there). The start itself came 0.4 to 0.9 s after the compile ended on both.
