@@ -591,3 +591,31 @@ The whole table is in `shots/r11/perf0/late/mem-40.md`. Picked rows:
   phone, the GPU memory it has least of). P3: free a tier's programs when it is left (three frees a program when no
   material uses it; something still does: the warm's stand-ins, the preheat's kit stand-in or `holdUnready`'s lists
   are the first places to look).
+
+## 2. Every frame over 50 ms, with its cause: the causes ranked
+
+From every probe of the desk matrix (1a to 1c), the first-frame and gap batches (`ff/`, `gap2/`), each long frame
+named by `r11-digest.mjs` (the ledger's WebGL accounting, the Long Animation Frame, the GPU's time for the frame, and
+where traced, the main thread's wall and thread time and the CPU samples by source function). Time lost is each
+frame's time past 16.7 ms. The probe's own puts (the sled carried to a set piece or the line) are left out.
+
+| rank | cause | frames over 50 ms (over 100) | time lost | where it fell | the fix (section 10) |
+|---|---|---|---|---|---|
+| 1 | **The run's start**: the click's `startRun` (the run's ground primed at once, the HUD's DOM, the field) and the first run frame's builds (the start's landmark, the ghosts' bodies) | 79 (46) in 43 probes: one of 100 to 267 ms and one or two of 50 to 100 in every run's first 0.3 s, every mode, every leg of a Long Night | 9.5 s | the run's first 3 frames, at 0 to 5 m | 1 |
+| 2 | **The machine**: the page's main thread idle or waiting for a core while another process held the machine (named by the trace's thread time against wall time) | 49 + 7 | 3.8 s | anywhere; 44 of them in the set pieces' pass at 100% machine load | none in the game; the bars' method (9) |
+| 3 | **The GPU**: a frame whose own GPU time ran past the vsync | 13 | 0.9 s | Pinecrest's First Drop and Mirror Lake, Lanternfall's follow, Sakura's flourish, at Medium under load | 2 (the scaler on the GPU's time) |
+| 4 | **Script**: a new mountain's world built on the title after a switch (Gablefall: 2 frames of 117 and 150 ms), the night's beat (100 ms timer), single 50 to 100 ms frames on a blizzard and a mirrored run | 12 | 0.9 s | the title after a switch; the beat between legs | 1 (the leg's start), and a switch's build split over frames |
+| 5 | **Buffer uploads** of a chunk's geometry (34 to 38 ms of a frame) | 2 | 0.1 s | set pieces | none needed |
+
+**Not causes in any probe:** shader compile or link in a run (none after the warm in any of these runs), texture
+uploads (never over 3 ms of a long frame), garbage collection (4 to 11 ms of a long frame at most, 8 in the run's
+first), audio decodes (off the main thread; the music's 2 to 6 MB pack decodes in the run's first 15 s on other
+threads).
+
+**Outside the frame counts, and larger than any of them:**
+
+- **High's first 10 s** (3f): 42 to 45 frames of 33 ms (single missed vsyncs, none over 50) on a first run ridden at
+  once, the GPU the bound. The same on Ultra in round 10's sitting (70 to 210 in its first 15 s).
+- **A switch to the Old Run** (1b): the tier stepped to Low on the title 7.9 s after the pick, then 7 s or more under
+  Low's veil.
+- **The Daily's Ride** (1c, 3a): it waits for the Daily's rivals (56 s on a loaded machine, 2.7 s on a quiet one).
