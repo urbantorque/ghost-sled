@@ -11,7 +11,7 @@ beats round 9.
 ## Builds and method
 
 - **Round 10** is my branch, `r10-qa`, cut at c6ed21f (c2511b8 and the brief). Release build `dist/r10-qa`, served by
-  `vite preview` on 4935.
+  `vite preview` on 4935; my fixes' build `dist/r10-qa-fix`, served there for the fixes' after (section 9).
 - **Round 9** is `main` (436ce7f), checked out detached in a scratch worktree of my own with its own `node_modules`
   junction, built to `dist/r9-qa` and served on 4936. The scratch worktree is removed at the end.
 - **Everything is on the release builds**, with no `?debug` unless a section says so: the tier is the one the game
@@ -44,8 +44,9 @@ beats round 9.
 
 ## 1. QA as CrazyGames runs it: the matrix
 
-Nine sessions, 38 screens each, every one shot and audited, every frame of the 907x510, 800x450 and 844x390 sessions
-looked at by me as well as by the audit (and the 1920 and 1080 frames where the audit flagged something). Each session
+Nine sessions, 38 screens each, every one shot and audited by the script. I looked at about 30 of the frames myself
+(every one the audit flagged, and a spread of screens across the sizes and both browsers); the family critic looked at
+54 more from the 907x510 and 800x450 Chrome sessions (section 5). The rest only the audit has read. Each session
 is a first visit, three runs back to back, Home and each room and the garage, then a mid-50 save's switch, a run with
 pause, settings and photo, the results with Details and Watch Your Run, the rooms, a book, The Twelve, settings, the
 garage and a shelf, then the midgame and the Double Gifts offer on the mock platform, pressed and answered.
@@ -53,11 +54,11 @@ garage and a shelf, then the midgame and the Double Gifts offer on the mock plat
 | browser, size, input | what failed |
 |---|---|
 | Chrome 907x510, keys and mouse | the console (section 2); a minor callout's points at 11.8 px ("Drift +150", run 1), **fixed** |
-| Chrome 1920x1080, keys and mouse | the console; the switch: my press on a chip landed under a veil the auto tier raised on the title (below), so the session rode Ember; run again in `matrix2/` |
+| Chrome 1920x1080, keys and mouse | the console; the switch: my press on a chip landed under a veil the auto tier raised on the title (below), so the session rode Ember; its mid-50 part run again (`matrix2/`): the switch to Gablefall under an 8 s veil, then nothing failed |
 | Chrome 800x450, touch | the console |
 | Chrome 1080x607, touch | the console |
 | Edge 907x510, keys and mouse | the console; the callout's points at 11.8 px twice ("+150", "+120"), **fixed** |
-| Edge 1920x1080, keys and mouse | nothing (no console line: the sound's context was made after the first press, below) |
+| Edge 1920x1080, keys and mouse | nothing (its first visit printed no console line; section 2) |
 | Edge 800x450, touch | the console |
 | Edge 1080x607, touch | the console |
 | Chrome 844x390 at DPR 2, touch, an iPhone's insets (section 3) | the console |
@@ -66,7 +67,7 @@ Everything else held at every size in both browsers:
 
 - **No type under 12 px** but the callout's points above; **no touch target under 44 px** on any touch screen; no
   words cut; no control out of sight; the primary in sight on every screen that has one.
-- **Words over words:** the audit flagged the travel veil at five sessions. I looked at each: the place's name in
+- **Words over words:** the audit flagged the travel veil at five sessions. I looked at three of them: the place's name in
   italic 900 has a line box that reaches into its line's, and in Edge 907 the chip under the opaque veil was counted.
   Nothing overlaps on screen.
 - **Backspace closed every surface it should,** in both browsers at every size: Daily and Cup, Progress, settings,
@@ -78,11 +79,12 @@ Everything else held at every size in both browsers:
   what Backspace closes, so the main lane may want it to resume too (section 10).
 - **The SDK, in order, the same in every session:** `loadingStart` before init and `loadingStop` once the title can be
   ridden; `gameplayStart` on each run's start and on resume; `gameplayStop` on the results, on pause and before each
-  ad; never two starts or two stops in a row; `happytime` once a mountain opened (run 2 of a first visit) and on a
-  mid-50 save's first finish on a mountain; `reportGameCompletedPercentage` 0, then 1 after the run that opened
+  ad; never two starts or two stops in a row; `happytime` when a mountain opened (run 2 of a first visit) and when
+  the mid-50 save beat one of The Twelve; `reportGameCompletedPercentage` 0, then 1 after the run that opened
   Frostfang, then 31 to 33 on the mid-50 save (forward only, whole numbers). `requestAd midgame` on Run Again once
   three runs and 3 minutes had passed, `adStarted` and `adFinished`, the next run starting after it; `requestAd
-  rewarded` on Double Gifts, paid on `adFinished` ("Gifts Doubled" in the answer's frame from the third session on).
+  rewarded` on Double Gifts, paid on `adFinished` ("Gifts Doubled" in the answer's frame in every session after the first three, whose probe shot the answer too
+  early).
 - **The page hidden in a run** (`document.hidden` and `visibilitychange`, then a blur; from the fifth session on): the
   run paused and the SDK heard nothing, in all five sessions that ran it, as `app.ts` 908 means it to (CrazyGames keeps
   focus itself).
@@ -107,35 +109,41 @@ Three things the sessions found that are not faults of a screen:
 
 ## 2. The console
 
-**Not clean.** Every first visit printed Chrome's autoplay warning 18 times before the first press, in Chrome and in
-Edge, at every size (8 sessions of 9):
+**Not clean.** Eight of the nine first visits printed Chrome's autoplay warning 18 times within 1.5 s of the load,
+before any press, in Chrome and in Edge, at every size:
 
 > The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page.
 
 Nothing else, in any session: no error, no page error, no failed request, no other warning, from the first load to the
-last answer, over nine sessions of five minutes. The mid-50 loads, which came after a press on the same origin, printed
-none (Chrome lets an origin the player has pressed on start its sound).
+last answer, over nine sessions of five minutes. The mid-50 loads, which came after presses on the same origin, printed
+none.
 
-**Where it comes from:** the load lane's early context (`engine.ts` `earlyContext()` in `prepare()`, DECISIONS 415),
-made in the idle time once the title is up so the first tap only resumes it. 415 kept it on the load lane's word that
-"a real Chrome prints one warning for it" and that "headless prints none". Both were read with the lanes' configs,
-which carry `--autoplay-policy=no-user-gesture-required`; without that switch headless Chrome and Edge print it as a
-real one does, and **18 times, not once**. Edge 1920x1080, the one clean first visit, pressed Ride before the idle
-time came (its title took longer), so no early context was made.
+**Where it comes from, and what is not settled.** Round 10 makes its AudioContext before any press: the load lane's
+early context (`engine.ts` `earlyContext()` in `prepare()`, DECISIONS 415), made in the idle time once the title is up
+so the first tap only resumes it. It is the only context the game makes before a press, and round 9, which made its
+context in the first tap, printed no such line (below). 415 kept it on the load lane's word that "a real Chrome prints
+one warning for it" and "headless prints none". Both were read with the lanes' configs, which carry
+`--autoplay-policy=no-user-gesture-required`; without that switch headless Chrome and Edge print it as a real one
+does, and **18 times, not once**. But it does not come every time:
 
-**Round 9 against round 10, a first visit by the same session** (`audiotest/`, Chrome 907x510, no autoplay switch):
+| first visit, no autoplay switch | runs | printed the 18 |
+|---|---|---|
+| round 10, the session script (`r10-qa.js`), Chrome and Edge, every size, my fixes' build included | 13 | 11 |
+| round 10, the probe script (`r10-qa-fix.js` `audio` and `firstload`), Chrome 907x510 | 4 | 0 |
+| round 9, the session script and the probe script, Chrome 907x510 | 5 | 0 |
 
-- **Round 9** printed no autoplay warning (its context was made in the first tap) but **12 WebGL warnings** in its
-  third run, "GL_INVALID_VALUE: glGetProgramiv: Program object expected": the fault smooth2 fixed (`gldeletes.ts`,
-  DECISIONS 424). No round 10 session printed it, in 13 sessions in two browsers and the release smoke.
-- **Round 10, the same flow again two hours after the matrix,** printed nothing at all, and its first Ride took 663 ms
-  against 214 in the matrix: the early context had not been made before the press, so the press opened the device
-  (the load lane's 40 to 490 ms). Whether the warnings come depends on whether the idle time that makes the context
-  comes before the player's first press, so **a player who sits on a first visit's title a few seconds gets them**,
-  and the matrix's sessions, which waited about 4 s, mostly did. The same flow in Edge straight after printed the 18
-  again, its first Ride taking 195 ms (the context made early). Twelve first visits of round 10 in all: ten printed
-  the 18 (their first Ride 180 to 373 ms after the press); of the two that printed none, one's first Ride took 663 ms
-  (the press made the context) and the other's (Edge 1920x1080) 176 ms, so the timing explains one of them, not both.
+In the probe the context was made (suspended) 1 to 2 s after the load every time and still printed nothing over 10 s,
+so making it is not by itself what prints the line; I could not pin what does in the time I had (the two scripts load
+the page the same way; the session script is the one that also shoots and audits the page as it loads). The two
+session runs with none were Edge at 1920x1080 and a Chrome run whose first Ride took 663 ms against 180 to 373 in the
+runs that printed it. What is sure: a CrazyGames player on a first visit in Chrome or Edge can meet 18 console
+warnings that round 9 never printed, and the remedy the load lane named (drop `earlyContext()`) removes the only
+context made before a press. The main lane decides (section 10).
+
+**Round 9 against round 10, a first visit by the same session script** (`audiotest/`, Chrome 907x510): round 9 printed
+no autoplay warning but **12 WebGL warnings** in its third run, "GL_INVALID_VALUE: glGetProgramiv: Program object
+expected": the fault smooth2 fixed (`gldeletes.ts`, DECISIONS 424). No round 10 run printed it, in 13 sessions in two
+browsers and the release smoke.
 
 ## 3. A full session on a phone held sideways
 
@@ -143,7 +151,8 @@ time came (its title took longer), so no early context was made.
 insets through Chrome's own override (47 px left and right, 21 px at the foot; read back by the page as `0px 47px 21px
 47px`), in Chrome, by touch only: the whole session of section 1, so more than the brief asks (a first visit through
 three runs, every room, the garage, then the mid-50 save's switch to Gablefall, pause, photo, Details, the reel, the
-rooms, the garage, the midgame and the offer). Frames in `matrix/chrome-land844/`; I looked at every one.
+rooms, the garage, the midgame and the offer). Frames in `matrix/chrome-land844/`: the audit read all 38, and I looked
+at five (the first lesson, the first results, Progress, the garage, the offer).
 
 - **Nothing failed but the console's autoplay warning** (section 2). No type under 12 px, no touch target under 44 px,
   nothing cut, nothing under the insets: the lessons, the HUD's place and pause, the results' row and the sheets all
@@ -153,7 +162,7 @@ rooms, the garage, the midgame and the offer). Frames in `matrix/chrome-land844/
   (426). The first results keep Run Again, Home and Details in two even columns with the card whole.
 - Ride to the run in 295 to 521 ms by the probe's clock; the page hidden in a run paused it and the SDK heard nothing.
 - Not seen: a real phone (the insets, the thumbs, the sound after an interruption), Safari, the CrazyGames app.
-
+
 ## 4. 144 and 165 Hz
 
 No real display of those rates is here. Two methods, as `notes/r10-perf.md` 5 had them, on the release build at Medium
@@ -181,17 +190,19 @@ first frame at or past 300, 900 and 1,500 m, then on to the line:
 - **The particles** (live motes in each layer at the same tick) mostly differ by their own randomness, with no
   direction: the powder 31/41/41, 201/208/196 and 12/41/16 on Gablefall. One reading rose with the rate: Pinecrest at
   300 m, in a boost at 52 m/s, had 171, 198 and 224 glow motes at 60, 144 and 165 Hz (+16% and +31%). The code says
-  why, and it is the one thing I would name: three emitters add their ask per second but **cap it at two a frame and
-  drop what is over** (`world.ts` the spray, `moments.ts` the rail sparks and the wall spray: `acc += rate * dt * 60`,
-  then `Math.min(2, acc)` and `acc = 0`). At 60 Hz a heavy ask is cut at two a frame; at 144 Hz it never reaches the
-  cap. The gifts' glint (`world.ts` `glintAcc = 0` once over 0.06 s, not `-= 0.06`) flashes 15 times a second at 60
-  Hz and about 16.5 at 165. A player alone would not see either; side by side, a 165 Hz screen throws a fuller spray in
-  a big moment. A render fix (keep the remainder, cap by time), not mine.
+  why, and it is the one thing I would name: the snow spray (`world.ts`) adds its ask per second but **caps it at
+  two a frame and drops what is over** (`sprayAcc += amount * dt * 60 * 1.6`, then `Math.min(2, sprayAcc)` and
+  `sprayAcc = 0`). In a big moment (a boost, a drift with a trail's plume) the ask passes two a frame at 60 Hz and is
+  cut; at 144 Hz each frame asks less than half as much and never reaches the cap. (The rail sparks and the wall spray
+  in `moments.ts` have the same form but ask one a frame, under the cap, so they hold.) The gifts' glint (`world.ts`
+  `glintAcc = 0` once over 0.06 s, not `-= 0.06`) flashes 15 times a second at 60 Hz and about 16.5 at 165. A player
+  alone would not see either; side by side, a 165 Hz screen throws a fuller spray in a big moment. A render fix (keep
+  the remainder, cap by time), not mine.
 - What round 10 already fixed of the perf lane's list (r10-perf.md 5): the lens's speed blur is brought to a 60 Hz
   shutter both ways now (`lens.ts` 247: the streaks were 0.42 of their length at 144 Hz), and the weather's gust and
   the trail ribbons ease per second (`particles.ts` `follow`, `trailforms.ts` 586). The temporal reconstruction's
   blend is per frame, as every TAA's is.
-
+
 **Real time at 60, 144 and 165 Hz** (a browser with no vsync or frame-rate cap, `cli-headless-unvsync`, and a shim that
 hands rAF frames on at the rate on the real clock, so the page's timeline, its animations and timers run as on a screen
 of that rate; a first run, the pilot, 20 s from 3 s in, Medium):
@@ -209,75 +220,8 @@ of that rate; a first run, the pilot, 20 s from 3 s in, Medium):
   GPU's queue fills). The sim's ticks a second fall only by the time those stalls carried past the app's 100 ms cap
   (`app.ts` `frame`), as the perf lane found: any frame over 100 ms drops its time past 100 ms from the run, at any
   rate, while the music keeps the audio clock.
-- **What would differ on a real 144 Hz screen,** named: the fuller spray in a big moment (above). Nothing else in the
-  picture or the HUD runs at a different speed by the code or by these runs. How it looks needs eyes on a fast screen.
-
-## 8. The release build with `?debug`: three's shader logs
-
-`?debug` on the release turns on three's `checkShaderErrors` (`world.ts` 506, DECISIONS 424), which prints a
-program's info log as a warning, or its error, when the driver gives one. The release keeps those calls (the strings
-are in the `meshes` chunk). Two runs, Chrome, ANGLE on D3D11, this laptop's Intel Arc:
-
-- **The load lanes' release smoke** (`r10-load-smoke.js`, `?platform=mock&debug`, the lanes' 1280x720 config): a
-  first visit's title and a ride, then a mid-50 save's switch to each of the eight and a ride on each. **No console
-  line at all**: no shader error, no program log, no warning. Frames in `debug/`.
-- **A whole session with `?debug`** (section 1's, Chrome 907x510, `debug/session/`): the first visit and its three
-  runs, the garage's scene, the switch to Gablefall, photo mode, the results' town, Watch Your Run, the rooms, the
-  midgame and the offer, every program the session drew compiled with the check on. **No shader error or program log.**
-  Its only console lines were the first visit's 18 autoplay warnings (section 2).
-
-## 7. The guidelines sweep (web-design-guidelines, over every screen file this round changed)
-
-`git diff --name-only main round-10 -- src/ui` names 65 files (8,382 lines in, 6,589 out). The skill's rules (Vercel's
-Web Interface Guidelines, fetched fresh) were read against the changed hunks of all 65: the 43 code and style files by
-hunk, the 22 deck files by script for the copy rules plus spot reads. The read was delegated to a fresh agent and its
-faults checked by me in the code before they are listed here. Six faults and ten nits; the deck has no "..." and every
-apostrophe and quote a player reads is curly.
-
-Faults (each checked in the code):
-
-- `src/ui/adui.ts:64` and `:81`: `checkVisibility()` without a guard. Safari before 17.4 and Chrome before 105 have no
-  such method, so on an older iPhone every ad's wait throws twice: once in the pill's timer (an uncaught error in the
-  console) and once as the wait ends, where the platform's busy listener catches it and logs it, and the input is not
-  released after the ad. `hint.ts:296` already guards it. **Fixed** (section 9).
-- `src/ui/rooms.ts:225`, `src/ui/menus.ts:279`, `src/ui/photo.ts:188`: the words on the control changed this round
-  (deck2 and deck3) but the name a screen reader or voice control reads did not, so the visible words are not in the
-  name (WCAG 2.5.3): "Pick the Daily" is named "Choose today's Daily", the armed Home "Quit Run?" is named "Quit this
-  run? Press again...", "Save With Card" is named "Save the photo with a card of your run and your name". A voice
-  control user saying the words on the button gets nothing. **Fixed** (section 9).
-- `src/ui/screens.css:1078` (a phone held sideways, 430 px tall or less): the chip rules there (`.gs9-strip.is-many >
-  .gs9-chip.is-sel` and its siblings) set an inset hairline `box-shadow` with more weight than the focus ring's rule,
-  so a chip focused by the keyboard or the pad shows no ring, and the strip's `overflow-x: auto` would clip the ring's
-  outer 7 px anyway. **Fixed** (section 9).
-- `src/ui/adui.ts:64`: when a pressed offer says "Loading…", the pill (the only live region) stays silent, and the
-  offer's own words sit under the inert overlay root, so a screen reader hears nothing while the game waits. Not small:
-  left for the main lane (section 10).
-
-Nits (left as they are; for the main lane or a later round):
-
-- `src/ui/deck/details.ts:107` "{left} gifts to go" and `src/ui/deck/hud.ts:103` "{km} km": a plain space between the
-  figure and its word, where 423 asked for a non-breaking one. The callout line never wraps (`white-space: nowrap`), so
-  only Details can show it.
-- `src/ui/deck/garage.ts:41,42,62,129`: "Buy: {n} gifts", "Confirm {n} gifts", "Fit: {n} gifts", "Light: {n} gifts" are
-  buttons not in Title Case (main had "Gifts"), and `src/ui/deck/rooms.ts:27,31,124`: three block headings in sentence
-  case beside Title Case siblings. Deck3's call; 425's Title Case rule reads them as headings and buttons.
-- `src/ui/menus.ts:864`: the round 6 sled sheet's list still builds its English aria-label ("Trade-offs against the
-  ...") in code, beside a hard-coded baseline sentence. The garage is a place now, so this sheet is rarely or never
-  reached; the deck bar does not see it.
-- `src/ui/hud.ts:1015`: once the boost is taught, the lantern's name says "Press E to boost" on touch and on a pad too.
-- `src/ui/hud.ts:1017` (the ward's flash) and `src/ui/style.css:1946` (the hush) animate `filter`, not transform or
-  opacity. The hush's comment says why (its own fades must not fight it).
-- `src/ui/kit9.css:342` and its siblings: the scroll cue animates custom properties that drive a `mask-image`, a repaint
-  on each scroll frame. Scroll-driven, so only while a sheet scrolls.
-- `src/ui/story.css:339` (unsure): the results' foot buttons are fixed half columns with `nowrap` words and no
-  ellipsis; the comments leave 3 px for "Ad · Double Gifts", so a wider system font would spill the words out of the
-  pill.
-
-Checked clean: no `transition: all`, no bare `outline: none` without a ring in its place, zoom not disabled, paste not
-blocked, new motion on transform and opacity through `play()` with its reduced-motion fade, layout reads in
-`hud.measure`, `hint.measure` and the title strip not interleaved with writes, tabular figures for changing numbers, new
-controls with `touch-action` and 44 px targets, edge layers on the safe-area variables, live regions over the lessons,
-HUD, cards and the night's beat, decorative glyphs `aria-hidden`.
+- **What would differ on a real 144 Hz screen,** named: the fuller spray in a big moment (above). Nothing else I found, in
+  the code I read or in these runs, runs at a different speed in the picture or the HUD. How it looks needs eyes on a fast screen.
 
 ## 5. D5, the family test
 
@@ -340,50 +284,98 @@ lantern's name ("Boost" on the desk, unnamed or "Lantern" on the phone).
 None of these is a small fix that leaves what a screen shows alone, so I made none of them; they are for the main lane
 (section 10).
 
-## 10. What the main lane must decide
+## 6. D5, the blind pairs: round 9 against round 10
 
-1. **The first visit's autoplay warnings** (section 2). Eighteen console warnings on most first visits, in Chrome and
-   Edge, from the early AudioContext (415). The brief's bar is no console error or warning anywhere; CrazyGames' rule
-   names errors. The load lane's own remedy is one line: drop the `earlyContext()` call in `AudioEngine.prepare()`
-   (`engine.ts`), and the first press opens the audio device again (40 to 490 ms on this laptop; the click bar is 0.25 s
-   at 1x). I did not make it: it reverses a decision of 415 and moves a timing bar. Whether CrazyGames' frame lets the
-   context run (an iframe allowed to autoplay, after the player's press on the portal's own page) only their QA tool
-   can say.
-2. **Backspace on the pause card.** It does nothing there, by design since round 9 (P, Start and Resume resume). The
-   brief lists pause among what Backspace closes; nothing relies on Escape either way. Making Backspace resume is one
-   line in `ui.ts` `back()` or the app's key handler, and a change to what the key does, so it is yours.
-3. **The midgame's count of runs** (section 1): only a Run Again ends a run for the pacing, so a player who goes Home
-   between runs meets the first midgame later than "after 3 runs". Harmless to the player; 419's wording or the code.
-4. **The family test's list** (section 5), the larger ones: the pressed offer's dimmed "AD Loading…" pill and the AD tag
-   that reads as a keycap; three styles of section head; the three round 9 mountains' travel veils (none of their own,
-   the base gradient); Watch Your Run's icon-only round buttons; the title doors' glyphs gone on a phone; a third corner
-   radius on tiles and small cards; "E Boost" in marigold.
-5. **The fuller spray at 144 Hz** (section 4): three emitters cap at two a frame. A render lane's fix.
-6. **The ad's wait for a screen reader** (section 7): the pill never speaks while a pressed offer says "Loading…" under
-   the inert root.
-7. **Text for ART.md 10, if wanted:** "The pause card is closed by P, Start or its Resume, not by Backspace" (if 2 stays
-   as built), and the three veil gradients once chosen.
+**The stills** (`r10-qa-stills.sh` over the round's `stills.js` with `at`): both release builds, High, 1280x720, a pool
+rider replayed as the player (`?demo=0`) on a virtual clock from the page's first script, Ride at 25 s on that clock
+(an equal page time), each frame the first tick at or past 600 and 1,500 m, on all eight mountains. One fresh browser
+per mountain held both builds, the order alternating, each origin loaded once first. **Both builds stood on the same
+tick at every metre** (1,047 and 4,055 on Pinecrest, 1,809 and 3,465 on Gablefall, and so for all eight), so the sim, the course and the
+rider are the same in each pair; no console line on either build. Frames in `stills/r9/high/` and `stills/r10/high/`.
 
-## 11. What needs a person
+**The pairs** (`blind-pairs.mjs`, all 16, the round 10 frame on a side chosen by a seeded hash, seed 11; the key in
+`keys/pairs.json`, outside the folder the critic saw). A fresh critic (opus, extra effort) was told only that each pair
+is the same moment of the same race rendered twice, which differences to set aside (pose, ghosts' places, a slight
+camera difference, particles, labels), and asked to prefer A, B or "same" on the picture itself.
 
-- **Safari.** WebKit is not installed here and needs the owner's word to download. What it would check: the AudioContext
-  on an iPhone after an interruption (cg's open item), the sideways chip row's first open (fixed by load3 in code, unseen),
-  the scroll cue's static fade before Safari 26, `checkVisibility` before Safari 17.4 (stood in for here by taking it away
-  in Chrome; section 9), and the safe-area insets for real.
-- **A real phone** held sideways and upright, by thumb: the insets, the touch rings, the lessons beside the thumbs, the
-  sound after a call, the CrazyGames app's fullscreen.
-- **A low-end device:** every figure here is this laptop's Intel Arc, shared, often on battery. At 1920x1080 the auto
-  tier stepped to Low after one run in Edge and raised a veil over the title in Chrome; a cheaper GPU will meet that
-  more.
-- **CrazyGames' QA tool and their iframe:** the real SDK (not the mock) in their frame, a real Basic Launch, a real ad's
-  timing and cooldown, a real ad blocker, whether their frame lets the early AudioContext run without its warning, and
-  their console reading of a first visit.
-- **A 144 or 165 Hz screen:** the sim and the HUD are proven the same by the clock; how the picture looks at speed, the
-  spray above included, needs eyes on one.
+**Round 9 picked in 0 of 16.** "Same" in 15, round 10 in 1 (pair 02, Pinecrest at 1,500 m, low confidence: "a clean
+blue shadow covers the foot of the bank and spills onto the floor ... makes the wall look solid"). The bar (round 9 in
+at most 1 of 3) is met. In its words on the rest: "Identical apart from petals and the label" (Sakura), "the volcano's
+lava streaks and smoke plume, the orange sky, the lava sea and the snow shading match" (Ember), "the house materials,
+windows, street shadow and sky match" (Gablefall). It could not zoom (it was told to run nothing), so it judged each
+pair whole at 1280x720. (The scorer prints "picked the old frame" for every "same"; read with the key, round 9 was
+never preferred.)
+
+## 7. The guidelines sweep (web-design-guidelines, over every screen file this round changed)
+
+`git diff --name-only main round-10 -- src/ui` names 65 files (8,382 lines in, 6,589 out). The skill's rules (Vercel's
+Web Interface Guidelines, fetched fresh) were read against the changed hunks of all 65: the 43 code and style files by
+hunk, the 22 deck files by script for the copy rules plus spot reads. The read was delegated to a fresh agent and its
+faults checked by me in the code before they are listed here. Six faults and ten nits; the deck has no "..." and every
+apostrophe and quote a player reads is curly.
+
+Faults (each checked in the code):
+
+- `src/ui/adui.ts:64` and `:81`: `checkVisibility()` without a guard. Safari before 17.4 and Chrome before 105 have no
+  such method, so on an older iPhone every ad's wait throws twice: once in the pill's timer (an uncaught error in the
+  console) and once as the wait ends, where the platform's busy listener catches it and logs it, and the input is not
+  released after the ad. `hint.ts:296` already guards it. **Fixed** (section 9).
+- `src/ui/rooms.ts:225`, `src/ui/menus.ts:279`, `src/ui/photo.ts:188`: the words on the control changed this round
+  (deck2 and deck3) but the name a screen reader or voice control reads did not, so the visible words are not in the
+  name (WCAG 2.5.3): "Pick the Daily" is named "Choose today's Daily", the armed Home "Quit Run?" is named "Quit this
+  run? Press again...", "Save With Card" is named "Save the photo with a card of your run and your name". A voice
+  control user saying the words on the button gets nothing. **Fixed** (section 9).
+- `src/ui/screens.css:1078` (a phone held sideways, 430 px tall or less): the chip rules there (`.gs9-strip.is-many >
+  .gs9-chip.is-sel` and its siblings) set an inset hairline `box-shadow` with more weight than the focus ring's rule,
+  so a chip focused by the keyboard or the pad shows no ring, and the strip's `overflow-x: auto` would clip the ring's
+  outer 7 px anyway. **Fixed** (section 9).
+- `src/ui/adui.ts:64`: when a pressed offer says "Loading…", the pill (the only live region) stays silent, and the
+  offer's own words sit under the inert overlay root, so a screen reader hears nothing while the game waits. Not small:
+  left for the main lane (section 10).
+
+Nits (left as they are; for the main lane or a later round):
+
+- `src/ui/deck/details.ts:107` "{left} gifts to go" and `src/ui/deck/hud.ts:103` "{km} km": a plain space between the
+  figure and its word, where 423 asked for a non-breaking one. The callout line never wraps (`white-space: nowrap`), so
+  only Details can show it.
+- `src/ui/deck/garage.ts:41,42,62,129`: "Buy: {n} gifts", "Confirm {n} gifts", "Fit: {n} gifts", "Light: {n} gifts" are
+  buttons not in Title Case (main had "Gifts"), and `src/ui/deck/rooms.ts:27,31,124`: three block headings in sentence
+  case beside Title Case siblings. Deck3's call; 425's Title Case rule reads them as headings and buttons.
+- `src/ui/menus.ts:864`: the round 6 sled sheet's list still builds its English aria-label ("Trade-offs against the
+  ...") in code, beside a hard-coded baseline sentence. The garage is a place now, so this sheet is rarely or never
+  reached; the deck bar does not see it.
+- `src/ui/hud.ts:1015`: once the boost is taught, the lantern's name says "Press E to boost" on touch and on a pad too.
+- `src/ui/hud.ts:1017` (the ward's flash) and `src/ui/style.css:1946` (the hush) animate `filter`, not transform or
+  opacity. The hush's comment says why (its own fades must not fight it).
+- `src/ui/kit9.css:342` and its siblings: the scroll cue animates custom properties that drive a `mask-image`, a repaint
+  on each scroll frame. Scroll-driven, so only while a sheet scrolls.
+- `src/ui/story.css:339` (unsure): the results' foot buttons are fixed half columns with `nowrap` words and no
+  ellipsis; the comments leave 3 px for "Ad · Double Gifts", so a wider system font would spill the words out of the
+  pill.
+
+Checked clean: no `transition: all`, no bare `outline: none` without a ring in its place, zoom not disabled, paste not
+blocked, new motion on transform and opacity through `play()` with its reduced-motion fade, layout reads in
+`hud.measure`, `hint.measure` and the title strip not interleaved with writes, tabular figures for changing numbers, new
+controls with `touch-action` and 44 px targets, edge layers on the safe-area variables, live regions over the lessons,
+HUD, cards and the night's beat, decorative glyphs `aria-hidden`.
+
+## 8. The release build with `?debug`: three's shader logs
+
+`?debug` on the release turns on three's `checkShaderErrors` (`world.ts` 506, DECISIONS 424), which prints a
+program's info log as a warning, or its error, when the driver gives one. The release keeps those calls (the strings
+are in the `meshes` chunk). Two runs, Chrome, ANGLE on D3D11, this laptop's Intel Arc:
+
+- **The load lanes' release smoke** (`r10-load-smoke.js`, `?platform=mock&debug`, the lanes' 1280x720 config): a
+  first visit's title and a ride, then a mid-50 save's switch to each of the eight and a ride on each. **No console
+  line at all**: no shader error, no program log, no warning. Frames in `debug/`.
+- **A whole session with `?debug`** (section 1's, Chrome 907x510, `debug/session/`): the first visit and its three
+  runs, the garage's scene, the switch to Gablefall, photo mode, the results' town, Watch Your Run, the rooms, the
+  midgame and the offer, every program the session drew compiled with the check on. **No shader error or program log.**
+  Its only console lines were the first visit's 18 autoplay warnings (section 2).
 
 ## 9. The fixes, each with its hunk
 
-Four, each small and in its own commit, none changing what a screen shows or when (the callout's 0.24 px aside). Before
+Four, each small and in its own commit, none changing what a screen shows or when beyond the fault itself. Before
 is the merged round (`dist/r10-qa`), after is my branch at its last fix (`dist/r10-qa-fix`), both release builds,
 probed by `r10-qa-fix.js` in Chrome; frames and JSON in `fix/before/` and `fix/after/`.
 
@@ -394,7 +386,8 @@ game's first script, then a mid-50 run, its results with the Double Gifts offer,
 - before: `pageerror: TypeError: e.checkVisibility is not a function` as the wait's pill timer fired (300 ms after the
   press), uncaught; the wait's end calls it too, where the platform's listener would log it and skip releasing the
   input.
-- after: AFTER_OLDSAFARI
+- after: no console line at all through the offer, its wait, the ad and its answer ("Gifts Doubled",
+  `fix/after/oldsafari-answer.png`); the overlay root not inert after it.
 
 ```diff
 --- a/src/ui/adui.ts
@@ -418,7 +411,9 @@ with the words on the button (WCAG 2.5.3); nothing on screen changes.
 - before: "Pick the Daily" named "Choose today's Daily"; the armed Home "Quit Run?" named "Quit this run? Press again to
   leave with no results."; "Save With Card" named "Save the photo with a card of your run and your name". (The Cup's
   and the Trial's Pick were not on screen in the probe; they share the rule.)
-- after: AFTER_NAMES
+- after: each name starts with its words: "Pick the Daily for today" (and "Pick the Cup for this week", "Pick the
+  Trial for this week"), "Quit Run? Press again to leave with no results.", "Save With Card: your run and your name
+  on the photo" (`fix/after/fix.json`, `names-*.png`).
 
 ```diff
 --- a/src/ui/deck/pause.ts
@@ -451,9 +446,10 @@ with the words on the button (WCAG 2.5.3); nothing on screen changes.
 **3. A minor callout's points at 12 px** (467e208). At the HUD's smallest unit (14 px: 907x510, 800x450, a phone), a
 minor line is 1.05 em and its points 0.8 of that.
 
-- before: "+150" and "+120" at 11.8 px in five sessions' run 1 (`matrix/chrome-907/chrome-907-first-run1-5s.png`, "Drift
+- before: "+150" and "+120" at 11.8 px in run 1 of three sessions at 907x510 (`matrix/chrome-907/chrome-907-first-run1-5s.png`, "Drift
   +150"); a minor line built in the HUD's slot reads 14.7 px and its points 11.76 px (`fix/before/callout.png`).
-- after: AFTER_CALLOUT
+- after: the built line's points read 12 px; a first visit on the fixed build at 907x510 showed "+150" and "+120" in
+  run 1 with no type under 12 px anywhere in the session (`fix/after-session/chrome-907/chrome-907-first-run1-5s.png`).
 
 ```diff
 --- a/src/ui/style.css
@@ -466,28 +462,34 @@ minor line is 1.05 em and its points 0.8 of that.
    font-variant-numeric: tabular-nums;
 ```
 
-**4. The chips' focus ring on a phone held sideways** (46ab08a). At 844x390 (any landscape frame 430 px tall or less)
+**4. The chips' focus ring on a phone held sideways** (46ab08a, then cf35d02). At 844x390 (any landscape frame 430 px tall or less)
 the strip's rules gave every chip an inset hairline that outweighed the ring's rule, and the strip clips outside a chip.
 
 - before: the pad's mark on Ember and the keyboard's focus on Pinecrest (`:focus-visible` true) both computed
   `box-shadow: rgba(245, 243, 255, 0.1) 0px 0px 0px 1px inset` and no outline: no ring
   (`fix/before/chipfocus-key.png`).
-- after: AFTER_CHIP
+- after: both draw the ring, ink, off-white and ink inward, whole round the chip and over its sky
+  (`fix/after/chipfocus-key.png`, `chipfocus-pad.png`). A first try (46ab08a) drew it as an outline, which the sky,
+  positioned, painted over in its top half; the follow-up (cf35d02) draws it on a layer over the chip. The hunk below is
+  the two together.
 
 ```diff
 --- a/src/ui/screens.css
 +++ b/src/ui/screens.css
-@@ -1096,2 +1096,13 @@
+@@ -1096,2 +1096,16 @@
  
-+  /* (Round 10, the qa lane: the keyboard's and the pad's ring, drawn inside the chip over its sky. The hairline above
-+     outweighs the ring's own rule, and the strip clips anything outside a chip.) */
-+  .gs-ui .gs9-strip > .gs9-chip:focus-visible,
-+  .gs-ui .gs9-strip > .gs9-chip.gs-pad-focus,
-+  .gs-ui .gs9-strip.is-many > .gs9-chip:focus-visible,
-+  .gs-ui .gs9-strip.is-many > .gs9-chip.gs-pad-focus {
-+    outline: 2px solid var(--c-text);
-+    outline-offset: -4px;
-+    box-shadow: inset 0 0 0 2px var(--c-ink);
++  /* (Round 10, the qa lane: the keyboard's and the pad's ring, the focus ring's ink, off-white and ink drawn inward on a
++     layer over the chip's sky. The hairline above outweighs the ring's own rule, the strip clips anything outside a
++     chip, and the sky, positioned, paints over an outline.) */
++  .gs-ui .gs9-strip > .gs9-chip:focus-visible::after,
++  .gs-ui .gs9-strip > .gs9-chip.gs-pad-focus::after {
++    content: '';
++    position: absolute;
++    inset: 0;
++    z-index: 1;
++    border-radius: inherit;
++    box-shadow: inset 0 0 0 2px var(--c-ink), inset 0 0 0 4px var(--c-text), inset 0 0 0 6px var(--c-ink);
++    pointer-events: none;
 +  }
 +
    .gs9-ride {
@@ -498,5 +500,47 @@ design), the family test's list (each changes what a screen shows), the veils of
 colours are a design call), the two missing non-breaking spaces (no frame of mine shows them: the callout line never
 wraps, and Details' "gifts to go" line was not in any Details I shot; deck2's pass, for the main lane).
 
-**The suite** on my branch with the four fixes, in the heavy slot: `npx vitest run --maxWorkers=3`, 132 files, 2,345
-tests passed (`shots/r10/qa/vitest.txt`); `npx tsc --noEmit -p .` clean.
+**The suite** on my branch at its last commit of code (cf35d02), in the heavy slot: `npx vitest run --maxWorkers=3`,
+132 files, 2,345 tests passed (`shots/r10/qa/vitest-final.txt`; the same before the ring's follow-up, `vitest.txt`);
+`npx tsc --noEmit -p .` clean.
+
+## 10. What the main lane must decide
+
+1. **The first visit's autoplay warnings** (section 2). Eighteen console warnings on most first visits, in Chrome and
+   Edge, from the early AudioContext (415). The brief's bar is no console error or warning anywhere; CrazyGames' rule
+   names errors. The load lane's own remedy is one line: drop the `earlyContext()` call in `AudioEngine.prepare()`
+   (`engine.ts`), and the first press opens the audio device again (40 to 490 ms on this laptop; the click bar is 0.25 s
+   at 1x). I did not make it: it reverses a decision of 415 and moves a timing bar. Whether CrazyGames' frame lets the
+   context run (an iframe allowed to autoplay, after the player's press on the portal's own page) only their QA tool
+   can say.
+2. **Backspace on the pause card.** It does nothing there, by design since round 9 (P, Start and Resume resume). The
+   brief lists pause among what Backspace closes; nothing relies on Escape either way. Making Backspace resume is one
+   line in `ui.ts` `back()` or the app's key handler, and a change to what the key does, so it is yours.
+3. **The midgame's count of runs** (section 1): only a Run Again ends a run for the pacing, so a player who goes Home
+   between runs meets the first midgame later than "after 3 runs". Harmless to the player; 419's wording or the code.
+4. **The family test's list** (section 5), the larger ones: the pressed offer's dimmed "AD Loading…" pill and the AD tag
+   that reads as a keycap; three styles of section head; the three round 9 mountains' travel veils (none of their own,
+   the base gradient); Watch Your Run's icon-only round buttons; the title doors' glyphs gone on a phone; a third corner
+   radius on tiles and small cards; "E Boost" in marigold.
+5. **The fuller spray at 144 Hz** (section 4): the snow spray caps its ask at two a frame. A render lane's fix.
+6. **The ad's wait for a screen reader** (section 7): the pill never speaks while a pressed offer says "Loading…" under
+   the inert root.
+7. **Text for ART.md 10, if wanted:** "The pause card is closed by P, Start or its Resume, not by Backspace" (if 2 stays
+   as built), and the three veil gradients once chosen.
+
+## 11. What needs a person
+
+- **Safari.** WebKit is not installed here and needs the owner's word to download. What it would check: the AudioContext
+  on an iPhone after an interruption (cg's open item), the sideways chip row's first open (fixed by load3 in code, unseen),
+  the scroll cue's static fade before Safari 26, `checkVisibility` before Safari 17.4 (stood in for here by taking it away
+  in Chrome; section 9), and the safe-area insets for real.
+- **A real phone** held sideways and upright, by thumb: the insets, the touch rings, the lessons beside the thumbs, the
+  sound after a call, the CrazyGames app's fullscreen.
+- **A low-end device:** every figure here is this laptop's Intel Arc, shared, often on battery. At 1920x1080 the auto
+  tier stepped to Low after one run in Edge and raised a veil over the title in Chrome; a cheaper GPU will meet that
+  more.
+- **CrazyGames' QA tool and their iframe:** the real SDK (not the mock) in their frame, a real Basic Launch, a real ad's
+  timing and cooldown, a real ad blocker, whether their frame lets the early AudioContext run without its warning, and
+  their console reading of a first visit.
+- **A 144 or 165 Hz screen:** the sim and the HUD are proven the same by the clock; how the picture looks at speed, the
+  spray above included, needs eyes on one.
