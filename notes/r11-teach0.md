@@ -290,3 +290,47 @@ One sheet, in the same words and glyphs the player was taught, each row only onc
 | A ghost's wake | the ghost | Stay in their wake, then slingshot past. |
 | Drift, spin, flip | as taught | as taught |
 | The new mechanic | its glyph | its line |
+
+## 8. The prototypes, and what blind critics made of them
+
+(Being written: the stills, the pages under `prototypes/r11/`, the blind pairs and the storyboard's sheet.)
+
+## 9. Past the brief's defaults (item 6)
+
+The owner handed the calls to the main lane (DECISIONS 433). Where the evidence says a default stands in the way of a
+player understanding, this lane says so and recommends.
+
+1. **The lantern belongs on run 1's HUD** (413 and 420 kept it off). A new player's lantern fills from the first
+   seconds, lights about 25 s in and wards at least once on run 1 (section 3: 12 of 12 bot rides; touch run 1 lit all
+   three by 25 s). Off the HUD, run 1's ward is said about a thing the player cannot see, when it is said at all. The
+   four-thing HUD holds: run 1 shows the place, the time, the lantern and pause. **Recommend: on from the first light.**
+2. **The boost at the first lit cell, which is on run 1.** Section 2's own bar: "Taught in the moment it can be used:
+   the boost the first time a lantern is lit". The first lit cell comes 13 to 30 s into run 1, after run 1's three
+   lessons (done by about 11 s in both captures). **Recommend: the boost tip at the first quiet lit moment, run 1 if
+   one comes, else run 2**, under the lantern (keys) or by its button (touch), never in the same second as the lantern's
+   card.
+3. **Run 1's silent charm must not change the lantern.** Three of the six starter charms rewrite what the lantern does
+   (Comet's Tail: it never saves you; Second Wind: a fall empties it; Guardian Wisp: lights fill it slower), Hearthstone
+   a fourth; the run 1 arch hands one out with no words (413). Touch run 1 rode Comet's Tail: three falls with three lit
+   cells, no ward, nothing said why. **Recommend: run 1's arches light and give nothing** (the first charm comes on run 2
+   with its tip); failing that, run 1 offers only Owl's Breath. A game-layer change (the first run's charm pool), not the
+   sim's.
+4. **The charm offers line goes.** Sixteen words on the one callout line whose bar is four, said in a set piece or a
+   chase 10 times of 17, and for a run's first gate 3 times in 10 (each over the opening view). The arches carry their
+   own gists as tags (as the riders' tags are drawn); one tip, "Ride through one", once a save. **Recommend: replace
+   it.**
+5. **The ward's line must win the slot.** It is a minor line today (director.ts 1010): it showed for 3 wards of 9, and
+   in 5 of the 6 misses the "Combo +" line of the combo the ward itself banked took the slot. **Recommend: a payoff line
+   that waits at most 0.6 s and is never dropped**, and the first ward a first-time card.
+6. **The combo needs no new reward in the run** (the brief's section 8, item 5's alternative). The lantern is not short for a new
+   player: every bot ride capped it at 300 on run 1, and touch run 1 rode 140 s with three full cells it could not see.
+   A combo that also paid charge would pay into a full lantern. What is missing is the link on screen (its moves already
+   charge the lantern) and the points' purpose after the run. **Recommend section 8's default, made visible: the cell on
+   the combo's chip, the motes, the first-paid card ("Moves in a row multiply") and one line on the results ("Points
+   15,942 · your best here").**
+7. **The twelve terms.** "Combo" has been on the HUD from run 1 since round 10 ("Combo +3,134", "Combo lost", "Best
+   combo yet") but is not among the twelve; the word list introduces it with a mission. The map names it once, on the
+   first combo paid. **Recommend counting it**, and, if a term must make room for it or the new mechanic, letting "XP"
+   wait for run 11 (it shows only in Details' sum, below the fold in every capture here).
+8. **Drafting earlier.** "In a ghost's wake +40" shows from run 1 every run; its lesson is last of four late lessons
+   (run 7 at the earliest, or never). **Recommend: its tip at the first wake from run 2.**

@@ -282,12 +282,15 @@ export function applyMap(ui: HTMLElement, st: Still, q: URLSearchParams): void {
   if (t === 'gate') {
     const g = ico('ghost', 'gs10-g r11-arch-g');
     g.innerHTML = ARCH_SVG;
-    const p = tip(ui, touch ? [] : [g], 'Ride through one', touch ? 'is-touch r11-tip-gate' : 'is-keys r11-tip-gate');
+    // (Where every lesson but steer stands on keys: the foot of the screen, its left edge at 61% across, clear of the
+    // runners. On touch, between the thumbs at the foot: it asks for no thumb.)
+    const p = tip(ui, [g], 'Ride through one', touch ? 'is-touch r11-tip-gate' : 'is-keys r11-tip-gate');
     p.style.position = 'fixed';
-    p.style.left = '50%';
-    p.style.bottom = touch ? '24%' : '4%';
-    p.style.translate = '-50% 0';
-    if (touch) p.prepend(h('span', 'gs10-glyphs', Object.assign(ico('ghost', 'gs10-g r11-arch-g'), { innerHTML: ARCH_SVG })));
+    p.style.bottom = 'calc(var(--sb, 0px) + 10px)';
+    if (touch) {
+      p.style.left = '50%';
+      p.style.translate = '-50% 0';
+    } else p.style.left = '61%';
   }
   if (q.get('arches') === '1' && s?.gates?.length) {
     const g = s.gates.filter((x) => x.ahead > 0).sort((a, b) => a.ahead - b.ahead)[0];

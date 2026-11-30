@@ -150,7 +150,7 @@ async (page) => {
   };
 
   // ------------------------------------------------------------ in the page: the pilot, set on a run
-  const PILOT = async ([n, skill, seed]) => {
+  const PILOT = async ([n, skill, seed, mapBoost]) => {
     const { Bot } = await import('/src/bot/bot.ts');
     const gs = window.__gs;
     const run = gs.run;
@@ -196,6 +196,19 @@ async (page) => {
         const boostMet = (seen.dash || 0) > 0 || (h.dash || 0) > 0;
         if (!boostMet) spirit = false;
         if (real.spirit) spirit = true;
+        // (Stills for the teaching map: its player is told to boost at the first lit cell once run 1's lessons are done
+        // and the moment is quiet, so the pilot boosts there, a still taken just before.)
+        if (mapBoost && !boostMet && !P.mapBoostAt && sim.s.lantern >= 100 && sim.s.grounded && sim.mo.active < 0 && (h.crouch || 0) > 0 && !shown) {
+          P.litFor = (P.litFor || 0) + 1;
+          if (P.litFor > 90) {
+            P.mapBoostAt = sim.tick + 45;
+            still('preboost');
+          }
+        }
+        if (P.mapBoostAt && sim.tick >= P.mapBoostAt && !P.mapBoosted) {
+          spirit = true;
+          P.mapBoosted = true;
+        }
         return { steer, action, spirit };
       },
     };
@@ -383,7 +396,7 @@ async (page) => {
       report.runs.push(R);
       break;
     }
-    R.info = await page.evaluate(PILOT, [n, c.skills[n - 1] ?? 0.25, c.seed + n * 17]).catch((e) => ({ error: String(e).slice(0, 200) }));
+    R.info = await page.evaluate(PILOT, [n, c.skills[n - 1] ?? 0.25, c.seed + n * 17, c.mapBoost ?? !!c.stills]).catch((e) => ({ error: String(e).slice(0, 200) }));
     let nextShot = 0;
     let lastShotAt = -1;
     let steerTapped = false;
