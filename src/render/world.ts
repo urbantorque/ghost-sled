@@ -1602,13 +1602,15 @@ export class World {
     this.landingAt.add(this.landing.root);
     this.chaosAt.add(this.chaos.root);
     if (this.warms > 0) this.lateIn = true;
-    // (The charm gates build their own mesh on idle time and add it to the scene once compiled, charmgates.ts join.)
+    // (The charm gates build their own mesh and add it to the scene once it is compiled, charmgates.ts join.)
     const cg = (this.charmGates = new m.CharmGates());
     cg.setCourse(this.course);
     cg.setLow(q.detail === 'low');
     cg.setViewport(this.height);
     cg.setMirrored(this.isMirrored);
     cg.host = { renderer: this.renderer, scene: this.scene, camera: this.cam.camera };
+    // (Under the veil no frame is drawn, so their mesh is built at once, not on idle time after a quick Ride.)
+    if (this.warms > 0) cg.joinNow();
   }
 
   /** Round 10, the load3 lane: what came into the scene after its compile behind the veil, compiled out of sight

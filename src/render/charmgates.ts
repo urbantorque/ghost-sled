@@ -579,8 +579,15 @@ export class CharmGates {
     this.marker.won = won;
   }
 
+  /** Round 10, the load3 lane: builds the mesh at once rather than on idle time. world.ts asks for it when the charm gates
+   *  come in with the run's pieces while a compile runs behind the veil, when no frame is drawn: on idle time they came
+   *  in up to 2 s after the title at 4x, after a quick Ride. */
+  joinNow(): void {
+    this.join(true);
+  }
+
   /** Builds the mesh on idle time after the first frame and adds it to the scene once its program is compiled. */
-  private join(): void {
+  private join(now = false): void {
     const host = this.host;
     if (this.stage !== 'out' || !host) return;
     this.stage = 'waiting';
@@ -624,7 +631,8 @@ export class CharmGates {
       mesh.visible = true;
       host.renderer.compileAsync(mesh, host.camera, host.scene).then(done, done);
     };
-    if (typeof requestIdleCallback === 'function') requestIdleCallback(go, { timeout: 1500 });
+    if (now) go();
+    else if (typeof requestIdleCallback === 'function') requestIdleCallback(go, { timeout: 1500 });
     else setTimeout(go, 400);
   }
 
