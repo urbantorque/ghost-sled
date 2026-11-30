@@ -72,3 +72,71 @@ drift at speed, and the Honey Plume. Nothing a 60 Hz player sees changes.
 
 Drawn when the garage first opens (`openGarage`, one at a time while it stays open), not 1.2 s after the title. A
 portrait asked for before its turn is drawn on demand, as before (`menus.ts sledPic`).
+
+## 2. The resolution scaler judged on the GPU's own time (P1)
+
+- **The GPU's time.** `src/render/gputimer.ts`: one `EXT_disjoint_timer_query_webgl2` query around each whole frame
+  (`app.ts frame`), read back a frame or two later, never waited on; a disjoint drops what is in flight; a frame whose
+  query cannot open (one already open, eight in flight, a lost context) goes untimed. Where the browser has no timer
+  (Safari, some phones) the scaler judges by the frames as before.
+- **The rule, by the GPU** (`quality.ts ResolutionScaler`): a step down when the GPU's median frame over the last second
+  passes 16.4 ms or 30% of its frames pass 17.5; each step measured by the first full second after it (the GPU's frame
+  at one scale against the other); a step down that saved under 3% is taken back and the scaler goes no deeper for 30
+  s; the way back up is judged by what the last step between the two scales measured, while that is under 30 s old,
+  and with none as fresh the scale above is tried, a try that fails waiting twice as long for the next (2 s up to 120).
+  Nothing locks for the tier any more (round 10 locked after one try). A new place's first draws are not judged: the
+  scaler waits 2 s after a compile behind the veil ends.
+- **The tier controller beside it.** Frames that run long while the main thread's work is under 60% of them are the
+  scaler's while it has room; the tier steps down only once it has none, or for frames the main thread holds. No step
+  for 10 s after a switch, and none taken on the title after a switch until the player rides (it waits for the results,
+  as a step in a run does). A step up asks the GPU's 90th percentile under 10 ms too, where it is timed.
+- **Why the measured way back.** How much of the GPU's frame the pixels hold changes by the place. On Frostfang at High
+  the first 400 m cost 22 to 27 ms at 1 and 10 to 15 at 0.6 (pixels), and the kilometre after it 16 ms at 0.72 and at 1
+  alike (`gap2/m-high-A1` against `b-high-A1`): with a fixed share of the frame by the pixels, the scaler stayed at 0.72
+  there for half a minute for nothing.
+
+## 6. No second veil after a switch (P2)
+
+- **On the title.** No tier step is judged on a switch's first 10 s (`TierController.hold`), the scaler takes GPU-bound
+  frames first (section 2), and a step the frames still call for after a switch waits until the player rides and is
+  taken at that run's results (`app.ts switchHeld`): the title after a switch keeps its tier, so it never stands under
+  a second veil while a lower tier compiles.
+- **Run Again onto another mountain, and every leg of a Long Night.** teach0's frozen picture (15.8 s on the Old Run's
+  first ride after a Daily) was a compile in the run: Run Again had followed the results to another mountain, and
+  `startRun`'s `setCourse` compiled it while the run rode (the world draws nothing while it compiles). Now the next
+  run's mountain is set ahead and compiled behind the results card, the night's beat or the title (`app.ts
+  prepareCourse`, `startWhenReady`): Run Again onto the results' next rung or the Daily, a night's next leg (set as its
+  beat starts), a night's first leg (Ride into a Long Night, Run Again into a new night). The picture holds meanwhile
+  (`frameRun` draws nothing while the world's course is not the run's, and `world.prepareAhead` makes that run's start).
+  A start that waited goes ahead only from where it was asked: Home meanwhile starts nothing.
+
+## 7. A tier's programs freed when it is left (P3)
+
+three keeps every program a material has drawn with until the material is disposed, so a tier change doubled the
+programs and kept them (perf0: 109, then 195 and 213 over forty runs). `world.ts setQuality` now disposes each scene
+material as it marks it for the new tier: three lets go of every program only the old tier held, and the new tier's
+warm makes each afresh behind the veil or the results card (what both tiers share comes back from the browser's program
+cache). Only scene materials: the post stack's own passes and three's shadow-map materials keep theirs.
+
+## 8. The bot pools never beside a run, and the Daily's wait said (P2, P3)
+
+- **Held.** The Daily's, the Cup's and the Trial's riders run in short-lived workers (`game/ghosts.ts botJob`). They
+  run on the title and the results only (`holdJobs`, set each frame): a run that starts ends a job in flight (its worker
+  terminated, the job kept), and the next title or results begins it again from the top. A job has no point to pause
+  at, so one stopped is begun again; it makes the same riders however often it is begun. Seen in the probes: the base's
+  Daily, Cup and Trial pools ran 1.8, 5.7 and 9.7 s into its runs; this branch's ended as each run started.
+- **Said.** A link's Daily or Cup whose rivals are still being made shows "Making your rivals…" in Ride's reason line
+  (Ride waits, as before; its name for a reader adds "Your rivals are being made."). The deck holds both
+  (`deck/title.ts title.ride.making`, `title.ride.makingAria`).
+
+## 4. A cold first visit draws a lite snow first (P1)
+
+- **How.** On a save's first visit (`runs === 0`) the World is made with `liteSnow` (`world.ts`): every snow material
+  carries `SNOW_LITE` (`materials.ts`: Low's work compiled out as Low's is, `uSnowFx` 0, and no poster, which the other
+  tiers never draw), so the compile behind the veil waits on the lite program. Once the veil is off the full snow is
+  compiled behind the picture (`terrain.ts fullStandIn`, its own material: three keeps one program for both), given its
+  first use on a frame of its own, and put in at the picture's next cut (`world.cut`: a run's start, the title's loop
+  and its first hero, a switch, the reel), never in front of the player. Low has its own snow and never takes it; the
+  title's preheat of the Old Run's and Gablefall's snow waits until it is in (one big compile at a time).
+- **Not Low's snow as the brief words it.** Low's own (`SNOW_LOW`) turns the poster on, which flattens the snow's light
+  into Low's painted steps: on Medium that is a look no other tier has. The lite snow is Low's work without the poster.
