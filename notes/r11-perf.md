@@ -193,20 +193,11 @@ So about two thirds of it is the click's own work (`startRun`, 65 to 127 ms, mor
 first run frame's callback (33 to 48 ms). No compile, no upload of note, style and layout 4 to 7 ms. What inside
 `startRun` costs is split by this lane's `ff` probes (App methods timed by path, a trace with CPU samples).
 
-## 3d. The same picture, a different GPU time (`gap2/burn-high-m1`, 00:20, the machine at 89 to 100% CPU)
+## 3d. The CPU-load test, first try: void
 
-A High run on Frostfang paused after 8 s (the world draws the same picture every frame), then 4 s windows beside 0, 1,
-2 and 3 spinning workers of the probe's own, twice through. The GPU's time for that one frame, second by second:
-29 ms (0 workers), then 22.6 ms flat for 15 s (1, 2, 3 and 0 workers alike), then 15.5 ms for 4 s (1 worker), then
-24 to 26.6 (2 workers), then 17.7 to 23 (3 workers). **The GPU's time for an unchanged High frame moved between 15.5
-and 29 ms in 40 s**, and not with this probe's own workers: the rest of the machine (another lane's lab in node at
-20 to 30% of the CPU, Windows Defender at 10 to 21%, the OLED care screensaver on the GPU at 0 to 3%) already held the
-package at its limit. On mains since 23:47 (Windows' power mode "Best performance" on mains; the lane began on
-battery, balanced).
-
-- So on this laptop High's headroom is not a property of the frame. In the good state the paused High frame takes
-  15.5 ms on the GPU (93% of a 60 Hz frame); in the throttled states it takes 22 to 29 ms. Anything that loads the
-  package, the game's own workers included, can move a High run from 60 to 30 fps without one more draw.
-- The test needs the machine quiet to say how much of that the game's own pool and decode cause (they are one core
-  each, beside nothing else). That pass needs the heavy slot as well as the browser (the lane rules' "take both for a
-  timing-critical probe"), and is queued.
+`gap2/burn-high-m1` (00:20) is thrown away. A runner of mine from a queue I had stopped at 00:03 survived (the
+queue's child had just started), waited for the slot under the same lane name, and at 00:20:12 took it beside the new
+one: both drove the same browser session, so `m3/desk-title` and `m3/desk-garage` ran in a second page of that
+browser during the burn windows. Its GPU times (15.5 to 29 ms for one paused High frame) are that second page's as much
+as the machine's. `m3`'s two files from that time are overwritten by the rerun. From now on one queue at a time,
+checked by process before each start.
