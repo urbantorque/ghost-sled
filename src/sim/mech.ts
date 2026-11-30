@@ -91,8 +91,10 @@ export function outOf(weight: number): LineOut {
 }
 
 export const LAMPS = 5;
-/** A gap line's lamps, metres apart. */
-export const LINE_STEP = 8;
+/** A gap line's (and a roof line's) lamps, metres apart: about a third of a second at speed, so each lamp's bell is a
+ *  beat of its own and the line takes a second and a half. (8 m in the first build: "all five pass in about 1.5 s", "five
+ *  lamps in about 0.6 s can't be counted at a glance", two of the three blind critics.) */
+export const LINE_STEP = 13;
 /** A lamp hangs this high over the ground it marks, and a sled there takes it from this far above or below. */
 export const LAMP_HOVER = 1;
 export const LAMP_RY = 1.2;
@@ -300,6 +302,8 @@ function glazeLine(course: Course, busy: readonly Band[], st: { index: number; z
   for (const t of turnsOf(course)) {
     // (A bend of radius 140 or tighter stands a wall of 3 m or more, the glaze's; the lamps across its middle half.)
     if (t.r > 110) continue;
+    // (Only across the held middle: in a bend's ease the wall carries a sled lower, and the glaze's top is out of reach,
+    // as spreading them there showed. The Old Run's bend is long: they stand about 13 m apart, as a gap line's do.)
     const a = t.z0 + t.len * 0.25;
     const b = t.z0 + t.len * 0.75;
     const step = (b - a) / (LAMPS - 1);

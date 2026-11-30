@@ -14,7 +14,7 @@ import type { Particles } from './particles';
 // them from a spirit light at once.
 //
 // What each says (ART.md 1: marigold is the lantern's and what you take; a lamp is a piece of the lantern to come):
-//   dim     paper unlit, dusky violet (the lantern kit's own unlit paper) with an ember's glow: a lamp still to take.
+//   dim     a lamp still to take: its paper glowing from within at half strength on its dark frame, a soft halo round it.
 //   next    the next lamp breathes marigold, a little larger: where to ride.
 //   lit     taken: full marigold paper with a halo.
 //   out     the line went dark: the paper greys and the halo is gone; the lamps sink a hand's width.
@@ -198,9 +198,10 @@ function lampMaterial(): ShaderMaterial {
         else if (vState > 1.5) col = uPaperLit * (1.25 + 0.6 * vFade);
         else if (vState > 0.5) col = mix(uPaperDim, uPaperLit, 0.55 + (1.0 - uCalm) * 0.25 * sin(uTime * 4.2 + vSeed * 6.28)) * 1.1;
         // (Unlit paper keeps an ember's warmth at its waist, so a still-dark lamp reads as a lamp, not a stone.)
-        // (Kept dark: a warmer unlit paper read as "tan posts" beside the spirit lights to the second critic. A lamp still to
-        // take is a dark lantern with an ember in it and a faint glow round it; a lamp taken is the bright one.)
-        else col = mix(uPaperDim * sun, uPaperLit, 0.12);
+        // (A lamp still to take glows from within at half its strength, warm on its dark frame: unlit and dark it read as a
+        // hazard's hard silhouette to the third critic, and pale and unlit as "tan posts" to the second. Taken, it burns
+        // full; the frame's cap and foot and its drum's shape tell it from a spirit light's flame.)
+        else col = mix(uPaperDim, uPaperLit, 0.55);
         // Lit paper stands out of the fog more than the frame does: a light is seen through weather first.
         float fogK = smoothstep(uFogNear, uFogFar, vDist) * (vKind > 0.5 && vState > 0.5 && vState < 2.5 ? 0.45 : 0.85);
         gl_FragColor = vec4(mix(col, uFog, fogK), 1.0);
@@ -256,7 +257,7 @@ function haloMaterial(): ShaderMaterial {
       varying float vSeed;
       void main() {
         float r = length(vUv - 0.5) * 2.0;
-        float k = vState > 2.5 ? 0.0 : vState > 1.5 ? 0.85 + 0.9 * vFade : vState > 0.5 ? 0.55 + (1.0 - uCalm) * 0.2 * sin(uTime * 4.2 + vSeed * 6.28) : 0.22;
+        float k = vState > 2.5 ? 0.0 : vState > 1.5 ? 0.85 + 0.9 * vFade : vState > 0.5 ? 0.55 + (1.0 - uCalm) * 0.2 * sin(uTime * 4.2 + vSeed * 6.28) : 0.34;
         float a = k * pow(max(0.0, 1.0 - r), 2.2) * (1.0 - smoothstep(uFogNear, uFogFar, vDist) * 0.6);
         gl_FragColor = vec4(uCol * a, a);
       }
