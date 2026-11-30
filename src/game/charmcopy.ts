@@ -21,7 +21,9 @@ export function charmGist(id: number): string {
 export function offersGistLine(offers: readonly number[]): string {
   const list = offers
     .filter((id) => id >= 0 && CHARMS[id])
-    .map((id) => nm('charm.offer', { name: charmName(keyOf(id)), gist: charmGist(id) }))
+    // (A gist's words are joined by non-breaking spaces, so a phone's three lines never break inside its brackets:
+    // "Guardian Wisp (a" over "free hit)" in round 7's frames.)
+    .map((id) => nm('charm.offer', { name: charmName(keyOf(id)), gist: charmGist(id).replace(/ /g, ' ') }))
     .join('  ·  ');
   return list ? nm('charm.offers', { list }) : '';
 }

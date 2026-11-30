@@ -234,8 +234,10 @@ describe('charm gates', () => {
     // (Round 10, wave B, DECISIONS 425: the line says what the three are and how to take one before the list, and each
     // gist is in brackets; the ask is its own sentence, so no sentence passes 14 words.)
     const ask = 'Ride through a charm. ';
-    expect(offersGistLine([CHARM.drum, CHARM.wisp, CHARM.paper])).toBe(ask + ['Drift Drum (faster drifts)', 'Guardian Wisp (a free hit)', 'Paper Kite (grabs pay)'].join(dot));
-    expect(offersGistLine([-1, CHARM.wisp, CHARM.paper])).toBe(ask + ['Guardian Wisp (a free hit)', 'Paper Kite (grabs pay)'].join(dot));
+    // (A gist's words are joined by non-breaking spaces, so no line breaks inside its brackets.)
+    const g = (s: string): string => s.replace(/\((.+)\)/, (_, x: string) => `(${x.replace(/ /g, ' ')})`);
+    expect(offersGistLine([CHARM.drum, CHARM.wisp, CHARM.paper])).toBe(ask + ['Drift Drum (faster drifts)', 'Guardian Wisp (a free hit)', 'Paper Kite (grabs pay)'].map(g).join(dot));
+    expect(offersGistLine([-1, CHARM.wisp, CHARM.paper])).toBe(ask + ['Guardian Wisp (a free hit)', 'Paper Kite (grabs pay)'].map(g).join(dot));
     // The longest three a gate can deal, one of each family, with the ask: one line on a 1280 px desktop at 15 px or
     // more, and three lines on a 390 px phone at 12 px or more (style.css .is-gate: 0.62 em a letter, 16 px gutters).
     // (Round 10, wave B: two lines at 11 px before the ask; 12 px is the type floor since the sizes lane.)
