@@ -722,9 +722,9 @@ director, the run's UI, the verbs' and legends' worlds and the sound engine (`co
 s, a second after the click was sent: at 4x the title's first frames are long tasks, and both the click's handler (which
 asks for them) and the idle queue (`later.ts`) wait behind them.
 
-**What would cut it to 2 s at 4x** (P1): ask for everything Ride waits on at the first frame, not on idle (the
-director, the run's UI, the run's worlds and the sound engine: they are already fetched by then; their evaluation is
-what waits); make the title's reel field's ghost bodies and the rider's geometry once and cache them (they are built
+**What would cut it to 2 s at 4x** (P1): ask for everything Ride waits on as the first frame lands, not on idle and not on the
+click (the director, the run's UI, the run's worlds, the sound engine), and keep the title's first frames short enough
+for a click to be handled; make the title's reel field's ghost bodies and the rider's geometry once and cache them (they are built
 from code each visit: 360 ms at 4x); and the run's start built before Ride (fix 1: `startRun` 111 ms at 4x of the
 click's own). Each is a few hundred milliseconds at 4x; together they are the 1.3 s between 2 s and 3.3 s.
 
