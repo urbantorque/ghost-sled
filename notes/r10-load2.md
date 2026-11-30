@@ -116,9 +116,9 @@ graph, which counts the modules only, without a chunk's glue).
 - **Small pieces stay in the first script,** moved out of the screens so the game reads them without the screens: the
   results' and the reveal's timelines (`src/ui/timing.ts`, which app.ts's sound cues read) and the occluder rects'
   writers (`src/ui/rects.ts`, which the title and ui.ts use). results.ts, reveal.ts and hud.ts export them as before.
-- **Cost.** A 104 KiB chunk fetched and built in an idle moment after the first frame (at 1x, in the one click round
-  that waited for it, it was in about 1.3 s after navigation). A Ride clicked before it is in waits for it: at 4x the run's UI came in 290 to 563 ms
-  after the press (see the click). Probes that read `__gs.ui.results` or `__gs.ui.hud` get null until it is in
+- **Cost.** A 104 KiB chunk fetched and built in an idle moment after the first frame. A Ride clicked before it is in
+  waits for it: at 4x the run's UI came in 196 ms after the press in the quiet sitting, 290 to 563 in the loaded one
+  (see the bars). Probes that read `__gs.ui.results` or `__gs.ui.hud` get null until it is in
   (r9-truth.js line 214 and r10-cg.js line 262 read `ui.results.layer.open` without a guard; both run seconds in).
 
 ### 2. The sheets: 38.8 KiB
@@ -137,9 +137,12 @@ graph, which counts the modules only, without a chunk's glue).
   ms on this laptop in these rounds) before the click reaches Ride. Until now the run's pieces were asked for only by
   Ride's click, after the device was open. `askRide()` (app.ts) asks for them first, on the same press and on a key, so
   their fetches run while the device opens. Once they are in it costs nothing.
-- **Saving, at 4x, a click the moment the veil lets it through** (`click/desk-w0.json`, two rounds each, one browser):
-  the click waited for the pieces 384 and 518 ms after the device opened without it (`seams`), 225 and 233 with it
-  (`load2`). At 1x the pieces were nearly always in by then (the veil holds the click 377 to 582 ms on a warm cache).
+- **Saving, at 4x, a click the moment the veil lets it through:** in the loaded first sitting (`click/desk-w0.json`, two
+  rounds each) the click waited for the pieces 384 and 518 ms after the device opened without askRide (`seams`), 225
+  and 233 with it (`load2`). In the quiet second sitting (load2 only) it waited 0, 0 and 131 ms. At 1x the pieces were
+  nearly always in by then (the veil holds the click 0.4 to 0.6 s on a warm cache).
+- **Cost.** Nothing once the pieces are in; before that, a press on the title (on Settings, say) asks for the run's
+  pieces a moment before the idle queue would.
 
 ## What did not move, and why
 
@@ -184,47 +187,72 @@ alone does not.
 
 `r10-load.js` and `r10-click.js` on `dist/r10-load2-base` (round-10 at 16e34f8) and `dist/r10-load2`, one browser,
 interleaved (the order turns each round), each round a first visit (the HTTP cache, the music cache, the save and the
-album cleared) after one warm load of each origin, so the program cache is warm. 09:36 to 09:51, with other lanes'
-builds and suites on the laptop: the spread is wide (a first frame from 0.6 to 8 s on the same build), so these are
-**indicative only**, and the medians say little; I give the spread. The main lane's quiet sitting decides.
+album cleared) after one warm load of each origin, so the program cache is warm. On mains, the laptop shared with other
+lanes: **indicative only**; the main lane's quiet sitting decides. Two sittings:
+
+- **The first, 09:36 to 09:51** (`bars/desk-w0.json`, `bars/desk-w3000.json`, `bars/phone-w0.json`,
+  `click/desk-w0.json`): other lanes' builds and suites were running, and the spread is wide (a first frame from 0.6 to
+  8 s on the same build). I give its rounds, not medians.
+- **The second, 11:33 to 11:35** (`click/desk-w0b.json`, three rounds of each build at 1x and 4x): quieter (first frames
+  0.45 to 1.06 s, one slow base round at 4x). Its figures lead the tables below.
 
 Since 7117960 **a first visit's click waits for the veil**: the title opens under it while the world compiles, and Ride
-can be clicked when it lifts. So "the moment Ride appears" is now the moment the veil lets the click through.
+can be clicked when it lifts. So "the moment Ride appears" is now the moment the veil lets the click through, and the
+click's cost is from the pointer going down to the run's phase (`r10-click`'s `run`).
 
 | bar | probe | base | load2 | verdict |
 |---|---|---|---|---|
 | JS before the title 2.5 MB or less | static (index.html's entry and modulepreloads) | 2.76 MB | 2.61 MB | short by 0.11 MB |
 | | load mode (every .js started before Ride is in the page) | 2.80 MB (3.04 in a slow round) | 2.66 MB (2.89 in a slow round) | short |
-| The first frame no slower | desk 1x, w0 / w3000 rounds (ms) | 662, 2153, 2799 / 714, 3997, 4120 | 902, 1939, 2752 / 611, 626, 2451 | no slower within the noise |
-| | desk 4x | 911, 1596, 3823 / 1102, 1192, 1675 | 1003, 1495, 3746 / 1454, 1569, 8071 | no slower within the noise but one 8 s round |
-| | phone config 1x / 4x | 4029, 4735 / 972, 1157 | 1783, 3248 / 976, 5126 | noise |
-| A click on Ride starts the run within 0.25 s at 1x | desk, after a 3 s look, in the page | 107, 1187, 1375 | 80, 123, 620 | meets in 2 of 3 rounds |
-| | desk, the moment the veil lets it through, in the page (`r10-click`) | 466 (6,897 in a slow round) | 473, 480 | short: the device opens on the press (150 to 320 ms) |
-| ... and within 1 s at 4x | desk, the moment the veil lets it through (`r10-click`) | 684, 714 | 534 (10,828 in a round whose compile took 9.8 s) | meets |
-| | desk, after a 3 s look, in the page | 135, 333, 480 | 832 (the other two rounds' clicks waited, for the pieces or a compile, so the page has no figure) | meets where measured |
-| Ride works within 2 s of load at 4x | desk, `r10-click` runAt (ms from navigation) | 2,802, 2,930 | 2,978 (and 18,966) | short |
+| The first frame no slower | desk 1x, second sitting (ms) | 453, 520, 604 | 485, 498, 529 | no slower |
+| | desk 4x, second sitting | 864, 890 (1,512) | 1,028, 1,047, 1,058 | **maybe 150 ms slower at 4x**: see below |
+| | desk 1x / 4x, first sitting (w0 and w3000 rounds) | 662 to 4,120 / 911 to 3,823 | 611 to 2,752 / 1,003 to 8,071 | noise |
+| | phone config 1x / 4x, first sitting | 4,029, 4,735 / 972, 1,157 | 1,783, 3,248 / 976, 5,126 | noise |
+| A click on Ride starts the run within 0.25 s at 1x | the moment the veil lets it through, second sitting | 307, 380, 464 | 339, 377, 397 | short on both: the audio device opens on the press (56 to 274 ms) |
+| | after a 3 s look, in the page, first sitting | 107, 1,187, 1,375 | 80, 123, 620 | meets in 2 of 3 rounds |
+| ... and within 1 s at 4x | the moment the veil lets it through, second sitting | 402, 661 (9,527 in the slow round) | 437, 553, 570 | meets |
+| | after a 3 s look, in the page, first sitting | 135, 333, 480 | 832 (two rounds' clicks waited, so the page has no figure) | meets where measured |
+| Ride works within 2 s of load at 4x | `r10-click` runAt, ms from navigation, second sitting | 1,956, 2,381 (11,351) | 2,264, 2,330, 2,375 | short on both |
+
+**The first frame at 4x.** In the quiet sitting load2's three first frames at 4x were 1,028 to 1,058 ms and the base's
+two quick ones 864 and 890; at 1x the two builds are level (485 to 529 against 453 to 604). The first sitting's 4x
+figures are too spread to say either way. Nothing load2 changes runs before the first frame but less of it: fewer
+modules evaluated, and the UI constructor builds no HUD, results or sheets. What load2 adds is three more modulepreloaded
+chunks (`dom` 14.0 KiB, `sleds` 1.0, `motion` 0.9: modules the main chunk and the two new chunks share, which the
+bundler splits out; 15 first-script files against 12). If the quiet sitting confirms 4x is slower, the first thing to
+try is keeping those shared modules in the main chunk (a chunking rule in `vite.config.ts`), and the second is to take
+the timing with a CPU profile of the boot, not the first frame's mark.
 
 ### Ride within 2 s of load at 4x: my part and the compile's
 
-From `click/desk-w0.json` at 4x, one quiet round each (ms):
+From `click/desk-w0b.json` at 4x, each quick round (ms; the pieces are the mountain's records, the director, the run's
+worlds and, in load2, the run's UI and the sheets):
 
 | | first frame | the veil (the compile) | the device opens | waiting for the pieces | the compile after the click | the run's start | Ride rides at |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| base | 1,106 | 1,171 | 342 | 0 | 0 | 103 | 2,930 |
-| seams (no askRide) | 1,178 | 551 | 45 | 518 | 218 | 176 | 2,720 |
-| load2 | 1,631 | 869 | 46 | 233 | 44 | 117 | 2,978 |
+| base | 864 | 723 | 63 | 157 | 0 | 129 | 1,956 |
+| base | 890 | 860 | 41 | 0 | 141 | 278 | 2,381 |
+| load2 | 1,047 | 781 | 36 | 0 | 69 | 171 | 2,375 |
+| load2 | 1,058 | 714 | 63 | 131 | 0 | 153 | 2,264 |
+| load2 | 1,028 | 896 | 43 | 0 | 0 | 150 | 2,330 |
 
-- **The compile's part** is the veil (the world's first compile, smooth2's and the main lane's loading bar) plus any
-  compile still running after the click: 0.6 to 1.2 s at 4x on a warm program cache; seconds on a cold one.
-- **My part** is waiting for the pieces after the device opens: 0 at the base (its pieces are in the first script or
-  came before the veil lifted), 225 to 233 ms with the seams and askRide at 4x (384 to 518 without askRide), 0 to 167
-  ms at 1x. It is the run's UI that comes last: a 104 KiB chunk evaluated and built at 4x.
-- **The device's part** (the first press's `audio.unlock`) is 45 to 426 ms and varies run to run on the same build; it
-  is the largest single cost of an early click on both builds.
-- So at 4x on this laptop Ride rides at about 2.7 to 3.0 s on both builds: first frame 1.1 to 1.6 s, the veil 0.6 to
-  1.2 s, the click 0.5 to 0.7 s. 2 s needs the first frame and the compile under 1.5 s together. My seams leave 140 KiB
-  less to evaluate before the first frame (no change shows through this spread) and add up to 0.23 s of waiting to an
-  immediate click at 4x.
+And from the first sitting at 4x, without askRide (`seams`), one round: the device 45, the pieces 518 (the run's UI
+came last), the compile after 218, the run's start 176.
+
+- **The compile's part** is the veil (the world's first compile under the title: smooth2's, with the main lane's
+  loading bar) plus any compile still running after the click: 0.7 to 0.9 s at 4x on a warm program cache in the quiet
+  sitting, seconds on a cold one.
+- **My part** is waiting for the pieces after the device opens: 0 or 131 ms at 4x with askRide (the run's UI, a 104
+  KiB chunk evaluated and built at 4x, comes last), and 384 to 518 ms without askRide in the first sitting. The base
+  waits too, for the load lane's director and run worlds (0 or 157 ms). At 1x the pieces were in before the veil lifted
+  in 5 of 6 rounds, and 16 ms late in the sixth.
+- **The device's part** (the first press's `audio.unlock`) is 36 to 626 ms and varies run to run on the same build; it
+  is the largest single cost of an early click at 1x on both builds. It cannot leave the press: the context must be made
+  or resumed in a gesture (iOS needs it there). Only the early context, made in the idle time once the title is up,
+  takes it off a later click; an early click always pays it. askRide puts the pieces' fetches beside it.
+- **So at 4x on this laptop Ride rides at 2.0 to 2.4 s on both builds:** the first frame 0.9 to 1.1 s, the veil 0.7 to
+  0.9 s, the click 0.4 to 0.7 s. 2 s needs the first frame and the compile under about 1.5 s together, which is the
+  boot's and the compile's, not the click's.
 
 ## Green
 
@@ -238,14 +266,24 @@ From `click/desk-w0.json` at 4x, one quiet round each (ms):
 
 ## Every screen still opens (what a script touched, and what I looked at)
 
-- **The smoke on the release build** (`smoke/smoke.json`, `smoke/*.png`): a first visit (the title's pool at 861 ms,
-  the first frame at 916, the director and the run's worlds by 1,028, the sound's heavy half 1,075, photo mode 2,235),
-  Ride, and the run 3 s in. I looked at the frames: the title as the base draws it, and the run with its HUD (place,
-  time, points), the race pill, a callout ("Combo +510"), the steer lesson and pause. No console line.
-  The eight switches did not switch: the smoke wrote the fixture file whole into storage, and a fixture wraps its save
-  in `{ meta, save }`, so the page started a fresh save and every mountain but Pinecrest was shut. Fixed in
-  `r10-load2.sh` (it writes the fixture's own save); run again in the next sitting.
-- **r9-truth** (every sheet, the results and Details, Run Again) waits for the browser slot.
+- **The smoke on the release build** (`smoke/smoke.json`, `smoke/*.png`, second sitting): a first visit (the first
+  frame at 355 ms, the director and the run's worlds in by 0.8 s, the sound's heavy half by 3.4 s, photo mode by 3.4
+  s), Ride, and the run 3 s in; then a mid-50 save, the title switched to each of the eight mountains and each ridden.
+  Every switch reached its mountain and every Ride its run, all riders in; no console line in any of it. I looked at
+  the frames: the title as the base draws it; the run with its HUD (place, time, points), the race pill, a callout
+  ("Combo +510"), the steer lesson and pause; Lanternfall's title with its lanterns. (The first sitting's smoke wrote
+  the fixture file whole into storage, so its switches stayed on Pinecrest; `r10-load2.sh` now writes the fixture's own
+  save.)
+- **r9-truth on the dev server, desk** (`truth/`, second sitting, the tree at 4e7bcce): the titles (fresh and mid-50,
+  the Cup and the Daily picked, both rooms), every sheet (the garage's six shelves, both rooms, the league, The Twelve,
+  medals, the Almanac, the album, settings, pause, photo mode), the first results with Details, and Run Again five
+  times. Every one opened; no console error or warning. Its notes "almanac tabs: none" and "album tabs: none" are the
+  base's rooms, as the load lane found. I looked at the first results (Run Again with its goal, Home, Details, the next
+  mountain's card), the pause card over a run (its missions, Resume, Settings, Photo, Home) and the garage on its Sled
+  shelf: the same screens as round-10's.
+- **Not looked at:** the phone, and the dev harness (`ui-harness.html`, which now builds the run's UI before its first
+  scenario). No critic was asked: nothing a player sees was meant to change, and the stylesheet is the base's byte for
+  byte.
 
 ## Hunks in shared files
 
@@ -281,17 +319,37 @@ From `click/desk-w0.json` at 4x, one quiet round each (ms):
 
 ## For the main lane and the other lanes
 
-- **The browser slot's script can exit on another lane's half-written owner file.** `browser-slot.sh take` reads
-  `slot1/owner` with `cut` and does arithmetic on it; a lane that has made the directory and not yet written the line
-  leaves it empty, `$(( now - ))` is a syntax error, and the take exits non-zero. A caller that reads that as "no slot"
-  gives up (my first smoke did). `r10-load2.sh` now takes the slot its own way (mkdir every half second, the owner line
+- **The browser slot's take returned non-zero once** after about 37 minutes of waiting, while other lanes passed the
+  slot between them, and my first smoke read that as "no slot" and gave up. I think the cause is a read of an owner file
+  another lane had just made and not yet written: `browser-slot.sh take` does arithmetic on its second field, and on an
+  empty file `$(( now - ))` is a syntax error that ends the script. Not proven. `r10-load2.sh` now takes the slot its own way (mkdir every half second, the owner line
   at once).
 - **I took the slot out of turn at 09:36** for one batch (15 minutes: smoke, the click probe, the desk and phone bars),
   while the low lane had been waiting since 09:18. My half-second poll beat its take. I stopped my queued truth capture
-  when told, and run nothing more until the low lane's hold is done.
-- **deck3:** `ui.ts`, `hud.ts`, `results.ts`, `reveal.ts`, `menus.ts` and `title.ts` carry my hunks, all at their imports
-  but `ui.ts` (listed above).
+  when told, and ran my last batch (8 minutes) only after the low lane gave the slot back at 11:32.
+- **deck3:** `ui.ts`, `hud.ts`, `results.ts`, `reveal.ts`, `menus.ts` and `title.ts` carry my hunks (listed above): small
+  ones at their imports and exports, one line in `menus.ts` (`sledPic`), and the seam through `ui.ts`.
 
 ## Summary
 
-(Written at the end.)
+- **The first script: 2.76 to 2.61 MB** on round-10 at 6b7c1e5 (2,692.9 to 2,553.4 KiB; gzip 852.8 to 810.9), from two
+  seams behind `ui.ts`: the run's UI and the results (104.2 KiB) and the sheets (38.8 KiB). At my cut (d43db23) the same
+  seams took 2.70 to 2.56 MB. **The bar is still short by 112.0 KiB:** round-10 gained 58.4 KiB since my cut, most of it
+  deck2's words.
+- **What is left needs the main lane's word:** `palette.ts` per mountain (36 KiB of tables, about 60 with their
+  per-biome code) needs the App to fetch its mountain's tables before it builds the World; the run's own render pieces
+  (55.0 KiB: chaos visuals, landing aid, spirit effects) need world.ts hunks, free since smooth2 merged; the deck's
+  words that game modules read at load (about 75 KiB) are the deck lanes'. The palette and the render pieces together
+  meet the bar; either alone does not.
+- **Nothing a player sees changed:** the stylesheet is the base's byte for byte, the overlay's layers stand in the same
+  order, and every screen opened in the smoke (all eight mountains switched to and ridden) and in r9-truth, with no
+  console line. A Ride waits for the new chunks as it waits for the director; a sheet opened in the title's first
+  moment opens a moment later.
+- **The click:** an early click pays the audio device opening on its press (36 to 626 ms, either build), which cannot
+  leave a gesture; askRide puts the pieces' fetches beside it, so at 4x an early click waited 0 to 131 ms for them
+  (384 to 518 without askRide). After a look the click is the run's start (80 to 123 ms at 1x in quick rounds).
+- **Ride at 4x in 2.0 to 2.4 s on both builds** (quiet sitting): the first frame 0.9 to 1.1 s, the compile under the
+  veil 0.7 to 0.9, the click 0.4 to 0.7. My part is the 0 to 131 ms wait for the pieces.
+- **To check in the quiet sitting:** load2's first frame at 4x (1,028 to 1,058 ms against the base's 864 and 890 in the
+  only quiet rounds; level at 1x). If it holds, keep the three new shared chunks in the main chunk.
+- **Green:** tsc clean; the full suite 130 files, 2,328 tests at 4e7bcce.
