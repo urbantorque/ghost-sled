@@ -33,6 +33,10 @@ import type { Particles } from './particles';
 // twenty-fifth of a phone's frame, where it held 13.)
 const LAMP_H = 1.02;
 const LAMP_SCALE = 1.3;
+/** A lamp is drawn this far over the point the sim takes it at (its middle 1 m over the snow): hung over the rider's
+ *  head, so the chase lens sees the next lamps past the rider instead of behind it (both critics lost them there), and
+ *  a sled passes under each as it takes it. (Its reach up and down is the sim's, from the point; this is the look.) */
+const LAMP_LIFT = 0.6;
 export const LAMP_FLOOR_PX = 18;
 /** How far ahead of the rider a line is drawn (its first lamp), and behind (its last) while its light streams home. */
 const AHEAD = 280;
@@ -165,7 +169,7 @@ function lampMaterial(): ShaderMaterial {
         vKind = aKind;
         vN = normal;
         // (A dark line's lamps sink a hand's width as they go.)
-        vec3 p = at + position * s + vec3(0.0, aState.x > 2.5 ? -0.12 : 0.0, 0.0);
+        vec3 p = at + position * s + vec3(0.0, ${LAMP_LIFT.toFixed(2)} + (aState.x > 2.5 ? -0.12 : 0.0), 0.0);
         gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.0);
       }
     `,
@@ -194,7 +198,9 @@ function lampMaterial(): ShaderMaterial {
         else if (vState > 1.5) col = uPaperLit * (1.25 + 0.6 * vFade);
         else if (vState > 0.5) col = mix(uPaperDim, uPaperLit, 0.55 + (1.0 - uCalm) * 0.25 * sin(uTime * 4.2 + vSeed * 6.28)) * 1.1;
         // (Unlit paper keeps an ember's warmth at its waist, so a still-dark lamp reads as a lamp, not a stone.)
-        else col = mix(uPaperDim * sun, uPaperLit, 0.3);
+        // (Kept dark: a warmer unlit paper read as "tan posts" beside the spirit lights to the second critic. A lamp still to
+        // take is a dark lantern with an ember in it and a faint glow round it; a lamp taken is the bright one.)
+        else col = mix(uPaperDim * sun, uPaperLit, 0.12);
         // Lit paper stands out of the fog more than the frame does: a light is seen through weather first.
         float fogK = smoothstep(uFogNear, uFogFar, vDist) * (vKind > 0.5 && vState > 0.5 && vState < 2.5 ? 0.45 : 0.85);
         gl_FragColor = vec4(mix(col, uFog, fogK), 1.0);
@@ -232,7 +238,7 @@ function haloMaterial(): ShaderMaterial {
         // four times as tall, standing on it, so where to ride shows from far off.
         vec2 q = position.xy;
         if (aState.x > 0.5 && aState.x < 1.5) q = vec2(q.x * 0.8, q.y * 4.0 + 1.5);
-        vec4 v = viewMatrix * vec4(at, 1.0);
+        vec4 v = viewMatrix * vec4(at + vec3(0.0, ${LAMP_LIFT.toFixed(2)}, 0.0), 1.0);
         v.xy += q * 1.7 * s;
         gl_Position = projectionMatrix * v;
       }
@@ -333,7 +339,7 @@ export class LamplitLine {
         // (A lamp taken flares where it hangs and throws a few motes of its light round the rider.)
         this.car.set(s.vx, s.vy, -s.vz).multiplyScalar(1 / 60);
         const lp = this.shown.lamps[Math.max(0, Math.min(this.shown.lamps.length - 1, b.n - 1))];
-        this.particles.sparkle(this.at.set(lp.x, lp.y, -lp.z), MARIGOLD, this.low ? 8 : 18, 2.4, 0.5, 0.22, this.car, 0.5);
+        this.particles.sparkle(this.at.set(lp.x, lp.y + LAMP_LIFT, -lp.z), MARIGOLD, this.low ? 8 : 18, 2.4, 0.5, 0.22, this.car, 0.5);
         this.particles.sparkle(this.to.set(s.x, s.y + 0.9, -s.z), MARIGOLD, this.low ? 4 : 9, 1.4, 0.4, 0.16, this.car, 0.4);
       }
     }
@@ -391,7 +397,7 @@ export class LamplitLine {
       this.streamed = line.index;
       this.car.set(s.vx, s.vy, -s.vz).multiplyScalar(1 / 60);
       this.to.set(s.x, s.y + 0.9, -s.z);
-      for (const p of line.lamps) this.particles.line(this.at.set(p.x, p.y, -p.z), this.to, MARIGOLD, this.low ? 5 : 12, this.car, 1.5);
+      for (const p of line.lamps) this.particles.line(this.at.set(p.x, p.y + LAMP_LIFT, -p.z), this.to, MARIGOLD, this.low ? 5 : 12, this.car, 1.5);
     }
     this.lampAttr.needsUpdate = true;
     this.stateAttr.needsUpdate = true;
