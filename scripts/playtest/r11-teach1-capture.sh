@@ -17,7 +17,12 @@ BASE="${R11_BASE:-http://127.0.0.1:4910/}"
 S="${R11_S:-r11-teach1}"
 LANE="${R11_LANE:-r11-teach1}"
 mkdir -p "$OUT"
-bash "$MAIN/scripts/playtest/browser-slot.sh" take "$LANE" >/dev/null || { echo "no slot"; exit 2; }
+# (The shared take tries every 20 s and other lanes won every turn: it is asked every half second, as the lane rules
+# ask, each ask cut off once its first try is done. It still reads its owner back and waits 15 s after a give.)
+if [ -z "${R11_HELD:-}" ]; then
+until timeout 3 bash "$MAIN/scripts/playtest/browser-slot.sh" take "$LANE" >/dev/null 2>&1; do sleep 0.5; done
+[ "$(cut -d" " -f1 "$MAIN/shots/r8/slots/slot1/owner" 2>/dev/null)" = "$LANE" ] || { echo "lost the slot before opening a browser"; exit 2; }
+fi
 echo "$(date +%H:%M:%S) took the slot"
 for FORM in "$@"; do
   case "$FORM" in
@@ -37,5 +42,5 @@ for FORM in "$@"; do
   echo "$(date +%H:%M:%S) $FORM $(head -c 200 "$OUT/$FORM.json")"
   playwright-cli -s="$S" close >/dev/null 2>&1
 done
-bash "$MAIN/scripts/playtest/browser-slot.sh" give "$LANE" >/dev/null
-echo "$(date +%H:%M:%S) gave the slot back"
+# (R11_HELD: a batch that took the slot gives it back itself.)
+[ -z "${R11_HELD:-}" ] && bash "$MAIN/scripts/playtest/browser-slot.sh" give "$LANE" >/dev/null && echo "$(date +%H:%M:%S) gave the slot back"
