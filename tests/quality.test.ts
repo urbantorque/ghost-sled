@@ -345,6 +345,16 @@ describe('ResolutionScaler by the GPU', () => {
     expect(s.scale).toBe(1);
   });
 
+  it('comes back to the full scale where the pixels stop mattering, though the GPU sits near its budget', () => {
+    const s = new ResolutionScaler();
+    // (Frostfang's first 400 m on High here: heavy, and by the pixels. Then a stretch whose frame is 15.8 ms of GPU at any
+    // scale: High's next kilometre, measured at 0.72 and at 1 alike.)
+    runGpu(s, 6, gpuOf(24));
+    expect(s.scale).toBeLessThan(0.85);
+    runGpu(s, 60, () => 15.8);
+    expect(s.scale).toBe(1);
+  });
+
   it('takes back a step down that did not make the GPU faster (a frame its pixels do not hold)', () => {
     const s = new ResolutionScaler();
     const seen: number[] = [];

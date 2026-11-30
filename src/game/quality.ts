@@ -284,16 +284,16 @@ const SCALE_RETRY_S = 30;
 
 /** Round 11 (the smooth1 lane): judged on the GPU's own time (gputimer.ts), where the browser times it. A 60 Hz frame is
  *  16.7 ms: the scaler steps down when the GPU's median frame passes GPU_HI or GPU_JUDDER_SHARE of its frames pass
- *  GPU_JUDDER, and back up when the scale above would come in under GPU_UP by its pixels (PIXEL_SHARE of the GPU's
- *  frame grows with them: the shadow map, the geometry and the sky do not). On this laptop at 1280x720 a step from 1 to
- *  0.72 took Frostfang's heavy first 400 m on Medium from 20 to 21 ms to 15 (notes/r11-smooth1.md 2). What a step down
- *  seemed to save is not trusted for the way back: a place's first seconds and its stretch of course move the GPU as
- *  much as the scale does. */
+ *  GPU_JUDDER, and back up when the scale above would come in under GPU_UP. What the scale above would cost is what the
+ *  last step between the two measured (the GPU's frame at one against the other, kept RATIO_FRESH_S), and with none as
+ *  fresh as that, the same as here: so it is tried, and a try that fails waits twice as long for the next. How much of
+ *  the GPU's frame the pixels hold changes from place to place: on this laptop a step from 1 to 0.72 took Frostfang's
+ *  heavy first 400 m on Medium from 20 or 21 ms to 15, and High's next kilometre not at all (notes/r11-smooth1.md 2). */
 const GPU_HI = 16.4;
 const GPU_JUDDER = 17.5;
 const GPU_JUDDER_SHARE = 0.3;
 const GPU_UP = 16;
-const PIXEL_SHARE = 0.7;
+const RATIO_FRESH_S = 30;
 /** Seconds the scale above must be in reach before a step up to it is tried, by the GPU (doubled at each failed try). */
 const GPU_UP_S = 2;
 /** Seconds of the GPU's times the scaler judges by. */
@@ -365,6 +365,13 @@ export class ResolutionScaler {
    *  each failed try), and when the last step up came. */
   private upHold: number[] = RENDER_SCALES.map(() => GPU_UP_S);
   private upAt = -Infinity;
+  /** Round 11: the GPU's median at the scale before the last step (judged by the first full second after it), and that
+   *  step's index; then, for each scale, the GPU's frame there against the scale above as the last step between them
+   *  measured, and when. */
+  private stepFrom = NaN;
+  private stepFromI = 0;
+  private ratio: number[] = RENDER_SCALES.map(() => NaN);
+  private ratioAt: number[] = RENDER_SCALES.map(() => -Infinity);
   onChange: ((scale: number) => void) | null = null;
 
   get scale(): number {
@@ -398,6 +405,7 @@ export class ResolutionScaler {
     this.span = 0;
     this.goodTime = 0;
     this.downFrom = NaN;
+    this.stepFrom = NaN;
   }
 
   /** Back to the full scale, the window cleared (a tier change: the new tier is judged afresh). */
@@ -405,7 +413,12 @@ export class ResolutionScaler {
     this.downFrom = NaN;
     this.floor = RENDER_SCALES.length - 1;
     this.deeperAt = -Infinity;
-    for (let k = 0; k < this.upHold.length; k++) this.upHold[k] = GPU_UP_S;
+    for (let k = 0; k < this.upHold.length; k++) {
+      this.upHold[k] = GPU_UP_S;
+      this.ratio[k] = NaN;
+      this.ratioAt[k] = -Infinity;
+    }
+    this.stepFrom = NaN;
     this.go(0);
   }
 
@@ -505,8 +518,17 @@ export class ResolutionScaler {
     // (A step down is judged by a full second at the new scale first. By the GPU a frame its pixels hold shows it at
     // once; one that saved nothing at all is not the pixels', and is taken back. Less than that is not judged: the place
     // moves the GPU as much as a step does, and the next step down or up follows the GPU either way.)
-    if (!Number.isNaN(this.downFrom)) {
+    // (The first full second after a step measures it: the GPU's frame here against the scale it came from.)
+    if (!Number.isNaN(this.stepFrom)) {
       if (span < GPU_WINDOW * 0.9) return;
+      const lo = Math.max(this.i, this.stepFromI);
+      if (this.stepFrom > 0) {
+        this.ratio[lo] = lo === this.i ? g50 / this.stepFrom : this.stepFrom / g50;
+        this.ratioAt[lo] = this.clock;
+      }
+      this.stepFrom = NaN;
+    }
+    if (!Number.isNaN(this.downFrom)) {
       const gained = g50 < this.downFrom * 0.97;
       this.downFrom = NaN;
       if (!gained) return this.takeBack();
@@ -516,17 +538,18 @@ export class ResolutionScaler {
       if (this.clock - this.upAt < UP_FAILED_S) this.upHold[this.i] = Math.min(UP_RETRY_MAX_S, this.upHold[this.i] * 2);
       this.upAt = -Infinity;
       this.leftAt[this.i] = this.clock;
-      this.go(this.i + 1);
+      this.step(this.i + 1, g50);
       this.downFrom = g50;
       return;
     }
     if (this.i > 0 && !slow) {
-      // (The scale above, by its pixels: 12 ms at 0.85 is 12 * (0.3 + 0.7 / 0.7225) = 15.2 at 1.)
-      const k = (RENDER_SCALES[this.i - 1] / RENDER_SCALES[this.i]) ** 2;
-      if (g50 * (1 - PIXEL_SHARE + PIXEL_SHARE * k) < GPU_UP) {
+      // (The scale above: as the last step between the two measured it, while that is fresh; else the same as here, a try.)
+      const r = this.ratio[this.i];
+      const fresh = this.clock - this.ratioAt[this.i] < RATIO_FRESH_S && r > 0.3 && r <= 1.05;
+      if ((fresh ? g50 / r : g50) < GPU_UP) {
         this.goodTime += dt;
         if (this.goodTime > this.upHold[this.i - 1]) {
-          this.go(this.i - 1);
+          this.step(this.i - 1, g50);
           this.upAt = this.clock;
         }
         return;
@@ -535,10 +558,19 @@ export class ResolutionScaler {
     this.goodTime = 0;
   }
 
+  /** A step by the GPU, measured by the first full second after it (frameByGpu). */
+  private step(i: number, g50: number): void {
+    const from = this.i;
+    this.go(i);
+    this.stepFrom = g50;
+    this.stepFromI = from;
+  }
+
   /** A step down that did not make the frames faster goes back up, and the scaler goes no deeper for a while. */
   private takeBack(): void {
     this.floor = this.i - 1;
     this.deeperAt = this.clock + DEEPER_RETRY_S;
     this.go(this.i - 1);
+    this.stepFrom = NaN;
   }
 }
