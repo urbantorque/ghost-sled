@@ -106,7 +106,49 @@ differ.
 
 ## 6. Every hunk in a shared file
 
-(Filled in at the end.)
+Shared by the lane rules (my own lines only, added, nothing reordered or reformatted):
+
+- `src/game/app.ts` (11 hunks): the imports of `Teacher`, `taughtRows` and `FIRST_COMBO_POINTS`; the `teach` field; the
+  settings model's `taught` rows; `teach.begin` just before `showHud` at a run's start; the results' `comboPaid`; in the
+  frame's beat loop, two cases (a ward's callout and a bank ask for their first-time cards); `teach.frame` after the sim
+  events; the HUD model's `combo.charge`; in `onSimEvent`, a charm taken from run 2 marks the gate's tip and a lantern lit
+  asks for its card; `riderNear` (a new method) and the hint frame's five new fields; `teach.sync` after the lessons are
+  counted.
+- `src/game/director.ts` (3): the `offersGistLine` import dropped (now unused); the ward's callout becomes
+  `source: 'ward'`, tone `big`; the gate's 'near' beat carries no `say` (its sound stays).
+- `src/game/beats.ts` (1): `'ward'` added to the callout beat's `source` union.
+- `src/render/world.ts` (3): the `ArchTags` import, its field, and one line drawing the tags between the two
+  `mirrorView` calls round `ghosts.update` (into the labels' batch, so no new draw call).
+- `src/ui/contract.ts` (5, all added): `TipKind` in `HintKind`, `FirstKind`, `HudTeach`, `HowToRow`;
+  `HudModel.combo.charge`; `ResultsModel.comboPaid`; `SettingsModel.taught`; `GameUI`'s optional `teach`, `first`,
+  `lanternGain` and `tipQuiet`.
+- `src/ui/ui.ts` (6): the imports; the `taught` field; the `hud.onFirst` wiring removed (the HUD no longer raises the
+  lantern's card) and `hud.teach` applied on mount; `performed` no longer hides the wake's tip while in a wake; the four
+  new methods.
+
+Not on the shared list (another lane's or nobody's), touched for this work, listed so the merge can check them:
+
+- `src/ui/notices.ts`: `first(what, n)` for three kinds, returning whether the slot took it; `hasFirst`; `tipQuiet`;
+  the `firstGoneAt` stamp in `advance`; `TIP_GAP_MS`; the `fmt` import.
+- `src/ui/fx.ts`: `ward()`, `WARD_WAIT_MS`, `WARD_HOLD_MS`, the `ward` flag on a line, `cashIn` waiting behind a ward's
+  line, the timers cleared in `clear`.
+- `src/ui/beatsui.ts`: the ward's route (its card, or its line said politely too) and a first paid combo's card in place
+  of its line.
+- `src/ui/menus.ts`: How to Ride on the pause card and at the foot of Settings, `openHowTo`, `closeTop` closing it first,
+  `hidePause` closing it.
+- `src/ui/icons.ts`: the `arch` glyph.
+- `src/ui/sequence.ts`, `src/ui/story.css`, `src/ui/deck/results.ts`: the results' points line and its read-out; the
+  level read out without XP before run 11.
+- `src/ui/title.ts`, `src/ui/deck/title.ts`, `src/ui/rooms.ts`, `src/ui/deck/rooms.ts`, `src/ui/results.ts`,
+  `src/game/goals.ts`: XP's words gated on `xpNamed` (game/reached.ts) with their XP-free forms; the goals' intro line.
+- `scripts/playtest/r10-plain.ts`: `TERM_BAR` and the lamplit line's term.
+- Tests: `hints`, `hudlogic`, `director`, `beatsui`, `pacing`, `r10first`, `r10plain`, `deckscreens` brought to the map;
+  `tests/r11teach.test.ts` new.
+
+Owned, new: `src/game/teach.ts`, `src/ui/motes.ts`, `src/ui/teach.css`, `src/ui/howto.ts`, `src/ui/howto.css`,
+`src/ui/deck/howto.ts`, `src/render/archtags.ts` (the arches' tags are drawn there; the arches themselves are
+`src/render/charmgates.ts`, untouched). Owned, changed: `hud.ts`, `hint.ts`, `hint.css`, `hints.ts`, `reached.ts`,
+`charmpool.ts` and the `hint`, `hud` and `results` decks.
 
 ## 7. The proof (T5)
 
