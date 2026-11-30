@@ -25,7 +25,7 @@ Written as I go. Other lanes and the main lane may read it at any time. The summ
 - **The machine** (Core Ultra 5 226V, 4 P-cores and 4 LP E-cores, Arc 130V, 16 GB). On battery until 23:47
   on 30 November (BatteryStatus 1, balanced), on mains after it ("Best performance"). Shared with three other lanes, another agent's work in two other
   projects, and at times another project's Playwright end-to-end suite (`headless_shell` at 40 to 63% of the whole CPU,
-  23:00 to 23:12). `shots/r11/perf0/loadlog.ps1` logs the load every few seconds (total CPU, the CPU's clock share,
+  23:00 to 23:20 and 23:47 to 00:01). `shots/r11/perf0/loadlog.ps1` logs the load every few seconds (total CPU, the CPU's clock share,
   the GPU's 3D engines by process, the battery, the busiest processes) to `load.log`, and `r11-gap.mjs` puts each
   probe's average beside its figures. **Frame rates here are indicative.** Causes, counts and sizes are settled.
 - Raw output: `C:/Users/roger/OneDrive/Desktop/Ghost Sled/shots/r11/perf0/`.
