@@ -1,7 +1,7 @@
 # Round 10, the deck3 lane (W4's last rounds, and what DECISIONS 425 decided)
 
-Status: done but for round 9 (section 2). The six changes DECISIONS 425 decided from deck2's section 9 are in (section 1),
-and reader rounds 5 to 9 ran on them and on their fixes (section 2). The brief is `notes/r10-briefs/deck3.md`; the method is deck2's (`notes/r10-deck2.md` 6).
+Status: done. The six changes DECISIONS 425 decided from deck2's section 9 are in (section 1). Reader rounds 5 to 9 ran on
+them and on their fixes, and round 9 left nothing worse than a nit in the words: 62 of 63 screens (section 2). The brief is `notes/r10-briefs/deck3.md`; the method is deck2's (`notes/r10-deck2.md` 6).
 
 ## 1. What DECISIONS 425 decided, as built
 
@@ -227,7 +227,40 @@ play" on a garage tile (the piece's own card says how, one tap away); "a goal on
 "Old Run", "Old Town" and "Old Wren"; "Serac", "chullo", "lacquer", "basalt"; the mood reel's faces in the packet;
 "You overtook 3 ghosts on the way down" beside a fall of a place (a pass counts when made, and the line says so).
 
-(Round 9 follows.)
+**Round 9** (`read9`, frozen at `551ede6`: round 8's fixes). 62 of 63 screens, 98.4%. Nothing worse than a nit is
+left in the words: the two half marks are the Cup's button and the fixture's history, neither a word fault.
+
+| Run | Screens | Score | Half right |
+|---:|---:|---:|---|
+| 1 | 6 | 6 | none |
+| 3 | 18 | 18 | none |
+| 11 | 18 | 18 | none |
+| 21 | 21 | 20 | Daily and Cup (no button to ride the Cup: the load lane's), results ("Added to level 17" read as "did XP get added, or a reward?": `mid-20`'s history, which a save made since round 9 never meets) |
+
+Round 8's fixes as read: the run 3 reader read the Daily room and its Pick ("I'd press Pick the Daily later to see what
+it is"); the run 21 reader read the chain mission's "0 of 10,000" beside a live chain right ("I guess 'finish' means I
+have to land it"). The run 11 reader, for the first time in five rounds, read "Perfect landing" with "Great Leap
+missed" right ("I landed perfectly but missed? Maybe I didn't go far enough"). The run 3 reader read "You passed
+FlurrySpruce on the way down, but they ended up ahead" as the key to run 1's "You overtook 3 ghosts on the way down"
+("overtaking counts even if they beat me at the end. That might explain my first run").
+
+The nits each reader still names: who a ladder rider is; "3 new medals" on a run slower than the best (the medals are
+the ladder's marks, won for the first time); "Survived {a graveyard}"; "Flow"; "Earned in play"; why The Twelve's riders
+ride as ghosts on other mountains; the stage names in Details that the ride never showed ("The Harbour Road", "The
+Fang": a stage's name is said at its line, and the set pieces' names in between); "a third charm each run" (the
+capture's three gates).
+
+**All rounds:**
+
+| Round | Frozen at | Run 1 | Run 3 | Run 11 | Run 21 | Total |
+|---|---|---:|---:|---:|---:|---:|
+| 5 | `3c19e9e` | 5.5 / 6 | 16 / 18 | 16.5 / 18 | 19 / 21 | 57 / 63 (90.5%) |
+| 6 | `0803342` | 5.5 / 6 | 17.5 / 18 | 17.5 / 18 | 19 / 20 | 59.5 / 62 (96.0%) |
+| 7 | `8b3d7b2` | 6 / 6 | 18 / 18 | 18 / 18 | 20 / 21 | 62 / 63 (98.4%) |
+| 8 | `2b717e5` | 6 / 6 | 17.5 / 18 | 18 / 18 | 20 / 21 | 61.5 / 63 (97.6%) |
+| 9 | `551ede6` | 6 / 6 | 18 / 18 | 18 / 18 | 20 / 21 | 62 / 63 (98.4%) |
+
+(Deck2's rounds 1 to 4 read 53.5 of 62, 56.5, 59 and 59.5 of 63.)
 
 ## 3. Looked at, and the guidelines
 
@@ -365,6 +398,7 @@ are named together on its lock, the quiet line, The Twelve's hook and the level 
 a run paid, a line each in plain words, and the results' card shows the same total, so the card, Details and the
 Garage door add up at every stage read. The level reward card says the level whose reward it is ("Level 17 reward"
 over the bar's level, "Added to level 17" for an hour told late), fixed in `sequence.ts storyReward`. `mid-2` and
-`mid-10` are fixtures, thirteen in all. Reader rounds 5 to 9 at runs 1, 3, 11 and 21 (section 2): each round's worst
-lines were fixed in the words, and what is left is nits, the fixtures' history, the capture's demo, the Cup's button
-and the offers line's time on screen.
+`mid-10` are fixtures, thirteen in all. Five more reader rounds at runs 1, 3, 11 and 21 read 57, 59.5 (of 62), 62,
+61.5 and 62 of 63 screens right (98.4% at the last, the bar 90%); each round's worst lines were fixed in the words, and
+what is left is nits, the fixtures' history, the capture's demo, the Cup's button and the offers line's time on
+screen.
