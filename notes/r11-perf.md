@@ -643,3 +643,25 @@ The whole table is in `shots/r11/perf0/late/mem-40.md`. Picked rows:
   climb on the GPU's own time and close that run too.
 - **Round 10's sitting** (3c's table): Ultra's slow frames lie in the first 15 s as High's (70 to 210 of them), then
   hold on seven of eight; the Old Run's Ultra kept judder past 15 s. Ultra's 56 to 60 is High's first-run gap, larger.
+
+### 1d. The phone config (390x844, DPR 2, touch: the game picks Medium at DPR 1.5), `shots/r11/perf0/m4/` (light traces on, the machine at 33 to 52%)
+
+| scenario | window | fps | p95 | over 33 / 50 / 100 | longest (cause) | GPU ms p50 / p95 | the run's first frame |
+|---|---|---|---|---|---|---|---|
+| the Daily | run, 45 s | 59.9 | 16.8 | 1 / 1 / 0 | 67 (script) | 9.7 / 15.7 | 67 |
+| the Long Night, leg 1 | 25 s | 60.0 | 16.8 | 0 / 0 / 0 | 17 | 9.4 / 14.7 | 217 |
+| the Long Night, the beat and the carry | 9 s | 59.0 | 16.8 | 1 / 1 / 1 | 150 (leg 2's first frame) | 9.5 / 11.7 | |
+| the Long Night, leg 2 | 25 s | 60.0 | 16.9 | 0 / 0 / 0 | 33 | 9.3 / 12.0 | |
+| The Twelve's final (twelve ghosts) | run, 45 s | 60.0 | 16.8 | 0 / 0 / 0 | 33 | 11.8 / 14.8 | 117 |
+| a blizzard (Pinecrest) | run, 40 s | 60.0 | 16.8 | 0 / 0 / 0 | 33 | 9.8 / 13.1 | 167 |
+| the avalanche (Frostfang) | event | 60.0 | 16.8 | 0 / 0 / 0 | 33 | 9.0 / 13.0 | 133 |
+| the finish and the results | finish / results | 60.0 / 60.0 | 16.8 | 0 / 0 / 0 | 17 | 9.1 / 8.2 | 117 |
+| the highlight reel | reel | 60.0 | 16.8 | 0 / 0 / 0 | 18 | 9.5 / 12.6 | 133 |
+| the garage | garage | 59.6 | 16.8 | 2 / 2 / 0 | 83 (its opening) | 4.2 / 5.0 | |
+| Gullhaven's three set pieces | beam / soar / stacks | 60.0 each | 16.8 | 0 / 0 / 0 | 18 | 10.5 to 12.5 / 12.6 to 15.6 | 83 |
+
+- **The phone config holds 60 in every mode**, nothing over 100 ms in any window but the Long Night's leg 2's first
+  frame (150 ms), and every run starts with its one long frame (67 to 217 ms; fix 1).
+- **Its GPU has room the desk's lacks:** 8 to 12 ms a median frame at Medium and DPR 1.5 (0.74 million pixels against
+  the desk's 0.92), against 15 to 17 on the desk at 1280x720. A real phone's GPU is several times weaker than this
+  laptop's; this config tests the page's layout and touch, not a phone's GPU.
