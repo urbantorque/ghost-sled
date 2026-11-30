@@ -85,17 +85,26 @@ for (const R of cap.runs.filter((x) => x.n <= maxRuns)) {
         // (Shown, gone, or a new word in it: the combo's "Don't fall", a new rider on the pill, a new multiplier.)
         const head = (s) => s.replace(/[\d,.]+/g, '#');
         if (!was && text) words.push(`- ${r.t.toFixed(1)} s: ${unit}: ${text}`);
-        else if (was && !text) words.push(`- ${r.t.toFixed(1)} s: ${unit} gone (last: ${was})`);
-        else if (head(was) !== head(text) && unit !== 'place') words.push(`- ${r.t.toFixed(1)} s: ${unit}: ${text}`);
-        else if (unit === 'place' && head(was) !== head(text)) words.push(`- ${r.t.toFixed(1)} s: place: ${text}`);
+        else if (was && !text && unit === 'combo') words.push(`- ${r.t.toFixed(1)} s: combo gone (last: ${was})`);
+        else if (text && head(was) !== head(text) && unit !== 'place') words.push(`- ${r.t.toFixed(1)} s: ${unit}: ${text}`);
+        else if (unit === 'place') {
+          // (The place's numeral and suffix only: the arrow's count beside it is drawn, not read.)
+          const pl = (x) => (/^(\d+) (st|nd|rd|th)/.exec(x) || []).slice(1).join('');
+          if (pl(was) !== pl(text) && pl(text)) words.push(`- ${r.t.toFixed(1)} s: place: ${pl(text)}`);
+        }
         if (!was && text && (unit === 'combo' || unit === 'score')) want(at(r.t), seenText.has(unit) ? 6 : 3);
         if (!was && text) seenText.add(unit);
         continue;
       }
       // (The lantern's line is said as a player sees it: its words, and how many of its three cells are full.)
       const said = unit === 'lantern' ? text.replace(/\(no words\) ?/, '').replace(/\[(\d) full[^\]]*\]/, (_, k) => `(meter: ${k} of 3 cells full)`).trim() : text;
-      if (text) words.push(`- ${r.t.toFixed(1)} s: ${unit}: ${said}`);
-      else words.push(`- ${r.t.toFixed(1)} s: ${unit} gone`);
+      // (A line whose figure rolls up, "Combo +1,567" to "Combo +3,134", is said once, at its last figure.)
+      const lbl = (x) => x.replace(/[+\d,]+$/, '').trim();
+      const prev = words[words.length - 1] || '';
+      const pm = /^- ([\d.]+) s: (\w+): (.*)$/.exec(prev);
+      if (text && pm && pm[2] === unit && unit === 'callout' && lbl(pm[3]) === lbl(said) && r.t - Number(pm[1]) < 1.5 && /\d$/.test(said)) words[words.length - 1] = `- ${pm[1]} s: ${unit}: ${said}`;
+      else if (text) words.push(`- ${r.t.toFixed(1)} s: ${unit}: ${said}`);
+      else if (unit === 'lesson' || unit === 'card' || unit === 'lantern') words.push(`- ${r.t.toFixed(1)} s: ${unit} gone`);
       if (!text) continue;
       const key = `${unit}:${unit === 'lantern' ? text.replace(/^.*\[/, '[') : text.replace(/[\d,]+/g, '#')}`;
       const fresh = !seenText.has(key);

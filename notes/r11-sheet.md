@@ -16,7 +16,7 @@ How it is used:
 
 ## 1. The questions (all a critic sees of this file)
 
-You have just played your first six runs of a game. Answer from what you saw and read in it, nothing else. For each
+You have just played your first few runs of a game. Answer from what you saw and read in it, nothing else. For each
 answer, say whether you are **sure**, it is **a guess**, or you **don't know**. "I don't know" is a fine answer.
 
 1. What is the lantern for? (The meter with three cells, if you saw one.)

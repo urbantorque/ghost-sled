@@ -25,11 +25,20 @@ take() {
       local since; since=$(cut -d' ' -f2 "$d/owner" 2>/dev/null || echo 0)
       [ $(( $(date +%s) - since )) -gt 5400 ] && rm -rf "$d"
     fi
-    if mkdir "$d" 2>/dev/null; then echo "$LANE $(date +%s)" > "$d/owner"; return 0; fi
+    # (Taken only once the owner file reads back as ours: a give and a take crossing let this lane write into a slot
+    # another lane then took, and two browsers stood open for a minute. Never open a browser without reading it back.)
+    if mkdir "$d" 2>/dev/null; then
+      echo "$LANE $(date +%s)" > "$d/owner" 2>/dev/null
+      sleep 0.4
+      [ "$(cut -d' ' -f1 "$d/owner" 2>/dev/null)" = "$LANE" ] && return 0
+    fi
     sleep 0.5
   done
 }
 take
+# (Read back once more before the browser opens.)
+sleep 1
+[ "$(cut -d' ' -f1 "$SLOTS/slot1/owner" 2>/dev/null)" = "$LANE" ] || { echo "$(date +%H:%M:%S) lost the slot before opening a browser"; exit 2; }
 echo "$(date +%H:%M:%S) took the slot"
 for FORM in "$@"; do
   case "$FORM" in

@@ -371,6 +371,9 @@ async (page) => {
   report.title = await page.evaluate(WORDS).catch(() => '');
   await page.evaluate(SAMPLER);
   if (c.stills) await page.evaluate(() => { window.__t11.stills = true; });
+  // (The pilot's module is fetched on the title, so the first run's pilot is on from its first second: a cold import
+  // took 3 s on the dev server, and the first capture's run 1 rode those seconds straight.)
+  await page.evaluate(() => import('/src/bot/bot.ts').then(() => true)).catch(() => false);
   report.rideLabel = await pressEl('[data-fk="ride"]');
 
   for (let n = 1; n <= c.runs; n++) {
