@@ -8,7 +8,7 @@ import { fmt, metres, NBSP } from './fmt';
 import { icon, type IconName } from './icons';
 import { b9, ico9, medalDisc, ordinal9, sheetOpen } from './kit9';
 import { EASE_OUT, play, reduced } from './motion';
-import { pushRect } from './hud';
+import { pushRect } from './rects';
 import { curly, nb } from './words';
 import { ALL_NAMED, type Reach } from '../game/reached';
 import { prizeWords } from './deck/books';

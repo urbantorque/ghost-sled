@@ -106,6 +106,17 @@ export function replay(el: HTMLElement, cls: string): void {
   el.classList.add(cls);
 }
 
+/** Round 10 (the load2 lane): runs `make`, then moves what it appended to `root` in front of `at`. A layer built after
+ *  the title (ui.ts loadRun, loadMenus) goes where it stood when it was built before it. */
+export function placed<T>(root: HTMLElement, at: Node, make: () => T): T {
+  const last = root.lastChild;
+  const out = make();
+  const added: Node[] = [];
+  for (let n = last ? last.nextSibling : root.firstChild; n; n = n.nextSibling) added.push(n);
+  for (const n of added) root.insertBefore(n, at);
+  return out;
+}
+
 /** Text slot that writes textContent only on change. */
 export class Txt {
   private v: string | number | undefined;
