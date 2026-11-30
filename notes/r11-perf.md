@@ -58,38 +58,39 @@ save. The window is the set piece (from the put to 20 m past it). **Pinecrest to
 project's end-to-end suite held the machine at 92 to 100% CPU** (load.log); the Old Run, Gullhaven and Gablefall at 78
 to 82%. The frame counts of the first five are the machine's more than the game's (section 2 names the cause of each).
 
-| mountain | set piece (verb) | fps | p95 | over 33 / 50 / 100 | longest | GPU ms p50 / p95 | machine CPU |
+| mountain | set piece (verb) | fps | p95 | over 33 / 50 / 100 | longest (cause) | GPU ms p50 / p95 | machine CPU |
 |---|---|---|---|---|---|---|---|
-| Pinecrest | The First Drop (rings) | 47.0 | 50 | 64 / 30 / 4 | 217 | 13.2 / 17.0 | 100% |
-| Pinecrest | Mirror Lake (slide) | 51.8 | 33 | 22 / 11 / 2 | 350 | 13.9 / 17.4 | 100% |
-| Pinecrest | Old Town (steps, hops) | 55.6 | 33 | 14 / 2 / 0 | 83 | 14.5 / 20.1 | 100% |
-| Frostfang | collapse | 49.2 | 33 | 22 / 12 / 5 | 217 | 15.8 / 18.1 | 100% |
-| Frostfang | race | 55.5 | 33 | 8 / 4 / 1 | 300 | 15.5 / 17.9 | 100% |
-| Frostfang | gates | 52.9 | 33 | 28 / 8 / 1 | 117 | **17.6** / 19.9 | 100% |
-| Ember | race | 52.2 | 33 | 19 / 8 / 2 | 350 | 15.3 / 17.9 | 100% |
-| Ember | surge | 54.8 | 33 | 9 / 3 / 1 | 200 | 16.5 / 18.6 | 100% |
-| Ember | gates | 55.6 | 33 | 6 / 3 / 0 | 67 | 16.6 / 19.1 | 100% |
-| Sakura | steps | 54.8 | 33 | 11 / 3 / 1 | 117 | 14.4 / 16.9 | 100% |
-| Sakura | flourish | 52.4 | 33 | 34 / 15 / 1 | 150 | 14.7 / 17.6 | 100% |
-| Sakura | shatter | 54.7 | 33 | 4 / 2 / 1 | 233 | 16.8 / 19.1 | 100% |
-| Lanternfall | follow | 52.8 | 33 | 25 / 12 / 3 | 217 | 14.6 / 17.6 | 92% |
-| Lanternfall | kindle | 55.7 | 33 | 14 / 10 / 1 | 100 | 13.7 / 15.9 | 92% |
-| Lanternfall | carry | 59.6 | 17 | 2 / 1 / 0 | 67 | 15.0 / 16.5 | 92% |
-| the Old Run | The Bend Bells (peal) | 54.7 | 33 | 2 / 0 / 0 | 34 | **16.7 / 21.0** | about 80% |
-| the Old Run | The Labyrinth (split) | 60.0 | 17 | 0 / 0 / 0 | 17 | 15.8 / 17.3 | about 80% |
-| the Old Run | The Horseshoe (glaze) | 60.0 | 17 | 0 / 0 / 0 | 17 | 15.8 / 17.2 | about 80% |
-| Gullhaven | beam | 59.9 | 17 | 0 / 0 / 0 | 33 | 16.0 / 17.0 | 78% |
-| Gullhaven | soar | 59.8 | 17 | 1 / 0 / 0 | 50 | 15.6 / 17.3 | 78% |
-| Gullhaven | stacks | 60.0 | 17 | 0 / 0 / 0 | 17 | 15.5 / 17.3 | 78% |
-| Gablefall | chain | 60.0 | 17 | 0 / 0 / 0 | 33 | 13.4 / 15.2 | 82% |
-| Gablefall | awnings | 60.0 | 17 | 0 / 0 / 0 | 17 | 12.8 / 14.7 | 82% |
-| Gablefall | washing | 60.0 | 17 | 0 / 0 / 0 | 17 | 12.8 / 15.2 | 82% |
+| Pinecrest | The First Drop (rings) | 51.4 | 33 | 30 / 13 / 1 | 133 (the GPU) | 13.2 / 16.1 | 100% |
+| Pinecrest | Mirror Lake (slide) | 54.3 | 33 | 15 / 5 / 0 | 67 (the GPU) | 13.9 / 17.2 | 100% |
+| Pinecrest | Old Town (steps, hops) | 56.1 | 33 | 11 / 1 / 0 | 83 (idle) | 15.0 / 20.2 | 100% |
+| Frostfang | collapse | 56.4 | 33 | 4 / 0 / 0 | 50 | 15.5 / 18.0 | 100% |
+| Frostfang | race | 56.6 | 33 | 5 / 2 / 0 | 67 (idle) | 15.4 / 17.9 | 100% |
+| Frostfang | gates | 53.2 | 33 | 24 / 6 / 1 | 117 (idle) | 17.6 / 19.9 | 100% |
+| Ember | race | 55.4 | 20 | 9 / 3 / 1 | 233 (idle) | 15.3 / 17.9 | 100% |
+| Ember | surge | 56.4 | 33 | 6 / 0 / 0 | 50 | 16.7 / 18.6 | 100% |
+| Ember | gates | 56.3 | 33 | 3 / 1 / 0 | 67 (idle) | 16.8 / 19.1 | 100% |
+| Sakura | steps | 56.5 | 33 | 8 / 2 / 0 | 50 (idle) | 14.4 / 16.8 | 100% |
+| Sakura | flourish | 52.7 | 33 | 29 / 11 / 0 | 67 (idle) | 14.6 / 17.6 | 100% |
+| Sakura | shatter | 56.4 | 33 | 1 / 0 / 0 | 35 | 17.3 / 19.1 | 100% |
+| Lanternfall | follow | 55.3 | 33 | 14 / 6 / 0 | 67 (idle) | 14.5 / 17.0 | 92% |
+| Lanternfall | kindle | 57.8 | 17 | 3 / 2 / 0 | 67 (idle) | 13.7 / 15.8 | 92% |
+| Lanternfall | carry | 59.8 | 17 | 2 / 1 / 0 | 67 (idle) | 15 / 16.5 | 92% |
+| the Old Run | The Bend Bells (peal) | 54.7 | 33 | 2 / 0 / 0 | 34 | 16.6 / 20.9 | about 80% |
+| the Old Run | The Labyrinth (split) | 60 | 17 | 0 / 0 / 0 | 17 | 15.7 / 17.3 | about 80% |
+| the Old Run | The Horseshoe (glaze) | 60 | 17 | 0 / 0 / 0 | 17 | 15.7 / 17.1 | about 80% |
+| Gullhaven | beam | 60 | 17 | 0 / 0 / 0 | 17 | 16.0 / 16.9 | 78% |
+| Gullhaven | soar | 60 | 17 | 0 / 0 / 0 | 17 | 15.6 / 17.2 | 78% |
+| Gullhaven | stacks | 60 | 17 | 0 / 0 / 0 | 17 | 15.5 / 17.2 | 78% |
+| Gablefall | chain | 60 | 17 | 0 / 0 / 0 | 33 | 13.3 / 15.2 | 82% |
+| Gablefall | awnings | 60 | 17 | 0 / 0 / 0 | 17 | 12.8 / 14.7 | 82% |
+| Gablefall | washing | 60 | 17 | 0 / 0 / 0 | 17 | 13.3 / 15.2 | 82% |
 
-- **No set piece made a long frame of its own in this pass.** Of 124 frames over 50 ms in the windows, 88 had the
-  page's main thread idle for most of the frame (the renderer waiting on the GPU process, the compositor, or a core
-  the other project held), 19 were the GPU's own time, 15 script (a frame callback of 40 to 60 ms that a quiet
-  machine runs in 5: the machine again) and 2 a buffer upload (34 to 38 ms, a chunk of geometry). The set pieces on
-  the three newer mountains, run with the machine at about 80%, made none.
+- **No set piece made a long frame of its own in this pass.** Of 55 frames over 50 ms in the windows (the probe's own
+  puts and the 1.5 s after each left out), 35 had the page's main thread idle for most of the frame (the renderer
+  waiting on the GPU process, the compositor, or a core the other project held), 12 were the GPU's own time, 4
+  script (a frame callback of 40 to 60 ms that a quiet machine runs in 5: the machine again) and 2 a buffer upload
+  (34 to 38 ms, a chunk of geometry). The set pieces on the three newer mountains, run with the machine at about 80%,
+  made none, and none of their frames reached 34 ms.
 - **What the GPU says.** On Medium at 1280x720 the GPU spends 13 to 17 ms on a median frame of a set piece: half the
   set pieces sit within 2 ms of a 60 Hz frame on the middle tier. The Old Run's first 470 m (the run's start and The
   Bend Bells) took 19 to 21 ms a frame on the GPU (10 to 18 frames a second over 21 ms) and then 14.5 to 16 ms for
