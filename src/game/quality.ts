@@ -523,7 +523,8 @@ export class ResolutionScaler {
     if (!Number.isNaN(this.stepFrom)) {
       if (span < GPU_WINDOW * 0.9) return;
       const lo = Math.max(this.i, this.stepFromI);
-      if (this.stepFrom > 0) {
+      // (Measured only between neighbours: a jump of two says nothing of either step.)
+      if (this.stepFrom > 0 && Math.abs(this.i - this.stepFromI) === 1) {
         this.ratio[lo] = lo === this.i ? g50 / this.stepFrom : this.stepFrom / g50;
         this.ratioAt[lo] = this.clock;
       }
@@ -539,7 +540,10 @@ export class ResolutionScaler {
       if (this.clock - this.upAt < UP_FAILED_S) this.upHold[this.i] = Math.min(UP_RETRY_MAX_S, this.upHold[this.i] * 2);
       this.upAt = -Infinity;
       this.leftAt[this.i] = this.clock;
-      this.step(this.i + 1, g50);
+      // (Far over, two scales at once: High's heavy first seconds here ran at 22 to 27 ms, and each step costs a
+      // second of waiting and judging before the next.)
+      const two = g50 > GPU_HI * 1.3 && this.i + 2 < RENDER_SCALES.length && (this.i + 2 <= this.floor || this.clock >= this.deeperAt);
+      this.step(this.i + (two ? 2 : 1), g50);
       this.downFrom = g50;
       return;
     }
