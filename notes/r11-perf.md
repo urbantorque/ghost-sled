@@ -603,80 +603,49 @@ The whole table is in `shots/r11/perf0/late/mem-40.md`. Picked rows:
 
 ## 10. Fixes for milestone 2, ranked by gain
 
+Gain is what a player feels, times how many players and how often: every run first, then every first visit, then the
+cheap device, then the long session.
+
 1. **The run's start built before Ride** (P1). Prime the run's first chunks on the title, make the start's landmark
    and keep it, make the field's ghost bodies when the field is picked, build the HUD's DOM hidden, and split
-   `startRun` so the click only marks the run. *Gain:* the run's first frame from 100 to 250 ms to about 50 to 80 on
+   `startRun` so the click only marks the run. *Gain:* the run's first frame from 100 to 367 ms to about 50 to 80 on
    every tier and mode, the Long Night's legs and Run Again included (110 to 155 ms of the long frame is that work:
-   4b). It is the one frame over 100 ms left in every mode's run (1c).
+   4b). It is the one frame over 100 ms left in every mode's run (1a to 1e), so it alone meets "no hitches".
 2. **The resolution scaler judged on the GPU's own time** (P1, P4). A timer query a frame where the extension exists;
    step down when the GPU's median passes about 15.5 ms for 1 s, keep a step that brings it under, never lock for the
-   tier after one failed try, and on a 60 Hz display never judge by the frame interval alone. *Gain:* High's first
-   10 s from 55.5 to about 59 fps (A against E already saved 23 of 68 misses in 2.4 s at 0.85), and every GPU-bound
-   moment on Medium too (the legend, the avalanche, Glass Ice, the Old Run's start: 17 to 21 ms on the GPU): this
-   laptop's Medium and High both sit within 1 ms of a 60 Hz frame (3g).
-3. **The sled portraits off the title** (P1). Make them when the garage first opens (it already waits on its chunk)
-   or on the first results. *Gain:* 150 to 450 ms of readbacks on the GPU process's main thread leave the title's
-   first seconds, where they delay every WebGL frame queued behind them (3g); with 2 above, High's first-run gap.
-4. **A switch never ends under a second veil** (P2). On the title right after a switch the tier controller read the
-   Old Run's Medium title as judder and stepped to Low 7.9 s after the pick, then Low's 80 programs compiled behind the
-   veil for 7 s or more (1b). Judge the tier on the GPU's time (2), never in the first 10 s after a switch, and preheat
-   the next tier down's terrain variant for a mountain that has one. *Gain:* the Old Run's title stays up; no 7 s veil.
-5. **The bot pools out of the run** (P2, P3). The Daily's pool and the ones that follow it (the Cup's, the Trial's) run
-   only on the title or the results, never while a run rides; a run that starts while one is in flight holds it (the
-   worker's job can wait at its next bot run). *Gain:* D against B in 3f (16 to 18 more missed vsyncs in a run's first
-   seconds when a pool overlaps it); on a 4-core phone a core back through the first ride. And the Daily's Ride
-   should never wait 56 s for its rivals on a slow machine: start its pool when the title opens on the Daily, and say
-   so on Ride while it runs.
-6. **A GPU warm behind the veil and in Ride's moment** (P1). Draw the run's first view once off-screen before the veil
-   lifts and on Ride's press, so the first draws' driver work (the scene pass 2 to 5 ms heavier for its first
-   seconds, 3g) falls where no frame is shown. *Gain:* the rest of High's first-run gap; to be measured, since its
-   cause inside the driver is the least settled part of this list.
-7. **The spray by the second** (P4). A fixed amount a spray, a rate a second. *Gain:* the look the same at 144 and
-   165 Hz (5 to 60% more spray where the cap bites today, smaller grains at every speed: 6c). No frame-time gain.
-8. **Low judged by thread time** (P4, the bar's method, not the game). *Gain:* a bar that measures the game, not the
-   machine's other load (6a).
-
-### 6d. Ultra (from the code and round 10's sitting; this lane's forced-tier figures in 1e)
-
-- **What Ultra adds over High** (`postfx/tiers.ts`): GTAO with contact shadows (High: a lighter AO), 12 shaft taps (8),
-  depth of field at 22 taps (8), 9 blur taps (5), a screen-space mirror (High bakes it), the reconstruction at 0.85 of
-  the frame (0.7; at DPR 1 both are floored to the CSS size, so no saving on a desk), the lens's fringe at 1 (0.3) and
-  a 44 m shadow reach (34). All of it is GPU work, none of it CPU.
-- **Does the auto tier ever pick it where it cannot hold?** On this laptop, never: the guess is Medium (an Intel GPU),
-  the climb ceiling is the guess (only a GPU named as discrete climbs, `climbCeiling`), and Ultra is only ever the
-  player's pick or `?tier=ultra`. On a discrete GPU by name the controller may climb to Ultra between runs after 12 s
-  of headroom, judged by the main thread's work and the frame interval; a GPU that cannot hold Ultra then rides one
-  run at Ultra before the step down (waiting for the results, `inRun`) and never climbs again. So "never picked where
-  it cannot hold" is true here and true elsewhere for all but one run; the GPU timer query (fix 2) would judge the
-  climb on the GPU's own time and close that run too.
-- **Round 10's sitting** (3c's table): Ultra's slow frames lie in the first 15 s as High's (70 to 210 of them), then
-  hold on seven of eight; the Old Run's Ultra kept judder past 15 s. Ultra's 56 to 60 is High's first-run gap, larger.
-- **This lane's figures** (1e): with 20 s on the title Ultra rides 58.5 to 59.1 fps (3 to 8 frames over 33 ms in 40 s),
-  its GPU frame 16 ms, the same as High's at this size; what it costs over High is under 1 ms of GPU here. Ultra holds
-  60 on this laptop once its first seconds are past, and the fixes for High's gap (2, 3 and 6) are Ultra's too. Its
-  run's first frame is the longest of any tier (183 to 367 ms).
-
-### 1d. The phone config (390x844, DPR 2, touch: the game picks Medium at DPR 1.5), `shots/r11/perf0/m4/` (light traces on, the machine at 33 to 52%)
-
-| scenario | window | fps | p95 | over 33 / 50 / 100 | longest (cause) | GPU ms p50 / p95 | the run's first frame |
-|---|---|---|---|---|---|---|---|
-| the Daily | run, 45 s | 59.9 | 16.8 | 1 / 1 / 0 | 67 (script) | 9.7 / 15.7 | 67 |
-| the Long Night, leg 1 | 25 s | 60.0 | 16.8 | 0 / 0 / 0 | 17 | 9.4 / 14.7 | 217 |
-| the Long Night, the beat and the carry | 9 s | 59.0 | 16.8 | 1 / 1 / 1 | 150 (leg 2's first frame) | 9.5 / 11.7 | |
-| the Long Night, leg 2 | 25 s | 60.0 | 16.9 | 0 / 0 / 0 | 33 | 9.3 / 12.0 | |
-| The Twelve's final (twelve ghosts) | run, 45 s | 60.0 | 16.8 | 0 / 0 / 0 | 33 | 11.8 / 14.8 | 117 |
-| a blizzard (Pinecrest) | run, 40 s | 60.0 | 16.8 | 0 / 0 / 0 | 33 | 9.8 / 13.1 | 167 |
-| the avalanche (Frostfang) | event | 60.0 | 16.8 | 0 / 0 / 0 | 33 | 9.0 / 13.0 | 133 |
-| the finish and the results | finish / results | 60.0 / 60.0 | 16.8 | 0 / 0 / 0 | 17 | 9.1 / 8.2 | 117 |
-| the highlight reel | reel | 60.0 | 16.8 | 0 / 0 / 0 | 18 | 9.5 / 12.6 | 133 |
-| the garage | garage | 59.6 | 16.8 | 2 / 2 / 0 | 83 (its opening) | 4.2 / 5.0 | |
-| Gullhaven's three set pieces | beam / soar / stacks | 60.0 each | 16.8 | 0 / 0 / 0 | 18 | 10.5 to 12.5 / 12.6 to 15.6 | 83 |
-
-- **The phone config holds 60 in every mode**, nothing over 100 ms in any window but the Long Night's leg 2's first
-  frame (150 ms), and every run starts with its one long frame (67 to 217 ms; fix 1).
-- **Its GPU has room the desk's lacks:** 8 to 12 ms a median frame at Medium and DPR 1.5 (0.74 million pixels against
-  the desk's 0.92), against 15 to 17 on the desk at 1280x720. A real phone's GPU is several times weaker than this
-  laptop's; this config tests the page's layout and touch, not a phone's GPU.
+   tier after one failed try, and on a 60 Hz display never judge by the frame interval alone. *Gain:* High's and
+   Ultra's first 10 s from 55.5 to about 59 fps (A against E already saved 23 of 68 misses in 2.4 s at 0.85), every
+   GPU-bound moment on Medium (the legend, the avalanche, Glass Ice, the Old Run's start: 17 to 21 ms), and the tier
+   controller's misreading of a GPU-bound title as a reason to drop a tier (fix 6). This laptop's Medium, High and
+   Ultra all sit within 1 ms of a 60 Hz frame at DPR 1 (3g, 1e).
+3. **A cold first visit drawn with Low's snow first** (P1). The title's first picture with Low's snow variant (2.5 times
+   quicker to compile), the full snow swapped in when its compile ends, behind the picture. *Gain:* every new
+   player's first visit from 9.5 to 11.5 s to about 4 to 5 s on this laptop (section 5); needs a blind pair of the first
+   seconds.
+4. **Ride at 4x** (P1). Ask for everything Ride waits on as the first frame lands (not on idle, not on the click);
+   cache the rider's and the reel's ghost bodies' geometry (built from code each visit: 360 ms at 4x); and fix 1.
+   *Gain:* 3.3 s to about 2 s at 4x (section 5).
+5. **The sled portraits off the title** (P1). Make them when the garage first opens. *Gain:* 150 to 450 ms of
+   readbacks on the GPU process's main thread leave the title's first seconds, where they hold up every WebGL frame
+   queued behind them (3g); with 2, the rest of High's title.
+6. **A switch never ends under a second veil** (P2). No tier step in the first 10 s after a switch; the tier judged on
+   the GPU's time (2); the next tier down's terrain variant preheated for a mountain that has one. *Gain:* the Old
+   Run's 7 s or more under Low's veil on this laptop goes (1b).
+7. **A long session's memory** (P3). Free a tier's programs when it is left (109 to 213 after one step, kept: 7a), and
+   find the heap's 0.27 MB a run with a snapshot diff (the album's frames and the session's records first). *Gain:*
+   GPU memory on a phone, and a heap that levels.
+8. **The bot pools never beside a run** (P2, P3). The Daily's, the Cup's and the Trial's pools only on the title or
+   the results; a run that starts holds a pool in flight. And the Daily's Ride says it is making rivals while it waits.
+   *Gain:* D against B in 3f (16 to 18 more missed vsyncs when a pool overlaps a run's first seconds); a core back on a
+   4-core phone; no silent Ride.
+9. **What a frame allocates** (P3). The quality controller's sorts (2.3 MB a second), the bell takes' generator (1.0),
+   the scarf rebuilt each frame (0.4), the ribbons (0.6), the camera, the landing ring and the figures (0.9), then
+   three's per-frame program re-check (1.8). *Gain:* 23.5 MB a second to under 4; GC time on phones and Low.
+10. **A GPU warm behind the veil and in Ride's moment** (P1). Draw the run's first view off-screen before the veil
+    lifts and on Ride's press. *Gain:* the part of High's first seconds the driver's first draws make (3g), the least
+    settled cause on this list: measure before and after.
+11. **The spray by the second** (P4). *Gain:* the look the same at 144 and 165 Hz (6c); no frame-time gain.
+12. **Low's bar judged by thread time** (the method, not the game). *Gain:* a bar that measures the game (6a, 6b).
 
 ## The release from this branch
 
