@@ -1,0 +1,17 @@
+[
+ {
+  "name": "map-keys-s-r1-022.7s-ward",
+  "q": "s=keys-s-r1-022.7s-ward&v=map&cells=29&card=ward&callout=none&lan=ward&taught=1",
+  "run": 1,
+  "t": 39.2,
+  "kind": "ward",
+  "why": "the first ward: its card, the crack, the arc (a moment of another ride of run 1, stills2, placed after the first combo paid: this ride had no ward in runs 1 to 3)"
+ },
+ {
+  "name": "today-keys-s-r1-022.7s-ward",
+  "q": "s=keys-s-r1-022.7s-ward",
+  "run": 1,
+  "t": 39.2,
+  "kind": "ward"
+ }
+]

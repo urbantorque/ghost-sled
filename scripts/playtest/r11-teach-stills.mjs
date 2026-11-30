@@ -50,6 +50,9 @@ for (const x of all) {
   // The lantern is on the HUD from the first light (run 1 too).
   // (Motes fly only into a lantern with room: a full one is drawn ready, its cells lit.)
   let lanState = lan >= 300 ? 'ready' : lan > 0 || x.run > 1 ? 'fill' : 'off';
+  // (Round 2: on run 1 the lantern waits for the three lessons, here their first 8 s, unless a cell lights first: a blind
+  // critic picked today's frame twice where the lantern arrived beside "Hold to crouch".)
+  if (x.run === 1 && x.t < 8 && lan < 100) lanState = 'off';
   const ui = x.st.html || '';
   const callout = (/<div class="gs-callouts"[^>]*>([\s\S]*?)<\/div><\/div><\/div>/.exec(ui) || [])[1] || '';
   const calloutText = textOf(callout).trim();

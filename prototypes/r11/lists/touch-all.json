@@ -1,153 +1,145 @@
 [
  {
   "name": "map-touch-s-r1-000.2s-lesson-steer",
-  "q": "s=touch-s-r1-000.2s-lesson-steer&v=map&lan=fill",
+  "q": "s=touch-s-r1-000.2s-lesson-steer&v=map&lan=off",
   "run": 1,
   "t": 0.2,
   "kind": "lesson-steer",
   "why": "the lantern on the HUD"
  },
  {
-  "name": "map-touch-s-r1-002.8s-lesson-crouch",
-  "q": "s=touch-s-r1-002.8s-lesson-crouch&v=map&lan=fill",
+  "name": "map-touch-s-r1-002.9s-lesson-crouch",
+  "q": "s=touch-s-r1-002.9s-lesson-crouch&v=map&lan=off",
   "run": 1,
-  "t": 2.8,
+  "t": 2.9,
   "kind": "lesson-crouch",
   "why": "the lantern on the HUD"
  },
  {
   "name": "map-touch-s-r1-003.5s-quiet",
-  "q": "s=touch-s-r1-003.5s-quiet&v=map&lan=fill",
+  "q": "s=touch-s-r1-003.5s-quiet&v=map&lan=off",
   "run": 1,
   "t": 3.5,
   "kind": "quiet",
   "why": "the lantern on the HUD"
  },
  {
-  "name": "map-touch-s-r1-005.3s-arches0",
-  "q": "s=touch-s-r1-005.3s-arches0&v=map&lan=fill",
+  "name": "map-touch-s-r1-005.2s-arches0",
+  "q": "s=touch-s-r1-005.2s-arches0&v=map&lan=off",
   "run": 1,
-  "t": 5.3,
+  "t": 5.2,
   "kind": "arches0",
   "why": "the lantern on the HUD"
  },
  {
-  "name": "map-touch-s-r1-014.6s-lit1",
-  "q": "s=touch-s-r1-014.6s-lit1&v=map&card=lit&lan=lit",
+  "name": "map-touch-s-r1-014.6s-combo",
+  "q": "s=touch-s-r1-014.6s-combo&v=map&combo=charge&sent=0.24&lan=ready",
   "run": 1,
   "t": 14.6,
-  "kind": "lit1",
-  "why": "the first lit cell: its card names the lights"
- },
- {
-  "name": "map-touch-s-r1-017.7s-combo",
-  "q": "s=touch-s-r1-017.7s-combo&v=map&combo=charge&sent=0.30&lan=fill",
-  "run": 1,
-  "t": 17.7,
   "kind": "combo",
   "why": "the combo's moves send their charge to the lantern"
  },
  {
-  "name": "map-touch-s-r1-019.9s-preboost",
-  "q": "s=touch-s-r1-019.9s-preboost&v=map&tip=boost&lesson=none&lan=ready",
+  "name": "map-touch-s-r1-016.2s-lit1",
+  "q": "s=touch-s-r1-016.2s-lit1&v=map&card=lit&lan=lit",
   "run": 1,
-  "t": 19.9,
+  "t": 16.2,
+  "kind": "lit1",
+  "why": "the first lit cell: its card names the lights"
+ },
+ {
+  "name": "map-touch-s-r1-020.3s-preboost",
+  "q": "s=touch-s-r1-020.3s-preboost&v=map&tip=boost&lesson=none&lan=ready",
+  "run": 1,
+  "t": 20.3,
   "kind": "preboost",
   "why": "the boost tip at the lantern, the first quiet lit moment"
  },
  {
-  "name": "map-touch-s-r1-020.6s-quiet",
-  "q": "s=touch-s-r1-020.6s-quiet&v=map&lan=fill",
+  "name": "map-touch-s-r1-020.9s-quiet",
+  "q": "s=touch-s-r1-020.9s-quiet&v=map&lan=fill",
   "run": 1,
-  "t": 20.6,
+  "t": 20.9,
   "kind": "quiet",
   "why": "the lantern on the HUD"
  },
  {
-  "name": "map-touch-s-r1-022.4s-boost",
-  "q": "s=touch-s-r1-022.4s-boost&v=map&lan=boost&taught=1",
+  "name": "map-touch-s-r1-022.3s-bank",
+  "q": "s=touch-s-r1-022.3s-bank&v=map&card=combo&cardTitle=Combo+%2B4%2C242&callout=none&lan=fill",
   "run": 1,
-  "t": 22.4,
-  "kind": "boost",
-  "why": "a boost: the cell burns down and streaks to the sled"
- },
- {
-  "name": "map-touch-s-r1-029.6s-lit2",
-  "q": "s=touch-s-r1-029.6s-lit2&v=map&lan=lit&taught=1",
-  "run": 1,
-  "t": 29.6,
-  "kind": "lit2",
-  "why": "the lantern on the HUD"
- },
- {
-  "name": "map-touch-s-r1-031.4s-lit3",
-  "q": "s=touch-s-r1-031.4s-lit3&v=map&lan=lit&taught=1",
-  "run": 1,
-  "t": 31.4,
-  "kind": "lit3",
-  "why": "the lantern on the HUD"
- },
- {
-  "name": "map-touch-s-r1-038.2s-bank",
-  "q": "s=touch-s-r1-038.2s-bank&v=map&card=combo&cardTitle=Combo+%2B14%2C706&callout=none&lan=fill&taught=1",
-  "run": 1,
-  "t": 38.2,
+  "t": 22.3,
   "kind": "bank",
   "why": "the first combo paid: its card"
  },
  {
-  "name": "map-touch-s-r1-038.8s-quiet",
-  "q": "s=touch-s-r1-038.8s-quiet&v=map&lan=fill&taught=1",
+  "name": "map-touch-s-r1-023.6s-boost",
+  "q": "s=touch-s-r1-023.6s-boost&v=map&lan=boost&taught=1",
   "run": 1,
-  "t": 38.8,
+  "t": 23.6,
+  "kind": "boost",
+  "why": "a boost: the cell burns down and streaks to the sled"
+ },
+ {
+  "name": "map-touch-s-r1-032.8s-lit2",
+  "q": "s=touch-s-r1-032.8s-lit2&v=map&lan=lit&taught=1",
+  "run": 1,
+  "t": 32.8,
+  "kind": "lit2",
+  "why": "the lantern on the HUD"
+ },
+ {
+  "name": "map-touch-s-r1-038.4s-quiet",
+  "q": "s=touch-s-r1-038.4s-quiet&v=map&lan=fill&taught=1",
+  "run": 1,
+  "t": 38.4,
   "kind": "quiet",
   "why": "the lantern on the HUD"
  },
  {
-  "name": "map-touch-s-r1-040.0s-ward",
-  "q": "s=touch-s-r1-040.0s-ward&v=map&cells=200&card=ward&callout=none&lan=ward&taught=1",
+  "name": "map-touch-s-r1-057.6s-lit3",
+  "q": "s=touch-s-r1-057.6s-lit3&v=map&lan=lit&taught=1",
   "run": 1,
-  "t": 40,
-  "kind": "ward",
-  "why": "the first ward: its card, the crack, the arc and the ring"
+  "t": 57.6,
+  "kind": "lit3",
+  "why": "the lantern on the HUD"
  },
  {
-  "name": "map-touch-s-r1-081.9s-quiet",
-  "q": "s=touch-s-r1-081.9s-quiet&v=map&lan=ready&taught=1",
+  "name": "map-touch-s-r1-058.2s-quiet",
+  "q": "s=touch-s-r1-058.2s-quiet&v=map&lan=ready&taught=1",
   "run": 1,
-  "t": 81.9,
+  "t": 58.2,
   "kind": "quiet",
   "why": "the lantern on the HUD"
  },
  {
-  "name": "map-touch-s-r1-097.0s-quiet",
-  "q": "s=touch-s-r1-097.0s-quiet&v=map&lan=fill&taught=1",
+  "name": "map-touch-s-r1-084.3s-quiet",
+  "q": "s=touch-s-r1-084.3s-quiet&v=map&lan=fill&taught=1",
   "run": 1,
-  "t": 97,
+  "t": 84.3,
   "kind": "quiet",
   "why": "the lantern on the HUD"
  },
  {
-  "name": "map-touch-s-r1-115.4s-quiet",
-  "q": "s=touch-s-r1-115.4s-quiet&v=map&lan=ready&taught=1",
+  "name": "map-touch-s-r1-099.4s-quiet",
+  "q": "s=touch-s-r1-099.4s-quiet&v=map&lan=fill&taught=1",
   "run": 1,
-  "t": 115.4,
+  "t": 99.4,
   "kind": "quiet",
   "why": "the lantern on the HUD"
  },
  {
-  "name": "map-touch-s-r1-147.7s-quiet",
-  "q": "s=touch-s-r1-147.7s-quiet&v=map&lan=ready&taught=1",
+  "name": "map-touch-s-r1-135.4s-quiet",
+  "q": "s=touch-s-r1-135.4s-quiet&v=map&lan=ready&taught=1",
   "run": 1,
-  "t": 147.7,
+  "t": 135.4,
   "kind": "quiet",
   "why": "the lantern on the HUD"
  },
  {
-  "name": "map-touch-s-r2-001.9s-combo",
-  "q": "s=touch-s-r2-001.9s-combo&v=map&combo=charge&sent=0.18&lan=fill&taught=1",
+  "name": "map-touch-s-r2-002.1s-combo",
+  "q": "s=touch-s-r2-002.1s-combo&v=map&combo=charge&sent=0.18&lan=ready&taught=1",
   "run": 2,
-  "t": 1.9,
+  "t": 2.1,
   "kind": "combo",
   "why": "the combo's moves send their charge to the lantern"
  },
@@ -168,274 +160,306 @@
   "why": "the lantern on the HUD"
  },
  {
-  "name": "map-touch-s-r2-008.0s-charm",
-  "q": "s=touch-s-r2-008.0s-charm&v=map&lan=fill&taught=1",
+  "name": "map-touch-s-r2-007.2s-charm",
+  "q": "s=touch-s-r2-007.2s-charm&v=map&lan=fill&taught=1",
   "run": 2,
-  "t": 8,
+  "t": 7.2,
   "kind": "charm",
   "why": "the lantern on the HUD"
  },
  {
-  "name": "map-touch-s-r2-023.2s-quiet",
-  "q": "s=touch-s-r2-023.2s-quiet&v=map&lan=fill&taught=1",
+  "name": "map-touch-s-r2-011.4s-bank",
+  "q": "s=touch-s-r2-011.4s-bank&v=map&lan=fill&taught=1",
   "run": 2,
-  "t": 23.2,
-  "kind": "quiet",
-  "why": "the lantern on the HUD"
- },
- {
-  "name": "map-touch-s-r2-040.6s-bank",
-  "q": "s=touch-s-r2-040.6s-bank&v=map&lan=fill&taught=1",
-  "run": 2,
-  "t": 40.6,
+  "t": 11.4,
   "kind": "bank",
   "why": "the lantern on the HUD"
  },
  {
-  "name": "map-touch-s-r2-041.3s-quiet",
-  "q": "s=touch-s-r2-041.3s-quiet&v=map&lan=fill&taught=1",
+  "name": "map-touch-s-r2-014.5s-lit1",
+  "q": "s=touch-s-r2-014.5s-lit1&v=map&lan=lit&taught=1",
   "run": 2,
-  "t": 41.3,
-  "kind": "quiet",
-  "why": "the lantern on the HUD"
- },
- {
-  "name": "map-touch-s-r2-043.1s-lit1",
-  "q": "s=touch-s-r2-043.1s-lit1&v=map&lan=lit&taught=1",
-  "run": 2,
-  "t": 43.1,
+  "t": 14.5,
   "kind": "lit1",
   "why": "the lantern on the HUD"
  },
  {
-  "name": "map-touch-s-r2-050.3s-lit2",
-  "q": "s=touch-s-r2-050.3s-lit2&v=map&lan=lit&taught=1",
+  "name": "map-touch-s-r2-016.9s-litcard",
+  "q": "s=touch-s-r2-016.9s-litcard&v=map&card=none&lan=fill&taught=1",
   "run": 2,
-  "t": 50.3,
-  "kind": "lit2",
-  "why": "the lantern on the HUD"
- },
- {
-  "name": "map-touch-s-r2-051.6s-gates",
-  "q": "s=touch-s-r2-051.6s-gates&v=map&callout=none&arches=1&lan=fill&taught=1",
-  "run": 2,
-  "t": 51.6,
-  "kind": "gates",
-  "why": "the offers line goes; the tags say each charm"
- },
- {
-  "name": "map-touch-s-r2-054.1s-lit3",
-  "q": "s=touch-s-r2-054.1s-lit3&v=map&lan=lit&taught=1",
-  "run": 2,
-  "t": 54.1,
-  "kind": "lit3",
-  "why": "the lantern on the HUD"
- },
- {
-  "name": "map-touch-s-r2-054.8s-litcard",
-  "q": "s=touch-s-r2-054.8s-litcard&v=map&card=none&lan=ready&taught=1",
-  "run": 2,
-  "t": 54.8,
+  "t": 16.9,
   "kind": "litcard",
   "why": "today's run 2 lantern card is run 1's in the map"
  },
  {
-  "name": "map-touch-s-r2-056.1s-quiet",
-  "q": "s=touch-s-r2-056.1s-quiet&v=map&lan=ready&taught=1",
+  "name": "map-touch-s-r2-020.0s-quiet",
+  "q": "s=touch-s-r2-020.0s-quiet&v=map&lan=fill&taught=1",
   "run": 2,
-  "t": 56.1,
+  "t": 20,
   "kind": "quiet",
   "why": "the lantern on the HUD"
  },
  {
-  "name": "map-touch-s-r2-061.1s-arches1",
-  "q": "s=touch-s-r2-061.1s-arches1&v=map&arches=1&lan=ready&taught=1",
+  "name": "map-touch-s-r2-035.1s-quiet",
+  "q": "s=touch-s-r2-035.1s-quiet&v=map&lan=fill&taught=1",
   "run": 2,
-  "t": 61.1,
-  "kind": "arches1",
-  "why": "a gate: the arches' tags, no offers line"
- },
- {
-  "name": "map-touch-s-r2-071.3s-quiet",
-  "q": "s=touch-s-r2-071.3s-quiet&v=map&lan=ready&taught=1",
-  "run": 2,
-  "t": 71.3,
+  "t": 35.1,
   "kind": "quiet",
   "why": "the lantern on the HUD"
  },
  {
-  "name": "map-touch-s-r2-082.0s-boost",
-  "q": "s=touch-s-r2-082.0s-boost&v=map&lan=boost&taught=1",
+  "name": "map-touch-s-r2-039.2s-lit2",
+  "q": "s=touch-s-r2-039.2s-lit2&v=map&lan=lit&taught=1",
   "run": 2,
-  "t": 82,
-  "kind": "boost",
-  "why": "a boost: the cell burns down and streaks to the sled"
- },
- {
-  "name": "map-touch-s-r2-092.7s-quiet",
-  "q": "s=touch-s-r2-092.7s-quiet&v=map&lan=ready&taught=1",
-  "run": 2,
-  "t": 92.7,
-  "kind": "quiet",
-  "why": "the lantern on the HUD"
- },
- {
-  "name": "map-touch-s-r2-118.8s-quiet",
-  "q": "s=touch-s-r2-118.8s-quiet&v=map&lan=ready&taught=1",
-  "run": 2,
-  "t": 118.8,
-  "kind": "quiet",
-  "why": "the lantern on the HUD"
- },
- {
-  "name": "map-touch-s-r2-139.9s-quiet",
-  "q": "s=touch-s-r2-139.9s-quiet&v=map&lan=fill&taught=1",
-  "run": 2,
-  "t": 139.9,
-  "kind": "quiet",
-  "why": "the lantern on the HUD"
- },
- {
-  "name": "map-touch-s-r3-002.1s-combo",
-  "q": "s=touch-s-r3-002.1s-combo&v=map&combo=charge&sent=0.18&lan=fill&taught=1",
-  "run": 3,
-  "t": 2.1,
-  "kind": "combo",
-  "why": "the combo's moves send their charge to the lantern"
- },
- {
-  "name": "map-touch-s-r3-002.7s-quiet",
-  "q": "s=touch-s-r3-002.7s-quiet&v=map&lan=fill&taught=1",
-  "run": 3,
-  "t": 2.7,
-  "kind": "quiet",
-  "why": "the lantern on the HUD"
- },
- {
-  "name": "map-touch-s-r3-004.3s-arches0",
-  "q": "s=touch-s-r3-004.3s-arches0&v=map&arches=1&lan=fill&taught=1",
-  "run": 3,
-  "t": 4.3,
-  "kind": "arches0",
-  "why": "a gate: the arches' tags, no offers line"
- },
- {
-  "name": "map-touch-s-r3-007.7s-charm",
-  "q": "s=touch-s-r3-007.7s-charm&v=map&lan=fill&taught=1",
-  "run": 3,
-  "t": 7.7,
-  "kind": "charm",
-  "why": "the lantern on the HUD"
- },
- {
-  "name": "map-touch-s-r3-026.3s-bank",
-  "q": "s=touch-s-r3-026.3s-bank&v=map&lan=fill&taught=1",
-  "run": 3,
-  "t": 26.3,
-  "kind": "bank",
-  "why": "the lantern on the HUD"
- },
- {
-  "name": "map-touch-s-r3-026.9s-quiet",
-  "q": "s=touch-s-r3-026.9s-quiet&v=map&lan=fill&taught=1",
-  "run": 3,
-  "t": 26.9,
-  "kind": "quiet",
-  "why": "the lantern on the HUD"
- },
- {
-  "name": "map-touch-s-r3-036.9s-gates",
-  "q": "s=touch-s-r3-036.9s-gates&v=map&callout=none&arches=1&lan=fill&taught=1",
-  "run": 3,
-  "t": 36.9,
-  "kind": "gates",
-  "why": "the offers line goes; the tags say each charm"
- },
- {
-  "name": "map-touch-s-r3-043.3s-lit2",
-  "q": "s=touch-s-r3-043.3s-lit2&v=map&lan=lit&taught=1",
-  "run": 3,
-  "t": 43.3,
+  "t": 39.2,
   "kind": "lit2",
   "why": "the lantern on the HUD"
  },
  {
-  "name": "map-touch-s-r3-044.0s-quiet",
-  "q": "s=touch-s-r3-044.0s-quiet&v=map&lan=fill&taught=1",
-  "run": 3,
-  "t": 44,
-  "kind": "quiet",
-  "why": "the lantern on the HUD"
+  "name": "map-touch-s-r2-044.3s-gates",
+  "q": "s=touch-s-r2-044.3s-gates&v=map&callout=none&arches=1&lan=fill&taught=1",
+  "run": 2,
+  "t": 44.3,
+  "kind": "gates",
+  "why": "the offers line goes; the tags say each charm"
  },
  {
-  "name": "map-touch-s-r3-046.0s-lit3",
-  "q": "s=touch-s-r3-046.0s-lit3&v=map&lan=lit&taught=1",
-  "run": 3,
+  "name": "map-touch-s-r2-046.0s-lit3",
+  "q": "s=touch-s-r2-046.0s-lit3&v=map&lan=lit&taught=1",
+  "run": 2,
   "t": 46,
   "kind": "lit3",
   "why": "the lantern on the HUD"
  },
  {
-  "name": "map-touch-s-r3-049.6s-arches1",
-  "q": "s=touch-s-r3-049.6s-arches1&v=map&arches=1&lan=ready&taught=1",
-  "run": 3,
-  "t": 49.6,
+  "name": "map-touch-s-r2-050.2s-quiet",
+  "q": "s=touch-s-r2-050.2s-quiet&v=map&lan=ready&taught=1",
+  "run": 2,
+  "t": 50.2,
+  "kind": "quiet",
+  "why": "the lantern on the HUD"
+ },
+ {
+  "name": "map-touch-s-r2-053.8s-arches1",
+  "q": "s=touch-s-r2-053.8s-arches1&v=map&arches=1&lan=ready&taught=1",
+  "run": 2,
+  "t": 53.8,
   "kind": "arches1",
   "why": "a gate: the arches' tags, no offers line"
  },
  {
-  "name": "map-touch-s-r3-061.9s-ward",
-  "q": "s=touch-s-r3-061.9s-ward&v=map&cells=300&callout=Your+lantern+saved+you&lan=ward&taught=1",
-  "run": 3,
-  "t": 61.9,
-  "kind": "ward",
-  "why": "a ward: its line always shows"
- },
- {
-  "name": "map-touch-s-r3-062.6s-quiet",
-  "q": "s=touch-s-r3-062.6s-quiet&v=map&lan=ready&taught=1",
-  "run": 3,
-  "t": 62.6,
+  "name": "map-touch-s-r2-065.2s-quiet",
+  "q": "s=touch-s-r2-065.2s-quiet&v=map&lan=ready&taught=1",
+  "run": 2,
+  "t": 65.2,
   "kind": "quiet",
   "why": "the lantern on the HUD"
  },
  {
-  "name": "map-touch-s-r3-077.5s-quiet",
-  "q": "s=touch-s-r3-077.5s-quiet&v=map&lan=ready&taught=1",
-  "run": 3,
-  "t": 77.5,
-  "kind": "quiet",
-  "why": "the lantern on the HUD"
- },
- {
-  "name": "map-touch-s-r3-087.4s-boost",
-  "q": "s=touch-s-r3-087.4s-boost&v=map&lan=boost&taught=1",
-  "run": 3,
-  "t": 87.4,
+  "name": "map-touch-s-r2-067.5s-boost",
+  "q": "s=touch-s-r2-067.5s-boost&v=map&lan=boost&taught=1",
+  "run": 2,
+  "t": 67.5,
   "kind": "boost",
   "why": "a boost: the cell burns down and streaks to the sled"
  },
  {
-  "name": "map-touch-s-r3-092.6s-quiet",
-  "q": "s=touch-s-r3-092.6s-quiet&v=map&lan=fill&taught=1",
-  "run": 3,
-  "t": 92.6,
+  "name": "map-touch-s-r2-086.0s-quiet",
+  "q": "s=touch-s-r2-086.0s-quiet&v=map&lan=ready&taught=1",
+  "run": 2,
+  "t": 86,
   "kind": "quiet",
   "why": "the lantern on the HUD"
  },
  {
-  "name": "map-touch-s-r3-117.0s-quiet",
-  "q": "s=touch-s-r3-117.0s-quiet&v=map&lan=fill&taught=1",
-  "run": 3,
-  "t": 117,
+  "name": "map-touch-s-r2-101.6s-quiet",
+  "q": "s=touch-s-r2-101.6s-quiet&v=map&lan=fill&taught=1",
+  "run": 2,
+  "t": 101.6,
   "kind": "quiet",
   "why": "the lantern on the HUD"
  },
  {
-  "name": "map-touch-s-r3-132.1s-quiet",
-  "q": "s=touch-s-r3-132.1s-quiet&v=map&lan=fill&taught=1",
+  "name": "map-touch-s-r2-122.2s-quiet",
+  "q": "s=touch-s-r2-122.2s-quiet&v=map&lan=ready&taught=1",
+  "run": 2,
+  "t": 122.2,
+  "kind": "quiet",
+  "why": "the lantern on the HUD"
+ },
+ {
+  "name": "map-touch-s-r2-130.5s-ward",
+  "q": "s=touch-s-r2-130.5s-ward&v=map&cells=300&card=ward&callout=none&lan=ward&taught=1",
+  "run": 2,
+  "t": 130.5,
+  "kind": "ward",
+  "why": "the first ward: its card, the crack, the arc and the ring"
+ },
+ {
+  "name": "map-touch-s-r2-138.6s-quiet",
+  "q": "s=touch-s-r2-138.6s-quiet&v=map&lan=ready&taught=1",
+  "run": 2,
+  "t": 138.6,
+  "kind": "quiet",
+  "why": "the lantern on the HUD"
+ },
+ {
+  "name": "map-touch-s-r3-000.2s-gates",
+  "q": "s=touch-s-r3-000.2s-gates&v=map&callout=none&arches=1&lan=fill&taught=1",
   "run": 3,
-  "t": 132.1,
+  "t": 0.2,
+  "kind": "gates",
+  "why": "the offers line goes; the tags say each charm"
+ },
+ {
+  "name": "map-touch-s-r3-003.0s-combo",
+  "q": "s=touch-s-r3-003.0s-combo&v=map&combo=charge&sent=0.18&lan=ready&taught=1",
+  "run": 3,
+  "t": 3,
+  "kind": "combo",
+  "why": "the combo's moves send their charge to the lantern"
+ },
+ {
+  "name": "map-touch-s-r3-003.7s-quiet",
+  "q": "s=touch-s-r3-003.7s-quiet&v=map&lan=fill&taught=1",
+  "run": 3,
+  "t": 3.7,
+  "kind": "quiet",
+  "why": "the lantern on the HUD"
+ },
+ {
+  "name": "map-touch-s-r3-005.2s-arches0",
+  "q": "s=touch-s-r3-005.2s-arches0&v=map&arches=1&lan=fill&taught=1",
+  "run": 3,
+  "t": 5.2,
+  "kind": "arches0",
+  "why": "a gate: the arches' tags, no offers line"
+ },
+ {
+  "name": "map-touch-s-r3-008.3s-charm",
+  "q": "s=touch-s-r3-008.3s-charm&v=map&lan=fill&taught=1",
+  "run": 3,
+  "t": 8.3,
+  "kind": "charm",
+  "why": "the lantern on the HUD"
+ },
+ {
+  "name": "map-touch-s-r3-014.0s-lit1",
+  "q": "s=touch-s-r3-014.0s-lit1&v=map&lan=lit&taught=1",
+  "run": 3,
+  "t": 14,
+  "kind": "lit1",
+  "why": "the lantern on the HUD"
+ },
+ {
+  "name": "map-touch-s-r3-018.3s-lit3",
+  "q": "s=touch-s-r3-018.3s-lit3&v=map&lan=lit&taught=1",
+  "run": 3,
+  "t": 18.3,
+  "kind": "lit3",
+  "why": "the lantern on the HUD"
+ },
+ {
+  "name": "map-touch-s-r3-018.9s-quiet",
+  "q": "s=touch-s-r3-018.9s-quiet&v=map&lan=ready&taught=1",
+  "run": 3,
+  "t": 18.9,
+  "kind": "quiet",
+  "why": "the lantern on the HUD"
+ },
+ {
+  "name": "map-touch-s-r3-023.8s-bank",
+  "q": "s=touch-s-r3-023.8s-bank&v=map&lan=ready&taught=1",
+  "run": 3,
+  "t": 23.8,
+  "kind": "bank",
+  "why": "the lantern on the HUD"
+ },
+ {
+  "name": "map-touch-s-r3-028.5s-litcard",
+  "q": "s=touch-s-r3-028.5s-litcard&v=map&card=none&lan=ready&taught=1",
+  "run": 3,
+  "t": 28.5,
+  "kind": "litcard",
+  "why": "today's run 2 lantern card is run 1's in the map"
+ },
+ {
+  "name": "map-touch-s-r3-035.8s-ward",
+  "q": "s=touch-s-r3-035.8s-ward&v=map&cells=200&callout=Your+lantern+saved+you&lan=ward&taught=1",
+  "run": 3,
+  "t": 35.8,
+  "kind": "ward",
+  "why": "a ward: its line always shows"
+ },
+ {
+  "name": "map-touch-s-r3-036.4s-quiet",
+  "q": "s=touch-s-r3-036.4s-quiet&v=map&lan=fill&taught=1",
+  "run": 3,
+  "t": 36.4,
+  "kind": "quiet",
+  "why": "the lantern on the HUD"
+ },
+ {
+  "name": "map-touch-s-r3-040.7s-boost",
+  "q": "s=touch-s-r3-040.7s-boost&v=map&lan=boost&taught=1",
+  "run": 3,
+  "t": 40.7,
+  "kind": "boost",
+  "why": "a boost: the cell burns down and streaks to the sled"
+ },
+ {
+  "name": "map-touch-s-r3-051.8s-quiet",
+  "q": "s=touch-s-r3-051.8s-quiet&v=map&lan=fill&taught=1",
+  "run": 3,
+  "t": 51.8,
+  "kind": "quiet",
+  "why": "the lantern on the HUD"
+ },
+ {
+  "name": "map-touch-s-r3-058.3s-lit2",
+  "q": "s=touch-s-r3-058.3s-lit2&v=map&lan=lit&taught=1",
+  "run": 3,
+  "t": 58.3,
+  "kind": "lit2",
+  "why": "the lantern on the HUD"
+ },
+ {
+  "name": "map-touch-s-r3-064.7s-arches1",
+  "q": "s=touch-s-r3-064.7s-arches1&v=map&arches=1&lan=fill&taught=1",
+  "run": 3,
+  "t": 64.7,
+  "kind": "arches1",
+  "why": "a gate: the arches' tags, no offers line"
+ },
+ {
+  "name": "map-touch-s-r3-067.9s-quiet",
+  "q": "s=touch-s-r3-067.9s-quiet&v=map&lan=fill&taught=1",
+  "run": 3,
+  "t": 67.9,
+  "kind": "quiet",
+  "why": "the lantern on the HUD"
+ },
+ {
+  "name": "map-touch-s-r3-101.0s-quiet",
+  "q": "s=touch-s-r3-101.0s-quiet&v=map&lan=fill&taught=1",
+  "run": 3,
+  "t": 101,
+  "kind": "quiet",
+  "why": "the lantern on the HUD"
+ },
+ {
+  "name": "map-touch-s-r3-122.4s-quiet",
+  "q": "s=touch-s-r3-122.4s-quiet&v=map&lan=fill&taught=1",
+  "run": 3,
+  "t": 122.4,
+  "kind": "quiet",
+  "why": "the lantern on the HUD"
+ },
+ {
+  "name": "map-touch-s-r3-147.0s-quiet",
+  "q": "s=touch-s-r3-147.0s-quiet&v=map&lan=ready&taught=1",
+  "run": 3,
+  "t": 147,
   "kind": "quiet",
   "why": "the lantern on the HUD"
  },
@@ -447,10 +471,10 @@
   "kind": "lesson-steer"
  },
  {
-  "name": "today-touch-s-r1-002.8s-lesson-crouch",
-  "q": "s=touch-s-r1-002.8s-lesson-crouch",
+  "name": "today-touch-s-r1-002.9s-lesson-crouch",
+  "q": "s=touch-s-r1-002.9s-lesson-crouch",
   "run": 1,
-  "t": 2.8,
+  "t": 2.9,
   "kind": "lesson-crouch"
  },
  {
@@ -461,115 +485,108 @@
   "kind": "quiet"
  },
  {
-  "name": "today-touch-s-r1-005.3s-arches0",
-  "q": "s=touch-s-r1-005.3s-arches0",
+  "name": "today-touch-s-r1-005.2s-arches0",
+  "q": "s=touch-s-r1-005.2s-arches0",
   "run": 1,
-  "t": 5.3,
+  "t": 5.2,
   "kind": "arches0"
  },
  {
-  "name": "today-touch-s-r1-014.6s-lit1",
-  "q": "s=touch-s-r1-014.6s-lit1",
+  "name": "today-touch-s-r1-014.6s-combo",
+  "q": "s=touch-s-r1-014.6s-combo",
   "run": 1,
   "t": 14.6,
-  "kind": "lit1"
- },
- {
-  "name": "today-touch-s-r1-017.7s-combo",
-  "q": "s=touch-s-r1-017.7s-combo",
-  "run": 1,
-  "t": 17.7,
   "kind": "combo"
  },
  {
-  "name": "today-touch-s-r1-019.9s-preboost",
-  "q": "s=touch-s-r1-019.9s-preboost",
+  "name": "today-touch-s-r1-016.2s-lit1",
+  "q": "s=touch-s-r1-016.2s-lit1",
   "run": 1,
-  "t": 19.9,
+  "t": 16.2,
+  "kind": "lit1"
+ },
+ {
+  "name": "today-touch-s-r1-020.3s-preboost",
+  "q": "s=touch-s-r1-020.3s-preboost",
+  "run": 1,
+  "t": 20.3,
   "kind": "preboost"
  },
  {
-  "name": "today-touch-s-r1-020.6s-quiet",
-  "q": "s=touch-s-r1-020.6s-quiet",
+  "name": "today-touch-s-r1-020.9s-quiet",
+  "q": "s=touch-s-r1-020.9s-quiet",
   "run": 1,
-  "t": 20.6,
+  "t": 20.9,
   "kind": "quiet"
  },
  {
-  "name": "today-touch-s-r1-022.4s-boost",
-  "q": "s=touch-s-r1-022.4s-boost",
+  "name": "today-touch-s-r1-022.3s-bank",
+  "q": "s=touch-s-r1-022.3s-bank",
   "run": 1,
-  "t": 22.4,
-  "kind": "boost"
- },
- {
-  "name": "today-touch-s-r1-029.6s-lit2",
-  "q": "s=touch-s-r1-029.6s-lit2",
-  "run": 1,
-  "t": 29.6,
-  "kind": "lit2"
- },
- {
-  "name": "today-touch-s-r1-031.4s-lit3",
-  "q": "s=touch-s-r1-031.4s-lit3",
-  "run": 1,
-  "t": 31.4,
-  "kind": "lit3"
- },
- {
-  "name": "today-touch-s-r1-038.2s-bank",
-  "q": "s=touch-s-r1-038.2s-bank",
-  "run": 1,
-  "t": 38.2,
+  "t": 22.3,
   "kind": "bank"
  },
  {
-  "name": "today-touch-s-r1-038.8s-quiet",
-  "q": "s=touch-s-r1-038.8s-quiet",
+  "name": "today-touch-s-r1-023.6s-boost",
+  "q": "s=touch-s-r1-023.6s-boost",
   "run": 1,
-  "t": 38.8,
+  "t": 23.6,
+  "kind": "boost"
+ },
+ {
+  "name": "today-touch-s-r1-032.8s-lit2",
+  "q": "s=touch-s-r1-032.8s-lit2",
+  "run": 1,
+  "t": 32.8,
+  "kind": "lit2"
+ },
+ {
+  "name": "today-touch-s-r1-038.4s-quiet",
+  "q": "s=touch-s-r1-038.4s-quiet",
+  "run": 1,
+  "t": 38.4,
   "kind": "quiet"
  },
  {
-  "name": "today-touch-s-r1-040.0s-ward",
-  "q": "s=touch-s-r1-040.0s-ward",
+  "name": "today-touch-s-r1-057.6s-lit3",
+  "q": "s=touch-s-r1-057.6s-lit3",
   "run": 1,
-  "t": 40,
-  "kind": "ward"
+  "t": 57.6,
+  "kind": "lit3"
  },
  {
-  "name": "today-touch-s-r1-081.9s-quiet",
-  "q": "s=touch-s-r1-081.9s-quiet",
+  "name": "today-touch-s-r1-058.2s-quiet",
+  "q": "s=touch-s-r1-058.2s-quiet",
   "run": 1,
-  "t": 81.9,
+  "t": 58.2,
   "kind": "quiet"
  },
  {
-  "name": "today-touch-s-r1-097.0s-quiet",
-  "q": "s=touch-s-r1-097.0s-quiet",
+  "name": "today-touch-s-r1-084.3s-quiet",
+  "q": "s=touch-s-r1-084.3s-quiet",
   "run": 1,
-  "t": 97,
+  "t": 84.3,
   "kind": "quiet"
  },
  {
-  "name": "today-touch-s-r1-115.4s-quiet",
-  "q": "s=touch-s-r1-115.4s-quiet",
+  "name": "today-touch-s-r1-099.4s-quiet",
+  "q": "s=touch-s-r1-099.4s-quiet",
   "run": 1,
-  "t": 115.4,
+  "t": 99.4,
   "kind": "quiet"
  },
  {
-  "name": "today-touch-s-r1-147.7s-quiet",
-  "q": "s=touch-s-r1-147.7s-quiet",
+  "name": "today-touch-s-r1-135.4s-quiet",
+  "q": "s=touch-s-r1-135.4s-quiet",
   "run": 1,
-  "t": 147.7,
+  "t": 135.4,
   "kind": "quiet"
  },
  {
-  "name": "today-touch-s-r2-001.9s-combo",
-  "q": "s=touch-s-r2-001.9s-combo",
+  "name": "today-touch-s-r2-002.1s-combo",
+  "q": "s=touch-s-r2-002.1s-combo",
   "run": 2,
-  "t": 1.9,
+  "t": 2.1,
   "kind": "combo"
  },
  {
@@ -587,241 +604,269 @@
   "kind": "quiet"
  },
  {
-  "name": "today-touch-s-r2-008.0s-charm",
-  "q": "s=touch-s-r2-008.0s-charm",
+  "name": "today-touch-s-r2-007.2s-charm",
+  "q": "s=touch-s-r2-007.2s-charm",
   "run": 2,
-  "t": 8,
+  "t": 7.2,
   "kind": "charm"
  },
  {
-  "name": "today-touch-s-r2-023.2s-quiet",
-  "q": "s=touch-s-r2-023.2s-quiet",
+  "name": "today-touch-s-r2-011.4s-bank",
+  "q": "s=touch-s-r2-011.4s-bank",
   "run": 2,
-  "t": 23.2,
-  "kind": "quiet"
- },
- {
-  "name": "today-touch-s-r2-040.6s-bank",
-  "q": "s=touch-s-r2-040.6s-bank",
-  "run": 2,
-  "t": 40.6,
+  "t": 11.4,
   "kind": "bank"
  },
  {
-  "name": "today-touch-s-r2-041.3s-quiet",
-  "q": "s=touch-s-r2-041.3s-quiet",
+  "name": "today-touch-s-r2-014.5s-lit1",
+  "q": "s=touch-s-r2-014.5s-lit1",
   "run": 2,
-  "t": 41.3,
-  "kind": "quiet"
- },
- {
-  "name": "today-touch-s-r2-043.1s-lit1",
-  "q": "s=touch-s-r2-043.1s-lit1",
-  "run": 2,
-  "t": 43.1,
+  "t": 14.5,
   "kind": "lit1"
  },
  {
-  "name": "today-touch-s-r2-050.3s-lit2",
-  "q": "s=touch-s-r2-050.3s-lit2",
+  "name": "today-touch-s-r2-016.9s-litcard",
+  "q": "s=touch-s-r2-016.9s-litcard",
   "run": 2,
-  "t": 50.3,
-  "kind": "lit2"
- },
- {
-  "name": "today-touch-s-r2-051.6s-gates",
-  "q": "s=touch-s-r2-051.6s-gates",
-  "run": 2,
-  "t": 51.6,
-  "kind": "gates"
- },
- {
-  "name": "today-touch-s-r2-054.1s-lit3",
-  "q": "s=touch-s-r2-054.1s-lit3",
-  "run": 2,
-  "t": 54.1,
-  "kind": "lit3"
- },
- {
-  "name": "today-touch-s-r2-054.8s-litcard",
-  "q": "s=touch-s-r2-054.8s-litcard",
-  "run": 2,
-  "t": 54.8,
+  "t": 16.9,
   "kind": "litcard"
  },
  {
-  "name": "today-touch-s-r2-056.1s-quiet",
-  "q": "s=touch-s-r2-056.1s-quiet",
+  "name": "today-touch-s-r2-020.0s-quiet",
+  "q": "s=touch-s-r2-020.0s-quiet",
   "run": 2,
-  "t": 56.1,
+  "t": 20,
   "kind": "quiet"
  },
  {
-  "name": "today-touch-s-r2-061.1s-arches1",
-  "q": "s=touch-s-r2-061.1s-arches1",
+  "name": "today-touch-s-r2-035.1s-quiet",
+  "q": "s=touch-s-r2-035.1s-quiet",
   "run": 2,
-  "t": 61.1,
-  "kind": "arches1"
- },
- {
-  "name": "today-touch-s-r2-071.3s-quiet",
-  "q": "s=touch-s-r2-071.3s-quiet",
-  "run": 2,
-  "t": 71.3,
+  "t": 35.1,
   "kind": "quiet"
  },
  {
-  "name": "today-touch-s-r2-082.0s-boost",
-  "q": "s=touch-s-r2-082.0s-boost",
+  "name": "today-touch-s-r2-039.2s-lit2",
+  "q": "s=touch-s-r2-039.2s-lit2",
   "run": 2,
-  "t": 82,
-  "kind": "boost"
- },
- {
-  "name": "today-touch-s-r2-092.7s-quiet",
-  "q": "s=touch-s-r2-092.7s-quiet",
-  "run": 2,
-  "t": 92.7,
-  "kind": "quiet"
- },
- {
-  "name": "today-touch-s-r2-118.8s-quiet",
-  "q": "s=touch-s-r2-118.8s-quiet",
-  "run": 2,
-  "t": 118.8,
-  "kind": "quiet"
- },
- {
-  "name": "today-touch-s-r2-139.9s-quiet",
-  "q": "s=touch-s-r2-139.9s-quiet",
-  "run": 2,
-  "t": 139.9,
-  "kind": "quiet"
- },
- {
-  "name": "today-touch-s-r3-002.1s-combo",
-  "q": "s=touch-s-r3-002.1s-combo",
-  "run": 3,
-  "t": 2.1,
-  "kind": "combo"
- },
- {
-  "name": "today-touch-s-r3-002.7s-quiet",
-  "q": "s=touch-s-r3-002.7s-quiet",
-  "run": 3,
-  "t": 2.7,
-  "kind": "quiet"
- },
- {
-  "name": "today-touch-s-r3-004.3s-arches0",
-  "q": "s=touch-s-r3-004.3s-arches0",
-  "run": 3,
-  "t": 4.3,
-  "kind": "arches0"
- },
- {
-  "name": "today-touch-s-r3-007.7s-charm",
-  "q": "s=touch-s-r3-007.7s-charm",
-  "run": 3,
-  "t": 7.7,
-  "kind": "charm"
- },
- {
-  "name": "today-touch-s-r3-026.3s-bank",
-  "q": "s=touch-s-r3-026.3s-bank",
-  "run": 3,
-  "t": 26.3,
-  "kind": "bank"
- },
- {
-  "name": "today-touch-s-r3-026.9s-quiet",
-  "q": "s=touch-s-r3-026.9s-quiet",
-  "run": 3,
-  "t": 26.9,
-  "kind": "quiet"
- },
- {
-  "name": "today-touch-s-r3-036.9s-gates",
-  "q": "s=touch-s-r3-036.9s-gates",
-  "run": 3,
-  "t": 36.9,
-  "kind": "gates"
- },
- {
-  "name": "today-touch-s-r3-043.3s-lit2",
-  "q": "s=touch-s-r3-043.3s-lit2",
-  "run": 3,
-  "t": 43.3,
+  "t": 39.2,
   "kind": "lit2"
  },
  {
-  "name": "today-touch-s-r3-044.0s-quiet",
-  "q": "s=touch-s-r3-044.0s-quiet",
-  "run": 3,
-  "t": 44,
-  "kind": "quiet"
+  "name": "today-touch-s-r2-044.3s-gates",
+  "q": "s=touch-s-r2-044.3s-gates",
+  "run": 2,
+  "t": 44.3,
+  "kind": "gates"
  },
  {
-  "name": "today-touch-s-r3-046.0s-lit3",
-  "q": "s=touch-s-r3-046.0s-lit3",
-  "run": 3,
+  "name": "today-touch-s-r2-046.0s-lit3",
+  "q": "s=touch-s-r2-046.0s-lit3",
+  "run": 2,
   "t": 46,
   "kind": "lit3"
  },
  {
-  "name": "today-touch-s-r3-049.6s-arches1",
-  "q": "s=touch-s-r3-049.6s-arches1",
-  "run": 3,
-  "t": 49.6,
+  "name": "today-touch-s-r2-050.2s-quiet",
+  "q": "s=touch-s-r2-050.2s-quiet",
+  "run": 2,
+  "t": 50.2,
+  "kind": "quiet"
+ },
+ {
+  "name": "today-touch-s-r2-053.8s-arches1",
+  "q": "s=touch-s-r2-053.8s-arches1",
+  "run": 2,
+  "t": 53.8,
   "kind": "arches1"
  },
  {
-  "name": "today-touch-s-r3-061.9s-ward",
-  "q": "s=touch-s-r3-061.9s-ward",
-  "run": 3,
-  "t": 61.9,
-  "kind": "ward"
- },
- {
-  "name": "today-touch-s-r3-062.6s-quiet",
-  "q": "s=touch-s-r3-062.6s-quiet",
-  "run": 3,
-  "t": 62.6,
+  "name": "today-touch-s-r2-065.2s-quiet",
+  "q": "s=touch-s-r2-065.2s-quiet",
+  "run": 2,
+  "t": 65.2,
   "kind": "quiet"
  },
  {
-  "name": "today-touch-s-r3-077.5s-quiet",
-  "q": "s=touch-s-r3-077.5s-quiet",
-  "run": 3,
-  "t": 77.5,
-  "kind": "quiet"
- },
- {
-  "name": "today-touch-s-r3-087.4s-boost",
-  "q": "s=touch-s-r3-087.4s-boost",
-  "run": 3,
-  "t": 87.4,
+  "name": "today-touch-s-r2-067.5s-boost",
+  "q": "s=touch-s-r2-067.5s-boost",
+  "run": 2,
+  "t": 67.5,
   "kind": "boost"
  },
  {
-  "name": "today-touch-s-r3-092.6s-quiet",
-  "q": "s=touch-s-r3-092.6s-quiet",
-  "run": 3,
-  "t": 92.6,
+  "name": "today-touch-s-r2-086.0s-quiet",
+  "q": "s=touch-s-r2-086.0s-quiet",
+  "run": 2,
+  "t": 86,
   "kind": "quiet"
  },
  {
-  "name": "today-touch-s-r3-117.0s-quiet",
-  "q": "s=touch-s-r3-117.0s-quiet",
-  "run": 3,
-  "t": 117,
+  "name": "today-touch-s-r2-101.6s-quiet",
+  "q": "s=touch-s-r2-101.6s-quiet",
+  "run": 2,
+  "t": 101.6,
   "kind": "quiet"
  },
  {
-  "name": "today-touch-s-r3-132.1s-quiet",
-  "q": "s=touch-s-r3-132.1s-quiet",
+  "name": "today-touch-s-r2-122.2s-quiet",
+  "q": "s=touch-s-r2-122.2s-quiet",
+  "run": 2,
+  "t": 122.2,
+  "kind": "quiet"
+ },
+ {
+  "name": "today-touch-s-r2-130.5s-ward",
+  "q": "s=touch-s-r2-130.5s-ward",
+  "run": 2,
+  "t": 130.5,
+  "kind": "ward"
+ },
+ {
+  "name": "today-touch-s-r2-138.6s-quiet",
+  "q": "s=touch-s-r2-138.6s-quiet",
+  "run": 2,
+  "t": 138.6,
+  "kind": "quiet"
+ },
+ {
+  "name": "today-touch-s-r3-000.2s-gates",
+  "q": "s=touch-s-r3-000.2s-gates",
   "run": 3,
-  "t": 132.1,
+  "t": 0.2,
+  "kind": "gates"
+ },
+ {
+  "name": "today-touch-s-r3-003.0s-combo",
+  "q": "s=touch-s-r3-003.0s-combo",
+  "run": 3,
+  "t": 3,
+  "kind": "combo"
+ },
+ {
+  "name": "today-touch-s-r3-003.7s-quiet",
+  "q": "s=touch-s-r3-003.7s-quiet",
+  "run": 3,
+  "t": 3.7,
+  "kind": "quiet"
+ },
+ {
+  "name": "today-touch-s-r3-005.2s-arches0",
+  "q": "s=touch-s-r3-005.2s-arches0",
+  "run": 3,
+  "t": 5.2,
+  "kind": "arches0"
+ },
+ {
+  "name": "today-touch-s-r3-008.3s-charm",
+  "q": "s=touch-s-r3-008.3s-charm",
+  "run": 3,
+  "t": 8.3,
+  "kind": "charm"
+ },
+ {
+  "name": "today-touch-s-r3-014.0s-lit1",
+  "q": "s=touch-s-r3-014.0s-lit1",
+  "run": 3,
+  "t": 14,
+  "kind": "lit1"
+ },
+ {
+  "name": "today-touch-s-r3-018.3s-lit3",
+  "q": "s=touch-s-r3-018.3s-lit3",
+  "run": 3,
+  "t": 18.3,
+  "kind": "lit3"
+ },
+ {
+  "name": "today-touch-s-r3-018.9s-quiet",
+  "q": "s=touch-s-r3-018.9s-quiet",
+  "run": 3,
+  "t": 18.9,
+  "kind": "quiet"
+ },
+ {
+  "name": "today-touch-s-r3-023.8s-bank",
+  "q": "s=touch-s-r3-023.8s-bank",
+  "run": 3,
+  "t": 23.8,
+  "kind": "bank"
+ },
+ {
+  "name": "today-touch-s-r3-028.5s-litcard",
+  "q": "s=touch-s-r3-028.5s-litcard",
+  "run": 3,
+  "t": 28.5,
+  "kind": "litcard"
+ },
+ {
+  "name": "today-touch-s-r3-035.8s-ward",
+  "q": "s=touch-s-r3-035.8s-ward",
+  "run": 3,
+  "t": 35.8,
+  "kind": "ward"
+ },
+ {
+  "name": "today-touch-s-r3-036.4s-quiet",
+  "q": "s=touch-s-r3-036.4s-quiet",
+  "run": 3,
+  "t": 36.4,
+  "kind": "quiet"
+ },
+ {
+  "name": "today-touch-s-r3-040.7s-boost",
+  "q": "s=touch-s-r3-040.7s-boost",
+  "run": 3,
+  "t": 40.7,
+  "kind": "boost"
+ },
+ {
+  "name": "today-touch-s-r3-051.8s-quiet",
+  "q": "s=touch-s-r3-051.8s-quiet",
+  "run": 3,
+  "t": 51.8,
+  "kind": "quiet"
+ },
+ {
+  "name": "today-touch-s-r3-058.3s-lit2",
+  "q": "s=touch-s-r3-058.3s-lit2",
+  "run": 3,
+  "t": 58.3,
+  "kind": "lit2"
+ },
+ {
+  "name": "today-touch-s-r3-064.7s-arches1",
+  "q": "s=touch-s-r3-064.7s-arches1",
+  "run": 3,
+  "t": 64.7,
+  "kind": "arches1"
+ },
+ {
+  "name": "today-touch-s-r3-067.9s-quiet",
+  "q": "s=touch-s-r3-067.9s-quiet",
+  "run": 3,
+  "t": 67.9,
+  "kind": "quiet"
+ },
+ {
+  "name": "today-touch-s-r3-101.0s-quiet",
+  "q": "s=touch-s-r3-101.0s-quiet",
+  "run": 3,
+  "t": 101,
+  "kind": "quiet"
+ },
+ {
+  "name": "today-touch-s-r3-122.4s-quiet",
+  "q": "s=touch-s-r3-122.4s-quiet",
+  "run": 3,
+  "t": 122.4,
+  "kind": "quiet"
+ },
+ {
+  "name": "today-touch-s-r3-147.0s-quiet",
+  "q": "s=touch-s-r3-147.0s-quiet",
+  "run": 3,
+  "t": 147,
   "kind": "quiet"
  }
 ]

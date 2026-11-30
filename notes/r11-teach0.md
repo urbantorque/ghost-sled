@@ -251,16 +251,16 @@ cards have them) and what the HUD does. The deck ids are proposals for milestone
 | Steer | the gate | the lesson | as today (`hint.steer.*`) | kept |
 | Crouch | the first straight, steer done and its check gone | the lesson | "Hold to crouch" | kept; waits for the check |
 | Jump | a lip a second ahead, the button held | the lesson | "Release to jump" | kept |
-| **The lantern on the HUD** | the first light or move that charges it (about 2 s in) | the three cells (keys, top right) or the round button (touch), "Lantern" with them; each light taken flies a mote from the rider to the cell it fills; the filling cell's light has a bright rising edge | none | **moved from run 2** (413, 420): a new player's lantern fills from the first seconds and lights about 25 s in |
+| **The lantern on the HUD** | run 1: once its three lessons are done (the jump's check), or a cell lights first; later runs: from the start | the three cells (keys, top right) or the round button (touch), "Lantern" with them; each light taken flies a mote from the rider to the cell it fills; the filling cell's light has a bright rising edge | none | **moved from run 2** (413, 420): a new player's lantern fills from the first seconds and lights about 25 s in |
 | A style move's charge | a trick, landing, carve or drift that charges it | one mote from the combo's chip (if it shows) or the rider to the lantern | none | new |
-| **The first lit cell** | a cell lights for the first time on the save | the cell lifts and rings with its own beat and a chime; the first-time card | card: "Lantern lit" / "Lights and tricks fill it" (`card.lantern.line`) | **its line names the lights** (today "Tricks fill it up"); moved to run 1 |
+| **The first lit cell** | a cell lights for the first time on the save | the cell lifts and rings with its own beat and a chime; the first-time card | card: "Lantern lit" / "Gold lights fill it" (`card.lantern.line`) | **its line names the lights** (today "Tricks fill it up"); moved to run 1 |
 | **The boost tip** | a cell lit, run 1's three lessons done (or spent for the run), quiet; otherwise the first quiet lit moment of run 2 | keys and pad: under the lantern, a caret up at it; touch: left of the button, a caret at it | keys "E  Press to boost", pad "X  Press to boost", touch "Tap to boost" (the player's own key, `hint.boost.*`) | **moved to the first lit cell, and to the lantern**: today run 2, at the foot of the screen on keys |
 | After the boost | the boost spent | the key cap "E Boost" beside the cells from now on (today from run 3) | `hud.lantern.boost` | from the tip, any run |
 | A boost | E or a tap with a cell lit | the cell spent burns down white from its top and streaks back to the sled; the cells burn white for the boost (today) | none | the streak is new |
-| **The first ward** | the first ward of the save, whenever it comes | the lit cell that took the hit cracks open; its light arcs to the rider and rings the sled for a moment (the world's ward beat already slows the picture); the first-time card | card: "Your lantern saved you" / "A lit cell takes a crash" | **new card**; today one minor callout line, which can lose the line |
+| **The first ward** | the first ward of the save, whenever it comes | the lit cell that took the hit cracks open; its light arcs to the rider and rings the sled for a moment (the world's ward beat already slows the picture); the first-time card | card: "Your lantern saved you" / "It took the crash" | **new card**; today one minor callout line, which can lose the line |
 | Every later ward | a ward | the crack, the arc and the ring; the callout | "Your lantern saved you" (`hud.call.saved`), raised to a line that never loses the slot: it waits at most 0.6 s behind a race word, and the "Combo +" line the ward brings waits behind it | today a minor line |
 | The combo | 3 moves or 1,500 at stake (today) | the chip "×3 3,291 points" (today) with a small lantern cell on it that fills with the charge this combo's moves have sent; each move's mote flies on to the lantern | none new | the cell and the motes are new |
-| **The first combo paid** | the first combo that pays on the save, run 1's lessons done | the first-time card in place of the callout; the score under the time for 2 s (today) | card: "Combo +4,296" / "Moves in a row multiply" | new |
+| **The first combo paid** | the first combo that pays on the save, run 1's lessons done | the first-time card in place of the callout; the score under the time for 2 s (today) | card: "Combo +4,296" / "Moves fill your lantern" | new (round 1's line, "Moves in a row multiply", left what a combo gives a guess) |
 | Every later combo paid | a combo pays | today's callout | "Combo +4,296" | kept |
 | The charm arches | run 1's gates | the arches answer with light; nothing said (today) | none | kept, **but run 1's arches give only charms that leave the lantern's rules alone** (section 9) |
 
@@ -283,13 +283,13 @@ cards have them) and what the HUD does. The deck ids are proposals for milestone
 | Id | Words | Where | Was |
 | --- | --- | --- | --- |
 | `card.lantern.title` | Lantern lit | the first lit cell's card | kept |
-| `card.lantern.line` | Lights and tricks fill it | its line (five words: a card's line, not a lesson) | "Tricks fill it up" |
-| `hint.boost.keys` / `.pad` / `.touch` | Press to boost / Press to boost / Tap to boost | the boost tip, under the lantern or by its button | kept; moved |
+| `card.lantern.line` | Gold lights fill it | its line | "Tricks fill it up" (round 1 and 2: "Lights and tricks fill it") |
+| `hint.boost.keys` / `.pad` / `.touch` | Press to boost / Press to boost / Tap here to boost | the boost tip, under the lantern or by its button | moved; touch's words new ("Tap to boost" left a critic unsure it meant the button) |
 | `card.ward.title` | Your lantern saved you | the first ward's card | new (the callout's words) |
-| `card.ward.line` | A lit cell takes a crash | its line | new |
+| `card.ward.line` | It took the crash | its line | new ("A lit cell takes a crash" used an untaught word) |
 | `hud.call.saved` | Your lantern saved you | every later ward, a line that wins the slot | kept; raised |
 | `card.combo.title` | Combo +{n} | the first combo paid | new |
-| `card.combo.line` | Moves in a row multiply | its line | new |
+| `card.combo.line` | Moves fill your lantern | its line | new |
 | `hint.charm` | Ride through one | the first charm gate's tip, the arch's glyph first | new |
 | `charm.<key>.gist` | a free hit, longer combos... | each arch's tag | kept; moved off the callout line |
 | `charm.offers` | (off the HUD) | | "Ride through a charm. {list}" |
@@ -373,6 +373,93 @@ None of it touches the sim: every number the map shows is already in the sim's e
   capture rode on the same server reloaded every page on it, the game's too. The stage now fetches plain paths. Rule
   for a lane: never let a page's module graph reach files you write during a capture, and no module edits while one
   rides on the same server. The touch stills were ridden again (`stills5`).
+
+### What was shown, and to whom
+
+- **The pages:** the lantern's states (filling: motes from the rider to the filling cell, its rising edge bright; a
+  cell lit: the lift, a ring, the card; ready: the lit cells and the key cap; spent on a boost: the cell burning down and
+  a streak to the sled; spent on a ward: the cell cracked, an arc to the rider, the card), the combo's charge (a cell on
+  the combo's chip, a mote on to the lantern) and its first payment (the card), and two first-time tips (the boost under
+  the lantern or by its button; "Ride through one" with the arches' gists over them). Each over real frames at 907 x 510
+  (keys) and 800 x 450 (touch, a phone held sideways), from `prototypes/r11/index.html`.
+- **The storyboards:** runs 1 to 3 as the map draws them, every still of a stills capture (17 to 20 moments a run)
+  rendered with the map's changes, then each run's results and Details as the game drew them, and `words.md` (each
+  frame's words on screen). Keys: run 1 is the ride of `stills2` (the ride of `stills3` met no ward in three runs; see
+  below), runs 2 and 3 of `stills3`. Touch: `stills5`. Folders `shots/r11/teach0/story-map-keys`, `story-map-touch`.
+- **The control:** the same keys moments as the game draws them today (`story-today-keys`), read by a fresh critic, so the
+  storyboard's own form (fewer frames, three runs) is measured apart from the map.
+- **The blind pairs:** eight moments a form, today against the map, the map's side on a seeded side, the key in
+  `shots/r11/teach0/keys/pairs1.json` (outside the critic's folder). The critic read ART.md 1 and 10 first and was asked
+  which side would better help a new player understand what is going on and what to do, without getting in the way.
+
+### Round 1
+
+**Blind pairs: the map picked in 14 of 16** (keys 7 of 8, touch 7 of 8; the bar is 2 of 3). The two it lost were the same
+moment on both forms: run 1 at 2 to 3 s, where the map's lantern arrives beside "Hold to crouch" ("B keeps to one
+lesson; in A a lantern lighting in the corner competes with it, and its streak by the sun reads as flare"). Its other
+notes, worst first:
+
+- the gate tags' words are jargon ("wakes fill it", "lantern back", "a deep crouch") and sit over the view ahead;
+- the card lines use a new term ("A lit cell takes a crash": "cell" is never introduced);
+- the arc and streak lines cross the sky (in motion they would last a fraction of a second; in a still they read as
+  lines);
+- the chip's cell "reads as a battery icon" at its size;
+- the lit ring spilled over the lantern's word;
+- (today's, both sides) the first-time card's glyph sits on a 14% marigold tint, where ART.md 10 says a marigold disc;
+  "You beat Juno Vale" against the deck's rule; five rows stacked at top centre at a race's start.
+
+**The sheet, from the storyboards** (a fresh critic each, marked by this lane and by a fresh marker, who agreed on every
+question):
+
+| Storyboard | Q1 for | Q2 fills | Q3 key | Q4 crash | Q5 ready | Q6 combo | Q7 gives | Q8 lose | Q9 charm | Score |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Keys, today (the control) | 0.5 | 0.5 | 0.5 | 0 | 1 | 1 | 0.5 | 0.5 | 1 | **5.5 of 9: 6.1** |
+| Keys, the map | 1 | 1 | 1 | 1 | 1 | 1 | 0.5 | 0.5 | 1 | **8 of 9: 8.9** |
+| Touch, the map | 1 | 1 | 1 | 1 | 1 | 1 | 0.5 | 1 | 1 | **8.5 of 9: 9.4** |
+
+- **Same moments, today against the map: 6.1 to 8.9 on keys.** The map moved the lantern's two uses, what fills it,
+  the key and the crash from guesses to sure; the critics named the first ward's card ("cause and effect in one frame")
+  and the boost tip at the first lit cell as what taught them most.
+- **What still held the map back:** what a combo gives (both: points sure, the lantern a guess: "a tiny lantern icon sat
+  next to the combo score once") and, on keys, how a combo is lost (no combo was lost in that storyboard, so "Don't
+  fall" alone left it a guess).
+- **The storyboard is harder than a capture:** three runs and 17 to 20 frames a run against five runs and 22 frames.
+  Today's capture of runs 1 to 5 scored 8.3 (keys) and 8.9 (touch); today's storyboard 6.1.
+
+### Round 2 (the fixes, then fresh critics)
+
+- The first combo paid's card line says what its moves give: "Its moves fill your lantern" (it said "Moves in a row
+  multiply"; the multiplier shows on the chip).
+- On run 1 the lantern waits for the three lessons (their first 8 s here) unless a cell lights first.
+- One lit ring, closer to its cell; shorter mote trails, smaller motes.
+
+**Blind pairs: the map picked in 16 of 16** (fresh critic, reshuffled sides). Its remaining notes: the gate tags'
+words are untaught ("wakes fill it", "a free hit"); "Its moves fill your lantern" reads awkwardly ("Its" unclear); "cell"
+is a term never taught; the arc and streak lines cross the view in a still; a paid combo as a card hides the race pill.
+
+**The sheet** (fresh critics; this lane's marks, by the same rules):
+
+| Storyboard | Q1 | Q2 | Q3 | Q4 | Q5 | Q6 | Q7 | Q8 | Q9 | Score |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Keys, the map | 0.5 | 0.5 | 1 | 1 | 1 | 1 | 1 | 0.5 | 1 | 7.5 of 9: 8.3 |
+| Touch, the map | 1 | 1 | 0.5 | 1 | 1 | 1 | 1 | 0.5 | 1 | 8 of 9: 8.9 |
+
+- Question 7 is now right on both ("Points... Light for your lantern ('Its moves fill your lantern'). Sure").
+- The rest moved by half a point either way on the same frames: the keys critic called the boost "a guess that the boost
+  runs on it" where round 1's was fairly sure, and the lights "half sure, because I don't know what a light is"; the
+  touch critic was unsure the tip meant tapping the lantern itself ("Guess that you tap the lantern itself and not just
+  anywhere"). One critic a storyboard is a noisy measure: four map readings so far score 8.3 to 9.4 (mean 8.9).
+- What still stands in the way, from every reading: **what a "light" is** (the gold drops on the course are never named
+  where they are), **what a boost looks like** (a still cannot show the speed; "I never actually saw a boost happen"),
+  and **how a combo is lost** (no storyboard lost one; "Don't fall" alone leaves it a guess).
+
+### Round 3 (the words)
+
+- The first lit cell's card: "Lantern lit" / "Gold lights fill it" (the drops on the course are gold; the combo's card
+  names the other half).
+- The first ward's card: "Your lantern saved you" / "It took the crash" ("cell" was never taught).
+- The first combo paid's card: "Combo +4,296" / "Moves fill your lantern".
+- Touch's boost tip: "Tap here to boost", its caret at the button.
 
 ## 9. Past the brief's defaults (item 6)
 

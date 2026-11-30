@@ -1,0 +1,242 @@
+[
+ {
+  "name": "map-keys-s-r1-000.2s-lesson-steer",
+  "q": "s=keys-s-r1-000.2s-lesson-steer&v=map&lan=fill",
+  "run": 1,
+  "t": 0.2,
+  "kind": "lesson-steer",
+  "why": "the lantern on the HUD"
+ },
+ {
+  "name": "map-keys-s-r1-002.8s-lesson-crouch",
+  "q": "s=keys-s-r1-002.8s-lesson-crouch&v=map&lan=fill",
+  "run": 1,
+  "t": 2.8,
+  "kind": "lesson-crouch",
+  "why": "the lantern on the HUD"
+ },
+ {
+  "name": "map-keys-s-r1-003.4s-quiet",
+  "q": "s=keys-s-r1-003.4s-quiet&v=map&lan=fill",
+  "run": 1,
+  "t": 3.4,
+  "kind": "quiet",
+  "why": "the lantern on the HUD"
+ },
+ {
+  "name": "map-keys-s-r1-005.2s-arches0",
+  "q": "s=keys-s-r1-005.2s-arches0&v=map&lan=fill",
+  "run": 1,
+  "t": 5.2,
+  "kind": "arches0",
+  "why": "the lantern on the HUD"
+ },
+ {
+  "name": "map-keys-s-r1-014.4s-lit1",
+  "q": "s=keys-s-r1-014.4s-lit1&v=map&card=lit&lan=lit",
+  "run": 1,
+  "t": 14.4,
+  "kind": "lit1",
+  "why": "the first lit cell: its card names the lights"
+ },
+ {
+  "name": "map-keys-s-r1-015.2s-combo",
+  "q": "s=keys-s-r1-015.2s-combo&v=map&combo=charge&sent=0.18&lan=ready",
+  "run": 1,
+  "t": 15.2,
+  "kind": "combo",
+  "why": "the combo's moves send their charge to the lantern"
+ },
+ {
+  "name": "map-keys-s-r1-019.6s-preboost",
+  "q": "s=keys-s-r1-019.6s-preboost&v=map&tip=boost&lesson=none&lan=ready",
+  "run": 1,
+  "t": 19.6,
+  "kind": "preboost",
+  "why": "the boost tip at the lantern, the first quiet lit moment"
+ },
+ {
+  "name": "map-keys-s-r1-020.3s-quiet",
+  "q": "s=keys-s-r1-020.3s-quiet&v=map&lan=fill",
+  "run": 1,
+  "t": 20.3,
+  "kind": "quiet",
+  "why": "the lantern on the HUD"
+ },
+ {
+  "name": "map-keys-s-r1-022.0s-bank",
+  "q": "s=keys-s-r1-022.0s-bank&v=map&card=combo&cardTitle=Combo+%2B1%2C570&callout=none&lan=fill",
+  "run": 1,
+  "t": 22,
+  "kind": "bank",
+  "why": "the first combo paid: its card"
+ },
+ {
+  "name": "map-keys-s-r1-022.7s-ward",
+  "q": "s=keys-s-r1-022.7s-ward&v=map&cells=29&card=ward&callout=none&lan=ward",
+  "run": 1,
+  "t": 22.7,
+  "kind": "ward",
+  "why": "the first ward: its card, the crack, the arc and the ring"
+ },
+ {
+  "name": "map-keys-s-r1-042.3s-lit2",
+  "q": "s=keys-s-r1-042.3s-lit2&v=map&lan=lit",
+  "run": 1,
+  "t": 42.3,
+  "kind": "lit2",
+  "why": "the lantern on the HUD"
+ },
+ {
+  "name": "map-keys-s-r1-043.1s-quiet",
+  "q": "s=keys-s-r1-043.1s-quiet&v=map&lan=fill",
+  "run": 1,
+  "t": 43.1,
+  "kind": "quiet",
+  "why": "the lantern on the HUD"
+ },
+ {
+  "name": "map-keys-s-r1-058.0s-quiet",
+  "q": "s=keys-s-r1-058.0s-quiet&v=map&lan=fill",
+  "run": 1,
+  "t": 58,
+  "kind": "quiet",
+  "why": "the lantern on the HUD"
+ },
+ {
+  "name": "map-keys-s-r1-081.5s-quiet",
+  "q": "s=keys-s-r1-081.5s-quiet&v=map&lan=ready",
+  "run": 1,
+  "t": 81.5,
+  "kind": "quiet",
+  "why": "the lantern on the HUD"
+ },
+ {
+  "name": "map-keys-s-r1-097.6s-quiet",
+  "q": "s=keys-s-r1-097.6s-quiet&v=map&lan=ready",
+  "run": 1,
+  "t": 97.6,
+  "kind": "quiet",
+  "why": "the lantern on the HUD"
+ },
+ {
+  "name": "map-keys-s-r1-134.0s-quiet",
+  "q": "s=keys-s-r1-134.0s-quiet&v=map&lan=ready",
+  "run": 1,
+  "t": 134,
+  "kind": "quiet",
+  "why": "the lantern on the HUD"
+ },
+ {
+  "name": "today-keys-s-r1-000.2s-lesson-steer",
+  "q": "s=keys-s-r1-000.2s-lesson-steer",
+  "run": 1,
+  "t": 0.2,
+  "kind": "lesson-steer"
+ },
+ {
+  "name": "today-keys-s-r1-002.8s-lesson-crouch",
+  "q": "s=keys-s-r1-002.8s-lesson-crouch",
+  "run": 1,
+  "t": 2.8,
+  "kind": "lesson-crouch"
+ },
+ {
+  "name": "today-keys-s-r1-003.4s-quiet",
+  "q": "s=keys-s-r1-003.4s-quiet",
+  "run": 1,
+  "t": 3.4,
+  "kind": "quiet"
+ },
+ {
+  "name": "today-keys-s-r1-005.2s-arches0",
+  "q": "s=keys-s-r1-005.2s-arches0",
+  "run": 1,
+  "t": 5.2,
+  "kind": "arches0"
+ },
+ {
+  "name": "today-keys-s-r1-014.4s-lit1",
+  "q": "s=keys-s-r1-014.4s-lit1",
+  "run": 1,
+  "t": 14.4,
+  "kind": "lit1"
+ },
+ {
+  "name": "today-keys-s-r1-015.2s-combo",
+  "q": "s=keys-s-r1-015.2s-combo",
+  "run": 1,
+  "t": 15.2,
+  "kind": "combo"
+ },
+ {
+  "name": "today-keys-s-r1-019.6s-preboost",
+  "q": "s=keys-s-r1-019.6s-preboost",
+  "run": 1,
+  "t": 19.6,
+  "kind": "preboost"
+ },
+ {
+  "name": "today-keys-s-r1-020.3s-quiet",
+  "q": "s=keys-s-r1-020.3s-quiet",
+  "run": 1,
+  "t": 20.3,
+  "kind": "quiet"
+ },
+ {
+  "name": "today-keys-s-r1-022.0s-bank",
+  "q": "s=keys-s-r1-022.0s-bank",
+  "run": 1,
+  "t": 22,
+  "kind": "bank"
+ },
+ {
+  "name": "today-keys-s-r1-022.7s-ward",
+  "q": "s=keys-s-r1-022.7s-ward",
+  "run": 1,
+  "t": 22.7,
+  "kind": "ward"
+ },
+ {
+  "name": "today-keys-s-r1-042.3s-lit2",
+  "q": "s=keys-s-r1-042.3s-lit2",
+  "run": 1,
+  "t": 42.3,
+  "kind": "lit2"
+ },
+ {
+  "name": "today-keys-s-r1-043.1s-quiet",
+  "q": "s=keys-s-r1-043.1s-quiet",
+  "run": 1,
+  "t": 43.1,
+  "kind": "quiet"
+ },
+ {
+  "name": "today-keys-s-r1-058.0s-quiet",
+  "q": "s=keys-s-r1-058.0s-quiet",
+  "run": 1,
+  "t": 58,
+  "kind": "quiet"
+ },
+ {
+  "name": "today-keys-s-r1-081.5s-quiet",
+  "q": "s=keys-s-r1-081.5s-quiet",
+  "run": 1,
+  "t": 81.5,
+  "kind": "quiet"
+ },
+ {
+  "name": "today-keys-s-r1-097.6s-quiet",
+  "q": "s=keys-s-r1-097.6s-quiet",
+  "run": 1,
+  "t": 97.6,
+  "kind": "quiet"
+ },
+ {
+  "name": "today-keys-s-r1-134.0s-quiet",
+  "q": "s=keys-s-r1-134.0s-quiet",
+  "run": 1,
+  "t": 134,
+  "kind": "quiet"
+ }
+]

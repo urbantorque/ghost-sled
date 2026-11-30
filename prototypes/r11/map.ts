@@ -95,7 +95,7 @@ function motes(a: { x: number; y: number }, b: { x: number; y: number }, n: numb
   // A faint trail behind the lead mote.
   const steps: string[] = [];
   for (let i = 0; i <= 24; i++) {
-    const t = (at - 0.22) + (0.22 * i) / 24;
+    const t = (at - 0.14) + (0.14 * i) / 24;
     if (t < 0) continue;
     const p = pt(t);
     steps.push(`${p.x.toFixed(1)},${p.y.toFixed(1)}`);
@@ -105,7 +105,7 @@ function motes(a: { x: number; y: number }, b: { x: number; y: number }, n: numb
     const t = at - i * 0.11;
     if (t <= 0) break;
     const p = pt(t);
-    const r = 6.5 - i * 1.5;
+    const r = 5 - i * 1.2;
     svg.append(svgEl('circle', { cx: p.x.toFixed(1), cy: p.y.toFixed(1), r: Math.max(2.2, r), class: 'r11-mote', opacity: (1 - i * 0.22).toFixed(2) }));
   }
 }
@@ -207,8 +207,8 @@ export function applyMap(ui: HTMLElement, st: Still, q: URLSearchParams): void {
       lan.querySelectorAll('.gs-lan-cell')[i]?.classList.add('r11-justlit');
       const b = cellBox(lan, i);
       const svg = overlay();
-      svg.append(svgEl('circle', { cx: b.left + b.width / 2, cy: b.top + b.height / 2, r: b.height * 0.95, class: 'r11-ring' }));
-      svg.append(svgEl('circle', { cx: b.left + b.width / 2, cy: b.top + b.height / 2, r: b.height * 1.45, class: 'r11-ring is-outer' }));
+      // (One ring, close: two spilled over the lantern's word, a blind critic found.)
+      svg.append(svgEl('circle', { cx: b.left + b.width / 2, cy: b.top + b.height / 2, r: b.height * 0.78, class: 'r11-ring' }));
     }
     if (lanMode === 'boost') {
       // The cell spent burns down from the top, white-hot, and its light streaks back to the sled.
@@ -262,15 +262,17 @@ export function applyMap(ui: HTMLElement, st: Still, q: URLSearchParams): void {
 
   const card = q.get('card');
   if (card === 'none') setCard(ui, null);
-  else if (card === 'lit') setCard(ui, { glyph: 'lantern', title: 'Lantern lit', line: 'Lights and tricks fill it' });
-  else if (card === 'ward') setCard(ui, { glyph: 'lantern', title: 'Your lantern saved you', line: 'A lit cell takes a crash' });
-  else if (card === 'combo') setCard(ui, { glyph: 'star', title: q.get('cardTitle') ?? 'Combo +4,296', line: 'Moves in a row multiply' });
+  else if (card === 'lit') setCard(ui, { glyph: 'lantern', title: 'Lantern lit', line: q.get('litLine') ?? 'Gold lights fill it' });
+  else if (card === 'ward') setCard(ui, { glyph: 'lantern', title: 'Your lantern saved you', line: q.get('wardLine') ?? 'It took the crash' });
+  // (Round 2 of the critics: the combo's link to the lantern stayed a guess while its line said only how it grows, so the
+  // line says what its moves give: the multiplier already shows on the chip. Round 3: "Its moves" read as unclear.)
+  else if (card === 'combo') setCard(ui, { glyph: 'star', title: q.get('cardTitle') ?? 'Combo +4,296', line: q.get('cardLine') ?? 'Moves fill your lantern' });
 
   const t = q.get('tip');
   if (t === 'boost' && lan) {
     if (touch) {
       // Touch: the tip stands left of the lantern's button and points at it.
-      const p = tip(ui, [], 'Tap to boost', 'is-touch r11-tip-boost-touch');
+      const p = tip(ui, [], q.get('tapLine') ?? 'Tap here to boost', 'is-touch r11-tip-boost-touch');
       const b = boxOf(lan);
       p.style.position = 'fixed';
       p.style.right = `${innerWidth - b.left + 14}px`;
