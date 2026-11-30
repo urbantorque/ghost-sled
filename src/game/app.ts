@@ -2471,8 +2471,15 @@ export class App {
     }
     this.platform.gameplayStart();
     // (Round 11, the smooth1 lane: the field's bodies are made on the next frame, which draws nothing either, not on each
-    // ghost's first pose in the run's first picture: 18 to 25 ms, a frame of their own, ghosts.ts makeBodies.)
-    this.startNext = () => this.world.ghosts.makeBodies();
+    // ghost's first pose in the run's first picture: 18 to 25 ms, a frame of their own, ghosts.ts makeBodies. And a piece of
+    // the start not made ahead, as a moody run's are not (its light remakes them), each on a frame of its own after.)
+    const pieces = (): void => {
+      if (this.world.makeStartPiece() && this.world.startPieceDue) this.startNext = pieces;
+    };
+    this.startNext = () => {
+      this.world.ghosts.makeBodies();
+      if (this.world.startPieceDue) this.startNext = pieces;
+    };
     return reveal;
   }
 

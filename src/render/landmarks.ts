@@ -1295,6 +1295,33 @@ export class SetPieces {
     return made;
   }
 
+  /** Round 11 (the smooth1 lane): the first of the pieces a run's first frame would make there and then that is not made
+   *  yet (prepareStart's), or null. A moody run remakes every piece in its light as it starts (setCourse). */
+  private startDue(): Site | null {
+    const reach = 3 * CHUNK_LEN + 60;
+    while (this.plan.flownTo <= reach) this.plan.flyNext();
+    for (const s of this.plan.planned) {
+      if (s.z - s.len >= reach || s.z + s.len < -BEHIND || !this.drawn(s) || this.built.has(s.n)) continue;
+      return s;
+    }
+    return null;
+  }
+
+  /** Round 11 (the smooth1 lane): whether a run's first frame would make a piece there and then. */
+  get startPieceDue(): boolean {
+    return this.startDue() !== null;
+  }
+
+  /** Round 11 (the smooth1 lane): one such piece made now, and kept (app.ts gives each a frame of its own that draws
+   *  nothing, before the run's first picture). False when none is left. */
+  makeStartPiece(): boolean {
+    const s = this.startDue();
+    if (!s) return false;
+    this.startPins.add(s.n);
+    this.makeNow(s);
+    return true;
+  }
+
   private finish(b: Build): BufferGeometry {
     const g = mergePiece(b.made);
     b.made = [];

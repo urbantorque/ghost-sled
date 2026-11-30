@@ -1792,6 +1792,15 @@ export class World {
     if (this.terrain.prepareStart(performance.now() + START_MS)) this.setPieces.prepareStart();
   }
 
+  /** Round 11 (the smooth1 lane): a piece of the run's start not made ahead (a moody run remakes them all in its light):
+   *  whether one is due, and one made now (app.ts startRun gives each a frame of its own before the first picture). */
+  get startPieceDue(): boolean {
+    return this.setPieces.startPieceDue;
+  }
+  makeStartPiece(): boolean {
+    return this.setPieces.makeStartPiece();
+  }
+
   /** Round 11 (the smooth1 lane): a frame that draws nothing while the next run's course stands set ahead of it (app.ts
    *  prepareCourse: Run Again onto another mountain, a night's next leg): that run's start made meanwhile. */
   prepareAhead(): void {
