@@ -80,9 +80,13 @@ async (page) => {
       if (!(await press(`door-${door}`)) && !(await page.waitForTimeout(1500).then(() => press(`door-${door}`)))) continue;
       await page.waitForTimeout(1800);
       // (Round 10, wave B, the deck3 lane: the Daily's Pick waits for its rivals, made by the bot in a worker for seconds
-      // after a load; a reader shown the room before then asked where the button was. Up to 12 s more for it.)
-      if (door === 'events') await page.waitForFunction(() => !!document.querySelector('[data-fk^="choose-"]'), null, { timeout: 12000, polling: 250 }).catch(() => {});
+      // after a load; a reader shown the room before then asked where the button was. Up to 10 s more for it, the room
+      // read again only if it came, so a room that closes meanwhile keeps its first reading.)
       await grab(`room-${door}`);
+      if (door === 'events' && !(await page.$('[data-fk^="choose-"]'))) {
+        const came = await page.waitForFunction(() => !!document.querySelector('[data-fk^="choose-"]'), null, { timeout: 10000, polling: 250 }).then(() => true).catch(() => false);
+        if (came) await grab(`room-${door}`);
+      }
       if (door === 'progress') {
         for (const v of ['almanac', 'twelve', 'medals', 'album']) {
           if (!(await press(v))) continue;
