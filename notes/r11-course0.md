@@ -181,8 +181,96 @@ width, hazards, walled, slope, air):
 
 ## 5. The plan
 
-(Ranked once the sorts are in. Each item: what changes, where in the code, its frame cost on Low, whether it touches
-the sim. None touches the sim.)
+Each item says what changes, where in the code, its frame cost on Low and whether it touches the sim. None touches the
+sim: every hook reads `sim.mo`, `sim.plays` and the director's beats, as the set pieces' worlds already do. Costs on
+Low are estimates from the code (the kit's glows and decals are one draw each whatever their count, up to 72 and 56;
+particles are free of draws and thinned to 0.45 on Low; Low has no post, no bloom, and lit forms clip at 1, so a Low
+win must change hue, size or motion, not brightness alone). The larger ones are measured in section 7.
+
+(Ranked by gain against cost once the sorts are in; the list below is the catalogue's.)
+
+### The set pieces
+
+- **S1. A sound of its own for every verb.** Today every verb shares one win, one loss and one miss; ten pieces are
+  silent while they play; no machine is heard.
+  - Steps voiced for the silent ten, each from its own world, in the mountain's key (`audio/sfx.ts` `moment`, the
+    step branch at :1730): the Bend Bells a small brass bell (higher and drier than Temple Town's bronze); the
+    Horseshoe a rising hum on the ice a quarter; the Lighthouse a low horn note at each mark; the Great Geo a wind swell
+    off the lip; the Sea Stacks a surf hiss through each gap; the Roof Run a slate clack climbing a step a roof; Market
+    Day a canvas thump; the Washing Lines a line's twang (a pluck bent down); the Crevasse Fields a cable's clank as a
+    car is passed; the Blossom Leap the pinwheels' whirr at the lip.
+  - A short sting a verb at the win, laid over the shared win (`moment` case 'won', :1843), so the motif still says
+    "won" and the verb says what was won; and the live band's card call made per verb (`marqueeCue`, :1659), as the
+    produced score's already is.
+  - The machines heard: the ore skip's rumble, the gondola's cable hum, the span's crack and fall, the lighthouse's
+    horn, the guide light's chime (one looped voice each, from the card to the decision).
+  - Cost: no frame cost; one or two more voices while a set piece plays. Audio only; `tests/audioengine.test.ts`
+    counts one call a card (:451), so the stings ride beside it.
+- **S2. A win in the world for the eight that have none** (the First Drop, Temple Town, the Serac Gate's chase, the
+  Bend Bells, the Lighthouse, the Sea Stacks, Market Day, the Washing Lines), each its own: the First Drop's three
+  rings close into one ring that flies off down the valley; every bell in Temple Town swings at once; the span's lamps
+  blaze behind the rider; the Old Run's onlookers throw their hats; the lighthouse's lamp flashes three times; gulls
+  lift off the stacks; the market's bunting runs up the street; the washing lifts off the lines like flags.
+  - Where: the 'won' branches of `verbworld.ts` beats (:325), `oldrunpieces.ts` (:253), `gullhavenpieces.ts` (:288),
+    `gablefallpieces.ts` (:328).
+  - Cost on Low: particles and pooled props, no new draw; the gulls reuse Gullhaven's instanced flock
+    (`gullhavenworld.ts` :447). Hue and motion, not brightness.
+- **S3. The most alike pair made two: the Ice Cavern and Ash Market.** Same yoke lanterns, same rising lanterns, same
+  fireworks, same lens, same sound. Ash Market's gates become iron fire baskets swung on chains (the forge town's own
+  light): threaded, a basket flares and spits embers; won, the street's braziers roar in turn down to the square.
+  The Ice Cavern keeps its paper lanterns: won, they rise out of the cavern's mouth into the dawn, and no fireworks
+  under a roof of ice.
+  - Where: `verbworld.ts` gates (:408), a basket form beside `lan()`; `spirit.ts` beats (:185), the street show kept
+    off a gates set piece in a tunnel.
+  - Cost on Low: the basket is one pooled form (the bell pool's, flipped: no new draw); embers are particles. The
+    fireworks the Ice Cavern no longer sends cost one instanced draw while up, so it saves a little.
+- **S4. Old Town and Petal Steps made two** (and both apart from the last stage's climax strings, which hang the same
+  lantern arches on every mountain). Old Town: bunting strung house to house in Pinecrest's colours, a stomp snapping
+  a string taut and shaking the snow off the eaves; won, the windows light in a wave down the street. Petal Steps
+  keeps its lacquer arches; won, a gust of petals runs up the steps past the rider.
+  - Where: `verbworld.ts` steps (:852) and statics (:200, the arches); `climaxworld.ts` (:120) may take a mountain's
+    own hanging (Pinecrest bunting, Frostfang ice lamps, Ember braziers, Sakura paper lanterns, Lanternfall its own).
+  - Cost on Low: bunting is a merged static form a string (0 draws past the merged mesh); the wave is decals and
+    glows.
+- **S5. The pool of light, four times over, made four.** The Lighthouse, the Sea Stacks, Market Day and the Washing
+  Lines draw the same pool and flare it the same way. Each its own mark: the Lighthouse's beam seen by day (its shaft
+  today is 0.14 strong by day and plain only once the lamps are lit), sweeping onto the mark; the Sea Stacks a burst
+  of spray through each gap; Market Day the awning squashing under the stomp and its snow sliding off; the Washing Lines
+  the line jumping on Low too (today merged into the static mesh on Low) and its sheet flapping.
+  - Where: `gullhavenpieces.ts` update (:310, the shaft's strength at :379), `gablefallpieces.ts` beats (:328).
+  - Cost on Low: the shaft is one draw already present; spray is particles; the Low washing line is one small
+    dynamic mesh (+1 draw while in reach).
+- **S6. A camera beat a verb at the peak.** Today the lens takes one of three offsets for the whole set piece and
+  never reacts. A look toward the verb's own focus, eased in and out as the legend look does (`camera.ts`
+  `stepLegend`, :1438): the next bell for Temple Town and the Bend Bells, the machine for the races, the guide light,
+  the lighthouse, the far shelf off a lip, the span falling behind for a glance back. And the `side` lens takes the
+  place's own side (the machine's, the wall's, the sea's) instead of the key's length (`camera.ts` :815).
+  - Where: `camera.ts` beats and a `moment` focus fed by each world's set piece (as `world.legendShot()` feeds the
+    legend look, `world.ts` :2052).
+  - Cost: CPU only, no draw, no shader: fully seen on Low. Off under reduced motion, halved in portrait, gives way in
+    the air.
+- **S7. A tell that is there before the card.** At the card's moment the First Drop's rings and Mirror Lake's lines
+  are not yet in the frame (the rings hang past the brow; the lines are flat decals on the ice). A tall tell a verb
+  where it is missing: a pair of ring-topped poles at the First Drop's lip, the lake's line as standing lanterns on
+  the ice's edge.
+  - Where: `verbworld.ts` statics (:200) and the kit's glows.
+  - Cost on Low: a merged form and two to four glows: no new draw.
+- **S8. The light beats that do nothing.** `aurora` has no consumer (the Crevasse Fields); `dawn` is a post flash,
+  which Low never draws; `lanterns`, `embers` and `petals` are one sparkle in three colours, the last two over the
+  mountain's own embers and petals. Wire `aurora` to the sky's aurora (a brightening while the race runs), give
+  `dawn` a Low form (a glow at the cavern's mouth), and drop the sparkle where the weather already throws it.
+  - Where: `spirit.ts` (:181, :478); the sky's aurora term (Frostfang's palette).
+  - Cost on Low: none to a glow's worth.
+- **S9. A glyph a verb on the card.** One glyph before the set piece's name (a ring, a bell, a gate, a flame, a
+  machine): words unchanged, glyphs first (ART.md 10). A HUD change, so teach0's card design and the main lane's.
+  - Where: `ui/notices.ts` marquee (:304), the icon set.
+  - Cost: DOM only.
+
+### The stages
+
+- **C1. Each stage a landmark of its own, seen from its start.** (From the stage frames; written once they are in.)
+- **C2. The five's shared frame.** (The run-in, the threshold, the square.)
+- **C3. Gullhaven's Cape and Geos; Frostfang's two ravines.** (The lab's two back-to-back repeats.)
 
 ## 6. The course shapes
 
