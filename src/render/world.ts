@@ -1245,9 +1245,21 @@ export class World {
     this.far.invalidate();
     this.resize();
     // Materials recompile when the shadow define changes (the hidden ones now, not on first use).
+    // (Round 11, the smooth1 lane, notes/r11-perf.md 7a: and the tier left lets go of its programs. three keeps every
+    // program a material has drawn with until the material is disposed, so a tier change doubled them and kept them, 109
+    // to 195 and then 213 over forty runs. Each material in the scene is let go here, a program no other holds with it,
+    // and the new tier's warm makes each afresh behind the veil or the results card: what is the same on both tiers comes
+    // back from the browser's program cache.)
+    const seen = new Set<Material>();
     this.scene.traverse((o) => {
-      const m = (o as { material?: { needsUpdate: boolean } }).material;
-      if (m) m.needsUpdate = true;
+      const m = (o as { material?: Material | Material[] }).material;
+      if (!m) return;
+      for (const mat of Array.isArray(m) ? m : [m]) {
+        if (seen.has(mat)) continue;
+        seen.add(mat);
+        mat.needsUpdate = true;
+        mat.dispose();
+      }
     });
     void this.warm();
   }
@@ -1580,10 +1592,8 @@ export class World {
   private listenSrc: ListenSources | null = null;
   private listenChimneys = Array.from({ length: 6 }, () => new Vector3());
 
-  setGhostField(list: Array<{ id: number; name: string; kind: GhostKind; role?: GhostRole; nemesis?: boolean; sled?: number }>, bodies = false): void {
+  setGhostField(list: Array<{ id: number; name: string; kind: GhostKind; role?: GhostRole; nemesis?: boolean; sled?: number }>): void {
     this.ghosts.setField(list);
-    // (Round 11, the smooth1 lane: a run's field has its bodies made now, ghosts.ts makeBodies.)
-    if (bodies) this.ghosts.makeBodies();
   }
 
   /** Graveyards (stretch; a contract amendment): this run's spots where several pool ghosts fell (the

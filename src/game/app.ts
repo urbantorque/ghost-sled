@@ -2278,8 +2278,7 @@ export class App {
     const field = this.pickField(chaos);
     this.promised = null;
     this.ghosts.setField(field);
-    // (Round 11, the smooth1 lane: its bodies made now, on the frame that draws nothing, world.setGhostField.)
-    this.world.setGhostField(this.ghostField(), true);
+    this.world.setGhostField(this.ghostField());
     // The mountain's graveyards, from where the whole pool fell (not the field's): cairns on the bank,
     // and a beat for riding past each alive. Set every run ([] clears the last mountain's).
     // (The bundled mountains are named together, so no place name stands on two of them.)
@@ -2321,7 +2320,7 @@ export class App {
           }
         };
         this.ghosts.setField(field.filter((f) => f.name !== pick.name && !same(f.record)));
-        this.world.setGhostField(this.ghostField(), true);
+        this.world.setGhostField(this.ghostField());
       }
     }
     // (A mirror's steer is read the other way as the sim takes it; a leg carries in what the last one held.)
@@ -2467,6 +2466,9 @@ export class App {
       );
     }
     this.platform.gameplayStart();
+    // (Round 11, the smooth1 lane: the field's bodies are made on the next frame, which draws nothing either, not on each
+    // ghost's first pose in the run's first picture: 18 to 25 ms, a frame of their own, ghosts.ts makeBodies.)
+    this.startNext = () => this.world.ghosts.makeBodies();
     return reveal;
   }
 

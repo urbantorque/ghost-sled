@@ -1516,8 +1516,8 @@ export class GhostVisuals {
     this.root.add(this.wisp, this.shadow, this.aura, this.sleds, this.trails.mesh);
   }
 
-  /** Round 11 (the smooth1 lane): every body of the field made now (a run's, on the frame its run starts, which draws
-   *  nothing: app.ts startNext), not on each one's first pose in the run's first picture (18 to 21 ms of it,
+  /** Round 11 (the smooth1 lane): every body of the field made now (a run's, on the frame after its start, which draws
+   *  nothing either: app.ts startNext), not on each one's first pose in the run's first picture (18 to 25 ms of it,
    *  notes/r11-perf.md 4b). The title's reel still makes its own on their first poses. */
   makeBodies(): void {
     for (const it of this.items) {
