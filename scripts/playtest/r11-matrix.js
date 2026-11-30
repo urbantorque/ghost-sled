@@ -229,6 +229,40 @@ async (page) => {
     const hook = (a) => {
       L.gpuHooked = true;
       const g = a.world.renderer.getContext();
+      // (`gpuPasses`: each renderer.render call in a timer query of its own instead of the whole frame's, labelled by
+      // its target and scene, kept a frame at a time: which pass carries a slow frame. Queries cannot nest, so the
+      // frame's own query is off then.)
+      if (opts.gpuPasses) {
+        const tqp = g.getExtension('EXT_disjoint_timer_query_webgl2');
+        const r = a.world.renderer;
+        const orig = r.render.bind(r);
+        L.passes = [];
+        const pend = [];
+        r.render = (scene, camera) => {
+          const rt = r.getRenderTarget();
+          const label = (rt ? (rt.texture && rt.texture.name) || `${rt.width}x${rt.height}` : 'canvas') + ':' + (scene.name || scene.type) + ':' + (scene.children ? scene.children.length : 0);
+          const qq = tqp ? g.createQuery() : null;
+          if (qq) g.beginQuery(tqp.TIME_ELAPSED_EXT, qq);
+          try {
+            return orig(scene, camera);
+          } finally {
+            if (qq) {
+              g.endQuery(tqp.TIME_ELAPSED_EXT);
+              pend.push([qq, L.dts.length - 1, label]);
+            }
+          }
+        };
+        L.pollGpu = () => {
+          const disjoint = tqp && g.getParameter(tqp.GPU_DISJOINT_EXT);
+          while (pend.length && g.getQueryParameter(pend[0][0], g.QUERY_RESULT_AVAILABLE)) {
+            const [qq, i, label] = pend.shift();
+            const ns = g.getQueryParameter(qq, g.QUERY_RESULT);
+            g.deleteQuery(qq);
+            if (!disjoint && L.passes.length < 200000) L.passes.push([i, label, +(ns / 1e6).toFixed(3)]);
+          }
+        };
+        return;
+      }
       const tq = opts.gpu ? g.getExtension('EXT_disjoint_timer_query_webgl2') : null;
       L.gpuExt = !!tq;
       const orig = a.frame;
@@ -383,7 +417,7 @@ async (page) => {
     await p.goto('about:blank');
   }
   await putSave();
-  await p.addInitScript(ledger, { holdWorkers: c.holdWorkers, gpu: c.gpu, holdScaler: c.holdScaler });
+  await p.addInitScript(ledger, { holdWorkers: c.holdWorkers, gpu: c.gpu, holdScaler: c.holdScaler, gpuPasses: !!c.gpuPasses });
   if (c.throttle > 1) await cdp.send('Emulation.setCPUThrottlingRate', { rate: c.throttle });
   const traceCats = c.traceCats || ['devtools.timeline', 'disabled-by-default-devtools.timeline', 'blink.user_timing', 'disabled-by-default-v8.cpu_profiler', 'v8.execute', 'toplevel', 'gpu', 'disabled-by-default-gpu.service', 'viz'];
   if (c.trace) await browser.startTracing(p, { path: c.out + '.trace.json', categories: traceCats });
