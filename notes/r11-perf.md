@@ -452,3 +452,30 @@ starts, 17 to 20 ms.** With Ride 2 s after the title the two overlap, so the run
    165 Hz (5 to 60% more spray where the cap bites today, smaller grains at every speed: 6c). No frame-time gain.
 8. **Low judged by thread time** (P4, the bar's method, not the game). *Gain:* a bar that measures the game, not the
    machine's other load (6a).
+
+## 7b. What a run's frame allocates (`late/alloc-desk-pine`: a sampling heap profile, garbage included, 15 s of a Pinecrest run at Medium from 6 s in, one sample each 4 KB)
+
+**About 23.5 MB a second, 390 KB a frame**, by the first game function up each stack (KB a second; the top 60 sites):
+
+| KB a second | where | what it is | a pool's or a fix's |
+|---|---|---|---|
+| 1,127 | `sim/noise.ts noise2`, from `course.ground` (the landing ring, the terrain's steps) | the course's height asked for each frame | the sim is closed this round; the render side can cache `ground` per frame and place (`landing.ts update`, `terrain.ts step`) |
+| 1,035 | `audio/takes.ts partialSliced` (the bell takes) | a generator's result objects, a slice of a bell's partial each step | yes: a plain loop over a resumable index, no generator |
+| 1,008 + 832 | three's `setValueV3f` and `getParameters` (`setProgram`, `getProgram`) | three re-checks some programs every frame (a material or light state that changes each frame) and builds a parameters object each time | find what bumps the state each frame (the frame's local lights are the first suspect, `lights.ts beginLocalLights`) |
+| 790 + 735 + 438 + 315 | `game/quality.ts`: the tier controller's and the scaler's `quantile`, `sort(ascending)` and `frame` | two sorts of a few hundred doubles each frame with a comparator (each comparison boxes a double) | yes: `Float64Array` windows sorted without a comparator, or a running median |
+| 556 | `render/trailforms.ts tickRibbons` | the ribbon trail's points | yes: ring buffers |
+| 509 + 266 | `render/terrain.ts step`, `snowDrift` | the chunk builds' arrays | expected, while a chunk builds |
+| 468 + 438 | `render/farshadow.ts step`, `stepFine` (idle) | the far shadows' bake | expected, on idle |
+| 392 | `render/rider.ts buildScarf` | the scarf's geometry rebuilt each frame | yes: write into the existing attributes |
+| 318 | `render/camera.ts update` | vectors | yes |
+| 291 | `render/landing.ts update` | the landing ring's ground samples | yes |
+| 272 | `render/life.ts updateFigures` | | yes |
+| 180 + 173 + 160 | `ghosts.update`, `nearfield.update`, `world.frame` | | yes |
+
+- **What it costs:** a young-generation collection every second or two at this rate. Round 10 found garbage
+  collection never more than 20 ms of a long frame, and this lane's traces agree (8 ms in the run's first frame, 4 to
+  11 elsewhere): on this desk it is not a hitch. On a phone or Low at 6x it is CPU time the frame needs, and the bar
+  says "no allocation a pool could hold".
+- **P3's list, by gain:** the quality controller's sorts (2.3 MB a second, one file, no look change), the bell takes'
+  generator (1.0), the scarf (0.4), the ribbons (0.6), the camera, the landing ring and the figures (0.9 together);
+  then find three's per-frame program re-check (1.8).
