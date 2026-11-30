@@ -156,3 +156,30 @@ cache). Only scene materials: the post stack's own passes and three's shadow-map
   title's preheat of the Old Run's and Gablefall's snow waits until it is in (one big compile at a time).
 - **Not Low's snow as the brief words it.** Low's own (`SNOW_LOW`) turns the poster on, which flattens the snow's light
   into Low's painted steps: on Medium that is a look no other tier has. The lite snow is Low's work without the poster.
+
+**The cold first visit, before and after** (`shots/r11/smooth1/load1/cold-*`, a fresh browser each, an in-memory profile
+and no GPU disk cache, Ride clicked the moment it is in the page; base and branch in turn, the machine at 19 to 34%):
+
+| | the first frame | Ride in the page | the compile done | **the run** |
+|---|---|---|---|---|
+| base | 2.45, 2.93, 2.26 s | 0.51, 0.56, 0.50 | 10.06, 10.31, 9.59 | **10.06, 10.31, 9.59 s** |
+| this branch | 2.49, 2.90, 2.10 | 0.47, 0.51, 0.45 | 7.84, 7.75, 7.74 | **7.89, 7.86, 7.79 s** |
+
+Under 8 s on all three, by a tenth. No console line on any. One of the three (`cold-m-1`) had a frame of 667 ms 0.9 s
+into its run (none in the other two, none on the base): the full snow's compile had begun as the veil lifted, beside
+the run, and a program the run first drew linked behind it, I believe (no program wait was caught on the page). The
+full snow now waits for the title or the results (18b8c68); the run's first frames on a cold visit (117 to 150 ms
+here: nothing of the start was made, the Ride came under the veil) are now made behind the veil too (c5c398b). Both
+are measured again in the last batch.
+
+## 5. Ride at 4x (P1)
+
+- **Asked for as the first frame lands.** The director, the run's worlds and the run's UI, which a Ride waits for, are
+  asked for two frames after the first (`app.ts start`), not on idle time: at 4x they were fetched from 2.6 s, a second
+  after the click; now from 1.4 s (`load1/load4x-*`, the resources' start times).
+- **Before and after** (`r10-smooth.js load`, a cleared cache and save each round, Ride clicked the moment it is in the
+  page, the run when the phase is the run's; six rounds each, two browsers each, interleaved): base 2.82 to 3.62 s
+  (median 3.23), this branch 2.40 to 3.25 (median 2.93). **Short of 2 s.** The click to the run is 1.2 to 2.1 s on this
+  branch; what it waits on at 4x is traced in the last batch (`trace4x/`).
+- **Not done:** the rider's and the ghosts' geometry cached between visits. The bar is a first visit (the probe clears
+  every cache and the save each round), which a cache cannot help.
