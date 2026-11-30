@@ -7,6 +7,7 @@ import type { Notices } from './notices';
 import { momentLine } from './momentcopy';
 import { tr } from './deck/hud';
 import { tp } from './deck/pieces';
+import { lineOutWords, tm } from './deck/mech';
 
 // The beat router: the overlay's half of the beats contract (src/game/beats.ts). The game hands the
 // UI every run-time named moment once per frame, in the order the director made them, and this turns
@@ -46,6 +47,9 @@ function newsText(b: Extract<Beat, { type: 'raceNews' }>): string {
   return rest === '' || rest[0] === ' ' || rest[0] === "'" ? `${tr('hud.pill.best')}${rest}` : t;
 }
 
+/** Round 11: how long a ghost's gift waits for its pass before it says itself (the pass comes a few ticks after it). */
+const GIFT_WAIT_MS = 600;
+
 /** A beat this many ticks before the latest seen is a new run's (2 s at the sim's 60 Hz; a frame's beats differ by a few). */
 const NEW_RUN_TICKS = 120;
 
@@ -61,6 +65,13 @@ export class BeatRouter {
    */
   private behind = new Set<number>();
   private tickSeen = -1;
+  /**
+   * Round 11: a ghost's gift waiting for its pass (its 'steal' beat with gift comes a few ticks before the pass's own,
+   * which waits for the rider to be 0.8 m past). The pass's line then says the gift in its place ("Light from Mila"):
+   * both are the one moment, and a minor line would only stay out under the race word. A pass that never comes (muted,
+   * or none called) leaves the gift to say itself after GIFT_WAIT_MS.
+   */
+  private gift: { id: number; name: string; shown: string; who: string | undefined; at: number; timer: number } | null = null;
 
   constructor(
     private readonly hud: Hud,
@@ -72,6 +83,8 @@ export class BeatRouter {
     for (const b of list) {
       if (b.tick + NEW_RUN_TICKS < this.tickSeen) {
         this.behind.clear();
+        // (Round 11: a gift still waiting for its pass was the last run's.)
+        this.dropGift();
         this.tickSeen = b.tick;
       } else this.tickSeen = Math.max(this.tickSeen, b.tick);
       switch (b.type) {
@@ -109,6 +122,8 @@ export class BeatRouter {
           this.hud.flowState('off');
           break;
         case 'crash':
+          // (Round 11: a gift waiting for its pass goes with the run.)
+          this.dropGift();
           // No picture of its own here (the world stages it), but a stamp still up retires at once, and
           // a mission, unlock or grudge toast hands the race row back for the pack riding past the
           // wreck (and none goes up over it until the results).
@@ -145,6 +160,16 @@ export class BeatRouter {
           if (b.muted) break;
           // "You passed Mika" on the callout line; the place's arrow and count say how many.
           this.hud.flashPass(b.ghost.name, b.ghost.kind, true, b.text, b.word);
+          // (Round 11: a gift from this ghost just now: its pass's line says the light, in place.)
+          if (this.gift && this.gift.id === b.ghost.id) this.sayGift();
+          break;
+        case 'steal':
+          // Round 11: a ghost's gift waits a moment for its pass (above).
+          if (b.gift) {
+            if (this.gift) this.sayGift();
+            const shown = b.ghost.kind === 'you' ? tm('gift.fromBest') : tm('gift.from', { name: b.ghost.name });
+            this.gift = { id: b.ghost.id, name: b.ghost.name, shown, who: b.ghost.kind === 'you' ? undefined : b.ghost.name, at: performance.now(), timer: window.setTimeout(() => this.sayGift(), GIFT_WAIT_MS) };
+          }
           break;
         case 'passedBy':
           this.behind.delete(b.ghost.id);
@@ -227,6 +252,9 @@ export class BeatRouter {
           }
           break;
         }
+        case 'lamplit':
+          this.lamplit(b);
+          break;
         case 'legend':
           // A legend is announced once, as it comes up: its name and its line on the band's rarest card.
           // What it does after is for the eye (and, for a ribbon, the lantern's own fill says the rest).
@@ -255,6 +283,7 @@ export class BeatRouter {
           break;
         }
         case 'finish':
+          this.dropGift();
           this.fx.retireStamp();
           // (The banner band is a polite live region: this says itself.)
           this.notices.finish(clock(b.seconds), b.rank, b.of);
@@ -272,6 +301,43 @@ export class BeatRouter {
 
   private say(s: Say): void {
     this.fx.pop(s.label, s.points, s.tone);
+  }
+
+  /** Round 11: a gift waiting for its pass goes unsaid (a new run, or the run is over: Fx clears with the HUD). */
+  dropGift(): void {
+    if (this.gift) window.clearTimeout(this.gift.timer);
+    this.gift = null;
+  }
+
+  /** Round 11: the gift said, once, as a race word about its ghost (it replaces that ghost's pass line in place). */
+  private sayGift(): void {
+    const g = this.gift;
+    if (!g) return;
+    this.gift = null;
+    window.clearTimeout(g.timer);
+    this.fx.side({ text: g.shown, tone: 'big', key: g.name, name: g.who });
+    this.hud.say(g.shown);
+  }
+
+  /**
+   * Round 11: a lamplit line on the one card slot, as a set piece's card goes: its name and its rule as it comes into
+   * sight, then the chip counting its lamps, then its result, a break named by what put it out. A line passed by with
+   * no lamp taken says nothing more. (A lit line also says itself once on the callout line, with its points.)
+   */
+  private lamplit(b: Extract<Beat, { type: 'lamplit' }>): void {
+    const name = tm('line.card.name');
+    if (b.phase === 'near') this.notices.marquee(name, tm('line.card.rule'), null, false);
+    else if (b.phase === 'lamp') {
+      // (The fifth lamp's tick is the line's lit one: its result says it.)
+      if (b.n < b.of) this.notices.momentLive(name, tm('line.chip.count', { n: b.n, of: b.of }));
+    } else if (b.phase === 'lit') {
+      this.notices.momentDone(name, tm('line.chip.lit'), true);
+      this.hud.say(tm('line.said.lit'));
+    } else if (b.n > 0) {
+      const w = lineOutWords(b.why ?? 'miss');
+      this.notices.momentDone(name, w, false);
+      this.hud.say(tm('line.said.out', { why: w }));
+    }
   }
 
   /**

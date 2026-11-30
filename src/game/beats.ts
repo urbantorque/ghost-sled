@@ -6,6 +6,7 @@
 // say "credited") into passBonus; never sim.score.
 import type { ChaosEvent } from '../sim/chaos';
 import type { CrashCause } from '../sim/sim';
+import type { LineGround, LineOut } from '../sim/mech';
 import type { ObstacleKind } from '../sim/course';
 import type { StyleKind } from '../sim/scoring';
 import type { BiomeId } from '../sim/mountains';
@@ -140,15 +141,20 @@ export type Beat =
   | (B & { type: 'synergy'; id: number; name: string })
   /** Round 8: a showdown (rivals.ts): 'start' as it begins (its marker 300 m on, sim metres), 'won' or 'lost'. */
   | (B & { type: 'showdown'; phase: 'start' | 'won' | 'lost'; ghost: GhostRef; markerZ: number })
-  /** Round 8: a wisp stolen from a ghost passed within a metre. */
-  | (B & { type: 'steal'; ghost: GhostRef });
+  /** Round 8: a wisp stolen from a ghost passed within a metre. (Round 11: gift, a ghost's gift in its place, on a run
+   *  with the new rules: the same thread of the ghost's light to the rider, a chime, and its own words.) */
+  | (B & { type: 'steal'; ghost: GhostRef; gift?: boolean })
+  /** Round 11 (src/sim/mech.ts): a lamplit line. 'near' as it comes into sight (its card), 'lamp' as a lamp is taken (n of
+   *  `of`), 'lit' as the fifth lights a lantern, 'out' as it goes dark (n lamps were taken, and why) or is passed by with
+   *  none taken (n 0). line: its index on the course (sim.mx.lines); side: where it hangs off the safe line. */
+  | (B & { type: 'lamplit'; phase: 'near' | 'lamp' | 'lit' | 'out'; line: number; n: number; of: number; why: LineOut | null; ground: LineGround; side: 1 | -1 });
 
 export type BeatType = Beat['type'];
 import type { MarqueeCam, MarqueeLight, MomentVerb } from './marquee';
 export type BeatOf<T extends BeatType> = Extract<Beat, { type: T }>;
 
 /** Beat types that count as a named moment in telemetry (pass/passedBy only when !muted). */
-export const NAMED: ReadonlySet<BeatType> = new Set<BeatType>(['stomp', 'nearMiss', 'driftRelease', 'flow', 'bank', 'comboLost', 'bestComboPace', 'pass', 'lead', 'raceNews', 'duel', 'raceCall', 'grudgeSettled', 'newGround', 'newBest', 'friendBeaten', 'finale', 'missionPop', 'unlockPop', 'crash', 'tumble', 'stage', 'finish', 'km', 'graveyard', 'marquee', 'legend']);
+export const NAMED: ReadonlySet<BeatType> = new Set<BeatType>(['stomp', 'nearMiss', 'driftRelease', 'flow', 'bank', 'comboLost', 'bestComboPace', 'pass', 'lead', 'raceNews', 'duel', 'raceCall', 'grudgeSettled', 'newGround', 'newBest', 'friendBeaten', 'finale', 'missionPop', 'unlockPop', 'crash', 'tumble', 'stage', 'finish', 'km', 'graveyard', 'marquee', 'legend', 'lamplit']);
 
 // ---------- continuous state, computed before any consumer runs this frame
 export interface Feel {

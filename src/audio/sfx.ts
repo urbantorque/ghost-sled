@@ -2179,6 +2179,13 @@ export class Sfx {
       case 'moment':
         this.moment(b.verb, b.phase as string, b.n, b.of, t);
         break;
+      // Round 11 (the mech1 lane): the lamplit line and the ghosts' gift.
+      case 'lamplit':
+        this.lamplit(b, t);
+        break;
+      case 'steal':
+        if (b.gift) this.giftChime(b, t);
+        break;
       case 'legend':
         this.legend(b.phase, b.side, b.n, t);
         break;
@@ -2795,6 +2802,46 @@ export class Sfx {
     whoosh(v, t, 0.3, 4800, 1200, 0.05, 1.6);
     fmBell(v, t + 0.22, this.note(13), 0.06, 0.5, 5, 0.8);
     ping(v, t + 0.24, this.note(17), 0.025, 0.12);
+  }
+
+  /** Round 11: the lamplit line. As it comes into sight, one low bell under the card. Each lamp taken, a step up a
+   *  five-note scale (the style ladder's own notes, so it sits in the key) with a breath of paper; the fifth resolves
+   *  into a chord over the lantern's own lit sting (the sim's lantern event rings that); a line gone dark, a soft hiss
+   *  and a low bell that is cut short. */
+  private lamplit(b: BeatOf<'lamplit'>, t: number): void {
+    const pan = b.side * 0.25;
+    if (b.phase === 'near') {
+      const v = this.voice(t, 0.3, pan, 1, PRIO.low);
+      fmBell(v, t, this.note(0), 0.045, 0.9, 2.4, 0.8);
+      return;
+    }
+    if (b.phase === 'lamp') {
+      if (b.n >= b.of) return;
+      const v = this.voice(t, 0.3, pan, 1.2, PRIO.normal);
+      fmBell(v, t, this.note(4 + b.n), 0.07, 0.5, 3.5, 1.1);
+      ping(v, t + 0.01, this.note(9 + b.n), 0.02, 0.1);
+      puff(v, t, 0.05, 3200, 1400, 0.06);
+      return;
+    }
+    if (b.phase === 'lit') {
+      const v = this.voice(t, 0.5, pan, 1.4, PRIO.payoff);
+      fmBell(v, t, this.note(9), 0.08, 0.7, 3.5, 1.2);
+      this.chord(t + 0.06, 0.055, 1.1, 5);
+      this.shimmer(t + 0.12, 8, 10, 0.03);
+      return;
+    }
+    if (b.n <= 0) return;
+    const v = this.voice(t, 0.4, pan, 1, PRIO.normal);
+    whoosh(v, t, 0.35, 2600, 500, 0.05, 0.8, v.bank.pink);
+    fmBell(v, t + 0.04, this.note(0), 0.04, 0.16, 2.4, 0.6);
+  }
+
+  /** Round 11: a ghost's gift. Two soft notes of the ghosts' rounder bell from the ghost's side as its light leaves it,
+   *  the second a little brighter as it reaches the rider's lantern. */
+  private giftChime(b: BeatOf<'steal'>, t: number): void {
+    const v = this.voice(t, 0.4, panOf(b.ghost.dx, 3, 0) * 0.6, 1.1, PRIO.normal);
+    fmBell(v, t, this.note(7), 0.05, 0.35, 2.4, 1);
+    this.at(v, t + 0.12, (tn) => fmBell(v, tn, this.note(11), 0.055, 0.55, 2.4, 1.1));
   }
 
   /** The start-line call: a two-note 'vs' motif, coloured by who is waiting. */

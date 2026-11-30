@@ -145,8 +145,9 @@ export type DraftProbe = (tick: number, x: number, y: number, z: number) => bool
  *  now is; what it decides that gives something goes into the log as a token. */
 export type RivalProbe = (tick: number, me: RiderPoint) => readonly RivalEvent[];
 
-/** What the save decides for a run's SimConfig beyond the mountain, the roll and the sled (round 8). */
-export type RunExtra = Pick<SimConfig, 'charmPool' | 'charmGates' | 'carry' | 'firstRun'>;
+/** What the save decides for a run's SimConfig beyond the mountain, the roll and the sled (round 8). (Round 11: the new
+ *  rules, mech.ts, which the record carries in its bits 28 and 29.) */
+export type RunExtra = Pick<SimConfig, 'charmPool' | 'charmGates' | 'carry' | 'firstRun' | 'mech'>;
 
 export class Run {
   readonly sim: Sim;
@@ -216,7 +217,8 @@ export class Run {
       for (const e of this.rivalProbe(this.sim.tick - 1, riderPoint(this.sim))) {
         this.rivalPending.push({ tick: this.sim.tick, e });
         if (e.type === 'showdown' && e.phase === 'won') this.tokens.push(LogEvent.Showdown);
-        else if (e.type === 'steal') this.tokens.push(LogEvent.Steal);
+        // (Round 11: a gift rides the steal's token; the sim, opened by the record's bit, pays it as a gift.)
+        else if (e.type === 'steal' || e.type === 'gift') this.tokens.push(LogEvent.Steal);
       }
     }
     return !s.crashed;

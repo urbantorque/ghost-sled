@@ -1,6 +1,7 @@
 import { STARTER_POOL } from './charms';
 import { ChaosEvent, ChaosRoll, Mood } from './chaos';
 import { LogEvent, decodeLog } from './input';
+import type { MechConfig } from './mech';
 import { type Carry, SIM_VERSION, Sim, SimConfig } from './sim';
 
 // A RunRecord fully reproduces a run: seed + chaos + sled + charm pool + input log. Score and distance are
@@ -17,6 +18,8 @@ export interface RunRecord {
   charmGates?: 1 | 2 | 3;
   carry?: Carry;
   firstRun?: boolean;
+  /** Round 11: ridden with the new rules (mech.ts: the gift, and with `lines` the lamplit lines). Absent: round 10's. */
+  mech?: MechConfig;
   /** Encoded input log (see input.ts). */
   inputs: Uint8Array;
   /** The run's length in ticks. A live run that finished records the tick it crossed the line here
@@ -31,16 +34,23 @@ const MAGIC0 = 0x47; // G
 const MAGIC1 = 0x53; // S
 /** 3 (SIM_VERSION 10): a u32 after the name: the charm pool in bits 0 to 23, the gates that stood in 24 and 25 (0 for
  *  all three), bit 26 when a Long Night carry follows (CARRY_BYTES: the lantern as a u16, the get-ups, three charm
- *  ids with 255 for none), bit 27 a save's very first run. Then the log. Bytes 0 to 27 are as version 2's. */
+ *  ids with 255 for none), bit 27 a save's very first run. Then the log. Bytes 0 to 27 are as version 2's.
+ *  4 (round 11, DECISIONS 435): the same, with bit 28 set: the run rode the new rules (mech.ts: the ghosts' gift in the
+ *  steal's place), and bit 29 when its lamplit lines stood too (run 6 on). SIM_VERSION stays 10: a run without bit 28 is
+ *  round 10's to the statement, so every saved best, grudge, Climb, friend's link and pool replays as it always did. A
+ *  build of round 10 refuses a 4 (no link, never a wrong replay); this one reads 2 (the header), 3 and 4. */
 const VERSION = 3;
+const VERSION_MECH = 4;
 const POOL_MASK = 0xffffff;
 const CARRY_BIT = 1 << 26;
 const FIRST_BIT = 1 << 27;
+const MECH_BIT = 1 << 28;
+const LINES_BIT = 1 << 29;
 const CARRY_BYTES = 6;
 
 function packPool(r: RunRecord): number {
   const gates = r.charmGates === 1 || r.charmGates === 2 ? r.charmGates : 0;
-  return (((r.charmPool ?? STARTER_POOL) & POOL_MASK) | (gates << 24) | (r.carry ? CARRY_BIT : 0) | (r.firstRun ? FIRST_BIT : 0)) >>> 0;
+  return (((r.charmPool ?? STARTER_POOL) & POOL_MASK) | (gates << 24) | (r.carry ? CARRY_BIT : 0) | (r.firstRun ? FIRST_BIT : 0) | (r.mech ? MECH_BIT : 0) | (r.mech?.lines ? LINES_BIT : 0)) >>> 0;
 }
 
 export function sanitizeName(name: string): string {
@@ -64,7 +74,7 @@ export function encodeRecord(r: RunRecord): Uint8Array {
   };
   u8(MAGIC0);
   u8(MAGIC1);
-  u8(VERSION);
+  u8(r.mech ? VERSION_MECH : VERSION);
   u8(SIM_VERSION);
   u32(r.seed);
   // (The legend rides in the mood byte's high half: a mood is 0 to 6, and bytes 0 to 27 keep their layout.)
@@ -92,7 +102,8 @@ export function encodeRecord(r: RunRecord): Uint8Array {
 
 export function decodeRecord(data: Uint8Array): RunRecord {
   if (data.length < 28 || data[0] !== MAGIC0 || data[1] !== MAGIC1) throw new Error('not a run record');
-  if (data[2] !== VERSION) throw new Error('unsupported run record version');
+  const format = data[2];
+  if (format !== VERSION && format !== VERSION_MECH) throw new Error('unsupported run record version');
   // Records only replay faithfully on the physics they were recorded with.
   if (data[3] !== SIM_VERSION) throw new Error('run record from another game version');
   let o = 4;
@@ -117,6 +128,9 @@ export function decodeRecord(data: Uint8Array): RunRecord {
   let name = '';
   for (let i = 0; i < nameLen; i++) name += String.fromCharCode(data[o++]);
   const word = u32();
+  // (A 3 never set bits 28 to 31, and a 4 always sets 28: anything else was not written by a game.)
+  if ((word >>> 28) !== 0 && format === VERSION) throw new Error('run record out of range');
+  if (format === VERSION_MECH && ((word & MECH_BIT) === 0 || word >>> 30 !== 0)) throw new Error('run record out of range');
   const charmPool = word & POOL_MASK;
   const gates = (word >>> 24) & 3;
   let carry: Carry | undefined;
@@ -142,6 +156,7 @@ export function decodeRecord(data: Uint8Array): RunRecord {
     ...(gates === 1 || gates === 2 ? { charmGates: gates as 1 | 2 } : {}),
     ...(carry ? { carry } : {}),
     ...(word & FIRST_BIT ? { firstRun: true } : {}),
+    ...(word & MECH_BIT ? { mech: { lines: (word & LINES_BIT) !== 0 } } : {}),
     inputs: data.slice(o),
   };
 }
@@ -160,8 +175,8 @@ export interface RecordHeader {
  *  from an older build still says whose run it was, where, and how far. Throws on what is no record. */
 export function readHeader(data: Uint8Array): RecordHeader {
   if (data.length < 28 || data[0] !== MAGIC0 || data[1] !== MAGIC1) throw new Error('not a run record');
-  // (Version 2 and 3 share the header: an old link is still read as a target.)
-  if (data[2] !== VERSION && data[2] !== 2) throw new Error('unsupported run record version');
+  // (Versions 2, 3 and 4 share the header: an old link is still read as a target.)
+  if (data[2] !== VERSION && data[2] !== VERSION_MECH && data[2] !== 2) throw new Error('unsupported run record version');
   const u32 = (o: number) => (data[o] | (data[o + 1] << 8) | (data[o + 2] << 16) | (data[o + 3] << 24)) >>> 0;
   const nameLen = data[27];
   if (28 + nameLen > data.length) throw new Error('run record truncated');
@@ -224,11 +239,12 @@ export function headerFromString(s: string): RecordHeader {
 }
 
 /** The SimConfig a record rides on: every replay builds its Sim from this, never by hand. */
-export function simConfigOf(r: Pick<RunRecord, 'seed' | 'chaos' | 'sled' | 'charmPool' | 'charmGates' | 'carry' | 'firstRun'>): SimConfig {
+export function simConfigOf(r: Pick<RunRecord, 'seed' | 'chaos' | 'sled' | 'charmPool' | 'charmGates' | 'carry' | 'firstRun' | 'mech'>): SimConfig {
   const c: SimConfig = { seed: r.seed, chaos: r.chaos, sled: r.sled, charmPool: r.charmPool ?? STARTER_POOL };
   if (r.charmGates) c.charmGates = r.charmGates;
   if (r.carry) c.carry = r.carry;
   if (r.firstRun) c.firstRun = true;
+  if (r.mech) c.mech = { lines: r.mech.lines === true };
   return c;
 }
 

@@ -10,7 +10,7 @@ import { CHARM, CHARM_COUNT, type CharmGate, PATH_ID0, PATH_STEP, STARTER_POOL, 
 import { SHOWDOWN_POINTS, SHOWDOWN_UNITS, STEAL_POINTS, STEAL_UNITS } from './rivals';
 import { DOUBLE_GAP, GRAB_LATCH, GRAB_STEER, LATCH_TICKS, LET_GO_TICKS, SIGNATURE, SPECIAL_TICKS, SPECIAL_WINDOW, TAP_TICKS, TRICK, TRICKS, TWEAK_LATE, grabTier, nameFlight, sigFallTier, sigTier } from './tricks';
 import { CHAIN_FLIGHT, KINDLE_COLD, KINDLE_REACH, LEGEND_AHEAD, WAKE_MIN, pathOff, LEGEND_ID0, type LegendPlay, type MomentPlay, RIBBON_CAP, RIBBON_HW, RIBBON_RATE, coastSeconds, fallPace, fallZ, flamePace, gateX, legendFor, machineZ, momentPlays, pathX } from './moments';
-import { type MechConfig, MechState, POWER_CLOAK, POWER_GUST, POWER_LURE, POWER_NONE, mothPower } from './mech';
+import { type LineOut, type MechConfig, MechState, type MechTune, outOf, outWeight } from './mech';
 
 // The deterministic run simulation. One call to step() advances exactly one 60 Hz tick.
 
@@ -225,9 +225,10 @@ export type SimEvent =
   | { type: 'flow'; level: number; from: number }
   /** A showdown won or a wisp stolen, as its log token is applied (rivals.ts). */
   | { type: 'rival'; kind: 'showdown' | 'steal'; gain: number }
-  /** Round 11, milestone 0's lab prototype (mech.ts; never in the game): a moth taken and the power it gave, a power
-   *  spent or run out, a lamp of a lamplit line taken or the line out or lit, a ghost's gift, a combo's pay. */
-  | { type: 'mech'; what: 'moth' | 'gust' | 'cloak' | 'lure' | 'lamp' | 'lineOut' | 'lineLit' | 'gift' | 'combo'; n: number; gain: number };
+  /** Round 11 (mech.ts; a run opened by its record's bit 28): a lamp of a lamplit line taken (n: lamps taken), the line
+   *  out (n: lamps taken before it went; why) or lit (gain: the lantern it lit), a ghost's gift (n: this run's gifts so
+   *  far; gain). `line`: the line's index (mech.ts lampLines). */
+  | { type: 'mech'; what: 'lamp' | 'lineOut' | 'lineLit' | 'gift'; n: number; gain: number; line?: number; why?: LineOut };
 
 export interface SimConfig {
   seed: number;
@@ -241,9 +242,12 @@ export interface SimConfig {
   carry?: Carry;
   /** A fresh save's very first run: a wider stomp window. */
   firstRun?: boolean;
-  /** Round 11, milestone 0: a candidate mechanic for the headless lab (mech.ts, notes/r11-mech0.md). Absent everywhere
-   *  the game builds a Sim; absent, not one statement of the run changes (tests/five.test.ts). */
+  /** Round 11 (DECISIONS 435, mech.ts): the ghosts' gift in the steal's place, and with `lines` the lamplit lines (the
+   *  record's bits 28 and 29, its format 4). Absent, round 10's rules: not one statement of the run changes
+   *  (tests/five.test.ts, and every round 10 record replays to its own hash, tests/r11open.test.ts). */
   mech?: MechConfig;
+  /** The lab's own numbers for those rules (scripts/r11): never in a record, never in a Sim the game makes. */
+  mechTune?: Partial<MechTune>;
 }
 
 /** What a Long Night leg carries in (and its record holds exactly): the lantern (0 to LANTERN_MAX), the get-ups (0 to
@@ -663,11 +667,12 @@ export class Sim {
     }
     this.stompTicks = config.firstRun ? FIRST_RUN_STOMP : 9;
     if (this.charmGates.length) this.charmGates[0].offers = offersFor(config.chaos.seed, 0, this.pool, this.charms);
-    // (Round 11, milestone 0: the lab's candidate mechanic, laid from its own stream; null for every Sim the game makes.)
-    this.mx = config.mech ? new MechState(this.course, config.mech) : null;
+    // (Round 11: the new rules, on a run whose record says so; their lines laid from a stream of their own.)
+    this.mx = config.mech ? new MechState(this.course, config.mech, this.legend, config.mechTune) : null;
   }
 
-  /** Round 11, milestone 0: the lab's candidate mechanic as it stands this run (mech.ts), or null (always, in the game). */
+  /** Round 11: the new rules as they stand this run (mech.ts: the lamplit lines and the gifts), or null on a run without
+   *  them (every round 10 record). The renderer reads the lines and where the rider is on them. */
   readonly mx: MechState | null;
 
   /** The run's set pieces and what their verbs hold: the variants its roll picked (moments.ts). */
@@ -875,8 +880,6 @@ export class Sim {
     const race = !this.homeward;
     if (riding && !s.crashed && !s.grinding && race) this.collide(prevZ);
     if (riding && !s.crashed && race) this.pickups(prevZ);
-    // (Round 11, milestone 0: the lab's candidate mechanic. Null in the game: nothing here runs there.)
-    if (this.mx !== null && riding && !s.crashed && race) this.mechStep();
     if (riding && !s.crashed) this.edge();
     // A line is crossed on the tick the sled crosses it, falling or not: a fallen sled slides, and a rider who
     // went down just short of a line was credited up to a second and a half late.
@@ -892,7 +895,6 @@ export class Sim {
     const hold = !s.grounded || s.drifting || s.drafting || s.grinding || s.wallTicks > 0;
     const bankedNow = this.combo.tick(hold);
     if (bankedNow > 0) this.events.push({ type: 'comboBank', points: bankedNow, mult: this.combo.lastMult });
-    if (bankedNow > 0 && this.mx !== null) this.comboPaid(bankedNow);
 
     if (!s.crashed && !s.finished && !this.homeward) this.crossGates(prevZ);
     this.flowStep();
@@ -913,6 +915,8 @@ export class Sim {
         s.ghost = WARD_GHOST;
       }
     } else this.stuck = 0;
+    // (Round 11: the lamplit line, weighed after everything this tick did. Null without the record's bit: not run.)
+    if (this.mx !== null) this.mechStep();
     if (s.wobble > 0) s.wobble--;
     if (s.lateStompTicks > 0) s.lateStompTicks--;
     if (this.ventCooldown > 0) this.ventCooldown--;
@@ -1024,7 +1028,6 @@ export class Sim {
     }
     const banked = this.combo.bank();
     if (banked > 0) this.events.push({ type: 'comboBank', points: banked, mult: this.combo.lastMult });
-    if (banked > 0 && this.mx !== null) this.comboPaid(banked);
   }
 
   /** Lamplit Path's sparks: one on the safe line every PATH_STEP metres from where it was taken to the line, taken
@@ -1103,9 +1106,14 @@ export class Sim {
     this.events.push({ type: 'rival', kind: 'showdown', gain: this.s.lantern - before });
   }
 
-  /** A wisp stolen from a rival passed close (LogEvent.Steal): a third of a cell and the points. */
+  /** A wisp stolen from a rival passed close (LogEvent.Steal): a third of a cell and the points. (Round 11: on a run
+   *  with the new rules the same token is a ghost's gift.) */
   stealWisp(): void {
     if (this.s.crashed) return;
+    if (this.mx !== null) {
+      this.gift(this.mx);
+      return;
+    }
     this.events.length = 0;
     const before = this.s.lantern;
     this.lightRaw(STEAL_UNITS);
@@ -1114,214 +1122,87 @@ export class Sim {
     this.events.push({ type: 'rival', kind: 'steal', gain: this.s.lantern - before });
   }
 
-  // ---------------------------------------------------------------- round 11, milestone 0: the lab's candidates
-  // (mech.ts and notes/r11-mech0.md. Everything below runs only with `mx` set, which no Sim the game makes has.)
+  // ---------------------------------------------------------------- round 11: the lamplit line and the gift
+  // (mech.ts. Everything below runs only with `mx` set: a run whose record carries bit 28. Round 10's never do.)
 
-  /** A ghost's gift (mech.ts GiftWatch decides it from where both riders were; the lab gives it as a log token would,
-   *  at the start of the tick after): a light into the lantern, the same for every sled, and its points. */
-  gift(): void {
-    const m = this.mx;
-    if (m === null || this.s.crashed) return;
+  /** A ghost's gift (rivals.ts decided it from where both riders were; its token, the steal's, is applied at the start of
+   *  the tick after): a light into the lantern, the same for every sled, and its points. */
+  private gift(m: MechState): void {
     this.events.length = 0;
     const before = this.s.lantern;
     this.lightRaw(m.t.giftUnits);
-    this.style('steal', m.t.giftPoints);
+    this.style('gift', m.t.giftPoints);
+    m.gifts++;
     m.stats.gifts++;
     m.stats.giftUnits += this.s.lantern - before;
-    this.events.push({ type: 'mech', what: 'gift', n: m.stats.gifts, gain: this.s.lantern - before });
+    this.events.push({ type: 'mech', what: 'gift', n: m.gifts, gain: this.s.lantern - before });
   }
 
-  /** The candidate's tick: the powers' clocks, then the moths or the lamplit line. */
+  /** The lamplit line, after the tick: what knocked the rider this tick, then the next lamp. A lamp is taken within reach
+   *  along and across the run and within its own reach up and down, riding clean (no boost, no ward's spirit, not down);
+   *  the fifth lights a lantern. Once the first is taken, a hard knock or a lamp passed puts the rest out. */
   private mechStep(): void {
     const m = this.mx!;
     const s = this.s;
-    if (s.falls !== m.fallsSeen) {
-      m.fallsSeen = s.falls;
-      m.fallTick = this.tick;
-    }
-    if (m.gust > 0) {
-      m.gust--;
-      m.stats.gustTicks++;
-    }
-    if (m.cloak > 0) m.cloak--;
-    if (m.lure > 0) {
-      m.lure--;
-      this.lureStep(m);
-    }
-    if (m.gust === 0 && m.cloak === 0 && m.lure === 0) m.power = POWER_NONE;
-    if (m.kind === 'moths') this.mothStep(m);
-    else if (m.kind === 'risk') this.riskStep(m);
-  }
-
-  /** Where the rider stands for a moth's roll: 2 at the back (a fall in the last 15 s, or under backPace of the
-   *  mountain's cruise since the gate, the push off it left out), 0 in front (frontPace or over), 1 between. Only the run's own riding. */
-  private standing(m: MechState): number {
-    const secs = this.tick * DT;
-    if (m.cruise <= 0) m.cruise = this.cruiseSpeed();
-    const pace = secs > 4 && m.cruise > 0 ? this.maxZ / (secs - 3) / m.cruise : 1;
-    m.lastPace = pace;
-    if ((m.fallTick >= 0 && this.tick - m.fallTick < 900) || pace < m.t.backPace) return 2;
-    return pace >= m.t.frontPace ? 0 : 1;
-  }
-
-  /** A moth taken as the sled passes through its row (one a row): its power, rolled, replaces any held. */
-  private mothStep(m: MechState): void {
-    const s = this.s;
-    const rows = m.rows;
-    while (m.rowAt < rows.length && rows[m.rowAt].z < s.z - 3) m.rowAt++;
-    if (m.rowAt >= rows.length) return;
-    const row = rows[m.rowAt];
-    if (m.taken[row.index] !== -2 || row.z - s.z > 3) return;
-    const r2 = m.t.mothReach * m.t.mothReach;
-    for (const mo of row.moths) {
-      const dx = mo.x - s.x;
-      const dz = mo.z - s.z;
-      const dy = this.course.ground(mo.x, mo.z) + mo.hover - (s.y + 0.5);
-      if (dx * dx + dz * dz + dy * dy >= r2) continue;
-      m.taken[row.index] = mo.lane;
-      m.stats.moths++;
-      const stand = this.standing(m);
-      m.stats.stands[stand]++;
-      m.stats.paces.push(Math.round(m.lastPace * 1000) / 1000);
-      const p = mothPower(this.config.seed, this.config.chaos.seed, row.index, mo.lane, stand, m.t.weights);
-      m.gust = 0;
-      m.cloak = 0;
-      m.lure = 0;
-      m.power = p;
-      if (p === POWER_GUST) {
-        m.gust = m.t.gustTicks;
-        s.boostPool += m.t.gustBoost;
-        m.stats.gusts++;
-      } else if (p === POWER_CLOAK) {
-        m.cloak = m.t.cloakTicks;
-        m.stats.cloaks++;
-      } else if (p === POWER_LURE) {
-        m.lure = m.t.lureTicks;
-        m.stats.lures++;
-      }
-      this.events.push({ type: 'mech', what: 'moth', n: p, gain: 0 });
-      return;
-    }
-  }
-
-  /** A lure: every light within its reach comes to the sled. */
-  private lureStep(m: MechState): void {
-    const s = this.s;
-    const c = this.course;
-    const R = m.t.lureReach;
-    const ci = Math.floor(s.z / CHUNK_LEN);
-    for (let k = ci - 1; k <= ci + 1; k++) {
-      if (k < 0) continue;
-      for (const lt of c.chunk(k).lights) {
-        if (this.collected.has(lt.id)) continue;
-        const dz = lt.z - s.z;
-        if (dz > R || dz < -2) continue;
-        const dx = lt.x - s.x;
-        const gy = c.ground(lt.x, lt.z) + lt.hover;
-        const dy = gy - (s.y + 0.5);
-        if (dx * dx + dz * dz + dy * dy >= R * R) continue;
-        const before = s.lantern;
-        this.collectLight(lt.id, lt.value, lt.x, gy, lt.z);
-        m.stats.lureLights++;
-        m.stats.lureUnits += s.lantern - before;
-      }
-    }
-  }
-
-  /** A cloak takes a hit that would floor the rider: a stumble, the speed mostly kept, the lantern kept, the combo
-   *  banked, a moment as a spirit to get clear (as a ward, without spending a lantern). */
-  private cloakHit(): void {
-    const s = this.s;
-    const m = this.mx!;
-    m.cloak = 0;
-    m.power = POWER_NONE;
-    m.stats.cloakSaves++;
-    this.coolFlow(1);
-    s.speed *= m.t.cloakKeep;
-    s.heading = s.velHeading;
-    s.airYaw = 0;
-    s.airPitch = 0;
-    s.spinRate = 0;
-    s.pitchRate = 0;
-    s.drifting = false;
-    s.driftCharge = 0;
-    s.driftTier = 0;
-    s.vx = s.speed * dsin(s.velHeading);
-    s.vz = s.speed * dcos(s.velHeading);
-    s.invuln = WARD_INVULN;
-    s.ghost = WARD_GHOST;
-    s.wobble = 10;
-    const banked = this.combo.bank();
-    if (banked > 0) this.events.push({ type: 'comboBank', points: banked, mult: this.combo.lastMult });
-    if (banked > 0) this.comboPaid(banked);
-    this.events.push({ type: 'mech', what: 'cloak', n: 0, gain: 0 });
-  }
-
-  /** The lamplit line: its lamps taken in order, clean; all of them light a whole lantern, a miss or a touch puts the
-   *  rest out until the next line. */
-  private riskStep(m: MechState): void {
-    const s = this.s;
-    if (m.lineAt >= m.lines.length) return;
+    const vn = m.vn;
+    m.lastVn = vn;
+    m.vn = 0;
+    if (m.lineAt >= m.lines.length || this.homeward) return;
     const line = m.lines[m.lineAt];
     const lamps = line.lamps;
-    const last = lamps[lamps.length - 1];
     if (m.lampAt < 0) {
-      if (s.z > last.z + 3) {
+      if (s.z > lamps[lamps.length - 1].z + 3) {
         m.lineAt++;
         m.lampAt = 0;
       }
       return;
     }
-    const clean = s.wobble === 0 && s.dash === 0 && s.ghost === 0 && s.falls === m.lineFalls;
-    if (m.lampAt > 0 && !clean) {
-      m.lampAt = -1;
-      m.stats.riskOut++;
-      this.events.push({ type: 'mech', what: 'lineOut', n: m.lineAt, gain: 0 });
+    // (Only a hard hit counts: a bump that is a brush, a sketchy landing or spray off soft snow leaves the line lit.)
+    let knock = 0;
+    for (const e of this.events) {
+      const w = e.type === 'crash' || (e.type === 'tumble' && e.phase === 'start') ? outWeight('fall') : e.type === 'ward' ? outWeight('ward') : e.type === 'bump' && vn >= m.t.brush ? outWeight('bump') : e.type === 'scrape' ? outWeight('scrape') : e.type === 'dash' && e.phase === 'start' ? outWeight('boost') : 0;
+      if (w > knock) knock = w;
+    }
+    if (m.lampAt > 0 && knock > 0) {
+      this.lineOut(m, outOf(knock));
       return;
     }
+    if (s.crashed || s.finished) return;
     const lamp = lamps[m.lampAt];
-    const dx = lamp.x - s.x;
+    const r = m.t.reach;
     const dz = lamp.z - s.z;
-    const r = m.t.riskReach;
-    // (The ground under a lamp is read only once the sled is level with it: a lookup a tick cost 0.7 to 1 us.)
-    const dy = dz < r && dz > -r ? this.course.ground(lamp.x, lamp.z) + lamp.hover - (s.y + 0.5) : r;
-    if (clean && dx * dx + dz * dz + dy * dy < r * r) {
-      if (m.lampAt === 0) m.stats.riskMet++;
-      m.lineFalls = s.falls;
-      m.lampAt++;
-      m.stats.riskLamps++;
-      this.events.push({ type: 'mech', what: 'lamp', n: m.lampAt, gain: 0 });
-      if (m.lampAt < lamps.length) return;
-      const before = s.lantern;
-      this.style('lanternGate', m.t.riskPoints);
-      this.lightRaw(m.t.riskUnits);
-      m.stats.riskLit++;
-      this.events.push({ type: 'mech', what: 'lineLit', n: m.lineAt, gain: s.lantern - before });
-      m.lineAt++;
-      m.lampAt = 0;
-      m.lineFalls = s.falls;
-      return;
-    }
-    if (s.z > lamp.z + 2) {
-      if (m.lampAt > 0) {
-        m.stats.riskOut++;
-        this.events.push({ type: 'mech', what: 'lineOut', n: m.lineAt, gain: 0 });
+    if (dz < r && dz > -r && knock === 0 && s.dash === 0 && s.ghost === 0 && s.tumble === 0) {
+      const dx = lamp.x - s.x;
+      const dy = lamp.y - (s.y + 0.5);
+      if (dx * dx + dz * dz < r * r && dy < lamp.ry && dy > -lamp.ry) {
+        if (m.lampAt === 0) m.stats.met++;
+        m.lampAt++;
+        m.stats.lamps++;
+        this.events.push({ type: 'mech', what: 'lamp', n: m.lampAt, gain: 0, line: line.index });
+        if (m.lampAt < lamps.length) return;
+        const before = s.lantern;
+        this.lightRaw(m.t.lineUnits);
+        this.style('lamplit', m.t.linePoints);
+        m.stats.lit++;
+        m.stats.lineUnits += s.lantern - before;
+        this.events.push({ type: 'mech', what: 'lineLit', n: m.lampAt, gain: s.lantern - before, line: line.index });
+        m.lineAt++;
+        m.lampAt = 0;
+        return;
       }
-      m.lampAt = -1;
-    } else if (m.lampAt === 0) m.lineFalls = s.falls;
+    }
+    if (s.z > lamp.z + 2) this.lineOut(m, 'miss');
   }
 
-  /** Section 8 item 5: a banked combo lights a share of a lantern (comboPays units a hundred points, raw, up to comboCap). */
-  private comboPaid(points: number): void {
-    const m = this.mx!;
-    if (m.comboPays <= 0) return;
-    const u = Math.min(m.t.comboCap, Math.floor((points * m.comboPays) / 100));
-    if (u <= 0) return;
-    const before = this.s.lantern;
-    this.lightRaw(u);
-    m.stats.combos++;
-    m.stats.comboUnits += this.s.lantern - before;
-    this.events.push({ type: 'mech', what: 'combo', n: points, gain: this.s.lantern - before });
+  /** The line goes dark: the rest of its lamps snuff out. (A line passed by without its first lamp is said too, n 0.) */
+  private lineOut(m: MechState, why: LineOut): void {
+    const n = m.lampAt;
+    m.lampAt = -1;
+    if (n > 0) {
+      m.stats.out++;
+      m.stats.outs[why]++;
+    }
+    this.events.push({ type: 'mech', what: 'lineOut', n, gain: 0, line: m.lines[m.lineAt].index, why });
   }
 
   /** Light the lantern by exactly this much (no sled or flow scaling): what a rival gives is the same for all. */
@@ -1538,8 +1419,6 @@ export class Sim {
     if (action && Math.abs(s.steer) < 0.3 && !s.drifting) cd *= this.has(CHARM.stride) ? 0.72 : 0.82;
     // A dash cuts through the air: most of the drag is gone while it lasts.
     if (s.dash > 0) cd *= DASH_DRAG;
-    // (Round 11, milestone 0: a moth's gust, the wind at the sled's back. Null in the game.)
-    if (this.mx !== null && this.mx.gust > 0) cd *= this.mx.t.gustDrag;
     s.speed -= (cd * s.speed * s.speed + MU * g) * DT;
     if (s.speed < 0) s.speed = 0;
     this.applyBoost();
@@ -2144,8 +2023,6 @@ export class Sim {
   private capSpeed(): void {
     const s = this.s;
     if (s.dash > 0) this.overcap = DASH_CAP + (this.has(CHARM.comet) ? 2 : 0);
-    // (Round 11, milestone 0: a moth's gust runs a little over the cap, as a dash does. Null in the game.)
-    else if (this.mx !== null && this.mx.gust > 0) this.overcap = this.mx.t.gustCap;
     // The allowance only ever falls once the dash is over: with the ease, or with the speed, if that drops first.
     else if (this.overcap > 0) this.overcap = Math.max(0, Math.min(this.overcap - OVERCAP_EASE * DT, s.speed - MAX_SPEED));
     const cap = MAX_SPEED - (this.has(CHARM.bark) ? 1 : 0) + this.overcap;
@@ -2226,11 +2103,6 @@ export class Sim {
       s.pitchRate = 0;
       return;
     }
-    // (Round 11, milestone 0: a moth's cloak takes the hit before the lantern does. Null in the game.)
-    if (this.mx !== null && this.mx.cloak > 0) {
-      this.cloakHit();
-      return;
-    }
     const stage = this.stageTicks.length;
     const free = s.z < FREE_TUMBLE_Z;
     // A full lantern takes the hit: the rider rides on, slower, the combo banked rather than lost. (Never on a Comet's
@@ -2267,7 +2139,6 @@ export class Sim {
       s.wobble = 10;
       const banked = this.combo.bank();
       if (banked > 0) this.events.push({ type: 'comboBank', points: banked, mult: this.combo.lastMult });
-      if (banked > 0 && this.mx !== null) this.comboPaid(banked);
       this.events.push({ type: 'ward', cause, cells: this.cells });
       // (Shrine Keeper: a ward lights a third of a cell back.)
       if (this.hasPair(5)) this.lightRaw(LANTERN / 3);
@@ -3408,6 +3279,8 @@ export class Sim {
           s.wobble = this.has(CHARM.bark) ? 11 : 22;
           this.coolFlow(this.has(CHARM.spirit) ? 2 : 1);
           this.bumpCombo(true);
+          // (Round 11: how hard the blow was, for the lamplit line: a brush leaves it lit. Null without the record's bit.)
+          if (this.mx !== null && vn > this.mx.vn) this.mx.vn = vn;
           this.events.push({ type: 'bump', id: o.id });
         } else if (!o.soft && hit.d < touch + 1.15 && s.speed > 12 && !this.resolvedObstacles.has(o.id)) {
           const prev = this.nearMiss.get(o.id);
@@ -3833,6 +3706,14 @@ export class Sim {
     mixF(s.flowLevel);
     mixF(this.stats.showdowns);
     mixF(this.stats.steals);
+    // (Round 11: where the rider is on the lamplit lines, and the gifts. Nothing is mixed on a run without the rules.)
+    const m = this.mx;
+    if (m !== null) {
+      mixF(m.lineAt);
+      mixF(m.lampAt);
+      mixF(m.gifts);
+      mixF(m.stats.lit);
+    }
     return h >>> 0;
   }
 }

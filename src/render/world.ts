@@ -69,6 +69,7 @@ import { gullhavenClearings, isGullhaven, seaLevelOf } from './gullhavenplan';
 import type { GablefallWorld } from './gablefallworld';
 import { gablefallClearings, isGablefall } from './gablefallplan';
 import { LanternRow } from './lanternrow';
+import { LamplitLine } from './lamplit';
 import type { Fireworks } from './fireworks';
 import type { TrailDef } from '../game/garage';
 import { TrailForms } from './trailforms';
@@ -358,6 +359,8 @@ export class World {
   private readonly gablefallRoot = new Object3D();
   /** Round 8, the light lane: the Lantern Row's lit lanterns over the finish town and the title shot. */
   private readonly row = new LanternRow();
+  /** Round 11 (the mech1 lane): the lamplit line's lamps (lamplit.ts); its count is 0 while no line is near. */
+  private lamplit: LamplitLine | null = null;
   /** The rails and the marks of the leaps and forks (rails.ts): one draw, on every tier. */
   readonly rails: Rails;
   /** Round 8: the charm gates' arches and a showdown's marker (charmgates.ts): one draw, on every tier, built on
@@ -1820,6 +1823,11 @@ export class World {
     this.gullhaven?.update(dt, v.time, v.mode, s, v.sim, this.cam.camera, this.palette);
     this.gablefall?.update(dt, v.time, v.mode, s, v.sim, this.cam.camera, this.palette);
     this.row.update(s.z, v.mode, this.palette);
+    // Round 11: the lamplit line (lamplit.ts), made with the scene's programs the first frame, read from the sim after.
+    if (!this.lamplit) this.scene.add((this.lamplit = new LamplitLine(this.particles)).root);
+    this.lamplit.setLow(this.quality.detail === 'low');
+    this.lamplit.update(dt, v.mode, s, v.sim, this.cam.camera, this.height, feel.reduced || reduced());
+    if (v.mode === 'run') this.lamplit.beats(beats, s);
     // Named moments after the raw events: the camera, the ghost layer, then the world's own.
     this.cam.beats(beats, feel);
     this.ghosts.beats(beats, feel);
@@ -2088,6 +2096,8 @@ export class World {
     this.ghosts.labels = v.labels !== false;
     this.ghosts.reel = v.mode === 'title';
     this.ghosts.drafting = v.mode === 'run' && s.drafting && !s.crashed;
+    // (Round 11: a ghost that can give brightens in reach, on a run with the gift on and the rider clean.)
+    this.ghosts.giftsOn = v.mode === 'run' && !!v.sim?.mx && !s.crashed && s.wobble === 0;
     // (A mirrored run's labels are laid out on the screen as the player sees it: modes lane.)
     this.mirrorView();
     this.hideGhosts();

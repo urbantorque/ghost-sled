@@ -1,10 +1,10 @@
-// Round 11, the mech0 lane: the candidates against round 10 on the mountains named, in node on the real sim (mechlib.ts).
-// For each mountain: the bundled pool replayed as the field; each pilot's anchor from two rides alone; then every pilot
-// raced against eight riders laid round its anchor, with each variant (round 10's rules, the three candidates, and a
-// banked combo paying a share of a lantern); the mid pilot again with the mechanic on and its hands off it; and the bot
-// across its skills alone with each course-side variant. One JSON a mountain under shots/r11/mech0/lab/. A lab sweep:
-// the heavy slot.
-//   npx tsx scripts/r11/mech-lab.ts --mountains pinecrest,frostfang [--seeds 8] [--clumsy 24] [--variants off,moths,...]
+// Round 11, the lab for the lamplit line and the ghosts' gift against round 10, in node on the real sim (mechlib.ts). For
+// each mountain: the bundled pool replayed as the field; each pilot's anchor from two rides alone; then every pilot raced
+// against eight riders laid round its anchor, with each variant (round 10's rules, the gift alone as runs 1 to 5 ride,
+// the final rules as run 6 on rides, and the placebo); the mid pilot again with the final rules and its hands off the
+// line (the clean rider without it); and the bot across its skills alone with each variant. One JSON a mountain under
+// shots/r11/mech1/lab/. A lab sweep: the heavy slot.
+//   npx tsx scripts/r11/mech-lab.ts --mountains pinecrest,frostfang [--seeds 8] [--clumsy 24] [--variants off,gifts,final,placebo]
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { MOUNTAINS } from '../../src/sim/mountains';
 import { OUT, type RideOut, botRide, fieldAround, med, poolTracks, ride, seedOf, variantOf } from './mechlib';
@@ -17,8 +17,8 @@ const opt = (k: string, d: string): string => {
 const IDS = opt('mountains', MOUNTAINS.map((m) => m.id).join(',')).split(',');
 const SEEDS = +opt('seeds', '8');
 const CLUMSY = +opt('clumsy', '24');
-const VARIANTS = opt('variants', 'off,moths,risk,gifts,combo0.5,combo1').split(',');
-const BOT_VARIANTS = opt('bot-variants', 'off,moths,risk,combo1').split(',');
+const VARIANTS = opt('variants', 'off,gifts,final,placebo').split(',');
+const BOT_VARIANTS = opt('bot-variants', 'off,final').split(',');
 const BOT_SKILLS = [0.15, 0.25, 0.35, 0.45, 0.55, 0.65, 0.75, 0.85, 0.95];
 const PILOTS = ['mid', 'novice', 'expert', 'clumsy'];
 const DIR = `${OUT}/lab`;
@@ -42,9 +42,9 @@ for (const id of IDS) {
       for (let i = 0; i < n; i++) rides.push(ride(p, def, seedOf(i), variant, field));
     }
   }
-  // The clean rider without it: the mid pilot with each course-side mechanic on, its hands off it.
+  // The clean rider without it: the mid pilot with the final rules on, its hands off the line.
   const ignored: RideOut[] = [];
-  for (const v of ['moths', 'risk'].filter((q) => VARIANTS.includes(q))) {
+  for (const v of VARIANTS.filter((q) => q.startsWith('final'))) {
     const field = fieldAround(tracks, anchors.mid);
     for (let i = 0; i < SEEDS; i++) ignored.push({ ...ride('mid', def, seedOf(i), variantOf(v), field, { ignore: true }), variant: `${v}-ignored` });
   }

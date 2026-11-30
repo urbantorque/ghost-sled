@@ -32,7 +32,10 @@ export type StyleKind =
   | 'trick'
   /** A showdown won and a wisp stolen (rivals.ts). */
   | 'showdown'
-  | 'steal';
+  | 'steal'
+  /** Round 11 (mech.ts): a ghost's gift, and a lamplit line lit. */
+  | 'gift'
+  | 'lamplit';
 
 export const STYLE_LABEL: Record<StyleKind, string> = {
   carve: 'Deep carve',
@@ -60,6 +63,8 @@ export const STYLE_LABEL: Record<StyleKind, string> = {
   trick: 'Trick',
   showdown: 'Showdown',
   steal: 'Spirit steal',
+  gift: 'Ghost gift',
+  lamplit: 'Lamplit line',
 };
 
 export const COMBO_WINDOW_TICKS = 156; // 2.6 s at 60 Hz

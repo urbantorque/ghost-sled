@@ -57,6 +57,7 @@ import { challengeShareTitle, crashLine, dailyHook, ellipsize, friendLine, liveM
 import { ResolutionScaler, TierController, deviceClimbCeiling, guessTier } from './quality';
 import { Rumble } from './rumble';
 import { type InputSource, Run, type RunExtra, copySnap, emptySnap, lerpSnap } from './run';
+import { LINES_RUN } from '../sim/mech';
 import { charmGatesOf, charmPoolOf, firstRunOf } from './charmpool';
 import { lanternSignals } from './charmsignals';
 import { ALL_CHARMS, CHARMS } from '../sim/charms';
@@ -1082,6 +1083,10 @@ export class App {
     }
     if (extra.charmGates === 3) delete extra.charmGates;
     if (!extra.firstRun) delete extra.firstRun;
+    // Round 11 (DECISIONS 435): every run rides the new rules, the ghosts' gift from run 1 and the lamplit lines from
+    // run 6, in every mode; the record says so. (Dev: ?lamps stands the lines on any run, ?r10rules rides round 10's.)
+    extra.mech = { lines: d.runs + 1 >= LINES_RUN || (DEV_ON && DEV.has('lamps')) };
+    if (DEV_ON && DEV.has('r10rules')) delete extra.mech;
     return extra;
   }
 
@@ -2256,7 +2261,7 @@ export class App {
         // (fox84's 3,584 m run hit a tree at 216 m).
         source = { sample: () => { const b = log.inputs[Math.min(i++, log.inputs.length - 1)] ?? 4; return { steer: b & 15, action: (b & 16) !== 0, draft: (b & 32) !== 0, spirit: (b & 64) !== 0 }; } };
         demo = true;
-        this.demoExtra = { charmPool: rec.charmPool, ...(rec.charmGates ? { charmGates: rec.charmGates } : {}), ...(rec.carry ? { carry: rec.carry } : {}), ...(rec.firstRun ? { firstRun: true } : {}) };
+        this.demoExtra = { charmPool: rec.charmPool, ...(rec.charmGates ? { charmGates: rec.charmGates } : {}), ...(rec.carry ? { carry: rec.carry } : {}), ...(rec.firstRun ? { firstRun: true } : {}), ...(rec.mech ? { mech: rec.mech } : {}) };
         chaos = rec.chaos;
         this.chaos = chaos;
         sled = rec.sled;
@@ -2285,15 +2290,18 @@ export class App {
     // gates stand as on any run, three, and it is never a save's first run.)
     const tc = trial ? trialConfig(trial, sled) : null;
     if (tc) {
+      const mech = extra.mech;
       for (const k of Object.keys(extra) as Array<keyof RunExtra>) delete extra[k];
       extra.charmPool = tc.charmPool;
+      // (Round 11: a Trial rides the new rules as every mode does.)
+      if (mech) extra.mech = mech;
     }
     this.run = new Run(tc ? tc.seed : this.mountain.seed, tc ? tc.chaos : chaos, sled, source, extra);
     // (Its tally, tick by tick, as the field's riders were judged.)
     if (tc) this.run.onStep = (s) => tallyStep(this.trialTally, s);
     this.run.draftProbe = demo ? null : this.ghosts.draftProbe;
     // (Round 8: the field's showdowns and spirit steals; a demo replays its own log and decides nothing.)
-    this.run.rivalProbe = demo ? null : this.ghosts.rivalProbe(this.run.sim.course.finishZ);
+    this.run.rivalProbe = demo ? null : this.ghosts.rivalProbe(this.run.sim.course.finishZ, this.run.sim.mx !== null);
     // (Round 11, the course0 lane, dev only: a demo replays its record's own tokens too, a showdown won or a wisp stolen,
     // at the ticks the record has them, as replayRecord does. Nearly every pool record carries some, and without them
     // the demo left its record within seconds: the stills showed a run nobody rode.)

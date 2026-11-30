@@ -12,6 +12,9 @@ import type { Sim } from './sim';
 //   steal     pass a rival within 0.6 m (centre to centre, across the run), both riding and you clean: a wisp is
 //             taken and feeds your lantern (LogEvent.Steal). Once a rival, twice a run at most.
 //   draft     in a rival's slipstream: 1.5 to 14 m behind it and inside a cone around its line.
+//   gift      round 11 (DECISIONS 435): on a run opened with the new rules (the record's bit 28) the steal is the ghosts'
+//             gift in its place: pass a rival within 1.5 m, both riding and you clean, and it lights your lantern, once
+//             a rival and eight a run at most. The same token carries it (LogEvent.Steal); the sim pays it as a gift.
 //
 // Pure: no DOM, render or audio imports. Nothing here is state of a run: a watcher lives beside one.
 
@@ -41,11 +44,20 @@ export const SHOWDOWN_UNITS = 100;
 export const STEAL_UNITS = 34;
 export const SHOWDOWN_POINTS = 1000;
 export const STEAL_POINTS = 300;
+/** Round 11: the gift, the steal's visible replacement (mech.ts MECH_TUNE holds what it pays). Within a sled and a half
+ *  across the run, centre to centre: close enough to mean it, wide enough that a rider can aim for it. */
+export const GIFT_DX = 1.5;
+export const GIFT_MAX = 8;
+/** No gift in a run's first three seconds: the field starts bunched on one line, and riders crossing in the start's
+ *  jostle gave one or two at once, for nothing done (round 11's first stills). */
+export const GIFT_FROM_TICK = 180;
 
 export type RivalEvent =
   | { type: 'showdown'; phase: 'start'; rival: number; markerZ: number }
   | { type: 'showdown'; phase: 'won' | 'lost'; rival: number; markerZ: number }
-  | { type: 'steal'; rival: number };
+  | { type: 'steal'; rival: number }
+  /** Round 11: a ghost's gift, on a run with the new rules (its token is the steal's). */
+  | { type: 'gift'; rival: number };
 
 /** A sim's rider as the rules see it. */
 export function riderPoint(sim: Sim): RiderPoint {
@@ -62,7 +74,8 @@ export function draftsOn(me: { x: number; y: number; z: number }, them: { x: num
 }
 
 /** Watches one rider against a field, tick by tick. `duel(i)`: may rival i be met in a showdown (open choice 4:
- *  The Twelve's riders, your grudge, a friend's link, your own best); `steal(i)`: may a wisp be taken from it. */
+ *  The Twelve's riders, your grudge, a friend's link, your own best); `steal(i)`: may a wisp be taken from it. `gifts`:
+ *  round 11's rules, the gift in the steal's place (GIFT_DX, GIFT_MAX); absent, round 8's steal as it always was. */
 export class RivalWatch {
   private level: number[];
   private prevDz: number[];
@@ -79,6 +92,7 @@ export class RivalWatch {
     private readonly duel: (i: number) => boolean,
     private readonly steal: (i: number) => boolean,
     private readonly finishZ: number,
+    private readonly gifts = false,
   ) {
     this.level = new Array(size).fill(0);
     this.prevDz = new Array(size).fill(NaN);
@@ -89,6 +103,12 @@ export class RivalWatch {
   /** Showdowns started this run. */
   get showdowns(): number {
     return this.count;
+  }
+
+  /** Round 11: may rival i still give a gift this run (not given yet, and the run's gifts not all given)? The world's
+   *  ghost brightens as you come in range of one that may (render/ghosts.ts). */
+  canGive(i: number): boolean {
+    return this.gifts && !this.stolen[i] && this.steals < GIFT_MAX;
   }
 
   /** One tick: `me` and each rival where it is now (null for one not in the race this tick). */
@@ -117,12 +137,13 @@ export class RivalWatch {
       const dz = me.z - r.z;
       const dx = Math.abs(me.x - r.x);
       const both = me.riding && r.riding;
-      // A steal: you pass it, close across the run, both riding and you clean.
+      // A steal: you pass it, close across the run, both riding and you clean. (Round 11: a gift, wider and more often.)
       const was = this.prevDz[i];
-      if (!this.stolen[i] && this.steals < STEAL_MAX && was < 0 && dz >= 0 && dx <= STEAL_DX && both && me.clean && this.steal(i)) {
+      const g = this.gifts;
+      if (!this.stolen[i] && this.steals < (g ? GIFT_MAX : STEAL_MAX) && was < 0 && dz >= 0 && dx <= (g ? GIFT_DX : STEAL_DX) && both && me.clean && (!g || tick >= GIFT_FROM_TICK) && this.steal(i)) {
         this.stolen[i] = true;
         this.steals++;
-        out.push({ type: 'steal', rival: i });
+        out.push({ type: g ? 'gift' : 'steal', rival: i });
       }
       this.prevDz[i] = dz;
       // Level: the run of ticks side by side.
