@@ -665,3 +665,33 @@ The whole table is in `shots/r11/perf0/late/mem-40.md`. Picked rows:
 - **Its GPU has room the desk's lacks:** 8 to 12 ms a median frame at Medium and DPR 1.5 (0.74 million pixels against
   the desk's 0.92), against 15 to 17 on the desk at 1280x720. A real phone's GPU is several times weaker than this
   laptop's; this config tests the page's layout and touch, not a phone's GPU.
+
+## The release from this branch
+
+Nothing a player gets has changed: `git diff 9936d40 --stat -- src tests vite.config.ts index.html public
+package.json` is empty. The branch adds only these notes and scripts under `scripts/playtest/` (`r11-matrix.js` and
+`.sh`, `r11-load.sh`, `r11-digest.mjs`, `r11-causes.mjs`, `r11-gap.mjs`, `r11-burn.mjs`, `r11-ff.mjs`,
+`r11-samples.mjs`, `r11-passes.mjs`, `r11-gputrace.mjs`, `r11-alloc.mjs`), none of which ships. Every switch the probes
+used is the probe's (in the page, from outside) or round 10's existing `?debug` switches; no debug switch was added to
+the game. A release built from `r11-perf0` is `round-11` at 9936d40 byte for byte. I touched nothing under `src/` or
+`tests/`, so the full suite was not needed (the lane rules); `npx tsc --noEmit -p .` was clean at the first commit.
+
+## What the main lane must decide (with my recommendation)
+
+1. **The run's start built before Ride** (fix 1): the one change that meets "no frame over 100 ms in any mode" on its
+   own. *Recommend:* yes, first in P1, with a test that holds `startRun` and the first run frame under 50 ms of script
+   at 1x on the desk (the App methods timed as this lane's `timers` do).
+2. **The scaler judged on the GPU's own time** (fix 2), with a timer query each frame where the browser has the
+   extension. *Recommend:* yes; it is the one fix that holds High and Medium at 60 on a GPU with 1 ms of room, and it
+   removes the lock after one try. Fall back to today's rule (not judged in the title's first seconds) without it.
+3. **The sled portraits off the title** (fix 3). *Recommend:* yes, made when the garage first opens; the garage already
+   waits on its own chunk, so a portrait there costs nothing a player sees.
+4. **The bot pools never beside a run** (fix 5). *Recommend:* yes, and the Daily's Ride says it is making rivals while
+   it waits, instead of not answering.
+5. **The tier controller after a switch** (fix 4). *Recommend:* no tier step in the first 10 s after a switch, and the
+   tier judged on the GPU's time (2); the Old Run's second veil goes.
+6. **The targets** (section 9). *Recommend:* count the run's first frame in "no hitches", judge the first 10 s on their
+   own for 60 fps, add a GPU budget of 14 ms on the picked tier, judge Low by its own thread time, and add an
+   allocation rate and the spray's equality at 144 Hz.
+7. **The slot's turns** (section 0). *Recommend:* a turn order for the three lanes (a queue file in the slot's
+   folder), not a race.
