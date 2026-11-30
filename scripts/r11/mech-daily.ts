@@ -1,11 +1,12 @@
-// Round 11, the mech0 lane: what each candidate does to a Daily, where everyone rides one course, one roll and one field.
+// Round 11 (the mech0 lane's, kept by mech1): what the new rules do to a Daily, where everyone rides one course, one roll
+// and one field.
 // The fairness suite's six Dailies (scripts/r9/fivedigest.ts DAILY_KEYS); on each, one shared roll and a shared field of
 // twelve bot runs across the skills (a Daily's pool is the bot's, made in a worker), and three riders each of the
 // expert, mid and novice pilots (their own hands, seeds 0 to 2), raced with each variant. Measured: how the twelve's
 // order moves against round 10's rules (pairs that swap), the gaps between the pilots, and the luck the candidate adds
-// (the spread of one pilot's three rides). Writes shots/r11/mech0/daily.json and daily-tables.md. A lab sweep: the heavy
-// slot.
-//   npx tsx scripts/r11/mech-daily.ts [--variants off,moths,risk,gifts,combo1]
+// (the spread of one pilot's three rides). Writes shots/r11/mech1/daily.json and daily-tables.md. A lab sweep: the heavy
+// slot. (A Daily's field is the bot's, which never rides the new rules: 435 keeps the pools as they are.)
+//   npx tsx scripts/r11/mech-daily.ts [--variants off,gifts,final]
 import { writeFileSync } from 'node:fs';
 import { DAILY_KEYS } from '../r9/fivedigest';
 import { dailySeed } from '../../src/sim/mountains';
@@ -17,7 +18,7 @@ const opt = (k: string, d: string): string => {
   const i = argv.indexOf(`--${k}`);
   return i >= 0 ? argv[i + 1] : d;
 };
-const VARIANTS = opt('variants', 'off,moths,risk,gifts,combo1').split(',');
+const VARIANTS = opt('variants', 'off,gifts,final,placebo').split(',');
 const PILOTS = ['expert', 'mid', 'novice'];
 const SEEDS = 3;
 const out: { key: string; rides: RideOut[] }[] = [];
@@ -41,11 +42,11 @@ const say = (s = ''): void => {
 const n1 = (v: number, d = 1): string => (Number.isFinite(v) ? v.toFixed(d) : '-');
 /** A rider's result as a race orders it: finishers by time, then the rest by distance. */
 const key = (r: RideOut): number => (r.finished ? r.seconds : 1e6 - r.distance);
-say('# Round 11, mech0: the six Dailies');
+say('# Round 11, mech1: the six Dailies');
 say();
 say('One course, one roll and one field of twelve bot runs a Daily, shared; three rides each of the expert, mid and novice pilots raced on it. Swapped: the share of pairs of the nine from two different pilots whose order differs from round 10 (off). Luck: the spread (slowest less quickest, s) of one pilot\'s three rides, the mean over the three pilots.');
 say();
-say('| Daily | variant | expert s | mid s | novice s | expert-mid gap | mid-novice gap | pairs swapped | luck s | uses/ride |');
+say('| Daily | variant | expert s | mid s | novice s | expert-mid gap | mid-novice gap | pairs swapped | luck s | lines lit and gifts/ride |');
 say('| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |');
 const agg: Record<string, { swapped: number[]; luck: number[]; gapEM: number[]; gapMN: number[] }> = {};
 for (const d of out) {
@@ -68,7 +69,7 @@ for (const d of out) {
       const ts = rs.filter((r) => r.pilot === p).map(key);
       return Math.max(...ts) - Math.min(...ts);
     }));
-    const uses = mean(rs.map((r) => (!r.mech ? 0 : v.startsWith('moths') ? r.mech.moths : v.startsWith('risk') ? r.mech.riskLit : v.startsWith('gifts') ? r.mech.gifts : r.mech.combos)));
+    const uses = mean(rs.map((r) => (!r.mech ? 0 : r.mech.lit + r.mech.gifts)));
     const a = (agg[v] ??= { swapped: [], luck: [], gapEM: [], gapMN: [] });
     a.swapped.push(swapped / pairs);
     a.luck.push(luck);

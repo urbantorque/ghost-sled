@@ -1,178 +1,118 @@
-import { CHUNK_LEN, type Course } from './course';
-import { hash32, hashFloat } from './prng';
-import { planLegends, planMoments } from './moments';
+import { CHUNK_LEN, type Course, type Obstacle } from './course';
+import { RIDGE, driftsOf, rowsOf } from './gablefall';
+import { boldX, gulliesOf, gullySpan, rimY } from './gullhaven';
+import { planMoments } from './moments';
+import { turnsOf, wallX } from './oldrun';
+import { hash32 } from './prng';
 
-// Round 11, milestone 0 (the mech0 lane, notes/r11-mech0.md): three candidate mechanics prototyped on the real sim for
-// the headless lab, behind SimConfig.mech. Nothing in the game builds a Sim with it, and with it absent sim.ts runs the
-// same statements in the same order as round 10 (tests/five.test.ts holds the five, the Dailies and every roll). Every
-// placement here comes from a stream of its own (hash32 of the course's seed and a salt of this file's), so no roll the
-// course, the run or the bot makes moves. Milestone 3 builds the chosen one from this and the notes.
+// Round 11 (DECISIONS 435, notes/r11-mech1.md): the lamplit line and the ghosts' gift, the two rules a run opened by its
+// record's bit 28 rides with (replay.ts; sim.ts SimConfig.mech). Without that bit nothing here is laid or read, and the
+// sim runs round 10's statements in round 10's order (tests/five.test.ts, and every round 10 record replays to the hash
+// it always had: tests/r11open.test.ts).
 //
-//   moths      Snow moths. Two rows of three across the run a stage, on open snow. One taken (one a row) gives a short
-//              power, rolled from the course's seed, the run's roll seed, the row and the lane, weighted by how the run
-//              is going (a fall not yet ridden off, or the pace against the mountain's own cruise): a gust (speed, the
-//              sled solid), a cloak (the next hit is a stumble and the lantern is kept) or a lure (lights come to you).
-//   gifts      The ghosts' gift. Pass a ghost close and it lights your lantern, once a ghost. Decided outside the sim
-//              from where both riders were, as rivals.ts decides a steal (GiftWatch below), and given by `Sim.gift`
-//              as a log token would give it: it is the steal, widened and paid once a ghost, and replaces it.
-//   risk       The lamplit line. Once a stage, five lamps hung through the tightest gap near the line. All five taken
-//              clean light a whole lantern at once; a lamp missed, or a bump, a ward, a fall or a dash on the way, puts
-//              the rest out.
-//   comboPays  Not a candidate: the brief's section 8 item 5, measured beside them. A banked combo lights a share of a
-//              lantern (raw units, the same for every sled): `comboPays` units for every 100 points, up to comboCap.
+//   the lamplit line  Once a stage, five lamps hung through the tightest gap near the line, or along the mountain's own
+//                     ground where it has its own way of riding (the Old Run's glaze, a Gullhaven gully's lip, a Gablefall
+//                     ridge between chimneys). Take all five, clean, and a whole lantern lights at once. Only a hard hit
+//                     puts it out (a bump that is more than a brush, a scrape, a ward, a fall), or a boost on the way, or
+//                     a lamp missed. A lamp alone pays nothing. From run 6 (the record's bit 29).
+//   the gift          Pass a ghost close while you ride clean and it lights your lantern, once a ghost (rivals.ts decides
+//                     it from where both riders were, as it decided round 8's steal, and the same log token carries it):
+//                     the steal's visible replacement, from run 1.
 //
-// Pure: no DOM, render or audio imports.
+// The lines are laid from the course alone, from a stream of their own, so a Daily or a Cup hangs the same lines for
+// every player, and no roll the course, the run or the bot makes moves. A run drops a line its own legend rides over (the
+// roll is in the record). Pure: no DOM, render or audio imports.
 
-export type MechKind = 'moths' | 'gifts' | 'risk';
-
-/** The numbers a lab sweep may turn (MECH_TUNE holds the prototype's). */
+/** The numbers a run rides with. The lab may turn them (scripts/r11); a game Sim never does, and once a record with the
+ *  bit is out these are frozen with it: a change here is a change to how those records replay. */
 export interface MechTune {
-  /** Moths: rows a stage, the lanes' spacing, how near counts as taken. */
-  mothRows: number;
-  mothLane: number;
-  mothReach: number;
-  /** The roll's weights (gust, cloak, lure) for a rider in front, in the middle and at the back. */
-  weights: readonly (readonly [number, number, number])[];
-  /** A rider is at the back with a fall in the last 15 s, or under `backPace` of the mountain's cruise since the gate
-   *  (its first three seconds, the push off the gate, left out); in front at `frontPace` or over. */
-  backPace: number;
-  frontPace: number;
-  /** Gust: how long, the speed it adds over half a second, the drag it leaves, how far over the cap it may run. */
-  gustTicks: number;
-  gustBoost: number;
-  gustDrag: number;
-  gustCap: number;
-  /** Cloak: how long it waits for a hit, the speed a stumble keeps. */
-  cloakTicks: number;
-  cloakKeep: number;
-  /** Lure: how long, and how far a light comes from. */
-  lureTicks: number;
-  lureReach: number;
-  /** Gifts: how near a pass counts (centre to centre across the run), what it lights, its points, the most a run. */
-  giftDx: number;
+  /** What a lit line gives: lantern units (raw, the same for every sled) and points. */
+  lineUnits: number;
+  linePoints: number;
+  /** What a ghost's gift gives. */
   giftUnits: number;
   giftPoints: number;
-  giftMax: number;
-  /** Risk: the lamps, their spacing, how near counts as taken, what the line lights. */
-  riskLamps: number;
-  riskStep: number;
-  riskReach: number;
-  riskUnits: number;
-  riskPoints: number;
-  /** Combo pays: the most a banked combo lights (units). */
-  comboCap: number;
+  /** A bump whose blow square to the thing hit is under this (m/s) is a brush: the line holds. */
+  brush: number;
+  /** How near a lamp counts as taken, along and across the run (metres). */
+  reach: number;
 }
 
 export const MECH_TUNE: MechTune = {
-  mothRows: 2,
-  mothLane: 3.6,
-  mothReach: 1.6,
-  weights: [
-    [0.2, 0.3, 0.5],
-    [0.35, 0.35, 0.3],
-    [0.5, 0.35, 0.15],
-  ],
-  backPace: 0.9,
-  frontPace: 1.25,
-  gustTicks: 150,
-  gustBoost: 5,
-  gustDrag: 0.6,
-  gustCap: 3,
-  cloakTicks: 600,
-  cloakKeep: 0.9,
-  lureTicks: 360,
-  lureReach: 6,
-  giftDx: 1.5,
+  lineUnits: 100,
+  linePoints: 600,
   giftUnits: 15,
   giftPoints: 150,
-  giftMax: 8,
-  riskLamps: 5,
-  riskStep: 8,
-  riskReach: 1.4,
-  riskUnits: 100,
-  riskPoints: 600,
-  comboCap: 50,
+  brush: 5,
+  reach: 1.4,
 };
 
+/** The run a save's lamplit lines arrive on (DECISIONS 435: from run 6, so a new player still meets them in the first
+ *  ten; the gift is from run 1). The game decides it (app.ts); the record carries what it decided. */
+export const LINES_RUN = 6;
+
+/** What a run is opened with (SimConfig.mech): the gift always, the lines from run 6. */
 export interface MechConfig {
-  /** Which candidate stands. Absent: none (only comboPays, if set). */
-  kind?: MechKind;
-  /** Lantern units a banked combo lights for every 100 points (section 8 item 5). Absent or 0: none. */
-  comboPays?: number;
-  tune?: Partial<MechTune>;
+  lines: boolean;
 }
 
-export const POWER_NONE = 0;
-export const POWER_GUST = 1;
-export const POWER_CLOAK = 2;
-export const POWER_LURE = 3;
-export const POWER_NAMES = ['none', 'gust', 'cloak', 'lure'] as const;
+/** The ground a line is laid from. */
+export type LineGround = 'gap' | 'edge' | 'glaze' | 'lip' | 'roof';
 
-/** Ids the mechanics' own lights would carry (clear of the course's, a storm's, a path's and a legend's). */
-export const MOTH_ID0 = 30_000_000;
-export const RISK_ID0 = 31_000_000;
-
-export interface Moth {
-  lane: -1 | 0 | 1;
+/** A lamp: its middle (sim metres, y up), and how far above or below it a sled is still close enough. */
+export interface Lamp {
   x: number;
+  y: number;
   z: number;
-  /** Over the ground at x, z. */
-  hover: number;
+  ry: number;
 }
 
-export interface MothRow {
-  index: number;
-  stage: number;
-  z: number;
-  moths: Moth[];
-}
-
-export interface RiskLine {
+export interface LampLine {
+  /** Its order down the course, 0 first. */
   index: number;
   stage: number;
   /** The side of the safe line it hangs (+1 right). */
   side: 1 | -1;
-  lamps: { x: number; z: number; hover: number }[];
-  /** Hazards it threads: solid obstacles whose edge passes within 2 m of its path. */
+  ground: LineGround;
+  lamps: readonly Lamp[];
+  /** Hard things it threads: solid obstacles whose edge passes within 2 m of its path. */
   threads: number;
-  /** Hung along the bank's edge (no gap to thread in its stage). */
-  edge: boolean;
 }
+
+/** Why a line went out (the event's `why`), worst first in the order a tick's knocks are weighed. */
+export type LineOut = 'fall' | 'ward' | 'bump' | 'scrape' | 'boost' | 'miss';
+const OUT_ORDER: readonly LineOut[] = ['miss', 'boost', 'scrape', 'bump', 'ward', 'fall'];
+/** A knock's weight (OUT_ORDER's index): 0 none or a miss. */
+export function outWeight(w: LineOut): number {
+  return OUT_ORDER.indexOf(w);
+}
+export function outOf(weight: number): LineOut {
+  return OUT_ORDER[weight] ?? 'miss';
+}
+
+export const LAMPS = 5;
+/** A gap line's lamps, metres apart. */
+export const LINE_STEP = 8;
+/** A lamp hangs this high over the ground it marks, and a sled there takes it from this far above or below. */
+export const LAMP_HOVER = 1;
+export const LAMP_RY = 1.2;
 
 const SALT = 0x6d0c_b11e;
 const SLED_R = 0.55;
 
-/** Edge gap from (x, z) to the nearest solid obstacle within reach (Infinity for none), logs as segments. */
-export function hazardGap(course: Course, x: number, z: number): number {
-  let best = Infinity;
-  const ci = Math.floor(z / CHUNK_LEN);
-  for (let k = ci - 1; k <= ci + 1; k++) {
-    if (k < 0) continue;
-    for (const o of course.chunk(k).obstacles) {
-      if (o.soft) continue;
-      let px = o.x;
-      let pz = o.z;
-      if (o.x2 !== o.x || o.z2 !== o.z) {
-        const ex = o.x2 - o.x;
-        const ez = o.z2 - o.z;
-        const t = Math.max(0, Math.min(1, ((x - o.x) * ex + (z - o.z) * ez) / (ex * ex + ez * ez)));
-        px = o.x + ex * t;
-        pz = o.z + ez * t;
-      }
-      // (sqrt, never hypot: the sim keeps to what every engine computes to the bit, tests/purity.test.ts.)
-      const d = Math.sqrt((x - px) * (x - px) + (z - pz) * (z - pz)) - o.r - SLED_R;
-      if (d < best) best = d;
-    }
-  }
-  return best;
+// ---------------------------------------------------------------- where no line hangs
+
+interface Band {
+  z0: number;
+  z1: number;
 }
 
-/** Stretches no mechanic is hung in: the start, the square, set pieces and legends, a leap's run to the lip, flight
- *  and landing, an online kicker's flight, a charm gate's approach and a stage line's. */
-function busyOf(course: Course): { z0: number; z1: number }[] {
-  const out: { z0: number; z1: number }[] = [{ z0: -1e9, z1: 300 }, { z0: course.finishZ - 160, z1: 1e9 }];
+/** Stretches no line is hung in: the start, the square, every set piece, a leap's run to the lip, flight and landing,
+ *  a kicker's flight, a charm gate's approach and a stage line's. (A legend is not here: it plays one run in ten, and a
+ *  run whose legend rides over a line drops that line, MechState.) */
+function busyOf(course: Course): Band[] {
+  const out: Band[] = [{ z0: -1e9, z1: 300 }, { z0: course.finishZ - 160, z1: 1e9 }];
   for (const p of planMoments(course)) out.push({ z0: p.z0 - 30, z1: p.z1 + 10 });
-  for (const l of planLegends(course)) if (l) out.push({ z0: l.z0 - 20, z1: l.z1 + 10 });
   for (const l of course.leaps) out.push({ z0: l.z - 40, z1: l.land1 + 20 });
   for (const z of course.charmGateZs) out.push({ z0: z - 45, z1: z + 10 });
   for (const s of course.stages) out.push({ z0: s.z1 - 20, z1: s.z1 + 10 });
@@ -183,11 +123,10 @@ function busyOf(course: Course): { z0: number; z1: number }[] {
   return out;
 }
 
-const busyAt = (busy: readonly { z0: number; z1: number }[], z0: number, z1: number): boolean => busy.some((b) => b.z0 < z1 && b.z1 > z0);
+const busyAt = (busy: readonly Band[], z0: number, z1: number): boolean => busy.some((b) => b.z0 < z1 && b.z1 > z0);
 
 /** Ground a sled stays on: along the path no crest sharp enough to throw a sled at 35 m/s into the air (the sim's launch
- *  is the ground falling away faster than 1.5 g; at 35 m/s that is a second difference under -0.048 over 2 m steps). A
- *  moth or a lamp over a roller, a mogul or a drop is one a rider flies past. */
+ *  is the ground falling away faster than 1.5 g; at 35 m/s that is a second difference under -0.048 over 2 m steps). */
 function smooth(course: Course, xAt: (z: number) => number, z0: number, z1: number): boolean {
   for (let z = z0; z <= z1; z += 2) {
     const d2 = course.ground(xAt(z - 2), z - 2) - 2 * course.ground(xAt(z), z) + course.ground(xAt(z + 2), z + 2);
@@ -196,200 +135,341 @@ function smooth(course: Course, xAt: (z: number) => number, z0: number, z1: numb
   return true;
 }
 
-/** Open snow for a moth: inside the corridor, and no hard thing within 2 m of a sled riding to it. */
-function openFor(course: Course, x: number, z: number): boolean {
-  if (course.edgeExcess(x, z) > -1) return false;
-  for (const dz of [-6, -3, 0, 3]) if (hazardGap(course, x, z + dz) < 2) return false;
-  return true;
-}
-
-const rowCache = new WeakMap<Course, MothRow[]>();
-
-/** The moths' rows on a course: `rows` a stage, each aimed at a seeded place in its share of the stage, then put on the
- *  nearest spot of the stage (6 m steps, no draw) where the middle lane stands on open snow outside every busy stretch
- *  and 200 m or more from another row. A side lane whose snow is not open has no moth. */
-export function mothRows(course: Course, rows = MECH_TUNE.mothRows, lane = MECH_TUNE.mothLane): MothRow[] {
-  const hit = rowCache.get(course);
-  if (hit && rows === MECH_TUNE.mothRows && lane === MECH_TUNE.mothLane) return hit;
-  const busy = busyOf(course);
-  const out: MothRow[] = [];
-  for (const st of course.stages) {
-    const len = st.z1 - st.z0;
-    const free: number[] = [];
-    for (let z = st.z0 + 6; z < st.z1; z += 6) if (!busyAt(busy, z - 25, z + 12) && openFor(course, course.safeX(z), z) && smooth(course, (q) => course.safeX(q), z - 30, z + 4)) free.push(z);
-    for (let r = 0; r < rows; r++) {
-      const target = st.z0 + len * (0.1 + (0.8 * (r + 0.2 + 0.6 * hashFloat(course.seed, SALT, st.index, r))) / rows);
-      let z = NaN;
-      for (const q of free) if (out.every((o) => Math.abs(o.z - q) >= 200) && (!(z === z) || Math.abs(q - target) < Math.abs(z - target))) z = q;
-      if (!(z === z)) continue;
-      const sx = course.safeX(z);
-      const moths: Moth[] = [];
-      for (const l of [-1, 0, 1] as const) {
-        const x = sx + l * lane;
-        if (l === 0 || openFor(course, x, z)) moths.push({ lane: l, x, z, hover: 1.1 });
-      }
-      out.push({ index: 0, stage: st.index, z, moths });
-    }
-  }
-  out.sort((a, b) => a.z - b.z);
-  out.forEach((r, i) => (r.index = i));
-  if (rows === MECH_TUNE.mothRows && lane === MECH_TUNE.mothLane) rowCache.set(course, out);
+/** The solid things standing from z0 to z1, nearest end first (the soft ones a sled rides through are left out). */
+function solidsOf(course: Course, z0: number, z1: number): Obstacle[] {
+  const out: Obstacle[] = [];
+  for (let k = Math.max(0, Math.floor(z0 / CHUNK_LEN) - 1); k * CHUNK_LEN <= z1 + CHUNK_LEN; k++) for (const o of course.chunk(k).obstacles) if (!o.soft) out.push(o);
+  out.sort((a, b) => Math.min(a.z, a.z2) - Math.min(b.z, b.z2));
   return out;
 }
 
-/** Which power a moth gives: from the course's seed, the run's roll seed, the row and the lane, through the weights for
- *  where the rider stands (0 in front, 1 the middle, 2 at the back). The same for every rider who takes that moth from
- *  the same place in the same run, so a Daily and a Cup give everyone the same. */
-export function mothPower(seed: number, rollSeed: number, row: number, lane: number, stand: number, weights = MECH_TUNE.weights): number {
-  const w = weights[stand < 0 ? 0 : stand > 2 ? 2 : stand];
-  const u = hashFloat(seed, rollSeed, row, lane + 1, SALT ^ 0x77);
-  const total = w[0] + w[1] + w[2];
-  const r = u * total;
-  return r < w[0] ? POWER_GUST : r < w[0] + w[1] ? POWER_CLOAK : POWER_LURE;
+/** The edge gap from a sled at (x, z) to obstacle o (a log as its segment). (sqrt, never hypot: the sim keeps to what
+ *  every engine computes to the bit, tests/purity.test.ts.) */
+function gapTo(o: Obstacle, x: number, z: number): number {
+  let px = o.x;
+  let pz = o.z;
+  if (o.x2 !== o.x || o.z2 !== o.z) {
+    const ex = o.x2 - o.x;
+    const ez = o.z2 - o.z;
+    const t = Math.max(0, Math.min(1, ((x - o.x) * ex + (z - o.z) * ez) / (ex * ex + ez * ez)));
+    px = o.x + ex * t;
+    pz = o.z + ez * t;
+  }
+  return Math.sqrt((x - px) * (x - px) + (z - pz) * (z - pz)) - o.r - SLED_R;
 }
 
-const lineCache = new WeakMap<Course, RiskLine[]>();
+const groundLamp = (course: Course, x: number, z: number): Lamp => ({ x, y: course.ground(x, z) + LAMP_HOVER, z, ry: LAMP_RY });
 
-/** The lamplit lines: once a stage, the window (in 10 m steps through the stage's middle) and offset whose path threads
- *  the most hard things within 0.5 to 2 m of its edge with nothing nearer, ties to the seeded draw. A stage with no
- *  window threading two has none. Pure in the course. */
-export function riskLines(course: Course, lamps = MECH_TUNE.riskLamps, step = MECH_TUNE.riskStep): RiskLine[] {
+// ---------------------------------------------------------------- the five (and every Daily and Cup): the tightest gap
+
+/** The offsets from the safe line a gap line may hang at, either side. */
+const OFFS: readonly number[] = [1.5, 2.5, 3.5, 4.5, 5.5, 6.5, 7.5, 8.5];
+
+/** A stage's path samples, a metre apart from z0: for each column (an offset on a side, OFFS by side), whether a sled
+ *  there would touch something or leave the corridor, and which hard things it would pass within 2 m of. Read once a
+ *  stage, so every window of the search reads it instead of the course (round 11: from 9 to 33 ms a course to 1 or 2). */
+interface Samples {
+  z0: number;
+  n: number;
+  sx: Float64Array;
+  /** Per sample and column (sample * 16 + column): 1 where the path is not open. */
+  bad: Uint8Array;
+  /** Per sample and column: the ids passed close, or null. */
+  near: (number[] | null)[];
+}
+
+function samplesOf(course: Course, z0: number, z1: number): Samples {
+  const n = Math.max(0, Math.ceil(z1 - z0) + 1);
+  const cols = OFFS.length * 2;
+  const sx = new Float64Array(n);
+  const bad = new Uint8Array(n * cols);
+  const near: (number[] | null)[] = new Array(n * cols).fill(null);
+  for (let i = 0; i < n; i++) {
+    const z = z0 + i;
+    sx[i] = course.safeX(z);
+    // (Course.edgeExcess, read once a metre: the distance past the corridor's edge, |x - centre| - half-width.)
+    const cx = course.centerX(z);
+    const hw = course.halfWidth(z);
+    for (let c = 0; c < cols; c++) {
+      const x = sx[i] + (c < OFFS.length ? -1 : 1) * OFFS[c % OFFS.length];
+      if (Math.abs(x - cx) - hw > -0.8) bad[i * cols + c] = 1;
+    }
+  }
+  // Each hard thing marks the samples it stands beside (within its reach along the run, and in reach of an offset across).
+  for (const o of solidsOf(course, z0 - 4, z1 + 4)) {
+    const half = Math.abs(o.z2 - o.z) / 2 + o.r + 3;
+    const mid = (o.z + o.z2) / 2;
+    const i0 = Math.max(0, Math.ceil(mid - half - z0));
+    const i1 = Math.min(n - 1, Math.floor(mid + half - z0));
+    for (let i = i0; i <= i1; i++) {
+      const z = z0 + i;
+      const ox = Math.min(o.x, o.x2) - o.r;
+      const ox1 = Math.max(o.x, o.x2) + o.r;
+      if (ox > sx[i] + OFFS[OFFS.length - 1] + 2.6 || ox1 < sx[i] - OFFS[OFFS.length - 1] - 2.6) continue;
+      for (let c = 0; c < cols; c++) {
+        const k = i * cols + c;
+        if (bad[k]) continue;
+        const g = gapTo(o, sx[i] + (c < OFFS.length ? -1 : 1) * OFFS[c % OFFS.length], z);
+        if (g < 0.5) bad[k] = 1;
+        else if (g < 2) (near[k] ??= []).push(o.id);
+      }
+    }
+  }
+  return { z0, n, sx, bad, near };
+}
+
+/** A stage's gap line: the window (in 10 m steps through the stage's middle) and offset whose path threads the most hard
+ *  things within 0.5 to 2 m of its edge with nothing nearer, ties to the seeded draw; `need` threaded at least. */
+function gapLine(course: Course, busy: readonly Band[], st: { index: number; z0: number; z1: number }, sm: Samples, need: number): LampLine | null {
+  const len = st.z1 - st.z0;
+  const span = (LAMPS - 1) * LINE_STEP;
+  const cols = OFFS.length * 2;
+  let best: LampLine | null = null;
+  let bestKey = -1;
+  const hit = new Set<number>();
+  for (let z0 = st.z0 + len * 0.1; z0 + span < st.z1 - len * 0.05; z0 += 10) {
+    // (Seventy metres clear before it: two seconds to line up, out of a set piece or off a kicker.)
+    if (busyAt(busy, z0 - 70, z0 + span + 10)) continue;
+    const hw = course.halfWidth(z0);
+    const i0 = Math.round(z0 - 10 - sm.z0);
+    for (let c = 0; c < cols; c++) {
+      const side: 1 | -1 = c < OFFS.length ? -1 : 1;
+      const off = OFFS[c % OFFS.length];
+      if (off > hw - 1.5) continue;
+      hit.clear();
+      let ok = true;
+      for (let i = i0; i <= i0 + span + 14 && ok; i++) {
+        if (i < 0 || i >= sm.n || sm.bad[i * cols + c]) ok = false;
+        else for (const id of sm.near[i * cols + c] ?? []) hit.add(id);
+      }
+      if (!ok || hit.size < need) continue;
+      const key = hit.size * 4 + (hash32(course.seed, SALT ^ 0x515, st.index, Math.round(z0), side, Math.round(off * 2)) & 3);
+      const xAt = (z: number): number => course.safeX(z) + side * off;
+      if (key <= bestKey || !smooth(course, xAt, z0 - 30, z0 + span + 2)) continue;
+      bestKey = key;
+      const lamps: Lamp[] = [];
+      for (let k = 0; k < LAMPS; k++) lamps.push(groundLamp(course, xAt(z0 + k * LINE_STEP), z0 + k * LINE_STEP));
+      best = { index: 0, stage: st.index, side, ground: 'gap', lamps, threads: hit.size };
+    }
+  }
+  return best;
+}
+
+/** With no gap to thread in its stage, a line along the bank's edge instead, where a scrape puts it out. */
+function edgeLine(course: Course, busy: readonly Band[], st: { index: number; z0: number; z1: number }): LampLine | null {
+  const len = st.z1 - st.z0;
+  const span = (LAMPS - 1) * LINE_STEP;
+  for (let z0 = st.z0 + len * 0.1; z0 + span < st.z1 - len * 0.05; z0 += 10) {
+    if (busyAt(busy, z0 - 70, z0 + span + 10)) continue;
+    for (const side of [-1, 1] as const) {
+      const off = course.halfWidth(z0) - 1.8;
+      if (off < 1.5) continue;
+      const xAt = (z: number): number => course.safeX(z) + side * off;
+      let ok = true;
+      for (let z = z0 - 10; z <= z0 + span + 4 && ok; z += 1) if (course.edgeExcess(xAt(z), z) > -0.8 || hazardNear(course, xAt(z), z)) ok = false;
+      if (!ok || !smooth(course, xAt, z0 - 30, z0 + span + 2)) continue;
+      const lamps: Lamp[] = [];
+      for (let k = 0; k < LAMPS; k++) lamps.push(groundLamp(course, xAt(z0 + k * LINE_STEP), z0 + k * LINE_STEP));
+      return { index: 0, stage: st.index, side, ground: 'edge', lamps, threads: 0 };
+    }
+  }
+  return null;
+}
+
+/** Something hard within half a metre of a sled at (x, z). */
+function hazardNear(course: Course, x: number, z: number): boolean {
+  const ci = Math.floor(z / CHUNK_LEN);
+  for (let k = ci - 1; k <= ci + 1; k++) {
+    if (k < 0) continue;
+    for (const o of course.chunk(k).obstacles) if (!o.soft && Math.abs((o.z + o.z2) / 2 - z) <= Math.abs(o.z2 - o.z) / 2 + o.r + 3 && gapTo(o, x, z) < 0.5) return true;
+  }
+  return false;
+}
+
+// ---------------------------------------------------------------- the Old Run: the top of the glaze
+
+/** Where up a bend's outside wall the lamps hang (0 the floor's edge, 1 the lip): the glaze's top, just under the lip,
+ *  where only a sled carrying its speed through the bend settles, and a scrape on the lip is a hand's width away. */
+export const GLAZE_LAMP_U = 0.86;
+
+/** A stage's glaze line: through the deepest free bend whose outside wall carries the glaze, its five lamps across the
+ *  bend's held middle at GLAZE_LAMP_U, ties to the seeded draw. */
+function glazeLine(course: Course, busy: readonly Band[], st: { index: number; z0: number; z1: number }): LampLine | null {
+  let best: LampLine | null = null;
+  let bestKey = -Infinity;
+  for (const t of turnsOf(course)) {
+    // (A bend of radius 140 or tighter stands a wall of 3 m or more, the glaze's; the lamps across its middle half.)
+    if (t.r > 110) continue;
+    const a = t.z0 + t.len * 0.25;
+    const b = t.z0 + t.len * 0.75;
+    const step = (b - a) / (LAMPS - 1);
+    if (step < 5 || a < st.z0 || b > st.z1 || busyAt(busy, a - 40, b + 10)) continue;
+    const key = -t.r + (hash32(course.seed, SALT ^ 0x61a, st.index, Math.round(t.z0)) & 3);
+    if (key <= bestKey) continue;
+    bestKey = key;
+    const lamps: Lamp[] = [];
+    for (let k = 0; k < LAMPS; k++) {
+      const z = a + k * step;
+      const x = wallX(course, z, t.side, GLAZE_LAMP_U);
+      const y = course.ground(x, z);
+      // (On a wall this steep a sled a metre lower across it is well over a metre lower: the reach up and down is the
+      // wall's own rise over a metre either side, so the lamp is as near across the wall as on flat snow.)
+      const up = Math.abs(course.ground(wallX(course, z, t.side, GLAZE_LAMP_U + 0.2), z) - y);
+      const dn = Math.abs(y - course.ground(wallX(course, z, t.side, GLAZE_LAMP_U - 0.2), z));
+      lamps.push({ x, y: y + LAMP_HOVER, z, ry: Math.max(LAMP_RY, 0.7 + Math.max(up, dn)) });
+    }
+    best = { index: 0, stage: st.index, side: t.side, ground: 'glaze', lamps, threads: 0 };
+  }
+  return best;
+}
+
+// ---------------------------------------------------------------- Gullhaven: off a gully's lip
+
+/** A lip line's lamps, metres from the lip and over the ground (the shelf's) or the rim's line held on over the mouth:
+ *  two on the bold line along the shelf to the lip, then three rising over the mouth along the flight of a sled that
+ *  pops off the lip into the sea wind (the lab's pilots, popping at 24 to 41 m/s, pass 1.5, 3.8 and 5.7 m over the rim's
+ *  line there, within 0.6 m of each other). A sled that only rolls off the lip drops under the first of them. */
+export const LIP_LAMPS: readonly { dz: number; hover: number }[] = [
+  { dz: -18, hover: LAMP_HOVER },
+  { dz: -6, hover: LAMP_HOVER },
+  { dz: 8, hover: 2.0 },
+  { dz: 17, hover: 4.3 },
+  { dz: 26, hover: 6.2 },
+];
+/** Over the mouth, a lamp's reach up and down: a flight's height wanders more than a sled's on the snow. */
+export const LIP_RY = 1.6;
+
+/** A stage's lip line: off the lip of a free gully (not the Great Geo, the set piece's), the gully whose cliff is tallest,
+ *  ties to the seeded draw. */
+function lipLine(course: Course, busy: readonly Band[], st: { index: number; z0: number; z1: number }): LampLine | null {
+  let best: LampLine | null = null;
+  let bestKey = -Infinity;
+  for (const g of gulliesOf(course)) {
+    const sp = gullySpan(g);
+    if (g.great || g.zL < st.z0 || g.zL > st.z1 || busyAt(busy, sp.z0, g.zL + g.column)) continue;
+    const key = g.cliff * 4 + (hash32(course.seed, SALT ^ 0x119, st.index, Math.round(g.zL)) & 3);
+    if (key <= bestKey) continue;
+    bestKey = key;
+    const lamps: Lamp[] = LIP_LAMPS.map(({ dz, hover }) => {
+      const z = g.zL + dz;
+      const x = boldX(course, g, z);
+      return dz <= 0 ? groundLamp(course, x, z) : { x, y: rimY(course, g, z) + hover, z, ry: LIP_RY };
+    });
+    best = { index: 0, stage: st.index, side: 1, ground: 'lip', lamps, threads: 0 };
+  }
+  return best;
+}
+
+// ---------------------------------------------------------------- Gablefall: a ridge between chimneys
+
+/** A stage's roof line: five lamps along a row's ridge, each on a house's roof (clear of its ends, so never over an
+ *  alley or a step), on the row the last corner drift before it climbs to (a rider who comes up from the street there
+ *  is on the line's row), through the window threading the most chimneys, ties to the seeded draw. Each row's ridge is
+ *  read once, a metre apart, as the gap lines' paths are. */
+function roofLine(course: Course, busy: readonly Band[], st: { index: number; z0: number; z1: number }): LampLine | null {
+  const span = (LAMPS - 1) * LINE_STEP;
+  let best: LampLine | null = null;
+  let bestKey = -1;
+  for (const row of rowsOf(course)) {
+    const z0r = Math.ceil(Math.max(row.z0, st.z0));
+    const z1r = Math.floor(Math.min(row.z1, st.z1));
+    const n = z1r - z0r + 1;
+    if (n < span + 4) continue;
+    const xAt = (z: number): number => course.centerX(z) + row.side * RIDGE;
+    // Per metre: on a house's roof clear of its ends, a chimney too near, and the chimneys passed close.
+    const roof = new Uint8Array(n);
+    const bad = new Uint8Array(n);
+    const near: (number[] | null)[] = new Array(n).fill(null);
+    for (const p of row.pieces) {
+      if (p.kind !== 'house') continue;
+      for (let i = Math.max(0, Math.ceil(p.z0 + 1.5 - z0r)); i < n && z0r + i <= p.z1 - 1.5; i++) roof[i] = 1;
+    }
+    for (const o of solidsOf(course, z0r, z1r)) {
+      const i0 = Math.max(0, Math.ceil(Math.min(o.z, o.z2) - o.r - 3 - z0r));
+      const i1 = Math.min(n - 1, Math.floor(Math.max(o.z, o.z2) + o.r + 3 - z0r));
+      for (let i = i0; i <= i1; i++) {
+        const g = gapTo(o, xAt(z0r + i), z0r + i);
+        if (g < 0.4) bad[i] = 1;
+        else if (g < 2.5) (near[i] ??= []).push(o.id);
+      }
+    }
+    const hit = new Set<number>();
+    for (let i = 2; i + span < n - 2; i += 2) {
+      const z0 = z0r + i;
+      // (Forty metres clear before it: a rider is on the roofs by then, or not.)
+      if (busyAt(busy, z0 - 40, z0 + span + 10)) continue;
+      let ok = true;
+      for (let k = 0; k < LAMPS && ok; k++) ok = roof[i + k * LINE_STEP] === 1;
+      hit.clear();
+      for (let j = i; j <= i + span && ok; j++) {
+        if (bad[j]) ok = false;
+        else for (const id of near[j] ?? []) hit.add(id);
+      }
+      if (!ok) continue;
+      let up = 0;
+      for (const d of driftsOf(course)) if (d.z1 <= z0 - 10) up = d.side;
+      const key = (up === row.side ? 1000 : 0) + hit.size * 4 + (hash32(course.seed, SALT ^ 0x2f0, st.index, z0, row.side) & 3);
+      if (key <= bestKey) continue;
+      bestKey = key;
+      const lamps: Lamp[] = [];
+      for (let k = 0; k < LAMPS; k++) lamps.push(groundLamp(course, xAt(z0 + k * LINE_STEP), z0 + k * LINE_STEP));
+      best = { index: 0, stage: st.index, side: row.side, ground: 'roof', lamps, threads: hit.size };
+    }
+  }
+  return best;
+}
+
+// ---------------------------------------------------------------- every mountain
+
+const lineCache = new WeakMap<Course, LampLine[]>();
+
+/** The lamplit lines on a course, once a stage where it has room: from the mountain's own ground (the Old Run's glaze,
+ *  Gullhaven's gully lips, Gablefall's ridges), or on the five, a Daily and a Cup through the tightest gap (threading
+ *  two hard things, else one, else along the bank's edge). Pure in the course, laid once and kept. */
+export function lampLines(course: Course): readonly LampLine[] {
   const hit = lineCache.get(course);
-  if (hit && lamps === MECH_TUNE.riskLamps && step === MECH_TUNE.riskStep) return hit;
+  if (hit) return hit;
   const busy = busyOf(course);
-  const out: RiskLine[] = [];
-  const span = (lamps - 1) * step;
+  const kit = course.kit?.id ?? null;
+  const out: LampLine[] = [];
   for (const st of course.stages) {
-    const len = st.z1 - st.z0;
-    let best: RiskLine | null = null;
-    let bestKey = -1;
-    // (A stage with no gap to thread hangs its line along the bank's edge instead, where a scrape puts it out: the three
-    // newer mountains stand few hard things near their lines outside their set pieces.)
-    for (const edge of [false, true]) {
-    if (best) break;
-    for (let z0 = st.z0 + len * 0.1; z0 + span < st.z1 - len * 0.05; z0 += 10) {
-      // (Seventy metres clear before it: two seconds to line up, out of a set piece or off a kicker.)
-      if (busyAt(busy, z0 - 70, z0 + span + 10)) continue;
-      for (const side of [-1, 1] as const) {
-        const hw = course.halfWidth(z0);
-        for (const off of edge ? [hw - 1.8] : [1.5, 2.5, 3.5, 4.5, 5.5, 6.5, 7.5, 8.5]) {
-          if (off > hw - 1.5 || off < 1.5) continue;
-          const xAt = (z: number): number => course.safeX(z) + side * off;
-          let ok = true;
-          const near = new Set<number>();
-          for (let z = z0 - 10; z <= z0 + span + 4 && ok; z += 1) {
-            const x = xAt(z);
-            if (course.edgeExcess(x, z) > -0.8) ok = false;
-            const ci = Math.floor(z / CHUNK_LEN);
-            for (let k = ci - 1; k <= ci + 1 && ok; k++) {
-              if (k < 0) continue;
-              for (const o of course.chunk(k).obstacles) {
-                if (o.soft || Math.abs(o.z - z) > o.r + 3) continue;
-                const g = Math.sqrt((x - o.x) * (x - o.x) + (z - o.z) * (z - o.z)) - o.r - SLED_R;
-                if (g < 0.5) {
-                  ok = false;
-                  break;
-                }
-                if (g < 2) near.add(o.id);
-              }
-            }
-          }
-          if (!ok || (!edge && near.size < 2) || !smooth(course, xAt, z0 - 30, z0 + span + 2)) continue;
-          const key = near.size * 4 + (hash32(course.seed, SALT ^ 0x515, st.index, Math.round(z0), side, Math.round(off * 2)) & 3);
-          if (key > bestKey) {
-            bestKey = key;
-            const ls = [];
-            for (let k = 0; k < lamps; k++) {
-              const z = z0 + k * step;
-              ls.push({ x: xAt(z), z, hover: 1 });
-            }
-            best = { index: 0, stage: st.index, side, lamps: ls, threads: near.size, edge };
-          }
-        }
-      }
+    let line: LampLine | null;
+    if (kit === 'oldrun') line = glazeLine(course, busy, st);
+    else if (kit === 'gullhaven') line = lipLine(course, busy, st);
+    else if (kit === 'gablefall') line = roofLine(course, busy, st);
+    else {
+      const len = st.z1 - st.z0;
+      const sm = samplesOf(course, Math.floor(st.z0 + len * 0.1) - 10, Math.ceil(st.z1 - len * 0.05) + 4);
+      line = gapLine(course, busy, st, sm, 2) ?? gapLine(course, busy, st, sm, 1) ?? edgeLine(course, busy, st);
     }
-    }
-    if (best) {
-      best.index = out.length;
-      out.push(best);
+    if (line) {
+      line.index = out.length;
+      out.push(line);
     }
   }
-  if (lamps === MECH_TUNE.riskLamps && step === MECH_TUNE.riskStep) lineCache.set(course, out);
+  lineCache.set(course, out);
   return out;
 }
 
-/** A run's mechanic as it stands (Sim.mx): what was laid, what is held, and the count the lab reads. */
+/** A run's rules as they stand (Sim.mx): the lines standing this run, where the rider is on them, and the gifts given. */
 export class MechState {
-  readonly kind: MechKind | null;
   readonly t: MechTune;
-  readonly comboPays: number;
-  readonly rows: readonly MothRow[];
-  readonly lines: readonly RiskLine[];
-  /** The lane taken in each row (-2 none yet). */
-  readonly taken: number[];
-  /** The power held (POWER_*) and the ticks left of each. */
-  power = POWER_NONE;
-  gust = 0;
-  cloak = 0;
-  lure = 0;
-  /** Moths: the next row down the run. Risk: the next line, the next lamp on it (-1 out), the lines lit. */
-  rowAt = 0;
+  /** The lines this run: none before run 6 (the record's bit 29 unset), and none where this run's legend rides (a
+   *  runner or a ribbon on the run; a legend in the sky leaves the snow to the line). */
+  readonly lines: readonly LampLine[];
+  /** The next line down the run, and the next lamp on it (-1: out, until the rider is past its last lamp). */
   lineAt = 0;
   lampAt = 0;
-  /** The falls counted when the line's first lamp was taken (a fall on the way puts it out). */
-  lineFalls = 0;
-  /** Where the rider stands for a roll: the falls seen, the tick of the last, the mountain's cruise, the last pace. */
-  fallsSeen = 0;
-  fallTick = -1;
-  cruise = 0;
-  lastPace = 0;
-  /** The lab's count. */
-  readonly stats = { moths: 0, gusts: 0, cloaks: 0, lures: 0, cloakSaves: 0, lureLights: 0, lureUnits: 0, gustTicks: 0, stands: [0, 0, 0], riskMet: 0, riskLit: 0, riskOut: 0, riskLamps: 0, gifts: 0, giftUnits: 0, combos: 0, comboUnits: 0, paces: [] as number[] };
+  /** The hardest blow of a bump this tick (sim.ts collide), read and cleared by the line's step. */
+  vn = 0;
+  /** Gifts given this run. */
+  gifts = 0;
+  /** The lab's count (scripts/r11): lines met (a first lamp taken), lit, out (by why), lamps taken, units lit. */
+  readonly stats = { met: 0, lit: 0, out: 0, lamps: 0, lineUnits: 0, gifts: 0, giftUnits: 0, outs: { fall: 0, ward: 0, bump: 0, scrape: 0, boost: 0, miss: 0 } as Record<LineOut, number> };
 
-  constructor(course: Course, cfg: MechConfig) {
-    this.kind = cfg.kind ?? null;
-    this.t = cfg.tune ? { ...MECH_TUNE, ...cfg.tune } : MECH_TUNE;
-    this.comboPays = cfg.comboPays ?? 0;
-    this.rows = this.kind === 'moths' ? mothRows(course, this.t.mothRows, this.t.mothLane) : [];
-    this.lines = this.kind === 'risk' ? riskLines(course, this.t.riskLamps, this.t.riskStep) : [];
-    this.taken = this.rows.map(() => -2);
-  }
-}
-
-/** Gifts: the steal's watch (rivals.ts RivalWatch), widened: you pass a ghost within giftDx across the run, both riding
- *  and you clean, and it gives you a light, once a ghost and giftMax a run. Nothing here is state of a run: a watch lives
- *  beside one, as RivalWatch does, and what it decides goes to the sim as a token. */
-export class GiftWatch {
-  private prevDz: number[];
-  private given: boolean[];
-  private count = 0;
-
-  constructor(
-    readonly size: number,
-    private readonly t: MechTune = MECH_TUNE,
-  ) {
-    this.prevDz = new Array(size).fill(NaN);
-    this.given = new Array(size).fill(false);
-  }
-
-  /** The riders who give this tick (indices into `them`). */
-  step(me: { x: number; z: number; riding: boolean; clean: boolean }, them: readonly ({ x: number; z: number; riding: boolean } | null)[]): number[] {
-    const out: number[] = [];
-    for (let i = 0; i < this.size; i++) {
-      const r = them[i];
-      if (!r) {
-        this.prevDz[i] = NaN;
-        continue;
-      }
-      const dz = me.z - r.z;
-      const was = this.prevDz[i];
-      if (!this.given[i] && this.count < this.t.giftMax && was < 0 && dz >= 0 && Math.abs(me.x - r.x) <= this.t.giftDx && me.riding && r.riding && me.clean) {
-        this.given[i] = true;
-        this.count++;
-        out.push(i);
-      }
-      this.prevDz[i] = dz;
-    }
-    return out;
+  constructor(course: Course, cfg: MechConfig, legend: { z0: number; z1: number; kind: string } | null, tune?: Partial<MechTune>) {
+    this.t = tune ? { ...MECH_TUNE, ...tune } : MECH_TUNE;
+    const all = cfg.lines ? lampLines(course) : [];
+    this.lines = legend && legend.kind !== 'sky' ? all.filter((l) => l.lamps[LAMPS - 1].z + 10 < legend.z0 || l.lamps[0].z - 70 > legend.z1) : all;
   }
 }
