@@ -627,3 +627,19 @@ The whole table is in `shots/r11/perf0/late/mem-40.md`. Picked rows:
    165 Hz (5 to 60% more spray where the cap bites today, smaller grains at every speed: 6c). No frame-time gain.
 8. **Low judged by thread time** (P4, the bar's method, not the game). *Gain:* a bar that measures the game, not the
    machine's other load (6a).
+
+### 6d. Ultra (from the code and round 10's sitting; this lane's forced-tier figures in 1e)
+
+- **What Ultra adds over High** (`postfx/tiers.ts`): GTAO with contact shadows (High: a lighter AO), 12 shaft taps (8),
+  depth of field at 22 taps (8), 9 blur taps (5), a screen-space mirror (High bakes it), the reconstruction at 0.85 of
+  the frame (0.7; at DPR 1 both are floored to the CSS size, so no saving on a desk), the lens's fringe at 1 (0.3) and
+  a 44 m shadow reach (34). All of it is GPU work, none of it CPU.
+- **Does the auto tier ever pick it where it cannot hold?** On this laptop, never: the guess is Medium (an Intel GPU),
+  the climb ceiling is the guess (only a GPU named as discrete climbs, `climbCeiling`), and Ultra is only ever the
+  player's pick or `?tier=ultra`. On a discrete GPU by name the controller may climb to Ultra between runs after 12 s
+  of headroom, judged by the main thread's work and the frame interval; a GPU that cannot hold Ultra then rides one
+  run at Ultra before the step down (waiting for the results, `inRun`) and never climbs again. So "never picked where
+  it cannot hold" is true here and true elsewhere for all but one run; the GPU timer query (fix 2) would judge the
+  climb on the GPU's own time and close that run too.
+- **Round 10's sitting** (3c's table): Ultra's slow frames lie in the first 15 s as High's (70 to 210 of them), then
+  hold on seven of eight; the Old Run's Ultra kept judder past 15 s. Ultra's 56 to 60 is High's first-run gap, larger.
