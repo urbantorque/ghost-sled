@@ -46,5 +46,6 @@ playwright-cli -s=$S open --config="$DESK" >/dev/null 2>&1
 playwright-cli -s=$S eval "window.__mxCfg = { base: '$B', out: '$OUT/trace-4x', name: 'trace-4x', kind: 'ride', rideAsap: true, look: 0, fresh: true, warmFirst: true, throttle: 4, seconds: 6, pops: false, trace: true }" >/dev/null 2>&1
 (cd "$ROOT" && timeout 600 playwright-cli -s=$S --raw run-code --filename=scripts/playtest/r11-matrix.js) > "$OUT/trace-4x.json" 2>&1
 playwright-cli -s=$S close >/dev/null 2>&1
-bash "$ROOT/scripts/playtest/browser-slot.sh" give "$LANE" >/dev/null
-echo "$(date +%H:%M:%S) slot given back"
+# (KEEP=1: a caller runs more in this hold of the slot and gives it back itself.)
+[ "${KEEP:-0}" = 1 ] || bash "$ROOT/scripts/playtest/browser-slot.sh" give "$LANE" >/dev/null
+echo "$(date +%H:%M:%S) load done"
