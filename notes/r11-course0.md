@@ -153,6 +153,12 @@ width, hazards, walled, slope, air):
 | Gullhaven | **6 of 7** | 3 of 7 | **cliff path and geo, three times over**, in 1 and 2 |
 | Gablefall | 5 of 7 | 4 of 7 | rooftops all three |
 
+- **What "repeats a shape" means here** (my reading of section 2's bar, for the main lane to keep or change): two
+  stages back to back repeat a shape if their parts as written are the same list, or share a run of three or more
+  kinds in the same order, or are alike on at least 85% of the measures that say anything there (a measure both stages
+  hold at 0 or at 100% is left out: walled on the three new mountains, hazards on the Old Run and Gullhaven, air on the
+  Old Run). Read that way, the Old Run's 2 to 3 is 3 of 4 (its turning, 386 against 230 degrees a km, differs) and
+  Gablefall's are 4 of 6 and 3 of 6: not repeats.
 - **Today, by the lab, two mountains repeat a shape back to back:** Gullhaven's Cape and Geos (6 of 7 measures and the
   same alternation of cliff path and geo) and Frostfang's Serac Gate and Crevasse Fields (the same three parts in the
   same order: a leap into a ravine onto a bridge). Gablefall's three and the Old Run's two tracks are close in

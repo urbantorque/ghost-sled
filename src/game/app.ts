@@ -2242,6 +2242,7 @@ export class App {
     let source: InputSource = this.input;
     let sled = d.sled;
     let demo = false;
+    let demoTokens: ReturnType<typeof decodeLog>['events'] | null = null;
     if (DEV_ON && DEV.has('demo')) {
       // (A Trial's demo replays a rider of its own field: that record rode the Trial's rules.)
       const pool = trial ? this.trialPool : this.poolForMountain(this.mountain);
@@ -2249,6 +2250,7 @@ export class App {
       if (pick) {
         const rec = recordFromString(pick.record);
         const log = decodeLog(rec.inputs);
+        demoTokens = log.events;
         let i = 0;
         // The recorded slipstream bit too: drafting this live field instead made the physics diverge
         // (fox84's 3,584 m run hit a tree at 216 m).
@@ -2292,6 +2294,19 @@ export class App {
     this.run.draftProbe = demo ? null : this.ghosts.draftProbe;
     // (Round 8: the field's showdowns and spirit steals; a demo replays its own log and decides nothing.)
     this.run.rivalProbe = demo ? null : this.ghosts.rivalProbe(this.run.sim.course.finishZ);
+    // (Round 11, the course0 lane, dev only: a demo replays its record's own tokens too, a showdown won or a wisp stolen,
+    // at the ticks the record has them, as replayRecord does. Nearly every pool record carries some, and without them
+    // the demo left its record within seconds: the stills showed a run nobody rode.)
+    if (demoTokens && demoTokens.size) {
+      const toks = demoTokens;
+      const run = this.run;
+      const prev = run.onStep;
+      for (const e of toks.get(0) ?? []) run.queueToken(e);
+      run.onStep = (s) => {
+        prev?.(s);
+        for (const e of toks.get(s.tick) ?? []) run.queueToken(e);
+      };
+    }
     this.loop = new FixedLoop(() => this.run!.tick());
     this.world.beginRun(this.run.cur, chaos.event, sled);
     this.world.resetFeel();
