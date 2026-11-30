@@ -494,3 +494,32 @@ starts, 17 to 20 ms.** With Ride 2 s after the title the two overlap, so the run
 - **So Low's own work at 6x is its thread time times six.** A pass whose thread-to-wall ratio falls under 1/6 by more
   than a few percent was sharing the machine, and its frame figures say so before they say anything about the game.
   The bar's probe should report the ratio beside the frames and drop a pass under 0.15.
+
+## 9. The perf targets I would set for section 2 (and why)
+
+- **"No hitches in any mode": keep it, and say where the run starts.** "No frame over 100 ms from the click on Ride to
+  the line, the click's own frame included, and at most 3 over 50 ms in three minutes", in every mode, at the tier the
+  game picks and at each forced tier, desk and phone. Today every mode fails it by one frame (the run's first, 100 to
+  250 ms) and by nothing else that is the game's; fix 1 meets it. Add: **"a Long Night's every leg, and Run Again, as
+  the first run"** (they pay the same frame).
+- **"The frame rate holds": judge the first 10 s on their own.** "High, Medium and the phone hold 60 fps on all eight
+  on a first run ridden at once: at least 58 fps in the run's first 10 s and 59.5 after." The old wording (no gap to a
+  run ridden after a wait) is right in kind, but the whole of today's gap lies in the first 10 s (55.5 against 60.0 on
+  High) and a 45 s figure dilutes it 4.5 times.
+- **Add a GPU budget, measured on the GPU.** "The GPU's median frame at most 14 ms (85% of 60 Hz) on the picked tier on
+  this laptop, in every mode." Today Medium and High both sit at 15 to 17 ms here, which is why any first draw or
+  readback costs a vsync. The probe's timer query is the measure, and the scaler (fix 2) is what holds it.
+- **Ultra: the default stands** ("holds 60 here, or the auto tier never picks it here"); today the auto tier cannot
+  pick it on this laptop at all (an Arc 130V is integrated by name; only a discrete GPU by name climbs, between runs).
+  The figure Ultra needs is in 6d.
+- **Low at 6x: judge it on its own work.** "A 30 fps median and a p95 of 50 ms or less on all eight, in a pass whose
+  page thread ran at least 0.15 of wall time (the throttle's 1/6, less 10%); a pass under that is the machine's and is
+  run again." Keep 45 ms as the stretch. Round 10's 45 ms on all eight met once and missed once on the same build.
+- **The first load:** keep **Ride within 2 s at 4x** and **a cold first visit within 8 s** (section 5's figures say what
+  each needs).
+- **Steady over time:** keep forty runs level (section 7a), and make "no allocation a pool could hold" a figure: **a
+  run's frame allocates under 4 MB a second** at Medium (23.5 today: 7b).
+- **The same at 144 and 165 Hz:** add **"the spray's particles a second and each spray's amount the same at 60, 144 and
+  165 Hz"** (a test can hold it: 6c).
+- **A switch:** add **"no second veil: the title after a switch keeps its tier until the player rides"** (the Old Run,
+  1b).
