@@ -134,6 +134,9 @@ const LAMP_VERT_HEAD = /* glsl */ `
     // (A lamp the rider has passed goes as it nears the lens, as a spirit light does, ART.md 13: one taken beside the
     // rider, about 6 m out, is whole; at 2 m it is gone.)
     s *= smoothstep(2.0, 5.0, dist);
+    // (A lamp taken goes sooner: its flare and motes say it was taken, and hung over the rider's head, one kept whole
+    // read as "a yellow lamp on the rider's head", a glitch, to the fourth critic.)
+    if (state > 1.5 && state < 2.5 && flare <= 0.0) s *= smoothstep(4.0, 9.0, dist);
     vDist = dist;
     return s;
   }
@@ -331,6 +334,16 @@ export class LamplitLine {
   /** The beats of the frame: a line lit flares and streams its light to the rider; a dark one snuffs. */
   beats(list: readonly Beat[], s: Snap): void {
     for (const b of list) {
+      // Round 11: a ghost's gift. Beside the world's thread of the ghost's own light (world.ts stealFx), an arc of
+      // marigold from the ghost's side into the rider: the light is the lantern's once it is yours. (A fourth critic
+      // missed the gift in its mint motes alone.)
+      if (b.type === 'steal' && b.gift && this.particles) {
+        this.car.set(s.vx, s.vy, -s.vz).multiplyScalar(1 / 60);
+        const dx = Math.max(-3, Math.min(3, b.ghost.dx || 1.2));
+        this.particles.line(this.at.set(s.x + dx, s.y + 1.4, -(s.z - 1)), this.to.set(s.x, s.y + 0.9, -s.z), MARIGOLD, this.low ? 8 : 18, this.car, 1.6);
+        this.particles.sparkle(this.to, MARIGOLD, this.low ? 6 : 14, 1.8, 0.5, 0.2, this.car, 0.5);
+        continue;
+      }
       if (b.type !== 'lamplit') continue;
       if (b.phase === 'lit') {
         this.litLine = b.line;
