@@ -295,14 +295,14 @@ render or audio side; none touches the sim, the courses or a saved best.
 
 | Rank | Item | What it fixes (the evidence) | Low cost | Size |
 | --- | --- | --- | --- | --- |
-| 1 | **S10. Frame it**: the camera looks toward the verb's own focus, the `side` lens takes the place's side, and hung props sit in the lens's band | Most misreads are "nothing of it in the frame": gates and bells overhead at the peak, machines at the edge, the guide light lost (9 of 24 read wrong, 7 do not read) | CPU only, 0 draws | S |
-| 2 | **S1. A sound of its own** for every verb: the silent ten voiced, a sting a verb at the win and the loss, the machines heard | One win, one loss, one miss for all 21; ten pieces silent while they play | none (audio) | M |
-| 3 | **S2. A win and a loss in the world**, the set piece's own objects changing | "No set piece shows its own objects changing between winning and losing" | particles, pooled props: 0 to 1 draw | M |
+| 1 | **S1. A sound of its own** for every verb: the silent ten voiced, a sting a verb at the win and the loss, the machines heard | One win, one loss, one miss for all 21; ten pieces silent while they play | none (audio) | M |
+| 2 | **S2. A win and a loss in the world**, the set piece's own objects changing | "No set piece shows its own objects changing between winning and losing" (the sort); the sketches' won and lost frames show none either | particles, pooled props: 0 to 1 draw | M |
+| 3 | **S11. The alike clusters made apart**, the beam first: the clifftop three (S5), the Old Run's three, Gablefall's roofs, Ash Market and the Ice Cavern (S3), Old Town and Petal Steps (S4) | The critic's most alike pairs; 0 of 3 same-verb pairs told apart; the beam by day the one sketch picked cleanly | per cluster, 0 to 1 draw (beam 0, pace 0, measured) | M |
 | 4 | **C1. Mark the stage line**: each stage opens on its own signature place, in sight from its threshold | The places change mid-stage, not at the gate; same stage or not 80% (bar 90%) | merged statics: 0 to 1 draw | M |
-| 5 | **S7. A tell before the card** for the 16 that show none | 16 of 24 approach frames "give no sign of what is coming" | merged statics, glows: 0 draws | S |
-| 6 | **C2. The three new mountains' stages by dressing and light** | The Old Run, Gablefall and Gullhaven "read as one long stretch"; the lab's Gullhaven 1 to 2 repeat | statics within each kit's merged mesh: 0 draws | M |
-| 7 | **S11. The alike clusters made apart**: the clifftop three (S5), the Old Run's three, Gablefall's roofs, Ash Market and the Ice Cavern (S3), Old Town and Petal Steps (S4) | The critic's most alike pairs; 0 of 3 same-verb pairs told apart | per cluster, 0 to 1 draw | M |
-| 8 | **C3. The five's finish, five places** | "One stadium with a different colour grade" | one span piece in view: +1 draw on Low at the line | S |
+| 5 | **C2. The three new mountains' stages by dressing and light** | The Old Run, Gablefall and Gullhaven "read as one long stretch"; the lab's Gullhaven 1 to 2 repeat | statics within each kit's merged mesh: 0 draws | M |
+| 6 | **S7. A tell before the card** for the 16 that show none | 16 of 24 approach frames "give no sign of what is coming" | merged statics, glows: 0 draws | S |
+| 7 | **C3. The five's finish, five places** | "One stadium with a different colour grade" | one span piece in view: +1 draw on Low at the line | S |
+| 8 | **S10. Frame it**: props in the lens's band and the `side` lens on the place's side; a lens look only with caps of its own | Sketched as the legend look: 15 of 16 pairs "same"; the props are in frame 0.67 s before the peak already | CPU only, 0 draws | S |
 | 9 | **S8. The light beats that do nothing** | `aurora` unused, `dawn` unseen on Low | 0 to a glow | S |
 | 10 | **S9. A glyph a verb on the card** | The card is the same for all 24 | DOM only | S (teach0's card) |
 
@@ -310,7 +310,8 @@ The details, item by item:
 
 ### The set pieces
 
-- **S10. Frame it.** The single largest cause of the misreads. At the beats a player looks at, the set piece's own
+- **S10. Frame it** (rank 8 after the sketches; section 7). First ranked the largest cause of the misreads; the
+  sketch showed the props are in frame a moment before the peak, so most of that cause was the sort's own beat. At the beats a player looks at, the set piece's own
   objects are mostly out of the frame: a gate or a bell is overhead when it is threaded or rung (the low lens looks
   under it), the machine is a sliver at the edge, the guide light is lost in the cloud, and at the card's moment the
   place is still past the brow.
@@ -501,7 +502,46 @@ call them repeats); theirs is a dressing job.
 
 ## 7. The sketches, blind
 
-(The best three, before and after, judged blind.)
+Debug-only changes in this worktree, switched on with `?debug&c11=<name>` and off otherwise (section 8), shot at the
+same ticks of the same pool runs with and without the switch, paired with `blind-pairs.mjs` (seed 11, the new side
+seeded, the key in `keys/sketches.json` outside the folder shown) and judged by a fresh critic told each pair's set
+piece and task and asked which version "reads more as its own", or "same".
+
+What was sketched, and why: the top of the plan as it first stood. S10 (frame it) as the cheapest form, the legend
+look pointed at the set piece's focus (`look`); and three of S11's clusters, each of which also gives its piece a
+tell and a peak of its own: the beam seen by day (`beam`, the Lighthouse), the split's ghost (`pace`, the Labyrinth),
+Ash Market's fire baskets (`brazier`). Sound (S1, rank 2) cannot be shown in a frame; S2 (a win in the world) is
+partly in `beam` (the lantern flashes) and `pace` (the light ahead or behind).
+
+**Result: the new frame picked in 3 of 24 pairs, the old in 1, "same" in 20** (`sort/answers-sketches.json`).
+
+| Sketch | Pairs | New picked | Old picked | Same | The critic, in short |
+| --- | --- | --- | --- | --- | --- |
+| `beam`, the Lighthouse | 3 (tell, peak, lost) | 1 (the peak) | 0 | 2 | "turns a lighthouse in the scenery into 'ride in this light'"; a cooler or whiter beam would part it from the sun's gold rays |
+| `pace`, the Labyrinth | 1 (peak) | 1, narrowly | 0 | 0 | sets it apart from the Bend Bells, but "a heavy colour cast ... reads like a filter or a fault", and mint may be taken for a ghost effect |
+| `brazier`, Ash Market | 4 | 0 | 1 (the peak) | 3 | in the sketch the gate's lanterns are "missing": the dark baskets do not read at all |
+| `look`, eight set pieces | 16 (0.67 s before the peak, and the peak) | 1 (by chance: a ghost moved off the guide light) | 0 | 15 | "camera framing shifts of a few dozen pixels ... none changes how the set piece reads" |
+
+What it teaches, worst first:
+- **The cheap lens move does nothing.** At the legend look's caps (0.14 rad, 0.16 NDC) the frames shift a few
+  dozen pixels. And at 0.67 s before the peak the gates, bells, skip and gondola are already in the frame without it:
+  the props are mostly out of the sort's frames because the peak was shot at the moment of passing under them, not
+  because the game's lens hides them. So S10's gain was overstated, and the verb sort's 62.5% is partly a property of
+  the beats chosen. **The plan moves S10 down (section 5) and C3's re-sort should add the pre-peak beat;** a second
+  sort with it is in section 4b.
+- **The brazier sketch hurt:** dark iron baskets with an ember read as nothing against a lit street. Ash Market's own
+  read must be a light, not an object: lit baskets the size of the paper lanterns, flaming, or keep the lanterns and
+  give the street its own win (S2).
+- **The pace light reads apart but costs the picture:** a local light washes the near ice cyan. Keep the idea (the
+  split's own ghost, a thing to beat), draw it as a small bright mote with a short trail at the crest's height, no
+  wash, and say ahead or behind with its distance, not with colour on the snow.
+- **The beam is the one clean win:** a cone from the lamp onto a pool ahead turns scenery into a task. Build it, in a
+  cooler white than the sun's rays.
+
+**Low counts** (`C0_TIER=low`, the same ticks, `renderer.info` over the last frame's passes; this laptop is shared, so
+frame times are not given): `look` +0 draws; `pace` +0 draws (+2 to +600 triangles of particles); `beam` +0 draws
+(+20 to +80 triangles); `brazier` +1 draw at the tell and the peak (the bell pool, unused on Ember until then, now
+non-empty) and +28 to +466 triangles. Raw logs in `sketch/low-before/` and `sketch/low-after/`.
 
 ## 8. What this lane changed, and what the main lane must decide
 
@@ -530,10 +570,10 @@ call them repeats); theirs is a dressing job.
 
 ### What the main lane must decide (with my recommendation)
 
-1. **The marquee and course plan for milestone 4 (C1 to C3):** take section 5's ranking as the order of work: frame
-   it (S10), a sound of its own (S1), a win and a loss in the world (S2), mark the stage line (C1), a tell before the
-   card (S7), the new mountains' stages (C2), the alike clusters (S11), the five's finishes (C3). **Recommend yes, in
-   that order;** S8 and S9 if time allows, S9 with teach0's card.
+1. **The marquee and course plan for milestone 4 (C1 to C3):** take section 5's ranking as the order of work: a sound
+   of its own (S1), a win and a loss in the world (S2), the alike clusters with the beam first (S11), mark the stage
+   line (C1), the new mountains' stages (C2), a tell before the card (S7), the five's finishes (C3), then frame it
+   (S10). **Recommend yes, in that order;** S8 and S9 if time allows, S9 with teach0's card.
 2. **The course shapes (section 8 item 6):** **keep the five's shapes** (the default). On the three new mountains,
    change nothing yet: render first, and open Gullhaven's stage 2 shape only if C3's re-sort still cannot tell the
    Cape from the Geos. No Daily deal change (C5) unless N1 opens the sim for another reason.

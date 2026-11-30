@@ -93,6 +93,27 @@ shuffle(PIECES).forEach((p, i) => {
 });
 writeFileSync(`${out}keys/verbs.json`, JSON.stringify(vk, null, 1));
 
+// (The second verbs set, once the pre-peak frames are in: each set piece as a 3x2, tell, 0.67 s before the peak, the
+// peak / won, lost and a dark tile, shuffled under names of their own, Y01 to Y24, for a second fresh critic.)
+if (PIECES.every((p) => existsSync(F(`sp-${p[1]}-2pre`)))) {
+  mkdirSync(out + 'sort/verbs2', { recursive: true });
+  const vk2 = {};
+  // (Its own stream, so the sets after it shuffle exactly as they did before it was added.)
+  let s2 = 0x2f11;
+  const r2 = () => ((s2 = (s2 * 1664525 + 1013904223) >>> 0) / 4294967296);
+  const order = [...PIECES];
+  for (let i = order.length - 1; i > 0; i--) {
+    const j = Math.floor(r2() * (i + 1));
+    [order[i], order[j]] = [order[j], order[i]];
+  }
+  order.forEach((p, i) => {
+    const name = `Y${String(i + 1).padStart(2, '0')}`;
+    vk2[name] = { mountain: p[0], key: p[1], name: p[2], verb: p[3] };
+    sheet(`${out}sort/verbs2/${name}.png`, 3, 640, 360, ['1tell', '2pre', '2peak', '3won', '4lost', 'none'].map((s) => F(`sp-${p[1]}-${s}`)));
+  });
+  writeFileSync(`${out}keys/verbs2.json`, JSON.stringify(vk2, null, 1));
+}
+
 // The stages' blind set.
 const sk = {};
 const all = Object.entries(STAGES).flatMap(([id, names]) => names.map((nm, i) => ({ id, stage: i + 1, name: nm })));
