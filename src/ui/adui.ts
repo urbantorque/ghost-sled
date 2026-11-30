@@ -61,7 +61,8 @@ export function adWait(busy: boolean): void {
     pillTimer = window.setTimeout(() => {
       // (A pressed offer already says "Loading…" where the player looked: the pill would only cover the results' row.
       // It speaks for the midgame, whose results have gone.)
-      if (Array.from(document.querySelectorAll<HTMLElement>('[aria-busy="true"]')).some((e) => e.checkVisibility())) return;
+      // (checkVisibility is Safari 17.4's, Chrome 105's: before them a pressed offer counts as shown, as hint.ts reads it.)
+      if (Array.from(document.querySelectorAll<HTMLElement>('[aria-busy="true"]')).some((e) => e.checkVisibility?.() ?? true)) return;
       const t = layer?.querySelector('.gs-adwait-t');
       if (t) t.textContent = tr('platform.wait');
       layer?.classList.add('is-talking');
@@ -78,7 +79,7 @@ export function adWait(busy: boolean): void {
     refocus = null;
     // (Only to a control still on screen: after a midgame the results have gone and the run has begun.)
     const idle = document.activeElement === null || document.activeElement === document.body;
-    if (back?.isConnected && idle && back.checkVisibility() && !back.closest('[inert]')) back.focus({ preventScroll: true });
+    if (back?.isConnected && idle && (back.checkVisibility?.() ?? back.getClientRects().length > 0) && !back.closest('[inert]')) back.focus({ preventScroll: true });
   }
 }
 
