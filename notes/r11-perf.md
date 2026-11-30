@@ -101,3 +101,27 @@ before the tier's budget):
   median is over about 15 ms for 2 s, keep the step when it falls by 8%, and never lock for the tier on one failed
   try. Where the extension is missing (Safari, some phones), keep today's rule but do not judge it until the run has
   settled (not in the title's first seconds, when the bot pools run; section 3a).
+
+## 3c. Where in a run High's slow frames fall (round 10's quiet sitting, re-read)
+
+Frames over 21 ms in each 5 s of the 45 s run, a fresh browser per probe, Ride 2 s after the title
+(`shots/r10/main/sit/r10/sixty-*.json`):
+
+| tier | Pinecrest | Frostfang | Ember | Sakura | Lanternfall | Old Run | Gullhaven | Gablefall |
+|---|---|---|---|---|---|---|---|---|
+| High | 31,28,84,1,0,6,12,0,0 | 30,63,34,0... | 15,14,62,0,5,0... | 21,40,41,0,0,0,0,3,4 | 25,6,82,2,0... | 91,9,0,0,14,28,28,25,1 | 17,54,29,0... | 14,5,0,0,0,0,0,1,0 |
+| Ultra | 42,8,27,0,0,2,0,0,1 | 68,88,51,0... | 20,49,27,0... | 34,68,23,0,0,3,0,32,13 | 28,24,75,0,0,2,0,0,2 | 100,51,40,20,0... | 45,2,0... | 23,11,0... |
+| Medium | 4,7,11,0... | 5,12,5,0... | 2,0... | 5,0... | 4,0... | 27,0... | 3,7,1,0... | 5,0... |
+| phone (Medium, DPR 1.5) | 3,0... | 3,0... | 2,0... | 3,0... | 3,0... | 5,0... | 4,0... | 3,0... |
+
+- **High's gap is the run's first 15 seconds.** After 15 s High and Ultra hold their frames on seven of eight (the Old
+  Run is the exception, on its glaze). In the first 15 s, 50 to 180 frames miss a vsync on High and 70 to 210 on
+  Ultra. Medium shows the same window faintly (5 to 27 frames). The phone config shows none.
+- **That window is the Daily's pool** (section 3a): 8.4 s of one core, started as the title is entered, so with Ride
+  2 s later it runs into the run's first 6 to 10 s (longer in a browser beside the page's own work), and **the
+  music pack's decode** at the run's start (2 to 6 MB of stems decoded off the main thread). A 20 s look lets the
+  pool finish first; the decode still comes with the run, which is why a 20 s look still shows a few in the first 5 s.
+- **The mechanism, to be proved (3d):** on this laptop the CPU and the Arc 130V share one package's power. A core
+  held busy by a worker lowers what the GPU can draw, and High's GPU time (14 to 16 ms a frame at 1280x720) has no
+  room for that. The probe's `burn` scenario holds a paused run's picture steady and adds 0 to 3 spinning workers in
+  turn: if the GPU's own time per frame rises with them, that is the gap's cause.

@@ -241,5 +241,5 @@ if (T && opt.secs) {
 }
 const text = out.join('\n');
 if (opt.md) writeFileSync(opt.md, text);
-if (opt.json) console.log(JSON.stringify({ file: basename(file), meta: R.meta, sums: R.sums, rows: rows.map((r) => ({ i: r.i, dt: r.dt, win: r.win, ph: r.ph, z: r.z, cause: r.cause, parts: r.parts, gpu: r.gpu, loaf: r.loaf, top: r.top })) }));
+if (opt.json) console.log(JSON.stringify({ file: basename(file), clock: R.marks.clock, meta: R.meta, sums: R.sums, rows: rows.map((r) => ({ i: r.i, dt: r.dt, win: r.win, ph: r.ph, z: r.z, cause: r.cause, parts: r.parts, gpu: r.gpu, loaf: r.loaf, top: r.top })) }));
 else console.log(text);

@@ -3,7 +3,7 @@
 // fps, p95, frames over 33, 50 and 100 ms, the longest and its cause, the GPU's median; then every frame over 50 ms
 // grouped by cause, with the time each cause lost (ms past 16.7) and where it fell.
 //   node scripts/playtest/r11-causes.mjs <folder> [folder ...] [--over=50] [--from=run]
-import { readdirSync, existsSync } from 'node:fs';
+import { readdirSync, existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
@@ -13,6 +13,11 @@ const dirs = args.filter((a) => !a.startsWith('--'));
 const opt = Object.fromEntries(args.filter((a) => a.startsWith('--')).map((a) => a.slice(2).split('=')));
 const here = dirname(fileURLToPath(import.meta.url));
 const all = [];
+// (The machine's load over each probe, from loadlog.ps1's log, by wall clock.)
+const LOG = 'C:/Users/roger/OneDrive/Desktop/Ghost Sled/shots/r11/perf0/load.log';
+const loads = existsSync(LOG) ? readFileSync(LOG, 'utf8').split('\n').map((l) => l.match(/^(\d\d):(\d\d):(\d\d) cpu (\d+)/)).filter(Boolean).map((m) => ({ s: +m[1] * 3600 + +m[2] * 60 + +m[3], cpu: +m[4] })) : [];
+const secOf = (h) => { const [a, b, c] = h.split(':').map(Number); return a * 3600 + b * 60 + c; };
+const loadOf = (clock) => { if (!clock) return ''; const a = secOf(clock[0]), b = secOf(clock[1]); const l = loads.filter((x) => x.s >= a && x.s <= b); return l.length ? Math.round(l.reduce((x, y) => x + y.cpu, 0) / l.length) + '%' : ''; };
 for (const d of dirs) {
   if (!existsSync(d)) continue;
   for (const f of readdirSync(d).filter((x) => x.endsWith('.json')).sort()) {
@@ -24,14 +29,14 @@ for (const d of dirs) {
     }
   }
 }
-console.log('| scenario | window | tier | frames | fps | p95 | over 33 | over 50 | over 100 | longest | its cause | GPU p50 / p95 |');
-console.log('|---|---|---|---|---|---|---|---|---|---|---|---|');
+console.log('| scenario | window | tier | frames | fps | p95 | over 33 | over 50 | over 100 | longest | its cause | GPU p50 / p95 | machine CPU |');
+console.log('|---|---|---|---|---|---|---|---|---|---|---|---|---|');
 const lost = new Map();
 for (const r of all) {
   for (const [w, s] of Object.entries(r.sums || {})) {
     const inW = r.rows.filter((x) => x.win === w);
     const worst = inW.sort((a, b) => b.dt - a.dt)[0];
-    console.log(`| ${r.file.replace('.json', '')} | ${w} | ${r.meta.tier}${r.meta.dpr !== 1 ? ' @' + r.meta.dpr : ''} | ${s.frames} | ${s.fps} | ${s.p95} | ${s.over33} | ${s.over50} | ${s.over100} | ${s.max} | ${worst ? worst.cause : ''} | ${s.gpu50} / ${s.gpu95} |`);
+    console.log(`| ${r.file.replace('.json', '')} | ${w} | ${r.meta.tier}${r.meta.dpr !== 1 ? ' @' + r.meta.dpr : ''} | ${s.frames} | ${s.fps} | ${s.p95} | ${s.over33} | ${s.over50} | ${s.over100} | ${s.max} | ${worst ? worst.cause : ''} | ${s.gpu50} / ${s.gpu95} | ${loadOf(r.clock)} |`);
   }
   for (const x of r.rows) {
     if (!x.win) continue;
