@@ -718,9 +718,9 @@ the ghost rider's geometry 242 and 125 of it), the title's first frames (`world.
 stack's first draws 474 with the programs' first uses, `getActiveUniform` and `getUniformLocation` 71; the title's
 ground primed 166; the reel's field and its ghost bodies, `setAttractField` 111), the run's pieces mounted (121) and
 `refreshTitle` (124), then the click: `startRun` (`beginRun` 111). And Ride waits for chunks: in the untraced rounds the
-director, the run's UI, the verbs' and legends' worlds and the sound engine (`core`) were requested at 2.15 to 2.51 s,
-a second after the click, because the idle queue that asks for them does not run while the 4x page is busy (`later.ts`
-waits for idle, up to 1.5 s each).
+director, the run's UI, the verbs' and legends' worlds and the sound engine (`core`) were fetched from 2.15 to 2.51
+s, a second after the click was sent: at 4x the title's first frames are long tasks, and both the click's handler (which
+asks for them) and the idle queue (`later.ts`) wait behind them.
 
 **What would cut it to 2 s at 4x** (P1): ask for everything Ride waits on at the first frame, not on idle (the
 director, the run's UI, the run's worlds and the sound engine: they are already fetched by then; their evaluation is
