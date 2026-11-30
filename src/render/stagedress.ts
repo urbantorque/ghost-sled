@@ -3,7 +3,7 @@ import type { Course, Stage } from '../sim/course';
 import { FRONT, rowAt } from '../sim/gablefall';
 import type { BiomeId } from '../sim/mountains';
 import { CREST_TOP, CREST_U, FLOOR, WALL, trackAt } from '../sim/oldrun';
-import { merge, part, shade } from './flora';
+import { merge, part } from './flora';
 import { groundOf } from './ground';
 import { box, seg } from './landmarkKit';
 import { makeToonMaterial } from './materials';
@@ -17,10 +17,14 @@ import { placePost } from './speedposts';
 // lantern, a nobori, a streamer), each stage of a mountain a different form and colour, so the line is where the place
 // changes, and the stage's opening is marked by a pair of its tallest at the threshold, in sight from the gate.
 //
-// Never the locked roles' colours (ART.md 1): no vermillion, marigold, mint, rose or gold-white. Nothing on the snow a
-// sled rides: each stands where a speed post may (speedposts.ts placePost: short of anything solid at the edge, never
-// where the ground falls away), further out. One merged mesh a stage, drawn only while the rider is in reach of it: one
-// draw, two at a line. Built once a course, at setCourse (pure geometry: a few hundred boxes a stage).
+// Never the locked roles' colours (ART.md 1): no vermillion, marigold, mint, rose or gold-white; poles pale, never a
+// hazard's dark silhouette. Nothing on the snow a sled rides: on the five each stands where a speed post may
+// (speedposts.ts placePost: short of anything solid at the edge, never where the ground falls away); on the Old Run on
+// its crests, past the lip; on Gullhaven on the moor's side (seaward is the cliff); on Gablefall a flag out from a house
+// front over the street, clear of a rider's head. One merged mesh a stage, drawn only while the rider is in reach of
+// it: one draw, two at a line. Built once a course, at setCourse (pure geometry: a few hundred parts a stage).
+// (First built small, 4.2 m past the edge and 46 m apart: a speck at the frame's side in a 34 m corridor. Now near the
+// edge, one every 12 m along the run, 11 m tall.)
 
 /** A stage's dressing: the form its posts take, the pole's colour and the two of its cloth or stone. */
 interface Dress {
@@ -65,14 +69,14 @@ const DRESS: Record<BiomeId, readonly [Dress, Dress, Dress]> = {
   // The Old Run, on the crests: the hotel's green and cream, the Labyrinth's banded slate marker poles, the Horseshoe's
   // iron lamps for the evening.
   oldrun: [
-    { kind: 'banner', pole: '#D8CCB8', a: '#2F5446', b: '#EEE4D0' },
+    { kind: 'banner', pole: '#D8CCB8', a: '#E6DCC6', b: '#2F5446' },
     { kind: 'pennant', pole: '#D8CCB8', a: '#3A4A6E', b: '#EEE4D0' },
     { kind: 'lamp', pole: '#8A8494', a: '#FFE2BC', b: '#8A8494' },
   ],
   // Gullhaven, on the moor's side: the Cape's daymarks, the Geos' storm streamers standing in the wind, the harbour's
   // lamps.
   gullhaven: [
-    { kind: 'pennant', pole: '#ECE6DA', a: '#2E3448', b: '#ECE6DA' },
+    { kind: 'pennant', pole: '#ECE6DA', a: '#ECE6DA', b: '#2E3448' },
     { kind: 'streamer', pole: '#C8C4BC', a: '#3E6CA8', b: '#ECE6DA' },
     { kind: 'lamp', pole: '#8A8494', a: '#FFE2BC', b: '#8A8494' },
   ],
@@ -175,10 +179,10 @@ function post(d: Dress, x: number, y: number, z: number, side: number, tall: num
     }
     case 'wallflag': {
       // A flag pole out from a house front over the street, tilted up, its flag hanging from its end facing up the run.
-      const ex = x - side * 1.7;
-      const ey = y + 0.9;
-      out.push(seg([x, y, Z], [ex, ey, Z], 0.05, pole, 4));
-      out.push(box(1.05, 1.7, 0.05, a, [ex + side * 0.55, ey - 0.95, Z]), box(1.07, 0.3, 0.07, b, [ex + side * 0.55, ey - 0.35, Z]));
+      const ex = x - side * 2.4;
+      const ey = y + 1.3;
+      out.push(seg([x, y, Z], [ex, ey, Z], 0.06, pole, 4));
+      out.push(box(1.6, 2.3, 0.05, a, [ex + side * 0.85, ey - 1.25, Z]), box(1.62, 0.4, 0.07, b, [ex + side * 0.85, ey - 0.45, Z]));
       break;
     }
     case 'streamer': {
@@ -266,4 +270,3 @@ export function dressColours(): { poles: string[]; cloth: string[] } {
   return { poles, cloth };
 }
 
-void shade;

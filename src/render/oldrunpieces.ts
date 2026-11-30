@@ -365,6 +365,18 @@ export class OldRunPieces {
         if (time - this.hareAt > (low ? 0.06 : 0.03)) {
           this.hareAt = time;
           this.particles?.sparkle(tv.set(hx, hy, -hz), HARE, low ? 3 : 6, 0.35, 0.5, 0.36, null, 0.05);
+          // (The split's line itself: a row of mint light from wall to wall at its pace, a time to beat seen ahead of the
+          // sled or over the shoulder, and a post of light on each crest. A lone mote read as one more ghost.)
+          const n = low ? 6 : 12;
+          for (let k = 0; k <= n; k++) {
+            const u = (k / n) * 2 - 1;
+            const x = t.cx + u * (FLOOR + WALL * 0.9) * Math.sqrt(1 + t.p * t.p);
+            this.particles?.sparkle(tv.set(x, crestGround(c, x, hz) + 0.5, -hz), HARE, 1, 0.05, 0.18, 0.55, null, 0);
+          }
+          for (const side of [-1, 1]) {
+            const a = crestAt(c, side, hz);
+            for (let j = 0; j < 4; j++) this.particles?.sparkle(tv.set(a.x, a.y + 0.6 + j * 0.9, -hz), HARE, 1, 0.05, 0.18, 0.6, null, 0);
+          }
         }
         pushLocalLight(hx, hy, -hz, HARE_LIN.r, HARE_LIN.g, HARE_LIN.b, 3.5, 0.7);
       }

@@ -66,8 +66,13 @@ already did.
     missed, and goes out in smoke when the set piece is lost.
   - Temple Town's bells are bronze, larger and alone on their ropes (the small chime bells either side, which read as
     lanterns on the wire, are gone), only the mouth's rim lit.
-  - The climax strings hang each mountain's own thing: Frostfang ice lamps, Ember braziers, Sakura and Lanternfall paper
-    lanterns, Pinecrest and the three new mountains bunting in their own colours with a small lamp at each knot.
+  - The climax strings hang each mountain's own thing: Frostfang ice lamps, Ember braziers, Lanternfall paper lanterns,
+    Pinecrest, Sakura and the three new mountains bunting in their own colours with a small lamp at each knot. (Sakura
+    first kept its paper lanterns; its frames showed them strung over Temple Town's bells at the peak, the gates' prop
+    again, so it hangs bunting in the blossom's pink, white and wine.)
+  - The tells: the First Drop's lip stands two poles carrying rings of light; Mirror Lake's ice edge stands three lamps
+    a side in the scribe's ice blue; the Caldera's far line two masts with columns of fire on them (the low braziers
+    there never showed in a frame); the Sea Stacks' next gap throws its spray up.
 - **Wins and losses in the world:**
   - The First Drop: won, the three rings close into one that flies off down the valley.
   - Old Town: won, the street cheers with paper in the town's colours from both sides; lost, the snow slides off.
@@ -116,6 +121,11 @@ already did.
   - Never a locked role's colour, poles pale (never a dark hazard's silhouette): `tests/stagedress.test.ts`.
   - Cost: one merged mesh a stage, built at `setCourse`, drawn only while the rider is within 320 m of it: one draw,
     two at a line, on every tier.
+  - First pass (`v2`): at 4.2 m past the edge, 46 m apart a bank and 6.6 m tall, the dressing was in no stage frame I
+    looked at (Pinecrest's corridor is 34 m wide: a post was a speck at the frame's side). Now 1.4 m past the edge, 24 m
+    apart a bank (alternating, so one every 12 m), 11 m tall (15 m at a threshold), banners 2.8 m wide: in `v3`
+    Ember's three stages read as mine lamps, ash cairns and banners frame by frame, Sakura's as stone lanterns, wine
+    nobori and pink streamers.
 - **The five's finishes as five places** (`src/render/places.ts` `finishCrown`, over the board, which already clears the
   air at the line): Pinecrest a town hall's gable with its clock, belfry and spire; Frostfang an arch of ice blocks from
   tower to tower with a lamp at its keystone; Ember a basalt lintel on columns with the melt in its joints; Sakura the
