@@ -59,7 +59,8 @@ async (page) => {
     const now = () => {
       const g = window.__gs;
       const r = g.run;
-      if (!r || g.phase !== 'run') return null;
+      // (A finished run coasts on through the square: the First Flame is won on the line, so its win is shot there.)
+      if (!r || (g.phase !== 'run' && g.phase !== 'finished')) return null;
       return { tick: r.sim.tick, z: r.sim.s.z, v: Math.max(5, r.sim.s.speed) };
     };
     // Steps until a pending shot is reached (returns its index) or n frames have gone (returns -1); -2 if the run ended.
