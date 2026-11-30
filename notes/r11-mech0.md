@@ -141,8 +141,14 @@ Two strengths: 0.5 and 1 unit a hundred points.
 - `tests/five.test.ts` green with the flag off (19 of 19; run after each sim edit). The full suite caught one thing:
   `tests/purity.test.ts` forbids `Math.hypot` in the sim (not the same to the bit on every engine); the placements now
   use `Math.sqrt`, and every mountain's moths and lines came out exactly as before.
+- The full suite at the lane's last commit: 133 files, 2,356 tests, all green (`--maxWorkers=3`, the heavy slot); `tsc`
+  clean.
 - Nothing outside `src/sim/` changes: no game, render, audio or UI file. A release built from this branch differs from
-  `round-11` only by `mech.ts` and the dead branches in `sim.ts` (a few kilobytes in the sim's chunk; nothing runs).
+  `round-11` only by `mech.ts` and the dead branches in `sim.ts` (a few kilobytes in the sim's chunk; nothing runs). No
+  release was built in the lane: the claim rests on the diff (`git diff 9936d40 -- src` touches `sim.ts` and adds
+  `mech.ts`, nothing else) and on no game file passing `mech`.
+- Also new, outside the game: `prototypes/r11/mech/` (the storyboards and four round 10 frames as their backdrops) and
+  `notes/r11-mech0.md`.
 - The lab: `scripts/r11/` (`mechlib.ts` the harness, `mech-lab.ts` the sweep, `mech-tables.ts` the tables,
   `mech-daily.ts` the Dailies, `mech-cost.ts` the cost a tick, `mech-pooltime.ts` the pools, `mech-probe.ts`
   the placements). Raw output under the main checkout's `shots/r11/mech0/`.
