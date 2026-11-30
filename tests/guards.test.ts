@@ -112,3 +112,13 @@ describe('pure game modules', () => {
     }
   });
 });
+
+describe('the results foot (round 10, DECISIONS 423)', () => {
+  it('keeps an answered offer of gifts in its slot: the garage waits for the next results, so the foot never grows a row', () => {
+    const render = method(code('src/ui/results.ts'), 'render').body;
+    const garage = /garage:\s*([^\n]*?)\?\s*\(\)\s*=>\s*this\.hooks\.openGarage\(\)/.exec(render);
+    expect(garage, 'the garage hook in render()').not.toBeNull();
+    expect(garage![1]).toMatch(/!this\.pressed\.has\('double'\)/);
+    expect(garage![1]).toMatch(/!\(m\.canDouble && !m\.doubled\)/);
+  });
+});
