@@ -24,6 +24,9 @@ export const SEASONED_RUNS = 10;
 /** The first combo's card waits for a combo worth keeping (hud.ts COMBO_STAKE): a small one is said on the line. */
 export const FIRST_COMBO_POINTS = 1500;
 
+/** The lit lantern's card, refused, is asked for again this often (s) while a cell is lit. */
+export const LIT_RETRY_S = 0.5;
+
 /** The save's lesson counts, where the first-time cards are kept too. */
 export type Counts = Record<string, number>;
 
@@ -94,6 +97,8 @@ export class Teacher {
   private giftAt = -1;
   /** A combo paid into this run's points (the results' points line). */
   paid = false;
+  /** When the lit lantern's card was last asked for (a set piece holding the slot refuses it: it is asked again). */
+  private litAsked = -1e9;
 
   /** A run begins: the save's runs before it and its lesson counts. */
   begin(runs: number, h: Counts, seen: Counts, sim: TeachSim, ui: GameUI): void {
@@ -154,6 +159,12 @@ export class Teacher {
     if (sim.combo.active) {
       if (this.comboFrom < 0) this.comboFrom = skill;
     } else this.comboFrom = -1;
+    // The first lit cell's card, refused while a set piece held the slot (a set piece won lights a lantern), is asked
+    // for again while a cell is still lit, so it is said once the piece is ridden.
+    if (sim.s.lantern >= 100 && this.clock - this.litAsked >= LIT_RETRY_S && !firstMet('lantern', h, this.runs)) {
+      this.litAsked = this.clock;
+      this.first('lantern', h, ui);
+    }
   }
 
   /** The lantern charge the running combo's moves have sent (0 with none running). */
