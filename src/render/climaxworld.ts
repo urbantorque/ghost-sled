@@ -1,11 +1,12 @@
-import { type BufferGeometry, Color, Mesh, Object3D, Vector3 } from 'three';
+import { type BufferGeometry, Color, CylinderGeometry, Mesh, Object3D, Vector3 } from 'three';
 import type { Course } from '../sim/course';
 import { type Climax, climaxOf } from '../sim/moments';
-import { merge } from './flora';
+import type { BiomeId } from '../sim/mountains';
+import { merge, part } from './flora';
 import { FW_PAIRS, type ShellKind } from './fireworks';
 import { seg } from './landmarkKit';
 import { pushLocalLight } from './lights';
-import { DECAL_LINE, GLOW_SOFT, GLOW_STAR, type MomentKit, type Pool, type StageCtx } from './momentkit';
+import { DECAL_LINE, GLOW_FLAME, GLOW_SOFT, GLOW_STAR, type MomentKit, type Pool, type StageCtx } from './momentkit';
 import { lanternGeo } from './lanterngeo';
 
 // Round 7 (the momentsworld lane): the last stage's picture, built to peak at the line. From the last leap's
@@ -22,6 +23,23 @@ const INK = new Color('#2A2D48');
 const STRING_STEP = 34;
 const STRING_H = 9.4;
 const KINDS: readonly ShellKind[] = ['peony', 'willow', 'ring', 'chrysanthemum', 'crackle'];
+const ICE_LAMP = new Color('#CFE6FF');
+const IRON = new Color('#3A2A26');
+const EMBER = new Color('#FF8A3A');
+const HOT = new Color('#FFD9A0');
+
+/** Round 11 (the course1 lane): what a mountain's last-stage strings hang. Paper lanterns are Sakura's and
+ *  Lanternfall's own; the glacier hangs ice lamps, the forge mountain braziers, the rest bunting in their colours. */
+type Hanging = 'lanterns' | 'ice' | 'fire' | 'bunting';
+export function hangingOf(biome: BiomeId): Hanging {
+  return biome === 'blossom' || biome === 'lantern' ? 'lanterns' : biome === 'glacier' ? 'ice' : biome === 'volcanic' ? 'fire' : 'bunting';
+}
+const BUNTING: Partial<Record<BiomeId, readonly Color[]>> = {
+  alpine: [new Color('#2F4A6E'), new Color('#F0E6D2'), new Color('#A8553A')],
+  oldrun: [new Color('#2F5446'), new Color('#EEE4D0')],
+  gullhaven: [new Color('#3E6CA8'), new Color('#ECE6DA'), new Color('#2E3448')],
+  gablefall: [new Color('#3A5A8A'), new Color('#EEE4D0'), new Color('#6A5A7E')],
+};
 
 const from = new Vector3();
 const to = new Vector3();
@@ -36,6 +54,7 @@ export class ClimaxWorld {
   private cx: Climax | null = null;
   private wires: Mesh | null = null;
   private strings: number[] = [];
+  private hang: Hanging = 'lanterns';
   private readonly lanterns: Pool;
   /** Which volleys this run has sent up, a bit each, and whether the line's own burst has gone. */
   private sent = 0;
@@ -62,11 +81,22 @@ export class ClimaxWorld {
     // (Round 8, the review loop: on Lanternfall the last string 40 m short still hung
     // across the board's top from 60 m out, and on a phone over its letters: there they stop 70 m short.)
     const short = c.biome === 'lantern' ? 70 : 40;
+    this.hang = hangingOf(c.biome);
+    const flags = BUNTING[c.biome] ?? BUNTING.alpine!;
     for (let z = this.cx.landZ + 20; z < this.cx.lineZ - short; z += STRING_STEP) {
       this.strings.push(z);
       const hw = c.halfWidth(z) + 1.6;
       const y = c.baseY(z) + STRING_H;
       parts.push(seg([c.centerX(z) - hw, y, -z], [c.centerX(z) + hw, y, -z], 0.04, INK, 3));
+      // (Round 11, the course1 lane: the last stage's strings hang each mountain's own thing, not one lantern string on
+      // every mountain: bunting in its colours where the mountain hangs bunting, drawn with the wire.)
+      if (this.hang === 'bunting') {
+        const n = Math.max(6, Math.round((2 * hw) / 1.5));
+        for (let j = 1; j < n; j++) {
+          const v = j / n;
+          parts.push(part(new CylinderGeometry(0, 0.42, 1.05, 3, 1), flags[j % flags.length], { pos: [c.centerX(z) + (v * 2 - 1) * hw, y - 0.62 - 0.9 * Math.sin(Math.PI * v), -z], rot: [Math.PI, 0, 0], scale: [1, 1, 0.12] }));
+        }
+      }
     }
     if (parts.length) {
       this.wires = new Mesh(merge(parts), this.kit.toon);
@@ -129,7 +159,20 @@ export class ClimaxWorld {
       for (let j = 0; j < per; j++) {
         const v = (j + 0.5) / per;
         const k = 1.9 + 0.6 * Math.sin(Math.PI * v);
-        this.lanterns.put(c.centerX(z) + (v * 2 - 1) * hw, y - 0.7 - 1.1 * Math.sin(Math.PI * v), z, null, k, k, k, lit ? WHITE_GOLD : LIGHT, lum * 1.8);
+        const x = c.centerX(z) + (v * 2 - 1) * hw;
+        const ly = y - 0.7 - 1.1 * Math.sin(Math.PI * v);
+        if (this.hang === 'lanterns') this.lanterns.put(x, ly, z, null, k, k, k, lit ? WHITE_GOLD : LIGHT, lum * 1.8);
+        else if (this.hang === 'ice') {
+          // Frostfang's ice lamps: tall and slim, a cold light that warms as the wave reaches it.
+          this.lanterns.put(x, ly - 0.5, z, null, k * 0.55, k * 1.7, k * 0.55, lit ? WHITE_GOLD : ICE_LAMP, lum * 1.6);
+        } else if (this.hang === 'fire') {
+          // Ember's braziers on the wire: an iron bowl and its fire, low until the wave reaches it.
+          this.lanterns.put(x, ly, z, null, k * 1.1, k * 0.45, k * 1.1, IRON, 1);
+          kit.glow(x, ly + 0.5 + 0.5 * lum, z, 1.6 + 1.4 * lum, lit ? HOT : EMBER, 1.2 + 0.6 * lum, GLOW_FLAME, 0.7);
+        } else {
+          // Bunting (the wire's own pennants): a small lamp at each pennant's knot, lit by the wave.
+          kit.glow(x, ly + 0.4, z, 0.9 + 0.5 * lum, lit ? WHITE_GOLD : LIGHT, 0.5 + 0.7 * lum, GLOW_STAR);
+        }
       }
       if (lit && Math.abs(z - s.z) < 80) pushLocalLight(c.centerX(z), y - 3, -z, 1, 0.85, 0.55, 15, Math.min(1.5, lum * 0.6) * lay);
     }

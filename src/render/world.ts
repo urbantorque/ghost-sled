@@ -57,6 +57,7 @@ import { SpiritFlow } from './spiritflow';
 import { groomedAt } from './snowsurf';
 import { planShots } from '../game/shots';
 import { SpeedPosts } from './speedposts';
+import { StageDress } from './stagedress';
 import type { SpiritFx } from './spirit';
 import { fx } from './fxhub';
 import { MarqueeWorld } from './marqueeworld';
@@ -379,6 +380,8 @@ export class World {
   /** Markers strobing past along the corridor's edges, a slough of snow off a bank, and the moments the
    *  sim hands the picture (speedposts.ts, sloughs.ts, moments.ts). */
   readonly speedPosts: SpeedPosts;
+  /** Round 11 (the course1 lane): each stage's own dressing down the banks (stagedress.ts). */
+  readonly stageDress = new StageDress();
   /** Round 8 (speed): Spirit Flow's picture (spiritflow.ts): the scarf's trail, the wind lines and the sparks. */
   readonly spiritFlow: SpiritFlow;
   /** The ghosts' glow the palette asks for, before the flow lifts it, and the lift last sent. */
@@ -607,6 +610,7 @@ export class World {
 
     this.marquee = new MarqueeWorld(this.particles);
     this.marquee.setCourse(this.course);
+    this.stageDress.setCourse(this.course);
     // (Round 7, the lanternworld lane.)
     this.syncLantern();
     this.row.setDetail(quality.detail);
@@ -644,6 +648,7 @@ export class World {
       this.chaosAt,
       this.life.root,
       this.speedPosts.mesh,
+      this.stageDress.root,
       this.spiritFlow.root,
       this.sloughs.mesh,
       ...this.rider.objects,
@@ -1215,6 +1220,7 @@ export class World {
     this.chaos?.setCourse(c);
     this.landing?.setCourse(c);
     this.speedPosts.setCourse(c);
+    this.stageDress.setCourse(c);
     this.sloughs.setCourse(c);
     this.life.setCourse(c, this.palette, this.mood);
     // Sakura is the calm mountain (ART.md 15): its lens shows no colour fringe at speed (a third of the
@@ -1778,6 +1784,7 @@ export class World {
     const ci = Math.floor(s.z / CHUNK_LEN);
     this.props.update(ci <= 0 ? -2 : ci - 1, ci + this.quality.viewChunks, v.collected, v.destroyed, ci);
     this.speedPosts.update(s.z);
+    this.stageDress.update(s.z);
 
     const pos = tmpV.set(s.x, s.y, -s.z);
     const vel = tmpV2.set(s.vx, s.vy, -s.vz);

@@ -9,6 +9,7 @@ import { merge, part } from './flora';
 import { quad } from './landmarkKit';
 import { pushLocalLight } from './lights';
 import { makeToonMaterial } from './materials';
+import { spout } from './momentkit';
 import type { Particles } from './particles';
 
 // Gablefall's three set pieces as its world draws them (round 9, notes/r9-gablefall-world.md 1b; their sim is the
@@ -189,7 +190,8 @@ export class GablefallPieces {
     let k = 0;
     for (const list of this.lanterns.values()) k += list.length;
     if (k) {
-      const im = new InstancedMesh(this.keep(new BoxGeometry(0.34, 0.46, 0.34)), this.glassMat, k);
+      // (Round 11: the glass a third larger, so the chain reads as a line of lamps down the row from the roofs behind.)
+      const im = new InstancedMesh(this.keep(new BoxGeometry(0.44, 0.6, 0.44)), this.glassMat, k);
       im.frustumCulled = false;
       let i = 0;
       for (const list of this.lanterns.values())
@@ -239,7 +241,8 @@ export class GablefallPieces {
         any = true;
         const col = STRIPES[(i * 2 + (sd > 0 ? 1 : 0)) % STRIPES.length];
         const x0 = cx + sd * (FRONT - 0.08);
-        const x1 = cx + sd * (FRONT - 1.7);
+        // (Round 11: out over the street where a rider meets them, 2.6 m from the front, not 1.7: a blind sort never saw one.)
+        const x1 = cx + sd * (FRONT - 2.6);
         // (Over the pavement, its edge three metres up: a sled in the street rides under it.)
         // (Its heights follow the street down its grade, so the edge is three metres over it the whole length.)
         const y0 = (z: number): number => c.baseY(z) + 3.9;
@@ -260,7 +263,9 @@ export class GablefallPieces {
         sheet(parts, [x0, y0(za) + 0.06, za + 0.1], [x1 + sd * 0.12, y1(za) + 0.06, za + 0.2], [x1 + sd * 0.12, y1(zb) + 0.06, zb - 0.2], [x0, y0(zb) + 0.06, zb - 0.1], SNOW);
         for (const z of [za + 0.2, zb - 0.2]) {
           const g = new BoxGeometry(0.04, 0.04, 1.9).rotateY(Math.PI / 2).rotateZ(-sd * 0.85);
-          parts.push(part(g.translate((x0 + x1) / 2 + sd * 0.1, c.baseY(z) + 2.45, -z), IRON));
+          // (Round 11: the struts stay under the awning's inner half, where they were: further out they reached down
+          // into the street's head room.)
+          parts.push(part(g.translate(cx + sd * (FRONT - 0.89) + sd * 0.1, c.baseY(z) + 2.45, -z), IRON));
         }
       }
       if (any) list.push({ x: cx, y: by, z: t.z, w: 6.4, l: 3.6, side: 1, st: 0, at: 0, mesh: null });
@@ -298,8 +303,10 @@ export class GablefallPieces {
       for (let x = xF + sd * 0.7; sd * (xB - sd * 0.7 - x) > 0; ) {
         h = (h * 5 + 3) % 11;
         const kind = h % 4;
-        const w = kind === 0 ? 0.8 : kind === 3 ? 0.2 : 0.5;
-        const drop = kind === 0 ? 0.7 : kind === 3 ? 1.05 : 0.48;
+        // (Round 11, the course1 lane: the washing half as large again, so a line reads as washing across the alley from
+        // the roof before it, not as a thread: a blind sort could not tell the lines from the Roof Run.)
+        const w = kind === 0 ? 1.25 : kind === 3 ? 0.3 : 0.75;
+        const drop = kind === 0 ? 1.1 : kind === 3 ? 1.5 : 0.72;
         const xm = x + sd * (w / 2);
         const top = yAt(xm) - 0.02;
         const room = top - c.ground(xm, t.z) - 0.25;
@@ -336,6 +343,16 @@ export class GablefallPieces {
       if (b.phase === 'won' || b.phase === 'lost') {
         const won = b.phase === 'won';
         this.ended.set(p.index, { t: this.time, won });
+        // (Round 11, the course1 lane: a win in the piece's own things. The market's bunting runs up the street in the
+        // stalls' stripes; the washing lifts off its lines like flags; lost, the snow slides off the awnings or the lines.)
+        if (p.verb === 'awnings' || p.verb === 'washing') {
+          const cx = c.centerX(s.z);
+          for (const sd of [-1, 1]) {
+            const x = cx + sd * (FRONT - 1.4);
+            if (won && this.particles) for (let k = 0; k < 3; k++) spout(this.particles, x, c.baseY(s.z + 14 + k * 10) + 3.2, s.z + 14 + k * 10, p.verb === 'awnings' ? STRIPES : WASH, 18, 6, 1.2, 2.6, p.verb === 'washing' ? 0.55 : 0.32, this.low, -sd * 1.6, 2.2);
+            else this.particles?.flakes(x, c.baseY(s.z + 6) + 3.8, -(s.z + 6), [SNOW, FROST], 18, 1.4, 1.2, 0.22);
+          }
+        }
         if (lan)
           for (const m of lan) {
             if (m.st !== 1) continue;
