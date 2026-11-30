@@ -8,6 +8,7 @@ import { b9, ico9, medalDisc } from './kit9';
 import { barShare, rewardGlyph } from './almanac';
 import { EASE_OUT, reduced } from './motion';
 import { curly, nb, prize, SAYS } from './words';
+import { paidTotal } from './paid';
 import { tr } from './deck/results';
 import { medalWord } from './deck/names';
 import { tn } from './deck/night';
@@ -246,9 +247,11 @@ function momentFact(m: ResultsModel): MomentFact | null {
 /** What opened leads by what changes play most: a mountain, a sled, a feature, a mirror ... gifts last. */
 const RANK_ORDER: readonly RewardCard['kind'][] = ['open', 'sled', 'feature', 'mirror', 'legs', 'hour', 'gate', 'garage', 'charm', 'flourish', 'title', 'gifts'];
 
-/** Every gift this run paid: the run's own and any prize of gifts a page it reached gave ("70 gifts"). */
+/** Every gift this run paid: the run's own and any prize of gifts a page it reached gave ("70 gifts"), and (round 10,
+ *  wave B, the deck3 lane) the missions, stars, place and medals, a race of The Twelve and the seventh day, as Details
+ *  lists them (paid.ts): the card, Details and the Garage door add up. */
 export function storyGifts(m: ResultsModel): number {
-  return (m.giftsEarned > 0 ? m.giftsEarned : 0) + (m.spine?.opened ?? []).reduce((s, o) => s + (o.kind === 'gifts' ? Number(/^([\d,]+)\s+gifts$/.exec(o.name)?.[1].replace(/,/g, '') ?? 0) : 0), 0);
+  return paidTotal(m);
 }
 
 /** The one reward the second beat turns over, or null for a run that opened nothing (the bar turns over alone). */
