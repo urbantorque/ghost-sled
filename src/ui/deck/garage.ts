@@ -20,7 +20,8 @@ export const GARAGE = {
   'garage.shelf.sound': 'Sounds',
   'garage.note.sled': 'Each sled rides its own way. Its parts only change how it looks.',
   'garage.note.hat': 'You see it from behind first, as on the run. Pick it again to see its front.',
-  'garage.note.scarf': 'Your scarf stays red, so you always know which rider is you.',
+  // (The sixth reader round: "stays red" beside "Cream Bar" read as every scarf the same.)
+  'garage.note.scarf': 'Every scarf is red with its own pattern, so you can always spot yourself.',
   'garage.note.trail': 'What your sled leaves behind it. It only changes how you look.',
   'garage.note.finish': 'Paint changes how a sled looks, never how it rides.',
   'garage.note.sound': 'How your runners sound. Warnings always sound the same.',

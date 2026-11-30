@@ -143,7 +143,8 @@ export const TITLE = {
   'title.news.trial': 'This week’s Trial: {name}. Choose it in Daily and Cup.',
 
   // ---- what each system says once, as it is reached (game/reached.ts; the room shows it under its door's "New")
-  'title.new.daily': 'New: the Daily. A new mountain every day, the same for everyone.',
+  // (The sixth reader round: the room's own line said the same, and "Pick the Daily" read as starting a ride or not.)
+  'title.new.daily': 'New: the Daily. Pick it here, then press Ride.',
   'title.new.contracts': 'New: today’s goals. Three goals each day. Each pays XP.',
   'title.new.twelve': 'New: The Twelve. Twelve named riders. Beat each one on their own mountain.',
   'title.new.ladder': 'New: the ladder. Every rider on a mountain, fastest first. See it in Medals.',
