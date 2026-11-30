@@ -227,3 +227,32 @@ are measured again in the last batch.
 - **The probe's "run" lags the start at 4x.** `r10-smooth.js` reads the phase from the page, and at 4x its read waits
   behind the start's frames (the base's 0.56 s after `startRun`, this branch's 1.2 s with its three frames each a task
   of 80 to 200 ms there). The start itself came 0.4 to 0.9 s after the compile ended on both.
+
+## Every hunk in a shared file (all additive, each marked "Round 11, the smooth1 lane")
+
+- **`src/game/app.ts`:** the `GpuTimer` import; four fields beside the scaler (`gpuTimer`, `frameNo`, `wasWarming`,
+  `switchHeld`); `build()` makes the World with `{ liteSnow: runs === 0 }` and the timer; `start()` asks for the
+  director, the run's worlds and the run's UI two frames after the first, and no longer draws the portraits on the
+  title (a comment in its place); `showMountain()` holds the tier (`hold(10)`, `switchHeld`); `openGarage()` draws the
+  portraits while the garage is open; `ride()` waits for `startNext`/`againWaits`, starts through `startNext`, and
+  prepares a night's first leg; the `startNext` field; `nightBetween()` prepares the next leg; `startRun()` clears
+  `switchHeld` and chains the bodies' and the start pieces' frames; `runAgain()`'s guard, its night step, its new night
+  and its end go through `startWhenReady(prepareCourse(...))`, with `againWaits`, `startWhenReady` and `prepareCourse`
+  after it; `frame()` runs `startNext` first and times the frame on the GPU around `frameBody()`, which is the old
+  frame body split out unchanged but for four lines (the tier's `inRun` with `switchHeld`, the scaler paused after a
+  compile, `holdJobs`, the scaler's room and the GPU's p90 to the tier controller); `frameRun()` holds the picture
+  while the world's course is set ahead (`prepareAhead`).
+- **`src/render/world.ts`** (its warm, prime and `beginRun` parts are mine; the rest shared): the `SprayClock` and
+  `markLinked` imports; `START_MS`; the spray's loop; the constructor's `liteSnow` option; the preheat's guard; the lite
+  snow's state (`stepLiteSnow`, `dropFullSnow`, `cut`) beside `whenWarm`; `resize()` through `scenePixels()`;
+  `setRenderScale()` under the post stack; `setQuality()` (the post's scale reset, the lite snow on Low, each scene
+  material disposed); `prepareStart`, `prepareAhead`, `startPieceDue`, `makeStartPiece` beside `beginRun`, which, with
+  `reelCut`, calls `cut()`; two lines in `frame()` (the start made on the title and the results; the lite snow's step);
+  `markReady()` marks linked programs; `mountPieces()`'s spirit viewport at the scene's pixels.
+- **`src/ui/title.ts`:** `rideBlock()` only (Ride's reason line and name while a link's rivals are made).
+- **Not in a wave A lane's list, touched here:** `src/render/post.ts` (`resScale`, `sizeScene`, `setResScale`: the scaler's
+  share of the scene's pixels), `src/render/landmarks.ts` (the start's pieces: `prepareStart`, `startDue`,
+  `makeStartPiece`, pins kept from eviction), `src/render/ghosts.ts` (`makeBodies`), `src/game/ghosts.ts` (`botJob`,
+  `holdJobs`), `src/render/gldeletes.ts` (`markLinked`). `src/ui/ui.ts`: nothing.
+- **Mine:** `src/game/quality.ts`, `src/render/terrain.ts`, `src/render/materials.ts` (`SNOW_LITE`), `src/render/gputimer.ts`
+  and `src/render/sprayclock.ts` (new), the deck's two words (`deck/title.ts`), the tests (`quality`, `sprayclock`).
