@@ -7,6 +7,7 @@ import { charmTakeLine, offersGistLine } from './charmcopy';
 import { TRICKS } from '../sim/tricks';
 import { flipWords, graveName, legendWords, nm, stageName, styleWords, synergyWords, trickCallWords } from '../ui/deck/names';
 import { tr } from '../ui/deck/hud';
+import { tm } from '../ui/deck/mech';
 import { FIRST_RUN_STOMP, FREE_TUMBLE_Z, type Sim, type SimEvent } from '../sim/sim';
 import type { StyleTone } from '../ui/contract';
 import { CRASH_PACK_NEAR_M, IDLE_FEEL, NAMED, POP_DEFER, WHISKER_GAP, WHISKER_SPEED, type Beat, type BeatLogEntry, type BeatOf, type Feel, type GhostRef } from './beats';
@@ -411,6 +412,9 @@ export class Director {
   private mqIn = -1;
   private mqLights = 0;
   private mqHits = 0;
+  /** Round 11: the last lamplit line whose card went up (its index, -1 none), and the ghost whose gift is to be said. */
+  private lineCalled = -1;
+  private giftFrom: GhostRef | null = null;
   /** The slow hero frame (shots.ts): the course its leap was planned for, the leap, the tick the frame
    *  starts and the tick it ends (-1 none), and whether this run has had it. */
   private shotCourse: unknown = null;
@@ -565,6 +569,22 @@ export class Director {
     }
   }
 
+  /** Round 11: a lamplit line comes into sight. Its card goes up about four seconds out (140 m at the least), so it is
+   *  read while the lamps are still small, and has become the chip that counts before the rider reaches the gap. */
+  private lineStep(sim: Sim): void {
+    const m = sim.mx;
+    if (!m || m.lineAt >= m.lines.length || m.lampAt !== 0) return;
+    const ln = m.lines[m.lineAt];
+    if (ln.index <= this.lineCalled) return;
+    const s = sim.s;
+    const ahead = ln.lamps[0].z - s.z;
+    if (s.finished || ahead > Math.max(140, s.speed * 4)) return;
+    this.lineCalled = ln.index;
+    // (A line already on top of the rider, after a fall or a revive, gets no card: its chip still counts.)
+    if (ahead < 25) return;
+    this.push({ type: 'lamplit', tick: sim.tick, phase: 'near', line: ln.index, n: 0, of: ln.lamps.length, why: null, ground: ln.ground, side: ln.side }, sim);
+  }
+
   /** The slow hero frame at the top of the biggest leap's flight (round 7). Leaving that lip, the flight is
    *  marched over the real ground: one long enough gets the frame at about two fifths of the way, never
    *  inside its last half second, so the landing is judged at full speed. Once a run. The beat goes out
@@ -658,6 +678,8 @@ export class Director {
     this.kmDone = 0;
     this.mqNext = 0;
     this.mqIn = -1;
+    this.lineCalled = -1;
+    this.giftFrom = null;
     this.apexTick = this.apexOut = -1;
     this.apexDone = false;
     this.hits = 0;
@@ -734,6 +756,9 @@ export class Director {
     const sim = f.sim;
     this.rivalEvents.length = 0;
     if (f.rivals) this.rivalEvents.push(...f.rivals);
+    // (Round 11: a gift's callout names its ghost. Its token is paid the tick after the rule decided it, in this frame's
+    // events or the next frame's, so the ghost is known before either.)
+    for (const { e } of this.rivalEvents) if (e.type === 'gift' && f.tracks[e.rival]) this.giftFrom = this.ref(f.tracks[e.rival], f, sim);
     const s = sim.s;
     const run = this.run;
     const dt = Math.max(0, f.dt);
@@ -1071,6 +1096,8 @@ export class Director {
           if ((e.kind === 'draft' || e.kind === 'slingshot') && sim.config?.firstRun && p.tick < FIRST_QUIET_S * 60) break;
           if (e.kind === 'showdown') label = styleWords('showdown');
           else if (e.kind === 'steal') label = styleWords('steal');
+          // (Round 11: a gift says who gave it; your own best ghost is "your best".)
+          else if (e.kind === 'gift') label = this.giftFrom === null ? styleWords('gift') : this.giftFrom.kind === 'you' ? tm('gift.fromBest') : tm('gift.from', { name: this.giftFrom.name });
           this.push({ type: 'callout', tick: p.tick, source: e.kind, say: { label, points: e.points, tone: styleTone(e.kind, e.points) } }, sim);
           break;
         }
@@ -1188,6 +1215,14 @@ export class Director {
           if (e.id >= 0) this.push({ type: 'charmGate', tick: p.tick, phase: 'take', gate: e.gate, offers: g ? g.offers : [], id: e.id, lane: e.lane, ...(sim.config?.firstRun ? {} : { say: { label: charmTakeLine(e.id), points: 0, tone: 'big' as const } }) }, sim);
           break;
         }
+        case 'mech': {
+          // Round 11: a lamplit line's lamp, its lantern lit, or the line out (the card and the chip say it; a lit line
+          // also says itself on the callout line, by its style event).
+          const ln = sim.mx?.lines.find((q) => q.index === e.line);
+          if (!ln || e.what === 'gift') break;
+          this.push({ type: 'lamplit', tick: p.tick, phase: e.what === 'lamp' ? 'lamp' : e.what === 'lineLit' ? 'lit' : 'out', line: ln.index, n: e.n, of: ln.lamps.length, why: e.why ?? null, ground: ln.ground, side: ln.side }, sim);
+          break;
+        }
         case 'synergy': {
           // A named pair is called once, as its second half is taken.
           const syn = SYNERGIES[e.id];
@@ -1238,6 +1273,7 @@ export class Director {
         this.push({ type: 'friendBeaten', tick: sim.tick, name: fr.name, distance: fr.distance, say: { label: friendBeatenText(fr.name, standing), points: 0, tone: 'big' } }, sim);
       }
       this.marqueeStep(sim);
+      this.lineStep(sim);
       this.heroFrameStep(sim, evs, motion);
       const km = Math.floor(sim.distance / 1000);
       if (km > this.kmDone) {
@@ -1972,6 +2008,11 @@ export class Director {
       // 'Showdown won'.)
       if (e.type === 'steal') {
         this.push({ type: 'steal', tick, ghost }, sim);
+        continue;
+      }
+      // (Round 11: a gift draws as a steal did, a thread of the ghost's light to the rider; it says itself by its style.)
+      if (e.type === 'gift') {
+        this.push({ type: 'steal', tick, ghost, gift: true }, sim);
         continue;
       }
       const who = ghost.kind === 'you' ? tr('hud.pill.best') : ghost.name;

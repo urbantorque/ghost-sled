@@ -7,6 +7,7 @@ import type { Notices } from './notices';
 import { momentLine } from './momentcopy';
 import { tr } from './deck/hud';
 import { tp } from './deck/pieces';
+import { lineOutWords, tm } from './deck/mech';
 
 // The beat router: the overlay's half of the beats contract (src/game/beats.ts). The game hands the
 // UI every run-time named moment once per frame, in the order the director made them, and this turns
@@ -227,6 +228,9 @@ export class BeatRouter {
           }
           break;
         }
+        case 'lamplit':
+          this.lamplit(b);
+          break;
         case 'legend':
           // A legend is announced once, as it comes up: its name and its line on the band's rarest card.
           // What it does after is for the eye (and, for a ribbon, the lantern's own fill says the rest).
@@ -272,6 +276,27 @@ export class BeatRouter {
 
   private say(s: Say): void {
     this.fx.pop(s.label, s.points, s.tone);
+  }
+
+  /**
+   * Round 11: a lamplit line on the one card slot, as a set piece's card goes: its name and its rule as it comes into
+   * sight, then the chip counting its lamps, then its result, a break named by what put it out. A line passed by with
+   * no lamp taken says nothing more. (A lit line also says itself once on the callout line, with its points.)
+   */
+  private lamplit(b: Extract<Beat, { type: 'lamplit' }>): void {
+    const name = tm('line.card.name');
+    if (b.phase === 'near') this.notices.marquee(name, tm('line.card.rule'), null, false);
+    else if (b.phase === 'lamp') {
+      // (The fifth lamp's tick is the line's lit one: its result says it.)
+      if (b.n < b.of) this.notices.momentLive(name, tm('line.chip.count', { n: b.n, of: b.of }));
+    } else if (b.phase === 'lit') {
+      this.notices.momentDone(name, tm('line.chip.lit'), true);
+      this.hud.say(tm('line.said.lit'));
+    } else if (b.n > 0) {
+      const w = lineOutWords(b.why ?? 'miss');
+      this.notices.momentDone(name, w, false);
+      this.hud.say(tm('line.said.out', { why: w }));
+    }
   }
 
   /**

@@ -537,14 +537,15 @@ export class GhostManager {
 
   /** Round 8: the field's showdowns and spirit steals for one run (rivals.ts), as a Run's rivalProbe. A showdown is
    *  met only with The Twelve's riders, your grudge, a friend's link and your own best; a wisp may be stolen from
-   *  any rider in the field. Each event names its rider by the track's index in `tracks` as the run began. */
-  rivalProbe(finishZ: number): (tick: number, me: RiderPoint) => readonly RivalEvent[] {
+   *  any rider in the field. Each event names its rider by the track's index in `tracks` as the run began. (Round 11:
+   *  `gifts`, on a run with the new rules, the ghosts' gift in the steal's place.) */
+  rivalProbe(finishZ: number, gifts = false): (tick: number, me: RiderPoint) => readonly RivalEvent[] {
     const tracks = this.tracks.slice();
     const duel = (i: number): boolean => {
       const e = tracks[i].entry;
       return e.kind === 'you' || e.kind === 'grudge' || e.kind === 'friend' || riderByName(e.name) !== null;
     };
-    const watch = new RivalWatch(tracks.length, duel, () => true, finishZ);
+    const watch = new RivalWatch(tracks.length, duel, () => true, finishZ, gifts);
     const them: (RiderPoint | null)[] = tracks.map(() => null);
     const pose = emptyPose();
     return (tick, me) => {

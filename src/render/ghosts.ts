@@ -19,6 +19,7 @@ import { drawFigures } from './hudfigs';
 import { fx } from './fxhub';
 import { emptyTrickPose, trickPose, type TrickIn } from './trickpose';
 import { riderSaid } from '../ui/deck/names';
+import { GIFT_DX, GIFT_MAX } from '../sim/rivals';
 
 // Spectral ghosts: one glass silhouette per rider (a depth prepass, then the glass), a wisp ribbon
 // tail, a kind-tinted shadow that sells their height, a luminous groove line showing their line, a
@@ -240,6 +241,8 @@ interface Item {
   /** Round 8 (the events lane): seconds since you passed it (-1: not now). It starts, flares in its kind colour and
    *  comes apart into motes as it falls back (moveGhost, poseGhost). */
   reactT: number;
+  /** Round 11: how bright its light burns for a gift in reach (0 to 1, eased; giftGlow). */
+  giftK: number;
   /** The tag's kind word ('grudge', 'nemesis', 'challenge', 'daily'), if it has one, and whether a
    *  settled grudge has dropped it for the rest of the run. */
   kw: string | null;
@@ -912,6 +915,16 @@ function newTag(art: TagArt, prio: number): Tag {
 
 /** A ghost whose track ran out at or past the finish line finished its run; anywhere else it crashed
  *  (GhostPose.done says only that the track has ended). */
+/** Round 11: how far into a ghost's gift reach the rider is (0 to 1), by how far the ghost is ahead (m, along the run)
+ *  and across (m): full from 3 m behind it to level and inside GIFT_DX across, easing to nothing at 16 m behind and
+ *  2.5 m wider. */
+export function giftReach(ahead: number, across: number): number {
+  if (ahead < -0.5 || ahead > 16) return 0;
+  const along = ahead <= 3 ? 1 : 1 - (ahead - 3) / 13;
+  const side = across <= GIFT_DX ? 1 : Math.max(0, 1 - (across - GIFT_DX) / 2.5);
+  return along * side;
+}
+
 export function rodeHome(z: number, finishZ: number): boolean {
   return z >= finishZ - 0.5;
 }
@@ -948,6 +961,10 @@ export class GhostVisuals {
   wakeK = 0;
   readonly wakeCol = new Color();
   private wakeIdx = -1;
+  /** Round 11 (the ghosts' gift, rivals.ts): a run with the gift on and the rider riding clean (world.ts sets it each
+   *  frame); the ghosts that have given this run (their 'steal' beats with gift), so the rest may still. */
+  giftsOn = false;
+  private readonly gifted = new Set<number>();
   private lanternMat = withStencil(new MeshBasicMaterial({ color: '#8FF3E4', transparent: true, blending: AdditiveBlending, depthWrite: false }));
   private markerMat = makeToonMaterial({ coolShade: 0.5 });
   private lanternGeo = new SphereGeometry(0.16, 10, 8);
@@ -1092,6 +1109,8 @@ export class GhostVisuals {
       } else if (b.type === 'raceCall') {
         const it = this.items.find((g) => g.id === b.ghost.id);
         if (it) it.callT = CALL_HOLD;
+      } else if (b.type === 'steal' && b.gift) {
+        this.gifted.add(b.ghost.id);
       } else if (b.type === 'passedBy' && b.wreck) {
         // A ghost riding past your wreck: the HUD's pill names it, so its tag pings its ring and, for as
         // long as the call runs, counts as the rival's (ringed, placed first, pulled in from the edge).
@@ -1290,6 +1309,7 @@ export class GhostVisuals {
         stompT: 0,
         wreckT: 0,
         reactT: -1,
+        giftK: 0,
         kw,
         kwOff: false,
         duelOn: false,
@@ -1557,6 +1577,7 @@ export class GhostVisuals {
       it.stompT = 0;
       it.wreckT = 0;
       it.reactT = -1;
+      it.giftK = 0;
       if (it.kw && it.kwOff) {
         it.tag.art.sub = it.kw;
         it.kwOff = false;
@@ -1565,6 +1586,7 @@ export class GhostVisuals {
     }
     this.rivalOff = 0;
     this.runT = 0;
+    this.gifted.clear();
     this.wakeK = 0;
     this.wakeIdx = -1;
     this.sinceStamp = Infinity;
@@ -1688,6 +1710,10 @@ export class GhostVisuals {
         it.mesh.geometry = ghostBodyGeometry(it.seat, it.hat);
       }
       const pos = tmp.set(p.x, p.y, -p.z);
+      // Round 11: a ghost that can still give brightens as the rider closes on it within reach across the run (its range
+      // shown, DECISIONS 435): from 16 m behind it to level, and a little wider than the gift's reach, fading over 2.5 m.
+      const gift = this.giftsOn && !this.reel && !p.done && !p.finished && p.fall === 0 && !this.gifted.has(it.id) && this.gifted.size < GIFT_MAX ? giftReach(p.z + player.z, Math.abs(p.x - player.x)) : 0;
+      it.giftK += (gift - it.giftK) * Math.min(1, dt * 8);
       if (p.done && rodeHome(p.z, this.course.finishZ)) {
         // It finished: no wreck and no lantern. It rides on into the square, easing up, and fades.
         const d = coastOn(p.speed, p.sinceDone);
@@ -1822,7 +1848,7 @@ export class GhostVisuals {
       it.mat.uniforms.uNear.value = nearCam;
       it.mat.uniforms.uDim.value = it.dim;
       // (Round 8: passed, its glass flares in its own colour and settles as it comes apart.)
-      it.mat.uniforms.uGlow.value = it.reactT >= 0 ? this.glow * (1 + 1.6 * Math.exp(-it.reactT * 6)) : this.glow;
+      it.mat.uniforms.uGlow.value = (it.reactT >= 0 ? this.glow * (1 + 1.6 * Math.exp(-it.reactT * 6)) : this.glow) * (1 + 1.4 * it.giftK);
       it.mesh.visible = core > 0.004;
       it.shown = vis;
       // Round 8 (the lowperf lane): only a ghost on screen is posed and has its wisp, shadow, halo and glass sled
@@ -1866,7 +1892,7 @@ export class GhostVisuals {
         this.updateShadow(i, it, p, vis * body);
         // The halo stays off a ghost right by you: around your silhouette it read as an outline ring.
         // (The ghost you are drafting glows a little brighter: the slipstream is its light.)
-        const wakeGlow = i === this.wakeIdx ? 1 + 0.7 * this.wakeK : 1;
+        const wakeGlow = (i === this.wakeIdx ? 1 + 0.7 * this.wakeK : 1) * (1 + 1.6 * it.giftK);
         this.updateAura(i, it, pos, fx * body * smooth01((dPlayer - 1.2) / 1.0) * wakeGlow, camera);
         it.fxOn = true;
         this.fxDirty = true;

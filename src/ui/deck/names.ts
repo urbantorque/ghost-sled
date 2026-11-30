@@ -1,5 +1,6 @@
 import { ROSTER } from '../../bot/roster';
 import { type Deck, deckOf } from './index';
+import { MECH, type MechId, tm } from './mech';
 
 // The closed data's display words, by key (round 10, wave B). The sim, the bot and the ghost pools keep their own names,
 // lines and rules, and never change (the five ride byte for byte); no screen shows them any more. A screen asks here by
@@ -796,10 +797,11 @@ export function flipWords(flips: number): string {
   return flips >= 4 ? nm('trick.call.flips', { n: flips }) : flips === 3 ? nm('trick.call.flip3') : flips === 2 ? nm('trick.call.flip2') : nm('trick.call.flip');
 }
 
-/** The callout for a way of scoring (sim/scoring.ts StyleKind). */
+/** The callout for a way of scoring (sim/scoring.ts StyleKind). (Round 11: the lamplit line's and the gift's are the
+ *  mech deck's, deck/mech.ts.) */
 export function styleWords(kind: string): string {
   const k = `style.${kind}`;
-  return has(k) ? nm(k) : kind;
+  return has(k) ? nm(k) : k in MECH ? tm(k as MechId) : kind;
 }
 
 /** A sled's name by its key ('flyer', 'crumpet'). */
