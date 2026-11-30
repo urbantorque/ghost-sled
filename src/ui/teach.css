@@ -165,3 +165,9 @@
   background: var(--gift);
   color: var(--ink);
 }
+
+/* (The lantern's glyph a step larger on the disc: at the card's 1.5em its handle and body read as a nought.) */
+.gs-card.is-m.gs-first .gs-card-g .gs-i {
+  width: 1.85em;
+  height: 1.85em;
+}
