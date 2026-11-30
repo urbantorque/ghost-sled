@@ -47,6 +47,8 @@ async (page) => {
       m: 0,
       demo: 0,
       shots: false,
+      // (Round 10, the main lane: how long the title is held before Ride, so the idle queue can be let finish first.)
+      look: 2000,
     },
     (await page.evaluate(() => window.__smCfg).catch(() => null)) || {},
   );
@@ -364,7 +366,7 @@ async (page) => {
     await phase('title');
     await page.waitForFunction(() => document.querySelector('[data-fk="ride"]'), null, { timeout: 60000 });
     const titleAt = await page.evaluate(() => performance.now());
-    await page.waitForTimeout(2000);
+    await page.waitForTimeout(c.look);
     let switchAt = null;
     if (c.to) {
       // The title's mountain chip (its accessible name starts with the mountain's name), the veil and the rebuild.
