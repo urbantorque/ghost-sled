@@ -199,7 +199,7 @@ describe('mission tiers', () => {
     expect(missionTier(def('dist800'), 2)).toEqual({ tier: 2, text: 'Ride 1,600\u00a0m in one run', target: 1600, reward: 40 });
     expect(missionTier(def('dist800'), 3)).toEqual({ tier: 3, text: 'Ride 3,200\u00a0m in one run', target: 3200, reward: 55 });
     expect(missionTier(def('score12k'), 2)).toMatchObject({ text: 'Score 24,000\u00a0points in one run', target: 24000, reward: 90 });
-    expect(missionTier(def('combo3k'), 3)).toMatchObject({ text: 'Chain tricks for 12,000\u00a0points without falling', target: 12000 });
+    expect(missionTier(def('combo3k'), 3)).toMatchObject({ text: 'Finish a trick chain worth 12,000\u00a0points', target: 12000 }); // (Round 10, wave B, the eighth reader round: a chain counts when finished.)
     expect(missionTier(def('perfect2'), 2)).toMatchObject({ text: 'Land 3\u00a0jumps perfectly', target: 3, reward: 45 });
     expect(missionTier(def('pass1'), 2)).toMatchObject({ text: 'Pass 2\u00a0ghosts in one run', target: 2 });
     expect(missionTier(def('flip1'), 3)).toMatchObject({ text: 'Land 3\u00a0backflips in one run', target: 3 });

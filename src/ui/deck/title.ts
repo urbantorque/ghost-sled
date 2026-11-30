@@ -145,8 +145,9 @@ export const TITLE = {
 
   // ---- what each system says once, as it is reached (game/reached.ts; the room shows it under its door's "New")
   // (The sixth reader round: the room's own line said the same, and "Pick the Daily" read as starting a ride or not.)
-  // (The seventh: "press Ride" beside a big button reading Race.)
-  'title.new.daily': 'New: the Daily. Pick it here to ride it next.',
+  // (The seventh: "press Ride" beside a big button reading Race. The eighth: "Pick it here" over a room whose Pick waits
+  // for the Daily's rivals, made for seconds after a load. The block under it says what the Daily is.)
+  'title.new.daily': 'New: the Daily.',
   'title.new.contracts': 'New: today’s goals. Three goals each day. Each pays XP.',
   'title.new.twelve': 'New: The Twelve. Twelve named riders. Beat each one on their own mountain.',
   'title.new.ladder': 'New: the ladder. Every rider on a mountain, fastest first. See it in Medals.',

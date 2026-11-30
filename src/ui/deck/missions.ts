@@ -17,7 +17,9 @@ export const MISSIONS_DECK = {
   'mission.draft': 'Ride close behind ghosts for {n} seconds',
   'mission.finish': 'Ride to the finish',
   'mission.wall': { one: 'Ride a wall', other: 'Ride {n} walls in one run' },
-  'mission.combo': 'Chain tricks for {n} points without falling',
+  // (Round 10, wave B, the eighth reader round: "0 of 10,000" beside a live chain of 10,268 read as wrong. A chain
+  // counts when it is finished without a fall.)
+  'mission.combo': 'Finish a trick chain worth {n} points',
   'mission.flip': { one: 'Land a backflip', other: 'Land {n} backflips in one run' },
   'mission.speed': 'Reach {n} m/s',
   'mission.smash': 'Smash {n} snowmen',
