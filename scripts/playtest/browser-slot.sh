@@ -6,7 +6,10 @@
 #   scripts/playtest/browser-slot.sh give <lane>      gives back whatever slot <lane> holds
 #   scripts/playtest/browser-slot.sh who              lists the slots held, by whom and since when
 # A slot is a directory under the main checkout's shots/r8/slots (mkdir is atomic, so two lanes never take the same
-# one). A slot held for more than 90 minutes is stale (a lane that died) and may be taken.
+# one). A slot held for more than 4 hours is stale (a lane that died) and may be taken. (Round 11: 90 minutes until
+# then, which let a take open a second browser beside a long hold. A take now reads its owner file back before it says
+# the slot is its own, and a lane that has just given the slot waits 15 s before it may take it again, so the others
+# get their turn.)
 #   scripts/playtest/browser-slot.sh take-heavy <lane>   the one heavy slot (a full vitest, a lab sweep, generate-ghosts,
 #   scripts/playtest/browser-slot.sh give-heavy <lane>   a production build): one lane at a time on the whole machine
 SLOTS="C:/Users/roger/OneDrive/Desktop/Ghost Sled/shots/r8/slots"
@@ -39,9 +42,14 @@ case "$cmd" in
         if [ -d "$d" ] && [ -f "$d/owner" ]; then
           since=$(cut -d' ' -f2 "$d/owner" 2>/dev/null || echo 0)
           [ "$(cut -d' ' -f1 "$d/owner")" = "$lane" ] && { echo "slot$s"; exit 0; }
-          if [ $(( $(now) - since )) -gt 5400 ]; then rm -rf "$d"; fi
+          if [ $(( $(now) - since )) -gt 14400 ]; then rm -rf "$d"; fi
         fi
-        if mkdir "$d" 2>/dev/null; then echo "$lane $(now)" > "$d/owner"; echo "slot$s"; exit 0; fi
+        # (A lane that gave the slot under 15 s ago waits its turn.)
+        gave=$(cat "$SLOTS/gave-$lane" 2>/dev/null || echo 0)
+        if [ $(( $(now) - gave )) -ge 15 ] && mkdir "$d" 2>/dev/null; then
+          echo "$lane $(now)" > "$d/owner"
+          [ "$(cut -d' ' -f1 "$d/owner" 2>/dev/null)" = "$lane" ] && { echo "slot$s"; exit 0; }
+        fi
       done
       [ "$(now)" -gt "$deadline" ] && { echo "no slot free after 6 hours"; exit 2; }
       sleep 20
@@ -49,7 +57,7 @@ case "$cmd" in
   give)
     for s in 1 2; do
       d="$SLOTS/slot$s"
-      [ -f "$d/owner" ] && [ "$(cut -d' ' -f1 "$d/owner")" = "$lane" ] && rm -rf "$d" && echo "gave slot$s"
+      [ -f "$d/owner" ] && [ "$(cut -d' ' -f1 "$d/owner")" = "$lane" ] && rm -rf "$d" && echo "$(now)" > "$SLOTS/gave-$lane" && echo "gave slot$s"
     done; exit 0 ;;
   who)
     if [ -f "$SLOTS/heavy/owner" ]; then read -r o t < "$SLOTS/heavy/owner"; echo "heavy: $o for $(( ($(now) - t) / 60 )) min"; else echo "heavy: free"; fi
