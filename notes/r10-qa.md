@@ -121,7 +121,21 @@ made in the idle time once the title is up so the first tap only resumes it. 415
 "a real Chrome prints one warning for it" and that "headless prints none". Both were read with the lanes' configs,
 which carry `--autoplay-policy=no-user-gesture-required`; without that switch headless Chrome and Edge print it as a
 real one does, and **18 times, not once**. Edge 1920x1080, the one clean first visit, pressed Ride before the idle
-time came (its title took longer), so no early context was made. Section 9 has what makes the 18 and round 9's figure.
+time came (its title took longer), so no early context was made.
+
+**Round 9 against round 10, a first visit by the same session** (`audiotest/`, Chrome 907x510, no autoplay switch):
+
+- **Round 9** printed no autoplay warning (its context was made in the first tap) but **12 WebGL warnings** in its
+  third run, "GL_INVALID_VALUE: glGetProgramiv: Program object expected": the fault smooth2 fixed (`gldeletes.ts`,
+  DECISIONS 424). No round 10 session printed it, in 13 sessions in two browsers and the release smoke.
+- **Round 10, the same flow again two hours after the matrix,** printed nothing at all, and its first Ride took 663 ms
+  against 214 in the matrix: the early context had not been made before the press, so the press opened the device
+  (the load lane's 40 to 490 ms). Whether the warnings come depends on whether the idle time that makes the context
+  comes before the player's first press, so **a player who sits on a first visit's title a few seconds gets them**,
+  and the matrix's sessions, which waited about 4 s, mostly did. The same flow in Edge straight after printed the 18
+  again, its first Ride taking 195 ms (the context made early). Twelve first visits of round 10 in all: ten printed
+  the 18 (their first Ride 180 to 373 ms after the press); of the two that printed none, one's first Ride took 663 ms
+  (the press made the context) and the other's (Edge 1920x1080) 176 ms, so the timing explains one of them, not both.
 
 ## 3. A full session on a phone held sideways
 
@@ -207,7 +221,10 @@ are in the `meshes` chunk). Two runs, Chrome, ANGLE on D3D11, this laptop's Inte
 - **The load lanes' release smoke** (`r10-load-smoke.js`, `?platform=mock&debug`, the lanes' 1280x720 config): a
   first visit's title and a ride, then a mid-50 save's switch to each of the eight and a ride on each. **No console
   line at all**: no shader error, no program log, no warning. Frames in `debug/`.
-- **A whole session with `?debug`** (section 1's, Chrome 907x510): see below.
+- **A whole session with `?debug`** (section 1's, Chrome 907x510, `debug/session/`): the first visit and its three
+  runs, the garage's scene, the switch to Gablefall, photo mode, the results' town, Watch Your Run, the rooms, the
+  midgame and the offer, every program the session drew compiled with the check on. **No shader error or program log.**
+  Its only console lines were the first visit's 18 autoplay warnings (section 2).
 
 ## 7. The guidelines sweep (web-design-guidelines, over every screen file this round changed)
 
@@ -322,3 +339,164 @@ lantern's name ("Boost" on the desk, unnamed or "Lantern" on the phone).
 
 None of these is a small fix that leaves what a screen shows alone, so I made none of them; they are for the main lane
 (section 10).
+
+## 10. What the main lane must decide
+
+1. **The first visit's autoplay warnings** (section 2). Eighteen console warnings on most first visits, in Chrome and
+   Edge, from the early AudioContext (415). The brief's bar is no console error or warning anywhere; CrazyGames' rule
+   names errors. The load lane's own remedy is one line: drop the `earlyContext()` call in `AudioEngine.prepare()`
+   (`engine.ts`), and the first press opens the audio device again (40 to 490 ms on this laptop; the click bar is 0.25 s
+   at 1x). I did not make it: it reverses a decision of 415 and moves a timing bar. Whether CrazyGames' frame lets the
+   context run (an iframe allowed to autoplay, after the player's press on the portal's own page) only their QA tool
+   can say.
+2. **Backspace on the pause card.** It does nothing there, by design since round 9 (P, Start and Resume resume). The
+   brief lists pause among what Backspace closes; nothing relies on Escape either way. Making Backspace resume is one
+   line in `ui.ts` `back()` or the app's key handler, and a change to what the key does, so it is yours.
+3. **The midgame's count of runs** (section 1): only a Run Again ends a run for the pacing, so a player who goes Home
+   between runs meets the first midgame later than "after 3 runs". Harmless to the player; 419's wording or the code.
+4. **The family test's list** (section 5), the larger ones: the pressed offer's dimmed "AD Loading…" pill and the AD tag
+   that reads as a keycap; three styles of section head; the three round 9 mountains' travel veils (none of their own,
+   the base gradient); Watch Your Run's icon-only round buttons; the title doors' glyphs gone on a phone; a third corner
+   radius on tiles and small cards; "E Boost" in marigold.
+5. **The fuller spray at 144 Hz** (section 4): three emitters cap at two a frame. A render lane's fix.
+6. **The ad's wait for a screen reader** (section 7): the pill never speaks while a pressed offer says "Loading…" under
+   the inert root.
+7. **Text for ART.md 10, if wanted:** "The pause card is closed by P, Start or its Resume, not by Backspace" (if 2 stays
+   as built), and the three veil gradients once chosen.
+
+## 11. What needs a person
+
+- **Safari.** WebKit is not installed here and needs the owner's word to download. What it would check: the AudioContext
+  on an iPhone after an interruption (cg's open item), the sideways chip row's first open (fixed by load3 in code, unseen),
+  the scroll cue's static fade before Safari 26, `checkVisibility` before Safari 17.4 (stood in for here by taking it away
+  in Chrome; section 9), and the safe-area insets for real.
+- **A real phone** held sideways and upright, by thumb: the insets, the touch rings, the lessons beside the thumbs, the
+  sound after a call, the CrazyGames app's fullscreen.
+- **A low-end device:** every figure here is this laptop's Intel Arc, shared, often on battery. At 1920x1080 the auto
+  tier stepped to Low after one run in Edge and raised a veil over the title in Chrome; a cheaper GPU will meet that
+  more.
+- **CrazyGames' QA tool and their iframe:** the real SDK (not the mock) in their frame, a real Basic Launch, a real ad's
+  timing and cooldown, a real ad blocker, whether their frame lets the early AudioContext run without its warning, and
+  their console reading of a first visit.
+- **A 144 or 165 Hz screen:** the sim and the HUD are proven the same by the clock; how the picture looks at speed, the
+  spray above included, needs eyes on one.
+
+## 9. The fixes, each with its hunk
+
+Four, each small and in its own commit, none changing what a screen shows or when (the callout's 0.24 px aside). Before
+is the merged round (`dist/r10-qa`), after is my branch at its last fix (`dist/r10-qa-fix`), both release builds,
+probed by `r10-qa-fix.js` in Chrome; frames and JSON in `fix/before/` and `fix/after/`.
+
+**1. The ad's wait on a browser without `checkVisibility`** (51824d9). Safari before 17.4 (an iPhone that stayed on
+iOS 16 or early 17) and Chrome before 105 have no `Element.checkVisibility`. Stood in for by deleting it before the
+game's first script, then a mid-50 run, its results with the Double Gifts offer, the offer pressed:
+
+- before: `pageerror: TypeError: e.checkVisibility is not a function` as the wait's pill timer fired (300 ms after the
+  press), uncaught; the wait's end calls it too, where the platform's listener would log it and skip releasing the
+  input.
+- after: AFTER_OLDSAFARI
+
+```diff
+--- a/src/ui/adui.ts
++++ b/src/ui/adui.ts
+@@ -63,3 +63,4 @@ export function adWait(busy: boolean): void {
+       // It speaks for the midgame, whose results have gone.)
+-      if (Array.from(document.querySelectorAll<HTMLElement>('[aria-busy="true"]')).some((e) => e.checkVisibility())) return;
++      // (checkVisibility is Safari 17.4's, Chrome 105's: before them a pressed offer counts as shown, as hint.ts reads it.)
++      if (Array.from(document.querySelectorAll<HTMLElement>('[aria-busy="true"]')).some((e) => e.checkVisibility?.() ?? true)) return;
+       const t = layer?.querySelector('.gs-adwait-t');
+@@ -80,3 +81,3 @@ export function adWait(busy: boolean): void {
+     const idle = document.activeElement === null || document.activeElement === document.body;
+-    if (back?.isConnected && idle && back.checkVisibility() && !back.closest('[inert]')) back.focus({ preventScroll: true });
++    if (back?.isConnected && idle && (back.checkVisibility?.() ?? back.getClientRects().length > 0) && !back.closest('[inert]')) back.focus({ preventScroll: true });
+   }
+```
+
+**2. Three controls named by their own words** (9992de3). The name a screen reader or voice control reads now starts
+with the words on the button (WCAG 2.5.3); nothing on screen changes.
+
+- before: "Pick the Daily" named "Choose today's Daily"; the armed Home "Quit Run?" named "Quit this run? Press again to
+  leave with no results."; "Save With Card" named "Save the photo with a card of your run and your name". (The Cup's
+  and the Trial's Pick were not on screen in the probe; they share the rule.)
+- after: AFTER_NAMES
+
+```diff
+--- a/src/ui/deck/pause.ts
++++ b/src/ui/deck/pause.ts
+@@ -11,3 +11,3 @@ export const PAUSE = {
+   'pause.quit': 'Quit Run?',
+-  'pause.quitAria': 'Quit this run? Press again to leave with no results.',
++  'pause.quitAria': 'Quit Run? Press again to leave with no results.',
+   'pause.missions.head': 'Missions',
+--- a/src/ui/deck/photo.ts
++++ b/src/ui/deck/photo.ts
+@@ -18,3 +18,3 @@ export const PHOTO = {
+   'photo.card': 'Save With Card',
+-  'photo.cardAria': 'Save the photo with a card of your run and your name',
++  'photo.cardAria': 'Save With Card: your run and your name on the photo',
+   // ---- the help: what moves the view
+--- a/src/ui/deck/rooms.ts
++++ b/src/ui/deck/rooms.ts
+@@ -18,5 +18,5 @@ export const ROOMS = {
+   'rooms.pick.trial': 'Pick the Trial',
+-  'rooms.choose.daily': 'Choose today’s Daily',
+-  'rooms.choose.cup': 'Choose this week’s Cup',
+-  'rooms.choose.trial': 'Choose this week’s Trial',
++  'rooms.choose.daily': 'Pick the Daily for today',
++  'rooms.choose.cup': 'Pick the Cup for this week',
++  'rooms.choose.trial': 'Pick the Trial for this week',
+   'rooms.medal.1': 'Bronze',
+```
+
+**3. A minor callout's points at 12 px** (467e208). At the HUD's smallest unit (14 px: 907x510, 800x450, a phone), a
+minor line is 1.05 em and its points 0.8 of that.
+
+- before: "+150" and "+120" at 11.8 px in five sessions' run 1 (`matrix/chrome-907/chrome-907-first-run1-5s.png`, "Drift
+  +150"); a minor line built in the HUD's slot reads 14.7 px and its points 11.76 px (`fix/before/callout.png`).
+- after: AFTER_CALLOUT
+
+```diff
+--- a/src/ui/style.css
++++ b/src/ui/style.css
+@@ -1997,3 +1997,4 @@
+ .gs-call-pts {
+-  font-size: 0.8em;
++  /* (Round 10, the qa lane: a minor line's points at the HUD's smallest unit, 14 px, were 11.8 px, under the floor.) */
++  font-size: max(12px, 0.8em);
+   font-variant-numeric: tabular-nums;
+```
+
+**4. The chips' focus ring on a phone held sideways** (46ab08a). At 844x390 (any landscape frame 430 px tall or less)
+the strip's rules gave every chip an inset hairline that outweighed the ring's rule, and the strip clips outside a chip.
+
+- before: the pad's mark on Ember and the keyboard's focus on Pinecrest (`:focus-visible` true) both computed
+  `box-shadow: rgba(245, 243, 255, 0.1) 0px 0px 0px 1px inset` and no outline: no ring
+  (`fix/before/chipfocus-key.png`).
+- after: AFTER_CHIP
+
+```diff
+--- a/src/ui/screens.css
++++ b/src/ui/screens.css
+@@ -1096,2 +1096,13 @@
+ 
++  /* (Round 10, the qa lane: the keyboard's and the pad's ring, drawn inside the chip over its sky. The hairline above
++     outweighs the ring's own rule, and the strip clips anything outside a chip.) */
++  .gs-ui .gs9-strip > .gs9-chip:focus-visible,
++  .gs-ui .gs9-strip > .gs9-chip.gs-pad-focus,
++  .gs-ui .gs9-strip.is-many > .gs9-chip:focus-visible,
++  .gs-ui .gs9-strip.is-many > .gs9-chip.gs-pad-focus {
++    outline: 2px solid var(--c-text);
++    outline-offset: -4px;
++    box-shadow: inset 0 0 0 2px var(--c-ink);
++  }
++
+   .gs9-ride {
+```
+
+**Not fixed, and why:** the autoplay warnings (a decision of 415's, section 10), Backspace on the pause card (by
+design), the family test's list (each changes what a screen shows), the veils of the three round 9 mountains (new
+colours are a design call), the two missing non-breaking spaces (no frame of mine shows them: the callout line never
+wraps, and Details' "gifts to go" line was not in any Details I shot; deck2's pass, for the main lane).
+
+**The suite** on my branch with the four fixes, in the heavy slot: `npx vitest run --maxWorkers=3`, 132 files, 2,345
+tests passed (`shots/r10/qa/vitest.txt`); `npx tsc --noEmit -p .` clean.

@@ -137,6 +137,32 @@ async (page) => {
     } else report.notes.push('no Photo on the results');
   }
 
+  if (c.parts.includes('firstload')) {
+    // A first visit with no press, `loads` times: every console line with its time from the load, and the sound's
+    // context each second (none, suspended or running), for 10 s.
+    report.loads = [];
+    for (let i = 0; i < (c.loads || 3); i++) {
+      step = `firstload-${i + 1}`;
+      await page.goto(c.base + c.q, { waitUntil: 'domcontentloaded', timeout: 120000 });
+      await page.evaluate(() => { localStorage.clear(); sessionStorage.clear(); });
+      await page.goto('about:blank');
+      const before = report.console.length;
+      const t0 = Date.now();
+      const seen = [];
+      const onMsg = (m) => seen.push({ ms: Date.now() - t0, type: m.type(), text: m.text().slice(0, 80) });
+      page.on('console', onMsg);
+      await page.goto(c.base + c.q, { waitUntil: 'domcontentloaded', timeout: 120000 });
+      const ctx = [];
+      for (let s = 0; s < 10; s++) {
+        await wait(1000);
+        ctx.push(await page.evaluate(() => { const a = window.__gs && window.__gs.audio; return a && a.ctx ? a.ctx.state : 'none'; }).catch(() => 'n/a'));
+      }
+      page.off('console', onMsg);
+      const warns = seen.filter((x) => x.type === 'warning' || x.type === 'error');
+      report.loads.push({ warnings: warns.length, first: warns[0] || null, last: warns[warns.length - 1] || null, ctx: ctx.join(' '), titleAt: null, lines: report.console.length - before });
+    }
+  }
+
   if (c.parts.includes('chipfocus')) {
     // A phone held sideways (run in the land844 config): the title's chips with the pad's focus mark on one and the
     // keyboard's focus on another, and the ring each draws (its box-shadow and outline as the page computes them).
