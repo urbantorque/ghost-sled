@@ -460,8 +460,10 @@ export class MechState {
   /** The next line down the run, and the next lamp on it (-1: out, until the rider is past its last lamp). */
   lineAt = 0;
   lampAt = 0;
-  /** The hardest blow of a bump this tick (sim.ts collide), read and cleared by the line's step. */
+  /** The hardest blow of a bump this tick (sim.ts collide), read and cleared by the line's step; the last tick's, kept
+   *  for the lab (scripts/r11/mech-knocks.ts; never hashed). */
   vn = 0;
+  lastVn = 0;
   /** Gifts given this run. */
   gifts = 0;
   /** The lab's count (scripts/r11): lines met (a first lamp taken), lit, out (by why), lamps taken, units lit. */

@@ -83,11 +83,30 @@ async (page) => {
   let lastGift = 0;
   let glowShot = false;
   const log = [];
+  // (frames: a strip through each line, every 300 ms from its card to just past its result.)
+  let strip = -1;
+  let stripN = 0;
+  let stripAt = 0;
+  let stripEnd = 0;
   while (Date.now() - t0 < cfg.maxS * 1000) {
     const st = await state();
     if (!st || st.phase !== 'run' || st.crashed || st.finished) break;
+    if (cfg.frames && strip >= 0 && Date.now() - stripAt >= 300 && (stripEnd === 0 || Date.now() < stripEnd)) {
+      stripAt = Date.now();
+      await shoot(`line${strip}-f${String(stripN++).padStart(2, '0')}`);
+    }
+    if (cfg.frames && stripEnd > 0 && Date.now() >= stripEnd) {
+      strip = -1;
+      stripEnd = 0;
+    }
     if (st.card.includes('Lamplit line') && seenNear !== st.lineAt) {
       seenNear = st.lineAt;
+      if (cfg.frames) {
+        strip = st.lineAt;
+        stripN = 0;
+        stripAt = 0;
+        stripEnd = 0;
+      }
       await shoot(`line${st.lineAt}-near`);
       log.push({ at: 'near', ...st });
     }
@@ -100,10 +119,18 @@ async (page) => {
       const what = st.lit > lastLit ? 'lit' : 'out';
       lastLit = st.lit;
       lastOut = st.out;
+      if (cfg.frames && strip >= 0) stripEnd = Date.now() + 700;
       await page.waitForTimeout(120);
       await shoot(`line${st.lineAt - (what === 'lit' ? 1 : 0)}-${what}`);
       log.push({ at: what, ...(await state()) });
-      if (++done >= cfg.lines) break;
+      if (++done >= cfg.lines && !cfg.frames) break;
+      if (done >= cfg.lines && cfg.frames) {
+        for (let i = 0; i < 3; i++) {
+          await page.waitForTimeout(300);
+          await shoot(`line${strip}-f${String(stripN++).padStart(2, '0')}`);
+        }
+        break;
+      }
     }
     if (!glowShot && cfg.rules !== 'r10') {
       const near = await page.evaluate(() => {

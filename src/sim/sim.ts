@@ -1145,6 +1145,7 @@ export class Sim {
     const m = this.mx!;
     const s = this.s;
     const vn = m.vn;
+    m.lastVn = vn;
     m.vn = 0;
     if (m.lineAt >= m.lines.length || this.homeward) return;
     const line = m.lines[m.lineAt];

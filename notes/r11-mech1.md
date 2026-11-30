@@ -122,7 +122,32 @@ the critic are next.
 - `src/sim/scoring.ts`: the style kinds `gift` and `lamplit`.
 - `scripts/playtest/r10-plain.ts`: the lamplit line in `TERMS`.
 
-## 5. Still to do
+## 5. Text for ART.md (the main lane's to place; a new section after 13)
+
+> ## The lamplit line and the ghosts' gift (round 11)
+>
+> - **The lamplit line** is five small paper lamps of the lantern's own kind: a ribbed drum fuller at its waist, a
+>   slate cap and foot, a tassel. They float where the line asks a rider to go (through the tightest gap near the
+>   line, up the top of the Old Run's glaze, off a Gullhaven lip into the wind, along a Gablefall ridge), as spirit
+>   lights float, and their shape tells them from a spirit light at once: a lamp is a lantern to come, a light is fuel.
+>   Each holds at least 13 px of the frame's height, so a line reads as five lamps from about four seconds out.
+> - **What a lamp says.** Still to take: dusky violet paper (the lantern kit's unlit paper) with an ember's warmth at
+>   its waist. The next one to take: breathing marigold, a little larger. Taken: full marigold with a soft halo. All
+>   five: they flare together and their light streams to the rider as the lantern lights. Gone dark: the paper greys,
+>   the halo goes and the lamps sink a hand's width. Marigold here is the lantern's role (ART 1): a lamp is a good thing
+>   you take, and it fills the lantern.
+> - **The gap stays a hazard's.** Nothing of the line is drawn on the trunks, rocks or chimneys it threads: they keep
+>   their dark, hard silhouettes, and the lamps are the only warm thing in the gap.
+> - **The ghosts' gift** is drawn in the ghosts' own mint until it is yours: a ghost that can still give brightens as
+>   you close on it within reach (its glass and its halo burn brighter, nothing new is drawn), and as you pass it a
+>   thread of its light runs to you and turns marigold as it reaches the lantern.
+> - **Sound.** A low bell as the line's card shows; a step up a five-note scale for each lamp, with a breath of paper;
+>   the fifth resolves into a chord over the lantern's own lit sting; a line gone dark is a soft hiss and a low bell cut
+>   short. A gift is two soft notes of the ghosts' rounder bell from the ghost's side.
+> - **Tiers.** One draw for the lamps on every tier and one for their halos on Medium and up (Low's lit paper is its
+>   own light); nothing while no line is near.
+
+## 6. Still to do
 
 - The lab against the bars on all eight with the final numbers.
 - Stills at 1280x720 and 800x450, the console read; the draw count on Low.
