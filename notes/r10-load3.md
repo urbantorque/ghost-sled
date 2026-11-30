@@ -188,3 +188,49 @@ touches only the boot.
   setTimeout) that on the cut lands a frame sooner, in the click's own frame. Its source is a compile still running
   when Ride is pressed 2 s after the title: on that build the run's pieces came in two frames after the World and cost
   the veil a pass of its own. The boot now asks for them beside the light; checked again below.
+
+## Hunks in shared files
+
+- `src/render/world.ts` (imports, the seams, their call sites and the boot's order):
+  - imports: `ChaosVisuals`, `LandingAid`, `SpiritFx` and `CharmGates` as types; `fx` from fxhub.ts; `lightReady` and
+    `loadLight` from palette.ts;
+  - module level, after `JOURNEY_LOW_MS`: `piecesMod`, `piecesFetch` and `askRunPieces()` (new);
+  - fields: `spirit`, `chaos`, `landing` and `charmGates` nullable (no longer built where they were declared or in the
+    constructor), the three anchors `spiritAt`, `landingAt`, `chaosAt`, `pieces`, `piecesAsk`, `fwNoRed`, `lightFor`;
+  - the constructor: the four pieces' construction and setup lines out; the anchors in the scene where their roots
+    stood; `this.loadPieces(true)` before `this.warm()`;
+  - `resize`, `setQuality`, `setCourse`, `setMirrored`, `setMood`, `journey`, `beginRun`, `update`, `trickOf`,
+    `onEvent`, `charmFx`, `showdownFx`: each call into a piece made null-safe (`?.`, or a guard); `journey` keeps
+    `fwNoRed`; the frame sets `fx.reduced` itself while the pieces are not in;
+  - `setCourse`: a switch whose mountain's light is not in waits for it (`lightFor`, `loading`, `warm`);
+  - `loadRunWorlds` (now the set pieces' worlds and the run's pieces), and new after it: `loadPieces`, `mountPieces`,
+    `compileLate`;
+  - `fireworks` getter: `this.spirit!`;
+  - `sledPortrait`: waits for Pinecrest's light beside the portrait chunk.
+- `src/game/app.ts` (imports, call sites and the boot's order):
+  - imports: palette.ts's `LIGHT_IDS`, `hasAltHour`, `lightReady`, `loadLight`, `loadLights` (not `ALT_HOURS`);
+    `askRunPieces` from world.ts;
+  - fields `world`, `ui` and `input` declared definite (`!`): they are built in `build()`;
+  - the constructor stops after `loadPool`: it asks for the mountain's light and the run's pieces, and builds at once
+    when the light is in; new after it: `lightAsk`, `builtDone`, `built`, `build()` (the constructor's second half, its
+    lines unchanged but `root` read as `this.root`; `builtDone()` at its end);
+  - the UI's `whenWorldReady`: waits on `lightWait` first;
+  - `start()`: builds first when the constructor could not (the light retried every half second, 20 times at most);
+    `later(() => loadLights())` after `loadRunWorlds`;
+  - `showMountain`: waits for the mountain's light when it is not in (`lightWait`, new beside the title's section);
+  - `openGarage`: waits for Pinecrest's light beside the garage chunk;
+  - `ride()`: waits for the mountain's light, or every light for a Long Night or a Trial, beside the pools;
+  - `hourHere` and `hourPicked`: `hasAltHour(...)` for `ALT_HOURS[...]`; `hourModel`: no pick until the light is in;
+  - the two `this.world.landing.timeToLand` reads: `?.timeToLand ?? Infinity`.
+- `src/main.ts`: the boot screen comes down on `app.built` (was at once after `start()`).
+- `vitest.config.ts`: `setupFiles: ['tests/setup-light.ts']`.
+- `scripts/playtest/r10-held.ts` (the deck lanes' tool): `HELD_DECLS` holds each light file's `LIGHT`, as it held
+  palette.ts's `ALT_HOURS`.
+- `scripts/playtest/far-bench.ts`, `low/build-bench.ts`, `places-plan.ts`, `props-tris.ts`: `await loadLights()` after
+  their imports.
+- Not touched: `ui.ts`, `vite.config.ts`, `save.ts`, `spineview.ts`, `contract.ts`, the deck, the shaders, `src/sim`,
+  `src/bot`, `src/data/ghosts`. Kept clear of `world.primeGroundAt` and `reelCut` and of app.ts `endReel` (the main lane's).
+- New: `src/render/runpieces.ts`, `src/render/light/*.ts` (eight lights and `moods.ts`), `tests/load3seams.test.ts`,
+  `tests/setup-light.ts`, `scripts/playtest/r10-load3.sh`, `r10-load3-boot.js`, `r10-load3-pieces.js`,
+  `r10-load3-switch.js`, `r10-palette-dump.ts`. Moved, not changed: palette.ts's per-mountain cases and tables and its
+  six chaos moods (palette.ts 4,559 lines to 1,006).

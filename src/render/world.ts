@@ -259,7 +259,7 @@ let piecesMod: typeof import('./runpieces') | null = null;
 let piecesFetch: Promise<typeof import('./runpieces') | null> | null = null;
 
 /** Asks for the run's pieces' chunk (a failed fetch is asked again next time). The app asks at its boot, beside the
- *  mountain's light the World waits for, so the World most often finds them in and builds them with itself. */
+ *  mountain's light, and builds the World once both are in, so the World builds them with itself. */
 export function askRunPieces(): Promise<typeof import('./runpieces') | null> {
   return (piecesFetch ??= import('./runpieces').then(
     (m) => (piecesMod = m),
@@ -684,10 +684,10 @@ export class World {
     this.applyWeather();
     this.resize();
     window.addEventListener('resize', () => this.resize());
-    // (Round 10, the load3 lane: the run's pieces, built now when their chunk is in (the app asked for it beside the
-    // mountain's light), else the moment it lands. Either way the compile behind the title's veil waits for them and
-    // compiles them with the place, in the same passes: the title is never drawn without them, and a run never
-    // compiles them. Asked for two frames later, they cost the veil a pass of its own: 0.3 s at 4x.)
+    // (Round 10, the load3 lane: the run's pieces, built now when their chunk is in (the app waits for it beside the
+    // mountain's light), else the moment it lands. The compile behind the title's veil waits for them and compiles them
+    // with the place: the title is never drawn without them, and a run never compiles them. Built here, they cost the
+    // veil nothing; landed later, a pass of its own, 0.2 s at 1x and 0.3 s at 4x.)
     void this.loadPieces(true);
     void this.warm();
   }

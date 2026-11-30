@@ -434,7 +434,7 @@ export class App {
     // so the light is asked for now and the rest of the boot is build(): at once when the light is in, else in start()
     // once it is. main.ts keeps the boot screen up until then.)
     this.lightAsk = loadLight(biomeForSeed(this.mountain.seed));
-    // (And the run's own render pieces beside it, so the World most often finds them in: world.ts askRunPieces.)
+    // (And the run's own render pieces beside it, which start() waits for too: world.ts askRunPieces.)
     void askRunPieces();
     if (lightReady(biomeForSeed(this.mountain.seed))) this.build();
   }
@@ -541,6 +541,9 @@ export class App {
         await new Promise((res) => setTimeout(res, 500));
         this.lightAsk = loadLight(b);
       }
+      // (And the run's pieces, so the World builds them with itself and compiles them in the veil's first passes, as it
+      // did when they were in the first script. Left to land after it, they cost the veil a pass: 0.2 s at 1x.)
+      await askRunPieces();
       this.build();
     }
     this.ui.setLoading(0.2);

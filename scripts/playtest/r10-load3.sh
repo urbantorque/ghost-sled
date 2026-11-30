@@ -56,6 +56,12 @@ run() {
 }
 TRUTH=""
 for job in "$@"; do
+  # (The heavy slot goes back before the first job that times nothing (smoke, stills, the pieces' order), so put the
+  # timing jobs first.)
+  case "$job" in
+    bars:*|click:*|switch:*|smooth:*|boot:*) ;;
+    *) if [ -n "$HEAVY" ]; then bash "$SLOT" give-heavy "$LANE" >/dev/null; HEAVY=""; echo "$(date +%H:%M:%S) gave the heavy slot back"; fi ;;
+  esac
   case "$job" in
     bars:*) j="${job#bars:}"; run r10-load.js __ldCfg "${j#*=}" "$OUT/bars/${j%%=*}.json" ;;
     click:*) j="${job#click:}"; run r10-click.js __ckCfg "${j#*=}" "$OUT/click/${j%%=*}.json" ;;
