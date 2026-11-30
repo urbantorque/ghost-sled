@@ -454,6 +454,10 @@ class ChunkJob {
   }
 }
 
+/** Round 11 (the smooth1 lane): the chunks a run's start primes (world.ts updateChunks: two behind the line, four on). */
+const START_FROM = -2;
+const START_TO = 4;
+
 export function buildTerrainGeometry(course: Course, index: number, d: TerrainDetail, ov: OverlookPlan | null = null): BufferGeometry {
   const job = new ChunkJob(course, index, d, ov);
   job.step(Infinity);
@@ -480,6 +484,11 @@ export class Terrain {
   /** Round 10 (the smooth lane): a mesh that is never drawn, holding the snow material this course's chunks will draw
    *  with (prepare()), so the world's warm() compiles that program before the first chunk needs it. */
   private standIn: Mesh | null = null;
+  /** Round 11 (the smooth1 lane): the run's start (chunks START_FROM to START_TO), built ahead on the title and the results
+   *  (prepareStart) or kept as the title's view left them, out of the scene, for prime() to take at a run's start
+   *  instead of building them in the click's frame: 31 to 47 ms of it (notes/r11-perf.md 4b). Cleared with the chunks. */
+  private readonly startKept = new Map<number, BufferGeometry>();
+  private startJob: ChunkJob | null = null;
 
   constructor(
     private course: Course,
@@ -635,6 +644,9 @@ export class Terrain {
     this.meshes.clear();
     this.job = null;
     this.unbuilt = true;
+    for (const g of this.startKept.values()) g.dispose();
+    this.startKept.clear();
+    this.startJob = null;
   }
 
   /** Fits the floor the low mist settles on (shared.uFogFloor) to the course's base height over the
@@ -658,7 +670,9 @@ export class Terrain {
     this.fitFogFloor(from);
     for (const [i, m] of this.meshes) {
       if (i < from - 1 || i > to + 1) {
-        m.geometry.dispose();
+        // (Round 11: the start's are kept for the next run, prepareStart.)
+        if (i >= START_FROM && i <= START_TO && !this.startKept.has(i)) this.startKept.set(i, m.geometry);
+        else m.geometry.dispose();
         this.root.remove(m);
         this.meshes.delete(i);
       }
@@ -679,6 +693,7 @@ export class Terrain {
           this.unbuilt = false;
           return;
         }
+        if (this.takeStart(next)) continue;
         this.job = new ChunkJob(this.course, next, this.detail, this.plan);
       }
       this.job.step(deadline);
@@ -696,8 +711,40 @@ export class Terrain {
     for (let i = Math.max(-2, from); i <= to; i++) {
       if (this.meshes.has(i)) continue;
       if (this.job?.index === i) this.job = null;
+      // (Round 11: the run's start, built ahead, prepareStart.)
+      if (this.takeStart(i)) continue;
       this.add(i, buildTerrainGeometry(this.course, i, this.detail, this.plan));
     }
+  }
+
+  /** Round 11 (the smooth1 lane): puts a kept start chunk back in the scene; false when none is kept for `i`. */
+  private takeStart(i: number): boolean {
+    const g = this.startKept.get(i);
+    if (!g) return false;
+    this.startKept.delete(i);
+    if (this.startJob?.index === i) this.startJob = null;
+    this.add(i, g);
+    return true;
+  }
+
+  /**
+   * Round 11 (the smooth1 lane): builds the run's start ahead, until `deadline` (performance.now() ms), a row at a time:
+   * the chunks a run's first frame primes (START_FROM to START_TO), kept out of the scene until prime() takes them. The
+   * title stands far down the course and the results at the finish, so neither draws them; a run's first frame built
+   * all seven at once. True once every one is built (in the scene or kept).
+   */
+  prepareStart(deadline: number): boolean {
+    this.syncPlan();
+    for (let i = START_FROM; i <= START_TO; i++) {
+      if (this.meshes.has(i) || this.startKept.has(i)) continue;
+      if (performance.now() >= deadline) return false;
+      const job = this.startJob?.index === i && this.startJob.course === this.course ? this.startJob : (this.startJob = new ChunkJob(this.course, i, this.detail, this.plan));
+      job.step(deadline);
+      if (!job.done) return false;
+      this.startKept.set(i, job.geometry());
+      this.startJob = null;
+    }
+    return true;
   }
 
   /** The overlooks' plan in force (none on a tier without them); a new one rebuilds every chunk. */

@@ -162,6 +162,8 @@ export interface FrameView {
 }
 
 const NO_BEATS: readonly Beat[] = [];
+/** Round 11 (the smooth1 lane): main-thread milliseconds a title or results frame gives the next run's ground (prepareStart). */
+const START_MS = 1.5;
 
 const tmpV = new Vector3();
 const tmpV2 = new Vector3();
@@ -1495,8 +1497,10 @@ export class World {
   private listenSrc: ListenSources | null = null;
   private listenChimneys = Array.from({ length: 6 }, () => new Vector3());
 
-  setGhostField(list: Array<{ id: number; name: string; kind: GhostKind; role?: GhostRole; nemesis?: boolean; sled?: number }>): void {
+  setGhostField(list: Array<{ id: number; name: string; kind: GhostKind; role?: GhostRole; nemesis?: boolean; sled?: number }>, bodies = false): void {
     this.ghosts.setField(list);
+    // (Round 11, the smooth1 lane: a run's field has its bodies made now, ghosts.ts makeBodies.)
+    if (bodies) this.ghosts.makeBodies();
   }
 
   /** Graveyards (stretch; a contract amendment): this run's spots where several pool ghosts fell (the
@@ -1684,6 +1688,17 @@ export class World {
   }
 
   /** Reset per-run visuals at the start of a run. */
+  /**
+   * Round 11 (the smooth1 lane): the run's start made ahead while the title or the results stand elsewhere on the course,
+   * a little a frame once the place is built: its ground (terrain.ts prepareStart, START_MS a frame) and then its pieces
+   * (landmarks.ts prepareStart, on idle time), so a run's first frame builds neither (notes/r11-perf.md 4b: the ground 31
+   * to 47 ms of it, the start's landmark 51 to 71).
+   */
+  private prepareStart(): void {
+    if (this.warms > 0 || this.terrain.building) return;
+    if (this.terrain.prepareStart(performance.now() + START_MS)) this.setPieces.prepareStart();
+  }
+
   beginRun(snap: Snap, event: ChaosEvent, sled = 0): void {
     this.rider.setSled(sled);
     this.trail.clear();
@@ -1777,6 +1792,8 @@ export class World {
     // (Round 10: a frame behind the veil draws nothing, so the ground streams in faster there: warm() waits on it.)
     this.terrain.budgetMs = this.warms > 0 ? 8 : 2.5;
     this.updateChunks(s.z);
+    // (Round 11, the smooth1 lane: the next run's start, made ahead where no run is riding.)
+    if (v.mode === 'title' || v.mode === 'results') this.prepareStart();
     const ci = Math.floor(s.z / CHUNK_LEN);
     this.props.update(ci <= 0 ? -2 : ci - 1, ci + this.quality.viewChunks, v.collected, v.destroyed, ci);
     this.speedPosts.update(s.z);

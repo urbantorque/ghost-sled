@@ -1805,7 +1805,7 @@ export class App {
   }
 
   private ride(): void {
-    if (this.phase !== 'title' || this.rivalsComing()) return;
+    if (this.phase !== 'title' || this.rivalsComing() || this.startNext) return;
     // (Round 10, the load lane: a Ride before its mountain's records or the director have come waits a moment for them,
     // then rides. A Long Night or a Trial may ride another mountain, so it waits for every pool. The title asks for all
     // of it as it settles, so this is a wait of a moment at most, and only for a click in the first second or two.)
@@ -1830,8 +1830,19 @@ export class App {
     // With a reveal card coming, 'go' waits for the card's first frame (startRun) and then 0.9 s, so
     // it never stacks on the card's slam.
     this.goAfterReveal = true;
-    if (!this.startRun()) this.audio.ui('go', 0, 0);
+    // (Round 11, the smooth1 lane: the run starts on the next frame, startNext.)
+    this.startNext = () => {
+      if (this.phase === 'title' && !this.startRun()) this.audio.ui('go', 0, 0);
+    };
   }
+
+  /**
+   * Round 11 (the smooth1 lane): a run asked for (Ride, Run Again, a night's next leg) is started by the next frame's
+   * callback, which then draws nothing, and the run's first picture is the frame after (frame). The click's own work and
+   * the run's first frame were one frame of 100 to 367 ms (notes/r11-perf.md 4): now they are two, each well under 100,
+   * with what can be made ahead made on the title and the results (world.ts prepareStart).
+   */
+  private startNext: (() => void) | null = null;
 
   /** The run's field (field.ts pickField), as ghost entries with their role and nemesis flags. */
   private pickField(chaos: ChaosRoll): Omit<GhostEntry, 'id'>[] {
@@ -2234,7 +2245,8 @@ export class App {
     const field = this.pickField(chaos);
     this.promised = null;
     this.ghosts.setField(field);
-    this.world.setGhostField(this.ghostField());
+    // (Round 11, the smooth1 lane: its bodies made now, on the frame that draws nothing, world.setGhostField.)
+    this.world.setGhostField(this.ghostField(), true);
     // The mountain's graveyards, from where the whole pool fell (not the field's): cairns on the bank,
     // and a beat for riding past each alive. Set every run ([] clears the last mountain's).
     // (The bundled mountains are named together, so no place name stands on two of them.)
@@ -2276,7 +2288,7 @@ export class App {
           }
         };
         this.ghosts.setField(field.filter((f) => f.name !== pick.name && !same(f.record)));
-        this.world.setGhostField(this.ghostField());
+        this.world.setGhostField(this.ghostField(), true);
       }
     }
     // (A mirror's steer is read the other way as the sim takes it; a leg carries in what the last one held.)
@@ -2522,7 +2534,8 @@ export class App {
   private runAgain(): void {
     if (this.phase !== 'results' && this.phase !== 'crashed') return;
     // (Round 10: a second press while an ad is asked for or plays does nothing; the first press starts the run after.)
-    if (this.ads.busy) return;
+    // (Round 11: nor one while the run it asked for waits for its frame, startNext.)
+    if (this.ads.busy || this.startNext) return;
     // (Round 10: a tier change between runs compiles behind the results card first, world.warm.)
     if (this.world.warming) {
       void this.world.whenWarm().then(() => this.runAgain());
@@ -2533,7 +2546,7 @@ export class App {
     if (this.nightGo) return this.nightGo();
     if (this.nightStep) {
       this.nightStep = false;
-      this.startRun();
+      this.startNext = () => this.startRun();
       return;
     }
     this.finalizeRun();
@@ -2544,7 +2557,7 @@ export class App {
       this.ads.runEnded();
       this.night = null;
       if (this.newNight()) {
-        this.startRun();
+        this.startNext = () => this.startRun();
         return;
       }
     }
@@ -2555,10 +2568,10 @@ export class App {
     const ad = this.ads.between();
     if (ad) {
       this.hideResults();
-      void ad.then(() => this.startRun());
+      void ad.then(() => (this.startNext = () => this.startRun()));
       return;
     }
-    this.startRun();
+    this.startNext = () => this.startRun();
   }
 
   private home(): void {
@@ -4091,6 +4104,13 @@ export class App {
     const dt = Math.min(0.1, Math.max(0, (now - this.last) / 1000));
     this.last = now;
     this.time += dt;
+    // (Round 11, the smooth1 lane: a run asked for starts here and this frame draws nothing; startNext.)
+    if (this.startNext) {
+      const go = this.startNext;
+      this.startNext = null;
+      go();
+      return;
+    }
     // (Round 10: the tier changes only on the title and the results, never in a run; and neither the tier nor the
     // scale reads the frames a compile behind the veil leaves undrawn.)
     this.tiers.inRun = !(this.phase === 'title' || this.phase === 'results' || this.phase === 'boot') || this.garagePlace !== null;
