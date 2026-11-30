@@ -1,7 +1,7 @@
 # Round 10, the deck3 lane (W4's last rounds, and what DECISIONS 425 decided)
 
-Status: in progress. The six changes DECISIONS 425 decided from deck2's section 9 are in (section 1). Reader round 5
-runs on them (section 2). The brief is `notes/r10-briefs/deck3.md`; the method is deck2's (`notes/r10-deck2.md` 6).
+Status: done but for round 9 (section 2). The six changes DECISIONS 425 decided from deck2's section 9 are in (section 1),
+and reader rounds 5 to 9 ran on them and on their fixes (section 2). The brief is `notes/r10-briefs/deck3.md`; the method is deck2's (`notes/r10-deck2.md` 6).
 
 ## 1. What DECISIONS 425 decided, as built
 
@@ -12,7 +12,7 @@ Each in its own commit on `r10-deck3`, from `16e34f8`.
   does: "E Boost" (`hud.lantern.boost`, `'{key} Boost'`). The letter is the player's own layout's: the lessons' layout
   map moved from `hint.ts` to a small `src/ui/keycaps.ts`, which both read (`hint.ts` imports `hud.ts`, so the HUD
   could not import the lessons). The pad's cap stays the round "X"; a round face cap has no room for a word. The layout
-  is the hud and sizes lanes' as they left it: the pill is a word and a cap wider (section 6).
+  is the hud and sizes lanes' as they left it: the pill is a word and a cap wider (section 3).
 - **The charm offers line** (`58cef67`): "Ride through a charm: Drift Drum (faster drifts) · Guardian Wisp (a free
   hit) · Paper Kite (grabs pay)". Four words before the list say what the three are and how to take one. Each gist is
   in brackets, so the line holds one colon, not four. When it shows stays the first lane's (never on a first ride).
@@ -39,6 +39,10 @@ Each in its own commit on `r10-deck3`, from `16e34f8`.
   mountain's set and the riders' mirror keep their own kicker.
 - **The mid-2 and mid-10 fixtures** (`2714a52`): `r9-fixtures.ts --pilots mid --runs 10 --at 2,10`, byte for byte
   the deck2 lane's copies. `tests/devsave.test.ts` holds thirteen.
+
+The reader rounds changed some of these words again (section 2): the offers line's ask is its own sentence and its
+gists' words are joined; a reward told late says "Added to level 17"; the results' card shows the same total as
+Details.
 
 One fault found on the way, not this lane's: `tests/decknames.test.ts` failed on `round-10` at `16e34f8`. The boot
 veil (the main lane's `7117960`, before deck2's merge) read `this.mountain.name`, a closed display field. It reads
@@ -198,47 +202,87 @@ Fixed after it (`cf577a3` to `08653c3`), the last word faults the readers named:
 - "New: the Daily. Pick it here to ride it next." ("press Ride" beside a big button reading Race).
 - The offers line's gists are joined by non-breaking spaces: the phone frame broke "Guardian Wisp (a" over "free hit)".
 
-(Round 8 follows.)
+**Round 8** (`read8`, frozen at `2b717e5`: round 7's fixes). 61.5 of 63 screens, 97.6%.
 
-## 7. Every hunk in a shared file
+| Run | Screens | Score | Half right |
+|---:|---:|---:|---|
+| 1 | 6 | 6 | none |
+| 3 | 18 | 17.5 | Daily room ("Pick it here to ride it next." over a room with no Pick yet: the Daily's rivals are made for seconds after a load) |
+| 11 | 18 | 18 | none |
+| 21 | 21 | 20 | Daily and Cup (no button to ride the Cup: not a word fault), results ("Added to level 17": the fixture's) |
 
-Line numbers are the base's (`16e34f8`).
+Round 7's fixes as read: "Beat Swift Kenji’s time here: 1.9 s faster than yours" read the right way round at runs 1
+and 11 ("he is 1.9 s faster than me"); the grudge line, The Twelve's lead and the card's total read without a question.
+"Great Leap missed" beside "Perfect landing" was still the run 11 reader's first question ("did I land it or not?"):
+the words say it, and the two arrive in the same moment (section 6).
 
-### `src/game/app.ts`
+Fixed after it (`551ede6`): the Daily's intro says only "New: the Daily." (its block under it says what the Daily is,
+and its Pick comes when the rivals are made); the chain mission says it counts when finished ("Finish a trick chain
+worth 10,000 points"; "Chain tricks for 10,000 points" stood at 0 on the pause card beside a live chain of 10,268).
 
-| Line | Hunk |
-|---:|---|
-| 528 | The boot veil's name: `mountainName(this.mountain.id)`, not `this.mountain.name`. |
+What every round read that is a nit, and stays (each was read, and none hid what to do): who a ladder rider is
+("Swift Kenji: who?"); "Survived {a graveyard}" (the cairn's canvas tag says "Graveyard", which the packets cannot
+show); "Flow"; a combo's figure on its own line (its word "points" is a node of its own in the packet); "Earned in
+play" on a garage tile (the piece's own card says how, one tap away); "a goal on Pinecrest" before stars are named;
+"Old Run", "Old Town" and "Old Wren"; "Serac", "chullo", "lacquer", "basalt"; the mood reel's faces in the packet;
+"You overtook 3 ghosts on the way down" beside a fall of a place (a pass counts when made, and the line says so).
 
-### `src/ui/hud.ts` (load2 is moving it behind a seam)
+(Round 9 follows.)
+
+## 3. Looked at, and the guidelines
+
+- **Frames** (`shots/r10/deck3/read5/look/` to `read8/look/`, desk 1280x720 and phone 390x844 at `mid-20`; the console
+  clean in every one). The desk lantern pill reads "Lantern" and a gold-lettered "E Boost" cap beside pause, on one
+  line. The phone's touch button keeps "Lantern" under it. The title's quiet line, "Lanternfall: level 22 or 6 more of
+  The Twelve", stands on one line under the hour chips. The level 22 row reads "Lanternfall, open to ride (or beat 11 of
+  The Twelve)" on one line at 1280. The reward card reads "Added to level 17 / Gablefall at day’s end / Level 18" with
+  "+530 gifts", the run's whole pay, at its foot. Details' gift lines are plain lines under the gold sum row.
+- **The charm offers line** is two lines at 1280 (589x40 px) and three on the phone (366x51 px). It stands about 1.15
+  to 1.2 s (1145, 1173 and 1200 ms in three looks). Since round 7's phone frame the gists' words are joined, so no line
+  breaks inside their brackets.
+- **The look script** failed twice on its own steps (round 7's desk pass read the offers line as it went; round 8's
+  phone pass found the run gone before it carried the rider home). Both are the script's; round 7's is guarded.
+- **Web interface guidelines** (fetched fresh) over the changed UI files: one finding, fixed: the key cap could wrap
+  between "E" and "Boost" (`0803342`, a non-breaking space). Figures keep their words by non-breaking spaces, quotes
+  are curly, the gift figures are grouped by `Intl.NumberFormat` (fmt.ts). No layout, focus or motion changed.
+
+## 4. Every hunk in a shared file
+
+Line numbers are `round-10`'s at `d0faeb9` (load2, low and the sizes lane's second pass merged), the tree this branch
+merged at `b591838`.
+
+### `src/ui/hud.ts` (load2 moved the run's UI behind `runui.ts`; this file's hunks merged with none of theirs)
 
 | Line | Hunk |
 |---:|---|
 | 7 | `import { keyOf } from './keycaps'` (after `./icons`, clear of load2's `./rects` import). |
-| 241 | A field: `private readonly lanKey: Txt`. |
-| 448 | The lantern's comment: "Lantern" and "E Boost". |
-| 455-461 | The key cap is made from `hud.lantern.boost` with `keyOf('KeyE')`, kept as `lanKey`. |
-| 585 | `show()`: the word is `hud.lantern` on every run, and the cap's letter is read again (the layout map answers late). |
-| 617-622 | `setBoostTaught()`: its comment; the line that set the word to "Boost" is gone. |
-| 1008 | The read-out's key: `keyOf('KeyE')`. |
+| 242 | A field: `private readonly lanKey: Txt`. |
+| 449 | The lantern's comment: "Lantern" and "E Boost". |
+| 456-462 | The key cap is made from `hud.lantern.boost` with `keyOf('KeyE')`, kept as `lanKey`. |
+| 586 | `show()`: the word is `hud.lantern` on every run, and the cap's letter is read again (the layout map answers late). |
+| 618-623 | `setBoostTaught()`: its comment; the line that set the word to "Boost" is gone. |
+| 1009 | The read-out's key: `keyOf('KeyE')`. |
 
-### `src/ui/results.ts` (load2)
-
-| Line | Hunk |
-|---:|---|
-| 8 | `import { paidLines } from './paid'`. |
-| 12 | `import { prizeWords } from './deck/books'` (round 5's fix). |
-| 486 | Details' paid section: `for (const l of paidLines(m, reach)) lines.push(notP(l))`. |
-| 488 | Opened leaves out a prize of gifts (`r.kind !== 'gifts'`): paid.ts says it. A system opened (`kind === 'feature'`) is named by `prizeWords(r, reach)`, and left out until it is named (round 5's fix). |
-
-### `src/ui/title.ts` (load2)
+### `src/ui/results.ts`
 
 | Line | Hunk |
 |---:|---|
-| 589-596 | `lockOf` reads the new lock ("Reach level 22 or beat 6 more ...") and returns the level with the count. |
-| 664 | A pressed chip's aim passes the level. |
-| 673-677 | Lanternfall's aim: the locked chip found by its parsed lock, not by `/Twelve/`, and its level passed. |
-| 692-697 | `twelveAim(n, level, name, r)` and its comment. |
+| 7 | `import { paidLines } from './paid'`. |
+| 12 | `import { prizeWords } from './deck/books'`. |
+| 16 | `import { LANDING_RUN, reachAt } from '../game/reached'` (was `reachAt` alone). |
+| 422 | Details' race notes: "You overtook 4 ghosts on the way down." from the second finish on. |
+| 442-443 | Details' rows: "Good landings" and "Good landings in a row" before run 3 (`LANDING_RUN`). |
+| 468 | Details' paid section: `for (const l of paidLines(m, reach)) lines.push(notP(l))`. |
+| 470 | Opened leaves out a prize of gifts (paid.ts says it), and names a system (`kind === 'feature'`) by `prizeWords(r, reach)`, leaving it out until it is named. |
+
+### `src/ui/title.ts`
+
+| Line | Hunk |
+|---:|---|
+| 620-627 | `lockOf` reads the new lock ("Reach level 22 or beat 6 more ...") and returns the level with the count. |
+| 695 | A pressed chip's aim passes the level. |
+| 704-708 | Lanternfall's aim: the locked chip found by its parsed lock, not by `/Twelve/`, and its level passed. |
+| 723-728 | `twelveAim(n, level, name, r)` and its comment. |
 
 ### `src/ui/style.css` (the sizes lane's sheet)
 
@@ -246,42 +290,81 @@ Line numbers are the base's (`16e34f8`).
 |---:|---|
 | 1699 | A comment only: the touch lantern's word is "Lantern" on every run. |
 
-No hunk in `ui.ts`, `menus.ts`, `contract.ts`, `save.ts`, `spineview.ts` or `vite.config.ts`.
+### `src/game/app.ts`
+
+None left. This lane's one hunk (the boot veil's name by `mountainName`, `b501873`) is the same line as the main lane's
+`f1c2061`, and merged as one.
+
+No hunk in `ui.ts`, `runui.ts`, `menus.ts`, `contract.ts`, `save.ts`, `spineview.ts` or `vite.config.ts`.
 
 ### Other files outside the deck
 
-- `src/ui/keycaps.ts` (new), `src/ui/paid.ts` (new).
+- New: `src/ui/keycaps.ts` (the player's layout, read by the lessons and the HUD), `src/ui/paid.ts` (every gift a run
+  paid, its lines and its total).
 - `src/ui/hint.ts`: the layout map moved out to `keycaps.ts`, imported back.
-- `src/game/charmcopy.ts`: the offers line wraps its list in `charm.offers`.
-- `src/game/twelve.ts`: `LANTERNFALL_LEVEL`; the lock and the hook pass it.
+- `src/ui/fx.ts`: `LANDING_RUN` from `reached.ts` (was its own constant).
+- `src/ui/sequence.ts`: the reward card's kicker and its `own` flag; `storyGifts` is `paidTotal`.
 - `src/ui/books.ts`: the level rewards row names The Twelve beside Lanternfall's level until it is yours.
-- `src/ui/sequence.ts`: the reward card's kicker and its `own` flag.
+- `src/ui/garage.ts`: the Town Lamps line's count from `ROW_LENGTH`.
+- `src/game/charmcopy.ts`: the offers line wraps its list in `charm.offers`; a gist's words joined.
+- `src/game/twelve.ts`: `LANTERNFALL_LEVEL`; the lock and the hook pass it.
+- `src/game/settle.ts`: the grudge passed back says so; the settled line names only the settled ghost.
+- `src/game/reached.ts`: `LANDING_RUN`.
 - `src/ui/harness.ts` (dev): Lanternfall's lock in the new words.
-- After round 5: `src/game/settle.ts` (the grudge passed back), `src/ui/garage.ts` (the lamp count from `ROW_LENGTH`),
-  `scripts/playtest/r10-words-runs.js` (the capture waits for the Daily's Pick and for the story to land).
+- `scripts/playtest/r10-words-runs.js` (the words lane's capture, deck2's since): it reads the Daily room again if its
+  Pick comes within 10 s, and reads the results once the story has landed.
+- New: `scripts/playtest/r10-deck3-read.sh`, `scripts/playtest/r10-deck3-look.js`.
 
-## 8. Tests whose words changed
+## 5. Tests whose words changed
 
 Each in the commit that changed the words, with why in a comment beside it:
 
-- `58cef67`: `r8play` (the offers line, and its fit sum with the ask).
+- `58cef67`, `7a03108`, `08653c3`: `r8play` (the offers line: the ask, its own sentence, the joined gists; its fit sum).
 - `57b4a8f`: `r9words`, `reached`, `twelve` (Lanternfall's lock, aim and hook).
-- `f908af1`: `r10first` (the reward card's own level).
+- `f908af1`, `67bfd2c`, `4f416f5`: `r10first` (the reward card's own level, "Added to level", "on the way down").
 - `2714a52`: `devsave` (thirteen fixtures).
-- New: `tests/r10paid.test.ts` (Details' gifts).
-- After round 5: `b441a0c` `r9words` (Ride's reason for the rider above you); `88a1fdf` `settle` (the grudge passed
-  back, and the next ghost said as what happened); `04c9c0d` `r10paid` (a medal counted, this month's rewards);
-  `7a03108` `r8play` (the ask its own sentence).
+- `b441a0c`, `cf577a3`: `r9words` (Ride's reason for the rider above you).
+- `88a1fdf`, `4f416f5`: `settle` (the grudge passed back; the settled line alone).
+- `551ede6`: `missions` (the chain mission).
+- New: `tests/r10paid.test.ts` (Details' gifts and the total).
 
-## 6. Looked at, and the guidelines
+The full suite in the heavy slot (`--maxWorkers=3`): 131 files, 2,336 passed at `949ea0b`; 131 files, 2,339 passed on
+the merged tree at `b591838`.
 
-- **Frames** (`shots/r10/deck3/read5/look/`, desk 1280x720 and phone 390x844 at `mid-20`; the console clean in
-  both). The desk lantern pill reads "Lantern" and a marigold-lettered "E Boost" cap, in one pill beside pause, no
-  wrap. The phone's touch button keeps "Lantern" under it. The title's quiet line, "Lanternfall: level 22 or 6 more of
-  The Twelve", stands on one line under the hour chips. The level 22 row reads "Lanternfall, open to ride (or beat 11
-  of The Twelve)" on one line at 1280. The reward card reads "Level 17 reward / Gablefall at day’s end / Level 18".
-  Details' gift lines are plain lines under the gold sum row; the total is a line like the others (its weight is the
-  sizes lane's to give, if wanted).
-- **Web interface guidelines** (fetched fresh) over the changed UI files: one finding, fixed: the key cap could wrap
-  between "E" and "Boost" (`0803342`, a non-breaking space). Figures keep their words by non-breaking spaces, quotes
-  are curly, the gift figures are grouped by `Intl.NumberFormat` (fmt.ts). No layout, focus or motion changed.
+## 6. What is still short, and what the main lane must decide
+
+- **The Cup's button waits for the session's first results** (DECISIONS 415). A player from run 15 who has not ridden
+  a Cup opens Daily and Cup on the title and reads "Ride the Cup once to join this week's league." with no button to
+  ride it until a run is over. Three rounds marked it. One way: make the Cup's rivals when that room is opened
+  (`app.ts cupSoon`). The words are right; the button is the load lane's.
+- **The charm offers line stands about 1.2 s** for 16 to 18 words, and every reader in five rounds skipped it as too
+  long for its time. Its words now read (the take, "Guardian Wisp charm: a free hit", is understood every time). How
+  long it stays is the first and hud lanes'; about 3 s, or until the gate is passed, would let it be read.
+- **"Perfect landing" and "Great Leap missed" in the same moment.** Missing the Great Leap lands you on the lower
+  ground, and the landing is judged perfect, so the HUD says both. The words tried three ways ("Short of the cliff",
+  "You missed the cliff", "Great Leap missed"); the run 11 reader asks "did I make it?" each time. Holding the landing's
+  callout back on a lost leap is the director's, not words.
+- **The fixtures.** None holds `tracks`, so "You have ridden 0 stages on it" stands after twenty runs, and every
+  reader thinks the garage is broken. `mid-20` comes from a career older than round 9's hours and Gullhaven: it has no
+  Gullhaven run, and its next results tell Gablefall's hour late ("Added to level 17", which a save made since round 9
+  never meets). `mid-2` and `mid-10` come from today's career, so runs 3 and 11 are not one save's past. Making every
+  fixture in one career, with tracks, would let the reader rounds read a real history.
+- **The capture's demo** rides its own record's gates and mood, so run 1 meets three charm gates (a real first ride has
+  one, and no offers line), and the boost's lesson never shows on run 2; "a third charm each run" then reads as
+  already true. A capture that rides as the save's own run would read the first runs truer.
+- **The card's figure** is now the run's whole pay (`paidTotal`), the same as Details' total and the Garage door's
+  change. The first lane's card said the run and a page's prize. DECISIONS 425 asks that the results and the wallet
+  add up; the main lane may want to confirm the card's change.
+
+## 7. Text for DECISIONS (the main lane numbers it)
+
+The deck3 lane merged. DECISIONS 425's six changes are in. The lantern keeps its name on the HUD from run 3 ("Lantern"
+beside the cells, the key cap "E Boost" in the player's own layout's letter). The charm offers line says what the three
+are and how to take one ("Ride through a charm.", then each charm with its gist in brackets). Lanternfall's two ways in
+are named together on its lock, the quiet line, The Twelve's hook and the level rewards row. Details names every gift
+a run paid, a line each in plain words, and the results' card shows the same total, so the card, Details and the
+Garage door add up at every stage read. The level reward card says the level whose reward it is ("Level 17 reward"
+over the bar's level, "Added to level 17" for an hour told late), fixed in `sequence.ts storyReward`. `mid-2` and
+`mid-10` are fixtures, thirteen in all. Reader rounds 5 to 9 at runs 1, 3, 11 and 21 (section 2): each round's worst
+lines were fixed in the words, and what is left is nits, the fixtures' history, the capture's demo, the Cup's button
+and the offers line's time on screen.
