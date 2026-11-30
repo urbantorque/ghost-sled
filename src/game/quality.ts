@@ -285,15 +285,16 @@ const SCALE_RETRY_S = 30;
 /** Round 11 (the smooth1 lane): judged on the GPU's own time (gputimer.ts), where the browser times it. A 60 Hz frame is
  *  16.7 ms: the scaler steps down when the GPU's median frame passes GPU_HI or GPU_JUDDER_SHARE of its frames pass
  *  GPU_JUDDER, and back up when the scale above would come in under GPU_UP. What the scale above would cost is what the
- *  last step between the two measured (the GPU's frame at one against the other, kept RATIO_FRESH_S), and with none as
+ *  last step between the two measured (the GPU's frame at one against the other, for RATIO_FRESH_S), and with none as
  *  fresh as that, the same as here: so it is tried, and a try that fails waits twice as long for the next. How much of
  *  the GPU's frame the pixels hold changes from place to place: on this laptop a step from 1 to 0.72 took Frostfang's
- *  heavy first 400 m on Medium from 20 or 21 ms to 15, and High's next kilometre not at all (notes/r11-smooth1.md 2). */
+ *  heavy first 400 m on Medium from 20 or 21 ms to 15, and High's next kilometre not at all (notes/r11-smooth1.md 2).
+ *  Kept 30 s, a ratio measured in the heavy stretch held High at 0.6 for half a minute after it (final1/m-high-A1). */
 const GPU_HI = 16.4;
 const GPU_JUDDER = 17.5;
 const GPU_JUDDER_SHARE = 0.3;
 const GPU_UP = 16;
-const RATIO_FRESH_S = 30;
+const RATIO_FRESH_S = 8;
 /** Seconds the scale above must be in reach before a step up to it is tried, by the GPU (doubled at each failed try). */
 const GPU_UP_S = 2;
 /** Seconds of the GPU's times the scaler judges by. */
