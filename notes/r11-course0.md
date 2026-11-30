@@ -173,7 +173,27 @@ width, hazards, walled, slope, air):
 
 ## 3. The contact sheets
 
-(Written once the capture is in: one sheet a verb, one a mountain's stages.)
+How they were shot: the dev server at 4950, High, 1280x720, headless, one fresh browser a mountain. Each set piece is
+ridden by a pool rider replayed as the player (`?demo=N`), the plainest sky only (no mood, no event), chosen by
+`r11-course0-pick.mjs` so that between them the riders win and lose every set piece that any pool rider wins or loses
+(20 runs over the eight). The page runs on a virtual clock once the run is going, fast-forwarded 100 ms a frame and
+stepped one tick at a time for the last 2.5 s before each shot, so the lens has settled. The HUD's DOM is hidden; the
+canvas's own name tags over the ghosts remain. Each log checks the sim's own account at the shot (the won mask, the
+count) against the replay's.
+
+- `sheets/verb-<verb>.png`, one a verb, each of its set pieces a row: tell (the card's moment, about 2.2 s before
+  the start), peak, won (0.67 s after the decision), lost (the same, on the nearest miss among the pool's riders).
+- `sheets/stages-<mountain>.png`, one a mountain, each stage a row: its start (170 m past its line, past the
+  threshold), its middle, its end (80 m short of its last metre).
+- Two set pieces have no frame for one outcome, because no pool rider gives it: **no pool rider ever loses the Serac
+  Gate** (50 of 50 win it) and **no pool rider ever wins the Lighthouse** (0 of 53). Some are won by one or two of
+  fifty: the Roof Run 1 of 53, the Blossom Leap 2, the Sea Stacks 2, Mirror Lake 3, Market Day 3, the Lamp Road 5. The
+  pool is bots, not players, but a set piece nobody wins, or nobody loses, cannot show the field a win moment (see
+  section 5).
+- The pools' riders who win each set piece, of those who meet it (`r11-course0-pool.ts`): Pinecrest 23/50, 3/49,
+  24/49; Frostfang 50/50, 48/50, 11/50; Ember 38/50, 21/50, 9/50; Sakura 28/50, 2/50, 21/50; Lanternfall 14/50, 5/50,
+  39/50; the Old Run 24/49, 44/49, 17/49; Gullhaven 0/53, 10/53, 2/53; Gablefall 1/53, 3/53, 24/53 (each mountain's
+  three in order down the descent).
 
 ## 4. The sorts, blind
 
@@ -274,7 +294,30 @@ win must change hue, size or motion, not brightness alone). The larger ones are 
 
 ## 6. The course shapes
 
-(Argued once the sorts are in.)
+DECISIONS 433 lets the five's courses open if the gain is worth it. The case, measure by measure.
+
+**What the lab says the five would gain.** The five's stages already differ back to back on most measures (at most 4
+of 7 alike: Pinecrest 1 to 2, Lanternfall 2 to 3). Their one repeat is Frostfang's: "leap, ravine, bridge" in Serac
+Gate and again in the Crevasse Fields, because the glacier's first two acts as written both hold a ravine then a
+bridge. Ember's 1 to 2 ("leap, ravine") and Sakura's 2 to 3 ("fork, leap") share two kinds. A shape change on the five
+would remove those runs, and with them the six "leap, ravine, bridge" repeats in 28 Dailies.
+
+**What it would cost**, for each of the five whose course changed:
+- every saved best and ghost on it archived (the save keeps old versions, but a player's best on that mountain stops
+  being raced against);
+- `tests/five.test.ts`'s course facts and ride digests captured again, with a note why;
+- the mountain's ghost pool generated again (`npm run generate-ghosts`), and with it the ladders' medal times, the
+  boards, The Twelve's times and duels on it, and any Trial calibrated there;
+- the Dailies on that biome's acts change too (they deal the same acts), so a week of Dailies is not comparable
+  across the change;
+- the world's place grades and landmarks keyed to section kind and order (`palette.ts` PLACES, `landmarks.ts`) checked
+  again on that mountain.
+
+**What render-side work gives instead.** The Serac Gate and the Crevasse Fields are two set pieces with their own
+props (lamp posts and a falling span; a gondola on a cable under the aurora), on two different ravines. If the frames
+read apart (section 4), the written repeat is not a repeat a player meets.
+
+(The recommendation follows the sort.)
 
 ## 7. The sketches, blind
 
