@@ -3,8 +3,9 @@
 Working notes, written as the lane goes. The brief is `notes/r11-briefs/mech1.md`; the rules `notes/r11-lanes.md`; the
 calls DECISIONS 435; the design `notes/r11-mech0.md` sections 1, 3, 6 and 7.
 
-Status: in progress. The sim is opened and both rules ride in the game; the look, sound and words are in; the lab and
-the critic are next.
+Status: done for wave A. The sim is opened by the record's bit and both rules ride in every mode; the look, sound and
+words are in; the lab passes every depth bar on all eight (three sweeps); four fresh blind critics judged real captures;
+the full suite is green (134 files, 2,370 tests); the console is clean in every capture.
 
 ## 1. The sim, opened once (N1)
 
@@ -373,4 +374,6 @@ unseen in the captures (a run-1 capture: from run 6 the lantern is on the HUD), 
   `r11-mech1-take.sh` (the slot, polled every half second); frames under `shots/r11/mech1/look/`, `look2/`, `critic/`,
   `critic-gift/`, `critic2/`; draws `draws-*.json`; the critics' briefs, blind frames and key under
   `shots/r11/mech1/critic/`.
-- The full suite: `shots/r11/mech1/vitest-full.txt`.
+- The full suite: `shots/r11/mech1/vitest-full3.txt` (the last, on the final code).
+- The last look (the final lamps and the gift, a phone at Medium, a desk at High and Low, the console clean):
+  `shots/r11/mech1/final/`.
