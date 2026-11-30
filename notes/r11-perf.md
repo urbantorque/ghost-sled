@@ -695,3 +695,41 @@ the game. A release built from `r11-perf0` is `round-11` at 9936d40 byte for byt
    allocation rate and the spray's equality at 144 Hz.
 7. **The slot's turns** (section 0). *Recommend:* a turn order for the three lanes (a queue file in the slot's
    folder), not a race.
+
+## 5. The first load, at 4x and cold (`shots/r11/perf0/load/`, 02:54 to 02:57, both slots held, the machine at 20 to 37%)
+
+Round 10's `r10-smooth.js load` (a cleared cache and save each round after one warm load; Ride clicked the moment it
+is in the page) and its `smooth/cold-probe.js` (a fresh browser, an in-memory profile and no GPU disk cache each
+visit), in this lane's sessions; one 4x load ridden at once traced (`trace-4x`, CPU samples through the maps).
+
+| | first frame | Ride in the page | click | **the run** | click to run |
+|---|---|---|---|---|---|
+| 4x, 5 rounds | 1.12 to 1.52 s | 1.07 to 1.27 s | at once | **2.99 to 3.49 s** (median 3.32) | 1.52 to 2.32 s |
+| 1x, 3 rounds | 0.37 to 0.52 s | 0.36 to 0.50 s | at once | **1.12 to 1.35 s** | 0.59 to 0.80 s |
+| cold, 3 fresh browsers | 2.54 to 2.74 s | 0.47 to 0.55 s | 3.1 to 4.3 s | **9.45, 10.35, 11.48 s** (load 20, 37, 26%) | |
+
+The script before the title is 2.79 MB fetched (23 files, the entry 1.13 MB and `meshes` 0.83 MB the largest), as
+round 10 left it. Round 10's quiet sitting read 2.5 s at 4x and about 9 s cold; this pass ran with the machine at 20
+to 37% and reads 3.3 s and 9.5 to 11.5 s.
+
+**Where 4x's 3.3 s goes** (the traced load, its CPU samples from the boot to the run's first frame; the trace slows it,
+so read the shares, not the sums): the World's build before the first frame (`App.build` 779 ms at 4x: the rider's and
+the ghost rider's geometry 242 and 125 of it), the title's first frames (`world.frame` 1,212 ms over them: the post
+stack's first draws 474 with the programs' first uses, `getActiveUniform` and `getUniformLocation` 71; the title's
+ground primed 166; the reel's field and its ghost bodies, `setAttractField` 111), the run's pieces mounted (121) and
+`refreshTitle` (124), then the click: `startRun` (`beginRun` 111). And Ride waits for chunks: in the untraced rounds the
+director, the run's UI, the verbs' and legends' worlds and the sound engine (`core`) were requested at 2.15 to 2.51 s,
+a second after the click, because the idle queue that asks for them does not run while the 4x page is busy (`later.ts`
+waits for idle, up to 1.5 s each).
+
+**What would cut it to 2 s at 4x** (P1): ask for everything Ride waits on at the first frame, not on idle (the
+director, the run's UI, the run's worlds and the sound engine: they are already fetched by then; their evaluation is
+what waits); make the title's reel field's ghost bodies and the rider's geometry once and cache them (they are built
+from code each visit: 360 ms at 4x); and the run's start built before Ride (fix 1: `startRun` 111 ms at 4x of the
+click's own). Each is a few hundred milliseconds at 4x; together they are the 1.3 s between 2 s and 3.3 s.
+
+**The cold first visit** is still the snow's compile on a cold program cache (round 10, DECISIONS 424: the snow alone
+7.7 to 11 s of the D3D compiler by the CPU's load): the warm ended at 9.45 to 11.48 s and Ride rode the same moment.
+The lever round 10 left is the one with the gain: **draw the first title with Low's snow variant** (it compiles 2.5
+times quicker, DECISIONS 424) **and swap in the full snow when its compile ends**, behind the picture rather than the
+veil, so a cold first visit rides in about 4 to 5 s; it needs a blind pair for the first seconds' look.
