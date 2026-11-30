@@ -44,7 +44,8 @@ for i in $(seq 1 "$N"); do
   done
 done
 DESK="$ROOT/.playwright/cli-headless.config.json"
-for k in 1 2; do
+# (FOUR=0 skips the 4x rounds.)
+for k in $([ "${FOUR:-1}" = 0 ] || echo 1 2); do
   for side in b m; do
     base=$B; [ $side = m ] && base=$M
     playwright-cli -s=$S open --config="$DESK" >/dev/null 2>&1
