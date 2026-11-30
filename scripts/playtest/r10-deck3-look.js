@@ -55,7 +55,7 @@ async (page) => {
     const g0 = Date.now();
     await page.waitForTimeout(250);
     await shot('offers');
-    said.push(`offers: ${await page.evaluate(() => { const e = document.querySelector('.gs-call.is-gate'); const r = e.getBoundingClientRect(); return `${e.innerText.replace(/\s+/g, ' ')} (${Math.round(r.width)}x${Math.round(r.height)} px)`; })}`);
+    said.push(`offers: ${await page.evaluate(() => { const e = document.querySelector('.gs-call.is-gate'); if (!e) return '(gone)'; const r = e.getBoundingClientRect(); return `${e.innerText.replace(/\s+/g, ' ')} (${Math.round(r.width)}x${Math.round(r.height)} px)`; })}`);
     // How long it stays readable.
     await page.waitForFunction(() => { const e = document.querySelector('.gs-call.is-gate'); return !e || getComputedStyle(e).opacity < 0.5 || e.getBoundingClientRect().width === 0; }, null, { timeout: 15000, polling: 50 }).catch(() => {});
     said.push(`offers shown about ${Date.now() - g0} ms`);
