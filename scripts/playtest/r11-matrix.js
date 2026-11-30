@@ -68,7 +68,7 @@ async (page) => {
     if (window.__L) return;
     const L = (window.__L = {
       t0: performance.now(),
-      dts: [], ph: [], dc: [], gpu: [], cpu: [], wk: [], z: [],
+      dts: [], ft: [], ph: [], dc: [], gpu: [], cpu: [], wk: [], z: [],
       long: [], acc: {}, n: {}, programs: [], uploads: [], loaf: [],
       draws: 0, lastRun: null, pilot: false, pops: true, runs: 0,
       tiers: [], lastTier: null, scales: [], lastScale: null,
@@ -279,6 +279,7 @@ async (page) => {
         L.lastScale = scaleNow;
       }
       L.dts.push(+dt.toFixed(2));
+      L.ft.push(+t.toFixed(1));
       const ph = a && a.garagePlace ? 7 : a && a.photo ? 6 : w.ph === 'run' ? 1 : w.ph === 'title' ? 2 : w.ph === 'results' ? 3 : w.ph === 'crashed' || w.ph === 'finished' ? 4 : w.ph === 'reel' ? 5 : 0;
       L.ph.push(ph);
       L.z.push(w.z);
@@ -375,8 +376,20 @@ async (page) => {
   if (c.trace) await browser.startTracing(p, { path: c.out + '.trace.json', categories: traceCats });
   const tNav = Date.now();
   await p.goto(c.base + q0, { timeout: 120000 });
-  await phase('title');
-  await p.waitForFunction(() => document.querySelector('[data-fk="ride"]') && !window.__gs.world.warming, null, { timeout: 90000, polling: 100 });
+  if (c.rideAsap) {
+    // (A first load ridden at once: Ride clicked the moment it is in the page, the title's warm still running; the
+    // page's own clock at each step, from navigation.)
+    const h = await p.waitForFunction(() => (document.querySelector('[data-fk="ride"]') && window.__gs && window.__gs.phase === 'title' ? performance.now() : null), null, { timeout: 120000, polling: 16 });
+    marks.rideIn = Math.round(await h.jsonValue());
+    await p.evaluate(() => {
+      const L = window.__L;
+      const w0 = () => (L.warmEnd = window.__gs.world.warming ? null : performance.now());
+      w0();
+      const poll = () => { if (L.warmEnd == null) { if (!window.__gs.world.warming) L.warmEnd = performance.now(); else requestAnimationFrame(poll); } };
+      poll();
+    });
+  } else await phase('title');
+  if (!c.rideAsap) await p.waitForFunction(() => document.querySelector('[data-fk="ride"]') && !window.__gs.world.warming, null, { timeout: 90000, polling: 100 });
   await mark('title');
   await sleep(c.look);
   if (c.waitFor) await p.waitForFunction(new Function('return (' + c.waitFor + ')'), null, { timeout: 90000, polling: 250 }).catch((e) => errors.push('waitFor: ' + String(e).slice(0, 120)));
@@ -419,6 +432,7 @@ async (page) => {
     if (c.holdWorkers === 'ride') marks.released = await p.evaluate(() => window.__L.release());
     await p.evaluate((pops) => { window.__L.pilot = true; window.__L.pops = pops; }, c.pops);
     await mark('ride');
+    marks.clickAt = Math.round(await p.evaluate(() => performance.now()));
     // (A page busy under load can miss a click's actionability checks: the App's own ride() then, as the button does.)
     await p.locator('[data-fk="ride"]').first().click({ timeout: 20000 }).catch(async (e) => {
       errors.push('ride click: ' + String(e).split('\n')[0].slice(0, 120));
@@ -426,6 +440,7 @@ async (page) => {
     });
     await phase('run', 90000);
     await mark('run');
+    marks.runAt = Math.round(await p.evaluate(() => performance.now()));
   };
   const rideFor = async (secs) => {
     const until = Date.now() + secs * 1000;
@@ -557,6 +572,30 @@ async (page) => {
         const ph = await p.evaluate(() => window.__gs.phase);
         if (ph !== 'run') break;
       }
+    } else if (c.kind === 'burn') {
+      // The run paused after `seconds` (the world still draws the same picture each frame), then windows of `burnS`
+      // seconds with 0, 1, 2 ... `burnMax` busy workers of the probe's own (a spin loop each, made from a blob), in turn,
+      // `cycles` times: does the GPU's time for the same frame move with the CPU's load on other cores?
+      await rideFor(c.seconds);
+      await p.evaluate(() => window.__gs.setPaused(true));
+      await sleep(2500);
+      const order = [];
+      for (let k = 0; k < (c.cycles || 2); k++) for (let n = 0; n <= (c.burnMax || 3); n++) order.push(n);
+      for (let j = 0; j < order.length; j++) {
+        const n = order[j];
+        await p.evaluate((n) => {
+          const L = window.__L;
+          for (const w of L.burners || []) w.terminate();
+          const src = URL.createObjectURL(new Blob(['let x = 0; for (;;) { x = (x * 1103515245 + 12345) | 0; }'], { type: 'text/javascript' }));
+          L.burners = [];
+          for (let i = 0; i < n; i++) L.burners.push(new window.Worker(src));
+        }, n);
+        await sleep(800);
+        const a = await mark('burn' + j);
+        await sleep((c.burnS || 4) * 1000);
+        await win(`burn${n}#${j}`, a);
+      }
+      await p.evaluate(() => { for (const w of window.__L.burners || []) w.terminate(); window.__L.burners = []; });
     } else if (c.kind === 'at') {
       // (`at`: an expression on the page giving [z0, z1], e.g. a legend's or a chaos event's place: the sled put 150 m
       // before z0, then ridden to z1 or for `seconds`.)

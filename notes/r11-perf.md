@@ -53,3 +53,29 @@ before the tier's budget):
 - **The fix (P4):** emit by the second with a fixed amount a spray (accumulate grains, not amount; cap the rate a
   second, not the frame), so the count and each grain are the same at any rate. A test can hold it: the same
   particles a second and the same mean amount at 60, 144 and 165 Hz.
+
+## 0. Incidents on the machine (for the main lane)
+
+- **23:00 to 23:17, 30 November:** another project's Playwright suite (`Deepest Hole`, `npm run e2e`, `headless_shell`
+  at 40 to 78% of the whole CPU) ran beside every lane. My first High probe in that time read 25.6 fps with a 5.3 s
+  frame; it is thrown away, and the batch was stopped.
+- **23:32, 30 November: two Playwright browsers at once.** My runner took slot 1 at 23:32:19 (an atomic `mkdir`, its
+  owner line written). At 23:32:26 an `r11-teach0` browser opened beside mine (`cliDaemon.js r11-teach0`, a run-code
+  with a 45-minute timeout), and slot 1's owner line read `r11-teach0` four minutes later. Two browsers is what
+  blue-screens this laptop, so I closed mine and stopped the batch (its first scenario's figures, `m1/desk-daily`, ran
+  beside that browser and are marked so). My runners now also wait until no other lane's Playwright browser is open
+  before they open one (`r11-matrix.sh` `others`), whoever the slot says holds it. **For the main lane:** a lane's take
+  that overwrites an owner line, or opens without one, defeats the slot.
+
+## 3a. What runs beside a first ride: the bot pools (found on the way to the High gap)
+
+- **The Daily's rivals take one core for 8.4 s** (node on this laptop, `generatePool` with the worker's own
+  arguments: 16 budget runs, three signature riders, two fast riders of three tries each). The worker starts as the
+  title is entered, so a Ride two seconds later rides its first 6 or more seconds beside it.
+- **A returning save makes three in a row**: the Daily's, then the Cup's (at once when the save has ridden a Cup),
+  then the Trial's (when Trials are open). That is up to about 25 s of one core from the title on.
+- **Under load it is far longer.** In `m1/desk-daily` (two browsers on the machine) the Daily's pool took 56 s (3.6 to
+  59.8 s), and the Daily's own Ride waited for it (`rivalsComing`): the player picks the Daily and Ride does nothing
+  until its rivals exist. Then the Cup's started at 59.9 s and ran through the whole Daily run.
+- **The field's replays** (the race's ten ghosts simulated whole, the long-lived replay worker, at every run's start)
+  are 0.72 s of one core for ten Pinecrest records in node: small beside the pools.

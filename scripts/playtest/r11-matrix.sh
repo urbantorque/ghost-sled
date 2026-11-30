@@ -18,10 +18,17 @@ S="r11-perf0-mx"
 take() {
   local d="$SLOTS/slot1"
   while :; do
-    if [ -f "$d/owner" ] && [ "$(cut -d' ' -f1 "$d/owner")" = "$LANE" ]; then return 0; fi
-    if mkdir "$d" 2>/dev/null; then echo "$LANE $(date +%s)" > "$d/owner"; return 0; fi
+    if [ -f "$d/owner" ] && [ "$(cut -d' ' -f1 "$d/owner")" = "$LANE" ]; then break; fi
+    if mkdir "$d" 2>/dev/null; then echo "$LANE $(date +%s)" > "$d/owner"; break; fi
     sleep 0.5
   done
+  # (And no other lane's Playwright browser open, slot or not: on 30 November one opened over this lane's slot.)
+  while [ "$(others)" != 0 ]; do sleep 2; done
+}
+# Playwright browsers open on the machine that are not this lane's (a browser's main process under a cliDaemon of
+# another session).
+others() {
+  powershell -NoProfile -Command "\$d = Get-CimInstance Win32_Process | Where-Object { \$_.CommandLine -match 'cliDaemon\.js' -and \$_.CommandLine -notmatch 'r11-perf0' }; \$n = 0; foreach (\$x in \$d) { \$n += @(Get-CimInstance Win32_Process -Filter \"ParentProcessId=\$(\$x.ProcessId)\" | Where-Object { \$_.Name -eq 'chrome.exe' }).Count }; \$n" 2>/dev/null | tr -dc '0-9'
 }
 give() { bash "$ROOT/scripts/playtest/browser-slot.sh" give "$LANE" >/dev/null; }
 # QUIET=<percent>: before each job, wait (up to 15 min) until the whole machine's CPU over 4 s is under it, for figures
