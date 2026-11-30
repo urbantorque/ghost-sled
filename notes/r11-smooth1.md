@@ -128,6 +128,16 @@ the base and this branch at c5c398b; the first 10 s of the run and the rest apar
   at once past 1.3 times the budget); measured in `resize2/`.
 - **After the first 10 s: 59.1 against 59.5.** In c5c398b a ratio measured in the heavy stretch held High at 0.6 from 4
   s to 35 s, where the base at 1 cost 16 ms of GPU and missed nothing: kept 8 s now, not 30 (15805c2).
+- **What a step costs** (`trace4x/m-resize-*`: the scaler held, its scale stepped from the page every 1.7 s through a
+  High and a Medium run on Frostfang): `renderer.setSize` (the canvas's drawing buffer) took 32 to 65 ms of the main
+  thread on High, whose GPU is the bound there, and 2 to 27 ms on Medium; the post stack's own resize under 1 ms. I tried
+  scaling only the scene's targets inside the post stack, the canvas kept (9b200a3): a step then took 0.3 ms, but on High
+  it saved the GPU almost nothing (`resize2/m-resize-high`: 20 to 28 ms at 0.85 and 0.72 as at 1, against 9 to 12 ms saved
+  by the canvas's own resize in the same stretch; the run's first 10 s fell to 49.7 fps). High's frame here is in the
+  passes drawn at the frame's size as much as in its scene. Reverted (9e9d069). A scaler step on High therefore costs a
+  frame of up to about 100 ms of the main thread; fewer steps is what this branch does about it (two at once when far
+  over, a way back judged on 8 s of evidence). **Still short:** a step that resizes nothing the GPU process must wait on
+  (the post stack drawn into a target of the scaled size and blitted to the canvas, a pass of its own): wave B.
 - **The look.** This branch spends more of a run under the full scale than the base did (the base stepped once and
   locked). The blind pairs of the scales against the full frame are in section "Blind pairs".
 
@@ -164,6 +174,12 @@ cache). Only scene materials: the post stack's own passes and three's shadow-map
 150; this branch 84, 88, 85. Four runs in one session with a switch and a Run Again onto the Daily (`final1/*-runs`):
 the base's tier stepped Medium to Low at the third run's results and its programs went 89 to 158; this branch's tier
 held Medium (its scaler took the frames) and its programs stayed 86 to 92. The heap, the DOM and the listeners match.
+
+- **The cost, and its fix.** Letting the programs go asked the driver, for each, whether it had finished linking
+  (`gldeletes.ts`, two round trips to the GPU process each): the tier change's task took 126 to 160 ms (`final1/m-tier`,
+  frames of 167 and 183 ms under the veil). Programs three has found linked are now marked as a warm ends and deleted
+  straight away (`markLinked`, 7aa48c9): the same change's task 42 ms, no frame over 100, the programs 80, 83, 81
+  (`resize2/m-tier2`).
 
 ## 8. The bot pools never beside a run, and the Daily's wait said (P2, P3)
 
