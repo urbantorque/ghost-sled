@@ -1,0 +1,573 @@
+// Round 10, the qa lane (milestone 4's QA as CrazyGames runs it): one full session on a release build (vite preview), at
+// one size, by the input that size is played with (keys and mouse on a desk, touch on a phone or tablet), with every
+// console line kept and tagged by the step it came in. No `?debug`: the tier is the one the game picks, and the mock
+// platform stands for the SDK (`?platform=mock&mockAds=1`, a Full Launch whose ads work).
+//   first  a first visit (the origin's storage cleared): the loading veil, the title, three runs back to back (the
+//          ride is real input for `ride` seconds, then the sled is carried to the line, as the lanes' captures do),
+//          each results screen, then Home, a room and the garage where the save has them.
+//   mid    a mid-50 save (`save`, a fixture moved to today, written into localStorage as the release has no fixture
+//          switch): the title, a switch to `switchTo` and a ride, pause, settings over it, photo mode, the results,
+//          Details and Watch Your Run, a room and a book, the garage, settings, then runs until the 3 minutes pass so
+//          Run Again plays the midgame, and the Double Gifts offer it opens, pressed, its wait and its answer.
+// Backspace is pressed on every surface and what it closed is kept. Every screen is shot and audited (type under 12 px,
+// words cut or laid over words, controls out of sight, touch targets under 44 px on touch). The SDK's calls are read
+// from the mock's own `[platform]` lines.
+//   playwright-cli -s=r10-qa eval "window.__qa = { base: 'http://127.0.0.1:4935/', out: 'C:/.../shots/r10/qa/chrome-907/', tag: 'chrome-907', touch: false, save: 'C:/.../mid-50.json', switchTo: 'Gullhaven' }"
+//   playwright-cli -s=r10-qa --raw run-code --filename=scripts/playtest/r10-qa.js
+// r10-qa.sh runs it per browser and size inside one hold of the browser slot.
+async (page) => {
+  const c = Object.assign(
+    { base: 'http://127.0.0.1:4935/', out: '', tag: 'qa', touch: false, save: '', switchTo: 'Gullhaven', parts: ['first', 'mid'], q: '?platform=mock&mockAds=1&mockAdDelay=1500', ride: 12, safe: null, midgameAt: 186 },
+    (await page.evaluate(() => window.__qa).catch(() => null)) || {},
+  );
+  let step = 'boot';
+  const report = { tag: c.tag, cfg: { ...c }, viewport: page.viewportSize(), screens: {}, keys: [], notes: [], timings: {}, console: [], platform: [], failed: [], other: 0 };
+  page.on('pageerror', (e) => report.console.push({ step, type: 'pageerror', text: String(e).slice(0, 300) }));
+  page.on('console', (m) => {
+    const t = m.text();
+    const ty = m.type();
+    if (t.startsWith('[platform]')) return void report.platform.push({ step, t: t.slice(11, 140) });
+    if (ty === 'error' || ty === 'warning' || ty === 'assert') report.console.push({ step, type: ty, text: t.slice(0, 300) });
+    else report.other++;
+  });
+  page.on('requestfailed', (r) => report.failed.push({ step, url: r.url().slice(0, 160), err: (r.failure() || {}).errorText }));
+  page.on('response', (r) => {
+    if (r.status() >= 400) report.failed.push({ step, url: r.url().slice(0, 160), status: r.status() });
+  });
+  const vp = page.viewportSize();
+
+  // ------------------------------------------------------------ in the page: what a player of this size meets
+  const AUDIT = (touch) => {
+    const vw = innerWidth;
+    const vh = innerHeight;
+    const opacityOf = (el) => {
+      let a = 1;
+      for (let e = el; e && e !== document.documentElement; e = e.parentElement) a *= Number(getComputedStyle(e).opacity);
+      return a;
+    };
+    const shown = (el) => !!el && el.checkVisibility({ opacityProperty: true, visibilityProperty: true }) && !el.closest('.gs-sr, .gs9-sr, [inert]') && opacityOf(el) > 0.15;
+    // The share of a box in sight (`k`: inside every clipping ancestor and the screen) and the share not cut (`hard`:
+    // the clips up to the nearest scroller with more to scroll, which is where a clip ends: what lies past a scroller's
+    // edge is its fold, reached by scrolling, not cut).
+    const kept = (el, r) => {
+      const area = r.width * r.height;
+      let x0 = r.left, y0 = r.top, x1 = r.right, y1 = r.bottom;
+      let fold = false;
+      let hard = null;
+      const share = () => (area > 0 ? (Math.max(0, x1 - x0) * Math.max(0, y1 - y0)) / area : 0);
+      for (let e = el.parentElement; e && e !== document.body; e = e.parentElement) {
+        const cs = getComputedStyle(e);
+        if (cs.overflowX === 'visible' && cs.overflowY === 'visible') continue;
+        if (!fold && /(auto|scroll)/.test(cs.overflowX + cs.overflowY) && (e.scrollHeight > e.clientHeight + 2 || e.scrollWidth > e.clientWidth + 2)) {
+          fold = true;
+          hard = share();
+        }
+        const b = e.getBoundingClientRect();
+        if (cs.overflowX !== 'visible') { x0 = Math.max(x0, b.left); x1 = Math.min(x1, b.right); }
+        if (cs.overflowY !== 'visible') { y0 = Math.max(y0, b.top); y1 = Math.min(y1, b.bottom); }
+      }
+      x0 = Math.max(x0, 0); y0 = Math.max(y0, 0); x1 = Math.min(x1, vw); y1 = Math.min(y1, vh);
+      const k = share();
+      return { k, hard: hard === null ? k : hard, fold };
+    };
+    const texts = [];
+    const tw = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    for (let n = tw.nextNode(); n; n = tw.nextNode()) {
+      const t = n.textContent.replace(/\s+/g, ' ').trim();
+      if (!t) continue;
+      const el = n.parentElement;
+      if (!el || /^(SCRIPT|STYLE|NOSCRIPT)$/.test(el.tagName) || !shown(el)) continue;
+      if (el.closest('[class*=logo]') || el.closest('.gs-place-nwrap')) continue;
+      const rg = document.createRange();
+      rg.selectNodeContents(n);
+      const rs = Array.from(rg.getClientRects()).filter((r) => r.width >= 2 && r.height >= 4);
+      if (!rs.length) continue;
+      const r = rs.reduce((a, b) => ({ left: Math.min(a.left, b.left), top: Math.min(a.top, b.top), right: Math.max(a.right, b.right), bottom: Math.max(a.bottom, b.bottom) }), { left: 1e9, top: 1e9, right: -1e9, bottom: -1e9 });
+      r.width = r.right - r.left;
+      r.height = r.bottom - r.top;
+      const { k, hard, fold } = kept(el, r);
+      if (k <= 0.02 && !fold) continue;
+      const cs = getComputedStyle(el);
+      const own = (cs.overflowX !== 'visible' || cs.textOverflow === 'ellipsis') && el.scrollWidth > el.clientWidth + 1;
+      texts.push({ t: t.slice(0, 60), x: Math.round(r.left), y: Math.round(r.top), w: Math.round(r.width), h: Math.round(r.height), px: Math.round(parseFloat(cs.fontSize) * 10) / 10, k, cut: own || (hard > 0.02 && hard < 0.97), el });
+    }
+    const overlaps = [];
+    for (let i = 0; i < texts.length && overlaps.length < 20; i++)
+      for (let j = i + 1; j < texts.length; j++) {
+        const a = texts[i], b = texts[j];
+        if (a.el === b.el || a.el.contains(b.el) || b.el.contains(a.el) || a.k < 0.5 || b.k < 0.5) continue;
+        const w = Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x);
+        const hh = Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y);
+        if (w <= 1 || hh <= 0.35 * Math.min(a.h, b.h)) continue;
+        if (w * hh > 0.2 * Math.min(a.w * a.h, b.w * b.h)) overlaps.push([a.t.slice(0, 32), b.t.slice(0, 32), Math.round(w), Math.round(hh)]);
+      }
+    const controls = [];
+    for (const el of document.querySelectorAll('button, [role=button], [role=tab], [role=switch], a[href], input, select')) {
+      if (!shown(el)) continue;
+      const r = el.getBoundingClientRect();
+      if (r.width < 2 || r.height < 2) continue;
+      const { k, hard, fold } = kept(el, r);
+      if (k < 0.34 && !fold) continue;
+      const name = (el.getAttribute('aria-label') || (el.innerText || '').replace(/\s+/g, ' ').trim() || el.getAttribute('title') || el.dataset.fk || '').slice(0, 40);
+      controls.push({ name, fk: el.dataset.fk || '', primary: /primary/.test(String(el.className)), w: Math.round(r.width), h: Math.round(r.height), out: hard < 0.97 });
+    }
+    const vis = texts.filter((x) => x.k >= 0.5);
+    return {
+      words: vis.reduce((n, x) => n + x.t.split(/\s+/).filter(Boolean).length, 0),
+      small: vis.filter((x) => x.px < 12).map((x) => [x.t.slice(0, 32), x.px]).slice(0, 12),
+      cut: texts.filter((x) => x.cut).map((x) => [x.t.slice(0, 40), x.x, x.y, x.w, x.h]).slice(0, 12),
+      overlaps,
+      controls: controls.length,
+      smallTargets: touch ? controls.filter((x) => x.w < 44 || x.h < 44).map((x) => [x.name || x.fk, x.w, x.h]).slice(0, 12) : [],
+      outOfSight: controls.filter((x) => x.out).map((x) => x.name || x.fk).slice(0, 12),
+      primary: controls.filter((x) => x.primary).map((x) => [x.name, x.out ? 'out of sight' : 'in sight']),
+      text: vis.map((x) => x.t).join(' | ').slice(0, 600),
+    };
+  };
+  // What is on top: the mock's ad, the reel, photo mode, a sheet by its heading, the pause card, the results, the title.
+  const SIG = () => {
+    const gs = window.__gs;
+    const ui = gs.ui;
+    if (document.querySelector('[data-platform-mock-ad]')) return 'ad';
+    const film = document.querySelector('.gs-film');
+    if (film && film.checkVisibility()) return 'reel';
+    const ph = document.querySelector('.gs-photo');
+    if (ph && ph.checkVisibility()) return 'photo';
+    const sh = Array.from(document.querySelectorAll('.gs9-sheet')).filter((e) => e.checkVisibility() && !e.closest('[inert]') && !e.classList.contains('is-covered'));
+    const top = (ui.menus && ui.menus.topEl) || sh[sh.length - 1];
+    if (top) {
+      const hd = top.querySelector('h1, h2, h3');
+      return 'sheet:' + (hd ? hd.textContent.replace(/\s+/g, ' ').trim().slice(0, 30) : String(top.className).split(' ')[0]);
+    }
+    if (gs.paused) return 'paused';
+    if (ui.results && ui.results.layer.open) return 'results';
+    if (ui.title && ui.title.layer.open) return 'title';
+    return String(gs.phase);
+  };
+
+  // ------------------------------------------------------------ helpers
+  const wait = (ms) => page.waitForTimeout(ms);
+  const phase = (p, t = 90000) => page.waitForFunction((p) => window.__gs && window.__gs.phase === p, p, { timeout: t, polling: 50 }).then(() => true).catch(() => false);
+  const sig = () => page.evaluate(SIG).catch(() => 'error');
+  const shoot = async (name) => {
+    const file = `${c.tag}-${name}.png`;
+    if (c.out) await page.screenshot({ path: c.out + file }).catch((e) => report.notes.push('shot ' + name + ': ' + String(e).slice(0, 120)));
+    return file;
+  };
+  const audit = async (name) => {
+    step = name;
+    const file = await shoot(name);
+    const a = await page.evaluate(AUDIT, !!c.touch).catch((e) => ({ error: String(e).slice(0, 200) }));
+    const tier = await page.evaluate(() => (window.__gs.frameStats ? window.__gs.frameStats().tier : null)).catch(() => null);
+    report.screens[name] = { file, on: await sig(), tier, t: Math.round((Date.now() - T0) / 100) / 10, ...a };
+    return a;
+  };
+  let cdp = null;
+  const session = async () => {
+    if (!cdp) cdp = await page.context().newCDPSession(page);
+    return cdp;
+  };
+  const touchAt = async (x, y, holdMs = 60) => {
+    const s = await session();
+    await s.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y, id: 1 }] });
+    await wait(holdMs);
+    await s.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  };
+  // A press as the player of this size makes it: a mouse click on a desk, a tap on touch.
+  const pressSel = async (sel) => {
+    const r = await page.evaluate((sel) => {
+      const el = Array.from(document.querySelectorAll(sel)).find((e) => e.checkVisibility() && !e.closest('[inert]'));
+      if (!el) return null;
+      el.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+      const b = el.getBoundingClientRect();
+      return { x: b.left + b.width / 2, y: b.top + b.height / 2 };
+    }, sel).catch(() => null);
+    if (!r) return false;
+    if (c.touch) await touchAt(r.x, r.y);
+    else await page.mouse.click(r.x, r.y);
+    return true;
+  };
+  const fk = (k, inSheet = false) => pressSel(`${inSheet ? '.gs9-sheet ' : ''}[data-fk="${k}"]`);
+  const fkStarts = (k) => pressSel(`.gs9-sheet [data-fk^="${k}"]`);
+  const has = (k) => page.evaluate((k) => Array.from(document.querySelectorAll(`[data-fk="${k}"]`)).some((e) => e.checkVisibility() && !e.closest('[inert]')), k).catch(() => false);
+  const chip = async (name) => {
+    const ok = await page.evaluate((name) => {
+      const el = Array.from(document.querySelectorAll('.gs9-chip')).find((e) => e.checkVisibility() && (e.querySelector('.gs9-chip-name') || e).textContent.trim().startsWith(name));
+      if (!el) return false;
+      el.setAttribute('data-qa', 'chip');
+      return true;
+    }, name).catch(() => false);
+    return ok ? pressSel('[data-qa="chip"]') : false;
+  };
+  const backspace = async (surface, ms = 900) => {
+    const before = await sig();
+    await page.keyboard.press('Backspace');
+    await wait(ms);
+    const after = await sig();
+    report.keys.push({ surface, before, after, closed: after !== before });
+    return after !== before;
+  };
+  // Back to the title, the results or the pause card by each sheet's own Close or Back.
+  const closeAll = async () => {
+    for (let i = 0; i < 5; i++) {
+      const s = await sig();
+      if (!s.startsWith('sheet') && s !== 'reel' && s !== 'photo') return;
+      await page.keyboard.press('Backspace');
+      await wait(800);
+    }
+  };
+  // The sled carried along the safe line (and to 90 m from the line with `to`), as the lanes' captures carry it.
+  const pin = (to) =>
+    page.evaluate((to) => {
+      window.__pinOn = true;
+      if (!window.__pinLoop) {
+        window.__pinLoop = true;
+        const loop = () => {
+          const rr = window.__gs && window.__gs.run;
+          if (rr && !rr.sim.s.crashed && window.__pinOn && window.__gs.phase === 'run') {
+            const q = rr.sim.s, cc = rr.sim.course;
+            q.x = cc.safeX(q.z); q.y = cc.ground(q.x, q.z);
+            q.vx = ((cc.safeX(q.z + 1) - cc.safeX(q.z - 1)) * 30) / 2; q.vz = 30; q.vy = 0; q.speed = 30; q.grounded = true;
+            q.heading = Math.atan2(q.vx, q.vz); q.velHeading = q.heading; q.invuln = 10;
+          }
+          requestAnimationFrame(loop);
+        };
+        loop();
+      }
+      if (to) {
+        const r = window.__gs.run;
+        if (r) r.sim.s.z = Math.max(r.sim.s.z, (r.sim.course.finishZ ?? r.sim.course.length ?? 4470) - 90);
+      }
+    }, to);
+  const unpin = () => page.evaluate(() => { window.__pinOn = false; });
+  const toResults = async () => {
+    await pin(true);
+    const fin = await phase('finished', 40000);
+    const res = await phase('results', 40000);
+    await unpin();
+    if (!fin || !res) report.notes.push(`${step}: the results did not come (finished ${fin}, results ${res})`);
+    await wait(4200);
+  };
+  // Real input for `s` seconds: keys (or the mouse, with `mouse`) on a desk, the thumbs on touch.
+  const ride = async (s, mouse = false) => {
+    const t0 = Date.now();
+    let i = 0;
+    while (Date.now() - t0 < s * 1000) {
+      const ph = await page.evaluate(() => window.__gs.phase).catch(() => '');
+      if (ph !== 'run' && ph !== 'crashed') break;
+      if (c.touch) {
+        const S = await session();
+        const sx = vp.width * 0.25, sy = vp.height * 0.62, dir = i % 2 ? 1 : -1;
+        await S.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: sx, y: sy, id: 1 }] });
+        for (let j = 1; j <= 4; j++) {
+          await S.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: sx + dir * j * 12, y: sy, id: 1 }] });
+          await wait(70);
+        }
+        await wait(200);
+        await S.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+        if (i % 3 === 1) {
+          await S.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: vp.width * 0.8, y: vp.height * 0.6, id: 2 }] });
+          await wait(900);
+          await S.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+        } else await wait(300);
+      } else if (mouse) {
+        await page.mouse.move(vp.width * (i % 2 ? 0.7 : 0.3), vp.height * 0.6, { steps: 6 });
+        await wait(300);
+        if (i % 3 === 1) {
+          await page.mouse.down();
+          await wait(900);
+          await page.mouse.up();
+        } else await wait(300);
+      } else {
+        const k = i % 2 ? 'KeyD' : 'KeyA';
+        await page.keyboard.down(k);
+        await wait(380);
+        await page.keyboard.up(k);
+        if (i % 3 === 1) {
+          await page.keyboard.down('Space');
+          await wait(900);
+          await page.keyboard.up('Space');
+        } else await wait(300);
+      }
+      i++;
+    }
+  };
+  const pause = async () => {
+    if (c.touch && (await page.evaluate(() => !!Array.from(document.querySelectorAll('.gs-pausebtn')).find((e) => e.checkVisibility())))) await pressSel('.gs-pausebtn');
+    else await page.keyboard.press('KeyP');
+    await wait(1000);
+  };
+  const safeArea = async () => {
+    if (!c.safe) return;
+    const S = await session();
+    const s = { top: 0, right: 0, bottom: 0, left: 0, ...c.safe };
+    await S.send('Emulation.setSafeAreaInsetsOverride', { insets: { top: s.top, topMax: s.top, right: s.right, rightMax: s.right, bottom: s.bottom, bottomMax: s.bottom, left: s.left, leftMax: s.left } }).then(() => report.notes.push(`safe area ${JSON.stringify(s)}`)).catch((e) => report.notes.push('safe area: ' + String(e).slice(0, 120)));
+  };
+  const ready = async (label) => {
+    const t = Date.now();
+    await phase('title', 120000);
+    const ok = await page.waitForFunction(() => window.__gs && window.__gs.world && !window.__gs.world.warming && !!Array.from(document.querySelectorAll('[data-fk="ride"]')).find((e) => e.checkVisibility()), null, { timeout: 120000, polling: 100 }).then(() => true).catch(() => false);
+    if (!ok) report.notes.push(`${label}: Ride never came ready`);
+    return Date.now() - t;
+  };
+  const rideFromTitle = async (label) => {
+    step = label + '-ride';
+    const t = Date.now();
+    if (!(await fk('ride'))) report.notes.push(`${label}: no Ride`);
+    const ok = await phase('run', 60000);
+    report.timings[label + 'RideToRunMs'] = ok ? Date.now() - t : null;
+    return ok;
+  };
+  const again = async (label) => {
+    step = label;
+    if (!(await fk('again'))) {
+      report.notes.push(`${label}: no Run Again button; Space`);
+      await page.keyboard.press('Space');
+    }
+  };
+  const T0 = Date.now();
+  await safeArea();
+
+  // ------------------------------------------------------------ a first visit
+  if (c.parts.includes('first')) {
+    step = 'first-clear';
+    await page.goto(c.base + c.q, { waitUntil: 'domcontentloaded', timeout: 120000 }).catch(() => {});
+    await page.evaluate(() => { try { localStorage.clear(); sessionStorage.clear(); } catch {} });
+    await page.goto('about:blank');
+    step = 'first-load';
+    const tl = Date.now();
+    await page.goto(c.base + c.q, { waitUntil: 'domcontentloaded', timeout: 120000 });
+    await wait(1500);
+    await audit('first-veil');
+    await ready('first');
+    report.timings.firstReadyMs = Date.now() - tl;
+    await wait(1500);
+    await audit('first-title');
+    await backspace('first-title');
+    for (let n = 1; n <= 3; n++) {
+      if (n === 1) await rideFromTitle('first-run1');
+      else {
+        await again(`first-run${n}-again`);
+        await phase('run', 60000);
+      }
+      step = `first-run${n}`;
+      const t0 = Date.now();
+      // Run 1's lessons: the steer, the crouch and the jump, each shot as it stands.
+      if (n === 1) {
+        await wait(1800);
+        await audit('first-run1-2s');
+        await ride(2.5);
+        await audit('first-run1-5s');
+        await ride(4);
+        await audit('first-run1-10s');
+        await ride(Math.max(0, c.ride - (Date.now() - t0) / 1000));
+      } else {
+        await ride(c.ride * 0.5, n === 2 && !c.touch);
+        await audit(`first-run${n}-hud`);
+        await ride(c.ride * 0.5);
+      }
+      step = `first-run${n}-finish`;
+      await toResults();
+      await audit(`first-results${n}`);
+      if (n === 1) await backspace('first-results1');
+    }
+    // Home, then a room and the garage where this save has them.
+    step = 'first-home';
+    if (await fk('home')) {
+      await phase('title', 30000);
+      await wait(2500);
+      await audit('first-home-title');
+      const doors = await page.evaluate(() => Array.from(document.querySelectorAll('[data-fk^="door-"]')).filter((e) => e.checkVisibility()).map((e) => e.getAttribute('data-fk'))).catch(() => []);
+      report.notes.push(`first visit, after three runs: doors ${doors.join(', ') || 'none'}`);
+      for (const d of doors.filter((x) => x !== 'door-garage')) {
+        if (await fk(d)) {
+          await wait(1400);
+          await audit(`first-${d}`);
+          await backspace(`first-${d}`);
+          await closeAll();
+        }
+      }
+      if (doors.includes('door-garage') && (await fk('door-garage'))) {
+        await wait(4000);
+        await audit('first-garage');
+        await backspace('first-garage', 1800);
+        await closeAll();
+      }
+    } else report.notes.push('first visit: no Home on the third results');
+  }
+
+  // ------------------------------------------------------------ a mid-50 save
+  if (c.parts.includes('mid') && c.save) {
+    step = 'mid-load';
+    await page.goto(c.base + c.q, { waitUntil: 'domcontentloaded', timeout: 120000 });
+    await page.route('**/__qa-save.json', (r) => r.fulfill({ path: c.save, contentType: 'application/json' }));
+    const save = await page.evaluate(() => fetch('./__qa-save.json').then((x) => x.text()));
+    await page.unroute('**/__qa-save.json');
+    await page.evaluate((s) => { localStorage.clear(); localStorage.setItem('ghostsled.save.v1', s); }, save);
+    await page.goto('about:blank');
+    const tl = Date.now();
+    await page.goto(c.base + c.q, { waitUntil: 'domcontentloaded', timeout: 120000 });
+    const M0 = Date.now();
+    await ready('mid');
+    report.timings.midReadyMs = Date.now() - tl;
+    await wait(2000);
+    await audit('mid-title');
+    // The switch to a new mountain, under its veil, then Ride.
+    step = 'mid-switch';
+    const from = await page.evaluate(() => window.__gs.mountain.id);
+    // (A tier the auto tier changes on the title is compiled behind the place's veil, and a chip pressed under a veil is
+    // not taken: the veil is waited out first, and kept as a note when it came.)
+    const veil = () => page.evaluate(() => !!(window.__gs.ui.title && window.__gs.ui.title.travelling)).catch(() => false);
+    if (await veil()) {
+      const tv = Date.now();
+      await shoot('mid-title-veil');
+      await page.waitForFunction(() => !(window.__gs.ui.title && window.__gs.ui.title.travelling), null, { timeout: 90000, polling: 100 }).catch(() => {});
+      report.notes.push(`a veil stood over the title after it was ready (the tier ${await page.evaluate(() => window.__gs.frameStats().tier)}), ${Math.round((Date.now() - tv) / 100) / 10} s more`);
+      await wait(800);
+    }
+    if (await chip(c.switchTo)) {
+      await wait(700);
+      await audit('mid-switch-veil');
+      const ts = Date.now();
+      await page.waitForFunction((from) => window.__gs.mountain.id !== from && !window.__gs.world.warming, from, { timeout: 90000, polling: 100 }).catch(() => report.notes.push('switch: never ready'));
+      report.timings.switchReadyMs = Date.now() - ts + 700;
+      await wait(1500);
+      report.notes.push(`switch: ${from} to ${await page.evaluate(() => window.__gs.mountain.id)}`);
+      await audit('mid-switch-title');
+    } else report.notes.push(`switch: no chip ${c.switchTo}`);
+    await rideFromTitle('mid-run1');
+    step = 'mid-run1';
+    await ride(c.ride * 0.6);
+    await audit('mid-run1-hud');
+    await pause();
+    await audit('mid-pause');
+    if (await fk('p-settings')) {
+      await wait(1100);
+      await audit('mid-pause-settings');
+      await backspace('mid-pause-settings');
+    } else report.notes.push('pause: no Settings');
+    if (await fk('p-photo')) {
+      await wait(1600);
+      await audit('mid-photo');
+      await backspace('mid-photo', 1200);
+    } else report.notes.push('pause: no Photo');
+    await backspace('mid-pause', 1200);
+    if (await page.evaluate(() => window.__gs.paused)) {
+      report.notes.push('Backspace on the pause card left the run paused; Resume pressed');
+      if (!(await fk('resume'))) await page.keyboard.press('KeyP');
+      await wait(600);
+    }
+    await ride(c.ride * 0.4);
+    step = 'mid-run1-finish';
+    await toResults();
+    await audit('mid-results1');
+    if (await fk('details')) {
+      await wait(1400);
+      await audit('mid-details');
+      if (await fk('reel')) {
+        await wait(3000);
+        await audit('mid-reel');
+        await backspace('mid-reel', 1500);
+      } else report.notes.push('no Watch Your Run in Details');
+      await wait(400);
+      if ((await sig()).startsWith('sheet')) await backspace('mid-details', 1000);
+    } else report.notes.push('results: no Details');
+    await closeAll();
+    // Run 2, then Home: the rooms, a book, the garage and settings, each closed by Backspace.
+    await again('mid-run2-again');
+    await phase('run', 60000);
+    step = 'mid-run2';
+    await ride(c.ride * 0.5, !c.touch);
+    await toResults();
+    await audit('mid-results2');
+    step = 'mid-home';
+    if (await fk('home')) {
+      await phase('title', 30000);
+      await wait(2000);
+      const openers = [
+        ['mid-room-daily', ['door-events']],
+        ['mid-room-progress', ['door-progress']],
+        ['mid-almanac', ['door-progress', 'almanac']],
+        ['mid-twelve', ['door-progress', 'twelve']],
+        ['mid-settings', ['door-settings']],
+      ];
+      for (const [name, path] of openers) {
+        await closeAll();
+        let ok = true;
+        for (let i = 0; i < path.length && ok; i++) {
+          ok = await fk(path[i], i > 0);
+          await wait(1400);
+        }
+        if (!ok) {
+          report.notes.push(`${name}: not opened`);
+          continue;
+        }
+        await audit(name);
+        await backspace(name);
+      }
+      await closeAll();
+      if (await fk('door-garage')) {
+        await wait(4000);
+        await audit('mid-garage');
+        const tabs = await page.evaluate(() => Array.from(document.querySelectorAll('[data-fk^="g-tab-"]')).filter((e) => e.checkVisibility()).map((e) => e.getAttribute('data-fk'))).catch(() => []);
+        if (tabs[2] && (await fk(tabs[2]))) {
+          await wait(900);
+          await audit('mid-garage-shelf');
+        }
+        await backspace('mid-garage', 1800);
+        await closeAll();
+      } else report.notes.push('no garage door');
+      await wait(1200);
+      await rideFromTitle('mid-run3');
+    } else {
+      report.notes.push('results: no Home');
+      await again('mid-run3-again');
+    }
+    await phase('run', 60000);
+    step = 'mid-run3';
+    await ride(c.ride * 0.4);
+    await toResults();
+    await audit('mid-results3');
+    // (The pacing counts a run when Run Again ends it, app.ts runAgain: run 2 went Home, so one more run before the
+    // midgame's three are counted.)
+    await again('mid-run4-again');
+    await phase('run', 60000);
+    step = 'mid-run4';
+    await ride(3);
+    await toResults();
+    // The midgame: Run Again once the 3 minutes have passed (three runs are done). It shows ads work this session.
+    const left = c.midgameAt * 1000 - (Date.now() - M0);
+    if (left > 0) {
+      step = 'mid-wait-3min';
+      report.notes.push(`waited ${Math.round(left / 1000)} s on the results for the 3 minutes`);
+      await wait(left);
+    }
+    await again('mid-midgame');
+    const sawAd = await page.waitForFunction(() => !!document.querySelector('[data-platform-mock-ad]'), null, { timeout: 8000, polling: 100 }).then(() => true).catch(() => false);
+    if (sawAd) {
+      await wait(500);
+      await audit('mid-midgame-ad');
+    } else report.notes.push('Run Again after 3 runs and 3 minutes: no midgame');
+    await phase('run', 60000);
+    step = 'mid-run5';
+    await ride(3);
+    await toResults();
+    await audit('mid-results5-offer');
+    step = 'mid-offer';
+    if (await fk('double')) {
+      await wait(900);
+      await audit('mid-offer-wait');
+      // (The mock's ad comes `mockAdDelay` late: its overlay is waited for, then its end.)
+      await page.waitForFunction(() => !!document.querySelector('[data-platform-mock-ad]'), null, { timeout: 8000, polling: 100 }).catch(() => report.notes.push('the rewarded ad never showed'));
+      await page.waitForFunction(() => !document.querySelector('[data-platform-mock-ad]'), null, { timeout: 15000, polling: 100 }).catch(() => {});
+      await wait(1800);
+      await audit('mid-offer-answer');
+    } else report.notes.push('no Double Gifts offer on the results after the midgame');
+    await backspace('mid-results-end');
+  }
+
+  step = 'end';
+  report.seconds = Math.round((Date.now() - T0) / 1000);
+  await page.goto('about:blank', { waitUntil: 'commit', timeout: 5000 }).catch(() => {});
+  return JSON.stringify(report);
+}
