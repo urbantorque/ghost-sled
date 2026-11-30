@@ -1,0 +1,435 @@
+// Round 11, teach0 (T0): runs 1 to 6 of a fresh save as a new player meets them, on the dev server, one save carried
+// through (no reload between runs: round 10's capture reloaded after run 1 and the save came back empty, so runs 2 to
+// 5 were never seen as a second to fifth run). Run by r11-teach-capture.sh.
+//
+// The pilot is the game's own human model (src/bot/bot.ts, the one the ghosts were ridden by) at a new player's skill,
+// set on the run as its input source, with what a new player does not know held back until a lesson says it:
+//   - steer: on run 1, nothing until the steer lesson has been up a second (then the bot steers);
+//   - the button (crouch, jump, tricks): never pressed until the crouch lesson has shown; held while "Hold to crouch"
+//     is up (after 0.7 s), let go while "Release to jump" is up (after 0.35 s);
+//   - the boost: never pressed until the boost lesson has shown; pressed 0.8 s after it shows; after that the bot
+//     spends lanterns as its temperament says (it keeps some as wards).
+// So it steers, crouches, jumps, flies and tricks, boosts once a lantern is lit and it has been told how, falls now
+// and then (a lit lantern takes those as wards), and rides through a charm arch at each gate (the bot picks one).
+// On keys the player clicks Ride and Run Again with the mouse, as a desk player does, and taps a real arrow key a
+// second into each run (so the game's input reads keys, as it would for anyone steering with them). On touch every
+// press is a touch (CDP).
+//
+// It keeps, every 100 ms in the page, the words of each unit on screen (the lesson, the thumb rings, the callout
+// line, the card, the combo, the score, the lantern, the race pill, the place, the line to the finish) and logs each
+// change with its time; and the sim's events that teach (a lantern lit, a ward, a boost, a combo banked or lost, a
+// charm taken, a fall, a perfect landing). Frames: every `every` s, and on every change of the lesson, the callout,
+// the card, the lantern's state or the combo's showing (at most one each 0.3 s). The results and Details of each run
+// are shot and their words kept. Console errors and page errors are kept from the first load.
+//   playwright-cli -s=r11-teach0 eval "window.__t11c = { base: 'http://127.0.0.1:4910/', out: 'C:/.../shots/r11/teach0/cap/', tag: 'keys', touch: false, tier: 'high' }"
+//   playwright-cli -s=r11-teach0 --raw run-code --filename=scripts/playtest/r11-teach-capture.js
+async (page) => {
+  const c = Object.assign(
+    { base: 'http://127.0.0.1:4910/', out: 'shots/r11/teach0/cap/', tag: 'keys', touch: false, tier: 'high', runs: 6, every: 1.5, skills: [0.15, 0.15, 0.2, 0.2, 0.25, 0.25], seed: 4101, maxRide: 240, q: '' },
+    (await page.evaluate(() => window.__t11c).catch(() => null)) || {},
+  );
+  const errors = [];
+  const warns = [];
+  page.on('pageerror', (e) => errors.push([Date.now(), String(e).slice(0, 300)]));
+  page.on('console', (m) => {
+    const t = m.text();
+    if (m.type() === 'error') errors.push([Date.now(), t.slice(0, 300)]);
+    else if (m.type() === 'warning') warns.push(t.slice(0, 200));
+  });
+  const vp = page.viewportSize();
+  const report = { tag: c.tag, cfg: { ...c }, viewport: vp, runs: [], title: null, notes: [] };
+  const dir = c.out + c.tag + '/';
+
+  // ------------------------------------------------------------ in the page: the sampler
+  const SAMPLER = () => {
+    if (window.__t11 && window.__t11.timer) clearInterval(window.__t11.timer);
+    const UNITS = [
+      ['lesson', '.gs10-lesson'],
+      ['ring', '.gs10-ring-w'],
+      ['callout', '.gs-call-wrap'],
+      ['card', '.gs-card'],
+      ['combo', '.gs-combo'],
+      ['score', '.gs-score'],
+      ['lantern', '.gs-lantern'],
+      ['pill', '.gs-next'],
+      ['place', '.gs-place'],
+      ['toline', '.gs-toline'],
+      ['raceline', '.gs-raceline'],
+    ];
+    const opacityOf = (el) => {
+      let a = 1;
+      for (let e = el; e && e !== document.documentElement; e = e.parentElement) a *= Number(getComputedStyle(e).opacity);
+      return a;
+    };
+    const textOf = (el) => {
+      let s = '';
+      const tw = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+      for (let n = tw.nextNode(); n; n = tw.nextNode()) {
+        const p = n.parentElement;
+        if (!p || p.closest('.gs-sr') || !p.checkVisibility({ opacityProperty: true, visibilityProperty: true })) continue;
+        s += ' ' + n.textContent;
+      }
+      return s.replace(/\s+/g, ' ').trim().slice(0, 140);
+    };
+    const T = (window.__t11 = { t0: performance.now(), rows: [], ev: [], last: {}, sig: '', changed: false, run: 0, runObj: null, timer: 0, on: true });
+    T.timer = setInterval(() => {
+      if (!T.on) return;
+      const gs = window.__gs;
+      const now = performance.now();
+      // (A new run starts its own clock the frame its phase begins, before the pilot is set on it.)
+      if (gs && gs.run && gs.run !== T.runObj && gs.phase === 'run') {
+        T.runObj = gs.run;
+        T.run++;
+        T.t0 = now;
+      }
+      const t = Math.round((now - T.t0) / 100) / 10;
+      const cur = {};
+      for (const [key, sel] of UNITS) {
+        const parts = [];
+        for (const el of document.querySelectorAll(sel)) {
+          if (!el.checkVisibility({ opacityProperty: true, visibilityProperty: true })) continue;
+          if (opacityOf(el) < 0.15) continue;
+          const r = el.getBoundingClientRect();
+          if (r.width < 2 || r.height < 2 || r.right < 0 || r.bottom < 0 || r.left > innerWidth || r.top > innerHeight) continue;
+          let txt = textOf(el);
+          if (key === 'lantern') {
+            const cl = el.classList;
+            const full = el.querySelectorAll('.gs-lan-cell.is-full').length;
+            txt = `${txt || '(no words)'} [${full} full${cl.contains('is-ready') ? ', ready' : ''}${cl.contains('is-dash') ? ', boosting' : ''}${cl.contains('is-taught') ? ', taught' : ''}]`;
+          }
+          if (!txt) continue;
+          parts.push(txt);
+        }
+        cur[key] = parts.join(' | ');
+      }
+      const run = gs && gs.run;
+      const s = run && run.sim && run.sim.s;
+      cur.phase = gs ? gs.phase : '';
+      const row = { t, run: T.run, z: s ? Math.round(s.z) : null, v: s ? Math.round(s.speed) : null, lan: s ? Math.round(s.lantern) : null, hint: gs && gs.hints ? gs.hints.shown : null, mode: gs && gs.input ? gs.input.mode : null };
+      const diff = {};
+      let any = false;
+      for (const k of Object.keys(cur)) {
+        if (cur[k] !== (T.last[k] ?? '')) {
+          diff[k] = cur[k];
+          any = true;
+        }
+      }
+      T.last = cur;
+      if (any) T.rows.push(Object.assign(row, { d: diff }));
+      // What earns a frame: the lesson, the callout, the card, the lantern's state (not its fill), whether the combo,
+      // the score, the pill and the line to the finish show.
+      const lan = (cur.lantern || '').replace(/^.*\[/, '[');
+      const sig = [cur.lesson, cur.ring, cur.callout, cur.card, lan, !!cur.combo, !!cur.score, !!cur.pill, !!cur.toline, cur.phase].join('|~|');
+      if (sig !== T.sig) {
+        T.sig = sig;
+        T.changed = true;
+      }
+    }, 100);
+  };
+
+  // ------------------------------------------------------------ in the page: the pilot, set on a run
+  const PILOT = async ([n, skill, seed]) => {
+    const { Bot } = await import('/src/bot/bot.ts');
+    const gs = window.__gs;
+    const run = gs.run;
+    const sim = run.sim;
+    const T = window.__t11;
+    T.run = n;
+    const bot = new Bot(sim, { skill, seed, sled: run.sled, name: 'pilot' });
+    const P = { steerOK: n > 1, last: null, since: performance.now(), holdUntil: 0 };
+    const ev = (o) => T.ev.push(Object.assign({ t: Math.round((performance.now() - T.t0) / 100) / 10, run: n, tick: sim.tick, z: Math.round(sim.s.z), lan: Math.round(sim.s.lantern) }, o));
+    run.input = {
+      sample() {
+        // (The game's own input is still sampled, so a real key or touch the capture makes counts as the game reads
+        // it: the keys' steer ramps, the lantern button's tap is a boost. Its spirit press is passed on.)
+        const real = gs.input.sample();
+        const shown = gs.hints ? gs.hints.shown : null;
+        const now = performance.now();
+        const was = P.last;
+        if (shown !== P.last) {
+          P.last = shown;
+          P.since = now;
+        }
+        const up = shown ? (now - P.since) / 1000 : 0;
+        const b = bot.input();
+        let steer = b & 15;
+        let action = (b & 16) !== 0;
+        let spirit = (b & 64) !== 0;
+        const seen = gs.save.data.hintsSeen || {};
+        const h = gs.save.data.hints || {};
+        if (!P.steerOK) {
+          if ((shown === 'steer' && up > 1.0) || (!shown && sim.tick > 240) || (h.steer || 0) > 0) P.steerOK = true;
+          else steer = 4;
+        }
+        const crouchMet = (h.crouch || 0) > 0 || (seen.crouch || 0) > 0 || shown === 'crouch';
+        if (!crouchMet) action = false;
+        if (shown === 'crouch' && up > 0.7) action = true;
+        // (Told to crouch, a new player keeps holding: it is faster. Until the jump's lesson, or 7 s.)
+        if (was === 'crouch' && shown !== 'crouch' && (h.crouch || 0) > 0 && (h.pop || 0) === 0) P.holdUntil = now + 7000;
+        if (now < P.holdUntil && shown !== 'pop') action = true;
+        if (shown === 'pop' && up > 0.35) {
+          action = false;
+          P.holdUntil = 0;
+        }
+        const boostMet = (seen.dash || 0) > 0 || (h.dash || 0) > 0;
+        if (!boostMet) spirit = false;
+        if (real.spirit) spirit = true;
+        return { steer, action, spirit };
+      },
+    };
+    const orig = run.tick.bind(run);
+    run.tick = () => {
+      const t0 = sim.tick;
+      const r = orig();
+      if (sim.tick === t0) return r;
+      bot.observe();
+      for (const e of sim.events) {
+        switch (e.type) {
+          case 'lantern':
+            ev({ type: 'lit', cells: e.cells });
+            break;
+          case 'ward':
+            ev({ type: 'ward', cause: e.cause, cells: e.cells });
+            break;
+          case 'dash':
+            if (e.phase === 'start') ev({ type: 'boost', cells: e.cells });
+            break;
+          case 'comboBank':
+            ev({ type: 'comboBank', points: e.points, mult: e.mult });
+            break;
+          case 'comboLost':
+            ev({ type: 'comboLost', points: e.points });
+            break;
+          case 'charm':
+            ev({ type: 'charm', gate: e.gate, id: e.id });
+            break;
+          case 'tumble':
+            if (e.phase === 'start') ev({ type: 'fall', cause: e.cause, left: e.left });
+            break;
+          case 'crash':
+            ev({ type: 'wreck', cause: e.cause });
+            break;
+          case 'land':
+            if (e.quality === 'perfect') ev({ type: 'perfect' });
+            break;
+          case 'style':
+            if (e.kind !== 'carve' && e.kind !== 'draft') ev({ type: 'style', kind: e.kind, points: e.points, chain: e.chain });
+            break;
+          case 'moment':
+            if (e.phase === 'start' || e.phase === 'won' || e.phase === 'lost') ev({ type: 'setpiece', phase: e.phase, index: e.index });
+            break;
+          case 'finish':
+            ev({ type: 'finish' });
+            break;
+          default:
+            break;
+        }
+      }
+      return r;
+    };
+    return { mountain: gs.mountain ? gs.mountain.id : null, firstRun: !!(sim.config && sim.config.firstRun), mood: run.chaos ? run.chaos.mood : null, gates: (sim.charmGates || []).length };
+  };
+
+  // ------------------------------------------------------------ the words of a screen (results, Details, title)
+  const WORDS = () => {
+    const vw = innerWidth, vh = innerHeight;
+    const out = [];
+    const tw = document.createTreeWalker(document.querySelector('.gs-ui') || document.body, NodeFilter.SHOW_TEXT);
+    for (let n = tw.nextNode(); n; n = tw.nextNode()) {
+      const t = n.textContent.replace(/\s+/g, ' ').trim();
+      if (!t) continue;
+      const el = n.parentElement;
+      if (!el || el.closest('.gs-sr') || el.closest('[inert]') || !el.checkVisibility({ opacityProperty: true, visibilityProperty: true })) continue;
+      const r = el.getBoundingClientRect();
+      if (r.width < 2 || r.bottom < 0 || r.right < 0 || r.left > vw || r.top > vh) continue;
+      out.push(t);
+    }
+    return out.join(' / ').slice(0, 3000);
+  };
+
+  // ------------------------------------------------------------ helpers
+  const phaseNow = () => page.evaluate(() => (window.__gs ? window.__gs.phase : null)).catch(() => null);
+  const phase = (p, t = 90000) => page.waitForFunction((p) => window.__gs && (Array.isArray(p) ? p.includes(window.__gs.phase) : window.__gs.phase === p), p, { timeout: t, polling: 100 }).then(() => true).catch(() => false);
+  let shots = 0;
+  const shoot = async (name) => {
+    const file = `${name}.jpg`;
+    await page.screenshot({ path: dir + file, type: 'jpeg', quality: 74 }).catch((e) => report.notes.push('shot ' + name + ': ' + String(e).slice(0, 120)));
+    shots++;
+    return file;
+  };
+  let cdp = null;
+  const touchAt = async (x, y, holdMs = 60) => {
+    if (!cdp) cdp = await page.context().newCDPSession(page);
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y, id: 1 }] });
+    await page.waitForTimeout(holdMs);
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  };
+  const pressEl = async (sel) => {
+    const r = await page.evaluate((sel) => {
+      const el = Array.from(document.querySelectorAll(sel)).find((e) => e.checkVisibility() && !e.closest('[inert]'));
+      if (!el) return null;
+      const b = el.getBoundingClientRect();
+      return { x: b.left + b.width / 2, y: b.top + b.height / 2, label: (el.innerText || el.getAttribute('aria-label') || '').replace(/\s+/g, ' ').trim().slice(0, 80) };
+    }, sel).catch(() => null);
+    if (!r) return null;
+    if (c.touch) await touchAt(r.x, r.y);
+    else await page.mouse.click(r.x, r.y);
+    return r.label || '(no words)';
+  };
+  const byText = async (re) => {
+    const sel = await page.evaluate((src) => {
+      const re = new RegExp(src);
+      const el = Array.from(document.querySelectorAll('button, [role=button]')).find((b) => b.checkVisibility() && !b.closest('[inert]') && (re.test((b.getAttribute('aria-label') || '').trim()) || re.test((b.innerText || '').replace(/\s+/g, ' ').trim())));
+      if (!el) return null;
+      el.setAttribute('data-t11', '1');
+      return '[data-t11="1"]';
+    }, re.source);
+    if (!sel) return null;
+    const got = await pressEl(sel);
+    await page.evaluate(() => document.querySelectorAll('[data-t11]').forEach((e) => e.removeAttribute('data-t11'))).catch(() => {});
+    return got;
+  };
+  const closeTop = async () => {
+    for (let i = 0; i < 4; i++) {
+      const done = await page.evaluate(() => {
+        const ui = window.__gs.ui;
+        const sheets = Array.from(document.querySelectorAll('.gs9-sheet')).filter((e) => e.checkVisibility() && !e.classList.contains('is-covered') && !e.closest('[inert]'));
+        const top = (ui.menus && ui.menus.topEl) || sheets.pop() || null;
+        if (!top) return true;
+        const x = top.querySelector('[data-fk^="close-"]') || Array.from(top.querySelectorAll('button')).find((b) => /^(Close|Back|Done)\b/.test((b.innerText || '').trim()));
+        if (x) x.click();
+        return false;
+      });
+      if (done) return;
+      await page.waitForTimeout(700);
+    }
+  };
+
+  // ------------------------------------------------------------ the first load and the title
+  const tLoad = Date.now();
+  await page.goto(`${c.base}?debug&save=fresh&tier=${c.tier}${c.q}`, { waitUntil: 'domcontentloaded', timeout: 90000 });
+  await phase('title', 90000);
+  await page.waitForFunction(() => document.querySelector('[data-fk="ride"]') && document.querySelector('[data-fk="ride"]').checkVisibility(), null, { timeout: 30000 }).catch(() => {});
+  report.loadToRideMs = Date.now() - tLoad;
+  await page.waitForTimeout(2500);
+  await shoot('title');
+  report.title = await page.evaluate(WORDS).catch(() => '');
+  await page.evaluate(SAMPLER);
+  report.rideLabel = await pressEl('[data-fk="ride"]');
+
+  for (let n = 1; n <= c.runs; n++) {
+    const R = { n, frames: [], startPhaseOk: await phase('run', 60000) };
+    if (!R.startPhaseOk) {
+      R.note = `no run phase (phase ${await phaseNow()})`;
+      report.runs.push(R);
+      break;
+    }
+    R.info = await page.evaluate(PILOT, [n, c.skills[n - 1] ?? 0.25, c.seed + n * 17]).catch((e) => ({ error: String(e).slice(0, 200) }));
+    let nextShot = 0;
+    let lastShotAt = -1;
+    let steerTapped = false;
+    let boosted = false;
+    let hintWas = null;
+    let hintSince = 0;
+    R.responses = [];
+    const tRide = Date.now();
+    for (;;) {
+      const st = await page.evaluate(() => {
+        const T = window.__t11;
+        const ch = T.changed;
+        T.changed = false;
+        return { ph: window.__gs.phase, t: (performance.now() - T.t0) / 1000, ch, hint: window.__gs.hints ? window.__gs.hints.shown : null };
+      }).catch(() => ({ ph: null, t: 0 }));
+      if (st.ph !== 'run' && st.ph !== 'finished' && st.ph !== 'crashed') break;
+      if ((Date.now() - tRide) / 1000 > c.maxRide) {
+        R.note = 'cut at maxRide';
+        break;
+      }
+      if (st.hint !== hintWas) {
+        hintWas = st.hint;
+        hintSince = st.t;
+      }
+      // The player's own hands, where a lesson asks: the first steer a second into the run (a real arrow key, or a
+      // drag on the left of a touch screen), and the boost 0.8 s after its lesson shows (E, or a tap on the lantern
+      // button). The pilot rides the rest.
+      if (!steerTapped && st.t > 1.2) {
+        steerTapped = true;
+        if (c.touch) {
+          if (!cdp) cdp = await page.context().newCDPSession(page);
+          const x = vp.width * 0.3, y = vp.height * 0.72;
+          await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y, id: 3 }] });
+          for (let i = 1; i <= 5; i++) {
+            await page.waitForTimeout(50);
+            await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: x + vp.width * 0.025 * i, y, id: 3 }] });
+          }
+          await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+        } else {
+          await page.keyboard.down('ArrowRight');
+          await page.waitForTimeout(260);
+          await page.keyboard.up('ArrowRight');
+        }
+        R.responses.push([Math.round(st.t * 10) / 10, 'steer']);
+      }
+      if (!boosted && st.hint === 'dash' && st.t - hintSince >= 0.8) {
+        boosted = true;
+        if (c.touch) await pressEl('.gs-lantern');
+        else {
+          await page.keyboard.down('KeyE');
+          await page.waitForTimeout(140);
+          await page.keyboard.up('KeyE');
+        }
+        R.responses.push([Math.round(st.t * 10) / 10, 'boost']);
+      }
+      if (st.t >= nextShot || (st.ch && st.t - lastShotAt >= 0.3)) {
+        const name = `r${n}-${st.t.toFixed(1).padStart(5, '0')}s${st.ch ? '-c' : ''}`;
+        R.frames.push(await shoot(name));
+        lastShotAt = st.t;
+        if (st.t >= nextShot) nextShot = Math.floor(st.t / c.every + 1) * c.every;
+      }
+      await page.waitForTimeout(120);
+    }
+    R.endPhase = await phaseNow();
+    R.rideS = Math.round((Date.now() - tRide) / 100) / 10;
+    // The results: three frames as they settle, their words, then Details.
+    const gotResults = await phase('results', c.smoke ? 3000 : 60000);
+    R.results = gotResults;
+    if (gotResults) {
+      await page.waitForTimeout(600);
+      R.frames.push(await shoot(`r${n}-results-0.6s`));
+      await page.waitForTimeout(1400);
+      R.frames.push(await shoot(`r${n}-results-2.0s`));
+      await page.waitForTimeout(2500);
+      R.frames.push(await shoot(`r${n}-results-4.5s`));
+      R.resultsWords = await page.evaluate(WORDS).catch(() => '');
+      if (await byText(/^Details/)) {
+        await page.waitForTimeout(1300);
+        R.frames.push(await shoot(`r${n}-details`));
+        R.detailsWords = await page.evaluate(WORDS).catch(() => '');
+        await closeTop();
+        await page.waitForTimeout(800);
+      }
+      if (n < c.runs) {
+        R.next = await pressEl('[data-fk="again"]');
+        if (!R.next) {
+          await page.keyboard.press('Space');
+          R.next = 'Space';
+        }
+      }
+    } else R.note = (R.note ? R.note + '; ' : '') + `no results (phase ${await phaseNow()})`;
+    report.runs.push(R);
+    if (!gotResults) break;
+  }
+
+  const T = await page.evaluate(() => {
+    const T = window.__t11;
+    T.on = false;
+    return { rows: T.rows, ev: T.ev, hints: window.__gs.save.data.hints, hintsSeen: window.__gs.save.data.hintsSeen, runs: window.__gs.save.data.runs };
+  }).catch((e) => ({ error: String(e).slice(0, 200) }));
+  report.timeline = T.rows;
+  report.events = T.ev;
+  report.save = { hints: T.hints, hintsSeen: T.hintsSeen, runs: T.runs };
+  report.shots = shots;
+  report.errors = errors;
+  report.warns = warns.slice(0, 40);
+  return JSON.stringify(report);
+}
