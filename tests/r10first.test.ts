@@ -52,6 +52,9 @@ describe('the first finish', () => {
     expect(storyReward({ ...m, runs: 2 })).toMatchObject({ kind: 'prize', kicker: `Level ${levelOf(1)} reward`, own: false });
     const now = { ...m, runs: 2, spine: { ...m.spine!, opened: [{ kind: 'gate' as const, name: 'A second charm gate', page: 2, chapter: null }] } };
     expect(storyReward(now)).toMatchObject({ kind: 'prize', kicker: `Level ${levelOf(rankBar(700).page)}`, own: true });
+    // (The fifth reader round: a reward new to a level already passed, told on a later run, says it is new.)
+    const told = { ...m, runs: 21, spine: { ...m.spine!, opened: [{ kind: 'hour' as const, name: 'Gablefall at Evensong', page: 1, chapter: null, from: 'A level reward' }] } };
+    expect(storyReward(told)).toMatchObject({ kind: 'prize', kicker: `New for level ${levelOf(1)}`, own: false });
   });
 
   it('says the ghosts it overtook under the place, the count its card goes on with', () => {
