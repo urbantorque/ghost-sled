@@ -100,11 +100,6 @@ export class PostFX {
   private outH = 2;
   private sceneW = 2;
   private sceneH = 2;
-  /** Round 11 (the smooth1 lane): the resolution scaler's share of the scene's pixels on each axis (quality.ts), under the
-   *  tier's own (renderScale): the scene and what is drawn at its size are made smaller, the canvas and what is drawn at
-   *  the frame's size are not. Until round 11 the scaler resized the canvas itself, and a step on a GPU-bound High
-   *  frame took a frame of 83 to 117 ms (notes/r11-smooth1.md 2). */
-  private resScale = 1;
   private mips: WebGLRenderTarget[] = [];
   private ups: WebGLRenderTarget[] = [];
   private quad: Mesh;
@@ -977,7 +972,10 @@ export class PostFX {
   setSize(w: number, h: number): void {
     this.outW = w;
     this.outH = h;
-    this.sizeScene();
+    const pipe = this.pipe;
+    const s = renderScale(pipe.passes, pipe.switches, this.renderer.getPixelRatio());
+    this.sceneW = Math.max(1, Math.round(w * s));
+    this.sceneH = Math.max(1, Math.round(h * s));
     for (const t of this.targets) t.setSize(this.sceneW, this.sceneH);
     for (const m of this.mips) m.dispose();
     for (const m of this.ups) m.dispose();
@@ -995,24 +993,6 @@ export class PostFX {
     this.composite.uniforms.uAspect.value = w / h;
     this.composite.uniforms.uTexel.value.set(1 / w, 1 / h);
     this.pipe.setSize(w, h, this.sceneW, this.sceneH);
-  }
-
-  /** The scene's size: the frame's, at the reconstruction's share and the resolution scaler's. */
-  private sizeScene(): void {
-    const pipe = this.pipe;
-    const s = renderScale(pipe.passes, pipe.switches, this.renderer.getPixelRatio()) * this.resScale;
-    this.sceneW = Math.max(1, Math.round(this.outW * s));
-    this.sceneH = Math.max(1, Math.round(this.outH * s));
-  }
-
-  /** Round 11 (the smooth1 lane): the resolution scaler's share (resScale): the scene's targets and the passes drawn at
-   *  the scene's size follow it, and nothing else. */
-  setResScale(k: number): void {
-    if (k === this.resScale) return;
-    this.resScale = k;
-    this.sizeScene();
-    for (const t of this.targets) t.setSize(this.sceneW, this.sceneH);
-    this.pipe.setSize(this.outW, this.outH, this.sceneW, this.sceneH);
   }
 
   /** The tier's passes (postfx/tiers.ts). Call after construction and whenever the tier changes. */
