@@ -29,8 +29,14 @@ record carries.
   lantern saved you", marigold) never loses the slot: it waits at most 0.6 s behind a race word, and the combo the ward
   banks waits 1 s behind it (in round 10 that combo's line took the slot in 5 of 6 missed wards).
 - **The combo** wears a small lantern cell beside "points" (once the lantern is on the HUD) that fills with the charge
-  its moves have sent. The save's first paid combo (worth 1,500 or more, once run 1's lessons are done) is the middle
-  card "Combo +4,296 / Moves fill your lantern" in place of its callout.
+  its moves have sent. The first combo worth keeping (three moves), once run 1's lessons are done, has its tip "Keep
+  moving, don't fall" with the combo's own chip as its glyph. The save's first paid combo (worth 1,500 or more, once run
+  1's lessons are done) is the middle card "Combo +4,296 / Moves fill your lantern" in place of its callout.
+- **A set piece that asks for a move not yet learned teaches it as it plays** (T3's "a set piece"): Mirror Lake's long
+  slide brings the drift's lesson, Old Town's and Petal Steps' landings the landing's cue ("Tap when landing"), the
+  Blossom Leap's trick the spin's, on any run, three times a run at most, until learned. (On the first build the
+  new-player critic's worst fault was exactly this: run 1's set pieces asked for a drift and perfect landings nobody had
+  taught.)
 - **The arches** give only Long Stride or Owl's Breath, the middle arch empty (see 3).
 
 ### Run 2 on
@@ -38,8 +44,10 @@ record carries.
 - **"Ride through one"** (an arch's glyph first) as a run's first charm gate comes up, 60 m out, until it is ridden.
   Each arch wears its charm's gist as a tag over its medallion ("a deep crouch", "longer combos", "a free hit"), ink with
   its family's colour as hairline and pointer, in the riders' tags' one batched draw. **The offers line is gone.**
-- **"Stay in their wake"** (a ghost's glyph first) the first time in a ghost's wake; held 1.5 s, it is done. (It left
-  round 10's run 4 lessons, where a player met it on run 7 at the earliest.)
+- **"Stay in their wake"** (a ghost's glyph first) the first time in a ghost's wake from 10 s into a run (the start
+  is the mood's reveal, a race card and the first gate); held 1.5 s, it is done. (It left round 10's run 4 lessons,
+  where a player met it on run 7 at the earliest.)
+- **Each arch's tag** steps back to a trace under any of the HUD's boxes (a callout line, a card), as a rider's tag does.
 - **The results** say where a paid combo's points went, once, under the fact: "Points 15,942 · your best here" or
   "Points 15,942 · 2,000 to your best".
 - **"How to ride"** from the pause card (beside Settings) and from the foot of Settings: a sheet of the rows this save
@@ -56,7 +64,8 @@ One system, in the lesson lane, with the lessons (`src/game/hints.ts`):
   avalanche not chasing, not tumbling; for the boost and the line also no rider within 10 m.
 - 1.2 s after any lesson (`GAP_S`), never in the 6 s after itself (`REST_S`).
 - A tip waits for its moment and drops when it passes: the boost while a cell is lit (a ward spends it: it goes and
-  waits for the next); the gate until it is ridden; the wake while in it; the line and the gift up to 6 s after.
+  waits for the next); the gate until it is ridden; the wake while in it; the combo while it runs; the line and the
+  gift up to 6 s after. A tip steps aside at once when a first-time card, a set piece or a danger takes the card slot.
 - Up 6 s, twice a run, three runs at most (`TIP_RETIRE_RUNS`); done once its act is done (a boost, a charm taken from
   run 2, a wake held, the line's or gift's tip read 2 s).
 - Control Hints off turns every tip off; the first-time cards' news stays.
