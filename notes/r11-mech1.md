@@ -178,6 +178,37 @@ and its own worth: the time with the final rules against the gift alone, same se
   events (mech0's cost runs put the line's tick in the half-microsecond noise of this laptop once it read the ground
   only when level with a lamp, which it still does: the lamps' heights are laid with the line).
 
+## 3.3 Judged blind (N3's critic)
+
+**Critic 1** (a fresh general-purpose subagent, opus at extra effort; the brief `shots/r11/mech1/critic/prompt-1.md`, the
+frames `shots/r11/mech1/critic/blind/`, the key outside it `critic/key.json`). It was given only a racing player's brief,
+the game in a paragraph, the colour roles, four stretches of real runs at 800 x 450 (Pinecrest and Gullhaven, each with
+and without the line: the same metres, the same run clock), what you hear where a sound plays, and a neutral sheet. It
+was not told which build is which, or that either is new.
+
+- **It told the builds apart, high confidence,** and named the line exactly: "an announced stretch with five lamps. You
+  ride it clean without boosting, hear a rising bell per lamp and a chord at the end. The reward is +600 points and a
+  lit lantern."
+- **Readable 5 of 10, belongs 7 of 10, keep: "maybe, leaning yes".** "Right now it's texture with a good payoff sound,
+  not yet a highlight, because I can't see what I'm hitting." Highlight: "All five, lantern lit over the chord. That is
+  a real payoff." Not called noise.
+- **Its findings, worst first, and what was done:**
+  1. *The lamps are "mostly heard, not seen"*: tiny, warm on warm snow. Done: a third bigger, held at 18 px (from 13),
+     a soft column of light over the next lamp, a flare where each is taken, the unlit paper warmer.
+  2. *The card takes the top slot where the rival pill sits,* hiding the gap to a rival; it suggests five pips under the
+     score instead. Not done: the line goes through the existing card slot as 435 and the brief ask (the set pieces'
+     card does the same). For the main lane (section 6).
+  3. *A stale "Beat Juno in 310 m"* came up again after the line's result: a race card that waited behind the line's
+     chip. The card slot's (a set piece's chip does the same); for the main lane.
+  4. *"No boost" and what breaks the line are not said on screen* beyond the card. The tips' words (`tip.lineMissed`)
+     and the "How to ride" rows say it; teach1 places them.
+  5. *Four warm-light words* (lamps, the light, the lantern, spirit lights): "Reach the light first" is the showdown's
+     own card. For the main lane's word list.
+  6. *Fairness against recordings:* the pools were recorded without the lines (435 keeps them). The lab puts the line's
+     worth at nil over the eight, so a ghost is not outrun by the line alone.
+  7. *Borrowed:* "an ascending note per pickup with an n of 5 counter is Mario's red coins"; the challenge card "SSX or
+     Tony Hawk goals". The same echoes mech0's critics named (Sonic ring trails, Mario's red coins).
+
 ## 4. Shared files: every hunk I made
 
 - `src/sim/sim.ts`: the import; the `mech` event's shape; `SimConfig.mech` and `mechTune`; `Sim.mx` built in the
@@ -229,8 +260,58 @@ and its own worth: the time with the final rules against the gift alone, same se
 > - **Tiers.** One draw for the lamps on every tier and one for their halos on Medium and up (Low's lit paper is its
 >   own light); nothing while no line is near.
 
-## 6. Still to do
+## 6. What the main lane must decide (each with my recommendation)
 
-- Stills at 1280x720 and 800x450, the console read; the draw count on Low.
-- A fresh critic on captures with and without.
-- ART.md text, the full suite in the heavy slot.
+1. **The card over the rival pill.** A line's card and chip take the top slot for about 6 s a line, as a set piece's do,
+   and hide the gap to the rider the pill names (critic 1). *Recommend:* keep it this round (it is the existing slot, and
+   the line never stands in a set piece's stretch); if teach1's HUD gains a small progress mark under the score, the
+   chip could move there later.
+2. **The pools stay round 10's** (435), so no ghost ever rode a line or took a gift. *Recommend:* keep. Over the eight
+   the line is worth nothing on the clock (its detour costs what its lantern pays back) and the gift lights what the
+   steal did, so a field of round 10 runs is still a fair field.
+3. **The gift's worth:** 15 units (a sixth of a lantern) and 150 points, 3.2 a run for the mid pilot: the steal's light
+   (45 units a run against 46), three times as often and seen. *Recommend:* keep; 20 units if the main lane wants the gift
+   felt as a gain, not only as texture.
+4. **Gablefall's lines are met least** (0.19 a run for the mid pilot): a rider meets one only on the row it hangs on.
+   *Recommend:* keep (the roofs' own dare); the new-player sheet will say whether a player finds the way up.
+5. **The Old Run stands one line** (its stage 3 lead bend): the Bend Bells and the Labyrinth take the other stages' bends
+   whole. *Recommend:* keep; a line in a set piece's stretch is two asks at once.
+6. **A line's lamps are 8 m apart:** all five pass in about a second at speed (critic 1: "all five pass in about 1.5 s").
+   *Recommend:* keep 8 m now; if the new-player sheet shows lamps missed for being too quick, try 10 m (a new lay and a
+   new sweep, before any build ships with the bit).
+7. **The numbers freeze with the first build that ships bit 28:** a record with the bit replays on `MECH_TUNE` and the
+   lines as laid; a change after that is a change to how those records replay (a `SIM_VERSION` bump after all). The
+   bars pass on these numbers. *Recommend:* freeze them as they are.
+8. **A gift's words are often crowded out** at a pass that also takes the lead or holds off a duel ("You took the lead",
+   "You held off Juno"): the gift's line goes up first, in the pass's place, and the race words follow it. *Recommend:*
+   keep; the thread of light, the chime and the lantern's fill carry the gift where its words are crowded.
+9. **The word list:** the lamplit line is a term (in `TERMS`); "light" now names the spirit lights, a ghost's gift
+   ("Light from Mila") and the showdown's marker ("Reach the light first"), and "lamp" the line's (critic 1 counted four
+   warm-light words). *Recommend:* keep "Light from"; consider "Reach the line first" for the showdown's card if the
+   sheet shows the two mixed up.
+
+## 7. What is still short
+
+- **Nobody has played it.** The lab's pilots and the in-page capture pilot ride with hands written here; the critics
+  saw frames of real runs, not a player's.
+- **The lab never breaks a line on a hard hit:** its pilots steer to the lamps exactly. How often a player's bump, scrape
+  or boost puts one out is for the new-player sheet.
+- **The Old Run's glaze line** was taken in a desk capture but missed by the capture pilot on two phone runs (its lamps
+  sit at the glaze's top, where only speed carries a sled).
+- **Frame rate:** the line's draw is measured (1 on Low); its frame time is not, beyond the lab's tick cost. The main
+  lane's quiet sitting should include a run with a line in view.
+- **The bot never rides the rules,** so a Daily's or a Trial's field never shows a lamp lit or a gift given.
+
+## 8. Where the output is
+
+- Code: `src/sim/mech.ts` (the rules, the lines, the state), `src/render/lamplit.ts` (the lamps), `src/ui/deck/mech.ts`
+  (every word), and the hunks listed in section 4.
+- Tests: `tests/r11open.test.ts`, `tests/r11mech.test.ts`.
+- Lab: `scripts/r11/` (`mechlib.ts`, `mech-lab.ts`, `mech-tables.ts`, `mech-daily.ts`, `mech-probe.ts`, `mech-laytime.ts`,
+  `mech-trace.ts`, `mech-knocks.ts`, `mech-sanity.ts`, `old-records.ts`); tables and raw JSON under
+  `shots/r11/mech1/` (`lab-tables.md`, `lab/`, `lab-v1/`, `daily-tables.md`, `daily.json`).
+- Captures: `scripts/playtest/r11-mech1-shots.js` and `.sh` (stills and strips), `r11-mech1-draws.js` (draws),
+  `r11-mech1-take.sh` (the slot, polled every half second); frames under `shots/r11/mech1/look/`, `look2/`, `critic/`,
+  `critic-gift/`, `critic2/`; draws `draws-*.json`; the critics' briefs, blind frames and key under
+  `shots/r11/mech1/critic/`.
+- The full suite: `shots/r11/mech1/vitest-full.txt`.
