@@ -20,7 +20,8 @@ mkdir -p "$OUT"
 # (The shared take tries every 20 s and other lanes won every turn: it is asked every half second, as the lane rules
 # ask, each ask cut off once its first try is done. It still reads its owner back and waits 15 s after a give.)
 if [ -z "${R11_HELD:-}" ]; then
-until timeout 3 bash "$MAIN/scripts/playtest/browser-slot.sh" take "$LANE" >/dev/null 2>&1; do sleep 0.5; done
+# (Watched every half second; the shared take is asked only once the slot stands empty, and given its first try whole.)
+until [ ! -d "$MAIN/shots/r8/slots/slot1" ] && timeout 6 bash "$MAIN/scripts/playtest/browser-slot.sh" take "$LANE" >/dev/null 2>&1; do sleep 0.5; done
 [ "$(cut -d" " -f1 "$MAIN/shots/r8/slots/slot1/owner" 2>/dev/null)" = "$LANE" ] || { echo "lost the slot before opening a browser"; exit 2; }
 fi
 echo "$(date +%H:%M:%S) took the slot"

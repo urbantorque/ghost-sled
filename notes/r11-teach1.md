@@ -111,3 +111,42 @@ differ.
 ## 7. The proof (T5)
 
 (In progress.)
+
+## 8. ART.md 10 text for the main lane (replacing the sentences named)
+
+- In "The HUD is four things": "Top right the lantern (from run 2, the moment it is first lit; ..." becomes: "Top right the
+  lantern (on run 1 once steer, crouch and jump are done or its first cell lights, from the start of every later run;
+  "Lantern" stays under its cells, and once the boost's tip has shown the key cap beside it says the act in the player's
+  own layout, "E Boost"; on touch a round button over the right thumb with its word under it)".
+- New, after "Everything else comes when it matters and goes": "**Charge is seen reaching the lantern (round 11).** A
+  spirit light taken sends a soft marigold mote from the rider to the cell it fills; a style move's share flies from the
+  combo's own small lantern cell beside "points" (it fills with the charge the combo's moves have sent), or from the rider
+  with no combo up; a full lantern takes nothing and shows nothing. The filling cell's top edge is the lantern's
+  white-hot core; a cell that lights rings once. A boost sends the spent cell's light back to the sled; a ward cracks the
+  cell it spent for a moment, arcs its light to the rider and rings round the sled. A dozen motes at most, transform and
+  opacity only; reduced motion sends none."
+- In "One callout line": add "a lantern's save ("Your lantern saved you", marigold), which never loses the slot: it waits
+  at most 0.6 s behind a race word, and the combo it banks waits behind it".
+- In "One card at a time", the middle card: "middle, with its glyph on a marigold disc (ink on it), for a thing met for
+  the first time on the save: the first lit cell ("Lantern lit / Gold lights fill it"), the first ward ("Your lantern
+  saved you / It took the crash"), the first paid combo ("Combo +4,296 / Moves fill your lantern", in place of its line)".
+  A first time refused while a set piece holds the slot is said at the next one.
+- In "A lesson stands at the foot of the screen": add "**First-time tips (round 11)** share the lesson lane, one at a time,
+  four words or fewer, glyphs first, only in a quiet moment (on the snow, out of a set piece, the card slot clear of a
+  danger, a set piece and a first time; for the boost no rider within 10 m) and dropped when their moment passes: the
+  boost at the first quiet lit cell from run 1 (keys and a pad: under the lantern with a caret up at its key cap; touch:
+  beside its button, "Tap here to boost"), "Ride through one" as a run's first charm gate comes up from run 2, "Stay in
+  their wake" in the first wake from run 2, and the lamplit line's and the gift's first moments. Each up 6 s, twice a run,
+  three runs at most, once a save."
+- New: "**The charm arches wear their gists (round 11).** From 60 m out until ridden, each arch has a tag over its
+  medallion in the riders' tags' style: ink, its family's colour as hairline and pointer, the gist in off-white ("a deep
+  crouch", "longer combos", "a free hit"). Far off they stand in a row in the arches' order and part as the gate comes
+  close; never on a save's first run. No line on the callout names the offers."
+- In the results: "...then one fact on an ink chip ...": add "and, where a combo paid, one quiet line under the word
+  saying where its points went ("Points 15,942 · your best here", or "· 2,000 to your best")".
+- New: "**How to ride (round 11)** is a sheet from the pause card (beside Settings) and the foot of Settings, Back to
+  where it was opened: a row for each thing the save has been taught, its glyphs in the player's way of playing, its
+  name and its words as they were taught. Nothing on it is new to the player."
+- In "Words (round 10)", the word list: "The first ten runs name thirteen things: ghosts, charm, perfect landing,
+  lantern, boost, combo, medal, gifts, level, missions, the Daily, The Twelve and the lamplit line. XP waits until run
+  11, as the later systems do."
