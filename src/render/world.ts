@@ -254,6 +254,22 @@ const smooth01 = (x: number) => {
 /** The least time between two re-blends of the colour script on Low (ms). */
 const JOURNEY_LOW_MS = 200;
 
+/** Round 10, the load3 lane: the run's own pieces' chunk (runpieces.ts), fetched once, and the module once it is in. */
+let piecesMod: typeof import('./runpieces') | null = null;
+let piecesFetch: Promise<typeof import('./runpieces') | null> | null = null;
+
+/** Asks for the run's pieces' chunk (a failed fetch is asked again next time). The app asks at its boot, beside the
+ *  mountain's light the World waits for, so the World most often finds them in and builds them with itself. */
+export function askRunPieces(): Promise<typeof import('./runpieces') | null> {
+  return (piecesFetch ??= import('./runpieces').then(
+    (m) => (piecesMod = m),
+    () => {
+      piecesFetch = null;
+      return null;
+    },
+  ));
+}
+
 /** A dash's after-images by the grade's flash dial (rider.ts echoK). Round 8's review loop: at night over lilac cloud
  *  they read as a milky second sled (Lanternfall, so at least 0.35 and no more than the flash); by day on bright
  *  snow too, as pale copies of the tray and rider trailing down the frame (Sakura), so never over 0.6. */
@@ -668,11 +684,12 @@ export class World {
     this.applyWeather();
     this.resize();
     window.addEventListener('resize', () => this.resize());
+    // (Round 10, the load3 lane: the run's pieces, built now when their chunk is in (the app asked for it beside the
+    // mountain's light), else the moment it lands. Either way the compile behind the title's veil waits for them and
+    // compiles them with the place, in the same passes: the title is never drawn without them, and a run never
+    // compiles them. Asked for two frames later, they cost the veil a pass of its own: 0.3 s at 4x.)
+    void this.loadPieces(true);
     void this.warm();
-    // (Round 10, the load3 lane: the run's pieces are asked for once the first frame is up, two frames from now, so the
-    // compile behind the title's veil, which runs for longer, waits for them and compiles them with the place: the title
-    // is never drawn without them, and a run never compiles them. The app's idle queue asks for the same, loadRunWorlds.)
-    requestAnimationFrame(() => requestAnimationFrame(() => void this.loadPieces()));
   }
 
   /**
@@ -1528,18 +1545,21 @@ export class World {
    *  for them (loading), so they are compiled with the rest of the place before it is drawn. When none is running, their
    *  programs are compiled out of sight without the veil, as the title's preheat does, so no frame waits on them and a
    *  run's first jump never compiles the landing ring. Resolves true once they are in and compiled. */
-  private loadPieces(): Promise<boolean> {
+  private loadPieces(boot = false): Promise<boolean> {
     if (this.piecesAsk) return this.piecesAsk;
-    const ask = import('./runpieces').then(
-      (m) => {
-        this.mountPieces(m);
-        return this.warms > 0 ? true : this.compileLate([this.spiritAt, this.landingAt, this.chaosAt]).then(() => true);
-      },
-      () => {
+    if (piecesMod) {
+      this.mountPieces(piecesMod);
+      // (At the boot the compile behind the veil starts next, with them in the scene.)
+      return (this.piecesAsk = boot || this.warms > 0 ? Promise.resolve(true) : this.compileLate([this.spiritAt, this.landingAt, this.chaosAt]).then(() => true));
+    }
+    const ask = askRunPieces().then((m) => {
+      if (!m) {
         this.piecesAsk = null;
         return false;
-      },
-    );
+      }
+      this.mountPieces(m);
+      return this.warms > 0 ? true : this.compileLate([this.spiritAt, this.landingAt, this.chaosAt]).then(() => true);
+    });
     this.loading(ask);
     return (this.piecesAsk = ask);
   }

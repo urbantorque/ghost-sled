@@ -7,7 +7,7 @@ import { AdDesk } from '../platform/ads';
 import { completionPercent, happyFor } from '../platform/progress';
 import { adWait, adWaitPlaying } from '../ui/adui';
 import { tr as trAd } from '../ui/deck/platform';
-import { World, detailOf, qualityFor, Tier } from '../render/world';
+import { World, askRunPieces, detailOf, qualityFor, Tier } from '../render/world';
 import { TIERS } from '../render/postfx/tiers';
 import { ChaosEvent, ChaosRoll, EVENTS, MOODS, Mood, eventInfo, moodInfo, rollChaos } from '../sim/chaos';
 import { MOUNTAINS, MountainDef, biomeForSeed, dailyKey, dailyMountain } from '../sim/mountains';
@@ -434,6 +434,8 @@ export class App {
     // so the light is asked for now and the rest of the boot is build(): at once when the light is in, else in start()
     // once it is. main.ts keeps the boot screen up until then.)
     this.lightAsk = loadLight(biomeForSeed(this.mountain.seed));
+    // (And the run's own render pieces beside it, so the World most often finds them in: world.ts askRunPieces.)
+    void askRunPieces();
     if (lightReady(biomeForSeed(this.mountain.seed))) this.build();
   }
 
