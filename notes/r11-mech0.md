@@ -4,7 +4,8 @@ Working notes, written as the lane goes. The brief is `notes/r11-briefs/mech0.md
 
 Status: done for milestone 0. The prototype is committed behind its flag (off everywhere the game builds a Sim), the lab
 has ridden all three candidates and the combo's payoff on all eight mountains, a fresh critic has judged the
-storyboards blind, and the sim opening's costs are listed. The recommendation is section 7.1.
+storyboards blind (two of them, agreeing), and the sim opening's costs are listed. The recommendation is section 7.1:
+the lamplit line as the one mechanic and the ghosts' gift as the small one, not the moths.
 
 ## 0. What I found before designing
 
@@ -265,7 +266,53 @@ working: the differences are the measure, not the absolute figures.
 
 ## 4. Fun, judged blind (item 4)
 
-(The critic's verdicts land here.)
+Four storyboards (`prototypes/r11/mech/storyboards.html`, captured to `shots/r11/mech0/boards/board-<letter>-desk.png`
+and `-phone.png`, the console clean): three frames each from round 10's own captures with the moment sketched over them
+in the locked colours, a short rule, and what a player sees and hears. Three are the candidates; one is the game as it
+is (lights, the lantern lit, the boost), drawn the same way. Letters from a fixed shuffle; the key
+(`shots/r11/mech0/critic/key.json`) stays outside the boards' folder. K the gifts, M the game as it is, R the moths, T the
+lamplit line.
+
+Two fresh critics (opus, extra effort), each given only a racing player's brief: the game in a paragraph, the colour
+roles, the four images, a neutral sheet (`shots/r11/mech0/critic/prompt.md`) and "one of the four is in the game
+already; you are not told which". They read the boards in different orders. Neither was told what any board is, who
+drew them or what anyone hopes.
+
+| | critic 1 | critic 2 |
+| --- | --- | --- |
+| Which is the game today | M, high | M, high |
+| Fun, ranked | M, T, K, R | M, T, K, R |
+| Readable at speed (of 10) | M 7, T 7, R 6, K 5 | M 7, T 6, K 5, R 4 |
+| Belongs to this game (of 10) | K 9, M 8, T 7, R 4 | K 9, M 8, T 7, R 3 |
+| Add it? | T yes (a highlight), K yes (texture), R no (noise) | T yes (a highlight), K yes (a quiet layer), R no (noise) |
+| Only one | T | T |
+| Two | T and K | T and K |
+
+What they said, worst first:
+
+- **The moths (R) read as borrowed and as a repeat.** Both named Mario Kart's item boxes with items weighted by place,
+  and a coin magnet (Sonic, Subway Surfers): "paper-winged moths are a lovely skin on borrowed bones". Both said the
+  gust is a weaker boost and the cloak a shorter ward, so it "mostly repeats what I already have"; against recordings
+  there is no one to use an item on, so it is "a lottery ticket without the chaos that makes kart items fun". The
+  catch-up "quietly helps whoever is behind" and "muddies the times". Which power you got is lost at a glance; the disc
+  is a fifth thing on the HUD; marigold moths blur with spirit lights. If kept: one power with a visible effect, a fixed
+  power per lane you can see, no weighting by place, paper-white moths.
+- **The lamplit line (T) is the one they would remember.** "A dare once a stage with a clear reward and a rising scale";
+  "the kind of moment I'd retry a run to nail"; "it gives each stage a decision". Its faults: the rules are invisible
+  ("clean, no boost" belongs on the card; a break should be named, "Bumped: line dark"); the card sat over the gap in
+  frame 1; the far lamps and the chip are specks at 450 px; the gap must read as dark, hard silhouettes; touch steering
+  through trunks at 35 m/s is harder than keys, so a brush of snow should not void it; and frame 3 stacked two callout
+  lines, which the HUD's rules forbid. And the cell must be worth the detour.
+- **The gifts (K) fit best** (9 of 10 from both: "only a game raced against recordings can have ghosts hand you
+  light"), but are texture, not a moment. The range cannot be seen, so a missed gift feels like being ignored: both
+  asked for the ghost's light to brighten or ring as you come in range. Both noted it is a soft rubber band (the leader
+  passes no one).
+- **The game as it is (M)** ranked first for fun by both: the boost through obstacles is the run's best feeling. Both
+  flagged that a full lantern spent on a crash you would have survived "feels like a theft": teach0's ward lesson.
+
+My own look at the boards: the sketches read as drawn. The control board's first frame drew its spirit lights small
+and faint beside the rider; the critics saw that version (the page now draws them larger). Both still ranked M first,
+so the faint lights did not tip the comparison toward the candidates.
 
 ## 5. The combo's payoff (item 5, section 8 item 5)
 
@@ -363,7 +410,34 @@ with what a player sees under each. The recommendation is the second.
 
 ## 7. What the main lane must decide (each with my recommendation)
 
-(Section 7.1, the mechanic or two, is written after the critic's verdicts, section 4.)
+- **7.1 The mechanic or two (decision 1).** Recommendation: **the lamplit line as the one mechanic, and the ghosts' gift
+  as the small one; not the snow moths.** With it, the combo's pay (7.6) inside the same opening.
+  - *Why not the moths, though the owner named pickups.* The lab liked them (used every run, the race moved most, every
+    bar met, the novice's Daily gap closed by a quarter), but both blind critics ranked them last, scored them 3 and 4 of
+    10 for belonging, and named the kart racer they come from. They are right on the substance, which section 0 already
+    feared: in a race against recordings an item has no one to act on, so its three powers can only be the lantern's
+    own jobs again (a boost without the spirit, a ward without the lantern, a magnet for lights). A pickup that does a job
+    nothing else does would need to act on the field, and decision 4 rules that out.
+  - *Why the lamplit line.* Both critics' one addition, "a highlight", "a dare once a stage". It feeds the lantern the
+    round is teaching (and asks you to keep it for a moment: a spirit lights no lamp), adds nothing that stays on the HUD
+    (the set pieces' card and chip), is placed by the course so a Daily is fair by construction, and costs nothing a tick.
+    In the lab it meets every depth bar: the clumsy pilot's finish rate and the spread unmoved, a clean rider beats a
+    sloppy one on all eight, the mid pilot lights 1.4 lines a run. Its time change is zero: the detour costs what the
+    lantern pays back. That makes it a choice, not a must.
+  - *What it needs in milestone 3* (from the lab and both critics): a line on every mountain from that mountain's own
+    ground (along the Old Run's glaze, a gully's lip on Gullhaven, the roof ridges between chimneys on Gablefall) instead
+    of the edge lines the prototype falls back to, and Gablefall's set pieces leaving room for one; the card's line says
+    the rule ("Take all five, clean"); a break is named on the callout ("Line dark"); the card stands clear of the gap;
+    lamps shaped and coloured apart from spirit lights; only hard hits, scrapes and falls break it (not spray); one
+    callout at a time; and the pay checked against the detour in N3 (a whole lantern and 600 points today).
+  - *Why the gift as the small one.* It is the round 8 steal made into something a player can see and count on: 9 of 10
+    for belonging from both critics ("only a game raced against recordings can have ghosts hand you light"). It is
+    texture, not a highlight, so it is the small one: a retune of the steal's numbers (1.5 m, once a ghost, up to 8, 15
+    units) and its words, with no new system. It needs its range shown (the ghost's light brightening as you come in
+    reach), which both critics asked for.
+  - *If the main lane holds to pickups* (the owner's own example): build them as both critics would, one power a moth
+    with a visible effect, a fixed power per lane you can see as you approach (a choice, not a roll), no weighting by
+    place, paper-white moths. The lab's figures stand for that version too, since only the roll's weights would change.
 
 - **7.2 How the sim opens.** Recommendation: **the record's flag, no `SIM_VERSION` bump** (section 6.2). Evidence: the
   five's fingerprint green with the flag off, and the pool generator giving back Pinecrest's and Gablefall's bundled
@@ -384,19 +458,23 @@ with what a player sees under each. The recommendation is the second.
 - **7.6 The combo's payoff (decision 5).** Recommendation: **yes, half a lantern unit a hundred points, up to half a
   lantern a combo, inside the same opening** (section 5).
 - **7.7 When and where (decisions 2 and 3).** Recommendation: **from run 6, every mode; a weekly Trial may switch it off
-  as its rule** (the record carries the bit, so a Trial's records say so). The term the first ten runs add is "moth";
-  the powers' words are callouts that say what just happened, not terms to learn first.
+  as its rule** (the record carries the bit, so a Trial's records say so). The term the first ten runs add is "lamplit
+  line", taught by its own card the first time one stands; the gift adds no term (it is said by its callout, "Gift from
+  {name}", where "Light stolen" stood).
 
 ## 8. What is still short, and where the output is
 
 - **Nobody has played any of it.** The lab's pilots and the bot ride with hands written here (`mechlib.ts`), a model
   of a rider who goes for a moth or a line. The storyboards are sketches over round 10 frames; only scripts have touched
   the sim with the flag on.
-- **The moth rows stand on the safe line.** On Gullhaven and Gablefall that pulls a rider off the racing line (the mid
-  pilot 7.3 s and 2.2 s slower going for them). Milestone 3 lays them on the mountain's own line where it has one.
+- **The lamplit line does not yet stand on every mountain.** None on Gablefall; edge lines (no gap to thread) on the Old
+  Run and Gullhaven, and one each on Frostfang and Lanternfall. Milestone 3 lays each newer mountain's line from its own
+  ground (section 7.1). (If the moths are built after all, their rows must stand on the mountain's own line: on
+  Gullhaven and Gablefall the safe line's rows pulled the mid pilot 7.3 s and 2.2 s off its pace.)
 - **Laying is not free**: 11 to 16 ms a course for the moths, 68 to 84 ms for the lamplit lines. Behind the veil, or in
   the course's own build.
-- **The bot's hands exist only in the lab.** Milestone 3 writes them into `bot.ts`, drawing only with the flag on.
+- **The bot's hands exist only in the lab.** Milestone 3 writes them into `bot.ts`, drawing only with the flag on (for
+  the line: a rider tries it by skill, and holds its lantern on it, as `mechlib.ts` does).
 - **Not measured**: the look's frame cost at Low (P5's budget is 0.5 ms), the sound, the HUD's disc at 800x450, and how
   a first-time player reads a moth. The new-player critic's sheet in milestone 3 asks "what the new mechanic does".
 - **Output**: lab tables `shots/r11/mech0/lab-tables.md` (raw `lab/*.json`), the Dailies `daily-tables.md` (raw
