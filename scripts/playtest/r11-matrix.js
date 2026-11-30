@@ -166,6 +166,19 @@ async (page) => {
       Wrapped.prototype = W.prototype;
       window.Worker = Wrapped;
     }
+    // Audio decodes (the music packs, off the main thread): when each began and ended, and its size.
+    L.decodes = [];
+    const BAC = window.BaseAudioContext && BaseAudioContext.prototype;
+    if (BAC && BAC.decodeAudioData) {
+      const f = BAC.decodeAudioData;
+      BAC.decodeAudioData = function (...a) {
+        const e = { t0: +performance.now().toFixed(1), bytes: a[0] && a[0].byteLength, end: null, secs: null };
+        if (L.decodes.length < 400) L.decodes.push(e);
+        const pr = f.apply(this, a);
+        if (pr && pr.then) pr.then((b) => { e.end = +performance.now().toFixed(1); e.secs = b ? +b.duration.toFixed(1) : null; }, () => (e.end = -1));
+        return pr;
+      };
+    }
     L.release = () => {
       L.hold = false;
       const q = L.heldQ.splice(0);

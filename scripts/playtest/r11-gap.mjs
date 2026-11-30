@@ -57,4 +57,9 @@ for (const f of readdirSync(dir).filter((f) => f.endsWith('.json')).sort()) {
   console.log(`   over21/5s ${buckets.map((x) => (x ? x.o21 : 0)).join(',')}`);
   console.log(`   gpu50/5s  ${buckets.map((x) => (x ? med(x.g) : '-')).join(',')}`);
   console.log(`   workers/5s ${buckets.map((x) => (x ? x.w : 0)).join(',')} | scaler ${sc || 'none'} | ${wk}`);
+  if (L.decodes && L.decodes.length) {
+    const big = L.decodes.filter((d) => d.bytes > 200000);
+    const mb = (big.reduce((s, d) => s + d.bytes, 0) / 1e6).toFixed(1);
+    console.log(`   decodes over 200 KB: ${big.length} (${mb} MB) from ${big.length ? rel(Math.min(...big.map((d) => d.t0))) : '-'} to ${big.length ? rel(Math.max(...big.map((d) => d.end || 0))) : '-'} s; all ${L.decodes.length}`);
+  }
 }

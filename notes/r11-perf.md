@@ -79,3 +79,25 @@ before the tier's budget):
   until its rivals exist. Then the Cup's started at 59.9 s and ran through the whole Daily run.
 - **The field's replays** (the race's ten ghosts simulated whole, the long-lived replay worker, at every run's start)
   are 0.72 s of one core for ten Pinecrest records in node: small beside the pools.
+
+## 3b. The resolution scaler on High: one step, always taken back, then locked (from the code and round 10's sitting)
+
+- **When it steps.** `ResolutionScaler.frame` is fed on the title and in runs alike (`app.ts frame`, whenever no warm
+  runs). After its 1.5 s wait and 1 s of frames it steps from 1 to 0.85 if the median frame is over 19.5 ms or more
+  than 15% of frames are over 21 ms. In round 10's sitting it stepped on High on all eight but Gablefall, and on Ultra
+  on all eight: 0.4 to 1.2 s into the run when Ride came 2 s after the title, and on the title (16 s before Ride) when
+  the title was held 20 s. So it is "3.5 to 4 s after the title's warm ends", wherever that falls, not "4 s into the
+  run".
+- **Why it always comes back.** A step down is kept only if the next full window's median frame is 8% faster. On a
+  60 Hz display the median frame is 16.7 ms at both scales whenever the GPU is only a little over budget (judder:
+  most frames on vsync, some missing it), so no step can show a gain: it is taken back 2.5 to 3 s later, every time
+  (2 changes in 15 of 16 High and Ultra probes; the Old Run's High once went to 0.72 and back).
+- **Then it is off for the tier.** The take-back sets `floor = i - 1` = 0, so the scaler never steps down again until
+  the tier changes. **On High and Ultra on this laptop the scaler does nothing after its first second or two**, and the
+  resize it makes twice costs one 33 to 60 ms GPU frame each way (`smoke/s-ride`: 60.6 ms of GPU on the frame back
+  to 1).
+- **What it needs** (P1): judge the GPU's own time, not the frame interval. A timer query per frame
+  (`EXT_disjoint_timer_query_webgl2`, the probe's way) gives the GPU's milliseconds directly: step down when the GPU's
+  median is over about 15 ms for 2 s, keep the step when it falls by 8%, and never lock for the tier on one failed
+  try. Where the extension is missing (Safari, some phones), keep today's rule but do not judge it until the run has
+  settled (not in the title's first seconds, when the bot pools run; section 3a).
