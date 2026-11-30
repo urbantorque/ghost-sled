@@ -133,11 +133,16 @@ export const ROOMS = {
   'rooms.twelve.bust.locked': '{name}, {mountain}: their mountain is locked',
   'rooms.twelve.bust.open': '{name}, {mountain}: waiting',
   'rooms.twelve.howCrowned': 'You beat every one of them, then all of them at once.',
-  'rooms.twelve.how': 'Beat each rider on their own mountain, one at a time.',
-  'rooms.twelve.howHook': 'Beat each rider on their own mountain, one at a time. {hook}.',
+  // (Round 10, wave B, the fifth reader round: the order read wrong in four rounds running, a locked rider at the top and
+  // the next one second. The list is gentlest first, and a rider waits while their mountain is locked.)
+  // (The sixth reader round: "from the top" read as the top of the mountain, and a best faster than a rider's time read
+  // as beating them. You race them, and finish ahead.)
+  'rooms.twelve.how': 'Race each one on their own mountain and finish ahead. Go down the list in order. Riders on a locked mountain wait.',
+  'rooms.twelve.howHook': 'Race each one on their own mountain and finish ahead. Go down the list in order. Riders on a locked mountain wait. {hook}.',
   'rooms.twelve.time': '{time} on {mountain}',
   'rooms.twelve.beaten': 'Beaten',
-  'rooms.twelve.locked': 'Locked',
+  // (The sixth reader round: "Kaito Mori ... Locked" read as the rider locked, beside a race with Kaito.)
+  'rooms.twelve.locked': 'Mountain locked',
   'rooms.twelve.now': 'Next',
   'rooms.twelve.go': 'Go',
   'rooms.twelve.goAria': 'Go to {mountain} to race {name}',

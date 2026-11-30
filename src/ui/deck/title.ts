@@ -28,7 +28,8 @@ export const TITLE = {
   // (What opens a locked mountain, game/twelve.ts lockText. The quiet line below reads these words back.)
   // (Round 10, wave B: "overtake", as the results count them, so the title and the results say one verb.)
   'title.lock.ghosts': { one: 'Overtake 1 more ghost to unlock', other: 'Overtake {n} more ghosts to unlock' },
-  'title.lock.twelve': { one: 'Beat 1 more of The Twelve to unlock', other: 'Beat {n} more of The Twelve to unlock' },
+  // (Round 10, wave B, DECISIONS 425: Lanternfall's two ways in are named together, the level first.)
+  'title.lock.twelve': { one: 'Reach level {lvl} or beat 1 more of The Twelve to unlock', other: 'Reach level {lvl} or beat {n} more of The Twelve to unlock' },
   'title.lock.later': 'Opens later in the game',
 
   // ---- how you ride the picked mountain: its hour and its mirror
@@ -60,8 +61,11 @@ export const TITLE = {
   'title.ride.grudgeAria': 'Ride {where}. {name} is waiting here',
   // (Round 10, wave B: "faster", not "ahead": the rider above you on the ladder, not one in the race.)
   // (Round 10, wave B: whose time it is, a best here; "Swift Kenji is 1.9 s faster" read as a rider in the race.)
-  'title.ride.rungWhy': '{name}’s best: {gap} faster',
-  'title.ride.rungAria': 'Ride {where}. {name}’s best here is {gap} faster than yours',
+  // (Round 10, wave B, the fifth reader round: "SnowdropYeti’s best: 2.1 s faster" read as a rider in the next race,
+  // "who is that?". It is a time on this mountain to beat.)
+  // (The seventh: "2.1 s faster" read either way, they faster or you to go faster. It says whose is faster.)
+  'title.ride.rungWhy': 'Beat {name}’s time here: {gap} faster than yours',
+  'title.ride.rungAria': 'Ride {where}. Beat {name}’s time here, {gap} faster than yours',
   // (Where it rides, in one phrase: the hour and the mirror said after the name.)
   'title.where.plain': '{name}',
   'title.where.hour': '{name} {phrase}',
@@ -76,7 +80,8 @@ export const TITLE = {
   // ---- the quiet line: the nearest thing you are working toward
   'title.aim.first': 'Overtake ghosts to open new mountains',
   'title.aim.ghosts': { one: 'Overtake 1 more ghost to open {name}', other: 'Overtake {n} more ghosts to open {name}' },
-  'title.aim.twelve': { one: '{name}: beat 1 more of The Twelve', other: '{name}: beat {n} more of The Twelve' },
+  // (Both ways in, nine words at most: "Lanternfall: level 22 or 6 more of The Twelve".)
+  'title.aim.twelve': { one: '{name}: level {lvl} or 1 more of The Twelve', other: '{name}: level {lvl} or {n} more of The Twelve' },
   'title.aim.later': '{name} opens later in the game',
   'title.aim.other': '{name}: {what} to open it',
   'title.aim.prize': '{xp} XP to {prize}',
@@ -131,13 +136,18 @@ export const TITLE = {
   'title.news.month': 'New this month: {name}. {line}.',
   'title.news.streak': 'Day {n} of your streak. Ride today to keep it.',
   'title.news.days': 'Ride today for {n} days in a row.',
-  'title.news.goals': 'Three new goals today.',
+  // (Round 10, wave B, the fifth reader round: today's goals are drawn on the day's first run, so the room said "Three
+  // new goals today." over none.)
+  'title.news.goals': 'Your first run today brings three new goals.',
   'title.news.up': 'Up to division {n} of the Cup.',
   'title.news.down': 'Down to division {n} of the Cup. Win it back.',
   'title.news.trial': 'This week’s Trial: {name}. Choose it in Daily and Cup.',
 
   // ---- what each system says once, as it is reached (game/reached.ts; the room shows it under its door's "New")
-  'title.new.daily': 'New: the Daily. A new mountain every day, the same for everyone.',
+  // (The sixth reader round: the room's own line said the same, and "Pick the Daily" read as starting a ride or not.)
+  // (The seventh: "press Ride" beside a big button reading Race. The eighth: "Pick it here" over a room whose Pick waits
+  // for the Daily's rivals, made for seconds after a load. The block under it says what the Daily is.)
+  'title.new.daily': 'New: the Daily.',
   'title.new.contracts': 'New: today’s goals. Three goals each day. Each pays XP.',
   'title.new.twelve': 'New: The Twelve. Twelve named riders. Beat each one on their own mountain.',
   'title.new.ladder': 'New: the ladder. Every rider on a mountain, fastest first. See it in Medals.',

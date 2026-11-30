@@ -4,6 +4,7 @@ import { btn, Flag, h, kbd, Layer, padBtn, sr, Txt, type Ctx } from './dom';
 import { clock } from '../game/standing';
 import { kindCls, NBSP, ordinal } from './fmt';
 import { icon } from './icons';
+import { keyOf } from './keycaps';
 import { bump, EASE_OUT, play, reduced } from './motion';
 import { pageBeat } from './pagebeat';
 import { ride } from './presence';
@@ -240,6 +241,7 @@ export class Hud {
   private readonly lanDash: Flag;
   private readonly lanTaught: Flag;
   private readonly lanWord: Txt;
+  private readonly lanKey: Txt;
   private lanShown = -1;
   private lanWards = -1;
   private lanLit = -1;
@@ -446,7 +448,8 @@ export class Hud {
     );
     // The lantern: three cells that fill with spirit light. A lit one is a boost (E, Enter, Q, the right mouse button,
     // or a tap on it) or, kept, it takes a hit for you. On touch it is a round button over the right thumb with its
-    // word under it (style.css). Once the boost is taught it says "Boost" and its key beside the cells.
+    // word under it (style.css). Once the boost is taught it says "Lantern" beside the cells and its key cap says what
+    // the key does, "E Boost" (round 10, wave B, DECISIONS 425).
     const cells = [0, 1, 2].map(() => {
       const fill = h('span', 'gs-lan-fill');
       this.lanFills.push(fill);
@@ -454,12 +457,14 @@ export class Hud {
     });
     const lanW = h('span', 'gs-lan-w');
     this.lanWord = new Txt(lanW);
+    const lanK = kbd(tr('hud.lantern.boost', { key: keyOf('KeyE') }), 'gs-lan-key gs-key-keys');
+    this.lanKey = new Txt(lanK);
     this.lanternEl = h(
       'button',
       'gs-lantern',
       h('span', 'gs-lan-cells', ...cells),
       lanW,
-      kbd(tr('hud.key.boost'), 'gs-lan-key gs-key-keys'),
+      lanK,
       padBtn(tr('hud.pad.boost'), 'gs-lan-key gs-key-pad'),
     ) as HTMLButtonElement;
     this.lanternEl.type = 'button';
@@ -583,7 +588,9 @@ export class Hud {
     if (run !== undefined) this.run = Math.max(1, Math.round(run));
     this.boostTaught = this.run >= BOOST_RUN;
     this.lanTaught.set(this.boostTaught);
-    this.lanWord.str(tr(this.boostTaught ? 'hud.lantern.boost' : 'hud.lantern'));
+    this.lanWord.str(tr('hud.lantern'));
+    // (The player's own key, read each run: the layout map answers after the HUD is built.)
+    this.lanKey.str(tr('hud.lantern.boost', { key: keyOf('KeyE') }));
     if (this.layer.show()) {
       this.lanShown = this.lanWards = this.lanLit = -1;
       this.litThisRun = false;
@@ -615,12 +622,11 @@ export class Hud {
     }
   }
 
-  /** The boost has been taught (its lesson is up, run 2): the lantern says "Boost" with its key from now on. */
+  /** The boost has been taught (its lesson is up, run 2): the lantern says its name and its key cap "E Boost" from now on. */
   setBoostTaught(): void {
     if (this.boostTaught) return;
     this.boostTaught = true;
     this.lanTaught.set(true);
-    this.lanWord.str(tr('hud.lantern.boost'));
     this.lanLit = -1;
     this.onLayout();
   }
@@ -1006,7 +1012,7 @@ export class Hud {
     if (l.cells !== this.lanLit) {
       // (A lantern lit is the filled cell's own lift, style.css gs-lan-lit: the pill holds still.)
       this.lanLit = l.cells;
-      this.lanternEl.setAttribute('aria-label', this.boostTaught ? tr('hud.lantern.srBoost', { n: l.cells, key: tr('hud.key.boost') }) : tr('hud.lantern.sr', { n: l.cells }));
+      this.lanternEl.setAttribute('aria-label', this.boostTaught ? tr('hud.lantern.srBoost', { n: l.cells, key: keyOf('KeyE') }) : tr('hud.lantern.sr', { n: l.cells }));
     }
     if (this.lanWards >= 0 && l.wards > this.lanWards) play(this.lanternEl, [{ filter: 'brightness(2.2)' }, { filter: 'brightness(1)' }], { duration: 420, easing: EASE_OUT });
     this.lanWards = l.wards;

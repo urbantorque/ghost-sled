@@ -617,13 +617,14 @@ export class Title {
 
 /** What opens a locked mountain, read from its card's words (game/twelve.ts lockText says them from the deck): so
  *  many ghosts, so many of The Twelve, or another way. */
-function lockOf(c: Pick<MountainCard, 'unlockText'>): { ghosts: number } | { twelve: number } | null {
+function lockOf(c: Pick<MountainCard, 'unlockText'>): { ghosts: number } | { twelve: number; level: number } | null {
   // (Round 10, wave B: the deck joins a figure to its word with a non-breaking space, and the verb is the results' own,
   // so the figure is read by what follows it.)
   const g = /(\d+)\s+more\s+ghosts?\s+to unlock$/.exec(c.unlockText);
   if (g) return { ghosts: Number(g[1]) };
-  const tw = /^Beat (\d+)\s+more\s+of\s+The Twelve\s+to unlock$/.exec(c.unlockText);
-  return tw ? { twelve: Number(tw[1]) } : null;
+  // (Round 10, wave B, DECISIONS 425: Lanternfall's lock names its level too, the other way in.)
+  const tw = /^Reach level\s+(\d+)\s+or beat (\d+)\s+more\s+of\s+The Twelve\s+to unlock$/.exec(c.unlockText);
+  return tw ? { twelve: Number(tw[2]), level: Number(tw[1]) } : null;
 }
 
 /** A locked mountain's lock, as a reader hears it: The Twelve are not named before run 3 (reached.ts). */
@@ -692,7 +693,7 @@ export function titleAim(m: TitleModel, locked: MountainCard | null = null): { i
     // for that mountain is six.)
     const l = lockOf(c);
     if (l && 'ghosts' in l) return { icon: 'lock', text: tt('title.aim.ghosts', { n: l.ghosts, name: c.name }), tone: 'plain' };
-    if (l) return { icon: 'lock', text: twelveAim(l.twelve, c.name, r), tone: 'plain' };
+    if (l) return { icon: 'lock', text: twelveAim(l.twelve, l.level, c.name, r), tone: 'plain' };
     const what = c.unlockText.replace(/ to unlock$/, '').replace(/^Pass/, 'pass').replace(/^Beat/, 'beat');
     return { icon: 'lock', text: tt('title.aim.other', { name: c.name, what }), tone: 'plain' };
   }
@@ -701,11 +702,8 @@ export function titleAim(m: TitleModel, locked: MountainCard | null = null): { i
     .flatMap((x) => (x.l && 'ghosts' in x.l ? [{ c: x.c, n: x.l.ghosts }] : []))
     .sort((a, b) => a.n - b.n)[0];
   if (byGhosts) return { icon: 'ghost', text: tt('title.aim.ghosts', { n: byGhosts.n, name: byGhosts.c.name }), tone: 'ghost' };
-  const lf = m.mountains.find((x) => x.locked && /Twelve/.test(x.unlockText));
-  if (lf) {
-    const l = lockOf(lf);
-    return { icon: 'trophy', text: twelveAim(l && 'twelve' in l ? l.twelve : 0, lf.name, r), tone: 'plain' };
-  }
+  const lf = m.mountains.map((x) => ({ c: x, l: x.locked ? lockOf(x) : null })).find((x) => x.l && 'twelve' in x.l);
+  if (lf?.l && 'twelve' in lf.l) return { icon: 'trophy', text: twelveAim(lf.l.twelve, lf.l.level, lf.c.name, r), tone: 'plain' };
   const bar = m.spine?.bar;
   const next = bar?.next?.[0];
   // (How far, then the prize: "1,281 XP to the Crane's Memory charm". Round 9, the polish lane: with the rank between
@@ -720,12 +718,13 @@ export function titleAim(m: TitleModel, locked: MountainCard | null = null): { i
   return { icon: 'book', text: tt('title.aim.done'), tone: 'plain' };
 }
 
-/** The finale's goal by The Twelve, in seven words: the place, then what opens it ("Lanternfall: beat 9 more of The
- *  Twelve"). Round 9, the feelui lane, DECISIONS 404: "Beat 9 more of The Twelve to open Lanternfall" was nine, and with
- *  eight chips the run-50 title went past its forty; the count and its word are kept. Before The Twelve are named (run
+/** The finale's goal, both ways in, in nine words: the place, then what opens it ("Lanternfall: level 22 or 9 more of
+ *  The Twelve"). Round 9, the feelui lane, DECISIONS 404: "Beat 9 more of The Twelve to open Lanternfall" was nine, and
+ *  with eight chips the run-50 title went past its forty; the count and its word are kept. Round 10, wave B (DECISIONS
+ *  425): the level is named beside The Twelve, "beat" left to the room that teaches it. Before The Twelve are named (run
  *  3), it only says the place opens later. */
-function twelveAim(n: number, name: string, r: Reach): string {
-  return r.twelve ? tt('title.aim.twelve', { n, name }) : tt('title.aim.later', { name });
+function twelveAim(n: number, level: number, name: string, r: Reach): string {
+  return r.twelve ? tt('title.aim.twelve', { n, lvl: level, name }) : tt('title.aim.later', { name });
 }
 
 const MEDAL = ['', tt('title.medal.1'), tt('title.medal.2'), tt('title.medal.3')] as const;

@@ -5,6 +5,7 @@ import { tk } from './deck/keys';
 import { h, kbd, kbdIcon, padBtn, padStick, sr } from './dom';
 import { pushBox } from './hud';
 import { icon, type IconName } from './icons';
+import { keyOf } from './keycaps';
 import { play } from './motion';
 import './hint.css';
 
@@ -50,25 +51,7 @@ const THUMB: Record<Lesson, 'l' | 'r' | null> = { steer: 'l', spin: 'l', crouch:
 
 // ---------------------------------------------------------------- the player's own keyboard
 
-/** The printed key for a code on the player's layout (navigator.keyboard, Chromium; a refusal keeps the default). */
-const printed = new Map<string, string>();
-{
-  const kb = typeof navigator !== 'undefined' ? (navigator as Navigator & { keyboard?: { getLayoutMap?: () => Promise<Map<string, string>> } }).keyboard : undefined;
-  try {
-    void kb
-      ?.getLayoutMap?.()
-      .then((m) => {
-        for (const code of ['KeyA', 'KeyD', 'KeyE']) {
-          const v = m.get(code);
-          if (v && v.length === 1 && /\p{L}/u.test(v)) printed.set(code, v.toUpperCase());
-        }
-      })
-      .catch(() => undefined);
-  } catch {
-    // (An iframe without the keyboard-map permission throws: the defaults stand.)
-  }
-}
-const keyOf = (code: 'KeyA' | 'KeyD' | 'KeyE'): string => printed.get(code) ?? code.slice(3);
+// (The printed key for a code on the player's layout is keycaps.ts's, which the HUD's boost cap reads too.)
 
 // ---------------------------------------------------------------- glyphs
 

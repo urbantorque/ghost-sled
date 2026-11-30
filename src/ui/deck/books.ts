@@ -26,6 +26,8 @@ export const BOOKS = {
   'books.prize.legs': '{n} legs of the Long Night',
   'books.prize.allLegs': 'every leg of the Long Night',
   'books.prize.open': '{name}, open to ride',
+  // (Round 10, wave B, DECISIONS 425: a level ahead that opens Lanternfall names the other way in beside it.)
+  'books.prize.openOr': '{prize} (or beat {n} of The Twelve)',
   'books.prize.and': '{list} and {last}',
   'books.shelf.scarf': 'scarf',
   'books.shelf.trail': 'trail',
@@ -213,7 +215,9 @@ function prizeLowerWords(p: Prize, r: Reach): string | null {
       return tb('books.prize.gifts', { n: Number(/\d+/.exec(n)?.[0] ?? 0) });
     case 'legs': {
       if (!r.longNight) return null;
-      const legs = Number(/(\d+) legs/.exec(n)?.[1] ?? 0);
+      // (Round 10, wave B: the figure is joined to "legs" by a non-breaking space since deck2; read across either, or
+      // every page of legs said "every leg of the Long Night".)
+      const legs = Number(/(\d+)[\s\u00a0]+legs/.exec(n)?.[1] ?? 0);
       return legs > 0 ? tb('books.prize.legs', { n: legs }) : tb('books.prize.allLegs');
     }
     case 'open':

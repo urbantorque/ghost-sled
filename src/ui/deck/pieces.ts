@@ -7,7 +7,8 @@ import { type Deck, deckOf } from './index';
 // `{m}` is the race's machine, `{n}` and `{of}` the count.
 
 export const PIECES = {
-  'chip.race.start': 'The {m} is away',
+  // (Round 10, wave B, the fifth reader round: "is away" read as gone.)
+  'chip.race.start': 'The {m} is moving',
   'chip.race.lead': 'You lead the {m}',
   'chip.race.trail': 'The {m} leads',
   'chip.race.step': 'Car {n} of {of}',
@@ -81,16 +82,22 @@ export const PIECES = {
   'chip.split.miss': 'Touched the lip',
   'chip.split.won': 'Beat the split',
   'chip.split.lost': 'Missed the split',
-  'chip.beam.step': 'Mark {n} of {of}',
-  'chip.beam.start': 'Mark {n} of {of}',
+  // (Round 10, wave B, the fifth reader round: "Mark 0 of 4", what is a mark? Each time the beam sweeps past.)
+  'chip.beam.step': 'Beam {n} of {of}',
+  'chip.beam.start': 'Beam {n} of {of}',
   'chip.beam.miss': 'Out of the beam',
-  'chip.beam.won': 'All {of} marks',
-  'chip.beam.lost': 'Not every mark',
+  'chip.beam.won': 'All {of} beams',
+  'chip.beam.lost': 'Missed a beam',
   'chip.soar.start': 'Make the Great Leap',
-  'chip.soar.step': 'On the wind',
+  // (The fifth reader round: "On the wind" said nothing, and "Short of the cliff" beside "Perfect landing" read as
+  // made it or not?)
+  'chip.soar.step': 'Keep flying',
   'chip.soar.miss': 'Too low',
   'chip.soar.won': 'You flew it',
-  'chip.soar.lost': 'Short of the cliff',
+  // (The sixth reader round: "You missed the cliff" beside "Perfect landing" still read as made it or not: you landed,
+  // short.)
+  // (The seventh: "You landed short" beside "Perfect landing" still read as "which one is true?". The leap is missed.)
+  'chip.soar.lost': 'Great Leap missed',
   'chip.stacks.step': 'Gap {n} of {of}',
   'chip.stacks.miss': 'Missed a gap',
   'chip.stacks.won': 'All {of} gaps',

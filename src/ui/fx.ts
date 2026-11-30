@@ -6,6 +6,7 @@ import { fmt } from './fmt';
 import { isNewsKey, type Hud, type SideWord } from './hud';
 import { tr } from './deck/hud';
 import { styleWords } from './deck/names';
+import { LANDING_RUN } from '../game/reached';
 import { play, reduced, SPRING } from './motion';
 
 // The one callout line (round 10, D2 and D3): what just happened, four words or fewer, under the race pill and the
@@ -152,8 +153,7 @@ export function bankFigure(b: { points: number; mult: number; origin: number; ti
   return rollValue(b.origin, b.points, i, ticks);
 }
 
-/** The run perfect landings are named on (the first lane teaches them then). */
-const LANDING_RUN = 3;
+// (The run perfect landings are named on is reached.ts's LANDING_RUN, which Details reads too.)
 /** The callout for drafting a ghost (the names deck's `style.draft`): its line is said once a spell, as the HUD deck's
  *  "In a ghost's wake". (Round 10: a lantern taking a hit is the director's own line now, `hud.call.saved`.) */
 const DRAFT = styleWords('draft');

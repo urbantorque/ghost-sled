@@ -79,7 +79,14 @@ async (page) => {
       // more try after a breath.)
       if (!(await press(`door-${door}`)) && !(await page.waitForTimeout(1500).then(() => press(`door-${door}`)))) continue;
       await page.waitForTimeout(1800);
+      // (Round 10, wave B, the deck3 lane: the Daily's Pick waits for its rivals, made by the bot in a worker for seconds
+      // after a load; a reader shown the room before then asked where the button was. Up to 10 s more for it, the room
+      // read again only if it came, so a room that closes meanwhile keeps its first reading.)
       await grab(`room-${door}`);
+      if (door === 'events' && !(await page.$('[data-fk^="choose-"]'))) {
+        const came = await page.waitForFunction(() => !!document.querySelector('[data-fk^="choose-"]'), null, { timeout: 10000, polling: 250 }).then(() => true).catch(() => false);
+        if (came) await grab(`room-${door}`);
+      }
       if (door === 'progress') {
         for (const v of ['almanac', 'twelve', 'medals', 'album']) {
           if (!(await press(v))) continue;
@@ -178,7 +185,10 @@ async (page) => {
   }
   const rideS = (Date.now() - t0) / 1000;
   const hud = await page.evaluate(() => { clearInterval(window.__hudT); return { samples: window.__hudN, seen: [...window.__hud.entries()].map(([t, v]) => ({ t, first: v.first, n: v.n })) }; }).catch(() => ({ samples: 0, seen: [] }));
-  await page.waitForTimeout(3800);
+  // (Round 10, wave B, the deck3 lane: the story lands before it is read, up to 12 s: a reader shown the level row
+  // mid-count read "Level 4" after 651 XP.)
+  await page.waitForFunction(() => !!document.querySelector('.gs9-story.is-done'), null, { timeout: 12000, polling: 250 }).catch(() => {});
+  await page.waitForTimeout(800);
   await grab('results');
   if (await press('details')) { await page.waitForTimeout(1500); await grab('details'); await esc(900); }
   if (await press('home')) { await phase('title', 30000); await page.waitForTimeout(3000); await grab('title-after'); }

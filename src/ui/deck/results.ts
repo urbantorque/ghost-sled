@@ -33,8 +33,15 @@ export const RESULTS = {
   // (Counted over every race; a ghost that started behind you is not overtaken however far you beat it.)
   // (Round 10, wave B: the count is toward the next mountain, all runs together, so it says what it is for: two reader
   // tests read "3 of 4 ghosts overtaken" as this race's ghosts, of five.)
-  'results.card.passed': { one: '{have} of 1 ghost it needs', other: '{have} of {n} ghosts it needs' },
+  // (Round 10, wave B, the fifth reader round: "it needs", who is it? The mountain named above.)
+  'results.card.passed': { one: '{have} of 1 ghost to open it', other: '{have} of {n} ghosts to open it' },
   'results.card.level': 'Level {n}',
+  // (Round 10, wave B, DECISIONS 425: a reward from a level before the one the bar stands at, sequence.ts storyReward.)
+  'results.card.levelReward': 'Level {n} reward',
+  // (A reward new to a level the save had passed, told once on its next results: almanac.ts owedRewards. "Level 17
+  // reward" read as "why now, I was already 17?")
+  // (The sixth reader round: "New for level 17" at level 17 still read as "why now?". It was added to a level passed.)
+  'results.card.levelNew': 'Added to level {n}',
   'results.card.levelWord': 'Level',
   'results.card.levelLead': 'Level ',
   'results.card.chapter': 'This month’s chapter',
@@ -58,7 +65,9 @@ export const RESULTS = {
   'results.fact.first': 'Your first finish here',
   // (A save's very first finish: there is no other place it could be the first at.)
   'results.fact.firstEver': 'Your first finish',
-  'results.fact.overtook': { one: 'You overtook 1 ghost', other: 'You overtook {n} ghosts' },
+  // (Round 10, wave B, the sixth reader round: "You overtook 3 ghosts" beside a fall from 3rd to 4th read as wrong. A
+  // pass counts when it is made, though the ghost may pass you back.)
+  'results.fact.overtook': { one: 'You overtook 1 ghost on the way down', other: 'You overtook {n} ghosts on the way down' },
   // (Round 10, wave B: beat one, what the results lead with, ui/sequence.ts resultsMoment.)
   'results.moment.fromLine': '{m} from the line',
   'results.moment.wiped': 'Wiped out',
@@ -159,11 +168,13 @@ export const RESULTS = {
   // Mila back" beside Mila's better time.)
   'results.grudge.settled': 'You passed {name} on the way down.',
   'results.grudge.settledAfter': 'After {n} runs, you passed {name} on the way down.',
+  // (Round 10, wave B, the fifth reader round: a pass settles it even when the rider passes you back, and "You passed
+  // Bram on the way down" beside Bram's better finish read as wrong. The line says both.)
+  'results.grudge.settledBack': 'You passed {name} on the way down, but they ended up ahead.',
   // ("Next to beat" read as The Twelve's next; this is the ghost the Rematch button names, ahead or behind.)
   // (Round 10, wave B, the third reader test: "You got past Bram this time" still read as a win beside Bram's better
   // time, and "Rematch Juno next" named a button not shown. The pass is "on the way down"; the next run's card says
   // "Catch Juno Vale", so the line says that.)
-  'results.grudge.next': '{settled} Next run, catch {name}.',
   'results.grudge.ahead': '{name} was {m} ahead when you fell.',
   'results.grudge.past': '{name} rode past your wreck.',
   /** A friend's challenge on this mountain: who won, and by how much. */

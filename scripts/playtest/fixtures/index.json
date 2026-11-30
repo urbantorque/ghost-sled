@@ -59,6 +59,66 @@
   }
  },
  {
+  "name": "mid-2",
+  "pilot": "mid",
+  "run": 2,
+  "day": "2026-12-01",
+  "made": "scripts/playtest/r9-fixtures.ts on scripts/playtest/r8career.ts",
+  "perDay": 4,
+  "filled": [
+   "hints (from the runs)",
+   "worn (the last piece bought on each shelf)",
+   "mountain (the last ridden)",
+   "name"
+  ],
+  "notSettled": [
+   "album frames (IndexedDB)",
+   "trials",
+   "longNight",
+   "hours picked",
+   "mirrors ridden",
+   "title worn",
+   "photos and clips"
+  ],
+  "summary": {
+   "runs": 2,
+   "page": 3,
+   "pagesOpened": 2,
+   "xp": 1302,
+   "gifts": 80,
+   "lifetimeGifts": 400,
+   "ghostsPassed": 9,
+   "open": [
+    "pinecrest",
+    "frostfang",
+    "gablefall"
+   ],
+   "twelveBeaten": 0,
+   "crowned": false,
+   "features": [
+    "contracts"
+   ],
+   "mirrors": [],
+   "hours": [],
+   "legs": 0,
+   "stickers": 13,
+   "missionsDone": 3,
+   "flame": {
+    "streak": 1,
+    "best": 1,
+    "days": 1
+   },
+   "bests": 1,
+   "bought": 4,
+   "wanted": {
+    "pieces": 64,
+    "gifts": 20250
+   },
+   "chapterPages": 0,
+   "lit": 0
+  }
+ },
+ {
   "name": "mid-5",
   "pilot": "mid",
   "run": 5,
@@ -117,6 +177,77 @@
    },
    "chapterPages": 1,
    "lit": 0
+  }
+ },
+ {
+  "name": "mid-10",
+  "pilot": "mid",
+  "run": 10,
+  "day": "2026-12-03",
+  "made": "scripts/playtest/r9-fixtures.ts on scripts/playtest/r8career.ts",
+  "perDay": 4,
+  "filled": [
+   "hints (from the runs)",
+   "worn (the last piece bought on each shelf)",
+   "mountain (the last ridden)",
+   "name"
+  ],
+  "notSettled": [
+   "album frames (IndexedDB)",
+   "trials",
+   "longNight",
+   "hours picked",
+   "mirrors ridden",
+   "title worn",
+   "photos and clips"
+  ],
+  "summary": {
+   "runs": 10,
+   "page": 10,
+   "pagesOpened": 10,
+   "xp": 6225,
+   "gifts": 65,
+   "lifetimeGifts": 2005,
+   "ghostsPassed": 43,
+   "open": [
+    "pinecrest",
+    "frostfang",
+    "ember",
+    "sakura",
+    "oldrun",
+    "gullhaven",
+    "gablefall"
+   ],
+   "twelveBeaten": 1,
+   "crowned": false,
+   "features": [
+    "contracts",
+    "album",
+    "rival",
+    "longNight"
+   ],
+   "mirrors": [
+    "pinecrest"
+   ],
+   "hours": [
+    "pinecrest"
+   ],
+   "legs": 3,
+   "stickers": 62,
+   "missionsDone": 10,
+   "flame": {
+    "streak": 3,
+    "best": 3,
+    "days": 3
+   },
+   "bests": 6,
+   "bought": 16,
+   "wanted": {
+    "pieces": 57,
+    "gifts": 19710
+   },
+   "chapterPages": 3,
+   "lit": 4
   }
  },
  {

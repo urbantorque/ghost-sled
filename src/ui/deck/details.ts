@@ -20,6 +20,8 @@ export const DETAILS = {
   'details.race.order': 'Finishing order',
   'details.race.won': 'You were {gap} faster than {name} in Stage {stage}.',
   'details.race.lost': 'You lost {gap} to {name} in Stage {stage}.',
+  // (Round 10, wave B, the sixth reader round: a mountain opened by ghosts overtaken, with nothing saying how many.)
+  'details.race.overtook': { one: 'You overtook 1 ghost on the way down.', other: 'You overtook {n} ghosts on the way down.' },
   // Your run.
   'details.run.wreck': '{m} down',
   'details.run.wiped': 'Wiped out',
@@ -30,6 +32,10 @@ export const DETAILS = {
   'details.run.chainPoints': '{n} points',
   'details.run.perfects': 'Perfect landings',
   'details.run.inARow': 'Perfect landings in a row',
+  // (Before run 3 the HUD says "Good landing", perfect landings being taught on run 3: Details says the same. The sixth
+  // reader round read "Perfect landings 6" beside a ride that never said perfect.)
+  'details.run.good': 'Good landings',
+  'details.run.goodRow': 'Good landings in a row',
   'details.run.air': 'Longest air',
   'details.run.record': '{v}, a record',
   'details.run.ladder': 'The {mountain} ladder',
@@ -37,7 +43,9 @@ export const DETAILS = {
   'details.run.place': '{place} of {of}',
   'details.run.placeUp': '{place} of {of}, up {up}',
   'details.run.notYet': 'Not on it yet',
-  'details.run.medals': 'Medals held here',
+  // (Round 10, wave B, the fifth reader round: "Medals held here" under "Medal for your time: Bronze" read as this
+  // run's; they are the best held on the mountain.)
+  'details.run.medals': 'Your best medals here',
   'details.run.none': 'None yet',
   'details.run.stars': 'Stars',
   'details.run.starsOf': '{got} of {of} stars',
@@ -48,6 +56,23 @@ export const DETAILS = {
   'details.paid.doubled': '+{n} gifts from the run, doubled',
   'details.paid.xp': '+{n} XP',
   'details.paid.first': 'Gifts buy sleds and hats in the garage.',
+  // (Round 10, wave B, DECISIONS 425: every other gift the run paid, a line each, in plain words, so Details and the
+  // Garage door add up: the ladder's prizes are said as what they are for before the ladder is named. ui/paid.ts.)
+  'details.paid.level': '+{gifts} gifts from level {n}',
+  // (As level rewards name it: "This Month: First Snow ... 8 of its 10 rewards"; "chapter" was read as a new thing.)
+  'details.paid.month': '+{gifts} gifts from this month’s rewards',
+  'details.paid.missions': { one: '+{gifts} gifts from a mission', other: '+{gifts} gifts from {n} missions' },
+  'details.paid.top': '+{gifts} gifts for the fastest time here',
+  'details.paid.medalsPlace': { one: '+{gifts} gifts for your medal and place here', other: '+{gifts} gifts for your medals and place here' },
+  'details.paid.medals': { one: '+{gifts} gifts for your medal here', other: '+{gifts} gifts for your medals here' },
+  'details.paid.place': '+{gifts} gifts for your place here',
+  'details.paid.stars': { one: '+{gifts} gifts for a new star', other: '+{gifts} gifts for {n} new stars' },
+  // (Before stars are named, run 13: what a star is, the word list's own line.)
+  'details.paid.goals': { one: '+{gifts} gifts for a goal on {mountain}', other: '+{gifts} gifts for {n} goals on {mountain}' },
+  'details.paid.duel': '+{gifts} gifts for beating {name}',
+  'details.paid.crown': '+{gifts} gifts for the last race',
+  'details.paid.day': '+{gifts} gifts for day {n} of riding',
+  'details.paid.all': '{gifts} gifts in all',
   'details.paid.most': 'Most of it for {what}.',
   // ...what most of the XP was for, by its source (game/rank.ts xpTicks and settleSpine).
   'details.for.finish': 'finishing the run',

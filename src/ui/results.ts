@@ -5,15 +5,17 @@ import { h, kbd, Layer, padBtn, type Ctx } from './dom';
 import { fmt, metres, ordinal, progFigures, seconds } from './fmt';
 import { b9, closeTopSheet, ico9, medalDisc, openSheet, sheetFrame, topSheet } from './kit9';
 import { reduced } from './motion';
+import { paidLines } from './paid';
 import { Story, eventMedal, storyButton } from './sequence';
 import { curly, nb, prize } from './words';
 import { adNote, adTag } from './adui';
 import { tr as trAd } from './deck/platform';
 import { DETAILS, td } from './deck/details';
+import { prizeWords } from './deck/books';
 import { tr } from './deck/results';
 import { medalWord } from './deck/names';
 import { DAILY_FROM_RUNS, firstFinish } from '../game/goals';
-import { reachAt } from '../game/reached';
+import { LANDING_RUN, reachAt } from '../game/reached';
 import './meta.css';
 import './screens.css';
 import './story.css';
@@ -420,6 +422,9 @@ function detailsBody(body: HTMLElement, m: ResultsModel, ctx: Ctx, hd: UIHandler
     if (m.raceLine && m.raceLine.text !== m.crashNote && !/^(Daily|Cup|Trial):/.test(m.raceLine.text) && m.raceLine.tone !== 'event') notes.push(m.raceLine.text);
     if (m.crashNote) notes.push(m.crashNote);
     if (m.stages?.line && !notes.includes(m.stages.line)) notes.push(m.stages.line);
+    // (Round 10, wave B, the sixth reader round: a mountain opened by ghosts overtaken, with nothing saying how many.)
+    // (A first finish says it in its moment already.)
+    if (m.ghostsPassed > 0 && !first) notes.push(td('details.race.overtook', { n: m.ghostsPassed }));
     body.append(section(td('details.sec.race'), list, ...notes.map((n) => notP(n))));
   }
 
@@ -439,8 +444,10 @@ function detailsBody(body: HTMLElement, m: ResultsModel, ctx: Ctx, hd: UIHandler
   // row, not a stomp streak.)
   run.append(row(td('details.run.points'), fmt(m.score)));
   if (m.bestCombo >= 1000) run.append(row(td('details.run.chain'), said(td('details.run.chainPoints', { n: fmt(m.bestCombo) }), 'bestCombo')));
-  if (m.perfects > 0) run.append(row(td('details.run.perfects'), said(fmt(m.perfects), 'perfects')));
-  if ((m.bestStreak ?? 0) >= 3) run.append(row(td('details.run.inARow'), fmt(m.bestStreak ?? 0)));
+  // (Round 10, wave B: before run 3, "Good landings", as the HUD says them: perfect landings are taught on run 3.)
+  const good = runs < LANDING_RUN;
+  if (m.perfects > 0) run.append(row(td(good ? 'details.run.good' : 'details.run.perfects'), said(fmt(m.perfects), 'perfects')));
+  if ((m.bestStreak ?? 0) >= 3) run.append(row(td(good ? 'details.run.goodRow' : 'details.run.inARow'), fmt(m.bestStreak ?? 0)));
   if (m.maxAir >= 1.5) run.append(row(td('details.run.air'), said(seconds(m.maxAir), 'maxAir')));
   const lad = reach.ladder ? m.ladder : null;
   if (lad) {
@@ -466,8 +473,13 @@ function detailsBody(body: HTMLElement, m: ResultsModel, ctx: Ctx, hd: UIHandler
   const most = sp && !first ? [...sp.ticks].sort((a, b) => b.xp - a.xp)[0] : null;
   if (first) lines.push(notP(td('details.paid.first')));
   else if (most) lines.push(notP(td('details.paid.most', { what: paidFor(most) })));
+  // (Round 10, wave B, DECISIONS 425: every other gift the run paid, a line each, and the total: paid.ts. A prize of
+  // gifts is said there, not under Opened.)
+  for (const l of paidLines(m, reach)) lines.push(notP(l));
   if (!first) {
-    const opened = [...(m.unlockedMountains ?? []).map((u) => u.name), ...(sp?.opened ?? []).filter((r) => r.kind !== 'open').map((r) => prize(r))];
+    // (Round 10, wave B, the fifth reader round: a system opened says its word list name, and only once it is named, as
+    // the books say it: "The Spirit Album" at run 3 and "Daily contracts" at run 2 were terms before their time.)
+    const opened = [...(m.unlockedMountains ?? []).map((u) => u.name), ...(sp?.opened ?? []).filter((r) => r.kind !== 'open' && r.kind !== 'gifts').map((r) => (r.kind === 'feature' ? prizeWords(r, reach) : prize(r))).filter((x): x is string => !!x)];
     if (opened.length) lines.push(notP(td('details.opened', { list: opened.join(', ') })));
     if (reach.album && sp?.stickers.length) lines.push(notP(td('details.stickers', { n: sp.stickers.length })));
     if (runs >= DAILY_FROM_RUNS && sp?.contracts.met.length) lines.push(notP(sp.contracts.bonus ? td('details.goals.all') : td('details.goals', { n: sp.contracts.met.length })));

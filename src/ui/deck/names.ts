@@ -359,7 +359,12 @@ export const NAMES = {
   // (Round 10, wave B: the take names the thing a charm is, so "a third charm each run" in Progress has something
   // to point at; every reader at run 3 asked what a charm was.)
   'charm.take': '{name} charm: {gist}',
-  'charm.offer': '{name}: {gist}',
+  // (Round 10, wave B, DECISIONS 425: the offers line says what the three are and how to take one before the list, in
+  // four words; the worst line of run 1 in every reader round named three things and never said they were charms. Each
+  // gist in brackets. The ask is its own sentence, so no sentence on the HUD runs past 14 words: with a colon the line
+  // read as one of 16 to 18.)
+  'charm.offers': 'Ride through a charm. {list}',
+  'charm.offer': '{name} ({gist})',
   /** Two charms held together that add a rule: its name and what it adds. */
   'synergy.ghostRider': 'Ghost Rider',
   'synergy.ghostRider.adds': 'Every slingshot lights a whole lantern.',

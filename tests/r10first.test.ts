@@ -46,11 +46,22 @@ describe('the first finish', () => {
     expect(storyReward(m)).toEqual({ kind: 'next', name: 'Frostfang Glacier', biome: 'glacier', have: 2, need: 4 });
     expect(storyButton({ ...m, runAgainLabel: { text: 'Run Again', aria: 'Run again' } })).toMatchObject({ label: 'Run Again', why: 'Overtake 2 more ghosts to open Frostfang' });
     // From the second run, the prize is the card again, named by the level from 1.
-    expect(storyReward({ ...m, runs: 2 })).toMatchObject({ kind: 'prize', kicker: `Level ${levelOf(Math.max(1, rankBar(700).page))}` });
+    // (Round 10, wave B, DECISIONS 425: the level whose reward it is. Page 1's prize comes with level 2; the bar stands at
+    // level 3 here, so the card says "Level 2 reward" over the bar's own "Level 3", not "Level 3" over level 2's prize.)
+    expect(rankBar(700).page).toBe(2);
+    expect(storyReward({ ...m, runs: 2 })).toMatchObject({ kind: 'prize', kicker: `Level ${levelOf(1)} reward`, own: false });
+    const now = { ...m, runs: 2, spine: { ...m.spine!, opened: [{ kind: 'gate' as const, name: 'A second charm gate', page: 2, chapter: null }] } };
+    expect(storyReward(now)).toMatchObject({ kind: 'prize', kicker: `Level ${levelOf(rankBar(700).page)}`, own: true });
+    // (The fifth reader round: a reward new to a level already passed, told on a later run, says it is new; the sixth
+    // read "New for" as "why now?", so it says it was added.)
+    const told = { ...m, runs: 21, spine: { ...m.spine!, opened: [{ kind: 'hour' as const, name: 'Gablefall at Evensong', page: 1, chapter: null, from: 'A level reward' }] } };
+    expect(storyReward(told)).toMatchObject({ kind: 'prize', kicker: `Added to level ${levelOf(1)}`, own: false });
   });
 
   it('says the ghosts it overtook under the place, the count its card goes on with', () => {
-    expect(factText(resultsMoment(model({ runs: 1, ghostsPassed: 3 })).fact!)).toBe('You overtook 3\u00a0ghosts');
+    // (Round 10, wave B, the sixth reader round: "on the way down", a pass counting when it is made, though the ghost may
+    // pass you back: "You overtook 3 ghosts" beside a fall from 3rd to 4th read as wrong.)
+    expect(factText(resultsMoment(model({ runs: 1, ghostsPassed: 3 })).fact!)).toBe('You overtook 3\u00a0ghosts on the way down');
     expect(factText(resultsMoment(model({ runs: 1, ghostsPassed: 0 })).fact!)).toBe('Your first finish');
     expect(factText(resultsMoment(model({ runs: 4, ghostsPassed: 3 })).fact!)).toBe('Your first finish here');
   });
