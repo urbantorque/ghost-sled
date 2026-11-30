@@ -9,7 +9,7 @@ export const PAUSE = {
   'pause.photo': 'Photo',
   'pause.home': 'Home',
   'pause.quit': 'Quit Run?',
-  'pause.quitAria': 'Quit this run? Press again to leave with no results.',
+  'pause.quitAria': 'Quit Run? Press again to leave with no results.',
   'pause.missions.head': 'Missions',
   'pause.done': 'Done',
   'pause.of': '{v} of {t}',

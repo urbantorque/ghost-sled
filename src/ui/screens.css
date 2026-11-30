@@ -1094,6 +1094,20 @@
     scroll-initial-target: nearest;
   }
 
+  /* (Round 10, the qa lane: the keyboard's and the pad's ring, the focus ring's ink, off-white and ink drawn inward on a
+     layer over the chip's sky. The hairline above outweighs the ring's own rule, the strip clips anything outside a
+     chip, and the sky, positioned, paints over an outline.) */
+  .gs-ui .gs9-strip > .gs9-chip:focus-visible::after,
+  .gs-ui .gs9-strip > .gs9-chip.gs-pad-focus::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    border-radius: inherit;
+    box-shadow: inset 0 0 0 2px var(--c-ink), inset 0 0 0 4px var(--c-text), inset 0 0 0 6px var(--c-ink);
+    pointer-events: none;
+  }
+
   .gs9-ride {
     min-height: 50px;
   }

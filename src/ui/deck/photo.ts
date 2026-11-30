@@ -16,7 +16,7 @@ export const PHOTO = {
   'photo.done': 'Done',
   'photo.save': 'Save Photo',
   'photo.card': 'Save With Card',
-  'photo.cardAria': 'Save the photo with a card of your run and your name',
+  'photo.cardAria': 'Save With Card: your run and your name on the photo',
   // ---- the help: what moves the view
   'photo.help.oneFinger': 'One finger',
   'photo.help.twoFingers': 'Two fingers',
