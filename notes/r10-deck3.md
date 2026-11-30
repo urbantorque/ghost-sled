@@ -164,7 +164,41 @@ Fixed after it (`5638013` to `3b2254e`):
 They were checked, finished (the tests their words changed) and committed. Round-10 was merged in at `b591838` (low,
 the sizes lane's second pass and load2: the run's UI, the results and the sheets behind seams), with no conflict.
 
-(Round 7 follows.)
+**Round 7** (`read7`, frozen at `8b3d7b2`: round-10 merged, round 6's fixes). 62 of 63 screens, 98.4%.
+
+| Run | Screens | Score | Half right |
+|---:|---:|---:|---|
+| 1 | 6 | 6 | none |
+| 3 | 18 | 18 | none |
+| 11 | 18 | 18 | none |
+| 21 | 21 | 20 | Daily and Cup ("Ride the Cup once to join this week's league." with no button to ride it: not a word fault, below), results ("Added to level 17": why now? The fixture's, below) |
+
+What round 6's fixes did, as read: "You overtook 3 ghosts on the way down" read ("does it count if they pass me back?"
+is still asked, and answered by "on the way down"); the card's "+112 gifts" and "+206 gifts" match Details' totals and
+the Garage door; "Race each one on their own mountain and finish ahead" read right at runs 3 and 21 ("I guess he has to
+be in the same race"); "Riders on a locked mountain wait" read; the grudge line named only the settled ghost and was
+read without a question; "Good landings" at run 1 read (the run 3 reader noticed "Perfect landings" there, the same run
+replayed).
+
+What is left from round 7, and why it is not a word fault:
+
+- **"Added to level 17"** at run 21 is the fixture's. A new mountain's hour is told as its page turns (rank.ts), so a
+  save made since round 9 never meets this card. `mid-20` is older than round 9's hours (it has no Gullhaven run
+  either), so its next results tell Gablefall's hour late. A CrazyGames player starts after the release and never
+  sees it.
+- **The Cup's missing button** is the load lane's choice (DECISIONS 415): the Cup's rivals are made after the session's
+  first results unless a save has ridden a Cup. So a player from run 15 who has not ridden one reads "Ride the Cup once
+  to join this week's league." on the title with no way to ride it until after a run (section 9).
+
+Fixed after it (`cf577a3` to `08653c3`), the last word faults the readers named:
+
+- The Great Leap missed: "Great Leap missed" ("You landed short" beside "Perfect landing" still read as "which is
+  true?").
+- Ride's reason: "Beat Swift Kenji’s time here: 1.9 s faster than yours" ("1.9 s faster" read either way).
+- "New: the Daily. Pick it here to ride it next." ("press Ride" beside a big button reading Race).
+- The offers line's gists are joined by non-breaking spaces: the phone frame broke "Guardian Wisp (a" over "free hit)".
+
+(Round 8 follows.)
 
 ## 7. Every hunk in a shared file
 
