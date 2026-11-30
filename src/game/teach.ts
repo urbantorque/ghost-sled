@@ -1,5 +1,6 @@
 import type { SimEvent } from '../sim/sim';
-import type { FirstKind, GameUI, HowToRow, HudTeach } from '../ui/contract';
+import type { MomentVerb } from '../sim/moments';
+import type { FirstKind, GameUI, HintKind, HowToRow, HudTeach } from '../ui/contract';
 
 // Round 11 (teach1, T1 to T4: DECISIONS 435, notes/r11-teach0.md 7): the game layer's half of the teaching map, beside
 // the lesson coach (hints.ts). What a run has to teach and when it may, kept out of app.ts:
@@ -18,6 +19,10 @@ import type { FirstKind, GameUI, HowToRow, HudTeach } from '../ui/contract';
 // 'card.ward', 'card.combo'. A save past its first ten runs (round 10's, or a player who has ridden on) met them all.
 //
 // No DOM, render or audio imports: the UI is reached only through the contract.
+
+/** Round 11 (T3, "a set piece"): the move a set piece's verb asks for, where a lesson teaches it: Mirror Lake's long
+ *  slide is a drift, Old Town's and Petal Steps' stomps are landings, the Blossom Leap's trick a spin. */
+export const PIECE_LESSON: Partial<Record<MomentVerb, HintKind>> = { slide: 'drift', steps: 'stomp', flourish: 'spin' };
 
 /** A save that has ridden this many runs has met everything the first ten runs teach. */
 export const SEASONED_RUNS = 10;

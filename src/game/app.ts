@@ -49,7 +49,7 @@ import { WARD_CURVE } from './timescale';
 import { courseFor, eventsFor } from '../sim/course';
 import { rollForVariant } from '../sim/moments';
 import { HintCoach } from './hints';
-import { FIRST_COMBO_POINTS, Teacher, taughtRows } from './teach';
+import { FIRST_COMBO_POINTS, PIECE_LESSON, Teacher, taughtRows } from './teach';
 import { intensity } from './intensity';
 import { InputController, startsFromMenu } from './input';
 import { FixedLoop } from './loop';
@@ -4881,6 +4881,14 @@ export class App {
     return false;
   }
 
+  /** Round 11 (teach1, T3 "a set piece"): the lesson the set piece being ridden, or one a moment away, asks for: a slide
+   *  the drift, steps the landing, a trick to land the spin. Null for one the run's other lessons already cover. */
+  private pieceLesson(sim: Sim): HintKind | null {
+    const mo = sim.mo.active;
+    const p = mo >= 0 ? sim.plays.find((q) => q.index === mo) : sim.plays.find((q) => q.z0 > sim.s.z && q.z0 - sim.s.z <= Math.max(20, sim.s.speed * 1.2));
+    return p ? (PIECE_LESSON[p.verb] ?? null) : null;
+  }
+
   /** Round 11 (teach1): a rider within 10 m, ahead or behind (the race pill up for nearness): no tip over a race. */
   private riderNear(sim: Sim): boolean {
     for (const t of this.ghosts.tracks) if (t.ready && Math.abs(this.ghosts.zAt(t, sim.tick) - sim.s.z) <= 10) return true;
@@ -4936,6 +4944,7 @@ export class App {
         gateIn: this.teach.gateIn(sim),
         lineSince: this.teach.lineSince,
         giftSince: this.teach.giftSince,
+        piece: this.pieceLesson(sim),
       },
       h,
       this.save.data.hintsSeen,

@@ -260,6 +260,20 @@ describe('the runs after', () => {
     expect(shows(play(g, h, () => ground({ runs: 0, timer: 40, giftSince: 2 }), 0.5))).toEqual(['gift']);
   });
 
+  // Round 11 (T3, "a set piece"): a set piece asking for a move not yet learned teaches it as it plays, on any run.
+  it('teaches the move a set piece asks for while it plays, even on run 1: the drift on a slide, the landing on steps', () => {
+    const h: HintCounts = { steer: 1, crouch: 1, pop: 1 };
+    expect(shows(play(new HintCoach(), h, () => ground({ runs: 0, timer: 50, setPiece: true }), 2))).toEqual([]);
+    const c = new HintCoach();
+    expect(shows(play(c, h, () => ground({ runs: 0, timer: 50, setPiece: true, piece: 'drift' }), 1))).toEqual(['drift']);
+    expect(c.step(ground({ runs: 0, timer: 51, setPiece: true, piece: 'drift', drifting: true }), h).done).toBe('drift');
+    // A landing's cue on the steps' short hops, a beat before touchdown.
+    const d = new HintCoach();
+    expect(shows(play(d, h, (i) => air(0.6 - i * DT, { runs: 0, timer: 50, airTicks: 20 + i, setPiece: true, piece: 'stomp' }), 0.3))).toEqual(['stomp']);
+    // Learned: never asked again.
+    expect(shows(play(new HintCoach(), { ...h, drift: 1 }, () => ground({ runs: 0, timer: 50, piece: 'drift' }), 2))).toEqual([]);
+  });
+
   it('the run 1 lessons keep asking on later runs until learned or retired', () => {
     const c = new HintCoach();
     const out = play(c, {}, (i) => ground({ runs: 2, timer: i * DT }), 1);

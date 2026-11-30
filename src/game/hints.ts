@@ -88,11 +88,18 @@ export const TIPS: readonly HintKind[] = ['dash', 'charm', 'draft', 'line', 'gif
 /** The gate's tip shows from this far out (m, about 2 s at speed), and not once it is this close. */
 export const GATE_TIP_M = 60;
 export const GATE_LATE_M = 12;
-/** The wake's tip is done once the rider has stayed in a wake this long (s) with it up. */
+/** The wake's tip is done once the rider has stayed in a wake this long (s) with it up. It waits this long (s) into a
+ *  run: at the start the field rides together, in one another's wakes, under the mood's reveal, a race card and the
+ *  run's first gate. */
 export const WAKE_HOLD_S = 1.5;
+export const WAKE_AFTER_S = 10;
 /** A line's or a gift's tip may come this long (s) after its moment; read this long (s), it is done. */
 export const MOMENT_TIP_S = 6;
 export const TIP_READ_S = 2;
+/** Round 11 (T3, "a set piece"): a set piece asking for a move not yet learned shows that move's lesson while it runs,
+ *  on any run, this many times a run at most; a landing's cue there comes on a flight this short (s) as well. */
+export const PIECE_SHOWS = 3;
+export const PIECE_FLIGHT_S = 0.5;
 /** The run (0-based, the save's runs before it) each lesson belongs to. (Round 11: the boost from run 1, at its first
  *  quiet lit cell; the gate and the wake from run 2.) */
 export const LESSON_RUN: Readonly<Partial<Record<HintKind, number>>> = { steer: 0, crouch: 0, pop: 0, dash: 0, stomp: 2, drift: 3, spin: 3, flip: 3, draft: 1, charm: 1, line: 0, gift: 0 };
@@ -153,6 +160,9 @@ export interface HintFrame {
   busy?: boolean;
   /** Round 11: metres to the next charm gate not yet ridden (Infinity with none). */
   gateIn?: number;
+  /** Round 11: the lesson the set piece being ridden (or a second away) asks for, when it needs a move: the drift on a
+   *  slide, the landing on steps, a spin for a trick to land. */
+  piece?: HintKind | null;
   /** Round 11: seconds since this run met the save's first lamplit line, and its first gift (Infinity: not met). */
   lineSince?: number;
   giftSince?: number;
@@ -302,7 +312,7 @@ export class HintCoach {
     this.wakeFor = f.drafting ? this.wakeFor + f.dt : 0;
     if (up('draft') && this.wakeFor >= WAKE_HOLD_S && !known('draft')) learned.push('draft');
     const wakeLeft = up('draft') ? this.upFor('draft') < TIP_UP_S : shows('draft') < TIP_SHOWS;
-    if (!want && open('draft') && !learned.includes('draft') && wakeLeft && f.drafting && quiet('draft')) want = 'draft';
+    if (!want && open('draft') && !learned.includes('draft') && wakeLeft && f.drafting && (up('draft') || f.timer >= WAKE_AFTER_S) && quiet('draft')) want = 'draft';
 
     // The lamplit line's and the ghosts' gift's first moments (the mech1 lane's): shortly after, once quiet; read
     // TIP_READ_S, each is done.
@@ -313,8 +323,18 @@ export class HintCoach {
       if (!want && open(k) && !learned.includes(k) && left && quiet(k)) want = k;
     }
 
-    // Run 3: the landing, on a long flight, a beat before touchdown.
+    // Round 11 (T3, "a set piece"): a set piece asking for a move the player has not learned teaches it as it plays, on
+    // any run and before its run would (Mirror Lake's drift and Old Town's landings are on run 1): the move's own
+    // lesson, in its own words and keys, at its own moment. The piece's card is up; this is the lane at the foot.
     const flight = f.airTicks / 60 + (Number.isFinite(f.ttl) ? f.ttl : 0);
+    const pk = f.piece ?? null;
+    if (!want && pk && !known(pk) && (up(pk) || (shows(pk) < PIECE_SHOWS && (this.since.get(pk) ?? Infinity) >= REST_S && this.sinceAny >= GAP_S))) {
+      if (pk === 'drift' && snow && !f.drifting && (!up(pk) || this.upFor(pk) < LATE_UP_S)) want = 'drift';
+      else if (pk === 'stomp' && !f.grounded && (up(pk) || (f.ttl <= LAND_CUE_S && flight >= PIECE_FLIGHT_S))) want = 'stomp';
+      else if (pk === 'spin' && !f.grounded && f.airTicks > 6 && (up(pk) || f.ttl > SPIN_TTL_S)) want = 'spin';
+    }
+
+    // Run 3: the landing, on a long flight, a beat before touchdown.
     if (!want && open('stomp') && (up('stomp') || shows('stomp') < LAND_SHOWS) && !f.grounded && f.ttl <= LAND_CUE_S && flight >= FLIGHT_S) want = 'stomp';
     if (up('stomp') && !f.grounded && !want) want = 'stomp';
 
