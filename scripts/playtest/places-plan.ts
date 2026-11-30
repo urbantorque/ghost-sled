@@ -5,10 +5,12 @@
 import { RUN_OUT, Course } from '../../src/sim/course';
 import { MOUNTAINS } from '../../src/sim/mountains';
 import { Mood } from '../../src/sim/chaos';
-import { getPalette } from '../../src/render/palette';
+import { getPalette, loadLights } from '../../src/render/palette';
 import { SitePlan, pieceCtx, siteAir } from '../../src/render/landmarks';
 import { ENCLOSED, mergePiece, pieceFor } from '../../src/render/landmarkKit';
 import { OverlookPlan } from '../../src/render/overlook';
+// (Round 10, the load3 lane: each mountain's light is a chunk of its own; loaded first.)
+await loadLights();
 
 for (const m of MOUNTAINS) {
   const c = new Course(m.seed);

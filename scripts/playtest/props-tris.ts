@@ -12,7 +12,9 @@ import { forestSet, hasLod } from '../../src/render/flora';
 import { mergePiece, pieceFor } from '../../src/render/landmarkKit';
 import { SitePlan, pieceCtx } from '../../src/render/landmarks';
 import { gateBeamGeometry, kickerLipGeometry, kmArchGeometry, obstacleGeometry } from '../../src/render/meshes';
-import { getPalette } from '../../src/render/palette';
+import { getPalette, loadLights } from '../../src/render/palette';
+// (Round 10, the load3 lane: each mountain's light is a chunk of its own; loaded first.)
+await loadLights();
 
 const pinned = <T>(f: () => T): T => { pinChamfer('off'); try { return f(); } finally { pinChamfer(null); } };
 const tris = (g: BufferGeometry) => (g.index ? g.index.count : g.getAttribute('position').count) / 3;
