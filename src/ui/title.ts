@@ -170,6 +170,16 @@ export class Title {
     this.layer.show();
     const strip = this.el.querySelector<HTMLElement>('.gs9-strip');
     if (strip && scroll >= 0 && !fresh) strip.scrollLeft = scroll;
+    else if (strip && fresh && strip.scrollWidth > strip.clientWidth) {
+      // (Round 10, DECISIONS 426: where the strip scrolls, a phone held sideways, the title opens with the pick in view,
+      // as scroll-initial-target does where the browser has it; Safari before 26 opened the row at its first chip.)
+      const sel = strip.querySelector<HTMLElement>('.gs9-chip.is-sel');
+      if (sel) {
+        const d = sel.getBoundingClientRect().left - strip.getBoundingClientRect().left;
+        const w = sel.offsetWidth;
+        if (d < 0 || d + w > strip.clientWidth) strip.scrollLeft += d - (strip.clientWidth - w) / 2;
+      }
+    }
     if (fk) this.el.querySelector<HTMLElement>(`[data-fk="${CSS.escape(fk)}"]`)?.focus({ preventScroll: true });
     // A room open over the title takes the new model in place (its Choose appears once its field is in).
     if (this.room) {
