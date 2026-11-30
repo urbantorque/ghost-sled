@@ -5760,3 +5760,82 @@ that read apart.
       teach0 (T0, what a new player learns, and the teaching map's prototypes), perf0 (P0, where the frames go in every
       mode and setting, High's first-run gap), mech0 (N0, three candidate mechanics in the headless lab) and course0
       (C0, the set pieces and stages catalogued and sorted blind). Two browsers at most, through the slot.
+
+434. **Milestone 0's four lanes merged** (`notes/r11-teach0.md`, `r11-perf.md`, `r11-mech0.md`, `r11-course0.md`; raw
+    output in `shots/r11/`).
+    - *teach0:* a new player's sheet today 8.3 of 10 by keys and 8.9 by touch, resting on one callout ("Your lantern saved
+      you" showed for 3 of 9 wards; a banked combo's line took its slot in 5 of the 6 misses). The lantern fills, lights
+      and wards on run 1 with nothing said; run 1's silent arch can hand over a charm that switches the ward off; the
+      charm offers line is 16 words on a 4-word line, in a set piece or chase 10 times in 17. The teaching map was picked
+      in 16 of 16 blind pairs (round 2) and scored 7.8 to 9.4 on the sheet over storyboards (today's moments 6.1).
+    - *perf0:* once a run is going every mode, set piece, mood and tier holds 60 with no frame over 100 ms of the game's
+      own. Every run starts with one frame of 67 to 367 ms (the ground primed, the start's landmark made, the ghosts'
+      bodies, the HUD's DOM), 110 to 155 ms of it buildable before Ride. High's first 10 s: about 1 ms of GPU room, a scene
+      pass 2 to 5 ms heavier in the first seconds, and the title's sled portraits read back on the GPU process (212 to
+      447 ms) overlapping a Ride at 2 s; the scaler steps once, is always taken back at 60 Hz and then locks. Ultra the
+      same gap, larger. A cold first visit 9.5 to 11.5 s (the snow's compile); Ride at 4x 3.0 to 3.5 s. A switch to the
+      Old Run stepped the tier to Low on the title under a second veil (teach0 saw a 15.8 s frozen picture there). The
+      Daily's Ride waits silently for its rivals. A run's frame allocates 23.5 MB a second; the heap grows 0.27 MB a run.
+    - *mech0:* three candidates on the real sim behind `SimConfig.mech` (off everywhere the game rides): snow moths (a
+      pickup's short power), the ghosts' gift (pass a ghost close and it lights your lantern, retuning round 8's hidden
+      steal) and the lamplit line (once a stage, five lamps through the tightest gap: all five clean light a lantern).
+      All three pass every depth bar on all eight (the clumsy pilot 97 to 100%, the spread inside the placebo's, a clean
+      rider beats a sloppy one with it on 8 of 8, no Daily upset). Two blind critics, apart, ranked the same: the line the
+      one addition ("the kind of moment I'd retry a run to nail"), the gift the second (9 of 10 for belonging), the moths
+      no ("Mario Kart's item boxes", their powers a weaker boost and a shorter ward). A run record has a free bit, so
+      the sim opens without a `SIM_VERSION` bump and every saved best, grudge and medal stays.
+    - *course0:* set pieces sorted by verb 62.5% (75% with a frame before the peak), the same verb on two mountains 0 to 1
+      of 3; stages by mountain 100%, same stage or not 80% of calls. Gates, steps and shatter hang one prop; the
+      Lighthouse, Sea Stacks and the Great Geo are one clifftop; every verb shares one win and one loss sound and ten
+      play silent; a stage's place changes mid-stage, not at its line. The beam by day was the one sketch picked blind.
+    - *Merged as notes, prototypes and probes,* with mech0's flagged prototype (`src/sim/mech.ts`, hooks in `sim.ts`)
+      and course0's `?demo` fix (a demo replays its record's tokens; dev only). course0's `?debug&c11` sketches stay
+      on its branch. tsc clean; the slot script fixed (a hold stale after 4 hours, not 90 minutes; a take reads its
+      owner back; 15 s before a lane retakes): two browsers were opened together once.
+
+435. **The stop's calls** (the main lane's, by 433).
+    - *Teaching: teach0's map with its round 3 wording.* The lantern joins the HUD on run 1 once steer, crouch and jump are
+      done (or at its first lit cell), still four things; motes fly to it from lights and moves. The boost tip comes at
+      the first quiet lit cell, in the player's own key. The first ward and the first paid combo get a card each ("Your
+      lantern saved you", "Moves fill your lantern"); every later ward's line never loses its slot. Arches carry their
+      gist as a tag and one tip says "Ride through one", replacing the offers line. Run 1's arches offer only charms that
+      leave the lantern's rules alone (a game-layer pool, not the sim). Drafting is taught at the first wake from run 2;
+      the results say where a combo's points went; a "How to ride" sheet from pause and settings. **Why:** the sheet's
+      misses are exactly the lantern's fill, the combo's worth and the ward, and the map fixed them on storyboards.
+    - *The word list:* "combo" counts (it is on the HUD from run 1) and so does the lamplit line; XP waits until it is
+      reached. The first ten runs name thirteen terms. **Why:** the line is the round's new fun and should arrive while a
+      new player is still here; one term more is the honest cost.
+    - *Mechanics: the lamplit line and the ghosts' gift. Not the snow moths.* The owner's example was a pickup; the lab
+      and two blind critics say a pickup here repeats the lantern's own jobs and reads as borrowed, while the line adds a
+      decision to every stage and the gift is something only a game raced against recordings can have. Both feed the
+      lantern this round teaches, rather than a second system beside it. The line arrives on run 6, in every mode; the
+      gift from run 1 as the steal's visible replacement (its range shown, the ghost's light brightening as you close).
+      The critics' fixes to the line are part of it: "clean, no boost" on its card, a broken line named, the card off
+      the gap, only hard hits break it, one callout at a time; and the three newer mountains get lines laid from their
+      own ground. Ghosts stay untouched. If the owner wants pickups after playing it, mech0's critic-shaped version (a
+      fixed visible power per lane, no catch-up roll) is the fallback.
+    - *The sim opening:* no `SIM_VERSION` bump. Bit 28 of the record's u32 marks a run with the new rules and the record
+      format byte becomes 4 when it is set; round 10's records replay exactly. The pools stay as they are.
+    - *No combo payoff in the run.* teach0's new-player rides all capped the lantern at 300, so it is not short of charge;
+      the link that exists (a combo's moves charge the lantern) is made visible instead.
+    - *Smooth: perf0's fixes in its order and its targets.* Build the run's start before Ride and split `startRun`; the
+      scaler judged on the GPU's own time and never locked after one try; a cold first visit draws Low's snow first and
+      swaps the full snow in; Ride at 4x by fetching the run's chunks as the first frame lands; the sled portraits made
+      when the garage first opens; no second veil after a switch, and no tier step in the first 10 s after one; a tier's
+      programs freed when it is left; the bot pools never beside a run, and the Daily's Ride saying it is making rivals;
+      a run's frame under 4 MB a second of allocation; the spray by the second. The targets: the run's first frame counts
+      in "no hitches" everywhere (every mode, every Long Night leg, Run Again); a first run's first 10 s at 58 fps or more
+      and 59.5 after on High; a GPU budget of 14 ms on the picked tier; a Low pass judged valid by its thread time.
+    - *Marquee and courses: course0's ranking.* A sound of its own for each verb (the ten silent ones voiced, a sting at
+      win and loss); a win and a loss in each set piece's own objects; the alike clusters split (each verb its own
+      hanging thing, the beam by day, the Labyrinth a split ghost to beat, Gablefall's roofs apart); each stage line
+      marked with its own place in sight from its threshold; the three newer mountains' stages dressed; tells before the
+      card; the five's finishes as five places. No new draw per set piece on Low. The five's course shapes stay;
+      Gullhaven's stage 2 shape opens only if the re-sort still cannot tell its Cape from its Geos.
+    - *Left for a later balance pass:* the Lighthouse (no pool rider wins it, 0 of 53) and the Serac Gate (none loses it,
+      0 of 50). Both are sim matters on recorded mountains.
+    - *How it runs:* wave A as four lanes that own separate files (teach1: the HUD, the hints and the deck's teaching;
+      smooth1: the run's start, the scaler, the first load and the switch; mech1: the sim's opening, the line and the
+      gift with their look and words; course1: the set pieces' sounds, props and win moments, the stages' places). Then
+      wave B on the merged tree: every mode's smoothness and memory, the new-player sheet on the built game, D5, QA as
+      CrazyGames runs it, the quiet sitting, the release.
