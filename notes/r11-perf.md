@@ -317,3 +317,40 @@ run on Frostfang, then 4 s windows beside 0, 1, 2 and 3 spinning workers, twice 
   itself, the High gap. (The paused High frame's own GPU time is 15.7 ms, 94% of a 60 Hz frame: High has 1 ms of room
   on this laptop.)
 - Section 3d's 15.5 to 29 ms swings were the second page's, not the package's.
+
+## 3f. High's first-run gap, found (`gap2/`, 01:19 to 01:28, both slots held, the machine at 21 to 44% before each)
+
+Frostfang on High, 45 s from a first run, the pilot without pops, two passes of five conditions in one browser
+(`r11-gap.mjs`): A Ride 2 s after the title; B after 20 s; C 2 s, the bot pools held to the end; D 20 s, the pools held
+until Ride (so they run in the run); E 2 s, the scaler held at 1.
+
+| condition | fps, the run's first 10 s | fps, the rest | frames over 21 ms, first 10 s / rest | GPU ms a frame, the run's first 5 s / then | GPU ms on the title before Ride |
+|---|---|---|---|---|---|
+| A, Ride at 2 s | 55.5, 55.4 | 60.0, 60.0 | 45, 42 / 0, 0 | 18.8, 18.6 / 15.9 | 23.2, 22.2 |
+| C, 2 s, pools held | 54.3, 56.3 | 59.9, 59.9 | 56, 37 / 2, 3 | 19.6, 18.1 / 16.0 | 19.4, 19.2 |
+| B, Ride at 20 s | 58.4, 57.3 | 59.9, 59.9 | 16, 27 / 2, 3 | 16.5, 17.0 / 15.9 | 16.7, 16.3 |
+| D, 20 s, pools in the run | 56.6, 55.5 | 60.0, 60.0 | 32, 45 / 0, 0 | 17.5, 18.4 / 16.0 | 16.1, 16.3 |
+| E, 2 s, scaler held at 1 | 53.2 | 60.0 | 68 / 1 | 19.9 / 16.0 | 22.2 |
+
+GPU time a second from the first frame the world drew (A: Ride at 2.7 s; B: Ride at 21.1 s):
+
+- A: title 22.5, 23.8, 19.8; run 19.6, 17.6, 17.6, 19.4, 19.2, 15.6, 14.8, 16.7, then 15.3 to 16.5 for good.
+- B: title 20.8, 23.6, 23.8, 18.3, 16.8, then 13.9 to 18.3; Ride; run 20.2, 17.4, 16.8, then 15.2 to 16.6 for good.
+
+**What the gap is.** High's frame takes about 16 ms of GPU on this laptop at 1280x720: 1 ms of room. **For about
+3 s after a page's world first draws, the same frames take 20 to 24 ms of GPU, and for about 2 s after a run
+starts, 17 to 20 ms.** With Ride 2 s after the title the two overlap, so the run's first 10 s miss 42 to 45 vsyncs
+(55.5 fps) and then run at exactly 60. Held 20 s on the title, only the run's own 2 s remain (16 to 27 misses, 57.3 to
+58.4 fps). That is round 10's 55.7 to 56.9 against 58.3 to 58.9, and the whole of it lies in the first 10 s.
+
+- **Not the bot pools.** On a quiet machine the Daily's pool takes 2.7 s in the browser and is done before a 2 s look
+  ends (C, holding it, is no better than A). They cost frames only where they overlap a run: D, released at Ride, 32
+  and 45 misses against B's 16 and 27. On a returning save the Cup's and the Trial's follow the Daily's, so they can.
+- **Not the idle queue** (round 10's hold), **not shared power** (3e), **not shader compiles in a frame** (no link in
+  any of these runs after the warm).
+- **The scaler helps here, and then gets in the way.** It steps to 0.85 at the run's start (A, D) and takes it back
+  2.4 s later, inside the warm-up; held at 1 (E) the first 10 s are worse still (68 misses, 53.2 fps).
+- **What the GPU is doing in those first seconds** is a GPU-process trace's to say (the `ff` batch's
+  `gpu-warm-high-*`, below): first draws of a new context (the driver turning cached programs into its own code at
+  their first draw, and making each pipeline state it first meets), or the GPU's clocks ramping from the idle veil.
+  Either way it is per page and per run, and it is the GPU's time, not the page's script.
