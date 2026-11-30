@@ -563,7 +563,7 @@ export class Terrain {
    *  now and held by the stand-in, so a warm compiles it before a chunk of it is built. */
   prepare(): void {
     const id = this.course.kit?.id;
-    const mat = id === 'oldrun' ? (this.trackMat ??= makeSnowMaterial(true, false, this.low)) : id === 'gablefall' ? (this.streetMat ??= makeSnowMaterial(false, true, this.low)) : this.material;
+    const mat = id === 'oldrun' ? (this.trackMat ??= makeSnowMaterial(true, false, this.low, this.lite)) : id === 'gablefall' ? (this.streetMat ??= makeSnowMaterial(false, true, this.low, this.lite)) : this.material;
     if (!this.standIn) {
       // (Round 10, the smooth2 lane: with a normal, as a chunk has, so the program it makes is the chunks' own. Without
       // one three left out HAS_NORMAL, and the snow, the longest compile of all, was compiled twice on a cold load:
@@ -592,7 +592,7 @@ export class Terrain {
    *  null for a mountain on the plain snow or the course drawn now. Not in the scene. */
   kitStandIn(id: string): Mesh | null {
     if (id === this.course.kit?.id) return null;
-    const mat = id === 'oldrun' ? (this.trackMat ??= makeSnowMaterial(true, false, this.low)) : id === 'gablefall' ? (this.streetMat ??= makeSnowMaterial(false, true, this.low)) : null;
+    const mat = id === 'oldrun' ? (this.trackMat ??= makeSnowMaterial(true, false, this.low, this.lite)) : id === 'gablefall' ? (this.streetMat ??= makeSnowMaterial(false, true, this.low, this.lite)) : null;
     if (!mat) return null;
     let m = this.kitStandIns.get(id);
     if (!m) {
@@ -611,16 +611,54 @@ export class Terrain {
 
   /** Round 10 (the smooth lane): Low's own snow program (materials.ts SNOW_LOW), set with the tier. */
   private low = false;
+  /** Round 11 (the smooth1 lane): a first visit's snow (materials.ts SNOW_LITE) until the full one has compiled behind
+   *  the picture (world.ts liteSnow). Low's own wins over it. */
+  private lite = false;
 
   setSnowLow(low: boolean): void {
     if (low === this.low) return;
     this.low = low;
+    this.snowDefines();
+  }
+
+  /** Round 11 (the smooth1 lane): the snow drawn without its finer work, or with it again. */
+  setSnowLite(lite: boolean): void {
+    if (lite === this.lite) return;
+    this.lite = lite;
+    this.snowDefines();
+  }
+
+  /** The snow materials' tier defines, as `low` and `lite` say (each one changed is compiled again). */
+  private snowDefines(): void {
     for (const m of [this.material, this.trackMat, this.streetMat]) {
       if (!m) continue;
+      const low = this.low ? 1 : 0;
+      const lite = !this.low && this.lite ? 1 : 0;
+      if ((m.defines.SNOW_LOW ?? 0) === low && (m.defines.SNOW_LITE ?? 0) === lite) continue;
       if (low) m.defines.SNOW_LOW = 1;
       else delete m.defines.SNOW_LOW;
+      if (lite) m.defines.SNOW_LITE = 1;
+      else delete m.defines.SNOW_LITE;
+      m.userData.compileCost = low || lite ? 3 : 7;
       m.needsUpdate = true;
     }
+  }
+
+  /**
+   * Round 11 (the smooth1 lane): a never-drawn mesh holding a material of its own with the full snow the course draws with
+   * (the plain snow, the Old Run's TRACK or Gablefall's STREET, at this tier's shadows), for the world to compile behind
+   * the picture while the lite snow draws. Its program is the one the course's snow asks for once lite is off: three
+   * keeps one program for both. Not in the scene.
+   */
+  fullStandIn(): Mesh {
+    const id = this.course.kit?.id;
+    const geo = new BufferGeometry();
+    geo.setAttribute('position', new BufferAttribute(new Float32Array(3), 3));
+    geo.setAttribute('normal', new BufferAttribute(new Float32Array([0, 1, 0]), 3));
+    const m = new Mesh(geo, makeSnowMaterial(id === 'oldrun', id === 'gablefall', false, false));
+    m.frustumCulled = false;
+    m.receiveShadow = this.shadows;
+    return m;
   }
 
   /** Round 10: chunks in range are still to be built (a warm waits for them). */
@@ -758,9 +796,9 @@ export class Terrain {
 
   private add(i: number, geo: BufferGeometry): void {
     const track = geo.getAttribute('aTrack') !== undefined;
-    if (track && !this.trackMat) this.trackMat = makeSnowMaterial(true, false, this.low);
+    if (track && !this.trackMat) this.trackMat = makeSnowMaterial(true, false, this.low, this.lite);
     const street = geo.userData.street === true;
-    if (street && !this.streetMat) this.streetMat = makeSnowMaterial(false, true, this.low);
+    if (street && !this.streetMat) this.streetMat = makeSnowMaterial(false, true, this.low, this.lite);
     const mesh = new Mesh(geo, track ? this.trackMat! : street ? this.streetMat! : this.material);
     mesh.receiveShadow = this.shadows;
     mesh.matrixAutoUpdate = false;
