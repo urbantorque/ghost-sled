@@ -242,3 +242,26 @@ sled carried to the line) and the 1.5 s after them are left out (`r11-digest.mjs
   same step on this switch (`notes/r10-perf.md` 1); its sitting's switch probe rode 2.5 s after the veil, before the
   controller could judge. Gablefall's switch: 0.47 s of veil, its longest title frame
   150 ms (the new world's build), no tier change.
+
+## 6a. Low's figures by pass (round 10's sitting re-read; this lane's traced pass below)
+
+Round 10's two Low passes on round 10's build (`shots/r10/main/sit/r10/low6x-*` and `r10-low2/`), the first 5 s
+skipped, with each pass's Long Animation Frames over 50 ms summed a second (wall time, by what ran):
+
+| mountain | pass 1 (began at 85% CPU from outside, `sit.log` 19:33) | pass 2 (6% at its start, 19:56) |
+|---|---|---|
+| Pinecrest | p50 16.7, p95 50.1; LoAF 174 ms a second, of it frame callbacks 114 | p50 16.8, p95 33.5; LoAF 44, callbacks 19 |
+| Frostfang | p50 16.7, p95 50.1; LoAF 169, callbacks 121 | p95 33.4; LoAF 24, callbacks 10 |
+| Ember | p50 33.2, p95 50; LoAF 54, callbacks 35 | p95 33.5; LoAF 21, callbacks 11 |
+| Sakura to Gablefall | p95 33.4 to 33.5; LoAF 9 to 38 | p95 33.4 to 33.5; LoAF 6 to 36 |
+
+- **The pass that missed is the pass that began under someone else's load.** The same build's frame callbacks took
+  6 to 12 times longer (wall time) on Pinecrest and Frostfang in pass 1, its first two probes, than in pass 2. The
+  game did the same work: a 6x throttle makes the page's main thread the bottleneck, so every core another process
+  takes shows up whole in Low's frames. The variance is the machine's.
+- **Long Animation Frames do not separate the two.** They are wall time too: round 10's decision to judge Low "by its
+  own work (LoAF)" (426) reads the machine's load as the game's. **Thread time does**: a trace's top-level tasks carry
+  both their wall time (`dur`) and the thread's CPU time (`tdur`); the difference is time the thread waited for a core.
+  This lane's digest reports both for every long frame (`busy / thread`), and section 6b runs Low at 6x traced.
+- **For the bar** (P4): judge Low at 6x on the frame callback's thread time and the frames together, and run each
+  mountain twice interleaved in the quiet sitting, taking the better pass only if its thread time matches the other's.
