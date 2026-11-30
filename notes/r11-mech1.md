@@ -121,7 +121,7 @@ the GPU.)
 How it was ridden (`scripts/r11/mech-lab.ts`, `mechlib.ts`, `mech-tables.ts`; mech0's harness, kept for the two chosen):
 the lab's own pilots (expert, mid, novice, clumsy; `labpilots.ts` untouched) raced against eight riders of the
 mountain's bundled pool laid round their own time, with the live field's rules (the slipstream bit, showdowns, the
-steal or the gift). 16 seeds a pilot a mountain, the clumsy pilot 32: 2,688 raced rides and 144 bot runs. The hands go
+steal or the gift). 16 seeds a pilot a mountain, the clumsy pilot 32: 2,688 raced rides and 144 bot runs a sweep. The hands go
 for every lamplit line (the novice one in two, the clumsy pilot none), hold the lantern from 100 m before a line to its
 end, pop off a Gullhaven lip, and on Gablefall take a roof line only from the row they are on, keeping their own hops.
 Variants: `off` round 10's rules; `gifts` runs 1 to 5; `final` run 6 on; `placebo` the rules on with a gift of 1
@@ -228,8 +228,21 @@ their stretches without.
   and a line at once (the line is laid clear of set pieces, but a showdown starts where riders meet).
 
 So against the bar ("names it as a highlight, and doesn't call it noise"): **the gift met it; the line is "close to a
-highlight", "leaning yes", never noise, on both critics, with its lamps the thing in the way.** A third look follows
-the lamps' latest change (below).
+highlight", "leaning yes", never noise, on both critics, with its lamps the thing in the way.**
+
+**Critic 3** (fresh, `critic/prompt-3.md`, frames `critic/blind3/`: critic 2's set with Pinecrest's line taken again
+after its lamps were hung over the rider's head and their unlit paper darkened):
+
+- Told the builds apart (high on the line's pairs, low on the gift's). **The line: readable 4, belongs 7, "maybe: as
+  captured it's texture; it's a highlight on the cliff, and then mostly by ear".** Never noise.
+- Its worst findings: (1) "the lanterns are dark capsules on posts: dark, hard silhouettes, which is this game's hazard
+  language. My instinct would be to steer away" (the darkened paper was wrong); (2) "five lamps in about 0.6 s can't be
+  counted at a glance; spread them over about 2 s so each bell is its own beat" (critic 1 said the same); (3) the card
+  ping-pongs with a duel's card; (4) "lantern lit" with no lantern seen (a run-1 capture, see critic 2's 4); (5) a ghost's
+  "Ooh, shiny." at the lamps reads as if she took them (round 10's own rider lines).
+- **Done:** a line's lamps stand 13 m apart, not 8 (a sim change, made before any build ships the bit: every mountain
+  keeps its lines; the tests and the lab ran again); the unlit lamps glow warm from within at half strength with a soft
+  halo, so a lamp is never a dark hard silhouette.
 
 ## 4. Shared files: every hunk I made
 
@@ -298,9 +311,9 @@ the lamps' latest change (below).
    *Recommend:* keep (the roofs' own dare); the new-player sheet will say whether a player finds the way up.
 5. **The Old Run stands one line** (its stage 3 lead bend): the Bend Bells and the Labyrinth take the other stages' bends
    whole. *Recommend:* keep; a line in a set piece's stretch is two asks at once.
-6. **A line's lamps are 8 m apart:** all five pass in about a second at speed (critic 1: "all five pass in about 1.5 s").
-   *Recommend:* keep 8 m now; if the new-player sheet shows lamps missed for being too quick, try 10 m (a new lay and a
-   new sweep, before any build ships with the bit).
+6. **A line's lamps now stand 13 m apart** (8 m until critics 1 and 3 found five lamps too quick to count): about 1.5 s
+   a line at speed, a beat a bell. *Recommend:* keep 13 m; the new-player sheet should say whether a player reads five
+   lamps, and whether a longer line (16 m) is worth its stretch (fewer gaps are clear for 64 m than for 52).
 7. **The numbers freeze with the first build that ships bit 28:** a record with the bit replays on `MECH_TUNE` and the
    lines as laid; a change after that is a change to how those records replay (a `SIM_VERSION` bump after all). The
    bars pass on these numbers. *Recommend:* freeze them as they are.
