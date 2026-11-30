@@ -170,3 +170,36 @@ width, hazards, walled, slope, air):
 - **The five's shared frame.** Every one of the five opens on the same run-in (start, bowl, cruise, leap: within 10 m
   of each other), crosses the same 190 m threshold at each stage line, and ends on a leap into the same 300 m square.
   These are the stretches a sort confuses (DECISIONS 405 found its only confusions among the five's finishes).
+
+## 3. The contact sheets
+
+(Written once the capture is in: one sheet a verb, one a mountain's stages.)
+
+## 4. The sorts, blind
+
+(Written once the critics have answered.)
+
+## 5. The plan
+
+(Ranked once the sorts are in. Each item: what changes, where in the code, its frame cost on Low, whether it touches
+the sim. None touches the sim.)
+
+## 6. The course shapes
+
+(Argued once the sorts are in.)
+
+## 7. The sketches, blind
+
+(The best three, before and after, judged blind.)
+
+## 8. What this lane changed, and what the main lane must decide
+
+- **One dev-only fix, in two shared files** (`src/game/app.ts`, `src/game/run.ts`). `?demo=N` replays a pool record as
+  the player, but fed the sim the record's inputs alone. Nearly every pool record also carries log tokens (a showdown
+  won, a wisp stolen: 46 of Pinecrest's 50, 49 of Frostfang's 50), which `replayRecord` applies and the demo did not, so
+  a demo left its record within seconds: Pinecrest's demo 14 won none of the three set pieces its record wins, and was
+  72 m behind its record by tick 945. Now the demo queues the record's own tokens at the ticks it has them
+  (`Run.queueToken`, five lines; app.ts, a `demoTokens` map and an `onStep` that chains any onStep already set). With it,
+  demo 14 wins all three, as the record does. It runs only under `?demo` (dev, or `?debug`); a player's run never
+  reaches it. Hunks: app.ts at the demo's `let demo = false;` (one line), at `const log = decodeLog(...)` (one line)
+  and after `this.run.rivalProbe = ...` (thirteen lines); run.ts after `tokens` (five lines).
