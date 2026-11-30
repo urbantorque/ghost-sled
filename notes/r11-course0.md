@@ -514,3 +514,39 @@ call them repeats); theirs is a dressing job.
   demo 14 wins all three, as the record does. It runs only under `?demo` (dev, or `?debug`); a player's run never
   reaches it. Hunks: app.ts at the demo's `let demo = false;` (one line), at `const log = decodeLog(...)` (one line)
   and after `this.run.rivalProbe = ...` (thirteen lines); run.ts after `tokens` (five lines).
+- **The sketches, dev only** (`?debug&c11=<names>`; `src/render/c11sketch.ts` reads the switch, off unless asked
+  for): `brazier` in `verbworld.ts` (a basket form in the gates' per-side loop, two lines in beats) and `spirit.ts`
+  (one condition on the street show); `beam` in `gullhavenpieces.ts` (the pool's blending and colours under the
+  switch, the shaft's width and strength, a lantern flash); `pace` in `oldrunpieces.ts` (one block before the
+  Horseshoe's lanterns); `look` in `world.ts` (`momentLook`, one more `??` in the legend chain, two imports). With no
+  `c11` every one of them is a constant false and the frame is the base's. **A release built from this branch is not
+  the base byte for byte:** it carries these dev-gated lines and the demo fix. Recommend: merge the demo fix (every
+  capture tool's `?demo` depends on it), and leave the sketches unmerged (milestone 4 builds the real items from the
+  plan; the sketches are scaffolding for section 7's pairs).
+- **Shared files touched:** `src/game/app.ts` (the demo fix, three hunks as above). Not on the shared list but read by
+  other lanes: `src/render/world.ts` (the look sketch). No change to `save.ts`, `contract.ts`, `ui.ts` or
+  `vite.config.ts`.
+- **Tests:** `npx tsc --noEmit -p .` clean at every commit. The full suite is run before the last commit (section 9).
+
+### What the main lane must decide (with my recommendation)
+
+1. **The marquee and course plan for milestone 4 (C1 to C3):** take section 5's ranking as the order of work: frame
+   it (S10), a sound of its own (S1), a win and a loss in the world (S2), mark the stage line (C1), a tell before the
+   card (S7), the new mountains' stages (C2), the alike clusters (S11), the five's finishes (C3). **Recommend yes, in
+   that order;** S8 and S9 if time allows, S9 with teach0's card.
+2. **The course shapes (section 8 item 6):** **keep the five's shapes** (the default). On the three new mountains,
+   change nothing yet: render first, and open Gullhaven's stage 2 shape only if C3's re-sort still cannot tell the
+   Cape from the Geos. No Daily deal change (C5) unless N1 opens the sim for another reason.
+3. **How C3 re-sorts:** the same sets, the same questions, the same seeds (the shots are deterministic: the same pool
+   riders at the same ticks), so the before and after are like for like. **Recommend** adding one more beat to each
+   set piece's sheet in the re-sort (a frame 0.7 s before the peak), since the peak tick puts a gate or a bell
+   overhead, and keeping the 90% bar on the sheet as a whole.
+4. **What "repeats a shape back to back" means** for section 2's lab bar: **recommend** the reading in section 2 (the
+   same parts, a shared run of three kinds, or 85% of the informative measures alike).
+5. **The set pieces the field never wins or never loses** (no pool rider wins the Lighthouse, 0 of 53; none loses the
+   Serac Gate, 50 of 50; the Roof Run is won by 1 of 53): not a C0 item and a sim matter (the variants' tunes), so
+   **recommend** noting it for the round's balance pass and leaving the sim closed for it this round; the win moments
+   of S2 matter little where nobody wins.
+6. **Low's budget for this work:** P5 allows 0.5 ms a frame at Low for milestone 4's refinements. The sketches'
+   counts on Low (section 7) are 0 draws for the look, the pace light and the beam, and +1 for the brazier (its basket
+   pool): **recommend** holding milestone 4 to 0 new draws per set piece on Low, pooled forms and particles only.
