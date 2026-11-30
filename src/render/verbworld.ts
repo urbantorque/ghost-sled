@@ -6,6 +6,7 @@ import { merge, part, shade } from './flora';
 import { box, quad, seg } from './landmarkKit';
 import { lanternGeo } from './lanterngeo';
 import { pushLocalLight } from './lights';
+import { sketch } from './c11sketch';
 import { cablePoint } from './marqueeworld';
 import { DECAL_CHEVRON, DECAL_LINE, DECAL_POOL, DECAL_RING, DECAL_RIPPLE, GLOW_FLAME, GLOW_RING, GLOW_SOFT, GLOW_STAR, type MomentKit, type Pool, type StageCtx } from './momentkit';
 
@@ -45,6 +46,11 @@ const MUTE = new Color('#B48A5E');
 /** A mark on sunlit snow: deep marigold, so it has value against white as well as hue. */
 const MARK = new Color('#FF9E1A');
 const INK = new Color('#2A2D48');
+/** Round 11, the course0 lane's sketch (dev only, `?debug&c11=brazier`): Ash Market's swinging gates as iron fire
+ *  baskets on their chains, an ember in each; threaded, a basket flares and spits embers; won, every basket throws its
+ *  sparks up. Off, the gates are the paper lanterns they were. */
+const BRAZIER = sketch('brazier');
+const BASKET = new Color('#3B3036');
 const PETALS: readonly Color[] = [new Color('#FFC9DA'), new Color('#FFE3EC'), new Color('#FF9DBB')];
 
 /** A set piece's world is drawn from this far up the run, and this far past it. */
@@ -293,6 +299,7 @@ export class VerbWorld {
           l.st[i] = b.phase === 'step' ? 1 : -1;
           l.at[i] = ctx.time;
           if (b.phase === 'step') ctx.particles.sparkle(v1.set(l.gx[i], s.y + 1.4, -l.p.gates[i].z), WHITE_GOLD, ctx.low ? 12 : 26, 3.6, 0.6, 0.24, carrier, 0.5);
+          if (b.phase === 'step' && BRAZIER && l.p.gates[i].amp > 0) ctx.particles.sparkle(v1.set(l.gx[i], s.y + 4.4, -l.p.gates[i].z), EMBER, ctx.low ? 18 : 44, 5.2, 1.2, 0.3, carrier, 0.2);
         }
       } else if (b.verb === 'steps' && b.phase === 'step') {
         this.stamp(s.x, s.z, ctx.time);
@@ -328,6 +335,11 @@ export class VerbWorld {
         if (l.won) {
           ctx.particles.sparkle(here, LIGHT, ctx.low ? 18 : 44, 4.6, 0.8, 0.28, carrier, 0.5);
           if (b.verb === 'flourish') for (const side of [-1, 1]) ctx.particles.flakes(s.x + side * 4, s.y + 0.6, -s.z - 6, PETALS, ctx.low ? 24 : 70, 4.5, 3.4, 0.17);
+          // (The brazier sketch: every basket still ahead or near throws its sparks up, in place of the street's fireworks.)
+          if (BRAZIER && b.verb === 'gates' && l.p.gates.some((g) => g.amp > 0))
+            l.p.gates.forEach((g, i) => {
+              if (g.z > s.z - 30 && g.z < s.z + 160) ctx.particles.sparkle(v2.set(l.gx[i], ctx.course.ground(l.gx[i], g.z) + 6, -g.z), EMBER, ctx.low ? 20 : 52, 6.5, 1.5, 0.34, null, 0.1);
+            });
         }
       }
     }
@@ -458,6 +470,17 @@ export class VerbWorld {
           this.ropes.put(g.x, py, g.z, q2, 1, rl, 1, null);
         } else {
           this.ropes.put(ex, y0 + WIRE_H, g.z, null, 1, y0 + WIRE_H - ey, 1, null);
+        }
+        if (swing && BRAZIER) {
+          // (The sketch: a basket on the chain's end, its ember breathing; threaded, it blazes and stays lit.)
+          const by = ey - 1.0;
+          q2.setFromAxisAngle(AXIS_X, Math.PI);
+          this.bells.put(ex, by - 0.62, g.z, q2, 1.05, 0.58, 1.05, BASKET, 0.3);
+          const fl = st === 1 ? Math.max(1.1, 2 - age * 0.25) : st === -1 ? 0.2 : next ? 0.75 + 0.35 * breathe : 0.6;
+          this.lan(ex, by + 0.05, g.z, null, 0.62, 0.75 + 0.15 * Math.sin(ctx.time * 11 + i * 3 + k), 0.62, st === -1 ? DIM : EMBER, fl);
+          kit.glow(ex, by + 0.9, g.z, 2.4 + (st === 1 ? 1.2 : 0), EMBER, 0.45 * fl, GLOW_FLAME);
+          if (lum > 0.3) kit.glow(ex, by, g.z, 4.2, EMBER, 0.2 * fl, GLOW_SOFT, 0.6);
+          continue;
         }
         // Three lanterns down each string, the largest lowest. Threaded, they slip the string and rise.
         for (let j = 0; j < per; j++) {

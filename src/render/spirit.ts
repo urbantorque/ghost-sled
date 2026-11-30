@@ -14,6 +14,7 @@ import { pushLocalLight } from './lights';
 import { SkyGates } from './skygates';
 import { TreeLife } from './treelife';
 import { WardFx } from './wardfx';
+import { sketch } from './c11sketch';
 
 // The lantern in the world (round 5, felt in round 6): the sky gates hung over their kickers as rings of
 // light (skygates.ts), the trail a dash leaves, the lantern a ward cracks open round the rider (wardfx.ts),
@@ -184,7 +185,8 @@ export class SpiritFx {
       } else if (b.type === 'finish' && b.rank === 1) {
         this.schedule(true);
       } else if (b.type === 'moment' && b.verb === 'gates' && b.phase === 'won') {
-        this.schedule(false);
+        // (Round 11, the course0 lane's brazier sketch, dev only: Ash Market's baskets throw their sparks instead.)
+        if (!(sketch('brazier') && b.key === 'emberstreet')) this.schedule(false);
       } else if (b.type === 'moment' && b.verb === 'gates' && b.phase === 'step') {
         // A lantern gate threaded: its lanterns slip their strings (marqueeworld.ts) in a burst of their
         // own glow round the rider, rising, and their light washes over the snow as it goes by.

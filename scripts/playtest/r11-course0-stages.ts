@@ -10,7 +10,7 @@ import { placeOf } from '../../src/sim/oldrun';
 import { gullPlaceOf, placesOf as gullPlaces } from '../../src/sim/gullhaven';
 import { gablePlaceOf, placesOf as gablePlaces } from '../../src/sim/gablefall';
 import { MOUNTAINS, courseFacts, ride, sample, seedOf, type RideFacts } from './r9-courselib';
-import { dailyMountain } from '../../src/sim/mountains';
+import { type MountainDef, dailyMountain } from '../../src/sim/mountains';
 
 const argv = process.argv.slice(2);
 const opt = (k: string, d: string): string => {
@@ -23,7 +23,8 @@ const RIDES = +opt('rides', '0');
 const DAILIES = Array.from({ length: +opt('dailies', '0') }, (_, i) => {
   const d = new Date(Date.UTC(2026, 11, 1 + i));
   const def = dailyMountain(d.toISOString().slice(0, 10));
-  return { ...def, id: `daily-${d.toISOString().slice(5, 10)}` };
+  // (Its id is the day's, so its rows stand apart in the tables; nothing reads it as a mountain's.)
+  return { ...def, id: `daily-${d.toISOString().slice(5, 10)}` } as unknown as MountainDef;
 });
 const DEFS = [...MOUNTAINS, ...DAILIES];
 const OUT = opt('json', 'C:/Users/roger/OneDrive/Desktop/Ghost Sled/shots/r11/course0/stages.json');

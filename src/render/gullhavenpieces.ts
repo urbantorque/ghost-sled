@@ -6,6 +6,7 @@ import { type MomentGate, type MomentPlay, gateX, momentPlays } from '../sim/mom
 import type { Sim } from '../sim/sim';
 import { merge, part } from './flora';
 import { quad } from './landmarkKit';
+import { sketch } from './c11sketch';
 import { pushLocalLight } from './lights';
 import { makeToonMaterial } from './materials';
 import type { Particles } from './particles';
@@ -38,6 +39,9 @@ const FLARE = new Color('#FFF3C4');
 const MARIGOLD = new Color('#FFD34D');
 const LAMP_LIN = new Color('#FFE2BC').convertSRGBToLinear();
 const Y = new Vector3(0, 1, 0);
+/** Round 11, the course0 lane's sketch (dev only, `?debug&c11=beam`): the lighthouse's beam seen by day, its shaft plain
+ *  onto the next mark; a mark ridden flashes the lantern; won, the lantern flashes three times down the beam. */
+const BEAM_DAY = sketch('beam');
 
 const tm = new Matrix4();
 const tq = new Quaternion();
@@ -137,6 +141,10 @@ export class GullhavenPieces {
   private soarPlay = -1;
   private ended = new Map<number, { t: number; won: boolean }>();
   private time = 0;
+  /** (The beam sketch: when the lantern last flashed, and how many flashes are owed.) */
+  private flashAt = -9;
+  private flashes = 0;
+  private flashDone = 0;
   /** The lighthouse's lantern (sim x, y, z), from the world. */
   lantern: V3 | null = null;
 
@@ -290,6 +298,11 @@ export class GullhavenPieces {
       if (b.type !== 'moment') continue;
       const p = this.plays.find((q) => q.key === b.key);
       if (!p) continue;
+      if (BEAM_DAY && p.index === this.beamPlay && (b.phase === 'step' || b.phase === 'won')) {
+        this.flashAt = this.time;
+        this.flashes = b.phase === 'won' ? 3 : 1;
+        this.flashDone = 0;
+      }
       if (b.phase === 'won' || b.phase === 'lost') {
         this.ended.set(p.index, { t: this.time, won: b.phase === 'won' });
         if (p.index === this.soarPlay && b.phase === 'won') for (const q of this.lampAt) this.particles?.sparkle(tv.set(q[0], q[1], -q[2]), MARIGOLD, 30, 3.6, 0.8, 0.24, null, 0.5);
@@ -376,8 +389,19 @@ export class GullhavenPieces {
         this.shaft.position.copy(from);
         this.shaft.quaternion.copy(tq);
         this.shaft.scale.set(shaftW * 1.1, len, shaftW * 1.1);
-        this.shaftMat.uniforms.uK.value = Math.min(1, shaftK) * (0.14 + 0.36 * Math.min(1, lamps));
+        this.shaftMat.uniforms.uK.value = Math.min(1, shaftK) * (BEAM_DAY ? 0.55 + 0.25 * Math.min(1, lamps) : 0.14 + 0.36 * Math.min(1, lamps));
       }
+    }
+    // (The beam sketch: the lantern's flashes, a burst of light at the lamp room each 0.45 s owed, and the shaft with it.)
+    if (BEAM_DAY && this.lantern && this.flashes > 0) {
+      const k = Math.floor((time - this.flashAt) / 0.45);
+      if (k >= this.flashDone && k < this.flashes) {
+        this.flashDone = k + 1;
+        const L = this.lantern;
+        this.particles?.sparkle(tv.set(L[0], L[1], -L[2]), FLARE, low ? 24 : 60, 7, 0.6, 0.9, null, 0.05);
+      }
+      if (k >= this.flashes) this.flashes = 0;
+      if (this.shaft && this.shaft.visible && time - this.flashAt < 0.45 * this.flashes) this.shaftMat.uniforms.uK.value *= 1.8;
     }
     // The Great Geo's lamps.
     if (this.lamps && this.soarPlay >= 0) {
