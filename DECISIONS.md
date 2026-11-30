@@ -5624,3 +5624,49 @@ targets. After that it runs straight through. From this round the log is written
     - *The suite* is green on the merged tree: 132 files, 2,345 tests.
     - *Safari's sideways chip row (426), made here:* where the row scrolls, the title opens with the pick in view, as
       `scroll-initial-target` does where the browser has it; seen at 844x390 with the CSS turned off.
+
+429. **The qa lane merged: CrazyGames' QA passes, and a first visit's console is clean** (`notes/r10-qa.md`; raw output
+    and `matrix.md` in `shots/r10/qa/`; the main lane's probes in `shots/r10/main/autoplay-nogesture/`).
+    - *The matrix:* nine full sessions on the release build as a Full Launch on the mock platform, with no `?debug`:
+      Chrome and Edge at 907x510 and 1920x1080 by keys and mouse and at 800x450 and 1080x607 by touch, and Chrome at
+      844x390 (DPR 2) by touch with an iPhone's insets. Each a first visit, three runs back to back, Home, every room and
+      the garage; then a mid-50 save through a switch under the veil, pause, settings, photo, the results with Details and
+      Watch Your Run, a book, The Twelve, a garage shelf, the midgame and Double Gifts answered; 38 screens each, shot and
+      audited by script. One type fault (a minor callout's points, 11.8 px) and nothing else: no type under 12 px, no touch
+      target under 44 px, nothing cut, the primary always in sight. The SDK's calls were right in every session
+      (gameplayStart and Stop never doubled, happytime, the completion percentage forward only, the midgame after 3 runs
+      and 3 minutes, Double Gifts paid on adFinished); a hidden page paused the run and the SDK heard nothing.
+    - *144 and 165 Hz:* on a virtual clock to the line on Pinecrest and Gablefall the run ends on the same tick (11,789
+      and 7,651), metre and score at 60, 144 and 165 Hz; the camera within 0.32 m; the HUD changes 23 to 28 times a second
+      at every rate. One difference: the snow spray asks for at most two puffs a frame, so a 165 Hz screen throws a fuller
+      spray in big moments (224 glow motes against 171 at the same tick).
+    - *D5:* a fresh critic scored the family 8 of 10 ("one system", let down by special cases in the results and the
+      HUD). In blind pairs of High stills of all eight at 600 and 1,500 m, taken at an equal page time, round 9 was picked
+      in 0 of 16 (15 "same", round 10 once); the bar is at most 1 in 3. The guidelines sweep over the 65 screen files the
+      round changed found six faults and ten nits.
+    - *Its four fixes, kept:* the ad's wait guards `checkVisibility` (an older Safari threw on every ad); five accessible
+      names start with the words on their button; a minor callout's points are 12 px at least; on a phone held sideways a
+      chip focused by the keyboard or a pad shows its ring.
+    - *The console, made here:* a first visit printed Chrome's "The AudioContext was not allowed to start" 18 times
+      before any press, in Chrome and Edge at every size, in 11 of 13 sessions. Every earlier probe missed it, the lane's
+      own included, because Playwright's `evaluate` counts as a user gesture: a probe that reads the page before the
+      context is made lets it run. It was never the early context of 415 itself (making one prints nothing): the Core
+      starts its beds' and voices' sources as it is built, and Chrome prints the warning once for every source started in
+      a context it holds. The Core now goes into a held context in the first gesture, as `create()`'s always did; one
+      made running is suspended and gets its Core in the idle time as before. With nothing touching the page before the
+      press, the release build printed 18, 18 and 18 before and 0, 0 and 0 after; the first press's own handler takes 58
+      to 66 ms against 37 to 54 (the Core's build), inside the 0.25 s bar. Two tests hold it.
+    - *Decided from the lane's section 10:*
+      - Backspace on the pause card stays as built: P, Start and Resume close it. The brief asks that nothing rely on
+        Escape and that Backspace, P and the on-screen buttons do every job between them, and they do.
+      - The midgame counts only the runs a Run Again ends, because it shows only on a Run Again: a player who goes Home
+        between runs meets it later, never sooner.
+      - The ad's wait speaks: its words go to the pill's live region when a pressed offer says "Loading…" too (the
+        offer's own are under the inert root), the pill unseen there as before.
+      - Two nits made: "{left} gifts to go" and "{km} km" join the figure to its word with a non-breaking space (423).
+      - For the owner and a later round, as the round adds nothing new: the family test's list (the pressed offer's
+        dimmed pill and its keycap-like Ad tag, section heads set three ways, Watch Your Run's icon-only buttons, the
+        phone title's doors without glyphs, a third corner radius, "E Boost" in marigold), the travel veils the Old Run,
+        Gullhaven and Gablefall share with the base (none of their own since round 9), and the spray's cap at 144 Hz
+        (a render fix, with eyes on a fast screen).
+    - *The suite* is green on the merged tree with the fixes: 132 files, 2,347 tests.

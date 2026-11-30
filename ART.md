@@ -631,7 +631,7 @@ Round 7:
 - **The pause card** is the one of them with a primary: its word set like the wordmark, the run's missions as the
   Progress room says them, Resume (its key on it, P or Start), then Settings, Photo and Home, its ink whole so nothing of the run reads
   through it. The settings are a press
-  away, not on the card.
+  away, not on the card. P, Start or its Resume close it; Backspace, which closes a sheet, leaves the run paused (round 10).
 - **The books** open one at a time over the Progress room. The Almanac is this month's chapter, then the fifty Rider
   Ranks a row each (its glyph, its prizes in words a line each, a marigold check once reached), the next lit with the
   XP it still needs, opening at it. The Spirit Album opens at its contents, a page a row, each wearing one of its
