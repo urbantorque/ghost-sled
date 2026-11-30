@@ -362,7 +362,7 @@ Each in the commit that changed the words, with why in a comment beside it:
 - New: `tests/r10paid.test.ts` (Details' gifts and the total).
 
 The full suite in the heavy slot (`--maxWorkers=3`): 131 files, 2,336 passed at `949ea0b`; 131 files, 2,339 passed on
-the merged tree at `b591838`.
+the merged tree at `b591838`; 131 files, 2,339 passed at `03ec320`, the last code (every commit after it is notes).
 
 ## 6. What is still short, and what the main lane must decide
 
