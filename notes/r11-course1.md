@@ -134,7 +134,54 @@ already did.
 
 ## 4. The re-sort (C3)
 
-(To come.)
+Course0's method (DECISIONS 435; `notes/r11-course0.md` section 4b and section 8 item 3): the same pool riders at the
+same ticks (`plan-all.json`: course0's catalogue with its frames 0.67 s before each peak), High, 1280x720, the HUD
+hidden; each set piece as course0's 3x2 sheet (tell, before the peak, the peak / won, lost, a dark tile); fresh critics
+(general-purpose, opus, extra effort) given only the frames, one plain line a verb (or a mountain), and a neutral
+question; the keys outside what a critic opens; scored by `scripts/playtest/r11-course1-score.mjs`.
+
+- **The baseline, like for like.** My verb lines are my own (course0's prompt is not on file), so a fresh critic sorted
+  course0's own sheets (`shots/r11/course0/sort/verbs2/`) with my prompt first: **18 of 24 (75.0%), 12 at medium or
+  better; the same verb on two mountains told apart 0 of 3** (course0's own second sort: 75%, 1 of 3). Wrong: Ash Market
+  (read as steps), Old Town (race: "a row of five yellow hanging objects on a cable"), the Caldera Leap (collapse),
+  Petal Steps (gates), the Blossom Leap (surge), Cinder Gate (flourish). Most alike, its words: Petal Steps and Temple
+  Town ("the same yellow lanterns strung on a wire across the track"), Market Day and the Roof Run, the Sea Stacks and
+  the Lighthouse. Answers in `shots/r11/course1/sort-base/`.
+- A caveat on blindness: a subagent is handed the session's recent commit subjects, and one of the round's (course0's
+  merge) names "the lantern-on-a-wire finding". The baseline critic said so itself and that it may have shaped its read
+  of the lantern pieces. The same holds for the critics of the new frames; I cannot strip it.
+
+## 4b. Text for ART.md (14 and 15) for the main lane
+
+> **The set pieces' own things (round 11).** No two verbs hang the same prop. Lantern gates keep their paper lanterns
+> on a yoke (the Ice Cavern); a forge town's gates are baskets of fire on chains, a flame as tall as a lantern string,
+> flaring white-hot when threaded and going out in smoke for a loss (Ash Market). Steps hang nothing across the run:
+> each landing carries its mark on the snow, a ring round a pool that breathes and sends a ripple out like a drum's
+> skin, and the light stands at the sides (a stair's lit paper banners on lacquer posts; a street's flag poles in the
+> town's blue and cream). A shatter's bells are bronze, large and alone, only the mouth's rim lit. The climax strings
+> hang each mountain's own thing: Frostfang ice lamps, Ember braziers, Lanternfall paper lanterns, the rest bunting in
+> their colours. Every set piece is won and lost in its own objects as well as on the rider: a ring that flies off down
+> the valley, a cavern's lanterns rising into the dawn, a street's braziers roaring down to the square, a temple
+> town's bells swinging together, a span's far beacons blazing or going out, a resort's hats thrown, a lighthouse
+> flashing three times, gulls lifting off the stacks, the market's bunting and the washing flying. The Lighthouse's beam
+> is seen by day: its pools in the lantern's marigold over the snow, its shaft a cool white. The Labyrinth's split is a
+> line of mint light across the track at its pace, a post of light on each crest: the time to beat, ahead or behind.
+>
+> **Each stage its own place (round 11).** Every stage is dressed down its banks from its line to its end in a form and
+> colours of its own, from the mountain's own things, never the one before's, a taller pair at its threshold: Pinecrest
+> trail markers, regatta banners, the old town's green banners; Frostfang ice cairns, survey pennants, violet dawn
+> banners; Ember mine lamps, ash cairns with a fire at the top, plum forge banners; Sakura stone lanterns, wine nobori,
+> pink streamers; Lanternfall lilac streamers, indigo banners, paper lamps; the Old Run's crests the hotel's cream and
+> green banners, slate marker pennants, iron lamps; Gullhaven's moor side daymarks, blue storm streamers, harbour lamps;
+> Gablefall flags out from the fronts over the street in lilac, green and blue. Poles are pale, never a hazard's dark
+> silhouette, and nothing stands on the snow a sled rides. The five's finishes are five gateways over the board: a town
+> hall's gable and spire, an arch of ice blocks, a basalt lintel with the melt in its joints, the torii's black posts,
+> Lanternfall's lantern crowns.
+>
+> **Heard (round 11).** Each set piece has a sound of its own: every step of the ten that played silent is voiced in
+> its own material, every win and loss has a sting in that material over the shared motif, and the machines (a
+> gondola's cable, an ore skip, a span groaning, a lighthouse's horn, the guide light, the forge masts, the pinwheels)
+> are heard from the card to the decision.
 
 ## 5. Shared files and every hunk
 
@@ -142,8 +189,18 @@ already did.
   `frame()` lets it go at the finish; `moment()` takes the piece's key, stings at won and lost, the Labyrinth's clock at
   lead and trail, and the silent verbs' steps at the end of the step chain; the marquee beat starts and stops the
   machine; the moment beat passes its key.
+- `src/render/world.ts` (seven lines, none in smooth1's warm, prime or `beginRun`): the `StageDress` import; a
+  `stageDress` field after `speedPosts`; `stageDress.setCourse(this.course)` after the constructor's
+  `marquee.setCourse`; its root in the scene's add list after `speedPosts.mesh`; `stageDress.setCourse(c)` after
+  `speedPosts.setCourse(c)` in the course switch; `stageDress.update(s.z)` after `speedPosts.update(s.z)`.
 - `src/render/spirit.ts` (not on the shared list): the street show not under the Ice Cavern's ice; Ash Market's gate
   burst in ember.
+- `src/render/places.ts` (the finish town's file, not on the shared list): one call at the end of `finishArch` and the
+  new `finishCrown` after it.
+- `src/render/momentkit.ts` (mine): `spout`, things thrown up by a win (particles only), appended.
+- `scripts/playtest/r11-course0-sp.js` (course0's capture): each shot's log also says how many stage-dressing meshes
+  were drawn (`dress`), for the Low counts.
+- Not touched: `director.ts`, `marquee.ts`, `finales.ts`, `app.ts`, `save.ts`, `contract.ts`, `ui.ts`, the sim.
 
 ## 6. Draws at Low
 
