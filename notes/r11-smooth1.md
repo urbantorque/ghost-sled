@@ -134,6 +134,12 @@ material as it marks it for the new tier: three lets go of every program only th
 warm makes each afresh behind the veil or the results card (what both tiers share comes back from the browser's program
 cache). Only scene materials: the post stack's own passes and three's shadow-map materials keep theirs.
 
+**Before and after** (`final1/*-tier`: the title on Pinecrest at Medium, the tier forced to Low, then back to Medium
+9.5 s later; `renderer.info.programs` before, 9 s after the first change and 10.5 s after the second): base 83, 147,
+150; this branch 84, 88, 85. Four runs in one session with a switch and a Run Again onto the Daily (`final1/*-runs`):
+the base's tier stepped Medium to Low at the third run's results and its programs went 89 to 158; this branch's tier
+held Medium (its scaler took the frames) and its programs stayed 86 to 92. The heap, the DOM and the listeners match.
+
 ## 8. The bot pools never beside a run, and the Daily's wait said (P2, P3)
 
 - **Held.** The Daily's, the Cup's and the Trial's riders run in short-lived workers (`game/ghosts.ts botJob`). They
