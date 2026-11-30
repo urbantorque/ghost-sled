@@ -522,12 +522,13 @@ export class VerbWorld {
       } else {
         // Won in the cavern: a flight of its lanterns lets go ahead of the rider and rises into the dawn.
         for (let k = 0; k < (ctx.low ? 6 : 12); k++) {
-          const t = done - k * 0.12;
+          const t = done - k * 0.08;
           if (t <= 0) continue;
-          const z = l.oz + 48 + ((k * 13) % 36);
-          const x = c.centerX(z) + (((k * 37) % 17) / 16 - 0.5) * 1.6 * c.halfWidth(z);
-          const y = c.ground(x, z) + 2.5 + t * (2.4 + 0.3 * (k % 3)) + 0.35 * t * t;
-          this.lan(x + Math.sin(t + k) * 1.2, y, z, null, 1.4, 1.4, 1.4, WHITE_GOLD, 1.4);
+          // (Near enough to be the frame's: a flight 10 to 40 m ahead of the sled 0.7 s on, climbing past the lens's line.)
+          const z = l.oz + 36 + ((k * 13) % 30);
+          const x = c.centerX(z) + (((k * 37) % 17) / 16 - 0.5) * 1.5 * c.halfWidth(z);
+          const y = c.ground(x, z) + 3 + t * (3.6 + 0.4 * (k % 3)) + 0.6 * t * t;
+          this.lan(x + Math.sin(t + k) * 1.2, y, z, null, 1.9, 1.9, 1.9, WHITE_GOLD, 1.5);
         }
       }
     }
@@ -795,9 +796,10 @@ export class VerbWorld {
       // onto the deck in front; from far off, a plume of powder stands over the fall line behind.)
       const gap = p.from === 1 ? fz - s.z : s.z - fz;
       const close = Math.max(0, Math.min(1, 1 - gap / 70));
-      if (close > 0 && p.from !== 1) {
+      if (close > 0) {
         const segs = ctx.low ? 5 : 9;
-        const to = s.z + 10 + 18 * close;
+        // (From behind, the crack runs on past the sled; from the far end, back toward it from the fall line ahead.)
+        const to = p.from === 1 ? Math.max(s.z + 6, fz - 30 - 40 * close) : s.z + 10 + 18 * close;
         let px = c.centerX(fz);
         for (let k = 0; k < segs; k++) {
           const za = fz + ((to - fz) * k) / segs;
@@ -809,12 +811,13 @@ export class VerbWorld {
         this.dust += ctx.dt;
         if (this.dust > (ctx.low ? 0.16 : 0.08)) {
           this.dust = 0;
-          const fzz = s.z + 12 + Math.random() * 26;
+          const fzz = p.from === 1 ? fz - Math.random() * 14 : s.z + 12 + Math.random() * 26;
           const fx = c.centerX(fzz) + (Math.random() * 2 - 1) * c.halfWidth(fzz);
           spout(ctx.particles, fx, c.baseY(fzz) + 9, fzz, [ICE, WHITE, ICE], 6, -2, 1.2, 1.4, 0.3, ctx.low, 0, 9);
         }
       }
-      if (p.from !== 1 && !ctx.low && fz < s.z) spout(ctx.particles, c.centerX(fz), y + 1, fz, [WHITE, ICE], 2, 7, c.halfWidth(fz), 1.6, 0.9, false, 0, 1.5);
+      // The plume over the fall line: behind the sled from far off, or ahead of it where the far end is going.
+      if (!ctx.low) spout(ctx.particles, c.centerX(fz), y + 1, fz, [WHITE, ICE], p.from === 1 ? 4 : 2, 7, c.halfWidth(fz), 1.6, 0.9, false, 0, 1.5);
     }
     if (p.from !== 1 && s.z > p.z0 - 300) {
       // (Round 11, the course1 lane: where the run outruns the fall, the span's far end burns two ice beacons, seen from
@@ -961,10 +964,11 @@ export class VerbWorld {
     if (over && l.won && done >= 0 && done < 2.6) {
       // (From where the rider took the last ring: ahead of the sled and over it, climbing as it goes.)
       const k = done / 2.6;
-      const z = l.oz + 34 + done * 36;
-      const y = l.oy + 3 + done * 4;
-      kit.glow(l.ox, y, z, 10 + done * 4, WHITE_GOLD, 1.7 * (1 - k), GLOW_RING);
-      kit.glow(l.ox, y, z, 4.5, WHITE_GOLD, 1.5 * (1 - k), GLOW_STAR);
+      // (Over the ground ahead, not the flight's height: from the landing the lens looks down the slope.)
+      const z = l.oz + 30 + done * 30;
+      const y = c.ground(l.ox, z) + 5 + done * 3;
+      kit.glow(l.ox, y, z, 13 + done * 4, WHITE_GOLD, 1.8 * (1 - k), GLOW_RING);
+      kit.glow(l.ox, y, z, 5, WHITE_GOLD, 1.6 * (1 - k), GLOW_STAR);
     }
   }
 
