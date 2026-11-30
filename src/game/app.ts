@@ -8,6 +8,7 @@ import { completionPercent, happyFor } from '../platform/progress';
 import { adWait, adWaitPlaying } from '../ui/adui';
 import { tr as trAd } from '../ui/deck/platform';
 import { World, detailOf, qualityFor, Tier } from '../render/world';
+import { GpuTimer } from '../render/gputimer';
 import { TIERS } from '../render/postfx/tiers';
 import { ChaosEvent, ChaosRoll, EVENTS, MOODS, Mood, eventInfo, moodInfo, rollChaos } from '../sim/chaos';
 import { MOUNTAINS, MountainDef, biomeForSeed, dailyKey, dailyMountain } from '../sim/mountains';
@@ -218,6 +219,15 @@ export class App {
   private tiers: TierController;
   /** Round 10 (the smooth lane): the drawing buffer's scale, holding the frame time inside the tier (quality.ts). */
   private readonly scaler = new ResolutionScaler();
+  /** Round 11 (the smooth1 lane): the GPU's own time for each frame, where the browser times it (gputimer.ts), for the
+   *  scaler to judge by; and the frames' count, its tags. */
+  private gpuTimer: GpuTimer | null = null;
+  private frameNo = 0;
+  /** Round 11 (the smooth1 lane): a compile was running behind the veil last frame (its end pauses the scaler), and a
+   *  switch has been made on the title since the last run: the tier keeps until the player rides (a step the frames
+   *  call for waits for the results, as one in a run does), so a switch never ends under a second veil. */
+  private wasWarming = false;
+  private switchHeld = false;
   /** Round 10 (the smooth2 lane): the app's clock when the title last asked the world to preheat (world.preheat). */
   private preheatAt = 0;
   /** Round 10 (DECISIONS 424): from start() until the title can be ridden; the loading bar follows the world's
@@ -445,7 +455,9 @@ export class App {
 
   /** The boot's second half (the constructor's until round 10): the World, the UI and their wiring. */
   private build(): void {
-    this.world = new World(this.root, this.mountain.seed, qualityFor(this.tiers.tier));
+    // (Round 11, the smooth1 lane: a save's first visit draws its snow lite until the full one is in, world.ts liteSnow:
+    // a cold first visit's wait was the full snow's compile.)
+    this.world = new World(this.root, this.mountain.seed, qualityFor(this.tiers.tier), { liteSnow: this.save.data.runs === 0 });
     if (DEV_ON) this.world.devPipe(DEV);
     this.applyLook();
     this.audio.setQuality(detailOf(this.tiers.tier));
@@ -462,6 +474,7 @@ export class App {
       else apply();
     };
     this.scaler.onChange = (k) => this.world.setRenderScale(k);
+    this.gpuTimer = new GpuTimer(this.world.renderer.getContext());
     // The shop shows the real sled meshes, rendered once each by the main renderer.
     // The large preview seats the rider in the garage's hat and scarf: the look the save says is worn.
     setSledPortraits((id, seated) => {
@@ -556,6 +569,17 @@ export class App {
     if (this.world.warming) this.ui.titleVeil(this.mountain.id, mountainName(this.mountain.id), () => {});
     // (Round 10, the load lane: what the first script leaves out comes once the first frame is up, a piece per idle
     // moment, later.ts: what a Ride needs, then the sound engine (so a tap only resumes it), the other mountains' records.)
+    // (Round 11, the smooth1 lane: what a Ride waits for, the director, the run's worlds and the run's UI, is asked for as
+    // the first frame lands, two frames from now, not on idle time: at 4x the title's first frames left no idle moment
+    // for a second and more, and a Ride clicked at once waited on them, notes/r11-perf.md 5. Their loaders are shared,
+    // so the queue's turns below find them asked for.)
+    requestAnimationFrame(() =>
+      requestAnimationFrame(() => {
+        void this.loadDirector();
+        void this.loadRunWorlds();
+        void this.ui.loadRun();
+      }),
+    );
     later(() => this.loadDirector());
     later(() => this.loadRunWorlds());
     // (Round 10, the load3 lane: every mountain's light, so a switch finds its own in, palette.ts loadLights.)
@@ -987,6 +1011,10 @@ export class App {
       return;
     }
     this.applyHour();
+    // (Round 11, the smooth1 lane: no tier step judged on a switch's first 10 s, whatever its first frames cost, and none
+    // taken on the title until the player rides: quality.ts hold, switchHeld.)
+    this.tiers.hold(10);
+    this.switchHeld = true;
     this.world.setCourse(this.mountain.seed);
     // (The trials lane: the Trial picked is shown in its sky, so the title shows what its name says.)
     this.world.setMood(this.trialPick ? this.trial.chaos.mood : Mood.None);
@@ -2173,6 +2201,9 @@ export class App {
     };
     this.nightGo = go;
     off = showNightBeat(this.root, nightBeat(next), reduced(), go);
+    // (Round 11, the smooth1 lane: the next leg's mountain made and compiled under the beat, prepareCourse.)
+    const legAt = MOUNTAINS.find((m) => m.id === nightLeg(next).mountain);
+    if (legAt) void this.prepareCourse(legAt, true);
     this.nightBeatOff = () => {
       this.nightGo = null;
       off?.();
@@ -2233,6 +2264,8 @@ export class App {
     this.chaos = chaos;
     if (chaos.mood !== Mood.None) this.lastMood = chaos.mood;
     this.sessionRuns++;
+    // (Round 11: a step that waited on the switch's title is taken at this run's results.)
+    this.switchHeld = false;
 
     this.applyHour();
     this.world.setCourse(this.mountain.seed);
@@ -2535,7 +2568,7 @@ export class App {
     if (this.phase !== 'results' && this.phase !== 'crashed') return;
     // (Round 10: a second press while an ad is asked for or plays does nothing; the first press starts the run after.)
     // (Round 11: nor one while the run it asked for waits for its frame, startNext.)
-    if (this.ads.busy || this.startNext) return;
+    if (this.ads.busy || this.startNext || this.againWaits) return;
     // (Round 10: a tier change between runs compiles behind the results card first, world.warm.)
     if (this.world.warming) {
       void this.world.whenWarm().then(() => this.runAgain());
@@ -2546,7 +2579,8 @@ export class App {
     if (this.nightGo) return this.nightGo();
     if (this.nightStep) {
       this.nightStep = false;
-      this.startNext = () => this.startRun();
+      const leg = this.night ? MOUNTAINS.find((m) => m.id === nightLeg(this.night!).mountain) : undefined;
+      this.startWhenReady(leg ? this.prepareCourse(leg, true) : Promise.resolve(), () => this.startRun());
       return;
     }
     this.finalizeRun();
@@ -2563,15 +2597,53 @@ export class App {
     }
     this.followAgain();
     this.ads.runEnded();
+    // (Round 11, the smooth1 lane: onto another mountain, the results' next rung or the Daily, it is compiled now, behind
+    // the results card, prepareCourse.)
+    const ready = this.prepareCourse(this.mountain, false);
     // (Round 10: a midgame only here, between runs, at most every 3 minutes, and never after a screen that offered a
     // revive: ads.ts. The UI is blocked until it ends, either way.)
     const ad = this.ads.between();
     if (ad) {
       this.hideResults();
-      void ad.then(() => (this.startNext = () => this.startRun()));
+      this.startWhenReady(Promise.all([ad, ready]), () => this.startRun());
       return;
     }
-    this.startNext = () => this.startRun();
+    this.startWhenReady(ready, () => this.startRun());
+  }
+
+  /** Round 11 (the smooth1 lane): Run Again waits on its mountain's compile (startWhenReady); a second press meanwhile
+   *  does nothing. */
+  private againWaits = false;
+
+  /** Round 11: `go` starts the run on the frame after `ready` (startNext), Run Again held until then. */
+  private startWhenReady(ready: Promise<unknown>, go: () => void): void {
+    this.againWaits = true;
+    void ready.then(
+      () => {
+        this.againWaits = false;
+        this.startNext = go;
+      },
+      () => {
+        this.againWaits = false;
+        this.startNext = go;
+      },
+    );
+  }
+
+  /**
+   * Round 11 (the smooth1 lane): the next run's mountain, when it is not the one the world stands on (Run Again onto the
+   * results' next rung or the Daily, a night's next leg), set now and compiled behind the results card or the night's
+   * beat, so a run never starts on a compile: one in a run left its picture frozen for 15.8 s (notes/r11-teach0.md 10).
+   * Until the run starts the world holds its last picture (frameRun). Resolves once no compile is running.
+   */
+  private prepareCourse(m: MountainDef | RideMountain, night: boolean): Promise<void> {
+    if (courseFor(m.seed) !== this.world.course) {
+      // (Its hour as startRun sets it: a night's legs ride the day, applyHour reads the mountain Run Again has picked.)
+      if (night) setHour('day');
+      else this.applyHour();
+      this.world.setCourse(m.seed);
+    }
+    return this.world.whenWarm();
   }
 
   private home(): void {
@@ -4111,10 +4183,31 @@ export class App {
       go();
       return;
     }
+    // (Round 11, the smooth1 lane: the GPU's times that have come in, for the scaler, and this frame's timed.)
+    this.gpuTimer?.poll((ms) => this.scaler.gpu(ms));
+    this.gpuTimer?.begin(++this.frameNo);
+    try {
+      this.frameBody(dt);
+    } finally {
+      this.gpuTimer?.end();
+    }
+  }
+
+  /** The frame after its clock: the controllers, the loading and the phase's own frame (frame). */
+  private frameBody(dt: number): void {
     // (Round 10: the tier changes only on the title and the results, never in a run; and neither the tier nor the
     // scale reads the frames a compile behind the veil leaves undrawn.)
-    this.tiers.inRun = !(this.phase === 'title' || this.phase === 'results' || this.phase === 'boot') || this.garagePlace !== null;
+    this.tiers.inRun = !(this.phase === 'title' || this.phase === 'results' || this.phase === 'boot') || this.garagePlace !== null || (this.switchHeld && this.phase === 'title');
+    // (Round 11: a new place's first draws are not its scale's to judge, ResolutionScaler.pause.)
+    if (this.wasWarming && !this.world.warming) this.scaler.pause(2);
+    this.wasWarming = this.world.warming;
+    // (Round 11, the smooth1 lane: the bot jobs, the Daily's, the Cup's and the Trial's riders, run on the title and the
+    // results only; a run holds them, game/ghosts.ts holdJobs.)
+    this.ghosts.holdJobs(!(this.phase === 'title' || this.phase === 'results' || this.phase === 'boot'));
     if (!this.world.warming) {
+      // (Round 11: frames the GPU holds are the scaler's first, and a step up asks the GPU's room too: quality.ts.)
+      this.tiers.scalerRoom = this.scaler.hasRoom;
+      this.tiers.gpuP90 = this.scaler.gpuP90;
       this.tiers.frame(dt);
       this.scaler.frame(dt, this.tiers.lastWork);
     }
@@ -4635,6 +4728,9 @@ export class App {
 
     // Round 8 (the photo lane): the album's frames, before the picture is drawn.
     this.stepShots(events, frozen ? 0 : dt, sim);
+    // (Round 11, the smooth1 lane: the next run's mountain set ahead of it, prepareCourse: the picture holds, and the world
+    // makes that run's start meanwhile.)
+    if (this.world.course !== sim.course) return this.world.prepareAhead();
     this.world.frame({
       mode: this.phase === 'results' ? 'results' : 'run',
       labels: this.phase !== 'results',
