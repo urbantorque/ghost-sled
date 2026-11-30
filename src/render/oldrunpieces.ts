@@ -8,6 +8,7 @@ import type { Sim } from '../sim/sim';
 import { merge, part } from './flora';
 import { crestGround } from './ground';
 import { box, seg } from './landmarkKit';
+import { sketch } from './c11sketch';
 import { pushLocalLight } from './lights';
 import { makeToonMaterial } from './materials';
 import type { Particles } from './particles';
@@ -28,6 +29,12 @@ import type { Particles } from './particles';
 
 type V3 = [number, number, number];
 
+/** Round 11, the course0 lane's sketch (dev only, `?debug&c11=pace`): the split's own ghost, a mint light riding the
+ *  Labyrinth at the split's pace from its first metre (the sim's own pace line, sim.ts 'split'), ahead of the rider or
+ *  behind: the thing to beat, in the ghosts' colour. Off, nothing is drawn. */
+const PACE = sketch('pace');
+const HARE = new Color('#8FF3E4');
+const HARE_LIN = new Color('#8FF3E4').convertSRGBToLinear();
 const IRON = new Color('#26242E');
 /** Bronze: an olive-brown body, a gold light at its rim when it is lit (never the coral of the rider's family). */
 const BRONZE = new Color('#7E6A3A');
@@ -326,6 +333,16 @@ export class OldRunPieces {
       } else if (active) k = mo!.ahead ? 0.9 + 0.6 * breathe : 0.12;
       this.splitLamp.uniforms.uEmissiveStrength.value = k;
       if (k > 0.3 && Math.abs(p.z1 - s.z) < 140) pushLocalLight(this.splitAt[0], this.splitAt[1], -this.splitAt[2], MARIGOLD_LIN.r, MARIGOLD_LIN.g, MARIGOLD_LIN.b, 14, Math.min(1.5, k * 0.7));
+    }
+    if (PACE && this.splitPlay >= 0 && mo && mo.active === this.splitPlay && sim) {
+      const p = this.plays[this.splitPlay];
+      const hz = p.z0 + (p.pace * (sim.tick - mo.t0)) / 60;
+      if (hz < p.z1 && Math.abs(hz - s.z) < 160) {
+        const hx = c.centerX(hz);
+        const hy = c.ground(hx, hz) + 1.4;
+        this.particles?.sparkle(tv.set(hx, hy, -hz), HARE, low ? 4 : 8, 0.5, 0.55, 0.42, null, 0.05);
+        pushLocalLight(hx, hy, -hz, HARE_LIN.r, HARE_LIN.g, HARE_LIN.b, 9, 1.6);
+      }
     }
     // The Horseshoe's lanterns.
     if (this.hookPlay >= 0 && this.hookLamps) {
