@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#121933" />
+    <meta name="color-scheme" content="dark" />
+    <title>Ghost Sled round 11: the teaching map's prototypes</title>
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="../../src/ui/tokens.css" />
+    <style>
+      body {
+        margin: 0;
+        padding: 24px;
+        background: #121933;
+        color: #f5f3ff;
+        font: 500 15px/1.5 system-ui, 'Segoe UI', sans-serif;
+      }
+      main {
+        max-width: 980px;
+        margin: 0 auto;
+      }
+      h1 {
+        font-size: 24px;
+        font-weight: 900;
+        font-style: italic;
+        margin: 0 0 4px;
+      }
+      h2 {
+        font-size: 17px;
+        font-weight: 800;
+        margin: 28px 0 8px;
+      }
+      p {
+        max-width: 70ch;
+        color: rgba(245, 243, 255, 0.82);
+      }
+      ul {
+        list-style: none;
+        padding: 0;
+        margin: 0;
+        display: grid;
+        gap: 6px;
+      }
+      li {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto auto;
+        gap: 12px;
+        align-items: center;
+        padding: 8px 12px;
+        border-radius: 18px;
+        background: rgba(18, 25, 51, 0.86);
+        box-shadow: inset 0 0 0 1px rgba(245, 243, 255, 0.14);
+      }
+      a {
+        color: #ffd34d;
+        font-weight: 800;
+        text-decoration: none;
+        padding: 6px 10px;
+        border-radius: 999px;
+        min-height: 44px;
+        touch-action: manipulation;
+        display: inline-flex;
+        align-items: center;
+      }
+      a:hover,
+      a:focus-visible {
+        background: rgba(255, 211, 77, 0.14);
+        outline: none;
+      }
+      a:focus-visible {
+        box-shadow: 0 0 0 2px #ffd34d;
+      }
+      .why {
+        color: rgba(245, 243, 255, 0.7);
+        font-size: 13px;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>The teaching map, moment by moment</h1>
+      <p>
+        Each moment is a frame of a real run, frozen: the game's own UI laid back over it with the game's own style sheets
+        (Today), and the same moment as the teaching map draws it (Map). Notes: <code>notes/r11-teach0.md</code>, sections 7
+        and 8. Each link opens at the size it was shot at: 907&nbsp;×&nbsp;510 on keys, 800&nbsp;×&nbsp;450 on touch.
+      </p>
+      <div id="lists"></div>
+    </main>
+    <script type="module">
+      const host = document.getElementById('lists');
+      let any = false;
+      for (const form of ['keys', 'touch']) {
+        const res = await fetch(`./lists/${form}-map.json`);
+        if (!res.ok) continue;
+        any = true;
+        const list = await res.json();
+        const h2 = document.createElement('h2');
+        h2.textContent = form === 'keys' ? 'Keys, 907 × 510' : 'Touch, 800 × 450';
+        host.append(h2);
+        const ul = document.createElement('ul');
+        for (const m of list) {
+          const li = document.createElement('li');
+          const what = document.createElement('div');
+          what.innerHTML = `<b>Run ${m.run}, ${m.t.toFixed(1)} s</b> <span class="why"></span>`;
+          what.querySelector('.why').textContent = m.why;
+          const today = document.createElement('a');
+          today.href = `./stage.html?${m.q.replace(/&v=map.*$/, '').replace(/v=map&?/, '')}`;
+          today.textContent = 'Today';
+          const map = document.createElement('a');
+          map.href = `./stage.html?${m.q}`;
+          map.textContent = 'Map';
+          li.append(what, today, map);
+          ul.append(li);
+        }
+        host.append(ul);
+      }
+      // (No lists yet: say how to make them.)
+      if (!any) host.textContent = 'No moments yet: run scripts/playtest/r11-teach-stills.mjs on a stills capture.';
+    </script>
+  </body>
+</html>
