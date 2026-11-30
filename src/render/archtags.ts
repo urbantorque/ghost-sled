@@ -28,6 +28,20 @@ export const TAG_FROM_M = 60;
 const FULL_M = 50;
 const OUT_M = 9;
 const GONE_M = 3;
+/** A tag under one of the HUD's boxes is drawn at this share of its alpha. */
+const HUSHED = 0.15;
+
+/** Whether a tag whose pointer's tip is at (x, y) meets any of the HUD's boxes (the occluders, CSS px). */
+function under(x: number, y: number, w: number, run: Run | null, occ?: ReadonlyArray<{ x0: number; y0: number; x1: number; y1: number }>): boolean {
+  if (!occ || !run) return false;
+  const x0 = x - w / 2;
+  const x1 = x + w / 2;
+  const y1 = y;
+  const y0 = y - 5 - run.h - 6;
+  for (const o of occ) if (o.x0 < x1 && o.x1 > x0 && o.y0 < y1 && o.y1 > y0) return true;
+  return false;
+}
+
 /** The gap kept between two tags (px), and between a tag's pointer and the medallion under it. */
 const GAP_PX = 6;
 const LIFT_PX = 8;
@@ -72,7 +86,7 @@ export class ArchTags {
   private readonly cols: RGB[] = [];
 
   /** This frame's tags into the labels' batch (after GhostVisuals.update began it, before it draws). */
-  draw(b: LabelBatch, cam: PerspectiveCamera, w: number, h: number, gates: readonly CharmGate[] | null, riderZ: number, course: Course): void {
+  draw(b: LabelBatch, cam: PerspectiveCamera, w: number, h: number, gates: readonly CharmGate[] | null, riderZ: number, course: Course, occluders?: ReadonlyArray<{ x0: number; y0: number; x1: number; y1: number }>): void {
     if (!gates || !b.ready) return;
     const tanV = Math.tan((cam.fov * Math.PI) / 360);
     for (const g of gates) {
@@ -114,7 +128,9 @@ export class ArchTags {
       );
       // One row: the highest anchor, so a parted tag never sits on a neighbour's medallion.
       const y = Math.min(...this.ys);
-      order.forEach((i, k) => this.tag(b, placed[k], y, this.runs[i], this.cols[i], a));
+      // (A tag the HUD stands over, a callout line or a card, steps back to a trace, as a rider's tag gives way: the words
+      // over it read first.)
+      order.forEach((i, k) => this.tag(b, placed[k], y, this.runs[i], this.cols[i], under(placed[k], y, this.ws[i], this.runs[i], occluders) ? a * HUSHED : a));
     }
   }
 
