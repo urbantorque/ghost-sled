@@ -381,3 +381,39 @@ starts, 17 to 20 ms.** With Ride 2 s after the title the two overlap, so the run
   Medium and High and under 50 on Low: under the 100 ms bar on every tier. Split `startRun` so the click only marks
   the run and the next frame builds it (no frame then holds both).
 - **The Long Night pays it at every leg** (167 to 250 ms, 1c), and Run Again likewise: the same parts, the same fix.
+
+### 3g. What the GPU is doing in those seconds (`ff/gpu-warm-high-*`, `ff/gpu-pass-*`: the GPU process traced; every `renderer.render` in its own timer query)
+
+- **The GPU process's main thread is blocked, waiting on the GPU.** Through the title (both looks) and the run's first
+  4 to 5 s, `CrGpuMain` is in tasks 870 to 1,010 ms of every second but runs on its core only 160 to 340 ms of it: the
+  rest is `DXGISwapChainImageBacking::Present` waiting for the GPU to finish the frame before (1,139 ms of 3 s on the
+  title). Once the run has settled (from about 5 s in) it is busy 420 to 640 ms a second and on its core for nearly all
+  of it: the GPU keeps up. **The GPU is the bound, from the title through the run's first seconds, and only then.**
+- **The scene pass is the pass that is heavier.** High on Frostfang, per frame: the scene into its 1280x720 target
+  13.8 to 16.3 ms on the title's first 2 s and 13.5 to 13.8 in the run's first 5 s, then 10.1 to 12.1 for good; every
+  other pass (AO, the shafts, the reconstruction, the lens, the canvas) is flat. Medium's scene pass (4x MSAA) is 13 to
+  15.5 ms and its frame 15 to 18 ms, as High's (2x MSAA under the reconstruction, then 4 ms of post): **on this laptop
+  at DPR 1, Medium costs the GPU about what High does**, and both sit at a 60 Hz frame.
+- **The shop's sled portraits stall it on the title.** 1.2 s after the title appears the app draws every sled's
+  portrait in turn (`prewarmSledPortraits`, 30-odd jobs, each a 1280x854 render and a PNG encode); each encode reads
+  its 2D canvas back on the GPU process's main thread (`RasterDecoderImpl::DoReadbackARGBImagePixelsINTERNAL`: 212 ms
+  in the title's first 3 s at a 2 s look, 447 ms at a 20 s look), which holds up the WebGL commands queued behind it.
+  These are the title's worst GPU seconds (21 to 24 ms a frame, T1 to T3). They stop at Ride (each job checks for the
+  title), so a 2 s look carries them up to the run and a 20 s look finishes them first.
+- **So the gap, in one line:** High's frame has about 1 ms of GPU room on this laptop; the title's first seconds add
+  the portraits' readbacks and a scene pass 3 to 5 ms heavier, and the run's first 5 s add the start's own first draws
+  (189 buffer uploads in the first run frame, the start's landmark and the field's ghosts new to the GPU) on a scene
+  pass 2 to 3 ms heavier; with Ride at 2 s they overlap, and the run's first 10 s miss 42 to 45 vsyncs, then none.
+  **The figure that proves it:** the same Frostfang High run, 55.4 to 55.5 fps in its first 10 s and 60.0 after
+  (A), with the GPU's frame at 18.6 to 18.8 ms in its first 5 s against 15.9 after, and the GPU process waiting in
+  `Present` for 70 to 80% of each of those seconds.
+- **Why the scene pass is 2 to 5 ms heavier for its first seconds** is not settled here: first draws of a new
+  context's programs and buffers in the driver are the likely part (it repeats per page and at the run's start, and the
+  page's own work does not explain it), the start area's own scenery a smaller one (B's run, 20 s after the title,
+  still has 2 s of it at the same metres).
+- **What closes it (P1), in order of certainty:** (1) the sled portraits off the title, made when the garage first
+  opens or on the first results (the GPU process's readbacks leave the title's first seconds); (2) the scaler judged on
+  the GPU's own time (a timer query each frame where the browser has it), so High steps to 0.85 while the GPU is over
+  and comes back when it is not (A against E: the scaler's 2.4 s at 0.85 saved 23 of 68 missed vsyncs even as it is);
+  (3) a GPU warm behind the veil and in Ride's moment: draw the run's first view once off-screen before the veil lifts
+  and before the click lands (the first draws' driver work then falls where no frame is shown).
