@@ -523,3 +523,40 @@ starts, 17 to 20 ms.** With Ride 2 s after the title the two overlap, so the run
   165 Hz"** (a test can hold it: 6c).
 - **A switch:** add **"no second veil: the title after a switch keeps its tier until the player rides"** (the Old Run,
   1b).
+
+## 8. Section 1 "Performance", line by line
+
+- **"Met: the first frame 0.5 s at 1x"**: see section 5 (this lane's load figures).
+- **"a switch's longest title frame 0.4 s"**: right for Gablefall (150 ms here, 0.47 s of veil). **Missed:** a switch
+  to the Old Run on this laptop then steps the tier to Low on the title 7.9 s after the pick and stands under Low's
+  veil 7 s or more while 80 programs compile (1b). The bar measures the click's frame, not the minute after it.
+- **"Medium and the phone at 60 on all eight"**: right once a run is going, in every mode (1a to 1c). **Missed:**
+  Medium's GPU sits at 15 to 17 ms a frame on this desk (about High's: 3g), so it has as little room as High, and its
+  heaviest moments (Pinecrest's first legend, the avalanche, Glass Ice, the Old Run's start) judder on the GPU when
+  anything else is drawing.
+- **"Low at 6x on all eight in a quiet pass"**: right, and the variance is the machine's, not the game's (6a, 6b).
+- **"memory levelling by run 12"**: see section 7a.
+- **Short, "Ride working within 2 s of the load at 4x: 2.5 s"**: see section 5.
+- **Short, "the run's first frame 100 to 167 ms, on every tier"**: right, and wider: 100 ms (Low) to 250 ms (High) on a
+  fresh save, 117 to 250 in every mode, at every leg of a Long Night (1c, 4b). Its parts are named (4b): the run's
+  ground primed at once, the start's landmark made on the frame it shows, the field's ghost bodies, the HUD's DOM.
+- **Short, "High on a first run ridden at once 57 to 58 fps; the cause is not found: not the idle queue; the
+  resolution scaler steps down about 4 s into every High run and back about 3 s later"**: found (3f, 3g). The gap is
+  all in the run's first 10 s (55.5 fps, then 60.0): the GPU's frame is 2 to 5 ms heavier for the first seconds after
+  the world draws and after a run starts, on a frame with 1 ms of room, and the shop's portraits read back on the GPU
+  process on the title. The scaler's step is "3.5 to 4 s after the title's warm ends", always taken back on a 60 Hz
+  display, then locked for the tier (3b); it helps while it lasts (3f, E).
+- **Short, "Ultra 56 to 60"**: see section 6d.
+- **Short, "Low's figures vary by pass"**: the machine's (6a).
+- **Short, "the snow spray asks for at most two puffs a frame, so 144 Hz throws a fuller spray"**: right where the cap
+  bites (5 to 12%, 60% with the Honey Plume), and **missed:** each spray's grains are smaller and slower at higher
+  rates at every speed (6c).
+- **Short, "a cold first visit rides at about 9 s, a fresh browser stood under the veil at 15 s"**: see section 5.
+- **"Never measured"**: now measured, every one (section 1): the Daily, the Cup, the weekly Trial, a Long Night leg
+  after the first, a duel and the final of The Twelve and a legend, each of the 21 set pieces, a mirrored course, every
+  chaos mood and event, photo mode, the reel, the results with the finish's fireworks, the garage; the phone in 1d and
+  the forced tiers in 1e.
+- **What the review missed:** the bot pools (a core for 2.7 s quiet, 56 s under load, from the title on; the Daily's
+  Ride waits for them: 3a); the sled portraits' readbacks on the title (3g); the scaler's lock after one try (3b); the
+  Old Run's switch ending under Low's veil (1b); 23.5 MB a second of garbage in a run (7b); and that Medium costs this
+  laptop's GPU about what High does at DPR 1 (3g).
