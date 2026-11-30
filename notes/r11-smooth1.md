@@ -111,6 +111,26 @@ portrait asked for before its turn is drawn on demand, as before (`menus.ts sled
   alike (`gap2/m-high-A1` against `b-high-A1`): with a fixed share of the frame by the pixels, the scaler stayed at 0.72
   there for half a minute for nothing.
 
+**Before and after** (`final1/`: Frostfang, Ride 2 s after the title, 45 s on the safe line; two passes each, interleaved,
+the base and this branch at c5c398b; the first 10 s of the run and the rest apart):
+
+| tier | base: first 10 s / after | this branch: first 10 s / after | frames over 100 ms in the run |
+|---|---|---|---|
+| High | 40.8, 41.2 fps (188, 183 frames over 21 ms) / 57.5, 57.5 | 55.7, 55.8 (28, 29) / 59.1, 59.2 | base 0, 0; branch 1, 2 |
+| Medium (picked) | 57.6, 56.0 (23, 36) / 60.0, 59.4 | 59.6, 60.0 (3, 0) / 59.7, 59.7 | 0 on both |
+| Ultra, the Old Run (`ff2/`, 8 s) | 33.2 fps, its GPU 31 ms a frame | 59.6, its GPU 15.9 | |
+
+- **High's first 10 s: short of 58** (55.7), against 41 on the base in this hour (perf0 read 55.5 in a quieter one).
+  The misses that are left fall in the first 5 s, before and between the scaler's first steps, and at its steps: each
+  step resized the canvas, and on a GPU-bound High frame that took one frame of 83 to 117 ms (three of the four steps in
+  `m-high-A1`; on Medium 16 to 33). That is the frame over 100 ms in the run. Fixed since (9b200a3: the scaler sizes the
+  scene's pixels inside the post stack and the canvas keeps its size) and the descent made quicker (e9db293: two scales
+  at once past 1.3 times the budget); measured in `resize2/`.
+- **After the first 10 s: 59.1 against 59.5.** In c5c398b a ratio measured in the heavy stretch held High at 0.6 from 4
+  s to 35 s, where the base at 1 cost 16 ms of GPU and missed nothing: kept 8 s now, not 30 (15805c2).
+- **The look.** This branch spends more of a run under the full scale than the base did (the base stepped once and
+  locked). The blind pairs of the scales against the full frame are in section "Blind pairs".
+
 ## 6. No second veil after a switch (P2)
 
 - **On the title.** No tier step is judged on a switch's first 10 s (`TierController.hold`), the scaler takes GPU-bound
@@ -125,6 +145,11 @@ portrait asked for before its turn is drawn on demand, as before (`menus.ts sled
   beat starts), a night's first leg (Ride into a Long Night, Run Again into a new night). The picture holds meanwhile
   (`frameRun` draws nothing while the world's course is not the run's, and `world.prepareAhead` makes that run's start).
   A start that waited goes ahead only from where it was asked: Home meanwhile starts nothing.
+
+**Before and after, the switch to the Old Run** (`final1/*-sw-oldrun*`: a mid-100 save on Pinecrest's title at the picked
+tier, Medium, the Old Run picked 3 s in, 20 s watched): the base held Medium once and once stepped to Low 6.9 s after the
+pick and drew nothing for 6.2 s of the 20 (the second veil); this branch held Medium both times, drew nothing for 0.3 s
+(the travel), and its scaler took the Old Run's heavy title (0.72 to 1 as it moved).
 
 ## 7. A tier's programs freed when it is left (P3)
 
