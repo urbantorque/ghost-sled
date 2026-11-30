@@ -1,6 +1,7 @@
 # Round 11, teach0 (T0): what a new player learns, and the teaching map
 
-Status: in progress. Written as the lane goes; the latest section is the most recent work.
+Status: done for milestone 0. Captures, mechanic table, sheet and today's scores, the teaching map, prototypes judged
+blind in three rounds, and the recommendations (sections 9 and 10). What is still short is section 11.
 
 Milestone 0 changes nothing a player sees. This lane adds capture scripts under `scripts/playtest/` (`r11-teach-*`),
 prototype pages under `prototypes/r11/` (the game never imports from there) and these notes. Nothing under `src/` or
@@ -173,6 +174,13 @@ read from the source at 9936d40; "seen" is in the captures (touch cap1, keys cap
 | Drafting (a ghost's wake) | from the start, 1.5 to 14 m behind a ghost (code, `rivals.ts`) | run 4 or later, after the drift, spin and flip have had a run each: "Ride behind ghosts" (code; learned by doing here) | "In a ghost's wake +40" (seen every run); the slingshot never named | callout only |
 | The race pill's gap | run 1 | never | never | "Juno Vale 10 m ahead", "10 m behind you" |
 | Set pieces | run 1, about 20 s (The First Drop) | their own card: the name and the ask ("Fly all three rings") | the ask, then the count ("Ring 1 of 3") and the result | the large card and its chip |
+
+### Two browsers at once (reported by perf0, 23:32 on 30 November; and 00:02 to 00:03, 1 December)
+
+perf0 reported this lane's browser open beside its own at 23:32, when this lane's touch capture took the slot (its log
+says 23:32:21). That take was the first version: it made the slot's folder and wrote its owner file without reading it
+back, the same race as the one below, which this lane saw itself. The main lane's rules since: never open a browser
+without the slot held under the name that opens it; wait 15 s after a give before the next take; one batch a hold.
 
 ### A second incident: two browsers for about a minute (00:02 to 00:03, 1 December)
 
@@ -461,6 +469,39 @@ is a term never taught; the arc and streak lines cross the view in a still; a pa
 - The first combo paid's card: "Combo +4,296" / "Moves fill your lantern".
 - Touch's boost tip: "Tap here to boost", its caret at the button.
 
+**The sheet** (fresh critics; marked by this lane and by a fresh marker, a stricter one than round 1's):
+
+| Storyboard | Q1 | Q2 | Q3 | Q4 | Q5 | Q6 | Q7 | Q8 | Q9 | This lane | The marker |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Keys, the map | 1 | 1 | 1 | 1 | 1 | 1 (0.5) | 0.5 | 1 | 1 (0.5) | 8.5 of 9: 9.4 | 7 of 9: 7.8 |
+| Touch, the map | 1 | 1 | 1 | 1 | 1 | 1 | 1 | 0.5 | 1 (0.5) | 8.5 of 9: 9.4 | 8 of 9: 8.9 |
+
+(The marker's mark in brackets where it differs, by half a point each time, so by the sheet's rule neither "lower stands".)
+
+- **The lantern is now answered sure on every reading:** what it is for (both uses), what fills it (gold lights and
+  moves), the key or the tap, the crash, ready at a glance. Both critics named the first ward's card as what taught
+  them most, and the touch critic "Lantern lit / Gold lights fill it, then Tap here to boost, then Combo +4,242 / Moves
+  fill your lantern, one right after another".
+- **What the marker held back:** "why you'd pick a charm" marked a guess by both (Q9), the combo's clock a guess (Q6),
+  the combo's lantern link "probably" on keys (Q7), and how a combo is lost (Q8, touch: never seen lost).
+
+### What stands in the way of 9 of 10 on every reading
+
+Six readings of the map's storyboards (three rounds, two forms) scored 7.8 to 9.4 (this lane's marks 8.3 to 9.4; the
+markers' 7.8 to 9.4), against today's 6.1 on the same moments. The bar (9 on both) was met by this lane's marks in round
+3 and by the stricter marker on neither form. What stands in the way:
+
+1. **The measure moves by about a point on the same frames.** One critic and one marker a storyboard: the same answers'
+   hedges ("pretty sure", "a guess") and a marker's reading of a question's core (is "why you'd pick one" part of Q9?)
+   move a score by 0.5 to 1.5. Milestone 1 should read each form with two critics and two markers and report the mean,
+   on the built game in motion.
+2. **A still cannot show motion.** The motes and the boost's speed are motion; in stills a boost's streak was read as
+   "a dotted line" and the critics were unsure they had seen a boost. In the game they are a second of light and speed.
+3. **Some moments may never come in three runs:** no storyboard lost a combo (Q8 stayed a guess from "Don't fall"), and
+   one keys ride met no ward in three runs once the boost was taught early (section 9 item 9).
+4. **The charms' words** (Q9's "why"): the gists are still the deck's ("wakes fill it", "lantern back"), the next words
+   pass (section 9 item 10).
+
 ## 9. Past the brief's defaults (item 6)
 
 The owner handed the calls to the main lane (DECISIONS 433). Where the evidence says a default stands in the way of a
@@ -500,21 +541,39 @@ player understanding, this lane says so and recommends.
    wait for run 11 (it shows only in Details' sum, below the fold in every capture here).
 8. **Drafting earlier.** "In a ghost's wake +40" shows from run 1 every run; its lesson is last of four late lessons
    (run 7 at the earliest, or never). **Recommend: its tip at the first wake from run 2.**
+9. **The boost taught early makes the ward rarer.** A player who boosts at the first lit cell spends what would have
+   warded: the pilot boosting from run 1 met no ward in three keys runs (`stills3`) and its first only on run 2 on touch
+   (`stills5`), where one never boosting warded 1 to 4 times on run 1 (section 3). So the ward cannot wait to be met:
+   **recommend its first-time card whenever it comes (as the map has it) and the save named in "How to ride" from the
+   first lit cell**, and, if milestone 1's sheet still finds question 4 short, a second line on the first lit cell's card
+   after the boost tip ("Keep one: it saves you").
+10. **The charms' gists are the next words pass.** Both blind critics' first change was the arches' words: "wakes fill
+    it", "lantern back", "a deep crouch" and "a free hit" use things a new player has not met (a wake, "it", a hit as a
+    thing). The map moves them onto the arches and off the callout line; their wording is the deck's
+    (`charm.<key>.gist`), and the main lane should give them a reader round of their own.
 
 ## 10. What the main lane must decide (with this lane's recommendation)
 
-1. **The teaching map (section 7) for milestone 1.** Recommend it as written: the lantern on the HUD from run 1's first
-   light; the boost tip at the first quiet lit moment, under the lantern; the first ward and the first combo paid as
-   first-time cards; the ward's line made a payoff that never loses the slot; the offers line replaced by the arches'
-   tags and one tip; drafting's tip at the first wake from run 2; the results' points line; "How to ride".
-2. **Run 1's arches** (section 9 item 3). Recommend: they light and give no charm; failing that, only Owl's Breath.
-3. **The combo's reward** (the brief's section 8, item 5). Recommend the default made visible, no new reward in the
+1. **The teaching map (section 7) for milestone 1.** Recommend it as written, with round 3's words: the lantern on the
+   HUD from run 1 once its lessons are done (or its first cell lights); "Lantern lit / Gold lights fill it"; the boost
+   tip at the first quiet lit moment, under the lantern or by its button; the first ward ("Your lantern saved you / It
+   took the crash") and the first combo paid ("Combo +4,296 / Moves fill your lantern") as first-time cards; the
+   ward's line made a payoff that never loses the slot; the offers line replaced by the arches' tags and one tip;
+   drafting's tip at the first wake from run 2; the results' points line; "How to ride". Evidence: blind pairs 14 and
+   16 of 16; the sheet 6.1 (today) against 7.8 to 9.4 (the map) on the same moments.
+2. **The measure for milestone 1's T5.** Recommend two critics and two markers a form, on captures of the built game
+   (runs 1 to 5, as this lane's captures ride them), the mean reported: one reading moves by about a point.
+3. **Run 1's arches** (section 9 item 3). Recommend: they light and give no charm; failing that, only Owl's Breath.
+4. **The combo's reward** (the brief's section 8, item 5). Recommend the default made visible, no new reward in the
    run (section 9 item 6).
-4. **The twelve terms.** Recommend counting "combo", and letting "XP" wait for run 11 if a term must make room.
-5. **The frozen picture** on The Old Run's first ride after a Daily (section 4, finding 10): for perf0 or the main lane
+5. **The twelve terms.** Recommend counting "combo", and letting "XP" wait for run 11 if a term must make room.
+6. **The frozen picture** on The Old Run's first ride after a Daily (section 4, finding 10): for perf0 or the main lane
    to reproduce and fix; it is 15.8 s of a run with no picture.
-6. **The browser slot's take** (section 4's second incident): recommend `browser-slot.sh take` reads its owner file back
-   before it reports the slot taken.
+7. **The browser slot's take** (section 4's incidents): recommend `browser-slot.sh take` reads its owner file back
+   before it reports the slot taken, and a wait of 15 s after a give before the same lane takes again (the main lane's
+   rule since 03:10).
+8. **The charms' gists** (section 9 item 10) and **"Light stolen"** (every critic's first confusion in a run's first
+   second, said before anything is taught): a words pass for the deck lane or the main lane.
 
 ## 11. Still short
 
@@ -526,3 +585,11 @@ player understanding, this lane says so and recommends.
   and 800 x 450 (touch, a phone held sideways).
 - **The pad** was not captured; its glyphs follow the keys' (X for the boost).
 - **Runs 3 to 6's late lessons** (the landing, drift, spin, flip, draft) were never seen: the pilot did them unasked.
+- **The keys storyboard joins two rides:** run 1 from `stills2`, runs 2 and 3 from `stills3` (whose run 1 met no
+  ward); its run 1 results ask for one more ghost for Frostfang, its run 2 is on another mountain (a critic noticed).
+- **The stills folder** holds every capture's stills, those no list uses too (the first captures'); the lists in
+  `prototypes/r11/lists/` name the ones the storyboards and pairs use.
+- **The capture's words file** reads the HUD's units only: the canvas's words (ghosts' tags, the graveyards' signs, the
+  edge chips) and the mood reveal's banner are in the frames, not in `words.md` (every critic noticed).
+- **The pages' console:** the stage pages and the index logged nothing; the one 404 each shot run logged was Chrome's
+  favicon request for the JSON list the script opens first (the harness, not a page).
