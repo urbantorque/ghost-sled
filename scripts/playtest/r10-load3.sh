@@ -6,6 +6,7 @@
 #     bars:<name>=<cfg>           r10-load.js with window.__ldCfg = <cfg>      -> bars/<name>.json
 #     click:<name>=<cfg>          r10-click.js with window.__ckCfg = <cfg>     -> click/<name>.json
 #     switch:<name>=<cfg>         r10-load3-switch.js (a switch's veil, timed) -> switch/<name>.json
+#     pieces:<name>=<cfg>         r10-load3-pieces.js (the run's pieces in before the title is drawn?) -> pieces/<name>.json
 #     boot:<name>=<cfg>           r10-load3-boot.js (a first visit before its first frame) -> boot/<name>.json
 #     smooth:<name>=<cfg>         r10-smooth.js with window.__smCfg = <cfg>    -> smooth/<name>.json
 #     smoke:<name>=<base url>     r10-load-smoke.js on that build (a first visit, then a mid-50 save on each mountain)
@@ -59,6 +60,7 @@ for job in "$@"; do
     bars:*) j="${job#bars:}"; run r10-load.js __ldCfg "${j#*=}" "$OUT/bars/${j%%=*}.json" ;;
     click:*) j="${job#click:}"; run r10-click.js __ckCfg "${j#*=}" "$OUT/click/${j%%=*}.json" ;;
     switch:*) j="${job#switch:}"; run r10-load3-switch.js __swCfg "${j#*=}" "$OUT/switch/${j%%=*}.json" ;;
+    pieces:*) j="${job#pieces:}"; run r10-load3-pieces.js __pcCfg "${j#*=}" "$OUT/pieces/${j%%=*}.json" ;;
     boot:*) j="${job#boot:}"; run r10-load3-boot.js __btCfg "${j#*=}" "$OUT/boot/${j%%=*}.json" ;;
     smooth:*) j="${job#smooth:}"; run r10-smooth.js __smCfg "${j#*=}" "$OUT/smooth/${j%%=*}.json" ;;
     smoke:*)
