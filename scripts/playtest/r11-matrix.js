@@ -407,6 +407,7 @@ async (page) => {
   await sleep(c.look);
   if (c.waitFor) await p.waitForFunction(new Function('return (' + c.waitFor + ')'), null, { timeout: 90000, polling: 250 }).catch((e) => errors.push('waitFor: ' + String(e).slice(0, 120)));
   if (c.pre) {
+    marks.preAt = await p.evaluate(() => window.__L.dts.length);
     const r = await p.evaluate((code) => { const g = window.__gs; const d = g.save.data; try { return String(new Function('g', 'd', code)(g, d)); } catch (e) { return 'pre error: ' + e; } }, c.pre);
     marks.pre = r;
     await sleep(600);
@@ -550,7 +551,8 @@ async (page) => {
     const total = flat.reduce((s, x) => s + x.self, 0);
     marks.alloc = { seconds: c.seconds, sampling: c.sampling || 8192, totalBytes: total, top: flat.slice(0, 60), heapStart: m0 };
   } else if (c.kind === 'title') {
-    const a = await mark('measure');
+    // (A switch: `pre` picks another mountain; the window then starts where `pre` ran, the veil and the rebuild in it.)
+    const a = marks.preAt != null ? marks.preAt : await mark('measure');
     await sleep(c.seconds * 1000);
     await win('title', a);
   } else if (c.kind === 'garage') {

@@ -13,7 +13,7 @@ import { SourceMapConsumer } from 'source-map-js';
 const args = process.argv.slice(2);
 const file = args[0];
 const dist = args[1] && !args[1].startsWith('--') ? args[1] : 'dist/r11-perf0';
-const opt = Object.fromEntries(args.filter((a) => a.startsWith('--')).map((a) => a.slice(2).split('=')));
+const opt = Object.fromEntries(args.filter((a) => a.startsWith('--')).map((a) => { const [k, v] = a.slice(2).split('='); return [k, v ?? true]; }));
 const OVER = Number(opt.over || 50);
 const read = (f) => {
   const s = readFileSync(f, 'utf8');
@@ -195,7 +195,7 @@ for (const f of L.long) {
   parts.script = Math.max(0, (r.busy ?? r.cpuCb ?? f.dt) - named - waited);
   // (A frame whose main thread had time to spare: the GPU, when its own time ran past a vsync, or the compositor.)
   const gpuLong = Math.max(r.gpu ?? 0, r.gpuPrev ?? 0);
-  parts[gpuLong > 16.7 ? 'the GPU' : 'main thread idle (vsync, compositor)'] = r.idle ?? (r.cpuCb != null ? Math.max(0, f.dt - r.cpuCb) : 0);
+  parts[gpuLong > Math.max(16.7, 0.5 * f.dt) ? 'the GPU' : 'main thread idle (GPU process, compositor or the machine)'] = r.idle ?? (r.cpuCb != null ? Math.max(0, f.dt - r.cpuCb) : 0);
   const ranked = Object.entries(parts).sort((x, y) => y[1] - x[1]);
   r.cause = ranked[0][0];
   r.parts = ranked.filter(([, v]) => v >= 3).map(([k, v]) => `${k} ${Math.round(v)}`).join(', ');
@@ -241,4 +241,5 @@ if (T && opt.secs) {
 }
 const text = out.join('\n');
 if (opt.md) writeFileSync(opt.md, text);
-console.log(text);
+if (opt.json) console.log(JSON.stringify({ file: basename(file), meta: R.meta, sums: R.sums, rows: rows.map((r) => ({ i: r.i, dt: r.dt, win: r.win, ph: r.ph, z: r.z, cause: r.cause, parts: r.parts, gpu: r.gpu, loaf: r.loaf, top: r.top })) }));
+else console.log(text);
