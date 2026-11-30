@@ -1788,7 +1788,9 @@ export class World {
    * to 47 ms of it, the start's landmark 51 to 71).
    */
   private prepareStart(): void {
-    if (this.warms > 0 || this.terrain.building) return;
+    // (Round 11: behind the veil too, once the view's own ground is in: a Ride clicked while a cold first visit compiles
+    // rides the moment the compile is done, and found nothing of its start made.)
+    if (this.terrain.building) return;
     if (this.terrain.prepareStart(performance.now() + START_MS)) this.setPieces.prepareStart();
   }
 
