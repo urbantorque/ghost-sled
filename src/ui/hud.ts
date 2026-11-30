@@ -259,7 +259,7 @@ export class Hud {
   private boostTaught = true;
   /** Round 11 (teach1): what the save has been taught (ui teach), the boosts seen this run, the cells full as last
    *  drawn (a bit each), the charge as last drawn, and the crack's timer. */
-  private taught: HudTeach = { lantern: true, boost: true };
+  private taught: HudTeach = { lantern: false, boost: false };
   private lanDashes = -1;
   private fullMask = 0;
   private lanCharge = 0;
@@ -681,6 +681,8 @@ export class Hud {
    */
   teach(t: HudTeach): void {
     this.taught = { ...t };
+    // (Sent before the HUD comes up for a run: show() reads it. Mid-run it only ever adds.)
+    if (!this.layer.open) return;
     if (t.boost) this.setBoostTaught();
     if (!this.layer.open || !lanternShown(this.run, this.litThisRun, t.lantern)) return;
     this.lanternIn();

@@ -125,3 +125,14 @@
   font-style: italic;
   font-weight: 900;
 }
+
+/* The pause card's four buttons (round 11: How to Ride beside Settings) in two even columns: on the 800 x 450 card three
+   rows put Home under its edge. Settings and How to Ride, then Photo and Home. */
+.gs9-pause-acts:has(> [data-fk='p-howto']:not([hidden])) {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.gs9-pause-acts:has(> [data-fk='p-howto']:not([hidden])) > .gs9-b {
+  min-width: 0;
+}

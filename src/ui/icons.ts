@@ -185,7 +185,7 @@ const GLYPHS: Record<IconName, string> = {
   brush: `<g ${STROKE}><path d="M14.2 4.6l5.2 5.2-6.6 6.6-5.2-5.2z"/><path d="M7.6 11.2c-2.2.6-3.4 2.4-3.4 4.6 0 1.6-.6 2.6-1.4 3.2 2.8.4 6.6-.4 7.8-3.2"/></g>`,
   // Round 11 (teach1): a charm gate's arch, as the world draws one: a round arch on its two posts over the snow (the
   // "Ride through one" tip and the "How to ride" sheet).
-  arch: `<g ${STROKE}><path d="M6.5 20.5V11.5a5.5 5.5 0 0 1 11 0v9"/><path d="M3.5 20.5h17"/><path d="M12 3v1.6"/></g>`,
+  arch: `<g ${STROKE}><path d="M5.5 21V11a6.5 6.5 0 0 1 13 0v10"/><path d="M9 21v-9.6a3 3 0 0 1 6 0V21"/></g>`,
 };
 
 /** Raw SVG markup for a glyph (24 x 24 viewBox). */
