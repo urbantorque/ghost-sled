@@ -96,7 +96,8 @@ export const PIECES = {
   'chip.soar.won': 'You flew it',
   // (The sixth reader round: "You missed the cliff" beside "Perfect landing" still read as made it or not: you landed,
   // short.)
-  'chip.soar.lost': 'You landed short',
+  // (The seventh: "You landed short" beside "Perfect landing" still read as "which one is true?". The leap is missed.)
+  'chip.soar.lost': 'Great Leap missed',
   'chip.stacks.step': 'Gap {n} of {of}',
   'chip.stacks.miss': 'Missed a gap',
   'chip.stacks.won': 'All {of} gaps',

@@ -63,7 +63,8 @@ export const TITLE = {
   // (Round 10, wave B: whose time it is, a best here; "Swift Kenji is 1.9 s faster" read as a rider in the race.)
   // (Round 10, wave B, the fifth reader round: "SnowdropYeti’s best: 2.1 s faster" read as a rider in the next race,
   // "who is that?". It is a time on this mountain to beat.)
-  'title.ride.rungWhy': 'Beat {name}’s time here: {gap} faster',
+  // (The seventh: "2.1 s faster" read either way, they faster or you to go faster. It says whose is faster.)
+  'title.ride.rungWhy': 'Beat {name}’s time here: {gap} faster than yours',
   'title.ride.rungAria': 'Ride {where}. Beat {name}’s time here, {gap} faster than yours',
   // (Where it rides, in one phrase: the hour and the mirror said after the name.)
   'title.where.plain': '{name}',
@@ -144,7 +145,8 @@ export const TITLE = {
 
   // ---- what each system says once, as it is reached (game/reached.ts; the room shows it under its door's "New")
   // (The sixth reader round: the room's own line said the same, and "Pick the Daily" read as starting a ride or not.)
-  'title.new.daily': 'New: the Daily. Pick it here, then press Ride.',
+  // (The seventh: "press Ride" beside a big button reading Race.)
+  'title.new.daily': 'New: the Daily. Pick it here to ride it next.',
   'title.new.contracts': 'New: today’s goals. Three goals each day. Each pays XP.',
   'title.new.twelve': 'New: The Twelve. Twelve named riders. Beat each one on their own mountain.',
   'title.new.ladder': 'New: the ladder. Every rider on a mountain, fastest first. See it in Medals.',
