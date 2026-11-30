@@ -314,3 +314,15 @@ device's GPU is several times weaker, so the same share is several milliseconds 
    far shadows' bake slices (up to 7.4 ms), a ghost's body form the first time each seat and hat is seen (5.6 to 8.2
    ms, the frame it shows), and the sound engine's idle sample steps that can run into the first run on a slow
    device. None changes a picture; each is a later round's job.
+
+### The blind pair for the three cuts together (`stills4`, `pairs/cuts4`, key `keys/cuts4.json`)
+
+- **The frames:** round-10 at 7c953c7 against this lane's release, Low, eight mountains, three places each (24 pairs),
+  seeded and settled (`stills-at.js`: the page's clock held until what loads in the background is in, Ride at the same
+  page time, the dice set at Ride), so most pairs match to under 1% of their pixels; the rest differ in the field's
+  pacing and the edge chip, not the scene. The console was clean on all sixteen loads.
+- **The critic** (a fresh opus at extra effort, ART.md 1 and 10 and the frames only, asked which is the better picture
+  or "same"): **"same" on 22 of 24; the other two it picked this lane's frame** (Pinecrest at 400 m, for a sun shaft and a
+  HUD clock that sat in another place, and Sakura at 3,900 m, where the base had not yet streamed the run's next
+  chunk of snow past the torii: both timing, not the cuts). **The old was picked in 0 of 24: the three cuts stand.**
+- The sea cut's own pair (section 5, `pairs/sea1`): "same" on 6 of 6.
