@@ -430,12 +430,13 @@ export class Title {
     else if (m.selected === 'trial' && m.trial) box.append(trialPanel(m.trial));
     const w = titleRide(m);
     // A link's Daily or Cup is still finding its rivals: Ride waits (aria-disabled, so it keeps its focus and its
-    // name) and says nothing about it: nothing loading is shown.
+    // name). (Round 11, the smooth1 lane, DECISIONS 435: and says so, in its reason's place. They are seconds of the bot's
+    // work after a load, a minute on a busy machine, and a Ride that did nothing read as broken.)
     const waiting = !!m.challenge?.waiting;
-    const why = h('span', 'gs9-ride-why', w.why);
-    if (w.who || m.challenge) why.setAttribute('translate', 'no');
+    const why = h('span', 'gs9-ride-why', waiting ? tt('title.ride.making') : w.why);
+    if ((w.who || m.challenge) && !waiting) why.setAttribute('translate', 'no');
     const t = h('span', 'gs9-ride-t', h('span', 'gs9-ride-v', w.verb), why);
-    const b = b9(this.ctx, 'primary', [t, rideKey(m.inputMode)], { icon: 'play', fk: 'ride', sound: waiting ? 'tap' : 'confirm', gameKey: true, aria: w.aria, cls: 'gs9-ride gs-ride', onClick: () => (waiting ? undefined : this.hd.onRide()) });
+    const b = b9(this.ctx, 'primary', [t, rideKey(m.inputMode)], { icon: 'play', fk: 'ride', sound: waiting ? 'tap' : 'confirm', gameKey: true, aria: waiting ? tt('title.ride.makingAria', { what: w.aria }) : w.aria, cls: 'gs9-ride gs-ride', onClick: () => (waiting ? undefined : this.hd.onRide()) });
     if (waiting) b.setAttribute('aria-disabled', 'true');
     if (m.inputMode !== 'touch') b.setAttribute('aria-keyshortcuts', 'Space');
     box.append(b);
