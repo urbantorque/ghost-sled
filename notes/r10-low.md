@@ -223,9 +223,14 @@ Two lines, in files the smooth2 lane held, so written here first and made once i
 ## 8. Hunks in shared files
 
 None. This lane touched no file on the lane rules' shared list (`app.ts`, `save.ts`, `spineview.ts`, `contract.ts`,
-`ui.ts`, `vite.config.ts`) and none the smooth2 lane holds (`materials.ts`, `terrain.ts`, `world.ts`, `quality.ts`,
-`post.ts`, `sky.ts`). What changed in `src/`: `src/render/lowcuts.ts` (new: the cuts' names and the `?debug&lowcut=`
-switch) and `src/render/gullhavenworld.ts` (an import, a constant, and three lines in `setDetail`). The rest is under
+`ui.ts`, `vite.config.ts`), and touched `sky.ts` and `massif.ts` only after the smooth2 lane merged and the
+coordinator opened them. Everything under `src/` against round-10 at 7c953c7 (`git diff 7c953c7 -- src`):
+- `src/render/lowcuts.ts` (new): the cuts' names (`sea`, `midground`, `sky`) and the `?debug&lowcut=-name` switch.
+- `src/render/gullhavenworld.ts`: an import, `SEA_LATE`, and the sea's order in `setDetail` (four lines with comment).
+- `src/render/midground.ts`: an import, `shoulderOrder()` with its comment, and one line each in the constructor and
+  `setTier`.
+- `src/render/sky.ts`: an import, `DOME_LATE`, and the dome's order at the top of `Sky.setDetail` (with comment).
+- `src/render/massif.ts`: an import, `MASSIF_LATE`, and the ranges' order at the top of `Massif.setDetail`. The rest is under
 `scripts/playtest/low/` and this file. `gablefallworld.ts` was changed for the valley trial (4d3a280) and put back
 exactly (65ade73).
 
@@ -301,7 +306,9 @@ device's GPU is several times weaker, so the same share is several milliseconds 
    the machine's load and the throttle as much as the game. Options: keep the bar and judge it only in the quiet
    sitting with nothing else running (and the orphan `r10-load` browser closed); or judge the tail by the frame's own
    work (the callback and the page's lifecycle from Long Animation Frames) rather than frame intervals; or add a 1x
-   bar on the frame's main-thread work (about 4.2 ms on Pinecrest today).
+   bar on the frame's main-thread work (about 4.2 ms on Pinecrest today). In the one quiet sitting this lane had
+   (section 12: the other lanes off the slot, the orphan browser gone) both builds met the bar on all eight with a p95
+   of 33.4 ms, so the bar is met when the machine is quiet; the main lane's quiet sitting should confirm it on mains.
 2. **The resolution scaler on Low** (section 6): at 6x it takes Low to 0.6 of its pixel ratio and keeps it there,
    because its GPU test reads the page's own work and the throttle's pauses as the GPU's. Whether Low should keep its
    pixel ratio of 1 (the brief: "Low's DPR stays 1"), or the test should count the page's lifecycle as main-thread
@@ -331,7 +338,7 @@ device's GPU is several times weaker, so the same share is several milliseconds 
 
 **How:** `r10-smooth.js`'s `low6x` ride (a very first run, the safe-line pilot without pops, 45 s, the first 5 s left
 out), Low forced, the CPU throttled 6x, a fresh browser per pass with both origins warmed first (`run.sh`, `warm.js`),
-round-10 at 7c953c7 ("before") and this lane at f0e3f8b's code ("after") interleaved mountain by mountain, one hold of
+round-10 at 7c953c7 ("before") and this lane's release at ed30e83 ("after"; nothing under `src/` changed after it) interleaved mountain by mountain, one hold of
 the slot from 11:08 to 11:29 on 30 November. The other lanes had been asked to stay off the slot, and the `r10-load`
 browser of section "The slot" was gone (the session restart at 07:50 closed it). The laptop was **on battery**
 (BatteryStatus 1), CPU load about 65% (the throttle's own busy thread is a core of it).
@@ -360,3 +367,24 @@ browser of section "The slot" was gone (the session restart at 07:50 closed it).
   46.0 and 46.1, 51.3 and 51.2; every other system within 0.03 ms; the scheduler's interval 4.9 and 5.0 ms a second.
   The same CPU work, as a draw-order change should be. The base's full per-system table on all eight at 6x is section
   1's sittings (`a-base`), and at 1x section 4.
+
+## Summary
+
+- **Where Low's time goes, on the merged build:** at 1x a Low frame is about 4.2 ms of main-thread work on Pinecrest
+  (the frame callback 2.5 to 3.2 ms, spread over twenty modules, three's draw the largest share at 1.1 to 1.2 ms), with
+  no frame over 17.6 ms. At 6x on this laptop the tail is the CPU throttle's own pauses and the machine's load; the
+  same build reads 60 fps and a 33 ms p95 when the machine is quiet and 15 to 20 fps with a 117 to 150 ms p95 when it
+  is not. On the GPU, Low's scene draw is 7.5 to 9.8 ms of this laptop's Arc at 720p, and a fifth to a third of it was
+  far things shaded and then covered.
+- **Three cuts, all draw order, none changing a picture or a program:** Gullhaven's sea (`sea`), the far flanks
+  (`midground`) and the sky's dome with the far ranges (`sky`) are drawn after the world's opaque draws on Low. Low's
+  scene draw is 9 to 32% less GPU on every mountain (A/B in one page), the CPU unchanged. Blind pairs: the sea alone
+  6 of 6 "same"; all three on all eight 22 of 24 "same" and the other two picked this lane's frame for timing
+  reasons; the old picked in 0 of 30. Tried and put back: Gablefall's far valley (no saving).
+- **The bar** (30 fps median, p95 50 ms, 45 the stretch) **met on all eight, before and after**, in the quiet sitting
+  (section 12), on battery. Not met in any sitting where the machine was loaded: that is for the main lane's quiet sitting.
+- **For the main lane:** how Low's bar is measured; the resolution scaler drops Low to 0.6 to 0.85 at 6x even when quiet;
+  Low's limit on a cheap device is probably its GPU; the remaining real tails are idle builds and first-sight ghost
+  bodies (section 11). An `r10-load` browser was left open for 13 hours under every perf figure until the restart.
+- **Not run:** the full 6x per-system table on all eight for the after build (the cuts do not touch the CPU, and the 1x
+  profile before and after on two mountains shows the same work); a person on a real cheap device.
