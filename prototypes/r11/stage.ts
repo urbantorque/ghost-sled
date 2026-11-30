@@ -17,7 +17,9 @@ const q = new URLSearchParams(location.search);
 const name = q.get('s') ?? '';
 
 async function main(): Promise<void> {
-  const res = await fetch(new URL(`./stills/${name}.json`, import.meta.url));
+  // (Plain paths from the page, never `new URL(..., import.meta.url)` with a template: Vite turns that into a glob of
+  // every still, so a still written while a capture rode on the same server reloaded the game's page with it.)
+  const res = await fetch(`./stills/${encodeURIComponent(name)}.json`);
   if (!res.ok) {
     document.body.textContent = `No still named ${name}`;
     return;
@@ -30,7 +32,7 @@ async function main(): Promise<void> {
   if (st.bodyStyle) document.body.setAttribute('style', st.bodyStyle);
   const bg = document.createElement('div');
   bg.className = 'r11-bg';
-  bg.style.backgroundImage = `url("${new URL(`./stills/${name}.jpg`, import.meta.url).href}")`;
+  bg.style.backgroundImage = `url("./stills/${encodeURIComponent(name)}.jpg")`;
   document.body.append(bg);
   const holder = document.createElement('div');
   holder.innerHTML = st.html;

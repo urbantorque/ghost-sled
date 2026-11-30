@@ -57,5 +57,10 @@ for FORM in "$@"; do
   echo "$(date +%H:%M:%S) $FORM $(head -c 200 "$OUT/$FORM.json")"
   playwright-cli -s="$S" close >/dev/null 2>&1
 done
-bash "$MAIN/scripts/playtest/browser-slot.sh" give "$LANE" >/dev/null
-echo "$(date +%H:%M:%S) gave the slot back"
+# (R11_KEEP=1: a wrapper that runs several of these in one take gives the slot back itself.)
+if [ -z "${R11_KEEP:-}" ]; then
+  bash "$MAIN/scripts/playtest/browser-slot.sh" give "$LANE" >/dev/null
+  echo "$(date +%H:%M:%S) gave the slot back"
+else
+  echo "$(date +%H:%M:%S) kept the slot (R11_KEEP)"
+fi

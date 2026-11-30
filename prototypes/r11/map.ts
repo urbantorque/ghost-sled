@@ -302,18 +302,35 @@ export function applyMap(ui: HTMLElement, st: Still, q: URLSearchParams): void {
   if (q.get('arches') === '1' && s?.gates?.length) {
     const g = s.gates.filter((x) => x.ahead > 0).sort((a, b) => a.ahead - b.ahead)[0];
     if (g) {
-      const layer = h('div', 'r11-tags');
-      g.lanes.forEach((pts, l) => {
-        const top = pts[2];
-        if (!top || !top.in) return;
-        const id = g.offers[l];
-        if (id === undefined || id < 0) return;
-        const tag = h('div', 'r11-tag', charmGist(id));
-        tag.style.left = `${top.x}px`;
-        tag.style.top = `${top.y}px`;
-        layer.append(tag);
-      });
-      document.body.append(layer);
+      // Sixty metres out the three arches stand a tag's width apart at most: the gists go in a row over the gate, in
+      // the arches' order, each with a hairline down to its own arch, so none covers another.
+      const tops = g.lanes.map((pts) => pts[2]).filter((t): t is { x: number; y: number; in: boolean } => !!t && t.in);
+      if (tops.length >= 2) {
+        const layer = h('div', 'r11-tags');
+        const row = h('div', 'r11-tagrow');
+        const cx = tops.reduce((a, t) => a + t.x, 0) / tops.length;
+        const top = Math.min(...tops.map((t) => t.y));
+        row.style.left = `${cx}px`;
+        row.style.top = `${Math.max(8, top - 46)}px`;
+        g.lanes.forEach((pts, l) => {
+          const id = g.offers[l];
+          if (id === undefined || id < 0 || !pts[2]?.in) return;
+          row.append(h('div', 'r11-tag', charmGist(id)));
+        });
+        layer.append(row);
+        document.body.append(layer);
+        // The hairlines, once the row has its size: from each tag's foot to its arch's top.
+        const svg = overlay();
+        const tags = Array.from(row.children) as HTMLElement[];
+        let k = 0;
+        g.lanes.forEach((pts, l) => {
+          const id = g.offers[l];
+          if (id === undefined || id < 0 || !pts[2]?.in) return;
+          const b = tags[k++]?.getBoundingClientRect();
+          if (!b) return;
+          svg.append(svgEl('line', { x1: b.left + b.width / 2, y1: b.bottom, x2: pts[2].x, y2: pts[2].y - 2, class: 'r11-leader' }));
+        });
+      }
     }
   }
 }

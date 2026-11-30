@@ -367,6 +367,12 @@ None of it touches the sim: every number the map shows is already in the sim's e
 - The first keys stills hid the UI by its visibility, and the place and the race pill (which set their own) stayed drawn
   in the canvas-only frame, under the cards the map adds. The capture hides it by opacity now; the keys stills were
   ridden again.
+- Two more reloads stopped touch stills 21 s and 4 s into run 1 (`stills3`, `stills4`). The cause: the stage loaded each
+  still by `new URL(`./stills/${name}.json`, import.meta.url)`, which Vite turns into a glob of every still, so the stage
+  module depended on every file in `prototypes/r11/stills/`, and writing a still (or editing a prototype module) while a
+  capture rode on the same server reloaded every page on it, the game's too. The stage now fetches plain paths. Rule
+  for a lane: never let a page's module graph reach files you write during a capture, and no module edits while one
+  rides on the same server. The touch stills were ridden again (`stills5`).
 
 ## 9. Past the brief's defaults (item 6)
 

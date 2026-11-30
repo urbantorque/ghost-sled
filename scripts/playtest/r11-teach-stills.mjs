@@ -87,6 +87,8 @@ for (const x of all) {
     wardSeen = true;
   }
   if (x.kind === 'combo') {
+    // (One flight at a time: the move's charge from the chip, not a light's from the rider too.)
+    if (lanState === 'fill') lanState = 'ready';
     q.set('combo', 'charge');
     const sent = s.combo ? Math.min(1, (s.combo.chain * 6) / 100) : 0.3;
     q.set('sent', sent.toFixed(2));
