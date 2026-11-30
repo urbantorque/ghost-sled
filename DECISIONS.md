@@ -5558,3 +5558,26 @@ targets. After that it runs straight through. From this round the log is written
     - *The suite* is green on the merged tree: 130 files, 2,331 tests.
     - *An incident:* a load lane browser stayed open from 18:34 to the 07:50 restart, under every speed figure taken in
       that time, smooth2's cold sittings included. The main lane's quiet sitting takes the round's figures again.
+
+427. **The load2 lane merged: the script before the title is 2.61 MB** (`notes/r10-load2.md`; raw output in
+    `shots/r10/load2/`).
+    - *Its two seams:* the run's UI and the results (`src/ui/runui.ts`: the HUD, callouts, lessons, notices, reveal,
+      touch rings and results, 104.2 KiB) and the sheets (pause, settings, the books, the garage layer, 38.8 KiB) are
+      chunks of their own, built once the title is up. `UI` keeps its whole API. A press on the title asks at once for
+      everything a Ride waits for, so the fetches run while the audio device opens (an immediate click at 4x waited
+      225 to 233 ms with it, 384 to 518 without, on a loaded machine). The stylesheet is the same file.
+    - *The bars* (a shared laptop): 2,553.4 KiB before the title against 2,692.9 at the same tree, still 112 KiB over
+      2.5 MB. Round-10 grew 58.4 KiB during the lane, most of it deck2's words. A click at 4x meets 1 s on both builds.
+      Ride working within 2 s at 4x is short on both (2.26 to 2.38 s; the base 1.96 to 2.38): this lane's part is 0 to
+      131 ms, the compile's part the veil (0.7 to 0.9 s on a warm cache), and the rest is the first frame. Every screen
+      opened in the release smoke and r9-truth, with no console line. Its suite was green (130 files, 2,328 tests).
+    - *Open:* the first frame at 4x read 1,028 to 1,058 ms against the base's 864 and 890 in one quiet sitting, perhaps
+      150 ms slower.
+    - *Decided at the merge:* the 2.5 MB bar stands, and the load3 lane (`notes/r10-briefs/load3.md`) reaches it by the
+      two moves load2 named: the run-only render pieces through `loadRunWorlds`, and the chosen mountain's `palette.ts`
+      tables fetched before the World is built. It settles the first frame first. Probes that read `__gs.ui.results`
+      must wait for the run's chunk (`r9-truth.js` 214 and `r10-cg.js` 262 read it unguarded).
+    - *The slot:* load2 took the browser slot out of turn ahead of the low lane once, for 15 minutes. A half-second
+      poll beats `browser-slot.sh`'s 20 s take, so every lane now polls at half a second and never takes the slot out of
+      turn from a lane that has said it is waiting. `take` once exited non-zero after 37 minutes, perhaps reading an
+      owner file not yet written. That is unproven, and left for a quiet day.
