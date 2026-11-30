@@ -7,7 +7,6 @@ import { charmTakeLine, offersGistLine } from './charmcopy';
 import { TRICKS } from '../sim/tricks';
 import { flipWords, graveName, legendWords, nm, stageName, styleWords, synergyWords, trickCallWords } from '../ui/deck/names';
 import { tr } from '../ui/deck/hud';
-import { tm } from '../ui/deck/mech';
 import { FIRST_RUN_STOMP, FREE_TUMBLE_Z, type Sim, type SimEvent } from '../sim/sim';
 import type { StyleTone } from '../ui/contract';
 import { CRASH_PACK_NEAR_M, IDLE_FEEL, NAMED, POP_DEFER, WHISKER_GAP, WHISKER_SPEED, type Beat, type BeatLogEntry, type BeatOf, type Feel, type GhostRef } from './beats';
@@ -412,9 +411,8 @@ export class Director {
   private mqIn = -1;
   private mqLights = 0;
   private mqHits = 0;
-  /** Round 11: the last lamplit line whose card went up (its index, -1 none), and the ghost whose gift is to be said. */
+  /** Round 11: the last lamplit line whose card went up (its index, -1 none). */
   private lineCalled = -1;
-  private giftFrom: GhostRef | null = null;
   /** The slow hero frame (shots.ts): the course its leap was planned for, the leap, the tick the frame
    *  starts and the tick it ends (-1 none), and whether this run has had it. */
   private shotCourse: unknown = null;
@@ -679,7 +677,6 @@ export class Director {
     this.mqNext = 0;
     this.mqIn = -1;
     this.lineCalled = -1;
-    this.giftFrom = null;
     this.apexTick = this.apexOut = -1;
     this.apexDone = false;
     this.hits = 0;
@@ -756,9 +753,6 @@ export class Director {
     const sim = f.sim;
     this.rivalEvents.length = 0;
     if (f.rivals) this.rivalEvents.push(...f.rivals);
-    // (Round 11: a gift's callout names its ghost. Its token is paid the tick after the rule decided it, in this frame's
-    // events or the next frame's, so the ghost is known before either.)
-    for (const { e } of this.rivalEvents) if (e.type === 'gift' && f.tracks[e.rival]) this.giftFrom = this.ref(f.tracks[e.rival], f, sim);
     const s = sim.s;
     const run = this.run;
     const dt = Math.max(0, f.dt);
@@ -1096,8 +1090,8 @@ export class Director {
           if ((e.kind === 'draft' || e.kind === 'slingshot') && sim.config?.firstRun && p.tick < FIRST_QUIET_S * 60) break;
           if (e.kind === 'showdown') label = styleWords('showdown');
           else if (e.kind === 'steal') label = styleWords('steal');
-          // (Round 11: a gift says who gave it; your own best ghost is "your best".)
-          else if (e.kind === 'gift') label = this.giftFrom === null ? styleWords('gift') : this.giftFrom.kind === 'you' ? tm('gift.fromBest') : tm('gift.from', { name: this.giftFrom.name });
+          // (Round 11: a gift is said by its pass, as the pass's own line, beatsui.ts: no line of its own here.)
+          else if (e.kind === 'gift') break;
           this.push({ type: 'callout', tick: p.tick, source: e.kind, say: { label, points: e.points, tone: styleTone(e.kind, e.points) } }, sim);
           break;
         }

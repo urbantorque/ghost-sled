@@ -62,9 +62,11 @@ async (page) => {
     };
   });
   const shots = [];
+  // (A strip's frames as JPEG: a PNG of the frame took most of a 300 ms beat to write.)
   const shoot = async (name) => {
-    const file = `${cfg.out}${cfg.tag}-m${cfg.m}-${cfg.rules}-${name}.png`;
-    await page.screenshot({ path: file });
+    const strip = /-fdd$/.test(name);
+    const file = `${cfg.out}${cfg.tag}-m${cfg.m}-${cfg.rules}-${name}.${strip ? 'jpg' : 'png'}`;
+    await page.screenshot(strip ? { path: file, type: 'jpeg', quality: 88 } : { path: file });
     shots.push(file.split('/').pop());
   };
   const state = () => page.evaluate(() => {
@@ -132,7 +134,13 @@ async (page) => {
         break;
       }
     }
-    if (!glowShot && cfg.rules !== 'r10') {
+    // (stripZ: a strip every 300 ms while the rider is inside [z0, z1]: the same stretch on a run without the line.)
+    if (cfg.stripZ && st.z >= cfg.stripZ[0] && st.z <= cfg.stripZ[1] && Date.now() - stripAt >= 300) {
+      stripAt = Date.now();
+      await shoot(`z${cfg.stripZ[0]}-f${String(stripN++).padStart(2, '0')}`);
+    }
+    if (cfg.stripZ && st.z > cfg.stripZ[1] && glowShot) break;
+    if (!glowShot) {
       const near = await page.evaluate(() => {
         const app = window.__gs;
         const s = app.run.sim.s;

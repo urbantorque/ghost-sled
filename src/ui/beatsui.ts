@@ -47,6 +47,9 @@ function newsText(b: Extract<Beat, { type: 'raceNews' }>): string {
   return rest === '' || rest[0] === ' ' || rest[0] === "'" ? `${tr('hud.pill.best')}${rest}` : t;
 }
 
+/** Round 11: how long a ghost's gift waits for its pass before it says itself (the pass comes a few ticks after it). */
+const GIFT_WAIT_MS = 600;
+
 /** A beat this many ticks before the latest seen is a new run's (2 s at the sim's 60 Hz; a frame's beats differ by a few). */
 const NEW_RUN_TICKS = 120;
 
@@ -62,6 +65,13 @@ export class BeatRouter {
    */
   private behind = new Set<number>();
   private tickSeen = -1;
+  /**
+   * Round 11: a ghost's gift waiting for its pass (its 'steal' beat with gift comes a few ticks before the pass's own,
+   * which waits for the rider to be 0.8 m past). The pass's line then says the gift in its place ("Light from Mila"):
+   * both are the one moment, and a minor line would only stay out under the race word. A pass that never comes (muted,
+   * or none called) leaves the gift to say itself after GIFT_WAIT_MS.
+   */
+  private gift: { id: number; name: string; shown: string; who: string | undefined; at: number; timer: number } | null = null;
 
   constructor(
     private readonly hud: Hud,
@@ -146,6 +156,16 @@ export class BeatRouter {
           if (b.muted) break;
           // "You passed Mika" on the callout line; the place's arrow and count say how many.
           this.hud.flashPass(b.ghost.name, b.ghost.kind, true, b.text, b.word);
+          // (Round 11: a gift from this ghost just now: its pass's line says the light, in place.)
+          if (this.gift && this.gift.id === b.ghost.id) this.sayGift();
+          break;
+        case 'steal':
+          // Round 11: a ghost's gift waits a moment for its pass (above).
+          if (b.gift) {
+            if (this.gift) this.sayGift();
+            const shown = b.ghost.kind === 'you' ? tm('gift.fromBest') : tm('gift.from', { name: b.ghost.name });
+            this.gift = { id: b.ghost.id, name: b.ghost.name, shown, who: b.ghost.kind === 'you' ? undefined : b.ghost.name, at: performance.now(), timer: window.setTimeout(() => this.sayGift(), GIFT_WAIT_MS) };
+          }
           break;
         case 'passedBy':
           this.behind.delete(b.ghost.id);
@@ -276,6 +296,16 @@ export class BeatRouter {
 
   private say(s: Say): void {
     this.fx.pop(s.label, s.points, s.tone);
+  }
+
+  /** Round 11: the gift said, once, as a race word about its ghost (it replaces that ghost's pass line in place). */
+  private sayGift(): void {
+    const g = this.gift;
+    if (!g) return;
+    this.gift = null;
+    window.clearTimeout(g.timer);
+    this.fx.side({ text: g.shown, tone: 'big', key: g.name, name: g.who });
+    this.hud.say(g.shown);
   }
 
   /**

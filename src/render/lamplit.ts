@@ -18,6 +18,7 @@ import type { Particles } from './particles';
 //   next    the next lamp breathes marigold, a little larger: where to ride.
 //   lit     taken: full marigold paper with a halo.
 //   out     the line went dark: the paper greys and the halo is gone; the lamps sink a hand's width.
+// A lamp shrinks away as it nears the lens (inside 5 m, gone at 2), as a spirit light goes inside 6 m.
 //   whole   all five taken: they flare together and their light streams to the rider (the lantern lights at once).
 // A lamp keeps at least LAMP_FLOOR_PX of the frame's height however far it hangs, so a line reads as five lamps from
 // about four seconds out at 35 m/s on an 800 x 450 screen.
@@ -122,6 +123,9 @@ const LAMP_VERT_HEAD = /* glsl */ `
     s *= 1.0 + next * (0.18 + (1.0 - uCalm) * 0.08 * sin(uTime * 4.2 + seed * 6.28));
     s *= 1.0 + 0.5 * flare;
     if (state > 2.5) s *= 0.85;
+    // (A lamp the rider has passed goes as it nears the lens, as a spirit light does, ART.md 13: one taken beside the
+    // rider, about 6 m out, is whole; at 2 m it is gone.)
+    s *= smoothstep(2.0, 5.0, dist);
     vDist = dist;
     return s;
   }
