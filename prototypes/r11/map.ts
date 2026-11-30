@@ -32,6 +32,8 @@ export interface StillState {
 }
 
 export interface Still {
+  /** How the canvas-only frame hid the UI: by its opacity (every part), or (the first stills) its visibility. */
+  hidden?: string;
   html: string;
   htmlCls?: string;
   htmlStyle?: string | null;
@@ -93,7 +95,7 @@ function motes(a: { x: number; y: number }, b: { x: number; y: number }, n: numb
   // A faint trail behind the lead mote.
   const steps: string[] = [];
   for (let i = 0; i <= 24; i++) {
-    const t = (at - 0.32) + (0.32 * i) / 24;
+    const t = (at - 0.22) + (0.22 * i) / 24;
     if (t < 0) continue;
     const p = pt(t);
     steps.push(`${p.x.toFixed(1)},${p.y.toFixed(1)}`);
@@ -187,12 +189,14 @@ export function applyMap(ui: HTMLElement, st: Still, q: URLSearchParams): void {
   if (lan && lanMode && lanMode !== 'off') {
     setLantern(lan, charge, taught);
     lan.classList.add('r11-lan', `r11-lan-${lanMode}`);
+    // (The lantern says its name from the first light, run 1 too: today only once the boost is taught.)
+    lan.classList.add('r11-named');
     const ci = fillingCell(charge);
     if (lanMode === 'fill') {
       // A light taken at the rider flies up to the cell it fills; the cell's light has a bright rising edge.
       lan.querySelectorAll('.gs-lan-cell')[ci]?.classList.add('r11-filling');
       const b = cellBox(lan, ci);
-      motes({ x: rider.x + 6, y: rider.y - 8 }, { x: b.left + b.width / 2, y: b.top + b.height * 0.55 }, 4, -0.2, 0.86);
+      motes({ x: rider.x + 6, y: rider.y - 8 }, { x: b.left + b.width / 2, y: b.top + b.height * 0.55 }, 3, -0.2, 0.9);
     }
     if (lanMode === 'lit') {
       const i = Math.max(0, Math.floor(charge / 100) - 1);
@@ -227,8 +231,7 @@ export function applyMap(ui: HTMLElement, st: Still, q: URLSearchParams): void {
       svg.append(svgEl('circle', { cx: b.left + b.width / 2, cy: b.top + b.height / 2, r: b.height * 1.05, class: 'r11-ring is-white' }));
       const a = { x: b.left + b.width / 2, y: b.bottom + 2 };
       svg.append(svgEl('path', { d: `M ${a.x} ${a.y} Q ${a.x - 60} ${(a.y + rider.y) / 2 - 40} ${rider.x + 18} ${rider.y - 34}`, class: 'r11-streak is-ward' }));
-      svg.append(svgEl('ellipse', { cx: rider.x, cy: rider.y + 28, rx: Math.min(innerWidth, innerHeight) * 0.13, ry: Math.min(innerWidth, innerHeight) * 0.05, class: 'r11-shield' }));
-      svg.append(svgEl('ellipse', { cx: rider.x, cy: rider.y + 28, rx: Math.min(innerWidth, innerHeight) * 0.17, ry: Math.min(innerWidth, innerHeight) * 0.068, class: 'r11-shield is-outer' }));
+      // (The world already draws the lantern's bubble round the sled on a ward: the map adds only where it came from.)
     }
   } else if (lan && lanMode === 'off') {
     lan.classList.remove('is-on');

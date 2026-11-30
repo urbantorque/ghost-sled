@@ -1,0 +1,387 @@
+[
+ {
+  "name": "today-touch-s-r1-000.2s-lesson-steer",
+  "q": "s=touch-s-r1-000.2s-lesson-steer",
+  "run": 1,
+  "t": 0.2,
+  "kind": "lesson-steer"
+ },
+ {
+  "name": "today-touch-s-r1-002.8s-lesson-crouch",
+  "q": "s=touch-s-r1-002.8s-lesson-crouch",
+  "run": 1,
+  "t": 2.8,
+  "kind": "lesson-crouch"
+ },
+ {
+  "name": "today-touch-s-r1-003.5s-quiet",
+  "q": "s=touch-s-r1-003.5s-quiet",
+  "run": 1,
+  "t": 3.5,
+  "kind": "quiet"
+ },
+ {
+  "name": "today-touch-s-r1-005.3s-arches0",
+  "q": "s=touch-s-r1-005.3s-arches0",
+  "run": 1,
+  "t": 5.3,
+  "kind": "arches0"
+ },
+ {
+  "name": "today-touch-s-r1-014.6s-lit1",
+  "q": "s=touch-s-r1-014.6s-lit1",
+  "run": 1,
+  "t": 14.6,
+  "kind": "lit1"
+ },
+ {
+  "name": "today-touch-s-r1-017.7s-combo",
+  "q": "s=touch-s-r1-017.7s-combo",
+  "run": 1,
+  "t": 17.7,
+  "kind": "combo"
+ },
+ {
+  "name": "today-touch-s-r1-019.9s-preboost",
+  "q": "s=touch-s-r1-019.9s-preboost",
+  "run": 1,
+  "t": 19.9,
+  "kind": "preboost"
+ },
+ {
+  "name": "today-touch-s-r1-020.6s-quiet",
+  "q": "s=touch-s-r1-020.6s-quiet",
+  "run": 1,
+  "t": 20.6,
+  "kind": "quiet"
+ },
+ {
+  "name": "today-touch-s-r1-022.4s-boost",
+  "q": "s=touch-s-r1-022.4s-boost",
+  "run": 1,
+  "t": 22.4,
+  "kind": "boost"
+ },
+ {
+  "name": "today-touch-s-r1-029.6s-lit2",
+  "q": "s=touch-s-r1-029.6s-lit2",
+  "run": 1,
+  "t": 29.6,
+  "kind": "lit2"
+ },
+ {
+  "name": "today-touch-s-r1-031.4s-lit3",
+  "q": "s=touch-s-r1-031.4s-lit3",
+  "run": 1,
+  "t": 31.4,
+  "kind": "lit3"
+ },
+ {
+  "name": "today-touch-s-r1-038.2s-bank",
+  "q": "s=touch-s-r1-038.2s-bank",
+  "run": 1,
+  "t": 38.2,
+  "kind": "bank"
+ },
+ {
+  "name": "today-touch-s-r1-038.8s-quiet",
+  "q": "s=touch-s-r1-038.8s-quiet",
+  "run": 1,
+  "t": 38.8,
+  "kind": "quiet"
+ },
+ {
+  "name": "today-touch-s-r1-040.0s-ward",
+  "q": "s=touch-s-r1-040.0s-ward",
+  "run": 1,
+  "t": 40,
+  "kind": "ward"
+ },
+ {
+  "name": "today-touch-s-r1-081.9s-quiet",
+  "q": "s=touch-s-r1-081.9s-quiet",
+  "run": 1,
+  "t": 81.9,
+  "kind": "quiet"
+ },
+ {
+  "name": "today-touch-s-r1-097.0s-quiet",
+  "q": "s=touch-s-r1-097.0s-quiet",
+  "run": 1,
+  "t": 97,
+  "kind": "quiet"
+ },
+ {
+  "name": "today-touch-s-r1-115.4s-quiet",
+  "q": "s=touch-s-r1-115.4s-quiet",
+  "run": 1,
+  "t": 115.4,
+  "kind": "quiet"
+ },
+ {
+  "name": "today-touch-s-r1-147.7s-quiet",
+  "q": "s=touch-s-r1-147.7s-quiet",
+  "run": 1,
+  "t": 147.7,
+  "kind": "quiet"
+ },
+ {
+  "name": "today-touch-s-r2-001.9s-combo",
+  "q": "s=touch-s-r2-001.9s-combo",
+  "run": 2,
+  "t": 1.9,
+  "kind": "combo"
+ },
+ {
+  "name": "today-touch-s-r2-003.5s-arches0",
+  "q": "s=touch-s-r2-003.5s-arches0",
+  "run": 2,
+  "t": 3.5,
+  "kind": "arches0"
+ },
+ {
+  "name": "today-touch-s-r2-004.1s-quiet",
+  "q": "s=touch-s-r2-004.1s-quiet",
+  "run": 2,
+  "t": 4.1,
+  "kind": "quiet"
+ },
+ {
+  "name": "today-touch-s-r2-008.0s-charm",
+  "q": "s=touch-s-r2-008.0s-charm",
+  "run": 2,
+  "t": 8,
+  "kind": "charm"
+ },
+ {
+  "name": "today-touch-s-r2-023.2s-quiet",
+  "q": "s=touch-s-r2-023.2s-quiet",
+  "run": 2,
+  "t": 23.2,
+  "kind": "quiet"
+ },
+ {
+  "name": "today-touch-s-r2-040.6s-bank",
+  "q": "s=touch-s-r2-040.6s-bank",
+  "run": 2,
+  "t": 40.6,
+  "kind": "bank"
+ },
+ {
+  "name": "today-touch-s-r2-041.3s-quiet",
+  "q": "s=touch-s-r2-041.3s-quiet",
+  "run": 2,
+  "t": 41.3,
+  "kind": "quiet"
+ },
+ {
+  "name": "today-touch-s-r2-043.1s-lit1",
+  "q": "s=touch-s-r2-043.1s-lit1",
+  "run": 2,
+  "t": 43.1,
+  "kind": "lit1"
+ },
+ {
+  "name": "today-touch-s-r2-050.3s-lit2",
+  "q": "s=touch-s-r2-050.3s-lit2",
+  "run": 2,
+  "t": 50.3,
+  "kind": "lit2"
+ },
+ {
+  "name": "today-touch-s-r2-051.6s-gates",
+  "q": "s=touch-s-r2-051.6s-gates",
+  "run": 2,
+  "t": 51.6,
+  "kind": "gates"
+ },
+ {
+  "name": "today-touch-s-r2-054.1s-lit3",
+  "q": "s=touch-s-r2-054.1s-lit3",
+  "run": 2,
+  "t": 54.1,
+  "kind": "lit3"
+ },
+ {
+  "name": "today-touch-s-r2-054.8s-litcard",
+  "q": "s=touch-s-r2-054.8s-litcard",
+  "run": 2,
+  "t": 54.8,
+  "kind": "litcard"
+ },
+ {
+  "name": "today-touch-s-r2-056.1s-quiet",
+  "q": "s=touch-s-r2-056.1s-quiet",
+  "run": 2,
+  "t": 56.1,
+  "kind": "quiet"
+ },
+ {
+  "name": "today-touch-s-r2-061.1s-arches1",
+  "q": "s=touch-s-r2-061.1s-arches1",
+  "run": 2,
+  "t": 61.1,
+  "kind": "arches1"
+ },
+ {
+  "name": "today-touch-s-r2-071.3s-quiet",
+  "q": "s=touch-s-r2-071.3s-quiet",
+  "run": 2,
+  "t": 71.3,
+  "kind": "quiet"
+ },
+ {
+  "name": "today-touch-s-r2-082.0s-boost",
+  "q": "s=touch-s-r2-082.0s-boost",
+  "run": 2,
+  "t": 82,
+  "kind": "boost"
+ },
+ {
+  "name": "today-touch-s-r2-092.7s-quiet",
+  "q": "s=touch-s-r2-092.7s-quiet",
+  "run": 2,
+  "t": 92.7,
+  "kind": "quiet"
+ },
+ {
+  "name": "today-touch-s-r2-118.8s-quiet",
+  "q": "s=touch-s-r2-118.8s-quiet",
+  "run": 2,
+  "t": 118.8,
+  "kind": "quiet"
+ },
+ {
+  "name": "today-touch-s-r2-139.9s-quiet",
+  "q": "s=touch-s-r2-139.9s-quiet",
+  "run": 2,
+  "t": 139.9,
+  "kind": "quiet"
+ },
+ {
+  "name": "today-touch-s-r3-002.1s-combo",
+  "q": "s=touch-s-r3-002.1s-combo",
+  "run": 3,
+  "t": 2.1,
+  "kind": "combo"
+ },
+ {
+  "name": "today-touch-s-r3-002.7s-quiet",
+  "q": "s=touch-s-r3-002.7s-quiet",
+  "run": 3,
+  "t": 2.7,
+  "kind": "quiet"
+ },
+ {
+  "name": "today-touch-s-r3-004.3s-arches0",
+  "q": "s=touch-s-r3-004.3s-arches0",
+  "run": 3,
+  "t": 4.3,
+  "kind": "arches0"
+ },
+ {
+  "name": "today-touch-s-r3-007.7s-charm",
+  "q": "s=touch-s-r3-007.7s-charm",
+  "run": 3,
+  "t": 7.7,
+  "kind": "charm"
+ },
+ {
+  "name": "today-touch-s-r3-026.3s-bank",
+  "q": "s=touch-s-r3-026.3s-bank",
+  "run": 3,
+  "t": 26.3,
+  "kind": "bank"
+ },
+ {
+  "name": "today-touch-s-r3-026.9s-quiet",
+  "q": "s=touch-s-r3-026.9s-quiet",
+  "run": 3,
+  "t": 26.9,
+  "kind": "quiet"
+ },
+ {
+  "name": "today-touch-s-r3-036.9s-gates",
+  "q": "s=touch-s-r3-036.9s-gates",
+  "run": 3,
+  "t": 36.9,
+  "kind": "gates"
+ },
+ {
+  "name": "today-touch-s-r3-043.3s-lit2",
+  "q": "s=touch-s-r3-043.3s-lit2",
+  "run": 3,
+  "t": 43.3,
+  "kind": "lit2"
+ },
+ {
+  "name": "today-touch-s-r3-044.0s-quiet",
+  "q": "s=touch-s-r3-044.0s-quiet",
+  "run": 3,
+  "t": 44,
+  "kind": "quiet"
+ },
+ {
+  "name": "today-touch-s-r3-046.0s-lit3",
+  "q": "s=touch-s-r3-046.0s-lit3",
+  "run": 3,
+  "t": 46,
+  "kind": "lit3"
+ },
+ {
+  "name": "today-touch-s-r3-049.6s-arches1",
+  "q": "s=touch-s-r3-049.6s-arches1",
+  "run": 3,
+  "t": 49.6,
+  "kind": "arches1"
+ },
+ {
+  "name": "today-touch-s-r3-061.9s-ward",
+  "q": "s=touch-s-r3-061.9s-ward",
+  "run": 3,
+  "t": 61.9,
+  "kind": "ward"
+ },
+ {
+  "name": "today-touch-s-r3-062.6s-quiet",
+  "q": "s=touch-s-r3-062.6s-quiet",
+  "run": 3,
+  "t": 62.6,
+  "kind": "quiet"
+ },
+ {
+  "name": "today-touch-s-r3-077.5s-quiet",
+  "q": "s=touch-s-r3-077.5s-quiet",
+  "run": 3,
+  "t": 77.5,
+  "kind": "quiet"
+ },
+ {
+  "name": "today-touch-s-r3-087.4s-boost",
+  "q": "s=touch-s-r3-087.4s-boost",
+  "run": 3,
+  "t": 87.4,
+  "kind": "boost"
+ },
+ {
+  "name": "today-touch-s-r3-092.6s-quiet",
+  "q": "s=touch-s-r3-092.6s-quiet",
+  "run": 3,
+  "t": 92.6,
+  "kind": "quiet"
+ },
+ {
+  "name": "today-touch-s-r3-117.0s-quiet",
+  "q": "s=touch-s-r3-117.0s-quiet",
+  "run": 3,
+  "t": 117,
+  "kind": "quiet"
+ },
+ {
+  "name": "today-touch-s-r3-132.1s-quiet",
+  "q": "s=touch-s-r3-132.1s-quiet",
+  "run": 3,
+  "t": 132.1,
+  "kind": "quiet"
+ }
+]

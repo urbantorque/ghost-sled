@@ -1,0 +1,401 @@
+[
+ {
+  "name": "today-keys-s-r1-000.2s-lesson-steer",
+  "q": "s=keys-s-r1-000.2s-lesson-steer",
+  "run": 1,
+  "t": 0.2,
+  "kind": "lesson-steer"
+ },
+ {
+  "name": "today-keys-s-r1-002.8s-lesson-crouch",
+  "q": "s=keys-s-r1-002.8s-lesson-crouch",
+  "run": 1,
+  "t": 2.8,
+  "kind": "lesson-crouch"
+ },
+ {
+  "name": "today-keys-s-r1-003.4s-quiet",
+  "q": "s=keys-s-r1-003.4s-quiet",
+  "run": 1,
+  "t": 3.4,
+  "kind": "quiet"
+ },
+ {
+  "name": "today-keys-s-r1-005.2s-arches0",
+  "q": "s=keys-s-r1-005.2s-arches0",
+  "run": 1,
+  "t": 5.2,
+  "kind": "arches0"
+ },
+ {
+  "name": "today-keys-s-r1-014.4s-lit1",
+  "q": "s=keys-s-r1-014.4s-lit1",
+  "run": 1,
+  "t": 14.4,
+  "kind": "lit1"
+ },
+ {
+  "name": "today-keys-s-r1-015.2s-combo",
+  "q": "s=keys-s-r1-015.2s-combo",
+  "run": 1,
+  "t": 15.2,
+  "kind": "combo"
+ },
+ {
+  "name": "today-keys-s-r1-019.6s-preboost",
+  "q": "s=keys-s-r1-019.6s-preboost",
+  "run": 1,
+  "t": 19.6,
+  "kind": "preboost"
+ },
+ {
+  "name": "today-keys-s-r1-020.3s-quiet",
+  "q": "s=keys-s-r1-020.3s-quiet",
+  "run": 1,
+  "t": 20.3,
+  "kind": "quiet"
+ },
+ {
+  "name": "today-keys-s-r1-022.0s-bank",
+  "q": "s=keys-s-r1-022.0s-bank",
+  "run": 1,
+  "t": 22,
+  "kind": "bank"
+ },
+ {
+  "name": "today-keys-s-r1-022.7s-ward",
+  "q": "s=keys-s-r1-022.7s-ward",
+  "run": 1,
+  "t": 22.7,
+  "kind": "ward"
+ },
+ {
+  "name": "today-keys-s-r1-042.3s-lit2",
+  "q": "s=keys-s-r1-042.3s-lit2",
+  "run": 1,
+  "t": 42.3,
+  "kind": "lit2"
+ },
+ {
+  "name": "today-keys-s-r1-043.1s-quiet",
+  "q": "s=keys-s-r1-043.1s-quiet",
+  "run": 1,
+  "t": 43.1,
+  "kind": "quiet"
+ },
+ {
+  "name": "today-keys-s-r1-058.0s-quiet",
+  "q": "s=keys-s-r1-058.0s-quiet",
+  "run": 1,
+  "t": 58,
+  "kind": "quiet"
+ },
+ {
+  "name": "today-keys-s-r1-081.5s-quiet",
+  "q": "s=keys-s-r1-081.5s-quiet",
+  "run": 1,
+  "t": 81.5,
+  "kind": "quiet"
+ },
+ {
+  "name": "today-keys-s-r1-097.6s-quiet",
+  "q": "s=keys-s-r1-097.6s-quiet",
+  "run": 1,
+  "t": 97.6,
+  "kind": "quiet"
+ },
+ {
+  "name": "today-keys-s-r1-134.0s-quiet",
+  "q": "s=keys-s-r1-134.0s-quiet",
+  "run": 1,
+  "t": 134,
+  "kind": "quiet"
+ },
+ {
+  "name": "today-keys-s-r2-000.9s-combo",
+  "q": "s=keys-s-r2-000.9s-combo",
+  "run": 2,
+  "t": 0.9,
+  "kind": "combo"
+ },
+ {
+  "name": "today-keys-s-r2-003.5s-arches0",
+  "q": "s=keys-s-r2-003.5s-arches0",
+  "run": 2,
+  "t": 3.5,
+  "kind": "arches0"
+ },
+ {
+  "name": "today-keys-s-r2-004.1s-quiet",
+  "q": "s=keys-s-r2-004.1s-quiet",
+  "run": 2,
+  "t": 4.1,
+  "kind": "quiet"
+ },
+ {
+  "name": "today-keys-s-r2-006.8s-lit1",
+  "q": "s=keys-s-r2-006.8s-lit1",
+  "run": 2,
+  "t": 6.8,
+  "kind": "lit1"
+ },
+ {
+  "name": "today-keys-s-r2-007.6s-boosttip",
+  "q": "s=keys-s-r2-007.6s-boosttip",
+  "run": 2,
+  "t": 7.6,
+  "kind": "boosttip"
+ },
+ {
+  "name": "today-keys-s-r2-008.4s-litcard",
+  "q": "s=keys-s-r2-008.4s-litcard",
+  "run": 2,
+  "t": 8.4,
+  "kind": "litcard"
+ },
+ {
+  "name": "today-keys-s-r2-009.7s-charm",
+  "q": "s=keys-s-r2-009.7s-charm",
+  "run": 2,
+  "t": 9.7,
+  "kind": "charm"
+ },
+ {
+  "name": "today-keys-s-r2-013.1s-bank",
+  "q": "s=keys-s-r2-013.1s-bank",
+  "run": 2,
+  "t": 13.1,
+  "kind": "bank"
+ },
+ {
+  "name": "today-keys-s-r2-019.3s-ward",
+  "q": "s=keys-s-r2-019.3s-ward",
+  "run": 2,
+  "t": 19.3,
+  "kind": "ward"
+ },
+ {
+  "name": "today-keys-s-r2-020.1s-quiet",
+  "q": "s=keys-s-r2-020.1s-quiet",
+  "run": 2,
+  "t": 20.1,
+  "kind": "quiet"
+ },
+ {
+  "name": "today-keys-s-r2-031.1s-lit2",
+  "q": "s=keys-s-r2-031.1s-lit2",
+  "run": 2,
+  "t": 31.1,
+  "kind": "lit2"
+ },
+ {
+  "name": "today-keys-s-r2-035.4s-quiet",
+  "q": "s=keys-s-r2-035.4s-quiet",
+  "run": 2,
+  "t": 35.4,
+  "kind": "quiet"
+ },
+ {
+  "name": "today-keys-s-r2-048.5s-boost",
+  "q": "s=keys-s-r2-048.5s-boost",
+  "run": 2,
+  "t": 48.5,
+  "kind": "boost"
+ },
+ {
+  "name": "today-keys-s-r2-050.4s-quiet",
+  "q": "s=keys-s-r2-050.4s-quiet",
+  "run": 2,
+  "t": 50.4,
+  "kind": "quiet"
+ },
+ {
+  "name": "today-keys-s-r2-052.2s-gates",
+  "q": "s=keys-s-r2-052.2s-gates",
+  "run": 2,
+  "t": 52.2,
+  "kind": "gates"
+ },
+ {
+  "name": "today-keys-s-r2-058.4s-arches1",
+  "q": "s=keys-s-r2-058.4s-arches1",
+  "run": 2,
+  "t": 58.4,
+  "kind": "arches1"
+ },
+ {
+  "name": "today-keys-s-r2-071.9s-lit3",
+  "q": "s=keys-s-r2-071.9s-lit3",
+  "run": 2,
+  "t": 71.9,
+  "kind": "lit3"
+ },
+ {
+  "name": "today-keys-s-r2-072.7s-quiet",
+  "q": "s=keys-s-r2-072.7s-quiet",
+  "run": 2,
+  "t": 72.7,
+  "kind": "quiet"
+ },
+ {
+  "name": "today-keys-s-r2-088.0s-quiet",
+  "q": "s=keys-s-r2-088.0s-quiet",
+  "run": 2,
+  "t": 88,
+  "kind": "quiet"
+ },
+ {
+  "name": "today-keys-s-r2-103.1s-quiet",
+  "q": "s=keys-s-r2-103.1s-quiet",
+  "run": 2,
+  "t": 103.1,
+  "kind": "quiet"
+ },
+ {
+  "name": "today-keys-s-r2-136.7s-quiet",
+  "q": "s=keys-s-r2-136.7s-quiet",
+  "run": 2,
+  "t": 136.7,
+  "kind": "quiet"
+ },
+ {
+  "name": "today-keys-s-r3-002.7s-arches0",
+  "q": "s=keys-s-r3-002.7s-arches0",
+  "run": 3,
+  "t": 2.7,
+  "kind": "arches0"
+ },
+ {
+  "name": "today-keys-s-r3-003.4s-quiet",
+  "q": "s=keys-s-r3-003.4s-quiet",
+  "run": 3,
+  "t": 3.4,
+  "kind": "quiet"
+ },
+ {
+  "name": "today-keys-s-r3-004.9s-combo",
+  "q": "s=keys-s-r3-004.9s-combo",
+  "run": 3,
+  "t": 4.9,
+  "kind": "combo"
+ },
+ {
+  "name": "today-keys-s-r3-008.1s-charm",
+  "q": "s=keys-s-r3-008.1s-charm",
+  "run": 3,
+  "t": 8.1,
+  "kind": "charm"
+ },
+ {
+  "name": "today-keys-s-r3-011.3s-bank",
+  "q": "s=keys-s-r3-011.3s-bank",
+  "run": 3,
+  "t": 11.3,
+  "kind": "bank"
+ },
+ {
+  "name": "today-keys-s-r3-013.6s-lit1",
+  "q": "s=keys-s-r3-013.6s-lit1",
+  "run": 3,
+  "t": 13.6,
+  "kind": "lit1"
+ },
+ {
+  "name": "today-keys-s-r3-019.8s-lit2",
+  "q": "s=keys-s-r3-019.8s-lit2",
+  "run": 3,
+  "t": 19.8,
+  "kind": "lit2"
+ },
+ {
+  "name": "today-keys-s-r3-020.5s-quiet",
+  "q": "s=keys-s-r3-020.5s-quiet",
+  "run": 3,
+  "t": 20.5,
+  "kind": "quiet"
+ },
+ {
+  "name": "today-keys-s-r3-039.5s-quiet",
+  "q": "s=keys-s-r3-039.5s-quiet",
+  "run": 3,
+  "t": 39.5,
+  "kind": "quiet"
+ },
+ {
+  "name": "today-keys-s-r3-045.5s-gates",
+  "q": "s=keys-s-r3-045.5s-gates",
+  "run": 3,
+  "t": 45.5,
+  "kind": "gates"
+ },
+ {
+  "name": "today-keys-s-r3-050.1s-litcard",
+  "q": "s=keys-s-r3-050.1s-litcard",
+  "run": 3,
+  "t": 50.1,
+  "kind": "litcard"
+ },
+ {
+  "name": "today-keys-s-r3-053.3s-arches1",
+  "q": "s=keys-s-r3-053.3s-arches1",
+  "run": 3,
+  "t": 53.3,
+  "kind": "arches1"
+ },
+ {
+  "name": "today-keys-s-r3-054.6s-quiet",
+  "q": "s=keys-s-r3-054.6s-quiet",
+  "run": 3,
+  "t": 54.6,
+  "kind": "quiet"
+ },
+ {
+  "name": "today-keys-s-r3-056.8s-boost",
+  "q": "s=keys-s-r3-056.8s-boost",
+  "run": 3,
+  "t": 56.8,
+  "kind": "boost"
+ },
+ {
+  "name": "today-keys-s-r3-070.0s-quiet",
+  "q": "s=keys-s-r3-070.0s-quiet",
+  "run": 3,
+  "t": 70,
+  "kind": "quiet"
+ },
+ {
+  "name": "today-keys-s-r3-075.5s-lit3",
+  "q": "s=keys-s-r3-075.5s-lit3",
+  "run": 3,
+  "t": 75.5,
+  "kind": "lit3"
+ },
+ {
+  "name": "today-keys-s-r3-088.3s-quiet",
+  "q": "s=keys-s-r3-088.3s-quiet",
+  "run": 3,
+  "t": 88.3,
+  "kind": "quiet"
+ },
+ {
+  "name": "today-keys-s-r3-103.5s-quiet",
+  "q": "s=keys-s-r3-103.5s-quiet",
+  "run": 3,
+  "t": 103.5,
+  "kind": "quiet"
+ },
+ {
+  "name": "today-keys-s-r3-120.7s-quiet",
+  "q": "s=keys-s-r3-120.7s-quiet",
+  "run": 3,
+  "t": 120.7,
+  "kind": "quiet"
+ },
+ {
+  "name": "today-keys-s-r3-136.9s-quiet",
+  "q": "s=keys-s-r3-136.9s-quiet",
+  "run": 3,
+  "t": 136.9,
+  "kind": "quiet"
+ }
+]

@@ -11,6 +11,9 @@ async (page) => {
   page.on('console', (m) => {
     if (m.type() === 'error') errors.push(m.text().slice(0, 240));
   });
+  page.on('response', (r) => {
+    if (r.status() >= 400) errors.push(`${r.status()} ${r.url().slice(0, 200)}`);
+  });
   await page.goto(c.base + c.list, { waitUntil: 'domcontentloaded', timeout: 60000 });
   const list = JSON.parse(await page.evaluate(() => document.body.innerText));
   const WORDS = () => {

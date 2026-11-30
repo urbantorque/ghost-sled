@@ -7,10 +7,11 @@
 // The map's rules here are the notes' section 7, moment by moment; each entry's `why` says which rule made it.
 import fs from 'node:fs';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 const [, , capDir, form, runsArg] = process.argv;
 const maxRuns = Number(runsArg ?? 3);
-const root = path.resolve(path.dirname(new URL(import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1')), '../..');
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 let cap = JSON.parse(fs.readFileSync(path.join(capDir, `${form}.json`), 'utf8').trim());
 if (typeof cap === 'string') cap = JSON.parse(cap);
 const stillDir = path.join(root, 'prototypes/r11/stills');
@@ -47,7 +48,8 @@ for (const x of all) {
   const why = [];
   const lan = s.lantern ?? 0;
   // The lantern is on the HUD from the first light (run 1 too).
-  let lanState = lan > 0 || x.run > 1 ? 'fill' : 'off';
+  // (Motes fly only into a lantern with room: a full one is drawn ready, its cells lit.)
+  let lanState = lan >= 300 ? 'ready' : lan > 0 || x.run > 1 ? 'fill' : 'off';
   const ui = x.st.html || '';
   const callout = (/<div class="gs-callouts"[^>]*>([\s\S]*?)<\/div><\/div><\/div>/.exec(ui) || [])[1] || '';
   const calloutText = textOf(callout).trim();
@@ -119,9 +121,15 @@ for (const x of all) {
     q.set('card', 'none');
     why.push("today's run 2 lantern card is run 1's in the map");
   }
-  if (x.kind === 'boosttip' && taught) {
+  if (x.kind === 'boosttip') {
     q.set('lesson', 'none');
-    why.push('the boost was taught on run 1 in the map');
+    if (taught) why.push('the boost was taught on run 1 in the map');
+    else {
+      // (Not done on run 1: the tip comes again at the next quiet lit moment, under the lantern as the map has it.)
+      q.set('tip', 'boost');
+      lanState = 'ready';
+      why.push('the boost tip again, under the lantern');
+    }
   }
   if (lanState !== 'off') q.set('lan', lanState);
   else q.set('lan', 'off');

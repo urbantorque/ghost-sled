@@ -6,9 +6,10 @@
 // running, the first combo paid, run 2's first charm gate.
 import fs from 'node:fs';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 const [, , shotDir, outDir, ...forms] = process.argv;
-const root = path.resolve(path.dirname(new URL(import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1')), '../..');
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const picks = [
   ['fill', (m) => m.run === 1 && m.kind === 'quiet' && /lan=fill/.test(m.q)],
   ['lit', (m) => /card=lit/.test(m.q)],

@@ -40,6 +40,14 @@ async function main(): Promise<void> {
   document.body.append(ui);
   // (The game's motion is mid-flight in a still: a line or card caught entering keeps the place it had, not its start.)
   for (const el of ui.querySelectorAll<HTMLElement>('*')) el.getAnimations?.().forEach((a) => a.finish());
+  // (The first stills hid the UI by its visibility, and a part that sets its own, the place and the race pill, stayed
+  // drawn in the canvas-only frame: those parts are left to the frame here, so nothing is drawn twice.)
+  if (st.hidden !== 'opacity') {
+    ui.style.visibility = 'hidden';
+    const baked = Array.from(ui.querySelectorAll<HTMLElement>('*')).filter((el) => getComputedStyle(el).visibility === 'visible' && el.getClientRects().length > 0);
+    ui.style.visibility = '';
+    for (const el of baked) el.style.opacity = '0';
+  }
   if (q.get('v') === 'map') applyMap(ui, st, q);
   document.body.dataset.ready = '1';
 }

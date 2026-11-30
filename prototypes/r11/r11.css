@@ -4,6 +4,10 @@
   Motion is transform and opacity only; a still shows the frame a moment of it would be caught in.
 */
 
+html {
+  color-scheme: dark;
+}
+
 html,
 body {
   margin: 0;
@@ -121,13 +125,18 @@ body {
   stroke-width: 2;
 }
 
+/* The lantern names itself from its first light (keys and pad; on touch its word is always under the button). */
+.gs-lantern.r11-named .gs-lan-w {
+  display: inline-flex;
+}
+
 /* The combo's charge: a small lantern cell on the combo's chip, filled with what this combo's moves have sent. */
 .r11-combo-cell {
   position: relative;
   display: inline-block;
   align-self: center;
-  width: 0.62em;
-  height: 0.95em;
+  width: 0.78em;
+  height: 1.2em;
   margin-left: 0.15em;
   border-radius: 0.31em 0.31em 0.22em 0.22em;
   background: rgba(18, 25, 51, 0.72);

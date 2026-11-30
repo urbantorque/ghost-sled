@@ -222,8 +222,9 @@ cards have them) and what the HUD does. The deck ids are proposals for milestone
 - **One lesson or tip on screen at a time,** glyphs first, four words or fewer. A tip waits until the lesson before it
   has gone, its check too (today the steer lesson's check and "Hold to crouch" stand together for a second).
 - **Quiet moments only.** On the snow (a hop over a roller counts), out of a set piece (from 1 s before its first gate
-  to its result card), no rider within 10 m (the race pill not up for nearness), no card in the slot but the tip's own
-  first-time card, 1.2 s after any lesson, never in the 6 s after itself, never while the avalanche chases.
+  to its result card), no rider within 10 m (the race pill not up for nearness), no danger, set piece or first-time card
+  in the slot but the tip's own (a race card may stand: a run's first gate comes while "Catch Old Wren" or "Beat Juno in
+  310 m" is up, in the stills), 1.2 s after any lesson, never in the 6 s after itself, never while the avalanche chases.
 - **It waits for its moment and drops when the moment passes.** The boost tip waits while a cell is lit; if the cell
   is spent another way (a ward) it waits for the next lit cell. Up 6 s, twice a run, three runs at most.
 - **Once a save.** Done is done (the save's lesson counts, as today); a tip never comes back except in the "How to
@@ -266,6 +267,25 @@ cards have them) and what the HUD does. The deck ids are proposals for milestone
 | Drift, spin, flip | run 4 on, one a run (today) | the lesson | today's words | kept |
 | **The new mechanic** | its first pickup (from run 6 by section 8's default) | its first-time card; then, if it needs a key, its tip in the player's own key, by its place on the HUD | its name and a four-word line; its tip | the slot is held for it |
 
+### The deck, as the map has it (proposals for milestone 1)
+
+| Id | Words | Where | Was |
+| --- | --- | --- | --- |
+| `card.lantern.title` | Lantern lit | the first lit cell's card | kept |
+| `card.lantern.line` | Lights and tricks fill it | its line (five words: a card's line, not a lesson) | "Tricks fill it up" |
+| `hint.boost.keys` / `.pad` / `.touch` | Press to boost / Press to boost / Tap to boost | the boost tip, under the lantern or by its button | kept; moved |
+| `card.ward.title` | Your lantern saved you | the first ward's card | new (the callout's words) |
+| `card.ward.line` | A lit cell takes a crash | its line | new |
+| `hud.call.saved` | Your lantern saved you | every later ward, a line that wins the slot | kept; raised |
+| `card.combo.title` | Combo +{n} | the first combo paid | new |
+| `card.combo.line` | Moves in a row multiply | its line | new |
+| `hint.charm` | Ride through one | the first charm gate's tip, the arch's glyph first | new |
+| `charm.<key>.gist` | a free hit, longer combos... | each arch's tag | kept; moved off the callout line |
+| `charm.offers` | (off the HUD) | | "Ride through a charm. {list}" |
+| `hint.draft` | Stay in their wake | the first wake's tip | "Ride behind ghosts" |
+| `results.points.best` | Points {n} · your best here | the results, once a combo paid | new |
+| `results.points.toBest` | Points {n} · {gap} to your best | the same, short of it | new |
+
 ### The results
 
 - On a finish where a combo paid, the results say where the points went, once, in one line under the place's fact:
@@ -293,7 +313,25 @@ One sheet, in the same words and glyphs the player was taught, each row only onc
 
 ## 8. The prototypes, and what blind critics made of them
 
-(Being written: the stills, the pages under `prototypes/r11/`, the blind pairs and the storyboard's sheet.)
+### How the prototypes are made
+
+- **Stills.** A capture with stills (`r11-teach-capture.sh <name> keys touch` with `R11_EXTRA="stills: true, runs: 3"`)
+  rides runs 1 to 3 as the captures do, and at each moment the map changes (a lesson, the arches 35 to 60 m out, a cell
+  lit, the boost, a ward, a combo showing, a combo paid, the offers line, a charm taken, a quiet moment every 15 s) it
+  freezes the picture (the director's time scale at 0 on the sim and the render), shoots it with the UI, keeps the UI's
+  DOM and the sim's state (the lantern's charge, the combo, the rider's place on screen, the arches' places on screen),
+  and shoots the canvas alone. Its pilot also boosts at the first quiet lit moment once run 1's lessons are done, as the
+  map's player would (a still taken just before: "preboost").
+- **The stage** (`prototypes/r11/stage.html?s=<still>`) lays the game's own UI DOM back over the canvas-only frame with the
+  game's own style sheets (tokens, style, phone, hint): that is "today". With `&v=map` and the map's changes named in the
+  query (`map.ts`: `lan`, `tip`, `card`, `combo`, `arches`, `callout`), it is the same moment as the map draws it,
+  nothing else moved. `r11-teach-stills.mjs` writes each still's frame and DOM to `prototypes/r11/stills/` and the map's
+  storyboard to `prototypes/r11/lists/<form>-map.json`, each moment with the rule (section 7) that drew it.
+- **The index** (`prototypes/r11/index.html`) lists every moment with Today and Map at its own size (907 x 510 keys,
+  800 x 450 touch).
+- The first keys stills hid the UI by its visibility, and the place and the race pill (which set their own) stayed drawn
+  in the canvas-only frame, under the cards the map adds. The capture hides it by opacity now; the keys stills were
+  ridden again.
 
 ## 9. Past the brief's defaults (item 6)
 

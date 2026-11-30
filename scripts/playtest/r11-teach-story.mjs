@@ -1,15 +1,18 @@
 // Round 11, teach0: the teaching map's storyboard as a critic reads it, from the map's prototype frames (shot by
 // r11-teach-protoshots.sh from prototypes/r11/lists/<form>-map.json) and the stills capture's results screens.
-//   node scripts/playtest/r11-teach-story.mjs <protoshots dir> <stills capture dir> <form> <out dir> [runs=3]
+//   node scripts/playtest/r11-teach-story.mjs <protoshots dir> <stills capture dir> <form> <out dir> [runs=3] [map|today]
 // Out: frames numbered in order (run, seconds) and words.md, the words on screen in each frame. Nothing else: no notes,
 // no names of what changed.
 import fs from 'node:fs';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 
-const [, , shotDir, capDir, form, outDir, runsArg] = process.argv;
+const [, , shotDir, capDir, form, outDir, runsArg, whichArg] = process.argv;
+// (`today`: the same moments as the game drew them, the control for the storyboard's own form.)
+const which = whichArg === 'today' ? 'today' : 'map';
 const maxRuns = Number(runsArg ?? 3);
-const root = path.resolve(path.dirname(new URL(import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1')), '../..');
-const list = JSON.parse(fs.readFileSync(path.join(root, `prototypes/r11/lists/${form}-map.json`), 'utf8'));
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
+const list = JSON.parse(fs.readFileSync(path.join(root, `prototypes/r11/lists/${form}-${which}.json`), 'utf8'));
 let shots = JSON.parse(fs.readFileSync(path.join(shotDir, `${form}.json`), 'utf8').trim());
 if (typeof shots === 'string') shots = JSON.parse(shots);
 const wordsOf = new Map(shots.shots.map((s) => [s.name, s.words]));
