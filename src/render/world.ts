@@ -21,7 +21,7 @@ import { LakeMirror } from './lakemirror';
 import { Life } from './life';
 import { applyPalette, bands, lake, setCloudShadows, shared } from './materials';
 import { passesCompiling, passesReady } from './postfx/quad';
-import { deferProgramDeletes } from './gldeletes';
+import { deferProgramDeletes, markLinked } from './gldeletes';
 import { Midground } from './midground';
 import { LIP_FROM, Overlooks } from './overlook';
 import type { LookSet } from './compose';
@@ -2507,6 +2507,11 @@ export class World {
     const r = this.renderer;
     // (And every program not used yet, for firstUses to take a few a frame.)
     for (const p of r.info.programs ?? []) if (!this.used.has(p)) this.unused.push(p as unknown as World['unused'][number]);
+    // (Round 11: and those three has found linked, so a tier change's deletes ask the driver nothing: gldeletes.ts.)
+    for (const p of r.info.programs ?? []) {
+      const q = p as unknown as World['unused'][number];
+      if (q.program && q.isReady()) markLinked(q.program);
+    }
     this.scene.traverse((o) => {
       const m = (o as Mesh).material as Material | Material[] | undefined;
       if (!m) return;

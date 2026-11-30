@@ -9,6 +9,16 @@
 
 const COMPLETION_STATUS_KHR = 0x91b1;
 
+/** Round 11 (the smooth1 lane): programs known to have finished linking (world.ts marks those three has found ready), so
+ *  their delete needs no ask of the driver. Each ask is a round trip to the GPU process: a tier change that let go of
+ *  eighty programs spent 126 to 160 ms of a frame on them (world.ts setQuality). */
+const linked = new WeakSet<WebGLProgram>();
+
+/** Round 11: `p` has finished linking (three's isReady said so). */
+export function markLinked(p: WebGLProgram | undefined): void {
+  if (p) linked.add(p);
+}
+
 /**
  * Wraps the context's deleteProgram so a program still linking is deleted once its link is done. Returns the pump to
  * call once a frame (it deletes those whose link has finished since); a context without the extension is left alone
@@ -19,7 +29,7 @@ export function deferProgramDeletes(gl: WebGL2RenderingContext | WebGLRenderingC
   const del = gl.deleteProgram.bind(gl);
   const held: WebGLProgram[] = [];
   gl.deleteProgram = (p: WebGLProgram | null): void => {
-    if (p && gl.isProgram(p) && gl.getProgramParameter(p, COMPLETION_STATUS_KHR) === false) {
+    if (p && !linked.has(p) && gl.isProgram(p) && gl.getProgramParameter(p, COMPLETION_STATUS_KHR) === false) {
       held.push(p);
       return;
     }
