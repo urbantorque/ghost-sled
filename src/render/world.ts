@@ -59,7 +59,9 @@ import { planShots } from '../game/shots';
 import { SpeedPosts } from './speedposts';
 import type { SpiritFx } from './spirit';
 import { fx } from './fxhub';
-import { MarqueeWorld } from './marqueeworld';
+import { MarqueeWorld, cablePoint } from './marqueeworld';
+import { sketch } from './c11sketch';
+import { gateX, machineZ, pathX } from '../sim/moments';
 import type { LanternWorld } from './lanternworld';
 import { type Reach as CanalReach, canalClearings, canalReaches } from './lanternplan';
 import type { OldRunWorld } from './oldrunworld';
@@ -75,6 +77,8 @@ import { TrailForms } from './trailforms';
 import { pushLocalLight } from './lights';
 import { Terrain, TerrainDetail } from './terrain';
 import { Trail } from './trails';
+/** (Round 11, the course0 lane's set-piece look sketch: dev only, off unless asked for.) */
+const LOOK = sketch('look');
 
 // The scene orchestrator: owns the renderer and every visual system, and turns an interpolated
 // sim snapshot plus this frame's sim events into a picture.
@@ -2049,7 +2053,7 @@ export class World {
     const drifting = v.mode === 'run' && s.drifting;
     // The legend in reach (the four mountains' from the marquee's world, Lanternfall's from its own): the
     // chase looks a little toward it.
-    const legend = v.mode === 'run' ? (this.marquee.legendShot() ?? this.lantern?.legendShot() ?? this.showdownLook(v, dt)) : null;
+    const legend = v.mode === 'run' ? (this.marquee.legendShot() ?? this.lantern?.legendShot() ?? this.showdownLook(v, dt) ?? this.momentLook(v)) : null;
     // Round 8 (speed): Spirit Flow (spiritflow.ts) off the sim's eased flow and its level events, with the rider's
     // scarf as it now stands; its breath goes to the lens, its colour to the composite, its lift to the ghosts.
     const flowing = v.mode === 'run' && riding && showRider;
@@ -2648,6 +2652,61 @@ export class World {
    *  of the run: a rival level with the rider is beside the lens, where no chase camera can look. */
   private sdLook: { id: number; t: number } | null = null;
   private readonly sdAt = { x: 0, y: 0, z: 0, peak: 0 };
+
+  /** Round 11, the course0 lane's sketch (dev only, `?debug&c11=look`, notes/r11-course0.md S10): while a set piece
+   *  plays, the chase looks a little toward its own focus as it does toward a legend: the next gate or bell, the
+   *  machine on its cable, the guide light, the next dark lamp. Off, it is never asked. */
+  private readonly mlAt = { x: 0, y: 0, z: 0, peak: 0 };
+  private readonly mlV = new Vector3();
+  private momentLook(v: FrameView): { x: number; y: number; z: number; peak: number } | null {
+    const sim = v.sim;
+    if (!LOOK || !sim || sim.mo.active < 0) return null;
+    const p = sim.plays[sim.mo.active];
+    const s = sim.s;
+    const c = this.course;
+    const ticks = sim.tick - sim.mo.t0;
+    let x = NaN;
+    let y = 0;
+    let z = NaN;
+    if (p.verb === 'race') {
+      const q = cablePoint(c, p.side, machineZ(p, ticks), this.mlV);
+      x = q.x;
+      y = q.y - 1.5;
+      z = -q.z;
+    } else if (p.verb === 'gates' || p.verb === 'beam') {
+      const g = p.gates.find((q) => q.z > s.z + 8);
+      if (g) {
+        x = gateX(g, ticks);
+        z = g.z;
+        y = c.ground(x, z) + (p.verb === 'beam' ? 1 : 5.5);
+      }
+    } else if (p.verb === 'shatter' || p.verb === 'peal') {
+      const b = p.targets.find((q) => q.z > s.z + 8);
+      if (b) {
+        x = b.x;
+        z = b.z;
+        y = c.ground(x, z) + (p.verb === 'peal' ? 4 : b.h + 2);
+      }
+    } else if (p.verb === 'follow' && p.path) {
+      z = s.z + 26;
+      x = pathX(c, p.path, z);
+      y = c.ground(x, z) + 2.5;
+    } else if (p.verb === 'kindle') {
+      const l = p.lamps.find((q) => q.dark && q.z > s.z + 6);
+      if (l) {
+        x = l.x;
+        z = l.z;
+        y = c.ground(x, z) + 1.5;
+      }
+    }
+    const ahead = z - s.z;
+    if (!Number.isFinite(x) || ahead < 4 || ahead > 120) return null;
+    this.mlAt.x = x;
+    this.mlAt.y = y;
+    this.mlAt.z = -z;
+    this.mlAt.peak = 1 - Math.max(0, Math.min(1, (ahead - 60) / 60));
+    return this.mlAt;
+  }
   private showdownLook(v: FrameView, dt: number): { x: number; y: number; z: number; peak: number } | null {
     const l = this.sdLook;
     if (!l) return null;
