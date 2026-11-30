@@ -11,12 +11,12 @@ import { reduced } from '../ui/motion';
 import type { ListenSources } from '../audio/listen';
 import { ChaseCamera, crashPack } from './camera';
 import { liftLine } from './dressing';
-import { ChaosVisuals } from './chaos';
+import type { ChaosVisuals } from './chaos';
 import { FarShadow } from './farshadow';
 import { GHOST_COLORS, GhostVisuals } from './ghosts';
 import { standable, visualGround } from './ground';
 import { placeGraves, type GravePlace } from './graves';
-import { LandingAid, stompWindowS } from './landing';
+import type { LandingAid } from './landing';
 import { LakeMirror } from './lakemirror';
 import { Life } from './life';
 import { applyPalette, bands, lake, setCloudShadows, shared } from './materials';
@@ -57,7 +57,8 @@ import { SpiritFlow } from './spiritflow';
 import { groomedAt } from './snowsurf';
 import { planShots } from '../game/shots';
 import { SpeedPosts } from './speedposts';
-import { SpiritFx } from './spirit';
+import type { SpiritFx } from './spirit';
+import { fx } from './fxhub';
 import { MarqueeWorld } from './marqueeworld';
 import type { LanternWorld } from './lanternworld';
 import { type Reach as CanalReach, canalClearings, canalReaches } from './lanternplan';
@@ -296,8 +297,17 @@ export class World {
   /** Dev: the ghosts left out of the picture (`ghosts=0`, hideGhosts). */
   ghostsOff = false;
   private farPal = {} as Palette;
-  /** The lantern in the world: sky gates, a dash's trail, a ward's light, ghosts' dashes. */
-  private readonly spirit: SpiritFx;
+  /** The lantern in the world: sky gates, a dash's trail, a ward's light, ghosts' dashes. (Round 10, the load3 lane:
+   *  with the chaos visuals and the landing aid, a chunk of its own, runpieces.ts, built once the title is up into the
+   *  place its root held in the scene, loadRunWorlds; null until then, and a run waits for it.) */
+  private spirit: SpiritFx | null = null;
+  private readonly spiritAt = new Object3D();
+  private readonly landingAt = new Object3D();
+  private readonly chaosAt = new Object3D();
+  private pieces: typeof import('./runpieces') | null = null;
+  private piecesAsk: Promise<boolean> | null = null;
+  /** What the fireworks were last told of Lanternfall's light (journey), for pieces built after it. */
+  private fwNoRed = false;
   /** The set pieces' own world: race machines, lantern gates, a falling span (round 6). */
   private readonly marquee: MarqueeWorld;
   /** Lanternfall's own world: the cloud sea, the valley of lanterns, its lamps and set pieces (round 7, the
@@ -342,8 +352,9 @@ export class World {
   readonly weather: Weather;
   readonly trail: Trail;
   readonly ghosts: GhostVisuals;
-  readonly chaos: ChaosVisuals;
-  readonly landing: LandingAid;
+  /** (Round 10, the load3 lane: null until the run's pieces are in, loadRunWorlds.) */
+  chaos: ChaosVisuals | null = null;
+  landing: LandingAid | null = null;
   readonly life: Life;
   /** Markers strobing past along the corridor's edges, a slough of snow off a bank, and the moments the
    *  sim hands the picture (speedposts.ts, sloughs.ts, moments.ts). */
@@ -530,8 +541,6 @@ export class World {
     this.ghosts.lowPage = quality.detail === 'low';
     this.ghosts.glass = quality.detail === 'low' ? 0 : quality.detail === 'medium' ? 1 : 2;
     this.rider.setDetail(quality.detail === 'low' ? 'lite' : 'full');
-    this.chaos = new ChaosVisuals(this.course);
-    this.landing = new LandingAid(this.course);
     this.life = new Life(this.course, this.palette, quality.detail, quality.forestDensity);
     // Skiers and the snowcat ride the far flanks, and the settlements' chimneys smoke.
     this.life.farGround = (x, z) => this.midground.ground(x, z);
@@ -573,14 +582,9 @@ export class World {
       return false;
     };
     this.rider.eye = this.cam.camera;
-    // An airborne sled's contact shadow is kept inside the chase camera's frame (landing.ts).
-    this.landing.eye = this.cam.camera;
-    this.landing.painted = !quality.shadows;
     // A wreck under the trees slides out to a clearing as it settles, where the hero shot can see it.
     this.rider.blocked = this.cam.blocked;
 
-    this.spirit = new SpiritFx(this.particles, this.cam.camera);
-    this.spirit.setCourse(this.course);
     this.marquee = new MarqueeWorld(this.particles);
     this.marquee.setCourse(this.course);
     // (Round 7, the lanternworld lane.)
@@ -597,13 +601,12 @@ export class World {
       // (Gablefall's town, its world's alone: gablefallplan.ts.)
       gablefallClearings(this.course, z0, z1, out);
     };
-    this.spirit.setQuality(quality.particleBudget, quality.bloom);
     this.trailForms.setLow(quality.detail === 'low');
     this.charmGates.setCourse(this.course);
     this.charmGates.setLow(quality.detail === 'low');
     this.charmGates.host = { renderer: this.renderer, scene: this.scene, camera: this.cam.camera };
     this.scene.add(
-      this.spirit.root,
+      this.spiritAt,
       this.marquee.root,
       this.lanternRoot,
       this.oldrunRoot,
@@ -619,9 +622,9 @@ export class World {
       this.setPieces.root,
       this.trail.mesh,
       this.trailForms.root,
-      this.landing.root,
+      this.landingAt,
       this.ghosts.root,
-      this.chaos.root,
+      this.chaosAt,
       this.life.root,
       this.speedPosts.mesh,
       this.spiritFlow.root,
@@ -656,8 +659,6 @@ export class World {
     // "crawling lavender streaks" in a dozen frames and two strips. The calm mountain keeps half of it.)
     this.cam.blurCalm = this.course.biome === 'blossom' ? 0.5 : 1;
     this.post.setGrade({ ...this.palette.grade, bloom: this.palette.bloom });
-    this.spirit.fireworks.lightK = this.palette.grade.flash ?? 1;
-    this.spirit.lightK = Math.max(0.5, this.palette.grade.flash ?? 1);
     this.rider.echoK = echoOf(this.palette.grade.flash);
     this.rider.setHeroRim(this.palette.heroRim);
     this.lakeMirror = new LakeMirror(this.renderer);
@@ -1043,7 +1044,7 @@ export class World {
     const pr = this.renderer.getPixelRatio();
     const px = h * pr;
     this.particles.setQuality(this.quality.particleBudget, px);
-    this.spirit.setViewport(w * pr, px);
+    this.spirit?.setViewport(w * pr, px);
     this.lanternPx = px;
     this.lantern?.setViewport(px);
     // (The charm gates hold their medallions to a size the eye sees: CSS pixels, whatever the tier renders at.)
@@ -1077,7 +1078,7 @@ export class World {
     this.renderer.setPixelRatio(q.pixelRatio);
     this.renderer.shadowMap.enabled = q.shadows;
     this.sun.castShadow = q.shadows;
-    this.landing.painted = !q.shadows;
+    if (this.landing) this.landing.painted = !q.shadows;
     if (shadowsChanged) this.configureShadow();
     this.terrain.setDetail(q.terrain, q.shadows);
     this.terrain.setSnowLow(q.detail === 'low');
@@ -1096,7 +1097,7 @@ export class World {
     this.post.bloomEnabled = q.bloom;
     this.post.setMsaa(q.msaa);
     this.post.configure(q.passes);
-    this.spirit.setQuality(q.particleBudget, q.bloom);
+    this.spirit?.setQuality(q.particleBudget, q.bloom);
     this.trailForms.setLow(q.detail === 'low');
     this.post.shaftTaps = q.detail === 'high' ? 14 : 8;
     this.sky.setDetail(q.detail);
@@ -1141,7 +1142,7 @@ export class World {
     this.cam.shots = this.overlooks.compose.sideShots(planShots(c));
     this.rails.setCourse(c, this.palette);
     this.props.setCourse(c, this.palette);
-    this.spirit.setCourse(c);
+    this.spirit?.setCourse(c);
     this.charmGates.setCourse(c);
     this.marquee.setCourse(c);
     // The eruption rises from the cone where the massif stands it (only Ember's erupts; 0 would be "the
@@ -1158,8 +1159,8 @@ export class World {
     this.setGhostGlow(this.palette.ghostGlow);
     this.trail.setCourse(c);
     this.ghosts.setCourse(c);
-    this.chaos.setCourse(c);
-    this.landing.setCourse(c);
+    this.chaos?.setCourse(c);
+    this.landing?.setCourse(c);
     this.speedPosts.setCourse(c);
     this.sloughs.setCourse(c);
     this.life.setCourse(c, this.palette, this.mood);
@@ -1168,8 +1169,10 @@ export class World {
     this.post.fringeK = c.biome === 'blossom' ? 0 : 1;
     this.cam.blurCalm = c.biome === 'blossom' ? 0.5 : 1;
     this.post.setGrade({ ...this.palette.grade, bloom: this.palette.bloom });
-    this.spirit.fireworks.lightK = this.palette.grade.flash ?? 1;
-    this.spirit.lightK = Math.max(0.5, this.palette.grade.flash ?? 1);
+    if (this.spirit) {
+      this.spirit.fireworks.lightK = this.palette.grade.flash ?? 1;
+      this.spirit.lightK = Math.max(0.5, this.palette.grade.flash ?? 1);
+    }
     this.rider.echoK = echoOf(this.palette.grade.flash);
     this.rider.setHeroRim(this.palette.heroRim);
     this.applyWeather();
@@ -1235,8 +1238,10 @@ export class World {
     this.life.setPalette(this.palette, mood);
     this.setGhostGlow(this.palette.ghostGlow);
     this.post.setGrade({ ...this.palette.grade, bloom: this.palette.bloom });
-    this.spirit.fireworks.lightK = this.palette.grade.flash ?? 1;
-    this.spirit.lightK = Math.max(0.5, this.palette.grade.flash ?? 1);
+    if (this.spirit) {
+      this.spirit.fireworks.lightK = this.palette.grade.flash ?? 1;
+      this.spirit.lightK = Math.max(0.5, this.palette.grade.flash ?? 1);
+    }
     this.rider.echoK = echoOf(this.palette.grade.flash);
     this.rider.setHeroRim(this.palette.heroRim);
     this.lakeMirror.invalidate();
@@ -1374,9 +1379,12 @@ export class World {
     this.sky.setPalette(p);
     this.setGhostGlow(p.ghostGlow);
     this.post.setGrade({ ...p.grade, bloom: p.bloom });
-    this.spirit.fireworks.lightK = p.grade.flash ?? 1;
-    this.spirit.fireworks.noRed = this.course.biome === 'lantern';
-    this.spirit.lightK = Math.max(0.5, p.grade.flash ?? 1);
+    this.fwNoRed = this.course.biome === 'lantern';
+    if (this.spirit) {
+      this.spirit.fireworks.lightK = p.grade.flash ?? 1;
+      this.spirit.fireworks.noRed = this.fwNoRed;
+      this.spirit.lightK = Math.max(0.5, p.grade.flash ?? 1);
+    }
     this.rider.echoK = echoOf(p.grade.flash);
     this.rider.setHeroRim(p.heroRim);
     // The falling weather thickens in coarse steps (configuring it is not free).
@@ -1491,9 +1499,74 @@ export class World {
    *  lighting, as an image URL. Null when it cannot draw (a lost context). Loaded on first use. */
   /** Round 10, the load lane: what only a run draws and the first script leaves out (the set pieces' verbs and the
    *  legends, marqueeworld.ts loadWorlds), fetched once; resolves true once it is in. The app asks for it once the title
-   *  is up, and a Ride waits for it. */
+   *  is up, and a Ride waits for it. (Round 10, the load3 lane: and the run's own pieces, loadPieces.) */
   loadRunWorlds(): Promise<boolean> {
-    return this.marquee.loadWorlds();
+    return Promise.all([this.marquee.loadWorlds(), this.loadPieces()]).then(([a, b]) => a && b);
+  }
+
+  /** Round 10, the load3 lane: the run's own pieces (runpieces.ts: the chaos visuals, the landing aid and the lantern in
+   *  the world), fetched once and built where their roots stood in the scene. A compile running behind the veil waits
+   *  for them (loading), so they are compiled with the rest of the place before it is drawn. When none is running, their
+   *  programs are compiled out of sight without the veil, as the title's preheat does, so no frame waits on them and a
+   *  run's first jump never compiles the landing ring. Resolves true once they are in and compiled. */
+  private loadPieces(): Promise<boolean> {
+    if (this.piecesAsk) return this.piecesAsk;
+    const ask = import('./runpieces').then(
+      (m) => {
+        this.mountPieces(m);
+        return this.warms > 0 ? true : this.compileLate([this.spiritAt, this.landingAt, this.chaosAt]).then(() => true);
+      },
+      () => {
+        this.piecesAsk = null;
+        return false;
+      },
+    );
+    this.loading(ask);
+    return (this.piecesAsk = ask);
+  }
+
+  /** Builds the run's pieces on the course, the tier, the viewport and the light as they stand (the constructor's,
+   *  setQuality's, resize's and the palette's own calls, made once now). */
+  private mountPieces(m: typeof import('./runpieces')): void {
+    const q = this.quality;
+    this.pieces = m;
+    this.chaos = new m.ChaosVisuals(this.course);
+    this.landing = new m.LandingAid(this.course);
+    // An airborne sled's contact shadow is kept inside the chase camera's frame (landing.ts).
+    this.landing.eye = this.cam.camera;
+    this.landing.painted = !q.shadows;
+    const sp = (this.spirit = new m.SpiritFx(this.particles, this.cam.camera));
+    sp.setCourse(this.course);
+    sp.setQuality(q.particleBudget, q.bloom);
+    const pr = this.renderer.getPixelRatio();
+    sp.setViewport(this.width * pr, this.height * pr);
+    sp.fireworks.lightK = this.palette.grade.flash ?? 1;
+    sp.fireworks.noRed = this.fwNoRed;
+    sp.lightK = Math.max(0.5, this.palette.grade.flash ?? 1);
+    this.spiritAt.add(sp.root);
+    this.landingAt.add(this.landing.root);
+    this.chaosAt.add(this.chaos.root);
+  }
+
+  /** Round 10, the load3 lane: what came into the scene after its compile behind the veil, compiled out of sight
+   *  (three's compileAsync into the scene pass's target, and the shadow pass's programs for what casts), without the
+   *  veil and without holding a frame; then marked as compiled, its programs' first uses left to firstUses on the title. */
+  private compileLate(roots: Object3D[]): Promise<void> {
+    const r = this.renderer;
+    const cam = this.cam.camera;
+    const prev = r.getRenderTarget();
+    r.setRenderTarget(this.post.sceneTarget);
+    const jobs: Promise<unknown>[] = roots.map((o) => r.compileAsync(o, cam, this.scene));
+    const depth = this.depthStandIns();
+    if (depth) {
+      r.setRenderTarget((this.depthTarget ??= new WebGLRenderTarget(1, 1)));
+      jobs.push(r.compileAsync(depth, cam, this.scene));
+    }
+    r.setRenderTarget(prev);
+    return Promise.all(jobs).then(
+      () => this.markReady(),
+      () => undefined,
+    );
   }
 
   sledPortrait(id: number, seated: boolean, look?: import('./portrait').PortraitLook): Promise<string | null> {
@@ -1538,7 +1611,8 @@ export class World {
 
   /** The shells over the square and the street (spirit.ts owns them; moments.ts sends the finish's up). */
   get fireworks(): Fireworks {
-    return this.spirit.fireworks;
+    // (Round 10, the load3 lane: read in a run, which waits for the run's pieces, loadRunWorlds.)
+    return this.spirit!.fireworks;
   }
 
   /** Reset per-run visuals at the start of a run. */
@@ -1549,7 +1623,7 @@ export class World {
     this.particles.clear();
     this.sloughs.clear();
     this.moments.reset();
-    this.spirit.reset();
+    this.spirit?.reset();
     this.marquee.reset();
     this.lantern?.reset();
     this.oldrun?.reset();
@@ -1559,7 +1633,7 @@ export class World {
     this.sdLook = null;
     this.dashK = 0;
     this.ghosts.resetRun();
-    this.chaos.begin(event);
+    this.chaos?.begin(event);
     tmpV.set(snap.x, snap.y, -snap.z);
     this.rider.reset(tmpV);
     this.cam.mode = 'chase';
@@ -1651,18 +1725,20 @@ export class World {
     for (const b of beats) if (b.type === 'stomp') this.stompN = Math.max(this.stompN, b.streak);
     if (v.mode === 'run') for (const e of v.events) {
       this.onEvent(e, s);
-      this.spirit.onEvent(e, s);
+      this.spirit?.onEvent(e, s);
       if (v.sim && v.sim.charms.length > 0) this.charmEvent(e, s, v.sim);
     }
     if (v.mode === 'run' && v.sim && v.sim.charms.length > 0 && !this.rider.crashing) this.charmSignals(v, dt);
-    this.spirit.setReduced(feel.reduced || reduced());
-    this.spirit.update(dt, v.mode, s, v.sim, v.ghostPoses, this.quality.detail === 'low');
+    // (Round 10, the load3 lane: the frame's reduced motion reaches the effects' hub before the pieces are in too.)
+    if (this.spirit) this.spirit.setReduced(feel.reduced || reduced());
+    else fx.reduced = feel.reduced || reduced();
+    this.spirit?.update(dt, v.mode, s, v.sim, v.ghostPoses, this.quality.detail === 'low');
     // Round 8: the charm gates and a showdown's marker; Lamplit Path's sparks for the rider who holds it.
     const runSim = v.mode === 'run' ? v.sim : null;
     this.charmGates.update(dt, runSim ? runSim.charmGates : null, s.z, feel.reduced || reduced());
     this.props.pathFrom = runSim ? pathFromOf(runSim) : -1;
     // Round 7, the momentsworld lane: the set pieces' stages take the tier, reduced motion and the effects.
-    this.marquee.stage(this.quality.detail === 'low' ? 0 : this.quality.detail === 'medium' ? 1 : this.quality.detail === 'high' ? 2 : 3, feel.reduced || reduced(), this.spirit.fireworks, this.spirit.breaks);
+    this.marquee.stage(this.quality.detail === 'low' ? 0 : this.quality.detail === 'medium' ? 1 : this.quality.detail === 'high' ? 2 : 3, feel.reduced || reduced(), this.spirit?.fireworks ?? null, this.spirit?.breaks ?? null);
     this.marquee.leading = v.lead !== false;
     this.marquee.update(dt, v.time, v.mode, s, v.sim, this.quality.detail === 'low');
     this.lantern?.update(dt, v.time, v.mode, s, v.sim, this.cam.camera, this.palette);
@@ -1675,13 +1751,13 @@ export class World {
     this.ghosts.beats(beats, feel);
     if (v.mode === 'run') this.onBeats(beats, v);
     if (v.mode === 'run') this.moments.beats(beats, s);
-    this.spirit.beats(beats);
+    this.spirit?.beats(beats);
     if (v.mode === 'run') this.marquee.beats(beats, s);
     if (v.mode === 'run') this.lantern?.beats(beats, s);
     if (v.mode === 'run') this.oldrun?.beats(beats, s);
     if (v.mode === 'run') this.gullhaven?.beats(beats, s);
     if (v.mode === 'run') this.gablefall?.beats(beats, s);
-    this.flash = Math.max(this.flash, this.spirit.takeFlash());
+    if (this.spirit) this.flash = Math.max(this.flash, this.spirit.takeFlash());
     this.moments.update(v, dt);
     this.setPieces.update(s.z, this.quality.viewChunks * CHUNK_LEN, tmpV.set(s.x, s.y, -s.z), v.time, v.mode === 'run' ? beats : NO_BEATS);
 
@@ -1865,8 +1941,8 @@ export class World {
     // (Reduced motion never swings: the chase follows the rider to a stop.)
     this.cam.mode = v.mode === 'title' ? 'orbit' : this.moments.finishing && !feel.reduced ? 'finish' : hero ? 'hero' : this.rider.crashing ? 'crash' : 'chase';
     let chaosShake = 0;
-    this.chaos.detail = this.quality.detail;
-    if (v.sim) chaosShake = this.chaos.update(v.sim, v.time, this.cam.camera.position);
+    if (this.chaos) this.chaos.detail = this.quality.detail;
+    if (v.sim && this.chaos) chaosShake = this.chaos.update(v.sim, v.time, this.cam.camera.position);
     // Reduced motion: no rumbles (the chaos shake here, the avalanche's below).
     if (chaosShake > 0 && !feel.reduced) this.cam.shake(chaosShake * dt * 4);
     if (v.sim && v.sim.dyn.avalanche.phase === 2 && v.mode === 'run') {
@@ -1929,7 +2005,7 @@ export class World {
       this.ghosts.setGlow(this.ghostGlowBase + glowLift);
     }
     const dashOn = v.mode === 'run' && v.sim !== null && v.sim.s.dash > 0 && !this.rider.crashing;
-    const chase = () => this.cam.update({ dash: dashOn, hard, flow: fl.fov, pos: focus, dir, speed: s.speed, steer: s.steer, airborne: !s.grounded && !this.moments.tumbling, boost: s.boostGlow, drifting, driftDir: s.driftDir, slip: s.slip, mate, rival, intro, pack, fell, legend, airTime: v.mode === 'run' ? v.airTicks / 60 : 0, airLeft: v.mode === 'run' ? this.landing.timeToLand : Infinity, open: v.mode === 'run' ? this.overlooks.lean(s.z + 25) : 0, place: v.mode === 'run' ? this.overlooks.compose.place(s.z + 20, this.placeAt) : null, tumble: this.moments.tumbling ? 1 : 0, wall: this.moments.act.wall, results: v.mode === 'results' }, dt);
+    const chase = () => this.cam.update({ dash: dashOn, hard, flow: fl.fov, pos: focus, dir, speed: s.speed, steer: s.steer, airborne: !s.grounded && !this.moments.tumbling, boost: s.boostGlow, drifting, driftDir: s.driftDir, slip: s.slip, mate, rival, intro, pack, fell, legend, airTime: v.mode === 'run' ? v.airTicks / 60 : 0, airLeft: v.mode === 'run' ? (this.landing?.timeToLand ?? Infinity) : Infinity, open: v.mode === 'run' ? this.overlooks.lean(s.z + 25) : 0, place: v.mode === 'run' ? this.overlooks.compose.place(s.z + 20, this.placeAt) : null, tumble: this.moments.tumbling ? 1 : 0, wall: this.moments.act.wall, results: v.mode === 'results' }, dt);
     chase();
     if (this.lens) this.lens(this.cam.camera, focus, dir, dt);
     this.forestLod();
@@ -1945,11 +2021,14 @@ export class World {
     this.mirrorView();
     // The slipstream you ride in: motes of the drafted ghost's colour stream back past the runners.
     if (this.ghosts.wakeK > 0.05 && s.grounded && !this.ghostsOff) this.particles.wake(pos, vel, this.ghosts.wakeCol, this.ghosts.wakeK * Math.min(2, dt * 60));
-    this.landing.streak = v.mode === 'run' ? feel.streak : 0;
-    // (Round 8: the gold flash keeps to the sim's own window, wider on a save's first run.)
-    this.landing.stompS = stompWindowS(v.sim?.config.firstRun === true);
-    if (v.mode !== 'run') this.landing.deepGrab = false;
-    this.landing.update(s, v.sim ? v.sim.gravity : 9.81, v.airTicks, dt, showRider && v.mode === 'run' && !this.rider.crashing && !this.moments.tumbling);
+    const landing = this.landing;
+    if (landing && this.pieces) {
+      landing.streak = v.mode === 'run' ? feel.streak : 0;
+      // (Round 8: the gold flash keeps to the sim's own window, wider on a save's first run.)
+      landing.stompS = this.pieces.stompWindowS(v.sim?.config.firstRun === true);
+      if (v.mode !== 'run') landing.deepGrab = false;
+      landing.update(s, v.sim ? v.sim.gravity : 9.81, v.airTicks, dt, showRider && v.mode === 'run' && !this.rider.crashing && !this.moments.tumbling);
+    }
     this.updateBands(v, feel, s, dt);
     // While the results frame the wreck, gifts within about 3 m of it clear away (the gift shader's
     // CLEAR_FOCUS path), shrinking over a moment rather than popping.
@@ -2010,7 +2089,7 @@ export class World {
     pp.punch = feel.reduced ? 0 : this.punch;
     pp.flash = this.flash * (feel.reduced ? 0.5 : 1);
     // (Round 8, the events lane: a dash cools the world round the burning rider, post.ts uCool.)
-    pp.cool = v.mode === 'run' ? this.spirit.coolK(this.dashK) : 0;
+    pp.cool = v.mode === 'run' && this.spirit ? this.spirit.coolK(this.dashK) : 0;
     // An enclosed run (landmarks.ts): its dark at the frame's edges, the strobe and the way out's flash.
     const encl = this.setPieces.light;
     pp.flash = Math.max(pp.flash, encl.flash * (feel.reduced ? 0.4 : 1));
@@ -2816,8 +2895,8 @@ export class World {
     t.grab = s.grab;
     t.tier = s.grabTier;
     t.tweak = s.tweak;
-    t.danger = grabDanger(s.grab !== 0 && s.grabTier >= 2, this.landing.timeToLand);
-    this.landing.deepGrab = s.grab !== 0 && s.grabTier >= 2;
+    t.danger = grabDanger(s.grab !== 0 && s.grabTier >= 2, this.landing?.timeToLand ?? Infinity);
+    if (this.landing) this.landing.deepGrab = s.grab !== 0 && s.grabTier >= 2;
     return t;
   }
 
@@ -2839,7 +2918,7 @@ export class World {
           this.perfectPulse = 1;
           this.flash = 0.3;
           this.rider.flash();
-          this.landing.pulse(s.x, s.z, s.heading, 1 + 0.15 * Math.min(4, n - 1));
+          this.landing?.pulse(s.x, s.z, s.heading, 1 + 0.15 * Math.min(4, n - 1));
           this.punch = 1;
           this.particles.perfect(pos, lv, Math.min(2, 1 + 0.25 * (n - 1)));
         } else if (e.quality === 'clean') {

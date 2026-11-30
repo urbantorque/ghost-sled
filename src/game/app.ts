@@ -4484,7 +4484,7 @@ export class App {
       standings: st,
       passedThisRun: this.passedThisRun.size,
       settledPassed: this.settlement?.passed ?? 0,
-      timeToLand: this.world.landing.timeToLand,
+      timeToLand: this.world.landing?.timeToLand ?? Infinity,
       airTicks: this.airTicks,
       reduced: reduced(),
     });
@@ -4781,7 +4781,7 @@ export class App {
     const h = this.save.data.hints;
     const sim = this.run.sim;
     const s = sim.s;
-    const ttl = this.world.landing.timeToLand;
+    const ttl = this.world.landing?.timeToLand ?? Infinity;
     let draftTarget = false;
     if (this.hintTimer > 20 && (h.draft ?? 0) < 1 && this.ghosts.tracks.length) {
       const st = this.frameStandings ?? this.ghosts.standings(sim.tick, s.z);
