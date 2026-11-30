@@ -919,8 +919,12 @@ export class World {
   private fullSnow: Mesh | null = null;
   private fullSnowKit: string | undefined = undefined;
 
-  /** Round 11: the full snow compiled behind the picture once no compile runs behind the veil, then its first use. */
-  private stepLiteSnow(): void {
+  /** Round 11: the full snow compiled behind the picture once no compile runs behind the veil, then its first use: on the
+   *  title and the results only. In a run its compile held up the run's own (a program the run first draws, linked
+   *  behind the snow on the browser's compile threads, stalled a frame 667 ms on a cold first visit), and its first use
+   *  is a frame's worth of asks. */
+  private stepLiteSnow(mode: FrameView['mode']): void {
+    if (mode !== 'title' && mode !== 'results') return;
     const r = this.renderer;
     if (this.liteSnow === 'lite') {
       const m = (this.fullSnow = this.terrain.fullStandIn());
@@ -2341,7 +2345,7 @@ export class World {
       return;
     }
     // (Round 11, the smooth1 lane: a first visit's full snow, behind the picture.)
-    if (this.liteSnow !== 'off') this.stepLiteSnow();
+    if (this.liteSnow !== 'off') this.stepLiteSnow(v.mode);
     // (Round 10: and what came in since with a program not compiled yet sits this frame out: holdUnready.)
     const held = this.holdUnready();
     this.firstUses();
