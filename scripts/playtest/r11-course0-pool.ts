@@ -77,16 +77,16 @@ for (const m of MOUNTAINS) {
           mt.of = e.of;
         }
       }
-      // Flights inside an open set piece (for the air verbs' peak).
+      // Flights from a set piece's start to its end (for the air verbs' peak; a ring line is won in the air, so a
+      // flight goes on past the decision).
       for (const [i, mt] of live) {
-        if (mt.start < 0 || mt.decide >= 0) continue;
+        if (mt.start < 0 || z > plays[i].z1 + 30) continue;
         const air = !sm.s.grounded && !sm.s.grinding;
         if (air && mt.air < 0) mt.air = sm.tick;
         else if (!air && mt.air >= 0) {
           mt.flights.push({ a: mt.air, b: sm.tick });
           mt.air = -1;
         }
-        void i;
       }
     });
     void sim;

@@ -54,6 +54,8 @@ async (page) => {
       for (const cb of q) cb(vc.t);
     };
     window.__c0vc = vc;
+    const gl = window.__gs.world && window.__gs.world.renderer;
+    if (gl && gl.info) gl.info.autoReset = false;
     const now = () => {
       const g = window.__gs;
       const r = g.run;
@@ -68,6 +70,8 @@ async (page) => {
         const hit = pending.findIndex((p) => (p.tick != null ? s.tick >= p.tick : s.z >= p.z));
         if (hit >= 0) return { hit, ...s };
         const near = pending.some((p) => (p.tick != null ? p.tick - s.tick <= 150 : (p.z - s.z) / s.v <= 2.5));
+        // (The last frame's draws and triangles, summed over every pass, as stills.js counts them.)
+        if (gl && gl.info) gl.info.reset();
         vc.step(near ? 1000 / 60 : 100);
       }
       return { hit: -1, ...(now() || {}) };
@@ -76,7 +80,7 @@ async (page) => {
       const r = window.__gs.run;
       const sim = r.sim;
       const mo = sim.mo || {};
-      return { tick: sim.tick, z: Math.round(sim.s.z * 10) / 10, speed: Math.round(sim.s.speed * 10) / 10, active: mo.active, n: mo.n, of: mo.of, mask: sim.stats.momentMask, mood: window.__gs.run.chaos ? window.__gs.run.chaos.mood : undefined };
+      return { tick: sim.tick, z: Math.round(sim.s.z * 10) / 10, speed: Math.round(sim.s.speed * 10) / 10, active: mo.active, n: mo.n, of: mo.of, mask: sim.stats.momentMask, mood: window.__gs.run.chaos ? window.__gs.run.chaos.mood : undefined, calls: gl && gl.info ? gl.info.render.calls : null, tris: gl && gl.info ? gl.info.render.triangles : null };
     };
   });
   const plays = await page.evaluate(() => window.__gs.run.sim.plays.map((p) => ({ key: p.key, verb: p.verb, style: p.style, variant: p.variantKey, z0: Math.round(p.z0), z1: Math.round(p.z1) })));

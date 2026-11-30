@@ -10,6 +10,7 @@ import { placeOf } from '../../src/sim/oldrun';
 import { gullPlaceOf, placesOf as gullPlaces } from '../../src/sim/gullhaven';
 import { gablePlaceOf, placesOf as gablePlaces } from '../../src/sim/gablefall';
 import { MOUNTAINS, courseFacts, ride, sample, seedOf, type RideFacts } from './r9-courselib';
+import { dailyMountain } from '../../src/sim/mountains';
 
 const argv = process.argv.slice(2);
 const opt = (k: string, d: string): string => {
@@ -17,6 +18,14 @@ const opt = (k: string, d: string): string => {
   return i >= 0 ? argv[i + 1] : d;
 };
 const RIDES = +opt('rides', '0');
+// --dailies N: as many Daily Mountains (one a day from 1 December 2026), whose acts are dealt in any order, measured
+// for their back-to-back repeats alone (no rides).
+const DAILIES = Array.from({ length: +opt('dailies', '0') }, (_, i) => {
+  const d = new Date(Date.UTC(2026, 11, 1 + i));
+  const def = dailyMountain(d.toISOString().slice(0, 10));
+  return { ...def, id: `daily-${d.toISOString().slice(5, 10)}` };
+});
+const DEFS = [...MOUNTAINS, ...DAILIES];
 const OUT = opt('json', 'C:/Users/roger/OneDrive/Desktop/Ghost Sled/shots/r11/course0/stages.json');
 
 /** A kit mountain's own places (its sections are all one kind, so its parts are these), with their metres. */
@@ -79,13 +88,13 @@ interface StageRow {
 
 const rows: StageRow[] = [];
 const rideMap = new Map<string, RideFacts[]>();
-for (const def of MOUNTAINS) {
+for (const def of DEFS) {
   const c = courseFor(def.seed);
   const s = sample(c);
   const f = courseFacts(def, s);
   const places = kitPlaces(def.id, c);
   const rs: RideFacts[] = [];
-  for (let i = 0; i < RIDES; i++) rs.push(ride('mid', def, seedOf(i), 900));
+  if (!def.id.startsWith('daily')) for (let i = 0; i < RIDES; i++) rs.push(ride('mid', def, seedOf(i), 900));
   rideMap.set(def.id, rs);
   for (const st of f.stages) {
     const a = Math.round(st.z0);
@@ -225,7 +234,7 @@ for (const r of rows) {
 lines.push('');
 lines.push(`BACK TO BACK: each stage against the one before it (measures within 15%, of ${MEASURES.length}; the shape as written)`);
 const pairs: { id: string; a: number; b: number; n: number; of: number; which: string[]; sameShape: boolean; runs: string[] }[] = [];
-for (const def of MOUNTAINS) {
+for (const def of DEFS) {
   const st = rows.filter((r) => r.id === def.id);
   for (let i = 1; i < st.length; i++) {
     const al = alike(st[i - 1], st[i]);
@@ -239,10 +248,11 @@ for (const def of MOUNTAINS) {
 }
 lines.push('');
 lines.push('EVERY STAGE AGAINST EVERY OTHER ON ITS MOUNTAIN AND ACROSS THE FIVE: the closest pairs (6 or more alike)');
-for (let i = 0; i < rows.length; i++)
-  for (let j = i + 1; j < rows.length; j++) {
-    const al = alike(rows[i], rows[j]);
-    if (al.n >= Math.min(MEASURES.length, 6) - (RIDES ? 0 : 1)) lines.push(`  ${rows[i].id} ${rows[i].stage + 1} ~ ${rows[j].id} ${rows[j].stage + 1}: ${al.n}/${al.of}${rows[i].shape === rows[j].shape ? ', the same shape' : ''}`);
+const named = rows.filter((r) => !r.id.startsWith('daily'));
+for (let i = 0; i < named.length; i++)
+  for (let j = i + 1; j < named.length; j++) {
+    const al = alike(named[i], named[j]);
+    if (al.n >= Math.min(MEASURES.length, 6) - (RIDES ? 0 : 1)) lines.push(`  ${named[i].id} ${named[i].stage + 1} ~ ${named[j].id} ${named[j].stage + 1}: ${al.n}/${al.of}${named[i].shape === named[j].shape ? ', the same shape' : ''}`);
   }
 const text = lines.join('\n');
 console.log(text);

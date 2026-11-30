@@ -108,4 +108,59 @@ sound answers.
 course measures are the sim's own course sampled every metre, as r9-courselib.ts takes them, cut at the stage lines.
 Air is the mid pilot's.
 
-(The table and the back-to-back reading follow in section 4, with the frames.)
+| Mountain | Stage | Metres | The parts in order (the stage line's threshold apart) | Set piece, legend | Bends/km | Turn °/km | Width m | Walled | Hazards/km | Kickers/km | Air % |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Pinecrest | 1 Timberline Glades | 0-1450 | start bowl cruise leap treerun fork | First Drop; the stag | 3.45 | 57 | 34.2 | 0% | 184 | 4.1 | 29.9 |
+| Pinecrest | 2 Mirror Lake | 1450-2950 | chute lake bowl treerun leap | Mirror Lake; the fleet | 3.33 | 46 | 35.3 | 0% | 121 | 2.7 | 34.5 |
+| Pinecrest | 3 Old Town Run | 2950-4500 | fork bridge street leap finish | Old Town | 1.29 | 29 | 24.3 | 44% | 76 | 0.7 | 37.0 |
+| Frostfang | 1 Serac Gate | 0-1450 | start bowl cruise leap ravine bridge | Serac Gate | 3.45 | 48 | 30.2 | 36% | 27 | 4.1 | 34.6 |
+| Frostfang | 2 The Crevasse Fields | 1450-2950 | street leap ravine bridge fork | Crevasse Fields | 1.33 | 24 | 25.0 | 42% | 69 | 1.3 | 34.0 |
+| Frostfang | 3 The Fang | 2950-4500 | bowl tunnel bridge chute leap finish | Ice Cavern; aurora, herd | 3.23 | 37 | 26.4 | 40% | 51 | 1.3 | 25.4 |
+| Ember | 1 Cinder Gate | 0-1450 | start bowl cruise leap ravine tunnel | Cinder Gate | 2.76 | 33 | 29.3 | 33% | 33 | 1.4 | 24.4 |
+| Ember | 2 Ash Caldera | 1450-2950 | chute bridge fork leap ravine | Caldera Leap; eruption, wyrm | 2.67 | 30 | 24.3 | 25% | 77 | 2.0 | 42.5 |
+| Ember | 3 Basalt Halls | 2950-4500 | tunnel bridge street leap finish | Ash Market | 1.94 | 13 | 20.3 | 63% | 21 | 0.0 | 13.7 |
+| Sakura | 1 Petal Steps | 0-1450 | start bowl cruise leap terraces street | Petal Steps | 2.76 | 41 | 35.4 | 14% | 35 | 2.8 | 32.8 |
+| Sakura | 2 The Thousand Torii | 1450-2950 | chute tunnel bridge fork leap | Blossom Leap; dragon | 2.67 | 32 | 25.4 | 29% | 117 | 0.7 | 19.3 |
+| Sakura | 3 Temple Town | 2950-4500 | terraces fork leap street finish | Temple Town; cranes | 1.94 | 37 | 27.3 | 29% | 87 | 0.7 | 35.3 |
+| Lanternfall | 1 The Cloud Sea | 0-1450 | start bowl cruise leap ravine switchbacks | Cloud Sea | 1.38 | 61 | 32.5 | 18% | 39 | 3.5 | 21.9 |
+| Lanternfall | 2 The Lamp Road | 1450-2950 | leap fork street bridge treerun | Lamp Road; rising, lamplighter | 1.33 | 33 | 26.5 | 30% | 155 | 0.7 | 21.9 |
+| Lanternfall | 3 Firstlight | 2950-4500 | benches bridge street chute leap finish | First Flame | 2.58 | 37 | 24.9 | 38% | 60 | 4.5 | 25.7 |
+| Old Run | 1 The Hotel Straights | 0-950 | house, track (the Hotel's bends) | Bend Bells | 2.11 | 226 | 15.6 | 100% | 0 | 0 | 0 |
+| Old Run | 2 The Labyrinth | 950-1950 | the labyrinth | Labyrinth; ballroom | 3.00 | 386 | 15.7 | 100% | 0 | 0 | 0 |
+| Old Run | 3 The Horseshoe | 1950-3000 | track (the lead, the hook), outrun | Horseshoe; ghost bob | 2.86 | 230 | 15.5 | 100% | 0 | 0 | 0 |
+| Gullhaven | 1 The Cape | 0-1550 | beacon, then cliff path and geo three times | Lighthouse; keeper | 4.52 | 156 | 29.6 | 100% | 0 | 0 | 33.6 |
+| Gullhaven | 2 The Geos | 1550-3150 | cliff path and geo four times (the Great Geo the second) | Great Geo; fleet | 5.00 | 179 | 32.8 | 100% | 0 | 0 | 45.7 |
+| Gullhaven | 3 The Harbour Road | 3150-4800 | cliff path and geo twice, descent, sheds, harbour | Sea Stacks | 2.42 | 83 | 27.3 | 100% | 0 | 0 | 20.7 |
+| Gablefall | 1 Church Hill | 0-900 | nave, square, rooftops | Roof Run | 5.56 | 49 | 28.8 | 100% | 51 | 0 | 51.7 |
+| Gablefall | 2 The Market | 900-1850 | rooftops (the market, the candles) | Market Day; candlemas | 4.21 | 47 | 30.4 | 100% | 66 | 0 | 45.6 |
+| Gablefall | 3 The Water Stairs | 1850-2800 | rooftops (the stairs, the lamps), quay | Washing Lines; lamplighter | 5.26 | 49 | 29.8 | 100% | 44 | 0 | 38.7 |
+
+How to read it: the three new mountains are walled the whole way (a track, a cliff path, a street of roofs), so walled
+says nothing there, and the Old Run's and Gullhaven's walls are not colliders, so their hazards read 0. On those three
+the stages differ in their places, not in these numbers.
+
+**Back to back** (each stage against the one before; "alike" is within 15% on a measure, of seven: bends, turning,
+width, hazards, walled, slope, air):
+
+| Mountain | 1 to 2 | 2 to 3 | A run of kinds in both |
+| --- | --- | --- | --- |
+| Pinecrest | 4 of 7 | 2 of 7 | none |
+| Frostfang | 3 of 7 | 3 of 7 | **leap, ravine, bridge** in stage 1 and stage 2 |
+| Ember | 3 of 7 | 0 of 7 | leap, ravine (1 and 2) |
+| Sakura | 1 of 7 | 3 of 7 | fork, leap (2 and 3) |
+| Lanternfall | 2 of 7 | 4 of 7 | none |
+| Old Run | 5 of 7 | 6 of 7 | none written (track, labyrinth, track); 1 and 3 are 6 of 7 alike |
+| Gullhaven | **6 of 7** | 3 of 7 | **cliff path and geo, three times over**, in 1 and 2 |
+| Gablefall | 5 of 7 | 4 of 7 | rooftops all three |
+
+- **Today, by the lab, two mountains repeat a shape back to back:** Gullhaven's Cape and Geos (6 of 7 measures and the
+  same alternation of cliff path and geo) and Frostfang's Serac Gate and Crevasse Fields (the same three parts in the
+  same order: a leap into a ravine onto a bridge). Gablefall's three and the Old Run's two tracks are close in
+  number by construction; whether they read alike is the frames' question (section 4).
+- **The Dailies inherit it.** 28 Daily Mountains (one a day from 1 December, `--dailies 28`): of their 56 stage
+  pairs, 6 repeat a run of three kinds back to back, every one "leap, ravine, bridge" from Frostfang's acts, and 10
+  more a run of two ("leap ravine", "fork leap", "cruise leap"). The cause is the glacier's acts as written: both
+  "Serac Gate" and "The Crevasse Fields" hold a ravine then a bridge (`course.ts` SCRIPTS, glacier).
+- **The five's shared frame.** Every one of the five opens on the same run-in (start, bowl, cruise, leap: within 10 m
+  of each other), crosses the same 190 m threshold at each stage line, and ends on a leap into the same 300 m square.
+  These are the stretches a sort confuses (DECISIONS 405 found its only confusions among the five's finishes).
