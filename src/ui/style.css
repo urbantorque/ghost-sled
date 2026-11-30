@@ -1995,7 +1995,8 @@
 }
 
 .gs-call-pts {
-  font-size: 0.8em;
+  /* (Round 10, the qa lane: a minor line's points at the HUD's smallest unit, 14 px, were 11.8 px, under the floor.) */
+  font-size: max(12px, 0.8em);
   font-variant-numeric: tabular-nums;
 }
 
