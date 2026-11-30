@@ -116,6 +116,68 @@ construction). Nothing is drawn while no line is within 280 m ahead or 40 m behi
 for z 735 to 1087, about 8 s of a 2 minute run). Raw: `shots/r11/mech1/draws-*.json`. (Indicative: other lanes shared
 the GPU.)
 
+## 3.2 The lab: the balance on all eight (N3)
+
+How it was ridden (`scripts/r11/mech-lab.ts`, `mechlib.ts`, `mech-tables.ts`; mech0's harness, kept for the two chosen):
+the lab's own pilots (expert, mid, novice, clumsy; `labpilots.ts` untouched) raced against eight riders of the
+mountain's bundled pool laid round their own time, with the live field's rules (the slipstream bit, showdowns, the
+steal or the gift). 16 seeds a pilot a mountain, the clumsy pilot 32: 2,688 raced rides and 144 bot runs. The hands go
+for every lamplit line (the novice one in two, the clumsy pilot none), hold the lantern from 100 m before a line to its
+end, pop off a Gullhaven lip, and on Gablefall take a roof line only from the row they are on, keeping their own hops.
+Variants: `off` round 10's rules; `gifts` runs 1 to 5; `final` run 6 on; `placebo` the rules on with a gift of 1
+unit and 1 point (the noise floor). Every change is paired: the same pilot, seed and mountain. Tables:
+`shots/r11/mech1/lab-tables.md` (raw `lab/*.json`; the first sweep, 8 seeds, in `lab-v1/`).
+
+| variant | clumsy finish | bots p90/p10 | pilots p90/p10 | mid change s (median / mean) | novice change s (median / mean) | mid uses it every run (the line alone) | mid place moved (placebo 49%) | clean beats sloppy |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| off (round 10) | 98% | 1.188 | 1.321 | | | | | |
+| gifts (runs 1 to 5) | 97% | | 1.308 | 0.00 / +0.52 | -1.01 / -2.13 | 100% | 51% | 8 of 8 |
+| final (run 6 on) | 97% | 1.177 | 1.307 | +0.03 / +0.37 | -1.20 / -2.50 | 100% (90%) | 65% | 8 of 8 |
+
+Against section 2's bars: the clumsy pilot's finish rate (97% against 98%) and the field's spread (both measures, 1%
+tighter) within 10% of round 10's; a clean rider without it beats a sloppy rider with it on all eight (the mid pilot
+with its hands off the line against the novice going for it: 15 or 16 of 16 paired seeds on every mountain); the mid
+pilot uses the rules every run, and meets a lamplit line in 90% of its runs.
+
+**The line, the mid pilot by mountain** (lines standing, met a run, lit a run, out a run, lantern units it lit a run,
+and its own worth: the time with the final rules against the gift alone, same seed):
+
+| mountain | lines | met | lit | out (all misses) | units | worth s (median / mean) |
+| --- | --- | --- | --- | --- | --- | --- |
+| Pinecrest | 3 | 2.56 | 2.38 | 0.19 | 186 | +2.27 / +2.14 |
+| Frostfang | 3 | 1.94 | 1.75 | 0.19 | 151 | -2.83 / -3.70 |
+| Ember | 3 | 1.63 | 1.63 | 0 | 113 | -0.53 / +0.45 |
+| Sakura | 3 | 2.44 | 2.38 | 0.06 | 189 | +2.04 / +0.79 |
+| Lanternfall | 2 | 1.63 | 1.56 | 0.06 | 90 | +0.35 / +0.36 |
+| The Old Run | 1 | 1.00 | 0.63 | 0.38 | 55 | 0.00 / +0.05 |
+| Gullhaven | 3 | 3.00 | 2.81 | 0.19 | 270 | -2.60 / -3.21 |
+| Gablefall | 2 | 0.19 | 0.13 | 0.06 | 6 | +0.01 / +1.94 |
+| all eight | 2.5 | 1.80 | 1.66 | 0.14 | 133 | 0.00 / -0.15 |
+
+- **The line is a choice, not a must:** over the eight its worth is nil (0.00 s median): the detour costs about what the
+  lantern it lights pays back. Pinecrest's and Sakura's cost the mid pilot 2 s, Frostfang's and Gullhaven's pay it 3.
+- **Once met, a line is lit 92% of the time** by the mid pilot, 93% by the expert, 85% by the novice; the clumsy pilot,
+  which aims at nothing, lights none. Every line that went out after its first lamp went out on a missed lamp: no hard
+  hit or boost broke one in the lab (`scripts/r11/mech-knocks.ts`: no bump met a line under way in 72 rides). The
+  pilots steer to the lamps' path exactly; how often a player's hands bump or brush on the way is for the new-player
+  sheet, not the lab.
+- **The Old Run's glaze is the hard one** (the mid pilot lights 63% of the lines it meets, the expert 88%): the lamps sit
+  at the glaze's top, where only a sled carrying its speed settles. **Gablefall's are met least** (0.19 a run): the
+  pilots are on the line's row a tenth of the time. A player who rides the roofs meets them; one in the street does not.
+- **The gift** (mid pilot): 3.16 a run, 45 lantern units, against round 10's steals' 1.34 a run and 46 units: the same
+  light, given three times as often and seen. Holding gifts off the first 3 s took the clumsy pilot's from 6.6 a run to
+  0.5 and the novice's from 6.8 to 3.6: the start's bunched field had been handing them out.
+- **The race:** the mid pilot's place in its field of nine moves in 65% of races against the placebo's 49%, with no net
+  change (+0.04 places).
+- **A Daily** (`scripts/r11/mech-daily.ts`, `shots/r11/mech1/daily-tables.md`; the six fairness Dailies, one roll and a
+  shared field of twelve bot runs each, three rides of each pilot): pairs of riders of two skills whose order swaps
+  against round 10: 17% (the gift alone 16%, the placebo 13%), nearly all the expert and the mid pilot, whose times sit
+  close; the mid to novice gap 30.3 s against 26.9 (the novice gains nothing on the mid pilot); one pilot's three rides
+  spread 19.0 s against 17.9. No Daily upset.
+- **The cost a tick:** the gift does no work a tick; the line reads one lamp's distance a tick and the tick's own
+  events (mech0's cost runs put the line's tick in the half-microsecond noise of this laptop once it read the ground
+  only when level with a lamp, which it still does: the lamps' heights are laid with the line).
+
 ## 4. Shared files: every hunk I made
 
 - `src/sim/sim.ts`: the import; the `mech` event's shape; `SimConfig.mech` and `mechTune`; `Sim.mx` built in the
@@ -168,7 +230,6 @@ the GPU.)
 
 ## 6. Still to do
 
-- The lab against the bars on all eight with the final numbers.
 - Stills at 1280x720 and 800x450, the console read; the draw count on Low.
 - A fresh critic on captures with and without.
 - ART.md text, the full suite in the heavy slot.

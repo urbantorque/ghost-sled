@@ -83,6 +83,8 @@ export class BeatRouter {
     for (const b of list) {
       if (b.tick + NEW_RUN_TICKS < this.tickSeen) {
         this.behind.clear();
+        // (Round 11: a gift still waiting for its pass was the last run's.)
+        this.dropGift();
         this.tickSeen = b.tick;
       } else this.tickSeen = Math.max(this.tickSeen, b.tick);
       switch (b.type) {
@@ -120,6 +122,8 @@ export class BeatRouter {
           this.hud.flowState('off');
           break;
         case 'crash':
+          // (Round 11: a gift waiting for its pass goes with the run.)
+          this.dropGift();
           // No picture of its own here (the world stages it), but a stamp still up retires at once, and
           // a mission, unlock or grudge toast hands the race row back for the pack riding past the
           // wreck (and none goes up over it until the results).
@@ -279,6 +283,7 @@ export class BeatRouter {
           break;
         }
         case 'finish':
+          this.dropGift();
           this.fx.retireStamp();
           // (The banner band is a polite live region: this says itself.)
           this.notices.finish(clock(b.seconds), b.rank, b.of);
@@ -296,6 +301,12 @@ export class BeatRouter {
 
   private say(s: Say): void {
     this.fx.pop(s.label, s.points, s.tone);
+  }
+
+  /** Round 11: a gift waiting for its pass goes unsaid (a new run, or the run is over: Fx clears with the HUD). */
+  dropGift(): void {
+    if (this.gift) window.clearTimeout(this.gift.timer);
+    this.gift = null;
   }
 
   /** Round 11: the gift said, once, as a race word about its ghost (it replaces that ghost's pass line in place). */

@@ -26,7 +26,7 @@ export const MECH = {
   'line.chip.out.miss': 'Missed a lamp',
   /** For a screen reader, as the chip's count is hidden from it: the result, said once. */
   'line.said.lit': 'Lamplit line: all five, a lantern lit',
-  'line.said.out': 'Lamplit line: {why}',
+  'line.said.out': 'Lamplit line. {why}',
 
   // ---------------------------------------------------------------- the callout line, with points
   /** A line lit ("Lamplit line +600"). */
