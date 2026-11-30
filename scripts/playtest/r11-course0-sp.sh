@@ -39,7 +39,8 @@ for id in $IDS; do
   if [ $((k % GROUP)) -eq 0 ]; then
     bash "$SLOT" give "$LANE" >/dev/null
     echo "$(date +%H:%M:%S) $id: gave the slot"
-    sleep 2
+    # (The main lane: 15 s after a give before the next take, so the other lane gets its turn.)
+    sleep 15
   fi
 done
 bash "$SLOT" give "$LANE" >/dev/null
