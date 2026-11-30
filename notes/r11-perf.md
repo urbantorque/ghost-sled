@@ -276,7 +276,7 @@ Lanternfall; Pinecrest's first legend and Frostfang's avalanche ridden from 150 
 
 | scenario | window | fps | p95 | over 33 / 50 / 100 | longest (cause) | GPU ms p50 / p95 | the run's first frame |
 |---|---|---|---|---|---|---|---|
-| the Daily (Ember's seed) | run, 60 s | 57.3 | 17.1 | 36 / 7 / 4 | 433 (main thread idle; a second browser) | 12.9 / 16.4 | 117 |
+| the Daily | run, 60 s | 57.3 | 17.1 | 36 / 7 / 4 | 433 (main thread idle; a second browser) | 12.9 / 16.4 | 117 |
 | the Cup (its week's Comet Night and ghost train) | run, 40 s | 59.8 | 16.8 | 1 / 1 / 0 | 100 | 15.3 / 17.6 | 200 |
 | the weekly Trial (Pinecrest, Powder) | run, 40 s | 59.9 | 16.8 | 0 / 0 / 0 | 33 | 15.4 / 17.7 | 200 |
 | the Long Night, leg 1 (Frostfang) | 30 s | 58.6 | 16.8 | 3 / 0 / 0 | 34 | 15.7 / 18.4 | 250 |
@@ -299,3 +299,21 @@ Lanternfall; Pinecrest's first legend and Frostfang's avalanche ridden from 150 
   slowed (section 3).
 - **The Daily's Ride waits for its rivals** (`rivalsComing`): on this loaded machine 56 s for the Daily's pool
   (section 3a). A player who picks the Daily in the first seconds of a session presses Ride and waits.
+
+## 3e. The CPU-load test, in a quiet pass: refuted (`gap2/burn-high-m1`, 01:17, both slots held, the machine at 21 to 44% before it)
+
+The same test, this lane holding the browser slot and the heavy slot (no build, suite or lab beside it): a paused High
+run on Frostfang, then 4 s windows beside 0, 1, 2 and 3 spinning workers, twice through.
+
+| busy workers | GPU ms for the frame, p50 / p90 | frames over 21 ms | frame callback p50 |
+|---|---|---|---|
+| 0 | 15.68 / 17.34 | 0 of 483 | 4.2 to 4.6 |
+| 1 | 15.86 / 17.15 | 0 of 482 | 4.1 to 4.3 |
+| 2 | 15.90 / 17.34 | 0 of 481 | 4.6 to 4.7 |
+| 3 | 15.90 / 17.55 | 0 of 482 | 4.5 |
+
+- **Three cores held busy cost the GPU 1.4% (0.22 ms a frame) and not one missed vsync.** On a quiet machine the
+  package's shared power does not move High's GPU time enough to matter, so a bot pool on its own core is not, by
+  itself, the High gap. (The paused High frame's own GPU time is 15.7 ms, 94% of a 60 Hz frame: High has 1 ms of room
+  on this laptop.)
+- Section 3d's 15.5 to 29 ms swings were the second page's, not the package's.
