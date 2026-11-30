@@ -5728,3 +5728,13 @@ targets. After that it runs straight through. From this round the log is written
       for separately; CrazyGames' upload of `dist/ghost-sled.zip` is the owner's.
     - *Left for the owner:* the report's open questions (`notes/r10-report.md`): the Trials' switch to eight, Safari, the
       game covers, the family test's list, the three smooth bars still short, real devices.
+
+432. **Round 10 published on the owner's word** ("Publish it", 30 November).
+    - *Published:* the release build from `main` at 769504f (every file byte for byte `dist/game`) to `gh-pages` (780c9f4 to
+      9ebc641), live at https://urbantorque.github.io/ghost-sled/ 35 s after the push, its entry script the release's.
+    - *Checked live* in headless Chrome on a desk and a phone (`shots/r10/main/live/`): a first visit untouched for 15 s,
+      the title, Ride and 164 m ridden with the sound running, then Gablefall fetched on demand and ridden 142 m; no
+      console line before or after the press and no failed request on either. Off the portal the platform is the
+      mock, as in round 9. A fresh browser's first visit still stood under Pinecrest's veil, its bar nearly full, at 15
+      s: this laptop's first-load stall and the cold compile (424), which the veil covers; Ride waited and rode.
+    - *Still the owner's:* the CrazyGames upload of `dist/ghost-sled.zip`, and the report's open questions.
