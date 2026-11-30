@@ -258,8 +258,7 @@ const JOURNEY_LOW_MS = 200;
 let piecesMod: typeof import('./runpieces') | null = null;
 let piecesFetch: Promise<typeof import('./runpieces') | null> | null = null;
 
-/** Asks for the run's pieces' chunk (a failed fetch is asked again next time). The app asks at its boot, beside the
- *  mountain's light, and builds the World once both are in, so the World builds them with itself. */
+/** Asks for the run's pieces' chunk, once (a failed fetch is asked again next time). */
 export function askRunPieces(): Promise<typeof import('./runpieces') | null> {
   return (piecesFetch ??= import('./runpieces').then(
     (m) => (piecesMod = m),
@@ -324,6 +323,8 @@ export class World {
   private piecesAsk: Promise<boolean> | null = null;
   /** What the fireworks were last told of Lanternfall's light (journey), for pieces built after it. */
   private fwNoRed = false;
+  /** Round 10, the load3 lane: the run's pieces came in while a compile behind the veil ran (warm takes them in). */
+  private lateIn = false;
   /** Round 10, the load3 lane: a switch waiting on its mountain's light (setCourse). */
   private lightFor: number | null = null;
   /** The set pieces' own world: race machines, lantern gates, a falling span (round 6). */
@@ -684,12 +685,12 @@ export class World {
     this.applyWeather();
     this.resize();
     window.addEventListener('resize', () => this.resize());
-    // (Round 10, the load3 lane: the run's pieces, built now when their chunk is in (the app waits for it beside the
-    // mountain's light), else the moment it lands. The compile behind the title's veil waits for them and compiles them
-    // with the place: the title is never drawn without them, and a run never compiles them. Built here, they cost the
-    // veil nothing; landed later, a pass of its own, 0.2 s at 1x and 0.3 s at 4x.)
-    void this.loadPieces(true);
     void this.warm();
+    // (Round 10, the load3 lane: the run's pieces are asked for once the first frame is up, two frames from now. The compile
+    // behind the veil, already running, takes them into the pass they land in and cannot end without them: the title is
+    // never drawn without them, and a run never compiles them. Asked for or built before the first frame, they held it
+    // back 0.1 to 0.2 s at 4x.)
+    requestAnimationFrame(() => requestAnimationFrame(() => void this.loadPieces()));
   }
 
   /**
@@ -1008,6 +1009,22 @@ export class World {
           this.weighPrograms();
         }
         await Promise.all([all, ...more]);
+        // (Round 10, the load3 lane: the run's pieces, asked for once the first frame is up, are taken into the pass they
+        // land in, not left to a pass of their own, which held the veil 0.2 to 0.3 s longer: waited for here if still
+        // on their way, and their programs asked for beside the scene's, as the quarter-second asks above do.)
+        if (this.loads.size) await Promise.allSettled([...this.loads]);
+        if (this.lateIn) {
+          this.lateIn = false;
+          const prevLate = r.getRenderTarget();
+          r.setRenderTarget(this.post.sceneTarget);
+          const late = this.compileScene();
+          const depthLate = this.depthStandIns();
+          r.setRenderTarget((this.depthTarget ??= new WebGLRenderTarget(1, 1)));
+          const deepLate = depthLate ? r.compileAsync(depthLate, this.cam.camera, this.scene) : null;
+          r.setRenderTarget(prevLate);
+          this.weighPrograms();
+          await Promise.all([late, deepLate]);
+        }
         // (And the passes' own programs, a tier's new passes: postfx/quad.ts.)
         await passesReady();
         const fresh = (r.info.programs ?? []).some((p) => !known.has(p.id));
@@ -1545,12 +1562,11 @@ export class World {
    *  for them (loading), so they are compiled with the rest of the place before it is drawn. When none is running, their
    *  programs are compiled out of sight without the veil, as the title's preheat does, so no frame waits on them and a
    *  run's first jump never compiles the landing ring. Resolves true once they are in and compiled. */
-  private loadPieces(boot = false): Promise<boolean> {
+  private loadPieces(): Promise<boolean> {
     if (this.piecesAsk) return this.piecesAsk;
     if (piecesMod) {
       this.mountPieces(piecesMod);
-      // (At the boot the compile behind the veil starts next, with them in the scene.)
-      return (this.piecesAsk = boot || this.warms > 0 ? Promise.resolve(true) : this.compileLate([this.spiritAt, this.landingAt, this.chaosAt]).then(() => true));
+      return (this.piecesAsk = this.warms > 0 ? Promise.resolve(true) : this.compileLate([this.spiritAt, this.landingAt, this.chaosAt]).then(() => true));
     }
     const ask = askRunPieces().then((m) => {
       if (!m) {
@@ -1585,6 +1601,7 @@ export class World {
     this.spiritAt.add(sp.root);
     this.landingAt.add(this.landing.root);
     this.chaosAt.add(this.chaos.root);
+    if (this.warms > 0) this.lateIn = true;
     // (The charm gates build their own mesh on idle time and add it to the scene once compiled, charmgates.ts join.)
     const cg = (this.charmGates = new m.CharmGates());
     cg.setCourse(this.course);

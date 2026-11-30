@@ -7,7 +7,7 @@ import { AdDesk } from '../platform/ads';
 import { completionPercent, happyFor } from '../platform/progress';
 import { adWait, adWaitPlaying } from '../ui/adui';
 import { tr as trAd } from '../ui/deck/platform';
-import { World, askRunPieces, detailOf, qualityFor, Tier } from '../render/world';
+import { World, detailOf, qualityFor, Tier } from '../render/world';
 import { TIERS } from '../render/postfx/tiers';
 import { ChaosEvent, ChaosRoll, EVENTS, MOODS, Mood, eventInfo, moodInfo, rollChaos } from '../sim/chaos';
 import { MOUNTAINS, MountainDef, biomeForSeed, dailyKey, dailyMountain } from '../sim/mountains';
@@ -434,8 +434,6 @@ export class App {
     // so the light is asked for now and the rest of the boot is build(): at once when the light is in, else in start()
     // once it is. main.ts keeps the boot screen up until then.)
     this.lightAsk = loadLight(biomeForSeed(this.mountain.seed));
-    // (And the run's own render pieces beside it, which start() waits for too: world.ts askRunPieces.)
-    void askRunPieces();
     if (lightReady(biomeForSeed(this.mountain.seed))) this.build();
   }
 
@@ -541,9 +539,6 @@ export class App {
         await new Promise((res) => setTimeout(res, 500));
         this.lightAsk = loadLight(b);
       }
-      // (And the run's pieces, so the World builds them with itself and compiles them in the veil's first passes, as it
-      // did when they were in the first script. Left to land after it, they cost the veil a pass: 0.2 s at 1x.)
-      await askRunPieces();
       this.build();
     }
     this.ui.setLoading(0.2);
