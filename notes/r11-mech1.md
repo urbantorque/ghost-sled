@@ -209,6 +209,28 @@ was not told which build is which, or that either is new.
   7. *Borrowed:* "an ascending note per pickup with an n of 5 counter is Mario's red coins"; the challenge card "SSX or
      Tony Hawk goals". The same echoes mech0's critics named (Sonic ring trails, Mario's red coins).
 
+**Critic 2** (fresh, the same brief, `critic/prompt-2.md`, frames `critic/blind2/`, key `critic/key2.json`): six
+stretches at 800 x 450, the line with the bigger lamps on Pinecrest, Gullhaven's first, a gift and a round 10 steal, and
+their stretches without.
+
+- **It told the builds apart:** high confidence on the line, medium on the gift; named both rules exactly ("five lamps,
+  counted on the top card, with rising bells and a chord at the end"; "a ghost's gift when you pass one").
+- **The gift: readable 5, belongs 8, "yes, it's a highlight".** "Mint light flowing to you from a named ghost is this
+  game's own. The round 10 'Light stolen' is more generic arcade racer", and "taking light from a recording that can't
+  react feels cheap; the gift is kinder." Lost: the sparkles on white snow at 800 x 450 (the callout carries it).
+- **The line: readable 5, belongs 8, "maybe: texture, close to a highlight because of the chord".** Highlight: "All
+  five, lantern lit with the bell chord. The sound is what would stay with me." Not called noise.
+- **Its findings, worst first:** (1) the lamps are still lost, "small tan posts" in the spirit lights' warm family; done:
+  their picture hangs over the rider's head (the chase lens saw them behind the rider) and the unlit paper is dark again;
+  (2) the card covers the rival chip and runs during a duel (section 6, 1); (3) "Clean, no boost" small, "rule or
+  praise?"; (4) the lantern's lighting is not seen (the captures are a fresh save's run with the lines forced on, where
+  round 10's HUD has not yet shown the lantern; from run 6 it is on the HUD, and teach1's motes fly to it); (5) a duel
+  and a line at once (the line is laid clear of set pieces, but a showdown starts where riders meet).
+
+So against the bar ("names it as a highlight, and doesn't call it noise"): **the gift met it; the line is "close to a
+highlight", "leaning yes", never noise, on both critics, with its lamps the thing in the way.** A third look follows
+the lamps' latest change (below).
+
 ## 4. Shared files: every hunk I made
 
 - `src/sim/sim.ts`: the import; the `mech` event's shape; `SimConfig.mech` and `mechTune`; `Sim.mx` built in the
