@@ -351,3 +351,46 @@ with what a player sees under each. The recommendation is the second.
    the bit replays to its own hash; `tests/r11mech.test.ts` carried over.
 6. The pools, if the main lane wants them (6.2); `npm run generate-ghosts -- --five` and the new three, in the heavy
    slot, then the pinned tests re-pinned with a note saying why.
+
+## 7. What the main lane must decide (each with my recommendation)
+
+(Section 7.1, the mechanic or two, is written after the critic's verdicts, section 4.)
+
+- **7.2 How the sim opens.** Recommendation: **the record's flag, no `SIM_VERSION` bump** (section 6.2). Evidence: the
+  five's fingerprint green with the flag off, and the pool generator giving back Pinecrest's and Gablefall's bundled
+  pools byte for byte (24 s and 16 s, 41 KB each) on the prototype's build. A bump archives every player's bests,
+  grudges and Climbs for nothing the mechanic needs.
+- **7.3 The pools.** Recommendation: **leave the bundled pools as they are**; the field's riders never take a moth and
+  the field is laid round your own times anyway. Generate them again only if the field should be seen taking moths
+  (then about 20 s a mountain, 3 minutes for the eight, 345 KB as now, and ten test files re-pinned).
+- **7.4 The roll's weighting.** Recommendation: **by the run's own pace against the mountain's cruise, and a fall in the
+  last 15 s, not by place in the field.** A Daily's field is shared but your best, a grudge and a friend's link ride on
+  top of it, so a roll by place would give two equal riders different powers. Pace gives everyone the same rule, needs
+  no token, and on the Dailies still closed the novice's gap by a quarter without putting it past a better rider.
+- **7.5 The ghosts (decision 4).** Recommendation: **the default: nothing acts on a ghost.** A power that held back the
+  ghost ahead could be built (the pacer already plays some riders at other rates, `pacer.ts`), but it would make a
+  ghost's shown time not its own, turn "you beat X" into "you held X back", and touch the passes that pay gifts and the
+  showdowns that light a lantern. The candidates here get their race interest from the field without touching it (the
+  gifts) or from the course (the moths, the line).
+- **7.6 The combo's payoff (decision 5).** Recommendation: **yes, half a lantern unit a hundred points, up to half a
+  lantern a combo, inside the same opening** (section 5).
+- **7.7 When and where (decisions 2 and 3).** Recommendation: **from run 6, every mode; a weekly Trial may switch it off
+  as its rule** (the record carries the bit, so a Trial's records say so). The term the first ten runs add is "moth";
+  the powers' words are callouts that say what just happened, not terms to learn first.
+
+## 8. What is still short, and where the output is
+
+- **Nobody has played any of it.** The lab's pilots and the bot ride with hands written here (`mechlib.ts`), a model
+  of a rider who goes for a moth or a line. The storyboards are sketches over round 10 frames; only scripts have touched
+  the sim with the flag on.
+- **The moth rows stand on the safe line.** On Gullhaven and Gablefall that pulls a rider off the racing line (the mid
+  pilot 7.3 s and 2.2 s slower going for them). Milestone 3 lays them on the mountain's own line where it has one.
+- **Laying is not free**: 11 to 16 ms a course for the moths, 68 to 84 ms for the lamplit lines. Behind the veil, or in
+  the course's own build.
+- **The bot's hands exist only in the lab.** Milestone 3 writes them into `bot.ts`, drawing only with the flag on.
+- **Not measured**: the look's frame cost at Low (P5's budget is 0.5 ms), the sound, the HUD's disc at 800x450, and how
+  a first-time player reads a moth. The new-player critic's sheet in milestone 3 asks "what the new mechanic does".
+- **Output**: lab tables `shots/r11/mech0/lab-tables.md` (raw `lab/*.json`), the Dailies `daily-tables.md` (raw
+  `daily.json`), the cost `cost.json`, `cost-1.json`, the pools `pools/`, logs `*.log`; the storyboards
+  `prototypes/r11/mech/storyboards.html` and their captures `shots/r11/mech0/boards/`; the critic's brief and key
+  `shots/r11/mech0/critic/` (the key outside the boards' folder).
