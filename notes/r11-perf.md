@@ -238,6 +238,7 @@ sled carried to the line) and the 1.5 s after them are left out (`r11-digest.mjs
   world was drawn 0.3 s after the pick), but its title at Medium took 16 to 20 ms of GPU a frame, the tier controller
   read the judder (over 15% of frames over 21 ms) and stepped down to Low 7.9 s after the pick, and Low's 80 programs
   then compiled behind the veil: the title drew nothing from 8 s to past the 15 s window. A player who picks the Old
-  Run and waits on the title sees its picture for 8 s, then the veil for 7 s or more. Round 10's sitting saw the
-  same Low step on the Old Run's switch (DECISIONS 416). Gablefall's switch: 0.47 s of veil, its longest title frame
+  Run and waits on the title sees its picture for 8 s, then the veil for 7 s or more. Round 10's milestone 0 saw the
+  same step on this switch (`notes/r10-perf.md` 1); its sitting's switch probe rode 2.5 s after the veil, before the
+  controller could judge. Gablefall's switch: 0.47 s of veil, its longest title frame
   150 ms (the new world's build), no tier change.
