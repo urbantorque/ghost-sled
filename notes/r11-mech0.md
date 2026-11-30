@@ -207,6 +207,59 @@ Read against section 2's bars:
   1.9 more lanterns lit a run, 1.5 more dashes); at 0.5, 190. The clumsy pilot's many small combos light 944 units a run
   at 1 and its time drops 27 s (8%) with its finish rate 98 to 100%. Section 5.
 
+### 3.3 The cost a tick (`scripts/r11/mech-cost.ts`, `shots/r11/mech0/cost.json`)
+
+A mid pilot's ride recorded with each variant, then replayed into a fresh Sim of its variant with only the step loop
+timed, seven passes interleaved, the median of each pass's difference from round 10's. On battery, with other lanes
+working: the differences are the measure, not the absolute figures.
+
+| | round 10 (off) | moths | lamplit line | gifts | combo pays 1 | laying it, once a course |
+| --- | --- | --- | --- | --- | --- | --- |
+| Pinecrest, us a tick | 4.86 | +0.07 | +0.68 | -0.07 | -0.05 | moths 16 ms, lines 76 ms |
+| Gullhaven, us a tick | 4.55 | +0.08 | +0.99 | -0.08 | -0.07 | moths 11 ms, lines 72 ms |
+
+- The moths cost under a tenth of a microsecond a tick (about 2%): nothing at 60 Hz.
+- The lamplit line cost a ground lookup every tick under the next lamp. Now read only once the sled is level with the
+  lamp (`riskStep`), which leaves it at the moths' cost.
+- Laying the lamplit lines searches the whole course (72 to 76 ms): too long for Ride's moment. Milestone 3 would lay
+  them behind the veil, in the course's own build, or not at all. The moths' 11 to 16 ms is the same story, smaller.
+- The look's cost at Low is milestone 3's to measure (P5's budget, 0.5 ms a frame). A row is three small sprites in the
+  lights' own instanced draw, at most two rows in view.
+
+## 4. Fun, judged blind (item 4)
+
+(The critic's verdicts land here.)
+
+## 5. The combo's payoff (item 5, section 8 item 5)
+
+The question: should a banked combo also pay a part of a lantern? Measured in the same lab, at two strengths: every
+banked combo lights 0.5 or 1 lantern unit for each 100 points, raw (the same for every sled), up to 50 (half a lantern).
+
+| | round 10 | pays 0.5 | pays 1 |
+| --- | --- | --- | --- |
+| Mid pilot: lantern units from combos a run | 0 | 190 | 253 |
+| Mid pilot: lanterns lit a run | 11.8 | 13.2 | 13.7 |
+| Mid pilot: dashes a run | 10.1 | 11.3 | 11.6 |
+| Mid pilot: time change s (median / mean) | | -0.52 / -1.96 | -1.20 / -2.64 |
+| Novice: time change s (median / mean) | | -1.56 / -0.78 | -3.07 / -2.40 |
+| Clumsy pilot: units from combos a run | 0 | 635 | 944 |
+| Clumsy pilot: time change s (median / mean) | | -15.7 / -22.6 | -22.4 / -27.4 |
+| Clumsy pilot: finish rate | 98% | 98% | 100% |
+| Pilots' spread p90/p10 | 1.298 | 1.297 | 1.285 |
+| Mid pilot's place moved (placebo 23%) | | 56% | 53% |
+
+- **How often a mid pilot lights a lantern:** about one more lantern every minute and a half of riding at 0.5 (11.8 to
+  13.2 a run, +12%), two more a run at 1 (+16%).
+- **How it moves the race:** a second or two for the mid pilot, inside the depth bars; the field's spread does not move.
+  The clumsy pilot gains most (5 to 8% quicker, and at 1 it finishes every run): its many small combos (40 a run) each
+  pay a little. That is the rider who most needs a lantern to ward a fall.
+- **What it teaches:** this is what makes T2's "a banked combo says what it paid" concrete. Today a banked combo pays
+  points a new player cannot see the use of; with this it pays a visible piece of the thing E spends and the thing that
+  saves you, which the round is teaching anyway.
+- **Recommendation:** yes, at 0.5 units a hundred points, up to half a lantern a combo, inside the same opening as the
+  mechanic (the same record bit or bump). It is the smaller of the two, and still a lantern more every run and a half
+  for a mid rider.
+
 ## 6. What opening the sim costs (item 6)
 
 The brief assumed the opening bumps `SIM_VERSION` (section 3). The prototype shows a cheaper road, so both are listed,

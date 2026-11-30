@@ -1282,8 +1282,9 @@ export class Sim {
     const lamp = lamps[m.lampAt];
     const dx = lamp.x - s.x;
     const dz = lamp.z - s.z;
-    const dy = this.course.ground(lamp.x, lamp.z) + lamp.hover - (s.y + 0.5);
     const r = m.t.riskReach;
+    // (The ground under a lamp is read only once the sled is level with it: a lookup a tick cost 0.7 to 1 us.)
+    const dy = dz < r && dz > -r ? this.course.ground(lamp.x, lamp.z) + lamp.hover - (s.y + 0.5) : r;
     if (clean && dx * dx + dz * dz + dy * dy < r * r) {
       if (m.lampAt === 0) m.stats.riskMet++;
       m.lineFalls = s.falls;
