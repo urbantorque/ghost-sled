@@ -73,7 +73,7 @@ export const MECH_TUNE: MechTune = {
     [0.5, 0.35, 0.15],
   ],
   backPace: 0.9,
-  frontPace: 1.1,
+  frontPace: 1.25,
   gustTicks: 150,
   gustBoost: 5,
   gustDrag: 0.6,

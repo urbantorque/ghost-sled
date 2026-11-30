@@ -2,8 +2,9 @@
 
 Working notes, written as the lane goes. The brief is `notes/r11-briefs/mech0.md`; the rules `notes/r11-lanes.md`.
 
-Status: the prototype is built and committed behind its flag; the lab sweep is running; storyboards and the critic,
-the combo's payoff and the sim opening's costs follow. Figures land in sections 3 to 6 as they come.
+Status: done for milestone 0. The prototype is committed behind its flag (off everywhere the game builds a Sim), the lab
+has ridden all three candidates and the combo's payoff on all eight mountains, a fresh critic has judged the
+storyboards blind, and the sim opening's costs are listed. The recommendation is section 7.1.
 
 ## 0. What I found before designing
 
@@ -44,10 +45,10 @@ same outcome, so a replay replays and a Daily is the same rule for everyone.
 - **The roll.** Which power a moth gives is a hash of the course seed, the run's roll seed, the row and the lane, read
   through weights for where you stand: front 20/30/50 (gust, cloak, lure), middle 35/35/30, back 50/35/15. Where you
   stand is the run's own riding, not the field: at the back with a fall in the last 15 s or under 0.9 of the mountain's
-  cruise since the gate (its first 3 s, the push off, left out); in front at 1.1 or over; the middle between. Measured
+  cruise since the gate (its first 3 s, the push off, left out); in front at 1.25 or over; the middle between. Measured
   at the moths the lab's pilots took, the pace's median is 1.34 for the mid pilot, 1.35 for the expert, 1.16 for the
-  novice and 0.50 for the clumsy pilot: so at 1.1 the novice reads "in front" three times in four. The prototype's
-  sweeps ran at 1.1; a third sweep at 1.25 (the novice in the middle, the mid and expert in front) is in section 3.
+  novice and 0.50 for the clumsy pilot: so at 1.1 the novice read "in front" three times in four. The first two
+  sweeps ran at 1.1; a third at 1.25 (section 3.2) puts the novice in the middle, and `MECH_TUNE` now holds 1.25.
   - *Why not the place in the field.* The field differs from player to player (field.ts lays it round your own runs;
     your best, a grudge and a friend's link ride on top even on a Daily). A roll by place would give two equal riders on
     one Daily different powers because their histories differ. The run's own pace gives everyone the same rule, needs
@@ -136,7 +137,9 @@ Two strengths: 0.5 and 1 unit a hundred points.
   and changes the ride (the lamplit line only when a lamp is taken); placements are pure in the course and leave its
   digest as it was; every mountain stands at least three rows; the roll is the same for the same inputs and the back
   draws more gusts; a ghost gives once, close, to a clean rider.
-- `tests/five.test.ts` green with the flag off (19 of 19; run after each sim edit).
+- `tests/five.test.ts` green with the flag off (19 of 19; run after each sim edit). The full suite caught one thing:
+  `tests/purity.test.ts` forbids `Math.hypot` in the sim (not the same to the bit on every engine); the placements now
+  use `Math.sqrt`, and every mountain's moths and lines came out exactly as before.
 - Nothing outside `src/sim/` changes: no game, render, audio or UI file. A release built from this branch differs from
   `round-11` only by `mech.ts` and the dead branches in `sim.ts` (a few kilobytes in the sim's chunk; nothing runs).
 - The lab: `scripts/r11/` (`mechlib.ts` the harness, `mech-lab.ts` the sweep, `mech-tables.ts` the tables,
@@ -193,7 +196,11 @@ Read against section 2's bars:
   (the novice 2.6 front, 0.7 middle, 0.2 back; the clumsy pilot back at 1.1 of its 1.2), so the mid pilot drew mostly
   lures: 2.0 lures a run (25 lights, 162 lantern units, a lantern and a half), 0.9 gusts, 1.1 cloaks (0.02 saves: the
   mid pilot hardly falls). The clumsy pilot takes a moth in 72% of runs without aiming and gets gusts and cloaks (0.07
-  saves a run). Times: about a second quicker for the mid pilot, two and a half for the novice. **One fault found**: on
+  saves a run). **A third sweep with the front at 1.25** (the novice's pace at the moths has a median of 1.16, the mid
+  and expert pilots' 1.34): the novice now reads middle at 2.9 of its 3.7 moths and draws more gusts and cloaks (1.0 and
+  1.4 a run, against 0.8 and 1.1); its time change goes from -2.3 to -2.7 s (median), the mid pilot's from -0.6 to
+  -0.7, the expert's stays -1.2; spreads 1.186 (bots) and 1.276 (pilots); the clumsy pilot as before. Recommended:
+  1.25. Times: about a second quicker for the mid pilot, two and a half for the novice. **One fault found**: on
   Gullhaven (+7.3 s) and Gablefall (+2.2 s) the mid pilot is slower going for moths, because the rows stand on the safe
   line and those mountains' racing line is elsewhere (over a gully, along the roofs). Ignoring the moths it rides as
   before. Milestone 3 lays the rows on the mountain's own line (`course.lineFor` for a mid rider) where it has one.
