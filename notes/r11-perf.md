@@ -244,14 +244,9 @@ Frames over 21 ms in each 5 s of the 45 s run, a fresh browser per probe, Ride 2
 - **High's gap is the run's first 15 seconds.** After 15 s High and Ultra hold their frames on seven of eight (the Old
   Run is the exception, on its glaze). In the first 15 s, 50 to 180 frames miss a vsync on High and 70 to 210 on
   Ultra. Medium shows the same window faintly (5 to 27 frames). The phone config shows none.
-- **That window is the Daily's pool** (section 3a): 8.4 s of one core, started as the title is entered, so with Ride
-  2 s later it runs into the run's first 6 to 10 s (longer in a browser beside the page's own work), and **the
-  music pack's decode** at the run's start (2 to 6 MB of stems decoded off the main thread). A 20 s look lets the
-  pool finish first; the decode still comes with the run, which is why a 20 s look still shows a few in the first 5 s.
-- **The mechanism, to be proved (3d):** on this laptop the CPU and the Arc 130V share one package's power. A core
-  held busy by a worker lowers what the GPU can draw, and High's GPU time (14 to 16 ms a frame at 1280x720) has no
-  room for that. The probe's `burn` scenario holds a paused run's picture steady and adds 0 to 3 spinning workers in
-  turn: if the GPU's own time per frame rises with them, that is the gap's cause.
+- **My first two guesses for that window were wrong, and are kept here as tried:** the Daily's pool (8.4 s of a core
+  in node under load; 2.7 s in the browser on a quiet machine, done before a 2 s look ends: 3f) and the package's
+  shared power (three busy cores cost High's GPU 1.4%: 3e). What the window is, is in 3f and 3g.
 
 ### 3d. The CPU-load test, first try: void
 
