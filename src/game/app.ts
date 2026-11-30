@@ -590,8 +590,9 @@ export class App {
     this.ui.setLoading(null);
     this.platform.loadingStop();
     this.refreshTitle();
-    // Once the title has settled, the shop's portraits are drawn in the background (title only).
-    window.setTimeout(() => prewarmSledPortraits(SLEDS.map((s) => s.id), this.save.data.sled, () => this.phase === 'title'), 1200);
+    // (Round 11, the smooth1 lane: the shop's portraits are drawn when the garage first opens, openGarage, not here. On
+    // the title each one's PNG encode read its canvas back on the GPU process, 212 to 447 ms of it in the title's first
+    // seconds, which held up the frames queued behind it: notes/r11-perf.md 3g.)
     // (The modes lane: ?night rides a Long Night from its first leg, ?legs=N with N legs whatever the save holds.)
     if (DEV_ON && DEV.has('autoride')) {
       if (DEV.has('night')) this.rideNight();
@@ -1407,6 +1408,9 @@ export class App {
       this.garagePlace = { scene, asked, first: true, w: c.clientWidth, h: c.clientHeight, hatBack: false, hatTried: '', moment: false, frames: 0 };
       this.garageCost = { importMs, buildMs: scene.cost.buildMs, firstFrameMs: 0, openMs: 0, calls: 0, triangles: 0, geometries: 0, textures: 0, programs: 0 };
       await this.ui.showGarage(this.garageView(piece), (a) => this.garageAct(a));
+      // (Round 11, the smooth1 lane: the shop's portraits, one at a time while the garage stays open, so its shelves have
+      // them by the time they are looked at; one asked for before then is drawn on demand, menus.ts sledPic.)
+      prewarmSledPortraits(SLEDS.map((s) => s.id), this.save.data.sled, () => this.garagePlace !== null);
       // (The mountains' sets are checked once the place is up: a mastery board builds its mountain's course.)
       setTimeout(() => {
         if (this.syncSets() && this.garagePlace) void this.ui.showGarage(this.garageView(), (a) => this.garageAct(a));
