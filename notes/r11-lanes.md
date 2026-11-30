@@ -58,6 +58,24 @@ specific).
   --maxWorkers=3` (in the heavy slot) before your last commit, if you touched anything under `src/` or `tests/`.
 - **The console stays clean** on a cold start in every capture you make.
 
+## What holds for the build lanes (wave A and after)
+
+- **The calls are made** (DECISIONS 434 and 435). Read them first: they are your brief's ground, with the milestone 0
+  notes they cite (`notes/r11-teach0.md`, `r11-perf.md`, `r11-mech0.md`, `r11-course0.md`) and the pages under
+  `prototypes/r11/`. Where 435 and a milestone 0 note differ, 435 wins.
+- **Every word you add or change goes in the deck** (`src/ui/deck/`, the screen's own file or the one your brief names),
+  in round 10's voice (ART.md 10). The decknames and plain tests hold at every commit.
+- **The sim is open to mech1 alone,** as 435 says: behind the record's bit 28, `tests/five.test.ts` and every old record
+  replaying exactly. Every other lane: render, audio and UI never feed back into the sim.
+- **Round 10's bars hold at every commit:** the HUD's four things, one callout line, one card; type 12 px and touch 44 px
+  at CrazyGames' sizes; the console clean; no new draw per set piece on Low.
+- **Look before cutting.** A visual change for speed is measured both ways (the frame time it saves, and a blind pair).
+- **Nothing a save holds is taken away.** `save.ts` gains only optional fields read by sanitising readers.
+- **Shared files** (`src/game/app.ts`, `director.ts`, `beats.ts`, `src/render/world.ts`, `src/ui/contract.ts`, `ui.ts`):
+  keep to your own lines, add rather than rewrite, never reformat or reorder, and list every hunk you made there in
+  your notes. Your brief names the files you own.
+- **Ports in wave A:** teach1 4910, smooth1 4920, mech1 4930, course1 4950.
+
 ## The machine (hard-won; see DECISIONS 365, 366, 384, 429, 430 and the memory notes they cite)
 
 - Windows 11, Git Bash, Node 24, an Intel Arc 130V laptop GPU. It blue-screens under load (0xD1), once with only two
