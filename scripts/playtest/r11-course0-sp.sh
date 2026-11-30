@@ -11,12 +11,18 @@ LANE="${C0_LANE:-r11-course0}"
 S="${C0_SESSION:-r11-course0}"
 CFG="$ROOT/.playwright/cli-headless.config.json"
 TIER="${C0_TIER:-high}"
+# C0_GROUP=N shoots N mountains a take of the slot (each about 2.5 min held), one fresh browser each.
+GROUP="${C0_GROUP:-1}"
+k=0
 mkdir -p "$OUT"
 IDS=$(node -e "const p=require(process.argv[1]);console.log([...new Set(p.map(r=>r.id))].join(' '))" "$PLAN")
 for id in $IDS; do
   if [ -n "$ONLY" ] && ! echo " $ONLY " | grep -q " $id "; then continue; fi
-  bash "$TAKE" "$LANE" 600 >/dev/null || { echo "no slot"; exit 2; }
-  echo "$(date +%H:%M:%S) $id: took the slot"
+  if [ $((k % GROUP)) -eq 0 ]; then
+    bash "$TAKE" "$LANE" 600 >/dev/null || { echo "no slot"; exit 2; }
+    echo "$(date +%H:%M:%S) $id: took the slot"
+  fi
+  k=$((k + 1))
   playwright-cli -s="$S" open --config="$CFG" >/dev/null 2>&1
   M=$(node -e "const p=require(process.argv[1]);console.log(p.find(r=>r.id===process.argv[2]).m)" "$PLAN" "$id")
   # (A fresh browser's first load stalls 9 to 13 s: the origin once first.)
@@ -30,7 +36,11 @@ for id in $IDS; do
     echo "$(date +%H:%M:%S) $id demo $DEMO: $(head -c 160 "$OUT/log-$id-demo$DEMO.json" | tr -d '\n')"
   done
   playwright-cli -s="$S" close >/dev/null 2>&1
-  bash "$SLOT" give "$LANE" >/dev/null
-  echo "$(date +%H:%M:%S) $id: gave the slot"
-  sleep 2
+  if [ $((k % GROUP)) -eq 0 ]; then
+    bash "$SLOT" give "$LANE" >/dev/null
+    echo "$(date +%H:%M:%S) $id: gave the slot"
+    sleep 2
+  fi
 done
+bash "$SLOT" give "$LANE" >/dev/null
+echo "$(date +%H:%M:%S) all done"
