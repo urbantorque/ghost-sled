@@ -395,7 +395,7 @@ starts, 17 to 20 ms.** With Ride 2 s after the title the two overlap, so the run
   15.5 ms and its frame 15 to 18 ms, as High's (2x MSAA under the reconstruction, then 4 ms of post): **on this laptop
   at DPR 1, Medium costs the GPU about what High does**, and both sit at a 60 Hz frame.
 - **The shop's sled portraits stall it on the title.** 1.2 s after the title appears the app draws every sled's
-  portrait in turn (`prewarmSledPortraits`, 30-odd jobs, each a 1280x854 render and a PNG encode); each encode reads
+  portrait in turn (`prewarmSledPortraits`: seven jobs, the seated preview and the six sleds, each a 1280x854 render and a PNG encode); each encode reads
   its 2D canvas back on the GPU process's main thread (`RasterDecoderImpl::DoReadbackARGBImagePixelsINTERNAL`: 212 ms
   in the title's first 3 s at a 2 s look, 447 ms at a 20 s look), which holds up the WebGL commands queued behind it.
   These are the title's worst GPU seconds (21 to 24 ms a frame, T1 to T3). They stop at Ride (each job checks for the
