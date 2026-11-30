@@ -349,6 +349,10 @@ export class Notices {
       }
       const now = performance.now();
       this.arm(cur, now + RESULT_MS);
+      // (Round 11, the mech1 lane: the result has its own least time on the slot, counted from now. Counted from when the
+      // chip first went up, a card waiting behind it, a race starting, cut the result off the frame it came: a lamplit
+      // line lit or a broken one named was never read.)
+      cur.shown = now;
       this.hurry(now);
       this.syncLive();
       return;

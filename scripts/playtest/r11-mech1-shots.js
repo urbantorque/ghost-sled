@@ -64,7 +64,7 @@ async (page) => {
   const shots = [];
   // (A strip's frames as JPEG: a PNG of the frame took most of a 300 ms beat to write.)
   const shoot = async (name) => {
-    const strip = /-fdd$/.test(name);
+    const strip = /-f\d\d$/.test(name);
     const file = `${cfg.out}${cfg.tag}-m${cfg.m}-${cfg.rules}-${name}.${strip ? 'jpg' : 'png'}`;
     await page.screenshot(strip ? { path: file, type: 'jpeg', quality: 88 } : { path: file });
     shots.push(file.split('/').pop());
