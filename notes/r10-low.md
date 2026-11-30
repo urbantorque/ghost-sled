@@ -188,9 +188,9 @@ and on this laptop's GPU:
   run), so it was put back (65ade73). On the CPU, nothing a visible cut would pay for: the frame
   is 4.2 ms of work spread over twenty modules.
 
-## 7. For after the smooth2 lane's merge: the dome and the far ranges after the world
+## 7. For after the smooth2 lane's merge: the dome and the far ranges after the world (made: cut 3, section 9)
 
-Two lines, in files the smooth2 lane holds, so written here and not made:
+Two lines, in files the smooth2 lane held, so written here first and made once it merged:
 
 - `sky.ts`: `this.dome.renderOrder = -10` becomes a late order (50) on every tier, or on Low alone. The dome already
   writes its depth at the far plane (`gl_Position = p.xyww`), does not write depth, and three's default depth test is
@@ -235,7 +235,7 @@ exactly (65ade73).
   time, the lake's bake with a sun twin, `world.preheat`, `gldeletes.ts`). The merge was clean; none of it touches a
   draw's order.
 - **The base for everything after this point is round-10 at 7c953c7** (`dist/r10-low-base2`, built from `git archive`
-  of that commit, served on 4980's neighbour 4981), and this lane's release is the merge plus the cuts (`dist/r10-low`).
+  of that commit, served on 4981; this lane on 4980), and this lane's release is the merge plus the cuts (`dist/r10-low`).
 
 ### Cut 2: the far flanks after the world (`midground`, midground.ts, 081f063)
 
@@ -326,3 +326,37 @@ device's GPU is several times weaker, so the same share is several milliseconds 
   HUD clock that sat in another place, and Sakura at 3,900 m, where the base had not yet streamed the run's next
   chunk of snow past the torii: both timing, not the cuts). **The old was picked in 0 of 24: the three cuts stand.**
 - The sea cut's own pair (section 5, `pairs/sea1`): "same" on 6 of 6.
+
+## 12. The bar per mountain, before and after (`shots/r10/low/e/`)
+
+**How:** `r10-smooth.js`'s `low6x` ride (a very first run, the safe-line pilot without pops, 45 s, the first 5 s left
+out), Low forced, the CPU throttled 6x, a fresh browser per pass with both origins warmed first (`run.sh`, `warm.js`),
+round-10 at 7c953c7 ("before") and this lane at f0e3f8b's code ("after") interleaved mountain by mountain, one hold of
+the slot from 11:08 to 11:29 on 30 November. The other lanes had been asked to stay off the slot, and the `r10-load`
+browser of section "The slot" was gone (the session restart at 07:50 closed it). The laptop was **on battery**
+(BatteryStatus 1), CPU load about 65% (the throttle's own busy thread is a core of it).
+
+| mountain | before: median ms (fps) / p95 / frames over 50 and 100 ms | after: median (fps) / p95 / over 50 and 100 | bar (30 fps median, p95 50 ms, 45 the stretch) |
+|---|---|---|---|
+| Pinecrest | 16.7 (59.9) / 33.4 / 10, 0 | 16.7 (59.9) / 33.4 / 26, 1 | **met, both**, the stretch too |
+| Frostfang | 16.7 (59.9) / 33.4 / 13, 1 | 16.7 (59.9) / 33.4 / 22, 0 | **met, both** |
+| Ember | 16.7 (59.9) / 33.4 / 8, 0 | 16.7 (59.9) / 33.4 / 13, 1 | **met, both** |
+| Sakura | 16.7 (59.9) / 33.4 / 32, 6 | 16.7 (59.9) / 33.4 / 15, 0 | **met, both** |
+| Lanternfall | 16.7 (59.9) / 33.4 / 19, 2 | 16.7 (59.9) / 33.3 / 12, 0 | **met, both** |
+| Old Run | 16.7 (59.9) / 33.4 / 15, 0 | 16.7 (59.9) / 33.6 / 38, 0 | **met, both** |
+| Gullhaven | 16.7 (59.9) / 33.4 / 15, 0 | 16.7 (59.9) / 33.4 / 15, 0 | **met, both** |
+| Gablefall | 16.7 (59.9) / 33.3 / 6, 0 | 16.7 (59.9) / 33.3 / 8, 1 | **met, both** |
+
+(About 1,800 to 2,300 frames a run; the longest 67 to 250 ms. The console was clean in all sixteen.)
+
+- **The bar is met on all eight, before and after, the 45 ms stretch included**, in this sitting. In this lane's
+  earlier sittings the same base read a 50 to 67 ms median and a p95 of 117 to 150 ms with the machine loaded (sections
+  1 and 2): the difference is the machine, not the code. The cuts are GPU work the CPU throttle does not see, so the
+  bar does not move with them, and it was not meant to.
+- **The scaler stepped Low down in 13 of the 16 runs** (to 0.85, 0.72 or 0.6) even on the quiet machine; three ended at
+  1. Section 6 holds.
+- **The per-system profile at 1x, before and after** (Pinecrest and Gullhaven, `lp-*1x-m0`, `-m6`): the frame callback
+  2.75 and 2.65 ms on Pinecrest, 2.56 and 2.77 on Gullhaven; three's draw 1.06 and 1.03, 1.05 and 1.12; draws a frame
+  46.0 and 46.1, 51.3 and 51.2; every other system within 0.03 ms; the scheduler's interval 4.9 and 5.0 ms a second.
+  The same CPU work, as a draw-order change should be. The base's full per-system table on all eight at 6x is section
+  1's sittings (`a-base`), and at 1x section 4.
