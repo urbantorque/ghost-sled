@@ -6,12 +6,14 @@
 #     bars:<name>=<cfg>           r10-load.js with window.__ldCfg = <cfg>      -> bars/<name>.json
 #     click:<name>=<cfg>          r10-click.js with window.__ckCfg = <cfg>     -> click/<name>.json
 #     smoke:<name>=<base url>     r10-load-smoke.js on that build (a first visit, then a mid-50 save on each mountain)
-#     stills:<name>=<cfg>         r10-load3-stills.js with window.__stCfg = <cfg> -> stills/<name>/
+#     stills:<name>=<base url>    stills.js on each of the eight (High, z 200 and 800, Ride at 15 s) -> stills/<name>/
 #     phone                       every job after it in the phone's headless config
 #     truth:<port>                last: r9-truth.sh desk on the dev server at <port> (the titles fresh and mid-50, every
 #                                 sheet, the first results, Run Again four times); it takes the same slot, re-entrant
 # The release builds are served by one `vite preview --outDir dist/sit --port 4926` from this worktree.
-ROOT="$(cd "$(dirname "$0")/../.." && pwd -W)"
+# (Run it from a copy, as R10_ROOT=<worktree> bash <copy>, to edit this file while a take waits: bash reads a script as
+# it goes.)
+ROOT="${R10_ROOT:-$(cd "$(dirname "$0")/../.." && pwd -W)}"
 OUT="C:/Users/roger/OneDrive/Desktop/Ghost Sled/shots/r10/load3"
 SLOT="C:/Users/roger/OneDrive/Desktop/Ghost Sled/scripts/playtest/browser-slot.sh"
 S="r10-load3"
@@ -59,7 +61,14 @@ for job in "$@"; do
       mkdir -p "$OUT/smoke"
       node -e "const fs=require('fs');fs.writeFileSync(process.argv[2],JSON.stringify(JSON.parse(fs.readFileSync(process.argv[1],'utf8')).save))" "$ROOT/scripts/playtest/fixtures/mid-50.json" "$OUT/smoke/mid-50-save.json"
       run r10-load-smoke.js __skCfg "{ base: '$url', out: '$OUT/smoke/$name', save: '$OUT/smoke/mid-50-save.json' }" "$OUT/smoke/$name.json" ;;
-    stills:*) j="${job#stills:}"; run r10-load3-stills.js __stCfg "${j#*=}" "$OUT/stills/${j%%=*}.json" ;;
+    stills:*)
+      # stills.js (a pool rider replayed on a virtual clock, Ride at the same page time on both builds) on each of the
+      # eight, High, a fresh browser each: frames in stills/<name>/.
+      j="${job#stills:}"; name="${j%%=*}"; url="${j#*=}"
+      mkdir -p "$OUT/stills/$name"
+      for m in 0 1 2 3 4 5 6 7; do
+        run stills.js __stillsCfg "{ base: '$url', out: '$OUT/stills/$name/', tier: 'high', m: $m, demo: 0, zs: [200, 800], at: 15 }" "$OUT/stills/$name/m$m.json"
+      done ;;
     phone) CFG="$ROOT/.playwright/mobile-headless.config.json" ;;
     truth:*) TRUTH="${job#truth:}" ;;
   esac
