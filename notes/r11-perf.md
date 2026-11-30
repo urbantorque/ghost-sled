@@ -527,7 +527,7 @@ The whole table is in `shots/r11/perf0/late/mem-40.md`. Picked rows:
 
 ## 8. Section 1 "Performance", line by line
 
-- **"Met: the first frame 0.5 s at 1x"**: see section 5 (this lane's load figures).
+- **"Met: the first frame 0.5 s at 1x"**: right (0.37 to 0.52 s here; Ride rides at 1.12 to 1.35 s at 1x: section 5).
 - **"a switch's longest title frame 0.4 s"**: right for Gablefall (150 ms here, 0.47 s of veil). **Missed:** a switch
   to the Old Run on this laptop then steps the tier to Low on the title 7.9 s after the pick and stands under Low's
   veil 7 s or more while 80 programs compile (1b). The bar measures the click's frame, not the minute after it.
@@ -536,8 +536,14 @@ The whole table is in `shots/r11/perf0/late/mem-40.md`. Picked rows:
   heaviest moments (Pinecrest's first legend, the avalanche, Glass Ice, the Old Run's start) judder on the GPU when
   anything else is drawing.
 - **"Low at 6x on all eight in a quiet pass"**: right, and the variance is the machine's, not the game's (6a, 6b).
-- **"memory levelling by run 12"**: see section 7a.
-- **Short, "Ride working within 2 s of the load at 4x: 2.5 s"**: see section 5.
+- **"memory levelling by run 12"**: half right. The DOM, the listeners, the geometries and the scene's objects level
+  over forty runs, and run 40 is as fast as run 1; **the heap does not**: it grows about 0.27 MB a run to the end
+  (27.1 to 45.0 MB after GC over forty runs), and **a tier change doubles the programs and keeps them** (109 to 213:
+  section 7a). Round 10's twenty runs ended on the same slope.
+- **Short, "Ride working within 2 s of the load at 4x: 2.5 s"**: right in kind; 3.0 to 3.5 s in this pass with the
+  machine at 20 to 37%. Its parts (section 5): the World's build and the title's first frames before the click, the
+  chunks Ride waits on fetched a second after the click (the click waits behind the title's long frames at 4x), and
+  `startRun`.
 - **Short, "the run's first frame 100 to 167 ms, on every tier"**: right, and wider: 100 ms (Low) to 250 ms (High) on a
   fresh save, 117 to 250 in every mode, at every leg of a Long Night (1c, 4b). Its parts are named (4b): the run's
   ground primed at once, the start's landmark made on the frame it shows, the field's ghost bodies, the HUD's DOM.
@@ -547,12 +553,14 @@ The whole table is in `shots/r11/perf0/late/mem-40.md`. Picked rows:
   the world draws and after a run starts, on a frame with 1 ms of room, and the shop's portraits read back on the GPU
   process on the title. The scaler's step is "3.5 to 4 s after the title's warm ends", always taken back on a 60 Hz
   display, then locked for the tier (3b); it helps while it lasts (3f, E).
-- **Short, "Ultra 56 to 60"**: see section 6d.
+- **Short, "Ultra 56 to 60"**: it is High's first-run gap, larger; with 20 s on the title Ultra rides 58.5 to 59.1, its
+  GPU frame the same 16 ms as High's here (1e, 6d). The auto tier never picks it on this laptop.
 - **Short, "Low's figures vary by pass"**: the machine's (6a).
 - **Short, "the snow spray asks for at most two puffs a frame, so 144 Hz throws a fuller spray"**: right where the cap
   bites (5 to 12%, 60% with the Honey Plume), and **missed:** each spray's grains are smaller and slower at higher
   rates at every speed (6c).
-- **Short, "a cold first visit rides at about 9 s, a fresh browser stood under the veil at 15 s"**: see section 5.
+- **Short, "a cold first visit rides at about 9 s, a fresh browser stood under the veil at 15 s"**: right; 9.45 to
+  11.48 s in this pass (the machine at 20 to 37%), still the snow's compile (section 5).
 - **"Never measured"**: now measured, every one (section 1): the Daily, the Cup, the weekly Trial, a Long Night leg
   after the first, a duel and the final of The Twelve and a legend, each of the 21 set pieces, a mirrored course, every
   chaos mood and event, photo mode, the reel, the results with the finish's fireworks, the garage; the phone in 1d and
