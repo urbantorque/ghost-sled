@@ -152,7 +152,76 @@ Owned, new: `src/game/teach.ts`, `src/ui/motes.ts`, `src/ui/teach.css`, `src/ui/
 
 ## 7. The proof (T5)
 
-(In progress.)
+How it ran: teach0's capture (`scripts/playtest/r11-teach1-capture.js`, its copy with the arches' tags read as words)
+rides runs 1 to 6 of a fresh save on the dev server, the game's own bot at a new player's skill with what it has not been
+told held back; it presses E (or taps the lantern) 0.8 s after the boost's tip shows. `r11-teach1-board.mjs` makes what a
+critic reads: up to 22 frames a run and `words.md`. Two fresh critics a form (opus, extra effort) answered the sheet's
+section 1 from the board alone; two fresh markers marked both critics' answers from sections 2 and 3 alone (never the
+frames). Question 10 is not asked here (the new mechanic is the mech1 lane's): scores are out of 9, and out of 10 as the
+share times 10. Everything under the main checkout's `shots/r11/teach1/`: `cap1/` (raw, frames, digests), `board-keys/`,
+`board-touch/`, `sheet/` (the key, the answers), `pairs-*` and `pairkeys/` (the keys outside the pairs' folders),
+`first5-*`.
+
+### The captures
+
+- **Keys** (`cap1/keys`, 907 x 510, High, 05:15 to 05:30): runs 1 to 6 (Pinecrest, Frostfang twice, Ember, the Daily, The
+  Old Run), 0 console errors. Run 1: the lantern lit at 7.5 s with "Lantern lit / Gold lights fill it" at 8.0 s; the boost
+  tip "E Press to boost" under the lantern at 13.3 s, pressed at 14.1; the first ward at 14.0 s, its card "Your lantern
+  saved you / It took the crash"; a later ward's line at 58.2 s; the first paid combo's card "Combo +2,448 / Moves fill
+  your lantern" at 82.9 s with that ward's line beside it. Every ward said (3 of 3; round 10's keys capture: 1 of 6). Run
+  2: "Stay in their wake" at 2.3 s (held, done), "Ride through one" at 3.5 s over three tagged arches ("long boosts",
+  "falls are free", "lantern back"). The run 1 arch: the middle, empty (nothing taken). Two lessons or tips at once: none.
+  - This capture predates two fixes made from it: the lantern's name on the HUD from its arrival (run 1 showed the cells
+    without "Lantern" until the boost tip, 7.5 to 13.3 s), and a tip stepping aside when a first-time card comes (the
+    boost tip and the first ward's card shared 1.5 s).
+
+### The sheet, keys
+
+| | Q1 | Q2 | Q3 | Q4 | Q5 | Q6 | Q7 | Q8 | Q9 | Marker 1 | Marker 2 | This lane |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Critic A | 1 | 1 | 1 | 1 | 1 | 0.5 | 1 | 1 | 1 | 8.5 | 8.5 | 9 |
+| Critic B | 1 | 1 | 1 | 1 | 1 | 0.5 | 0.5 | 1 | 1 | 8 | 8 | 8.5 |
+
+- **Keys: 8.25 of 9 by the markers' mean, 9.2 of 10** (critic A 9.4, critic B 8.9). The bar is 9. Round 10's keys
+  capture scored 8.3 on the same sheet (teach0 6).
+- Both markers agreed on every question. What held it back: question 6 (both critics sure moves grow a combo, the bar
+  under it "a timer" a guess) and, for critic B, question 7 (the lantern half "a strong guess" from the card "Moves fill
+  your lantern" and the combo's small cell). The lantern's questions (1 to 5) were sure on both, every one.
+- What the critics found unclear: why a full lantern did not save a fall in run 3 (that run held Second Wind, "falls are
+  free": a fall empties the lantern; its tag said so, its rule was not); "Light stolen" (round 8's steal, which the mech1
+  lane replaces with the gift); how long a charm lasts; and the Old Run's frozen first 9 s after the Daily (teach0's
+  finding 10, perf's).
+- What taught them most, both: run 1 at 13 to 14 s, the boost tip under the lantern, then the first ward's card with a
+  cracked cell.
+
+### Blind pairs, keys
+
+Eight moments, the map's frame against round 10's at the same kind of moment from teach0's keys capture of the round's
+base (`cap2/keys`), sides by a seeded hash (`pairkeys/keys.json`); a fresh critic who read ART.md 1 and 10 first was
+asked which side would better help a new player understand what is going on and what to do, without getting in the way.
+
+- **The map picked in 6 of 8** (the bar 2 of 3): the quiet ride with the lantern, the boost tip, the first ward's card, a
+  later ward's line, the first paid combo, the arches' tags with "Ride through one" ("each arch has a short label saying
+  what it does").
+- Lost: the first lit cell (its card stacked under the race card, the combo and a landing line: "a card, the combo and a
+  landing line in the top centre") and a combo moment (round 10's frame had a race to a line with its distance; the map's
+  a clean ride: content, not HUD).
+- Its fixes that were this lane's: a first-time card and a tip on screen together (fixed: a tip yields to the card at
+  once); the boost tip under the lantern repeats the key cap's "E" (kept: it points at it). Its others are not this
+  lane's or are the map's on purpose (the first ward and first paid combo as cards, later ones as lines).
+
+### The first five minutes, keys
+
+A fresh critic as a 12-year-old on a games website, runs 1 and 2 (58 frames and their words): **6 of 10** on the first
+build (the bar is 8; round 10's 6.1 was over frames at every size). Its worst: set pieces asking for moves nobody had
+taught (Mirror Lake's long drift and Old Town's perfect landings on run 1); the ward's card then a "Wipeout" two seconds
+later (a second crash with the lantern spent); "Light stolen" and piles of combo figures; run 2's start (the mood's
+reveal, a race card and the arches inside five seconds); the blizzard hiding what set pieces named. It named the
+title's promise, the steer and crouch lessons, the race pill and "Lantern lit / Gold lights fill it" with the save's
+bubble as what helped most.
+
+T3 lists "a set piece" among the first moments the tip system covers, and the map had left it out: so a set piece
+asking for a move not yet learned now teaches that move as it plays, on any run (see 2).
 
 ## 8. ART.md 10 text for the main lane (replacing the sentences named)
 
