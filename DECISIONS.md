@@ -5581,3 +5581,46 @@ targets. After that it runs straight through. From this round the log is written
       poll beats `browser-slot.sh`'s 20 s take, so every lane now polls at half a second and never takes the slot out of
       turn from a lane that has said it is waiting. `take` once exited non-zero after 37 minutes, perhaps reading an
       owner file not yet written. That is unproven, and left for a quiet day.
+
+428. **Deck3 and load3 merged: every lane of the round is in** (`notes/r10-deck3.md`, `notes/r10-load3.md`; frames in
+    `shots/r10/deck3/`, `shots/r10/load3/` and `shots/r10/main/`).
+    - *Deck3, W4's last rounds:* a new player read 57, 59.5 of 62, 62, 61.5 and 62 of 63 screens right over rounds 5 to
+      9 at runs 1, 3, 11 and 21 (98.4% at the last), with nothing worse than a nit in the words; its two half marks are
+      the Cup's missing button and an old fixture. The lantern keeps its name, the key cap saying the act in the
+      player's own layout ("E Boost", `keycaps.ts`); the charm line asks "Ride through a charm." before the three;
+      Lanternfall's two ways in are named together; Details names every gift a run paid (`paid.ts`), so the card, Details
+      and the garage add up; the level reward card shows its own level (the model in `sequence.ts`); `mid-2` and
+      `mid-10` are fixtures. Its suite was green (131 files, 2,339 tests).
+    - *Decided from deck3's section 6:*
+      - The Cup's button, made here: opening the Daily's room asks for the week's Cup's rivals (`roomOpening`), so its
+        Choose comes 7.5 s later instead of after the session's first results (seen on `mid-20`).
+      - The offers line keeps its 1.15 s: the hud lane holds every callout under 2 s (420), and the take names the
+        charm with its gist ("Guardian Wisp charm: a free hit").
+      - "Perfect landing" beside "Great Leap missed" stays: both are true.
+      - The card's gifts figure is the run's whole pay, as 425 asked.
+      - The fixtures made again in one career with tracks, and the capture's demo ride, wait for a later round.
+    - *Load3, the last of P2:* the script before the title is 2,433.6 KiB at its cut and 2,436.4 KiB on the merged tree,
+      under 2,441.4 (2.5 MB) with 5 KiB to spare. The run's render pieces and the charm gates are in `runpieces.ts`
+      (51.8 and 13.9 KiB), each mountain's light in `src/render/light/` (50.0) and the chaos moods beside them (5.6).
+      The App fetches its mountain's light before it builds the World, the rest on idle. Every palette the game asks for
+      is byte for byte the base's (12,726 entries), and the old frame was picked in 0 of 16 blind pairs. The release
+      smoke over all eight and r9-truth opened every screen with no console line. Load2's first frame was not slower
+      after all (469 against 471 ms at 1x, 1,272 against 1,270 at 4x).
+    - *Load3's bars:* the first frame is 60 to 90 ms sooner at 1x and 0.07 to 0.16 s later at 4x, the boot waiting
+      for the light. The click meets 0.25 s and 1 s. Ride within 2 s at 4x is short on both builds (2.8 s: the veil's
+      compile 0.7 to 1.1 s and the first frame). A switch's veil and a run's first 10 s are as before.
+    - *Decided at load3's merge:* the 4x first frame stands for the quiet sitting to judge; the boot screen covers the
+      wait, and Pinecrest's light in the first script (12.8 KiB) no longer fits under the bar. The moods and the charm
+      gates, past its brief, are kept: without them the bar is missed. Its hunk in the warm only waits on its pieces, and
+      stays. If words push the script past the bar, the one-chunk rule (one line in `vite.config.ts`, 5.7 KiB) is the
+      lever.
+    - *The dark red results (423), found and made here:* never the ad's. The reel's chase cleared the finish shot's
+      seed, so when the results came back the swing seeded again from the reel's last lens, up the course, and flew
+      2.5 s back across the valley with the rider out of sight. The finish shot now takes up its swing where it stood,
+      the lens there at once, and the ground is built again (`camera.ts` `finishState` and `resumeFinish`,
+      `world.standAt`). Two tests hold it, one of them the fault. At 907x510 the rider is in frame from the first frame
+      after the reel. Two guesses before it (the ground alone, the lens cut alone) changed nothing measurable, and were
+      taken back.
+    - *The suite* is green on the merged tree: 132 files, 2,345 tests.
+    - *Safari's sideways chip row (426), made here:* where the row scrolls, the title opens with the pick in view, as
+      `scroll-initial-target` does where the browser has it; seen at 844x390 with the CSS turned off.
