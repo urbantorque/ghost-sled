@@ -59,6 +59,22 @@ What was left in them (Medium): the start frame `startRun` 48 ms (the field's bo
 field 5, the midground 4); the first picture 34 ms (`world.frame` 20, the post 6, the ground's streaming 4). The bodies
 now have their own frame. The modes (a night's legs, Ultra on the Old Run, a moody run): section 1b below.
 
+### 1b. Every mode's start (`shots/r11/smooth1/ff2/`, base and branch interleaved; every frame over 45 ms from the click)
+
+| scenario | base | this branch |
+|---|---|---|
+| Lantern Night as a first run (Medium, Pinecrest) | 217 ms (`setPieces.update` 58 in it: the start's landmark remade in the mood's light) | 83, 50, 67, 50 (the start; the bodies; the first picture) |
+| Ultra, the Old Run | 167, then 350 (`post.render` 298: the first draws) | 50, 50, 67 |
+| a Long Night's first leg (mid-50) | 250, and 1.1 s of its run with no picture (a compile in the run) | 83, 83, 50, and none in the run |
+| a Long Night's second leg | 167, and 3.5 s of its run with no picture | 50, 50, 33, and none in the run |
+| the garage, its shelves stepped through, portraits drawn there | | 59.5 fps, one frame of 100 ms (its opening), no console line |
+
+- **A run with no picture** is teach0's frozen picture: the probe counts every tenth of a second the world draws nothing
+  in a run (`warmInRun`). The base's night: 11 (1.1 s at leg 1, 3.5 s at leg 2, on a warm browser cache); this branch's:
+  0. Each leg's mountain is now compiled under the beat (section 6).
+- **What is left.** The first leg's start frame (83 ms: `startRun` 78, the ground primed 32) was the ground of a
+  mountain set at the click; the start is now also made behind the veil (c5c398b), not measured in this batch.
+
 ## 9. The spray by the second (P4)
 
 `world.ts` added `rate * dt * 60 * 1.6` to an accumulator each frame and threw `min(2, acc)` once it reached 1. The
