@@ -1164,16 +1164,24 @@ export class World {
     this.renderer.domElement.style.height = h + 'px';
     this.cam.setAspect(w / h);
     const pr = this.renderer.getPixelRatio();
-    const px = h * pr;
-    this.particles.setQuality(this.quality.particleBudget, px);
-    this.spirit?.setViewport(w * pr, px);
-    this.lanternPx = px;
-    this.lantern?.setViewport(px);
     // (The charm gates hold their medallions to a size the eye sees: CSS pixels, whatever the tier renders at.)
     this.charmGates?.setViewport(h);
-    this.weather.setScale(px);
     this.post.setSize(Math.max(1, Math.floor(w * pr)), Math.max(1, Math.floor(h * pr)));
+    this.scenePixels();
     for (const cb of this.onResize) cb(w, h);
+  }
+
+  /** What draws itself in pixels into the scene (the particles' points, the spirit, the lantern, the weather) at the
+   *  scene's own pixels: the canvas's, and under the post stack the resolution scaler's share of them (setRenderScale). */
+  private scenePixels(): void {
+    const k = this.post.enabled ? this.renderScale : 1;
+    const pr = this.renderer.getPixelRatio() * k;
+    const px = this.height * pr;
+    this.particles.setQuality(this.quality.particleBudget, px);
+    this.spirit?.setViewport(this.width * pr, px);
+    this.lanternPx = px;
+    this.lantern?.setViewport(px);
+    this.weather.setScale(px);
   }
 
   get size(): { w: number; h: number } {
@@ -1189,6 +1197,14 @@ export class World {
   setRenderScale(k: number): void {
     if (k === this.renderScale) return;
     this.renderScale = k;
+    // (Round 11, the smooth1 lane: under the post stack, the scene's pixels alone, post.ts setResScale; the canvas keeps
+    // its size. Resized, its drawing buffer on a GPU-bound frame took 83 to 117 ms of a run's frame. Low draws to the
+    // canvas itself, which is resized as before.)
+    if (this.post.enabled) {
+      this.post.setResScale(k);
+      this.scenePixels();
+      return;
+    }
     this.renderer.setPixelRatio(this.quality.pixelRatio * k);
     this.resize();
   }
@@ -1197,6 +1213,7 @@ export class World {
     const shadowsChanged = q.shadows !== this.quality.shadows || q.shadowSize !== this.quality.shadowSize;
     this.quality = q;
     this.renderScale = 1;
+    this.post.setResScale(1);
     this.renderer.setPixelRatio(q.pixelRatio);
     this.renderer.shadowMap.enabled = q.shadows;
     this.sun.castShadow = q.shadows;
@@ -1696,7 +1713,7 @@ export class World {
     const sp = (this.spirit = new m.SpiritFx(this.particles, this.cam.camera));
     sp.setCourse(this.course);
     sp.setQuality(q.particleBudget, q.bloom);
-    const pr = this.renderer.getPixelRatio();
+    const pr = this.renderer.getPixelRatio() * (this.post.enabled ? this.renderScale : 1);
     sp.setViewport(this.width * pr, this.height * pr);
     sp.fireworks.lightK = this.palette.grade.flash ?? 1;
     sp.fireworks.noRed = this.fwNoRed;
