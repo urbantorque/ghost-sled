@@ -43,6 +43,12 @@ Written as I go. Other lanes and the main lane may read it at any time. The summ
   before they open one (`r11-matrix.sh` `others`), whoever the slot says holds it. **For the main lane:** a lane's take
   that overwrites an owner line, or opens without one, defeats the slot.
 
+- **The slot's turns, 1 December.** From 00:38 my runner waited for slot 1 while it passed course0 to teach0 and back
+  (00:38 to 00:56, 01:29 to 01:37, 01:43 to 01:59, 02:17 onward); at 02:26 `r11-teach0` gave it and took it again at
+  once while this lane waited. My take now tries the atomic `mkdir` first (it had read the owner line first, a
+  process each time on Windows, and lost every race). **For the main lane:** a turn order (a queue file) would serve the
+  three lanes better than a race at half a second.
+
 ## 1. The matrix
 
 ### 1a. The 21 set-piece verbs on their mountains, desk, the picked tier (Medium), `shots/r11/perf0/m2/`
