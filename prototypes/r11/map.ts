@@ -150,9 +150,13 @@ function setCard(ui: HTMLElement, card: { glyph: IconName; title: string; line: 
   const stage = ui.querySelector<HTMLElement>('.gs-stage');
   if (!stage) return;
   stage.replaceChildren();
+  // (As notices.ts does: a card in the slot docks over the race pill, which waits under it, and the combo and the
+  // callout line step down by its height.)
+  ui.classList.toggle('gs-band-on', card !== null);
   if (!card) return;
   const el = h('div', 'gs-card is-m gs-first r11-card', h('span', 'gs-card-g', ico(card.glyph)), h('span', 'gs-card-t', card.title), h('span', 'gs-card-l', card.line));
   stage.append(el);
+  ui.style.setProperty('--band-h', `${Math.round(stage.getBoundingClientRect().height)}px`);
 }
 
 /** The lesson lane emptied (today's lesson off the screen). */

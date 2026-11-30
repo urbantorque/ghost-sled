@@ -102,10 +102,13 @@ for (const x of all) {
       bankSeen = true;
     }
   }
-  if (/^arches\d$/.test(x.kind) && x.run >= 2) {
+  // (The arches on screen: two or more of a gate's arch tops in view and under the sky's top band. On a mountain's
+  // first ride its opening view can cover the first gate, and the tip waits for arches a player can see.)
+  const archesSeen = (s.gates || []).some((g) => g.ahead > 0 && g.lanes.filter((l) => l[2] && l[2].in && l[2].x >= 0 && l[2].x <= x.st.vw && l[2].y >= x.st.vh * 0.12 && l[2].y <= x.st.vh).length >= 2);
+  if (/^arches\d$/.test(x.kind) && x.run >= 2 && archesSeen) {
     q.set('arches', '1');
     if (/Ride through a charm/.test(calloutText)) q.set('callout', 'none');
-    if (!gateRunSeen.has('first') && x.run === 2) {
+    if (!gateRunSeen.has('first')) {
       q.set('tip', 'gate');
       q.set('lesson', 'none');
       gateRunSeen.add('first');

@@ -16,6 +16,17 @@ prototype pages under `prototypes/r11/` (the game never imports from there) and 
   what a critic reads: frames in order and `words.md`, the words on screen run by run with their times.
 - **The bot probe:** `npx tsx scripts/playtest/r11-teach-botskill.ts` (headless, no browser): how a new player's
   lantern lights and wards on Pinecrest's first run.
+- **The digest:** `node scripts/playtest/r11-teach-digest.mjs <capture.json>`: every lesson, card, teaching line and
+  lantern state with its time, the sim's teaching moments, and each run's counts (wards and whether said, boosts,
+  charms, two lessons at once). Digests: `shots/r11/teach0/cap1/touch-digest.md`, `cap2/keys-digest.md`.
+- **The prototypes:** `prototypes/r11/index.html` (dev server: `npx vite --port 4910 --host 127.0.0.1 --strictPort`, then
+  `http://127.0.0.1:4910/prototypes/r11/index.html`) lists every moment of the storyboard; `stage.html?s=<still>` is one
+  moment as today drew it, `&v=map&...` as the map draws it (`map.ts` names each change). Stills in `prototypes/r11/stills/`,
+  storyboards in `prototypes/r11/lists/`. Made by `r11-teach-capture.sh` with `stills: true`, `r11-teach-stills.mjs`,
+  and shot by `r11-teach-protoshots.sh`; `r11-teach-story.mjs` and `r11-teach-pairs.mjs` make the critics' folders.
+- **Everything captured** is in the main checkout's `shots/r11/teach0/`: `cap1/touch` and `cap2/keys` (runs 1 to 6),
+  `board-touch` and `board-keys` (what today's critics read), `sheet/` (answers, key, marks), `stills1` to `stills3`,
+  `proto0` to `proto2` (the pages shot), `story-*` and `pairs*` (what the prototypes' critics read; keys outside them).
 
 ## 2. How a new player was ridden (the pilot)
 
@@ -311,6 +322,30 @@ One sheet, in the same words and glyphs the player was taught, each row only onc
 | Drift, spin, flip | as taught | as taught |
 | The new mechanic | its glyph | its line |
 
+### Where each piece goes (for milestone 1)
+
+None of it touches the sim: every number the map shows is already in the sim's events or its state.
+
+| Piece | Files | How |
+| --- | --- | --- |
+| The lantern from run 1 | `src/ui/hud.ts` (`LANTERN_RUN`, `lanternShown`, `lantern()`), `src/ui/notices.ts` (`first`) | on from the first charge on any run; the first-time card on the save's first lit cell (a save flag beside `hints`), not "run 2" |
+| Motes to the lantern | a pooled fx layer (`src/ui/fx.ts` or a small canvas beside `figures.ts`) | on a `light` event (it carries x, y, z: project with the world's camera, as `riderScreen` is) or a `style` event with charge (`skillCharge` is exported and pure), a mote flies to the filling cell's box; a dozen pooled at most; costed at Low (P5's 0.5 ms) |
+| A cell lit | `hud.ts`, `style.css` (`gs-lan-lit`) | the lift exists; add the ring and the chime (`src/audio`) |
+| The boost tip | `src/game/hints.ts` (`LESSON_RUN.dash` 0, a new rule: run 1's three done or spent), `src/ui/hint.ts` | the keys' lesson anchored under the lantern's box, as the touch lesson already is to `[data-lesson-anchor="boost"]` |
+| The key cap from the tip | `hud.ts` (`setBoostTaught`, `BOOST_RUN`) | taught when the tip shows, on any run |
+| A boost, drawn | `hud.ts`, the fx layer | the spent cell burns down; one streak from the lantern's box to `riderScreen` |
+| The first ward | `notices.ts` (`first('ward')`), `src/game/director.ts` (the ward's beat) | its card once a save; later wards' line a payoff tone that waits at most 0.6 s, and the same tick's "Combo +" waits behind it (`beatsui.ts` order) |
+| A ward, drawn | `hud.ts`, the fx layer | the cell cracks; an arc from the lantern to `riderScreen`; the world's bubble round the sled is already there |
+| The combo's cell | `hud.ts` (the combo row) | the charge its moves sent, summed by the app from `style` events with `skillCharge` |
+| The first combo paid | `notices.ts` (`first('combo')`), `beatsui.ts` (`bank`) | the card in place of the callout, once a save, after run 1's lessons |
+| The arches' gists | `src/render/charmgates.ts` (`crown()` gives each arch's top), the riders' tags' drawing (`src/render/ghosts.ts`) | a tag over each arch from 60 m out, in the tags' style with a marigold hairline |
+| The offers line off | `director.ts` (the `charmGate` 'near' beat's `say`) | no line; the first gate's tip instead |
+| The gate tip | `hints.ts` (a new kind, run 2 on, its arches on screen), `src/ui/deck/hint.ts` | "Ride through one", the arch glyph (a new path in `src/ui/icons.ts`) |
+| Run 1's arches | `src/game/app.ts` (`runExtra` for the first run) | a first-run charm pool with nothing that changes the lantern (or no charm) |
+| Drafting's tip | `hints.ts` (out of `LATE`, from run 2 at the first wake) | "Stay in their wake" |
+| The results' points line | `src/ui/sequence.ts`, `src/ui/deck/results.ts` | once a run, where a combo paid |
+| "How to ride" | the pause card and Settings (`src/ui/menus` files), its own deck | the rows of lessons and tips already shown (the save's counts and `hintsSeen`) |
+
 ## 8. The prototypes, and what blind critics made of them
 
 ### How the prototypes are made
@@ -372,3 +407,29 @@ player understanding, this lane says so and recommends.
    wait for run 11 (it shows only in Details' sum, below the fold in every capture here).
 8. **Drafting earlier.** "In a ghost's wake +40" shows from run 1 every run; its lesson is last of four late lessons
    (run 7 at the earliest, or never). **Recommend: its tip at the first wake from run 2.**
+
+## 10. What the main lane must decide (with this lane's recommendation)
+
+1. **The teaching map (section 7) for milestone 1.** Recommend it as written: the lantern on the HUD from run 1's first
+   light; the boost tip at the first quiet lit moment, under the lantern; the first ward and the first combo paid as
+   first-time cards; the ward's line made a payoff that never loses the slot; the offers line replaced by the arches'
+   tags and one tip; drafting's tip at the first wake from run 2; the results' points line; "How to ride".
+2. **Run 1's arches** (section 9 item 3). Recommend: they light and give no charm; failing that, only Owl's Breath.
+3. **The combo's reward** (the brief's section 8, item 5). Recommend the default made visible, no new reward in the
+   run (section 9 item 6).
+4. **The twelve terms.** Recommend counting "combo", and letting "XP" wait for run 11 if a term must make room.
+5. **The frozen picture** on The Old Run's first ride after a Daily (section 4, finding 10): for perf0 or the main lane
+   to reproduce and fix; it is 15.8 s of a run with no picture.
+6. **The browser slot's take** (section 4's second incident): recommend `browser-slot.sh take` reads its owner file back
+   before it reports the slot taken.
+
+## 11. Still short
+
+- **No person has played it.** The pilot is the game's own bot with a new player's ignorance held back; the critics are
+  models reading frames and words. The sheet measures what the screens make it possible to know.
+- **The storyboard is frames, not motion.** A mote's flight, a cell's lift and the ward's arc are drawn as one moment of
+  each; how they read in motion at 60 fps (and whether they distract in a race) is milestone 1's to judge in the game.
+- **The phone held upright (390 x 844)** was not captured or prototyped: the two forms are CrazyGames' 907 x 510 (keys)
+  and 800 x 450 (touch, a phone held sideways).
+- **The pad** was not captured; its glyphs follow the keys' (X for the boost).
+- **Runs 3 to 6's late lessons** (the landing, drift, spin, flip, draft) were never seen: the pilot did them unasked.

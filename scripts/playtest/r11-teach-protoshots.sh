@@ -46,7 +46,7 @@ for job in "$@"; do
   esac
   mkdir -p "$OUT/$FORM"
   playwright-cli -s="$S" open --config="$CFG" >/dev/null 2>&1
-  playwright-cli -s="$S" goto "${BASE}prototypes/r11/stage.html" >/dev/null 2>&1
+  playwright-cli -s="$S" goto "${BASE}prototypes/r11/index.html" >/dev/null 2>&1
   sleep 8
   playwright-cli -s="$S" goto about:blank >/dev/null 2>&1
   playwright-cli -s="$S" eval "window.__t11p = { base: '$BASE', list: '$LIST', out: '$OUT$FORM/', ${R11_EXTRA:-} }" >/dev/null 2>&1
