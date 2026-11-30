@@ -7,6 +7,7 @@ import type { UiSound } from './engine';
 import type { Bus } from './graph';
 import { crumble, fmBell, mallet, pad, ping, pluck, puff, thump, whoosh } from './instruments';
 import { type Motif, motifFor } from './motifs';
+import { PieceSounds } from './piecesounds';
 import type { Prerender } from './prerender';
 import type { SledSoundId } from './sledsounds';
 import { BRIGHT_ARP, BRIGHT_VOICING, Key, brightRoot, fit, ladder, ladderIndexOf, mtof } from './theory';
@@ -255,6 +256,24 @@ export class Sfx {
   sidechained = false;
   /** The garage's sled sound: the timbre of your own landings (never a cue's). */
   sled: SledSoundId = 'runners';
+  /** Round 11 (the course1 lane): the set pieces' own sounds (piecesounds.ts), made on first use. */
+  private piecesSnd: PieceSounds | null = null;
+  private get pieces(): PieceSounds {
+    return (this.piecesSnd ??= new PieceSounds({
+      ctx: this.ctx,
+      voice: (t, send, pan, level, prio) => this.voice(t, send, pan, level, prio),
+      at: (v, t, fn) => this.at(v, t, fn),
+      note: (i) => this.note(i),
+      chordNote: (i) => this.chordNote(i),
+      root: (floor) => brightRoot(this.key(), floor),
+      onGrid: (t, every, wait) => this.onGrid(t, every, wait),
+      runGap: (d) => this.runGap(d),
+      brass: (v, t, notes, dur, amp) => this.brass(v, t, notes, dur, amp),
+      knock: (v, t, f, amp) => this.knock(v, t, f, amp),
+      shimmer: (t, count, from, amp) => this.shimmer(t, count, from, amp),
+      cued: (name) => this.cued(name),
+    }));
+  }
 
   constructor(
     private readonly ctx: BaseAudioContext,
@@ -277,6 +296,7 @@ export class Sfx {
     this.snuffDue = null;
     this.stopFlowBed(this.ctx.currentTime);
     this.flowStepAt = -10;
+    this.piecesSnd?.machineOff(this.ctx.currentTime);
     this.frame();
   }
 
@@ -296,6 +316,8 @@ export class Sfx {
       else if (b.type === 'bump' || (b.type === 'bank' && b.bump)) this.frameBump = true;
       // (Spirit Flow's bed ends with the run: the line crossed, or a crash.)
       if (b.type === 'finish' || b.type === 'crash') this.stopFlowBed(this.ctx.currentTime);
+      // (Round 11: a set piece's machine is let go at the line.)
+      if (b.type === 'finish') this.piecesSnd?.machineOff(this.ctx.currentTime);
     }
   }
 
@@ -1723,9 +1745,20 @@ export class Sfx {
    * rising brass stab and a lost lead a falling pair; a collapse closing in is a low pulse on the beat. Won:
    * the hook's head on brass and bells a whole tone up, over the band's stop (the band gives way to it). Lost:
    * three soft bells resolving down to the tonic. Any other phase is silent.
+   * Round 11 (the course1 lane): `key` is the set piece's own; the ten that played silent have their steps
+   * (piecesounds.ts), the Labyrinth its clock, and every win and loss a sting in the piece's material over the shared
+   * one; its machine (if it has one) is let go at the decision.
    */
-  moment(verb: string, phase: string, n: number, of: number, t0: number): void {
+  moment(verb: string, phase: string, n: number, of: number, t0: number, key = ''): void {
     const k = this.key();
+    if (phase === 'won' || phase === 'lost') {
+      this.pieces.machineOff(t0, key);
+      this.pieces.sting(verb, key, phase === 'won', t0);
+    }
+    if (verb === 'split' && (phase === 'lead' || phase === 'trail')) {
+      this.pieces.clock(phase === 'lead', t0);
+      return;
+    }
     switch (phase) {
       case 'step': {
         if (verb === 'gates') {
@@ -1758,6 +1791,7 @@ export class Sfx {
         else if (verb === 'slide') this.glassNote(n, t0);
         else if (verb === 'follow' || verb === 'kindle') this.lampNote(verb === 'kindle', n, of, t0);
         else if (verb === 'carry') this.flameLow(n, t0);
+        else this.pieces.step(verb, key, n, t0);
         break;
       }
       case 'miss': {
@@ -2170,6 +2204,9 @@ export class Sfx {
       case 'marquee':
         if (b.phase === 'enter') this.marqueeCue(t, b.verb);
         else if (b.clean && b.total > 0 && b.took >= b.total) this.chord(t, 0.05, 0.9, 5);
+        // (Round 11: the set piece's machine, heard from its card to its decision.)
+        if (b.phase === 'enter') this.pieces.machineOn(b.key, b.side, t);
+        else this.pieces.machineOff(t, b.key);
         break;
       case 'finish':
         this.finishCue(t, b.rank, b.of);
@@ -2177,7 +2214,7 @@ export class Sfx {
         if (b.pb) this.townBells(t + 0.25);
         break;
       case 'moment':
-        this.moment(b.verb, b.phase as string, b.n, b.of, t);
+        this.moment(b.verb, b.phase as string, b.n, b.of, t, b.key);
         break;
       case 'legend':
         this.legend(b.phase, b.side, b.n, t);
