@@ -560,3 +560,34 @@ starts, 17 to 20 ms.** With Ride 2 s after the title the two overlap, so the run
   Ride waits for them: 3a); the sled portraits' readbacks on the title (3g); the scaler's lock after one try (3b); the
   Old Run's switch ending under Low's veil (1b); 23.5 MB a second of garbage in a run (7b); and that Medium costs this
   laptop's GPU about what High does at DPR 1 (3g).
+
+## 7a. Forty runs in one session (`late/mem-40`: a mid-50 save, each run ridden 10 s and carried to the line, the results 3 s, then a forced GC and the counts; Run Again, three switches, two Dailies picked, two Long Nights of three legs)
+
+The whole table is in `shots/r11/perf0/late/mem-40.md`. Picked rows:
+
+| run | how | mountain | heap after GC, MB | DOM nodes | listeners | programs | geometries | textures | p50 / p95 |
+|---|---|---|---|---|---|---|---|---|---|
+| 1 | first | Ember | 27.1 | 772 | 109 | 88 | 111 | 23 | 16.7 / 16.8 |
+| 6 | switch | Gablefall | 34.2 | 737 | 108 | 94 | 131 | 26 | 16.7 / 16.8 |
+| 14 | Run Again | the Daily | 37.9 | 722 | 106 | 95 | 121 | 26 | 16.7 / 16.8 |
+| 17 | a Night's third leg | Gablefall | 37.9 | 725 | 103 | 94 | 130 | 26 | 16.7 / 16.8 |
+| 27 | Run Again | Gullhaven | 41.7 | 742 | 106 | 105 | 139 | 26 | 16.7 / 33.3 |
+| 28 | the Daily (the tier then stepped to Low on its results) | the Daily | 41.6 | 723 | 106 | 109 | 126 | 26 | 16.7 / 33.3 |
+| 29 | Run Again, on Low | the Daily | 42.4 | 724 | 106 | **195** | 107 | 15 | 16.7 / 33.3 |
+| 34 | a Night's third leg | Gablefall | 42.6 | 726 | 103 | 199 | 117 | 15 | 16.7 / 16.8 |
+| 40 | Run Again | the Daily | **45.0** | 755 | 109 | **213** | 116 | 15 | 16.7 / 16.8 |
+
+- **Run 40 is no slower than run 1** (a 16.7 ms median, p95 16.8 on both). The DOM (722 to 788 nodes), the listeners
+  (103 to 116), the geometries (104 to 139, each mountain level within itself: round 10's leak is fixed) and the scene's
+  objects (209 to 279 by mountain) level.
+- **The heap does not level.** After a forced GC it grows 27.1 MB to 37.9 by run 14, then on at about 0.27 MB a run to
+  45.0 at run 40, through switches and nights alike: round 10's twenty runs ended in the same slope (38.7 at run 20).
+  It is a steady 0.25 to 0.4 MB a run whatever the mode, which fits something kept per run (the album's sticker
+  frames, the session's run records, the reel's records) more than a mountain's caches. A heap snapshot diff of run 20
+  against run 40 names it (P3).
+- **The programs double at a tier change and stay doubled.** The auto tier stepped Medium to Low on run 28's results
+  (this laptop under load), and the program count went from 109 to 195, then 213: Low's programs were made and
+  Medium's were never freed. That is GPU memory a long session keeps for a tier it will not draw again (and on a
+  phone, the GPU memory it has least of). P3: free a tier's programs when it is left (three frees a program when no
+  material uses it; something still does: the warm's stand-ins, the preheat's kit stand-in or `holdUnready`'s lists
+  are the first places to look).
