@@ -280,16 +280,145 @@ describe('ResolutionScaler', () => {
     expect(s.scale).toBe(RENDER_SCALES[1]);
   });
 
-  it('takes back a step down that did not make the frames faster, and goes no deeper on that tier', () => {
+  it('takes back a step down that did not make the frames faster, and goes no deeper for half a minute', () => {
     const s = new ResolutionScaler();
     const seen: number[] = [];
     s.onChange = (k) => seen.push(k);
-    run(s, 60, 25, 5);
+    run(s, 25, 25, 5);
     expect(s.scale).toBe(1);
     expect(seen).toEqual([RENDER_SCALES[1], 1]);
+    // (Round 11: never for good. It tries again after half a minute, and takes it back again.)
+    run(s, 15, 25, 5);
+    expect(seen).toEqual([RENDER_SCALES[1], 1, RENDER_SCALES[1], 1]);
     // (A tier change judges afresh.)
     s.reset();
     run(s, 4, 25, 5);
     expect(s.scale).toBe(RENDER_SCALES[1]);
+  });
+});
+
+// Round 11 (the smooth1 lane, notes/r11-perf.md 3b and 3f): where the browser times the GPU, the scaler judges by the
+// GPU's own milliseconds. A 60 Hz screen keeps every frame at 16.7 ms while the GPU has room, and misses vsyncs once it
+// has none; the frames alone could not show what a step saved.
+describe('ResolutionScaler by the GPU', () => {
+  /** `seconds` of 60 Hz frames, the GPU's time for each by the scale (its result a frame late, as the timer's are). */
+  const runGpu = (s: ResolutionScaler, seconds: number, gpuAt: (scale: number) => number, work = 4) => {
+    for (let t = 0; t < seconds; t += 1 / 60) {
+      s.gpu(gpuAt(s.scale));
+      s.frame(1 / 60, work);
+    }
+  };
+  /** A GPU whose frame is `ms` at the full scale, 80% of it by the pixels. */
+  const gpuOf = (ms: number) => (k: number) => ms * (0.2 + 0.8 * k * k);
+
+  it('holds the full scale while the GPU has room, though the frames are all on time either way', () => {
+    const s = new ResolutionScaler();
+    runGpu(s, 60, gpuOf(15.5));
+    expect(s.scale).toBe(1);
+    expect(s.byGpu).toBe(true);
+  });
+
+  it('steps down within about three seconds when the GPU runs past a 60 Hz frame, though the main thread is idle', () => {
+    const s = new ResolutionScaler();
+    let t = 0;
+    while (s.scale === 1 && t < 10) {
+      s.gpu(20);
+      s.frame(1 / 60, 3);
+      t += 1 / 60;
+    }
+    expect(s.scale).toBe(RENDER_SCALES[1]);
+    expect(t).toBeLessThan(3);
+  });
+
+  it('keeps a step down while the scale above would run long, and comes back up once it would not', () => {
+    const s = new ResolutionScaler();
+    // (Frostfang's heavy first stretch on Medium here: 20 ms of GPU at the full scale.)
+    runGpu(s, 5, gpuOf(20));
+    expect(s.scale).toBeLessThan(1);
+    // (Still 17.5 at the full scale: it stays down.)
+    runGpu(s, 20, gpuOf(17.5));
+    expect(s.scale).toBeLessThan(1);
+    // (High's settled frame here, 15.9 ms: the full scale fits, and it goes back up and stays.)
+    runGpu(s, 30, gpuOf(15.9));
+    expect(s.scale).toBe(1);
+    runGpu(s, 30, gpuOf(15.9));
+    expect(s.scale).toBe(1);
+  });
+
+  it('takes back a step down that did not make the GPU faster (a frame its pixels do not hold)', () => {
+    const s = new ResolutionScaler();
+    const seen: number[] = [];
+    s.onChange = (k) => seen.push(k);
+    runGpu(s, 10, () => 20);
+    expect(seen).toEqual([RENDER_SCALES[1], 1]);
+    expect(s.hasRoom).toBe(false);
+  });
+
+  it('waits twice as long before each try up that fails again', () => {
+    const s = new ResolutionScaler();
+    const ups: number[] = [];
+    let t = 0;
+    let since = 0;
+    s.onChange = (k) => {
+      since = 0;
+      if (k === 1) ups.push(t);
+    };
+    // (A GPU whose step down always measures a saving of a fifth, and then reads light enough at 0.85 to try the full
+    // scale, which is always over: each try fails the same way.)
+    for (; t < 240; t += 1 / 60, since += 1 / 60) {
+      s.gpu(s.scale === 1 ? 19 : since < 2.5 ? 14.8 : 11);
+      s.frame(1 / 60, 4);
+    }
+    expect(ups.length).toBeGreaterThanOrEqual(3);
+    const gaps = ups.slice(1).map((x, i) => x - ups[i]);
+    for (let i = 1; i < gaps.length; i++) expect(gaps[i]).toBeGreaterThan(gaps[i - 1]);
+  });
+
+  it('falls back to the frames when the GPU stops reporting', () => {
+    const s = new ResolutionScaler();
+    runGpu(s, 3, gpuOf(15));
+    expect(s.byGpu).toBe(true);
+    for (let t = 0; t < 4; t += 0.025) s.frame(0.025, 5);
+    expect(s.byGpu).toBe(false);
+    expect(s.scale).toBeLessThan(1);
+  });
+});
+
+describe('TierController beside the scaler (round 11)', () => {
+  it('leaves frames the GPU holds to the scaler while it has room, and steps down once it has none', () => {
+    const c = new TierController('high');
+    c.scalerRoom = true;
+    for (let i = 0; i < 600; i++) c.frame(0.025, 4);
+    expect(c.tier).toBe('high');
+    c.scalerRoom = false;
+    for (let i = 0; i < 200 && c.tier === 'high'; i++) c.frame(0.025, 4);
+    expect(c.tier).toBe('medium');
+  });
+
+  it('still steps down for frames the main thread holds, whatever the scaler could do', () => {
+    const c = new TierController('high');
+    c.scalerRoom = true;
+    for (let i = 0; i < 200 && c.tier === 'high'; i++) c.frame(0.025, 20);
+    expect(c.tier).toBe('medium');
+  });
+
+  it('takes no step in the ten seconds after a switch', () => {
+    const c = new TierController('high');
+    feed(c, smooth(120));
+    c.hold(10);
+    for (let i = 0; i < 9 * 40; i++) c.frame(0.025, 4);
+    expect(c.tier).toBe('high');
+    for (let i = 0; i < 200 && c.tier === 'high'; i++) c.frame(0.025, 4);
+    expect(c.tier).toBe('medium');
+  });
+
+  it('does not climb while the GPU fills most of a 60 Hz frame, however light the main thread', () => {
+    const c = new TierController('medium', 'ultra');
+    c.gpuP90 = 14;
+    for (let i = 0; i < 60 * 20; i++) c.frame(1 / 60, 2);
+    expect(c.tier).toBe('medium');
+    c.gpuP90 = 8;
+    for (let i = 0; i < 60 * 20; i++) c.frame(1 / 60, 2);
+    expect(c.tier).toBe('high');
   });
 });
