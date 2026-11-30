@@ -1833,7 +1833,7 @@ export class App {
   }
 
   private ride(): void {
-    if (this.phase !== 'title' || this.rivalsComing() || this.startNext) return;
+    if (this.phase !== 'title' || this.rivalsComing() || this.startNext || this.againWaits) return;
     // (Round 10, the load lane: a Ride before its mountain's records or the director have come waits a moment for them,
     // then rides. A Long Night or a Trial may ride another mountain, so it waits for every pool. The title asks for all
     // of it as it settles, so this is a wait of a moment at most, and only for a click in the first second or two.)
@@ -1858,10 +1858,14 @@ export class App {
     // With a reveal card coming, 'go' waits for the card's first frame (startRun) and then 0.9 s, so
     // it never stacks on the card's slam.
     this.goAfterReveal = true;
-    // (Round 11, the smooth1 lane: the run starts on the next frame, startNext.)
-    this.startNext = () => {
+    // (Round 11, the smooth1 lane: the run starts on the next frame, startNext; a night's first leg on another mountain is
+    // compiled first, as Run Again's is, prepareCourse.)
+    const go = (): void => {
       if (this.phase === 'title' && !this.startRun()) this.audio.ui('go', 0, 0);
     };
+    const leg = this.night ? MOUNTAINS.find((m) => m.id === nightLeg(this.night!).mountain) : undefined;
+    if (leg && courseFor(leg.seed) !== this.world.course) return this.startWhenReady(this.prepareCourse(leg, true), go);
+    this.startNext = go;
   }
 
   /**
@@ -2593,7 +2597,8 @@ export class App {
       this.ads.runEnded();
       this.night = null;
       if (this.newNight()) {
-        this.startNext = () => this.startRun();
+        const first = MOUNTAINS.find((m) => m.id === nightLeg(this.night!).mountain);
+        this.startWhenReady(first ? this.prepareCourse(first, true) : Promise.resolve(), () => this.startRun());
         return;
       }
     }
@@ -2617,19 +2622,19 @@ export class App {
    *  does nothing. */
   private againWaits = false;
 
-  /** Round 11: `go` starts the run on the frame after `ready` (startNext), Run Again held until then. */
+  /** Round 11: `go` starts the run on the frame after `ready` (startNext), Ride and Run Again held until then; not if the
+   *  player has gone elsewhere meanwhile (Home from the results). */
   private startWhenReady(ready: Promise<unknown>, go: () => void): void {
     this.againWaits = true;
-    void ready.then(
-      () => {
-        this.againWaits = false;
-        this.startNext = go;
-      },
-      () => {
-        this.againWaits = false;
-        this.startNext = go;
-      },
-    );
+    const phase = this.phase;
+    const run = this.run;
+    const then = (): void => {
+      this.againWaits = false;
+      // (From the results or the crash beat, which may have turned into the results meanwhile; from the title, the title.)
+      const still = phase === 'title' ? this.phase === 'title' : this.phase === 'results' || this.phase === 'crashed';
+      if (still && this.run === run) this.startNext = go;
+    };
+    void ready.then(then, then);
   }
 
   /**
