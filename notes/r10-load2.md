@@ -20,7 +20,8 @@ the first script, and what of it the title does not need; the click the moment R
 - **Two bases.** I cut at `round-10` d43db23 (wave A in). The main session restarted at 07:50; by then round-10 had
   merged the sizes lane, smooth2 and deck2, and wired the loading bar to the world's first compile (7117960). I merged
   round-10 into this branch twice (888ca8e, c640ebf; the four conflicts were import lines, both sides kept) and once
-  more for DECISIONS 424 and 425 (ddb9e70). **Every figure below is against round-10 at 16e34f8** unless it says d43db23.
+  more for DECISIONS 424 and 425 (ddb9e70); then for the sizes lane's second pass (4e7bcce) and 6b7c1e5. **The bars are
+  against round-10 at 16e34f8, the chunk table against 6b7c1e5**, and d43db23 is named where a figure is from my cut.
 - **Builds,** each from this worktree, with the module graph and hidden maps (the JS is the release's byte for byte;
   the maps add `.map` files only):
   `MODGRAPH_OUT=... npx vite build -c scripts/playtest/r10-bundle.config.mjs --outDir dist/<name> --emptyOutDir --sourcemap hidden`
@@ -64,11 +65,12 @@ first script now. Its words are read by the game modules the title uses, so they
 ## The chunk table, before and after
 
 KiB minified (1,024 bytes); * is fetched before the title (the entry and its modulepreloads in index.html). Base:
-round-10 at 16e34f8. load2: this branch on it.
+round-10 at 6b7c1e5 (`dist/r10-load2-base-final`). load2: this branch at 4e7bcce, round-10 merged to a4e9ede
+(`dist/r10-load2-final`); 6b7c1e5 changes only results.ts, which is in the run's UI chunk, merged after.
 
 | chunk | base | load2 | what |
 |---|---:|---:|---|
-| * index (the main chunk) | 2,200.0 | 2,045.6 | the game |
+| * index (the main chunk) | 2,200.5 | 2,046.0 | the game |
 | * three.core | 226.6 | 226.6 | three.js's core |
 | * course | 90.8 | 90.8 | the course (the sim's, shared with lazy chunks) |
 | * standing | 67.0 | 66.1 | the sim and the record codec |
@@ -78,14 +80,14 @@ round-10 at 16e34f8. load2: this branch on it.
 | * dom | | 14.0 | icons.ts, dom.ts, words.ts, fmt.ts (shared by the main chunk and the two new ones) |
 | * roster, charms, tricks, chaos, beats | 22.8 | 22.8 | shared data |
 | * sleds, motion | | 1.9 | shared by the main chunk and the two new ones |
-| **before the title** | **2,692.4 (2.76 MB)** | **2,552.9 (2.61 MB)** | gzip 852.7 to 810.8 |
+| **before the title** | **2,692.9 (2.76 MB)** | **2,553.4 (2.61 MB)** | gzip 852.8 to 810.9 |
 | runui | | 104.3 | the run's UI and the results (32.3 gzip) |
 | menus | | 39.2 | the sheets (13.0 gzip) |
 | core, director, the worlds, the pools, photo | as before | as before | the load lane's chunks |
 | ghost.worker | 231.3 | 231.3 | unchanged |
 
-The release has 47 JS files (41 at the base). The built stylesheet is the base's byte for byte (`index-BrC7Qv0G.css`,
-the same hash in both builds; 6 CSS files in each). The bar is short by **111.5 KiB** (2,552.9 against 2,441.4).
+The release has 47 JS files (41 at the base). The built stylesheet is the base's byte for byte (`index-DhKXb-Z-.css`,
+the same hash in both builds; 6 CSS files in each). The bar is short by **112.0 KiB** (2,553.4 against 2,441.4).
 
 At my cut, before the merges, the same two seams took d43db23's 2,634.0 KiB to 2,500.2 (2.70 to 2.56 MB): short by 58.8.
 
@@ -141,7 +143,7 @@ graph, which counts the modules only, without a chunk's glue).
 
 ## What did not move, and why
 
-After the seams the first script is 2,552.9 KiB; the bar is 2,441.4. **111.5 KiB more are needed.** I measured each
+After the seams the first script is 2,553.4 KiB; the bar is 2,441.4. **112.0 KiB more are needed.** I measured each
 candidate left (`r10-seams.mjs` on the branch's graph; a module's parts by their source lines through the build's hidden
 map). None is a seam behind `ui.ts`, and each needs a word from the main lane:
 
@@ -223,6 +225,16 @@ From `click/desk-w0.json` at 4x, one quiet round each (ms):
   1.2 s, the click 0.5 to 0.7 s. 2 s needs the first frame and the compile under 1.5 s together. My seams leave 140 KiB
   less to evaluate before the first frame (no change shows through this spread) and add up to 0.23 s of waiting to an
   immediate click at 4x.
+
+## Green
+
+- `npx tsc --noEmit -p .` clean at every commit.
+- The full suite (`npx vitest run --maxWorkers=3`, in the heavy slot) at 4e7bcce: 130 files, 2,328 tests passed. At
+  ddb9e70 one failed, `tests/decknames.test.ts`, on round-10's own line (app.ts `this.mountain.name` in the first
+  visit's veil, 7117960), which round-10 fixed in f1c2061; merged. After 6b7c1e5's merge: `guards`, `r10plain` and
+  `decknames` (37 tests) pass.
+- The touched tests before the first commit: audiocues, audioengine, beatsui, fx, hudlogic, moment, r10first, r9words,
+  reached, rivalchip, sequence, r9screens (195 tests).
 
 ## Every screen still opens (what a script touched, and what I looked at)
 
