@@ -84,7 +84,7 @@ export const TIP_UP_S = 6;
 export const TIP_SHOWS = 2;
 export const TIP_RETIRE_RUNS = 3;
 /** The tips. */
-export const TIPS: readonly HintKind[] = ['dash', 'charm', 'draft', 'line', 'gift'];
+export const TIPS: readonly HintKind[] = ['dash', 'charm', 'draft', 'line', 'gift', 'combo'];
 /** The gate's tip shows from this far out (m, about 2 s at speed), and not once it is this close. */
 export const GATE_TIP_M = 60;
 export const GATE_LATE_M = 12;
@@ -102,11 +102,11 @@ export const PIECE_SHOWS = 3;
 export const PIECE_FLIGHT_S = 0.5;
 /** The run (0-based, the save's runs before it) each lesson belongs to. (Round 11: the boost from run 1, at its first
  *  quiet lit cell; the gate and the wake from run 2.) */
-export const LESSON_RUN: Readonly<Partial<Record<HintKind, number>>> = { steer: 0, crouch: 0, pop: 0, dash: 0, stomp: 2, drift: 3, spin: 3, flip: 3, draft: 1, charm: 1, line: 0, gift: 0 };
+export const LESSON_RUN: Readonly<Partial<Record<HintKind, number>>> = { steer: 0, crouch: 0, pop: 0, dash: 0, stomp: 2, drift: 3, spin: 3, flip: 3, draft: 1, charm: 1, line: 0, gift: 0, combo: 0 };
 /** From run 4, one of these a run, in this order. (Round 11: the wake left for run 2's tip.) */
 export const LATE: readonly HintKind[] = ['drift', 'spin', 'flip'];
 /** Times the player must do each to have learned it (the save's lesson counts). */
-const LEARN: Readonly<Partial<Record<HintKind, number>>> = { steer: 1, crouch: 1, pop: 1, dash: 1, stomp: 2, drift: 1, spin: 1, flip: 1, draft: 1, charm: 1, line: 1, gift: 1 };
+const LEARN: Readonly<Partial<Record<HintKind, number>>> = { steer: 1, crouch: 1, pop: 1, dash: 1, stomp: 2, drift: 1, spin: 1, flip: 1, draft: 1, charm: 1, line: 1, gift: 1, combo: 1 };
 
 /** The lifetime lesson counts (save.hints). */
 export type HintCounts = Partial<Record<HintKind, number>>;
@@ -160,6 +160,8 @@ export interface HintFrame {
   busy?: boolean;
   /** Round 11: metres to the next charm gate not yet ridden (Infinity with none). */
   gateIn?: number;
+  /** Round 11: a combo worth keeping is running (three moves or more): its tip, "Keep moving, don't fall". */
+  combo?: boolean;
   /** Round 11: the lesson the set piece being ridden (or a second away) asks for, when it needs a move: the drift on a
    *  slide, the landing on steps, a spin for a trick to land. */
   piece?: HintKind | null;
@@ -314,6 +316,13 @@ export class HintCoach {
     const wakeLeft = up('draft') ? this.upFor('draft') < TIP_UP_S : shows('draft') < TIP_SHOWS;
     if (!want && open('draft') && !learned.includes('draft') && wakeLeft && f.drafting && (up('draft') || f.timer >= WAKE_AFTER_S) && quiet('draft')) want = 'draft';
 
+    // The combo (round 11, T2 and T3): the first combo worth keeping, once run 1's lessons are done, "Keep moving, don't
+    // fall": what keeps it growing and what loses it (in round 10's and teach0's captures no combo was lost on screen in
+    // a whole capture, and how one is lost stayed a guess). Read TIP_READ_S, it is done; it goes when its combo does.
+    if (up('combo') && this.upFor('combo') >= TIP_READ_S && !known('combo')) learned.push('combo');
+    const comboLeft = up('combo') ? this.upFor('combo') < TIP_UP_S : shows('combo') < TIP_SHOWS;
+    if (!want && open('combo') && !learned.includes('combo') && comboLeft && f.combo === true && firstDone && quiet('combo')) want = 'combo';
+
     // The lamplit line's and the ghosts' gift's first moments (the mech1 lane's): shortly after, once quiet; read
     // TIP_READ_S, each is done.
     for (const k of ['line', 'gift'] as const) {
@@ -394,14 +403,15 @@ export class HintCoach {
         (s === 'crouch' && learned.includes('crouch')) ||
         (s === 'dash' && f.dashed === true) ||
         (s === 'drift' && f.drifting) ||
-        ((s === 'draft' || s === 'line' || s === 'gift') && learned.includes(s)));
+        ((s === 'draft' || s === 'line' || s === 'gift' || s === 'combo') && learned.includes(s)));
     const over =
       s !== null &&
       (((s === 'spin' || s === 'flip' || s === 'stomp') && f.grounded) ||
         (s === 'dash' && !f.lit) ||
         (s === 'pop' && (f.airTicks > JUMP_AIR_TICKS || (!f.action && this.air <= HOP_S))) ||
         (s === 'charm' && (f.gateIn ?? Infinity) > GATE_TIP_M) ||
-        (s === 'draft' && !f.drafting));
+        (s === 'draft' && !f.drafting) ||
+        (s === 'combo' && f.combo !== true));
     // (A lip will not wait: the jump, or the crouch asked for again at a lip, takes the lane from any lesson's hold.)
     const urgent = want !== s && (want === 'pop' || (want === 'crouch' && this.lipNear));
     // (Round 11: a first-time card, a set piece or a danger taking the card slot sends a tip up at once: the card first.)

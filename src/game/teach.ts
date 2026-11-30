@@ -69,7 +69,7 @@ export function taughtRows(h: Counts, seen: Counts, runs: number): HowToRow[] {
   if (firstMet('lantern', h, runs) || met('dash')) out.push('lantern');
   if (met('dash')) out.push('boost');
   if (firstMet('ward', h, runs)) out.push('saved');
-  if (firstMet('combo', h, runs)) out.push('combo');
+  if (firstMet('combo', h, runs) || met('combo')) out.push('combo');
   if (met('charm')) out.push('charm');
   if (met('draft')) out.push('wake');
   if (met('drift')) out.push('drift');

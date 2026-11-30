@@ -45,6 +45,10 @@ export const HINT = {
   // does as a tag, so the tip says only what to do.
   'hint.draft': 'Stay in their wake',
   'hint.charm': 'Ride through one',
+  // The first combo worth keeping (from run 1, once its three lessons are done): what keeps it growing and what loses
+  // it, with the combo's own chip as its glyph.
+  'hint.combo': 'Keep moving, don’t fall',
+  'hint.combo.chip': '×2',
   // The lamplit line's and the ghosts' gift's first moments: placeholders the mech1 lane replaces from its own deck
   // (src/ui/deck/mech.ts).
   'hint.line': 'Take every lamp',

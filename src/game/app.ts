@@ -4945,6 +4945,7 @@ export class App {
         lineSince: this.teach.lineSince,
         giftSince: this.teach.giftSince,
         piece: this.pieceLesson(sim),
+        combo: sim.combo.active && sim.combo.chain >= 3,
       },
       h,
       this.save.data.hintsSeen,

@@ -274,6 +274,19 @@ describe('the runs after', () => {
     expect(shows(play(new HintCoach(), { ...h, drift: 1 }, () => ground({ runs: 0, timer: 50, piece: 'drift' }), 2))).toEqual([]);
   });
 
+  it('says "Keep moving, don’t fall" at the first combo worth keeping, once run 1’s lessons are done, read once', () => {
+    expect(shows(play(new HintCoach(), { steer: 1 }, () => ground({ runs: 0, timer: 20, combo: true, lipIn: 1.8 }), 1)).filter((k) => k === 'combo')).toEqual([]);
+    const h: HintCounts = { steer: 1, crouch: 1, pop: 1, dash: 1 };
+    const c = new HintCoach();
+    expect(shows(play(c, h, () => ground({ runs: 0, timer: 20, combo: true }), TIP_READ_S + 0.2))).toEqual(['combo', null]);
+    expect(h.combo).toBe(1);
+    // Gone with its combo, before it was read.
+    const d = new HintCoach();
+    const h2: HintCounts = { steer: 1, crouch: 1, pop: 1, dash: 1 };
+    play(d, h2, () => ground({ runs: 1, combo: true }), 0.5);
+    expect(d.step(ground({ runs: 1, combo: false }), h2).show).toBeNull();
+  });
+
   it('the run 1 lessons keep asking on later runs until learned or retired', () => {
     const c = new HintCoach();
     const out = play(c, {}, (i) => ground({ runs: 2, timer: i * DT }), 1);

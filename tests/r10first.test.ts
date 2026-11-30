@@ -97,7 +97,7 @@ describe('the words', () => {
   // line, the gift) is four words or fewer, its glyph first ("Tap here to boost", "Stay in their wake").
   it('every first-time tip is four words or fewer', () => {
     for (const [id, s] of Object.entries(HINT)) {
-      if (!/^hint\.(boost|draft|charm|line|gift)/.test(id)) continue;
+      if (!/^hint\.(boost|draft|charm|line|gift|combo)/.test(id) || /\.chip$/.test(id)) continue;
       expect(words(s), `${id}: ${s}`).toBeLessThanOrEqual(4);
     }
   });

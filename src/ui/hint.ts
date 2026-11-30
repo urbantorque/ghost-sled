@@ -30,8 +30,8 @@ import './hint.css';
 // layout where the browser says it (KeyA is Q on an AZERTY keyboard).
 
 /** The lesson a hint kind teaches (the kinds keep their save keys). */
-type Lesson = 'steer' | 'crouch' | 'jump' | 'boost' | 'land' | 'drift' | 'spin' | 'flip' | 'draft' | 'charm' | 'line' | 'gift';
-const LESSON: Record<HintKind, Lesson> = { steer: 'steer', crouch: 'crouch', pop: 'jump', boostPop: 'jump', dash: 'boost', stomp: 'land', drift: 'drift', spin: 'spin', flip: 'flip', flipSpin: 'flip', draft: 'draft', charm: 'charm', line: 'line', gift: 'gift' };
+type Lesson = 'steer' | 'crouch' | 'jump' | 'boost' | 'land' | 'drift' | 'spin' | 'flip' | 'draft' | 'charm' | 'line' | 'gift' | 'combo';
+const LESSON: Record<HintKind, Lesson> = { steer: 'steer', crouch: 'crouch', pop: 'jump', boostPop: 'jump', dash: 'boost', stomp: 'land', drift: 'drift', spin: 'spin', flip: 'flip', flipSpin: 'flip', draft: 'draft', charm: 'charm', line: 'line', gift: 'gift', combo: 'combo' };
 export type Way = 'keys' | 'mouse' | 'touch' | 'pad';
 export type { Lesson };
 export const wayOf = (m: InputMode): Way => (m === 'keyboard' ? 'keys' : m === 'gamepad' ? 'pad' : m);
@@ -53,7 +53,7 @@ export function lessonWords(kind: HintKind, mode: InputMode): string {
 }
 
 /** Which thumb a touch lesson uses: the left (drag) or the right (hold), or neither (it stands elsewhere). */
-const THUMB: Record<Lesson, 'l' | 'r' | null> = { steer: 'l', spin: 'l', crouch: 'r', jump: 'r', land: 'r', flip: 'r', drift: 'r', boost: null, draft: null, charm: null, line: null, gift: null };
+const THUMB: Record<Lesson, 'l' | 'r' | null> = { steer: 'l', spin: 'l', crouch: 'r', jump: 'r', land: 'r', flip: 'r', drift: 'r', boost: null, draft: null, charm: null, line: null, gift: null, combo: null };
 
 // ---------------------------------------------------------------- the player's own keyboard
 
@@ -69,6 +69,7 @@ export function glyphs(l: Lesson, w: Way): HTMLElement[] {
   if (l === 'draft' || l === 'gift') return [glyph('ghost', 'is-ghost')];
   if (l === 'charm') return [glyph('arch', 'is-arch')];
   if (l === 'line') return [glyph('lantern', 'is-lamp')];
+  if (l === 'combo') return [h('span', 'gs10-chip', th('hint.combo.chip'))];
   if (w === 'touch') return [];
   if (w === 'pad') {
     if (l === 'steer' || l === 'spin') return [padStick(th('hint.pad.stick'))];
