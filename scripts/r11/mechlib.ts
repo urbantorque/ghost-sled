@@ -10,7 +10,6 @@ import { ChaosEvent, type ChaosRoll, Mood } from '../../src/sim/chaos';
 import { DRAFT_BIT, packInput } from '../../src/sim/input';
 import { type MechConfig, GiftWatch, MECH_TUNE, type MechTune } from '../../src/sim/mech';
 import { gateX, machineZ, pathX } from '../../src/sim/moments';
-import type { MountainDef } from '../../src/sim/mountains';
 import { replayRecord, recordFromString } from '../../src/sim/replay';
 import { RivalWatch, draftsOn, riderPoint } from '../../src/sim/rivals';
 import { Sim, TRACK_BANK, TRACK_DAMP, wallYaw } from '../../src/sim/sim';
@@ -46,6 +45,9 @@ export const VARIANTS: Record<string, Variant> = {
 
 /** A variant with tuning or combo pay added (`moths+gust=8`, `combo1`, ...). */
 export function variantOf(key: string): Variant {
+  // (The placebo: every banked combo lights one unit, nothing a rider would feel, so a ride takes another path through the
+  // same rules. What it moves is the lab's noise floor: how much any change at all moves a time or a place.)
+  if (key === 'placebo') return { name: key, mech: { comboPays: 100, tune: { comboCap: 1 } }, pass: 'steal' };
   const m = /^combo([\d.]+)$/.exec(key);
   if (m) return { name: key, mech: { comboPays: +m[1] }, pass: 'steal' };
   const [base, ...mods] = key.split('+');
@@ -249,8 +251,8 @@ export interface RideOut {
 }
 
 /** One pilot's ride on one mountain with one variant, raced against `field` (or alone). */
-export function ride(pilot: string, def: Pick<MountainDef, 'id' | 'seed'>, seed: number, v: Variant, field: readonly GTrack[] | null, opts: { ignore?: boolean; maxSeconds?: number } = {}): RideOut {
-  const cfg: Any = { seed: def.seed, chaos: rollOf(seed), sled: 0, charmPool: POOL };
+export function ride(pilot: string, def: { id: string; seed: number }, seed: number, v: Variant, field: readonly GTrack[] | null, opts: { ignore?: boolean; maxSeconds?: number; roll?: ChaosRoll } = {}): RideOut {
+  const cfg: Any = { seed: def.seed, chaos: opts.roll ?? rollOf(seed), sled: 0, charmPool: POOL };
   if (v.mech) cfg.mech = v.mech;
   const sim = new Sim(cfg) as Any;
   const base: Pilot = pilot === 'clumsy' ? clumsy(sim, seed) : pilot === 'novice' ? classic('novice', sim, seed, KIT) : trickster(pilot as 'mid' | 'expert', sim, seed, KIT);
@@ -341,7 +343,7 @@ export function ride(pilot: string, def: Pick<MountainDef, 'id' | 'seed'>, seed:
 
 /** A bot's run (runBot's loop, alone, without a field) with the same hands over its steer when the mechanic is on, and
  *  its track for a Daily's field. The bot's own draws are where they always are: the hands change only the byte sent. */
-export function botRide(def: Pick<MountainDef, 'id' | 'seed'>, skill: number, style: 'racer' | 'stunt', k: number, v: Variant, maxSeconds = 600): { finished: boolean; seconds: number; falls: number; mech: Any; track: GTrack } {
+export function botRide(def: { id: string; seed: number }, skill: number, style: 'racer' | 'stunt', k: number, v: Variant, maxSeconds = 600): { finished: boolean; seconds: number; falls: number; mech: Any; track: GTrack } {
   const cfg: Any = { seed: def.seed, chaos: rollOf(9000 + k), sled: 0, charmPool: POOL };
   if (v.mech) cfg.mech = v.mech;
   const sim = new Sim(cfg) as Any;

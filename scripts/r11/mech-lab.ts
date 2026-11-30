@@ -22,6 +22,8 @@ const BOT_VARIANTS = opt('bot-variants', 'off,moths,risk,combo1').split(',');
 const BOT_SKILLS = [0.15, 0.25, 0.35, 0.45, 0.55, 0.65, 0.75, 0.85, 0.95];
 const PILOTS = ['mid', 'novice', 'expert', 'clumsy'];
 const DIR = `${OUT}/lab`;
+/** --tag: a second sweep's file beside the first (mech-tables.ts reads them together). */
+const TAG = opt('tag', '');
 mkdirSync(DIR, { recursive: true });
 
 for (const id of IDS) {
@@ -42,7 +44,7 @@ for (const id of IDS) {
   }
   // The clean rider without it: the mid pilot with each course-side mechanic on, its hands off it.
   const ignored: RideOut[] = [];
-  for (const v of ['moths', 'risk']) {
+  for (const v of ['moths', 'risk'].filter((q) => VARIANTS.includes(q))) {
     const field = fieldAround(tracks, anchors.mid);
     for (let i = 0; i < SEEDS; i++) ignored.push({ ...ride('mid', def, seedOf(i), variantOf(v), field, { ignore: true }), variant: `${v}-ignored` });
   }
@@ -55,6 +57,6 @@ for (const id of IDS) {
     });
   }
   const secs = (performance.now() - t0) / 1000;
-  writeFileSync(`${DIR}/${id}.json`, JSON.stringify({ id, seeds: SEEDS, clumsy: CLUMSY, anchors, field: Object.fromEntries(PILOTS.map((p) => [p, fieldAround(tracks, anchors[p]).map((g) => ({ name: g.name, time: g.finishTick / 60 }))])), rides, ignored, bots, secs }));
+  writeFileSync(`${DIR}/${id}${TAG ? `.${TAG}` : ''}.json`, JSON.stringify({ id, seeds: SEEDS, clumsy: CLUMSY, anchors, field: Object.fromEntries(PILOTS.map((p) => [p, fieldAround(tracks, anchors[p]).map((g) => ({ name: g.name, time: g.finishTick / 60 }))])), rides, ignored, bots, secs }));
   console.log(`${id}: ${rides.length + ignored.length} rides, ${bots.length} bot runs in ${secs.toFixed(0)} s; anchors ${Object.entries(anchors).map(([k, v]) => `${k} ${v.toFixed(0)}`).join(', ')}`);
 }

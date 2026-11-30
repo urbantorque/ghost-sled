@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ghost Sled: storyboards</title>
+<!--
+  Round 11, the mech0 lane: storyboards of three candidate mechanics and of the game as it is, for a blind critic
+  (notes/r11-mech0.md). Captured round 10 frames (frames/) with each moment sketched over them in SVG, in the locked colour
+  roles (ART.md 1: marigold the lantern's and a good thing you take, mint the ghosts', vermillion the rider's). A sketch,
+  not the look: milestone 3 builds the chosen one in the renderer. `?b=<letter>` shows one board (what the critic gets);
+  no parameter shows all four. Static: nothing moves.
+-->
+<style>
+  :root {
+    --ink: #121933;
+    --ink-2: #1b2347;
+    --text: #f5f3ff;
+    --muted: #b9b6d6;
+    --gold: #ffd34d;
+    --mint: #8ff3e4;
+    --font: system-ui, "Segoe UI", Roboto, sans-serif;
+  }
+  html { background: var(--ink); color: var(--text); font-family: var(--font); font-size: 16px; line-height: 1.45; color-scheme: dark; -webkit-font-smoothing: antialiased; }
+  body { margin: 0; }
+  main { max-width: 1040px; margin: 0 auto; padding: 28px 20px 48px; }
+  .board + .board { margin-top: 72px; }
+  h1 { font-size: 30px; line-height: 1.15; margin: 0 0 10px; letter-spacing: -0.01em; }
+  .rule { margin: 0 0 22px; max-width: 70ch; color: var(--text); }
+  .panels { display: grid; gap: 26px; }
+  figure { margin: 0; }
+  .shot { position: relative; aspect-ratio: 16 / 9; border-radius: 12px; overflow: hidden; background: var(--ink-2); }
+  .shot img, .shot svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  figcaption { display: grid; grid-template-columns: 28px 1fr; gap: 4px 10px; margin-top: 10px; font-size: 15px; }
+  .n { grid-row: span 2; font-weight: 800; color: var(--gold); font-size: 18px; }
+  .see b, .hear b { color: var(--muted); font-weight: 600; margin-right: 6px; }
+  @media (max-width: 640px) { h1 { font-size: 24px; } main { padding: 18px 12px 32px; } }
+</style>
+</head>
+<body>
+<main id="root"></main>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <radialGradient id="glowGold"><stop offset="0" stop-color="#fff3c4" stop-opacity="0.95"/><stop offset="0.35" stop-color="#ffd34d" stop-opacity="0.55"/><stop offset="1" stop-color="#ffd34d" stop-opacity="0"/></radialGradient>
+    <radialGradient id="glowMint"><stop offset="0" stop-color="#e9fffb" stop-opacity="0.95"/><stop offset="0.4" stop-color="#8ff3e4" stop-opacity="0.55"/><stop offset="1" stop-color="#8ff3e4" stop-opacity="0"/></radialGradient>
+    <radialGradient id="glowWhite"><stop offset="0" stop-color="#ffffff" stop-opacity="0.9"/><stop offset="1" stop-color="#ffe08a" stop-opacity="0"/></radialGradient>
+    <filter id="soft" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="2"/></filter>
+    <filter id="shadow" x="-20%" y="-50%" width="140%" height="200%"><feDropShadow dx="0" dy="2" stdDeviation="2" flood-color="#121933" flood-opacity="0.85"/></filter>
+  </defs>
+</svg>
+<script>
+// ------------------------------------------------------------------ the sketch's parts (1280 x 720, the frame's own pixels)
+const moth = (x, y, s, o = 1) => `
+  <g transform="translate(${x} ${y}) scale(${s / 40})" opacity="${o}">
+    <circle r="46" fill="url(#glowGold)"/>
+    <ellipse cx="-13" cy="-7" rx="15" ry="10" transform="rotate(-24 -13 -7)" fill="#fff6d6" stroke="#ffd34d" stroke-width="2"/>
+    <ellipse cx="13" cy="-7" rx="15" ry="10" transform="rotate(24 13 -7)" fill="#fff6d6" stroke="#ffd34d" stroke-width="2"/>
+    <ellipse cx="-9" cy="8" rx="9" ry="7" transform="rotate(30 -9 8)" fill="#ffefb0" stroke="#ffd34d" stroke-width="2"/>
+    <ellipse cx="9" cy="8" rx="9" ry="7" transform="rotate(-30 9 8)" fill="#ffefb0" stroke="#ffd34d" stroke-width="2"/>
+    <ellipse cx="0" cy="0" rx="3.2" ry="11" fill="#ffb73a"/>
+    <path d="M-2 -10 Q-7 -20 -12 -22 M2 -10 Q7 -20 12 -22" stroke="#ffd34d" stroke-width="1.6" fill="none"/>
+  </g>`;
+const flutter = (x, y, s) => `<g stroke="#fff6d6" stroke-width="${Math.max(1.2, s / 18)}" stroke-linecap="round" opacity="0.7" fill="none">
+  <path d="M${x - s * 0.9} ${y - s * 0.55} q${-s * 0.25} ${-s * 0.2} ${-s * 0.45} 0"/><path d="M${x + s * 0.9} ${y - s * 0.55} q${s * 0.25} ${-s * 0.2} ${s * 0.45} 0"/></g>`;
+const lamp = (x, y, s, lit, o = 1) => `
+  <g transform="translate(${x} ${y}) scale(${s / 30})" opacity="${o}">
+    ${lit ? '<circle r="44" fill="url(#glowGold)"/>' : '<circle r="30" fill="url(#glowGold)" opacity="0.45"/>'}
+    <rect x="-11" y="-15" width="22" height="30" rx="10" fill="${lit ? '#ffd34d' : '#d9a33a'}" stroke="${lit ? '#fff3c4' : '#8a6420'}" stroke-width="2"/>
+    <path d="M-10 -5 H10 M-10 5 H10" stroke="${lit ? '#f0b02a' : '#9a7228'}" stroke-width="1.6"/>
+    <rect x="-7" y="-20" width="14" height="5" rx="1.5" fill="#2a2238"/>
+    <rect x="-6" y="15" width="12" height="4" rx="1.5" fill="#2a2238"/>
+    ${lit ? '<ellipse cx="0" cy="1" rx="5" ry="8" fill="#fff8e0" opacity="0.9"/>' : ''}
+  </g>`;
+const burst = (x, y, r, c = '#ffd34d') => `<g><circle cx="${x}" cy="${y}" r="${r * 1.6}" fill="url(#glowWhite)" opacity="0.8"/>
+  <circle cx="${x}" cy="${y}" r="${r}" fill="none" stroke="${c}" stroke-width="3" opacity="0.9"/>
+  ${[0, 45, 90, 135, 180, 225, 270, 315].map((a) => { const t = (a * Math.PI) / 180; return `<path d="M${x + Math.cos(t) * r * 1.25} ${y + Math.sin(t) * r * 1.25} L${x + Math.cos(t) * r * 1.75} ${y + Math.sin(t) * r * 1.75}" stroke="${c}" stroke-width="3" stroke-linecap="round"/>`; }).join('')}</g>`;
+const motes = (pts, c = '#ffd34d') => pts.map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${c}" opacity="0.9"/>`).join('');
+const trail = (d, c, w = 4, dash = '2 10') => `<path d="${d}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-dasharray="${dash}" opacity="0.95"/>`;
+const callout = (text, glyph = '') => `<g filter="url(#shadow)"><text x="640" y="132" text-anchor="middle" font-family="system-ui, Segoe UI, sans-serif" font-weight="800" font-style="italic" font-size="25" fill="#f5f3ff">${glyph ? `<tspan fill="#ffd34d">${glyph} </tspan>` : ''}${text}</text></g>`;
+/** The HUD's lantern as round 10 draws it (three cells, "Boost" and the key), with `fill` of each cell (0 to 1). */
+const lantern = (fill, opts = {}) => `<g>
+  <rect x="1010" y="18" width="162" height="44" rx="22" fill="#121933" fill-opacity="0.92" stroke="#ffd34d" stroke-opacity="0.55"/>
+  ${[0, 1, 2].map((k) => { const x = 1027 + k * 17; const f = fill[k] ?? 0; return `<rect x="${x}" y="27" width="12" height="26" rx="6" fill="#1b2347" stroke="#c9a640" stroke-width="1.2"/>
+    ${f > 0 ? `<rect x="${x + 1}" y="${27 + 26 * (1 - f)}" width="10" height="${26 * f}" rx="5" fill="${opts.white === k ? '#ffffff' : '#ffd34d'}"/>` : ''}
+    ${f >= 1 ? `<circle cx="${x + 6}" cy="40" r="14" fill="url(#glowGold)" opacity="${opts.pulse === k ? 1 : 0.5}"/>` : ''}`; }).join('')}
+  <text x="1081" y="46" font-family="system-ui, Segoe UI, sans-serif" font-weight="700" font-size="15" fill="#f5f3ff">Boost</text>
+  <rect x="1130" y="29" width="26" height="22" rx="11" fill="${opts.press ? '#ffd34d' : '#3a3f63'}"/>
+  <text x="1143" y="45" text-anchor="middle" font-family="system-ui, Segoe UI, sans-serif" font-weight="800" font-size="13" fill="${opts.press ? '#121933' : '#ffd34d'}">E</text>
+</g>`;
+/** A power held, by the lantern: its glyph in a disc and the ring that runs down. */
+const badge = (glyph, left) => { const a = 2 * Math.PI * left; const x = 980 + 17 * Math.sin(a); const y = 40 - 17 * Math.cos(a); return `<g>
+  <circle cx="980" cy="40" r="22" fill="#121933" fill-opacity="0.92" stroke="#ffd34d" stroke-opacity="0.4"/>
+  <path d="M980 23 A17 17 0 ${left > 0.5 ? 1 : 0} 1 ${x.toFixed(1)} ${y.toFixed(1)}" fill="none" stroke="#ffd34d" stroke-width="3" stroke-linecap="round"/>
+  ${glyph}</g>`; };
+const gustGlyph = `<g stroke="#fff3c4" stroke-width="2.4" stroke-linecap="round" fill="none"><path d="M970 35 H985 q6 0 6 -5 q0 -4 -4 -4"/><path d="M968 42 H990 q6 0 6 5 q0 4 -4 4"/><path d="M972 48 H981"/></g>`;
+const wind = (cx, cy) => `<g stroke="#ffffff" stroke-linecap="round" opacity="0.7">${[[-230, -40, 140], [-190, 40, 120], [-150, 110, 160], [170, -60, 150], [210, 20, 130], [160, 100, 170], [-90, -120, 90], [110, -130, 90]].map(([dx, dy, l]) => `<path d="M${cx + dx} ${cy + dy - l / 2} L${cx + dx * 1.08} ${cy + dy + l / 2}" stroke-width="${3 + (l % 3)}"/>`).join('')}</g>`;
+const card = (title, line) => `<g filter="url(#shadow)"><rect x="470" y="150" width="340" height="66" rx="14" fill="#121933" fill-opacity="0.9" stroke="#ffd34d" stroke-width="1.5"/>
+  <text x="640" y="179" text-anchor="middle" font-family="system-ui, Segoe UI, sans-serif" font-weight="800" font-size="22" fill="#f5f3ff">${title}</text>
+  <text x="640" y="203" text-anchor="middle" font-family="system-ui, Segoe UI, sans-serif" font-weight="600" font-size="15" fill="#ffd34d">${line}</text></g>`;
+const chip = (text) => `<g filter="url(#shadow)"><rect x="590" y="150" width="100" height="34" rx="17" fill="#121933" fill-opacity="0.9" stroke="#ffd34d" stroke-width="1.5"/>
+  <text x="640" y="173" text-anchor="middle" font-family="system-ui, Segoe UI, sans-serif" font-weight="800" font-size="17" fill="#ffd34d">${text}</text></g>`;
+const flame = (x, y, s) => `<g transform="translate(${x} ${y}) scale(${s / 20})"><circle r="22" fill="url(#glowGold)"/><path d="M0 -14 C6 -6 7 2 0 9 C-7 2 -6 -6 0 -14 Z" fill="#ffd34d" stroke="#ff9e1a" stroke-width="1.5"/><ellipse cx="0" cy="3" rx="2.5" ry="4" fill="#fff6d6"/></g>`;
+const rim = (cx, cy) => `<g fill="none" stroke-linecap="round"><ellipse cx="${cx}" cy="${cy}" rx="78" ry="118" stroke="#fff3c4" stroke-width="5" opacity="0.85"/><ellipse cx="${cx}" cy="${cy}" rx="92" ry="134" stroke="#ffe08a" stroke-width="2" opacity="0.6"/>
+  ${[[-60, -150], [-20, -170], [30, -165], [70, -140]].map(([dx, dy]) => `<path d="M${cx + dx} ${cy + dy} L${cx + dx * 1.4} ${cy + dy - 90}" stroke="#fff3c4" stroke-width="4" opacity="0.8"/>`).join('')}</g>`;
+
+// ------------------------------------------------------------------ the four boards (their letters are the critic's)
+const BOARDS = {
+  moths: {
+    rule: 'Rows of three snow moths cross the run, two a stage. Ride into one and it gives a short power: which one is the same for anyone who takes that moth from where you stand in the race, and a rider further back gets stronger ones. Gust: a burst of speed for 2.5 s. Cloak: the next crash in 10 s is only a stumble, and your lantern is kept. Lure: for 6 s, spirit lights within 6 m fly to you.',
+    frame: 'frames/pinecrest-open.jpg',
+    panels: [
+      { svg: lantern([0.4, 0, 0]) + moth(600, 402, 30) + moth(712, 398, 30) + moth(824, 394, 30) + flutter(600, 402, 30) + flutter(712, 398, 30) + flutter(824, 394, 30),
+        see: 'A row of three pale moths ahead, their light warm on the snow, one on your line and one either side.', hear: 'A soft flutter of paper wings over the wind, louder as you close.' },
+      { svg: lantern([0.4, 0, 0]) + badge(gustGlyph, 1) + moth(600, 402, 24, 0.5) + moth(824, 394, 24, 0.5) + burst(640, 440, 30) + trail('M640 440 C760 300 900 160 975 52', '#ffd34d', 5) + motes([[700, 360, 4], [790, 250, 3.5], [880, 150, 3]]) + callout('Gust', '≋'),
+        see: 'The middle moth bursts as you ride into it and its light streaks up to the lantern, where a small disc shows its power. One word under the score: Gust.', hear: 'A bright chime, then a rising whoosh for the gust.' },
+      { svg: lantern([0.4, 0, 0]) + badge(gustGlyph, 0.45) + wind(610, 470),
+        see: 'Wind streaks past the rider for two and a half seconds; the ring round the disc runs down, and the disc goes when it ends.', hear: 'The wind at your back, then it drops away.' },
+    ],
+  },
+  gifts: {
+    rule: 'Pass a ghost close (within about a sled and a half across) while you ride clean, and it gives you a light: a sixth of a lantern, once a ghost, up to eight a run. Being passed gives nothing, and nothing is taken from the ghost: it is a recording, and it rides on exactly as it rode.',
+    frame: 'frames/pinecrest-ghost.jpg',
+    panels: [
+      { svg: lantern([0.55, 0, 0]) + `<circle cx="792" cy="470" r="26" fill="url(#glowMint)"/>` + `<circle cx="792" cy="470" r="6" fill="#e9fffb"/>`,
+        see: 'A ghost riding level with you, close on your right, a small mint light at its hand.', hear: 'Its runners hiss beside yours; a faint hum from its light.' },
+      { svg: lantern([0.55, 0, 0]) + trail('M792 470 C760 420 700 420 655 470', '#8ff3e4', 5, '1 9') + `<circle cx="720" cy="428" r="20" fill="url(#glowMint)"/><circle cx="720" cy="428" r="7" fill="#e9fffb"/>` + `<circle cx="660" cy="470" r="22" fill="url(#glowGold)"/>` + callout('Gift from avalanche29'),
+        see: 'As you draw past, the mint light leaves the ghost and arcs to you, turning gold as it reaches you. One line under the score names who gave it.', hear: 'Two soft notes from the ghost\'s side, panned with it.' },
+      { svg: lantern([0.72, 0, 0], { pulse: 0 }) + trail('M650 470 C760 330 900 170 1033 58', '#ffd34d', 5) + motes([[720, 390, 4], [820, 280, 3.5], [930, 160, 3]]),
+        see: 'The gold light flies to the lantern and the cell fills a step. The ghost rides on, unchanged.', hear: 'The lantern\'s fill tick.' },
+    ],
+  },
+  risk: {
+    rule: 'Once a stage, five lamps hang in a line off the safe line, through the tightest gap between the trees and rocks nearby. Take all five in order, clean (no bump, no fall, no boost), and a whole lantern lights at once. Miss one, or touch anything, and the rest go dark.',
+    frame: 'frames/pinecrest-trees.jpg',
+    panels: [
+      { svg: lamp(610, 470, 24, false) + lamp(545, 435, 19, false) + lamp(497, 412, 15, false) + lamp(462, 399, 12, false) + lamp(437, 390, 10, false) + card('Lamplit line', 'Take all five'),
+        see: 'Five small lamps hang over the snow in a line off to the left, weaving between the trunks. A card names it as it comes into view.', hear: 'A low bell as the card shows.' },
+      { svg: burst(610, 470, 18) + lamp(610, 470, 24, true, 0.6) + lamp(545, 435, 19, true) + lamp(497, 412, 15, true) + lamp(462, 399, 12, false) + lamp(437, 390, 10, false) + chip('3 of 5'),
+        see: 'Each lamp lights as you pass through it; a small chip counts them. The trunks go by a metre off.', hear: 'A rising note for each lamp, a step up the scale.' },
+      { svg: lantern([1, 1, 0], { pulse: 1 }) + burst(437, 390, 22) + lamp(462, 399, 12, true, 0.6) + lamp(437, 390, 10, true) + trail('M437 390 C640 200 900 110 1046 58', '#ffd34d', 5) + callout('Lantern lit'),
+        see: 'The fifth lamp bursts and a whole cell of the lantern fills at once. One line under the score: Lantern lit.', hear: 'The scale resolves into a chord, and the lantern\'s own lit sting.' },
+    ],
+  },
+  game: {
+    rule: 'Spirit lights sit on the braver lines and over jumps, and style moves add to the lantern too. Each full lantern can be spent with E on a boost (speed, and the sled passes through obstacles for 1.4 s) or kept: a full lantern takes a crash for you on its own.',
+    frame: 'frames/ember-quiet.jpg',
+    panels: [
+      { svg: lantern([0.7, 0, 0]) + flame(705, 420, 12) + flame(738, 406, 10) + flame(762, 397, 8) + flame(781, 390, 7),
+        see: 'A line of spirit lights ahead, small marigold flames on the snow beside your line.', hear: 'A soft crackle from each light as it nears.' },
+      { svg: lantern([1, 0, 0], { pulse: 0 }) + burst(640, 430, 20) + trail('M640 430 C760 300 900 160 1033 58', '#ffd34d', 5) + motes([[700, 360, 4], [800, 250, 3.5], [900, 160, 3]]) + callout('Lantern lit'),
+        see: 'You ride through them, their light flies to the lantern and the first cell fills and glows. One line under the score: Lantern lit.', hear: 'Rising pings for the lights, then the lantern\'s lit sting.' },
+      { svg: lantern([1, 0, 0], { white: 0, press: true }) + rim(622, 470) + wind(622, 470),
+        see: 'Press E: the cell burns white and the rider rides as a spirit, a white-gold rim and streaks off the sled, for a second and a half.', hear: 'A whoosh and a long shimmer while it lasts.' },
+    ],
+  },
+};
+/** The critic's letters (a seeded shuffle; the key is kept outside the boards' folder, in the lane's shots). */
+const LETTERS = { K: 'gifts', M: 'game', R: 'moths', T: 'risk' };
+
+const one = new URLSearchParams(location.search).get('b');
+const root = document.getElementById('root');
+for (const [letter, key] of Object.entries(LETTERS)) {
+  if (one && one !== letter) continue;
+  const b = BOARDS[key];
+  const sec = document.createElement('section');
+  sec.className = 'board';
+  sec.innerHTML = `<h1>Storyboard ${letter}</h1><p class="rule">${b.rule}</p><div class="panels">${b.panels
+    .map((p, i) => `<figure><div class="shot"><img src="${b.frame}" alt="A ride in the game, frame ${i + 1} of storyboard ${letter}"><svg viewBox="0 0 1280 720" role="img" aria-label="Sketch over frame ${i + 1}">${p.svg}</svg></div>
+      <figcaption><span class="n">${i + 1}</span><span class="see"><b>See</b>${p.see}</span><span class="hear"><b>Hear</b>${p.hear}</span></figcaption></figure>`)
+    .join('')}</div>`;
+  root.appendChild(sec);
+}
+</script>
+</body>
+</html>

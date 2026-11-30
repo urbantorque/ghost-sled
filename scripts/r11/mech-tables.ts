@@ -7,9 +7,20 @@ import { OUT, type RideOut, mean, med, pct } from './mechlib';
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Any = any;
 const DIR = `${OUT}/lab`;
-const labs = readdirSync(DIR)
+const files = readdirSync(DIR)
   .filter((f) => f.endsWith('.json'))
   .map((f) => JSON.parse(readFileSync(`${DIR}/${f}`, 'utf8')) as Any);
+// (A tagged sweep's file joins its mountain's: its rides, ignored rides and bot runs.)
+const labs: Any[] = [];
+for (const l of files) {
+  const at = labs.find((q) => q.id === l.id);
+  if (!at) labs.push({ ...l });
+  else {
+    at.rides = [...at.rides, ...l.rides];
+    at.ignored = [...at.ignored, ...l.ignored];
+    at.bots = [...at.bots, ...l.bots];
+  }
+}
 const ORDER = ['pinecrest', 'frostfang', 'ember', 'sakura', 'lanternfall', 'oldrun', 'gullhaven', 'gablefall'];
 labs.sort((a, b) => ORDER.indexOf(a.id) - ORDER.indexOf(b.id));
 const rides: RideOut[] = labs.flatMap((l) => l.rides);
