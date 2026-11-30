@@ -28,6 +28,7 @@ import type { LookSet } from './compose';
 import { beginLocalLights } from './lights';
 import { Palette, getPalette, journeyDusk, journeyPalette, journeyStamp, lightReady, loadLight, overRoof } from './palette';
 import { Particles, Weather, lensPx } from './particles';
+import { SprayClock } from './sprayclock';
 import { BRUSH_REACH_BOUGH, brushPoint } from './brush';
 import { PostFX } from './post';
 import { POSTER_LAYER, PosterLayer } from './poster';
@@ -409,7 +410,8 @@ export class World {
   private punch = 0;
   /** 1 while riding, easing to 0 through a crash: how much of the speed streaks the post pass gets. */
   private streakK = 1;
-  private sprayAcc = 0;
+  /** Round 11 (the smooth1 lane): the spray by the second, on a 60 Hz clock of its own (sprayclock.ts). */
+  private readonly sprayClock = new SprayClock();
   /** The dash's spirit shimmer on the rider, eased (0 to 1). */
   private dashK = 0;
   /** The garage's trail (garage.ts): the spray's warm tint and the motes the runners throw. */
@@ -1916,8 +1918,9 @@ export class World {
         if (kick > 0) this.particles.kick(pos, s.heading, this.landV.set(s.vx, g.x * s.vx + g.z * s.vz, -s.vz), kick * Math.min(2, dt * 60), s.onIce);
         // (Honey Plume: a rooster tail of honey billows thrown up all the way down, twice plain snow's.)
         if (v.mode === 'run' && this.trailPlume > 1 && s.speed > 8) sprayAmt = Math.max(sprayAmt, 0.42) * this.trailPlume;
-        this.sprayAcc += sprayAmt * dt * 60 * 1.6;
-        if (this.sprayAcc >= 1) {
+        // (Round 11, the smooth1 lane: by the second, not the frame. The sprays a second and each one's amount are a 60 Hz
+        // frame's at any rate: a 144 Hz screen threw thinner sprays, and more of them where the cap bit. sprayclock.ts.)
+        for (const amount of this.sprayClock.step(dt, sprayAmt)) {
           // Spray rides the slope: its carrier follows the ground under the sled (the title reel's
           // snapshot carries no vertical speed, and spray launched level floated off into the sky).
           // A held drift heats it from the first tier on, inside the player's vermillion (Feel's charge
@@ -1925,8 +1928,7 @@ export class World {
           // then a quarter at tier 3): drift sparks in the charge's own ramp.
           const tier = s.drifting && v.mode === 'run' ? Math.min(3, feel.driftTier) : 0;
           const heat = tier > 0 ? DRIFT_C[tier - 1] : null;
-          this.particles.spray(pos, s.heading, toward, this.landV.set(s.vx, g.x * s.vx + g.z * s.vz, -s.vz), Math.min(2, this.sprayAcc), s.onIce, heat, feel.driftCharge, tier >= 3 ? 0.26 : tier === 2 ? 0.1 : 0, this.trailTint, this.trailTintK);
-          this.sprayAcc = 0;
+          this.particles.spray(pos, s.heading, toward, this.landV.set(s.vx, g.x * s.vx + g.z * s.vz, -s.vz), amount, s.onIce, heat, feel.driftCharge, tier >= 3 ? 0.26 : tier === 2 ? 0.1 : 0, this.trailTint, this.trailTintK);
         }
         // The garage's trail: motes off the runners, more with speed (none on the title reel's hero).
         if (this.trailMote && v.mode === 'run' && s.speed > 6) {
