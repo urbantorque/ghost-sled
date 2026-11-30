@@ -1,6 +1,7 @@
 import { BufferAttribute, BufferGeometry, Color, DoubleSide, Mesh, Object3D, PlaneGeometry, ShaderMaterial, Vector2, Vector3, Vector4 } from 'three';
 import { HeroPeak, Palette } from './palette';
 import { shared } from './materials';
+import { lowCut } from './lowcuts';
 
 // The mountain panorama: three ranges of real, lit, faceted peaks round the horizon, each biome's
 // hero mountain, and a sea of clouds below the horizon that the far ranges rise out of. It follows the
@@ -29,6 +30,9 @@ const GRID: Record<'low' | 'medium' | 'high', { bands: Array<Band | null>; hero:
 /** The hero's distance from the lens (metres), and how far round from the sun it stands (degrees,
  *  to the side away from the sun's bearing): down the fall line, where the chase camera sees it most
  *  of the run, but never crowding the disc. */
+/** Round 10 (the low lane): the ranges' place in Low's draw order, after every opaque thing in the world and before the
+ *  dome (sky.ts DOME_LATE). */
+const MASSIF_LATE = 49;
 const HERO_DIST = 4400;
 const HERO_AZ = 24;
 /** Ember's summit over the lens's level (metres). Round 7's review: at 1360 the crater stood above the top
@@ -1087,6 +1091,9 @@ export class Massif {
   }
 
   setDetail(tier: 'low' | 'medium' | 'high'): void {
+    // (Round 10, the low lane: on Low the ranges are drawn after the world's opaque draws. They stand 1.35 to 5 km off and
+    // write depth, so the world in front hides them either way; drawn first they were shaded under it too.)
+    this.mesh.renderOrder = tier === 'low' && lowCut('sky') ? MASSIF_LATE : -9;
     if (tier === this.tier) return;
     this.tier = tier;
     this.mesh.geometry.dispose();

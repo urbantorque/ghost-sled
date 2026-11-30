@@ -1,0 +1,44 @@
+#!/usr/bin/env bash
+# Round 10, the low lane: Low stills of builds side by side at an equal page time, for blind pairs. stills-at.js (the
+# smooth2 lane's stills.js with `at`): the page on a virtual clock from its first script, held until the world's warm
+# is done, then on to `at` seconds of page time, then Ride, and a pool rider replayed as the player on exact 1/60 s
+# steps to each metre. Both builds start their run at the same page time, so the lens's sway and the field's labels
+# stand at the same phase. One browser for every still, taken through the slot and given back at the end.
+#   bash scripts/playtest/low/stills.sh <abs out dir> "<name=url[@reorder] ...>" "<m>:<z,z,z> ..." [at seconds] [extra url params]
+# Frames land in <out>/<name>/low/m<M>-z<Z>.png (blind-pairs.mjs reads the tier folder), the JSON beside them.
+OUT="$1"; BUILDS="$2"; JOBS="$3"; AT="${4:-20}"; EXTRA="${5:-}"
+LANE="${SLOT_LANE:-r10-low-shots}"
+HERE="$(cd "$(dirname "$0")" && pwd)"
+ROOT="$(cd "$HERE/../../.." && pwd)"
+SLOTS="C:/Users/roger/OneDrive/Desktop/Ghost Sled/shots/r8/slots"
+SLOT_SH="C:/Users/roger/OneDrive/Desktop/Ghost Sled/scripts/playtest/browser-slot.sh"
+S=r10-low-shots
+take() {
+  # (browser-slot.sh's own take, as the coordinator asked after the restart of 30 November: it waits its turn.)
+  bash "$SLOT_SH" take "$LANE" >/dev/null
+}
+give() { [ "$(cut -d' ' -f1 "$SLOTS/slot1/owner" 2>/dev/null)" = "$LANE" ] && rm -rf "$SLOTS/slot1"; }
+take
+echo "$(date +%H:%M:%S) took the slot"
+playwright-cli -s=$S open --config="$ROOT/.playwright/cli-headless.config.json" >/dev/null 2>&1
+# Warm each origin on Low (a fresh browser's first loads stall, and its program cache is cold).
+for b in $BUILDS; do
+  url=${b#*=}; url=${url%%@*}
+  playwright-cli -s=$S eval "window.__wmCfg = { origins: ['$url'], query: '&debug&tier=low' }" >/dev/null 2>&1
+  (cd "$ROOT" && timeout 400 playwright-cli -s=$S --raw run-code --filename="$HERE/warm.js") >/dev/null 2>&1
+done
+for job in $JOBS; do
+  M="${job%%:*}"; ZS="${job#*:}"
+  for b in $BUILDS; do
+    name=${b%%=*}; url=${b#*=}; ro=""
+    case "$url" in *@*) ro=${url#*@}; url=${url%%@*} ;; esac
+    mkdir -p "$OUT/$name/low"
+    playwright-cli -s=$S goto about:blank >/dev/null 2>&1
+    playwright-cli -s=$S eval "window.__stillsCfg = { base: '$url', out: '$OUT/$name/low/', tier: 'low', m: $M, demo: 0, zs: [$ZS], at: $AT, extra: '$EXTRA', reorder: '$ro', seed: ${SEED:-7} }" >/dev/null 2>&1
+    (cd "$ROOT" && timeout 420 playwright-cli -s=$S --raw run-code --filename="$HERE/stills-at.js") 2>&1 | grep -v '^[╔║╚]' | grep -v '^$' > "$OUT/$name/m$M.json"
+    echo "$(date +%H:%M:%S) $name m$M $(head -c 240 "$OUT/$name/m$M.json" | tr -d '\n')"
+  done
+done
+playwright-cli -s=$S close >/dev/null 2>&1
+# (KEEP_SLOT: a caller that holds the slot on through its next sitting keeps it.)
+if [ -z "$KEEP_SLOT" ]; then give; echo "$(date +%H:%M:%S) gave the slot back"; else echo "$(date +%H:%M:%S) kept the slot"; fi
