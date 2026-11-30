@@ -194,10 +194,91 @@ count) against the replay's.
   24/49; Frostfang 50/50, 48/50, 11/50; Ember 38/50, 21/50, 9/50; Sakura 28/50, 2/50, 21/50; Lanternfall 14/50, 5/50,
   39/50; the Old Run 24/49, 44/49, 17/49; Gullhaven 0/53, 10/53, 2/53; Gablefall 1/53, 3/53, 24/53 (each mountain's
   three in order down the descent).
+- What the frames show, looked at by me before any critic: at the card's moment most set pieces are not yet in the
+  frame (the First Drop's rings past the brow, the Ice Cavern's mouth, the Cinder Gate's skip); at the peak a gate or a
+  bell is overhead, so out of the frame's top; the races' machines are slivers at the edge; the Old Run's three are the
+  same white trough; Gablefall's awnings and washing barely show; the five's finish is one stadium (stands, spired
+  gate, balloon, banners) in five grades.
+- The First Flame is won on the line, where the run turns to its finish coast: its won frame was shot in the sketch
+  batch (`c11` touches nothing of Lanternfall's) and copied to `raw/`.
+- Caveat: the canvas draws some words of its own that the hidden HUD does not take with it (a trick's name over the
+  rider, "N ghosts fell here", the in-world FINISH banner). A critic saw them in four strips.
 
 ## 4. The sorts, blind
 
-(Written once the critics have answered.)
+Fresh critics (general-purpose, opus, extra effort), given only the frames, the verbs' or mountains' descriptions
+(ART.md 15 for the mountains, as DECISIONS 405 gave it) and a neutral question. The keys are in `keys/`, outside what a
+critic opened. Their full answers are summarised here; the numbers are mine against the keys.
+
+### The set pieces, by verb (section 2's bar: 90%)
+
+24 shuffled 2x2 sheets (tell, peak, won, lost), the 21 verbs listed with one plain line each.
+
+- **Verbs named right: 15 of 24 (62.5%).** Three of the fifteen were guesses or got by elimination within a setting
+  (Market Day "low", the Labyrinth "by elimination on the ice-track mountain", Cinder Gate "guess"): **12 of 24 read
+  with medium confidence or better (50%).**
+- **Read right:** the First Drop (rings, high), the Bend Bells (peal, high), the Lamp Road (kindle, high), the Roof Run
+  (chain, high), Mirror Lake (slide, high), the Washing Lines, the Horseshoe, the First Flame, the Lighthouse, the Great
+  Geo, the Sea Stacks, the Cloud Sea.
+- **Read wrong:** Ash Market (gates, read as flourish), Old Town (steps, read as gates: its lanterns "could just as well
+  be gondola cabins"), the Blossom Leap (flourish, read as steps, a guess), Petal Steps (steps, read as surge), the
+  Crevasse Fields (race, read as shatter, a guess), Temple Town (shatter, read as gates), the Serac Gate (collapse, read
+  as slide), the Caldera Leap (surge, read as collapse), the Ice Cavern (gates, read as race).
+- **The same verb on two mountains told apart: 0 of 3.** The critic found none of the three real pairs (race, gates,
+  steps); its own pairs were wrong (gates for Old Town and Temple Town, slide for Mirror Lake and the Serac Gate) or
+  half right (race at Cinder Gate, by guess).
+- **Most alike, its words:** the Lighthouse and the Sea Stacks ("almost the same high shot ... the lighthouse is a
+  speck, no beam shows, and the stack is one black block"; the Great Geo shares the same approach and result frames);
+  the Horseshoe and the Labyrinth ("same trough, same bare trees and low sun"); the Roof Run and the Washing Lines
+  (both ride roof ridges in the same pale town, near-identical won frames); runner-up the Blossom Leap and Petal Steps.
+- **Do not read at all:** the Labyrinth (no timer, maze or bends visible), Cinder Gate (no machine), the Ice Cavern
+  ("race with no machine"), the Crevasse Fields, the Serac Gate, the Blossom Leap, Old Town; weak: Market Day (the
+  awnings are never used), the Lighthouse (no beam), the Cloud Sea (the guide light lost in the fog), the Sea Stacks,
+  Petal Steps, Ash Market.
+- **Tells:** two of 24 announce themselves at the card's moment (Temple Town's lantern rows, the Lamp Road's dark
+  lamp); six weakly; **16 give no sign of what is coming.**
+- **Wins in the world:** "no set piece shows its own objects changing between winning and losing": the difference,
+  where there is one, is the rider (upright or tumbling, on the roof or in the street, on the wall or the floor).
+
+What this says: the props are mostly not in the frame at the beats a player looks at (overhead at the peak, past the
+brow or round the bend at the tell, at the frame's edge), and the eight that live on the three new mountains share a
+setting and a grammar. These are stills; motion helps. But section 2's bar is a critic shown frames, and today is 62.5%
+against 90%.
+
+### The stages, by mountain (section 2's bar: 90%)
+
+24 shuffled strips (a stage's start, middle and end), eight mountains of three.
+
+- **Mountain named right: 24 of 24 (100%)**, every one with high confidence. The bar is met for "which mountain".
+- **Order within a mountain: 22 of 24 stages placed** (Sakura's first two swapped; Ember, Sakura, the Old Run and
+  Gullhaven's first two only medium-low).
+- **Most alike across mountains:** Frostfang's and Lanternfall's first stages (two night starts, one cold light low in
+  the sky); Frostfang's and Pinecrest's last (a gold or rose sun behind a peak, then "the same finish stadium"); their
+  second stages (blue-violet night runs lined with amber lights). "The five finish frames are one stadium with a
+  different colour grade." The five-lantern string over the run is in five strips on four mountains.
+
+### Same stage or not (section 2's bar: 90%)
+
+Each mountain's start and end of each stage, six frames lettered and shuffled; group them into the three stages.
+
+- **A fresh critic that had seen no strips: 96 of 120 pairwise calls right (80%), 12 of 24 stages paired right
+  (50%).** By mountain, stages paired: Pinecrest 3/3, Gullhaven 3/3 and Gablefall 3/3 (both "low" confidence), the Old
+  Run 1/3, Frostfang 1/3, Lanternfall 1/3, Ember 0/3, Sakura 0/3. (Chance is about 68% pairwise, 20% of stages.)
+- The first critic, asked the same after its strips, scored 100%, but said itself it "recognised every frame on
+  these sheets from the 24 strips, so I could not judge them blind": its figure does not count.
+- **What both found:** a stage's last frame and the next one's first are a few hundred metres apart and always look
+  like one place; "the places themselves change in the middle of a stage, not at the gate", and the charm gate's three
+  icons are the only stage marker on screen. **Read as one long stretch:** the Old Run (worst: "all six frames are the
+  same trough, and only the sun's colour moves"), Gablefall, Gullhaven (stages 1 and 2 "are one clifftop"), Ember (1
+  and 2 both run open slope then canyon), Lanternfall (2 and 3 "one Lamp Road"). **Read as three places:** Frostfang
+  and Pinecrest by light more than place, Sakura best for the fresh critic.
+- The places that would tell a stage apart never appear in a start, middle or end frame: Mirror Lake's black ice, the
+  Caldera's lava lake, the Thousand Torii's bars of light, the Ice Cavern, the beacon, the lighthouse at the Cape, the
+  squall, the Great Geo's column, the hotel and the Labyrinth's dial, the church and the market's awnings.
+
+**Today's scores against section 2's bars:** set pieces by verb 62.5% (bar 90%), the same verb on two mountains told
+apart 0 of 3; stages by mountain 100% (bar met); same stage or not 80% pairwise, 50% of stages (bar 90%); the lab: two
+mountains repeat a shape back to back (Gullhaven 1 to 2, Frostfang 1 to 2).
 
 ## 5. The plan
 
@@ -207,9 +288,56 @@ Low are estimates from the code (the kit's glows and decals are one draw each wh
 particles are free of draws and thinned to 0.45 on Low; Low has no post, no bloom, and lit forms clip at 1, so a Low
 win must change hue, size or motion, not brightness alone). The larger ones are measured in section 7.
 
-(Ranked by gain against cost once the sorts are in; the list below is the catalogue's.)
+### Ranked by gain against cost
+
+Gain is what the sorts and the catalogue say an item fixes; cost is its frame cost on Low and its build size. All are
+render or audio side; none touches the sim, the courses or a saved best.
+
+| Rank | Item | What it fixes (the evidence) | Low cost | Size |
+| --- | --- | --- | --- | --- |
+| 1 | **S10. Frame it**: the camera looks toward the verb's own focus, the `side` lens takes the place's side, and hung props sit in the lens's band | Most misreads are "nothing of it in the frame": gates and bells overhead at the peak, machines at the edge, the guide light lost (9 of 24 read wrong, 7 do not read) | CPU only, 0 draws | S |
+| 2 | **S1. A sound of its own** for every verb: the silent ten voiced, a sting a verb at the win and the loss, the machines heard | One win, one loss, one miss for all 21; ten pieces silent while they play | none (audio) | M |
+| 3 | **S2. A win and a loss in the world**, the set piece's own objects changing | "No set piece shows its own objects changing between winning and losing" | particles, pooled props: 0 to 1 draw | M |
+| 4 | **C1. Mark the stage line**: each stage opens on its own signature place, in sight from its threshold | The places change mid-stage, not at the gate; same stage or not 80% (bar 90%) | merged statics: 0 to 1 draw | M |
+| 5 | **S7. A tell before the card** for the 16 that show none | 16 of 24 approach frames "give no sign of what is coming" | merged statics, glows: 0 draws | S |
+| 6 | **C2. The three new mountains' stages by dressing and light** | The Old Run, Gablefall and Gullhaven "read as one long stretch"; the lab's Gullhaven 1 to 2 repeat | statics within each kit's merged mesh: 0 draws | M |
+| 7 | **S11. The alike clusters made apart**: the clifftop three (S5), the Old Run's three, Gablefall's roofs, Ash Market and the Ice Cavern (S3), Old Town and Petal Steps (S4) | The critic's most alike pairs; 0 of 3 same-verb pairs told apart | per cluster, 0 to 1 draw | M |
+| 8 | **C3. The five's finish, five places** | "One stadium with a different colour grade" | one span piece in view: +1 draw on Low at the line | S |
+| 9 | **S8. The light beats that do nothing** | `aurora` unused, `dawn` unseen on Low | 0 to a glow | S |
+| 10 | **S9. A glyph a verb on the card** | The card is the same for all 24 | DOM only | S (teach0's card) |
+
+The details, item by item:
 
 ### The set pieces
+
+- **S10. Frame it.** The single largest cause of the misreads. At the beats a player looks at, the set piece's own
+  objects are mostly out of the frame: a gate or a bell is overhead when it is threaded or rung (the low lens looks
+  under it), the machine is a sliver at the edge, the guide light is lost in the cloud, and at the card's moment the
+  place is still past the brow.
+  - A look toward the verb's focus while it plays, eased as the legend look is (`camera.ts` `stepLegend`, :1438, fed
+    from `world.ts` :2052 beside `legendShot()` and `showdownLook()`): the next gate or bell a second before it is
+    reached (a lift as well as a turn, so it is in the frame's top third), the machine on its cable, the guide light,
+    the lighthouse's lantern, the next dark lamp. Its focus comes from the play (`gateX`, `machineZ`, `pathX`,
+    `targets`, `lamps`: all in `sim/moments.ts`, read only).
+  - The `side` lens takes the place's side (the machine's cable, the wall a bell hangs on, the sea) instead of
+    `key.length % 2` (`camera.ts` :815).
+  - The legend look's turn is capped at 0.14 rad and its lift at 0.2; a set piece wants a little more lift (its props
+    hang at 6 to 11 m), so its own caps.
+  - Cost: CPU only, no draw, no shader; fully seen on Low. Off under reduced motion, halved in portrait, gives way in
+    the air (as every lens move does).
+- **S11. The alike clusters.** Each its own world, its own read:
+  - *The clifftop three* (the Lighthouse, the Sea Stacks, the Great Geo share one approach, one sun, one fence): the
+    beam's pool is laid additively on sunlit snow, so by day it is white on white and the beam never shows; lay it as
+    the lantern's marigold over the snow and draw the shaft over the dark sea (sketched, section 7). The Sea Stacks:
+    spray thrown up through each gap as it is threaded; the stacks themselves nearer the line. The Great Geo: its
+    lit column and spindrift (ART.md 15) in sight from its approach.
+  - *The Old Run's three* (one trough, one wood, one sun): the Labyrinth's split as a thing to beat, a mint light at
+    the split's pace, the split's own ghost (sketched); the Horseshoe's glaze held lit as a band of light on the wall
+    where it is held; the Bend Bells already read.
+  - *Gablefall's roofs* (the Roof Run and the Washing Lines ride the same ridges): the washing lines and sheets
+    larger and lower in the frame, flapping when rung; Market Day's awnings out over the street where a rider meets
+    them (the critic never saw one used).
+  - *Ash Market and the Ice Cavern* (S3) and *Old Town and Petal Steps* (S4): as below.
 
 - **S1. A sound of its own for every verb.** Today every verb shares one win, one loss and one miss; ten pieces are
   silent while they play; no machine is heard.
@@ -288,9 +416,44 @@ win must change hue, size or motion, not brightness alone). The larger ones are 
 
 ### The stages
 
-- **C1. Each stage a landmark of its own, seen from its start.** (From the stage frames; written once they are in.)
-- **C2. The five's shared frame.** (The run-in, the threshold, the square.)
-- **C3. Gullhaven's Cape and Geos; Frostfang's two ravines.** (The lab's two back-to-back repeats.)
+- **C1. Mark the stage line.** Today every stage opens on the same 190 m threshold with the same charm gate, and the
+  place a stage is named for comes somewhere in its middle, so a stage's end and the next one's start read as one
+  place. Give each stage's opening its own signature, in sight from the threshold:
+  - the five: the stage's named place seen ahead from the gate (Mirror Lake's black ice and the cable car below the
+    gate on Pinecrest's 2; the Fang's spire and the cavern's mouth on Frostfang's 3; the caldera's smoke column on
+    Ember's 2; the first torii of the Thousand on Sakura's 2; Firstlight's paper roofs on Lanternfall's 3), by placing
+    the stage's first landmark site (`landmarks.ts` SitePlan, the span and bank pieces already in each kit) within the
+    first 300 m and pinning its kind per stage, so no two stages of a mountain open on the same kind;
+  - the threshold's own dressing in the stage's motif (a banner or an arch over the charm gate in the next stage's
+    colours: `charmgates.ts`), so the gate itself says "a new place".
+  - Cost on Low: the pieces are drawn already (three a time, `landmarks.ts`); pinning a kind moves a site, it adds
+    none. 0 to 1 draw where a span piece replaces a bank piece.
+- **C2. The three new mountains' stages by dressing and light.** Both critics: these read as one long stretch.
+  - *The Old Run:* the hotel's facade and towers in sight down the first straight; the Labyrinth's deep walls in
+    shade, its banded posts and pennant wires over the track at each bend, so its entry is a gate; the Horseshoe's lake
+    opening below on the outside of the hook and the two stands. Its colour script already moves from gold to rose; the
+    frames show only the sun's colour moving.
+  - *Gullhaven:* the lighthouse in the Cape's frames (it stands at the Cape's end but is out of shot); the squall
+    actually arriving in the Geos (snow driving in, the far sea hazed, the deck lowered); the Great Geo's lit column
+    and spindrift from its approach; the rose sunset and the stacks for the Harbour Road.
+  - *Gablefall:* the church and its pinnacles behind and below the first roofs; the market's awnings, galleries and
+    arcades over the Market's street; the river and the viaduct from the Water Stairs' first ridge.
+  - Cost on Low: statics inside each world's merged meshes (`oldrunworld.ts`, `gullhavenworld.ts`,
+    `gablefallworld.ts`): triangles, no draws; the squall is the weather's own (particles).
+- **C3. The five's finish, five places.** One stadium kit (stands, a spired gate, a balloon, banners) graded five
+  ways. Each mountain's own piece over or beside the line from its own kit: Frostfang's ice arch, Ember's basalt
+  gateway, Sakura's great torii, Lanternfall's great lantern (there already, banked low), Pinecrest's spired town
+  hall. Where: `landmarks.ts`, the 'finish' site (:550) and the kits' span pieces (`SPAN_KINDS`). Cost: one more piece
+  mesh in view at the line, +1 draw on Low there.
+- **C4. Frostfang's repeated ravine.** "Leap, ravine, bridge" is written twice (Serac Gate and the Crevasse Fields),
+  but the critics read Frostfang's stages apart (blue hour and the span; the station street and the aurora). Dress
+  the second ravine as the Crevasse's own (the cable and pylons overhead, the aurora) and leave the shape: see
+  section 6.
+- **C5. Stage order.** The named mountains' stage order is fixed by their acts; no shape repeats back to back on the
+  five except Frostfang's run of three, and the Dailies inherit that one (6 of 56 stage pairs in 28 days). If the main
+  lane opens the courses at all (section 6), the one change worth making is Daily-only: the deal (`course.ts`
+  `compose`, :1425) refusing an order that puts the glacier's two ravine acts back to back. It changes Daily courses,
+  so it rides with N1's one opening of the sim or not at all.
 
 ## 6. The course shapes
 
@@ -317,7 +480,24 @@ would remove those runs, and with them the six "leap, ravine, bridge" repeats in
 props (lamp posts and a falling span; a gondola on a cable under the aurora), on two different ravines. If the frames
 read apart (section 4), the written repeat is not a repeat a player meets.
 
-(The recommendation follows the sort.)
+**What the sorts say.** The critics told every stage's mountain (24 of 24) and named Frostfang among the mountains
+that read as three places ("blue hour and the span, then station street and aurora, then dawn"): the written repeat
+is not one a player meets. What fails the bar is dressing at the seams (a stage's end and the next one's start look
+like one place, on every mountain) and the three new mountains reading as one long stretch. Neither is a shape.
+
+**Recommendation: keep the five's course shapes** (section 8's default). Opening them buys one written repeat on
+Frostfang and the Dailies' copies of it, which the frames already read apart; it costs every saved best and ghost on
+the mountain, the five's digests, a pool, the ladders, The Twelve's times and the Dailies' comparability. The same
+money spent render-side (C1, C4) fixes what the sorts actually found.
+
+**On the three new mountains:** Gullhaven's Cape and Geos are the one place where the lab and both critics agree (6
+of 7 measures, the same alternation of cliff path and geo, "stages 1 and 2 are one clifftop"). Section 8 allows a
+shape change there "only if the lab shows a gain". Recommend render first (C2: the lighthouse in the Cape's frames,
+the squall arriving in the Geos, the Great Geo's column), then C3's re-sort; open Gullhaven's stage 2 shape only if
+the re-sort still cannot tell the Cape from the Geos. Its cost then: Gullhaven's saved bests and ghosts archived,
+its pool generated again, `tests/gullhaven.test.ts` and `gullhavenworld.test.ts` checked, and any Trial calibrated
+there. The Old Run's and Gablefall's stages differ in their places already (the lab's informative measures do not
+call them repeats); theirs is a dressing job.
 
 ## 7. The sketches, blind
 
