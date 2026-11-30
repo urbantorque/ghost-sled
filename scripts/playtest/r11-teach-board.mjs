@@ -1,7 +1,7 @@
 // Round 11, teach0: a capture of runs 1 to 6 (r11-teach-capture.js) made into what a critic reads: a folder of frames
 // in order and one file of the words on screen, run by run, with their times. Nothing else of the game goes in: no
 // sim events, no code words, no notes.
-//   node scripts/playtest/r11-teach-board.mjs <capture.json> <frames dir> <out dir> [perRun=24] [every=8]
+//   node scripts/playtest/r11-teach-board.mjs <capture.json> <frames dir> <out dir> [perRun=24] [every=8] [runs=all]
 // The frames picked, by run: the start; every frame where a lesson, a card, a callout line or the lantern's state
 // first changed to something new; the combo and the score as they first show; one every `every` s between; the
 // results as they settle and Details. A run's frames are capped at `perRun` (the lessons, cards, the lantern and the
@@ -9,7 +9,8 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
-const [, , capPath, frameDir, outDir, perRunArg, everyArg] = process.argv;
+const [, , capPath, frameDir, outDir, perRunArg, everyArg, runsArg] = process.argv;
+const maxRuns = Number(runsArg ?? 99);
 const perRun = Number(perRunArg ?? 24);
 const every = Number(everyArg ?? 8);
 let raw = fs.readFileSync(capPath, 'utf8').trim();
@@ -31,7 +32,7 @@ const copy = (f, run, label) => {
   return name;
 };
 
-words.push(`# What was on screen, runs 1 to ${cap.runs.length} (${cap.tag === 'touch' ? 'a touch screen, 800 x 450' : 'keys, 907 x 510'})`);
+words.push(`# What was on screen, runs 1 to ${Math.min(maxRuns, cap.runs.length)} (${cap.tag === 'touch' ? 'a touch screen, 800 x 450' : 'keys, 907 x 510'})`);
 words.push('');
 words.push('Times are seconds into each run. Each line is a piece of text as it appeared or changed on screen. "Lesson" is the');
 words.push('instruction at the foot of the screen; "callout" the line under the top centre; "card" the box at the top centre;');
@@ -53,7 +54,7 @@ const rows = cap.timeline || [];
     }
   }
 }
-for (const R of cap.runs) {
+for (const R of cap.runs.filter((x) => x.n <= maxRuns)) {
   const n = R.n;
   const mine = rows.filter((r) => r.run === n);
   const frames = (R.frames || []).filter((f) => frameT(f) !== null);
@@ -91,7 +92,9 @@ for (const R of cap.runs) {
         if (!was && text) seenText.add(unit);
         continue;
       }
-      if (text) words.push(`- ${r.t.toFixed(1)} s: ${unit}: ${text}`);
+      // (The lantern's line is said as a player sees it: its words, and how many of its three cells are full.)
+      const said = unit === 'lantern' ? text.replace(/\(no words\) ?/, '').replace(/\[(\d) full[^\]]*\]/, (_, k) => `(meter: ${k} of 3 cells full)`).trim() : text;
+      if (text) words.push(`- ${r.t.toFixed(1)} s: ${unit}: ${said}`);
       else words.push(`- ${r.t.toFixed(1)} s: ${unit} gone`);
       if (!text) continue;
       const key = `${unit}:${unit === 'lantern' ? text.replace(/^.*\[/, '[') : text.replace(/[\d,]+/g, '#')}`;

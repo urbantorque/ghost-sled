@@ -1,0 +1,206 @@
+/*
+  Round 11, teach0: the teaching map's new pieces, over the game's own HUD (stage.ts lays the game's style sheets first).
+  Colour roles as ART.md 1 locks them: marigold is the lantern's and its light's, mint the ghosts', vermillion yours.
+  Motion is transform and opacity only; a still shows the frame a moment of it would be caught in.
+*/
+
+html,
+body {
+  margin: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: #121933;
+}
+
+.r11-bg {
+  position: fixed;
+  inset: 0;
+  background-size: 100% 100%;
+  background-repeat: no-repeat;
+}
+
+/* The drawn layer: motes, streaks, rings. Over the HUD's panels but under nothing that is pressed. */
+.r11-over {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 60;
+  overflow: visible;
+}
+
+/* A light flying to the lantern: soft round motes (ART.md 10), the lead one brightest, a faint trail behind. */
+.r11-mote {
+  fill: url(#r11-mote);
+  filter: drop-shadow(0 0 4px rgba(255, 211, 77, 0.9));
+}
+
+.r11-trail {
+  fill: none;
+  stroke: rgba(255, 226, 140, 0.55);
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  filter: drop-shadow(0 0 3px rgba(255, 211, 77, 0.7));
+}
+
+/* The cell a light is filling: its light's top edge burns bright as it rises. */
+.gs-lan-cell.r11-filling .gs-lan-fill {
+  box-shadow: inset 0 3px 0 #ffffff;
+  filter: brightness(1.15);
+}
+
+.gs-lan-cell.r11-filling {
+  box-shadow: inset 0 0 0 2px rgba(255, 233, 160, 0.9), 0 0 10px rgba(255, 211, 77, 0.65);
+}
+
+/* A cell just lit: it lifts (the HUD's own gesture, held at its peak) and a ring of its light goes out from it. */
+.gs-lan-cell.r11-justlit {
+  scale: 1.28;
+  box-shadow: inset 0 0 0 2px #fff6d6, 0 0 16px rgba(255, 211, 77, 0.95);
+}
+
+.r11-ring {
+  fill: none;
+  stroke: rgba(255, 223, 128, 0.9);
+  stroke-width: 2.5;
+  filter: drop-shadow(0 0 5px rgba(255, 211, 77, 0.8));
+}
+
+.r11-ring.is-outer {
+  stroke: rgba(255, 223, 128, 0.35);
+  stroke-width: 1.5;
+}
+
+.r11-ring.is-white {
+  stroke: rgba(255, 255, 255, 0.95);
+  stroke-width: 3;
+}
+
+/* A boost: the cell spent burns down from its top, white-hot, and a streak of its light runs back to the sled. */
+.gs-lan-cell.r11-draining .gs-lan-fill {
+  background: linear-gradient(180deg, #ffffff 0%, #fff3c4 40%, #ffd34d 100%);
+}
+
+.r11-streak {
+  fill: none;
+  stroke: rgba(255, 236, 170, 0.8);
+  stroke-width: 4;
+  stroke-linecap: round;
+  stroke-dasharray: 2 9;
+  filter: drop-shadow(0 0 5px rgba(255, 211, 77, 0.85));
+}
+
+/* A ward: the cell that took the hit cracks open (emptied, its rim white), its light arcs to the rider and stands
+   round the sled for a moment. */
+.gs-lan-cell.r11-cracked {
+  box-shadow: inset 0 0 0 2px #ffffff, 0 0 18px rgba(255, 255, 255, 0.9);
+}
+
+.gs-lan-cell.r11-cracked .gs-lan-fill {
+  transform: scaleY(0) !important;
+}
+
+.r11-streak.is-ward {
+  stroke-dasharray: none;
+  stroke-width: 3;
+  stroke: rgba(255, 236, 170, 0.65);
+}
+
+.r11-shield {
+  fill: rgba(255, 211, 77, 0.1);
+  stroke: rgba(255, 226, 140, 0.95);
+  stroke-width: 3;
+  filter: drop-shadow(0 0 8px rgba(255, 211, 77, 0.9));
+}
+
+.r11-shield.is-outer {
+  fill: none;
+  stroke: rgba(255, 226, 140, 0.4);
+  stroke-width: 2;
+}
+
+/* The combo's charge: a small lantern cell on the combo's chip, filled with what this combo's moves have sent. */
+.r11-combo-cell {
+  position: relative;
+  display: inline-block;
+  align-self: center;
+  width: 0.62em;
+  height: 0.95em;
+  margin-left: 0.15em;
+  border-radius: 0.31em 0.31em 0.22em 0.22em;
+  background: rgba(18, 25, 51, 0.72);
+  box-shadow: inset 0 0 0 1.5px rgba(255, 211, 77, 0.75), 0 0 8px rgba(255, 211, 77, 0.45);
+  overflow: hidden;
+}
+
+.r11-combo-fill {
+  position: absolute;
+  inset: 0;
+  transform-origin: 50% 100%;
+  background: linear-gradient(180deg, #fff3c4 0%, #ffd34d 55%, #ffb83a 100%);
+}
+
+/* The first-time tips, as lessons (hint.css's pill), standing by what they name. */
+.r11-tip {
+  z-index: 55;
+}
+
+/* Keys: the boost tip hangs under the lantern, a caret pointing up at it. */
+.r11-tip-boost::before {
+  content: '';
+  position: absolute;
+  top: -7px;
+  right: 2.2em;
+  width: 14px;
+  height: 14px;
+  rotate: 45deg;
+  background: var(--surface);
+  box-shadow: inset 1px 1px 0 0 var(--hair-strong);
+  clip-path: polygon(0 0, 100% 0, 0 100%);
+}
+
+/* Touch: the boost tip stands left of the lantern's button, a caret pointing right at it. */
+.r11-tip-boost-touch::after {
+  content: '';
+  position: absolute;
+  right: -7px;
+  top: 50%;
+  width: 14px;
+  height: 14px;
+  translate: 0 -50%;
+  rotate: 45deg;
+  background: var(--surface);
+  box-shadow: inset -1px -1px 0 0 var(--hair-strong);
+  clip-path: polygon(100% 0, 100% 100%, 0 100%);
+}
+
+.r11-arch-g {
+  color: var(--gift, #ffd34d);
+}
+
+/* The arches' tags: each charm's gist over its arch, drawn as the riders' tags are (an ink pill, off-white words). */
+.r11-tags {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 40;
+}
+
+.r11-tag {
+  position: absolute;
+  translate: -50% -100%;
+  padding: 0.18em 0.6em 0.22em;
+  border-radius: 999px;
+  background: rgba(18, 25, 51, 0.82);
+  box-shadow: inset 0 0 0 1px rgba(255, 211, 77, 0.55);
+  color: #f5f3ff;
+  font: 800 13px/1.1 system-ui, 'Segoe UI', sans-serif;
+  white-space: nowrap;
+}
+
+/* A first-time card of the map's: as the game's middle card. */
+.r11-card {
+  pointer-events: none;
+}

@@ -71,7 +71,7 @@ async (page) => {
       }
       return s.replace(/\s+/g, ' ').trim().slice(0, 140);
     };
-    const T = (window.__t11 = { t0: performance.now(), rows: [], ev: [], last: {}, sig: '', changed: false, run: 0, runObj: null, timer: 0, on: true });
+    const T = (window.__t11 = { t0: performance.now(), rows: [], ev: [], last: {}, sig: '', changed: false, run: 0, runObj: null, timer: 0, on: true, stills: false, stillDone: {}, stillWant: [], quietAt: {}, last2: {} });
     T.timer = setInterval(() => {
       if (!T.on) return;
       const gs = window.__gs;
@@ -124,6 +124,28 @@ async (page) => {
         T.sig = sig;
         T.changed = true;
       }
+      // (Stills, for the prototypes' backdrops: the moments the teaching map changes, once a run each.)
+      if (T.stills && cur.phase === 'run') {
+        const once = (k) => {
+          const key = `${T.run}:${k}`;
+          if (T.stillDone[key]) return;
+          T.stillDone[key] = true;
+          T.stillWant.push(k);
+        };
+        if (cur.combo && !T.last2.combo) once('combo');
+        if (/^Ride through/.test(cur.callout || '')) once('gates');
+        if (/charm:/.test(cur.callout || '')) once('charm');
+        if (row.hint === 'dash') once('boosttip');
+        else if (row.hint) once('lesson-' + row.hint);
+        if (/Lantern lit/.test(cur.card || '')) once('litcard');
+        if (/saved you/.test(cur.callout || '')) once('savedline');
+        const quiet = !cur.callout && !cur.card && !cur.lesson && !cur.combo && !cur.pill;
+        if (quiet && t > 2.5 && t - (T.quietAt[T.run] ?? -99) > 15) {
+          T.quietAt[T.run] = t;
+          T.stillWant.push('quiet');
+        }
+      }
+      T.last2 = cur;
     }, 100);
   };
 
@@ -177,25 +199,37 @@ async (page) => {
         return { steer, action, spirit };
       },
     };
+    const still = (k) => {
+      if (!T.stills) return;
+      const key = n + ':' + k;
+      if (T.stillDone[key]) return;
+      T.stillDone[key] = true;
+      T.stillWant.push(k);
+    };
     const orig = run.tick.bind(run);
     run.tick = () => {
       const t0 = sim.tick;
       const r = orig();
       if (sim.tick === t0) return r;
       bot.observe();
+      if (T.stills) for (const g of sim.charmGates || []) { const ahead = g.z - sim.s.z; if (ahead > 35 && ahead < 60) still('arches' + g.index); }
       for (const e of sim.events) {
         switch (e.type) {
           case 'lantern':
             ev({ type: 'lit', cells: e.cells });
+            still('lit' + e.cells);
             break;
           case 'ward':
             ev({ type: 'ward', cause: e.cause, cells: e.cells });
+            still('ward');
             break;
           case 'dash':
             if (e.phase === 'start') ev({ type: 'boost', cells: e.cells });
+            if (e.phase === 'start') still('boost');
             break;
           case 'comboBank':
             ev({ type: 'comboBank', points: e.points, mult: e.mult });
+            if (e.points >= 1000) still('bank');
             break;
           case 'comboLost':
             ev({ type: 'comboLost', points: e.points });
@@ -305,6 +339,27 @@ async (page) => {
     }
   };
 
+  // (The page's log comes over after every run and is emptied there: a page that reloads mid-capture, as one did when a
+  // tsconfig in the worktree changed under the dev server, loses at most the run it happened in, and says so.)
+  report.timeline = [];
+  report.events = [];
+  const drain = async () => {
+    const got = await page.evaluate(() => {
+      const T = window.__t11;
+      if (!T) return null;
+      const out = { rows: T.rows.splice(0), ev: T.ev.splice(0), hints: window.__gs.save.data.hints, hintsSeen: window.__gs.save.data.hintsSeen, runs: window.__gs.save.data.runs };
+      return out;
+    }).catch(() => null);
+    if (!got) {
+      report.notes.push('the page lost its log (a reload?)');
+      return false;
+    }
+    report.timeline.push(...got.rows);
+    report.events.push(...got.ev);
+    report.save = { hints: got.hints, hintsSeen: got.hintsSeen, runs: got.runs };
+    return true;
+  };
+
   // ------------------------------------------------------------ the first load and the title
   const tLoad = Date.now();
   await page.goto(`${c.base}?debug&save=fresh&tier=${c.tier}${c.q}`, { waitUntil: 'domcontentloaded', timeout: 90000 });
@@ -315,6 +370,7 @@ async (page) => {
   await shoot('title');
   report.title = await page.evaluate(WORDS).catch(() => '');
   await page.evaluate(SAMPLER);
+  if (c.stills) await page.evaluate(() => { window.__t11.stills = true; });
   report.rideLabel = await pressEl('[data-fk="ride"]');
 
   for (let n = 1; n <= c.runs; n++) {
@@ -338,7 +394,8 @@ async (page) => {
         const T = window.__t11;
         const ch = T.changed;
         T.changed = false;
-        return { ph: window.__gs.phase, t: (performance.now() - T.t0) / 1000, ch, hint: window.__gs.hints ? window.__gs.hints.shown : null };
+        const still = T.stillWant.shift() || null;
+        return { ph: window.__gs.phase, t: (performance.now() - T.t0) / 1000, ch, hint: window.__gs.hints ? window.__gs.hints.shown : null, still };
       }).catch(() => ({ ph: null, t: 0 }));
       if (st.ph !== 'run' && st.ph !== 'finished' && st.ph !== 'crashed') break;
       if ((Date.now() - tRide) / 1000 > c.maxRide) {
@@ -380,6 +437,28 @@ async (page) => {
         }
         R.responses.push([Math.round(st.t * 10) / 10, 'boost']);
       }
+      if (c.stills && st.still) {
+        // Freeze the picture (the director's time scale at 0 on the sim's feed and the render), shoot it with the UI,
+        // keep the UI's DOM, hide the UI, shoot the canvas alone, and let it run on.
+        const tag = `s-r${n}-${st.t.toFixed(1).padStart(5, '0')}s-${st.still}`;
+        await page.evaluate(() => window.__gs.director.time.pulse(0, 1.0, 'both')).catch(() => {});
+        // (The picture holds; the UI's own entrances, in real time, finish first.)
+        await page.waitForTimeout(320);
+        R.stills = R.stills || [];
+        R.stills.push(tag);
+        await shoot(tag + '-ui');
+        const dom = await page.evaluate(() => {
+          const ui = document.querySelector('.gs-ui');
+          const html = ui ? ui.outerHTML : '';
+          if (ui) ui.style.visibility = 'hidden';
+          return { html, htmlCls: document.documentElement.className, htmlStyle: document.documentElement.getAttribute('style'), bodyCls: document.body.className, bodyStyle: document.body.getAttribute('style'), vw: innerWidth, vh: innerHeight, mode: window.__gs.input.mode, state: (() => { const gs = window.__gs; const sim = gs.run && gs.run.sim; const q = sim && sim.s; const cb = sim && sim.combo; return q ? { run: window.__t11.run, runs: gs.save.data.runs, lantern: q.lantern, cells: Math.floor(q.lantern / 100), dash: q.dash, speed: q.speed, z: q.z, grounded: q.grounded, combo: cb ? { chain: cb.chain, pending: cb.pending, mult: cb.multiplier, timer: cb.timer } : null, rider: gs.world && gs.world.riderScreen ? { x: gs.world.riderScreen.x, y: gs.world.riderScreen.y } : null, hints: gs.save.data.hints, hintsSeen: gs.save.data.hintsSeen, hint: gs.hints ? gs.hints.shown : null, mo: sim.mo ? sim.mo.active : -1, gates: (() => { const cam = gs.world && gs.world.cam && gs.world.cam.camera; if (!cam) return []; const V = cam.position.constructor; const out = []; for (const g of sim.charmGates || []) { const ahead = g.z - q.z; if (ahead < -5 || ahead > 160) continue; const lanes = []; for (let l = 0; l < 3; l++) { const x = g.x + (l - 1) * 4.6; const y = sim.course.ground(x, g.z); const pts = [0, 3.2, 4.6].map((dy) => { const v = new V(x, y + dy, g.z).project(cam); return { x: Math.round((v.x * 0.5 + 0.5) * innerWidth), y: Math.round((-v.y * 0.5 + 0.5) * innerHeight), in: v.z < 1 }; }); lanes.push(pts); } out.push({ index: g.index, z: g.z, ahead, offers: g.offers, pick: g.pick, lanes }); } return out; })() } : null; })() };
+        }).catch((e) => ({ error: String(e).slice(0, 120) }));
+        await page.waitForTimeout(60);
+        await shoot(tag + '-bare');
+        await page.evaluate(() => { const ui = document.querySelector('.gs-ui'); if (ui) ui.style.visibility = ''; }).catch(() => {});
+        report.stillDom = report.stillDom || {};
+        report.stillDom[tag] = dom;
+      }
       if (st.t >= nextShot || (st.ch && st.t - lastShotAt >= 0.3)) {
         const name = `r${n}-${st.t.toFixed(1).padStart(5, '0')}s${st.ch ? '-c' : ''}`;
         R.frames.push(await shoot(name));
@@ -417,17 +496,12 @@ async (page) => {
       }
     } else R.note = (R.note ? R.note + '; ' : '') + `no results (phase ${await phaseNow()})`;
     report.runs.push(R);
+    await drain();
     if (!gotResults) break;
   }
 
-  const T = await page.evaluate(() => {
-    const T = window.__t11;
-    T.on = false;
-    return { rows: T.rows, ev: T.ev, hints: window.__gs.save.data.hints, hintsSeen: window.__gs.save.data.hintsSeen, runs: window.__gs.save.data.runs };
-  }).catch((e) => ({ error: String(e).slice(0, 200) }));
-  report.timeline = T.rows;
-  report.events = T.ev;
-  report.save = { hints: T.hints, hintsSeen: T.hintsSeen, runs: T.runs };
+  await drain();
+  await page.evaluate(() => { if (window.__t11) window.__t11.on = false; }).catch(() => {});
   report.shots = shots;
   report.errors = errors;
   report.warns = warns.slice(0, 40);

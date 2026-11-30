@@ -1,0 +1,47 @@
+// Round 11, teach0: one moment of a run, as the game drew it and as the teaching map would draw it.
+//
+// A still (r11-teach-capture.js with `stills`) is a frame of the run frozen in place: the canvas alone (the UI hidden),
+// the UI's own DOM as it stood, and the sim's state then. This page lays the game's own UI back over the canvas with
+// the game's own style sheets, so "today" is the game as it was, and "map" is that same moment with the teaching map's
+// changes on it (map.ts) and nothing else moved. The game never imports from here.
+//   stage.html?s=<still>                   today, as the game drew it
+//   stage.html?s=<still>&v=map&lan=ward     the map (each change named in the query; map.ts says what each does)
+import '../../src/ui/tokens.css';
+import '../../src/ui/style.css';
+import '../../src/ui/phone.css';
+import '../../src/ui/hint.css';
+import './r11.css';
+import { applyMap, type Still } from './map';
+
+const q = new URLSearchParams(location.search);
+const name = q.get('s') ?? '';
+
+async function main(): Promise<void> {
+  const res = await fetch(new URL(`./stills/${name}.json`, import.meta.url));
+  if (!res.ok) {
+    document.body.textContent = `No still named ${name}`;
+    return;
+  }
+  const st = (await res.json()) as Still;
+  const de = document.documentElement;
+  de.className = st.htmlCls ?? '';
+  if (st.htmlStyle) de.setAttribute('style', st.htmlStyle);
+  document.body.className = st.bodyCls ?? '';
+  if (st.bodyStyle) document.body.setAttribute('style', st.bodyStyle);
+  const bg = document.createElement('div');
+  bg.className = 'r11-bg';
+  bg.style.backgroundImage = `url("${new URL(`./stills/${name}.jpg`, import.meta.url).href}")`;
+  document.body.append(bg);
+  const holder = document.createElement('div');
+  holder.innerHTML = st.html;
+  const ui = holder.firstElementChild as HTMLElement | null;
+  if (!ui) return;
+  ui.style.visibility = '';
+  document.body.append(ui);
+  // (The game's motion is mid-flight in a still: a line or card caught entering keeps the place it had, not its start.)
+  for (const el of ui.querySelectorAll<HTMLElement>('*')) el.getAnimations?.().forEach((a) => a.finish());
+  if (q.get('v') === 'map') applyMap(ui, st, q);
+  document.body.dataset.ready = '1';
+}
+
+void main();
