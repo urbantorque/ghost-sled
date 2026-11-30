@@ -32,5 +32,7 @@ for job in "$@"; do
   timeout 1500 playwright-cli -s="$s" --raw run-code --filename="$ROOT/scripts/playtest/r10-qa.js" 2>&1 | grep -v '^[╔║╚]' | grep -v '^$' > "$dir/$form.json"
   playwright-cli -s="$s" close >/dev/null 2>&1
   bash "$SLOT" give "$LANE" >/dev/null
+  # (A beat before the next take, so a lane waiting on the slot gets its turn.)
+  sleep 3
   echo "$(date +%H:%M:%S) $form: gave the slot back; $(head -c 160 "$dir/$form.json")"
 done

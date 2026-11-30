@@ -137,6 +137,42 @@ async (page) => {
     } else report.notes.push('no Photo on the results');
   }
 
+  if (c.parts.includes('chipfocus')) {
+    // A phone held sideways (run in the land844 config): the title's chips with the pad's focus mark on one and the
+    // keyboard's focus on another, and the ring each draws (its box-shadow and outline as the page computes them).
+    step = 'chipfocus';
+    await loadSave();
+    await page.goto(c.base + c.q, { waitUntil: 'domcontentloaded', timeout: 120000 });
+    await ready();
+    await wait(2000);
+    report.chips = await page.evaluate(() => {
+      const chips = Array.from(document.querySelectorAll('.gs9-chip')).filter((e) => e.checkVisibility());
+      const sel = chips.find((e) => e.classList.contains('is-sel'));
+      const other = chips.find((e) => !e.classList.contains('is-sel'));
+      if (sel) sel.classList.add('gs-pad-focus');
+      const read = (e) => {
+        if (!e) return null;
+        const cs = getComputedStyle(e);
+        return { name: e.textContent.replace(/\s+/g, ' ').trim().slice(0, 24), boxShadow: cs.boxShadow.slice(0, 160), outline: `${cs.outlineStyle} ${cs.outlineWidth} ${cs.outlineOffset}` };
+      };
+      return { vw: innerWidth, vh: innerHeight, many: !!document.querySelector('.gs9-strip.is-many'), selPad: read(sel), otherBefore: read(other) };
+    });
+    await shoot('chipfocus-pad');
+    // The keyboard: Tab until a chip that is not the pick has the focus.
+    for (let i = 0; i < 30; i++) {
+      await page.keyboard.press('Tab');
+      const on = await page.evaluate(() => !!(document.activeElement && document.activeElement.classList.contains('gs9-chip') && !document.activeElement.classList.contains('is-sel')));
+      if (on) break;
+    }
+    report.chips.keyFocus = await page.evaluate(() => {
+      const e = document.activeElement;
+      if (!e || !e.classList.contains('gs9-chip')) return null;
+      const cs = getComputedStyle(e);
+      return { name: e.textContent.replace(/\s+/g, ' ').trim().slice(0, 24), focusVisible: e.matches(':focus-visible'), boxShadow: cs.boxShadow.slice(0, 160), outline: `${cs.outlineStyle} ${cs.outlineWidth} ${cs.outlineOffset}` };
+    });
+    await shoot('chipfocus-key');
+  }
+
   if (c.parts.includes('ctxprobe')) {
     // What makes Chrome print "The AudioContext was not allowed to start" before any press: a context made, or each
     // source started in it. On a blank page with no press, as a first visit has none.
@@ -174,10 +210,20 @@ async (page) => {
     await fk('ride');
     await phase('run', 60000);
     await wait(3000);
-    await page.evaluate(() => window.__gs.ui.fx.pop('Drift', 150, 'normal'));
-    await wait(350);
+    // (A minor line as fx.ts builds one, put in the HUD's own callout slot so the HUD's sizes apply: a pop's points
+    // count up from nothing, and a short line may take the fit rule, so a built line is read instead.)
+    report.callout = await page.evaluate(() => {
+      const slot = document.querySelector('.gs-callouts');
+      if (!slot) return { missing: 'no callout slot' };
+      const wrap = document.createElement('div');
+      wrap.className = 'gs-call-wrap';
+      wrap.innerHTML = '<div class="gs-call is-normal"><span class="gs-call-label"><span class="gs-call-t">Drift</span><span class="gs-call-count"></span></span><span class="gs-call-pts gs-num">+150</span></div>';
+      slot.append(wrap);
+      const pts = wrap.querySelector('.gs-call-pts');
+      return { pts: parseFloat(getComputedStyle(pts).fontSize), line: parseFloat(getComputedStyle(wrap.firstElementChild).fontSize), vh: innerHeight };
+    });
+    await wait(200);
     await shoot('callout');
-    report.callout = await page.evaluate(() => Array.from(document.querySelectorAll('.gs-call-pts')).map((e) => ({ t: e.textContent.trim(), px: parseFloat(getComputedStyle(e).fontSize), label: parseFloat(getComputedStyle(e.closest('.gs-call')).fontSize), u: getComputedStyle(document.querySelector('.gs-hud') || document.body).getPropertyValue('--u').trim() })));
   }
 
   if (c.parts.includes('audio')) {

@@ -439,7 +439,27 @@ async (page) => {
     step = 'mid-run1';
     await ride(c.ride * 0.6);
     await audit('mid-run1-hud');
-    await pause();
+    // The page hidden (another tab, the phone's home button): the run pauses, and the SDK hears no gameplayStop for it
+    // (CrazyGames keeps focus and visibility itself). Its calls in this step are in the SDK list.
+    step = 'mid-hidden';
+    await page.evaluate(() => {
+      Object.defineProperty(document, 'hidden', { configurable: true, get: () => true });
+      Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'hidden' });
+      document.dispatchEvent(new Event('visibilitychange'));
+      window.dispatchEvent(new Event('blur'));
+    });
+    await wait(700);
+    report.hidden = { paused: await page.evaluate(() => !!window.__gs.paused), sdk: report.platform.filter((x) => x.step === 'mid-hidden').map((x) => x.t) };
+    await page.evaluate(() => {
+      delete document.hidden;
+      delete document.visibilityState;
+      document.dispatchEvent(new Event('visibilitychange'));
+      window.dispatchEvent(new Event('focus'));
+    });
+    await wait(500);
+    step = 'mid-run1';
+    if (!report.hidden.paused) await pause();
+    else await wait(500);
     await audit('mid-pause');
     if (await fk('p-settings')) {
       await wait(1100);

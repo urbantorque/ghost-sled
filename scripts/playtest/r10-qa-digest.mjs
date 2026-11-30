@@ -75,6 +75,7 @@ for (const j of jobs) {
 out.push('', '## Notes and timings', '');
 for (const j of jobs) {
   const r = all[j];
-  out.push(`- ${j}: ${r.seconds ?? '?'} s; ${JSON.stringify(r.timings || {})}; ${(r.notes || []).join('; ')}${r.error ? '; ' + r.error : ''}`);
+  const hid = r.hidden ? `; the page hidden in a run: ${r.hidden.paused ? 'paused' : 'not paused'}, the SDK heard ${r.hidden.sdk.length ? r.hidden.sdk.join(', ') : 'nothing'}` : '';
+  out.push(`- ${j}: ${r.seconds ?? '?'} s; ${JSON.stringify(r.timings || {})}; ${(r.notes || []).join('; ')}${hid}${r.error ? '; ' + r.error : ''}`);
 }
 console.log(out.join('\n'));
