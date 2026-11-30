@@ -145,6 +145,10 @@ describe('the first ride: steer, crouch, jump', () => {
     expect(shows(play(d, h, () => first({ timer: 20, lit: true }), 1))).toEqual(['dash']);
     // The cell spent another way (a ward): it goes, and waits for the next lit one.
     expect(d.step(first({ timer: 21, lit: false }), h).show).toBeNull();
+    // A first-time card taking the slot sends it up at once, inside its hold.
+    const e = new HintCoach();
+    expect(e.step(first({ timer: 20, lit: true }), h).show).toBe('dash');
+    expect(e.step(first({ timer: 20.1, lit: true, busy: true }), h).show).toBeNull();
   });
 
   it('a rider who never steers is not told for a whole run: it is up for its time, then back only in the bank', () => {

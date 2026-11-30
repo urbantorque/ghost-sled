@@ -384,7 +384,9 @@ export class HintCoach {
         (s === 'draft' && !f.drafting));
     // (A lip will not wait: the jump, or the crouch asked for again at a lip, takes the lane from any lesson's hold.)
     const urgent = want !== s && (want === 'pop' || (want === 'crouch' && this.lipNear));
-    const swap = this.hold <= 0 || f.chased || f.tumbling || done || over || urgent;
+    // (Round 11: a first-time card, a set piece or a danger taking the card slot sends a tip up at once: the card first.)
+    const yields = s !== null && TIPS.includes(s) && f.busy === true;
+    const swap = this.hold <= 0 || f.chased || f.tumbling || done || over || urgent || yields;
     if (want === this.shown || !swap) return { learned };
     if (s) this.gone(s);
     this.shown = want;
