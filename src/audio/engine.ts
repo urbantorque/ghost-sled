@@ -466,6 +466,9 @@ export class AudioEngine {
     this.listenForGestures();
     try {
       if (!this.ctx && !this.create()) return;
+      // (Round 10, the main lane: a context made early that the browser held gets its Core here, in the gesture, as
+      // create()'s does; earlyContext.)
+      if (!this.core && coreMod) this.buildCore();
       const ctx = this.ctx;
       if (!ctx) return;
       if (ctx.state === 'running') this.started = true;
@@ -1365,12 +1368,18 @@ export class AudioEngine {
     if (!ctx) return Promise.resolve();
     this.ctx = ctx;
     this.store?.setRate(ctx.sampleRate);
-    const held = ctx.state === 'running' && !this.gestured ? Promise.resolve(ctx.suspend()).catch(() => undefined) : Promise.resolve();
+    // (Round 10, the main lane, DECISIONS 429: the Core starts its beds' and voices' sources as it is built, and Chrome
+    // prints its autoplay warning for every source started in a context it has held, 17 of them on a first visit (the
+    // qa lane). So the Core goes into a context made running, which is suspended here and starts nothing; into a held
+    // one it goes in the first gesture (unlock), and the one warning left is the context's own.)
+    const allowed = ctx.state === 'running';
+    const held = allowed && !this.gestured ? Promise.resolve(ctx.suspend()).catch(() => undefined) : Promise.resolve();
     return held.then(
       () =>
         new Promise<void>((done) =>
           onIdle(() => {
-            if (!this.disposed && this.ctx === ctx) void loadAudioCore().then(() => this.ctx === ctx && !this.core && !this.disposed && this.buildCore());
+            if (!this.disposed && this.ctx === ctx)
+              void loadAudioCore().then(() => this.ctx === ctx && !this.core && !this.disposed && (allowed || this.gestured) && this.buildCore());
             done();
           }),
         ),

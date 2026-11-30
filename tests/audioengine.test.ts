@@ -516,3 +516,47 @@ describe('an FM bell too high for its modulator', () => {
     expect(freqs).toEqual([880, 3080]);
   });
 });
+
+// (Round 10, the main lane, DECISIONS 429: Chrome prints its autoplay warning for every source started in a context it
+// has held, so the Core, which starts its beds as it is built, goes into a held context only in the first gesture.)
+describe('the context made before the first tap', () => {
+  /** The engine's idle preparation, run out: the samples a step at a time, the context, the Core's chunk. */
+  async function prepared(eng: AudioEngine): Promise<void> {
+    let done = false;
+    void eng.prepare().then(() => {
+      done = true;
+    });
+    for (let k = 0; k < 4000 && !done; k++) await vi.advanceTimersByTimeAsync(50);
+    expect(done).toBe(true);
+    await vi.advanceTimersByTimeAsync(200);
+  }
+  const core = (eng: AudioEngine): unknown => (eng as unknown as { core: unknown }).core;
+
+  it('a context the browser held starts no source and has no Core until the first gesture, which builds it', async () => {
+    StubCtx.startState = 'suspended';
+    let starts = 0;
+    vi.spyOn(Node.prototype, 'start').mockImplementation(() => {
+      starts++;
+    });
+    const eng = new AudioEngine();
+    engine = eng;
+    await prepared(eng);
+    expect(StubCtx.last).not.toBeNull();
+    expect(core(eng)).toBeNull();
+    expect(starts).toBe(0);
+    eng.unlock();
+    expect(core(eng)).not.toBeNull();
+    expect(starts).toBeGreaterThan(0);
+    expect(StubCtx.last!.resumes).toBe(1);
+  });
+
+  it('a context made running is suspended and gets its Core in the idle time, before any gesture', async () => {
+    StubCtx.startState = 'running';
+    const eng = new AudioEngine();
+    engine = eng;
+    await prepared(eng);
+    expect(StubCtx.last!.state).toBe('suspended');
+    expect(core(eng)).not.toBeNull();
+    expect(StubCtx.last!.resumes).toBe(0);
+  });
+});
