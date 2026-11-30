@@ -5738,3 +5738,25 @@ targets. After that it runs straight through. From this round the log is written
       mock, as in round 9. A fresh browser's first visit still stood under Pinecrest's veil, its bar nearly full, at 15
       s: this laptop's first-load stall and the cold compile (424), which the veil covers; Ride waited and rode.
     - *Still the owner's:* the CrazyGames upload of `dist/ghost-sled.zip`, and the report's open questions.
+
+## Round 11: learn it by riding, smooth everywhere, and a little more to play with
+
+The brief is `prompts/round-11-learn-by-riding.md`, written from the owner's feedback on round 10: teach the lantern,
+the ward and the combo while riding; smooth in every mode and setting; one or two new mechanics; set pieces and stages
+that read apart.
+
+433. **The owner hands the round's calls to the main lane** ("Yes commit it. Also you have authority to make the best
+    call and decisions, dont be limited by previous constraints. Make your judgement call and proceed", 30 November).
+    - *The brief is committed on `main`* (1e3068f) and the round runs on `round-11`, cut from it.
+    - *The stop is the main lane's.* At the end of milestone 0 the main lane decides the teaching map, the HUD changes,
+      the new mechanic or two, the marquee and course plan and the perf targets, from the lanes' evidence, and records
+      each call here with its reason. The round then runs straight through.
+    - *Section 8's defaults are starting positions, not limits.* A lane may argue for any alternative, or for something
+      the brief did not list, with evidence: opening the five's courses, a mechanic that acts on a ghost's playback, a
+      combo that pays in the run, a different HUD than round 10's four things. Round 10's rules (the deck, the voice,
+      the sizes, the console, the look's blind pairs) hold unless a call here says otherwise.
+    - *Still the owner's:* merging to `main`, pushing and publishing, and the CrazyGames upload.
+    - *Milestone 0 runs as four lanes at once* (`notes/r11-lanes.md`, `notes/r11-briefs/`), Opus 5.5 at extra effort:
+      teach0 (T0, what a new player learns, and the teaching map's prototypes), perf0 (P0, where the frames go in every
+      mode and setting, High's first-run gap), mech0 (N0, three candidate mechanics in the headless lab) and course0
+      (C0, the set pieces and stages catalogued and sorted blind). Two browsers at most, through the slot.
