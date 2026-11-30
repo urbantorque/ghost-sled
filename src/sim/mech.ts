@@ -159,7 +159,8 @@ export function hazardGap(course: Course, x: number, z: number): number {
         px = o.x + ex * t;
         pz = o.z + ez * t;
       }
-      const d = Math.hypot(x - px, z - pz) - o.r - SLED_R;
+      // (sqrt, never hypot: the sim keeps to what every engine computes to the bit, tests/purity.test.ts.)
+      const d = Math.sqrt((x - px) * (x - px) + (z - pz) * (z - pz)) - o.r - SLED_R;
       if (d < best) best = d;
     }
   }
@@ -284,7 +285,7 @@ export function riskLines(course: Course, lamps = MECH_TUNE.riskLamps, step = ME
               if (k < 0) continue;
               for (const o of course.chunk(k).obstacles) {
                 if (o.soft || Math.abs(o.z - z) > o.r + 3) continue;
-                const g = Math.hypot(x - o.x, z - o.z) - o.r - SLED_R;
+                const g = Math.sqrt((x - o.x) * (x - o.x) + (z - o.z) * (z - o.z)) - o.r - SLED_R;
                 if (g < 0.5) {
                   ok = false;
                   break;
