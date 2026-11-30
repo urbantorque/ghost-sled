@@ -7,7 +7,8 @@
 #     play:first="{ part: 'first', runs: 2 }" :: cg800 ...
 # Raw JSON goes to <out>/raw/<form>-<name>.json, frames beside it in <out>. Forms (DPR 1 but the phone): cg907 907x510,
 # cg821 821x462 and cg1920 1920x1080 (CrazyGames' desktop sizes, keys and mouse), cg800 800x450 (its mobile: touch, a
-# phone's user agent), cg1080 1080x607 (its tablet: touch), desk 1280x720 and phone 390x844 at DPR 2 (ours). The touch
+# phone's user agent), cg1080 1080x607 (its tablet: touch), desk 1280x720 and phone 390x844 at DPR 2 (ours), land844 844x390 and land740
+# 740x360 at DPR 2 (a phone held sideways: an iPhone, its insets given by the job's `safe`, and an Android). The touch
 # forms ride at Medium, the rest at High.
 OUT="$1"; shift
 ROOT="$(cd "$(dirname "$0")/../.." && pwd -W)"
@@ -29,6 +30,8 @@ runform() {
     cg1080) CFG="$ROOT/.playwright/cg-1080-headless.config.json"; TIER=medium; TOUCH=true ;;
     desk) CFG="$ROOT/.playwright/cli-headless.config.json" ;;
     phone) CFG="$ROOT/.playwright/mobile-headless.config.json"; TIER=medium; TOUCH=true ;;
+    land844) CFG="$ROOT/.playwright/land-844-headless.config.json"; TIER=medium; TOUCH=true ;;
+    land740) CFG="$ROOT/.playwright/land-740-headless.config.json"; TIER=medium; TOUCH=true ;;
     *) echo "unknown form $FORM"; return ;;
   esac
   echo "$(date +%H:%M:%S) $FORM: open"

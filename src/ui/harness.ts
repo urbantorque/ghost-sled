@@ -1733,4 +1733,5 @@ function run(s: string): void {
   history.replaceState(null, '', `?${q.toString()}`);
 }
 
-run(params.get('s') ?? 'title');
+// (Round 10, the load2 lane: the run's UI and the results are a chunk of their own, built before any scenario.)
+void ui.loadRun().then(() => run(params.get('s') ?? 'title'));

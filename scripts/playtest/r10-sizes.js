@@ -7,6 +7,10 @@
 //            Backspace does on each surface is checked as it goes.
 //   moments  one ride by the pool's replay, shot when the HUD shows the fold (a callout line with its count pip), the
 //            hush (the combo faded in the air) and the race pill's "behind you": the hud lane's last fixes.
+//   notices  the ad's notices: an offer whose ad breaks, its toast, the wait while a midgame is asked for.
+//   quick    a quick look at the screens named in `screens`.
+//   cue      the scroll cue: each sheet that may scroll (and, with `strip`, the title's chips where they scroll) at its
+//            top, half way and its end, with the fade at each edge and the chevron as the page computes them.
 // The audit is r10-play.js's (the play lane's: words, type under 12 px, cut or clipped words, overlapping words, the
 // controls and their boxes, the primary in view), with what this lane adds: words that leave their box (a pill, a
 // button, a card), controls that overlap, and how near each control stands to the screen's edges. Its report has the
@@ -529,6 +533,22 @@ async (page) => {
     await warm(`?debug&save=${c.stage}&tier=${c.tier}&platform=mock${c.q}`);
     await page.waitForTimeout(2500);
     if (want.has('title')) await audit('q-title');
+    // (With `picks`, the title with the Cup, the Trial (where open) and the Daily chosen in Daily and Cup, as round 9's
+    // r9-truth.js shoots it: a Trial's rule stands over Ride.)
+    if (c.picks) {
+      for (const k of ['cup', 'trial', 'daily']) {
+        await closeAll();
+        if (!(await fk('door-events'))) break;
+        await page.waitForFunction(() => !!document.querySelector('[data-fk="choose-cup"], [data-fk="choose-daily"]'), null, { timeout: 60000, polling: 250 }).catch(() => {});
+        await page.waitForTimeout(500);
+        if (await fk(`choose-${k}`, true)) {
+          await page.waitForTimeout(1800);
+          await audit(`q-title-${k}`);
+        } else report.notes.push(`picks: no choose-${k}`);
+      }
+      await closeAll();
+      await page.waitForTimeout(900);
+    }
     if (want.has('garage') && (await fk('door-garage'))) {
       await page.waitForTimeout(3500);
       await audit('q-garage');
@@ -655,6 +675,80 @@ async (page) => {
       report.moments.push({ kind: 'fold (made)', at: Math.round((Date.now() - t0) / 100) / 10, words: w.fold, file, small: a && a.small, overlaps: a && a.overlaps, spills: a && a.spills });
     }
     report.notes.push(`moments seen: fold ${got.fold}, hush ${got.hush}, behind ${got.behind}`);
+  }
+
+  if (c.part === 'cue') {
+    // The scroll cue (the sizes lane's second pass): each sheet that may scroll, and the title's strip where it scrolls,
+    // shot at its top, half way and at its end, with what the cue reads there: how much is left to scroll, the fade at
+    // each edge (--gs9-fold-t and -b) and the chevron's opacity. With nothing to scroll there should be neither.
+    report.cue = [];
+    await warm(`?debug&save=${c.stage}&tier=${c.tier}&platform=mock${c.q}`);
+    await page.waitForTimeout(2500);
+    const READ = (sel) => {
+      const ui = window.__gs.ui;
+      let host = null;
+      let el = null;
+      if (sel) el = host = document.querySelector(sel);
+      else {
+        const sheets = Array.from(document.querySelectorAll('.gs9-sheet')).filter((e) => e.checkVisibility() && !e.classList.contains('is-covered'));
+        host = ui.menus.topEl && ui.menus.topEl.classList.contains('gs9-sheet') ? ui.menus.topEl : sheets.pop();
+        el = host && host.querySelector(':scope > .gs9-sheet-body');
+      }
+      if (!el) return null;
+      const cs = getComputedStyle(el);
+      const ca = getComputedStyle(host, '::after');
+      const inline = !!sel;
+      const left = inline ? el.scrollWidth - el.clientWidth - el.scrollLeft : el.scrollHeight - el.clientHeight - el.scrollTop;
+      return { over: inline ? el.scrollWidth - el.clientWidth : el.scrollHeight - el.clientHeight, at: Math.round(inline ? el.scrollLeft : el.scrollTop), left: Math.round(left), foldStart: cs.getPropertyValue('--gs9-fold-t').trim(), foldEnd: cs.getPropertyValue('--gs9-fold-b').trim(), chevron: sel ? null : ca.content !== 'none' ? Number(ca.opacity) : 'none', bar: inline ? null : el.offsetWidth - el.clientWidth };
+    };
+    const SCROLL = ([sel, to]) => {
+      let el = sel ? document.querySelector(sel) : null;
+      if (!sel) {
+        const ui = window.__gs.ui;
+        const sheets = Array.from(document.querySelectorAll('.gs9-sheet')).filter((e) => e.checkVisibility() && !e.classList.contains('is-covered'));
+        const host = ui.menus.topEl && ui.menus.topEl.classList.contains('gs9-sheet') ? ui.menus.topEl : sheets.pop();
+        el = host && host.querySelector(':scope > .gs9-sheet-body');
+      }
+      if (!el) return;
+      if (sel) el.scrollLeft = to === 'end' ? el.scrollWidth : to === 'mid' ? (el.scrollWidth - el.clientWidth) / 2 : 0;
+      else el.scrollTop = to === 'end' ? el.scrollHeight : to === 'mid' ? (el.scrollHeight - el.clientHeight) / 2 : 0;
+    };
+    const three = async (name, sel) => {
+      const row = { name };
+      for (const at of ['top', 'mid', 'end']) {
+        if (at !== 'top') {
+          if (!row.top || !(row.top.over > 0)) break;
+          await page.evaluate(SCROLL, [sel, at]);
+          await page.waitForTimeout(500);
+        }
+        row[at] = await page.evaluate(READ, sel).catch(() => null);
+        row[`${at}File`] = await shoot(`cue-${name}-${at}`);
+      }
+      if (row.top && row.top.over > 0) await page.evaluate(SCROLL, [sel, 'top']);
+      report.cue.push(row);
+    };
+    if (c.strip) await three('strip', '.gs9-strip');
+    const sheets = c.sheets || [
+      ['settings', ['door-settings']],
+      ['room-progress', ['door-progress']],
+      ['medals', ['door-progress', 'medals']],
+      ['room-daily', ['door-events']],
+      ['almanac', ['door-progress', 'almanac']],
+    ];
+    for (const [name, path] of sheets) {
+      await closeAll();
+      let ok = true;
+      for (let i = 0; i < path.length && ok; i++) {
+        ok = await fk(path[i], i > 0);
+        await page.waitForTimeout(1300);
+      }
+      if (!ok) {
+        report.notes.push(`cue ${name}: not opened`);
+        continue;
+      }
+      await three(name, null);
+    }
+    await closeAll();
   }
 
   report.errors = errors;

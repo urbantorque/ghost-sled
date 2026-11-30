@@ -283,6 +283,12 @@ export class ResolutionScaler {
   private leftAt: number[] = RENDER_SCALES.map(() => -Infinity);
   private clock = 0;
   private sorted: number[] = [];
+  /** Round 10 (DECISIONS 426): the median frame (ms) at the scale just left for this one, until this one has been
+   *  judged by a full window; NaN when no step down waits on its verdict. */
+  private downFrom = NaN;
+  /** The deepest scale (index) this tier may use: a step down that did not make the frames faster is taken back, and
+   *  the tier goes no deeper (a frame the CPU holds, read as the GPU's: Low at 6x went to 0.6 and stayed there). */
+  private floor = RENDER_SCALES.length - 1;
   onChange: ((scale: number) => void) | null = null;
 
   get scale(): number {
@@ -291,6 +297,8 @@ export class ResolutionScaler {
 
   /** Back to the full scale, the window cleared (a tier change: the new tier is judged afresh). */
   reset(): void {
+    this.downFrom = NaN;
+    this.floor = RENDER_SCALES.length - 1;
     this.go(0);
   }
 
@@ -328,12 +336,27 @@ export class ResolutionScaler {
     const frameMs = this.quantile(this.samples, 0.5);
     const workMs50 = this.quantile(this.works, 0.5);
     const slow = frameMs > 19.5 || long > n * 0.15;
-    // (The GPU holds the frame: the main thread's own work is under 60% of it. Unmeasured work counts as the CPU's.)
-    if (slow && workMs50 < frameMs * 0.6 && this.i < RENDER_SCALES.length - 1) {
-      this.leftAt[this.i] = this.clock;
-      return this.go(this.i + 1);
-    }
     const full = this.span >= SCALE_WINDOW - 0.25;
+    // (Round 10, DECISIONS 426: a step down is judged by a full window at the new scale before anything else. If the
+    // frames are not at least 8% faster, fewer pixels were not what they waited on: the step is taken back and the
+    // tier goes no deeper. The work below is the frame callback's alone, so the style, layout and paint after it, and a
+    // throttled CPU's pauses, can read as the GPU's.)
+    if (!Number.isNaN(this.downFrom)) {
+      if (!full) return;
+      const gained = frameMs < this.downFrom * 0.92;
+      this.downFrom = NaN;
+      if (!gained) {
+        this.floor = this.i - 1;
+        return this.go(this.i - 1);
+      }
+    }
+    // (The GPU holds the frame: the main thread's own work is under 60% of it. Unmeasured work counts as the CPU's.)
+    if (slow && workMs50 < frameMs * 0.6 && this.i < this.floor) {
+      this.leftAt[this.i] = this.clock;
+      this.go(this.i + 1);
+      this.downFrom = frameMs;
+      return;
+    }
     if (this.i > 0 && full && long <= n * 0.02 && frameMs < 17.6) {
       this.goodTime += dt;
       const recent = this.clock - this.leftAt[this.i - 1] < SCALE_RETRY_S;

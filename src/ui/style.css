@@ -2406,7 +2406,9 @@
     bottom: var(--sb);
     left: var(--sl);
     align-items: flex-start;
-    max-width: min(440px, 44vw);
+    /* (Never past where the column and Details begin, whatever the side insets: at 844x390 with an iPhone's 47 px the
+       toast ran 24 px under Home. The bound is the results moment's, story.css. Round 10, the sizes lane.) */
+    max-width: min(440px, 44vw, calc(100vw - var(--sl) - var(--sr) - min(600px, 47vw) - var(--sp-4)));
     transform: none;
   }
 

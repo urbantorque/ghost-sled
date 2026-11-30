@@ -27,20 +27,28 @@ import { ChaosEvent } from '../sim/chaos';
 import type { Beat } from '../game/beats';
 import type { InputMode, TouchVisual } from '../game/input';
 import type { PadMenu } from '../game/pad';
-import { BeatRouter } from './beatsui';
-import { h, type Ctx, type UiSound } from './dom';
-import { Fx } from './fx';
-import { Hint } from './hint';
-import { Hud, pushRect } from './hud';
+import type { BeatRouter } from './beatsui';
+import { h, placed, type Ctx, type UiSound } from './dom';
+import type { Fx } from './fx';
+// (Round 10, the load2 lane: the run's UI and the results are a chunk of their own, runui.ts. Their sheets stay in the
+// first stylesheet, in the order they were in, so the title's rules and theirs cascade as before.)
+import './hint.css';
+import type { Hint } from './hint';
+import type { Hud } from './hud';
+import { pushRect } from './rects';
 import { closeTopSheet, sheetOpen, topSheet } from './kit9';
-import { Menus } from './menus';
+import type { Menus } from './menus';
 import type { GarageAct, GarageView } from './garageview';
-import { Notices } from './notices';
+import type { Notices } from './notices';
 import { PadNav } from './padnav';
-import { Results } from './results';
-import { Reveal } from './reveal';
+import './meta.css';
+import './screens.css';
+import './story.css';
+import type { Results } from './results';
+import type { Reveal } from './reveal';
+import type { RunUi } from './runui';
 import { Title } from './title';
-import { TouchViz } from './touch';
+import type { TouchViz } from './touch';
 import { tbo } from './deck/boot';
 
 /**
@@ -66,16 +74,52 @@ const DEFAULT_SETTINGS: SettingsModel = { master: 1, music: 0.8, sfx: 1, quality
 export class UI implements GameUI {
   private readonly el: HTMLElement;
   private readonly title: Title;
-  private readonly hud: Hud;
-  private readonly fx: Fx;
-  private readonly notices: Notices;
+  /** Round 10 (the load2 lane): the run's UI and the results (runui.ts), built once the title is up (loadRun). Until
+   *  then a call to them does nothing, and what the title asked of them waits below for them to be built. */
+  private run: RunUi | null = null;
+  private runAsk: Promise<boolean> | null = null;
+  private readonly ctx: Ctx;
+  /** Where the run's layers and the results go in the overlay once built (where they stood before round 10). */
+  private readonly runAt: Comment;
+  private readonly resultsAt: Comment;
+  /** Asked of the run's UI before it was built: the mirror, the touch rings, the rider's place, the lessons, toasts. */
+  private mirrorOn = true;
+  private touchV: TouchVisual | null = null;
+  private touchOn = false;
+  private riderX = Number.NaN;
+  private riderY = Number.NaN;
+  private lesson: LessonState | null = null;
+  private readonly toasts: Array<[string, ToastTone, string | undefined]> = [];
+  private get hud(): Hud | null {
+    return this.run?.hud ?? null;
+  }
+  private get fx(): Fx | null {
+    return this.run?.fx ?? null;
+  }
+  private get notices(): Notices | null {
+    return this.run?.notices ?? null;
+  }
   /** Turns the director's beats into fx, race-row and banner calls. */
-  private readonly router: BeatRouter;
-  private readonly revealer: Reveal;
-  private readonly hints: Hint;
-  private readonly results: Results;
-  private readonly menus: Menus;
-  private readonly touch: TouchViz;
+  private get router(): BeatRouter | null {
+    return this.run?.router ?? null;
+  }
+  private get revealer(): Reveal | null {
+    return this.run?.revealer ?? null;
+  }
+  private get hints(): Hint | null {
+    return this.run?.hints ?? null;
+  }
+  private get results(): Results | null {
+    return this.run?.results ?? null;
+  }
+  /** Round 10 (the load2 lane): the sheets (menus.ts), built once the title is up or by the first one opened
+   *  (loadMenus). */
+  private menus: Menus | null = null;
+  private menusAsk: Promise<boolean> | null = null;
+  private readonly menusAt: Comment;
+  private get touch(): TouchViz | null {
+    return this.run?.touch ?? null;
+  }
   private readonly padNav = new PadNav();
   private readonly hd: UIHandlers & UIMenuHandlers;
   private readonly loadEl: HTMLElement;
@@ -119,10 +163,11 @@ export class UI implements GameUI {
       // Inside the results card the scroll keys scroll the details. Up and Down are also the game's
       // action keys, and on this screen the action is Run again: reading below the fold must never
       // start a run. Space and Enter stay Run again.
-      if (SCROLL_KEYS.has(e.code) && this.results.layer.open && this.results.layer.el.contains(t) && !(t instanceof HTMLInputElement)) {
+      const res = this.results;
+      if (SCROLL_KEYS.has(e.code) && res && res.layer.open && res.layer.el.contains(t) && !(t instanceof HTMLInputElement)) {
         e.stopPropagation();
         e.preventDefault();
-        if (!e.repeat || e.code === 'ArrowUp' || e.code === 'ArrowDown') this.results.scrollKey(e.code);
+        if (!e.repeat || e.code === 'ArrowUp' || e.code === 'ArrowDown') res.scrollKey(e.code);
         return;
       }
       const control = t.tagName === 'BUTTON' || t.tagName === 'INPUT';
@@ -132,7 +177,7 @@ export class UI implements GameUI {
         return;
       }
       // Arrows steer during a run even if the HUD pause button holds focus.
-      if (ARROWS.has(e.code) && this.hud.el.contains(t)) return;
+      if (ARROWS.has(e.code) && this.hud?.el.contains(t)) return;
       if (CONTROL_KEYS.has(e.code)) e.stopPropagation();
     });
 
@@ -146,7 +191,7 @@ export class UI implements GameUI {
         if (e.detail === 0) return;
         const t = e.target instanceof Element ? e.target.closest('button') : null;
         // (Round 9: a room or Details is a sheet too, and keeps focus inside it.)
-        if (!t || this.menus.contains(t) || t.closest('.gs9-sheet')) return;
+        if (!t || this.menus?.contains(t) || t.closest('.gs9-sheet')) return;
         t.blur();
       },
       true,
@@ -163,25 +208,22 @@ export class UI implements GameUI {
       if (this.back()) e.preventDefault();
     });
 
-    this.touch = new TouchViz(this.el);
-    this.hud = new Hud(this.el, ctx, hd);
-    this.fx = new Fx(this.el, this.hud);
-    this.hints = new Hint(this.el);
-    this.notices = new Notices(this.el);
-    this.router = new BeatRouter(this.hud, this.fx, this.notices);
-    this.revealer = new Reveal(this.notices.revealSlot, this.hud);
-    this.menus = new Menus(this.el, ctx, hd);
+    // (Round 10, the load2 lane: the run's layers are built here once the title is up, loadRun.)
+    this.ctx = ctx;
+    this.runAt = document.createComment('run');
+    this.el.append(this.runAt);
     this.title = new Title(this.el, ctx, hd, {
       openSleds: () => this.openGarage(),
       openSettings: () => {
         if (hd.onOpenSettings) hd.onOpenSettings();
-        else this.menus.showSettings(this.menus.lastSettings ?? DEFAULT_SETTINGS);
+        else this.showSettings(this.menus?.lastSettings ?? DEFAULT_SETTINGS);
       },
     });
-    // (Round 9: Details' "Open the Garage" takes the title's own way into the garage.)
-    this.results = new Results(this.el, ctx, hd, { openGarage: (piece) => this.openGarage(piece) });
-    // Menus are created before title/results for module wiring; keep them stacked on top.
-    this.el.append(this.menus.pause.el, this.menus.sleds.el, this.menus.garage.el, this.menus.settings.el, this.menus.books.el);
+    // (Round 10, the load2 lane: and the results here, loadRun; the sheets on top of them, loadMenus.)
+    this.resultsAt = document.createComment('results');
+    this.el.append(this.resultsAt);
+    this.menusAt = document.createComment('sheets');
+    this.el.append(this.menusAt);
 
     this.loadEl = h('div', 'gs-load');
     this.loadEl.setAttribute('role', 'progressbar');
@@ -190,7 +232,6 @@ export class UI implements GameUI {
     this.loadEl.setAttribute('aria-valuemax', '100');
     this.loadEl.hidden = true;
     this.el.append(this.loadEl);
-    this.menus.onChange = () => this.syncInert();
 
     // Occluder cache. Any HUD layout change marks it dirty; the rects are then read once, inside a
     // ResizeObserver callback, which runs right after the browser's own layout pass, so the reads
@@ -200,17 +241,86 @@ export class UI implements GameUI {
     this.el.append(this.occProbe);
     if (typeof ResizeObserver === 'function') this.occRO = new ResizeObserver(() => this.measureOcc());
     const dirty = () => this.markOcc();
-    // (Round 10, the hud lane: passes, race news and the HUD's own lines take the one callout line; a thing met for
-    // the first time takes the one card slot.)
-    this.hud.onSideLine = (w) => this.fx.side(w);
-    this.hud.onCallout = (label, tone) => this.fx.pop(label, 0, tone);
-    this.hud.onFirst = (what) => this.notices.first(what);
-    this.hud.onLayout = dirty;
     // (Round 9: a title's room opening or closing moves its panels.)
     this.title.onLayout = dirty;
-    this.fx.onLayout = dirty;
-    this.notices.onLayout = dirty;
-    this.hints.onLayout = dirty;
+    this.markOcc();
+  }
+
+  /** Round 10 (the load2 lane): the run's UI, the results and the sheets are built (runui.ts, menus.ts). A Ride waits
+   *  for them (app.ts). */
+  get runReady(): boolean {
+    return this.run !== null && this.menus !== null;
+  }
+
+  /** Builds the run's UI and the results once their chunk is in, and the sheets (loadMenus): asked for in the idle
+   *  queue once the title is up, or sooner by a Ride or a toast. Resolves true once they are built (at once if they
+   *  are). */
+  loadRun(): Promise<boolean> {
+    const run = (this.runAsk ??= import('./runui').then(
+      (m) => {
+        // (Round 9: Details' "Open the Garage" takes the title's own way into the garage.)
+        if (!this.run) this.mountRun(new m.RunUi(this.el, this.ctx, this.hd, { openGarage: (piece) => this.openGarage(piece) }, this.runAt, this.resultsAt));
+        return true;
+      },
+      () => {
+        this.runAsk = null;
+        return false;
+      },
+    ));
+    return Promise.all([this.loadMenus(), run]).then(([a, b]) => a && b);
+  }
+
+  /** Builds the sheets (the pause card, Settings, the books, the garage's layer) once their chunk is in: asked for in the
+   *  idle queue once the title is up, or sooner by the first sheet opened. Resolves true once they are built. */
+  loadMenus(): Promise<boolean> {
+    return (this.menusAsk ??= import('./menus').then(
+      (m) => {
+        if (!this.menus) this.mountMenus(m.Menus);
+        return true;
+      },
+      () => {
+        this.menusAsk = null;
+        return false;
+      },
+    ));
+  }
+
+  private mountMenus(M: typeof Menus): void {
+    const menus = placed(this.el, this.menusAt, () => new M(this.el, this.ctx, this.hd));
+    // Menus are created before title/results for module wiring; keep them stacked on top.
+    for (const e of [menus.pause.el, menus.sleds.el, menus.garage.el, menus.settings.el, menus.books.el]) this.el.insertBefore(e, this.menusAt);
+    menus.onChange = () => this.syncInert();
+    this.menus = menus;
+    this.syncInert();
+  }
+
+  /** A sheet asked for before the sheets are built opens once they are (a moment at most). */
+  private withMenus(f: (m: Menus) => void): void {
+    if (this.menus) return f(this.menus);
+    void this.loadMenus().then(() => this.menus && f(this.menus));
+  }
+
+  private mountRun(run: RunUi): void {
+    this.run = run;
+    const dirty = () => this.markOcc();
+    // (Round 10, the hud lane: passes, race news and the HUD's own lines take the one callout line; a thing met for
+    // the first time takes the one card slot.)
+    run.hud.onSideLine = (w) => run.fx.side(w);
+    run.hud.onCallout = (label, tone) => run.fx.pop(label, 0, tone);
+    run.hud.onFirst = (what) => run.notices.first(what);
+    run.hud.onLayout = dirty;
+    run.fx.onLayout = dirty;
+    run.notices.onLayout = dirty;
+    run.hints.onLayout = dirty;
+    // What was asked of them before they were built.
+    run.hud.setMirror(this.mirrorOn);
+    run.results.inputMode = this.inputMode;
+    if (this.lesson) run.hints.setState(this.lesson);
+    if (this.hintUp) run.hints.set(this.hintKind, this.inputMode, this.learned);
+    if (this.touchV) run.touch.set(this.touchV, this.touchOn);
+    if (!Number.isNaN(this.riderX)) this.setRiderScreen(this.riderX, this.riderY);
+    for (const [text, tone, sub] of this.toasts.splice(0)) run.notices.toast(text, tone, sub);
+    this.syncInert();
     this.markOcc();
   }
 
@@ -218,7 +328,7 @@ export class UI implements GameUI {
    *  that sled's piece). */
   private openGarage(piece?: string): void {
     if (this.hd.onOpenSleds) this.hd.onOpenSleds(piece);
-    else if (this.menus.lastSleds) this.menus.showSleds(this.menus.lastSleds.cards, this.menus.lastSleds.wallet, this.menus.lastSleds.paints, this.menus.lastSleds.shelves, this.menus.lastSleds.lanterns);
+    else if (this.menus?.lastSleds) this.menus.showSleds(this.menus.lastSleds.cards, this.menus.lastSleds.wallet, this.menus.lastSleds.paints, this.menus.lastSleds.shelves, this.menus.lastSleds.lanterns);
   }
 
   /**
@@ -228,7 +338,7 @@ export class UI implements GameUI {
    * B always work. The pause card keeps P and Start. Returns true when it closed something.
    */
   private back(): boolean {
-    return this.menus.closeTop() || closeTopSheet();
+    return !!this.menus?.closeTop() || closeTopSheet();
   }
 
   private markOcc(): void {
@@ -244,14 +354,15 @@ export class UI implements GameUI {
     if (!this.occDirty) return;
     this.occDirty = false;
     const pool = this.occPool;
-    let n = this.hud.measure(pool, 0);
-    if (this.hud.layer.open) {
+    const run = this.run;
+    let n = run ? run.hud.measure(pool, 0) : 0;
+    if (run && run.hud.layer.open) {
       // (Round 10: the landing stamp and the cash-in's figure are callout lines now, measured with the HUD.)
-      const banner = this.notices.current;
+      const banner = run.notices.current;
       if (banner) n = pushRect(pool, n, banner);
-      for (const c of Array.from(this.notices.revealSlot.children)) n = pushRect(pool, n, c);
+      for (const c of Array.from(run.notices.revealSlot.children)) n = pushRect(pool, n, c);
       // The hint where it lands (not mid-entry), and one still fading out after a swap.
-      n = this.hints.measure(pool, n);
+      n = run.hints.measure(pool, n);
     }
     // The title's panels (while it is up), so its one ghost tag never sits on them.
     n = this.title.measure(pool, n);
@@ -267,25 +378,27 @@ export class UI implements GameUI {
 
   mirrorRect(): { x: number; y: number; w: number; h: number } | null {
     if (this.occDirty && !this.occRO) this.measureOcc();
-    return this.hud.mirrorRect();
+    return this.hud ? this.hud.mirrorRect() : null;
   }
 
   /** While a modal surface is up, everything beneath it is inert: no stray focus or clicks. */
   private syncInert(): void {
-    const top = this.menus.topEl ?? (this.results.layer.open ? this.results.layer.el : null);
+    const res = this.results;
+    const notices = this.notices;
+    const top = this.menus?.topEl ?? (res && res.layer.open ? res.layer.el : null);
     // The notices layer holds no controls, and over the results it carries their feedback ("Challenge
     // link copied", "No ad available"), so it stays live and rises above the results scrim.
-    const overResults = top !== null && top === this.results.layer.el;
+    const overResults = top !== null && res !== null && top === res.layer.el;
     for (const child of Array.from(this.el.children)) {
       if (!(child instanceof HTMLElement) || child === this.loadEl) continue;
-      child.inert = top !== null && child !== top && !(overResults && child === this.notices.el);
+      child.inert = top !== null && child !== top && !(overResults && notices !== null && child === notices.el);
     }
-    this.notices.el.classList.toggle('is-over-results', overResults);
+    notices?.el.classList.toggle('is-over-results', overResults);
   }
 
   get modal(): boolean {
     // (Round 9: a title's room is a sheet: Space and Enter do not ride under it.)
-    return this.results.layer.open || this.menus.anyOpen || sheetOpen();
+    return !!this.results?.layer.open || !!this.menus?.anyOpen || sheetOpen();
   }
 
   private setMode(mode: InputMode): void {
@@ -301,9 +414,9 @@ export class UI implements GameUI {
   inputModeChanged(mode: InputMode): void {
     if (mode === 'gamepad') this.el.classList.add('gs-has-pad');
     this.setMode(mode);
-    this.results.inputMode = mode;
+    if (this.results) this.results.inputMode = mode;
     if (this.title.layer.open) this.title.setInputMode(mode);
-    if (this.hintUp) this.hints.set(this.hintKind, mode, this.learned);
+    if (this.hintUp) this.hints?.set(this.hintKind, mode, this.learned);
   }
 
   /**
@@ -314,22 +427,24 @@ export class UI implements GameUI {
    * Start: the run reads the pad itself.
    */
   padMenu(p: PadMenu): boolean {
-    const menu = this.menus.topEl;
-    if (p.start && this.menus.pause.open) {
-      if (menu === this.menus.pause.el) menu.querySelector<HTMLElement>('[data-fk="resume"]')?.click();
+    const menus = this.menus;
+    const menu = menus ? menus.topEl : null;
+    if (p.start && menus?.pause.open) {
+      if (menu === menus.pause.el) menu.querySelector<HTMLElement>('[data-fk="resume"]')?.click();
       return true;
     }
     // (Round 9: a room over the title or Details over the results is the scope, and modal: B closes it. U4: so do the
     // books and settings, through the same back(), so an album page over its contents goes first.)
     const sheet = menu ? null : topSheet();
-    if (p.b && (sheet || menu === this.menus.books.el || menu === this.menus.settings.el)) {
+    if (p.b && (sheet || (menus && menu && (menu === menus.books.el || menu === menus.settings.el)))) {
       this.back();
       return false;
     }
-    const scope = menu ?? sheet ?? (this.results.layer.open ? this.results.layer.el : this.title.layer.open ? this.title.layer.el : null);
+    const res = this.results;
+    const scope = menu ?? sheet ?? (res && res.layer.open ? res.layer.el : this.title.layer.open ? this.title.layer.el : null);
     if (!scope) {
       this.padNav.idle();
-      if (p.start && this.hud.layer.open) {
+      if (p.start && this.hud?.layer.open) {
         this.hd.onPause(true);
         return true;
       }
@@ -368,33 +483,36 @@ export class UI implements GameUI {
   }
 
   showHud(run?: number): void {
-    this.hud.show(run);
+    this.hud?.show(run);
     // (Round 10: in a run, missions, rewards and unlocks wait for the results.)
-    this.notices.setRun(true);
+    this.notices?.setRun(true);
   }
 
   /** Whether the world draws the avalanche rear-view mirror (not on the Low tier). */
   setMirror(on: boolean): void {
-    this.hud.setMirror(on);
+    this.mirrorOn = on;
+    this.hud?.setMirror(on);
   }
 
   hideHud(): void {
-    this.hud.hide();
-    this.fx.clear();
-    this.revealer.finish();
-    this.notices.clear();
+    this.hud?.hide();
+    this.fx?.clear();
+    this.revealer?.finish();
+    this.notices?.clear();
     this.hintKind = null;
     this.hintUp = false;
     this.didDrift = false;
     this.didDraft = false;
-    this.hints.set(null, this.inputMode, this.learned);
-    this.hints.ride(false);
+    this.hints?.set(null, this.inputMode, this.learned);
+    this.hints?.ride(false);
   }
 
   updateHud(m: HudModel): void {
-    this.hud.update(m);
+    const hud = this.hud;
+    if (!hud) return;
+    hud.update(m);
     // (Round 10: once the boost's lesson is up, the lantern says "Boost" with its key.)
-    if (this.hintKind === 'dash') this.hud.setBoostTaught();
+    if (this.hintKind === 'dash') hud.setBoostTaught();
     // A hint the player is already doing goes at once (the game marks a drift only on its release,
     // and holds a hint on screen for a beat): "Hold while turning to drift" never sits under a drift.
     if (m.driftTier > 0 && !this.didDrift) {
@@ -417,40 +535,44 @@ export class UI implements GameUI {
     const up = k !== null && !this.performed(k);
     if (up === this.hintUp) return;
     this.hintUp = up;
-    this.hints.set(up ? k : null, this.inputMode, this.learned);
+    this.hints?.set(up ? k : null, this.inputMode, this.learned);
   }
 
   popStyle(label: string, points: number, _mult: number, tone: StyleTone): void {
-    this.fx.pop(label, points, tone);
+    this.fx?.pop(label, points, tone);
   }
 
   comboBank(points: number, mult: number): void {
-    this.fx.bank(points, mult);
+    this.fx?.bank(points, mult);
   }
 
   toast(text: string, tone: ToastTone, sub?: string): void {
-    this.notices.toast(text, tone, sub);
+    const notices = this.notices;
+    if (notices) return notices.toast(text, tone, sub);
+    // (Round 10, the load2 lane: a toast on the title before the run's UI is built waits for it, a moment at most.)
+    this.toasts.push([text, tone, sub]);
+    void this.loadRun();
   }
 
   beats(list: readonly Beat[]): void {
-    if (list.length) this.router.handle(list);
+    if (list.length) this.router?.handle(list);
   }
 
   ghostPass(name: string, kind: GhostKind, passed: boolean): void {
     // Passes flash inside the race row. Settling the grudge is the one pass that is also a banner:
     // the game's "Grudge settled" toast from the same tick takes the ghost's name. One message per
     // beat: while a perfect-landing stamp is up the pass waits its turn (the Hud queues it).
-    this.hud.flashPass(name, kind, passed);
-    if (passed && kind === 'grudge') this.notices.grudge(name);
+    this.hud?.flashPass(name, kind, passed);
+    if (passed && kind === 'grudge') this.notices?.grudge(name);
   }
 
   reveal(m: RevealModel): Promise<void> {
-    return this.revealer.run(m);
+    return this.revealer ? this.revealer.run(m) : Promise.resolve();
   }
 
   warn(text: string, event: ChaosEvent): void {
-    this.notices.warn(text, event);
-    if (event === ChaosEvent.Avalanche) this.hud.expectChase();
+    this.notices?.warn(text, event);
+    if (event === ChaosEvent.Avalanche) this.hud?.expectChase();
   }
 
   hint(kind: HintKind | null, mode: InputMode, learned?: boolean, done?: HintKind | null): void {
@@ -459,81 +581,88 @@ export class UI implements GameUI {
     this.hintKind = kind;
     const up = kind !== null && !this.performed(kind);
     this.hintUp = up;
-    this.hints.set(up ? kind : null, mode, this.learned, done);
+    this.hints?.set(up ? kind : null, mode, this.learned, done);
   }
 
   /** Round 10 (D1): the lesson layer's state (a run ridden, the touch zones used). */
   lessonState(s: LessonState): void {
-    this.hints.setState(s);
+    this.lesson = s;
+    this.hints?.setState(s);
   }
 
   showResults(m: ResultsModel): void {
-    this.results.inputMode = this.inputMode;
+    const res = this.results;
+    if (res) res.inputMode = this.inputMode;
     this.hintKind = null;
     this.hintUp = false;
-    this.hints.set(null, this.inputMode, this.learned);
-    this.results.show(m);
+    this.hints?.set(null, this.inputMode, this.learned);
+    res?.show(m);
     this.syncInert();
   }
 
   updateResults(m: ResultsModel): void {
-    this.results.update(m);
+    this.results?.update(m);
   }
 
   hideResults(): void {
-    this.results.hide();
+    this.results?.hide();
     this.syncInert();
   }
 
   showPause(settings: SettingsModel, missions?: MissionView[]): void {
-    this.menus.showPause(settings, missions);
+    // (Round 10, the load2 lane: only in a run, and a Ride waits for the sheets.)
+    this.menus?.showPause(settings, missions);
   }
 
   hidePause(): void {
-    this.menus.hidePause();
+    this.menus?.hidePause();
   }
 
   /** Round 9 (the shop lane): the garage over its place (menus.ts showGarage). */
   showGarage(v: GarageView, act: (a: GarageAct) => void): Promise<void> {
-    return this.menus.showGarage(v, act);
+    return this.loadMenus().then(() => this.menus?.showGarage(v, act));
   }
 
   /** Round 9: the purchase's line over the place, or none. */
   garageMoment(text: string | null): void {
-    this.menus.garageMoment(text);
+    this.menus?.garageMoment(text);
   }
 
   closeGarage(): void {
-    this.menus.closeGarage();
+    this.menus?.closeGarage();
   }
 
   showSleds(cards: SledCard[], wallet: number, paints?: PaintCard[], shelves?: GarageShelf[], lanterns?: LanternTownView[]): void {
-    this.menus.showSleds(cards, wallet, paints, shelves, lanterns);
+    this.withMenus((m) => m.showSleds(cards, wallet, paints, shelves, lanterns));
   }
 
   showSettings(m: SettingsModel): void {
-    this.menus.showSettings(m);
+    this.withMenus((menus) => menus.showSettings(m));
   }
 
   showAlmanac(m: AlmanacModel): void {
-    this.menus.showAlmanac(m);
+    this.withMenus((menus) => menus.showAlmanac(m));
   }
 
   showAlbum(m: AlbumModel): void {
-    this.menus.showAlbum(m);
+    this.withMenus((menus) => menus.showAlbum(m));
   }
 
   closeMenus(): void {
-    this.menus.closeMenus();
+    this.menus?.closeMenus();
   }
 
   touchVisual(v: TouchVisual, visible: boolean): void {
-    this.touch.set(v, visible);
+    this.touchV = v;
+    this.touchOn = visible;
+    this.touch?.set(v, visible);
   }
 
   setRiderScreen(x: number, y: number): void {
-    this.fx.setRider(x, y);
-    this.hud.setRider(x, y);
+    this.riderX = x;
+    this.riderY = y;
+    this.fx?.setRider(x, y);
+    this.hud?.setRider(x, y);
   }
 
   setLoading(p: number | null): void {

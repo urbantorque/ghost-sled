@@ -99,6 +99,41 @@
   text-shadow: var(--halo-tight);
 }
 
+/* Round 10 (DECISIONS 426): under the line, how far the compile under the veil has got, once the wait runs past the
+   veil's own beat (a first visit, a switch to a mountain not yet compiled). The boot screen's runner bar on the veil:
+   round-ended, the off-white fill on an ink track, the name's hard shadow under it. While it shows, the thin bar at the
+   screen's top edge (the accessible progressbar, ui.ts) steps back. */
+.gs-t-veil-bar {
+  display: block;
+  width: min(240px, 36vw);
+  height: 5px;
+  margin-top: 8px;
+  overflow: hidden;
+  border-radius: var(--r-pill);
+  background: rgba(18, 25, 51, 0.3);
+  box-shadow: 0 2px 0 rgba(18, 25, 51, 0.35);
+  opacity: 0;
+  transition: opacity 240ms ease;
+}
+
+.gs-t-veil-bar.is-on {
+  opacity: 1;
+}
+
+.gs-t-veil-bar > i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--text);
+  transform: scaleX(0);
+  transform-origin: left center;
+  transition: transform 220ms var(--out);
+}
+
+.gs-ui:has(.gs-t-veil-bar.is-on) > .gs-load {
+  opacity: 0;
+}
+
 @keyframes gs-veil-in {
   from {
     transform: translateX(-132%) skewX(-14deg);
@@ -999,5 +1034,88 @@
 
   .gs9-door {
     padding: 0 0.85em;
+  }
+}
+
+/* A phone held sideways (430 px tall or less: an iPhone's 844x390 less its insets, an Android's 740x360): about 340 px
+   of column under the logo. The eight chips are one row that scrolls, each as wide as its name, the picked one with
+   its ring and its best, and a fade at an edge with more past it (kit9.css's fold); everything else keeps its place in
+   the one column on the logo's side, Ride under the chips, and the doors are 44 px pills by their words. (Round 10,
+   the sizes lane: the 480 px step needs about 380 px, so on a sideways phone Ride and the doors fell off the screen.
+   The doors beside Ride would need 650 px; a row of chips is the one part a player already swipes, and a thumb, Tab,
+   the pad and a wheel each bring a chip past the edge into view.) */
+@media (min-aspect-ratio: 1/1) and (max-height: 430px) {
+  .gs9-t {
+    grid-template-columns: minmax(0, 1fr);
+    width: min(60vw, 600px);
+  }
+
+  .gs9-pick {
+    width: 100%;
+  }
+
+  .gs9-strip,
+  .gs9-strip.is-many,
+  .gs9-strip.is-many.has-pick {
+    display: flex;
+    gap: 6px;
+    width: auto;
+    max-width: 100%;
+    padding: 2px;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x proximity;
+    /* (A row opened on the pick leaves the rim of the chip before it in sight, under the fade, not the pick's ring.) */
+    scroll-padding-inline: 28px;
+    scrollbar-width: none;
+  }
+
+  .gs9-strip::-webkit-scrollbar {
+    display: none;
+  }
+
+  /* (No drop shadow: a scroller clips a chip's shadow into a square backing.) */
+  .gs9-strip > .gs9-chip,
+  .gs9-strip.is-many > .gs9-chip,
+  .gs9-strip.is-many > .gs9-chip.is-sel {
+    flex: none;
+    width: auto;
+    min-width: 64px;
+    min-height: 56px;
+    grid-template-rows: minmax(28px, 1fr) auto;
+    box-shadow: inset 0 0 0 1px var(--hair);
+    scroll-snap-align: start;
+  }
+
+  /* (Room for the picked name and its best side by side; where the browser can, the row opens on the pick.) */
+  .gs9-strip > .gs9-chip.is-sel,
+  .gs9-strip.is-many > .gs9-chip.is-sel {
+    min-width: 136px;
+    scroll-initial-target: nearest;
+  }
+
+  .gs9-ride {
+    min-height: 50px;
+  }
+
+  .gs9-door {
+    min-height: var(--hit);
+  }
+
+  .gs9-doors,
+  .gs9-sound {
+    margin-top: var(--sp-2);
+  }
+}
+
+@supports (animation-timeline: scroll()) {
+  @media (min-aspect-ratio: 1/1) and (max-height: 430px) {
+    .gs9-strip {
+      -webkit-mask-image: linear-gradient(to right, transparent 0, #000 var(--gs9-fold-t), #000 calc(100% - var(--gs9-fold-b)), transparent 100%);
+      mask-image: linear-gradient(to right, transparent 0, #000 var(--gs9-fold-t), #000 calc(100% - var(--gs9-fold-b)), transparent 100%);
+      animation: gs9-fold-t linear both, gs9-fold-b linear both;
+      animation-timeline: scroll(self inline), scroll(self inline);
+      animation-range: 0 24px, calc(100% - 48px) 100%;
+    }
   }
 }

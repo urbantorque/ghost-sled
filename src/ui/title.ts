@@ -8,7 +8,7 @@ import { fmt, metres, NBSP } from './fmt';
 import { icon, type IconName } from './icons';
 import { b9, ico9, medalDisc, ordinal9, sheetOpen } from './kit9';
 import { EASE_OUT, play, reduced } from './motion';
-import { pushRect } from './hud';
+import { pushRect } from './rects';
 import { curly, nb } from './words';
 import { ALL_NAMED, type Reach } from '../game/reached';
 import { prizeWords } from './deck/books';
@@ -108,6 +108,9 @@ export class Title {
   private readonly veil: HTMLElement;
   private readonly veilName: HTMLElement;
   private readonly veilLine: HTMLElement;
+  /** Round 10 (DECISIONS 426): under the line, how far the compile under the veil has got, once the wait runs past
+   *  the veil's own beat. */
+  private readonly veilBar: HTMLElement;
   private travelling = false;
   private travelTimers: number[] = [];
   /** The first-visit sound toggle: muted here, and the master volume it gives back. */
@@ -137,7 +140,8 @@ export class Title {
     this.veilName = h('span', 'gs-t-veil-name');
     this.veilName.setAttribute('translate', 'no');
     this.veilLine = h('span', 'gs-t-veil-line');
-    this.veil = h('div', 'gs-t-veil', h('span', 'gs-t-veil-slab'), h('span', 'gs-t-veil-txt', this.veilName, this.veilLine));
+    this.veilBar = h('span', 'gs-t-veil-bar', h('i', ''));
+    this.veil = h('div', 'gs-t-veil', h('span', 'gs-t-veil-slab'), h('span', 'gs-t-veil-txt', this.veilName, this.veilLine, this.veilBar));
     this.veil.setAttribute('aria-hidden', 'true');
     this.veil.hidden = true;
     this.layer = new Layer(this.el, 220);
@@ -166,6 +170,16 @@ export class Title {
     this.layer.show();
     const strip = this.el.querySelector<HTMLElement>('.gs9-strip');
     if (strip && scroll >= 0 && !fresh) strip.scrollLeft = scroll;
+    else if (strip && fresh && strip.scrollWidth > strip.clientWidth) {
+      // (Round 10, DECISIONS 426: where the strip scrolls, a phone held sideways, the title opens with the pick in view,
+      // as scroll-initial-target does where the browser has it; Safari before 26 opened the row at its first chip.)
+      const sel = strip.querySelector<HTMLElement>('.gs9-chip.is-sel');
+      if (sel) {
+        const d = sel.getBoundingClientRect().left - strip.getBoundingClientRect().left;
+        const w = sel.offsetWidth;
+        if (d < 0 || d + w > strip.clientWidth) strip.scrollLeft += d - (strip.clientWidth - w) / 2;
+      }
+    }
     if (fk) this.el.querySelector<HTMLElement>(`[data-fk="${CSS.escape(fk)}"]`)?.focus({ preventScroll: true });
     // A room open over the title takes the new model in place (its Choose appears once its field is in).
     if (this.room) {
@@ -238,6 +252,21 @@ export class Title {
         // (Round 10, the smooth lane: the veil holds at least HOLD_MS, and until the world has compiled what the new place
         // draws, so nothing under it ever waits on a compile.)
         const t0 = performance.now();
+        // (Round 10, DECISIONS 426: a wait that runs past the veil's own beat shows how far the compile under it has
+        // got, a first visit's 9 to 12 s or a switch to a mountain not yet compiled; filled once it is done.)
+        const fill = this.veilBar.firstElementChild as HTMLElement;
+        let drawn = '';
+        const tick = (): void => {
+          if (!this.travelling) return;
+          const w = this.hd.worldWarm?.();
+          if (w) {
+            if (w.warming && performance.now() - t0 > T.HOLD_MS) this.veilBar.classList.add('is-on');
+            const k = (w.warming ? w.share : 1).toFixed(2);
+            if (k !== drawn) fill.style.transform = `scaleX(${(drawn = k)})`;
+          }
+          requestAnimationFrame(tick);
+        };
+        requestAnimationFrame(tick);
         void Promise.resolve(this.hd.whenWorldReady?.()).then(() => {
           if (!this.travelling) return;
           this.travelTimers.push(
@@ -267,6 +296,8 @@ export class Title {
     this.travelling = false;
     this.veil.hidden = true;
     this.veil.className = 'gs-t-veil';
+    this.veilBar.classList.remove('is-on');
+    (this.veilBar.firstElementChild as HTMLElement).style.transform = '';
   }
 
   /** The last input used changed while the title is up: Ride's prompt follows it (Space, the pad's A, or none). */

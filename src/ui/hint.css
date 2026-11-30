@@ -4,9 +4,6 @@
 
   The lesson's unit (--lu) grows with the screen's height in landscape (14 px at 450 and 510 tall, 15 at 607, 16.5 at
   720, 21 at 1080) and is 14 px on a phone held upright; a lesson is 1.25 lu, a keycap never under 12 px.
-
-  Today's .gs-hint and .gs-zone rules in style.css are no longer drawn; they are left there for the main lane to delete
-  after the merge (the hud lane owns that file this wave).
 */
 
 .gs-hintlayer {

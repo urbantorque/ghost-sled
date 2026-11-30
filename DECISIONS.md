@@ -5521,3 +5521,63 @@ targets. After that it runs straight through. From this round the log is written
         watcher, so the main lane's own takes poll as fast; a ticket queue waits for a quiet day.
     - *The deck3 lane* (`notes/r10-briefs/deck3.md`, fresh, opus at extra effort) makes those changes and runs the
       reader rounds on from the fifth, until one has nothing worse than a nit.
+
+426. **The sizes lane's second pass and the low lane merged; the loading's wait shows its progress, and the scaler
+    judges its own step** (`notes/r10-sizes.md` 13 to 21, `notes/r10-low.md`; frames in `shots/r10/sizes/final2/`,
+    `shots/r10/low/`, `shots/r10/main/boot/` and `shots/r10/main/offer844/`).
+    - *A phone held sideways* (844x390 with an iPhone's insets, 740x360 bare, any landscape frame 430 px tall or less):
+      the title keeps its logo whole with the chips in one row that scrolls and opens on the pick, and Ride, the hour,
+      the quiet line and the doors in sight. The pause card, the garage, the results' moment and the toasts fit too. The
+      doors beside Ride needed about 650 px of a 506 px column, so the scrolling row won.
+    - *The scroll cue (423):* a sheet's fade shows only at an edge with more past it, with a small chevron while there is
+      more below, by scroll-driven animations (Chrome 115, Safari 26, Firefox 159; older browsers keep the static
+      fade). Re-shot on the merged tree at every size with no fault, Backspace closing every surface, no touch target
+      under 44 px, the console clean.
+    - *The garage after an answered offer (423), made here:* once an offer of gifts has stood on the results, its
+      answer keeps the slot and the garage waits for the next results (a source guard in `tests/guards.test.ts`). Seen
+      at 844x390 with the insets: four buttons under "No Ad Ready", and the card's top whole.
+    - *The loading's wait (424), seen on screen:* a cold first visit stands under the place's veil with a bar filling
+      under its line once the wait runs past the veil's own beat, the same bar on a switch to a mountain not yet
+      compiled. On the dev server with the lanes running, Ride rode at 9.9 s cold and 1.4 s on a return, and the click
+      reached the run in 0.5 s; the console was clean.
+    - *Low's three cuts* draw what the ground covers after the world on Low: Gullhaven's sea, the far flanks, the sky's
+      dome and the far ranges. The scene's GPU draw is 9 to 32% less across the eight; no picture or define changes.
+      Blind pairs: the old picked in 0 of 30. Low at 6x met a 16.7 ms median and a 33.4 ms p95 on all eight, before
+      and after, on a quiet machine, on battery. The cuts are GPU work, which the CPU throttle does not see.
+    - *Decided at the merge:*
+      - Low's bar is judged in the main lane's quiet sitting, on mains and held awake, by the frame and by its own work
+        (Long Animation Frames) side by side. On this laptop a loaded machine moved the same build's median from 16.7 to
+        50 ms, minutes apart.
+      - The resolution scaler judges its own step down: a full window at the new scale must run at least 8% faster, or
+        the step is taken back and the tier goes no deeper. Low at 6x read a CPU-held frame as the GPU's (its work is
+        the frame callback's alone) and went to 0.6 in 13 of 16 runs for nothing, and stayed. Three tests hold it.
+        Low's drawing buffer stays at a ratio of 1, as the brief has it.
+      - Low's GPU (the snow, the canvas's 4x MSAA) is a later round's, with blind pairs.
+      - Safari before 26 opens the sideways chip row at its first chip; one line in `title.ts` fixes it, made after
+        load2 merges. The cue's chevron between "Low" and "Medium" in settings at 740 is a nit left as built.
+    - *The suite* is green on the merged tree: 130 files, 2,331 tests.
+    - *An incident:* a load lane browser stayed open from 18:34 to the 07:50 restart, under every speed figure taken in
+      that time, smooth2's cold sittings included. The main lane's quiet sitting takes the round's figures again.
+
+427. **The load2 lane merged: the script before the title is 2.61 MB** (`notes/r10-load2.md`; raw output in
+    `shots/r10/load2/`).
+    - *Its two seams:* the run's UI and the results (`src/ui/runui.ts`: the HUD, callouts, lessons, notices, reveal,
+      touch rings and results, 104.2 KiB) and the sheets (pause, settings, the books, the garage layer, 38.8 KiB) are
+      chunks of their own, built once the title is up. `UI` keeps its whole API. A press on the title asks at once for
+      everything a Ride waits for, so the fetches run while the audio device opens (an immediate click at 4x waited
+      225 to 233 ms with it, 384 to 518 without, on a loaded machine). The stylesheet is the same file.
+    - *The bars* (a shared laptop): 2,553.4 KiB before the title against 2,692.9 at the same tree, still 112 KiB over
+      2.5 MB. Round-10 grew 58.4 KiB during the lane, most of it deck2's words. A click at 4x meets 1 s on both builds.
+      Ride working within 2 s at 4x is short on both (2.26 to 2.38 s; the base 1.96 to 2.38): this lane's part is 0 to
+      131 ms, the compile's part the veil (0.7 to 0.9 s on a warm cache), and the rest is the first frame. Every screen
+      opened in the release smoke and r9-truth, with no console line. Its suite was green (130 files, 2,328 tests).
+    - *Open:* the first frame at 4x read 1,028 to 1,058 ms against the base's 864 and 890 in one quiet sitting, perhaps
+      150 ms slower.
+    - *Decided at the merge:* the 2.5 MB bar stands, and the load3 lane (`notes/r10-briefs/load3.md`) reaches it by the
+      two moves load2 named: the run-only render pieces through `loadRunWorlds`, and the chosen mountain's `palette.ts`
+      tables fetched before the World is built. It settles the first frame first. Probes that read `__gs.ui.results`
+      must wait for the run's chunk (`r9-truth.js` 214 and `r10-cg.js` 262 read it unguarded).
+    - *The slot:* load2 took the browser slot out of turn ahead of the low lane once, for 15 minutes. A half-second
+      poll beats `browser-slot.sh`'s 20 s take, so every lane now polls at half a second and never takes the slot out of
+      turn from a lane that has said it is waiting. `take` once exited non-zero after 37 minutes, perhaps reading an
+      owner file not yet written. That is unproven, and left for a quiet day.

@@ -8,6 +8,11 @@ third tile is a rim by design). Backspace closes every surface at every size. Tw
 Green: `npx tsc --noEmit -p .` clean, and the full suite (heavy slot, `--maxWorkers=3`) 129 files, 2,274 passed, 4
 expected failures.
 
+Second pass (DECISIONS 423; sections 13 to 21): done. A phone held sideways (844x390 with an iPhone's insets, 740x360)
+has its own title step and every screen was shot there; the sheets' fold has a scroll cue that shows only while there
+is more; 1080x607, 1920x1080, 1280x720 and 821x462 were shot again, on the branch with round-10 merged in. One fault
+left, at 844x390 only: the answered offer's card, which DECISIONS 423's change in results.ts removes (section 19).
+
 The job (`notes/r10-briefs/sizes.md`): every screen reads and works at DPR 1 at 907x510, 800x450, 1080x607 and
 1920x1080, and at ours (1280x720 and the 390x844 phone), by keys, mouse and touch. Nothing cut off, overlapping or out
 of its box; no type under 12 px; no touch target under 44 px where touch is on; nothing relies on Escape.
@@ -376,3 +381,206 @@ To follow "One system (round 9...)", and to change "nothing in the HUD is under 
   over the results stands on the snow under the rider (held sideways) or under the place and the time (held upright),
   clear of every word.
 - **Photo mode** on a frame up to 1000 px wide gives the lens and the tilt a row of their own over the buttons.
+
+## 13. The second pass (DECISIONS 423)
+
+DECISIONS 423 gave three of section 9's items back to this lane: the title's third step for a phone held sideways,
+with every other screen shot there; a stronger scroll cue on the sheets; and the re-shoot of 1080x607, 1920x1080,
+1280x720 and 821x462 after the last wraps. And one stale comment: hint.css said the old `.gs-hint` and `.gs-zone` rules
+waited in style.css for the main lane to delete; they went in c2b932d, so the paragraph is gone. CSS only again, in six
+sheets (`screens.css`, `kit9.css`, `garage.css`, `story.css`, `style.css`, `hint.css`).
+
+How it is measured, added to section 1:
+- Two forms in `r10-sizes.sh`: `land844` (844x390 at DPR 2, touch; an iPhone held sideways, its 47 px insets at each side
+  and 21 px at the foot given by Chrome's own override through the job's `safe`) and `land740` (740x360 at DPR 2,
+  touch, no insets: an Android). The table script counts both as touch forms.
+- A part in `r10-sizes.js`, `cue`: each sheet that may scroll (settings, Progress, the medal wall, the Daily room, the
+  Almanac) and, with `strip`, the title's chips, shot at the top, half way and the end, with what the page computes
+  there: how far is left to scroll, the fade at each edge and the chevron's opacity. And `picks` on the `quick` part: the
+  title with the Cup, the Trial and the Daily chosen, as round 9's `r9-truth.js` shoots it.
+- The before is the branch's tip at f137d1d (round-10's cdbb463 for every sheet), served from a copy of it on this
+  lane's port while the lane edited (`shots/r10/sizes/before2/`); the after is `shots/r10/sizes/after2/`.
+
+## 14. A phone held sideways: 844x390 with an iPhone's insets, 740x360 bare
+
+The column the title has there: 390 less 12 px at the top and 33 at the foot (the 21 px home bar and the gutter) is
+345 px; 740x360 leaves 336. The 480 px step needs about 380.
+
+**The way chosen: one row of chips that scrolls.** On a frame 430 px tall or less held sideways the eight chips are one
+row, each as wide as its name, the picked one 136 px with its ring and its best; the row scrolls sideways under a fade
+at an edge with more past it (the sheets' cue, section 15), snaps chip by chip, and where the browser can (Chrome 133 and
+on, so Android) it opens on the pick, with the rim of the chip before it in sight. Everything else keeps its place in the
+one column on the logo's side, 60vw wide: Ride under the chips, the hour and the mirror, the quiet line, the four doors
+as 44 px pills by their words. Why this way:
+- **The doors beside Ride** need Ride's 250 px and the four doors' 400: 650 px, wider than the column (506 px at 844 with
+  its insets, 444 at 740), and the rest would stand over the rider ART.md 10 keeps on the right.
+- **The doors at the screen's right edge** would stand on the picture itself, and nothing else on the title lives there.
+- **Everything a step smaller** cannot find 40 to 45 px without taking the chips' skies or the logo under what reads.
+- **One row of chips** gives back a row, about 60 px, and the chips are the one part of the title a player already
+  swipes. Every chip can be reached: a thumb swipes the row, Tab and the pad move to a chip and bring it into view
+  (padnav.ts scrolls what it focuses), a mouse wheel turns it (title.ts). Ride says which race or mountain is next; on
+  Safari, where the row opens at its first chip, a pick past the fifth chip is out of sight until the row is swiped.
+- 430 px, not 420: an iPhone Pro Max held sideways is 932x430, where the 480 step would have had 385 px for its 380.
+
+Before and after, a row a screen (the iPhone at 844x390 with its insets, the Android at 740x360; "seen" where the
+fault is one I saw that the audit does not count: a panel over words):
+
+| Screen | 844x390, before | 844x390, after | 740x360, before | 740x360, after |
+| --- | --- | --- | --- | --- |
+| Title at mid-50 | **the two rows of chips over the logo** ("SLED" under them; two chips over the logo, audit and seen); Ride, the hour, the quiet line and the doors in sight | none: the logo whole, one row of chips under it, Ride, the hour and the mirror, the quiet line and the doors in sight | the same as 844 | none |
+| Title, fresh and at mid-5 | none (mid-5 has no hour yet, so two rows fit) | none | none | none |
+| Results | **the card and Details over the place's fact** (seen) | none: the moment ends 34 px short of the column (the fact in three lines, section 18) | none (22 px apart) | none |
+| Results after an offer is answered | the card's top, "From the Almanac", off the screen (the garage joins the foot) | the same: DECISIONS 423's change in results.ts (the garage waits) keeps the foot at four, as the results row, which fits | none | none |
+| Pause card | **Home under the card's edge**, in its own row | none: Settings, Photo and Home one row | **Settings and Photo cut, Home out of sight** | none: one row, nothing scrolls |
+| Garage | **two rows of shelves left the card the piece's name**; its action under the fold | none: one row of six shelves, 23 px less above the card, the action under the piece's name and whole (a 10 px fade at the card's foot) | the same as 844 | none |
+| Settings, Progress, the medal wall, the Daily room, the Almanac | folds under the static fade | the cue (section 15) | the same | the cue |
+| The other rooms and views, the books, photo mode, the HUD, Details' list, the reel | none | none | none | none |
+| Ad notices | not shot | see section 16 | not shot | see section 16 |
+| Backspace | every surface (15) | every surface (25 over two saves) | every surface (15) | every surface (14) |
+| Type under 12 px, touch targets under 44 px, console | none, none, clean | none, none, clean | none, none, clean | none, none, clean |
+
+## 15. The scroll cue
+
+Both critics read a sheet's fold, a row half in sight under an 18 px fade that was there whether or not anything
+scrolled, as cut off. The cue now (kit9.css), CSS only:
+- **The fade shows only at an edge with more past it,** and is deeper at the foot: 48 px over the last rows while there
+  is more below, 20 px under the head once the body has scrolled, none at an end, none at all on a sheet with nothing to
+  scroll. It follows the scroll itself (a scroll-driven animation on the body, `animation-timeline`, that moves the
+  mask's two stops through two registered lengths), so it needs no script and no scrollbar: it is the cue where a phone
+  hides its scrollbar.
+- **A small chevron under the body** in the quiet words' colour (`--text-dim`, 10 px, no pill, nothing to press) says
+  there is more below until the last row is in, then fades in the last 24 px of the scroll. It stands over the body's
+  last 20 px, where the fade has taken the rows under it to a fifth, and above Details' one button where Details has
+  one.
+- **Where a platform draws a scrollbar (a desk's), it is a thin hairline** (`scrollbar-width: thin`, `--hair-strong` on
+  nothing), not a grey bar on the ink. The headless captures draw none, so it is not in the frames.
+- **The garage's strip and card** take the same fade at their own depths (12 and 22 px: the strip is one row of tiles
+  tall on a short frame). Held upright the strip keeps its sideways fade.
+- **Where a browser cannot follow a scroll** (before Chrome 115, Safari 26, Firefox 159) the static fade stands as it
+  was. Every browser CrazyGames' players use in 2026 can.
+
+What the page computed (`cue` jobs; "left" is how far there is still to scroll, fade the top and foot, chevron its
+opacity):
+
+| Sheet | 800x450 | The phone | 844x390 (insets) | 740x360 |
+| --- | --- | --- | --- | --- |
+| Settings | 53 px to scroll: at the top foot 48 and chevron 1; at the end foot 0, chevron 0 | nothing to scroll: no fade, no chevron | 134 px: as 800 | 143 px: as 800 |
+| Progress | 392 px: top 0 and foot 48, chevron 1; half way 20 and 48; at the end 20 and 0, chevron 0 | 62 px: as 800 | 455 px: as 800 | 518 px: as 800 |
+| The medal wall | 244 px: as Progress | nothing to scroll | 323 px: as Progress | 334 px: as Progress |
+| The Daily room | 178 px: as Progress | nothing to scroll | 364 px: as Progress | 294 px: as Progress |
+| The Almanac (it opens on the next reward) | 20 and 48, chevron 1, until the end | the same | the same | the same |
+| The title's chips | (two rows) | (two rows of four) | 207 px; opens at its end on the pick: start 20, end 0 | 269 px; opens on the pick: 20 and 47 |
+
+Seen: settings, Progress and the medal wall at 800x450 and on the phone, at each of the three places, and the same
+sheets at 844x390 and 740x360; Details at 844x390 and 740x360 (the chevron over its last row, above Run Again).
+The chevron sat beside settings' half-faded "Low" in the first look and read as a select's arrow; it was moved down
+into the fade's last 20 px, where it stands under the words. On the medal wall it stands at the end of the last faded
+row's line ("0 of 10 stars"), under the fade. Where the quality pills fall exactly at the fold (settings over the pause
+card at 740x360) it still stands between the faded "Low" and "Medium"; they are at a fifth there, but it is the one
+place the chevron could still be read as a select's arrow.
+
+Still short for the cue: only Chrome has drawn it (headless, at DPR 1 and 2). Safari 26's and Firefox's scroll
+timelines were not seen, and neither was a desk's real scrollbar (the captures draw none).
+
+## 16. The web-design-guidelines check, second pass
+
+Run again against the guidelines (`command.md`, fetched fresh) over this pass's hunks in `screens.css`, `kit9.css`,
+`garage.css`, `story.css`, `style.css` and `hint.css`:
+- Passing: the chips' row is a real scroll container (`overscroll-behavior-x: contain`, its scrollbar hidden as the
+  phone's upright row has it) with a keyboard, pad and wheel way to every chip, not a swipe alone; touch targets 44 px
+  (the doors) and 56 px (the chips); the cue changes no focus, hides nothing from a reader and takes no press
+  (`pointer-events: none`); the scrollbar is themed, not hidden; no `transition: all`; every bound on a moved surface
+  (the moment, the toast) is in the safe-area gutters.
+- Noted, not changed: the fade's two stops are custom properties driven by the scroll, where the guidelines ask to
+  animate only transform and opacity. It is tied to the scroll, not to time, and changes only in the first 24 px and the
+  last 48 px of a scroll (the chevron is opacity alone); a mask is the only way to fade the rows themselves.
+- Noted, not changed: on a short frame the garage card shows the piece's action before its lines (`order`), so the
+  card's visual order differs from its reading order for those two parts; focus order is the same (the lines take no
+  focus).
+
+## 17. The last captures, on the merged tree (round-10 with smooth2 merged in)
+
+The main session's restart at about 07:50 stopped this lane's captures half way, so everything was shot again after
+round-10 was merged in (240ca81), into `shots/r10/sizes/final2/` (`after2/` holds the same captures from before the
+merge and is superseded): every size's mid-50 screens; the first ride and its results at 1080x607, 1920x1080,
+1280x720, 821x462 and 844x390; mid-5 at 1080x607, 1280x720, 844x390 and 740x360; the ad's notices at 1080x607,
+1920x1080, 1280x720, 844x390, 740x360 and 800x450 with insets; the cue at 800x450, the phone, 844x390 and 740x360; the
+sideways title fresh, at mid-5, at mid-50 and with the Daily picked (the fixture's week has no Choose for the Cup or a
+Trial). The sideways mid-50 and mid-5 screens were shot once more after the garage's last fix (section 14).
+
+| Size | Screens | With a fault | Backspace closed | Controls under 44 px (touch) | Type under 12 px | Console |
+| --- | --- | --- | --- | --- | --- | --- |
+| 907x510 (keys) | 26 | none | 14 of 14 | (a mouse: its 36 px pills, by design) | none | clean |
+| 821x462 (keys) | 36 | none | 14 of 14 | (a mouse) | none | clean |
+| 800x450 (touch, bare and with an iPhone's insets) | 55 | none | 28 of 28 | 0 of 333 | none | clean |
+| 1080x607 (touch) | 61 | none | 24 of 24 | 0 of 419 | none | clean |
+| 1920x1080 (keys) | 40 | none | 15 of 15 | (a mouse) | none | clean |
+| 1280x720 (keys) | 62 | none | 25 of 25 | (a mouse) | none | clean |
+| The phone (touch) | 26 | none | 14 of 14 | 0 of 165 | none | clean |
+| 844x390 (touch, an iPhone's insets) | 65 | 2: the answered offer's card, section 19 | 25 of 25 | 0 of 370 | none | clean |
+| 740x360 (touch) | 33 | none | 14 of 14 | 0 of 197 | none | clean |
+
+Seen: the title, the results, Details, the garage, settings, the medal wall, Progress and the notices at every size;
+every screen at 844x390 and 740x360; the first rides' frames at 1080x607, 1920x1080, 821x462 and 844x390. At 1080x607,
+1920x1080 and 1280x720 the garage's card keeps its first-pass order (its action after its lines): the 520 px rule does
+not reach them, and there everything stands in sight. The first ride at 844x390 carries the iPhone's insets of the jobs
+before it (Chrome keeps its override on the page), as the before's did.
+
+## 18. Lines that do not fit, or barely, second pass (for deck2)
+
+- **The results' fact on a phone held sideways with an iPhone's insets** has 313 px for the whole moment at 844x390,
+  so "Suki Ember beaten. 11 of 12 down." takes three lines beside "1st of 9" and splits "11 / of 12" (seen). With the
+  non-breaking space section 8 asks for it would be "Suki Ember / beaten. / 11 of 12 down.". The word under the rule
+  takes two ("FIRST DOWN THE MOUNTAIN / 0:10.1"). At 800x450 with the same insets (not a device's size: an iPhone on
+  its side is 430 px tall or less) the moment has 290 px and the fact five short lines ("Suki / Ember / beaten. / 11 of
+  / 12 down."), clear of the card where before the time ran under it. A shorter fact, or the rival's face left off on a
+  frame that narrow, would give it two lines; that is a rule of what the screen shows, so it is left to deck2 and the
+  main lane.
+- **The sideways title's doors** keep one row by their words: about 100 px to spare at 844x390 and 45 at 740x360.
+- **The garage's six shelves in one row** at 740x360 have little room past "Sounds" (the row scrolls before it cuts a
+  word); a seventh shelf or a longer word would scroll it.
+- **The pause card's Settings, Photo and Home** share one row at 740x360 with little to spare; a longer word moves Home
+  to a row of its own again, under the card's fold there.
+
+## 19. What the main lane must decide, second pass
+
+1. **The answered offer at 844x390:** with the garage joining the foot after "Gifts Doubled" or "No Ad Ready", the card's
+   first line goes off the top of a sideways phone ("From the Almanac", the audit's only fault there). DECISIONS 423's
+   change in results.ts (the garage waits) keeps the foot at four, as the results it follows, which fit; worth one look
+   at 844x390 once it lands.
+2. **ART.md 10's text** gains section 20's lines: the sideways title, the scroll cue and its chevron (a new mark in the
+   system, drawn in CSS, nothing to press), and the garage card's action before its lines on a short frame.
+3. **Older browsers** (Safari before 26, so iPhones that stayed on iOS 18) keep the static fade and open the chips' row
+   at its first chip, so a pick past the fifth is out of sight until the row is swiped. Nothing in CSS does better there
+   without a script; a line in title.ts (`scrollIntoView` on the pick, once, when the title opens) would.
+
+## 20. Text for ART.md 10, second pass (beside section 12's)
+
+- **A phone held sideways (430 px tall or less).** The title keeps its one column on the logo's side, the logo whole;
+  the eight chips are one row that scrolls, each as wide as its name, and opens on the pick where the browser can. The
+  pause card's three buttons share one row; the garage's six shelves are one row in a wider sheet, and on any short
+  frame (520 px or less) the piece's one action stands under its name, before its lines.
+- **The scroll cue.** A sheet's body fades only at an edge with more past it (48 px at the foot, 20 under the head) and
+  shows a small chevron in the quiet words' colour while there is more below; nothing that does not scroll fades. A
+  desk's scrollbar is a thin hairline.
+- **The results' moment and its toasts** never run past where the column and Details begin, whatever a frame's side
+  insets.
+
+## 21. Every hunk, second pass (against f137d1d, this lane's first-pass tip; line numbers are its)
+
+- `src/ui/screens.css`: after 1003, the sideways block (430 px tall or less: the column 60vw, the chips one scrolling row
+  that snaps and opens on the pick, their sizes, Ride 50 px, the doors 44 px, two gaps) and, under `@supports`, the
+  row's fade.
+- `src/ui/kit9.css`: 284, the sheet body's thin scrollbar; after 284, the cue (two registered lengths, three keyframes,
+  and under `@supports` the sheet's timeline scope, the body's scroll timeline, its mask and animation, the order of
+  what stands under the body, the chevron); after 629, the sideways pause card (its width, its head's padding, its
+  body's gap and foot, Resume 50 px).
+- `src/ui/garage.css`: in the 520 px block (562), the card's action before its lines; after 577, the sideways block (the
+  sheet `min(440px, 56vw)`, the shelves one row, their padding, the head, the wallet's row, the shelves' margin, the
+  strip 4.4em and the card's top padding) and, under `@supports`, the card's and the strip's fades (the card's 10 px on
+  a sideways phone).
+- `src/ui/story.css`: before 387, the moment's bound in landscape.
+- `src/ui/style.css`: 2408, the results toast's bound (the same).
+- `src/ui/hint.css`: 7 to 9, the stale paragraph out.
+- Scripts and configs (this lane's): `r10-sizes.js` (the `cue` part, `picks`), `r10-sizes.sh` (two forms),
+  `r10-sizes-table.mjs` (the two forms), `.playwright/land-844-headless.config.json`, `land-740-headless.config.json`.

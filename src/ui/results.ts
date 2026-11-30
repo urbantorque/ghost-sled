@@ -26,29 +26,9 @@ import './story.css';
 // keeping the run (Watch Your Run, Save Clip, Challenge a Friend). A tap or any key lands the story; Escape,
 // Backspace, the pad's B and its own Back close Details and give focus back to Details.
 
-/**
- * The results' sound timeline (ms after they open), which the app's cues are scheduled on (audio/cues.ts
- * resultsCues). Round 9's story plays only the place's stamp from it (PLACE_MS, as the place's word lands at 260 ms);
- * the bar's ticks, the page's stamp, the card's mallet and the missions' chimes and coins follow the story's beats
- * (onResultsBeat, onMissionStamp, onRewardLanded). The other steps are kept for a reduced-motion card, which plays its
- * one chime and one coin from them.
- */
-export const RESULTS_TIMING = {
-  COUNT_MS: 650,
-  PLACE_MS: 300,
-  NEW_BEST_MS: 560,
-  BEAT_MS: 860,
-  BEAT_STEP: 110,
-  DONE_MS: 1050,
-  DONE_STEP: 140,
-  FLY_MS: 1470,
-  FLY_STEP: 140,
-  FLY_DUR: 680,
-  SUB_MS: 440,
-  UNLOCK_MS: 480,
-  METER_MS: 760,
-  METER_DUR: 620,
-} as const;
+/** The results' sound timeline (ms after they open). (Round 10, the load2 lane: in timing.ts, so the game's cues read it
+ *  without this screen in the first script.) */
+export { RESULTS_TIMING } from './timing';
 
 /** A finished mission's coin follows its chime by this much, and each next one this much later. */
 const COIN_LEAD_MS = 300;
@@ -235,8 +215,10 @@ export class Results {
         paid: () => this.pay(m),
         photo: this.hd.onPhoto ? () => this.hd.onPhoto?.() : undefined,
         sendBack: m.canChallenge && m.sendItBack === true ? () => this.hd.onChallenge() : undefined,
-        // (Round 10: the garage from the second run, until an offer of gifts stands where it would.)
-        garage: m.runs !== undefined && !(m.canDouble && !m.doubled) ? () => this.hooks.openGarage() : undefined,
+        // (Round 10: the garage from the second run, until an offer of gifts stands where it would. Once one has stood on
+        // these results, its answer keeps the slot and the garage waits for the next results: the foot keeps its four
+        // buttons and the card does not jump, DECISIONS 423.)
+        garage: m.runs !== undefined && !(m.canDouble && !m.doubled) && !this.pressed.has('double') ? () => this.hooks.openGarage() : undefined,
       },
       offers,
     );

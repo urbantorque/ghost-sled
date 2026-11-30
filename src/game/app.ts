@@ -26,9 +26,9 @@ import { allFrames, putFrame } from './framestore';
 import { type RunCard, download, encodeThumb, photoOf, pngOf, thumbOf } from './photoshoot';
 import { UI } from '../ui/ui';
 import { reduced } from '../ui/motion';
-import { REVEAL_TIMING } from '../ui/reveal';
-import { RESULTS_TIMING } from '../ui/results';
-import { forgetSeatedPortraits, prewarmSledPortraits, setSledPortraits } from '../ui/menus';
+// (Round 10, the load2 lane: the reveal's and the results' timelines without their screens, a chunk of their own.)
+import { RESULTS_TIMING, REVEAL_TIMING } from '../ui/timing';
+import { forgetSeatedPortraits, prewarmSledPortraits, setSledPortraits } from '../ui/portraits';
 import type { AlmanacModel, GarageShelf, GhostKind, HintKind, HudModel, MountainCard, PaintCard, ResultsModel, ResultsSpine, TitleIntro, TitleSpine, LanternTownView, SettingsModel, TitleModel, TitleTrial, TitleTwelve, TwelveRung } from '../ui/contract';
 import { CRASH_PACK_MAX_MS, CRASH_PACK_NEAR_M, CRASH_RESULTS_MS, CRASH_RESULTS_REDUCED_MS, FINISH_RESULTS_MS, FINISH_SKIP_MS, IDLE_FEEL } from './beats';
 import { type OldLink, linkLine, linkMountain, readChallengeLink, targetZ } from './challenge';
@@ -530,6 +530,9 @@ export class App {
     // moment, later.ts: what a Ride needs, then the sound engine (so a tap only resumes it), the other mountains' records.)
     later(() => this.loadDirector());
     later(() => this.loadRunWorlds());
+    // (Round 10, the load2 lane: the sheets, then the run's UI and the results, ui.ts loadMenus and loadRun.)
+    later(() => this.ui.loadMenus());
+    later(() => this.ui.loadRun());
     later(() => this.audio.prepare());
     for (const id of POOL_IDS) later(() => loadPool(id));
     later(() => this.loadPhoto());
@@ -827,6 +830,7 @@ export class App {
     this.input.onPadMenu((p) => (this.ads.busy ? true : this.ui.padMenu(p)));
     this.input.onMode((m) => this.ui.inputModeChanged(m));
     this.input.onPress((source, code) => {
+      this.askRide();
       this.audio.unlock();
       if (this.ads.busy) return;
       if (this.ui.modal && this.phase !== 'results') return;
@@ -839,6 +843,7 @@ export class App {
       else if (this.phase === 'results' && performance.now() - this.crashTime > 700) this.runAgain();
     });
     window.addEventListener('keydown', (e) => {
+      this.askRide();
       this.audio.unlock();
       if (e.code === 'KeyP' && (this.phase === 'run' || this.paused)) this.setPaused(!this.paused);
       // Riding home: Backspace, P (or Escape) goes straight back to the card. (Round 10: Backspace too, so nothing
@@ -849,7 +854,16 @@ export class App {
         else if (this.phase === 'results') this.runAgain();
       }
     });
-    window.addEventListener('pointerdown', () => this.audio.unlock(), { capture: true });
+    // (Round 10, the load2 lane: a press on the title asks for what a Ride waits for before the sound's first unlock,
+    // which opens the audio device in the same gesture, so the fetches run while it opens: askRide.)
+    window.addEventListener(
+      'pointerdown',
+      () => {
+        this.askRide();
+        this.audio.unlock();
+      },
+      { capture: true },
+    );
     document.addEventListener('visibilitychange', () => {
       const hidden = document.hidden;
       this.audio.setMuted('hidden', hidden);
@@ -1718,16 +1732,28 @@ export class App {
 
   // ------------------------------------------------------------------ runs
 
+  /** Round 10 (the load2 lane): a press or a key on the title asks at once for what a Ride waits for (the mountain's
+   *  records, the director, the run's worlds, the run's UI and the sheets), which the idle queue asks for anyway, so a
+   *  Ride in the first moment finds them on their way. Costs nothing once they are in. */
+  private askRide(): void {
+    if (this.phase !== 'title' || (this.dir && this.runWorlds && this.ui.runReady && poolReady(this.mountain.id))) return;
+    void loadPool(this.mountain.id);
+    void this.loadDirector();
+    void this.loadRunWorlds();
+    void this.ui.loadRun();
+  }
+
   private ride(): void {
     if (this.phase !== 'title' || this.rivalsComing()) return;
     // (Round 10, the load lane: a Ride before its mountain's records or the director have come waits a moment for them,
     // then rides. A Long Night or a Trial may ride another mountain, so it waits for every pool. The title asks for all
     // of it as it settles, so this is a wait of a moment at most, and only for a click in the first second or two.)
     const need = this.night || this.trialPick ? POOL_IDS : [this.mountain.id];
-    if (need.some((id) => !poolReady(id)) || !this.dir || !this.runWorlds) {
+    // (Round 10, the load2 lane: and for the run's UI and the sheets, ui.ts loadRun.)
+    if (need.some((id) => !poolReady(id)) || !this.dir || !this.runWorlds || !this.ui.runReady) {
       this.audio.unlock();
       const m = this.mountain;
-      void Promise.all([...need.map(loadPool), this.loadDirector(), this.loadRunWorlds()]).then((ok) => ok.every(Boolean) && this.mountain === m && this.ride());
+      void Promise.all([...need.map(loadPool), this.loadDirector(), this.loadRunWorlds(), this.ui.loadRun()]).then((ok) => ok.every(Boolean) && this.mountain === m && this.ride());
       return;
     }
     // (Round 10, the smooth lane: Ride waits for a compile behind the veil, world.warm, so the run's first frames never
