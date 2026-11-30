@@ -29,17 +29,17 @@ for (const d of dirs) {
     }
   }
 }
-console.log('| scenario | window | tier | frames | fps | p95 | over 33 | over 50 | over 100 | longest | its cause | GPU p50 / p95 | machine CPU |');
-console.log('|---|---|---|---|---|---|---|---|---|---|---|---|---|');
+console.log('| scenario | window | tier | frames | fps | p95 | over 33 | over 50 | over 100 | longest | its cause | GPU p50 / p95 | machine CPU | first run frame |');
+console.log('|---|---|---|---|---|---|---|---|---|---|---|---|---|---|');
 const lost = new Map();
 for (const r of all) {
-  for (const [w, s] of Object.entries(r.sums || {})) {
-    const inW = r.rows.filter((x) => x.win === w);
+  for (const [w, s] of Object.entries(r.clean || r.sums || {})) {
+    const inW = r.rows.filter((x) => x.win === w && !String(x.cause).startsWith("the probe"));
     const worst = inW.sort((a, b) => b.dt - a.dt)[0];
-    console.log(`| ${r.file.replace('.json', '')} | ${w} | ${r.meta.tier}${r.meta.dpr !== 1 ? ' @' + r.meta.dpr : ''} | ${s.frames} | ${s.fps} | ${s.p95} | ${s.over33} | ${s.over50} | ${s.over100} | ${s.max} | ${worst ? worst.cause : ''} | ${s.gpu50} / ${s.gpu95} | ${loadOf(r.clock)} |`);
+    console.log(`| ${r.file.replace('.json', '')} | ${w} | ${r.meta.tier}${r.meta.dpr !== 1 ? ' @' + r.meta.dpr : ''} | ${s.frames} | ${s.fps} | ${s.p95} | ${s.over33} | ${s.over50} | ${s.over100} | ${s.max} | ${worst ? worst.cause : ''} | ${s.gpu50} / ${s.gpu95} | ${loadOf(r.clock)} | ${r.firstRun ?? ''} |`);
   }
   for (const x of r.rows) {
-    if (!x.win) continue;
+    if (!x.win || x.cause === "the probe's put (ground built at once)") continue;
     const k = x.cause;
     const e = lost.get(k) || { ms: 0, n: 0, where: new Map() };
     e.ms += Math.max(0, x.dt - 16.7);

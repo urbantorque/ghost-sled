@@ -265,3 +265,37 @@ skipped, with each pass's Long Animation Frames over 50 ms summed a second (wall
   This lane's digest reports both for every long frame (`busy / thread`), and section 6b runs Low at 6x traced.
 - **For the bar** (P4): judge Low at 6x on the frame callback's thread time and the frames together, and run each
   mountain twice interleaved in the quiet sitting, taking the better pass only if its thread time matches the other's.
+
+### 1c. The modes, desk, the picked tier (Medium), `shots/r11/perf0/m1/` (light traces on)
+
+A mid-50 save (mid-100 for the Trial). The Daily, the Cup and the Trial picked on the title by `selectMountain` once
+their rivals were in; the Long Night by `newNight` with `&debug&night&legs=3` (leg 1 ridden 30 s, carried to its line,
+the beat, leg 2 ridden 30 s); The Twelve's duel is the save's next (Suki on Ember); the final is all twelve on
+Lanternfall; Pinecrest's first legend and Frostfang's avalanche ridden from 150 m before they start. The machine at
+60 to 71% CPU (the Daily, the first, beside a second lane's browser: section 0).
+
+| scenario | window | fps | p95 | over 33 / 50 / 100 | longest (cause) | GPU ms p50 / p95 | the run's first frame |
+|---|---|---|---|---|---|---|---|
+| the Daily (Ember's seed) | run, 60 s | 57.3 | 17.1 | 36 / 7 / 4 | 433 (main thread idle; a second browser) | 12.9 / 16.4 | 117 |
+| the Cup (its week's Comet Night and ghost train) | run, 40 s | 59.8 | 16.8 | 1 / 1 / 0 | 100 | 15.3 / 17.6 | 200 |
+| the weekly Trial (Pinecrest, Powder) | run, 40 s | 59.9 | 16.8 | 0 / 0 / 0 | 33 | 15.4 / 17.7 | 200 |
+| the Long Night, leg 1 (Frostfang) | 30 s | 58.6 | 16.8 | 3 / 0 / 0 | 34 | 15.7 / 18.4 | 250 |
+| the Long Night, the beat and the carry | 9 s | 58.0 | 16.8 | 2 / 1 / 1 | 167 (leg 2's first frame: a 100 ms timer and an 81 ms frame) | 15.8 / 18.2 | |
+| the Long Night, leg 2 | 30 s | 59.6 | 16.8 | 1 / 1 / 0 | 50 (waiting for a core) | 15.0 / 17.9 | |
+| The Twelve, a duel (Suki, Ember) | run, 40 s | 60.0 | 16.8 | 0 / 0 / 0 | 33 | 14.6 / 17.0 | 133 |
+| The Twelve, the final (twelve ghosts, Lanternfall) | run, 40 s | 60.0 | 16.8 | 0 / 0 / 0 | 33 | 15.2 / 17.5 | 150 |
+| Pinecrest's first legend | legend | 56.2 | 33.3 | 1 / 0 / 0 | 50 | **17.0 / 19.4** | 133 |
+| the avalanche (Frostfang) | event, 40 s | 57.2 | 16.9 | 9 / 1 / 0 | 50 | 16.3 / **20.1** | 233 |
+| a blizzard (Pinecrest) | run, 35 s | 59.9 | 16.8 | 1 / 1 / 0 | 50 | 14.1 / 17.1 | 233 |
+| Ember mirrored | run, 35 s | 59.8 | 16.8 | 1 / 1 / 0 | 100 | 14.4 / 16.5 | 133 |
+
+- **Once a mode's run is going it holds 60 on Medium** with at most one frame over 50 ms in 30 to 40 s, and none over
+  100 that was the game's (the Daily's four were beside another lane's browser).
+- **Every mode's run starts with one frame of 117 to 250 ms**, the run's first frame (section 4), and a Long Night
+  pays it again at each leg (167 ms for leg 2: the beat's timer and the new leg's first frame).
+- **The heaviest moments on the GPU at Medium**: Pinecrest's first legend (17.0 ms median), the avalanche (20.1 at the
+  95th percentile: its rear-view mirror draws the scene a second time), Glass Ice (16.9) and the Old Run's start
+  (19 to 21). With Medium's median at 15 to 17 ms elsewhere, these are the places that judder first when the GPU is
+  slowed (section 3).
+- **The Daily's Ride waits for its rivals** (`rivalsComing`): on this loaded machine 56 s for the Daily's pool
+  (section 3a). A player who picks the Daily in the first seconds of a session presses Ride and waits.

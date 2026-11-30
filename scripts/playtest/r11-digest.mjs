@@ -128,6 +128,22 @@ const inWin = (i) => {
   return null;
 };
 const rows = [];
+// (The probe's own puts: a sled moved forward more than 60 m in a frame (a set piece's lead-in, the carry to the line)
+// builds the ground there at once. Those frames and the 1.5 s after are the probe's, not the game's: named apart, and
+// left out of each window's figures in `clean`.)
+const tele = new Set();
+for (let i = 1; i < (L.z || []).length; i++) if (L.z[i] - L.z[i - 1] > 60 && L.z[i - 1] >= 0) for (let k = i; k < i + 90; k++) tele.add(k);
+const clean = {};
+for (const [k, [a, b]] of Object.entries(R.windows || {})) {
+  const d = [];
+  const g = [];
+  for (let i = a; i < b; i++) if (!tele.has(i)) { d.push(L.dts[i]); if (L.gpu && L.gpu[i] >= 0) g.push(L.gpu[i]); }
+  const sd = [...d].sort((x, y) => x - y);
+  const sg = [...g].sort((x, y) => x - y);
+  const q = (arr, p) => (arr.length ? arr[Math.min(arr.length - 1, Math.floor(p * arr.length))] : null);
+  const tot = d.reduce((x, y) => x + y, 0);
+  clean[k] = { frames: d.length, secs: +(tot / 1000).toFixed(1), fps: tot ? +((d.length * 1000) / tot).toFixed(1) : null, p50: q(sd, 0.5), p95: q(sd, 0.95), max: sd[sd.length - 1] ?? null, over21: d.filter((x) => x > 21).length, over33: d.filter((x) => x > 33.4).length, over50: d.filter((x) => x > 50).length, over100: d.filter((x) => x > 100).length, gpu50: q(sg, 0.5), gpu95: q(sg, 0.95), teleFrames: b - a - d.length };
+}
 for (const f of L.long) {
   if (f.dt <= OVER) continue;
   const r = { ...f, win: inWin(f.i), gpu: L.gpu ? L.gpu[f.i] : null, gpuPrev: L.gpu ? L.gpu[f.i - 1] : null, cpuCb: L.cpu ? L.cpu[f.i] : null };
@@ -197,7 +213,7 @@ for (const f of L.long) {
   const gpuLong = Math.max(r.gpu ?? 0, r.gpuPrev ?? 0);
   parts[gpuLong > Math.max(16.7, 0.5 * f.dt) ? 'the GPU' : 'main thread idle (GPU process, compositor or the machine)'] = r.idle ?? (r.cpuCb != null ? Math.max(0, f.dt - r.cpuCb) : 0);
   const ranked = Object.entries(parts).sort((x, y) => y[1] - x[1]);
-  r.cause = ranked[0][0];
+  r.cause = tele.has(f.i) ? "the probe's put (ground built at once)" : ranked[0][0];
   r.parts = ranked.filter(([, v]) => v >= 3).map(([k, v]) => `${k} ${Math.round(v)}`).join(', ');
   rows.push(r);
 }
@@ -241,5 +257,5 @@ if (T && opt.secs) {
 }
 const text = out.join('\n');
 if (opt.md) writeFileSync(opt.md, text);
-if (opt.json) console.log(JSON.stringify({ file: basename(file), clock: R.marks.clock, meta: R.meta, sums: R.sums, rows: rows.map((r) => ({ i: r.i, dt: r.dt, win: r.win, ph: r.ph, z: r.z, cause: r.cause, parts: r.parts, gpu: r.gpu, loaf: r.loaf, top: r.top })) }));
+if (opt.json) console.log(JSON.stringify({ file: basename(file), clock: R.marks.clock, meta: R.meta, sums: R.sums, clean, firstRun: (() => { const k = (L.ph || []).indexOf(1); return k < 0 ? null : Math.max(...L.dts.slice(k, k + 4)); })(), rows: rows.map((r) => ({ i: r.i, dt: r.dt, win: r.win, ph: r.ph, z: r.z, cause: r.cause, parts: r.parts, gpu: r.gpu, loaf: r.loaf, top: r.top })) }));
 else console.log(text);

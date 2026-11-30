@@ -616,7 +616,7 @@ async (page) => {
       // before z0, then ridden to z1 or for `seconds`.)
       await sleep(3000);
       const span = await p.evaluate((code) => { const g = window.__gs; try { return new Function('g', 'return (' + code + ')')(g); } catch (e) { return String(e); } }, c.at);
-      marks.at = span;
+      marks.span = span;
       if (Array.isArray(span)) {
         await putAt(span[0], 150);
         const a = await mark('at');
