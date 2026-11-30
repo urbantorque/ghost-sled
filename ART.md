@@ -492,18 +492,39 @@ its colours.
   in copy, and no emoji.
 - Each mood brings its own UI accent (see section 7) for its name and the reveal's key number. In
   night moods the pills get a moon-blue hairline so they hold their edges against the sky.
-- The HUD's type grows with the screen height on desktop, the place numeral sits in the score's
-  size class, and nothing in the HUD is under 11 px on a phone. A race gap is always a number and a
-  word ("6 m ahead", "6 m behind"); a place change is an arrow and a count.
+- **The HUD is four things, place and time first (round 10).** Top left the place as the lead figure, its numeral the
+  biggest type on the HUD (2.9 of the HUD's unit), its suffix half that and "of 6" a step quieter, gold-white in first;
+  the time under it (1.55 units, italic 900, tabular). Top right the lantern (from run 2, the moment it is first lit;
+  "Lantern" stays under its cells, and once the boost is taught the key cap beside it says the act in the player's own
+  layout, "E Boost"; on touch a round button over the right thumb with its word under it) and pause (a pill with its
+  key). The HUD's unit grows with the screen's height in landscape (14 px at 450 and 510 tall, 16.5 at 720, 21 at
+  1080) and is 14 px on a phone held upright; nothing in the HUD is under 12 px at DPR 1, and every control is 44 px or
+  more.
+- **Everything else comes when it matters and goes.** The score under the time for 2 s after a combo pays into it; the
+  line to the finish, an ink chip with the flag, in the last 300 m; the race pill at top centre while a rider is within
+  10 m, a race to a line of light is on, or in the last 300 m, and 2 s after (its gap a number and a word, "6 m ahead",
+  "6 m behind you"); the combo once it is worth keeping (3 moves or 1,500 at stake: "×3 3,291 points" over its clock,
+  "Don't fall" in amber while a big one's clock runs out). A place change is an arrow and a count beside the place.
 - Sparks are soft round motes that stay low over the snow, never four-point stars in open air.
 - The sky's centre stays clear: the avalanche mirror and its meter hang top-right under the gifts in
   landscape (beside the gifts on a phone held upright, the meter in the race row), the top-centre
   stack is short, and while the rider is airborne with nothing new the callout and stake fade to 30%.
-- One banner at a time. A perfect landing's stamp heads its beat; a pass, a duel result or a
-  mission waits under it and plays after, and minor words go to the callout line under the combo.
-  A duel's result owns the rival pill for 1.5 s.
-- A bank's chip slams and its figure rolls up, longer for a bigger tier (350, 600 or 900 ms), and a
-  lost combo of 300 or more cracks and falls.
+- **One callout line** under the pill or the combo, four words or fewer, one size and one style (italic 900 with the
+  ink halo; a minor line a step quieter; a loss on an ink pill), gone within 2 s: a pass ("You passed Old Wren"), a
+  landing ("Good landing" on runs 1 and 2, "Perfect landing" from run 3), a trick, a combo paid ("Combo +4,296", its
+  figure rolling up to what the multiplier made of it) or lost, a fall ("Wipeout", then "2 falls left"). While the combo
+  shows, a trick's points go into its figure. Nothing crosses the middle of the screen.
+- **One card at a time** in the slot at top centre, docked over the race pill (which waits under it). One shape (ink at
+  86%, the 18 px radius, the inner hairline), three sizes and a danger: small for a stage, a race starting or a notice;
+  middle, with its glyph on a marigold disc, for a thing met for the first time; large for a set piece, which settles
+  into its chip, a step smaller, while its piece runs (won: rimmed in marigold; lost: said plainly); a danger solid ink
+  with the full off-white edge and its glyph bare. In from the top edge, 10 px and from nothing, over --dur-enter (a
+  danger --dur-tap), out the way it came. The order: a danger, a set piece (an event's finale, a legend, the finish), a
+  race starting, a first time, a stage or notice; a higher one takes the slot and the lower waits; a race, stage or
+  notice waiting 3 s is dropped. Missions, rewards and unlocks never show in a run: the results say them.
+- **The view ahead stays open.** The chase lens holds its distance and height through a carve and a wall ride; a
+  garage trail keeps under the rider's shoulder line (ribbons stop at the hat), and the flow's flame no higher than a
+  hand over the scarf's knot.
 
 Round 7:
 
@@ -568,6 +589,29 @@ Round 7:
   results, the garage, the Garage door, Details). The curly apostrophe is drawn from a face that keeps it a comma at 800
   and 900 (an installed Arial, by `local()` and a `unicode-range`; Windows' system font draws it there as a wedge that
   reads as an acute accent), never a straight quote.
+- **Every screen at CrazyGames' sizes (round 10).** Nothing is under 12 px at DPR 1, anywhere (the smallest size class,
+  a tag or a keycap, is 12 px at least). Under a finger every control is 44 px tall at least; a mouse keeps the 36 px
+  pills. A frame's edges are the safe-area insets plus the gutter (12 to 28 px), so an iPhone's notch and home bar stay
+  clear.
+- **The title on a short frame** (480 px tall or less, as CrazyGames' 800x450): the logo and the chips' skies a step
+  smaller, so the chips stand under the logo, never over it; under 900 px wide the four doors keep one row by their
+  words (the Garage door keeps its gifts' glyph). On a phone held upright narrower than 430 px the eight chips are four
+  equal to a row and the pick is its ring and its heavier name.
+- **A phone held sideways (430 px tall or less).** The title keeps its one column on the logo's side, the logo whole;
+  the eight chips are one row that scrolls, each as wide as its name, and opens on the pick. The pause card's three
+  buttons share one row; the garage's six shelves are one row in a wider sheet, and on any short frame (520 px or less)
+  the piece's one action stands under its name, before its lines.
+- **The garage's shelves** are one row of pills where it fits (1366 px wide and up, a phone held upright 390 px wide or
+  more) and two rows of three in a card where it does not, every shelf in sight.
+- **The results' buttons under the one button** are two equal columns, so their splits line up and an offer whose words
+  change keeps its box; an odd count gives the first the row, and the ad blocker's line has a row of its own. Once an
+  offer has stood on the results its answer keeps the slot, and the garage waits for the next results. A toast over the
+  results stands on the snow under the rider (held sideways) or under the place and the time (held upright), clear of
+  every word; the results' moment and its toasts never run past where the column and Details begin.
+- **The scroll cue.** A sheet's body fades only at an edge with more past it (48 px at the foot, 20 under the head) and
+  shows a small chevron in the quiet words' colour while there is more below; nothing that does not scroll fades. A
+  desk's scrollbar is a thin hairline.
+- **Photo mode** on a frame up to 1000 px wide gives the lens and the tilt a row of their own over the buttons.
 - **The garage is a place, not a sheet (round 9).** A sled-maker's workshop at dusk drawn by the game's own renderer:
   your rider on your sled on a stand, hats on wooden head blocks, a scarf rail, a door onto a snowy yard, the Lantern
   Row in the rafters. The UI is one kit9 sheet from the logo's side, as every room's (the left of a desk, the place keeping
@@ -597,8 +641,10 @@ Round 7:
 - **A mountain's mastery board** opens from the medal wall: every star's goal in its row (medals, sky gates, set pieces,
   home riders, a clean finish), held ones checked in marigold, and where its set opens in the garage.
 - **A mountain's sky is drawn with its ridges** (`art.ts`), the same on every surface that shows the mountain.
-- **A touch lesson sits beside the control it teaches,** never in the thumbs' band (the bottom 22% of a phone held
-  upright).
+- **A lesson stands at the foot of the screen (round 10),** one at a time, three words or fewer, its glyphs first, in
+  the player's own keys; on touch over its thumb's ring (upright, hanging from the edge with a line to it), never in the
+  thumbs' band (the bottom 22% of a phone held upright); a lesson done flashes its check. Run 1 teaches steer, crouch
+  and jump on the snow at the moment each is needed, each within 20 s; nothing blocks and nothing waits on reading.
 - **A mirror mountain is the picture turned over, never a second look.** The canvas is shown flipped; every word in
   the world is built in mirror writing to meet it (the boards' letters, the medallions' glyphs) and every label is laid
   out as the player sees the screen, so nothing reads backwards and nothing else changes. The title is never mirrored:
@@ -652,6 +698,42 @@ Round 7:
   The get-up pips are 9 px rings in the HUD's text colour, solid while held, ink inside the ring when spent.
 - **Pause and loading** are set like the wordmark: italic 900, the ghosts' mint under it, a runner drawn
   beneath (the loading screen's runner is its bar).
+- **The loading ends when Ride rides (round 10).** A first visit opens the title under its place's veil, in the place's
+  own air with its name and line; once the wait runs past the veil's own beat, the runner bar stands under the line and
+  fills with the world's compile, and the veil sweeps off the picture when Ride can ride. No title stands over a blank
+  scene. The thin bar at the screen's top edge is the accessible one, and steps back while the veil's shows. A switch
+  to a mountain not yet compiled shows the same bar.
+- **The ads (round 10).** One offer at a time, in the results' foot beside Photo, a secondary pill with the "Ad" tag in
+  the button's own words colour and the reward named ("Double Gifts"); its answer keeps the slot ("Gifts Doubled", "No
+  Ad Ready"). While an ad is asked for, the game takes no input, and after a beat one ink pill says "Loading the ad…"
+  over the scene. With an ad blocker on, one quiet line stands where the offer would have been. No ad, offer or notice
+  ever shows in a run, on a menu, settings or the garage.
+- **Words (round 10).** Every word a player reads lives in the copy deck (`src/ui/deck/`), one file a screen, under
+  ids; code asks for an id and fills its slots, and the closed data's names are shown only through it. The voice:
+  - **Plain words**, the ones a 12-year-old uses. "Pass 2 more ghosts to open Frostfang", never "The glass waits on
+    two more passes".
+  - **Short.** One idea a sentence, none over 14 words. A HUD line 4 words or fewer, a button 3 (a figure is a word:
+    "Buy: 600 gifts"), a sled part 5.
+  - **You, now.** The player is "you", in the present tense: "You beat Suki Ember".
+  - **A button starts with its verb** ("Run Again", "Ride This Sled", "Race"); a door may be its room's name.
+  - **Every figure keeps its word**, joined by a non-breaking space in the entry itself: "3 of 4 rings", "52 gifts",
+    "9th of 87", "800 m". No tier numerals, no bare "+1".
+  - **No term before its time.** The first ten runs name twelve things: ghosts, charm, perfect landing, lantern, boost,
+    medal, gifts, level, XP, missions, the Daily and The Twelve. Every later system waits until it is reached
+    (`game/reached.ts`) and is said once, in one line, on its door.
+  - **One name for one thing**, the same on every screen: level (never Rider Rank or page), boost the act and the
+    lantern the meter, perfect landing, a drift for a slide on ice, lights, rings, the album, stars, level rewards,
+    Town Lanterns, parts.
+  - **A line says what happened, and no more** ("You got past Mila", not "You beat Mila"); **a goal says what to do
+    first** ("Ride 0.4 s faster for gold in stage 1").
+  - **Say what it does, not what it is like.** "Spins 20% faster", never "burns with your scarf in the flow"; plain
+    words over a metaphor even when short ("a little", not "a whisker").
+  - **Instructions are sentences, not poems**, and one possessive at a time.
+  - **Plain punctuation:** no em dashes, no exclamation marks. Title Case is for a name, a heading or a button of four
+    words or fewer with no full stop; a sentence never is.
+  - **Names keep their capitals; common nouns do not:** The Twelve, Pinecrest, Suki Ember; level, gifts, lantern.
+  - **British spelling**, as the game has it. The page's own words (its title, description and boot screen) are deck
+    entries too, written into `index.html` by the build.
 
 ## 11. What makes a frame screenshot-worthy
 
