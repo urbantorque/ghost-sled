@@ -331,7 +331,6 @@ function placeUnderLantern(root: HTMLElement, r: DOMRect | null): void {
   }
   root.style.top = `${Math.round(r.bottom + 12)}px`;
   root.style.right = `${Math.max(8, Math.round(innerWidth - r.right))}px`;
-  root.style.setProperty('--caret-x', `${Math.round(Math.min(r.width, 120) / 2)}px`);
 }
 
 /** How far the entry animation still has a lesson below where it lands (px, from its computed transform). */

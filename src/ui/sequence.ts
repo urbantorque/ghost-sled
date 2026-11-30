@@ -447,6 +447,8 @@ export class Story {
       p.dataset.beat = '2';
       moEl.append(p);
     }
+    // (The moment is hidden from readers and read out whole: its points line too.)
+    const ptsSaid = pts ? sr(pts) : null;
     // What a reader hears for beat one: the same words, once. (Round 10: one full stop, where a fact ends in its own:
     // "11 of 12 down.." was read out.)
     const head = tr(mo.time ? 'results.sr.momentTime' : 'results.sr.moment', { figure: mo.of ? `${mo.figure} ${mo.of}` : mo.figure, word: mo.word, time: mo.time ?? '' });
@@ -543,7 +545,7 @@ export class Story {
     foot.dataset.beat = '5';
     if (showCard) col.append(got);
     col.append(go, foot);
-    this.el.append(moEl, said, col);
+    this.el.append(moEl, said, ...(ptsSaid ? [ptsSaid] : []), col);
   }
 
   get playing(): boolean {

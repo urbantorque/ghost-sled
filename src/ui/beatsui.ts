@@ -89,7 +89,11 @@ export class BeatRouter {
         case 'callout':
           // Round 11 (teach1): a ward's line never loses the slot (fx.ward); the save's first is its card, said once.
           if (b.source === 'ward') {
-            if (!this.notices.hasFirst('ward')) this.fx.ward(b.say.label);
+            if (!this.notices.hasFirst('ward')) {
+              this.fx.ward(b.say.label);
+              // (The callout layer is hidden from readers: the save is said politely, as a lead is.)
+              this.hud.say(b.say.label);
+            }
             break;
           }
           // A sketchy landing is a loss of the landing: a PERFECT LANDING stamp still up retires first.

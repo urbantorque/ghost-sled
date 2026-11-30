@@ -95,6 +95,8 @@ export const LANTERN_RUN = 2;
 export const FLOW_RUN = 11;
 /** Round 11: a cell that has just lit rings once; a ward cracks the cell it spent for this long (ms). */
 export const CRACK_MS = 1400;
+/** A move's mote at most this often (ms). */
+export const MOVE_GAP_MS = 160;
 
 /** Moods with a dark sky: navy pills there get a moon-blue hairline so their edges hold (style.css, ART.md 10). */
 const NIGHT = new Set<Mood>([Mood.Lantern, Mood.Comet, Mood.Haunted]);
@@ -276,6 +278,8 @@ export class Hud {
   private readonly comboLanFill: HTMLElement;
   private readonly comboLan: Flag;
   private comboCharge = -1;
+  /** When a move's mote was last sent. */
+  private moveAt = -1e9;
   private readonly race: HTMLElement;
   private readonly placeEl: HTMLElement;
   private readonly placeOn: Flag;
@@ -698,19 +702,23 @@ export class Hud {
    */
   gain(from: 'light' | 'move', amount: number): void {
     if (!this.lanOn.on || !this.layer.open || amount <= 0) return;
+    // (A move's share arrives a few times a second while drafting: a stream, never a flood.)
+    if (from === 'move' && performance.now() - this.moveAt < MOVE_GAP_MS) return;
+    this.moveAt = performance.now();
     const to = this.cellBox(Math.min(2, Math.floor(this.lanCharge / 100)));
     if (!to) return;
     const src = from === 'move' && this.comboOn.on && this.comboLan.on && this.comboAt ? this.comboAt : Number.isFinite(this.riderX) ? { x: this.riderX, y: this.riderY - 22 } : null;
     if (src) this.motes.fly(from, src.x, src.y, to.x, to.y);
   }
 
-  /** The centre of a cell (or of the combo's cell), as last read with the HUD's rects; read now if never read. */
+  /** The centre of a cell, as last read with the HUD's rects (measure, after the browser's own layout pass: a mote
+   *  never forces one), or null until it has been. */
   private cellBox(i: number): { x: number; y: number } | null {
-    if (!this.boxesRead) this.readBoxes();
-    return this.cellAt[i] ?? null;
+    const c = this.boxesRead ? this.cellAt[i] : undefined;
+    return c && Number.isFinite(c.x) ? c : null;
   }
 
-  /** Reads where the cells and the combo's cell stand (after layout: measure, or the first mote of a layout). */
+  /** Reads where the cells and the combo's cell stand (measure, after layout). */
   private readBoxes(): void {
     this.boxesRead = true;
     for (let i = 0; i < 3; i++) {
