@@ -5670,3 +5670,53 @@ targets. After that it runs straight through. From this round the log is written
         Gullhaven and Gablefall share with the base (none of their own since round 9), and the spray's cap at 144 Hz
         (a render fix, with eyes on a fast screen).
     - *The suite* is green on the merged tree with the fixes: 132 files, 2,347 tests.
+
+430. **M4's proof: the quiet sitting, the release and the round's report** (`notes/r10-report.md`; the sitting in
+    `shots/r10/main/sit/`, the release's checks in `shots/r10/main/final/`).
+    - *The sitting:* this laptop on mains, held awake, nothing else of ours running; `r10-smooth.sh` on release builds
+      of round 9 (`main`, 436ce7f) and round 10 (5ecfe2c) served by `vite preview`, a fresh browser per probe, each
+      part on one build and then the other; the load part twice each, Low three times (round 10, round 9, round 10).
+      Medians; the 2.5 MB, 0.25 s and 50 ms targets are 413's.
+      - *The first load:* the script before the title (the entry and its preloads) 2.49 MB against 3.52, met; all that
+        is fetched before the title appears, the ghost worker and the first mountain's pool and light included, 2.79 MB
+        against 3.76. The first frame 555 and 494 ms against 780 and 856 at 1x, 1.14 and 1.12 s against 1.66 and 2.18 at
+        4x. Ride in the page and clicked 1.34 and 1.10 s against 1.47 and 1.46 at 1x, 2.51 and 2.63 s against 3.24 and
+        4.39 at 4x: short of 2 s at 4x.
+      - *Three minutes from a first run:* the desk at its picked tier 1 frame over 100 ms (117 ms) against 5 (1,083 ms,
+        round 9's tier changing in the run twice), the phone config 0 against 5; forced High 1 (150) against 1 (867) and
+        1 over 50 ms against 9; the phone at Medium 0 against 2. On every tier the frame over 100 ms is the run's first
+        (100 to 167 ms, no compile in it), and Ultra and the phone's High add two or three of 100 to 133 ms in the first
+        1.3 s: "no frame over 100 ms" is short by that first frame.
+      - *A switch:* the longest title frame after the click 0.1 to 0.4 s against 13.6 to 20.5 s; frames over 100 ms once
+        the run starts 0 or 1 against 3 to 6 (round 9's Gablefall run froze 17.4 s); short by one first frame (133 ms) on
+        two of the four.
+      - *Low at 6x:* a 30 fps median and a 45 ms p95 on 5 of 8 and then 8 of 8 on round 10, 5 of 8 on round 9 between
+        them. By Low's own work (long animation frames in the run) round 10's second pass is 2.8 to 4.8 s a mountain
+        against round 9's 3.5 to 7.9; its first pass's first two (11.6 and 11.9 s) began with the CPU at 85% from outside
+        the probe. Met, by the frame and by the work.
+      - *60 fps:* Medium 59.5 to 60.0 on all eight; the phone config at its picked tier 60.0 on all eight (round 10
+        picks Medium at DPR 1.5; round 9 picks High at DPR 2, 53.0 to 58.6); Ultra 56.4 to 60.0, four of eight at 59 or
+        more. High on a first run ridden 2 s after the title 56.8 to 57.9 on seven and Gablefall 59.9, against round 9's
+        59.0 to 60.0 (its Pinecrest probe stalled 84 s and does not count).
+      - *Twenty runs:* the heap after GC 29.1 MB at run 1 and 38.7 at run 20, level from run 12 (milestone 0's base
+        29.2 to 38.6); the DOM, listeners and textures level, the geometries level within a mountain; run 20's frames as
+        run 1's.
+    - *The High gap, looked into and left open:* the slow frames are single missed vsyncs (33 ms) in the run's first 15
+      s with no script over 50 ms in them, the GPU the bound. Held 20 s on the title before Ride, Frostfang and Ember
+      read 58.3 to 58.9 against 55.7 to 56.9 after 2 s (two passes each), so something after the load costs them. The
+      idle queue (`later.ts`) was the suspect; held through the run, four interleaved pairs read 57.8 against 57.6, the
+      slow frames moving later in the run rather than going, so the hold was taken back. The resolution scaler steps to
+      0.85 about 4 s into every High run and takes the step back about 3 s later (426's rule); whether that, the driver
+      or the GPU's clocks make the gap is not known. On this laptop the game picks Medium, which holds 60. A later
+      round's, with a trace of the GPU.
+    - *The release:* `npm run release`'s three steps on round-10 (the tests on three workers, the lane rules): 132
+      files and 2,347 tests green; `dist/ghost-sled.zip` 90.11 MB, the whole build 94.61 MB of 110, 98 files of 1,500,
+      the initial download 11.64 MB of 20; the script before the title 2,436.5 KiB of 2,441.4. One test was moved with
+      the deck: the director's "1 km" carries its non-breaking space (429). On the release build at 907x510: two first
+      visits with nothing touching the page before the press printed nothing, before or after it; a pressed Double Gifts
+      put "Loading the ad…" in the pill's live region with the pill unseen, and its answer "Gifts Doubled" with the words
+      cleared, the console empty.
+    - *Bars left short, for the owner:* Ride working within 2 s at 4x (2.5 s), the run's first frame over 100 ms, and
+      High on a first run ridden at once. The owner's other questions are in the report: the Trials' switch to eight
+      (`EIGHT_FROM`), Safari, the game covers, the family test's list, and real devices.
+    - *Nothing is merged to `main`, pushed or published;* that waits for the owner's word.

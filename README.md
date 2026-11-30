@@ -285,9 +285,9 @@ picked.
 
 | | The check | Measured at the last merge | CrazyGames allows |
 | --- | --- | --- | --- |
-| Whole build | at most 110 MB | 94.69 MB | 250 MB |
-| Files | at most 1,500 | 59 | 1,500 |
-| Initial download | at most 20 MB | 11.72 MB | 50 MB, and 20 MB for the mobile homepage |
+| Whole build | at most 110 MB | 94.61 MB | 250 MB |
+| Files | at most 1,500 | 98 | 1,500 |
+| Initial download | at most 20 MB | 11.64 MB | 50 MB, and 20 MB for the mobile homepage |
 
 (CrazyGames' figures are from docs.crazygames.com/requirements/technical, read 2026-11-12.) Upload the zip in
 the CrazyGames developer portal and enable "Progress Save" so the data module is active.
@@ -1127,6 +1127,40 @@ fresh browser); medians, fps.
 
 The machine slowed through the sitting (Low read 47 to 59 early and 16 to 23 late), so compare only within a row.
 
+## Round 10: smooth, plain and clear, ready for CrazyGames
+
+The round's report is `notes/r10-report.md` (what changed, what was measured, what needs a person, the open questions
+and a fifteen-minute route on the release build); its decisions are DECISIONS 409 to 430. Nothing new was added. In
+short: nothing waits on a shader compile in a frame (every program is compiled behind the place's veil), the title
+loads 2.49 MB of script instead of 3.52, and the CrazyGames loading ends when Ride can ride. Every word a player reads
+lives in one copy deck (`src/ui/deck/`) in one plain voice, and the first ten runs name twelve things. The HUD is four
+things, one callout line and one card at a time; run 1 teaches steer, crouch and jump on the snow; every screen reads
+and works at CrazyGames' sizes with no type under 12 px and no touch target under 44 px. The SDK's calls, the ads as the
+owner chose them, Basic Launch and an ad blocker are handled, and a first visit's console is clean.
+
+### Round 10 performance
+
+One sitting on this laptop on mains power, held awake, nothing else of ours running: `scripts/playtest/r10-smooth.sh`
+on release builds of round 9 (`main`) and round 10 served by `vite preview`, a fresh browser per probe, each part run
+on one build and then the other (DECISIONS 430 has every figure; raw output in `shots/r10/main/sit/`). Medians.
+
+| | Round 9 | Round 10 |
+| --- | --- | --- |
+| Script before the title (the entry and its preloads) | 3.52 MB | 2.49 MB |
+| First frame at 1x, at 4x CPU throttle (two passes) | 780 and 856 ms, 1,664 and 2,177 | 555 and 494 ms, 1,142 and 1,122 |
+| Ride works (in the page and clicked) at 1x, at 4x | 1.47 and 1.46 s, 3.24 and 4.39 | 1.34 and 1.10 s, 2.51 and 2.63 |
+| Three minutes from a first run, the desk at its picked tier: frames over 100 ms, the longest | 5, 1,083 ms (the tier changed twice in the run) | 1, 117 ms (the run's first frame) |
+| The same, the phone config at its picked tier | 5, 933 ms | 0, 100 ms |
+| A switch to the Old Run, Gullhaven, Gablefall and Ember to Sakura: the longest title frame | 13.6 to 20.5 s | 0.1 to 0.4 s |
+| Low at 6x: mountains at a 30 fps median with a 95th percentile of 45 ms or less | 5 of 8 | 5 of 8, then 8 of 8 |
+| High, a first run, frames a second | 59.0 to 60.0 (Pinecrest's probe stalled 84 s) | 56.8 to 57.9 on seven, Gablefall 59.9, ridden 2 s after the title; 58.3 to 58.9 after a 20 s look (open, DECISIONS 430) |
+| Medium on all eight, frames a second | not run | 59.5 to 60.0 |
+| The phone config at its picked tier, frames a second | 53.0 to 58.6 (it picks High at DPR 2) | 60.0 on all eight (Medium at DPR 1.5) |
+| Twenty runs in one session: heap after GC, run 1 to run 20 | 29.2 to 38.6 MB (milestone 0, a shared machine) | 29.1 to 38.7 MB, level from run 12; run 20 as fast as run 1 |
+
+What this does not show: a person's hands on any of it; Safari or Firefox; a real phone; a low-end device rather than
+this laptop throttled; a 144 Hz screen (the clock is proven the same at 60, 144 and 165 Hz, DECISIONS 429).
+
 ## Layout
 
 | Path | Contents |
@@ -1160,6 +1194,16 @@ lights and shells; the places' own light is in `stages.ts`), `lanternkit.ts` and
 (Lanternfall), `labels.ts` and `hudfigs.ts` (labels and Low's figures in the canvas), `reelcam.ts`. In
 `src/audio`: `stemstore.ts`, `stemform.ts`, `stemdeck.ts`, `motifs.ts` and `produced.json`. In `src/ui`:
 `padnav.ts`, `figures.ts`, `reelui.ts`, `reelcopy.ts`.
+
+Round 10 added, in `src/ui`: `deck/` (the copy deck: every word a player reads, one file a screen, `index.ts` its
+core and `names.ts` the closed data's names by key), `runui.ts` (the run's UI and the results, a chunk of their own),
+`adui.ts` (the ad's wait), `keycaps.ts` (the player's own keys), `paid.ts` (what a run paid, for Details),
+`hint.css`, `portraits.ts`, `rects.ts` and `timing.ts`. In `src/platform`: `ads.ts` (every ad rule) and
+`progress.ts` (the completion percentage). In `src/game`: `later.ts` (the idle queue after the first frame),
+`reached.ts` (when a system is named), `pools.ts`, `poolrows.ts` and `poolindex.json` (the ghost pools fetched by
+mountain). In `src/render`: `light/` (each mountain's light and the chaos moods, fetched before the world is built),
+`runpieces.ts` (the run's render pieces and the charm gates), `lowcuts.ts` (what Low skips under the ground),
+`gldeletes.ts` (a program deleted only once its link ends), `lanterngeo.ts` and `lanternplan.ts`.
 
 See `PLAN.md` for the architecture, `ART.md` for the art bible, `LISTENING.md` for the route to listen by,
 `ASSETS.md` for every shipped file and its licence position, and `DECISIONS.md` for every call made along the
