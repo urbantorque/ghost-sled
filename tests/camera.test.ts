@@ -1166,3 +1166,40 @@ describe('the legend look', () => {
     expect(t.legend).toEqual(cone);
   });
 });
+
+describe('the finish shot across the reel (round 10, DECISIONS 428)', () => {
+  const at = (cam: ChaseCamera) => cam.camera.position.clone();
+  const still = { pos: WRECK, dir: DOWN, speed: 0, steer: 0, airborne: false, boost: 0 };
+  // The results' finish swing settled, then the reel's chase far up the course: the swing's seed is cleared there.
+  function afterReel(): { cam: ChaseCamera; kept: ReturnType<ChaseCamera['finishState']>; settled: Vector3 } {
+    const cam = new ChaseCamera();
+    cam.setAspect(16 / 9);
+    cam.ground = () => 0;
+    cam.mode = 'chase';
+    for (let i = 0; i < 40; i++) cam.update({ ...still, speed: 24 }, 1 / 60);
+    cam.mode = 'finish';
+    for (let i = 0; i < 300; i++) cam.update(still, 1 / 60);
+    const kept = cam.finishState();
+    const settled = at(cam);
+    cam.mode = 'chase';
+    const up = new Vector3(0, 40, 300);
+    for (let i = 0; i < 60; i++) cam.update({ ...still, pos: up, speed: 24 }, 1 / 60);
+    cam.mode = 'finish';
+    return { cam, kept, settled };
+  }
+
+  it('takes up the swing where it stood, the lens there at once, not flown again from the reel', () => {
+    const { cam, kept, settled } = afterReel();
+    expect(kept).not.toBeNull();
+    cam.resumeFinish(kept);
+    cam.update(still, 1 / 60);
+    expect(at(cam).distanceTo(settled)).toBeLessThan(1);
+    expect(cam.finishNow).toBeGreaterThanOrEqual(kept!.t);
+  });
+
+  it('flew the swing again from the reel\'s last lens without it (the fault)', () => {
+    const { cam, settled } = afterReel();
+    cam.update(still, 1 / 60);
+    expect(at(cam).distanceTo(settled)).toBeGreaterThan(20);
+  });
+});

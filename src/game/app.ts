@@ -16,7 +16,7 @@ import { RunRecord, recordFromString, recordToString } from '../sim/replay';
 import { decodeLog, packInput } from '../sim/input';
 import { GET_UPS, GET_UP_BACK_M, SIM_VERSION, Sim, SimEvent } from '../sim/sim';
 import { SLEDS, sledById } from '../sim/sleds';
-import { PhotoRig } from '../render/camera';
+import { type FinishState, PhotoRig } from '../render/camera';
 import { type CineState, cine } from '../render/cine';
 import { pipeUniforms } from '../render/postfx/pipeline';
 import type { PhotoMode } from '../ui/photo';
@@ -3035,6 +3035,8 @@ export class App {
         const tracks = own ? this.ghosts.tracks : [];
         const tmp = emptyPose();
         const finished = own && this.run ? this.run.sim.finished : false;
+        // (Round 10, DECISIONS 428: the results' finish shot as it stands, to come back to once the reel is over.)
+        const finish = own ? this.world.cam.finishState() : null;
         if (own) this.hideResults();
         else {
           this.ui.hideTitle();
@@ -3104,7 +3106,7 @@ export class App {
           rank: finished && this.frameStandings ? this.frameStandings.rank : null,
           share: own && rec.score > 0 ? () => this.shareReel(rec) : undefined,
           clip: take ? this.clipHooks(take) : undefined,
-          done: () => this.endReel(own),
+          done: () => this.endReel(own, finish),
         });
       },
       () => {
@@ -3115,9 +3117,12 @@ export class App {
   }
 
   /** The reel is over (or skipped): the results card again, or the title a friend's link opened. */
-  private endReel(own: boolean): void {
+  private endReel(own: boolean, finish: FinishState | null = null): void {
     this.runReel = null;
     if (!own) return this.enterTitle();
+    // (Round 10, DECISIONS 428: the results stand where the run ended at once: its ground built again and the finish
+    // shot taken up where it was, not flown again from the reel's last lens across the valley.)
+    this.world.standAt(this.view.z, finish);
     this.phase = 'results';
     this.audio.setScene('results');
     if (this.results) this.ui.showResults(this.results);

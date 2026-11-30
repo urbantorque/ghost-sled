@@ -40,6 +40,16 @@ import type { SimEvent } from '../sim/sim';
 // Under reduced motion the lens never moves for a shot and nothing slows; the letterbox and the depth of
 // field still mark the beat.
 
+/** Round 10 (DECISIONS 428): the finish shot's swing, kept across the reel (camera.ts finishState). */
+export interface FinishState {
+  t: number;
+  az: number;
+  r: number;
+  up: number;
+  side: number;
+  res: number;
+}
+
 export interface CamTarget {
   pos: Vector3;
   /** Direction of travel in three.js space (unit, horizontal). */
@@ -1554,6 +1564,29 @@ export class ChaseCamera {
       this.mateV.set(p.x, p.y, -p.z);
     }
     return found ? this.mateV : null;
+  }
+
+  /** Round 10 (DECISIONS 428): the finish shot as it stands, to come back to after the reel (null before it starts). */
+  finishState(): FinishState | null {
+    return this.finSeeded ? { t: this.finT, az: this.finAz, r: this.finR, up: this.finUp, side: this.finSide, res: this.finRes } : null;
+  }
+
+  /** Round 10 (DECISIONS 428): back from the reel. The finish shot takes up where it was, and the next update stands
+   *  the lens there at once. The reel's chase cleared the swing's seed, so it seeded again from the reel's last lens,
+   *  up the course, and flew the 2.5 s back across the valley with the rider out of sight, which two critics read as a
+   *  crash. */
+  resumeFinish(s: FinishState | null): void {
+    this.initialized = false;
+    this.lastSpeed = NaN;
+    this.holdD = 0;
+    if (!s) return;
+    this.finSeeded = true;
+    this.finT = s.t;
+    this.finAz = s.az;
+    this.finR = s.r;
+    this.finUp = s.up;
+    this.finSide = s.side;
+    this.finRes = s.res;
   }
 
   snap(t: CamTarget): void {

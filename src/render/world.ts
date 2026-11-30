@@ -9,7 +9,7 @@ import type { Sim, SimEvent } from '../sim/sim';
 import { RESULTS_BAND, type GhostKind } from '../ui/contract';
 import { reduced } from '../ui/motion';
 import type { ListenSources } from '../audio/listen';
-import { ChaseCamera, crashPack } from './camera';
+import { ChaseCamera, type FinishState, crashPack } from './camera';
 import { liftLine } from './dressing';
 import { ChaosVisuals } from './chaos';
 import { FarShadow } from './farshadow';
@@ -1572,6 +1572,14 @@ export class World {
     this.flareT = -1;
     this.bestZ = -1;
     this.updateChunks(snap.z, true);
+  }
+
+  /** Round 10 (DECISIONS 428): back where the run ended, after the reel. The ground in range of `z` is built at once, as
+   *  a run's start builds it (the reel's cuts streamed it away), and the finish shot takes up where it was, the lens
+   *  standing there at once (camera.ts resumeFinish). */
+  standAt(z: number, finish: FinishState | null): void {
+    this.updateChunks(z, true);
+    this.cam.resumeFinish(finish);
   }
 
   /** A cut in the highlight reel: the picture jumps down the course, so the groove, the spray and the
