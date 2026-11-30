@@ -172,11 +172,9 @@ function roofAim(sim: Any, line: LampLine): ((z: number) => number) | null {
   const side = line.side;
   let d: { side: number; z0: number; z1: number } | null = null;
   for (const q of driftsOf(c)) if (q.side === side && q.z0 > s.z + 5 && q.z1 < line.lamps[0].z - 10) d = q;
-  if (up) {
-    if ((s.x - c.centerX(s.z)) * side > 4) return (z: number) => lineX(line, z);
-    // (Up on the other row: off its front eave into the street, in time for the drift on the line's side.)
-    return d && d.z0 - s.z < 220 && d.z0 - s.z > 40 ? (z: number) => c.centerX(z) : null;
-  }
+  // (Up on the other row it lets the line go, as a player would: dropping into the street for it cost the mid pilot 16 s
+  // a run in the first sweep.)
+  if (up) return (s.x - c.centerX(s.z)) * side > 4 ? (z: number) => lineX(line, z) : null;
   if (!d || d.z0 - s.z > 220) return null;
   const foot = 6.5;
   const dz = d;

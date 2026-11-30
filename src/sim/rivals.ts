@@ -48,6 +48,9 @@ export const STEAL_POINTS = 300;
  *  across the run, centre to centre: close enough to mean it, wide enough that a rider can aim for it. */
 export const GIFT_DX = 1.5;
 export const GIFT_MAX = 8;
+/** No gift in a run's first three seconds: the field starts bunched on one line, and riders crossing in the start's
+ *  jostle gave one or two at once, for nothing done (round 11's first stills). */
+export const GIFT_FROM_TICK = 180;
 
 export type RivalEvent =
   | { type: 'showdown'; phase: 'start'; rival: number; markerZ: number }
@@ -137,7 +140,7 @@ export class RivalWatch {
       // A steal: you pass it, close across the run, both riding and you clean. (Round 11: a gift, wider and more often.)
       const was = this.prevDz[i];
       const g = this.gifts;
-      if (!this.stolen[i] && this.steals < (g ? GIFT_MAX : STEAL_MAX) && was < 0 && dz >= 0 && dx <= (g ? GIFT_DX : STEAL_DX) && both && me.clean && this.steal(i)) {
+      if (!this.stolen[i] && this.steals < (g ? GIFT_MAX : STEAL_MAX) && was < 0 && dz >= 0 && dx <= (g ? GIFT_DX : STEAL_DX) && both && me.clean && (!g || tick >= GIFT_FROM_TICK) && this.steal(i)) {
         this.stolen[i] = true;
         this.steals++;
         out.push({ type: g ? 'gift' : 'steal', rival: i });

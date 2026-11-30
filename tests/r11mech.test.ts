@@ -9,7 +9,7 @@ import { LAMPS, MECH_TUNE, MechState, lampLines } from '../src/sim/mech';
 import { gateX, machineZ, pathX, planLegends } from '../src/sim/moments';
 import { MOUNTAINS, dailySeed } from '../src/sim/mountains';
 import { applyLogEvent, decodeRecord, encodeRecord, replayRecord } from '../src/sim/replay';
-import { GIFT_DX, GIFT_MAX, RivalWatch, STEAL_DX, STEAL_MAX } from '../src/sim/rivals';
+import { GIFT_DX, GIFT_FROM_TICK, GIFT_MAX, RivalWatch, STEAL_DX, STEAL_MAX } from '../src/sim/rivals';
 import { Sim, type SimEvent, TRACK_BANK, TRACK_DAMP, wallYaw } from '../src/sim/sim';
 
 // Round 11 (DECISIONS 435, notes/r11-mech1.md): the lamplit line and the ghosts' gift, on a run opened by its record's
@@ -161,11 +161,12 @@ describe('the ghosts’ gift is the steal, widened', () => {
   it('a ghost passed within 1.5 m gives once; round 10’s watch keeps its 0.6 m', () => {
     const w = new RivalWatch(1, () => false, () => true, 4500, true);
     expect(w.canGive(0)).toBe(true);
-    expect(w.step(0, me(1.2, 99), [ghost])).toEqual([]);
-    expect(w.step(1, me(1.2, 101), [ghost])).toEqual([{ type: 'gift', rival: 0 }]);
+    const T = GIFT_FROM_TICK;
+    expect(w.step(T, me(1.2, 99), [ghost])).toEqual([]);
+    expect(w.step(T + 1, me(1.2, 101), [ghost])).toEqual([{ type: 'gift', rival: 0 }]);
     expect(w.canGive(0)).toBe(false);
-    w.step(2, me(1.2, 99), [ghost]);
-    expect(w.step(3, me(1.2, 101), [ghost])).toEqual([]);
+    w.step(T + 2, me(1.2, 99), [ghost]);
+    expect(w.step(T + 3, me(1.2, 101), [ghost])).toEqual([]);
     const old = new RivalWatch(1, () => false, () => true, 4500);
     old.step(0, me(1.2, 99), [ghost]);
     expect(old.step(1, me(1.2, 101), [ghost])).toEqual([]);
@@ -173,15 +174,19 @@ describe('the ghosts’ gift is the steal, widened', () => {
     expect(GIFT_DX).toBeGreaterThan(STEAL_DX);
   });
 
-  it('never to a rider not clean, and at most GIFT_MAX a run', () => {
+  it('never to a rider not clean, never in the start’s jostle, and at most GIFT_MAX a run', () => {
+    const T = GIFT_FROM_TICK;
     const u = new RivalWatch(1, () => false, () => true, 4500, true);
-    u.step(0, me(0.5, 99, false), [ghost]);
-    expect(u.step(1, me(0.5, 101, false), [ghost])).toEqual([]);
+    u.step(T, me(0.5, 99, false), [ghost]);
+    expect(u.step(T + 1, me(0.5, 101, false), [ghost])).toEqual([]);
+    const early = new RivalWatch(1, () => false, () => true, 4500, true);
+    early.step(10, me(0.5, 99), [ghost]);
+    expect(early.step(11, me(0.5, 101), [ghost])).toEqual([]);
     const n = GIFT_MAX + 3;
     const many = new RivalWatch(n, () => false, () => true, 4500, true);
     const field = Array.from({ length: n }, () => ghost);
-    many.step(0, me(0, 99), field);
-    expect(many.step(1, me(0, 101), field).length).toBe(GIFT_MAX);
+    many.step(T, me(0, 99), field);
+    expect(many.step(T + 1, me(0, 101), field).length).toBe(GIFT_MAX);
     expect(GIFT_MAX).toBeGreaterThan(STEAL_MAX);
   });
 
