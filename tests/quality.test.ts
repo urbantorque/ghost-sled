@@ -259,9 +259,37 @@ describe('ResolutionScaler', () => {
     expect(s.scale).toBeGreaterThan(low);
   });
 
+  // (Round 10, DECISIONS 426: frames that answer the scale as a GPU-bound frame does, their time by the pixels drawn.)
+  const runBy = (s: ResolutionScaler, seconds: number, at: (scale: number) => number, work: number) => {
+    for (let t = 0; t < seconds; ) {
+      const ms = at(s.scale);
+      s.frame(ms / 1000, work);
+      t += ms / 1000;
+    }
+  };
+
   it('never goes under its last scale', () => {
     const s = new ResolutionScaler();
-    run(s, 60, 40, 5);
+    runBy(s, 60, (k) => 60 * k * k, 5);
     expect(s.scale).toBe(RENDER_SCALES[RENDER_SCALES.length - 1]);
+  });
+
+  it('keeps a step down that made the frames faster', () => {
+    const s = new ResolutionScaler();
+    runBy(s, 30, (k) => 25 * k * k, 5);
+    expect(s.scale).toBe(RENDER_SCALES[1]);
+  });
+
+  it('takes back a step down that did not make the frames faster, and goes no deeper on that tier', () => {
+    const s = new ResolutionScaler();
+    const seen: number[] = [];
+    s.onChange = (k) => seen.push(k);
+    run(s, 60, 25, 5);
+    expect(s.scale).toBe(1);
+    expect(seen).toEqual([RENDER_SCALES[1], 1]);
+    // (A tier change judges afresh.)
+    s.reset();
+    run(s, 4, 25, 5);
+    expect(s.scale).toBe(RENDER_SCALES[1]);
   });
 });
