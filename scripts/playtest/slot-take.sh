@@ -3,9 +3,13 @@
 # the main checkout's shots/r8/slots, the same owner file, the same stale rule), asking every 0.3 s rather than
 # every 20 s, so a lane that takes and gives back in a tight loop does not hold both slots between its own turns. Prints
 # the slot; give it back with browser-slot.sh give <lane>.
+# (Round 11, after a capture loop orphaned by its stopped wrapper took the slot through here on 1 December: the same
+# rules as browser-slot.sh's take. A hold is stale only after 4 hours, not 90 minutes; the owner file is read back
+# before the slot is called this lane's; and a lane that gave the slot under 15 s ago waits its turn.)
 #   scripts/playtest/slot-take.sh <lane> [minutes]
 SLOTS="C:/Users/roger/OneDrive/Desktop/Ghost Sled/shots/r8/slots"
 lane="$1"; deadline=$(( $(date +%s) + ${2:-60} * 60 ))
+[ -z "$lane" ] && { echo "usage: slot-take.sh <lane> [minutes]"; exit 1; }
 mkdir -p "$SLOTS"
 while :; do
   for s in 1; do  # one browser on the machine since the 21 November crash with two
@@ -13,9 +17,13 @@ while :; do
     if [ -f "$d/owner" ]; then
       [ "$(cut -d' ' -f1 "$d/owner")" = "$lane" ] && { echo "slot$s"; exit 0; }
       since=$(cut -d' ' -f2 "$d/owner" 2>/dev/null || echo 0)
-      [ $(( $(date +%s) - since )) -gt 5400 ] && rm -rf "$d"
+      [ $(( $(date +%s) - since )) -gt 14400 ] && rm -rf "$d"
     fi
-    if mkdir "$d" 2>/dev/null; then echo "$lane $(date +%s)" > "$d/owner"; echo "slot$s"; exit 0; fi
+    gave=$(cat "$SLOTS/gave-$lane" 2>/dev/null || echo 0)
+    if [ $(( $(date +%s) - gave )) -ge 15 ] && mkdir "$d" 2>/dev/null; then
+      echo "$lane $(date +%s)" > "$d/owner"
+      [ "$(cut -d' ' -f1 "$d/owner" 2>/dev/null)" = "$lane" ] && { echo "slot$s"; exit 0; }
+    fi
   done
   [ "$(date +%s)" -gt "$deadline" ] && { echo "no slot"; exit 2; }
   sleep 0.3

@@ -5839,3 +5839,58 @@ that read apart.
       gift with their look and words; course1: the set pieces' sounds, props and win moments, the stages' places). Then
       wave B on the merged tree: every mode's smoothness and memory, the new-player sheet on the built game, D5, QA as
       CrazyGames runs it, the quiet sitting, the release.
+
+436. **Wave A merged: the teaching map, the smooth start, the lamplit line and the gift, the set pieces' own things**
+    (`notes/r11-teach1.md`, `r11-smooth1.md`, `r11-mech1.md`, `r11-course1.md`; raw output in `shots/r11/`). Merged in the
+    order mech1, smooth1, teach1, course1 with no conflict; one term line written twice (teach1's and mech1's) kept once.
+    tsc clean; the full suite 137 files, 2,424 tests.
+    - *teach1:* the sheet on captures of the built game 9.2 of 10 by keys and 9.3 by touch (round 10's: 8.3 and 8.9);
+      blind pairs 6 of 8 on each form. The new-player critic 6 of 10 on three builds (bar 8); by the third reading every
+      fault it named was another system's: a race said won twice and then lost, a ward and a wipeout two seconds apart,
+      run 2's start under the mood's reveal, a race card and the first gate inside five seconds, set pieces asking for
+      what run 1 has not taught ("Perfect landings in a row"), and "Light stolen" (the old steal's style line, still
+      scored when a gift is given).
+    - *smooth1:* a run starts in three light frames (33 + 33 ms where one of 117 to 350 ms stood); the scaler judged on
+      the GPU's own time (High's first 10 s 58 to 59 fps, from 41; Ultra on the Old Run 59.6, from 33); a cold first visit
+      7.8 s to Ride (from 9.6); no second veil after a switch; a tier's programs freed; the pools never beside a run. Ride
+      at 4x 2.9 s against 2. A scaler step on High costs one frame of 32 to 65 ms; Ultra's first picture can hold 200 ms.
+    - *mech1:* the lamplit line from run 6 and the ghosts' gift from run 1, behind the record's bit 28 (format byte 4);
+      round 10's records and the five replay exactly. The lab inside every depth bar on all eight; the line costs one draw
+      on Low; critics call the line "a small highlight" and the gift mixed.
+    - *course1:* the ten silent set pieces voiced, a sting in each piece's material at every win and loss (24), seven
+      machines heard from card to decision; each verb won and lost in its own things; the lantern on a wire made each
+      verb's own; the beam by day, the Labyrinth's split a mint line, each Sea Stacks gap its own stack; all eight
+      mountains' stages dressed (`stagedress.ts`: +1 draw on Low, +2 at a stage line, none per set piece); the five
+      finishes five gateways. The re-sort: verbs 81.9% (a mean of three critics; bar 90), the same verb on two mountains
+      0 to 1 of 3, stages by mountain 100% with their order 24 of 24, same stage or not 78.3% (bar 90). Blind pairs: new
+      24, old 6, same 12, the old picked at most once in any look's three. Nobody has heard the new sounds.
+    - *The calls on their open items* (the main lane's, by 433):
+      - *Scaler:* as built on High and Ultra (the frame rate is the bar the owner asked for); Medium floored at 0.85; the
+        quiet sitting judges the softer frame once more on moving captures. A cheaper step (the post stack into a scaled
+        target) is wave B's.
+      - *Ride at 4x:* the run's pieces compiled after the title is up, out of sight, as a switch does; measured again
+        against 2 s.
+      - *Kept as built:* the lite snow on a save's first visit (ART.md 4 gets its line); "Making your rivals…" under a
+        waiting Ride; the line's card in the top slot over the rival pill; round 10's pools; the gift at 15 units and 150
+        points; Gablefall's lines on their rows; the Old Run's one line; the lamps 13 m apart; "Light from {name}"; the
+        tip slots keyed on the first lamp, the first lamp after a dark line, and the first gift; XP waiting for run 11;
+        How to Ride as the pause card's fourth button; Gullhaven's stage 2 shape (the re-sort tells its Cape from its
+        Geos); the stage dressing on every tier unless the sitting finds Low short (then Medium up, the threshold pairs on
+        Low).
+      - *The numbers freeze* (`MECH_TUNE`, the lines as laid) with the first build that ships bit 28: until the release a
+        change reruns mech1's lab against every bar; after it, a change is a `SIM_VERSION` bump.
+      - *Taken from teach1:* the combo card reads "Moves fill it too", so the two cards read as two sources.
+      - *The re-sort's measure:* one critic is not a measure (80.0, 86.7 and 68.3% on nearly the same sheets). The bars
+        stay at 90%; the score is the mean of three fresh critics, and the same-stage pairs are drawn from each stage's
+        whole length, not only its seams.
+      - *`slot-take.sh`* now takes the slot by `browser-slot.sh`'s rules (a hold stale after 4 hours, the owner read back,
+        15 s before a lane retakes). An orphaned capture loop of course1's opened a browser through it on 1 December;
+        stopping a capture now means stopping its own process, not its wrapper.
+    - *Wave B, three lanes on the merged tree:* **first2**, the first five minutes (the new-player critic's faults, the
+      words and the order of run 1 and 2, the new-player critic to 8 with the sheet held at 9); **perf2**, every mode
+      smooth and lean (the every-mode matrix on the merged tree with the line, the motes and the dressing, the run's
+      allocation under 4 MB a second, the heap, Ride at 4x, the scaler's step, Ultra's first picture, Medium's floor);
+      **course2**, the set pieces framed and the places finished (the lens drawn to the three misread verbs' objects,
+      the newer mountains' place pieces, tells on run 1's set pieces, the sound's levels checked offline, the re-sort
+      by the new measure). Then wave C: QA as CrazyGames runs it, D5 (the family test, blind pairs round 10 against
+      11, the guidelines sweep), the quiet sitting and the release candidate.
