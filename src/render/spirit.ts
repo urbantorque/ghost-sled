@@ -191,9 +191,12 @@ export class SpiritFx {
         // A lantern gate threaded: its lanterns slip their strings (marqueeworld.ts) in a burst of their
         // own glow round the rider, rising, and their light washes over the snow as it goes by. (Round 11: a fire
         // basket's burst is its embers.)
-        const glow = this.course?.biome === 'volcanic' ? EMBER : LANTERN_GLOW;
+        const fire = this.course?.biome === 'volcanic';
+        const glow = fire ? EMBER : LANTERN_GLOW;
         this.particles.sparkle(this.v.copy(this.at).setY(this.at.y + 2.2), glow, 22, 3.4, 0.9, 0.24, this.carry.copy(this.vel).setY(0), 0.9);
-        this.pulse(this.at.x, this.at.y + 1.5, this.at.z, glow, 14, 1.9, 0.6, true);
+        // (Not under a fire basket: the pulse's wash spread round the sled as a white ring on the snow, which a blind sort
+        // read as a stomp's ripple. The basket's own flare lights the street.)
+        if (!fire) this.pulse(this.at.x, this.at.y + 1.5, this.at.z, glow, 14, 1.9, 0.6, true);
       } else if (b.type === 'nearMiss' && (b.obs === 'pine' || b.obs === 'blossom' || b.obs === 'charpine')) {
         this.trees.nearMiss(b.x, b.z, b.grade === 'whisker');
       } else if (b.type === 'nearMiss' && (b.obs === 'spire' || b.obs === 'serac' || b.obs === 'iceblock') && this.course) {
