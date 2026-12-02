@@ -6,6 +6,8 @@ import { cardKey, firstLessonsDone, firstMet, hudTeachOf, SEASONED_RUNS, taughtR
 import { ARCH_TOP_M, MEDAL, partTags } from '../src/render/archtags';
 import { ARCH_TOP, MEDAL_CAP, MEDAL_FLOOR_PX, MEDAL_HALF } from '../src/render/charmgates';
 import { pointsLine } from '../src/ui/sequence';
+import { lessonWords } from '../src/ui/hint';
+import { tm } from '../src/ui/deck/mech';
 import type { FirstKind, GameUI, HudTeach } from '../src/ui/contract';
 import type { SimEvent } from '../src/sim/sim';
 
@@ -146,6 +148,30 @@ describe("the tips' moments", () => {
     // (A save that has read the gift's tip has its first moment behind it.)
     t.frame(1, [{ type: 'mech', what: 'gift', n: 1, gain: 100 }], s, { gift: 1 }, u);
     expect(t.giftSince).toBe(Infinity);
+  });
+});
+
+describe("the lamplit line's second tip (mech1's tip.lineMissed)", () => {
+  it('comes at the first lamp of the line after the save’s first line went out, once', () => {
+    const t = new Teacher();
+    const { u } = ui();
+    const s = sim();
+    const h: Record<string, number> = {};
+    t.begin(6, h, {}, s, u);
+    t.frame(1, [{ type: 'mech', what: 'lamp', n: 1, gain: 0 }], s, h, u);
+    t.frame(0.5, [{ type: 'mech', what: 'lineOut', n: 1, gain: 0 }], s, h, u);
+    expect(t.missSince).toBe(Infinity);
+    expect(h['line.out']).toBe(1);
+    // The next line, well after: its first lamp.
+    t.frame(10, [{ type: 'mech', what: 'lamp', n: 1, gain: 0 }], s, h, u);
+    t.frame(1, [], s, h, u);
+    expect(t.missSince).toBeCloseTo(1);
+  });
+
+  it('says mech1’s words in the lesson lane', () => {
+    expect(lessonWords('line', 'keyboard')).toBe(tm('tip.line'));
+    expect(lessonWords('lineMissed', 'touch')).toBe(tm('tip.lineMissed'));
+    expect(lessonWords('gift', 'gamepad')).toBe(tm('tip.gift'));
   });
 });
 

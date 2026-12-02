@@ -591,7 +591,7 @@ export type HintKind = 'steer' | 'crouch' | 'drift' | 'pop' | 'stomp' | 'draft' 
 /** Round 11 (teach1, T3): the first-time tips the lesson lane also carries: the charm gate's "Ride through one", and the
  *  slots for the lamplit line's and the ghosts' gift's first moments (the mech1 lane's words), and the first combo worth
  *  keeping's "Keep moving, don't fall". */
-export type TipKind = 'charm' | 'line' | 'gift' | 'combo';
+export type TipKind = 'charm' | 'line' | 'lineMissed' | 'gift' | 'combo';
 /** Round 11 (teach1, T1 and T2): a thing met for the first time on a save, on the one card slot's middle card. */
 export type FirstKind = 'lantern' | 'ward' | 'combo';
 /** Round 11 (teach1): what the HUD has been taught on this save, so each piece arrives once: the lantern on run 1 once

@@ -3,6 +3,7 @@ import { h } from './dom';
 import { glyphs, type Lesson, type Way } from './hint';
 import { icon } from './icons';
 import { th2, type HowToId } from './deck/howto';
+import { tm } from './deck/mech';
 import './howto.css';
 
 // Round 11 (teach1, T4: DECISIONS 435, notes/r11-teach0.md 7): the "How to ride" sheet's body, from the pause card and
@@ -20,6 +21,7 @@ const LESSON: Partial<Record<HowToRow, Lesson>> = { steer: 'steer', crouch: 'cro
 function words(row: HowToRow, w: Way): string {
   if (row === 'steer') return th2(`howto.steer.${w}` as HowToId);
   if (row === 'boost') return th2(w === 'touch' ? 'howto.boost.touch' : 'howto.boost.keys');
+  if (row === 'line' || row === 'gift') return tm(`sheet.${row}.line`);
   return th2(`howto.${row}.line` as HowToId);
 }
 
@@ -54,7 +56,8 @@ export function howToBody(rows: readonly HowToRow[]): HTMLElement {
       g.append(h('span', `gs-ht-way is-${w}`, ...glyphsOf(row, w)));
       said.append(h('span', `gs-ht-way is-${w}`, words(row, w)));
     }
-    list.append(h('li', 'gs-ht-row', g, h('span', 'gs-ht-t', h('span', 'gs-ht-name', th2(`howto.${row}.head` as HowToId)), said)));
+    const name = row === 'line' || row === 'gift' ? tm(`sheet.${row}.name`) : th2(`howto.${row}.head` as HowToId);
+    list.append(h('li', 'gs-ht-row', g, h('span', 'gs-ht-t', h('span', 'gs-ht-name', name), said)));
   }
   return list;
 }

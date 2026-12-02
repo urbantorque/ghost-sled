@@ -1,6 +1,7 @@
 import type { HintKind, LessonState, ScreenRect } from './contract';
 import type { InputMode } from '../game/input';
 import { th } from './deck/hint';
+import { tm } from './deck/mech';
 import { tk } from './deck/keys';
 import { h, kbd, kbdIcon, padBtn, padStick, sr } from './dom';
 import { pushBox } from './hud';
@@ -30,8 +31,8 @@ import './hint.css';
 // layout where the browser says it (KeyA is Q on an AZERTY keyboard).
 
 /** The lesson a hint kind teaches (the kinds keep their save keys). */
-type Lesson = 'steer' | 'crouch' | 'jump' | 'boost' | 'land' | 'drift' | 'spin' | 'flip' | 'draft' | 'charm' | 'line' | 'gift' | 'combo';
-const LESSON: Record<HintKind, Lesson> = { steer: 'steer', crouch: 'crouch', pop: 'jump', boostPop: 'jump', dash: 'boost', stomp: 'land', drift: 'drift', spin: 'spin', flip: 'flip', flipSpin: 'flip', draft: 'draft', charm: 'charm', line: 'line', gift: 'gift', combo: 'combo' };
+type Lesson = 'steer' | 'crouch' | 'jump' | 'boost' | 'land' | 'drift' | 'spin' | 'flip' | 'draft' | 'charm' | 'line' | 'lineMissed' | 'gift' | 'combo';
+const LESSON: Record<HintKind, Lesson> = { steer: 'steer', crouch: 'crouch', pop: 'jump', boostPop: 'jump', dash: 'boost', stomp: 'land', drift: 'drift', spin: 'spin', flip: 'flip', flipSpin: 'flip', draft: 'draft', charm: 'charm', line: 'line', lineMissed: 'lineMissed', gift: 'gift', combo: 'combo' };
 export type Way = 'keys' | 'mouse' | 'touch' | 'pad';
 export type { Lesson };
 export const wayOf = (m: InputMode): Way => (m === 'keyboard' ? 'keys' : m === 'gamepad' ? 'pad' : m);
@@ -47,13 +48,20 @@ export function lessonWords(kind: HintKind, mode: InputMode): string {
     case 'drift':
     case 'spin':
       return th(`hint.${l}.${w}`);
+    // (Round 11: the lamplit line's and the gift's tips are the mech1 lane's words, deck/mech.ts.)
+    case 'line':
+      return tm('tip.line');
+    case 'lineMissed':
+      return tm('tip.lineMissed');
+    case 'gift':
+      return tm('tip.gift');
     default:
       return th(`hint.${l}`);
   }
 }
 
 /** Which thumb a touch lesson uses: the left (drag) or the right (hold), or neither (it stands elsewhere). */
-const THUMB: Record<Lesson, 'l' | 'r' | null> = { steer: 'l', spin: 'l', crouch: 'r', jump: 'r', land: 'r', flip: 'r', drift: 'r', boost: null, draft: null, charm: null, line: null, gift: null, combo: null };
+const THUMB: Record<Lesson, 'l' | 'r' | null> = { steer: 'l', spin: 'l', crouch: 'r', jump: 'r', land: 'r', flip: 'r', drift: 'r', boost: null, draft: null, charm: null, line: null, lineMissed: null, gift: null, combo: null };
 
 // ---------------------------------------------------------------- the player's own keyboard
 
@@ -68,7 +76,7 @@ const glyph = (name: IconName, cls = ''): HTMLElement => icon(name, `gs10-g${cls
 export function glyphs(l: Lesson, w: Way): HTMLElement[] {
   if (l === 'draft' || l === 'gift') return [glyph('ghost', 'is-ghost')];
   if (l === 'charm') return [glyph('arch', 'is-arch')];
-  if (l === 'line') return [glyph('lantern', 'is-lamp')];
+  if (l === 'line' || l === 'lineMissed') return [glyph('lantern', 'is-lamp')];
   if (l === 'combo') return [h('span', 'gs10-chip', th('hint.combo.chip'))];
   if (w === 'touch') return [];
   if (w === 'pad') {

@@ -49,10 +49,7 @@ export const HINT = {
   // it, with the combo's own chip as its glyph.
   'hint.combo': 'Keep moving, don’t fall',
   'hint.combo.chip': '×2',
-  // The lamplit line's and the ghosts' gift's first moments: placeholders the mech1 lane replaces from its own deck
-  // (src/ui/deck/mech.ts).
-  'hint.line': 'Take every lamp',
-  'hint.gift': 'Pass ghosts close',
+  // (The lamplit line's and the ghosts' gift's tips are the mech1 lane's words: src/ui/deck/mech.ts, tip.*.)
   // The thumbs' rings on a touch screen, while no lesson is up and the zone has not been used.
   'hint.ring.drag': 'Drag to steer',
   'hint.ring.hold': 'Hold to crouch',

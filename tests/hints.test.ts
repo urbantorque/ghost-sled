@@ -130,8 +130,10 @@ describe('the first ride: steer, crouch, jump', () => {
   it('teaches nothing else on a first ride but the boost: no landing, no drift, no slipstream, no gate', () => {
     const c = new HintCoach();
     const h: HintCounts = { steer: 1, crouch: 1, pop: 1 };
-    const out = play(c, h, (i) => (i % 120 < 60 ? air(1.2 - (i % 60) * DT, { runs: 0, airTicks: 40 + (i % 60) }) : first({ timer: 30, lit: true, bend: true, draftTarget: true, drafting: true, straight: false, gateIn: 40 })), 60);
+    const out = play(c, h, (i) => (i % 120 < 60 ? air(1.2 - (i % 60) * DT, { runs: 0, airTicks: 40 + (i % 60) }) : first({ timer: 30, lit: true, bend: true, draftTarget: true, drafting: true, gateIn: 40 })), 60);
     expect([...new Set(out.filter((x) => x.show).map((x) => x.show))]).toEqual(['dash']);
+    // (On a straight, as the brief has it: on a bend it waits.)
+    expect(shows(play(new HintCoach(), { steer: 1, crouch: 1, pop: 1 }, () => first({ timer: 30, lit: true, straight: false, bend: true }), 3))).toEqual([]);
   });
 
   it('brings the boost on run 1 at the first quiet lit cell, once the three lessons are done or spent', () => {
@@ -285,6 +287,20 @@ describe('the runs after', () => {
     const h2: HintCounts = { steer: 1, crouch: 1, pop: 1, dash: 1 };
     play(d, h2, () => ground({ runs: 1, combo: true }), 0.5);
     expect(d.step(ground({ runs: 1, combo: false }), h2).show).toBeNull();
+  });
+
+  // Round 11: never straight from one lesson or tip to the next (a crouch's check and a tip shared the lane).
+  it('leaves GAP_S between a lesson that went and the next tip, even one waiting', () => {
+    const h: HintCounts = { steer: 1, crouch: 1, pop: 1 };
+    const c = new HintCoach();
+    expect(c.step(ground({ runs: 0, timer: 20, lit: true, combo: true }), h).show).toBe('dash');
+    // Boosted: the boost's tip goes with its check, and the combo's waits its gap.
+    const went = c.step(ground({ runs: 0, timer: 20.1, lit: true, combo: true, dashed: true }), h);
+    expect(went.show).toBeNull();
+    expect(went.done).toBe('dash');
+    const next = play(c, h, () => ground({ runs: 0, timer: 21, lit: true, combo: true, dashed: true }), 2);
+    expect(shows(next)[0]).toBe('combo');
+    expect(next[0].t).toBeGreaterThanOrEqual(GAP_S - 2 * DT);
   });
 
   it('the run 1 lessons keep asking on later runs until learned or retired', () => {

@@ -29,6 +29,9 @@ export const SEASONED_RUNS = 10;
 /** The first combo's card waits for a combo worth keeping (hud.ts COMBO_STAKE): a small one is said on the line. */
 export const FIRST_COMBO_POINTS = 1500;
 
+/** A lamp taken this long (s) after the last one starts a new line. */
+export const LINE_GAP_S = 4;
+
 /** The lit lantern's card, refused, is asked for again this often (s) while a cell is lit. */
 export const LIT_RETRY_S = 0.5;
 
@@ -75,7 +78,7 @@ export function taughtRows(h: Counts, seen: Counts, runs: number): HowToRow[] {
   if (met('drift')) out.push('drift');
   if (met('spin')) out.push('spin');
   if (met('flip')) out.push('flip');
-  if ((h.line ?? 0) > 0 || (seen.line ?? 0) > 0) out.push('line');
+  if ((h.line ?? 0) > 0 || (seen.line ?? 0) > 0 || (h.lineMissed ?? 0) > 0 || (seen.lineMissed ?? 0) > 0) out.push('line');
   if ((h.gift ?? 0) > 0 || (seen.gift ?? 0) > 0) out.push('gift');
   return out;
 }
@@ -100,6 +103,9 @@ export class Teacher {
   private clock = 0;
   private lineAt = -1;
   private giftAt = -1;
+  private missAt = -1;
+  /** When this run last took a lamp (a lamp after LINE_GAP_S without one is a new line's first). */
+  private lastLamp = -1e9;
   /** A combo paid into this run's points (the results' points line). */
   paid = false;
   /** When the lit lantern's card was last asked for (a set piece holding the slot refuses it: it is asked again). */
@@ -113,6 +119,8 @@ export class Teacher {
     this.clock = 0;
     this.lineAt = -1;
     this.giftAt = -1;
+    this.missAt = -1;
+    this.lastLamp = -1e9;
     this.paid = false;
     this.sent = false;
     this.teach = hudTeachOf(h, seen, runs);
@@ -154,6 +162,10 @@ export class Teacher {
         // (The mech1 lane's moments: a line's first lamp, a ghost's gift. Only the save's first of each is a tip's.)
         if (e.what === 'lamp' && this.lineAt < 0 && (h.line ?? 0) < 1) this.lineAt = this.clock;
         if (e.what === 'gift' && this.giftAt < 0 && (h.gift ?? 0) < 1) this.giftAt = this.clock;
+        // (mech1's "lineMissed": the save's first line put out or passed, said once at the next line's first lamp.)
+        if (e.what === 'lineOut') h['line.out'] = 1;
+        else if (e.what === 'lamp' && this.missAt < 0 && (h['line.out'] ?? 0) > 0 && (h.lineMissed ?? 0) < 1 && this.lastLamp < this.clock - LINE_GAP_S) this.missAt = this.clock;
+        if (e.what === 'lamp') this.lastLamp = this.clock;
       }
     }
     const skill = sim.stats.litBySkill;
@@ -190,6 +202,10 @@ export class Teacher {
   /** Seconds since this run met the save's first lamplit line, and its first gift (Infinity: not met). */
   get lineSince(): number {
     return this.lineAt < 0 ? Infinity : this.clock - this.lineAt;
+  }
+
+  get missSince(): number {
+    return this.missAt < 0 ? Infinity : this.clock - this.missAt;
   }
 
   get giftSince(): number {

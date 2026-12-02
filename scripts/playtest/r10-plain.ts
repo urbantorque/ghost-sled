@@ -238,7 +238,7 @@ export const TERMS: readonly Term[] = [
   { id: 'setPiece', name: '+ set pieces', re: /\bset pieces?\b/i },
   { id: 'ladder', name: '+ the ladder (rungs)', re: /\bladders?\b|\brungs?\b/i },
   { id: 'combo', name: '+ combos and the multiplier', re: /\bcombos?\b|\bmultiplier\b/i },
-  // (Round 11, DECISIONS 435: the round's new mechanic, named in the first ten runs.)
+  // (Round 11, DECISIONS 435: the lamplit line, from run 6.)
   { id: 'lamplitLine', name: '+ the lamplit line', re: /\blamplit lines?\b/i },
   { id: 'style', name: '+ style score', re: /\bstyle\b/i },
   { id: 'gates', name: '+ sky gates and spirit gates', re: /\bsky gates?\b|\bspirit gates?\b/i },

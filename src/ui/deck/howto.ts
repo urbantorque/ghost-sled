@@ -41,11 +41,7 @@ export const HOWTO = {
   'howto.spin.line': 'Steer in the air to spin.',
   'howto.flip.head': 'Flip',
   'howto.flip.line': 'Hold in the air to flip.',
-  // The lamplit line's and the ghosts' gift's rows: placeholders the mech1 lane replaces (src/ui/deck/mech.ts).
-  'howto.line.head': 'Lamplit Line',
-  'howto.line.line': 'Take every lamp.',
-  'howto.gift.head': 'A Ghost’s Gift',
-  'howto.gift.line': 'Pass ghosts close.',
+  // (The lamplit line's and the ghosts' gift's rows are the mech1 lane's words: src/ui/deck/mech.ts, sheet.*.)
   /** A combo's chip on its row, as the HUD draws it. */
   'howto.combo.chip': '×2',
 } as const satisfies Deck;

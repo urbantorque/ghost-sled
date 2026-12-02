@@ -4885,7 +4885,8 @@ export class App {
    *  the drift, steps the landing, a trick to land the spin. Null for one the run's other lessons already cover. */
   private pieceLesson(sim: Sim): HintKind | null {
     const mo = sim.mo.active;
-    const p = mo >= 0 ? sim.plays.find((q) => q.index === mo) : sim.plays.find((q) => q.z0 > sim.s.z && q.z0 - sim.s.z <= Math.max(20, sim.s.speed * 1.2));
+    // (From as its card comes up, about three seconds out: the move is taught with the card that asks for it.)
+    const p = mo >= 0 ? sim.plays.find((q) => q.index === mo) : sim.plays.find((q) => q.z0 > sim.s.z && q.z0 - sim.s.z <= Math.max(40, sim.s.speed * 3));
     return p ? (PIECE_LESSON[p.verb] ?? null) : null;
   }
 
@@ -4944,6 +4945,7 @@ export class App {
         gateIn: this.teach.gateIn(sim),
         lineSince: this.teach.lineSince,
         giftSince: this.teach.giftSince,
+        missSince: this.teach.missSince,
         piece: this.pieceLesson(sim),
         combo: sim.combo.active && sim.combo.chain >= 3,
       },
