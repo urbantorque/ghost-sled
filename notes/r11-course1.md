@@ -179,6 +179,35 @@ have one (63 shots): nothing here changes a ride. Answers in `shots/r11/course1/
   icons; on Ember it noticed the ash cairns in two frames and still split them across a line.
 - **Stages by mountain: the bar held, and the order within each mountain is now 24 of 24** (course0's critic: 22).
 
+### The second pass and the second re-sort (`v5`, commit 7c97fc2; answers in `shots/r11/course1/r2/answers/`)
+
+What the first re-sort's misses asked for, built and shot again (Ember, Sakura and Gullhaven's seven runs; the other
+frames are `v4`'s, unchanged code): Petal Steps' banners one side a step in the blossom's pale paper (a pair of
+marigold lights either side was a gate's grammar); Ash Market's fire baskets hung where a string's lowest lantern
+hangs, so the two fires frame the gap at the rider's height; the Caldera's masts and its far line's columns measured
+from the shelf (they stood down at the lava's level, out of every frame); each Sea Stacks gap its own stack close in
+under the fence.
+
+| Sort | Bar | Baseline | First (`v4`) | Second (`v5`) |
+| --- | --- | --- | --- | --- |
+| Set pieces by verb | 90% | 75.0% (18 of 24) | 75.0% | **87.5% (21 of 24)**, 14 at medium or better |
+| The same verb on two mountains told apart | | 0 of 3 | 0 of 3 | **1 of 3** (the races) |
+| Same stage or not, a fresh critic | 90% | 68.3% (5 of 24 stages) | 80.0% (12) | **86.7% (16)**, and 68.3% (5) |
+
+- **Verbs, 21 of 24.** Still missed: Ash Market (read as steps: "an arms-out stomp with a white shockwave ring in a
+  town street": the lantern gates' ring, seen from behind the sled, lay round it like a stomp's ripple; since taken
+  off the baskets, commit d9ead9b), the Caldera Leap (collapse: "a narrow causeway over lava with debris flying"; the
+  frames before the peak are in the air past the lip, the far line below the near crest), Petal Steps (surge: "a pink
+  curved line or ring on the snow at the landing": the stomp's ripple was seen and not read as a stomp). Now right:
+  the Sea Stacks, the Great Geo, Cinder Gate (race, a guess: "a dark box with an orange glow overhead"), Old Town, the
+  Blossom Leap, Temple Town, the Serac Gate.
+- **Same stage or not: the measure is not stable with one critic.** Two fresh critics on the very same `v5` sheets
+  scored 86.7% (16 of 24 stages: Pinecrest, Frostfang, Ember, the Old Run and Gullhaven all 3 of 3) and 68.3% (5 of 24).
+  The second said how: "a stage's end and the next stage's start are only seconds apart, so they should look nearly
+  the same: I looked for the two lookalike pairs" and put each across a line. A critic that reasons so pairs a stage's
+  own dressing apart by design; one that pairs what looks alike scores the dressing. The base frames reward the second
+  strategy (their seams do look alike), the dressed frames the first.
+
 ## 4b. Text for ART.md (14 and 15) for the main lane
 
 > **The set pieces' own things (round 11).** No two verbs hang the same prop. Lantern gates keep their paper lanterns
