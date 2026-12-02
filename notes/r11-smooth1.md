@@ -272,3 +272,70 @@ are measured again in the last batch.
   `holdJobs`), `src/render/gldeletes.ts` (`markLinked`). `src/ui/ui.ts`: nothing.
 - **Mine:** `src/game/quality.ts`, `src/render/terrain.ts`, `src/render/materials.ts` (`SNOW_LITE`), `src/render/gputimer.ts`
   and `src/render/sprayclock.ts` (new), the deck's two words (`deck/title.ts`), the tests (`quality`, `sprayclock`).
+
+## The last measures (`final2/`, `load2/`: this branch at 7047954, 3 December's resumed session's machine; indicative)
+
+- **The run's start, a fresh save on Pinecrest:** Medium 33 + 33 ms (the start 28, the bodies 18 to 21, the first
+  picture 21 to 34), High 33 + 33, Low 33 + 33. Lantern Night as a first run: 67, 33, 50, 67, 50. Ultra on the Old Run:
+  33, 50, then one frame of 217 ms in the first picture's wake (`post.render` 190 ms with the GPU at 189: the post
+  stack's first draws at Ultra; the base's was 350 at the same moment, and `ff2` on 1 December had none).
+- **High's first run** (Frostfang, Ride at 2 s, two passes): the first 10 s 58.0 and 59.3 fps (15 and 5 frames over 21
+  ms), after them 59.7 and 59.7; no frame over 100. **Meets 58 and 59.5 on both passes here.** Its scale: 1 for 36% and
+  18% of the run, 0.85 for 55% and 74%, 0.72 for 9% (the base: 1 for 94%). Medium: 60.0 and 59.9 at 1 throughout.
+- **The cold first visit** (two each, the machine at 8 to 20%): base 7.37 and 8.28 s, each run starting on a 183 ms
+  frame; this branch **6.33 and 6.55 s**, one 117 ms frame at one run's start, none at the other.
+
+## Blind pairs (`shots/r11/smooth1/stills/`; the keys in `stills/keys/`, outside each pairs folder)
+
+Six frames of a held run each (Pinecrest, Frostfang, Ember and Gablefall at Medium, Pinecrest and Frostfang at High; the
+run paused and the UI hidden; `r11-smooth1-stills.js`), the full frame against: the lite snow (`pairs-lite`), the
+scaler's 0.85 (`pairs-s85`) and its 0.72 (`pairs-s72`). A fresh critic each (Opus at extra effort), given ART.md 1, 4
+and 9 and the folder, asked which frame it would ship and whether a player would notice at speed.
+
+| set | the new frame picked | what the critic saw |
+|---|---|---|
+| the lite snow | 4 of 6 (one "either", Gablefall's street, identical to 4 levels in 255; one for the full snow) | only marks on the snow differ. On Pinecrest it preferred the lite frame (the full snow's runner grooves read as detached and its far bands as stripes); on Ember the lite snow drops the rider's own grooves. "Most players would not notice." |
+| 0.85 | 0 of 6 | evenly softer, 40 to 47% less fine-edge energy; the name tags and the rider's edges first. "At full speed, almost certainly not"; seen at 1:1 only measured or zoomed |
+| 0.72 | 0 of 6 | evenly softer, about a 0.7 px blur; tags and in-world signs ("6 ghosts fell here") smear; the snow's glints dull. "Probably not consciously" at speed; "obvious at once" switching between them |
+
+- **The lite snow passes** the round's bar (round 10 picked in at most 1 of 3): it shows only on a save's first visit
+  until the next cut, and a critic preferred it as often as not.
+- **The scaler's steps do not pass in stills**, as any fewer pixels cannot: the full frame wins every pair. On High here
+  this branch's scaler spends 55 to 74% of a first run at 0.85 (the base 6%), to hold 58 to 59 fps in the first 10 s
+  against the base's 41. That is the main lane's call (below).
+
+## Still short
+
+- **Ride at 4x: 2.4 to 3.25 s** (median 2.93, base 3.23), against 2 s. What holds it is the boot's compile behind the
+  veil, which waits for the run's pieces (section 5). Not done: compiling those after the title is up.
+- **A scaler step on High** costs one frame of 32 to 65 ms of main thread (the canvas's resize on a GPU-bound frame);
+  a cheaper actuator (the post stack into a scaled target, blitted) is wave B's. This branch only takes fewer steps.
+- **Ultra's first picture** can still hold one frame of about 200 ms (the post stack's first draws; once in four
+  probes here, against 350 on the base each time).
+- **A cold first visit's run start** can still be 117 ms when Ride is clicked under the veil (one of four).
+- **Item 10, a GPU warm-up draw, not built.** With High's first 10 s at 58.0 and 59.3 fps the brief's condition ("if 2
+  leaves the first seconds short") was not met on this laptop; the gap that was left lay in the scaler's own steps.
+- **The allocation target** (under 4 MB a second, DECISIONS 435) is P3's, not this brief's: only the controllers'
+  sorts (2.3 MB a second, perf0 7b) are gone here (a typed array's sort).
+- **Frame rates are indicative**: three lanes shared the machine, and on 3 December the laptop was on battery.
+
+## What the main lane must decide (with my recommendation)
+
+1. **How far down the scaler may go on Medium and above.** By the GPU it holds High's first 10 s at 58 to 59 fps (the
+   base 41 here) and Ultra on the Old Run at 59.6 (the base 33), but High rides 0.85 for most of a run on this laptop,
+   and a critic picks the full frame in every still pair. *Recommend:* keep it as built for High and Ultra (the frame
+   rate is the bar the owner asked for, and at speed the critics did not expect a player to see 0.85), floor Medium at
+   0.85 (it held 60 at 1 here without stepping), and judge it once more in the main lane's quiet sitting on moving
+   captures, where the critics said the softer frame's calmer edges may even help.
+2. **Ride at 4x.** *Recommend:* wave B compiles the run's pieces after the title is up, out of sight (as a switch does),
+   so a first Ride waits only for the title's own programs; then measure again against 2 s.
+3. **The lite snow** for a save's first visit. *Recommend:* keep it (cold 9.6 to 10.3 s became 7.8 to 7.9, and 6.3 to
+   6.6 on a quieter machine; the blind pair passes). Note for ART.md 4: on a first visit the snow's finer work arrives at
+   the first cut.
+4. **"Making your rivals…"** under a waiting Ride (deck/title.ts). *Recommend:* keep; it is the one new line, in the
+   deck, and the silent wait read as broken.
+5. **Text for DECISIONS** (the main lane's to write): "smooth1 merged: a run starts in three frames of at most 33 to 67
+   ms (the start, the field's bodies, the first picture) with its ground and pieces made ahead, every mode and leg; the
+   scaler judged on the GPU's time and never locked; a switch keeps its tier until Ride; Run Again and every night's leg
+   compiled before their run (no frozen picture); a tier's programs let go; the pools never beside a run; a first visit
+   draws a lite snow until the next cut; the spray by the second."
