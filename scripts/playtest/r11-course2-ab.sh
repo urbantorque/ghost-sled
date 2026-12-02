@@ -8,13 +8,16 @@
 PLAN="$1"; ONLY="$2"; shift 2
 ROOT="$(cd "$(dirname "$0")/../.." && pwd -W)"
 SLOT="C:/Users/roger/OneDrive/Desktop/Ghost Sled/scripts/playtest/browser-slot.sh"
+# (Taken with slot-take.sh, browser-slot.sh's rules asked every 0.3 s: at browser-slot.sh's 20 s a lane polling quickly
+# took the slot first every time it fell free, and this script waited 40 minutes.)
+TAKE="C:/Users/roger/OneDrive/Desktop/Ghost Sled/scripts/playtest/slot-take.sh"
 LANE="${C2_LANE:-r11-course2-ab}"
 S="$LANE"
 CFG="$ROOT/.playwright/cli-headless.config.json"
 TIER="${C0_TIER:-high}"
 take_slot() {
   local got
-  got=$(bash "$SLOT" take "$LANE") || return 1
+  got=$(bash "$TAKE" "$LANE" 360) || return 1
   [ "$got" = "slot1" ] || return 1
   bash "$SLOT" who | grep -q "^slot1: $LANE " || return 1
 }

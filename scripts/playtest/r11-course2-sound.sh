@@ -5,9 +5,12 @@
 BASE="${1:-http://127.0.0.1:4953/}"; OUT="$2"
 ROOT="$(cd "$(dirname "$0")/../.." && pwd -W)"
 SLOT="C:/Users/roger/OneDrive/Desktop/Ghost Sled/scripts/playtest/browser-slot.sh"
+# (Taken with slot-take.sh, browser-slot.sh's rules asked every 0.3 s: at browser-slot.sh's 20 s a lane polling quickly
+# took the slot first every time it fell free, and this script waited 40 minutes.)
+TAKE="C:/Users/roger/OneDrive/Desktop/Ghost Sled/scripts/playtest/slot-take.sh"
 LANE="r11-course2-sound"
 S="r11-course2-sound"
-got=$(bash "$SLOT" take "$LANE") || exit 2
+got=$(bash "$TAKE" "$LANE" 360) || exit 2
 [ "$got" = "slot1" ] || exit 2
 bash "$SLOT" who | grep -q "^slot1: $LANE " || exit 2
 echo "$(date +%H:%M:%S) took the slot"
