@@ -1,6 +1,7 @@
 # Round 11, teach1 (T1 to T5): the teaching map, built and proved
 
-Status: in progress. Built (T1 to T4, the word list); being proved on captures of the game (T5).
+Status: done for wave A. Built (T1 to T4, the word list) and proved on captures of the game (T5: section 7). What the
+main lane must decide is section 9; what is still short, section 10.
 
 This lane builds teach0's teaching map (`notes/r11-teach0.md` 7) as DECISIONS 435 has it. Nothing here touches the sim:
 every number the map shows is already in the sim's events or its state, and run 1's charm pool is a game-layer mask the
@@ -90,18 +91,21 @@ run 1 still says nothing of charms (413). The record carries the pool, so the ru
 
 ## 4. The mech1 lane's slots
 
-`hints.ts` has two tips keyed on mech1's events, `{ type: 'mech', what: 'lamp' | 'lineOut' | 'lineLit' | 'gift' }`
-(`game/teach.ts` reads them):
+`hints.ts` has three tips keyed on mech1's events, `{ type: 'mech', what: 'lamp' | 'lineOut' | 'lineLit' | 'gift' }`
+(`game/teach.ts` reads them), in mech1's words from `src/ui/deck/mech.ts`. This branch carries a byte-for-byte copy of
+round-11's `src/ui/deck/mech.ts` (the main lane keeps mech1's at the merge; the two are one blob, so the merge is clean):
 
-- `line`: the save's first lamp of a lamplit line (`what: 'lamp'`); shown within 6 s, once quiet; done once read 2 s.
-  Glyph: the lantern. Placeholder words `hint.line` "Take every lamp".
-- `gift`: the save's first gift (`what: 'gift'`); the same rules, but it may stand with a rider near (a gift is a ghost
-  close by). Glyph: a ghost. Placeholder `hint.gift` "Pass ghosts close".
-- "How to ride" rows `howto.line.*` and `howto.gift.*` (placeholders), shown once their tip has.
+- `line` (`tip.line`, "Ride all five lamps"): at the save's first lamp of a lamplit line; within 6 s; it may stand with
+  the line's own card and chip in the slot and with riders near (the line is its own moment); done once read 2 s.
+  Glyph: the lantern.
+- `lineMissed` (`tip.lineMissed`, "Thread the lamps clean"): after the save's first `lineOut` (kept in the save's
+  lesson counts as `line.out`), at the first lamp of the next line (a lamp 4 s or more after the last); the same rules.
+- `gift` (`tip.gift`, "Pass ghosts close"): at the save's first gift; it may stand with a rider near (a gift is a ghost
+  close by). Glyph: a ghost.
+- "How to ride": the line's and the gift's rows read mech1's `sheet.line.*` and `sheet.gift.*`, shown once their tip has.
 
-mech1 replaces the words from `src/ui/deck/mech.ts`: point `hint.line`, `hint.gift`, `howto.line.line` and
-`howto.gift.line` at its entries at the merge (or move them), and retune `MOMENT_TIP_S` and the triggers if its moments
-differ.
+mech1's notes put `tip.line` "if the card has gone and the first lamp is still ahead": a moment the events do not name.
+The first lamp says the rule as the line is ridden; see 9.
 
 ## 5. The word list
 
@@ -111,7 +115,8 @@ differ.
   Daily room's goals show Done alone, and the goals' intro says "Each one moves you toward your next level". The XP is
   earned and counted as before; only its word waits.
 - The plain test's bar is 13 (`scripts/playtest/r10-plain.ts` `TERM_BAR`, tested in `tests/r10plain.test.ts`), with the
-  lamplit line a term of its own.
+  lamplit line a term of its own (the `lamplitLine` line written byte for byte as mech1 wrote it on round-11, so the
+  merge meets one line).
 
 ## 6. Every hunk in a shared file
 
@@ -265,6 +270,39 @@ bubble as what helped most.
 T3 lists "a set piece" among the first moments the tip system covers, and the map had left it out: so a set piece
 asking for a move not yet learned now teaches that move as it plays, on any run (see 2).
 
+### The sheet, touch, second capture (the combo tip in)
+
+`cap2/touch` (06:52 to 07:07): runs 1 to 6 on the build with the combo's tip, the set pieces' lessons and the wake's wait
+(Pinecrest, Pinecrest, Frostfang, Ember, Pinecrest, The Old Run), 0 console errors. Run 1: "Lantern lit" at 12.6 s, the
+first paid combo's card at 15.0 s, the first ward's card at 16.0 s, "Keep moving, don't fall" at 25.2 s, "Tap here to
+boost" at 27.6 s, the drift's lesson as Mirror Lake asked for one at 60.5 s. Every ward said (7 of 7). Two fresh critics
+(`board-touch2/`), two fresh markers (`sheet/touch2-answers.md`):
+
+| | Q1 | Q2 | Q3 | Q4 | Q5 | Q6 | Q7 | Q8 | Q9 | Marker 1 | Marker 2 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Critic A | 1 | 1 | 1 | 1 | 1 | 1 | 1 | 0.5 | 1 | 8.5 | 8.5 |
+| Critic B | 1 | 1 | 1 | 1 | 1 | 1 (0.5) | 1 | 0.5 | 1 | 8.5 | 8 |
+
+- **Touch: 8.375 of 9 by the markers' mean, 9.3 of 10** (the bar 9; the first touch capture 8.9). Question 5 is now sure
+  on both ("ready when it's solid gold to the top"); question 8 still "a strong guess" on both: neither saw a combo lost
+  (every crash in a combo was warded), though both cited "Keep moving, don't fall" for it.
+- Both named run 1's 12 to 16 s as what taught them most: "Lantern lit / Gold lights fill it", "Combo +3,942 / Moves fill
+  your lantern" and "Your lantern saved you / It took the crash" in four seconds, then "Tap here to boost". One noted they
+  came while race lines flashed, "so they were easy to miss".
+
+**Both forms now meet the bar by the markers' mean: keys 9.2, touch 9.3.**
+
+### The first five minutes, second reading
+
+The same critic's question on runs 1 and 2 of `cap2/keys` (the set pieces' lessons and the combo's tip in): **6 of 10**
+again. It named the steer and crouch lessons, the race and "Your lantern saved you" with the save's bubble as what helped
+most. Its worst: the set pieces' own asks on run 1 (rings it could not see how to reach, "Drift both ways" whose lesson
+came two seconds after its card, "Perfect landings in a row" before "perfect" is taught); a boost followed by a crash
+("it felt like boosting made me crash": the tip had come before a bend); run 2's first five seconds (the mood's reveal, a
+race card, the arches, and two tips on top of each other); "Light stolen"; "Lantern lit" not saying what the lantern is
+for until it saved them. Fixed from it in this lane: never two tips at once (no lesson hands straight to another), the
+boost's tip only on a straight, a set piece's lesson from as its card comes up.
+
 ## 8. ART.md 10 text for the main lane (replacing the sentences named)
 
 - In "The HUD is four things": "Top right the lantern (from run 2, the moment it is first lit; ..." becomes: "Top right the
@@ -303,3 +341,56 @@ asking for a move not yet learned now teaches that move as it plays, on any run 
 - In "Words (round 10)", the word list: "The first ten runs name thirteen things: ghosts, charm, perfect landing,
   lantern, boost, combo, medal, gifts, level, missions, the Daily, The Twelve and the lamplit line. XP waits until run
   11, as the later systems do."
+
+## 9. What the main lane must decide (with this lane's recommendation)
+
+1. **Merge the teaching map as built.** The sheet on captures of the game, two critics and two markers a form: keys 9.2
+   of 10, touch 8.9 and then 9.3 with the combo's tip (round 10's captures: 8.3 and 8.9); blind pairs 6 of 8 on each
+   form against round 10's frames. Recommend merging; the one miss left on every reading is how a combo is lost, which
+   a capture where every crash in a combo was warded cannot show, and which the combo's tip now says.
+2. **mech1's words in the tip slots** (its `deck/mech.ts`: `tip.line`, `tip.lineMissed`, `tip.gift`, `sheet.*`). This
+   branch carries a byte-for-byte copy of round-11's `src/ui/deck/mech.ts` as its placeholder, so the merge meets it
+   cleanly, and keys the slots on mech1's events: `line` at the save's first lamp, `lineMissed` at the first lamp of the
+   line after the save's first `lineOut`, `gift` at the first gift. mech1's notes put `tip.line` "if the card has gone
+   and the first lamp is still ahead", a moment the events do not name; recommend keeping the first lamp (it says the
+   rule as the line is ridden) unless mech1's sim adds a "line in sight" event. The line's own tips may stand with its
+   card and chip in the slot.
+3. **The word list's term line** (`scripts/playtest/r10-plain.ts`): mech1 added the same `lamplitLine` term; this branch
+   now writes it byte for byte as mech1 did, and adds `TERM_BAR = 13`. At the merge keep one line.
+4. **Run 1's arches:** Long Stride and Owl's Breath, the middle empty (435's call, built). Long Stride steers at 60%
+   while crouched on the run that teaches crouching; recommend Owl's Breath alone if the main lane's own capture shows a
+   new player fighting it.
+5. **The new-player critic's 6 of 10.** Recommend treating it as the round's, not this lane's alone: its worst faults
+   both times were the set pieces' own asks (rings flown at a kicker, "Perfect landings in a row" named on run 1 before
+   perfect landings are, a falling bridge the camera does not show, a ropeway not seen in the blizzard), run 2's crowded
+   start (the mood's reveal, a race card and the first gate inside five seconds) and "Light stolen" (mech1's gift
+   replaces it). This lane's part (set pieces teaching their move, one tip at a time, the boost on a straight) is built.
+   Recommend course1 and the main lane give run 1's set pieces a tell before the card and their own word for "perfect"
+   before run 3 (`Old Town: Perfect landings in a row` on run 1), and that the reveal on run 2 waits until the first gate
+   has been ridden.
+6. **XP waiting for run 11** touches the title's aim line, the results' reason and read-out, Details, the Progress and
+   Daily rooms and the goals' intro (listed in 6). Recommend keeping it: XP was the only one of the first ten runs'
+   twelve terms a new player never needed.
+7. **The pause card's fourth button.** How to Ride stands beside Settings and the four share two even columns; recommend
+   keeping it on the card (T4 asks for both ways in).
+
+## 10. Still short
+
+- **No person has played it.** The pilot is the game's own bot with what it has not been told held back; the critics
+  are models reading frames and words. The sheet measures what the screens make it possible to know.
+- **The measure moves by about a point on the same frames** (as teach0 found): the two keys markers gave question 6
+  half where the touch markers gave it whole on near-identical answers.
+- **The new-player critic stayed at 6 of 10** on two builds (see 9.5 for why and whose).
+- **Motion is judged from frames:** the motes, the lit ring, the crack and the arc were seen in captures as single
+  frames and read by critics as such; nobody has judged them in motion at 60 fps against a race.
+- **Frame cost:** the motes are a dozen pooled DOM nodes animated on the compositor (transform and opacity), the tags a
+  handful of quads in the labels' existing draw; neither was timed on Low (smooth1's sitting should include a run with
+  the lantern filling).
+- **The phone held upright** was looked at for How to Ride only; the HUD's pieces there were not captured.
+- **A pad** was not captured; its glyphs follow the keys' (X for the boost).
+- **The mouse** reads the keys' glyphs on How to Ride (the UI root has no mouse class).
+- **The first lit cell's card** is refused while a set piece holds the slot and asked for again every half second while
+  a cell is lit; on a run that lights its first cell in a set piece and spends it before the piece ends, the card waits
+  for the next lit cell.
+- **The first-time cards were not shown to a first-time reader in a round 10 save past run 10** (they are skipped there
+  by design).
