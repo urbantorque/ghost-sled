@@ -1026,8 +1026,12 @@ export class VerbWorld {
       // The machine's own light: seen far down the bank, hot while it leads, pale once it is behind or caught.
       const col = caught ? WHITE_GOLD : k === 1 ? ROSE : warm;
       const lum = caught ? 0.5 + 2 * Math.max(0, 1 - age) : lead ? 0.6 : active ? breathe : 1;
-      kit.glow(v1.x, v1.y - 2.4, z, 10, col, 0.5 * lum, GLOW_SOFT);
-      kit.glow(v1.x, v1.y - 0.9, z, 2.6, WHITE_GOLD, 1.1 * lum, GLOW_STAR);
+      // (Round 11, the course2 lane: a machine still waiting for its card is its own beacon down the bank, so a ropeway or
+      // a skip is seen before the card, through falling snow too; first2's run 2 readings never saw the ropeway in a
+      // blizzard. It settles to its own light as the rider comes within 40 m.)
+      const wait = !active && !over ? Math.max(0, Math.min(1, (z - s.z - 40) / 60)) : 0;
+      kit.glow(v1.x, v1.y - 2.4, z, 10 + 12 * wait, col, 0.5 * lum + 0.3 * wait, GLOW_SOFT);
+      kit.glow(v1.x, v1.y - 0.9, z, 2.6 + 2.4 * wait, WHITE_GOLD, 1.1 * lum, GLOW_STAR);
       if (caught && age < 1) kit.glow(v1.x, v1.y - 2.4, z, 5 + age * 18, WHITE_GOLD, 1.4 * (1 - age), GLOW_RING);
     }
     // The far end: a line of light across the run and a beacon at the station, the deadline.
