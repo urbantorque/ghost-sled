@@ -151,6 +151,34 @@ question; the keys outside what a critic opens; scored by `scripts/playtest/r11-
   merge) names "the lantern-on-a-wire finding". The baseline critic said so itself and that it may have shaped its read
   of the lantern pieces. The same holds for the critics of the new frames; I cannot strip it.
 
+### The first re-sort (`v4`, all 190 frames at commit cec2d6b)
+
+All 190 frames shot at the same ticks as course0, no shot missed, the console clean in every run (no error or
+warning), and the sim's own account at each shot (tick, count, won mask) identical to course0's logs wherever both
+have one (63 shots): nothing here changes a ride. Answers in `shots/r11/course1/answers/`, keys in `keys/`.
+
+| Sort | Bar | Baseline (course0's frames, my prompt) | Now (`v4`) |
+| --- | --- | --- | --- |
+| Set pieces by verb | 90% | 18 of 24 (75.0%), 12 at medium or better | 18 of 24 (75.0%), 13 at medium or better |
+| The same verb on two mountains told apart | (part of the 90%) | 0 of 3 | 0 of 3 |
+| Stages by mountain | 90% | (course0: 24 of 24, order 22 of 24) | 24 of 24, and every stage's place in its run 24 of 24 |
+| Same stage or not (a fresh critic) | 90% | 82 of 120 pairwise (68.3%), 5 of 24 stages | 96 of 120 (80.0%), 12 of 24 stages |
+
+- **Verbs: the same score, different misses.** Now read right that the baseline missed: Old Town (steps, from the
+  marks on the landings), the Blossom Leap (flourish), Temple Town (shatter, medium: "a golden bell hangs in the
+  street and the rider goes up under it"), the Serac Gate (collapse, medium-high: "debris bursting at its far end").
+  Still wrong: Ash Market (read as surge), the Caldera Leap (collapse), Petal Steps (gates: "a pair of yellow lights on
+  posts either side of the track", which is my stair banners, lit marigold at both sides: a gate's grammar), Cinder
+  Gate (follow: the skip's glow read as a guide light). New misses: the Sea Stacks and the Great Geo read as each other
+  (the clifftop cluster: "the same high view over the cliff-top road"). The critic's own pairs were gates (right
+  pieces' half: the Ice Cavern and Petal Steps), follow (wrong) and collapse (wrong).
+- **Same stage or not: 68% to 80% like for like, 5 to 12 stages grouped.** Pinecrest and the Old Run 3 of 3 (the Old
+  Run was 1 of 3 for course0's critic: its crests' banners, pennants and lamps now say which stage). The critic said
+  what held it back in its own words: "the end of one stage and the start of the next are often near-identical, so I
+  did not treat looks alike as same stage on its own", and it paired by the ghosts' distances and the charm gate's
+  icons; on Ember it noticed the ash cairns in two frames and still split them across a line.
+- **Stages by mountain: the bar held, and the order within each mountain is now 24 of 24** (course0's critic: 22).
+
 ## 4b. Text for ART.md (14 and 15) for the main lane
 
 > **The set pieces' own things (round 11).** No two verbs hang the same prop. Lantern gates keep their paper lanterns
