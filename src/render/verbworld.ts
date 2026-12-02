@@ -47,6 +47,9 @@ const MUTE = new Color('#B48A5E');
 const MARK = new Color('#FF9E1A');
 const INK = new Color('#2A2D48');
 const PETALS: readonly Color[] = [new Color('#FFC9DA'), new Color('#FFE3EC'), new Color('#FF9DBB')];
+/** Round 11: a stair's paper banner waiting (pale, never marigold), and the side of the run a step's post stands on. */
+const BANNER = new Color('#F2E6EE');
+const stairSide = (i: number): -1 | 1 => (i % 2 === 0 ? -1 : 1);
 /** A stair's tread mark (the blossom's own pink, deep enough to hold its value on the peach snow). */
 const TREAD = new Color('#FF7EB2');
 /** Round 11: iron, for a fire basket's bowl. */
@@ -64,6 +67,11 @@ const YOKE_H = 5.7;
 const WIRE_H = 9.1;
 /** Round 11: the surge's far line stands a mast this tall each side, a column of fire on it. */
 const FAR_MAST = 7.5;
+/** Where a far-line mast's height is measured from: the ground past the edge, or the shelf's own height where that
+ *  ground falls away to the lava. */
+function farFoot(c: Course, x: number, z: number): number {
+  return Math.max(c.ground(x, z), c.baseY(z) - 0.5);
+}
 /** Round 11: the First Drop's ring poles at the lip (their rings are light). */
 const RING_POLE = 8.5;
 /** How far apart the lantern arches of a street of hops stand. */
@@ -237,8 +245,9 @@ export class VerbWorld {
         for (const side of [-1, 1]) {
           // (A slim iron mast with a bowl a flame: a torch stand, never a wall beside the run.)
           const x = edge(z, side, 2.6);
-          const y = c.ground(x, z) - 0.6;
-          out.push(seg([x, y, -z], [x, y + 9.2, -z], 0.12, iron, 5));
+          // (Round 11: measured from the lip's own height where the ground beside it falls to the lava.)
+          const y = farFoot(c, x, z) - 0.6;
+          out.push(seg([x, Math.min(y, c.ground(x, z) - 0.6), -z], [x, y + 9.2, -z], 0.12, iron, 5));
           for (let k = 0; k < 5; k++) out.push(box(0.8, 0.14, 0.8, shade(iron, 1.3), [x, y + 1.5 + k * 1.5, -z], [0, 0.6, 0]));
         }
       }
@@ -249,7 +258,11 @@ export class VerbWorld {
           // (Round 11, the course1 lane: the middle one a tall mast, a column of fire to come down past, seen from the
           // lip and from the air; a blind sort never saw the low braziers at the far line.)
           const h = k === 1 ? FAR_MAST : 1.1;
-          out.push(seg([x, c.ground(x, z) - 0.4, -z], [x, c.ground(x, z) + h, -z], k === 1 ? 0.16 : 0.1, iron, 5), box(k === 1 ? 1.3 : 0.9, 0.18, k === 1 ? 1.3 : 0.9, shade(rock, 1.6), [x, c.ground(x, z) + h, -z], [0, 0.6, 0]));
+          // (Where the shelf's edge drops to the lava, the mast rises out of it: its head stands over the shelf's own
+          // height, never down in the lake where the frames could not see it.)
+          const g = c.ground(x, z);
+          const top = farFoot(c, x, z) + h;
+          out.push(seg([x, Math.min(g, top - h) - 0.4, -z], [x, top, -z], k === 1 ? 0.16 : 0.1, iron, 5), box(k === 1 ? 1.3 : 0.9, 0.18, k === 1 ? 1.3 : 0.9, shade(rock, 1.6), [x, top, -z], [0, 0.6, 0]));
         }
       }
     } else if (p.verb === 'collapse') {
@@ -282,6 +295,8 @@ export class VerbWorld {
       const cream = new Color('#F0E6D2');
       for (const z of arches) {
         for (const side of [-1, 1]) {
+          // (A stair's post stands on one side a step, the sides taking turns: a pair either side read as a gate.)
+          if (p.steps.length && side !== stairSide(arches.indexOf(z))) continue;
           const x = edge(z, side, p.steps.length ? 1.5 : 0.8);
           const g = c.ground(x, z);
           const y = Math.max(g, c.baseY(z)) + 6.4;
@@ -608,7 +623,10 @@ export class VerbWorld {
           // its chains at each end of the yoke, not paper lanterns: a blind sort read the two gates pieces as one.)
           // Waiting it burns; the next one burns tallest and breathes; threaded it flares white-hot and spits; missed,
           // it drops to a smoulder; the set piece lost, every basket goes out in smoke.
-          const by = ey - 0.55;
+          // (Round 11: hung where a string's lowest lantern hangs, on a chain from the yoke's end, so the two fires
+          // frame the gap at the rider's height instead of passing over the lens.)
+          const by = ey - 2.4;
+          this.ropes.put(ex, ey, g.z, null, 0.7, ey - by - 0.4, 0.7, null);
           const dead = st === -1 || (over && !l.won);
           const blaze = st === 1 ? 1.6 + 1.6 * Math.exp(-1.6 * age) : over && l.won ? 1.5 + 0.8 * Math.max(0, 1 - done / 3) : next ? 0.9 + 0.35 * breathe : 0.8;
           // (A basket as wide as the lanterns' string is tall, and a fire as tall again: at 40 m the first ones read as
@@ -738,7 +756,7 @@ export class VerbWorld {
       for (const z of pairs) {
         for (const side of [-1, 1]) {
           const x = c.centerX(z) + side * (c.halfWidth(z) + 2.6);
-          const y = c.ground(x, z) + 0.9;
+          const y = farFoot(c, x, z) + 0.9;
           for (let j = 0; j < jets; j++) {
             const lit = k * jets > j + 0.02;
             const top = j === jets - 1;
@@ -773,10 +791,10 @@ export class VerbWorld {
         for (let j = 0; j < 3; j++) {
           const z = p.far + (j - 1) * 5;
           const x = c.centerX(z) + side * (hw + 1.4);
-          kit.glow(x, c.ground(x, z) + 2.4, z, j === 1 ? 3.6 : 2.6, col, lum * 1.3, GLOW_FLAME, 0.7);
+          kit.glow(x, farFoot(c, x, z) + 2.4, z, j === 1 ? 3.6 : 2.6, col, lum * 1.3, GLOW_FLAME, 0.7);
           if (j === 1) {
             // The column of fire on its mast: tall while the far line waits, roaring white-hot for the win.
-            const fy = c.ground(x, z) + FAR_MAST;
+            const fy = farFoot(c, x, z) + FAR_MAST;
             kit.glow(x, fy + 2.6, z, 6.5 * Math.min(1.6, 0.7 + 0.5 * lum), col, 2.2, GLOW_FLAME, 0.6);
             kit.glow(x, fy + 1.4, z, 3.2, HOT, 2.2, GLOW_FLAME, 0.6);
             kit.glow(x, fy + 2, z, 14, EMBER, 0.35 * lum, GLOW_SOFT);
@@ -1122,11 +1140,15 @@ export class VerbWorld {
       const front = l.wave >= 0 ? (ctx.reduced ? 1e9 : s.z - 20 + (ctx.time - l.wave) * 150) : -1e9;
       const lit = z < front ? share : Math.max(0, share - 1 / Math.max(1, p.need));
       if (stair) {
+        // (Round 11: a stair's banners are the blossom's own paper, pale and unlit while they wait, so a pair of
+        // marigold lights never stands at a step; a stomp lights its banner white-gold.)
+        col = BANNER;
+        lum = 0.62;
         if (l.st[i] === 1) {
           const age = ctx.time - l.at[i];
           lum = 1.3 + 1.5 * Math.exp(-2.2 * age);
           col = WHITE_GOLD;
-        } else if (i === nextArch && !over) lum = 0.5 + 0.45 * breathe;
+        } else if (i === nextArch && !over) lum = 0.6 + 0.2 * breathe;
       } else {
         // (The review loop: at 0.45 a street's lanterns hung as dark drums until the first stomp, at dusk,
         // over snow they did not light. They burn low from the start, enough to pool on the snow under
@@ -1142,6 +1164,7 @@ export class VerbWorld {
       // hang from their posts' arms, lit by the stomps; a street's landings light the lamps at their flag poles.)
       void per;
       for (const side of [-1, 1]) {
+        if (stair && side !== stairSide(i)) continue;
         const x = (side < 0 ? xa : xb) - side * (stair ? 0.75 : 0.9);
         const by = y - (stair ? 3.1 : 3.9);
         if (stair) this.lanterns.put(x, by, z, null, 0.45, 6.2, 2.2, col, lum * 1.6);

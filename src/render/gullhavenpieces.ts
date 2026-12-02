@@ -47,6 +47,9 @@ const BEAM_SHAFT = new Color('#EAF2FF');
 /** The sea stacks' gaps: the sea's spray, a cool white, apart from the beam's marigold. */
 const SPRAY_POOL = new Color('#CFE4FF');
 const SPRAY: readonly Color[] = [new Color('#FFFFFF'), new Color('#E4F0FF'), new Color('#C8DCF0')];
+/** A gap's stack: the cliff's dark rock in beds, a snow cap on its head. */
+const STACK = new Color('#3A3E52');
+const STACK_TOP = new Color('#E6E8EE');
 /** Gulls lifting off the stacks (a win): pale bodies and a dark wingtip, as Gullhaven's flock is. */
 const GULLS: readonly Color[] = [new Color('#F4F2EE'), new Color('#E8E6E2'), new Color('#3A3E4C')];
 
@@ -301,6 +304,14 @@ export class GullhavenPieces {
         const x = t.x + side * (t.hw + 0.18);
         this.stripe(c, x, t.z - 1.6, x, t.z + 1.6, 0.32, INK, out);
       }
+      // (Round 11, the course1 lane: the gap's own stack, close in under the fence on the seaward side, standing up out
+      // of the sea a few metres over the road, the cliff's dark rock: a blind sort saw the stacks far below as specks and
+      // read the Great Geo's flight over them as the stacks.)
+      const sx = c.centerX(t.z) + c.halfWidth(t.z) + Math.min(c.edgeLimit(t.z), 0.8) + 3.4;
+      const top = c.ground(c.centerX(t.z) + c.halfWidth(t.z), t.z) + 4.5;
+      const h = 70;
+      out.push(part(new CylinderGeometry(1.5, 2.6, h, 6, 1), STACK, { pos: [sx, top - h / 2, -t.z], rot: [0, (t.z * 0.37) % 1, 0.04] }));
+      out.push(part(new CylinderGeometry(0.9, 1.5, 1.6, 6, 1), STACK_TOP, { pos: [sx, top + 0.7, -t.z], rot: [0, (t.z * 0.37) % 1, 0] }));
       list.push({ x: t.x, z: t.z, y: c.ground(t.x, t.z), w: t.hw, st: 0, at: -9, gate: null });
     }
     this.marks.set(p.index, list);
