@@ -401,7 +401,7 @@ boost's tip only on a straight, a set piece's lesson from as its card comes up.
   are models reading frames and words. The sheet measures what the screens make it possible to know.
 - **The measure moves by about a point on the same frames** (as teach0 found): the two keys markers gave question 6
   half where the touch markers gave it whole on near-identical answers.
-- **The new-player critic stayed at 6 of 10** on two builds (see 9.5 for why and whose).
+- **The new-player critic stayed at 6 of 10** on three builds (see 9.5 for why and whose).
 - **Motion is judged from frames:** the motes, the lit ring, the crack and the arc were seen in captures as single
   frames and read by critics as such; nobody has judged them in motion at 60 fps against a race.
 - **Frame cost:** the motes are a dozen pooled DOM nodes animated on the compositor (transform and opacity), the tags a
