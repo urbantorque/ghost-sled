@@ -75,6 +75,15 @@ specific).
   keep to your own lines, add rather than rewrite, never reformat or reorder, and list every hunk you made there in
   your notes. Your brief names the files you own.
 - **Ports in wave A:** teach1 4910, smooth1 4920, mech1 4930, course1 4950.
+- **Wave B** (DECISIONS 436) works on the merged tree (round-11 at 95bbbce or later): first2 4911, perf2 4921, course2
+  4951. **The sim is closed to every wave B lane** (the line's and the gift's numbers are frozen until the release by
+  436; a lane that finds a sim change worth making writes it up as a recommendation with the lab's evidence). perf2 may
+  change a hot path in any file for allocation or frame cost; in a file first2 or course2 owns, it keeps the hunk small
+  and lists it. Read all four wave A notes (`notes/r11-teach1.md`, `r11-smooth1.md`, `r11-mech1.md`, `r11-course1.md`)
+  for what the game now is; DECISIONS 436 has the calls on their open items.
+- **Stopping a capture:** stop the capture's own process (and its browser) by id, not only the shell that launched it.
+  A loop orphaned by its stopped wrapper opened a second browser on 1 December. Every script that opens a browser
+  takes the slot first under its own name and opens the browser only once `who` shows the slot is that name's.
 
 ## The machine (hard-won; see DECISIONS 365, 366, 384, 429, 430 and the memory notes they cite)
 
