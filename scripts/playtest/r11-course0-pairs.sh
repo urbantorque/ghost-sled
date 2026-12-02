@@ -8,12 +8,21 @@ PLAN="$1"; BASE="${2:-http://127.0.0.1:4950/}"
 ROOT="$(cd "$(dirname "$0")/../.." && pwd -W)"
 TAKE="C:/Users/roger/OneDrive/Desktop/Ghost Sled/scripts/playtest/slot-take.sh"
 SLOT="C:/Users/roger/OneDrive/Desktop/Ghost Sled/scripts/playtest/browser-slot.sh"
+# (Round 11, the course1 lane, at the main lane's word: the slot is taken with browser-slot.sh itself, by this script's
+# own lane name, and the browser opens only once `who` says slot1 is that lane's. slot-take.sh's quicker poll came with
+# a 90-minute stale rule; browser-slot.sh holds a slot four hours and keeps a lane that just gave it waiting 15 s.)
+take_slot() {
+  local got
+  got=$(bash "$SLOT" take "$LANE") || return 1
+  [ "$got" = "slot1" ] || return 1
+  bash "$SLOT" who | grep -q "^slot1: $LANE " || return 1
+}
 LANE="${C0_LANE:-r11-course0}"
 S="${C0_SESSION:-r11-course0}"
 CFG="$ROOT/.playwright/cli-headless.config.json"
 TIER="${C0_TIER:-high}"
 N=$(node -e "console.log(require(process.argv[1]).length)" "$PLAN")
-bash "$TAKE" "$LANE" 600 >/dev/null || { echo "no slot"; exit 2; }
+take_slot || { echo "no slot"; exit 2; }
 echo "$(date +%H:%M:%S) took the slot"
 playwright-cli -s="$S" open --config="$CFG" >/dev/null 2>&1
 M0=$(node -e "console.log(require(process.argv[1])[0].m)" "$PLAN")

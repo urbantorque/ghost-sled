@@ -7,6 +7,15 @@ PLAN="$1"; OUT="$2"; ONLY="${3:-}"; BASE="${4:-http://127.0.0.1:4950/}"; EXTRA="
 ROOT="$(cd "$(dirname "$0")/../.." && pwd -W)"
 TAKE="C:/Users/roger/OneDrive/Desktop/Ghost Sled/scripts/playtest/slot-take.sh"
 SLOT="C:/Users/roger/OneDrive/Desktop/Ghost Sled/scripts/playtest/browser-slot.sh"
+# (Round 11, the course1 lane, at the main lane's word: the slot is taken with browser-slot.sh itself, by this script's
+# own lane name, and the browser opens only once `who` says slot1 is that lane's. slot-take.sh's quicker poll came with
+# a 90-minute stale rule; browser-slot.sh holds a slot four hours and keeps a lane that just gave it waiting 15 s.)
+take_slot() {
+  local got
+  got=$(bash "$SLOT" take "$LANE") || return 1
+  [ "$got" = "slot1" ] || return 1
+  bash "$SLOT" who | grep -q "^slot1: $LANE " || return 1
+}
 LANE="${C0_LANE:-r11-course0}"
 S="${C0_SESSION:-r11-course0}"
 CFG="$ROOT/.playwright/cli-headless.config.json"
@@ -19,7 +28,7 @@ IDS=$(node -e "const p=require(process.argv[1]);console.log([...new Set(p.map(r=
 for id in $IDS; do
   if [ -n "$ONLY" ] && ! echo " $ONLY " | grep -q " $id "; then continue; fi
   if [ $((k % GROUP)) -eq 0 ]; then
-    bash "$TAKE" "$LANE" 600 >/dev/null || { echo "no slot"; exit 2; }
+    take_slot || { echo "no slot"; exit 2; }
     echo "$(date +%H:%M:%S) $id: took the slot"
   fi
   k=$((k + 1))

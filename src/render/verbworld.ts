@@ -657,7 +657,9 @@ export class VerbWorld {
       // Its light on the snow in the opening; the next gate is called with a chevron.
       kit.decal(c, gx, g.z, 2 * g.hw + 2, 6, col, Math.min(1.5, lum));
       if (next && g.z > s.z + 6) kit.decal(c, gx, g.z - 8, 4.4, 6, MARK, breathe, DECAL_CHEVRON);
-      if (st === 1 && age < 0.7 && g.z > s.z + 4) kit.glow(gx, y0 + 2.6, g.z, 4 + age * 8, WHITE_GOLD, 0.6 * (1 - age / 0.7), GLOW_RING);
+      // (Round 11: not for a fire basket: seen from behind the sled the ring lay round it like a stomp's ripple, and a
+      // blind sort read Ash Market as steps. A basket answers with its own flare and embers.)
+      if (st === 1 && age < 0.7 && g.z > s.z + 4 && !fire) kit.glow(gx, y0 + 2.6, g.z, 4 + age * 8, WHITE_GOLD, 0.6 * (1 - age / 0.7), GLOW_RING);
       if (swing && st === 0 && !ctx.low) kit.decal(c, g.x, g.z, 1, 2 * g.amp + 2 * g.hw, LIGHT, 0.55, DECAL_LINE, Math.PI / 2);
       // Gates that sit: a faint line on the snow from one opening to the next, so the pattern reads (turn
       // about, or two and two).
