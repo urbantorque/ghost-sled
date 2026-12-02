@@ -89,6 +89,9 @@ export const TITLE = {
   'title.aim.other': '{name}: {what} to open it',
   'title.aim.prize': '{xp} XP to {prize}',
   'title.aim.level': '{xp} XP to level {n}',
+  // Round 11 (teach1): before run 11, when XP is not named yet (game/reached.ts XP_RUN): the level the prize comes on.
+  'title.aim.prizeAt': 'Level {n} opens {prize}',
+  'title.aim.levelNext': 'Ride on for level {n}',
   'title.aim.done': 'You have every level reward',
 
   // ---- the doors
@@ -151,7 +154,8 @@ export const TITLE = {
   // (The seventh: "press Ride" beside a big button reading Race. The eighth: "Pick it here" over a room whose Pick waits
   // for the Daily's rivals, made for seconds after a load. The block under it says what the Daily is.)
   'title.new.daily': 'New: the Daily.',
-  'title.new.contracts': 'New: today’s goals. Three goals each day. Each pays XP.',
+  // (Round 11, teach1: said on run 3, before XP is named, game/reached.ts XP_RUN.)
+  'title.new.contracts': 'New: today’s goals. Three goals each day. Each one moves you toward your next level.',
   'title.new.twelve': 'New: The Twelve. Twelve named riders. Beat each one on their own mountain.',
   'title.new.ladder': 'New: the ladder. Every rider on a mountain, fastest first. See it in Medals.',
   'title.new.streak': 'New: your streak. Ride every day to make it grow.',

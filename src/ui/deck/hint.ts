@@ -19,10 +19,11 @@ export const HINT = {
   'hint.jump.done': 'Good jump',
   // ...and as the crouch is held: what it is for (a critic: "nothing says it makes me faster").
   'hint.crouch.done': 'Crouching is faster',
-  // The boost (run 2): it spends a lit lantern.
+  // The boost: it spends a lit lantern. (Round 11: a tip at the first quiet lit cell, from run 1, under the lantern on
+  // keys and a pad, beside its button on touch: "Tap to boost" left a critic unsure it meant the button.)
   'hint.boost.keys': 'Press to boost',
   'hint.boost.mouse': 'Right-click to boost',
-  'hint.boost.touch': 'Tap to boost',
+  'hint.boost.touch': 'Tap here to boost',
   'hint.boost.pad': 'Press to boost',
   // The landing (run 3): a tap as the sled touches down lands it perfectly.
   'hint.land.keys': 'Tap when landing',
@@ -39,7 +40,16 @@ export const HINT = {
   'hint.spin.touch': 'Drag to spin',
   'hint.spin.pad': 'Steer to spin',
   'hint.flip': 'Hold to flip',
-  'hint.draft': 'Ride behind ghosts',
+  // Round 11 (teach1, T3): the first-time tips. The wake's, the first time in one from run 2 (a ghost's glyph first);
+  // the gate's, as a run's first charm gate comes up from run 2 (an arch's glyph first): each arch wears what its charm
+  // does as a tag, so the tip says only what to do.
+  'hint.draft': 'Stay in their wake',
+  'hint.charm': 'Ride through one',
+  // The first combo worth keeping (from run 1, once its three lessons are done): what keeps it growing and what loses
+  // it, with the combo's own chip as its glyph.
+  'hint.combo': 'Keep moving, don’t fall',
+  'hint.combo.chip': '×2',
+  // (The lamplit line's and the ghosts' gift's tips are the mech1 lane's words: src/ui/deck/mech.ts, tip.*.)
   // The thumbs' rings on a touch screen, while no lesson is up and the zone has not been used.
   'hint.ring.drag': 'Drag to steer',
   'hint.ring.hold': 'Hold to crouch',

@@ -3,7 +3,7 @@ import { ALMANAC, PAGES, pageAt, rewardName } from './almanac';
 import { contractText, metricOf, type ContractRun } from './contracts';
 import { type Board, NEAR_GOLD_S, NEAR_RUNG_S, bestStanding, medalsHeld, spotOn } from './ladder';
 import { type RunSummary, missionDef, missionTier } from './missions';
-import { NAMED_FROM } from './reached';
+import { NAMED_FROM, xpNamed } from './reached';
 import type { SaveData } from './save';
 import type { Contract, RecentRun } from './spinesave';
 import { homeTime, mountainOpen, nextDuel } from './twelve';
@@ -62,6 +62,8 @@ export interface NextGoal {
   here?: boolean;
   /** Round 10: a level's number (a page's goal), for the reason's words. */
   n?: number;
+  /** Round 11 (teach1): XP is not named yet (game/reached.ts XP_RUN): the reason says the level alone. */
+  bare?: boolean;
   /** Round 9: a contract on the Daily, with the Daily's field in: its button is the Daily's. */
   toDaily?: boolean;
 }
@@ -197,7 +199,7 @@ export function nextGoals(d: SaveData, ctx: GoalContext): NextGoal[] {
     // (Round 9: a page is Rider Rank's, said with its unit: "Page 8: 300 to go" was a figure a new player could not read.)
     // (Round 10: said as the level, from 1: the next page is level page + 2.)
     const level = tr('results.card.level', { n: levelOf(at.page + 1) });
-    out.push({ kind: 'page', text: tr('results.goal.page', { level, rewards: next.rewards.map(rewardName).join(', ') }), short: tr('results.goal.xp', { n: NF.format(at.need) }), reachable: per > 0 && at.need <= per, gap: per > 0 ? at.need / per / 2 : 1, names: [level], n: levelOf(at.page + 1) });
+    out.push({ kind: 'page', text: tr('results.goal.page', { level, rewards: next.rewards.map(rewardName).join(', ') }), short: tr('results.goal.xp', { n: NF.format(at.need) }), reachable: per > 0 && at.need <= per, gap: per > 0 ? at.need / per / 2 : 1, names: [level], n: levelOf(at.page + 1), ...(xpNamed(d.runs) ? {} : { bare: true }) });
   }
   // 6. The ladder and the golds, on a named mountain.
   if (ctx.mi >= 0 && ctx.board) {
@@ -251,7 +253,9 @@ export function goalWords(g: NextGoal): string {
     case 'mission':
       return g.short ? tr('results.goal.missionShort', { text: lower(g.names[0]), short: g.short.charAt(0).toUpperCase() + g.short.slice(1) }) : tr('results.goal.mission', { text: lower(g.names[0]) });
     case 'page':
-      // (Round 10: the level, from 1, in the deck's words: "300 XP to level 9".)
+      // (Round 10: the level, from 1, in the deck's words: "300 XP to level 9". Round 11, teach1: before XP is named,
+      // "Ride on for level 3".)
+      if (g.n !== undefined && g.bare) return tr('results.reason.levelNext', { level: g.n });
       return g.n !== undefined ? tr('results.reason.level', { xp: g.short.replace(/\s+XP$/, ''), level: g.n }) : tr('results.goal.to', { short: g.short, name: g.names[0] });
     case 'rung':
       return tr('results.goal.ahead', { name: g.names[0], gap: g.short });

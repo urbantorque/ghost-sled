@@ -331,3 +331,39 @@
   right: var(--sr);
 }
 
+
+/* Round 11 (teach1): on keys, a mouse and a pad the boost's tip hangs under the lantern (hint.ts placeUnderLantern), its
+   caret up at the key cap beside the cells; touch's stands by the button (is-by-lantern). */
+.gs10-lane.is-lantern {
+  left: auto;
+  bottom: auto;
+  translate: none;
+}
+
+.gs10-lane.is-lantern .gs10-lesson {
+  position: relative;
+}
+
+.gs10-lane.is-lantern .gs10-lesson::before {
+  content: '';
+  position: absolute;
+  bottom: 100%;
+  right: 1.4em;
+  width: 0;
+  height: 0;
+  border: 0.45em solid transparent;
+  border-bottom-color: var(--surface);
+}
+
+/* Round 11 (teach1): the combo tip's glyph, the combo's own chip as the HUD draws it. */
+.gs10-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.05em 0.45em;
+  border-radius: 999px;
+  background: #f5f3ff;
+  color: #121933;
+  font-size: max(12px, 0.85em);
+  font-style: italic;
+  font-weight: 900;
+}

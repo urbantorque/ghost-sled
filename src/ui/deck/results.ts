@@ -20,6 +20,8 @@ export const RESULTS = {
   'results.reason.daily': 'A new mountain every day',
   'results.reason.duel': 'On {mountain}',
   'results.reason.level': '{xp} XP to level {level}',
+  // Round 11 (teach1): before run 11, when XP is not named yet (game/reached.ts XP_RUN).
+  'results.reason.levelNext': 'Ride on for level {level}',
   'results.reason.beat': '{time} to beat',
   'results.aria.again': 'Run again',
   'results.aria.againWhy': 'Run again. {why}',
@@ -58,6 +60,7 @@ export const RESULTS = {
   'results.aria.garage': 'Open the garage',
   // What a reader hears for the card.
   'results.sr.level': 'Level {n}, {xp} XP this run.',
+  'results.sr.levelBare': 'Level {n}.',
   'results.sr.gifts': { one: '1 gift.', other: '{n} gifts.' },
   'results.sr.levelGifts': '{level} {gifts}',
   'results.sr.label': 'Run results',
@@ -65,6 +68,10 @@ export const RESULTS = {
   'results.fact.first': 'Your first finish here',
   // (A save's very first finish: there is no other place it could be the first at.)
   'results.fact.firstEver': 'Your first finish',
+  // Round 11 (teach1, T2): where a paid combo's points went, once, under the fact (a figure with its word, a
+  // non-breaking space between). Missions and Trials are named only from their runs (the word list).
+  'results.points.best': 'Points {n} · your best here',
+  'results.points.toBest': 'Points {n} · {gap} to your best',
   // (Round 10, wave B, the sixth reader round: "You overtook 3 ghosts" beside a fall from 3rd to 4th read as wrong. A
   // pass counts when it is made, though the ghost may pass you back.)
   'results.fact.overtook': { one: 'You overtook 1 ghost on the way down', other: 'You overtook {n} ghosts on the way down' },

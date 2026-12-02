@@ -116,6 +116,9 @@ export const ROOMS = {
   'rooms.level.head': 'Level {n}',
   'rooms.level.next': 'Next: {prizes}. {xp} XP to go.',
   'rooms.level.nextLevel': 'Level {n} is next. {xp} XP to go.',
+  // Round 11 (teach1): before run 11, when XP is not named yet (game/reached.ts XP_RUN).
+  'rooms.level.nextBare': 'Next: {prizes}.',
+  'rooms.level.nextLevelBare': 'Level {n} is next.',
   'rooms.level.done': 'You have every level reward.',
   'rooms.level.month': 'This month: {name}, {page} of {of} rewards.',
   'rooms.level.rewards': 'Rewards',

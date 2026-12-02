@@ -69,6 +69,13 @@ const QUEUE_STALE_MS = 2 * HOLD_MS + 250;
 export const SAME_FRAME_MS = 8;
 /** At most this many lines wait their turn. */
 const QUEUE_MAX = 2;
+/**
+ * Round 11 (teach1, T1): a ward's line ("Your lantern saved you") never loses the slot. It waits at most WARD_WAIT_MS
+ * behind a race word, and the paid combo the same ward banks ("Combo +3,768") waits WARD_HOLD_MS behind it: in round
+ * 10 that combo's line took the slot in 5 of the 6 wards whose line was missed (notes/r11-teach0.md 6).
+ */
+export const WARD_WAIT_MS = 600;
+export const WARD_HOLD_MS = 1000;
 
 const RANK: Record<StyleTone, number> = { lost: 0, normal: 1, big: 2, best: 2.5, perfect: 3 };
 /**
@@ -189,6 +196,8 @@ interface Callout {
   timer: number;
   /** A paid combo's figure rolling up (cashIn): its frame loop. */
   raf: number;
+  /** Round 11: a ward's line (Fx.ward): a paid combo waits behind it. */
+  ward?: boolean;
 }
 
 export class Fx {
@@ -210,6 +219,11 @@ export class Fx {
   private queueTimer = 0;
   /** When the line leaving the slot finishes its exit: the next one fades in only then. */
   private exitUntil = 0;
+  /** Round 11: a ward's line waiting out a race word (its timer), and when the ward's line went up. */
+  private wardTimer = 0;
+  private wardAt = -1e9;
+  /** A paid combo waiting behind a ward's line. */
+  private bankTimer = 0;
   /** Called when a line comes or goes (the occluder cache). */
   onLayout: () => void = () => undefined;
 
@@ -550,6 +564,10 @@ export class Fx {
   /** The HUD is going away (results): the callout line goes with it. */
   clear(): void {
     this.flowWait = null;
+    window.clearTimeout(this.wardTimer);
+    window.clearTimeout(this.bankTimer);
+    this.wardTimer = 0;
+    this.wardAt = -1e9;
     this.dropQueued();
     this.exitUntil = 0;
     this.recent.clear();
@@ -660,6 +678,32 @@ export class Fx {
     this.line(raw, parts.reduce((n, p) => n + Math.max(0, p.points), 0), 'big');
   }
 
+  /**
+   * Round 11 (teach1, T1): a lit lantern took a crash: "Your lantern saved you", in the lantern's marigold, on a line
+   * that never loses the slot. A race word younger than its hold keeps the line at most WARD_WAIT_MS more; the combo the
+   * ward banks waits behind it (cashIn).
+   */
+  ward(label: string): void {
+    const text = label.trim();
+    if (text === '') return;
+    const now = performance.now();
+    window.clearTimeout(this.wardTimer);
+    this.wardAt = now;
+    const top = this.items[this.items.length - 1];
+    const wait = top && top.race !== undefined ? Math.min(WARD_WAIT_MS, top.born + HOLD_MS - now) : 0;
+    const go = (): void => {
+      this.wardTimer = 0;
+      this.wardAt = performance.now();
+      const c = this.line(text, 0, 'big', { force: true, life: LIFE_MS + 250 });
+      if (c) {
+        c.ward = true;
+        c.inner.classList.add('is-ward');
+      }
+    };
+    if (wait > 0) this.wardTimer = window.setTimeout(go, wait);
+    else go();
+  }
+
   /** Combo paid at tier 0 (the game's direct comboBank call). */
   bank(points: number, mult: number): void {
     this.cashIn({ points, mult, origin: Math.round(points / Math.max(1, mult)), tier: 0, header: null, bump: false });
@@ -672,6 +716,14 @@ export class Fx {
    * once.
    */
   cashIn(b: { points: number; mult: number; origin: number; tier: BankTier; header: 'best' | 'big' | null; bump: boolean }): void {
+    // (Round 11: a ward's line, or one waiting out a race word, keeps the slot WARD_HOLD_MS; the combo it banked waits.)
+    const wardLeft = this.wardAt + WARD_HOLD_MS - performance.now() + (this.wardTimer ? WARD_WAIT_MS : 0);
+    if (wardLeft > 0) {
+      this.hud.showScore();
+      window.clearTimeout(this.bankTimer);
+      this.bankTimer = window.setTimeout(() => this.cashIn(b), wardLeft);
+      return;
+    }
     const best = b.header === 'best';
     // The line it replaces is the combo's own story: it goes now.
     for (const c of this.items.slice()) if (c.race === undefined && c.tone !== 'lost') this.leave(c, true);

@@ -88,8 +88,17 @@ describe('the words', () => {
 
   it('every lesson is three words or fewer, the verb first', () => {
     for (const [id, s] of Object.entries(HINT)) {
-      if (!/^hint\.(steer|crouch|jump|boost|land|drift|spin|flip|draft|ring)/.test(id)) continue;
+      if (!/^hint\.(steer|crouch|jump|land|drift|spin|flip|ring)/.test(id)) continue;
       expect(words(s), `${id}: ${s}`).toBeLessThanOrEqual(3);
+    }
+  });
+
+  // Round 11 (teach1, T3: the brief's section 2, DECISIONS 435): a first-time tip (the boost, the gate, the wake, the
+  // line, the gift) is four words or fewer, its glyph first ("Tap here to boost", "Stay in their wake").
+  it('every first-time tip is four words or fewer', () => {
+    for (const [id, s] of Object.entries(HINT)) {
+      if (!/^hint\.(boost|draft|charm|line|gift|combo)/.test(id) || /\.chip$/.test(id)) continue;
+      expect(words(s), `${id}: ${s}`).toBeLessThanOrEqual(4);
     }
   });
 

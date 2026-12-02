@@ -1,3 +1,4 @@
+import { ArchTags } from './archtags';
 import { BackSide, type BufferGeometry, Color, DirectionalLight, DoubleSide, FrontSide, InstancedMesh, type Material, Mesh, MeshDepthMaterial, Object3D, PCFShadowMap, NoToneMapping, PerspectiveCamera, SRGBColorSpace, Scene, type Side, Vector3, WebGLRenderer, WebGLRenderTarget } from 'three';
 import { ChaosEvent, Mood } from '../sim/chaos';
 import { CHUNK_LEN, Course, courseFor } from '../sim/course';
@@ -370,6 +371,8 @@ export class World {
    *  idle time after the first frame. (Round 10, the load3 lane: run-only, so one of the run's pieces, runpieces.ts;
    *  null until they are in, mountPieces.) */
   charmGates: CharmGates | null = null;
+  /** Round 11 (teach1): the charm arches' tags (archtags.ts). */
+  private readonly archTags = new ArchTags();
   readonly sky: Sky;
   readonly rider = new Rider();
   readonly particles: Particles;
@@ -2239,6 +2242,8 @@ export class World {
     this.mirrorView();
     this.hideGhosts();
     this.ghosts.update(v.ghostPoses, this.cam.camera, this.width, this.height, v.time, focus, (p, c) => this.particles.sparkle(p, c, 16, 2.2, 0.55, 0.2, null, 0.6), v.occluders, v.rival);
+    // (Round 11, teach1: each charm arch's gist as a tag over it, in the labels' one draw; not on a save's first run.)
+    if (v.mode === 'run' && v.sim && !v.sim.config?.firstRun && v.labels !== false) this.archTags.draw(this.ghosts.batch, this.cam.camera, this.width, this.height, v.sim.charmGates, s.z, this.course, v.occluders);
     this.mirrorView();
     // The slipstream you ride in: motes of the drafted ghost's colour stream back past the runners.
     if (this.ghosts.wakeK > 0.05 && s.grounded && !this.ghostsOff) this.particles.wake(pos, vel, this.ghosts.wakeCol, this.ghosts.wakeK * Math.min(2, dt * 60));

@@ -1,0 +1,225 @@
+import { describe, expect, it } from 'vitest';
+import { CHARM, CHARMS, offersFor, STARTER_POOL } from '../src/sim/charms';
+import { charmPoolOf, FIRST_RUN_POOL } from '../src/game/charmpool';
+import { defaultSave } from '../src/game/save';
+import { cardKey, firstLessonsDone, firstMet, hudTeachOf, SEASONED_RUNS, taughtRows, Teacher, type TeachSim } from '../src/game/teach';
+import { ARCH_TOP_M, MEDAL, partTags } from '../src/render/archtags';
+import { ARCH_TOP, MEDAL_CAP, MEDAL_FLOOR_PX, MEDAL_HALF } from '../src/render/charmgates';
+import { pointsLine } from '../src/ui/sequence';
+import { lessonWords } from '../src/ui/hint';
+import { tm } from '../src/ui/deck/mech';
+import type { FirstKind, GameUI, HudTeach } from '../src/ui/contract';
+import type { SimEvent } from '../src/sim/sim';
+
+// Round 11 (teach1, T1 to T4: DECISIONS 435, notes/r11-teach0.md 7): the teaching map's game half. The lantern on run 1
+// once its lessons are done; each first-time card once a save; motes for charge that landed; the combo's own charge;
+// run 1's arches leave the lantern alone; "How to ride" lists only what was taught; the results' points line.
+
+/** A stand-in UI that records what the teacher asks of it. */
+function ui(take = true) {
+  const said: Array<[string, ...unknown[]]> = [];
+  const u = {
+    teach: (t: HudTeach) => void said.push(['teach', { ...t }]),
+    first: (what: FirstKind, n?: number) => (said.push(['first', what, n]), take),
+    lanternGain: (from: string, gain: number) => void said.push(['gain', from, Math.round(gain)]),
+  } as unknown as GameUI;
+  return { u, said };
+}
+
+function sim(o: Partial<{ z: number; lantern: number; skill: number; combo: boolean; gates: Array<{ z: number; lane: number; offers: number[] }> }> = {}): TeachSim & { s: { z: number; lantern: number }; stats: { litBySkill: number }; combo: { active: boolean } } {
+  return { s: { z: o.z ?? 0, lantern: o.lantern ?? 0 }, stats: { litBySkill: o.skill ?? 0 }, combo: { active: o.combo ?? false }, charmGates: o.gates ?? [] };
+}
+
+describe('the lantern on the HUD, and the key cap', () => {
+  it('waits on run 1 for its three lessons, and is there from the start of run 2 on', () => {
+    expect(hudTeachOf({}, {}, 0).lantern).toBe(false);
+    expect(hudTeachOf({ steer: 1, crouch: 1 }, {}, 0).lantern).toBe(false);
+    expect(hudTeachOf({ steer: 1, crouch: 1, pop: 1 }, {}, 0).lantern).toBe(true);
+    expect(hudTeachOf({}, {}, 1).lantern).toBe(true);
+    expect(firstLessonsDone({ steer: 2, crouch: 1, pop: 4 })).toBe(true);
+  });
+
+  it('shows the key cap once the boost tip has shown or a boost was spent, on any run', () => {
+    expect(hudTeachOf({}, {}, 0).boost).toBe(false);
+    expect(hudTeachOf({}, { dash: 1 }, 0).boost).toBe(true);
+    expect(hudTeachOf({ dash: 1 }, {}, 1).boost).toBe(true);
+    expect(hudTeachOf({}, {}, 5).boost).toBe(false);
+    expect(hudTeachOf({}, {}, SEASONED_RUNS + 1).boost).toBe(true);
+  });
+
+  it('sends it as a run begins, and again only when it changes', () => {
+    const t = new Teacher();
+    const { u, said } = ui();
+    const h: Record<string, number> = { steer: 1, crouch: 1 };
+    t.begin(0, h, {}, sim(), u);
+    t.sync(h, {}, u);
+    h.pop = 1;
+    t.sync(h, {}, u);
+    t.sync(h, {}, u);
+    expect(said.filter((x) => x[0] === 'teach').map((x) => x[1])).toEqual([
+      { lantern: false, boost: false },
+      { lantern: true, boost: false },
+    ]);
+  });
+});
+
+describe('a thing met for the first time', () => {
+  it('is a card once a save, kept in the lesson counts', () => {
+    const t = new Teacher();
+    const { u, said } = ui();
+    const h: Record<string, number> = { steer: 1, crouch: 1, pop: 1 };
+    t.begin(0, h, {}, sim(), u);
+    expect(t.first('ward', h, u)).toBe(true);
+    expect(h[cardKey('ward')]).toBe(1);
+    expect(t.first('ward', h, u)).toBe(false);
+    expect(said.filter((x) => x[0] === 'first')).toEqual([['first', 'ward', undefined]]);
+  });
+
+  it('is said again at the next one when the slot could not take it (a set piece held it)', () => {
+    const t = new Teacher();
+    const busy = ui(false);
+    const h: Record<string, number> = {};
+    t.begin(0, h, {}, sim(), busy.u);
+    expect(t.first('lantern', h, busy.u)).toBe(false);
+    expect(h[cardKey('lantern')]).toBeUndefined();
+    expect(t.first('lantern', h, ui(true).u)).toBe(true);
+  });
+
+  it('waits, for the combo, until run 1 lessons are done; and never comes to a seasoned save', () => {
+    const t = new Teacher();
+    const { u } = ui();
+    const h: Record<string, number> = { steer: 1 };
+    t.begin(0, h, {}, sim(), u);
+    expect(t.first('combo', h, u, 4296)).toBe(false);
+    h.crouch = h.pop = 1;
+    expect(t.first('combo', h, u, 4296)).toBe(true);
+    expect(firstMet('ward', {}, SEASONED_RUNS + 1)).toBe(true);
+    // (Round 10 showed the lantern's card on run 2: a save past it that has boosted has met it.)
+    expect(firstMet('lantern', { dash: 1 }, 3)).toBe(true);
+    expect(firstMet('lantern', {}, 3)).toBe(false);
+  });
+});
+
+describe('charge seen reaching the lantern', () => {
+  it('sends a mote for a light taken and for a move\'s share, never for charge that did not land', () => {
+    const t = new Teacher();
+    const { u, said } = ui();
+    const s = sim();
+    t.begin(1, {}, {}, s, u);
+    const light: SimEvent = { type: 'light', id: 1, value: 1, gain: 6, x: 0, y: 0, z: 0 };
+    const capped: SimEvent = { type: 'light', id: 2, value: 1, gain: 0, x: 0, y: 0, z: 0 };
+    t.frame(1 / 60, [light, capped], s, {}, u);
+    s.stats.litBySkill = 16;
+    t.frame(1 / 60, [], s, {}, u);
+    t.frame(1 / 60, [], s, {}, u);
+    expect(said.filter((x) => x[0] === 'gain')).toEqual([
+      ['gain', 'light', 6],
+      ['gain', 'move', 16],
+    ]);
+  });
+
+  it('counts the charge the running combo\'s moves have sent, from its start', () => {
+    const t = new Teacher();
+    const { u } = ui();
+    const s = sim({ skill: 40 });
+    t.begin(1, {}, {}, s, u);
+    s.combo.active = true;
+    t.frame(1 / 60, [], s, {}, u);
+    s.stats.litBySkill = 58;
+    t.frame(1 / 60, [], s, {}, u);
+    expect(t.comboCharge(s)).toBe(18);
+    s.combo.active = false;
+    t.frame(1 / 60, [], s, {}, u);
+    expect(t.comboCharge(s)).toBe(0);
+  });
+});
+
+describe("the tips' moments", () => {
+  it('reads the next gate not yet ridden, and the line\'s and the gift\'s first moments', () => {
+    const t = new Teacher();
+    const { u } = ui();
+    const s = sim({ z: 100, gates: [{ z: 90, lane: 1, offers: [1, 2, 3] }, { z: 150, lane: -1, offers: [1, -1, 3] }] });
+    t.begin(5, {}, {}, s, u);
+    expect(t.gateIn(s)).toBe(50);
+    expect(t.lineSince).toBe(Infinity);
+    t.frame(0.5, [{ type: 'mech', what: 'lamp', n: 1, gain: 0 }], s, {}, u);
+    t.frame(1, [{ type: 'mech', what: 'lamp', n: 2, gain: 0 }], s, {}, u);
+    expect(t.lineSince).toBeCloseTo(1);
+    // (A save that has read the gift's tip has its first moment behind it.)
+    t.frame(1, [{ type: 'mech', what: 'gift', n: 1, gain: 100 }], s, { gift: 1 }, u);
+    expect(t.giftSince).toBe(Infinity);
+  });
+});
+
+describe("the lamplit line's second tip (mech1's tip.lineMissed)", () => {
+  it('comes at the first lamp of the line after the save’s first line went out, once', () => {
+    const t = new Teacher();
+    const { u } = ui();
+    const s = sim();
+    const h: Record<string, number> = {};
+    t.begin(6, h, {}, s, u);
+    t.frame(1, [{ type: 'mech', what: 'lamp', n: 1, gain: 0 }], s, h, u);
+    t.frame(0.5, [{ type: 'mech', what: 'lineOut', n: 1, gain: 0 }], s, h, u);
+    expect(t.missSince).toBe(Infinity);
+    expect(h['line.out']).toBe(1);
+    // The next line, well after: its first lamp.
+    t.frame(10, [{ type: 'mech', what: 'lamp', n: 1, gain: 0 }], s, h, u);
+    t.frame(1, [], s, h, u);
+    expect(t.missSince).toBeCloseTo(1);
+  });
+
+  it('says mech1’s words in the lesson lane', () => {
+    expect(lessonWords('line', 'keyboard')).toBe(tm('tip.line'));
+    expect(lessonWords('lineMissed', 'touch')).toBe(tm('tip.lineMissed'));
+    expect(lessonWords('gift', 'gamepad')).toBe(tm('tip.gift'));
+  });
+});
+
+describe("run 1's arches", () => {
+  it('offer only charms that leave the lantern alone: Long Stride and Owl\'s Breath, the middle arch empty', () => {
+    const fresh = defaultSave('Ada');
+    expect(charmPoolOf(fresh)).toBe(FIRST_RUN_POOL);
+    for (let seed = 1; seed < 40; seed++) {
+      const o = offersFor(seed * 7919, 0, charmPoolOf(fresh), []);
+      expect(o[1]).toBe(-1);
+      for (const id of o) if (id >= 0) expect([CHARM.stride, CHARM.owl]).toContain(id);
+    }
+    // None of the four that change the lantern's rules.
+    for (const k of ['comet', 'second', 'wisp', 'hearth']) expect(FIRST_RUN_POOL & (1 << CHARMS.findIndex((c) => c.key === k))).toBe(0);
+    const later = defaultSave('Ada');
+    later.runs = 1;
+    expect(charmPoolOf(later)).toBe(STARTER_POOL);
+  });
+});
+
+describe('"How to ride"', () => {
+  it('lists only what the save has been taught, in the order the first runs teach it', () => {
+    expect(taughtRows({}, {}, 0)).toEqual([]);
+    expect(taughtRows({ steer: 1, crouch: 1, pop: 1 }, {}, 0)).toEqual(['steer', 'crouch', 'jump']);
+    expect(taughtRows({ steer: 1, crouch: 1, pop: 1, [cardKey('lantern')]: 1, [cardKey('ward')]: 1 }, { dash: 1 }, 1)).toEqual(['steer', 'crouch', 'jump', 'lantern', 'boost', 'saved']);
+    expect(taughtRows({}, {}, SEASONED_RUNS + 1)).toEqual(expect.arrayContaining(['steer', 'boost', 'saved', 'combo', 'charm', 'wake', 'drift']));
+  });
+});
+
+describe("the charm arches' tags", () => {
+  it('part to stand side by side, never overlapping, in the arches\' order', () => {
+    const at = partTags([400, 410, 420], [90, 100, 90], 6);
+    expect(at[1] - at[0]).toBeGreaterThanOrEqual(95 + 6 - 0.01);
+    expect(at[2] - at[1]).toBeGreaterThanOrEqual(95 + 6 - 0.01);
+    expect(partTags([100, 400, 700], [90, 90, 90])).toEqual([100, 400, 700]);
+  });
+
+  it('stand over the medallions as the gates draw them', () => {
+    expect([...ARCH_TOP_M]).toEqual([...ARCH_TOP]);
+    expect(MEDAL).toEqual({ half: MEDAL_HALF, floorPx: MEDAL_FLOOR_PX, cap: MEDAL_CAP });
+  });
+});
+
+describe("the results' points line", () => {
+  const m = { comboPaid: true, score: 15942, best: 15942, newBest: true };
+  it('says where a paid combo\'s points went, once: your best here, or how far from it', () => {
+    expect(pointsLine(m)).toBe('Points 15,942 · your best here');
+    expect(pointsLine({ ...m, newBest: false, best: 17942 })).toBe('Points 15,942 · 2,000 to your best');
+    expect(pointsLine({ ...m, comboPaid: false })).toBeNull();
+  });
+});

@@ -5,7 +5,9 @@ import { sledArt, sledTint } from './art';
 import { btn, captureFocus, h, kbd, Layer, restoreFocus, sr, type Ctx } from './dom';
 import { fmt, percent, progFigures } from './fmt';
 import { icon } from './icons';
-import { b9, coverSheets, ico9, openSheet, sheetFrame } from './kit9';
+import { b9, closeTopSheet, coverSheets, ico9, openSheet, sheetFrame, topSheet } from './kit9';
+import { howToBody } from './howto';
+import { th2 } from './deck/howto';
 import { SettingsPanel } from './settings';
 import { hatArt, paintArt, scarfArt, soundArt, trailArt } from './garageart';
 import type { GarageAct, GarageView } from './garageview';
@@ -217,6 +219,9 @@ export class Menus {
   private readonly pauseSettings: HTMLButtonElement;
   /** The run's missions on the pause card, as they stand now (hidden with none). */
   private readonly pauseMis: HTMLElement;
+  /** Round 11 (teach1, T4): the way into "How to ride" on the pause card and in Settings (hidden with nothing taught). */
+  private readonly pauseHowTo: HTMLButtonElement;
+  private readonly setHowTo: HTMLButtonElement;
   private readonly sheetPanel: SettingsPanel;
   private readonly resumeBtn: HTMLButtonElement;
   private readonly sledsBody: HTMLElement;
@@ -291,7 +296,10 @@ export class Menus {
     this.pauseSettings = b9(ctx, 'secondary', tp('pause.settings'), { icon: 'gear', fk: 'p-settings', onClick: () => (this.lastSettings ? this.showSettings(this.lastSettings) : undefined) });
     // Round 8 (the photo lane): photo mode holds the run where it stopped and hands the lens to the player.
     const photo = hd.onPhoto ? b9(ctx, 'secondary', tp('pause.photo'), { icon: 'camera', fk: 'p-photo', onClick: () => hd.onPhoto?.() }) : null;
-    const card = h('section', 'gs9-sheet is-fit gs9-pause', h('header', 'gs9-sheet-head', title), h('div', 'gs9-sheet-body', this.pauseMis, this.resumeBtn, h('div', 'gs9-pause-acts', this.pauseSettings, photo, home)));
+    // (Round 11, teach1: "How to ride" beside Settings, so a card that wraps keeps Photo and Home together under them.)
+    this.pauseHowTo = b9(ctx, 'secondary', th2('howto.open'), { icon: 'sled', fk: 'p-howto', onClick: () => this.openHowTo(this.pauseHowTo, this.pause.el, this.pauseCard) });
+    this.pauseHowTo.hidden = true;
+    const card = h('section', 'gs9-sheet is-fit gs9-pause', h('header', 'gs9-sheet-head', title), h('div', 'gs9-sheet-body', this.pauseMis, this.resumeBtn, h('div', 'gs9-pause-acts', this.pauseSettings, this.pauseHowTo, photo, home)));
     card.setAttribute('role', 'dialog');
     card.setAttribute('aria-modal', 'true');
     card.setAttribute('aria-labelledby', title.id);
@@ -313,7 +321,10 @@ export class Menus {
     // door, Back over the pause card.
     this.sheetPanel = new SettingsPanel(ctx, hd);
     const sf = sheetFrame(ctx, { cls: 'gs9-settings', title: tp('pause.settings'), close: tp('pause.close'), closeIcon: 'close', fk: 'close-settings', onClose: () => this.closeSheet(this.settings) });
-    sf.body.append(this.sheetPanel.el);
+    // (Round 11, teach1: "How to ride" at the foot of Settings, once something has been taught.)
+    this.setHowTo = b9(ctx, 'secondary', th2('howto.open'), { icon: 'sled', fk: 's-howto', onClick: () => this.openHowTo(this.setHowTo, this.settings.el, this.settingsSheet) });
+    this.setHowTo.hidden = true;
+    sf.body.append(this.sheetPanel.el, h('div', 'gs-ht-way-in', this.setHowTo));
     this.settingsSheet = sf.el;
     const setWrap = h('div', 'gs9-layer', sf.el);
     this.settings = new Layer(setWrap, 200);
@@ -425,6 +436,7 @@ export class Menus {
 
   showPause(s: SettingsModel, missions?: MissionView[]): void {
     this.lastSettings = { ...s };
+    this.pauseHowTo.hidden = !s.taught?.length;
     const list = (missions ?? []).slice(0, PAUSE_MISSIONS);
     this.pauseMis.replaceChildren();
     if (list.length > 0) {
@@ -458,6 +470,8 @@ export class Menus {
   hidePause(): void {
     if (!this.pause.open) return;
     this.disarmHome();
+    // (Round 11, teach1: "How to ride" open over the card or its Settings goes with it.)
+    while (topSheet()?.classList.contains('gs-howto')) closeTopSheet();
     // (Round 9, U4: settings opened over the card go with it: P resumes from under them too.)
     if (this.settings.open) {
       this.settings.hide();
@@ -471,6 +485,7 @@ export class Menus {
 
   showSettings(s: SettingsModel): void {
     this.lastSettings = { ...s };
+    this.setHowTo.hidden = !s.taught?.length;
     this.sheetPanel.set(s);
     // (Over the pause card it is a step down from it: Back, and the card out of sight under it.)
     const over = this.pause.open;
@@ -947,6 +962,12 @@ export class Menus {
   /** Round 9: closes the sheet on top (settings over the books over the garage), as its own Close does, for Escape,
    *  Backspace (ui.ts back) and the pad's B. False with none open: the pause card is not one. */
   closeTop(): boolean {
+    // (Round 11, teach1: "How to ride" stands over the pause card or Settings as a sheet of its own: it goes first.)
+    const t = topSheet();
+    if (t && (this.pause.el.contains(t) || this.settings.el.contains(t))) {
+      this.ctx.sound('back');
+      return closeTopSheet();
+    }
     // (The garage's place, the shop lane's layer, sits under settings and the books and over the round 6 sheet, as
     // topEl has it; its own close hands focus back to the door, silent as its Back and Escape are.)
     if (this.garage.open && !this.settings.open && !this.books.open) {
@@ -963,6 +984,25 @@ export class Menus {
     }
     this.closeSheet(top);
     return true;
+  }
+
+  /**
+   * Round 11 (teach1, T4): "How to ride" over the pause card or Settings: a sheet of its own in the same layer, its Back
+   * closing it (Escape, Backspace and the pad's B too), focus back on the button that opened it. Its rows are what this
+   * save has been taught (SettingsModel.taught), in the words and glyphs they were taught in.
+   */
+  private openHowTo(from: HTMLElement, layer: HTMLElement, over: HTMLElement): void {
+    const rows = this.lastSettings?.taught ?? [];
+    if (!rows.length || topSheet()?.classList.contains('gs-howto')) return;
+    let shut = (): void => {};
+    const v = sheetFrame(this.ctx, { cls: 'gs-howto', title: th2('howto.title'), close: tp('pause.back'), closeIcon: 'back', fk: 'close-howto', onClose: () => shut() });
+    v.body.append(howToBody(rows));
+    layer.append(v.el);
+    over.classList.add('is-covered');
+    shut = openSheet(v.el, from, [over], () => {
+      v.el.remove();
+      over.classList.remove('is-covered');
+    });
   }
 
   private closeSheet(l: Layer): void {

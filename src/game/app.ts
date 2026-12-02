@@ -50,6 +50,7 @@ import { WARD_CURVE } from './timescale';
 import { courseFor, eventsFor } from '../sim/course';
 import { rollForVariant } from '../sim/moments';
 import { HintCoach } from './hints';
+import { FIRST_COMBO_POINTS, PIECE_LESSON, Teacher, taughtRows } from './teach';
 import { intensity } from './intensity';
 import { InputController, startsFromMenu } from './input';
 import { FixedLoop } from './loop';
@@ -377,6 +378,8 @@ export class App {
   private hintShown: HintKind | null = null;
   /** Which teach-move hint shows, for how long, and the per-run caps (hints.ts). */
   private hints = new HintCoach();
+  /** Round 11 (teach1): the teaching map's game half (teach.ts): the lantern on run 1, the first-time cards, the motes. */
+  private teach = new Teacher();
   private hintLearned = false;
   private newBestThisRun = false;
   /** The grudge on this mountain as the run started: settleGrudge reads it again after a revive. */
@@ -1806,7 +1809,9 @@ export class App {
 
   private settingsModel(): SettingsModel {
     const s = this.save.data.settings;
-    return { master: s.master, music: s.music, sfx: s.sfx, quality: s.quality, currentTier: this.tiers.tier, hints: s.hints, rumble: s.rumble, ultra: !matchMedia('(pointer: coarse)').matches };
+    // (Round 11, teach1: the rows of "How to ride" this save has been taught.)
+    const d = this.save.data;
+    return { master: s.master, music: s.music, sfx: s.sfx, quality: s.quality, currentTier: this.tiers.tier, hints: s.hints, rumble: s.rumble, ultra: !matchMedia('(pointer: coarse)').matches, taught: taughtRows(d.hints, d.hintsSeen ?? {}, d.runs) };
   }
 
   private applySettings(p: Partial<SettingsModel>): void {
@@ -2430,6 +2435,9 @@ export class App {
     this.audio.setMood(chaos.mood, biomeForSeed(this.mountain.seed), this.mountain.id);
     // (Round 10, the hud lane: the run's number, so the lantern, the boost's key and the flow's word arrive on their runs;
     // a first ride has no reveal card, and a rolled event is said by its warning when it comes.)
+    // (Round 11, teach1: what the HUD has been taught on this save, before it comes up, and the run's teaching from its
+    // first frame.)
+    this.teach.begin(d.runs, d.hints, d.hintsSeen ?? {}, this.run.sim, this.ui);
     this.ui.showHud(d.runs + 1);
     const reveal = (chaos.mood !== Mood.None || chaos.event !== ChaosEvent.None) && d.runs > 0;
     if (reveal) {
@@ -3833,6 +3841,8 @@ export class App {
       canRideHome: sim.s.crashed && !sim.finished && sim.distance < sim.course.finishZ - 300 && !this.homeRide,
       // (Round 10, D1: the results name a system only once the save has reached it.)
       runs: d.runs,
+      // (Round 11, teach1: a combo paid this run, so the results say where its points went.)
+      comboPaid: this.teach.paid,
     };
     // Round 9 (U2): a mountain this run opened is the one button when the spine's choice is a plain Run Again ("Ride
     // Frostfang Glacier", ui/sequence.ts storyButton), so Run Again, by the button or Space, rides it there.
@@ -4727,6 +4737,13 @@ export class App {
         case 'crash':
           this.lostCombo = b.stake;
           break;
+        // Round 11 (teach1): the save's first ward and first combo paid are cards (the beat router then says no line).
+        case 'callout':
+          if (b.source === 'ward') this.teach.first('ward', this.save.data.hints, this.ui);
+          break;
+        case 'bank':
+          if (b.points >= FIRST_COMBO_POINTS) this.teach.first('combo', this.save.data.hints, this.ui, b.points);
+          break;
         case 'passedBy':
           // (A ghost riding past your wreck pays nothing: the results wait a moment for its flash, and
           // the crash line names it.)
@@ -4747,6 +4764,8 @@ export class App {
       this.rumble.simEvent(e);
       this.onSimEvent(e);
     }
+    // (Round 11, teach1: charge seen reaching the lantern, the combo's share, the tips' moments.)
+    if (this.phase === 'run') this.teach.frame(frozen ? 0 : dt, events, sim, this.save.data.hints, this.ui);
 
     // Round 8 (the photo lane): the album's frames, before the picture is drawn.
     this.stepShots(events, frozen ? 0 : dt, sim);
@@ -4800,7 +4819,7 @@ export class App {
         wipeouts: sim.s.getUps < GET_UPS || this.tumbles > 0 ? { left: sim.s.getUps, of: GET_UPS, back: sim.s.getUps < GET_UPS ? Math.min(1, Math.max(0, (sim.s.z - sim.s.getUpZ) / GET_UP_BACK_M)) : 0 } : null,
         gifts: runPay(sim) + this.passBonus,
         lantern: { charge: sim.s.lantern, cells: sim.cells, dashing: sim.s.dash > 0, wards: sim.stats.wards, dashes: sim.stats.dashes, sig: lanternSignals(sim, sim.s.drafting) },
-        combo: { active: c.active, pending: c.pending, mult: c.multiplier, chain: c.chain, timer: c.window > 0 ? c.timer / c.window : 0, stake: hm.stake, fuse: hm.fuse, pace: hm.pace },
+        combo: { active: c.active, pending: c.pending, mult: c.multiplier, chain: c.chain, timer: c.window > 0 ? c.timer / c.window : 0, stake: hm.stake, fuse: hm.fuse, pace: hm.pace, charge: this.teach.comboCharge(sim) },
         speed: sim.s.speed,
         nextGhost: next,
         // 'of N' is the whole field from the first ghost ready on (the pill shows from there), not the
@@ -4909,6 +4928,12 @@ export class App {
         break;
       case 'charm':
         if (e.id >= 0) this.spineFacts.charms.push(CHARMS[e.id]?.key ?? String(e.id));
+        // (Round 11, teach1: a charm taken from run 2 on is the gate's tip done.)
+        if (e.id >= 0 && this.save.data.runs >= 1) this.markHint('charm');
+        break;
+      case 'lantern':
+        // (Round 11, teach1: the save's first lit cell, "Lantern lit / Gold lights fill it".)
+        if (e.phase === 'lit') this.teach.first('lantern', this.save.data.hints, this.ui);
         break;
       case 'synergy':
         this.spineFacts.synergies.push(SYNERGY_KEYS[e.id] ?? String(e.id));
@@ -4998,6 +5023,21 @@ export class App {
     return false;
   }
 
+  /** Round 11 (teach1, T3 "a set piece"): the lesson the set piece being ridden, or one a moment away, asks for: a slide
+   *  the drift, steps the landing, a trick to land the spin. Null for one the run's other lessons already cover. */
+  private pieceLesson(sim: Sim): HintKind | null {
+    const mo = sim.mo.active;
+    // (From as its card comes up, about three seconds out: the move is taught with the card that asks for it.)
+    const p = mo >= 0 ? sim.plays.find((q) => q.index === mo) : sim.plays.find((q) => q.z0 > sim.s.z && q.z0 - sim.s.z <= Math.max(40, sim.s.speed * 3));
+    return p ? (PIECE_LESSON[p.verb] ?? null) : null;
+  }
+
+  /** Round 11 (teach1): a rider within 10 m, ahead or behind (the race pill up for nearness): no tip over a race. */
+  private riderNear(sim: Sim): boolean {
+    for (const t of this.ghosts.tracks) if (t.ready && Math.abs(this.ghosts.zAt(t, sim.tick) - sim.s.z) <= 10) return true;
+    return false;
+  }
+
   private updateHints(dt: number): void {
     if (!this.save.data.settings.hints || !this.run) return;
     this.hintTimer += dt;
@@ -5041,6 +5081,15 @@ export class App {
         dashed: sim.stats.dashes > 0,
         astray: s.grounded && sim.course.edgeExcess(s.x, s.z) > 0,
         grabbing: s.grab !== 0,
+        // (Round 11, teach1: the tips' quiet moment and their moments.)
+        near: this.riderNear(sim),
+        busy: !(this.ui.tipQuiet?.() ?? true),
+        gateIn: this.teach.gateIn(sim),
+        lineSince: this.teach.lineSince,
+        giftSince: this.teach.giftSince,
+        missSince: this.teach.missSince,
+        piece: this.pieceLesson(sim),
+        combo: sim.combo.active && sim.combo.chain >= 3,
       },
       h,
       this.save.data.hintsSeen,
@@ -5052,6 +5101,8 @@ export class App {
     }
     // Lessons learned by doing (steering while the steer hint is wanted; any slipstream).
     for (const k of hint.learned) h[k] = Math.max(1, h[k] ?? 0);
+    // (Round 11, teach1: the lantern on run 1 once its lessons are done; the boost's key cap once its tip has shown.)
+    if (hint.seen || hint.learned.length) this.teach.sync(h, this.save.data.hintsSeen ?? {}, this.ui);
     // Steered and drifted once: the touch zone outlines fade out for good (the labels stay).
     const learned = (h.steer ?? 0) >= 1 && (h.drift ?? 0) >= 1;
     // (Round 10: each thumb ring wears its word until its zone is used: steered, or the button held.)

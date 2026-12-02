@@ -3,7 +3,7 @@ import type { BiomeId } from '../sim/mountains';
 import type { RivalEvent } from '../sim/rivals';
 import type { StyleKind } from '../sim/scoring';
 import { SYNERGIES } from '../sim/charms';
-import { charmTakeLine, offersGistLine } from './charmcopy';
+import { charmTakeLine } from './charmcopy';
 import { TRICKS } from '../sim/tricks';
 import { flipWords, graveName, legendWords, nm, stageName, styleWords, synergyWords, trickCallWords } from '../ui/deck/names';
 import { tr } from '../ui/deck/hud';
@@ -1025,8 +1025,9 @@ export class Director {
     for (const p of f.events) {
       if (p.e.type === 'bump' || p.e.type === 'ward' || (p.e.type === 'tumble' && p.e.phase === 'start')) this.hits++;
       if (p.e.type === 'ward' || (p.e.type === 'tumble' && p.e.phase === 'start')) this.falls++;
-      // A ward is the lantern taking a hit: said once, quietly, in the callout slot.
-      if (p.e.type === 'ward') this.push({ type: 'callout', tick: p.tick, source: 'note', say: { label: tr('hud.call.saved'), points: 0, tone: 'normal' } }, sim);
+      // A ward is the lantern taking a hit: said once, in the callout slot. (Round 11, teach1: on a line of its own that
+      // never loses the slot, ui/fx.ts ward; the save's first is a card instead.)
+      if (p.e.type === 'ward') this.push({ type: 'callout', tick: p.tick, source: 'ward', say: { label: tr('hud.call.saved'), points: 0, tone: 'big' } }, sim);
       const e = p.e;
       switch (e.type) {
         case 'moment': {
@@ -1988,9 +1989,10 @@ export class Director {
         if (g.z - s.z > GATE_CALL_M) break;
         this.gatesCalled.add(g.index);
         if (g.z - s.z < GATE_CALL_LATE_M) break;
-        const label = offersGistLine(this.mirrored ? [...g.offers].reverse() : g.offers);
-        // (Round 10, D1: not named on a first ride.)
-        this.push({ type: 'charmGate', tick: sim.tick, phase: 'near', gate: g.index, offers: g.offers, id: -1, lane: -1, ...(sim.config?.firstRun ? {} : { say: { label, points: 0, tone: 'normal' as const } }) }, sim);
+        // (Round 10, D1: not named on a first ride. Round 11, teach1: never named on the callout line: each arch wears its
+        // gist as a tag, render/archtags.ts, and the run's first gate from run 2 has its tip, 'Ride through one'. The
+        // beat stays for its sound.)
+        this.push({ type: 'charmGate', tick: sim.tick, phase: 'near', gate: g.index, offers: g.offers, id: -1, lane: -1 }, sim);
         break;
       }
     }

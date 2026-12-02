@@ -2,7 +2,7 @@ import type { MountainCard, TitleDoor, TitleModel, UIHandlers } from './contract
 import { clock } from '../game/standing';
 import { DIVISIONS, LEAGUE_MOVE, LEAGUE_SIZE } from '../game/league';
 import { LEGS } from '../game/modes';
-import type { Reach } from '../game/reached';
+import { type Reach, xpNamed } from '../game/reached';
 import { SETS, SET_SHARES } from '../game/garage';
 import { STAR_GIFTS } from '../game/mastery';
 import { riderBust } from './art';
@@ -183,8 +183,10 @@ function eventsRoom(f: Fill): void {
   // Today's goals and the extra one (the word list's contracts and form contract), from run 3 with the Daily.
   if (sp && sp.contracts.length > 0 && r.contracts) {
     const list = h('ul', 'gs9-list');
-    for (const c of sp.contracts) list.append(row([check(c.done), c.text], c.done ? tr('rooms.done') : tr('rooms.goals.xp', { xp: c.xp }), c.done ? 'is-done' : ''));
-    if (sp.form) list.append(row([check(sp.form.done), tr('rooms.goals.extra', { text: sp.form.text.charAt(0).toLowerCase() + sp.form.text.slice(1) })], sp.form.done ? tr('rooms.done') : tr('rooms.goals.xp', { xp: sp.form.xp }), sp.form.done ? 'is-done' : ''));
+    // (Round 11, teach1: a goal's XP is said from run 11, game/reached.ts XP_RUN; before it, only Done.)
+    const pays = (xp: number): string => (xpNamed(r.run) ? tr('rooms.goals.xp', { xp }) : '');
+    for (const c of sp.contracts) list.append(row([check(c.done), c.text], c.done ? tr('rooms.done') : pays(c.xp), c.done ? 'is-done' : ''));
+    if (sp.form) list.append(row([check(sp.form.done), tr('rooms.goals.extra', { text: sp.form.text.charAt(0).toLowerCase() + sp.form.text.slice(1) })], sp.form.done ? tr('rooms.done') : pays(sp.form.xp), sp.form.done ? 'is-done' : ''));
     // (Round 9, U4: the count says what is listed, the extra goal with the day's three.)
     const done = sp.contracts.filter((c) => c.done).length + (sp.form?.done ? 1 : 0);
     const of = sp.contracts.length + (sp.form ? 1 : 0);
@@ -290,7 +292,9 @@ function progressRoom(f: Fill): void {
     bar.setAttribute('aria-hidden', 'true');
     const xp = fmt(b.need);
     const prizes = b.next && b.next.length > 0 ? prizesWords(b.next, r) : null;
-    const next = !b.next || b.next.length === 0 ? tr('rooms.level.done') : prizes ? tr('rooms.level.next', { prizes, xp }) : tr('rooms.level.nextLevel', { n: b.page + 2, xp });
+    // (Round 11, teach1: XP is said from run 11, game/reached.ts XP_RUN.)
+    const named = xpNamed(r.run);
+    const next = !b.next || b.next.length === 0 ? tr('rooms.level.done') : prizes ? tr(named ? 'rooms.level.next' : 'rooms.level.nextBare', { prizes, xp }) : tr(named ? 'rooms.level.nextLevel' : 'rooms.level.nextLevelBare', { n: b.page + 2, xp });
     const ch = r.almanac ? sp.chapter : null;
     const chapter = ch ? h('p', 'gs9-block-p', tr('rooms.level.month', { name: ch.name, page: ch.page, of: ch.of })) : null;
     const al = r.almanac ? b9(o.ctx, 'secondary', tr('rooms.level.rewards'), { icon: 'book', fk: 'almanac', onClick: () => o.hd.onOpenAlmanac?.() }) : null;

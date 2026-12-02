@@ -13,7 +13,7 @@
 // The bars (prompts/round-10-ready-for-crazygames.md section 2, "Plain"):
 //   one copy deck   every string on a screen is from one deck, under an id. Today there is no deck: the share is of
 //                   rendered lines traced to a copy file (momentcopy, reelcopy, hint, charmcopy, hints, words).
-//   the word list   at most 12 named game terms in a player's first 10 runs (TERMS below, over the mid-1, mid-5 and
+//   the word list   at most TERM_BAR (13) named game terms in a player's first 10 runs (TERMS below, over the mid-1, mid-5 and
 //                   mid-20 saves' screens and a fresh save's first run).
 //   short lines     no sentence over 14 words; HUD callouts 4 words or fewer; buttons 3 or fewer; every number with
 //                   its word.
@@ -187,6 +187,11 @@ export interface Term {
 
 /** The named game terms a player can meet (the brief's 35, and the ones it missed, marked +). Today's names first; the
  *  word list's proposed names are in the same regex, so the counter reads today's screens and the rewrite's alike. */
+/** The word list's bar: named terms a player meets in the first ten runs. Round 10's was 12. Round 11 (DECISIONS 435)
+ *  counts "combo" (on the HUD from run 1 since round 10) and the lamplit line (the round's new mechanic, from run 6), and
+ *  lets XP wait until run 11 (game/reached.ts XP_RUN): thirteen, the honest cost of one more thing worth meeting. */
+export const TERM_BAR = 13;
+
 export const TERMS: readonly Term[] = [
   { id: 'ghosts', name: 'ghosts', re: /\bghosts?\b/i },
   { id: 'riderRank', name: 'Rider Rank (level)', re: /\brider rank\b|\blevel \d|\blevels? up\b/i },
@@ -233,6 +238,8 @@ export const TERMS: readonly Term[] = [
   { id: 'setPiece', name: '+ set pieces', re: /\bset pieces?\b/i },
   { id: 'ladder', name: '+ the ladder (rungs)', re: /\bladders?\b|\brungs?\b/i },
   { id: 'combo', name: '+ combos and the multiplier', re: /\bcombos?\b|\bmultiplier\b/i },
+  // (Round 11, DECISIONS 435: the lamplit line, from run 6.)
+  { id: 'lamplitLine', name: '+ the lamplit line', re: /\blamplit lines?\b/i },
   { id: 'style', name: '+ style score', re: /\bstyle\b/i },
   { id: 'gates', name: '+ sky gates and spirit gates', re: /\bsky gates?\b|\bspirit gates?\b/i },
   { id: 'lights', name: '+ spirit lights and wisps', re: /\bspirit lights?\b|\bwisps?\b/i },
@@ -649,7 +656,7 @@ function main(): void {
   p('\nOne copy deck (bar: every string from one deck; today there is none)');
   p(`  rendered lines traced to a copy file: ${f.deck.inDeck} of ${f.deck.lines} (${pct(f.deck.share)})`);
   p(`  source strings in a copy file: ${f.deck.sourceInDeck} of ${f.deck.sourceStrings} (${pct(f.deck.sourceInDeck / f.deck.sourceStrings)})`);
-  p('\nThe word list (bar: at most 12 named terms in the first 10 runs)');
+  p(`\nThe word list (bar: at most ${TERM_BAR} named terms in the first 10 runs)`);
   for (const [k, v] of Object.entries(f.terms.byStage)) p(`  ${k.padEnd(9)} (run ${STAGE_RUN(k)}): ${v.length} terms: ${v.join(', ')}`);
   p(`  first 10 runs (fresh, mid-1, mid-5, novice-1, novice-5 together): ${f.terms.firstTenCounted} named terms (${f.terms.firstTen.length} with the plain ones)`);
   p(`  ...on the path every player walks (the title, the ride, the results; no door opened): ${f.terms.pathCounted} (${f.terms.path.join(', ')})`);
