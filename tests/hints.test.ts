@@ -236,6 +236,15 @@ describe('the runs after', () => {
     expect(shows(play(new HintCoach(), h, () => ground({ runs: 1, gateIn: 40, near: true }), 1))).toEqual(['charm']);
   });
 
+  it("while a run's start is held for its first gate, the gate's is the only tip (round 11, first2)", () => {
+    const h: HintCounts = { steer: 1, crouch: 1, pop: 1, dash: 1 };
+    // A combo worth keeping at the start, the gate far: no combo tip while held; the gate's tip as it comes up.
+    expect(shows(play(new HintCoach(), h, () => ground({ runs: 1, timer: 3, combo: true, gateIn: GATE_TIP_M + 30, gateFirst: true }), 2))).toEqual([]);
+    expect(shows(play(new HintCoach(), h, () => ground({ runs: 1, timer: 3, combo: true, gateIn: 40, gateFirst: true }), 1))).toEqual(['charm']);
+    // Lifted, the combo's tip may come.
+    expect(shows(play(new HintCoach(), h, () => ground({ runs: 1, timer: 8, combo: true, gateIn: Infinity, gateFirst: false }), 1))).toEqual(['combo']);
+  });
+
   it('from run 2, "Stay in their wake" in the first wake; held, it is done', () => {
     const h: HintCounts = { steer: 1, crouch: 1, pop: 1, dash: 1, charm: 1 };
     expect(shows(play(new HintCoach(), h, () => ground({ runs: 0, timer: 30, drafting: true }), 2))).toEqual([]);

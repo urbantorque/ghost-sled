@@ -1500,6 +1500,42 @@ describe('mission and unlock pops', () => {
     expect(of(late, 'raceCall')[0]).toMatchObject({ word: 'rematch', ghost: { name: 'Mila' } });
   });
 
+  it("holds the start-line call and a showdown's start while the run's start waits for its first gate (round 11, first2)", () => {
+    const r = new Rig({ callHeld: true });
+    r.tracks = [track(1, 'pool', 'Old Wren'), track(2)];
+    r.poses.set(1, pose(130, 1));
+    r.poses.set(2, pose(115, 0));
+    (r.sim.s as { z: number }).z = 100;
+    // A showdown starting while held: its start (its race card) is not said yet.
+    const start = r.frame([], { rivals: [{ tick: r.sim.tick, e: { type: 'showdown', phase: 'start', rival: 0, markerZ: 402 } }] });
+    expect(of(start, 'showdown')).toHaveLength(0);
+    const held = r.idle(3);
+    expect(of(held, 'raceCall')).toHaveLength(0);
+    expect(of(held, 'showdown')).toHaveLength(0);
+    // Lifted with a reveal of 2 s: the showdown's start at once, the call once the reveal has gone.
+    r.d.liftStart(2);
+    const lifted = r.idle(1);
+    expect(of(lifted, 'showdown')).toHaveLength(1);
+    expect(of(lifted, 'showdown')[0]).toMatchObject({ phase: 'start', markerZ: 402 });
+    // The start-line call: held, then after the reveal.
+    const c = new Rig({ callHeld: true });
+    c.tracks = [track(1001, 'grudge')];
+    c.poses.set(1001, pose(110));
+    expect(of(c.idle(4), 'raceCall')).toHaveLength(0);
+    c.d.liftStart(2);
+    expect(of(c.idle(2), 'raceCall')).toHaveLength(0);
+    expect(of(c.idle(0.5), 'raceCall')).toHaveLength(1);
+  });
+
+  it("says a held showdown's start before its result when it ends while held (round 11, first2)", () => {
+    const r = new Rig({ callHeld: true });
+    r.tracks = [track(1, 'pool', 'Old Wren')];
+    r.poses.set(1, pose(130, 1));
+    r.frame([], { rivals: [{ tick: r.sim.tick, e: { type: 'showdown', phase: 'start', rival: 0, markerZ: 402 } }] });
+    const end = r.frame([], { rivals: [{ tick: r.sim.tick, e: { type: 'showdown', phase: 'lost', rival: 0, markerZ: 402 } }] });
+    expect(of(end, 'showdown').map((b) => b.phase)).toEqual(['start', 'lost']);
+  });
+
   it('defers behind a shown pass, then shows', () => {
     const { r } = popRig();
     const g = track(1001);

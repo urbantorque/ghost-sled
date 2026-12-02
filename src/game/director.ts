@@ -372,6 +372,9 @@ export class Director {
   /** Round 8: the charm gates already named as they came up, and the showdown under way (its ghost's entry id). */
   private readonly gatesCalled = new Set<number>();
   private showdownId: number | null = null;
+  /** Round 11 (first2): a showdown that started while the run's start was held for its first gate (DirectorRun.callHeld):
+   *  its start beat (its race card) is said once the hold is lifted, so a race card and the gate never share the start. */
+  private heldShowdown: BeatOf<'showdown'> | null = null;
   /** Run clock when the open duel opened. */
   private duelOpenAt = -1e9;
   /** Sim tick each ghost's duel last resolved won or held off. */
@@ -669,6 +672,7 @@ export class Director {
     this.rivalHold = null;
     this.gatesCalled.clear();
     this.showdownId = null;
+    this.heldShowdown = null;
     this.duelOpenAt = -1e9;
     this.duelEnd.clear();
     this.slungN = 0;
@@ -2012,6 +2016,12 @@ export class Director {
         break;
       }
     }
+    // (Round 11, first2: a showdown's start held for the run's first gate is said once the hold is lifted.)
+    const held = this.heldShowdown;
+    if (held && !this.run?.callHeld) {
+      this.heldShowdown = null;
+      if (this.showdownId === held.ghost.id) this.push({ ...held, tick: sim.tick }, sim);
+    }
     for (const { tick, e } of this.rivalEvents) {
       const t = f.tracks[e.rival];
       if (!t) continue;
@@ -2030,9 +2040,16 @@ export class Director {
       const who = ghost.kind === 'you' ? tr('hud.pill.best') : ghost.name;
       if (e.phase === 'start') {
         this.showdownId = t.entry.id;
-        this.push({ type: 'showdown', tick, phase: 'start', ghost, markerZ: e.markerZ, say: { label: tr('say.raceToBanner'), points: 0, tone: 'big' } }, sim);
+        const b: BeatOf<'showdown'> = { type: 'showdown', tick, phase: 'start', ghost, markerZ: e.markerZ, say: { label: tr('say.raceToBanner'), points: 0, tone: 'big' } };
+        if (this.run?.callHeld) this.heldShowdown = b;
+        else this.push(b, sim);
       } else {
         this.showdownId = null;
+        // (Ended while its start was still held: the start is said first, so its result is never a line from nowhere.)
+        if (this.heldShowdown) {
+          this.push({ ...this.heldShowdown, tick }, sim);
+          this.heldShowdown = null;
+        }
         // (The result owns the rival pill for a moment, as a duel's does: ART.md 10.)
         this.rivalHold = { id: t.entry.id, until: this.clock + RIVAL_HOLD_S };
         if (e.phase === 'won') this.push({ type: 'showdown', tick, phase: 'won', ghost, markerZ: e.markerZ }, sim);

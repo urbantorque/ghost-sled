@@ -160,6 +160,8 @@ export interface HintFrame {
   busy?: boolean;
   /** Round 11: metres to the next charm gate not yet ridden (Infinity with none). */
   gateIn?: number;
+  /** Round 11 (first2): the run's start is held for its first gate (app.ts liftStart): the gate's is the only tip. */
+  gateFirst?: boolean;
   /** Round 11: a combo worth keeping is running (three moves or more): its tip, "Keep moving, don't fall". */
   combo?: boolean;
   /** Round 11: the lesson the set piece being ridden (or a second away) asks for, when it needs a move: the drift on a
@@ -298,7 +300,9 @@ export class HintCoach {
     // (A lamplit line's own tips stand with its own card and chip in the slot, and with riders near: the line is its own
     // moment, a couple of seconds long.)
     const own = (k: HintKind): boolean => k === 'line' || k === 'lineMissed';
-    const quiet = (k: HintKind): boolean => snow && !f.drifting && !f.setPiece && (own(k) || !f.busy) && (up(k) || !(f.near && k === 'dash'));
+    // (Round 11, first2: while a run's start is held for its first gate, that gate's tip is the only one: a combo's tip
+    // and a race card beside the arches made run 2's first seconds the crowded ones.)
+    const quiet = (k: HintKind): boolean => snow && !f.drifting && !f.setPiece && (own(k) || !f.busy) && (up(k) || !(f.near && k === 'dash')) && !(f.gateFirst === true && k !== 'charm');
     // Run 1's three lessons done, or spent for the run (none of them can show again): the boost may come.
     const firstDone =
       f.runs >= 1 ||

@@ -28,7 +28,8 @@ answer, say whether you are **sure**, it is **a guess**, or you **don't know**. 
 7. What does a combo give you? Name everything you think it gives.
 8. How do you lose a combo before it pays?
 9. What does a charm gate do (the arches you can ride through)? Why would you pick one?
-10. What does the new mechanic do? (Only asked once the game has one.)
+10. What does the new mechanic do? (Only asked once the game has one. Round 11: "The lamplit line: the row of lamps, if you
+    saw one.")
 
 Then, not marked: anything you are still unsure about, and which moment taught you the most.
 

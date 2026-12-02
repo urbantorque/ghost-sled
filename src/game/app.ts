@@ -5136,6 +5136,7 @@ export class App {
         near: this.riderNear(sim),
         busy: !(this.ui.tipQuiet?.() ?? true),
         gateIn: this.teach.gateIn(sim),
+        gateFirst: this.startHold !== null,
         lineSince: this.teach.lineSince,
         giftSince: this.teach.giftSince,
         missSince: this.teach.missSince,
