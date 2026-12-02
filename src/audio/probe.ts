@@ -956,7 +956,11 @@ async function renderPieces(): Promise<Record<string, number | number[]>> {
   ];
   for (const [key, verb] of MACH) {
     for (const [why, end] of ENDS) put(`machine.${key}.${why}`, await one(7.5, 0.5, (c, t) => beat(c, card(key, verb, 'enter'), t), { t: 4.5, fn: end(key, verb) }), true);
+    put(`machine.${key}.alone`, await one(7.5, 0.5, () => undefined, { t: 4.5, fn: ENDS[0][1](key, verb) }), true);
   }
+  // (Each release alone, no machine before it: what the release's own cue leaves in the same window, to read a machine's
+  // tail against.)
+  for (const [why, end] of ENDS) put(`machine.none.${why}`, await one(7.5, 0.5, () => undefined, { t: 4.5, fn: end('cindergate', 'race') }), true);
   return out;
 }
 

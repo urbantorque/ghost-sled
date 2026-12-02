@@ -148,3 +148,29 @@ of the resort's houses or the hotel itself within about 230 m ahead.
   segment loop.
 - `tests/camera.test.ts`: the set piece look's tests, appended.
 - Not touched: `director.ts`, `app.ts`, `save.ts`, `contract.ts`, `ui.ts`, `beats.ts`, the deck, the sim.
+
+## 10. Text for ART.md (14 and 15) for the main lane
+
+> **The lens on a set piece (round 11).** Where a set piece's object would be out of the frame at its busiest moments,
+> the chase lens draws toward it while it plays: a forge street's next swinging gate, a stair's next landing under its
+> lip, a surge's forge gate and then, from the flight, its far line. The object is always the next thing the player
+> steers for, so the look leads the steering and never pulls against it: a turn of at most 0.22 rad, a tip of at most
+> 0.16 rad up or down that holds the object between three tenths under the frame's middle and four tenths over it, the
+> rider kept in the frame's lower half, eased over about a second; off in a tumble, the run's reveal and reduced motion,
+> and nothing at all outside those set pieces.
+>
+> **Tells (round 11).** A set piece's object stands where it is seen at its card's moment, over any brow between: the
+> First Drop's two ring masts at its lip, 22 m, their rings of light over the run-in's brow; Mirror Lake's lanterns in
+> the ice's deep blue on tall posts at the ice's edge; a street of hops' landings as pads of marigold light, fading as
+> the rider comes; a race's machine its own beacon down the bank until its card. A stair's every lip is its rim, a line
+> across the run in the treads' pink, so the stair reads as a ladder of rims going down with a mark on every landing.
+> Under a forge street's swinging gates a perfect landing throws a clean landing's snow, never a ring round the sled.
+>
+> **The newer mountains' places (round 11).** Each stage keeps its named place in sight ahead, not only at its head. The
+> Old Run's Hotel Straights pass the hotel front: the resort's houses in the hotel's cream render, green shutters and
+> slate mansards, one with a spired tower, standing over the crest through the bare wood. Over Gullhaven's Geos the
+> squall comes in off the sea: curtains of snow from the deck to the swell, streaked and leaning inland, in the air's
+> own greys, so the far sea goes to haze while the Cape's was clear and the Harbour Road's is rose (Medium and High; Low
+> keeps the weather's own squall). Down Gablefall's Church Hill the hill's church stands behind and below the first
+> roofs: a square tower in the head church's stone with its belfry lit, a clock toward the run and a slate spire, its
+> nave's roof down the hill behind it.

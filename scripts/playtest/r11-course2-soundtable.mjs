@@ -34,14 +34,18 @@ for (const k of Object.keys(r).filter((x) => x.startsWith('step.') && x.endsWith
   if (!ok) fails++;
   console.log(`| ${name} | ${r[k]} / ${r[`step.${name}.loud`]} | ${ok ? 'yes' : 'NO'} |`);
 }
-console.log('\n| Machine | Held (the second before) | After its decision | the line | a crash | a quit | Pass |');
+console.log(`\nThe releases alone, 1.5 to 2.5 s on: the line ${g('machine.none.line.after')}, a crash ${g('machine.none.crash.after')}, a quit ${g('machine.none.quit.after')}`);
+console.log('\n| Machine | Held (the second before) | After its decision (its decision alone) | the line | a crash | a quit | Pass |');
 console.log('| --- | --- | --- | --- | --- | --- | --- |');
-const mk = [...new Set(Object.keys(r).filter((k) => k.startsWith('machine.')).map((k) => k.split('.')[1]))];
+const mk = [...new Set(Object.keys(r).filter((k) => k.startsWith('machine.')).map((k) => k.split('.')[1]))].filter((k) => k !== 'none');
 for (const k of mk) {
   const ends = ['decision', 'line', 'crash', 'quit'];
   const after = ends.map((e) => g(`machine.${k}.${e}.after`));
-  const ok = after.every((a) => a < -90) && g(`machine.${k}.decision.peak`) < -1;
+  // (Against the release's own cue alone in the same window: its decision's with no machine before it, and the line's,
+  // a crash's and a quit's with none: a machine let go leaves nothing over them.)
+  const ctrl = ends.map((e) => (e === 'decision' ? g(`machine.${k}.alone.after`) : g(`machine.none.${e}.after`)));
+  const ok = after.every((a, i) => a < -90 || a <= ctrl[i] + 1) && g(`machine.${k}.decision.peak`) < -1;
   if (!ok) fails++;
-  console.log(`| ${k} | ${g(`machine.${k}.decision.held`)} | ${after.join(' | ')} | ${ok ? 'yes' : 'NO'} |`);
+  console.log(`| ${k} | ${g(`machine.${k}.decision.held`)} | ${after[0]} (${ctrl[0]}) | ${after.slice(1).join(' | ')} | ${ok ? 'yes' : 'NO'} |`);
 }
 console.log(`\n${fails} not passing`);
