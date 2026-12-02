@@ -10,6 +10,7 @@ import { crestGround } from './ground';
 import { box, seg } from './landmarkKit';
 import { pushLocalLight } from './lights';
 import { makeToonMaterial } from './materials';
+import { spout } from './momentkit';
 import type { Particles } from './particles';
 
 // The Old Run's three set pieces as the world draws them (round 9, notes/r9-oldrun-world.md; their sim is the lane's,
@@ -43,6 +44,13 @@ const BELL_CLEAR = 2.9;
 /** The length of rope that swings with its bell (m). */
 const SWING_ROPE = 1.3;
 const BRONZE_GLOW = new Color('#D8B060');
+/** Round 11 (the course1 lane; course0's `pace` sketch, redrawn): the split's own ghost, a mint light riding the
+ *  Labyrinth at the split's pace from its first metre (the sim's own pace line, sim.ts 'split'), the thing to beat, in
+ *  the ghosts' colour. A small bright mote with a short trail at the crest's height, never a wash on the ice. */
+const HARE = new Color('#8FF3E4');
+const HARE_LIN = new Color('#8FF3E4').convertSRGBToLinear();
+/** The onlookers' hats thrown up for a peal won, the resort's greatcoat colours. */
+const HATS: readonly Color[] = [new Color('#2A2830'), new Color('#5E4640'), new Color('#2F5446'), new Color('#EEE4D0')];
 const XAXIS = new Vector3(1, 0, 0);
 const ONE = new Vector3(1, 1, 1);
 const tq = new Quaternion();
@@ -94,6 +102,9 @@ export class OldRunPieces {
   /** When each set piece ended this run (s), and whether it was won: by play index. */
   private ended = new Map<number, { t: number; won: boolean }>();
   private time = 0;
+  private course: Course | null = null;
+  /** Round 11: when the split's ghost last left a mote of its trail. */
+  private hareAt = -9;
 
   constructor(private readonly particles: Particles | null) {
     this.root.name = 'oldrun-pieces';
@@ -129,6 +140,7 @@ export class OldRunPieces {
   /** Builds what the plays hold (once per set of plays: a run's own, or the course's plain ones on the title). */
   build(c: Course, plays: readonly MomentPlay[], low: boolean): void {
     this.clear();
+    this.course = c;
     this.plays = plays;
     const iron: BufferGeometry[] = [];
     for (const p of plays) {
@@ -269,6 +281,16 @@ export class OldRunPieces {
       if (p.verb === 'split' && b.phase === 'won' && this.splitLamp) {
         this.particles?.sparkle(tv.set(this.splitAt[0], this.splitAt[1], -this.splitAt[2]), new Color('#FFD34D'), 36, 4, 0.8, 0.26, null, 0.5);
       }
+      // (Round 11: the split's ghost, beaten, breaks into motes; ahead of the rider at the line, it is home first.)
+      if (p.verb === 'split' && b.phase === 'won') this.particles?.sparkle(tv.set(s.x, s.y + 1.4, -(s.z + 4)), HARE, 40, 4.2, 0.7, 0.24, null, 0.4);
+      if (p.verb === 'peal' && b.phase === 'won') {
+        // (Round 11: a peal won, the onlookers on the crests throw their hats.)
+        const c = this.course;
+        if (c) for (const side of [-1, 1]) {
+          const a = crestAt(c, side, s.z + 12);
+          if (this.particles) spout(this.particles, a.x, a.y + 1.4, s.z + 16, HATS, 22, 7, 2.4, 2.2, 0.36, false, -side * 1.2, 6);
+        }
+      }
     }
   }
 
@@ -286,14 +308,19 @@ export class OldRunPieces {
     if (this.bellPlay >= 0 && this.bellMesh?.visible) {
       const active = mo !== null && mo.active === this.bellPlay;
       const next = active ? mo!.at : mo && mo.next > this.bellPlay ? -1 : 0;
+      // (Round 11: a peal won, every bell on the bends rings again at once; lost, they hang dark and still.)
+      const end = this.ended.get(this.bellPlay);
+      const pe = end && end.won && !reduced ? time - end.t : -1;
       this.bells.forEach((b, i) => {
         const t = time - b.rang;
         let k = 0.12;
         if (b.rang >= 0) k = 0.5 + 2.6 * Math.exp(-t * 2.2);
         else if (b.missed) k = 0;
         else if (i === next && Math.abs(b.z - s.z) < 260) k = 0.5 + 0.9 * breathe;
+        if (end && !end.won && b.rang < 0) k = 0;
+        if (pe >= 0) k = Math.max(k, 0.6 + 1.8 * Math.exp(-pe * 1.2));
         // Lit from inside by its own colour (over 1 it blooms on Medium and High), and a rung bell swings and settles.
-        const sw = b.rang >= 0 && !reduced ? 0.55 * Math.exp(-t * 0.9) * Math.sin(t * 5.2) : 0;
+        const sw = (b.rang >= 0 && !reduced ? 0.55 * Math.exp(-t * 0.9) * Math.sin(t * 5.2) : 0) + (pe >= 0 ? 0.5 * Math.exp(-pe * 0.8) * Math.sin(pe * 5.2 + i) : 0);
         if (this.bellMesh) {
           tq.setFromAxisAngle(XAXIS, sw);
           this.bellMesh.setMatrixAt(i, tm.compose(b.pivot, tq, ONE));
@@ -326,6 +353,33 @@ export class OldRunPieces {
       } else if (active) k = mo!.ahead ? 0.9 + 0.6 * breathe : 0.12;
       this.splitLamp.uniforms.uEmissiveStrength.value = k;
       if (k > 0.3 && Math.abs(p.z1 - s.z) < 140) pushLocalLight(this.splitAt[0], this.splitAt[1], -this.splitAt[2], MARIGOLD_LIN.r, MARIGOLD_LIN.g, MARIGOLD_LIN.b, 14, Math.min(1.5, k * 0.7));
+    }
+    // (Round 11: the split's ghost, a mint mote at the split's pace, ahead of the rider or behind; a short trail of motes.)
+    if (this.splitPlay >= 0 && mo && mo.active === this.splitPlay && sim) {
+      const p = this.plays[this.splitPlay];
+      const hz = p.z0 + (p.pace * (sim.tick - mo.t0)) / 60;
+      if (hz < p.z1 && Math.abs(hz - s.z) < 220) {
+        const t = trackAt(c, hz);
+        const hx = t.cx;
+        const hy = c.ground(hx, hz) + 1.3;
+        if (time - this.hareAt > (low ? 0.06 : 0.03)) {
+          this.hareAt = time;
+          this.particles?.sparkle(tv.set(hx, hy, -hz), HARE, low ? 3 : 6, 0.35, 0.5, 0.36, null, 0.05);
+          // (The split's line itself: a row of mint light from wall to wall at its pace, a time to beat seen ahead of the
+          // sled or over the shoulder, and a post of light on each crest. A lone mote read as one more ghost.)
+          const n = low ? 6 : 12;
+          for (let k = 0; k <= n; k++) {
+            const u = (k / n) * 2 - 1;
+            const x = t.cx + u * (FLOOR + WALL * 0.9) * Math.sqrt(1 + t.p * t.p);
+            this.particles?.sparkle(tv.set(x, crestGround(c, x, hz) + 0.5, -hz), HARE, 1, 0.05, 0.18, 0.55, null, 0);
+          }
+          for (const side of [-1, 1]) {
+            const a = crestAt(c, side, hz);
+            for (let j = 0; j < 4; j++) this.particles?.sparkle(tv.set(a.x, a.y + 0.6 + j * 0.9, -hz), HARE, 1, 0.05, 0.18, 0.6, null, 0);
+          }
+        }
+        pushLocalLight(hx, hy, -hz, HARE_LIN.r, HARE_LIN.g, HARE_LIN.b, 3.5, 0.7);
+      }
     }
     // The Horseshoe's lanterns.
     if (this.hookPlay >= 0 && this.hookLamps) {

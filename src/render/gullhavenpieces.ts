@@ -1,4 +1,4 @@
-import { AdditiveBlending, BufferGeometry, Color, CylinderGeometry, DoubleSide, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, Object3D, PlaneGeometry, Quaternion, ShaderMaterial, SphereGeometry, Vector3 } from 'three';
+import { AdditiveBlending, NormalBlending, BufferGeometry, Color, CylinderGeometry, DoubleSide, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, Object3D, PlaneGeometry, Quaternion, ShaderMaterial, SphereGeometry, Vector3 } from 'three';
 import type { Snap } from '../game/run';
 import type { Beat } from '../game/beats';
 import type { Course } from '../sim/course';
@@ -8,6 +8,7 @@ import { merge, part } from './flora';
 import { quad } from './landmarkKit';
 import { pushLocalLight } from './lights';
 import { makeToonMaterial } from './materials';
+import { spout } from './momentkit';
 import type { Particles } from './particles';
 
 // Gullhaven's three set pieces as its world draws them (round 9, notes/r9-gullhaven-world.md; their sim is the lane's,
@@ -32,12 +33,25 @@ const BLUE = new Color('#3E6CA8');
 const CREAM = new Color('#EEE4D0');
 const INK = new Color('#26242E');
 const IRON = new Color('#26242E');
-/** The beam's pool, the lantern's warm white; a mark ridden flares to the gift's white-gold. */
-const POOL = new Color('#FFE7A8');
+/** A mark ridden flares to the gift's white-gold. (Round 11: the pools' own colours are BEAM_POOL and SPRAY_POOL.) */
 const FLARE = new Color('#FFF3C4');
 const MARIGOLD = new Color('#FFD34D');
 const LAMP_LIN = new Color('#FFE2BC').convertSRGBToLinear();
 const Y = new Vector3(0, 1, 0);
+/** Round 11 (the course1 lane; course0's sketch, the one picked blind): the beam seen by day. An added pool of warm white
+ *  on sunlit snow is white on white, so the beam's pools are laid over the snow in the lantern's marigold, and its shaft
+ *  is a cool white (never the sun's gold rays), wider, and plain by day as well as by night. */
+const BEAM_POOL = new Color('#FFC24A');
+const BEAM_FLARE = new Color('#FFD34D');
+const BEAM_SHAFT = new Color('#EAF2FF');
+/** The sea stacks' gaps: the sea's spray, a cool white, apart from the beam's marigold. */
+const SPRAY_POOL = new Color('#CFE4FF');
+const SPRAY: readonly Color[] = [new Color('#FFFFFF'), new Color('#E4F0FF'), new Color('#C8DCF0')];
+/** A gap's stack: the cliff's dark rock in beds, a snow cap on its head. */
+const STACK = new Color('#3A3E52');
+const STACK_TOP = new Color('#E6E8EE');
+/** Gulls lifting off the stacks (a win): pale bodies and a dark wingtip, as Gullhaven's flock is. */
+const GULLS: readonly Color[] = [new Color('#F4F2EE'), new Color('#E8E6E2'), new Color('#3A3E4C')];
 
 const tm = new Matrix4();
 const tq = new Quaternion();
@@ -66,11 +80,14 @@ function poolMaterial(): ShaderMaterial {
       void main() {
         float d = length(vUv - 0.5) * 2.0;
         float a = 1.0 - smoothstep(0.3, 1.0, d);
-        gl_FragColor = vec4(vCol, a * a);
+        // (Round 11: laid over the snow, its strength the alpha, so a dim pool is faint, never dark, and a lit one keeps
+        // its hue on white snow.)
+        float k = max(vCol.r, max(vCol.g, vCol.b));
+        gl_FragColor = vec4(vCol / max(k, 0.001), a * a * min(0.85, k * 0.7));
       }`,
     transparent: true,
     depthWrite: false,
-    blending: AdditiveBlending,
+    blending: NormalBlending,
     polygonOffset: true,
     polygonOffsetFactor: -4,
   });
@@ -80,7 +97,7 @@ function poolMaterial(): ShaderMaterial {
  *  strongest along its middle and toward the pool, soft at its edges and fading back toward the lantern. */
 function shaftMaterial(): ShaderMaterial {
   return new ShaderMaterial({
-    uniforms: { uColor: { value: new Color('#FFF0D0') }, uK: { value: 0 } },
+    uniforms: { uColor: { value: BEAM_SHAFT.clone() }, uK: { value: 0 } },
     vertexShader: /* glsl */ `
       varying float vAlong;
       varying float vFace;
@@ -97,7 +114,7 @@ function shaftMaterial(): ShaderMaterial {
       varying float vAlong;
       varying float vFace;
       void main() {
-        float a = pow(vFace, 2.0) * smoothstep(0.0, 0.7, vAlong) * (1.0 - smoothstep(0.97, 1.0, vAlong)) * uK;
+        float a = pow(vFace, 2.0) * smoothstep(0.0, 0.7, vAlong) * (1.0 - smoothstep(0.72, 0.98, vAlong)) * uK;
         gl_FragColor = vec4(uColor, a);
       }`,
     transparent: true,
@@ -137,6 +154,13 @@ export class GullhavenPieces {
   private soarPlay = -1;
   private ended = new Map<number, { t: number; won: boolean }>();
   private time = 0;
+  /** Round 11: when the lantern last flashed (a mark ridden: once; won: three times), and the flashes owed; when the
+   *  next gap's spray last rose (the sea stacks' tell). */
+  private flashAt = -9;
+  private flashes = 0;
+  private flashDone = 0;
+  private sprayAt = -9;
+  private course: Course | null = null;
   /** The lighthouse's lantern (sim x, y, z), from the world. */
   lantern: V3 | null = null;
 
@@ -169,6 +193,7 @@ export class GullhavenPieces {
   /** Builds what the plays hold (once per set of plays: a run's own, or the course's plain ones on the title). */
   build(c: Course, plays: readonly MomentPlay[], low: boolean): void {
     this.clear();
+    this.course = c;
     this.plays = plays;
     const parts: BufferGeometry[] = [];
     for (const p of plays) {
@@ -279,6 +304,14 @@ export class GullhavenPieces {
         const x = t.x + side * (t.hw + 0.18);
         this.stripe(c, x, t.z - 1.6, x, t.z + 1.6, 0.32, INK, out);
       }
+      // (Round 11, the course1 lane: the gap's own stack, close in under the fence on the seaward side, standing up out
+      // of the sea a few metres over the road, the cliff's dark rock: a blind sort saw the stacks far below as specks and
+      // read the Great Geo's flight over them as the stacks.)
+      const sx = c.centerX(t.z) + c.halfWidth(t.z) + Math.min(c.edgeLimit(t.z), 0.8) + 3.4;
+      const top = c.ground(c.centerX(t.z) + c.halfWidth(t.z), t.z) + 4.5;
+      const h = 70;
+      out.push(part(new CylinderGeometry(1.5, 2.6, h, 6, 1), STACK, { pos: [sx, top - h / 2, -t.z], rot: [0, (t.z * 0.37) % 1, 0.04] }));
+      out.push(part(new CylinderGeometry(0.9, 1.5, 1.6, 6, 1), STACK_TOP, { pos: [sx, top + 0.7, -t.z], rot: [0, (t.z * 0.37) % 1, 0] }));
       list.push({ x: t.x, z: t.z, y: c.ground(t.x, t.z), w: t.hw, st: 0, at: -9, gate: null });
     }
     this.marks.set(p.index, list);
@@ -290,9 +323,29 @@ export class GullhavenPieces {
       if (b.type !== 'moment') continue;
       const p = this.plays.find((q) => q.key === b.key);
       if (!p) continue;
+      if (p.index === this.beamPlay && (b.phase === 'step' || b.phase === 'won')) {
+        // (Round 11: a mark ridden in the beam flashes the lantern; the set piece won, it flashes three times.)
+        this.flashAt = this.time;
+        this.flashes = b.phase === 'won' ? 3 : 1;
+        this.flashDone = 0;
+      }
       if (b.phase === 'won' || b.phase === 'lost') {
         this.ended.set(p.index, { t: this.time, won: b.phase === 'won' });
-        if (p.index === this.soarPlay && b.phase === 'won') for (const q of this.lampAt) this.particles?.sparkle(tv.set(q[0], q[1], -q[2]), MARIGOLD, 30, 3.6, 0.8, 0.24, null, 0.5);
+        if (p.index === this.soarPlay && b.phase === 'won') {
+          for (const q of this.lampAt) this.particles?.sparkle(tv.set(q[0], q[1], -q[2]), MARIGOLD, 30, 3.6, 0.8, 0.24, null, 0.5);
+          // (Round 11: the gust that set the sled down throws the far shelf's snow up in a spindrift.)
+          if (this.particles) spout(this.particles, s.x, s.y, s.z + 14, SPRAY, 50, 6, 4, 2.2, 0.3, false, -2.5, 3);
+        }
+        if (p.verb === 'stacks' && b.phase === 'won') {
+          // (Round 11: the sea stacks won, the gulls lift off the stacks to seaward.)
+          const c = this.course;
+          const sea = c ? c.centerX(s.z) + (c.halfWidth(s.z) + 14) : s.x + 18;
+          if (this.particles) for (let k = 0; k < 3; k++) spout(this.particles, sea + k * 4, s.y + 1 + k, s.z + 18 + k * 12, GULLS, 14, 3.4, 3, 3.6, 0.46, false, 3, -0.6);
+        }
+      }
+      if (p.verb === 'stacks' && b.phase === 'step') {
+        // (Round 11: a gap threaded throws the surf's spray up through it.)
+        if (this.particles) spout(this.particles, s.x, s.y - 0.2, s.z + 6, SPRAY, 40, 8, 1.6, 1.3, 0.32, false, 0, 7);
       }
       const marks = this.marks.get(p.index);
       if (!marks || (b.phase !== 'step' && b.phase !== 'miss')) continue;
@@ -337,10 +390,11 @@ export class GullhavenPieces {
         if (m.gate && m.st === 0 && active) m.x = gateX(m.gate, ticks);
         const age = time - m.at;
         let k = 0;
-        let col = POOL;
+        // (Round 11: the beam's pools in the lantern's marigold, the stacks' gaps in the spray's cool white.)
+        let col = m.gate ? BEAM_POOL : SPRAY_POOL;
         if (m.st === 1) {
           k = age < 0.25 ? 1.6 : Math.max(0.15, 1.4 * (1 - (age - 0.25) / 0.9));
-          col = FLARE;
+          col = m.gate ? BEAM_FLARE : FLARE;
         } else if (m.st === -1) k = Math.max(0, 0.5 * (1 - age / 0.5));
         else if (over) k = 0;
         else k = i === next ? 0.7 + 0.5 * breathe : 0.3;
@@ -355,6 +409,11 @@ export class GullhavenPieces {
           shaftTo = [m.x, y, m.z];
           shaftK = k;
           shaftW = m.w;
+        }
+        // (Round 11: the next gap's spray rises through it every second or so, so the gaps read before they are reached.)
+        if (!m.gate && i === next && m.z > s.z + 8 && m.z < s.z + 240 && time - this.sprayAt > (reduced ? 2.4 : 1.1)) {
+          this.sprayAt = time;
+          if (this.particles) spout(this.particles, m.x, m.y, m.z, SPRAY, 30, 9, Math.max(0.8, m.w * 0.4), 1.3, 0.34, low, 0, 7);
         }
         if (k > 0.6 && lamps > 0.3 && Math.abs(m.z - s.z) < 80) pushLocalLight(m.x, y + 2, -m.z, LAMP_LIN.r, LAMP_LIN.g, LAMP_LIN.b, 7, Math.min(1.2, k * 0.5 * lamps));
       }
@@ -375,9 +434,22 @@ export class GullhavenPieces {
         tq.setFromUnitVectors(Y, dir.normalize());
         this.shaft.position.copy(from);
         this.shaft.quaternion.copy(tq);
-        this.shaft.scale.set(shaftW * 1.1, len, shaftW * 1.1);
-        this.shaftMat.uniforms.uK.value = Math.min(1, shaftK) * (0.14 + 0.36 * Math.min(1, lamps));
+        // (Round 11: by day as plain as by night, and wider: the beam is the set piece, not a hint of one.)
+        // (Its wide end fades out before it meets the snow: where it cut the ground it lay there as a hard-edged patch.)
+        this.shaft.scale.set(shaftW * 2, len, shaftW * 2);
+        this.shaftMat.uniforms.uK.value = Math.min(1, shaftK) * (1.1 + 0.3 * Math.min(1, lamps));
       }
+    }
+    // (Round 11: the lantern's flashes, a burst of light at the lamp room each 0.45 s owed, the shaft brighter with it.)
+    if (this.lantern && this.flashes > 0) {
+      const k = Math.floor((time - this.flashAt) / 0.45);
+      if (k >= this.flashDone && k < this.flashes) {
+        this.flashDone = k + 1;
+        const L = this.lantern;
+        this.particles?.sparkle(tv.set(L[0], L[1], -L[2]), FLARE, low ? 24 : 60, 7, 0.6, 0.9, null, 0.05);
+      }
+      if (this.shaft && this.shaft.visible && time - this.flashAt < 0.45 * this.flashes) this.shaftMat.uniforms.uK.value *= 1.8;
+      if (k >= this.flashes) this.flashes = 0;
     }
     // The Great Geo's lamps.
     if (this.lamps && this.soarPlay >= 0) {

@@ -7,7 +7,7 @@ import { box, quad, seg } from './landmarkKit';
 import { lanternGeo } from './lanterngeo';
 import { pushLocalLight } from './lights';
 import { cablePoint } from './marqueeworld';
-import { DECAL_CHEVRON, DECAL_LINE, DECAL_POOL, DECAL_RING, DECAL_RIPPLE, GLOW_FLAME, GLOW_RING, GLOW_SOFT, GLOW_STAR, type MomentKit, type Pool, type StageCtx } from './momentkit';
+import { DECAL_CHEVRON, DECAL_LINE, DECAL_POOL, DECAL_RING, DECAL_RIPPLE, GLOW_FLAME, GLOW_RING, GLOW_SOFT, GLOW_STAR, type MomentKit, type Pool, type StageCtx, spout } from './momentkit';
 
 // Round 7 (the momentsworld lane): each verb's own world on the four older mountains. Where round 7's sim
 // lane left an orb, a beam or a disc of light, this builds the thing itself, from the sim's own account
@@ -34,6 +34,7 @@ import { DECAL_CHEVRON, DECAL_LINE, DECAL_POOL, DECAL_RING, DECAL_RIPPLE, GLOW_F
 
 const LIGHT = new Color('#FFD34D');
 const WHITE_GOLD = new Color('#FFF3C4');
+const WHITE = new Color('#FFFFFF');
 const PAPER = new Color('#FFE9B8');
 const EMBER = new Color('#FF8A3A');
 const HOT = new Color('#FFD9A0');
@@ -46,6 +47,16 @@ const MUTE = new Color('#B48A5E');
 const MARK = new Color('#FF9E1A');
 const INK = new Color('#2A2D48');
 const PETALS: readonly Color[] = [new Color('#FFC9DA'), new Color('#FFE3EC'), new Color('#FF9DBB')];
+/** Round 11: a stair's paper banner waiting (pale, never marigold), and the side of the run a step's post stands on. */
+const BANNER = new Color('#F2E6EE');
+const stairSide = (i: number): -1 | 1 => (i % 2 === 0 ? -1 : 1);
+/** A stair's tread mark (the blossom's own pink, deep enough to hold its value on the peach snow). */
+const TREAD = new Color('#FF7EB2');
+/** Round 11: iron, for a fire basket's bowl. */
+const IRON = new Color('#3A2A26');
+const SMOKE: readonly Color[] = [new Color('#5A5058'), new Color('#7A6E74'), new Color('#4A4048')];
+/** Old Town's paper thrown for a win: the town's blue, cream and a rust (never vermillion, never marigold). */
+const CHEER: readonly Color[] = [new Color('#2F4A6E'), new Color('#F0E6D2'), new Color('#A8553A')];
 
 /** A set piece's world is drawn from this far up the run, and this far past it. */
 const REACH = 420;
@@ -54,6 +65,15 @@ const PAST = 90;
 const PIVOT_H = 11;
 const YOKE_H = 5.7;
 const WIRE_H = 9.1;
+/** Round 11: the surge's far line stands a mast this tall each side, a column of fire on it. */
+const FAR_MAST = 7.5;
+/** Where a far-line mast's height is measured from: the ground past the edge, or the shelf's own height where that
+ *  ground falls away to the lava. */
+function farFoot(c: Course, x: number, z: number): number {
+  return Math.max(c.ground(x, z), c.baseY(z) - 0.5);
+}
+/** Round 11: the First Drop's ring poles at the lip (their rings are light). */
+const RING_POLE = 8.5;
 /** How far apart the lantern arches of a street of hops stand. */
 const ARCH_STEP = 36;
 
@@ -119,6 +139,10 @@ interface Look {
   offAt: number;
   roar: boolean;
   wave: number;
+  /** Round 11: where the rider was when it was won or lost (sim x, y, z), for what flies off from there. */
+  ox: number;
+  oy: number;
+  oz: number;
 }
 
 export class VerbWorld {
@@ -171,7 +195,7 @@ export class VerbWorld {
         mesh.visible = false;
         this.root.add(mesh);
       }
-      this.looks.push({ p, mesh, st: new Float32Array(n), at: new Float32Array(n), gx: new Float32Array(n), seen: 0, mask: 0, lip, arches, doneAt: 0, won: false, offAt: 0, roar: false, wave: -1 });
+      this.looks.push({ p, mesh, st: new Float32Array(n), at: new Float32Array(n), gx: new Float32Array(n), seen: 0, mask: 0, lip, arches, doneAt: 0, won: false, offAt: 0, roar: false, wave: -1, ox: 0, oy: 0, oz: 0 });
     }
     this.reset();
   }
@@ -221,8 +245,9 @@ export class VerbWorld {
         for (const side of [-1, 1]) {
           // (A slim iron mast with a bowl a flame: a torch stand, never a wall beside the run.)
           const x = edge(z, side, 2.6);
-          const y = c.ground(x, z) - 0.6;
-          out.push(seg([x, y, -z], [x, y + 9.2, -z], 0.12, iron, 5));
+          // (Round 11: measured from the lip's own height where the ground beside it falls to the lava.)
+          const y = farFoot(c, x, z) - 0.6;
+          out.push(seg([x, Math.min(y, c.ground(x, z) - 0.6), -z], [x, y + 9.2, -z], 0.12, iron, 5));
           for (let k = 0; k < 5; k++) out.push(box(0.8, 0.14, 0.8, shade(iron, 1.3), [x, y + 1.5 + k * 1.5, -z], [0, 0.6, 0]));
         }
       }
@@ -230,7 +255,14 @@ export class VerbWorld {
         for (let k = 0; k < 3; k++) {
           const z = p.far + (k - 1) * 5;
           const x = edge(z, side, 1.4);
-          out.push(seg([x, c.ground(x, z) - 0.4, -z], [x, c.ground(x, z) + 1.1, -z], 0.1, iron, 5), box(0.9, 0.14, 0.9, shade(rock, 1.6), [x, c.ground(x, z) + 1.1, -z], [0, 0.6, 0]));
+          // (Round 11, the course1 lane: the middle one a tall mast, a column of fire to come down past, seen from the
+          // lip and from the air; a blind sort never saw the low braziers at the far line.)
+          const h = k === 1 ? FAR_MAST : 1.1;
+          // (Where the shelf's edge drops to the lava, the mast rises out of it: its head stands over the shelf's own
+          // height, never down in the lake where the frames could not see it.)
+          const g = c.ground(x, z);
+          const top = farFoot(c, x, z) + h;
+          out.push(seg([x, Math.min(g, top - h) - 0.4, -z], [x, top, -z], k === 1 ? 0.16 : 0.1, iron, 5), box(k === 1 ? 1.3 : 0.9, 0.18, k === 1 ? 1.3 : 0.9, shade(rock, 1.6), [x, top, -z], [0, 0.6, 0]));
         }
       }
     } else if (p.verb === 'collapse') {
@@ -252,14 +284,47 @@ export class VerbWorld {
         }
       }
     } else if (p.verb === 'steps') {
-      // A lantern arch a step: two slim posts outside the run and a rope between their heads.
+      // (Round 11, the course1 lane: round 7 hung a string of lanterns across the run at each step, the same prop as a
+      // lantern gate's and a bell's wire, and a blind sort read the steps as gates. A step hangs nothing over the run
+      // now: what says "stomp here" is the mark on the landing, and its light stands at the sides.)
+      // A stair: a lacquer post each side of every step's lip, an arm at its head that a paper banner hangs from (the
+      // banner is lit paper, drawn each frame with the lanterns). A street of hops: a flag pole each side at every
+      // landing, its banner in the town's blue and cream facing up the street.
       const wood = new Color('#5E2A3A');
+      const blue = new Color('#2F4A6E');
+      const cream = new Color('#F0E6D2');
       for (const z of arches) {
-        const xa = edge(z, -1, 1.5);
-        const xb = edge(z, 1, 1.5);
-        const y = Math.max(c.ground(xa, z), c.ground(xb, z), c.baseY(z)) + 6.4;
-        if (p.steps.length) out.push(seg([xa, c.ground(xa, z) - 0.4, -z], [xa, y, -z], 0.09, wood, 4), seg([xb, c.ground(xb, z) - 0.4, -z], [xb, y, -z], 0.09, wood, 4));
-        out.push(seg([xa, y, -z], [xb, y, -z], 0.04, INK, 3));
+        for (const side of [-1, 1]) {
+          // (A stair's post stands on one side a step, the sides taking turns: a pair either side read as a gate.)
+          if (p.steps.length && side !== stairSide(arches.indexOf(z))) continue;
+          const x = edge(z, side, p.steps.length ? 1.5 : 0.8);
+          const g = c.ground(x, z);
+          const y = Math.max(g, c.baseY(z)) + 6.4;
+          if (p.steps.length) {
+            out.push(seg([x, g - 0.4, -z], [x, y, -z], 0.09, wood, 4), seg([x, y, -z], [x - side * 1.3, y, -z], 0.06, wood, 4));
+          } else {
+            out.push(seg([x, g - 0.4, -z], [x, y + 0.6, -z], 0.07, INK, 4), seg([x, y, -z], [x - side * 1.5, y, -z], 0.04, INK, 3));
+            out.push(box(1.3, 2.6, 0.06, blue, [x - side * 0.8, y - 1.35, -z]), box(1.32, 0.42, 0.08, cream, [x - side * 0.8, y - 1.1, -z]));
+          }
+        }
+      }
+    } else if (p.verb === 'rings') {
+      // (Round 11, the course1 lane: the tell. A blind sort found the rings past the brow at the card's moment, so the lip
+      // stands two tall poles, a ring of light on each (rings() lights them), seen from the run-in.)
+      for (const side of [-1, 1]) {
+        const x = edge(lip - 3, side, 2.2);
+        const y = c.ground(x, lip - 3);
+        out.push(seg([x, y - 0.5, -(lip - 3)], [x, y + RING_POLE, -(lip - 3)], 0.13, INK, 5));
+      }
+    } else if (p.verb === 'slide') {
+      // (Round 11: the tell. Standing lamps at the ice's edge where the lake opens, the scribe's ice blue, either bank.)
+      for (let k = 0; k < 3; k++) {
+        const z = p.z0 + 6 + k * 16;
+        for (const side of [-1, 1]) {
+          const x = edge(z, side, 1.6);
+          const y = c.ground(x, z);
+          out.push(seg([x, y - 0.4, -z], [x, y + 5.2, -z], 0.1, new Color('#56607E'), 5));
+        }
       }
     } else if (p.verb === 'flourish') {
       const wood = new Color('#5E2A3A');
@@ -298,6 +363,11 @@ export class VerbWorld {
         this.stamp(s.x, s.z, ctx.time);
         ctx.particles.flakes(s.x, s.y + 0.4, -s.z, l.p.steps.length ? PETALS : [WHITE_GOLD, PAPER], ctx.low ? 14 : 34, 2.6, 2.2, 0.16);
         ctx.particles.sparkle(here, l.p.steps.length ? ROSE : WHITE_GOLD, ctx.low ? 10 : 24, 3.6, 0.8, 0.24, carrier, 0.6);
+        // (Round 11: down a street the stomp shakes the snow off the eaves either side.)
+        if (!l.p.steps.length) {
+          const c = ctx.course;
+          for (const side of [-1, 1]) ctx.particles.flakes(c.centerX(s.z) + side * (c.halfWidth(s.z) + 1.5), s.y + 6, -s.z - 8, [WHITE, WHITE, ICE], ctx.low ? 12 : 30, 1.6, 2.8, 0.2);
+        }
         // The arch nearest behind the stomp takes it; down a street, a wave of light runs on ahead.
         let k = -1;
         for (let i = 0; i < l.arches.length; i++) if (l.arches[i] <= s.z + 6) k = i;
@@ -325,11 +395,70 @@ export class VerbWorld {
       if (b.phase === 'won' || b.phase === 'lost') {
         l.doneAt = ctx.time;
         l.won = b.phase === 'won';
+        l.ox = s.x;
+        l.oy = s.y;
+        l.oz = s.z;
         if (l.won) {
           ctx.particles.sparkle(here, LIGHT, ctx.low ? 18 : 44, 4.6, 0.8, 0.28, carrier, 0.5);
           if (b.verb === 'flourish') for (const side of [-1, 1]) ctx.particles.flakes(s.x + side * 4, s.y + 0.6, -s.z - 6, PETALS, ctx.low ? 24 : 70, 4.5, 3.4, 0.17);
         }
+        this.outcome(ctx, l, b.verb);
       }
+    }
+  }
+
+  /**
+   * Round 11 (the course1 lane): a set piece won or lost in its own objects, not only the rider's sparkle. Particles
+   * only (no draw of their own); what lasts (a flight of lanterns, braziers roaring, bells swinging, lamps blazing) is
+   * drawn by each verb's own update from `doneAt` and `won`.
+   */
+  private outcome(ctx: StageCtx, l: Look, verb: string): void {
+    const { s, particles } = ctx;
+    const c = ctx.course;
+    const p = l.p;
+    const n = (lo: number, hi: number): number => (ctx.low ? lo : hi);
+    const up = v2.set(0, 0, 0);
+    if (verb === 'steps') {
+      if (l.won && p.steps.length) {
+        // A gust of petals runs up the steps past the rider.
+        for (let k = 0; k < 4; k++) spout(particles, s.x + (k % 2 ? 3 : -3), s.y + 0.4, s.z + 10 + k * 9, PETALS, 34, 6.5, 2.6, 2.6, 0.24, ctx.low, 0, 2.4);
+      } else if (l.won) {
+        // Old Town's street cheers: paper in the town's colours thrown up from both sides.
+        for (const side of [-1, 1]) for (let k = 0; k < 2; k++) spout(particles, c.centerX(s.z + 16 + k * 12) + side * (c.halfWidth(s.z + 16) + 0.5), s.y + 2.5, s.z + 16 + k * 12, CHEER, 30, 7, 1.4, 2.6, 0.26, ctx.low, -side * 2.4, 3);
+      } else for (const side of [-1, 1]) particles.flakes(c.centerX(s.z) + side * (c.halfWidth(s.z) + 1.5), s.y + 5.5, -(s.z + 6), [WHITE, ICE], n(8, 22), 1.2, 1.6, 0.22);
+    } else if (verb === 'gates') {
+      const fire = c.biome === 'volcanic';
+      for (let i = 0; i < p.gates.length; i++) {
+        const g = p.gates[i];
+        if (g.z < s.z - 30 || g.z > s.z + 160) continue;
+        const y = c.ground(l.gx[i], g.z) + YOKE_H;
+        for (const side of [-1, 1]) {
+          const x = l.gx[i] + side * (g.hw + 0.2);
+          if (fire && l.won) particles.sparkle(v1.set(x, y, -g.z), EMBER, n(10, 26), 5.2, 1.1, 0.3, up, 1.4);
+          else if (fire) particles.flakes(x, y + 0.6, -g.z, SMOKE, n(6, 16), 1.2, 2.2, 0.26);
+          else if (!l.won) particles.sparkle(v1.set(x, y - 1.5, -g.z), DIM, n(4, 10), 1.6, 0.5, 0.2, up, 0.2);
+        }
+      }
+    } else if (verb === 'shatter' && l.won) {
+      for (const t of p.targets) {
+        if (t.z < s.z - 20 || t.z > s.z + 200) continue;
+        particles.sparkle(v1.set(t.x, c.ground(t.x, t.z) + t.h + 2.2, -t.z), HOT, n(8, 20), 3.6, 0.8, 0.26, up, 0.4);
+      }
+    } else if (verb === 'rings') {
+      if (!l.won) particles.sparkle(v1.set(s.x, s.y + 3, -(s.z + 8)), DIM, n(8, 18), 2.4, 0.5, 0.22, up, 0.2);
+    } else if (verb === 'collapse') {
+      // Lost: the snow gives under the sled, a burst of powder and ice off the span's edge.
+      if (!l.won) {
+        particles.flakes(s.x, s.y + 0.3, -s.z, [WHITE, ICE, ICE], n(20, 60), 3.4, 2.6, 0.2);
+        ctx.breaks?.shatter('ice', s.x, s.y, -s.z, v2.set(s.vx * 0.3, 0, -s.vz * 0.3), 1, 0);
+      }
+    } else if (verb === 'surge' && !l.won && p.far > 0) {
+      for (const side of [-1, 1]) {
+        const x = c.centerX(p.far) + side * (c.halfWidth(p.far) + 1.4);
+        particles.flakes(x, c.ground(x, p.far) + 2.6, -p.far, SMOKE, n(8, 20), 1.4, 2.4, 0.3);
+      }
+    } else if (verb === 'slide' && !l.won) {
+      particles.sparkle(v1.set(s.x, s.y + 0.2, -s.z), ICE, n(10, 26), 2.8, 0.4, 0.2, up, 0.3);
     }
   }
 
@@ -412,7 +541,38 @@ export class VerbWorld {
     const per = ctx.low ? 2 : 3;
     const ticks = sim && active ? sim.tick - sim.mo.t0 : 0;
     const nextI = active ? l.seen : over ? -1 : 0;
+    // (Round 11: a forge town's gates are baskets of fire; the rest keep their paper lanterns.)
+    const fire = c.biome === 'volcanic';
+    const done = l.doneAt > 0 ? ctx.time - l.doneAt : -1;
     let linked = 0;
+    if (over && l.won && done >= 0 && done < 7) {
+      if (fire) {
+        // Won in the forge town: the street's braziers roar in turn down to the square, a pair every 14 m.
+        for (let k = 0; k < (ctx.low ? 8 : 14); k++) {
+          const z = s.z + 10 + k * 14;
+          const u = done * 70 - k * 14;
+          if (u < 0) continue;
+          const roar = Math.max(0, 1 - u / 120);
+          for (const side of [-1, 1]) {
+            const x = c.centerX(z) + side * (c.halfWidth(z) + 0.6);
+            const y = c.ground(x, z);
+            kit.glow(x, y + 1.6 + 1.4 * roar, z, 2.4 + 3.4 * roar, roar > 0.5 ? HOT : EMBER, 1.4 + 1.2 * roar, GLOW_FLAME, 0.7);
+          }
+        }
+      } else {
+        // Won in the cavern: a flight of its lanterns lets go ahead of the rider and rises into the dawn.
+        for (let k = 0; k < (ctx.low ? 6 : 12); k++) {
+          const t = done - k * 0.08;
+          if (t <= 0) continue;
+          // (Near enough to be the frame's: a flight 10 to 40 m ahead of the sled 0.7 s on, climbing past the lens's line.)
+          // (Spread wide and long, so the flight reads as lanterns letting go, never one clump.)
+          const z = l.oz + 30 + ((k * 17) % 60);
+          const x = c.centerX(z) + (((k * 37) % 17) / 16 - 0.5) * 1.9 * c.halfWidth(z);
+          const y = c.ground(x, z) + 3 + t * (3.6 + 0.4 * (k % 3)) + 0.6 * t * t;
+          this.lan(x + Math.sin(t + k) * 1.2, y, z, null, 1.9, 1.9, 1.9, WHITE_GOLD, 1.5);
+        }
+      }
+    }
     for (let i = 0; i < p.gates.length; i++) {
       const g = p.gates[i];
       if (g.z < s.z - 40 || g.z > s.z + 300) continue;
@@ -432,7 +592,7 @@ export class VerbWorld {
       } else if (st === -1) {
         lum = 0.2;
         col = DIM;
-      }
+      } else if (fire) col = EMBER;
       // The yoke: hung from the wire where a gate sits; on a pendulum's two ropes where it swings.
       const swing = g.amp > 0;
       const py = c.ground(g.x, g.z) + PIVOT_H;
@@ -441,7 +601,7 @@ export class VerbWorld {
       const yy = swing ? py - len * Math.cos(a) : y0 + YOKE_H;
       const half = g.hw + 0.2;
       q1.setFromAxisAngle(AXIS_Z, a);
-      const flown = st === 1 && age > 0.1;
+      const flown = st === 1 && age > 0.1 && !fire;
       if (!flown || age < 1.2) {
         // (The yoke is a rope drawn level: the rope's form lies along -y, so it is turned a quarter.)
         q2.setFromAxisAngle(AXIS_Z, a + Math.PI / 2);
@@ -459,21 +619,52 @@ export class VerbWorld {
         } else {
           this.ropes.put(ex, y0 + WIRE_H, g.z, null, 1, y0 + WIRE_H - ey, 1, null);
         }
-        // Three lanterns down each string, the largest lowest. Threaded, they slip the string and rise.
+        if (fire) {
+          // (Round 11, the course1 lane: Ash Market's gates are the forge town's own light, a basket of fire swung on
+          // its chains at each end of the yoke, not paper lanterns: a blind sort read the two gates pieces as one.)
+          // Waiting it burns; the next one burns tallest and breathes; threaded it flares white-hot and spits; missed,
+          // it drops to a smoulder; the set piece lost, every basket goes out in smoke.
+          // (Round 11: hung where a string's lowest lantern hangs, on a chain from the yoke's end, so the two fires
+          // frame the gap at the rider's height instead of passing over the lens.)
+          const by = ey - 2.4;
+          this.ropes.put(ex, ey, g.z, null, 0.7, ey - by - 0.4, 0.7, null);
+          const dead = st === -1 || (over && !l.won);
+          // (Over the lens the fire is held small: at full size a basket overhead washed the frame's top half orange.)
+          const nearK = Math.max(0.3, Math.min(1, (g.z - s.z + 2) / 18));
+          const blaze = (st === 1 ? 1.6 + 1.6 * Math.exp(-1.6 * age) : over && l.won ? 1.5 + 0.8 * Math.max(0, 1 - done / 3) : next ? 0.9 + 0.35 * breathe : 0.8) * nearK;
+          // (A basket as wide as the lanterns' string is tall, and a fire as tall again: at 40 m the first ones read as
+          // two candles.)
+          this.lanterns.put(ex, by, g.z, null, 3.2, 1.1, 3.2, IRON, 1);
+          if (!dead) {
+            const fl = ctx.reduced ? 1 : 0.9 + 0.2 * Math.sin(ctx.time * 11 + i * 2 + side);
+            kit.glow(ex, by + 2.2 * blaze, g.z, 6.4 * blaze, st === 1 && age < 0.6 ? WHITE_GOLD : EMBER, 2.4 * fl, GLOW_FLAME, 0.7);
+            kit.glow(ex, by + 1.3 * blaze, g.z, 3.4 * blaze, HOT, 2.6 * fl, GLOW_FLAME, 0.7);
+            kit.glow(ex, by + 1.4, g.z, 13 * blaze, EMBER, 0.34 * blaze, GLOW_SOFT, 0.7);
+          } else kit.glow(ex, by + 0.6, g.z, 2, DIM, 1.2, GLOW_FLAME, 0.7);
+          continue;
+        }
+        // Three lanterns down each string, the largest lowest. Threaded, they slip the string and rise; missed, they
+        // gutter and slide down their string (round 11); the set piece won, the last of them let go and rise too.
+        const free = over && l.won && st !== -1 ? Math.max(0, done - 0.2) : 0;
         for (let j = 0; j < per; j++) {
-          const t = st === 1 ? Math.max(0, age - j * 0.12) : 0;
+          const t = st === 1 ? Math.max(0, age - j * 0.12) : free > 0 ? Math.max(0, free - j * 0.15) : 0;
           if (t > 7.5) continue;
           const lx = ex + side * t * (0.3 + 0.15 * j) - a * 0.25 * (j + 1);
-          const ly = ey - 0.62 - j * 1.0 + t * (2 + t * 0.55);
+          const drop = st === -1 ? Math.min(1.6, age * 2.4) * (1 + 0.3 * j) : 0;
+          const ly = ey - 0.62 - j * 1.0 + t * (2 + t * 0.55) - drop;
           const k2 = (1.7 - j * 0.16) * (per === 2 ? 1.25 : 1);
-          this.lan(lx, ly, g.z, null, k2, k2, k2, col, st === 1 ? Math.max(0.9, lum) : lum);
+          this.lan(lx, ly, g.z, null, k2, k2, k2, col, st === 1 || free > 0 ? Math.max(0.9, lum) : lum);
         }
         if (lum > 0.3) kit.glow(ex, ey - 1.6, g.z, 4.2, col, 0.22 * lum, GLOW_SOFT, 0.6);
       }
       // Its light on the snow in the opening; the next gate is called with a chevron.
-      kit.decal(c, gx, g.z, 2 * g.hw + 2, 6, col, Math.min(1.5, lum));
+      // (Round 11: under a fire basket the opening keeps a low ember glow when threaded; the white-gold flare of a lantern
+      // gate's pool, seen from behind the sled at the threading, lay round it as a ring a blind sort read as a stomp's.)
+      kit.decal(c, gx, g.z, 2 * g.hw + 2, 6, fire ? EMBER : col, fire ? (st === -1 ? 0.15 : 0.55) : Math.min(1.5, lum));
       if (next && g.z > s.z + 6) kit.decal(c, gx, g.z - 8, 4.4, 6, MARK, breathe, DECAL_CHEVRON);
-      if (st === 1 && age < 0.7 && g.z > s.z + 4) kit.glow(gx, y0 + 2.6, g.z, 4 + age * 8, WHITE_GOLD, 0.6 * (1 - age / 0.7), GLOW_RING);
+      // (Round 11: not for a fire basket: seen from behind the sled the ring lay round it like a stomp's ripple, and a
+      // blind sort read Ash Market as steps. A basket answers with its own flare and embers.)
+      if (st === 1 && age < 0.7 && g.z > s.z + 4 && !fire) kit.glow(gx, y0 + 2.6, g.z, 4 + age * 8, WHITE_GOLD, 0.6 * (1 - age / 0.7), GLOW_RING);
       if (swing && st === 0 && !ctx.low) kit.decal(c, g.x, g.z, 1, 2 * g.amp + 2 * g.hw, LIGHT, 0.55, DECAL_LINE, Math.PI / 2);
       // Gates that sit: a faint line on the snow from one opening to the next, so the pattern reads (turn
       // about, or two and two).
@@ -514,28 +705,25 @@ export class VerbWorld {
       // The bell's mouth hangs where a sled's rider must reach: its height is the bell's own.
       const by = y0 + t.h + 2.5;
       const wide = Math.min(t.hw, 5.2);
-      const swingA = rung && !ctx.reduced ? 0.95 * Math.exp(-1.1 * age) * Math.sin(7.5 * age) : 0;
+      // (Round 11, the course1 lane: the set piece won, every bell in the street swings at once.)
+      const done = l.doneAt > 0 ? ctx.time - l.doneAt : -1;
+      const peal = over && l.won && done >= 0 && !ctx.reduced ? 0.6 * Math.exp(-0.6 * done) * Math.sin(6.2 * done + i) : 0;
+      const swingA = rung && !ctx.reduced ? 0.95 * Math.exp(-1.1 * age) * Math.sin(7.5 * age) + peal : peal;
       q1.setFromAxisAngle(AXIS_X, swingA);
+      // (Round 11: a bell is bronze, its body dark metal and only its mouth's rim lit, so it never reads as a paper lantern
+      // on a wire; it stands alone on its rope, larger, the small bells either side gone.)
       const col = rung ? WHITE_GOLD : missed ? MUTE : BRONZE;
-      const lum = rung ? 1.3 + 0.9 * Math.exp(-2 * age) : missed ? 0.8 : next ? 1.5 : 1.15;
-      this.ropes.put(t.x, wy, t.z, null, 1, wy - by, 1, null);
-      this.bells.put(t.x, by + 1.9, t.z, q1, 3, 3, 3, col, lum);
-      // A bar of small bells either side, as wide as the sled may pass under (they shatter when it rings).
-      if (!rung) {
-        const n = ctx.low ? 2 : 4;
-        for (let k = 0; k < n; k++) {
-          const u = ((k + 0.5) / n) * 2 - 1;
-          if (Math.abs(u * wide) < 0.9) continue;
-          this.bells.put(t.x + u * wide, by + 0.9, t.z, null, 0.9, 0.9, 0.9, col, lum * 0.9);
-          this.ropes.put(t.x + u * wide, wy, t.z, null, 0.5, wy - by - 0.9, 0.5, null);
-        }
-      }
+      const lum = rung ? 0.9 + 0.9 * Math.exp(-2 * age) : missed ? 0.35 : next ? 0.85 : 0.6;
+      this.ropes.put(t.x, wy, t.z, null, 1.4, wy - by - 0.6, 1.4, null);
+      this.bells.put(t.x, by + 2.6, t.z, q1, 4.2, 4.2, 4.2, col, lum);
+      if (!missed) kit.glow(t.x, by - 0.4, t.z, rung ? 5.4 : 4.4, rung ? WHITE_GOLD : BRONZE, (rung ? 1.6 : next ? 0.9 * breathe : 0.55) * (over && !l.won ? 0.3 : 1), GLOW_RING, 0.45);
+      void wide;
       if (next) {
         kit.glow(t.x, by - 0.9, t.z, 4.6, HOT, 0.5 * breathe, GLOW_SOFT);
-        kit.decal(c, t.x, t.z, 2 * wide, 7, HOT, 1.1 * breathe, DECAL_RING);
+        kit.decal(c, t.x, t.z, Math.min(2 * wide, 6), 6, HOT, 1.1 * breathe, DECAL_RING);
         // How high: a thread of light from the snow to the bell's mouth.
-        kit.glow(t.x, y0 + (t.h + 1.2) / 2, t.z, t.h + 1.2, HOT, 0.35, GLOW_SOFT, 0.1);
-      } else if (!rung && !missed) kit.decal(c, t.x, t.z, 2 * wide, 4, BRONZE, 0.35);
+        kit.glow(t.x, y0 + (t.h + 1.2) / 2, t.z, t.h + 1.2, HOT, 0.5, GLOW_SOFT, 0.08);
+      } else if (!rung && !missed) kit.decal(c, t.x, t.z, Math.min(2 * wide, 6), 4, BRONZE, 0.35);
       if (rung && age < 1.4) {
         kit.glow(t.x, by - 0.8, t.z, 4 + age * 14, WHITE_GOLD, 0.8 * (1 - age / 1.4), GLOW_RING);
         kit.glow(t.x, by - 0.8, t.z, 6, WHITE_GOLD, 0.8 * (1 - age / 1.4), GLOW_STAR);
@@ -575,7 +763,7 @@ export class VerbWorld {
       for (const z of pairs) {
         for (const side of [-1, 1]) {
           const x = c.centerX(z) + side * (c.halfWidth(z) + 2.6);
-          const y = c.ground(x, z) + 0.9;
+          const y = farFoot(c, x, z) + 0.9;
           for (let j = 0; j < jets; j++) {
             const lit = k * jets > j + 0.02;
             const top = j === jets - 1;
@@ -610,7 +798,14 @@ export class VerbWorld {
         for (let j = 0; j < 3; j++) {
           const z = p.far + (j - 1) * 5;
           const x = c.centerX(z) + side * (hw + 1.4);
-          kit.glow(x, c.ground(x, z) + 2.4, z, j === 1 ? 3.6 : 2.6, col, lum * 1.3, GLOW_FLAME, 0.7);
+          kit.glow(x, farFoot(c, x, z) + 2.4, z, j === 1 ? 3.6 : 2.6, col, lum * 1.3, GLOW_FLAME, 0.7);
+          if (j === 1) {
+            // The column of fire on its mast: tall while the far line waits, roaring white-hot for the win.
+            const fy = farFoot(c, x, z) + FAR_MAST;
+            kit.glow(x, fy + 2.6, z, 6.5 * Math.min(1.6, 0.7 + 0.5 * lum), col, 2.2, GLOW_FLAME, 0.6);
+            kit.glow(x, fy + 1.4, z, 3.2, HOT, 2.2, GLOW_FLAME, 0.6);
+            kit.glow(x, fy + 2, z, 14, EMBER, 0.35 * lum, GLOW_SOFT);
+          }
         }
       }
       if (Math.abs(p.far - s.z) < 120) pushLocalLight(c.centerX(p.far), c.baseY(p.far) + 2, -p.far, 1, 0.6, 0.3, 20, Math.min(2, lum));
@@ -655,6 +850,49 @@ export class VerbWorld {
         kit.glow(c.centerX(fz) + (u * 2 - 1) * hw, y + 1.5 + ((k * 5) % 3), fz + off, 6 + k, ICE, 0.32 - k * 0.03, GLOW_SOFT);
       }
       if (Math.abs(fz - s.z) < 110) pushLocalLight(c.centerX(fz), y + 1.5, -fz, 0.6, 0.85, 1, 22, 1.4 + surge);
+      // (Round 11, the course1 lane: the fall seen from the saddle, where the lens looks. As it closes in, the crack runs
+      // on up the deck under the sled and past it, the span's lamps ahead shudder, and the arch overhead sheds its ice
+      // onto the deck in front; from far off, a plume of powder stands over the fall line behind.)
+      const gap = p.from === 1 ? fz - s.z : s.z - fz;
+      const close = Math.max(0, Math.min(1, 1 - gap / 70));
+      if (close > 0) {
+        const segs = ctx.low ? 5 : 9;
+        // (From behind, the crack runs on past the sled; from the far end, back toward it from the fall line ahead.)
+        const to = p.from === 1 ? Math.max(s.z + 6, fz - 30 - 40 * close) : s.z + 10 + 18 * close;
+        let px = c.centerX(fz);
+        for (let k = 0; k < segs; k++) {
+          const za = fz + ((to - fz) * k) / segs;
+          const zb = fz + ((to - fz) * (k + 1)) / segs;
+          const nx = c.centerX(zb) + Math.sin(zb * 0.9 + k * 2.1) * c.halfWidth(zb) * 0.35;
+          kit.decalAt((px + nx) / 2, c.baseY((za + zb) / 2) + 0.13, (za + zb) / 2, 0.55, Math.hypot(nx - px, zb - za) + 0.4, ICE, 1.2 + 1.2 * close, DECAL_LINE, Math.atan2(nx - px, zb - za));
+          px = nx;
+        }
+        this.dust += ctx.dt;
+        if (this.dust > (ctx.low ? 0.16 : 0.08)) {
+          this.dust = 0;
+          const fzz = p.from === 1 ? fz - Math.random() * 14 : s.z + 12 + Math.random() * 26;
+          const fx = c.centerX(fzz) + (Math.random() * 2 - 1) * c.halfWidth(fzz);
+          spout(ctx.particles, fx, c.baseY(fzz) + 9, fzz, [ICE, WHITE, ICE], 6, -2, 1.2, 1.4, 0.3, ctx.low, 0, 9);
+        }
+      }
+      // The plume over the fall line: behind the sled from far off, or ahead of it where the far end is going.
+      if (!ctx.low) spout(ctx.particles, c.centerX(fz), y + 1, fz, [WHITE, ICE], p.from === 1 ? 4 : 2, 7, c.halfWidth(fz), 1.6, 0.9, false, 0, 1.5);
+    }
+    if (p.from !== 1 && s.z > p.z0 - 300) {
+      // (Round 11, the course1 lane: where the run outruns the fall, the span's far end burns two ice beacons, seen from
+      // its card; reached first, they blaze; caught, they go out.)
+      const done = l.doneAt > 0 ? ctx.time - l.doneAt : -1;
+      const lum = over ? (l.won ? 1.2 + 2.2 * Math.max(0, 1 - done / 2) : Math.max(0, 0.6 - done)) : active ? breathe : 0.9;
+      const ez = p.z1;
+      for (const side of [-1, 1]) {
+        const x = c.centerX(ez) + side * (c.halfWidth(ez) + 1.2);
+        const y = c.ground(x, ez) + 4.2;
+        if (lum > 0.02) {
+          kit.glow(x, y, ez, 3.2, over && l.won ? WHITE_GOLD : ICE, lum * 1.3, GLOW_STAR);
+          kit.glow(x, y - 1.5, ez, 8, ICE, 0.25 * lum, GLOW_SOFT, 0.4);
+        }
+      }
+      if (lum > 0.3 && Math.abs(ez - s.z) < 120) pushLocalLight(c.centerX(ez), c.baseY(ez) + 3, -ez, 0.75, 0.9, 1, 18, Math.min(2, lum));
     }
     if (p.from === 1) {
       // The keystone: two beacons on pylons of ice and a ring on the deck. Reached, they flare.
@@ -756,6 +994,16 @@ export class VerbWorld {
         kit.glow(x0, y0 + 1.6, lip - 1, 3.2, WHITE_GOLD, 0.9 * breathe, GLOW_STAR);
       }
     }
+    // (Round 11: the lip's two poles carry a ring of light each, breathing until the leap is flown.)
+    if (s.z < lip + 30) {
+      for (const side of [-1, 1]) {
+        const x = c.centerX(lip - 3) + side * (c.halfWidth(lip - 3) + 2.2);
+        const y = c.ground(x, lip - 3) + RING_POLE + 1.3;
+        const lum = over ? (l.won ? 1.6 : 0.3) : 1.1 * breathe;
+        kit.glow(x, y, lip - 3, 3.4, over && !l.won ? DIM : MARK, lum, GLOW_RING);
+        kit.glow(x, y, lip - 3, 7, LIGHT, 0.25 * lum, GLOW_SOFT);
+      }
+    }
     // A dotted arc of light from the lip through the three rings: taken, a span turns white gold; missed,
     // it gutters.
     const at = active ? sim.mo.at : over ? 3 : 0;
@@ -780,6 +1028,17 @@ export class VerbWorld {
       ay = r.y;
       az = r.z;
     }
+    // (Round 11, the course1 lane: won, the three rings close into one that flies off down the valley ahead.)
+    const done = l.doneAt > 0 ? ctx.time - l.doneAt : -1;
+    if (over && l.won && done >= 0 && done < 2.6) {
+      // (From where the rider took the last ring: ahead of the sled and over it, climbing as it goes.)
+      const k = done / 2.6;
+      // (Over the ground ahead, not the flight's height: from the landing the lens looks down the slope.)
+      const z = l.oz + 30 + done * 30;
+      const y = c.ground(l.ox, z) + 5 + done * 3;
+      kit.glow(l.ox, y, z, 13 + done * 4, WHITE_GOLD, 1.8 * (1 - k), GLOW_RING);
+      kit.glow(l.ox, y, z, 5, WHITE_GOLD, 1.6 * (1 - k), GLOW_STAR);
+    }
   }
 
   // ---------------------------------------------------------------- slide
@@ -789,6 +1048,20 @@ export class VerbWorld {
     const c = ctx.course;
     const p = l.p;
     if (!sim) return;
+    // (Round 11: the lamps at the ice's edge, a cold light until the drift is won, then white-gold.)
+    if (s.z < p.z0 + 120) {
+      const done = l.doneAt > 0 ? ctx.time - l.doneAt : -1;
+      for (let k = 0; k < 3; k++) {
+        const z = p.z0 + 6 + k * 16;
+        for (const side of [-1, 1]) {
+          const x = c.centerX(z) + side * (c.halfWidth(z) + 1.6);
+          const y = c.ground(x, z) + 5.6;
+          const won = over && l.won && done >= 0;
+          kit.glow(x, y, z, 2.6, won ? WHITE_GOLD : ICE, won ? 2 : 1.5, GLOW_STAR);
+          kit.glow(x, y, z, 6, ICE, 0.3, GLOW_SOFT);
+        }
+      }
+    }
     // The sign on the ice as the lake opens: one long crescent, or two that face each other.
     if (!over && s.z < p.z0 + 70) {
       const n = ctx.low ? 5 : 8;
@@ -871,15 +1144,19 @@ export class VerbWorld {
       // (Round 8's review: a stair's waiting lanterns were the blossom's pink, which under the peach morning read as
       // crimson paper beside the rider's vermillion. A lantern is marigold, the lantern's own colour, ART.md 14.)
       let col = LIGHT;
+      const front = l.wave >= 0 ? (ctx.reduced ? 1e9 : s.z - 20 + (ctx.time - l.wave) * 150) : -1e9;
+      const lit = z < front ? share : Math.max(0, share - 1 / Math.max(1, p.need));
       if (stair) {
+        // (Round 11: a stair's banners are the blossom's own paper, pale and unlit while they wait, so a pair of
+        // marigold lights never stands at a step; a stomp lights its banner white-gold.)
+        col = BANNER;
+        lum = 0.62;
         if (l.st[i] === 1) {
           const age = ctx.time - l.at[i];
           lum = 1.3 + 1.5 * Math.exp(-2.2 * age);
           col = WHITE_GOLD;
-        } else if (i === nextArch && !over) lum = 0.5 + 0.45 * breathe;
+        } else if (i === nextArch && !over) lum = 0.6 + 0.2 * breathe;
       } else {
-        const front = l.wave >= 0 ? (ctx.reduced ? 1e9 : s.z - 20 + (ctx.time - l.wave) * 150) : -1e9;
-        const lit = z < front ? share : Math.max(0, share - 1 / Math.max(1, p.need));
         // (The review loop: at 0.45 a street's lanterns hung as dark drums until the first stomp, at dusk,
         // over snow they did not light. They burn low from the start, enough to pool on the snow under
         // them, and a stomp still doubles them.)
@@ -890,34 +1167,32 @@ export class VerbWorld {
         lum = l.won ? 1.3 + 1.2 * Math.max(0, 1 - done / 2) : 0.3;
         col = l.won ? WHITE_GOLD : DIM;
       }
-      for (let j = 0; j < per; j++) {
-        const u = (j + 0.5) / per;
-        const sag = 0.9 * Math.sin(Math.PI * u);
-        const k = 1.15 + 0.35 * Math.sin(Math.PI * u);
-        this.lan(xa + (xb - xa) * u, y - 0.75 - sag, z, null, k, k, k, col, lum);
+      // (Round 11, the course1 lane: nothing hangs across the run. The light stands at the sides: a stair's paper banners
+      // hang from their posts' arms, lit by the stomps; a street's landings light the lamps at their flag poles.)
+      void per;
+      for (const side of [-1, 1]) {
+        if (stair && side !== stairSide(i)) continue;
+        const x = (side < 0 ? xa : xb) - side * (stair ? 0.75 : 0.9);
+        const by = y - (stair ? 3.1 : 3.9);
+        if (stair) this.lanterns.put(x, by, z, null, 0.45, 6.2, 2.2, col, lum * 1.6);
+        else this.lan(x, by + 2.3, z, null, 0.75, 0.75, 0.75, col, lum);
+        if (lum > 0.8 && !ctx.low) kit.glow(x, by, z, 4.5, col, 0.14 * lum, GLOW_SOFT, 0.5);
       }
-      if (lum > 0.8 && !ctx.low) kit.glow((xa + xb) / 2, y - 1.4, z, 5, col, 0.16 * lum, GLOW_SOFT, 3);
-      // In a row: one garland ties each arch to the next, so a row is seen before it is ridden.
-      // (Round 8's review: from an arch the sled has passed, the garland ran from over the lens down to the next arch,
-      // a black wire splitting the sky from the frame's top. It is drawn only from an arch still ahead.)
-      if (p.row && i + 1 < l.arches.length && !ctx.low && z > s.z + 10) {
-        const z2 = l.arches[i + 1];
-        const y2 = Math.max(c.ground(c.centerX(z2) - c.halfWidth(z2) - 1.5, z2), c.ground(c.centerX(z2) + c.halfWidth(z2) + 1.5, z2), c.baseY(z2)) + 6.4;
-        const xm = (xa + xb) / 2;
-        const xm2 = c.centerX(z2);
-        v1.set(xm2 - xm, y2 - y, -(z2 - z));
-        const len = v1.length();
-        q2.setFromUnitVectors(DOWN, v1.multiplyScalar(1 / len));
-        this.ropes.put(xm, y, z, q2, 0.8, len, 0.8, null);
-        for (let j = 1; j <= 3; j++) {
-          const u = j / 4;
-          this.lan(xm + (xm2 - xm) * u, y + (y2 - y) * u - 0.6 - 0.5 * Math.sin(Math.PI * u), z + (z2 - z) * u, null, 0.8, 0.8, 0.8, col, lum);
+      // Where a stomp lands: a mark on the landing, a ring round a pool, the next one breathing and sending a ripple
+      // out like a drum's skin; a stomped one burns white-gold; won, every mark flares; lost, they go out.
+      const tz = stair ? z + 11 : z;
+      if (tz > s.z - 6 && (!over || done < 2.5)) {
+        const tx = c.safeX(tz);
+        const hit = l.st[i] === 1 || (!stair && this.stamps.some((m) => Math.abs(m.z - tz) < 18));
+        const isNext = !over && !hit && (stair ? i === nextArch : z > s.z + 4 && (i === 0 || l.arches[i - 1] <= s.z + 4));
+        const mcol = over ? (l.won ? WHITE_GOLD : DIM) : hit ? WHITE_GOLD : stair ? TREAD : MARK;
+        const mlum = over ? (l.won ? 1.4 * Math.max(0, 1 - done / 2.5) : 0.4 * Math.max(0, 1 - done)) : hit ? 1.1 : isNext ? breathe : 0.75;
+        kit.decal(c, tx, tz, 8.5, 8.5, mcol, mlum, DECAL_RING);
+        kit.decal(c, tx, tz, 3.4, 3.4, mcol, mlum * 0.9, DECAL_POOL);
+        if (isNext && !ctx.reduced) {
+          const ph = (ctx.time * 0.85) % 1;
+          kit.decal(c, tx, tz, 5 + 9 * ph, 5 + 9 * ph, mcol, 1.2 * (1 - ph), DECAL_RIPPLE);
         }
-      }
-      // The tread under a stair's arch: where a stomp lands.
-      if (stair && !over && l.st[i] !== 1) {
-        const tz = z + 11;
-        kit.decal(c, c.safeX(tz), tz, 7.5, 7.5, new Color('#FF7EB2'), i === nextArch ? breathe : 0.6, DECAL_RING);
       }
       if (Math.abs(z - s.z) < 90 && lum > 0.6) pushLocalLight((xa + xb) / 2, y - 2, -z, 1, 0.8, stair ? 0.7 : 0.5, 13, Math.min(1.6, lum * 0.6));
     }

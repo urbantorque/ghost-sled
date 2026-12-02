@@ -436,3 +436,20 @@ export class MomentKit {
     return { draws, tris, glows: this.nGlow, decals: this.nDecal };
   }
 }
+
+/**
+ * Round 11 (the course1 lane): things thrown up by a set piece's win or step, rising and falling back (spray through a
+ * gap, petals up the steps, hats over a crest, gulls off the stacks): `n` motes of `cols` at a sim-frame place (x across,
+ * y up, z down the run), each thrown up at `up` m/s (a third either way), spread over `spread` metres and drifting
+ * `drift` m/s across (toward +x for a positive drift), for `life` seconds. `low` halves the count. Particles only: no
+ * draw of its own.
+ */
+export function spout(p: Particles, x: number, y: number, z: number, cols: readonly Color[], n: number, up: number, spread: number, life: number, size: number, low: boolean, drift = 0, grav = 5): void {
+  const count = Math.max(1, Math.round(low ? n * 0.5 : n));
+  for (let i = 0; i < count; i++) {
+    const c = cols[i % cols.length];
+    const a = Math.random() * Math.PI * 2;
+    const r = Math.sqrt(Math.random()) * spread;
+    p.powder.emit(x + Math.cos(a) * r, y + Math.random() * 0.6, -(z + Math.sin(a) * r), drift * (0.6 + 0.8 * Math.random()) + Math.cos(a) * 0.8, up * (0.67 + 0.66 * Math.random()), -Math.sin(a) * 0.8, life * (0.7 + 0.6 * Math.random()), size, size * 0.7, c.r, c.g, c.b, 0.95, grav, 0.6);
+  }
+}

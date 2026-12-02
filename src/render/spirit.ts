@@ -184,12 +184,19 @@ export class SpiritFx {
       } else if (b.type === 'finish' && b.rank === 1) {
         this.schedule(true);
       } else if (b.type === 'moment' && b.verb === 'gates' && b.phase === 'won') {
-        this.schedule(false);
+        // (Round 11, the course1 lane: no shells under the Ice Cavern's roof: its win is its own lanterns rising out of
+        // the mouth into the dawn, verbworld.ts. The forge town's street keeps its show.)
+        if (this.course?.biome !== 'glacier') this.schedule(false);
       } else if (b.type === 'moment' && b.verb === 'gates' && b.phase === 'step') {
         // A lantern gate threaded: its lanterns slip their strings (marqueeworld.ts) in a burst of their
-        // own glow round the rider, rising, and their light washes over the snow as it goes by.
-        this.particles.sparkle(this.v.copy(this.at).setY(this.at.y + 2.2), LANTERN_GLOW, 22, 3.4, 0.9, 0.24, this.carry.copy(this.vel).setY(0), 0.9);
-        this.pulse(this.at.x, this.at.y + 1.5, this.at.z, LANTERN_GLOW, 14, 1.9, 0.6, true);
+        // own glow round the rider, rising, and their light washes over the snow as it goes by. (Round 11: a fire
+        // basket's burst is its embers.)
+        const fire = this.course?.biome === 'volcanic';
+        const glow = fire ? EMBER : LANTERN_GLOW;
+        this.particles.sparkle(this.v.copy(this.at).setY(this.at.y + 2.2), glow, 22, 3.4, 0.9, 0.24, this.carry.copy(this.vel).setY(0), 0.9);
+        // (Not under a fire basket: the pulse's wash spread round the sled as a white ring on the snow, which a blind sort
+        // read as a stomp's ripple. The basket's own flare lights the street.)
+        if (!fire) this.pulse(this.at.x, this.at.y + 1.5, this.at.z, glow, 14, 1.9, 0.6, true);
       } else if (b.type === 'nearMiss' && (b.obs === 'pine' || b.obs === 'blossom' || b.obs === 'charpine')) {
         this.trees.nearMiss(b.x, b.z, b.grade === 'whisker');
       } else if (b.type === 'nearMiss' && (b.obs === 'spire' || b.obs === 'serac' || b.obs === 'iceblock') && this.course) {

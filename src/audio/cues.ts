@@ -408,3 +408,42 @@ export function marksOf(stages: readonly StageLine[], moments: readonly { readon
 
 /** How far ahead (s) the band plans a landing for a mark: the finish builds longest. */
 export const markWindow = (kind: MarkKind): number => (kind === 'finish' ? 4.6 : 3.4);
+
+/**
+ * Round 11 (the course1 lane): the material a set piece's win and loss are heard in (piecesounds.ts), one a verb, and
+ * one a place where a verb is played on two mountains (the Ice Cavern's ice and Ash Market's fire baskets, Old Town's
+ * boards and Petal Steps' taiko, the Crevasse Fields' gondola and Cinder Gate's ore skip). Pure: the tests read it.
+ */
+export function pieceMaterial(verb: string, key: string): string {
+  switch (verb) {
+    case 'gates':
+      return key === 'emberstreet' ? 'braziers' : 'icebells';
+    case 'steps':
+      return key === 'oldtown' ? 'clogs' : 'taiko';
+    case 'race':
+      return key === 'cindergate' ? 'skip' : 'gondola';
+    default:
+      return PIECE_MATERIAL[verb] ?? 'bell';
+  }
+}
+
+const PIECE_MATERIAL: Readonly<Record<string, string>> = {
+  rings: 'rings',
+  slide: 'glass',
+  collapse: 'span',
+  surge: 'forge',
+  flourish: 'whirr',
+  shatter: 'bronze',
+  follow: 'guide',
+  kindle: 'lamps',
+  carry: 'flame',
+  peal: 'brass',
+  split: 'clock',
+  glaze: 'icesing',
+  beam: 'horn',
+  soar: 'wind',
+  stacks: 'surf',
+  chain: 'slates',
+  awnings: 'canvas',
+  washing: 'lines',
+};

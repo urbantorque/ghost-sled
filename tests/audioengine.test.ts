@@ -1,4 +1,5 @@
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { pieceMaterial } from '../src/audio/cues';
 import { AudioEngine, loadAudioCore } from '../src/audio/engine';
 import { fmBell } from '../src/audio/instruments';
 import type { Voice } from '../src/audio/voices';
@@ -455,6 +456,64 @@ describe('round 7 cues: every beat a set piece or a legend sends is heard', () =
       const c = eng.debugCues();
       expect((c[`call.${verb}`] ?? 0) + (c[`stinger.${verb}`] ?? 0), verb).toBe(1);
     }
+  });
+});
+
+// Round 11, the course1 lane: a sound of its own for each set piece (piecesounds.ts): the ten that played silent are
+// heard as they play, every win and every loss has a sting in the piece's own material, and the machines are heard from
+// the card to the decision.
+describe('round 11 cues: each set piece heard as its own', () => {
+  const B = { tick: 0 };
+  const moment = (key: string, verb: string, phase: string, n = 1, of = 3): Beat => ({ ...B, type: 'moment', key, verb, phase, n, of }) as unknown as Beat;
+  const marquee = (key: string, verb: string, phase: 'enter' | 'exit'): Beat => ({ ...B, type: 'marquee', phase, key, name: key, verb, line: '', cam: 'wide', light: 'none', side: 1, took: 0, total: 3, clean: false, won: false }) as unknown as Beat;
+  const PIECES: ReadonlyArray<[string, string]> = [
+    ['firstdrop', 'rings'], ['mirror', 'slide'], ['oldtown', 'steps'], ['seracgate', 'collapse'], ['crevasse', 'race'], ['cavern', 'gates'],
+    ['cindergate', 'race'], ['caldera', 'surge'], ['emberstreet', 'gates'], ['petals', 'steps'], ['blossomleap', 'flourish'], ['temple', 'shatter'],
+    ['cloudsea', 'follow'], ['lamproad', 'kindle'], ['firstflame', 'carry'], ['bendbells', 'peal'], ['labyrinth', 'split'], ['horseshoe', 'glaze'],
+    ['lighthouse', 'beam'], ['greatgeo', 'soar'], ['seastacks', 'stacks'], ['roofrun', 'chain'], ['marketday', 'awnings'], ['washing', 'lines'],
+  ];
+  const riding = (): AudioEngine => {
+    const { eng, ctx } = rig();
+    eng.setScene('run');
+    run(ctx, 300);
+    return eng;
+  };
+
+  it('the ten pieces round 7 left silent sound as they play', () => {
+    const eng = riding();
+    for (const [key, verb] of [['bendbells', 'peal'], ['horseshoe', 'glaze'], ['lighthouse', 'beam'], ['greatgeo', 'soar'], ['seastacks', 'stacks'], ['roofrun', 'chain'], ['marketday', 'awnings'], ['washing', 'washing'], ['crevasse', 'race']]) eng.beats([moment(key, verb, 'step', 1)]);
+    eng.beats([moment('labyrinth', 'split', 'lead', 0, 1), moment('labyrinth', 'split', 'trail', 0, 1)]);
+    // (The sprint's lead is still the race's brass: Cinder Gate's step is a lead, not a car passed.)
+    eng.beats([moment('cindergate', 'race', 'step', 1)]);
+    expect(eng.debugCues()).toMatchObject({ 'peal.step': 1, 'glaze.step': 1, 'beam.step': 1, 'soar.step': 1, 'stacks.step': 1, 'chain.step': 1, 'awnings.step': 1, 'washing.step': 1, 'race.pass': 1, 'split.lead': 1, 'split.trail': 1 });
+  });
+
+  it('every set piece’s win and loss is heard in a material of its own, 24 of them', () => {
+    const eng = riding();
+    const mats = new Set<string>();
+    for (const [key, v] of PIECES) {
+      const verb = v === 'lines' ? 'washing' : v;
+      const mat = pieceMaterial(verb, key);
+      mats.add(mat);
+      eng.beats([moment(key, verb, 'won', 3, 3)]);
+      eng.beats([moment(key, verb, 'lost', 1, 3)]);
+      const c = eng.debugCues();
+      expect(c[`sting.${mat}.won`], key).toBeGreaterThan(0);
+      expect(c[`sting.${mat}.lost`], key).toBeGreaterThan(0);
+    }
+    expect(mats.size).toBe(24);
+  });
+
+  it('a machine is heard from the card and let go at the decision', () => {
+    const eng = riding();
+    for (const [key, verb, kind] of [['crevasse', 'race', 'gondola'], ['cindergate', 'race', 'skip'], ['seracgate', 'collapse', 'span'], ['lighthouse', 'beam', 'horn'], ['cloudsea', 'follow', 'guide'], ['caldera', 'surge', 'forge'], ['blossomleap', 'flourish', 'whirr']]) {
+      eng.beats([marquee(key, verb, 'enter')]);
+      expect(eng.debugCues()[`machine.${kind}`], key).toBe(1);
+      eng.beats([moment(key, verb, 'won', 1, 1), marquee(key, verb, 'exit')]);
+    }
+    // (A piece with no machine starts none.)
+    eng.beats([marquee('temple', 'shatter', 'enter')]);
+    expect(Object.keys(eng.debugCues()).filter((n) => n.startsWith('machine.'))).toHaveLength(7);
   });
 });
 

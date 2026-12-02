@@ -438,7 +438,72 @@ function finishArch(ctx: SiteCtx, rail: Rail, F: number): BufferGeometry[] {
   }
   parts.push(...letters('FINISH', H + 1.42, 0.86, 0.46, INK));
   for (const u of [-1, 1]) parts.push(...bunting([u * X, top - 0.8, 2], [u * 1.2, H + B + 0.6, 2], 1.1, cols, 1.0));
+  parts.push(...finishCrown(ctx, X, H, B, top, W, [f.gy(-X, 0), f.gy(X, 0)]));
   return f.out(parts);
+}
+
+/**
+ * Round 11 (the course1 lane, notes/r11-course1.md, C3): over the five's finish boards, each mountain's own gateway,
+ * so the line is a place of its own and not one stadium graded five ways (the blind sort's words). Pinecrest a town
+ * hall's gable with its clock and spire; Frostfang an arch of ice blocks from tower to tower; Ember a basalt lintel
+ * on columns with the melt in its joints; Sakura the torii's second beam and its black posts; Lanternfall keeps its
+ * lantern crowns and the great lantern. All of it over the board, which already clears the air at the line.
+ */
+function finishCrown(ctx: SiteCtx, X: number, H: number, B: number, top: number, W: number, foot: readonly [number, number]): BufferGeometry[] {
+  const { biome, p, night } = ctx;
+  const out: BufferGeometry[] = [];
+  const head = H + B + 0.8;
+  if (biome === 'alpine') {
+    // A gable over the board: a pediment, its clock, a belfry and a spire.
+    const span = W * 0.62;
+    const rise = 5.2;
+    const n = 6;
+    for (let i = 0; i < n; i++) {
+      const x0 = -span / 2 + (span * i) / n;
+      const x1 = x0 + span / n;
+      const h = (x: number): number => rise * (1 - Math.abs(x) / (span / 2));
+      out.push(box(span / n + 0.02, Math.max(0.3, (h(x0) + h(x1)) / 2), 1.2, C('#ECE6EE'), [(x0 + x1) / 2, head + Math.max(0.3, (h(x0) + h(x1)) / 2) / 2, 0]));
+    }
+    out.push(part(new CylinderGeometry(1.6, 1.6, 0.25, 12, 1), CREAM, { pos: [0, head + 2.2, 0.66], rot: [Math.PI / 2, 0, 0] }));
+    out.push(part(new CylinderGeometry(1.75, 1.75, 0.18, 12, 1), INK, { pos: [0, head + 2.2, 0.6], rot: [Math.PI / 2, 0, 0] }));
+    out.push(box(0.16, 1.1, 0.08, INK, [0, head + 2.6, 0.82]), box(0.8, 0.14, 0.08, INK, [0.35, head + 2.2, 0.82]));
+    out.push(box(2.4, 3.2, 2.4, C('#ECE6EE'), [0, head + rise + 1.4, 0]), box(2.7, 0.3, 2.7, C('#C9A867'), [0, head + rise + 3.1, 0]));
+    out.push(part(new ConeGeometry(1.9, 7.5, 4), C('#3E3A5C'), { pos: [0, head + rise + 6.9, 0], rot: [0, Math.PI / 4, 0] }));
+    out.push(seg([0, head + rise + 10.6, 0], [0, head + rise + 13, 0], 0.08, C('#C9A867'), 4));
+  } else if (biome === 'glacier') {
+    // An arch of ice blocks springing from the towers' heads over the board, its keystone a lamp.
+    const n = 13;
+    const rx = X;
+    const ry = Math.max(5, X * 0.55);
+    for (let i = 0; i < n; i++) {
+      const a = Math.PI * ((i + 0.5) / n);
+      const x = -Math.cos(a) * rx;
+      const y = top - 0.5 + Math.sin(a) * ry;
+      const ice = i % 2 ? C('#CFE6FF') : C('#E8F2FC');
+      out.push(box(2.1, 1.5, 2.2, ice, [x, y, 0], [0, 0, a - Math.PI / 2]));
+    }
+    out.push(part(new SphereGeometry(0.7, 10, 8), lampColor(true, '#BFE4FF'), { pos: [0, top - 0.5 + ry + 1.3, 0] }));
+  } else if (biome === 'volcanic') {
+    // A basalt gateway: columns of black stone up each tower, a heavy lintel over the board, the melt in its joints.
+    const basalt = shade(p.low, 0.42);
+    for (const s of [-1, 1]) {
+      const g = foot[s < 0 ? 0 : 1] - 0.6;
+      for (let k = 0; k < 3; k++) {
+        const hh = top - g + 0.8 - k * 1.7;
+        out.push(part(new CylinderGeometry(0.75, 0.8, hh, 6), shade(basalt, 1 + 0.12 * k), { pos: [s * (X + 1.5 + 0.9 * (k % 2)), g + hh / 2, (k - 1) * 1.1] }));
+      }
+    }
+    out.push(box(W + 5, 2.2, 3.2, basalt, [0, head + 1.1, 0]), box(W + 5.4, 0.5, 3.4, shade(basalt, 1.3), [0, head + 2.4, 0]));
+    for (const u of [-0.5, -0.17, 0.17, 0.5]) out.push(box(0.16, 2.2, 3.26, lampColor(true, '#FF7A2A'), [u * W, head + 1.1, 0]));
+  } else if (biome === 'blossom') {
+    // The torii's own posts, round and black under the kasagi, a tie beam a storey down.
+    for (const s of [-1, 1]) {
+      const g = foot[s < 0 ? 0 : 1] - 0.6;
+      out.push(part(new CylinderGeometry(1.0, 1.15, top - g + 1.2, 14), C('#24202E'), { pos: [s * X, g + (top - g + 1.2) / 2, 1.95] }));
+    }
+  }
+  void night;
+  return out;
 }
 
 /** The line's paint: rows of big checks in both colours, barrier to barrier, so it never leans on the

@@ -81,7 +81,7 @@ async (page) => {
       const r = window.__gs.run;
       const sim = r.sim;
       const mo = sim.mo || {};
-      return { tick: sim.tick, z: Math.round(sim.s.z * 10) / 10, speed: Math.round(sim.s.speed * 10) / 10, active: mo.active, n: mo.n, of: mo.of, mask: sim.stats.momentMask, mood: window.__gs.run.chaos ? window.__gs.run.chaos.mood : undefined, calls: gl && gl.info ? gl.info.render.calls : null, tris: gl && gl.info ? gl.info.render.triangles : null };
+      return { tick: sim.tick, z: Math.round(sim.s.z * 10) / 10, speed: Math.round(sim.s.speed * 10) / 10, active: mo.active, n: mo.n, of: mo.of, mask: sim.stats.momentMask, mood: window.__gs.run.chaos ? window.__gs.run.chaos.mood : undefined, calls: gl && gl.info ? gl.info.render.calls : null, tris: gl && gl.info ? gl.info.render.triangles : null, dress: window.__gs.world.stageDress ? window.__gs.world.stageDress.root.children.filter((m) => m.visible).length : null, kit: window.__gs.world.marquee && window.__gs.world.marquee.kit ? window.__gs.world.marquee.kit.cost().draws : null, roots: (() => { const out = {}; const sc = window.__gs.world.scene; if (!sc) return out; sc.children.forEach((r, i) => { let n = 0; if (r.visible) r.traverseVisible((o) => { if (o.isMesh || o.isPoints || o.isLine || o.isSprite) n++; }); if (n) out[(r.name || r.type) + ':' + i] = n; }); return out; })() };
     };
   });
   const plays = await page.evaluate(() => window.__gs.run.sim.plays.map((p) => ({ key: p.key, verb: p.verb, style: p.style, variant: p.variantKey, z0: Math.round(p.z0), z1: Math.round(p.z1) })));
