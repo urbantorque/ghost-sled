@@ -222,7 +222,8 @@ export class TierController {
     // window counts; the long window keeps one-off hitches (chunk builds, shader warm-up) from
     // tripping it.
     let long = 0;
-    for (const s of this.samples) if (s > LONG_MS) long++;
+    // (Round 11, the perf2 lane: by index. A for-of over an array of doubles boxes each one: 3.8 KB a call here.)
+    for (let i = 0; i < n; i++) if (this.samples[i] > LONG_MS) long++;
     const full = this.span >= WINDOW - 0.25;
     const judderGpu = this.scalerRoom && quantileOf(this.works, 0, n, 0.5) < quantileOf(this.samples, 0, n, 0.5) * 0.6;
     if (idx > 0 && full && long > n * 0.15 && !judderGpu) return this.down(idx);
@@ -325,7 +326,9 @@ export function quantileOf(a: readonly number[], from: number, to: number, q: nu
   const s = scratch;
   for (let i = 0; i < n; i++) {
     const x = a[from + i];
-    s[i] = Number.isNaN(x) ? Infinity : x;
+    // (Stored, then mended: a choice between Infinity and the double boxed every value, 3.8 KB a call.)
+    s[i] = x;
+    if (x !== x) s[i] = Infinity;
   }
   const k = Math.min(n - 1, Math.floor(n * q));
   let lo = 0;
@@ -508,7 +511,7 @@ export class ResolutionScaler {
     if (this.span < SCALE_WINDOW * 0.5) return;
     const n = this.samples.length;
     let long = 0;
-    for (const x of this.samples) if (x > LONG_MS) long++;
+    for (let k = 0; k < n; k++) if (this.samples[k] > LONG_MS) long++;
     const frameMs = quantileOf(this.samples, 0, n, 0.5);
     const workMs50 = quantileOf(this.works, 0, n, 0.5);
     const slow = frameMs > 19.5 || long > n * 0.15;
@@ -551,7 +554,7 @@ export class ResolutionScaler {
     if (span < GPU_WINDOW * 0.75 || n < 8) return;
     const g50 = quantileOf(g, 0, n, 0.5);
     let over = 0;
-    for (const x of g) if (x > GPU_JUDDER) over++;
+    for (let k = 0; k < n; k++) if (g[k] > GPU_JUDDER) over++;
     const slow = g50 > GPU_HI || over > n * GPU_JUDDER_SHARE;
     // (A step down is judged by a full second at the new scale first. By the GPU a frame its pixels hold shows it at
     // once; one that saved nothing at all is not the pixels', and is taken back. Less than that is not judged: the place
