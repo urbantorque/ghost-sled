@@ -182,7 +182,8 @@ function post(d: Dress, x: number, y: number, z: number, side: number, tall: num
       const ex = x - side * 2.4;
       const ey = y + 1.3;
       out.push(seg([x, y, Z], [ex, ey, Z], 0.06, pole, 4));
-      out.push(box(1.6, 2.3, 0.05, a, [ex + side * 0.85, ey - 1.25, Z]), box(1.62, 0.4, 0.07, b, [ex + side * 0.85, ey - 0.45, Z]));
+      // (A pennant, pointed below: as a plain square it read from the roofs as a box floating by the fronts.)
+      out.push(part(new ConeGeometry(0.85, 2.6, 3, 1), a, { pos: [ex + side * 0.2, ey - 1.6, Z], rot: [Math.PI, 0, 0], scale: [1, 1, 0.12] }), box(1.5, 0.32, 0.08, b, [ex + side * 0.2, ey - 0.35, Z]));
       break;
     }
     case 'streamer': {

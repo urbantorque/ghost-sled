@@ -114,7 +114,7 @@ function shaftMaterial(): ShaderMaterial {
       varying float vAlong;
       varying float vFace;
       void main() {
-        float a = pow(vFace, 2.0) * smoothstep(0.0, 0.7, vAlong) * (1.0 - smoothstep(0.97, 1.0, vAlong)) * uK;
+        float a = pow(vFace, 2.0) * smoothstep(0.0, 0.7, vAlong) * (1.0 - smoothstep(0.72, 0.98, vAlong)) * uK;
         gl_FragColor = vec4(uColor, a);
       }`,
     transparent: true,
@@ -435,7 +435,8 @@ export class GullhavenPieces {
         this.shaft.position.copy(from);
         this.shaft.quaternion.copy(tq);
         // (Round 11: by day as plain as by night, and wider: the beam is the set piece, not a hint of one.)
-        this.shaft.scale.set(shaftW * 2.4, len, shaftW * 2.4);
+        // (Its wide end fades out before it meets the snow: where it cut the ground it lay there as a hard-edged patch.)
+        this.shaft.scale.set(shaftW * 2, len, shaftW * 2);
         this.shaftMat.uniforms.uK.value = Math.min(1, shaftK) * (1.1 + 0.3 * Math.min(1, lamps));
       }
     }

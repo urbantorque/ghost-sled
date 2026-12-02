@@ -565,8 +565,9 @@ export class VerbWorld {
           const t = done - k * 0.08;
           if (t <= 0) continue;
           // (Near enough to be the frame's: a flight 10 to 40 m ahead of the sled 0.7 s on, climbing past the lens's line.)
-          const z = l.oz + 36 + ((k * 13) % 30);
-          const x = c.centerX(z) + (((k * 37) % 17) / 16 - 0.5) * 1.5 * c.halfWidth(z);
+          // (Spread wide and long, so the flight reads as lanterns letting go, never one clump.)
+          const z = l.oz + 30 + ((k * 17) % 60);
+          const x = c.centerX(z) + (((k * 37) % 17) / 16 - 0.5) * 1.9 * c.halfWidth(z);
           const y = c.ground(x, z) + 3 + t * (3.6 + 0.4 * (k % 3)) + 0.6 * t * t;
           this.lan(x + Math.sin(t + k) * 1.2, y, z, null, 1.9, 1.9, 1.9, WHITE_GOLD, 1.5);
         }
@@ -628,7 +629,9 @@ export class VerbWorld {
           const by = ey - 2.4;
           this.ropes.put(ex, ey, g.z, null, 0.7, ey - by - 0.4, 0.7, null);
           const dead = st === -1 || (over && !l.won);
-          const blaze = st === 1 ? 1.6 + 1.6 * Math.exp(-1.6 * age) : over && l.won ? 1.5 + 0.8 * Math.max(0, 1 - done / 3) : next ? 0.9 + 0.35 * breathe : 0.8;
+          // (Over the lens the fire is held small: at full size a basket overhead washed the frame's top half orange.)
+          const nearK = Math.max(0.3, Math.min(1, (g.z - s.z + 2) / 18));
+          const blaze = (st === 1 ? 1.6 + 1.6 * Math.exp(-1.6 * age) : over && l.won ? 1.5 + 0.8 * Math.max(0, 1 - done / 3) : next ? 0.9 + 0.35 * breathe : 0.8) * nearK;
           // (A basket as wide as the lanterns' string is tall, and a fire as tall again: at 40 m the first ones read as
           // two candles.)
           this.lanterns.put(ex, by, g.z, null, 3.2, 1.1, 3.2, IRON, 1);
