@@ -340,7 +340,9 @@ export class HintCoach {
       const since = (k === 'line' ? f.lineSince : k === 'lineMissed' ? f.missSince : f.giftSince) ?? Infinity;
       if (up(k) && this.upFor(k) >= TIP_READ_S && !known(k)) learned.push(k);
       const left = up(k) ? this.upFor(k) < TIP_UP_S : shows(k) < TIP_SHOWS && since <= MOMENT_TIP_S;
-      if (!want && open(k) && !learned.includes(k) && left && quiet(k)) want = k;
+      // (Round 11, first2: the gift's tip waits for run 1's lessons, as the boost's does: the lantern it fills is on the
+      // HUD only from then, and a capture had "Pass ghosts close" 9 s into run 1 with no lantern in sight.)
+      if (!want && open(k) && !learned.includes(k) && left && quiet(k) && (k !== 'gift' || firstDone)) want = k;
     }
 
     // Round 11 (T3, "a set piece"): a set piece asking for a move the player has not learned teaches it as it plays, on

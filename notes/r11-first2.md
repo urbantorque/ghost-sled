@@ -131,7 +131,13 @@ so "it" is the lantern, and "too" makes it a second source beside the lantern ca
 
 ### 1.7 Long Stride on run 1
 
-(Being captured; see section 5.)
+**The capture** (`shots/r11/first2/stride/`, keys, 907 x 510, High): run 1 of a fresh save with teach1's pilot riding for
+Long Stride's arch (`r11-first2-capture.js`, `stride: [1]`; the bot's own first-timer keeps to the empty middle three
+times in four, so the switch steers it to the arch and nothing else). It took Long Stride at the start gate (about 5 s
+in, after "Hold to crouch" at 2.6 s and "Crouching is faster" at 3.7 s). Then "Release to jump" at 10.1 s and "Good jump"
+at 10.5 s, the combo's tip, "E Press to boost" at 27 s; no ward, no fall, no wreck in 148 s; 5th of 6 in 2:24.9. The same
+run with nothing taken (`cap1/keys`, run 1, the same pilot's seed, Pinecrest, plain): no ward, no fall, 4th in 2:17.7.
+Nothing in the run's words or frames shows the rider fighting the crouch.
 
 The lab first (`scripts/playtest/r11-first2-stride.ts`, raw `shots/r11/first2/stride.json`): Pinecrest's first run, the
 game's own bot at the capture pilot's skill (0.15 and 0.25), the same 60 seeds ridden three ways, through Long Stride's
@@ -153,6 +159,12 @@ on the snow from 3 s in as the lesson says (about 49 s crouched a run).
 Over 47 to 60 rides an arm the three are within about half a hit a run of each other, which is the noise between seeds:
 the lab's hands do not show Long Stride fighting the crouch. What it does show is that holding the crouch as the lesson
 says more than doubles a new player's hits on any arch.
+
+**Judgement:** Long Stride does not fight the crouch lesson in anything measured here. The lesson comes before the gate
+(the crouch is learned at about 3 s, the arch is ridden at about 5 s), the rider still steers at 60% while crouched, and
+the pilots' hits do not move. Run 1 names no charm (DECISIONS 413), so a player who takes it is not told why the tuck feels
+deeper. *Recommendation:* keep Long Stride and Owl's Breath on run 1 (435's call). The evidence is the game's own bot, not
+a person; the quiet sitting's human run is the one to watch for a rider who steers into the trees while tucked.
 
 ### 1.8 The line on run 6 and the gift in the proof
 

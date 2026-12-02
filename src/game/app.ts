@@ -78,7 +78,7 @@ import { albumModel, almanacModel, lanternRow, resultsSpine, titleSpine } from '
 import { flameNow } from './flame';
 import { type Board, type ClimbOutcome, type Spot, bestStanding, boardOf, climbMoment, decidedLine, goldHook, laps, medalsHeld, nextLine, rungHook, settleClimb, spotOn, stageSeconds } from './ladder';
 import { type BestRun, type Climb, Grudge, INTROS_KEPT, INTROS_SEEN_KEPT, SHELF_KEYS, SaveStore, oldBest, ornamentState, retireGrudge, rideableGrudge, shelfState } from './save';
-import { introOf, noteReached, pieceAsked, reachOf } from './reached';
+import { introOf, noteReached, pieceAsked, reachAt, reachOf } from './reached';
 import { tt } from '../ui/deck/title';
 import { sledLine, tg } from '../ui/deck/garage';
 import { eventWords, hourWords, moodWords, mountainLine, mountainName, nm, riderSaid, sledName, stageName } from '../ui/deck/names';
@@ -3836,7 +3836,8 @@ export class App {
         grudge: this.grudgeLine ? { text: this.grudgeLine, strong: this.grudgeStrong } : null,
         crash: crashNote,
         event: sim.finished ? null : this.director.eventNote(sim),
-        rung: climb ? rungHook(climb.spot, you) : null,
+        // (Round 11, first2: the ladder's rung, "0.3 s from Brave Rhea and 42nd place", once the ladder is reached.)
+        rung: climb && reachAt(d.runs).ladder ? rungHook(climb.spot, you) : null,
         gold: board ? goldHook(sim.stageTicks, board, held.stages) : null,
         decided,
         dailyOpen: this.mountain.id !== 'daily' && this.dailyReady ? dailyHook(dailyStreakNow(d.daily, today), d.daily.last === today) : null,
