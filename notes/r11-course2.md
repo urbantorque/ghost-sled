@@ -102,3 +102,49 @@ tell. Measured from the course (`r11-course2-lips.ts`) and seen in the frames at
   is the mark's.
 
 All three are the kit's glows and its pooled lanterns: no new draw.
+
+**first2's list** (its notes, `r11-first2` 752ab41, section 1.5, read once it landed): of run 1's set pieces only the First
+Drop is now asked (Mirror Lake and Old Town play with no card on runs 1 and 2, from first2's `PIECE_ASK_RUN`), and its
+tell is "the rings and the lip that reaches them in sight before the card". On run 2 the Serac Gate's falling span and the
+Crevasse Fields' ropeway should be seen before their cards; the Ice Cavern's first gate lit before its card.
+
+- **The First Drop**, measured: from the card (500 m) the line of sight grazes the brow at 540 m and meets the lip at
+  -193 m; the sky rings hang at -200 m (low, far) and -194 m (high), so they sit on that line whatever is done to them.
+  The masts' rings at 22 m stand 23 m over it: the lip and its rings in sight from the card. Mirror Lake's and Old Town's
+  tells stay (they are asked from run 3).
+- **The Crevasse Fields** (and Cinder Gate): a machine still waiting for its card is its own beacon down the bank, its
+  soft light 22 m (from 10) and its lamp's star 5 m (from 2.6), settling to its own light as the rider comes within
+  40 m. Glows: no new draw.
+- **The Ice Cavern**: its first gate already burns and breathes before the card (`gates` takes gate 0 as the next one
+  before the set piece opens), and the base's tell frame shows the lanterns ahead. Left as it is.
+- **The Serac Gate**: not done. Its fall chases from behind the rider, and the chase lens looks ahead: no tell before the
+  card or object in the world shows a fall that has not begun. What first2's reader missed ("a falling bridge the camera
+  does not show") is a camera beat: a glance back at the fall as it closes (course0's S6). See section 9.
+
+**A stair's rims** (`verbworld.ts` steps, from the second pass). A stair's step is a 3 m drop under its lip with a gentle
+tread after it (Petal Steps' ground, measured: 3 m at each of 948, 1,008, 1,068 and 1,128 m, then a slope of 0.1), and
+from the chase lens the treads ran on as one slope: no sort ever saw a stair. Each lip is now its rim, a line across the
+run in the treads' pink (the next one breathing, a stomped one white-gold), so the stair reads as a ladder of rims going
+down with a mark on every landing. A decal in the kit's one draw.
+
+The hotel front has a fourth house at 930 m (from the second pass), so a frame anywhere down the Hotel Straights has one
+of the resort's houses or the hotel itself within about 230 m ahead.
+
+## 8. Shared files and every hunk
+
+- `src/render/world.ts` (two hunks): before the chase lens's update, `const piece = ... this.marquee.pieceShot()` and the
+  `piece` field added to the long `this.cam.update({...})` line (that line is otherwise unchanged); at a perfect landing,
+  `this.marquee.quietLanding()` chooses a clean landing's burst over the crater and the ring (the crater's `pulse` and
+  `particles.perfect` moved into the else; the flash, the rider's flash, the punch and `perfectPulse` unchanged).
+- `src/audio/sfx.ts` (three hunks): `frame()` lets a machine go at a crash as well as the finish; a public `letGo(t)`
+  and a probe getter `pieceSounds` before `clearPending()`.
+- `src/audio/engine.ts` (not on the shared list; one line): `setScene` lets a machine go on leaving the run
+  (`else c.sfx.letGo(...)` after `if (scene === 'run') c.sfx.reset()`).
+- `src/audio/probe.ts` (probe only, loaded on demand by `debugRender`): `renderPieces` and one line in `renderMix`.
+- `src/render/marqueeworld.ts` (mine): `pieceShot()` and `quietLanding()` after `legendShot()`.
+- `src/render/oldrunworld.ts`, `oldrunplan.ts`, `gullhavenworld.ts`, `gablefallworld.ts` (the newer mountains' world
+  files, which no wave B lane owns; my brief's C2 names their places): the place pieces, each its own builder, one call
+  in `build()`, and in Gullhaven one block in `update()` and a field in `dispose()`; in Gablefall one line in `build()`'s
+  segment loop.
+- `tests/camera.test.ts`: the set piece look's tests, appended.
+- Not touched: `director.ts`, `app.ts`, `save.ts`, `contract.ts`, `ui.ts`, `beats.ts`, the deck, the sim.
