@@ -331,6 +331,18 @@ export class MarqueeWorld {
     return this.legends?.shot() ?? null;
   }
 
+  /** Round 11 (the course2 lane, S10): the set piece's object the lens draws toward this frame (VerbWorld.focus), or
+   *  null. */
+  pieceShot(): { x: number; y: number; z: number; w: number } | null {
+    const f = this.verbs?.focus;
+    return f && f.w > 0 ? f : null;
+  }
+
+  /** Round 11 (the course2 lane): a perfect landing here presses no crater and throws no ring (VerbWorld.quiet). */
+  quietLanding(): boolean {
+    return this.verbs?.quiet ?? false;
+  }
+
   /** Where the hero cone stands (the palette's massif.heroAz, degrees): the eruption rises from it. */
   setConeBearing(deg: number): void {
     this.coneAz = deg;

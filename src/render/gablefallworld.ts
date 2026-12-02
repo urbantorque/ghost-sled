@@ -119,6 +119,10 @@ const VIADUCT_D = C('#8A8690');
 const GALLERY_UNDER = 10.5;
 /** The old bridge's great arch over the run: half its span, its piers past the quay's limit (13 + 2 m). */
 const BRIDGE_HALF = 15.5;
+/** Round 11 (the course2 lane, C2): the hill's church, down Church Hill in the town past the rows (sim z of its tower, the
+ *  side, metres across from the street's middle: past the far town's last houses), seen behind and below the first
+ *  roofs all down the stage the church names. Short of the Market's line at 900 m. */
+const HILL_CHURCH = { z: 700, side: 1 as const, adx: 70 };
 
 /** A house's painted woodwork (its shutters, its shop's board, its window boxes). */
 function fascOf(id: number): Color {
@@ -453,6 +457,8 @@ export class GablefallWorld {
       const far = low ? near : new Soup();
       for (const row of rows) if (row.z1 > z0 && row.z0 < z1) this.nearRow(c, row, z0, z1, near, low);
       this.farTown(c, z0, z1, far, low);
+      // (Round 11, the course2 lane, C2: the hill's church in the town past the rows, in its segment's own draw.)
+      if (HILL_CHURCH.z >= z0 && HILL_CHURCH.z < z1) this.hillChurch(c, far, low);
       this.tris.near += near.tris;
       if (far !== near) this.tris.far += far.tris;
       const p = this.piece(near, z0, z1, 'town-near', true);
@@ -778,6 +784,104 @@ export class GablefallWorld {
         const wz = zc - ((nw - 1) * 2.6) / 2 + j * 2.6;
         const y0 = y + 1.4 + st * 2.3;
         s.quad([fx, y0, wz - 0.42], [fx, y0, wz + 0.42], [fx, y0 + 1.2, wz + 0.42], [fx, y0 + 1.2, wz - 0.42], LIT, [-sd, 0, 0]);
+      }
+    }
+  }
+
+  // ------------------------------------------------------------------ the hill's church
+
+  /** Round 11 (the course2 lane, C2): the hill's church, in the church's own stone and slate, down Church Hill past the
+   *  far town's last houses (HILL_CHURCH): a square tower with its belfry's lit openings, a clock toward the run, a
+   *  cornice and corner pinnacles under a tall slate spire with snow on its faces, and its nave's long roof behind it
+   *  down the hill, buttressed, its tall windows lit. Only the tower and the roof show over the town's roofs: from the
+   *  first roofs on, the stage's church stands ahead, behind and below them. In its segment's far-town soup (no draw of
+   *  its own). */
+  private hillChurch(c: Course, s: Soup, low: boolean): void {
+    const H = HILL_CHURCH;
+    const sd = H.side;
+    const tz = H.z;
+    const tx = c.centerX(tz) + sd * H.adx;
+    const y0 = c.baseY(tz) + LANE + 1;
+    const TW = 8.4;
+    const tTop = y0 + 24;
+    const toward: V3 = [-sd, 0, 0];
+    s.box(tx, y0 - 3, tz, TW, tTop - y0 + 3, TW, CHURCH, 0, false);
+    s.box(tx, tTop - 1.2, tz, TW + 0.8, 0.8, TW + 0.8, CHURCH_D, 0);
+    // A string course a storey down, and the belfry's two tall openings on each face, lit (the bells' lamps: Evensong's
+    // windows read them).
+    s.box(tx, tTop - 9.4, tz, TW + 0.4, 0.4, TW + 0.4, CHURCH_D, 0);
+    for (const [fx, fz, f] of [
+      [-TW / 2 - 0.03, 0, [-1, 0, 0]],
+      [TW / 2 + 0.03, 0, [1, 0, 0]],
+      [0, -TW / 2 - 0.03, [0, 0, -1]],
+      [0, TW / 2 + 0.03, [0, 0, 1]],
+    ] as Array<[number, number, V3]>) {
+      const along = f[2] !== 0;
+      for (const o of [-1.5, 1.5]) {
+        const ax = along ? tx + o : tx + fx;
+        const az = along ? tz + fz : tz + o;
+        const w0 = tTop - 7.6;
+        const w1 = tTop - 3.4;
+        const a: V3 = along ? [ax - 0.65, w0, az] : [ax, w0, az - 0.65];
+        const b: V3 = along ? [ax + 0.65, w0, az] : [ax, w0, az + 0.65];
+        const cc: V3 = along ? [ax + 0.65, w1, az] : [ax, w1, az + 0.65];
+        const dd: V3 = along ? [ax - 0.65, w1, az] : [ax, w1, az - 0.65];
+        s.quad(a, b, cc, dd, LIT, f);
+        s.tri(dd, cc, [ax, w1 + 0.65, az], LIT, f);
+      }
+    }
+    // The clock on the face toward the run.
+    const cy = tTop - 12.4;
+    const fx = tx - sd * (TW / 2 + 0.05);
+    for (let i = 0; i < 12; i++) {
+      const a0 = (i / 12) * Math.PI * 2;
+      const a1 = ((i + 1) / 12) * Math.PI * 2;
+      s.tri([fx, cy, tz], [fx, cy + Math.sin(a0) * 1.5, tz + Math.cos(a0) * 1.5], [fx, cy + Math.sin(a1) * 1.5, tz + Math.cos(a1) * 1.5], CLOCK, toward);
+    }
+    // The spire, four slate faces to a point, a tongue of snow up each; a pinnacle at each corner.
+    const sb = tTop - 0.4;
+    const sh = 21;
+    const r0 = TW / 2 - 0.3;
+    const apex: V3 = [tx, sb + sh, tz];
+    const corner = (i: number): V3 => [tx + (i === 0 || i === 3 ? -r0 : r0), sb, tz + (i < 2 ? -r0 : r0)];
+    for (let i = 0; i < 4; i++) {
+      const a = corner(i);
+      const b = corner((i + 1) % 4);
+      const mid: V3 = [(a[0] + b[0]) / 2 - tx, 0.3, (a[2] + b[2]) / 2 - tz];
+      s.tri(a, b, apex, SLATE, mid);
+      const k = 0.3;
+      const a2: V3 = [a[0] + (apex[0] - a[0]) * k, a[1] + (apex[1] - a[1]) * k, a[2] + (apex[2] - a[2]) * k];
+      const b2: V3 = [b[0] + (apex[0] - b[0]) * k, b[1] + (apex[1] - b[1]) * k, b[2] + (apex[2] - b[2]) * k];
+      const lift = (v: V3): V3 => [v[0] + mid[0] * 0.012, v[1] + 0.04, v[2] + mid[2] * 0.012];
+      s.quad(lift(a), lift(b), lift(b2), lift(a2), SNOW, mid);
+      const [px, , pz] = corner(i);
+      const qx = tx + (px - tx) * 1.1;
+      const qz = tz + (pz - tz) * 1.1;
+      s.box(qx, sb - 0.3, qz, 0.8, 1.6, 0.8, CHURCH_D, 0);
+      for (let j = 0; j < 4; j++) {
+        const pa: V3 = [qx + (j === 0 || j === 3 ? -0.4 : 0.4), sb + 1.3, qz + (j < 2 ? -0.4 : 0.4)];
+        const pb: V3 = [qx + ((j + 1) % 4 === 0 || (j + 1) % 4 === 3 ? -0.4 : 0.4), sb + 1.3, qz + ((j + 1) % 4 < 2 ? -0.4 : 0.4)];
+        s.tri(pa, pb, [qx, sb + 4, qz], j % 2 ? PINNACLE : SNOW, [(pa[0] + pb[0]) / 2 - qx, 0.3, (pa[2] + pb[2]) / 2 - qz]);
+      }
+    }
+    s.box(tx, sb + sh - 0.2, tz, 0.08, 1.8, 0.08, IRON, 0);
+    // The nave down the hill behind the tower: buttressed stone, tall lit windows toward the run, a steep slate roof under
+    // snow, its ridge along the run.
+    const NW = 11;
+    const nz0 = tz + TW / 2;
+    const nz1 = nz0 + 30;
+    const nzc = (nz0 + nz1) / 2;
+    const ny = c.baseY(nzc) + LANE + 1;
+    const eave = ny + 9;
+    s.box(tx, ny - 3, nzc, NW, eave - ny + 3, nz1 - nz0, CHURCH, 0, false);
+    s.gable(tx, eave, nzc, NW, nz1 - nz0, 6.5, 0.5, SLATE, CHURCH, 0);
+    s.gable(tx, eave + 0.14 + 6.5 * 0.2, nzc, NW * 0.8, nz1 - nz0, 6.5 * 0.8, 0.4, SNOW, null, 0);
+    for (let z = nz0 + 3; z < nz1 - 2; z += 6) {
+      const wx = tx - sd * (NW / 2 + 0.04);
+      s.box(tx - sd * (NW / 2 + 0.5), ny - 1, z - 3, 1.1, eave - ny + 0.4, 0.9, CHURCH_D, 0);
+      if (!low || (z - nz0) % 12 < 6) {
+        s.quad([wx, ny + 2.4, z - 0.6], [wx, ny + 2.4, z + 0.6], [wx, eave - 1.8, z + 0.6], [wx, eave - 1.8, z - 0.6], LIT, toward);
+        s.tri([wx, eave - 1.8, z - 0.6], [wx, eave - 1.8, z + 0.6], [wx, eave - 0.9, z], LIT, toward);
       }
     }
   }

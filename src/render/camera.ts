@@ -97,6 +97,9 @@ export interface CamTarget {
   /** Run only: the legend in reach (MarqueeWorld.legendShot, LanternWorld.legendShot): where to look, in
    *  three.js space, and how near its peak it is (0 to 1). The chase turns and lifts a little toward it. */
   legend?: { x: number; y: number; z: number; peak: number } | null;
+  /** Round 11 (the course2 lane, S10), run only: the set piece's object the lens draws toward (VerbWorld.focus, through
+   *  MarqueeWorld.pieceShot): where, in three.js space, and how much (0 to 1). */
+  piece?: { x: number; y: number; z: number; w: number } | null;
   /** Round 8 (speed), run only: a dash is running (the sim's dash): the lens surges with it. */
   dash?: boolean;
   /** Round 8 (speed), run only: how hard the snow under the runners is, 0 deep powder to 1 ice: the chatter. */
@@ -116,6 +119,23 @@ const LEGEND_DEAD = 0.06;
 const LEGEND_RIDER_FLOOR = -0.4;
 const LEGEND_EASE_IN = 1.3;
 const LEGEND_EASE_OUT = 0.9;
+
+/** Round 11 (the course2 lane, S10): a set piece's look, with limits of its own. Three set pieces showed the sled's air
+ *  or a plain street at their beats, not their object (a blind sort, notes/r11-course1.md section 4): a swinging gate's
+ *  fire baskets, a stair's next landing under its lip, a surge's forge gate and far line. While one plays the chase turns
+ *  toward its object (at most PIECE_YAW_MAX, half again the legend look's) and tips (at most PIECE_TILT_MAX, up or down)
+ *  until the object sits between PIECE_LOW and PIECE_TOP on the screen (NDC), never so far that the rider leaves
+ *  LEGEND_RIDER_FLOOR to PIECE_RIDER_TOP. The object is always the next thing the player steers for, so the look leads
+ *  the steering, never against it; it eases over about a second, and is off in a tumble, the run's reveal and reduced
+ *  motion. (Course0's sketch at the legend look's 0.14 rad and 0.16 NDC moved the frame a few dozen pixels.) */
+export const PIECE_YAW_MAX = 0.22;
+export const PIECE_TILT_MAX = 0.16;
+const PIECE_TOP = 0.42;
+const PIECE_LOW = -0.3;
+const PIECE_RIDER_TOP = 0.1;
+const PIECE_DEAD = 0.04;
+const PIECE_EASE_IN = 1.6;
+const PIECE_EASE_OUT = 1.1;
 
 const smooth01 = (x: number) => {
   const k = x < 0 ? 0 : x > 1 ? 1 : x;
@@ -1467,6 +1487,46 @@ export class ChaseCamera {
     return { yaw: this.legYaw, lift: this.legLift };
   }
 
+  /** Round 11 (the course2 lane, S10): the set piece's look (PIECE_YAW_MAX), its turn and its tip (radians, + up). */
+  private pcYaw = 0;
+  private pcTilt = 0;
+
+  /** Steps the set piece's look toward `t.piece` from a look at `yaw` whose pitch would be `pitch0`. */
+  private stepPiece(t: CamTarget, yaw: number, pitch0: number, tanHalf: number, dt: number, reduced: boolean): void {
+    let yawT = 0;
+    let tiltT = 0;
+    const g = t.piece;
+    if (g && g.w > 0.001 && !reduced && this.mode === 'chase' && (t.tumble ?? 0) === 0 && (t.intro ?? 0) < 0.05) {
+      const fx = Math.sin(yaw);
+      const fz = -Math.cos(yaw);
+      const gx = g.x - this.pos.x;
+      const gz = g.z - this.pos.z;
+      const depth = gx * fx + gz * fz;
+      // (Nothing level with the lens or behind it is looked toward.)
+      const w = MathUtils.clamp(g.w, 0, 1) * smooth01((depth - 6) / 10);
+      if (w > 0.001) {
+        const bearing = Math.atan2(gx * -fz + gz * fx, depth);
+        const off = Math.max(0, Math.abs(bearing) - PIECE_DEAD) * Math.sign(bearing);
+        yawT = MathUtils.clamp(off * 0.9, -PIECE_YAW_MAX, PIECE_YAW_MAX) * w;
+        // Where the object stands on the screen under the plain pitch, and the tip that brings it into the band.
+        const fy = Math.tan(Math.atan2(g.y - this.pos.y, Math.hypot(gx, gz)) - pitch0) / tanHalf;
+        if (fy > PIECE_TOP) tiltT = Math.min(PIECE_TILT_MAX, Math.atan(fy * tanHalf) - Math.atan(PIECE_TOP * tanHalf)) * w;
+        else if (fy < PIECE_LOW) tiltT = Math.max(-PIECE_TILT_MAX, Math.atan(fy * tanHalf) - Math.atan(PIECE_LOW * tanHalf)) * w;
+      }
+    }
+    this.pcYaw += (yawT - this.pcYaw) * (1 - Math.exp(-dt * (Math.abs(yawT) > Math.abs(this.pcYaw) ? PIECE_EASE_IN : PIECE_EASE_OUT)));
+    this.pcTilt += (tiltT - this.pcTilt) * (1 - Math.exp(-dt * (Math.abs(tiltT) > Math.abs(this.pcTilt) ? PIECE_EASE_IN : PIECE_EASE_OUT)));
+    // (Settled out, it is nothing at all: the frame outside a set piece is the plain chase's to the bit.)
+    if (yawT === 0 && Math.abs(this.pcYaw) < 1e-4) this.pcYaw = 0;
+    if (tiltT === 0 && Math.abs(this.pcTilt) < 1e-4) this.pcTilt = 0;
+    if (reduced || this.mode !== 'chase') this.pcYaw = this.pcTilt = 0;
+  }
+
+  /** Probe (tests, the course2 lane's capture): the set piece's look's turn and tip (radians) now. */
+  get pieceLook(): { yaw: number; tilt: number } {
+    return { yaw: this.pcYaw, tilt: this.pcTilt };
+  }
+
   private stepMarquee(dt: number, reduced: boolean): void {
     if (this.mqWant) this.mqKind = this.mqWant;
     const want = this.mqWant && !reduced && this.mode === 'chase' ? 1 : 0;
@@ -1861,8 +1921,19 @@ export class ChaseCamera {
       const hz = t.pos.z - this.pos.z;
       this.frameRival(t, travelAz, dt);
       this.stepLegend(t, travelAz, dt, reduced);
-      // (A phone's frame is tall: the legend's turn is halved, its lift whole.)
-      this.aimAt(this.look, this.pos, travelAz + this.rivalYaw + openYaw * 0.5 + this.legYaw * 0.5, Math.atan2(t.pos.y + 0.55 - this.pos.y, Math.hypot(hx, hz)), -0.16 - LEGEND_LIFT_NDC * this.legLift);
+      // (A phone's frame is tall: the legend's turn is halved, its lift whole; round 11, S10: the set piece's turn halved
+      // too, its tip whole.)
+      const lookYaw = travelAz + this.rivalYaw + openYaw * 0.5 + this.legYaw * 0.5;
+      const elevP = Math.atan2(t.pos.y + 0.55 - this.pos.y, Math.hypot(hx, hz));
+      const ndcP = -0.16 - LEGEND_LIFT_NDC * this.legLift;
+      const tanH = Math.tan(MathUtils.degToRad(this.fov) / 2);
+      const pitch0 = elevP - Math.atan(ndcP * tanH);
+      this.stepPiece(t, lookYaw, pitch0, tanH, dt, reduced);
+      if (this.pcYaw === 0 && this.pcTilt === 0) this.aimAt(this.look, this.pos, lookYaw, elevP, ndcP);
+      else {
+        const pitch = MathUtils.clamp(pitch0 + this.pcTilt, Math.min(pitch0, elevP - Math.atan(PIECE_RIDER_TOP * tanH)), Math.max(pitch0, elevP - Math.atan(LEGEND_RIDER_FLOOR * tanH)));
+        this.aimAt(this.look, this.pos, lookYaw + this.pcYaw * 0.5, elevP, Math.tan(elevP - pitch) / tanH);
+      }
     } else if (this.mode === 'chase') {
       // The eased look point leads into turns; the pitch is set from where the camera actually is,
       // so the rider's middle holds about 61% of the height (its base clear of the hint and chip
@@ -1912,7 +1983,21 @@ export class ChaseCamera {
       // the rider low already, and the lift on top of it put the sled off the bottom of the frame. The floor
       // comes in with the lift, so nothing steps as a legend arrives.
       const floor = lift > 0.001 ? -1.5 + (1.5 + LEGEND_RIDER_FLOOR) * smooth01(lift / 0.25) : undefined;
-      this.aimAt(this.look, this.pos, yaw + this.rivalYaw + openYaw + this.leadYaw + this.legYaw, elev, ndc, horizon + LEGEND_LIFT_NDC * lift, floor);
+      // (Round 11, S10: the set piece's look turns and tips from the pitch all of that gives.)
+      const lookYaw = yaw + this.rivalYaw + openYaw + this.leadYaw + this.legYaw;
+      const tanH = Math.tan(MathUtils.degToRad(this.fov) / 2);
+      let pitch0 = Math.max(elev - Math.atan(ndc * tanH), -Math.atan((1 - 2 * (horizon + LEGEND_LIFT_NDC * lift)) * tanH));
+      if (floor !== undefined) pitch0 = Math.min(pitch0, elev - Math.atan(floor * tanH));
+      this.stepPiece(t, lookYaw, pitch0, tanH, dt, reduced);
+      if (this.pcYaw === 0 && this.pcTilt === 0) this.aimAt(this.look, this.pos, lookYaw, elev, ndc, horizon + LEGEND_LIFT_NDC * lift, floor);
+      else {
+        // (Never so far that the rider climbs past PIECE_RIDER_TOP or sinks under the legend's floor, unless the plain
+        // pitch had it there already.)
+        const lo = Math.min(pitch0, elev - Math.atan(PIECE_RIDER_TOP * tanH));
+        const hi = Math.max(pitch0, elev - Math.atan(LEGEND_RIDER_FLOOR * tanH));
+        const pitch = MathUtils.clamp(pitch0 + this.pcTilt, lo, hi);
+        this.aimAt(this.look, this.pos, lookYaw + this.pcYaw, elev, Math.tan(elev - pitch) / tanH);
+      }
     } else {
       this.look.lerp(lookAt, kLook);
       this.lookS.copy(this.look);

@@ -2234,7 +2234,9 @@ export class World {
       this.ghosts.setGlow(this.ghostGlowBase + glowLift);
     }
     const dashOn = v.mode === 'run' && v.sim !== null && v.sim.s.dash > 0 && !this.rider.crashing;
-    const chase = () => this.cam.update({ dash: dashOn, hard, flow: fl.fov, pos: focus, dir, speed: s.speed, steer: s.steer, airborne: !s.grounded && !this.moments.tumbling, boost: s.boostGlow, drifting, driftDir: s.driftDir, slip: s.slip, mate, rival, intro, pack, fell, legend, airTime: v.mode === 'run' ? v.airTicks / 60 : 0, airLeft: v.mode === 'run' ? (this.landing?.timeToLand ?? Infinity) : Infinity, open: v.mode === 'run' ? this.overlooks.lean(s.z + 25) : 0, place: v.mode === 'run' ? this.overlooks.compose.place(s.z + 20, this.placeAt) : null, tumble: this.moments.tumbling ? 1 : 0, wall: this.moments.act.wall, results: v.mode === 'results' }, dt);
+    // (Round 11, the course2 lane, S10: the set piece's object, where its beats would otherwise show the sled's air.)
+    const piece = v.mode === 'run' ? this.marquee.pieceShot() : null;
+    const chase = () => this.cam.update({ dash: dashOn, hard, flow: fl.fov, pos: focus, dir, speed: s.speed, steer: s.steer, airborne: !s.grounded && !this.moments.tumbling, boost: s.boostGlow, drifting, driftDir: s.driftDir, slip: s.slip, mate, rival, intro, pack, fell, legend, piece, airTime: v.mode === 'run' ? v.airTicks / 60 : 0, airLeft: v.mode === 'run' ? (this.landing?.timeToLand ?? Infinity) : Infinity, open: v.mode === 'run' ? this.overlooks.lean(s.z + 25) : 0, place: v.mode === 'run' ? this.overlooks.compose.place(s.z + 20, this.placeAt) : null, tumble: this.moments.tumbling ? 1 : 0, wall: this.moments.act.wall, results: v.mode === 'results' }, dt);
     chase();
     if (this.lens) this.lens(this.cam.camera, focus, dir, dt);
     this.forestLod();
@@ -3159,9 +3161,15 @@ export class World {
           this.perfectPulse = 1;
           this.flash = 0.3;
           this.rider.flash();
-          this.landing?.pulse(s.x, s.z, s.heading, 1 + 0.15 * Math.min(4, n - 1));
           this.punch = 1;
-          this.particles.perfect(pos, lv, Math.min(2, 1 + 0.25 * (n - 1)));
+          // (Round 11, the course2 lane: under a forge street's swinging gates the crater and its ring of powder lay round
+          // the sled as a stomp's ripple, and a blind sort read Ash Market as steps; there the snow is a clean landing's,
+          // the flash and the punch kept.)
+          if (this.marquee.quietLanding()) this.particles.burst(pos, 0.9, 22, lv);
+          else {
+            this.landing?.pulse(s.x, s.z, s.heading, 1 + 0.15 * Math.min(4, n - 1));
+            this.particles.perfect(pos, lv, Math.min(2, 1 + 0.25 * (n - 1)));
+          }
         } else if (e.quality === 'clean') {
           this.particles.burst(pos, 0.9, 22, lv);
         } else if (e.quality === 'sketchy') {

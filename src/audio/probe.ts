@@ -840,7 +840,128 @@ async function renderPulseTakes(): Promise<Record<string, number | number[]>> {
   return res;
 }
 
+/**
+ * Round 11 (the course2 lane, notes/r11-course2.md section 4): the set pieces' own sounds (piecesounds.ts) checked
+ * offline. Each sound is rendered alone through the game's Core (the effects bus, no band, no bed), in a short render of
+ * its own, and measured: its peak after the master chain (dBFS) and its loudness, the loudest 400 ms window's RMS
+ * (dBFS). Beside them, the shared cues they play over or stand for: the shared win and loss (the live band's, with every
+ * sting held back) and the shared steps (a gate's pluck, a ring's chord). And each machine, from its card, let go at 4 s
+ * by its decision, the line, a crash and a quit (Sfx.letGo, as the engine does on leaving the run): `held` its level in
+ * the second before, `after` from 1.5 to 2.5 s past the release (silence is -180).
+ *   window.__gs.audio.debugRender('pieces')
+ */
+async function renderPieces(): Promise<Record<string, number | number[]>> {
+  const out: Record<string, number | number[]> = {};
+  const one = async (secs: number, at: number, fire: (core: Core, t: number) => void, after?: { t: number; fn: (core: Core, t: number) => void }, shared = false): Promise<void | { peak: number; loud: number; held: number; tail: number }> => {
+    const ctx = new OfflineAudioContext(2, Math.ceil(SR * secs), SR);
+    const core = new Core(ctx);
+    await core.graph.ready;
+    core.graph.setMaster(1, 0);
+    core.graph.music.setLevel(0, 0);
+    core.graph.sfx.setLevel(1, 0);
+    core.music.enabled = false;
+    core.music.setTarget('run', Mood.None, 'alpine');
+    const amb = core.ambience as unknown as { out: GainNode; tone: GainNode };
+    for (const g of [amb.out.gain, amb.tone.gain]) {
+      g.cancelScheduledValues(0);
+      g.setValueAtTime(0, 0);
+    }
+    // (The shared cue alone: the piece's own sounds held back.)
+    if (shared) (core.sfx as unknown as { piecesSnd: unknown }).piecesSnd = { sting() {}, machineOff() {}, machineOn() {}, step: () => false, clock() {} };
+    let fired = false;
+    let done = false;
+    core.tick(0, LOOKAHEAD);
+    for (let k = 1; k * STEP < secs - 0.05; k++) {
+      ctx.suspend(k * STEP).then(
+        () => {
+          try {
+            const t = ctx.currentTime;
+            if (!fired && t >= at - 1e-6) {
+              fired = true;
+              fire(core, at + 0.006);
+            }
+            if (after && !done && t >= after.t - 1e-6) {
+              done = true;
+              after.fn(core, after.t + 0.006);
+            }
+            core.tick(t, LOOKAHEAD);
+          } finally {
+            void ctx.resume();
+          }
+        },
+        () => undefined,
+      );
+    }
+    const buf = await ctx.startRendering();
+    const L = buf.getChannelData(0);
+    const R = buf.getChannelData(1);
+    let peak = 0;
+    for (let i = 0; i < L.length; i++) peak = Math.max(peak, Math.abs(L[i]), Math.abs(R[i]));
+    const rms = (a: number, b: number): number => {
+      let acc = 0;
+      const i0 = Math.max(0, Math.floor(a * SR));
+      const i1 = Math.min(L.length, Math.floor(b * SR));
+      for (let i = i0; i < i1; i++) acc += (L[i] * L[i] + R[i] * R[i]) / 2;
+      return Math.round(db(Math.sqrt(acc / Math.max(1, i1 - i0))) * 10) / 10;
+    };
+    let loud = -180;
+    for (let a = at; a + 0.4 <= secs; a += 0.1) loud = Math.max(loud, rms(a, a + 0.4));
+    const r = (x: number): number => Math.round(x * 10) / 10;
+    return { peak: r(db(peak)), loud, held: after ? rms(after.t - 1, after.t) : 0, tail: after ? rms(after.t + 1.5, after.t + 2.5) : 0 };
+  };
+  const put = (name: string, m: void | { peak: number; loud: number; held: number; tail: number }, machine = false): void => {
+    if (!m) return;
+    out[`${name}.peak`] = m.peak;
+    out[`${name}.loud`] = m.loud;
+    if (machine) {
+      out[`${name}.held`] = m.held;
+      out[`${name}.after`] = m.tail;
+    }
+  };
+  const beat = (core: Core, b: Beat, t: number): void => {
+    core.sfx.frame([b]);
+    core.sfx.beat(b, t);
+  };
+  const moment = (key: string, verb: string, phase: string, n: number, of: number): Beat => ({ type: 'moment', tick: 0, key, verb, phase, n, of }) as unknown as Beat;
+  // The shared cues: a win and a loss with every sting held back; a gate threaded and a ring flown.
+  put('shared.won', await one(4, 1, (c, t) => beat(c, moment('firstdrop', 'rings', 'won', 3, 3), t), undefined, true));
+  put('shared.lost', await one(4, 1, (c, t) => beat(c, moment('firstdrop', 'rings', 'lost', 1, 3), t), undefined, true));
+  put('shared.step.gates', await one(3, 1, (c, t) => beat(c, moment('cavern', 'gates', 'step', 3, 6), t), undefined, true));
+  put('shared.step.rings', await one(3, 1, (c, t) => beat(c, moment('firstdrop', 'rings', 'step', 3, 3), t), undefined, true));
+  // Every set piece's sting, won and lost, alone (24 pieces, by their keys and verbs).
+  const PIECES: ReadonlyArray<[string, string]> = [
+    ['firstdrop', 'rings'], ['mirror', 'slide'], ['oldtown', 'steps'], ['seracgate', 'collapse'], ['crevasse', 'race'], ['cavern', 'gates'],
+    ['cindergate', 'race'], ['caldera', 'surge'], ['emberstreet', 'gates'], ['petals', 'steps'], ['blossomleap', 'flourish'], ['temple', 'shatter'],
+    ['cloudsea', 'follow'], ['lamproad', 'kindle'], ['firstflame', 'carry'], ['bendbells', 'peal'], ['labyrinth', 'split'], ['horseshoe', 'glaze'],
+    ['lighthouse', 'beam'], ['greatgeo', 'soar'], ['seastacks', 'stacks'], ['roofrun', 'chain'], ['marketday', 'awnings'], ['washing', 'washing'],
+  ];
+  for (const [key, verb] of PIECES) {
+    for (const won of [true, false]) put(`sting.${key}.${won ? 'won' : 'lost'}`, await one(4, 1, (c, t) => c.sfx.pieceSounds.sting(verb, key, won, t)));
+    // ...and the whole decision as it plays: the shared cue with the sting over it.
+    put(`decide.${key}.won`, await one(4, 1, (c, t) => beat(c, moment(key, verb, 'won', 3, 3), t)));
+  }
+  // The steps the ten silent pieces were given, at their third step, and the Labyrinth's clock.
+  const STEPS: ReadonlyArray<[string, string]> = [['bendbells', 'peal'], ['horseshoe', 'glaze'], ['lighthouse', 'beam'], ['greatgeo', 'soar'], ['seastacks', 'stacks'], ['roofrun', 'chain'], ['marketday', 'awnings'], ['washing', 'washing'], ['crevasse', 'race']];
+  for (const [key, verb] of STEPS) put(`step.${key}`, await one(3, 1, (c, t) => beat(c, moment(key, verb, 'step', 3, 5), t)));
+  put('step.labyrinth.ahead', await one(3, 1, (c, t) => beat(c, moment('labyrinth', 'split', 'lead', 1, 1), t)));
+  put('step.labyrinth.behind', await one(3, 1, (c, t) => beat(c, moment('labyrinth', 'split', 'trail', 1, 1), t)));
+  // The machines: heard from the card, let go at 4 s four ways.
+  const MACH: ReadonlyArray<[string, string]> = [['crevasse', 'race'], ['cindergate', 'race'], ['seracgate', 'collapse'], ['lighthouse', 'beam'], ['cloudsea', 'follow'], ['caldera', 'surge'], ['blossomleap', 'flourish']];
+  const card = (key: string, verb: string, phase: 'enter' | 'exit'): Beat => ({ type: 'marquee', tick: 0, phase, key, name: key, verb, line: '', cam: 'wide', light: null, side: 1, took: 0, total: 0, clean: false, won: false }) as unknown as Beat;
+  const ENDS: ReadonlyArray<[string, (key: string, verb: string) => (c: Core, t: number) => void]> = [
+    ['decision', (key, verb) => (c, t) => beat(c, moment(key, verb, 'lost', 0, 3), t)],
+    ['line', () => (c, t) => beat(c, { type: 'finish', tick: 0, rank: 1, of: 4, pb: false } as unknown as Beat, t)],
+    ['crash', () => (c, t) => beat(c, { type: 'crash', tick: 0 } as unknown as Beat, t)],
+    ['quit', () => (c, t) => c.sfx.letGo(t)],
+  ];
+  for (const [key, verb] of MACH) {
+    for (const [why, end] of ENDS) put(`machine.${key}.${why}`, await one(7.5, 0.5, (c, t) => beat(c, card(key, verb, 'enter'), t), { t: 4.5, fn: end(key, verb) }), true);
+  }
+  return out;
+}
+
 export async function renderMix(kind: string, seconds = 8, opts: RenderOpts = {}): Promise<Record<string, number | number[]>> {
+  if (kind === 'pieces') return renderPieces();
   if (kind === 'layers') return renderLayers();
   if (kind === 'descent') return renderDescent();
   if (kind === 'scape' || kind === 'scapeOnly' || kind === 'scapeMusic') return renderScape(kind, seconds, opts);

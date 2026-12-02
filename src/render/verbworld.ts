@@ -72,8 +72,12 @@ const FAR_MAST = 7.5;
 function farFoot(c: Course, x: number, z: number): number {
   return Math.max(c.ground(x, z), c.baseY(z) - 0.5);
 }
-/** Round 11: the First Drop's ring poles at the lip (their rings are light). */
-const RING_POLE = 8.5;
+/** Round 11: the First Drop's ring poles at the lip (their rings are light). (The course2 lane: 12 m, and their rings
+ *  half as large again, so they stand over the run-in's brow at the card; at 8.5 m they were two dots there.) */
+const RING_POLE = 12;
+/** Round 11: Mirror Lake's lamps at the ice's edge, metres tall. (The course2 lane: 8.4, from 5.2, so the card's moment
+ *  sees them over the approach's banners.) */
+const SLIDE_LAMP = 8.4;
 /** How far apart the lantern arches of a street of hops stand. */
 const ARCH_STEP = 36;
 
@@ -158,6 +162,15 @@ export class VerbWorld {
   private scribeLive = false;
   private scribeBroke = 0;
   private dust = 0;
+  /** Round 11 (the course2 lane, S10): the object the lens draws toward this frame (three.js space) and how much, 0 to 1
+   *  (camera.ts stepPiece, through MarqueeWorld.pieceShot). Only where a set piece's beats otherwise show the sled's air
+   *  or a plain street (a blind sort, notes/r11-course1.md section 4): a swinging gate's baskets, a stair's next landing,
+   *  a surge's forge gate and then its far line. */
+  readonly focus = { x: 0, y: 0, z: 0, w: 0 };
+  /** Round 11 (the course2 lane): a swinging gates set piece is open (its card to its decision). A perfect landing there
+   *  presses no crater and throws no ring of powder (world.ts asks through MarqueeWorld.quietLanding): round the sled it
+   *  lay as a stomp's ripple, and a blind sort read Ash Market as steps. */
+  quiet = false;
 
   constructor(private readonly kit: MomentKit) {
     this.lanterns = kit.pool(lanternGeo(8), 150, kit.lit);
@@ -314,7 +327,7 @@ export class VerbWorld {
       for (const side of [-1, 1]) {
         const x = edge(lip - 3, side, 2.2);
         const y = c.ground(x, lip - 3);
-        out.push(seg([x, y - 0.5, -(lip - 3)], [x, y + RING_POLE, -(lip - 3)], 0.13, INK, 5));
+        out.push(seg([x, y - 0.5, -(lip - 3)], [x, y + RING_POLE, -(lip - 3)], 0.16, INK, 5));
       }
     } else if (p.verb === 'slide') {
       // (Round 11: the tell. Standing lamps at the ice's edge where the lake opens, the scribe's ice blue, either bank.)
@@ -323,7 +336,7 @@ export class VerbWorld {
         for (const side of [-1, 1]) {
           const x = edge(z, side, 1.6);
           const y = c.ground(x, z);
-          out.push(seg([x, y - 0.4, -z], [x, y + 5.2, -z], 0.1, new Color('#56607E'), 5));
+          out.push(seg([x, y - 0.4, -z], [x, y + SLIDE_LAMP, -z], 0.12, new Color('#56607E'), 5));
         }
       }
     } else if (p.verb === 'flourish') {
@@ -476,12 +489,16 @@ export class VerbWorld {
     const sim = ctx.sim;
     if (!sim || ctx.mode === 'title') {
       for (const l of this.looks) if (l.mesh) l.mesh.visible = false;
+      this.focus.w = 0;
+      this.quiet = false;
       return;
     }
     const s = ctx.s;
     const c = ctx.course;
     const mo = sim.mo;
     const breathe = ctx.reduced ? 1.4 : 1.3 + 0.4 * Math.sin(ctx.time * 6.2);
+    this.focus.w = 0;
+    this.quiet = false;
     for (const l of this.looks) {
       const p = l.p;
       const on = s.z > p.z0 - REACH && s.z < p.z1 + PAST;
@@ -490,6 +507,7 @@ export class VerbWorld {
       const active = mo.active === p.index;
       const over = !active && mo.next > p.index;
       if (active) l.mask = mo.mask;
+      if (!over && ctx.mode === 'run') this.aim(ctx, l, active);
       switch (p.verb) {
         case 'gates':
           this.gates(ctx, l, active, over, breathe);
@@ -529,6 +547,72 @@ export class VerbWorld {
       const k = 1 - age / 3;
       this.kit.decal(c, m.x, m.z, 3 + age * 4, 3 + age * 4, WHITE_GOLD, 1.6 * k * k, DECAL_RIPPLE);
       if (age < 0.5) pushLocalLight(m.x, c.ground(m.x, m.z) + 1, -m.z, 1, 0.85, 0.55, 12, 1.4 * (1 - age * 2));
+    }
+  }
+
+  /**
+   * Round 11 (the course2 lane, S10): the object a set piece's lens holds, where its beats showed the sled's air or a
+   * plain street. Always the next thing the player steers for, so the look leads the steering:
+   *  - a swinging gate (Ash Market): the next gate more than 12 m ahead, at its baskets' height, where the sway has it;
+   *  - a stair (Petal Steps): the next landing more than 8 m ahead, on the snow under its step's lip;
+   *  - a surge (the Caldera Leap): the forge gate at the lip until the last 30 m to it, then the far line to come down
+   *    past, through the flight.
+   */
+  private aim(ctx: StageCtx, l: Look, active: boolean): void {
+    const p = l.p;
+    const s = ctx.s;
+    const c = ctx.course;
+    // (Comes in from `far` metres off to whole at `near`.)
+    const near = (d: number, far: number, nearM: number): number => {
+      const k = Math.max(0, Math.min(1, (far - d) / (far - nearM)));
+      return k * k * (3 - 2 * k);
+    };
+    let x = 0;
+    let y = 0;
+    let z = 0;
+    let w = 0;
+    if (p.verb === 'gates' && p.style === 'swing') {
+      if (s.z > p.z0 - 90 && s.z < p.z1) this.quiet = true;
+      for (let i = active ? l.seen : 0; i < p.gates.length; i++) {
+        const g = p.gates[i];
+        const d = g.z - s.z;
+        if (d <= 12) continue;
+        x = l.gx[i];
+        z = g.z;
+        y = c.ground(g.x, g.z) + YOKE_H - 2.2;
+        w = near(d, 85, 60);
+        break;
+      }
+    } else if (p.verb === 'steps' && p.style === 'stair') {
+      for (const a of l.arches) {
+        const tz = a + 11;
+        const d = tz - s.z;
+        if (d <= 8) continue;
+        x = c.safeX(tz);
+        z = tz;
+        y = c.ground(x, tz);
+        w = near(d, 90, 65);
+        break;
+      }
+    } else if (p.verb === 'surge' && p.far > 0) {
+      const gz = l.lip - 3;
+      if (gz - s.z > 30) {
+        x = c.centerX(gz);
+        z = gz;
+        y = farFoot(c, x, gz) + 6;
+        w = near(gz - s.z, 170, 130);
+      } else if (p.far - s.z > 20) {
+        x = c.centerX(p.far);
+        z = p.far;
+        y = farFoot(c, x, p.far) + 3;
+        w = 1;
+      }
+    }
+    if (w > this.focus.w) {
+      this.focus.x = x;
+      this.focus.y = y;
+      this.focus.z = -z;
+      this.focus.w = w;
     }
   }
 
@@ -998,10 +1082,10 @@ export class VerbWorld {
     if (s.z < lip + 30) {
       for (const side of [-1, 1]) {
         const x = c.centerX(lip - 3) + side * (c.halfWidth(lip - 3) + 2.2);
-        const y = c.ground(x, lip - 3) + RING_POLE + 1.3;
-        const lum = over ? (l.won ? 1.6 : 0.3) : 1.1 * breathe;
-        kit.glow(x, y, lip - 3, 3.4, over && !l.won ? DIM : MARK, lum, GLOW_RING);
-        kit.glow(x, y, lip - 3, 7, LIGHT, 0.25 * lum, GLOW_SOFT);
+        const y = c.ground(x, lip - 3) + RING_POLE + 2.4;
+        const lum = over ? (l.won ? 1.6 : 0.3) : 1.2 * breathe;
+        kit.glow(x, y, lip - 3, 5.4, over && !l.won ? DIM : MARK, lum, GLOW_RING);
+        kit.glow(x, y, lip - 3, 11, LIGHT, 0.3 * lum, GLOW_SOFT);
       }
     }
     // A dotted arc of light from the lip through the three rings: taken, a span turns white gold; missed,
@@ -1055,10 +1139,10 @@ export class VerbWorld {
         const z = p.z0 + 6 + k * 16;
         for (const side of [-1, 1]) {
           const x = c.centerX(z) + side * (c.halfWidth(z) + 1.6);
-          const y = c.ground(x, z) + 5.6;
+          const y = c.ground(x, z) + SLIDE_LAMP + 0.4;
           const won = over && l.won && done >= 0;
-          kit.glow(x, y, z, 2.6, won ? WHITE_GOLD : ICE, won ? 2 : 1.5, GLOW_STAR);
-          kit.glow(x, y, z, 6, ICE, 0.3, GLOW_SOFT);
+          kit.glow(x, y, z, 3.8, won ? WHITE_GOLD : ICE, won ? 2 : 1.6, GLOW_STAR);
+          kit.glow(x, y, z, 9, ICE, 0.38, GLOW_SOFT);
         }
       }
     }
@@ -1189,6 +1273,13 @@ export class VerbWorld {
         const mlum = over ? (l.won ? 1.4 * Math.max(0, 1 - done / 2.5) : 0.4 * Math.max(0, 1 - done)) : hit ? 1.1 : isNext ? breathe : 0.75;
         kit.decal(c, tx, tz, 8.5, 8.5, mcol, mlum, DECAL_RING);
         kit.decal(c, tx, tz, 3.4, 3.4, mcol, mlum * 0.9, DECAL_POOL);
+        // (Round 11, the course2 lane: down a street, a waiting landing is a pad of light seen from the approach, before
+        // the card: a mark flat on the snow is a hairline from 90 m. It fades as the rider comes, so a stomp's frame is
+        // the mark's own.)
+        if (!stair && !over && !hit) {
+          const far = Math.max(0, Math.min(1, (tz - s.z - 25) / 30));
+          if (far > 0) kit.glow(tx, c.ground(tx, tz) + 1.4, tz, 7.5, MARK, 0.6 * far * (isNext ? breathe : 1), GLOW_SOFT);
+        }
         if (isNext && !ctx.reduced) {
           const ph = (ctx.time * 0.85) % 1;
           kit.decal(c, tx, tz, 5 + 9 * ph, 5 + 9 * ph, mcol, 1.2 * (1 - ph), DECAL_RIPPLE);
