@@ -56,13 +56,15 @@ already did.
 `gablefallpieces.ts`. Particles and the pools already drawn; no new pool, so no new draw (measured in section 6).
 
 - **The lantern on a wire, three verbs, made three things.**
-  - Steps hang nothing across the run. A stair (Petal Steps) keeps its lacquer posts, each with an arm and a long lit
-    paper banner at the side; a street of hops (Old Town) has a flag pole each side at each landing, a banner in the
+  - Steps hang nothing across the run. A stair (Petal Steps) keeps a lacquer post a step, the sides taking turns (a
+    pair either side read as a gate), each with an arm and a long banner of the blossom's pale paper, lit white-gold
+    when its step is stomped; a street of hops (Old Town) has a flag pole each side at each landing, a banner in the
     town's blue and cream and a small lamp. What says "stomp here" is on the ground: a ring round a pool on each
     landing (deep marigold on the street, the blossom's pink on the treads), the next one breathing and sending a
     ripple out like a drum's skin, a stomped one white-gold. Old Town's stomps shake the snow off the eaves either side.
-  - Gates keep their paper lanterns on the Ice Cavern; Ash Market's are fire baskets swung on their chains, each a big
-    flame that burns tallest on the next gate, flares white-hot and spits embers when threaded, drops to a smoulder when
+  - Gates keep their paper lanterns on the Ice Cavern; Ash Market's are fire baskets swung on their chains, hung where a
+    string's lowest lantern hangs and held small over the lens, with no lantern gate's ring, pulse or pool flare when
+    threaded (seen from behind the sled they lay round it like a stomp's ripple), each a big flame that burns tallest on the next gate, flares white-hot and spits embers when threaded, drops to a smoulder when
     missed, and goes out in smoke when the set piece is lost.
   - Temple Town's bells are bronze, larger and alone on their ropes (the small chime bells either side, which read as
     lanterns on the wire, are gone), only the mouth's rim lit.
@@ -84,18 +86,20 @@ already did.
   - Temple Town: won, every bell in the street swings at once and sheds sparks; missed bells hang dark.
   - The Serac Gate: the span's far end burns two ice beacons, seen from its card; reached first they blaze, caught they
     go out; lost, the snow gives under the sled in a burst of powder and ice.
-  - The Caldera Leap: lost, the far braziers smoke.
+  - The Caldera Leap: its masts and its far line's columns measured from the shelf where the ground beside it falls to
+    the lava (they stood down in the lake, out of every frame); lost, the far braziers smoke.
   - Mirror Lake: lost, the ice throws a glint of dust as the scribe fades.
   - The Bend Bells: won, every bell rings again at once and the onlookers throw their hats; lost, the unrung bells
     hang dark.
-  - The Labyrinth: the split's own ghost, a mint mote riding the track at the split's pace from its first metre with a
-    short trail (course0's `pace` sketch, redrawn without the wash: a 3.5 m light, not 9 m); beaten, it breaks into
-    motes.
+  - The Labyrinth: the split itself, a line of mint light from wall to wall at the split's pace from its first metre,
+    a post of light on each crest and a mote at its head (course0's `pace` sketch, redrawn without the wash: a 3.5 m
+    light, not 9 m; a lone mote read as one more ghost); beaten, it breaks into motes.
   - The Lighthouse: the beam by day (course0's sketch, the one picked blind): the pools laid over the snow in the
-    lantern's marigold, the shaft a cool white, wider and plain by day; a mark ridden flashes the lantern, won it flashes
+    lantern's marigold, the shaft a cool white, wider and plain by day, fading out before it meets the snow; a mark ridden flashes the lantern, won it flashes
     three times.
   - The Sea Stacks: the next gap's spray rises through it every second or so (its tell); a gap threaded throws spray up
-    through it; won, the gulls lift off seaward. Its pools are the spray's cool white, apart from the beam's marigold.
+    through it; each gap has its own stack close in under the fence, the cliff's dark rock with a cap of snow (a blind
+    sort saw the far stacks as specks); won, the gulls lift off seaward. Its pools are the spray's cool white, apart from the beam's marigold.
   - The Great Geo: won, the far shelf's snow goes up in a spindrift with the lamps' flare.
   - Gablefall: the washing half as large again; Market Day's awnings out over the street (2.6 m from the fronts, not
     1.7); the Roof Run's lantern glass a third larger. Won, the market's bunting runs up the street in the stalls'
@@ -116,7 +120,7 @@ already did.
     Horseshoe's iron lamps.
   - Gullhaven (on the moor's side; seaward is the cliff): the Cape's daymark pennants, the Geos' blue storm streamers,
     the harbour's lamps.
-  - Gablefall: flags out from the house fronts over the street, the church's lilac, the market's green, the river's
+  - Gablefall: pennants out from the house fronts over the street, the church's lilac, the market's green, the river's
     blue, hung clear of a rider's head (a test reads every vertex in the street).
   - Never a locked role's colour, poles pale (never a dark hazard's silhouette): `tests/stagedress.test.ts`.
   - Cost: one merged mesh a stage, built at `setCourse`, drawn only while the rider is within 320 m of it: one draw,
@@ -208,6 +212,63 @@ under the fence.
   own dressing apart by design; one that pairs what looks alike scores the dressing. The base frames reward the second
   strategy (their seams do look alike), the dressed frames the first.
 
+### The third verb sort, and where the re-sort stands (answers in `shots/r11/course1/r3/answers/`)
+
+Ash Market shot again after two more changes (commits d9ead9b, 3f799a8, dc422b5: the lantern gates' ring, pulse and
+white-gold pool flare taken off its baskets); every other frame `v5`'s. A third fresh critic: **20 of 24 (83.3%),
+12 at medium or better, the races told apart (1 of 3).** Missed: Ash Market (steps again: the white ring round the
+rider in its frame before the peak is the pool rider's own landing, the game's landing ring, not the set piece's),
+the Caldera Leap (collapse), Petal Steps (follow: "pink V-shaped wake lines"), and the Cloud Sea (surge: a piece I did
+not change, read right by the other two critics).
+
+**The scores against section 2's bars, every critic counted:**
+
+| Sort | Bar | Baseline (my prompt) | My frames: each fresh critic | Their mean |
+| --- | --- | --- | --- | --- |
+| Set pieces by verb | 90% | 75.0% | 75.0%, 87.5%, 83.3% | 81.9% |
+| The same verb on two mountains told apart | | 0 of 3 | 0, 1, 1 of 3 (the races) | |
+| Stages by mountain | 90% | (course0: 100%) | 100%, and every stage's order 24 of 24 | |
+| Same stage or not | 90% | 68.3% | 80.0%, 86.7%, 68.3% | 78.3% |
+
+**What stands in the way of 90%** (my reading, with the evidence):
+- **Verbs.** Four pieces carry the misses across the three critics: the Caldera Leap (missed by all three: its beats
+  before and at the peak are in the air past the lip, and the far line lies below the near crest; its forge gate is
+  behind the lens by then), Ash Market (missed by all three: the rider's own landing ring in its frames, and a street of
+  lit windows that drowns its fires at 40 m), Petal Steps (missed by all three, three different readings: its stair is
+  under the lens at every beat, and the stomp's ripple reads as a line or a wake), and the clifftop pair (the Sea Stacks
+  and the Great Geo swapped once). Every other piece was read right by at least two of three. The verb sort's frames are
+  fixed ticks of pool riders' runs; for these three the ticks show the sled's air or a street, not the object. Two
+  routes: frame the object at those beats (course0's S10, the lens toward the verb's focus, which its sketch found did
+  nothing at the legend look's caps; with caps of its own it may), or change the beat the sort shoots (a frame at the
+  lip for a leap).
+- **The same verb twice.** The races are now told apart by two critics of three. Gates (the Ice Cavern and Ash Market)
+  and steps (Old Town and Petal Steps) are never paired, because one of each pair is misread (Ash Market, Petal Steps).
+- **Same stage or not.** Not stable with one critic: three fresh critics on nearly the same sheets scored 80.0%, 86.7%
+  and 68.3%, and their own words say why: a critic who pairs what looks alike scores the dressing; one who assumes "the
+  end of one stage and the start of the next are seconds apart, so they look alike" pairs lookalikes across the line
+  and scores it backwards. The measure as written rewards the second strategy on undressed frames. **Recommend** the
+  main lane take the bar as the mean of three critics, or shoot the pairs away from the seams (each stage's middle and
+  one more inside frame), so the sort measures places and not a guess about where the seams fall.
+- **Gullhaven's stage 2 shape** (DECISIONS 435): the re-sort tells the Cape from the Geos (the second critic grouped
+  all three of Gullhaven's stages right; the stages-by-mountain critic placed all three in order). **Recommend: keep the
+  shape.**
+
+### The blind pairs (each look I changed against course0's frame of the same tick)
+
+42 pairs, `scripts/playtest/blind-pairs.mjs` (seed 11; `shots/r11/course1/pairs/set/`, the key outside it), two fresh
+critics, 21 each, asked which version "shows more clearly what the rider is doing there, or what this place's challenge
+is", what differs, and whether either looks broken. **The new frame picked 24 times, the old 6, the same 12; the old
+picked at most once in any look's three** (the bar: at most 1 of 3). Per look (new, old, same): Temple Town 2 1 0, the
+Ice Cavern 1 0 2, the Lighthouse 3 0 0, the Labyrinth 2 0 1, the Sea Stacks 2 1 0, the Serac Gate 3 0 0, the First
+Drop 2 0 1, the Washing Lines 1 0 2, Market Day 3 0 0, Ash Market 0 1 2, Old Town 2 1 0, Petal Steps 0 1 2, the stage
+dressing 2 0 1, the finishes 1 1 1. Two of the old picks were for the old lantern strings ("a string of lanterns
+between two poles spans the track, a clear gate to thread"): the prop that made the steps read as gates.
+- **What they found wrong in the new frames, and what was done** (commit 9f4a412): Ash Market's fires overhead washed
+  the frame's top half orange (now held small over the lens); the cavern's flight bunched in one clump (spread wide); the
+  lighthouse's shaft lay on the snow as a hard-edged patch (its wide end fades out first); Gablefall's flags read as
+  floating boxes (pennants now). Left as they are, minor: a stage post close to the lens leans at the frame's edge (the
+  wide lens), Sakura's climax bunting is large where it crosses the top of the frame, a ghost's tag can sit over a gate.
+
 ## 4b. Text for ART.md (14 and 15) for the main lane
 
 > **The set pieces' own things (round 11).** No two verbs hang the same prop. Lantern gates keep their paper lanterns
@@ -261,7 +322,21 @@ under the fence.
 
 ## 6. Draws at Low
 
-(To come: measured on Low at the same ticks.)
+Measured, not estimated: the set pieces' beats on Low, this branch against the round's base (my files checked out at
+b42ecab for the run, then put back), the same pool riders at the same ticks (`scripts/playtest/r11-course1-low.sh`,
+`-low3.sh`, `r11-course1-lowdiff.mjs`; logs in `shots/r11/course1/low-*`, `low3-*`, `low-diff.txt`).
+- **No new draw per set piece on Low.** The set pieces' kit (every verb's glows, decals and pools, the legends and the
+  climax) drew the same number of draws before and after at every one of the 24 shots logged with it (Frostfang's
+  three pieces, the First Flame, the Old Run's peal and glaze: 3, 1, 2, 4 or 0 before and after alike). By construction
+  the same holds elsewhere: no verb uses a new pool, the climax's bunting replaces a lantern pool's draw with pennants
+  merged into its wires (one draw fewer on Pinecrest, Sakura and the new mountains), and the new mountains' pieces add
+  only parts merged into the meshes they already drew (the Sea Stacks' stacks, Gablefall's awnings and washing).
+- **The stage dressing is +1 draw on Low, +2 within reach of a line** (one merged mesh a stage, drawn within 320 m of
+  it). That is a stage's, not a set piece's; on Low its triangles are about 2,000 to 20,000 a frame (`low-diff.txt`).
+- Whole-frame draw counts over all 107 shots differ by -5 to +6 from the base, and the per-root counts say why: one
+  scene root (the landmark pieces built on idle time, `Object3D:17` in `low3-*`) shows 1 or 6 visible draw objects at
+  the same tick in either build, as its idle building falls; the rest is the dressing. Frame times are not given (the
+  machine is shared); the main lane's quiet sitting should time Low with the dressing on.
 
 ## 6b. A fault of mine in the slot's use (for the main lane to know)
 
@@ -284,6 +359,40 @@ stop a capture by the loop's own process id and its children, and run one captur
   then open a browser; they give it back as each browser closes. Recommend `slot-take.sh` be retired or given
   browser-slot.sh's rules.
 
-## 7. What the main lane must decide
+## 7. What is still short, and what the main lane must decide
 
-(To come.)
+**Built, in course0's order:** S1 (a sound of its own: steps, stings, machines), S2 (a win and a loss in each piece's
+own things), S11 (the clusters: each verb its own hanging thing, the beam by day, the Labyrinth's split line, the
+clifftop three apart, Gablefall's roofs apart), C1 and C2 (each stage dressed as its own place on all eight, a taller
+pair at each threshold), S7 (tells where they were missing: the First Drop's ring poles, Mirror Lake's ice-edge lamps,
+the Caldera's far columns, the Sea Stacks' spray and stacks), C3 (the five's finishes as five gateways), the re-sort.
+
+**Not built:** S10 (frame it: the lens toward the verb's focus with caps of its own), S8 (the aurora and dawn light
+beats), S9 (a glyph a verb on the card: teach1's card), C1's landmark pinning (each stage's first landmark site
+pinned to its own kind in `landmarks.ts` SitePlan; the dressing does the threshold's work instead), C2's place pieces
+(the hotel's facade in the first straight, the squall arriving in the Geos, the church behind the first roofs), C4 (the
+glacier's second ravine dressed as the Crevasse's own).
+
+**Decisions, each with my recommendation:**
+1. **Take this lane's work as milestone 4's C1 to C3, the bars not met.** Verbs 75% to a mean of 82% (best 87.5%), the
+   same verb told apart 0 to 1 of 3, same stage 68% to a mean of 78% (best 86.7%), stages by mountain 100% with their
+   order 24 of 24, the blind pairs passed for every look, no new draw per set piece on Low. **Recommend yes.**
+2. **The re-sort's protocol.** One critic is not a measure for "same stage or not" (80.0, 86.7 and 68.3% on nearly the
+   same sheets). **Recommend** the bar be the mean of three fresh critics, and the pairs shot from inside each stage
+   rather than at its seams.
+3. **The three verbs still misread** (the Caldera Leap, Ash Market, Petal Steps): their beats show the sled's air or
+   a street, not the object. **Recommend** S10 next, the lens drawn toward the verb's focus at those beats with caps of
+   its own (course0's sketch used the legend look's 0.14 rad and moved nothing), measured by the same sort.
+4. **Gullhaven's stage 2 shape: keep it** (the re-sort tells the Cape from the Geos).
+5. **The stage dressing's draw on Low** (+1, +2 at a line). **Recommend keep it on every tier**; if the quiet sitting
+   finds Low short of its target, draw it from Medium up and keep the thresholds' pairs on Low.
+6. **Listening.** No one has heard the set pieces' new sounds. **Recommend** the main lane's listening pass hears each
+   machine and each sting on the produced score and the live band before the release (LISTENING.md).
+7. **Merging beside mech1.** mech1's two cases sit beside my cues in `sfx.ts` on round-11; my hunks are in `moment()`, the
+   marquee case, `reset()`, `frame()` and the new `pieces` getter. **Recommend** merging this branch after mech1's,
+   keeping both sets of cases.
+8. **`slot-take.sh`.** Its 90-minute stale rule and missing read-back let an orphaned capture of mine open a browser
+   (section 6b). **Recommend** it be retired, or given browser-slot.sh's rules.
+
+**Tests:** `npx tsc --noEmit -p .` clean at every commit; the full suite (`npx vitest run --maxWorkers=3`, heavy slot)
+134 files, 2,363 tests, all passed at cec2d6b, and again at the last commit (below).
