@@ -65,19 +65,24 @@ const PAST = 90;
 const PIVOT_H = 11;
 const YOKE_H = 5.7;
 const WIRE_H = 9.1;
-/** Round 11: the surge's far line stands a mast this tall each side, a column of fire on it. */
-const FAR_MAST = 7.5;
+/** Round 11: the surge's far line stands a mast this tall each side, a column of fire on it. (The course2 lane: 11 m,
+ *  from 7.5, its fire half as large again: from the flight, 60 to 150 m short of it, the columns were two sparks among the
+ *  shelf's ash cairns and no sort saw a far line to reach.) */
+const FAR_MAST = 11;
 /** Where a far-line mast's height is measured from: the ground past the edge, or the shelf's own height where that
  *  ground falls away to the lava. */
 function farFoot(c: Course, x: number, z: number): number {
   return Math.max(c.ground(x, z), c.baseY(z) - 0.5);
 }
-/** Round 11: the First Drop's ring poles at the lip (their rings are light). (The course2 lane: 12 m, and their rings
- *  half as large again, so they stand over the run-in's brow at the card; at 8.5 m they were two dots there.) */
-const RING_POLE = 12;
+/** Round 11: the First Drop's ring poles at the lip (their rings are light). (The course2 lane: masts of 22 m, and their
+ *  rings half as large again, so they stand over the run-in's brow at the card: the run-in steepens into the lip, and at
+ *  8.5 m, and at 12, the rings were two dots on the brow's line from the card's moment, 117 m short of the lip.) */
+const RING_POLE = 22;
 /** Round 11: Mirror Lake's lamps at the ice's edge, metres tall. (The course2 lane: 8.4, from 5.2, so the card's moment
  *  sees them over the approach's banners.) */
 const SLIDE_LAMP = 8.4;
+/** Round 11 (the course2 lane): the lake lamps' paper, the ice's deep blue (never the ghosts' mint). */
+const LAKE = new Color('#3E78D0');
 /** How far apart the lantern arches of a street of hops stand. */
 const ARCH_STEP = 36;
 
@@ -886,9 +891,9 @@ export class VerbWorld {
           if (j === 1) {
             // The column of fire on its mast: tall while the far line waits, roaring white-hot for the win.
             const fy = farFoot(c, x, z) + FAR_MAST;
-            kit.glow(x, fy + 2.6, z, 6.5 * Math.min(1.6, 0.7 + 0.5 * lum), col, 2.2, GLOW_FLAME, 0.6);
-            kit.glow(x, fy + 1.4, z, 3.2, HOT, 2.2, GLOW_FLAME, 0.6);
-            kit.glow(x, fy + 2, z, 14, EMBER, 0.35 * lum, GLOW_SOFT);
+            kit.glow(x, fy + 3.6, z, 9.5 * Math.min(1.6, 0.7 + 0.5 * lum), col, 2.3, GLOW_FLAME, 0.6);
+            kit.glow(x, fy + 1.8, z, 4.6, HOT, 2.3, GLOW_FLAME, 0.6);
+            kit.glow(x, fy + 2.6, z, 20, EMBER, 0.4 * lum, GLOW_SOFT);
           }
         }
       }
@@ -1141,6 +1146,9 @@ export class VerbWorld {
           const x = c.centerX(z) + side * (c.halfWidth(z) + 1.6);
           const y = c.ground(x, z) + SLIDE_LAMP + 0.4;
           const won = over && l.won && done >= 0;
+          // (The course2 lane: a lantern of the ice's own deep blue under its star. By day an ice-white light on sunlit snow
+          // was nothing at the card's moment; a lit form in a value of its own reads against the snow and the sky.)
+          this.lan(x, y - 0.9, z, null, 1.1, 1.5, 1.1, won ? WHITE_GOLD : LAKE, won ? 1.6 : 1.1);
           kit.glow(x, y, z, 3.8, won ? WHITE_GOLD : ICE, won ? 2 : 1.6, GLOW_STAR);
           kit.glow(x, y, z, 9, ICE, 0.38, GLOW_SOFT);
         }
