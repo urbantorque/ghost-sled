@@ -83,7 +83,6 @@ const WINDOW = 4;
 const MEDIAN_AFTER = 1.5;
 /** A frame over this many ms missed a 60 Hz vsync. */
 const LONG_MS = 21;
-const ascending = (x: number, y: number) => x - y;
 /** Headroom to step up: the frame's own main-thread work (scripts, the render's command encoding)
  *  under this at the 90th percentile, frames on vsync, held for HEADROOM_S seconds. Stepping up
  *  costs more of both CPU and GPU, so the bar sits at well under half the 60 Hz budget. */
@@ -112,8 +111,18 @@ export class TierController {
   private endWork = () => {
     this.work = performance.now() - this.t0;
   };
-  private sorted: number[] = [];
   locked = false;
+  /** Round 11 (the smooth1 lane): seconds left in which no step is taken (a switch: no tier step in its first 10 s, so the
+   *  new place's first seconds, which every place draws heavier, never read as a reason to leave the tier). */
+  private held = 0;
+  /** Round 11: the resolution scaler can still draw fewer pixels (app.ts sets it each frame). Frames that run long
+   *  while the main thread's work is well inside them are the GPU's: the scaler answers them first, and the tier steps
+   *  down only once it has no room left. Until round 11 a GPU-bound title stepped the tier: the Old Run's on this laptop
+   *  went to Low under a second veil (notes/r11-perf.md 1b). */
+  scalerRoom = false;
+  /** Round 11: the GPU's 90th percentile frame (ms) where the browser times it, else NaN (app.ts sets it each frame). A
+   *  step up asks for room on the GPU too: the headroom rule's main-thread work says nothing of a GPU's fill rate. */
+  gpuP90 = Number.NaN;
   /** Round 10: a run is on. The tier never changes during one: a step the frames call for waits here (`pending`) and is
    *  taken at the next safe point, when the app calls settle() (the results, the title). A step down outranks a step
    *  up; the measuring goes on meanwhile. */
@@ -127,6 +136,15 @@ export class TierController {
   constructor(initial: Tier, ceiling: Tier = 'high') {
     this.tier = initial;
     this.ceiling = ceiling;
+  }
+
+  /** Round 11: no step for `seconds` (a switch), the window cleared so they are judged afresh after. */
+  hold(seconds: number): void {
+    this.held = Math.max(this.held, seconds);
+    this.samples.length = 0;
+    this.works.length = 0;
+    this.span = 0;
+    this.goodTime = 0;
   }
 
   force(t: Tier | 'auto', guess: Tier): void {
@@ -170,6 +188,10 @@ export class TierController {
       return;
     }
     if (this.locked || document.hidden || dt > 0.1 || dt <= 0) return;
+    if (this.held > 0) {
+      this.held -= dt;
+      return;
+    }
     if (this.warmup > 0) {
       this.warmup -= dt;
       return;
@@ -191,7 +213,10 @@ export class TierController {
     let t = 0;
     let k = n;
     while (k > 0 && t < MEDIAN_AFTER) t += this.samples[--k] / 1000;
-    if (idx > 0 && this.quantile(this.samples, k, n, 0.5) > 19.5) return this.down(idx);
+    // (Round 11: frames the GPU holds, with the scaler still able to draw fewer pixels, are the scaler's to answer.)
+    const median = quantileOf(this.samples, k, n, 0.5);
+    const gpuBound = this.scalerRoom && quantileOf(this.works, k, n, 0.5) < median * 0.6;
+    if (idx > 0 && median > 19.5 && !gpuBound) return this.down(idx);
     // Judder steps down too: a GPU just over budget alternates 16.7 and 33.3 ms frames, which keeps
     // the median at 16.7 while the run plays at ~50 fps. More than 15% missed frames over the whole
     // window counts; the long window keeps one-off hitches (chunk builds, shader warm-up) from
@@ -199,12 +224,14 @@ export class TierController {
     let long = 0;
     for (const s of this.samples) if (s > LONG_MS) long++;
     const full = this.span >= WINDOW - 0.25;
-    if (idx > 0 && full && long > n * 0.15) return this.down(idx);
+    const judderGpu = this.scalerRoom && quantileOf(this.works, 0, n, 0.5) < quantileOf(this.samples, 0, n, 0.5) * 0.6;
+    if (idx > 0 && full && long > n * 0.15 && !judderGpu) return this.down(idx);
     // Headroom: the work is light and the frames are on time (as good as no long frames).
     const up = idx + 1 <= ORDER.indexOf(this.ceiling) ? ORDER[idx + 1] : undefined;
     if (up && this.upgradesLeft > 0 && !this.failed.has(up) && full && long <= n * 0.02) {
-      const w = this.quantile(this.works, 0, n, 0.9);
-      if (w < HEADROOM_MS) {
+      const w = quantileOf(this.works, 0, n, 0.9);
+      // (Round 11: and the GPU's frame well inside the budget where it is timed: 60% of a 60 Hz frame.)
+      if (w < HEADROOM_MS && !(this.gpuP90 >= 10)) {
         this.goodTime += dt;
         if (this.goodTime > (up === 'ultra' ? HEADROOM_ULTRA_S : HEADROOM_S)) {
           if (this.inRun) this.pending ??= up;
@@ -244,14 +271,6 @@ export class TierController {
     return true;
   }
 
-  /** The q quantile of a[from..to) (NaN entries sort last, so unmeasured work never counts as room). */
-  private quantile(a: number[], from: number, to: number, q: number): number {
-    const s = this.sorted;
-    s.length = 0;
-    for (let i = from; i < to; i++) s.push(Number.isNaN(a[i]) ? Infinity : a[i]);
-    s.sort(ascending);
-    return s.length ? s[Math.min(s.length - 1, Math.floor(s.length * q))] : 0;
-  }
 }
 
 /** Round 10 (P3, the smooth lane): the drawing buffer's scales the resolution scaler steps through, under the tier's own
@@ -263,12 +282,61 @@ const SCALE_WINDOW = 2;
 const SCALE_UP_S = 4;
 const SCALE_RETRY_S = 30;
 
+/** Round 11 (the smooth1 lane): judged on the GPU's own time (gputimer.ts), where the browser times it. A 60 Hz frame is
+ *  16.7 ms: the scaler steps down when the GPU's median frame passes GPU_HI or GPU_JUDDER_SHARE of its frames pass
+ *  GPU_JUDDER, and back up when the scale above would come in under GPU_UP. What the scale above would cost is what the
+ *  last step between the two measured (the GPU's frame at one against the other, for RATIO_FRESH_S), and with none as
+ *  fresh as that, the same as here: so it is tried, and a try that fails waits twice as long for the next. How much of
+ *  the GPU's frame the pixels hold changes from place to place: on this laptop a step from 1 to 0.72 took Frostfang's
+ *  heavy first 400 m on Medium from 20 or 21 ms to 15, and High's next kilometre not at all (notes/r11-smooth1.md 2).
+ *  Kept 30 s, a ratio measured in the heavy stretch held High at 0.6 for half a minute after it (final1/m-high-A1). */
+const GPU_HI = 16.4;
+const GPU_JUDDER = 17.5;
+const GPU_JUDDER_SHARE = 0.3;
+const GPU_UP = 16;
+const RATIO_FRESH_S = 8;
+/** Seconds the scale above must be in reach before a step up to it is tried, by the GPU (doubled at each failed try). */
+const GPU_UP_S = 2;
+/** Seconds of the GPU's times the scaler judges by. */
+const GPU_WINDOW = 1;
+/** The GPU's times count while one has come in within this many seconds (a browser without the timer, or a lost
+ *  context, falls back to the frames). */
+const GPU_FRESH_S = 0.5;
+/** Round 11: never locked after one try. A step down taken back (fewer pixels were not what the frame waited on) waits
+ *  DEEPER_RETRY_S before the scaler goes that deep again. A step up taken back within UP_FAILED_S doubles the wait
+ *  before the next try at that scale, from SCALE_UP_S up to UP_RETRY_MAX_S. */
+const DEEPER_RETRY_S = 30;
+const UP_FAILED_S = 6;
+const UP_RETRY_MAX_S = 120;
+
+/** A scratch array for quantiles, sorted as numbers: a typed array's sort boxes nothing (the controllers' sorts with a
+ *  comparator were 2.3 MB a second of a run's garbage, notes/r11-perf.md 7b). */
+const scratch = new Float64Array(4096);
+
+/** The q quantile of a[from..to), NaN entries as Infinity (so unmeasured work never counts as room). */
+function quantileOf(a: readonly number[], from: number, to: number, q: number): number {
+  const n = Math.min(to - from, scratch.length);
+  if (n <= 0) return 0;
+  for (let i = 0; i < n; i++) {
+    const x = a[from + i];
+    scratch[i] = Number.isNaN(x) ? Infinity : x;
+  }
+  const s = scratch.subarray(0, n).sort();
+  return s[Math.min(n - 1, Math.floor(n * q))];
+}
+
 /**
  * Round 10 (P3, the smooth lane): holds a frame-time target on every tier by drawing fewer pixels when the GPU is what
  * holds the frame, never by recompiling (a tier change rebuilds the scene; this only resizes the drawing buffer and
  * the passes' targets). It steps down a scale at once when the frames run long while the main thread's own work is
  * well inside them (a frame the CPU holds is not helped by fewer pixels, and is the tier's to answer, between runs),
  * and back up one scale at a time once the frames have held on time for a while.
+ *
+ * Round 11 (the smooth1 lane, notes/r11-perf.md 3b): where the browser times the GPU (gpu(), gputimer.ts) it is judged
+ * on the GPU's own milliseconds instead. By the frames alone, on a 60 Hz screen a GPU a little over budget keeps the
+ * median frame at 16.7 ms at any scale, so no step could show a gain: it was taken back 2.5 to 3 s later every time,
+ * and the scaler then locked for the tier. By the GPU's time a step shows what it saved, a step up is tried when its
+ * pixels say it fits, and nothing locks: a step that failed is tried again later, later each time it fails.
  */
 export class ResolutionScaler {
   /** Index into RENDER_SCALES. */
@@ -282,23 +350,76 @@ export class ResolutionScaler {
    *  hold is not tried again straight away. */
   private leftAt: number[] = RENDER_SCALES.map(() => -Infinity);
   private clock = 0;
-  private sorted: number[] = [];
   /** Round 10 (DECISIONS 426): the median frame (ms) at the scale just left for this one, until this one has been
-   *  judged by a full window; NaN when no step down waits on its verdict. */
+   *  judged by a full window; NaN when no step down waits on its verdict. (Round 11: the GPU's median, by the GPU.) */
   private downFrom = NaN;
-  /** The deepest scale (index) this tier may use: a step down that did not make the frames faster is taken back, and
-   *  the tier goes no deeper (a frame the CPU holds, read as the GPU's: Low at 6x went to 0.6 and stayed there). */
+  /** The deepest scale (index) the scaler goes to until `deeperAt` (its clock): a step down that did not make the frames
+   *  faster is taken back (a frame the CPU holds, read as the GPU's: Low at 6x went to 0.6 and stayed there). Until
+   *  round 11 that held for the tier. */
   private floor = RENDER_SCALES.length - 1;
+  private deeperAt = -Infinity;
+  /** Round 11: the GPU's times (ms) of the last GPU_WINDOW seconds, oldest first, with when each came in. */
+  private gpus: number[] = [];
+  private gpuAt: number[] = [];
+  private lastGpu = -Infinity;
+  /** Round 11: how long each scale must be in reach before a step up to it is tried by the GPU (GPU_UP_S, doubled at
+   *  each failed try), and when the last step up came. */
+  private upHold: number[] = RENDER_SCALES.map(() => GPU_UP_S);
+  private upAt = -Infinity;
+  /** Round 11: the GPU's median at the scale before the last step (judged by the first full second after it), and that
+   *  step's index; then, for each scale, the GPU's frame there against the scale above as the last step between them
+   *  measured, and when. */
+  private stepFrom = NaN;
+  private stepFromI = 0;
+  private ratio: number[] = RENDER_SCALES.map(() => NaN);
+  private ratioAt: number[] = RENDER_SCALES.map(() => -Infinity);
   onChange: ((scale: number) => void) | null = null;
 
   get scale(): number {
     return RENDER_SCALES[this.i];
   }
 
+  /** Round 11: the GPU's times are what it is judged on (a time has come in within GPU_FRESH_S). */
+  get byGpu(): boolean {
+    return this.clock - this.lastGpu < GPU_FRESH_S;
+  }
+
+  /** Round 11: the scaler could still draw fewer pixels now (the tier controller lets it answer slow frames first). */
+  get hasRoom(): boolean {
+    return this.i < RENDER_SCALES.length - 1 && (this.i < this.floor || this.clock >= this.deeperAt);
+  }
+
+  /** Round 11: the GPU's 90th percentile frame (ms) over the last second where it is timed, else NaN. */
+  get gpuP90(): number {
+    return this.byGpu && this.gpus.length >= 8 ? quantileOf(this.gpus, 0, this.gpus.length, 0.9) : NaN;
+  }
+
+  /** Round 11: judges nothing for `seconds`, its windows cleared: a place's first draws (a new world, a compile behind
+   *  the veil just ended) run its GPU 3 to 5 ms heavier for a few seconds (notes/r11-perf.md 3f), and a step judged on
+   *  them, or a step's verdict, was the place's first seconds and not its scale. */
+  pause(seconds: number): void {
+    this.wait = Math.max(this.wait, seconds);
+    this.samples.length = 0;
+    this.works.length = 0;
+    this.gpus.length = 0;
+    this.gpuAt.length = 0;
+    this.span = 0;
+    this.goodTime = 0;
+    this.downFrom = NaN;
+    this.stepFrom = NaN;
+  }
+
   /** Back to the full scale, the window cleared (a tier change: the new tier is judged afresh). */
   reset(): void {
     this.downFrom = NaN;
     this.floor = RENDER_SCALES.length - 1;
+    this.deeperAt = -Infinity;
+    for (let k = 0; k < this.upHold.length; k++) {
+      this.upHold[k] = GPU_UP_S;
+      this.ratio[k] = NaN;
+      this.ratioAt[k] = -Infinity;
+    }
+    this.stepFrom = NaN;
     this.go(0);
   }
 
@@ -307,10 +428,27 @@ export class ResolutionScaler {
     this.i = i;
     this.samples.length = 0;
     this.works.length = 0;
+    this.gpus.length = 0;
+    this.gpuAt.length = 0;
     this.span = 0;
     this.goodTime = 0;
     this.wait = 1;
     if (changed) this.onChange?.(this.scale);
+  }
+
+  /** Round 11: one frame's GPU time (ms), as the timer reports it, a frame or two late. Kept only once the wait after a
+   *  change is over: the frames before it were drawn at the scale before, or carry the resize's own long frame. */
+  gpu(ms: number): void {
+    if (!(ms >= 0) || !Number.isFinite(ms)) return;
+    this.lastGpu = this.clock;
+    if (this.wait > 0) return;
+    this.gpus.push(ms);
+    this.gpuAt.push(this.clock);
+    // (Trimmed here too: a probe that holds frame() off would otherwise keep them all.)
+    if (this.gpus.length > 600) {
+      this.gpus.shift();
+      this.gpuAt.shift();
+    }
   }
 
   /** One frame's duration (s) and the main-thread work of a recent frame (ms, NaN where unmeasured). Hidden-tab and
@@ -322,6 +460,7 @@ export class ResolutionScaler {
       this.wait -= dt;
       return;
     }
+    if (this.byGpu) return this.frameByGpu(dt);
     this.samples.push(dt * 1000);
     this.works.push(workMs);
     this.span += dt;
@@ -333,25 +472,22 @@ export class ResolutionScaler {
     const n = this.samples.length;
     let long = 0;
     for (const x of this.samples) if (x > LONG_MS) long++;
-    const frameMs = this.quantile(this.samples, 0.5);
-    const workMs50 = this.quantile(this.works, 0.5);
+    const frameMs = quantileOf(this.samples, 0, n, 0.5);
+    const workMs50 = quantileOf(this.works, 0, n, 0.5);
     const slow = frameMs > 19.5 || long > n * 0.15;
     const full = this.span >= SCALE_WINDOW - 0.25;
     // (Round 10, DECISIONS 426: a step down is judged by a full window at the new scale before anything else. If the
     // frames are not at least 8% faster, fewer pixels were not what they waited on: the step is taken back and the
-    // tier goes no deeper. The work below is the frame callback's alone, so the style, layout and paint after it, and a
-    // throttled CPU's pauses, can read as the GPU's.)
+    // scaler goes no deeper (round 11: for DEEPER_RETRY_S). The work below is the frame callback's alone, so the style,
+    // layout and paint after it, and a throttled CPU's pauses, can read as the GPU's.)
     if (!Number.isNaN(this.downFrom)) {
       if (!full) return;
       const gained = frameMs < this.downFrom * 0.92;
       this.downFrom = NaN;
-      if (!gained) {
-        this.floor = this.i - 1;
-        return this.go(this.i - 1);
-      }
+      if (!gained) return this.takeBack();
     }
     // (The GPU holds the frame: the main thread's own work is under 60% of it. Unmeasured work counts as the CPU's.)
-    if (slow && workMs50 < frameMs * 0.6 && this.i < this.floor) {
+    if (slow && workMs50 < frameMs * 0.6 && this.hasRoom) {
       this.leftAt[this.i] = this.clock;
       this.go(this.i + 1);
       this.downFrom = frameMs;
@@ -366,11 +502,80 @@ export class ResolutionScaler {
     this.goodTime = 0;
   }
 
-  private quantile(a: number[], q: number): number {
-    const s = this.sorted;
-    s.length = 0;
-    for (const x of a) s.push(Number.isNaN(x) ? Infinity : x);
-    s.sort(ascending);
-    return s.length ? s[Math.min(s.length - 1, Math.floor(s.length * q))] : 0;
+  /** Round 11: a frame judged on the GPU's times of the last second. */
+  private frameByGpu(dt: number): void {
+    const g = this.gpus;
+    while (g.length && this.clock - this.gpuAt[0] > GPU_WINDOW) {
+      g.shift();
+      this.gpuAt.shift();
+    }
+    const n = g.length;
+    const span = n ? this.clock - this.gpuAt[0] : 0;
+    if (span < GPU_WINDOW * 0.75 || n < 8) return;
+    const g50 = quantileOf(g, 0, n, 0.5);
+    let over = 0;
+    for (const x of g) if (x > GPU_JUDDER) over++;
+    const slow = g50 > GPU_HI || over > n * GPU_JUDDER_SHARE;
+    // (A step down is judged by a full second at the new scale first. By the GPU a frame its pixels hold shows it at
+    // once; one that saved nothing at all is not the pixels', and is taken back. Less than that is not judged: the place
+    // moves the GPU as much as a step does, and the next step down or up follows the GPU either way.)
+    // (The first full second after a step measures it: the GPU's frame here against the scale it came from.)
+    if (!Number.isNaN(this.stepFrom)) {
+      if (span < GPU_WINDOW * 0.9) return;
+      const lo = Math.max(this.i, this.stepFromI);
+      // (Measured only between neighbours: a jump of two says nothing of either step.)
+      if (this.stepFrom > 0 && Math.abs(this.i - this.stepFromI) === 1) {
+        this.ratio[lo] = lo === this.i ? g50 / this.stepFrom : this.stepFrom / g50;
+        this.ratioAt[lo] = this.clock;
+      }
+      this.stepFrom = NaN;
+    }
+    if (!Number.isNaN(this.downFrom)) {
+      const gained = g50 < this.downFrom * 0.97;
+      this.downFrom = NaN;
+      if (!gained) return this.takeBack();
+    }
+    if (slow && this.hasRoom) {
+      // (A step up taken back this soon was a try that failed: that scale waits twice as long before the next.)
+      if (this.clock - this.upAt < UP_FAILED_S) this.upHold[this.i] = Math.min(UP_RETRY_MAX_S, this.upHold[this.i] * 2);
+      this.upAt = -Infinity;
+      this.leftAt[this.i] = this.clock;
+      // (Far over, two scales at once: High's heavy first seconds here ran at 22 to 27 ms, and each step costs a
+      // second of waiting and judging before the next.)
+      const two = g50 > GPU_HI * 1.3 && this.i + 2 < RENDER_SCALES.length && (this.i + 2 <= this.floor || this.clock >= this.deeperAt);
+      this.step(this.i + (two ? 2 : 1), g50);
+      this.downFrom = g50;
+      return;
+    }
+    if (this.i > 0 && !slow) {
+      // (The scale above: as the last step between the two measured it, while that is fresh; else the same as here, a try.)
+      const r = this.ratio[this.i];
+      const fresh = this.clock - this.ratioAt[this.i] < RATIO_FRESH_S && r > 0.3 && r <= 1.05;
+      if ((fresh ? g50 / r : g50) < GPU_UP) {
+        this.goodTime += dt;
+        if (this.goodTime > this.upHold[this.i - 1]) {
+          this.step(this.i - 1, g50);
+          this.upAt = this.clock;
+        }
+        return;
+      }
+    }
+    this.goodTime = 0;
+  }
+
+  /** A step by the GPU, measured by the first full second after it (frameByGpu). */
+  private step(i: number, g50: number): void {
+    const from = this.i;
+    this.go(i);
+    this.stepFrom = g50;
+    this.stepFromI = from;
+  }
+
+  /** A step down that did not make the frames faster goes back up, and the scaler goes no deeper for a while. */
+  private takeBack(): void {
+    this.floor = this.i - 1;
+    this.deeperAt = this.clock + DEEPER_RETRY_S;
+    this.go(this.i - 1);
+    this.stepFrom = NaN;
   }
 }

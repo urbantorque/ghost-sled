@@ -14,7 +14,8 @@ case "$CONF" in
   phone) CONF="$ROOT/.playwright/mobile-headless.config.json" ;;
 esac
 mkdir -p "$OUT"
-S="r11-perf0-mx"
+# (Round 11, the smooth1 lane: the session and the other-browser check by the lane given, not perf0's alone.)
+S="${LANE}-mx"
 take() {
   local d="$SLOTS/slot1"
   # (The atomic mkdir first, and the owner line read only when it fails: each tool is a process on Windows, so a check
@@ -30,7 +31,7 @@ take() {
 # Playwright browsers open on the machine that are not this lane's (a browser's main process under a cliDaemon of
 # another session).
 others() {
-  powershell -NoProfile -Command "\$d = Get-CimInstance Win32_Process | Where-Object { \$_.CommandLine -match 'cliDaemon\.js' -and \$_.CommandLine -notmatch 'r11-perf0' }; \$n = 0; foreach (\$x in \$d) { \$n += @(Get-CimInstance Win32_Process -Filter \"ParentProcessId=\$(\$x.ProcessId)\" | Where-Object { \$_.Name -eq 'chrome.exe' }).Count }; \$n" 2>/dev/null | tr -dc '0-9'
+  powershell -NoProfile -Command "\$d = Get-CimInstance Win32_Process | Where-Object { \$_.CommandLine -match 'cliDaemon\.js' -and \$_.CommandLine -notmatch '$LANE' }; \$n = 0; foreach (\$x in \$d) { \$n += @(Get-CimInstance Win32_Process -Filter \"ParentProcessId=\$(\$x.ProcessId)\" | Where-Object { \$_.Name -eq 'chrome.exe' }).Count }; \$n" 2>/dev/null | tr -dc '0-9'
 }
 give() { bash "$ROOT/scripts/playtest/browser-slot.sh" give "$LANE" >/dev/null; }
 # QUIET=<percent>: before each job, wait (up to 15 min) until the whole machine's CPU over 4 s is under it, for figures

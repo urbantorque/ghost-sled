@@ -186,6 +186,12 @@ export function unclock(t: Clocked, at: number): number {
   return Math.round((lo + hi) / 2);
 }
 
+/** Round 11 (the smooth1 lane): a bot job (GhostManager.botJob): its worker while it runs, and how to begin it. */
+interface BotJob {
+  w: Worker | null;
+  start: () => void;
+}
+
 export class GhostManager {
   tracks: GhostTrack[] = [];
   private worker: Worker | null = null;
@@ -200,6 +206,10 @@ export class GhostManager {
   /** Your quickest reading this run (the opener sees you slow against it, pacer.ts openerLead). */
   private openerPeak = 0;
   onReady: (() => void) | null = null;
+  /** Round 11 (the smooth1 lane): the bot jobs (the Daily's, the Cup's and the Trial's riders) in flight, a worker each,
+   *  and whether a run holds them (holdJobs). */
+  private readonly jobs = new Set<BotJob>();
+  private jobsHeld = false;
 
   constructor() {
     try {
@@ -319,50 +329,76 @@ export class GhostManager {
    *  is: its riders, and each one's tally for the medal's targets. Empty when the worker fails. */
   generateTrial(week: string, maxTicks?: number): Promise<{ ghosts: PoolGhostData[]; tallies: TrialTallyData[] }> {
     return new Promise((resolve) => {
+      const none = { ghosts: [], tallies: [] };
+      this.botJob(
+        (reqId): WorkerIn => ({ type: 'trial', reqId, week, maxTicks }),
+        (m, reqId) => (m.type === 'trial' && m.reqId === reqId ? { ghosts: m.ghosts, tallies: m.tallies } : m.type === 'error' && m.id === -reqId ? none : undefined),
+        none,
+        resolve,
+      );
+    });
+  }
+
+  /**
+   * Round 11 (the smooth1 lane): a bot job in a short-lived worker of its own (so a race's replays never queue behind
+   * it), started now, or once the run that holds the jobs is over (holdJobs). `ask` makes its message, `answer` reads
+   * the worker's (undefined: not its answer), `fail` is what a worker that fails gives.
+   */
+  private botJob<T>(ask: (reqId: number) => WorkerIn, answer: (m: WorkerOut, reqId: number) => T | undefined, fail: T, resolve: (v: T) => void): void {
+    const job: BotJob = { w: null, start: () => undefined };
+    const finish = (v: T): void => {
+      job.w?.terminate();
+      job.w = null;
+      this.jobs.delete(job);
+      resolve(v);
+    };
+    job.start = () => {
       let w: Worker;
       try {
         w = new Worker(new URL('../workers/ghost.worker.ts', import.meta.url), { type: 'module' });
       } catch {
-        return resolve({ ghosts: [], tallies: [] });
+        return finish(fail);
       }
+      job.w = w;
       const reqId = nextReq++;
-      const done = (o: { ghosts: PoolGhostData[]; tallies: TrialTallyData[] }) => {
-        w.terminate();
-        resolve(o);
-      };
       w.onmessage = (e: MessageEvent<WorkerOut>) => {
-        const m = e.data;
-        if (m.type === 'trial' && m.reqId === reqId) done({ ghosts: m.ghosts, tallies: m.tallies });
-        else if (m.type === 'error' && m.id === -reqId) done({ ghosts: [], tallies: [] });
+        const v = answer(e.data, reqId);
+        if (v !== undefined) finish(v);
       };
-      w.onerror = () => done({ ghosts: [], tallies: [] });
-      const msg: WorkerIn = { type: 'trial', reqId, week, maxTicks };
-      w.postMessage(msg);
-    });
+      w.onerror = () => finish(fail);
+      w.postMessage(ask(reqId));
+    };
+    this.jobs.add(job);
+    if (!this.jobsHeld) job.start();
+  }
+
+  /**
+   * Round 11 (the smooth1 lane, notes/r11-perf.md 3a and 3f): the bot jobs never ride beside a run. A run that starts
+   * stops every job in flight (its worker ended, the job kept), and the title or the results start them again from the
+   * top: each is seconds of a core (2.7 s for the Daily's on this laptop when quiet, 56 s under load), and one beside a
+   * run's first seconds cost High 16 to 18 more missed vsyncs. A job has no point to pause at, so one stopped is begun
+   * again; it is made the same however often it is begun.
+   */
+  holdJobs(on: boolean): void {
+    if (on === this.jobsHeld) return;
+    this.jobsHeld = on;
+    for (const job of this.jobs) {
+      if (on) {
+        job.w?.terminate();
+        job.w = null;
+      } else if (!job.w) job.start();
+    }
   }
 
   /** Runs the bot in its own short-lived worker so race replays are never queued behind it. */
   generatePool(seed: number, count: number, salt: number, budgetRuns?: number, maxTicks?: number): Promise<PoolGhostData[]> {
     return new Promise((resolve) => {
-      let w: Worker;
-      try {
-        w = new Worker(new URL('../workers/ghost.worker.ts', import.meta.url), { type: 'module' });
-      } catch {
-        return resolve([]);
-      }
-      const reqId = nextReq++;
-      const done = (g: PoolGhostData[]) => {
-        w.terminate();
-        resolve(g);
-      };
-      w.onmessage = (e: MessageEvent<WorkerOut>) => {
-        const m = e.data;
-        if (m.type === 'pool' && m.reqId === reqId) done(m.ghosts);
-        else if (m.type === 'error' && m.id === -reqId) done([]);
-      };
-      w.onerror = () => done([]);
-      const msg: WorkerIn = { type: 'pool', reqId, seed, count, salt, budgetRuns, maxTicks };
-      w.postMessage(msg);
+      this.botJob(
+        (reqId): WorkerIn => ({ type: 'pool', reqId, seed, count, salt, budgetRuns, maxTicks }),
+        (m, reqId) => (m.type === 'pool' && m.reqId === reqId ? m.ghosts : m.type === 'error' && m.id === -reqId ? [] : undefined),
+        [] as PoolGhostData[],
+        resolve,
+      );
     });
   }
 

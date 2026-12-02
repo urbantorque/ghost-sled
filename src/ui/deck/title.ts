@@ -57,6 +57,9 @@ export const TITLE = {
   'title.ride.duelAria': 'Race {name} on {mountain}',
   'title.ride.finalWhy': 'All twelve at once',
   'title.ride.finalAria': 'Race all of The Twelve at once on {mountain}',
+  // (Round 11, the smooth1 lane: a link's Daily or Cup, its rivals still being made: Ride waits and says so.)
+  'title.ride.making': 'Making your rivals…',
+  'title.ride.makingAria': '{what}. Your rivals are being made.',
   'title.ride.grudgeWhy': '{name} is waiting',
   'title.ride.grudgeAria': 'Ride {where}. {name} is waiting here',
   // (Round 10, wave B: "faster", not "ahead": the rider above you on the ladder, not one in the race.)

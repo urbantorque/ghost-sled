@@ -1019,6 +1019,10 @@ export class SetPieces {
   private keepBuf: Clearing[] = [];
   private nearBuf: Site[] = [];
   private riderZ = 0;
+  /** Round 11 (the smooth1 lane): the start's pieces (prepareStart), kept however far off the rider is. */
+  private readonly startPins = new Set<number>();
+  /** Round 11: every start piece is made (until the pieces are made again). */
+  private startMade = false;
 
   constructor(
     private course: Course,
@@ -1218,6 +1222,8 @@ export class SetPieces {
     }
     for (const g of this.built.values()) g.dispose();
     this.built.clear();
+    this.startPins.clear();
+    this.startMade = false;
     this.pieceIce.clear();
     this.extras.clear();
     this.queue = [];
@@ -1262,6 +1268,60 @@ export class SetPieces {
     return this.finish(b);
   }
 
+  /**
+   * Round 11 (the smooth1 lane): the pieces a run's first frame would make there and then (every site drawn within three
+   * chunks and 60 m of the line, update's makeNow), queued for idle time and kept once made, so the run's first frame
+   * makes none: the start's landmark was 51 to 71 ms of it (notes/r11-perf.md 4b). Called on the title and the results,
+   * which stand far from the start; one site is flown a call until the plan reaches past them. True once all are made.
+   */
+  prepareStart(): boolean {
+    if (this.startMade) return true;
+    const reach = 3 * CHUNK_LEN + 60;
+    if (this.plan.flownTo <= reach) {
+      this.plan.flyNext();
+      return false;
+    }
+    let made = true;
+    for (const s of this.plan.planned) {
+      if (s.z - s.len >= reach || s.z + s.len < -BEHIND || !this.drawn(s)) continue;
+      this.startPins.add(s.n);
+      if (!this.built.has(s.n)) {
+        made = false;
+        this.enqueue(s);
+      }
+    }
+    // (The idle queue makes them, nearest first: the title's own view comes later in it, by sim z.)
+    this.startMade = made;
+    return made;
+  }
+
+  /** Round 11 (the smooth1 lane): the first of the pieces a run's first frame would make there and then that is not made
+   *  yet (prepareStart's), or null. A moody run remakes every piece in its light as it starts (setCourse). */
+  private startDue(): Site | null {
+    const reach = 3 * CHUNK_LEN + 60;
+    while (this.plan.flownTo <= reach) this.plan.flyNext();
+    for (const s of this.plan.planned) {
+      if (s.z - s.len >= reach || s.z + s.len < -BEHIND || !this.drawn(s) || this.built.has(s.n)) continue;
+      return s;
+    }
+    return null;
+  }
+
+  /** Round 11 (the smooth1 lane): whether a run's first frame would make a piece there and then. */
+  get startPieceDue(): boolean {
+    return this.startDue() !== null;
+  }
+
+  /** Round 11 (the smooth1 lane): one such piece made now, and kept (app.ts gives each a frame of its own that draws
+   *  nothing, before the run's first picture). False when none is left. */
+  makeStartPiece(): boolean {
+    const s = this.startDue();
+    if (!s) return false;
+    this.startPins.add(s.n);
+    this.makeNow(s);
+    return true;
+  }
+
   private finish(b: Build): BufferGeometry {
     const g = mergePiece(b.made);
     b.made = [];
@@ -1273,7 +1333,7 @@ export class SetPieces {
       const list = this.plan.planned;
       for (const [n, old] of this.built) {
         if (this.built.size <= KEEP_BUILT) break;
-        if (this.shown.some((s) => s && s.n === n) || list[n].z + list[n].len > this.riderZ - BEHIND) continue;
+        if (this.shown.some((s) => s && s.n === n) || list[n].z + list[n].len > this.riderZ - BEHIND || this.startPins.has(n)) continue;
         old.dispose();
         this.built.delete(n);
         this.pieceIce.delete(n);

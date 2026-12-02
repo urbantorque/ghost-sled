@@ -956,16 +956,18 @@ const TRACK_GLSL = /* glsl */ `
 
 /** `street` (round 9, Gablefall's terrain, terrain.ts): the street's trodden snow over cobbles, under STREET. `low`
  *  (round 10): Low's own snow (SNOW_LOW), its finer work and the other tiers' poster test compiled out; terrain.ts
- *  sets it with the tier (setSnowLow). */
-export function makeSnowMaterial(track = false, street = false, low = false): ShaderMaterial {
+ *  sets it with the tier (setSnowLow). `lite` (round 11, the smooth1 lane): a first visit's snow on the other tiers
+ *  (SNOW_LITE), Low's work without Low's poster, until the full one has compiled behind the picture (terrain.ts
+ *  setSnowLite). */
+export function makeSnowMaterial(track = false, street = false, low = false, lite = false): ShaderMaterial {
   // (Round 8, second attempt: the wind's relief tiles, baked once on idle after the first frame. snowrelief.ts.)
   startReliefBake(() => shared.uSnowFx.value > 0);
   return new ShaderMaterial({
     lights: true,
     // (Round 10, the smooth2 lane: its share of a cold compile's time, for the title's wait: world.ts warmProgress.)
-    userData: { compileCost: low ? 3 : 7 },
+    userData: { compileCost: low || lite ? 3 : 7 },
     // (Round 8, the light lane: the lamps' air, LIGHT_GLSL fogged. The snow already reads the local lights.)
-    defines: { LAMP_AIR: 1, ...(track ? { TRACK: 1 } : {}), ...(street ? { STREET: 1 } : {}), ...(low ? { SNOW_LOW: 1 } : {}) },
+    defines: { LAMP_AIR: 1, ...(track ? { TRACK: 1 } : {}), ...(street ? { STREET: 1 } : {}), ...(low ? { SNOW_LOW: 1 } : lite ? { SNOW_LITE: 1 } : {}) },
     uniforms: { ...lightsUniforms(), ...shared, ...bands, ...rock, ...lake, ...iceMirror, ...relief },
     vertexShader: /* glsl */ `
       ${SHADOW_VERT_PARS}
@@ -1063,6 +1065,11 @@ export function makeSnowMaterial(track = false, street = false, low = false): Sh
       #ifdef SNOW_LOW
         #define uSnowFx 0.0
         #define POSTER_ON 1.0
+      #elif defined(SNOW_LITE)
+        // (Round 11, the smooth1 lane: a first visit's snow on the other tiers while the full one compiles behind the
+        // picture, Low's work compiled out as Low's is, and no poster, which those tiers never draw: world.ts liteSnow.)
+        #define uSnowFx 0.0
+        #define POSTER_ON 0.0
       #else
         #define POSTER_ON 0.0
       #endif

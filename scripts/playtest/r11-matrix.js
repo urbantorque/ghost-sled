@@ -263,6 +263,36 @@ async (page) => {
         };
         return;
       }
+      // (Round 11, the smooth1 lane: a game that times its own frames, gputimer.ts, is read from instead: queries cannot
+      // nest, and one of the probe's around the frame would leave the game's scaler with none.)
+      const own = a.gpuTimer && a.gpuTimer.available ? a.gpuTimer : null;
+      if (own && opts.gpu) {
+        L.gpuExt = 'game';
+        L.tagI = new Map();
+        L.tagSeen = -1;
+        own.onSample = (ms, tag) => {
+          const i = L.tagI.get(tag);
+          if (i == null) return;
+          L.tagI.delete(tag);
+          L.gpu[i] = +ms.toFixed(2);
+        };
+        const origOwn = a.frame;
+        a.frame = function (t) {
+          const i = L.dts.length - 1;
+          const t0 = performance.now();
+          try {
+            return origOwn.call(this, t);
+          } finally {
+            L.cpu[i] = +(performance.now() - t0).toFixed(2);
+            if (own.lastTag >= 0 && own.lastTag !== L.tagSeen) {
+              L.tagSeen = own.lastTag;
+              L.tagI.set(own.lastTag, i);
+            }
+          }
+        };
+        L.pollGpu = () => {};
+        return;
+      }
       const tq = opts.gpu ? g.getExtension('EXT_disjoint_timer_query_webgl2') : null;
       L.gpuExt = !!tq;
       const orig = a.frame;

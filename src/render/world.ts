@@ -21,13 +21,14 @@ import { LakeMirror } from './lakemirror';
 import { Life } from './life';
 import { applyPalette, bands, lake, setCloudShadows, shared } from './materials';
 import { passesCompiling, passesReady } from './postfx/quad';
-import { deferProgramDeletes } from './gldeletes';
+import { deferProgramDeletes, markLinked } from './gldeletes';
 import { Midground } from './midground';
 import { LIP_FROM, Overlooks } from './overlook';
 import type { LookSet } from './compose';
 import { beginLocalLights } from './lights';
 import { Palette, getPalette, journeyDusk, journeyPalette, journeyStamp, lightReady, loadLight, overRoof } from './palette';
 import { Particles, Weather, lensPx } from './particles';
+import { SprayClock } from './sprayclock';
 import { BRUSH_REACH_BOUGH, brushPoint } from './brush';
 import { PostFX } from './post';
 import { POSTER_LAYER, PosterLayer } from './poster';
@@ -162,6 +163,8 @@ export interface FrameView {
 }
 
 const NO_BEATS: readonly Beat[] = [];
+/** Round 11 (the smooth1 lane): main-thread milliseconds a title or results frame gives the next run's ground (prepareStart). */
+const START_MS = 1.5;
 
 const tmpV = new Vector3();
 const tmpV2 = new Vector3();
@@ -412,7 +415,8 @@ export class World {
   private punch = 0;
   /** 1 while riding, easing to 0 through a crash: how much of the speed streaks the post pass gets. */
   private streakK = 1;
-  private sprayAcc = 0;
+  /** Round 11 (the smooth1 lane): the spray by the second, on a 60 Hz clock of its own (sprayclock.ts). */
+  private readonly sprayClock = new SprayClock();
   /** The dash's spirit shimmer on the rider, eased (0 to 1). */
   private dashK = 0;
   /** The garage's trail (garage.ts): the spray's warm tint and the motes the runners throw. */
@@ -495,7 +499,8 @@ export class World {
   /** Round 10 (the smooth2 lane): deletes the programs held back while they finished compiling (gldeletes.ts). */
   private readonly releasePrograms: () => void;
 
-  constructor(container: HTMLElement, seed: number, quality: QualitySettings) {
+  /** Round 11 (the smooth1 lane): `liteSnow` draws a first visit's snow lite until the full one is in (liteSnow). */
+  constructor(container: HTMLElement, seed: number, quality: QualitySettings, opts: { liteSnow?: boolean } = {}) {
     this.quality = quality;
     // Contract C10: the rider writes stencil 1 and ghosts never draw over it, so the canvas (where Low
     // renders the scene directly) carries a stencil buffer; it is cleared with depth every frame
@@ -521,6 +526,11 @@ export class World {
     applyPalette(this.palette);
     this.terrain = new Terrain(this.course, quality.terrain, quality.shadows);
     this.terrain.setSnowLow(quality.detail === 'low');
+    // (Round 11, the smooth1 lane: a first visit's snow, liteSnow.)
+    if (opts.liteSnow && quality.detail !== 'low') {
+      this.terrain.setSnowLite(true);
+      this.liteSnow = 'lite';
+    }
     this.midground = new Midground(this.course, this.palette, quality.detail, quality.terrain.reach);
     this.props = new Props(this.course, this.palette, quality.forestDensity, quality.shadows, smoothFade(quality, allSwitches(true), this.renderer), quality.detail !== 'low');
     this.setPieces = new SetPieces(this.course, this.palette, Mood.None, quality.detail, quality.shadows);
@@ -879,7 +889,8 @@ export class World {
    * the first waited longer than it had with none.
    */
   preheat(ids: readonly string[]): void {
-    if (this.warms > 0 || this.preheating) return;
+    // (Round 11: and not while the full snow compiles behind a first visit's picture, liteSnow: one at a time.)
+    if (this.warms > 0 || this.preheating || this.liteSnow !== 'off') return;
     const r = this.renderer;
     for (const id of ids) {
       const m = this.terrain.kitStandIn(id);
@@ -897,6 +908,79 @@ export class World {
   }
   private readonly preheated = new WeakMap<Material, number>();
   private preheating = false;
+
+  /**
+   * Round 11 (the smooth1 lane, notes/r11-perf.md 5): a cold first visit's wait was the snow's compile, 7.7 to 11 s of
+   * the D3D compiler, the longest chain behind the veil. On a save's first visit the snow is drawn lite first (Low's
+   * work compiled out, without Low's poster: materials.ts SNOW_LITE, about 4.7 s of that compile against 7.6 by round
+   * 10's lab), and once the veil is off the full snow is compiled behind the picture ('compiling'), given its first use
+   * on a frame of its own ('ready', firstUses), and put in at the picture's next cut (cut: the title's loop, a run's
+   * start, a switch), so it never changes in front of the player. 'off' once it is in, and on Low, which has its own.
+   */
+  private liteSnow: 'off' | 'lite' | 'compiling' | 'compiled' | 'ready' = 'off';
+  /** The full snow's stand-in while it compiles and until it is in (terrain.ts fullStandIn), and its course's kit. */
+  private fullSnow: Mesh | null = null;
+  private fullSnowKit: string | undefined = undefined;
+
+  /** Round 11: the full snow compiled behind the picture once no compile runs behind the veil, then its first use: on the
+   *  title and the results only. In a run its compile held up the run's own (a program the run first draws, linked
+   *  behind the snow on the browser's compile threads, stalled a frame 667 ms on a cold first visit), and its first use
+   *  is a frame's worth of asks. */
+  private stepLiteSnow(mode: FrameView['mode']): void {
+    if (mode !== 'title' && mode !== 'results') return;
+    const r = this.renderer;
+    if (this.liteSnow === 'lite') {
+      const m = (this.fullSnow = this.terrain.fullStandIn());
+      this.fullSnowKit = this.course.kit?.id;
+      this.liteSnow = 'compiling';
+      const prev = r.getRenderTarget();
+      r.setRenderTarget(this.post.sceneTarget);
+      void r.compileAsync(m, this.cam.camera, this.scene).then(
+        () => {
+          if (this.fullSnow === m && this.liteSnow === 'compiling') this.liteSnow = 'compiled';
+        },
+        () => {
+          if (this.fullSnow === m) this.dropFullSnow('lite');
+        },
+      );
+      r.setRenderTarget(prev);
+    } else if (this.liteSnow === 'compiled' && this.fullSnow) {
+      // (Its first use, on a title frame of its own: hundreds of asks of the driver for the snow, firstUses.)
+      const p = (r.properties.get(this.fullSnow.material as Material) as { currentProgram?: World['unused'][number] }).currentProgram;
+      if (p?.program && p.isReady() && !this.used.has(p)) {
+        this.used.add(p);
+        p.getUniforms();
+        p.getAttributes();
+      }
+      this.liteSnow = 'ready';
+    }
+  }
+
+  /** The stand-in let go (once the snow draws with its program, three keeps the program for it), the state set. */
+  private dropFullSnow(next: World['liteSnow']): void {
+    const m = this.fullSnow;
+    this.fullSnow = null;
+    this.liteSnow = next;
+    if (m) {
+      const go = (): void => {
+        (m.material as Material).dispose();
+        m.geometry.dispose();
+      };
+      // (After the frame that first draws with the full snow, so its program is never let go between the two.)
+      if (next === 'off') window.setTimeout(go, 1000);
+      else go();
+    }
+  }
+
+  /** Round 11 (the smooth1 lane): the picture cuts (the title's loop, a run's start, a switch, the reel): the full snow goes
+   *  in if it is ready for the course drawn now. One made for another course is let go and made again for this one. */
+  cut(): void {
+    if (this.liteSnow === 'off' || this.liteSnow === 'lite') return;
+    if (this.fullSnowKit !== this.course.kit?.id) return this.dropFullSnow('lite');
+    if (this.liteSnow !== 'ready') return;
+    this.terrain.setSnowLite(false);
+    this.dropFullSnow('off');
+  }
 
   /** Resolves once no compile is running behind the veil (at once if none is). */
   whenWarm(): Promise<void> {
@@ -1123,6 +1207,13 @@ export class World {
     if (shadowsChanged) this.configureShadow();
     this.terrain.setDetail(q.terrain, q.shadows);
     this.terrain.setSnowLow(q.detail === 'low');
+    // (Round 11: Low has its own snow; on another tier a stand-in made for other shadows is made again.)
+    if (this.liteSnow !== 'off') {
+      if (q.detail === 'low') {
+        this.terrain.setSnowLite(false);
+        this.dropFullSnow('off');
+      } else this.dropFullSnow('lite');
+    }
     this.midground.setTier(q.detail, q.terrain.reach);
     this.overlooks.setTier(q.detail);
     this.ghosts.pixelRatio = q.pixelRatio;
@@ -1161,9 +1252,21 @@ export class World {
     this.far.invalidate();
     this.resize();
     // Materials recompile when the shadow define changes (the hidden ones now, not on first use).
+    // (Round 11, the smooth1 lane, notes/r11-perf.md 7a: and the tier left lets go of its programs. three keeps every
+    // program a material has drawn with until the material is disposed, so a tier change doubled them and kept them, 109
+    // to 195 and then 213 over forty runs. Each material in the scene is let go here, a program no other holds with it,
+    // and the new tier's warm makes each afresh behind the veil or the results card: what is the same on both tiers comes
+    // back from the browser's program cache.)
+    const seen = new Set<Material>();
     this.scene.traverse((o) => {
-      const m = (o as { material?: { needsUpdate: boolean } }).material;
-      if (m) m.needsUpdate = true;
+      const m = (o as { material?: Material | Material[] }).material;
+      if (!m) return;
+      for (const mat of Array.isArray(m) ? m : [m]) {
+        if (seen.has(mat)) continue;
+        seen.add(mat);
+        mat.needsUpdate = true;
+        mat.dispose();
+      }
     });
     void this.warm();
   }
@@ -1685,7 +1788,38 @@ export class World {
   }
 
   /** Reset per-run visuals at the start of a run. */
+  /**
+   * Round 11 (the smooth1 lane): the run's start made ahead while the title or the results stand elsewhere on the course,
+   * a little a frame once the place is built: its ground (terrain.ts prepareStart, START_MS a frame) and then its pieces
+   * (landmarks.ts prepareStart, on idle time), so a run's first frame builds neither (notes/r11-perf.md 4b: the ground 31
+   * to 47 ms of it, the start's landmark 51 to 71).
+   */
+  private prepareStart(): void {
+    // (Round 11: behind the veil too, once the view's own ground is in: a Ride clicked while a cold first visit compiles
+    // rides the moment the compile is done, and found nothing of its start made.)
+    if (this.terrain.building) return;
+    if (this.terrain.prepareStart(performance.now() + START_MS)) this.setPieces.prepareStart();
+  }
+
+  /** Round 11 (the smooth1 lane): a piece of the run's start not made ahead (a moody run remakes them all in its light):
+   *  whether one is due, and one made now (app.ts startRun gives each a frame of its own before the first picture). */
+  get startPieceDue(): boolean {
+    return this.setPieces.startPieceDue;
+  }
+  makeStartPiece(): boolean {
+    return this.setPieces.makeStartPiece();
+  }
+
+  /** Round 11 (the smooth1 lane): a frame that draws nothing while the next run's course stands set ahead of it (app.ts
+   *  prepareCourse: Run Again onto another mountain, a night's next leg): that run's start made meanwhile. */
+  prepareAhead(): void {
+    if (this.warms > 0) return;
+    if (this.terrain.prepareStart(performance.now() + START_MS)) this.setPieces.prepareStart();
+  }
+
   beginRun(snap: Snap, event: ChaosEvent, sled = 0): void {
+    // (Round 11: a run's start and the title's shot are cuts, liteSnow.)
+    this.cut();
     this.rider.setSled(sled);
     this.trail.clear();
     this.trailForms.clear();
@@ -1728,6 +1862,7 @@ export class World {
   /** A cut in the highlight reel: the picture jumps down the course, so the groove, the spray and the
    *  ground are made fresh there and the chase lens is put behind the sled. */
   reelCut(snap: Snap): void {
+    this.cut();
     this.trail.clear();
     this.trailForms.clear();
     this.particles.clear();
@@ -1778,6 +1913,8 @@ export class World {
     // (Round 10: a frame behind the veil draws nothing, so the ground streams in faster there: warm() waits on it.)
     this.terrain.budgetMs = this.warms > 0 ? 8 : 2.5;
     this.updateChunks(s.z);
+    // (Round 11, the smooth1 lane: the next run's start, made ahead where no run is riding.)
+    if (v.mode === 'title' || v.mode === 'results') this.prepareStart();
     const ci = Math.floor(s.z / CHUNK_LEN);
     this.props.update(ci <= 0 ? -2 : ci - 1, ci + this.quality.viewChunks, v.collected, v.destroyed, ci);
     this.speedPosts.update(s.z);
@@ -1924,8 +2061,9 @@ export class World {
         if (kick > 0) this.particles.kick(pos, s.heading, this.landV.set(s.vx, g.x * s.vx + g.z * s.vz, -s.vz), kick * Math.min(2, dt * 60), s.onIce);
         // (Honey Plume: a rooster tail of honey billows thrown up all the way down, twice plain snow's.)
         if (v.mode === 'run' && this.trailPlume > 1 && s.speed > 8) sprayAmt = Math.max(sprayAmt, 0.42) * this.trailPlume;
-        this.sprayAcc += sprayAmt * dt * 60 * 1.6;
-        if (this.sprayAcc >= 1) {
+        // (Round 11, the smooth1 lane: by the second, not the frame. The sprays a second and each one's amount are a 60 Hz
+        // frame's at any rate: a 144 Hz screen threw thinner sprays, and more of them where the cap bit. sprayclock.ts.)
+        for (const amount of this.sprayClock.step(dt, sprayAmt)) {
           // Spray rides the slope: its carrier follows the ground under the sled (the title reel's
           // snapshot carries no vertical speed, and spray launched level floated off into the sky).
           // A held drift heats it from the first tier on, inside the player's vermillion (Feel's charge
@@ -1933,8 +2071,7 @@ export class World {
           // then a quarter at tier 3): drift sparks in the charge's own ramp.
           const tier = s.drifting && v.mode === 'run' ? Math.min(3, feel.driftTier) : 0;
           const heat = tier > 0 ? DRIFT_C[tier - 1] : null;
-          this.particles.spray(pos, s.heading, toward, this.landV.set(s.vx, g.x * s.vx + g.z * s.vz, -s.vz), Math.min(2, this.sprayAcc), s.onIce, heat, feel.driftCharge, tier >= 3 ? 0.26 : tier === 2 ? 0.1 : 0, this.trailTint, this.trailTintK);
-          this.sprayAcc = 0;
+          this.particles.spray(pos, s.heading, toward, this.landV.set(s.vx, g.x * s.vx + g.z * s.vz, -s.vz), amount, s.onIce, heat, feel.driftCharge, tier >= 3 ? 0.26 : tier === 2 ? 0.1 : 0, this.trailTint, this.trailTintK);
         }
         // The garage's trail: motes off the runners, more with speed (none on the title reel's hero).
         if (this.trailMote && v.mode === 'run' && s.speed > 6) {
@@ -2217,6 +2354,8 @@ export class World {
       this.firstUsesWarming();
       return;
     }
+    // (Round 11, the smooth1 lane: a first visit's full snow, behind the picture.)
+    if (this.liteSnow !== 'off') this.stepLiteSnow(v.mode);
     // (Round 10: and what came in since with a program not compiled yet sits this frame out: holdUnready.)
     const held = this.holdUnready();
     this.firstUses();
@@ -2378,6 +2517,11 @@ export class World {
     const r = this.renderer;
     // (And every program not used yet, for firstUses to take a few a frame.)
     for (const p of r.info.programs ?? []) if (!this.used.has(p)) this.unused.push(p as unknown as World['unused'][number]);
+    // (Round 11: and those three has found linked, so a tier change's deletes ask the driver nothing: gldeletes.ts.)
+    for (const p of r.info.programs ?? []) {
+      const q = p as unknown as World['unused'][number];
+      if (q.program && q.isReady()) markLinked(q.program);
+    }
     this.scene.traverse((o) => {
       const m = (o as Mesh).material as Material | Material[] | undefined;
       if (!m) return;
