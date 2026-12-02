@@ -273,6 +273,17 @@ running: from about 04:33:07 to 04:34 my browser was open while r11-mech1 held t
 stop a capture by the loop's own process id and its children, and run one capture at a time. Recommend for
 `browser-slot.sh`: a take that writes its caller's process id, so a second take under one name can be refused.
 
+- **The 04:28 open smooth1 reported** was the first of these: the orphaned `v2` loop (its task stopped at about 04:28,
+  the loop itself still running) took the slot at 04:28:35 and opened a browser for Ember. It took it with
+  `slot-take.sh`, which course0's capture script used: a quick poll, but a 90-minute stale rule (browser-slot.sh's is four
+  hours), no 15-second wait after a lane's own give, and no read-back against `who`. My logs cannot say whether
+  smooth1 had given the slot a moment before or the take overrode a hold; either way the loop should not have been
+  running.
+- **Fixed** (commit d9ead9b): `r11-course0-sp.sh` and `r11-course0-pairs.sh` take the slot with `browser-slot.sh take`
+  under the script's own lane name, check it printed `slot1`, confirm with `who` that slot1 is that lane's, and only
+  then open a browser; they give it back as each browser closes. Recommend `slot-take.sh` be retired or given
+  browser-slot.sh's rules.
+
 ## 7. What the main lane must decide
 
 (To come.)

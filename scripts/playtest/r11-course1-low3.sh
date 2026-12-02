@@ -17,3 +17,5 @@ C0_TIER=low C0_GROUP=3 bash "$SP" "$O/plan-low3.json" "$O/low3-before/" "" "http
 git checkout HEAD -- $FILES
 echo "$(date +%H:%M:%S) branch restored"
 git status --short
+# (Then Ash Market's frames again at High on the branch.)
+C0_GROUP=1 bash "$SP" "$O/plan-r3.json" "$O/r3frames/" "" "http://127.0.0.1:4950/"
