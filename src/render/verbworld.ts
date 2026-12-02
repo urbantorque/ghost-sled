@@ -655,7 +655,9 @@ export class VerbWorld {
         if (lum > 0.3) kit.glow(ex, ey - 1.6, g.z, 4.2, col, 0.22 * lum, GLOW_SOFT, 0.6);
       }
       // Its light on the snow in the opening; the next gate is called with a chevron.
-      kit.decal(c, gx, g.z, 2 * g.hw + 2, 6, col, Math.min(1.5, lum));
+      // (Round 11: under a fire basket the opening keeps a low ember glow when threaded; the white-gold flare of a lantern
+      // gate's pool, seen from behind the sled at the threading, lay round it as a ring a blind sort read as a stomp's.)
+      kit.decal(c, gx, g.z, 2 * g.hw + 2, 6, fire ? EMBER : col, fire ? (st === -1 ? 0.15 : 0.55) : Math.min(1.5, lum));
       if (next && g.z > s.z + 6) kit.decal(c, gx, g.z - 8, 4.4, 6, MARK, breathe, DECAL_CHEVRON);
       // (Round 11: not for a fire basket: seen from behind the sled the ring lay round it like a stomp's ripple, and a
       // blind sort read Ash Market as steps. A basket answers with its own flare and embers.)
