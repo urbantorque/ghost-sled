@@ -2398,6 +2398,8 @@ export class World {
   private readonly geoAt = new WeakMap<Object3D, BufferGeometry>();
   private readonly sigAt = new WeakMap<Object3D, number>();
   private readonly unready: Object3D[] = [];
+  /** Round 11 (the perf2 lane): holdUnready's one material, as a list without a new array per mesh. */
+  private readonly oneMat: Material[] = [];
 
   /**
    * Round 10 (the smooth lane): what came into the scene since the last warm with a program three has not compiled (a
@@ -2419,7 +2421,9 @@ export class World {
     this.scene.traverseVisible((o) => {
       const m = (o as Mesh).material as Material | Material[] | undefined;
       if (!m) return;
-      const mats = Array.isArray(m) ? m : [m];
+      // (Round 11, the perf2 lane: a lone material is not put in an array of its own each frame: one per visible mesh
+      // was 0.24 MB a second of a run's garbage, notes/r11-perf2.md 2.)
+      const mats = Array.isArray(m) ? m : ((this.oneMat[0] = m), this.oneMat);
       // (A program is the material's and the object's together: a new material, a version remade, or a new geometry
       // on the object (a set piece's slot given its piece) can each want one. Made, or found, now: renderer.compile
       // issues a new one without waiting on it.)

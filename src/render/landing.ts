@@ -91,6 +91,12 @@ const CRATER_SEGS = 24;
 const CRATER_LIFE = 6;
 /** Seconds the crater rides along under the sled before it is left in the snow. */
 const FOLLOW = 0.42;
+/** Round 11 (the perf2 lane): the touchdown march's block (ticks) and the clearance (m) over the snow at both of its ends
+ *  that lets the ticks inside it go unasked (LandingAid.update). At 40 m/s a block is 2 m of travel, so the snow would
+ *  have to rise 4 m and fall away again inside 2 m to hide a touchdown. Four ticks and 3 m missed two in 12,000 random
+ *  flights (Gablefall's roof ridges); three and 4 m none, asking the ground 57% as often (tests/landingmarch.test.ts). */
+export const MARCH_BLOCK = 3;
+export const MARCH_CLEAR = 4;
 /** Round 8: the stomp's shockwave, how far it runs (m, at a single stomp's width) and how long it takes (s).
  *  While it runs the crater's grid is laid wide enough to hold it, then drawn back to the crater's own size. */
 export const WAVE_R = 8.5;
@@ -434,6 +440,10 @@ export function stompWindowS(firstRun: boolean): number {
 export const DEEP_WARN_S = 0.55;
 /** Amber: time running out (ART.md 1), never a reward. */
 const AMBER = '#FFB040';
+/** Round 11 (the perf2 lane): the ring's colours parsed once, not each frame of a flight. */
+const RING_HOT = new Color('#FFE08A');
+const RING_PLAIN = new Color('#F5F3FF');
+const RING_AMBER = new Color(AMBER);
 
 export class LandingAid {
   readonly root = new Object3D();
@@ -520,7 +530,8 @@ export class LandingAid {
     shared.uFocusClear.value = Math.min(1, this.clearT / 0.2);
     const g = this.g;
     // Contact shadow under the sled.
-    const h = Math.max(0, s.y - c.ground(s.x, s.z));
+    const under = c.ground(s.x, s.z);
+    const h = Math.max(0, s.y - under);
     this.blob.visible = blobVisible && !s.crashed;
     this.blobAt.on = false;
     if (this.blob.visible) {
@@ -586,15 +597,65 @@ export class LandingAid {
     if (!s.grounded && !s.crashed) {
       let vy = s.vy;
       const step = 1 / 60;
-      for (let t = 0; t < 5; t += step) {
+      // (Round 11, the perf2 lane: the ground is asked once a block of MARCH_BLOCK ticks while the sled stands
+      // MARCH_CLEAR m or more over it at both ends of the block, and at every tick otherwise, the block walked again
+      // from its start: the same ticks, the same sums and the same touchdown as a tick at a time, unless the snow rose
+      // more than MARCH_CLEAR m into the path and fell away again inside one block. Asked at every tick of a five-second
+      // flight, the ground was 1.8 MB a second of a run's garbage: notes/r11-perf2.md 2.)
+      let gap = s.y - under;
+      let t = 0;
+      while (t < 5) {
+        if (gap > MARCH_CLEAR) {
+          const bx = px;
+          const by = py;
+          const bz = pz;
+          const bvy = vy;
+          const bt = t;
+          for (let k = 0; k < MARCH_BLOCK && t < 5; k++) {
+            vy -= gravity * step;
+            px += s.vx * step;
+            py += vy * step;
+            pz += s.vz * step;
+            t += step;
+          }
+          const end = py - c.ground(px, pz);
+          if (end > MARCH_CLEAR) {
+            gap = end;
+            continue;
+          }
+          px = bx;
+          py = by;
+          pz = bz;
+          vy = bvy;
+          t = bt;
+          // (Through the block a tick at a time; past it, blocks again once clear.)
+          for (let k = 0; k < MARCH_BLOCK && t < 5; k++) {
+            vy -= gravity * step;
+            px += s.vx * step;
+            py += vy * step;
+            pz += s.vz * step;
+            t += step;
+            const g = c.ground(px, pz);
+            if (py <= g) {
+              this.timeToLand = t;
+              break;
+            }
+            gap = py - g;
+          }
+          if (this.timeToLand < Infinity) break;
+          continue;
+        }
         vy -= gravity * step;
         px += s.vx * step;
         py += vy * step;
         pz += s.vz * step;
-        if (py <= c.ground(px, pz)) {
-          this.timeToLand = t + step;
+        t += step;
+        const g = c.ground(px, pz);
+        if (py <= g) {
+          this.timeToLand = t;
           break;
         }
+        gap = py - g;
       }
     }
     const want = this.timeToLand < 5 && airTicks > 14 ? 1 : 0;
@@ -628,8 +689,8 @@ export class LandingAid {
     this.ring.quaternion.copy(this.q.setFromUnitVectors(Z_AXIS, n));
     // (A warning ring stands wider than the sled, so it is never hidden under it.)
     this.ring.scale.setScalar(radius * (hot ? 1.08 + 0.04 * Math.min(5, Math.max(0, this.streak)) : warn ? 1.3 : 1));
-    this.ringMat.uniforms.uColor.value.set(hot ? '#FFE08A' : warn ? AMBER : '#F5F3FF');
-    if (warn && hot) this.ringMat.uniforms.uEdge.value.set(AMBER);
+    this.ringMat.uniforms.uColor.value.copy(hot ? RING_HOT : warn ? RING_AMBER : RING_PLAIN);
+    if (warn && hot) this.ringMat.uniforms.uEdge.value.copy(RING_AMBER);
     else this.ringMat.uniforms.uEdge.value.copy(shared.uSnowDeep.value).multiplyScalar(0.7);
     // (The throb: about 7 a second, a quarter brighter at its peak.)
     this.ringMat.uniforms.uHot.value = hot || (warn ? (reduced() ? 0.85 : 0.6 + 0.4 * (0.5 + 0.5 * Math.cos(this.warnT * 44))) : 0);
