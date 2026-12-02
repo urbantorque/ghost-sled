@@ -14,7 +14,7 @@ export const HOTEL = { side: 1 as const, from: 40, to: 140, front: 27, deep: 17 
  *  (each centred at a sim z of AT, LEN long, its front FRONT metres past the lip, DEEP deep), so the stage the hotel
  *  names keeps its cream render and slate in sight past the hotel itself; the Labyrinth's deep walls and the Horseshoe's
  *  lake have none. Short of the stage's line at 950 m. */
-export const HOTEL_FRONT = { side: 1 as const, at: [360, 590, 820] as readonly number[], len: 30, front: 15, deep: 12 };
+export const HOTEL_FRONT = { side: 1 as const, at: [360, 590, 800, 930] as readonly number[], len: 30, front: 15, deep: 12 };
 /** The start house over the track's first metres (sim z). */
 export const START_HOUSE = { z0: -9, z1: 7 };
 /** The timing house beside the finish line, on the left, past the crest. */

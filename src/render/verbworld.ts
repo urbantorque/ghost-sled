@@ -1270,6 +1270,15 @@ export class VerbWorld {
         else this.lan(x, by + 2.3, z, null, 0.75, 0.75, 0.75, col, lum);
         if (lum > 0.8 && !ctx.low) kit.glow(x, by, z, 4.5, col, 0.14 * lum, GLOW_SOFT, 0.5);
       }
+      // (Round 11, the course2 lane: a stair's step is a 3 m drop under its lip, and from the chase lens the treads ran on
+      // as one slope: a blind sort never saw a stair. Each lip is now its rim, a line across the run in the treads' pink,
+      // the next one breathing, so the stair reads as a ladder of rims going down with a mark on every landing.)
+      if (stair && z > s.z - 4 && (!over || done < 2.5)) {
+        const hw = c.halfWidth(z);
+        const rimCol = over ? (l.won ? WHITE_GOLD : DIM) : l.st[i] === 1 ? WHITE_GOLD : TREAD;
+        const rimLum = over ? (l.won ? 1.2 * Math.max(0, 1 - done / 2.5) : 0.3) : i === nextArch ? 0.6 + 0.35 * breathe : 0.75;
+        kit.decal(c, c.centerX(z - 1.2), z - 1.2, 1.1, 2 * hw + 1, rimCol, rimLum, DECAL_LINE, Math.PI / 2);
+      }
       // Where a stomp lands: a mark on the landing, a ring round a pool, the next one breathing and sending a ripple
       // out like a drum's skin; a stomped one burns white-gold; won, every mark flares; lost, they go out.
       const tz = stair ? z + 11 : z;

@@ -60,3 +60,45 @@ ripple, and two of course1's three critics read Ash Market as steps from it. The
 (`world.ts`, the perfect landing; `VerbWorld.quiet`).
 
 (Results below, as the passes land.)
+
+## 2. The newer mountains' places (C2)
+
+Each newer mountain's named place stood only at its stage's head or not at all, so the stage's own frames (the chase
+looks ahead) never showed it. Each now stands ahead of the rider down the stage it names, in its mountain's own grammar
+and palette, built once at `setCourse`:
+
+- **The Old Run, the hotel front** (`oldrunworld.ts` `hotelFront`, `oldrunplan.ts` `HOTEL_FRONT` and its forest
+  clearings). Three of the resort's houses down the Hotel Straights on the hotel's side, at 360, 590 and 820 m, 15 m past
+  the lip: a rusticated plinth, three storeys of cream render (the middle one four, in the hotel's shade) in
+  green-shuttered bays, a slate mansard under snow with dormers and chimneys, and on the middle one a spired tower
+  flying the resort's green. Tall enough to stand over the channel's crest and the bare wood. One mesh and its glass
+  (Low: one mesh), drawn only within reach (700 m, Low 420), as the hotel is.
+- **Gullhaven, the squall arriving in the Geos** (`gullhavenworld.ts` `squallCurtains`, `squallMaterial`). Nine curtains
+  of snow (Medium six) hanging from the deck to the swell 380 to 1,900 m out over the sea on the run's right, from the
+  Geos' line down past the Great Geo, streaked by the wind and leaning inland, thickest at the foot, in the air's own
+  greys (the fog toward the clouds' lit side, the deck's shade toward the fog). It comes in over 1,380 to 1,640 m and
+  has passed by 3,300 m, so the Cape's sea is clear and the Harbour Road's is rose. One draw while it is up, Medium and
+  High; Low keeps the weather's own squall (the journey's driven snow and lowered deck, which were there already).
+- **Gablefall, the hill's church below the first roofs** (`gablefallworld.ts` `hillChurch`, `HILL_CHURCH`). A church
+  down Church Hill at 700 m, 70 m across on the right, past the far town's last houses: a square tower in the head
+  church's stone with its belfry's lit openings, a clock toward the run, a cornice and corner pinnacles under a 21 m
+  slate spire with snow on its faces, and its nave's roof behind it down the hill, buttressed, tall windows lit. From
+  the first roofs on it stands ahead, behind and below them; it is in its segment's far-town soup, so it has no draw of
+  its own.
+
+## 3. Tells before the card on run 1's set pieces
+
+Run 1 rides Pinecrest (a fresh save's mountain, `save.ts`), so it can meet the First Drop, Mirror Lake and Old Town.
+first2 had not yet named which set pieces run 1 meets when I reached this item, so, as the brief says, all three have a
+tell. Measured from the course (`r11-course2-lips.ts`) and seen in the frames at the card's tick:
+
+- **The First Drop.** The card comes 117 m short of the lip, and the run-in steepens into it (a slope of 0.38, then
+  0.62): the lip lies under the brow's line of sight. The ring poles' rings sat on that line as two dots at 8.5 m, and
+  at 12 m still did. Now 22 m masts, the rings half as large again (5.4 m), their soft light 11 m.
+- **Mirror Lake.** Its lamps at the ice's edge were an ice-white star on sunlit snow: nothing at the card. Now 8.4 m
+  posts (from 5.2), each lamp a lit lantern in the ice's deep blue (`#3E78D0`) under its star, white-gold when won.
+- **Old Town.** A landing's mark is flat on the snow, a hairline from 90 m. A waiting landing is now also a pad of
+  light standing 1.4 m over it (marigold, 7.5 m), fading out as the rider comes within 25 to 55 m, so a stomp's own frame
+  is the mark's.
+
+All three are the kit's glows and its pooled lanterns: no new draw.
