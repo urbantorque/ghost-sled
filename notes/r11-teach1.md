@@ -290,6 +290,23 @@ boost" at 27.6 s, the drift's lesson as Mirror Lake asked for one at 60.5 s. Eve
   your lantern" and "Your lantern saved you / It took the crash" in four seconds, then "Tap here to boost". One noted they
   came while race lines flashed, "so they were easy to miss".
 
+### The first five minutes, third reading (the final build)
+
+`cap3/keys` (08:10 to 08:15), runs 1 and 2 on the final build: no two tips at once on either run, Mirror Lake's drift
+lesson 0.8 s before its card, the boost tip at 30.0 s on a straight (13.4 s before, into a bend), 0 console errors. The
+same question to a fresh critic: **6 of 10**. Its worst five: a race against Juno Vale said "You beat Juno Vale" twice
+and then "Juno Vale beat you", with the first ward's card and then a "Wipeout" two seconds later between them; run 2's
+start (the mood's reveal over the old finish, a blizzard whiting out the arches as "Ride through one" came, "What's a
+charm?"); the lantern's words ("Light stolen" before anything, "Gold lights fill it" then "Moves fill your lantern" read
+as two answers to one question, a light storm's "Caught 15 of 48"); the set pieces' asks and fails; too much at once
+(seven things at 12.9 s, one of them the combo's tip). What helped it most: the first lessons, the race pill into "You
+took the lead", "E Press to boost" pointing at the meter, Serac Gate's falling bridge.
+
+Three readings on three builds scored 6 each; the faults it names have moved off this lane's pieces (the second
+reading's three were fixed) onto the race's lines, the moods' reveal, the set pieces and the gift's predecessor. One
+remains this lane's to weigh: the lantern card's line and the combo card's line answer "what fills it" one source each,
+and this reader took them as contradicting; the sheet's six critics all read them as two sources.
+
 **Both forms now meet the bar by the markers' mean: keys 9.2, touch 9.3.**
 
 ### The first five minutes, second reading
@@ -360,8 +377,12 @@ boost's tip only on a straight, a set piece's lesson from as its card comes up.
 4. **Run 1's arches:** Long Stride and Owl's Breath, the middle empty (435's call, built). Long Stride steers at 60%
    while crouched on the run that teaches crouching; recommend Owl's Breath alone if the main lane's own capture shows a
    new player fighting it.
-5. **The new-player critic's 6 of 10.** Recommend treating it as the round's, not this lane's alone: its worst faults
-   both times were the set pieces' own asks (rings flown at a kicker, "Perfect landings in a row" named on run 1 before
+5. **The new-player critic's 6 of 10** (three readings, three builds; the bar is 8). Recommend treating it as the
+   round's, not this lane's alone: by the third reading every fault it named was another system's (a race said won and
+   then lost, a ward and a wipeout two seconds apart, run 2's start under the mood's reveal, the set pieces, "Light
+   stolen"), and the second reading's three that were this lane's are fixed. If the main lane wants this lane's last
+   lever, the combo card's line could say "too" ("Moves fill it too") so the two cards read as two sources. Its worst
+   faults on the first two readings were the set pieces' own asks (rings flown at a kicker, "Perfect landings in a row" named on run 1 before
    perfect landings are, a falling bridge the camera does not show, a ropeway not seen in the blizzard), run 2's crowded
    start (the mood's reveal, a race card and the first gate inside five seconds) and "Light stolen" (mech1's gift
    replaces it). This lane's part (set pieces teaching their move, one tip at a time, the boost on a straight) is built.
