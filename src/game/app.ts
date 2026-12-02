@@ -471,6 +471,8 @@ export class App {
         this.audio.setQuality(detailOf(t));
         this.ui.setMirror(t !== 'low');
         this.scaler.reset();
+        // (Round 11, the perf2 lane: the new tier's floor for the scaler, Medium's 0.85: quality.ts TIER_FLOOR.)
+        this.scaler.setTier(t);
       };
       // (Round 10: a change on the title waits behind its veil while the new tier compiles, world.warm; between runs,
       // behind the results card, the scene holds its last picture meanwhile. Never in a run: quality.ts inRun.)
@@ -478,6 +480,8 @@ export class App {
       else apply();
     };
     this.scaler.onChange = (k) => this.world.setRenderScale(k);
+    // (Round 11, the perf2 lane: and the tier it holds the frame for, for its floor.)
+    this.scaler.setTier(this.tiers.tier);
     this.gpuTimer = new GpuTimer(this.world.renderer.getContext());
     // The shop shows the real sled meshes, rendered once each by the main renderer.
     // The large preview seats the rider in the garage's hat and scarf: the look the save says is worn.

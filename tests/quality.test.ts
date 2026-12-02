@@ -1,5 +1,5 @@
 import { beforeAll, describe, expect, it } from 'vitest';
-import { RENDER_SCALES, ResolutionScaler, TierController, autoCeiling, climbCeiling, gpuClass } from '../src/game/quality';
+import { RENDER_SCALES, ResolutionScaler, TierController, autoCeiling, climbCeiling, gpuClass, quantileOf } from '../src/game/quality';
 
 // The controller only reads document.hidden from the DOM.
 beforeAll(() => {
@@ -430,5 +430,47 @@ describe('TierController beside the scaler (round 11)', () => {
     c.gpuP90 = 8;
     for (let i = 0; i < 60 * 20; i++) c.frame(1 / 60, 2);
     expect(c.tier).toBe('high');
+  });
+});
+// Round 11 (the perf2 lane): the quantiles found in place, not sorted (a typed array's sort copied its window each call),
+// and Medium's floor (DECISIONS 436).
+describe('the scaler quantiles and floors (round 11, perf2)', () => {
+  it('finds the element a sort would put at floor(n q), NaN counted as Infinity', () => {
+    let seed = 7;
+    const rnd = () => ((seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648);
+    for (let round = 0; round < 400; round++) {
+      const n = 1 + Math.floor(rnd() * 300);
+      const a = Array.from({ length: n + 10 }, () => (rnd() < 0.05 ? NaN : rnd() < 0.3 ? 16.7 : 10 + rnd() * 20));
+      const from = Math.floor(rnd() * 10);
+      for (const q of [0, 0.5, 0.9, 0.99]) {
+        const sorted = a.slice(from, from + n).map((x) => (Number.isNaN(x) ? Infinity : x)).sort((x, y) => x - y);
+        expect(quantileOf(a, from, from + n, q)).toBe(sorted[Math.min(n - 1, Math.floor(n * q))]);
+      }
+    }
+  });
+
+  it('keeps Medium at 0.85 at the least, however long the GPU runs, and lets the other tiers go to 0.6', () => {
+    for (const [tier, deepest] of [['medium', 0.85], ['high', 0.6], ['ultra', 0.6], ['low', 0.6]] as const) {
+      const s = new ResolutionScaler();
+      s.setTier(tier);
+      for (let t = 0; t < 30; t += 1 / 60) {
+        s.gpu(40 * (0.2 + 0.8 * s.scale * s.scale));
+        s.frame(1 / 60, 3);
+      }
+      expect(s.scale, tier).toBe(deepest);
+      expect(s.hasRoom, tier).toBe(false);
+    }
+  });
+
+  it('leaves a scale under a new tier floor at once', () => {
+    const s = new ResolutionScaler();
+    s.setTier('high');
+    for (let t = 0; t < 30; t += 1 / 60) {
+      s.gpu(40 * (0.2 + 0.8 * s.scale * s.scale));
+      s.frame(1 / 60, 3);
+    }
+    expect(s.scale).toBe(0.6);
+    s.setTier('medium');
+    expect(s.scale).toBe(0.85);
   });
 });
