@@ -395,4 +395,9 @@ glacier's second ravine dressed as the Crevasse's own).
    (section 6b). **Recommend** it be retired, or given browser-slot.sh's rules.
 
 **Tests:** `npx tsc --noEmit -p .` clean at every commit; the full suite (`npx vitest run --maxWorkers=3`, heavy slot)
-134 files, 2,363 tests, all passed at cec2d6b, and again at the last commit (below).
+134 files, 2,363 tests, all passed at cec2d6b, and again at 936a18a (the last change under `src/` is 9f4a412).
+
+**The last fixes** (9f4a412, from the blind pairs' notes) were looked at by me in their frames (`shots/r11/course1/fixframes/`,
+`look/fixes.png`: Ash Market's two fires frame the street at the peak, the cavern's lanterns rise apart, the shaft's foot
+is gone from the snow) and not sorted again. The final frame set is `shots/r11/course1/final/` (190 frames, the console
+clean in every run). My server on 4950 is stopped and no browser of mine is open.
