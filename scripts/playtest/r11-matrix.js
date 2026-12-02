@@ -552,6 +552,8 @@ async (page) => {
       await sleep(c.seconds * 1000);
       const i1 = await p.evaluate(() => window.__L.dts.length);
       const what = await p.evaluate(() => ({ m: window.__gs.mountain.id, night: window.__gs.night ? window.__gs.night.leg : null }));
+      // (Round 11, the perf2 lane: the pin's place, for a digest to leave its frames out.)
+      await mark('carry' + r);
       await pinToLine();
       await p.waitForFunction(() => window.__gs.phase === 'results' || (window.__gs.phase === 'run' && window.__gs.night && !window.__gs.run.sim.s.finished), null, { timeout: 60000, polling: 100 }).catch(() => {});
       await sleep(3000);
@@ -590,10 +592,144 @@ async (page) => {
       await p.evaluate(() => window.__gs.ride());
     }
     marks.rows = rows;
+  } else if (c.kind === 'heapdiff') {
+    // (Round 11, the perf2 lane: what a run leaves behind. `runs` runs by Run Again, each ridden `seconds`, carried to the
+    // line and its results held 3 s; a heap snapshot after run `a` and after run `b`, each after a forced GC; the objects
+    // in the second that the first did not have (made between and still kept), summed by kind and name, and by what
+    // holds each (its first retainer's kind and name, and the edge's).)
+    await cdp.send('HeapProfiler.enable');
+    const snap = async () => {
+      const chunks = [];
+      const on = (e) => chunks.push(e.chunk);
+      cdp.on('HeapProfiler.addHeapSnapshotChunk', on);
+      await cdp.send('HeapProfiler.collectGarbage');
+      await sleep(300);
+      await cdp.send('HeapProfiler.collectGarbage');
+      await cdp.send('HeapProfiler.takeHeapSnapshot', { reportProgress: false });
+      cdp.off('HeapProfiler.addHeapSnapshotChunk', on);
+      return JSON.parse(chunks.join(''));
+    };
+    const fieldsOf = (S) => {
+      const m = S.snapshot.meta;
+      const NF = m.node_fields.length;
+      const EF = m.edge_fields.length;
+      return { NF, EF, nT: m.node_fields.indexOf('type'), nN: m.node_fields.indexOf('name'), nI: m.node_fields.indexOf('id'), nS: m.node_fields.indexOf('self_size'), nE: m.node_fields.indexOf('edge_count'), eT: m.edge_fields.indexOf('type'), eN: m.edge_fields.indexOf('name_or_index'), eTo: m.edge_fields.indexOf('to_node'), types: m.node_types[0], etypes: m.edge_types[0] };
+    };
+    let idsA = null;
+    const rowsH = [];
+    await ride();
+    for (let r = 1; r <= (c.runs || 8); r++) {
+      await phase('run', 90000).catch(() => errors.push('run ' + r + ' never started'));
+      await sleep(c.seconds * 1000);
+      await pinToLine();
+      await p.waitForFunction(() => window.__gs.phase === 'results', null, { timeout: 60000, polling: 100 }).catch(() => {});
+      await sleep(3000);
+      const isStr = (t) => t === 'string' || t === 'concatenated string' || t === 'sliced string';
+      const classes = (S, F) => {
+        const N = S.nodes;
+        const m = new Map();
+        for (let i = 0; i < N.length; i += F.NF) {
+          const t = F.types[N[i + F.nT]];
+          const key = t + ':' + (isStr(t) ? '(string)' : String(S.strings[N[i + F.nN]]).slice(0, 70));
+          const e = m.get(key) || [0, 0];
+          e[0]++;
+          e[1] += N[i + F.nS];
+          m.set(key, e);
+        }
+        return m;
+      };
+      if (r === (c.a || 3)) {
+        const S = await snap();
+        const F = fieldsOf(S);
+        idsA = new Set();
+        for (let i = 0; i < S.nodes.length; i += F.NF) idsA.add(S.nodes[i + F.nI]);
+        idsA.classes = classes(S, F);
+        rowsH.push({ run: r, nodes: S.nodes.length / F.NF });
+      }
+      if (r === (c.b || 7)) {
+        const S = await snap();
+        const F = fieldsOf(S);
+        const N = S.nodes;
+        const str = S.strings;
+        const nN = N.length / F.NF;
+        const name = (i) => {
+          const t = F.types[N[i + F.nT]];
+          return t + ':' + (isStr(t) ? '(string)' : String(str[N[i + F.nN]]).slice(0, 60));
+        };
+        // (The net change by kind and name, B against A.)
+        const cb = classes(S, F);
+        const ca = idsA.classes;
+        const net = [];
+        for (const [k, [n, b]] of cb) {
+          const a = ca.get(k) || [0, 0];
+          if (b - a[1] !== 0 || n - a[0] !== 0) net.push([k, [n - a[0], b - a[1]]]);
+        }
+        for (const [k, [n, b]] of ca) if (!cb.has(k)) net.push([k, [-n, -b]]);
+        // (Each node's first strong retainer, by a property, an element or a closure's context where it has one.)
+        const ret = new Int32Array(nN).fill(-1);
+        const retE = new Int32Array(nN).fill(-1);
+        const retRank = new Uint8Array(nN);
+        const E = S.edges;
+        for (let i = 0, e = 0; i < N.length; i += F.NF) {
+          const ec = N[i + F.nE];
+          for (let j = 0; j < ec; j++, e += F.EF) {
+            const et = F.etypes[E[e + F.eT]];
+            if (et === 'weak' || et === 'shortcut') continue;
+            const tk = E[e + F.eTo] / F.NF;
+            const rank = et === 'property' || et === 'element' || et === 'context' ? 3 : et === 'internal' ? 2 : 1;
+            if (rank > retRank[tk]) {
+              retRank[tk] = rank;
+              ret[tk] = i;
+              retE[tk] = e;
+            }
+          }
+        }
+        const edgeName = (e) => {
+          const et = F.etypes[E[e + F.eT]];
+          return et === 'element' || et === 'hidden' ? '[]' : String(str[E[e + F.eN]]).slice(0, 30);
+        };
+        // (The new and kept, by their chain of holders three up: where the new things hang from.)
+        const chains = new Map();
+        let total = 0;
+        const samples = [];
+        for (let i = 0, k = 0; i < N.length; i += F.NF, k++) {
+          if (idsA.has(N[i + F.nI])) continue;
+          const sz = N[i + F.nS];
+          total += sz;
+          const t = F.types[N[i + F.nT]];
+          if (t === 'code' || t === 'hidden' || t === 'object shape' || t === 'native') continue;
+          let key = name(i);
+          let at = k;
+          // (Five holders up, old or new: an old array whose elements grew shows what holds the array.)
+          for (let up = 0; up < 5 && ret[at] >= 0; up++) {
+            key = name(ret[at]) + ' .' + edgeName(retE[at]) + ' > ' + key;
+            at = ret[at] / F.NF;
+          }
+          const h = chains.get(key) || [0, 0];
+          h[0]++;
+          h[1] += sz;
+          chains.set(key, h);
+          if (isStr(t) && samples.length < 60 && Math.random() < 0.002) samples.push(String(str[N[i + F.nN]]).slice(0, 50));
+        }
+        rowsH.push({ run: r, nodes: nN, newBytes: total, net: net.sort((x, y) => y[1][1] - x[1][1]).slice(0, 60), holders: [...chains].sort((x, y) => y[1][1] - x[1][1]).slice(0, 80), samples });
+        idsA = null;
+      }
+      if (r < (c.runs || 8)) await p.evaluate(() => window.__gs.runAgain());
+    }
+    marks.heapdiff = rowsH;
   } else if (c.kind === 'alloc') {
     // A sampling heap profile over `seconds` of a run's steady frames (after 6 s), garbage included: where a run's
-    // frame allocates.
+    // frame allocates. (Round 11, the perf2 lane: `warmRuns` runs first, each ridden `warmSeconds` and carried to the
+    // line, then Run Again: a session some minutes in, its per-frame code optimized, as a first run's is not.)
     await ride();
+    for (let r = 0; r < (c.warmRuns || 0); r++) {
+      await sleep((c.warmSeconds || 20) * 1000);
+      await pinToLine();
+      await p.waitForFunction(() => window.__gs.phase === 'results', null, { timeout: 60000, polling: 100 }).catch(() => {});
+      await sleep(1500);
+      await p.evaluate(() => window.__gs.runAgain());
+      await phase('run', 60000).catch(() => errors.push('warm run ' + r + ' never started'));
+    }
     await sleep(6000);
     await cdp.send('HeapProfiler.enable');
     const a = await mark('alloc');
@@ -613,7 +749,8 @@ async (page) => {
     walk(prof.profile.head, []);
     flat.sort((x, y) => y.self - x.self);
     const total = flat.reduce((s, x) => s + x.self, 0);
-    marks.alloc = { seconds: c.seconds, sampling: c.sampling || 8192, totalBytes: total, top: flat.slice(0, 60), heapStart: m0 };
+    // (Round 11, the perf2 lane: `allocTop` keeps more of the sites than the top 60, for the long tail.)
+    marks.alloc = { seconds: c.seconds, sampling: c.sampling || 8192, totalBytes: total, top: flat.slice(0, c.allocTop || 60), heapStart: m0 };
   } else if (c.kind === 'title') {
     // (A switch: `pre` picks another mountain; the window then starts where `pre` ran, the veil and the rebuild in it.)
     const a = marks.preAt != null ? marks.preAt : await mark('measure');
@@ -749,6 +886,8 @@ async (page) => {
       await win('photo', ph0);
     }
   }
+  // (Round 11, the perf2 lane: `post`, code run in the page once the scenario is over, its answer kept.)
+  if (c.post) marks.post = await p.evaluate((code) => { const g = window.__gs; try { return new Function('g', code)(g); } catch (e) { return 'post error: ' + e; } }, c.post);
   if (c.holdWorkers === 'end') marks.released = await p.evaluate(() => window.__L.release());
   await sleep(600);
   if (c.throttle > 1) await cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 });
