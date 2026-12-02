@@ -1,5 +1,6 @@
 import { type BufferGeometry, Color, ConeGeometry, CylinderGeometry, Mesh, Object3D } from 'three';
 import type { Course, Stage } from '../sim/course';
+import { momentPlays } from '../sim/moments';
 import { FRONT, rowAt } from '../sim/gablefall';
 import type { BiomeId } from '../sim/mountains';
 import { CREST_TOP, CREST_U, FLOOR, WALL, trackAt } from '../sim/oldrun';
@@ -218,6 +219,10 @@ export class StageDress {
     const ground = groundOf(c);
     // (Gablefall's flags hang from every front, both rows, closer set: its street is a town's.)
     const step = c.biome === 'gablefall' || c.biome === 'gullhaven' ? 24 : STEP;
+    // (Round 11, the course2 lane: a surge's run-in and flight keep its forge gate and its far line's columns of fire alone
+    // in the frame. The caldera's cairns, each with a fire at its top, stood along its causeway as a row of small far
+    // lines, and no blind sort ever found the far line to reach.)
+    const clear = momentPlays(c).filter((p) => p.verb === 'surge').map((p) => [p.z0 - 20, p.z1 + 20]);
     c.stages.forEach((st: Stage, i: number) => {
       const d = dress[Math.min(2, i)];
       const parts: BufferGeometry[] = [];
@@ -228,6 +233,7 @@ export class StageDress {
         const side: -1 | 1 = k % 2 === 0 ? -1 : 1;
         // The threshold: a pair, taller, facing each other across the line's first metres.
         const opening = z < st.z0 + 13;
+        if (!opening && clear.some(([a, b]) => z > a && z < b)) continue;
         for (const sd of opening ? ([-1, 1] as const) : [side]) {
           const at = spotAt(c, z, sd, opening ? OUT + 1.5 : OUT, ground);
           if (!at) continue;

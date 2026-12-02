@@ -495,6 +495,14 @@ export class LandingAid {
     this.ring.visible = false;
   }
 
+  /** Round 11 (the course2 lane): a perfect landing that presses no crater (world.ts, under a forge street's swinging
+   *  gates): the telegraph goes at once, as pulse's does, and the gifts crowding the rider still shrink away. */
+  hush(): void {
+    this.clearT = 0.5;
+    this.shown = 0;
+    this.ring.visible = false;
+  }
+
   setCourse(c: Course): void {
     this.course = c;
     this.clearT = 0;

@@ -65,10 +65,12 @@ const PAST = 90;
 const PIVOT_H = 11;
 const YOKE_H = 5.7;
 const WIRE_H = 9.1;
-/** Round 11: the surge's far line stands a mast this tall each side, a column of fire on it. (The course2 lane: 11 m,
- *  from 7.5, its fire half as large again: from the flight, 60 to 150 m short of it, the columns were two sparks among the
+/** Round 11: the surge's far line stands a mast this tall each side, a column of fire on it. (The course2 lane: 15 m,
+ *  from 7.5, its fire twice as large: from the flight, 60 to 150 m short of it, the columns were two sparks among the
  *  shelf's ash cairns and no sort saw a far line to reach.) */
-const FAR_MAST = 11;
+const FAR_MAST = 15;
+/** Round 11 (the course2 lane): the forge gate's masts at a surge's lip, metres over the lip's height. */
+const FORGE_H = 13.5;
 /** Where a far-line mast's height is measured from: the ground past the edge, or the shelf's own height where that
  *  ground falls away to the lava. */
 function farFoot(c: Course, x: number, z: number): number {
@@ -265,8 +267,10 @@ export class VerbWorld {
           const x = edge(z, side, 2.6);
           // (Round 11: measured from the lip's own height where the ground beside it falls to the lava.)
           const y = farFoot(c, x, z) - 0.6;
-          out.push(seg([x, Math.min(y, c.ground(x, z) - 0.6), -z], [x, y + 9.2, -z], 0.12, iron, 5));
-          for (let k = 0; k < 5; k++) out.push(box(0.8, 0.14, 0.8, shade(iron, 1.3), [x, y + 1.5 + k * 1.5, -z], [0, 0.6, 0]));
+          // (Round 11, the course2 lane: 13.5 m, from 9.2, its bowls 2.2 m apart, so from the card's moment, 130 m up the
+          // run-in, the gate and its climbing flames stand over the lip; at 9.2 m nothing of it showed there.)
+          out.push(seg([x, Math.min(y, c.ground(x, z) - 0.6), -z], [x, y + FORGE_H, -z], 0.16, iron, 5));
+          for (let k = 0; k < 5; k++) out.push(box(1, 0.16, 1, shade(iron, 1.3), [x, y + 1.8 + k * 2.2, -z], [0, 0.6, 0]));
         }
       }
       for (const side of [-1, 1]) {
@@ -856,14 +860,14 @@ export class VerbWorld {
           for (let j = 0; j < jets; j++) {
             const lit = k * jets > j + 0.02;
             const top = j === jets - 1;
-            const jy = y + j * (7.5 / jets);
+            const jy = y + j * ((FORGE_H - 1.7) / jets);
             const boost = l.roar && age >= 0 && age < 1.6 ? 1 + 2.2 * (1 - age / 1.6) : 1;
             // (A flame a bowl and a bowl's height or more: at a third smaller the gate read as a row of
             // candles beside the run. Cold, each bowl still smoulders.)
-            if (lit) kit.glow(x, jy + 1.9 * boost, z, (top && hot ? 7.6 : 5.8) * boost, top && hot ? WHITE_GOLD : EMBER, (top && hot ? 2.4 : 1.7) * (ctx.reduced ? 1 : 0.9 + 0.2 * Math.sin(ctx.time * 9 + j * 2 + side)), GLOW_FLAME, 0.7);
-            else kit.glow(x, jy + 1.1, z, 3.4, EMBER, 1.35, GLOW_FLAME, 0.7);
+            if (lit) kit.glow(x, jy + 1.9 * boost, z, (top && hot ? 9.6 : 7.2) * boost, top && hot ? WHITE_GOLD : EMBER, (top && hot ? 2.4 : 1.7) * (ctx.reduced ? 1 : 0.9 + 0.2 * Math.sin(ctx.time * 9 + j * 2 + side)), GLOW_FLAME, 0.7);
+            else kit.glow(x, jy + 1.1, z, 4.2, EMBER, 1.35, GLOW_FLAME, 0.7);
           }
-          kit.glow(x, y + 4, z, 16, hot ? HOT : EMBER, 0.3 + 0.4 * k, GLOW_SOFT, 0.5);
+          kit.glow(x, y + 6, z, 22, hot ? HOT : EMBER, 0.3 + 0.4 * k, GLOW_SOFT, 0.5);
         }
         if (Math.abs(z - s.z) < 120) pushLocalLight(c.centerX(z), c.baseY(z) + 4, -z, 1, 0.55, 0.22, 26, (0.5 + 1.3 * k) * (l.roar && age < 1.2 ? 2 : 1));
       }
@@ -882,7 +886,8 @@ export class VerbWorld {
       const lum = over ? (l.won ? 1.2 + 1.6 * Math.max(0, 1 - done / 1.5) : 0.25) : off ? breathe : 0.8;
       const col = over && l.won ? WHITE_GOLD : EMBER;
       const hw = c.halfWidth(p.far);
-      kit.decal(c, c.centerX(p.far), p.far, 2.2, 2 * hw, col, lum, DECAL_LINE, Math.PI / 2);
+      // (Round 11, the course2 lane: a band of fire 4 m deep, from 2.2: from the flight it was a hairline.)
+      kit.decal(c, c.centerX(p.far), p.far, 4, 2 * hw, col, lum * 1.3, DECAL_LINE, Math.PI / 2);
       for (const side of [-1, 1]) {
         for (let j = 0; j < 3; j++) {
           const z = p.far + (j - 1) * 5;
@@ -891,9 +896,9 @@ export class VerbWorld {
           if (j === 1) {
             // The column of fire on its mast: tall while the far line waits, roaring white-hot for the win.
             const fy = farFoot(c, x, z) + FAR_MAST;
-            kit.glow(x, fy + 3.6, z, 9.5 * Math.min(1.6, 0.7 + 0.5 * lum), col, 2.3, GLOW_FLAME, 0.6);
-            kit.glow(x, fy + 1.8, z, 4.6, HOT, 2.3, GLOW_FLAME, 0.6);
-            kit.glow(x, fy + 2.6, z, 20, EMBER, 0.4 * lum, GLOW_SOFT);
+            kit.glow(x, fy + 4.6, z, 12.5 * Math.min(1.6, 0.7 + 0.5 * lum), col, 2.3, GLOW_FLAME, 0.6);
+            kit.glow(x, fy + 2.2, z, 6, HOT, 2.3, GLOW_FLAME, 0.6);
+            kit.glow(x, fy + 3.2, z, 26, EMBER, 0.4 * lum, GLOW_SOFT);
           }
         }
       }

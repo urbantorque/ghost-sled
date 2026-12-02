@@ -3165,8 +3165,10 @@ export class World {
           // (Round 11, the course2 lane: under a forge street's swinging gates the crater and its ring of powder lay round
           // the sled as a stomp's ripple, and a blind sort read Ash Market as steps; there the snow is a clean landing's,
           // the flash and the punch kept.)
-          if (this.marquee.quietLanding()) this.particles.burst(pos, 0.9, 22, lv);
-          else {
+          if (this.marquee.quietLanding()) {
+            this.landing?.hush();
+            this.particles.burst(pos, 0.9, 22, lv);
+          } else {
             this.landing?.pulse(s.x, s.z, s.heading, 1 + 0.15 * Math.min(4, n - 1));
             this.particles.perfect(pos, lv, Math.min(2, 1 + 0.25 * (n - 1)));
           }
