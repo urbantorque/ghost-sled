@@ -92,6 +92,9 @@ describe('a thing met for the first time', () => {
     t.begin(0, h, {}, sim(), u);
     expect(t.first('combo', h, u, 4296)).toBe(false);
     h.crouch = h.pop = 1;
+    // (Round 11, first2: and the lantern's card first, so "Moves fill it too" follows "Gold lights fill it".)
+    expect(t.first('combo', h, u, 4296)).toBe(false);
+    h['card.lantern'] = 1;
     expect(t.first('combo', h, u, 4296)).toBe(true);
     expect(firstMet('ward', {}, SEASONED_RUNS + 1)).toBe(true);
     // (Round 10 showed the lantern's card on run 2: a save past it that has boosted has met it.)
@@ -218,8 +221,8 @@ describe("the charm arches' tags", () => {
 describe("the results' points line", () => {
   const m = { comboPaid: true, score: 15942, best: 15942, newBest: true };
   it('says where a paid combo\'s points went, once: your best here, or how far from it', () => {
-    expect(pointsLine(m)).toBe('Points 15,942 · your best here');
-    expect(pointsLine({ ...m, newBest: false, best: 17942 })).toBe('Points 15,942 · 2,000 to your best');
+    expect(pointsLine(m)).toBe('Points 15,942 · your best score here');
+    expect(pointsLine({ ...m, newBest: false, best: 17942 })).toBe('Points 15,942 · 2,000 to your best score');
     expect(pointsLine({ ...m, comboPaid: false })).toBeNull();
   });
 });

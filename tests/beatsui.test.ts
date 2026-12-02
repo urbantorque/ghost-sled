@@ -106,10 +106,14 @@ describe('the new moments of a descent', () => {
     r3.router.handle([piece('steps', 'enter'), step]);
     expect(r3.of('notices.marquee')).toHaveLength(1);
     expect(r3.of('notices.momentLive')).toHaveLength(1);
-    // A piece that asks only for what run 1 teaches (the rings: a jump) is asked on run 1.
+    // A piece that asks only for what run 1 teaches (the rings: a jump) is asked from run 2: run 1 asks none.
+    const rings = { ...piece('rings', 'enter'), key: 'firstdrop', name: 'The First Drop', line: 'Fly the high rings' };
     const r1 = rig([], { runNo: 1 });
-    r1.router.handle([{ ...piece('rings', 'enter'), key: 'firstdrop', name: 'The First Drop', line: 'Fly the high rings' }]);
-    expect(r1.of('notices.marquee')).toHaveLength(1);
+    r1.router.handle([rings]);
+    expect(r1.of('notices.marquee')).toHaveLength(0);
+    const r2 = rig([], { runNo: 2 });
+    r2.router.handle([rings]);
+    expect(r2.of('notices.marquee')).toHaveLength(1);
   });
 
   it('a stage line flashes its clock and both splits, in the race-gap grammar', () => {
@@ -409,6 +413,15 @@ describe('BeatRouter', () => {
     expect(of('fx.side').map((c) => (c[1] as { text: string }).text)).toEqual(['Juno Vale got there first']);
   });
 
+  it('says a race to a line of light with little left to it with no card, its line under the pill alone (round 11, first2)', () => {
+    const { router, of } = rig();
+    const juno: GhostRef = { id: 6, name: 'Juno Vale', kind: 'pool', dx: 0 };
+    // (60 m left, from 1,200 m: a start held for the run's first gate, said late.)
+    router.handle([{ type: 'showdown', tick: 1, phase: 'start', ghost: juno, markerZ: 1260 }]);
+    expect(of('hud.raceStart')).toHaveLength(1);
+    expect(of('notices.race')).toEqual([]);
+  });
+
   it('says nothing of a duel won with the rider a race to a line of light is on with (round 11, first2)', () => {
     const { router, of } = rig();
     const juno: GhostRef = { id: 6, name: 'Juno Vale', kind: 'pool', dx: 0 };
@@ -416,7 +429,12 @@ describe('BeatRouter', () => {
     router.handle([{ type: 'duel', tick: 2, phase: 'won', ghost: juno, gifts: 10 }]);
     router.handle([{ type: 'duel', tick: 3, phase: 'heldOff', ghost: juno, gifts: 10 }]);
     expect(of('hud.flashPass')).toEqual([]);
+    // (A duel lost with that rider, and its "pulled away" news, are kept quiet too.)
+    router.handle([{ type: 'duel', tick: 3, phase: 'lost', ghost: juno, gifts: 0 }, { type: 'raceNews', tick: 3, ghost: juno, news: 'pulledAway', text: 'Juno Vale pulled away', pan: 0, gain: 0.6 }]);
+    expect(of('hud.news')).toEqual([]);
     router.handle([{ type: 'showdown', tick: 4, phase: 'lost', ghost: juno, markerZ: 1495 }]);
+    // (Its result keeps its own key on the side line, so a pass of the same rider waits behind it.)
+    expect((of('fx.side')[0][1] as { key: string }).key).not.toBe('Juno Vale');
     router.handle([{ type: 'duel', tick: 5, phase: 'won', ghost: juno, gifts: 10 }]);
     expect(of('hud.flashPass')).toEqual([['hud.flashPass', 'Juno Vale', 'pool', true, 'You won the race', 'duelWon']]);
   });

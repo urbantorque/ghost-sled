@@ -1,6 +1,9 @@
 // Round 11, first2: teach1's capture (below), with one switch: `stride: [1]` has the pilot ride for Long Stride's arch on
 // those runs (the bot's own first-timer keeps to the empty middle three times in four), so a new player's run 1 with it
-// can be seen (brief item 7).
+// can be seen (brief item 7). And two fixes for the merged tree, where a run's start can make its Run twice (a mountain
+// switched to, smooth1's prepared start): the pilot claims the run it is set on (the sampler no longer counts it again,
+// which labelled run 4's words as run 5's), is set again on a Run that replaces it, and a moment out of the run's phase
+// in its first 15 s waits rather than ending the run's frames (runs 4 and 5 of the first capture kept none).
 //
 // Round 11, teach1 (T5): teach0's capture (r11-teach-capture.js) on the built teaching map. Added: the arches' tags,
 // drawn in the canvas, are read from the gates in reach and kept as words ("tags": what a player reads over the arches),
@@ -175,6 +178,10 @@ async (page) => {
     const sim = run.sim;
     const T = window.__t11;
     T.run = n;
+    // (first2: this run is claimed: the sampler's clock starts with the pilot and it never counts the run again.)
+    if (T.runObj !== run) T.t0 = performance.now();
+    T.runObj = run;
+    window.__t11pilot = run;
     const bot = new Bot(sim, { skill, seed, sled: run.sled, name: 'pilot' });
     // (first2: ride for Long Stride's arch on the runs asked for; CHARM.stride is 7.)
     if (stride && sim.charmGates && sim.charmGates[0]) {
@@ -212,9 +219,20 @@ async (page) => {
         // (Told to crouch, a new player keeps holding: it is faster. Until the jump's lesson, or 7 s.)
         if (was === 'crouch' && shown !== 'crouch' && (h.crouch || 0) > 0 && (h.pop || 0) === 0) P.holdUntil = now + 7000;
         if (now < P.holdUntil && shown !== 'pop') action = true;
+        // (first2: told "Release to jump", a new player reads it first: the button stays held for its 0.35 s, so the lesson
+        // is on screen before the jump. The bot's own release let "Good jump" come with no "Release to jump" seen.)
+        if (shown === 'pop' && up <= 0.35 && sim.s.grounded) action = true;
         if (shown === 'pop' && up > 0.35) {
           action = false;
           P.holdUntil = 0;
+        }
+        // (first2: no trick in the air before its lesson: a new player on run 1 does not know a held button flips or a
+        // steer spins in the air. The bot did a double backflip 10 s into run 1.)
+        if (!sim.s.grounded) {
+          const spinMet = (h.spin || 0) > 0 || (seen.spin || 0) > 0 || shown === 'spin';
+          const flipMet = (h.flip || 0) > 0 || (seen.flip || 0) > 0 || shown === 'flip';
+          if (!spinMet) steer = 4;
+          if (!flipMet && shown !== 'pop') action = false;
         }
         const boostMet = (seen.dash || 0) > 0 || (h.dash || 0) > 0;
         if (!boostMet) spirit = false;
@@ -436,9 +454,21 @@ async (page) => {
         const ch = T.changed;
         T.changed = false;
         const still = T.stillWant.shift() || null;
-        return { ph: window.__gs.phase, t: (performance.now() - T.t0) / 1000, ch, hint: window.__gs.hints ? window.__gs.hints.shown : null, still };
+        return { ph: window.__gs.phase, t: (performance.now() - T.t0) / 1000, ch, hint: window.__gs.hints ? window.__gs.hints.shown : null, still, same: window.__gs.run === window.__t11pilot };
       }).catch(() => ({ ph: null, t: 0 }));
-      if (st.ph !== 'run' && st.ph !== 'finished' && st.ph !== 'crashed') break;
+      if (st.ph !== 'run' && st.ph !== 'finished' && st.ph !== 'crashed') {
+        // (first2: early in a run a moment out of its phase is the start being made again: wait for it.)
+        if ((Date.now() - tRide) / 1000 < 15 && st.ph !== 'results') {
+          await page.waitForTimeout(250);
+          continue;
+        }
+        break;
+      }
+      // (first2: a Run that replaced the one the pilot was set on gets the pilot too.)
+      if (st.ph === 'run' && st.same === false) {
+        R.repiloted = (R.repiloted || 0) + 1;
+        await page.evaluate(PILOT, [n, c.skills[n - 1] ?? 0.25, c.seed + n * 17, c.mapBoost ?? !!c.stills, (c.stride || []).includes(n)]).catch(() => null);
+      }
       if ((Date.now() - tRide) / 1000 > c.maxRide) {
         R.note = 'cut at maxRide';
         break;

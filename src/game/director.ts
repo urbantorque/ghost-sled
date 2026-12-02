@@ -2018,7 +2018,8 @@ export class Director {
     }
     // (Round 11, first2: a showdown's start held for the run's first gate is said once the hold is lifted.)
     const held = this.heldShowdown;
-    if (held && !this.run?.callHeld) {
+    // (Once the reveal has gone too: a race card waiting behind it went stale, "180 m" with the line 90 m off.)
+    if (held && !this.run?.callHeld && this.clock >= (this.run?.callFromS ?? 0) - 0.3) {
       this.heldShowdown = null;
       if (this.showdownId === held.ghost.id) this.push({ ...held, tick: sim.tick }, sim);
     }

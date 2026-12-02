@@ -1512,8 +1512,10 @@ describe('mission and unlock pops', () => {
     const held = r.idle(3);
     expect(of(held, 'raceCall')).toHaveLength(0);
     expect(of(held, 'showdown')).toHaveLength(0);
-    // Lifted with a reveal of 2 s: the showdown's start at once, the call once the reveal has gone.
+    // Lifted with a reveal of 2 s: the showdown's start once the reveal has gone (its card would wait behind it and go
+    // stale), and the call 0.3 s after.
     r.d.liftStart(2);
+    expect(of(r.idle(1.5), 'showdown')).toHaveLength(0);
     const lifted = r.idle(1);
     expect(of(lifted, 'showdown')).toHaveLength(1);
     expect(of(lifted, 'showdown')[0]).toMatchObject({ phase: 'start', markerZ: 402 });

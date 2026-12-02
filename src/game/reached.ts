@@ -35,9 +35,15 @@ export const LANDING_RUN = 3;
  */
 export const PIECE_ASK_RUN: Readonly<Partial<Record<MomentVerb, number>>> = { slide: LANDING_RUN, steps: LANDING_RUN, awnings: LANDING_RUN, flourish: LANDING_RUN, glaze: LANDING_RUN };
 
+/** Round 11 (first2): run 1 asks no set piece at all. It is the run that teaches steer, crouch and the jump, the lantern
+ *  and the boost: round 10's rule, "nothing else is taught on a first ride". The First Drop's "Fly the high rings" came
+ *  in the same seconds as a race to a line of light, took the card slot from it, and no reader saw how to reach the rings.
+ *  From run 2 a piece is asked once its move is taught (PIECE_ASK_RUN). */
+export const PIECE_FIRST_RUN = 2;
+
 /** Whether a set piece with this verb is asked (its card, chip and result shown) on this run (1-based). */
 export function pieceAsked(verb: MomentVerb, run: number): boolean {
-  return run >= (PIECE_ASK_RUN[verb] ?? 1);
+  return run >= Math.max(PIECE_FIRST_RUN, PIECE_ASK_RUN[verb] ?? 1);
 }
 
 /**

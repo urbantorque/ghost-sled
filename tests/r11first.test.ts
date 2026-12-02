@@ -22,8 +22,11 @@ describe('the race says each of its parts in its own words', () => {
 });
 
 describe('nothing asked before it is taught', () => {
-  it('asks the set pieces whose move run 1 teaches from run 1, and the others from run 3', () => {
-    for (const v of ['rings', 'collapse', 'race', 'gates', 'shatter', 'surge', 'follow', 'kindle', 'carry', 'chain', 'washing', 'stacks', 'beam', 'soar', 'split', 'peal'] as const) expect(pieceAsked(v, 1), v).toBe(true);
+  it('asks no set piece on run 1, those whose move run 1 teaches from run 2, and the others from run 3', () => {
+    for (const v of ['rings', 'collapse', 'race', 'gates', 'shatter', 'surge', 'follow', 'kindle', 'carry', 'chain', 'washing', 'stacks', 'beam', 'soar', 'split', 'peal'] as const) {
+      expect(pieceAsked(v, 1), v).toBe(false);
+      expect(pieceAsked(v, 2), v).toBe(true);
+    }
     for (const v of Object.keys(PIECE_ASK_RUN) as Array<keyof typeof PIECE_ASK_RUN>) {
       expect(pieceAsked(v, 1), v).toBe(false);
       expect(pieceAsked(v, 2), v).toBe(false);

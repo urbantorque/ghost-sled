@@ -162,6 +162,9 @@ export class Teacher {
   first(what: FirstKind, h: Counts, ui: GameUI, n?: number): boolean {
     if (firstMet(what, h, this.runs)) return false;
     if (what === 'combo' && (this.runs < 1 && !firstLessonsDone(h))) return false;
+    // (Round 11, first2: "Moves fill it too" follows "Gold lights fill it": the combo's card waits for the lantern's. A
+    // first capture had the combo's card 13 s before the lantern's, and its "too" pointed at nothing.)
+    if (what === 'combo' && !firstMet('lantern', h, this.runs)) return false;
     if (!(ui.first?.(what, n) ?? false)) return false;
     h[cardKey(what)] = 1;
     return true;

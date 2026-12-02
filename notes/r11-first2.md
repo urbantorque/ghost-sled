@@ -84,6 +84,13 @@ call comes 0.3 s after it leaves (`director.ts liftStart`, `DirectorRun.callHeld
 finishes first, or is still held at 20 s, lets them go. The music's count-in belongs to a start reveal only, so a held
 run has none. **The mood's reveal is in `src/game/app.ts` (`startRun`, `liftStart`), drawn by `src/ui/reveal.ts`.**
 
+A first capture on this build (stopped: see 5) showed two more things in run 2's first seconds: a race to a line of light
+starting at 2.6 s ("Beat Old Wren in 310 m / Reach the light first") and the combo's tip ("Keep moving, don't fall") beside
+the arches and their tags. So while the start is held, a showdown that starts has its start beat (its race card, its
+pill line, the world's marker) said once the hold lifts (`director.ts heldShowdown`; if it ends while held, its start is
+said just before its result), and the gate's "Ride through one" is the only tip (`hints.ts`, `HintFrame.gateFirst`). A
+start lesson still owed from run 1 (steer, crouch, the jump) may still show: it is the lesson the start is for.
+
 ### 1.5 Nothing asked before it is taught
 
 **Found.** Run 1's set pieces asked for moves run 1 does not teach: Old Town "Perfect landings in a row" or "Land each
@@ -155,26 +162,45 @@ or a lamp missed puts it out) for the point, the gift alone for half. Scores are
 
 ## 2. Every hunk in a shared file
 
-- `src/game/director.ts` (5): `DirectorRun.callHeld` and `callFromS` (added); `liftStart` (a new method before
+- `src/game/director.ts` (8): `DirectorRun.callHeld` and `callFromS` (added); `liftStart` (a new method before
   `beginRun`); the style line's steal said by its pass, as the gift's (`else if (e.kind === 'gift' || e.kind ===
   'steal') break`, one line changed); the start-line call held and its `at` read from `callFromS`; the showdown lost
-  says `hud.call.lightLost` (one line changed).
-- `src/game/app.ts` (7): the `teach` import widened (`START_AFTER_GATE_TICKS`, `START_HOLD_MAX_TICKS`, `startGateZ`);
+  says `hud.call.lightLost` (one line changed); the `heldShowdown` field, its reset in `beginRun`, and in
+  `rivalsAndGates` a held showdown's start said once lifted, a start while held kept, and a held start said before its
+  result.
+- `src/game/app.ts` (8): the `teach` import widened (`START_AFTER_GATE_TICKS`, `START_HOLD_MAX_TICKS`, `startGateZ`);
   the `reached` import widened (`pieceAsked`); the `startHold` field; in `startRun`, the hold decided before the
   director begins, and the reveal held for the gate (its model and its sounds kept for `liftStart`); in
   `beginDirector`, `hasReveal`, `revealLeaveS` and `callHeld` read the hold; in the frame, `liftStart` before the
   director's step; `liftStart` itself (a new method before `pieceLesson`), and `pieceLesson` returning null for a piece
-  not asked.
+  not asked; the hint frame's `gateFirst`.
 - `src/game/beats.ts`, `src/ui/ui.ts`: none.
 
-Owned and changed: `src/ui/deck/hud.ts`, `src/ui/deck/names.ts` (two entries), `src/ui/hud.ts`, `src/ui/beatsui.ts`,
+Owned and changed: `src/game/hints.ts` (`gateFirst`), `src/ui/deck/hud.ts`, `src/ui/deck/names.ts` (two entries), `src/ui/hud.ts`, `src/ui/beatsui.ts`,
 `src/ui/teach.css`, `src/game/reached.ts`, `src/game/teach.ts`. Tests: `tests/beatsui.test.ts`, `tests/director.test.ts`,
 new `tests/r11first.test.ts`. Scripts: `scripts/playtest/r11-first2-stride.ts`, `r11-first2-capture.js`, `.sh`,
 `r11-first2-batch.sh`. The sheet: `notes/r11-sheet.md` question 10.
 
 ## 3. ART.md 10 text for the main lane
 
-(Section 6, at the end.)
+- In "One callout line", after the pass example: "**The race says each of its parts in its own words (round 11):** a pass
+  ("You passed Old Wren", "Old Wren passed you"); a duel, two riders neck and neck until one pulls clear, won ("You left
+  Mila behind"), held off ("You held off Mila") or lost ("Mila pulled away"); a race to a line of light won ("First to the
+  light +1,000", its points' line) or lost ("Mila got there first"), and while it runs a duel with that rider says
+  nothing of its own. "You beat Mila" and "Mila beat you" are the finish's alone (the grudge beaten to the line; the
+  results)."
+- In the same paragraph, the fall: "a fall ("Wipeout", then "2 falls left"; with the lantern on the HUD and no cell lit,
+  "Wipeout: lantern empty", its empty cells flickering an off-white rim twice and the box giving a short shake)".
+- In "One card at a time", after the order: "**A run's start belongs to its first charm gate (round 11).** From a save's
+  second run, the mood's reveal and the start-line race card wait until the run's first gate has been ridden and its
+  take line has had its moment; then the reveal, then the race card. Nothing else shares the slot with the gate."
+- In "Words (round 10)", after "No term before its time": "**Nothing asked before it is taught (round 11).** A set piece
+  whose ask needs a move the first two runs do not teach (a drift, a perfect landing, a spin and a flip, a wall ride) is
+  not asked on runs 1 and 2: no card, chip or result, though the place, its camera, light and sounds stay. From run 3 it
+  is asked and teaches its move as it plays."
+- In the first-time card's line (teach1's text): the first paid combo is "Combo +4,296 / Moves fill it too".
+- In "Every figure keeps its word": a light storm's count is "15 of 48 gifts".
+
 
 ## 4. What the main lane must decide
 

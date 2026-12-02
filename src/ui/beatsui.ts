@@ -39,6 +39,9 @@ const OWN_PICTURE = new Set<Beat['type']>(['charmGate', 'showdown', 'callout', '
 /** A duel lost and its "pulled away" news arrive together: the news is the same line, shown once. */
 const SAME_LINE_MS = 500;
 
+/** Round 11 (first2): a race to a line of light's result on the side line tells its own story (Fx.side's key). */
+const LIGHT_KEY = '\u0000light';
+
 /** Race news names your own best "Your best", never your name (contract C7). */
 function newsText(b: Extract<Beat, { type: 'raceNews' }>): string {
   const t = b.text.trim();
@@ -47,6 +50,10 @@ function newsText(b: Extract<Beat, { type: 'raceNews' }>): string {
   const rest = t.slice(name.length);
   return rest === '' || rest[0] === ' ' || rest[0] === "'" ? `${tr('hud.pill.best')}${rest}` : t;
 }
+
+/** Round 11 (first2): a race to a line of light said with less than this left to it (m), as a start held for the run's
+ *  first gate can be, has no card: its line under the pill counts it down, and its result says it. */
+const LIGHT_CARD_MIN_M = 100;
 
 /** Round 11: how long a ghost's gift waits for its pass before it says itself (the pass comes a few ticks after it). */
 const GIFT_WAIT_MS = 600;
@@ -371,6 +378,8 @@ export class BeatRouter {
    */
   private news(b: Extract<Beat, { type: 'raceNews' }>): void {
     if (b.news === 'pulledAway' && b.ghost.id === this.lostDuel.id && performance.now() - this.lostDuel.at < SAME_LINE_MS) return;
+    // (Round 11, first2: the duel lost with the rider a race to a line of light is on with was kept quiet; so is its news.)
+    if (b.news === 'pulledAway' && b.ghost.id === this.raceId) return;
     if (b.news === 'unlockTease') return;
     this.hud.news(b.ghost.name, b.ghost.kind, newsText(b));
   }
@@ -386,7 +395,7 @@ export class BeatRouter {
       const z = this.hud.distanceNow;
       const left = Math.max(10, Math.ceil((b.markerZ - z) / 10) * 10);
       this.hud.raceStart(b.ghost.name, b.markerZ, z);
-      this.notices.race(tr('card.race.beat', { name: callName(b.ghost.name, b.ghost.kind), m: `${left}${NBSP}m` }), b.ghost.kind, tr('card.race.line'));
+      if (left >= LIGHT_CARD_MIN_M) this.notices.race(tr('card.race.beat', { name: callName(b.ghost.name, b.ghost.kind), m: `${left}${NBSP}m` }), b.ghost.kind, tr('card.race.line'));
       this.hud.say(tr('card.race.beat', { name, m: tr('say.metres', { n: left }) }));
       return;
     }
@@ -399,7 +408,8 @@ export class BeatRouter {
       return;
     }
     const t = tr('hud.call.lightLost', { name });
-    this.fx.side({ text: t, tone: 'normal', key: b.ghost.name, name });
+    // (Its own key: a pass of the same rider in the same moment waits behind it rather than replacing it.)
+    this.fx.side({ text: t, tone: 'normal', key: LIGHT_KEY, name });
     this.hud.say(t);
   }
 
@@ -424,7 +434,14 @@ export class BeatRouter {
     const g = b.ghost;
     // (Round 11, first2: a race to a line of light with this rider is on; its result is the one to say. "You left Juno
     // behind" and then "Juno got there first" read as the race said won and then lost.)
-    if (g.id === this.raceId && (b.phase === 'won' || b.phase === 'heldOff')) return;
+    if (g.id === this.raceId && b.phase !== 'open') {
+      // (Its "pulled away" news, said by the same beat, is the same line: kept quiet too.)
+      if (b.phase === 'lost') {
+        this.lostDuel.id = g.id;
+        this.lostDuel.at = performance.now();
+      }
+      return;
+    }
     switch (b.phase) {
       case 'open':
         this.hud.say(tr('say.raceWith', { name: g.kind === 'you' ? tr('say.yourBest') : g.name }));
