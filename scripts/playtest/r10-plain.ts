@@ -252,8 +252,6 @@ export const TERMS: readonly Term[] = [
   { id: 'homeRiders', name: '+ home riders', re: /\bhome riders?\b/i },
   { id: 'avalanche', name: '+ the avalanche', re: /\bavalanche\b/i },
   { id: 'revive', name: '+ revive', re: /\brevive\b/i },
-  // (Round 11, DECISIONS 435: the lamplit line, from run 6.)
-  { id: 'lamplitLine', name: '+ the lamplit line', re: /\blamplit lines?\b/i },
 ];
 
 export interface Names {
