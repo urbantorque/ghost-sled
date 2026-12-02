@@ -50,7 +50,7 @@ import { WARD_CURVE } from './timescale';
 import { courseFor, eventsFor } from '../sim/course';
 import { rollForVariant } from '../sim/moments';
 import { HintCoach } from './hints';
-import { FIRST_COMBO_POINTS, PIECE_LESSON, Teacher, taughtRows } from './teach';
+import { FIRST_COMBO_POINTS, PIECE_LESSON, START_AFTER_GATE_TICKS, START_HOLD_MAX_TICKS, startGateZ, Teacher, taughtRows } from './teach';
 import { intensity } from './intensity';
 import { InputController, startsFromMenu } from './input';
 import { FixedLoop } from './loop';
@@ -78,7 +78,7 @@ import { albumModel, almanacModel, lanternRow, resultsSpine, titleSpine } from '
 import { flameNow } from './flame';
 import { type Board, type ClimbOutcome, type Spot, bestStanding, boardOf, climbMoment, decidedLine, goldHook, laps, medalsHeld, nextLine, rungHook, settleClimb, spotOn, stageSeconds } from './ladder';
 import { type BestRun, type Climb, Grudge, INTROS_KEPT, INTROS_SEEN_KEPT, SHELF_KEYS, SaveStore, oldBest, ornamentState, retireGrudge, rideableGrudge, shelfState } from './save';
-import { introOf, noteReached, reachOf } from './reached';
+import { introOf, noteReached, pieceAsked, reachOf } from './reached';
 import { tt } from '../ui/deck/title';
 import { sledLine, tg } from '../ui/deck/garage';
 import { eventWords, hourWords, moodWords, mountainLine, mountainName, nm, riderSaid, sledName, stageName } from '../ui/deck/names';
@@ -341,6 +341,9 @@ export class App {
   private uiWaitSince = 0;
   /** Ride with a reveal card: 'go' follows the reveal's timeline from its first frame. */
   private goAfterReveal = false;
+  /** Round 11 (first2): a run's start held for its first gate (liftStart): the reveal to show then, and the tick the gate
+   *  was ridden (-1 not yet). */
+  private startHold: { fire: (() => void) | null; at: number } | null = null;
   /** What this run has already credited to the save (a revive settles it again, by difference). */
   private settlement: Settlement | null = null;
   /** Round 8: what this run did that the spine settles (rank.ts SpineRun), gathered from the sim's events: named
@@ -2429,6 +2432,10 @@ export class App {
     // second crash settles the same run the same way.
     const g = d.grudge[this.mountainKey()];
     this.grudgeAtStart = g ? (JSON.parse(JSON.stringify(g)) as Grudge) : null;
+    // (Round 11, first2: a run past a save's first whose first charm gate stands near the start holds its mood's reveal
+    // and its start-line call until the gate is ridden: liftStart.)
+    const holdZ = d.runs > 0 ? startGateZ(this.run.sim) : -1;
+    this.startHold = holdZ >= 0 ? { fire: null, at: -1 } : null;
     this.beginDirector(chaos);
 
     this.audio.setScene('run');
@@ -2439,7 +2446,25 @@ export class App {
     // first frame.)
     this.teach.begin(d.runs, d.hints, d.hintsSeen ?? {}, this.run.sim, this.ui);
     this.ui.showHud(d.runs + 1);
-    const reveal = (chaos.mood !== Mood.None || chaos.event !== ChaosEvent.None) && d.runs > 0;
+    const moody = (chaos.mood !== Mood.None || chaos.event !== ChaosEvent.None) && d.runs > 0;
+    const held = this.startHold;
+    if (moody && held) {
+      // (Round 11, first2: the reveal waits for the run's first gate, liftStart; its sounds come with it.)
+      const mi = moodInfo(chaos.mood);
+      const model = {
+        mood: { id: chaos.mood, name: moodWords(mi.key).name, rule: moodWords(mi.key).rule },
+        event: chaos.event !== ChaosEvent.None ? { id: chaos.event, name: eventWords(eventInfo(chaos.event).key).name, goal: eventWords(eventInfo(chaos.event).key).goal ?? undefined } : null,
+        reel: MOODS.map((m) => moodWords(m.key).name),
+      };
+      held.fire = () => {
+        void this.ui.reveal(model);
+        const run = this.run;
+        requestAnimationFrame(() => {
+          if (this.run === run && this.phase === 'run') this.audio.cueReveal(REVEAL_TIMING, reduced());
+        });
+      };
+    }
+    const reveal = moody && !held;
     if (reveal) {
       const mi = moodInfo(chaos.mood);
       void this.ui.reveal({
@@ -2545,8 +2570,10 @@ export class App {
       mood: chaos.mood,
       event: chaos.event,
       triggerZ: this.run ? this.run.sim.dyn.triggerZ : Infinity,
-      hasReveal: reveal,
-      revealLeaveS: reveal ? REVEAL_TIMING.T_LEAVE / 1000 : 0,
+      // (Round 11, first2: a start held for its first gate has no reveal at its start: liftStart.)
+      hasReveal: reveal && !this.startHold,
+      revealLeaveS: reveal && !this.startHold ? REVEAL_TIMING.T_LEAVE / 1000 : 0,
+      callHeld: this.startHold !== null,
       bestDistAtStart: d.best[key]?.distance ?? 0,
       bestTimeAtStart: d.best[key]?.time ?? null,
       bestSplitsAtStart: d.best[key]?.splits ?? null,
@@ -4699,6 +4726,8 @@ export class App {
     if (sim.finished) Object.assign(st, placeAtFinish(this.ghosts.tracks, sim.s.finishTick));
     this.frameStandings = st;
 
+    // (Round 11, first2: the run's start held for its first gate.)
+    if (this.startHold) this.liftStart(sim);
     // The frame's named moments: the race's first, then the sim events' in order.
     const out = this.director.step({
       phase: this.phase === 'run' ? 'run' : sim.finished ? 'finished' : 'crashed',
@@ -5023,12 +5052,34 @@ export class App {
     return false;
   }
 
+  /**
+   * Round 11 (first2): a run's start held for its first charm gate (startGateZ). The mood's reveal and the start-line
+   * call wait until the gate has been ridden and its take line has had its moment (START_AFTER_GATE_TICKS), so a race
+   * card, the mood's card and the gate never share the run's first seconds (the new-player critic: run 2's start was the
+   * mood's reveal, a race card and the arches inside five seconds). A run that ends first, or runs on past
+   * START_HOLD_MAX_TICKS, lets it go.
+   */
+  private liftStart(sim: Sim): void {
+    const h = this.startHold;
+    if (!h) return;
+    const g = sim.charmGates?.[0];
+    if (h.at < 0 && (!g || g.lane >= 0)) h.at = sim.tick;
+    const due = (h.at >= 0 && sim.tick - h.at >= START_AFTER_GATE_TICKS) || sim.tick >= START_HOLD_MAX_TICKS || sim.s.crashed || sim.finished;
+    if (!due) return;
+    this.startHold = null;
+    const live = !sim.s.crashed && !sim.finished && this.phase === 'run';
+    if (live && h.fire) h.fire();
+    this.director.liftStart(live && h.fire ? REVEAL_TIMING.T_LEAVE / 1000 : 0);
+  }
+
   /** Round 11 (teach1, T3 "a set piece"): the lesson the set piece being ridden, or one a moment away, asks for: a slide
    *  the drift, steps the landing, a trick to land the spin. Null for one the run's other lessons already cover. */
   private pieceLesson(sim: Sim): HintKind | null {
     const mo = sim.mo.active;
     // (From as its card comes up, about three seconds out: the move is taught with the card that asks for it.)
     const p = mo >= 0 ? sim.plays.find((q) => q.index === mo) : sim.plays.find((q) => q.z0 > sim.s.z && q.z0 - sim.s.z <= Math.max(40, sim.s.speed * 3));
+    // (Round 11, first2: a piece not asked on this run, reached.ts pieceAsked, teaches nothing either.)
+    if (p && !pieceAsked(p.verb, this.save.data.runs + 1)) return null;
     return p ? (PIECE_LESSON[p.verb] ?? null) : null;
   }
 

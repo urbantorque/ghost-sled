@@ -35,6 +35,21 @@ export const LINE_GAP_S = 4;
 /** The lit lantern's card, refused, is asked for again this often (s) while a cell is lit. */
 export const LIT_RETRY_S = 0.5;
 
+/** Round 11 (first2): a run past a save's first whose first charm gate stands this near the start (m) holds its mood's
+ *  reveal and its start-line call until the gate is ridden (app.ts liftStart). A run's first gate is at START_GATE_Z.
+ *  Then they wait this long (ticks) more, so the take line has its moment before the reveal hides the callout line,
+ *  and a run still held this long (ticks) lets them go. */
+export const START_HOLD_M = 200;
+export const START_AFTER_GATE_TICKS = 90;
+export const START_HOLD_MAX_TICKS = 20 * 60;
+
+/** The z of the run's first charm gate when the run's start waits for it (it offers something and stands within
+ *  START_HOLD_M), else -1. */
+export function startGateZ(sim: { readonly charmGates?: ReadonlyArray<{ readonly z: number; readonly offers: readonly number[] }> }): number {
+  const g = sim.charmGates?.[0];
+  return g && g.z <= START_HOLD_M && g.offers.some((o) => o >= 0) ? g.z : -1;
+}
+
 /** The save's lesson counts, where the first-time cards are kept too. */
 export type Counts = Record<string, number>;
 

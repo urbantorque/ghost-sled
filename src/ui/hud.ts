@@ -95,6 +95,8 @@ export const LANTERN_RUN = 2;
 export const FLOW_RUN = 11;
 /** Round 11: a cell that has just lit rings once; a ward cracks the cell it spent for this long (ms). */
 export const CRACK_MS = 1400;
+/** Round 11 (first2): a fall with the lantern empty flickers its empty cells this long (ms). */
+export const EMPTY_HIT_MS = 900;
 /** A move's mote at most this often (ms). */
 export const MOVE_GAP_MS = 160;
 
@@ -208,7 +210,8 @@ export function isNewsKey(key: string | undefined): boolean {
 }
 
 /** Pass words that are worth a bigger punch: chains, slings, duel results. */
-const STRONG_WORDS = new Set(['double', 'triple', 'streak', 'slung', 'duelWon', 'heldOff']);
+// (Round 11, first2: 'lineWon', the grudge beaten to the line, is the finish's own 'You beat Mila'.)
+const STRONG_WORDS = new Set(['double', 'triple', 'streak', 'slung', 'duelWon', 'heldOff', 'lineWon']);
 
 export class Hud {
   readonly layer: Layer;
@@ -264,6 +267,7 @@ export class Hud {
   private fullMask = 0;
   private lanCharge = 0;
   private crackTimer = 0;
+  private emptyTimer = 0;
   /** The motes that carry charge to the lantern, and the lit ring over the cells. */
   private readonly motes: Motes;
   private readonly lanRing: HTMLElement;
@@ -888,6 +892,29 @@ export class Hud {
     if (this.comboOn.on) bump(this.comboEl, 1.12, 360);
   }
 
+  /** Round 11 (first2): the lantern is on the HUD with no cell lit, so a fall now is not one it can take. */
+  get lanternEmpty(): boolean {
+    return this.lanOn.on && this.lanLit === 0;
+  }
+
+  /**
+   * Round 11 (first2): a fall with the lantern empty ("Wipeout: lantern empty"). Its empty cells show it: their rims
+   * flicker off-white twice and the box gives a short shake, so the line points at the lantern itself (the new-player
+   * critic read a ward and a wipeout two seconds apart as the lantern lying). No new thing on the HUD; transform and
+   * opacity only, and reduced motion keeps the flicker's end state without the shake.
+   */
+  lanternSpent(): void {
+    if (!this.lanOn.on) return;
+    const el = this.lanternEl;
+    el.classList.remove('is-empty-hit');
+    // (Restart the cells' flicker: the class is read again on the next frame.)
+    void el.offsetWidth;
+    el.classList.add('is-empty-hit');
+    window.clearTimeout(this.emptyTimer);
+    this.emptyTimer = window.setTimeout(() => el.classList.remove('is-empty-hit'), EMPTY_HIT_MS);
+    if (!reduced()) play(el, [{ translate: '0 0' }, { translate: '-4px 0' }, { translate: '4px 0' }, { translate: '-3px 0' }, { translate: '2px 0' }, { translate: '0 0' }], { duration: 420, easing: EASE_OUT });
+  }
+
   /** Taking the lead: one line, and screen readers hear it. */
   lead(): void {
     // The place steps to 1st on this frame, with its line: "You took the lead" is never read beside "2nd".
@@ -941,8 +968,8 @@ export class Hud {
   /**
    * A pass, said on the callout line ("You passed Old Wren"), or being passed, quieter ("Old Wren passed you"); the
    * place's arrow and count say how many. Your own best run is "Your best" here too (contract C7). A slingshot burst
-   * is one line that the newest pass in it replaces in place. A duel's result is its own words ("You beat Mila",
-   * "You held off Mila"). Screen readers hear it at once.
+   * is one line that the newest pass in it replaces in place. A duel's result is its own words ("You left Mila behind",
+   * "You held off Mila"), and the finish its own ("You beat Mila"). Screen readers hear it at once.
    */
   flashPass(name: string, kind: GhostKind, passed: boolean, _text = '', word = 'passed'): void {
     const shown = shownName(name, kind);
@@ -954,7 +981,8 @@ export class Hud {
     }
     // (Round 10, wave B: inside a sentence your best is "your best", "You passed your best"; the tag keeps its capital.)
     const mid = kind === 'you' ? tr('say.yourBest') : shown;
-    const t = word === 'duelWon' ? tr('hud.call.beat', { name: mid }) : word === 'heldOff' ? tr('hud.call.heldOff', { name: mid }) : tr('hud.call.passed', { name: mid });
+    // (Round 11, first2: a duel won mid-run is 'You left Mila behind'; 'You beat Mila' is the finish's alone.)
+    const t = word === 'lineWon' ? tr('hud.call.beat', { name: mid }) : word === 'duelWon' ? tr('hud.call.leftBehind', { name: mid }) : word === 'heldOff' ? tr('hud.call.heldOff', { name: mid }) : tr('hud.call.passed', { name: mid });
     this.say(t);
     this.onSideLine({ text: t, tone: STRONG_WORDS.has(word) ? 'big' : 'normal', key: word === 'slung' ? SLUNG_KEY : name, name: shown });
   }

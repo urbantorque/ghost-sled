@@ -1162,7 +1162,7 @@ describe('finales', () => {
     r.sim.s.z = 260;
     const b = r.frame();
     const f = of(b, 'finale')[0];
-    expect(f).toMatchObject({ text: 'Caught 40\u00a0of\u00a048', sub: 'Big haul', banner: true, gifts: 0 });
+    expect(f).toMatchObject({ text: '40\u00a0of\u00a048\u00a0gifts', sub: 'Big haul', banner: true, gifts: 0 });
     expect(of(r.idle(3), 'finale')).toHaveLength(0);
   });
 
@@ -1174,13 +1174,13 @@ describe('finales', () => {
     late.frame([{ type: 'chaos', phase: 'end', event: ChaosEvent.GiftStorm }]);
     expect(of(late.idle(4), 'finale')).toHaveLength(0);
     late.sim.dyn.storm[47].collected = true;
-    expect(of(late.frame(), 'finale')[0]).toMatchObject({ text: 'Caught 48\u00a0of\u00a048', sub: 'Clean sweep: +10\u00a0gifts', gifts: 10 });
+    expect(of(late.frame(), 'finale')[0]).toMatchObject({ text: '48\u00a0of\u00a048\u00a0gifts', sub: 'Clean sweep: +10\u00a0gifts', gifts: 10 });
     const r = new Rig({ event: ChaosEvent.GiftStorm, triggerZ: 500 });
     for (let k = 0; k < 48; k++) r.sim.dyn.storm.push({ z: 1000, collected: k < 47 });
     r.frame([{ type: 'chaos', phase: 'end', event: ChaosEvent.GiftStorm }]);
     expect(of(r.idle(5.9), 'finale')).toHaveLength(0);
     const out = r.idle(0.2);
-    expect(of(out, 'finale')[0]).toMatchObject({ text: 'Caught 47\u00a0of\u00a048' });
+    expect(of(out, 'finale')[0]).toMatchObject({ text: '47\u00a0of\u00a048\u00a0gifts' });
     const q = new Rig({ event: ChaosEvent.GiftStorm, triggerZ: 500 });
     for (let k = 0; k < 48; k++) q.sim.dyn.storm.push({ z: 0, collected: true });
     const s = q.frame([{ type: 'chaos', phase: 'end', event: ChaosEvent.GiftStorm }]);
@@ -2458,7 +2458,8 @@ describe('round 8: charm gates, tricks and the rival rules', () => {
     r.idle(0.5);
     expect(r.d.step({ phase: 'run', dt: 1 / 60, sim: r.sim as unknown as Sim, events: [], race: [], tracks: r.tracks, poses: r.poses, standings: { next: null, rank: 1, of: 3 }, passedThisRun: 0, settledPassed: 0, timeToLand: Infinity, airTicks: 0, reduced: false }).rival?.id).toBe(1);
     const lost = r.frame([], { rivals: [{ tick: r.sim.tick, e: { type: 'showdown', phase: 'lost', rival: 0, markerZ: 402 } }] });
-    expect(of(lost, 'showdown')[0]).toMatchObject({ phase: 'lost', say: { label: 'Old Wren beat you', tone: 'normal' } });
+    // (Round 11, first2: a race to a line of light has its own words: "beat you" is the finish's alone.)
+    expect(of(lost, 'showdown')[0]).toMatchObject({ phase: 'lost', say: { label: 'Old Wren got there first', tone: 'normal' } });
     // The result owns the pill for a moment, as a duel's does; then the nearest rider has it back.
     const pill = () => r.d.step({ phase: 'run', dt: 1 / 60, sim: r.sim as unknown as Sim, events: [], race: [], tracks: r.tracks, poses: r.poses, standings: { next: null, rank: 1, of: 3 }, passedThisRun: 0, settledPassed: 0, timeToLand: Infinity, airTicks: 0, reduced: false }).rival?.id;
     r.idle(1);
@@ -2468,6 +2469,10 @@ describe('round 8: charm gates, tricks and the rival rules', () => {
     // A won showdown and a stolen wisp are said by the sim's own style line, with their points.
     const won = r.frame([style('showdown', 1000)], { rivals: [{ tick: r.sim.tick, e: { type: 'steal', rival: 0 } }] });
     expect(of(won, 'steal')).toHaveLength(1);
-    expect(of(won, 'callout')[0].say.label).toBe('Race won');
+    expect(of(won, 'callout')[0].say.label).toBe('First to the light');
+    // (Round 11, first2: a wisp taken on a run without the new rules, a round 10 record replayed, has no 'Light stolen'
+    // line: the pass's line says its light, as a gift's does.)
+    const steal = r.frame([style('steal', 300)]);
+    expect(of(steal, 'callout')).toEqual([]);
   });
 });

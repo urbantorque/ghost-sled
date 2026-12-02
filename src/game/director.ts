@@ -81,6 +81,11 @@ export interface DirectorRun {
   hasReveal: boolean;
   /** Seconds of run time until the reveal card leaves. */
   revealLeaveS: number;
+  /** Round 11 (first2): the start-line call waits while this is true: the run's first gate comes first, and the mood's
+   *  reveal after it (app.ts liftStart, then Director.liftStart). */
+  callHeld?: boolean;
+  /** Round 11 (first2): run seconds from which the start-line call may come, once a held start is lifted. */
+  callFromS?: number;
   bestDistAtStart: number;
   /** Your best's finish time, seconds (null or absent: it did not finish). With one there is no
    *  distance to beat: the best's band and 'New ground' stand down, and your best is a time. */
@@ -622,6 +627,15 @@ export class Director {
     }
   }
 
+  /** Round 11 (first2): a run's start held for its first gate is lifted (app.ts liftStart): the start-line call may come
+   *  once a reveal shown now (`leaveS` until it leaves, 0 with none) has gone. */
+  liftStart(leaveS: number): void {
+    const r = this.run;
+    if (!r || !r.callHeld) return;
+    r.callHeld = false;
+    r.callFromS = this.clock + (leaveS > 0 ? leaveS + 0.3 : 0);
+  }
+
   beginRun(r: DirectorRun): void {
     this.run = r;
     this.log.length = 0;
@@ -1090,9 +1104,9 @@ export class Director {
           // (Round 8, a quiet first run: its first FIRST_QUIET_S seconds call no slipstream or slingshot.)
           if ((e.kind === 'draft' || e.kind === 'slingshot') && sim.config?.firstRun && p.tick < FIRST_QUIET_S * 60) break;
           if (e.kind === 'showdown') label = styleWords('showdown');
-          else if (e.kind === 'steal') label = styleWords('steal');
-          // (Round 11: a gift is said by its pass, as the pass's own line, beatsui.ts: no line of its own here.)
-          else if (e.kind === 'gift') break;
+          // (Round 11: a gift is said by its pass, as the pass's own line, beatsui.ts: no line of its own here. Round 11,
+          // first2: so is a wisp taken on a run without the new rules, a round 10 record replayed: "Light stolen" is gone.)
+          else if (e.kind === 'gift' || e.kind === 'steal') break;
           this.push({ type: 'callout', tick: p.tick, source: e.kind, say: { label, points: e.points, tone: styleTone(e.kind, e.points) } }, sim);
           break;
         }
@@ -1792,7 +1806,9 @@ export class Director {
       this.callWaiting = false;
       return;
     }
-    const at = run.hasReveal ? run.revealLeaveS + 0.3 : 0.6;
+    // (Round 11, first2: a start held for its first gate calls no one until it is lifted, and then after its reveal.)
+    if (run.callHeld) return;
+    const at = run.callFromS ?? (run.hasReveal ? run.revealLeaveS + 0.3 : 0.6);
     const field = f.tracks.map((t) => ({ id: t.entry.id, kind: t.entry.kind, role: t.entry.role, ready: t.ready, nemesis: t.entry.nemesis, rival: t.entry.rival }));
     if (this.fieldReadyAt < 0 && field.some((g) => g.ready)) this.fieldReadyAt = now;
     // Some ghost in the field will get the call once it is ready: pops wait for it, though not past the
@@ -2020,7 +2036,7 @@ export class Director {
         // (The result owns the rival pill for a moment, as a duel's does: ART.md 10.)
         this.rivalHold = { id: t.entry.id, until: this.clock + RIVAL_HOLD_S };
         if (e.phase === 'won') this.push({ type: 'showdown', tick, phase: 'won', ghost, markerZ: e.markerZ }, sim);
-        else this.push({ type: 'showdown', tick, phase: 'lost', ghost, markerZ: e.markerZ, say: { label: tr('hud.call.raceLost', { name: who }), points: 0, tone: 'normal' } }, sim);
+        else this.push({ type: 'showdown', tick, phase: 'lost', ghost, markerZ: e.markerZ, say: { label: tr('hud.call.lightLost', { name: who }), points: 0, tone: 'normal' } }, sim);
       }
     }
   }

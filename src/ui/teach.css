@@ -125,6 +125,35 @@
   }
 }
 
+/* Round 11 (first2): a fall with the lantern empty ("Wipeout: lantern empty"). Its empty cells flicker an off-white rim
+   twice, so the line points at the lantern itself: a ward two seconds before had spent the light. Opacity only; the box's
+   short shake is hud.ts lanternSpent. Reduced motion keeps the rim for the moment, without the flicker. */
+.gs-lantern.is-empty-hit .gs-lan-cell:not(.is-full) {
+  box-shadow: inset 0 0 0 2px rgba(244, 240, 232, 0.95);
+  animation: gs-lan-empty 900ms linear both;
+}
+
+@keyframes gs-lan-empty {
+  0%,
+  40%,
+  80% {
+    opacity: 1;
+  }
+  20%,
+  60% {
+    opacity: 0.35;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gs-lantern.is-empty-hit .gs-lan-cell:not(.is-full) {
+    animation: none;
+  }
+}
+
 /* ---- The combo's own lantern cell (T2): the charge its moves have sent, beside "points", once the lantern is on the
    HUD. A small cell, the lantern's own shape and fill, so it reads as part of the lantern and not a battery. */
 .gs-combo-lan {

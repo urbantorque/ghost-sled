@@ -438,8 +438,12 @@ export const NAMES = {
   'style.skyGate': 'Ring',
   'style.lanternGate': 'Lantern gate',
   'style.trick': 'Trick',
-  'style.showdown': 'Race won',
-  'style.steal': 'Light stolen',
+  // (Round 11, first2: a race to a line of light won, said by its own words, not the race's: "Race won" mid-run read as
+  // the race over. A wisp taken from a ghost passed close is the ghosts' gift's light on every run, said by the pass's
+  // line, "Light from Mila" (deck/mech.ts): "Light stolen" was round 8's steal, and a round 10 record replayed still
+  // carries its token.)
+  'style.showdown': 'First to the light',
+  'style.steal': 'Ghost light',
   'style.drift.big': 'Big drift',
   'style.drift.max': 'Max drift',
 
