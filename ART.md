@@ -521,7 +521,8 @@ its colours.
   stack is short, and while the rider is airborne with nothing new the callout and stake fade to 30%.
 - **One callout line** under the pill or the combo, four words or fewer, one size and one style (italic 900 with the
   ink halo; a minor line a step quieter; a loss on an ink pill), gone within 2 s: a pass ("You passed Old Wren"), a
-  landing ("Good landing" on runs 1 and 2, "Perfect landing" from run 3), a trick, a combo paid ("Combo +4,296", its
+  landing ("Landed" and "Good landing" on runs 1 and 2, the clean one a step under the good; "Perfect landing" from
+  run 3), a trick, a combo paid ("Combo +4,296", its
   figure rolling up to what the multiplier made of it) or lost, a fall ("Wipeout", then "2 falls left"), a lantern's save
   ("Your lantern saved you", marigold; round 11), which never loses the slot: it waits at most 0.6 s behind a race
   word, and the combo it banks waits behind it. While the combo shows, a trick's points go into its figure. Nothing crosses the middle of the screen.
@@ -531,15 +532,26 @@ its colours.
   the banner +1,000") or lost ("Mila got there first"), and while it runs a duel with that rider says nothing of its own.
   "You beat Mila" and "Mila beat you" are the finish's alone. Once the save has met the lantern's save, a fall with the
   lantern on the HUD and no cell lit says "Wipeout: lantern empty", its empty cells flickering an off-white rim twice and
-  the box giving a short shake. A hit a charm took with no cell spent is "Your charm saved you", on the ward's line, with
-  no cell cracked. A ghost's light ("Light from Mila") is said only once the lantern's card has been met.
+  the box giving a short shake. A hit a charm took with no cell spent says the charm ("Guardian Wisp saved you"), never
+  "your charm", on the ward's line, with no cell cracked, so two saves in a row read as two. A ghost's light ("Light
+  from Mila") is said only once the lantern's card has been met. "You took the lead" once the lead has been held three
+  quarters of a second, never for a lead lost at once; a place won back from a rider whose pass was not said is not
+  said either; a rider who passes you is said once, until a pass of yours is said or 10 s have gone.
+  **A move is named only once its lesson has shown on the save (round 11).** Until then the wake, a wake's boost and
+  the drift say nothing (their points still count), and a paid combo shows the score under the time without "Combo +n"
+  until the combo's card or tip has shown (a lost one's figure just goes). The other moves say what was done in plain
+  words, for good: "Close call" (one name, however close), "Jumped over it", "Wake boost". A fall under Comet's Tail with
+  a cell lit says "Comet's Tail: no saves", so the trade is said where it costs. Under Second Wind a fall is free and
+  says no count. The finish pops its points ("Finish +13,000") and the score stays under the time to the run's total,
+  so the HUD's last score is the results'.
 - **One card at a time** in the slot at top centre, docked over the race pill (which waits under it). One shape (ink at
   86%, the 18 px radius, the inner hairline), three sizes and a danger: small for a stage, a race starting or a notice;
   middle, with its glyph on a marigold disc (ink on it), for a thing met for the first time on the save (round 11: the
   first lit cell, "Lantern lit / Gold lights fill it"; the first ward, "Your lantern saved you / It took the crash";
   the first paid combo, after the lantern's and while the cell its moves lit is still lit, "Combo +4,296 / Moves fill
-  your lantern", in place of its line; a first time goes up at once or is refused and asked again, and is met only when
-  seen); large for a set piece, which settles
+  your lantern", in place of its line; the save's first fall that counts, at the get-up, "2 falls left / After that,
+  you're out"; a first time goes up at once or is refused and asked again, and is met only when seen); large for a set
+  piece, which settles
   into its chip, a step smaller, while its piece runs (won: rimmed in marigold; lost: said plainly); a danger solid ink
   with the full off-white edge and its glyph bare. In from the top edge, 10 px and from nothing, over --dur-enter (a
   danger --dur-tap), out the way it came. The order: a danger, a set piece (an event's finale, a legend, the finish), a
@@ -550,6 +562,12 @@ its colours.
   From a save's second run, the mood's reveal and the start-line race card wait until the run's first gate has been
   ridden and its take line has had its moment; then the reveal, at about two thirds of its start size and landing at
   once with no reel, then the race card, naming only a rider still ahead. Until then the gate's tip is the only tip.
+  The card slot never runs under the HUD's corners on its row: the room between them is measured into `--band-room`,
+  as the card's height is into `--band-h`, and a card's second line wraps to it. A set piece's order that names a
+  thing coming into sight (a race's machine, a falling bridge) waits for the piece's first beat and is said then. A
+  count reads figure first ("3 of 7 gates"); after a gate missed the count from nought is not said; a count piece lost
+  says so ("Not every ring"), never its last count again. A stage card is named for its stage, not its set piece (The
+  Ice Bridge in The Ice Gate), on every mountain.
 - **The view ahead stays open.** The chase lens holds its distance and height through a carve and a wall ride; a
   garage trail keeps under the rider's shoulder line (ribbons stop at the hat), and the flow's flame no higher than a
   hand over the scarf's knot.
@@ -679,15 +697,30 @@ Round 7:
   quiet moment (on the snow, out of a set piece, the card slot clear of a danger, a set piece and a first time; for the
   boost no rider within 10 m) and dropped when their moment passes: the boost at the first quiet lit cell from run 1
   (keys and a pad: under the lantern with a caret up at its key cap; touch: beside its button, "Tap here to boost"),
-  "Ride through one" as a run's first charm gate comes up from run 2, "Stay in their wake" in the first wake from run 2,
+  "Ride through a charm" as a run's first charm gate comes up from run 2, "Stay in their wake" in the first wake from run 2,
   and the lamplit line's and the gift's first moments. Each up 6 s, twice a run, three runs at most, once a save.
   The boost's waits for the lantern's card (on run 1 for two lit cells, so the game's own advice never spends the only
-  save); the combo's wears the combo's clock, starts only with time on it and ticks only when the combo pays; the wake's
-  waits while a race to the banner runs; the gift's waits for a ghost ahead to pass.
-- **The charm arches wear their gists (round 11).** From 60 m out until ridden, each arch has a tag over its medallion
-  in the riders' tags' style: ink, its family's colour as hairline and pointer, the gist in off-white ("a deep crouch",
-  "longer combos", "a free hit"). Far off they stand in a row in the arches' order and part as the gate comes close;
-  never on a save's first run. No line on the callout names the offers.
+  save, and goes once a save takes the spare one); the combo's wears the combo's clock, starts only with time on it and
+  ticks only when the combo pays; the wake's waits while a race to the banner runs; the gift's waits for a ghost ahead
+  to pass. No lesson comes up over a run's opening shot: it waits until the lens has come within 10 m of the rider, or
+  2.5 s at most. A tip stays up its hold even when its moment passes at once. On run 1 the combo's tip, "Keep jumping
+  for combos", waits 3 s after the first lessons are done, so three lessons never stand in one second. The gift's tip
+  names its light ("Pass close for light"). A wake and a drift done by chance are named from their lesson's run (the
+  wake's run 2, the drift's run 4), or once their tip has shown.
+- **The charm arches wear their gists (round 11).** From 90 m out (fully from 80 m) until ridden, each arch has a tag
+  over its medallion in the riders' tags' style: ink, its family's colour as hairline and pointer, the gist in
+  off-white, in the lessons' own words only ("follow for light", "faster crouching", "refill after boosts", "unlimited
+  falls"). Far off they stand in a row in the arches' order and part as the gate comes close; never on a save's first
+  run. No line on the callout names the offers. A rider's tag never covers an arch's: over it, it becomes a dot. A row
+  of tags under a callout line or a card steps down clear of it by up to 12 px, and is hushed only where that will not
+  do.
+- **Riders' tags keep to the race as seen (round 11).** A hat's room over the rider's head is kept clear of other
+  riders' tags, so no name sits on the player's hat. A rider a live "passed you" names shows its tag at once, before
+  every tag but the rival's. A tag never shows a trick in place of a name (the trick shows on the ghost's body). The
+  grudge's kind word is "beat you last run", and the grudge is a rider ahead as the player saw the race. A rider ahead
+  is never pointed at by a chip from the lower half of the screen, which reads as behind: below the frame it has no
+  chip, and its tag at the edge and the pill say where it is. The race pill waits until the run's clock passes 0.6 s,
+  and the lantern's cells are empty as the HUD comes in, so a run never opens on the last run's rider or light.
 - **A mirror mountain is the picture turned over, never a second look.** The canvas is shown flipped; every word in
   the world is built in mirror writing to meet it (the boards' letters, the medallions' glyphs) and every label is laid
   out as the player sees the screen, so nothing reads backwards and nothing else changes. The title is never mirrored:
@@ -777,6 +810,14 @@ Round 7:
     Town Lanterns, parts.
   - **A line says what happened, and no more** ("You got past Mila", not "You beat Mila"); **a goal says what to do
     first** ("Ride 0.4 s faster for gold in stage 1").
+  - **The results agree with the run (round 11).** The ghosts counted are the ghosts beaten to the line, every ghost
+    behind you at the end in the results' order, and the word is "beat": "You beat 2 ghosts to the line" at 4th of 6,
+    "Beat 2 more ghosts to open Frostfang", "2 of 4 ghosts beaten to open it". "Passed" is the live line's alone. The
+    next mountain's count and the pass missions read the same number. A new best is "A new best time". Details says a
+    medal's gifts as "for your times here" before the ladder names medals, and the run's total as "this run in all". A
+    stage's gold waits for the ladder (run 11) and is never asked of a stage already ridden under it. A level,
+    contracts and a prize whose system is not yet named are not shown before their run. A mountain has one name on
+    every card and in Details (its short name).
   - **Say what it does, not what it is like.** "Spins 20% faster", never "burns with your scarf in the flow"; plain
     words over a metaphor even when short ("a little", not "a whisker").
   - **Instructions are sentences, not poems**, and one possessive at a time.

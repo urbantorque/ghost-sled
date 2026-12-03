@@ -5970,3 +5970,66 @@ that read apart.
         rider's shadow on High and Ultra by a blind pair, the lit rider taken if picked; Frostfang's collapse on Low
         traced at 6x (course2 has finished).
     - *smooth3* starts at this merge (port 4922), beside clear3.
+
+439. **clear3 merged: the first five minutes agree with the run, the critic at 7 of 8** (`notes/r11-clear3.md`; raw output
+    in `shots/r11/clear3/`). Merged after perf2 with no conflict. tsc clean; the full suite 143 files, 2,485 tests.
+    - *What it did:*
+      - The results agree with the run. The ghosts counted are those beaten to the line, every ghost behind you at the
+        end ("You beat 2 ghosts to the line" at 4th of 6), and the next mountain's count and the pass missions read the
+        same number. The gold, a level and contracts wait until they are named. A mountain has one name. "A new best time".
+      - Run 1's boost tip waits for two lit cells, and goes once a save takes the spare one.
+      - The charms read as different things. A save names its charm ("Guardian Wisp saved you"). "Comet's Tail: no saves"
+        is said at a fall it caused. Under Second Wind a fall says no count. The arches' tags show from 90 m, no rider's
+        tag covers them, and they step down clear of a callout line.
+      - No style word before its lesson. The plain words: "Close call", "Jumped over it", "Wake boost", and "Landed" under
+        "Good landing".
+      - The fall limit's first-time card at the get-up: "2 falls left / After that, you're out".
+      - Run 2's set pieces: counts read figure first; plain names (The Ice Bridge in The Ice Gate).
+      - The race as the HUD says it. "You took the lead" once it is held three quarters of a second. One lead line and
+        one pass line. "beat you last run" on the grudge's tag. No chip points up from the lower half. The hat's room is
+        kept clear of tags.
+      - The stage card fits between the top corners at 907 px.
+      - The first lesson waits for the lens to come within 10 m of the rider (2.5 s at most).
+    - *Proof:*
+      - The new-player critic: 6, 6, 6, then 7. A mean of 7.0 against 8, after the four readings its brief allowed. Each
+        reading named a different worst five, and each set was fixed before the next.
+      - The sheet: keys 9.1 (held); touch 8.9 against 9. Half marks only, every one a right answer marked as a guess.
+      - Blind pairs: the old frame picked in 5 and 7 of 26 (bar 1 in 3). Every results, Details and finish pair went
+        to the new frame.
+      - Both captures' consoles clean.
+    - *The calls on its decisions* (the main lane's, by 433):
+      - *Kept, as clear3 recommends:*
+        - one count, "beat ... to the line", for the results, the unlocks and the pass missions;
+        - the grudge chosen from riders ahead as the player saw the race;
+        - the falls card;
+        - the plain style words, for good (a later name for the same thing is a second word to learn);
+        - "Landed";
+        - a stage named apart from its set piece, a rule for later mountains;
+        - no trick swap on a ghost's tag;
+        - the first lesson waiting for the lens;
+        - the race pill's 0.6 s.
+
+        The count changes the pace, not a ride. A mid-field finisher opens Frostfang about a run sooner than on passes
+        kept, and "Pass 3 ghosts" is met at 4th of 6 or better. The count is the one a player can check against the
+        place they read.
+      - *To smooth3* (its lines):
+        - why a run's first frames carry the last run's rider and view;
+        - the last results fading over run 2's first frame.
+      - *To clear4, this round, not round 12:*
+        - the lantern's job said first ("Lantern lit / It takes a crash for you") and the save's card on the first save.
+          It is both last critics' worst, and words and order only.
+        - the crash pile-up;
+        - run 2's opening shot settled behind the rider before the first gate;
+        - "Reach the banner first";
+        - the title's "Beat ghosts to open new mountains";
+        - "Land 2 good landings" until run 3;
+        - the level's first showing saying what fills it;
+        - the score counting after the finish;
+        - a rider passing you not stepped back;
+        - the stage card's ghost line in its kind's colour and the gap's tone;
+        - Guardian Wisp's "first crash each stage", with a gist allowed four words and the offers line's width check
+          retired with the line, which has had no caller since the arch tags.
+
+        The critic's bar of 8 stands. clear3 showed each reading moves when its worst five are fixed.
+    - *clear4* (port 4913) starts at this merge with three readings at most, beside smooth3. Then qa, on the tree with
+      both merged.
