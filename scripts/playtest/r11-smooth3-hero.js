@@ -3,7 +3,8 @@
 // drawn again after the reconstruction takes no cast shadow, then the same frame with the sun lighting that pass too
 // (turned on live, the run still held), then off again and the run goes on. For each `shots` entry: the mountain ridden
 // on the safe line, held at each of `at` (seconds from the run's start). Frames are written to <out>/before/<tier>/ and
-// <out>/after/<tier>/ under the same name, for blind-pairs.mjs.
+// <out>/after/<tier>/ under the same name, for blind-pairs.mjs. A shot with `receive: true` also has the rider's meshes
+// take the shadow map in its lit frame; `atZ` holds at metres of the course in place of seconds.
 //   playwright-cli -s=<session> eval "window.__cfg = { base: 'http://127.0.0.1:4922/r11-smooth3/', out: '...' }"
 //   playwright-cli -s=<session> --raw run-code --filename=scripts/playtest/r11-smooth3-hero.js
 async (page) => {
@@ -47,8 +48,10 @@ async (page) => {
         },
       };
     });
-    for (const at of s.at) {
-      const wait = at * 1000 - (Date.now() - t0 - held);
+    // (`atZ` in place of `at`: held as the sled passes each of those metres, for the places that cast a shadow.)
+    for (const at of s.atZ || s.at) {
+      if (s.atZ) await page.waitForFunction((z) => window.__gs.run && window.__gs.run.sim.s.z >= z, at, { timeout: 60000, polling: 'raf' });
+      const wait = s.atZ ? 0 : at * 1000 - (Date.now() - t0 - held);
       if (wait > 0) await sleep(wait);
       const h0 = Date.now();
       const z = await page.evaluate(() => {
@@ -67,24 +70,39 @@ async (page) => {
       const name = `${s.name}-z${String(z).padStart(4, '0')}`;
       await sleep(c.settle);
       await page.screenshot({ path: `${c.out}/before/${s.tier}/${name}.png` });
-      await page.evaluate(() => {
+      // (`receive`: the rider's meshes made to take the shadow map too, which none of them does on any tier: three's
+      // receiveShadow is false unless set. Each pair's meshes are counted: how many, how many took it already.)
+      const rec = await page.evaluate((receive) => {
         const w = window.__gs.world;
         w.sun.layers.enable(1);
         w.sun.layers.enable(2);
-        w.post.pipe.after.host.lights = [w.sun];
-      });
+        if (w.post.pipe.after.host) w.post.pipe.after.host.lights = [w.sun];
+        const n = { meshes: 0, took: 0 };
+        window.__recv = [];
+        w.rider.root.traverse((o) => {
+          if (!o.isMesh) return;
+          n.meshes++;
+          if (o.receiveShadow) n.took++;
+          else if (receive) {
+            o.receiveShadow = true;
+            window.__recv.push(o);
+          }
+        });
+        return n;
+      }, !!s.receive);
       await sleep(c.settle);
       await page.screenshot({ path: `${c.out}/after/${s.tier}/${name}.png` });
       await page.evaluate(() => {
         const w = window.__gs.world;
         w.sun.layers.disable(1);
         w.sun.layers.disable(2);
-        delete w.post.pipe.after.host.lights;
+        for (const o of window.__recv) o.receiveShadow = false;
+        if (w.post.pipe.after.host) delete w.post.pipe.after.host.lights;
         document.getElementById('st-hide').disabled = true;
         window.__gs.setPaused(false);
       });
       held += Date.now() - h0;
-      done.push(`${s.tier}/${name}`);
+      done.push(`${s.tier}/${name} ${rec.took}/${rec.meshes}`);
     }
   }
   return JSON.stringify({ done, errors });
