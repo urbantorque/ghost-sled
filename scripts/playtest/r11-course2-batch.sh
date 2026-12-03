@@ -3,7 +3,7 @@
 # (course0's capture, r11-course0-sp.js), a fresh browser a job, so the lane's queue costs one wait for the slot, not
 # one a mountain (three lanes share it, and a take a mountain waited 10 to 30 minutes each time).
 #   bash scripts/playtest/r11-course2-batch.sh <jobs file>
-# Each line of the jobs file: <plan.json> <mountain id> <url> <out dir/> <tier>. Under its own lane name (C2_LANE, default
+# Each line of the jobs file, fields split by |: <plan.json>|<mountain id>|<url>|<out dir/>|<tier> (or SOUND|<url>|<out.json>). Under its own lane name (C2_LANE, default
 # r11-course2-batch), taken with slot-take.sh (browser-slot.sh's rules, asked every 0.3 s), the browser opened only once
 # `who` says slot1 is that lane's, and given back when the last job's browser is closed.
 JOBS="$1"
@@ -18,7 +18,7 @@ got=$(bash "$TAKE" "$LANE" 360) || { echo "no slot"; exit 2; }
 bash "$SLOT" who | grep -q "^slot1: $LANE " || { echo "no slot"; exit 2; }
 echo "$(date +%H:%M:%S) took the slot"
 # (The jobs are read on their own descriptor: playwright-cli reads stdin.)
-while read -r PLAN id BASE OUT TIER <&3; do
+while IFS='|' read -r PLAN id BASE OUT TIER <&3; do
   [ -z "$id" ] && continue
   # (A line SOUND <url> <out.json>: the set pieces' sounds rendered offline in the page, probe.ts renderPieces.)
   if [ "$PLAN" = "SOUND" ]; then
