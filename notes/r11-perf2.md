@@ -226,3 +226,22 @@ the others at 0.6; a High at 0.6 switched to Medium goes to 0.85).
 4. **The scaler's actuator.** *Recommend:* take this branch's (the post stack at the scale, the canvas kept): a step
    costs under 2 ms where the canvas's resize cost up to 156; the softer frame at a step is the same pixels as before.
    Keep Medium's floor at 0.85.
+
+### 2d. The heap over a session (DECISIONS 435: flat over ten runs; perf0 read 0.27 MB a run)
+
+`b9/m-mem-18` (this branch, a mid-50 save, eighteen runs: Run Again, a switch to Gablefall, the Daily, a switch to
+Pinecrest; each ridden 8 s, carried to the line, the results 3 s, then a forced GC):
+
+| runs | 1 | 5 | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17 | 18 |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| heap MB | 27.9 | 34.1 | 36.8 | 38.4 | 38.8 | 39.1 | 39.1 | 39.2 | 39.6 | 38.3 | 38.9 |
+| programs | 90 | 91 | 95 | 97 | 97 | 97 | 97 | 97 | 99 | 97 | 97 |
+
+- **Flat from run 11:** 38.3 to 39.6 MB over the last eight runs (0.07 MB a run end to end, within a run's own swing);
+  the DOM 764 to 805 nodes, the listeners 112 to 115, the programs 97 (99 for one run), the geometries level by
+  mountain. The base's fourteen (`b0/b-mem-14`) ended 40.0 at run 14 against this branch's 39.1.
+- **What the early runs' growth is** (`b9/m-heapdiff`: the heap after run 4 and after run 12, the objects the second has
+  that the first did not, summed by kind and by five holders up): of the net 3.1 MB, 2.2 MB is V8's own compiled code
+  (as more of the game's functions are optimized: section 2c), 0.8 MB the probe's own frame ledger (`window.__L`), and
+  the rest shaders' text and small objects. The set pieces' crowd figures and spots (`landmarks.ts figures`, `extras`)
+  are made again each run and let go; nothing of the game's own grows run on run.
