@@ -216,6 +216,33 @@ guide light's are under -49 dBFS held: heard, or lost under the band?), the Laby
 (apart?), and the produced score's stingers (`band.stinger`), which the probe never reaches: with the produced pack
 loaded the shared win and loss are the pack's, and the stings sit over those. Nobody has heard any of it yet.
 
+## 6. The blind pairs
+
+Each look I changed against the base's frame of the same tick (`base/` against `final/`), 23 pairs in two sets
+(`scripts/playtest/blind-pairs.mjs`, seeds 436 and 437, the new side seeded; `pairs/set1/`, `pairs/set2/`, the keys in
+`pairs-keys/`, outside them), two fresh critics (general-purpose, opus, extra effort), each told only what the moment is
+(the set piece's task and the beat, or the stage's name and its mountain in a line) and asked which version "shows more
+clearly what the rider is doing there or what this place is", why, and whether either looks broken.
+
+**The new frame picked 14 times, the old once, the same 8; the old picked at most once in any look.**
+
+| Look | Pairs (new, old, same) | The critics, in short |
+| --- | --- | --- |
+| The First Drop's tell | tell new, before the peak same | "two orange rings on poles ahead, exactly what the piece is about" |
+| Mirror Lake's tell | both same | "neither shows ice or a drift line more clearly" |
+| Old Town's tell | tell new, before the peak same | the old had birds and a fox beside the rider (chance) |
+| The ropeway's and the skip's beacon | both same | "neither shows the gondola or its cable" |
+| Ash Market | before the peak new, the peak same, won same | the old "adds a large cream ring and a white shock arc ... read as a landing stomp" |
+| The Caldera Leap | tell new, before the peak new, the peak new | "the far side's flame mast lit", "two fire baskets frame the lip"; the old's cairns "look like stray crystals" |
+| Petal Steps | all three new | "a lit line ... across the run at the next step's edge, so where to stomp is obvious"; the old's ring "a pink rainbow lying on the snow" |
+| The hotel front | two new, one old | "the old turreted hotel at the end of the ice channel says old resort at a glance"; the old picked where a house abreast "reads as a plain modern block, tilted and blurred" |
+| The hill's church | two new, one same | "a church steeple with lit windows rising behind the roofs names the place" |
+
+What they found wrong in the new frames: a hotel front house close abreast reads as a plain block (its dormers and
+tower out of the frame there); the stair's rim line is pink, not marigold ("a minor colour point": it is the treads'
+pink by design, ART.md's Petal Steps marks); nothing floating or clipping that the old frame did not have too (both
+frames of the Caldera show the lava's rafts "hanging", the base's own).
+
 ## 8. Shared files and every hunk
 
 - `src/render/world.ts` (two hunks): before the chase lens's update, `const piece = ... this.marquee.pieceShot()` and the
