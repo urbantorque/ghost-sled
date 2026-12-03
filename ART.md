@@ -525,16 +525,31 @@ its colours.
   figure rolling up to what the multiplier made of it) or lost, a fall ("Wipeout", then "2 falls left"), a lantern's save
   ("Your lantern saved you", marigold; round 11), which never loses the slot: it waits at most 0.6 s behind a race
   word, and the combo it banks waits behind it. While the combo shows, a trick's points go into its figure. Nothing crosses the middle of the screen.
+  **The race says each of its parts in its own words (round 11):** a pass ("You passed Old Wren", "Old Wren passed
+  you"); a duel, two riders neck and neck until one pulls clear, won ("You left Mila behind"), held off ("You held off
+  Mila") or lost ("Mila pulled ahead"); a race to the banner won ("You got there first", and its points' line "First to
+  the banner +1,000") or lost ("Mila got there first"), and while it runs a duel with that rider says nothing of its own.
+  "You beat Mila" and "Mila beat you" are the finish's alone. Once the save has met the lantern's save, a fall with the
+  lantern on the HUD and no cell lit says "Wipeout: lantern empty", its empty cells flickering an off-white rim twice and
+  the box giving a short shake. A hit a charm took with no cell spent is "Your charm saved you", on the ward's line, with
+  no cell cracked. A ghost's light ("Light from Mila") is said only once the lantern's card has been met.
 - **One card at a time** in the slot at top centre, docked over the race pill (which waits under it). One shape (ink at
   86%, the 18 px radius, the inner hairline), three sizes and a danger: small for a stage, a race starting or a notice;
   middle, with its glyph on a marigold disc (ink on it), for a thing met for the first time on the save (round 11: the
   first lit cell, "Lantern lit / Gold lights fill it"; the first ward, "Your lantern saved you / It took the crash";
-  the first paid combo, "Combo +4,296 / Moves fill it too", in place of its line); large for a set piece, which settles
+  the first paid combo, after the lantern's and while the cell its moves lit is still lit, "Combo +4,296 / Moves fill
+  your lantern", in place of its line; a first time goes up at once or is refused and asked again, and is met only when
+  seen); large for a set piece, which settles
   into its chip, a step smaller, while its piece runs (won: rimmed in marigold; lost: said plainly); a danger solid ink
   with the full off-white edge and its glyph bare. In from the top edge, 10 px and from nothing, over --dur-enter (a
   danger --dur-tap), out the way it came. The order: a danger, a set piece (an event's finale, a legend, the finish), a
   race starting, a first time, a stage or notice; a higher one takes the slot and the lower waits; a race, stage or
   notice waiting 3 s is dropped. A first time refused while a set piece holds the slot is said at the next one. Missions, rewards and unlocks never show in a run: the results say them.
+  A race starting says whom and what ("Beat Juno in 300 m / Reach the banner first"), and a first time waits while a
+  race to the banner runs and 1.5 s after it is decided. **A run's start belongs to its first charm gate (round 11).**
+  From a save's second run, the mood's reveal and the start-line race card wait until the run's first gate has been
+  ridden and its take line has had its moment; then the reveal, at about two thirds of its start size and landing at
+  once with no reel, then the race card, naming only a rider still ahead. Until then the gate's tip is the only tip.
 - **The view ahead stays open.** The chase lens holds its distance and height through a carve and a wall ride; a
   garage trail keeps under the rider's shoulder line (ribbons stop at the hat), and the flow's flame no higher than a
   hand over the scarf's knot.
@@ -666,6 +681,9 @@ Round 7:
   (keys and a pad: under the lantern with a caret up at its key cap; touch: beside its button, "Tap here to boost"),
   "Ride through one" as a run's first charm gate comes up from run 2, "Stay in their wake" in the first wake from run 2,
   and the lamplit line's and the gift's first moments. Each up 6 s, twice a run, three runs at most, once a save.
+  The boost's waits for the lantern's card (on run 1 for two lit cells, so the game's own advice never spends the only
+  save); the combo's wears the combo's clock, starts only with time on it and ticks only when the combo pays; the wake's
+  waits while a race to the banner runs; the gift's waits for a ghost ahead to pass.
 - **The charm arches wear their gists (round 11).** From 60 m out until ridden, each arch has a tag over its medallion
   in the riders' tags' style: ink, its family's colour as hairline and pointer, the gist in off-white ("a deep crouch",
   "longer combos", "a free hit"). Far off they stand in a row in the arches' order and part as the gate comes close;
@@ -745,11 +763,15 @@ Round 7:
   - **You, now.** The player is "you", in the present tense: "You beat Suki Ember".
   - **A button starts with its verb** ("Run Again", "Ride This Sled", "Race"); a door may be its room's name.
   - **Every figure keeps its word**, joined by a non-breaking space in the entry itself: "3 of 4 rings", "52 gifts",
-    "9th of 87", "800 m". No tier numerals, no bare "+1".
+    "9th of 87", "800 m", a light storm's "15 of 48 gifts". No tier numerals, no bare "+1". A score says against what:
+    "Points 15,942 · your best score here".
   - **No term before its time.** The first ten runs name thirteen things (round 11; twelve until then): ghosts,
     charm, perfect landing, lantern, boost, combo, medal, gifts, level, missions, the Daily, The Twelve and the lamplit
     line. XP waits until run 11, as the later systems do. Every later system waits until it is reached
     (`game/reached.ts`) and is said once, in one line, on its door.
+  - **Nothing asked before it is taught (round 11).** Run 1 asks no set piece. From run 2 a set piece is asked once its
+    move is taught: a drift, a perfect landing, a spin, a flip and a wall ride wait for run 3. A piece not asked has no
+    card, chip or result, though the place, its lens, light and sounds stay. From run 3 it teaches its move as it plays.
   - **One name for one thing**, the same on every screen: level (never Rider Rank or page), boost the act and the
     lantern the meter, perfect landing, a drift for a slide on ice, lights, rings, the album, stars, level rewards,
     Town Lanterns, parts.
@@ -1154,6 +1176,24 @@ its own material, every win and loss has a sting in that material over the share
 gondola's cable, an ore skip, a span groaning, a lighthouse's horn, the guide light, the forge masts, the pinwheels)
 are heard from the card to the decision.
 
+**The lens on a set piece (round 11).** Where a set piece's object would be out of the frame at its busiest moments,
+the chase lens draws toward it while it plays: a forge street's next swinging gate, a stair's next landing under its
+lip, a surge's forge gate and then, from the flight, its far line. The object is always the next thing the player
+steers for, so the look leads the steering and never pulls against it: a turn of at most 0.22 rad, a tip of at most
+0.16 rad up or down that holds the object between three tenths under the frame's middle and four tenths over it, the
+rider kept in the frame's lower half, eased over about a second; off in a tumble, the run's reveal and reduced motion,
+and nothing at all outside those set pieces.
+
+**Tells and marks (round 11).** A set piece's object stands where it is seen at its card's moment, over any brow
+between: the First Drop's two ring masts at its lip, 22 m, their rings of light over the run-in's brow; Mirror Lake's
+lanterns in the ice's deep blue on tall posts at the ice's edge; a street of hops' landings as pads of marigold light,
+fading as the rider comes; a race's machine its own beacon down the bank until its card. A stair's every lip is its
+rim, a band across the run in the treads' pink, lit along its edge on the next three lips, and a waiting tread's ring
+fades as the sled comes onto it. A surge's forge gate stands 13.5 m at the lip and its far line two columns of fire on
+15 m masts over a band of fire, and nothing else burns on its causeway. Under a forge street's swinging gates a perfect
+landing throws a clean landing's snow, never a ring round the sled. (Low: the rims, the marks and the stars; the glows
+and the lake's lanterns from Medium.)
+
 ## 15. Round 7: the direction, mountain by mountain
 
 **Direction: "Alpenglow Gouache, lit like a film."** The painted, flat-valued world of sections 1 to 14 stays: every
@@ -1537,6 +1577,12 @@ Gablefall flags out from the fronts over the street in lilac, green and blue. Po
 silhouette, and nothing stands on the snow a sled rides. The five's finishes are five gateways over the board: a town
 hall's gable and spire, an arch of ice blocks, a basalt lintel with the melt in its joints, the torii's black posts,
 Lanternfall's lantern crowns.
+
+**The newer mountains' places (round 11).** A stage keeps its named place in sight ahead, not only at its head. The Old
+Run's Hotel Straights pass the hotel front: the resort's houses either side in turn, in the hotel's cream render, green
+shutters and slate mansards, each with a spired tower, standing over the crest through the bare wood. Down Gablefall's
+Church Hill the hill's church stands behind and below the first roofs: a square tower in the head church's stone with
+its belfry lit, a clock toward the run and a slate spire, its nave's roof down the hill behind it.
 
 ### Tiers, designed
 

@@ -5894,3 +5894,48 @@ that read apart.
       the newer mountains' place pieces, tells on run 1's set pieces, the sound's levels checked offline, the re-sort
       by the new measure). Then wave C: QA as CrazyGames runs it, D5 (the family test, blind pairs round 10 against
       11, the guidelines sweep), the quiet sitting and the release candidate.
+
+437. **Wave B's set pieces and first five minutes merged** (`notes/r11-course2.md`, `r11-first2.md`; raw output in
+    `shots/r11/`). course2 merged at f7f82209 and first2 at fceb4f97, each with no conflict. tsc clean; the full suite 138
+    files, 2,449 tests. perf2 follows in 438.
+    - *course2:* the lens drawn to the next thing to steer for in Ash Market, Petal Steps and the Caldera Leap (a turn of
+      at most 0.22 rad and a tip of 0.16; off in a tumble, the reveal and reduced motion). Tells before the card: run 1's
+      First Drop (22 m ring masts over the brow), Mirror Lake's and Old Town's. The Old Run's hotel fronts and Gablefall's
+      church. The squall built and taken out (blind pairs 3 of 3 against it). The set pieces' sounds checked offline: no
+      peak over -10.1 dBFS, and a machine let go at a crash and a quit. The re-sort by 436's measure: verbs 83.3% and the
+      same stage 87.2% (bars 90), stages by mountain 100%. Blind pairs: new 14, old 1, same 8. On Low, no new draw per set
+      piece; the hotel fronts add 1 in their stage.
+    - *first2:* the race's parts each in their own words ("You beat" only at the finish), no "Light stolen", "Wipeout:
+      lantern empty" once the save has met the lantern's save, run 2's start held for its first gate, nothing asked before
+      it is taught (run 1 asks no set piece), a first-time card at once or refused and met only when seen. The new-player
+      critic 7 and 6, a mean of 6.5 against 8 (six readings of 6 before it). The sheet by keys 9.25 and by touch 9.0 to 9.5
+      (bar 9). Blind pairs: new 8, old 9, same 1, drawn before the last builds; a single frame cannot show the order
+      things are taught in.
+    - *The calls on course2's items* (the main lane's, by 433):
+      - *Taken with two bars unmet.* The three pieces every critic misreads (Ash Market, the Caldera Leap, Petal Steps)
+        have had three rounds of their own objects; each was preferred in blind pairs and changed no critic's read. They
+        are judged in motion at the quiet sitting. What the sort shoots stays as it is: changing it to meet the bar would
+        move the measure, not the pieces.
+      - *Later rounds:* the five's colour-script rows keyed to their stage lines; the squall as weather, not geometry;
+        the Serac Gate's fall and the ropeway as camera beats. clear3 takes their words.
+      - *Kept:* the hotel front's draw on every tier; the machines let go at a crash and a quit. The slot's take now
+        polls every 0.5 s for every lane (8ffd93df).
+      - *Listening* needs a human ear: the owner's route in the round's report hears every sting and machine.
+    - *The calls on first2's items:*
+      - *Merged as built.* The critic's bar of 8 stands as the round's. What stands in the way is no longer first2's
+        system, and goes to clear3.
+      - *Kept:* run 1 asks no set piece; the held start on every run with a start gate, one rule; Long Stride on run 1;
+        no "Survived" and no gifts after a fall at a graveyard (the gifts stay in the run's pool); a first-time card met
+        only when seen (teach1's map now means seen); "pulled ahead"; "the last stretch"; the sheet's question 10 and
+        its marking.
+      - *Changed, by clear3:* on run 1 the boost's tip waits for two lit cells, so the game's own advice never spends
+        the only save. The combo's card reads "Moves fill your lantern" (436's "Moves fill it too" left readers asking
+        "fill what?"). The results' gold, level, contracts and "overtook" agree with the run (the main lane hands round
+        10's results to clear3 for this). A stage card stays clear of the lantern at 907 px. Comet's Tail's trade is said
+        in its gist and at its wipeout: words only, and no charm's rule changes.
+      - *Not this round* (each a sim change): a grace after a ward; no showdown before run 1's lessons are done. Both
+        wait for round 12's sim window.
+    - *Wave C:* two build lanes on round-11, then QA. **clear3** (port 4912): nothing in the first five minutes
+      contradicts the run or names what a new player cannot see or was never told; the new-player critic to 8 with the
+      sheet held at 9, four readings at most. **smooth3** (port 4922, from perf2's merge): no start, switch or set piece
+      holds a frame a player can feel. Then **qa** on the merged tree, then the quiet sitting and the release candidate.
