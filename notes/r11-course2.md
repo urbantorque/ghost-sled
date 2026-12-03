@@ -173,6 +173,9 @@ of the resort's houses or the hotel itself within about 230 m ahead.
   files, which no wave B lane owns; my brief's C2 names their places): the place pieces, each its own builder, one call
   in `build()`, and in Gullhaven one block in `update()` and a field in `dispose()`; in Gablefall one line in `build()`'s
   segment loop.
+- `src/render/landing.ts` (not on the shared list, owned by no wave B lane): `hush()`, a perfect landing's telegraph let go
+  without a crater (six lines before `setCourse`).
+- `src/render/stagedress.ts` (mine): the import of `momentPlays` and the surge's span kept clear (two lines).
 - `tests/camera.test.ts`: the set piece look's tests, appended.
 - Not touched: `director.ts`, `app.ts`, `save.ts`, `contract.ts`, `ui.ts`, `beats.ts`, the deck, the sim.
 
