@@ -10,17 +10,10 @@ OUT="$1"; CONF="${2:-desk}"; WARM="${3:-http://127.0.0.1:4921/r11-perf2/}"; LANE
 HERE="$(cd "$(dirname "$0")" && pwd)"
 SLOTS="C:/Users/roger/OneDrive/Desktop/Ghost Sled/shots/r8/slots"
 SLOT="C:/Users/roger/OneDrive/Desktop/Ghost Sled/scripts/playtest/browser-slot.sh"
-d="$SLOTS/slot1"
 echo "$$" > "$OUT/batch.pid"
-while :; do
-  gave=$(cat "$SLOTS/gave-$LANE" 2>/dev/null || echo 0)
-  if [ $(( $(date +%s) - gave )) -ge 15 ] && mkdir "$d" 2>/dev/null; then
-    echo "$LANE $(date +%s)" > "$d/owner"
-    [ "$(cut -d' ' -f1 "$d/owner" 2>/dev/null)" = "$LANE" ] && break
-  fi
-  if [ -f "$d/owner" ] && read -r o _ < "$d/owner" && [ "$o" = "$LANE" ]; then break; fi
-  sleep 0.5
-done
+# (Since the 3 December bugcheck the shared take is the only way in: 10 s after any lane's give, a half-second poll,
+# and it exits if this script has gone.)
+bash "$SLOT" take "$LANE" >/dev/null || { echo "$(date +%H:%M:%S) no slot: stopping"; exit 3; }
 # (Read back through who, as the lanes' rules ask, before any browser opens.)
 bash "$SLOT" who | grep -q "slot1: $LANE " || { echo "$(date +%H:%M:%S) the slot is not $LANE's: stopping"; exit 3; }
 echo "$(date +%H:%M:%S) browser slot taken"
