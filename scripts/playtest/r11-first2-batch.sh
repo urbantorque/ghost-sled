@@ -7,7 +7,8 @@
 MAIN="C:/Users/roger/OneDrive/Desktop/Ghost Sled"
 LANE="${R11_LANE:-r11-first2}"
 # (Watched every half second; the shared take is asked only once the slot stands empty, and given its first try whole.)
-until [ "$(cut -d" " -f1 "$MAIN/shots/r8/slots/slot1/owner" 2>/dev/null)" = "$LANE" ] || { [ ! -d "$MAIN/shots/r8/slots/slot1" ] && timeout 3 bash "$MAIN/scripts/playtest/browser-slot.sh" take "$LANE" >/dev/null 2>&1; }; do sleep 0.1; done
+# (slot-take.sh asks with mkdir in its own loop every 0.3 s; a fresh bash a time per ask lost every turn to it.)
+bash "$MAIN/scripts/playtest/slot-take.sh" "$LANE" 240 >/dev/null
 [ "$(cut -d" " -f1 "$MAIN/shots/r8/slots/slot1/owner" 2>/dev/null)" = "$LANE" ] || { echo "lost the slot before opening a browser"; exit 2; }
 echo "$(date +%H:%M:%S) batch took the slot"
 for job in "$@"; do

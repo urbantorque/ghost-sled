@@ -330,3 +330,17 @@ What the critic said, and what it means:
   blizzard ("whiteout washes everything out"), the base's a clear night. The second set pairs weather with weather.
 - *The combo card:* "Moves fill your lantern makes sense on its own"; "Moves fill it too depends on context". The card
   now follows the lantern's, which a single frame does not show. DECISIONS 436's wording.
+
+### The sheet on the second build, keys (`shots/r11/first2/board-keys2/`, answers in `sheet/keys2/`)
+
+| | Q1 | Q2 | Q3 | Q4 | Q5 | Q6 | Q7 | Q8 | Q9 | Q10 | Marker 1 | Marker 2 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Reader A | 1 | 1 | 1 | 1 | 1 | 0.5 | 1 | 1 | 1 | 0 | 8.5 | 8.5 |
+| Reader B | 1 | 1 | 1 | 1 | 1 | 0.5 | 1 | 0.5 | 0.5 | 0 | 7.5 | 7.5 |
+
+**8.0 of 10 by the markers' mean** (out of 9 without question 10, as teach1 counted: 9.4 and 8.3, mean 8.9). The markers
+agreed on every question. Question 10 is the whole gap: the capture's pilot rode past every lamplit line, so neither
+reader saw one lit (both read the card's "Clean, no boost" right and the reward as unknown). The pilot now rides a line
+once its card is up (1.8). Question 6 lost half on both: that a combo's moves must come before its clock runs out stayed
+a guess. Both readers named run 1's 24 to 33 s as what taught them most: the lantern's card, the boost's tip under the
+lantern, and "Combo +6,732 / Moves fill it too".
