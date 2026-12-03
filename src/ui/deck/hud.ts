@@ -211,8 +211,9 @@ export const HUD = {
    *  tip's, under the lantern, and the combo's card's.) */
   'card.lantern.title': 'Lantern lit',
   // ("It takes a crash for you", DECISIONS 439, in the HUD's four words: the save's own card answers it, "It took the
-  // crash".)
-  'card.lantern.line': 'It takes your crash',
+  // crash".) (After clear4's reading 2: "It saves you once". Both readers met "save" first in "Boosting spends a save" and
+  // asked what it was; the gists say "no saves", "cheap saves", "a last save". A lit cell saves you once.)
+  'card.lantern.line': 'It saves you once',
   /** Round 11 (teach1, T1): the save's first ward, the first time a lit lantern takes a crash ("cell" is never taught). */
   'card.ward.title': 'Your lantern saved you',
   'card.ward.line': 'It took the crash',

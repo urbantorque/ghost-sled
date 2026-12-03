@@ -62,7 +62,10 @@ const rows = cap.timeline || [];
 for (const R of cap.runs.filter((x) => x.n <= maxRuns)) {
   const n = R.n;
   const mine = rows.filter((r) => r.run === n);
-  const frames = (R.frames || []).filter((f) => frameT(f) !== null);
+  // (clear4, from reading 2: BOARD_FROM=0.1 leaves out a later run's frames before 0.1 s. Its first frame showed the last
+  // results through the START banner, a fault smooth3 fixed on round-11 (ui.cutResults) after this branch was cut.)
+  const from = n >= 2 ? Number(process.env.BOARD_FROM ?? 0) : 0;
+  const frames = (R.frames || []).filter((f) => frameT(f) !== null && frameT(f) >= from);
   const at = (t) => frames.find((f) => frameT(f) >= t - 0.05 && frameT(f) <= t + 0.9) ?? null;
   // The words: each unit's text as it changes, the noisy ones (the combo's and the score's running figures, the pill's
   // metres) said once as they show and once as they go.

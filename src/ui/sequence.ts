@@ -481,7 +481,9 @@ export class Story {
       // "Frostfang Glacier" on run 2 read as two mountains.)
       const n = h('span', 'gs9-got-n', shortMountain(reward.mountain.name));
       n.setAttribute('translate', 'no');
-      got.append(art, h('span', 'gs9-got-k', tr('results.card.new')), n);
+      // (Round 11, clear4: opened by the ghosts beaten, it says how many, as run 1's card counted them.)
+      const g = reward.mountain.ghosts ?? 0;
+      got.append(art, h('span', 'gs9-got-k', g > 0 ? tr('results.card.newBy', { n: g }) : tr('results.card.new')), n);
       const also = alsoOpened(m);
       if (also) got.append(h('span', 'gs9-got-l', also));
     } else if (reward?.kind === 'prize') {

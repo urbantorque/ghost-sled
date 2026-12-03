@@ -235,6 +235,9 @@ export class BeatRouter {
           this.notices.passed(b.ghost.name);
           if (b.muted) break;
           // "You passed Mika" on the callout line; the place's arrow and count say how many.
+          // (Round 11, clear4: and the place steps on the line's frame, with no settle: "Old Wren passed you" stood 0.2 s
+          // beside the place it had not yet taken.)
+          this.hud.rankNow();
           this.hud.flashPass(b.ghost.name, b.ghost.kind, true, b.text, b.word);
           // (Round 11: a gift from this ghost just now: its pass's line says the light, in place.)
           if (this.gift && this.gift.id === b.ghost.id) this.sayGift();
@@ -255,8 +258,9 @@ export class BeatRouter {
           this.behind.delete(b.ghost.id);
           if (b.muted) break;
           // A ghost riding past your wreck: the standings crossed before the director's wreck pass, so
-          // the place steps now, on the line's frame, with no settle (one picture, never two).
-          if (b.wreck) this.hud.rankNow();
+          // the place steps now, on the line's frame, with no settle (one picture, never two). (Round 11, clear4: and any
+          // pass said, the sim's pass and the standings crossing on one tick.)
+          this.hud.rankNow();
           // (Round 11, clear4: in a crash's burst only the first rider past you is said; the place says the rest.)
           if (this.inBurst()) {
             if (this.burstBy) break;

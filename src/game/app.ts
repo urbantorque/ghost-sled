@@ -3706,7 +3706,8 @@ export class App {
     for (const m of MOUNTAINS) {
       if (!m.finale && before < m.unlockGhosts && d.ghostsPassed >= m.unlockGhosts) {
         unlocked.push(mountainName(m.id));
-        unlockedMountains.push({ id: m.id, name: mountainName(m.id), biome: this.cardArt(m), tagline: mountainLine(m.id) });
+        // (Round 11, clear4: and the ghosts that opened it, for the results card.)
+        unlockedMountains.push({ id: m.id, name: mountainName(m.id), biome: this.cardArt(m), tagline: mountainLine(m.id), ghosts: m.unlockGhosts });
       }
     }
     // The Twelve: a duel settles on every card of the run (a revive's second finish may win it), and the

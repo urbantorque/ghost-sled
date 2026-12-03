@@ -193,7 +193,7 @@ its reason, the ghosts' personality and the rivalry tag, the charm tags and the 
 
 Not fixed, and why: the race card's "Beat Juno in 300 m" as you pass her is the director's call on when a race starts
 (director.ts, race.ts), and the pillars are the world's; "Jumped over it" is clear3's words, kept; the score's coast is
-the sim's (section 5); the stacking at the top centre is the notices' queue, which smooth4 now owns before the first
+the sim's (section 7); the stacking at the top centre is the notices' queue, which smooth4 now owns before the first
 picture.
 
 ## 4. ART.md 10 text for the main lane

@@ -10,6 +10,7 @@ import type { Hud } from '../src/ui/hud';
 import type { Notices } from '../src/ui/notices';
 import { lessonWords } from '../src/ui/hint';
 import { th } from '../src/ui/deck/hint';
+import { tr as tres } from '../src/ui/deck/results';
 import { tr } from '../src/ui/deck/hud';
 import { charmGist } from '../src/game/charmcopy';
 import { CHARM } from '../src/sim/charms';
@@ -54,13 +55,15 @@ function play(c: HintCoach, h: HintCounts, frames: (i: number) => HintFrame, sec
 
 describe("the lantern's job, and what fills it", () => {
   it('the card says the job, the save its answer, in the HUD four words', () => {
-    expect(tr('card.lantern.line')).toBe('It takes your crash');
+    expect(tr('card.lantern.line')).toBe('It saves you once');
     expect(tr('card.ward.line')).toBe('It took the crash');
     expect(tr('hud.call.wipeoutEmpty')).toBe('Wipeout: lantern not lit');
     expect(lessonWords('lights', 'keyboard')).toBe('Gold lights fill it');
     // (After reading 1: the boost's done words say what it cost; a stage card carries its number.)
-    expect(th('hint.boost.done')).toBe('Boosting spends a save');
+    expect(th('hint.boost.done')).toBe('Costs one save');
     expect(tr('card.stage.k', { n: 2 })).toBe('Stage 2');
+    // (After reading 2: a mountain the ghosts opened says how many.)
+    expect(tres('results.card.newBy', { n: 4 })).toBe('New mountain · 4 ghosts beaten');
   });
 
   it("the lights' tip comes at a gold light taken with the lantern on the HUD, and is done once read", () => {
@@ -179,10 +182,10 @@ describe("a crash's burst", () => {
 });
 
 describe('the gists read one way', () => {
-  it("say what Comet's Tail gains, what Hearthstone refills and when Guardian Wisp saves", () => {
+  it("say what Comet's Tail gains, what Hearthstone refills and how often Guardian Wisp saves", () => {
     expect(charmGist(CHARM.comet)).toBe('faster boosts, no saves');
     expect(charmGist(CHARM.hearth)).toBe('lantern refills after boosts');
-    expect(charmGist(CHARM.wisp)).toBe('first crash each stage');
+    expect(charmGist(CHARM.wisp)).toBe('a save each stage');
     // (After reading 1: "unlimited falls" read as a promise on a run with no fall in it.)
     expect(charmGist(CHARM.second)).toBe('falls never end runs');
   });

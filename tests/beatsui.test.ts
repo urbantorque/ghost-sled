@@ -253,13 +253,16 @@ describe('BeatRouter', () => {
     expect(of('notices.yieldToCrash')).toHaveLength(1);
   });
 
-  it("steps the place chip on a wreck pass's frame, before its 'passed you' flash, and only then", () => {
+  // (Round 11, clear4: a said pass of any kind, not only a wreck's: "Old Wren passed you" stood 0.2 s beside the place
+  // it had not yet taken. A muted one leaves the place to its settle.)
+  it("steps the place chip on a said pass's frame, before its 'passed you' flash; a muted one leaves it to the settle", () => {
     const { router, calls } = rig();
     router.handle([
       { type: 'passedBy', tick: 3, ghost: pool, muted: false },
       { type: 'passedBy', tick: 700, ghost: mila, muted: false, wreck: true },
+      { type: 'passedBy', tick: 900, ghost: pool, muted: true },
     ]);
-    expect(calls.map((c) => c.slice(0, 2))).toEqual([['hud.flashPass', 'Tess'], ['hud.rankNow'], ['hud.flashPass', 'Mila']]);
+    expect(calls.map((c) => c.slice(0, 2))).toEqual([['hud.rankNow'], ['hud.flashPass', 'Tess'], ['hud.rankNow'], ['hud.flashPass', 'Mila']]);
   });
 
   it('retires a live stamp on a sketchy landing before its line, and leaves it for other callouts', () => {

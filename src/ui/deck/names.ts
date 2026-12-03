@@ -371,8 +371,9 @@ export const NAMES = {
   // (Round 11, clear3: a crash, as the lantern's card says it, "It took the crash"; "a free hit" and "falls are free" read
   // as one thing.)
   'charm.wisp.does': 'Your first crash each stage does no harm. Lights fill your lantern slower.',
-  // (Round 11, clear4, DECISIONS 439: "first crash free" read as the run's first crash only.)
-  'charm.wisp.gist': 'first crash each stage',
+  // (Round 11, clear4, DECISIONS 439: "first crash free" read as the run's first crash only.) (After clear4's reading 2:
+  // "a save each stage", in the lantern's word: both readers took "first crash each stage" for half a sentence.)
+  'charm.wisp.gist': 'a save each stage',
   /** The take's callout, and one charm on the offers line. */
   // (Round 10, wave B: the take names the thing a charm is, so "a third charm each run" in Progress has something
   // to point at; every reader at run 3 asked what a charm was.)
