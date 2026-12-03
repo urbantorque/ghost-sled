@@ -397,6 +397,10 @@ Other lanes' files:
 
 Nothing a save holds is touched. No set piece gains a draw on Low. The sim is untouched (`tests/five.test.ts` green).
 
+Checks on the last tree (15b0b271): tsc clean; the full vitest (`--maxWorkers=3`, the heavy slot, no browser open) 145
+files, 2476 tests, all passing (`shots/r11/smooth3/vitest-full.txt`); `tests/five.test.ts` alone 19 of 19. The release
+build `dist/r11-smooth3` (06:22) is that tree.
+
 ## What the main lane must decide
 
 1. **The run's first picture is over the bar on every tier, warm or cold** (section 2): 50 to 83 ms frames warm, 100 to
@@ -429,7 +433,7 @@ Nothing a save holds is touched. No set piece gains a draw on Low. The sim is un
    and was not taken. *Recommend:* keep today's look this round. If the rider is to sit in the trees' and the gates'
    shadows, it is the rider owner's look item for every tier at once (`receiveShadow` on its parts, and the sun on the
    after and hero layers for High and Ultra), with its own blind pair at places it does pass through a shadow (none of
-   the 196 held frames on the safe line found one) and the deck's acne seen to first.
+   the 186 held frames on the safe line found one) and the deck's acne seen to first.
 8. **The race pill's 0.6 s guard** (clear3's `PILL_SETTLE_S`, section 7). What it covered was the pill's own last name,
    not the game: the director reads the new run from its first frame, and with the name emptied in `show()` the pill
    names the new field's rider from the first picture. *Recommend:* clear4 decides on the guard as a choice of when
