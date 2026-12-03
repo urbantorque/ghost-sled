@@ -2250,9 +2250,12 @@ export class World {
     // (A mirrored run's labels are laid out on the screen as the player sees it: modes lane.)
     this.mirrorView();
     this.hideGhosts();
-    this.ghosts.update(v.ghostPoses, this.cam.camera, this.width, this.height, v.time, focus, (p, c) => this.particles.sparkle(p, c, 16, 2.2, 0.55, 0.2, null, 0.6), v.occluders, v.rival);
+    // (Round 11, clear3: the riders' tags stay off the arches' tags, last frame's standing in: archtags.ts join.)
+    const archTagsOn = v.mode === 'run' && !!v.sim && !v.sim.config?.firstRun && v.labels !== false;
+    if (!archTagsOn) this.archTags.clear();
+    this.ghosts.update(v.ghostPoses, this.cam.camera, this.width, this.height, v.time, focus, (p, c) => this.particles.sparkle(p, c, 16, 2.2, 0.55, 0.2, null, 0.6), this.archTags.join(v.occluders), v.rival);
     // (Round 11, teach1: each charm arch's gist as a tag over it, in the labels' one draw; not on a save's first run.)
-    if (v.mode === 'run' && v.sim && !v.sim.config?.firstRun && v.labels !== false) this.archTags.draw(this.ghosts.batch, this.cam.camera, this.width, this.height, v.sim.charmGates, s.z, this.course, v.occluders);
+    if (archTagsOn && v.sim) this.archTags.draw(this.ghosts.batch, this.cam.camera, this.width, this.height, v.sim.charmGates, s.z, this.course, v.occluders);
     this.mirrorView();
     // The slipstream you ride in: motes of the drafted ghost's colour stream back past the runners.
     if (this.ghosts.wakeK > 0.05 && s.grounded && !this.ghostsOff) this.particles.wake(pos, vel, this.ghosts.wakeCol, this.ghosts.wakeK * Math.min(2, dt * 60));
