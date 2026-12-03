@@ -1,6 +1,8 @@
 # Round 11, clear3: nothing in the first five minutes contradicts the run
 
-Status: under way. The brief is `notes/r11-briefs/clear3.md`: nothing a new player reads in the first five minutes
+Status: done, the bar not met. The new-player critic ended at 7.0 against 8 after the four readings the brief allows
+(6, 6, 6, 7); the sheet held on keys (9.1) and half a point under on touch (8.9); the blind pairs met (the old frame
+picked in 5 and 7 of 26, the bar 1 in 3). The brief is `notes/r11-briefs/clear3.md`: nothing a new player reads in the first five minutes
 contradicts the run, or names a thing they cannot see or were never told. The proof is the new-player critic at 8 of
 10 or more (two fresh critics a reading, mean 8), with the sheet held at 9 on both forms. The sim is closed: nothing
 here changes a ride, a record, a ghost or a charm's rule. Output is under the main checkout's `shots/r11/clear3/`.
@@ -199,6 +201,7 @@ helped. Two critics a reading; the bar is a mean of 8.
 | 1 | 022fa34f | 6 | 6 | 6.0 |
 | 2 | 5faf3fb4 | 6 | 6 | 6.0 |
 | 3 | b440c8a1 | 6 | 6 | 6.0 |
+| 4 | 87558e25 | 7 | 7 | 7.0 |
 
 ### Reading 1 (022fa34f, `shots/r11/clear3/first5-keys1/`)
 
@@ -282,6 +285,95 @@ combo before its first "Combo +" line; "Max drift +700" on run 2 (a drift done b
 drift done by chance are named from their lesson's run; The First Drop ended on its last count with no result: a lost
 count piece says "Not every ring" as the gates' says "Not every gate"; and the arches' tags step down clear of a
 callout line by up to 12 px where they were hushed under it.
+
+### Reading 4 (87558e25, `shots/r11/clear3/first5-keys4/`, 40 frames a run)
+
+Both at 7, the fourth and last reading the brief allows; the bar of 8 is not met. Seen as working: the lessons in the
+player's own keys, ticked as done; the boost's tip at the "E Boost" cap after the save, not before it; "2 falls left /
+After that, you're out" at the first fall that counts; "Guardian Wisp saved you" keeping the charm's word; The First
+Drop's count to "All three rings · Lantern lit"; both results screens ("You beat 2 ghosts to the line", "2 of 4 ghosts
+beaten to open it", one button with the next goal) and Details' "You lost 7.7 s to Old Wren in the last stretch".
+Their worst, merged (none fixed: the readings are spent):
+
+1. **The lantern is learnt by losing it.** It appears with no word on what it is for; "Lantern lit / Gold lights
+   fill it" says how it fills, not why; the first save is only a callout and the card that says it comes on the
+   second crash; "Wipeout: lantern empty" shows while a cell is still part gold; nothing says a boost spends a save;
+   and run 1 ends with the lantern full while the player drops from 2nd to 4th, with no reminder to boost.
+2. **The crash pile-up at 34 to 40 s of run 1.** Three crashes in about 5 s and about nine lines in 6 s (two saves,
+   "1 km", two combo lines, two "passed you", the wipeout, the falls card). A x8 combo of 14,928 banked by the save
+   with no "Combo +" line, then "Combo +120" just after the combo read x3 1,905, so the crash looked to eat the points.
+   "After that, you're out" does not say out of what, and no fall count shows afterwards.
+3. **Run 2's first 4 s.** The last results still fading over the new run (the clock over "4th"); the lens low behind
+   the start among the ghosts' glow, the rider a speck as the tags come up; the tags read in about a second; "boosts,
+   no saves" read two opposite ways and "refill after boosts" not saying what refills.
+4. **"Reach the banner first" with no banner seen.** Six new things in 1.3 s at 15 to 17 s of run 1 (the race card,
+   two "passed you", the place to 4th, the lantern's first showing, the combo tip); the first race ends at a gold ring
+   between green beams, the second at orange pillars, and neither reads as a banner.
+5. **Words and numbers that do not match.** "Land 2 jumps perfectly" against "Good landing"; "Level 4" from nowhere;
+   "2,161 to your best score" beside a win; "+150" beside "x2 900 points"; the title's "Overtake"; Gablefall and a charm
+   opened only in Details; the score still counting after the finish (49,903, 49,919, then 49,963 on the results).
+
+Smaller: "Survived X" right after a crash at X, and the stage names before their graveyard tags; "Stay in their wake"
+while 1st; "Don't fall" on a calm stretch; the split cards against Old Wren behind, not Juno ahead; "Light from Pip
+Thistle"; "Legend / The Lantern Fleet" before the lanterns show; a flag across the lens at 8 s; an unnamed ghost beside
+the rider at 1.6 s.
+
+### The sheet (87558e25, the r4 capture)
+
+Runs 1 to 6 on each form, a board of 168 frames (`shots/r11/clear3/sheet-keys/`, `sheet-touch/`), two fresh readers a
+form given only the board, its words and the sheet's questions; each answer set marked by two fresh markers given only
+the answers and the sheet's sections 2 and 3 (`shots/r11/clear3/sheet/`). No two markers differed by more than half a
+point on a question, so a reader's mark is the mean of its two (the lower in brackets).
+
+| Form | Reader | Q1 | Q2 | Q3 | Q4 | Q5 | Q6 | Q7 | Q8 | Q9 | Q10 | Markers | Mark |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Keys | A | 1 | 1 | 1 | 1 | 1 | 1 | 1 | 0.5 | 1 | 0.5 | 9, 9 | 9.0 |
+| | B | 1 | 1 | 0.5 / 1 | 1 | 1 | 1 | 1 | 1 | 1 | 0.5 | 9, 9.5 | 9.25 (9.0) |
+| Touch | A | 1 | 1 | 1 | 1 | 1 | 0.5 / 1 | 1 | 1 | 0.5 | 1 | 9, 9.5 | 9.25 (9.0) |
+| | B | 1 | 1 | 1 | 1 | 0.5 | 0.5 | 1 | 1 | 1 | 0.5 | 8.5, 8.5 | 8.5 |
+
+**Keys 9.1 of 10 (9.0 on the lower markers): held. Touch 8.9 (8.75): half a point under 9.** first2 left the sheet at
+keys 9.25 and touch 9.0 to 9.25. No question was lost outright on either form; every half mark is a right answer
+marked a guess. Touch reader B's three: the bright ring as "ready" (5), the combo's clock (6), what "Clean, no boost"
+rules out (10). Questions 6 and 10 are first2's half marks too; question 5 on touch was first2's reader A's. Nothing in
+this lane's changes touches what those three answers rest on (the lantern's ring, the combo's bar, the lamplit line's
+card), so I read the touch figure as one reader's caution, not a loss; but the bar is 9 and it stands at 8.9.
+
+- What taught most: on both forms, run 1 from about 40 to 52 s ("Lantern lit / Gold lights fill it", "Combo + / Moves
+  fill your lantern", the boost's tip ticked as a cell is spent), then the first save.
+- Question 4 on keys: both readers saw Second Wind and Comet's Tail change a crash ("Comet's Tail: no saves", then
+  "2 falls left"), the rules item 2 of the third reading fixed.
+
+### The blind pairs (d8f160de against 87558e25)
+
+Fourteen moments a form from runs 1 to 3 (the first lesson, a stage card, a close call, the falls, the boost's tip, a
+charm's save, The First Drop, run 2's tags, The Ice Cavern's gates, the finish, run 1's results and Details, runs 2
+and 3's results), 26 pairs in all (on touch the base's runs 1 to 3 had no falls line and the new's no charm's save), shuffled by
+`blind-pairs.mjs` with the key outside the folder (`shots/r11/clear3/pairs/`, sources `pairsrc/`). Two fresh critics,
+each given the pairs, ART.md 10 and the question in `critic/pairs-question.md`.
+
+**Met: the old frame picked in 5 of 26 and 7 of 26 (the bar is 1 in 3, 8 of 26).** Both critics picked the new side
+for every results, Details and finish pair, the first lesson on both forms, the falls card, The First Drop and run 2's
+tags on keys. The old picked by both:
+
+- **Keys, the stage card (run 1, 47 and 57 s).** The old frame shows "E Boost" beside two lit cells: the base taught
+  the boost before the save. The new teaches it at two whole cells lit and takes the tip back if a save leaves fewer
+  (item 2); at 57 s it has one cell part lit and no key cap (looked at). Kept: the readings found the base's order led
+  to a wipeout.
+- **Keys, the close call.** The picker took different moments (old at 72 s, new at 129 s with the line gone, looked
+  at); not a like pair.
+- **Keys, the boost's tip.** The new tip shares the top with a race pill and a running combo; the old's at 40 s had
+  only a paid combo. Timing of the run, not the tip.
+- **Keys, a charm's save.** "Guardian Wisp saved you" lost to "Your charm saved you" judged blind, as a name never
+  taught. In the readings, where the reader saw the gate's "Guardian Wisp charm: first crash free", the named save was
+  listed among what helped most (reading 4). Kept.
+- **Touch, run 2's tags.** The new frame was taken at 4.2 s, 0.1 s after a pass line ("You passed MarmotMateo") hushed
+  the tags as the rider reached the arches; at 3.0 s the same run shows all three tags clear above the arches
+  (`r4/touch/r2-003.0s.jpg`, looked at). A real fault in the last half-second, not fixed (section 6).
+
+The second critic alone picked the old touch boost's tip (the old's "Tap here to boost", ticked, against the new's
+"Combo + / Moves fill your lantern" card at the same moment) and the old touch gates (the old's "Gate 3 of 7" against the
+new's "Missed a gate").
 
 ## 4. ART.md 10 text for the main lane
 
@@ -400,7 +492,31 @@ Each with this lane's recommendation.
     has reached (by design since round 10); all three readings asked when they had been levels 1 and 2. *Recommend: the
     first results that show it say what fills it in its row ("Level 3, from your runs"), or the bar joins on run 3 with
     the landing's name.*
+17. **The lantern's first job said before its first save** (both fourth-reading critics' worst). The lantern comes onto
+    the HUD with no word on what it is for; "Lantern lit / Gold lights fill it" says how it fills; the first save is
+    a callout, and its card comes on the second crash. The card is this lane's, but its words were DECISIONS 437's
+    ("Moves fill your lantern" and the save's card), so the change is the main lane's call. *Recommend: round 12's
+    lantern card says the job first, "Lantern lit / It takes a crash for you", with what fills it left to the lights'
+    tip and the combo's card, and the save's card on the first save even when another card is up.*
 
 ## 6. What is still short
 
-(Written as each lands.)
+- **The new-player critic: 7.0 against 8, after the four readings the brief allows** (6, 6, 6, 7). The first three
+  readings each found a different worst set and each was fixed (sections 1 and 3); the fourth's are not, and are where
+  the last point is: the lantern's job before its first save (decision 17), the crash pile-up at 34 to 40 s of run 1,
+  run 2's first 4 s (decision 13), the banner the race tip names, and the results' small mismatches (decisions 10, 11
+  and 16).
+- **The sheet on touch: 8.9 against 9** (keys 9.1, held). Half marks only; see section 3.
+- **Not fixed, this lane's files:**
+  - A pass line hushes the arches' tags in the last half-second before the arches (archtags.ts' occluders; touch run
+    2 at 4.2 s). The step-down clears a line a few pixels off; a line across the tags' row still hushes them. Round 12:
+    a pass line waits while the arches' tags are up, or the tags hold their row and the line steps.
+  - The crash pile-up: three crashes in 5 s say about nine lines; a combo banked by a save says no "Combo +" line
+    ("Combo +120" came for a later, smaller combo); "After that, you're out" says not out of what, and no fall count
+    stays on the HUD after the card.
+  - "Reach the banner first": the race's end is a gold ring between beams or orange pillars, never shown as a banner.
+  - The score still counting after the finish card (49,903, 49,919, then 49,963 on the results).
+  - "Survived X" just after a crash at X; "Stay in their wake" while 1st; "Don't fall" on a calm stretch.
+- **Not fixed, other lanes' files:** the title's "Overtake" (decision 10), the missions' "perfectly" (11), run 2's
+  opening shot and the last results fading over its first frame (13, smooth3's start), the callout line's step-back
+  (14), "Level" from nowhere (16).
