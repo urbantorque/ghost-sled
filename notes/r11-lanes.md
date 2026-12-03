@@ -97,7 +97,9 @@ specific).
     between batches so the others get their turn.
   - **One heavy job on the machine at a time:** a full vitest (`--maxWorkers=3`, never more), a production build, a
     lab sweep or a long probe takes the heavy slot (`take-heavy r11-<lane>` / `give-heavy r11-<lane>`). Cap node
-    workers.
+    workers. **Since the 3 December bugcheck (0xD1 with one browser up beside a build): never run a heavy job while
+    any browser is open on the machine** (check `who`: slot1 free, or yours with your browser closed). Every take now
+    waits until 10 s have passed since any lane's give.
   - Only the headless configs (`.playwright/cli-headless.config.json` 1280x720, `.playwright/mobile-headless.config.json`
     390x844 DPR 2, `cg-907-headless`, the `qa-*` configs without the autoplay switch; make sibling configs for other
     sizes in your worktree if you need them), your own session name (`-s=r11-<lane>`), closed when done. **Never
