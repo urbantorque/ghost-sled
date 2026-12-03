@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BOOST_SHOWS, CROUCH_HELD_S, CROUCH_UP_S, GAP_S, GATE_TIP_M, HintCoach, JUMP_AIR_TICKS, LAND_SHOWS, LIP_SHOWS, REST_S, RETIRE_RING_RUNS, RETIRE_RUNS, STEER_REST_S, STEER_SHOWS, STEER_UP_S, TIP_READ_S, TIP_RETIRE_RUNS, WAKE_HOLD_S, type HintCounts, type HintFrame, type HintStep } from '../src/game/hints';
+import { BOOST_SHOWS, CROUCH_HELD_S, CROUCH_UP_S, GAP_S, GATE_TIP_M, HintCoach, JUMP_AIR_TICKS, LAND_SHOWS, LENS_WAIT_S, LIP_SHOWS, REST_S, RETIRE_RING_RUNS, RETIRE_RUNS, STEER_REST_S, STEER_SHOWS, STEER_UP_S, TIP_READ_S, TIP_RETIRE_RUNS, WAKE_HOLD_S, type HintCounts, type HintFrame, type HintStep } from '../src/game/hints';
 import { defaultSave, merge } from '../src/game/save';
 import type { HintKind } from '../src/ui/contract';
 
@@ -51,6 +51,25 @@ describe('the first ride: steer, crouch, jump', () => {
     const st = c.step(first({ steered: true }), {});
     expect(st.show).toBeNull();
     expect(st.done).toBe('steer');
+    expect(st.learned).toContain('steer');
+  });
+
+  it('waits for the lens to come to the rider before the first lesson, and only so long (round 11, clear3)', () => {
+    const c = new HintCoach();
+    const far = play(c, {}, (i) => first({ timer: i * DT, lensNear: i < 30 ? false : true }), 1);
+    expect(far[0]).toMatchObject({ show: 'steer' });
+    expect(far[0].t).toBeCloseTo(0.5, 1);
+    // Once in, a lens that pulls back later (a vista, a crash) holds nothing back.
+    const d = new HintCoach();
+    expect(d.step(first({ lensNear: true }), {}).show).toBe('steer');
+    // A lens that never comes in holds the lesson LENS_WAIT_S at most.
+    const e = new HintCoach();
+    const never = play(e, {}, (i) => first({ timer: i * DT, lensNear: false }), 3);
+    expect(never[0].show).toBe('steer');
+    expect(never[0].t).toBeCloseTo(LENS_WAIT_S, 1);
+    // Steering under the opening shot still counts as learned.
+    const g = new HintCoach();
+    const st = g.step(first({ lensNear: false, steered: true }), {});
     expect(st.learned).toContain('steer');
   });
 

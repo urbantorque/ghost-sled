@@ -43,6 +43,11 @@ export const STEER_UP_S = 8;
 export const STEER_SHOWS = 3;
 /** ...and once it has gone it stays gone this long (s), so a rider sat in the bank does not see it blink. */
 export const STEER_REST_S = 20;
+/** Round 11 (clear3, item 8): a run opens with the lens flying in from the title's shot, the rider a speck under it,
+ *  and "Steer" was up over the speck. No lesson comes up until the lens has first come within LENS_NEAR_M of the
+ *  rider (camera.ts riderGapNow), or LENS_WAIT_S into the run if it never does. */
+export const LENS_NEAR_M = 10;
+export const LENS_WAIT_S = 2.5;
 /** The crouch: asked for once the steer lesson has gone, on a straight with no lip close; up CROUCH_UP_S, twice a run
  *  (the second on the next straight). Held this long (s) on the snow, out of a drift, it is learned. */
 export const CROUCH_AFTER_S = 2;
@@ -120,6 +125,8 @@ export interface HintFrame {
   dt: number;
   /** Seconds since the run started (the coach's own clock: hintTimer). */
   timer: number;
+  /** Round 11 (clear3): the lens is within LENS_NEAR_M of the rider (undefined: not known, read as near). */
+  lensNear?: boolean;
   steered: boolean;
   grounded: boolean;
   drifting: boolean;
@@ -230,10 +237,13 @@ export class HintCoach {
   private air = 0;
   /** Round 11: seconds in a ghost's wake without a break (the wake's tip is done once it is held). */
   private wakeFor = 0;
+  /** Round 11 (clear3): the lens has come to the rider this run (LENS_NEAR_M); kept once it has. */
+  private lensIn = false;
 
   /** A new run: nothing up, the per-run caps start over. */
   reset(): void {
     this.wakeFor = 0;
+    this.lensIn = false;
     this.shown = null;
     this.hold = 0;
     this.up = 0;
@@ -401,6 +411,9 @@ export class HintCoach {
     }
 
     if (f.chased || f.tumbling) want = null;
+    // (Round 11, clear3: nothing comes up over the run's opening shot until the lens has come to the rider; a lesson
+    // learned meanwhile still counts.)
+    if (want && !up(want) && !this.lensIn) want = null;
     return { want, learned };
   }
 
@@ -424,6 +437,7 @@ export class HintCoach {
     for (const [k, v] of this.since) this.since.set(k, v + f.dt);
     if (!this.shown) this.sinceAny += f.dt;
     if (this.shown !== 'steer') this.sinceSteer += f.dt;
+    if (!this.lensIn && (f.lensNear !== false || f.timer >= LENS_WAIT_S)) this.lensIn = true;
     this.air = f.grounded ? 0 : this.air + f.dt;
     const asked = this.want(f, h, seen);
     const learned = asked.learned;

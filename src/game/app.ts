@@ -49,7 +49,7 @@ import type { GarageItemView, GaragePieceShelf, GarageShelfKey, GarageSledView, 
 import { WARD_CURVE } from './timescale';
 import { courseFor, eventsFor } from '../sim/course';
 import { rollForVariant } from '../sim/moments';
-import { HintCoach } from './hints';
+import { HintCoach, LENS_NEAR_M } from './hints';
 import { FIRST_COMBO_POINTS, firstMet, PIECE_LESSON, START_AFTER_GATE_TICKS, START_HOLD_MAX_TICKS, startGateZ, Teacher, taughtRows } from './teach';
 import { intensity } from './intensity';
 import { InputController, startsFromMenu } from './input';
@@ -5138,6 +5138,8 @@ export class App {
       {
         dt,
         timer: this.hintTimer,
+        // (Round 11, clear3: no lesson over the run's opening shot, the lens still flying in to a rider who is a speck.)
+        lensNear: (this.world.cam?.riderGapNow ?? 0) < LENS_NEAR_M,
         // The run's own input as well as the hands': a pad's stick, a replay or a scripted rider steers too.
         steered: this.input.steering || Math.abs(s.steer) > 0.2,
         grounded: s.grounded,
