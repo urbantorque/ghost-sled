@@ -124,7 +124,7 @@ export class AfterDraw {
    * them (a frame of 217 ms, its GPU 190, at Ultra's first run picture on the Old Run: notes/r11-perf2.md 6). Without a
    * host an object is ready at once, as before.
    */
-  host: { renderer: WebGLRenderer; scene: Scene; camera: Camera } | null = null;
+  host: { renderer: WebGLRenderer; scene: Scene; camera: Camera; lights?: Object3D[] } | null = null;
   private readonly ready = new WeakSet<Object3D>();
   private readonly waiting = new WeakMap<Object3D, Array<{ isReady(): boolean; getUniforms(): unknown; getAttributes(): unknown }>>();
   private compileTarget: WebGLRenderTarget | null = null;
@@ -146,12 +146,16 @@ export class AfterDraw {
       const prev = r.getRenderTarget();
       r.setRenderTarget((this.compileTarget ??= new WebGLRenderTargetClass(1, 1)));
       camera.layers.mask = AFTER_MASK | HERO_MASK;
+      // (Round 11, the smooth3 lane: with the lights this pass sees, the sun when world.ts puts it on these layers, as
+      // draw() finds them among the scene's children: the same programs.)
+      if (h.lights) p.children = h.lights;
       // (Its programs as compile leaves them, before any later draw makes another the material's current one.)
       progs = [];
       for (const mat of r.compile(o, camera, p)) {
         const cp = (r.properties.get(mat) as { currentProgram?: { isReady(): boolean; getUniforms(): unknown; getAttributes(): unknown } }).currentProgram;
         if (cp) progs.push(cp);
       }
+      p.children = this.none;
       camera.layers.mask = mask;
       r.setRenderTarget(prev);
       this.waiting.set(o, progs);

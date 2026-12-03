@@ -700,6 +700,16 @@ export class World {
     // (Round 11, the perf2 lane: what is put on the after and hero layers has its programs for that pass compiled out of
     // sight first, postfx/after.ts prepared.)
     this.post.pipe.after.host = { renderer: this.renderer, scene: this.scene, camera: this.cam.camera };
+    // (Round 11, the smooth3 lane: the sun lights the pass after the reconstruction too, so the rider drawn again there on
+    // High and Ultra takes the trees' and the gates' cast shadows as Medium's and Low's does; it drew with no lights, the
+    // sun being on the scene's layer alone. The shadow map is the scene pass's own, drawn earlier the same frame. Dev:
+    // ?herolit=1, for a blind pair against today's.)
+    const q = typeof location !== 'undefined' ? new URLSearchParams(location.search) : null;
+    if (q && (import.meta.env.DEV || q.has('debug')) && q.get('herolit') === '1') {
+      this.sun.layers.enable(AFTER_LAYER);
+      this.sun.layers.enable(HERO_LAYER);
+      this.post.pipe.after.host.lights = [this.sun];
+    }
     // (As setCourse: a run on the mountain the world was built for never passes through it.)
     this.post.fringeK = this.course.biome === 'blossom' ? 0 : 1;
     // (Round 8's review: the lens's speed blur at the frame's sides smeared Sakura's near snow into "claw marks" and
