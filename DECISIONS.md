@@ -6083,3 +6083,63 @@ that read apart.
     - *smooth4* (port 4923) starts at this merge, beside clear4. Then qa, on the tree with both merged.
     - *LISTENING.md:* nothing heard changes. A press before the samples are made still finishes them in its gesture,
       and its sound plays as before.
+
+441. **clear4 merged: the lantern's loop taught in order, the critic at 6 of 8** (`notes/r11-clear4.md`; raw output in
+    `shots/r11/clear4/`). Merged after smooth3 with no conflict; smooth3's lines in `hud.ts show()` and `startRun` are
+    untouched. tsc clean; the full suite 147 files, 2,507 tests.
+    - *What it did:*
+      - **The lantern's loop in order.** On run 1 the lantern comes onto the HUD on its own beat, 1.5 s after the three
+        lessons, with "Gold lights fill it" under it. Then the card says what it is for ("Lantern lit / It saves you
+        once"). The save's card goes up on the first save, in the air and over a race card, a stage or another first
+        time. The boost's lesson, once done, says "Costs one save". "Wipeout: lantern not lit".
+      - **A crash's burst says fewer lines.** For 3.5 s from a save or a fall it keeps the worst news (the save, the
+        wipeout, the falls left, a combo lost or of 1,500 or more, the first rider past you) and leaves the rest to the
+        HUD. Of two combos banked behind a save, the bigger is said. "2 falls left / Then your run ends".
+      - **Run 2's opening shot is a cut** behind the rider, at the chase's own framing, from a save's second run and
+        from the pause's restart. The hold no longer learns a fly-in's distance: a steer in the first second held the
+        lens 270 m out. Run 1 keeps its fly-in.
+      - **Words that agree.** The gists read one way ("faster boosts, no saves", "falls never end runs", "a save each
+        stage"). A stage card carries its number ("STAGE 2"). "Reach the pillars first". The title's "Beat ghosts to
+        open new mountains". "Land 2 good landings" before run 3. "Level 3, from your runs". "Points 47,802 · your best
+        score 49,963". A new mountain's card says how many ghosts opened it and what else the run opened. The HUD's
+        score holds from the finish's bonus to the results.
+      - **Smaller.** No tip starts under a race card just up. The wake's tip waits while you lead. A pass said steps
+        the place on its own frame. A rider passing you is not stepped back. The stage card's ghost line in its kind's
+        colour. The gate's tip "Ride through one charm". The place's down arrow stronger.
+    - *Proof:*
+      - The new-player critic: 7, then 6, then 6. Mean 6.0 against 8, after three readings. Each reading's run 2 was a
+        different ride: reading 1's met none of the set pieces, readings 2 and 3 met The First Drop, a Spirit Train and a
+        sled off the course. The lantern's loop moved from both critics' worst to their best.
+      - The sheet: keys 10.0, touch 8.25 against 9. No touch run lost a combo or put out a lamplit line, and a Comet's
+        Tail take on touch was never said.
+      - Blind pairs: 20 of 28 meet the bar. The boost's done line lost on both forms. Four pairs were the same screen,
+        picked on the scene. One was badly matched. One lost a charm's take line to a stepped-back race word.
+      - Every capture's console clean; web-design-guidelines passed on the changed UI files.
+    - *Why the critic is short.* The critics' worst items are no longer the HUD's words. They are:
+      - the set pieces asking for what the screen does not show (rings over the rider's head with nothing on how to
+        reach them, a Spirit Train never in frame, the race's pillars out of sight until the race is lost);
+      - the sled leaving the course after a Wisp save, 1st to 9th, with no word;
+      - a race card naming a rider you are passing, and one race won with no card;
+      - the crash lens's wide and orbit shots;
+      - the score's coast past the line (the sim's).
+    - *The calls on its decisions* (the main lane's, by 433):
+      - *Kept:*
+        - Guardian Wisp's "a save each stage" over 439's "first crash each stage";
+        - the HUD's four-word bar over 439's longer lines ("Then your run ends", "Another ends your run");
+        - the race pill's 0.6 s;
+        - "Don't fall".
+      - *To clear5, this round:*
+        - **The lantern's card: "Each cell saves you".** It is the sim's rule: a full cell is one save or one boost
+          (sim.ts, `LANTERN` of `LANTERN_MAX`). "Once" over three lit cells read as one save or three.
+        - **The boost's done line:** the ticked instruction as before, then "Costs one save" after it. The pairs chose the
+          instruction; the sheet's readers learned the spend from the cost.
+        - **The pass missions say "Beat a ghost" and "Beat {n} ghosts in one run".** They count ghosts beaten to the
+          line, as the results and the title say it.
+        - **A charm's take line holds its full life.** A race word it cuts is retired, not stepped back (fx.ts).
+        - **The arches' tags win over a stage card and a pass line inside 60 m of the gate.**
+        - **`charm.offers` and `charm.offer` retired** with the books.
+        - And the critics' worst items: the set pieces' asks seen, the sled off the course, the race's start, and run
+          1's fly-in passing the rider. The new-player critic is the last bar the owner's first ask has left short.
+      - *To round 12:* the run's points stop at the line (`sim.ts score` counts `maxZ` past it; a record rule, behind
+        a new bit). The HUD's hold then matches to the point.
+    - *clear5* (port 4913) starts at this merge, beside smooth4. Then qa, on the tree with both merged.

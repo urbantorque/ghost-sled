@@ -82,7 +82,7 @@ specific).
   and lists it. Read all four wave A notes (`notes/r11-teach1.md`, `r11-smooth1.md`, `r11-mech1.md`, `r11-course1.md`)
   for what the game now is; DECISIONS 436 has the calls on their open items.
 - **Wave C** (DECISIONS 437) works on round-11 with wave B merged: clear3 4912, smooth3 4922, then qa 4935 and 4936.
-  **The sim stays closed.** clear3 and smooth3 share the one browser: batch, and give the slot back between batches. clear4 (DECISIONS 439, port 4913) follows clear3 on round-11 with clear3 merged; smooth4 (DECISIONS 440, port 4923) follows smooth3 with it merged. clear4 and smooth4 share the one browser.
+  **The sim stays closed.** clear3 and smooth3 share the one browser: batch, and give the slot back between batches. clear4 (DECISIONS 439, port 4913) follows clear3 on round-11 with clear3 merged; smooth4 (DECISIONS 440, port 4923) follows smooth3 with it merged. clear4 and smooth4 share the one browser. clear5 (DECISIONS 441, port 4913) follows clear4 on round-11 with clear4 merged, beside smooth4; qa starts once both are merged.
 - **Stopping a capture:** stop the capture's own process (and its browser) by id, not only the shell that launched it.
   A loop orphaned by its stopped wrapper opened a second browser on 1 December. Every script that opens a browser
   takes the slot first under its own name and opens the browser only once `who` shows the slot is that name's.
