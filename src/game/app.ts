@@ -588,6 +588,11 @@ export class App {
     // with no picture behind it.)
     this.booting = true;
     if (this.world.warming) this.ui.titleVeil(this.mountain.id, mountainName(this.mountain.id), () => {});
+    // (Round 11, the smooth4 lane: the sound's device is opened under the veil, as the compile under it ends. Making the
+    // context is the device's opening, one call nothing can slice: the queue's turn for it came as the veil went, a held
+    // frame of 83 to 100 ms on the title's first moments, and a press before it opened it in its own gesture. The veil's
+    // wait is on the same promise, asked for later, so it goes after (notes/r11-smooth4.md 3).)
+    if (this.world.warming) void this.world.whenWarm().then(() => this.audio.prepare());
     // (Round 10, the load lane: what the first script leaves out comes once the first frame is up, a piece per idle
     // moment, later.ts: what a Ride needs, then the sound engine (so a tap only resumes it), the other mountains' records.)
     // (Round 11, the smooth1 lane: what a Ride waits for, the director, the run's worlds and the run's UI, is asked for as
@@ -608,6 +613,9 @@ export class App {
     // (Round 10, the load2 lane: the sheets, then the run's UI and the results, ui.ts loadMenus and loadRun.)
     later(() => this.ui.loadMenus());
     later(() => this.ui.loadRun());
+    // (Round 11, the smooth4 lane: the HUD laid out once out of sight, so its first coming up, on the run's first picture,
+    // is cheap: ui.ts warmHud.)
+    later(() => this.ui.warmHud());
     later(() => this.audio.prepare());
     for (const id of POOL_IDS) later(() => loadPool(id));
     later(() => this.loadPhoto());
@@ -1072,6 +1080,8 @@ export class App {
     this.audio.setScene('title');
     this.audio.setMood(Mood.None, biomeForSeed(this.mountain.seed), this.mountain.id);
     this.ui.hideHud();
+    // (Round 11, smooth4: a run left before its first picture does not bring the HUD up later.)
+    this.hudDue = null;
     this.hideResults();
     this.setAttractField();
     this.refreshTitle();
@@ -1902,6 +1912,9 @@ export class App {
    * with what can be made ahead made on the title and the results (world.ts prepareStart).
    */
   private startNext: (() => void) | null = null;
+  /** Round 11 (the smooth4 lane): the run's number the HUD comes up with, at the run's first frameRun, the frame of its
+   *  first picture, already written; null once it is up (notes/r11-smooth4.md 2). */
+  private hudDue: number | null = null;
 
   /** The run's field (field.ts pickField), as ghost entries with their role and nemesis flags. */
   private pickField(chaos: ChaosRoll): Omit<GhostEntry, 'id'>[] {
@@ -2328,7 +2341,7 @@ export class App {
     const field = this.pickField(chaos);
     this.promised = null;
     this.ghosts.setField(field);
-    this.world.setGhostField(this.ghostField());
+    // (Round 11, the smooth4 lane: the world's ghosts are set on the first frame after the click, startNext below.)
     // The mountain's graveyards, from where the whole pool fell (not the field's): cairns on the bank,
     // and a beat for riding past each alive. Set every run ([] clears the last mountain's).
     // (The bundled mountains are named together, so no place name stands on two of them.)
@@ -2478,7 +2491,9 @@ export class App {
     // (Round 11, teach1: what the HUD has been taught on this save, before it comes up, and the run's teaching from its
     // first frame.)
     this.teach.begin(d.runs, d.hints, d.hintsSeen ?? {}, this.run.sim, this.ui);
-    this.ui.showHud(d.runs + 1);
+    // (Round 11, the smooth4 lane: it comes up at the run's first frameRun, written in the frame it is first shown, not
+    // here: here it cost the click's frame 2 to 14 ms and stood over the last picture for the frames before the run's.)
+    this.hudDue = d.runs + 1;
     const moody = (chaos.mood !== Mood.None || chaos.event !== ChaosEvent.None) && d.runs > 0;
     const held = this.startHold;
     if (moody && held) {
@@ -2557,9 +2572,19 @@ export class App {
     };
     // (The smooth3 lane: a moody start's props, rails and set pieces remade in its light first, on a frame of their own:
     // world.ts settleMood.)
+    // (Round 11, the smooth4 lane: on a frame before it, the first after the click, the world's ghosts are set, and
+    // restarted as beginRun restarted them, so the field stands as it did. On the click's frame they cost it 5 to 28 ms.
+    // Every start's first picture is a frame later.)
+    const run = this.run;
     this.startNext = () => {
-      if (this.world.settleMood()) this.startNext = bodies;
-      else bodies();
+      if (this.run === run) {
+        this.world.setGhostField(this.ghostField());
+        this.world.ghosts.resetRun();
+      }
+      this.startNext = () => {
+        if (this.world.settleMood()) this.startNext = bodies;
+        else bodies();
+      };
     };
     return reveal;
   }
@@ -4749,6 +4774,11 @@ export class App {
   private frameRun(dt: number): void {
     const run = this.run;
     if (!run || !this.loop) return;
+    // (Round 11, the smooth4 lane: the HUD comes up on the run's first picture, and this frame writes it, updateHud.)
+    if (this.hudDue !== null) {
+      this.ui.showHud(this.hudDue);
+      this.hudDue = null;
+    }
     // (Photo mode holds the run, and the results' scene, exactly where they stood.)
     const frozen = this.paused || this.adPlaying || this.photo !== null || this.ui.modal && this.phase === 'run';
     let alpha = 1;

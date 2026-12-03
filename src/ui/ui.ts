@@ -492,6 +492,21 @@ export class UI implements GameUI {
     this.notices?.setRun(true);
   }
 
+  /**
+   * Round 11 (the smooth4 lane): the HUD laid out once on the title, out of sight, so its first coming up (the run's
+   * first picture, app.ts frameRun) finds its type and styles made: 10 to 12 ms there on a session's first run, 2 to 4
+   * once it has been up (notes/r11-smooth4.md 2). It is hidden again in the same task, so nothing is painted and
+   * nothing it holds changes. False when there is no HUD yet, or it is up.
+   */
+  warmHud(): boolean {
+    const el = this.hud?.el;
+    if (!el || !el.hidden) return false;
+    el.hidden = false;
+    void el.offsetWidth;
+    el.hidden = true;
+    return true;
+  }
+
   /** Whether the world draws the avalanche rear-view mirror (not on the Low tier). */
   setMirror(on: boolean): void {
     this.mirrorOn = on;
