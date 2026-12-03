@@ -516,7 +516,11 @@ export class Overlooks {
     this.mat = makeToonMaterial({ coolShade: 0.5, nearFade: [0.9, 3.2] });
     this.rails = new InstancedMesh(railGeometry(course.biome, palette), this.mat, RAIL_CAP);
     this.palette = palette;
-    this.frames = new Mesh(new BufferGeometry(), this.mat);
+    // (Round 11, the perf2 lane: the frames, a plain mesh, have a material of their own, the same toon. Sharing the
+    // instanced rails' and rocks' made three find the material's program again at every draw between them (an
+    // instanced draw and a plain one want two), its parameters and key made afresh each time: twice a frame, a run's
+    // garbage and its time, notes/r11-perf2.md 2b. Same options, so the same program.)
+    this.frames = new Mesh(new BufferGeometry(), makeToonMaterial({ coolShade: 0.5, nearFade: [0.9, 3.2] }));
     this.frames.frustumCulled = false;
     this.frames.visible = false;
     this.frames.name = 'compose-frames';

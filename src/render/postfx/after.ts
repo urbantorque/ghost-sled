@@ -1,4 +1,4 @@
-import { AdditiveBlending, AlwaysStencilFunc, CustomBlending, OneFactor, OneMinusSrcAlphaFactor, type Camera, type Material, type Object3D, type Scene, type WebGLRenderTarget, type WebGLRenderer } from 'three';
+import { AdditiveBlending, AlwaysStencilFunc, CustomBlending, OneFactor, OneMinusSrcAlphaFactor, Scene as SceneClass, type Camera, type Material, type Object3D, type Scene, type WebGLRenderTarget, type WebGLRenderer } from 'three';
 
 // What the temporal reconstruction cannot know (taa.ts), drawn after it over the rebuilt frame, at the
 // frame's own size and with the lens back in its place: point sprites (powder, spray, sparks, weather,
@@ -129,16 +129,36 @@ export class AfterDraw {
   draw(renderer: WebGLRenderer, scene: Scene, camera: Camera, target: WebGLRenderTarget, hero = false): void {
     const autoClear = renderer.autoClear;
     const autoShadow = renderer.shadowMap.autoUpdate;
-    const autoMatrix = scene.matrixWorldAutoUpdate;
     renderer.autoClear = false;
     renderer.shadowMap.autoUpdate = false;
-    scene.matrixWorldAutoUpdate = false;
+    // (Round 11, the perf2 lane: drawn through a Scene of its own over the same children, the scene's fog, background
+    // and environment. three keeps one light state a scene, and this pass sees no lights (the sun is on the scene's
+    // layer): drawn through the scene itself, each frame's two passes changed that state twice, and every lit material
+    // either pass drew made its parameters and program key again to find its program: 22 a frame on High, 0.9 MB a
+    // second of garbage and their time (notes/r11-perf2.md 2). Its own state never changes, so only what both passes
+    // draw, the rider's parts, still asks.)
+    const p = this.proxy;
+    p.children = scene.children;
+    p.fog = scene.fog;
+    p.background = scene.background;
+    p.environment = scene.environment;
+    p.overrideMaterial = scene.overrideMaterial;
     camera.layers.mask = AFTER_MASK | (hero ? HERO_MASK : 0);
     renderer.setRenderTarget(target);
-    renderer.render(scene, camera);
+    renderer.render(p, camera);
     camera.layers.mask = SCENE_MASK | AFTER_MASK | HERO_MASK;
-    scene.matrixWorldAutoUpdate = autoMatrix;
+    p.children = this.none;
     renderer.shadowMap.autoUpdate = autoShadow;
     renderer.autoClear = autoClear;
   }
+
+  /** Round 11 (the perf2 lane): the scene as draw() draws it (its children lent each draw; nothing is ever added to it),
+   *  with no matrix update of its own (the scene's matrices are this frame's already). */
+  private readonly proxy = (() => {
+    const s = new SceneClass();
+    s.matrixWorldAutoUpdate = false;
+    s.matrixAutoUpdate = false;
+    return s;
+  })();
+  private readonly none: Object3D[] = [];
 }
