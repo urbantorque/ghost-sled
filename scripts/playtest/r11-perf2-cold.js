@@ -73,6 +73,10 @@ async (page) => {
     let wrapped = false;
     C.rf = [];
     C.loaf = [];
+    // (Round 11, perf2: the programs new in a run's first frames: [the run frame that first saw it, three's type, name, the
+    // custom uniforms its fragment shader declares]. What came before the run is taken in silently from the click on.)
+    const known = new WeakSet();
+    C.np = [];
     try {
       new PerformanceObserver((l) => { for (const e of l.getEntries()) if (e.duration > 60 && C.loaf.length < 200) C.loaf.push({ t: +(e.startTime / 1000).toFixed(3), dur: Math.round(e.duration), block: Math.round(e.blockingDuration), render: Math.round(e.startTime + e.duration - e.renderStart), style: e.styleAndLayoutStart ? Math.round(e.startTime + e.duration - e.styleAndLayoutStart) : 0, scripts: e.scripts.map((s) => [s.invoker, s.sourceFunctionName, Math.round(s.duration), Math.round(s.forcedStyleAndLayoutDuration), s.sourceCharPosition]) }); }).observe({ type: 'long-animation-frame', buffered: true });
     } catch {}
@@ -114,8 +118,27 @@ async (page) => {
         wrap(w.lakeMirror, 'update', 'lakeMirror.update');
         wrap(w.setPieces, 'update', 'setPieces.update');
         wrap(w.ghosts, 'update', 'ghosts.update');
+        // (The first press's handler, app.ts: askRide and the sound's unlock.)
+        wrap(a, 'askRide', 'app.askRide');
+        wrap(a.audio, 'unlock', 'audio.unlock');
+        wrap(a.audio, 'buildCore', 'audio.buildCore');
+        wrap(a.audio, 'create', 'audio.create');
+        wrap(a, 'ride', 'app.ride');
       }
       if (ph === 'run' && runFrames < 0) runFrames = 0;
+      if (w && (C.marks.click !== undefined || runFrames >= 0) && runFrames < 6) {
+        for (const p of w.renderer.info.programs || []) {
+          if (known.has(p)) continue;
+          known.add(p);
+          if (runFrames < 0 || C.np.length >= 60) continue;
+          let us = '';
+          try {
+            const fs = w.renderer.getContext().getShaderSource(p.fragmentShader) || '';
+            us = [...fs.matchAll(/uniform\s+\w+\s+(u[A-Z]\w*)/g)].slice(0, 6).map((m) => m[1]).join(',');
+          } catch {}
+          C.np.push([runFrames, p.type, p.name || '', us]);
+        }
+      }
       if (C.marks.click !== undefined || runFrames >= 0) {
         if ((runFrames >= 0 && runFrames < 40) || dt > 80) {
           const o = {};
@@ -184,7 +207,7 @@ async (page) => {
     const C = window.__C;
     const ff = performance.getEntriesByName('gs-first-frame')[0];
     const a = window.__gs;
-    return { rf: C.rf, loaf: C.loaf, marks: { firstFrame: ff ? +(ff.startTime / 1000).toFixed(3) : null, ...C.marks }, long: C.d, waits: C.waits, big: C.big.sort((x, y) => x[0] - y[0]), share: C.share, shareBack: C.share.filter((x, i) => i > 0 && x[1] < C.share[i - 1][1]).length, links: C.links, programs: a && a.world ? (a.world.renderer.info.programs || []).length : null, tier: a && a.tiers ? a.tiers.tier : null, phase: a && a.phase, mountain: a && a.mountain && a.mountain.id };
+    return { rf: C.rf, loaf: C.loaf, np: C.np, marks: { firstFrame: ff ? +(ff.startTime / 1000).toFixed(3) : null, ...C.marks }, long: C.d, waits: C.waits, big: C.big.sort((x, y) => x[0] - y[0]), share: C.share, shareBack: C.share.filter((x, i) => i > 0 && x[1] < C.share[i - 1][1]).length, links: C.links, programs: a && a.world ? (a.world.renderer.info.programs || []).length : null, tier: a && a.tiers ? a.tiers.tier : null, phase: a && a.phase, mountain: a && a.mountain && a.mountain.id };
   });
   const over100 = (to) => r.long.filter((x) => x[0] <= to).length;
   const runEnd = r.marks.run !== undefined ? r.marks.run + c.seconds : null;

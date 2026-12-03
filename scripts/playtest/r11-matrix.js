@@ -477,9 +477,10 @@ async (page) => {
     await sleep(600);
   }
   // (`timers`: methods by their path from the App, e.g. 'startRun', 'world.beginRun', timed on every call over 0.3 ms with
-  // the frame they fell in, so the run's first frame splits into its parts.)
+  // the frame they fell in, so the run's first frame splits into its parts. `timerMin`, ms: record only calls over it, so
+  // a long session's per-frame calls do not fill the record before the frame looked for.)
   if (c.timers && c.timers.length) {
-    marks.timers = await p.evaluate((paths) => {
+    marks.timers = await p.evaluate(([paths, min]) => {
       const L = window.__L;
       L.calls = [];
       const ok = [];
@@ -496,13 +497,13 @@ async (page) => {
             return f.apply(this, a);
           } finally {
             const d = performance.now() - t0;
-            if (d > 0.3 && L.calls.length < 4000) L.calls.push({ f: path, i: L.dts.length, t: +t0.toFixed(1), ms: +d.toFixed(2) });
+            if (d > min && L.calls.length < 4000) L.calls.push({ f: path, i: L.dts.length, t: +t0.toFixed(1), ms: +d.toFixed(2) });
           }
         };
         ok.push(path);
       }
       return ok;
-    }, c.timers);
+    }, [c.timers, c.timerMin || 0.3]);
   }
   const windows = {};
   const win = async (name, from) => (windows[name] = [from, await p.evaluate(() => window.__L.dts.length)]);
