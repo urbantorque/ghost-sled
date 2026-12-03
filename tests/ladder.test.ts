@@ -314,6 +314,8 @@ describe('the lines', () => {
   });
 
   it('says nothing no stage supports', () => {
+    // (Round 11, first2: by the stage's name where it is given.)
+    expect(decidedLine('Mila', [40, 52.1, 41], [41, 50, 40.5], false, ['Timberline Glades', 'Mirror Lake', 'Old Town Run'])).toBe('You lost 2.1 s to Mila in Mirror Lake.');
     expect(decidedLine('Mila', [40], [41], false)).toBeNull();
     expect(decidedLine('Mila', [40, 41], [40.04, 41.04], true)).toBeNull();
     expect(decidedLine('Mila', [], [40, 41], false)).toBeNull();

@@ -4122,7 +4122,8 @@ export class App {
   private decided(sim: Sim, you: Standing): { text: string; grudge: boolean; friend: boolean } | null {
     const t = this.rivalTrack();
     if (!t) return null;
-    const text = decidedLine(t.entry.name, stageSeconds(sim.stageTicks), stageSeconds(t.stageTicks), aheadOf(you, trackStanding(t)));
+    // (Round 11, first2: the stage by its name, as its card said it.)
+    const text = decidedLine(t.entry.name, stageSeconds(sim.stageTicks), stageSeconds(t.stageTicks), aheadOf(you, trackStanding(t)), sim.course.stages.map((s) => stageName(s)));
     return text ? { text, grudge: t.entry.kind === 'grudge', friend: t.entry.kind === 'friend' } : null;
   }
 
