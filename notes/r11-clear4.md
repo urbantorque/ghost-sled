@@ -130,21 +130,27 @@ frames at set times. Raw output: `shots/r11/clear4/lens3/` (before, no steer), `
 The lane's own files (the deck's words, results.ts, beatsui.ts, hud.ts, notices.ts, hints.ts, teach.ts, charmcopy.ts,
 the gist rule in r8play.test.ts, fx.ts's step-back, camera.ts's opening shot) are not listed. Every hunk outside them:
 
-- `src/game/app.ts` @@ -5197 (updateHints' frame, +4): `lightsSince: this.teach.lightsSince`,
+- `src/game/app.ts` @@ -3706 (the ghosts' unlock loop, +1 -1 and a comment line): its `unlockedMountains` entry
+  gains `ghosts: m.unlockGhosts`. @@ -5195 (updateHints' frame, +4): `lightsSince: this.teach.lightsSince`,
   `raceCard: this.ui.raceCard?.() ?? false` and `leading: this.frameStandings?.rank === 1`, with a comment line. Nothing in `startRun`, `ride`, the switch or
   `ui.showHud`'s call site.
-- `src/ui/contract.ts` @@ -597 (TipKind gains `'lights'`, a comment line) and @@ -671 (GameUI gains the optional
-  `raceCard?(): boolean`, with its doc line).
+- `src/ui/contract.ts` @@ -345 (`UnlockedMountain` gains the optional `ghosts?: number`, with its doc line), @@ -594
+  (TipKind gains `'lights'`, a comment line) and @@ -669 (GameUI gains the optional `raceCard?(): boolean`, with its
+  doc line).
 - `src/ui/ui.ts` @@ -622 (+5): `raceCard()`, which asks the notices.
 - `src/ui/fx.ts` (its step-back is the lane's; the rest listed): @@ -77 `COMBO_FOLD_MS`; @@ -224 and -239 the
   `bankWait` field, `hud.onComboIn` set in the constructor and `foldIntoCombo`; @@ -298 the step-back (a passed-by word
   marked stepped); @@ -568 `clear` empties `bankWait`; @@ -722 `cashIn` keeps the biggest waiting bank and says a smaller
   one by the score alone.
-- `src/ui/hint.ts` @@ -34, -64, -82, -212, -216, -256, -307: the lights' lesson (its words, a gold light's glyph, no
-  thumb), placed and laned as the boost's tip is (`AT_LANTERN`). `src/ui/hint.css` @@ -103 (+5): the gold glyph.
-- `src/ui/sequence.ts` @@ -123 (`pointsLine` passes `best`), @@ -281 (`alsoOpened`, +8), @@ -476 (the mountain card's
-  "Also opened" line, +2), @@ -516 (the level's ", from your runs" on run 2's results).
-- `src/ui/style.css` @@ -2215 (+14): the stage card's split ghost line (`.gs-line-gap.is-split`, `.gs-line-who`).
+- `src/ui/hint.ts` @@ -31, -61, -80, -209, -242, -253, -304: the lights' lesson (its words, a gold light's glyph, no
+  thumb), placed and laned as the boost's tip is (`AT_LANTERN`); @@ -124 and -136 the boost's done words and their
+  1.6 s (`BOOST_DONE_MS`). `src/ui/hint.css` @@ -103 (+5): the gold glyph.
+- `src/ui/sequence.ts` @@ -121 (`pointsLine` passes `best`), @@ -279 (`alsoOpened`, +8), @@ -473 (the mountain card's
+  kicker with the ghosts beaten, and its "Also opened" line), @@ -514 (the level's ", from your runs" on run 2's
+  results).
+- `src/ui/style.css` @@ -1535 and -1548: the place's down arrow (0.86 em, an ink edge) and the places lost at 0.92
+  white; @@ -2197 (+10) the stage card's number (`.gs-line-n`); @@ -2213 (+14) the stage card's split ghost line
+  (`.gs-line-gap.is-split`, `.gs-line-who`).
 - No hunk in `director.ts`, `race.ts`, `beats.ts`, `world.ts` or `hud.ts show()` (smooth3's line there is untouched).
 
 ## 3. The readings
@@ -196,6 +202,85 @@ Not fixed, and why: the race card's "Beat Juno in 300 m" as you pass her is the 
 the sim's (section 7); the stacking at the top centre is the notices' queue, which smooth4 now owns before the first
 picture.
 
+### Reading 2 (224035b1, `shots/r11/clear4/first5-keys2/`): 6 and 6, mean 6.0
+
+The capture: `shots/r11/clear4/r2/`, console clean on both forms (no errors, no warnings). The board leaves out run 2's
+frames before 0.1 s (`BOARD_FROM=0.1`, above). Run 2 here met more than reading 1's did: nine riders, The First Drop's
+rings, a Clear Skies reveal with the Spirit Train event, and four crashes. Both critics' worst, in their order:
+
+- **The set pieces asked for what the screen never showed** (B's worst, A's second): "Fly the high rings" with the
+  rings over the rider's head and nothing said of how to reach them, failed in 4 s (059 to 061); "Spirit train: ride
+  behind it" with no train in any frame, then "Train ridden: 5.9 s" (051, 062, 069); the race's pillars out of sight
+  until it was lost (010 to 015); the wide, washed-out shots at the lantern's gold ring (016 to 018).
+- **The top of the screen at the busy moments** (A's worst): the race card, the combo, a pass line, the danger's sign
+  and the lights' tip in one frame (010), three passes in a second; run 2's first 3 s with the tags, the gate's tip,
+  the pill, the combo, a pass line and the "Your best" chip (046 to 048).
+- **The race contradicting itself** (B's second): "You passed Juno Vale" and "Beat Juno in 300 m" in one frame; two
+  riders past in a second; "Juno Vale got there first" with no word of her coming back.
+- **"save" met unexplained** (both): "Boosting spends a save" after a card that said "It takes your crash"; "faster
+  boosts, no saves"; and "first crash each stage" read as half a sentence. The tip box over the combo's "points" (023,
+  024). "Gold lights fill it" then "Moves fill your lantern" read by B as two answers.
+- **Words before meaning and numbers that disagree** (both): "Jumped over it" (nothing seen), "Landed" in the air,
+  "Survived Last Orders", "Normal snow", "Level 3, from your runs", the HUD's last score under the results' (the coast),
+  a rider's tag on the rider's hat, "Your best passed you" with another rider on the pill, run 2's results not saying
+  why Frostfang opened.
+
+Helped most (both): the lessons with their ticks, the lantern taught a step at a time ("Gold lights fill it", "Lantern
+lit / It takes your crash", "Press to boost", the save's card), the results' one button and its reason, the wake's tip
+and its tick, "Guardian Wisp saved you", the "Your best" ghost, "You lost 8.8 s to Old Wren in the last stretch".
+
+**Fixed after reading 2:**
+
+- One word for what the lantern does: its card says "It saves you once", so "save" is met at the first lit cell, before
+  the boost's done words, now "Costs one save" (shorter: "Boosting spends a save" ran over the combo's figure at 907 px,
+  `first5-keys2/023`), and before the gists that say it ("no saves", "cheap saves", "a last save"). Guardian Wisp's gist
+  "a save each stage" (DECISIONS 439's "first crash each stage" read as half a sentence; section 7).
+- The gate's tip, "Ride through one charm": "one", so three arches read as a pick.
+- A pass said steps the place on its own frame, as a wreck's always did (beatsui.ts, `hud.rankNow` on any pass not
+  muted): "Old Wren passed you" stood 0.2 s beside a place it had not yet taken.
+- A mountain the ghosts opened says so on the results card: "New mountain · 4 ghosts beaten" (contract.ts
+  `UnlockedMountain.ghosts`, set in app.ts where the ghosts open it; a page or The Twelve's keeps "New mountain").
+
+Not fixed, and whose: the set pieces' asks and their shots (the rings' height, the train's being seen, the pillars) are
+the world's, the director's and the shots'; the race starting as you pass its rider and the passes' pace are the
+director's (`race.ts`); "Jumped over it" is clear3's words for a real obstacle passed under the sled (sim.ts
+`cleared`), unseen behind the lens; "Normal snow" is the reveal's (round 10's mood lines); the tags on the rider's hat
+are the riders' tags'; the coast is the sim's.
+
+### Reading 3 (8dd4ab6a, `shots/r11/clear4/first5-keys3/`): 6 and 6, mean 6.0
+
+The capture: `shots/r11/clear4/r3/`, console clean on both forms (no errors, no warnings). The build read here is the
+lane's last: nothing in `src` changed after it, so the sheet and the blind pairs read the same build. Both critics'
+worst, in their order:
+
+- **Run 2's fall from 1st to 9th, never explained** (both: worst). After "Guardian Wisp saved you" the lens turned to
+  face the rider, the sled flew out over the forest off the course, and seven "X passed you" lines followed with
+  nothing to say it was off the course or how to get back (064 to 071). The sim's and the world's: there is no
+  off-course word in the game; the lens's turn is the crash's orbit.
+- **The lantern's sums** (both: second or third). "Lantern lit / It saves you once" came at 29.4 s with all three cells
+  already full (019): the card waits for its first quiet moment, and the meter filled from one cell to three in
+  the four seconds before it. "Once" over three lit cells read as one save or three. This one is the lane's words
+  (section 7, decision 1). Then "Gold lights fill it", "Moves fill your lantern" and "Light from Pip Thistle" as three
+  sources, "Costs one save" as a fourth use, and Guardian Wisp's save in the same bubble with no cell spent.
+- **"Pass a ghost 0 of 1"** (both): the mission counts ghosts beaten to the line; the HUD said "You passed ..." a dozen
+  times that run. The missions' words (section 7).
+- **The race lines against the picture** (B): "First to the pillars +1,100" at 11.7 s of run 2 with no race card and no
+  "Beat ... in" line before it (the capture's rows from 0 to 11.7 s hold neither; the pill showed "Your best" from 2.5 to
+  6.1 s, then the riders passed). Not found this round; the card's least distance (`LIGHT_CARD_MIN_M`, 100 m) and the
+  first gate's hold on a run's start are where to look, "Stay in their wake" still
+  up after taking the lead, a ghost's tag on the rider's hat.
+- **The first race's frame** (A): the race card, a pass line, the place, the lights' tip and a tag in one frame (010),
+  and the combo's "×2" met before its tip.
+- Smaller, both: the second gate's tags under the stage card (075 to 077); run 2's results' "Level 3 / The Ember Step
+  charm" over a half-filled bar and "Race Bram Oakhollow" with no reason; the HUD's last score 52 and 48 under the
+  results'; "Survived Quiet Drop".
+
+Helped most (both): the lessons; the save's card at the crash; "Press to boost" then "Costs one save" ("that stretch
+taught the whole fill, save and spend loop"); run 1's results; The First Drop's "Fly the far rings" to "All three
+rings · Lantern lit"; the "Your best" ghost and the stage cards against it; "Ride through one charm" with the tags.
+
+**Three readings: 7.0, 6.0, 6.0. The bar (8) is not met.** Section 8 says what stands in the way.
+
 ## 4. ART.md 10 text for the main lane
 
 Proposed lines for ART.md 10 (lines 488 to 829 at 67e3a759), in its own voice. Each replaces the words named.
@@ -217,7 +302,7 @@ Proposed lines for ART.md 10 (lines 488 to 829 at 67e3a759), in its own voice. E
   its points ("Finish +13,000") and the score under the time holds its figure from then to the results; the sled
   coasting past the line still adds its metres to the run, so the results may stand a few dozen over it."
 - Line 550: "the first lit cell, "Lantern lit / Gold lights fill it"" becomes "the first lit cell, "Lantern lit / It
-  takes your crash""; line 551 is kept ("Your lantern saved you / It took the crash"), and gains: "which goes up on the
+  saves you once"" (or the main lane's choice, section 7, decision 1); line 551 is kept ("Your lantern saved you / It took the crash"), and gains: "which goes up on the
   first save, in the air and over a race card, a stage or another first time (they go back and wait); only a set piece,
   a danger or the mood's reveal refuse it". Lines 552 to 553: "2 falls left / After that, you're out" becomes "2 falls
   left / Then your run ends", and at the last "No falls left / Another ends your run".
@@ -231,15 +316,195 @@ Proposed lines for ART.md 10 (lines 488 to 829 at 67e3a759), in its own voice. E
   lead the race." On run 1 the lantern comes onto the HUD 1.5 s after the first three lessons are done (at once if a
   cell lights first), never with the combo's tip.
 - Line 712: the gists' examples become ""follow for light", "faster crouching", "lantern refills after boosts",
-  "falls never end runs", "first crash each stage"", and the rule "two to four words".
+  "falls never end runs", "a save each stage"", and the rule "two to four words".
 - A stage card (line 548): "its number over its name, small and in capitals ("STAGE 2"), so the word is met before a
   charm's gist uses it."
-- The lessons (line 690 on): "The boost's done words say what it cost, "Boosting spends a save", for 1.6 s." And on
-  run 1, "Gold lights fill it" comes as the lantern comes onto the HUD.
+- The lessons (line 690 on): "The boost's done words say what it cost, "Costs one save", for 1.6 s." And on run 1,
+  "Gold lights fill it" comes as the lantern comes onto the HUD. The gate's tip reads "Ride through one charm".
+- Line 539's passes gain: "A pass said steps the place on its own frame, as a wreck's always did."
 - A run's opening shot (lines 400 to 420's camera, or here): "From a save's second run, and from the pause's restart,
   a run's start is a cut: the lens stands behind the rider at the chase's own framing on the first frame, with no
   high-back reveal (the mood's reveal waits for the first gate). Run 1 flies in from the title's shot."
 - The results (section 10's results lines): the points' line beside a run under your best says "Points 47,802 · your
   best score 49,963"; run 2's results say the level the first time it shows ("Level 3, from your runs"); a new
-  mountain's card says the rest of what the run opened under its name ("Also opened: Gablefall, The Ember Step charm").
+  mountain's card says the rest of what the run opened under its name ("Also opened: Gablefall, The Ember Step charm"),
+  and one the ghosts opened says how many over its name ("New mountain · 4 ghosts beaten").
   The title says "Beat ghosts to open new mountains". Details says "Land 2 good landings" before run 3.
+
+## 5. The sheet (8dd4ab6a)
+
+`notes/r11-sheet.md`'s method on the lane's last build: reading 3's capture (`shots/r11/clear4/r3/`), runs 1 to 6, a board a
+form of 28 frames a run with the results and Details (`shots/r11/clear4/sheet-keys/`, `sheet-touch/`, 192 frames each,
+run 2 on from 0.1 s), the brief and the ten questions (`critic/sheet-brief.md`, `sheet-questions.md`). Two fresh readers
+a form, each answer set (`shots/r11/clear4/sheet/answers-*.md`) marked by two fresh markers given sections 2 and 3 of
+`critic/sheet-answers-and-marking.md` and the answers, never the frames (`sheet/mark-*`).
+
+| Form | Reader | Marker 1 | Marker 2 | Stands |
+|---|---|---|---|---|
+| Keys | A | 10 | 10 | 10 |
+| Keys | B | 10 | 10 | 10 |
+| Touch | A | 8.5 | 8.5 | 8.5 |
+| Touch | B | 7.5 | 8.5 | 8.0 |
+
+No question's two marks differ by more than half a point, so no lower mark was forced; a reader's mark is the two
+markers' mean. **Keys 10.0, touch 8.25** (it stood at 8.9). The bar, 9 on both forms: keys met, touch short.
+
+Where touch lost its points, and why:
+
+- **Question 8, how a combo is lost** (both touch readers: a guess). No touch run lost a combo: every crash in one was
+  caught by the lantern or the Wisp and the combo paid. On keys, run 3 rode Comet's Tail and lost one at a fall, and
+  both keys readers were sure. What the runs happened to show.
+- **Question 10, the lamplit line** (both: its rule a guess). Both read "Clean, no boost" on its card; neither saw a
+  line put out. On touch the third line counted no lamps and nothing on screen said why.
+- **Question 6** (one marker each) and **question 5** (reader B): the combo's clock a guess; the lantern's gold rim
+  "stayed dark through run 3". Run 3 took Comet's Tail at its first gate (the capture's charm event, id 1, at 4.5 s; why the rim
+  stayed dark under it was not looked into: hud.ts sets `is-ready` on any full cell), and that take was never said: three passes ("You passed hugo.zooms", "You passed Kaito Mori", again) held the callout line from
+  4.0 to 5.1 s, and the charm's line did not come. Found here, not fixed (section 8).
+
+## 6. The blind pairs
+
+This branch at 8dd4ab6a (reading 3's capture, `shots/r11/clear4/r3/`) against round 11's 67e3a759 (a copy of that tree
+served on 4913, three runs a form, `shots/r11/clear4/base/`; console clean on both forms). The two plays went
+differently (the base's run 1 had a wipeout and its falls card, no race on keys, and its first save on run 2), so a
+pair is the same card, lesson, tag or screen coming up, each at its own second, picked by hand from the captures'
+timelines. Where one build has no such moment (the keys' race card, the combo's first line folding into its figure)
+there is no pair. 28 pairs: 15 keys (907 x 510) and 13 touch (800 x 450). `scripts/playtest/blind-pairs.mjs --ext jpg`
+put the new frame on a side by a seeded hash and kept the key outside the folder. Three fresh critics (opus, xhigh)
+were given only the folder: `question.md` (`critic/pairs-question.md`: "which side would better help a new player
+understand what is going on and what to do, without getting in the way") and the rule book's section 10 with every
+quote that differs between the builds taken out (`critic/art-10-neutral.md`). Picks: `critic/pairs-picks-{1,2,3}.json`.
+The new frame was picked in 21, 20 and 20 of 28.
+
+| Pair | Form | Moment | New (`r3/`) | Old (`base/`) | Old picked |
+|---|---|---|---|---|---|
+| 01 | keys | Lantern lit card | r1-030.0s | r1-038.3s-c | 0 of 3 |
+| 02 | keys | the lantern arrives (the lights' tip) | r1-015.0s | r1-034.6s | 0 of 3 |
+| 03 | keys | the boost taught, just fired | r1-038.4s-c | r1-051.1s-c | **2 of 3** |
+| 04 | keys | first save card | r1-034.5s | r2-012.5s-c | **3 of 3** |
+| 05 | keys | falls card | r3-016.6s | r1-024.1s | 0 of 3 |
+| 06 | keys | stage card | r1-053.8s-c | r1-055.6s | 1 of 3 |
+| 07 | keys | run 2's opening shot, 0.7 s | r2-000.7s-c | r2-000.7s-c | 0 of 3 |
+| 08 | keys | run 2's charm gate tags | r2-003.1s | r2-003.0s | 0 of 3 |
+| 09 | keys | a charm's take line | r2-005.9s-c | r2-005.2s-c | 0 of 3 |
+| 10 | keys | finish card (the score held) | r1-144.1s | r1-147.9s-c | **2 of 3** |
+| 11 | keys | the place's arrow, run 1 | r1-001.6s | r1-002.7s-c | **3 of 3** |
+| 12 | keys | results, Frostfang opened | r3-results-4.5s | r2-results-4.5s | 0 of 3 |
+| 13 | keys | run 1's results | r1-results-4.5s | r1-results-4.5s | **3 of 3** |
+| 14 | keys | run 2's Details | r2-details-2 | r2-details-2 | 0 of 3 |
+| 15 | keys | title | title | title | 0 of 3 |
+| 16 | touch | race card | r1-015.2s-c | r1-015.6s-c | 1 of 3 |
+| 17 | touch | the lantern arrives (the lights' tip) | r1-013.8s-c | r1-030.0s-c | 0 of 3 |
+| 18 | touch | Lantern lit card | r1-037.6s | r1-034.6s | 0 of 3 |
+| 19 | touch | the boost taught, just fired | r1-048.9s-c | r1-042.1s | **3 of 3** |
+| 20 | touch | first save card | r2-013.6s-c | r1-073.2s-c | 0 of 3 |
+| 21 | touch | stage card | r1-054.0s-c | r1-051.0s | 0 of 3 |
+| 22 | touch | run 2's opening shot, 0.7 s | r2-000.7s-c | r2-000.7s-c | 0 of 3 |
+| 23 | touch | run 2's charm gate tags | r2-003.0s | r2-003.0s | 0 of 3 |
+| 24 | touch | Second Wind's take line | r2-005.5s-c | r2-006.2s | **3 of 3** |
+| 25 | touch | finish card (the score held) | r1-138.7s-c | r1-166.5s-c | **2 of 3** |
+| 26 | touch | results, Frostfang opened | r2-results-4.5s | r2-results-4.5s | 0 of 3 |
+| 27 | touch | run 1's results | r1-results-4.5s | r1-results-4.5s | 0 of 3 |
+| 28 | touch | title | title | title | 0 of 3 |
+
+The bar (the old frame picked in at most 1 of 3) is met in 20 of 28 pairs: every pair of the lantern's card ("It saves
+you once" over "Gold lights fill it", 0 of 3 on both forms), the lights' tip, the falls card, the stage card's number,
+the run 2 opening shot, the arch tags and "one charm", the keys' charm take, the results' "4 ghosts beaten", Details,
+the title's "Beat", and the touch race card's "pillars". The eight short, by cause:
+
+- **The boost's done line, 03 and 19 (2 of 3 keys, 3 of 3 touch): this lane's change losing.** "Costs one save" in
+  place of the instruction kept up with its tick ("E Press to boost", "Tap here to boost"). The critics: the cost
+  "never says that the button boosts", and on touch the button's only word is "Lantern". One keys critic took the
+  cost's side ("the key cap already says E Boost"). A still does not show the instruction read a second before, but
+  the pairs are the bar. Section 7, decision 13.
+- **The same screen, picked on the picture: 04, 10, 13, 25.** 04 is the same save card and words; the critics picked
+  on the scene (on the new side the rider is behind two trees, and on run 1 at 34 s the boost's key cap is not yet
+  taught, as on the old build's run 1 before its lesson). Its touch pair, 20, is 0 of 3. 10 and 25 are the same
+  finish card; the critics picked on how the lens framed the rider ("very close", "a coin toss"). The change there,
+  the score's figure holding from the finish's bonus to the results, does not show in a still. 13 is the same results
+  screen ("a coin toss", picked on the backdrop); its touch pair, 27, is 0 of 3.
+- **A pair badly matched by me: 11.** The frames fell at 1.6 s and 2.7 s, so the old showed "Space Hold to crouch"
+  and a pill on a rider 6 m ahead, the new the ticked steer lesson and "Juno Vale 31 m ahead". No critic mentioned the
+  place's figure or its arrow, so the pair did not read the arrow.
+- **A charm's take line cut short, 24 (3 of 3).** The new frame came 0.8 s after Second Wind's take line, and by then
+  "Light from Old Wren" had taken the line back: the take (4.7 s) had cut that race word inside its 600 ms, so the
+  word stepped back into the queue and returned at 5.5 s, over the take (fx.ts `stepBackAt`, HOLD_MS 600). On the old
+  build the take's line held 0.9 s and then cleared, and its frame came while it was up. On both builds the take is up
+  under a second; the keys pair (09, held 1.7 s on that run) is 0 of 3. The same callout plumbing lost run 3's Comet's
+  Tail take on touch entirely (section 5). Section 7, decision 14.
+
+## 7. What the main lane must decide
+
+1. **The lantern card's line.** DECISIONS 439 wrote "It takes a crash for you" (six words). Reading 2 read "It takes
+   your crash" well and then met "save" unexplained in the boost's done words and the gists. Reading 3 read "It saves
+   you once" and both critics asked whether three lit cells were one save or three: the card waits for a quiet moment,
+   and the meter had filled to three before it. *Recommendation:* "Each cell saves you" (four words; the card's glyph
+   and the meter beside it show the cells), unread by this lane; or make the card come at the first lit cell even when
+   the slot is busy, as the save's card now does.
+2. **Guardian Wisp's gist.** DECISIONS 439 and the brief: "first crash each stage". Reading 2's critics read it as half a
+   sentence; the lane built "a save each stage", in the lantern's word ("no saves", "cheap saves", "a last save"), and
+   reading 3's readers and sheet readers took it as meant. *Recommendation:* keep "a save each stage".
+3. **The four-word versions** of DECISIONS 439's lines (the lantern card's, decision 1, for "It takes a crash for you";
+   "Then your run ends"; "Another ends your run"). *Recommendation:* keep the HUD's four-word bar; take these.
+4. **The score's coast** (the sim's, closed this round). All three readings' critics read the HUD's last figure 48 to 58
+   under the results'. *Recommendation:* next round, the run's points stop at the line (sim.ts `score` counts `maxZ` past
+   it); the HUD's hold (hud.ts `holdScore`) then matches to the point.
+5. **"Pass a ghost"**, the mission, counts ghosts beaten to the line; the HUD says "You passed ..." for an overtake. Both
+   reading-3 critics read "Pass a ghost 0 of 1" after a dozen passes. *Recommendation:* the missions deck says "Beat a
+   ghost to the line", as the results do.
+6. **No word when off the course** (reading 3's worst): 1st to 9th in ten seconds with only "X passed you". The sim's and
+   the director's. *Recommendation:* a round's item: a line (or an arrow back) once the sled leaves the course.
+7. **The race's start**: a race card naming a rider you are passing (readings 1 to 3), and reading 3's race won with no
+   card or "Beat ... in" line. The director's and `race.ts`'s. *Recommendation:* look into the second as a fault; for
+   the first, start the race only with its rider ahead, or let the card say "Stay ahead of Juno".
+8. **PILL_SETTLE_S (0.6 s), kept** as a choice. With smooth3's empty name it hides no stale rider; it keeps a run's
+   first half-second to the lens and the first lesson. *Recommendation:* keep.
+9. **"Don't fall" on a calm stretch** (DECISIONS' words, kept): reading 3's critic called it "a clear warning", and the
+   sheet's readers used it to answer question 8. *Recommendation:* keep.
+10. **`charm.offers` and `charm.offer`**, deck words with no caller since the arch tags. *Recommendation:* retire them
+    with the books.
+11. **A pass line hushes the arch tags in the gate's last half-second** (not fixed; the tags' and the callout's
+    plumbing), and reading 3's second gate's tags under the stage card. *Recommendation:* the tags win over a stage card
+    and a pass line inside 60 m of the gate.
+12. **Run 1's fly-in passes the rider** (the lens comes from down the course; section 1a). *Recommendation:* start the
+    fly-in behind the rider, next round.
+13. **The boost's done line** ("Costs one save", `hint.boost.done`, 1.6 s as the taught boost fires). The blind pairs
+    chose the old build's instruction kept up with its tick over it, 2 of 3 on keys and 3 of 3 on touch (section 6).
+    The sheet's four readers all answered the lantern's spend from it (section 5). *Recommendation:* keep the cost and
+    keep the instruction too: the tick on "Press to boost" / "Tap here to boost" as before, and "Costs one save" after
+    it, once the ticked instruction has had its moment. One line more in the hint's own slot. Unbuilt and unread.
+14. **A charm's take line against a stepped-back race word.** A take line cutting a race word younger than 600 ms
+    sends that word back to the queue, and it returns 0.6 s later over the take (section 6, pair 24). Passes can also
+    hold the line until the take is never said (section 5, run 3's Comet's Tail). The callout's plumbing (fx.ts).
+    *Recommendation:* a charm's take line holds its full life. A race word it cuts is retired, not stepped back.
+
+## 8. What is still short
+
+- **The new-player critic: 6.0 against 8** (7.0, 6.0, 6.0; three readings). What stands in the way, by the critics'
+  worst items: the set pieces' asks unseen (the rings' height, the Spirit Train, the pillars out of sight: the world,
+  the director and the shots), the sled off the course with no word (the sim and the director), the race starting as
+  you pass its rider (the director, `race.ts`), the passes' pace and the riders' tags on your own rider (the ghosts),
+  the wide and orbit shots (the shots and the crash lens), and the score's coast (the sim). The HUD's own words moved
+  the lantern's loop from the critics' worst to their best ("that stretch taught the whole fill, save and spend loop")
+  but left one: the lantern card's "once" (section 7, decision 1). Each reading's run 2 is a new ride by the pilot, so
+  the readings did not read the same content: reading 1's run 2 met none of the set pieces' failures, readings 2 and 3
+  met The First Drop, a Spirit Train and a sled off the course.
+- **The sheet on touch: 8.25 against 9** (keys 10). What the six touch runs showed: no combo lost, no lamplit line put
+  out with a word; and a charm taken on run 3 never said (section 5). The charm's line lost to the passes is the
+  callout lane's (fx.ts), found here and not fixed.
+- **The blind pairs: 20 of 28 meet the bar** (section 6). One of this lane's changes lost: the boost's done line, on
+  both forms (decision 13). Four pairs show the same screen and were picked on the picture (the save card's scene, the
+  finish's framing twice, run 1's results). One pair was badly matched by me (the place's arrow, never judged). One
+  lost a charm's take line to a stepped-back race word, the callout's plumbing (decision 14).
+
+## 9. Checks
+
+- tsc clean and the touched tests green at each commit; the full suite in the heavy slot before the last commit,
+  with the browser slot held and no browser open. Its first run (at 8dd4ab6a) failed two tests this lane had not run.
+  `deckscreens.test.ts` caught "New mountain · {n} ghosts beaten" with a plain space between figure and word.
+  `twelve.test.ts` still read the title's "Overtake". Both were fixed at cc4d6f57: a no-break space as the deck's
+  figures have, and the test reading "Beat". The second run is 144 files and 2,496 tests, all passing. The frames
+  read the same, so no capture was redone for it.
+- The console: no errors and no warnings in any capture (readings 1 to 3, both forms, and the base's).
+- web-design-guidelines against the changed UI files (notices.ts, style.css, hint.ts, hint.css, sequence.ts, hud.ts):
+  passed. The later changes (the stage card's number, the place's arrow, the mountain card's kicker) add no control;
+  the number is 12 px or more and in the card's dimmer off-white (about 8:1 on the ink panel).
