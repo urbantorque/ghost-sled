@@ -24,7 +24,7 @@ import type { PhotoMode } from '../ui/photo';
 import { metres, ordinal } from '../ui/fmt';
 import { StickerShots } from './albumframes';
 import { allFrames, putFrame } from './framestore';
-import { type RunCard, download, encodeThumb, photoOf, pngOf, thumbOf } from './photoshoot';
+import { type RunCard, download, encodeThumbOff, photoOf, pngOf, thumbOf } from './photoshoot';
 import { UI } from '../ui/ui';
 import { reduced } from '../ui/motion';
 // (Round 10, the load2 lane: the reveal's and the results' timelines without their screens, a chunk of their own.)
@@ -3145,8 +3145,10 @@ export class App {
       if (run === undefined) continue;
       const grabMs = this.grabMs;
       const idle = (window as Window & { requestIdleCallback?: (cb: () => void, o?: { timeout: number }) => number }).requestIdleCallback;
+      // (Round 11, the smooth4 lane: encoded off the page's thread, photoshoot.ts encodeThumbOff: on it, the frame's read
+      // back held the results' frames for 52 to 350 ms.)
       const work = () =>
-        void encodeThumb(frame).then((blob) => {
+        void encodeThumbOff(frame).then((blob) => {
           if (!blob) return;
           void putFrame({ id, run, blob }).then((ok) => {
             if (ok) {
