@@ -138,14 +138,15 @@ describe('the new moments of a descent', () => {
 
   it('a stage line flashes its clock and both splits, in the race-gap grammar', () => {
     const r = rig();
-    r.router.handle([{ ...base, type: 'stage', index: 0, name: 'Stage 1', last: false, seconds: 72.46, vsGhost: { name: 'Mila', kind: 'pool', delta: 1.24 }, vsBest: -0.85 }]);
-    expect(r.of('notices.stageLine')).toEqual([['notices.stageLine', 'Stage 1', '1:12.4', { text: '1.2\u00a0s behind Mila', kind: 'pool', name: 'Mila', tone: 'behind' }, '0.9\u00a0s ahead of your best']]);
+    r.router.handle([{ ...base, type: 'stage', index: 0, name: 'The Cape', last: false, seconds: 72.46, vsGhost: { name: 'Mila', kind: 'pool', delta: 1.24 }, vsBest: -0.85 }]);
+    // (Round 11, clear4: and its number, a small line over the name.)
+    expect(r.of('notices.stageLine')).toEqual([['notices.stageLine', 'The Cape', '1:12.4', { text: '1.2\u00a0s behind Mila', kind: 'pool', name: 'Mila', tone: 'behind' }, '0.9\u00a0s ahead of your best', 'Stage 1']]);
   });
 
   it('flashes with nothing to compare, and leaves the last line to the finish', () => {
     const r = rig();
     r.router.handle([{ ...base, type: 'stage', index: 0, name: 'Stage 1', last: false, seconds: 70, vsGhost: null, vsBest: null }]);
-    expect(r.of('notices.stageLine')[0].slice(3)).toEqual([null, null]);
+    expect(r.of('notices.stageLine')[0].slice(3)).toEqual([null, null, 'Stage 1']);
     r.router.handle([{ ...base, type: 'stage', index: 2, name: 'Stage 3', last: true, seconds: 170, vsGhost: null, vsBest: 1 }]);
     expect(r.of('notices.stageLine')).toHaveLength(1);
   });

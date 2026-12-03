@@ -25,6 +25,9 @@ export const HINT = {
   'hint.boost.mouse': 'Right-click to boost',
   'hint.boost.touch': 'Tap here to boost',
   'hint.boost.pad': 'Press to boost',
+  // (Round 11, clear4: said once, as the boost it taught fires and a cell goes out: both readers asked whether the boost
+  // had spent the save the lantern's card had just named.)
+  'hint.boost.done': 'Boosting spends a save',
   // The landing (run 3): a tap as the sled touches down lands it perfectly.
   'hint.land.keys': 'Tap when landing',
   'hint.land.mouse': 'Click when landing',

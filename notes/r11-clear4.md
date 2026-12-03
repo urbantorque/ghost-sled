@@ -147,6 +147,55 @@ the gist rule in r8play.test.ts, fx.ts's step-back, camera.ts's opening shot) ar
 - `src/ui/style.css` @@ -2215 (+14): the stage card's split ghost line (`.gs-line-gap.is-split`, `.gs-line-who`).
 - No hunk in `director.ts`, `race.ts`, `beats.ts`, `world.ts` or `hud.ts show()` (smooth3's line there is untouched).
 
+## 3. The readings
+
+A reading is clear3's: runs 1 and 2 by keys (907 x 510, High), at most 40 frames a run (`r11-clear4-board.mjs`), the
+words file, ART.md 10 with this build's words (`shots/r11/clear4/critic/art-10.md`) and clear3's question
+(`critic/first5-question.md`), two fresh critics (opus, extra effort), each told only the folder.
+
+### Reading 1 (612d2ab4 and 4e4f56bf, `shots/r11/clear4/first5-keys1/`): 7 and 7, mean 7.0
+
+The capture is runs 1 to 6 by keys and by touch (`shots/r11/clear4/r1/`, console clean on both). Both critics' worst,
+in their words and order:
+
+- **The lantern's story out of order** (both: first or third). It came onto the HUD at 9.7 s with no words; "Gold
+  lights fill it" came at 28.4 s, after the meter was already full (the tip waited for a gold light taken in a quiet
+  moment, and the race card, its 1.5 s and the combo's tip held the lane); "It takes your crash" at 31 s; then "Press to
+  boost" spent a cell and nothing said a boost spends a save. Both called the save's card the moment it clicked.
+- **Run 2's crash protection** (critic B's worst): "unlimited falls" taken on a save that had never fallen (run 1 had
+  no fall, so no falls card), then the lantern and Guardian Wisp saving it as well. "first crash each stage": no card
+  ever says "stage" (the stage card reads "Timberline Glades 0:45.2", taken for a checkpoint).
+- **The races** (A's second): "Beat Juno in 300 m" as you pass her; the pillars out of sight when the card says them;
+  two riders past in 1.5 s; lost with no word of how to win.
+- **The top centre stacked** (both), **words before meaning** (both: "Light from Pip Thistle", "Jumped over it", "Level
+  3, from your runs", "The Ember Step charm", "The First Drop / Fly the high rings"), and **numbers that disagree**:
+  the HUD's last score 58 under the results on both runs (the coast past the line; the sim's), "Old Wren passed you"
+  for 0.2 s before the place and the pill moved, Old Wren's time 2:09.0 and 2:09.6 on two runs.
+- **Run 2's first frame** (both): the last results showing through the START banner at 0.0 s. That is the fault
+  smooth3 fixed on round-11 (`ui.cutResults`); this branch predates it. From reading 2 the boards leave out a run's
+  frames before 0.1 s, and say so here.
+- **The pale "▼"** by the place ("3rd 2", critic B, frames 011 and 057).
+
+Helped most (both): the three lessons with their ticks, the save's card with its bubble, the results' one button with
+its reason, the ghosts' personality and the rivalry tag, the charm tags and the line naming the charm taken.
+
+**Fixed after reading 1** (worst first):
+
+- The lantern's story in order: on run 1 its arrival on the HUD is itself the lights' tip's moment (`teach.ts`,
+  `lightAt` set as the lantern comes in, when the lights' tip has not been read), so the meter never comes in without
+  "Gold lights fill it". The boost's lesson, once done, says what it cost: "Boosting spends a save" (`hint.boost.done`,
+  held 1.6 s where the other done words hold 0.9 s). A boost costs a full lantern, as a save does (sim.ts startDash).
+- Second Wind's gist "unlimited falls" becomes "falls never end runs": it said what happens at a fall, not a count.
+- A stage card carries its number, "STAGE 2", small over its name (`card.stage.k`, `notices.ts` `.gs-line-n`), so the
+  word "stage" is met before a gist uses it. Its own line: "Stage 2: The Hotel Straights 1:12.4" ran past the four
+  words.
+- The down arrow by the place: 0.86 em with an ink edge, and the places lost at 0.92 white (it was 0.7).
+
+Not fixed, and why: the race card's "Beat Juno in 300 m" as you pass her is the director's call on when a race starts
+(director.ts, race.ts), and the pillars are the world's; "Jumped over it" is clear3's words, kept; the score's coast is
+the sim's (section 5); the stacking at the top centre is the notices' queue, which smooth4 now owns before the first
+picture.
+
 ## 4. ART.md 10 text for the main lane
 
 Proposed lines for ART.md 10 (lines 488 to 829 at 67e3a759), in its own voice. Each replaces the words named.
@@ -182,7 +231,11 @@ Proposed lines for ART.md 10 (lines 488 to 829 at 67e3a759), in its own voice. E
   lead the race." On run 1 the lantern comes onto the HUD 1.5 s after the first three lessons are done (at once if a
   cell lights first), never with the combo's tip.
 - Line 712: the gists' examples become ""follow for light", "faster crouching", "lantern refills after boosts",
-  "unlimited falls", "first crash each stage"", and the rule "two to four words".
+  "falls never end runs", "first crash each stage"", and the rule "two to four words".
+- A stage card (line 548): "its number over its name, small and in capitals ("STAGE 2"), so the word is met before a
+  charm's gist uses it."
+- The lessons (line 690 on): "The boost's done words say what it cost, "Boosting spends a save", for 1.6 s." And on
+  run 1, "Gold lights fill it" comes as the lantern comes onto the HUD.
 - A run's opening shot (lines 400 to 420's camera, or here): "From a save's second run, and from the pause's restart,
   a run's start is a cut: the lens stands behind the rider at the chase's own framing on the first frame, with no
   high-back reveal (the mood's reveal waits for the first gate). Run 1 flies in from the title's shot."

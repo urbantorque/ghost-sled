@@ -391,7 +391,7 @@ export class BeatRouter {
           const vg = b.vsGhost;
           const ghost = vg ? { text: splitWords(b.seconds, vg.delta, vg.name), kind: vg.kind, name: vg.name, tone: splitGap(b.seconds, vg.delta) === null ? ('level' as const) : vg.delta > 0 ? ('behind' as const) : ('ahead' as const) } : null;
           const best = b.vsBest === null ? null : splitWords(b.seconds, b.vsBest, tr('say.yourBest'));
-          this.notices.stageLine(b.name, clock(b.seconds), ghost, best);
+          this.notices.stageLine(b.name, clock(b.seconds), ghost, best, tr('card.stage.k', { n: b.index + 1 }));
           break;
         }
         case 'finish':

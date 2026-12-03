@@ -1535,6 +1535,14 @@
   filter: drop-shadow(0 1px 1px rgba(18, 25, 51, 0.8));
 }
 
+/* Round 11 (clear4): a place lost, its arrow a size up with an ink edge: dim and small on the snow, "3rd ▼2" read
+   "3rd 2". */
+.gs-place.is-down .gs-place-dir {
+  width: 0.86em;
+  height: 0.86em;
+  filter: drop-shadow(0 0 1px rgba(18, 25, 51, 0.95)) drop-shadow(0 1px 1px rgba(18, 25, 51, 0.8));
+}
+
 .gs-place:is(.is-up, .is-down) .gs-place-of {
   visibility: hidden;
 }
@@ -1548,7 +1556,7 @@
 }
 
 .gs-place.is-down .gs-place-delta {
-  color: rgba(245, 243, 255, 0.7);
+  color: rgba(245, 243, 255, 0.92);
 }
 
 .gs-place.is-down .gs-place-dir {
@@ -2195,6 +2203,16 @@
   display: inline-flex;
   align-items: baseline;
   gap: 0.5em;
+}
+
+/* Round 11 (clear4): its number over the name, in the finish card's small caps. */
+.gs-line-n {
+  font-size: var(--fs-xs);
+  font-weight: 800;
+  line-height: 1.1;
+  text-transform: uppercase;
+  letter-spacing: var(--track-caps);
+  color: var(--text-dim);
 }
 
 .gs-line-t {

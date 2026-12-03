@@ -348,7 +348,7 @@ export const NAMES = {
   // as one thing. It is the fall limit's charm: said in the HUD's own words, "2 falls left".)
   'charm.second.does': 'Your falls left never run out, but a fall empties your lantern.',
   // (Round 11, clear3: "no fall limit" named a limit no card had said, on a run whose one fall was free.)
-  'charm.second.gist': 'unlimited falls',
+  'charm.second.gist': 'falls never end runs',
   'charm.feather': 'Featherfall',
   'charm.feather.does': 'Once a stage, a bad landing does not knock you down. Tricks pay less.',
   'charm.feather.gist': 'soft landings',

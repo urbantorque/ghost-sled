@@ -128,6 +128,7 @@ function doneOf(el: HTMLElement, kind: HintKind): void {
   const verb = el.querySelector('.gs10-verb');
   if (verb && LESSON[kind] === 'jump') verb.textContent = th('hint.jump.done');
   if (verb && LESSON[kind] === 'crouch') verb.textContent = th('hint.crouch.done');
+  if (verb && LESSON[kind] === 'boost') verb.textContent = th('hint.boost.done');
   el.prepend(h('span', 'gs10-check', icon('check')));
 }
 
@@ -140,6 +141,8 @@ interface Occ {
 
 /** A done lesson's check stays up this long (ms), then fades. */
 const DONE_MS = 900;
+/** Round 11 (clear4): the boost's, which says what it cost ("Boosting spends a save"), a little longer. */
+const BOOST_DONE_MS = 1600;
 /** A new lesson rises this far into place as it enters. */
 const ENTRY_RISE = 10;
 
@@ -246,7 +249,7 @@ export class Hint {
       // (The rings around a done touch lesson go at once: the check stands alone.)
       for (const x of Array.from(o.root.querySelectorAll('.gs10-spot, .gs10-pool'))) if (!x.contains(lesson)) x.remove();
       o.root.classList.add('is-leaving');
-      window.setTimeout(out, DONE_MS);
+      window.setTimeout(out, LESSON[done] === 'boost' ? BOOST_DONE_MS : DONE_MS);
     } else out();
   }
 

@@ -9,6 +9,7 @@ import type { Fx } from '../src/ui/fx';
 import type { Hud } from '../src/ui/hud';
 import type { Notices } from '../src/ui/notices';
 import { lessonWords } from '../src/ui/hint';
+import { th } from '../src/ui/deck/hint';
 import { tr } from '../src/ui/deck/hud';
 import { charmGist } from '../src/game/charmcopy';
 import { CHARM } from '../src/sim/charms';
@@ -57,6 +58,9 @@ describe("the lantern's job, and what fills it", () => {
     expect(tr('card.ward.line')).toBe('It took the crash');
     expect(tr('hud.call.wipeoutEmpty')).toBe('Wipeout: lantern not lit');
     expect(lessonWords('lights', 'keyboard')).toBe('Gold lights fill it');
+    // (After reading 1: the boost's done words say what it cost; a stage card carries its number.)
+    expect(th('hint.boost.done')).toBe('Boosting spends a save');
+    expect(tr('card.stage.k', { n: 2 })).toBe('Stage 2');
   });
 
   it("the lights' tip comes at a gold light taken with the lantern on the HUD, and is done once read", () => {
@@ -110,6 +114,8 @@ describe("run 1's lantern on its own beat", () => {
     expect(teach.at(-1)?.lantern).toBe(false);
     t.frame(LANTERN_IN_S + 0.05, [], sim(), h, u);
     expect(teach.at(-1)?.lantern).toBe(true);
+    // (After reading 1: its arrival is itself the tip's moment, so the meter never comes in without its words.)
+    expect(t.lightsSince).toBe(0);
     t.frame(0.1, light, sim(), h, u);
     expect(t.lightsSince).toBe(0);
     t.frame(0.5, [], sim(), h, u);
@@ -177,6 +183,8 @@ describe('the gists read one way', () => {
     expect(charmGist(CHARM.comet)).toBe('faster boosts, no saves');
     expect(charmGist(CHARM.hearth)).toBe('lantern refills after boosts');
     expect(charmGist(CHARM.wisp)).toBe('first crash each stage');
+    // (After reading 1: "unlimited falls" read as a promise on a run with no fall in it.)
+    expect(charmGist(CHARM.second)).toBe('falls never end runs');
   });
 });
 

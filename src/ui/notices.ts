@@ -114,7 +114,7 @@ type Spec =
   | { type: 'toast'; text: string; tone: ToastTone; sub?: string; name?: string; note?: string; why?: string; biome?: MountainCard['biome']; nemesis?: boolean; said?: string }
   | { type: 'warn'; text: string; event: ChaosEvent }
   | { type: 'finale'; text: string; sub: string | null; event: ChaosEvent }
-  | { type: 'stage'; name: string; time: string; ghost: StageGhost | null; best: string | null }
+  | { type: 'stage'; name: string; time: string; ghost: StageGhost | null; best: string | null; num: string | null }
   /** A set piece: its title as it comes up with the line to play, or its score as it is ridden out. */
   | { type: 'marquee'; name: string; line: string; score: string | null; clean: boolean; live?: boolean; won?: boolean }
   /** A legend moment, as it comes up: the rarest card in the slot. */
@@ -422,8 +422,8 @@ export class Notices {
     this.push({ spec: { type: 'marquee', name, line: text, score: null, clean: won, won }, pri: P_SET, key: `m:${name}:out`, ms: RESULT_MS, at: performance.now(), el: null, shown: 0, end: 0 });
   }
 
-  stageLine(name: string, time: string, ghost: StageGhost | null, best: string | null): void {
-    this.push({ spec: { type: 'stage', name, time, ghost, best }, pri: P_NOTE, key: `s:${name}`, ms: STAGE_MS, at: performance.now(), el: null, shown: 0, end: 0 });
+  stageLine(name: string, time: string, ghost: StageGhost | null, best: string | null, num: string | null = null): void {
+    this.push({ spec: { type: 'stage', name, time, ghost, best, num }, pri: P_NOTE, key: `s:${name}`, ms: STAGE_MS, at: performance.now(), el: null, shown: 0, end: 0 });
   }
 
   /** Over the line: the time and your place. Nothing else is news now: the queue goes with it. */
@@ -735,7 +735,8 @@ function render(s: Spec): HTMLElement {
       gaps.push(h('span', `gs-line-gap is-split is-${g.tone ?? 'level'}`, g.text.slice(0, at), nm, g.text.slice(at + g.name.length)));
     } else if (g) gaps.push(h('span', `gs-line-gap ${kindCls(g.kind)}`, g.text));
     if (s.best) gaps.push(h('span', 'gs-line-gap k-you', s.best));
-    return card('s', 'gs-line', h('span', 'gs-card-t gs-line-top', h('span', 'gs-line-k', s.name), h('span', 'gs-line-t gs-num', s.time)), gaps.length ? h('span', 'gs-card-l gs-line-gaps', ...gaps) : null);
+    // (Round 11, clear4: its number, "Stage 2", small over the name: no reader had met the word "stage" before a gist used it.)
+    return card('s', 'gs-line', s.num ? h('span', 'gs-line-n', s.num) : null, h('span', 'gs-card-t gs-line-top', h('span', 'gs-line-k', s.name), h('span', 'gs-line-t gs-num', s.time)), gaps.length ? h('span', 'gs-card-l gs-line-gaps', ...gaps) : null);
   }
   if (s.type === 'finish') {
     const place = s.of > 1 ? h('span', `gs-done-place gs-num${s.rank === 1 ? ' is-first' : ''}`, ordinal(s.rank), h('span', 'gs-done-of', tr('card.finish.of', { n: s.of }))) : null;

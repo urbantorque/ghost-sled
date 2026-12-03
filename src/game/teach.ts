@@ -250,6 +250,9 @@ export class Teacher {
       if (this.doneFor >= LANTERN_IN_S || sim.s.lantern >= 100) {
         this.teach = { ...this.teach, lantern: true };
         this.send(ui);
+        // (After reading 1: its arrival is the lights' tip's moment, so the meter never comes in without words. It
+        // waited for a gold light taken in a quiet moment, and came at 28 s over a full meter.)
+        if ((h.lights ?? 0) < 1) this.lightAt = this.clock;
       }
     }
     const skill = sim.stats.litBySkill;

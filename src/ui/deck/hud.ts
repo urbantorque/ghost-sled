@@ -233,6 +233,10 @@ export const HUD = {
   // called light on one screen, beside the gold lights, a ghost's light and a lantern lit, under a big sun.)
   // (Round 11, clear4: what is seen at its end is two tall posts of light in the rival's colour; no reader saw a banner.)
   'card.race.line': 'Reach the pillars first',
+  /** Round 11 (clear4): a stage card's number, a small line over its name: "first crash each stage" (Guardian Wisp) met a
+   *  reader who had never seen the word, and took the card for a checkpoint's. (Its own line: with the name and the
+   *  clock, "Stage 2: The Hotel Straights 1:12.4" ran past the HUD's four words.) */
+  'card.stage.k': 'Stage {n}',
   'card.finish': 'Finish',
   'card.finish.of': ' of {n}',
   /** The run's mood and event, on the reveal card (a run after the first): its event's chip, and the line read out. */
