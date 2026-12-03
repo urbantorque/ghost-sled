@@ -903,9 +903,6 @@ export class Hud {
     if (this.comboOn.on) bump(this.comboEl, 1.12, 360);
   }
 
-  /** Round 11 (first2): the lantern is on the HUD with no cell lit, so a fall now is not one it can take; said only once
-   *  the save has met the lantern's save. (Before it, "Wipeout: lantern empty" three seconds after the boost's tip had
-   *  spent the only cell read as the game's own advice making the rider crash.) */
   /** Round 11 (clear3): whether the save has been taught the wake, and the drift (HudTeach): a style word waits for its
    *  lesson. A HUD sent no teaching (tests, the harness) says them all. */
   get wakeTaught(): boolean {
@@ -915,6 +912,9 @@ export class Hud {
     return this.taught.drift !== false;
   }
 
+  /** Round 11 (first2): the lantern is on the HUD with no cell lit, so a fall now is not one it can take; said only once
+   *  the save has met the lantern's save. (Before it, "Wipeout: lantern empty" three seconds after the boost's tip had
+   *  spent the only cell read as the game's own advice making the rider crash.) */
   get lanternEmpty(): boolean {
     return this.lanOn.on && this.lanLit === 0 && this.taught.ward === true;
   }
@@ -1105,7 +1105,6 @@ export class Hud {
     }
     n = pushRect(out, n, this.tl);
     n = pushRect(out, n, this.tr);
-    this.roomForBand();
     if (this.nextOn.on && !this.bandHides()) n = pushRect(out, n, this.nextEl);
     if (this.raceLineOn.on && !this.bandHides()) n = pushRect(out, n, this.raceLineEl);
     if (this.comboOn.on) n = pushRect(out, n, this.comboEl);
@@ -1116,6 +1115,8 @@ export class Hud {
       n = pushRect(out, n, this.mirrorBox);
       n = pushRect(out, n, this.dangerEl);
     }
+    // (Round 11, clear3: after every read here, so its one write never forces a layout in the middle of them.)
+    this.roomForBand();
     return n;
   }
 
