@@ -1,4 +1,5 @@
 import { ArchTags } from './archtags';
+import { KindTwins } from './kindtwins';
 import { BackSide, type BufferGeometry, Color, DirectionalLight, DoubleSide, FrontSide, InstancedMesh, type Material, Mesh, MeshDepthMaterial, Object3D, PCFShadowMap, NoToneMapping, PerspectiveCamera, SRGBColorSpace, Scene, type Side, Vector3, WebGLRenderer, WebGLRenderTarget } from 'three';
 import { ChaosEvent, Mood } from '../sim/chaos';
 import { CHUNK_LEN, Course, courseFor } from '../sim/course';
@@ -691,6 +692,9 @@ export class World {
     this.cam.camera.layers.enable(AFTER_LAYER);
     this.mirrorCam.layers.enable(AFTER_LAYER);
     this.post.pipe.after.kept.push(this.sky.root, this.midground.root, this.overlooks.root);
+    // (Round 11, the perf2 lane: what is put on the after and hero layers has its programs for that pass compiled out of
+    // sight first, postfx/after.ts prepared.)
+    this.post.pipe.after.host = { renderer: this.renderer, scene: this.scene, camera: this.cam.camera };
     // (As setCourse: a run on the mountain the world was built for never passes through it.)
     this.post.fringeK = this.course.biome === 'blossom' ? 0 : 1;
     // (Round 8's review: the lens's speed blur at the frame's sides smeared Sakura's near snow into "claw marks" and
@@ -1175,16 +1179,24 @@ export class World {
     this.renderer.domElement.style.height = h + 'px';
     this.cam.setAspect(w / h);
     const pr = this.renderer.getPixelRatio();
-    const px = h * pr;
-    this.particles.setQuality(this.quality.particleBudget, px);
-    this.spirit?.setViewport(w * pr, px);
-    this.lanternPx = px;
-    this.lantern?.setViewport(px);
     // (The charm gates hold their medallions to a size the eye sees: CSS pixels, whatever the tier renders at.)
     this.charmGates?.setViewport(h);
-    this.weather.setScale(px);
     this.post.setSize(Math.max(1, Math.floor(w * pr)), Math.max(1, Math.floor(h * pr)));
+    this.scenePixels();
     for (const cb of this.onResize) cb(w, h);
+  }
+
+  /** Round 11 (the perf2 lane, after smooth1's 9b200a3): what draws itself in pixels into the scene (the particles'
+   *  points, the spirit, the lantern, the weather) at the scene's own pixels: the canvas's, and under the post stack the
+   *  resolution scaler's share of them (setRenderScale), which the stack draws at while the canvas keeps its size. */
+  private scenePixels(): void {
+    const pr = this.renderer.getPixelRatio() * (this.post.enabled ? this.renderScale : 1);
+    const px = this.height * pr;
+    this.particles.setQuality(this.quality.particleBudget, px);
+    this.spirit?.setViewport(this.width * pr, px);
+    this.lanternPx = px;
+    this.lantern?.setViewport(px);
+    this.weather.setScale(px);
   }
 
   get size(): { w: number; h: number } {
@@ -1200,6 +1212,14 @@ export class World {
   setRenderScale(k: number): void {
     if (k === this.renderScale) return;
     this.renderScale = k;
+    // (Round 11, the perf2 lane: under the post stack its passes are drawn at the scale, into targets of that size, and
+    // its composite fills the canvas, which keeps its size: post.ts setResScale. The canvas's own resize waited on the
+    // GPU, 32 to 65 ms of a GPU-bound High frame. Low draws to the canvas itself, which is resized as before.)
+    if (this.post.enabled) {
+      this.post.setResScale(k);
+      this.scenePixels();
+      return;
+    }
     this.renderer.setPixelRatio(this.quality.pixelRatio * k);
     this.resize();
   }
@@ -1208,6 +1228,8 @@ export class World {
     const shadowsChanged = q.shadows !== this.quality.shadows || q.shadowSize !== this.quality.shadowSize;
     this.quality = q;
     this.renderScale = 1;
+    // (Round 11, the perf2 lane: and the post stack's share back to the whole canvas.)
+    this.post.setResScale(1);
     this.renderer.setPixelRatio(q.pixelRatio);
     this.renderer.shadowMap.enabled = q.shadows;
     this.sun.castShadow = q.shadows;
@@ -1679,25 +1701,41 @@ export class World {
    *  run's first jump never compiles the landing ring. Resolves true once they are in and compiled. */
   private loadPieces(): Promise<boolean> {
     if (this.piecesAsk) return this.piecesAsk;
-    if (piecesMod) {
-      this.mountPieces(piecesMod);
-      return (this.piecesAsk = this.warms > 0 ? Promise.resolve(true) : this.compileLate([this.spiritAt, this.landingAt, this.chaosAt]).then(() => true));
-    }
+    // (Round 11, the perf2 lane, DECISIONS 436: a compile behind the veil neither waits for the pieces' chunk nor takes
+    // them into its passes. They are built as they come and compiled out of sight (compileLate), beside any compile
+    // that runs, as a switch's are, and put in the scene once it is done; a Ride waits for them in the scene, not
+    // compiled: until its program is ready a piece sits a frame out (holdUnready), as anything new does. At 4x the
+    // boot's compile waited for their chunk, fetched behind the title's long first frames, and a Ride clicked at once
+    // waited on that compile: notes/r11-perf2.md 3.)
+    const mount = async (m: typeof import('./runpieces')): Promise<boolean> => {
+      if (this.pieces) return true;
+      const roots = this.mountPieces(m);
+      // (While a compile runs behind the veil their programs are asked for at once beside it, the pieces still out of
+      // the scene, so it neither sees them nor waits for them: a cold first visit compiles them as it compiled them
+      // inside that compile, side by side with the snow. They come into the scene once it is done.)
+      if (this.warms > 0) void this.compileLate(roots);
+      while (this.warms > 0) await this.whenWarm();
+      this.spiritAt.add(roots[0]);
+      this.landingAt.add(roots[1]);
+      this.chaosAt.add(roots[2]);
+      void this.compileLate([this.spiritAt, this.landingAt, this.chaosAt]);
+      return true;
+    };
+    if (piecesMod) return (this.piecesAsk = mount(piecesMod));
     const ask = askRunPieces().then((m) => {
       if (!m) {
         this.piecesAsk = null;
         return false;
       }
-      this.mountPieces(m);
-      return this.warms > 0 ? true : this.compileLate([this.spiritAt, this.landingAt, this.chaosAt]).then(() => true);
+      return mount(m);
     });
-    this.loading(ask);
     return (this.piecesAsk = ask);
   }
 
   /** Builds the run's pieces on the course, the tier, the viewport and the light as they stand (the constructor's,
-   *  setQuality's, resize's and the palette's own calls, made once now). */
-  private mountPieces(m: typeof import('./runpieces')): void {
+   *  setQuality's, resize's and the palette's own calls, made once now). Round 11 (the perf2 lane): returns their roots
+   *  (the spirit's, the landing aid's, the chaos's) for the caller to put in the scene, loadPieces. */
+  private mountPieces(m: typeof import('./runpieces')): [Object3D, Object3D, Object3D] {
     const q = this.quality;
     this.pieces = m;
     this.chaos = new m.ChaosVisuals(this.course);
@@ -1708,15 +1746,12 @@ export class World {
     const sp = (this.spirit = new m.SpiritFx(this.particles, this.cam.camera));
     sp.setCourse(this.course);
     sp.setQuality(q.particleBudget, q.bloom);
-    const pr = this.renderer.getPixelRatio();
+    // (Round 11, the perf2 lane: at the scene's own pixels, scenePixels.)
+    const pr = this.renderer.getPixelRatio() * (this.post.enabled ? this.renderScale : 1);
     sp.setViewport(this.width * pr, this.height * pr);
     sp.fireworks.lightK = this.palette.grade.flash ?? 1;
     sp.fireworks.noRed = this.fwNoRed;
     sp.lightK = Math.max(0.5, this.palette.grade.flash ?? 1);
-    this.spiritAt.add(sp.root);
-    this.landingAt.add(this.landing.root);
-    this.chaosAt.add(this.chaos.root);
-    if (this.warms > 0) this.lateIn = true;
     // (The charm gates build their own mesh and add it to the scene once it is compiled, charmgates.ts join.)
     const cg = (this.charmGates = new m.CharmGates());
     cg.setCourse(this.course);
@@ -1726,6 +1761,7 @@ export class World {
     cg.host = { renderer: this.renderer, scene: this.scene, camera: this.cam.camera };
     // (Under the veil no frame is drawn, so their mesh is built at once, not on idle time after a quick Ride.)
     if (this.warms > 0) cg.joinNow();
+    return [sp.root, this.landing.root, this.chaos.root];
   }
 
   /** Round 10, the load3 lane: what came into the scene after its compile behind the veil, compiled out of sight
@@ -2400,6 +2436,10 @@ export class World {
   private readonly geoAt = new WeakMap<Object3D, BufferGeometry>();
   private readonly sigAt = new WeakMap<Object3D, number>();
   private readonly unready: Object3D[] = [];
+  /** Round 11 (the perf2 lane): holdUnready's one material, as a list without a new array per mesh. */
+  private readonly oneMat: Material[] = [];
+  /** Round 11 (the perf2 lane): a material drawn by two kinds of mesh, given a twin for the second (kindtwins.ts). */
+  private readonly kinds = new KindTwins();
 
   /**
    * Round 10 (the smooth lane): what came into the scene since the last warm with a program three has not compiled (a
@@ -2419,9 +2459,13 @@ export class World {
     const geos = this.geoAt;
     let prev: ReturnType<WebGLRenderer['getRenderTarget']> | undefined;
     this.scene.traverseVisible((o) => {
-      const m = (o as Mesh).material as Material | Material[] | undefined;
+      let m = (o as Mesh).material as Material | Material[] | undefined;
       if (!m) return;
-      const mats = Array.isArray(m) ? m : [m];
+      // (Round 11, the perf2 lane: one material drawn by two kinds of mesh is given a twin for the second kind, kindtwins.ts.)
+      if (!Array.isArray(m)) m = this.kinds.own(o as Mesh, m);
+      // (Round 11, the perf2 lane: a lone material is not put in an array of its own each frame: one per visible mesh
+      // was 0.24 MB a second of a run's garbage, notes/r11-perf2.md 2.)
+      const mats = Array.isArray(m) ? m : ((this.oneMat[0] = m), this.oneMat);
       // (A program is the material's and the object's together: a new material, a version remade, or a new geometry
       // on the object (a set piece's slot given its piece) can each want one. Made, or found, now: renderer.compile
       // issues a new one without waiting on it.)

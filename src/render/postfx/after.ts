@@ -1,4 +1,5 @@
-import { AdditiveBlending, AlwaysStencilFunc, CustomBlending, OneFactor, OneMinusSrcAlphaFactor, type Camera, type Material, type Object3D, type Scene, type WebGLRenderTarget, type WebGLRenderer } from 'three';
+import { AdditiveBlending, AlwaysStencilFunc, CustomBlending, OneFactor, OneMinusSrcAlphaFactor, Scene as SceneClass, WebGLRenderTarget as WebGLRenderTargetClass, type Camera, type Material, type Mesh, type Object3D, type Scene, type ShaderMaterial, type WebGLRenderTarget, type WebGLRenderer } from 'three';
+import { twinUniforms } from '../kindtwins';
 
 // What the temporal reconstruction cannot know (taa.ts), drawn after it over the rebuilt frame, at the
 // frame's own size and with the lens back in its place: point sprites (powder, spray, sparks, weather,
@@ -93,6 +94,8 @@ export class AfterDraw {
    */
   adopt(o: Object3D): void {
     if (o.userData.taaAfter === true) return;
+    // (Round 11, the perf2 lane: once its programs for this pass are ready; until then the scene pass draws it.)
+    if (!this.prepared(o)) return;
     o.userData.taaAfter = true;
     o.layers.set(AFTER_LAYER);
     this.moved++;
@@ -106,9 +109,62 @@ export class AfterDraw {
     root.traverse((o) => {
       const m = (o as Object3D & { material?: Material | Material[] }).material;
       if (!m || Array.isArray(m) || m.transparent || o.userData.taaAfter === true) return;
-      if (on) o.layers.enable(HERO_LAYER);
-      else o.layers.disable(HERO_LAYER);
+      // (Round 11, the perf2 lane: a part goes on the hero layer once its programs for this pass are ready.)
+      if (on && this.prepared(o)) {
+        o.layers.enable(HERO_LAYER);
+        if (this.heroParts.length < 256 && !this.heroParts.includes(o as Mesh)) this.heroParts.push(o as Mesh);
+      } else o.layers.disable(HERO_LAYER);
     });
+  }
+
+  /**
+   * Round 11 (the perf2 lane): what compiles an object's programs for this pass out of sight before it is put on the
+   * after or hero layer (world.ts sets it). This pass sees no lights, so a lit object's programs here are not the scene
+   * pass's: put on its layer at once, the first frame that drew it here compiled them and waited on the driver for
+   * them (a frame of 217 ms, its GPU 190, at Ultra's first run picture on the Old Run: notes/r11-perf2.md 6). Without a
+   * host an object is ready at once, as before.
+   */
+  host: { renderer: WebGLRenderer; scene: Scene; camera: Camera } | null = null;
+  private readonly ready = new WeakSet<Object3D>();
+  private readonly waiting = new WeakMap<Object3D, Array<{ isReady(): boolean; getUniforms(): unknown; getAttributes(): unknown }>>();
+  private compileTarget: WebGLRenderTarget | null = null;
+
+  /** Whether `o`'s programs for this pass are ready: asked for the first time (three's compile into a target of this
+   *  pass's kind, through the pass's own scene, so with no lights), then read each call until each has linked, and
+   *  given its first use (its uniforms and attributes listed) the call it is found linked; true from the call after. */
+  private prepared(o: Object3D): boolean {
+    const h = this.host;
+    if (!h || this.ready.has(o)) return true;
+    let progs = this.waiting.get(o);
+    if (!progs) {
+      const { renderer: r, scene, camera } = h;
+      const p = this.proxy;
+      p.fog = scene.fog;
+      p.background = scene.background;
+      p.environment = scene.environment;
+      const mask = camera.layers.mask;
+      const prev = r.getRenderTarget();
+      r.setRenderTarget((this.compileTarget ??= new WebGLRenderTargetClass(1, 1)));
+      camera.layers.mask = AFTER_MASK | HERO_MASK;
+      // (Its programs as compile leaves them, before any later draw makes another the material's current one.)
+      progs = [];
+      for (const mat of r.compile(o, camera, p)) {
+        const cp = (r.properties.get(mat) as { currentProgram?: { isReady(): boolean; getUniforms(): unknown; getAttributes(): unknown } }).currentProgram;
+        if (cp) progs.push(cp);
+      }
+      camera.layers.mask = mask;
+      r.setRenderTarget(prev);
+      this.waiting.set(o, progs);
+      return false;
+    }
+    for (const cp of progs) if (!cp.isReady()) return false;
+    for (const cp of progs) {
+      cp.getUniforms();
+      cp.getAttributes();
+    }
+    this.waiting.delete(o);
+    this.ready.add(o);
+    return false;
   }
 
   /** The lens draws the scene's own layer only (the scene pass under the reconstruction). */
@@ -129,16 +185,91 @@ export class AfterDraw {
   draw(renderer: WebGLRenderer, scene: Scene, camera: Camera, target: WebGLRenderTarget, hero = false): void {
     const autoClear = renderer.autoClear;
     const autoShadow = renderer.shadowMap.autoUpdate;
-    const autoMatrix = scene.matrixWorldAutoUpdate;
     renderer.autoClear = false;
     renderer.shadowMap.autoUpdate = false;
-    scene.matrixWorldAutoUpdate = false;
+    // (Round 11, the perf2 lane: drawn through a Scene of its own over the same children, the scene's fog, background
+    // and environment. three keeps one light state a scene, and this pass sees no lights (the sun is on the scene's
+    // layer): drawn through the scene itself, each frame's two passes changed that state twice, and every lit material
+    // either pass drew made its parameters and program key again to find its program: 22 a frame on High, 0.9 MB a
+    // second of garbage and their time (notes/r11-perf2.md 2). Its own state never changes, so only what both passes
+    // draw, the rider's parts, still asks.)
+    const p = this.proxy;
+    p.children = scene.children;
+    p.fog = scene.fog;
+    p.background = scene.background;
+    p.environment = scene.environment;
+    p.overrideMaterial = scene.overrideMaterial;
+    // (And the rider's parts, which the scene pass draws too, drawn here with a twin of each material: one material drawn
+    // in both passes found its program again in each, the light states being two. The twin shares the material's
+    // uniforms and defines, so the same program and the same picture.)
+    // (A part listed twice, as when two frames' lists meet before a draw, is lent its twin once and given its own
+    // material back last: lent again, it kept the twin in the scene pass, which then found its program each frame.)
+    const parts = this.heroParts;
+    const was = this.heroWas;
+    if (hero)
+      for (let i = 0; i < parts.length; i++) {
+        const m = parts[i].material as Material;
+        was[i] = m;
+        if (!this.isTwin.has(m)) parts[i].material = this.twinOf(m);
+      }
     camera.layers.mask = AFTER_MASK | (hero ? HERO_MASK : 0);
     renderer.setRenderTarget(target);
-    renderer.render(scene, camera);
+    renderer.render(p, camera);
     camera.layers.mask = SCENE_MASK | AFTER_MASK | HERO_MASK;
-    scene.matrixWorldAutoUpdate = autoMatrix;
+    if (hero) for (let i = parts.length - 1; i >= 0; i--) parts[i].material = was[i];
+    parts.length = 0;
+    was.length = 0;
+    p.children = this.none;
     renderer.shadowMap.autoUpdate = autoShadow;
     renderer.autoClear = autoClear;
+  }
+
+  /** Round 11 (the perf2 lane): the scene as draw() draws it (its children lent each draw; nothing is ever added to it),
+   *  with no matrix update of its own (the scene's matrices are this frame's already). */
+  private readonly proxy = (() => {
+    const s = new SceneClass();
+    s.matrixWorldAutoUpdate = false;
+    s.matrixAutoUpdate = false;
+    return s;
+  })();
+  private readonly none: Object3D[] = [];
+
+  /** Round 11 (the perf2 lane): the rider's parts on the hero layer this frame (hero), their own materials while draw()
+   *  lends them their twins, and each material's twin (made again when the material is: its version moves). */
+  private readonly heroParts: Mesh[] = [];
+  private readonly heroWas: Material[] = [];
+  private twins = new WeakMap<Material, { twin: Material; version: number }>();
+  private readonly twinList: Material[] = [];
+  private isTwin = new WeakSet<Material>();
+
+  private twinOf(m: Material): Material {
+    let e = this.twins.get(m);
+    if (e && e.version === m.version) return e.twin;
+    if (e) {
+      e.twin.dispose();
+      const k = this.twinList.indexOf(e.twin);
+      if (k >= 0) this.twinList.splice(k, 1);
+    }
+    const t = m.clone();
+    const sm = m as ShaderMaterial;
+    if (sm.isShaderMaterial) {
+      (t as ShaderMaterial).uniforms = twinUniforms(sm.uniforms);
+      (t as ShaderMaterial).defines = sm.defines;
+    }
+    t.onBeforeCompile = m.onBeforeCompile;
+    t.customProgramCacheKey = m.customProgramCacheKey;
+    this.twins.set(m, (e = { twin: t, version: m.version }));
+    this.twinList.push(t);
+    this.isTwin.add(t);
+    return t;
+  }
+
+  /** Round 11 (the perf2 lane): the twins let go (a tier without the reconstruction: pipeline.ts configure), so their
+   *  programs go with the tier left. */
+  release(): void {
+    for (const t of this.twinList) t.dispose();
+    this.twinList.length = 0;
+    this.twins = new WeakMap();
+    this.isTwin = new WeakSet();
   }
 }

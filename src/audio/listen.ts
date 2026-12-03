@@ -161,6 +161,25 @@ export class Listener {
   /** Sites whose bell has rung (by n), so each rings once a run. */
   private rung = new Set<number>();
   private sites: readonly SiteLike[] | null = null;
+  /** Round 11 (the perf2 lane): where a site's crowd or a flock stands across the run (sim x), asked of the course once a
+   *  thing and kept: they stand still, and the course's centre and width, asked each update, were a fifth of a megabyte
+   *  a second of a run's garbage (notes/r11-perf2.md 2). Kept by the thing, and asked again when its course, its z or
+   *  its side moves (a flock is placed again down the run, life.ts). */
+  private edges = new WeakMap<object, { c: object; z: number; side: number; e: number; x: number }>();
+
+  private edge(thing: object, c: ListenSources['course'], z: number, side: number, e: number): number {
+    const k = this.edges.get(thing);
+    if (k && k.c === c && k.z === z && k.side === side && k.e === e) return k.x;
+    const x = c.centerX(z) + side * (c.halfWidth(z) + e);
+    if (k) {
+      k.c = c;
+      k.z = z;
+      k.side = side;
+      k.e = e;
+      k.x = x;
+    } else this.edges.set(thing, { c, z, side, e, x });
+    return x;
+  }
 
   /** A new run: every bell may ring again. */
   reset(): void {
@@ -215,7 +234,7 @@ export class Listener {
         const wide = s.span || half > 0;
         // A span's crowd lines both banks, and a street's both sides: heard from the middle. A bank
         // piece's stands on its side.
-        const lat = wide ? 0 : c.centerX(s.z) + s.side * (c.halfWidth(s.z) + CROWD_E) - x;
+        const lat = wide ? 0 : this.edge(s, c, s.z, s.side, CROWD_E) - x;
         const d = Math.hypot(out1, lat);
         const k = p.crowd * within(d, 22, 150);
         if (k > out.crowd) {
@@ -233,7 +252,7 @@ export class Listener {
     if (src.birds) {
       for (const f of src.flocks) {
         if (f.n <= 0) continue;
-        const lat = c.centerX(f.z) + f.side * (c.halfWidth(f.z) + (f.cross ? CROSS_E : FLOCK_E)) - x;
+        const lat = this.edge(f, c, f.z, f.side, f.cross ? CROSS_E : FLOCK_E) - x;
         const d = Math.hypot(f.z - z, lat, f.cross ? 55 : 15);
         if (d >= out.flockD) continue;
         out.flockD = d;

@@ -222,7 +222,8 @@ export class TierController {
     // window counts; the long window keeps one-off hitches (chunk builds, shader warm-up) from
     // tripping it.
     let long = 0;
-    for (const s of this.samples) if (s > LONG_MS) long++;
+    // (Round 11, the perf2 lane: by index. A for-of over an array of doubles boxes each one: 3.8 KB a call here.)
+    for (let i = 0; i < n; i++) if (this.samples[i] > LONG_MS) long++;
     const full = this.span >= WINDOW - 0.25;
     const judderGpu = this.scalerRoom && quantileOf(this.works, 0, n, 0.5) < quantileOf(this.samples, 0, n, 0.5) * 0.6;
     if (idx > 0 && full && long > n * 0.15 && !judderGpu) return this.down(idx);
@@ -276,6 +277,8 @@ export class TierController {
 /** Round 10 (P3, the smooth lane): the drawing buffer's scales the resolution scaler steps through, under the tier's own
  *  pixel ratio (1 is the tier as it is). */
 export const RENDER_SCALES = [1, 0.85, 0.72, 0.6] as const;
+/** Round 11 (the perf2 lane, DECISIONS 436): the lowest scale each tier may draw at. */
+export const TIER_FLOOR: Readonly<Record<Tier, number>> = { low: 0.6, medium: 0.85, high: 0.6, ultra: 0.6 };
 /** Seconds of frames the scaler judges by, and how long a scale must hold the frames on time before the next one up
  *  is tried (three times as long for a scale it left within the last half minute). */
 const SCALE_WINDOW = 2;
@@ -309,20 +312,47 @@ const DEEPER_RETRY_S = 30;
 const UP_FAILED_S = 6;
 const UP_RETRY_MAX_S = 120;
 
-/** A scratch array for quantiles, sorted as numbers: a typed array's sort boxes nothing (the controllers' sorts with a
- *  comparator were 2.3 MB a second of a run's garbage, notes/r11-perf.md 7b). */
+/** A scratch array for quantiles: a typed array boxes nothing (the controllers' sorts with a comparator were 2.3 MB a
+ *  second of a run's garbage, notes/r11-perf.md 7b). */
 const scratch = new Float64Array(4096);
 
-/** The q quantile of a[from..to), NaN entries as Infinity (so unmeasured work never counts as room). */
-function quantileOf(a: readonly number[], from: number, to: number, q: number): number {
+/** The q quantile of a[from..to), NaN entries as Infinity (so unmeasured work never counts as room): the element a sort
+ *  would put at floor(n q), found in place (Hoare's select) rather than sorted. Round 11 (the perf2 lane): the typed
+ *  array's sort copied its window each call, and its subarray was a new view: 0.46 MB a second of a run's garbage at
+ *  four quantiles a frame (notes/r11-perf2.md 2). */
+export function quantileOf(a: readonly number[], from: number, to: number, q: number): number {
   const n = Math.min(to - from, scratch.length);
   if (n <= 0) return 0;
+  const s = scratch;
   for (let i = 0; i < n; i++) {
     const x = a[from + i];
-    scratch[i] = Number.isNaN(x) ? Infinity : x;
+    // (Stored, then mended: a choice between Infinity and the double boxed every value, 3.8 KB a call.)
+    s[i] = x;
+    if (x !== x) s[i] = Infinity;
   }
-  const s = scratch.subarray(0, n).sort();
-  return s[Math.min(n - 1, Math.floor(n * q))];
+  const k = Math.min(n - 1, Math.floor(n * q));
+  let lo = 0;
+  let hi = n - 1;
+  while (lo < hi) {
+    const pivot = s[(lo + hi) >> 1];
+    let i = lo;
+    let j = hi;
+    while (i <= j) {
+      while (s[i] < pivot) i++;
+      while (s[j] > pivot) j--;
+      if (i <= j) {
+        const t = s[i];
+        s[i] = s[j];
+        s[j] = t;
+        i++;
+        j--;
+      }
+    }
+    if (k <= j) hi = j;
+    else if (k >= i) lo = i;
+    else break;
+  }
+  return s[k];
 }
 
 /**
@@ -358,6 +388,10 @@ export class ResolutionScaler {
    *  round 11 that held for the tier. */
   private floor = RENDER_SCALES.length - 1;
   private deeperAt = -Infinity;
+  /** Round 11 (the perf2 lane): the GPU's median at the scale a take-back left, until the first full second back above
+   *  has checked it (NaN when none waits); and when a take-back was last found wrong and let go. */
+  private backFrom = NaN;
+  private backFreedAt = -Infinity;
   /** Round 11: the GPU's times (ms) of the last GPU_WINDOW seconds, oldest first, with when each came in. */
   private gpus: number[] = [];
   private gpuAt: number[] = [];
@@ -373,10 +407,20 @@ export class ResolutionScaler {
   private stepFromI = 0;
   private ratio: number[] = RENDER_SCALES.map(() => NaN);
   private ratioAt: number[] = RENDER_SCALES.map(() => -Infinity);
+  /** Round 11 (the perf2 lane, DECISIONS 436): the deepest scale (index) the tier may go to: Medium's floor is 0.85
+   *  (it held 60 at 1 on this laptop, and a softer frame there is a look no critic picked); every other tier all four. */
+  private deepest = RENDER_SCALES.length - 1;
   onChange: ((scale: number) => void) | null = null;
 
   get scale(): number {
     return RENDER_SCALES[this.i];
+  }
+
+  /** Round 11 (the perf2 lane): the tier the scaler holds the frame for (its floor: TIER_FLOOR). A scale under the new
+   *  floor is left at once. */
+  setTier(t: Tier): void {
+    this.deepest = Math.max(0, (RENDER_SCALES as readonly number[]).indexOf(TIER_FLOOR[t]));
+    if (this.i > this.deepest) this.go(this.deepest);
   }
 
   /** Round 11: the GPU's times are what it is judged on (a time has come in within GPU_FRESH_S). */
@@ -386,7 +430,7 @@ export class ResolutionScaler {
 
   /** Round 11: the scaler could still draw fewer pixels now (the tier controller lets it answer slow frames first). */
   get hasRoom(): boolean {
-    return this.i < RENDER_SCALES.length - 1 && (this.i < this.floor || this.clock >= this.deeperAt);
+    return this.i < this.deepest && (this.i < this.floor || this.clock >= this.deeperAt);
   }
 
   /** Round 11: the GPU's 90th percentile frame (ms) over the last second where it is timed, else NaN. */
@@ -407,11 +451,13 @@ export class ResolutionScaler {
     this.goodTime = 0;
     this.downFrom = NaN;
     this.stepFrom = NaN;
+    this.backFrom = NaN;
   }
 
   /** Back to the full scale, the window cleared (a tier change: the new tier is judged afresh). */
   reset(): void {
     this.downFrom = NaN;
+    this.backFrom = NaN;
     this.floor = RENDER_SCALES.length - 1;
     this.deeperAt = -Infinity;
     for (let k = 0; k < this.upHold.length; k++) {
@@ -471,7 +517,7 @@ export class ResolutionScaler {
     if (this.span < SCALE_WINDOW * 0.5) return;
     const n = this.samples.length;
     let long = 0;
-    for (const x of this.samples) if (x > LONG_MS) long++;
+    for (let k = 0; k < n; k++) if (this.samples[k] > LONG_MS) long++;
     const frameMs = quantileOf(this.samples, 0, n, 0.5);
     const workMs50 = quantileOf(this.works, 0, n, 0.5);
     const slow = frameMs > 19.5 || long > n * 0.15;
@@ -514,7 +560,7 @@ export class ResolutionScaler {
     if (span < GPU_WINDOW * 0.75 || n < 8) return;
     const g50 = quantileOf(g, 0, n, 0.5);
     let over = 0;
-    for (const x of g) if (x > GPU_JUDDER) over++;
+    for (let k = 0; k < n; k++) if (g[k] > GPU_JUDDER) over++;
     const slow = g50 > GPU_HI || over > n * GPU_JUDDER_SHARE;
     // (A step down is judged by a full second at the new scale first. By the GPU a frame its pixels hold shows it at
     // once; one that saved nothing at all is not the pixels', and is taken back. Less than that is not judged: the place
@@ -530,10 +576,25 @@ export class ResolutionScaler {
       }
       this.stepFrom = NaN;
     }
+    // (Round 11, the perf2 lane: a take-back is checked by the first full second back above. Where that runs over what
+    // the step's own second measured, the step had saved after all, and the place had grown heavier under it: a run's
+    // first seconds on Pinecrest at High here, 23.5 ms at 0.85 judged against 21.3 before the step, then 29.4 back at 1,
+    // where the hold kept it half a minute at 47 fps (notes/r11-perf2.md 4c). The hold is let go, once in
+    // DEEPER_RETRY_S, so a place whose GPU swings as much as a step does cannot see-saw.)
+    if (!Number.isNaN(this.backFrom)) {
+      if (span < GPU_WINDOW * 0.9) return;
+      const saved = this.backFrom < g50 * 0.97;
+      this.backFrom = NaN;
+      if (saved) {
+        this.floor = RENDER_SCALES.length - 1;
+        this.deeperAt = -Infinity;
+        this.backFreedAt = this.clock;
+      }
+    }
     if (!Number.isNaN(this.downFrom)) {
       const gained = g50 < this.downFrom * 0.97;
       this.downFrom = NaN;
-      if (!gained) return this.takeBack();
+      if (!gained) return this.takeBack(g50);
     }
     if (slow && this.hasRoom) {
       // (A step up taken back this soon was a try that failed: that scale waits twice as long before the next.)
@@ -542,7 +603,7 @@ export class ResolutionScaler {
       this.leftAt[this.i] = this.clock;
       // (Far over, two scales at once: High's heavy first seconds here ran at 22 to 27 ms, and each step costs a
       // second of waiting and judging before the next.)
-      const two = g50 > GPU_HI * 1.3 && this.i + 2 < RENDER_SCALES.length && (this.i + 2 <= this.floor || this.clock >= this.deeperAt);
+      const two = g50 > GPU_HI * 1.3 && this.i + 2 <= this.deepest && (this.i + 2 <= this.floor || this.clock >= this.deeperAt);
       this.step(this.i + (two ? 2 : 1), g50);
       this.downFrom = g50;
       return;
@@ -571,11 +632,13 @@ export class ResolutionScaler {
     this.stepFromI = from;
   }
 
-  /** A step down that did not make the frames faster goes back up, and the scaler goes no deeper for a while. */
-  private takeBack(): void {
+  /** A step down that did not make the frames faster goes back up, and the scaler goes no deeper for a while. (Round 11,
+   *  the perf2 lane: by the GPU, `at` is its median at the scale left, for the check above.) */
+  private takeBack(at = NaN): void {
     this.floor = this.i - 1;
     this.deeperAt = this.clock + DEEPER_RETRY_S;
     this.go(this.i - 1);
     this.stepFrom = NaN;
+    if (this.clock - this.backFreedAt >= DEEPER_RETRY_S) this.backFrom = at;
   }
 }

@@ -52,3 +52,23 @@ if (R.marks.rows) {
   console.log('|---|---|---|---|---|---|---|---|---|---|---|---|---|---|');
   for (const r of R.marks.rows) console.log(`| ${r.run} | ${r.plan} | ${r.m} | ${r.night ?? ''} | ${r.heapMB} | ${r.domNodes} | ${r.listeners} | ${r.programs} | ${r.geo} | ${r.tex} | ${r.sceneObjects} | ${r.p50} | ${r.p95} | ${r.over50} |`);
 }
+if (R.marks.heapdiff) {
+  // (Round 11, the perf2 lane: a heapdiff probe: what the runs between two snapshots left behind.)
+  for (const h of R.marks.heapdiff) {
+    if (!h.top && !h.net) { console.log(`run ${h.run}: ${h.nodes} nodes`); continue; }
+    if (h.net) {
+      console.log(`run ${h.run}: ${h.nodes} nodes; new and kept since: ${(h.newBytes / 1048576).toFixed(2)} MB`);
+      console.log('\nThe net change by kind and name (count, KB):');
+      for (const [k, [n, b]] of h.net.slice(0, 40)) console.log(`  ${String(n).padStart(7)} ${(b / 1024).toFixed(1).padStart(9)}  ${k}`);
+      console.log('\nThe new and kept, by their holders (count, KB):');
+      for (const [k, [n, b]] of h.holders.slice(0, 50)) console.log(`  ${String(n).padStart(7)} ${(b / 1024).toFixed(1).padStart(9)}  ${k}`);
+      console.log('\nSome new strings:', JSON.stringify(h.samples));
+      continue;
+    }
+    console.log(`run ${h.run}: ${h.nodes} nodes; new and kept since: ${(h.newBytes / 1048576).toFixed(2)} MB`);
+    console.log('\nBy kind and name (count, KB):');
+    for (const [k, [n, b]] of h.top.slice(0, 40)) console.log(`  ${String(n).padStart(7)} ${(b / 1024).toFixed(1).padStart(9)}  ${k}`);
+    console.log('\nBy what holds them (count, KB):');
+    for (const [k, [n, b]] of h.holders.slice(0, 40)) console.log(`  ${String(n).padStart(7)} ${(b / 1024).toFixed(1).padStart(9)}  ${k}`);
+  }
+}

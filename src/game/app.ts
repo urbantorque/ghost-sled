@@ -375,6 +375,14 @@ export class App {
   private reel = { from: REEL_T0, to: REEL_T1, end: 60 * 45, staged: false };
   private attract = { tick: REEL_T0, focus: -1 };
   private ghostPoses = new Map<number, GhostPose | null>();
+  /** Round 11 (the perf2 lane): each ghost's pose object, filled again each frame (pooledPose): a new one a ghost a frame
+   *  was part of a run's garbage (notes/r11-perf2.md 2). Read only within the frame that fills it. */
+  private readonly posePool = new Map<number, GhostPose>();
+  private pooledPose(id: number): GhostPose {
+    let p = this.posePool.get(id);
+    if (!p) this.posePool.set(id, (p = emptyPose()));
+    return p;
+  }
   /** This frame's standings, computed once (the world's rival, the HUD pill and the hints read them). */
   private frameStandings: ReturnType<GhostManager['standings']> | null = null;
   private airTicks = 0;
@@ -475,6 +483,8 @@ export class App {
         this.audio.setQuality(detailOf(t));
         this.ui.setMirror(t !== 'low');
         this.scaler.reset();
+        // (Round 11, the perf2 lane: the new tier's floor for the scaler, Medium's 0.85: quality.ts TIER_FLOOR.)
+        this.scaler.setTier(t);
       };
       // (Round 10: a change on the title waits behind its veil while the new tier compiles, world.warm; between runs,
       // behind the results card, the scene holds its last picture meanwhile. Never in a run: quality.ts inRun.)
@@ -482,6 +492,8 @@ export class App {
       else apply();
     };
     this.scaler.onChange = (k) => this.world.setRenderScale(k);
+    // (Round 11, the perf2 lane: and the tier it holds the frame for, for its floor.)
+    this.scaler.setTier(this.tiers.tier);
     this.gpuTimer = new GpuTimer(this.world.renderer.getContext());
     // The shop shows the real sled meshes, rendered once each by the main renderer.
     // The large preview seats the rider in the garage's hat and scarf: the look the save says is worn.
@@ -2867,7 +2879,7 @@ export class App {
     const tick = sim.tick;
     this.ghostPoses.clear();
     for (const t of this.ghosts.tracks) {
-      const p = emptyPose();
+      const p = this.pooledPose(t.entry.id);
       this.ghostPoses.set(t.entry.id, this.ghosts.pose(t, tick, p) ? p : null);
     }
     this.world.frame({
@@ -3258,6 +3270,7 @@ export class App {
         }
         const tracks = own ? this.ghosts.tracks : [];
         const tmp = emptyPose();
+        const reelPoses = new Map<number, GhostPose>();
         const finished = own && this.run ? this.run.sim.finished : false;
         // (Round 10, DECISIONS 428: the results' finish shot as it stands, to come back to once the reel is over.)
         const finish = own ? this.world.cam.finishState() : null;
@@ -3287,7 +3300,9 @@ export class App {
           poses: (tick, out) => {
             out.clear();
             for (const t of tracks) {
-              const p = emptyPose();
+              // (Round 11, the perf2 lane: each ghost's pose object kept for the reel, not a new one a frame.)
+              let p = reelPoses.get(t.entry.id);
+              if (!p) reelPoses.set(t.entry.id, (p = emptyPose()));
               out.set(t.entry.id, this.ghosts.poseThen(t, tick, p) ? p : null);
             }
           },
@@ -4586,7 +4601,7 @@ export class App {
       reelMate.tick = mateTick;
     }
     for (const t of this.ghosts.tracks) {
-      const p = emptyPose();
+      const p = this.pooledPose(t.entry.id);
       const mate = t.entry.id === reelMate.id && mateTick >= 0;
       if (this.ghosts.pose(t, mate ? mateTick : tick, p)) {
         if (mate) {
@@ -4706,7 +4721,7 @@ export class App {
     this.ghosts.pace(tick, sim.s.z, this.phase === 'run' && !sim.finished && !sim.s.crashed, sim.course.finishZ, last.z1 - last.z0);
     this.ghostPoses.clear();
     for (const t of this.ghosts.tracks) {
-      const p = emptyPose();
+      const p = this.pooledPose(t.entry.id);
       this.ghostPoses.set(t.entry.id, this.ghosts.pose(t, tick, p) ? p : null);
     }
     const race: readonly RaceEvent[] = this.phase === 'run' ? this.ghosts.race(sim.tick, sim.s.z) : NO_RACE;

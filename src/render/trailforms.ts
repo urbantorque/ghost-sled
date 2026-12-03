@@ -53,6 +53,8 @@ export function underShoulder(y: number, base: number): number {
 }
 const v1 = new Vector3();
 const q1 = new Quaternion();
+/** Round 11 (the perf2 lane): a second, for the kites' bows (a new one a bow a frame until then). */
+const q2 = new Quaternion();
 const e1 = new Euler();
 const m1 = new Matrix4();
 const s1 = new Vector3();
@@ -577,9 +579,16 @@ export class TrailForms {
   }
 
   private tickRibbons(dt: number, s: TrailFeed, form: Extract<TrailForm, { kind: 'ribbons' }>, fwd: Vector3, side: Vector3): void {
-    const head = hex(form.head, true);
-    const tail = hex(form.tail, true);
-    const c = new Color();
+    // (Round 11, the perf2 lane: the form's two colours parsed once a form, not twice a frame, and each vertex's colour
+    // written in place: a new Color, two parses and an array a vertex were 0.58 MB a second of a run's garbage.)
+    if (this.ribFor !== form) {
+      this.ribFor = form;
+      this.ribHead.copy(hex(form.head, true));
+      this.ribTail.copy(hex(form.tail, true));
+    }
+    const head = this.ribHead;
+    const tail = this.ribTail;
+    const c = this.ribC;
     // (They stream with speed: folded down to nothing at a stop, at full length from a cruise.)
     const k0 = Math.min(1, Math.max(0, (s.speed - 4) / 14)) * (s.active ? 1 : 0);
     // (Round 10, the hud lane: eased per second, RIBBON_RATE, where 0.08 a frame folded them 2.4 times faster at 144 Hz.)
@@ -622,7 +631,10 @@ export class TrailForms {
         r.pos[i * 6 + 4] = py + ay;
         r.pos[i * 6 + 5] = pz + az;
         c.copy(head).lerp(tail, Math.min(1, u * 1.4)).lerp(this.cream, Math.max(0, u - 0.6) * 1.5);
-        r.col.set([c.r, c.g, c.b, c.r, c.g, c.b], i * 6);
+        const o = i * 6;
+        r.col[o] = r.col[o + 3] = c.r;
+        r.col[o + 1] = r.col[o + 4] = c.g;
+        r.col[o + 2] = r.col[o + 5] = c.b;
       }
       const g = r.mesh.geometry;
       (g.getAttribute('position') as BufferAttribute).needsUpdate = true;
@@ -632,6 +644,11 @@ export class TrailForms {
   }
 
   private ribbonK = 0;
+  /** Round 11 (the perf2 lane): the ribbons' form, its two colours, and a colour to work in. */
+  private ribFor: TrailForm | null = null;
+  private readonly ribHead = new Color();
+  private readonly ribTail = new Color();
+  private readonly ribC = new Color();
   private readonly cream = new Color('#FFF4DE').multiplyScalar(1.3);
 
   private tickKites(dt: number, s: TrailFeed, fwd: Vector3, side: Vector3): void {
@@ -668,7 +685,7 @@ export class TrailForms {
         const d = v1.subVectors(pts[i], pts[i - 1]).normalize();
         q1.setFromUnitVectors(UP, d);
         e1.set(0, 0, Math.sin(s.time * 9 + i) * 0.6);
-        q1.multiply(new Quaternion().setFromEuler(e1));
+        q1.multiply(q2.setFromEuler(e1));
         s1.setScalar(0.34 - i * 0.01);
         bows.setMatrixAt(n++, m1.compose(pts[i], q1, s1));
         lp.setXYZ(l++, pts[i - 1].x, pts[i - 1].y, pts[i - 1].z);
