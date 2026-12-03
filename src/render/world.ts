@@ -1701,25 +1701,41 @@ export class World {
    *  run's first jump never compiles the landing ring. Resolves true once they are in and compiled. */
   private loadPieces(): Promise<boolean> {
     if (this.piecesAsk) return this.piecesAsk;
-    if (piecesMod) {
-      this.mountPieces(piecesMod);
-      return (this.piecesAsk = this.warms > 0 ? Promise.resolve(true) : this.compileLate([this.spiritAt, this.landingAt, this.chaosAt]).then(() => true));
-    }
+    // (Round 11, the perf2 lane, DECISIONS 436: a compile behind the veil neither waits for the pieces' chunk nor takes
+    // them into its passes. They are built as they come and compiled out of sight (compileLate), beside any compile
+    // that runs, as a switch's are, and put in the scene once it is done; a Ride waits for them in the scene, not
+    // compiled: until its program is ready a piece sits a frame out (holdUnready), as anything new does. At 4x the
+    // boot's compile waited for their chunk, fetched behind the title's long first frames, and a Ride clicked at once
+    // waited on that compile: notes/r11-perf2.md 3.)
+    const mount = async (m: typeof import('./runpieces')): Promise<boolean> => {
+      if (this.pieces) return true;
+      const roots = this.mountPieces(m);
+      // (While a compile runs behind the veil their programs are asked for at once beside it, the pieces still out of
+      // the scene, so it neither sees them nor waits for them: a cold first visit compiles them as it compiled them
+      // inside that compile, side by side with the snow. They come into the scene once it is done.)
+      if (this.warms > 0) void this.compileLate(roots);
+      while (this.warms > 0) await this.whenWarm();
+      this.spiritAt.add(roots[0]);
+      this.landingAt.add(roots[1]);
+      this.chaosAt.add(roots[2]);
+      void this.compileLate([this.spiritAt, this.landingAt, this.chaosAt]);
+      return true;
+    };
+    if (piecesMod) return (this.piecesAsk = mount(piecesMod));
     const ask = askRunPieces().then((m) => {
       if (!m) {
         this.piecesAsk = null;
         return false;
       }
-      this.mountPieces(m);
-      return this.warms > 0 ? true : this.compileLate([this.spiritAt, this.landingAt, this.chaosAt]).then(() => true);
+      return mount(m);
     });
-    this.loading(ask);
     return (this.piecesAsk = ask);
   }
 
   /** Builds the run's pieces on the course, the tier, the viewport and the light as they stand (the constructor's,
-   *  setQuality's, resize's and the palette's own calls, made once now). */
-  private mountPieces(m: typeof import('./runpieces')): void {
+   *  setQuality's, resize's and the palette's own calls, made once now). Round 11 (the perf2 lane): returns their roots
+   *  (the spirit's, the landing aid's, the chaos's) for the caller to put in the scene, loadPieces. */
+  private mountPieces(m: typeof import('./runpieces')): [Object3D, Object3D, Object3D] {
     const q = this.quality;
     this.pieces = m;
     this.chaos = new m.ChaosVisuals(this.course);
@@ -1730,15 +1746,12 @@ export class World {
     const sp = (this.spirit = new m.SpiritFx(this.particles, this.cam.camera));
     sp.setCourse(this.course);
     sp.setQuality(q.particleBudget, q.bloom);
-    const pr = this.renderer.getPixelRatio();
+    // (Round 11, the perf2 lane: at the scene's own pixels, scenePixels.)
+    const pr = this.renderer.getPixelRatio() * (this.post.enabled ? this.renderScale : 1);
     sp.setViewport(this.width * pr, this.height * pr);
     sp.fireworks.lightK = this.palette.grade.flash ?? 1;
     sp.fireworks.noRed = this.fwNoRed;
     sp.lightK = Math.max(0.5, this.palette.grade.flash ?? 1);
-    this.spiritAt.add(sp.root);
-    this.landingAt.add(this.landing.root);
-    this.chaosAt.add(this.chaos.root);
-    if (this.warms > 0) this.lateIn = true;
     // (The charm gates build their own mesh and add it to the scene once it is compiled, charmgates.ts join.)
     const cg = (this.charmGates = new m.CharmGates());
     cg.setCourse(this.course);
@@ -1748,6 +1761,7 @@ export class World {
     cg.host = { renderer: this.renderer, scene: this.scene, camera: this.cam.camera };
     // (Under the veil no frame is drawn, so their mesh is built at once, not on idle time after a quick Ride.)
     if (this.warms > 0) cg.joinNow();
+    return [sp.root, this.landing.root, this.chaos.root];
   }
 
   /** Round 10, the load3 lane: what came into the scene after its compile behind the veil, compiled out of sight
