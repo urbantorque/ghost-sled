@@ -1157,7 +1157,8 @@ export class VerbWorld {
           const won = over && l.won && done >= 0;
           // (The course2 lane: a lantern of the ice's own deep blue under its star. By day an ice-white light on sunlit snow
           // was nothing at the card's moment; a lit form in a value of its own reads against the snow and the sky.)
-          this.lan(x, y - 1.4, z, null, 2, 2.8, 2, won ? WHITE_GOLD : LAKE, won ? 1.6 : 1.1);
+          // (Medium and up: on Low the lantern pool is a draw Mirror Lake did not have; Low keeps the star.)
+          if (!ctx.low) this.lan(x, y - 1.4, z, null, 2, 2.8, 2, won ? WHITE_GOLD : LAKE, won ? 1.6 : 1.1);
           kit.glow(x, y, z, 3.8, won ? WHITE_GOLD : ICE, won ? 2 : 1.6, GLOW_STAR);
           kit.glow(x, y, z, 9, ICE, 0.38, GLOW_SOFT);
         }
@@ -1290,8 +1291,9 @@ export class VerbWorld {
         // (And lit along its edge, a row of small lights on the lip like a stair's footlights: from the chase lens a flat
         // line 30 m on is a few pixels tall, and the landing under the lip is never in sight until the sled is over it.
         // The next three lips only.)
-        if (!over && i <= nextArch + 2) {
-          const n = ctx.low ? 5 : 9;
+        // (Medium and up: on Low a stair draws no glows, and the lights were a draw of their own; Low keeps the rims.)
+        if (!over && i <= nextArch + 2 && !ctx.low) {
+          const n = 9;
           for (let j = 0; j < n; j++) {
             const x = c.centerX(z - 0.6) + (j / (n - 1) - 0.5) * 2 * (hw - 0.6);
             kit.glow(x, c.ground(x, z - 0.6) + 0.5, z - 0.6, 3, l.st[i] === 1 ? WHITE_GOLD : i === nextArch ? WHITE_GOLD : ROSE, i === nextArch ? 1.2 * breathe : 1.1, GLOW_STAR);
@@ -1316,7 +1318,8 @@ export class VerbWorld {
         // (Round 11, the course2 lane: down a street, a waiting landing is a pad of light seen from the approach, before
         // the card: a mark flat on the snow is a hairline from 90 m. It fades as the rider comes, so a stomp's frame is
         // the mark's own.)
-        if (!stair && !over && !hit) {
+        // (Medium and up: on Low the kit draws no glows for a street of hops, and the pads were a draw of their own.)
+        if (!stair && !over && !hit && !ctx.low) {
           const far = Math.max(0, Math.min(1, (tz - s.z - 25) / 30));
           if (far > 0) kit.glow(tx, c.ground(tx, tz) + 1.4, tz, 7.5, MARK, 0.6 * far * (isNext ? breathe : 1), GLOW_SOFT);
         }
