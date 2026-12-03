@@ -114,6 +114,8 @@ export class Teacher {
   /** The sim's skill charge as of the last frame, and as the running combo began. */
   private skillWas = 0;
   private comboFrom = -1;
+  /** Round 11 (first2): the running (or last) combo's moves lit a whole cell. */
+  private comboLit = false;
   /** Run seconds, and when this run met the save's first lamplit line and first gift (-1: not yet). */
   private clock = 0;
   private lineAt = -1;
@@ -167,6 +169,9 @@ export class Teacher {
     // (Round 11, first2: "Moves fill it too" follows "Gold lights fill it": the combo's card waits for the lantern's. A
     // first capture had the combo's card 13 s before the lantern's, and its "too" pointed at nothing.)
     if (what === 'combo' && !firstMet('lantern', h, this.runs)) return false;
+    // (Round 11, first2: and on the first two runs, for a combo whose moves lit a cell, so "Moves fill it too" comes as
+    // the meter fills. Run 1's first combo card came just after a boost had emptied it: "the meter doesn't move".)
+    if (what === 'combo' && this.runs < 2 && !this.comboLit) return false;
     if (!(ui.first?.(what, n) ?? false)) return false;
     h[cardKey(what)] = 1;
     return true;
@@ -189,7 +194,12 @@ export class Teacher {
       }
     }
     const skill = sim.stats.litBySkill;
-    if (skill > this.skillWas + 0.5) {
+    const moved = skill > this.skillWas + 0.5;
+    if (sim.combo.active) {
+      if (this.comboFrom < 0) this.comboLit = false;
+      if (moved && events.some((e) => e.type === 'lantern' && e.phase === 'lit')) this.comboLit = true;
+    }
+    if (moved) {
       ui.lanternGain?.('move', skill - this.skillWas);
       this.skillWas = skill;
     } else if (skill < this.skillWas) this.skillWas = skill;

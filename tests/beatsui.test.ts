@@ -431,6 +431,13 @@ describe('BeatRouter', () => {
     expect(of('fx.side').map((c) => (c[1] as { text: string }).text)).toEqual(['You got there first', 'Juno Vale got there first']);
   });
 
+  it('calls your own best "your best" in a race card (round 11, first2)', () => {
+    const { router, of } = rig();
+    router.handle([{ type: 'showdown', tick: 1, phase: 'start', ghost: you, markerZ: 1495 }]);
+    expect(of('notices.race')).toEqual([['notices.race', 'Beat your best in 290 m', 'you', 'Reach the banner first']]);
+    expect(of('hud.say').map((c) => String(c[1]).replace(/\s/g, ' '))).toContain('Beat your best in 290 metres');
+  });
+
   it('says a race to a line of light with little left to it with no card, its line under the pill alone (round 11, first2)', () => {
     const { router, of } = rig();
     const juno: GhostRef = { id: 6, name: 'Juno Vale', kind: 'pool', dx: 0 };

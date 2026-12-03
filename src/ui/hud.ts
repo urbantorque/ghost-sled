@@ -952,6 +952,11 @@ export class Hud {
   }
 
   /** The race to the line of light is decided (or the HUD lost track of it). */
+  /** Round 11 (first2): a race to a line of light is on (its line under the pill). */
+  get racingToLine(): boolean {
+    return this.raceTo.name !== '';
+  }
+
   raceEnd(): void {
     if (this.raceTo.name === '') return;
     this.raceTo.name = '';
@@ -1380,7 +1385,7 @@ export class Hud {
       const step = Math.max(10, Math.ceil(left / 10) * 10);
       if (beat && step !== this.raceFill) {
         this.raceFill = step;
-        this.raceLineT.str(tr('hud.pill.race', { name: callName(g.name, g.kind), m: `${step}${NBSP}m` }));
+        this.raceLineT.str(tr('hud.pill.race', { name: g.kind === 'you' ? tr('say.yourBest') : callName(g.name, g.kind), m: `${step}${NBSP}m` }));
         this.raceBar.style.transform = `scaleX(${Math.max(0, Math.min(1, 1 - left / this.raceTo.from)).toFixed(3)})`;
       }
     }

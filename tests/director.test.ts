@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { POP_DEFER, type Beat, type BeatOf } from '../src/game/beats';
-import { Director, type DirectorFrame, type DirectorRun } from '../src/game/director';
+import { Director, SHOWDOWN_STALE_M, type DirectorFrame, type DirectorRun } from '../src/game/director';
 import type { GhostPose, GhostTrack, RaceEvent } from '../src/game/ghosts';
 import { emptyPose } from '../src/game/ghosts';
 import { ChaosEvent, Mood } from '../src/sim/chaos';
@@ -1503,7 +1503,8 @@ describe('mission and unlock pops', () => {
   it("holds the start-line call and a showdown's start while the run's start waits for its first gate (round 11, first2)", () => {
     const r = new Rig({ callHeld: true });
     r.tracks = [track(1, 'pool', 'Old Wren'), track(2)];
-    r.poses.set(1, pose(130, 1));
+    // (Old Wren 8 m ahead as the hold lifts: still a race.)
+    r.poses.set(1, pose(108, 1));
     r.poses.set(2, pose(115, 0));
     (r.sim.s as { z: number }).z = 100;
     // A showdown starting while held: its start (its race card) is not said yet.
@@ -1551,13 +1552,36 @@ describe('mission and unlock pops', () => {
     expect(of(lantern, 'callout').map((b) => [b.source, b.say.label])).toEqual([['ward', 'Your lantern saved you']]);
   });
 
-  it("says a held showdown's start before its result when it ends while held (round 11, first2)", () => {
+  it('never says a held showdown that ended while held (round 11, first2)', () => {
     const r = new Rig({ callHeld: true });
     r.tracks = [track(1, 'pool', 'Old Wren')];
     r.poses.set(1, pose(130, 1));
     r.frame([], { rivals: [{ tick: r.sim.tick, e: { type: 'showdown', phase: 'start', rival: 0, markerZ: 402 } }] });
     const end = r.frame([], { rivals: [{ tick: r.sim.tick, e: { type: 'showdown', phase: 'lost', rival: 0, markerZ: 402 } }] });
-    expect(of(end, 'showdown').map((b) => b.phase)).toEqual(['start', 'lost']);
+    expect(of(end, 'showdown')).toEqual([]);
+    r.d.liftStart(0);
+    expect(of(r.idle(2), 'showdown')).toEqual([]);
+    expect(r.d.bannerRace).toBe(false);
+  });
+
+  it('never says a held showdown whose rider is past SHOWDOWN_STALE_M when the hold lifts, nor its win (round 11, first2)', () => {
+    const r = new Rig({ callHeld: true });
+    r.tracks = [track(1, 'pool', 'Old Wren')];
+    (r.sim.s as { z: number }).z = 100;
+    r.poses.set(1, pose(102, 1));
+    r.frame([], { rivals: [{ tick: r.sim.tick, e: { type: 'showdown', phase: 'start', rival: 0, markerZ: 402 } }] });
+    expect(r.d.bannerRace).toBe(true);
+    // (By the lift it has fallen 20 m behind: the race is decided.)
+    r.poses.set(1, pose(100 - SHOWDOWN_STALE_M - 5, 1));
+    r.d.liftStart(0);
+    expect(of(r.idle(2), 'showdown')).toEqual([]);
+    expect(r.d.bannerRace).toBe(false);
+    const won = r.frame([], { rivals: [{ tick: r.sim.tick, e: { type: 'showdown', phase: 'won', rival: 0, markerZ: 402 } }] });
+    expect(of(won, 'showdown')).toEqual([]);
+    // (Its points' line, the sim's style a tick on, is quiet; the next showdown's is said.)
+    expect(of(r.frame([style('showdown', 1000)]), 'callout')).toEqual([]);
+    r.idle(1);
+    expect(of(r.frame([style('showdown', 1000)]), 'callout')[0].say.label).toBe('First to the banner');
   });
 
   it('defers behind a shown pass, then shows', () => {

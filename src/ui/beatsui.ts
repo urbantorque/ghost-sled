@@ -405,8 +405,10 @@ export class BeatRouter {
       // (Round 11, first2: down to the 10 m, never more than the line under the pill says: "in 110 m" after "in 100 m".)
       const left = Math.max(10, Math.floor((b.markerZ - z) / 10) * 10);
       this.hud.raceStart(b.ghost.name, b.markerZ, z);
-      if (left >= LIGHT_CARD_MIN_M) this.notices.race(tr('card.race.beat', { name: callName(b.ghost.name, b.ghost.kind), m: `${left}${NBSP}m` }), b.ghost.kind, tr('card.race.line'));
-      this.hud.say(tr('card.race.beat', { name, m: tr('say.metres', { n: left }) }));
+      // (Your own best mid-line is "your best": "Beat Your best in 120 m" read as a name.)
+      const called = b.ghost.kind === 'you' ? tr('say.yourBest') : callName(b.ghost.name, b.ghost.kind);
+      if (left >= LIGHT_CARD_MIN_M) this.notices.race(tr('card.race.beat', { name: called, m: `${left}${NBSP}m` }), b.ghost.kind, tr('card.race.line'));
+      this.hud.say(tr('card.race.beat', { name: b.ghost.kind === 'you' ? tr('say.yourBest') : name, m: tr('say.metres', { n: left }) }));
       return;
     }
     this.hud.raceEnd();

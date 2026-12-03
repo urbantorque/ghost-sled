@@ -95,7 +95,27 @@ describe('a thing met for the first time', () => {
     // (Round 11, first2: and the lantern's card first, so "Moves fill it too" follows "Gold lights fill it".)
     expect(t.first('combo', h, u, 4296)).toBe(false);
     h['card.lantern'] = 1;
+    // (Round 11, first2: and on the first two runs, a combo whose moves lit a cell.)
+    expect(t.first('combo', h, u, 4296)).toBe(false);
+    const s = sim({ lantern: 90, skill: 10 });
+    t.frame(1 / 60, [], s, h, u);
+    s.combo.active = true;
+    t.frame(1 / 60, [], s, h, u);
+    // (A cell lit by a gold light in a combo is not the moves'.)
+    s.s.lantern = 110;
+    t.frame(1 / 60, [{ type: 'lantern', phase: 'lit', cells: 1 } as SimEvent], s, h, u);
+    expect(t.first('combo', h, u, 4296)).toBe(false);
+    s.s.lantern = 210;
+    s.stats.litBySkill = 30;
+    t.frame(1 / 60, [{ type: 'lantern', phase: 'lit', cells: 2 } as SimEvent], s, h, u);
+    s.combo.active = false;
+    t.frame(1 / 60, [], s, h, u);
     expect(t.first('combo', h, u, 4296)).toBe(true);
+    // (From run 3, any combo worth its card.)
+    const t3 = new Teacher();
+    const h3: Record<string, number> = { steer: 1, crouch: 1, pop: 1, 'card.lantern': 1 };
+    t3.begin(2, h3, {}, sim(), u);
+    expect(t3.first('combo', h3, u, 4296)).toBe(true);
     expect(firstMet('ward', {}, SEASONED_RUNS + 1)).toBe(true);
     // (Round 10 showed the lantern's card on run 2: a save past it that has boosted has met it.)
     expect(firstMet('lantern', { dash: 1 }, 3)).toBe(true);

@@ -43,6 +43,12 @@ const HERO_LIP_PAST = 14;
  *  slingshot callout and no mission or unlock pop before this (s). A pass is still called. */
 export const FIRST_QUIET_S = 15;
 
+/** Round 11 (first2): a showdown held behind the run's start (DirectorRun.callHeld) is said when the hold lifts only
+ *  while its rider is still within this (m) of you, either way; further, the race is already decided and it is never
+ *  said (its card, its line, its banner, its result). Run 2's capture: "Beat Your best in 120 m" with your best 31 m
+ *  behind, a race to someone already beaten. */
+export const SHOWDOWN_STALE_M = 15;
+
 /** Seconds until an airborne sled comes down, marched over the real ground as the landing ring does
  *  (5 at most). Reads the sim and changes nothing in it. */
 export function flightSeconds(sim: Sim): number {
@@ -375,6 +381,10 @@ export class Director {
   /** Round 11 (first2): a showdown that started while the run's start was held for its first gate (DirectorRun.callHeld):
    *  its start beat (its race card) is said once the hold is lifted, so a race card and the gate never share the start. */
   private heldShowdown: BeatOf<'showdown'> | null = null;
+  /** Round 11 (first2): a held showdown never said (SHOWDOWN_STALE_M): its rider's entry id, and the tick a quiet one was
+   *  won (its points' line, the sim's style a tick on, is quiet too). */
+  private quietShowdown: number | null = null;
+  private quietWonTick = -1e9;
   /** Round 11 (first2): the lit cells as the last frame ended (-1 before a run's first frame). */
   private cellsSeen = -1;
 
@@ -681,6 +691,8 @@ export class Director {
     this.gatesCalled.clear();
     this.showdownId = null;
     this.heldShowdown = null;
+    this.quietShowdown = null;
+    this.quietWonTick = -1e9;
     this.cellsSeen = -1;
     this.duelOpenAt = -1e9;
     this.duelEnd.clear();
@@ -1125,6 +1137,8 @@ export class Director {
           if (e.trick && e.fresh) label = nm('trick.call.new', { name: label });
           // (Round 8, a quiet first run: its first FIRST_QUIET_S seconds call no slipstream or slingshot.)
           if ((e.kind === 'draft' || e.kind === 'slingshot') && sim.config?.firstRun && p.tick < FIRST_QUIET_S * 60) break;
+          // (Round 11, first2: a showdown never said wins in silence: the points still count.)
+          if (e.kind === 'showdown' && p.tick - this.quietWonTick <= 10) break;
           if (e.kind === 'showdown') label = styleWords('showdown');
           // (Round 11: a gift is said by its pass, as the pass's own line, beatsui.ts: no line of its own here. Round 11,
           // first2: so is a wisp taken on a run without the new rules, a round 10 record replayed: "Light stolen" is gone.)
@@ -2050,7 +2064,14 @@ export class Director {
     // (Once the reveal has gone too: a race card waiting behind it went stale, "180 m" with the line 90 m off.)
     if (held && !this.run?.callHeld && this.clock >= (this.run?.callFromS ?? 0) - 0.3) {
       this.heldShowdown = null;
-      if (this.showdownId === held.ghost.id) this.push({ ...held, tick: sim.tick }, sim);
+      if (this.showdownId === held.ghost.id) {
+        // (Its rider already well ahead or well behind: no longer a race, so never said, and the pill is the field's.)
+        const p = f.poses.get(held.ghost.id);
+        if (!p || Math.abs(p.z - sim.s.z) > SHOWDOWN_STALE_M) {
+          this.quietShowdown = held.ghost.id;
+          this.showdownId = null;
+        } else this.push({ ...held, tick: sim.tick }, sim);
+      }
     }
     for (const { tick, e } of this.rivalEvents) {
       const t = f.tracks[e.rival];
@@ -2074,12 +2095,16 @@ export class Director {
         if (this.run?.callHeld) this.heldShowdown = b;
         else this.push(b, sim);
       } else {
-        this.showdownId = null;
-        // (Ended while its start was still held: the start is said first, so its result is never a line from nowhere.)
-        if (this.heldShowdown) {
-          this.push({ ...this.heldShowdown, tick }, sim);
+        // (Round 11, first2: one never said ends in silence too, as does one that ended while its start was still held:
+        // a race card and its result in the same moment read as a race from nowhere.)
+        if (this.quietShowdown === t.entry.id || this.heldShowdown?.ghost.id === t.entry.id) {
+          if (this.showdownId === t.entry.id) this.showdownId = null;
+          this.quietShowdown = null;
           this.heldShowdown = null;
+          if (e.phase === 'won') this.quietWonTick = tick;
+          continue;
         }
+        this.showdownId = null;
         // (The result owns the rival pill for a moment, as a duel's does: ART.md 10.)
         this.rivalHold = { id: t.entry.id, until: this.clock + RIVAL_HOLD_S };
         if (e.phase === 'won') this.push({ type: 'showdown', tick, phase: 'won', ghost, markerZ: e.markerZ }, sim);

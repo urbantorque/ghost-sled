@@ -603,6 +603,10 @@ export class UI implements GameUI {
 
   /** Round 11 (teach1): a thing met for the first time on the save, on the one card slot. */
   first(what: FirstKind, n?: number): boolean {
+    // (Round 11, first2: not over a race to the banner, whose line and bar sit in the same place: "the distance bar
+    // disappears under Lantern lit just before the banner". The lantern's is asked for again while a cell is lit; the
+    // combo's at the next combo; the ward's is the crash's own and goes up.)
+    if (what !== 'ward' && this.hud?.racingToLine) return false;
     return this.notices?.first(what, n) ?? false;
   }
 
