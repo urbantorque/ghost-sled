@@ -414,11 +414,12 @@ function squallMaterial(): ShaderMaterial {
       void main() {
         float T = uTime * uLive;
         // Streaks drawn down by the falling snow and leaning inland with the wind as they fall (u shifts with height).
-        float u = vUv.x * 6.0 + vUv.y * 1.4 + vSeed * 17.0;
-        float n = snoise2(vec2(u - T * 0.05, vUv.y * 1.2 - T * 0.12)) * 0.55 + snoise2(vec2(u * 3.1 + 4.0, vUv.y * 0.6 - T * 0.2)) * 0.45;
+        // (Broad and soft across: at six streaks a curtain they hung as hard white bars, a waterfall or a fault.)
+        float u = vUv.x * 2.2 + vUv.y * 0.6 + vSeed * 17.0;
+        float n = snoise2(vec2(u - T * 0.03, vUv.y * 0.8 - T * 0.08)) * 0.7 + snoise2(vec2(u * 1.7 + 4.0, vUv.y * 0.5 - T * 0.12)) * 0.3;
         float across = smoothstep(0.0, 0.22, vUv.x) * (1.0 - smoothstep(0.78, 1.0, vUv.x));
         float up = smoothstep(0.0, 0.03, vUv.y) * (1.0 - smoothstep(0.35, 0.95, vUv.y));
-        float a = smoothstep(-0.25, 0.6, n) * across * up * uK * 0.7;
+        float a = smoothstep(-0.45, 0.85, n) * across * up * uK * 0.6;
         if (a < 0.01) discard;
         vec3 col = mix(uShade, uLit, clamp(0.35 + 0.5 * vUv.y + 0.25 * n, 0.0, 1.0));
         gl_FragColor = vec4(col, a);
