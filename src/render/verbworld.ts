@@ -1294,7 +1294,7 @@ export class VerbWorld {
           const n = ctx.low ? 5 : 9;
           for (let j = 0; j < n; j++) {
             const x = c.centerX(z - 0.6) + (j / (n - 1) - 0.5) * 2 * (hw - 0.6);
-            kit.glow(x, c.ground(x, z - 0.6) + 0.35, z - 0.6, 1.5, l.st[i] === 1 ? WHITE_GOLD : i === nextArch ? WHITE_GOLD : ROSE, i === nextArch ? 0.9 * breathe : 0.8, GLOW_STAR);
+            kit.glow(x, c.ground(x, z - 0.6) + 0.5, z - 0.6, 3, l.st[i] === 1 ? WHITE_GOLD : i === nextArch ? WHITE_GOLD : ROSE, i === nextArch ? 1.2 * breathe : 1.1, GLOW_STAR);
           }
         }
       }
@@ -1307,7 +1307,11 @@ export class VerbWorld {
         const isNext = !over && !hit && (stair ? i === nextArch : z > s.z + 4 && (i === 0 || l.arches[i - 1] <= s.z + 4));
         const mcol = over ? (l.won ? WHITE_GOLD : DIM) : hit ? WHITE_GOLD : stair ? TREAD : MARK;
         const mlum = over ? (l.won ? 1.4 * Math.max(0, 1 - done / 2.5) : 0.4 * Math.max(0, 1 - done)) : hit ? 1.1 : isNext ? breathe : 0.75;
-        kit.decal(c, tx, tz, 8.5, 8.5, mcol, mlum, DECAL_RING);
+        // (Round 11, the course2 lane: on a stair a waiting ring fades as the sled comes onto it: round the sled, seen from
+        // behind, its two sides lay as a pink V and blind sorts read a wake or a curve. Its pool stays, and the stomp's own
+        // ripple answers.)
+        const onIt = stair && !hit && !over ? Math.max(0, Math.min(1, (tz - s.z - 4) / 8)) : 1;
+        kit.decal(c, tx, tz, 8.5, 8.5, mcol, mlum * onIt, DECAL_RING);
         kit.decal(c, tx, tz, 3.4, 3.4, mcol, mlum * 0.9, DECAL_POOL);
         // (Round 11, the course2 lane: down a street, a waiting landing is a pad of light seen from the approach, before
         // the card: a mark flat on the snow is a hairline from 90 m. It fades as the rider comes, so a stomp's frame is
