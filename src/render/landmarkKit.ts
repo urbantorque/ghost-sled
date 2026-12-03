@@ -1250,7 +1250,18 @@ export function pagodaPiece(ctx: SiteCtx): Piece {
   const f = bankFrame(ctx, 18, 0, 0.5);
   const [lo, hi] = f.range(7, 7);
   const b = hi + 1.5;
-  return { steps: [() => f.out(pagodaParts(night, b, lo, p))], spots: [], ice: false };
+  // (Round 11, the smooth4 lane: its step seeds the stream as every other piece's does. It read the stream as the last
+  // piece left it, so a pagoda evicted and made again, or remade in a mood's light, came back in other colours.)
+  return {
+    steps: [
+      () => {
+        seed(ctx.seed + 111);
+        return f.out(pagodaParts(night, b, lo, p));
+      },
+    ],
+    spots: [],
+    ice: false,
+  };
 }
 
 /** A five-storey pagoda on its plinth, in its own frame, its first floor at b. */

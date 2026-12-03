@@ -5,6 +5,7 @@
 // frame taken here takes `mirrored` and turns itself over to match what the player saw.
 
 import { tl } from '../ui/deck/reel';
+import type { ThumbIn, ThumbOut } from '../workers/thumb.worker';
 
 /** An album sticker's frame (px): the sticker cards' shape, twice the size they are drawn at on a phone. */
 export const THUMB_W = 320;
@@ -88,7 +89,84 @@ function toBlob(c: HTMLCanvasElement, type: string, q?: number): Promise<Blob | 
 export async function encodeThumb(c: HTMLCanvasElement): Promise<Blob | null> {
   const webp = await toBlob(c, 'image/webp', THUMB_Q);
   if (webp && webp.type === 'image/webp') return webp;
-  return toBlob(c, 'image/jpeg', 0.82);
+  return toBlob(c, 'image/jpeg', THUMB_JPEG_Q);
+}
+
+/** JPEG's quality for a sticker's frame where WebP cannot be written. */
+const THUMB_JPEG_Q = 0.82;
+
+/** Round 11, the smooth4 lane: the encoder's worker (thumb.worker.ts), made on the first frame it is asked for, kept for
+ *  the session; null once it has failed, and every frame after is encoded on the page as before. */
+let thumbWorker: Worker | null | undefined;
+const thumbWaits = new Map<number, { c: HTMLCanvasElement; done: (b: Blob | null) => void }>();
+let thumbIds = 0;
+
+function offThread(): boolean {
+  const g = globalThis as unknown as { OffscreenCanvas?: { prototype: object }; createImageBitmap?: unknown; Worker?: unknown };
+  return !!g.OffscreenCanvas && 'convertToBlob' in g.OffscreenCanvas.prototype && typeof g.createImageBitmap === 'function' && typeof g.Worker === 'function';
+}
+
+/** The worker's frames still waiting go back to the page's encoder, and the worker is not asked again. */
+function thumbFailed(): void {
+  thumbWorker?.terminate();
+  thumbWorker = null;
+  const waits = [...thumbWaits.values()];
+  thumbWaits.clear();
+  for (const w of waits) void encodeThumb(w.c).then(w.done);
+}
+
+function thumbWorkerNow(): Worker | null {
+  if (thumbWorker !== undefined) return thumbWorker;
+  try {
+    const w = new Worker(new URL('../workers/thumb.worker.ts', import.meta.url), { type: 'module' });
+    w.onmessage = (e: MessageEvent<ThumbOut>) => {
+      const wait = thumbWaits.get(e.data.id);
+      if (!wait) return;
+      thumbWaits.delete(e.data.id);
+      // (A worker that could not encode it: the page's encoder, as before.)
+      if (e.data.blob) wait.done(e.data.blob);
+      else void encodeThumb(wait.c).then(wait.done);
+    };
+    w.onerror = () => thumbFailed();
+    thumbWorker = w;
+  } catch {
+    thumbWorker = null;
+  }
+  return thumbWorker;
+}
+
+/**
+ * Round 11, the smooth4 lane: a sticker's frame encoded as encodeThumb encodes it, the same WebP (or JPEG) from the
+ * same pixels, off the page's thread. On the page, toBlob reads the frame back from the GPU first, and that read waits
+ * for the GPU to finish the frames queued ahead of it: 52 to 350 ms of the results' idle time and frames, on every tier
+ * (notes/r11-smooth4.md 1). Here the page only takes an ImageBitmap of the frame (no read back) and hands it to the
+ * worker, which reads it back and encodes it on its own thread. Where there is no OffscreenCanvas to encode with, or
+ * the worker fails, the page's encoder, as before.
+ */
+export function encodeThumbOff(c: HTMLCanvasElement): Promise<Blob | null> {
+  const w = offThread() ? thumbWorkerNow() : null;
+  if (!w) return encodeThumb(c);
+  return new Promise((done) => {
+    const id = ++thumbIds;
+    thumbWaits.set(id, { c, done });
+    createImageBitmap(c).then(
+      (bmp) => {
+        // (The worker may have failed meanwhile: its waits went back to the page's encoder.)
+        if (thumbWorker !== w || !thumbWaits.has(id)) return bmp.close();
+        try {
+          w.postMessage({ id, bmp, webp: THUMB_Q, jpeg: THUMB_JPEG_Q } satisfies ThumbIn, [bmp]);
+        } catch {
+          thumbWaits.delete(id);
+          bmp.close();
+          void encodeThumb(c).then(done);
+        }
+      },
+      () => {
+        thumbWaits.delete(id);
+        void encodeThumb(c).then(done);
+      },
+    );
+  });
 }
 
 /** The game's type (the UI's system sans stack), for what is drawn into a saved picture or clip. */

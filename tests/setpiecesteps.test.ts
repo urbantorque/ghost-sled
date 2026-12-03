@@ -5,7 +5,7 @@ import { courseFor } from '../src/sim/course';
 import { MOUNTAINS } from '../src/sim/mountains';
 import { getPalette } from '../src/render/palette';
 import { SetPieces, type Site } from '../src/render/landmarks';
-import { mergePiece, pieceFor } from '../src/render/landmarkKit';
+import { mergePiece, pieceFor, rnd, seed } from '../src/render/landmarkKit';
 import { PieceMerge } from '../src/render/piecemerge';
 
 // Round 11, the smooth3 lane: a piece needed now is made a share of it a frame (landmarks.ts makeSome), never whole in
@@ -121,6 +121,40 @@ describe('a set piece made a share a frame', () => {
     }
     expect(kinds.has('finish')).toBe(true);
     expect(kinds.size).toBeGreaterThan(8);
+  });
+
+  // Round 11, the smooth4 lane: a piece made twice is the same piece, whatever the shared random stream held before it
+  // (a piece evicted and made again, KEEP_BUILT; a moody start's remake). Sakura's pagoda read the stream unseeded, so
+  // it came back in other colours.
+  it('a piece made twice is the same piece, to the bit: every kind, every mountain that has them', () => {
+    const kinds = new Set<string>();
+    for (const m of MOUNTAINS) {
+      const c = courseFor(m.seed);
+      for (const tier of ['high', 'low'] as const) {
+        const sp = new SetPieces(c, getPalette(c.biome, Mood.None), Mood.None, tier, true);
+        const inside = sp as unknown as Inside;
+        inside.plan.flyTo(c.finishZ + 400);
+        const seen = new Set<string>();
+        for (const s of inside.plan.planned) {
+          if (!s.flown || seen.has(s.kind)) continue;
+          seen.add(s.kind);
+          kinds.add(s.kind);
+          // (The stream left somewhere else before each: another mountain's piece made first.)
+          seed(0x5eed + s.n);
+          const a = mergePiece(pieceFor(s.kind, inside.ctxFor(s)).steps.flatMap((step) => step()));
+          seed(0xbad + 7 * s.n);
+          for (let i = 0; i < 13; i++) rnd();
+          const b = mergePiece(pieceFor(s.kind, inside.ctxFor(s)).steps.flatMap((step) => step()));
+          expect(Object.keys(a.attributes), `${m.id} ${tier} ${s.kind}`).toEqual(Object.keys(b.attributes));
+          for (const k of Object.keys(a.attributes)) {
+            const x = a.getAttribute(k).array as Float32Array;
+            const y = b.getAttribute(k).array as Float32Array;
+            expect(Buffer.from(x.buffer, x.byteOffset, x.byteLength).equals(Buffer.from(y.buffer, y.byteOffset, y.byteLength)), `${m.id} ${tier} ${s.kind} ${k}`).toBe(true);
+          }
+        }
+      }
+    }
+    expect(kinds.has('pagoda')).toBe(true);
   });
 
   it("a run's start pieces: makeStartPiece is asked again while one is due, and all are made", () => {
