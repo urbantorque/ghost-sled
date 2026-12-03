@@ -17,6 +17,75 @@ Written as I go. The summary for the main lane is at the end. DECISIONS 435 sets
   game, UI or sound function up its stack (a sim function's garbage belongs to whoever asked it).
 - **The machine** was shared with first2 and course2 throughout, on mains. Frame rates are indicative; causes, counts
   and sizes are settled. Raw output: `C:/Users/roger/OneDrive/Desktop/Ghost Sled/shots/r11/perf2/`.
+- **The 3 December bugcheck.** The laptop blue-screened at 14:04 (0xD1), three minutes after this lane gave the slot and
+  first2 took it, just after this lane's build. The lane resumed at 23:13 from 1be646be. Since then every batch takes
+  the slot through the shared `take` (10 s after any lane's give), and each build ran in the heavy slot with this lane
+  holding the browser slot and no browser open on the machine.
+
+## 1. The every-mode matrix (this branch at 9f2a33f5, `mx/a`, `mx/b`, `mx/p`)
+
+perf0's `r11-matrix.js`, a mid-50 save, one probe each (the machine shared, so the figures are indicative). The desk is
+1280 x 720 headless; the phone 390 x 844 at DPR 2, its tier the game's own choice (Medium). The tier is forced where
+named, the game's own otherwise. *The start* is the longest frame from the click on Ride to the run's sixth frame. The
+run's figures leave out the probe's own moves (a put, a carry to the line, and 1.5 s after each). Digest:
+`node scripts/playtest/r11-perf2-matrix.mjs <probe.json>...`.
+
+| probe | tier | place | the start (ms) | fps | p95 | over 33 / 50 / 100 | longest | GPU p50 / p95 | callback p50 / p95 |
+|---|---|---|---|---|---|---|---|---|---|
+| desk, Pinecrest | medium | pinecrest | 83 | 59.7 | 16.8 | 2 / 1 / 0 | 50 | 15.2 / 17.1 | 3.4 / 6.0 |
+| desk, Frostfang | medium | frostfang | 117 | 58.2 | 16.8 | 2 / 2 / 1 | 117 | 15.4 / 19.2 | 4.4 / 8.0 |
+| desk, Ember | medium | ember | 67 | 59.5 | 16.8 | 0 / 0 / 0 | 33 | 13.3 / 17.9 | 4.3 / 6.7 |
+| desk, Sakura | medium | sakura | 100 | 59.6 | 16.8 | 1 / 0 / 0 | 50 | 15.2 / 17.4 | 4.8 / 7.3 |
+| desk, Lanternfall | medium | lanternfall | 67 | 59.6 | 16.8 | 1 / 0 / 0 | 50 | 15.0 / 17.6 | 4.5 / 6.5 |
+| desk, the Old Run | medium | oldrun | 67 | 54.7 | 33.3 | 4 / 0 / 0 | 34 | 17.7 / 21.3 | 4.2 / 6.2 |
+| desk, Gullhaven | medium | gullhaven | 50 | 59.6 | 16.8 | 2 / 0 / 0 | 34 | 15.3 / 18.0 | 4.1 / 5.6 |
+| desk, Gablefall | medium | gablefall | 67 | 59.7 | 16.8 | 1 / 1 / 0 | 100 | 13.2 / 16.9 | 3.6 / 5.4 |
+| desk, the Daily | medium | ember | 67 | 59.6 | 16.8 | 1 / 1 / 0 | 67 | 15.2 / 17.2 | 4.4 / 6.4 |
+| desk, a Trial | medium | pinecrest | 67 | 59.7 | 16.8 | 0 / 0 / 0 | 33 | 15.4 / 17.3 | 4.0 / 5.2 |
+| desk, the Long Night, three legs | medium | frostfang | **167** | 58.8 | 16.8 | 5 / 3 / 0 | 83 | 15.3 / 18.3 | 4.2 / 6.2 |
+| desk, Run Again twice, the Daily | medium (to Low at run 3's results) | | 83 | 57.0 | 17.1 | 15 / 3 / 1 | 117 | 7.2 / 19.3 | 2.9 / 5.6 |
+| desk, a switch to the Old Run | medium | oldrun | 83 | 53.4 | 33.4 | 8 / 2 / 0 | 67 | 18.0 / 21.5 | 3.8 / 5.7 |
+| Low, Pinecrest | low | pinecrest | 100 | 59.8 | 16.8 | 0 / 0 / 0 | 33 | 7.7 / 10.1 | 3.3 / 5.2 |
+| Low, the Old Run | low | oldrun | 50 | 60.0 | 16.8 | 0 / 0 / 0 | 17 | 9.0 / 12.1 | 2.9 / 4.9 |
+| Low, Gablefall | low | gablefall | 67 | 60.0 | 16.8 | 0 / 0 / 0 | 17 | 5.8 / 8.0 | 2.5 / 3.8 |
+| Low, the Long Night | low | frostfang | **150** | 59.9 | 16.8 | 1 / 0 / 0 | 50 | 8.0 / 10.9 | 2.7 / 4.1 |
+| Low, Run Again twice | low | | 67 | 59.8 | 16.8 | 4 / 2 / 0 | 67 | 7.9 / 10.7 | 2.7 / 4.0 |
+| Low, a switch | low | oldrun | 50 | 60.0 | 16.8 | 0 / 0 / 0 | 33 | 8.6 / 12.0 | 2.9 / 4.4 |
+| High, Pinecrest | high | pinecrest | 67 | **46.8** | 33.4 | 41 / 0 / 0 | 50 | **19.3 / 29.7** | 4.5 / 6.8 |
+| High, the Old Run | high | oldrun | 67 | 54.1 | 33.4 | 24 / 4 / 1 | **150** | 16.4 / 24.2 | 3.9 / 5.8 |
+| High, Gablefall | high | gablefall | 50 | 60.0 | 16.8 | 0 / 0 / 0 | 17 | 12.2 / 17.1 | 3.5 / 4.8 |
+| High, the Long Night | high | frostfang | **150** | 58.3 | 16.8 | 9 / 1 / 0 | 83 | 14.7 / 19.2 | 3.7 / 5.2 |
+| High, Run Again twice | high | | 83 | 55.2 | 33.3 | 33 / 6 / 1 | **233** | 16.0 / 22.1 | 3.7 / 5.7 |
+| High, a switch | high | oldrun | 67 | 56.9 | 33.1 | 8 / 2 / 0 | 50 | 15.1 / 27.1 | 3.8 / 5.1 |
+| Ultra, Pinecrest | ultra | pinecrest | 67 | 52.4 | 33.4 | 27 / 4 / 0 | 67 | 17.2 / 25.7 | 3.9 / 5.7 |
+| Ultra, the Old Run | ultra | oldrun | 67 | 58.3 | 16.8 | 3 / 0 / 0 | 50 | 15.3 / 20.1 | 3.8 / 5.3 |
+| Ultra, Run Again twice | ultra | | 67 | 54.7 | 33.3 | 34 / 6 / 1 | **233** | 16.1 / 22.5 | 3.6 / 5.3 |
+| Ultra, a switch | ultra | oldrun | 67 | 54.7 | 33.3 | 10 / 1 / 0 | 67 | 15.9 / 28.1 | 2.9 / 4.7 |
+| phone, Pinecrest | medium | pinecrest | 67 | 60.0 | 16.8 | 0 / 0 / 0 | 33 | 14.2 / 16.4 | 4.3 / 6.6 |
+| phone, the Old Run | medium | oldrun | 83 | 60.0 | 16.8 | 0 / 0 / 0 | 33 | 15.2 / 17.6 | 4.0 / 6.2 |
+| phone, Gablefall | medium | gablefall | 50 | 59.9 | 16.8 | 0 / 0 / 0 | 33 | 11.1 / 13.1 | 3.5 / 5.3 |
+| phone, the Daily | medium | ember | 50 | 60.0 | 16.8 | 0 / 0 / 0 | 33 | 12.8 / 15.5 | 4.2 / 6.7 |
+| phone, the Long Night | medium | frostfang | **200** | 59.8 | 16.8 | 2 / 1 / 0 | 83 | 14.0 / 17.0 | 4.4 / 6.6 |
+| phone, Run Again twice | medium | pinecrest | 67 | 59.7 | 16.8 | 4 / 2 / 0 | 67 | 13.6 / 15.7 | 4.3 / 6.7 |
+
+No console error or warning in any of the 35. **The worst cells:**
+
+1. **Run Again on High and Ultra: a 233 ms frame and a 100 ms one at the second run's start** (both probes alike;
+   Medium 117, Low 67, the phone 67). The 233 ms is the frame callback (224 to 235 ms of script) with nothing drawn; the
+   frame after makes 16 shaders and links 8 programs (the page had 104 at the results, 96 at the start, 103 after):
+   programs let go at the run's end and made again at once. Section 1b.
+2. **The Long Night's start: 150 to 200 ms on every tier and the phone.** The click on Ride's handler is 100 to 118 ms of
+   script (`BUTTON.onclick`), then a frame callback of 46 to 98. The same on Low as on High: main-thread work, not the
+   GPU. Its legs' results hold a timer of 100 to 122 ms (`setTimeout`) too. Section 1b.
+3. **High and Ultra on Pinecrest at 1280 x 720: 46.8 and 52.4 fps**, the GPU at 23 to 29 ms a frame for ten seconds at
+   the full scale. The scaler stepped to 0.85 at 4 s, took the step back at 6 s (its rule that a step which did not
+   make the frames faster is undone: it was judged on the place's first seconds) and held 1 after. The base does the same
+   (`b13/b-look-high`, `b7/b-ultra-pine`: 0.85 at 4 s, 1 at 6 s). Not this lane's change, and not settled here.
+4. **The Old Run is the GPU's heaviest place on every tier** (Medium 54.7 fps at 1 with its GPU at 17.7 / 21.3; High
+   one frame of 150 ms with its GPU at 31; a switch to it 53.4 on Medium). Separately, the Run Again probe on Medium
+   went to Low at run 3's results, the finish's frames having run 33 ms one frame in six. Once in 35 probes; the
+   eighteen-run session in 2d stayed on Medium throughout.
+5. Low is at 59.8 to 60 fps in every cell, its longest frame 17 to 67 ms; the phone at 59.7 to 60 everywhere.
 
 ## 2. What a run's frame allocates (DECISIONS 435: under 4 MB a second)
 
@@ -78,26 +147,22 @@ pass that drew it (`b3/m-churn-*`: a getter on the materials' `precision`, which
   the second kind of mesh a twin of a shader material, sharing its uniforms and defines (`render/kindtwins.ts`, its
   test), so each kind keeps its own program. Not a shader material: left alone (a twin would not follow its colour).
 - **The rider's parts on High and Ultra** are drawn in the after pass with a twin of each material too (`after.ts`), so
-  neither pass finds the rider's programs again each frame.
+  neither pass finds the rider's programs again each frame. Two faults in the twins, found and closed: a twin first
+  shared the material's light uniforms, so three wired the after pass's empty lights into the material and High threw
+  (`shadowIntensity` of undefined, 127 to 234 errors a probe in `b11`): a twin now keeps its own (`twinUniforms`,
+  1be646be). And a part listed twice before a draw (a frame that drew no after pass leaves its list for the next) was
+  lent its twin, then a twin of the twin, and given back first to last, so it kept the twin in the scene pass: that one
+  material found its program in both passes, 1,302 times in 612 frames (`b17/m-churnwho-high`). Now a twin is never lent
+  again, the materials go back last first, and a part is listed once (2b69ebf8).
+- **High now:** no material finds its program 20 times in 10 s of a run (`mx/a/m-churnwho-high2`, a getter on each
+  material's `precision`, read only by three's `getParameters`). The base: 22 a frame. Medium with the kind twins: 116
+  in 1,060 frames (`b11/m-churn-med3`), against about 3 a frame on the base.
 - **Found on the way, a look question for the main lane:** on High and Ultra the rider's parts and the things that move
   on their own (lift chairs, birds, figures, flags: `after.adopt`) are drawn again over the rebuilt frame with the lens
   on the after and hero layers, where no light stands. The toon material takes only the sun's shadow from three's
   lights (`materials.ts`, `NUM_DIR_LIGHT_SHADOWS`), so the rider that is seen on High and Ultra takes no cast shadow
   (Medium's and Low's do). Putting the sun on those layers too would give them their shadows and end the last program
   re-checks (the rider's parts, twice a frame), but it changes what a player sees: it wants a blind pair first. Not done.
-
-## 4. The scaler's step without a long frame (DECISIONS 436: "a cheaper step, the post stack into a scaled target")
-
-- **How.** Under the post stack the scaler no longer resizes the canvas. `post.ts setResScale` sizes every pass of the
-  stack at the scaled frame (the scene's targets, the reconstruction, the occlusion, the shafts, the lens, the bloom),
-  and the composite, the stack's last pass, draws into the whole canvas, which keeps its size: it reads the smaller
-  picture and fills the canvas from it, as the browser's scaling of a smaller canvas did, so it is the blit. A step
-  resizes the stack's targets only. What draws itself in pixels into the scene (the particles' points, the spirit, the
-  lantern, the weather) takes the scaled pixels (`world.ts scenePixels`, after smooth1's 9b200a3). Low draws to the
-  canvas with no stack, and is resized as before.
-- **Why not smooth1's 9b200a3.** It scaled the scene's targets alone, so the reconstruction, the lens and the bloom
-  stayed at the frame's size, and on High it saved the GPU almost nothing. Here every pass is at the scale, as the
-  canvas's own resize had it, and only the composite is drawn at the canvas's size.
 
 ### 2c. A first run's code is not yet optimized: two measures, a first run and a session warmed
 
@@ -122,21 +187,24 @@ pass that drew it (`b3/m-churn-*`: a getter on the materials' `precision`, which
 | the base (42279cb) | 20.3 (`b1/b-alloc-med`) | 16.0 (`b6/b-alloc-steady`) |
 | this branch, the landing march, the ribbons, the poses, holdUnready, the after pass | 19.5 (`b2/m-alloc-med`) | 13.6 (`b6/m-alloc-steady`) |
 
-### 4b. The step, measured (`b5/`: 1920 x 1080, High, Frostfang, so the GPU is the bound: 20 to 47 ms a frame)
+### 2d. The heap over a session (DECISIONS 435: flat over ten runs; perf0 read 0.27 MB a run)
 
-The scale stepped from the page every 1.5 s through 0.85, 1, 0.72, 0.6 and back (`*-step-high*`, two passes each,
-base and branch in turn), and the scaler left to itself for 40 s (`*-free-high`):
+`b9/m-mem-18` (this branch, a mid-50 save, eighteen runs: Run Again, a switch to Gablefall, the Daily, a switch to
+Pinecrest; each ridden 8 s, carried to the line, the results 3 s, then a forced GC):
 
-| | the step's own call | the frames after a step | the GPU's median at 1 / 0.85 / 0.72 / 0.6 (pass 1) |
-|---|---|---|---|
-| base (the canvas resized) | `renderer.setSize` up to 156 ms (106 in pass 2; 37 to 79 ms free) | 67 to 167 ms, ten of eleven steps over 50 | 35 to 47 / 33 to 38 / 24 to 30 / 20.5 |
-| this branch (the stack's targets) | `post.setResScale` 0.3 to 1.1 ms | 17 to 50 ms, none over 50 | 23 to 45 / 23 to 38 / 17 to 23 / 16.6 |
+| runs | 1 | 5 | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17 | 18 |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| heap MB | 27.9 | 34.1 | 36.8 | 38.4 | 38.8 | 39.1 | 39.1 | 39.2 | 39.6 | 38.3 | 38.9 |
+| programs | 90 | 91 | 95 | 97 | 97 | 97 | 97 | 97 | 99 | 97 | 97 |
 
-- **No step costs a long frame now**, and the scaled frame saves the GPU what the canvas's resize saved (the composite,
-  drawn at the canvas's size, is the only pass that does not shrink; within the place-to-place noise here).
-- Free, the scaler stepped six times in 40 s on both (1 to 0.72 to 0.6, and back up as the place allowed): the base's
-  steps took 37 to 79 ms each and one left an 83 ms frame; the branch's took under 1 ms, and its frames after them
-  17 to 33 ms.
+- **Flat from run 11:** 38.3 to 39.6 MB over the last eight runs (0.07 MB a run end to end, within a run's own swing);
+  the DOM 764 to 805 nodes, the listeners 112 to 115, the programs 97 (99 for one run), the geometries level by
+  mountain. The base's fourteen (`b0/b-mem-14`) ended 40.0 at run 14 against this branch's 39.1.
+- **What the early runs' growth is** (`b9/m-heapdiff`: the heap after run 4 and after run 12, the objects the second has
+  that the first did not, summed by kind and by five holders up): of the net 3.1 MB, 2.2 MB is V8's own compiled code
+  (as more of the game's functions are optimized: section 2c), 0.8 MB the probe's own frame ledger (`window.__L`), and
+  the rest shaders' text and small objects. The set pieces' crowd figures and spots (`landmarks.ts figures`, `extras`)
+  are made again each run and let go; nothing of the game's own grows run on run.
 
 ## 3. Ride at 4x (DECISIONS 436: the run's pieces compiled after the title is up, out of sight, as a switch does)
 
@@ -153,6 +221,12 @@ base and branch in turn), and the scaler left to itself for 40 s (`*-free-high`)
 | base, two loads | 1.48, 2.00 s | 2.65, 2.88 | 3.17, 3.14 | 3.69, 3.50 |
 | branch, two loads | 2.21, 2.11 | 3.26, 2.90 | 3.10, 3.19 | 3.79, 3.56 |
 
+- **smooth1's measure, again** (`load1/load4x-*`: round 10's `r10-smooth.js load` at 4x, a cleared cache and save each
+  round, Ride clicked as it appears; navigation to the run's first frame): the base 2.62, 3.90, 3.14 s; this branch
+  2.99, 3.34, 3.57. A second pass a minute later read 13 to 15 s on both after its first round (the click to the run
+  11.5 to 13 s). Something outside the page held the machine then, and the bugcheck came three minutes after, so that
+  pass is left out.
+
 - **What holds a Ride at 4x is the boot itself, not the pieces.** The page's first long task (`import.then`: the main
   chunk evaluated and `App.build`, the World made) runs from 0.36 to 2.20 s at 4x (1.84 s, `m-4x-1`'s Long Animation
   Frames); nothing is drawn or clicked until it ends. The title's compile then ends at 3.1 s whatever the pieces do
@@ -161,26 +235,41 @@ base and branch in turn), and the scaler left to itself for 40 s (`*-free-high`)
   frames behind the boot screen, or what it builds cached between visits (the bar is a first visit, which a cache
   cannot help). That is a restructuring of the boot, not a lane's hunk.
 
+## 4. The scaler's step without a long frame (DECISIONS 436: "a cheaper step, the post stack into a scaled target")
+
+- **How.** Under the post stack the scaler no longer resizes the canvas. `post.ts setResScale` sizes every pass of the
+  stack at the scaled frame (the scene's targets, the reconstruction, the occlusion, the shafts, the lens, the bloom),
+  and the composite, the stack's last pass, draws into the whole canvas, which keeps its size: it reads the smaller
+  picture and fills the canvas from it, as the browser's scaling of a smaller canvas did, so it is the blit. A step
+  resizes the stack's targets only. What draws itself in pixels into the scene (the particles' points, the spirit, the
+  lantern, the weather) takes the scaled pixels (`world.ts scenePixels`, after smooth1's 9b200a3). Low draws to the
+  canvas with no stack, and is resized as before.
+- **Why not smooth1's 9b200a3.** It scaled the scene's targets alone, so the reconstruction, the lens and the bloom
+  stayed at the frame's size, and on High it saved the GPU almost nothing. Here every pass is at the scale, as the
+  canvas's own resize had it, and only the composite is drawn at the canvas's size.
+
+### 4b. The step, measured (`b5/`: 1920 x 1080, High, Frostfang, so the GPU is the bound: 20 to 47 ms a frame)
+
+The scale stepped from the page every 1.5 s through 0.85, 1, 0.72, 0.6 and back (`*-step-high*`, two passes each,
+base and branch in turn), and the scaler left to itself for 40 s (`*-free-high`):
+
+| | the step's own call | the frames after a step | the GPU's median at 1 / 0.85 / 0.72 / 0.6 (pass 1) |
+|---|---|---|---|
+| base (the canvas resized) | `renderer.setSize` up to 156 ms (106 in pass 2; 37 to 79 ms free) | 67 to 167 ms, ten of eleven steps over 50 | 35 to 47 / 33 to 38 / 24 to 30 / 20.5 |
+| this branch (the stack's targets) | `post.setResScale` 0.3 to 1.1 ms | 17 to 50 ms, none over 50 | 23 to 45 / 23 to 38 / 17 to 23 / 16.6 |
+
+- **No step costs a long frame now**, and the scaled frame saves the GPU what the canvas's resize saved (the composite,
+  drawn at the canvas's size, is the only pass that does not shrink; within the place-to-place noise here).
+- Free, the scaler stepped six times in 40 s on both (1 to 0.72 to 0.6, and back up as the place allowed): the base's
+  steps took 37 to 79 ms each and one left an 83 ms frame; the branch's took under 1 ms, and its frames after them
+  17 to 33 ms.
+
 ## 5. Medium floored at 0.85 (DECISIONS 436)
 
 `quality.ts TIER_FLOOR` (Low 0.6, Medium 0.85, High 0.6, Ultra 0.6) and `ResolutionScaler.setTier`, set at the build
 and at each tier change (`app.ts`): Medium's scaler stops at 0.85, two steps at once included, and a scale under a new
 tier's floor is left at once. Held by `tests/quality.test.ts` (a GPU far over budget for 30 s leaves Medium at 0.85 and
 the others at 0.6; a High at 0.6 switched to Medium goes to 0.85).
-
-## Every hunk in a shared file, or one another lane owns (each marked "Round 11, the perf2 lane")
-
-- **`src/game/app.ts`** (shared): the `posePool` field and `pooledPose()` beside `ghostPoses`; `pooledPose` in place of
-  `emptyPose()` in the run's frame, the title's reel and the results' frame (three lines); the reel's own `reelPoses`
-  map (two hunks in `watchReel`'s closure); `this.scaler.setTier(...)` at the build and in the tier's `apply`.
-- **`src/render/world.ts`** (shared; the warm, prime and `beginRun`, the renderer's targets and the snow are mine):
-  `resize()` through the new `scenePixels()`; `setRenderScale()` under the post stack; `setQuality()` resets the stack's
-  share; `loadPieces()` and `mountPieces()` (the run's pieces off the boot's compile); `mountPieces()`'s spirit viewport
-  at the scene's pixels; holdUnready's `oneMat` (a field and one line).
-- **Not on a wave B lane's list, touched for allocation or frame cost:** `src/render/landing.ts` (the touchdown march,
-  `MARCH_BLOCK`, `MARCH_CLEAR`, the ring's colours), `src/render/trailforms.ts` (the ribbons' colours, the kites'
-  quaternion), `src/render/overlook.ts` (the compose frames' material). Mine: `src/game/quality.ts`,
-  `src/render/post.ts`, `src/render/postfx/after.ts`, the tests (`quality`, `landingmarch`).
 
 ## 6. Ultra's first picture, and what a run's first frames compile
 
@@ -204,6 +293,47 @@ the others at 0.6; a High at 0.6 switched to Medium goes to 0.85).
   the frame that first draws, which the branch now closes for the after pass; the scene's three new programs at a run's
   start are `holdUnready`'s and cost 7 to 8 ms of link status asks here.
 
+## 7. Low's new costs (the lamplit line, the motes, the stage dressing, the set pieces)
+
+At 1x on this desk Low holds 59.8 to 60 fps in every cell of the matrix, set pieces and the Long Night included, so
+each new cost was measured on the base (42279cb) with the CPU slowed 6x, the thing on against the thing off (hidden from
+the page, or `prewave` for the set pieces: smooth1's base before wave A, b42ecab), at the same place, in turn.
+`b8/` once, `b8b/` twice more. The callback is the frame's own script (p50, ms at 6x).
+
+| the thing | on: fps, callback | off: fps, callback | verdict |
+|---|---|---|---|
+| the lamplit line (`at` its stretch) | 21.7, 28.3 | 21.5, 28.6 | nothing measurable |
+| the motes (a run, 25 s) | 21.7, 26.4 / 23.4, 24.5 / 23.2, 23.4 | 37.6, 13.9 / 22.5, 25.1 / 23.7, 23.6 | nothing: the first pair was noise, the next two even |
+| the stage dressing (`at` 1250 to 1530 m) | 22.2, 27.5 / 26.9, 22.6 / 29.9, 19.9 | 30.5, 22.4 / 34.1, 18.1 / 29.8, 20.5 | at most 2 to 5 ms of callback at 6x (under 1 ms at 1x); the third pair, its window the same length, even |
+| Pinecrest's set pieces (rings, slide, steps) | 38.3, 29.1, 37.1 | 20.8, 29.2, 38.1 | nothing |
+| Frostfang's collapse | 19.3, 34.8 / 24.7, 25.2 | 47.2, 11.0 / 28.3, 21.8 | the dearest: 3 to 24 ms of callback at 6x |
+| Frostfang's race and gates | 34.4 and 40.1 / 28.1 and 33.3 | 42.0 and 33.2 / 40.3 and 44.1 | 2 to 8 ms of callback at 6x |
+
+- **The one to look at is Frostfang's collapse**: in both passes the slowest set piece against the same stretch before
+  wave A. At 1x it is inside the frame (the Long Night on Low, which rides Frostfang: 59.9 fps); on a phone's CPU it is
+  where Low would drop frames first. Not traced or fixed here (the set pieces are course2's, merged since).
+- The set pieces' win and the lamplit line's moment are inside these windows, not timed apart.
+
+## Every hunk in a shared file, or one another lane owns (each marked "Round 11, the perf2 lane")
+
+- **`src/game/app.ts`** (shared): the `posePool` field and `pooledPose()` beside `ghostPoses`; `pooledPose` in place of
+  `emptyPose()` in the run's frame, the title's reel and the results' frame (three lines); the reel's own `reelPoses`
+  map (two hunks in `watchReel`'s closure); `this.scaler.setTier(...)` at the build and in the tier's `apply`.
+- **`src/render/world.ts`** (shared; the warm, prime and `beginRun`, the renderer's targets and the snow are mine):
+  `resize()` through the new `scenePixels()`; `setRenderScale()` under the post stack; `setQuality()` resets the stack's
+  share; `loadPieces()` and `mountPieces()` (the run's pieces off the boot's compile); `mountPieces()`'s spirit viewport
+  at the scene's pixels; holdUnready's `oneMat` (a field and one line) and its kind twins (the `kinds` field and one
+  line); the after pass's `host` set beside the post stack (one line).
+- **Not on a wave B lane's list, touched for allocation or frame cost:** `src/render/landing.ts` (the touchdown march,
+  `MARCH_BLOCK`, `MARCH_CLEAR`, the ring's colours), `src/render/trailforms.ts` (the ribbons' colours, the kites'
+  quaternion), `src/render/overlook.ts` (the compose frames' material), `src/render/postfx/pipeline.ts` (`configure`
+  lets the after pass's twins go on a tier without the reconstruction: one line), `src/audio/listen.ts` (where a
+  site's crowd and a flock stand, kept across the run: `edge`'s cache), `src/audio/takes.ts` (`partial` exported for its
+  test, its phasor in `phasor()`).
+- Mine: `src/game/quality.ts`, `src/render/post.ts`, `src/render/postfx/after.ts`, `src/render/kindtwins.ts`, the tests
+  (`quality`, `landingmarch`, `afterprepare`, `kindtwins`, `takesphasor`), the probes (`scripts/playtest/r11-perf2-*`,
+  `r11-matrix.js`'s options, `.playwright/perf2-natives-headless.config.json`).
+
 ## What the main lane must decide (each with my recommendation)
 
 1. **The allocation target (435: under 4 MB a second).** Not met, and not reachable with the sim closed: the sim's
@@ -222,26 +352,7 @@ the others at 0.6; a High at 0.6 switched to Medium goes to 0.85).
 3. **The rider's shadow on High and Ultra** (section 2b): the rider that is seen there is drawn again with no lights, so
    it takes no cast shadow, where Medium's and Low's do. *Recommend:* a blind pair of High frames under a tree's or a
    gate's shadow, the sun put on the hero and after layers against today's; if the lit one is picked (I expect it,
-   since it is Medium's look), take it, which also ends the rider's two programs a frame.
+   since it is Medium's look), take it. (The program re-checks it caused are closed either way, by the twins.)
 4. **The scaler's actuator.** *Recommend:* take this branch's (the post stack at the scale, the canvas kept): a step
    costs under 2 ms where the canvas's resize cost up to 156; the softer frame at a step is the same pixels as before.
    Keep Medium's floor at 0.85.
-
-### 2d. The heap over a session (DECISIONS 435: flat over ten runs; perf0 read 0.27 MB a run)
-
-`b9/m-mem-18` (this branch, a mid-50 save, eighteen runs: Run Again, a switch to Gablefall, the Daily, a switch to
-Pinecrest; each ridden 8 s, carried to the line, the results 3 s, then a forced GC):
-
-| runs | 1 | 5 | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17 | 18 |
-|---|---|---|---|---|---|---|---|---|---|---|---|
-| heap MB | 27.9 | 34.1 | 36.8 | 38.4 | 38.8 | 39.1 | 39.1 | 39.2 | 39.6 | 38.3 | 38.9 |
-| programs | 90 | 91 | 95 | 97 | 97 | 97 | 97 | 97 | 99 | 97 | 97 |
-
-- **Flat from run 11:** 38.3 to 39.6 MB over the last eight runs (0.07 MB a run end to end, within a run's own swing);
-  the DOM 764 to 805 nodes, the listeners 112 to 115, the programs 97 (99 for one run), the geometries level by
-  mountain. The base's fourteen (`b0/b-mem-14`) ended 40.0 at run 14 against this branch's 39.1.
-- **What the early runs' growth is** (`b9/m-heapdiff`: the heap after run 4 and after run 12, the objects the second has
-  that the first did not, summed by kind and by five holders up): of the net 3.1 MB, 2.2 MB is V8's own compiled code
-  (as more of the game's functions are optimized: section 2c), 0.8 MB the probe's own frame ledger (`window.__L`), and
-  the rest shaders' text and small objects. The set pieces' crowd figures and spots (`landmarks.ts figures`, `extras`)
-  are made again each run and let go; nothing of the game's own grows run on run.
