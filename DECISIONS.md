@@ -6143,3 +6143,52 @@ that read apart.
       - *To round 12:* the run's points stop at the line (`sim.ts score` counts `maxZ` past it; a record rule, behind
         a new bit). The HUD's hold then matches to the point.
     - *clear5* (port 4913) starts at this merge, beside smooth4. Then qa, on the tree with both merged.
+
+442. **smooth4 merged: the stickers off the page, Ride's click within two vsyncs, the device opened under the veil**
+    (`notes/r11-smooth4.md`; raw output in `shots/r11/smooth4/`). Merged after clear4 with no conflict. tsc clean; the
+    full suite 148 files, 2,512 tests.
+    - *What it did:*
+      - **The album's stickers are encoded off the page's thread.** The page takes an ImageBitmap of the frame and a
+        worker writes the same WebP or JPEG (`photoshoot.ts encodeThumbOff`, `src/workers/thumb.worker.ts`). Where there
+        is no OffscreenCanvas or worker, or the worker fails, the page's encoder as before. Sixteen frames encoded both
+        ways are the same bytes. The results' frames held by a sticker's read (up to 117 ms, a read of 135) are gone.
+      - **Ride's click does only the run's own setting up.** The HUD comes up at the top of the run's first `frameRun`,
+        written in the frame it is first shown (`hudDue`). It is laid out once, hidden, on the title's idle queue
+        (`ui.warmHud`). The world's ghosts are set on the chain's first frame. Run 2's click is about 16.6 ms on every
+        tier; run 1's met two vsyncs in 14 of 16 starts (it was 33 to 83 ms). The HUD's first shown frame holds the new
+        run on Ride and Run Again; before, it showed for about 133 ms over the last picture, empty or with the last run's
+        place and clock. Every start's first picture is a frame (17 ms) later.
+      - **The sound's device is opened as the boot veil's compile ends,** under the veil. A first visit's held frame of
+        83 to 583 ms as the title came into sight is gone, and the veil takes as long as before. The first press keeps
+        its sound.
+      - **Sakura's pagoda** is the same piece when made twice. Every kind on every mountain is held to the bit
+        (`tests/setpiecesteps.test.ts`).
+    - *Not met:*
+      - The run's first picture, 33 to 150 ms on every tier. Splitting `world.frame` would run the lens, particles, clock
+        and director twice, and drawing out of sight on Low compiles new programs. Written up, not built.
+      - The results' first half second: the card's making (43 to 69 ms) and a frame of 100 to 217 ms with no script in
+        it, with or without stickers.
+      - The first press's own frame, 67 ms (100 on the base): the Core built in the gesture (44 ms) and `startRun`.
+      - Two run-1 clicks of 50 ms (Low on the Daily, Ultra moody on Pinecrest), not seen again in six timed starts.
+    - *No blind pair:* no picture changes. The stickers are the same bytes, the pagoda the same to the bit, and the HUD
+      the same once up.
+    - *The calls* (the main lane's, by 433):
+      - **Taken:** the HUD on the run's first picture, a frame later, and the device opened under the veil. The first
+        press's sound, and a first visit's console in real Chrome and Edge before any press, are qa's to check: the
+        context is made before a gesture.
+      - **To qa, this round:** the results' first half second traced (a DevTools trace of the results' first second).
+        If the frame with no script is the card's paint (a filter, a shadow, a decode), it is fixed there, with a blind
+        pair if the look changes. If not, round 12.
+      - **To round 12:**
+        - the run's first picture, a lane of its own, starting with the scene drawn out of sight on the chain's last
+          frame on High and Ultra, judged against a blind pair;
+        - the first press's frame: the Core's graph built before the gesture with its sources not started, then
+          started in it.
+      - **The slot scripts** (`browser-slot.sh`, `slot-take.sh`) treat an unread holder's time as not stale. A killed
+        `cut` read it as 0, and a live hold was removed under clear4's open browser at 08:31. A take also waits while any
+        playwright Chrome is open on the machine, a lane's or not: from 10:09 to 10:25 one from outside Ghost Sled ran
+        beside a lane's. The main lane makes both changes once clear5 is merged, while no lane is in a take's loop.
+      - **The scratchpad is shared** by every lane of this session (clear4's `suite.sh` overwrote smooth4's there). From
+        qa on, a lane keeps its scratch files under its own `shots/r11/<lane>/`.
+    - *LISTENING.md:* nothing heard changes. The device opens earlier and silent. The first press still builds the Core
+      and plays its sound.
