@@ -306,3 +306,27 @@ section 1; its markers only sections 2 and 3 and the answers. Each a fresh opus 
 | Run 1 asks nothing, the combo's card after the lantern's, the showdown held past the reveal (0e7f4df, 551efb6) | `cap2/keys` runs 1 and 2 | 6, 6 |
 
 (The final readings follow.)
+
+### Blind pairs, first set (`shots/r11/first2/pairs1/`, the key in `pairkeys/pairs1.json`)
+
+Eight pairs, each the second build's frame (`cap2`, the looks unchanged since) against round 11's base (`base`: 42279cb,
+served from an archive of it, captured with the same pilot) at the same place down the run, sides by
+`blind-pairs.mjs` (seed 23). One fresh critic, teach1's question: which side would better help a new player understand
+what is going on and what to do, without getting in the way.
+
+| Look | Pairs | New picked | Old picked | Bar (old at most 1 of 3) |
+| --- | --- | --- | --- | --- |
+| Run 1's set pieces not asked (The First Drop on touch, Mirror Lake and Old Town on keys) | 3 | 1 | 2 | **short** |
+| Run 2's start held for its gate (keys 2.6 s, touch 2.9 s, keys 6 s) | 3 | 1 | 2 | **short** |
+| The combo's first card ("Moves fill it too" after the lantern's card) | 2 | 1 | 1 | **short** (1 of 2) |
+
+What the critic said, and what it means:
+- *Run 1's set pieces:* a frame with "The First Drop / Fly the high rings" over the ring ahead "tells a new player what
+  that thing is"; a frame of Old Town with no card "explains nothing". A single frame cannot show the order of teaching:
+  the first-five readers, who see the run, named run 1's untaught asks among their worst (teach1's three readings and
+  this lane's first), and with run 1 quiet the second reading praised run 1 instead ("the first 35 seconds teach steer,
+  crouch, jump and boost really well"). The two measures pull opposite ways on this look.
+- *Run 2's start:* both pairs the old won were confounded by the run's own weather: the second build's run 2 rolled a
+  blizzard ("whiteout washes everything out"), the base's a clear night. The second set pairs weather with weather.
+- *The combo card:* "Moves fill your lantern makes sense on its own"; "Moves fill it too depends on context". The card
+  now follows the lantern's, which a single frame does not show. DECISIONS 436's wording.
