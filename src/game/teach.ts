@@ -35,8 +35,9 @@ export const LINE_GAP_S = 4;
 /** Round 11 (first2): the combo's first card waits this long (s) after a save (the save's card has that moment). */
 export const WARD_COMBO_GAP_S = 3;
 
-/** The lit lantern's card, refused, is asked for again this often (s) while a cell is lit. */
-export const LIT_RETRY_S = 0.5;
+/** The lit lantern's card, refused, is asked for again this often (s) while a cell is lit. (Round 11, first2: 0.1, so a
+ *  card refused in the air goes up at the landing: at 0.5 it missed a run of short landings for 5 s.) */
+export const LIT_RETRY_S = 0.1;
 
 /** Round 11 (first2): a run past a save's first whose first charm gate stands this near the start (m) holds its mood's
  *  reveal and its start-line call until the gate is ridden (app.ts liftStart). A run's first gate is at START_GATE_Z.
@@ -188,6 +189,14 @@ export class Teacher {
     if (what === 'combo' && this.clock - this.wardAt < WARD_COMBO_GAP_S) return false;
     if (!(ui.first?.(what, n) ?? false)) return false;
     h[cardKey(what)] = 1;
+    // (Round 11, first2: the HUD hears it at once. It heard only at the next tip shown or learned, so a fall 3 s after
+    // the save's card said "Wipeout", not "Wipeout: lantern empty", over an empty lantern.)
+    const ward = this.teach.ward === true || what === 'ward';
+    const lit = this.teach.lit === true || what === 'lantern';
+    if (ward !== (this.teach.ward === true) || lit !== (this.teach.lit === true)) {
+      this.teach = { ...this.teach, ward, lit };
+      this.send(ui);
+    }
     return true;
   }
 

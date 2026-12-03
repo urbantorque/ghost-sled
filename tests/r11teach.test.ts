@@ -119,6 +119,15 @@ describe('a thing met for the first time', () => {
     expect(tw.first('combo', hw, u, 4296)).toBe(false);
     tw.frame(WARD_COMBO_GAP_S, [], sim(), hw, u);
     expect(tw.first('combo', hw, u, 4296)).toBe(true);
+    // (The HUD hears a card met at once: the save's, for "Wipeout: lantern empty"; the lantern's, for a ghost's light.)
+    const tl = new Teacher();
+    const hl: Record<string, number> = { steer: 1, crouch: 1, pop: 1 };
+    const ul = ui();
+    tl.begin(0, hl, {}, sim(), ul.u);
+    expect(tl.first('lantern', hl, ul.u)).toBe(true);
+    expect(ul.said.filter((x) => x[0] === 'teach').at(-1)?.[1]).toMatchObject({ lit: true, ward: false });
+    expect(tl.first('ward', hl, ul.u)).toBe(true);
+    expect(ul.said.filter((x) => x[0] === 'teach').at(-1)?.[1]).toMatchObject({ lit: true, ward: true });
     // (From run 3, any combo worth its card.)
     const t3 = new Teacher();
     const h3: Record<string, number> = { steer: 1, crouch: 1, pop: 1, 'card.lantern': 1 };

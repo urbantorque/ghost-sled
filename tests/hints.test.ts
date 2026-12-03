@@ -142,7 +142,8 @@ describe('the first ride: steer, crouch, jump', () => {
     expect(shows(play(c, { steer: 1 }, () => first({ timer: 1, lit: true, lipIn: 1.8 }), 1)).filter((k) => k === 'dash')).toEqual([]);
     // Done: the boost, on the snow, out of a set piece, no rider within 10 m, the card slot quiet.
     const h: HintCounts = { steer: 1, crouch: 1, pop: 1 };
-    for (const o of [{ near: true }, { busy: true }, { setPiece: true }, { drifting: true }, { chased: true }]) expect(shows(play(new HintCoach(), h, () => first({ timer: 20, lit: true, ...o }), 2)), JSON.stringify(o)).toEqual([]);
+    // (Round 11, first2: and not before the lantern's card has been seen.)
+    for (const o of [{ near: true }, { busy: true }, { setPiece: true }, { drifting: true }, { chased: true }, { litCard: false }]) expect(shows(play(new HintCoach(), h, () => first({ timer: 20, lit: true, ...o }), 2)), JSON.stringify(o)).toEqual([]);
     const d = new HintCoach();
     expect(shows(play(d, h, () => first({ timer: 20, lit: true }), 1))).toEqual(['dash']);
     // The cell spent another way (a ward): it goes, and waits for the next lit one.

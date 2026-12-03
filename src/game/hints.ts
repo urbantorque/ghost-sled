@@ -173,6 +173,10 @@ export interface HintFrame {
   racing?: boolean;
   /** Round 11 (first2): a combo paid this frame (the sim's comboBank): the combo's tip goes with its check. */
   comboPaid?: boolean;
+  /** Round 11 (first2): the lantern's first card has been seen ("Lantern lit / Gold lights fill it"; teach.ts firstMet),
+   *  or the save is past it. False: the boost's tip waits, so it never asks to spend a cell before the card says what
+   *  fills one. */
+  litCard?: boolean;
   /** Round 11: the lesson the set piece being ridden (or a second away) asks for, when it needs a move: the drift on a
    *  slide, the landing on steps, a spin for a trick to land. */
   piece?: HintKind | null;
@@ -323,7 +327,9 @@ export class HintCoach {
     if (f.dashed && !known('dash')) learned.push('dash');
     const boostLeft = up('dash') ? this.upFor('dash') < BOOST_UP_S : shows('dash') < BOOST_SHOWS;
     // (On a straight, as the brief has it: a new player boosting into a bend crashed, and read the boost as the crash.)
-    if (!want && open('dash') && !learned.includes('dash') && boostLeft && f.lit && quiet('dash') && steerDone && firstDone && (up('dash') || f.straight !== false)) want = 'dash';
+    // (Round 11, first2: and after the lantern's card. A capture had "Press to boost" 0.6 s before "Lantern lit / Gold
+    // lights fill it": the card, refused in the air, came at the next landing, and the tip had taken that landing first.)
+    if (!want && open('dash') && !learned.includes('dash') && boostLeft && f.lit && f.litCard !== false && quiet('dash') && steerDone && firstDone && (up('dash') || f.straight !== false)) want = 'dash';
 
     // The gate (from run 2): "Ride through one" as the run's next gate comes up, until it is ridden.
     const gateIn = f.gateIn ?? Infinity;

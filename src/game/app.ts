@@ -50,7 +50,7 @@ import { WARD_CURVE } from './timescale';
 import { courseFor, eventsFor } from '../sim/course';
 import { rollForVariant } from '../sim/moments';
 import { HintCoach } from './hints';
-import { FIRST_COMBO_POINTS, PIECE_LESSON, START_AFTER_GATE_TICKS, START_HOLD_MAX_TICKS, startGateZ, Teacher, taughtRows } from './teach';
+import { FIRST_COMBO_POINTS, firstMet, PIECE_LESSON, START_AFTER_GATE_TICKS, START_HOLD_MAX_TICKS, startGateZ, Teacher, taughtRows } from './teach';
 import { intensity } from './intensity';
 import { InputController, startsFromMenu } from './input';
 import { FixedLoop } from './loop';
@@ -5151,6 +5151,7 @@ export class App {
         comboClock: sim.combo.window > 0 ? sim.combo.timer / sim.combo.window : 1,
         racing: this.director.bannerRace,
         comboPaid: this.teach.paidNow,
+        litCard: firstMet('lantern', h, this.save.data.runs),
       },
       h,
       this.save.data.hintsSeen,
