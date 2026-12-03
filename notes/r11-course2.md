@@ -157,6 +157,35 @@ down with a mark on every landing. A decal in the kit's one draw.
 The hotel front has a fourth house at 930 m (from the second pass), so a frame anywhere down the Hotel Straights has one
 of the resort's houses or the hotel itself within about 230 m ahead.
 
+## 4. The new sounds checked
+
+**How.** Every sound of `piecesounds.ts` rendered alone, offline, in the page, through the game's own audio core
+(`probe.ts` `renderPieces`, through `render.js` and `engine.debugRender`; `r11-course2-sound.sh`, its table
+`r11-course2-soundtable.mjs`): an OfflineAudioContext a sound, 48 kHz, the effects bus alone (no band, no bed), the
+master chain and its limiter as the game has them. Measured: the peak after the master chain (dBFS) and the loudness, the
+loudest 400 ms window's RMS (dBFS). Beside them the shared cues each plays over or stands beside: the shared win and
+loss (the live band's, every sting held back) and the shared steps (a gate's pluck and a ring's chord). Each of the
+seven machines started by its card and let go at 4 s four ways: its decision, the line, a crash, a quit; its tail 1.5 to
+2.5 s after, read against the same release with no machine before it.
+
+**The first check (`sound-v2.json`, `sound-v2-table.md`) found:**
+
+- The shared win peaks at -11.4 dBFS (-22.7 loud), the shared loss -23.7 (-32.4), the shared steps -18.4 and -17.0.
+- **The Serac Gate's win sting peaked at -3.4 dBFS, 8 dB over the shared win** (its crack and its deep fall), and the
+  win as played at -3.1: the limiter's work, near the ceiling. Its loss sting was 13 dB over the shared loss.
+- The rings', the steps' and the stair's losses (one shared stamp) 4.7 dB over the shared loss; the bells' and the clock's
+  1 to 1.5 dB over.
+- Market Day's canvas step 7 dB over the shared steps (-9.8), the Sea Stacks' 2.5 (-14.5), the Roof Run's knock 2.3.
+- No clipping anywhere else; every other sting and step under its shared cue.
+- **No machine went on past a crash or a quit** in the render (each under -99 dBFS after), once `sfx.ts` let go at a crash
+  and `engine.ts` at leaving the run (both this lane's, section 8). Before those two lines a machine went on under the
+  results or the title for up to 40 s (its `MACHINE_MAX`): only a decision, the line, the card's exit or a new run let it
+  go. After a decision and at the line the tail is the release's own cue (the loss sting, the finish), read against it.
+
+**Fixed** (`piecesounds.ts`, levels only): the Serac Gate's win at a third of its level and its loss at a fifth, the
+shared stamp at half, the bells' and the clock's losses a step down, Market Day's thump at a third, the Sea Stacks' and
+the Roof Run's steps a step down. The check again: below.
+
 ## 8. Shared files and every hunk
 
 - `src/render/world.ts` (two hunks): before the chase lens's update, `const piece = ... this.marquee.pieceShot()` and the
