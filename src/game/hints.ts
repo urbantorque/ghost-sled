@@ -81,6 +81,8 @@ export const RETIRE_RING_RUNS = 4;
 /** Round 11: a first-time tip (the boost, the gate, the wake, the line, the gift) is up this long (s), twice a run, in
  *  three runs at most. */
 export const TIP_UP_S = 6;
+/** Round 11 (first2): the combo's tip starts only with this share of its clock still to run. */
+export const COMBO_TIP_CLOCK = 0.6;
 export const TIP_SHOWS = 2;
 export const TIP_RETIRE_RUNS = 3;
 /** The tips. */
@@ -164,6 +166,11 @@ export interface HintFrame {
   gateFirst?: boolean;
   /** Round 11: a combo worth keeping is running (three moves or more): its tip, "Keep moving, don't fall". */
   combo?: boolean;
+  /** Round 11 (first2): the share of the running combo's clock still to run (0 to 1): its tip starts only with time on it,
+   *  so it is never up 0.3 s before the combo pays. */
+  comboClock?: number;
+  /** Round 11 (first2): a race to the banner is on: the wake's tip waits. */
+  racing?: boolean;
   /** Round 11: the lesson the set piece being ridden (or a second away) asks for, when it needs a move: the drift on a
    *  slide, the landing on steps, a spin for a trick to land. */
   piece?: HintKind | null;
@@ -325,14 +332,14 @@ export class HintCoach {
     this.wakeFor = f.drafting ? this.wakeFor + f.dt : 0;
     if (up('draft') && this.wakeFor >= WAKE_HOLD_S && !known('draft')) learned.push('draft');
     const wakeLeft = up('draft') ? this.upFor('draft') < TIP_UP_S : shows('draft') < TIP_SHOWS;
-    if (!want && open('draft') && !learned.includes('draft') && wakeLeft && f.drafting && (up('draft') || f.timer >= WAKE_AFTER_S) && quiet('draft')) want = 'draft';
+    if (!want && open('draft') && !learned.includes('draft') && wakeLeft && f.drafting && (up('draft') || f.timer >= WAKE_AFTER_S) && quiet('draft') && f.racing !== true) want = 'draft';
 
     // The combo (round 11, T2 and T3): the first combo worth keeping, once run 1's lessons are done, "Keep moving, don't
     // fall": what keeps it growing and what loses it (in round 10's and teach0's captures no combo was lost on screen in
     // a whole capture, and how one is lost stayed a guess). Read TIP_READ_S, it is done; it goes when its combo does.
     if (up('combo') && this.upFor('combo') >= TIP_READ_S && !known('combo')) learned.push('combo');
     const comboLeft = up('combo') ? this.upFor('combo') < TIP_UP_S : shows('combo') < TIP_SHOWS;
-    if (!want && open('combo') && !learned.includes('combo') && comboLeft && f.combo === true && firstDone && quiet('combo')) want = 'combo';
+    if (!want && open('combo') && !learned.includes('combo') && comboLeft && f.combo === true && firstDone && quiet('combo') && (up('combo') || (f.comboClock ?? 1) >= COMBO_TIP_CLOCK)) want = 'combo';
 
     // The lamplit line's and the ghosts' gift's first moments (the mech1 lane's): shortly after, once quiet; read
     // TIP_READ_S, each is done.

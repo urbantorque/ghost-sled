@@ -442,7 +442,7 @@ export const NAMES = {
   // the race over. A wisp taken from a ghost passed close is the ghosts' gift's light on every run, said by the pass's
   // line, "Light from Mila" (deck/mech.ts): "Light stolen" was round 8's steal, and a round 10 record replayed still
   // carries its token.)
-  'style.showdown': 'First to the light',
+  'style.showdown': 'First to the banner',
   'style.steal': 'Ghost light',
   'style.drift.big': 'Big drift',
   'style.drift.max': 'Max drift',

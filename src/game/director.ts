@@ -375,6 +375,14 @@ export class Director {
   /** Round 11 (first2): a showdown that started while the run's start was held for its first gate (DirectorRun.callHeld):
    *  its start beat (its race card) is said once the hold is lifted, so a race card and the gate never share the start. */
   private heldShowdown: BeatOf<'showdown'> | null = null;
+  /** Round 11 (first2): the lit cells as the last frame ended (-1 before a run's first frame). */
+  private cellsSeen = -1;
+
+  /** Round 11 (first2): a race to a line of light is on (said or held): the wake's tip waits, as "Stay in their wake"
+   *  under "Beat Old Wren in 310 m" read as two orders at once. */
+  get bannerRace(): boolean {
+    return this.showdownId !== null;
+  }
   /** Run clock when the open duel opened. */
   private duelOpenAt = -1e9;
   /** Sim tick each ghost's duel last resolved won or held off. */
@@ -673,6 +681,7 @@ export class Director {
     this.gatesCalled.clear();
     this.showdownId = null;
     this.heldShowdown = null;
+    this.cellsSeen = -1;
     this.duelOpenAt = -1e9;
     this.duelEnd.clear();
     this.slungN = 0;
@@ -1040,12 +1049,21 @@ export class Director {
         }
       }
     };
+    // (Round 11, first2: the lit cells as each event came, so a save that spent none, a charm's, is told from the lantern's.)
+    let cells = this.cellsSeen;
     for (const p of f.events) {
       if (p.e.type === 'bump' || p.e.type === 'ward' || (p.e.type === 'tumble' && p.e.phase === 'start')) this.hits++;
       if (p.e.type === 'ward' || (p.e.type === 'tumble' && p.e.phase === 'start')) this.falls++;
+      if (p.e.type === 'lantern' || p.e.type === 'dash') cells = p.e.cells;
       // A ward is the lantern taking a hit: said once, in the callout slot. (Round 11, teach1: on a line of its own that
-      // never loses the slot, ui/fx.ts ward; the save's first is a card instead.)
-      if (p.e.type === 'ward') this.push({ type: 'callout', tick: p.tick, source: 'ward', say: { label: tr('hud.call.saved'), points: 0, tone: 'big' } }, sim);
+      // never loses the slot, ui/fx.ts ward; the save's first is a card instead. Round 11, first2: a hit taken by a charm,
+      // Guardian Wisp's or Last Lamp's, with no cell spent, is the charm's: "Your charm saved you", never the lantern's
+      // card. A reader saw "Your lantern saved you" with the lantern still full and a charm that had promised "a free hit".)
+      if (p.e.type === 'ward') {
+        const charm = cells >= 0 && p.e.cells >= cells;
+        cells = p.e.cells;
+        this.push({ type: 'callout', tick: p.tick, source: charm ? 'charmWard' : 'ward', say: { label: tr(charm ? 'hud.call.charmSaved' : 'hud.call.saved'), points: 0, tone: 'big' } }, sim);
+      }
       const e = p.e;
       switch (e.type) {
         case 'moment': {
@@ -1246,6 +1264,7 @@ export class Director {
           break;
       }
     }
+    this.cellsSeen = Math.floor(sim.s.lantern / 100);
     this.streak.tick(sim.tick);
     if (f.phase === 'run') this.rivalsAndGates(f, sim, live);
     for (let i = 0; i < finales.length; i++) if (!placed[i]) this.pushFinale(finales[i], sim, now, motion);
@@ -1830,6 +1849,16 @@ export class Director {
     }
     const t = f.tracks.find((k) => k.entry.id === pick.id);
     if (!t) return;
+    // (Round 11, first2: a call held past the start comes once the field has spread: it names only a rider still ahead.
+    // "Catch Old Wren" to a rider in 1st with Old Wren behind read as the game not knowing where anyone was.)
+    if (run.callFromS !== undefined) {
+      const p = f.poses.get(pick.id);
+      if (!p || p.z <= this.rz + 2) {
+        this.callDone = true;
+        this.callWaiting = false;
+        return;
+      }
+    }
     this.callDone = true;
     this.callWaiting = false;
     this.call = { id: pick.id, at: now };

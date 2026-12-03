@@ -1132,6 +1132,7 @@ export class Hud {
    */
   private lantern(l: HudModel['lantern'], beat: boolean): boolean {
     let moved = false;
+    const litWas = this.lanLit;
     this.lanCharge = l.charge;
     if (l.cells > 0 && !this.litThisRun) {
       this.litThisRun = true;
@@ -1173,7 +1174,9 @@ export class Hud {
       this.lanLit = l.cells;
       this.lanternEl.setAttribute('aria-label', this.boostTaught ? tr('hud.lantern.srBoost', { n: l.cells, key: keyOf('KeyE') }) : tr('hud.lantern.sr', { n: l.cells }));
     }
-    if (this.lanWards >= 0 && l.wards > this.lanWards) {
+    // (Round 11, first2: a save that spent no cell, a charm's, cracks none and sends no light: the lantern did not take it.)
+    if (this.lanWards >= 0 && l.wards > this.lanWards && litWas >= 0 && l.cells >= litWas) play(this.lanternEl, [{ filter: 'brightness(1.6)' }, { filter: 'brightness(1)' }], { duration: 320, easing: EASE_OUT });
+    else if (this.lanWards >= 0 && l.wards > this.lanWards) {
       play(this.lanternEl, [{ filter: 'brightness(2.2)' }, { filter: 'brightness(1)' }], { duration: 420, easing: EASE_OUT });
       // (Round 11: the cell the ward spent cracks for a moment, and its light arcs to the rider and rings round it.)
       const cell = this.lanFills[Math.max(0, Math.min(2, l.cells))].parentElement!;

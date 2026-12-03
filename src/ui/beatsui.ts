@@ -113,6 +113,12 @@ export class BeatRouter {
           break;
         case 'callout':
           // Round 11 (teach1): a ward's line never loses the slot (fx.ward); the save's first is its card, said once.
+          // (Round 11, first2: a charm's save on the same line, never a card.)
+          if (b.source === 'charmWard') {
+            this.fx.ward(b.say.label);
+            this.hud.say(b.say.label);
+            break;
+          }
           if (b.source === 'ward') {
             if (!this.notices.hasFirst('ward')) {
               this.fx.ward(b.say.label);
@@ -386,7 +392,7 @@ export class BeatRouter {
 
   /**
    * A race to a line of light (the showdown): it starts as a race card ("Beat Juno in 300 m") and the pill keeps its
-   * rider with how far it has to go; it ends as a line ("First to the light +1,000", "Juno got there first").
+   * rider with how far it has to go; it ends as a line ("First to the banner +1,000", "Juno got there first").
    */
   private showdown(b: Extract<Beat, { type: 'showdown' }>): void {
     const name = b.ghost.kind === 'you' ? tr('hud.pill.best') : b.ghost.name;
@@ -401,7 +407,7 @@ export class BeatRouter {
     }
     this.hud.raceEnd();
     this.raceId = -1;
-    // (Round 11, first2: its own words, never the finish's. Won, the points' line says it, "First to the light +1,000",
+    // (Round 11, first2: its own words, never the finish's. Won, the points' line says it, "First to the banner +1,000",
     // so only a screen reader hears this; lost, who got there.)
     if (b.phase === 'won') {
       this.hud.say(tr('hud.call.lightWon'));

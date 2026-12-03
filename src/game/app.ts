@@ -5143,6 +5143,8 @@ export class App {
         missSince: this.teach.missSince,
         piece: this.pieceLesson(sim),
         combo: sim.combo.active && sim.combo.chain >= 3,
+        comboClock: sim.combo.window > 0 ? sim.combo.timer / sim.combo.window : 1,
+        racing: this.director.bannerRace,
       },
       h,
       this.save.data.hintsSeen,

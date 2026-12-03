@@ -1529,6 +1529,28 @@ describe('mission and unlock pops', () => {
     expect(of(c.idle(0.5), 'raceCall')).toHaveLength(1);
   });
 
+  it('names in a held start-line call only a rider still ahead (round 11, first2)', () => {
+    const c = new Rig({ callHeld: true });
+    c.tracks = [track(1001, 'grudge')];
+    // (The rider at 100 m, the grudge 20 m behind it once the hold lifts.)
+    (c.sim.s as { z: number }).z = 100;
+    c.poses.set(1001, pose(80));
+    c.idle(2);
+    c.d.liftStart(0);
+    expect(of(c.idle(3), 'raceCall')).toHaveLength(0);
+  });
+
+  it('says a hit a charm took with no cell spent as the charm\'s, and a spent cell as the lantern\'s (round 11, first2)', () => {
+    const r = new Rig();
+    (r.sim.s as unknown as { lantern: number }).lantern = 200;
+    r.idle(0.1);
+    const charm = r.frame([{ type: 'ward', cause: 'tree', cells: 2 }]);
+    expect(of(charm, 'callout').map((b) => [b.source, b.say.label])).toEqual([['charmWard', 'Your charm saved you']]);
+    (r.sim.s as unknown as { lantern: number }).lantern = 100;
+    const lantern = r.frame([{ type: 'ward', cause: 'tree', cells: 1 }]);
+    expect(of(lantern, 'callout').map((b) => [b.source, b.say.label])).toEqual([['ward', 'Your lantern saved you']]);
+  });
+
   it("says a held showdown's start before its result when it ends while held (round 11, first2)", () => {
     const r = new Rig({ callHeld: true });
     r.tracks = [track(1, 'pool', 'Old Wren')];
@@ -2507,7 +2529,7 @@ describe('round 8: charm gates, tricks and the rival rules', () => {
     // A won showdown and a stolen wisp are said by the sim's own style line, with their points.
     const won = r.frame([style('showdown', 1000)], { rivals: [{ tick: r.sim.tick, e: { type: 'steal', rival: 0 } }] });
     expect(of(won, 'steal')).toHaveLength(1);
-    expect(of(won, 'callout')[0].say.label).toBe('First to the light');
+    expect(of(won, 'callout')[0].say.label).toBe('First to the banner');
     // (Round 11, first2: a wisp taken on a run without the new rules, a round 10 record replayed, has no 'Light stolen'
     // line: the pass's line says its light, as a gift's does.)
     const steal = r.frame([style('steal', 300)]);

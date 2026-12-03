@@ -245,6 +245,15 @@ describe('the runs after', () => {
     expect(shows(play(new HintCoach(), h, () => ground({ runs: 1, timer: 8, combo: true, gateIn: Infinity, gateFirst: false }), 1))).toEqual(['combo']);
   });
 
+  it('waits with the wake while a race to the banner is on, and starts the combo only with time on its clock (round 11, first2)', () => {
+    const h: HintCounts = { steer: 1, crouch: 1, pop: 1, dash: 1, charm: 1 };
+    expect(shows(play(new HintCoach(), h, () => ground({ runs: 1, drafting: true, racing: true }), 1))).toEqual([]);
+    expect(shows(play(new HintCoach(), h, () => ground({ runs: 1, drafting: true, racing: false }), 0.5))).toEqual(['draft']);
+    const hc: HintCounts = { steer: 1, crouch: 1, pop: 1, dash: 1 };
+    expect(shows(play(new HintCoach(), hc, () => ground({ runs: 1, timer: 20, combo: true, comboClock: 0.3 }), 1)).filter((k) => k === 'combo')).toEqual([]);
+    expect(shows(play(new HintCoach(), hc, () => ground({ runs: 1, timer: 20, combo: true, comboClock: 0.9 }), 1))).toEqual(['combo']);
+  });
+
   it('from run 2, "Stay in their wake" in the first wake; held, it is done', () => {
     const h: HintCounts = { steer: 1, crouch: 1, pop: 1, dash: 1, charm: 1 };
     expect(shows(play(new HintCoach(), h, () => ground({ runs: 0, timer: 30, drafting: true }), 2))).toEqual([]);

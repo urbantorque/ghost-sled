@@ -250,6 +250,30 @@ async (page) => {
           spirit = true;
           P.mapBoosted = true;
         }
+        // (first2: a new player shown "Lamplit line / Clean, no boost" steers for its lamps, as the mech1 lab's novice hands
+        // do (scripts/r11/mechlib.ts aimOf, steerFor): no crouch and no boost while lining up, a little wobble. The bot never
+        // aims for a lamp, so the first capture's run 6 rode past three lines and no reader saw one ridden.)
+        const mx = sim.mx;
+        const q = sim.s;
+        if (mx && mx.lines && mx.lineAt < mx.lines.length && mx.lampAt >= 0 && q.grounded && q.tumble === 0 && !q.crashed && sim.mo.active < 0) {
+          const line = mx.lines[mx.lineAt];
+          const lamp = line && line.lamps[mx.lampAt];
+          const ahead = lamp ? lamp.z - q.z : Infinity;
+          if (lamp && line.ground !== 'roof' && line.ground !== 'lip' && ahead <= Math.max(60, q.speed * 3.5) && ahead > -3) {
+            const ls = line.lamps;
+            const lineX = (z) => {
+              if (z <= ls[0].z) return ls[0].x;
+              for (let k = 1; k < ls.length; k++) if (z <= ls[k].z) return ls[k - 1].x + ((ls[k].x - ls[k - 1].x) * (z - ls[k - 1].z)) / (ls[k].z - ls[k - 1].z);
+              return ls[ls.length - 1].x;
+            };
+            const look = q.z + 4 + q.speed * 0.35;
+            const wob = 0.4 * Math.sin(sim.tick / 40);
+            const err = Math.atan2(lineX(look) + wob - q.x, look - q.z) - q.velHeading;
+            steer = Math.max(0, Math.min(8, Math.round(4 + err * 10)));
+            action = false;
+            spirit = false;
+          }
+        }
         return { steer, action, spirit };
       },
     };

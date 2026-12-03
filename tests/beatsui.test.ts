@@ -400,10 +400,10 @@ describe('BeatRouter', () => {
     router.handle([{ type: 'showdown', tick: 1, phase: 'start', ghost: juno, markerZ: 1495, say: { label: 'Showdown: Juno Vale', points: 0, tone: 'big' } }]);
     // 295 m to the line of light, from 1,200 m: said as 300 m, in 10 m steps.
     expect(of('hud.raceStart')).toEqual([['hud.raceStart', 'Juno Vale', 1495, 1200]]);
-    expect(of('notices.race')).toEqual([['notices.race', 'Beat Juno in 300\u00a0m', 'pool', 'Reach the light first']]);
+    expect(of('notices.race')).toEqual([['notices.race', 'Beat Juno in 300\u00a0m', 'pool', 'Reach the banner first']]);
     // Never the word "Showdown".
     expect(of('fx.pop')).toEqual([]);
-    // (Round 11, first2: its own words, never the finish's. Won, the points' line says it, "First to the light", so only
+    // (Round 11, first2: its own words, never the finish's. Won, the points' line says it, "First to the banner", so only
     // a reader hears this; lost, who got there.)
     router.handle([{ type: 'showdown', tick: 2, phase: 'won', ghost: juno, markerZ: 1495 }]);
     expect(of('hud.raceEnd')).toHaveLength(1);

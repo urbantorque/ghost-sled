@@ -71,7 +71,7 @@ export const HUD = {
   'hud.call.heldOff': 'You held off {name}',
   'hud.call.pulledAway': '{name} pulled away',
   'hud.call.finishedFirst': '{name} finished first',
-  /** A race to a line of light ("Reach the light first"), lost: who got to it. Won, the points' line says it. */
+  /** A race to the banner ("Reach the banner first"), lost: who got to it. Won, the points' line says it. */
   'hud.call.lightLost': '{name} got there first',
   'hud.call.lightWon': 'You got there first',
   'hud.call.combo': 'Combo',
@@ -92,6 +92,8 @@ export const HUD = {
   'hud.call.bestIn': 'Your best in {m}',
   /** A lantern took a hit for you (the ward, unnamed). */
   'hud.call.saved': 'Your lantern saved you',
+  /** Round 11 (first2): a hit a charm took with no cell spent (Guardian Wisp's free hit, Last Lamp's). */
+  'hud.call.charmSaved': 'Your charm saved you',
   /** Riding in a ghost's slipstream, once a spell. */
   'hud.call.draft': 'In a ghost’s wake',
   'hud.call.flow': 'In the flow',
@@ -200,7 +202,9 @@ export const HUD = {
   /** A race starting: a rider named at the start, or a race to a line of light; `m` is "300 m". */
   'card.race.catch': 'Catch {name}',
   'card.race.beat': 'Beat {name} in {m}',
-  'card.race.line': 'Reach the light first',
+  // (Round 11, first2: the marker is a chequered banner between two posts of light. "The light" was the fourth thing
+  // called light on one screen, beside the gold lights, a ghost's light and a lantern lit, under a big sun.)
+  'card.race.line': 'Reach the banner first',
   'card.finish': 'Finish',
   'card.finish.of': ' of {n}',
   /** The run's mood and event, on the reveal card (a run after the first): its event's chip, and the line read out. */

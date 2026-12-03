@@ -97,7 +97,11 @@ start lesson still owed from run 1 (steer, crouch, the jump) may still show: it 
 jump perfectly" (perfect landings are named from run 3, DECISIONS 413; runs 1 and 2 say "Good landing"), Mirror Lake
 "Drift both ways" or "Hold one long drift" (the drift is taught from run 4).
 
-**Fixed.** A set piece whose ask needs a move the first two runs do not teach is not asked on runs 1 and 2
+**Fixed.** Run 1 asks no set piece at all (`reached.ts PIECE_FIRST_RUN`): it is the run that teaches steer, crouch,
+the jump, the lantern and the boost, round 10's "nothing else is taught on a first ride". (The first reading on this
+branch still met The First Drop's "Fly the high rings" 20 s into run 1, in the seconds a race to a line of light had the
+card slot: the race's card was replaced and never said who got there, and no reader saw how to reach the rings.) From
+run 2, a set piece whose ask needs a move the first two runs do not teach is not asked on run 2 either
 (`reached.ts PIECE_ASK_RUN`, `pieceAsked`): slide (a drift), steps and awnings (perfect landings), flourish (a spin and a
 flip), glaze (a wall ride). It plays with no card, chip or result (`beatsui.ts`), and the lesson its move would bring
 waits too (`app.ts pieceLesson`). The piece itself, its camera, its light and its sounds are the world's and stay. From
@@ -110,7 +114,7 @@ only after a run 1 that passes that many):
 
 | Run | Set piece | Its asks (one a run, by the roll) | Taught by then | Asked on runs 1 and 2? | A tell before the card (course2) |
 | --- | --- | --- | --- | --- | --- |
-| 1, 2 | The First Drop (rings) | Fly all three rings / Fly the far rings / Fly the high rings | steer, crouch, jump ("Release to jump", about 10 s in) | yes | **yes**: the rings and the lip that reaches them in sight before the card (teach1's critic: "rings it could not see how to reach") |
+| 1, 2 | The First Drop (rings) | Fly all three rings / Fly the far rings / Fly the high rings | steer, crouch, jump ("Release to jump", about 10 s in) | run 2 only (run 1 asks none) | **yes**: the rings and the lip that reaches them in sight before the card (teach1's critic: "rings it could not see how to reach") |
 | 1, 2 | Mirror Lake (slide) | Hold one long drift / Drift both ways | no drift | no: from run 3, its drift lesson with its card | (from run 3) the ice's edge as the place to drift |
 | 1, 2 | Old Town (steps) | Land each jump perfectly / Perfect landings in a row | "Good landing" said, "perfect" not named | no: from run 3, with "Tap when landing" | (from run 3) each landing's mark in sight |
 | 2 | Serac Gate (collapse) | Outrun the falling bridge / Outrun the surging fall / Cross before it falls | crouch is faster; the boost (its tip on run 1) | yes | **yes**: the span falling behind the rider in the lens (teach1's critic: "a falling bridge the camera does not show") |
@@ -119,8 +123,9 @@ only after a run 1 that passes that many):
 | 2 (rare) | Gablefall: The Roof Run (chain), Market Day (awnings), The Washing Lines (washing) | Land 5 roofs in a row / Land 3 awnings perfectly / Ring 4 washing lines | jump | the roofs and the lines yes; Market Day no (from run 3) | the roofs' row and the lines in sight |
 | 2 (rare) | Ember: Cinder Gate (race), The Caldera Leap (surge), Ash Market (gates) | Beat the ore train / Jump at 44 m/s, Boost to 47 m/s / Thread the swinging lanterns | crouch, the boost, steer | yes | the train, the speed's mark, the baskets |
 
-**For the course2 lane (through the main lane):** of run 1's set pieces only The First Drop is now asked, and it needs
-its tell before the card: the rings and the lip that reaches them in sight. On run 2, the Serac Gate's falling span and
+**For the course2 lane (through the main lane):** run 1 now asks no set piece; The First Drop is first asked on run 2, and
+it needs its tell before the card: the rings and the lip that reaches them in sight (two readers missed all three rings
+on runs 1 and 2, and one read the showdown's chequered banner under the rings as the finish). On run 2, the Serac Gate's falling span and
 the Crevasse Fields' ropeway need to be seen before their cards (the camera and the blizzard hid them on teach1's
 readings).
 

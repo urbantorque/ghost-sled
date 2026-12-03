@@ -77,7 +77,9 @@ export function glyphs(l: Lesson, w: Way): HTMLElement[] {
   if (l === 'draft' || l === 'gift') return [glyph('ghost', 'is-ghost')];
   if (l === 'charm') return [glyph('arch', 'is-arch')];
   if (l === 'line' || l === 'lineMissed') return [glyph('lantern', 'is-lamp')];
-  if (l === 'combo') return [h('span', 'gs10-chip', th('hint.combo.chip'))];
+  // (Round 11, first2: the combo's clock. A fixed "×2" chip stood beside a combo at ×4, and "Combo" in the chip read as a
+  // key to press.)
+  if (l === 'combo') return [glyph('timer', 'is-combo')];
   if (w === 'touch') return [];
   if (w === 'pad') {
     if (l === 'steer' || l === 'spin') return [padStick(th('hint.pad.stick'))];
