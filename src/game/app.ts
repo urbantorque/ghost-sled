@@ -2276,6 +2276,9 @@ export class App {
     this.ui.hideTitle();
     // (Run Again and a new reveal both cancel any sound still scheduled by the last screen.)
     this.hideResults();
+    // (Round 11, smooth3: and the card goes now, not over its 200 ms fade: the run's first picture comes two to four
+    // frames after the click, and it and the ten after it came up under the last results.)
+    this.ui.cutResults();
     // (The modes lane: a Long Night's leg rides its own mountain, mirrored or not; any run's mirror is fixed here.)
     this.nightBeatOff?.();
     this.nightBeatOff = null;

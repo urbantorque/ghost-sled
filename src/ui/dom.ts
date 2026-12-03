@@ -203,4 +203,13 @@ export class Layer {
       reduced() ? 140 : this.outMs,
     );
   }
+
+  /** Round 11 (smooth3): gone at once, its exit not played: a surface whose next screen comes up in the same moment (a
+   *  run started from the results, whose first picture came up under the card's fade). */
+  cut(): void {
+    this.hide();
+    window.clearTimeout(this.timer);
+    this.el.hidden = true;
+    this.el.classList.remove('is-out');
+  }
 }

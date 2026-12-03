@@ -639,6 +639,13 @@ export class UI implements GameUI {
     this.syncInert();
   }
 
+  /** Round 11 (smooth3): the results card gone at once, its fade not played: a run's start, so the run's first picture
+   *  never comes up under the last results (dom.ts Layer.cut). */
+  cutResults(): void {
+    this.results?.layer.cut();
+    this.syncInert();
+  }
+
   showPause(settings: SettingsModel, missions?: MissionView[]): void {
     // (Round 10, the load2 lane: only in a run, and a Ride waits for the sheets.)
     this.menus?.showPause(settings, missions);
