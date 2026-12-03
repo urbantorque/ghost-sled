@@ -101,8 +101,8 @@ class Biquad {
 }
 
 /** Adds a decaying partial (amplitude a, time constant tau s) at f Hz from sample i0, with a phasor
- *  recurrence instead of a Math.sin per sample. */
-function partial(d: Float32Array, i0: number, f: number, a: number, tau: number, phase = 0): void {
+ *  recurrence instead of a Math.sin per sample. (Exported for tests/takesphasor.test.ts.) */
+export function partial(d: Float32Array, i0: number, f: number, a: number, tau: number, phase = 0): void {
   const g = partialSliced(d, i0, f, a, tau, phase);
   while (!g.next().done);
 }
@@ -114,18 +114,34 @@ function* partialSliced(d: Float32Array, i0: number, f: number, a: number, tau: 
   const fall = Math.exp(-1 / (tau * TAKE_RATE));
   const c = Math.cos(w) * fall;
   const s = Math.sin(w) * fall;
-  let x = a * Math.cos(phase);
-  let y = a * Math.sin(phase);
+  // (Round 11, the perf2 lane: the phasor in a plain function a slice at a time, its state between slices in `xy`. In
+  // the generator's own loop every sample's doubles were boxed while it ran unoptimized: 2.2 MB a second of garbage in
+  // a first run on Medium, where the bank is pumped 0.4 ms a frame (notes/r11-perf2.md 2). The same samples, bit for bit.)
+  const xy = new Float64Array(2);
+  xy[0] = a * Math.cos(phase);
+  xy[1] = a * Math.sin(phase);
   const n = Math.min(d.length - i0, Math.ceil(tau * TAKE_RATE * 7));
   // A 2 ms attack, so a strike never clicks.
   const att = Math.floor(0.002 * TAKE_RATE);
-  for (let k = 0; k < n; k++) {
+  for (let k0 = 0; k0 < n; k0 += SLICE) {
+    const k1 = Math.min(n, k0 + SLICE);
+    phasor(d, i0, k0, k1, c, s, att, xy);
+    if (k1 - k0 === SLICE) yield;
+  }
+}
+
+/** partialSliced()'s samples k0 to k1 (the phasor's state in and out through `xy`). */
+function phasor(d: Float32Array, i0: number, k0: number, k1: number, c: number, s: number, att: number, xy: Float64Array): void {
+  let x = xy[0];
+  let y = xy[1];
+  for (let k = k0; k < k1; k++) {
     d[i0 + k] += k < att ? (y * k) / att : y;
     const nx = x * c - y * s;
     y = x * s + y * c;
     x = nx;
-    if (k % SLICE === SLICE - 1) yield;
   }
+  xy[0] = x;
+  xy[1] = y;
 }
 
 /** Peak-normalises to `peak` and fades the last 20 ms, so a take never ends on a click. */
