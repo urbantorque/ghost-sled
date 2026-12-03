@@ -10,6 +10,10 @@ import { tp } from './deck/pieces';
 import { lineOutWords, tm } from './deck/mech';
 import { LANDING_RUN, pieceAsked } from '../game/reached';
 
+/** Round 11 (clear3): the set pieces whose order names a thing that comes into sight only as the piece starts (a race's
+ *  machine, a bridge that falls): their card waits for its first beat. */
+const TELL_VERBS: ReadonlySet<string> = new Set(['race', 'collapse']);
+
 /** Round 11 (clear3): the score stays up from the finish to the results (app.ts FINISH_RESULTS_MS is 3 s). */
 const FINISH_SCORE_MS = 4000;
 
@@ -69,7 +73,9 @@ export class BeatRouter {
   private lostDuel = { id: -1, at: -1e9 };
   /** The set piece being ridden (its card's name), and whether its verb's result has been shown. (Round 11, first2:
    *  quiet, one not asked on this run, game/reached.ts pieceAsked: nothing of it is said.) */
-  private mq: { key: string; name: string; decided: boolean; quiet: boolean } | null = null;
+  /** The set piece being ridden. Round 11 (clear3): `held`, its order waiting for the thing it names to be in sight;
+   *  `missed`, a gate missed, after which its count (the sim's, from 0 again) is not said. */
+  private mq: { key: string; name: string; decided: boolean; quiet: boolean; held?: string; missed?: boolean } | null = null;
   /**
    * The riders passed this run and not passed back (ids), so a start-line call never names a rider already behind you
    * ("Catch Old Wren" with Old Wren 11 m back, after the start-line jostle). A run's ticks start again from 0: a beat
@@ -288,8 +294,11 @@ export class BeatRouter {
         case 'marquee': {
           if (b.phase === 'enter') {
             const quiet = !pieceAsked(b.verb, this.hud.runNo);
-            this.mq = { key: b.key, name: b.name, decided: false, quiet };
-            if (!quiet) this.notices.marquee(b.name, b.line, null, false);
+            // (Round 11, clear3: a race's and a falling bridge's order waits for its first beat, when the machine is moving or
+            // the bridge is underfoot: "Catch both cars" came 3 s before either was in sight.)
+            const held = !quiet && TELL_VERBS.has(b.verb) ? b.line : undefined;
+            this.mq = { key: b.key, name: b.name, decided: false, quiet, held };
+            if (!quiet && held === undefined) this.notices.marquee(b.name, b.line, null, false);
           } else {
             // Its verb's result has had its card: a clean sweep of its lights is said under the combo.
             const decided = this.mq?.key === b.key && this.mq.decided;
@@ -317,6 +326,17 @@ export class BeatRouter {
           // The set piece's verb as it plays: its card becomes a chip that counts, then says the result.
           const mq = this.mq;
           if (!mq || mq.key !== b.key || mq.quiet) break;
+          if (mq.held !== undefined && b.phase !== 'won' && b.phase !== 'lost') {
+            // (Its order, now the thing it names is in sight; its start chip says no more than the order.)
+            this.notices.marquee(mq.name, mq.held, null, false);
+            mq.held = undefined;
+            if (b.phase === 'start') break;
+          }
+          mq.held = undefined;
+          // (Round 11, clear3: after a gate missed the sim counts from 0 again; "Gate 1 of 7" after "Gate 5 of 7" read as
+          // the count going back. The miss stands until the result.)
+          if (b.verb === 'gates' && b.phase === 'miss') mq.missed = true;
+          else if (b.verb === 'gates' && b.phase === 'step' && mq.missed) break;
           const line = momentLine(b.verb, b.key, b.phase, b.n, b.of);
           if (!line) break;
           if (b.phase === 'won' || b.phase === 'lost') {

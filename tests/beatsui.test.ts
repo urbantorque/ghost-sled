@@ -754,3 +754,25 @@ describe('the first five minutes say what was done', () => {
     expect(later.of('fx.pop').map((c) => c[1])).toEqual(['Ghost wake', 'Drift', 'Clean landing']);
   });
 });
+
+describe('run 2’s set pieces read', () => {
+  const mq = (verb: string, line: string) => ({ tick: 1, type: 'marquee', phase: 'enter', key: 'k', name: 'The Cable Cars', verb, line, cam: 'low', light: 'dawn', side: 1, took: 0, total: 0, clean: true, won: false }) as unknown as Beat;
+  const mo = (verb: string, phase: string, n = 0, of = 2) => ({ tick: 2, type: 'moment', key: 'k', verb, phase, n, of }) as unknown as Beat;
+
+  it('a race’s order waits for the machine to move, and says it then in place of its start chip', () => {
+    const r = rig();
+    r.router.handle([mq('race', 'Catch both cable cars')]);
+    expect(r.of('notices.marquee')).toHaveLength(0);
+    r.router.handle([mo('race', 'start')]);
+    expect(r.of('notices.marquee').map((c) => c[2])).toEqual(['Catch both cable cars']);
+    expect(r.of('notices.momentLive')).toHaveLength(0);
+    r.router.handle([mo('race', 'step', 1, 2)]);
+    expect(r.of('notices.momentLive').map((c) => c[2])).toEqual(['1\u00a0of\u00a02\u00a0cars']);
+  });
+
+  it('a gate missed stands until the result: the count from nought again is not said', () => {
+    const r = rig();
+    r.router.handle([mq('gates', 'Ride through every gate'), mo('gates', 'start', 0, 7), mo('gates', 'step', 1, 7), mo('gates', 'miss', 0, 7), mo('gates', 'step', 1, 7)]);
+    expect(r.of('notices.momentLive').map((c) => c[2])).toEqual(['0\u00a0of\u00a07\u00a0gates', '1\u00a0of\u00a07\u00a0gates', 'Missed a gate']);
+  });
+});
