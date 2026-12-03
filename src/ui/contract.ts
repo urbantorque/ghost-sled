@@ -300,6 +300,9 @@ export interface RevealModel {
   event: { id: ChaosEvent; name: string; goal?: string } | null;
   /** All mood names, for the slot-reel animation. */
   reel: string[];
+  /** Round 11 (first2): said mid-run, after the run's first gate (app.ts liftStart): it stands smaller, so the view ahead
+   *  stays open at speed. */
+  late?: boolean;
 }
 
 export interface ResultsGhost {

@@ -125,6 +125,17 @@
   }
 }
 
+/* Round 11 (first2): the mood's reveal held for the run's first gate (app.ts liftStart) comes with the rider at speed:
+   it stands at about two thirds of its start size, so the view ahead stays open. Readers called the full-size card
+   "huge words across the middle" when it came mid-run. */
+.gs-reveal.is-late .gs-reel {
+  --reel-fs: min(clamp(24px, calc(var(--u) * 1.7), 34px), 5vw);
+}
+
+.gs-reveal.is-late .gs-reveal-mod {
+  font-size: max(14px, 1.15em);
+}
+
 /* Round 11 (first2): a fall with the lantern empty ("Wipeout: lantern empty"). Its empty cells flicker an off-white rim
    twice, so the line points at the lantern itself: a ward two seconds before had spent the light. Opacity only; the box's
    short shake is hud.ts lanternSpent. Reduced motion keeps the rim for the moment, without the flicker. */

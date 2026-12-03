@@ -2455,6 +2455,7 @@ export class App {
         mood: { id: chaos.mood, name: moodWords(mi.key).name, rule: moodWords(mi.key).rule },
         event: chaos.event !== ChaosEvent.None ? { id: chaos.event, name: eventWords(eventInfo(chaos.event).key).name, goal: eventWords(eventInfo(chaos.event).key).goal ?? undefined } : null,
         reel: MOODS.map((m) => moodWords(m.key).name),
+        late: true,
       };
       held.fire = () => {
         void this.ui.reveal(model);

@@ -103,6 +103,8 @@ export class Reveal {
     const rule = h('p', 'gs-reveal-mod', icon(mod.icon, 'gs-reveal-mod-ico'), txt);
     const card = h('div', 'gs-reveal', reelWrap, rule);
     card.dataset.mood = moodInfo(m.mood.id).key;
+    // (Round 11, first2: a reveal held for the run's first gate comes at speed: smaller, over the sky, not the snow.)
+    if (m.late) card.classList.add('is-late');
     // The reel of up to 12 names is decoration; the result is announced once through the HUD's live
     // region (a freshly inserted status node is not announced reliably).
     card.setAttribute('aria-hidden', 'true');
