@@ -517,6 +517,9 @@ Each with this lane's recommendation.
   - "Reach the banner first": the race's end is a gold ring between beams or orange pillars, never shown as a banner.
   - The score still counting after the finish card (49,903, 49,919, then 49,963 on the results).
   - "Survived X" just after a crash at X; "Stay in their wake" while 1st; "Don't fall" on a calm stretch.
+- **Checks on the last tree (36faf0bb, src as at 87558e25):** tsc clean; the full vitest (`--maxWorkers=3`, the heavy
+  slot, no browser open) 139 files, 2469 tests, all passing (`shots/r11/clear3/vitest-full.txt`); both r4 captures'
+  consoles clean (keys and touch, runs 1 to 6, no errors, no warnings).
 - **Not fixed, other lanes' files:** the title's "Overtake" (decision 10), the missions' "perfectly" (11), run 2's
   opening shot and the last results fading over its first frame (13, smooth3's start), the callout line's step-back
   (14), "Level" from nowhere (16).
