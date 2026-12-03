@@ -1043,7 +1043,11 @@ export class Director {
     // Taking the lead: rank 1 after 10 s with 3 or more ghosts, one still riding. Once, or again after
     // losing it for 5 s.
     if (live) {
-      const lead = f.standings.rank === 1 && f.standings.of - 1 >= LEAD_GHOSTS && sim.tick >= LEAD_TICKS && this.anyLive(f);
+      const first = f.standings.rank === 1 && f.standings.of - 1 >= LEAD_GHOSTS && this.anyLive(f);
+      const lead = first && sim.tick >= LEAD_TICKS;
+      // (Round 11, clear3: 1st already as the 10 s come is not taking the lead: "You took the lead" was said with the
+      // place standing at 1st for seconds.)
+      if (first && !lead) this.leadArmed = false;
       if (lead) {
         this.leadLost = 0;
         if (!this.leading && this.leadArmed) {

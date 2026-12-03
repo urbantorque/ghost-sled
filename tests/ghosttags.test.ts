@@ -112,12 +112,13 @@ describe('ghost tag beats', () => {
   it("the passer's tag shows on the pill's own frame when placed, and stays hidden when not", () => {
     const { gv, items } = visuals([1, 2, 3]);
     gv.beats([wreckPass(1), { type: 'passedBy', tick: 0, ghost: ref(2), muted: false }], IDLE_FEEL);
-    // Placed this frame: the named passer shows at once; any other new tag waits out its settle.
+    // Placed this frame: the named passer shows at once. (Round 11, clear3: so does one a live "passed you" line names,
+    // so the rider it names is one the player can see.)
     animate(gv, items[0].tag, true);
     animate(gv, items[1].tag, true);
     expect(items[0].tag.a).toBe(1);
     expect(items[0].tag.op).toBe('1');
-    expect(items[1].tag.a).toBe(0);
+    expect(items[1].tag.a).toBe(1);
     // Not placed (cut by the edge, on the HUD): hidden, never half shown, and its next placement
     // settles as ever.
     gv.beats([wreckPass(3)], IDLE_FEEL);

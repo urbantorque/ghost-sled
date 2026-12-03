@@ -238,6 +238,9 @@ interface Item {
   /** Seconds left of a wreck pass's call (it rode past your wreck: the HUD's pill names it), while
    *  which its tag counts as the rival's (ringed, placed first, never a dot). */
   wreckT: number;
+  /** Round 11 (clear3): seconds left of a live "passed you" line naming it, while which its tag is placed before
+   *  every tag but the rival's, so the rider the line names is one the player can see. */
+  saidT: number;
   /** Round 8 (the events lane): seconds since you passed it (-1: not now). It starts, flares in its kind colour and
    *  comes apart into motes as it falls back (moveGhost, poseGhost). */
   reactT: number;
@@ -268,9 +271,8 @@ interface Item {
 const SAY_HOLD = 1.6;
 const SAY_KEEP = 0.9;
 
-/** How long a ghost's trick word replaces its name, and how often any tag may whisper one. */
+/** How long a ghost's trick word replaced its name (round 11, clear3: no longer swapped in; the draw keeps its ease). */
 const TRICK_HOLD = 0.9;
-const TRICK_GAP = 1.5;
 /** A stamp this recent keeps the rival's tag as it is. */
 const STAMP_QUIET = 1.5;
 /** The start-line call's ring ping (the HUD's pill call lasts as long). */
@@ -1126,6 +1128,12 @@ export class GhostVisuals {
         }
         this.riderSays(b.ghost.id, b.muted, true);
       } else if (b.type === 'passedBy') {
+        // (Round 11, clear3: the rider the line names shows its tag at once and keeps its place while the line runs.)
+        const it = b.muted ? undefined : this.items.find((g) => g.id === b.ghost.id);
+        if (it && !this.reel) {
+          it.saidT = CALL_HOLD;
+          it.tag.held = Math.max(it.tag.held, 0.1);
+        }
         this.riderSays(b.ghost.id, b.muted, true);
       } else if (b.type === 'pass') {
         // You passed it: its pill flashes, drops back and shrinks, then settles (the world shatters
@@ -1146,7 +1154,8 @@ export class GhostVisuals {
         // rival's tag stays as it is under a fresh stamp.
         if (it.id === this.rivalNow && this.sinceStamp < STAMP_QUIET) continue;
         if (b.quality === 'perfect') it.stompT = STOMP_HOLD;
-        if (b.word) this.trick(it, b.word);
+        // (Round 11, clear3: a tag never shows a trick in place of its name: "Backflip" read as a rider called Backflip,
+        // and the pill beside it named a ghost the tags no longer did. The ring says a landing; the name stays.)
       }
     }
   }
@@ -1161,29 +1170,6 @@ export class GhostVisuals {
     if (!it || !r) return;
     const line = this.riderLine(it, riderSaid(r, byIt ? 'pass' : 'passed'));
     if (line) this.say(id, line);
-  }
-
-  /** Swaps a ghost's name for its trick for 0.9 s: only while its full tag shows (never a dot), at
-   *  most one whisper per 1.5 s across the field, and never on the rival under a fresh stamp. */
-  private trick(it: Item, word: string): void {
-    const t = it.tag;
-    if (this.reel || !this.labels || this.sinceTrick < TRICK_GAP || it.trickT > 0) return;
-    if (!it.tagOn || t.a !== 1 || t.dot || !t.w) return;
-    if (it.id === this.rivalNow && this.sinceStamp < STAMP_QUIET) return;
-    it.nameW = t.w;
-    it.nameH = t.h;
-    it.tw = word;
-    // The pill's new size, from the word's own sprite.
-    t.w = 0;
-    this.measure(t, it);
-    if (!t.w) {
-      // (No atlas yet: the name stays.)
-      it.tw = '';
-      t.w = it.nameW;
-      return;
-    }
-    it.trickT = TRICK_HOLD;
-    this.sinceTrick = 0;
   }
 
   /** Drops the tag's kind word for the rest of the run (a settled grudge): a trick swap on it ends
@@ -1308,6 +1294,7 @@ export class GhostVisuals {
         callT: 0,
         stompT: 0,
         wreckT: 0,
+        saidT: 0,
         reactT: -1,
         giftK: 0,
         kw,
@@ -1587,6 +1574,7 @@ export class GhostVisuals {
       it.callT = 0;
       it.stompT = 0;
       it.wreckT = 0;
+      it.saidT = 0;
       it.reactT = -1;
       it.giftK = 0;
       if (it.kw && it.kwOff) {
@@ -1701,6 +1689,7 @@ export class GhostVisuals {
       const call = it.callT > 0 && this.labels && !this.reel;
       it.callOn = call;
       it.wreckT = Math.max(0, it.wreckT - dt);
+      it.saidT = Math.max(0, it.saidT - dt);
       it.stompT = Math.max(0, it.stompT - dt);
       const stomp = it.stompT > 0 && !call && this.labels && !this.reel;
       it.stompOn = stomp;
@@ -1915,7 +1904,9 @@ export class GhostVisuals {
       // you or at the lens, ringed in its kind colour and placed before every other tag. The one riding
       // past your wreck goes before even the HUD's rival: the pill names it now.
       it.ringed = isRival;
-      it.tag.prio = tagPrio(isRival, it.wreckT, it.basePrio);
+      // (Round 11, clear3: and one a live "passed you" line names goes next: "Old Wren passed you" came with Old Wren's
+      // tag a dot behind two others.)
+      it.tag.prio = !isRival && it.saidT > 0 ? -0.5 : tagPrio(isRival, it.wreckT, it.basePrio);
       // (The title reel names the ghost racing at the hero's shoulder, about the hero's size, so its
       // size-based dissolve does not hide the tag there.)
       it.tagOn = this.labels && !p.done && (isRival ? core > (it.tagOn ? 0.2 : 0.3) : vis * (this.reel ? 1 : body) > (it.tagOn ? 0.9 : 0.97));
