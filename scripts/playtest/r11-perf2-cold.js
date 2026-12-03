@@ -99,6 +99,32 @@ async (page) => {
       const ph = a ? a.phase : 'boot';
       const w = a && a.world;
       const dt = t - last;
+      if (!wrapped && w && a.world) {
+        wrapped = true;
+        wrap(a, 'startRun', 'app.startRun');
+        wrap(a, 'frameRun', 'app.frameRun');
+        wrap(w, 'frame', 'world.frame');
+        wrap(w, 'holdUnready', 'world.holdUnready');
+        wrap(w, 'beginRun', 'world.beginRun');
+        wrap(w, 'updateChunks', 'world.updateChunks');
+        wrap(w.post, 'render', 'post.render');
+        wrap(w.renderer, 'render', 'renderer.render');
+        wrap(w.renderer, 'compile', 'renderer.compile');
+        wrap(w.renderer, 'compileAsync', 'renderer.compileAsync');
+        wrap(w.lakeMirror, 'update', 'lakeMirror.update');
+        wrap(w.setPieces, 'update', 'setPieces.update');
+        wrap(w.ghosts, 'update', 'ghosts.update');
+      }
+      if (ph === 'run' && runFrames < 0) runFrames = 0;
+      if (C.marks.click !== undefined || runFrames >= 0) {
+        if ((runFrames >= 0 && runFrames < 40) || dt > 80) {
+          const o = {};
+          for (const k in acc) o[k] = k[0] === '#' ? acc[k] : +acc[k].toFixed(1);
+          C.rf.push([+(t / 1000).toFixed(3), Math.round(dt), ph, runFrames, o]);
+        }
+        if (runFrames >= 0) runFrames++;
+      }
+      for (const k in acc) delete acc[k];
       if (dt > 100) C.d.push([+(t / 1000).toFixed(2), Math.round(dt), ph, !!(w && w.warming)]);
       last = t;
       if (w) {
