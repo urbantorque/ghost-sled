@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { CHARM, CHARMS, offersFor, STARTER_POOL } from '../src/sim/charms';
 import { charmPoolOf, FIRST_RUN_POOL } from '../src/game/charmpool';
 import { defaultSave } from '../src/game/save';
-import { cardKey, firstLessonsDone, firstMet, hudTeachOf, SEASONED_RUNS, taughtRows, Teacher, type TeachSim } from '../src/game/teach';
+import { cardKey, firstLessonsDone, firstMet, hudTeachOf, SEASONED_RUNS, taughtRows, Teacher, WARD_COMBO_GAP_S, type TeachSim } from '../src/game/teach';
 import { ARCH_TOP_M, MEDAL, partTags } from '../src/render/archtags';
 import { ARCH_TOP, MEDAL_CAP, MEDAL_FLOOR_PX, MEDAL_HALF } from '../src/render/charmgates';
 import { pointsLine } from '../src/ui/sequence';
@@ -111,6 +111,14 @@ describe('a thing met for the first time', () => {
     s.combo.active = false;
     t.frame(1 / 60, [], s, h, u);
     expect(t.first('combo', h, u, 4296)).toBe(true);
+    // (Round 11, first2: never within WARD_COMBO_GAP_S of a save: that moment is the save's card.)
+    const tw = new Teacher();
+    const hw: Record<string, number> = { steer: 1, crouch: 1, pop: 1, 'card.lantern': 1 };
+    tw.begin(2, hw, {}, sim(), u);
+    tw.frame(1 / 60, [{ type: 'ward', cause: 'tree', cells: 1 } as SimEvent], sim(), hw, u);
+    expect(tw.first('combo', hw, u, 4296)).toBe(false);
+    tw.frame(WARD_COMBO_GAP_S, [], sim(), hw, u);
+    expect(tw.first('combo', hw, u, 4296)).toBe(true);
     // (From run 3, any combo worth its card.)
     const t3 = new Teacher();
     const h3: Record<string, number> = { steer: 1, crouch: 1, pop: 1, 'card.lantern': 1 };

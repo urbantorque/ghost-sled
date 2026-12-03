@@ -69,7 +69,8 @@ export const HUD = {
   /** A duel won: you pulled clear of them (or they fell while you fought it out). */
   'hud.call.leftBehind': 'You left {name} behind',
   'hud.call.heldOff': 'You held off {name}',
-  'hud.call.pulledAway': '{name} pulled away',
+  // (Round 11, first2: "pulled away" with the rider 4 m off and in sight read as wrong.)
+  'hud.call.pulledAway': '{name} pulled ahead',
   'hud.call.finishedFirst': '{name} finished first',
   /** A race to the banner ("Reach the banner first"): who got to it. */
   'hud.call.lightLost': '{name} got there first',

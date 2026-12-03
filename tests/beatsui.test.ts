@@ -394,20 +394,20 @@ describe('BeatRouter', () => {
     const { router, of } = rig();
     router.handle([
       { type: 'duel', tick: 1, phase: 'lost', ghost: you, gifts: 0 },
-      { type: 'raceNews', tick: 1, ghost: you, news: 'pulledAway', text: 'Noor Frostberg pulled away', pan: 0, gain: 0.6 },
+      { type: 'raceNews', tick: 1, ghost: you, news: 'pulledAway', text: 'Noor Frostberg pulled ahead', pan: 0, gain: 0.6 },
     ]);
-    expect(of('hud.news')).toEqual([['hud.news', 'Noor Frostberg', 'you', 'Your best pulled away']]);
+    expect(of('hud.news')).toEqual([['hud.news', 'Noor Frostberg', 'you', 'Your best pulled ahead']]);
   });
 
   it('keeps race news about your best as "Your best", and drops the unlock tease (the results say it)', () => {
     const { router, of } = rig();
     router.handle([
-      { type: 'raceNews', tick: 1, ghost: you, news: 'pulledAway', text: 'Noor Frostberg pulled away', pan: 0, gain: 0.6 },
+      { type: 'raceNews', tick: 1, ghost: you, news: 'pulledAway', text: 'Noor Frostberg pulled ahead', pan: 0, gain: 0.6 },
       { type: 'raceNews', tick: 2, ghost: pool, news: 'wipeout', text: 'Tess wiped out', pan: 0, gain: 1 },
       { type: 'raceNews', tick: 3, ghost: pool, news: 'unlockTease', text: '1 more ghost opens Frostfang Glacier', pan: 0, gain: 0 },
     ]);
     const news = of('hud.news');
-    expect(news[0]).toEqual(['hud.news', 'Noor Frostberg', 'you', 'Your best pulled away']);
+    expect(news[0]).toEqual(['hud.news', 'Noor Frostberg', 'you', 'Your best pulled ahead']);
     expect(news[1]).toEqual(['hud.news', 'Tess', 'pool', 'Tess wiped out']);
     expect(news).toHaveLength(2);
   });

@@ -32,6 +32,9 @@ export const FIRST_COMBO_POINTS = 1500;
 /** A lamp taken this long (s) after the last one starts a new line. */
 export const LINE_GAP_S = 4;
 
+/** Round 11 (first2): the combo's first card waits this long (s) after a save (the save's card has that moment). */
+export const WARD_COMBO_GAP_S = 3;
+
 /** The lit lantern's card, refused, is asked for again this often (s) while a cell is lit. */
 export const LIT_RETRY_S = 0.5;
 
@@ -123,8 +126,11 @@ export class Teacher {
   private missAt = -1;
   /** When this run last took a lamp (a lamp after LINE_GAP_S without one is a new line's first). */
   private lastLamp = -1e9;
-  /** A combo paid into this run's points (the results' points line). */
+  /** A combo paid into this run's points (the results' points line); one paid this frame. */
   paid = false;
+  paidNow = false;
+  /** Round 11 (first2): when this run's lantern (or a charm) last took a crash. */
+  private wardAt = -1e9;
   /** When the lit lantern's card was last asked for (a set piece holding the slot refuses it: it is asked again). */
   private litAsked = -1e9;
 
@@ -133,6 +139,9 @@ export class Teacher {
     this.runs = runs;
     this.skillWas = sim.stats.litBySkill;
     this.comboFrom = -1;
+    this.comboLit = false;
+    this.wardAt = -1e9;
+    this.paidNow = false;
     this.clock = 0;
     this.lineAt = -1;
     this.giftAt = -1;
@@ -172,6 +181,7 @@ export class Teacher {
     // (Round 11, first2: and on the first two runs, for a combo whose moves lit a cell, so "Moves fill it too" comes as
     // the meter fills. Run 1's first combo card came just after a boost had emptied it: "the meter doesn't move".)
     if (what === 'combo' && this.runs < 2 && !this.comboLit) return false;
+    if (what === 'combo' && this.clock - this.wardAt < WARD_COMBO_GAP_S) return false;
     if (!(ui.first?.(what, n) ?? false)) return false;
     h[cardKey(what)] = 1;
     return true;
@@ -180,9 +190,11 @@ export class Teacher {
   /** This frame's sim events and state: motes to the lantern, the combo's charge, the tips' moments. */
   frame(dt: number, events: readonly SimEvent[], sim: TeachSim, h: Counts, ui: GameUI): void {
     this.clock += dt;
+    this.paidNow = false;
     for (const e of events) {
       if (e.type === 'light' && e.gain > 0) ui.lanternGain?.('light', e.gain);
-      else if (e.type === 'comboBank' && e.points > 0) this.paid = true;
+      else if (e.type === 'comboBank' && e.points > 0) this.paid = this.paidNow = true;
+      else if (e.type === 'ward') this.wardAt = this.clock;
       else if (e.type === 'mech') {
         // (The mech1 lane's moments: a line's first lamp, a ghost's gift. Only the save's first of each is a tip's.)
         if (e.what === 'lamp' && this.lineAt < 0 && (h.line ?? 0) < 1) this.lineAt = this.clock;

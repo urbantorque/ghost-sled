@@ -49,6 +49,10 @@ export const FIRST_QUIET_S = 15;
  *  behind, a race to someone already beaten. */
 export const SHOWDOWN_STALE_M = 15;
 
+/** Round 11 (first2): a wipeout this far (m) before a graveyard, up to GRAVE_PAST past it, is a fall there: it is not
+ *  survived ("Survived Tumbler's Gate" two seconds after a wipeout at Tumbler's Gate). */
+export const GRAVE_FELL_M = 60;
+
 /** Seconds until an airborne sled comes down, marched over the real ground as the landing ring does
  *  (5 at most). Reads the sim and changes nothing in it. */
 export function flightSeconds(sim: Sim): number {
@@ -508,6 +512,8 @@ export class Director {
   // Graveyards survived this run (index into run.graveyards) and the choir: ghosts you passed with a
   // shown, live pass or beat in a duel (the jostle and the wreck pass never sing).
   private readonly gravesDone = new Set<number>();
+  /** Round 11 (first2): the distance of this run's last wipeout. */
+  private fellAt = -1e9;
   private readonly choirIds = new Set<number>();
 
   /** reduced: prefers-reduced-motion, handed to the time scale (the app also reads it into each frame). */
@@ -742,6 +748,7 @@ export class Director {
     this.ticked.fill(false);
     this.prevTtl = NaN;
     this.gravesDone.clear();
+    this.fellAt = -1e9;
     this.choirIds.clear();
     Object.assign(this.feel, IDLE_FEEL);
   }
@@ -1223,6 +1230,7 @@ export class Director {
           // Down in the snow: a stomp streak ends here, as it does at a crash. One short line says what
           // it cost; the run goes on, so no crash beat follows.
           if (e.phase === 'start') this.streak.crash();
+          if (e.phase === 'start') this.fellAt = sim.distance;
           const b: BeatOf<'tumble'> = { type: 'tumble', tick: p.tick, phase: e.phase, cause: e.cause, left: e.left, free, x: sim.s.x, z: sim.s.z };
           if (e.phase === 'start') b.say = { label: tumbleText(free, e.left), points: 0, tone: 'lost' };
           this.push(b, sim);
@@ -1333,6 +1341,7 @@ export class Director {
           const g = graves[i];
           if (this.gravesDone.has(i) || sim.distance < g.z + GRAVE_PAST) continue;
           this.gravesDone.add(i);
+          if (this.fellAt >= g.z - GRAVE_FELL_M && this.fellAt <= g.z + GRAVE_PAST) continue;
           const gifts = this.extras.take(GRAVE_GIFTS);
           this.push({ type: 'graveyard', tick: sim.tick, name: graveName(g.name), fell: g.fell, gifts, say: { label: tr('say.survived', { name: graveName(g.name) }), points: 0, tone: 'big' } }, sim);
         }

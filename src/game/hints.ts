@@ -171,6 +171,8 @@ export interface HintFrame {
   comboClock?: number;
   /** Round 11 (first2): a race to the banner is on: the wake's tip waits. */
   racing?: boolean;
+  /** Round 11 (first2): a combo paid this frame (the sim's comboBank): the combo's tip goes with its check. */
+  comboPaid?: boolean;
   /** Round 11: the lesson the set piece being ridden (or a second away) asks for, when it needs a move: the drift on a
    *  slide, the landing on steps, a spin for a trick to land. */
   piece?: HintKind | null;
@@ -337,9 +339,11 @@ export class HintCoach {
     // The combo (round 11, T2 and T3): the first combo worth keeping, once run 1's lessons are done, "Keep moving, don't
     // fall": what keeps it growing and what loses it (in round 10's and teach0's captures no combo was lost on screen in
     // a whole capture, and how one is lost stayed a guess). Read TIP_READ_S, it is done; it goes when its combo does.
+    // (Round 11, first2: once read it stays with its combo, and its check comes only as the combo pays. Gone with its
+    // check at the read, it ticked over a rider face down in the snow: "it marked the lesson done as I fell".)
     if (up('combo') && this.upFor('combo') >= TIP_READ_S && !known('combo')) learned.push('combo');
     const comboLeft = up('combo') ? this.upFor('combo') < TIP_UP_S : shows('combo') < TIP_SHOWS;
-    if (!want && open('combo') && !learned.includes('combo') && comboLeft && f.combo === true && firstDone && quiet('combo') && (up('combo') || (f.comboClock ?? 1) >= COMBO_TIP_CLOCK)) want = 'combo';
+    if (!want && (open('combo') || up('combo')) && comboLeft && f.combo === true && firstDone && quiet('combo') && (up('combo') || (f.comboClock ?? 1) >= COMBO_TIP_CLOCK)) want = 'combo';
 
     // The lamplit line's and the ghosts' gift's first moments (the mech1 lane's): shortly after, once quiet; read
     // TIP_READ_S, each is done.
@@ -426,7 +430,8 @@ export class HintCoach {
         (s === 'crouch' && learned.includes('crouch')) ||
         (s === 'dash' && f.dashed === true) ||
         (s === 'drift' && f.drifting) ||
-        ((s === 'draft' || s === 'line' || s === 'lineMissed' || s === 'gift' || s === 'combo') && learned.includes(s)));
+        ((s === 'draft' || s === 'line' || s === 'lineMissed' || s === 'gift') && learned.includes(s)) ||
+        (s === 'combo' && f.comboPaid === true && f.tumbling !== true && ((h.combo ?? 0) >= (LEARN.combo ?? 1) || learned.includes('combo'))));
     const over =
       s !== null &&
       (((s === 'spin' || s === 'flip' || s === 'stomp') && f.grounded) ||

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { POP_DEFER, type Beat, type BeatOf } from '../src/game/beats';
-import { Director, SHOWDOWN_STALE_M, type DirectorFrame, type DirectorRun } from '../src/game/director';
+import { Director, GRAVE_FELL_M, SHOWDOWN_STALE_M, type DirectorFrame, type DirectorRun } from '../src/game/director';
 import type { GhostPose, GhostTrack, RaceEvent } from '../src/game/ghosts';
 import { emptyPose } from '../src/game/ghosts';
 import { ChaosEvent, Mood } from '../src/sim/chaos';
@@ -2048,6 +2048,19 @@ describe('graveyards', () => {
     r.sim.s.crashed = false;
     const b = of(r.frame(), 'graveyard');
     expect(b.map((g) => g.name)).toEqual(['Grim Gully']);
+  });
+
+  it('never says one survived after a wipeout at it (round 11, first2)', () => {
+    const r = new Rig({ graveyards: [{ z: 395, name: "Widow's Bend", fell: 4 }, { z: 600, name: 'Grim Gully', fell: 3 }] });
+    // (Down 40 m before it, up again and past it: not survived.)
+    r.sim.distance = 395 - GRAVE_FELL_M + 20;
+    r.frame([{ type: 'tumble', phase: 'start', cause: 'tree', left: 2 }]);
+    r.sim.distance = 420;
+    expect(of(r.frame(), 'graveyard')).toEqual([]);
+    expect(of(r.idle(1), 'graveyard')).toEqual([]);
+    // (The next one, ridden clean, is.)
+    r.sim.distance = 621;
+    expect(of(r.frame(), 'graveyard').map((g) => g.name)).toEqual(['Grim Gully']);
   });
 
   it('pays only what the run has left of its extras', () => {

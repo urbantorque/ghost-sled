@@ -298,8 +298,19 @@ describe('the runs after', () => {
     expect(shows(play(new HintCoach(), { steer: 1 }, () => ground({ runs: 0, timer: 20, combo: true, lipIn: 1.8 }), 1)).filter((k) => k === 'combo')).toEqual([]);
     const h: HintCounts = { steer: 1, crouch: 1, pop: 1, dash: 1 };
     const c = new HintCoach();
-    expect(shows(play(c, h, () => ground({ runs: 0, timer: 20, combo: true }), TIP_READ_S + 0.2))).toEqual(['combo', null]);
+    // (Round 11, first2: read, it stays with its combo, and goes with its check as the combo pays.)
+    expect(shows(play(c, h, () => ground({ runs: 0, timer: 20, combo: true }), TIP_READ_S + 0.2))).toEqual(['combo']);
     expect(h.combo).toBe(1);
+    const paid = c.step(ground({ runs: 0, timer: 23, combo: false, comboPaid: true }), h);
+    expect(paid.show).toBeNull();
+    expect(paid.done).toBe('combo');
+    // (Lost to a fall: it goes with no check.)
+    const e = new HintCoach();
+    const h3: HintCounts = { steer: 1, crouch: 1, pop: 1, dash: 1 };
+    play(e, h3, () => ground({ runs: 0, timer: 20, combo: true }), TIP_READ_S + 0.2);
+    const fell = e.step(ground({ runs: 0, timer: 23, combo: false, tumbling: true }), h3);
+    expect(fell.show).toBeNull();
+    expect(fell.done).toBeUndefined();
     // Gone with its combo, before it was read.
     const d = new HintCoach();
     const h2: HintCounts = { steer: 1, crouch: 1, pop: 1, dash: 1 };

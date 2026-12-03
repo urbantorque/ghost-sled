@@ -3,6 +3,7 @@ import { LANDING_RUN, PIECE_ASK_RUN, pieceAsked } from '../src/game/reached';
 import { START_GATE_Z } from '../src/sim/charms';
 import { hudTeachOf, START_HOLD_M, startGateZ } from '../src/game/teach';
 import { HUD } from '../src/ui/deck/hud';
+import { minShowMs } from '../src/ui/notices';
 import { NAMES } from '../src/ui/deck/names';
 
 // Round 11 (first2): the first five minutes read as one lesson. The race's words never contradict, nothing is asked
@@ -18,6 +19,13 @@ describe('the race says each of its parts in its own words', () => {
 
   it('never says "Light stolen"', () => {
     for (const v of Object.values({ ...HUD, ...NAMES })) expect(typeof v === 'string' ? v : JSON.stringify(v)).not.toMatch(/stolen/i);
+  });
+});
+
+describe('a first-time card keeps its time', () => {
+  it('is never hurried off by the card behind it', () => {
+    expect(minShowMs('first')).toBe(2000);
+    expect(minShowMs('stage')).toBeLessThan(2000);
   });
 });
 

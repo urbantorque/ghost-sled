@@ -84,6 +84,7 @@ import { sledLine, tg } from '../ui/deck/garage';
 import { eventWords, hourWords, moodWords, mountainLine, mountainName, nm, riderSaid, sledName, stageName } from '../ui/deck/names';
 import { raceName, twelveBio } from '../ui/deck/twelve';
 import { tr as trR } from '../ui/deck/results';
+import { td } from '../ui/deck/details';
 import { tl } from '../ui/deck/reel';
 import { tn } from '../ui/deck/night';
 import { tm } from '../ui/deck/missions';
@@ -4124,7 +4125,7 @@ export class App {
     const t = this.rivalTrack();
     if (!t) return null;
     // (Round 11, first2: the stage by its name, as its card said it.)
-    const text = decidedLine(t.entry.name, stageSeconds(sim.stageTicks), stageSeconds(t.stageTicks), aheadOf(you, trackStanding(t)), sim.course.stages.map((s) => stageName(s)));
+    const text = decidedLine(t.entry.name, stageSeconds(sim.stageTicks), stageSeconds(t.stageTicks), aheadOf(you, trackStanding(t)), sim.course.stages.map((s, i, all) => (i === all.length - 1 ? td('details.stage.last') : stageName(s))));
     return text ? { text, grudge: t.entry.kind === 'grudge', friend: t.entry.kind === 'friend' } : null;
   }
 
@@ -4774,7 +4775,9 @@ export class App {
           if (b.source === 'ward') this.teach.first('ward', this.save.data.hints, this.ui);
           break;
         case 'bank':
-          if (b.points >= FIRST_COMBO_POINTS) this.teach.first('combo', this.save.data.hints, this.ui, b.points);
+          // (Round 11, first2: not for a combo a save paid: that moment is the save's card, and two first cards at once cut
+          // the first off in under a second.)
+          if (b.points >= FIRST_COMBO_POINTS && !events.some((e) => e.type === 'ward')) this.teach.first('combo', this.save.data.hints, this.ui, b.points);
           break;
         case 'passedBy':
           // (A ghost riding past your wreck pays nothing: the results wait a moment for its flash, and
@@ -5147,6 +5150,7 @@ export class App {
         combo: sim.combo.active && sim.combo.chain >= 3,
         comboClock: sim.combo.window > 0 ? sim.combo.timer / sim.combo.window : 1,
         racing: this.director.bannerRace,
+        comboPaid: this.teach.paidNow,
       },
       h,
       this.save.data.hintsSeen,

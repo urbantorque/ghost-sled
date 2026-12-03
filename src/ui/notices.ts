@@ -47,7 +47,9 @@ const LEGEND_MIN_MS = 2000;
 
 /** The least a card of this kind stays up once shown, whatever waits behind it (ms). */
 export function minShowMs(type: string): number {
-  return type === 'legend' ? LEGEND_MIN_MS : MIN_MS;
+  // (Round 11, first2: a first-time card keeps its whole time: hurried by the next, "Combo +21,350 / Moves fill it too"
+  // was gone in under a second.)
+  return type === 'legend' ? LEGEND_MIN_MS : type === 'first' ? FIRST_MS : MIN_MS;
 }
 /** The grudge toast and the grudge pass arrive in the same tick: within this window they merge. */
 const MERGE_MS = 400;
