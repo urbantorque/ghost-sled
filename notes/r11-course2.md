@@ -35,7 +35,9 @@ A fault of mine to know: my first baseline capture ran against my own dev server
 page (an aborted load, then a missing probe). I stopped it by the loop's own process id (no browser was left open), and
 since then the old frames come from a checkout of the base and every pass's from a checkout of its commit. Once more,
 late: an edit of mine reloaded a sound check served from my own tree (`sound-v5.json` holds only the error); it was run
-again from a checkout.
+again from a checkout. And a third: when I stopped my first two capture loops by their process ids, two `browser-slot.sh take`
+children of theirs (`r11-course2-shots`, `r11-course2-v1`) lived on, polling. Found and stopped at the end; neither took
+the slot (`who` never showed them). Recommend `browser-slot.sh take` stop when its parent has gone.
 
 ## 1. The set pieces framed (S10)
 
