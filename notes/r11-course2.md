@@ -59,7 +59,34 @@ its end) throws a clean landing's snow, not the crater and its flat ring of powd
 ripple, and two of course1's three critics read Ash Market as steps from it. The flash, the punch and the sound stay
 (`world.ts`, the perfect landing; `VerbWorld.quiet`).
 
-(Results below, as the passes land.)
+**What the look did at the sort's beats, looked at by me (`look/ember-ab.png`, `look/ash-ab.png`, `look/petals-ab.png`, the
+base against the second pass at the same ticks): very little.** The frames moved a few pixels, as course0's sketch's
+did, for three reasons the course's own numbers show (`r11-course2-plays.ts`, `r11-course2-lips.ts`, the shots' logs):
+
+- **Petal Steps:** each step is a 3 m drop under its lip with a gentle tread after it. Its next landing sits inside the
+  frame's band already (so the look does not tip), but under the lip: from a chase lens 3 m up and 8 m back, a landing
+  11 m past a 3 m drop is in sight only once the lens is within about 6 m of the lip, when the sled is in the air over
+  it. No turn or tip shows it, and raising the lens would not either (6 m up: within 7 m).
+- **The Caldera Leap:** its beats before and at the peak are 70 to 100 m past the lip in the air (`sp-caldera-2pre` at
+  2,470 m, the lip at 2,400), the far line another 80 to 105 m on down a slope of 0.6 to 0.8; it is in the frame, but its
+  columns were a few pixels of fire among the stage's fire-topped cairns. The forge gate, at the card, is 130 m off on
+  the run-in's line of sight.
+- **Ash Market:** the next gate's two fires are in the frame at both beats (the look turns to the sway by a few
+  degrees); what misled was the perfect landing's rings round the sled and the lit windows round the fires.
+
+So the look stays (it leads the steering where an object would leave the frame, and costs nothing), and the misreads
+were answered in the objects instead, each where the frames showed the cause:
+
+- **Petal Steps:** every lip is its rim (a 2.6 m band across the run in the treads' pink) and lit along its edge (a row
+  of nine small lights, Low five, on each of the next three lips, the next one white-gold and breathing): a ladder of lit
+  step edges going down, each with its mark on the landing below.
+- **The Caldera Leap:** the forge gate's masts 13.5 m (from 9.2), its bowls 2.2 m apart, its flames larger; the far
+  line's columns of fire on 15 m masts (from 7.5) and twice as large, its band of fire 4 m deep (from 2.2); and the stage
+  dressing's fire-topped cairns kept off a surge's run-in and flight (from 20 m before its first metre to 20 m past its
+  last; `stagedress.ts`), so the far line is the only fire on the causeway.
+- **Ash Market:** no crater, no ring of powder and no landing telegraph round the sled at a perfect landing under the
+  gates (`LandingAid.hush`, one small method in `landing.ts`): the second pass still showed the telegraph's gold ring,
+  which the crater's `pulse` used to hide.
 
 ## 2. The newer mountains' places (C2)
 
