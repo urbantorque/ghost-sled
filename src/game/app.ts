@@ -2316,7 +2316,7 @@ export class App {
 
     this.applyHour();
     this.world.setCourse(this.mountain.seed);
-    this.world.setMood(chaos.mood);
+    this.world.setMood(chaos.mood, true);
     this.applyMirror(this.mirrorRun);
     this.director.mirrored = this.mirrorRun;
     this.world.journeyAt = null;
@@ -2548,9 +2548,15 @@ export class App {
     const pieces = (): void => {
       if (this.world.makeStartPiece() && this.world.startPieceDue) this.startNext = pieces;
     };
-    this.startNext = () => {
+    const bodies = (): void => {
       this.world.ghosts.makeBodies();
       if (this.world.startPieceDue) this.startNext = pieces;
+    };
+    // (The smooth3 lane: a moody start's props, rails and set pieces remade in its light first, on a frame of their own:
+    // world.ts settleMood.)
+    this.startNext = () => {
+      if (this.world.settleMood()) this.startNext = bodies;
+      else bodies();
     };
     return reveal;
   }

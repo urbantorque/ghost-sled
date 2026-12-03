@@ -1426,7 +1426,7 @@ export class World {
     e[12] = -e[12];
   }
 
-  setMood(mood: Mood): void {
+  setMood(mood: Mood, late = false): void {
     const same = mood === this.mood;
     this.mood = mood;
     this.palette = getPalette(this.course.biome, mood);
@@ -1434,9 +1434,10 @@ export class World {
     // The props bake the palette into their meshes, and it is the same for the same mountain and
     // mood (setCourse builds them for the mood in force): the title straight after startup and a
     // plain run's start skip a full rebuild (at startup it repeated the constructor's whole build).
-    if (!same) this.props.setCourse(this.course, this.palette);
-    if (!same) this.rails.setCourse(this.course, this.palette);
-    if (!same) this.setPieces.setCourse(this.course, this.palette, mood);
+    // (Round 11, the smooth3 lane: `late`, a run's start, leaves that rebuild to settleMood; a rebuild owed is paid by the
+    // next call, late or not.)
+    if ((!same || this.moodDue) && late) this.moodDue = true;
+    else if (!same || this.moodDue) this.buildMood();
     this.midground.setPalette(this.palette);
     this.overlooks.setPalette(this.palette);
     this.sky.setPalette(this.palette);
@@ -1456,6 +1457,26 @@ export class World {
     this.journeyAt0 = -Infinity;
     // (Another mood is another sun, or none.)
     if (!same) this.far.invalidate();
+  }
+
+  /** Round 11 (the smooth3 lane): a mood's rebuild owed (setMood's `late`). A moody run's start laid its light in its
+   *  click's frame and its props, rails and set pieces too: 13 to 17 ms of a 56 to 61 ms frame (notes/r11-smooth3.md 2).
+   *  app.ts's start chain pays it here, on a frame of its own that draws nothing. */
+  private moodDue = false;
+
+  /** The rebuild setMood owes, made now; false when none is owed. */
+  settleMood(): boolean {
+    if (!this.moodDue) return false;
+    this.buildMood();
+    return true;
+  }
+
+  private buildMood(): void {
+    this.moodDue = false;
+    this.props.setCourse(this.course, this.palette);
+    this.rails.setCourse(this.course, this.palette);
+    this.setPieces.setCourse(this.course, this.palette, this.mood);
+    this.lastChunkRange = '';
   }
 
   /** Round 8, the hours lane: the hour changed (palette.ts setHour) with the world already on its course, as when the
