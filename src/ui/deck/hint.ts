@@ -52,6 +52,9 @@ export const HINT = {
   // "Chain moves" asked "what moves?" of a player taught to steer, crouch and jump; and the word combo came first on a
   // callout. A fall's cost is the combo's own amber "Don't fall".)
   'hint.combo': 'Keep jumping for combos',
+  // Round 11 (clear4): what fills the lantern, under it (by its button on touch), at a gold light taken once the lantern
+  // is on the HUD. The lantern's card says its job ("It takes a crash for you"); this says how it fills, before it is lit.
+  'hint.lights': 'Gold lights fill it',
   // (The lamplit line's and the ghosts' gift's tips are the mech1 lane's words: src/ui/deck/mech.ts, tip.*.)
   // The thumbs' rings on a touch screen, while no lesson is up and the zone has not been used.
   'hint.ring.drag': 'Drag to steer',

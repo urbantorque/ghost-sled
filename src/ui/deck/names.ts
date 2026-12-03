@@ -288,7 +288,7 @@ export const NAMES = {
   'play.carry.ember': 'Feed the low flame',
 
   // ---------------------------------------------------------------- the charms: a name, what it does, its short form and its gist
-  // (`does` is the books' line; `gist` two or three words, for the offers line and the take's callout after the name.)
+  // (`does` is the books' line; `gist` two to four words, for the arches' tags and the take's callout after the name.)
   'charm.slip': 'Slipstream Lantern',
   'charm.slip.does': 'Riding behind a ghost fills your lantern.',
   // (Round 11, clear3: "wakes fill it" on run 2's first arches named a wake before its tip, and "it" pointed at nothing.)
@@ -296,7 +296,8 @@ export const NAMES = {
   'charm.comet': 'Comet’s Tail',
   'charm.comet.does': 'Boosts last longer and go faster. Your lantern never saves you.',
   // (Round 11, clear3: its gist says the trade. A reader rode it and met two wipeouts with a cell lit and no save.)
-  'charm.comet.gist': 'boosts, no saves',
+  // (Round 11, clear4: "boosts, no saves" was read two opposite ways: what the boosts gain named.)
+  'charm.comet.gist': 'faster boosts, no saves',
   'charm.kite': 'Kite String',
   'charm.kite.does': 'A boost out of a ghost’s wake comes sooner and pays more.',
   'charm.kite.gist': 'big wake boosts',
@@ -321,8 +322,9 @@ export const NAMES = {
   'charm.owl.gist': 'longer combos',
   'charm.hearth': 'Hearthstone',
   'charm.hearth.does': 'Your first perfect landing after a boost gives some lantern back.',
-  // (Round 11, clear3: "lantern back" read as anything at all.)
-  'charm.hearth.gist': 'refill after boosts',
+  // (Round 11, clear3: "lantern back" read as anything at all.) (Round 11, clear4: "refill after boosts" did not say what
+  // refills.)
+  'charm.hearth.gist': 'lantern refills after boosts',
   'charm.paper': 'Paper Kite',
   'charm.paper.does': 'Grabs come sooner and pay more. Spins turn slower.',
   'charm.paper.gist': 'grabs pay',
@@ -369,7 +371,8 @@ export const NAMES = {
   // (Round 11, clear3: a crash, as the lantern's card says it, "It took the crash"; "a free hit" and "falls are free" read
   // as one thing.)
   'charm.wisp.does': 'Your first crash each stage does no harm. Lights fill your lantern slower.',
-  'charm.wisp.gist': 'first crash free',
+  // (Round 11, clear4, DECISIONS 439: "first crash free" read as the run's first crash only.)
+  'charm.wisp.gist': 'first crash each stage',
   /** The take's callout, and one charm on the offers line. */
   // (Round 10, wave B: the take names the thing a charm is, so "a third charm each run" in Progress has something
   // to point at; every reader at run 3 asked what a charm was.)
@@ -459,7 +462,8 @@ export const NAMES = {
   // the race over. A wisp taken from a ghost passed close is the ghosts' gift's light on every run, said by the pass's
   // line, "Light from Mila" (deck/mech.ts): "Light stolen" was round 8's steal, and a round 10 record replayed still
   // carries its token.)
-  'style.showdown': 'First to the banner',
+  // (Round 11, clear4: the marker is seen as two tall posts of light; its banner was never seen.)
+  'style.showdown': 'First to the pillars',
   'style.steal': 'Ghost light',
   'style.drift.big': 'Big drift',
   'style.drift.max': 'Max drift',

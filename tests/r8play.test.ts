@@ -1,6 +1,6 @@
 import { Color, SRGBColorSpace } from 'three';
 import { describe, expect, it } from 'vitest';
-import { charmGist, charmTakeLine, offersGistLine } from '../src/game/charmcopy';
+import { charmGist, charmTakeLine } from '../src/game/charmcopy';
 import { charmName } from '../src/ui/deck/names';
 import { SIG, lanternSignals, wispUp } from '../src/game/charmsignals';
 import { ARCH_TOP, BURST_S, DRAW_AHEAD, GUTTER_S, MEDAL_FLOOR_PX, MEDAL_GAP, MEDAL_HALF, archPath, archState, charmGateGeometry, medalHalf, medalSpread, offersLine } from '../src/render/charmgates';
@@ -224,27 +224,15 @@ describe('charm gates', () => {
     expect(medalSpread(MEDAL_HALF)).toBe(0);
   });
 
-  it('names each offer with a gist of two or three words before the choice, one line on a desktop', () => {
+  // (Round 11, clear4, DECISIONS 439: a gist may run to four words, so it reads one way: 'boosts, no saves' was read two
+  // opposite ways and 'refill after boosts' did not say what refills. The offers line, and its width check, retired:
+  // the arches wear their gists as tags (render/archtags.ts), and the line had had no caller since.)
+  it('names each charm with a gist of two to four words', () => {
     for (const c of CHARMS) {
       const words = charmGist(c.id).split(' ').filter(Boolean).length;
       expect(words).toBeGreaterThanOrEqual(2);
-      expect(words).toBeLessThanOrEqual(3);
+      expect(words).toBeLessThanOrEqual(4);
     }
-    const dot = '  ' + String.fromCharCode(0xb7) + '  ';
-    // (Round 10, wave B, DECISIONS 425: the line says what the three are and how to take one before the list, and each
-    // gist is in brackets; the ask is its own sentence, so no sentence passes 14 words.)
-    const ask = 'Ride through a charm. ';
-    // (A gist's words are joined by non-breaking spaces, so no line breaks inside its brackets.)
-    const g = (s: string): string => s.replace(/\((.+)\)/, (_, x: string) => `(${x.replace(/ /g, ' ')})`);
-    expect(offersGistLine([CHARM.drum, CHARM.wisp, CHARM.paper])).toBe(ask + ['Drift Drum (faster drifts)', 'Guardian Wisp (first crash free)', 'Paper Kite (grabs pay)'].map(g).join(dot));
-    expect(offersGistLine([-1, CHARM.wisp, CHARM.paper])).toBe(ask + ['Guardian Wisp (first crash free)', 'Paper Kite (grabs pay)'].map(g).join(dot));
-    // The longest three a gate can deal, one of each family, with the ask: one line on a 1280 px desktop at 15 px or
-    // more, and three lines on a 390 px phone at 12 px or more (style.css .is-gate: 0.62 em a letter, 16 px gutters).
-    // (Round 10, wave B: two lines at 11 px before the ask; 12 px is the type floor since the sizes lane.)
-    const longest = (fam: string) => Math.max(...CHARMS.filter((c) => c.family === fam).map((c) => charmName(c.key).length + 3 + charmGist(c.id).length));
-    const len = ask.length + longest('speed') + longest('style') + longest('survival') + 10;
-    expect((1280 - 32) / (len * 0.62)).toBeGreaterThanOrEqual(15);
-    expect((390 - 32) / ((len / 3) * 0.62)).toBeGreaterThanOrEqual(12);
   });
 
   // (Round 10: the take says the charm's name and its gist, four words or so, as a callout line does: the names deck's

@@ -28,6 +28,7 @@ function rig(firsts: string[] = [], hudMore: Record<string, unknown> = {}) {
     say: rec('hud.say'),
     paceHit: rec('hud.paceHit'),
     showScore: rec('hud.showScore'),
+    holdScore: rec('hud.holdScore'),
     flowState: rec('hud.flowState'),
     rankNow: rec('hud.rankNow'),
     raceStart: rec('hud.raceStart'),
@@ -89,9 +90,9 @@ describe('the new moments of a descent', () => {
   it('a fall with the lantern on the HUD and empty says so, and the lantern shows it (round 11, first2)', () => {
     const r = rig([], { lanternEmpty: true, lanternSpent: (...a: unknown[]) => r.calls.push(['hud.lanternSpent', ...a]) });
     r.router.handle([{ ...base, type: 'tumble', phase: 'start', cause: 'tree', left: 1, free: false, x: 0, z: 900 }]);
-    expect(r.of('fx.pop').map((c) => [c[1], c[3]])).toEqual([['Wipeout: lantern empty', 'lost']]);
+    expect(r.of('fx.pop').map((c) => [c[1], c[3]])).toEqual([['Wipeout: lantern not lit', 'lost']]);
     expect(r.of('hud.lanternSpent')).toHaveLength(1);
-    expect(r.of('hud.say').map((c) => c[1])).toEqual(['Wipeout: lantern empty. 1 fall left']);
+    expect(r.of('hud.say').map((c) => c[1])).toEqual(['Wipeout: lantern not lit. 1 fall left']);
   });
 
   it('a set piece asking for a move the first runs do not teach is not asked on runs 1 and 2 (round 11, first2)', () => {
@@ -419,7 +420,7 @@ describe('BeatRouter', () => {
     router.handle([{ type: 'showdown', tick: 1, phase: 'start', ghost: juno, markerZ: 1495, say: { label: 'Showdown: Juno Vale', points: 0, tone: 'big' } }]);
     // 295 m to the line of light, from 1,200 m: said as 290 m, down to the 10 m (round 11, first2: never more than the line under the pill).
     expect(of('hud.raceStart')).toEqual([['hud.raceStart', 'Juno Vale', 1495, 1200]]);
-    expect(of('notices.race')).toEqual([['notices.race', 'Beat Juno in 290\u00a0m', 'pool', 'Reach the banner first']]);
+    expect(of('notices.race')).toEqual([['notices.race', 'Beat Juno in 290\u00a0m', 'pool', 'Reach the pillars first']]);
     // Never the word "Showdown".
     expect(of('fx.pop')).toEqual([]);
     // (Round 11, first2: its own words, never the finish's. Won, the points' line says it, "First to the banner", so only
@@ -435,7 +436,7 @@ describe('BeatRouter', () => {
   it('calls your own best "your best" in a race card (round 11, first2)', () => {
     const { router, of } = rig();
     router.handle([{ type: 'showdown', tick: 1, phase: 'start', ghost: you, markerZ: 1495 }]);
-    expect(of('notices.race')).toEqual([['notices.race', 'Beat your best in 290 m', 'you', 'Reach the banner first']]);
+    expect(of('notices.race')).toEqual([['notices.race', 'Beat your best in 290 m', 'you', 'Reach the pillars first']]);
     expect(of('hud.say').map((c) => String(c[1]).replace(/\s/g, ' '))).toContain('Beat your best in 290 metres');
   });
 

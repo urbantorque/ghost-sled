@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { CHARM, CHARMS, offersFor, STARTER_POOL } from '../src/sim/charms';
 import { charmPoolOf, FIRST_RUN_POOL } from '../src/game/charmpool';
 import { defaultSave } from '../src/game/save';
-import { cardKey, firstLessonsDone, firstMet, hudTeachOf, SEASONED_RUNS, taughtRows, Teacher, WARD_COMBO_GAP_S, type TeachSim } from '../src/game/teach';
+import { cardKey, firstLessonsDone, firstMet, hudTeachOf, LANTERN_IN_S, SEASONED_RUNS, taughtRows, Teacher, WARD_COMBO_GAP_S, type TeachSim } from '../src/game/teach';
 import { ARCH_TOP_M, DROP_PX, MEDAL, dropClear, partTags } from '../src/render/archtags';
 import { ARCH_TOP, MEDAL_CAP, MEDAL_FLOOR_PX, MEDAL_HALF } from '../src/render/charmgates';
 import { pointsLine } from '../src/ui/sequence';
@@ -55,6 +55,13 @@ describe('the lantern on the HUD, and the key cap', () => {
     t.sync(h, {}, u);
     h.pop = 1;
     t.sync(h, {}, u);
+    t.sync(h, {}, u);
+    // (Round 11, clear4: on run 1 the lantern comes in on its own beat, LANTERN_IN_S after the lessons are done, not with
+    // the next tip shown.)
+    expect(said.filter((x) => x[0] === 'teach')).toHaveLength(1);
+    t.frame(LANTERN_IN_S - 0.1, [], sim(), h, u);
+    expect(said.filter((x) => x[0] === 'teach')).toHaveLength(1);
+    t.frame(0.2, [], sim(), h, u);
     t.sync(h, {}, u);
     expect(said.filter((x) => x[0] === 'teach').map((x) => x[1])).toEqual([
       { lantern: false, boost: false, ward: false, lit: false, wake: false, drift: false, combo: false },
@@ -303,7 +310,7 @@ describe("the results' points line", () => {
   const m = { comboPaid: true, score: 15942, best: 15942, newBest: true };
   it('says where a paid combo\'s points went, once: your best here, or how far from it', () => {
     expect(pointsLine(m)).toBe('Points 15,942 · your best score here');
-    expect(pointsLine({ ...m, newBest: false, best: 17942 })).toBe('Points 15,942 · 2,000 to your best score');
+    expect(pointsLine({ ...m, newBest: false, best: 17942 })).toBe('Points 15,942 · your best score 17,942');
     expect(pointsLine({ ...m, comboPaid: false })).toBeNull();
   });
 });

@@ -33,9 +33,9 @@ describe('title greeting', () => {
   });
 
   it('then the next mountain when 2 ghosts or fewer open it', () => {
-    expect(titleGreeting(returning({ ghostsPassed: 2 }), 'pinecrest', 'Pinecrest')).toBe('Overtake 2\u00a0more ghosts to open Frostfang Glacier');
-    expect(titleGreeting(returning({ ghostsPassed: 3 }), 'pinecrest', 'Pinecrest')).toBe('Overtake 1\u00a0more ghost to open Frostfang Glacier');
-    expect(titleGreeting(returning({ ghostsPassed: 11 }), 'pinecrest', 'Pinecrest')).toBe('Overtake 1\u00a0more ghost to open Ember Peak');
+    expect(titleGreeting(returning({ ghostsPassed: 2 }), 'pinecrest', 'Pinecrest')).toBe('Beat 2\u00a0more ghosts to open Frostfang Glacier');
+    expect(titleGreeting(returning({ ghostsPassed: 3 }), 'pinecrest', 'Pinecrest')).toBe('Beat 1\u00a0more ghost to open Frostfang Glacier');
+    expect(titleGreeting(returning({ ghostsPassed: 11 }), 'pinecrest', 'Pinecrest')).toBe('Beat 1\u00a0more ghost to open Ember Peak');
   });
 
   it('then the closest open mission, with how far along it is', () => {

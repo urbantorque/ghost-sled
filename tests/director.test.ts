@@ -1624,7 +1624,7 @@ describe('mission and unlock pops', () => {
     // (Its points' line, the sim's style a tick on, is quiet; the next showdown's is said.)
     expect(of(r.frame([style('showdown', 1000)]), 'callout')).toEqual([]);
     r.idle(1);
-    expect(of(r.frame([style('showdown', 1000)]), 'callout')[0].say.label).toBe('First to the banner');
+    expect(of(r.frame([style('showdown', 1000)]), 'callout')[0].say.label).toBe('First to the pillars');
   });
 
   it('defers behind a shown pass, then shows', () => {
@@ -2603,7 +2603,7 @@ describe('round 8: charm gates, tricks and the rival rules', () => {
     r.poses.set(2, pose(115, 0));
     (r.sim.s as { z: number }).z = 100;
     const start = r.frame([], { rivals: [{ tick: r.sim.tick, e: { type: 'showdown', phase: 'start', rival: 0, markerZ: 402 } }] });
-    expect(of(start, 'showdown')[0]).toMatchObject({ phase: 'start', markerZ: 402, ghost: { name: 'Old Wren' }, say: { label: 'Race to the banner' } });
+    expect(of(start, 'showdown')[0]).toMatchObject({ phase: 'start', markerZ: 402, ghost: { name: 'Old Wren' }, say: { label: 'Race to the pillars' } });
     // The pill names the showdown's rival (G1, 30 m ahead) though another rider is nearer (ahead of any duel, so
     // the player sees who they race).
     r.idle(0.5);
@@ -2620,7 +2620,7 @@ describe('round 8: charm gates, tricks and the rival rules', () => {
     // A won showdown and a stolen wisp are said by the sim's own style line, with their points.
     const won = r.frame([style('showdown', 1000)], { rivals: [{ tick: r.sim.tick, e: { type: 'steal', rival: 0 } }] });
     expect(of(won, 'steal')).toHaveLength(1);
-    expect(of(won, 'callout')[0].say.label).toBe('First to the banner');
+    expect(of(won, 'callout')[0].say.label).toBe('First to the pillars');
     // (Round 11, first2: a wisp taken on a run without the new rules, a round 10 record replayed, has no 'Light stolen'
     // line: the pass's line says its light, as a gift's does.)
     const steal = r.frame([style('steal', 300)]);

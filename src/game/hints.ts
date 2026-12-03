@@ -97,7 +97,7 @@ export const COMBO_AFTER_S = 3;
 export const TIP_SHOWS = 2;
 export const TIP_RETIRE_RUNS = 3;
 /** The tips. */
-export const TIPS: readonly HintKind[] = ['dash', 'charm', 'draft', 'line', 'lineMissed', 'gift', 'combo'];
+export const TIPS: readonly HintKind[] = ['dash', 'charm', 'draft', 'line', 'lineMissed', 'gift', 'combo', 'lights'];
 /** The gate's tip shows from this far out (m, about 2 s at speed), and not once it is this close. */
 export const GATE_TIP_M = 60;
 export const GATE_LATE_M = 12;
@@ -115,11 +115,11 @@ export const PIECE_SHOWS = 3;
 export const PIECE_FLIGHT_S = 0.5;
 /** The run (0-based, the save's runs before it) each lesson belongs to. (Round 11: the boost from run 1, at its first
  *  quiet lit cell; the gate and the wake from run 2.) */
-export const LESSON_RUN: Readonly<Partial<Record<HintKind, number>>> = { steer: 0, crouch: 0, pop: 0, dash: 0, stomp: 2, drift: 3, spin: 3, flip: 3, draft: 1, charm: 1, line: 0, lineMissed: 0, gift: 0, combo: 0 };
+export const LESSON_RUN: Readonly<Partial<Record<HintKind, number>>> = { steer: 0, crouch: 0, pop: 0, dash: 0, stomp: 2, drift: 3, spin: 3, flip: 3, draft: 1, charm: 1, line: 0, lineMissed: 0, gift: 0, combo: 0, lights: 0 };
 /** From run 4, one of these a run, in this order. (Round 11: the wake left for run 2's tip.) */
 export const LATE: readonly HintKind[] = ['drift', 'spin', 'flip'];
 /** Times the player must do each to have learned it (the save's lesson counts). */
-const LEARN: Readonly<Partial<Record<HintKind, number>>> = { steer: 1, crouch: 1, pop: 1, dash: 1, stomp: 2, drift: 1, spin: 1, flip: 1, draft: 1, charm: 1, line: 1, lineMissed: 1, gift: 1, combo: 1 };
+const LEARN: Readonly<Partial<Record<HintKind, number>>> = { steer: 1, crouch: 1, pop: 1, dash: 1, stomp: 2, drift: 1, spin: 1, flip: 1, draft: 1, charm: 1, line: 1, lineMissed: 1, gift: 1, combo: 1, lights: 1 };
 
 /** The lifetime lesson counts (save.hints). */
 export type HintCounts = Partial<Record<HintKind, number>>;
@@ -201,6 +201,11 @@ export interface HintFrame {
   /** Round 11: seconds since this run met a lamplit line after the save's first was put out or passed (mech1's
    *  "lineMissed" tip; Infinity: not met). */
   missSince?: number;
+  /** Round 11 (clear4): seconds since a gold light was last taken with the lantern on the HUD, while the save has not read
+   *  the lights' tip (Infinity: none). */
+  lightsSince?: number;
+  /** Round 11 (clear4): a race card has just gone up on the card slot: no tip starts under it. */
+  raceCard?: boolean;
 }
 
 export interface HintStep {
@@ -336,7 +341,9 @@ export class HintCoach {
     const own = (k: HintKind): boolean => k === 'line' || k === 'lineMissed';
     // (Round 11, first2: while a run's start is held for its first gate, that gate's tip is the only one: a combo's tip
     // and a race card beside the arches made run 2's first seconds the crowded ones.)
-    const quiet = (k: HintKind): boolean => snow && !f.drifting && !f.setPiece && (own(k) || !f.busy) && (up(k) || !(f.near && k === 'dash')) && !(f.gateFirst === true && k !== 'charm');
+    // (Round 11, clear4: nor does one start under a race card just up: the race card, two passes, the place, the lantern
+    // and the combo's tip came in 1.3 s at 15 to 17 s of run 1.)
+    const quiet = (k: HintKind): boolean => snow && !f.drifting && !f.setPiece && (own(k) || !f.busy) && (up(k) || !(f.near && k === 'dash')) && (up(k) || f.raceCard !== true) && !(f.gateFirst === true && k !== 'charm');
     // Run 1's three lessons done, or spent for the run (none of them can show again): the boost may come.
     const firstDone =
       f.runs >= 1 ||
@@ -366,6 +373,13 @@ export class HintCoach {
     if (up('draft') && this.wakeFor >= WAKE_HOLD_S && !known('draft')) learned.push('draft');
     const wakeLeft = up('draft') ? this.upFor('draft') < TIP_UP_S : shows('draft') < TIP_SHOWS;
     if (!want && open('draft') && !learned.includes('draft') && wakeLeft && f.drafting && (up('draft') || f.timer >= WAKE_AFTER_S) && quiet('draft') && f.racing !== true) want = 'draft';
+
+    // Round 11 (clear4): the lights' tip, "Gold lights fill it" under the lantern, at a gold light taken once the lantern is
+    // on the HUD: how it fills, said before its card says what it is for. Read TIP_READ_S, it is done. (Before the combo's:
+    // what fills the lantern comes before what a combo adds to it.)
+    if (up('lights') && this.upFor('lights') >= TIP_READ_S && !known('lights')) learned.push('lights');
+    const lightsLeft = up('lights') ? this.upFor('lights') < TIP_UP_S : shows('lights') < TIP_SHOWS && (f.lightsSince ?? Infinity) <= MOMENT_TIP_S;
+    if (!want && open('lights') && !learned.includes('lights') && lightsLeft && firstDone && quiet('lights')) want = 'lights';
 
     // The combo (round 11, T2 and T3): the first combo worth keeping, once run 1's lessons are done, "Keep jumping
     // for combos": what keeps it growing and its name (in round 10's and teach0's captures no combo was lost on screen in
@@ -465,7 +479,7 @@ export class HintCoach {
         (s === 'crouch' && learned.includes('crouch')) ||
         (s === 'dash' && f.dashed === true) ||
         (s === 'drift' && f.drifting) ||
-        ((s === 'draft' || s === 'line' || s === 'lineMissed' || s === 'gift') && learned.includes(s)) ||
+        ((s === 'draft' || s === 'line' || s === 'lineMissed' || s === 'gift' || s === 'lights') && learned.includes(s)) ||
         (s === 'combo' && f.comboPaid === true && f.tumbling !== true && ((h.combo ?? 0) >= (LEARN.combo ?? 1) || learned.includes('combo'))));
     const over =
       s !== null &&

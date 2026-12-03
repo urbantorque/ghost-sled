@@ -64,6 +64,8 @@ const CRASH_QUIET_MS = 2500;
 const FIRST_RETRY_MS = 250;
 /** Round 11: a tip waits this long after a first-time card has gone (the card first, its tip after it). */
 const TIP_GAP_MS = 1200;
+/** Round 11 (clear4): a race card's first moment (ms), when no tip starts under it. */
+const RACE_QUIET_MS = 1500;
 
 // The order, highest first. They index MAX_WAIT, so they stay consecutive integers.
 const P_DANGER = 4; // an event's warning
@@ -251,10 +253,14 @@ export class Notices {
     // saved you / It took the crash" stood 4 s after its save over a wipeout.)
     // (Round 11, clear3: the fall limit's is asked at the get-up, and the tumble's last frame is often off the snow: in
     // the air it was refused, and the third reading met "2 falls left" bare.)
-    if ((ride.air && what !== 'falls') || this.revealSlot.childElementCount > 0 || (this.cur && (this.cur.pri >= P_FIRST || this.cur.spec.type === 'first'))) return false;
+    // (Round 11, clear4: the save's own card goes up on the first save, in the air and over a race card, a stage or another
+    // first-time card, which goes back and waits. Refused, it came on the second crash, and the first save was a callout
+    // in a pile-up of nine lines.)
+    const ward = what === 'ward';
+    if (ward ? this.revealSlot.childElementCount > 0 : (ride.air && what !== 'falls') || this.revealSlot.childElementCount > 0 || (this.cur && (this.cur.pri >= P_FIRST || this.cur.spec.type === 'first'))) return false;
     // (Round 11, clear3: the fall limit's, on the save's first fall that counts: its count and what running out means.)
     const [text, sub] = what === 'lantern' ? [tr('card.lantern.title'), tr('card.lantern.line')] : what === 'ward' ? [tr('card.ward.title'), tr('card.ward.line')] : what === 'falls' ? [tr('hud.call.falls', { n }), tr(n > 0 ? 'card.falls.line' : 'card.falls.last')] : [tr('card.combo.title', { n: fmt(n) }), tr('card.combo.line')];
-    this.push({ spec: { type: 'first', what, glyph: what === 'falls' ? 'sled' : 'lantern', text, sub }, pri: P_FIRST, key: `f:${what}`, ms: FIRST_MS, at: performance.now(), el: null, shown: 0, end: 0 });
+    this.push({ spec: { type: 'first', what, glyph: what === 'falls' ? 'sled' : 'lantern', text, sub }, pri: P_FIRST, key: `f:${what}`, ms: FIRST_MS, at: performance.now(), el: null, shown: 0, end: 0 }, ward);
     return true;
   }
 
@@ -277,6 +283,13 @@ export class Notices {
     if (this.queue.some((q) => q.pri === P_DANGER || q.pri === P_SET || q.pri === P_FIRST)) return false;
     if (this.revealSlot.childElementCount > 0) return false;
     return now - this.firstGoneAt >= TIP_GAP_MS;
+  }
+
+  /** Round 11 (clear4): a race card on stage for less than RACE_QUIET_MS, or waiting: no tip starts under it. */
+  raceCard(): boolean {
+    const cur = this.cur;
+    if (cur && cur.pri === P_RACE && (cur.shown === 0 || performance.now() - cur.shown < RACE_QUIET_MS)) return true;
+    return this.queue.some((q) => q.pri === P_RACE);
   }
 
   /**
@@ -472,7 +485,8 @@ export class Notices {
     return this.queue.find(test) ?? null;
   }
 
-  private push(b: Banner): void {
+  /** `first`: a card that goes up now over anything under a set piece (the save's card), gated by nothing but the reveal. */
+  private push(b: Banner, first = false): void {
     const now = b.at;
     if (this.crashed && now - this.crashedAt < CRASH_QUIET_MS && crashQuiet(b.spec)) return;
     this.prune(now);
@@ -483,11 +497,11 @@ export class Notices {
     }
     this.queue = this.queue.filter((q) => q.key !== b.key);
     if (!cur) {
-      if (this.gated(b)) this.enqueue(b);
+      if (!first && this.gated(b)) this.enqueue(b);
       else this.show(b);
       return;
     }
-    if (b.pri > cur.pri) {
+    if (b.pri > cur.pri || (first && cur.pri < P_SET)) {
       // Outranked: the card on stage goes back up and waits, if it can still have its moment; a live chip comes back
       // when the card that took its place has gone.
       window.clearTimeout(this.timer);

@@ -27,7 +27,8 @@ export const TITLE = {
   'title.chip.placeLadder': '{place} of {of} on its ladder',
   // (What opens a locked mountain, game/twelve.ts lockText. The quiet line below reads these words back.)
   // (Round 10, wave B: "overtake", as the results count them, so the title and the results say one verb.)
-  'title.lock.ghosts': { one: 'Overtake 1 more ghost to unlock', other: 'Overtake {n} more ghosts to unlock' },
+  // (Round 11, clear4, DECISIONS 439: "beat", as the results now count the ghosts behind you at the line.)
+  'title.lock.ghosts': { one: 'Beat 1 more ghost to unlock', other: 'Beat {n} more ghosts to unlock' },
   // (Round 10, wave B, DECISIONS 425: Lanternfall's two ways in are named together, the level first.)
   'title.lock.twelve': { one: 'Reach level {lvl} or beat 1 more of The Twelve to unlock', other: 'Reach level {lvl} or beat {n} more of The Twelve to unlock' },
   'title.lock.later': 'Opens later in the game',
@@ -81,8 +82,8 @@ export const TITLE = {
   'title.veil.trial': 'Week {week} Trial',
 
   // ---- the quiet line: the nearest thing you are working toward
-  'title.aim.first': 'Overtake ghosts to open new mountains',
-  'title.aim.ghosts': { one: 'Overtake 1 more ghost to open {name}', other: 'Overtake {n} more ghosts to open {name}' },
+  'title.aim.first': 'Beat ghosts to open new mountains',
+  'title.aim.ghosts': { one: 'Beat 1 more ghost to open {name}', other: 'Beat {n} more ghosts to open {name}' },
   // (Both ways in, nine words at most: "Lanternfall: level 22 or 6 more of The Twelve".)
   'title.aim.twelve': { one: '{name}: level {lvl} or 1 more of The Twelve', other: '{name}: level {lvl} or {n} more of The Twelve' },
   'title.aim.later': '{name} opens later in the game',
@@ -173,7 +174,7 @@ export const TITLE = {
   'title.greet.cup': 'the Weekly Cup',
   'title.greet.nemesis': '{name} beat you 3 times and waits on {where}',
   'title.greet.waiting': '{name} beat you and waits on {where}',
-  'title.greet.opens': { one: 'Overtake 1 more ghost to open {mountain}', other: 'Overtake {n} more ghosts to open {mountain}' },
+  'title.greet.opens': { one: 'Beat 1 more ghost to open {mountain}', other: 'Beat {n} more ghosts to open {mountain}' },
   'title.new.mirror': 'New: mirrored. The same mountain, turned around. Switch it on under Ride.',
   'title.new.longNight': 'New: the Long Night. Mountains back to back, in one run.',
   'title.new.sled': 'New: a sled of your own, in the garage.',

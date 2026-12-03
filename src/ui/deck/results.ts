@@ -49,6 +49,12 @@ export const RESULTS = {
   'results.card.levelNew': 'Added to level {n}',
   'results.card.levelWord': 'Level',
   'results.card.levelLead': 'Level ',
+  /** Round 11 (clear4): after the level's figure, the first results that show it (run 2): what fills it. "Level 3" came
+   *  from nowhere, and every reading asked when levels 1 and 2 had been. */
+  'results.card.levelFrom': ', from your runs',
+  /** Round 11 (clear4): under a new mountain, what else the run opened ("Gablefall" and a charm were said only in
+   *  Details). */
+  'results.card.also': 'Also opened: {list}',
   'results.card.chapter': 'This month’s chapter',
   'results.card.ready': 'Ready in the garage',
   'results.card.gifts': '+{n} gifts',
@@ -76,7 +82,9 @@ export const RESULTS = {
   // (Round 11, first2: "best score", the HUD's own words, so the line never reads against a new best time on the same
   // screen: "A new best, 7.9 s quicker" beside "23,949 to your best".)
   'results.points.best': 'Points {n} · your best score here',
-  'results.points.toBest': 'Points {n} · {gap} to your best score',
+  // (Round 11, clear4: your best's figure, not the gap to it: "2,161 to your best score" beside a win read as the run
+  // falling short.)
+  'results.points.toBest': 'Points {n} · your best score {best}',
   // (Round 10, wave B, the sixth reader round: "You overtook 3 ghosts" beside a fall from 3rd to 4th read as wrong. A
   // pass counts when it is made, though the ghost may pass you back.)
   // (Round 11, clear3: the ghosts behind you at the line, the place's own count.)

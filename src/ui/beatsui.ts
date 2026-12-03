@@ -65,6 +65,16 @@ const LIGHT_CARD_MIN_M = 100;
 /** Round 11: how long a ghost's gift waits for its pass before it says itself (the pass comes a few ticks after it). */
 const GIFT_WAIT_MS = 600;
 
+/**
+ * Round 11 (clear4): a crash's burst. From a save or a fall, for BURST_MS (each new one in it starts it again), the line
+ * says fewer things, the worst news kept: the saves, the wipeouts, the falls, a combo lost, a combo of BURST_BANK_MIN or
+ * more and the first rider past you. A smaller combo pays to the score alone; the kilometres, the landings, the close
+ * calls, "Survived", the news of others and the later riders past you are left to the HUD (the place says them). Three
+ * crashes in 5 s of run 1 said about nine lines in 6 s.
+ */
+const BURST_MS = 3500;
+const BURST_BANK_MIN = 1500;
+
 /** A beat this many ticks before the latest seen is a new run's (2 s at the sim's 60 Hz; a frame's beats differ by a few). */
 const NEW_RUN_TICKS = 120;
 
@@ -92,6 +102,16 @@ export class BeatRouter {
   private gift: { id: number; name: string; shown: string; who: string | undefined; at: number; timer: number } | null = null;
   /** Round 11 (first2): the rider a race to a line of light is on with (-1 none): a duel with it says nothing of its own. */
   private raceId = -1;
+  /** Round 11 (clear4): a crash's burst runs to here (performance.now()); a rider past you has been said in it. */
+  private burstUntil = -1e9;
+  private burstBy = false;
+
+  /** Round 11 (clear4): a save or a fall starts a burst (or starts the one running again). */
+  private burst(): void {
+    const now = performance.now();
+    if (now >= this.burstUntil) this.burstBy = false;
+    this.burstUntil = now + BURST_MS;
+  }
 
   constructor(
     private readonly hud: Hud,
@@ -104,6 +124,7 @@ export class BeatRouter {
       if (b.tick + NEW_RUN_TICKS < this.tickSeen) {
         this.behind.clear();
         this.raceId = -1;
+        this.burstUntil = -1e9;
         // (Round 11: a gift still waiting for its pass was the last run's.)
         this.dropGift();
         this.tickSeen = b.tick;
@@ -124,11 +145,13 @@ export class BeatRouter {
           // Round 11 (teach1): a ward's line never loses the slot (fx.ward); the save's first is its card, said once.
           // (Round 11, first2: a charm's save on the same line, never a card.)
           if (b.source === 'charmWard') {
+            this.burst();
             this.fx.ward(b.say.label);
             this.hud.say(b.say.label);
             break;
           }
           if (b.source === 'ward') {
+            this.burst();
             if (!this.notices.hasFirst('ward')) {
               this.fx.ward(b.say.label);
               // (The callout layer is hidden from readers: the save is said politely, as a lead is.)
@@ -138,6 +161,8 @@ export class BeatRouter {
           }
           // A sketchy landing is a loss of the landing: a PERFECT LANDING stamp still up retires first.
           if (b.source === 'sketchy') this.fx.retireStamp();
+          // (Round 11, clear4: in a crash's burst, a landing's or a close call's line is left out.)
+          if (this.inBurst()) break;
           // (Round 11, clear3: no style word before its time. A wake and a drift wait for their lessons, the points still
           // counted; and before run 3, when landings are named, a clean landing is "Landed", a step under "Good landing".)
           // (A wake's boost waits with the wake: "Wake boost" on run 1 named a thing never shown.)
@@ -165,7 +190,8 @@ export class BeatRouter {
           // combo is its card instead, "Combo +4,296 / Moves fill your lantern".)
           // (Round 11, clear3: and before the combo is taught, only the score: "Combo +840" came 20 s before the card that
           // says what a combo is.)
-          if (this.notices.hasFirst('combo') || this.hud.comboTaught === false) this.hud.showScore();
+          // (Round 11, clear4: and in a crash's burst a small one: the worst news has the line.)
+          if (this.notices.hasFirst('combo') || this.hud.comboTaught === false || (this.inBurst() && b.points < BURST_BANK_MIN)) this.hud.showScore();
           else this.fx.cashIn(b);
           // The combo is over: its flow goes with it (the next combo earns its own 'In the flow').
           this.hud.flowState('off');
@@ -191,7 +217,7 @@ export class BeatRouter {
           // a stamp still up retires first. A wordless snuff leaves that to the crash or the streak.
           if (b.say) this.fx.retireStamp();
           this.hud.flowState('snuff');
-          if (b.say) this.say(b.say);
+          if (b.say && !this.inBurst()) this.say(b.say);
           break;
         case 'comboLost':
           // fx.lost retires any stamp too, then cracks the figure (or prints the line). (Round 11, clear3: not before the
@@ -231,13 +257,19 @@ export class BeatRouter {
           // A ghost riding past your wreck: the standings crossed before the director's wreck pass, so
           // the place steps now, on the line's frame, with no settle (one picture, never two).
           if (b.wreck) this.hud.rankNow();
+          // (Round 11, clear4: in a crash's burst only the first rider past you is said; the place says the rest.)
+          if (this.inBurst()) {
+            if (this.burstBy) break;
+            this.burstBy = true;
+          }
           this.hud.flashPass(b.ghost.name, b.ghost.kind, false);
           break;
         case 'lead':
           this.hud.lead();
           break;
         case 'raceNews':
-          this.news(b);
+          // (Round 11, clear4: not in a crash's burst.)
+          if (!this.inBurst()) this.news(b);
           break;
         case 'duel':
           this.duel(b);
@@ -283,6 +315,7 @@ export class BeatRouter {
             if (!b.free && !this.notices.hasFirst('falls')) this.say({ label: falls, points: 0, tone: 'normal' });
             break;
           }
+          this.burst();
           this.fx.retireStamp();
           this.hud.flowState('off');
           // (Round 11, first2: with the lantern on the HUD and no cell lit, the fall says why the lantern did not take it,
@@ -368,16 +401,25 @@ export class BeatRouter {
           // score was 12,000 to 17,000 short of the results', the finish's bonus never said.)
           if (b.bonus > 0) this.fx.pop(tr('say.finish'), b.bonus, 'big');
           this.hud.showScore(false, FINISH_SCORE_MS);
+          // (Round 11, clear4: and holds it there, the bonus in: the coast past the line counted on under the card.)
+          this.hud.holdScore(FINISH_SCORE_MS);
           break;
         case 'missionPop':
         case 'unlockPop':
           // Missions and unlocks wait for the results, which say them.
           break;
         default:
-          if (b.say && !OWN_PICTURE.has(b.type)) this.say(b.say);
+          // (Round 11, clear4: in a crash's burst the kilometres and "Survived" are left out: "Survived Tumbler's Gate" came
+          // just after a crash there.)
+          if (b.say && !OWN_PICTURE.has(b.type) && !this.inBurst()) this.say(b.say);
           break;
       }
     }
+  }
+
+  /** Round 11 (clear4): a crash's burst is running. */
+  private inBurst(): boolean {
+    return performance.now() < this.burstUntil;
   }
 
   private say(s: Say): void {

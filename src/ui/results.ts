@@ -14,6 +14,7 @@ import { DETAILS, td } from './deck/details';
 import { prizeWords } from './deck/books';
 import { tr } from './deck/results';
 import { medalWord } from './deck/names';
+import { tm } from './deck/missions';
 import { DAILY_FROM_RUNS, firstFinish, shortMountain } from '../game/goals';
 import { LANDING_RUN, reachAt, xpNamed } from '../game/reached';
 import './meta.css';
@@ -509,7 +510,10 @@ function detailsBody(body: HTMLElement, m: ResultsModel, ctx: Ctx, hd: UIHandler
     const mis = h('ul', 'gs9-list');
     for (const mv of m.missions) {
       const [v, t] = progFigures(Math.min(mv.progress, mv.target), mv.target, mv.dp);
-      const li = row([h('span', 'gs9-check', mv.done ? ico9('check') : null), mv.text], mv.done ? (mv.justCompleted ? h('span', '', td('details.mission.doneNow'), giftsN(mv.reward)) : td('details.mission.done')) : td('details.mission.of', { v, t }), mv.done ? 'is-done' : '');
+      // (Round 11, clear4: before run 3 the HUD says a perfect landing "Good landing": the mission says it so. "Land 2
+      // jumps perfectly" stood beside a run whose HUD had never said "perfect".)
+      const text = runs < LANDING_RUN && mv.text === tm('mission.perfect', { n: mv.target }) ? tm('mission.perfect.early', { n: mv.target }) : mv.text;
+      const li = row([h('span', 'gs9-check', mv.done ? ico9('check') : null), text], mv.done ? (mv.justCompleted ? h('span', '', td('details.mission.doneNow'), giftsN(mv.reward)) : td('details.mission.done')) : td('details.mission.of', { v, t }), mv.done ? 'is-done' : '');
       mis.append(li);
     }
     const swap = acts.swap;
