@@ -74,9 +74,68 @@ byte, the same bounding sphere, for every kind of piece on the five mountains th
 once (`tests/setpiecesteps.test.ts`). A piece that is not plain (an index, morph targets, an interleaved attribute,
 parts that do not match) goes to `mergePiece` whole, as before, with its errors. Measured on a release build: below.
 
+`s8` (the same moody runs on the branch with the merge sliced, built 04:25): the start piece `makeStartPiece` 16 to 18
+ms on a frame that draws nothing; on the carry past the finish town `makeSome` 7 to 9 ms a frame on every tier, no
+idle callback of the set pieces' over 10, and no carry frame over 50 (High, Ultra and Medium each had one or two of 50,
+three vsyncs, their `world.frame` 15 to 33).
+
 Found on the way, not mine: **Sakura's pagoda is not the same piece made twice** (2,376 colours differ between two
 `pieceFor` calls on the same site; every other kind on the five mountains is). Something in its build reads the shared
 random stream without reseeding, so a pagoda evicted (`KEEP_BUILT`) and made again can come back in other colours.
+
+## 2. A run's start: its click's frame, its chain and its first picture
+
+Each start is one frame that draws nothing (`startRun`), then smooth1's chain of frames that draw nothing (the field's
+bodies, the start's pieces), then the first picture. Every one over 50 ms, per probe (`s3`, `s8`; ms, the frame by
+vsyncs and the timed calls in it):
+
+| | base | branch (`s8`) |
+|---|---|---|
+| a moody start's click (`startRun`) | 46 to 55 in frames of 50 | 56 to 61 in frames of 50 to 67 (`setMood` 12 to 17) |
+| the bodies (`makeBodies`, run 1 only) | 35 | 31 to 42 |
+| the start piece | `makeNow` 44 to 53 | `makeStartPiece` 16 to 19 |
+| the first picture (`frameRun`) | 54 to 61 in frames of 50 to 67 | 42 to 93 in frames of 50 to 117 |
+
+**The click's frame** (`s7`, a CPU profile of a moody Ride on High): `startRun` 55.8 ms, of which `world.setMood` 14.8
+(the props 9.1 and the rails 3.8 remade in the mood's light), the HUD's `show` 10.0 (clear3's), `world.beginRun` 8.3
+(its `updateChunks`), `world.setGhostField` 6.8, `beginDirector` 4.2. **A mood's rebuild on a frame of its own**
+(`world.ts setMood(mood, late)`, `settleMood`; `app.ts` startRun): a run's start lays the mood's palette, grade, sky
+and sun at once and leaves the props, the rails and the set pieces, which bake it into their meshes, to the first frame
+of the chain, before the bodies; a plain start (the same mood) has no such frame. A rebuild owed is paid by any later
+`setMood` call, late or not (the demo's, a relight). Measured: below.
+
+**The first picture's programs compiled out of sight** (tried): `world.prepareRunPicture` compiled the scene as
+`startRun` left it, the casters' depth and the pass after the reconstruction in a chain frame (`compileLate`,
+`compileAfter`), then `useProgramsNow` gave their first uses 16 ms a frame, waiting up to `PICTURE_WAIT_MS` = 300.
+`s8`: it compiled 21 to 23 programs in that frame (`compileLate` 21 to 40 ms, `shaderSource` 33 of it in the
+profile), and the first picture still cost 41 to 73 in `world.frame`: what is left in it is not compiles (0 to 4 there)
+but the first draws, 177 to 227 buffers sent, and the post stack's first pass (`post.render` 10 to 40). On High the
+wait ran its 300 ms, the title's last picture held the while. Cold first visits (`s5`, perf2's cold probe, Ride the
+moment it shows, Medium, twice each):
+
+| | base | branch with the precompile |
+|---|---|---|
+| the run's first picture | 117, 117 ms | 100, 133 ms |
+| in it: compiles and links | 8 and 4, 4 and 2 | 2 and 1, 2 and 1 |
+| in it: `renderer.render`, buffers sent (`bufferData`) | 64; 302 to 330 calls, 15 ms | 60 to 84; 329 to 343 calls, 13 to 15 ms |
+| from the run's start to its first picture | 137 to 156 ms | 467 to 514 ms |
+
+It took the compiles out of the first picture and left that picture as long, and it held the run's first picture a
+third of a second longer. **Dropped** (committed nowhere). What holds the first picture, warm or cold, is three's first
+draw of the run's own geometry: 300-odd buffers sent and the draws' first set-up, 60 to 84 ms of `renderer.render` on a
+cold visit, the lake's mirror 9 to 14 more. A draw out of sight would carry that; it needs the run's camera, which the
+first `world.frame` places (`camera.update`), and the set pieces and the field placed as that frame places them, so it is
+a frame's work split in two, not a compile moved. Not done here: see the decisions.
+
+**The far shadows' idle job at a start** (`s7`): the profile showed `stepFine` at 74 to 104 ms of its own in one
+callback after a moody Ride. Read sample by sample it is not: its 14 samples span 108 ms, 40.6, 16.9 and 19.9 ms apart
+(the profile samples every 0.5 to 0.7 ms elsewhere), and the idle samples after it are 15 to 18 ms apart too. The
+sampler was starved, the machine busy with the run's programs compiling in the GPU process; a slice's own clock
+(`stats.maxJobMs`) is the measure. `s4/far-*` (`r11-smooth3-far.js`: the title left to settle 6 s, the far shadows'
+stats cleared, Ride, 5 s; Pinecrest at High, plain and moody, base and branch, and Frostfang at Low, moody): the
+longest slice over a run's start 2.3 to 3.0 ms, one or two over 2 ms, none over 4, on both builds. Nothing to cut.
+The same starved sampler put 60.6 ms on the sound's first scheduler pass in one press profile (`s6/press-m-1`, 6
+samples); a profile's long own time with few samples is to be read sample by sample before it is believed.
 
 ## 3. The Long Night's start, and every setCourse
 
@@ -110,9 +169,37 @@ the beat or in Run Again's click). `setCourse` was 70 to 100 ms on every tier, a
 start's stage at `setCourse`, the other two on idle time after, or on the frame one comes in reach if no idle period has
 come, each at the chamfer level standing at `setCourse` (the same geometry: `tests/stagedress.test.ts`). The rest of
 `setCourse`, by its timers: the props 6 to 12, the marquee 7 to 9, the set pieces 6, the warm's first pass 7, the rails
-3 to 4. Measured on a release build: below.
+3 to 4. Measured on a release build (`s8/m-night-ultra`, one night, the leg's `setCourse` under the veil): the stages'
+dressing 21 ms where `s3` had 43, `setCourse` 66 where it had 83. The other tiers' first leg was set when picked, in the
+probe's own call, before its timers. A chip's switch (`s8/*-switch-*`, `selectMountain('frostfang')` called by the
+probe, so with no veil and before its timers): its frame 100 to 183 ms on both builds, High and Low, one each; a lane's
+frame rates cannot split that further.
 
 ## 4. The sound's first press, and the crowd's cheer
+
+**The first press, profiled** (`s6`: a fresh headless browser with the real autoplay policy, nothing touching the page
+before the press, `r11-smooth3-press.js`; a CPU profile from just before the press to 2.5 or 7.5 s after, read back to
+the source):
+
+| the press | base | branch (`s6`, before the change below) |
+|---|---|---|
+| Ride 25 s after the page loaded | the press 29.0 ms: `unlock`, the Core built into the early context (`buildCore` 28.4; the master chain's `Graph` 12.8 of it, 10.6 its own, mostly its reverb's impulse set) | 30.6 ms, the same parts |
+| a tap on the canvas 25 s after | 29.6 ms, the same | 39.2 ms, the same |
+| Ride the moment it shows (3.5 s) | the press 324.9 ms: `create`, `newContext` 309.8 of its own (the context's making); then the Core built in one idle callback after the chunk came, 240 ms by its long animation frame, a second into the run | 324.1 (`newContext` 324.1); the Core's idle callback 249 ms |
+
+So perf2's 177 to 357 ms is the context's making: `new AudioContext()` opens the audio device and waits on it, one call
+nothing slices. Made in the idle time before a press (`earlyContext`, the load lane), the press only builds the Core (29
+to 39 ms, under the bar, and the first press keeps its sound). The early context waited on the samples, made a slice at
+a time after five other chunks of the title's queue, so a press in the title's first seconds came first. And a press
+before the samples had its Core built with none, the Core making its own (`createBank`, its noises 30 ms each) in one
+idle moment.
+
+**The change** (`engine.ts prepare`, `create`, `earlyContext`): the early context is made first, then the samples;
+its Core, and a press's Core when the press made the context, wait on `prepareAudio`'s slices (the chunk asked for again
+after, as before, should its fetch have failed). A press that comes while the samples are being made still finishes
+them in its gesture, as before, so its sound plays. The context's making is the same 310 to 324 ms, earlier, in an idle
+moment of the title. `tests/audioengine.test.ts`: the context made before the samples, no Core until a gesture. Measured
+on a release build: below.
 
 **The cheer take** (`takes.ts cheerSlice`, committed 8d253c78): the cheer's samples in a plain function a slice at a
 time, its eleven voices' fields in a Float64Array, its filters as they were. V8's sampling heap profiler (node, the
@@ -120,3 +207,26 @@ take made in one go three times, old and new in turn): 19.5, 44.7 and 46.0 MB of
 6.0 and 6.6 MB now (the first pass is the cold one, before the slice function is optimised; warmed, 0.6 MB, all of it in
 `cheerSlice`). Its making 107 to 194 ms, now 54 to 71. All 17 takes hashed before and after (sha256 of each take's
 bits): none moved. `tests/takecheer.test.ts` holds the cheer's hash as the per-sample loop made it.
+
+## 6. Frostfang's collapse on Low
+
+perf2's 3 to 24 ms of callback at 6x was the collapse's stretch against the same stretch before wave A: everything the
+wave put there, not the collapse alone. **Traced** (`s4/*-collapse-low6x-*`: Frostfang on Low, the CPU slowed 6x, the
+rider carried from 240 m before the collapse's span to its end, base and branch twice each; every system's update timed,
+calls under 0.3 ms not recorded, so the means below are floors; ms a frame at 6x):
+
+| | the 240 m before the span | inside the span |
+|---|---|---|
+| the frame's callback, p50 | 29.6 to 37.2 | 24.6 to 41.3 |
+| `world.frame`, mean | 29.5 to 37.2 | 21.2 to 32.9 |
+| `post.render` (the draws), mean | 11.8 to 14.5 | 11.4 to 17.9 |
+| the set pieces (`setPieces.update`), mean | 4.7 to 5.9 | 0.2 to 0.4 |
+| the marquee (`marquee.update`), mean | 0.7 to 1.2 | 0.9 to 1.7 |
+| the collapse's own look (`verbs.collapse`), p50 and max | | 0.4 to 0.6, 4.6 to 5.8 |
+| draws, p50 | 42 to 44 | 46 to 47 |
+
+The collapse itself is half a millisecond a frame at 6x (a tenth of one at 1x). What its stretch adds is the set piece
+coming into reach before it, made a share a frame (`makeSome`, `NOW_MS` = 6 ms of the frame however slow the CPU,
+section 1), and four or five draws. Nothing in it is the collapse's to cut. Tried: its lamps' places worked out once a
+play, not 40-odd course calls a frame (`verbworld.ts`): p50 0.5 to 0.4, inside the noise between the two trials, so not
+kept. The look is untouched.
