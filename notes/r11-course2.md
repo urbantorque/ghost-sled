@@ -184,7 +184,37 @@ seven machines started by its card and let go at 4 s four ways: its decision, th
 
 **Fixed** (`piecesounds.ts`, levels only): the Serac Gate's win at a third of its level and its loss at a fifth, the
 shared stamp at half, the bells' and the clock's losses a step down, Market Day's thump at a third, the Sea Stacks' and
-the Roof Run's steps a step down. The check again: below.
+the Roof Run's steps a step down.
+
+**The second check (`sound-v3.json`, `sound-v3-table.md`): 21 of 24 pieces' stings under their shared cues, every step
+under the shared steps, every machine let go four ways.** The shared win -11.3 dBFS, the shared loss -23.8. The Serac
+Gate's win now -11.6 (from -3.4) and the win as played -10.8 (from -3.1); Market Day's step -17.5 (from -9.8). Three
+came within half a dB of their shared cue's peak (the Serac Gate's loss -23.6, the Lamp Road's -23.5, the Bend Bells'
+-23.3), so each went a step further down (6685807): the third check below.
+
+The machines (held: the second before the release; after: 1.5 to 2.5 s after it; in brackets the same release with no
+machine before it):
+
+| Machine | Held | After its decision | After the line | After a crash | After a quit |
+| --- | --- | --- | --- | --- | --- |
+| The Crevasse Fields' gondola | -35.5 | -43.3 (-43.9) | -15.0 (-15.2) | -123 (-180) | -125 (-180) |
+| Cinder Gate's ore skip | -27.5 | -44.4 (-43.4) | -15.3 | -100 | -99 |
+| The Serac Gate's span | -21.4 | -43.6 (-42.6) | -15.1 | -109 | -109 |
+| The Lighthouse's horn | -56.7 | -43.5 (-44.3) | -15.1 | -120 | -119 |
+| The Cloud Sea's guide light | -49.5 | -44.7 (-43.3) | -15.4 | -123 | -124 |
+| The Caldera's forge | -35.2 | -43.6 (-43.8) | -15.4 | -104 | -104 |
+| The Blossom Leap's whirr | -53.5 | -43.9 (-43.5) | -15.5 | -126 | -126 |
+
+After a decision and at the line, what is left is the release's own cue (within a dB of it alone); after a crash or a
+quit, the machine's tail is gone to -99 dBFS or under (a voice's release, never silence to the bit, the noise floor of a
+stopped source).
+
+**What a human ear must still judge** (LISTENING.md's route: the produced score and the live band, on the laptop's
+speakers and on headphones): every sting's gesture against the motif it lands on (a level check says nothing of whether
+a slate's run or a span's crack sounds like one), the seven machines' timbres under the band (the horn's and the
+guide light's are under -49 dBFS held: heard, or lost under the band?), the Labyrinth's clock against the race's brass
+(apart?), and the produced score's stingers (`band.stinger`), which the probe never reaches: with the produced pack
+loaded the shared win and loss are the pack's, and the stings sit over those. Nobody has heard any of it yet.
 
 ## 8. Shared files and every hunk
 
