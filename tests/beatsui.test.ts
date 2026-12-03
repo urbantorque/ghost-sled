@@ -139,7 +139,7 @@ describe('the new moments of a descent', () => {
   it('a stage line flashes its clock and both splits, in the race-gap grammar', () => {
     const r = rig();
     r.router.handle([{ ...base, type: 'stage', index: 0, name: 'Stage 1', last: false, seconds: 72.46, vsGhost: { name: 'Mila', kind: 'pool', delta: 1.24 }, vsBest: -0.85 }]);
-    expect(r.of('notices.stageLine')).toEqual([['notices.stageLine', 'Stage 1', '1:12.4', { text: '1.2\u00a0s behind Mila', kind: 'pool' }, '0.9\u00a0s ahead of your best']]);
+    expect(r.of('notices.stageLine')).toEqual([['notices.stageLine', 'Stage 1', '1:12.4', { text: '1.2\u00a0s behind Mila', kind: 'pool', name: 'Mila', tone: 'behind' }, '0.9\u00a0s ahead of your best']]);
   });
 
   it('flashes with nothing to compare, and leaves the last line to the finish', () => {

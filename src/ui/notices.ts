@@ -114,7 +114,7 @@ type Spec =
   | { type: 'toast'; text: string; tone: ToastTone; sub?: string; name?: string; note?: string; why?: string; biome?: MountainCard['biome']; nemesis?: boolean; said?: string }
   | { type: 'warn'; text: string; event: ChaosEvent }
   | { type: 'finale'; text: string; sub: string | null; event: ChaosEvent }
-  | { type: 'stage'; name: string; time: string; ghost: { text: string; kind: GhostKind } | null; best: string | null }
+  | { type: 'stage'; name: string; time: string; ghost: StageGhost | null; best: string | null }
   /** A set piece: its title as it comes up with the line to play, or its score as it is ridden out. */
   | { type: 'marquee'; name: string; line: string; score: string | null; clean: boolean; live?: boolean; won?: boolean }
   /** A legend moment, as it comes up: the rarest card in the slot. */
@@ -124,6 +124,15 @@ type Spec =
   | { type: 'race'; text: string; sub?: string; kind: GhostKind; chase?: string }
   /** A thing met for the first time: its glyph, its name and one line of what it does. */
   | { type: 'first'; what: FirstKind; glyph: IconName; text: string; sub: string };
+
+/** A stage line's split against a rider: its words, the rider's kind, and (round 11, clear4) the name inside the words and
+ *  whether the gap is ahead or behind, so the name wears its kind's colour and the gap the card's tone. */
+export interface StageGhost {
+  text: string;
+  kind: GhostKind;
+  name?: string;
+  tone?: 'ahead' | 'behind' | 'level';
+}
 
 interface Banner {
   spec: Spec;
@@ -413,7 +422,7 @@ export class Notices {
     this.push({ spec: { type: 'marquee', name, line: text, score: null, clean: won, won }, pri: P_SET, key: `m:${name}:out`, ms: RESULT_MS, at: performance.now(), el: null, shown: 0, end: 0 });
   }
 
-  stageLine(name: string, time: string, ghost: { text: string; kind: GhostKind } | null, best: string | null): void {
+  stageLine(name: string, time: string, ghost: StageGhost | null, best: string | null): void {
     this.push({ spec: { type: 'stage', name, time, ghost, best }, pri: P_NOTE, key: `s:${name}`, ms: STAGE_MS, at: performance.now(), el: null, shown: 0, end: 0 });
   }
 
@@ -716,7 +725,15 @@ function render(s: Spec): HTMLElement {
   }
   if (s.type === 'stage') {
     const gaps: HTMLElement[] = [];
-    if (s.ghost) gaps.push(h('span', `gs-line-gap ${kindCls(s.ghost.kind)}`, s.ghost.text));
+    // (Round 11, clear4: the rider's name in its kind's colour, the gap in the card's ahead or behind tone. All in mint,
+    // "0.1 s ahead of Old Wren" read as Old Wren's news.)
+    const g = s.ghost;
+    const at = g?.name ? g.text.lastIndexOf(g.name) : -1;
+    if (g && g.name && at >= 0) {
+      const nm = h('span', `gs-line-who ${kindCls(g.kind)}`, g.name);
+      nm.translate = false;
+      gaps.push(h('span', `gs-line-gap is-split is-${g.tone ?? 'level'}`, g.text.slice(0, at), nm, g.text.slice(at + g.name.length)));
+    } else if (g) gaps.push(h('span', `gs-line-gap ${kindCls(g.kind)}`, g.text));
     if (s.best) gaps.push(h('span', 'gs-line-gap k-you', s.best));
     return card('s', 'gs-line', h('span', 'gs-card-t gs-line-top', h('span', 'gs-line-k', s.name), h('span', 'gs-line-t gs-num', s.time)), gaps.length ? h('span', 'gs-card-l gs-line-gaps', ...gaps) : null);
   }

@@ -387,7 +387,9 @@ export class BeatRouter {
         case 'stage': {
           // The last line's moment is the finish, a frame later.
           if (b.last) break;
-          const ghost = b.vsGhost ? { text: splitWords(b.seconds, b.vsGhost.delta, b.vsGhost.name), kind: b.vsGhost.kind } : null;
+          // (Round 11, clear4: with the name and the gap's side, so the card colours them apart.)
+          const vg = b.vsGhost;
+          const ghost = vg ? { text: splitWords(b.seconds, vg.delta, vg.name), kind: vg.kind, name: vg.name, tone: splitGap(b.seconds, vg.delta) === null ? ('level' as const) : vg.delta > 0 ? ('behind' as const) : ('ahead' as const) } : null;
           const best = b.vsBest === null ? null : splitWords(b.seconds, b.vsBest, tr('say.yourBest'));
           this.notices.stageLine(b.name, clock(b.seconds), ghost, best);
           break;

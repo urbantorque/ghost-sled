@@ -2213,6 +2213,20 @@
   color: var(--k);
 }
 
+/* Round 11 (clear4): a split against a rider: the name in its kind's colour, the gap ahead in the card's own off-white,
+   behind and level a step dimmer. */
+.gs-line-gap.is-split {
+  color: var(--c-text);
+}
+
+.gs-line-gap.is-split:is(.is-behind, .is-level) {
+  color: var(--text-dim);
+}
+
+.gs-line-who {
+  color: var(--k);
+}
+
 /* An event's finale: its line in the event's role colour, its payoff under it. */
 .gs-card.gs-fin .gs-card-t {
   color: var(--e);
