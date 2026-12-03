@@ -27,11 +27,14 @@ async (page) => {
   const phase = (p, t = 60000) => page.waitForFunction((p) => window.__gs && window.__gs.phase === p, p, { timeout: t, polling: 100 }).then(() => true).catch(() => false);
   const visible = (sel, t = 60000) => page.waitForFunction((sel) => Array.from(document.querySelectorAll(sel)).some((e) => e.checkVisibility() && !e.closest('[inert]')), sel, { timeout: t, polling: 100 }).then(() => true).catch(() => false);
 
-  // In the page: every frame's lens against the rider, for `secs` from now.
-  const sample = async (label, secs, shots) => {
-    await page.evaluate(([secs]) => {
+  // In the page: every frame's lens against the rider, from now until the run (a new one: its tick under 2 s) has gone
+  // `secs`; the frames and a player's steer (`steer`: [from, to, key] in seconds of the run) timed from the run's start,
+  // as the page first sees it. (A Run Again after a finish waited 4.4 s for the world's warm before its run began.)
+  const sample = async (label, secs, shots, steer = []) => {
+    const clickAt = Date.now();
+    await page.evaluate(() => {
       const gs = window.__gs;
-      const T = (window.__lensT = { t0: performance.now(), rows: [], done: false });
+      const T = (window.__lensT = { t0: performance.now(), rows: [], stop: false });
       const V = gs.world.cam.camera.position.constructor;
       const step = () => {
         const t = (performance.now() - T.t0) / 1000;
@@ -52,36 +55,44 @@ async (page) => {
           rel.sx = Math.round((v.x * 0.5 + 0.5) * innerWidth);
           rel.sy = Math.round((-v.y * 0.5 + 0.5) * innerHeight);
         }
-        T.rows.push({ t: Math.round(t * 1000) / 1000, ph: gs.phase, mode: cam.mode, gap: Math.round(cam.riderGapNow * 100) / 100, tick: sim ? sim.tick : null, z: s ? Math.round(s.z * 10) / 10 : null, speed: s ? Math.round(s.speed * 10) / 10 : null, tr: cam.feel ? cam.feel.timeRender : null, rel: rel && { b: Math.round(rel.behind * 100) / 100, u: Math.round(rel.up * 100) / 100, a: Math.round(rel.aside * 100) / 100, sx: rel.sx, sy: rel.sy } });
-        if (t < secs) requestAnimationFrame(step);
-        else T.done = true;
+        T.rows.push({ t: Math.round(t * 1000) / 1000, ph: gs.phase, mode: cam.mode, gap: Math.round(cam.riderGapNow * 100) / 100, tick: sim ? sim.tick : null, z: s ? Math.round(s.z * 10) / 10 : null, speed: s ? Math.round(s.speed * 10) / 10 : null, steer: s ? Math.round((s.steer || 0) * 100) / 100 : null, gate: sim && sim.charmGates && sim.charmGates.length ? Math.round(sim.charmGates[0].z - s.z) : null, rel: rel && { b: Math.round(rel.behind * 100) / 100, u: Math.round(rel.up * 100) / 100, a: Math.round(rel.aside * 100) / 100, sx: rel.sx, sy: rel.sy } });
+        if (!T.stop) requestAnimationFrame(step);
       };
       requestAnimationFrame(step);
-    }, [secs]);
+    });
+    await page.waitForFunction(() => window.__gs.phase === 'run' && window.__gs.run && window.__gs.run.sim.tick < 120, null, { timeout: 30000, polling: 16 }).catch(() => {});
     const t0 = Date.now();
-    for (const at of shots) {
-      const wait = at * 1000 - (Date.now() - t0);
+    const acts = [...shots.map((at) => ({ at, go: () => page.screenshot({ path: `${c.out}${c.tag}-${label}-${at.toFixed(1)}s.png` }).catch(() => {}) }))];
+    for (const [from, to, key] of steer) acts.push({ at: from, go: () => page.keyboard.down(key) }, { at: to, go: () => page.keyboard.up(key) });
+    acts.sort((x, y) => x.at - y.at);
+    for (const a of acts) {
+      const wait = a.at * 1000 - (Date.now() - t0);
       if (wait > 0) await page.waitForTimeout(wait);
-      await page.screenshot({ path: `${c.out}${c.tag}-${label}-${at.toFixed(1)}s.png` }).catch(() => {});
+      await a.go();
     }
-    await page.waitForFunction(() => window.__lensT && window.__lensT.done, null, { timeout: (secs + 10) * 1000, polling: 200 }).catch(() => {});
-    const rows = await page.evaluate(() => window.__lensT.rows);
-    out.opens.push({ label, rows });
+    const left = secs * 1000 - (Date.now() - t0);
+    if (left > 0) await page.waitForTimeout(left);
+    const rows = await page.evaluate(() => {
+      window.__lensT.stop = true;
+      return window.__lensT.rows;
+    });
+    out.opens.push({ label, waitedMs: t0 - clickAt, rows });
   };
 
   await page.goto(`${c.base}?debug&save=fresh&tier=${c.tier}`);
   await visible('[data-fk="ride"]');
   await page.waitForTimeout(1500);
   await press('[data-fk="ride"]');
-  await phase('run');
-  await page.waitForTimeout(4000);
-  // Run 1: out at a fall (the sim's own crash).
-  await page.evaluate(() => window.__gs.run.sim.crash('tree'));
+  // (Run 1 from the title, for the reference: its fly-in from the title's shot is run 1's own.)
+  await sample('fromTitle', 4.5, [0.4, 1.2, 2.0, 3.2, 4.0], [[0.3, 0.9, 'ArrowRight'], [1.4, 1.9, 'ArrowLeft']]);
+  // Run 1: out at a fall (the sim crashed, then the app told, as r10-play.js does).
+  await page.evaluate(() => { const r = window.__gs.run; r.sim.s.invuln = 0; r.sim.crash('tree'); window.__gs.crashed(); });
   await visible('[data-fk="again"]', 30000);
   await page.waitForTimeout(2500);
   await press('[data-fk="again"]');
-  await sample('fromCrash', 6, [0.1, 0.4, 0.8, 1.2, 1.6, 2.0, 2.6, 3.2, 4.0, 5.0]);
-  // Run 2: set down 60 m short of the line, so its results are a finish's.
+  await sample('fromCrash', 6, [0.1, 0.4, 0.8, 1.2, 1.6, 2.0, 2.6, 3.2, 4.0, 5.0], [[0.3, 0.9, 'ArrowRight'], [1.4, 1.9, 'ArrowLeft']]);
+  // Run 2: set down 60 m short of the line, so its results are a finish's. (The app's own crash above: the sim's alone
+  // froze the run with no results.)
   await page.waitForTimeout(2000);
   await page.evaluate(() => {
     const sim = window.__gs.run.sim;
@@ -91,6 +102,6 @@ async (page) => {
   await visible('[data-fk="again"]', 60000);
   await page.waitForTimeout(2500);
   await press('[data-fk="again"]');
-  await sample('fromFinish', 6, [0.1, 0.4, 0.8, 1.2, 1.6, 2.0, 2.6, 3.2, 4.0, 5.0]);
+  await sample('fromFinish', 6, [0.1, 0.4, 0.8, 1.2, 1.6, 2.0, 2.6, 3.2, 4.0, 5.0], [[0.3, 0.9, 'ArrowRight'], [1.4, 1.9, 'ArrowLeft']]);
   return JSON.stringify(out);
-};
+}

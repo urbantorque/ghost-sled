@@ -12,6 +12,8 @@ import { lessonWords } from '../src/ui/hint';
 import { tr } from '../src/ui/deck/hud';
 import { charmGist } from '../src/game/charmcopy';
 import { CHARM } from '../src/sim/charms';
+import { Vector3 } from 'three';
+import { ChaseCamera, type CamTarget } from '../src/render/camera';
 
 // Round 11, clear4: the last point of the first five minutes. The lantern's job said first, what fills it a tip under
 // it; a crash's burst says fewer lines with the worst news kept; the gists read one way.
@@ -166,5 +168,43 @@ describe('the gists read one way', () => {
     expect(charmGist(CHARM.comet)).toBe('faster boosts, no saves');
     expect(charmGist(CHARM.hearth)).toBe('lantern refills after boosts');
     expect(charmGist(CHARM.wisp)).toBe('first crash each stage');
+  });
+});
+
+describe("a run's opening shot", () => {
+  const DOWN = new Vector3(0, 0, -1);
+  const at = (z: number, o: Partial<CamTarget> = {}): CamTarget => ({ pos: new Vector3(0, 0, -z), dir: DOWN, speed: 15, steer: 0, airborne: false, boost: 0, ...o });
+  const gap = (cam: ChaseCamera, z: number) => Math.hypot(cam.camera.position.x, cam.camera.position.z + z);
+  function fromResults(mode: 'hero' | 'finish' | 'orbit'): ChaseCamera {
+    const cam = new ChaseCamera();
+    cam.setAspect(16 / 9);
+    cam.ground = () => 0;
+    // The last run's end, 4 km down the course, then its results' frame there.
+    cam.mode = 'chase';
+    for (let i = 0; i < 30; i++) cam.update(at(4400), 1 / 60);
+    cam.mode = mode;
+    for (let i = 0; i < 30; i++) cam.update(at(4400, { speed: 0 }), 1 / 60);
+    return cam;
+  }
+
+  it('from run 2 on is a cut: the lens stands behind the rider on the first frame, at the chase framing', () => {
+    for (const mode of ['hero', 'finish'] as const) {
+      const cam = fromResults(mode);
+      cam.mode = 'chase';
+      cam.update(at(2, { intro: 1 }), 1 / 60);
+      expect(gap(cam, 2)).toBeLessThan(5);
+      // ...and a steer at once keeps it there (the hold never learns a fly-in).
+      for (let i = 0; i < 60; i++) cam.update(at(2 + i * 0.25, { intro: 1, steer: 0.6 }), 1 / 60);
+      expect(gap(cam, 2 + 59 * 0.25)).toBeLessThan(5);
+    }
+  });
+
+  it("run 1 from the title's shot keeps its fly-in, and a steer in it no longer holds the lens out", () => {
+    const cam = fromResults('orbit');
+    cam.mode = 'chase';
+    cam.update(at(2, { intro: 1 }), 1 / 60);
+    expect(gap(cam, 2)).toBeGreaterThan(100);
+    for (let i = 0; i < 90; i++) cam.update(at(2 + i * 0.25, { intro: 1, steer: 0.6 }), 1 / 60);
+    expect(gap(cam, 2 + 89 * 0.25)).toBeLessThan(8);
   });
 });
