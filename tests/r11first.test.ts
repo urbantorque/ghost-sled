@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { LANDING_RUN, PIECE_ASK_RUN, pieceAsked } from '../src/game/reached';
 import { START_GATE_Z } from '../src/sim/charms';
-import { START_HOLD_M, startGateZ } from '../src/game/teach';
+import { hudTeachOf, START_HOLD_M, startGateZ } from '../src/game/teach';
 import { HUD } from '../src/ui/deck/hud';
 import { NAMES } from '../src/ui/deck/names';
 
@@ -32,6 +32,13 @@ describe('nothing asked before it is taught', () => {
       expect(pieceAsked(v, 2), v).toBe(false);
       expect(pieceAsked(v, LANDING_RUN), v).toBe(true);
     }
+  });
+});
+
+describe('a fall says the lantern was empty only once its save is known', () => {
+  it("tells the HUD the save's card has been met", () => {
+    expect(hudTeachOf({ steer: 1, crouch: 1, pop: 1 }, {}, 0).ward).toBe(false);
+    expect(hudTeachOf({ steer: 1, crouch: 1, pop: 1, 'card.ward': 1 }, {}, 0).ward).toBe(true);
   });
 });
 

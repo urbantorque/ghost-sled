@@ -277,7 +277,7 @@ describe('the runs after', () => {
     expect(h.line).toBe(1);
     expect(shows(play(new HintCoach(), h, () => ground({ runs: 5, lineSince: 30 }), 1))).toEqual([]);
     const g = new HintCoach();
-    expect(shows(play(g, h, () => ground({ runs: 0, timer: 40, giftSince: 2 }), 0.5))).toEqual(['gift']);
+    expect(shows(play(g, h, () => ground({ runs: 0, timer: 40, giftSince: 2, draftTarget: true }), 0.5))).toEqual(['gift']);
   });
 
   // Round 11 (T3, "a set piece"): a set piece asking for a move not yet learned teaches it as it plays, on any run.

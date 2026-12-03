@@ -116,6 +116,24 @@ describe('the new moments of a descent', () => {
     expect(r2.of('notices.marquee')).toHaveLength(1);
   });
 
+  it("says a ghost's light in its pass's place only once the lantern is on the HUD (round 11, first2)", () => {
+    // (The gift waits on a timer: the router reaches it through window.)
+    const g = globalThis as unknown as { window?: unknown };
+    const had = 'window' in g;
+    if (!had) g.window = globalThis;
+    const mila2: GhostRef = { id: 4, name: 'Mila', kind: 'pool', dx: 1 };
+    const pass = { ...base, type: 'pass' as const, ghost: mila2, word: 'passed' as const, text: 'Passed', first: true, chain: 0, ladder: 1, octave: false, gifts: 5, muted: false };
+    const steal = { ...base, type: 'steal' as const, ghost: mila2, gift: true };
+    const off = rig([], { lanternShown: false });
+    off.router.handle([steal, pass]);
+    expect(off.of('fx.side')).toEqual([]);
+    const on = rig([], { lanternShown: true });
+    on.router.handle([steal, pass]);
+    expect(on.of('fx.side').map((c) => (c[1] as { text: string }).text)).toEqual(['Light from Mila']);
+    on.router.dropGift();
+    if (!had) delete g.window;
+  });
+
   it('a stage line flashes its clock and both splits, in the race-gap grammar', () => {
     const r = rig();
     r.router.handle([{ ...base, type: 'stage', index: 0, name: 'Stage 1', last: false, seconds: 72.46, vsGhost: { name: 'Mila', kind: 'pool', delta: 1.24 }, vsBest: -0.85 }]);
@@ -398,9 +416,9 @@ describe('BeatRouter', () => {
     const { router, of } = rig();
     const juno: GhostRef = { id: 6, name: 'Juno Vale', kind: 'pool', dx: 0 };
     router.handle([{ type: 'showdown', tick: 1, phase: 'start', ghost: juno, markerZ: 1495, say: { label: 'Showdown: Juno Vale', points: 0, tone: 'big' } }]);
-    // 295 m to the line of light, from 1,200 m: said as 300 m, in 10 m steps.
+    // 295 m to the line of light, from 1,200 m: said as 290 m, down to the 10 m (round 11, first2: never more than the line under the pill).
     expect(of('hud.raceStart')).toEqual([['hud.raceStart', 'Juno Vale', 1495, 1200]]);
-    expect(of('notices.race')).toEqual([['notices.race', 'Beat Juno in 300\u00a0m', 'pool', 'Reach the banner first']]);
+    expect(of('notices.race')).toEqual([['notices.race', 'Beat Juno in 290\u00a0m', 'pool', 'Reach the banner first']]);
     // Never the word "Showdown".
     expect(of('fx.pop')).toEqual([]);
     // (Round 11, first2: its own words, never the finish's. Won, the points' line says it, "First to the banner", so only

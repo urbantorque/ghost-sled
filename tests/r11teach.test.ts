@@ -57,8 +57,8 @@ describe('the lantern on the HUD, and the key cap', () => {
     t.sync(h, {}, u);
     t.sync(h, {}, u);
     expect(said.filter((x) => x[0] === 'teach').map((x) => x[1])).toEqual([
-      { lantern: false, boost: false },
-      { lantern: true, boost: false },
+      { lantern: false, boost: false, ward: false },
+      { lantern: true, boost: false, ward: false },
     ]);
   });
 });

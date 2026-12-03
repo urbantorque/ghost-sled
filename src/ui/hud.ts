@@ -892,9 +892,16 @@ export class Hud {
     if (this.comboOn.on) bump(this.comboEl, 1.12, 360);
   }
 
-  /** Round 11 (first2): the lantern is on the HUD with no cell lit, so a fall now is not one it can take. */
+  /** Round 11 (first2): the lantern is on the HUD with no cell lit, so a fall now is not one it can take; said only once
+   *  the save has met the lantern's save. (Before it, "Wipeout: lantern empty" three seconds after the boost's tip had
+   *  spent the only cell read as the game's own advice making the rider crash.) */
   get lanternEmpty(): boolean {
-    return this.lanOn.on && this.lanLit === 0;
+    return this.lanOn.on && this.lanLit === 0 && this.taught.ward === true;
+  }
+
+  /** Round 11 (first2): the lantern is on the HUD. */
+  get lanternShown(): boolean {
+    return this.lanOn.on;
   }
 
   /**

@@ -194,6 +194,9 @@ export class BeatRouter {
           if (this.gift && this.gift.id === b.ghost.id) this.sayGift();
           break;
         case 'steal': {
+          // (Round 11, first2: with no lantern on the HUD yet, the light has nothing to point at: the pass says itself.
+          // "Light from Juno Vale" was run 1's first callout, before any lantern.)
+          if (!this.hud.lanternShown) break;
           // Round 11: a ghost's gift waits a moment for its pass (above). (Round 11, first2: a wisp taken on a run without
           // the new rules, a round 10 record replayed, is the same light from the same ghost and is said the same way:
           // "Light stolen" was round 8's word for it.)
@@ -399,7 +402,8 @@ export class BeatRouter {
     if (b.phase === 'start') {
       this.raceId = b.ghost.id;
       const z = this.hud.distanceNow;
-      const left = Math.max(10, Math.ceil((b.markerZ - z) / 10) * 10);
+      // (Round 11, first2: down to the 10 m, never more than the line under the pill says: "in 110 m" after "in 100 m".)
+      const left = Math.max(10, Math.floor((b.markerZ - z) / 10) * 10);
       this.hud.raceStart(b.ghost.name, b.markerZ, z);
       if (left >= LIGHT_CARD_MIN_M) this.notices.race(tr('card.race.beat', { name: callName(b.ghost.name, b.ghost.kind), m: `${left}${NBSP}m` }), b.ghost.kind, tr('card.race.line'));
       this.hud.say(tr('card.race.beat', { name, m: tr('say.metres', { n: left }) }));

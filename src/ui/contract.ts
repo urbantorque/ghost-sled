@@ -599,6 +599,8 @@ export type FirstKind = 'lantern' | 'ward' | 'combo';
 export interface HudTeach {
   lantern: boolean;
   boost: boolean;
+  /** Round 11 (first2): the save has met the lantern's save (its card): only then does a fall with it empty say so. */
+  ward?: boolean;
 }
 
 /** Round 10 (D1): the lesson layer's state beside the lesson (ui/hint.ts): a run is being ridden, and the touch zones

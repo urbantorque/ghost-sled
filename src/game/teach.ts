@@ -72,7 +72,7 @@ export function firstLessonsDone(h: Counts): boolean {
 /** What the HUD may show of the lantern this run (HudTeach): on run 1 once its lessons are done; the key cap once the
  *  boost's tip has shown or a boost has been spent. */
 export function hudTeachOf(h: Counts, seen: Counts, runs: number): HudTeach {
-  return { lantern: runs >= 1 || firstLessonsDone(h), boost: (seen.dash ?? 0) > 0 || (h.dash ?? 0) > 0 || runs > SEASONED_RUNS };
+  return { lantern: runs >= 1 || firstLessonsDone(h), boost: (seen.dash ?? 0) > 0 || (h.dash ?? 0) > 0 || runs > SEASONED_RUNS, ward: firstMet('ward', h, runs) };
 }
 
 /** The rows of "How to ride" a save has been taught, in the sheet's order: each once its lesson or tip has shown (or
@@ -153,7 +153,8 @@ export class Teacher {
     // (Once in, the lantern and the key cap stay for the run.)
     t.lantern ||= this.teach.lantern;
     t.boost ||= this.teach.boost;
-    if (this.sent && t.lantern === this.teach.lantern && t.boost === this.teach.boost) return;
+    t.ward ||= this.teach.ward;
+    if (this.sent && t.lantern === this.teach.lantern && t.boost === this.teach.boost && t.ward === this.teach.ward) return;
     this.teach = t;
     this.send(ui);
   }
