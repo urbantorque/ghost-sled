@@ -100,6 +100,9 @@ export const HUD = {
   'hud.call.saved': 'Your lantern saved you',
   /** Round 11 (first2): a hit a charm took with no cell spent (Guardian Wisp's free hit, Last Lamp's). */
   'hud.call.charmSaved': 'Your charm saved you',
+  /** Round 11 (clear3): the same, the charm named: the save beside a lantern's card a second later read as one crash
+   *  saved twice. */
+  'hud.call.charmSavedBy': '{charm} saved you',
   /** Riding in a ghost's slipstream, once a spell. */
   'hud.call.draft': 'In a ghost’s wake',
   'hud.call.flow': 'In the flow',
@@ -118,7 +121,8 @@ export const HUD = {
   'say.wipeoutBehind': '{name} crashed behind you',
   'say.bestWipeout': 'Your best wiped out',
   // (Round 11, clear3: what was done, in plain words: "Near miss" was never explained.)
-  'say.veryNear': 'Only just missed it',
+  // (Round 11, clear3's first reading: "Only just missed it" read as something the rider had failed to reach.)
+  'say.veryNear': 'Very close call',
   'say.rough': 'Rough landing',
   // (Round 11, clear3: the finish's own points, on the callout line as the card says the time: the HUD's last score
   // was 12,000 to 17,000 short of the results', the finish's bonus never said.)
@@ -236,7 +240,8 @@ export const HUD = {
   /** Where a rider fell this run. */
   'label.marker': '{name} wiped out here',
   /** A tag's kind word under the name: the ghost who beat you (the grudge, unnamed), three runs running, a friend's. */
-  'label.kind.grudge': 'beat you',
+  // Round 11 (clear3): last run: mid-race, "Old Wren BEAT YOU" read as the race already lost.
+  'label.kind.grudge': 'beat you last run',
   'label.kind.nemesis': 'beat you 3 times',
   'label.kind.challenge': 'challenge',
   'label.kind.daily': 'Daily',

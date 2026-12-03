@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BOOST_SHOWS, CROUCH_HELD_S, CROUCH_UP_S, GAP_S, GATE_TIP_M, HintCoach, JUMP_AIR_TICKS, LAND_SHOWS, LENS_WAIT_S, LIP_SHOWS, REST_S, RETIRE_RING_RUNS, RETIRE_RUNS, STEER_REST_S, STEER_SHOWS, STEER_UP_S, TIP_READ_S, TIP_RETIRE_RUNS, WAKE_HOLD_S, type HintCounts, type HintFrame, type HintStep } from '../src/game/hints';
+import { BOOST_SHOWS, CROUCH_HELD_S, CROUCH_UP_S, GAP_S, GATE_TIP_M, HINT_HOLD_S, HintCoach, JUMP_AIR_TICKS, LAND_SHOWS, LENS_WAIT_S, LIP_SHOWS, REST_S, RETIRE_RING_RUNS, RETIRE_RUNS, STEER_REST_S, STEER_SHOWS, STEER_UP_S, TIP_READ_S, TIP_RETIRE_RUNS, WAKE_HOLD_S, type HintCounts, type HintFrame, type HintStep } from '../src/game/hints';
 import { defaultSave, merge } from '../src/game/save';
 import type { HintKind } from '../src/ui/contract';
 
@@ -290,11 +290,14 @@ describe('the runs after', () => {
     expect(shows(out)).toEqual(['draft', null]);
     expect(out[1].st.done).toBe('draft');
     expect(h.draft).toBe(1);
-    // Left before it was held: it goes, its moment passed.
+    // Left before it was held: it goes, its moment passed, but not before it can be read (round 11, clear3).
     const c2 = new HintCoach();
     const h2: HintCounts = { steer: 1, crouch: 1, pop: 1, dash: 1, charm: 1 };
     play(c2, h2, () => ground({ runs: 1, drafting: true }), 0.5);
-    expect(c2.step(ground({ runs: 1, drafting: false }), h2).show).toBeNull();
+    expect(c2.step(ground({ runs: 1, drafting: false }), h2).show).toBeUndefined();
+    const left = play(c2, h2, () => ground({ runs: 1, drafting: false }), 1);
+    expect(shows(left)).toEqual([null]);
+    expect(left[0].t).toBeCloseTo(HINT_HOLD_S - 0.5, 1);
     expect(h2.draft ?? 0).toBe(0);
   });
 

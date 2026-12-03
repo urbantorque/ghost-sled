@@ -434,7 +434,8 @@ export const NAMES = {
   'style.perfect': 'Perfect landing',
   // (Round 11, clear3: what was done, in plain words. "Near miss" and "Cleared" were never explained; a slingshot is a
   // boost out of a ghost's wake, two things the first runs teach.)
-  'style.nearMiss': 'Just missed it',
+  // (Round 11, clear3's first reading: "Just missed it" read as a jump or a gate missed, not a tree passed close.)
+  'style.nearMiss': 'Close call',
   'style.cleared': 'Jumped over it',
   'style.draft': 'Ghost wake',
   'style.slingshot': 'Wake boost',

@@ -3406,13 +3406,15 @@ export class App {
     return { time: sim.finished ? sim.s.finishTick / 60 : null, distance: sim.distance };
   }
 
-  /** Round 11 (clear3): whether a ghost this run passed is still behind you. At the run's end by the race's order (time,
-   *  then distance: the order the results show); mid-run (`live`) by where it rides on this frame. "You overtook 3 ghosts"
-   *  beside "6th of 6" read as the game lying: the results, Details, the next mountain's count and the missions all read
-   *  this one count of passes kept. */
+  /** Round 11 (clear3): whether a ghost counts as overtaken. At the run's end, every ghost behind you in the race's order
+   *  (time, then distance: the order the results show), so the count is the place's: 4th of 6 overtook 2. Mid-run
+   *  (`live`, for the missions' pass counts), a ghost this run passed that rides behind you on this frame. "You overtook 3
+   *  ghosts" beside "6th of 6" read as the game lying; then "0 of 4 ghosts" after 4th of 6, two riders beaten, read as
+   *  it lying the other way: the results, Details and the next mountain's count read the place. */
   private keptPass(t: GhostManager['tracks'][number], you: Standing, live: boolean): boolean {
-    if (!t.ready || !this.passedThisRun.has(t.entry.id)) return false;
+    if (!t.ready) return false;
     if (!live) return !aheadOf(trackStanding(t), you);
+    if (!this.passedThisRun.has(t.entry.id)) return false;
     const p = this.ghostPoses.get(t.entry.id);
     return !!p && p.z <= this.view.z;
   }

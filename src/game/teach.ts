@@ -78,7 +78,7 @@ export function firstLessonsDone(h: Counts): boolean {
 export function hudTeachOf(h: Counts, seen: Counts, runs: number): HudTeach {
   // (Round 11, clear3: and the wake and the drift once taught, so no style word comes before its lesson.)
   const met = (k: string): boolean => (h[k] ?? 0) > 0 || (seen[k] ?? 0) > 0 || runs > SEASONED_RUNS;
-  return { lantern: runs >= 1 || firstLessonsDone(h), boost: (seen.dash ?? 0) > 0 || (h.dash ?? 0) > 0 || runs > SEASONED_RUNS, ward: firstMet('ward', h, runs), lit: firstMet('lantern', h, runs), wake: met('draft'), drift: met('drift') };
+  return { lantern: runs >= 1 || firstLessonsDone(h), boost: (seen.dash ?? 0) > 0 || (h.dash ?? 0) > 0 || runs > SEASONED_RUNS, ward: firstMet('ward', h, runs), lit: firstMet('lantern', h, runs), wake: met('draft'), drift: met('drift'), combo: firstMet('combo', h, runs) || met('combo') };
 }
 
 /** The rows of "How to ride" a save has been taught, in the sheet's order: each once its lesson or tip has shown (or
@@ -175,7 +175,8 @@ export class Teacher {
     t.lit ||= this.teach.lit;
     t.wake ||= this.teach.wake;
     t.drift ||= this.teach.drift;
-    if (this.sent && t.lantern === this.teach.lantern && t.boost === this.teach.boost && t.ward === this.teach.ward && t.lit === this.teach.lit && t.wake === this.teach.wake && t.drift === this.teach.drift) return;
+    t.combo ||= this.teach.combo;
+    if (this.sent && t.lantern === this.teach.lantern && t.boost === this.teach.boost && t.ward === this.teach.ward && t.lit === this.teach.lit && t.wake === this.teach.wake && t.drift === this.teach.drift && t.combo === this.teach.combo) return;
     this.teach = t;
     this.send(ui);
   }

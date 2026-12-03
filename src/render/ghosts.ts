@@ -2129,9 +2129,10 @@ export class GhostVisuals {
         sx = (v.x / (-v.z * tanH)) * w * 0.5;
         sy = (-v.y / (-v.z * tanV)) * h * 0.5;
         off = Math.abs(sx) > w * 0.5 - 6 || Math.abs(sy) > h * 0.5 - 6;
-        // (Round 11, clear3: a rider ahead is never pointed at from the bottom of the screen, which reads as behind you.
-        // Below the frame (down a drop, or under the lens in the air), its chip sits as far up the screen, on its side.)
-        if (rival!.gap > 0 && sy > 0) sy = -sy;
+        // (Round 11, clear3: a rider ahead is never pointed at from the bottom half of the screen, which reads as behind
+        // you. Below the frame (down a drop, or under the lens in the air) its tag is often still on screen, pulled in at
+        // the edge, and the pill says where it is: no chip. A chip moved to the top named it in two places at once.)
+        if (rival!.gap > 0 && sy > 0) off = false;
       } else {
         // Behind the lens means behind you: the marker sits on the bottom edge, on the ghost's side.
         sx = Math.max(-1, Math.min(1, v.x / Math.max(1.5, Math.abs(v.z)))) * w * 0.5;

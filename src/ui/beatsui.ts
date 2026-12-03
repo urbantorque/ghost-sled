@@ -140,7 +140,8 @@ export class BeatRouter {
           if (b.source === 'sketchy') this.fx.retireStamp();
           // (Round 11, clear3: no style word before its time. A wake and a drift wait for their lessons, the points still
           // counted; and before run 3, when landings are named, a clean landing is "Landed", a step under "Good landing".)
-          if ((b.source === 'draft' && this.hud.wakeTaught === false) || (b.source === 'drift' && this.hud.driftTaught === false)) break;
+          // (A wake's boost waits with the wake: "Wake boost" on run 1 named a thing never shown.)
+          if (((b.source === 'draft' || b.source === 'slingshot') && this.hud.wakeTaught === false) || (b.source === 'drift' && this.hud.driftTaught === false)) break;
           if (b.source === 'clean' && this.hud.runNo < LANDING_RUN) {
             this.say({ ...b.say, label: tr('hud.call.landed') });
             break;
@@ -162,7 +163,9 @@ export class BeatRouter {
         case 'bank':
           // "Combo +4,296" on the line; the score shows under the time for 2 s. (Round 11, teach1: the save's first paid
           // combo is its card instead, "Combo +4,296 / Moves fill your lantern".)
-          if (this.notices.hasFirst('combo')) this.hud.showScore();
+          // (Round 11, clear3: and before the combo is taught, only the score: "Combo +840" came 20 s before the card that
+          // says what a combo is.)
+          if (this.notices.hasFirst('combo') || this.hud.comboTaught === false) this.hud.showScore();
           else this.fx.cashIn(b);
           // The combo is over: its flow goes with it (the next combo earns its own 'In the flow').
           this.hud.flowState('off');
@@ -191,8 +194,9 @@ export class BeatRouter {
           if (b.say) this.say(b.say);
           break;
         case 'comboLost':
-          // fx.lost retires any stamp too, then cracks the figure (or prints the line).
-          this.fx.lost(b.points, b.stake, b.best, b.crack);
+          // fx.lost retires any stamp too, then cracks the figure (or prints the line). (Round 11, clear3: not before the
+          // combo is taught: its figure just goes.)
+          if (this.hud.comboTaught !== false) this.fx.lost(b.points, b.stake, b.best, b.crack);
           this.hud.flowState('off');
           break;
         case 'bestComboPace':

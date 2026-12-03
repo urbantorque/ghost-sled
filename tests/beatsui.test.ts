@@ -753,6 +753,22 @@ describe('the first five minutes say what was done', () => {
     later.router.handle([call('draft', 'Ghost wake', 40), call('drift', 'Drift', 150), call('clean', 'Clean landing')]);
     expect(later.of('fx.pop').map((c) => c[1])).toEqual(['Ghost wake', 'Drift', 'Clean landing']);
   });
+
+  it('a wake’s boost waits with the wake, and a combo is not said by name before it is taught', () => {
+    const bank = { ...base, type: 'bank', points: 840, mult: 2, origin: 420, tier: 1, header: null, bump: false } as unknown as Beat;
+    const lost = { ...base, type: 'comboLost', points: 120, stake: 120, best: false, crack: false } as unknown as Beat;
+    const r = rig([], { runNo: 1, wakeTaught: false, comboTaught: false });
+    r.router.handle([call('slingshot', 'Wake boost', 200), bank, lost]);
+    expect(r.of('fx.pop')).toHaveLength(0);
+    expect(r.of('fx.cashIn')).toHaveLength(0);
+    expect(r.of('fx.lost')).toHaveLength(0);
+    expect(r.of('hud.showScore')).toHaveLength(1);
+    const later = rig([], { runNo: 2, wakeTaught: true, comboTaught: true });
+    later.router.handle([call('slingshot', 'Wake boost', 200), bank, lost]);
+    expect(later.of('fx.pop').map((c) => c[1])).toEqual(['Wake boost']);
+    expect(later.of('fx.cashIn')).toHaveLength(1);
+    expect(later.of('fx.lost')).toHaveLength(1);
+  });
 });
 
 describe('run 2’s set pieces read', () => {

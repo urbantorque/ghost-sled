@@ -14,7 +14,7 @@ import { DETAILS, td } from './deck/details';
 import { prizeWords } from './deck/books';
 import { tr } from './deck/results';
 import { medalWord } from './deck/names';
-import { DAILY_FROM_RUNS, firstFinish } from '../game/goals';
+import { DAILY_FROM_RUNS, firstFinish, shortMountain } from '../game/goals';
 import { LANDING_RUN, reachAt, xpNamed } from '../game/reached';
 import './meta.css';
 import './screens.css';
@@ -490,7 +490,9 @@ function detailsBody(body: HTMLElement, m: ResultsModel, ctx: Ctx, hd: UIHandler
   }
   // The next unlock, and the way into the garage when a sled is ready there.
   const u = m.nextUnlock ?? null;
-  if (u?.kind === 'mountain') lines.push(notP(td('details.next.mountain', { n: Math.max(1, u.need - Math.min(u.have, u.need)), mountain: u.name })));
+  // (Round 11, clear3: by the name the results and the title give it: "Frostfang Glacier" here beside "Frostfang opened" read as
+  // two places.)
+  if (u?.kind === 'mountain') lines.push(notP(td('details.next.mountain', { n: Math.max(1, u.need - Math.min(u.have, u.need)), mountain: shortMountain(u.name) })));
   else if (u?.kind === 'sled' && !first) {
     // (The garage's price, which nextUnlock carries since the shop lane; sim/sleds.ts keeps an older one.)
     // (The garage's price, which nextUnlock carries for a sled.)

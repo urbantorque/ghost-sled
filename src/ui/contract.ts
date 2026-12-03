@@ -612,6 +612,8 @@ export interface HudTeach {
   wake?: boolean;
   /** Round 11 (clear3): the save has been shown the drift's lesson (or drifted with it up): only then is a drift said. */
   drift?: boolean;
+  /** Round 11 (clear3): the save has met the combo's card or its tip: only then is a paid or lost combo said by name. */
+  combo?: boolean;
 }
 
 /** Round 10 (D1): the lesson layer's state beside the lesson (ui/hint.ts): a run is being ridden, and the touch zones

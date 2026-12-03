@@ -81,6 +81,9 @@ export const OF_WAIT_MS = 1000;
 /** The race pill shows while the rider it names is this close (m), and stays this long after (ms). */
 export const PILL_NEAR_M = 10;
 export const PILL_LINGER_MS = 2000;
+/** Round 11 (clear3): and not in a run's first moment (ms). The game's first frames still carry the last run's rider, and
+ *  run 2 opened on "avalanche29 146 m behind you". */
+export const PILL_SETTLE_MS = 300;
 /** The last stretch (m): the line to the finish joins the time, and the pill keeps its rider to the line. */
 export const FINISH_M = 300;
 /** The combo shows once it is worth keeping: this many moves, or this much at stake. */
@@ -319,6 +322,8 @@ export class Hud {
   private readonly nextFriend: Flag;
   /** Until when the pill lingers after its reason to show has gone. */
   private pillUntil = -1e9;
+  /** When the HUD last came up (PILL_SETTLE_MS). */
+  private shownAt = -1e9;
   /** A race to a line of light (the showdown): its rider, where its line is (z), and how far it was at the start. */
   private readonly raceTo = { name: '', z: 0, from: 0 };
   private readonly raceLineEl: HTMLElement;
@@ -656,6 +661,7 @@ export class Hud {
       this.ofFirstAt = -1;
       this.nameShown = '';
       this.pillUntil = -1e9;
+      this.shownAt = performance.now();
       this.raceTo.name = '';
       this.raceEndAt = -1e9;
       this.raceLineOn.set(false);
@@ -903,13 +909,16 @@ export class Hud {
     if (this.comboOn.on) bump(this.comboEl, 1.12, 360);
   }
 
-  /** Round 11 (clear3): whether the save has been taught the wake, and the drift (HudTeach): a style word waits for its
-   *  lesson. A HUD sent no teaching (tests, the harness) says them all. */
+  /** Round 11 (clear3): whether the save has been taught the wake, the drift and the combo (HudTeach): a style word
+   *  waits for its lesson. A HUD sent no teaching (tests, the harness) says them all. */
   get wakeTaught(): boolean {
     return this.taught.wake !== false;
   }
   get driftTaught(): boolean {
     return this.taught.drift !== false;
+  }
+  get comboTaught(): boolean {
+    return this.taught.combo !== false;
   }
 
   /** Round 11 (first2): the lantern is on the HUD with no cell lit, so a fall now is not one it can take; said only once
@@ -1381,7 +1390,7 @@ export class Hud {
     const g = m.nextGhost;
     const racing = this.raceTo.name !== '' && g !== null && g.name === this.raceTo.name;
     const duel = g !== null && (g.duel === true || racing);
-    const wanted = pillWanted(g ? g.gap : null, duel, toLine);
+    const wanted = now - this.shownAt >= PILL_SETTLE_MS && pillWanted(g ? g.gap : null, duel, toLine);
     if (wanted) this.pillUntil = now + PILL_LINGER_MS;
     const showPill = g !== null && (wanted || now < this.pillUntil);
     if (this.nextOn.set(showPill)) moved = true;

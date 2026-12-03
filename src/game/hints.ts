@@ -465,7 +465,9 @@ export class HintCoach {
         (s === 'dash' && !f.lit) ||
         (s === 'pop' && (f.airTicks > JUMP_AIR_TICKS || (!f.action && this.air <= HOP_S))) ||
         (s === 'charm' && (f.gateIn ?? Infinity) > GATE_TIP_M) ||
-        (s === 'draft' && !f.drafting) ||
+        // (Round 11, clear3: not before its hold. Gone the frame the wake broke, "Stay in their wake" was up 0.1 s, a
+        // flash nobody could read.)
+        (s === 'draft' && !f.drafting && this.up >= HINT_HOLD_S) ||
         (s === 'combo' && f.combo !== true));
     // (A lip will not wait: the jump, or the crouch asked for again at a lip, takes the lane from any lesson's hold.)
     const urgent = want !== s && (want === 'pop' || (want === 'crouch' && this.lipNear));

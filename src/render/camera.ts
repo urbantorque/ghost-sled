@@ -994,6 +994,9 @@ export class ChaseCamera {
     this.lastSpeed = NaN;
     this.accelS = this.chatterS = 0;
     this.dashT = this.breathT = -1;
+    // (Round 11, clear3: not known until the lens has moved this run. Kept, the results' lens beside the rider read as
+    // near on a run's first frame, and run 2's first lesson came up over the opening shot.)
+    this.riderGap = Infinity;
     resetCine();
   }
 

@@ -103,9 +103,15 @@ for (const R of cap.runs.filter((x) => x.n <= maxRuns)) {
       const said = unit === 'lantern' ? text.replace(/\(no words\) ?/, '').replace(/\[(\d) full[^\]]*\]/, (_, k) => `(meter: ${k} of 3 cells full)`).trim() : text;
       // (A line whose figure rolls up, "Combo +1,567" to "Combo +3,134", is said once, at its last figure.)
       const lbl = (x) => x.replace(/[+\d,]+$/, '').trim();
-      const prev = words[words.length - 1] || '';
-      const pm = /^- ([\d.]+) s: (\w+): (.*)$/.exec(prev);
-      if (text && pm && pm[2] === unit && unit === 'callout' && lbl(pm[3]) === lbl(said) && r.t - Number(pm[1]) < 1.5 && /\d$/.test(said)) words[words.length - 1] = `- ${pm[1]} s: ${unit}: ${said}`;
+      // (clear3: looked for over the last few lines, not only the one before: the combo's and the score's lines come between
+      // a rolling "Combo +484" and its "+1,936", and three callouts in 0.2 s read as three combos.)
+      let roll = -1;
+      for (let back = words.length - 1; back >= Math.max(0, words.length - 6) && roll < 0; back--) {
+        const pm = /^- ([\d.]+) s: (?:(\w+): (.*)|.*)$/.exec(words[back] || '');
+        if (!pm || r.t - Number(pm[1]) >= 1.5) break;
+        if (pm[2] === 'callout') roll = unit === 'callout' && text && lbl(pm[3]) === lbl(said) && /\d$/.test(said) ? back : -2;
+      }
+      if (roll >= 0) words[roll] = words[roll].replace(/: callout: .*$/, `: callout: ${said}`);
       else if (text) words.push(`- ${r.t.toFixed(1)} s: ${unit}: ${said}`);
       else if (unit === 'lesson' || unit === 'card' || unit === 'lantern') words.push(`- ${r.t.toFixed(1)} s: ${unit} gone`);
       if (!text) continue;
