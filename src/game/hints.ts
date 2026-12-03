@@ -186,6 +186,9 @@ export interface HintFrame {
   comboClock?: number;
   /** Round 11 (first2): a race to the banner is on: the wake's tip waits. */
   racing?: boolean;
+  /** Round 11 (clear4): you lead the race (1st): the wake's tip waits. "Stay in their wake" while 1st read as an order to
+   *  drop back. */
+  leading?: boolean;
   /** Round 11 (first2): a combo paid this frame (the sim's comboBank): the combo's tip goes with its check. */
   comboPaid?: boolean;
   /** Round 11 (first2): the lantern's first card has been seen ("Lantern lit / Gold lights fill it"; teach.ts firstMet),
@@ -372,7 +375,7 @@ export class HintCoach {
     this.wakeFor = f.drafting ? this.wakeFor + f.dt : 0;
     if (up('draft') && this.wakeFor >= WAKE_HOLD_S && !known('draft')) learned.push('draft');
     const wakeLeft = up('draft') ? this.upFor('draft') < TIP_UP_S : shows('draft') < TIP_SHOWS;
-    if (!want && open('draft') && !learned.includes('draft') && wakeLeft && f.drafting && (up('draft') || f.timer >= WAKE_AFTER_S) && quiet('draft') && f.racing !== true) want = 'draft';
+    if (!want && open('draft') && !learned.includes('draft') && wakeLeft && f.drafting && (up('draft') || f.timer >= WAKE_AFTER_S) && quiet('draft') && f.racing !== true && (up('draft') || f.leading !== true)) want = 'draft';
 
     // Round 11 (clear4): the lights' tip, "Gold lights fill it" under the lantern, at a gold light taken once the lantern is
     // on the HUD: how it fills, said before its card says what it is for. Read TIP_READ_S, it is done. (Before the combo's:

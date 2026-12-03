@@ -5195,9 +5195,10 @@ export class App {
         lineSince: this.teach.lineSince,
         giftSince: this.teach.giftSince,
         missSince: this.teach.missSince,
-        // (Round 11, clear4: the lights' tip's moment, and no tip starting under a race card just up.)
+        // (Round 11, clear4: the lights' tip's moment, no tip starting under a race card just up, and no wake's tip while 1st.)
         lightsSince: this.teach.lightsSince,
         raceCard: this.ui.raceCard?.() ?? false,
+        leading: this.frameStandings?.rank === 1,
         piece: this.pieceLesson(sim),
         combo: sim.combo.active && sim.combo.chain >= 3,
         comboClock: sim.combo.window > 0 ? sim.combo.timer / sim.combo.window : 1,

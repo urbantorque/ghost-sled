@@ -87,6 +87,15 @@ function ui() {
   return { u, teach };
 }
 
+describe("the wake's tip", () => {
+  it('waits while you lead the race: "Stay in their wake" while 1st read as an order to drop back', () => {
+    const h = (): HintCounts => ({ steer: 1, crouch: 1, pop: 1, lights: 1 });
+    const wake = (leading: boolean) => play(new HintCoach(), h(), () => ground({ runs: 1, drafting: true, timer: 30, leading }), 1).map((x) => x.show);
+    expect(wake(false)).toContain('draft');
+    expect(wake(true)).not.toContain('draft');
+  });
+});
+
 describe("run 1's lantern on its own beat", () => {
   it('comes onto the HUD LANTERN_IN_S after the lessons, and the lights it takes from then are the tip moment', () => {
     const t = new Teacher();
