@@ -77,7 +77,7 @@ function farFoot(c: Course, x: number, z: number): number {
   return Math.max(c.ground(x, z), c.baseY(z) - 0.5);
 }
 /** Round 11: the First Drop's ring poles at the lip (their rings are light). (The course2 lane: masts of 22 m, and their
- *  rings half as large again, so they stand over the run-in's brow at the card: the run-in steepens into the lip, and at
+ *  rings twice the size, so they stand over the run-in's brow at the card: the run-in steepens into the lip, and at
  *  8.5 m, and at 12, the rings were two dots on the brow's line from the card's moment, 117 m short of the lip.) */
 const RING_POLE = 22;
 /** Round 11: Mirror Lake's lamps at the ice's edge, metres tall. (The course2 lane: 8.4, from 5.2, so the card's moment
@@ -1096,10 +1096,10 @@ export class VerbWorld {
     if (s.z < lip + 30) {
       for (const side of [-1, 1]) {
         const x = c.centerX(lip - 3) + side * (c.halfWidth(lip - 3) + 2.2);
-        const y = c.ground(x, lip - 3) + RING_POLE + 2.4;
+        const y = c.ground(x, lip - 3) + RING_POLE + 4.5;
         const lum = over ? (l.won ? 1.6 : 0.3) : 1.2 * breathe;
-        kit.glow(x, y, lip - 3, 5.4, over && !l.won ? DIM : MARK, lum, GLOW_RING);
-        kit.glow(x, y, lip - 3, 11, LIGHT, 0.3 * lum, GLOW_SOFT);
+        kit.glow(x, y, lip - 3, 11, over && !l.won ? DIM : MARK, lum, GLOW_RING);
+        kit.glow(x, y, lip - 3, 20, LIGHT, 0.3 * lum, GLOW_SOFT);
       }
     }
     // A dotted arc of light from the lip through the three rings: taken, a span turns white gold; missed,
@@ -1157,7 +1157,7 @@ export class VerbWorld {
           const won = over && l.won && done >= 0;
           // (The course2 lane: a lantern of the ice's own deep blue under its star. By day an ice-white light on sunlit snow
           // was nothing at the card's moment; a lit form in a value of its own reads against the snow and the sky.)
-          this.lan(x, y - 0.9, z, null, 1.1, 1.5, 1.1, won ? WHITE_GOLD : LAKE, won ? 1.6 : 1.1);
+          this.lan(x, y - 1.4, z, null, 2, 2.8, 2, won ? WHITE_GOLD : LAKE, won ? 1.6 : 1.1);
           kit.glow(x, y, z, 3.8, won ? WHITE_GOLD : ICE, won ? 2 : 1.6, GLOW_STAR);
           kit.glow(x, y, z, 9, ICE, 0.38, GLOW_SOFT);
         }
