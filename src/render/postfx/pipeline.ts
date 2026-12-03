@@ -141,7 +141,11 @@ export class Pipeline {
     this.ao.configure(this.switches.ao ? passes.ao : 'off', passes.contact && this.switches.contact);
     this.shafts.configure(this.switches.shafts ? passes.shaftTaps : 0, passes.shaftDiv);
     this.lens.configure(this.switches.dof ? passes.dofTaps : 0, this.switches.blur ? passes.blurTaps : 0);
-    if (!wantsTaa(passes, this.switches)) this.taa.rest();
+    if (!wantsTaa(passes, this.switches)) {
+      this.taa.rest();
+      // (Round 11, the perf2 lane: and the after pass's twins of the rider's materials, after.ts.)
+      this.after.release();
+    }
   }
 
   /** The frame's size, and the scene's (smaller under the reconstruction). What reads the scene's own

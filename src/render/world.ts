@@ -691,6 +691,9 @@ export class World {
     this.cam.camera.layers.enable(AFTER_LAYER);
     this.mirrorCam.layers.enable(AFTER_LAYER);
     this.post.pipe.after.kept.push(this.sky.root, this.midground.root, this.overlooks.root);
+    // (Round 11, the perf2 lane: what is put on the after and hero layers has its programs for that pass compiled out of
+    // sight first, postfx/after.ts prepared.)
+    this.post.pipe.after.host = { renderer: this.renderer, scene: this.scene, camera: this.cam.camera };
     // (As setCourse: a run on the mountain the world was built for never passes through it.)
     this.post.fringeK = this.course.biome === 'blossom' ? 0 : 1;
     // (Round 8's review: the lens's speed blur at the frame's sides smeared Sakura's near snow into "claw marks" and
