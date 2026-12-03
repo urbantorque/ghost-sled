@@ -364,6 +364,41 @@ describe('ResolutionScaler by the GPU', () => {
     expect(s.hasRoom).toBe(false);
   });
 
+  // Round 11 (the perf2 lane, notes/r11-perf2.md 4c): a step judged against a lighter second before it.
+  it('lets a take-back go when the scale above then runs over what the step measured (a place grown heavier under it)', () => {
+    const s = new ResolutionScaler();
+    const seen: number[] = [];
+    s.onChange = (k) => seen.push(k);
+    // (Pinecrest's run start at High here: 21 ms of GPU before the first step, then a place whose frame is 29 ms at the
+    // full scale, 80% of it by the pixels. The step to 0.85 saved a fifth, but was judged against the lighter second.)
+    let t = 0;
+    for (; t < 12; t += 1 / 60) {
+      s.gpu(t < 2.4 ? 21 : 29 * (0.2 + 0.8 * s.scale * s.scale));
+      s.frame(1 / 60, 4);
+    }
+    expect(seen.slice(0, 3)).toEqual([RENDER_SCALES[1], 1, RENDER_SCALES[2]]);
+    expect(s.scale).toBeLessThan(1);
+  });
+
+  it('lets a take-back go once in half a minute: the next one inside it holds', () => {
+    const s = new ResolutionScaler();
+    const seen: number[] = [];
+    let at85 = 0;
+    s.onChange = (k) => {
+      seen.push(k);
+      if (k === RENDER_SCALES[1]) at85++;
+    };
+    // (As above to the first take-back, let go; then a place whose pixels stop mattering: 0.72 saves nothing on 29 ms, and
+    // its take-back, two seconds after the last was let go, holds 0.85.)
+    const gpu = (k: number, t: number) => (t < 2.4 ? 21 : k === 1 ? 29 : k === RENDER_SCALES[1] ? (at85 === 1 ? 22.6 : 28.6) : 28.4);
+    for (let t = 0; t < 30; t += 1 / 60) {
+      s.gpu(gpu(s.scale, t));
+      s.frame(1 / 60, 4);
+    }
+    expect(seen).toEqual([RENDER_SCALES[1], 1, RENDER_SCALES[2], RENDER_SCALES[1]]);
+    expect(s.hasRoom).toBe(false);
+  });
+
   it('waits twice as long before each try up that fails again', () => {
     const s = new ResolutionScaler();
     const ups: number[] = [];

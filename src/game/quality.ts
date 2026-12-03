@@ -388,6 +388,10 @@ export class ResolutionScaler {
    *  round 11 that held for the tier. */
   private floor = RENDER_SCALES.length - 1;
   private deeperAt = -Infinity;
+  /** Round 11 (the perf2 lane): the GPU's median at the scale a take-back left, until the first full second back above
+   *  has checked it (NaN when none waits); and when a take-back was last found wrong and let go. */
+  private backFrom = NaN;
+  private backFreedAt = -Infinity;
   /** Round 11: the GPU's times (ms) of the last GPU_WINDOW seconds, oldest first, with when each came in. */
   private gpus: number[] = [];
   private gpuAt: number[] = [];
@@ -447,11 +451,13 @@ export class ResolutionScaler {
     this.goodTime = 0;
     this.downFrom = NaN;
     this.stepFrom = NaN;
+    this.backFrom = NaN;
   }
 
   /** Back to the full scale, the window cleared (a tier change: the new tier is judged afresh). */
   reset(): void {
     this.downFrom = NaN;
+    this.backFrom = NaN;
     this.floor = RENDER_SCALES.length - 1;
     this.deeperAt = -Infinity;
     for (let k = 0; k < this.upHold.length; k++) {
@@ -570,10 +576,25 @@ export class ResolutionScaler {
       }
       this.stepFrom = NaN;
     }
+    // (Round 11, the perf2 lane: a take-back is checked by the first full second back above. Where that runs over what
+    // the step's own second measured, the step had saved after all, and the place had grown heavier under it: a run's
+    // first seconds on Pinecrest at High here, 23.5 ms at 0.85 judged against 21.3 before the step, then 29.4 back at 1,
+    // where the hold kept it half a minute at 47 fps (notes/r11-perf2.md 4c). The hold is let go, once in
+    // DEEPER_RETRY_S, so a place whose GPU swings as much as a step does cannot see-saw.)
+    if (!Number.isNaN(this.backFrom)) {
+      if (span < GPU_WINDOW * 0.9) return;
+      const saved = this.backFrom < g50 * 0.97;
+      this.backFrom = NaN;
+      if (saved) {
+        this.floor = RENDER_SCALES.length - 1;
+        this.deeperAt = -Infinity;
+        this.backFreedAt = this.clock;
+      }
+    }
     if (!Number.isNaN(this.downFrom)) {
       const gained = g50 < this.downFrom * 0.97;
       this.downFrom = NaN;
-      if (!gained) return this.takeBack();
+      if (!gained) return this.takeBack(g50);
     }
     if (slow && this.hasRoom) {
       // (A step up taken back this soon was a try that failed: that scale waits twice as long before the next.)
@@ -611,11 +632,13 @@ export class ResolutionScaler {
     this.stepFromI = from;
   }
 
-  /** A step down that did not make the frames faster goes back up, and the scaler goes no deeper for a while. */
-  private takeBack(): void {
+  /** A step down that did not make the frames faster goes back up, and the scaler goes no deeper for a while. (Round 11,
+   *  the perf2 lane: by the GPU, `at` is its median at the scale left, for the check above.) */
+  private takeBack(at = NaN): void {
     this.floor = this.i - 1;
     this.deeperAt = this.clock + DEEPER_RETRY_S;
     this.go(this.i - 1);
     this.stepFrom = NaN;
+    if (this.clock - this.backFreedAt >= DEEPER_RETRY_S) this.backFrom = at;
   }
 }
