@@ -7,7 +7,7 @@ Repo: `C:\Users\roger\OneDrive\Desktop\Ghost Sled`. Your worktree: `...\.claude\
 `notes/r11-lanes.md` first (all of it; its machine rules are hard limits: one browser on the machine through the slot,
 shared with the clear3 lane, so batch; no heavy job while any browser is open, and a build or a long probe takes the
 heavy slot; CRLF, so edit with the Edit tool or node, never `sed -i`; the trailer; output under
-`C:/Users/roger/OneDrive/Desktop/Ghost Sled/shots/r11/smooth3/`; your port 4922). Then DECISIONS 435 to 437,
+`C:/Users/roger/OneDrive/Desktop/Ghost Sled/shots/r11/smooth3/`; your port 4922). Then DECISIONS 435 to 438,
 `notes/r11-perf2.md` (all of it: sections 1b, 6 and 7 and "What the main lane must decide" are your list, and its probes
 `scripts/playtest/r11-perf2-*` and `r11-matrix.js` are yours to reuse), `notes/r11-smooth1.md`, and the memory notes the
 lanes' file cites (headless GPU captures, Low's loss can be page work, probe hygiene, the fresh browser's load stall).
@@ -33,9 +33,10 @@ saves and a blind pair.
    nothing.
 3. **The Long Night's start** (Ride's click builds the first leg's course, 83 to 85 ms inside the click, then a 117 to
    133 ms frame, on every tier and the phone). Set the night's first leg when the night is picked on the title, behind
-   the switch's veil as a title chip does, so Ride starts on the next frame (437).
-4. **The sound's first press** builds the core in the gesture (177 to 357 ms of script on a cold visit). Build what
-   need not be in the gesture on the first idle after it, keeping the first press's sound; and give the crowd's cheer
+   the switch's veil as a title chip does, so Ride starts on the next frame (438).
+4. **The sound's first press** holds a task of 177 to 357 ms on a cold visit that the methods it calls do not
+   account for. Profile it (a CPU profile of the press), then build what need not be in the gesture on the first idle
+   after it, keeping the first press's sound; and give the crowd's cheer
    take the take bank's plain-function treatment (about 50 MB of garbage as it is made).
 5. **The rider's shadow on High and Ultra** (perf2 2b): the rider is drawn again with no lights and takes no cast
    shadow, where Medium's and Low's do. A blind pair of High frames under a tree's or a gate's shadow, lit against

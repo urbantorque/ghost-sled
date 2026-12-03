@@ -5939,3 +5939,34 @@ that read apart.
       contradicts the run or names what a new player cannot see or was never told; the new-player critic to 8 with the
       sheet held at 9, four readings at most. **smooth3** (port 4922, from perf2's merge): no start, switch or set piece
       holds a frame a player can feel. Then **qa** on the merged tree, then the quiet sitting and the release candidate.
+
+438. **perf2 merged: every mode measured, the scaler's step cheap, a run's garbage cut** (`notes/r11-perf2.md`; raw
+    output in `shots/r11/perf2/`). Merged after first2 with no conflict. tsc clean; the full suite 142 files, 2,465 tests.
+    - *What it did:* the every-mode matrix on the merged tree (35 probes, desk and phone, every tier). The scaler's step
+      moves the post stack into a scaled target and keeps the canvas: under 2 ms a step, where the canvas's resize cost
+      up to 156. A take-back is judged by its first full second at the scale above, so a step that saved is no longer
+      undone against a lighter second and held for 30 s: High and Ultra on Pinecrest 58.6, 59.2 and 59.9 fps against the
+      base's 54.7, 52.2 and 48.8. Medium floored at 0.85. Ghost poses pooled, the take bank's phasor in a plain function
+      (2.2 MB a second of a first run's garbage gone, every take the same to the bit), the landing march, the ribbons and
+      the after pass's twins. Ultra's first picture 50 to 83 ms. Low and the phone hold 59.7 to 60 fps everywhere; the
+      Old Run is the GPU's heaviest place (Medium 54.7).
+    - *Short:* a run's garbage, 18.1 MB a second on a first run, 13.4 warmed, 7.9 on Low (bar 4; the base 20.3, 16.0,
+      10.1); Ride at 4x 3.0 to 3.6 s (bar 2; the base 2.6 to 3.9); a cold visit's first picture 100 to 117 ms (the base
+      100 to 133); a set piece made whole in one held frame (233 ms at a moody Run Again on High and Ultra, 113 to 272 on
+      a cold title); the Long Night's start 150 to 200 ms on every tier, the click building the first leg's course.
+    - *The calls* (the main lane's, by 433):
+      - *The 4 MB a second bar* is a direction, not a gate, for this release. What is left is the closed sim's `Course`
+        (about 400 bytes of garbage a `ground` call, asked thousands of times a second), three's vec3 uploads and the
+        streaming. Round 12's sim window takes an allocation pass on `Course` alone, held bit for bit by
+        `tests/five.test.ts` and every record's replay, with 437's ward grace and run 1's showdown.
+      - *Ride at 4x* is recorded at 3.0 to 3.6 s for this release. Two seconds needs the World built across frames behind
+        the boot screen: a later round's work on the boot.
+      - *Taken as built:* the scaler (the post stack at the scale, the canvas kept, Medium's floor, the take-back's
+        check); the pose pool; the kind twins.
+      - *To smooth3:* a set piece made one step a frame; the run's scene drawn once out of sight before a cold visit's
+        first picture; the Long Night's first leg set when the night is picked on the title, behind the switch's veil (the
+        title then stands on the leg's mountain, as a chip's switch does); the first press profiled, and what need not be
+        in the gesture built on the first idle after it; the crowd's cheer take made without its 50 MB of garbage; the
+        rider's shadow on High and Ultra by a blind pair, the lit rider taken if picked; Frostfang's collapse on Low
+        traced at 6x (course2 has finished).
+    - *smooth3* starts at this merge (port 4922), beside clear3.
