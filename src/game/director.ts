@@ -2,12 +2,12 @@ import { type ChaosEvent, Mood } from '../sim/chaos';
 import type { BiomeId } from '../sim/mountains';
 import type { RivalEvent } from '../sim/rivals';
 import type { StyleKind } from '../sim/scoring';
-import { SYNERGIES } from '../sim/charms';
+import { CHARM, SYNERGIES } from '../sim/charms';
 import { charmTakeLine } from './charmcopy';
 import { TRICKS } from '../sim/tricks';
-import { flipWords, graveName, legendWords, nm, stageName, styleWords, synergyWords, trickCallWords } from '../ui/deck/names';
+import { charmName, flipWords, graveName, legendWords, nm, stageName, styleWords, synergyWords, trickCallWords } from '../ui/deck/names';
 import { tr } from '../ui/deck/hud';
-import { FIRST_RUN_STOMP, FREE_TUMBLE_Z, type Sim, type SimEvent } from '../sim/sim';
+import { FIRST_RUN_STOMP, FREE_TUMBLE_Z, LANTERN, type Sim, type SimEvent } from '../sim/sim';
 import type { StyleTone } from '../ui/contract';
 import { CRASH_PACK_NEAR_M, IDLE_FEEL, NAMED, POP_DEFER, WHISKER_GAP, WHISKER_SPEED, type Beat, type BeatLogEntry, type BeatOf, type Feel, type GhostRef } from './beats';
 import { FinaleTracker } from './finales';
@@ -184,6 +184,12 @@ const DUEL_AFTER_TICKS = 120;
 const LEAD_TICKS = 600;
 const LEAD_GHOSTS = 3;
 const LEAD_REARM_TICKS = 300;
+/** Round 11 (clear3): the lead is said once it has been held this long (ticks): a lead of half a second, lost to two
+ *  riders in the next two, was "You took the lead" over 2nd, 3rd and 4th. */
+const LEAD_HOLD_TICKS = 45;
+/** Round 11 (clear3): a rider who passed you is not said passing you again this soon (ticks) with no pass of yours said
+ *  between: "Old Wren passed you" twice in a second read as a repeat. */
+const SAID_BY_TICKS = 600;
 /** The start-line call: the rival (pill, C11 ring, chip) stays on its ghost this long (s), a quarter
  *  second under the HUD's call flash (CALL_MS, POP_DEFER.call), which starts a frame or more after the
  *  beat: held for the whole flash, the pill showed the call's ghost for 130 to 220 ms after the flash
@@ -367,6 +373,12 @@ export class Director {
   private ladderN = 0;
   private leadArmed = true;
   private leadLost = 0;
+  /** Round 11 (clear3): ticks held in the lead (LEAD_HOLD_TICKS), and the riders whose pass of you went unsaid (a
+   *  start-line jostle, inside a duel): winning that place back is no news either. */
+  private leadFor = 0;
+  private unsaidBy = new Set<number>();
+  /** Round 11 (clear3): riders whose pass of you was said, and when, with none of yours said since (SAID_BY_TICKS). */
+  private saidBy = new Map<number, number>();
   private leading = false;
   private call: { id: number; at: number } | null = null;
   private callDone = false;
@@ -686,6 +698,9 @@ export class Director {
     this.ladderN = 0;
     this.leadArmed = true;
     this.leadLost = 0;
+    this.leadFor = 0;
+    this.unsaidBy.clear();
+    this.saidBy.clear();
     this.leading = false;
     this.call = null;
     this.callDone = false;
@@ -965,9 +980,13 @@ export class Director {
         });
         // Passes with the duel ghost still pay a first pass but say nothing: the duel's result will (or
         // just did: the wreck of a ghost that crashed out of its duel is that result's, not a 'Beat').
-        const muted = c.muted || (this.duels.open === id && !resolved.has(id)) || (wreck && this.afterDuel(id, sim.tick));
+        // (Round 11, clear3: and a place won back from a rider whose pass of you was never said: "You passed vik_rides" twice
+        // in a second, nothing between.)
+        const muted = c.muted || (this.duels.open === id && !resolved.has(id)) || (wreck && this.afterDuel(id, sim.tick)) || (c.word === 'tookBack' && this.unsaidBy.has(id));
+        this.unsaidBy.delete(id);
         // (The burst counts before the settle below, which waits while one still counts.)
         if (!muted) {
+          this.saidBy.delete(id);
           if (c.word === 'slung') {
             this.slungN = slungN;
             this.lastSlungPassTick = sim.tick;
@@ -1004,7 +1023,14 @@ export class Director {
         }
       } else if (ev.type === 'passedBy') {
         this.passedYou.add(id);
-        const muted = this.duels.open === id || (sim.tick < START_TICKS && !this.ledBy2m.has(id));
+        const saidAt = this.saidBy.get(id);
+        const again = saidAt !== undefined && sim.tick - saidAt <= SAID_BY_TICKS;
+        const muted = this.duels.open === id || (sim.tick < START_TICKS && !this.ledBy2m.has(id)) || again;
+        if (muted) this.unsaidBy.add(id);
+        else {
+          this.unsaidBy.delete(id);
+          this.saidBy.set(id, sim.tick);
+        }
         this.push({ type: 'passedBy', tick: sim.tick, ghost: this.ref(t, f, sim), muted }, sim);
       }
     }
@@ -1043,10 +1069,15 @@ export class Director {
     // Taking the lead: rank 1 after 10 s with 3 or more ghosts, one still riding. Once, or again after
     // losing it for 5 s.
     if (live) {
-      const lead = f.standings.rank === 1 && f.standings.of - 1 >= LEAD_GHOSTS && sim.tick >= LEAD_TICKS && this.anyLive(f);
+      const first = f.standings.rank === 1 && f.standings.of - 1 >= LEAD_GHOSTS && this.anyLive(f);
+      const lead = first && sim.tick >= LEAD_TICKS;
+      // (Round 11, clear3: 1st already as the 10 s come is not taking the lead: "You took the lead" was said with the
+      // place standing at 1st for seconds.)
+      if (first && !lead) this.leadArmed = false;
+      this.leadFor = lead ? this.leadFor + dTicks : 0;
       if (lead) {
         this.leadLost = 0;
-        if (!this.leading && this.leadArmed) {
+        if (!this.leading && this.leadArmed && this.leadFor >= LEAD_HOLD_TICKS) {
           this.leadArmed = false;
           this.push({ type: 'lead', tick: sim.tick, of: f.standings.of }, sim);
         }
@@ -1054,7 +1085,8 @@ export class Director {
         this.leadLost += dTicks;
         if (this.leadLost >= LEAD_REARM_TICKS) this.leadArmed = true;
       }
-      this.leading = lead;
+      // (Held: `leading` is the lead as said, so the line comes once, as the hold is met.)
+      this.leading = lead && this.leadFor >= LEAD_HOLD_TICKS;
     }
 
     // ---- The sim events, in order. Finales go where the event they answer sits.
@@ -1081,7 +1113,10 @@ export class Director {
       if (p.e.type === 'ward') {
         const charm = cells >= 0 && p.e.cells >= cells;
         cells = p.e.cells;
-        this.push({ type: 'callout', tick: p.tick, source: charm ? 'charmWard' : 'ward', say: { label: tr(charm ? 'hud.call.charmSaved' : 'hud.call.saved'), points: 0, tone: 'big' } }, sim);
+        // (Round 11, clear3: the charm by its name, the one the arch's pick named.)
+        const by = !charm ? '' : sim.charms?.includes(CHARM.wisp) ? charmName('wisp') : sim.charms?.includes(CHARM.lamp) ? charmName('lamp') : '';
+        const label = !charm ? tr('hud.call.saved') : by ? tr('hud.call.charmSavedBy', { charm: by }) : tr('hud.call.charmSaved');
+        this.push({ type: 'callout', tick: p.tick, source: charm ? 'charmWard' : 'ward', say: { label, points: 0, tone: 'big' } }, sim);
       }
       const e = p.e;
       switch (e.type) {
@@ -1226,12 +1261,17 @@ export class Director {
           this.push({ type: 'crash', tick: p.tick, cause: e.cause, stake: lostStake, orbitFrom: this.orbitFrom(f, sim) }, sim);
           break;
         case 'tumble': {
-          const free = s.z < FREE_TUMBLE_Z;
+          // (Round 11, clear3: and under Second Wind, whose falls cost nothing: "2 falls left" beside "unlimited falls".)
+          const unlimited = sim.charms?.includes(CHARM.second) === true;
+          const free = s.z < FREE_TUMBLE_Z || unlimited;
           // Down in the snow: a stomp streak ends here, as it does at a crash. One short line says what
           // it cost; the run goes on, so no crash beat follows.
           if (e.phase === 'start') this.streak.crash();
           if (e.phase === 'start') this.fellAt = sim.distance;
           const b: BeatOf<'tumble'> = { type: 'tumble', tick: p.tick, phase: e.phase, cause: e.cause, left: e.left, free, x: sim.s.x, z: sim.s.z };
+          // (Round 11, clear3: a fall with a cell lit under Comet's Tail, which never lets the lantern save you: said why.)
+          if (e.phase === 'start' && sim.charms?.includes(CHARM.comet) && sim.s.lantern >= LANTERN) b.noSave = true;
+          if (unlimited) b.unlimited = true;
           if (e.phase === 'start') b.say = { label: tumbleText(free, e.left), points: 0, tone: 'lost' };
           this.push(b, sim);
           break;

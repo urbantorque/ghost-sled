@@ -23,7 +23,7 @@ import type { HintKind } from '../ui/contract';
 // danger, set piece or first-time card in the card slot, the avalanche not chasing, and for the boost no rider within
 // 10 m) and is dropped when its moment passes:
 //   the boost   moves to the first quiet lit cell once run 1's three lessons are done or spent (else run 2's first);
-//   the gate    "Ride through one" as a run's first charm gate comes up, from run 2;
+//   the gate    "Ride through a charm" as a run's first charm gate comes up, from run 2;
 //   the wake    "Stay in their wake" the first time in a ghost's wake, from run 2 (it left the run 4 lessons);
 //   the line    the lamplit line's first lamp, and the ghosts' gift's first light (the mech1 lane's moments and words).
 // Each is up TIP_UP_S, twice a run, three runs at most (TIP_RETIRE_RUNS), and done once its act is done (a boost, a
@@ -43,6 +43,11 @@ export const STEER_UP_S = 8;
 export const STEER_SHOWS = 3;
 /** ...and once it has gone it stays gone this long (s), so a rider sat in the bank does not see it blink. */
 export const STEER_REST_S = 20;
+/** Round 11 (clear3, item 8): a run opens with the lens flying in from the title's shot, the rider a speck under it,
+ *  and "Steer" was up over the speck. No lesson comes up until the lens has first come within LENS_NEAR_M of the
+ *  rider (camera.ts riderGapNow), or LENS_WAIT_S into the run if it never does. */
+export const LENS_NEAR_M = 10;
+export const LENS_WAIT_S = 2.5;
 /** The crouch: asked for once the steer lesson has gone, on a straight with no lip close; up CROUCH_UP_S, twice a run
  *  (the second on the next straight). Held this long (s) on the snow, out of a drift, it is learned. */
 export const CROUCH_AFTER_S = 2;
@@ -62,6 +67,8 @@ export const LIP_REMIND_S = 2.3;
 /** The boost: up this long (s), twice a run. */
 export const BOOST_UP_S = 6;
 export const BOOST_SHOWS = 2;
+/** Round 11 (clear3): on run 1 the boost's tip waits for this many cells lit, so the tip never spends the only save. */
+export const BOOST_CELLS_RUN1 = 2;
 /** The landing: from this long (s) before touchdown, on a flight of at least FLIGHT_S all told, three times a run. */
 export const LAND_CUE_S = 0.9;
 export const FLIGHT_S = 1.2;
@@ -83,6 +90,10 @@ export const RETIRE_RING_RUNS = 4;
 export const TIP_UP_S = 6;
 /** Round 11 (first2): the combo's tip starts only with this share of its clock still to run. */
 export const COMBO_TIP_CLOCK = 0.6;
+/** Round 11 (clear3): on run 1, and this long (s) after its three lessons are done, when the lantern comes onto the HUD:
+ *  with both at one landing, the tip came up beside the lantern, a combo, a pass, a landing's line and a race pill, all
+ *  in 0.2 s. */
+export const COMBO_AFTER_S = 3;
 export const TIP_SHOWS = 2;
 export const TIP_RETIRE_RUNS = 3;
 /** The tips. */
@@ -118,6 +129,8 @@ export interface HintFrame {
   dt: number;
   /** Seconds since the run started (the coach's own clock: hintTimer). */
   timer: number;
+  /** Round 11 (clear3): the lens is within LENS_NEAR_M of the rider (undefined: not known, read as near). */
+  lensNear?: boolean;
   steered: boolean;
   grounded: boolean;
   drifting: boolean;
@@ -149,6 +162,8 @@ export interface HintFrame {
   tumbling?: boolean;
   /** A whole lantern is lit (a boost to spend), and the run has boosted at least once. */
   lit?: boolean;
+  /** Round 11 (clear3): whole cells of the lantern lit (undefined: not known, read as enough). */
+  cells?: number;
   dashed?: boolean;
   /** A set piece is being ridden: no boost lesson over it. */
   setPiece?: boolean;
@@ -164,7 +179,7 @@ export interface HintFrame {
   gateIn?: number;
   /** Round 11 (first2): the run's start is held for its first gate (app.ts liftStart): the gate's is the only tip. */
   gateFirst?: boolean;
-  /** Round 11: a combo worth keeping is running (three moves or more): its tip, "Keep moving, don't fall". */
+  /** Round 11: a combo worth keeping is running (three moves or more): its tip, "Keep jumping for combos". */
   combo?: boolean;
   /** Round 11 (first2): the share of the running combo's clock still to run (0 to 1): its tip starts only with time on it,
    *  so it is never up 0.3 s before the combo pays. */
@@ -226,10 +241,16 @@ export class HintCoach {
   private air = 0;
   /** Round 11: seconds in a ghost's wake without a break (the wake's tip is done once it is held). */
   private wakeFor = 0;
+  /** Round 11 (clear3): the lens has come to the rider this run (LENS_NEAR_M); kept once it has. */
+  private lensIn = false;
+  /** Round 11 (clear3): seconds since run 1's three lessons were done (COMBO_AFTER_S). */
+  private doneFor = 0;
 
   /** A new run: nothing up, the per-run caps start over. */
   reset(): void {
     this.wakeFor = 0;
+    this.lensIn = false;
+    this.doneFor = 0;
     this.shown = null;
     this.hold = 0;
     this.up = 0;
@@ -322,6 +343,7 @@ export class HintCoach {
       ((known('steer') || learned.includes('steer') || shows('steer') >= STEER_SHOWS || (shows('steer') > 0 && !up('steer'))) &&
         (crouchKnown || shows('crouch') >= CROUCH_SHOWS) &&
         (known('pop') || this.lips > LIP_SHOWS));
+    this.doneFor = firstDone ? this.doneFor + f.dt : 0;
 
     // The boost (round 11: from run 1): a lantern lit, run 1's lessons done, a quiet moment on the snow.
     if (f.dashed && !known('dash')) learned.push('dash');
@@ -329,9 +351,12 @@ export class HintCoach {
     // (On a straight, as the brief has it: a new player boosting into a bend crashed, and read the boost as the crash.)
     // (Round 11, first2: and after the lantern's card. A capture had "Press to boost" 0.6 s before "Lantern lit / Gold
     // lights fill it": the card, refused in the air, came at the next landing, and the tip had taken that landing first.)
-    if (!want && open('dash') && !learned.includes('dash') && boostLeft && f.lit && f.litCard !== false && quiet('dash') && steerDone && firstDone && (up('dash') || f.straight !== false)) want = 'dash';
+    // (Round 11, clear3, DECISIONS 437: on run 1, with two cells lit, spend one and keep one. At the first lit cell the
+    // game's own advice spent the only save, and "Wipeout: lantern empty" followed.)
+    const spare = f.runs >= 1 || f.cells === undefined || f.cells >= BOOST_CELLS_RUN1;
+    if (!want && open('dash') && !learned.includes('dash') && boostLeft && f.lit && spare && f.litCard !== false && quiet('dash') && steerDone && firstDone && (up('dash') || f.straight !== false)) want = 'dash';
 
-    // The gate (from run 2): "Ride through one" as the run's next gate comes up, until it is ridden.
+    // The gate (from run 2): "Ride through a charm" as the run's next gate comes up, until it is ridden.
     const gateIn = f.gateIn ?? Infinity;
     const gateLeft = up('charm') ? this.upFor('charm') < TIP_UP_S && gateIn <= GATE_TIP_M : shows('charm') < TIP_SHOWS && gateIn <= GATE_TIP_M && gateIn > GATE_LATE_M;
     if (!want && open('charm') && gateLeft && quiet('charm')) want = 'charm';
@@ -342,14 +367,14 @@ export class HintCoach {
     const wakeLeft = up('draft') ? this.upFor('draft') < TIP_UP_S : shows('draft') < TIP_SHOWS;
     if (!want && open('draft') && !learned.includes('draft') && wakeLeft && f.drafting && (up('draft') || f.timer >= WAKE_AFTER_S) && quiet('draft') && f.racing !== true) want = 'draft';
 
-    // The combo (round 11, T2 and T3): the first combo worth keeping, once run 1's lessons are done, "Keep moving, don't
-    // fall": what keeps it growing and what loses it (in round 10's and teach0's captures no combo was lost on screen in
+    // The combo (round 11, T2 and T3): the first combo worth keeping, once run 1's lessons are done, "Keep jumping
+    // for combos": what keeps it growing and its name (in round 10's and teach0's captures no combo was lost on screen in
     // a whole capture, and how one is lost stayed a guess). Read TIP_READ_S, it is done; it goes when its combo does.
     // (Round 11, first2: once read it stays with its combo, and its check comes only as the combo pays. Gone with its
     // check at the read, it ticked over a rider face down in the snow: "it marked the lesson done as I fell".)
     if (up('combo') && this.upFor('combo') >= TIP_READ_S && !known('combo')) learned.push('combo');
     const comboLeft = up('combo') ? this.upFor('combo') < TIP_UP_S : shows('combo') < TIP_SHOWS;
-    if (!want && (open('combo') || up('combo')) && comboLeft && f.combo === true && firstDone && quiet('combo') && (up('combo') || (f.comboClock ?? 1) >= COMBO_TIP_CLOCK)) want = 'combo';
+    if (!want && (open('combo') || up('combo')) && comboLeft && f.combo === true && firstDone && (f.runs >= 1 || this.doneFor >= COMBO_AFTER_S) && quiet('combo') && (up('combo') || (f.comboClock ?? 1) >= COMBO_TIP_CLOCK)) want = 'combo';
 
     // The lamplit line's and the ghosts' gift's first moments (the mech1 lane's): shortly after, once quiet; read
     // TIP_READ_S, each is done.
@@ -394,6 +419,9 @@ export class HintCoach {
     }
 
     if (f.chased || f.tumbling) want = null;
+    // (Round 11, clear3: nothing comes up over the run's opening shot until the lens has come to the rider; a lesson
+    // learned meanwhile still counts.)
+    if (want && !up(want) && !this.lensIn) want = null;
     return { want, learned };
   }
 
@@ -417,6 +445,7 @@ export class HintCoach {
     for (const [k, v] of this.since) this.since.set(k, v + f.dt);
     if (!this.shown) this.sinceAny += f.dt;
     if (this.shown !== 'steer') this.sinceSteer += f.dt;
+    if (!this.lensIn && (f.lensNear !== false || f.timer >= LENS_WAIT_S)) this.lensIn = true;
     this.air = f.grounded ? 0 : this.air + f.dt;
     const asked = this.want(f, h, seen);
     const learned = asked.learned;
@@ -441,10 +470,14 @@ export class HintCoach {
     const over =
       s !== null &&
       (((s === 'spin' || s === 'flip' || s === 'stomp') && f.grounded) ||
-        (s === 'dash' && !f.lit) ||
+        // (Round 11, clear3: and on run 1 once a save has taken the spare cell. The third reading had "Press to boost" up
+        // at two cells, a crash saved 0.4 s later, the boost spending the last, and "Wipeout: lantern empty" 4 s on.)
+        (s === 'dash' && (!f.lit || (f.runs < 1 && f.cells !== undefined && f.cells < BOOST_CELLS_RUN1))) ||
         (s === 'pop' && (f.airTicks > JUMP_AIR_TICKS || (!f.action && this.air <= HOP_S))) ||
         (s === 'charm' && (f.gateIn ?? Infinity) > GATE_TIP_M) ||
-        (s === 'draft' && !f.drafting) ||
+        // (Round 11, clear3: not before its hold. Gone the frame the wake broke, "Stay in their wake" was up 0.1 s, a
+        // flash nobody could read.)
+        (s === 'draft' && !f.drafting && this.up >= HINT_HOLD_S) ||
         (s === 'combo' && f.combo !== true));
     // (A lip will not wait: the jump, or the crouch asked for again at a lip, takes the lane from any lesson's hold.)
     const urgent = want !== s && (want === 'pop' || (want === 'crouch' && this.lipNear));
@@ -453,7 +486,7 @@ export class HintCoach {
     const swap = this.hold <= 0 || f.chased || f.tumbling || done || over || urgent || yields;
     if (want === this.shown || !swap) return { learned };
     // (Round 11: never straight from one lesson or tip to another, but at a lip: the one that went, and its check, have
-    // their GAP_S first. A crouch's check and "Ride through one" shared the lane.)
+    // their GAP_S first. A crouch's check and "Ride through one" (now "Ride through a charm") shared the lane.)
     if (s !== null && want !== null && !urgent) want = null;
     if (s) this.gone(s);
     this.shown = want;

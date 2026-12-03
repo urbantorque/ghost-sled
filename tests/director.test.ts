@@ -188,10 +188,10 @@ describe('near misses', () => {
     const r = new Rig();
     r.sim.s.speed = 20;
     const a = r.frame([style('nearMiss', 120, 2, { gap: 0.2, side: -1, x: 3, z: 104, obs: 'pine', id: 5 })]);
-    expect(of(a, 'nearMiss')[0]).toMatchObject({ grade: 'whisker', side: -1, say: { label: 'Very near miss', tone: 'big', points: 120 } });
+    expect(of(a, 'nearMiss')[0]).toMatchObject({ grade: 'whisker', side: -1, say: { label: 'Close call', tone: 'big', points: 120 } });
     r.sim.s.speed = 15;
     const b = r.frame([style('nearMiss', 84, 3, { gap: 0.2, side: 1, x: 3, z: 104, obs: 'rock', id: 6 })]);
-    expect(of(b, 'nearMiss')[0]).toMatchObject({ grade: 'near', say: { label: 'Near miss' } });
+    expect(of(b, 'nearMiss')[0]).toMatchObject({ grade: 'near', say: { label: 'Close call' } });
     r.sim.s.speed = 25;
     const c = r.frame([style('nearMiss', 60, 4, { gap: 0.6, side: 1, x: 3, z: 104, obs: 'rock', id: 7 })]);
     expect(of(c, 'nearMiss')[0].grade).toBe('near');
@@ -1146,8 +1146,42 @@ describe('the race', () => {
     for (const t of r.tracks) r.poses.set(t.entry.id, pose(50));
     r.of = 4;
     r.sim.tick = 700;
-    expect(of(r.frame(), 'lead')).toHaveLength(1);
+    // (Round 11, clear3: said once it has been held 45 ticks.)
+    expect(of([...r.frame(), ...r.idle(1)], 'lead')).toHaveLength(1);
     expect(of(r.idle(1), 'lead')).toHaveLength(0);
+  });
+
+  it('a lead lost within its first moment says nothing (round 11, clear3)', () => {
+    const r = new Rig();
+    r.tracks = [track(1), track(2), track(3)];
+    for (const t of r.tracks) r.poses.set(t.entry.id, pose(50));
+    r.of = 4;
+    r.rank = 2;
+    r.sim.tick = 700;
+    r.frame();
+    r.rank = 1;
+    const held = r.idle(0.5);
+    r.rank = 2;
+    expect(of([...held, ...r.idle(1)], 'lead')).toHaveLength(0);
+  });
+
+  it('says a rider passing you once, not again until a pass of yours is said (round 11, clear3)', () => {
+    const r = new Rig();
+    const g = track(7);
+    r.tracks = [g];
+    r.sim.tick = 2000;
+    const by = () => of(r.frame([], { race: [{ type: 'passedBy', track: g }] }), 'passedBy')[0];
+    r.poses.set(7, pose(r.sim.s.z + 3));
+    expect(by()).toMatchObject({ muted: false });
+    r.sim.tick += 60;
+    expect(by()).toMatchObject({ muted: true });
+    // A pass of yours said in between: the next is news again.
+    r.sim.tick += 60;
+    r.poses.set(7, pose(r.sim.s.z - 1.6));
+    expect(of(r.frame([], { race: [{ type: 'pass', track: g, first: true }] }), 'pass')[0]).toMatchObject({ muted: false });
+    r.sim.tick += 60;
+    r.poses.set(7, pose(r.sim.s.z + 3));
+    expect(by()).toMatchObject({ muted: false });
   });
 });
 
@@ -1550,6 +1584,15 @@ describe('mission and unlock pops', () => {
     (r.sim.s as unknown as { lantern: number }).lantern = 100;
     const lantern = r.frame([{ type: 'ward', cause: 'tree', cells: 1 }]);
     expect(of(lantern, 'callout').map((b) => [b.source, b.say.label])).toEqual([['ward', 'Your lantern saved you']]);
+  });
+
+  it('names the charm that took a hit, as its arch named it (round 11, clear3)', () => {
+    const r = new Rig();
+    (r.sim as unknown as { charms: number[] }).charms = [CHARM.wisp];
+    (r.sim.s as unknown as { lantern: number }).lantern = 200;
+    r.idle(0.1);
+    const charm = r.frame([{ type: 'ward', cause: 'tree', cells: 2 }]);
+    expect(of(charm, 'callout').map((b) => b.say.label)).toEqual(['Guardian Wisp saved you']);
   });
 
   it('never says a held showdown that ended while held (round 11, first2)', () => {
@@ -2284,6 +2327,17 @@ describe('a descent with a finish', () => {
     const end = r.frame([{ type: 'tumble', phase: 'end', cause: 'rock', left: 0 }]);
     expect(of(end, 'tumble')[0].say).toBeUndefined();
     expect(of(end, 'crash')).toHaveLength(0);
+  });
+
+  // (Round 11, clear3: Second Wind's falls cost nothing, so none says a count: "2 falls left" stood beside "unlimited
+  // falls", and the fall limit's card waits for a fall that counts, app.ts.)
+  it('a wipeout under Second Wind is free, and says no count', () => {
+    const r = new Rig();
+    (r.sim as unknown as { charms: number[] }).charms = [CHARM.second];
+    r.sim.s.z = 1200;
+    const b = of(r.frame([{ type: 'tumble', phase: 'start', cause: 'tree', left: 2 }]), 'tumble')[0];
+    expect(b).toMatchObject({ free: true, unlimited: true, say: { label: 'Wipeout' } });
+    expect(of(r.frame([{ type: 'tumble', phase: 'end', cause: 'tree', left: 2 }]), 'tumble')[0]).toMatchObject({ free: true, unlimited: true });
   });
 
   it('a stage line splits against the ghost just ahead and your best', () => {

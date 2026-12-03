@@ -3,7 +3,7 @@ import { ALMANAC, PAGES, pageAt, rewardName } from './almanac';
 import { contractText, metricOf, type ContractRun } from './contracts';
 import { type Board, NEAR_GOLD_S, NEAR_RUNG_S, bestStanding, medalsHeld, spotOn } from './ladder';
 import { type RunSummary, missionDef, missionTier } from './missions';
-import { NAMED_FROM, xpNamed } from './reached';
+import { NAMED_FROM, reachAt, xpNamed } from './reached';
 import type { SaveData } from './save';
 import type { Contract, RecentRun } from './spinesave';
 import { homeTime, mountainOpen, nextDuel } from './twelve';
@@ -210,17 +210,22 @@ export function nextGoals(d: SaveData, ctx: GoalContext): NextGoal[] {
       out.push({ kind: 'rung', text: tr('results.goal.rung', { name: spot.next.name, place: ordinalOf(spot.rank - 1) }), short: secs(gap), reachable: gap <= NEAR_RUNG_S, gap: Math.max(0, gap) / 20, names: [spot.next.name] });
     }
     const held = medalsHeld(d.climb?.[ctx.key]);
-    for (let i = 0; i < 3; i++) {
+    // (Round 11, clear3: a stage's gold waits for the ladder, whose medals row is where it is first shown (reached.ts),
+    // and is never asked of a stage already ridden under it. A mountain's first ride takes no stage medal, so "Ride a
+    // little faster for gold in stage 1" came after a win by 20 s, beside Details' "0.1 s from gold in stage 3".)
+    for (let i = 0; i < 3 && reachAt(d.runs).ladder; i++) {
       const gold = ctx.board.stages[i]?.[2];
       if (gold === undefined || held.stages[i] >= 3) continue;
       const ss = recent.filter((r) => r.k === ctx.key).map((r) => r.ss[i]).filter((s): s is number => typeof s === 'number');
       if (!ss.length) continue;
       const gap = Math.min(...ss) - gold;
+      if (gap <= 0) continue;
       out.push({ kind: 'gold', text: tr('results.goal.gold', { n: i + 1 }), short: secs(gap), reachable: gap <= NEAR_GOLD_S, gap: Math.max(0, gap) / 10, names: [nm('stage.n', { n: i + 1 })] });
     }
   }
   // 7. Contracts: today's not yet met, and the form contract.
-  const c = d.contracts;
+  // (Round 11, clear3: once contracts are reached and named, reached.ts NAMED_FROM; a save holds them from its first run.)
+  const c = reachAt(d.runs).contracts ? d.contracts : undefined;
   if (c && c.day === ctx.day) c.list.forEach((k, i) => {
     if (c.done & (1 << i)) return;
     out.push({ kind: 'contract', text: contractText(k), short: '', reachable: contractInReach(k, recent), gap: 0.2, names: [contractText(k)], here: servedHere(k.on, ctx.key), toDaily: k.on === 'daily' && ctx.dailyReady && dailyNow });

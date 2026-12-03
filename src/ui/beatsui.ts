@@ -8,7 +8,14 @@ import { momentLine } from './momentcopy';
 import { tr } from './deck/hud';
 import { tp } from './deck/pieces';
 import { lineOutWords, tm } from './deck/mech';
-import { pieceAsked } from '../game/reached';
+import { LANDING_RUN, pieceAsked } from '../game/reached';
+
+/** Round 11 (clear3): the set pieces whose order names a thing that comes into sight only as the piece starts (a race's
+ *  machine, a bridge that falls): their card waits for its first beat. */
+const TELL_VERBS: ReadonlySet<string> = new Set(['race', 'collapse']);
+
+/** Round 11 (clear3): the score stays up from the finish to the results (app.ts FINISH_RESULTS_MS is 3 s). */
+const FINISH_SCORE_MS = 4000;
 
 // The beat router: the overlay's half of the beats contract (src/game/beats.ts). The game hands the
 // UI every run-time named moment once per frame, in the order the director made them, and this turns
@@ -66,7 +73,9 @@ export class BeatRouter {
   private lostDuel = { id: -1, at: -1e9 };
   /** The set piece being ridden (its card's name), and whether its verb's result has been shown. (Round 11, first2:
    *  quiet, one not asked on this run, game/reached.ts pieceAsked: nothing of it is said.) */
-  private mq: { key: string; name: string; decided: boolean; quiet: boolean } | null = null;
+  /** The set piece being ridden. Round 11 (clear3): `held`, its order waiting for the thing it names to be in sight;
+   *  `missed`, a gate missed, after which its count (the sim's, from 0 again) is not said. */
+  private mq: { key: string; name: string; decided: boolean; quiet: boolean; held?: string; missed?: boolean } | null = null;
   /**
    * The riders passed this run and not passed back (ids), so a start-line call never names a rider already behind you
    * ("Catch Old Wren" with Old Wren 11 m back, after the start-line jostle). A run's ticks start again from 0: a beat
@@ -129,6 +138,14 @@ export class BeatRouter {
           }
           // A sketchy landing is a loss of the landing: a PERFECT LANDING stamp still up retires first.
           if (b.source === 'sketchy') this.fx.retireStamp();
+          // (Round 11, clear3: no style word before its time. A wake and a drift wait for their lessons, the points still
+          // counted; and before run 3, when landings are named, a clean landing is "Landed", a step under "Good landing".)
+          // (A wake's boost waits with the wake: "Wake boost" on run 1 named a thing never shown.)
+          if (((b.source === 'draft' || b.source === 'slingshot') && this.hud.wakeTaught === false) || (b.source === 'drift' && this.hud.driftTaught === false)) break;
+          if (b.source === 'clean' && this.hud.runNo < LANDING_RUN) {
+            this.say({ ...b.say, label: tr('hud.call.landed') });
+            break;
+          }
           this.say(b.say);
           break;
         case 'stomp':
@@ -146,7 +163,9 @@ export class BeatRouter {
         case 'bank':
           // "Combo +4,296" on the line; the score shows under the time for 2 s. (Round 11, teach1: the save's first paid
           // combo is its card instead, "Combo +4,296 / Moves fill your lantern".)
-          if (this.notices.hasFirst('combo')) this.hud.showScore();
+          // (Round 11, clear3: and before the combo is taught, only the score: "Combo +840" came 20 s before the card that
+          // says what a combo is.)
+          if (this.notices.hasFirst('combo') || this.hud.comboTaught === false) this.hud.showScore();
           else this.fx.cashIn(b);
           // The combo is over: its flow goes with it (the next combo earns its own 'In the flow').
           this.hud.flowState('off');
@@ -175,8 +194,9 @@ export class BeatRouter {
           if (b.say) this.say(b.say);
           break;
         case 'comboLost':
-          // fx.lost retires any stamp too, then cracks the figure (or prints the line).
-          this.fx.lost(b.points, b.stake, b.best, b.crack);
+          // fx.lost retires any stamp too, then cracks the figure (or prints the line). (Round 11, clear3: not before the
+          // combo is taught: its figure just goes.)
+          if (this.hud.comboTaught !== false) this.fx.lost(b.points, b.stake, b.best, b.crack);
           this.hud.flowState('off');
           break;
         case 'bestComboPace':
@@ -259,15 +279,17 @@ export class BeatRouter {
           // up, how many falls are left (the get-up pips said it before). A free fall costs none, so says no more.
           const falls = tr('hud.call.falls', { n: Math.max(0, b.left) });
           if (b.phase === 'end') {
-            if (!b.free) this.say({ label: falls, points: 0, tone: 'normal' });
+            // (Round 11, clear3: not over its first-time card, which says the count with what it means.)
+            if (!b.free && !this.notices.hasFirst('falls')) this.say({ label: falls, points: 0, tone: 'normal' });
             break;
           }
           this.fx.retireStamp();
           this.hud.flowState('off');
           // (Round 11, first2: with the lantern on the HUD and no cell lit, the fall says why the lantern did not take it,
           // and its empty cells flicker: a ward two seconds before had spent the light, and read as the lantern lying.)
+          // (Round 11, clear3: and with a cell lit under Comet's Tail, that its trade is why: "Comet’s Tail: no saves".)
           const empty = this.hud.lanternEmpty;
-          const w = tr(empty ? 'hud.call.wipeoutEmpty' : 'hud.call.wipeout');
+          const w = tr(b.noSave ? 'hud.call.wipeoutComet' : empty ? 'hud.call.wipeoutEmpty' : 'hud.call.wipeout');
           if (empty) this.hud.lanternSpent();
           this.say({ label: w, points: 0, tone: 'lost' });
           this.hud.say(b.free ? w : `${w}. ${falls}`);
@@ -276,8 +298,11 @@ export class BeatRouter {
         case 'marquee': {
           if (b.phase === 'enter') {
             const quiet = !pieceAsked(b.verb, this.hud.runNo);
-            this.mq = { key: b.key, name: b.name, decided: false, quiet };
-            if (!quiet) this.notices.marquee(b.name, b.line, null, false);
+            // (Round 11, clear3: a race's and a falling bridge's order waits for its first beat, when the machine is moving or
+            // the bridge is underfoot: "Catch both cars" came 3 s before either was in sight.)
+            const held = !quiet && TELL_VERBS.has(b.verb) ? b.line : undefined;
+            this.mq = { key: b.key, name: b.name, decided: false, quiet, held };
+            if (!quiet && held === undefined) this.notices.marquee(b.name, b.line, null, false);
           } else {
             // Its verb's result has had its card: a clean sweep of its lights is said under the combo.
             const decided = this.mq?.key === b.key && this.mq.decided;
@@ -305,6 +330,17 @@ export class BeatRouter {
           // The set piece's verb as it plays: its card becomes a chip that counts, then says the result.
           const mq = this.mq;
           if (!mq || mq.key !== b.key || mq.quiet) break;
+          if (mq.held !== undefined && b.phase !== 'won' && b.phase !== 'lost') {
+            // (Its order, now the thing it names is in sight; its start chip says no more than the order.)
+            this.notices.marquee(mq.name, mq.held, null, false);
+            mq.held = undefined;
+            if (b.phase === 'start') break;
+          }
+          mq.held = undefined;
+          // (Round 11, clear3: after a gate missed the sim counts from 0 again; "Gate 1 of 7" after "Gate 5 of 7" read as
+          // the count going back. The miss stands until the result.)
+          if (b.verb === 'gates' && b.phase === 'miss') mq.missed = true;
+          else if (b.verb === 'gates' && b.phase === 'step' && mq.missed) break;
           const line = momentLine(b.verb, b.key, b.phase, b.n, b.of);
           if (!line) break;
           if (b.phase === 'won' || b.phase === 'lost') {
@@ -328,6 +364,10 @@ export class BeatRouter {
           this.fx.retireStamp();
           // (The banner band is a polite live region: this says itself.)
           this.notices.finish(clock(b.seconds), b.rank, b.of);
+          // (Round 11, clear3: and its points, with the score shown to the run's total until the results: the HUD's last
+          // score was 12,000 to 17,000 short of the results', the finish's bonus never said.)
+          if (b.bonus > 0) this.fx.pop(tr('say.finish'), b.bonus, 'big');
+          this.hud.showScore(false, FINISH_SCORE_MS);
           break;
         case 'missionPop':
         case 'unlockPop':

@@ -1,6 +1,7 @@
 import type { SimEvent } from '../sim/sim';
 import type { MomentVerb } from '../sim/moments';
 import type { FirstKind, GameUI, HintKind, HowToRow, HudTeach } from '../ui/contract';
+import { LESSON_RUN } from './hints';
 
 // Round 11 (teach1, T1 to T4: DECISIONS 435, notes/r11-teach0.md 7): the game layer's half of the teaching map, beside
 // the lesson coach (hints.ts). What a run has to teach and when it may, kept out of app.ts:
@@ -76,7 +77,12 @@ export function firstLessonsDone(h: Counts): boolean {
 /** What the HUD may show of the lantern this run (HudTeach): on run 1 once its lessons are done; the key cap once the
  *  boost's tip has shown or a boost has been spent. */
 export function hudTeachOf(h: Counts, seen: Counts, runs: number): HudTeach {
-  return { lantern: runs >= 1 || firstLessonsDone(h), boost: (seen.dash ?? 0) > 0 || (h.dash ?? 0) > 0 || runs > SEASONED_RUNS, ward: firstMet('ward', h, runs), lit: firstMet('lantern', h, runs) };
+  // (Round 11, clear3: and the wake and the drift once taught, so no style word comes before its lesson.)
+  const met = (k: string): boolean => (h[k] ?? 0) > 0 || (seen[k] ?? 0) > 0 || runs > SEASONED_RUNS;
+  // (Round 11, clear3: a move done by chance before its lesson's run does not name it: "Max drift +700" on run 2 named a
+  // thing taught on run 4. Its tip shown teaches it at once.)
+  const taught = (k: HintKind): boolean => (seen[k] ?? 0) > 0 || runs > SEASONED_RUNS || ((h[k] ?? 0) > 0 && runs >= (LESSON_RUN[k] ?? 0));
+  return { lantern: runs >= 1 || firstLessonsDone(h), boost: (seen.dash ?? 0) > 0 || (h.dash ?? 0) > 0 || runs > SEASONED_RUNS, ward: firstMet('ward', h, runs), lit: firstMet('lantern', h, runs), wake: taught('draft'), drift: taught('drift'), combo: firstMet('combo', h, runs) || met('combo') };
 }
 
 /** The rows of "How to ride" a save has been taught, in the sheet's order: each once its lesson or tip has shown (or
@@ -171,7 +177,10 @@ export class Teacher {
     t.boost ||= this.teach.boost;
     t.ward ||= this.teach.ward;
     t.lit ||= this.teach.lit;
-    if (this.sent && t.lantern === this.teach.lantern && t.boost === this.teach.boost && t.ward === this.teach.ward && t.lit === this.teach.lit) return;
+    t.wake ||= this.teach.wake;
+    t.drift ||= this.teach.drift;
+    t.combo ||= this.teach.combo;
+    if (this.sent && t.lantern === this.teach.lantern && t.boost === this.teach.boost && t.ward === this.teach.ward && t.lit === this.teach.lit && t.wake === this.teach.wake && t.drift === this.teach.drift && t.combo === this.teach.combo) return;
     this.teach = t;
     this.send(ui);
   }

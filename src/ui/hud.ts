@@ -81,6 +81,9 @@ export const OF_WAIT_MS = 1000;
 /** The race pill shows while the rider it names is this close (m), and stays this long after (ms). */
 export const PILL_NEAR_M = 10;
 export const PILL_LINGER_MS = 2000;
+/** Round 11 (clear3): and not in a run's first moment (s, on the run's clock). Its first frames still carry a rider from
+ *  before the start, and every run from the second opened on one 25 to 146 m away ("Bram Oakhollow 91 m behind you"). */
+export const PILL_SETTLE_S = 0.6;
 /** The last stretch (m): the line to the finish joins the time, and the pill keeps its rider to the line. */
 export const FINISH_M = 300;
 /** The combo shows once it is worth keeping: this many moves, or this much at stake. */
@@ -88,6 +91,9 @@ export const COMBO_MOVES = 3;
 export const COMBO_STAKE = 1500;
 /** How long the score stays under the time once a combo has paid into it. */
 export const SCORE_MS = 2000;
+/** Round 11 (clear3): the gap (px) kept between the card slot and a corner, and the least room it is ever given. */
+const BAND_GAP_PX = 8;
+const BAND_MIN_PX = 240;
 /** "Your best in 100 m": said once, as your best distance here comes this close. */
 export const BEST_IN_M = 100;
 /** The runs things arrive on (DECISIONS 413): the flow named from run 11. Round 11 (DECISIONS 435): the lantern is on
@@ -277,6 +283,8 @@ export class Hud {
   private readonly cellAt: Array<{ x: number; y: number }> = [];
   private comboAt: { x: number; y: number } | null = null;
   private boxesRead = false;
+  /** Round 11 (clear3): the room (px) the card slot has between the corners on its row, last written to --band-room. */
+  private bandRoom = -1;
   /** The rider on screen (setRider), for the motes. */
   private riderX = Number.NaN;
   private riderY = Number.NaN;
@@ -640,6 +648,12 @@ export class Hud {
     if (this.layer.show()) {
       this.lanShown = this.lanWards = this.lanLit = this.lanDashes = -1;
       this.fullMask = 0;
+      // (Round 11, clear3: its cells empty as it comes in. They kept the last run's light until the first frame drew them,
+      // and run 2 opened on a lantern lit two and a half cells that emptied at once.)
+      for (const f of this.lanFills) {
+        f.style.transform = 'scaleY(0)';
+        f.parentElement!.classList.remove('is-full', 'is-crack');
+      }
       this.comboCharge = -1;
       this.boxesRead = false;
       this.litThisRun = false;
@@ -758,6 +772,9 @@ export class Hud {
     this.placeDown.set(false);
     this.scoreBest.set(false);
     this.el.parentElement?.classList.remove('gs-night', 'gs-chase-p');
+    // (Round 11, clear3: the corners have gone, so the card slot has the row again.)
+    this.el.parentElement?.style.removeProperty('--band-room');
+    this.bandRoom = -1;
     this.onLayout();
   }
 
@@ -878,9 +895,9 @@ export class Hud {
    * A combo paid into the score: the score shows under the time for SCORE_MS, counting what comes in meanwhile. A
    * mid-run New best shows it in gold-white (your best's colour).
    */
-  showScore(best = false): void {
+  showScore(best = false, ms = SCORE_MS): void {
     const now = performance.now();
-    this.scoreUntil = now + SCORE_MS;
+    this.scoreUntil = Math.max(this.scoreUntil, now + ms);
     this.score.str(tr('hud.score', { n: Math.round(this.lastScore) }));
     if (this.scoreOn.set(true)) {
       if (!reduced()) play(this.scoreEl, [{ opacity: 0, transform: 'translateY(-4px)' }, { opacity: 1, transform: 'none' }], { duration: 240, easing: EASE_OUT });
@@ -893,6 +910,18 @@ export class Hud {
   paceHit(): void {
     this.comboPace.set(this.comboOn.on);
     if (this.comboOn.on) bump(this.comboEl, 1.12, 360);
+  }
+
+  /** Round 11 (clear3): whether the save has been taught the wake, the drift and the combo (HudTeach): a style word
+   *  waits for its lesson. A HUD sent no teaching (tests, the harness) says them all. */
+  get wakeTaught(): boolean {
+    return this.taught.wake !== false;
+  }
+  get driftTaught(): boolean {
+    return this.taught.drift !== false;
+  }
+  get comboTaught(): boolean {
+    return this.taught.combo !== false;
   }
 
   /** Round 11 (first2): the lantern is on the HUD with no cell lit, so a fall now is not one it can take; said only once
@@ -1098,7 +1127,35 @@ export class Hud {
       n = pushRect(out, n, this.mirrorBox);
       n = pushRect(out, n, this.dangerEl);
     }
+    // (Round 11, clear3: after every read here, so its one write never forces a layout in the middle of them.)
+    this.roomForBand();
     return n;
+  }
+
+  /**
+   * Round 11 (clear3): the card slot, centred on the row the corners stand in, never runs under them. At 907 px a stage
+   * card ("Timberline Glades 0:43.5 / 4.7 s ahead of KestrelHailstone 6.4 s ahead of your best") ran under the lantern's
+   * first cell. The room between the corners is measured into --band-room, as the card's height is into --band-h, and
+   * the card's width is held to it (its second line wraps). Where the slot stands below the corners (a phone held
+   * upright) there is no limit. Reads first, one write only when it changes.
+   */
+  private roomForBand(): void {
+    const ui = this.el.parentElement;
+    const slot = ui?.querySelector<HTMLElement>(':scope > .gs-notices');
+    if (!ui || !slot) return;
+    const vw = window.innerWidth;
+    const l = this.tl.getBoundingClientRect();
+    const r = this.tr.getBoundingClientRect();
+    const top = slot.getBoundingClientRect().top;
+    const mid = vw / 2;
+    let room = Infinity;
+    if (r.width > 0 && r.bottom > top) room = Math.min(room, 2 * (r.left - mid) - 2 * BAND_GAP_PX);
+    if (l.width > 0 && l.bottom > top) room = Math.min(room, 2 * (mid - l.right) - 2 * BAND_GAP_PX);
+    const px = Number.isFinite(room) ? Math.max(BAND_MIN_PX, Math.floor(room)) : 0;
+    if (px === this.bandRoom) return;
+    this.bandRoom = px;
+    if (px > 0) ui.style.setProperty('--band-room', `${px}px`);
+    else ui.style.removeProperty('--band-room');
   }
 
   /** Caches the mirror's rect and the unit's box. The unit is laid out even while hidden, so its rects are ready the
@@ -1336,7 +1393,7 @@ export class Hud {
     const g = m.nextGhost;
     const racing = this.raceTo.name !== '' && g !== null && g.name === this.raceTo.name;
     const duel = g !== null && (g.duel === true || racing);
-    const wanted = pillWanted(g ? g.gap : null, duel, toLine);
+    const wanted = m.clock >= PILL_SETTLE_S && pillWanted(g ? g.gap : null, duel, toLine);
     if (wanted) this.pillUntil = now + PILL_LINGER_MS;
     const showPill = g !== null && (wanted || now < this.pillUntil);
     if (this.nextOn.set(showPill)) moved = true;

@@ -236,8 +236,8 @@ describe('charm gates', () => {
     const ask = 'Ride through a charm. ';
     // (A gist's words are joined by non-breaking spaces, so no line breaks inside its brackets.)
     const g = (s: string): string => s.replace(/\((.+)\)/, (_, x: string) => `(${x.replace(/ /g, ' ')})`);
-    expect(offersGistLine([CHARM.drum, CHARM.wisp, CHARM.paper])).toBe(ask + ['Drift Drum (faster drifts)', 'Guardian Wisp (a free hit)', 'Paper Kite (grabs pay)'].map(g).join(dot));
-    expect(offersGistLine([-1, CHARM.wisp, CHARM.paper])).toBe(ask + ['Guardian Wisp (a free hit)', 'Paper Kite (grabs pay)'].map(g).join(dot));
+    expect(offersGistLine([CHARM.drum, CHARM.wisp, CHARM.paper])).toBe(ask + ['Drift Drum (faster drifts)', 'Guardian Wisp (first crash free)', 'Paper Kite (grabs pay)'].map(g).join(dot));
+    expect(offersGistLine([-1, CHARM.wisp, CHARM.paper])).toBe(ask + ['Guardian Wisp (first crash free)', 'Paper Kite (grabs pay)'].map(g).join(dot));
     // The longest three a gate can deal, one of each family, with the ask: one line on a 1280 px desktop at 15 px or
     // more, and three lines on a 390 px phone at 12 px or more (style.css .is-gate: 0.62 em a letter, 16 px gutters).
     // (Round 10, wave B: two lines at 11 px before the ask; 12 px is the type floor since the sizes lane.)
@@ -252,7 +252,7 @@ describe('charm gates', () => {
   it('says what each charm does as it is taken, in a few words after its name', () => {
     // (Round 10, wave B: the take names the thing a charm is; every reader at run 3 asked what a charm was.)
     for (const c of CHARMS) expect(charmTakeLine(c.id)).toBe(`${charmName(c.key)} charm: ${charmGist(c.id)}`);
-    expect(charmTakeLine(CHARM.slip)).toBe('Slipstream Lantern charm: wakes fill it');
+    expect(charmTakeLine(CHARM.slip)).toBe('Slipstream Lantern charm: follow for light');
   });
 
   it('names the three offers left to right as the arches stand, an empty one left out', () => {

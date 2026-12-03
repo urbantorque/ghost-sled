@@ -2069,7 +2069,9 @@
   display: grid;
   justify-items: center;
   gap: 0.1em;
-  max-width: min(30em, calc(100vw - var(--sl) - var(--sr)));
+  /* (Round 11, clear3: and the room between the HUD's corners on its row, hud.ts roomForBand: a stage card ran under
+     the lantern at 907 px.) */
+  max-width: min(30em, calc(100vw - var(--sl) - var(--sr)), var(--band-room, 100vw));
   padding: 0.5em 1.2em 0.6em;
   border-radius: var(--r-card);
   background: var(--panel);

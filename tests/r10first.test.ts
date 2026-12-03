@@ -27,7 +27,8 @@ describe('the first finish', () => {
     const goals = nextGoals(d, ctx());
     expect(goals.map((g) => g.kind)).toEqual(['unlock']);
     const p = primaryButton(goals);
-    expect(p).toMatchObject({ kind: 'again', text: 'Run Again', sub: 'Overtake 2\u00a0more ghosts to open Frostfang' });
+    // (Round 11, clear3: "beat", the ghosts behind you at the line, as the count now is.)
+    expect(p).toMatchObject({ kind: 'again', text: 'Run Again', sub: 'Beat 2\u00a0more ghosts to open Frostfang' });
   });
 
   it('offers the Daily from the third run, and a rematch from the second', () => {
@@ -61,7 +62,8 @@ describe('the first finish', () => {
   it('says the ghosts it overtook under the place, the count its card goes on with', () => {
     // (Round 10, wave B, the sixth reader round: "on the way down", a pass counting when it is made, though the ghost may
     // pass you back: "You overtook 3 ghosts" beside a fall from 3rd to 4th read as wrong.)
-    expect(factText(resultsMoment(model({ runs: 1, ghostsPassed: 3 })).fact!)).toBe('You overtook 3\u00a0ghosts on the way down');
+    // (Round 11, clear3: the ghosts behind you at the line, the place's own count.)
+    expect(factText(resultsMoment(model({ runs: 1, ghostsPassed: 3 })).fact!)).toBe('You beat 3\u00a0ghosts to the line');
     expect(factText(resultsMoment(model({ runs: 1, ghostsPassed: 0 })).fact!)).toBe('Your first finish');
     expect(factText(resultsMoment(model({ runs: 4, ghostsPassed: 3 })).fact!)).toBe('Your first finish here');
   });

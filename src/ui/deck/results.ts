@@ -16,7 +16,9 @@ export const RESULTS = {
   'results.button.daily': 'Today’s Daily',
   // ("Overtake", not "pass": a winner read "passed" as "beaten" and asked which ghost it had not passed. A ghost
   // overtaken is one that started ahead of you.)
-  'results.reason.ghosts': { one: 'Overtake 1 more ghost to open {mountain}', other: 'Overtake {n} more ghosts to open {mountain}' },
+  // (Round 11, clear3: "beat", as the count now is: the ghosts behind you at the line. Two readers took "You passed Old
+  // Wren" on the callout line for the overtaking the results counted, and read "0 of 4" after 6th of 6 as the game lying.)
+  'results.reason.ghosts': { one: 'Beat 1 more ghost to open {mountain}', other: 'Beat {n} more ghosts to open {mountain}' },
   'results.reason.daily': 'A new mountain every day',
   'results.reason.duel': 'On {mountain}',
   'results.reason.level': '{xp} XP to level {level}',
@@ -36,7 +38,8 @@ export const RESULTS = {
   // (Round 10, wave B: the count is toward the next mountain, all runs together, so it says what it is for: two reader
   // tests read "3 of 4 ghosts overtaken" as this race's ghosts, of five.)
   // (Round 10, wave B, the fifth reader round: "it needs", who is it? The mountain named above.)
-  'results.card.passed': { one: '{have} of 1 ghost to open it', other: '{have} of {n} ghosts to open it' },
+  // (Round 11, clear3: beaten to the line, as the reason line says it.)
+  'results.card.passed': { one: '{have} of 1 ghost beaten to open it', other: '{have} of {n} ghosts beaten to open it' },
   'results.card.level': 'Level {n}',
   // (Round 10, wave B, DECISIONS 425: a reward from a level before the one the bar stands at, sequence.ts storyReward.)
   'results.card.levelReward': 'Level {n} reward',
@@ -76,7 +79,8 @@ export const RESULTS = {
   'results.points.toBest': 'Points {n} · {gap} to your best score',
   // (Round 10, wave B, the sixth reader round: "You overtook 3 ghosts" beside a fall from 3rd to 4th read as wrong. A
   // pass counts when it is made, though the ghost may pass you back.)
-  'results.fact.overtook': { one: 'You overtook 1 ghost on the way down', other: 'You overtook {n} ghosts on the way down' },
+  // (Round 11, clear3: the ghosts behind you at the line, the place's own count.)
+  'results.fact.overtook': { one: 'You beat 1 ghost to the line', other: 'You beat {n} ghosts to the line' },
   // (Round 10, wave B: beat one, what the results lead with, ui/sequence.ts resultsMoment.)
   'results.moment.fromLine': '{m} from the line',
   'results.moment.wiped': 'Wiped out',
@@ -98,8 +102,9 @@ export const RESULTS = {
   'results.fact.crowned': 'All twelve beaten. The crown is yours.',
   'results.fact.heldOff': ' held you off',
   'results.fact.heldOffBy': ' held you off by {gap}',
-  'results.fact.newBest': 'A new best, {gap} quicker',
-  'results.fact.newBestBare': 'A new best',
+  // (Round 11, clear3: "time": "A new best" over "11,020 to your best score" read as the game unsure which.)
+  'results.fact.newBest': 'A new best time, {gap} quicker',
+  'results.fact.newBestBare': 'A new best time',
   'results.fact.behind': '{gap} behind ',
   'results.fact.ahead': '{gap} ahead of ',
   'results.fact.onlyFinisher': 'the only finisher',

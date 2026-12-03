@@ -632,6 +632,8 @@ export class ChaseCamera {
   private crowd = [new Vector3(), new Vector3(), new Vector3(), new Vector3()];
   private crowdN = 0;
   private lastFocus = new Vector3();
+  /** Round 11 (clear3): metres from the lens to the rider at the last update (riderGapNow). */
+  private riderGap = Infinity;
   private initialized = false;
   /** The jolt spring in camera space (metres right, up, back) plus a roll (radians): displacement
    *  and velocity per axis. */
@@ -992,6 +994,9 @@ export class ChaseCamera {
     this.lastSpeed = NaN;
     this.accelS = this.chatterS = 0;
     this.dashT = this.breathT = -1;
+    // (Round 11, clear3: not known until the lens has moved this run. Kept, the results' lens beside the rider read as
+    // near on a run's first frame, and run 2's first lesson came up over the opening shot.)
+    this.riderGap = Infinity;
     resetCine();
   }
 
@@ -1032,6 +1037,12 @@ export class ChaseCamera {
       if (this.breathT > 1.6) this.breathT = -1;
     }
     return out;
+  }
+
+  /** Round 11 (clear3): metres from the lens to the rider now (hints.ts LENS_NEAR_M: no lesson over a run's opening
+   *  shot until the lens has come in). */
+  get riderGapNow(): number {
+    return this.riderGap;
   }
 
   /** The chase's chatter on hard snow now (0 to 1), for probes. */
@@ -1914,6 +1925,7 @@ export class ChaseCamera {
       // on the steeper mountains, and a higher floor would have lifted every frame there.)
       this.pos.y = Math.max(this.pos.y, this.ground(this.pos.x, this.pos.z) + 0.2, this.ground(mx, mz) + 0.3);
     }
+    this.riderGap = this.pos.distanceTo(t.pos);
     if (this.mode === 'chase' && portrait) {
       // Aim from where the camera actually is (it trails the set distance by speed / 9 m), so the
       // rider holds its height on the screen at any speed; the eased position keeps it smooth.

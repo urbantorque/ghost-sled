@@ -28,7 +28,8 @@ export const DETAILS = {
   // never saw named".)
   'details.stage.last': 'the last stretch',
   // (Round 10, wave B, the sixth reader round: a mountain opened by ghosts overtaken, with nothing saying how many.)
-  'details.race.overtook': { one: 'You overtook 1 ghost on the way down.', other: 'You overtook {n} ghosts on the way down.' },
+  // (Round 11, clear3: the ghosts behind you at the line, as the results say it.)
+  'details.race.overtook': { one: 'You beat 1 ghost to the line.', other: 'You beat {n} ghosts to the line.' },
   // Your run.
   'details.run.wreck': '{m} down',
   'details.run.wiped': 'Wiped out',
@@ -70,8 +71,10 @@ export const DETAILS = {
   'details.paid.month': '+{gifts} gifts from this month’s rewards',
   'details.paid.missions': { one: '+{gifts} gifts from a mission', other: '+{gifts} gifts from {n} missions' },
   'details.paid.top': '+{gifts} gifts for the fastest time here',
-  'details.paid.medalsPlace': { one: '+{gifts} gifts for your medal and place here', other: '+{gifts} gifts for your medals and place here' },
-  'details.paid.medals': { one: '+{gifts} gifts for your medal here', other: '+{gifts} gifts for your medals here' },
+  // (Round 11, clear3: a medal is the ladder's, named at run 11; before it, "for your medals here" named a thing no
+  // screen had shown. The times they are for.)
+  'details.paid.medalsPlace': { one: '+{gifts} gifts for your times and place here', other: '+{gifts} gifts for your times and place here' },
+  'details.paid.medals': { one: '+{gifts} gifts for your times here', other: '+{gifts} gifts for your times here' },
   'details.paid.place': '+{gifts} gifts for your place here',
   'details.paid.stars': { one: '+{gifts} gifts for a new star', other: '+{gifts} gifts for {n} new stars' },
   // (Before stars are named, run 13: what a star is, the word list's own line.)
@@ -79,7 +82,8 @@ export const DETAILS = {
   'details.paid.duel': '+{gifts} gifts for beating {name}',
   'details.paid.crown': '+{gifts} gifts for the last race',
   'details.paid.day': '+{gifts} gifts for day {n} of riding',
-  'details.paid.all': '{gifts} gifts in all',
+  // (Round 11, clear3: the run's, not the wallet: "233 gifts in all" read as everything the player had.)
+  'details.paid.all': '{gifts} gifts this run in all',
   'details.paid.most': 'Most of it for {what}.',
   // ...what most of the XP was for, by its source (game/rank.ts xpTicks and settleSpine).
   'details.for.finish': 'finishing the run',
@@ -109,7 +113,8 @@ export const DETAILS = {
   'details.league': 'Your league place: {place}.',
   'details.streak': '{n} days in a row.',
   'details.spare': 'You earned a spare day. It saves your streak if you miss one.',
-  'details.next.mountain': { one: 'Overtake 1 more ghost to open {mountain}.', other: 'Overtake {n} more ghosts to open {mountain}.' },
+  // (Round 11, clear3: beaten to the line, as the results count it.)
+  'details.next.mountain': { one: 'Beat 1 more ghost to the line to open {mountain}.', other: 'Beat {n} more ghosts to the line to open {mountain}.' },
   'details.next.sled': 'The {sled} costs {price} gifts. {left} more to go.',
   'details.next.sledLeft': 'The {sled}: {left} gifts to go.',
   // (Round 10, wave B: "ready in the garage" read as given; three reader rounds asked.)

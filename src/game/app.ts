@@ -49,7 +49,7 @@ import type { GarageItemView, GaragePieceShelf, GarageShelfKey, GarageSledView, 
 import { WARD_CURVE } from './timescale';
 import { courseFor, eventsFor } from '../sim/course';
 import { rollForVariant } from '../sim/moments';
-import { HintCoach } from './hints';
+import { HintCoach, LENS_NEAR_M } from './hints';
 import { FIRST_COMBO_POINTS, firstMet, PIECE_LESSON, START_AFTER_GATE_TICKS, START_HOLD_MAX_TICKS, startGateZ, Teacher, taughtRows } from './teach';
 import { intensity } from './intensity';
 import { InputController, startsFromMenu } from './input';
@@ -2630,7 +2630,8 @@ export class App {
   private missionInputs(): { state: MissionState; sum: RunSummary; ctx: MissionCtx } {
     const d = this.save.data;
     const sum = this.summary();
-    sum.ghostsPassed = Math.min(this.passedThisRun.size, this.director.shownPasses.size);
+    // (Round 11, clear3: passes kept, the ghost still behind you now, as the results will count them.)
+    sum.ghostsPassed = Math.min(this.run ? this.keptPasses(this.run.sim, true) : 0, this.director.shownPasses.size);
     return { state: this.settlement ? this.settlement.missionsBefore : d.missions, sum, ctx: { unlockedBiomes: unlockedBiomes(d.ghostsPassed) } };
   }
 
@@ -3420,6 +3421,24 @@ export class App {
     return { time: sim.finished ? sim.s.finishTick / 60 : null, distance: sim.distance };
   }
 
+  /** Round 11 (clear3): whether a ghost counts as overtaken. At the run's end, every ghost behind you in the race's order
+   *  (time, then distance: the order the results show), so the count is the place's: 4th of 6 overtook 2. Mid-run
+   *  (`live`, for the missions' pass counts), a ghost this run passed that rides behind you on this frame. "You overtook 3
+   *  ghosts" beside "6th of 6" read as the game lying; then "0 of 4 ghosts" after 4th of 6, two riders beaten, read as
+   *  it lying the other way: the results, Details and the next mountain's count read the place. */
+  private keptPass(t: GhostManager['tracks'][number], you: Standing, live: boolean): boolean {
+    if (!t.ready) return false;
+    if (!live) return !aheadOf(trackStanding(t), you);
+    if (!this.passedThisRun.has(t.entry.id)) return false;
+    const p = this.ghostPoses.get(t.entry.id);
+    return !!p && p.z <= this.view.z;
+  }
+
+  private keptPasses(sim: Sim, live = false): number {
+    const you = this.youStanding(sim);
+    return this.ghosts.tracks.filter((t) => this.keptPass(t, you, live)).length;
+  }
+
   /** Each ghost's gap to you on this frame's poses, against the rider as rendered, and your place
    *  counted from the same gaps: where you stood as the run ended, before the grudge is settled from it
    *  (persistRun). */
@@ -3513,7 +3532,8 @@ export class App {
       gates: st.gates,
       yetiHop: st.yetiHop,
       outranAvalanche: st.outranAvalanche,
-      ghostsPassed: this.passedThisRun.size,
+      // (Round 11, clear3: passes kept, the ghosts this run passed that are behind you at its end.)
+      ghostsPassed: this.keptPasses(sim),
       grudgeBeaten: this.grudgeBeaten,
       chaos: this.chaos.mood !== Mood.None || this.chaos.event !== ChaosEvent.None,
       seconds: sim.tick / 60,
@@ -3591,7 +3611,9 @@ export class App {
       // A grudge rides its real run, so a rider who read you is judged on that, and being beside you
       // when you fell says nothing about it.
       const real = realStanding(t);
-      if (!aheadOf(real, you)) continue;
+      // (Round 11, clear3: and ahead as you saw it. A rider reading you whom you beat to the line was elected on its real
+      // run, and rode the next run as "beat you" 6 s faster: "rigged". Its run is untouched; it is just not the grudge.)
+      if (!aheadOf(real, you) || !aheadOf(st, you)) continue;
       const row: GrudgeRow = { name: t.entry.name, score: t.entry.score, record: t.entry.record, distance: t.distance, time: real.time, kind: t.entry.kind };
       if (t.entry.role) row.role = t.entry.role;
       const gap = this.gapAtCrash.get(t.entry.id);
@@ -3758,7 +3780,7 @@ export class App {
     // replay worker reports it), and the Passed stamps are exactly the overtakes counted this run.
     const ghosts = this.ghosts.tracks
       .filter((t) => t.ready)
-      .map((t) => ({ name: t.entry.name, kind: t.entry.kind, score: t.entry.score, distance: t.distance, time: trackStanding(t).time, passed: this.passedThisRun.has(t.entry.id) }))
+      .map((t) => ({ name: t.entry.name, kind: t.entry.kind, score: t.entry.score, distance: t.distance, time: trackStanding(t).time, passed: this.keptPass(t, you, false) }))
       .sort((a, b) => byStanding({ time: a.time, distance: a.distance }, { time: b.time, distance: b.distance }));
     // Why the card's place is not the one the HUD showed as you fell: the ghosts that were behind you
     // then and whose whole run went further rode on past the wreck. Those whose 'passed you' played
@@ -3855,7 +3877,9 @@ export class App {
         event: sim.finished ? null : this.director.eventNote(sim),
         // (Round 11, first2: the ladder's rung, "0.3 s from Brave Rhea and 42nd place", once the ladder is reached.)
         rung: climb && reachAt(d.runs).ladder ? rungHook(climb.spot, you) : null,
-        gold: board ? goldHook(sim.stageTicks, board, held.stages) : null,
+        // (Round 11, clear3: and a stage's gold, with the ladder, whose medals row is where a stage's gold is first shown.
+        // "1.0 s from gold in stage 2" on run 3 named a gold, and a stage by number, that nothing had shown.)
+        gold: board && reachAt(d.runs).ladder ? goldHook(sim.stageTicks, board, held.stages) : null,
         decided,
         dailyOpen: this.mountain.id !== 'daily' && this.dailyReady ? dailyHook(dailyStreakNow(d.daily, today), d.daily.last === today) : null,
       }),
@@ -4785,6 +4809,12 @@ export class App {
         case 'crash':
           this.lostCombo = b.stake;
           break;
+        // Round 11 (clear3): the save's first fall teaches the fall limit as its count is said. (A free one too, its count
+        // whole: run 1's one fall was a free one, and run 2's arches named the limit no card had said.)
+        case 'tumble':
+          // (Not under Second Wind, whose falls cost nothing: the card would say a limit the charm has lifted.)
+          if (b.phase === 'end' && b.unlimited !== true) this.teach.first('falls', this.save.data.hints, this.ui, Math.max(0, b.left));
+          break;
         // Round 11 (teach1): the save's first ward and first combo paid are cards (the beat router then says no line).
         case 'callout':
           if (b.source === 'ward') this.teach.first('ward', this.save.data.hints, this.ui);
@@ -5129,6 +5159,8 @@ export class App {
       {
         dt,
         timer: this.hintTimer,
+        // (Round 11, clear3: no lesson over the run's opening shot, the lens still flying in to a rider who is a speck.)
+        lensNear: (this.world.cam?.riderGapNow ?? 0) < LENS_NEAR_M,
         // The run's own input as well as the hands': a pad's stick, a replay or a scripted rider steers too.
         steered: this.input.steering || Math.abs(s.steer) > 0.2,
         grounded: s.grounded,
@@ -5150,6 +5182,8 @@ export class App {
         chased: sim.dyn.avalanche.phase === 1 || sim.dyn.avalanche.phase === 2,
         tumbling: s.tumble > 0,
         lit: s.lantern >= 100,
+        // (Round 11, clear3: whole cells lit, for run 1's boost tip, which waits for two.)
+        cells: Math.floor(s.lantern / 100),
         dashed: sim.stats.dashes > 0,
         astray: s.grounded && sim.course.edgeExcess(s.x, s.z) > 0,
         grabbing: s.grab !== 0,

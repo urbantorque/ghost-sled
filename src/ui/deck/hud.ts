@@ -82,12 +82,17 @@ export const HUD = {
   'hud.call.perfect': 'Perfect landing',
   /** A perfect landing before run 3, when perfect landings are taught. */
   'hud.call.goodLanding': 'Good landing',
+  /** Round 11 (clear3): a clean landing before run 3, a step under "Good landing" ("Clean landing" beside it read as the
+   *  better of the two). */
+  'hud.call.landed': 'Landed',
   /** A streak of perfect landings, one after another. */
   'hud.call.perfectRow': '{n} perfect landings',
   'hud.call.wipeout': 'Wipeout',
   /** Round 11 (first2): a fall with no lit cell, the lantern on the HUD: why the lantern did not take it (a ward two
    *  seconds before read as the lantern lying). */
   'hud.call.wipeoutEmpty': 'Wipeout: lantern empty',
+  /** Round 11 (clear3): a fall with a cell lit while Comet's Tail is held, which never lets the lantern save you. */
+  'hud.call.wipeoutComet': 'Comet’s Tail: no saves',
   'hud.call.falls': { zero: 'No falls left', one: '1 fall left', other: '{n} falls left' },
   /** Your best distance here 100 m ahead (gold-white); `m` is "100 m". */
   'hud.call.bestIn': 'Your best in {m}',
@@ -95,6 +100,9 @@ export const HUD = {
   'hud.call.saved': 'Your lantern saved you',
   /** Round 11 (first2): a hit a charm took with no cell spent (Guardian Wisp's free hit, Last Lamp's). */
   'hud.call.charmSaved': 'Your charm saved you',
+  /** Round 11 (clear3): the same, the charm named: the save beside a lantern's card a second later read as one crash
+   *  saved twice. */
+  'hud.call.charmSavedBy': '{charm} saved you',
   /** Riding in a ghost's slipstream, once a spell. */
   'hud.call.draft': 'In a ghost’s wake',
   'hud.call.flow': 'In the flow',
@@ -112,8 +120,15 @@ export const HUD = {
   'say.wipeout': '{name} wiped out',
   'say.wipeoutBehind': '{name} crashed behind you',
   'say.bestWipeout': 'Your best wiped out',
-  'say.veryNear': 'Very near miss',
+  // (Round 11, clear3: what was done, in plain words: "Near miss" was never explained.)
+  // (Round 11, clear3's first reading: "Only just missed it" read as something the rider had failed to reach.)
+  // (Round 11, clear3's second reading: "Very close call +84" after "Close call +120" read as the closer one paying
+  // less: one name for both.)
+  'say.veryNear': 'Close call',
   'say.rough': 'Rough landing',
+  // (Round 11, clear3: the finish's own points, on the callout line as the card says the time: the HUD's last score
+  // was 12,000 to 17,000 short of the results', the finish's bonus never said.)
+  'say.finish': 'Finish',
   'say.km': '{km} km',
   /** Your own best, inside a line ("0.8 s ahead of your best"); a distance read out. */
   'say.yourBest': 'your best',
@@ -197,9 +212,14 @@ export const HUD = {
   'card.ward.line': 'It took the crash',
   /** Round 11 (teach1, T2): the save's first combo paid, once run 1's lessons are done, in place of its callout. (DECISIONS
    *  436: "too", so this card and the lantern's, "Gold lights fill it", read as two sources, not two answers to one
-   *  question. The card wears the lantern's glyph: "it" is the lantern.) */
+   *  question. The card wears the lantern's glyph: "it" is the lantern.) (DECISIONS 437, clear3: "Moves fill it too" left
+   *  readers asking "fill what?": the lantern by name.) */
   'card.combo.title': 'Combo +{n}',
-  'card.combo.line': 'Moves fill it too',
+  'card.combo.line': 'Moves fill your lantern',
+  /** Round 11 (clear3): the save's first fall that counts, under its count ("2 falls left"): what running out means. "2
+   *  falls left" was said from run 1 and never taught. */
+  'card.falls.line': 'After that, you’re out',
+  'card.falls.last': 'Next fall, you’re out',
   /** A race starting: a rider named at the start, or a race to a line of light; `m` is "300 m". */
   'card.race.catch': 'Catch {name}',
   'card.race.beat': 'Beat {name} in {m}',
@@ -222,7 +242,8 @@ export const HUD = {
   /** Where a rider fell this run. */
   'label.marker': '{name} wiped out here',
   /** A tag's kind word under the name: the ghost who beat you (the grudge, unnamed), three runs running, a friend's. */
-  'label.kind.grudge': 'beat you',
+  // Round 11 (clear3): last run: mid-race, "Old Wren BEAT YOU" read as the race already lost.
+  'label.kind.grudge': 'beat you last run',
   'label.kind.nemesis': 'beat you 3 times',
   'label.kind.challenge': 'challenge',
   'label.kind.daily': 'Daily',

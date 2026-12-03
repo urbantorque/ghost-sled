@@ -23,11 +23,14 @@ import { INK, PAPER, rgb, type LabelBatch, type RGB, type Run } from './labels';
 export const ARCH_TOP_M = [3 + Math.sqrt(3) * 1.75, 3 + 1.75, 4.3] as const;
 export const MEDAL = { half: 0.95, floorPx: 32, cap: 5 } as const;
 
-/** Tags show from this far out (m), fully from FULL_M, and fade out from OUT_M to GONE_M before the arch. */
-export const TAG_FROM_M = 60;
-const FULL_M = 50;
+/** Tags show from this far out (m), fully from FULL_M, and fade out from OUT_M to GONE_M before the arch. (Round 11,
+ *  clear3: from 90 m, where 60 m gave a new player about a second and a half to read three tags at a run's pace.) */
+export const TAG_FROM_M = 90;
+const FULL_M = 80;
 const OUT_M = 9;
 const GONE_M = 3;
+/** Round 11 (clear3): a tag at this alpha or more keeps the riders' tags off it (ArchTags.join). */
+const KEEP_A = 0.3;
 /** A tag under one of the HUD's boxes is drawn at this share of its alpha. */
 const HUSHED = 0.15;
 
@@ -45,6 +48,34 @@ function under(x: number, y: number, w: number, run: Run | null, occ?: ReadonlyA
 /** The gap kept between two tags (px), and between a tag's pointer and the medallion under it. */
 const GAP_PX = 6;
 const LIFT_PX = 8;
+/** Round 11 (clear3): a row of tags under the HUD's words steps down clear of them by up to this (px), its lift and a
+ *  little of its pointer, so a tag never stands on its medallion's face. Hushed under a combo's line, the second gate's
+ *  tags read to the second reading as a trace. */
+export const DROP_PX = LIFT_PX + 4;
+
+type Box = { x0: number; y0: number; x1: number; y1: number };
+
+/** Round 11 (clear3): how far a row of tags whose pointers' tips stand at `y` steps down to clear the HUD's boxes, each
+ *  tag `ws[i]` wide and `hs[i]` tall (its words) at `xs[i]`: 0 when none is under one, null when DROP_PX will not
+ *  clear them all (the row stays and is hushed). */
+export function dropClear(xs: readonly number[], ws: readonly number[], hs: readonly number[], y: number, occ?: ReadonlyArray<Box>): number | null {
+  if (!occ) return 0;
+  const meets = (yy: number): number => {
+    let need = 0;
+    for (let i = 0; i < xs.length; i++) {
+      if (ws[i] <= 0) continue;
+      const x0 = xs[i] - ws[i] / 2;
+      const x1 = xs[i] + ws[i] / 2;
+      const top = yy - 5 - hs[i] - 6;
+      for (const o of occ) if (o.x0 < x1 && o.x1 > x0 && o.y0 < yy && o.y1 > top) need = Math.max(need, o.y1 - top);
+    }
+    return need;
+  };
+  const need = meets(y);
+  if (need <= 0) return 0;
+  if (need > DROP_PX || meets(y + need) > 0) return null;
+  return need;
+}
 
 const v = new Vector3();
 const FAM: Record<string, RGB> = { speed: rgb(FAMILY_HEX.speed), style: rgb(FAMILY_HEX.style), survival: rgb(FAMILY_HEX.survival) };
@@ -84,9 +115,30 @@ export class ArchTags {
   private readonly ws: number[] = [];
   private readonly runs: Array<Run | null> = [];
   private readonly cols: RGB[] = [];
+  /** Round 11 (clear3): where last frame's tags stood (CSS px), and the HUD's boxes with them (join). */
+  private readonly rects: Array<{ x0: number; y0: number; x1: number; y1: number }> = [];
+  private nRects = 0;
+  private readonly joined: Array<{ x0: number; y0: number; x1: number; y1: number }> = [];
+
+  /** The HUD's boxes and last frame's arch tags as one list, for the riders' tags to stay off (ghosts.ts places them
+   *  before these are drawn, so the frame before's stand in): a rider's tag never covers an arch's. */
+  join(occluders?: ReadonlyArray<{ x0: number; y0: number; x1: number; y1: number }>): ReadonlyArray<{ x0: number; y0: number; x1: number; y1: number }> | undefined {
+    if (this.nRects === 0) return occluders;
+    const out = this.joined;
+    out.length = 0;
+    if (occluders) for (const o of occluders) out.push(o);
+    for (let i = 0; i < this.nRects; i++) out.push(this.rects[i]);
+    return out;
+  }
+
+  /** No tags this frame (not a run, a first run, labels off): none kept for join. */
+  clear(): void {
+    this.nRects = 0;
+  }
 
   /** This frame's tags into the labels' batch (after GhostVisuals.update began it, before it draws). */
   draw(b: LabelBatch, cam: PerspectiveCamera, w: number, h: number, gates: readonly CharmGate[] | null, riderZ: number, course: Course, occluders?: ReadonlyArray<{ x0: number; y0: number; x1: number; y1: number }>): void {
+    this.nRects = 0;
     if (!gates || !b.ready) return;
     const tanV = Math.tan((cam.fov * Math.PI) / 360);
     for (const g of gates) {
@@ -127,11 +179,33 @@ export class ArchTags {
         order.map((i) => this.ws[i]),
       );
       // One row: the highest anchor, so a parted tag never sits on a neighbour's medallion.
-      const y = Math.min(...this.ys);
+      const top = Math.min(...this.ys);
+      // (Round 11, clear3: a row under the HUD's words steps down clear of them when a few pixels will do.)
+      const drop = dropClear(
+        placed,
+        order.map((i) => this.ws[i]),
+        order.map((i) => this.runs[i]?.h ?? 0),
+        top,
+        occluders,
+      );
+      const y = top + (drop ?? 0);
       // (A tag the HUD stands over, a callout line or a card, steps back to a trace, as a rider's tag gives way: the words
       // over it read first.)
-      order.forEach((i, k) => this.tag(b, placed[k], y, this.runs[i], this.cols[i], under(placed[k], y, this.ws[i], this.runs[i], occluders) ? a * HUSHED : a));
+      order.forEach((i, k) => {
+        const run = this.runs[i];
+        this.tag(b, placed[k], y, run, this.cols[i], under(placed[k], y, this.ws[i], run, occluders) ? a * HUSHED : a);
+        if (run && a >= KEEP_A) this.keep(placed[k] - this.ws[i] / 2, y - 5 - run.h - 6, placed[k] + this.ws[i] / 2, y);
+      });
     }
+  }
+
+  private keep(x0: number, y0: number, x1: number, y1: number): void {
+    const r = (this.rects[this.nRects] ??= { x0: 0, y0: 0, x1: 0, y1: 0 });
+    r.x0 = x0;
+    r.y0 = y0;
+    r.x1 = x1;
+    r.y1 = y1;
+    this.nRects++;
   }
 
   /** One tag, its pointer's tip at (x, y): an ink pill, its family's hairline and pointer, the gist in off-white. */

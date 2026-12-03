@@ -249,9 +249,12 @@ export class Notices {
     // is lit, the save's at the next save, the combo's at the next combo) and a save is never told it has met a card it
     // never saw. Queued, "Lantern lit" waited in the air and behind a race card and went stale unseen, and "Your lantern
     // saved you / It took the crash" stood 4 s after its save over a wipeout.)
-    if (ride.air || this.revealSlot.childElementCount > 0 || (this.cur && (this.cur.pri >= P_FIRST || this.cur.spec.type === 'first'))) return false;
-    const [text, sub] = what === 'lantern' ? [tr('card.lantern.title'), tr('card.lantern.line')] : what === 'ward' ? [tr('card.ward.title'), tr('card.ward.line')] : [tr('card.combo.title', { n: fmt(n) }), tr('card.combo.line')];
-    this.push({ spec: { type: 'first', what, glyph: 'lantern', text, sub }, pri: P_FIRST, key: `f:${what}`, ms: FIRST_MS, at: performance.now(), el: null, shown: 0, end: 0 });
+    // (Round 11, clear3: the fall limit's is asked at the get-up, and the tumble's last frame is often off the snow: in
+    // the air it was refused, and the third reading met "2 falls left" bare.)
+    if ((ride.air && what !== 'falls') || this.revealSlot.childElementCount > 0 || (this.cur && (this.cur.pri >= P_FIRST || this.cur.spec.type === 'first'))) return false;
+    // (Round 11, clear3: the fall limit's, on the save's first fall that counts: its count and what running out means.)
+    const [text, sub] = what === 'lantern' ? [tr('card.lantern.title'), tr('card.lantern.line')] : what === 'ward' ? [tr('card.ward.title'), tr('card.ward.line')] : what === 'falls' ? [tr('hud.call.falls', { n }), tr(n > 0 ? 'card.falls.line' : 'card.falls.last')] : [tr('card.combo.title', { n: fmt(n) }), tr('card.combo.line')];
+    this.push({ spec: { type: 'first', what, glyph: what === 'falls' ? 'sled' : 'lantern', text, sub }, pri: P_FIRST, key: `f:${what}`, ms: FIRST_MS, at: performance.now(), el: null, shown: 0, end: 0 });
     return true;
   }
 

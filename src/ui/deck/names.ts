@@ -78,7 +78,7 @@ export const NAMES = {
   'stage.timberline-glades': 'Timberline Glades',
   'stage.mirror-lake': 'Mirror Lake',
   'stage.old-town-run': 'Old Town Run',
-  'stage.serac-gate': 'Serac Gate',
+  'stage.serac-gate': 'The Ice Gate',
   'stage.the-crevasse-fields': 'The Crevasse Fields',
   'stage.the-fang': 'The Fang',
   'stage.cinder-gate': 'Cinder Gate',
@@ -110,9 +110,11 @@ export const NAMES = {
   'piece.mirror.goal': 'Hold one long drift across the ice',
   'piece.oldtown': 'Old Town',
   'piece.oldtown.goal': 'Land each jump perfectly through the town',
-  'piece.seracgate': 'Serac Gate',
+  // (Round 11, clear3: a set piece's own name, never its stage's, so a stage card is not read as the piece's ("Serac Gate
+  // 0:41.2"). And plain words: what a serac is was the readers' first question.)
+  'piece.seracgate': 'The Ice Bridge',
   'piece.seracgate.goal': 'Outrun the bridge as it falls',
-  'piece.crevasse': 'The Crevasse Fields',
+  'piece.crevasse': 'The Cable Cars',
   'piece.crevasse.goal': 'Catch the ropeway down the crevasse',
   'piece.cavern': 'The Ice Cavern',
   'piece.cavern.goal': 'Follow the lanterns out to the dawn',
@@ -172,7 +174,8 @@ export const NAMES = {
   'piece.host.tunnel.race': 'Beat the cable car through the mountain',
   'piece.host.terraces.steps': 'Land three steps perfectly',
   // (The machines a race is run against, as its lines call them.)
-  'piece.machine.ropeway': 'ropeway',
+  // (Round 11, clear3: the crevasse's cars are cable cars, as Mirror Lake's are: "ropeway" was a word to look up.)
+  'piece.machine.ropeway': 'cable car',
   'piece.machine.oretrain': 'ore train',
   'piece.machine.cablecar': 'cable car',
 
@@ -222,17 +225,19 @@ export const NAMES = {
   'play.shatter.rising': 'Ring the rising bells',
   'play.shatter.wall': 'Ring the wall bells',
   'play.collapse.chase': 'Outrun the falling bridge',
-  'play.collapse.surges': 'Outrun the surging fall',
+  'play.collapse.surges': 'Race the falling bridge',
   'play.collapse.far': 'Cross before it falls',
   'play.race:sprint.even': 'Beat the {m}',
-  'play.race:sprint.early': 'Run down the {m}',
+  // (Round 11, clear3: "Run down" read as riding down it.)
+  'play.race:sprint.early': 'Pass the {m} early',
   'play.race:sprint.late': 'Stay ahead of the {m}',
   'play.race:chase.near': 'Catch the {m}',
-  'play.race:chase.far': 'Run down the {m}',
-  'play.race:chase.pair': 'Catch both cars',
-  'play.gates:sit.weave': 'Thread every lantern gate',
-  'play.gates:sit.mirror': 'Thread the far-side gates',
-  'play.gates:sit.doubles': 'Thread the paired gates',
+  'play.race:chase.far': 'Catch the far {m}',
+  'play.race:chase.pair': 'Catch both cable cars',
+  // (Round 11, clear3: "thread" was not a thing a new player knew how to do; ride through, as the charm gates say it.)
+  'play.gates:sit.weave': 'Ride through every gate',
+  'play.gates:sit.mirror': 'Ride the far-side gates',
+  'play.gates:sit.doubles': 'Ride through each pair',
   'play.gates:swing.sway': 'Thread the swinging lanterns',
   'play.gates:swing.counter': 'Thread the crossing lanterns',
   'play.gates:swing.wide': 'Thread the wide lanterns',
@@ -286,13 +291,15 @@ export const NAMES = {
   // (`does` is the books' line; `gist` two or three words, for the offers line and the take's callout after the name.)
   'charm.slip': 'Slipstream Lantern',
   'charm.slip.does': 'Riding behind a ghost fills your lantern.',
-  'charm.slip.gist': 'wakes fill it',
+  // (Round 11, clear3: "wakes fill it" on run 2's first arches named a wake before its tip, and "it" pointed at nothing.)
+  'charm.slip.gist': 'follow for light',
   'charm.comet': 'Comet’s Tail',
   'charm.comet.does': 'Boosts last longer and go faster. Your lantern never saves you.',
-  'charm.comet.gist': 'long boosts',
+  // (Round 11, clear3: its gist says the trade. A reader rode it and met two wipeouts with a cell lit and no save.)
+  'charm.comet.gist': 'boosts, no saves',
   'charm.kite': 'Kite String',
-  'charm.kite.does': 'Slingshots past a ghost come sooner and pay more.',
-  'charm.kite.gist': 'big slingshots',
+  'charm.kite.does': 'A boost out of a ghost’s wake comes sooner and pays more.',
+  'charm.kite.gist': 'big wake boosts',
   'charm.frost': 'Frost Runners',
   'charm.frost.does': 'More grip and speed on ice. Drifts on snow charge slower.',
   'charm.frost.gist': 'grip on ice',
@@ -307,13 +314,15 @@ export const NAMES = {
   'charm.step.gist': 'cheap boosts',
   'charm.stride': 'Long Stride',
   'charm.stride.does': 'A deeper crouch, but you can hardly steer in it.',
-  'charm.stride.gist': 'a deep crouch',
+  // (Round 11, clear3: in the lesson's own words, "Crouching is faster"; "a deep crouch" said what, not why.)
+  'charm.stride.gist': 'faster crouching',
   'charm.owl': 'Owl’s Breath',
   'charm.owl.does': 'Near misses keep your combo going longer.',
   'charm.owl.gist': 'longer combos',
   'charm.hearth': 'Hearthstone',
   'charm.hearth.does': 'Your first perfect landing after a boost gives some lantern back.',
-  'charm.hearth.gist': 'lantern back',
+  // (Round 11, clear3: "lantern back" read as anything at all.)
+  'charm.hearth.gist': 'refill after boosts',
   'charm.paper': 'Paper Kite',
   'charm.paper.does': 'Grabs come sooner and pay more. Spins turn slower.',
   'charm.paper.gist': 'grabs pay',
@@ -333,8 +342,11 @@ export const NAMES = {
   'charm.spirit.does': 'Flow builds faster. A bump costs more of it.',
   'charm.spirit.gist': 'faster flow',
   'charm.second': 'Second Wind',
-  'charm.second.does': 'A fall is free, but it empties your lantern.',
-  'charm.second.gist': 'falls are free',
+  // (Round 11, clear3: "falls are free" beside the lantern taking a crash, and beside Guardian Wisp's "a free hit", read
+  // as one thing. It is the fall limit's charm: said in the HUD's own words, "2 falls left".)
+  'charm.second.does': 'Your falls left never run out, but a fall empties your lantern.',
+  // (Round 11, clear3: "no fall limit" named a limit no card had said, on a run whose one fall was free.)
+  'charm.second.gist': 'unlimited falls',
   'charm.feather': 'Featherfall',
   'charm.feather.does': 'Once a stage, a bad landing does not knock you down. Tricks pay less.',
   'charm.feather.gist': 'soft landings',
@@ -354,8 +366,10 @@ export const NAMES = {
   'charm.quick.does': 'You get up faster after a fall, but lose part of your lantern.',
   'charm.quick.gist': 'up faster',
   'charm.wisp': 'Guardian Wisp',
-  'charm.wisp.does': 'Your first hit each stage does no harm. Lights fill your lantern slower.',
-  'charm.wisp.gist': 'a free hit',
+  // (Round 11, clear3: a crash, as the lantern's card says it, "It took the crash"; "a free hit" and "falls are free" read
+  // as one thing.)
+  'charm.wisp.does': 'Your first crash each stage does no harm. Lights fill your lantern slower.',
+  'charm.wisp.gist': 'first crash free',
   /** The take's callout, and one charm on the offers line. */
   // (Round 10, wave B: the take names the thing a charm is, so "a third charm each run" in Progress has something
   // to point at; every reader at run 3 asked what a charm was.)
@@ -368,7 +382,7 @@ export const NAMES = {
   'charm.offer': '{name} ({gist})',
   /** Two charms held together that add a rule: its name and what it adds. */
   'synergy.ghostRider': 'Ghost Rider',
-  'synergy.ghostRider.adds': 'Every slingshot lights a whole lantern.',
+  'synergy.ghostRider.adds': 'Every wake boost lights a whole lantern.',
   'synergy.cometChain': 'Comet Chain',
   'synergy.cometChain.adds': 'A perfect landing during a boost makes it last longer.',
   'synergy.phoenix': 'Phoenix',
@@ -422,10 +436,13 @@ export const NAMES = {
   'style.flip': 'Flip',
   'style.clean': 'Clean landing',
   'style.perfect': 'Perfect landing',
-  'style.nearMiss': 'Near miss',
-  'style.cleared': 'Cleared',
+  // (Round 11, clear3: what was done, in plain words. "Near miss" and "Cleared" were never explained; a slingshot is a
+  // boost out of a ghost's wake, two things the first runs teach.)
+  // (Round 11, clear3's first reading: "Just missed it" read as a jump or a gate missed, not a tree passed close.)
+  'style.nearMiss': 'Close call',
+  'style.cleared': 'Jumped over it',
   'style.draft': 'Ghost wake',
-  'style.slingshot': 'Slingshot',
+  'style.slingshot': 'Wake boost',
   'style.smash': 'Smash',
   'style.gate': 'Gate',
   'style.geyser': 'Geyser',
