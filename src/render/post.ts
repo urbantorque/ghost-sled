@@ -12,6 +12,7 @@ import {
   RGBFormat,
   Scene,
   ShaderMaterial,
+  SRGBColorSpace,
   UnsignedByteType,
   UnsignedInt101111Type,
   Vector2,
@@ -110,6 +111,11 @@ export class PostFX {
   private up: ShaderMaterial;
   private composite: ShaderMaterial;
   private inset: ShaderMaterial;
+  /** Round 11 (the perf2 lane): the composite drawn at the scaled frame (setResScale) into an sRGB target of its size, and
+   *  the blit that fills the canvas from it. Drawn into the canvas itself, the composite (the stack's heaviest pass at the
+   *  frame's size) cost a GPU-bound High first run 3 to 4 ms a frame more than the canvas's own resize had: b10. */
+  private blit: ShaderMaterial;
+  private scaledOut: WebGLRenderTarget | null = null;
   private insetRT: WebGLRenderTarget | null = null;
   private screen = new Vector2();
   private levels: number;
@@ -957,6 +963,21 @@ export class PostFX {
       depthTest: false,
       depthWrite: false,
     });
+    // (Round 11, the perf2 lane: the scaled frame filled into the canvas, setResScale: one bilinear read a pixel.)
+    this.blit = new ShaderMaterial({
+      vertexShader: VERT,
+      uniforms: { tSrc: { value: null } },
+      fragmentShader: /* glsl */ `
+        uniform sampler2D tSrc;
+        varying vec2 vUv;
+        void main() {
+          gl_FragColor = texture2D(tSrc, vUv);
+          #include <colorspace_fragment>
+        }
+      `,
+      depthTest: false,
+      depthWrite: false,
+    });
     this.setSize(w, h);
   }
 
@@ -967,13 +988,45 @@ export class PostFX {
     return this.targets[this.cur];
   }
 
+  /** Round 11 (the perf2 lane): the canvas's size in pixels, and the resolution scaler's share of it on each axis
+   *  (quality.ts). The stack draws every pass at the scaled frame (outW, outH), its composite too (into an sRGB target of
+   *  that size), and a blit fills the whole canvas from it; the canvas keeps its size, as the browser's scaling of a
+   *  smaller canvas did. Until round 11 the scaler resized the canvas itself, and on a GPU-bound High frame
+   *  the drawing buffer's resize held the main thread 32 to 65 ms (notes/r11-smooth1.md 2); a target's resize waits on
+   *  nothing. (smooth1's try, 9b200a3, scaled the scene's targets alone, and saved the GPU almost nothing on High: its
+   *  frame is in the passes drawn at the frame's size as much as in its scene.) */
+  private canvasW = 2;
+  private canvasH = 2;
+  private resScale = 1;
+
   /** The frame's size in pixels (the canvas's). The scene is drawn at it, or at the reconstruction's share
-   *  of it. */
+   *  of it (round 11: and at the resolution scaler's, setResScale). */
   setSize(w: number, h: number): void {
+    this.canvasW = w;
+    this.canvasH = h;
+    this.sizeAll();
+  }
+
+  /** Round 11 (the perf2 lane): the resolution scaler's share of the canvas's pixels, for every pass but the composite's
+   *  (see canvasW). A step resizes the stack's targets only. */
+  setResScale(k: number): void {
+    if (k === this.resScale) return;
+    this.resScale = k;
+    this.sizeAll();
+  }
+
+  private sizeAll(): void {
+    const k = this.resScale;
+    const w = k === 1 ? this.canvasW : Math.max(1, Math.floor(this.canvasW * k));
+    const h = k === 1 ? this.canvasH : Math.max(1, Math.floor(this.canvasH * k));
     this.outW = w;
     this.outH = h;
+    if (k !== 1) {
+      this.scaledOut ??= new WebGLRenderTarget(w, h, { type: UnsignedByteType, format: RGBAFormat, colorSpace: SRGBColorSpace, minFilter: LinearFilter, magFilter: LinearFilter, depthBuffer: false });
+      this.scaledOut.setSize(w, h);
+    }
     const pipe = this.pipe;
-    const s = renderScale(pipe.passes, pipe.switches, this.renderer.getPixelRatio());
+    const s = renderScale(pipe.passes, pipe.switches, this.renderer.getPixelRatio() * k);
     this.sceneW = Math.max(1, Math.round(w * s));
     this.sceneH = Math.max(1, Math.round(h * s));
     for (const t of this.targets) t.setSize(this.sceneW, this.sceneH);
@@ -1013,7 +1066,7 @@ export class PostFX {
     }
     pipe.configure(passes, this.targets);
     this.aimHero();
-    this.setSize(this.outW, this.outH);
+    this.sizeAll();
     this.aimAA();
   }
 
@@ -1131,6 +1184,9 @@ export class PostFX {
         if (this.ups.length) one(this.up, this.ups[0]);
       }
       one(this.composite, null);
+      // (Round 11, the perf2 lane: and for a scaled frame, the composite into its sRGB target, and the blit.)
+      one(this.composite, (this.scaledOut ??= new WebGLRenderTarget(2, 2, { type: UnsignedByteType, format: RGBAFormat, colorSpace: SRGBColorSpace, minFilter: LinearFilter, magFilter: LinearFilter, depthBuffer: false })));
+      one(this.blit, null);
     }
     one(this.inset, null);
     r.setRenderTarget(prev);
@@ -1231,7 +1287,12 @@ export class PostFX {
     u.uStreakFoot.value = this.params.streakFoot;
     u.uFlowLook.value.set(this.params.flow, this.params.flowPulse, this.params.flowTop, 0);
     pipe.timer.begin('composite');
-    this.pass(this.composite, null);
+    // (Round 11, the perf2 lane: at a scaled frame, the composite at its size and the canvas filled from it.)
+    if (this.resScale !== 1 && this.scaledOut) {
+      this.pass(this.composite, this.scaledOut);
+      this.blit.uniforms.tSrc.value = this.scaledOut.texture;
+      this.pass(this.blit, null);
+    } else this.pass(this.composite, null);
     pipe.end(lens);
   }
 
@@ -1337,5 +1398,6 @@ export class PostFX {
     for (const m of this.ups) m.dispose();
     this.pipe.dispose();
     this.insetRT?.dispose();
+    this.scaledOut?.dispose();
   }
 }

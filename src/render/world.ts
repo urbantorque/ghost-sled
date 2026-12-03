@@ -1175,16 +1175,24 @@ export class World {
     this.renderer.domElement.style.height = h + 'px';
     this.cam.setAspect(w / h);
     const pr = this.renderer.getPixelRatio();
-    const px = h * pr;
-    this.particles.setQuality(this.quality.particleBudget, px);
-    this.spirit?.setViewport(w * pr, px);
-    this.lanternPx = px;
-    this.lantern?.setViewport(px);
     // (The charm gates hold their medallions to a size the eye sees: CSS pixels, whatever the tier renders at.)
     this.charmGates?.setViewport(h);
-    this.weather.setScale(px);
     this.post.setSize(Math.max(1, Math.floor(w * pr)), Math.max(1, Math.floor(h * pr)));
+    this.scenePixels();
     for (const cb of this.onResize) cb(w, h);
+  }
+
+  /** Round 11 (the perf2 lane, after smooth1's 9b200a3): what draws itself in pixels into the scene (the particles'
+   *  points, the spirit, the lantern, the weather) at the scene's own pixels: the canvas's, and under the post stack the
+   *  resolution scaler's share of them (setRenderScale), which the stack draws at while the canvas keeps its size. */
+  private scenePixels(): void {
+    const pr = this.renderer.getPixelRatio() * (this.post.enabled ? this.renderScale : 1);
+    const px = this.height * pr;
+    this.particles.setQuality(this.quality.particleBudget, px);
+    this.spirit?.setViewport(this.width * pr, px);
+    this.lanternPx = px;
+    this.lantern?.setViewport(px);
+    this.weather.setScale(px);
   }
 
   get size(): { w: number; h: number } {
@@ -1200,6 +1208,14 @@ export class World {
   setRenderScale(k: number): void {
     if (k === this.renderScale) return;
     this.renderScale = k;
+    // (Round 11, the perf2 lane: under the post stack its passes are drawn at the scale, into targets of that size, and
+    // its composite fills the canvas, which keeps its size: post.ts setResScale. The canvas's own resize waited on the
+    // GPU, 32 to 65 ms of a GPU-bound High frame. Low draws to the canvas itself, which is resized as before.)
+    if (this.post.enabled) {
+      this.post.setResScale(k);
+      this.scenePixels();
+      return;
+    }
     this.renderer.setPixelRatio(this.quality.pixelRatio * k);
     this.resize();
   }
@@ -1208,6 +1224,8 @@ export class World {
     const shadowsChanged = q.shadows !== this.quality.shadows || q.shadowSize !== this.quality.shadowSize;
     this.quality = q;
     this.renderScale = 1;
+    // (Round 11, the perf2 lane: and the post stack's share back to the whole canvas.)
+    this.post.setResScale(1);
     this.renderer.setPixelRatio(q.pixelRatio);
     this.renderer.shadowMap.enabled = q.shadows;
     this.sun.castShadow = q.shadows;
