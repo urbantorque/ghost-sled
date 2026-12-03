@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { Vector3 } from 'three';
-import { ChaseCamera, LEGEND_YAW_MAX, crashPack } from '../src/render/camera';
+import { ChaseCamera, LEGEND_YAW_MAX, PIECE_TILT_MAX, PIECE_YAW_MAX, crashPack } from '../src/render/camera';
 import { visualGround } from '../src/render/ground';
 import { courseFor } from '../src/sim/course';
 import { MOUNTAINS } from '../src/sim/mountains';
@@ -1201,5 +1201,85 @@ describe('the finish shot across the reel (round 10, DECISIONS 428)', () => {
     const { cam, settled } = afterReel();
     cam.update(still, 1 / 60);
     expect(at(cam).distanceTo(settled)).toBeGreaterThan(20);
+  });
+});
+
+// Round 11, the course2 lane (S10): a set piece's look. While a set piece whose beats would show the sled's air plays, the
+// chase turns and tips toward its object, within limits of its own; it never steers, and settled out it is nothing.
+describe('the set piece look', () => {
+  const RIDER = new Vector3(0, 0, -400);
+  type Piece = { x: number; y: number; z: number; w: number } | null;
+  const ride = (piece: Piece, feel: Feel = IDLE_FEEL, frames = 240, more: Partial<Parameters<ChaseCamera['update']>[0]> = {}): ChaseCamera => {
+    const cam = new ChaseCamera();
+    cam.setAspect(16 / 9);
+    cam.ground = () => 0;
+    cam.mode = 'chase';
+    cam.beats([], feel);
+    RIDER.set(0, 0, -400);
+    const step = (p: Piece, extra: typeof more = {}): void => {
+      RIDER.z -= 26 / 60;
+      cam.update({ pos: RIDER, dir: DOWN, speed: 26, steer: 0, airborne: false, boost: 0, piece: p ? { ...p, z: p.z + RIDER.z + 400 } : null, ...extra }, 1 / 60);
+    };
+    for (let i = 0; i < 90; i++) step(null);
+    for (let i = 0; i < frames; i++) step(piece, more);
+    cam.camera.updateMatrixWorld(true);
+    cam.camera.matrixWorldInverse.copy(cam.camera.matrixWorld).invert();
+    return cam;
+  };
+  const aim = (cam: ChaseCamera): { yaw: number; pitch: number } => {
+    const d = new Vector3();
+    cam.camera.getWorldDirection(d);
+    return { yaw: Math.atan2(d.x, -d.z), pitch: Math.asin(d.y) };
+  };
+  // Fire baskets off to the right and high over the frame's band, 40 m on; a landing below a lip, 30 m on.
+  const gate = { x: 14, y: 16, z: -440, w: 1 };
+  const landing = { x: -3, y: -9, z: -432, w: 1 };
+
+  it('turns and tips toward the object, within its own limits, the rider kept in the frame', () => {
+    const plain = aim(ride(null));
+    const up = ride(gate);
+    expect(aim(up).yaw - plain.yaw).toBeGreaterThan(0.1);
+    expect(aim(up).yaw - plain.yaw).toBeLessThanOrEqual(PIECE_YAW_MAX + 0.005);
+    expect(up.pieceLook.tilt).toBeGreaterThan(0);
+    expect(up.pieceLook.tilt).toBeLessThanOrEqual(PIECE_TILT_MAX + 1e-6);
+    const down = ride(landing);
+    expect(down.pieceLook.tilt).toBeLessThan(0);
+    expect(down.pieceLook.tilt).toBeGreaterThanOrEqual(-PIECE_TILT_MAX - 1e-6);
+    for (const cam of [up, down]) {
+      const p = RIDER.clone().setY(0.55).project(cam.camera);
+      expect(Math.abs(p.x)).toBeLessThan(0.4);
+      expect(p.y).toBeGreaterThan(-0.42);
+      expect(p.y).toBeLessThan(0.12);
+    }
+  });
+
+  it('is nothing at all once it settles out: the plain chase to the bit', () => {
+    const cam = ride(gate);
+    for (let i = 0; i < 600; i++) {
+      RIDER.z -= 26 / 60;
+      cam.update({ pos: RIDER, dir: DOWN, speed: 26, steer: 0, airborne: false, boost: 0, piece: null }, 1 / 60);
+    }
+    expect(cam.pieceLook).toEqual({ yaw: 0, tilt: 0 });
+  });
+
+  it('does not move the lens under reduced motion, in a tumble, or for an object beside or behind the lens', () => {
+    expect(ride(gate, { ...IDLE_FEEL, reduced: true }).pieceLook).toEqual({ yaw: 0, tilt: 0 });
+    expect(ride(gate, IDLE_FEEL, 240, { tumble: 1 }).pieceLook).toEqual({ yaw: 0, tilt: 0 });
+    expect(ride({ x: 20, y: 5, z: -398, w: 1 }).pieceLook).toEqual({ yaw: 0, tilt: 0 });
+    expect(Math.abs(ride({ ...gate, w: 0 }).pieceLook.yaw)).toBe(0);
+  });
+
+  it('never steers: the target it is handed is read, not written', () => {
+    RIDER.set(0, 0, -400);
+    const t = { pos: RIDER.clone(), dir: DOWN.clone(), speed: 26, steer: 0.3, airborne: false, boost: 0, piece: { ...gate } };
+    const cam = new ChaseCamera();
+    cam.setAspect(16 / 9);
+    cam.ground = () => 0;
+    cam.mode = 'chase';
+    cam.beats([], IDLE_FEEL);
+    for (let i = 0; i < 120; i++) cam.update(t, 1 / 60);
+    expect(t.steer).toBe(0.3);
+    expect(t.pos.equals(new Vector3(0, 0, -400))).toBe(true);
+    expect(t.piece).toEqual(gate);
   });
 });

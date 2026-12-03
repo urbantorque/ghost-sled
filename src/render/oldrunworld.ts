@@ -12,7 +12,7 @@ import { LOW_BOLD, type StillFigure, crowdColors, stillCrowd } from './crowd';
 import { getPalette } from './palette';
 import { Mood } from '../sim/chaos';
 import { pushLocalLight } from './lights';
-import { HOTEL, START_HOUSE, TIMING, isOldRun } from './oldrunplan';
+import { HOTEL, HOTEL_FRONT, START_HOUSE, TIMING, isOldRun } from './oldrunplan';
 import { OldRunPieces } from './oldrunpieces';
 import type { Particles } from './particles';
 import type { Detail } from './postfx/tiers';
@@ -176,6 +176,7 @@ export class OldRunWorld {
       this.lampsDown(c, low);
       this.startHouse(c, low);
       this.hotel(c, low);
+      this.hotelFront(c, low);
       this.timingHouse(c, low);
       this.finishLine(c);
       this.onlookers(c, low);
@@ -509,6 +510,82 @@ export class OldRunWorld {
       this.spill.push([x, drawnGround(c, x, zz) + 2.5, zz]);
     }
     this.litZ.push(zMid);
+  }
+
+  /** Round 11 (the course2 lane, C2): the hotel front. The resort's own houses down the Hotel Straights, either side in
+   *  turn (oldrunplan.ts HOTEL_FRONT), in the hotel's grammar: a rusticated plinth, four storeys of cream render in
+   *  green-shuttered bays, a slate mansard with snow on its upper slope and chimneys, and at its near end a spired tower
+   *  flying the resort's green; tall enough to stand over the crest and the bare wood, so the stage the hotel names keeps
+   *  it in sight. One mesh and its glass (Low: the glass in the one mesh), drawn only within reach of them. */
+  private hotelFront(c: Course, low: boolean): void {
+    const F = HOTEL_FRONT;
+    const parts: BufferGeometry[] = [];
+    const glass: BufferGeometry[] = [];
+    const sh = 3.5;
+    F.at.forEach((zc, k) => {
+      const side = F.sides[k];
+      const t = trackAt(c, zc);
+      const edge = LIP * Math.sqrt(1 + t.p * t.p);
+      const front = side * (edge + F.front);
+      const back = front + side * F.deep;
+      const xMid = (front + back) / 2;
+      const ground = (dz: number, x: number) => drawnGround(c, t.cx + x, zc + dz) - c.baseY(zc);
+      const z0 = -F.len / 2;
+      const z1 = F.len / 2;
+      const storeys = 4;
+      const floor = Math.max(ground(z0, front), ground(z0, back)) + 0.3;
+      const foot = Math.min(ground(z1, front), ground(z1, back)) - 1;
+      const plinthH = 3;
+      const top = floor + plinthH + storeys * sh;
+      const out: BufferGeometry[] = [];
+      const lit: BufferGeometry[] = low ? out : [];
+      out.push(box(F.deep + 0.6, floor + plinthH - foot, F.len + 0.4, PLINTH, [xMid, (floor + plinthH + foot) / 2, 0]));
+      out.push(box(F.deep, storeys * sh, F.len, k % 2 === 1 ? RENDER_SHADE : RENDER_C, [xMid, floor + plinthH + (storeys * sh) / 2, 0]));
+      for (let s = 0; s <= storeys; s++) out.push(box(F.deep + (s === storeys ? 0.9 : 0.3), s === storeys ? 0.5 : 0.18, F.len + (s === storeys ? 0.9 : 0.3), CREAM, [xMid, floor + plinthH + s * sh, 0]));
+      const rh = 5.4;
+      out.push(...mansard(F.deep + 0.4, F.len + 0.4, top + 0.25, rh, [xMid, 0, 0]));
+      const bays = Math.round(F.len / 3.4);
+      const bw = F.len / bays;
+      for (let i = 0; i < bays; i++) {
+        const zz = z0 + bw * (i + 0.5);
+        for (let s = 0; s < storeys; s++) {
+          const y = floor + plinthH + s * sh + sh * 0.52;
+          const wh = sh * (s === 0 ? 0.62 : 0.52);
+          lit.push(box(0.12, wh, bw * 0.32, GLASS, [front - side * 0.06, y, -zz]));
+          out.push(box(0.1, wh + 0.3, bw * 0.44, CREAM, [front - side * 0.03, y, -zz]));
+          if (!low) {
+            out.push(box(0.1, wh, 0.26, TRIM, [front - side * 0.07, y, -(zz - bw * 0.31)]));
+            out.push(box(0.1, wh, 0.26, TRIM, [front - side * 0.07, y, -(zz + bw * 0.31)]));
+          }
+        }
+        if (i % 2 === 0) {
+          const dx = front + side * 1.4;
+          out.push(box(1, 1.5, bw * 0.5, SLATE, [dx, top + 1.6, -zz]));
+          lit.push(box(0.12, 0.9, bw * 0.3, GLASS, [dx - side * 0.52, top + 1.55, -zz]));
+        }
+      }
+      for (const q of [0.25, 0.75]) out.push(box(0.9, 3, 1.3, PLINTH, [xMid + side * 2, top + rh + 0.4, -(z0 + F.len * q)]));
+      {
+        // The tower at its near end, spired, flying the resort's green: the hotel's own towers again, down the straights.
+        const w = 6;
+        const tzz = z0 + w / 2 + 1;
+        const hgt = plinthH + storeys * sh + (k % 2 === 0 ? 9 : 6);
+        const tx = front + side * (w / 2 - 0.5);
+        out.push(box(w, hgt, w, RENDER_C, [tx, floor + hgt / 2, -tzz]), box(w + 0.6, 0.5, w + 0.6, CREAM, [tx, floor + hgt, -tzz]));
+        for (let s = 0; s < storeys + 1; s++) lit.push(box(0.12, sh * 0.55, 1.3, GLASS, [tx - side * (w / 2 + 0.03), floor + plinthH + s * sh + sh * 0.5, -tzz]));
+        out.push(part(new ConeGeometry(w * 0.74, 10, 4, 1), SLATE, { pos: [tx, floor + hgt + 5.2, -tzz], rot: [0, Math.PI / 4, 0] }));
+        out.push(part(new ConeGeometry(w * 0.7, 1.8, 4, 1, true), SNOW, { pos: [tx, floor + hgt + 4.2, -tzz], rot: [0, Math.PI / 4, 0] }));
+        out.push(seg([tx, floor + hgt + 9.5, -tzz], [tx, floor + hgt + 14.5, -tzz], 0.07, IRON), box(0.05, 1.1, 1.8, TRIM, [tx, floor + hgt + 13.7, -(tzz - 0.9)]));
+      }
+      parts.push(...placed(out, t.cx, c.baseY(zc), zc, 0));
+      if (!low) glass.push(...placed(lit, t.cx, c.baseY(zc), zc, 0));
+      this.spill.push([t.cx + front - side * 3, drawnGround(c, t.cx + front - side * 3, zc) + 2.5, zc]);
+    });
+    const z0 = F.at[0] - F.len;
+    const z1 = F.at[F.at.length - 1] + F.len;
+    this.add(merge(parts), false, z0, z1).name = 'hotel-front';
+    if (glass.length) this.add(merge(glass), true, z0, z1).name = 'hotel-front';
+    this.litZ.push((z0 + z1) / 2);
   }
 
   // ------------------------------------------------------------------ the timing house

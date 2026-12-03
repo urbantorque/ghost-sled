@@ -613,6 +613,8 @@ export class AudioEngine {
     if (!c || !ctx) return;
     try {
       if (scene === 'run') c.sfx.reset();
+      // (Round 11, the course2 lane: a quit lets a set piece's machine go.)
+      else c.sfx.letGo(ctx.currentTime);
       c.music.setChoir(0, ctx.currentTime);
       c.music.muffle(false, ctx.currentTime);
       c.pulse.fuse = 0;

@@ -120,8 +120,9 @@ export class PieceSounds {
         // Through a gap between the stacks: the surf's hiss thrown up through it, a thud of sea under it.
         k.cued('stacks.step');
         const v = k.voice(t0, 0.5, pan, 1, PRIO.normal);
-        whoosh(v, t0, 0.9, 5200, 1400, 0.075, 0.5);
-        thump(v, t0, 72, 40, 0.16, 0.16);
+        // (The course2 lane: 2.5 dB over the shared steps; brought under them.)
+        whoosh(v, t0, 0.9, 5200, 1400, 0.055, 0.5);
+        thump(v, t0, 72, 40, 0.1, 0.16);
         fmBell(v, k.onGrid(t0, 1, 0.12), k.chordNote(4 + Math.min(6, n)), 0.035, 0.5, 2, 0.8);
         return true;
       }
@@ -130,7 +131,8 @@ export class PieceSounds {
         k.cued('chain.step');
         const t = k.onGrid(t0, 1, 0.1);
         const v = k.voice(t0, 0.3, pan, 1, PRIO.normal);
-        k.knock(v, t0, 1700 + 160 * Math.min(8, n), 0.15);
+        // (The course2 lane: its knock 2.3 dB over the shared steps' peak; under it now.)
+        k.knock(v, t0, 1700 + 160 * Math.min(8, n), 0.09);
         fmBell(v, t, k.note(3 + Math.min(8, n)), 0.05, 0.18, 5, 0.8);
         return true;
       }
@@ -138,7 +140,8 @@ export class PieceSounds {
         // An awning flattened by the stomp: the canvas's thump and flap, its snow sliding off.
         k.cued('awnings.step');
         const v = k.voice(t0, 0.3, pan, 1, PRIO.normal);
-        thump(v, t0, 130, 62, 0.3, 0.08);
+        // (The course2 lane: the sound check rendered this step 7 dB over a gate's or a ring's; the thump at a third.)
+        thump(v, t0, 130, 62, 0.11, 0.08);
         flap(v, t0, 0.05, 700, 22);
         puff(v, t0 + 0.12, 0.09, 2200, 500, 0.3);
         fmBell(v, k.onGrid(t0, 1, 0.12), k.note(2 + Math.min(8, n)), 0.035, 0.3, 2, 0.8);
@@ -252,8 +255,9 @@ export class PieceSounds {
       }
       case 'span': {
         // The Serac Gate: outrun, the span goes behind: a crack, the deep fall, and a clear bell over it.
-        k.knock(v, t, 2400, 0.12);
-        rumble(v, t + 0.05, 0.12, 1.6);
+        // (Round 11, the course2 lane: the sound check rendered it 8 dB over the shared win, -3.4 dBFS: a third of the level.)
+        k.knock(v, t, 2400, 0.04);
+        rumble(v, t + 0.05, 0.032, 1.6);
         fmBell(v, t + gap * 3, k.chordNote(9), 0.04, 0.9, 2, 1);
         break;
       }
@@ -368,8 +372,9 @@ export class PieceSounds {
       case 'brass':
       case 'clock':
         // A bell struck dead: a short muted clunk.
-        k.knock(v, t, mat === 'brass' ? 2000 : 1100, 0.1);
-        fmBell(v, t, k.note(mat === 'bronze' ? 0 : 3), 0.04, 0.18, 2.76, 0.6);
+        // (The course2 lane: a dB or two over the shared loss: under it now.)
+        k.knock(v, t, mat === 'brass' ? 2000 : 1100, mat === 'brass' ? 0.055 : 0.07);
+        fmBell(v, t, k.note(mat === 'bronze' ? 0 : 3), 0.03, 0.18, 2.76, 0.6);
         break;
       case 'icebells':
       case 'glass':
@@ -384,8 +389,9 @@ export class PieceSounds {
       case 'flame':
       case 'guide':
         // A light snuffed: a breath out and a low note sagging.
-        puff(v, t, 0.1, 1800, 280, 0.22);
-        sag(v, t + 0.05, k.note(1), 0.04, 0.5, 0.86);
+        // (The course2 lane: the Lamp Road's at the shared loss's peak; a step under it now.)
+        puff(v, t, 0.085, 1800, 280, 0.22);
+        sag(v, t + 0.05, k.note(1), 0.034, 0.5, 0.86);
         break;
       case 'gondola':
       case 'skip':
@@ -394,22 +400,25 @@ export class PieceSounds {
         break;
       case 'span':
         // The snow gives under the sled: a dull thud and the rumble going down.
-        thump(v, t, 80, 34, 0.26, 0.2);
-        rumble(v, t + 0.04, 0.07, 1);
+        // (The course2 lane: 13 dB over the shared loss; a fifth of the level.)
+        thump(v, t, 80, 34, 0.04, 0.2);
+        rumble(v, t + 0.04, 0.011, 1);
         break;
       case 'horn':
       case 'wind':
       case 'surf':
         // The sea wind drops: air falling away, and the horn's note sagging under it.
-        whoosh(v, t, 0.9, 1400, 260, 0.05, 0.6, v.bank.pink);
-        sag(v, t + 0.05, mtof(k.root(43)), 0.04, 0.7, 0.88);
+        // (The course2 lane: within a dB of the shared loss's peak; two under it now.)
+        whoosh(v, t, 0.9, 1400, 260, 0.04, 0.6, v.bank.pink);
+        sag(v, t + 0.05, mtof(k.root(43)), 0.032, 0.7, 0.88);
         break;
       case 'slates':
       case 'canvas':
       case 'lines':
         // A slate slips, the snow slides: a knock that sags and a soft fall of powder.
-        k.knock(v, t, 1300, 0.09);
-        puff(v, t + 0.05, 0.08, 1600, 400, 0.25);
+        // (The course2 lane: within a dB of the shared loss's peak; two under it now.)
+        k.knock(v, t, 1300, 0.07);
+        puff(v, t + 0.05, 0.065, 1600, 400, 0.25);
         break;
       case 'whirr':
         // The pinwheels slow to nothing.
@@ -417,8 +426,9 @@ export class PieceSounds {
         break;
       default:
         // Rings, steps: a dull stamp with no ring in it.
-        thump(v, t, 96, 52, 0.18, 0.08);
-        sag(v, t + gap, k.note(2), 0.03, 0.4, 0.9);
+        // (The course2 lane: 5 dB over the shared loss; half the level.)
+        thump(v, t, 96, 52, 0.09, 0.08);
+        sag(v, t + gap, k.note(2), 0.02, 0.4, 0.9);
     }
   }
 

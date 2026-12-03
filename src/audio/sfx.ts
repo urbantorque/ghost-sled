@@ -316,9 +316,20 @@ export class Sfx {
       else if (b.type === 'bump' || (b.type === 'bank' && b.bump)) this.frameBump = true;
       // (Spirit Flow's bed ends with the run: the line crossed, or a crash.)
       if (b.type === 'finish' || b.type === 'crash') this.stopFlowBed(this.ctx.currentTime);
-      // (Round 11: a set piece's machine is let go at the line.)
-      if (b.type === 'finish') this.piecesSnd?.machineOff(this.ctx.currentTime);
+      // (Round 11: a set piece's machine is let go at the line; the course2 lane: and at a crash, which ends the run.)
+      if (b.type === 'finish' || b.type === 'crash') this.piecesSnd?.machineOff(this.ctx.currentTime);
     }
+  }
+
+  /** Round 11 (the course2 lane): a run left for the title or the results (a quit): a set piece's machine still held is
+   *  let go (AudioEngine.setScene; a new run's reset() does the same). Held, it went on under the title for up to 40 s. */
+  letGo(t: number): void {
+    this.piecesSnd?.machineOff(t);
+  }
+
+  /** Probe: the set pieces' own sounds (probe.ts renderPieces). */
+  get pieceSounds(): PieceSounds {
+    return this.pieces;
   }
 
   /** Drops deferred parts, so a reward cut off by a mute (an ad) does not finish after it. */
