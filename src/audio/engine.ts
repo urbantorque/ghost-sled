@@ -1361,7 +1361,11 @@ export class AudioEngine {
   /** Round 10, the load lane: the heavy half, its samples, then the context and the Core, all in the idle time once the
    *  title is up (the app queues it, later.ts), so a tap only resumes the context. */
   prepare(): Promise<void> {
-    return prepareAudio().then(() => this.earlyContext());
+    // (Round 11, the smooth3 lane: the context first, then the samples. Its making is the device opening, 310 to 324 ms
+    // that nothing can slice (notes/r11-smooth3.md 4); after the samples, a tap in the title's first seconds found none
+    // and made it in its own gesture. Its Core still waits on the samples, as below.)
+    const made = this.earlyContext();
+    return prepareAudio().then(() => made);
   }
 
   private earlyContext(): Promise<void> {
@@ -1381,7 +1385,9 @@ export class AudioEngine {
         new Promise<void>((done) =>
           onIdle(() => {
             if (!this.disposed && this.ctx === ctx)
-              void loadAudioCore().then(() => this.ctx === ctx && !this.core && !this.disposed && (allowed || this.gestured) && this.buildCore());
+              void prepareAudio()
+                .then(() => loadAudioCore())
+                .then(() => this.ctx === ctx && !this.core && !this.disposed && (allowed || this.gestured) && this.buildCore());
             done();
           }),
         ),
@@ -1398,7 +1404,12 @@ export class AudioEngine {
     if (coreMod) return this.buildCore();
     // (A tap that comes before it: the Core is built in the next idle moment once the chunk is in, so the run that tap
     // starts is not held up by it.)
-    void loadAudioCore().then(() => onIdle(() => this.ctx && !this.core && !this.disposed && this.buildCore()));
+    // (Round 11, the smooth3 lane: and once its samples are made, a few milliseconds an idle moment, prepareAudio. A tap
+    // before them had the Core make its own in that one idle moment: 240 to 249 ms, in the run's first second,
+    // notes/r11-smooth3.md 4. The chunk asked for again after, as before, should its fetch have failed.)
+    void prepareAudio()
+      .then(() => loadAudioCore())
+      .then(() => onIdle(() => this.ctx && !this.core && !this.disposed && this.buildCore()));
     return true;
   }
 

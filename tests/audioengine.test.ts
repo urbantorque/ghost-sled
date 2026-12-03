@@ -618,4 +618,19 @@ describe('the context made before the first tap', () => {
     expect(core(eng)).not.toBeNull();
     expect(StubCtx.last!.resumes).toBe(0);
   });
+
+  // (Round 11, the smooth3 lane: making a context is the device opening, 310 to 324 ms that nothing slices; made after
+  // the samples, a tap in the title's first seconds made it in its own gesture.)
+  it('makes the context before the samples, and its Core waits on them', async () => {
+    StubCtx.startState = 'suspended';
+    StubCtx.last = null;
+    const eng = new AudioEngine();
+    engine = eng;
+    void eng.prepare();
+    expect(StubCtx.last).not.toBeNull();
+    expect(core(eng)).toBeNull();
+    await prepared(eng);
+    eng.unlock();
+    expect(core(eng)).not.toBeNull();
+  });
 });
