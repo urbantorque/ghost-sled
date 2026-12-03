@@ -418,7 +418,7 @@ function squallMaterial(): ShaderMaterial {
         float n = snoise2(vec2(u - T * 0.05, vUv.y * 1.2 - T * 0.12)) * 0.55 + snoise2(vec2(u * 3.1 + 4.0, vUv.y * 0.6 - T * 0.2)) * 0.45;
         float across = smoothstep(0.0, 0.22, vUv.x) * (1.0 - smoothstep(0.78, 1.0, vUv.x));
         float up = smoothstep(0.0, 0.03, vUv.y) * (1.0 - smoothstep(0.35, 0.95, vUv.y));
-        float a = smoothstep(-0.25, 0.6, n) * across * up * uK * 0.5;
+        float a = smoothstep(-0.25, 0.6, n) * across * up * uK * 0.7;
         if (a < 0.01) discard;
         vec3 col = mix(uShade, uLit, clamp(0.35 + 0.5 * vUv.y + 0.25 * n, 0.0, 1.0));
         gl_FragColor = vec4(col, a);
@@ -1537,7 +1537,7 @@ export class GullhavenWorld {
   // ------------------------------------------------------------------ the squall
 
   /** Round 11 (the course2 lane, C2): the squall arriving in the Geos. Curtains of snow hanging from the deck to the swell
-   *  out over the sea on the run's right, from the Geos' line down past the Great Geo, each facing back up the run, so a
+   *  out over the sea on the run's right, ahead of the Geos down past the Great Geo and the stacks, each facing back up the run, so a
    *  rider in the Geos looks out at the weather coming in while the Cape's sea was clear and the Harbour Road's is rose.
    *  One merged mesh (one draw), seen only from within the Geos (SQUALL_K). */
   private squallCurtains(c: Course): void {
@@ -1552,9 +1552,12 @@ export class GullhavenWorld {
         const v = Math.sin((i + 1) * 12.9898 + k * 78.233) * 43758.5453;
         return v - Math.floor(v);
       };
-      const z = 1700 + (i / n) * 2100 + h(1) * 160;
-      const x0 = edgeX(c, z) + 380 + h(2) * 1500;
-      const w = 420 + h(3) * 520;
+      // (Far ahead and near the coast's line: the chase lens looks along the coast, so a curtain 1,000 m out and 150 m on
+      // stood 80 degrees off the lens and out of every frame. Seen from the Geos, the sea in the frame lies 700 to 3,000 m
+      // ahead and a fifth to four fifths of that out.)
+      const z = 2300 + (i / n) * 3700 + h(1) * 220;
+      const x0 = edgeX(c, z) + 150 + h(2) * 900;
+      const w = 320 + h(3) * 380;
       const b = pos.length / 3;
       for (const [u, v] of [
         [0, 0],
