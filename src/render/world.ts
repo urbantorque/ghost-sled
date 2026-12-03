@@ -1,4 +1,5 @@
 import { ArchTags } from './archtags';
+import { KindTwins } from './kindtwins';
 import { BackSide, type BufferGeometry, Color, DirectionalLight, DoubleSide, FrontSide, InstancedMesh, type Material, Mesh, MeshDepthMaterial, Object3D, PCFShadowMap, NoToneMapping, PerspectiveCamera, SRGBColorSpace, Scene, type Side, Vector3, WebGLRenderer, WebGLRenderTarget } from 'three';
 import { ChaosEvent, Mood } from '../sim/chaos';
 import { CHUNK_LEN, Course, courseFor } from '../sim/course';
@@ -2421,6 +2422,8 @@ export class World {
   private readonly unready: Object3D[] = [];
   /** Round 11 (the perf2 lane): holdUnready's one material, as a list without a new array per mesh. */
   private readonly oneMat: Material[] = [];
+  /** Round 11 (the perf2 lane): a material drawn by two kinds of mesh, given a twin for the second (kindtwins.ts). */
+  private readonly kinds = new KindTwins();
 
   /**
    * Round 10 (the smooth lane): what came into the scene since the last warm with a program three has not compiled (a
@@ -2440,8 +2443,10 @@ export class World {
     const geos = this.geoAt;
     let prev: ReturnType<WebGLRenderer['getRenderTarget']> | undefined;
     this.scene.traverseVisible((o) => {
-      const m = (o as Mesh).material as Material | Material[] | undefined;
+      let m = (o as Mesh).material as Material | Material[] | undefined;
       if (!m) return;
+      // (Round 11, the perf2 lane: one material drawn by two kinds of mesh is given a twin for the second kind, kindtwins.ts.)
+      if (!Array.isArray(m)) m = this.kinds.own(o as Mesh, m);
       // (Round 11, the perf2 lane: a lone material is not put in an array of its own each frame: one per visible mesh
       // was 0.24 MB a second of a run's garbage, notes/r11-perf2.md 2.)
       const mats = Array.isArray(m) ? m : ((this.oneMat[0] = m), this.oneMat);
