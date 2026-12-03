@@ -70,7 +70,15 @@ pass that drew it (`b3/m-churn-*`: a getter on the materials' `precision`, which
 - **Medium:** the overlooks' rails and rocks (instanced) and their compose frames (a plain mesh) shared one toon
   material: an instanced draw and a plain one want two programs, so it was found again at every switch between them,
   about twice a frame. The frames now have a toon material of their own with the same options (the same program).
-  A second material on Medium (`#37`, under an `Object3D`) churned the same way: section 2c names it.
+  A check of every mountain (`b7/m-mixed-*`: each material in the scene drawn by more than one kind of mesh, as three
+  tells programs apart) found more: on all eight a prop material drawn instanced with an instance colour and plain
+  (`#81`), another instanced and plain (`#37`), the overlooks' rails (instanced) and rocks (instanced with an instance
+  colour); on the Old Run three more (its world's posts and houses, its pieces), on Gullhaven three (the fence and the
+  windsocks, the moor's walls and cairns, the geos and the stacks). Fixed for all of them at once: `holdUnready` gives
+  the second kind of mesh a twin of a shader material, sharing its uniforms and defines (`render/kindtwins.ts`, its
+  test), so each kind keeps its own program. Not a shader material: left alone (a twin would not follow its colour).
+- **The rider's parts on High and Ultra** are drawn in the after pass with a twin of each material too (`after.ts`), so
+  neither pass finds the rider's programs again each frame.
 - **Found on the way, a look question for the main lane:** on High and Ultra the rider's parts and the things that move
   on their own (lift chairs, birds, figures, flags: `after.adopt`) are drawn again over the rebuilt frame with the lens
   on the after and hero layers, where no light stands. The toon material takes only the sun's shadow from three's
@@ -173,3 +181,48 @@ the others at 0.6; a High at 0.6 switched to Medium goes to 0.85).
   `MARCH_BLOCK`, `MARCH_CLEAR`, the ring's colours), `src/render/trailforms.ts` (the ribbons' colours, the kites'
   quaternion), `src/render/overlook.ts` (the compose frames' material). Mine: `src/game/quality.ts`,
   `src/render/post.ts`, `src/render/postfx/after.ts`, the tests (`quality`, `landingmarch`).
+
+## 6. Ultra's first picture, and what a run's first frames compile
+
+- **What smooth1's 217 ms frame was** (`shots/r11/smooth1/final2/m-ultra-oldrun.json`, re-read): the run's first picture
+  compiled four shaders and linked two programs (the page's programs 97 to 99), and the frame after waited 185 ms in
+  20 asks of the driver for them (`getProgramParameter`, three's link status): a program first needed in the run, made
+  in the frame that drew with it. The GPU's 190 ms was that frame's.
+- **What a run's first frames still make** (`b7/*-ultra-*`, the programs the page has after the run against those it
+  had at Ride, `pre` and `post`): on every tier and mountain three or four, the same on the base and this branch: three
+  plain shader materials (custom shaders `125` to `131`: made with the run's own things), one or two shadow depth
+  programs for new casters, and on the Old Run a stone toon (`LAMP_AIR`, `STONE`). The scene's own are held out of their
+  first frame until linked (`holdUnready`, round 10); what the reconstruction's after pass draws was not.
+- **Closed for the after pass** (`postfx/after.ts prepared`): a thing moved to the after layer (a lift's chairs, a set
+  piece's bells, a trail's kites) or a rider's part put on the hero layer has its programs for that pass compiled out
+  of sight first (no lights, through the pass's own scene, into a target of its kind) and goes on its layer only once
+  they have linked and had their first use; meanwhile the scene pass draws it, as before it was moved.
+  `tests/afterprepare.test.ts`.
+- **Measured in this sitting, Ultra, Ride 4 s after the title** (the run's start and first picture, the longest frames):
+  base on the Old Run 83, 67, 50 ms in three loads, on Pinecrest 50; this branch on the Old Run 67. No frame over 100 in
+  any. The 217 ms did not come back on the base either (smooth1 saw it once in four): it is a race between a link and
+  the frame that first draws, which the branch now closes for the after pass; the scene's three new programs at a run's
+  start are `holdUnready`'s and cost 7 to 8 ms of link status asks here.
+
+## What the main lane must decide (each with my recommendation)
+
+1. **The allocation target (435: under 4 MB a second).** Not met, and not reachable with the sim closed: the sim's
+   `Course` makes about 400 bytes of garbage a `ground` call even optimized, the render asks it thousands of times a
+   second (the chunks' builds, the landing march, the near snow, the ghosts' shadows, the decals, the figures, the
+   sound's listener), three boxes every changed vec3 it uploads (1.1 to 1.4 MB a second, per program per frame), and
+   the course's streaming builds new geometry all the way down. *Recommend:* keep the bar as a direction, not a gate,
+   for this release: judge a session warmed (run 5) at its own figure, with what is left named by source in these
+   notes; and open the sim in round 12 for an allocation pass on `Course` alone (`shapeAt` without `Object.assign`,
+   the noise lattices and `ground`'s helpers kept from boxing across calls), held bit for bit by `tests/five.test.ts`
+   and every record's replay. That is the one change left that moves the figure by megabytes.
+2. **Ride at 4x within 2 s.** Not met (the 4x timeline: `startRun` 3.5 to 3.8 s on base and branch alike). The pieces
+   are off the boot's compile as 436 asked; what holds it is the boot's first task (1.84 s at 4x) and the title's own
+   compile. *Recommend:* accept the figure for this release and record it; a 2 s Ride at 4x needs the World built across
+   frames behind the boot screen, a round's work on the boot, not a lane's hunk.
+3. **The rider's shadow on High and Ultra** (section 2b): the rider that is seen there is drawn again with no lights, so
+   it takes no cast shadow, where Medium's and Low's do. *Recommend:* a blind pair of High frames under a tree's or a
+   gate's shadow, the sun put on the hero and after layers against today's; if the lit one is picked (I expect it,
+   since it is Medium's look), take it, which also ends the rider's two programs a frame.
+4. **The scaler's actuator.** *Recommend:* take this branch's (the post stack at the scale, the canvas kept): a step
+   costs under 2 ms where the canvas's resize cost up to 156; the softer frame at a step is the same pixels as before.
+   Keep Medium's floor at 0.85.
