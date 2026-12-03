@@ -48,6 +48,34 @@ function under(x: number, y: number, w: number, run: Run | null, occ?: ReadonlyA
 /** The gap kept between two tags (px), and between a tag's pointer and the medallion under it. */
 const GAP_PX = 6;
 const LIFT_PX = 8;
+/** Round 11 (clear3): a row of tags under the HUD's words steps down clear of them by up to this (px), its lift and a
+ *  little of its pointer, so a tag never stands on its medallion's face. Hushed under a combo's line, the second gate's
+ *  tags read to the second reading as a trace. */
+export const DROP_PX = LIFT_PX + 4;
+
+type Box = { x0: number; y0: number; x1: number; y1: number };
+
+/** Round 11 (clear3): how far a row of tags whose pointers' tips stand at `y` steps down to clear the HUD's boxes, each
+ *  tag `ws[i]` wide and `hs[i]` tall (its words) at `xs[i]`: 0 when none is under one, null when DROP_PX will not
+ *  clear them all (the row stays and is hushed). */
+export function dropClear(xs: readonly number[], ws: readonly number[], hs: readonly number[], y: number, occ?: ReadonlyArray<Box>): number | null {
+  if (!occ) return 0;
+  const meets = (yy: number): number => {
+    let need = 0;
+    for (let i = 0; i < xs.length; i++) {
+      if (ws[i] <= 0) continue;
+      const x0 = xs[i] - ws[i] / 2;
+      const x1 = xs[i] + ws[i] / 2;
+      const top = yy - 5 - hs[i] - 6;
+      for (const o of occ) if (o.x0 < x1 && o.x1 > x0 && o.y0 < yy && o.y1 > top) need = Math.max(need, o.y1 - top);
+    }
+    return need;
+  };
+  const need = meets(y);
+  if (need <= 0) return 0;
+  if (need > DROP_PX || meets(y + need) > 0) return null;
+  return need;
+}
 
 const v = new Vector3();
 const FAM: Record<string, RGB> = { speed: rgb(FAMILY_HEX.speed), style: rgb(FAMILY_HEX.style), survival: rgb(FAMILY_HEX.survival) };
@@ -151,7 +179,16 @@ export class ArchTags {
         order.map((i) => this.ws[i]),
       );
       // One row: the highest anchor, so a parted tag never sits on a neighbour's medallion.
-      const y = Math.min(...this.ys);
+      const top = Math.min(...this.ys);
+      // (Round 11, clear3: a row under the HUD's words steps down clear of them when a few pixels will do.)
+      const drop = dropClear(
+        placed,
+        order.map((i) => this.ws[i]),
+        order.map((i) => this.runs[i]?.h ?? 0),
+        top,
+        occluders,
+      );
+      const y = top + (drop ?? 0);
       // (A tag the HUD stands over, a callout line or a card, steps back to a trace, as a rider's tag gives way: the words
       // over it read first.)
       order.forEach((i, k) => {

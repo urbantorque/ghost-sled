@@ -179,6 +179,14 @@ describe('the first ride: steer, crouch, jump', () => {
     expect(shows(play(new HintCoach(), h, () => first({ timer: 20, lit: true, cells: 1 }), 2))).toEqual([]);
     expect(shows(play(new HintCoach(), h, () => first({ timer: 20, lit: true, cells: 2 }), 1))).toEqual(['dash']);
     expect(shows(play(new HintCoach(), h, () => ground({ runs: 1, timer: 20, lit: true, cells: 1 }), 1))).toEqual(['dash']);
+    // (And on run 1 it goes once a save has taken the spare cell: the third reading had the tip up at two cells, a crash
+    // saved 0.4 s later, the boost spending the last and a wipeout over an empty lantern 4 s on.)
+    const c = new HintCoach();
+    expect(c.step(first({ timer: 20, lit: true, cells: 2 }), h).show).toBe('dash');
+    expect(c.step(first({ timer: 20.1, lit: true, cells: 1 }), h).show).toBeNull();
+    const r2 = new HintCoach();
+    expect(r2.step(ground({ runs: 1, timer: 20, lit: true, cells: 2 }), h).show).toBe('dash');
+    expect(r2.step(ground({ runs: 1, timer: 20.1, lit: true, cells: 1 }), h).show).toBeUndefined();
   });
 
   it('a rider who never steers is not told for a whole run: it is up for its time, then back only in the bank', () => {
@@ -252,7 +260,7 @@ describe('the runs after', () => {
     expect(c.step(ground({ runs: 4 }), h, seen).show).toBeNull();
   });
 
-  it('from run 2, "Ride through one" as a gate comes up, gone once it is ridden; never on run 1', () => {
+  it('from run 2, "Ride through a charm" as a gate comes up, gone once it is ridden; never on run 1', () => {
     const h: HintCounts = { steer: 1, crouch: 1, pop: 1, dash: 1 };
     expect(shows(play(new HintCoach(), h, () => ground({ runs: 0, gateIn: 40 }), 2))).toEqual([]);
     const c = new HintCoach();
@@ -325,7 +333,7 @@ describe('the runs after', () => {
     expect(shows(play(new HintCoach(), { ...h, drift: 1 }, () => ground({ runs: 0, timer: 50, piece: 'drift' }), 2))).toEqual([]);
   });
 
-  it('says "Chain moves, don’t fall" at the first combo worth keeping, once run 1’s lessons are done, read once', () => {
+  it('says "Keep jumping for combos" at the first combo worth keeping, once run 1’s lessons are done, read once', () => {
     expect(shows(play(new HintCoach(), { steer: 1 }, () => ground({ runs: 0, timer: 20, combo: true, lipIn: 1.8 }), 1)).filter((k) => k === 'combo')).toEqual([]);
     const h: HintCounts = { steer: 1, crouch: 1, pop: 1, dash: 1 };
     const c = new HintCoach();

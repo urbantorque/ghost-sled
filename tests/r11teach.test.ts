@@ -3,7 +3,7 @@ import { CHARM, CHARMS, offersFor, STARTER_POOL } from '../src/sim/charms';
 import { charmPoolOf, FIRST_RUN_POOL } from '../src/game/charmpool';
 import { defaultSave } from '../src/game/save';
 import { cardKey, firstLessonsDone, firstMet, hudTeachOf, SEASONED_RUNS, taughtRows, Teacher, WARD_COMBO_GAP_S, type TeachSim } from '../src/game/teach';
-import { ARCH_TOP_M, MEDAL, partTags } from '../src/render/archtags';
+import { ARCH_TOP_M, DROP_PX, MEDAL, dropClear, partTags } from '../src/render/archtags';
 import { ARCH_TOP, MEDAL_CAP, MEDAL_FLOOR_PX, MEDAL_HALF } from '../src/render/charmgates';
 import { pointsLine } from '../src/ui/sequence';
 import { lessonWords } from '../src/ui/hint';
@@ -66,7 +66,12 @@ describe('the lantern on the HUD, and the key cap', () => {
   it('says the wake and the drift once their lessons have shown or been done', () => {
     expect(hudTeachOf({}, {}, 1)).toMatchObject({ wake: false, drift: false });
     expect(hudTeachOf({}, { draft: 1 }, 1)).toMatchObject({ wake: true, drift: false });
-    expect(hudTeachOf({ drift: 1 }, {}, 2)).toMatchObject({ wake: false, drift: true });
+    // (Round 11, clear3: done by chance, a move is taught from its lesson's run, the drift's the fourth and the wake's the
+    // second: "Max drift +700" on run 2 named a thing taught on run 4.)
+    expect(hudTeachOf({ drift: 1 }, {}, 2)).toMatchObject({ wake: false, drift: false });
+    expect(hudTeachOf({ drift: 1 }, {}, 3)).toMatchObject({ wake: false, drift: true });
+    expect(hudTeachOf({ draft: 1 }, {}, 0)).toMatchObject({ wake: false });
+    expect(hudTeachOf({ draft: 1 }, {}, 1)).toMatchObject({ wake: true });
     expect(hudTeachOf({}, {}, 11)).toMatchObject({ wake: true, drift: true });
     // ...and the combo once its card or its tip has shown.
     expect(hudTeachOf({}, {}, 1)).toMatchObject({ combo: false });
@@ -273,6 +278,19 @@ describe("the charm arches' tags", () => {
     expect(at[1] - at[0]).toBeGreaterThanOrEqual(95 + 6 - 0.01);
     expect(at[2] - at[1]).toBeGreaterThanOrEqual(95 + 6 - 0.01);
     expect(partTags([100, 400, 700], [90, 90, 90])).toEqual([100, 400, 700]);
+  });
+
+  // (Round 11, clear3: the second reading met the second gate's tags as a trace under a combo's line.)
+  it("step down clear of the HUD's words when a few pixels will do, and are hushed when they will not", () => {
+    const line = [{ x0: 380, y0: 90, x1: 520, y1: 118 }];
+    // Tips at 132, words 14 px tall: tops at 107, 11 px under the line.
+    expect(dropClear([420, 480], [90, 90], [14, 14], 132, line)).toBe(11);
+    expect(dropClear([200], [90], [14], 132, line)).toBe(0);
+    expect(dropClear([420], [90], [14], 132)).toBe(0);
+    expect(dropClear([420], [90], [14], 112, line)).toBeNull();
+    expect(DROP_PX).toBeLessThanOrEqual(12);
+    // (Stepped down onto another box, it stays and is hushed.)
+    expect(dropClear([420], [90], [14], 132, [...line, { x0: 380, y0: 136, x1: 520, y1: 160 }])).toBeNull();
   });
 
   it('stand over the medallions as the gates draw them', () => {

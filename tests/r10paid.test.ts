@@ -41,30 +41,32 @@ describe('Details names every gift a run paid', () => {
     expect(paidLines(m, reachAt(21))).toEqual([
       `+70${N}gifts from level 17`,
       `+80${N}gifts from a mission`,
-      `+40${N}gifts for your medal and place here`,
+      `+40${N}gifts for your times and place here`,
       `+${2 * STAR_GIFTS}${N}gifts for 2${N}new stars`,
       `+100${N}gifts for beating Bram Oakhollow`,
       `+${CALENDAR_GIFTS}${N}gifts for day 7${N}of riding`,
-      `${all}${N}gifts in all`,
+      `${all}${N}gifts this run in all`,
     ]);
   });
 
   it("says the ladder's top prize and the stars in plain words before they are named", () => {
     const m = model({ runs: 3, ladder: ladder({ gifts: 150, topNow: true, top: true, rank: 1 }), mastery: { got: 3, of: 13, fresh: ['clean'] } });
-    expect(paidLines(m, reachAt(3))).toEqual([`+150${N}gifts for the fastest time here`, `+${STAR_GIFTS}${N}gifts for a goal on Frostfang Glacier`, `${57 + 150 + STAR_GIFTS}${N}gifts in all`]);
+    expect(paidLines(m, reachAt(3))).toEqual([`+150${N}gifts for the fastest time here`, `+${STAR_GIFTS}${N}gifts for a goal on Frostfang Glacier`, `${57 + 150 + STAR_GIFTS}${N}gifts this run in all`]);
     // (Nothing says "ladder" or "star" before run 11 and 13.)
     for (const l of paidLines(m, reachAt(3))) expect(l).not.toMatch(/ladder|star/i);
   });
 
-  it('counts the medals: one is a medal, two are medals', () => {
+  // (Round 11, clear3: the medals are said as the times they are for, one or many: a medal is the ladder's, named at
+  // run 11, and "for your medals here" on run 2 named a thing no screen had shown.)
+  it('says new medals as the times they are for', () => {
     const m = model({ ladder: ladder({ gifts: 20, fresh: [3] }) });
-    expect(paidLines(m, reachAt(1))[0]).toBe(`+20${N}gifts for your medal here`);
-    expect(paidLines(model({ ladder: ladder({ gifts: 35, fresh: [0, 3] }) }), reachAt(1))[0]).toBe(`+35${N}gifts for your medals here`);
+    expect(paidLines(m, reachAt(1))[0]).toBe(`+20${N}gifts for your times here`);
+    expect(paidLines(model({ ladder: ladder({ gifts: 35, fresh: [0, 3] }) }), reachAt(1))[0]).toBe(`+35${N}gifts for your times here`);
   });
 
   it('counts the missions done this run, not those done before', () => {
     const m = model({ missions: [mission(30), mission(50), mission(25, false)] });
-    expect(paidLines(m, reachAt(21))).toEqual([`+80${N}gifts from 2${N}missions`, `137${N}gifts in all`]);
+    expect(paidLines(m, reachAt(21))).toEqual([`+80${N}gifts from 2${N}missions`, `137${N}gifts this run in all`]);
   });
 
   it("names a chapter's prize of gifts by its month", () => {

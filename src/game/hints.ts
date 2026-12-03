@@ -23,7 +23,7 @@ import type { HintKind } from '../ui/contract';
 // danger, set piece or first-time card in the card slot, the avalanche not chasing, and for the boost no rider within
 // 10 m) and is dropped when its moment passes:
 //   the boost   moves to the first quiet lit cell once run 1's three lessons are done or spent (else run 2's first);
-//   the gate    "Ride through one" as a run's first charm gate comes up, from run 2;
+//   the gate    "Ride through a charm" as a run's first charm gate comes up, from run 2;
 //   the wake    "Stay in their wake" the first time in a ghost's wake, from run 2 (it left the run 4 lessons);
 //   the line    the lamplit line's first lamp, and the ghosts' gift's first light (the mech1 lane's moments and words).
 // Each is up TIP_UP_S, twice a run, three runs at most (TIP_RETIRE_RUNS), and done once its act is done (a boost, a
@@ -179,7 +179,7 @@ export interface HintFrame {
   gateIn?: number;
   /** Round 11 (first2): the run's start is held for its first gate (app.ts liftStart): the gate's is the only tip. */
   gateFirst?: boolean;
-  /** Round 11: a combo worth keeping is running (three moves or more): its tip, "Chain moves, don't fall". */
+  /** Round 11: a combo worth keeping is running (three moves or more): its tip, "Keep jumping for combos". */
   combo?: boolean;
   /** Round 11 (first2): the share of the running combo's clock still to run (0 to 1): its tip starts only with time on it,
    *  so it is never up 0.3 s before the combo pays. */
@@ -356,7 +356,7 @@ export class HintCoach {
     const spare = f.runs >= 1 || f.cells === undefined || f.cells >= BOOST_CELLS_RUN1;
     if (!want && open('dash') && !learned.includes('dash') && boostLeft && f.lit && spare && f.litCard !== false && quiet('dash') && steerDone && firstDone && (up('dash') || f.straight !== false)) want = 'dash';
 
-    // The gate (from run 2): "Ride through one" as the run's next gate comes up, until it is ridden.
+    // The gate (from run 2): "Ride through a charm" as the run's next gate comes up, until it is ridden.
     const gateIn = f.gateIn ?? Infinity;
     const gateLeft = up('charm') ? this.upFor('charm') < TIP_UP_S && gateIn <= GATE_TIP_M : shows('charm') < TIP_SHOWS && gateIn <= GATE_TIP_M && gateIn > GATE_LATE_M;
     if (!want && open('charm') && gateLeft && quiet('charm')) want = 'charm';
@@ -367,8 +367,8 @@ export class HintCoach {
     const wakeLeft = up('draft') ? this.upFor('draft') < TIP_UP_S : shows('draft') < TIP_SHOWS;
     if (!want && open('draft') && !learned.includes('draft') && wakeLeft && f.drafting && (up('draft') || f.timer >= WAKE_AFTER_S) && quiet('draft') && f.racing !== true) want = 'draft';
 
-    // The combo (round 11, T2 and T3): the first combo worth keeping, once run 1's lessons are done, "Chain moves, don't
-    // fall": what keeps it growing and what loses it (in round 10's and teach0's captures no combo was lost on screen in
+    // The combo (round 11, T2 and T3): the first combo worth keeping, once run 1's lessons are done, "Keep jumping
+    // for combos": what keeps it growing and its name (in round 10's and teach0's captures no combo was lost on screen in
     // a whole capture, and how one is lost stayed a guess). Read TIP_READ_S, it is done; it goes when its combo does.
     // (Round 11, first2: once read it stays with its combo, and its check comes only as the combo pays. Gone with its
     // check at the read, it ticked over a rider face down in the snow: "it marked the lesson done as I fell".)
@@ -470,7 +470,9 @@ export class HintCoach {
     const over =
       s !== null &&
       (((s === 'spin' || s === 'flip' || s === 'stomp') && f.grounded) ||
-        (s === 'dash' && !f.lit) ||
+        // (Round 11, clear3: and on run 1 once a save has taken the spare cell. The third reading had "Press to boost" up
+        // at two cells, a crash saved 0.4 s later, the boost spending the last, and "Wipeout: lantern empty" 4 s on.)
+        (s === 'dash' && (!f.lit || (f.runs < 1 && f.cells !== undefined && f.cells < BOOST_CELLS_RUN1))) ||
         (s === 'pop' && (f.airTicks > JUMP_AIR_TICKS || (!f.action && this.air <= HOP_S))) ||
         (s === 'charm' && (f.gateIn ?? Infinity) > GATE_TIP_M) ||
         // (Round 11, clear3: not before its hold. Gone the frame the wake broke, "Stay in their wake" was up 0.1 s, a
@@ -484,7 +486,7 @@ export class HintCoach {
     const swap = this.hold <= 0 || f.chased || f.tumbling || done || over || urgent || yields;
     if (want === this.shown || !swap) return { learned };
     // (Round 11: never straight from one lesson or tip to another, but at a lip: the one that went, and its check, have
-    // their GAP_S first. A crouch's check and "Ride through one" shared the lane.)
+    // their GAP_S first. A crouch's check and "Ride through one" (now "Ride through a charm") shared the lane.)
     if (s !== null && want !== null && !urgent) want = null;
     if (s) this.gone(s);
     this.shown = want;

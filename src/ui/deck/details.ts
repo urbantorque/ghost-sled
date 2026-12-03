@@ -71,8 +71,10 @@ export const DETAILS = {
   'details.paid.month': '+{gifts} gifts from this month’s rewards',
   'details.paid.missions': { one: '+{gifts} gifts from a mission', other: '+{gifts} gifts from {n} missions' },
   'details.paid.top': '+{gifts} gifts for the fastest time here',
-  'details.paid.medalsPlace': { one: '+{gifts} gifts for your medal and place here', other: '+{gifts} gifts for your medals and place here' },
-  'details.paid.medals': { one: '+{gifts} gifts for your medal here', other: '+{gifts} gifts for your medals here' },
+  // (Round 11, clear3: a medal is the ladder's, named at run 11; before it, "for your medals here" named a thing no
+  // screen had shown. The times they are for.)
+  'details.paid.medalsPlace': { one: '+{gifts} gifts for your times and place here', other: '+{gifts} gifts for your times and place here' },
+  'details.paid.medals': { one: '+{gifts} gifts for your times here', other: '+{gifts} gifts for your times here' },
   'details.paid.place': '+{gifts} gifts for your place here',
   'details.paid.stars': { one: '+{gifts} gifts for a new star', other: '+{gifts} gifts for {n} new stars' },
   // (Before stars are named, run 13: what a star is, the word list's own line.)
@@ -80,7 +82,8 @@ export const DETAILS = {
   'details.paid.duel': '+{gifts} gifts for beating {name}',
   'details.paid.crown': '+{gifts} gifts for the last race',
   'details.paid.day': '+{gifts} gifts for day {n} of riding',
-  'details.paid.all': '{gifts} gifts in all',
+  // (Round 11, clear3: the run's, not the wallet: "233 gifts in all" read as everything the player had.)
+  'details.paid.all': '{gifts} gifts this run in all',
   'details.paid.most': 'Most of it for {what}.',
   // ...what most of the XP was for, by its source (game/rank.ts xpTicks and settleSpine).
   'details.for.finish': 'finishing the run',

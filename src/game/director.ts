@@ -1261,7 +1261,9 @@ export class Director {
           this.push({ type: 'crash', tick: p.tick, cause: e.cause, stake: lostStake, orbitFrom: this.orbitFrom(f, sim) }, sim);
           break;
         case 'tumble': {
-          const free = s.z < FREE_TUMBLE_Z;
+          // (Round 11, clear3: and under Second Wind, whose falls cost nothing: "2 falls left" beside "unlimited falls".)
+          const unlimited = sim.charms?.includes(CHARM.second) === true;
+          const free = s.z < FREE_TUMBLE_Z || unlimited;
           // Down in the snow: a stomp streak ends here, as it does at a crash. One short line says what
           // it cost; the run goes on, so no crash beat follows.
           if (e.phase === 'start') this.streak.crash();
@@ -1269,6 +1271,7 @@ export class Director {
           const b: BeatOf<'tumble'> = { type: 'tumble', tick: p.tick, phase: e.phase, cause: e.cause, left: e.left, free, x: sim.s.x, z: sim.s.z };
           // (Round 11, clear3: a fall with a cell lit under Comet's Tail, which never lets the lantern save you: said why.)
           if (e.phase === 'start' && sim.charms?.includes(CHARM.comet) && sim.s.lantern >= LANTERN) b.noSave = true;
+          if (unlimited) b.unlimited = true;
           if (e.phase === 'start') b.say = { label: tumbleText(free, e.left), points: 0, tone: 'lost' };
           this.push(b, sim);
           break;

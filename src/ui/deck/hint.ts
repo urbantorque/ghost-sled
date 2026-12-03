@@ -44,11 +44,14 @@ export const HINT = {
   // the gate's, as a run's first charm gate comes up from run 2 (an arch's glyph first): each arch wears what its charm
   // does as a tag, so the tip says only what to do.
   'hint.draft': 'Stay in their wake',
-  'hint.charm': 'Ride through one',
+  // (Round 11, clear3: the thing named before it is taken: both readers met "charm" first in "Second Wind charm".)
+  'hint.charm': 'Ride through a charm',
   // The first combo worth keeping (from run 1, once its three lessons are done): what keeps it growing and what loses
   // it, with the combo's clock as its glyph.
-  // (Round 11, clear3: "Keep moving" read as about the sled, always moving, and the clock beside it as the race's.)
-  'hint.combo': 'Chain moves, don’t fall',
+  // (Round 11, clear3: "Keep moving" read as about the sled, always moving, and the clock beside it as the race's. Then
+  // "Chain moves" asked "what moves?" of a player taught to steer, crouch and jump; and the word combo came first on a
+  // callout. A fall's cost is the combo's own amber "Don't fall".)
+  'hint.combo': 'Keep jumping for combos',
   // (The lamplit line's and the ghosts' gift's tips are the mech1 lane's words: src/ui/deck/mech.ts, tip.*.)
   // The thumbs' rings on a touch screen, while no lesson is up and the zone has not been used.
   'hint.ring.drag': 'Drag to steer',

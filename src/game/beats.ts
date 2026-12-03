@@ -97,8 +97,9 @@ export type Beat =
   | (B & { type: 'crash'; cause: CrashCause; stake: number; orbitFrom: number | null })
   /** A wipeout the run survives. left: wipeouts the run can still take. free: it cost none of them.
    *  'end': back on the line. */
-  // (Round 11, clear3: noSave, a cell lit that a charm held kept from saving you: Comet's Tail.)
-  | (B & { type: 'tumble'; phase: 'start' | 'end'; cause: CrashCause; left: number; free: boolean; x: number; z: number; noSave?: boolean })
+  // (Round 11, clear3: noSave, a cell lit that a charm held kept from saving you: Comet's Tail. unlimited, a fall under
+  // Second Wind, which costs nothing: free too, and no fall limit's card.)
+  | (B & { type: 'tumble'; phase: 'start' | 'end'; cause: CrashCause; left: number; free: boolean; x: number; z: number; noSave?: boolean; unlimited?: boolean })
   /** Turned back by something solid at the corridor's edge. */
   | (B & { type: 'scrape'; side: -1 | 1; speed: number })
   /** A stage line crossed. The finish crosses the last one, then 'finish' follows. seconds: the run

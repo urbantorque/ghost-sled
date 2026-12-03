@@ -4797,7 +4797,8 @@ export class App {
         // Round 11 (clear3): the save's first fall teaches the fall limit as its count is said. (A free one too, its count
         // whole: run 1's one fall was a free one, and run 2's arches named the limit no card had said.)
         case 'tumble':
-          if (b.phase === 'end') this.teach.first('falls', this.save.data.hints, this.ui, Math.max(0, b.left));
+          // (Not under Second Wind, whose falls cost nothing: the card would say a limit the charm has lifted.)
+          if (b.phase === 'end' && b.unlimited !== true) this.teach.first('falls', this.save.data.hints, this.ui, Math.max(0, b.left));
           break;
         // Round 11 (teach1): the save's first ward and first combo paid are cards (the beat router then says no line).
         case 'callout':

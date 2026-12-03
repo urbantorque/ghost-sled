@@ -23,7 +23,7 @@ here changes a ride, a record, a ghost or a charm's rule. Output is under the ma
 The faults are as the base capture showed them (d8f160de, keys and touch, runs 1 to 3: `shots/r11/clear3/base/`), and
 then as the readings found them (section 3).
 
-### Item 1. The results never contradict the run (42083d8c, 5faf3fb4)
+### Item 1. The results never contradict the run (42083d8c, 5faf3fb4, 935484bf)
 
 - **Overtook.** Run 1 by keys read "6th of 6" beside "You overtook 3 ghosts"; run 2 by touch "5th of 9" beside
   "overtook 6". The count was every pass, kept or not. 42083d8c made it the ghosts passed this run that were still
@@ -32,6 +32,13 @@ then as the readings found them (section 3).
   behind you in the race's order (time, then distance: the order the results show), so 4th of 6 is 2. One count serves
   the words, Details, the next mountain's ghosts and the missions (app.ts keptPass, keptPasses). Live, for the missions'
   pop, it is still a ghost passed this run and behind the rider now, and never more than the passes the HUD said.
+- **Beat, not passed.** The second reading saw "You passed Old Wren" on the way down, then 6th of 6 with "0 of 4 ghosts"
+  and "Overtake 4 more", and took the passes made for what should have counted. The count is now said as what
+  it is (935484bf): "You beat 3 ghosts to the line", "Beat 2 more ghosts to open Frostfang", "2 of 4 ghosts beaten to
+  open it", and Details' "You beat 3 ghosts to the line." The title's "Overtake ghosts to open new mountains" is
+  title.ts, not this lane's (section 5).
+- **A new best.** "A new best" beside "11,020 to your best score" read as a contradiction: it was the time. It says "A
+  new best time" (and "A new best time, 2.9 s quicker").
 - **Gold.** "1.0 s from gold in stage 2" on run 3, before any stage's gold was shown. The gold line waits for the ladder
   (reached.ts, run 11) and never asks for gold on a stage ridden under it (a gap of 0 or less). goals.ts and the race
   line in app.ts read the same reach.
@@ -40,7 +47,7 @@ then as the readings found them (section 3).
   their run (goals.ts).
 - **One name for a mountain.** "Frostfang" on run 1, "New mountain Frostfang Glacier" on run 2. The new mountain's card
   says the short name; its aria keeps the full one. The first reading found Details' "Overtake 2 more ghosts to open
-  Frostfang Glacier" beside "Frostfang opened": Details now says the short name too (results.ts).
+  Frostfang Glacier" beside "Frostfang opened": Details now says the short name too, and its Opened line (results.ts).
 - **The finish's points.** The HUD's last score read 12,000 to 17,000 short of the results'. The finish now pops
   "Finish" with its bonus and the score stays up 4 s, to its total (beatsui.ts, hud.ts showScore).
 - **One gap; Your Run.** The capture now scrolls Details and reads what its sheet shows; "Your Run" was below the fold,
@@ -52,10 +59,13 @@ then as the readings found them (section 3).
   advice never spends the only save. From run 2 one cell will do.
 - The combo's card reads "Moves fill your lantern" (437).
 
-### Item 3. The charms read as different things (7ac63727, ef3c2592, 5faf3fb4)
+### Item 3. The charms read as different things (7ac63727, ef3c2592, 5faf3fb4, 935484bf)
 
-- Gists: Second Wind "no fall limit", Guardian Wisp "first crash free", Comet's Tail "boosts, no saves", the Kite
-  String "big wake boosts". Their books say the same at length (names.ts).
+- Gists: Second Wind "unlimited falls", Guardian Wisp "first crash free", Comet's Tail "boosts, no saves", the Kite
+  String "big wake boosts". Their books say the same at length (names.ts). The second reading met the arches' gists in
+  words no lesson had used ("trail for light", "quick tucks", "boosts refill", "no fall limit" before the fall limit had
+  been said), so they are now in the lessons' words: "follow for light", "faster crouching", "refill after boosts",
+  "unlimited falls" (935484bf).
 - A fall under Comet's Tail with a cell lit says "Comet's Tail: no saves" in place of the wipeout line (the director's
   tumble beat carries noSave; beatsui.ts).
 - A hit a charm took says the charm: "Guardian Wisp saved you", where "Your charm saved you" and the lantern's card a
@@ -64,7 +74,7 @@ then as the readings found them (section 3).
   rider's tag never covers one: each tag drawn at 0.3 alpha or more is kept as a box, and the riders' tags treat the
   last frame's boxes as the HUD's (archtags.ts join, world.ts).
 
-### Item 4. No style word before its time (7ac63727, 5faf3fb4)
+### Item 4. No style word before its time (7ac63727, 5faf3fb4, 935484bf, b440c8a1)
 
 - A wake's callout and a drift's wait for their lessons to have shown (HudTeach wake and drift, teach.ts; beatsui.ts).
   So does a wake's boost ("Wake boost" was said on run 1 in the first reading).
@@ -72,11 +82,18 @@ then as the readings found them (section 3).
   combo); before that the score shows under the time, and a lost combo's figure just goes. The first reading had "Combo
   +840" 20 s before the card that says what a combo is.
 - Before run 3 a clean landing says "Landed", under "Good landing": one ladder.
-- Plain words for the style moves: "Close call" and "Very close call" for Near miss and Very near miss ("Just missed it"
-  and "Only just missed it" read in the first reading as a jump or a gate the rider had failed to reach), "Jumped over
-  it" for Cleared, "Wake boost" for Slingshot.
-- The fall limit is a first-time card on the save's first fall that counts: "2 falls left / After that, you're out",
-  or "Next fall, you're out" (notices.ts first, FirstKind falls). The callout that said the limit bare gives way to it.
+- Plain words for the style moves: "Close call" for Near miss and Very near miss ("Just missed it" and "Only just missed
+  it" read in the first reading as a jump or a gate the rider had failed to reach; then "Very close call +84" beside
+  "Close call +120" read to the second as the closer one paying less), "Jumped over it" for Cleared, "Wake boost" for
+  Slingshot. A wake boost waits for the wake's lesson, as the wake does.
+- The fall limit is a first-time card on the save's first fall: "2 falls left / After that, you're out", or "Next fall,
+  you're out" (notices.ts first, FirstKind falls). The callout that said the limit bare gives way to it. It shows on a
+  free fall too, its count whole (935484bf): run 1's one fall was a free one, and run 2's arches named a fall limit no
+  card had said.
+- The combo's tip says "Chain moves, don't fall" where "Keep moving, don't fall" read as a rule about the sled. On run 1
+  it waits 3 s after the first lessons are done (hints.ts COMBO_AFTER_S): the second reading met "Steer", "Jump" and the
+  combo's tip in one pile at 14 s.
+- The gift's tip says "Pass close for light" (b440c8a1), so "Light from Old Wren" a moment later answers it.
 - The wake's tip, "Stay in their wake", stays up its hold (1.2 s) when the wake breaks at once: the first reading saw it
   for 0.1 s (hints.ts).
 
@@ -90,7 +107,7 @@ then as the readings found them (section 3).
   car" for ropeway, "ride through" for thread, "Pass the cable car early", "Catch both cable cars", "The cable car
   beat you", "Made it across".
 
-### Item 6. The race's data as the HUD says it (56d547e6, 74afc869, 5faf3fb4)
+### Item 6. The race's data as the HUD says it (56d547e6, 74afc869, 5faf3fb4, 935484bf)
 
 - "You took the lead" only as the place goes to 1st (the director: already 1st when the 10 s come is not taking it), and
   only once the lead has been held 45 ticks. The first reading had "You took the lead" and then 2nd, 3rd and 4th within
@@ -108,8 +125,12 @@ then as the readings found them (section 3).
   edge, the chip at the top, the pill). Now there is no chip for her there: the tag and the pill say where she is.
 - A hat's room over the rider's head (6 px and a sixth of the rider's height, at most 26 px) is kept clear of other
   riders' tags, so a ghost hidden in the rider's pixels no longer hangs its name on the player's hat.
-- The race pill waits 300 ms after the HUD comes up (hud.ts PILL_SETTLE_MS). The game's first frames of a run still
-  carry the last run's rider, and run 2 opened on "avalanche29 146 m behind you" for a frame.
+- The race pill waits for the run's clock to pass 0.6 s (hud.ts PILL_SETTLE_S). The game's first frames of a run still
+  carry the last run's rider: run 2 opened on "avalanche29 146 m behind you" for a frame. A 300 ms wait from the HUD's
+  coming up was tried first and the capture still had stale pills at 0.2 to 0.4 s on the clock. The lantern's cells
+  are emptied as the HUD comes in, so run 2 no longer opens on run 1's last light.
+- A rider who passes you is said once until a pass of yours is said, or 10 s have gone (director.ts SAID_BY_TICKS): the
+  second reading had "Juno passed you" three times in 20 s with nothing of the player's between.
 
 ### Item 7. A stage card never under the lantern (fad42768, 022fa34f)
 
@@ -129,12 +150,13 @@ then as the readings found them (section 3).
 
 - **app.ts**: the hints import (LENS_NEAR_M); reachAt for the race line's gold; keptPass and keptPasses after
   youStanding (the end count: every ghost behind); summary()'s ghostsPassed; missionInputs' ghostsPassed; the results
-  ghosts' passed; grudgeOutcome's seen-ahead check; the beat loop's tumble end (the falls card); updateHints' lensNear
-  and cells.
+  ghosts' passed; grudgeOutcome's seen-ahead check; the beat loop's tumble end (the falls card, on any fall's end);
+  updateHints' lensNear and cells.
 - **director.ts**: the CHARM, LANTERN and charmName imports; the tumble beat's noSave; the lead (first, lead,
-  leadArmed, LEAD_HOLD_TICKS, leadFor); unsaidBy (the pass and passedBy blocks); the ward's callout naming its charm.
+  leadArmed, LEAD_HOLD_TICKS, leadFor); unsaidBy (the pass and passedBy blocks); saidBy and SAID_BY_TICKS (the same
+  blocks, and the per-run reset); the ward's callout naming its charm.
 - **beats.ts**: the tumble beat's noSave field.
-- **contract.ts**: FirstKind 'falls'; HudTeach wake, drift and combo.
+- **contract.ts**: FirstKind 'falls'; HudTeach wake, drift and combo; a doc comment on the combo's tip.
 - **goals.ts**: the gold loop's reach and gap; the contracts' reach.
 - **sequence.ts**: storyReward's prize filter; the new mountain's short name.
 - **render/ghosts.ts**: the passer's saidT and its prio; the trick swap removed; the edge chip for a rider ahead (off in
@@ -154,6 +176,7 @@ helped. Two critics a reading; the bar is a mean of 8.
 | Reading | Build | Critic A | Critic B | Mean |
 | --- | --- | --- | --- | --- |
 | 1 | 022fa34f | 6 | 6 | 6.0 |
+| 2 | 5faf3fb4 | 6 | 6 | 6.0 |
 
 ### Reading 1 (022fa34f, `shots/r11/clear3/first5-keys1/`)
 
@@ -176,6 +199,33 @@ Both at 6. Their worst, merged, with the frames they named and what was done (5f
 
 Seen as fixed by the reading's frames: run 1's first lesson at 0.6 s with the rider close; run 2's tags and "Guardian
 Wisp charm: first crash free"; "Finish +17,040"; The Ice Bridge, The Ice Gate and The Cable Cars; "0 of 7 gates".
+
+### Reading 2 (5faf3fb4, `shots/r11/clear3/first5-keys2/`)
+
+Both at 6 again, with different faults: the first reading's were seen as gone (one lead, one "You passed", one combo
+line, the charm named). Their worst, merged, and what was done (935484bf, b440c8a1):
+
+1. **"Passed" against "overtake".** Run 1 said "You passed Old Wren" and "You passed Pip Thistle" on the way down, then
+   finished 6th of 6 with "0 of 4 ghosts to open it" and "Overtake 4 more ghosts": both readers took the passes made as
+   what should have counted. The count was right (no ghost behind at the line); its word was not. Fixed: "Beat"
+   throughout the results and Details. The title's "Overtake ghosts" is not this lane's.
+2. **Run 2's arches.** The gists in words never taught ("trail for light", "quick tucks"); "No fall limit" with no
+   limit ever said; Guardian Wisp "first crash free" and then two saves; the second gate's tags faint under the stage
+   card. Fixed: the gists in the lessons' words; the falls card on a free fall. Not changed: the Wisp's gist (three
+   words cannot say "first crash each run, and again once refilled"), the tags under the card (section 6).
+3. **2nd to 6th in the last minute with no reason.** The pilot rode off the corridor into the trees (raw frames at 105
+   to 112 s); the board had no frame there. The capture's pilot is not the game: the board now takes 40 frames a run.
+4. **Results against the run.** "A new best" beside "11,020 to your best score"; "Very close call +84" paying less than
+   "Close call +120"; the mission "Land 2 jumps perfectly" against "Good landing" (missions.ts, not this lane's).
+   Fixed: "A new best time"; one "Close call". The mission is in section 5.
+5. **The pile-up at 14 s.** "Steer", "Jump" and "Keep moving, don't fall" in a second. Fixed: "Chain moves, don't
+   fall", 3 s after the lessons on run 1.
+
+Also fixed from this reading: run 2 opening on the last run's pill and lantern (the clock's guard, the cells emptied);
+"Juno passed you" three times (said once until a pass of yours); the gift's tip in the light's own word. Named, not
+changed: "Level 3" from nowhere on run 2's results; run 1's gold rings with no words; The First Drop ending at "2 of 3"
+with no word after; a rider ahead's tag low on the screen; the pill and the line naming different riders at once; the
+finish's last score about 64 short of the results'.
 
 ## 4. ART.md 10 text for the main lane
 

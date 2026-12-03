@@ -25,7 +25,9 @@ export const PIECES = {
   'chip.rings.step': '{n} of {of} rings',
   'chip.rings.miss': 'Missed a ring',
   'chip.rings.won': 'All three rings',
-  'chip.rings.lost': '{n} of {of} rings',
+  // (Round 11, clear3: a result reads as one, as the gates' does. "1 of 3 rings" as the piece ended was its last count
+  // again, and the card went with no word of how it went.)
+  'chip.rings.lost': 'Not every ring',
   'chip.collapse.start': 'The bridge is falling',
   'chip.collapse.startFar': 'The far end falls',
   'chip.collapse.close': 'Right behind you',
@@ -38,7 +40,7 @@ export const PIECES = {
   'chip.steps.broken': 'The row is broken',
   'chip.steps.miss': 'A bad landing',
   'chip.steps.won': 'All {of} perfect',
-  'chip.steps.lost': '{n} of {of} perfect',
+  'chip.steps.lost': 'Not all perfect',
   // (Round 10, wave B: a slide on the ice is a drift, as the HUD and the touch button say it.)
   'chip.slide.count': 'Drift {n} of 2',
   'chip.slide.start': 'Hold the drift',
@@ -51,7 +53,7 @@ export const PIECES = {
   'chip.bells.step': '{n} of {of} bells',
   'chip.bells.miss': 'Missed a bell',
   'chip.bells.won': 'All {of} bells',
-  'chip.bells.lost': '{n} of {of} bells',
+  'chip.bells.lost': 'Not every bell',
   'chip.surge.start': 'Jump at {of} m/s',
   'chip.surge.step': 'Jumped at {n} m/s',
   'chip.surge.won': 'Made the far shelf',
@@ -69,7 +71,7 @@ export const PIECES = {
   'chip.kindle.other': 'Now the other row',
   'chip.kindle.miss': 'That lit nothing',
   'chip.kindle.won': 'Every lamp lit',
-  'chip.kindle.lost': '{n} of {of} lamps',
+  'chip.kindle.lost': 'Not every lamp',
   'chip.carry.low': 'A low flame',
   'chip.carry.start': 'Carry the flame',
   'chip.carry.fading': 'The flame is low',

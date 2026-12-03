@@ -2329,6 +2329,17 @@ describe('a descent with a finish', () => {
     expect(of(end, 'crash')).toHaveLength(0);
   });
 
+  // (Round 11, clear3: Second Wind's falls cost nothing, so none says a count: "2 falls left" stood beside "unlimited
+  // falls", and the fall limit's card waits for a fall that counts, app.ts.)
+  it('a wipeout under Second Wind is free, and says no count', () => {
+    const r = new Rig();
+    (r.sim as unknown as { charms: number[] }).charms = [CHARM.second];
+    r.sim.s.z = 1200;
+    const b = of(r.frame([{ type: 'tumble', phase: 'start', cause: 'tree', left: 2 }]), 'tumble')[0];
+    expect(b).toMatchObject({ free: true, unlimited: true, say: { label: 'Wipeout' } });
+    expect(of(r.frame([{ type: 'tumble', phase: 'end', cause: 'tree', left: 2 }]), 'tumble')[0]).toMatchObject({ free: true, unlimited: true });
+  });
+
   it('a stage line splits against the ghost just ahead and your best', () => {
     const r = new Rig({ bestSplitsAtStart: [70, 140, 210] });
     r.tracks = [track(1), track(2, 'grudge', 'Mila'), track(3), track(4, 'you', 'Me')];

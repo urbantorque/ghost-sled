@@ -5,6 +5,7 @@ import { BeatRouter, splitWords } from '../src/ui/beatsui';
 import type { Fx } from '../src/ui/fx';
 import type { Hud } from '../src/ui/hud';
 import { grudgeCopy, Notices } from '../src/ui/notices';
+import { ride } from '../src/ui/presence';
 
 // The overlay's half of the beats contract, against recording stand-ins for the HUD, the fx layer
 // and the card slot: every beat the director emits lands in exactly one picture. (Round 10: passes,
@@ -714,6 +715,20 @@ describe('Notices at the crash', () => {
     vi.advanceTimersByTime(3000);
     n.unlock('Frostfang Glacier', 'glacier');
     expect(up()).toContain('t-unlock');
+  });
+
+  // (Round 11, clear3: the fall limit's card is asked at the get-up, the tumble's last frame often off the snow. Refused
+  // in the air, the third reading met "2 falls left" bare.)
+  it('takes the fall limit’s first card at a get-up off the snow, where the lantern’s waits', () => {
+    ride.air = true;
+    try {
+      expect(band().n.first('lantern')).toBe(false);
+      const { n } = band();
+      expect(n.first('falls', 2)).toBe(true);
+      expect(n.hasFirst('falls')).toBe(true);
+    } finally {
+      ride.air = false;
+    }
   });
 });
 
