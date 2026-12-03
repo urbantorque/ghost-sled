@@ -1286,7 +1286,17 @@ export class VerbWorld {
         const hw = c.halfWidth(z);
         const rimCol = over ? (l.won ? WHITE_GOLD : DIM) : l.st[i] === 1 ? WHITE_GOLD : TREAD;
         const rimLum = over ? (l.won ? 1.2 * Math.max(0, 1 - done / 2.5) : 0.3) : i === nextArch ? 0.6 + 0.35 * breathe : 0.75;
-        kit.decal(c, c.centerX(z - 1.2), z - 1.2, 1.1, 2 * hw + 1, rimCol, rimLum, DECAL_LINE, Math.PI / 2);
+        kit.decal(c, c.centerX(z - 1.6), z - 1.6, 2.6, 2 * hw + 1, rimCol, rimLum, DECAL_LINE, Math.PI / 2);
+        // (And lit along its edge, a row of small lights on the lip like a stair's footlights: from the chase lens a flat
+        // line 30 m on is a few pixels tall, and the landing under the lip is never in sight until the sled is over it.
+        // The next three lips only.)
+        if (!over && i <= nextArch + 2) {
+          const n = ctx.low ? 5 : 9;
+          for (let j = 0; j < n; j++) {
+            const x = c.centerX(z - 0.6) + (j / (n - 1) - 0.5) * 2 * (hw - 0.6);
+            kit.glow(x, c.ground(x, z - 0.6) + 0.35, z - 0.6, 1.5, l.st[i] === 1 ? WHITE_GOLD : i === nextArch ? WHITE_GOLD : ROSE, i === nextArch ? 0.9 * breathe : 0.8, GLOW_STAR);
+          }
+        }
       }
       // Where a stomp lands: a mark on the landing, a ring round a pool, the next one breathing and sending a ripple
       // out like a drum's skin; a stomped one burns white-gold; won, every mark flares; lost, they go out.
