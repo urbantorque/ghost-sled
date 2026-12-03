@@ -4794,9 +4794,10 @@ export class App {
         case 'crash':
           this.lostCombo = b.stake;
           break;
-        // Round 11 (clear3): the save's first fall that counts teaches the fall limit as its count is said.
+        // Round 11 (clear3): the save's first fall teaches the fall limit as its count is said. (A free one too, its count
+        // whole: run 1's one fall was a free one, and run 2's arches named the limit no card had said.)
         case 'tumble':
-          if (b.phase === 'end' && !b.free) this.teach.first('falls', this.save.data.hints, this.ui, Math.max(0, b.left));
+          if (b.phase === 'end') this.teach.first('falls', this.save.data.hints, this.ui, Math.max(0, b.left));
           break;
         // Round 11 (teach1): the save's first ward and first combo paid are cards (the beat router then says no line).
         case 'callout':

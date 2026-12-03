@@ -90,6 +90,10 @@ export const RETIRE_RING_RUNS = 4;
 export const TIP_UP_S = 6;
 /** Round 11 (first2): the combo's tip starts only with this share of its clock still to run. */
 export const COMBO_TIP_CLOCK = 0.6;
+/** Round 11 (clear3): on run 1, and this long (s) after its three lessons are done, when the lantern comes onto the HUD:
+ *  with both at one landing, the tip came up beside the lantern, a combo, a pass, a landing's line and a race pill, all
+ *  in 0.2 s. */
+export const COMBO_AFTER_S = 3;
 export const TIP_SHOWS = 2;
 export const TIP_RETIRE_RUNS = 3;
 /** The tips. */
@@ -175,7 +179,7 @@ export interface HintFrame {
   gateIn?: number;
   /** Round 11 (first2): the run's start is held for its first gate (app.ts liftStart): the gate's is the only tip. */
   gateFirst?: boolean;
-  /** Round 11: a combo worth keeping is running (three moves or more): its tip, "Keep moving, don't fall". */
+  /** Round 11: a combo worth keeping is running (three moves or more): its tip, "Chain moves, don't fall". */
   combo?: boolean;
   /** Round 11 (first2): the share of the running combo's clock still to run (0 to 1): its tip starts only with time on it,
    *  so it is never up 0.3 s before the combo pays. */
@@ -239,11 +243,14 @@ export class HintCoach {
   private wakeFor = 0;
   /** Round 11 (clear3): the lens has come to the rider this run (LENS_NEAR_M); kept once it has. */
   private lensIn = false;
+  /** Round 11 (clear3): seconds since run 1's three lessons were done (COMBO_AFTER_S). */
+  private doneFor = 0;
 
   /** A new run: nothing up, the per-run caps start over. */
   reset(): void {
     this.wakeFor = 0;
     this.lensIn = false;
+    this.doneFor = 0;
     this.shown = null;
     this.hold = 0;
     this.up = 0;
@@ -336,6 +343,7 @@ export class HintCoach {
       ((known('steer') || learned.includes('steer') || shows('steer') >= STEER_SHOWS || (shows('steer') > 0 && !up('steer'))) &&
         (crouchKnown || shows('crouch') >= CROUCH_SHOWS) &&
         (known('pop') || this.lips > LIP_SHOWS));
+    this.doneFor = firstDone ? this.doneFor + f.dt : 0;
 
     // The boost (round 11: from run 1): a lantern lit, run 1's lessons done, a quiet moment on the snow.
     if (f.dashed && !known('dash')) learned.push('dash');
@@ -359,14 +367,14 @@ export class HintCoach {
     const wakeLeft = up('draft') ? this.upFor('draft') < TIP_UP_S : shows('draft') < TIP_SHOWS;
     if (!want && open('draft') && !learned.includes('draft') && wakeLeft && f.drafting && (up('draft') || f.timer >= WAKE_AFTER_S) && quiet('draft') && f.racing !== true) want = 'draft';
 
-    // The combo (round 11, T2 and T3): the first combo worth keeping, once run 1's lessons are done, "Keep moving, don't
+    // The combo (round 11, T2 and T3): the first combo worth keeping, once run 1's lessons are done, "Chain moves, don't
     // fall": what keeps it growing and what loses it (in round 10's and teach0's captures no combo was lost on screen in
     // a whole capture, and how one is lost stayed a guess). Read TIP_READ_S, it is done; it goes when its combo does.
     // (Round 11, first2: once read it stays with its combo, and its check comes only as the combo pays. Gone with its
     // check at the read, it ticked over a rider face down in the snow: "it marked the lesson done as I fell".)
     if (up('combo') && this.upFor('combo') >= TIP_READ_S && !known('combo')) learned.push('combo');
     const comboLeft = up('combo') ? this.upFor('combo') < TIP_UP_S : shows('combo') < TIP_SHOWS;
-    if (!want && (open('combo') || up('combo')) && comboLeft && f.combo === true && firstDone && quiet('combo') && (up('combo') || (f.comboClock ?? 1) >= COMBO_TIP_CLOCK)) want = 'combo';
+    if (!want && (open('combo') || up('combo')) && comboLeft && f.combo === true && firstDone && (f.runs >= 1 || this.doneFor >= COMBO_AFTER_S) && quiet('combo') && (up('combo') || (f.comboClock ?? 1) >= COMBO_TIP_CLOCK)) want = 'combo';
 
     // The lamplit line's and the ghosts' gift's first moments (the mech1 lane's): shortly after, once quiet; read
     // TIP_READ_S, each is done.

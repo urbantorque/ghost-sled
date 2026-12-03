@@ -291,7 +291,8 @@ export const NAMES = {
   // (`does` is the books' line; `gist` two or three words, for the offers line and the take's callout after the name.)
   'charm.slip': 'Slipstream Lantern',
   'charm.slip.does': 'Riding behind a ghost fills your lantern.',
-  'charm.slip.gist': 'wakes fill it',
+  // (Round 11, clear3: "wakes fill it" on run 2's first arches named a wake before its tip, and "it" pointed at nothing.)
+  'charm.slip.gist': 'follow for light',
   'charm.comet': 'Comet’s Tail',
   'charm.comet.does': 'Boosts last longer and go faster. Your lantern never saves you.',
   // (Round 11, clear3: its gist says the trade. A reader rode it and met two wipeouts with a cell lit and no save.)
@@ -313,13 +314,15 @@ export const NAMES = {
   'charm.step.gist': 'cheap boosts',
   'charm.stride': 'Long Stride',
   'charm.stride.does': 'A deeper crouch, but you can hardly steer in it.',
-  'charm.stride.gist': 'a deep crouch',
+  // (Round 11, clear3: in the lesson's own words, "Crouching is faster"; "a deep crouch" said what, not why.)
+  'charm.stride.gist': 'faster crouching',
   'charm.owl': 'Owl’s Breath',
   'charm.owl.does': 'Near misses keep your combo going longer.',
   'charm.owl.gist': 'longer combos',
   'charm.hearth': 'Hearthstone',
   'charm.hearth.does': 'Your first perfect landing after a boost gives some lantern back.',
-  'charm.hearth.gist': 'lantern back',
+  // (Round 11, clear3: "lantern back" read as anything at all.)
+  'charm.hearth.gist': 'refill after boosts',
   'charm.paper': 'Paper Kite',
   'charm.paper.does': 'Grabs come sooner and pay more. Spins turn slower.',
   'charm.paper.gist': 'grabs pay',
@@ -342,7 +345,8 @@ export const NAMES = {
   // (Round 11, clear3: "falls are free" beside the lantern taking a crash, and beside Guardian Wisp's "a free hit", read
   // as one thing. It is the fall limit's charm: said in the HUD's own words, "2 falls left".)
   'charm.second.does': 'Your falls left never run out, but a fall empties your lantern.',
-  'charm.second.gist': 'no fall limit',
+  // (Round 11, clear3: "no fall limit" named a limit no card had said, on a run whose one fall was free.)
+  'charm.second.gist': 'unlimited falls',
   'charm.feather': 'Featherfall',
   'charm.feather.does': 'Once a stage, a bad landing does not knock you down. Tricks pay less.',
   'charm.feather.gist': 'soft landings',

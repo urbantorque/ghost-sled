@@ -593,7 +593,7 @@ export type ToastTone = 'ghost' | 'mission' | 'gift' | 'warn' | 'info' | 'grudge
 export type HintKind = 'steer' | 'crouch' | 'drift' | 'pop' | 'stomp' | 'draft' | 'spin' | 'flip' | 'boostPop' | 'dash' | 'flipSpin' | TipKind;
 /** Round 11 (teach1, T3): the first-time tips the lesson lane also carries: the charm gate's "Ride through one", and the
  *  slots for the lamplit line's and the ghosts' gift's first moments (the mech1 lane's words), and the first combo worth
- *  keeping's "Keep moving, don't fall". */
+ *  keeping's "Chain moves, don't fall". */
 export type TipKind = 'charm' | 'line' | 'lineMissed' | 'gift' | 'combo';
 /** Round 11 (teach1, T1 and T2): a thing met for the first time on a save, on the one card slot's middle card. */
 // (Round 11, clear3: 'falls', the fall limit, taught where it is first said: "2 falls left / After that, you’re out".)

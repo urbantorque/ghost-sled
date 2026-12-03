@@ -47,7 +47,8 @@ export const HINT = {
   'hint.charm': 'Ride through one',
   // The first combo worth keeping (from run 1, once its three lessons are done): what keeps it growing and what loses
   // it, with the combo's clock as its glyph.
-  'hint.combo': 'Keep moving, don’t fall',
+  // (Round 11, clear3: "Keep moving" read as about the sled, always moving, and the clock beside it as the race's.)
+  'hint.combo': 'Chain moves, don’t fall',
   // (The lamplit line's and the ghosts' gift's tips are the mech1 lane's words: src/ui/deck/mech.ts, tip.*.)
   // The thumbs' rings on a touch screen, while no lesson is up and the zone has not been used.
   'hint.ring.drag': 'Drag to steer',

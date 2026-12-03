@@ -187,6 +187,9 @@ const LEAD_REARM_TICKS = 300;
 /** Round 11 (clear3): the lead is said once it has been held this long (ticks): a lead of half a second, lost to two
  *  riders in the next two, was "You took the lead" over 2nd, 3rd and 4th. */
 const LEAD_HOLD_TICKS = 45;
+/** Round 11 (clear3): a rider who passed you is not said passing you again this soon (ticks) with no pass of yours said
+ *  between: "Old Wren passed you" twice in a second read as a repeat. */
+const SAID_BY_TICKS = 600;
 /** The start-line call: the rival (pill, C11 ring, chip) stays on its ghost this long (s), a quarter
  *  second under the HUD's call flash (CALL_MS, POP_DEFER.call), which starts a frame or more after the
  *  beat: held for the whole flash, the pill showed the call's ghost for 130 to 220 ms after the flash
@@ -374,6 +377,8 @@ export class Director {
    *  start-line jostle, inside a duel): winning that place back is no news either. */
   private leadFor = 0;
   private unsaidBy = new Set<number>();
+  /** Round 11 (clear3): riders whose pass of you was said, and when, with none of yours said since (SAID_BY_TICKS). */
+  private saidBy = new Map<number, number>();
   private leading = false;
   private call: { id: number; at: number } | null = null;
   private callDone = false;
@@ -695,6 +700,7 @@ export class Director {
     this.leadLost = 0;
     this.leadFor = 0;
     this.unsaidBy.clear();
+    this.saidBy.clear();
     this.leading = false;
     this.call = null;
     this.callDone = false;
@@ -980,6 +986,7 @@ export class Director {
         this.unsaidBy.delete(id);
         // (The burst counts before the settle below, which waits while one still counts.)
         if (!muted) {
+          this.saidBy.delete(id);
           if (c.word === 'slung') {
             this.slungN = slungN;
             this.lastSlungPassTick = sim.tick;
@@ -1016,9 +1023,14 @@ export class Director {
         }
       } else if (ev.type === 'passedBy') {
         this.passedYou.add(id);
-        const muted = this.duels.open === id || (sim.tick < START_TICKS && !this.ledBy2m.has(id));
+        const saidAt = this.saidBy.get(id);
+        const again = saidAt !== undefined && sim.tick - saidAt <= SAID_BY_TICKS;
+        const muted = this.duels.open === id || (sim.tick < START_TICKS && !this.ledBy2m.has(id)) || again;
         if (muted) this.unsaidBy.add(id);
-        else this.unsaidBy.delete(id);
+        else {
+          this.unsaidBy.delete(id);
+          this.saidBy.set(id, sim.tick);
+        }
         this.push({ type: 'passedBy', tick: sim.tick, ghost: this.ref(t, f, sim), muted }, sim);
       }
     }

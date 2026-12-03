@@ -100,7 +100,7 @@ describe('the one fact', () => {
 
   it('then a new best, with how much quicker, or the first finish here', () => {
     const mo = resultsMoment(model(withTime(150, { newBest: true })));
-    expect(mo.said).toBe('A new best, 2.9 s quicker');
+    expect(mo.said).toBe('A new best time, 2.9 s quicker');
     expect(mo.fact?.tone).toBe('best');
     expect(resultsMoment(model(withTime(150, { newBest: true, bestTime: null }))).said).toBe('Your first finish here');
   });

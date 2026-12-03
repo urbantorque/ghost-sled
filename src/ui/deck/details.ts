@@ -28,7 +28,8 @@ export const DETAILS = {
   // never saw named".)
   'details.stage.last': 'the last stretch',
   // (Round 10, wave B, the sixth reader round: a mountain opened by ghosts overtaken, with nothing saying how many.)
-  'details.race.overtook': { one: 'You overtook 1 ghost on the way down.', other: 'You overtook {n} ghosts on the way down.' },
+  // (Round 11, clear3: the ghosts behind you at the line, as the results say it.)
+  'details.race.overtook': { one: 'You beat 1 ghost to the line.', other: 'You beat {n} ghosts to the line.' },
   // Your run.
   'details.run.wreck': '{m} down',
   'details.run.wiped': 'Wiped out',
@@ -109,7 +110,8 @@ export const DETAILS = {
   'details.league': 'Your league place: {place}.',
   'details.streak': '{n} days in a row.',
   'details.spare': 'You earned a spare day. It saves your streak if you miss one.',
-  'details.next.mountain': { one: 'Overtake 1 more ghost to open {mountain}.', other: 'Overtake {n} more ghosts to open {mountain}.' },
+  // (Round 11, clear3: beaten to the line, as the results count it.)
+  'details.next.mountain': { one: 'Beat 1 more ghost to the line to open {mountain}.', other: 'Beat {n} more ghosts to the line to open {mountain}.' },
   'details.next.sled': 'The {sled} costs {price} gifts. {left} more to go.',
   'details.next.sledLeft': 'The {sled}: {left} gifts to go.',
   // (Round 10, wave B: "ready in the garage" read as given; three reader rounds asked.)

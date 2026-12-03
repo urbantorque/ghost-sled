@@ -122,7 +122,9 @@ export const HUD = {
   'say.bestWipeout': 'Your best wiped out',
   // (Round 11, clear3: what was done, in plain words: "Near miss" was never explained.)
   // (Round 11, clear3's first reading: "Only just missed it" read as something the rider had failed to reach.)
-  'say.veryNear': 'Very close call',
+  // (Round 11, clear3's second reading: "Very close call +84" after "Close call +120" read as the closer one paying
+  // less: one name for both.)
+  'say.veryNear': 'Close call',
   'say.rough': 'Rough landing',
   // (Round 11, clear3: the finish's own points, on the callout line as the card says the time: the HUD's last score
   // was 12,000 to 17,000 short of the results', the finish's bonus never said.)

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BOOST_SHOWS, CROUCH_HELD_S, CROUCH_UP_S, GAP_S, GATE_TIP_M, HINT_HOLD_S, HintCoach, JUMP_AIR_TICKS, LAND_SHOWS, LENS_WAIT_S, LIP_SHOWS, REST_S, RETIRE_RING_RUNS, RETIRE_RUNS, STEER_REST_S, STEER_SHOWS, STEER_UP_S, TIP_READ_S, TIP_RETIRE_RUNS, WAKE_HOLD_S, type HintCounts, type HintFrame, type HintStep } from '../src/game/hints';
+import { BOOST_SHOWS, COMBO_AFTER_S, CROUCH_HELD_S, CROUCH_UP_S, GAP_S, GATE_TIP_M, HINT_HOLD_S, HintCoach, JUMP_AIR_TICKS, LAND_SHOWS, LENS_WAIT_S, LIP_SHOWS, REST_S, RETIRE_RING_RUNS, RETIRE_RUNS, STEER_REST_S, STEER_SHOWS, STEER_UP_S, TIP_READ_S, TIP_RETIRE_RUNS, WAKE_HOLD_S, type HintCounts, type HintFrame, type HintStep } from '../src/game/hints';
 import { defaultSave, merge } from '../src/game/save';
 import type { HintKind } from '../src/ui/contract';
 
@@ -325,12 +325,15 @@ describe('the runs after', () => {
     expect(shows(play(new HintCoach(), { ...h, drift: 1 }, () => ground({ runs: 0, timer: 50, piece: 'drift' }), 2))).toEqual([]);
   });
 
-  it('says "Keep moving, don’t fall" at the first combo worth keeping, once run 1’s lessons are done, read once', () => {
+  it('says "Chain moves, don’t fall" at the first combo worth keeping, once run 1’s lessons are done, read once', () => {
     expect(shows(play(new HintCoach(), { steer: 1 }, () => ground({ runs: 0, timer: 20, combo: true, lipIn: 1.8 }), 1)).filter((k) => k === 'combo')).toEqual([]);
     const h: HintCounts = { steer: 1, crouch: 1, pop: 1, dash: 1 };
     const c = new HintCoach();
     // (Round 11, first2: read, it stays with its combo, and goes with its check as the combo pays.)
-    expect(shows(play(c, h, () => ground({ runs: 0, timer: 20, combo: true }), TIP_READ_S + 0.2))).toEqual(['combo']);
+    // (Round 11, clear3: on run 1, COMBO_AFTER_S after the lessons, as the lantern comes onto the HUD.)
+    const early = play(c, h, () => ground({ runs: 0, timer: 20, combo: true }), COMBO_AFTER_S + TIP_READ_S + 0.2);
+    expect(shows(early)).toEqual(['combo']);
+    expect(early[0].t).toBeCloseTo(COMBO_AFTER_S, 1);
     expect(h.combo).toBe(1);
     const paid = c.step(ground({ runs: 0, timer: 23, combo: false, comboPaid: true }), h);
     expect(paid.show).toBeNull();
@@ -338,7 +341,7 @@ describe('the runs after', () => {
     // (Lost to a fall: it goes with no check.)
     const e = new HintCoach();
     const h3: HintCounts = { steer: 1, crouch: 1, pop: 1, dash: 1 };
-    play(e, h3, () => ground({ runs: 0, timer: 20, combo: true }), TIP_READ_S + 0.2);
+    play(e, h3, () => ground({ runs: 0, timer: 20, combo: true }), COMBO_AFTER_S + TIP_READ_S + 0.2);
     const fell = e.step(ground({ runs: 0, timer: 23, combo: false, tumbling: true }), h3);
     expect(fell.show).toBeNull();
     expect(fell.done).toBeUndefined();
@@ -353,12 +356,13 @@ describe('the runs after', () => {
   it('leaves GAP_S between a lesson that went and the next tip, even one waiting', () => {
     const h: HintCounts = { steer: 1, crouch: 1, pop: 1 };
     const c = new HintCoach();
-    expect(c.step(ground({ runs: 0, timer: 20, lit: true, combo: true }), h).show).toBe('dash');
+    // (Round 11, clear3: on run 2, where the combo's tip does not wait COMBO_AFTER_S for run 1's lessons.)
+    expect(c.step(ground({ runs: 1, timer: 20, lit: true, combo: true }), h).show).toBe('dash');
     // Boosted: the boost's tip goes with its check, and the combo's waits its gap.
-    const went = c.step(ground({ runs: 0, timer: 20.1, lit: true, combo: true, dashed: true }), h);
+    const went = c.step(ground({ runs: 1, timer: 20.1, lit: true, combo: true, dashed: true }), h);
     expect(went.show).toBeNull();
     expect(went.done).toBe('dash');
-    const next = play(c, h, () => ground({ runs: 0, timer: 21, lit: true, combo: true, dashed: true }), 2);
+    const next = play(c, h, () => ground({ runs: 1, timer: 21, lit: true, combo: true, dashed: true }), 2);
     expect(shows(next)[0]).toBe('combo');
     expect(next[0].t).toBeGreaterThanOrEqual(GAP_S - 2 * DT);
   });

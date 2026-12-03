@@ -188,7 +188,7 @@ describe('near misses', () => {
     const r = new Rig();
     r.sim.s.speed = 20;
     const a = r.frame([style('nearMiss', 120, 2, { gap: 0.2, side: -1, x: 3, z: 104, obs: 'pine', id: 5 })]);
-    expect(of(a, 'nearMiss')[0]).toMatchObject({ grade: 'whisker', side: -1, say: { label: 'Very close call', tone: 'big', points: 120 } });
+    expect(of(a, 'nearMiss')[0]).toMatchObject({ grade: 'whisker', side: -1, say: { label: 'Close call', tone: 'big', points: 120 } });
     r.sim.s.speed = 15;
     const b = r.frame([style('nearMiss', 84, 3, { gap: 0.2, side: 1, x: 3, z: 104, obs: 'rock', id: 6 })]);
     expect(of(b, 'nearMiss')[0]).toMatchObject({ grade: 'near', say: { label: 'Close call' } });
@@ -1163,6 +1163,25 @@ describe('the race', () => {
     const held = r.idle(0.5);
     r.rank = 2;
     expect(of([...held, ...r.idle(1)], 'lead')).toHaveLength(0);
+  });
+
+  it('says a rider passing you once, not again until a pass of yours is said (round 11, clear3)', () => {
+    const r = new Rig();
+    const g = track(7);
+    r.tracks = [g];
+    r.sim.tick = 2000;
+    const by = () => of(r.frame([], { race: [{ type: 'passedBy', track: g }] }), 'passedBy')[0];
+    r.poses.set(7, pose(r.sim.s.z + 3));
+    expect(by()).toMatchObject({ muted: false });
+    r.sim.tick += 60;
+    expect(by()).toMatchObject({ muted: true });
+    // A pass of yours said in between: the next is news again.
+    r.sim.tick += 60;
+    r.poses.set(7, pose(r.sim.s.z - 1.6));
+    expect(of(r.frame([], { race: [{ type: 'pass', track: g, first: true }] }), 'pass')[0]).toMatchObject({ muted: false });
+    r.sim.tick += 60;
+    r.poses.set(7, pose(r.sim.s.z + 3));
+    expect(by()).toMatchObject({ muted: false });
   });
 });
 

@@ -480,7 +480,8 @@ function detailsBody(body: HTMLElement, m: ResultsModel, ctx: Ctx, hd: UIHandler
   if (!first) {
     // (Round 10, wave B, the fifth reader round: a system opened says its word list name, and only once it is named, as
     // the books say it: "The Spirit Album" at run 3 and "Daily contracts" at run 2 were terms before their time.)
-    const opened = [...(m.unlockedMountains ?? []).map((u) => u.name), ...(sp?.opened ?? []).filter((r) => r.kind !== 'open' && r.kind !== 'gifts').map((r) => (r.kind === 'feature' ? prizeWords(r, reach) : prize(r))).filter((x): x is string => !!x)];
+    // (Round 11, clear3: a mountain by its short name, as the card above says it: "Frostfang Glacier" read as a second place.)
+    const opened = [...(m.unlockedMountains ?? []).map((u) => shortMountain(u.name)), ...(sp?.opened ?? []).filter((r) => r.kind !== 'open' && r.kind !== 'gifts').map((r) => (r.kind === 'feature' ? prizeWords(r, reach) : prize(r))).filter((x): x is string => !!x)];
     if (opened.length) lines.push(notP(td('details.opened', { list: opened.join(', ') })));
     if (reach.album && sp?.stickers.length) lines.push(notP(td('details.stickers', { n: sp.stickers.length })));
     if (runs >= DAILY_FROM_RUNS && sp?.contracts.met.length) lines.push(notP(sp.contracts.bonus ? td('details.goals.all') : td('details.goals', { n: sp.contracts.met.length })));
