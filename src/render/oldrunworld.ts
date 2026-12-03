@@ -512,18 +512,18 @@ export class OldRunWorld {
     this.litZ.push(zMid);
   }
 
-  /** Round 11 (the course2 lane, C2): the hotel front. The resort's own houses down the Hotel Straights on the hotel's
-   *  side (oldrunplan.ts HOTEL_FRONT), in the hotel's grammar: a rusticated plinth, three storeys of cream render in
-   *  green-shuttered bays, a slate mansard with snow on its upper slope and chimneys, the middle one with a spired tower
+  /** Round 11 (the course2 lane, C2): the hotel front. The resort's own houses down the Hotel Straights, either side in
+   *  turn (oldrunplan.ts HOTEL_FRONT), in the hotel's grammar: a rusticated plinth, four storeys of cream render in
+   *  green-shuttered bays, a slate mansard with snow on its upper slope and chimneys, and at its near end a spired tower
    *  flying the resort's green; tall enough to stand over the crest and the bare wood, so the stage the hotel names keeps
    *  it in sight. One mesh and its glass (Low: the glass in the one mesh), drawn only within reach of them. */
   private hotelFront(c: Course, low: boolean): void {
     const F = HOTEL_FRONT;
-    const side = F.side;
     const parts: BufferGeometry[] = [];
     const glass: BufferGeometry[] = [];
     const sh = 3.5;
     F.at.forEach((zc, k) => {
+      const side = F.sides[k];
       const t = trackAt(c, zc);
       const edge = LIP * Math.sqrt(1 + t.p * t.p);
       const front = side * (edge + F.front);
@@ -532,7 +532,7 @@ export class OldRunWorld {
       const ground = (dz: number, x: number) => drawnGround(c, t.cx + x, zc + dz) - c.baseY(zc);
       const z0 = -F.len / 2;
       const z1 = F.len / 2;
-      const storeys = k === 1 ? 4 : 3;
+      const storeys = 4;
       const floor = Math.max(ground(z0, front), ground(z0, back)) + 0.3;
       const foot = Math.min(ground(z1, front), ground(z1, back)) - 1;
       const plinthH = 3;
@@ -540,7 +540,7 @@ export class OldRunWorld {
       const out: BufferGeometry[] = [];
       const lit: BufferGeometry[] = low ? out : [];
       out.push(box(F.deep + 0.6, floor + plinthH - foot, F.len + 0.4, PLINTH, [xMid, (floor + plinthH + foot) / 2, 0]));
-      out.push(box(F.deep, storeys * sh, F.len, k === 1 ? RENDER_SHADE : RENDER_C, [xMid, floor + plinthH + (storeys * sh) / 2, 0]));
+      out.push(box(F.deep, storeys * sh, F.len, k % 2 === 1 ? RENDER_SHADE : RENDER_C, [xMid, floor + plinthH + (storeys * sh) / 2, 0]));
       for (let s = 0; s <= storeys; s++) out.push(box(F.deep + (s === storeys ? 0.9 : 0.3), s === storeys ? 0.5 : 0.18, F.len + (s === storeys ? 0.9 : 0.3), CREAM, [xMid, floor + plinthH + s * sh, 0]));
       const rh = 5.4;
       out.push(...mansard(F.deep + 0.4, F.len + 0.4, top + 0.25, rh, [xMid, 0, 0]));
@@ -565,11 +565,11 @@ export class OldRunWorld {
         }
       }
       for (const q of [0.25, 0.75]) out.push(box(0.9, 3, 1.3, PLINTH, [xMid + side * 2, top + rh + 0.4, -(z0 + F.len * q)]));
-      if (k === 1) {
+      {
         // The tower at its near end, spired, flying the resort's green: the hotel's own towers again, down the straights.
         const w = 6;
         const tzz = z0 + w / 2 + 1;
-        const hgt = plinthH + storeys * sh + 7;
+        const hgt = plinthH + storeys * sh + (k % 2 === 0 ? 9 : 6);
         const tx = front + side * (w / 2 - 0.5);
         out.push(box(w, hgt, w, RENDER_C, [tx, floor + hgt / 2, -tzz]), box(w + 0.6, 0.5, w + 0.6, CREAM, [tx, floor + hgt, -tzz]));
         for (let s = 0; s < storeys + 1; s++) lit.push(box(0.12, sh * 0.55, 1.3, GLASS, [tx - side * (w / 2 + 0.03), floor + plinthH + s * sh + sh * 0.5, -tzz]));
