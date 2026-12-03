@@ -245,6 +245,9 @@ export class Notices {
    */
   first(what: FirstKind, n = 0): boolean {
     if (this.liveChip() || this.cur?.pri === P_SET || this.cur?.pri === P_DANGER) return false;
+    // (Round 11, first2: the save's card goes up at its save or not at all, so the save's line says it and the next save
+    // has the card. Queued behind "Lantern lit", "Your lantern saved you / It took the crash" stood 4 s late over a wipeout.)
+    if (what === 'ward' && (ride.air || this.cur?.spec.type === 'first' || this.queue.some((q) => q.spec.type === 'first'))) return false;
     const [text, sub] = what === 'lantern' ? [tr('card.lantern.title'), tr('card.lantern.line')] : what === 'ward' ? [tr('card.ward.title'), tr('card.ward.line')] : [tr('card.combo.title', { n: fmt(n) }), tr('card.combo.line')];
     this.push({ spec: { type: 'first', what, glyph: 'lantern', text, sub }, pri: P_FIRST, key: `f:${what}`, ms: FIRST_MS, at: performance.now(), el: null, shown: 0, end: 0 });
     return true;

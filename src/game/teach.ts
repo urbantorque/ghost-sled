@@ -131,6 +131,8 @@ export class Teacher {
   paidNow = false;
   /** Round 11 (first2): when this run's lantern (or a charm) last took a crash. */
   private wardAt = -1e9;
+  /** Round 11 (first2): the lantern's charge as of the last frame. */
+  private lanternNow = 0;
   /** When the lit lantern's card was last asked for (a set piece holding the slot refuses it: it is asked again). */
   private litAsked = -1e9;
 
@@ -141,6 +143,7 @@ export class Teacher {
     this.comboFrom = -1;
     this.comboLit = false;
     this.wardAt = -1e9;
+    this.lanternNow = sim.s.lantern;
     this.paidNow = false;
     this.clock = 0;
     this.lineAt = -1;
@@ -180,7 +183,8 @@ export class Teacher {
     if (what === 'combo' && !firstMet('lantern', h, this.runs)) return false;
     // (Round 11, first2: and on the first two runs, for a combo whose moves lit a cell, so "Moves fill it too" comes as
     // the meter fills. Run 1's first combo card came just after a boost had emptied it: "the meter doesn't move".)
-    if (what === 'combo' && this.runs < 2 && !this.comboLit) return false;
+    // (And with a cell still lit as it pays: a boost between spent it, and the card stood over an empty meter.)
+    if (what === 'combo' && this.runs < 2 && (!this.comboLit || this.lanternNow < 100)) return false;
     if (what === 'combo' && this.clock - this.wardAt < WARD_COMBO_GAP_S) return false;
     if (!(ui.first?.(what, n) ?? false)) return false;
     h[cardKey(what)] = 1;
@@ -205,6 +209,7 @@ export class Teacher {
         if (e.what === 'lamp') this.lastLamp = this.clock;
       }
     }
+    this.lanternNow = sim.s.lantern;
     const skill = sim.stats.litBySkill;
     const moved = skill > this.skillWas + 0.5;
     if (sim.combo.active) {
