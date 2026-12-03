@@ -112,7 +112,7 @@ export class AfterDraw {
       // (Round 11, the perf2 lane: a part goes on the hero layer once its programs for this pass are ready.)
       if (on && this.prepared(o)) {
         o.layers.enable(HERO_LAYER);
-        if (this.heroParts.length < 256) this.heroParts.push(o as Mesh);
+        if (this.heroParts.length < 256 && !this.heroParts.includes(o as Mesh)) this.heroParts.push(o as Mesh);
       } else o.layers.disable(HERO_LAYER);
     });
   }
@@ -202,19 +202,21 @@ export class AfterDraw {
     // (And the rider's parts, which the scene pass draws too, drawn here with a twin of each material: one material drawn
     // in both passes found its program again in each, the light states being two. The twin shares the material's
     // uniforms and defines, so the same program and the same picture.)
+    // (A part listed twice, as when two frames' lists meet before a draw, is lent its twin once and given its own
+    // material back last: lent again, it kept the twin in the scene pass, which then found its program each frame.)
     const parts = this.heroParts;
     const was = this.heroWas;
     if (hero)
       for (let i = 0; i < parts.length; i++) {
         const m = parts[i].material as Material;
         was[i] = m;
-        parts[i].material = this.twinOf(m);
+        if (!this.isTwin.has(m)) parts[i].material = this.twinOf(m);
       }
     camera.layers.mask = AFTER_MASK | (hero ? HERO_MASK : 0);
     renderer.setRenderTarget(target);
     renderer.render(p, camera);
     camera.layers.mask = SCENE_MASK | AFTER_MASK | HERO_MASK;
-    if (hero) for (let i = 0; i < parts.length; i++) parts[i].material = was[i];
+    if (hero) for (let i = parts.length - 1; i >= 0; i--) parts[i].material = was[i];
     parts.length = 0;
     was.length = 0;
     p.children = this.none;
@@ -238,6 +240,7 @@ export class AfterDraw {
   private readonly heroWas: Material[] = [];
   private twins = new WeakMap<Material, { twin: Material; version: number }>();
   private readonly twinList: Material[] = [];
+  private isTwin = new WeakSet<Material>();
 
   private twinOf(m: Material): Material {
     let e = this.twins.get(m);
@@ -257,6 +260,7 @@ export class AfterDraw {
     t.customProgramCacheKey = m.customProgramCacheKey;
     this.twins.set(m, (e = { twin: t, version: m.version }));
     this.twinList.push(t);
+    this.isTwin.add(t);
     return t;
   }
 
@@ -266,5 +270,6 @@ export class AfterDraw {
     for (const t of this.twinList) t.dispose();
     this.twinList.length = 0;
     this.twins = new WeakMap();
+    this.isTwin = new WeakSet();
   }
 }

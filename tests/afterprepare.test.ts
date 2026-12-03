@@ -112,4 +112,32 @@ describe('the after pass waits for its programs (round 11, perf2)', () => {
     after.draw(rr as unknown as WebGLRenderer, scene, cam, new WebGLRenderTarget(1, 1), true);
     expect(seen[2]).not.toBe(twin);
   });
+
+  it('gives a part listed twice before a draw its own material back, drawn with its twin once', () => {
+    const { r, programs } = fakeRenderer();
+    const seen: unknown[] = [];
+    const rr = Object.assign(r, { autoClear: true, shadowMap: { autoUpdate: true }, render: (sc: Scene) => sc.traverse((o) => (o as Mesh).material && seen.push((o as Mesh).material)) });
+    const after = new AfterDraw();
+    const cam = new PerspectiveCamera();
+    const scene = new Scene();
+    after.host = { renderer: rr as unknown as WebGLRenderer, scene, camera: cam };
+    const mat = new ShaderMaterial({ uniforms: { uX: { value: 1 } } });
+    const part = new Mesh(new BoxGeometry(), mat);
+    scene.add(part);
+    after.hero(part);
+    programs.get(mat)!.ready = true;
+    after.hero(part);
+    // (Two frames' lists met: the part is listed twice.)
+    after.hero(part);
+    after.hero(part);
+    after.draw(rr as unknown as WebGLRenderer, scene, cam, new WebGLRenderTarget(1, 1), true);
+    expect(seen.length).toBe(1);
+    expect(seen[0]).not.toBe(mat);
+    expect(part.material).toBe(mat);
+    // (And the next draw lends the same twin again: no twin of a twin.)
+    after.hero(part);
+    after.draw(rr as unknown as WebGLRenderer, scene, cam, new WebGLRenderTarget(1, 1), true);
+    expect(seen[1]).toBe(seen[0]);
+    expect(part.material).toBe(mat);
+  });
 });
