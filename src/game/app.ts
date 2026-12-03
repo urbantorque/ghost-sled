@@ -3594,7 +3594,9 @@ export class App {
       // A grudge rides its real run, so a rider who read you is judged on that, and being beside you
       // when you fell says nothing about it.
       const real = realStanding(t);
-      if (!aheadOf(real, you)) continue;
+      // (Round 11, clear3: and ahead as you saw it. A rider reading you whom you beat to the line was elected on its real
+      // run, and rode the next run as "beat you" 6 s faster: "rigged". Its run is untouched; it is just not the grudge.)
+      if (!aheadOf(real, you) || !aheadOf(st, you)) continue;
       const row: GrudgeRow = { name: t.entry.name, score: t.entry.score, record: t.entry.record, distance: t.distance, time: real.time, kind: t.entry.kind };
       if (t.entry.role) row.role = t.entry.role;
       const gap = this.gapAtCrash.get(t.entry.id);

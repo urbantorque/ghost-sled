@@ -74,6 +74,11 @@ export function chipName(name: string): string {
   const first = n.split(' ')[0] ?? '';
   return first.length > 11 ? `${first.slice(0, 10)}\u2026` : first;
 }
+/** Round 11 (clear3): the room kept clear of other riders' tags over the rider's head (px): HAT_MIN_PX and HAT_SHARE
+ *  of the rider's height on screen, at most HAT_MAX_PX. */
+const HAT_MIN_PX = 6;
+const HAT_SHARE = 0.16;
+const HAT_MAX_PX = 26;
 /** The longest name the edge chip shows whole (every rider and legend in the data is 16 letters or fewer). */
 const CHIP_NAME_MAX = 16;
 
@@ -2124,6 +2129,9 @@ export class GhostVisuals {
         sx = (v.x / (-v.z * tanH)) * w * 0.5;
         sy = (-v.y / (-v.z * tanV)) * h * 0.5;
         off = Math.abs(sx) > w * 0.5 - 6 || Math.abs(sy) > h * 0.5 - 6;
+        // (Round 11, clear3: a rider ahead is never pointed at from the bottom of the screen, which reads as behind you.
+        // Below the frame (down a drop, or under the lens in the air), its chip sits as far up the screen, on its side.)
+        if (rival!.gap > 0 && sy > 0) sy = -sy;
       } else {
         // Behind the lens means behind you: the marker sits on the bottom edge, on the ghost's side.
         sx = Math.max(-1, Math.min(1, v.x / Math.max(1.5, Math.abs(v.z)))) * w * 0.5;
@@ -2132,7 +2140,8 @@ export class GhostVisuals {
         // side) earns the marker; a ghost further back is no news. (At 10 m a leader 10 m clear saw no
         // rival anywhere in the frame.)
         const gap = Math.abs(rival!.gap);
-        off = gap < 15 && Math.abs(v.x) < 3.2 + 0.1 * gap;
+        // (Round 11, clear3: never a rider ahead: the bottom edge says behind, and the pill says where it is.)
+        off = rival!.gap <= 0 && gap < 15 && Math.abs(v.x) < 3.2 + 0.1 * gap;
       }
       if (off) {
         if (it.id !== this.rivalId) {
@@ -2775,8 +2784,11 @@ export class GhostVisuals {
     cands.sort(this.byPrio);
     const r = this.rects;
     const rr = this.riderRect;
+    // (Round 11, clear3: and a hat's room over the rider's head. A ghost hidden in the rider's own pixels, or riding
+    // right behind it, hung its tag on the player's hat, and the player read the name as their own.)
+    const hat = rr.x1 > rr.x0 ? Math.min(HAT_MAX_PX, HAT_MIN_PX + HAT_SHARE * (rr.y1 - rr.y0)) : 0;
     r[0] = rr.x0;
-    r[1] = rr.y0;
+    r[1] = rr.y0 - hat;
     r[2] = rr.x1;
     r[3] = rr.y1;
     this.nr = 1;
@@ -2815,7 +2827,7 @@ export class GhostVisuals {
         // beside you on a phone sits right at the edge, and so do a cairn on the bank and a band's tag.
         if ((t.prio < 0 || this.reel || t.pull) && t.x > 0 && t.x < W) x = Math.max(8 + safe.l + tw / 2, Math.min(W - 8 - safe.r - tw / 2, x));
         if (pass === 1) {
-          if (!(y0 < rr.y1 && y > rr.y0 && rr.x1 > rr.x0)) break;
+          if (!(y0 < rr.y1 && y > rr.y0 - hat && rr.x1 > rr.x0)) break;
           const slide = x >= (rr.x0 + rr.x1) / 2 ? rr.x1 + 3 - (x - tw / 2) : rr.x0 - 3 - (x + tw / 2);
           // The title's one tag, and the rival's (contract C11), may slide a whole width: the ghost
           // racing the hero, or the one the HUD names, is named, always.
@@ -2847,7 +2859,7 @@ export class GhostVisuals {
       const d1x = t.x + DOT / 2;
       const d0y = y - DOT - 2;
       const bx = (rr.x1 - rr.x0) * 0.3;
-      const onBody = d0x < (rr.x0 + rr.x1) / 2 + bx && d1x > (rr.x0 + rr.x1) / 2 - bx && d0y < rr.y1 && y > rr.y0;
+      const onBody = d0x < (rr.x0 + rr.x1) / 2 + bx && d1x > (rr.x0 + rr.x1) / 2 - bx && d0y < rr.y1 && y > rr.y0 - hat;
       if (onBody || d0x < 6 + safe.l || d1x > W - 6 - safe.r || d0y < 4 + safe.t || y > h - 4 - safe.b || this.onHud(occluders, d0x, d0y, d1x, y, 4) || this.hits(d0x, d0y, d1x, y, 1)) continue;
       this.claim(d0x, d0y, d1x, y);
       t.want = true;
