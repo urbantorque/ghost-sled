@@ -256,8 +256,8 @@ export class PieceSounds {
       case 'span': {
         // The Serac Gate: outrun, the span goes behind: a crack, the deep fall, and a clear bell over it.
         // (Round 11, the course2 lane: the sound check rendered it 8 dB over the shared win, -3.4 dBFS: a third of the level.)
-        k.knock(v, t, 2400, 0.05);
-        rumble(v, t + 0.05, 0.04, 1.6);
+        k.knock(v, t, 2400, 0.04);
+        rumble(v, t + 0.05, 0.032, 1.6);
         fmBell(v, t + gap * 3, k.chordNote(9), 0.04, 0.9, 2, 1);
         break;
       }
@@ -373,7 +373,7 @@ export class PieceSounds {
       case 'clock':
         // A bell struck dead: a short muted clunk.
         // (The course2 lane: a dB or two over the shared loss: under it now.)
-        k.knock(v, t, mat === 'brass' ? 2000 : 1100, 0.07);
+        k.knock(v, t, mat === 'brass' ? 2000 : 1100, mat === 'brass' ? 0.055 : 0.07);
         fmBell(v, t, k.note(mat === 'bronze' ? 0 : 3), 0.03, 0.18, 2.76, 0.6);
         break;
       case 'icebells':
@@ -389,8 +389,9 @@ export class PieceSounds {
       case 'flame':
       case 'guide':
         // A light snuffed: a breath out and a low note sagging.
-        puff(v, t, 0.1, 1800, 280, 0.22);
-        sag(v, t + 0.05, k.note(1), 0.04, 0.5, 0.86);
+        // (The course2 lane: the Lamp Road's at the shared loss's peak; a step under it now.)
+        puff(v, t, 0.085, 1800, 280, 0.22);
+        sag(v, t + 0.05, k.note(1), 0.034, 0.5, 0.86);
         break;
       case 'gondola':
       case 'skip':
@@ -400,8 +401,8 @@ export class PieceSounds {
       case 'span':
         // The snow gives under the sled: a dull thud and the rumble going down.
         // (The course2 lane: 13 dB over the shared loss; a fifth of the level.)
-        thump(v, t, 80, 34, 0.05, 0.2);
-        rumble(v, t + 0.04, 0.014, 1);
+        thump(v, t, 80, 34, 0.04, 0.2);
+        rumble(v, t + 0.04, 0.011, 1);
         break;
       case 'horn':
       case 'wind':
