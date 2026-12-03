@@ -1,7 +1,7 @@
 # Round 11, first2: the first five minutes
 
-Status: the faults are fixed in code (sections 1 and 2); the final build is being captured for the last readings
-(section 6). What the main lane must decide is section 9.
+Status: done. The faults are fixed (sections 1 and 2); the proof is sections 6 to 8; what the main lane must decide is
+section 9; what is still short, section 10.
 
 The brief is `notes/r11-briefs/first2.md`: make a new player's first five minutes read as one clear lesson, with nothing
 contradicting itself and nothing asked before it is taught, and prove it with the new-player critic at 8 of 10 or more
@@ -201,26 +201,37 @@ showed on runs 1 and 2 of every capture ("Light from Old Wren", then "Pass ghost
 
 ## 2. What else the readings found that was this lane's, and what was done
 
-From the first new-player reading (6 of 10) and the second (6 and 6):
+From the four new-player readings (each 6 of 10, sections 6 and 7), the faults that were this lane's, each fixed:
 
 - **The combo's tip** ("Keep moving, don't fall") showed a fixed "×2" chip beside a combo at ×4, then (as "Combo") read as a
-  key to press, and once stood 0.3 s before its combo paid. It now wears the combo's clock (`hint.ts`, the `timer` glyph)
-  and starts only with 60% of the combo's clock to run (`hints.ts COMBO_TIP_CLOCK`, `HintFrame.comboClock`).
+  key to press, and once stood 0.3 s before its combo paid. It wears the combo's clock (`hint.ts`, the `timer` glyph) and
+  starts only with 60% of the combo's clock to run (`hints.ts COMBO_TIP_CLOCK`, `HintFrame.comboClock`).
 - **"Stay in their wake"** stood under "Beat Old Wren in 310 m / Reach the banner first": it waits while a showdown runs
   (`HintFrame.racing`, `director.ts bannerRace`).
-- **The gift's tip** ("Pass ghosts close") came 9 s into run 1 with no lantern on the HUD: it waits for run 1's lessons,
-  as the boost's does.
-- **The results' points line** ("Points 53,731 · 23,949 to your best") stood beside "A new best, 7.9 s quicker": it says
-  "your best score" (`deck/results.ts`).
+- **The gift's tip** ("Pass ghosts close") came 9 s into run 1 with no lantern on the HUD, and in 1st with nobody near: it
+  waits for run 1's lessons, as the boost's does, and for a ghost ahead to pass (`HintFrame.draftTarget`).
+- **A ghost's light** ("Light from Juno Vale") was run 1's first callout, before any lantern: it is said as light only once
+  the lantern is on the HUD and its card ("Gold lights fill it") has been met (`HudTeach.lit`, `hud.ts lanternShown`);
+  before, the pass says itself.
+- **"Wipeout: lantern empty"** three seconds after the boost's tip had spent the only cell read as the game's own advice
+  making the rider crash: it is said only once the save has met the lantern's save (`HudTeach.ward`); before, "Wipeout".
+- **The showdown won** went unsaid when its points' line folded into a running combo: it says "You got there first" as a
+  race word too.
+- **The late reveal** (the mood's reveal held for the gate) was "huge words across the middle" at speed, and frames of its
+  spinning reel read as the weather changing ("CLEAR SKIES", then "GLASS ICE", on a Powder Day). Held, it stands at about
+  two thirds of its size and lands at once with no reel (`RevealModel.late`, `reveal.ts`, `teach.css`).
+- **A race card's metres** could be 10 m more than the line under the pill ("in 110 m" after "in 100 m"): down to the 10 m.
+- **The results' points line** ("Points 53,731 · 23,949 to your best") stood beside "A new best, 7.9 s quicker": "your best
+  score" (`deck/results.ts`).
 - **Details' "0.3 s from Brave Rhea and 42nd place"** named the ladder on run 1: it waits until the ladder is reached (run
   11, `reached.ts`).
-- **Details' "You lost 6.0 s to Old Wren in Stage 3"** named a number the run never used: it says the stage's name, "in
-  Mirror Lake" (`ladder.ts decidedLine`, `deck/details.ts`).
-- **A light storm's "Caught 15 of 48"** was read as the lantern's lights: "15 of 48 gifts" (a figure keeps its word).
-- **The capture's pilot** jumped before "Release to jump" could be read and did a double backflip 10 s into run 1. It now
-  holds the button through the jump's lesson's first 0.35 s and does no air trick before its lesson
-  (`r11-first2-capture.js`; teach0's rule, "what a new player does not know held back", had missed the air). It also
-  survives a run made twice at its start (runs 4 and 5 of the first full capture kept no frames).
+- **Details' "You lost 6.0 s to Old Wren in Stage 3"** named a number the run never used: the stage's name, "in Mirror
+  Lake" (`ladder.ts decidedLine`, `deck/details.ts`).
+- **A light storm's "Caught 15 of 48"** was read as the lantern's lights: "15 of 48 gifts".
+- **The capture's pilot** jumped before "Release to jump" could be read, did a double backflip 10 s into run 1, never rode
+  a lamplit line, and lost a run made twice at its start. It now holds the button through the jump's lesson's first
+  0.35 s, does no air trick before its lesson, rides a line once its card is up (mech1's novice hands), and is set again on
+  a Run that replaces its own (`r11-first2-capture.js`).
 
 ## 3. Every hunk in a shared file
 
@@ -232,115 +243,210 @@ From the first new-player reading (6 of 10) and the second (6 and 6):
   start while held kept, a held start said before its result, and the lost showdown's words (one line changed).
 - `src/game/app.ts` (11): the `teach` import widened (`START_AFTER_GATE_TICKS`, `START_HOLD_MAX_TICKS`, `startGateZ`);
   the `reached` import widened (`pieceAsked`, `reachAt`); the `startHold` field; in `startRun`, the hold decided before
-  the director begins and the reveal held for the gate (its model and its sounds kept); in `beginDirector`, `hasReveal`,
-  `revealLeaveS` and `callHeld`; the results' rung hook gated on the ladder's reach; in `decided`, the stage names passed
-  to `decidedLine`; in the frame, `liftStart` before the director's step; `liftStart` (a new method before
+  the director begins and the reveal held for the gate (its model, `late`, and its sounds kept); in `beginDirector`,
+  `hasReveal`, `revealLeaveS` and `callHeld`; the results' rung hook gated on the ladder's reach; in `decided`, the stage
+  names passed to `decidedLine`; in the frame, `liftStart` before the director's step; `liftStart` (a new method before
   `pieceLesson`); `pieceLesson` returning null for a piece not asked; the hint frame's `gateFirst`, `comboClock` and
   `racing`.
 - `src/game/beats.ts` (1): `'charmWard'` added to the callout beat's `source` union.
-- `src/ui/ui.ts`, `src/ui/contract.ts`, `src/render/world.ts`: none.
+- `src/ui/contract.ts` (2, added): `RevealModel.late`; `HudTeach.ward` and `lit`.
+- `src/ui/ui.ts`, `src/render/world.ts`: none.
 
 Owned and changed: `src/ui/deck/hud.ts`, `names.ts` (three entries), `hint.ts`, `details.ts` (two added), `results.ts`
-(two), `src/ui/hud.ts`, `src/ui/beatsui.ts`, `src/ui/hint.ts`, `src/ui/teach.css`, `src/game/hints.ts`,
-`src/game/reached.ts`, `src/game/teach.ts`. Not on the brief's list, touched for this work: `src/game/ladder.ts`
-(`decidedLine` takes the stage names, optional). Tests: `beatsui`, `director`, `hints`, `ladder`, `r11teach`, and new
-`r11first`. Scripts: `scripts/playtest/r11-first2-stride.ts`, `r11-first2-capture.js` and `.sh`, `r11-first2-batch.sh`,
-`r11-first2-find.mjs`. The sheet: `notes/r11-sheet.md` question 10.
+(two), `src/ui/hud.ts`, `src/ui/beatsui.ts`, `src/ui/hint.ts`, `src/ui/reveal.ts` (the mood's reveal), `src/ui/teach.css`,
+`src/game/hints.ts`, `src/game/reached.ts`, `src/game/teach.ts`. Not on the brief's list, touched for this work:
+`src/game/ladder.ts` (`decidedLine` takes the stage names, optional). Tests: `beatsui`, `director`, `hints`, `ladder`,
+`r11teach`, and new `r11first`. Scripts: `scripts/playtest/r11-first2-stride.ts`, `r11-first2-capture.js` and `.sh`,
+`r11-first2-batch.sh`, `r11-first2-find.mjs`, `r11-first2-atz.mjs`. The sheet: `notes/r11-sheet.md` question 10.
 
 ## 4. ART.md 10 text for the main lane
 
 - In "One callout line", after the pass example: "**The race says each of its parts in its own words (round 11):** a pass
   ("You passed Old Wren", "Old Wren passed you"); a duel, two riders neck and neck until one pulls clear, won ("You left
-  Mila behind"), held off ("You held off Mila") or lost ("Mila pulled away"); a race to the banner won ("First to the
-  banner +1,000", its points' line) or lost ("Mila got there first"), and while it runs a duel with that rider says
-  nothing of its own. "You beat Mila" and "Mila beat you" are the finish's alone (the grudge beaten to the line; the
-  results)."
-- In the same paragraph, the fall and the save: "a fall ("Wipeout", then "2 falls left"; with the lantern on the HUD and
-  no cell lit, "Wipeout: lantern empty", its empty cells flickering an off-white rim twice and the box giving a short
-  shake); a hit a charm took with no cell spent, "Your charm saved you", on the ward's line, with no cell cracked".
+  Mila behind"), held off ("You held off Mila") or lost ("Mila pulled away"); a race to the banner won ("You got there
+  first", and its points' line "First to the banner +1,000") or lost ("Mila got there first"), and while it runs a duel
+  with that rider says nothing of its own. "You beat Mila" and "Mila beat you" are the finish's alone (the grudge beaten to
+  the line; the results)."
+- In the same paragraph, the fall and the saves: "a fall ("Wipeout", then "2 falls left"; once the save has met the
+  lantern's save, with the lantern on the HUD and no cell lit, "Wipeout: lantern empty", its empty cells flickering an
+  off-white rim twice and the box giving a short shake); a hit a charm took with no cell spent, "Your charm saved you", on
+  the ward's line, with no cell cracked; a ghost's light ("Light from Mila") only once the lantern's card has been met."
 - In "One card at a time", the race card: "A race starting ... ("Beat Juno in 300 m / Reach the banner first")". After the
   order: "**A run's start belongs to its first charm gate (round 11).** From a save's second run, the mood's reveal and
   the start-line race card wait until the run's first gate has been ridden and its take line has had its moment; then the
-  reveal, then the race card, naming only a rider still ahead. Until then the gate's tip is the only tip."
+  reveal, at about two thirds of its start size and landing at once with no reel, then the race card, naming only a rider
+  still ahead. Until then the gate's tip is the only tip."
 - In "Words (round 10)", after "No term before its time": "**Nothing asked before it is taught (round 11).** Run 1 asks
   no set piece. From run 2 a set piece is asked once its move is taught: a drift, a perfect landing, a spin and a flip and
   a wall ride wait for run 3. A piece not asked has no card, chip or result, though the place, its camera, light and
   sounds stay. From run 3 it teaches its move as it plays."
-- In the first-time cards (teach1's text): the first paid combo is "Combo +4,296 / Moves fill it too", and it comes after
-  the lantern's card.
-- In "A lesson stands at the foot of the screen" (teach1's tips): the combo's tip wears the combo's clock.
-- In "Every figure keeps its word": a light storm's count is "15 of 48 gifts".
+- In the first-time cards (teach1's text): the first paid combo's card comes after the lantern's (its line as 9.5 decides).
+- In "A lesson stands at the foot of the screen" (teach1's tips): the combo's tip wears the combo's clock and starts with
+  time on it; the wake's waits while a race to the banner runs; the gift's waits for a ghost ahead to pass.
+- In "Every figure keeps its word": a light storm's count is "15 of 48 gifts". In the results: "Points 15,942 · your best
+  score here".
 
 ## 5. What was not this lane's, as the readers met it (for the main lane)
 
-- **Run 2's blizzard and the start's lens:** a whiteout drop-in with the rider a speck far behind the ghosts, the arches'
-  tags grey on grey and covered by riders' tags (course2: the camera and the mood; the arches' tags are teach1's
-  `render/archtags.ts`).
-- **The ends of runs:** in both runs the pilot lost two or three places in the last 25 s with no crash, and a full lantern
-  unused at the line; one reader read a ghost 6 s faster than the run before as rigged (the ghost pools; the pilot).
-- **The results:** "You overtook 3 ghosts" beside 4th of 6 (round 10's reader rounds kept "on the way down"); the HUD's
-  last score and the results' points differ (the finish's points); "Level 4" and "+117 gifts" before either is explained;
-  "Frostfang" on run 1's results and "Frostfang Glacier" on run 2's.
-- **A ghost's tag shows its trick ("Backflip", "Triple Backflip") in place of its name** (render, the riders' tags).
-- **The grudge's red** on "Old Wren 14 m behind you" read as bad news (ART.md 1's kind colour).
-- **The showdown on run 1** comes about 15 s in, while the lessons are still going. It is the field's rule (a token the
-  sim applies when won), so gating it changes rides; *recommendation for a later sim-open window:* no showdown before run
-  1's lessons are done.
+Across the four readings these came back every time, and none is this lane's system:
 
-## 6. The proof
+- **The lens** (course2): both runs open on a far-off shot with the rider a speck while "Steer" is up; on jumps and in the
+  rings the rider is a dot and a ring fills half the screen; the lens behind a tree or a crest at a crash and at run 2's
+  arches; the finish washed out orange.
+- **The moods and events that hide what they name** (course2, the world): a blizzard whiteout over run 2's arches; "Spirit
+  train: ride behind it" with no train in sight, then "Train ridden: 7.0 s".
+- **The arches' tags** (teach1's `render/archtags.ts`): grey on grey, readable for about a second, covered by a rider's tag
+  ("Old Wren BEAT YOU"); only one tag on screen at a second gate.
+- **The race's own data** (`race.ts`, the director, the pools): "You took the lead" while already 1st; a rider "passed
+  you" who is off screen; 1st to 4th in two seconds with no crash; the grudge's "BEAT YOU" on a rider the player beat last
+  run, and its time 6 s faster than the run before ("rigged"); riders' tags sitting on the player's own hat; a ghost's tag
+  showing its trick ("Backflip") in place of its name; the pill and the tag beside the rider naming different ghosts.
+- **The results** (round 10's screens): "You overtook 3 ghosts" beside 5th of 6; the HUD's last score 12,000 to 17,000 short
+  of the results' (the finish's points, never said in the run); "Level 3" and "+114 gifts" before either is explained;
+  "Frostfang" on run 1's results and "Frostfang Glacier" on run 2's; a stage card's gap ("8.2 s ahead") and Details' ("9.0 s
+  faster") differing; Details' "Your Run" empty on run 2.
+- **The style words** (round 10's callouts): Drift, Cleared, Near miss, Slingshot, In a ghost's wake, Clean landing beside
+  Good landing, never explained; and a fall's limit ("2 falls left") never taught.
+- **Charms that read as overlapping** (charm design): "falls are free" (Second Wind) and then the lantern taking a crash;
+  "a free hit" (Guardian Wisp) and "falls are free" read as the same thing.
+- **The lantern's two jobs taught out of order** (teach1's map): the boost's tip comes at the first lit cell, so a new
+  player is told to spend the only cell before anything says a lit cell saves you. The ward's card comes only at the first
+  ward. (Recommendation in 9.)
+- **The showdown on run 1** comes about 15 s in, while the lessons are still going. It is the field's rule (a token the sim
+  applies when won), so gating it changes rides.
 
-How it ran: teach1's capture (its pilot and method, `r11-teach1-capture.js`) in this lane's copy
-(`r11-first2-capture.js`, with the fixes in 1.8 and 2), runs 1 to 6 of a fresh save on this lane's dev server (4911), by
-keys (907 x 510, High) and by touch (800 x 450, Medium); teach1's board (`r11-teach1-board.mjs`). The new-player critic
-was asked teach1's neutral question, written down for this lane in `shots/r11/first2/critic/first5-question.md` (as a
-12-year-old on a games website for the first time: each part, what you would do next, what you cannot read or that
-contradicts; then a score of 1 to 10, the five worst problems with their frames, what helped most), given only the frames
-and words of runs 1 and 2 and ART.md 10. The sheet's readers were given only a board of runs 1 to 6 and the sheet's
-section 1; its markers only sections 2 and 3 and the answers. Each a fresh opus agent at extra effort.
+## 6. The proof: how it ran
 
-### The readings on the way
+Teach1's capture (its pilot and method, `r11-teach1-capture.js`) in this lane's copy (`r11-first2-capture.js`, with the
+fixes in 2), runs 1 to 6 of a fresh save on this lane's dev server (4911), by keys (907 x 510, High) and by touch (800 x 450,
+Medium); teach1's board (`r11-teach1-board.mjs`). The new-player critic was asked teach1's neutral question, written down
+for this lane in `shots/r11/first2/critic/first5-question.md` (as a 12-year-old on a games website for the first time:
+each part, what you would do next, what you cannot read or that contradicts; then a score of 1 to 10, the five worst
+problems with their frames, what helped most), given only the frames and words of runs 1 and 2 and ART.md 10. The sheet's
+readers were given only a board of runs 1 to 6 and the sheet's section 1; its markers only sections 2 and 3 and the
+answers as written. Each a fresh opus agent at extra effort. Round 11's base for the blind pairs is 42279cb, served from
+an archive of it (port 4912) and captured by the same pilot (`shots/r11/first2/base/`). Every capture's console: 0 errors.
 
-| Build | Capture | New-player critic |
+## 7. The new-player critic
+
+| Build | Capture | Readings |
 | --- | --- | --- |
-| The brief's items fixed (d8d0ce8, ccca1b7) | `cap1/keys` runs 1 and 2 | 6 |
-| Run 1 asks nothing, the combo's card after the lantern's, the showdown held past the reveal (0e7f4df, 551efb6) | `cap2/keys` runs 1 and 2 | 6, 6 |
+| The brief's items fixed (d8d0ce8, ccca1b7) | `first5-keys1` | 6 |
+| Run 1 asks nothing; the combo's card after the lantern's; the showdown held past the reveal (0e7f4df, 551efb6) | `first5-keys2` | 6, 6 |
+| The banner; the held call names a rider ahead; the charm's save; the combo's tip; Details' stage names (c75f3bbf, 1a7a7088) | `first5-keys3` | 6, 6 |
+| "Lantern empty" after the ward; a ghost's light after the lantern; the late reveal smaller (849e42ad, 92e65a04) | `first5-keys4` | 6, 6 |
 
-(The final readings follow.)
+**The bar is 8 of 10 by two fresh critics; the last two read 6 and 6 (mean 6.0).** Every reading named the same
+strengths: the run 1 lessons ("each at the moment I need it, with my own key and a tick"), the boost's tip under the
+lantern, the race pill, "Ride through one" with the arches' tags, the danger signs and "Survived …", and the results' one
+clear goal. Their five worst moved off this lane's systems reading by reading: the first reading's worst three were the
+lane's (untaught asks, crowding at 12 s, "Moves fill it too" before the lantern), the last reading's were the lens, the
+moods and events hiding what they name, the race's own data, the results' numbers and the unexplained style words
+(section 5). What stood in the way at the end, by system: the lens and the moods (course2), the race's data and the grudge
+(the director, `race.ts`, the pools), the results (round 10's screens), the style words (round 10's callout list), the
+arches' tags (`render/archtags.ts`), and the lantern's two jobs in teach1's order.
 
-### Blind pairs, first set (`shots/r11/first2/pairs1/`, the key in `pairkeys/pairs1.json`)
+## 8. The sheet, the Long Stride capture and the blind pairs
 
-Eight pairs, each the second build's frame (`cap2`, the looks unchanged since) against round 11's base (`base`: 42279cb,
-served from an archive of it, captured with the same pilot) at the same place down the run, sides by
-`blind-pairs.mjs` (seed 23). One fresh critic, teach1's question: which side would better help a new player understand
-what is going on and what to do, without getting in the way.
+### The sheet
 
-| Look | Pairs | New picked | Old picked | Bar (old at most 1 of 3) |
-| --- | --- | --- | --- | --- |
-| Run 1's set pieces not asked (The First Drop on touch, Mirror Lake and Old Town on keys) | 3 | 1 | 2 | **short** |
-| Run 2's start held for its gate (keys 2.6 s, touch 2.9 s, keys 6 s) | 3 | 1 | 2 | **short** |
-| The combo's first card ("Moves fill it too" after the lantern's card) | 2 | 1 | 1 | **short** (1 of 2) |
-
-What the critic said, and what it means:
-- *Run 1's set pieces:* a frame with "The First Drop / Fly the high rings" over the ring ahead "tells a new player what
-  that thing is"; a frame of Old Town with no card "explains nothing". A single frame cannot show the order of teaching:
-  the first-five readers, who see the run, named run 1's untaught asks among their worst (teach1's three readings and
-  this lane's first), and with run 1 quiet the second reading praised run 1 instead ("the first 35 seconds teach steer,
-  crouch, jump and boost really well"). The two measures pull opposite ways on this look.
-- *Run 2's start:* both pairs the old won were confounded by the run's own weather: the second build's run 2 rolled a
-  blizzard ("whiteout washes everything out"), the base's a clear night. The second set pairs weather with weather.
-- *The combo card:* "Moves fill your lantern makes sense on its own"; "Moves fill it too depends on context". The card
-  now follows the lantern's, which a single frame does not show. DECISIONS 436's wording.
-
-### The sheet on the second build, keys (`shots/r11/first2/board-keys2/`, answers in `sheet/keys2/`)
-
-| | Q1 | Q2 | Q3 | Q4 | Q5 | Q6 | Q7 | Q8 | Q9 | Q10 | Marker 1 | Marker 2 |
+| Form, build | Reader | Q1 | Q2 | Q3 | Q4 | Q5 | Q6 | Q7 | Q8 | Q9 | Q10 | Total |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Reader A | 1 | 1 | 1 | 1 | 1 | 0.5 | 1 | 1 | 1 | 0 | 8.5 | 8.5 |
-| Reader B | 1 | 1 | 1 | 1 | 1 | 0.5 | 1 | 0.5 | 0.5 | 0 | 7.5 | 7.5 |
+| Keys, second build (`board-keys2`) | A | 1 | 1 | 1 | 1 | 1 | 0.5 | 1 | 1 | 1 | 0 | 8.5 |
+| | B | 1 | 1 | 1 | 1 | 1 | 0.5 | 1 | 0.5 | 0.5 | 0 | 7.5 |
+| **Keys, final (`board-keys3`)** | A | 1 | 1 | 1 | 1 | 1 | 1 | 1 | 0.5 | 1 | 0 | 8.5 |
+| | B | 1 | 1 | 1 | 1 | 1 | 1 | 1 | 0.5 | 1 | 0 | 8.5 |
+| **Touch, final (`board-touch3`)** | A | 1 | 1 | 1 | 1 | 0.5 | 1 | 1 | 1 | 1 | 1 | 9.5 |
+| | B | 1 | 1 | 1 | 1 | 0.5 | 1 | 1 | 0.5 | 0.5 | 1 | 8.5 |
 
-**8.0 of 10 by the markers' mean** (out of 9 without question 10, as teach1 counted: 9.4 and 8.3, mean 8.9). The markers
-agreed on every question. Question 10 is the whole gap: the capture's pilot rode past every lamplit line, so neither
-reader saw one lit (both read the card's "Clean, no boost" right and the reward as unknown). The pilot now rides a line
-once its card is up (1.8). Question 6 lost half on both: that a combo's moves must come before its clock runs out stayed
-a guess. Both readers named run 1's 24 to 33 s as what taught them most: the lantern's card, the boost's tip under the
-lantern, and "Combo +6,732 / Moves fill it too".
+Each final reading was marked by four fresh markers in all (two on the answers trimmed of side remarks, two on the answers
+as written, `sheet/keys3/`, `sheet/touch3/`); all four agreed on every question. **Keys 8.5 of 10, touch 9.0 of 10** (the
+bar 9). Out of 9, as teach1 counted before the round had its mechanic: keys 9.4, touch 9.0.
+
+- **Keys falls short by question 10 alone.** Its run 6 was the Old Run, whose one lamplit line hangs at the glaze's top;
+  the pilot never reached its lamps (mech1 noted the same), so both readers saw only the card and answered "don't know".
+  On touch, run 6 was Ember: the pilot rode a line ("Lamp 1 of 5" … "All five, lantern lit") and both readers answered
+  question 10 sure. The line teaches itself when a player rides one; whether run 6 offers a reachable one depends on the
+  mountain Run Again picks.
+- Question 8 (how a combo is lost) is still the one most often a guess: no capture showed a combo lost (every crash in a
+  combo was a save). Question 5 on touch was a guess on both (the button's ring).
+- Both keys readers named run 1's lantern card, the boost's tip and the combo's card in nine seconds as what taught them
+  most; both touch readers the same seconds, then the first save's card.
+
+### Long Stride (item 7)
+
+Section 1.7: the lab and a capture of run 1 with it; nothing measured shows it fighting the crouch lesson.
+
+### Blind pairs
+
+Each pair a changed look's frame against round 11's base at the same kind of moment (the same place down the run where
+it could be), sides by `blind-pairs.mjs`, the keys outside the pairs' folders (`pairkeys/`); one fresh critic a set,
+teach1's question (which side would better help a new player understand what is going on and what to do, without getting
+in the way).
+
+| Look | Pairs | New | Old | Same | Bar (old at most 1 of 3) |
+| --- | --- | --- | --- | --- | --- |
+| The race's words ("got there first", "First to the banner", against "beat you", "You beat") (set 2) | 3 | 3 | 0 | 0 | **met** |
+| "Wipeout: lantern empty" against "Wipeout" (set 2) | 1 | 1 | 0 | 0 | met (one pair) |
+| Run 1's set pieces not asked (set 1) | 3 | 1 | 2 | 0 | short |
+| Run 2's start held for its gate (sets 1 and 2) | 6 | 2 | 4 | 0 | short |
+| The combo's first card after the lantern's, "Moves fill it too" (set 1) | 2 | 1 | 1 | 0 | short (1 of 2) |
+| The combo's tip with the clock glyph (set 2) | 3 | 0 | 2 | 1 | short |
+
+What stands behind the short counts:
+- *Run 1's set pieces:* a single frame with "The First Drop / Fly the high rings" over the ring ahead "tells what that thing
+  is"; one with no card "explains nothing". A frame cannot show the order of teaching, which is what the first-five
+  readers judge, and they pulled the other way (teach1's three readings and this lane's first named run 1's untaught asks
+  among the worst; with run 1 quiet no later reading did).
+- *Run 2's start:* the base's run 2 rolled no mood on both forms, so its frames have no reveal at all; the new ones had a
+  blizzard (set 1) or the held reveal across the sky at 6 s (set 2: "COMET NIGHT across the middle"). The late reveal is
+  now smaller and lands at once (2), after these pairs were drawn. Pairs at the old reveal's own seconds (0 to 2 s) were
+  not drawn: the base's run 2 had none.
+- *The combo's card:* "Moves fill your lantern makes sense on its own"; "Moves fill it too depends on context", and the
+  last two readings asked "fill what?" (see 9.5).
+- *The combo's tip:* two of three pairs caught the new tip at 30% opacity, fading in or out over a tree, against the old
+  tip fully up: the moment, not the glyph, decided them.
+
+## 9. What the main lane must decide (each with this lane's recommendation)
+
+1. **Merge first2 as built.** Every contradiction the brief named is gone in the captures (the race's words, "Light
+   stolen", the ward then the wipeout, run 2's crowded start, run 1's untaught asks), and the readings' later faults that
+   were this lane's are fixed. The sheet holds on touch (9.0) and keys falls short only on question 10 (the route's run 6,
+   above). *Recommend merging.*
+2. **The new-player critic stays at 6** on four readings of four builds (eight critics this lane, three teach1's). *Recommend
+   treating the bar as the round's:* its worst are now the lens and the moods (course2), the race's data and the grudge
+   (the director, the pools), the results' numbers and terms, the style words, and the arches' tags (section 5). A reading
+   is only as good as the pilot too: the game's own bot still rides like a bot at the ends of runs.
+3. **The lantern's two jobs in order** (teach1's map, not this lane's to change alone). The boost's tip comes at the first lit
+   cell, so a new player spends the only cell before anything says a lit cell saves you; three readings named it. *Recommend
+   the boost's tip on run 1 wait for two lit cells* (spend one, keep one), so the first save tends to come before or beside
+   it; or the lantern's card's line name both jobs.
+4. **Run 1 asks no set piece.** The frame pairs prefer a card; the run's readers prefer the quiet run. *Recommend keeping
+   it*, with course2's tells for The First Drop on run 2.
+5. **The combo's card line.** DECISIONS 436 made it "Moves fill it too"; with the card now after the lantern's, the order
+   already makes them two sources, and readers keep asking "fill what?". *Recommend "Moves fill your lantern"* (teach1's
+   words).
+6. **The held start on every run with a start gate,** not only run 2 (a Daily, a Cup, a Trial, a night's leg alike).
+   *Recommend keeping it everywhere*, one rule; the alternative is the first ten runs only (`teach.ts startGateZ`).
+7. **A grace after a ward** (a sim change): *not this round*; the words now say why the second fall happened.
+8. **Long Stride on run 1:** *keep* (1.7).
+9. **The showdown on run 1** (the field's rule, a token the sim applies): *for a later sim-open window, no showdown before
+   run 1's lessons are done.*
+10. **The sheet's question 10** (its pointer, its answer and its marking, written by this lane before its readers):
+    *confirm*, and note that a keys run 6 on the Old Run rarely shows a line ridden.
+11. **The browser slot:** a lane taking it under several names ("r11-course2-ab", "-batch", "-sound", "-v1") never waits the
+    15 s after its own give, and this lane waited 30 to 60 minutes at a time. *Recommend one name per lane for the slot, or
+    a queue.*
+
+## 10. Still short, and where the output is
+
+- **No person has played it.** The pilot is the game's own bot with what it has not been told held back; the critics are
+  models reading frames and words.
+- **The late reveal, the won line and a ghost's light after the lantern's card** (the last commit) were looked at in this
+  lane's frames (`cap4/keys` run 2 at 6.4 and 7.6 s for the reveal) and the last capture (`cap5`), not read by a critic.
+- **The blind pairs fall short on four looks** (8).
+- **Moving pictures** (the empty lantern's flicker, the late reveal's entrance) were judged as single frames.
+- Output (main checkout, `shots/r11/first2/`): captures `cap1` to `cap5`, `stride`, `base`; the critics' boards
+  `first5-keys1` to `first5-keys4`, `board-keys2`, `board-keys3`, `board-touch3`; the briefs in `critic/`; the answers
+  in `sheet/`; the pairs in `pairs1`, `pairs2`, their sources in `pairsrc1`, `pairsrc2`, the keys and picks in `pairkeys/`;
+  the Long Stride lab `stride.json`; the full suites `vitest-full1.txt`, `vitest-full2.txt`.
