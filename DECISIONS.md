@@ -6033,3 +6033,53 @@ that read apart.
         The critic's bar of 8 stands. clear3 showed each reading moves when its worst five are fixed.
     - *clear4* (port 4913) starts at this merge with three readings at most, beside smooth3. Then qa, on the tree with
       both merged.
+
+440. **smooth3 merged: no set piece made in one frame, the night's start under its veil, run 2 never under the last
+    results** (`notes/r11-smooth3.md`; raw output in `shots/r11/smooth3/`). Merged after clear3 with no conflict. tsc
+    clean; the full suite 146 files, 2,496 tests.
+    - *What it did:*
+      - **Set pieces.** A set piece is made a share a frame (`landmarks.ts makeSome`) and its merge in slices
+        (`piecemerge.ts`). Each is the same geometry to the bit. The finish town's carry went from 181 to 267 ms in one
+        frame to 6 to 35 ms a frame, with no carry frame over 50 ms on any tier.
+      - **Stage dressing** is built a stage at a time (43 to 21 ms of a `setCourse`).
+      - **The Long Night.** Its first leg is set under the title's travel veil, so Ride's click went from 84 ms to under
+        3 ms.
+      - **Moody starts.** A moody start remakes its props in its light on a chain frame of its own.
+      - **Sound.** The early context is made before the samples, and the Core's idle build in a run's first second
+        (148 to 249 ms) is gone. A press after the title's first seconds is 29 to 39 ms, and keeps its sound. The
+        crowd's cheer take makes 6 to 10 MB of garbage, where it made about 45. Every take is the same to the bit.
+      - **Run 2's start.** A run started from the results cuts the card at once, and the race pill forgets the last
+        run's rider. Run 2 no longer opens under the last results or on the last run's rider. The director read the new
+        run all along.
+    - *Not met:*
+      - The run's first picture: 50 to 83 ms warm, 117 cold. Its cause is three's first draw of the run's own geometry
+        and the lake's mirror. A precompile was tried and dropped: it held the picture longer.
+      - The click's frame: 45 to 62 ms.
+      - A press in the title's first seconds: it opens the audio device in its gesture, 136 to 380 ms.
+      - The results' long frames: 67 to 350 ms, as the album's sticker is encoded.
+      - `setCourse` at a switch: 66 to 83 ms, under the veil or the card.
+    - *Not taken:*
+      - **The rider's shadow on High and Ultra.** perf2's premise was wrong: the rider takes no cast shadow on any
+        tier, because none of its meshes takes the shadow map. Lighting the after layers changed nothing seen in 171
+        pairs. Today's look is kept.
+      - **Frostfang's collapse on Low.** Traced at 0.4 to 0.6 ms; the stretch's cost is the set piece's bounded build.
+        Nothing to cut.
+    - *The calls* (the main lane's, by 433):
+      - **Taken as built:** everything above.
+      - **The rider's shadow** is a look item for every tier, in a later round if at all. It would need `receiveShadow`
+        on the rider's parts, the deck's acne fixed first, and a blind pair at a place the rider rides through a shadow.
+      - **`setCourse` at a switch** is taken as masked this round, under the veil, the night's beat or the card. Round 12
+        slices it over the veil's frames.
+      - **The race pill's 0.6 s** is clear4's to keep or drop, as a choice of when the pill first shows. It covers
+        nothing stale now.
+      - **To smooth4, this round,** because the owner's ask is lag in every mode, and a held frame on the results or
+        at Ride is the lag a player feels:
+        - the results' sticker encoded off the main thread, or after the results' timeline;
+        - the click's frame (the HUD shown on the run's first picture, already written, with `setGhostField` in the
+          bodies' frame);
+        - the early press's device opening placed where no player feels it;
+        - Sakura's pagoda reseeded;
+        - then, if time allows, the run's first picture split into an update frame and an out-of-sight draw.
+    - *smooth4* (port 4923) starts at this merge, beside clear4. Then qa, on the tree with both merged.
+    - *LISTENING.md:* nothing heard changes. A press before the samples are made still finishes them in its gesture,
+      and its sound plays as before.
