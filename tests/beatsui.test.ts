@@ -13,7 +13,7 @@ import { grudgeCopy, Notices } from '../src/ui/notices';
 
 type Call = [string, ...unknown[]];
 
-function rig(firsts: string[] = []) {
+function rig(firsts: string[] = [], hudMore: Record<string, unknown> = {}) {
   const calls: Call[] = [];
   const rec =
     (tag: string) =>
@@ -33,6 +33,7 @@ function rig(firsts: string[] = []) {
     raceEnd: rec('hud.raceEnd'),
     runNo: 5,
     distanceNow: 1200,
+    ...hudMore,
   } as unknown as Hud;
   const fx = { pop: rec('fx.pop'), side: rec('fx.side'), flowIn: rec('fx.flowIn'), stomp: rec('fx.stomp'), stamp: rec('fx.stamp'), cashIn: rec('fx.cashIn'), lost: rec('fx.lost'), retireStamp: rec('fx.retireStamp'), ward: rec('fx.ward') } as unknown as Fx;
   const notices = { toast: rec('notices.toast'), race: rec('notices.race'), passed: rec('notices.passed'), grudge: rec('notices.grudge'), grudgeSettled: rec('notices.grudgeSettled'), finale: rec('notices.finale'), unlock: rec('notices.unlock'), yieldToCrash: rec('notices.yieldToCrash'), stageLine: rec('notices.stageLine'), finish: rec('notices.finish'), marquee: rec('notices.marquee'), momentLive: rec('notices.momentLive'), momentDone: rec('notices.momentDone'), hasFirst: (w: string) => firsts.includes(w) } as unknown as Notices;
@@ -82,6 +83,55 @@ describe('the new moments of a descent', () => {
     // A free fall (a charm's) costs none, so says no more.
     r.router.handle([{ ...base, type: 'tumble', phase: 'end', cause: 'tree', left: 1, free: true, x: 0, z: 900 }]);
     expect(r.of('fx.pop')).toHaveLength(2);
+  });
+
+  it('a fall with the lantern on the HUD and empty says so, and the lantern shows it (round 11, first2)', () => {
+    const r = rig([], { lanternEmpty: true, lanternSpent: (...a: unknown[]) => r.calls.push(['hud.lanternSpent', ...a]) });
+    r.router.handle([{ ...base, type: 'tumble', phase: 'start', cause: 'tree', left: 1, free: false, x: 0, z: 900 }]);
+    expect(r.of('fx.pop').map((c) => [c[1], c[3]])).toEqual([['Wipeout: lantern empty', 'lost']]);
+    expect(r.of('hud.lanternSpent')).toHaveLength(1);
+    expect(r.of('hud.say').map((c) => c[1])).toEqual(['Wipeout: lantern empty. 1 fall left']);
+  });
+
+  it('a set piece asking for a move the first runs do not teach is not asked on runs 1 and 2 (round 11, first2)', () => {
+    const piece = (verb: string, phase: 'enter' | 'exit') => ({ ...base, type: 'marquee' as const, phase, key: 'oldtown', name: 'Old Town', verb: verb as 'steps', line: 'Perfect landings in a row', cam: 'low' as const, light: null, side: 1 as const, took: 2, total: 4, clean: false, won: false });
+    const step = { ...base, type: 'moment' as const, key: 'oldtown', verb: 'steps' as const, phase: 'step' as const, n: 1, of: 3 };
+    for (const runNo of [1, 2]) {
+      const r = rig([], { runNo });
+      r.router.handle([piece('steps', 'enter'), step, piece('steps', 'exit')]);
+      expect(r.calls.filter((c) => String(c[0]).startsWith('notices.'))).toEqual([]);
+    }
+    // From run 3 it is asked, as before.
+    const r3 = rig([], { runNo: 3 });
+    r3.router.handle([piece('steps', 'enter'), step]);
+    expect(r3.of('notices.marquee')).toHaveLength(1);
+    expect(r3.of('notices.momentLive')).toHaveLength(1);
+    // A piece that asks only for what run 1 teaches (the rings: a jump) is asked from run 2: run 1 asks none.
+    const rings = { ...piece('rings', 'enter'), key: 'firstdrop', name: 'The First Drop', line: 'Fly the high rings' };
+    const r1 = rig([], { runNo: 1 });
+    r1.router.handle([rings]);
+    expect(r1.of('notices.marquee')).toHaveLength(0);
+    const r2 = rig([], { runNo: 2 });
+    r2.router.handle([rings]);
+    expect(r2.of('notices.marquee')).toHaveLength(1);
+  });
+
+  it("says a ghost's light in its pass's place only once the lantern is on the HUD (round 11, first2)", () => {
+    // (The gift waits on a timer: the router reaches it through window.)
+    const g = globalThis as unknown as { window?: unknown };
+    const had = 'window' in g;
+    if (!had) g.window = globalThis;
+    const mila2: GhostRef = { id: 4, name: 'Mila', kind: 'pool', dx: 1 };
+    const pass = { ...base, type: 'pass' as const, ghost: mila2, word: 'passed' as const, text: 'Passed', first: true, chain: 0, ladder: 1, octave: false, gifts: 5, muted: false };
+    const steal = { ...base, type: 'steal' as const, ghost: mila2, gift: true };
+    const off = rig([], { lanternShown: false });
+    off.router.handle([steal, pass]);
+    expect(off.of('fx.side')).toEqual([]);
+    const on = rig([], { lanternShown: true });
+    on.router.handle([steal, pass]);
+    expect(on.of('fx.side').map((c) => (c[1] as { text: string }).text)).toEqual(['Light from Mila']);
+    on.router.dropGift();
+    if (!had) delete g.window;
   });
 
   it('a stage line flashes its clock and both splits, in the race-gap grammar', () => {
@@ -286,8 +336,9 @@ describe('BeatRouter', () => {
       { type: 'passedBy', tick: 3, ghost: pool, muted: false },
       { type: 'passedBy', tick: 4, ghost: pool, muted: true },
     ]);
+    // (Round 11, first2: a grudge settled by a pass is said as a pass; "You beat" is the finish's alone.)
     expect(of('hud.flashPass')).toEqual([
-      ['hud.flashPass', 'Mila', 'grudge', true, '', 'duelWon'],
+      ['hud.flashPass', 'Mila', 'grudge', true, '', 'passed'],
       ['hud.flashPass', 'Mila', 'grudge', true, 'Double pass', 'double'],
       ['hud.flashPass', 'Tess', 'pool', false],
     ]);
@@ -325,27 +376,38 @@ describe('BeatRouter', () => {
     router.handle([{ type: 'grudgeSettled', tick: 2, ghost: mila, nemesis: false, after: 1, paid: 10, say: { label: 'Wiped out behind you', points: 0, tone: 'normal' } }]);
     expect(of('notices.grudgeSettled')).toEqual([]);
     expect(of('fx.pop')).toEqual([]);
-    expect(of('hud.flashPass')).toEqual([['hud.flashPass', 'Mila', 'grudge', true, '', 'duelWon']]);
+    // (Round 11, first2: the wipeout behind you is the news it is, never "You beat Mila" with the race still on.)
+    expect(of('hud.flashPass')).toEqual([]);
+    expect(of('hud.news')).toEqual([['hud.news', 'Mila', 'grudge', 'Mila crashed behind you']]);
+  });
+
+  it('says a settled grudge in the words of what settled it: the finish alone is "You beat" (round 11, first2)', () => {
+    const { router, of } = rig();
+    const say = (label: string) => ({ label, points: 0, tone: 'normal' as const });
+    router.handle([{ type: 'grudgeSettled', tick: 2, ghost: mila, nemesis: false, after: 1, paid: 10, say: say('Beaten to the line') }]);
+    router.handle([{ type: 'grudgeSettled', tick: 3, ghost: mila, nemesis: false, after: 1, paid: 10, say: say('You won the race') }]);
+    router.handle([{ type: 'grudgeSettled', tick: 4, ghost: mila, nemesis: false, after: 1, paid: 10, say: say('They held you off') }]);
+    expect(of('hud.flashPass').map((c) => c[5])).toEqual(['lineWon', 'duelWon', 'heldOff']);
   });
 
   it('says a lost duel once, never by your own name, on the line', () => {
     const { router, of } = rig();
     router.handle([
       { type: 'duel', tick: 1, phase: 'lost', ghost: you, gifts: 0 },
-      { type: 'raceNews', tick: 1, ghost: you, news: 'pulledAway', text: 'Noor Frostberg pulled away', pan: 0, gain: 0.6 },
+      { type: 'raceNews', tick: 1, ghost: you, news: 'pulledAway', text: 'Noor Frostberg pulled ahead', pan: 0, gain: 0.6 },
     ]);
-    expect(of('hud.news')).toEqual([['hud.news', 'Noor Frostberg', 'you', 'Your best pulled away']]);
+    expect(of('hud.news')).toEqual([['hud.news', 'Noor Frostberg', 'you', 'Your best pulled ahead']]);
   });
 
   it('keeps race news about your best as "Your best", and drops the unlock tease (the results say it)', () => {
     const { router, of } = rig();
     router.handle([
-      { type: 'raceNews', tick: 1, ghost: you, news: 'pulledAway', text: 'Noor Frostberg pulled away', pan: 0, gain: 0.6 },
+      { type: 'raceNews', tick: 1, ghost: you, news: 'pulledAway', text: 'Noor Frostberg pulled ahead', pan: 0, gain: 0.6 },
       { type: 'raceNews', tick: 2, ghost: pool, news: 'wipeout', text: 'Tess wiped out', pan: 0, gain: 1 },
       { type: 'raceNews', tick: 3, ghost: pool, news: 'unlockTease', text: '1 more ghost opens Frostfang Glacier', pan: 0, gain: 0 },
     ]);
     const news = of('hud.news');
-    expect(news[0]).toEqual(['hud.news', 'Noor Frostberg', 'you', 'Your best pulled away']);
+    expect(news[0]).toEqual(['hud.news', 'Noor Frostberg', 'you', 'Your best pulled ahead']);
     expect(news[1]).toEqual(['hud.news', 'Tess', 'pool', 'Tess wiped out']);
     expect(news).toHaveLength(2);
   });
@@ -354,16 +416,52 @@ describe('BeatRouter', () => {
     const { router, of } = rig();
     const juno: GhostRef = { id: 6, name: 'Juno Vale', kind: 'pool', dx: 0 };
     router.handle([{ type: 'showdown', tick: 1, phase: 'start', ghost: juno, markerZ: 1495, say: { label: 'Showdown: Juno Vale', points: 0, tone: 'big' } }]);
-    // 295 m to the line of light, from 1,200 m: said as 300 m, in 10 m steps.
+    // 295 m to the line of light, from 1,200 m: said as 290 m, down to the 10 m (round 11, first2: never more than the line under the pill).
     expect(of('hud.raceStart')).toEqual([['hud.raceStart', 'Juno Vale', 1495, 1200]]);
-    expect(of('notices.race')).toEqual([['notices.race', 'Beat Juno in 300\u00a0m', 'pool', 'Reach the light first']]);
+    expect(of('notices.race')).toEqual([['notices.race', 'Beat Juno in 290\u00a0m', 'pool', 'Reach the banner first']]);
     // Never the word "Showdown".
     expect(of('fx.pop')).toEqual([]);
+    // (Round 11, first2: its own words, never the finish's. Won, the points' line says it, "First to the banner", so only
+    // a reader hears this; lost, who got there.)
     router.handle([{ type: 'showdown', tick: 2, phase: 'won', ghost: juno, markerZ: 1495 }]);
     expect(of('hud.raceEnd')).toHaveLength(1);
-    expect(of('fx.side').map((c) => (c[1] as { text: string }).text)).toEqual(['You beat Juno Vale']);
+    expect(of('fx.side').map((c) => (c[1] as { text: string }).text)).toEqual(['You got there first']);
+    expect(of('hud.say').map((c) => c[1])).toContain('You got there first');
     router.handle([{ type: 'showdown', tick: 3, phase: 'lost', ghost: juno, markerZ: 1495 }]);
-    expect(of('fx.side').map((c) => (c[1] as { text: string }).text)).toEqual(['You beat Juno Vale', 'Juno Vale beat you']);
+    expect(of('fx.side').map((c) => (c[1] as { text: string }).text)).toEqual(['You got there first', 'Juno Vale got there first']);
+  });
+
+  it('calls your own best "your best" in a race card (round 11, first2)', () => {
+    const { router, of } = rig();
+    router.handle([{ type: 'showdown', tick: 1, phase: 'start', ghost: you, markerZ: 1495 }]);
+    expect(of('notices.race')).toEqual([['notices.race', 'Beat your best in 290 m', 'you', 'Reach the banner first']]);
+    expect(of('hud.say').map((c) => String(c[1]).replace(/\s/g, ' '))).toContain('Beat your best in 290 metres');
+  });
+
+  it('says a race to a line of light with little left to it with no card, its line under the pill alone (round 11, first2)', () => {
+    const { router, of } = rig();
+    const juno: GhostRef = { id: 6, name: 'Juno Vale', kind: 'pool', dx: 0 };
+    // (60 m left, from 1,200 m: a start held for the run's first gate, said late.)
+    router.handle([{ type: 'showdown', tick: 1, phase: 'start', ghost: juno, markerZ: 1260 }]);
+    expect(of('hud.raceStart')).toHaveLength(1);
+    expect(of('notices.race')).toEqual([]);
+  });
+
+  it('says nothing of a duel won with the rider a race to a line of light is on with (round 11, first2)', () => {
+    const { router, of } = rig();
+    const juno: GhostRef = { id: 6, name: 'Juno Vale', kind: 'pool', dx: 0 };
+    router.handle([{ type: 'showdown', tick: 1, phase: 'start', ghost: juno, markerZ: 1495 }]);
+    router.handle([{ type: 'duel', tick: 2, phase: 'won', ghost: juno, gifts: 10 }]);
+    router.handle([{ type: 'duel', tick: 3, phase: 'heldOff', ghost: juno, gifts: 10 }]);
+    expect(of('hud.flashPass')).toEqual([]);
+    // (A duel lost with that rider, and its "pulled away" news, are kept quiet too.)
+    router.handle([{ type: 'duel', tick: 3, phase: 'lost', ghost: juno, gifts: 0 }, { type: 'raceNews', tick: 3, ghost: juno, news: 'pulledAway', text: 'Juno Vale pulled away', pan: 0, gain: 0.6 }]);
+    expect(of('hud.news')).toEqual([]);
+    router.handle([{ type: 'showdown', tick: 4, phase: 'lost', ghost: juno, markerZ: 1495 }]);
+    // (Its result keeps its own key on the side line, so a pass of the same rider waits behind it.)
+    expect((of('fx.side')[0][1] as { key: string }).key).not.toBe('Juno Vale');
+    router.handle([{ type: 'duel', tick: 5, phase: 'won', ghost: juno, gifts: 10 }]);
+    expect(of('hud.flashPass')).toEqual([['hud.flashPass', 'Juno Vale', 'pool', true, 'You won the race', 'duelWon']]);
   });
 
   it('routes duels, the lead, the start-line call, finales and the pops', () => {

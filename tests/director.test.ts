@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { POP_DEFER, type Beat, type BeatOf } from '../src/game/beats';
-import { Director, type DirectorFrame, type DirectorRun } from '../src/game/director';
+import { Director, GRAVE_FELL_M, SHOWDOWN_STALE_M, type DirectorFrame, type DirectorRun } from '../src/game/director';
 import type { GhostPose, GhostTrack, RaceEvent } from '../src/game/ghosts';
 import { emptyPose } from '../src/game/ghosts';
 import { ChaosEvent, Mood } from '../src/sim/chaos';
@@ -1162,7 +1162,7 @@ describe('finales', () => {
     r.sim.s.z = 260;
     const b = r.frame();
     const f = of(b, 'finale')[0];
-    expect(f).toMatchObject({ text: 'Caught 40\u00a0of\u00a048', sub: 'Big haul', banner: true, gifts: 0 });
+    expect(f).toMatchObject({ text: '40\u00a0of\u00a048\u00a0gifts', sub: 'Big haul', banner: true, gifts: 0 });
     expect(of(r.idle(3), 'finale')).toHaveLength(0);
   });
 
@@ -1174,13 +1174,13 @@ describe('finales', () => {
     late.frame([{ type: 'chaos', phase: 'end', event: ChaosEvent.GiftStorm }]);
     expect(of(late.idle(4), 'finale')).toHaveLength(0);
     late.sim.dyn.storm[47].collected = true;
-    expect(of(late.frame(), 'finale')[0]).toMatchObject({ text: 'Caught 48\u00a0of\u00a048', sub: 'Clean sweep: +10\u00a0gifts', gifts: 10 });
+    expect(of(late.frame(), 'finale')[0]).toMatchObject({ text: '48\u00a0of\u00a048\u00a0gifts', sub: 'Clean sweep: +10\u00a0gifts', gifts: 10 });
     const r = new Rig({ event: ChaosEvent.GiftStorm, triggerZ: 500 });
     for (let k = 0; k < 48; k++) r.sim.dyn.storm.push({ z: 1000, collected: k < 47 });
     r.frame([{ type: 'chaos', phase: 'end', event: ChaosEvent.GiftStorm }]);
     expect(of(r.idle(5.9), 'finale')).toHaveLength(0);
     const out = r.idle(0.2);
-    expect(of(out, 'finale')[0]).toMatchObject({ text: 'Caught 47\u00a0of\u00a048' });
+    expect(of(out, 'finale')[0]).toMatchObject({ text: '47\u00a0of\u00a048\u00a0gifts' });
     const q = new Rig({ event: ChaosEvent.GiftStorm, triggerZ: 500 });
     for (let k = 0; k < 48; k++) q.sim.dyn.storm.push({ z: 0, collected: true });
     const s = q.frame([{ type: 'chaos', phase: 'end', event: ChaosEvent.GiftStorm }]);
@@ -1498,6 +1498,90 @@ describe('mission and unlock pops', () => {
     h.ready = true;
     const late = r.idle(0.2);
     expect(of(late, 'raceCall')[0]).toMatchObject({ word: 'rematch', ghost: { name: 'Mila' } });
+  });
+
+  it("holds the start-line call and a showdown's start while the run's start waits for its first gate (round 11, first2)", () => {
+    const r = new Rig({ callHeld: true });
+    r.tracks = [track(1, 'pool', 'Old Wren'), track(2)];
+    // (Old Wren 8 m ahead as the hold lifts: still a race.)
+    r.poses.set(1, pose(108, 1));
+    r.poses.set(2, pose(115, 0));
+    (r.sim.s as { z: number }).z = 100;
+    // A showdown starting while held: its start (its race card) is not said yet.
+    const start = r.frame([], { rivals: [{ tick: r.sim.tick, e: { type: 'showdown', phase: 'start', rival: 0, markerZ: 402 } }] });
+    expect(of(start, 'showdown')).toHaveLength(0);
+    const held = r.idle(3);
+    expect(of(held, 'raceCall')).toHaveLength(0);
+    expect(of(held, 'showdown')).toHaveLength(0);
+    // Lifted with a reveal of 2 s: the showdown's start once the reveal has gone (its card would wait behind it and go
+    // stale), and the call 0.3 s after.
+    r.d.liftStart(2);
+    expect(of(r.idle(1.5), 'showdown')).toHaveLength(0);
+    const lifted = r.idle(1);
+    expect(of(lifted, 'showdown')).toHaveLength(1);
+    expect(of(lifted, 'showdown')[0]).toMatchObject({ phase: 'start', markerZ: 402 });
+    // The start-line call: held, then after the reveal.
+    const c = new Rig({ callHeld: true });
+    c.tracks = [track(1001, 'grudge')];
+    c.poses.set(1001, pose(110));
+    expect(of(c.idle(4), 'raceCall')).toHaveLength(0);
+    c.d.liftStart(2);
+    expect(of(c.idle(2), 'raceCall')).toHaveLength(0);
+    expect(of(c.idle(0.5), 'raceCall')).toHaveLength(1);
+  });
+
+  it('names in a held start-line call only a rider still ahead (round 11, first2)', () => {
+    const c = new Rig({ callHeld: true });
+    c.tracks = [track(1001, 'grudge')];
+    // (The rider at 100 m, the grudge 20 m behind it once the hold lifts.)
+    (c.sim.s as { z: number }).z = 100;
+    c.poses.set(1001, pose(80));
+    c.idle(2);
+    c.d.liftStart(0);
+    expect(of(c.idle(3), 'raceCall')).toHaveLength(0);
+  });
+
+  it('says a hit a charm took with no cell spent as the charm\'s, and a spent cell as the lantern\'s (round 11, first2)', () => {
+    const r = new Rig();
+    (r.sim.s as unknown as { lantern: number }).lantern = 200;
+    r.idle(0.1);
+    const charm = r.frame([{ type: 'ward', cause: 'tree', cells: 2 }]);
+    expect(of(charm, 'callout').map((b) => [b.source, b.say.label])).toEqual([['charmWard', 'Your charm saved you']]);
+    (r.sim.s as unknown as { lantern: number }).lantern = 100;
+    const lantern = r.frame([{ type: 'ward', cause: 'tree', cells: 1 }]);
+    expect(of(lantern, 'callout').map((b) => [b.source, b.say.label])).toEqual([['ward', 'Your lantern saved you']]);
+  });
+
+  it('never says a held showdown that ended while held (round 11, first2)', () => {
+    const r = new Rig({ callHeld: true });
+    r.tracks = [track(1, 'pool', 'Old Wren')];
+    r.poses.set(1, pose(130, 1));
+    r.frame([], { rivals: [{ tick: r.sim.tick, e: { type: 'showdown', phase: 'start', rival: 0, markerZ: 402 } }] });
+    const end = r.frame([], { rivals: [{ tick: r.sim.tick, e: { type: 'showdown', phase: 'lost', rival: 0, markerZ: 402 } }] });
+    expect(of(end, 'showdown')).toEqual([]);
+    r.d.liftStart(0);
+    expect(of(r.idle(2), 'showdown')).toEqual([]);
+    expect(r.d.bannerRace).toBe(false);
+  });
+
+  it('never says a held showdown whose rider is past SHOWDOWN_STALE_M when the hold lifts, nor its win (round 11, first2)', () => {
+    const r = new Rig({ callHeld: true });
+    r.tracks = [track(1, 'pool', 'Old Wren')];
+    (r.sim.s as { z: number }).z = 100;
+    r.poses.set(1, pose(102, 1));
+    r.frame([], { rivals: [{ tick: r.sim.tick, e: { type: 'showdown', phase: 'start', rival: 0, markerZ: 402 } }] });
+    expect(r.d.bannerRace).toBe(true);
+    // (By the lift it has fallen 20 m behind: the race is decided.)
+    r.poses.set(1, pose(100 - SHOWDOWN_STALE_M - 5, 1));
+    r.d.liftStart(0);
+    expect(of(r.idle(2), 'showdown')).toEqual([]);
+    expect(r.d.bannerRace).toBe(false);
+    const won = r.frame([], { rivals: [{ tick: r.sim.tick, e: { type: 'showdown', phase: 'won', rival: 0, markerZ: 402 } }] });
+    expect(of(won, 'showdown')).toEqual([]);
+    // (Its points' line, the sim's style a tick on, is quiet; the next showdown's is said.)
+    expect(of(r.frame([style('showdown', 1000)]), 'callout')).toEqual([]);
+    r.idle(1);
+    expect(of(r.frame([style('showdown', 1000)]), 'callout')[0].say.label).toBe('First to the banner');
   });
 
   it('defers behind a shown pass, then shows', () => {
@@ -1964,6 +2048,19 @@ describe('graveyards', () => {
     r.sim.s.crashed = false;
     const b = of(r.frame(), 'graveyard');
     expect(b.map((g) => g.name)).toEqual(['Grim Gully']);
+  });
+
+  it('never says one survived after a wipeout at it (round 11, first2)', () => {
+    const r = new Rig({ graveyards: [{ z: 395, name: "Widow's Bend", fell: 4 }, { z: 600, name: 'Grim Gully', fell: 3 }] });
+    // (Down 40 m before it, up again and past it: not survived.)
+    r.sim.distance = 395 - GRAVE_FELL_M + 20;
+    r.frame([{ type: 'tumble', phase: 'start', cause: 'tree', left: 2 }]);
+    r.sim.distance = 420;
+    expect(of(r.frame(), 'graveyard')).toEqual([]);
+    expect(of(r.idle(1), 'graveyard')).toEqual([]);
+    // (The next one, ridden clean, is.)
+    r.sim.distance = 621;
+    expect(of(r.frame(), 'graveyard').map((g) => g.name)).toEqual(['Grim Gully']);
   });
 
   it('pays only what the run has left of its extras', () => {
@@ -2458,7 +2555,8 @@ describe('round 8: charm gates, tricks and the rival rules', () => {
     r.idle(0.5);
     expect(r.d.step({ phase: 'run', dt: 1 / 60, sim: r.sim as unknown as Sim, events: [], race: [], tracks: r.tracks, poses: r.poses, standings: { next: null, rank: 1, of: 3 }, passedThisRun: 0, settledPassed: 0, timeToLand: Infinity, airTicks: 0, reduced: false }).rival?.id).toBe(1);
     const lost = r.frame([], { rivals: [{ tick: r.sim.tick, e: { type: 'showdown', phase: 'lost', rival: 0, markerZ: 402 } }] });
-    expect(of(lost, 'showdown')[0]).toMatchObject({ phase: 'lost', say: { label: 'Old Wren beat you', tone: 'normal' } });
+    // (Round 11, first2: a race to a line of light has its own words: "beat you" is the finish's alone.)
+    expect(of(lost, 'showdown')[0]).toMatchObject({ phase: 'lost', say: { label: 'Old Wren got there first', tone: 'normal' } });
     // The result owns the pill for a moment, as a duel's does; then the nearest rider has it back.
     const pill = () => r.d.step({ phase: 'run', dt: 1 / 60, sim: r.sim as unknown as Sim, events: [], race: [], tracks: r.tracks, poses: r.poses, standings: { next: null, rank: 1, of: 3 }, passedThisRun: 0, settledPassed: 0, timeToLand: Infinity, airTicks: 0, reduced: false }).rival?.id;
     r.idle(1);
@@ -2468,6 +2566,10 @@ describe('round 8: charm gates, tricks and the rival rules', () => {
     // A won showdown and a stolen wisp are said by the sim's own style line, with their points.
     const won = r.frame([style('showdown', 1000)], { rivals: [{ tick: r.sim.tick, e: { type: 'steal', rival: 0 } }] });
     expect(of(won, 'steal')).toHaveLength(1);
-    expect(of(won, 'callout')[0].say.label).toBe('Race won');
+    expect(of(won, 'callout')[0].say.label).toBe('First to the banner');
+    // (Round 11, first2: a wisp taken on a run without the new rules, a round 10 record replayed, has no 'Light stolen'
+    // line: the pass's line says its light, as a gift's does.)
+    const steal = r.frame([style('steal', 300)]);
+    expect(of(steal, 'callout')).toEqual([]);
   });
 });

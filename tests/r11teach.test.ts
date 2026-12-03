@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { CHARM, CHARMS, offersFor, STARTER_POOL } from '../src/sim/charms';
 import { charmPoolOf, FIRST_RUN_POOL } from '../src/game/charmpool';
 import { defaultSave } from '../src/game/save';
-import { cardKey, firstLessonsDone, firstMet, hudTeachOf, SEASONED_RUNS, taughtRows, Teacher, type TeachSim } from '../src/game/teach';
+import { cardKey, firstLessonsDone, firstMet, hudTeachOf, SEASONED_RUNS, taughtRows, Teacher, WARD_COMBO_GAP_S, type TeachSim } from '../src/game/teach';
 import { ARCH_TOP_M, MEDAL, partTags } from '../src/render/archtags';
 import { ARCH_TOP, MEDAL_CAP, MEDAL_FLOOR_PX, MEDAL_HALF } from '../src/render/charmgates';
 import { pointsLine } from '../src/ui/sequence';
@@ -57,8 +57,8 @@ describe('the lantern on the HUD, and the key cap', () => {
     t.sync(h, {}, u);
     t.sync(h, {}, u);
     expect(said.filter((x) => x[0] === 'teach').map((x) => x[1])).toEqual([
-      { lantern: false, boost: false },
-      { lantern: true, boost: false },
+      { lantern: false, boost: false, ward: false, lit: false },
+      { lantern: true, boost: false, ward: false, lit: false },
     ]);
   });
 });
@@ -92,7 +92,61 @@ describe('a thing met for the first time', () => {
     t.begin(0, h, {}, sim(), u);
     expect(t.first('combo', h, u, 4296)).toBe(false);
     h.crouch = h.pop = 1;
+    // (Round 11, first2: and the lantern's card first, so "Moves fill it too" follows "Gold lights fill it".)
+    expect(t.first('combo', h, u, 4296)).toBe(false);
+    h['card.lantern'] = 1;
+    // (Round 11, first2: and on the first two runs, a combo whose moves lit a cell.)
+    expect(t.first('combo', h, u, 4296)).toBe(false);
+    const s = sim({ lantern: 90, skill: 10 });
+    t.frame(1 / 60, [], s, h, u);
+    s.combo.active = true;
+    t.frame(1 / 60, [], s, h, u);
+    // (A cell lit by a gold light in a combo is not the moves'.)
+    s.s.lantern = 110;
+    t.frame(1 / 60, [{ type: 'lantern', phase: 'lit', cells: 1 } as SimEvent], s, h, u);
+    expect(t.first('combo', h, u, 4296)).toBe(false);
+    s.s.lantern = 210;
+    s.stats.litBySkill = 30;
+    t.frame(1 / 60, [{ type: 'lantern', phase: 'lit', cells: 2 } as SimEvent], s, h, u);
+    // (A boost spending a cell after the moves lit it: the meter shows nothing filled by them, so not this combo.)
+    const tb = new Teacher();
+    const hb: Record<string, number> = { steer: 1, crouch: 1, pop: 1, 'card.lantern': 1 };
+    tb.begin(0, hb, {}, sim(), u);
+    const sb = sim({ lantern: 190, skill: 10, combo: true });
+    tb.frame(1 / 60, [], sb, hb, u);
+    sb.s.lantern = 210;
+    sb.stats.litBySkill = 30;
+    tb.frame(1 / 60, [{ type: 'lantern', phase: 'lit', cells: 2 } as SimEvent], sb, hb, u);
+    sb.s.lantern = 110;
+    tb.frame(1 / 60, [], sb, hb, u);
+    sb.combo.active = false;
+    tb.frame(1 / 60, [], sb, hb, u);
+    expect(tb.first('combo', hb, u, 4296)).toBe(false);
+    s.combo.active = false;
+    t.frame(1 / 60, [], s, h, u);
     expect(t.first('combo', h, u, 4296)).toBe(true);
+    // (Round 11, first2: never within WARD_COMBO_GAP_S of a save: that moment is the save's card.)
+    const tw = new Teacher();
+    const hw: Record<string, number> = { steer: 1, crouch: 1, pop: 1, 'card.lantern': 1 };
+    tw.begin(2, hw, {}, sim(), u);
+    tw.frame(1 / 60, [{ type: 'ward', cause: 'tree', cells: 1 } as SimEvent], sim(), hw, u);
+    expect(tw.first('combo', hw, u, 4296)).toBe(false);
+    tw.frame(WARD_COMBO_GAP_S, [], sim(), hw, u);
+    expect(tw.first('combo', hw, u, 4296)).toBe(true);
+    // (The HUD hears a card met at once: the save's, for "Wipeout: lantern empty"; the lantern's, for a ghost's light.)
+    const tl = new Teacher();
+    const hl: Record<string, number> = { steer: 1, crouch: 1, pop: 1 };
+    const ul = ui();
+    tl.begin(0, hl, {}, sim(), ul.u);
+    expect(tl.first('lantern', hl, ul.u)).toBe(true);
+    expect(ul.said.filter((x) => x[0] === 'teach').at(-1)?.[1]).toMatchObject({ lit: true, ward: false });
+    expect(tl.first('ward', hl, ul.u)).toBe(true);
+    expect(ul.said.filter((x) => x[0] === 'teach').at(-1)?.[1]).toMatchObject({ lit: true, ward: true });
+    // (From run 3, any combo worth its card.)
+    const t3 = new Teacher();
+    const h3: Record<string, number> = { steer: 1, crouch: 1, pop: 1, 'card.lantern': 1 };
+    t3.begin(2, h3, {}, sim(), u);
+    expect(t3.first('combo', h3, u, 4296)).toBe(true);
     expect(firstMet('ward', {}, SEASONED_RUNS + 1)).toBe(true);
     // (Round 10 showed the lantern's card on run 2: a save past it that has boosted has met it.)
     expect(firstMet('lantern', { dash: 1 }, 3)).toBe(true);
@@ -218,8 +272,8 @@ describe("the charm arches' tags", () => {
 describe("the results' points line", () => {
   const m = { comboPaid: true, score: 15942, best: 15942, newBest: true };
   it('says where a paid combo\'s points went, once: your best here, or how far from it', () => {
-    expect(pointsLine(m)).toBe('Points 15,942 · your best here');
-    expect(pointsLine({ ...m, newBest: false, best: 17942 })).toBe('Points 15,942 · 2,000 to your best');
+    expect(pointsLine(m)).toBe('Points 15,942 · your best score here');
+    expect(pointsLine({ ...m, newBest: false, best: 17942 })).toBe('Points 15,942 · 2,000 to your best score');
     expect(pointsLine({ ...m, comboPaid: false })).toBeNull();
   });
 });

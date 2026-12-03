@@ -47,7 +47,9 @@ const LEGEND_MIN_MS = 2000;
 
 /** The least a card of this kind stays up once shown, whatever waits behind it (ms). */
 export function minShowMs(type: string): number {
-  return type === 'legend' ? LEGEND_MIN_MS : MIN_MS;
+  // (Round 11, first2: a first-time card keeps its whole time: hurried by the next, "Combo +21,350 / Moves fill it too"
+  // was gone in under a second.)
+  return type === 'legend' ? LEGEND_MIN_MS : type === 'first' ? FIRST_MS : MIN_MS;
 }
 /** The grudge toast and the grudge pass arrive in the same tick: within this window they merge. */
 const MERGE_MS = 400;
@@ -243,6 +245,11 @@ export class Notices {
    */
   first(what: FirstKind, n = 0): boolean {
     if (this.liveChip() || this.cur?.pri === P_SET || this.cur?.pri === P_DANGER) return false;
+    // (Round 11, first2: a first-time card goes up now or is refused, so the game asks again (the lantern's while a cell
+    // is lit, the save's at the next save, the combo's at the next combo) and a save is never told it has met a card it
+    // never saw. Queued, "Lantern lit" waited in the air and behind a race card and went stale unseen, and "Your lantern
+    // saved you / It took the crash" stood 4 s after its save over a wipeout.)
+    if (ride.air || this.revealSlot.childElementCount > 0 || (this.cur && (this.cur.pri >= P_FIRST || this.cur.spec.type === 'first'))) return false;
     const [text, sub] = what === 'lantern' ? [tr('card.lantern.title'), tr('card.lantern.line')] : what === 'ward' ? [tr('card.ward.title'), tr('card.ward.line')] : [tr('card.combo.title', { n: fmt(n) }), tr('card.combo.line')];
     this.push({ spec: { type: 'first', what, glyph: 'lantern', text, sub }, pri: P_FIRST, key: `f:${what}`, ms: FIRST_MS, at: performance.now(), el: null, shown: 0, end: 0 });
     return true;

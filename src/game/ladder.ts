@@ -284,7 +284,7 @@ export function goldHook(ticks: readonly number[], board: Pick<Board, 'stages'>,
  * them in if you won. "You lost 2.1 s to Mila in Stage 2." Null when no stage says so (a dead heat on
  * every stage, or a run that never reached a line they did).
  */
-export function decidedLine(name: string, you: readonly number[], them: readonly number[], won: boolean): string | null {
+export function decidedLine(name: string, you: readonly number[], them: readonly number[], won: boolean, places?: readonly string[]): string | null {
   let at = -1;
   let most = 0;
   for (let i = 0; i < Math.min(you.length, them.length); i++) {
@@ -298,5 +298,8 @@ export function decidedLine(name: string, you: readonly number[], them: readonly
   const gap = timeGap(you[at], them[at]);
   if (gap < 1) return null;
   // (Round 10: "You took 48.4 s from Old Wren" read as a theft; the words are Details', in its deck.)
+  // (Round 11, first2: by the stage's own name where the caller has it, as its card said it in the run.)
+  const place = places?.[at];
+  if (place) return td(won ? 'details.race.wonIn' : 'details.race.lostIn', { gap: gapSeconds(gap), name, place });
   return td(won ? 'details.race.won' : 'details.race.lost', { gap: gapSeconds(gap), name, stage: at + 1 });
 }

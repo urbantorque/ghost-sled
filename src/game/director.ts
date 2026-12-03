@@ -43,6 +43,16 @@ const HERO_LIP_PAST = 14;
  *  slingshot callout and no mission or unlock pop before this (s). A pass is still called. */
 export const FIRST_QUIET_S = 15;
 
+/** Round 11 (first2): a showdown held behind the run's start (DirectorRun.callHeld) is said when the hold lifts only
+ *  while its rider is still within this (m) of you, either way; further, the race is already decided and it is never
+ *  said (its card, its line, its banner, its result). Run 2's capture: "Beat Your best in 120 m" with your best 31 m
+ *  behind, a race to someone already beaten. */
+export const SHOWDOWN_STALE_M = 15;
+
+/** Round 11 (first2): a wipeout this far (m) before a graveyard, up to GRAVE_PAST past it, is a fall there: it is not
+ *  survived ("Survived Tumbler's Gate" two seconds after a wipeout at Tumbler's Gate). */
+export const GRAVE_FELL_M = 60;
+
 /** Seconds until an airborne sled comes down, marched over the real ground as the landing ring does
  *  (5 at most). Reads the sim and changes nothing in it. */
 export function flightSeconds(sim: Sim): number {
@@ -81,6 +91,11 @@ export interface DirectorRun {
   hasReveal: boolean;
   /** Seconds of run time until the reveal card leaves. */
   revealLeaveS: number;
+  /** Round 11 (first2): the start-line call waits while this is true: the run's first gate comes first, and the mood's
+   *  reveal after it (app.ts liftStart, then Director.liftStart). */
+  callHeld?: boolean;
+  /** Round 11 (first2): run seconds from which the start-line call may come, once a held start is lifted. */
+  callFromS?: number;
   bestDistAtStart: number;
   /** Your best's finish time, seconds (null or absent: it did not finish). With one there is no
    *  distance to beat: the best's band and 'New ground' stand down, and your best is a time. */
@@ -367,6 +382,21 @@ export class Director {
   /** Round 8: the charm gates already named as they came up, and the showdown under way (its ghost's entry id). */
   private readonly gatesCalled = new Set<number>();
   private showdownId: number | null = null;
+  /** Round 11 (first2): a showdown that started while the run's start was held for its first gate (DirectorRun.callHeld):
+   *  its start beat (its race card) is said once the hold is lifted, so a race card and the gate never share the start. */
+  private heldShowdown: BeatOf<'showdown'> | null = null;
+  /** Round 11 (first2): a held showdown never said (SHOWDOWN_STALE_M): its rider's entry id, and the tick a quiet one was
+   *  won (its points' line, the sim's style a tick on, is quiet too). */
+  private quietShowdown: number | null = null;
+  private quietWonTick = -1e9;
+  /** Round 11 (first2): the lit cells as the last frame ended (-1 before a run's first frame). */
+  private cellsSeen = -1;
+
+  /** Round 11 (first2): a race to a line of light is on (said or held): the wake's tip waits, as "Stay in their wake"
+   *  under "Beat Old Wren in 310 m" read as two orders at once. */
+  get bannerRace(): boolean {
+    return this.showdownId !== null;
+  }
   /** Run clock when the open duel opened. */
   private duelOpenAt = -1e9;
   /** Sim tick each ghost's duel last resolved won or held off. */
@@ -482,6 +512,8 @@ export class Director {
   // Graveyards survived this run (index into run.graveyards) and the choir: ghosts you passed with a
   // shown, live pass or beat in a duel (the jostle and the wreck pass never sing).
   private readonly gravesDone = new Set<number>();
+  /** Round 11 (first2): the distance of this run's last wipeout. */
+  private fellAt = -1e9;
   private readonly choirIds = new Set<number>();
 
   /** reduced: prefers-reduced-motion, handed to the time scale (the app also reads it into each frame). */
@@ -622,6 +654,15 @@ export class Director {
     }
   }
 
+  /** Round 11 (first2): a run's start held for its first gate is lifted (app.ts liftStart): the start-line call may come
+   *  once a reveal shown now (`leaveS` until it leaves, 0 with none) has gone. */
+  liftStart(leaveS: number): void {
+    const r = this.run;
+    if (!r || !r.callHeld) return;
+    r.callHeld = false;
+    r.callFromS = this.clock + (leaveS > 0 ? leaveS + 0.3 : 0);
+  }
+
   beginRun(r: DirectorRun): void {
     this.run = r;
     this.log.length = 0;
@@ -655,6 +696,10 @@ export class Director {
     this.rivalHold = null;
     this.gatesCalled.clear();
     this.showdownId = null;
+    this.heldShowdown = null;
+    this.quietShowdown = null;
+    this.quietWonTick = -1e9;
+    this.cellsSeen = -1;
     this.duelOpenAt = -1e9;
     this.duelEnd.clear();
     this.slungN = 0;
@@ -703,6 +748,7 @@ export class Director {
     this.ticked.fill(false);
     this.prevTtl = NaN;
     this.gravesDone.clear();
+    this.fellAt = -1e9;
     this.choirIds.clear();
     Object.assign(this.feel, IDLE_FEEL);
   }
@@ -1022,12 +1068,21 @@ export class Director {
         }
       }
     };
+    // (Round 11, first2: the lit cells as each event came, so a save that spent none, a charm's, is told from the lantern's.)
+    let cells = this.cellsSeen;
     for (const p of f.events) {
       if (p.e.type === 'bump' || p.e.type === 'ward' || (p.e.type === 'tumble' && p.e.phase === 'start')) this.hits++;
       if (p.e.type === 'ward' || (p.e.type === 'tumble' && p.e.phase === 'start')) this.falls++;
+      if (p.e.type === 'lantern' || p.e.type === 'dash') cells = p.e.cells;
       // A ward is the lantern taking a hit: said once, in the callout slot. (Round 11, teach1: on a line of its own that
-      // never loses the slot, ui/fx.ts ward; the save's first is a card instead.)
-      if (p.e.type === 'ward') this.push({ type: 'callout', tick: p.tick, source: 'ward', say: { label: tr('hud.call.saved'), points: 0, tone: 'big' } }, sim);
+      // never loses the slot, ui/fx.ts ward; the save's first is a card instead. Round 11, first2: a hit taken by a charm,
+      // Guardian Wisp's or Last Lamp's, with no cell spent, is the charm's: "Your charm saved you", never the lantern's
+      // card. A reader saw "Your lantern saved you" with the lantern still full and a charm that had promised "a free hit".)
+      if (p.e.type === 'ward') {
+        const charm = cells >= 0 && p.e.cells >= cells;
+        cells = p.e.cells;
+        this.push({ type: 'callout', tick: p.tick, source: charm ? 'charmWard' : 'ward', say: { label: tr(charm ? 'hud.call.charmSaved' : 'hud.call.saved'), points: 0, tone: 'big' } }, sim);
+      }
       const e = p.e;
       switch (e.type) {
         case 'moment': {
@@ -1089,10 +1144,12 @@ export class Director {
           if (e.trick && e.fresh) label = nm('trick.call.new', { name: label });
           // (Round 8, a quiet first run: its first FIRST_QUIET_S seconds call no slipstream or slingshot.)
           if ((e.kind === 'draft' || e.kind === 'slingshot') && sim.config?.firstRun && p.tick < FIRST_QUIET_S * 60) break;
+          // (Round 11, first2: a showdown never said wins in silence: the points still count.)
+          if (e.kind === 'showdown' && p.tick - this.quietWonTick <= 10) break;
           if (e.kind === 'showdown') label = styleWords('showdown');
-          else if (e.kind === 'steal') label = styleWords('steal');
-          // (Round 11: a gift is said by its pass, as the pass's own line, beatsui.ts: no line of its own here.)
-          else if (e.kind === 'gift') break;
+          // (Round 11: a gift is said by its pass, as the pass's own line, beatsui.ts: no line of its own here. Round 11,
+          // first2: so is a wisp taken on a run without the new rules, a round 10 record replayed: "Light stolen" is gone.)
+          else if (e.kind === 'gift' || e.kind === 'steal') break;
           this.push({ type: 'callout', tick: p.tick, source: e.kind, say: { label, points: e.points, tone: styleTone(e.kind, e.points) } }, sim);
           break;
         }
@@ -1173,6 +1230,7 @@ export class Director {
           // Down in the snow: a stomp streak ends here, as it does at a crash. One short line says what
           // it cost; the run goes on, so no crash beat follows.
           if (e.phase === 'start') this.streak.crash();
+          if (e.phase === 'start') this.fellAt = sim.distance;
           const b: BeatOf<'tumble'> = { type: 'tumble', tick: p.tick, phase: e.phase, cause: e.cause, left: e.left, free, x: sim.s.x, z: sim.s.z };
           if (e.phase === 'start') b.say = { label: tumbleText(free, e.left), points: 0, tone: 'lost' };
           this.push(b, sim);
@@ -1228,6 +1286,7 @@ export class Director {
           break;
       }
     }
+    this.cellsSeen = Math.floor(sim.s.lantern / 100);
     this.streak.tick(sim.tick);
     if (f.phase === 'run') this.rivalsAndGates(f, sim, live);
     for (let i = 0; i < finales.length; i++) if (!placed[i]) this.pushFinale(finales[i], sim, now, motion);
@@ -1282,6 +1341,7 @@ export class Director {
           const g = graves[i];
           if (this.gravesDone.has(i) || sim.distance < g.z + GRAVE_PAST) continue;
           this.gravesDone.add(i);
+          if (this.fellAt >= g.z - GRAVE_FELL_M && this.fellAt <= g.z + GRAVE_PAST) continue;
           const gifts = this.extras.take(GRAVE_GIFTS);
           this.push({ type: 'graveyard', tick: sim.tick, name: graveName(g.name), fell: g.fell, gifts, say: { label: tr('say.survived', { name: graveName(g.name) }), points: 0, tone: 'big' } }, sim);
         }
@@ -1792,7 +1852,9 @@ export class Director {
       this.callWaiting = false;
       return;
     }
-    const at = run.hasReveal ? run.revealLeaveS + 0.3 : 0.6;
+    // (Round 11, first2: a start held for its first gate calls no one until it is lifted, and then after its reveal.)
+    if (run.callHeld) return;
+    const at = run.callFromS ?? (run.hasReveal ? run.revealLeaveS + 0.3 : 0.6);
     const field = f.tracks.map((t) => ({ id: t.entry.id, kind: t.entry.kind, role: t.entry.role, ready: t.ready, nemesis: t.entry.nemesis, rival: t.entry.rival }));
     if (this.fieldReadyAt < 0 && field.some((g) => g.ready)) this.fieldReadyAt = now;
     // Some ghost in the field will get the call once it is ready: pops wait for it, though not past the
@@ -1810,6 +1872,16 @@ export class Director {
     }
     const t = f.tracks.find((k) => k.entry.id === pick.id);
     if (!t) return;
+    // (Round 11, first2: a call held past the start comes once the field has spread: it names only a rider still ahead.
+    // "Catch Old Wren" to a rider in 1st with Old Wren behind read as the game not knowing where anyone was.)
+    if (run.callFromS !== undefined) {
+      const p = f.poses.get(pick.id);
+      if (!p || p.z <= this.rz + 2) {
+        this.callDone = true;
+        this.callWaiting = false;
+        return;
+      }
+    }
     this.callDone = true;
     this.callWaiting = false;
     this.call = { id: pick.id, at: now };
@@ -1996,6 +2068,20 @@ export class Director {
         break;
       }
     }
+    // (Round 11, first2: a showdown's start held for the run's first gate is said once the hold is lifted.)
+    const held = this.heldShowdown;
+    // (Once the reveal has gone too: a race card waiting behind it went stale, "180 m" with the line 90 m off.)
+    if (held && !this.run?.callHeld && this.clock >= (this.run?.callFromS ?? 0) - 0.3) {
+      this.heldShowdown = null;
+      if (this.showdownId === held.ghost.id) {
+        // (Its rider already well ahead or well behind: no longer a race, so never said, and the pill is the field's.)
+        const p = f.poses.get(held.ghost.id);
+        if (!p || Math.abs(p.z - sim.s.z) > SHOWDOWN_STALE_M) {
+          this.quietShowdown = held.ghost.id;
+          this.showdownId = null;
+        } else this.push({ ...held, tick: sim.tick }, sim);
+      }
+    }
     for (const { tick, e } of this.rivalEvents) {
       const t = f.tracks[e.rival];
       if (!t) continue;
@@ -2014,13 +2100,24 @@ export class Director {
       const who = ghost.kind === 'you' ? tr('hud.pill.best') : ghost.name;
       if (e.phase === 'start') {
         this.showdownId = t.entry.id;
-        this.push({ type: 'showdown', tick, phase: 'start', ghost, markerZ: e.markerZ, say: { label: tr('say.raceToBanner'), points: 0, tone: 'big' } }, sim);
+        const b: BeatOf<'showdown'> = { type: 'showdown', tick, phase: 'start', ghost, markerZ: e.markerZ, say: { label: tr('say.raceToBanner'), points: 0, tone: 'big' } };
+        if (this.run?.callHeld) this.heldShowdown = b;
+        else this.push(b, sim);
       } else {
+        // (Round 11, first2: one never said ends in silence too, as does one that ended while its start was still held:
+        // a race card and its result in the same moment read as a race from nowhere.)
+        if (this.quietShowdown === t.entry.id || this.heldShowdown?.ghost.id === t.entry.id) {
+          if (this.showdownId === t.entry.id) this.showdownId = null;
+          this.quietShowdown = null;
+          this.heldShowdown = null;
+          if (e.phase === 'won') this.quietWonTick = tick;
+          continue;
+        }
         this.showdownId = null;
         // (The result owns the rival pill for a moment, as a duel's does: ART.md 10.)
         this.rivalHold = { id: t.entry.id, until: this.clock + RIVAL_HOLD_S };
         if (e.phase === 'won') this.push({ type: 'showdown', tick, phase: 'won', ghost, markerZ: e.markerZ }, sim);
-        else this.push({ type: 'showdown', tick, phase: 'lost', ghost, markerZ: e.markerZ, say: { label: tr('hud.call.raceLost', { name: who }), points: 0, tone: 'normal' } }, sim);
+        else this.push({ type: 'showdown', tick, phase: 'lost', ghost, markerZ: e.markerZ, say: { label: tr('hud.call.lightLost', { name: who }), points: 0, tone: 'normal' } }, sim);
       }
     }
   }

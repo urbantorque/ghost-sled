@@ -6,6 +6,7 @@ import { hourWords, mountainName } from '../ui/deck/names';
 import { albumCompletion } from './album';
 import { flameNow } from './flame';
 import type { SaveData } from './save';
+import type { MomentVerb } from '../sim/moments';
 
 // Round 10 (W3): each system is named only once the player reaches it (DECISIONS 412 and 413, notes/r10-words.md 1).
 // A player's first ten runs name twelve terms: ghosts, charm, perfect landing, lantern, boost, medal, gifts, level, XP,
@@ -23,6 +24,27 @@ export type System = 'daily' | 'twelve' | 'contracts' | 'ladder' | 'streak' | 's
 /** The run perfect landings are named on (DECISIONS 413: the first lane teaches them then). Before it the HUD says "Good
  *  landing" (ui/fx.ts) and Details "Good landings" (ui/results.ts). */
 export const LANDING_RUN = 3;
+
+/**
+ * Round 11 (first2): nothing asked before it is taught. A set piece whose ask needs a move the first two runs do not
+ * teach (a drift on Mirror Lake, perfect landings in Old Town or on Petal Steps or the awnings, a spin and a flip over the
+ * Blossom Leap, a wall ride round the Horseshoe) is not asked on runs 1 and 2: it plays with no card, chip or result,
+ * and the lesson its move would bring waits too (game/app.ts pieceLesson). From LANDING_RUN it is asked, and teaches its
+ * move as it plays (game/teach.ts PIECE_LESSON). The piece itself, its camera and its light are the world's and stay.
+ * (The new-player critic's worst on three readings: "Perfect landings in a row" and "Drift both ways" on run 1.)
+ */
+export const PIECE_ASK_RUN: Readonly<Partial<Record<MomentVerb, number>>> = { slide: LANDING_RUN, steps: LANDING_RUN, awnings: LANDING_RUN, flourish: LANDING_RUN, glaze: LANDING_RUN };
+
+/** Round 11 (first2): run 1 asks no set piece at all. It is the run that teaches steer, crouch and the jump, the lantern
+ *  and the boost: round 10's rule, "nothing else is taught on a first ride". The First Drop's "Fly the high rings" came
+ *  in the same seconds as a race to a line of light, took the card slot from it, and no reader saw how to reach the rings.
+ *  From run 2 a piece is asked once its move is taught (PIECE_ASK_RUN). */
+export const PIECE_FIRST_RUN = 2;
+
+/** Whether a set piece with this verb is asked (its card, chip and result shown) on this run (1-based). */
+export function pieceAsked(verb: MomentVerb, run: number): boolean {
+  return run >= Math.max(PIECE_FIRST_RUN, PIECE_ASK_RUN[verb] ?? 1);
+}
 
 /**
  * Round 11 (teach1, DECISIONS 435): the word list. The first ten runs name thirteen terms: ghosts, charm, perfect

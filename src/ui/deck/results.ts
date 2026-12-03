@@ -70,8 +70,10 @@ export const RESULTS = {
   'results.fact.firstEver': 'Your first finish',
   // Round 11 (teach1, T2): where a paid combo's points went, once, under the fact (a figure with its word, a
   // non-breaking space between). Missions and Trials are named only from their runs (the word list).
-  'results.points.best': 'Points {n} · your best here',
-  'results.points.toBest': 'Points {n} · {gap} to your best',
+  // (Round 11, first2: "best score", the HUD's own words, so the line never reads against a new best time on the same
+  // screen: "A new best, 7.9 s quicker" beside "23,949 to your best".)
+  'results.points.best': 'Points {n} · your best score here',
+  'results.points.toBest': 'Points {n} · {gap} to your best score',
   // (Round 10, wave B, the sixth reader round: "You overtook 3 ghosts" beside a fall from 3rd to 4th read as wrong. A
   // pass counts when it is made, though the ghost may pass you back.)
   'results.fact.overtook': { one: 'You overtook 1 ghost on the way down', other: 'You overtook {n} ghosts on the way down' },

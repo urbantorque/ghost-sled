@@ -142,7 +142,8 @@ describe('the first ride: steer, crouch, jump', () => {
     expect(shows(play(c, { steer: 1 }, () => first({ timer: 1, lit: true, lipIn: 1.8 }), 1)).filter((k) => k === 'dash')).toEqual([]);
     // Done: the boost, on the snow, out of a set piece, no rider within 10 m, the card slot quiet.
     const h: HintCounts = { steer: 1, crouch: 1, pop: 1 };
-    for (const o of [{ near: true }, { busy: true }, { setPiece: true }, { drifting: true }, { chased: true }]) expect(shows(play(new HintCoach(), h, () => first({ timer: 20, lit: true, ...o }), 2)), JSON.stringify(o)).toEqual([]);
+    // (Round 11, first2: and not before the lantern's card has been seen.)
+    for (const o of [{ near: true }, { busy: true }, { setPiece: true }, { drifting: true }, { chased: true }, { litCard: false }]) expect(shows(play(new HintCoach(), h, () => first({ timer: 20, lit: true, ...o }), 2)), JSON.stringify(o)).toEqual([]);
     const d = new HintCoach();
     expect(shows(play(d, h, () => first({ timer: 20, lit: true }), 1))).toEqual(['dash']);
     // The cell spent another way (a ward): it goes, and waits for the next lit one.
@@ -236,6 +237,24 @@ describe('the runs after', () => {
     expect(shows(play(new HintCoach(), h, () => ground({ runs: 1, gateIn: 40, near: true }), 1))).toEqual(['charm']);
   });
 
+  it("while a run's start is held for its first gate, the gate's is the only tip (round 11, first2)", () => {
+    const h: HintCounts = { steer: 1, crouch: 1, pop: 1, dash: 1 };
+    // A combo worth keeping at the start, the gate far: no combo tip while held; the gate's tip as it comes up.
+    expect(shows(play(new HintCoach(), h, () => ground({ runs: 1, timer: 3, combo: true, gateIn: GATE_TIP_M + 30, gateFirst: true }), 2))).toEqual([]);
+    expect(shows(play(new HintCoach(), h, () => ground({ runs: 1, timer: 3, combo: true, gateIn: 40, gateFirst: true }), 1))).toEqual(['charm']);
+    // Lifted, the combo's tip may come.
+    expect(shows(play(new HintCoach(), h, () => ground({ runs: 1, timer: 8, combo: true, gateIn: Infinity, gateFirst: false }), 1))).toEqual(['combo']);
+  });
+
+  it('waits with the wake while a race to the banner is on, and starts the combo only with time on its clock (round 11, first2)', () => {
+    const h: HintCounts = { steer: 1, crouch: 1, pop: 1, dash: 1, charm: 1 };
+    expect(shows(play(new HintCoach(), h, () => ground({ runs: 1, drafting: true, racing: true }), 1))).toEqual([]);
+    expect(shows(play(new HintCoach(), h, () => ground({ runs: 1, drafting: true, racing: false }), 0.5))).toEqual(['draft']);
+    const hc: HintCounts = { steer: 1, crouch: 1, pop: 1, dash: 1 };
+    expect(shows(play(new HintCoach(), hc, () => ground({ runs: 1, timer: 20, combo: true, comboClock: 0.3 }), 1)).filter((k) => k === 'combo')).toEqual([]);
+    expect(shows(play(new HintCoach(), hc, () => ground({ runs: 1, timer: 20, combo: true, comboClock: 0.9 }), 1))).toEqual(['combo']);
+  });
+
   it('from run 2, "Stay in their wake" in the first wake; held, it is done', () => {
     const h: HintCounts = { steer: 1, crouch: 1, pop: 1, dash: 1, charm: 1 };
     expect(shows(play(new HintCoach(), h, () => ground({ runs: 0, timer: 30, drafting: true }), 2))).toEqual([]);
@@ -259,7 +278,7 @@ describe('the runs after', () => {
     expect(h.line).toBe(1);
     expect(shows(play(new HintCoach(), h, () => ground({ runs: 5, lineSince: 30 }), 1))).toEqual([]);
     const g = new HintCoach();
-    expect(shows(play(g, h, () => ground({ runs: 0, timer: 40, giftSince: 2 }), 0.5))).toEqual(['gift']);
+    expect(shows(play(g, h, () => ground({ runs: 0, timer: 40, giftSince: 2, draftTarget: true }), 0.5))).toEqual(['gift']);
   });
 
   // Round 11 (T3, "a set piece"): a set piece asking for a move not yet learned teaches it as it plays, on any run.
@@ -280,8 +299,19 @@ describe('the runs after', () => {
     expect(shows(play(new HintCoach(), { steer: 1 }, () => ground({ runs: 0, timer: 20, combo: true, lipIn: 1.8 }), 1)).filter((k) => k === 'combo')).toEqual([]);
     const h: HintCounts = { steer: 1, crouch: 1, pop: 1, dash: 1 };
     const c = new HintCoach();
-    expect(shows(play(c, h, () => ground({ runs: 0, timer: 20, combo: true }), TIP_READ_S + 0.2))).toEqual(['combo', null]);
+    // (Round 11, first2: read, it stays with its combo, and goes with its check as the combo pays.)
+    expect(shows(play(c, h, () => ground({ runs: 0, timer: 20, combo: true }), TIP_READ_S + 0.2))).toEqual(['combo']);
     expect(h.combo).toBe(1);
+    const paid = c.step(ground({ runs: 0, timer: 23, combo: false, comboPaid: true }), h);
+    expect(paid.show).toBeNull();
+    expect(paid.done).toBe('combo');
+    // (Lost to a fall: it goes with no check.)
+    const e = new HintCoach();
+    const h3: HintCounts = { steer: 1, crouch: 1, pop: 1, dash: 1 };
+    play(e, h3, () => ground({ runs: 0, timer: 20, combo: true }), TIP_READ_S + 0.2);
+    const fell = e.step(ground({ runs: 0, timer: 23, combo: false, tumbling: true }), h3);
+    expect(fell.show).toBeNull();
+    expect(fell.done).toBeUndefined();
     // Gone with its combo, before it was read.
     const d = new HintCoach();
     const h2: HintCounts = { steer: 1, crouch: 1, pop: 1, dash: 1 };

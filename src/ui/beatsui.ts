@@ -8,6 +8,7 @@ import { momentLine } from './momentcopy';
 import { tr } from './deck/hud';
 import { tp } from './deck/pieces';
 import { lineOutWords, tm } from './deck/mech';
+import { pieceAsked } from '../game/reached';
 
 // The beat router: the overlay's half of the beats contract (src/game/beats.ts). The game hands the
 // UI every run-time named moment once per frame, in the order the director made them, and this turns
@@ -17,7 +18,7 @@ import { lineOutWords, tm } from './deck/mech';
 // Where each beat lands (round 10, D2 and D3):
 // - the one callout line (fx.pop, fx.side), four words or fewer: callouts, and the `say` of any beat
 //   that has no picture of its own (Whisker, Max drift, 1 km...); passes and being passed ("You passed
-//   Old Wren"; the place's arrow and count say how many); race news; duel results ("You beat Mila");
+//   Old Wren"; the place's arrow and count say how many); race news; duel results ("You left Mila behind");
 //   the lead; a perfect landing (fx.stomp); a finale with stamp:true ("Yeti hop +1,500"); a combo paid
 //   (fx.cashIn: "Combo +4,296", the score under the time for 2 s) or lost (fx.lost); a fall
 //   ("Wipeout", then "2 falls left"). A crash, a lost combo, a broken streak, a sketchy landing or
@@ -38,6 +39,9 @@ const OWN_PICTURE = new Set<Beat['type']>(['charmGate', 'showdown', 'callout', '
 /** A duel lost and its "pulled away" news arrive together: the news is the same line, shown once. */
 const SAME_LINE_MS = 500;
 
+/** Round 11 (first2): a race to a line of light's result on the side line tells its own story (Fx.side's key). */
+const LIGHT_KEY = '\u0000light';
+
 /** Race news names your own best "Your best", never your name (contract C7). */
 function newsText(b: Extract<Beat, { type: 'raceNews' }>): string {
   const t = b.text.trim();
@@ -46,6 +50,10 @@ function newsText(b: Extract<Beat, { type: 'raceNews' }>): string {
   const rest = t.slice(name.length);
   return rest === '' || rest[0] === ' ' || rest[0] === "'" ? `${tr('hud.pill.best')}${rest}` : t;
 }
+
+/** Round 11 (first2): a race to a line of light said with less than this left to it (m), as a start held for the run's
+ *  first gate can be, has no card: its line under the pill counts it down, and its result says it. */
+const LIGHT_CARD_MIN_M = 100;
 
 /** Round 11: how long a ghost's gift waits for its pass before it says itself (the pass comes a few ticks after it). */
 const GIFT_WAIT_MS = 600;
@@ -56,8 +64,9 @@ const NEW_RUN_TICKS = 120;
 export class BeatRouter {
   /** The ghost whose duel was just lost, and when: its "pulled away" news is the same line. */
   private lostDuel = { id: -1, at: -1e9 };
-  /** The set piece being ridden (its card's name), and whether its verb's result has been shown. */
-  private mq: { key: string; name: string; decided: boolean } | null = null;
+  /** The set piece being ridden (its card's name), and whether its verb's result has been shown. (Round 11, first2:
+   *  quiet, one not asked on this run, game/reached.ts pieceAsked: nothing of it is said.) */
+  private mq: { key: string; name: string; decided: boolean; quiet: boolean } | null = null;
   /**
    * The riders passed this run and not passed back (ids), so a start-line call never names a rider already behind you
    * ("Catch Old Wren" with Old Wren 11 m back, after the start-line jostle). A run's ticks start again from 0: a beat
@@ -72,6 +81,8 @@ export class BeatRouter {
    * or none called) leaves the gift to say itself after GIFT_WAIT_MS.
    */
   private gift: { id: number; name: string; shown: string; who: string | undefined; at: number; timer: number } | null = null;
+  /** Round 11 (first2): the rider a race to a line of light is on with (-1 none): a duel with it says nothing of its own. */
+  private raceId = -1;
 
   constructor(
     private readonly hud: Hud,
@@ -83,6 +94,7 @@ export class BeatRouter {
     for (const b of list) {
       if (b.tick + NEW_RUN_TICKS < this.tickSeen) {
         this.behind.clear();
+        this.raceId = -1;
         // (Round 11: a gift still waiting for its pass was the last run's.)
         this.dropGift();
         this.tickSeen = b.tick;
@@ -101,6 +113,12 @@ export class BeatRouter {
           break;
         case 'callout':
           // Round 11 (teach1): a ward's line never loses the slot (fx.ward); the save's first is its card, said once.
+          // (Round 11, first2: a charm's save on the same line, never a card.)
+          if (b.source === 'charmWard') {
+            this.fx.ward(b.say.label);
+            this.hud.say(b.say.label);
+            break;
+          }
           if (b.source === 'ward') {
             if (!this.notices.hasFirst('ward')) {
               this.fx.ward(b.say.label);
@@ -175,14 +193,18 @@ export class BeatRouter {
           // (Round 11: a gift from this ghost just now: its pass's line says the light, in place.)
           if (this.gift && this.gift.id === b.ghost.id) this.sayGift();
           break;
-        case 'steal':
-          // Round 11: a ghost's gift waits a moment for its pass (above).
-          if (b.gift) {
-            if (this.gift) this.sayGift();
-            const shown = b.ghost.kind === 'you' ? tm('gift.fromBest') : tm('gift.from', { name: b.ghost.name });
-            this.gift = { id: b.ghost.id, name: b.ghost.name, shown, who: b.ghost.kind === 'you' ? undefined : b.ghost.name, at: performance.now(), timer: window.setTimeout(() => this.sayGift(), GIFT_WAIT_MS) };
-          }
+        case 'steal': {
+          // (Round 11, first2: with no lantern on the HUD yet, the light has nothing to point at: the pass says itself.
+          // "Light from Juno Vale" was run 1's first callout, before any lantern.)
+          if (!this.hud.lanternShown) break;
+          // Round 11: a ghost's gift waits a moment for its pass (above). (Round 11, first2: a wisp taken on a run without
+          // the new rules, a round 10 record replayed, is the same light from the same ghost and is said the same way:
+          // "Light stolen" was round 8's word for it.)
+          if (this.gift) this.sayGift();
+          const shown = b.ghost.kind === 'you' ? tm('gift.fromBest') : tm('gift.from', { name: b.ghost.name });
+          this.gift = { id: b.ghost.id, name: b.ghost.name, shown, who: b.ghost.kind === 'you' ? undefined : b.ghost.name, at: performance.now(), timer: window.setTimeout(() => this.sayGift(), GIFT_WAIT_MS) };
           break;
+        }
         case 'passedBy':
           this.behind.delete(b.ghost.id);
           if (b.muted) break;
@@ -210,8 +232,8 @@ export class BeatRouter {
           break;
         }
         case 'grudgeSettled':
-          // Its reward waits for the results; on the line, the race's side of it ("You beat Mila" takes its pass's place).
-          this.hud.flashPass(b.ghost.name, b.ghost.kind, true, '', 'duelWon');
+          // Its reward waits for the results; on the line, the race's side of it, in its pass's place.
+          this.grudge(b);
           break;
         case 'newBest': {
           // The run's goal markers are spoken too: the callout layer is hidden from screen readers.
@@ -242,19 +264,26 @@ export class BeatRouter {
           }
           this.fx.retireStamp();
           this.hud.flowState('off');
-          const w = tr('hud.call.wipeout');
+          // (Round 11, first2: with the lantern on the HUD and no cell lit, the fall says why the lantern did not take it,
+          // and its empty cells flicker: a ward two seconds before had spent the light, and read as the lantern lying.)
+          const empty = this.hud.lanternEmpty;
+          const w = tr(empty ? 'hud.call.wipeoutEmpty' : 'hud.call.wipeout');
+          if (empty) this.hud.lanternSpent();
           this.say({ label: w, points: 0, tone: 'lost' });
           this.hud.say(b.free ? w : `${w}. ${falls}`);
           break;
         }
         case 'marquee': {
           if (b.phase === 'enter') {
-            this.mq = { key: b.key, name: b.name, decided: false };
-            this.notices.marquee(b.name, b.line, null, false);
+            const quiet = !pieceAsked(b.verb, this.hud.runNo);
+            this.mq = { key: b.key, name: b.name, decided: false, quiet };
+            if (!quiet) this.notices.marquee(b.name, b.line, null, false);
           } else {
             // Its verb's result has had its card: a clean sweep of its lights is said under the combo.
             const decided = this.mq?.key === b.key && this.mq.decided;
+            const quiet = this.mq?.key === b.key && this.mq.quiet;
             this.mq = null;
+            if (quiet) break;
             if (decided) {
               if (b.clean && b.total > 0 && b.took >= b.total) this.hud.say(tp('chip.out.allClean', { name: b.name }));
             } else if (b.total > 0 || !b.clean) {
@@ -275,7 +304,7 @@ export class BeatRouter {
         case 'moment': {
           // The set piece's verb as it plays: its card becomes a chip that counts, then says the result.
           const mq = this.mq;
-          if (!mq || mq.key !== b.key) break;
+          if (!mq || mq.key !== b.key || mq.quiet) break;
           const line = momentLine(b.verb, b.key, b.phase, b.n, b.of);
           if (!line) break;
           if (b.phase === 'won' || b.phase === 'lost') {
@@ -358,33 +387,76 @@ export class BeatRouter {
    */
   private news(b: Extract<Beat, { type: 'raceNews' }>): void {
     if (b.news === 'pulledAway' && b.ghost.id === this.lostDuel.id && performance.now() - this.lostDuel.at < SAME_LINE_MS) return;
+    // (Round 11, first2: the duel lost with the rider a race to a line of light is on with was kept quiet; so is its news.)
+    if (b.news === 'pulledAway' && b.ghost.id === this.raceId) return;
     if (b.news === 'unlockTease') return;
     this.hud.news(b.ghost.name, b.ghost.kind, newsText(b));
   }
 
   /**
    * A race to a line of light (the showdown): it starts as a race card ("Beat Juno in 300 m") and the pill keeps its
-   * rider with how far it has to go; it ends as a line ("You beat Juno", "Juno beat you").
+   * rider with how far it has to go; it ends as a line ("First to the banner +1,000", "Juno got there first").
    */
   private showdown(b: Extract<Beat, { type: 'showdown' }>): void {
     const name = b.ghost.kind === 'you' ? tr('hud.pill.best') : b.ghost.name;
     if (b.phase === 'start') {
+      this.raceId = b.ghost.id;
       const z = this.hud.distanceNow;
-      const left = Math.max(10, Math.ceil((b.markerZ - z) / 10) * 10);
+      // (Round 11, first2: down to the 10 m, never more than the line under the pill says: "in 110 m" after "in 100 m".)
+      const left = Math.max(10, Math.floor((b.markerZ - z) / 10) * 10);
       this.hud.raceStart(b.ghost.name, b.markerZ, z);
-      this.notices.race(tr('card.race.beat', { name: callName(b.ghost.name, b.ghost.kind), m: `${left}${NBSP}m` }), b.ghost.kind, tr('card.race.line'));
-      this.hud.say(tr('card.race.beat', { name, m: tr('say.metres', { n: left }) }));
+      // (Your own best mid-line is "your best": "Beat Your best in 120 m" read as a name.)
+      const called = b.ghost.kind === 'you' ? tr('say.yourBest') : callName(b.ghost.name, b.ghost.kind);
+      if (left >= LIGHT_CARD_MIN_M) this.notices.race(tr('card.race.beat', { name: called, m: `${left}${NBSP}m` }), b.ghost.kind, tr('card.race.line'));
+      this.hud.say(tr('card.race.beat', { name: b.ghost.kind === 'you' ? tr('say.yourBest') : name, m: tr('say.metres', { n: left }) }));
       return;
     }
     this.hud.raceEnd();
-    const t = tr(b.phase === 'won' ? 'hud.call.beat' : 'hud.call.raceLost', { name });
-    this.fx.side({ text: t, tone: b.phase === 'won' ? 'big' : 'normal', key: b.ghost.name, name });
+    this.raceId = -1;
+    // (Round 11, first2: its own words, never the finish's: won, "You got there first", as a race word, since its points'
+    // line, "First to the banner +1,000", folds into a running combo's figure and a reader met the win in silence; lost,
+    // who got there.)
+    if (b.phase === 'won') {
+      const w = tr('hud.call.lightWon');
+      this.fx.side({ text: w, tone: 'big', key: LIGHT_KEY });
+      this.hud.say(w);
+      return;
+    }
+    const t = tr('hud.call.lightLost', { name });
+    // (Its own key: a pass of the same rider in the same moment waits behind it rather than replacing it.)
+    this.fx.side({ text: t, tone: 'normal', key: LIGHT_KEY, name });
     this.hud.say(t);
+  }
+
+  /**
+   * Round 11 (first2): the grudge settled, said as the moment that settled it, in its pass's place: beaten to the line
+   * is the finish ("You beat Mila"); a duel's result is the duel's words; a wipeout behind you is that news; any other is
+   * a pass. (A still of run 1 read "You beat Juno Vale" twice and then "Juno Vale beat you", the race still on.)
+   */
+  private grudge(b: Extract<Beat, { type: 'grudgeSettled' }>): void {
+    const g = b.ghost;
+    const sub = b.say?.label ?? '';
+    if (sub !== '' && sub === tr('say.wipedBehind')) {
+      this.hud.news(g.name, g.kind, tr('say.wipeoutBehind', { name: g.kind === 'you' ? tr('hud.pill.best') : g.name }));
+      return;
+    }
+    const word = sub === tr('say.beatenToLine') ? 'lineWon' : sub === tr('say.wonRace') ? 'duelWon' : sub === tr('say.heldOff') ? 'heldOff' : 'passed';
+    this.hud.flashPass(g.name, g.kind, true, '', word);
   }
 
   /** Duel phases: the open duel shows in the pill itself (the model's duel flag); its result is a line. */
   private duel(b: Extract<Beat, { type: 'duel' }>): void {
     const g = b.ghost;
+    // (Round 11, first2: a race to a line of light with this rider is on; its result is the one to say. "You left Juno
+    // behind" and then "Juno got there first" read as the race said won and then lost.)
+    if (g.id === this.raceId && b.phase !== 'open') {
+      // (Its "pulled away" news, said by the same beat, is the same line: kept quiet too.)
+      if (b.phase === 'lost') {
+        this.lostDuel.id = g.id;
+        this.lostDuel.at = performance.now();
+      }
+      return;
+    }
     switch (b.phase) {
       case 'open':
         this.hud.say(tr('say.raceWith', { name: g.kind === 'you' ? tr('say.yourBest') : g.name }));

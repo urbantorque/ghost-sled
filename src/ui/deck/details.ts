@@ -20,6 +20,13 @@ export const DETAILS = {
   'details.race.order': 'Finishing order',
   'details.race.won': 'You were {gap} faster than {name} in Stage {stage}.',
   'details.race.lost': 'You lost {gap} to {name} in Stage {stage}.',
+  // (Round 11, first2: the stage by the name its card said in the run, "Timberline Glades", not a number the run never
+  // used: a reader asked where "Stage 3" was.)
+  'details.race.wonIn': 'You were {gap} faster than {name} in {place}.',
+  'details.race.lostIn': 'You lost {gap} to {name} in {place}.',
+  // (Round 11, first2: the last stage's card is the finish's, so its name was never on screen: "Old Town Run, a stage I
+  // never saw named".)
+  'details.stage.last': 'the last stretch',
   // (Round 10, wave B, the sixth reader round: a mountain opened by ghosts overtaken, with nothing saying how many.)
   'details.race.overtook': { one: 'You overtook 1 ghost on the way down.', other: 'You overtook {n} ghosts on the way down.' },
   // Your run.

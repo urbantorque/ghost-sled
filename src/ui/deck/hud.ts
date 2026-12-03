@@ -58,14 +58,23 @@ export const HUD = {
   'hud.combo.flow': 'Flow',
 
   // ---------------------------------------------------------------- the callout line: four words or fewer, gone within 2 s
+  // (Round 11, first2: each part of the race has its own words, so none can read as another's result. A pass, a duel (two
+  // riders neck and neck until one pulls clear), a race to a line of light and the finish. "You beat" and "beat you" are
+  // the finish's alone: a still of run 1 read "Juno Vale beat you" with Juno 13 m ahead and the race still on.)
   'hud.call.passed': 'You passed {name}',
   'hud.call.passedBy': '{name} passed you',
   'hud.call.lead': 'You took the lead',
+  /** The finish: you crossed the line before them (the grudge beaten to it). */
   'hud.call.beat': 'You beat {name}',
+  /** A duel won: you pulled clear of them (or they fell while you fought it out). */
+  'hud.call.leftBehind': 'You left {name} behind',
   'hud.call.heldOff': 'You held off {name}',
-  'hud.call.pulledAway': '{name} pulled away',
+  // (Round 11, first2: "pulled away" with the rider 4 m off and in sight read as wrong.)
+  'hud.call.pulledAway': '{name} pulled ahead',
   'hud.call.finishedFirst': '{name} finished first',
-  'hud.call.raceLost': '{name} beat you',
+  /** A race to the banner ("Reach the banner first"): who got to it. */
+  'hud.call.lightLost': '{name} got there first',
+  'hud.call.lightWon': 'You got there first',
   'hud.call.combo': 'Combo',
   'hud.call.bestCombo': 'Best combo yet',
   'hud.call.comboLost': 'Combo lost',
@@ -76,11 +85,16 @@ export const HUD = {
   /** A streak of perfect landings, one after another. */
   'hud.call.perfectRow': '{n} perfect landings',
   'hud.call.wipeout': 'Wipeout',
+  /** Round 11 (first2): a fall with no lit cell, the lantern on the HUD: why the lantern did not take it (a ward two
+   *  seconds before read as the lantern lying). */
+  'hud.call.wipeoutEmpty': 'Wipeout: lantern empty',
   'hud.call.falls': { zero: 'No falls left', one: '1 fall left', other: '{n} falls left' },
   /** Your best distance here 100 m ahead (gold-white); `m` is "100 m". */
   'hud.call.bestIn': 'Your best in {m}',
   /** A lantern took a hit for you (the ward, unnamed). */
   'hud.call.saved': 'Your lantern saved you',
+  /** Round 11 (first2): a hit a charm took with no cell spent (Guardian Wisp's free hit, Last Lamp's). */
+  'hud.call.charmSaved': 'Your charm saved you',
   /** Riding in a ghost's slipstream, once a spell. */
   'hud.call.draft': 'In a ghost’s wake',
   'hud.call.flow': 'In the flow',
@@ -148,7 +162,9 @@ export const HUD = {
   'say.finale.rode': 'Train ridden: {s} s',
   'say.finale.gifts': '+{n} gifts',
   'say.finale.passed': 'The Spirit Train passed',
-  'say.finale.caught': 'Caught {n} of {of}',
+  // (Round 11, first2: a figure keeps its word. The new-player critic read a light storm's 'Caught 15 of 48' as the
+  // lantern's lights: what is caught is gifts, as its goal says.)
+  'say.finale.caught': '{n} of {of} gifts',
   'say.finale.sweep': 'Clean sweep: +{n} gifts',
   'say.finale.sweepBare': 'Clean sweep',
   'say.finale.haul': 'Big haul',
@@ -179,13 +195,17 @@ export const HUD = {
   /** Round 11 (teach1, T1): the save's first ward, the first time a lit lantern takes a crash ("cell" is never taught). */
   'card.ward.title': 'Your lantern saved you',
   'card.ward.line': 'It took the crash',
-  /** Round 11 (teach1, T2): the save's first combo paid, once run 1's lessons are done, in place of its callout. */
+  /** Round 11 (teach1, T2): the save's first combo paid, once run 1's lessons are done, in place of its callout. (DECISIONS
+   *  436: "too", so this card and the lantern's, "Gold lights fill it", read as two sources, not two answers to one
+   *  question. The card wears the lantern's glyph: "it" is the lantern.) */
   'card.combo.title': 'Combo +{n}',
-  'card.combo.line': 'Moves fill your lantern',
+  'card.combo.line': 'Moves fill it too',
   /** A race starting: a rider named at the start, or a race to a line of light; `m` is "300 m". */
   'card.race.catch': 'Catch {name}',
   'card.race.beat': 'Beat {name} in {m}',
-  'card.race.line': 'Reach the light first',
+  // (Round 11, first2: the marker is a chequered banner between two posts of light. "The light" was the fourth thing
+  // called light on one screen, beside the gold lights, a ghost's light and a lantern lit, under a big sun.)
+  'card.race.line': 'Reach the banner first',
   'card.finish': 'Finish',
   'card.finish.of': ' of {n}',
   /** The run's mood and event, on the reveal card (a run after the first): its event's chip, and the line read out. */

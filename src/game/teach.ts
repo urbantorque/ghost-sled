@@ -32,8 +32,27 @@ export const FIRST_COMBO_POINTS = 1500;
 /** A lamp taken this long (s) after the last one starts a new line. */
 export const LINE_GAP_S = 4;
 
-/** The lit lantern's card, refused, is asked for again this often (s) while a cell is lit. */
-export const LIT_RETRY_S = 0.5;
+/** Round 11 (first2): the combo's first card waits this long (s) after a save (the save's card has that moment). */
+export const WARD_COMBO_GAP_S = 3;
+
+/** The lit lantern's card, refused, is asked for again this often (s) while a cell is lit. (Round 11, first2: 0.1, so a
+ *  card refused in the air goes up at the landing: at 0.5 it missed a run of short landings for 5 s.) */
+export const LIT_RETRY_S = 0.1;
+
+/** Round 11 (first2): a run past a save's first whose first charm gate stands this near the start (m) holds its mood's
+ *  reveal and its start-line call until the gate is ridden (app.ts liftStart). A run's first gate is at START_GATE_Z.
+ *  Then they wait this long (ticks) more, so the take line has its moment before the reveal hides the callout line,
+ *  and a run still held this long (ticks) lets them go. */
+export const START_HOLD_M = 200;
+export const START_AFTER_GATE_TICKS = 90;
+export const START_HOLD_MAX_TICKS = 20 * 60;
+
+/** The z of the run's first charm gate when the run's start waits for it (it offers something and stands within
+ *  START_HOLD_M), else -1. */
+export function startGateZ(sim: { readonly charmGates?: ReadonlyArray<{ readonly z: number; readonly offers: readonly number[] }> }): number {
+  const g = sim.charmGates?.[0];
+  return g && g.z <= START_HOLD_M && g.offers.some((o) => o >= 0) ? g.z : -1;
+}
 
 /** The save's lesson counts, where the first-time cards are kept too. */
 export type Counts = Record<string, number>;
@@ -57,7 +76,7 @@ export function firstLessonsDone(h: Counts): boolean {
 /** What the HUD may show of the lantern this run (HudTeach): on run 1 once its lessons are done; the key cap once the
  *  boost's tip has shown or a boost has been spent. */
 export function hudTeachOf(h: Counts, seen: Counts, runs: number): HudTeach {
-  return { lantern: runs >= 1 || firstLessonsDone(h), boost: (seen.dash ?? 0) > 0 || (h.dash ?? 0) > 0 || runs > SEASONED_RUNS };
+  return { lantern: runs >= 1 || firstLessonsDone(h), boost: (seen.dash ?? 0) > 0 || (h.dash ?? 0) > 0 || runs > SEASONED_RUNS, ward: firstMet('ward', h, runs), lit: firstMet('lantern', h, runs) };
 }
 
 /** The rows of "How to ride" a save has been taught, in the sheet's order: each once its lesson or tip has shown (or
@@ -99,6 +118,9 @@ export class Teacher {
   /** The sim's skill charge as of the last frame, and as the running combo began. */
   private skillWas = 0;
   private comboFrom = -1;
+  /** Round 11 (first2): the running (or last) combo's moves lit a whole cell, and the cells lit as they did. */
+  private comboLit = false;
+  private comboCells = 0;
   /** Run seconds, and when this run met the save's first lamplit line and first gift (-1: not yet). */
   private clock = 0;
   private lineAt = -1;
@@ -106,8 +128,13 @@ export class Teacher {
   private missAt = -1;
   /** When this run last took a lamp (a lamp after LINE_GAP_S without one is a new line's first). */
   private lastLamp = -1e9;
-  /** A combo paid into this run's points (the results' points line). */
+  /** A combo paid into this run's points (the results' points line); one paid this frame. */
   paid = false;
+  paidNow = false;
+  /** Round 11 (first2): when this run's lantern (or a charm) last took a crash. */
+  private wardAt = -1e9;
+  /** Round 11 (first2): the lantern's charge as of the last frame. */
+  private lanternNow = 0;
   /** When the lit lantern's card was last asked for (a set piece holding the slot refuses it: it is asked again). */
   private litAsked = -1e9;
 
@@ -116,6 +143,10 @@ export class Teacher {
     this.runs = runs;
     this.skillWas = sim.stats.litBySkill;
     this.comboFrom = -1;
+    this.comboLit = false;
+    this.wardAt = -1e9;
+    this.lanternNow = sim.s.lantern;
+    this.paidNow = false;
     this.clock = 0;
     this.lineAt = -1;
     this.giftAt = -1;
@@ -138,7 +169,9 @@ export class Teacher {
     // (Once in, the lantern and the key cap stay for the run.)
     t.lantern ||= this.teach.lantern;
     t.boost ||= this.teach.boost;
-    if (this.sent && t.lantern === this.teach.lantern && t.boost === this.teach.boost) return;
+    t.ward ||= this.teach.ward;
+    t.lit ||= this.teach.lit;
+    if (this.sent && t.lantern === this.teach.lantern && t.boost === this.teach.boost && t.ward === this.teach.ward && t.lit === this.teach.lit) return;
     this.teach = t;
     this.send(ui);
   }
@@ -147,17 +180,35 @@ export class Teacher {
   first(what: FirstKind, h: Counts, ui: GameUI, n?: number): boolean {
     if (firstMet(what, h, this.runs)) return false;
     if (what === 'combo' && (this.runs < 1 && !firstLessonsDone(h))) return false;
+    // (Round 11, first2: "Moves fill it too" follows "Gold lights fill it": the combo's card waits for the lantern's. A
+    // first capture had the combo's card 13 s before the lantern's, and its "too" pointed at nothing.)
+    if (what === 'combo' && !firstMet('lantern', h, this.runs)) return false;
+    // (Round 11, first2: and on the first two runs, for a combo whose moves lit a cell, so "Moves fill it too" comes as
+    // the meter fills. Run 1's first combo card came just after a boost had emptied it: "the meter doesn't move".)
+    // (And with a cell still lit as it pays: a boost between spent it, and the card stood over an empty meter.)
+    if (what === 'combo' && this.runs < 2 && (!this.comboLit || this.lanternNow < 100)) return false;
+    if (what === 'combo' && this.clock - this.wardAt < WARD_COMBO_GAP_S) return false;
     if (!(ui.first?.(what, n) ?? false)) return false;
     h[cardKey(what)] = 1;
+    // (Round 11, first2: the HUD hears it at once. It heard only at the next tip shown or learned, so a fall 3 s after
+    // the save's card said "Wipeout", not "Wipeout: lantern empty", over an empty lantern.)
+    const ward = this.teach.ward === true || what === 'ward';
+    const lit = this.teach.lit === true || what === 'lantern';
+    if (ward !== (this.teach.ward === true) || lit !== (this.teach.lit === true)) {
+      this.teach = { ...this.teach, ward, lit };
+      this.send(ui);
+    }
     return true;
   }
 
   /** This frame's sim events and state: motes to the lantern, the combo's charge, the tips' moments. */
   frame(dt: number, events: readonly SimEvent[], sim: TeachSim, h: Counts, ui: GameUI): void {
     this.clock += dt;
+    this.paidNow = false;
     for (const e of events) {
       if (e.type === 'light' && e.gain > 0) ui.lanternGain?.('light', e.gain);
-      else if (e.type === 'comboBank' && e.points > 0) this.paid = true;
+      else if (e.type === 'comboBank' && e.points > 0) this.paid = this.paidNow = true;
+      else if (e.type === 'ward') this.wardAt = this.clock;
       else if (e.type === 'mech') {
         // (The mech1 lane's moments: a line's first lamp, a ghost's gift. Only the save's first of each is a tip's.)
         if (e.what === 'lamp' && this.lineAt < 0 && (h.line ?? 0) < 1) this.lineAt = this.clock;
@@ -168,8 +219,19 @@ export class Teacher {
         if (e.what === 'lamp') this.lastLamp = this.clock;
       }
     }
+    this.lanternNow = sim.s.lantern;
     const skill = sim.stats.litBySkill;
-    if (skill > this.skillWas + 0.5) {
+    const moved = skill > this.skillWas + 0.5;
+    if (sim.combo.active) {
+      if (this.comboFrom < 0) this.comboLit = false;
+      if (moved && events.some((e) => e.type === 'lantern' && e.phase === 'lit')) {
+        this.comboLit = true;
+        this.comboCells = Math.floor(sim.s.lantern / 100);
+      } else if (this.comboLit && Math.floor(sim.s.lantern / 100) < this.comboCells) this.comboLit = false;
+      // (Round 11, first2: a cell spent since (a boost, a save) takes it back: "Moves fill it too" came over a meter
+      // that had lit a cell and spent it on a boost 2 s before, and both readers saw "the meter doesn't move".)
+    }
+    if (moved) {
       ui.lanternGain?.('move', skill - this.skillWas);
       this.skillWas = skill;
     } else if (skill < this.skillWas) this.skillWas = skill;

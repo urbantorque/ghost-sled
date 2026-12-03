@@ -300,6 +300,9 @@ export interface RevealModel {
   event: { id: ChaosEvent; name: string; goal?: string } | null;
   /** All mood names, for the slot-reel animation. */
   reel: string[];
+  /** Round 11 (first2): said mid-run, after the run's first gate (app.ts liftStart): it stands smaller, so the view ahead
+   *  stays open at speed. */
+  late?: boolean;
 }
 
 export interface ResultsGhost {
@@ -599,6 +602,11 @@ export type FirstKind = 'lantern' | 'ward' | 'combo';
 export interface HudTeach {
   lantern: boolean;
   boost: boolean;
+  /** Round 11 (first2): the save has met the lantern's save (its card): only then does a fall with it empty say so. */
+  ward?: boolean;
+  /** Round 11 (first2): the save has met the lantern's first lit cell (its card, "Gold lights fill it"): only then is a
+   *  ghost's light said as light. */
+  lit?: boolean;
 }
 
 /** Round 10 (D1): the lesson layer's state beside the lesson (ui/hint.ts): a run is being ridden, and the touch zones

@@ -65,7 +65,8 @@ interface B {
 // ---------- the Beat union
 export type Beat =
   /** (Round 11, teach1: 'ward', a lit lantern took a crash: its line never loses the slot, ui/fx.ts ward.) */
-  | (B & { type: 'callout'; source: StyleKind | 'sketchy' | 'note' | 'ward'; say: Say })
+  // (Round 11, first2: 'charmWard', a hit a charm took with no cell spent: said as the charm's, never the lantern's card.)
+  | (B & { type: 'callout'; source: StyleKind | 'sketchy' | 'note' | 'ward' | 'charmWard'; say: Say })
   | (B & { type: 'stomp'; streak: number; late: boolean; title: string; lead: StampPart[]; x: number; z: number; heading: number; yetiHop: boolean })
   | (B & { type: 'streakBroken'; was: number })
   | (B & { type: 'bump'; side: -1 | 1; bank: boolean })
