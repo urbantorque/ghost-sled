@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { BoxGeometry, Color, InstancedMesh, Mesh, MeshBasicMaterial, ShaderMaterial } from 'three';
-import { KindTwins, kindOf } from '../src/render/kindtwins';
+import { KindTwins, kindOf, twinUniforms } from '../src/render/kindtwins';
 
 // Round 11 (the perf2 lane): one shader material drawn by two kinds of mesh is given a twin for the second kind, so
 // three never finds its program again at each change of kind; the twin shares its uniforms and defines.
@@ -25,7 +25,7 @@ describe('a material for each kind of mesh (round 11, perf2)', () => {
     const t = k.own(plain, m) as ShaderMaterial;
     expect(t).not.toBe(m);
     expect(plain.material).toBe(t);
-    expect(t.uniforms).toBe(m.uniforms);
+    expect(t.uniforms.uX).toBe(m.uniforms.uX);
     expect(t.defines).toBe(m.defines);
     // (The same twin for the same kind, frame after frame; the twin is its own kind's own.)
     const plain2 = new Mesh(new BoxGeometry(), m);
@@ -48,5 +48,15 @@ describe('a material for each kind of mesh (round 11, perf2)', () => {
     k.own(new InstancedMesh(new BoxGeometry(), basic, 2), basic);
     const p2 = new Mesh(new BoxGeometry(), basic);
     expect(k.own(p2, basic)).toBe(basic);
+  });
+
+  it('gives a twin its own entries for the lights three wires, and shares every other', () => {
+    const src = { uX: { value: 1 }, directionalLights: { value: [] as unknown[] }, directionalLightShadows: { value: [] as unknown[] } };
+    const u = twinUniforms(src);
+    expect(u.uX).toBe(src.uX);
+    expect(u.directionalLights).not.toBe(src.directionalLights);
+    expect(u.directionalLights.value).toBe(src.directionalLights.value);
+    u.directionalLightShadows.value = [];
+    expect(src.directionalLightShadows.value).not.toBe(u.directionalLightShadows.value);
   });
 });

@@ -1,4 +1,5 @@
 import { AdditiveBlending, AlwaysStencilFunc, CustomBlending, OneFactor, OneMinusSrcAlphaFactor, Scene as SceneClass, WebGLRenderTarget as WebGLRenderTargetClass, type Camera, type Material, type Mesh, type Object3D, type Scene, type ShaderMaterial, type WebGLRenderTarget, type WebGLRenderer } from 'three';
+import { twinUniforms } from '../kindtwins';
 
 // What the temporal reconstruction cannot know (taa.ts), drawn after it over the rebuilt frame, at the
 // frame's own size and with the lens back in its place: point sprites (powder, spray, sparks, weather,
@@ -249,7 +250,7 @@ export class AfterDraw {
     const t = m.clone();
     const sm = m as ShaderMaterial;
     if (sm.isShaderMaterial) {
-      (t as ShaderMaterial).uniforms = sm.uniforms;
+      (t as ShaderMaterial).uniforms = twinUniforms(sm.uniforms);
       (t as ShaderMaterial).defines = sm.defines;
     }
     t.onBeforeCompile = m.onBeforeCompile;

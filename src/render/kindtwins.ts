@@ -9,6 +9,19 @@ import type { Material, Mesh, ShaderMaterial } from 'three';
 // which the twin shares, with its defines (the same shader, so the same picture and the same program text). Render
 // only; nothing here touches the sim.
 
+/** The uniforms three points at its light state for each draw (getProgram), which a twin must not share with its
+ *  material: drawn under another light state (the reconstruction's after pass has none), it would leave the material's
+ *  pointing at that state's, and the material's next draw read lights that are not there. */
+const LIGHT_UNIFORMS = ['ambientLightColor', 'lightProbe', 'sunLights', 'sunLightShadows', 'directionalLights', 'directionalLightShadows', 'spotLights', 'spotLightShadows', 'rectAreaLights', 'ltc_1', 'ltc_2', 'pointLights', 'pointLightShadows', 'hemisphereLights', 'sunShadowMatrix', 'sunShadowCascade', 'directionalShadowMatrix', 'spotLightMatrix', 'spotLightMap', 'pointShadowMatrix', 'clippingPlanes'];
+
+/** A twin's uniforms: the material's own uniform objects (so every value the game sets reaches both), but its own for
+ *  the lights three wires (LIGHT_UNIFORMS). */
+export function twinUniforms(src: ShaderMaterial['uniforms']): ShaderMaterial['uniforms'] {
+  const u: ShaderMaterial['uniforms'] = { ...src };
+  for (const k of LIGHT_UNIFORMS) if (k in src) u[k] = { value: src[k].value };
+  return u;
+}
+
 /** What kind of mesh `o` draws `m` as, the way three tells programs apart (bits). */
 export function kindOf(o: Mesh, m: Material): number {
   const i = o as Mesh & { isInstancedMesh?: boolean; instanceColor?: unknown; isSkinnedMesh?: boolean; isBatchedMesh?: boolean };
@@ -50,7 +63,7 @@ export class KindTwins {
     let t = byKind.get(kind);
     if (!t) {
       t = m.clone();
-      (t as ShaderMaterial).uniforms = (m as ShaderMaterial).uniforms;
+      (t as ShaderMaterial).uniforms = twinUniforms((m as ShaderMaterial).uniforms);
       (t as ShaderMaterial).defines = (m as ShaderMaterial).defines;
       t.onBeforeCompile = m.onBeforeCompile;
       t.customProgramCacheKey = m.customProgramCacheKey;

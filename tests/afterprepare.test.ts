@@ -99,7 +99,7 @@ describe('the after pass waits for its programs (round 11, perf2)', () => {
     after.draw(rr as unknown as WebGLRenderer, scene, cam, new WebGLRenderTarget(1, 1), true);
     const twin = seen[0] as ShaderMaterial;
     expect(twin).not.toBe(mat);
-    expect(twin.uniforms).toBe(mat.uniforms);
+    expect(twin.uniforms.uX).toBe(mat.uniforms.uX);
     expect(twin.defines).toBe(mat.defines);
     expect(part.material).toBe(mat);
     expect(part.parent).toBe(scene);
