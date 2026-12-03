@@ -17,8 +17,26 @@ Probes (all in `scripts/playtest/`):
   page before it, and the profile read back to the source through the build's hidden source map.
 - `r11-smooth3-dig.cjs`: perf2's `r11-matrix.js` probes read for every frame over a bar from the click on Ride on, with
   the timed calls in it and the long animation frame that held it.
+- `r11-smooth3-far.js`: the far shadows' idle job's stats over a run's start.
+- `r11-smooth3-hero.js`: stills of a held run, today's and with the sun on the after layers (and, with `receive`, the
+  rider's meshes taking the shadow map), at set seconds or metres.
+- `r11-smooth3-again.js`: a Run Again's first frames one by one: the director's input and rival, the HUD model, the
+  draws, the results card and the pill as the page shows them.
 - `r11-matrix.js` (perf2's) gains `rideBy`: code run in the page in place of the Ride click (an Almanac page's Ride for
   the Long Night, as its button calls it).
+
+Against the bar, in short (each section has its frames):
+
+1. A set piece made in one frame: met. Each is made a share a frame; no carry frame over 50 ms on any tier (`s8`).
+2. A cold first visit's run start: not met. The first picture is 117 ms cold and 50 to 83 warm, on both builds; the
+   click's frame 39 to 62. Round 12 (decisions 1 and 2).
+3. The Long Night's start: Ride's click under 3 ms (was 84); the leg's `setCourse`, 66 ms, under the travel veil.
+4. The sound's first press: met after the title's first seconds (29 to 39 ms); within them it is the device opening,
+   136 to 380 ms (decision 4). The Core's long idle build after it is gone.
+5. The rider's shadow on High and Ultra: today's kept; lit changes nothing seen (decision 7).
+6. Frostfang's collapse on Low: traced; nothing in it is the collapse's to cut.
+7. A run's start reading the new run (the main lane's item): the results card and the pill's last rider gone before
+   the first picture; the HUD's own frames before it left to clear4 (decision 9).
 
 ## 1. A set piece is never made in one frame
 
@@ -102,7 +120,21 @@ vsyncs and the timed calls in it):
 (`world.ts setMood(mood, late)`, `settleMood`; `app.ts` startRun): a run's start lays the mood's palette, grade, sky
 and sun at once and leaves the props, the rails and the set pieces, which bake it into their meshes, to the first frame
 of the chain, before the bodies; a plain start (the same mood) has no such frame. A rebuild owed is paid by any later
-`setMood` call, late or not (the demo's, a relight). Measured: below.
+`setMood` call, late or not (the demo's, a relight). Measured (`s9`, built 05:16: the same moody first runs, base and
+branch in turn; ms, the frame by vsyncs):
+
+| | base | branch |
+|---|---|---|
+| the click's frame: `startRun` (frame) | High 54.2 (67), Ultra 54 (50), Low 63 (67) | High 45.2 (50), Ultra 50.7 (50), Low 62.3 (67), Medium 57.7 (50) |
+| in it, `setMood` | 10 to 16 | under 3 (not recorded) |
+| the mood's frame (`settleMood`) | | 7.4 to 11.9, in a frame of 16.5 to 16.9 |
+| the start piece | `makeNow` 36 to 62 | `makeSome` 17 to 19 |
+| the first picture (`frameRun`, frame) | 55 to 63 (67 to 83) | 53 to 72 (50 to 83) |
+
+The click's frame is 10 to 12 ms lighter where its mood changed. What is left in it on every tier: `setGhostField` 9
+to 12, `beginRun`'s `updateChunks` 8 to 11, the HUD's `show` about 10 (clear3's), the director's plan 4: 45 to 62 ms,
+so High, Ultra and Medium sit at three vsyncs and Low at four. The first picture is over the bar on every tier, both
+builds.
 
 **The first picture's programs compiled out of sight** (tried): `world.prepareRunPicture` compiled the scene as
 `startRun` left it, the casters' depth and the pass after the reconstruction in a chain frame (`compileLate`,
@@ -126,6 +158,10 @@ draw of the run's own geometry: 300-odd buffers sent and the draws' first set-up
 cold visit, the lake's mirror 9 to 14 more. A draw out of sight would carry that; it needs the run's camera, which the
 first `world.frame` places (`camera.update`), and the set pieces and the field placed as that frame places them, so it is
 a frame's work split in two, not a compile moved. Not done here: see the decisions.
+
+The branch without the precompile, cold (`s11`, built 05:16, the same probe, twice): the click's frame (`startRun`) 40.4
+and 39 ms; the run's first picture 117 and 117 ms (`renderer.render` 71.5 and 65.1, `bufferData` 20.6 in the first,
+the lake's mirror 7.4); from the run's start to its first picture 158 and 152 ms, as the base's. The console clean.
 
 **The far shadows' idle job at a start** (`s7`): the profile showed `stepFine` at 74 to 104 ms of its own in one
 callback after a moody Ride. Read sample by sample it is not: its 14 samples span 108 ms, 40.6, 16.9 and 19.9 ms apart
@@ -198,8 +234,21 @@ idle moment.
 its Core, and a press's Core when the press made the context, wait on `prepareAudio`'s slices (the chunk asked for again
 after, as before, should its fetch have failed). A press that comes while the samples are being made still finishes
 them in its gesture, as before, so its sound plays. The context's making is the same 310 to 324 ms, earlier, in an idle
-moment of the title. `tests/audioengine.test.ts`: the context made before the samples, no Core until a gesture. Measured
-on a release build: below.
+moment of the title. `tests/audioengine.test.ts`: the context made before the samples, no Core until a gesture.
+
+Measured (`s10`, built 05:16, the same probe):
+
+| the press | base | branch |
+|---|---|---|
+| Ride 25 s after the page loaded | | 35.0 ms (`buildCore`, the `Graph` 18.7 of it) |
+| Ride the moment it shows (3.8 to 4.1 s) | 158.5 ms (`newContext` 153.3) | 379.7 and 138.2 ms (`newContext` 372.4 and 135.7) |
+| after it, the Core's idle build | an idle callback of 148 ms | none over 50 ms: built from the samples once they were made |
+
+The Core's long idle callback in the run's first second is gone. The press itself is not: at 3.8 to 4.1 s the title's
+idle queue (`later.ts`) has not yet come to the sound, five chunks ahead of it, so the press still makes the context,
+and the device opening is 136 to 372 ms on this laptop, the same call on both builds. Making the context first within
+the sound's own preparation moves it only by the samples' time. Met for a press after the title's first seconds (29 to
+39 ms); not met for a press within them: see the decisions.
 
 **The cheer take** (`takes.ts cheerSlice`, committed 8d253c78): the cheer's samples in a plain function a slice at a
 time, its eleven voices' fields in a Float64Array, its filters as they were. V8's sampling heap profiler (node, the
@@ -207,6 +256,39 @@ take made in one go three times, old and new in turn): 19.5, 44.7 and 46.0 MB of
 6.0 and 6.6 MB now (the first pass is the cold one, before the slice function is optimised; warmed, 0.6 MB, all of it in
 `cheerSlice`). Its making 107 to 194 ms, now 54 to 71. All 17 takes hashed before and after (sha256 of each take's
 bits): none moved. `tests/takecheer.test.ts` holds the cheer's hash as the per-sample loop made it.
+
+## 5. The rider's shadow on High and Ultra
+
+perf2 (2b) found the rider drawn again after the reconstruction on High and Ultra with no lights, so taking no cast
+shadow, where it took Medium's and Low's to. **Lit** (54984cfe, dev only, `?debug&herolit=1`): the sun put on the
+after and hero layers too, and that pass's programs compiled with it (`after.ts host.lights`).
+
+**The stills** (`r11-smooth3-hero.js`: a run on the safe line held, the UI hidden, the frame taken as today's and then
+lit, each settled 700 ms): `s4` 24 pairs; `s12` 75, every 1.25 s from 3 to 33 s of Pinecrest and Frostfang on High and
+Sakura on Ultra; `s13` 72, held at the metres where something stands over or beside the line (Pinecrest's lift line,
+its tree run and its gate, Sakura's torii, Frostfang's arch and gate in its ravine). In the rider's region (the frame's
+lower middle) a pair differs by 3.1 grey levels in 255 at most. I looked at the nine most different pairs of `s12` and
+`s13`, the frames and their differences amplified eight times: edges only, the reconstruction's jitter, all over the
+frame; the rider is in no cast shadow in any of them, and no pair differs anywhere on the rider.
+
+**Why**: none of the rider's meshes takes the shadow map, on any tier. three's `receiveShadow` is false unless set,
+and `rider.ts` never sets it; the toon material reads the sun's shadow through three's `getShadowMask()`, which gives 1
+to a mesh that does not take it. So Medium's and Low's rider takes no cast shadow either. The one shade any tier's
+rider takes is the terrain's and the far shadows' (`farShadow`, uniforms of its own, which the pass after the
+reconstruction keeps). At run time (`s14`, the probe counting the rider's meshes in each held frame): 0 of its 7
+take the shadow map, on High, Medium and Ultra. Made to take it (the probe's `receive`, the sun on the after layers
+too; 15 pairs, Pinecrest on High and Medium, Sakura on Ultra, 4 to 9 s into the run), the rider takes its own shadow:
+the body's on the sled's deck and on its own back, 0.5 to 1.0 grey levels in 255 over the rider's region on High and
+Ultra, 0.1 to 0.4 on Medium, speckled along the deck's slats (the shadow map's acne). Seen side by side it is a
+slightly darker deck, no more.
+
+**Its cost** (`s13/cost-*`: Pinecrest, 20 s of the safe line, the scaler held at 1, today's and lit in turn, twice, High
+and Ultra; the game's own GPU timer): the GPU's p50 today's 14.2 to 15.1 ms, lit 13.6 to 15.8; the frame callback's
+p50 5.5 to 5.9 and 5.7 to 6.0. Within the noise. (The first pass's 22.9 ms of GPU was the machine warming.)
+
+**Kept today's.** Lit changes nothing a player sees, so a blind pair of it is two copies of one frame: none was put to
+a critic. The dev switch is taken out again (world.ts and after.ts as they were at 9e79fd1f). Whether the rider
+should take cast shadows at all, on every tier, is a look question for the rider's owner: see the decisions.
 
 ## 6. Frostfang's collapse on Low
 
@@ -230,3 +312,152 @@ coming into reach before it, made a share a frame (`makeSome`, `NOW_MS` = 6 ms o
 section 1), and four or five draws. Nothing in it is the collapse's to cut. Tried: its lamps' places worked out once a
 play, not 40-odd course calls a frame (`verbworld.ts`): p50 0.5 to 0.4, inside the noise between the two trials, so not
 kept. The look is untouched.
+
+## 7. A run's start reads the new run (the main lane's item, from clear3)
+
+clear3 found run 2 opening on the last run's rider in the race pill ("Bram Oakhollow 91 m behind you", stale to 0.2 to
+0.4 s on the run's clock), guarded by a 0.6 s wait on the pill (`hud.ts PILL_SETTLE_S`), and the last results still
+fading over the new run's first frame (the clock over "4th"). The bar: the last results gone, and the director and the
+HUD reading the new run, before the run's first picture; the camera's opening shot unchanged.
+
+**Traced** (`r11-smooth3-again.js`: a run on the safe line carried to its line, the results 4 s, then Run Again; every
+frame from the press, with the director's input and rival, the HUD model, whether the world drew, the results card's
+state and the pill as the page shows it; Pinecrest on High, plain and moody; `s15` on the 05:16 build, which has no
+clear3 guard):
+
+- **The director was never stale.** Its first frame after a Run Again reads the new run: the rider at 2.0 to 2.2 m, the
+  new field's poses (0 to 3 of 5 to 8 riders ready), and a rival of the new field 1 m away ("Speedy Nils, 1",
+  "Ravi_on_Fire, 1"). The game sent the HUD the right rider from the first picture.
+- **The pill kept the last run's name.** `hud.ts show()` forgot the name it had shown (`nameShown`) but left it in the
+  pill, and a new name has to hold `RANK_SETTLE_MS` (180 ms) before it replaces the one in the pill, unless the pill is
+  empty. So from the run's first picture the pill was up with the last run's rider and gap ("Juno Vale 9 m ahead",
+  "tove_runs 5 m behind you") for 10 to 12 frames, to 0.2 or 0.25 s on the run's clock, then the new rider.
+  **Fix** (one line in `show()`): the pill's name is emptied as the HUD comes up, so the run's first rider is named at
+  once.
+- **The results card's 200 ms fade outlasts the start.** Run Again's click frame hides the card (`is-out`, 200 ms);
+  the run's first picture comes two frames later (more when the start piece is made in the chain), so it and the nine
+  to eleven after it came up under the fading card, hidden at 0.18 to 0.2 s on the run's clock. **Fix**: a run's start
+  cuts the card (`ui.cutResults`, `dom.ts Layer.cut`: hidden at once, its exit not played); every other way out of the
+  results keeps its fade.
+
+`s16` (the same probe on the branch, built 06:22): the card hidden from the click frame on, in every run started; the
+pill up from the run's first picture naming the new field's rider ("Speedy Nils side by side", "Ravi_on_Fire side by
+side"), never the last run's. The console clean. `tests/runstartclean.test.ts`: the cut (at once, from open or fading,
+nothing of the fade left to land later), the other ways out keeping their fade, and the two lines in place.
+
+**Not changed, and what is left** (from the code, not seen in a capture): the HUD comes up in the click frame
+(`ui.showHud` in `startRun`, not my line) and is first written in the run's first picture's frame. Over the frames
+between (33 to 150 ms in `s16`) it fades in (240 ms) still holding what the last run left in it: its place's flag and
+its clock (the clock may be on the figures' canvas, which nothing draws in those frames). See the decisions. The
+camera's opening shot is untouched.
+
+## Every hunk in a shared or another lane's file
+
+`src/game/app.ts` (shared):
+
+1. The imports: `TRAVEL_TIMING` from `../ui/title` (one line added).
+2. `rideNight`: its one line made 17. A first leg on another mountain goes under `ui.titleVeil`, its course set by
+   `prepareCourse` there, and `ride()` once ready and the veil's `HOLD_MS` and `OUT_MS` are spent (e2d4260b).
+3. `startRun`: `this.world.setMood(chaos.mood)` becomes `setMood(chaos.mood, true)` (one line, 2d97f62d).
+4. `startRun`'s chain (smooth1's): the bodies' step named `bodies`, and a first step before it that gives the mood's
+   rebuild its own frame when one is owed (six lines added, one changed, 2d97f62d).
+5. `prepareCourse`: `whenStartReady()` in place of `whenWarm()`, with its comment (e2d4260b).
+6. `startRun`: `this.ui.cutResults();` after `this.hideResults();`, with its comment (three lines added, section 7).
+
+`src/ui/ui.ts` (shared): `cutResults()` after `hideResults()` (seven lines added, section 7).
+
+`src/render/world.ts` (shared):
+
+1. `AHEAD_MS` and `START_WAIT_MS` after `START_MS` (e2d4260b).
+2. `setMood(mood, late = false)`: its three `if (!same) ...setCourse` lines are two, owing or making the rebuild
+   (2d97f62d).
+3. After `setMood`: `moodDue`, `settleMood()`, `buildMood()` (20 lines added, 2d97f62d).
+4. `prepareAhead` gives `AHEAD_MS` (was `START_MS`); `whenStartReady()` after it (22 lines, e2d4260b).
+
+(The dev switch `?debug&herolit=1` in the constructor, 54984cfe, is taken out again: section 5.)
+
+Other lanes' files:
+
+- `src/render/landmarks.ts` (the set pieces, course2's and smooth1's): `makeSome` in place of `makeNow` (a piece's
+  layout, its steps and its merge each a job of a share), `NOW_MS` and `START_PIECE_MS`, `Build.merging`, the idle pump
+  giving the merge what is left of its period, `finish(b, g)` (9c87a177, 8dbdd752).
+- `src/render/piecemerge.ts`: new (8dbdd752).
+- `src/render/stagedress.ts`: the stages dressed one at a time (`dressStage`, `dressAll`, `later`, `update` dressing a
+  stage in reach) (df5ca869).
+- `src/render/postfx/after.ts` (perf2's): as it was at 9e79fd1f (54984cfe's `host.lights` taken out again).
+- `src/audio/engine.ts`: `prepare()` makes the early context before the samples; `create()`'s and `earlyContext()`'s
+  Core wait on `prepareAudio()` (a8effc08).
+- `src/audio/takes.ts`: the cheer take a slice at a time, `cheerSlice` (8d253c78).
+- `src/ui/hud.ts` (clear3's): in `show()`, after `this.nameShown = '';`, `this.nextName.str('');` with its comment
+  (three lines added, section 7). clear3's own `show()` change, the lantern's cells, is six lines above it.
+- `src/ui/dom.ts`: `Layer.cut()` after `hide()` (nine lines added, section 7).
+- `scripts/playtest/r11-matrix.js` (perf2's): `rideBy` (five lines).
+- Tests: `tests/setpiecesteps.test.ts`, `tests/takecheer.test.ts` and `tests/runstartclean.test.ts` new;
+  `tests/stagedress.test.ts` and `tests/audioengine.test.ts` added to.
+
+Nothing a save holds is touched. No set piece gains a draw on Low. The sim is untouched (`tests/five.test.ts` green).
+
+## What the main lane must decide
+
+1. **The run's first picture is over the bar on every tier, warm or cold** (section 2): 50 to 83 ms frames warm, 100 to
+   133 ms on a cold first visit, both builds. It is three's first draw of the run's own geometry (300-odd buffers sent,
+   the draws' first set-up) and the lake's mirror, not compiles. *Recommend:* a round 12 item for the world's owner:
+   split the first picture's `world.frame` in two, its updates (the camera placed, the field and the set pieces shown)
+   on a frame that draws nothing, then the scene drawn out of sight into the scene pass's target on the next, so the
+   first picture shown is an ordinary frame. Not a compile moved: the precompile was tried and held the first picture a
+   third of a second longer for nothing.
+2. **The click's frame is 45 to 62 ms** (section 2): High, Ultra and Medium at three vsyncs, Low at four. What is left
+   is the HUD's `show` (about 10, clear3's), `setGhostField` 9 to 12 and `beginRun`'s `updateChunks` 8 to 11.
+   *Recommend:* clear3 or the main lane show the HUD on the first picture's frame or the bodies' frame, and
+   `setGhostField` moves into the bodies' frame (smooth1's chain); either brings Low to three vsyncs.
+3. **A switch's, a night leg's and Run Again's `setCourse`** (section 3): 66 to 83 ms, under the travel veil, the
+   night's beat or the results card. *Recommend:* take as masked this round (the veil and the card animate on the
+   compositor); round 12 slices `setCourse` over the veil's frames if a switch is to meet the bar outright.
+4. **A press in the title's first seconds still opens the audio device in its gesture** (section 4): 136 to 372 ms,
+   one browser call. The sound's own preparation now makes the context first, but the title's idle queue reaches the
+   sound sixth (`app.ts`, `later(() => this.audio.prepare())` after the director, the run's worlds, the lights, the
+   menus and the run's UI), past 4 s. *Recommend:* move that line to the head of the queue (one line in `app.ts`, a
+   reorder I was not to make in a shared file); the device opening then lands on the title's first idle moment, where
+   it already lands for every later press, and a quick Ride finds the context made. The Core's idle build after such a
+   press (148 to 249 ms in the run's first second) is gone either way (a8effc08).
+5. **Sakura's pagoda** (section 1): not the same piece made twice. *Recommend:* course2 reseeds its build.
+6. **The results' long frames** (`s8`, every tier): idle callbacks and frames of 67 to 350 ms on the results, the
+   album's sticker encoded there (`keepShots`, photoshoot.ts `encodeThumb`). Not mine. *Recommend:* its owner encodes
+   off the main thread (`OffscreenCanvas.convertToBlob` in a worker) or after the results' timeline.
+7. **The rider takes no cast shadow on any tier** (section 5), not on High and Ultra alone as perf2 read it: none of
+   its meshes takes the shadow map. Lit (the sun on the after layers) changes nothing seen, costs nothing measurable,
+   and was not taken. *Recommend:* keep today's look this round. If the rider is to sit in the trees' and the gates'
+   shadows, it is the rider owner's look item for every tier at once (`receiveShadow` on its parts, and the sun on the
+   after and hero layers for High and Ultra), with its own blind pair at places it does pass through a shadow (none of
+   the 196 held frames on the safe line found one) and the deck's acne seen to first.
+8. **The race pill's 0.6 s guard** (clear3's `PILL_SETTLE_S`, section 7). What it covered was the pill's own last name,
+   not the game: the director reads the new run from its first frame, and with the name emptied in `show()` the pill
+   names the new field's rider from the first picture. *Recommend:* clear4 decides on the guard as a choice of when
+   the pill first shows, not as cover; nothing stale is left for it to hide.
+9. **The HUD's frames before the first picture** (section 7): it comes up in the click frame and is first written in
+   the first picture's, fading in over the 2 to 7 frames between with the last run's place and clock still in it.
+   *Recommend:* clear4 (the HUD's owner after clear3) either shows the HUD on the first picture's frame (the line
+   `ui.showHud` moved from `startRun` to the run's first `frameRun`) or has `show()` clear what the last run left (the
+   place's flag, the clock and its canvas figure). I did not move another lane's line.
+
+## Text for the owned files
+
+For DECISIONS.md (the main lane's to place and number):
+
+> smooth3 (round 11, wave C). A set piece is never made in one frame: its layout, each step and its merge (sliced,
+> `piecemerge.ts`, the same geometry to the bit) are jobs of a share, 6 ms of a drawn frame, 16 of a start's frame that
+> draws nothing. The stages' dressing is built a stage at a time. A Long Night's first leg on another mountain is set
+> under the title's travel veil; a run onto a course set a moment before waits for its start's ground. A moody start's
+> props, rails and set pieces are remade in its light on a chain frame of their own. The sound's early context is made
+> before its samples, and no Core is built without them. Not met: the run's first picture (50 to 83 ms warm, 100 to 133
+> cold) and the click's frame on Low (62 ms): round 12. Tried and dropped: the first picture's programs compiled out of
+> sight (it held the picture longer for nothing), and a cache of the collapse's lamps (nothing measurable). The rider's
+> shadow on High and Ultra: today's kept. The rider takes no cast shadow on any tier (none of its meshes takes the
+> shadow map), so the sun on the after layers changes nothing seen. A run started from the results cuts the card at
+> once, and the race pill forgets the last run's rider as the HUD comes up: run 2 no longer opens under the last
+> results or on the last run's rider (the director was reading the new run all along).
+
+For LISTENING.md: nothing heard changes. The sound's early context is made before its samples and its Core waits on
+them; a press before the samples are made still finishes them in its gesture, so its sound plays as before.
+
+For ART.md, README.md and ASSETS.md: nothing. (The rider's shadow on High and Ultra: section 5.)
