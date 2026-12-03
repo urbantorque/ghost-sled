@@ -43,7 +43,9 @@ export const MECH = {
   /** The first line passed by or put out: once, on the next one. */
   'tip.lineMissed': 'Thread the lamps clean',
   /** The first time a ghost the rider can pass is within reach (its light brightens). */
-  'tip.gift': 'Pass ghosts close',
+  // (Round 11, clear3: the light it gives named, so "Light from Old Wren" a moment later answers it; "Pass ghosts close"
+  // and the light read to a reader as two things.)
+  'tip.gift': 'Pass close for light',
 
   // ---------------------------------------------------------------- the "How to ride" sheet's rows
   'sheet.line.name': 'Lamplit line',
