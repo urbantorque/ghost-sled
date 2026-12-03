@@ -10,6 +10,9 @@ import { tp } from './deck/pieces';
 import { lineOutWords, tm } from './deck/mech';
 import { pieceAsked } from '../game/reached';
 
+/** Round 11 (clear3): the score stays up from the finish to the results (app.ts FINISH_RESULTS_MS is 3 s). */
+const FINISH_SCORE_MS = 4000;
+
 // The beat router: the overlay's half of the beats contract (src/game/beats.ts). The game hands the
 // UI every run-time named moment once per frame, in the order the director made them, and this turns
 // each one into its callout line, card or HUD state. The list is the director's reused array: nothing
@@ -328,6 +331,10 @@ export class BeatRouter {
           this.fx.retireStamp();
           // (The banner band is a polite live region: this says itself.)
           this.notices.finish(clock(b.seconds), b.rank, b.of);
+          // (Round 11, clear3: and its points, with the score shown to the run's total until the results: the HUD's last
+          // score was 12,000 to 17,000 short of the results', the finish's bonus never said.)
+          if (b.bonus > 0) this.fx.pop(tr('say.finish'), b.bonus, 'big');
+          this.hud.showScore(false, FINISH_SCORE_MS);
           break;
         case 'missionPop':
         case 'unlockPop':

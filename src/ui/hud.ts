@@ -878,9 +878,9 @@ export class Hud {
    * A combo paid into the score: the score shows under the time for SCORE_MS, counting what comes in meanwhile. A
    * mid-run New best shows it in gold-white (your best's colour).
    */
-  showScore(best = false): void {
+  showScore(best = false, ms = SCORE_MS): void {
     const now = performance.now();
-    this.scoreUntil = now + SCORE_MS;
+    this.scoreUntil = Math.max(this.scoreUntil, now + ms);
     this.score.str(tr('hud.score', { n: Math.round(this.lastScore) }));
     if (this.scoreOn.set(true)) {
       if (!reduced()) play(this.scoreEl, [{ opacity: 0, transform: 'translateY(-4px)' }, { opacity: 1, transform: 'none' }], { duration: 240, easing: EASE_OUT });

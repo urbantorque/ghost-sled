@@ -114,6 +114,9 @@ export const HUD = {
   'say.bestWipeout': 'Your best wiped out',
   'say.veryNear': 'Very near miss',
   'say.rough': 'Rough landing',
+  // (Round 11, clear3: the finish's own points, on the callout line as the card says the time: the HUD's last score
+  // was 12,000 to 17,000 short of the results', the finish's bonus never said.)
+  'say.finish': 'Finish',
   'say.km': '{km} km',
   /** Your own best, inside a line ("0.8 s ahead of your best"); a distance read out. */
   'say.yourBest': 'your best',
@@ -197,9 +200,10 @@ export const HUD = {
   'card.ward.line': 'It took the crash',
   /** Round 11 (teach1, T2): the save's first combo paid, once run 1's lessons are done, in place of its callout. (DECISIONS
    *  436: "too", so this card and the lantern's, "Gold lights fill it", read as two sources, not two answers to one
-   *  question. The card wears the lantern's glyph: "it" is the lantern.) */
+   *  question. The card wears the lantern's glyph: "it" is the lantern.) (DECISIONS 437, clear3: "Moves fill it too" left
+   *  readers asking "fill what?": the lantern by name.) */
   'card.combo.title': 'Combo +{n}',
-  'card.combo.line': 'Moves fill it too',
+  'card.combo.line': 'Moves fill your lantern',
   /** A race starting: a rider named at the start, or a race to a line of light; `m` is "300 m". */
   'card.race.catch': 'Catch {name}',
   'card.race.beat': 'Beat {name} in {m}',

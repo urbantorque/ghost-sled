@@ -2618,7 +2618,8 @@ export class App {
   private missionInputs(): { state: MissionState; sum: RunSummary; ctx: MissionCtx } {
     const d = this.save.data;
     const sum = this.summary();
-    sum.ghostsPassed = Math.min(this.passedThisRun.size, this.director.shownPasses.size);
+    // (Round 11, clear3: passes kept, the ghost still behind you now, as the results will count them.)
+    sum.ghostsPassed = Math.min(this.run ? this.keptPasses(this.run.sim, true) : 0, this.director.shownPasses.size);
     return { state: this.settlement ? this.settlement.missionsBefore : d.missions, sum, ctx: { unlockedBiomes: unlockedBiomes(d.ghostsPassed) } };
   }
 
@@ -3405,6 +3406,22 @@ export class App {
     return { time: sim.finished ? sim.s.finishTick / 60 : null, distance: sim.distance };
   }
 
+  /** Round 11 (clear3): whether a ghost this run passed is still behind you. At the run's end by the race's order (time,
+   *  then distance: the order the results show); mid-run (`live`) by where it rides on this frame. "You overtook 3 ghosts"
+   *  beside "6th of 6" read as the game lying: the results, Details, the next mountain's count and the missions all read
+   *  this one count of passes kept. */
+  private keptPass(t: GhostManager['tracks'][number], you: Standing, live: boolean): boolean {
+    if (!t.ready || !this.passedThisRun.has(t.entry.id)) return false;
+    if (!live) return !aheadOf(trackStanding(t), you);
+    const p = this.ghostPoses.get(t.entry.id);
+    return !!p && p.z <= this.view.z;
+  }
+
+  private keptPasses(sim: Sim, live = false): number {
+    const you = this.youStanding(sim);
+    return this.ghosts.tracks.filter((t) => this.keptPass(t, you, live)).length;
+  }
+
   /** Each ghost's gap to you on this frame's poses, against the rider as rendered, and your place
    *  counted from the same gaps: where you stood as the run ended, before the grudge is settled from it
    *  (persistRun). */
@@ -3498,7 +3515,8 @@ export class App {
       gates: st.gates,
       yetiHop: st.yetiHop,
       outranAvalanche: st.outranAvalanche,
-      ghostsPassed: this.passedThisRun.size,
+      // (Round 11, clear3: passes kept, the ghosts this run passed that are behind you at its end.)
+      ghostsPassed: this.keptPasses(sim),
       grudgeBeaten: this.grudgeBeaten,
       chaos: this.chaos.mood !== Mood.None || this.chaos.event !== ChaosEvent.None,
       seconds: sim.tick / 60,
@@ -3743,7 +3761,7 @@ export class App {
     // replay worker reports it), and the Passed stamps are exactly the overtakes counted this run.
     const ghosts = this.ghosts.tracks
       .filter((t) => t.ready)
-      .map((t) => ({ name: t.entry.name, kind: t.entry.kind, score: t.entry.score, distance: t.distance, time: trackStanding(t).time, passed: this.passedThisRun.has(t.entry.id) }))
+      .map((t) => ({ name: t.entry.name, kind: t.entry.kind, score: t.entry.score, distance: t.distance, time: trackStanding(t).time, passed: this.keptPass(t, you, false) }))
       .sort((a, b) => byStanding({ time: a.time, distance: a.distance }, { time: b.time, distance: b.distance }));
     // Why the card's place is not the one the HUD showed as you fell: the ghosts that were behind you
     // then and whose whole run went further rode on past the wreck. Those whose 'passed you' played
@@ -3840,7 +3858,9 @@ export class App {
         event: sim.finished ? null : this.director.eventNote(sim),
         // (Round 11, first2: the ladder's rung, "0.3 s from Brave Rhea and 42nd place", once the ladder is reached.)
         rung: climb && reachAt(d.runs).ladder ? rungHook(climb.spot, you) : null,
-        gold: board ? goldHook(sim.stageTicks, board, held.stages) : null,
+        // (Round 11, clear3: and a stage's gold, with the ladder, whose medals row is where a stage's gold is first shown.
+        // "1.0 s from gold in stage 2" on run 3 named a gold, and a stage by number, that nothing had shown.)
+        gold: board && reachAt(d.runs).ladder ? goldHook(sim.stageTicks, board, held.stages) : null,
         decided,
         dailyOpen: this.mountain.id !== 'daily' && this.dailyReady ? dailyHook(dailyStreakNow(d.daily, today), d.daily.last === today) : null,
       }),
@@ -5135,6 +5155,8 @@ export class App {
         chased: sim.dyn.avalanche.phase === 1 || sim.dyn.avalanche.phase === 2,
         tumbling: s.tumble > 0,
         lit: s.lantern >= 100,
+        // (Round 11, clear3: whole cells lit, for run 1's boost tip, which waits for two.)
+        cells: Math.floor(s.lantern / 100),
         dashed: sim.stats.dashes > 0,
         astray: s.grounded && sim.course.edgeExcess(s.x, s.z) > 0,
         grabbing: s.grab !== 0,

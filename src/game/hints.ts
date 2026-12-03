@@ -62,6 +62,8 @@ export const LIP_REMIND_S = 2.3;
 /** The boost: up this long (s), twice a run. */
 export const BOOST_UP_S = 6;
 export const BOOST_SHOWS = 2;
+/** Round 11 (clear3): on run 1 the boost's tip waits for this many cells lit, so the tip never spends the only save. */
+export const BOOST_CELLS_RUN1 = 2;
 /** The landing: from this long (s) before touchdown, on a flight of at least FLIGHT_S all told, three times a run. */
 export const LAND_CUE_S = 0.9;
 export const FLIGHT_S = 1.2;
@@ -149,6 +151,8 @@ export interface HintFrame {
   tumbling?: boolean;
   /** A whole lantern is lit (a boost to spend), and the run has boosted at least once. */
   lit?: boolean;
+  /** Round 11 (clear3): whole cells of the lantern lit (undefined: not known, read as enough). */
+  cells?: number;
   dashed?: boolean;
   /** A set piece is being ridden: no boost lesson over it. */
   setPiece?: boolean;
@@ -329,7 +333,10 @@ export class HintCoach {
     // (On a straight, as the brief has it: a new player boosting into a bend crashed, and read the boost as the crash.)
     // (Round 11, first2: and after the lantern's card. A capture had "Press to boost" 0.6 s before "Lantern lit / Gold
     // lights fill it": the card, refused in the air, came at the next landing, and the tip had taken that landing first.)
-    if (!want && open('dash') && !learned.includes('dash') && boostLeft && f.lit && f.litCard !== false && quiet('dash') && steerDone && firstDone && (up('dash') || f.straight !== false)) want = 'dash';
+    // (Round 11, clear3, DECISIONS 437: on run 1, with two cells lit, spend one and keep one. At the first lit cell the
+    // game's own advice spent the only save, and "Wipeout: lantern empty" followed.)
+    const spare = f.runs >= 1 || f.cells === undefined || f.cells >= BOOST_CELLS_RUN1;
+    if (!want && open('dash') && !learned.includes('dash') && boostLeft && f.lit && spare && f.litCard !== false && quiet('dash') && steerDone && firstDone && (up('dash') || f.straight !== false)) want = 'dash';
 
     // The gate (from run 2): "Ride through one" as the run's next gate comes up, until it is ridden.
     const gateIn = f.gateIn ?? Infinity;

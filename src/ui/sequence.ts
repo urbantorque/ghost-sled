@@ -12,8 +12,9 @@ import { paidTotal } from './paid';
 import { tr } from './deck/results';
 import { medalWord } from './deck/names';
 import { tn } from './deck/night';
+import { prizeWords } from './deck/books';
 import { firstFinish, levelOf, shortMountain } from '../game/goals';
-import { xpNamed } from '../game/reached';
+import { reachAt, xpNamed } from '../game/reached';
 
 // Round 9 (U2): the results in three beats over the live scene, about 2.5 s (round 8's directed sequence was about
 // five). One, how you did: the place, the word and the time, then one fact in words. Two, the one reward that matters
@@ -290,7 +291,11 @@ export function storyReward(m: ResultsModel): StoryReward | null {
   const sp = m.spine;
   // (A prize of gifts is not turned over: it joins the run's own on the bar, one figure, "+124 gifts". A card of "70
   // gifts" over "+54 gifts" read as two hauls that disagree, the bigger one not yours.)
-  const opened = [...(sp?.opened ?? [])].filter((o) => o.kind !== 'gifts').sort((a, b) => RANK_ORDER.indexOf(a.kind) - RANK_ORDER.indexOf(b.kind));
+  // (Round 11, clear3: nor one whose system is not yet named (reached.ts): run 2's "Level 3 / Daily contracts / Three
+  // goals each day" named contracts a run before the game says what they are, and run 3's "The Spirit Album" nine runs
+  // before. Its door says it when it is reached; the bar shows the level alone.)
+  const reach = reachAt(m.runs ?? Infinity);
+  const opened = [...(sp?.opened ?? [])].filter((o) => o.kind !== 'gifts' && prizeWords(o, reach) !== null).sort((a, b) => RANK_ORDER.indexOf(a.kind) - RANK_ORDER.indexOf(b.kind));
   const r = opened[0];
   if (r) {
     // (The kicker names the rank the bar reached, whichever page gave the prize: "Rider Rank 5" over a part-filled
@@ -464,7 +469,9 @@ export class Story {
       const sky = h('span', 'gs-mtn-sky');
       sky.innerHTML = biomeArt(reward.mountain.biome);
       const art = h('span', `gs9-got-art b-${reward.mountain.biome}`, sky);
-      const n = h('span', 'gs9-got-n', reward.mountain.name);
+      // (Round 11, clear3: by its short name, as run 1's card and the button say it: "Frostfang" on run 1 and
+      // "Frostfang Glacier" on run 2 read as two mountains.)
+      const n = h('span', 'gs9-got-n', shortMountain(reward.mountain.name));
       n.setAttribute('translate', 'no');
       got.append(art, h('span', 'gs9-got-k', tr('results.card.new')), n);
     } else if (reward?.kind === 'prize') {

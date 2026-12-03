@@ -154,6 +154,14 @@ describe('the first ride: steer, crouch, jump', () => {
     expect(e.step(first({ timer: 20.1, lit: true, busy: true }), h).show).toBeNull();
   });
 
+  // (Round 11, clear3, DECISIONS 437: spend one, keep one. At the first lit cell the tip spent the only save.)
+  it('on run 1 waits for two lit cells, so the tip never spends the only save; from run 2 one will do', () => {
+    const h: HintCounts = { steer: 1, crouch: 1, pop: 1 };
+    expect(shows(play(new HintCoach(), h, () => first({ timer: 20, lit: true, cells: 1 }), 2))).toEqual([]);
+    expect(shows(play(new HintCoach(), h, () => first({ timer: 20, lit: true, cells: 2 }), 1))).toEqual(['dash']);
+    expect(shows(play(new HintCoach(), h, () => ground({ runs: 1, timer: 20, lit: true, cells: 1 }), 1))).toEqual(['dash']);
+  });
+
   it('a rider who never steers is not told for a whole run: it is up for its time, then back only in the bank', () => {
     const c = new HintCoach();
     const h: HintCounts = { crouch: 1, pop: 1 };
