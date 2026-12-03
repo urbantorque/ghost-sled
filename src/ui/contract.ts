@@ -596,7 +596,8 @@ export type HintKind = 'steer' | 'crouch' | 'drift' | 'pop' | 'stomp' | 'draft' 
  *  keeping's "Keep moving, don't fall". */
 export type TipKind = 'charm' | 'line' | 'lineMissed' | 'gift' | 'combo';
 /** Round 11 (teach1, T1 and T2): a thing met for the first time on a save, on the one card slot's middle card. */
-export type FirstKind = 'lantern' | 'ward' | 'combo';
+// (Round 11, clear3: 'falls', the fall limit, taught where it is first said: "2 falls left / After that, you’re out".)
+export type FirstKind = 'lantern' | 'ward' | 'combo' | 'falls';
 /** Round 11 (teach1): what the HUD has been taught on this save, so each piece arrives once: the lantern on run 1 once
  *  its lessons are done (later runs from the start), and the boost's key cap once its tip has shown. */
 export interface HudTeach {
@@ -607,6 +608,10 @@ export interface HudTeach {
   /** Round 11 (first2): the save has met the lantern's first lit cell (its card, "Gold lights fill it"): only then is a
    *  ghost's light said as light. */
   lit?: boolean;
+  /** Round 11 (clear3): the save has been shown the wake's tip (or ridden one with it up): only then is a wake said. */
+  wake?: boolean;
+  /** Round 11 (clear3): the save has been shown the drift's lesson (or drifted with it up): only then is a drift said. */
+  drift?: boolean;
 }
 
 /** Round 10 (D1): the lesson layer's state beside the lesson (ui/hint.ts): a run is being ridden, and the touch zones

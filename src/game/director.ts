@@ -2,12 +2,12 @@ import { type ChaosEvent, Mood } from '../sim/chaos';
 import type { BiomeId } from '../sim/mountains';
 import type { RivalEvent } from '../sim/rivals';
 import type { StyleKind } from '../sim/scoring';
-import { SYNERGIES } from '../sim/charms';
+import { CHARM, SYNERGIES } from '../sim/charms';
 import { charmTakeLine } from './charmcopy';
 import { TRICKS } from '../sim/tricks';
 import { flipWords, graveName, legendWords, nm, stageName, styleWords, synergyWords, trickCallWords } from '../ui/deck/names';
 import { tr } from '../ui/deck/hud';
-import { FIRST_RUN_STOMP, FREE_TUMBLE_Z, type Sim, type SimEvent } from '../sim/sim';
+import { FIRST_RUN_STOMP, FREE_TUMBLE_Z, LANTERN, type Sim, type SimEvent } from '../sim/sim';
 import type { StyleTone } from '../ui/contract';
 import { CRASH_PACK_NEAR_M, IDLE_FEEL, NAMED, POP_DEFER, WHISKER_GAP, WHISKER_SPEED, type Beat, type BeatLogEntry, type BeatOf, type Feel, type GhostRef } from './beats';
 import { FinaleTracker } from './finales';
@@ -1232,6 +1232,8 @@ export class Director {
           if (e.phase === 'start') this.streak.crash();
           if (e.phase === 'start') this.fellAt = sim.distance;
           const b: BeatOf<'tumble'> = { type: 'tumble', tick: p.tick, phase: e.phase, cause: e.cause, left: e.left, free, x: sim.s.x, z: sim.s.z };
+          // (Round 11, clear3: a fall with a cell lit under Comet's Tail, which never lets the lantern save you: said why.)
+          if (e.phase === 'start' && sim.charms?.includes(CHARM.comet) && sim.s.lantern >= LANTERN) b.noSave = true;
           if (e.phase === 'start') b.say = { label: tumbleText(free, e.left), points: 0, tone: 'lost' };
           this.push(b, sim);
           break;

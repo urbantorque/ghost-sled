@@ -8,7 +8,7 @@ import { momentLine } from './momentcopy';
 import { tr } from './deck/hud';
 import { tp } from './deck/pieces';
 import { lineOutWords, tm } from './deck/mech';
-import { pieceAsked } from '../game/reached';
+import { LANDING_RUN, pieceAsked } from '../game/reached';
 
 /** Round 11 (clear3): the score stays up from the finish to the results (app.ts FINISH_RESULTS_MS is 3 s). */
 const FINISH_SCORE_MS = 4000;
@@ -132,6 +132,13 @@ export class BeatRouter {
           }
           // A sketchy landing is a loss of the landing: a PERFECT LANDING stamp still up retires first.
           if (b.source === 'sketchy') this.fx.retireStamp();
+          // (Round 11, clear3: no style word before its time. A wake and a drift wait for their lessons, the points still
+          // counted; and before run 3, when landings are named, a clean landing is "Landed", a step under "Good landing".)
+          if ((b.source === 'draft' && this.hud.wakeTaught === false) || (b.source === 'drift' && this.hud.driftTaught === false)) break;
+          if (b.source === 'clean' && this.hud.runNo < LANDING_RUN) {
+            this.say({ ...b.say, label: tr('hud.call.landed') });
+            break;
+          }
           this.say(b.say);
           break;
         case 'stomp':
@@ -262,15 +269,17 @@ export class BeatRouter {
           // up, how many falls are left (the get-up pips said it before). A free fall costs none, so says no more.
           const falls = tr('hud.call.falls', { n: Math.max(0, b.left) });
           if (b.phase === 'end') {
-            if (!b.free) this.say({ label: falls, points: 0, tone: 'normal' });
+            // (Round 11, clear3: not over its first-time card, which says the count with what it means.)
+            if (!b.free && !this.notices.hasFirst('falls')) this.say({ label: falls, points: 0, tone: 'normal' });
             break;
           }
           this.fx.retireStamp();
           this.hud.flowState('off');
           // (Round 11, first2: with the lantern on the HUD and no cell lit, the fall says why the lantern did not take it,
           // and its empty cells flicker: a ward two seconds before had spent the light, and read as the lantern lying.)
+          // (Round 11, clear3: and with a cell lit under Comet's Tail, that its trade is why: "Comet’s Tail: no saves".)
           const empty = this.hud.lanternEmpty;
-          const w = tr(empty ? 'hud.call.wipeoutEmpty' : 'hud.call.wipeout');
+          const w = tr(b.noSave ? 'hud.call.wipeoutComet' : empty ? 'hud.call.wipeoutEmpty' : 'hud.call.wipeout');
           if (empty) this.hud.lanternSpent();
           this.say({ label: w, points: 0, tone: 'lost' });
           this.hud.say(b.free ? w : `${w}. ${falls}`);

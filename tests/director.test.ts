@@ -188,10 +188,10 @@ describe('near misses', () => {
     const r = new Rig();
     r.sim.s.speed = 20;
     const a = r.frame([style('nearMiss', 120, 2, { gap: 0.2, side: -1, x: 3, z: 104, obs: 'pine', id: 5 })]);
-    expect(of(a, 'nearMiss')[0]).toMatchObject({ grade: 'whisker', side: -1, say: { label: 'Very near miss', tone: 'big', points: 120 } });
+    expect(of(a, 'nearMiss')[0]).toMatchObject({ grade: 'whisker', side: -1, say: { label: 'Only just missed it', tone: 'big', points: 120 } });
     r.sim.s.speed = 15;
     const b = r.frame([style('nearMiss', 84, 3, { gap: 0.2, side: 1, x: 3, z: 104, obs: 'rock', id: 6 })]);
-    expect(of(b, 'nearMiss')[0]).toMatchObject({ grade: 'near', say: { label: 'Near miss' } });
+    expect(of(b, 'nearMiss')[0]).toMatchObject({ grade: 'near', say: { label: 'Just missed it' } });
     r.sim.s.speed = 25;
     const c = r.frame([style('nearMiss', 60, 4, { gap: 0.6, side: 1, x: 3, z: 104, obs: 'rock', id: 7 })]);
     expect(of(c, 'nearMiss')[0].grade).toBe('near');

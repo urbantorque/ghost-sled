@@ -57,9 +57,17 @@ describe('the lantern on the HUD, and the key cap', () => {
     t.sync(h, {}, u);
     t.sync(h, {}, u);
     expect(said.filter((x) => x[0] === 'teach').map((x) => x[1])).toEqual([
-      { lantern: false, boost: false, ward: false, lit: false },
-      { lantern: true, boost: false, ward: false, lit: false },
+      { lantern: false, boost: false, ward: false, lit: false, wake: false, drift: false },
+      { lantern: true, boost: false, ward: false, lit: false, wake: false, drift: false },
     ]);
+  });
+
+  // (Round 11, clear3: no style word before its time.)
+  it('says the wake and the drift once their lessons have shown or been done', () => {
+    expect(hudTeachOf({}, {}, 1)).toMatchObject({ wake: false, drift: false });
+    expect(hudTeachOf({}, { draft: 1 }, 1)).toMatchObject({ wake: true, drift: false });
+    expect(hudTeachOf({ drift: 1 }, {}, 2)).toMatchObject({ wake: false, drift: true });
+    expect(hudTeachOf({}, {}, 11)).toMatchObject({ wake: true, drift: true });
   });
 });
 

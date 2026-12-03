@@ -716,3 +716,41 @@ describe('Notices at the crash', () => {
     expect(up()).toContain('t-unlock');
   });
 });
+
+// Round 11 (clear3): nothing a new player reads in the first five minutes contradicts the run or names what was never told.
+describe('the first five minutes say what was done', () => {
+  const base = { tick: 1 };
+  const call = (source: string, label: string, points = 80) => ({ ...base, type: 'callout' as const, source, say: { label, points, tone: 'normal' as const } }) as unknown as Beat;
+
+  it('the finish says its points and holds the score up to the results', () => {
+    const r = rig();
+    r.router.handle([{ ...base, type: 'finish', bonus: 13250, seconds: 147.1, rank: 6, of: 6 } as Beat]);
+    expect(r.of('fx.pop').map((c) => [c[1], c[2]])).toEqual([['Finish', 13250]]);
+    expect(r.of('hud.showScore')).toHaveLength(1);
+  });
+
+  it('a fall with a cell lit under Comet’s Tail says why the lantern did not save it', () => {
+    const r = rig([], { lanternEmpty: false });
+    r.router.handle([{ ...base, type: 'tumble', phase: 'start', cause: 'tree', left: 2, free: false, x: 0, z: 900, noSave: true } as Beat]);
+    expect(r.of('fx.pop').map((c) => c[1])).toEqual(['Comet’s Tail: no saves']);
+  });
+
+  it('the fall limit’s first card says the count, so the callout does not', () => {
+    const up = { ...base, type: 'tumble', phase: 'end', cause: 'tree', left: 2, free: false, x: 0, z: 900 } as Beat;
+    const r = rig(['falls']);
+    r.router.handle([up]);
+    expect(r.of('fx.pop')).toHaveLength(0);
+    const later = rig();
+    later.router.handle([up]);
+    expect(later.of('fx.pop').map((c) => c[1])).toEqual(['2\u00a0falls left']);
+  });
+
+  it('a wake and a drift wait for their lessons, and a clean landing is "Landed" before run 3', () => {
+    const r = rig([], { runNo: 2, wakeTaught: false, driftTaught: false });
+    r.router.handle([call('draft', 'Ghost wake', 40), call('drift', 'Drift', 150), call('clean', 'Clean landing')]);
+    expect(r.of('fx.pop').map((c) => c[1])).toEqual(['Landed']);
+    const later = rig([], { runNo: 3, wakeTaught: true, driftTaught: true });
+    later.router.handle([call('draft', 'Ghost wake', 40), call('drift', 'Drift', 150), call('clean', 'Clean landing')]);
+    expect(later.of('fx.pop').map((c) => c[1])).toEqual(['Ghost wake', 'Drift', 'Clean landing']);
+  });
+});

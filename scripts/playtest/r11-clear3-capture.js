@@ -356,6 +356,9 @@ async (page) => {
       if (!el || el.closest('.gs-sr') || el.closest('[inert]') || !el.checkVisibility({ opacityProperty: true, visibilityProperty: true })) continue;
       const r = el.getBoundingClientRect();
       if (r.width < 2 || r.bottom < 0 || r.right < 0 || r.left > vw || r.top > vh) continue;
+      // (clear3: a sheet's rows scrolled out of its body are not on screen either.)
+      const box = el.closest('.gs9-sheet-body');
+      if (box) { const b = box.getBoundingClientRect(); if (r.bottom <= b.top + 2 || r.top >= b.bottom - 2) continue; }
       out.push(t);
     }
     return out.join(' / ').slice(0, 3000);
@@ -583,6 +586,13 @@ async (page) => {
         await page.waitForTimeout(1300);
         R.frames.push(await shoot(`r${n}-details`));
         R.detailsWords = await page.evaluate(WORDS).catch(() => '');
+        // (clear3: and the rest of the sheet, as a player scrolls it: its first screen is the race, and the run below it.)
+        const more = await page.evaluate(() => { const b = document.querySelector('.gs9-sheet-body'); if (!b || b.scrollHeight <= b.clientHeight + 4) return false; b.scrollTop = b.scrollHeight; return true; }).catch(() => false);
+        if (more) {
+          await page.waitForTimeout(500);
+          R.frames.push(await shoot(`r${n}-details-2`));
+          R.detailsWords2 = await page.evaluate(WORDS).catch(() => '');
+        }
         await closeTop();
         await page.waitForTimeout(800);
       }

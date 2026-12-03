@@ -898,6 +898,15 @@ export class Hud {
   /** Round 11 (first2): the lantern is on the HUD with no cell lit, so a fall now is not one it can take; said only once
    *  the save has met the lantern's save. (Before it, "Wipeout: lantern empty" three seconds after the boost's tip had
    *  spent the only cell read as the game's own advice making the rider crash.) */
+  /** Round 11 (clear3): whether the save has been taught the wake, and the drift (HudTeach): a style word waits for its
+   *  lesson. A HUD sent no teaching (tests, the harness) says them all. */
+  get wakeTaught(): boolean {
+    return this.taught.wake !== false;
+  }
+  get driftTaught(): boolean {
+    return this.taught.drift !== false;
+  }
+
   get lanternEmpty(): boolean {
     return this.lanOn.on && this.lanLit === 0 && this.taught.ward === true;
   }

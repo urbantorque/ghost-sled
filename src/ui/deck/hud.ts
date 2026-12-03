@@ -82,12 +82,17 @@ export const HUD = {
   'hud.call.perfect': 'Perfect landing',
   /** A perfect landing before run 3, when perfect landings are taught. */
   'hud.call.goodLanding': 'Good landing',
+  /** Round 11 (clear3): a clean landing before run 3, a step under "Good landing" ("Clean landing" beside it read as the
+   *  better of the two). */
+  'hud.call.landed': 'Landed',
   /** A streak of perfect landings, one after another. */
   'hud.call.perfectRow': '{n} perfect landings',
   'hud.call.wipeout': 'Wipeout',
   /** Round 11 (first2): a fall with no lit cell, the lantern on the HUD: why the lantern did not take it (a ward two
    *  seconds before read as the lantern lying). */
   'hud.call.wipeoutEmpty': 'Wipeout: lantern empty',
+  /** Round 11 (clear3): a fall with a cell lit while Comet's Tail is held, which never lets the lantern save you. */
+  'hud.call.wipeoutComet': 'Comet’s Tail: no saves',
   'hud.call.falls': { zero: 'No falls left', one: '1 fall left', other: '{n} falls left' },
   /** Your best distance here 100 m ahead (gold-white); `m` is "100 m". */
   'hud.call.bestIn': 'Your best in {m}',
@@ -112,7 +117,8 @@ export const HUD = {
   'say.wipeout': '{name} wiped out',
   'say.wipeoutBehind': '{name} crashed behind you',
   'say.bestWipeout': 'Your best wiped out',
-  'say.veryNear': 'Very near miss',
+  // (Round 11, clear3: what was done, in plain words: "Near miss" was never explained.)
+  'say.veryNear': 'Only just missed it',
   'say.rough': 'Rough landing',
   // (Round 11, clear3: the finish's own points, on the callout line as the card says the time: the HUD's last score
   // was 12,000 to 17,000 short of the results', the finish's bonus never said.)
@@ -204,6 +210,10 @@ export const HUD = {
    *  readers asking "fill what?": the lantern by name.) */
   'card.combo.title': 'Combo +{n}',
   'card.combo.line': 'Moves fill your lantern',
+  /** Round 11 (clear3): the save's first fall that counts, under its count ("2 falls left"): what running out means. "2
+   *  falls left" was said from run 1 and never taught. */
+  'card.falls.line': 'After that, you’re out',
+  'card.falls.last': 'Next fall, you’re out',
   /** A race starting: a rider named at the start, or a race to a line of light; `m` is "300 m". */
   'card.race.catch': 'Catch {name}',
   'card.race.beat': 'Beat {name} in {m}',

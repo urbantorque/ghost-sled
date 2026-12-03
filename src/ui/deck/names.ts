@@ -289,10 +289,11 @@ export const NAMES = {
   'charm.slip.gist': 'wakes fill it',
   'charm.comet': 'Comet’s Tail',
   'charm.comet.does': 'Boosts last longer and go faster. Your lantern never saves you.',
-  'charm.comet.gist': 'long boosts',
+  // (Round 11, clear3: its gist says the trade. A reader rode it and met two wipeouts with a cell lit and no save.)
+  'charm.comet.gist': 'boosts, no saves',
   'charm.kite': 'Kite String',
-  'charm.kite.does': 'Slingshots past a ghost come sooner and pay more.',
-  'charm.kite.gist': 'big slingshots',
+  'charm.kite.does': 'A boost out of a ghost’s wake comes sooner and pays more.',
+  'charm.kite.gist': 'big wake boosts',
   'charm.frost': 'Frost Runners',
   'charm.frost.does': 'More grip and speed on ice. Drifts on snow charge slower.',
   'charm.frost.gist': 'grip on ice',
@@ -333,8 +334,10 @@ export const NAMES = {
   'charm.spirit.does': 'Flow builds faster. A bump costs more of it.',
   'charm.spirit.gist': 'faster flow',
   'charm.second': 'Second Wind',
-  'charm.second.does': 'A fall is free, but it empties your lantern.',
-  'charm.second.gist': 'falls are free',
+  // (Round 11, clear3: "falls are free" beside the lantern taking a crash, and beside Guardian Wisp's "a free hit", read
+  // as one thing. It is the fall limit's charm: said in the HUD's own words, "2 falls left".)
+  'charm.second.does': 'Your falls left never run out, but a fall empties your lantern.',
+  'charm.second.gist': 'no fall limit',
   'charm.feather': 'Featherfall',
   'charm.feather.does': 'Once a stage, a bad landing does not knock you down. Tricks pay less.',
   'charm.feather.gist': 'soft landings',
@@ -354,8 +357,10 @@ export const NAMES = {
   'charm.quick.does': 'You get up faster after a fall, but lose part of your lantern.',
   'charm.quick.gist': 'up faster',
   'charm.wisp': 'Guardian Wisp',
-  'charm.wisp.does': 'Your first hit each stage does no harm. Lights fill your lantern slower.',
-  'charm.wisp.gist': 'a free hit',
+  // (Round 11, clear3: a crash, as the lantern's card says it, "It took the crash"; "a free hit" and "falls are free" read
+  // as one thing.)
+  'charm.wisp.does': 'Your first crash each stage does no harm. Lights fill your lantern slower.',
+  'charm.wisp.gist': 'first crash free',
   /** The take's callout, and one charm on the offers line. */
   // (Round 10, wave B: the take names the thing a charm is, so "a third charm each run" in Progress has something
   // to point at; every reader at run 3 asked what a charm was.)
@@ -368,7 +373,7 @@ export const NAMES = {
   'charm.offer': '{name} ({gist})',
   /** Two charms held together that add a rule: its name and what it adds. */
   'synergy.ghostRider': 'Ghost Rider',
-  'synergy.ghostRider.adds': 'Every slingshot lights a whole lantern.',
+  'synergy.ghostRider.adds': 'Every wake boost lights a whole lantern.',
   'synergy.cometChain': 'Comet Chain',
   'synergy.cometChain.adds': 'A perfect landing during a boost makes it last longer.',
   'synergy.phoenix': 'Phoenix',
@@ -422,10 +427,12 @@ export const NAMES = {
   'style.flip': 'Flip',
   'style.clean': 'Clean landing',
   'style.perfect': 'Perfect landing',
-  'style.nearMiss': 'Near miss',
-  'style.cleared': 'Cleared',
+  // (Round 11, clear3: what was done, in plain words. "Near miss" and "Cleared" were never explained; a slingshot is a
+  // boost out of a ghost's wake, two things the first runs teach.)
+  'style.nearMiss': 'Just missed it',
+  'style.cleared': 'Jumped over it',
   'style.draft': 'Ghost wake',
-  'style.slingshot': 'Slingshot',
+  'style.slingshot': 'Wake boost',
   'style.smash': 'Smash',
   'style.gate': 'Gate',
   'style.geyser': 'Geyser',
