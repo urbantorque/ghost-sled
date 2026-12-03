@@ -382,54 +382,6 @@ function smokeMaterial(): ShaderMaterial {
   });
 }
 
-/** Round 11 (the course2 lane, C2): the squall coming in off the sea over the Geos. Curtains of snow hanging from the
- *  deck down to the swell, streaked by the wind and leaning inland, thickest at the foot where they meet the sea and
- *  thinning up into the deck; in the air's own greys, so the far sea goes to haze behind them. uK is how far the squall
- *  has come (0 outside the Geos). Each curtain is a quad whose uv runs across it (x) and up it (y), aSeed its own. */
-function squallMaterial(): ShaderMaterial {
-  return new ShaderMaterial({
-    transparent: true,
-    depthWrite: false,
-    side: DoubleSide,
-    uniforms: { ...shared, uLit: { value: new Color() }, uShade: { value: new Color() }, uK: { value: 0 }, uLive: { value: 1 } },
-    vertexShader: /* glsl */ `
-      attribute float aSeed;
-      varying vec2 vUv;
-      varying float vSeed;
-      void main() {
-        vUv = uv;
-        vSeed = aSeed;
-        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
-      }
-    `,
-    fragmentShader: /* glsl */ `
-      uniform float uTime;
-      uniform float uLive;
-      uniform float uK;
-      uniform vec3 uLit;
-      uniform vec3 uShade;
-      varying vec2 vUv;
-      varying float vSeed;
-      ${SNOISE2}
-      void main() {
-        float T = uTime * uLive;
-        // Streaks drawn down by the falling snow and leaning inland with the wind as they fall (u shifts with height).
-        // (Broad and soft across: at six streaks a curtain they hung as hard white bars, a waterfall or a fault.)
-        float u = vUv.x * 2.2 + vUv.y * 0.6 + vSeed * 17.0;
-        float n = snoise2(vec2(u - T * 0.03, vUv.y * 0.8 - T * 0.08)) * 0.7 + snoise2(vec2(u * 1.7 + 4.0, vUv.y * 0.5 - T * 0.12)) * 0.3;
-        float across = smoothstep(0.0, 0.22, vUv.x) * (1.0 - smoothstep(0.78, 1.0, vUv.x));
-        float up = smoothstep(0.0, 0.03, vUv.y) * (1.0 - smoothstep(0.35, 0.95, vUv.y));
-        float a = smoothstep(-0.45, 0.85, n) * across * up * uK * 0.6;
-        if (a < 0.01) discard;
-        vec3 col = mix(uShade, uLit, clamp(0.35 + 0.5 * vUv.y + 0.25 * n, 0.0, 1.0));
-        gl_FragColor = vec4(col, a);
-        #include <tonemapping_fragment>
-        #include <colorspace_fragment>
-      }
-    `,
-  });
-}
-
 /** 2D simplex noise for the smoke (as massif.ts NOISE, under its own name so the two never collide in one program). */
 const SNOISE2 = /* glsl */ `
   vec3 g289(vec3 x) { return x - floor(x * (1.0 / 289.0)) * 289.0; }
@@ -479,10 +431,6 @@ export class GullhavenWorld {
   private readonly driftMat: ShaderMaterial;
   private readonly beamMat: ShaderMaterial;
   private readonly smokeMat: ShaderMaterial;
-  /** Round 11 (the course2 lane, C2): the squall's curtains over the sea off the Geos (Medium and High; Low keeps the
-   *  weather's own squall, its driven snow and its lowered deck). */
-  private readonly squallMat = squallMaterial();
-  private squall: Mesh | null = null;
   /** The places drawn only from within reach of them (sim z). */
   private windows: Array<{ m: Object3D; z0: number; z1: number }> = [];
   /** Lamps and lit windows that light the snow once the day has gone (sim x, y, z, radius). */
@@ -586,7 +534,6 @@ export class GullhavenWorld {
     this.gulls = null;
     this.wheel = [];
     this.hang = [];
-    this.squall = null;
   }
 
   private keep<T extends { dispose(): void }>(o: T): T {
@@ -632,7 +579,6 @@ export class GullhavenWorld {
       this.lighthouse(c, low);
       this.harbour(c, low);
       this.birds(c, low);
-      if (!low) this.squallCurtains(c);
     });
     // (The set pieces' props are built from the plays on the first frame: a run's own, or the course's on the title.)
     this.pieces.lantern = this.light;
@@ -1535,61 +1481,6 @@ export class GullhavenWorld {
     im.instanceMatrix.needsUpdate = true;
   }
 
-  // ------------------------------------------------------------------ the squall
-
-  /** Round 11 (the course2 lane, C2): the squall arriving in the Geos. Curtains of snow hanging from the deck to the swell
-   *  out over the sea on the run's right, ahead of the Geos down past the Great Geo and the stacks, each facing back up the run, so a
-   *  rider in the Geos looks out at the weather coming in while the Cape's sea was clear and the Harbour Road's is rose.
-   *  One merged mesh (one draw), seen only from within the Geos (SQUALL_K). */
-  private squallCurtains(c: Course): void {
-    const pos: number[] = [];
-    const uv: number[] = [];
-    const seed: number[] = [];
-    const idx: number[] = [];
-    const n = this.detail === 'medium' ? 6 : 9;
-    const top = this.sea + 1900;
-    for (let i = 0; i < n; i++) {
-      const h = (k: number): number => {
-        const v = Math.sin((i + 1) * 12.9898 + k * 78.233) * 43758.5453;
-        return v - Math.floor(v);
-      };
-      // (Far ahead and near the coast's line: the chase lens looks along the coast, so a curtain 1,000 m out and 150 m on
-      // stood 80 degrees off the lens and out of every frame. Seen from the Geos, the sea in the frame lies 700 to 3,000 m
-      // ahead and a fifth to four fifths of that out.)
-      const z = 2300 + (i / n) * 3700 + h(1) * 220;
-      const x0 = edgeX(c, z) + 150 + h(2) * 900;
-      const w = 320 + h(3) * 380;
-      const b = pos.length / 3;
-      for (const [u, v] of [
-        [0, 0],
-        [1, 0],
-        [1, 1],
-        [0, 1],
-      ]) {
-        // (Leaning inland as it rises: its head stands a little toward the cliff of its foot.)
-        pos.push(x0 + u * w - v * 260, this.sea - 30 + v * (top - this.sea + 30), -z);
-        uv.push(u, v);
-        seed.push(h(4));
-      }
-      idx.push(b, b + 1, b + 2, b, b + 2, b + 3);
-    }
-    const g = new BufferGeometry();
-    g.setAttribute('position', new BufferAttribute(new Float32Array(pos), 3));
-    g.setAttribute('uv', new BufferAttribute(new Float32Array(uv), 2));
-    g.setAttribute('aSeed', new BufferAttribute(new Float32Array(seed), 1));
-    g.setIndex(idx);
-    g.computeBoundingSphere();
-    const m = new Mesh(this.keep(g), this.squallMat);
-    m.name = 'squall';
-    // (Over the sea and the far plane, under the near world's own transparent things.)
-    m.renderOrder = 3;
-    m.matrixAutoUpdate = false;
-    m.updateMatrix();
-    m.visible = false;
-    this.root.add(m);
-    this.squall = m;
-  }
-
   // ------------------------------------------------------------------ each frame
 
   update(dt: number, time: number, mode: ViewMode, s: Snap, sim: Sim | null, camera: PerspectiveCamera, p: Palette): void {
@@ -1613,16 +1504,6 @@ export class GullhavenWorld {
     (this.smokeMat.uniforms.uLit.value as Color).copy(p.clouds.lit).lerp(p.fog, 0.5);
     (this.smokeMat.uniforms.uShade.value as Color).copy(p.clouds.shade).lerp(p.fog, 0.55);
     this.smokeMat.uniforms.uLive.value = live;
-    // (Round 11, the course2 lane: the squall comes in as the Geos begin and has passed by the Harbour Road; in the air's
-    // greys, never darker than the deck's own shade.)
-    if (this.squall) {
-      const k = Math.max(0, Math.min(1, (s.z - 1380) / 260)) * (1 - Math.max(0, Math.min(1, (s.z - 3050) / 250)));
-      this.squall.visible = k > 0.01;
-      this.squallMat.uniforms.uK.value = k;
-      this.squallMat.uniforms.uLive.value = live;
-      (this.squallMat.uniforms.uLit.value as Color).copy(p.fog).lerp(p.clouds.lit, 0.35);
-      (this.squallMat.uniforms.uShade.value as Color).copy(p.deck ? p.deck.shade : p.clouds.shade).lerp(p.fog, 0.45);
-    }
     this.place(time * live, s.z);
     // The lighthouse's beam turns (a sweep every ten seconds), stronger as the day goes.
     const lampK = shared.uLampK.value as number;
