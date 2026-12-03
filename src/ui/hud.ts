@@ -899,9 +899,10 @@ export class Hud {
     return this.lanOn.on && this.lanLit === 0 && this.taught.ward === true;
   }
 
-  /** Round 11 (first2): the lantern is on the HUD. */
+  /** Round 11 (first2): the lantern is on the HUD and its card ("Lantern lit / Gold lights fill it") has been met, so a
+   *  ghost's light has a thing to point at. */
   get lanternShown(): boolean {
-    return this.lanOn.on;
+    return this.lanOn.on && this.taught.lit === true;
   }
 
   /**

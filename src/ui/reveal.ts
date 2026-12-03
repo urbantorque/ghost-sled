@@ -83,7 +83,9 @@ export class Reveal {
     // Reel strip: a shuffled run of names that always ends on the rolled mood.
     const pool = m.reel.length > 0 ? m.reel.filter((n) => n !== m.mood.name) : [];
     const names: string[] = [];
-    const spins = rm ? 0 : 11;
+    // (Round 11, first2: a reveal held for the first gate lands at once: mid-run, frames of its reel read as the weather
+    // changing, "CLEAR SKIES" then "GLASS ICE" on a Powder Day.)
+    const spins = rm || m.late ? 0 : 11;
     for (let i = 0; i < spins && pool.length > 0; i++) names.push(pool[(i * 5 + m.mood.id * 3) % pool.length]);
     names.push(m.mood.name);
 

@@ -604,6 +604,9 @@ export interface HudTeach {
   boost: boolean;
   /** Round 11 (first2): the save has met the lantern's save (its card): only then does a fall with it empty say so. */
   ward?: boolean;
+  /** Round 11 (first2): the save has met the lantern's first lit cell (its card, "Gold lights fill it"): only then is a
+   *  ghost's light said as light. */
+  lit?: boolean;
 }
 
 /** Round 10 (D1): the lesson layer's state beside the lesson (ui/hint.ts): a run is being ridden, and the touch zones

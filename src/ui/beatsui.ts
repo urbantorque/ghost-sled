@@ -411,10 +411,13 @@ export class BeatRouter {
     }
     this.hud.raceEnd();
     this.raceId = -1;
-    // (Round 11, first2: its own words, never the finish's. Won, the points' line says it, "First to the banner +1,000",
-    // so only a screen reader hears this; lost, who got there.)
+    // (Round 11, first2: its own words, never the finish's: won, "You got there first", as a race word, since its points'
+    // line, "First to the banner +1,000", folds into a running combo's figure and a reader met the win in silence; lost,
+    // who got there.)
     if (b.phase === 'won') {
-      this.hud.say(tr('hud.call.lightWon'));
+      const w = tr('hud.call.lightWon');
+      this.fx.side({ text: w, tone: 'big', key: LIGHT_KEY });
+      this.hud.say(w);
       return;
     }
     const t = tr('hud.call.lightLost', { name });

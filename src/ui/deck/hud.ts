@@ -71,7 +71,7 @@ export const HUD = {
   'hud.call.heldOff': 'You held off {name}',
   'hud.call.pulledAway': '{name} pulled away',
   'hud.call.finishedFirst': '{name} finished first',
-  /** A race to the banner ("Reach the banner first"), lost: who got to it. Won, the points' line says it. */
+  /** A race to the banner ("Reach the banner first"): who got to it. */
   'hud.call.lightLost': '{name} got there first',
   'hud.call.lightWon': 'You got there first',
   'hud.call.combo': 'Combo',

@@ -425,10 +425,10 @@ describe('BeatRouter', () => {
     // a reader hears this; lost, who got there.)
     router.handle([{ type: 'showdown', tick: 2, phase: 'won', ghost: juno, markerZ: 1495 }]);
     expect(of('hud.raceEnd')).toHaveLength(1);
-    expect(of('fx.side')).toEqual([]);
+    expect(of('fx.side').map((c) => (c[1] as { text: string }).text)).toEqual(['You got there first']);
     expect(of('hud.say').map((c) => c[1])).toContain('You got there first');
     router.handle([{ type: 'showdown', tick: 3, phase: 'lost', ghost: juno, markerZ: 1495 }]);
-    expect(of('fx.side').map((c) => (c[1] as { text: string }).text)).toEqual(['Juno Vale got there first']);
+    expect(of('fx.side').map((c) => (c[1] as { text: string }).text)).toEqual(['You got there first', 'Juno Vale got there first']);
   });
 
   it('says a race to a line of light with little left to it with no card, its line under the pill alone (round 11, first2)', () => {
