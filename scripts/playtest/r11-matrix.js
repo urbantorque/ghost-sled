@@ -512,8 +512,11 @@ async (page) => {
     await p.evaluate((pops) => { window.__L.pilot = true; window.__L.pops = pops; }, c.pops);
     await mark('ride');
     marks.clickAt = Math.round(await p.evaluate(() => performance.now()));
+    // (Round 11, the smooth3 lane: `rideBy`, code run in the page in place of the click (`g` is the App): an Almanac
+    // page's Ride, `g.rideMode({ kind: 'night' })`, as its button calls it.)
+    if (c.rideBy) await p.evaluate((code) => new Function('g', code)(window.__gs), c.rideBy);
     // (A page busy under load can miss a click's actionability checks: the App's own ride() then, as the button does.)
-    await p.locator('[data-fk="ride"]').first().click({ timeout: 20000 }).catch(async (e) => {
+    else await p.locator('[data-fk="ride"]').first().click({ timeout: 20000 }).catch(async (e) => {
       errors.push('ride click: ' + String(e).split('\n')[0].slice(0, 120));
       await p.evaluate(() => window.__gs.ride());
     });

@@ -29,6 +29,7 @@ import { UI } from '../ui/ui';
 import { reduced } from '../ui/motion';
 // (Round 10, the load2 lane: the reveal's and the results' timelines without their screens, a chunk of their own.)
 import { RESULTS_TIMING, REVEAL_TIMING } from '../ui/timing';
+import { TRAVEL_TIMING } from '../ui/title';
 import { forgetSeatedPortraits, prewarmSledPortraits, setSledPortraits } from '../ui/portraits';
 import type { AlmanacModel, GarageShelf, GhostKind, HintKind, HudModel, MountainCard, PaintCard, ResultsModel, ResultsSpine, TitleDoor, TitleIntro, TitleSpine, LanternTownView, SettingsModel, TitleModel, TitleTrial, TitleTwelve, TwelveRung } from '../ui/contract';
 import { CRASH_PACK_MAX_MS, CRASH_PACK_NEAR_M, CRASH_RESULTS_MS, CRASH_RESULTS_REDUCED_MS, FINISH_RESULTS_MS, FINISH_SKIP_MS, IDLE_FEEL } from './beats';
@@ -2084,7 +2085,23 @@ export class App {
   /** A Long Night from its first leg, from the title (the Almanac's page). Run Again on its last results starts the
    *  next night itself (every way into a run goes through ride() or runAgain(): tests/guards.test.ts). */
   private rideNight(): void {
-    if (this.phase === 'title' && this.newNight()) this.ride();
+    if (this.phase !== 'title' || !this.newNight()) return;
+    // (Round 11, the smooth3 lane, DECISIONS 438: a first leg on another mountain is set under the title's travel veil,
+    // as a chip's switch is, and ridden once the veil is off it, its compile and its start's ground done: Ride's click
+    // built the leg's course itself, 83 to 85 ms inside it, then a frame of 117 to 133 (notes/r11-perf2.md 1b).)
+    const night = this.night;
+    const leg = MOUNTAINS.find((m) => m.id === nightLeg(night!).mountain);
+    if (!leg || courseFor(leg.seed) === this.world.course) return this.ride();
+    this.ui.titleVeil(leg.id, mountainName(leg.id), () => {
+      if (this.phase !== 'title' || this.night !== night) return;
+      const t0 = performance.now();
+      const ready = this.prepareCourse(leg, true);
+      void ready.then(() => {
+        // (The veil holds HOLD_MS from here, then sweeps off in OUT_MS: title.ts travel.)
+        const off = reduced() ? 0 : Math.max(0, TRAVEL_TIMING.HOLD_MS - (performance.now() - t0)) + TRAVEL_TIMING.OUT_MS;
+        window.setTimeout(() => this.night === night && this.ride(), off);
+      });
+    });
   }
 
   /** A new night at its first leg, if the save has legs open (dev: ?legs=N, or ?night alone with none open: 3). */
@@ -2259,6 +2276,9 @@ export class App {
     this.ui.hideTitle();
     // (Run Again and a new reveal both cancel any sound still scheduled by the last screen.)
     this.hideResults();
+    // (Round 11, smooth3: and the card goes now, not over its 200 ms fade: the run's first picture comes two to four
+    // frames after the click, and it and the ten after it came up under the last results.)
+    this.ui.cutResults();
     // (The modes lane: a Long Night's leg rides its own mountain, mirrored or not; any run's mirror is fixed here.)
     this.nightBeatOff?.();
     this.nightBeatOff = null;
@@ -2299,7 +2319,7 @@ export class App {
 
     this.applyHour();
     this.world.setCourse(this.mountain.seed);
-    this.world.setMood(chaos.mood);
+    this.world.setMood(chaos.mood, true);
     this.applyMirror(this.mirrorRun);
     this.director.mirrored = this.mirrorRun;
     this.world.journeyAt = null;
@@ -2531,9 +2551,15 @@ export class App {
     const pieces = (): void => {
       if (this.world.makeStartPiece() && this.world.startPieceDue) this.startNext = pieces;
     };
-    this.startNext = () => {
+    const bodies = (): void => {
       this.world.ghosts.makeBodies();
       if (this.world.startPieceDue) this.startNext = pieces;
+    };
+    // (The smooth3 lane: a moody start's props, rails and set pieces remade in its light first, on a frame of their own:
+    // world.ts settleMood.)
+    this.startNext = () => {
+      if (this.world.settleMood()) this.startNext = bodies;
+      else bodies();
     };
     return reveal;
   }
@@ -2715,7 +2741,8 @@ export class App {
       else this.applyHour();
       this.world.setCourse(m.seed);
     }
-    return this.world.whenWarm();
+    // (Round 11, the smooth3 lane: and its start's ground made ahead, world.ts whenStartReady.)
+    return this.world.whenStartReady();
   }
 
   private home(): void {

@@ -178,19 +178,38 @@ function* cheer(seed: number): Gen {
   const formants = [new Biquad('bandpass', 720, 2.5), new Biquad('bandpass', 1240, 3), new Biquad('bandpass', 2600, 4)];
   const fw = [1, 0.7, 0.35];
   const crowd = [new Biquad('bandpass', 650, 1.2), new Biquad('bandpass', 1500, 1.4)];
-  for (let i = 0; i < d.length; i++) {
+  // (Round 11, the smooth3 lane: the samples in a plain function a slice at a time, the voices' fields in a typed array,
+  // as perf2 did for partial's phasor: in the generator's own loop every sample's doubles were boxed while it ran
+  // unoptimized, about 50 MB of garbage for this one take. The same samples, bit for bit.)
+  const vo = new Float64Array(voices.length * CHEER_FIELDS);
+  voices.forEach((o, j) => vo.set([o.f0, o.on, o.dur, o.rise, o.vib, o.ph, o.amp], j * CHEER_FIELDS));
+  for (let i0 = 0; i0 < d.length; i0 += SLICE) {
+    cheerSlice(d, i0, Math.min(d.length, i0 + SLICE), vo, formants, fw, crowd, r);
+    yield;
+  }
+  return finish(d, 0.85);
+}
+
+/** A cheer voice's fields in cheerSlice's array: f0, on, dur, rise, vib, ph, amp. */
+const CHEER_FIELDS = 7;
+
+/** cheer()'s samples i0 to i1 (its voices' state in and out through `vo`, its filters' in their own). */
+function cheerSlice(d: Float32Array, i0: number, i1: number, vo: Float64Array, formants: Biquad[], fw: number[], crowd: Biquad[], r: () => number): void {
+  for (let i = i0; i < i1; i++) {
     const t = i / TAKE_RATE;
     let v = 0;
-    for (const o of voices) {
-      const u = (t - o.on) / o.dur;
+    for (let j = 0; j < vo.length; j += CHEER_FIELDS) {
+      const u = (t - vo[j + 1]) / vo[j + 2];
       if (u <= 0 || u >= 1) continue;
+      const rise = vo[j + 3];
       // A whoop: up to the peak a third of the way in, down at the end.
-      const glide = u < 0.33 ? 1 + (o.rise - 1) * (u / 0.33) : o.rise - (o.rise - 0.85) * ((u - 0.33) / 0.67) ** 1.5;
-      const f = o.f0 * glide * (1 + 0.025 * Math.sin(2 * Math.PI * o.vib * t));
-      o.ph += f / TAKE_RATE;
-      o.ph -= Math.floor(o.ph);
+      const glide = u < 0.33 ? 1 + (rise - 1) * (u / 0.33) : rise - (rise - 0.85) * ((u - 0.33) / 0.67) ** 1.5;
+      const f = vo[j] * glide * (1 + 0.025 * Math.sin(2 * Math.PI * vo[j + 4] * t));
+      let ph = vo[j + 5] + f / TAKE_RATE;
+      ph -= Math.floor(ph);
+      vo[j + 5] = ph;
       const env = Math.min(1, u * 8) * (1 - u) ** 0.6;
-      v += (o.ph * 2 - 1) * env * o.amp;
+      v += (ph * 2 - 1) * env * vo[j + 6];
     }
     let y = 0;
     for (let k = 0; k < 3; k++) y += formants[k].run(v) * fw[k];
@@ -198,9 +217,7 @@ function* cheer(seed: number): Gen {
     const sw = Math.min(1, t / 0.25) * Math.exp(-Math.max(0, t - 0.5) / 0.75);
     y += (crowd[0].run(n) + crowd[1].run(n) * 0.6) * sw * 1.6;
     d[i] = y;
-    if (i % SLICE === 0) yield;
   }
-  return finish(d, 0.85);
 }
 
 /** A two-finger whistle from the bank: a fast rise into a held note and a fall, with breath. */

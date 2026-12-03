@@ -4,13 +4,14 @@ import { MOODS, Mood } from '../sim/chaos';
 import { CHUNK_LEN, Course, Section, SectionKind } from '../sim/course';
 import type { BiomeId } from '../sim/mountains';
 import { CrowdUniforms, FIGURE_H, crowdColors, crowdMaterial, figureGeometry, restyleCrowd } from './crowd';
-import { ENCLOSED, Kind, Piece, Rail, SPANS, SiteCtx, mergePiece, pieceFor } from './landmarkKit';
+import { ENCLOSED, Kind, Piece, Rail, SPANS, SiteCtx, pieceFor } from './landmarkKit';
 import { inClearing, liftLine, type Clearing } from './dressing';
 import type { FarSite } from './farshadow';
 import { Chairs } from './liftline';
 import { pushLocalLight } from './lights';
 import { makeToonMaterial, shared } from './materials';
 import { OverlookPlan } from './overlook';
+import { PieceMerge } from './piecemerge';
 import { journeyDusk, type Palette } from './palette';
 import { CALDERA_RUNOUT, PADDY_FROM, Stages, calderaLedge, paddySpans } from './stages';
 
@@ -84,6 +85,13 @@ const IDLE_START_MS = 900;
 const IDLE_MS = 1000;
 /** Nothing is made on a frame until this long after idle time opens. */
 const IDLE_GRACE_MS = 1800;
+/** Round 11 (the smooth3 lane): a piece needed now is made a few of its steps a frame, never whole in one: main-thread
+ *  ms a drawn frame gives one within three chunks unmade (update), and a frame that draws nothing gives a run's start
+ *  piece (makeStartPiece). Its steps run until the share is spent, one at least, and its merge starts a frame of its own.
+ *  A finish town made whole in one frame held it 211 to 266 ms, a start piece at a moody Run Again 200 to 235
+ *  (notes/r11-perf2.md 1b). */
+const NOW_MS = 6;
+const START_PIECE_MS = 16;
 /** Piece meshes drawn at once. */
 const SLOTS = 3;
 /** Made pieces kept round the rider, and how far past the view pieces are made ahead. */
@@ -842,6 +850,8 @@ interface Build {
   piece: Piece;
   made: BufferGeometry[];
   step: number;
+  /** Round 11 (the smooth3 lane): its merge under way, a slice at a time (piecemerge.ts). */
+  merging?: PieceMerge;
 }
 
 /** A crowd figure in world space. */
@@ -990,8 +1000,10 @@ export class SetPieces {
   private wantReach = 0;
   /** The far end of the view (sim z). */
   private viewEnd = 0;
-  /** Play-tests: idle jobs run, the longest one (ms), and pieces made on the frame that needed them. */
-  readonly stats = { jobs: 0, maxJobMs: 0, madeNow: 0 };
+  /** Play-tests: idle jobs run, the longest one (ms), and pieces made on the frame that needed them. (Round 11, the
+   *  smooth3 lane: and the parts of those, a few steps a frame: the frames given to them, the longest share one took, and
+   *  the longest single job in one, ms.) */
+  readonly stats = { jobs: 0, maxJobMs: 0, madeNow: 0, nowFrames: 0, maxNowMs: 0, maxNowJobMs: 0 };
   private figures = new Map<number, Figure[]>();
   private crowdKey = '';
   /** The village crowd's window: the rider's sim z it was last filled round. */
@@ -1257,15 +1269,50 @@ export class SetPieces {
     this.pump();
   }
 
-  /** Makes a site's piece there and then (only one about to come into view unmade). */
-  private makeNow(site: Site): BufferGeometry {
+  /**
+   * Round 11 (the smooth3 lane): a site's piece needed now (one about to come into view unmade, or a run's start piece),
+   * made a share of it at a time: its steps until `ms` are spent (one at least), and its merge as a call's first job, so
+   * no frame makes a whole piece (it was made there and then, makeNow: a finish town held its frame 211 to 266 ms). Shown
+   * from the frame it is done. True once it is made.
+   */
+  private makeSome(site: Site, ms: number): boolean {
+    if (this.built.has(site.n)) return true;
+    const t0 = performance.now();
+    // (Its layout is a job of its own, laid down in the queue as the idle path's are, nearest first.)
     let b = this.queue.find((q) => q.site.n === site.n);
-    if (!b) b = { site, piece: pieceFor(site.kind, this.ctxFor(site)), made: [], step: 0 };
-    while (b.step < b.piece.steps.length) b.made.push(...b.piece.steps[b.step++]());
-    this.queue = this.queue.filter((q) => q !== b);
-    // (A slot may already hold this site, shown empty: the idle path redraws them for the same reason.)
-    this.shown = this.shown.map(() => null);
-    return this.finish(b);
+    if (!b) {
+      this.enqueue(site);
+      b = this.queue.find((q) => q.site.n === site.n);
+      if (!b) return this.built.has(site.n);
+      // (A finish town's layout is up to 10 ms of its own: its steps wait for the next frame if it spent the share.)
+      if (performance.now() - t0 >= ms) {
+        this.stats.nowFrames++;
+        this.stats.maxNowMs = Math.max(this.stats.maxNowMs, performance.now() - t0);
+        return false;
+      }
+    }
+    let done = false;
+    for (;;) {
+      const t1 = performance.now();
+      if (b.step < b.piece.steps.length) b.made.push(...b.piece.steps[b.step++]());
+      else {
+        // (The merge, a finish town's 24 to 36 ms at once, a slice at a time in what is left of the share, one at least:
+        // piecemerge.ts.)
+        const g = (b.merging ??= new PieceMerge(b.made)).run(t0 + ms);
+        if (!g) break;
+        this.queue = this.queue.filter((q) => q !== b);
+        this.finish(b, g);
+        // (A slot may already hold this site, shown empty: the idle path redraws them for the same reason.)
+        this.shown = this.shown.map(() => null);
+        done = true;
+      }
+      const t2 = performance.now();
+      this.stats.maxNowJobMs = Math.max(this.stats.maxNowJobMs, t2 - t1);
+      if (done || t2 - t0 >= ms) break;
+    }
+    this.stats.nowFrames++;
+    this.stats.maxNowMs = Math.max(this.stats.maxNowMs, performance.now() - t0);
+    return done;
   }
 
   /**
@@ -1313,18 +1360,19 @@ export class SetPieces {
   }
 
   /** Round 11 (the smooth1 lane): one such piece made now, and kept (app.ts gives each a frame of its own that draws
-   *  nothing, before the run's first picture). False when none is left. */
+   *  nothing, before the run's first picture). False when none is left. (The smooth3 lane: a share of it a frame,
+   *  START_PIECE_MS of its steps or its merge, so app.ts asks again while one is due.) */
   makeStartPiece(): boolean {
     const s = this.startDue();
     if (!s) return false;
     this.startPins.add(s.n);
-    this.makeNow(s);
+    this.makeSome(s, START_PIECE_MS);
     return true;
   }
 
-  private finish(b: Build): BufferGeometry {
-    const g = mergePiece(b.made);
+  private finish(b: Build, g: BufferGeometry): BufferGeometry {
     b.made = [];
+    b.merging = undefined;
     this.built.set(b.site.n, g);
     this.pieceIce.set(b.site.n, b.piece.ice);
     this.extras.set(b.site.n, { glows: b.piece.glows, steam: b.piece.steam, spots: b.piece.spots, chimneys: b.piece.chimneys });
@@ -1360,9 +1408,14 @@ export class SetPieces {
         else if (b) {
           if (b.step < b.piece.steps.length) b.made.push(...b.piece.steps[b.step++]());
           else {
-            this.queue.shift();
-            this.finish(b);
-            this.shown = this.shown.map(() => null);
+            // (Round 11, the smooth3 lane: the merge a slice at a time while the idle period lasts, piecemerge.ts: at once
+            // it was one job of 24 to 36 ms, past the period's end on a run's frames. Without a deadline, NOW_MS of it.)
+            const g = (b.merging ??= new PieceMerge(b.made)).run(t0 + (deadline ? Math.max(1, deadline.timeRemaining() - 1) : NOW_MS));
+            if (g) {
+              this.queue.shift();
+              this.finish(b, g);
+              this.shown = this.shown.map(() => null);
+            }
           }
         } else break;
         const ms = performance.now() - t0;
@@ -1410,13 +1463,15 @@ export class SetPieces {
     // The sites in view, nearest first.
     const near = this.nearBuf;
     near.length = 0;
+    // (Round 11, the smooth3 lane: the nearest such site gets this frame's share, NOW_MS; the rest wait in the queue.)
+    let now = true;
     for (const s of plan.planned) {
       if (s.z + s.len < z - BEHIND || s.z - s.len > z + ahead + 60 || !this.drawn(s)) continue;
       // Queue it for idle time as soon as it is flown; a site within 3 chunks unmade is made now.
       if (!this.built.has(s.n)) {
-        if (s.z - s.len - z < 3 * CHUNK_LEN + 60 && this.madeOpen) {
-          this.makeNow(s);
-          this.stats.madeNow++;
+        if (s.z - s.len - z < 3 * CHUNK_LEN + 60 && this.madeOpen && now) {
+          if (this.makeSome(s, NOW_MS)) this.stats.madeNow++;
+          now = false;
         } else this.enqueue(s);
       }
       near.push(s);

@@ -40,6 +40,9 @@ describe('the stages’ own dressing', () => {
       const c = courseFor(m.seed);
       const sd = new StageDress();
       sd.setCourse(c);
+      // (Round 11, the smooth3 lane: the start's stage at once, the others on idle time or once in reach.)
+      expect(sd.root.children.length, m.name).toBe(1);
+      sd.dressAll();
       const meshes = sd.root.children as Mesh[];
       expect(meshes.length, m.name).toBe(c.stages.length);
       for (const mesh of meshes) expect(mesh.geometry.getAttribute('position').count, m.name).toBeGreaterThan(600);
@@ -51,11 +54,31 @@ describe('the stages’ own dressing', () => {
     }
   });
 
+  it('dresses a stage not dressed yet on the frame it comes in reach, as it would have been at once', () => {
+    for (const m of MOUNTAINS.slice(0, 3)) {
+      const c = courseFor(m.seed);
+      const all = new StageDress();
+      all.setCourse(c);
+      all.dressAll();
+      const lazy = new StageDress();
+      lazy.setCourse(c);
+      lazy.update(c.stages[2].z0 + 100);
+      expect(lazy.root.children.length, m.name).toBe(2);
+      const want = (all.root.children as Mesh[])[2].geometry.getAttribute('position').array;
+      const got = (lazy.root.children as Mesh[])[1].geometry.getAttribute('position').array;
+      expect(Array.from(got)).toEqual(Array.from(want));
+      expect((lazy.root.children as Mesh[]).map((x) => x.visible)).toEqual([false, true]);
+      all.dispose();
+      lazy.dispose();
+    }
+  });
+
   it('hangs Gablefall’s flags clear of a rider’s head in the street', () => {
     const m = MOUNTAINS.find((q) => courseFor(q.seed).biome === 'gablefall')!;
     const c = courseFor(m.seed);
     const sd = new StageDress();
     sd.setCourse(c);
+    sd.dressAll();
     let n = 0;
     for (const mesh of sd.root.children as Mesh[]) {
       const p = mesh.geometry.getAttribute('position');

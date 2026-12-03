@@ -664,6 +664,9 @@ export class Hud {
       this.placeReady = false;
       this.ofFirstAt = -1;
       this.nameShown = '';
+      // (Round 11, smooth3: and the name the pill last showed. It stayed in the pill, and a run's first rider waited
+      // RANK_SETTLE_MS to replace it with the pill already up: run 2 opened on the last run's rider and gap.)
+      this.nextName.str('');
       this.pillUntil = -1e9;
       this.raceTo.name = '';
       this.raceEndAt = -1e9;

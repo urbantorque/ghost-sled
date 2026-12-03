@@ -4,6 +4,7 @@ import { momentPlays } from '../sim/moments';
 import { FRONT, rowAt } from '../sim/gablefall';
 import type { BiomeId } from '../sim/mountains';
 import { CREST_TOP, CREST_U, FLOOR, WALL, trackAt } from '../sim/oldrun';
+import { chamferLevel, withChamfer } from './chamfer';
 import { merge, part } from './flora';
 import { groundOf } from './ground';
 import { box, seg } from './landmarkKit';
@@ -204,26 +205,62 @@ export class StageDress {
   readonly root = new Object3D();
   private readonly mat = makeToonMaterial({ coolShade: 0.25, rim: 0.3 });
   private meshes: Array<{ mesh: Mesh; z0: number; z1: number }> = [];
+  /** Round 11 (the smooth3 lane): the course being dressed, what its stages share, and the stages not dressed yet. */
+  private on: { c: Course; dress: readonly [Dress, Dress, Dress]; ground: ReturnType<typeof groundOf>; step: number; clear: number[][]; level: ReturnType<typeof chamferLevel> } | null = null;
+  private todo: number[] = [];
 
   constructor() {
     this.root.name = 'stage-dress';
   }
 
+  /** (Round 11, the smooth3 lane: the start's stage is dressed here, where the title and a run's first frames stand; the
+   *  others on idle time after, or on the frame one comes in reach if none has come. All three at once were 44 to 50 ms
+   *  of a mountain's switch, inside the veil's frame and Run Again's click: notes/r11-smooth3.md 3.) */
   setCourse(c: Course): void {
     for (const m of this.meshes) {
       this.root.remove(m.mesh);
       m.mesh.geometry.dispose();
     }
     this.meshes = [];
-    const dress = stageDress(c.biome);
-    const ground = groundOf(c);
     // (Gablefall's flags hang from every front, both rows, closer set: its street is a town's.)
     const step = c.biome === 'gablefall' || c.biome === 'gullhaven' ? 24 : STEP;
     // (Round 11, the course2 lane: a surge's run-in and flight keep its forge gate and its far line's columns of fire alone
     // in the frame. The caldera's cairns, each with a fire at its top, stood along its causeway as a row of small far
     // lines, and no blind sort ever found the far line to reach.)
     const clear = momentPlays(c).filter((p) => p.verb === 'surge').map((p) => [p.z0 - 20, p.z1 + 20]);
-    c.stages.forEach((st: Stage, i: number) => {
+    // (Each stage built at the chamfer level standing now, as all three were here.)
+    this.on = { c, dress: stageDress(c.biome), ground: groundOf(c), step, clear, level: chamferLevel() };
+    this.todo = c.stages.map((_, i) => i);
+    this.dressStage(0);
+    this.later(c);
+  }
+
+  /** Every stage dressed now (tests, and a caller that wants them all at once). */
+  dressAll(): void {
+    while (this.todo.length) this.dressStage(this.todo[0]);
+  }
+
+  /** The next stage not dressed, on idle time, one an idle period. */
+  private later(c: Course): void {
+    if (!this.todo.length) return;
+    const go = (): void => {
+      if (this.on?.c !== c || !this.todo.length) return;
+      this.dressStage(this.todo[0]);
+      this.later(c);
+    };
+    const w = globalThis as unknown as { requestIdleCallback?: (f: () => void, o?: { timeout: number }) => number };
+    if (typeof w.requestIdleCallback === 'function') w.requestIdleCallback(go, { timeout: 2000 });
+    else setTimeout(go, 50);
+  }
+
+  private dressStage(i: number): void {
+    const at0 = this.todo.indexOf(i);
+    const on = this.on;
+    if (at0 < 0 || !on) return;
+    this.todo.splice(at0, 1);
+    const { c, dress, ground, step, clear } = on;
+    withChamfer(on.level, () => {
+      const st: Stage = c.stages[i];
       const d = dress[Math.min(2, i)];
       const parts: BufferGeometry[] = [];
       // (The run's last stretch into the line is the finish town's: the dressing stops short of it.)
@@ -252,12 +289,20 @@ export class StageDress {
 
   /** Each stage's dressing is drawn while the rider is in reach of it. */
   update(z: number): void {
+    // (Round 11, the smooth3 lane: a stage in reach and not dressed yet, idle time having had no chance, is dressed now.)
+    const on = this.on;
+    if (on) for (let k = this.todo.length - 1; k >= 0; k--) {
+      const st = on.c.stages[this.todo[k]];
+      if (z > st.z0 - REACH && z < st.z1 + PAST) this.dressStage(this.todo[k]);
+    }
     for (const m of this.meshes) m.mesh.visible = z > m.z0 - REACH && z < m.z1 + PAST;
   }
 
   dispose(): void {
     for (const m of this.meshes) m.mesh.geometry.dispose();
     this.meshes = [];
+    this.on = null;
+    this.todo = [];
     this.mat.dispose();
   }
 }
