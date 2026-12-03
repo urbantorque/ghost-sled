@@ -88,6 +88,9 @@ export const COMBO_MOVES = 3;
 export const COMBO_STAKE = 1500;
 /** How long the score stays under the time once a combo has paid into it. */
 export const SCORE_MS = 2000;
+/** Round 11 (clear3): the gap (px) kept between the card slot and a corner, and the least room it is ever given. */
+const BAND_GAP_PX = 8;
+const BAND_MIN_PX = 240;
 /** "Your best in 100 m": said once, as your best distance here comes this close. */
 export const BEST_IN_M = 100;
 /** The runs things arrive on (DECISIONS 413): the flow named from run 11. Round 11 (DECISIONS 435): the lantern is on
@@ -277,6 +280,8 @@ export class Hud {
   private readonly cellAt: Array<{ x: number; y: number }> = [];
   private comboAt: { x: number; y: number } | null = null;
   private boxesRead = false;
+  /** Round 11 (clear3): the room (px) the card slot has between the corners on its row, last written to --band-room. */
+  private bandRoom = -1;
   /** The rider on screen (setRider), for the motes. */
   private riderX = Number.NaN;
   private riderY = Number.NaN;
@@ -758,6 +763,9 @@ export class Hud {
     this.placeDown.set(false);
     this.scoreBest.set(false);
     this.el.parentElement?.classList.remove('gs-night', 'gs-chase-p');
+    // (Round 11, clear3: the corners have gone, so the card slot has the row again.)
+    this.el.parentElement?.style.removeProperty('--band-room');
+    this.bandRoom = -1;
     this.onLayout();
   }
 
@@ -1097,6 +1105,7 @@ export class Hud {
     }
     n = pushRect(out, n, this.tl);
     n = pushRect(out, n, this.tr);
+    this.roomForBand();
     if (this.nextOn.on && !this.bandHides()) n = pushRect(out, n, this.nextEl);
     if (this.raceLineOn.on && !this.bandHides()) n = pushRect(out, n, this.raceLineEl);
     if (this.comboOn.on) n = pushRect(out, n, this.comboEl);
@@ -1108,6 +1117,32 @@ export class Hud {
       n = pushRect(out, n, this.dangerEl);
     }
     return n;
+  }
+
+  /**
+   * Round 11 (clear3): the card slot, centred on the row the corners stand in, never runs under them. At 907 px a stage
+   * card ("Timberline Glades 0:43.5 / 4.7 s ahead of KestrelHailstone 6.4 s ahead of your best") ran under the lantern's
+   * first cell. The room between the corners is measured into --band-room, as the card's height is into --band-h, and
+   * the card's width is held to it (its second line wraps). Where the slot stands below the corners (a phone held
+   * upright) there is no limit. Reads first, one write only when it changes.
+   */
+  private roomForBand(): void {
+    const ui = this.el.parentElement;
+    const slot = ui?.querySelector<HTMLElement>(':scope > .gs-notices');
+    if (!ui || !slot) return;
+    const vw = window.innerWidth;
+    const l = this.tl.getBoundingClientRect();
+    const r = this.tr.getBoundingClientRect();
+    const top = slot.getBoundingClientRect().top;
+    const mid = vw / 2;
+    let room = Infinity;
+    if (r.width > 0 && r.bottom > top) room = Math.min(room, 2 * (r.left - mid) - 2 * BAND_GAP_PX);
+    if (l.width > 0 && l.bottom > top) room = Math.min(room, 2 * (mid - l.right) - 2 * BAND_GAP_PX);
+    const px = Number.isFinite(room) ? Math.max(BAND_MIN_PX, Math.floor(room)) : 0;
+    if (px === this.bandRoom) return;
+    this.bandRoom = px;
+    if (px > 0) ui.style.setProperty('--band-room', `${px}px`);
+    else ui.style.removeProperty('--band-room');
   }
 
   /** Caches the mirror's rect and the unit's box. The unit is laid out even while hidden, so its rects are ready the
