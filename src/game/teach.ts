@@ -118,8 +118,9 @@ export class Teacher {
   /** The sim's skill charge as of the last frame, and as the running combo began. */
   private skillWas = 0;
   private comboFrom = -1;
-  /** Round 11 (first2): the running (or last) combo's moves lit a whole cell. */
+  /** Round 11 (first2): the running (or last) combo's moves lit a whole cell, and the cells lit as they did. */
   private comboLit = false;
+  private comboCells = 0;
   /** Run seconds, and when this run met the save's first lamplit line and first gift (-1: not yet). */
   private clock = 0;
   private lineAt = -1;
@@ -223,7 +224,12 @@ export class Teacher {
     const moved = skill > this.skillWas + 0.5;
     if (sim.combo.active) {
       if (this.comboFrom < 0) this.comboLit = false;
-      if (moved && events.some((e) => e.type === 'lantern' && e.phase === 'lit')) this.comboLit = true;
+      if (moved && events.some((e) => e.type === 'lantern' && e.phase === 'lit')) {
+        this.comboLit = true;
+        this.comboCells = Math.floor(sim.s.lantern / 100);
+      } else if (this.comboLit && Math.floor(sim.s.lantern / 100) < this.comboCells) this.comboLit = false;
+      // (Round 11, first2: a cell spent since (a boost, a save) takes it back: "Moves fill it too" came over a meter
+      // that had lit a cell and spent it on a boost 2 s before, and both readers saw "the meter doesn't move".)
     }
     if (moved) {
       ui.lanternGain?.('move', skill - this.skillWas);

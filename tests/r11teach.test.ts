@@ -108,6 +108,20 @@ describe('a thing met for the first time', () => {
     s.s.lantern = 210;
     s.stats.litBySkill = 30;
     t.frame(1 / 60, [{ type: 'lantern', phase: 'lit', cells: 2 } as SimEvent], s, h, u);
+    // (A boost spending a cell after the moves lit it: the meter shows nothing filled by them, so not this combo.)
+    const tb = new Teacher();
+    const hb: Record<string, number> = { steer: 1, crouch: 1, pop: 1, 'card.lantern': 1 };
+    tb.begin(0, hb, {}, sim(), u);
+    const sb = sim({ lantern: 190, skill: 10, combo: true });
+    tb.frame(1 / 60, [], sb, hb, u);
+    sb.s.lantern = 210;
+    sb.stats.litBySkill = 30;
+    tb.frame(1 / 60, [{ type: 'lantern', phase: 'lit', cells: 2 } as SimEvent], sb, hb, u);
+    sb.s.lantern = 110;
+    tb.frame(1 / 60, [], sb, hb, u);
+    sb.combo.active = false;
+    tb.frame(1 / 60, [], sb, hb, u);
+    expect(tb.first('combo', hb, u, 4296)).toBe(false);
     s.combo.active = false;
     t.frame(1 / 60, [], s, h, u);
     expect(t.first('combo', h, u, 4296)).toBe(true);

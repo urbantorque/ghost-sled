@@ -58,6 +58,8 @@ export const RANK_SETTLE_MS = 180;
 const TICK_GAP_MS = 500;
 /** How long a place change shows its arrow and count after "of 6" steps out for it. */
 const DELTA_MS = 1500;
+/** Round 11 (first2): a first-time card waits this long (ms) after a race to the banner is decided. */
+const RACE_AFTER_MS = 1500;
 /** A gained place turns its numeral mint once its punch has peaked, for this long (the colour snaps). */
 const GAIN_DELAY_MS = 200;
 const GAIN_MS = 800;
@@ -650,6 +652,7 @@ export class Hud {
       this.nameShown = '';
       this.pillUntil = -1e9;
       this.raceTo.name = '';
+      this.raceEndAt = -1e9;
       this.raceLineOn.set(false);
       this.rankNowF = false;
       this.scoreUntil = -1e9;
@@ -952,14 +955,18 @@ export class Hud {
   }
 
   /** The race to the line of light is decided (or the HUD lost track of it). */
-  /** Round 11 (first2): a race to a line of light is on (its line under the pill). */
+  /** Round 11 (first2): a race to a line of light is on (its line under the pill), or was decided under
+   *  RACE_AFTER_MS ago (its result's moment: "Juno Vale got there first" and "Lantern lit" came in the same instant). */
   get racingToLine(): boolean {
-    return this.raceTo.name !== '';
+    return this.raceTo.name !== '' || performance.now() - this.raceEndAt < RACE_AFTER_MS;
   }
+
+  private raceEndAt = -1e9;
 
   raceEnd(): void {
     if (this.raceTo.name === '') return;
     this.raceTo.name = '';
+    this.raceEndAt = performance.now();
     if (this.raceLineOn.set(false)) this.onLayout();
   }
 
