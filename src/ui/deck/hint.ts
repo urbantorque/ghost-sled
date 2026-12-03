@@ -25,6 +25,10 @@ export const HINT = {
   'hint.boost.mouse': 'Right-click to boost',
   'hint.boost.touch': 'Tap here to boost',
   'hint.boost.pad': 'Press to boost',
+  // (Round 11, clear4: said once, as the boost it taught fires and a cell goes out: both readers asked whether the boost
+  // had spent the save the lantern's card had just named.)
+  // (After reading 2: shorter, "Boosting spends a save" ran over the combo's figure at 907 px; the key cap says what costs.)
+  'hint.boost.done': 'Costs one save',
   // The landing (run 3): a tap as the sled touches down lands it perfectly.
   'hint.land.keys': 'Tap when landing',
   'hint.land.mouse': 'Click when landing',
@@ -45,13 +49,17 @@ export const HINT = {
   // does as a tag, so the tip says only what to do.
   'hint.draft': 'Stay in their wake',
   // (Round 11, clear3: the thing named before it is taken: both readers met "charm" first in "Second Wind charm".)
-  'hint.charm': 'Ride through a charm',
+  // (Round 11, clear4, after reading 2: "one", so three arches read as a pick: "never says you pick one".)
+  'hint.charm': 'Ride through one charm',
   // The first combo worth keeping (from run 1, once its three lessons are done): what keeps it growing and what loses
   // it, with the combo's clock as its glyph.
   // (Round 11, clear3: "Keep moving" read as about the sled, always moving, and the clock beside it as the race's. Then
   // "Chain moves" asked "what moves?" of a player taught to steer, crouch and jump; and the word combo came first on a
   // callout. A fall's cost is the combo's own amber "Don't fall".)
   'hint.combo': 'Keep jumping for combos',
+  // Round 11 (clear4): what fills the lantern, under it (by its button on touch), at a gold light taken once the lantern
+  // is on the HUD. The lantern's card says its job ("It takes a crash for you"); this says how it fills, before it is lit.
+  'hint.lights': 'Gold lights fill it',
   // (The lamplit line's and the ghosts' gift's tips are the mech1 lane's words: src/ui/deck/mech.ts, tip.*.)
   // The thumbs' rings on a touch screen, while no lesson is up and the zone has not been used.
   'hint.ring.drag': 'Drag to steer',

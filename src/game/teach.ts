@@ -33,6 +33,10 @@ export const FIRST_COMBO_POINTS = 1500;
 /** A lamp taken this long (s) after the last one starts a new line. */
 export const LINE_GAP_S = 4;
 
+/** Round 11 (clear4): on run 1 the lantern comes onto the HUD this long (s) after its three lessons are done (the jump's
+ *  check has had its moment), or when a cell lights. It came with the combo's tip, the race card and two passes in 1.3 s. */
+export const LANTERN_IN_S = 1.5;
+
 /** Round 11 (first2): the combo's first card waits this long (s) after a save (the save's card has that moment). */
 export const WARD_COMBO_GAP_S = 3;
 
@@ -132,6 +136,10 @@ export class Teacher {
   private lineAt = -1;
   private giftAt = -1;
   private missAt = -1;
+  /** Round 11 (clear4): when this run last took a gold light with the lantern on the HUD (the lights' tip's moment), and
+   *  how long run 1's lessons have been done with the lantern still off the HUD. */
+  private lightAt = -1;
+  private doneFor = 0;
   /** When this run last took a lamp (a lamp after LINE_GAP_S without one is a new line's first). */
   private lastLamp = -1e9;
   /** A combo paid into this run's points (the results' points line); one paid this frame. */
@@ -157,6 +165,8 @@ export class Teacher {
     this.lineAt = -1;
     this.giftAt = -1;
     this.missAt = -1;
+    this.lightAt = -1;
+    this.doneFor = 0;
     this.lastLamp = -1e9;
     this.paid = false;
     this.sent = false;
@@ -172,6 +182,8 @@ export class Teacher {
   /** The lesson counts changed (a lesson learned, a tip shown): what the HUD has been taught may have too. */
   sync(h: Counts, seen: Counts, ui: GameUI): void {
     const t = hudTeachOf(h, seen, this.runs);
+    // (Round 11, clear4: on run 1 the lantern comes in on its own beat, frame(), not with whatever tip shows first.)
+    if (this.runs < 1) t.lantern = false;
     // (Once in, the lantern and the key cap stay for the run.)
     t.lantern ||= this.teach.lantern;
     t.boost ||= this.teach.boost;
@@ -215,7 +227,10 @@ export class Teacher {
     this.clock += dt;
     this.paidNow = false;
     for (const e of events) {
-      if (e.type === 'light' && e.gain > 0) ui.lanternGain?.('light', e.gain);
+      if (e.type === 'light' && e.gain > 0) {
+        ui.lanternGain?.('light', e.gain);
+        if (this.teach.lantern && (h.lights ?? 0) < 1) this.lightAt = this.clock;
+      }
       else if (e.type === 'comboBank' && e.points > 0) this.paid = this.paidNow = true;
       else if (e.type === 'ward') this.wardAt = this.clock;
       else if (e.type === 'mech') {
@@ -229,6 +244,17 @@ export class Teacher {
       }
     }
     this.lanternNow = sim.s.lantern;
+    // (Round 11, clear4: run 1's lantern onto the HUD, LANTERN_IN_S after its lessons are done, or as a cell lights.)
+    if (!this.teach.lantern && this.runs < 1) {
+      this.doneFor = firstLessonsDone(h) ? this.doneFor + dt : 0;
+      if (this.doneFor >= LANTERN_IN_S || sim.s.lantern >= 100) {
+        this.teach = { ...this.teach, lantern: true };
+        this.send(ui);
+        // (After reading 1: its arrival is the lights' tip's moment, so the meter never comes in without words. It
+        // waited for a gold light taken in a quiet moment, and came at 28 s over a full meter.)
+        if ((h.lights ?? 0) < 1) this.lightAt = this.clock;
+      }
+    }
     const skill = sim.stats.litBySkill;
     const moved = skill > this.skillWas + 0.5;
     if (sim.combo.active) {
@@ -281,5 +307,10 @@ export class Teacher {
 
   get giftSince(): number {
     return this.giftAt < 0 ? Infinity : this.clock - this.giftAt;
+  }
+
+  /** Round 11 (clear4): seconds since a gold light was last taken with the lantern on the HUD (Infinity: none yet). */
+  get lightsSince(): number {
+    return this.lightAt < 0 ? Infinity : this.clock - this.lightAt;
   }
 }

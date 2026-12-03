@@ -101,6 +101,11 @@
   color: var(--c-ghost);
 }
 
+/* Round 11 (clear4): the lights' tip, a gold light. */
+.gs10-g.is-gold {
+  color: var(--c-gift, #ffd34d);
+}
+
 /* Done: a check on an off-white disc, the words kept, then it fades. */
 .gs10-lesson.is-done {
   padding-left: 0.55em;

@@ -7,6 +7,9 @@ import { type Deck, deckOf } from './index';
 export const MISSIONS_DECK = {
   'mission.dist': 'Ride {m} in one run',
   'mission.perfect': { one: 'Land 1 jump perfectly', other: 'Land {n} jumps perfectly' },
+  // (Round 11, clear4: before run 3, when the HUD first says "Perfect landing", it says "Good landing": the mission in
+  // the HUD's words, as the results' Details read it.)
+  'mission.perfect.early': { one: 'Land 1 good landing', other: 'Land {n} good landings' },
   'mission.pass': { one: 'Pass a ghost', other: 'Pass {n} ghosts in one run' },
   'mission.lights': 'Take {n} lights in one run',
   'mission.dash': { one: 'Boost once in one run', other: 'Boost {n} times in one run' },

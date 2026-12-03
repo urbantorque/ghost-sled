@@ -345,6 +345,8 @@ export interface UnlockedMountain {
   name: string;
   biome: MountainCard['biome'];
   tagline: string;
+  /** Round 11 (clear4): the ghosts beaten to the line that opened it, when they did (results card: "4 ghosts beaten"). */
+  ghosts?: number;
 }
 
 export interface ResultsModel {
@@ -594,7 +596,8 @@ export type HintKind = 'steer' | 'crouch' | 'drift' | 'pop' | 'stomp' | 'draft' 
 /** Round 11 (teach1, T3): the first-time tips the lesson lane also carries: the charm gate's "Ride through a charm", and the
  *  slots for the lamplit line's and the ghosts' gift's first moments (the mech1 lane's words), and the first combo worth
  *  keeping's "Keep jumping for combos". */
-export type TipKind = 'charm' | 'line' | 'lineMissed' | 'gift' | 'combo';
+// (Round 11, clear4: 'lights', "Gold lights fill it" under the lantern, at a light taken once the lantern is on the HUD.)
+export type TipKind = 'charm' | 'line' | 'lineMissed' | 'gift' | 'combo' | 'lights';
 /** Round 11 (teach1, T1 and T2): a thing met for the first time on a save, on the one card slot's middle card. */
 // (Round 11, clear3: 'falls', the fall limit, taught where it is first said: "2 falls left / After that, you’re out".)
 export type FirstKind = 'lantern' | 'ward' | 'combo' | 'falls';
@@ -669,6 +672,8 @@ export interface GameUI {
   /** Round 11 (teach1, T3): whether the one card slot is quiet enough for a tip (no danger, set piece or first-time
    *  card in it, none waiting, and none gone in the last moment). A race card may stand. */
   tipQuiet?(): boolean;
+  /** Round 11 (clear4): a race card has just gone up (no tip starts under it). */
+  raceCard?(): boolean;
   showResults(m: ResultsModel): void;
   /** Round 8: the Almanac and the Spirit Album (the screens lane builds them; optional until it does). */
   showAlmanac?(m: AlmanacModel): void;

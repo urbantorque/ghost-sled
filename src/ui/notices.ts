@@ -64,6 +64,8 @@ const CRASH_QUIET_MS = 2500;
 const FIRST_RETRY_MS = 250;
 /** Round 11: a tip waits this long after a first-time card has gone (the card first, its tip after it). */
 const TIP_GAP_MS = 1200;
+/** Round 11 (clear4): a race card's first moment (ms), when no tip starts under it. */
+const RACE_QUIET_MS = 1500;
 
 // The order, highest first. They index MAX_WAIT, so they stay consecutive integers.
 const P_DANGER = 4; // an event's warning
@@ -112,7 +114,7 @@ type Spec =
   | { type: 'toast'; text: string; tone: ToastTone; sub?: string; name?: string; note?: string; why?: string; biome?: MountainCard['biome']; nemesis?: boolean; said?: string }
   | { type: 'warn'; text: string; event: ChaosEvent }
   | { type: 'finale'; text: string; sub: string | null; event: ChaosEvent }
-  | { type: 'stage'; name: string; time: string; ghost: { text: string; kind: GhostKind } | null; best: string | null }
+  | { type: 'stage'; name: string; time: string; ghost: StageGhost | null; best: string | null; num: string | null }
   /** A set piece: its title as it comes up with the line to play, or its score as it is ridden out. */
   | { type: 'marquee'; name: string; line: string; score: string | null; clean: boolean; live?: boolean; won?: boolean }
   /** A legend moment, as it comes up: the rarest card in the slot. */
@@ -122,6 +124,15 @@ type Spec =
   | { type: 'race'; text: string; sub?: string; kind: GhostKind; chase?: string }
   /** A thing met for the first time: its glyph, its name and one line of what it does. */
   | { type: 'first'; what: FirstKind; glyph: IconName; text: string; sub: string };
+
+/** A stage line's split against a rider: its words, the rider's kind, and (round 11, clear4) the name inside the words and
+ *  whether the gap is ahead or behind, so the name wears its kind's colour and the gap the card's tone. */
+export interface StageGhost {
+  text: string;
+  kind: GhostKind;
+  name?: string;
+  tone?: 'ahead' | 'behind' | 'level';
+}
 
 interface Banner {
   spec: Spec;
@@ -251,10 +262,14 @@ export class Notices {
     // saved you / It took the crash" stood 4 s after its save over a wipeout.)
     // (Round 11, clear3: the fall limit's is asked at the get-up, and the tumble's last frame is often off the snow: in
     // the air it was refused, and the third reading met "2 falls left" bare.)
-    if ((ride.air && what !== 'falls') || this.revealSlot.childElementCount > 0 || (this.cur && (this.cur.pri >= P_FIRST || this.cur.spec.type === 'first'))) return false;
+    // (Round 11, clear4: the save's own card goes up on the first save, in the air and over a race card, a stage or another
+    // first-time card, which goes back and waits. Refused, it came on the second crash, and the first save was a callout
+    // in a pile-up of nine lines.)
+    const ward = what === 'ward';
+    if (ward ? this.revealSlot.childElementCount > 0 : (ride.air && what !== 'falls') || this.revealSlot.childElementCount > 0 || (this.cur && (this.cur.pri >= P_FIRST || this.cur.spec.type === 'first'))) return false;
     // (Round 11, clear3: the fall limit's, on the save's first fall that counts: its count and what running out means.)
     const [text, sub] = what === 'lantern' ? [tr('card.lantern.title'), tr('card.lantern.line')] : what === 'ward' ? [tr('card.ward.title'), tr('card.ward.line')] : what === 'falls' ? [tr('hud.call.falls', { n }), tr(n > 0 ? 'card.falls.line' : 'card.falls.last')] : [tr('card.combo.title', { n: fmt(n) }), tr('card.combo.line')];
-    this.push({ spec: { type: 'first', what, glyph: what === 'falls' ? 'sled' : 'lantern', text, sub }, pri: P_FIRST, key: `f:${what}`, ms: FIRST_MS, at: performance.now(), el: null, shown: 0, end: 0 });
+    this.push({ spec: { type: 'first', what, glyph: what === 'falls' ? 'sled' : 'lantern', text, sub }, pri: P_FIRST, key: `f:${what}`, ms: FIRST_MS, at: performance.now(), el: null, shown: 0, end: 0 }, ward);
     return true;
   }
 
@@ -277,6 +292,13 @@ export class Notices {
     if (this.queue.some((q) => q.pri === P_DANGER || q.pri === P_SET || q.pri === P_FIRST)) return false;
     if (this.revealSlot.childElementCount > 0) return false;
     return now - this.firstGoneAt >= TIP_GAP_MS;
+  }
+
+  /** Round 11 (clear4): a race card on stage for less than RACE_QUIET_MS, or waiting: no tip starts under it. */
+  raceCard(): boolean {
+    const cur = this.cur;
+    if (cur && cur.pri === P_RACE && (cur.shown === 0 || performance.now() - cur.shown < RACE_QUIET_MS)) return true;
+    return this.queue.some((q) => q.pri === P_RACE);
   }
 
   /**
@@ -400,8 +422,8 @@ export class Notices {
     this.push({ spec: { type: 'marquee', name, line: text, score: null, clean: won, won }, pri: P_SET, key: `m:${name}:out`, ms: RESULT_MS, at: performance.now(), el: null, shown: 0, end: 0 });
   }
 
-  stageLine(name: string, time: string, ghost: { text: string; kind: GhostKind } | null, best: string | null): void {
-    this.push({ spec: { type: 'stage', name, time, ghost, best }, pri: P_NOTE, key: `s:${name}`, ms: STAGE_MS, at: performance.now(), el: null, shown: 0, end: 0 });
+  stageLine(name: string, time: string, ghost: StageGhost | null, best: string | null, num: string | null = null): void {
+    this.push({ spec: { type: 'stage', name, time, ghost, best, num }, pri: P_NOTE, key: `s:${name}`, ms: STAGE_MS, at: performance.now(), el: null, shown: 0, end: 0 });
   }
 
   /** Over the line: the time and your place. Nothing else is news now: the queue goes with it. */
@@ -472,7 +494,8 @@ export class Notices {
     return this.queue.find(test) ?? null;
   }
 
-  private push(b: Banner): void {
+  /** `first`: a card that goes up now over anything under a set piece (the save's card), gated by nothing but the reveal. */
+  private push(b: Banner, first = false): void {
     const now = b.at;
     if (this.crashed && now - this.crashedAt < CRASH_QUIET_MS && crashQuiet(b.spec)) return;
     this.prune(now);
@@ -483,11 +506,11 @@ export class Notices {
     }
     this.queue = this.queue.filter((q) => q.key !== b.key);
     if (!cur) {
-      if (this.gated(b)) this.enqueue(b);
+      if (!first && this.gated(b)) this.enqueue(b);
       else this.show(b);
       return;
     }
-    if (b.pri > cur.pri) {
+    if (b.pri > cur.pri || (first && cur.pri < P_SET)) {
       // Outranked: the card on stage goes back up and waits, if it can still have its moment; a live chip comes back
       // when the card that took its place has gone.
       window.clearTimeout(this.timer);
@@ -702,9 +725,18 @@ function render(s: Spec): HTMLElement {
   }
   if (s.type === 'stage') {
     const gaps: HTMLElement[] = [];
-    if (s.ghost) gaps.push(h('span', `gs-line-gap ${kindCls(s.ghost.kind)}`, s.ghost.text));
+    // (Round 11, clear4: the rider's name in its kind's colour, the gap in the card's ahead or behind tone. All in mint,
+    // "0.1 s ahead of Old Wren" read as Old Wren's news.)
+    const g = s.ghost;
+    const at = g?.name ? g.text.lastIndexOf(g.name) : -1;
+    if (g && g.name && at >= 0) {
+      const nm = h('span', `gs-line-who ${kindCls(g.kind)}`, g.name);
+      nm.translate = false;
+      gaps.push(h('span', `gs-line-gap is-split is-${g.tone ?? 'level'}`, g.text.slice(0, at), nm, g.text.slice(at + g.name.length)));
+    } else if (g) gaps.push(h('span', `gs-line-gap ${kindCls(g.kind)}`, g.text));
     if (s.best) gaps.push(h('span', 'gs-line-gap k-you', s.best));
-    return card('s', 'gs-line', h('span', 'gs-card-t gs-line-top', h('span', 'gs-line-k', s.name), h('span', 'gs-line-t gs-num', s.time)), gaps.length ? h('span', 'gs-card-l gs-line-gaps', ...gaps) : null);
+    // (Round 11, clear4: its number, "Stage 2", small over the name: no reader had met the word "stage" before a gist used it.)
+    return card('s', 'gs-line', s.num ? h('span', 'gs-line-n', s.num) : null, h('span', 'gs-card-t gs-line-top', h('span', 'gs-line-k', s.name), h('span', 'gs-line-t gs-num', s.time)), gaps.length ? h('span', 'gs-card-l gs-line-gaps', ...gaps) : null);
   }
   if (s.type === 'finish') {
     const place = s.of > 1 ? h('span', `gs-done-place gs-num${s.rank === 1 ? ' is-first' : ''}`, ordinal(s.rank), h('span', 'gs-done-of', tr('card.finish.of', { n: s.of }))) : null;

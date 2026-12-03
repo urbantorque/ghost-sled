@@ -28,6 +28,7 @@ function rig(firsts: string[] = [], hudMore: Record<string, unknown> = {}) {
     say: rec('hud.say'),
     paceHit: rec('hud.paceHit'),
     showScore: rec('hud.showScore'),
+    holdScore: rec('hud.holdScore'),
     flowState: rec('hud.flowState'),
     rankNow: rec('hud.rankNow'),
     raceStart: rec('hud.raceStart'),
@@ -89,9 +90,9 @@ describe('the new moments of a descent', () => {
   it('a fall with the lantern on the HUD and empty says so, and the lantern shows it (round 11, first2)', () => {
     const r = rig([], { lanternEmpty: true, lanternSpent: (...a: unknown[]) => r.calls.push(['hud.lanternSpent', ...a]) });
     r.router.handle([{ ...base, type: 'tumble', phase: 'start', cause: 'tree', left: 1, free: false, x: 0, z: 900 }]);
-    expect(r.of('fx.pop').map((c) => [c[1], c[3]])).toEqual([['Wipeout: lantern empty', 'lost']]);
+    expect(r.of('fx.pop').map((c) => [c[1], c[3]])).toEqual([['Wipeout: lantern not lit', 'lost']]);
     expect(r.of('hud.lanternSpent')).toHaveLength(1);
-    expect(r.of('hud.say').map((c) => c[1])).toEqual(['Wipeout: lantern empty. 1 fall left']);
+    expect(r.of('hud.say').map((c) => c[1])).toEqual(['Wipeout: lantern not lit. 1 fall left']);
   });
 
   it('a set piece asking for a move the first runs do not teach is not asked on runs 1 and 2 (round 11, first2)', () => {
@@ -137,14 +138,15 @@ describe('the new moments of a descent', () => {
 
   it('a stage line flashes its clock and both splits, in the race-gap grammar', () => {
     const r = rig();
-    r.router.handle([{ ...base, type: 'stage', index: 0, name: 'Stage 1', last: false, seconds: 72.46, vsGhost: { name: 'Mila', kind: 'pool', delta: 1.24 }, vsBest: -0.85 }]);
-    expect(r.of('notices.stageLine')).toEqual([['notices.stageLine', 'Stage 1', '1:12.4', { text: '1.2\u00a0s behind Mila', kind: 'pool' }, '0.9\u00a0s ahead of your best']]);
+    r.router.handle([{ ...base, type: 'stage', index: 0, name: 'The Cape', last: false, seconds: 72.46, vsGhost: { name: 'Mila', kind: 'pool', delta: 1.24 }, vsBest: -0.85 }]);
+    // (Round 11, clear4: and its number, a small line over the name.)
+    expect(r.of('notices.stageLine')).toEqual([['notices.stageLine', 'The Cape', '1:12.4', { text: '1.2\u00a0s behind Mila', kind: 'pool', name: 'Mila', tone: 'behind' }, '0.9\u00a0s ahead of your best', 'Stage 1']]);
   });
 
   it('flashes with nothing to compare, and leaves the last line to the finish', () => {
     const r = rig();
     r.router.handle([{ ...base, type: 'stage', index: 0, name: 'Stage 1', last: false, seconds: 70, vsGhost: null, vsBest: null }]);
-    expect(r.of('notices.stageLine')[0].slice(3)).toEqual([null, null]);
+    expect(r.of('notices.stageLine')[0].slice(3)).toEqual([null, null, 'Stage 1']);
     r.router.handle([{ ...base, type: 'stage', index: 2, name: 'Stage 3', last: true, seconds: 170, vsGhost: null, vsBest: 1 }]);
     expect(r.of('notices.stageLine')).toHaveLength(1);
   });
@@ -251,13 +253,16 @@ describe('BeatRouter', () => {
     expect(of('notices.yieldToCrash')).toHaveLength(1);
   });
 
-  it("steps the place chip on a wreck pass's frame, before its 'passed you' flash, and only then", () => {
+  // (Round 11, clear4: a said pass of any kind, not only a wreck's: "Old Wren passed you" stood 0.2 s beside the place
+  // it had not yet taken. A muted one leaves the place to its settle.)
+  it("steps the place chip on a said pass's frame, before its 'passed you' flash; a muted one leaves it to the settle", () => {
     const { router, calls } = rig();
     router.handle([
       { type: 'passedBy', tick: 3, ghost: pool, muted: false },
       { type: 'passedBy', tick: 700, ghost: mila, muted: false, wreck: true },
+      { type: 'passedBy', tick: 900, ghost: pool, muted: true },
     ]);
-    expect(calls.map((c) => c.slice(0, 2))).toEqual([['hud.flashPass', 'Tess'], ['hud.rankNow'], ['hud.flashPass', 'Mila']]);
+    expect(calls.map((c) => c.slice(0, 2))).toEqual([['hud.rankNow'], ['hud.flashPass', 'Tess'], ['hud.rankNow'], ['hud.flashPass', 'Mila']]);
   });
 
   it('retires a live stamp on a sketchy landing before its line, and leaves it for other callouts', () => {
@@ -419,7 +424,7 @@ describe('BeatRouter', () => {
     router.handle([{ type: 'showdown', tick: 1, phase: 'start', ghost: juno, markerZ: 1495, say: { label: 'Showdown: Juno Vale', points: 0, tone: 'big' } }]);
     // 295 m to the line of light, from 1,200 m: said as 290 m, down to the 10 m (round 11, first2: never more than the line under the pill).
     expect(of('hud.raceStart')).toEqual([['hud.raceStart', 'Juno Vale', 1495, 1200]]);
-    expect(of('notices.race')).toEqual([['notices.race', 'Beat Juno in 290\u00a0m', 'pool', 'Reach the banner first']]);
+    expect(of('notices.race')).toEqual([['notices.race', 'Beat Juno in 290\u00a0m', 'pool', 'Reach the pillars first']]);
     // Never the word "Showdown".
     expect(of('fx.pop')).toEqual([]);
     // (Round 11, first2: its own words, never the finish's. Won, the points' line says it, "First to the banner", so only
@@ -435,7 +440,7 @@ describe('BeatRouter', () => {
   it('calls your own best "your best" in a race card (round 11, first2)', () => {
     const { router, of } = rig();
     router.handle([{ type: 'showdown', tick: 1, phase: 'start', ghost: you, markerZ: 1495 }]);
-    expect(of('notices.race')).toEqual([['notices.race', 'Beat your best in 290 m', 'you', 'Reach the banner first']]);
+    expect(of('notices.race')).toEqual([['notices.race', 'Beat your best in 290 m', 'you', 'Reach the pillars first']]);
     expect(of('hud.say').map((c) => String(c[1]).replace(/\s/g, ' '))).toContain('Beat your best in 290 metres');
   });
 

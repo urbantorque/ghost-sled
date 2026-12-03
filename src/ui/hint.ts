@@ -31,8 +31,10 @@ import './hint.css';
 // layout where the browser says it (KeyA is Q on an AZERTY keyboard).
 
 /** The lesson a hint kind teaches (the kinds keep their save keys). */
-type Lesson = 'steer' | 'crouch' | 'jump' | 'boost' | 'land' | 'drift' | 'spin' | 'flip' | 'draft' | 'charm' | 'line' | 'lineMissed' | 'gift' | 'combo';
-const LESSON: Record<HintKind, Lesson> = { steer: 'steer', crouch: 'crouch', pop: 'jump', boostPop: 'jump', dash: 'boost', stomp: 'land', drift: 'drift', spin: 'spin', flip: 'flip', flipSpin: 'flip', draft: 'draft', charm: 'charm', line: 'line', lineMissed: 'lineMissed', gift: 'gift', combo: 'combo' };
+type Lesson = 'steer' | 'crouch' | 'jump' | 'boost' | 'land' | 'drift' | 'spin' | 'flip' | 'draft' | 'charm' | 'line' | 'lineMissed' | 'gift' | 'combo' | 'lights';
+const LESSON: Record<HintKind, Lesson> = { steer: 'steer', crouch: 'crouch', pop: 'jump', boostPop: 'jump', dash: 'boost', stomp: 'land', drift: 'drift', spin: 'spin', flip: 'flip', flipSpin: 'flip', draft: 'draft', charm: 'charm', line: 'line', lineMissed: 'lineMissed', gift: 'gift', combo: 'combo', lights: 'lights' };
+/** Round 11 (clear4): the tips that point at the lantern: the boost's, and the lights' ("Gold lights fill it"). */
+const AT_LANTERN = (k: HintKind | null): boolean => k === 'dash' || k === 'lights';
 export type Way = 'keys' | 'mouse' | 'touch' | 'pad';
 export type { Lesson };
 export const wayOf = (m: InputMode): Way => (m === 'keyboard' ? 'keys' : m === 'gamepad' ? 'pad' : m);
@@ -61,7 +63,7 @@ export function lessonWords(kind: HintKind, mode: InputMode): string {
 }
 
 /** Which thumb a touch lesson uses: the left (drag) or the right (hold), or neither (it stands elsewhere). */
-const THUMB: Record<Lesson, 'l' | 'r' | null> = { steer: 'l', spin: 'l', crouch: 'r', jump: 'r', land: 'r', flip: 'r', drift: 'r', boost: null, draft: null, charm: null, line: null, lineMissed: null, gift: null, combo: null };
+const THUMB: Record<Lesson, 'l' | 'r' | null> = { steer: 'l', spin: 'l', crouch: 'r', jump: 'r', land: 'r', flip: 'r', drift: 'r', boost: null, draft: null, charm: null, line: null, lineMissed: null, gift: null, combo: null, lights: null };
 
 // ---------------------------------------------------------------- the player's own keyboard
 
@@ -80,6 +82,8 @@ export function glyphs(l: Lesson, w: Way): HTMLElement[] {
   // (Round 11, first2: the combo's clock. A fixed "×2" chip stood beside a combo at ×4, and "Combo" in the chip read as a
   // key to press.)
   if (l === 'combo') return [glyph('timer', 'is-combo')];
+  // (Round 11, clear4: a gold light, in the lights' gold.)
+  if (l === 'lights') return [glyph('star', 'is-gold')];
   if (w === 'touch') return [];
   if (w === 'pad') {
     if (l === 'steer' || l === 'spin') return [padStick(th('hint.pad.stick'))];
@@ -124,6 +128,7 @@ function doneOf(el: HTMLElement, kind: HintKind): void {
   const verb = el.querySelector('.gs10-verb');
   if (verb && LESSON[kind] === 'jump') verb.textContent = th('hint.jump.done');
   if (verb && LESSON[kind] === 'crouch') verb.textContent = th('hint.crouch.done');
+  if (verb && LESSON[kind] === 'boost') verb.textContent = th('hint.boost.done');
   el.prepend(h('span', 'gs10-check', icon('check')));
 }
 
@@ -136,6 +141,8 @@ interface Occ {
 
 /** A done lesson's check stays up this long (ms), then fades. */
 const DONE_MS = 900;
+/** Round 11 (clear4): the boost's, which says what it cost ("Boosting spends a save"), a little longer. */
+const BOOST_DONE_MS = 1600;
 /** A new lesson rises this far into place as it enters. */
 const ENTRY_RISE = 10;
 
@@ -209,12 +216,12 @@ export class Hint {
     const old = this.cur;
     this.cur = null;
     // (The lantern's box is read before anything is written, so the boost's lesson costs no forced layout.)
-    const lantern = this.kind === 'dash' ? lanternBox() : null;
+    const lantern = AT_LANTERN(this.kind) ? lanternBox() : null;
     if (old) this.retire(old, animate, done);
     const node = this.build();
     if (node) {
-      if (this.kind === 'dash' && this.mode === 'touch') placeByLantern(node.root, lantern);
-      else if (this.kind === 'dash') placeUnderLantern(node.root, lantern);
+      if (AT_LANTERN(this.kind) && this.mode === 'touch') placeByLantern(node.root, lantern);
+      else if (AT_LANTERN(this.kind)) placeUnderLantern(node.root, lantern);
       this.el.append(node.root);
       this.cur = node;
       const lesson = node.root.querySelector<HTMLElement>('.gs10-lesson') ?? (node.root.classList.contains('gs10-lane') ? node.root : null);
@@ -242,7 +249,7 @@ export class Hint {
       // (The rings around a done touch lesson go at once: the check stands alone.)
       for (const x of Array.from(o.root.querySelectorAll('.gs10-spot, .gs10-pool'))) if (!x.contains(lesson)) x.remove();
       o.root.classList.add('is-leaving');
-      window.setTimeout(out, DONE_MS);
+      window.setTimeout(out, LESSON[done] === 'boost' ? BOOST_DONE_MS : DONE_MS);
     } else out();
   }
 
@@ -253,7 +260,7 @@ export class Hint {
       if (!k) return null;
       const p = pill(k, this.mode);
       // (Round 11: the boost's tip hangs under the lantern, its caret up at it: placeUnderLantern.)
-      const lane = h('div', `gs10-lane${LESSON[k] === 'steer' ? '' : LESSON[k] === 'boost' ? ' is-lantern' : ' is-side'}`, p);
+      const lane = h('div', `gs10-lane${LESSON[k] === 'steer' ? '' : AT_LANTERN(k) ? ' is-lantern' : ' is-side'}`, p);
       lane.setAttribute('aria-hidden', 'true');
       return { root: lane, els: [p] };
     }
@@ -304,7 +311,7 @@ export class Hint {
         }
       } else {
         // The boost by the lantern button (placed once it is in the page); the slipstream in the lane.
-        p.classList.add(l === 'boost' ? 'is-by-lantern' : 'is-lane');
+        p.classList.add(AT_LANTERN(k) ? 'is-by-lantern' : 'is-lane');
         root.append(p);
       }
     }

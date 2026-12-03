@@ -89,8 +89,9 @@ export const HUD = {
   'hud.call.perfectRow': '{n} perfect landings',
   'hud.call.wipeout': 'Wipeout',
   /** Round 11 (first2): a fall with no lit cell, the lantern on the HUD: why the lantern did not take it (a ward two
-   *  seconds before read as the lantern lying). */
-  'hud.call.wipeoutEmpty': 'Wipeout: lantern empty',
+   *  seconds before read as the lantern lying). (Round 11, clear4: "empty" stood over a cell part gold; "not lit" is what
+   *  the cell shows.) */
+  'hud.call.wipeoutEmpty': 'Wipeout: lantern not lit',
   /** Round 11 (clear3): a fall with a cell lit while Comet's Tail is held, which never lets the lantern save you. */
   'hud.call.wipeoutComet': 'Comet’s Tail: no saves',
   'hud.call.falls': { zero: 'No falls left', one: '1 fall left', other: '{n} falls left' },
@@ -143,7 +144,8 @@ export const HUD = {
   'say.friendBeaten': 'Beat {name}’s {figure}',
   'say.survived': 'Survived {name}',
   'say.flowBroken': 'Double points lost',
-  'say.raceToBanner': 'Race to the banner',
+  // (Round 11, clear4: the marker is seen as two tall posts of light in the rival's colour; its banner was never seen.)
+  'say.raceToBanner': 'Race to the pillars',
   'say.tumble': 'Wipeout',
   'say.tumbleLeft': { zero: 'Wipeout. No falls left', one: 'Wipeout. 1 fall left', other: 'Wipeout. {n} falls left' },
   /** A pass that leaves one ghost to open a mountain (said after the run, never in it). */
@@ -204,9 +206,14 @@ export const HUD = {
   // ---------------------------------------------------------------- the one card slot (D3)
   /** A thing met for the first time: the lantern, the moment it is first lit (round 11: on the save, from run 1). The
    *  boost's tip teaches its control 1.2 s after the card goes. (Round 11: its line names the gold lights; the first
-   *  combo's card names the moves. "Tricks fill it up" left the lights a guess.) */
+   *  combo's card names the moves. "Tricks fill it up" left the lights a guess.) (Round 11, clear4: its job first. "Gold
+   *  lights fill it" said how it fills and not why, and the lantern was learnt by losing it; what fills it is the lights'
+   *  tip's, under the lantern, and the combo's card's.) */
   'card.lantern.title': 'Lantern lit',
-  'card.lantern.line': 'Gold lights fill it',
+  // ("It takes a crash for you", DECISIONS 439, in the HUD's four words: the save's own card answers it, "It took the
+  // crash".) (After clear4's reading 2: "It saves you once". Both readers met "save" first in "Boosting spends a save" and
+  // asked what it was; the gists say "no saves", "cheap saves", "a last save". A lit cell saves you once.)
+  'card.lantern.line': 'It saves you once',
   /** Round 11 (teach1, T1): the save's first ward, the first time a lit lantern takes a crash ("cell" is never taught). */
   'card.ward.title': 'Your lantern saved you',
   'card.ward.line': 'It took the crash',
@@ -217,15 +224,20 @@ export const HUD = {
   'card.combo.title': 'Combo +{n}',
   'card.combo.line': 'Moves fill your lantern',
   /** Round 11 (clear3): the save's first fall that counts, under its count ("2 falls left"): what running out means. "2
-   *  falls left" was said from run 1 and never taught. */
-  'card.falls.line': 'After that, you’re out',
-  'card.falls.last': 'Next fall, you’re out',
+   *  falls left" was said from run 1 and never taught. (Round 11, clear4: "you're out" did not say out of what.) */
+  'card.falls.line': 'Then your run ends',
+  'card.falls.last': 'Another ends your run',
   /** A race starting: a rider named at the start, or a race to a line of light; `m` is "300 m". */
   'card.race.catch': 'Catch {name}',
   'card.race.beat': 'Beat {name} in {m}',
   // (Round 11, first2: the marker is a chequered banner between two posts of light. "The light" was the fourth thing
   // called light on one screen, beside the gold lights, a ghost's light and a lantern lit, under a big sun.)
-  'card.race.line': 'Reach the banner first',
+  // (Round 11, clear4: what is seen at its end is two tall posts of light in the rival's colour; no reader saw a banner.)
+  'card.race.line': 'Reach the pillars first',
+  /** Round 11 (clear4): a stage card's number, a small line over its name: "first crash each stage" (Guardian Wisp) met a
+   *  reader who had never seen the word, and took the card for a checkpoint's. (Its own line: with the name and the
+   *  clock, "Stage 2: The Hotel Straights 1:12.4" ran past the HUD's four words.) */
+  'card.stage.k': 'Stage {n}',
   'card.finish': 'Finish',
   'card.finish.of': ' of {n}',
   /** The run's mood and event, on the reveal card (a run after the first): its event's chip, and the line read out. */

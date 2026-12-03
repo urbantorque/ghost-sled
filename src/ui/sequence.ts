@@ -121,7 +121,7 @@ export function pointsLine(m: Pick<ResultsModel, 'comboPaid' | 'score' | 'best' 
   if (!m.comboPaid || !(m.score > 0)) return null;
   const n = Math.round(m.score);
   if (m.newBest || m.best <= n) return tr('results.points.best', { n });
-  return tr('results.points.toBest', { n, gap: fmt(Math.round(m.best) - n) });
+  return tr('results.points.toBest', { n, best: fmt(Math.round(m.best)) });
 }
 
 /** Round 11 (teach1): the level as the results read it out, with its XP once XP is named (game/reached.ts XP_RUN). */
@@ -278,6 +278,14 @@ export type StoryReward =
   | { kind: 'sled'; name: string }
   /** Round 10: a first finish's card, the next mountain and the ghosts passed toward it. */
   | { kind: 'next'; name: string; biome: UnlockedMountain['biome']; have: number; need: number };
+
+/** Round 11 (clear4): what else a run that opened a mountain opened, as Details lists it (the other mountains by their
+ *  short names, then the rest), or null. "Gablefall" and a charm were said only in Details. */
+export function alsoOpened(m: ResultsModel): string | null {
+  const reach = reachAt(m.runs ?? Infinity);
+  const list = [...(m.unlockedMountains ?? []).slice(1).map((u) => shortMountain(u.name)), ...(m.spine?.opened ?? []).filter((r) => r.kind !== 'open' && r.kind !== 'gifts').map((r) => (r.kind === 'feature' ? prizeWords(r, reach) : prize(r))).filter((x): x is string => !!x)];
+  return list.length > 0 ? tr('results.card.also', { list: list.join(', ') }) : null;
+}
 
 export function storyReward(m: ResultsModel): StoryReward | null {
   const mt = m.unlockedMountains?.[0];
@@ -473,7 +481,11 @@ export class Story {
       // "Frostfang Glacier" on run 2 read as two mountains.)
       const n = h('span', 'gs9-got-n', shortMountain(reward.mountain.name));
       n.setAttribute('translate', 'no');
-      got.append(art, h('span', 'gs9-got-k', tr('results.card.new')), n);
+      // (Round 11, clear4: opened by the ghosts beaten, it says how many, as run 1's card counted them.)
+      const g = reward.mountain.ghosts ?? 0;
+      got.append(art, h('span', 'gs9-got-k', g > 0 ? tr('results.card.newBy', { n: g }) : tr('results.card.new')), n);
+      const also = alsoOpened(m);
+      if (also) got.append(h('span', 'gs9-got-l', also));
     } else if (reward?.kind === 'prize') {
       rankInKicker = reward.own;
       const n = h('span', 'gs9-got-n', reward.name);
@@ -514,7 +526,8 @@ export class Story {
       bar.setAttribute('aria-hidden', 'true');
       this.fillEl.style.transform = `scaleX(${(reduced() ? barShare(a) : this.segs.length > 0 ? this.segs[0].from : barShare(a)).toFixed(4)})`;
       this.pageEl = h('span', 'gs9-num', String(levelOf(reduced() || this.segs.length === 0 ? a.page : this.segs[0].page)));
-      const label = rankInKicker ? null : h('span', 'gs9-rank-l', tr('results.card.levelLead'), this.pageEl);
+      // (Round 11, clear4: the first results to show the level (run 2's) say what fills it: "Level 3" came from nowhere.)
+      const label = rankInKicker ? null : h('span', 'gs9-rank-l', tr('results.card.levelLead'), this.pageEl, m.runs === 2 ? tr('results.card.levelFrom') : null);
       const gifts = all > 0 ? giftsEl() : null;
       const xp = level.ticks.reduce((s, t) => s + t.xp, 0);
       got.append(h('div', `gs9-rank${label ? '' : ' is-bare'}`, label, bar, gifts), sr(all > 0 ? tr('results.sr.levelGifts', { level: levelSaid(a.page, xp, m.runs), gifts: tr('results.sr.gifts', { n: all }) }) : levelSaid(a.page, xp, m.runs)));

@@ -34,6 +34,9 @@ export const RESULTS = {
   // The card: what the run opened, or on a first finish the next mountain.
   'results.card.next': 'Next mountain',
   'results.card.new': 'New mountain',
+  // (Round 11, clear4: a mountain the ghosts opened says so: both readers of run 2's results asked why Frostfang opened,
+  // where run 1's card had counted "1 of 4 ghosts beaten to open it".)
+  'results.card.newBy': { one: 'New mountain · 1 ghost beaten', other: 'New mountain · {n} ghosts beaten' },
   // (Counted over every race; a ghost that started behind you is not overtaken however far you beat it.)
   // (Round 10, wave B: the count is toward the next mountain, all runs together, so it says what it is for: two reader
   // tests read "3 of 4 ghosts overtaken" as this race's ghosts, of five.)
@@ -49,6 +52,12 @@ export const RESULTS = {
   'results.card.levelNew': 'Added to level {n}',
   'results.card.levelWord': 'Level',
   'results.card.levelLead': 'Level ',
+  /** Round 11 (clear4): after the level's figure, the first results that show it (run 2): what fills it. "Level 3" came
+   *  from nowhere, and every reading asked when levels 1 and 2 had been. */
+  'results.card.levelFrom': ', from your runs',
+  /** Round 11 (clear4): under a new mountain, what else the run opened ("Gablefall" and a charm were said only in
+   *  Details). */
+  'results.card.also': 'Also opened: {list}',
   'results.card.chapter': 'This month’s chapter',
   'results.card.ready': 'Ready in the garage',
   'results.card.gifts': '+{n} gifts',
@@ -76,7 +85,9 @@ export const RESULTS = {
   // (Round 11, first2: "best score", the HUD's own words, so the line never reads against a new best time on the same
   // screen: "A new best, 7.9 s quicker" beside "23,949 to your best".)
   'results.points.best': 'Points {n} · your best score here',
-  'results.points.toBest': 'Points {n} · {gap} to your best score',
+  // (Round 11, clear4: your best's figure, not the gap to it: "2,161 to your best score" beside a win read as the run
+  // falling short.)
+  'results.points.toBest': 'Points {n} · your best score {best}',
   // (Round 10, wave B, the sixth reader round: "You overtook 3 ghosts" beside a fall from 3rd to 4th read as wrong. A
   // pass counts when it is made, though the ghost may pass you back.)
   // (Round 11, clear3: the ghosts behind you at the line, the place's own count.)

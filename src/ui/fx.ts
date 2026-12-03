@@ -75,6 +75,8 @@ const QUEUE_MAX = 2;
  * 10 that combo's line took the slot in 5 of the 6 wards whose line was missed (notes/r11-teach0.md 6).
  */
 export const WARD_WAIT_MS = 600;
+/** Round 11 (clear4): a line this young (ms) as the combo comes up is the combo's first move: its points go to the figure. */
+const COMBO_FOLD_MS = 300;
 export const WARD_HOLD_MS = 1000;
 
 const RANK: Record<StyleTone, number> = { lost: 0, normal: 1, big: 2, best: 2.5, perfect: 3 };
@@ -222,8 +224,10 @@ export class Fx {
   /** Round 11: a ward's line waiting out a race word (its timer), and when the ward's line went up. */
   private wardTimer = 0;
   private wardAt = -1e9;
-  /** A paid combo waiting behind a ward's line. */
+  /** A paid combo waiting behind a ward's line. (Round 11, clear4: the biggest one waiting, `bankWait`, is the one said: a
+   *  smaller combo banked just after replaced a save's 14,928 with "Combo +120", and the crash looked to eat the points.) */
   private bankTimer = 0;
+  private bankWait: Parameters<Fx['cashIn']>[0] | null = null;
   /** Called when a line comes or goes (the occluder cache). */
   onLayout: () => void = () => undefined;
 
@@ -237,6 +241,17 @@ export class Fx {
     this.el.setAttribute('aria-hidden', 'true');
     parent.append(this.el);
     this.slot = hud.calloutSlot;
+    hud.onComboIn = () => this.foldIntoCombo();
+  }
+
+  /** Round 11 (clear4): the combo has come up: the line that started it, just up, gives its points to the combo's figure.
+   *  "Jumped over it +150" beside "x2 900 points" read as two sums that disagree. */
+  private foldIntoCombo(): void {
+    const top = this.items[this.items.length - 1];
+    if (!top || top.race !== undefined || top.ward === true || top.points <= 0 || top.raf !== 0 || (top.tone !== 'normal' && top.tone !== 'big')) return;
+    if (performance.now() - top.born > COMBO_FOLD_MS) return;
+    top.points = 0;
+    this.fill(top);
   }
 
   /** The rider's projected position (the callout line no longer follows it; kept for the overlay's wiring). */
@@ -296,6 +311,9 @@ export class Fx {
     const now = performance.now();
     const top = this.items[this.items.length - 1];
     const act = sideAction(top, w.key, now);
+    // (Round 11, clear4: a rider passing you is never stepped back after a line of yours cuts it short: as stepped already,
+    // the next line retires it. "Pip Thistle passed you" came back twice in a crash's pile-up. Your own pass may be.)
+    if (w.by === true) stepped = true;
     if (top && act === 'replace') this.relabel(top, text, w.tone, now, w.name, back ?? now);
     else if (top && act === 'queue') this.queue(text, 0, w.tone, top.born + HOLD_MS - now, w.key, back, w.name, stepped);
     else this.line(text, 0, w.tone, { race: w.key, back, who: w.name, stepped });
@@ -566,6 +584,7 @@ export class Fx {
     this.flowWait = null;
     window.clearTimeout(this.wardTimer);
     window.clearTimeout(this.bankTimer);
+    this.bankWait = null;
     this.wardTimer = 0;
     this.wardAt = -1e9;
     this.dropQueued();
@@ -720,8 +739,18 @@ export class Fx {
     const wardLeft = this.wardAt + WARD_HOLD_MS - performance.now() + (this.wardTimer ? WARD_WAIT_MS : 0);
     if (wardLeft > 0) {
       this.hud.showScore();
+      if (!this.bankWait || b.points > this.bankWait.points) this.bankWait = b;
       window.clearTimeout(this.bankTimer);
-      this.bankTimer = window.setTimeout(() => this.cashIn(b), wardLeft);
+      this.bankTimer = window.setTimeout(() => {
+        const w = this.bankWait;
+        this.bankWait = null;
+        if (w) this.cashIn(w);
+      }, wardLeft);
+      return;
+    }
+    // (A smaller one than the combo waiting is said by the score alone.)
+    if (this.bankWait && this.bankWait.points > b.points) {
+      this.hud.showScore();
       return;
     }
     const best = b.header === 'best';

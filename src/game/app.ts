@@ -3733,7 +3733,8 @@ export class App {
     for (const m of MOUNTAINS) {
       if (!m.finale && before < m.unlockGhosts && d.ghostsPassed >= m.unlockGhosts) {
         unlocked.push(mountainName(m.id));
-        unlockedMountains.push({ id: m.id, name: mountainName(m.id), biome: this.cardArt(m), tagline: mountainLine(m.id) });
+        // (Round 11, clear4: and the ghosts that opened it, for the results card.)
+        unlockedMountains.push({ id: m.id, name: mountainName(m.id), biome: this.cardArt(m), tagline: mountainLine(m.id), ghosts: m.unlockGhosts });
       }
     }
     // The Twelve: a duel settles on every card of the run (a revive's second finish may win it), and the
@@ -5222,6 +5223,10 @@ export class App {
         lineSince: this.teach.lineSince,
         giftSince: this.teach.giftSince,
         missSince: this.teach.missSince,
+        // (Round 11, clear4: the lights' tip's moment, no tip starting under a race card just up, and no wake's tip while 1st.)
+        lightsSince: this.teach.lightsSince,
+        raceCard: this.ui.raceCard?.() ?? false,
+        leading: this.frameStandings?.rank === 1,
         piece: this.pieceLesson(sim),
         combo: sim.combo.active && sim.combo.chain >= 3,
         comboClock: sim.combo.window > 0 ? sim.combo.timer / sim.combo.window : 1,

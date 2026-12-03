@@ -620,6 +620,11 @@ export class UI implements GameUI {
     return this.notices?.tipQuiet() ?? true;
   }
 
+  /** Round 11 (clear4): a race card has just gone up on the card slot. */
+  raceCard(): boolean {
+    return this.notices?.raceCard() ?? false;
+  }
+
   showResults(m: ResultsModel): void {
     const res = this.results;
     if (res) res.inputMode = this.inputMode;

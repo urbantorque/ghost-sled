@@ -200,6 +200,8 @@ export interface SideWord {
   key: string;
   /** The name as shown ("Your best"): it keeps its own case in the line. */
   name?: string;
+  /** Round 11 (clear4): a rider passing you: cut short by a line of yours, it is not stepped back (Fx.side). */
+  by?: boolean;
 }
 
 /** The side line's key for a slingshot burst: a newer pass in the burst replaces the last in place. */
@@ -234,6 +236,8 @@ export class Hud {
   onSideLine: (w: SideWord) => void = () => undefined;
   /** A line of the HUD's own for the callout line (Fx.pop): falls left, your best near. */
   onCallout: (label: string, tone: StyleTone) => void = () => undefined;
+  /** Round 11 (clear4): the combo has just come up (Fx folds the line that started it into its figure). */
+  onComboIn: () => void = () => undefined;
 
   private readonly tl: HTMLElement;
   private readonly tr: HTMLElement;
@@ -245,6 +249,9 @@ export class Hud {
   private readonly scoreBest: Flag;
   /** Until when the score shows under the time (SCORE_MS after a combo paid), and the last score written. */
   private scoreUntil = -1e9;
+  /** Round 11 (clear4): from the finish (its bonus in) to the results the score's figure holds (holdScore). */
+  private scoreHeldFrom = Infinity;
+  private scoreHeldUntil = -1e9;
   private lastScore = 0;
   private lastDistance = 0;
   private readonly lineEl: HTMLElement;
@@ -901,12 +908,23 @@ export class Hud {
   showScore(best = false, ms = SCORE_MS): void {
     const now = performance.now();
     this.scoreUntil = Math.max(this.scoreUntil, now + ms);
-    this.score.str(tr('hud.score', { n: Math.round(this.lastScore) }));
+    if (!(now >= this.scoreHeldFrom && now < this.scoreHeldUntil)) this.score.str(tr('hud.score', { n: Math.round(this.lastScore) }));
     if (this.scoreOn.set(true)) {
       if (!reduced()) play(this.scoreEl, [{ opacity: 0, transform: 'translateY(-4px)' }, { opacity: 1, transform: 'none' }], { duration: 240, easing: EASE_OUT });
       this.onLayout();
     } else bump(this.scoreEl, 1.08, 220);
     if (best) this.scoreBest.set(true);
+  }
+
+  /**
+   * Round 11 (clear4): the finish: the score's figure takes the finish's bonus, then holds until the results (`ms`). The
+   * sled coasting past the line still counts metres, and the figure ticking on under the finish card read as the run
+   * still scoring.
+   */
+  holdScore(ms: number, settleMs = 300): void {
+    const now = performance.now();
+    this.scoreHeldFrom = now + settleMs;
+    this.scoreHeldUntil = now + ms;
   }
 
   /** Best combo pace: the combo's figure turns gold-white (your best's colour) and punches once. */
@@ -1028,7 +1046,7 @@ export class Hud {
     if (!passed) {
       const t = tr('hud.call.passedBy', { name: shown });
       this.say(t);
-      this.onSideLine({ text: t, tone: 'normal', key: name, name: shown });
+      this.onSideLine({ text: t, tone: 'normal', key: name, name: shown, by: true });
       return;
     }
     // (Round 10, wave B: inside a sentence your best is "your best", "You passed your best"; the tag keeps its capital.)
@@ -1300,7 +1318,7 @@ export class Hud {
     if (beat) {
       this.figured = true;
       if (this.clockFigure(clock(m.clock), now)) moved = true;
-      if (this.scoreOn.on) this.score.str(tr('hud.score', { n: Math.round(m.score) }));
+      if (this.scoreOn.on && !(now >= this.scoreHeldFrom && now < this.scoreHeldUntil)) this.score.str(tr('hud.score', { n: Math.round(m.score) }));
     }
     // The score goes back once its 2 s are up.
     if (this.scoreOn.on && now >= this.scoreUntil) {
@@ -1466,6 +1484,7 @@ export class Hud {
     if (this.comboOn.set(showCombo)) {
       moved = true;
       if (showCombo && !reduced()) play(this.comboEl, [{ opacity: 0, transform: 'translateY(-6px) scale(0.94)' }, { opacity: 1, transform: 'none' }], { duration: 240, easing: EASE_OUT });
+      if (showCombo) this.onComboIn();
       if (!showCombo) this.comboPace.set(false);
     }
     if (showCombo) {

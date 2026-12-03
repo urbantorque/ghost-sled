@@ -366,6 +366,11 @@ const WALL_ROLL = 0.03;
  */
 const HOLD_SHARE = 0.995;
 const HOLD_RATE = 2.5;
+/** Round 11 (clear4): metres past its set point and the follow's lag (speed / FOLLOW_RATE) at which the lens is still
+ *  flying in (from the title's shot, the results' frame or the finish town), not chasing: the hold neither learns nor
+ *  keeps such a distance. It learned the fly-in's hundreds of metres and, at the first steer, held the lens there: run 2
+ *  rode 270 m from a lens that never came in (shots/r11/clear4/lens3). */
+const HOLD_FLY_M = 4;
 /** The finish: seconds of render time the lens takes swinging round to the rider's front, the angle it
  *  stops short of head-on (a three-quarter view), and where it comes to rest. */
 const FINISH_SWING_S = 2.5;
@@ -634,6 +639,12 @@ export class ChaseCamera {
   private lastFocus = new Vector3();
   /** Round 11 (clear3): metres from the lens to the rider at the last update (riderGapNow). */
   private riderGap = Infinity;
+  /** Round 11 (clear4): the last update's mode and run-start weight (a run's start is the weight rising from 0), and
+   *  whether this run started from anything but the title's shot (run 2 on: a cut, with no high-back reveal). */
+  private lastMode: CamMode = 'orbit';
+  private lastIntro = 0;
+  private introCut = false;
+  private cutLag = false;
   private initialized = false;
   /** The jolt spring in camera space (metres right, up, back) plus a roll (radians): displacement
    *  and velocity per axis. */
@@ -1360,11 +1371,15 @@ export class ChaseCamera {
    * and the course shows over its hat. On a straight, and whenever a shot of its own moves the lens (a flight's vista,
    * a hero frame, a tumble, a set piece's framing), it only learns the distance.
    */
-  private holdDistance(t: CamTarget, dt: number): void {
+  private holdDistance(t: CamTarget, dt: number, wantD: number): void {
     const hx = this.pos.x - t.pos.x;
     const hz = this.pos.z - t.pos.z;
     const d = Math.hypot(hx, hz);
     if (!(d > 0.01)) return;
+    if (d > wantD + t.speed / FOLLOW_RATE + HOLD_FLY_M) {
+      this.holdD = 0;
+      return;
+    }
     const shot = this.heroK > 0.01 || this.vistaK > 0.01 || this.tumbleK > 0.01 || this.mqK > 0.01 || t.airborne;
     const turning = Math.abs(t.steer) >= 0.25 || Math.abs(this.wallK) > 0.05 || t.drifting === true;
     if (this.holdD <= 0 || shot || !turning) {
@@ -1685,6 +1700,24 @@ export class ChaseCamera {
 
   update(t: CamTarget, dt: number): void {
     const portrait = this.aspect < 1;
+    // Round 11 (clear4): a run's start (its reveal weight rising from 0) from anything but the title's shot is a cut:
+    // the lens stands behind the rider on the run's first frame, its travel direction the rider's, the hold unlearned.
+    // From the results' frame or the finish town it flew up the course low over the snow, and with a steer in its first
+    // second stayed hundreds of metres out (the hold, HOLD_FLY_M); the rider was a speck while the first gate's tags came
+    // up. Run 1 from the title keeps its fly-in.
+    const introNow = t.intro ?? 0;
+    if (this.mode === 'chase' && introNow > 0.999 && this.lastIntro < 0.5) {
+      this.introCut = this.lastMode !== 'orbit';
+      if (this.introCut) {
+        this.initialized = false;
+        this.lastSpeed = NaN;
+        this.holdD = 0;
+        this.dirS.copy(t.dir);
+        this.cutLag = true;
+      }
+    }
+    this.lastIntro = introNow;
+    this.lastMode = this.mode;
     const spK = speedK(t.speed);
     // Smooth the travel direction so the camera leads gently.
     this.dirS.lerp(t.dir, 1 - Math.exp(-dt * 3.2)).normalize();
@@ -1768,7 +1801,9 @@ export class ChaseCamera {
       // The look-ahead point leads the view into turns; the pitch is set below. For the first
       // seconds of a run (the mood card's reveal) the lens rides higher and further back, so the
       // rider's head sits below the far end of the corridor instead of covering it, then pushes in.
-      const intro = t.intro ?? 0;
+      // (Round 11, clear4: not from run 2 on, cut in at the chase's own framing. The mood's reveal waits for the first
+      // gate since first2, so the high-back lens only pushed in as the gate's tags came up.)
+      const intro = this.introCut ? 0 : (t.intro ?? 0);
       // In the air the lens eases back and stays lower than it used to climb, so the ghosts on the
       // snow below share the frame with the rider (high and close, the rider and sled filled the
       // middle while the pack was a few specks in a corner).
@@ -1885,6 +1920,10 @@ export class ChaseCamera {
 
     if (!this.initialized) {
       this.pos.copy(desired);
+      // (Round 11, clear4: a run's cut stands the lens where the follow will hold it, its lag of speed / FOLLOW_RATE
+      // behind the set point, so the rider does not shrink by a metre and a half over the run's first quarter second.)
+      if (this.cutLag) this.pos.addScaledVector(this.dirS, -t.speed / FOLLOW_RATE);
+      this.cutLag = false;
       this.look.copy(lookAt);
       this.lookS.copy(lookAt);
       this.initialized = true;
@@ -1909,7 +1948,7 @@ export class ChaseCamera {
     // The chase height follows faster than the trail: dropping out of a jump, the rider would
     // otherwise leave the lens high above it, staring down onto the landing.
     if (this.mode === 'chase') this.pos.y = y0 + (desired.y - y0) * (1 - Math.exp(-fdt * 16));
-    if (this.mode === 'chase') this.holdDistance(t, fdt);
+    if (this.mode === 'chase') this.holdDistance(t, fdt, Math.hypot(desired.x - t.pos.x, desired.z - t.pos.z));
     // Never dip below the snow just behind the sled (the title orbit keeps its own ground clearance).
     // (The hero shot keeps its own clearance: on a phone it lies low on the snow downhill of the wreck,
     // and held 0.8 m over the wreck it looked down onto blank snow.)
@@ -1957,7 +1996,7 @@ export class ChaseCamera {
       const hz = t.pos.z - this.pos.z;
       const yaw = azimuth(this.lookS.x - this.pos.x, this.lookS.z - this.pos.z);
       this.frameRival(t, yaw, dt);
-      const intro = t.intro ?? 0;
+      const intro = this.introCut ? 0 : (t.intro ?? 0);
       // During the reveal the view also pitches up about 4 degrees (the rider sits a little lower), so
       // the mood's sky signature (the moon, the aurora, the comet) frames the mood card instead of
       // being cropped by the top edge.
