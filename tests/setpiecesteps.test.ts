@@ -6,13 +6,15 @@ import { MOUNTAINS } from '../src/sim/mountains';
 import { getPalette } from '../src/render/palette';
 import { SetPieces, type Site } from '../src/render/landmarks';
 import { mergePiece, pieceFor } from '../src/render/landmarkKit';
+import { PieceMerge } from '../src/render/piecemerge';
 
 // Round 11, the smooth3 lane: a piece needed now is made a share of it a frame (landmarks.ts makeSome), never whole in
-// one: with no time to spare a frame makes its layout, then one step a frame, then its merge alone; and what it makes is
-// the piece made at once, to the bit.
+// one: with no time to spare a frame makes its layout, then one step a frame, then its merge a slice a frame
+// (piecemerge.ts); and what it makes is the piece made at once, to the bit.
 
 type Inside = {
   makeSome(site: Site, ms: number): boolean;
+  queue: Array<{ site: Site; step: number }>;
   built: Map<number, BufferGeometry>;
   plan: { planned: Site[]; flyTo(z: number): void };
   ctxFor(site: Site): Parameters<typeof pieceFor>[1];
@@ -34,13 +36,22 @@ describe('a set piece made a share a frame', () => {
     expect(site).toBeDefined();
     const s = site as Site;
     const steps = pieceFor(s.kind, inside.ctxFor(s)).steps.length;
+    // (The layout, alone.)
+    expect(inside.makeSome(s, 0)).toBe(false);
+    const b = inside.queue.find((q) => q.site.n === s.n);
+    expect(b?.step).toBe(0);
+    // (Then a step a call.)
+    for (let k = 1; k <= steps; k++) {
+      expect(inside.makeSome(s, 0)).toBe(false);
+      expect(b?.step).toBe(k);
+    }
+    // (Then the merge, a slice a call, until it is made.)
     let calls = 0;
     while (!inside.makeSome(s, 0)) {
       calls++;
-      expect(calls).toBeLessThan(steps + 2);
+      expect(calls).toBeLessThan(400);
     }
-    calls++;
-    expect(calls).toBe(steps + 2);
+    expect(calls).toBeGreaterThan(0);
     expect(inside.built.has(s.n)).toBe(true);
     // (Made again: a call once it is made does nothing.)
     expect(inside.makeSome(s, 0)).toBe(true);
@@ -62,6 +73,54 @@ describe('a set piece made a share a frame', () => {
       expect(a.length).toBe(b.length);
       expect(Buffer.from(a.buffer, a.byteOffset, a.byteLength).equals(Buffer.from(b.buffer, b.byteOffset, b.byteLength))).toBe(true);
     }
+  });
+
+  it("a merge a slice at a time is mergePiece's, to the bit: every kind of piece, every mountain that has them", () => {
+    const same = (got: BufferGeometry, want: BufferGeometry): void => {
+      // (In the same order: three's merge keeps the first part's.)
+      expect(Object.keys(got.attributes)).toEqual(Object.keys(want.attributes));
+      for (const k of Object.keys(want.attributes)) {
+        const x = got.getAttribute(k);
+        const y = want.getAttribute(k);
+        expect([x.itemSize, x.normalized, x.array.constructor]).toEqual([y.itemSize, y.normalized, y.array.constructor]);
+        const a = x.array as Float32Array;
+        const b = y.array as Float32Array;
+        expect(Buffer.from(a.buffer, a.byteOffset, a.byteLength).equals(Buffer.from(b.buffer, b.byteOffset, b.byteLength))).toBe(true);
+      }
+      expect(got.index).toBe(null);
+      expect(got.boundingSphere?.center.toArray()).toEqual(want.boundingSphere?.center.toArray());
+      expect(got.boundingSphere?.radius).toBe(want.boundingSphere?.radius);
+    };
+    const kinds = new Set<string>();
+    for (const m of MOUNTAINS.slice(0, 5)) {
+      const c = courseFor(m.seed);
+      const sp = new SetPieces(c, getPalette(c.biome, Mood.None), Mood.None, m.id === 'frostfang' ? 'low' : 'high', true);
+      const inside = sp as unknown as Inside;
+      inside.plan.flyTo(c.finishZ + 400);
+      const seen = new Set<string>();
+      for (const s of inside.plan.planned) {
+        if (!s.flown || seen.has(s.kind)) continue;
+        seen.add(s.kind);
+        kinds.add(s.kind);
+        // (The same parts, copied before either merge: a piece made twice is not always the same piece, Sakura's pagoda's
+        // colours.)
+        const parts = pieceFor(s.kind, inside.ctxFor(s)).steps.flatMap((step) => step());
+        const again = parts.map((q) => q.clone());
+        const twice = parts.map((q) => q.clone());
+        const want = mergePiece(parts);
+        // (No time at all: a slice a call.)
+        const m0 = new PieceMerge(again);
+        let g: BufferGeometry | null = null;
+        let calls = 0;
+        while (!(g = m0.run(0))) calls++;
+        same(g, want);
+        expect(calls).toBeGreaterThan(3);
+        // (All the time in the world: at once.)
+        same(new PieceMerge(twice).run(Infinity) as BufferGeometry, want);
+      }
+    }
+    expect(kinds.has('finish')).toBe(true);
+    expect(kinds.size).toBeGreaterThan(8);
   });
 
   it("a run's start pieces: makeStartPiece is asked again while one is due, and all are made", () => {

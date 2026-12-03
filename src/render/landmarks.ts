@@ -4,13 +4,14 @@ import { MOODS, Mood } from '../sim/chaos';
 import { CHUNK_LEN, Course, Section, SectionKind } from '../sim/course';
 import type { BiomeId } from '../sim/mountains';
 import { CrowdUniforms, FIGURE_H, crowdColors, crowdMaterial, figureGeometry, restyleCrowd } from './crowd';
-import { ENCLOSED, Kind, Piece, Rail, SPANS, SiteCtx, mergePiece, pieceFor } from './landmarkKit';
+import { ENCLOSED, Kind, Piece, Rail, SPANS, SiteCtx, pieceFor } from './landmarkKit';
 import { inClearing, liftLine, type Clearing } from './dressing';
 import type { FarSite } from './farshadow';
 import { Chairs } from './liftline';
 import { pushLocalLight } from './lights';
 import { makeToonMaterial, shared } from './materials';
 import { OverlookPlan } from './overlook';
+import { PieceMerge } from './piecemerge';
 import { journeyDusk, type Palette } from './palette';
 import { CALDERA_RUNOUT, PADDY_FROM, Stages, calderaLedge, paddySpans } from './stages';
 
@@ -849,6 +850,8 @@ interface Build {
   piece: Piece;
   made: BufferGeometry[];
   step: number;
+  /** Round 11 (the smooth3 lane): its merge under way, a slice at a time (piecemerge.ts). */
+  merging?: PieceMerge;
 }
 
 /** A crowd figure in world space. */
@@ -1288,21 +1291,21 @@ export class SetPieces {
         return false;
       }
     }
-    let jobs = 0;
     let done = false;
     for (;;) {
       const t1 = performance.now();
       if (b.step < b.piece.steps.length) b.made.push(...b.piece.steps[b.step++]());
       else {
-        // (The merge, a finish town's up to 26 ms, only as a call's first job: never on top of its steps.)
-        if (jobs > 0) break;
+        // (The merge, a finish town's 24 to 36 ms at once, a slice at a time in what is left of the share, one at least:
+        // piecemerge.ts.)
+        const g = (b.merging ??= new PieceMerge(b.made)).run(t0 + ms);
+        if (!g) break;
         this.queue = this.queue.filter((q) => q !== b);
-        this.finish(b);
+        this.finish(b, g);
         // (A slot may already hold this site, shown empty: the idle path redraws them for the same reason.)
         this.shown = this.shown.map(() => null);
         done = true;
       }
-      jobs++;
       const t2 = performance.now();
       this.stats.maxNowJobMs = Math.max(this.stats.maxNowJobMs, t2 - t1);
       if (done || t2 - t0 >= ms) break;
@@ -1367,9 +1370,9 @@ export class SetPieces {
     return true;
   }
 
-  private finish(b: Build): BufferGeometry {
-    const g = mergePiece(b.made);
+  private finish(b: Build, g: BufferGeometry): BufferGeometry {
     b.made = [];
+    b.merging = undefined;
     this.built.set(b.site.n, g);
     this.pieceIce.set(b.site.n, b.piece.ice);
     this.extras.set(b.site.n, { glows: b.piece.glows, steam: b.piece.steam, spots: b.piece.spots, chimneys: b.piece.chimneys });
@@ -1405,11 +1408,14 @@ export class SetPieces {
         else if (b) {
           if (b.step < b.piece.steps.length) b.made.push(...b.piece.steps[b.step++]());
           else {
-            // (Round 11, the smooth3 lane: the merge, up to 26 ms, only as an idle period's first job.)
-            if (k > 0) break;
-            this.queue.shift();
-            this.finish(b);
-            this.shown = this.shown.map(() => null);
+            // (Round 11, the smooth3 lane: the merge a slice at a time while the idle period lasts, piecemerge.ts: at once
+            // it was one job of 24 to 36 ms, past the period's end on a run's frames. Without a deadline, NOW_MS of it.)
+            const g = (b.merging ??= new PieceMerge(b.made)).run(t0 + (deadline ? Math.max(1, deadline.timeRemaining() - 1) : NOW_MS));
+            if (g) {
+              this.queue.shift();
+              this.finish(b, g);
+              this.shown = this.shown.map(() => null);
+            }
           }
         } else break;
         const ms = performance.now() - t0;
