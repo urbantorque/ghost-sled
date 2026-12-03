@@ -408,15 +408,17 @@ export class PieceSounds {
       case 'wind':
       case 'surf':
         // The sea wind drops: air falling away, and the horn's note sagging under it.
-        whoosh(v, t, 0.9, 1400, 260, 0.05, 0.6, v.bank.pink);
-        sag(v, t + 0.05, mtof(k.root(43)), 0.04, 0.7, 0.88);
+        // (The course2 lane: within a dB of the shared loss's peak; two under it now.)
+        whoosh(v, t, 0.9, 1400, 260, 0.04, 0.6, v.bank.pink);
+        sag(v, t + 0.05, mtof(k.root(43)), 0.032, 0.7, 0.88);
         break;
       case 'slates':
       case 'canvas':
       case 'lines':
         // A slate slips, the snow slides: a knock that sags and a soft fall of powder.
-        k.knock(v, t, 1300, 0.09);
-        puff(v, t + 0.05, 0.08, 1600, 400, 0.25);
+        // (The course2 lane: within a dB of the shared loss's peak; two under it now.)
+        k.knock(v, t, 1300, 0.07);
+        puff(v, t + 0.05, 0.065, 1600, 400, 0.25);
         break;
       case 'whirr':
         // The pinwheels slow to nothing.
