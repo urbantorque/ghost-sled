@@ -82,7 +82,8 @@ specific).
   and lists it. Read all four wave A notes (`notes/r11-teach1.md`, `r11-smooth1.md`, `r11-mech1.md`, `r11-course1.md`)
   for what the game now is; DECISIONS 436 has the calls on their open items.
 - **Wave C** (DECISIONS 437) works on round-11 with wave B merged: clear3 4912, smooth3 4922, then qa 4935 and 4936.
-  **The sim stays closed.** clear3 and smooth3 share the one browser: batch, and give the slot back between batches. clear4 (DECISIONS 439, port 4913) follows clear3 on round-11 with clear3 merged; smooth4 (DECISIONS 440, port 4923) follows smooth3 with it merged. clear4 and smooth4 share the one browser. clear5 (DECISIONS 441, port 4913) follows clear4 on round-11 with clear4 merged, beside smooth4; qa starts once both are merged.
+  **The sim stays closed.** clear3 and smooth3 share the one browser: batch, and give the slot back between batches. clear4 (DECISIONS 439, port 4913) follows clear3 on round-11 with clear3 merged; smooth4 (DECISIONS 440, port 4923) follows smooth3 with it merged. clear4 and smooth4 share the one browser. clear5 (DECISIONS 441, port 4913) follows clear4 on round-11 with clear4 merged, beside smooth4; qa starts once both are merged. qa (DECISIONS 443, ports 4935 and 4936) starts from round-11 at
+  3f3d3805 with every lane merged, alone on the machine.
 - **Stopping a capture:** stop the capture's own process (and its browser) by id, not only the shell that launched it.
   A loop orphaned by its stopped wrapper opened a second browser on 1 December. Every script that opens a browser
   takes the slot first under its own name and opens the browser only once `who` shows the slot is that name's.
@@ -101,7 +102,9 @@ specific).
     lab sweep or a long probe takes the heavy slot (`take-heavy r11-<lane>` / `give-heavy r11-<lane>`). Cap node
     workers. **Since the 3 December bugcheck (0xD1 with one browser up beside a build): never run a heavy job while
     any browser is open on the machine** (check `who`: slot1 free, or yours with your browser closed). Every take now
-    waits until 10 s have passed since any lane's give.
+    waits until 10 s have passed since any lane's give. Since DECISIONS 443 a take of the free slot also waits while
+    any playwright Chrome or Edge is open on the machine, a lane's or not: close yours before you give, or every take
+    waits on it. A Chrome or Edge of the owner's own is not counted.
   - Only the headless configs (`.playwright/cli-headless.config.json` 1280x720, `.playwright/mobile-headless.config.json`
     390x844 DPR 2, `cg-907-headless`, the `qa-*` configs without the autoplay switch; make sibling configs for other
     sizes in your worktree if you need them), your own session name (`-s=r11-<lane>`), closed when done. **Never
