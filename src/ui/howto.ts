@@ -10,17 +10,20 @@ import './howto.css';
 // Settings (menus.ts opens it). One row a thing the save has been taught (game/teach.ts taughtRows), in the order the
 // first runs teach them: its glyphs as the lesson or tip drew them, its name, and its words as they were taught. The
 // keys', the pad's and the touch screen's glyphs and words are all in the row, and the UI's own mode shows one (the
-// root's gs-touch-mode and gs-pad-mode, as the HUD's key caps are shown); a mouse player reads the keys'.
+// root's gs-touch-mode and gs-pad-mode, as the HUD's key caps are shown). (Round 11, the main lane at qa's merge,
+// DECISIONS 444: a mouse player reads the mouse's, by gs-mouse-mode, as its lessons drew them. It read "Steer with A and
+// D" with A and D caps after a lesson that said "Move to steer".)
 
-const WAYS: readonly Way[] = ['keys', 'pad', 'touch'];
+const WAYS: readonly Way[] = ['keys', 'mouse', 'pad', 'touch'];
 
 /** A row's lesson for its glyphs (hint.ts), or null for a glyph drawn here. */
 const LESSON: Partial<Record<HowToRow, Lesson>> = { steer: 'steer', crouch: 'crouch', jump: 'jump', land: 'land', boost: 'boost', charm: 'charm', wake: 'draft', drift: 'drift', spin: 'spin', flip: 'flip', line: 'line', gift: 'gift' };
 
 /** A row's words: one line for every way, or a line a way where the way changes them. */
-function words(row: HowToRow, w: Way): string {
+export function words(row: HowToRow, w: Way): string {
   if (row === 'steer') return th2(`howto.steer.${w}` as HowToId);
-  if (row === 'boost') return th2(w === 'touch' ? 'howto.boost.touch' : 'howto.boost.keys');
+  if (row === 'boost') return th2(w === 'touch' ? 'howto.boost.touch' : w === 'mouse' ? 'howto.boost.mouse' : 'howto.boost.keys');
+  if (row === 'land' && w === 'mouse') return th2('howto.land.mouse');
   if (row === 'line' || row === 'gift') return tm(`sheet.${row}.line`);
   return th2(`howto.${row}.line` as HowToId);
 }

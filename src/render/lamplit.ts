@@ -299,6 +299,8 @@ export class LamplitLine {
   private streamed = -1;
   private readonly at = new Vector3();
   private readonly to = new Vector3();
+  /** The sled's velocity (m/s), the motes' carrier, as every other caller hands it (particles.ts sparkle, line). (Round 11,
+   *  DECISIONS 444: it was handed a sixtieth of it, so the line's and the gift's motes hung behind the rider: qa, section 4.) */
   private readonly car = new Vector3();
   /** Frames drawn: the first two draw nothing but stand in the scene, so their programs are made with the title's. */
   private primed = 0;
@@ -338,7 +340,7 @@ export class LamplitLine {
       // marigold from the ghost's side into the rider: the light is the lantern's once it is yours. (A fourth critic
       // missed the gift in its mint motes alone.)
       if (b.type === 'steal' && b.gift && this.particles) {
-        this.car.set(s.vx, s.vy, -s.vz).multiplyScalar(1 / 60);
+        this.car.set(s.vx, s.vy, -s.vz)
         const dx = Math.max(-3, Math.min(3, b.ghost.dx || 1.2));
         this.particles.line(this.at.set(s.x + dx, s.y + 1.4, -(s.z - 1)), this.to.set(s.x, s.y + 0.9, -s.z), MARIGOLD, this.low ? 8 : 18, this.car, 1.6);
         this.particles.sparkle(this.to, MARIGOLD, this.low ? 6 : 14, 1.8, 0.5, 0.2, this.car, 0.5);
@@ -351,7 +353,7 @@ export class LamplitLine {
       } else if (b.phase === 'out' && b.n > 0) this.outLine = b.line;
       else if (b.phase === 'lamp' && this.particles && this.drawn === b.line && this.shown) {
         // (A lamp taken flares where it hangs and throws a few motes of its light round the rider.)
-        this.car.set(s.vx, s.vy, -s.vz).multiplyScalar(1 / 60);
+        this.car.set(s.vx, s.vy, -s.vz)
         const lp = this.shown.lamps[Math.max(0, Math.min(this.shown.lamps.length - 1, b.n - 1))];
         this.particles.sparkle(this.at.set(lp.x, lp.y + LAMP_LIFT, -lp.z), MARIGOLD, this.low ? 8 : 18, 2.4, 0.5, 0.22, this.car, 0.5);
         this.particles.sparkle(this.to.set(s.x, s.y + 0.9, -s.z), MARIGOLD, this.low ? 4 : 9, 1.4, 0.4, 0.16, this.car, 0.4);
@@ -409,7 +411,7 @@ export class LamplitLine {
     // A line lit: the light of its five streams to the rider, once, as the flare starts.
     if (lit && this.streamed !== line.index && this.particles) {
       this.streamed = line.index;
-      this.car.set(s.vx, s.vy, -s.vz).multiplyScalar(1 / 60);
+      this.car.set(s.vx, s.vy, -s.vz)
       this.to.set(s.x, s.y + 0.9, -s.z);
       for (const p of line.lamps) this.particles.line(this.at.set(p.x, p.y + LAMP_LIFT, -p.z), this.to, MARIGOLD, this.low ? 5 : 12, this.car, 1.5);
     }

@@ -974,9 +974,12 @@ export class Hud {
   lanternSpent(): void {
     if (!this.lanOn.on) return;
     const el = this.lanternEl;
-    el.classList.remove('is-empty-hit');
-    // (Restart the cells' flicker: the class is read again on the next frame.)
-    void el.offsetWidth;
+    // (Restart the cells' flicker if it is still running: the class is read again on the next frame. Only then: the
+    // forced layout fell on the crash's frame on every empty-lantern wipeout, qa's guidelines sweep, DECISIONS 444.)
+    if (el.classList.contains('is-empty-hit')) {
+      el.classList.remove('is-empty-hit');
+      void el.offsetWidth;
+    }
     el.classList.add('is-empty-hit');
     window.clearTimeout(this.emptyTimer);
     this.emptyTimer = window.setTimeout(() => el.classList.remove('is-empty-hit'), EMPTY_HIT_MS);

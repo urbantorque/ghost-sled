@@ -25,9 +25,11 @@ now() { date +%s; }
 fresh() { case "$1" in ''|*[!0-9]*) return 0 ;; esac; [ $(( $(now) - $1 )) -le "$2" ]; }
 # (Round 11, DECISIONS 442: a take waits while any playwright Chrome or Edge is open on the machine, a lane's or not:
 # from 10:09 to 10:25 on 4 December one from outside Ghost Sled ran beside a lane's. Asked only when the slot is free.)
+# (DECISIONS 444: Playwright's own headless_shell counts too, as a `playwright test` run opens one: another project's
+# was missed on 4 December.)
 pw_open() {
   local n
-  n=$(powershell.exe -NoProfile -NonInteractive -Command "@(Get-CimInstance Win32_Process -Filter \"Name like '%chrom%' or Name like 'msedge%'\" | Where-Object { \$_.CommandLine -like '*playwright_chromiumdev_profile*' }).Count" 2>/dev/null | tr -d '\r ')
+  n=$(powershell.exe -NoProfile -NonInteractive -Command "@(Get-CimInstance Win32_Process -Filter \"Name like '%chrom%' or Name like 'msedge%'\" | Where-Object { \$_.CommandLine -like '*playwright_chromiumdev_profile*' }).Count + @(Get-Process headless_shell -ErrorAction SilentlyContinue).Count" 2>/dev/null | tr -d '\r ')
   case "$n" in ''|*[!0-9]*) return 1 ;; esac
   [ "$n" -gt 0 ]
 }

@@ -7,6 +7,7 @@ import { box, quad, seg } from './landmarkKit';
 import { lanternGeo } from './lanterngeo';
 import { pushLocalLight } from './lights';
 import { cablePoint } from './marqueeworld';
+import { StepClock } from './sprayclock';
 import { DECAL_CHEVRON, DECAL_LINE, DECAL_POOL, DECAL_RING, DECAL_RIPPLE, GLOW_FLAME, GLOW_RING, GLOW_SOFT, GLOW_STAR, type MomentKit, type Pool, type StageCtx, spout } from './momentkit';
 
 // Round 7 (the momentsworld lane): each verb's own world on the four older mountains. Where round 7's sim
@@ -169,6 +170,8 @@ export class VerbWorld {
   private scribeLive = false;
   private scribeBroke = 0;
   private dust = 0;
+  /** Round 11 (DECISIONS 444): The Span's plume on a 60 Hz clock (sprayclock.ts StepClock), not a throw a frame. */
+  private readonly plume = new StepClock();
   /** Round 11 (the course2 lane, S10): the object the lens draws toward this frame (three.js space) and how much, 0 to 1
    *  (camera.ts stepPiece, through MarqueeWorld.pieceShot). Only where a set piece's beats otherwise show the sled's air
    *  or a plain street (a blind sort, notes/r11-course1.md section 4): a swinging gate's baskets, a stair's next landing,
@@ -969,8 +972,9 @@ export class VerbWorld {
           spout(ctx.particles, fx, c.baseY(fzz) + 9, fzz, [ICE, WHITE, ICE], 6, -2, 1.2, 1.4, 0.3, ctx.low, 0, 9);
         }
       }
-      // The plume over the fall line: behind the sled from far off, or ahead of it where the far end is going.
-      if (!ctx.low) spout(ctx.particles, c.centerX(fz), y + 1, fz, [WHITE, ICE], p.from === 1 ? 4 : 2, 7, c.halfWidth(fz), 1.6, 0.9, false, 0, 1.5);
+      // The plume over the fall line: behind the sled from far off, or ahead of it where the far end is going. (Sixty
+      // throws a second at any screen rate: DECISIONS 444.)
+      if (!ctx.low) for (let k = this.plume.steps(ctx.dt); k > 0; k--) spout(ctx.particles, c.centerX(fz), y + 1, fz, [WHITE, ICE], p.from === 1 ? 4 : 2, 7, c.halfWidth(fz), 1.6, 0.9, false, 0, 1.5);
     }
     if (p.from !== 1 && s.z > p.z0 - 300) {
       // (Round 11, the course1 lane: where the run outruns the fall, the span's far end burns two ice beacons, seen from

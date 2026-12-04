@@ -7,6 +7,7 @@ import { ARCH_TOP_M, DROP_PX, MEDAL, dropClear, partTags } from '../src/render/a
 import { ARCH_TOP, MEDAL_CAP, MEDAL_FLOOR_PX, MEDAL_HALF } from '../src/render/charmgates';
 import { pointsLine } from '../src/ui/sequence';
 import { lessonWords } from '../src/ui/hint';
+import { words as howWords } from '../src/ui/howto';
 import { tm } from '../src/ui/deck/mech';
 import type { FirstKind, GameUI, HudTeach } from '../src/ui/contract';
 import type { SimEvent } from '../src/sim/sim';
@@ -279,6 +280,24 @@ describe('"How to ride"', () => {
     expect(taughtRows({ steer: 1, crouch: 1, pop: 1 }, {}, 0)).toEqual(['steer', 'crouch', 'jump']);
     expect(taughtRows({ steer: 1, crouch: 1, pop: 1, [cardKey('lantern')]: 1, [cardKey('ward')]: 1 }, { dash: 1 }, 1)).toEqual(['steer', 'crouch', 'jump', 'lantern', 'boost', 'saved']);
     expect(taughtRows({}, {}, SEASONED_RUNS + 1)).toEqual(expect.arrayContaining(['steer', 'boost', 'saved', 'combo', 'charm', 'wake', 'drift']));
+  });
+});
+
+// (Round 11, the main lane at qa's merge, DECISIONS 444: qa's guidelines sweep found a mouse player read the keys' words,
+// "Steer with A and D", after a lesson that said "Move to steer".)
+describe('"How to ride" in the way the player plays', () => {
+  it("says the mouse's words to a mouse player, as its lessons did", () => {
+    expect(howWords('steer', 'mouse')).toBe('Move the mouse to steer.');
+    expect(howWords('boost', 'mouse')).toMatch(/^Right-click to boost/);
+    expect(howWords('land', 'mouse')).toBe('Click when landing.');
+    expect(howWords('steer', 'keys')).toBe('Steer with A and D, or the arrows.');
+    expect(howWords('land', 'keys')).toBe('Tap when landing.');
+    expect(howWords('crouch', 'mouse')).toBe(howWords('crouch', 'keys'));
+  });
+
+  it("names the lamplit line's row in Title Case, as the sheet's other rows, and counts its lamps figure first", () => {
+    expect(tm('sheet.line.name')).toBe('Lamplit Line');
+    expect(tm('line.chip.count', { n: 2, of: 5 })).toBe('2\u00a0of\u00a05\u00a0lamps');
   });
 });
 

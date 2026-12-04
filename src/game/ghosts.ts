@@ -217,7 +217,9 @@ export class GhostManager {
       this.worker.onmessage = (e: MessageEvent<WorkerOut>) => this.onMessage(e.data);
       this.worker.onerror = (e) => console.warn('[ghosts] worker error', e.message);
     } catch (err) {
-      console.warn('[ghosts] worker unavailable', err);
+      // (Round 11, DECISIONS 444: a note, not a warning: a browser with no Worker plays on without its rivals' worker, and
+      // CrazyGames' QA reads warnings as faults. qa section 12.)
+      console.info('[ghosts] worker unavailable', err);
     }
   }
 

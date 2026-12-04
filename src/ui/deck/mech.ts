@@ -13,8 +13,9 @@ export const MECH = {
   /** The card as a line comes into sight, about four seconds out: its name, and the rule. */
   'line.card.name': 'Lamplit line',
   'line.card.rule': 'Clean, no boost',
-  /** The chip while it is ridden: lamps taken of five. (Non-breaking spaces round "of": a figure never wraps away.) */
-  'line.chip.count': 'Lamp {n} of {of}',
+  /** The chip while it is ridden: lamps taken of five. (Non-breaking spaces round "of": a figure never wraps away.)
+   *  (Round 11, DECISIONS 444: figure first, as every count was turned this round: "3 of 7 gates", "0 of 6 roofs".) */
+  'line.chip.count': '{n} of {of} lamps',
   /** All five: the lantern it lights is the news. */
   'line.chip.lit': 'All five, lantern lit',
   /** Out, named by what put it out (only a hard hit, a boost or a lamp missed does). */
@@ -48,7 +49,8 @@ export const MECH = {
   'tip.gift': 'Pass close for light',
 
   // ---------------------------------------------------------------- the "How to ride" sheet's rows
-  'sheet.line.name': 'Lamplit line',
+  // (Title Case, as the sheet's other row names are: DECISIONS 444. The card stays sentence case, as every card is.)
+  'sheet.line.name': 'Lamplit Line',
   'sheet.line.line': 'Ride all five lamps, clean and with no boost, and a whole lantern lights.',
   'sheet.gift.name': 'Ghosts',
   'sheet.gift.line': 'Pass a ghost close while you ride clean and it lights your lantern.',

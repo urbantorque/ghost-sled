@@ -590,8 +590,8 @@ its colours.
   then. A count reads figure first ("3 of 7 gates"); after a gate missed the count from nought is not said; a count
   piece lost says so ("Not every ring"), never its last count again. A stage card is named for its stage, not its set
   piece (The Ice Bridge in The Ice Gate), on every mountain. The Spirit Train's card ("Spirit train: ride behind it")
-  waits for its train and the snow: it goes up as the train's first spirit passes 6 m ahead of the rider with the rider
-  on the snow, never in the air, and is not asked once the whole train is out of reach. Its finale ("Train ridden: 5.0
+  goes up at the train's warning, as every event's card does, before its spirits come past (DECISIONS 444: held until
+  the train was in sight, it lost a blind pair in motion 3 of 3). Its finale ("Train ridden: 5.0
   s", or "Spirit Train went by" when it is let go) comes once the whole train is 30 m ahead, out of reach. A lamplit
   line whose card went up says why it stayed dark, with no lamp taken too ("Boosted: line dark": no lamp is taken
   boosting).

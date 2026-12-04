@@ -411,6 +411,8 @@ export class UI implements GameUI {
     this.inputMode = mode;
     this.el.classList.toggle('gs-touch-mode', mode === 'touch');
     this.el.classList.toggle('gs-pad-mode', mode === 'gamepad');
+    // (Round 11, DECISIONS 444: How to Ride shows a mouse player the mouse's glyphs and words: howto.css.)
+    this.el.classList.toggle('gs-mouse-mode', mode === 'mouse');
   }
 
   /** The last input used changed kind (keys, mouse, touch, pad): the glyphs on screen follow it at once,

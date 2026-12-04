@@ -6272,3 +6272,81 @@ that read apart.
       read is a live hold, and a take of the free slot waits while any playwright Chrome or Edge is open on the machine
       (asked of Windows, 0.7 s, only when the slot is free).
     - *LISTENING.md:* nothing heard changes.
+
+444. **qa merged: CrazyGames' QA passed, D5 not met, the Spirit Train's card back on its warning, the frame-rate faults
+    mended** (`notes/r11-qa.md`; raw output in `shots/r11/qa/`). Merged with no conflict (scripts and notes only, no
+    game code). Then the main lane's fixes from its section 14, in one commit: tsc clean, the full suite 150 files and
+    2,537 tests.
+    - *What it ran* (on release builds of round 11 at 09a2aa1b and round 10 at main, the mock platform for the SDK; real
+      Chrome and Edge through Playwright's channels and its own profile, headless, one browser at a time):
+      - **CrazyGames' QA as they run it:** nine sessions (Chrome and Edge at 907x510 and 1920x1080 on keys and mouse,
+        800x450 and 1080x607 on touch, and an iPhone's insets at 844x390), 49 screens each, every one shot and audited.
+        Nothing failed: no type under 12 px, no touch target under 44 px, nothing cut or out of sight, Backspace closing
+        every surface it should, the page hidden in a run pausing it with the SDK told nothing.
+      - **The console and the SDK:** not one console line in any session or on `?debug` on all eight mountains; the
+        SDK's calls in the same order every time, starts and stops paired, the percentage forward only. Before a first
+        gesture no autoplay warning in Chrome 158 or Edge 158.
+      - **Round 10's saves and records** read whole on round 11, and six records replay alike.
+      - **144 and 165 Hz:** the sim the same to the last digit at 60, 144 and 165 Hz (Frostfang 186,381 points at tick
+        6,360 at each). Two faults seen at the higher rates (below). The hint coach steps by time: the probe's first
+        read that lessons changed with the rate was its own stale save, and a fresh save shows the same lessons at the
+        same ticks.
+      - **The stickers' worker** loads under `/ghost-sled/` in a cross-origin frame and writes 14 stickers; with
+        `Worker` or `OffscreenCanvas` gone, the page's encoder writes the same.
+      - **The results' first half second:** not the card's paint. The bot jobs released at the results each start a
+        `ghost.worker`, which holds the page's thread 188 to 483 ms.
+    - *D5, the bars:* the family test 8 of 10 (met; round 10's critic gave round 10 the same); the stills' blind pairs,
+      round 10 in 5 of 16 (met, just); the HUD's pairs, round 10 in 4 of 10 (missed by one); the sheet on keys 9 and 9
+      (met), on touch 8.5 and 8.5 (missed by half); the new-player critic 7 and 6, a mean of 6.5 (missed: the bar is 8).
+      **D5 is not met.** The misses share their causes: the top centre piled up and cards drawn over each other, the
+      charms and the lantern saying different things, and figures that disagree.
+    - *The Spirit Train's card:* clear4's (asked at the sim's warning) picked by 3 of 3 against clear5's (held for the
+      train in sight and the rider on the snow). By 443's rule it goes back: `app.ts` asks it at the warning as every
+      event's card is, and `trainCard` is gone. The critics' other reason, "Train ridden: 7.6 s" cutting the Stage 1
+      card 0.3 s after it went up so the two crossed in one fade, is the train's seconds ending out of reach (kept)
+      meeting the stage gate: an event's finale now waits behind a stage card for the rest of its least time (0.9 s)
+      (`notices.ts waitsBehind`). "Spirit Train went by" was never read (no capture let the train go).
+    - *Taken at the merge* (`tests/r11main444.test.ts`, `tests/r11teach.test.ts`):
+      - **The app's air count by the tick** (`game/airtime.ts`, `app.ts`): it counted frames, read as ticks, so at 144
+        and 165 Hz every hop rang (28 of 28 flights on Frostfang against 18 real), the lens swung out on small jumps,
+        the stomp's beat ticked early and the set piece's landing lesson spent its showings on hops. At 60 Hz the count
+        is the same.
+      - **The Span's plume on a 60 Hz clock** (`sprayclock.ts StepClock`, `verbworld.ts`): it threw every frame, so at
+        144 and 165 Hz Medium's powder pool was full over Serac Gate (1,269 of 1,275 against 680 at 60 Hz) and the
+        sled's spray was cut there.
+      - **How to Ride for a mouse player:** the mouse's glyphs and words ("Move the mouse to steer.", "Right-click to
+        boost", "Click when landing."), by `gs-mouse-mode` on the UI's root, as its lessons said them. It read the
+        keys' "Steer with A and D" after a lesson that said "Move to steer".
+      - **How to Ride's one-letter keys as pills** (2.7 em, the HUD's lantern cap; ART.md 10: never a round cap), its
+        glyph column 6 em for the drift row's Space and D; "Lamplit Line" in Title Case as the sheet's other rows.
+      - **"2 of 5 lamps"**, figure first, as every count was turned this round ("3 of 7 gates", "0 of 6 roofs").
+      - **The lamplit line's and the gift's motes carried at the sled's speed** (`lamplit.ts`): they were handed a
+        sixtieth of its velocity and hung behind the rider, where every other caller hands metres a second.
+      - **No forced layout on an empty-lantern wipeout** unless its flicker is still running (`hud.ts lanternSpent`).
+      - **The ghosts' "worker unavailable" a note, not a warning** (`console.info`): a browser with no Worker plays on.
+      - **A set piece's live count in even figures** (`tabular-nums`), so "3 of 7 gates" holds still as it counts.
+      - *Checked:* How to Ride from Settings on a save twenty runs in, in a headless browser on the dev server, opened
+        by the mouse and read again by the keys (`scripts/playtest/r11-main-howto.js`, `shots/r11/main/howto-*.png`):
+        the mouse's glyphs and words, A, D and E as 32 by 22 px pills, the drift row inside its column, no console line
+        but the dev server's. web-design-guidelines over the changed hunks: the live count's figures its one finding.
+        *Not checked in a browser:* the stage gate on run 2 with the finale waiting (qa's seed 863172), the plume and
+        the air count at 144 Hz, the motes riding along. Each has its test; the looks lane's strips and the sitting
+        ride the build next.
+    - *To round 12* (with 443's list): one source for every figure a screen shows (the finish's points against the
+      results', "lost 9.9 s" beside a 6.5 s gap, "4 of 4 ghosts beaten" beside 7th, "1 of 12" beside "12 of 12", a
+      9,216 combo paid as +9,208, "Ride a wall" at 0 after "Held the wall", a pass said twice); the top centre and the
+      card rules (the lamplit card's marigold second line before anything is won, "Catch Ivo Crag" as a one-off pill,
+      the place turning mint); the charms against the lantern (Comet's Tail's "no saves" beside full cells, no HUD for
+      the charms held); Gablefall's Roof Run, Market Day and Washing Lines ending with no result and the First Drop
+      never saying how many rings; the results' bot jobs started after the entrance or kept to one worker; the
+      `AudioContext` constructor timed on a healthy machine (738 to 1,224 ms in a pass whose audio device was failing);
+      `--band-room` written on the root in the measure pass; a landmark's 6 ms build slice at 144 Hz.
+    - *Corrected:* 443 said touch run 6 rode "The Old Run, which has no lamplit line". The Old Run has one line
+      (DECISIONS 436): that run met none. qa's run 6 met a lamplit line on both forms.
+    - *Needs a person:* Safari and iOS (WebKit needs the owner's word to download); a real phone held sideways; a
+      low-end device; CrazyGames' own QA tool with the real SDK and ads; ears on the first press and the new sounds.
+    - *The slot scripts:* a take of the free slot also waits while Playwright's own `headless_shell` is open (another
+      project's `playwright test` run had one open on 4 December, unseen by the check).
+    - *Next:* the looks lane (`notes/r11-briefs/looks.md`, port 4937) on round-11 with this merged, alone on the
+      machine; then the quiet sitting (`scripts/playtest/r11-sit.sh`).
+    - *ART.md 10:* the Spirit Train's card goes up at its warning. *LISTENING.md:* nothing heard changes.

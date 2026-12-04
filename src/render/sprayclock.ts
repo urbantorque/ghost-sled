@@ -50,3 +50,27 @@ export class SprayClock {
     this.due.length = 0;
   }
 }
+
+/**
+ * Round 11 (the main lane at qa's merge, DECISIONS 444): the 60 Hz steps a frame covers, on the spray clock's terms (the
+ * half-tick offset, at most MAX_STEPS a frame), for an emitter that throws a fixed amount each call: The Span's plume
+ * (verbworld.ts) threw its particles every frame, so at 144 and 165 Hz it filled Medium's powder pool over Serac Gate
+ * (1,269 of 1,275, against 680 at 60 Hz) and cut the sled's own spray there (notes/r11-qa.md 4).
+ */
+export class StepClock {
+  /** Seconds owed to the 60 Hz clock, in [-STEP / 2, STEP / 2) after each frame. */
+  private owed = 0;
+
+  /** One frame of `dt` seconds: how many 60 Hz steps it covers. */
+  steps(dt: number): number {
+    if (!(dt > 0)) return 0;
+    this.owed += dt;
+    let n = Math.round(this.owed / STEP);
+    this.owed -= n * STEP;
+    if (n > MAX_STEPS) {
+      n = MAX_STEPS;
+      this.owed = 0;
+    }
+    return n;
+  }
+}

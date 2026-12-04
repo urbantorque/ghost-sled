@@ -2159,6 +2159,11 @@
   font-size: var(--fs-m);
 }
 
+/* Its count in even figures, so "3 of 7 gates" holds still as its figure changes (DECISIONS 444, qa's guidelines sweep). */
+.gs-card.gs-mq.is-live .gs-card-l {
+  font-variant-numeric: tabular-nums;
+}
+
 .gs-card.gs-mq.is-won {
   box-shadow: inset 0 0 0 2px var(--gift), 0 0 18px rgba(255, 211, 77, 0.35), var(--shadow);
 }

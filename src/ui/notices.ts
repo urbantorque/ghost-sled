@@ -51,6 +51,14 @@ export function minShowMs(type: string): number {
   // was gone in under a second.)
   return type === 'legend' ? LEGEND_MIN_MS : type === 'first' ? FIRST_MS : MIN_MS;
 }
+/**
+ * Round 11 (the main lane at qa's merge, DECISIONS 444): a card that outranks the one on stage waits behind it instead,
+ * for the rest of its least time. Only an event's finale behind a stage card: at a stage gate "Train ridden: 7.6 s" cut
+ * the Stage 1 card 0.3 s after it went up, and the two crossed in one fade, neither readable (qa's train pair, both forms).
+ */
+export function waitsBehind(next: string, cur: string, upMs: number): boolean {
+  return next === 'finale' && cur === 'stage' && upMs < minShowMs(cur);
+}
 /** The grudge toast and the grudge pass arrive in the same tick: within this window they merge. */
 const MERGE_MS = 400;
 const MAX_QUEUE = 3;
@@ -560,6 +568,11 @@ export class Notices {
     if (!cur) {
       if (!first && this.gated(b)) this.enqueue(b);
       else this.show(b);
+      return;
+    }
+    if (cur.el && waitsBehind(b.spec.type, cur.spec.type, now - cur.shown)) {
+      this.enqueue(b, true);
+      this.hurry(now);
       return;
     }
     if (b.pri > cur.pri || (first && cur.pri < P_SET)) {

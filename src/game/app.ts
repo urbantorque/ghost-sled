@@ -41,7 +41,7 @@ import { GhostEntry, GhostManager, GhostPose, RaceEvent, emptyPose, realStanding
 import { type CupMountain, type RideMountain, cupChaos, cupMountain, weekKey, weekNumber } from './cup';
 import { type Graveyard, bundledGraveyards, graveyards } from './graveyards';
 import { planMarquee } from './marquee';
-import { TRAIN_GONE_M } from './finales';
+import { airTicksAfter } from './airtime';
 import { HOME_RIDERS, ROSTER, riderByName } from '../bot/roster';
 import { STAR_GIFTS, masteryBoard, readMastery, settleMastery } from './mastery';
 import { KEPT_PAINTS, PAINTS, paintById } from './paints';
@@ -178,9 +178,6 @@ function validRecord(r: string | undefined | null): boolean {
 /** A results sound asked for while the audio context wakes after a rewarded ad waits at most this
  *  long (ms) for it to run (it resumes within a few frames of the unmute). */
 const WAKE_WAIT_MS = 700;
-/** Round 11 (clear5): the Spirit Train's card comes once its first spirit is this far ahead of the rider (m): passed, and in
- *  the lens's frame (app.ts trainCard). */
-const TRAIN_SEEN_M = 6;
 /** Round 11 (clear5): a first jump popped before its lesson ever showed is named after it: its lesson ("Release to jump")
  *  for this long (ms) in the flight, then its check ("Good jump"). */
 const JUMP_NAMED_MS = 1100;
@@ -394,6 +391,8 @@ export class App {
   /** This frame's standings, computed once (the world's rival, the HUD pill and the hints read them). */
   private frameStandings: ReturnType<GhostManager['standings']> | null = null;
   private airTicks = 0;
+  /** Round 11 (DECISIONS 444): the sim's tick when airTicks was last counted (airTicksAfter). */
+  private airTickAt = 0;
   private hintTimer = 0;
   private hintShown: HintKind | null = null;
   /** Which teach-move hint shows, for how long, and the per-run caps (hints.ts). */
@@ -2466,6 +2465,7 @@ export class App {
     this.lanternfallPagedAtStart = almanacOpens(d, 'lanternfall');
     this.results = null;
     this.airTicks = 0;
+    this.airTickAt = 0;
     this.hintTimer = 0;
     this.hintShown = null;
     this.hints.reset();
@@ -4826,8 +4826,11 @@ export class App {
       // A ward cracks the lantern open with a beat of slow motion (round 6): the picture's clock only.
       else if (e.type === 'ward') time.curve(WARD_CURVE, 'both');
     }
-    if (!sim.s.grounded) this.airTicks++;
-    else this.airTicks = 0;
+    // (Round 11, the main lane at qa's merge, DECISIONS 444: ticks in the air, not frames. Every reader takes it as ticks
+    // (airTicks / 60 s), so at 144 and 165 Hz a flight read 2.4 and 2.75 times as long: every hop rang, the lens swung out
+    // on small jumps and the set piece's landing lesson spent its showings on hops. At 60 Hz, a tick a frame, the same.)
+    this.airTicks = airTicksAfter(this.airTicks, sim.s.grounded, sim.tick - this.airTickAt);
+    this.airTickAt = sim.tick;
     // Standings once per frame: the world's rival, the HUD pill and the hints all read these. After the
     // crash they run on the poses' clock, so the place steps down as the pack rides past the wreck and
     // agrees with the rival pill (the race itself stays over: no race events, no status changes).
@@ -5028,7 +5031,6 @@ export class App {
       if (this.phase === 'run') this.updateHints(dt);
       // (Round 11, clear5: the arches' tags win inside 60 m of a gate, whether tips are on or off.)
       if (this.phase === 'run') this.archAhead(sim);
-      if (this.phase === 'run') this.trainCard(sim);
     }
     // The results waited for the pack past the wreck: they come once it has gone by, or at the cap.
     if (this.packHold && this.phase === 'crashed' && (!this.packWaits() || performance.now() - this.crashTime >= CRASH_PACK_MAX_MS)) this.showResults();
@@ -5108,9 +5110,10 @@ export class App {
         this.crossedLine();
         break;
       case 'chaos':
-        // (Round 11, clear5: the Spirit Train's card waits for its train, trainCard.)
-        if (e.phase === 'warn' && e.event === ChaosEvent.GhostTrain) this.trainDue = this.run;
-        else if (e.phase === 'warn') {
+        // (Round 11, the main lane at qa's merge, DECISIONS 444: the Spirit Train's card is asked at the sim's warning
+        // again, as every event's is. clear5 held it until the train had passed the rider and was in the lens's frame;
+        // qa's blind pair in motion went 3 of 3 to the card asked at the warning.)
+        if (e.phase === 'warn') {
           this.ui.warn(eventWords(EVENTS[e.event]?.key ?? '').warn, e.event);
           this.audio.ui('warn');
         }
@@ -5230,42 +5233,6 @@ export class App {
   private riderNear(sim: Sim): boolean {
     for (const t of this.ghosts.tracks) if (t.ready && Math.abs(this.ghosts.zAt(t, sim.tick) - sim.s.z) <= 10) return true;
     return false;
-  }
-
-  /** Round 11 (clear5): the run whose Spirit Train has warned and not yet been asked for (trainCard). */
-  private trainDue: unknown = null;
-
-  /**
-   * Round 11 (clear5): the Spirit Train's card ("Spirit train: ride behind it") once its first spirit has passed the
-   * rider and is TRAIN_SEEN_M ahead, in the lens's frame. The sim's warning comes 2 s before the spirits start, 22 m
-   * behind the rider and out of the lens: the card stood over an empty course and was gone before they passed, and a
-   * new player rode the train without seeing it. Read from the sim, never written.
-   */
-  private trainCard(sim: Sim): void {
-    if (this.trainDue === null) return;
-    const d = sim.dyn;
-    if (this.trainDue !== this.run || d.trainPhase >= 3) {
-      this.trainDue = null;
-      return;
-    }
-    if (d.trainPhase !== 2) return;
-    let lead = -Infinity;
-    let near = Infinity;
-    for (const sp of d.spirits) {
-      lead = Math.max(lead, sp.z - sim.s.z);
-      near = Math.min(near, sp.z - sim.s.z);
-    }
-    // (The main lane at clear5's merge, DECISIONS 443: its blind pair went 3 of 3 to the card asked with the rider in the
-    // air off a jump. It waits for the snow too, and is dropped once the whole train is out of reach, as its finale is
-    // said: a card asking to ride behind a train already gone would contradict it.)
-    if (d.spirits.length > 0 && near >= TRAIN_GONE_M) {
-      this.trainDue = null;
-      return;
-    }
-    if (lead < TRAIN_SEEN_M || !sim.s.grounded) return;
-    this.trainDue = null;
-    this.ui.warn(eventWords(EVENTS[ChaosEvent.GhostTrain]?.key ?? '').warn, ChaosEvent.GhostTrain);
-    this.audio.ui('warn');
   }
 
   /** Round 11 (clear5): seconds off the course so far (offRunFor). */
