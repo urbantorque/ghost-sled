@@ -7,6 +7,9 @@
 //        [--frames high/m0-z0900,low/m1-z1200,...]   (default: every file present in both, under every tier folder)
 //        [--seed 7] [--max 10]
 //        [--ext jpg]   (round 10, the sketch lane: frames of another format; both sides must share it, png by default)
+//        [--strip]     (round 11, the looks lane: each "frame" is a strip, the files <frame>-<suffix>.png on both sides
+//                      (-1, -2, ... and any other suffix); a pair's strip is copied whole to one side, pair-NN-A-<suffix>.png,
+//                      so a critic sees each strip in order and never a strip split across sides)
 // Score a critic's picks (a JSON of { "01": "A", ... }) against the key:
 //   node scripts/playtest/blind-pairs.mjs --score <picks.json> --key <file.json>
 import fs from 'node:fs';
@@ -69,7 +72,22 @@ if (!frames.length) {
     }
   }
 }
-frames = frames.filter((f) => fs.existsSync(path.join(before, `${f}.${ext}`)) && fs.existsSync(path.join(after, `${f}.${ext}`)));
+// (Round 11, the looks lane: a strip's files, the suffixes present on both sides, in their order.)
+const strip = has('strip');
+const parts = (f) => {
+  const dir = path.join(before, path.dirname(f));
+  const stem = `${path.basename(f)}-`;
+  if (!fs.existsSync(dir)) return [];
+  return fs
+    .readdirSync(dir)
+    .filter((n) => n.startsWith(stem) && n.endsWith(`.${ext}`))
+    .map((n) => n.slice(stem.length, -ext.length - 1))
+    .filter((s) => fs.existsSync(path.join(after, `${f}-${s}.${ext}`)))
+    .sort((a, b) => a.localeCompare(b, 'en', { numeric: true }));
+};
+frames = strip
+  ? frames.filter((f) => parts(f).length > 0)
+  : frames.filter((f) => fs.existsSync(path.join(before, `${f}.${ext}`)) && fs.existsSync(path.join(after, `${f}.${ext}`)));
 if (max > 0 && frames.length > max) {
   frames = frames.map((f) => [hash(`${seed}:${f}`), f]).sort((a, b) => a[0] - b[0]).slice(0, max).map((x) => x[1]).sort();
 }
@@ -83,15 +101,21 @@ fs.mkdirSync(out, { recursive: true });
 const key = { before, after, gray, pairs: {} };
 frames.forEach((f, i) => {
   const id = String(i + 1).padStart(2, '0');
-  const newSide = hash(`${seed}:${f}`) & 1 ? 'A' : 'B';
+  // (Round 11, the looks lane: the hash's top bit. Its low bit, used until now, is only the parity of the odd character
+  // codes in the seed and the name (FNV-1a multiplies by an odd prime), so names alike in that parity all put the new
+  // frame on one side whatever the seed: every 1920/ name on A and every desk/ name on B in this lane's first draw.)
+  const newSide = hash(`${seed}:${f}`) >>> 31 ? 'A' : 'B';
   const sides = newSide === 'A' ? { A: after, B: before } : { A: before, B: after };
+  const suffixes = strip ? parts(f).map((x) => `-${x}`) : [''];
   for (const s of ['A', 'B']) {
-    const src = path.join(sides[s], `${f}.${ext}`);
-    const dst = path.join(out, `pair-${id}-${s}.${ext}`);
-    if (gray) execFileSync(ffmpeg, ['-loglevel', 'error', '-y', '-i', src, '-vf', 'format=gray', dst]);
-    else fs.copyFileSync(src, dst);
+    for (const x of suffixes) {
+      const src = path.join(sides[s], `${f}${x}.${ext}`);
+      const dst = path.join(out, `pair-${id}-${s}${x}.${ext}`);
+      if (gray) execFileSync(ffmpeg, ['-loglevel', 'error', '-y', '-i', src, '-vf', 'format=gray', dst]);
+      else fs.copyFileSync(src, dst);
+    }
   }
-  key.pairs[id] = { frame: f, newSide };
+  key.pairs[id] = strip ? { frame: f, newSide, strip: suffixes.map((x) => x.slice(1)) } : { frame: f, newSide };
 });
 fs.mkdirSync(path.dirname(path.resolve(keyFile)), { recursive: true });
 fs.writeFileSync(keyFile, JSON.stringify(key, null, 2));
