@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { BANK_CHIP_MS, BANK_ROLL_MS, BANK_TICKS } from '../src/game/stake';
-import { admit, bankFigure, foldLife, HOLD_MS, LINE_MAX_MS, queueFresh, raceHolds, SAME_FRAME_MS, sideAction, stepBackAt } from '../src/ui/fx';
+import { admit, bankFigure, foldLife, HOLD_MS, LINE_MAX_MS, LOST_HOLD_MS, queueFresh, raceHolds, SAME_FRAME_MS, sideAction, stepBackAt } from '../src/ui/fx';
 
 // The one callout line (round 10, D2): a payoff line that has only just landed (New ground, New best, a trick, a
 // perfect landing) keeps the slot against a lower-ranked or 'lost' newcomer, which waits its turn instead of erasing
@@ -8,6 +8,17 @@ import { admit, bankFigure, foldLife, HOLD_MS, LINE_MAX_MS, queueFresh, raceHold
 // landing, a paid combo and a lost one are lines here now.)
 
 describe('admit', () => {
+  // (Round 11, clear5: "Wipeout: lantern not lit" was cut 0.5 s up by "avalanche29 passed you".)
+  it("holds a loss's line against a race word for LOST_HOLD_MS, never against a forced line", () => {
+    const top = { tone: 'lost' as const, born: 1000 };
+    expect(admit(top, 'normal', 1500, false, true)).toBe('queue');
+    expect(admit(top, 'big', 1000 + LOST_HOLD_MS - 1, false, true)).toBe('queue');
+    expect(admit(top, 'normal', 1000 + LOST_HOLD_MS, false, true)).toBe('show');
+    expect(admit(top, 'normal', 1500, true, true)).toBe('show');
+    // (Not a race word: as before.)
+    expect(admit(top, 'big', 1500)).toBe('show');
+  });
+
   it("holds 'In the flow' from its birth, even while it waits out the line it replaced", () => {
     // Born 164 ms ahead (the replaced line's exit plus the entry slack): a big newcomer waits its turn.
     expect(admit({ tone: 'big', born: 164, flow: true }, 'big', 10)).toBe('queue');

@@ -25,6 +25,9 @@ export const TRAIN_RIDE_TICKS = 60;
 export const STORM_SWEEP_GIFTS = 10;
 export const YETI_DODGE_GIFTS = 5;
 export const TRAIN_GIFTS_CAP = 10;
+/** Round 11 (clear5): the Spirit Train's finale comes once its nearest spirit is this far ahead (m): out of reach, as its
+ *  spirits run faster than the rider. The sim's end, at 120 m, came 20 s after the train had gone by. */
+export const TRAIN_GONE_M = 30;
 
 /** An event the run never reached, its results line by its key (deck/hud.ts `say.note.*`). */
 const NOTE: Record<number, 'results.note.avalanche' | 'results.note.yeti' | 'results.note.giftstorm' | 'results.note.ghosttrain'> = {
@@ -48,6 +51,8 @@ export class FinaleTracker {
   private stormEndTick = -1;
   private stormDone = false;
   private trainDraft0 = -1;
+  /** Round 11 (clear5): the train's finale has been said (trainOut). */
+  private trainSaid = false;
   /** For each finale of the last step, the sim event it answers (placement in the beat list), or null. */
   readonly sources: Array<SimEvent | null> = [];
   private readonly out: Finale[] = [];
@@ -59,6 +64,22 @@ export class FinaleTracker {
     this.stormEndTick = -1;
     this.stormDone = false;
     this.trainDraft0 = -1;
+    this.trainSaid = false;
+  }
+
+  /** The Spirit Train's finale: ridden, with its seconds and gifts, or (always a finale) a quiet one when let go by. */
+  private trainOut(sim: Sim, src: SimEvent | null, push: (f: Finale, src: SimEvent | null) => void): void {
+    const drafted = this.trainDraft0 >= 0 ? Math.max(0, sim.stats.draftTicks - this.trainDraft0) : 0;
+    this.trainDraft0 = -1;
+    this.trainSaid = true;
+    const event = ChaosEvent.GhostTrain;
+    if (drafted >= TRAIN_RIDE_TICKS) {
+      const secs = drafted / 60;
+      const gifts = Math.min(TRAIN_GIFTS_CAP, Math.floor(secs));
+      push({ type: 'finale', tick: sim.tick, event, outcome: 'rode', text: tr('say.finale.rode', { s: secs.toFixed(1) }), sub: gifts > 0 ? tr('say.finale.gifts', { n: gifts }) : null, gifts, grade: 1, banner: true, stamp: false }, src);
+    } else {
+      push({ type: 'finale', tick: sim.tick, event, outcome: 'passed', text: tr('say.finale.passed'), sub: null, gifts: 0, grade: 0, banner: false, stamp: false, say: { label: tr('say.finale.passed'), points: 0, tone: 'normal' } }, src);
+    }
   }
 
   revive(): void {
@@ -97,17 +118,14 @@ export class FinaleTracker {
       } else if (e.event === ChaosEvent.GhostTrain && e.phase === 'start') {
         this.trainDraft0 = sim.stats.draftTicks;
       } else if (e.event === ChaosEvent.GhostTrain && e.phase === 'end') {
-        const drafted = this.trainDraft0 >= 0 ? Math.max(0, sim.stats.draftTicks - this.trainDraft0) : 0;
-        this.trainDraft0 = -1;
-        if (drafted >= TRAIN_RIDE_TICKS) {
-          const secs = drafted / 60;
-          const gifts = Math.min(TRAIN_GIFTS_CAP, Math.floor(secs));
-          push({ type: 'finale', tick: sim.tick, event: e.event, outcome: 'rode', text: tr('say.finale.rode', { s: secs.toFixed(1) }), sub: gifts > 0 ? tr('say.finale.gifts', { n: gifts }) : null, gifts, grade: 1, banner: true, stamp: false }, e);
-        } else {
-          // Always a finale: a quiet one when you let it go by.
-          push({ type: 'finale', tick: sim.tick, event: e.event, outcome: 'passed', text: tr('say.finale.passed'), sub: null, gifts: 0, grade: 0, banner: false, stamp: false, say: { label: tr('say.finale.passed'), points: 0, tone: 'normal' } }, e);
-        }
+        if (!this.trainSaid) this.trainOut(sim, e, push);
       }
+    }
+    // (Round 11, clear5: the Spirit Train's finale as its last spirit goes out of reach, TRAIN_GONE_M ahead.)
+    if (this.event === ChaosEvent.GhostTrain && !this.trainSaid && this.trainDraft0 >= 0 && sim.dyn.trainPhase === 2 && sim.dyn.spirits.length > 0) {
+      let near = Infinity;
+      for (const sp of sim.dyn.spirits) near = Math.min(near, sp.z - sim.s.z);
+      if (near >= TRAIN_GONE_M) this.trainOut(sim, null, push);
     }
     // The storm's 'end' comes before its last gifts can be reached: count once they are all behind you.
     if (this.stormEndTick >= 0 && !this.stormDone && !sim.s.crashed) {

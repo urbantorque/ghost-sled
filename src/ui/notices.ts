@@ -66,6 +66,9 @@ const FIRST_RETRY_MS = 250;
 const TIP_GAP_MS = 1200;
 /** Round 11 (clear4): a race card's first moment (ms), when no tip starts under it. */
 const RACE_QUIET_MS = 1500;
+/** Round 11 (clear5, DECISIONS 441): inside this many metres of a charm gate not yet ridden, its arches' tags win over a
+ *  stage card and a pass line (Notices.archAhead, Fx.archNear). The tags are full from 80 m (archtags.ts). */
+export const ARCH_WIN_M = 60;
 
 // The order, highest first. They index MAX_WAIT, so they stay consecutive integers.
 const P_DANGER = 4; // an event's warning
@@ -173,6 +176,9 @@ export class Notices {
   private crashedAt = 0;
   /** A run is being ridden (UI.showHud): missions, rewards and unlocks wait for the results. */
   private inRun = false;
+  /** Round 11 (clear5): seconds until the rider is ARCH_WIN_M from the next charm gate not yet ridden (0 inside it,
+   *  Infinity with none): a stage card that would not have its whole time before then waits for the gate. */
+  private archS = Infinity;
   /** Called when a card or the reveal comes or goes (the occluder cache). */
   onLayout: () => void = () => undefined;
 
@@ -292,6 +298,51 @@ export class Notices {
     if (this.queue.some((q) => q.pri === P_DANGER || q.pri === P_SET || q.pri === P_FIRST)) return false;
     if (this.revealSlot.childElementCount > 0) return false;
     return now - this.firstGoneAt >= TIP_GAP_MS;
+  }
+
+  /**
+   * Round 11 (clear5, DECISIONS 441): the next charm gate not yet ridden is `m` metres ahead (Infinity: none, or no tags
+   * this run) at `speed` m/s. Inside ARCH_WIN_M its arches' tags win over a stage card: a stage card on the slot then
+   * goes (back to wait, if it has not had MIN_MS), and one that would not have its whole time before then waits for the
+   * gate and goes up once it is ridden. Stage 1's card came up 100 m before Pinecrest's second gate and stood over its
+   * tags until 15 m out. Returns whether the rider is inside ARCH_WIN_M (the callout line's pass words hold too).
+   */
+  archAhead(m: number, speed: number): boolean {
+    const was = this.archS;
+    const now = performance.now();
+    // (A stage card held so far keeps its moment up to now: its wait starts at the gate. Prune does the same.)
+    for (const q of this.queue) {
+      if (!this.held(q)) continue;
+      q.at = now;
+      if (q.spec.type === 'stage') q.spec.ghost = null;
+    }
+    this.archS = m <= ARCH_WIN_M ? 0 : Number.isFinite(m) ? (m - ARCH_WIN_M) / Math.max(1, speed) : Infinity;
+    const cur = this.cur;
+    if (was > 0 && this.archS === 0 && cur && cur.spec.type === 'stage' && cur.el !== null) {
+      window.clearTimeout(this.timer);
+      this.cur = null;
+      if (cur.el) this.exit(cur.el, cur.spec.type, true);
+      cur.el = null;
+      if (now - cur.shown < MIN_MS) {
+        cur.ms = Math.max(MIN_MS, cur.end - now);
+        cur.at = now;
+        cur.shown = 0;
+        this.enqueue(cur, true);
+      }
+      this.next();
+      this.syncLive();
+    } else if (was < this.archLead() && this.archS >= this.archLead() && !this.cur) this.next();
+    return this.archS === 0;
+  }
+
+  /** The time a stage card needs on the slot (s): one with less than this before the arches' window waits for the gate. */
+  private archLead(): number {
+    return STAGE_MS / 1000;
+  }
+
+  /** Round 11 (clear5): a stage card waiting for a charm gate's arches (archAhead). */
+  private held(b: Banner): boolean {
+    return b.spec.type === 'stage' && this.archS < this.archLead();
   }
 
   /** Round 11 (clear4): a race card on stage for less than RACE_QUIET_MS, or waiting: no tip starts under it. */
@@ -448,6 +499,7 @@ export class Notices {
     this.stage.replaceChildren();
     this.bandToken++;
     this.crashed = false;
+    this.archS = Infinity;
     this.setBand(false);
     this.syncLive();
   }
@@ -552,7 +604,17 @@ export class Notices {
     // Under a set piece's live chip a set piece's result or a danger waits as long as the chip; a race, a stage, a
     // notice or a first time still goes stale (the race's pill says it once the chip has gone).
     const live = this.liveChip();
-    this.queue = this.queue.filter((q) => (live && q.pri >= P_SET ? true : now - q.at <= MAX_WAIT[q.pri]));
+    // (Round 11, clear5: a stage card waiting for a charm gate's arches keeps its moment: its wait starts at the gate.)
+    this.queue = this.queue.filter((q) => {
+      if (this.held(q)) {
+        q.at = now;
+        // (Its split against a rider is the race at the line, which has moved on by the gate: "0.1 s ahead of Old Wren"
+        // stood over "Old Wren passed you". The time and the best stay.)
+        if (q.spec.type === 'stage') q.spec.ghost = null;
+        return true;
+      }
+      return live && q.pri >= P_SET ? true : now - q.at <= MAX_WAIT[q.pri];
+    });
   }
 
   /**
@@ -560,6 +622,7 @@ export class Notices {
    * and for the slot to be clear of a set piece.
    */
   private gated(b: Banner): boolean {
+    if (this.held(b)) return true;
     if (b.pri < P_DANGER && this.revealSlot.childElementCount > 0) return true;
     if (b.pri === P_FIRST && (ride.air || this.liveChip())) {
       this.armRetry();
@@ -583,7 +646,8 @@ export class Notices {
    */
   private hurry(now: number): void {
     const cur = this.cur;
-    if (!cur || cur.pri >= P_DANGER || this.queue.length === 0 || this.liveChip()) return;
+    // (Round 11, clear5: a stage card waiting for a charm gate hurries nothing: it cannot go up yet.)
+    if (!cur || cur.pri >= P_DANGER || this.queue.every((q) => this.held(q)) || this.liveChip()) return;
     const end = Math.max(now, cur.shown + minShowMs(cur.spec.type));
     if (end < cur.end) this.arm(cur, end);
   }

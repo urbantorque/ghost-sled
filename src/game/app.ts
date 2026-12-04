@@ -41,6 +41,7 @@ import { GhostEntry, GhostManager, GhostPose, RaceEvent, emptyPose, realStanding
 import { type CupMountain, type RideMountain, cupChaos, cupMountain, weekKey, weekNumber } from './cup';
 import { type Graveyard, bundledGraveyards, graveyards } from './graveyards';
 import { planMarquee } from './marquee';
+import { TRAIN_GONE_M } from './finales';
 import { HOME_RIDERS, ROSTER, riderByName } from '../bot/roster';
 import { STAR_GIFTS, masteryBoard, readMastery, settleMastery } from './mastery';
 import { KEPT_PAINTS, PAINTS, paintById } from './paints';
@@ -177,6 +178,12 @@ function validRecord(r: string | undefined | null): boolean {
 /** A results sound asked for while the audio context wakes after a rewarded ad waits at most this
  *  long (ms) for it to run (it resumes within a few frames of the unmute). */
 const WAKE_WAIT_MS = 700;
+/** Round 11 (clear5): the Spirit Train's card comes once its first spirit is this far ahead of the rider (m): passed, and in
+ *  the lens's frame (app.ts trainCard). */
+const TRAIN_SEEN_M = 6;
+/** Round 11 (clear5): a first jump popped before its lesson ever showed is named after it: its lesson ("Release to jump")
+ *  for this long (ms) in the flight, then its check ("Good jump"). */
+const JUMP_NAMED_MS = 1100;
 
 interface Challenge {
   record: RunRecord;
@@ -5019,6 +5026,9 @@ export class App {
       this.audio.openness(this.world.overlooks.openness(sim.s.z));
       this.audio.update(frame, frozen ? 0 : dt);
       if (this.phase === 'run') this.updateHints(dt);
+      // (Round 11, clear5: the arches' tags win inside 60 m of a gate, whether tips are on or off.)
+      if (this.phase === 'run') this.archAhead(sim);
+      if (this.phase === 'run') this.trainCard(sim);
     }
     // The results waited for the pack past the wreck: they come once it has gone by, or at the cap.
     if (this.packHold && this.phase === 'crashed' && (!this.packWaits() || performance.now() - this.crashTime >= CRASH_PACK_MAX_MS)) this.showResults();
@@ -5098,7 +5108,9 @@ export class App {
         this.crossedLine();
         break;
       case 'chaos':
-        if (e.phase === 'warn') {
+        // (Round 11, clear5: the Spirit Train's card waits for its train, trainCard.)
+        if (e.phase === 'warn' && e.event === ChaosEvent.GhostTrain) this.trainDue = this.run;
+        else if (e.phase === 'warn') {
           this.ui.warn(eventWords(EVENTS[e.event]?.key ?? '').warn, e.event);
           this.audio.ui('warn');
         }
@@ -5118,13 +5130,33 @@ export class App {
 
   private markHint(k: HintKind): void {
     const h = this.save.data.hints;
+    const first = (h[k] ?? 0) === 0;
     h[k] = (h[k] ?? 0) + 1;
     if (this.hintShown === k) {
       // (Round 10: the lesson was done, so its check flashes as it goes.)
       this.ui.hint(null, this.input.mode, undefined, k);
       this.hintShown = null;
       this.hints.drop();
+      return;
     }
+    // (Round 11, clear5: a first jump popped before its lesson could show, a tap at a kicker's lip, counted the jump learned
+    // and it was never named: both readers of reading 2 met "Keep jumping for combos" and "Jump through the rings" with
+    // no jump taught, and took Space for the crouch alone.)
+    if (k === 'pop' && first && this.hintShown === null && (this.save.data.hintsSeen?.pop ?? 0) === 0) this.nameJump();
+  }
+
+  /** Round 11 (clear5): the jump's lesson, put up in the flight of a first jump done untaught, then ticked: what the
+   *  player just did, in their keys. Another lesson the coach puts up in the meantime takes the lane. */
+  private nameJump(): void {
+    const seen = (this.save.data.hintsSeen ??= {});
+    seen.pop = (seen.pop ?? 0) + 1;
+    this.hintShown = 'pop';
+    this.ui.hint('pop', this.input.mode);
+    window.setTimeout(() => {
+      if (this.hintShown !== 'pop') return;
+      this.hintShown = null;
+      this.ui.hint(null, this.input.mode, undefined, 'pop');
+    }, JUMP_NAMED_MS);
   }
 
   /** Round 10 (D1): the next lip ahead in seconds at this speed (Infinity with none within LIP_LOOK_S or LIP_LOOK_M,
@@ -5200,6 +5232,63 @@ export class App {
     return false;
   }
 
+  /** Round 11 (clear5): the run whose Spirit Train has warned and not yet been asked for (trainCard). */
+  private trainDue: unknown = null;
+
+  /**
+   * Round 11 (clear5): the Spirit Train's card ("Spirit train: ride behind it") once its first spirit has passed the
+   * rider and is TRAIN_SEEN_M ahead, in the lens's frame. The sim's warning comes 2 s before the spirits start, 22 m
+   * behind the rider and out of the lens: the card stood over an empty course and was gone before they passed, and a
+   * new player rode the train without seeing it. Read from the sim, never written.
+   */
+  private trainCard(sim: Sim): void {
+    if (this.trainDue === null) return;
+    const d = sim.dyn;
+    if (this.trainDue !== this.run || d.trainPhase >= 3) {
+      this.trainDue = null;
+      return;
+    }
+    if (d.trainPhase !== 2) return;
+    let lead = -Infinity;
+    let near = Infinity;
+    for (const sp of d.spirits) {
+      lead = Math.max(lead, sp.z - sim.s.z);
+      near = Math.min(near, sp.z - sim.s.z);
+    }
+    // (The main lane at clear5's merge, DECISIONS 443: its blind pair went 3 of 3 to the card asked with the rider in the
+    // air off a jump. It waits for the snow too, and is dropped once the whole train is out of reach, as its finale is
+    // said: a card asking to ride behind a train already gone would contradict it.)
+    if (d.spirits.length > 0 && near >= TRAIN_GONE_M) {
+      this.trainDue = null;
+      return;
+    }
+    if (lead < TRAIN_SEEN_M || !sim.s.grounded) return;
+    this.trainDue = null;
+    this.ui.warn(eventWords(EVENTS[ChaosEvent.GhostTrain]?.key ?? '').warn, ChaosEvent.GhostTrain);
+    this.audio.ui('warn');
+  }
+
+  /** Round 11 (clear5): seconds off the course so far (offRunFor). */
+  private offRun = 0;
+
+  /** Round 11 (clear5): seconds the sled has been off the course: more than 0.5 m past its edge and under 15 m/s (a wall
+   *  ride at speed is ridden on purpose and comes back), on its sled. Read from the sim, never written. */
+  private offRunFor(sim: Sim, dt: number): number {
+    const s = sim.s;
+    // (Reading 1: "Steer back on course" came up in a long flight off the ski jump. On the snow only.)
+    const off = !s.crashed && s.grounded && s.tumble === 0 && s.speed < 15 && sim.course.edgeExcess(s.x, s.z) > 0.5;
+    this.offRun = off ? this.offRun + dt : 0;
+    return this.offRun;
+  }
+
+  /** Round 11 (clear5, DECISIONS 441): how far the next charm gate not yet ridden is, so its arches' tags win over a stage
+   *  card and a pass line inside 60 m (UI.archAhead). None on a save's first run, which wears no tags (world.ts). */
+  private archAhead(sim: Sim): void {
+    const m = sim.config?.firstRun ? Infinity : this.teach.gateIn(sim);
+    // (A tag is gone 3 m before its arch: archtags.ts GONE_M.)
+    this.ui.archAhead?.(m < 3 ? Infinity : m, sim.s.speed);
+  }
+
   private updateHints(dt: number): void {
     if (!this.save.data.settings.hints || !this.run) return;
     this.hintTimer += dt;
@@ -5246,6 +5335,8 @@ export class App {
         cells: Math.floor(s.lantern / 100),
         dashed: sim.stats.dashes > 0,
         astray: s.grounded && sim.course.edgeExcess(s.x, s.z) > 0,
+        // (Round 11, clear5: how long the sled has been off the course, for the way back.)
+        offRun: this.offRunFor(sim, dt),
         grabbing: s.grab !== 0,
         // (Round 11, teach1: the tips' quiet moment and their moments.)
         near: this.riderNear(sim),

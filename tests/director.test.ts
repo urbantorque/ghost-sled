@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { POP_DEFER, type Beat, type BeatOf } from '../src/game/beats';
-import { Director, GRAVE_FELL_M, SHOWDOWN_STALE_M, type DirectorFrame, type DirectorRun } from '../src/game/director';
+import { Director, GRAVE_FELL_M, GRAVE_SURE_M, SHOWDOWN_STALE_M, type DirectorFrame, type DirectorRun } from '../src/game/director';
 import type { GhostPose, GhostTrack, RaceEvent } from '../src/game/ghosts';
 import { emptyPose } from '../src/game/ghosts';
 import { ChaosEvent, Mood } from '../src/sim/chaos';
@@ -1254,7 +1254,7 @@ describe('finales', () => {
     q.frame([{ type: 'chaos', phase: 'start', event: ChaosEvent.GhostTrain }]);
     q.sim.stats.draftTicks += 20;
     const b = q.frame([{ type: 'chaos', phase: 'end', event: ChaosEvent.GhostTrain }]);
-    expect(of(b, 'finale')[0]).toMatchObject({ outcome: 'passed', text: 'The Spirit Train passed', gifts: 0 });
+    expect(of(b, 'finale')[0]).toMatchObject({ outcome: 'passed', text: 'Spirit Train went by', gifts: 0 });
   });
 
   it('the avalanche escape is the banner, and its +2,000 style callout is not shown twice', () => {
@@ -2074,11 +2074,11 @@ describe('the grudge settled', () => {
 });
 
 describe('graveyards', () => {
-  it('riding 20 m past one alive is its beat, once, with 3 gifts inside the extras cap', () => {
+  it(`riding ${GRAVE_SURE_M} m past one alive is its beat, once, with 3 gifts inside the extras cap`, () => {
     const r = new Rig({ graveyards: [{ z: 395, name: "Widow's Bend", fell: 4 }, { z: 600, name: 'Grim Gully', fell: 3 }] });
-    r.sim.distance = 414;
+    r.sim.distance = 395 + GRAVE_SURE_M - 1;
     expect(of(r.frame(), 'graveyard')).toHaveLength(0);
-    r.sim.distance = 415.5;
+    r.sim.distance = 395 + GRAVE_SURE_M + 0.5;
     const a = of(r.frame(), 'graveyard');
     expect(a).toHaveLength(1);
     expect(a[0]).toMatchObject({ name: 'Widow’s Bend', fell: 4, gifts: 3, say: { label: 'Survived Widow’s Bend', tone: 'big' } });
@@ -2098,19 +2098,29 @@ describe('graveyards', () => {
     // (Down 40 m before it, up again and past it: not survived.)
     r.sim.distance = 395 - GRAVE_FELL_M + 20;
     r.frame([{ type: 'tumble', phase: 'start', cause: 'tree', left: 2 }]);
-    r.sim.distance = 420;
+    r.sim.distance = 395 + GRAVE_SURE_M + 5;
     expect(of(r.frame(), 'graveyard')).toEqual([]);
     expect(of(r.idle(1), 'graveyard')).toEqual([]);
     // (The next one, ridden clean, is.)
-    r.sim.distance = 621;
+    r.sim.distance = 600 + GRAVE_SURE_M + 1;
     expect(of(r.frame(), 'graveyard').map((g) => g.name)).toEqual(['Grim Gully']);
+  });
+
+  it('never says one survived with a save just past it (round 11, clear5)', () => {
+    const r = new Rig({ graveyards: [{ z: 395, name: "Tumbler's Gate", fell: 4 }] });
+    // (Past it by 23 m, the lantern takes a hit: "Survived Tumbler's Gate" came 0.3 s before "Your lantern saved you".)
+    r.sim.distance = 418;
+    r.frame([{ type: 'ward', cause: 'tree', cells: 1 }]);
+    r.sim.distance = 395 + GRAVE_SURE_M + 5;
+    expect(of(r.frame(), 'graveyard')).toEqual([]);
+    expect(of(r.idle(1), 'graveyard')).toEqual([]);
   });
 
   it('pays only what the run has left of its extras', () => {
     const r = new Rig({ graveyards: [{ z: 300, name: 'Grim Gully', fell: 3 }] });
     // Spend the cap on finales and duels: take() is shared.
     (r.d as unknown as { extras: { take(n: number): number } }).extras.take(29);
-    r.sim.distance = 330;
+    r.sim.distance = 300 + GRAVE_SURE_M + 1;
     expect(of(r.frame(), 'graveyard')[0].gifts).toBe(1);
   });
 });
@@ -2338,6 +2348,19 @@ describe('a descent with a finish', () => {
     const b = of(r.frame([{ type: 'tumble', phase: 'start', cause: 'tree', left: 2 }]), 'tumble')[0];
     expect(b).toMatchObject({ free: true, unlimited: true, say: { label: 'Wipeout' } });
     expect(of(r.frame([{ type: 'tumble', phase: 'end', cause: 'tree', left: 2 }]), 'tumble')[0]).toMatchObject({ free: true, unlimited: true });
+  });
+
+  // (Round 11, clear5: a full lantern drained by a fall under Comet's Tail said only "Wipeout": the lantern was read at the
+  // frame's end, after the fall had emptied it.)
+  it("a fall under Comet's Tail with cells lit as it came is told as the trade, even with the lantern drained by then", () => {
+    const r = new Rig();
+    (r.sim as unknown as { charms: number[] }).charms = [CHARM.second, CHARM.comet];
+    r.sim.s.z = 1200;
+    r.frame();
+    (r.d as unknown as { cellsSeen: number }).cellsSeen = 3;
+    (r.sim.s as unknown as { lantern: number }).lantern = 0;
+    const b = of(r.frame([{ type: 'tumble', phase: 'start', cause: 'tree', left: 2 }]), 'tumble')[0];
+    expect(b).toMatchObject({ noSave: true, free: true });
   });
 
   it('a stage line splits against the ghost just ahead and your best', () => {

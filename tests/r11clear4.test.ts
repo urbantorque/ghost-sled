@@ -55,7 +55,7 @@ function play(c: HintCoach, h: HintCounts, frames: (i: number) => HintFrame, sec
 
 describe("the lantern's job, and what fills it", () => {
   it('the card says the job, the save its answer, in the HUD four words', () => {
-    expect(tr('card.lantern.line')).toBe('It saves you once');
+    expect(tr('card.lantern.line')).toBe('Each cell saves you');
     expect(tr('card.ward.line')).toBe('It took the crash');
     expect(tr('hud.call.wipeoutEmpty')).toBe('Wipeout: lantern not lit');
     expect(lessonWords('lights', 'keyboard')).toBe('Gold lights fill it');
@@ -63,7 +63,7 @@ describe("the lantern's job, and what fills it", () => {
     expect(th('hint.boost.done')).toBe('Costs one save');
     expect(tr('card.stage.k', { n: 2 })).toBe('Stage 2');
     // (After reading 2: a mountain the ghosts opened says how many.)
-    expect(tres('results.card.newBy', { n: 4 })).toBe('New mountain · 4 ghosts beaten');
+    expect(tres('results.card.newBy', { n: 4 })).toBe('New mountain · 4 of 4 ghosts beaten');
   });
 
   it("the lights' tip comes at a gold light taken with the lantern on the HUD, and is done once read", () => {

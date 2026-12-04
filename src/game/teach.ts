@@ -86,7 +86,7 @@ export function hudTeachOf(h: Counts, seen: Counts, runs: number): HudTeach {
   // (Round 11, clear3: a move done by chance before its lesson's run does not name it: "Max drift +700" on run 2 named a
   // thing taught on run 4. Its tip shown teaches it at once.)
   const taught = (k: HintKind): boolean => (seen[k] ?? 0) > 0 || runs > SEASONED_RUNS || ((h[k] ?? 0) > 0 && runs >= (LESSON_RUN[k] ?? 0));
-  return { lantern: runs >= 1 || firstLessonsDone(h), boost: (seen.dash ?? 0) > 0 || (h.dash ?? 0) > 0 || runs > SEASONED_RUNS, ward: firstMet('ward', h, runs), lit: firstMet('lantern', h, runs), wake: taught('draft'), drift: taught('drift'), combo: firstMet('combo', h, runs) || met('combo') };
+  return { lantern: runs >= 1 || firstLessonsDone(h), boost: (seen.dash ?? 0) > 0 || (h.dash ?? 0) > 0 || runs > SEASONED_RUNS, ward: firstMet('ward', h, runs), lit: firstMet('lantern', h, runs), wake: taught('draft'), drift: taught('drift'), combo: firstMet('combo', h, runs) || met('combo'), gift: taught('gift') };
 }
 
 /** The rows of "How to ride" a save has been taught, in the sheet's order: each once its lesson or tip has shown (or

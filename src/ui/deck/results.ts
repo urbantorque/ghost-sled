@@ -36,7 +36,9 @@ export const RESULTS = {
   'results.card.new': 'New mountain',
   // (Round 11, clear4: a mountain the ghosts opened says so: both readers of run 2's results asked why Frostfang opened,
   // where run 1's card had counted "1 of 4 ghosts beaten to open it".)
-  'results.card.newBy': { one: 'New mountain · 1 ghost beaten', other: 'New mountain · {n} ghosts beaten' },
+  // (Round 11, clear5: counted as run 1's card counts toward it, "4 of 4": "4 ghosts beaten" beside "You beat 5 ghosts to
+  // the line", and beside a 6th of 9, read as a wrong count.)
+  'results.card.newBy': { one: 'New mountain · 1 of 1 ghost beaten', other: 'New mountain · {n} of {n} ghosts beaten' },
   // (Counted over every race; a ghost that started behind you is not overtaken however far you beat it.)
   // (Round 10, wave B: the count is toward the next mountain, all runs together, so it says what it is for: two reader
   // tests read "3 of 4 ghosts overtaken" as this race's ghosts, of five.)

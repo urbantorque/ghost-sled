@@ -206,6 +206,8 @@ export interface SideWord {
 
 /** The side line's key for a slingshot burst: a newer pass in the burst replaces the last in place. */
 export const SLUNG_KEY = '\u0000slung';
+/** The side line's key for "You took the lead" (Hud.lead). */
+export const LEAD_KEY = '\u0000lead';
 /** News lines' side-line keys start with this (newsKey). */
 const NEWS_KEY = 'news\u0000';
 
@@ -336,6 +338,8 @@ export class Hud {
   private readonly raceLineT: Txt;
   private readonly raceBar: HTMLElement;
   private raceFill = -1;
+  /** Round 11 (clear5): the race line says "Stay ahead" (its rider beside or behind you). */
+  private raceStay = false;
   private readonly comboOn: Flag;
   private readonly comboLow: Flag;
   private readonly comboPts: Txt;
@@ -944,6 +948,9 @@ export class Hud {
   get comboTaught(): boolean {
     return this.taught.combo !== false;
   }
+  get giftTaught(): boolean {
+    return this.taught.gift !== false;
+  }
 
   /** Round 11 (first2): the lantern is on the HUD with no cell lit, so a fall now is not one it can take; said only once
    *  the save has met the lantern's save. (Before it, "Wipeout: lantern empty" three seconds after the boost's tip had
@@ -981,7 +988,7 @@ export class Hud {
     // The place steps to 1st on this frame, with its line: "You took the lead" is never read beside "2nd".
     this.rankNow();
     this.say(tr('hud.call.lead'));
-    this.onSideLine({ text: tr('hud.call.lead'), tone: 'big', key: '\u0000lead' });
+    this.onSideLine({ text: tr('hud.call.lead'), tone: 'big', key: LEAD_KEY });
   }
 
   /**
@@ -1468,9 +1475,15 @@ export class Hud {
     if (raceOn) {
       const left = Math.max(0, this.raceTo.z - m.distance);
       const step = Math.max(10, Math.ceil(left / 10) * 10);
-      if (beat && step !== this.raceFill) {
+      // (Round 11, clear5: with its rider behind you, by the pill's own side, "Stay ahead for 240 m": "Beat Juno in 240 m"
+      // with Juno behind you asked for what was done. Side by side keeps the words it had, and a race starting level
+      // says "Stay ahead", as its card does: in reading 1 the line flipped three times in 1.5 s as the rider went from
+      // "side by side" to "2 m ahead" and back.)
+      const stay = this.lastSide < 0 || (this.lastSide === 0 && (this.raceFill < 0 || this.raceStay));
+      if (beat && (step !== this.raceFill || stay !== this.raceStay)) {
         this.raceFill = step;
-        this.raceLineT.str(tr('hud.pill.race', { name: g.kind === 'you' ? tr('say.yourBest') : callName(g.name, g.kind), m: `${step}${NBSP}m` }));
+        this.raceStay = stay;
+        this.raceLineT.str(stay ? tr('hud.pill.raceStay', { m: `${step}${NBSP}m` }) : tr('hud.pill.race', { name: g.kind === 'you' ? tr('say.yourBest') : callName(g.name, g.kind), m: `${step}${NBSP}m` }));
         this.raceBar.style.transform = `scaleX(${Math.max(0, Math.min(1, 1 - left / this.raceTo.from)).toFixed(3)})`;
       }
     }

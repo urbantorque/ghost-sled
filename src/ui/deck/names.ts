@@ -218,7 +218,9 @@ export const NAMES = {
   // (By the variant's family, sim/moments.ts FAMILY: a verb, or a verb and its style; `{m}` is the race's machine.)
   'play.rings.low': 'Fly all three rings',
   'play.rings.far': 'Fly the far rings',
-  'play.rings.high': 'Fly the high rings',
+  // (Round 11, clear5: how to reach them. Over the rider's head at the lip, 'Fly the high rings' was failed in 4 s. And
+  // not "high": the lip's two masts carry the highest rings in the frame, 22 m up, and readers took those for the ask.)
+  'play.rings.high': 'Jump through the rings',
   'play.slide.long': 'Hold one long drift',
   'play.slide.both': 'Drift both ways',
   'play.shatter.even': 'Ring every bell',
@@ -374,16 +376,12 @@ export const NAMES = {
   // (Round 11, clear4, DECISIONS 439: "first crash free" read as the run's first crash only.) (After clear4's reading 2:
   // "a save each stage", in the lantern's word: both readers took "first crash each stage" for half a sentence.)
   'charm.wisp.gist': 'a save each stage',
-  /** The take's callout, and one charm on the offers line. */
+  /** The take's callout. */
   // (Round 10, wave B: the take names the thing a charm is, so "a third charm each run" in Progress has something
   // to point at; every reader at run 3 asked what a charm was.)
   'charm.take': '{name} charm: {gist}',
-  // (Round 10, wave B, DECISIONS 425: the offers line says what the three are and how to take one before the list, in
-  // four words; the worst line of run 1 in every reader round named three things and never said they were charms. Each
-  // gist in brackets. The ask is its own sentence, so no sentence on the HUD runs past 14 words: with a colon the line
-  // read as one of 16 to 18.)
-  'charm.offers': 'Ride through a charm. {list}',
-  'charm.offer': '{name} ({gist})',
+  // (Round 10, wave B, DECISIONS 425, had the offers line here, "Ride through a charm. {list}", each "{name} ({gist})".
+  // Retired in round 11 (DECISIONS 441): the arches wear their gists as tags, render/archtags.ts, and nothing said it.)
   /** Two charms held together that add a rule: its name and what it adds. */
   'synergy.ghostRider': 'Ghost Rider',
   'synergy.ghostRider.adds': 'Every wake boost lights a whole lantern.',

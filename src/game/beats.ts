@@ -144,7 +144,8 @@ export type Beat =
   /** Round 8: a named pair of charms (charms.ts SYNERGIES), called once as its second half is taken. */
   | (B & { type: 'synergy'; id: number; name: string })
   /** Round 8: a showdown (rivals.ts): 'start' as it begins (its marker 300 m on, sim metres), 'won' or 'lost'. */
-  | (B & { type: 'showdown'; phase: 'start' | 'won' | 'lost'; ghost: GhostRef; markerZ: number })
+  // (Round 11, clear5: `ahead`, at a start, how far its rider is ahead of you, m: level or behind, the card says "Stay ahead".)
+  | (B & { type: 'showdown'; phase: 'start' | 'won' | 'lost'; ghost: GhostRef; markerZ: number; ahead?: number })
   /** Round 8: a wisp stolen from a ghost passed within a metre. (Round 11: gift, a ghost's gift in its place, on a run
    *  with the new rules: the same thread of the ghost's light to the rider, a chime, and its own words.) */
   | (B & { type: 'steal'; ghost: GhostRef; gift?: boolean })

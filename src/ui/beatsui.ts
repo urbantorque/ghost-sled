@@ -61,6 +61,16 @@ function newsText(b: Extract<Beat, { type: 'raceNews' }>): string {
 /** Round 11 (first2): a race to a line of light said with less than this left to it (m), as a start held for the run's
  *  first gate can be, has no card: its line under the pill counts it down, and its result says it. */
 const LIGHT_CARD_MIN_M = 100;
+/** Round 11 (clear5): a race's rider less than this far ahead of you at its start (m, the pill's "side by side") is held
+ *  off: its card says "Stay ahead of Juno". */
+const RACE_LEVEL_M = 1.5;
+/** Round 11 (clear5): how long (ms) after a stage card whose split put you ahead of a rider that rider's pass on you is
+ *  not said: the card's two seconds and a little. */
+const SPLIT_HOLD_MS = 2500;
+/** Round 11 (clear5): how long (ms) after a race to the pillars is decided a duel with its rider says nothing. */
+const RACE_AFTER_MS = 10000;
+/** Round 11 (clear5): how long (ms) after "Juno passed you" her "Juno pulled ahead" says nothing: one overtake, said once. */
+const PASSED_NEWS_MS = 5000;
 
 /** Round 11: how long a ghost's gift waits for its pass before it says itself (the pass comes a few ticks after it). */
 const GIFT_WAIT_MS = 600;
@@ -105,6 +115,15 @@ export class BeatRouter {
   /** Round 11 (clear4): a crash's burst runs to here (performance.now()); a rider past you has been said in it. */
   private burstUntil = -1e9;
   private burstBy = false;
+  /** Round 11 (clear5): a stage card's split that put you ahead of a rider, and when (performance.now()): that rider
+   *  passing you while the card is up is not said on the line. */
+  private splitBy: { name: string; at: number } | null = null;
+  /** Round 11 (clear5): the rider of the race to the pillars last decided, and when (performance.now()). */
+  private raceDone = { id: -1, at: -1e9 };
+  /** The rider last said passing you, and when (performance.now()). */
+  private passedBy = { id: -1, at: -1e9 };
+  /** Round 11 (clear5): the lamplit line whose card went up (its index, -1 none): its end is said even with no lamp. */
+  private lineCard = -1;
 
   /** Round 11 (clear4): a save or a fall starts a burst (or starts the one running again). */
   private burst(): void {
@@ -125,6 +144,10 @@ export class BeatRouter {
         this.behind.clear();
         this.raceId = -1;
         this.burstUntil = -1e9;
+        this.splitBy = null;
+        this.lineCard = -1;
+        this.raceDone.id = -1;
+        this.passedBy.id = -1;
         // (Round 11: a gift still waiting for its pass was the last run's.)
         this.dropGift();
         this.tickSeen = b.tick;
@@ -133,9 +156,11 @@ export class BeatRouter {
         case 'charmGate':
           // Round 8: the offers line may take two lines on a phone; the take is said as any callout is. (Round 11, teach1:
           // the director no longer says the offers: the arches wear them as tags.)
+          // (Round 11, clear5, DECISIONS 441: the take holds its whole life, fx.take: a race word stepped back by it came
+          // back 0.6 s later over it, and passes held the line until a take was never said.)
           if (b.say) {
             if (b.phase === 'near') this.fx.gate(b.say.label);
-            else this.say(b.say);
+            else this.fx.take(b.say.label);
           }
           break;
         case 'showdown':
@@ -246,6 +271,9 @@ export class BeatRouter {
           // (Round 11, first2: with no lantern on the HUD yet, the light has nothing to point at: the pass says itself.
           // "Light from Juno Vale" was run 1's first callout, before any lantern.)
           if (!this.hud.lanternShown) break;
+          // (Round 11, clear5: nor before the gift's tip has shown: "Light from avalanche29" in run 2 with "Pass close for
+          // light" never met, and a reader asked "what light?". The light still fills the lantern.)
+          if (this.hud.giftTaught === false) break;
           // Round 11: a ghost's gift waits a moment for its pass (above). (Round 11, first2: a wisp taken on a run without
           // the new rules, a round 10 record replayed, is the same light from the same ghost and is said the same way:
           // "Light stolen" was round 8's word for it.)
@@ -266,7 +294,12 @@ export class BeatRouter {
             if (this.burstBy) break;
             this.burstBy = true;
           }
+          // (Round 11, clear5: nor the rider the stage card has just put you ahead of: "0.1 s ahead of Old Wren" on the
+          // card, "Old Wren passed you" under it 0.9 s later, read as the game contradicting itself. The place says it.)
+          if (this.splitBy?.name === b.ghost.name && performance.now() - this.splitBy.at < SPLIT_HOLD_MS) break;
           this.hud.flashPass(b.ghost.name, b.ghost.kind, false);
+          this.passedBy.id = b.ghost.id;
+          this.passedBy.at = performance.now();
           break;
         case 'lead':
           this.hud.lead();
@@ -394,6 +427,7 @@ export class BeatRouter {
           // (Round 11, clear4: with the name and the gap's side, so the card colours them apart.)
           const vg = b.vsGhost;
           const ghost = vg ? { text: splitWords(b.seconds, vg.delta, vg.name), kind: vg.kind, name: vg.name, tone: splitGap(b.seconds, vg.delta) === null ? ('level' as const) : vg.delta > 0 ? ('behind' as const) : ('ahead' as const) } : null;
+          this.splitBy = vg && ghost?.tone === 'ahead' ? { name: vg.name, at: performance.now() } : null;
           const best = b.vsBest === null ? null : splitWords(b.seconds, b.vsBest, tr('say.yourBest'));
           this.notices.stageLine(b.name, clock(b.seconds), ghost, best, tr('card.stage.k', { n: b.index + 1 }));
           break;
@@ -451,18 +485,23 @@ export class BeatRouter {
   /**
    * Round 11: a lamplit line on the one card slot, as a set piece's card goes: its name and its rule as it comes into
    * sight, then the chip counting its lamps, then its result, a break named by what put it out. A line passed by with
-   * no lamp taken says nothing more. (A lit line also says itself once on the callout line, with its points.)
+   * no lamp taken says nothing more, unless its card went up. (A lit line also says itself once on the callout line,
+   * with its points.)
    */
   private lamplit(b: Extract<Beat, { type: 'lamplit' }>): void {
     const name = tm('line.card.name');
-    if (b.phase === 'near') this.notices.marquee(name, tm('line.card.rule'), null, false);
-    else if (b.phase === 'lamp') {
+    if (b.phase === 'near') {
+      this.lineCard = b.line;
+      this.notices.marquee(name, tm('line.card.rule'), null, false);
+    } else if (b.phase === 'lamp') {
       // (The fifth lamp's tick is the line's lit one: its result says it.)
       if (b.n < b.of) this.notices.momentLive(name, tm('line.chip.count', { n: b.n, of: b.of }));
     } else if (b.phase === 'lit') {
       this.notices.momentDone(name, tm('line.chip.lit'), true);
       this.hud.say(tm('line.said.lit'));
-    } else if (b.n > 0) {
+    } else if (b.n > 0 || b.line === this.lineCard) {
+      // (Round 11, clear5: a line whose card asked "Clean, no boost" says why it stayed dark, with no lamp taken too:
+      // "Boosted: line dark". The touch sheet's reader saw a line count nothing after a boost and could not say why.)
       const w = lineOutWords(b.why ?? 'miss');
       this.notices.momentDone(name, w, false);
       this.hud.say(tm('line.said.out', { why: w }));
@@ -478,7 +517,14 @@ export class BeatRouter {
     // (Round 11, first2: the duel lost with the rider a race to a line of light is on with was kept quiet; so is its news.)
     if (b.news === 'pulledAway' && b.ghost.id === this.raceId) return;
     if (b.news === 'unlockTease') return;
+    // (Round 11, clear5: nor just after the same rider was said passing you: "thabo.swoosh passed you", then "thabo.swoosh
+    // pulled ahead" 1.5 s later, read as two overtakes. The pill counts the gap.)
+    if (b.news === 'pulledAway' && this.justPassedBy(b.ghost.id)) return;
     this.hud.news(b.ghost.name, b.ghost.kind, newsText(b));
+  }
+
+  private justPassedBy(id: number): boolean {
+    return id === this.passedBy.id && performance.now() - this.passedBy.at < PASSED_NEWS_MS;
   }
 
   /**
@@ -495,11 +541,16 @@ export class BeatRouter {
       this.hud.raceStart(b.ghost.name, b.markerZ, z);
       // (Your own best mid-line is "your best": "Beat Your best in 120 m" read as a name.)
       const called = b.ghost.kind === 'you' ? tr('say.yourBest') : callName(b.ghost.name, b.ghost.kind);
-      if (left >= LIGHT_CARD_MIN_M) this.notices.race(tr('card.race.beat', { name: called, m: `${left}${NBSP}m` }), b.ghost.kind, tr('card.race.line'));
-      this.hud.say(tr('card.race.beat', { name: b.ghost.kind === 'you' ? tr('say.yourBest') : name, m: tr('say.metres', { n: left }) }));
+      // (Round 11, clear5: a race starts level, its rider within 3 m for 2 s: one not ahead of you by more than the pill's
+      // "side by side" is to be held off, "Stay ahead of Juno". "Beat Juno in 300 m" came up as you passed her.)
+      const stay = b.ahead !== undefined && b.ahead < RACE_LEVEL_M;
+      if (left >= LIGHT_CARD_MIN_M) this.notices.race(stay ? tr('card.race.stay', { name: called }) : tr('card.race.beat', { name: called, m: `${left}${NBSP}m` }), b.ghost.kind, tr('card.race.line'));
+      this.hud.say(stay ? tr('card.race.stay', { name: b.ghost.kind === 'you' ? tr('say.yourBest') : name }) : tr('card.race.beat', { name: b.ghost.kind === 'you' ? tr('say.yourBest') : name, m: tr('say.metres', { n: left }) }));
       return;
     }
     this.hud.raceEnd();
+    this.raceDone.id = this.raceId;
+    this.raceDone.at = performance.now();
     this.raceId = -1;
     // (Round 11, first2: its own words, never the finish's: won, "You got there first", as a race word, since its points'
     // line, "First to the banner +1,000", folds into a running combo's figure and a reader met the win in silence; lost,
@@ -537,7 +588,10 @@ export class BeatRouter {
     const g = b.ghost;
     // (Round 11, first2: a race to a line of light with this rider is on; its result is the one to say. "You left Juno
     // behind" and then "Juno got there first" read as the race said won and then lost.)
-    if (g.id === this.raceId && b.phase !== 'open') {
+    // (Round 11, clear5: and for RACE_AFTER_MS after it is decided: "You got there first", then "Old Wren passed you", then
+    // "You held off Old Wren" and the place stepping down 0.1 s later; the race's result stands.)
+    const after = g.id === this.raceDone.id && performance.now() - this.raceDone.at < RACE_AFTER_MS;
+    if ((g.id === this.raceId || after) && b.phase !== 'open') {
       // (Its "pulled away" news, said by the same beat, is the same line: kept quiet too.)
       if (b.phase === 'lost') {
         this.lostDuel.id = g.id;
@@ -558,7 +612,8 @@ export class BeatRouter {
       case 'lost':
         this.lostDuel.id = g.id;
         this.lostDuel.at = performance.now();
-        // The duel's result, on the line.
+        // The duel's result, on the line. (Not just after the rider was said passing you: see news().)
+        if (!b.over && this.justPassedBy(g.id)) break;
         this.hud.news(g.name, g.kind, tr(b.over ? 'hud.call.finishedFirst' : 'hud.call.pulledAway', { name: g.kind === 'you' ? tr('hud.pill.best') : g.name }));
         break;
       default:

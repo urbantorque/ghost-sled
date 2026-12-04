@@ -49,7 +49,7 @@ describe('title greeting', () => {
     // (Round 10, W2: the missions' words are the deck's, a figure and its unit joined by a non-breaking space.)
     expect(titleGreeting(d, 'pinecrest', 'Pinecrest')).toBe('Stay in the air for 1.5\u00a0seconds: 1.2\u00a0of\u00a01.5\u00a0s');
     d.missions.active = [{ id: 'pass3', best: 0, tier: 2 }];
-    expect(titleGreeting(d, 'pinecrest', 'Pinecrest')).toBe('Pass 4\u00a0ghosts in one run');
+    expect(titleGreeting(d, 'pinecrest', 'Pinecrest')).toBe('Beat 4\u00a0ghosts in one run');
   });
 });
 

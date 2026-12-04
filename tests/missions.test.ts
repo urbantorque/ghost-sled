@@ -201,7 +201,7 @@ describe('mission tiers', () => {
     expect(missionTier(def('score12k'), 2)).toMatchObject({ text: 'Score 24,000\u00a0points in one run', target: 24000, reward: 90 });
     expect(missionTier(def('combo3k'), 3)).toMatchObject({ text: 'Finish a trick chain worth 12,000\u00a0points', target: 12000 }); // (Round 10, wave B, the eighth reader round: a chain counts when finished.)
     expect(missionTier(def('perfect2'), 2)).toMatchObject({ text: 'Land 3\u00a0jumps perfectly', target: 3, reward: 45 });
-    expect(missionTier(def('pass1'), 2)).toMatchObject({ text: 'Pass 2\u00a0ghosts in one run', target: 2 });
+    expect(missionTier(def('pass1'), 2)).toMatchObject({ text: 'Beat 2\u00a0ghosts in one run', target: 2 });
     expect(missionTier(def('flip1'), 3)).toMatchObject({ text: 'Land 3\u00a0backflips in one run', target: 3 });
     expect(missionTier(def('spin360'), 2)).toMatchObject({ text: 'Land a 540\u00a0spin', target: 3 });
     expect(missionTier(def('air15'), 2)).toMatchObject({ text: 'Stay in the air for 2\u00a0seconds', target: 2 });
@@ -242,7 +242,7 @@ describe('mid-run mission pops (missionsCrossed)', () => {
     const popped = new Set<string>();
     expect(missionsCrossed(s, summary({ ghostsPassed: 0, distance: 900 }), popped, ctx)).toEqual([]);
     const a = missionsCrossed(s, summary({ ghostsPassed: 1, distance: 900, gates: 4 }), popped, ctx);
-    expect(a).toEqual([{ id: 'pass1', text: 'Pass a ghost', reward: 25 }]);
+    expect(a).toEqual([{ id: 'pass1', text: 'Beat a ghost', reward: 25 }]);
     for (const x of a) popped.add(x.id);
     expect(missionsCrossed(s, summary({ ghostsPassed: 2, distance: 1000 }), popped, ctx)).toEqual([]);
     expect(missionsCrossed(s, summary({ ghostsPassed: 2, distance: 1700 }), popped, ctx)).toEqual([{ id: 'dist800', text: 'Ride 1,600\u00a0m in one run', reward: 40 }]);

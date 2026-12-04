@@ -64,8 +64,8 @@ describe('the lantern on the HUD, and the key cap', () => {
     t.frame(0.2, [], sim(), h, u);
     t.sync(h, {}, u);
     expect(said.filter((x) => x[0] === 'teach').map((x) => x[1])).toEqual([
-      { lantern: false, boost: false, ward: false, lit: false, wake: false, drift: false, combo: false },
-      { lantern: true, boost: false, ward: false, lit: false, wake: false, drift: false, combo: false },
+      { lantern: false, boost: false, ward: false, lit: false, wake: false, drift: false, combo: false, gift: false },
+      { lantern: true, boost: false, ward: false, lit: false, wake: false, drift: false, combo: false, gift: false },
     ]);
   });
 
@@ -73,6 +73,9 @@ describe('the lantern on the HUD, and the key cap', () => {
   it('says the wake and the drift once their lessons have shown or been done', () => {
     expect(hudTeachOf({}, {}, 1)).toMatchObject({ wake: false, drift: false });
     expect(hudTeachOf({}, { draft: 1 }, 1)).toMatchObject({ wake: true, drift: false });
+    // (Round 11, clear5: a ghost's light is said once the gift's tip has shown.)
+    expect(hudTeachOf({}, {}, 1).gift).toBe(false);
+    expect(hudTeachOf({}, { gift: 1 }, 1).gift).toBe(true);
     // (Round 11, clear3: done by chance, a move is taught from its lesson's run, the drift's the fourth and the wake's the
     // second: "Max drift +700" on run 2 named a thing taught on run 4.)
     expect(hudTeachOf({ drift: 1 }, {}, 2)).toMatchObject({ wake: false, drift: false });

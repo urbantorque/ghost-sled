@@ -10,7 +10,9 @@ export const MISSIONS_DECK = {
   // (Round 11, clear4: before run 3, when the HUD first says "Perfect landing", it says "Good landing": the mission in
   // the HUD's words, as the results' Details read it.)
   'mission.perfect.early': { one: 'Land 1 good landing', other: 'Land {n} good landings' },
-  'mission.pass': { one: 'Pass a ghost', other: 'Pass {n} ghosts in one run' },
+  // (DECISIONS 441, clear5: the pass missions count the ghosts beaten to the line, as the results and the title say it.
+  // "Pass a ghost 0 of 1" read wrong beside a dozen "You passed" lines.)
+  'mission.pass': { one: 'Beat a ghost', other: 'Beat {n} ghosts in one run' },
   'mission.lights': 'Take {n} lights in one run',
   'mission.dash': { one: 'Boost once in one run', other: 'Boost {n} times in one run' },
   'mission.drift': 'Drift for {n} seconds in one run',
