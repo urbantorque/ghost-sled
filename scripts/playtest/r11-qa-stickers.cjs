@@ -61,10 +61,10 @@ const INIT = (mode) => {
       });
       p.on('requestfailed', (r) => R.requests.push({ url: r.url(), failed: (r.failure() || {}).errorText }));
       await p.goto(url, { timeout: 120000 });
-      // The game's frame.
+      // The game's frame (not the host page, whose own URL names the game's in its query).
       let f = null;
       for (let i = 0; i < 100 && !f; i++) {
-        f = p.frames().find((x) => /ghost-sled/.test(x.url()));
+        f = p.frames().find((x) => x !== p.mainFrame() && /\/ghost-sled\//.test(x.url()));
         if (!f) await p.waitForTimeout(100);
       }
       if (!f) throw new Error('no game frame');
