@@ -45,6 +45,22 @@ Everything on the release build (`vite build` in the heavy slot, then `vite prev
 8. **The web-design-guidelines skill** over every screen file this round changed (`git diff --name-only main round-11
    -- src/ui`): the sweep across the lanes.
 9. **The release build once with `?debug`**, to read three's shader logs: no shader error or warning.
+10. **The results' first half second, traced** (DECISIONS 442). smooth4 found the card's making at 43 to 69 ms and then
+    a frame of 100 to 217 ms with no script in it, with or without stickers. Take a DevTools performance trace of the
+    results' first second on the release build (907x510, High and Low, a run with stickers and one without) and name
+    what fills that frame. If it is the card's paint (a filter, a backdrop blur, a shadow, an image decode), fix it
+    there, with a blind pair if the look changes. If it is not, write it up for round 12 with the trace.
+11. **The sound's device opened before a gesture** (DECISIONS 442). The AudioContext is now made under the boot veil,
+    before any press. In real Chrome and real Edge (the installed browsers, not Playwright's Chromium): a first visit's
+    console with nothing touching the page before the press (Playwright's `evaluate` and `waitForFunction` count as a
+    gesture, so read the console from the CDP log only), and the first press's sound recorded and heard to start on
+    the press. Name any autoplay warning, and fix it if it is a console warning CrazyGames would see.
+12. **The stickers' worker in the release build** (`src/workers/thumb.worker.ts`, `photoshoot.ts encodeThumbOff`). The
+    worker's chunk is emitted, and it loads under the release's base path (as served on gh-pages and in CrazyGames'
+    iframe). The album's stickers are written by it. With `Worker` or `OffscreenCanvas` removed by an init script,
+    the page's own encoder writes the same stickers and the console stays clean.
+
+Keep your scratch files under `shots/r11/qa/`, never the session's scratchpad: other lanes write there too.
 
 **Fix what you find when the fix is small and plainly right** (a CSS rule, a guard, a missing word), each in its own
 commit with a before and after frame. Anything larger, and anything that changes what a screen shows or when, goes in
