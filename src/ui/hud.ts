@@ -206,6 +206,8 @@ export interface SideWord {
 
 /** The side line's key for a slingshot burst: a newer pass in the burst replaces the last in place. */
 export const SLUNG_KEY = '\u0000slung';
+/** The side line's key for "You took the lead" (Hud.lead). */
+export const LEAD_KEY = '\u0000lead';
 /** News lines' side-line keys start with this (newsKey). */
 const NEWS_KEY = 'news\u0000';
 
@@ -983,7 +985,7 @@ export class Hud {
     // The place steps to 1st on this frame, with its line: "You took the lead" is never read beside "2nd".
     this.rankNow();
     this.say(tr('hud.call.lead'));
-    this.onSideLine({ text: tr('hud.call.lead'), tone: 'big', key: '\u0000lead' });
+    this.onSideLine({ text: tr('hud.call.lead'), tone: 'big', key: LEAD_KEY });
   }
 
   /**

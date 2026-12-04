@@ -3,7 +3,7 @@ import { BANK_CHIP_MS, BANK_ROLL_MS, BANK_TICKS, rollValue } from '../game/stake
 import type { StyleTone } from './contract';
 import { h } from './dom';
 import { fmt } from './fmt';
-import { isNewsKey, type Hud, type SideWord } from './hud';
+import { isNewsKey, LEAD_KEY, type Hud, type SideWord } from './hud';
 import { tr } from './deck/hud';
 import { styleWords } from './deck/names';
 import { LANDING_RUN } from '../game/reached';
@@ -350,7 +350,9 @@ export class Fx {
     const act = sideAction(top, w.key, now);
     // (Round 11, clear4: a rider passing you is never stepped back after a line of yours cuts it short: as stepped already,
     // the next line retires it. "Pip Thistle passed you" came back twice in a crash's pile-up. Your own pass may be.)
-    if (w.by === true) stepped = true;
+    // (Round 11, clear5: nor is the lead: "You took the lead" came back 1.2 s after a "Combo +2,778" cut it, read as a
+    // second lead. The place says 1st.)
+    if (w.by === true || w.key === LEAD_KEY) stepped = true;
     if (top && act === 'replace') this.relabel(top, text, w.tone, now, w.name, back ?? now);
     else if (top && act === 'queue') this.queue(text, 0, w.tone, top.born + HOLD_MS - now, w.key, back, w.name, stepped);
     else this.line(text, 0, w.tone, { race: w.key, back, who: w.name, stepped });

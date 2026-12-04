@@ -371,6 +371,8 @@ const HOLD_RATE = 2.5;
  *  keeps such a distance. It learned the fly-in's hundreds of metres and, at the first steer, held the lens there: run 2
  *  rode 270 m from a lens that never came in (shots/r11/clear4/lens3). */
 const HOLD_FLY_M = 4;
+/** Round 11 (clear5): run 1's fly-in from the title starts at least this far (m) behind the rider. */
+const FLY_BEHIND_M = 12;
 /** The finish: seconds of render time the lens takes swinging round to the rider's front, the angle it
  *  stops short of head-on (a three-quarter view), and where it comes to rest. */
 const FINISH_SWING_S = 2.5;
@@ -1714,6 +1716,21 @@ export class ChaseCamera {
         this.holdD = 0;
         this.dirS.copy(t.dir);
         this.cutLag = true;
+      } else {
+        // Round 11 (clear5): run 1's fly-in from the title starts behind the rider. The title's lens stands beside or
+        // ahead of the start, and the fly-in came up the course past the rider at 0.6 to 0.9 s, the rider off the
+        // screen's edge. On Ride it stands as far off as it was, behind and on its own side, and flies in from there.
+        const ox = this.pos.x - t.pos.x;
+        const oz = this.pos.z - t.pos.z;
+        const along = ox * t.dir.x + oz * t.dir.z;
+        if (along > -FLY_BEHIND_M) {
+          const side = ox * t.dir.z - oz * t.dir.x;
+          const back = Math.max(FLY_BEHIND_M, Math.abs(along));
+          const aside = Math.sign(side) * Math.min(Math.abs(side), back * 0.5);
+          this.pos.x = t.pos.x - t.dir.x * back + t.dir.z * aside;
+          this.pos.z = t.pos.z - t.dir.z * back - t.dir.x * aside;
+        }
+        this.dirS.copy(t.dir);
       }
     }
     this.lastIntro = introNow;

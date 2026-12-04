@@ -53,6 +53,11 @@ export const SHOWDOWN_STALE_M = 15;
  *  survived ("Survived Tumbler's Gate" two seconds after a wipeout at Tumbler's Gate). */
 export const GRAVE_FELL_M = 60;
 
+/** Round 11 (clear5): a graveyard is said survived this far (m) past it, not GRAVE_PAST's 20, and a save there (the
+ *  lantern's or a charm's) is a fall there too. Run 2's capture: "Survived Tumbler's Gate", then "Your lantern saved you"
+ *  0.3 s later, the save 23 m past it. */
+export const GRAVE_SURE_M = 40;
+
 /** Seconds until an airborne sled comes down, marched over the real ground as the landing ring does
  *  (5 at most). Reads the sim and changes nothing in it. */
 export function flightSeconds(sim: Sim): number {
@@ -1120,6 +1125,8 @@ export class Director {
       // Guardian Wisp's or Last Lamp's, with no cell spent, is the charm's: "Your charm saved you", never the lantern's
       // card. A reader saw "Your lantern saved you" with the lantern still full and a charm that had promised "a free hit".)
       if (p.e.type === 'ward') {
+        // (Round 11, clear5: a save is a fall, for the graveyards' "Survived".)
+        this.fellAt = sim.distance;
         const charm = cells >= 0 && p.e.cells >= cells;
         cells = p.e.cells;
         // (Round 11, clear3: the charm by its name, the one the arch's pick named.)
@@ -1322,7 +1329,10 @@ export class Director {
           // also says itself on the callout line, by its style event).
           const ln = sim.mx?.lines.find((q) => q.index === e.line);
           if (!ln || e.what === 'gift') break;
-          this.push({ type: 'lamplit', tick: p.tick, phase: e.what === 'lamp' ? 'lamp' : e.what === 'lineLit' ? 'lit' : 'out', line: ln.index, n: e.n, of: ln.lamps.length, why: e.why ?? null, ground: ln.ground, side: ln.side }, sim);
+          // (Round 11, clear5: a first lamp missed under a boost was the boost's doing: no lamp is taken boosting. The touch
+          // sheet's reader saw a boost, then a line that counted nothing, and could not say why.)
+          const why = e.what === 'lineOut' && e.n === 0 && e.why === 'miss' && sim.s.dash > 0 ? 'boost' : (e.why ?? null);
+          this.push({ type: 'lamplit', tick: p.tick, phase: e.what === 'lamp' ? 'lamp' : e.what === 'lineLit' ? 'lit' : 'out', line: ln.index, n: e.n, of: ln.lamps.length, why, ground: ln.ground, side: ln.side }, sim);
           break;
         }
         case 'synergy': {
@@ -1388,9 +1398,9 @@ export class Director {
       if (graves) {
         for (let i = 0; i < graves.length; i++) {
           const g = graves[i];
-          if (this.gravesDone.has(i) || sim.distance < g.z + GRAVE_PAST) continue;
+          if (this.gravesDone.has(i) || sim.distance < g.z + Math.max(GRAVE_PAST, GRAVE_SURE_M)) continue;
           this.gravesDone.add(i);
-          if (this.fellAt >= g.z - GRAVE_FELL_M && this.fellAt <= g.z + GRAVE_PAST) continue;
+          if (this.fellAt >= g.z - GRAVE_FELL_M && this.fellAt <= g.z + Math.max(GRAVE_PAST, GRAVE_SURE_M)) continue;
           const gifts = this.extras.take(GRAVE_GIFTS);
           this.push({ type: 'graveyard', tick: sim.tick, name: graveName(g.name), fell: g.fell, gifts, say: { label: tr('say.survived', { name: graveName(g.name) }), points: 0, tone: 'big' } }, sim);
         }

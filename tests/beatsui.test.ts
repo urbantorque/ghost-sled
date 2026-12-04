@@ -901,4 +901,28 @@ describe('round 11, clear5: the arches, the race card and the take', () => {
     expect(r.of('fx.take').map((c) => c[1])).toEqual(['Guardian Wisp charm: a save each stage']);
     expect(r.of('fx.pop')).toHaveLength(0);
   });
+
+  it('the rider a stage card has just put you ahead of passing you is not said; another is, and so is that one later', () => {
+    const r = rig();
+    const stage = { tick: 1, type: 'stage', index: 0, name: 'Timberline Glades', last: false, seconds: 53.4, vsGhost: { name: 'Mila', kind: 'grudge', delta: -0.1 }, vsBest: null } as unknown as Beat;
+    r.router.handle([stage]);
+    vi.advanceTimersByTime(900);
+    r.router.handle([{ type: 'passedBy', tick: 60, ghost: mila, muted: false }]);
+    expect(r.of('hud.flashPass')).toEqual([]);
+    r.router.handle([{ type: 'passedBy', tick: 61, ghost: pool, muted: false }]);
+    expect(r.of('hud.flashPass').map((c) => c[1])).toEqual(['Tess']);
+    vi.advanceTimersByTime(3000);
+    r.router.handle([{ type: 'passedBy', tick: 300, ghost: mila, muted: false }]);
+    expect(r.of('hud.flashPass').map((c) => c[1])).toEqual(['Tess', 'Mila']);
+  });
+
+  it('a lamplit line whose card went up says why it stayed dark with no lamp taken; one never carded says nothing', () => {
+    const r = rig();
+    const line = (tick: number, phase: string, ln: number, n: number, why: string | null) => ({ type: 'lamplit', tick, phase, line: ln, n, of: 5, why, ground: 0, side: 0 }) as unknown as Beat;
+    r.router.handle([line(1, 'near', 2, 0, null), line(90, 'out', 2, 0, 'boost')]);
+    expect(r.of('notices.momentDone')).toEqual([['notices.momentDone', 'Lamplit line', 'Boosted: line dark', false]]);
+    // (A line come upon after a fall gets no card, and is passed by in silence.)
+    r.router.handle([line(400, 'out', 3, 0, 'miss')]);
+    expect(r.of('notices.momentDone')).toHaveLength(1);
+  });
 });

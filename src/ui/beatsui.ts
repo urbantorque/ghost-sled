@@ -64,6 +64,9 @@ const LIGHT_CARD_MIN_M = 100;
 /** Round 11 (clear5): a race's rider less than this far ahead of you at its start (m, the pill's "side by side") is held
  *  off: its card says "Stay ahead of Juno". */
 const RACE_LEVEL_M = 1.5;
+/** Round 11 (clear5): how long (ms) after a stage card whose split put you ahead of a rider that rider's pass on you is
+ *  not said: the card's two seconds and a little. */
+const SPLIT_HOLD_MS = 2500;
 
 /** Round 11: how long a ghost's gift waits for its pass before it says itself (the pass comes a few ticks after it). */
 const GIFT_WAIT_MS = 600;
@@ -108,6 +111,11 @@ export class BeatRouter {
   /** Round 11 (clear4): a crash's burst runs to here (performance.now()); a rider past you has been said in it. */
   private burstUntil = -1e9;
   private burstBy = false;
+  /** Round 11 (clear5): a stage card's split that put you ahead of a rider, and when (performance.now()): that rider
+   *  passing you while the card is up is not said on the line. */
+  private splitBy: { name: string; at: number } | null = null;
+  /** Round 11 (clear5): the lamplit line whose card went up (its index, -1 none): its end is said even with no lamp. */
+  private lineCard = -1;
 
   /** Round 11 (clear4): a save or a fall starts a burst (or starts the one running again). */
   private burst(): void {
@@ -128,6 +136,8 @@ export class BeatRouter {
         this.behind.clear();
         this.raceId = -1;
         this.burstUntil = -1e9;
+        this.splitBy = null;
+        this.lineCard = -1;
         // (Round 11: a gift still waiting for its pass was the last run's.)
         this.dropGift();
         this.tickSeen = b.tick;
@@ -271,6 +281,9 @@ export class BeatRouter {
             if (this.burstBy) break;
             this.burstBy = true;
           }
+          // (Round 11, clear5: nor the rider the stage card has just put you ahead of: "0.1 s ahead of Old Wren" on the
+          // card, "Old Wren passed you" under it 0.9 s later, read as the game contradicting itself. The place says it.)
+          if (this.splitBy?.name === b.ghost.name && performance.now() - this.splitBy.at < SPLIT_HOLD_MS) break;
           this.hud.flashPass(b.ghost.name, b.ghost.kind, false);
           break;
         case 'lead':
@@ -399,6 +412,7 @@ export class BeatRouter {
           // (Round 11, clear4: with the name and the gap's side, so the card colours them apart.)
           const vg = b.vsGhost;
           const ghost = vg ? { text: splitWords(b.seconds, vg.delta, vg.name), kind: vg.kind, name: vg.name, tone: splitGap(b.seconds, vg.delta) === null ? ('level' as const) : vg.delta > 0 ? ('behind' as const) : ('ahead' as const) } : null;
+          this.splitBy = vg && ghost?.tone === 'ahead' ? { name: vg.name, at: performance.now() } : null;
           const best = b.vsBest === null ? null : splitWords(b.seconds, b.vsBest, tr('say.yourBest'));
           this.notices.stageLine(b.name, clock(b.seconds), ghost, best, tr('card.stage.k', { n: b.index + 1 }));
           break;
@@ -456,18 +470,23 @@ export class BeatRouter {
   /**
    * Round 11: a lamplit line on the one card slot, as a set piece's card goes: its name and its rule as it comes into
    * sight, then the chip counting its lamps, then its result, a break named by what put it out. A line passed by with
-   * no lamp taken says nothing more. (A lit line also says itself once on the callout line, with its points.)
+   * no lamp taken says nothing more, unless its card went up. (A lit line also says itself once on the callout line,
+   * with its points.)
    */
   private lamplit(b: Extract<Beat, { type: 'lamplit' }>): void {
     const name = tm('line.card.name');
-    if (b.phase === 'near') this.notices.marquee(name, tm('line.card.rule'), null, false);
-    else if (b.phase === 'lamp') {
+    if (b.phase === 'near') {
+      this.lineCard = b.line;
+      this.notices.marquee(name, tm('line.card.rule'), null, false);
+    } else if (b.phase === 'lamp') {
       // (The fifth lamp's tick is the line's lit one: its result says it.)
       if (b.n < b.of) this.notices.momentLive(name, tm('line.chip.count', { n: b.n, of: b.of }));
     } else if (b.phase === 'lit') {
       this.notices.momentDone(name, tm('line.chip.lit'), true);
       this.hud.say(tm('line.said.lit'));
-    } else if (b.n > 0) {
+    } else if (b.n > 0 || b.line === this.lineCard) {
+      // (Round 11, clear5: a line whose card asked "Clean, no boost" says why it stayed dark, with no lamp taken too:
+      // "Boosted: line dark". The touch sheet's reader saw a line count nothing after a boost and could not say why.)
       const w = lineOutWords(b.why ?? 'miss');
       this.notices.momentDone(name, w, false);
       this.hud.say(tm('line.said.out', { why: w }));
