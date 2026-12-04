@@ -29,10 +29,10 @@ describe("DECISIONS 441's words", () => {
 });
 
 describe('the asks say how', () => {
-  it('the high rings say to jump, in four words or so', () => {
+  it("the high rings say to jump, in four words, and never 'high' (the masts' rings are the high ones)", () => {
     const ask = piecePlay({ verb: 'rings', style: '', variantKey: 'high', machine: '' });
-    expect(ask).toBe('Jump into the high rings');
-    expect(words(ask)).toBeLessThanOrEqual(5);
+    expect(ask).toBe('Jump through the rings');
+    expect(words(ask)).toBeLessThanOrEqual(4);
   });
 
   it('a race started level says "Stay ahead", and its line under the pill the same', () => {

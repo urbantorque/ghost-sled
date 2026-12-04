@@ -662,7 +662,7 @@ async (page) => {
       // button rides it; the player goes Home instead, and the title's Ride rides Pinecrest.)
       let homed = null;
       if (n === 1 && c.pine && n < c.runs) {
-        const lab = await page.evaluate(() => { const el = Array.from(document.querySelectorAll('[data-fk="again"]')).find((e) => e.checkVisibility()); return el ? el.innerText.replace(/s+/g, ' ').trim() : ''; }).catch(() => '');
+        const lab = await page.evaluate(() => { const el = Array.from(document.querySelectorAll('[data-fk="again"]')).find((e) => e.checkVisibility()); return el ? el.innerText.replace(/\s+/g, ' ').trim() : ''; }).catch(() => '');
         if (/^ride/i.test(lab) && !/pinecrest/i.test(lab)) {
           const h = await pressEl('[data-fk="home"]');
           await page.waitForFunction(() => Array.from(document.querySelectorAll('[data-fk="ride"]')).some((e) => e.checkVisibility() && !e.closest('[inert]')), null, { timeout: 30000, polling: 100 }).catch(() => {});

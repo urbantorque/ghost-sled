@@ -84,8 +84,9 @@ export function glyphs(l: Lesson, w: Way): HTMLElement[] {
   // (Round 11, first2: the combo's clock. A fixed "×2" chip stood beside a combo at ×4, and "Combo" in the chip read as a
   // key to press.)
   if (l === 'combo') return [glyph('timer', 'is-combo')];
-  // (Round 11, clear4: a gold light, in the lights' gold.)
-  if (l === 'lights') return [glyph('star', 'is-gold')];
+  // (Round 11, clear4: a gold light, in the lights' gold.) (Round 11, clear5: as a flame, as the lights are drawn
+  // (spiritlights.ts): with a star, a reader looked for stars on the course and found teardrop flames.)
+  if (l === 'lights') return [glyph('flame', 'is-gold')];
   if (w === 'touch') return [];
   if (w === 'pad') {
     if (l === 'steer' || l === 'spin') return [padStick(th('hint.pad.stick'))];

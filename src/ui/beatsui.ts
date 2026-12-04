@@ -69,6 +69,8 @@ const RACE_LEVEL_M = 1.5;
 const SPLIT_HOLD_MS = 2500;
 /** Round 11 (clear5): how long (ms) after a race to the pillars is decided a duel with its rider says nothing. */
 const RACE_AFTER_MS = 10000;
+/** Round 11 (clear5): how long (ms) after "Juno passed you" her "Juno pulled ahead" says nothing: one overtake, said once. */
+const PASSED_NEWS_MS = 5000;
 
 /** Round 11: how long a ghost's gift waits for its pass before it says itself (the pass comes a few ticks after it). */
 const GIFT_WAIT_MS = 600;
@@ -118,6 +120,8 @@ export class BeatRouter {
   private splitBy: { name: string; at: number } | null = null;
   /** Round 11 (clear5): the rider of the race to the pillars last decided, and when (performance.now()). */
   private raceDone = { id: -1, at: -1e9 };
+  /** The rider last said passing you, and when (performance.now()). */
+  private passedBy = { id: -1, at: -1e9 };
   /** Round 11 (clear5): the lamplit line whose card went up (its index, -1 none): its end is said even with no lamp. */
   private lineCard = -1;
 
@@ -143,6 +147,7 @@ export class BeatRouter {
         this.splitBy = null;
         this.lineCard = -1;
         this.raceDone.id = -1;
+        this.passedBy.id = -1;
         // (Round 11: a gift still waiting for its pass was the last run's.)
         this.dropGift();
         this.tickSeen = b.tick;
@@ -290,6 +295,8 @@ export class BeatRouter {
           // card, "Old Wren passed you" under it 0.9 s later, read as the game contradicting itself. The place says it.)
           if (this.splitBy?.name === b.ghost.name && performance.now() - this.splitBy.at < SPLIT_HOLD_MS) break;
           this.hud.flashPass(b.ghost.name, b.ghost.kind, false);
+          this.passedBy.id = b.ghost.id;
+          this.passedBy.at = performance.now();
           break;
         case 'lead':
           this.hud.lead();
@@ -507,7 +514,14 @@ export class BeatRouter {
     // (Round 11, first2: the duel lost with the rider a race to a line of light is on with was kept quiet; so is its news.)
     if (b.news === 'pulledAway' && b.ghost.id === this.raceId) return;
     if (b.news === 'unlockTease') return;
+    // (Round 11, clear5: nor just after the same rider was said passing you: "thabo.swoosh passed you", then "thabo.swoosh
+    // pulled ahead" 1.5 s later, read as two overtakes. The pill counts the gap.)
+    if (b.news === 'pulledAway' && this.justPassedBy(b.ghost.id)) return;
     this.hud.news(b.ghost.name, b.ghost.kind, newsText(b));
+  }
+
+  private justPassedBy(id: number): boolean {
+    return id === this.passedBy.id && performance.now() - this.passedBy.at < PASSED_NEWS_MS;
   }
 
   /**
@@ -595,7 +609,8 @@ export class BeatRouter {
       case 'lost':
         this.lostDuel.id = g.id;
         this.lostDuel.at = performance.now();
-        // The duel's result, on the line.
+        // The duel's result, on the line. (Not just after the rider was said passing you: see news().)
+        if (!b.over && this.justPassedBy(g.id)) break;
         this.hud.news(g.name, g.kind, tr(b.over ? 'hud.call.finishedFirst' : 'hud.call.pulledAway', { name: g.kind === 'you' ? tr('hud.pill.best') : g.name }));
         break;
       default:

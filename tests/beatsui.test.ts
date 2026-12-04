@@ -930,6 +930,21 @@ describe('round 11, clear5: the arches, the race card and the take', () => {
     expect(r.of('hud.flashPass').map((c) => c[1])).toEqual(['Tess', 'Mila']);
   });
 
+  it('a rider said passing you is not said pulling ahead just after; later, or another rider, is', () => {
+    const r = rig();
+    r.router.handle([{ type: 'passedBy', tick: 1, ghost: mila, muted: false }]);
+    vi.advanceTimersByTime(1500);
+    const away = (tick: number, ghost: typeof mila) => ({ type: 'raceNews', tick, ghost, news: 'pulledAway', text: `${ghost.name} pulled ahead`, pan: 0, gain: 0.6 }) as unknown as Beat;
+    r.router.handle([away(90, mila)]);
+    r.router.handle([{ type: 'duel', tick: 91, phase: 'lost', ghost: mila, gifts: 0 }]);
+    expect(r.of('hud.news')).toEqual([]);
+    r.router.handle([away(92, pool)]);
+    expect(r.of('hud.news').map((c) => c[1])).toEqual(['Tess']);
+    vi.advanceTimersByTime(5000);
+    r.router.handle([away(400, mila)]);
+    expect(r.of('hud.news').map((c) => c[1])).toEqual(['Tess', 'Mila']);
+  });
+
   it('a lamplit line whose card went up says why it stayed dark with no lamp taken; one never carded says nothing', () => {
     const r = rig();
     const line = (tick: number, phase: string, ln: number, n: number, why: string | null) => ({ type: 'lamplit', tick, phase, line: ln, n, of: 5, why, ground: 0, side: 0 }) as unknown as Beat;

@@ -218,8 +218,9 @@ export const NAMES = {
   // (By the variant's family, sim/moments.ts FAMILY: a verb, or a verb and its style; `{m}` is the race's machine.)
   'play.rings.low': 'Fly all three rings',
   'play.rings.far': 'Fly the far rings',
-  // (Round 11, clear5: how to reach them. Over the rider's head at the lip, 'Fly the high rings' was failed in 4 s.)
-  'play.rings.high': 'Jump into the high rings',
+  // (Round 11, clear5: how to reach them. Over the rider's head at the lip, 'Fly the high rings' was failed in 4 s. And
+  // not "high": the lip's two masts carry the highest rings in the frame, 22 m up, and readers took those for the ask.)
+  'play.rings.high': 'Jump through the rings',
   'play.slide.long': 'Hold one long drift',
   'play.slide.both': 'Drift both ways',
   'play.shatter.even': 'Ring every bell',
