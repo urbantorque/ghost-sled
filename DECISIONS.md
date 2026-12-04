@@ -6350,3 +6350,43 @@ that read apart.
     - *Next:* the looks lane (`notes/r11-briefs/looks.md`, port 4937) on round-11 with this merged, alone on the
       machine; then the quiet sitting (`scripts/playtest/r11-sit.sh`).
     - *ART.md 10:* the Spirit Train's card goes up at its warning. *LISTENING.md:* nothing heard changes.
+
+445. **looks merged: the scaler's softer frame and the three misread set pieces judged in motion, both kept as built**
+    (`notes/r11-looks.md`; raw output in `shots/r11/looks/`). Merged with no conflict (scripts and notes only, no game
+    code: what was shot is round-11 at feb6a487 as built).
+    - *The scaler's softer frame (436), on strips:* four frames 0.2 s apart at High and Ultra, 1280x720 and 1920x1080,
+      on Pinecrest and Frostfang, the scale pinned from the page at the one each case held most. Three fresh critics
+      shipped full size in 21 of 21 scaled pairs (7 of 7 each) and said "either" on the control (1280x720 Pinecrest
+      High, where the scaler stays at 1). The bar (the old look in at most one of three) is not met at any size or
+      scale, as smooth1's stills found. At speed: at 1920x1080 "maybe" 10 times and "yes" twice in 12; at 1280x720 "no"
+      6 of 6 at 0.85 and "maybe" 3 of 3 at 0.72. Held at full size (40 s runs, two passes, the same seed and pilot),
+      1920x1080 falls from 57.7 to 58.7 fps to 35.8 to 45.0, with 44 to 172 frames over 33 ms against 6 to 17, and the
+      GPU's median is 20.8 to 25.8 ms, over a 60 Hz frame in every case. At 1280x720 the two are within the passes'
+      own spread.
+      **Kept as built.** The frame rate is the bar 436 chose, and full size loses it at 1920x1080; at 1280x720 holding
+      full size buys little (the scaler sits at 1 for most of Pinecrest, and its 0.85 drew "no" six times). The one
+      fault beyond softness goes to round 12: at 0.6, and at 0.72, the gold arcs' thin tails break into rows of dots
+      that crawl in motion, and at 0.6 the best run's gold-white line goes grey. Keep those lines at least a screen
+      pixel wide at every scale. A floor of 0.72 was weighed and not taken: 1920x1080 Frostfang went to 0.6 because
+      0.72 ran over, and that floor's cost is not measured.
+    - *The three misread set pieces (437), in motion:* course2's rides as eight-frame strips (the card, six frames a
+      quarter second apart to the peak, the win), sorted by course2's prompt and verb list. 88.9% by verb (critics at
+      87.5, 91.7 and 87.5) against the 90% bar and course2's stills' 83.3%. The gain is course2's single misses
+      clearing (Market Day, the Blossom Leap, Cinder Gate); the three are still misread: Ash Market 0 of 3, the Caldera
+      Leap 1 of 3 (at low confidence, by elimination), Petal Steps 0 of 3. **437's call stands:** the three stay as
+      built with the bar unmet, and the sort's measure is not changed to meet it. What misleads is in the pieces, and
+      round 12 starts there: the Caldera's run-up is one still picture (the rider small and far down the causeway, the
+      lens still); Petal Steps never shows a step's drop; Ash Market's baskets flare white as the sled passes under
+      them, which is what kindle looks like. A later sort on strips is not comparable with course0 to course2's stills.
+    - *blind-pairs.mjs* (taken): a pair's side is the hash's top bit. The low bit was only the parity of the odd
+      character codes in the seed and the name, so this lane's first draw put every 1920x1080 case's scaled frame on A
+      and every 1280x720 case's on B. Earlier keys were not hit (603 new frames on A and 643 on B over 117 keys, no set
+      all on one side); an old command rerun with its seed may now put a frame on the other side, and a stored key
+      still scores its own answers. It also takes `--strip`: a pair's strip copied whole to one side.
+    - *Seen, not judged:* pale green, flat-shaded box pillars along Frostfang's right cliff crest near 250 m, on both
+      sides of every Frostfang pair (a critic's find; the main lane's crop of 1920x1080 frame 2 shows four). Round 12
+      asks whether they are the ice's dressing or a material gone flat.
+    - *D5* is unchanged by this lane: not met (444).
+    - *Next:* the quiet sitting (`scripts/playtest/r11-sit.sh`), round-11 at this entry against main, alone on the
+      machine; then the release candidate and the report.
+    - *ART.md, LISTENING.md:* nothing changes.
