@@ -17,14 +17,9 @@ mkdir -p "$OUT"
 # (Round 11, the smooth1 lane: the session and the other-browser check by the lane given, not perf0's alone.)
 S="${LANE}-mx"
 take() {
-  local d="$SLOTS/slot1"
-  # (The atomic mkdir first, and the owner line read only when it fails: each tool is a process on Windows, so a check
-  # first cost this lane every race for the slot on 1 December, 01:30 to 01:55.)
-  while :; do
-    if mkdir "$d" 2>/dev/null; then echo "$LANE $(date +%s)" > "$d/owner"; break; fi
-    if [ -f "$d/owner" ] && read -r o _ < "$d/owner" && [ "$o" = "$LANE" ]; then break; fi
-    sleep 0.5
-  done
+  # (Round 11, the main lane, DECISIONS 443: through the shared take, so its 10 s after any give, its stale rule and
+  # its wait on an open playwright browser hold here too. It was an atomic mkdir of its own, which skipped them.)
+  bash "$ROOT/scripts/playtest/browser-slot.sh" take "$LANE" >/dev/null || { echo "no slot: stopping"; exit 3; }
   # (And no other lane's Playwright browser open, slot or not: on 30 November one opened over this lane's slot.)
   while [ "$(others)" != 0 ]; do sleep 2; done
 }
