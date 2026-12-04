@@ -1472,9 +1472,11 @@ export class Hud {
     if (raceOn) {
       const left = Math.max(0, this.raceTo.z - m.distance);
       const step = Math.max(10, Math.ceil(left / 10) * 10);
-      // (Round 11, clear5: with its rider beside or behind you, by the pill's own side, "Stay ahead for 240 m": "Beat Juno
-      // in 240 m" with Juno behind you asked for what was done.)
-      const stay = this.lastSide <= 0;
+      // (Round 11, clear5: with its rider behind you, by the pill's own side, "Stay ahead for 240 m": "Beat Juno in 240 m"
+      // with Juno behind you asked for what was done. Side by side keeps the words it had, and a race starting level
+      // says "Stay ahead", as its card does: in reading 1 the line flipped three times in 1.5 s as the rider went from
+      // "side by side" to "2 m ahead" and back.)
+      const stay = this.lastSide < 0 || (this.lastSide === 0 && (this.raceFill < 0 || this.raceStay));
       if (beat && (step !== this.raceFill || stay !== this.raceStay)) {
         this.raceFill = step;
         this.raceStay = stay;

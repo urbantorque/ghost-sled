@@ -1286,7 +1286,9 @@ export class Director {
           if (e.phase === 'start') this.fellAt = sim.distance;
           const b: BeatOf<'tumble'> = { type: 'tumble', tick: p.tick, phase: e.phase, cause: e.cause, left: e.left, free, x: sim.s.x, z: sim.s.z };
           // (Round 11, clear3: a fall with a cell lit under Comet's Tail, which never lets the lantern save you: said why.)
-          if (e.phase === 'start' && sim.charms?.includes(CHARM.comet) && sim.s.lantern >= LANTERN) b.noSave = true;
+          // (Round 11, clear5: by the cells lit as the event came, not the lantern at the frame's end: the fall had drained
+          // it by then, and a full lantern emptied on a fall said only "Wipeout".)
+          if (e.phase === 'start' && sim.charms?.includes(CHARM.comet) && (cells > 0 || sim.s.lantern >= LANTERN)) b.noSave = true;
           if (unlimited) b.unlimited = true;
           if (e.phase === 'start') b.say = { label: tumbleText(free, e.left), points: 0, tone: 'lost' };
           this.push(b, sim);

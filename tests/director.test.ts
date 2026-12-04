@@ -2350,6 +2350,19 @@ describe('a descent with a finish', () => {
     expect(of(r.frame([{ type: 'tumble', phase: 'end', cause: 'tree', left: 2 }]), 'tumble')[0]).toMatchObject({ free: true, unlimited: true });
   });
 
+  // (Round 11, clear5: a full lantern drained by a fall under Comet's Tail said only "Wipeout": the lantern was read at the
+  // frame's end, after the fall had emptied it.)
+  it("a fall under Comet's Tail with cells lit as it came is told as the trade, even with the lantern drained by then", () => {
+    const r = new Rig();
+    (r.sim as unknown as { charms: number[] }).charms = [CHARM.second, CHARM.comet];
+    r.sim.s.z = 1200;
+    r.frame();
+    (r.d as unknown as { cellsSeen: number }).cellsSeen = 3;
+    (r.sim.s as unknown as { lantern: number }).lantern = 0;
+    const b = of(r.frame([{ type: 'tumble', phase: 'start', cause: 'tree', left: 2 }]), 'tumble')[0];
+    expect(b).toMatchObject({ noSave: true, free: true });
+  });
+
   it('a stage line splits against the ghost just ahead and your best', () => {
     const r = new Rig({ bestSplitsAtStart: [70, 140, 210] });
     r.tracks = [track(1), track(2, 'grudge', 'Mila'), track(3), track(4, 'you', 'Me')];

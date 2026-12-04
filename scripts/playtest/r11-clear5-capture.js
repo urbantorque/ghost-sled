@@ -656,7 +656,25 @@ async (page) => {
           }, c.snapIn).catch((e) => ({ error: String(e).slice(0, 160) }));
         }
       }
-      if (n < c.runs) {
+      // (clear5, reading 2 on: `pine`, run 2 held on Pinecrest the player's own way, with the build's own save. Reading
+      // 1's snapshot replaced the save under a run 1 that had gone differently: its results said "Ride Frostfang" and
+      // the run was Pinecrest's, "your best" was another run's. When run 1 has opened another mountain, the results'
+      // button rides it; the player goes Home instead, and the title's Ride rides Pinecrest.)
+      let homed = null;
+      if (n === 1 && c.pine && n < c.runs) {
+        const lab = await page.evaluate(() => { const el = Array.from(document.querySelectorAll('[data-fk="again"]')).find((e) => e.checkVisibility()); return el ? el.innerText.replace(/s+/g, ' ').trim() : ''; }).catch(() => '');
+        if (/^ride/i.test(lab) && !/pinecrest/i.test(lab)) {
+          const h = await pressEl('[data-fk="home"]');
+          await page.waitForFunction(() => Array.from(document.querySelectorAll('[data-fk="ride"]')).some((e) => e.checkVisibility() && !e.closest('[inert]')), null, { timeout: 30000, polling: 100 }).catch(() => {});
+          await page.waitForTimeout(1500);
+          R.title = await page.evaluate(WORDS).catch(() => '');
+          R.frames.push(await shoot(`r${n}-title`));
+          const r2 = await pressEl('[data-fk="ride"]');
+          homed = `${h}, then ${r2}`;
+        }
+      }
+      if (homed) R.next = homed;
+      else if (n < c.runs) {
         R.next = await pressEl('[data-fk="again"]');
         if (!R.next) {
           await page.keyboard.press('Space');

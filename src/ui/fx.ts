@@ -350,9 +350,10 @@ export class Fx {
     const act = sideAction(top, w.key, now);
     // (Round 11, clear4: a rider passing you is never stepped back after a line of yours cuts it short: as stepped already,
     // the next line retires it. "Pip Thistle passed you" came back twice in a crash's pile-up. Your own pass may be.)
-    // (Round 11, clear5: nor is the lead: "You took the lead" came back 1.2 s after a "Combo +2,778" cut it, read as a
-    // second lead. The place says 1st.)
-    if (w.by === true || w.key === LEAD_KEY) stepped = true;
+    // (Round 11, clear5: nor is the lead, nor any big race word, a race won or a duel's end: "You took the lead" came back
+    // 1.2 s after a "Combo +2,778" cut it, and "You got there first" 1.1 s after a save's line, each read as a second
+    // time. The place says it.)
+    if (w.by === true || w.key === LEAD_KEY || w.tone === 'big') stepped = true;
     if (top && act === 'replace') this.relabel(top, text, w.tone, now, w.name, back ?? now);
     else if (top && act === 'queue') this.queue(text, 0, w.tone, top.born + HOLD_MS - now, w.key, back, w.name, stepped);
     else this.line(text, 0, w.tone, { race: w.key, back, who: w.name, stepped });

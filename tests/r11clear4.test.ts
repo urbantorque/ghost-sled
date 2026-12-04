@@ -63,7 +63,7 @@ describe("the lantern's job, and what fills it", () => {
     expect(th('hint.boost.done')).toBe('Costs one save');
     expect(tr('card.stage.k', { n: 2 })).toBe('Stage 2');
     // (After reading 2: a mountain the ghosts opened says how many.)
-    expect(tres('results.card.newBy', { n: 4 })).toBe('New mountain · 4 ghosts beaten');
+    expect(tres('results.card.newBy', { n: 4 })).toBe('New mountain · 4 of 4 ghosts beaten');
   });
 
   it("the lights' tip comes at a gold light taken with the lantern on the HUD, and is done once read", () => {
@@ -223,8 +223,17 @@ describe("a run's opening shot", () => {
     const cam = fromResults('orbit');
     cam.mode = 'chase';
     cam.update(at(2, { intro: 1 }), 1 / 60);
-    expect(gap(cam, 2)).toBeGreaterThan(100);
-    for (let i = 0; i < 90; i++) cam.update(at(2 + i * 0.25, { intro: 1, steer: 0.6 }), 1 / 60);
-    expect(gap(cam, 2 + 89 * 0.25)).toBeLessThan(8);
+    // (Round 11, clear5: from 12 m behind the rider and 5 m up, not from the title's own lens 1.6 km off: that flight
+    // sank into the start's ramp and hid the rider for its first half second.)
+    expect(gap(cam, 2)).toBeGreaterThan(8);
+    expect(cam.camera.position.z).toBeGreaterThan(-2 + 8);
+    expect(cam.camera.position.y).toBeGreaterThan(2);
+    // (It pushes in from there, and a steer does not hold it out.)
+    const g: number[] = [];
+    for (let i = 0; i < 180; i++) {
+      cam.update(at(2 + i * 0.25, { intro: 1, steer: 0.6 }), 1 / 60);
+      if (i % 30 === 29) g.push(gap(cam, 2 + i * 0.25));
+    }
+    expect(g[2]).toBeLessThan(7);
   });
 });

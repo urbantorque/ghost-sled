@@ -67,6 +67,8 @@ const RACE_LEVEL_M = 1.5;
 /** Round 11 (clear5): how long (ms) after a stage card whose split put you ahead of a rider that rider's pass on you is
  *  not said: the card's two seconds and a little. */
 const SPLIT_HOLD_MS = 2500;
+/** Round 11 (clear5): how long (ms) after a race to the pillars is decided a duel with its rider says nothing. */
+const RACE_AFTER_MS = 10000;
 
 /** Round 11: how long a ghost's gift waits for its pass before it says itself (the pass comes a few ticks after it). */
 const GIFT_WAIT_MS = 600;
@@ -114,6 +116,8 @@ export class BeatRouter {
   /** Round 11 (clear5): a stage card's split that put you ahead of a rider, and when (performance.now()): that rider
    *  passing you while the card is up is not said on the line. */
   private splitBy: { name: string; at: number } | null = null;
+  /** Round 11 (clear5): the rider of the race to the pillars last decided, and when (performance.now()). */
+  private raceDone = { id: -1, at: -1e9 };
   /** Round 11 (clear5): the lamplit line whose card went up (its index, -1 none): its end is said even with no lamp. */
   private lineCard = -1;
 
@@ -138,6 +142,7 @@ export class BeatRouter {
         this.burstUntil = -1e9;
         this.splitBy = null;
         this.lineCard = -1;
+        this.raceDone.id = -1;
         // (Round 11: a gift still waiting for its pass was the last run's.)
         this.dropGift();
         this.tickSeen = b.tick;
@@ -527,6 +532,8 @@ export class BeatRouter {
       return;
     }
     this.hud.raceEnd();
+    this.raceDone.id = this.raceId;
+    this.raceDone.at = performance.now();
     this.raceId = -1;
     // (Round 11, first2: its own words, never the finish's: won, "You got there first", as a race word, since its points'
     // line, "First to the banner +1,000", folds into a running combo's figure and a reader met the win in silence; lost,
@@ -564,7 +571,10 @@ export class BeatRouter {
     const g = b.ghost;
     // (Round 11, first2: a race to a line of light with this rider is on; its result is the one to say. "You left Juno
     // behind" and then "Juno got there first" read as the race said won and then lost.)
-    if (g.id === this.raceId && b.phase !== 'open') {
+    // (Round 11, clear5: and for RACE_AFTER_MS after it is decided: "You got there first", then "Old Wren passed you", then
+    // "You held off Old Wren" and the place stepping down 0.1 s later; the race's result stands.)
+    const after = g.id === this.raceDone.id && performance.now() - this.raceDone.at < RACE_AFTER_MS;
+    if ((g.id === this.raceId || after) && b.phase !== 'open') {
       // (Its "pulled away" news, said by the same beat, is the same line: kept quiet too.)
       if (b.phase === 'lost') {
         this.lostDuel.id = g.id;

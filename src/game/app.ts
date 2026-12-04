@@ -5208,7 +5208,8 @@ export class App {
    *  ride at speed is ridden on purpose and comes back), on its sled. Read from the sim, never written. */
   private offRunFor(sim: Sim, dt: number): number {
     const s = sim.s;
-    const off = !s.crashed && s.tumble === 0 && s.speed < 15 && sim.course.edgeExcess(s.x, s.z) > 0.5;
+    // (Reading 1: "Steer back on course" came up in a long flight off the ski jump. On the snow only.)
+    const off = !s.crashed && s.grounded && s.tumble === 0 && s.speed < 15 && sim.course.edgeExcess(s.x, s.z) > 0.5;
     this.offRun = off ? this.offRun + dt : 0;
     return this.offRun;
   }

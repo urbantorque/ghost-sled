@@ -371,8 +371,9 @@ const HOLD_RATE = 2.5;
  *  keeps such a distance. It learned the fly-in's hundreds of metres and, at the first steer, held the lens there: run 2
  *  rode 270 m from a lens that never came in (shots/r11/clear4/lens3). */
 const HOLD_FLY_M = 4;
-/** Round 11 (clear5): run 1's fly-in from the title starts at least this far (m) behind the rider. */
+/** Round 11 (clear5): run 1's fly-in from the title starts this far (m) behind the rider, and this far over it. */
 const FLY_BEHIND_M = 12;
+const FLY_UP_M = 5;
 /** The finish: seconds of render time the lens takes swinging round to the rider's front, the angle it
  *  stops short of head-on (a three-quarter view), and where it comes to rest. */
 const FINISH_SWING_S = 2.5;
@@ -1382,7 +1383,10 @@ export class ChaseCamera {
       this.holdD = 0;
       return;
     }
-    const shot = this.heroK > 0.01 || this.vistaK > 0.01 || this.tumbleK > 0.01 || this.mqK > 0.01 || t.airborne;
+    // (Round 11, clear5: run 1's fly-in from the title is a shot of its own too. It starts FLY_BEHIND_M behind the rider,
+    // inside the band above, and a steer in its first second held the lens at HOLD_SHARE of that, 8 m out.)
+    const fly = !this.introCut && (t.intro ?? 0) > 0.05;
+    const shot = this.heroK > 0.01 || this.vistaK > 0.01 || this.tumbleK > 0.01 || this.mqK > 0.01 || t.airborne || fly;
     const turning = Math.abs(t.steer) >= 0.25 || Math.abs(this.wallK) > 0.05 || t.drifting === true;
     if (this.holdD <= 0 || shot || !turning) {
       this.holdD += (d - this.holdD) * (this.holdD <= 0 ? 1 : 1 - Math.exp(-dt * HOLD_RATE));
@@ -1718,18 +1722,17 @@ export class ChaseCamera {
         this.cutLag = true;
       } else {
         // Round 11 (clear5): run 1's fly-in from the title starts behind the rider. The title's lens stands beside or
-        // ahead of the start, and the fly-in came up the course past the rider at 0.6 to 0.9 s, the rider off the
-        // screen's edge. On Ride it stands as far off as it was, behind and on its own side, and flies in from there.
+        // ahead of the start, often far down the course, and the fly-in came up the course past the rider at 0.6 to 0.9 s,
+        // the rider off the screen's edge. On Ride it stands FLY_BEHIND_M behind the rider and FLY_UP_M over it, on the
+        // title lens's side, looking at the rider, and pushes in to the chase from there. (Standing as far behind as the
+        // title lens had been, up to 1.7 km, it sank into the start's ramp and lost the rider under the frame.)
         const ox = this.pos.x - t.pos.x;
         const oz = this.pos.z - t.pos.z;
-        const along = ox * t.dir.x + oz * t.dir.z;
-        if (along > -FLY_BEHIND_M) {
-          const side = ox * t.dir.z - oz * t.dir.x;
-          const back = Math.max(FLY_BEHIND_M, Math.abs(along));
-          const aside = Math.sign(side) * Math.min(Math.abs(side), back * 0.5);
-          this.pos.x = t.pos.x - t.dir.x * back + t.dir.z * aside;
-          this.pos.z = t.pos.z - t.dir.z * back - t.dir.x * aside;
-        }
+        const side = ox * t.dir.z - oz * t.dir.x;
+        const aside = Math.sign(side) * Math.min(Math.abs(side), FLY_BEHIND_M * 0.4);
+        this.pos.set(t.pos.x - t.dir.x * FLY_BEHIND_M + t.dir.z * aside, t.pos.y + FLY_UP_M, t.pos.z - t.dir.z * FLY_BEHIND_M - t.dir.x * aside);
+        this.look.copy(t.pos);
+        this.lookS.copy(t.pos);
         this.dirS.copy(t.dir);
       }
     }

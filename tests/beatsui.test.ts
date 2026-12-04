@@ -454,6 +454,15 @@ describe('BeatRouter', () => {
   });
 
   it('says nothing of a duel won with the rider a race to a line of light is on with (round 11, first2)', () => {
+    vi.useFakeTimers({ toFake: ['performance'] });
+    try {
+      duelAfterRace();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  function duelAfterRace(): void {
     const { router, of } = rig();
     const juno: GhostRef = { id: 6, name: 'Juno Vale', kind: 'pool', dx: 0 };
     router.handle([{ type: 'showdown', tick: 1, phase: 'start', ghost: juno, markerZ: 1495 }]);
@@ -466,9 +475,14 @@ describe('BeatRouter', () => {
     router.handle([{ type: 'showdown', tick: 4, phase: 'lost', ghost: juno, markerZ: 1495 }]);
     // (Its result keeps its own key on the side line, so a pass of the same rider waits behind it.)
     expect((of('fx.side')[0][1] as { key: string }).key).not.toBe('Juno Vale');
+    // (Round 11, clear5: a duel with that rider just after the race is decided is kept quiet too: the race's result
+    // stands. "You got there first", then "You held off Old Wren" and the place stepping down, read as two answers.)
     router.handle([{ type: 'duel', tick: 5, phase: 'won', ghost: juno, gifts: 10 }]);
+    expect(of('hud.flashPass')).toEqual([]);
+    vi.advanceTimersByTime(10000);
+    router.handle([{ type: 'duel', tick: 6, phase: 'won', ghost: juno, gifts: 10 }]);
     expect(of('hud.flashPass')).toEqual([['hud.flashPass', 'Juno Vale', 'pool', true, 'You won the race', 'duelWon']]);
-  });
+  }
 
   it('routes duels, the lead, the start-line call, finales and the pops', () => {
     const { router, of } = rig();
