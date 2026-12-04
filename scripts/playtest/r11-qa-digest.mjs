@@ -1,0 +1,88 @@
+// Round 11, the qa lane: round 10's digest (below) for r11-qa.sh's sessions, with what each run's new rules did
+// (gifts given, the lamplit line met and lit) and the run-6 line.
+// Round 10, the qa lane: the matrix from r10-qa.sh's sessions (browser by size by screen, what failed), the console,
+// Backspace on every surface, the SDK's calls in order and the notes, as markdown.
+//   node scripts/playtest/r10-qa-digest.mjs <out root> [job ...]
+import fs from 'node:fs';
+import path from 'node:path';
+
+const root = process.argv[2];
+let jobs = process.argv.slice(3);
+if (!jobs.length) jobs = fs.readdirSync(root).filter((d) => fs.existsSync(path.join(root, d, `${d}.json`)));
+const read = (j) => {
+  try {
+    let r = JSON.parse(fs.readFileSync(path.join(root, j, `${j}.json`), 'utf8'));
+    if (typeof r === 'string') r = JSON.parse(r);
+    return r;
+  } catch (e) {
+    return { error: String(e).slice(0, 200) };
+  }
+};
+const out = [];
+const faultsOf = (s) => {
+  const f = [];
+  if (s.error) f.push(`audit error ${s.error}`);
+  if (s.small && s.small.length) f.push(`type under 12 px: ${s.small.map((x) => `"${x[0]}" ${x[1]}`).join(', ')}`);
+  if (s.cut && s.cut.length) f.push(`cut: ${s.cut.map((x) => `"${x[0]}"`).join(', ')}`);
+  if (s.overlaps && s.overlaps.length) f.push(`words over words: ${s.overlaps.map((x) => `"${x[0]}" / "${x[1]}"`).join(', ')}`);
+  if (s.smallTargets && s.smallTargets.length) f.push(`touch targets under 44 px: ${s.smallTargets.map((x) => `${x[0]} ${x[1]}x${x[2]}`).join(', ')}`);
+  if (s.outOfSight && s.outOfSight.length) f.push(`controls out of sight: ${s.outOfSight.join(', ')}`);
+  if (s.primary && s.primary.some((p) => p[1] !== 'in sight')) f.push('the primary out of sight');
+  return f;
+};
+const all = {};
+for (const j of jobs) all[j] = read(j);
+out.push('## The matrix', '');
+out.push(`| screen | ${jobs.join(' | ')} |`, `|---|${jobs.map(() => '---').join('|')}|`);
+const names = [];
+for (const j of jobs) for (const n of Object.keys(all[j].screens || {})) if (!names.includes(n)) names.push(n);
+for (const n of names) {
+  const cells = jobs.map((j) => {
+    const s = (all[j].screens || {})[n];
+    if (!s) return 'not reached';
+    const f = faultsOf(s);
+    const con = (all[j].console || []).filter((x) => x.step === n).length;
+    if (con) f.push(`${con} console`);
+    return f.length ? f.join('; ').replace(/\|/g, '/') : 'ok';
+  });
+  out.push(`| ${n} | ${cells.join(' | ')} |`);
+}
+out.push('', '## Backspace', '');
+for (const j of jobs) {
+  const ks = all[j].keys || [];
+  out.push(`- ${j}: ${ks.map((k) => `${k.surface} ${k.closed ? 'closed' : 'kept'} (${k.before} to ${k.after})`).join('; ')}`);
+}
+out.push('', '## The console (errors, warnings, page errors, failed requests)', '');
+for (const j of jobs) {
+  const c = all[j].console || [];
+  const f = all[j].failed || [];
+  out.push(`- ${j}: ${c.length} lines, ${f.length} failed requests, ${all[j].other ?? 0} other lines (log, info, debug)`);
+  for (const x of c) out.push(`  - [${x.step}] ${x.type}: ${x.text}`);
+  for (const x of f) out.push(`  - [${x.step}] ${x.status || x.err}: ${x.url}`);
+}
+out.push('', '## The SDK, in order', '');
+for (const j of jobs) {
+  const p = all[j].platform || [];
+  // Two starts or two stops in a row would be a fault (the facade holds them; the mock logs what reaches it).
+  let last = null;
+  const twice = [];
+  for (const x of p) {
+    const k = /^gameplay(Start|Stop)/.exec(x.t);
+    if (!k) continue;
+    if (k[1] === last) twice.push(`${x.step} ${x.t}`);
+    last = k[1];
+  }
+  out.push(`- ${j}: ${p.map((x) => x.t).join(', ')}${twice.length ? ` (twice in a row: ${twice.join(', ')})` : ''}`);
+}
+out.push('', '## The new rules, as the sim counted them', '');
+for (const j of jobs) {
+  const m = all[j].mech || {};
+  out.push(`- ${j}: ${Object.entries(m).map(([k, v]) => (v ? `${k} gifts ${v.gifts}, lines ${v.lines}, lit ${v.stats.lit}, lamps ${v.stats.lamps}` : `${k} none`)).join('; ')}${all[j].sixLine ? `; run 6's first line ${JSON.stringify(all[j].sixLine)}` : ''}`);
+}
+out.push('', '## Notes and timings', '');
+for (const j of jobs) {
+  const r = all[j];
+  const hid = r.hidden ? `; the page hidden in a run: ${r.hidden.paused ? 'paused' : 'not paused'}, the SDK heard ${r.hidden.sdk.length ? r.hidden.sdk.join(', ') : 'nothing'}` : '';
+  out.push(`- ${j}: ${r.seconds ?? '?'} s; ${JSON.stringify(r.timings || {})}; ${(r.notes || []).join('; ')}${hid}${r.error ? '; ' + r.error : ''}`);
+}
+console.log(out.join('\n'));

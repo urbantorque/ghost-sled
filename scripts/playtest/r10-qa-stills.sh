@@ -31,6 +31,7 @@ for m in $MS; do
   done
   playwright-cli -s="$s" close >/dev/null 2>&1
   bash "$SLOT" give "$LANE" >/dev/null
-  sleep 3
+  # (Ten seconds after a give before the next take: the machine rule since round 11.)
+  sleep 11
   i=$((i + 1))
 done
