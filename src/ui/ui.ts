@@ -625,6 +625,11 @@ export class UI implements GameUI {
     return this.notices?.raceCard() ?? false;
   }
 
+  /** Round 11 (clear5): how far the next charm gate not yet ridden is (its arches' tags win inside ARCH_WIN_M). */
+  archAhead(m: number, speed: number): void {
+    this.fx?.archNear(this.notices?.archAhead(m, speed) ?? false);
+  }
+
   showResults(m: ResultsModel): void {
     const res = this.results;
     if (res) res.inputMode = this.inputMode;

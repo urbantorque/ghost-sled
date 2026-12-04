@@ -61,6 +61,9 @@ function newsText(b: Extract<Beat, { type: 'raceNews' }>): string {
 /** Round 11 (first2): a race to a line of light said with less than this left to it (m), as a start held for the run's
  *  first gate can be, has no card: its line under the pill counts it down, and its result says it. */
 const LIGHT_CARD_MIN_M = 100;
+/** Round 11 (clear5): a race's rider less than this far ahead of you at its start (m, the pill's "side by side") is held
+ *  off: its card says "Stay ahead of Juno". */
+const RACE_LEVEL_M = 1.5;
 
 /** Round 11: how long a ghost's gift waits for its pass before it says itself (the pass comes a few ticks after it). */
 const GIFT_WAIT_MS = 600;
@@ -133,9 +136,11 @@ export class BeatRouter {
         case 'charmGate':
           // Round 8: the offers line may take two lines on a phone; the take is said as any callout is. (Round 11, teach1:
           // the director no longer says the offers: the arches wear them as tags.)
+          // (Round 11, clear5, DECISIONS 441: the take holds its whole life, fx.take: a race word stepped back by it came
+          // back 0.6 s later over it, and passes held the line until a take was never said.)
           if (b.say) {
             if (b.phase === 'near') this.fx.gate(b.say.label);
-            else this.say(b.say);
+            else this.fx.take(b.say.label);
           }
           break;
         case 'showdown':
@@ -495,8 +500,11 @@ export class BeatRouter {
       this.hud.raceStart(b.ghost.name, b.markerZ, z);
       // (Your own best mid-line is "your best": "Beat Your best in 120 m" read as a name.)
       const called = b.ghost.kind === 'you' ? tr('say.yourBest') : callName(b.ghost.name, b.ghost.kind);
-      if (left >= LIGHT_CARD_MIN_M) this.notices.race(tr('card.race.beat', { name: called, m: `${left}${NBSP}m` }), b.ghost.kind, tr('card.race.line'));
-      this.hud.say(tr('card.race.beat', { name: b.ghost.kind === 'you' ? tr('say.yourBest') : name, m: tr('say.metres', { n: left }) }));
+      // (Round 11, clear5: a race starts level, its rider within 3 m for 2 s: one not ahead of you by more than the pill's
+      // "side by side" is to be held off, "Stay ahead of Juno". "Beat Juno in 300 m" came up as you passed her.)
+      const stay = b.ahead !== undefined && b.ahead < RACE_LEVEL_M;
+      if (left >= LIGHT_CARD_MIN_M) this.notices.race(stay ? tr('card.race.stay', { name: called }) : tr('card.race.beat', { name: called, m: `${left}${NBSP}m` }), b.ghost.kind, tr('card.race.line'));
+      this.hud.say(stay ? tr('card.race.stay', { name: b.ghost.kind === 'you' ? tr('say.yourBest') : name }) : tr('card.race.beat', { name: b.ghost.kind === 'you' ? tr('say.yourBest') : name, m: tr('say.metres', { n: left }) }));
       return;
     }
     this.hud.raceEnd();

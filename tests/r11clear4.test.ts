@@ -55,7 +55,7 @@ function play(c: HintCoach, h: HintCounts, frames: (i: number) => HintFrame, sec
 
 describe("the lantern's job, and what fills it", () => {
   it('the card says the job, the save its answer, in the HUD four words', () => {
-    expect(tr('card.lantern.line')).toBe('It saves you once');
+    expect(tr('card.lantern.line')).toBe('Each cell saves you');
     expect(tr('card.ward.line')).toBe('It took the crash');
     expect(tr('hud.call.wipeoutEmpty')).toBe('Wipeout: lantern not lit');
     expect(lessonWords('lights', 'keyboard')).toBe('Gold lights fill it');

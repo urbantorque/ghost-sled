@@ -97,6 +97,10 @@ export const COMBO_AFTER_S = 3;
 export const TIP_SHOWS = 2;
 export const TIP_RETIRE_RUNS = 3;
 /** The tips. */
+/** Round 11 (clear5): a sled this long (s) off the course is told the way back; once back, it may be told again after
+ *  BACK_REST_S. */
+export const OFF_RUN_S = 1;
+export const BACK_REST_S = 4;
 export const TIPS: readonly HintKind[] = ['dash', 'charm', 'draft', 'line', 'lineMissed', 'gift', 'combo', 'lights'];
 /** The gate's tip shows from this far out (m, about 2 s at speed), and not once it is this close. */
 export const GATE_TIP_M = 60;
@@ -169,6 +173,8 @@ export interface HintFrame {
   setPiece?: boolean;
   /** Off the corridor: in the bank or against the edge. A rider there who has never steered needs telling. */
   astray?: boolean;
+  /** Round 11 (clear5): seconds the sled has been off the course, past its edge and slow (app.ts offRunFor; 0 on it). */
+  offRun?: number;
   /** A grab is held (kept for the app's frame; no lesson reads it now). */
   grabbing?: boolean;
   /** Round 11: a rider within 10 m (the race pill up for nearness): no boost tip over a race. */
@@ -314,6 +320,12 @@ export class HintCoach {
       want = null;
     }
     const steerDone = known('steer') || learned.includes('steer') || (shows('steer') > 0 && !up('steer'));
+
+    // Round 11 (clear5): off the course, the way back. A save at the edge carries the sled on across the slope, up the bank
+    // and into the trees, and seven riders went by with nothing said. From OFF_RUN_S off it until it is back on, with the
+    // steer lesson's keys; again after BACK_REST_S. Never learned or retired: it is the moment's.
+    const off = f.offRun ?? 0;
+    if (!want && steerDone && (up('back') ? off > 0 : off >= OFF_RUN_S && (this.since.get('back') ?? Infinity) >= BACK_REST_S)) want = 'back';
 
     // Crouch: held on the snow, out of a drift, for CROUCH_HELD_S.
     this.heldFor = f.action && snow && !f.drifting ? this.heldFor + f.dt : 0;

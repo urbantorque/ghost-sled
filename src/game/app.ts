@@ -177,6 +177,9 @@ function validRecord(r: string | undefined | null): boolean {
 /** A results sound asked for while the audio context wakes after a rewarded ad waits at most this
  *  long (ms) for it to run (it resumes within a few frames of the unmute). */
 const WAKE_WAIT_MS = 700;
+/** Round 11 (clear5): the Spirit Train's card comes once its first spirit is this far ahead of the rider (m): passed, and in
+ *  the lens's frame (app.ts trainCard). */
+const TRAIN_SEEN_M = 6;
 
 interface Challenge {
   record: RunRecord;
@@ -4987,6 +4990,9 @@ export class App {
       this.audio.openness(this.world.overlooks.openness(sim.s.z));
       this.audio.update(frame, frozen ? 0 : dt);
       if (this.phase === 'run') this.updateHints(dt);
+      // (Round 11, clear5: the arches' tags win inside 60 m of a gate, whether tips are on or off.)
+      if (this.phase === 'run') this.archAhead(sim);
+      if (this.phase === 'run') this.trainCard(sim);
     }
     // The results waited for the pack past the wreck: they come once it has gone by, or at the cap.
     if (this.packHold && this.phase === 'crashed' && (!this.packWaits() || performance.now() - this.crashTime >= CRASH_PACK_MAX_MS)) this.showResults();
@@ -5066,7 +5072,9 @@ export class App {
         this.crossedLine();
         break;
       case 'chaos':
-        if (e.phase === 'warn') {
+        // (Round 11, clear5: the Spirit Train's card waits for its train, trainCard.)
+        if (e.phase === 'warn' && e.event === ChaosEvent.GhostTrain) this.trainDue = this.run;
+        else if (e.phase === 'warn') {
           this.ui.warn(eventWords(EVENTS[e.event]?.key ?? '').warn, e.event);
           this.audio.ui('warn');
         }
@@ -5168,6 +5176,51 @@ export class App {
     return false;
   }
 
+  /** Round 11 (clear5, DECISIONS 441): how far the next charm gate not yet ridden is, so its arches' tags win over a stage
+   *  card and a pass line inside 60 m (UI.archAhead). None on a save's first run, which wears no tags (world.ts). */
+  /** Round 11 (clear5): the run whose Spirit Train has warned and not yet been asked for (trainCard). */
+  private trainDue: unknown = null;
+
+  /**
+   * Round 11 (clear5): the Spirit Train's card ("Spirit train: ride behind it") once its first spirit has passed the
+   * rider and is TRAIN_SEEN_M ahead, in the lens's frame. The sim's warning comes 2 s before the spirits start, 22 m
+   * behind the rider and out of the lens: the card stood over an empty course and was gone before they passed, and a
+   * new player rode the train without seeing it. Read from the sim, never written.
+   */
+  private trainCard(sim: Sim): void {
+    if (this.trainDue === null) return;
+    const d = sim.dyn;
+    if (this.trainDue !== this.run || d.trainPhase >= 3) {
+      this.trainDue = null;
+      return;
+    }
+    if (d.trainPhase !== 2) return;
+    let lead = -Infinity;
+    for (const sp of d.spirits) lead = Math.max(lead, sp.z - sim.s.z);
+    if (lead < TRAIN_SEEN_M) return;
+    this.trainDue = null;
+    this.ui.warn(eventWords(EVENTS[ChaosEvent.GhostTrain]?.key ?? '').warn, ChaosEvent.GhostTrain);
+    this.audio.ui('warn');
+  }
+
+  /** Round 11 (clear5): seconds off the course so far (offRunFor). */
+  private offRun = 0;
+
+  /** Round 11 (clear5): seconds the sled has been off the course: more than 0.5 m past its edge and under 15 m/s (a wall
+   *  ride at speed is ridden on purpose and comes back), on its sled. Read from the sim, never written. */
+  private offRunFor(sim: Sim, dt: number): number {
+    const s = sim.s;
+    const off = !s.crashed && s.tumble === 0 && s.speed < 15 && sim.course.edgeExcess(s.x, s.z) > 0.5;
+    this.offRun = off ? this.offRun + dt : 0;
+    return this.offRun;
+  }
+
+  private archAhead(sim: Sim): void {
+    const m = sim.config?.firstRun ? Infinity : this.teach.gateIn(sim);
+    // (A tag is gone 3 m before its arch: archtags.ts GONE_M.)
+    this.ui.archAhead?.(m < 3 ? Infinity : m, sim.s.speed);
+  }
+
   private updateHints(dt: number): void {
     if (!this.save.data.settings.hints || !this.run) return;
     this.hintTimer += dt;
@@ -5214,6 +5267,8 @@ export class App {
         cells: Math.floor(s.lantern / 100),
         dashed: sim.stats.dashes > 0,
         astray: s.grounded && sim.course.edgeExcess(s.x, s.z) > 0,
+        // (Round 11, clear5: how long the sled has been off the course, for the way back.)
+        offRun: this.offRunFor(sim, dt),
         grabbing: s.grab !== 0,
         // (Round 11, teach1: the tips' quiet moment and their moments.)
         near: this.riderNear(sim),

@@ -336,6 +336,8 @@ export class Hud {
   private readonly raceLineT: Txt;
   private readonly raceBar: HTMLElement;
   private raceFill = -1;
+  /** Round 11 (clear5): the race line says "Stay ahead" (its rider beside or behind you). */
+  private raceStay = false;
   private readonly comboOn: Flag;
   private readonly comboLow: Flag;
   private readonly comboPts: Txt;
@@ -1468,9 +1470,13 @@ export class Hud {
     if (raceOn) {
       const left = Math.max(0, this.raceTo.z - m.distance);
       const step = Math.max(10, Math.ceil(left / 10) * 10);
-      if (beat && step !== this.raceFill) {
+      // (Round 11, clear5: with its rider beside or behind you, by the pill's own side, "Stay ahead for 240 m": "Beat Juno
+      // in 240 m" with Juno behind you asked for what was done.)
+      const stay = this.lastSide <= 0;
+      if (beat && (step !== this.raceFill || stay !== this.raceStay)) {
         this.raceFill = step;
-        this.raceLineT.str(tr('hud.pill.race', { name: g.kind === 'you' ? tr('say.yourBest') : callName(g.name, g.kind), m: `${step}${NBSP}m` }));
+        this.raceStay = stay;
+        this.raceLineT.str(stay ? tr('hud.pill.raceStay', { m: `${step}${NBSP}m` }) : tr('hud.pill.race', { name: g.kind === 'you' ? tr('say.yourBest') : callName(g.name, g.kind), m: `${step}${NBSP}m` }));
         this.raceBar.style.transform = `scaleX(${Math.max(0, Math.min(1, 1 - left / this.raceTo.from)).toFixed(3)})`;
       }
     }

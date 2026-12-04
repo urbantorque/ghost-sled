@@ -46,6 +46,8 @@ export const HUD = {
   'hud.pill.best': 'Your best',
   /** Under the pill while a race to a line of light runs; `m` is "140 m". */
   'hud.pill.race': 'Beat {name} in {m}',
+  // (Round 11, clear5: the race line with its rider, named in the pill above it, beside or behind you.)
+  'hud.pill.raceStay': 'Stay ahead for {m}',
 
   // ---------------------------------------------------------------- the combo, once it is worth keeping
   'hud.combo.x': '×{x}',
@@ -212,8 +214,10 @@ export const HUD = {
   'card.lantern.title': 'Lantern lit',
   // ("It takes a crash for you", DECISIONS 439, in the HUD's four words: the save's own card answers it, "It took the
   // crash".) (After clear4's reading 2: "It saves you once". Both readers met "save" first in "Boosting spends a save" and
-  // asked what it was; the gists say "no saves", "cheap saves", "a last save". A lit cell saves you once.)
-  'card.lantern.line': 'It saves you once',
+  // asked what it was; the gists say "no saves", "cheap saves", "a last save". A lit cell saves you once.) (DECISIONS 441,
+  // clear5: "Each cell saves you". The card waits for a quiet moment and the meter had filled to three before it, and
+  // "once" over three lit cells read as one save or three. A full cell is one save or one boost: sim.ts LANTERN.)
+  'card.lantern.line': 'Each cell saves you',
   /** Round 11 (teach1, T1): the save's first ward, the first time a lit lantern takes a crash ("cell" is never taught). */
   'card.ward.title': 'Your lantern saved you',
   'card.ward.line': 'It took the crash',
@@ -230,6 +234,8 @@ export const HUD = {
   /** A race starting: a rider named at the start, or a race to a line of light; `m` is "300 m". */
   'card.race.catch': 'Catch {name}',
   'card.race.beat': 'Beat {name} in {m}',
+  // (Round 11, clear5: a race started level with its rider, or ahead: "Beat Juno in 300 m" came up as you passed her.)
+  'card.race.stay': 'Stay ahead of {name}',
   // (Round 11, first2: the marker is a chequered banner between two posts of light. "The light" was the fourth thing
   // called light on one screen, beside the gold lights, a ghost's light and a lantern lit, under a big sun.)
   // (Round 11, clear4: what is seen at its end is two tall posts of light in the rival's colour; no reader saw a banner.)

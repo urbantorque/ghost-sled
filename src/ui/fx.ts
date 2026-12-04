@@ -78,6 +78,9 @@ export const WARD_WAIT_MS = 600;
 /** Round 11 (clear4): a line this young (ms) as the combo comes up is the combo's first move: its points go to the figure. */
 const COMBO_FOLD_MS = 300;
 export const WARD_HOLD_MS = 1000;
+/** Round 11 (clear5): a charm's take line's whole life (ms), held against everything but a forced line (Fx.take). Its
+ *  line is the longest the HUD says ("Guardian Wisp charm: a save each stage"), so it gets LINE_MAX_MS. */
+export const TAKE_LIFE_MS = LINE_MAX_MS;
 
 const RANK: Record<StyleTone, number> = { lost: 0, normal: 1, big: 2, best: 2.5, perfect: 3 };
 /**
@@ -200,6 +203,8 @@ interface Callout {
   raf: number;
   /** Round 11: a ward's line (Fx.ward): a paid combo waits behind it. */
   ward?: boolean;
+  /** Round 11 (clear5): a charm's take line (Fx.take): it holds its whole life. */
+  take?: boolean;
 }
 
 export class Fx {
@@ -228,6 +233,8 @@ export class Fx {
    *  smaller combo banked just after replaced a save's 14,928 with "Combo +120", and the crash looked to eat the points.) */
   private bankTimer = 0;
   private bankWait: Parameters<Fx['cashIn']>[0] | null = null;
+  /** Round 11 (clear5): a charm gate not yet ridden is close (Fx.archNear): its arches' tags hold the moment. */
+  private arch = false;
   /** Called when a line comes or goes (the occluder cache). */
   onLayout: () => void = () => undefined;
 
@@ -271,6 +278,33 @@ export class Fx {
   }
 
   /**
+   * Round 11 (clear5, DECISIONS 441): a charm's take line ("Guardian Wisp charm: a save each stage"). It takes the slot
+   * at once and holds its whole life (TAKE_LIFE_MS). A race word on the line is retired, not stepped back: one cut by a
+   * take came back 0.6 s later over it (clear4's pair 24). A race word or a payoff arriving while it is up waits behind
+   * it, and goes stale there if its moment passes (the place says a pass). Only a forced line (a save, a crash's lost
+   * combo) takes the slot from it.
+   */
+  take(label: string): void {
+    const c = this.line(label, 0, 'big', { force: true, take: true, life: TAKE_LIFE_MS });
+    if (c) c.take = true;
+  }
+
+  /**
+   * Round 11 (clear5, DECISIONS 441): a charm gate not yet ridden is within ARCH_WIN_M (on), or not (UI.archAhead). While
+   * it is, its arches' tags win over a pass line: a pass, being passed, a slingshot or the lead is not said (Fx.side),
+   * and those waiting are dropped. The place and the race pill still say it.
+   */
+  archNear(on: boolean): void {
+    if (on === this.arch) return;
+    this.arch = on;
+    if (!on) return;
+    for (let i = this.queued.length - 1; i >= 0; i--) {
+      const r = this.queued[i].race;
+      if (r !== undefined && !isNewsKey(r)) this.queued.splice(i, 1);
+    }
+  }
+
+  /**
    * 'In the flow' (the director's flow-in beat), the run's momentum reward, from run 11 (the word list names the flow
    * there; before it nothing is said): its own line, vermillion (the player's colour, and flow's) at a size over a
    * trick's, ranked over your best's lines. It never waits in the queue: it takes the line at once, unless a perfect
@@ -308,6 +342,9 @@ export class Fx {
   side(w: SideWord, back?: number, stepped = false): void {
     const text = w.text.trim();
     if (text === '') return;
+    // (Round 11, clear5, DECISIONS 441: inside ARCH_WIN_M of a gate the arches' tags win over a pass line: it is not
+    // said, the place and the pill say it. "Old Wren passed you" stood over the tags 60 m out. News still is.)
+    if (this.arch && !isNewsKey(w.key)) return;
     const now = performance.now();
     const top = this.items[this.items.length - 1];
     const act = sideAction(top, w.key, now);
@@ -335,7 +372,7 @@ export class Fx {
    * keeps its place and stale clock if it waits again); `stepped`: a trick already stepped that race word back off the
    * line once; `flow`: 'In the flow' (flowIn), which comes with `force`; `life`: how long it stays (a paid combo's).
    */
-  private line(label: string, points: number, tone: StyleTone, o: { force?: boolean; race?: string; again?: boolean; back?: number; who?: string; stepped?: boolean; flow?: boolean; wrap?: boolean; life?: number } = {}): Callout | null {
+  private line(label: string, points: number, tone: StyleTone, o: { force?: boolean; race?: string; again?: boolean; back?: number; who?: string; stepped?: boolean; flow?: boolean; wrap?: boolean; life?: number; take?: boolean } = {}): Callout | null {
     const raw = label.trim();
     if (raw === '' || raw === '0') return null;
     const now = performance.now();
@@ -368,6 +405,16 @@ export class Fx {
       return null;
     }
 
+    // (Round 11, clear5: a charm's take line holds its whole life. Anything but a forced line waits behind it, as long as
+    // it is up.)
+    if (top !== undefined && top.take === true && !o.force && now < top.due) {
+      if (tone === 'normal' && race === undefined) {
+        this.remember(text, points, 1, now);
+        return null;
+      }
+      this.queue(text, points, tone, top.due - now, race, o.back, o.who, o.stepped);
+      return null;
+    }
     // A repeat of the newest label folds into it: one line with summed points and a count pip more.
     const fold = top !== undefined && top.label === text && (top.tone === 'lost') === (tone === 'lost') && top.raf === 0 && foldLife(top.up, now) > 0;
     // A loss line, a second best, a perfect landing, a race word, or a payoff over a payoff waits behind a payoff line
@@ -444,7 +491,8 @@ export class Fx {
     // once: a second trick on it retires it, so one race word never prints three or four times.
     const prev = this.items[this.items.length - 1];
     const story = prev?.race;
-    const back = race === undefined ? stepBackAt(prev, now) : null;
+    // (Round 11, clear5: a charm's take retires the race word it cuts: Fx.take.)
+    const back = race === undefined && o.take !== true ? stepBackAt(prev, now) : null;
     if (prev && story !== undefined && back !== null && !this.queued.some((q) => q.race === story)) this.queue(prev.label, 0, prev.tone, HOLD_MS, story, back, prev.who, true);
     this.items.push(item);
     this.cap(MAX_LINES);
@@ -587,6 +635,7 @@ export class Fx {
     this.bankWait = null;
     this.wardTimer = 0;
     this.wardAt = -1e9;
+    this.arch = false;
     this.dropQueued();
     this.exitUntil = 0;
     this.recent.clear();

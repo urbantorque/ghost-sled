@@ -37,7 +37,7 @@ function rig(firsts: string[] = [], hudMore: Record<string, unknown> = {}) {
     distanceNow: 1200,
     ...hudMore,
   } as unknown as Hud;
-  const fx = { pop: rec('fx.pop'), side: rec('fx.side'), flowIn: rec('fx.flowIn'), stomp: rec('fx.stomp'), stamp: rec('fx.stamp'), cashIn: rec('fx.cashIn'), lost: rec('fx.lost'), retireStamp: rec('fx.retireStamp'), ward: rec('fx.ward') } as unknown as Fx;
+  const fx = { pop: rec('fx.pop'), side: rec('fx.side'), flowIn: rec('fx.flowIn'), stomp: rec('fx.stomp'), stamp: rec('fx.stamp'), cashIn: rec('fx.cashIn'), lost: rec('fx.lost'), retireStamp: rec('fx.retireStamp'), ward: rec('fx.ward'), gate: rec('fx.gate'), take: rec('fx.take') } as unknown as Fx;
   const notices = { toast: rec('notices.toast'), race: rec('notices.race'), passed: rec('notices.passed'), grudge: rec('notices.grudge'), grudgeSettled: rec('notices.grudgeSettled'), finale: rec('notices.finale'), unlock: rec('notices.unlock'), yieldToCrash: rec('notices.yieldToCrash'), stageLine: rec('notices.stageLine'), finish: rec('notices.finish'), marquee: rec('notices.marquee'), momentLive: rec('notices.momentLive'), momentDone: rec('notices.momentDone'), hasFirst: (w: string) => firsts.includes(w) } as unknown as Notices;
   const router = new BeatRouter(hud, fx, notices);
   return { calls, router, of: (tag: string) => calls.filter((c) => c[0] === tag) };
@@ -810,5 +810,95 @@ describe('run 2’s set pieces read', () => {
     const r = rig();
     r.router.handle([mq('gates', 'Ride through every gate'), mo('gates', 'start', 0, 7), mo('gates', 'step', 1, 7), mo('gates', 'miss', 0, 7), mo('gates', 'step', 1, 7)]);
     expect(r.of('notices.momentLive').map((c) => c[2])).toEqual(['0\u00a0of\u00a07\u00a0gates', '1\u00a0of\u00a07\u00a0gates', 'Missed a gate']);
+  });
+});
+
+// Round 11 (clear5, DECISIONS 441): inside 60 m of a charm gate its arches' tags win over a stage card; a race started
+// level with its rider says "Stay ahead"; a charm's take holds its whole life (Fx.take).
+describe('round 11, clear5: the arches, the race card and the take', () => {
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'performance'] });
+    vi.stubGlobal('window', globalThis);
+    vi.stubGlobal('document', { createElement: (tag: string) => new FakeEl(tag) });
+    vi.stubGlobal(
+      'MutationObserver',
+      class {
+        observe(): void {}
+      },
+    );
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.useRealTimers();
+  });
+
+  const band = () => {
+    const parent = new FakeEl('div');
+    const n = new Notices(parent as unknown as HTMLElement);
+    const up = (): string | null => (n.current as unknown as FakeEl | null)?.className ?? null;
+    const classes = (): string[] => {
+      const out: string[] = [];
+      const walk = (e: FakeEl): void => {
+        out.push(e.className);
+        for (const c of e.children) walk(c);
+      };
+      const cur = n.current as unknown as FakeEl | null;
+      if (cur) walk(cur);
+      return out;
+    };
+    return { n, up, classes };
+  };
+  const stage = (n: Notices) => n.stageLine('Timberline Glades', '0:42.2', { text: '0.1 s ahead of Old Wren', kind: 'pool', name: 'Old Wren', tone: 'ahead' }, '11.2 s ahead of your best', 'Stage 1');
+
+  it('a stage card without its time before the arches waits for the gate, and goes up after it without its rider split', () => {
+    const { n, up, classes } = band();
+    // 90 m from the gate at 30 m/s: a second to the arches' 60 m, less than the card's two.
+    expect(n.archAhead(90, 30)).toBe(false);
+    stage(n);
+    expect(up()).toBeNull();
+    expect(n.archAhead(50, 30)).toBe(true);
+    // Held past the stage's three seconds of waiting: its wait starts at the gate.
+    vi.advanceTimersByTime(4000);
+    expect(up()).toBeNull();
+    n.archAhead(Infinity, 30);
+    expect(up()).toContain('gs-line');
+    // The race at the line has moved on by the gate: the split against Old Wren is gone, the best stays.
+    expect(classes().some((c) => c.includes('is-split'))).toBe(false);
+    expect(classes().some((c) => c.includes('k-you'))).toBe(true);
+  });
+
+  it('a stage card with its time before the arches goes up, and leaves at 60 m', () => {
+    const { n, up } = band();
+    n.archAhead(200, 30);
+    stage(n);
+    expect(up()).toContain('gs-line');
+    vi.advanceTimersByTime(1200);
+    n.archAhead(59, 30);
+    expect(up()).toBeNull();
+    // Not back after the gate: it had its moment.
+    n.archAhead(Infinity, 30);
+    expect(up()).toBeNull();
+  });
+
+  it('a race started level with its rider, or ahead, says "Stay ahead"; one behind its rider "Beat"', () => {
+    const juno: GhostRef = { id: 6, name: 'Juno Vale', kind: 'pool', dx: 0 };
+    const level = rig();
+    level.router.handle([{ type: 'showdown', tick: 1, phase: 'start', ghost: juno, markerZ: 1495, ahead: 0.6 }]);
+    expect(level.of('notices.race')).toEqual([['notices.race', 'Stay ahead of Juno', 'pool', 'Reach the pillars first']]);
+    const behind = rig();
+    behind.router.handle([{ type: 'showdown', tick: 1, phase: 'start', ghost: juno, markerZ: 1495, ahead: 2.5 }]);
+    expect(behind.of('notices.race')).toEqual([['notices.race', 'Beat Juno in 290\u00a0m', 'pool', 'Reach the pillars first']]);
+  });
+
+  it("a charm's take is the take's own line (Fx.take), its offer near the gate the gate's", () => {
+    const r = rig();
+    r.router.handle([
+      { type: 'charmGate', tick: 1, phase: 'near', gate: 0, offers: [1, 2, 3], id: -1, lane: -1, say: { label: 'Ride through one', points: 0, tone: 'normal' } },
+      { type: 'charmGate', tick: 2, phase: 'take', gate: 0, offers: [1, 2, 3], id: 2, lane: 1, say: { label: 'Guardian Wisp charm: a save each stage', points: 0, tone: 'big' } },
+    ] as unknown as Beat[]);
+    expect(r.of('fx.gate').map((c) => c[1])).toEqual(['Ride through one']);
+    expect(r.of('fx.take').map((c) => c[1])).toEqual(['Guardian Wisp charm: a save each stage']);
+    expect(r.of('fx.pop')).toHaveLength(0);
   });
 });

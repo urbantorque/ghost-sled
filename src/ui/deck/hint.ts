@@ -11,6 +11,12 @@ export const HINT = {
   'hint.steer.mouse': 'Move to steer',
   'hint.steer.touch': 'Drag to steer',
   'hint.steer.pad': 'Steer',
+  // Round 11 (clear5): a sled off the course (over the bank after a save, sat in the trees) is told the way back, with the
+  // steer lesson's keys or thumb. A tip's four words.
+  'hint.back.keys': 'Steer back on course',
+  'hint.back.mouse': 'Move back on course',
+  'hint.back.touch': 'Drag back on course',
+  'hint.back.pad': 'Steer back on course',
   // Crouch, on the first straight: holding the button tucks the rider and the sled runs faster.
   'hint.crouch': 'Hold to crouch',
   // Jump, from a second before a lip while the button is held.

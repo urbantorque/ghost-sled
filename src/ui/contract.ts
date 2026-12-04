@@ -592,7 +592,8 @@ export interface MirrorRect {
 
 export type StyleTone = 'normal' | 'big' | 'perfect' | 'lost' | 'best';
 export type ToastTone = 'ghost' | 'mission' | 'gift' | 'warn' | 'info' | 'grudge' | 'finale' | 'unlock';
-export type HintKind = 'steer' | 'crouch' | 'drift' | 'pop' | 'stomp' | 'draft' | 'spin' | 'flip' | 'boostPop' | 'dash' | 'flipSpin' | TipKind;
+// (Round 11, clear5: 'back', "Steer back on course" with the steer lesson's keys, to a sled off the course: hints.ts.)
+export type HintKind = 'steer' | 'crouch' | 'drift' | 'pop' | 'stomp' | 'draft' | 'spin' | 'flip' | 'boostPop' | 'dash' | 'flipSpin' | 'back' | TipKind;
 /** Round 11 (teach1, T3): the first-time tips the lesson lane also carries: the charm gate's "Ride through a charm", and the
  *  slots for the lamplit line's and the ghosts' gift's first moments (the mech1 lane's words), and the first combo worth
  *  keeping's "Keep jumping for combos". */
@@ -674,6 +675,9 @@ export interface GameUI {
   tipQuiet?(): boolean;
   /** Round 11 (clear4): a race card has just gone up (no tip starts under it). */
   raceCard?(): boolean;
+  /** Round 11 (clear5, DECISIONS 441): the next charm gate not yet ridden is `m` metres ahead (Infinity: none, or no tags
+   *  this run) at `speed` m/s. Inside 60 m its arches' tags win: a stage card waits for the gate, a pass line is not said. */
+  archAhead?(m: number, speed: number): void;
   showResults(m: ResultsModel): void;
   /** Round 8: the Almanac and the Spirit Album (the screens lane builds them; optional until it does). */
   showAlmanac?(m: AlmanacModel): void;

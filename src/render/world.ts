@@ -181,6 +181,10 @@ const frameGrad = { x: 0, z: 0 };
 const frameNormal = new Vector3();
 const frameFwd = new Vector3();
 const frameDir = new Vector3();
+/** Round 11 (clear5): the way down the course, for the chase past the course's edge, and how far past it (m) the chase
+ *  looks fully down the course. */
+const offDir = new Vector3();
+const OFF_LOOK_E = 3;
 const FOCUS_LIFT = new Vector3(0, 0.9, 0);
 const LANTERN_LIFT = new Vector3(0, 1.8, 0);
 
@@ -2244,6 +2248,18 @@ export class World {
 
     // Camera.
     const dir = s.speed > 1 ? frameDir.set(s.vx, 0, -s.vz).normalize() : fwd;
+    // (Round 11, clear5: past the course's edge the chase turns toward the way down the course, fully OFF_LOOK_E past it.
+    // After a save at the edge the sled ran on up the bank across the slope; the lens turned with it, across the slope and
+    // then round to the rider's face, and the course left the frame while seven riders went by.)
+    if (v.mode === 'run' && v.sim && !this.rider.crashing) {
+      const e = this.course.edgeExcess(s.x, s.z);
+      if (e > 0) {
+        const k = Math.min(1, e / OFF_LOOK_E);
+        const dcx = (this.course.centerX(s.z + 5) - this.course.centerX(s.z - 5)) / 10;
+        offDir.set(dcx, 0, -1).normalize();
+        dir.lerp(offDir, k).normalize();
+      }
+    }
     // Contract C4: a wide landscape results screen settles into a hero shot of the wreck beside the
     // panel. Contract C6: on a portrait screen the card leaves the top RESULTS_BAND (plus the safe-area
     // inset) open, and the hero shot centres the wreck in that band. Narrow landscape screens keep

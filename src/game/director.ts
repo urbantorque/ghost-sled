@@ -814,6 +814,15 @@ export class Director {
     const sim = f.sim;
     this.rivalEvents.length = 0;
     if (f.rivals) this.rivalEvents.push(...f.rivals);
+    // (Round 11, clear5: a showdown never said, won this frame, wins in silence even when the sim's own line for it comes
+    // in the same frame: the style lines below are read before rivalsAndGates marks the quiet win. Clear4's third reading
+    // had "First to the pillars +1,100" with no race card and no line before it, the race held behind the run's start and
+    // its rider 17 m back when the hold lifted.)
+    for (const { tick, e } of this.rivalEvents) {
+      if (e.type !== 'showdown' || e.phase !== 'won') continue;
+      const id = f.tracks[e.rival]?.entry.id;
+      if (id !== undefined && (this.quietShowdown === id || this.heldShowdown?.ghost.id === id)) this.quietWonTick = tick;
+    }
     const s = sim.s;
     const run = this.run;
     const dt = Math.max(0, f.dt);
@@ -2119,7 +2128,7 @@ export class Director {
         if (!p || Math.abs(p.z - sim.s.z) > SHOWDOWN_STALE_M) {
           this.quietShowdown = held.ghost.id;
           this.showdownId = null;
-        } else this.push({ ...held, tick: sim.tick }, sim);
+        } else this.push({ ...held, tick: sim.tick, ahead: p.z - this.rz }, sim);
       }
     }
     for (const { tick, e } of this.rivalEvents) {
@@ -2140,7 +2149,9 @@ export class Director {
       const who = ghost.kind === 'you' ? tr('hud.pill.best') : ghost.name;
       if (e.phase === 'start') {
         this.showdownId = t.entry.id;
-        const b: BeatOf<'showdown'> = { type: 'showdown', tick, phase: 'start', ghost, markerZ: e.markerZ, say: { label: tr('say.raceToBanner'), points: 0, tone: 'big' } };
+        // (Round 11, clear5: where its rider is, for the card's words.)
+        const at = f.poses.get(t.entry.id);
+        const b: BeatOf<'showdown'> = { type: 'showdown', tick, phase: 'start', ghost, markerZ: e.markerZ, ahead: at ? at.z - this.rz : undefined, say: { label: tr('say.raceToBanner'), points: 0, tone: 'big' } };
         if (this.run?.callHeld) this.heldShowdown = b;
         else this.push(b, sim);
       } else {
