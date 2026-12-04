@@ -5176,8 +5176,6 @@ export class App {
     return false;
   }
 
-  /** Round 11 (clear5, DECISIONS 441): how far the next charm gate not yet ridden is, so its arches' tags win over a stage
-   *  card and a pass line inside 60 m (UI.archAhead). None on a save's first run, which wears no tags (world.ts). */
   /** Round 11 (clear5): the run whose Spirit Train has warned and not yet been asked for (trainCard). */
   private trainDue: unknown = null;
 
@@ -5215,6 +5213,8 @@ export class App {
     return this.offRun;
   }
 
+  /** Round 11 (clear5, DECISIONS 441): how far the next charm gate not yet ridden is, so its arches' tags win over a stage
+   *  card and a pass line inside 60 m (UI.archAhead). None on a save's first run, which wears no tags (world.ts). */
   private archAhead(sim: Sim): void {
     const m = sim.config?.firstRun ? Infinity : this.teach.gateIn(sim);
     // (A tag is gone 3 m before its arch: archtags.ts GONE_M.)
