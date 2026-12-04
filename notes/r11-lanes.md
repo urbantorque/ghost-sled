@@ -85,7 +85,7 @@ specific).
   **The sim stays closed.** clear3 and smooth3 share the one browser: batch, and give the slot back between batches. clear4 (DECISIONS 439, port 4913) follows clear3 on round-11 with clear3 merged; smooth4 (DECISIONS 440, port 4923) follows smooth3 with it merged. clear4 and smooth4 share the one browser. clear5 (DECISIONS 441, port 4913) follows clear4 on round-11 with clear4 merged, beside smooth4; qa starts once both are merged. qa (DECISIONS 443, ports 4935 and 4936) starts from round-11 at
   3f3d3805 with every lane merged, alone on the machine. looks (DECISIONS 444, port 4937, `notes/r11-briefs/looks.md`)
   follows qa on round-11 with qa merged, alone on the machine; the main lane's quiet sitting follows looks (merged,
-  DECISIONS 445), on round-11 against main, alone on the machine.
+  DECISIONS 445), on round-11 against main, alone on the machine; it ran on 5 December, 01:15 to 06:04 (DECISIONS 446).
 - **Stopping a capture:** stop the capture's own process (and its browser) by id, not only the shell that launched it.
   A loop orphaned by its stopped wrapper opened a second browser on 1 December. Every script that opens a browser
   takes the slot first under its own name and opens the browser only once `who` shows the slot is that name's.

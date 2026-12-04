@@ -6384,9 +6384,68 @@ that read apart.
       all on one side); an old command rerun with its seed may now put a frame on the other side, and a stored key
       still scores its own answers. It also takes `--strip`: a pair's strip copied whole to one side.
     - *Seen, not judged:* pale green, flat-shaded box pillars along Frostfang's right cliff crest near 250 m, on both
-      sides of every Frostfang pair (a critic's find; the main lane's crop of 1920x1080 frame 2 shows four). Round 12
-      asks whether they are the ice's dressing or a material gone flat.
+      sides of every Frostfang pair (a critic's find; the main lane's crop of 1920x1080 frame 2 shows four). They are
+      the crest's seracs as built (`framing.ts`: four a wall, each a jittered 2.6 by 9 by 2.2 m box in #A8DDF2 or
+      #7FC4E6, which the dawn light turns green), not a material gone flat. To round 12: seracs that read as ice, not
+      as blocks (the hazards' crystal facets in `meshes.ts` are the model).
     - *D5* is unchanged by this lane: not met (444).
     - *Next:* the quiet sitting (`scripts/playtest/r11-sit.sh`), round-11 at this entry against main, alone on the
       machine; then the release candidate and the report.
+    - *ART.md, LISTENING.md:* nothing changes.
+
+446. **The quiet sitting, the profiles after it, the release candidate and the report** (`notes/r11-report.md`; the
+    sitting's raw output in `shots/r11/main/sit/`, the profiles in `shots/r11/main/trace/`, the release's logs in
+    `shots/r11/main/release/`).
+    - *The sitting* (`scripts/playtest/r11-sit.sh`, 5 December 01:15 to 06:04): release builds of round 10 (`main`,
+      1e3068fd) and round 11 (95b425fe), each part on one and then the other with the order swapped part by part, a
+      fresh headless browser a probe. On mains at 100% throughout, the CPU at 0 to 20% at each part's start, alone on
+      the machine but for an idle Edge of the owner's.
+      - **Smoother wherever a run is under way.** Three minutes from a first run, nine probes a build: round 11 no frame
+        over 100 ms and its longest 33 to 50 ms, round 10 one at 100.1 and its longest 67 to 100. A switch, once the run
+        starts: round 11 none over 100 ms, the longest 33 to 83; round 10 one (Sakura, 133). The modes (the Daily, a
+        Trial, a Long Night leg and three Run Agains, desk and phone): round 11 none over 100 ms in a run and a run's
+        start 33 to 83 ms; round 10 seven over 100 in eight probes and its starts 50 to 217. 60 fps on all eight at
+        High, Medium, the phone and Ultra: round 11 59.9 to 60.0 on all 32 (the Old Run included), round 10 58.2 to
+        60.0. Forty runs in one session: the heap after GC 29.4 to 45.3 MB, level from run 21 (round 10 29.2 to 42.3),
+        run 40's frames run 1's, two frames over 50 ms in forty runs (round 10 none). 144 and 165 Hz: the sim the same
+        to the last digit at 300, 900 and 1,500 m on two mountains; in real time 135 and 141 frames a second drawn with
+        the sim at 60.0 and 59.7 ticks. The HUD's words at one moment differ between rates, as round 10's did.
+      - **Slower in two places.** Ride clicked the moment it is in the page on a first visit (`load`, `load2`): it
+        works at 4x in 3.89 and 3.95 s against round 10's 3.05 and 3.03, and at 1x in 1.15 and 1.35 s against 0.98 and
+        0.95, every round 11 try slower than every round 10 try; the first frame 416 and 419 ms at 1x against 360 and
+        368. Low at 6x: a 30 fps median and a p95 of 45 ms or less on 1 of 8 in each pass (Gablefall), against round
+        10's 4 and 3; round 11's p95 is 50 ms on seven.
+    - *The profiles* (`scripts/playtest/r11-main-trace.sh`, `.js`, `.mjs` and `-win.mjs`: both builds again with source
+      maps, a CDP CPU profile at 250 us and the app's state each frame).
+      - **Ride at once, 4x** (two tries a build; click to run 2,243 and 2,033 ms against 1,435 and 1,643). Three parts.
+        The probe's own click lands about 0.9 s after Ride is in the page: Playwright's checks wait on the title's
+        frames, heavier at 4x for the run's start made ahead (`world.ts prepareStart`). The click's capture listener
+        then takes about 0.58 s, nearly all the sound: `engine.ts unlock` builds the Core, and `takeSamples` makes at
+        once the samples the title began in idle slices at the compile's end (`prepare`, smooth4) and had not finished
+        (`drums.ts`, `buffers.ts`). Round 10 did the same in one try of two, when its sound's chunk had landed in time.
+        Last, the run's first frame, about 0.3 s (startRun, the terrain's prime, the start piece, the ghosts' bodies).
+      - **Low at 6x** (the Old Run and Gullhaven, 10 s each, the run started by `?autoride` without a click): 27.0 ms
+        of CPU a frame at 6x against 24.6 on the Old Run (371 frames against 408), 322 against 345 frames on Gullhaven.
+        No one cost: the sound is a wash (round 10 runs its Core, about 300 ms in 10 s; round 11, with no gesture, makes
+        its samples, about 360), and the rest is spread over the scaler's GPU timer queries (about 76 ms in 10 s; the
+        scaler acts on Low too), the HUD and its words, the lessons, `kindtwins.ts` and the browser's own work.
+    - *Not changed at the release* (the main lane's call): a gesture that finds the samples unmade could only resume
+      the context and leave the Core to the idle path (`earlyContext` already builds it once the samples are made and a
+      gesture has come). It would take about half of the 4x gap away, and a first visit's quick click would start its
+      run silent for a moment while a slow device made the samples in the run's idle slices. It touches the unlock and
+      autoplay path qa verified, no one can listen to it tonight, and the sitting measured the build as it ships. Low's
+      loss is many small costs, a lane's work to time one by one. Both go to round 12 with these profiles.
+    - *The release* (`npm run release`'s three steps at 95b425fe, the tests on three workers): 150 files and 2,537 tests
+      green, tsc clean. `dist/ghost-sled.zip` 90.15 MB (round 10 90.11), the whole build 94.75 MB of 110, 103 files of
+      1,500, the initial download 11.78 MB of 20. The script before the title as round 10 counted it (the entry and its
+      modulepreloads): 2,508.5 KiB, over round 10's bar of 2,441.4 (2.5 MB), which round 10 met at 2,436.5. Round 11's
+      brief did not set it again; it is named in the report.
+    - *The report* (`notes/r11-report.md`): every QA and sitting figure filled; the looks lane's two results; the round
+      12 list with the two slower places, the arcs' tails at 0.6 and 0.72, and Frostfang's crest seracs; the owner's
+      seventh question now names the sitting. README has a Round 11 section with the sitting's table.
+    - *Corrected:* 445's "seen, not judged" named the green pillars on Frostfang's crest only as a question; they are the
+      crest seracs as built (`framing.ts`), said so in 445 itself.
+    - *Next, the owner's:* merging `round-11` to `main` and pushing, publishing, the CrazyGames upload and a session in
+      their QA tool, Safari (WebKit's download), the release week for `EIGHT_FROM`, and whether round 11 ships with the
+      short bars and the two slower places or waits for a round 12 first. Nothing is merged, pushed or published.
     - *ART.md, LISTENING.md:* nothing changes.

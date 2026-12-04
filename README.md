@@ -1161,6 +1161,46 @@ on one build and then the other (DECISIONS 430 has every figure; raw output in `
 What this does not show: a person's hands on any of it; Safari or Firefox; a real phone; a low-end device rather than
 this laptop throttled; a 144 Hz screen (the clock is proven the same at 60, 144 and 165 Hz, DECISIONS 429).
 
+## Round 11: learn it by riding, smooth everywhere, and a line of lamps
+
+The round's report is `notes/r11-report.md` (what changed, what was measured, what is still short, what needs a
+person, the owner's decisions and a play route); its decisions are DECISIONS 433 to 446. In short: a new player learns
+the lantern, its save and the combo on the snow on run 1, one tip at a time in four words or fewer, and How to Ride
+says every lesson in the player's own way (keys, mouse, pad or touch). A run starts without a catch, a cold first visit
+rides sooner (7.8 s from 9.6), the resolution scaler judges by the GPU's own time, and a 144 or 165 Hz screen plays
+as 60 Hz does. Two new
+things feed the lantern: the lamplit line (five lamps ridden clean light a whole lantern, from run 6, in every mode)
+and the ghosts' gift (pass a ghost close while you both ride clean and it gives you light, from run 1). Both are
+deterministic, so a Daily hangs the same lines for every player, and round 10's records replay exactly. QA as
+CrazyGames runs it found nothing failed. The look-and-feel bar is not met: the new-player critic scored 6.5 against
+8, and the crowded top centre, the charms against the lantern and figures that disagree lead round 12's list.
+
+### Round 11 performance
+
+One sitting on this laptop on mains power, held awake, nothing else of ours running: `scripts/playtest/r11-sit.sh` on
+release builds of round 10 (`main`) and round 11 served by `vite preview`, a fresh browser per probe, each part run on
+one build and then the other (DECISIONS 446 has every figure; raw output in `shots/r11/main/sit/`, the profiles after
+it in `shots/r11/main/trace/`). Medians.
+
+| | Round 10 | Round 11 |
+| --- | --- | --- |
+| Script before the title (the entry and its preloads) | 2,436.5 KiB | 2,508.5 KiB |
+| First frame at 1x, at 4x CPU throttle (two passes) | 360 and 368 ms, 1,382 and 1,396 | 416 and 419 ms, 1,602 and 1,564 |
+| Ride works (in the page and clicked at once) at 1x, at 4x | 0.98 and 0.95 s, 3.05 and 3.03 | 1.15 and 1.35 s, 3.89 and 3.95 |
+| Three minutes from a first run, each tier, desk and phone: frames over 100 ms, the longest | 1, 67 to 100 ms | 0, 33 to 50 ms |
+| A switch to the Old Run, Gullhaven, Gablefall and Ember to Sakura, once the run starts: over 100 ms, the longest | 1, 67 to 133 ms | 0, 33 to 83 ms |
+| The Daily, a Trial, a Long Night leg and Run Again, desk and phone: over 100 ms in a run, a run's start | 7 in 8 probes, 50 to 217 ms | 0, 33 to 83 ms |
+| High, Medium, the phone and Ultra on all eight, a first run, frames a second | 58.2 to 60.0 | 59.9 to 60.0 |
+| Low at 6x: mountains at a 30 fps median with a 95th percentile of 45 ms or less (two passes) | 4 and 3 of 8 | 1 and 1 of 8 |
+| Forty runs in one session: heap after GC, run 1 to run 40 | 29.2 to 42.3 MB | 29.4 to 45.3 MB, level from run 21 |
+| The same run at 60, 144 and 165 Hz | (proven, DECISIONS 429) | the sim the same to the last digit |
+
+Round 11 rides smoother than round 10 everywhere a run is under way, and is slower in two places: Ride clicked at once
+on a first visit (the click makes the sound's samples the title had not finished, and the title's frames are heavier
+at 4x), and Low at 6x (about 2.4 ms more CPU a frame at 6x, spread over the scaler's GPU timer, the HUD and the
+lessons). Both go to round 12 with their profiles. What this does not show: a person's hands on any of it; Safari or
+Firefox; a real phone; a low-end device rather than this laptop throttled.
+
 ## Layout
 
 | Path | Contents |
