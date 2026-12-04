@@ -57,7 +57,7 @@ const INIT = (mode) => {
         if (m.type() === 'error' || m.type() === 'warning') R.console.push(m.type() + ': ' + m.text().slice(0, 200));
       });
       p.on('response', (r) => {
-        if (/worker/.test(r.url())) R.requests.push({ url: r.url(), status: r.status() });
+        if (/worker/.test(r.url()) || r.status() >= 400) R.requests.push({ url: r.url(), status: r.status() });
       });
       p.on('requestfailed', (r) => R.requests.push({ url: r.url(), failed: (r.failure() || {}).errorText }));
       await p.goto(url, { timeout: 120000 });
@@ -69,7 +69,24 @@ const INIT = (mode) => {
       }
       if (!f) throw new Error('no game frame');
       R.frameUrl = f.url();
-      await f.waitForFunction(() => window.__gs && window.__gs.phase === 'title' && !window.__gs.world.warming && Array.from(document.querySelectorAll('[data-fk="ride"]')).some((e) => e.checkVisibility()), null, { timeout: 120000, polling: 200 });
+      const ready = await f.waitForFunction(() => window.__gs && window.__gs.phase === 'title' && !window.__gs.world.warming && Array.from(document.querySelectorAll('[data-fk="ride"]')).some((e) => e.checkVisibility()), null, { timeout: 90000, polling: 200 }).then(() => true).catch(() => false);
+      if (!ready) {
+        // (The first pass timed out here, in the worker mode: say what the frame holds instead of ending.)
+        R.notReady = await f.evaluate(() => {
+          const gs = window.__gs;
+          return {
+            gs: typeof gs, phase: gs && gs.phase, warming: gs && gs.world ? gs.world.warming : 'no world', ready: document.readyState,
+            rides: Array.from(document.querySelectorAll('[data-fk="ride"]')).map((e) => e.checkVisibility()),
+            text: (document.body.innerText || '').slice(0, 300), href: location.href, stk: window.__qaStk,
+            storage: (() => { try { localStorage.setItem('qa', '1'); return 'ok'; } catch (e) { return String(e).slice(0, 120); } })(),
+          };
+        }).catch((e) => ({ evalError: String(e).slice(0, 200) }));
+        await p.screenshot({ path: `${out}stk-${mode}-notready.png` });
+        all[mode] = R;
+        console.error(`${mode}: not ready ${JSON.stringify(R.notReady).slice(0, 400)} console ${JSON.stringify(R.console).slice(0, 300)} requests ${JSON.stringify(R.requests).slice(0, 300)}`);
+        await ctx.close();
+        continue;
+      }
       await p.waitForTimeout(2500);
       const b = await f.evaluate(() => { const e = Array.from(document.querySelectorAll('[data-fk="ride"]')).find((x) => x.checkVisibility()); const q = e.getBoundingClientRect(); return { x: q.x + q.width / 2, y: q.y + q.height / 2 }; });
       await p.mouse.click(b.x, b.y);
