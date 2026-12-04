@@ -41,7 +41,11 @@ Everything on the release build (`vite build` in the heavy slot, then `vite prev
    in at most 1 of 3.
 7. **D5, the new-player sheet again** on the release build: runs 1 to 6 by keys and by touch with teach1's method,
    two fresh critics a form and two fresh markers (`notes/r11-sheet.md`; the bar 9 of 10 on both forms), and the
-   new-player critic on the first five minutes, two fresh readings (the bar a mean of 8).
+   new-player critic on the first five minutes, two fresh readings (the bar a mean of 8). Use clear5's method
+   (`notes/r11-clear5.md` sections 0, 3 and 4, its scripts `scripts/playtest/r11-clear5-*`): run 2's content held to
+   one chaos seed and pilot, and run 6 on a mountain with a lamplit line on both forms (clear5's touch run 6 rode The
+   Old Run and lost Q10 to the route). These are the round's last readings (DECISIONS 443): one reading each, no
+   fixes between, and the critics' worst lists go to round 12 as they stand.
 8. **The web-design-guidelines skill** over every screen file this round changed (`git diff --name-only main round-11
    -- src/ui`): the sweep across the lanes.
 9. **The release build once with `?debug`**, to read three's shader logs: no shader error or warning.
@@ -60,7 +64,15 @@ Everything on the release build (`vite build` in the heavy slot, then `vite prev
     iframe). The album's stickers are written by it. With `Worker` or `OffscreenCanvas` removed by an init script,
     the page's own encoder writes the same stickers and the console stays clean.
 
-Keep your scratch files under `shots/r11/qa/`, never the session's scratchpad: other lanes write there too.
+13. **The Spirit Train's card in a blind pair** (DECISIONS 443). clear5's card waited for the train and went up with
+    the rider in the air (its pair went 3 of 3 to clear4's); the main lane made it wait for the rider on the snow too,
+    and dropped it once the whole train is out of reach. Judge it in motion, as a strip, against clear4's (`dc5b50eb`),
+    three fresh critics with `scripts/playtest/blind-pairs.mjs`. If clear4's is picked by 2 of 3, say so: the card
+    goes back to clear4's timing at your merge. Read the let-go finale, "Spirit Train went by", in the same strip.
+
+Keep your scratch files under `shots/r11/qa/`, never the session's scratchpad: other lanes write there too. Run the
+full suite in the heavy slot before any reading or pair counts (three of clear5's commits failed `deckscreens`
+unseen).
 
 **Fix what you find when the fix is small and plainly right** (a CSS rule, a guard, a missing word), each in its own
 commit with a before and after frame. Anything larger, and anything that changes what a screen shows or when, goes in

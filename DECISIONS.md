@@ -6192,3 +6192,83 @@ that read apart.
         qa on, a lane keeps its scratch files under its own `shots/r11/<lane>/`.
     - *LISTENING.md:* nothing heard changes. The device opens earlier and silent. The first press still builds the Core
       and plays its sound.
+
+443. **clear5 merged: the set pieces' asks and the race card mended, the critic still at 6 of 8, the fly-in out**
+    (`notes/r11-clear5.md`; raw output in `shots/r11/clear5/`). Merged after smooth4 with no conflict. tsc clean; the
+    full suite 149 files, 2,530 tests.
+    - *What it did* (seven commits, run 2 held to one chaos seed and pilot on Pinecrest):
+      - **DECISIONS 441's calls:** "Lantern lit / Each cell saves you"; the boost's done line ticks its instruction,
+        then "Costs one save", and no lesson or tip starts under it; "Beat a ghost" in the missions; a charm's take line
+        holds its life, a paid combo waits behind it and a race word it cuts is retired; inside 60 m of a gate its tags
+        win over a pass line and a stage card.
+      - **The set pieces' asks:** the First Drop's "Jump through the rings" (not "high": the lip's masts carry the
+        highest rings in the frame); the Spirit Train's card waits for its train, 6 m ahead of the rider, and its
+        seconds ridden end once the whole train is 30 m ahead, out of reach.
+      - **The sled off the course after a save:** "Steer back on course" (touch "Drag back on course") on the snow
+        past the edge under 15 m/s for a second, and past the edge the chase looks down the course, not into the bank
+        (`world.ts`). The cause, a save keeping the sled's heading into the bank, is the sim's.
+      - **The race card against the race:** with its rider level or behind, "Stay ahead of Juno" and "Stay ahead for
+        240 m"; the race's words never step back; a duel with the race's rider is quiet for 10 s after it is decided.
+      - **Smaller:** "Survived" said 40 m past a graveyard and never after a fall there; a loss's own line holds 1.2 s
+        against a race word; "You took the lead" never again after a line cuts it; a rider said passing you is not
+        said pulling ahead for 5 s; a fall under Comet's Tail with a cell lit as it came told as the trade; a first jump
+        done before its lesson showed named in its flight; a ghost's light said once the gift's tip has shown; the
+        lights' tip wears a flame; a lamplit line's card says "Boosted: line dark"; "New mountain · 4 of 4 ghosts
+        beaten".
+    - *The bars, none met:*
+      - **The critic:** reading 0 (the merged tree, not counted) 7 and 6; readings 1, 2 and 3 each 6 and 6. Mean 6.0
+        against 8. Each fix left the worst list and the next fault down took its place. Reading 3's worst: the race to
+        the pillars against the place ("Juno Vale got there first" with the place at 1st: she reached them and was
+        passed); run 1's top centre at 10 to 30 s; the lantern's card cut 0.2 s up by the first save's; names never
+        shown ("Survived", "Close call", "Through a ghost", "Air"); the Spirit Train's card with the rider in the air.
+        Both critics named the First Drop's "Jump through the rings / 0 of 3 rings" among what helped most.
+      - **The sheet:** keys 9 and 9 (it did not hold 10), touch 7.5 and 8.5 (mean 8.0 against 9). Touch Q10 took 0
+        from both: touch run 6 rode The Old Run, which has no lamplit line. Q8 lost half for three of four: every keys
+        crash was saved, so no combo was seen lost.
+      - **Blind pairs, 6 of 9 met:** the rings' ask, the boost's done line, the lantern's card, "Stay ahead", the gate
+        tags inside 60 m and the sled off the course. Missed: run 1's fly-in (2 of 3, judged mostly on the start's
+        ghosts changing place, not the lens), the Spirit Train's card (3 of 3, the rider in the air) and run 2's
+        results card (2 of 3, read against a 7th place).
+      - Three of its commits failed `deckscreens` (plain spaces in "{n} of {n}"); the last puts in the non-breaking
+        spaces and is green. The words on screen are the same, so reading 3 stands.
+    - *The calls* (the main lane's, by 433):
+      - **Kept:** the train's seconds ridden end once it is out of reach (the gifts with them: what the card says was
+        done); a first jump done untaught counts as the jump's lesson seen; "4 of 4 ghosts beaten" (its pair is
+        confounded by the run's place, and "of 4" settles reading 1's two counts); a ghost's light waits for the gift's
+        tip; and every change whose pair was met.
+      - **Taken out at the merge:** run 1's fly-in from 12 m behind and 5 m up, and the `fly` term in the carve's hold
+        (`camera.ts` as clear4 left it; `tests/r11clear4.test.ts`'s fly-in case as clear4's). Its pair missed, and no
+        reading critic named either fly-in. Run 1's opening shot goes to round 12 with the start's field, so that a
+        pair can hold the ghosts still.
+      - **Changed at the merge:** the Spirit Train's card waits for the rider on the snow as well as the train 6 m
+        ahead, and is not asked once the whole train is out of reach (a card asking to ride behind a train already
+        gone would contradict its finale; `app.ts trainCard`, read from the sim). The let-go finale says "Spirit Train
+        went by" in place of "The Spirit Train passed", which was read as the player's failure (four words, the HUD's
+        bar). qa judges the card
+        in a blind pair against clear4's (in motion, as a strip); if clear4's is picked by 2 of 3, the card goes back
+        to clear4's timing at qa's merge.
+      - **No clear6 this round.** Three lanes held the critic at 6 to 6.5 while its worst list changed each time; what
+        is left on it is round 12's. qa's sheet and critic on the release build (its item 7) are the round's last
+        reading, with clear5's method: reading 0 does not count, run 2's content is held fixed, and run 6 meets a
+        lamplit line on both forms.
+      - **To round 12:**
+        - the race to the pillars said against the place (name the pillars in the result, or hold the place's step
+          behind the race's word) and the pillars standing past the frame (a marker seen from the race's start);
+        - run 1's top centre at 10 to 30 s (the lantern's arrival, its tip, the combo, a race card, passes, a tag and
+          chatter within four seconds);
+        - the lantern's card cut by the first save's (the save's card waits for the lantern card's least time);
+        - names never shown: "Survived" with no sign in the frame, "Close call", "Through a ghost", "Air", and "Jumped
+          over it" (the sim says what was jumped, or "Clean jump");
+        - a save leaves the sled heading into the bank (`sim.ts`, the ward keeps its heading; the probe
+          `scripts/playtest/r11-clear5-offcourse.ts` is its measure);
+        - the lip's masts' lights another shape than a ring;
+        - a rival's tag never drawn under the airborne rider;
+        - run 2's results pointing the wrong way (the level and charm read as the next goal, Run Again naming a rider
+          met in no race);
+        - the gift's tip's moment widened, so a ghost's light is said on keys runs too.
+    - *ART.md 10* takes clear5's text as its reading 3 copy had it, with the train's card waiting for the snow and its
+      let-go finale. ART.md 8 is unchanged (the fly-in is out).
+    - *The slot scripts* take 442's two changes (`browser-slot.sh`, `slot-take.sh`): a holder's time that cannot be
+      read is a live hold, and a take of the free slot waits while any playwright Chrome or Edge is open on the machine
+      (asked of Windows, 0.7 s, only when the slot is free).
+    - *LISTENING.md:* nothing heard changes.

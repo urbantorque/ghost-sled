@@ -13,17 +13,28 @@ SLOTS="C:/Users/roger/OneDrive/Desktop/Ghost Sled/shots/r8/slots"
 lane="$1"; deadline=$(( $(date +%s) + ${2:-60} * 60 ))
 [ -z "$lane" ] && { echo "usage: slot-take.sh <lane> [minutes]"; exit 1; }
 mkdir -p "$SLOTS"
+# (Round 11, DECISIONS 442: an unread holder's time is a live hold, never a stale one. A `cut` killed mid-read gave 0,
+# and a live hold was removed under clear4's open browser on 3 December.)
+fresh() { case "$1" in ''|*[!0-9]*) return 0 ;; esac; [ $(( $(date +%s) - $1 )) -le "$2" ]; }
+# (Round 11, DECISIONS 442: a take waits while any playwright Chrome or Edge is open on the machine, a lane's or not:
+# from 10:09 to 10:25 on 4 December one from outside Ghost Sled ran beside a lane's. Asked only when the slot is free.)
+pw_open() {
+  local n
+  n=$(powershell.exe -NoProfile -NonInteractive -Command "@(Get-CimInstance Win32_Process -Filter \"Name like '%chrom%' or Name like 'msedge%'\" | Where-Object { \$_.CommandLine -like '*playwright_chromiumdev_profile*' }).Count" 2>/dev/null | tr -d '\r ')
+  case "$n" in ''|*[!0-9]*) return 1 ;; esac
+  [ "$n" -gt 0 ]
+}
 while :; do
   for s in 1; do  # one browser on the machine since the 21 November crash with two
     d="$SLOTS/slot$s"
     if [ -f "$d/owner" ]; then
       [ "$(cut -d' ' -f1 "$d/owner")" = "$lane" ] && { echo "slot$s"; exit 0; }
-      since=$(cut -d' ' -f2 "$d/owner" 2>/dev/null || echo 0)
-      [ $(( $(date +%s) - since )) -gt 14400 ] && rm -rf "$d"
+      since=$(cut -d' ' -f2 "$d/owner" 2>/dev/null)
+      fresh "$since" 14400 || rm -rf "$d"
     fi
     gave=$(cat "$SLOTS/gave-$lane" 2>/dev/null || echo 0)
     anygave=$(cat "$SLOTS/gave-any" 2>/dev/null || echo 0)
-    if [ $(( $(date +%s) - gave )) -ge 15 ] && [ $(( $(date +%s) - anygave )) -ge 10 ] && mkdir "$d" 2>/dev/null; then
+    if [ $(( $(date +%s) - gave )) -ge 15 ] && [ $(( $(date +%s) - anygave )) -ge 10 ] && [ ! -d "$d" ] && ! pw_open && mkdir "$d" 2>/dev/null; then
       echo "$lane $(date +%s)" > "$d/owner"
       [ "$(cut -d' ' -f1 "$d/owner" 2>/dev/null)" = "$lane" ] && { echo "slot$s"; exit 0; }
     fi
