@@ -180,6 +180,9 @@ const WAKE_WAIT_MS = 700;
 /** Round 11 (clear5): the Spirit Train's card comes once its first spirit is this far ahead of the rider (m): passed, and in
  *  the lens's frame (app.ts trainCard). */
 const TRAIN_SEEN_M = 6;
+/** Round 11 (clear5): a first jump popped before its lesson ever showed is named after it: its lesson ("Release to jump")
+ *  for this long (ms) in the flight, then its check ("Good jump"). */
+const JUMP_NAMED_MS = 1100;
 
 interface Challenge {
   record: RunRecord;
@@ -5094,13 +5097,33 @@ export class App {
 
   private markHint(k: HintKind): void {
     const h = this.save.data.hints;
+    const first = (h[k] ?? 0) === 0;
     h[k] = (h[k] ?? 0) + 1;
     if (this.hintShown === k) {
       // (Round 10: the lesson was done, so its check flashes as it goes.)
       this.ui.hint(null, this.input.mode, undefined, k);
       this.hintShown = null;
       this.hints.drop();
+      return;
     }
+    // (Round 11, clear5: a first jump popped before its lesson could show, a tap at a kicker's lip, counted the jump learned
+    // and it was never named: both readers of reading 2 met "Keep jumping for combos" and "Jump through the rings" with
+    // no jump taught, and took Space for the crouch alone.)
+    if (k === 'pop' && first && this.hintShown === null && (this.save.data.hintsSeen?.pop ?? 0) === 0) this.nameJump();
+  }
+
+  /** Round 11 (clear5): the jump's lesson, put up in the flight of a first jump done untaught, then ticked: what the
+   *  player just did, in their keys. Another lesson the coach puts up in the meantime takes the lane. */
+  private nameJump(): void {
+    const seen = (this.save.data.hintsSeen ??= {});
+    seen.pop = (seen.pop ?? 0) + 1;
+    this.hintShown = 'pop';
+    this.ui.hint('pop', this.input.mode);
+    window.setTimeout(() => {
+      if (this.hintShown !== 'pop') return;
+      this.hintShown = null;
+      this.ui.hint(null, this.input.mode, undefined, 'pop');
+    }, JUMP_NAMED_MS);
   }
 
   /** Round 10 (D1): the next lip ahead in seconds at this speed (Infinity with none within LIP_LOOK_S or LIP_LOOK_M,

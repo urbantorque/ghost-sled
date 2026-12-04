@@ -948,6 +948,9 @@ export class Hud {
   get comboTaught(): boolean {
     return this.taught.combo !== false;
   }
+  get giftTaught(): boolean {
+    return this.taught.gift !== false;
+  }
 
   /** Round 11 (first2): the lantern is on the HUD with no cell lit, so a fall now is not one it can take; said only once
    *  the save has met the lantern's save. (Before it, "Wipeout: lantern empty" three seconds after the boost's tip had

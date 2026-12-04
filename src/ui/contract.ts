@@ -618,6 +618,9 @@ export interface HudTeach {
   drift?: boolean;
   /** Round 11 (clear3): the save has met the combo's card or its tip: only then is a paid or lost combo said by name. */
   combo?: boolean;
+  /** Round 11 (clear5): the save has been shown the gift's tip ("Pass close for light"): only then is a ghost's light
+   *  said ("Light from Mila"). */
+  gift?: boolean;
 }
 
 /** Round 10 (D1): the lesson layer's state beside the lesson (ui/hint.ts): a run is being ridden, and the touch zones

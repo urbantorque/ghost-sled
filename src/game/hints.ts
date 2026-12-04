@@ -37,6 +37,9 @@ export const HINT_HOLD_S = 1.2;
  *  went: today's stomp cue had shown six times in 6 s. */
 export const REST_S = 6;
 export const GAP_S = 1.2;
+/** Round 11 (clear5): the boost's done pill stays up this long (s): its ticked instruction, then its cost (hint.ts DONE_MS
+ *  and BOOST_DONE_MS, and its fade). No lesson starts until it has gone. */
+export const BOOST_DONE_S = 2.7;
 /** The steer lesson: this long (s) on screen at a showing, and at most this many showings a run. After the first it
  *  shows only to a rider who is astray (off the corridor) and has still never steered. */
 export const STEER_UP_S = 8;
@@ -518,6 +521,10 @@ export class HintCoach {
     // their GAP_S first. A crouch's check and "Ride through one" (now "Ride through a charm") shared the lane.)
     if (s !== null && want !== null && !urgent) want = null;
     if (s) this.gone(s);
+    // (Round 11, clear5: the boost's done pill holds its instruction and then its cost under the lantern; "Gold lights fill
+    // it" came up in the same place 0.4 s into its cost, its check showing at the new tip's edge, and read as ticked
+    // before it was done.)
+    if (s === 'dash' && done) this.sinceAny = GAP_S - BOOST_DONE_S;
     this.shown = want;
     this.hold = want ? HINT_HOLD_S : 0;
     this.up = 0;

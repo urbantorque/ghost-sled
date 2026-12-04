@@ -271,6 +271,9 @@ export class BeatRouter {
           // (Round 11, first2: with no lantern on the HUD yet, the light has nothing to point at: the pass says itself.
           // "Light from Juno Vale" was run 1's first callout, before any lantern.)
           if (!this.hud.lanternShown) break;
+          // (Round 11, clear5: nor before the gift's tip has shown: "Light from avalanche29" in run 2 with "Pass close for
+          // light" never met, and a reader asked "what light?". The light still fills the lantern.)
+          if (this.hud.giftTaught === false) break;
           // Round 11: a ghost's gift waits a moment for its pass (above). (Round 11, first2: a wisp taken on a run without
           // the new rules, a round 10 record replayed, is the same light from the same ghost and is said the same way:
           // "Light stolen" was round 8's word for it.)

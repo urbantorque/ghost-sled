@@ -58,6 +58,10 @@ const MAX_PIPS = 5;
  * word too (Fx.side).
  */
 export const HOLD_MS = 600;
+/** Round 11 (clear5): a loss's own line (a wipeout, "Comet’s Tail: no saves", a combo lost) keeps the slot this long against
+ *  a race word, which waits its turn: "Wipeout: lantern not lit" was cut 0.5 s up by "avalanche29 passed you", and a
+ *  reader of reading 2 never learned why the lantern had not saved them. */
+export const LOST_HOLD_MS = 1200;
 /** A line a loss retires (a crash, a lost combo, a broken streak) fades this fast. */
 export const RETIRE_MS = 120;
 /**
@@ -100,8 +104,9 @@ function rankOf(c: { tone: StyleTone; flow?: boolean }): number {
  * combo, 'In the flow') always takes the slot. Fx.line asks for 'lost', 'best', 'perfect' and race-word newcomers, and
  * for a 'big' one over a 'big' line; any other lower-ranked plain or trick line meets the rank gate and stays out.
  */
-export function admit(top: { tone: StyleTone; born: number; flow?: boolean } | null | undefined, tone: StyleTone, now: number, force = false): 'show' | 'queue' {
+export function admit(top: { tone: StyleTone; born: number; flow?: boolean } | null | undefined, tone: StyleTone, now: number, force = false, race = false): 'show' | 'queue' {
   if (force || !top) return 'show';
+  if (race && top.tone === 'lost' && now - top.born < LOST_HOLD_MS) return 'queue';
   // A trick line from this same frame (a sketchy landing's own spin, then its Streak broken; a landing's two tricks) has
   // had no moment yet: the later beat of the frame takes the slot, as the director ordered them. A best line holds from
   // its first frame (New ground and New best crossed in one frame), and so does a perfect landing.
@@ -423,8 +428,8 @@ export class Fx {
     // A loss line, a second best, a perfect landing, a race word, or a payoff over a payoff waits behind a payoff line
     // that has only just landed rather than erasing it, and takes the slot once that line has had its moment.
     const waits = tone === 'lost' || tone === 'best' || tone === 'perfect' || race !== undefined || (tone === 'big' && top?.tone === 'big' && top.race === undefined);
-    if (!fold && waits && top && admit(top, tone, now, o.force) === 'queue') {
-      this.queue(text, points, tone, top.born + HOLD_MS - now, race, o.back, o.who, o.stepped);
+    if (!fold && waits && top && admit(top, tone, now, o.force, race !== undefined) === 'queue') {
+      this.queue(text, points, tone, top.born + (race !== undefined && top.tone === 'lost' ? LOST_HOLD_MS : HOLD_MS) - now, race, o.back, o.who, o.stepped);
       return null;
     }
     if (top && fold) {
@@ -788,7 +793,10 @@ export class Fx {
    */
   cashIn(b: { points: number; mult: number; origin: number; tier: BankTier; header: 'best' | 'big' | null; bump: boolean }): void {
     // (Round 11: a ward's line, or one waiting out a race word, keeps the slot WARD_HOLD_MS; the combo it banked waits.)
-    const wardLeft = this.wardAt + WARD_HOLD_MS - performance.now() + (this.wardTimer ? WARD_WAIT_MS : 0);
+    // (Round 11, clear5: and so does a charm's take line, its whole life: "Comet’s Tail charm: faster boosts, no saves"
+    // went 0.5 s up for "Combo +6,055", and a reader of reading 2 never read the charm they had taken.)
+    const take = this.items.find((c) => c.take === true && c.due > performance.now());
+    const wardLeft = Math.max(this.wardAt + WARD_HOLD_MS - performance.now() + (this.wardTimer ? WARD_WAIT_MS : 0), take ? take.due - performance.now() : 0);
     if (wardLeft > 0) {
       this.hud.showScore();
       if (!this.bankWait || b.points > this.bankWait.points) this.bankWait = b;

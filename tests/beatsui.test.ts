@@ -133,6 +133,11 @@ describe('the new moments of a descent', () => {
     on.router.handle([steal, pass]);
     expect(on.of('fx.side').map((c) => (c[1] as { text: string }).text)).toEqual(['Light from Mila']);
     on.router.dropGift();
+    // (Round 11, clear5: nor before the gift's tip has shown.)
+    const untaught = rig([], { lanternShown: true, giftTaught: false });
+    untaught.router.handle([steal, pass]);
+    expect(untaught.of('fx.side').map((c) => (c[1] as { text: string }).text)).not.toContain('Light from Mila');
+    untaught.router.dropGift();
     if (!had) delete g.window;
   });
 

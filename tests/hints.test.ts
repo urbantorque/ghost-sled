@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BOOST_SHOWS, COMBO_AFTER_S, CROUCH_HELD_S, CROUCH_UP_S, GAP_S, GATE_TIP_M, HINT_HOLD_S, HintCoach, JUMP_AIR_TICKS, LAND_SHOWS, LENS_WAIT_S, LIP_SHOWS, REST_S, RETIRE_RING_RUNS, RETIRE_RUNS, STEER_REST_S, STEER_SHOWS, STEER_UP_S, TIP_READ_S, TIP_RETIRE_RUNS, WAKE_HOLD_S, type HintCounts, type HintFrame, type HintStep } from '../src/game/hints';
+import { BOOST_DONE_S, BOOST_SHOWS, COMBO_AFTER_S, CROUCH_HELD_S, CROUCH_UP_S, GAP_S, GATE_TIP_M, HINT_HOLD_S, HintCoach, JUMP_AIR_TICKS, LAND_SHOWS, LENS_WAIT_S, LIP_SHOWS, REST_S, RETIRE_RING_RUNS, RETIRE_RUNS, STEER_REST_S, STEER_SHOWS, STEER_UP_S, TIP_READ_S, TIP_RETIRE_RUNS, WAKE_HOLD_S, type HintCounts, type HintFrame, type HintStep } from '../src/game/hints';
 import { defaultSave, merge } from '../src/game/save';
 import type { HintKind } from '../src/ui/contract';
 
@@ -366,13 +366,14 @@ describe('the runs after', () => {
     const c = new HintCoach();
     // (Round 11, clear3: on run 2, where the combo's tip does not wait COMBO_AFTER_S for run 1's lessons.)
     expect(c.step(ground({ runs: 1, timer: 20, lit: true, combo: true }), h).show).toBe('dash');
-    // Boosted: the boost's tip goes with its check, and the combo's waits its gap.
+    // Boosted: the boost's tip goes with its check, and the combo's waits its gap. (Round 11, clear5: the boost's done
+    // pill, its tick and then its cost, BOOST_DONE_S: "Gold lights fill it" came up over its cost.)
     const went = c.step(ground({ runs: 1, timer: 20.1, lit: true, combo: true, dashed: true }), h);
     expect(went.show).toBeNull();
     expect(went.done).toBe('dash');
-    const next = play(c, h, () => ground({ runs: 1, timer: 21, lit: true, combo: true, dashed: true }), 2);
+    const next = play(c, h, () => ground({ runs: 1, timer: 21, lit: true, combo: true, dashed: true }), 4);
     expect(shows(next)[0]).toBe('combo');
-    expect(next[0].t).toBeGreaterThanOrEqual(GAP_S - 2 * DT);
+    expect(next[0].t).toBeGreaterThanOrEqual(BOOST_DONE_S - 2 * DT);
   });
 
   it('the run 1 lessons keep asking on later runs until learned or retired', () => {
