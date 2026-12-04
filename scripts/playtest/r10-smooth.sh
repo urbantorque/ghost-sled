@@ -69,7 +69,8 @@ for part in $PARTS; do
       # Real time at each rate, in a browser without vsync or a frame-rate limit (its own config), a fresh one each.
       for r in 60 144 165; do probe "hzreal-$r" "$ROOT/.playwright/cli-headless-unvsync.config.json" "{ mode: 'hzreal', hz: [$r], tier: 'medium', seconds: 20 }"; done ;;
     memory)
-      probe memory "$DESK" "{ mode: 'memory', saveFile: '$FX', from: 'pinecrest', runs: 20, seconds: 20, switchEvery: 7 }" ;;
+      # (Round 11's bar is forty runs: MEM_RUNS=40.)
+      probe memory "$DESK" "{ mode: 'memory', saveFile: '$FX', from: 'pinecrest', runs: ${MEM_RUNS:-20}, seconds: 20, switchEvery: 7 }" ;;
   esac
 done
 node "$HERE/r10-smooth-bars.mjs" "$OUT" > "$OUT/bars.md" 2>&1
