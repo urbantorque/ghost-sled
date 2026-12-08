@@ -442,9 +442,11 @@ export class App {
     // (Round 9, dev server only: `?debug&save=<name>` loads a save fixture in a store of its own, devsave.ts. The
     // release compiles this away and ships no fixture.)
     // (Round 12, dev server only: a feel build that no fixture holds, none asked or none loaded, holds the save's key in
-    // the page itself, and its tag names a fixture only if one loaded: feeldev.ts feelSave.)
+    // the page itself, and its tag names a fixture only if one loaded: feeldev.ts feelSave. The fixture's own line keeps
+    // its dev gate on it, as tests/devsave.test.ts reads it.)
     if (import.meta.env.DEV) {
-      const loaded = DEV.has('save') ? useFixture(this.platform.storage, DEV.get('save') ?? '') : null;
+      let loaded: string | null = null;
+      if (import.meta.env.DEV && DEV.has('save')) loaded = useFixture(this.platform.storage, DEV.get('save') ?? '');
       const held = feelSave(FEEL, loaded);
       if (held.hold) feelStorage(this.platform.storage);
       if (FEEL) FEEL.fixture = held.fixture;

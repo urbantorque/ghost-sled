@@ -117,7 +117,8 @@ describe('save fixtures', () => {
     const app = readFileSync(resolve(__dirname, '../src/game/app.ts'), 'utf8');
     const uses = app.split('\n').filter((l) => l.includes('useFixture('));
     expect(uses.length).toBe(1);
-    expect(uses[0]).toMatch(/if \(import\.meta\.env\.DEV && DEV\.has\('save'\)\) useFixture\(/);
+    // (Round 12: the feel build reads what the fixture loaded, `loaded = useFixture(...)`, on the same gated line.)
+    expect(uses[0]).toMatch(/if \(import\.meta\.env\.DEV && DEV\.has\('save'\)\) (loaded = )?useFixture\(/);
     const vite = readFileSync(resolve(__dirname, '../vite.config.ts'), 'utf8');
     expect(vite).toMatch(/apply: 'serve'/);
   });
