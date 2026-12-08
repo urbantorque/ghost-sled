@@ -49,6 +49,7 @@ const STAGES = {
 const GOALS = JSON.parse(fs.readFileSync(path.join(ROOT, 'prototypes/r12/goals.json'), 'utf8'));
 
 const s1 = (x) => x.toFixed(1);
+// (A figure and its unit never part at a line's end: "12.5 s" with a no-break space.)
 const clock = (x) => `${Math.floor(x / 60)}:${(x % 60).toFixed(1).padStart(4, '0')}`;
 const T = (t) => ({ t, c: 'time' });
 const G = (t, c = 'ghost') => ({ t, c });
@@ -108,7 +109,7 @@ function wordsFor(R, goal, mountain) {
   let paid;
   if (goal.type === 'rider' && rider && me !== null) {
     made = me < rider.time;
-    paid = made ? [G(goal.name, goal.kind), ' beaten'] : [G(goal.name, goal.kind), ' by ', T(`${s1(me - rider.time)} s`)];
+    paid = made ? [G(goal.name, goal.kind), ' beaten'] : [G(goal.name, goal.kind), ' by ', T(`${s1(me - rider.time)} s`)];
   } else if (goal.type === 'ghosts') {
     // (The run's passes: Details' "You beat N ghosts to the line", or, in first place, every other rider in the race.)
     const said = /You beat (\d+) ghosts? to the line/.exec(R.detailsWords ?? '');
@@ -118,12 +119,12 @@ function wordsFor(R, goal, mountain) {
     paid = made ? [`${goal.need} of ${goal.need}: `, GIFT(goal.mountain), ' opens'] : [`${got} of ${goal.need} ghosts beaten`];
   } else if (best !== null && me !== null) {
     made = me < best;
-    paid = made ? ['New ', B('best'), ', ', T(`${s1(best - me)} s`), ' quicker'] : [T(`${s1(me - best)} s`), ' off ', B('your best')];
+    paid = made ? ['New ', B('best'), ', ', T(`${s1(best - me)} s`), ' quicker'] : [T(`${s1(me - best)} s`), ' off ', B('your best')];
   } else paid = ['Your first time here'];
 
   // The finish card's line: within 0.5 s of a rider, by how much; else the goal.
   let finish;
-  if (near && Math.abs(near.gap) <= 0.5) finish = { kind: 'finish', close: true, line: near.gap > 0 ? [T(`${s1(near.gap)} s`), ' ahead of ', who(near.name)] : [who(near.name), ' by ', T(`${s1(-near.gap)} s`)] };
+  if (near && Math.abs(near.gap) <= 0.5) finish = { kind: 'finish', close: true, line: near.gap > 0 ? [T(`${s1(near.gap)} s`), ' ahead of ', who(near.name)] : [who(near.name), ' by ', T(`${s1(-near.gap)} s`)] };
   else finish = { kind: 'finish', line: paid };
 
   // The results: the fact pays the goal off; the verdict is the time against your best; then the stages.
@@ -133,7 +134,7 @@ function wordsFor(R, goal, mountain) {
   let tryLine = null;
   let verdict;
   if (best !== null && me !== null) {
-    verdict = me < best ? ['New ', B('best'), ', ', T(`${s1(best - me)} s`), ' quicker'] : [T(`${s1(me - best)} s`), ' off ', B('your best')];
+    verdict = me < best ? ['New ', B('best'), ', ', T(`${s1(best - me)} s`), ' quicker'] : [T(`${s1(me - best)} s`), ' off ', B('your best')];
     const mine = legs(R.fig?.splits ?? [], me);
     const theirs = R.bestAt?.splits ? legs(R.bestAt.splits, best) : null;
     stages = mine.map((x, i) => ({ n: i + 1, name: names[i] ?? `Stage ${i + 1}`, d: theirs && theirs.length === mine.length ? x - theirs[i] : null }));
@@ -141,7 +142,7 @@ function wordsFor(R, goal, mountain) {
     if (known.length > 0) {
       const worst = known.reduce((a, b) => (b.d > a.d ? b : a));
       mark = worst.n;
-      if (worst.d > 0.05) tryLine = [`${worst.name}: `, T(`${s1(worst.d)} s`), ' to find'];
+      if (worst.d > 0.05) tryLine = [`${worst.name}: `, T(`${s1(worst.d)} s`), ' to find'];
       else tryLine = ['Next: ', T(clock(me)), ' to beat'];
       const falls = R.fig?.falls ?? 0;
       if (falls >= 3 && tryLine) tryLine.push(` · ${falls} falls`);

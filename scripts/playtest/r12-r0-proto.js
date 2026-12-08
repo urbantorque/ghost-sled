@@ -10,6 +10,10 @@ async (page) => {
     if (m.type() === 'error' || m.type() === 'warning') errors.push(m.type() + ': ' + m.text().slice(0, 300));
   });
   const shots = [];
+  // The index first: the list of moments, at the form's size.
+  await page.goto(`${c.base}prototypes/r12/index.html`);
+  await page.waitForFunction(() => document.querySelectorAll('#lists li').length > 0, null, { timeout: 15000, polling: 100 }).catch(() => errors.push('index: no list'));
+  await page.screenshot({ path: `${c.out}index.jpg`, type: 'jpeg', quality: 86, fullPage: true }).catch(() => {});
   for (const it of c.items || []) {
     if (it.vw && it.vh) await page.setViewportSize({ width: it.vw, height: it.vh });
     for (const v of ['today', 'r0']) {

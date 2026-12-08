@@ -71,8 +71,8 @@ function segs(list: Seg[]): Node[] {
   return list.map((s) => {
     if (typeof s === 'string') return document.createTextNode(s);
     const el = h('span', ROLE[s.c] ?? '', s.t);
-    // (A rider's handle is never machine-translated, as in the game.)
-    if (s.c === 'ghost' || s.c === 'grudge') el.setAttribute('translate', 'no');
+    // (A rider's handle and a mountain's name are never machine-translated, as in the game.)
+    if (s.c === 'ghost' || s.c === 'grudge' || s.c === 'gift') el.setAttribute('translate', 'no');
     return el;
   });
 }
@@ -117,8 +117,8 @@ function results(ui: HTMLElement, a: ArcResults): void {
     row.setAttribute('aria-label', 'Each stage against your best');
     for (const s of a.stages) {
       const d = s.d === null ? '' : `${s.d > 0 ? '+' : s.d < 0 ? '−' : ''}${Math.abs(s.d).toFixed(1)}`;
-      const li = h('li', `r12-st${s.n === a.mark ? ' is-mark' : ''}${s.d !== null && s.d < 0 ? ' is-gain' : ''}`, h('span', 'r12-st-n gs-num', String(s.n)), h('span', 'r12-st-d gs-num', d));
-      li.title = s.name;
+      // (The stage's number on the chip, its name for a reader: the run's stage cards said the names.)
+      const li = h('li', `r12-st${s.n === a.mark ? ' is-mark' : ''}${s.d !== null && s.d < 0 ? ' is-gain' : ''}`, h('span', 'r12-st-n gs-num', String(s.n)), h('span', 'gs-sr', `${s.name}: `), h('span', 'r12-st-d gs-num', d));
       row.append(li);
     }
     mo.append(row);
