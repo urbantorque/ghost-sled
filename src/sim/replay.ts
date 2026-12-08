@@ -2,6 +2,7 @@ import { STARTER_POOL } from './charms';
 import { ChaosEvent, ChaosRoll, Mood } from './chaos';
 import { LogEvent, decodeLog } from './input';
 import type { MechConfig } from './mech';
+import type { FeelConfig } from './feel';
 import { type Carry, SIM_VERSION, Sim, SimConfig } from './sim';
 
 // A RunRecord fully reproduces a run: seed + chaos + sled + charm pool + input log. Score and distance are
@@ -20,6 +21,9 @@ export interface RunRecord {
   firstRun?: boolean;
   /** Round 11: ridden with the new rules (mech.ts: the gift, and with `lines` the lamplit lines). Absent: round 10's. */
   mech?: MechConfig;
+  /** Round 12, the feel lab (feel.ts): the candidates a dev feel build's run rode with, so its own results replay it as
+   *  it was ridden. Never encoded: a record's bytes, and every saved or shared record, carry none. */
+  feel?: FeelConfig;
   /** Encoded input log (see input.ts). */
   inputs: Uint8Array;
   /** The run's length in ticks. A live run that finished records the tick it crossed the line here
@@ -239,12 +243,14 @@ export function headerFromString(s: string): RecordHeader {
 }
 
 /** The SimConfig a record rides on: every replay builds its Sim from this, never by hand. */
-export function simConfigOf(r: Pick<RunRecord, 'seed' | 'chaos' | 'sled' | 'charmPool' | 'charmGates' | 'carry' | 'firstRun' | 'mech'>): SimConfig {
+export function simConfigOf(r: Pick<RunRecord, 'seed' | 'chaos' | 'sled' | 'charmPool' | 'charmGates' | 'carry' | 'firstRun' | 'mech'> & { feel?: FeelConfig }): SimConfig {
   const c: SimConfig = { seed: r.seed, chaos: r.chaos, sled: r.sled, charmPool: r.charmPool ?? STARTER_POOL };
   if (r.charmGates) c.charmGates = r.charmGates;
   if (r.carry) c.carry = r.carry;
   if (r.firstRun) c.firstRun = true;
   if (r.mech) c.mech = { lines: r.mech.lines === true };
+  // (Round 12: only a dev feel build's own run, not yet encoded, carries this.)
+  if (r.feel) c.feel = r.feel;
   return c;
 }
 

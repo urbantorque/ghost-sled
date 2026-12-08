@@ -1,0 +1,335 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { describe, expect, it } from 'vitest';
+import { ChaosEvent, Mood } from '../src/sim/chaos';
+import { FEEL_NAMES, type FeelConfig } from '../src/sim/feel';
+import { InputRecorder, packInput } from '../src/sim/input';
+import { MOUNTAINS } from '../src/sim/mountains';
+import { type RunRecord, recordFromString, replayRecord } from '../src/sim/replay';
+import { MAX_SPEED, Sim, type SimConfig, TUMBLE_TICKS } from '../src/sim/sim';
+import { Bot } from '../src/bot/bot';
+import { FEEL_ALL, feelStorage, feelSwitches, feelTagText } from '../src/game/feeldev';
+import { InputController, QUICK_KEY_RAMP } from '../src/game/input';
+import { SAVE_KEY } from '../src/game/save';
+import { STEER_CENTER } from '../src/sim/input';
+
+// Round 12, milestone 0 (notes/r12-f0.md): the feel lab's handling candidates live behind SimConfig.feel, off by default,
+// and the dev server's feel build turns them on (src/game/feeldev.ts). With every candidate off the sim must be round
+// 11's to the statement: tests/five.test.ts and tests/r11open.test.ts hold with the field absent, and here a config that
+// names none, or names every one false, replays every kind of record to its own hash.
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+type Any = any;
+
+const poolOf = (id: string): { record: string }[] => (JSON.parse(readFileSync(join(process.cwd(), 'src', 'data', 'ghosts', `${id}.json`), 'utf8')) as { ghosts: { record: string }[] }).ghosts;
+const OFF: FeelConfig = Object.fromEntries(FEEL_NAMES.map((n) => [n, false]));
+const roll = (k: number) => ({ mood: Mood.None, event: ChaosEvent.None, seed: (0x1234 + k * 2654435761) >>> 0 });
+
+/** The bot's ride, recorded as the game records a run (Run.tick's order), with its hash and what it did. */
+function botRun(cfg: SimConfig, skill: number, k: number, ticks = 60 * 70): { rec: RunRecord; hash: number; sim: Any } {
+  const sim = new Sim(cfg) as Any;
+  const bot = new Bot(sim, { skill, seed: (cfg.seed ^ Math.round(skill * 1000) ^ (k * 7919)) >>> 0, sled: cfg.sled, name: 'Lab', style: 'racer', charmPool: cfg.charmPool ?? 0 } as Any) as Any;
+  const r = new InputRecorder();
+  while (sim.tick < ticks && !sim.s.crashed && !sim.finished) {
+    const b = bot.input();
+    r.push(b);
+    sim.step(b);
+    bot.observe();
+  }
+  const rec: RunRecord = { seed: cfg.seed, chaos: cfg.chaos, sled: cfg.sled, ...(cfg.charmPool !== undefined ? { charmPool: cfg.charmPool } : {}), ...(cfg.mech ? { mech: cfg.mech } : {}), inputs: r.encode(), ticks: r.tickCount, score: sim.score, distance: sim.distance, name: 'Lab' };
+  return { rec, hash: sim.hash(), sim };
+}
+
+describe('with every candidate off, a record rides as it always did', () => {
+  for (const m of MOUNTAINS) {
+    it(`${m.id}: bundled records replay to the same hash with feel absent, naming none, and naming every one false`, () => {
+      const pool = poolOf(m.id);
+      for (const i of [0, 1]) {
+        const rec = recordFromString(pool[i].record);
+        const want = replayRecord(rec).hash();
+        expect(replayRecord({ ...rec, feel: {} }).hash(), `${m.id} ${i} {}`).toBe(want);
+        expect(replayRecord({ ...rec, feel: OFF }).hash(), `${m.id} ${i} off`).toBe(want);
+      }
+    }, 60_000);
+  }
+
+  it("a round 11 record (the gift and the lamplit lines, bit 28 and 29) replays to its own hash with every candidate off", () => {
+    for (const m of [MOUNTAINS[0], MOUNTAINS[5]]) {
+      const live = botRun({ seed: m.seed, chaos: roll(3), sled: 0, mech: { lines: true } }, 0.6, 3);
+      expect(replayRecord(live.rec).hash(), m.id).toBe(live.hash);
+      expect(replayRecord({ ...live.rec, feel: OFF }).hash(), m.id).toBe(live.hash);
+    }
+  }, 60_000);
+
+  it('a Sim given feel: {} is the Sim given none (fe null)', () => {
+    expect((new Sim({ seed: MOUNTAINS[0].seed, chaos: roll(1), sled: 0, feel: {} }) as Any).fe).toBeNull();
+    expect((new Sim({ seed: MOUNTAINS[0].seed, chaos: roll(1), sled: 0, feel: OFF }) as Any).fe).toBeNull();
+    expect((new Sim({ seed: MOUNTAINS[0].seed, chaos: roll(1), sled: 0 }) as Any).fe).toBeNull();
+  });
+});
+
+/** A scripted rider that uses every verb on a 6 s cycle (a drift each way, a long tuck, a tap, a dash every 10 s) and
+ *  steers for the safe line between, so every candidate meets what it acts on. Recorded as botRun records. */
+function verbsRun(cfg: SimConfig, ticks = 60 * 150): { rec: RunRecord; hash: number } {
+  const sim = new Sim(cfg) as Any;
+  const r = new InputRecorder();
+  let stomp = -1;
+  while (sim.tick < ticks && !sim.s.crashed && !sim.finished) {
+    const s = sim.s;
+    const t = sim.tick % 360;
+    const look = s.z + 8 + s.speed * 0.4;
+    const err = Math.atan2(sim.course.safeX(look) - s.x, look - s.z) - s.velHeading;
+    let steer = Math.max(0, Math.min(8, Math.round(4 + err * 12)));
+    let action = false;
+    if (t < 70) {
+      action = true;
+      steer = (sim.tick / 360) & 1 ? 0 : 8;
+    } else if (t >= 120 && t < 210) action = true;
+    else if (t >= 260 && t < 266) action = true;
+    // (A stomp pressed 4 ticks out and held 8 past the landing.)
+    if (!s.grounded && stomp < sim.tick && sim.landingWithin(4)) stomp = sim.tick + 12;
+    if (sim.tick < stomp) action = true;
+    const b = packInput(steer, action, false, sim.tick % 600 === 300);
+    r.push(b);
+    sim.step(b);
+  }
+  const rec: RunRecord = { seed: cfg.seed, chaos: cfg.chaos, sled: cfg.sled, inputs: r.encode(), ticks: r.tickCount, score: sim.score, distance: sim.distance, name: 'Lab' };
+  return { rec, hash: sim.hash() };
+}
+
+describe('each candidate turns on alone, rides the same twice and changes the ride', () => {
+  const pine = MOUNTAINS[0];
+  const base = (feel?: FeelConfig): SimConfig => ({ seed: pine.seed, chaos: roll(7), sled: 0, ...(feel ? { feel } : {}) });
+  const today = verbsRun(base()).hash;
+  for (const n of FEEL_NAMES) {
+    it(`${n}`, () => {
+      const a = verbsRun(base({ [n]: true }));
+      const b = verbsRun(base({ [n]: true }));
+      expect(a.hash).toBe(b.hash);
+      expect(a.hash).not.toBe(today);
+      // (A replay of its own record, with the feel it rode, ends where the ride did: the feel build's results reel.)
+      expect(replayRecord({ ...a.rec, feel: { [n]: true } }).hash()).toBe(a.hash);
+    }, 60_000);
+  }
+});
+
+/** A sled put 2 m over the snow on Pinecrest's start, held level, to fall and land: the tick it lands, and its events. */
+function drop(feel: FeelConfig | undefined, inputAt: (t: number) => number, ticks = 120): { landed: number; ev: { t: number; e: Any }[]; sim: Any } {
+  const sim = new Sim({ seed: MOUNTAINS[0].seed, chaos: roll(2), sled: 0, ...(feel ? { feel } : {}) }) as Any;
+  for (let t = 0; t < 60; t++) sim.step(packInput(STEER_CENTER, false, false));
+  const s = sim.s;
+  s.y += 2;
+  s.vy = 0;
+  s.grounded = false;
+  s.airTicks = 0;
+  const ev: { t: number; e: Any }[] = [];
+  let landed = -1;
+  for (let t = 0; t < ticks; t++) {
+    sim.step(inputAt(t));
+    for (const e of sim.events) {
+      ev.push({ t, e });
+      if (e.type === 'land' && landed < 0) landed = t;
+    }
+  }
+  return { landed, ev, sim };
+}
+
+describe('what each candidate does, in a scripted moment', () => {
+  it('jumpBuffer: a press begun 5 ticks before touchdown and let go 3 after pops; today it does not', () => {
+    const dry = drop(undefined, () => packInput(STEER_CENTER, false, false));
+    const L = dry.landed;
+    expect(L).toBeGreaterThan(10);
+    const held = (t: number) => packInput(STEER_CENTER, t >= L - 5 && t < L + 3, false);
+    const pops = (r: ReturnType<typeof drop>) => r.ev.filter((x) => x.t > L && x.e.type === 'takeoff' && x.e.kind === 'pop').length;
+    const now = drop(undefined, held);
+    const buf = drop({ jumpBuffer: true }, held);
+    expect(now.ev.find((x) => x.e.type === 'land')!.e.quality).toBe('perfect');
+    expect(buf.ev.find((x) => x.e.type === 'land')!.e.quality).toBe('perfect');
+    expect(pops(now)).toBe(0);
+    expect(pops(buf)).toBe(1);
+  });
+
+  it('airBoost: a dash begun in the air pays its speed in the air; today it waits for the snow', () => {
+    const dash = (t: number) => packInput(STEER_CENTER, false, false, t === 4);
+    const run = (feel?: FeelConfig) => {
+      const sim = new Sim({ seed: MOUNTAINS[0].seed, chaos: roll(2), sled: 0, ...(feel ? { feel } : {}) }) as Any;
+      for (let t = 0; t < 60; t++) sim.step(packInput(STEER_CENTER, false, false));
+      sim.s.lantern = 100;
+      sim.s.y += 2;
+      sim.s.vy = 0;
+      sim.s.grounded = false;
+      const v: number[] = [];
+      for (let t = 0; t < 20; t++) {
+        sim.step(dash(t));
+        v.push(sim.s.speed);
+      }
+      return { v, air: !sim.s.grounded };
+    };
+    const now = run();
+    const on = run({ airBoost: true });
+    expect(now.air && on.air).toBe(true);
+    expect(on.v[15] - on.v[3]).toBeGreaterThan(2);
+    expect(now.v[15] - now.v[3]).toBeLessThan(0.5);
+  });
+
+  /** Steer hard with the crouch held from the start until the drift has a tier, then let go. */
+  function driftLetGo(feel?: FeelConfig): { release: number; ev: { t: number; e: Any }[] } {
+    const sim = new Sim({ seed: MOUNTAINS[0].seed, chaos: roll(2), sled: 0, ...(feel ? { feel } : {}) }) as Any;
+    const ev: { t: number; e: Any }[] = [];
+    let release = -1;
+    for (let t = 0; t < 200 && release < 0; t++) {
+      const tier = sim.s.driftTier;
+      const inp = tier >= 1 && sim.s.grounded ? packInput(STEER_CENTER, false, false) : packInput(8, true, false);
+      sim.step(inp);
+      for (const e of sim.events) ev.push({ t, e });
+      if (sim.events.some((e: Any) => e.type === 'drift' && e.phase === 'release')) release = t;
+    }
+    return { release, ev };
+  }
+
+  it('flatDrift: a drift let go on the flat pays with no pop; lowDrift with a low hop; today it pops', () => {
+    const pop = (r: ReturnType<typeof driftLetGo>) => r.ev.find((x) => x.t === r.release && x.e.type === 'takeoff');
+    const now = driftLetGo();
+    const flat = driftLetGo({ flatDrift: true });
+    const low = driftLetGo({ lowDrift: true });
+    expect(now.release).toBeGreaterThan(0);
+    expect(flat.release).toBe(now.release);
+    expect(pop(now)?.e.kind).toBe('pop');
+    expect(pop(flat)).toBeUndefined();
+    expect(flat.ev.some((x) => x.t === flat.release && x.e.type === 'boost' && x.e.source === 'drift')).toBe(true);
+    expect(pop(low)?.e.kind).toBe('pop');
+    expect(pop(low)!.e.vy).toBeLessThan(pop(now)!.e.vy);
+  });
+
+  it('quietTuck: a crouch held past a second and let go on the flat is not a jump; a short one still is', () => {
+    const tuck = (feel: FeelConfig | undefined, hold: number) => {
+      const sim = new Sim({ seed: MOUNTAINS[0].seed, chaos: roll(2), sled: 0, ...(feel ? { feel } : {}) }) as Any;
+      let took: Any = null;
+      for (let t = 0; t < hold + 2; t++) {
+        sim.step(packInput(STEER_CENTER, t < hold, false));
+        if (t === hold) took = sim.events.find((e: Any) => e.type === 'takeoff') ?? null;
+      }
+      return took;
+    };
+    expect(tuck(undefined, 80)?.kind).toBe('pop');
+    expect(tuck({ quietTuck: true }, 80)).toBeNull();
+    expect(tuck({ quietTuck: true }, 20)?.kind).toBe('pop');
+  });
+
+  it('softCap: speed a drift earns at the cap rides over it and eases off; today it is cut at the cap', () => {
+    const run = (feel?: FeelConfig) => {
+      const sim = new Sim({ seed: MOUNTAINS[0].seed, chaos: roll(2), sled: 0, ...(feel ? { feel } : {}) }) as Any;
+      // (600 ticks down the line, where the snow holds the sled at the cap for a second.)
+      for (let t = 0; t < 600; t++) sim.step(packInput(STEER_CENTER, false, false));
+      sim.s.speed = MAX_SPEED;
+      sim.s.vx = MAX_SPEED * Math.sin(sim.s.velHeading);
+      sim.s.vz = MAX_SPEED * Math.cos(sim.s.velHeading);
+      sim.s.boostPool = 11;
+      const v: number[] = [];
+      for (let t = 0; t < 120; t++) {
+        sim.step(packInput(STEER_CENTER, false, false));
+        v.push(sim.s.speed);
+      }
+      return v;
+    };
+    const now = run();
+    const soft = run({ softCap: true });
+    expect(Math.max(...now)).toBeLessThanOrEqual(MAX_SPEED + 1e-9);
+    expect(Math.max(...soft)).toBeGreaterThan(MAX_SPEED + 5);
+    expect(soft[119]).toBeLessThan(Math.max(...soft));
+  });
+
+  it('quickUp: a fall is over sooner and the push-off is harder', () => {
+    const fall = (feel?: FeelConfig) => {
+      const sim = new Sim({ seed: MOUNTAINS[0].seed, chaos: roll(2), sled: 0, ...(feel ? { feel } : {}) }) as Any;
+      for (let t = 0; t < 900; t++) sim.step(packInput(STEER_CENTER, false, false));
+      sim.s.invuln = 0;
+      sim.wipeout('rock');
+      let n = 0;
+      while (sim.s.tumble > 0 && n < 200) {
+        sim.step(packInput(STEER_CENTER, false, false));
+        n++;
+      }
+      return { n, v: sim.s.speed };
+    };
+    const now = fall();
+    const quick = fall({ quickUp: true });
+    expect(now.n).toBe(TUMBLE_TICKS);
+    expect(quick.n).toBeLessThan(now.n - 25);
+    expect(quick.v).toBeGreaterThan(now.v);
+  });
+});
+
+describe('the feel build: its switches, its guard and its tag (src/game/feeldev.ts)', () => {
+  it('reads feel= as the candidates named, all, off and nothing; ignores what is not a switch', () => {
+    expect(feelSwitches(null).on).toBe(false);
+    const off = feelSwitches('off');
+    expect(off.on).toBe(true);
+    expect(off.sim).toBeNull();
+    expect(off.names).toEqual([]);
+    const two = feelSwitches('airboost,SoftCap,nonsense');
+    expect(two.sim).toEqual({ airBoost: true, softCap: true });
+    expect(two.names).toEqual(['airBoost', 'softCap']);
+    const all = feelSwitches('all');
+    expect(all.quickKeys).toBe(true);
+    expect(Object.keys(all.sim!).sort()).toEqual(FEEL_ALL.filter((n) => n !== 'quickKeys').slice().sort());
+    expect(feelSwitches('quickKeys', '1.5').sens).toBe(1.5);
+    expect(feelSwitches('quickKeys', '9').sens).toBe(1);
+    expect(feelTagText(two, 'mid-20')).toBe('feel: airBoost + softCap · save mid-20 · not kept');
+    expect(feelTagText(off, null)).toBe('feel: today · save held · not kept');
+  });
+
+  it('holds the save in the page: the real store is read once and never written', () => {
+    const real = new Map<string, string>([[SAVE_KEY, '{"runs":3}'], ['other', 'x']]);
+    const store = { getItem: (k: string) => real.get(k) ?? null, setItem: (k: string, v: string) => void real.set(k, v), removeItem: (k: string) => void real.delete(k) };
+    feelStorage(store);
+    expect(store.getItem(SAVE_KEY)).toBe('{"runs":3}');
+    store.setItem(SAVE_KEY, '{"runs":4,"best":{}}');
+    expect(store.getItem(SAVE_KEY)).toBe('{"runs":4,"best":{}}');
+    expect(real.get(SAVE_KEY)).toBe('{"runs":3}');
+    store.removeItem(SAVE_KEY);
+    expect(real.get(SAVE_KEY)).toBe('{"runs":3}');
+    store.setItem('other', 'y');
+    expect(real.get('other')).toBe('y');
+  });
+
+  const key = (type: string, code: string): Event => Object.assign(new Event(type), { code, repeat: false, preventDefault() {} });
+  const setup = (): InputController => {
+    const win = Object.assign(new EventTarget(), { innerWidth: 1280, innerHeight: 720 });
+    (globalThis as { window?: unknown }).window = win;
+    return new InputController(new EventTarget() as unknown as HTMLElement);
+  };
+
+  it('quickKeys: a held key reaches full lock on the sixth sample (today the twelfth), from the same first step', () => {
+    const levels = (ramp?: number) => {
+      const input = setup();
+      if (ramp) input.keyRamp = ramp;
+      window.dispatchEvent(key('keydown', 'ArrowRight'));
+      const out: number[] = [];
+      for (let i = 0; i < 16; i++) out.push(input.sample().steer - STEER_CENTER);
+      input.dispose();
+      return out;
+    };
+    const today = levels();
+    const quick = levels(QUICK_KEY_RAMP);
+    expect(quick[0]).toBe(today[0]);
+    expect(today.indexOf(4)).toBe(11);
+    expect(quick.indexOf(4)).toBe(5);
+  });
+
+  it('sens: the mouse reaches full lock in a 1/sens share of today\'s travel', () => {
+    const at = (sens: number, x: number) => {
+      const input = setup();
+      input.sens = sens;
+      (input as Any).pointerDown({ pointerType: 'mouse', clientX: 640, clientY: 360, button: 0 });
+      (input as Any).pointerMove({ pointerType: 'mouse', clientX: x, clientY: 360, movementX: 1, movementY: 0 });
+      const v = input.sample().steer - STEER_CENTER;
+      input.dispose();
+      return v;
+    };
+    // Half of today's travel to full lock (0.36 of the screen from the centre, after a 6% dead zone).
+    const half = 640 + 1280 * 0.36 * 0.52;
+    expect(at(1, half)).toBeLessThan(4);
+    expect(at(2, half)).toBe(4);
+  });
+});

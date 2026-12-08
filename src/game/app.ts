@@ -54,7 +54,7 @@ import { rollForVariant } from '../sim/moments';
 import { HintCoach, LENS_NEAR_M } from './hints';
 import { FIRST_COMBO_POINTS, firstMet, PIECE_LESSON, START_AFTER_GATE_TICKS, START_HOLD_MAX_TICKS, startGateZ, Teacher, taughtRows } from './teach';
 import { intensity } from './intensity';
-import { InputController, startsFromMenu } from './input';
+import { InputController, QUICK_KEY_RAMP, startsFromMenu } from './input';
 import { FixedLoop } from './loop';
 import { type MissionCtx, type MissionResult, type MissionState, RunSummary, missionViews, swapMission, unlockedBiomes } from './missions';
 import { challengeShareTitle, crashLine, dailyHook, ellipsize, friendLine, liveMissionViews, missionsCrossed, nextUnlock, resultsRaceLine, runAgainLabel, runPay, titleGreeting } from './progress';
@@ -92,6 +92,7 @@ import { tn } from '../ui/deck/night';
 import { tm } from '../ui/deck/missions';
 import { medalWord, trialWords, ttr } from '../ui/deck/trial';
 import { useFixture } from './devsave';
+import { feelStorage, feelSwitches, feelTag } from './feeldev';
 import { POOL_IDS, loadPool, poolFor, poolReady } from './pools';
 import { later, openLater } from './later';
 import { type GrudgeRow, type SettleResult, Settlement, cupMedalNow, dailyMedalNow, dailyStreakNow, isNemesis, medalFor, medalThresholds, settleBest, settleGrudge, settleRun, topScore } from './settle';
@@ -126,6 +127,8 @@ function canRecordClip(): boolean {
 /** Dev-only overrides for play-tests and screenshots: ?mood=3&event=1&m=2&autoride=1. */
 const DEV = new URLSearchParams(location.search);
 const DEV_ON = import.meta.env.DEV || DEV.has('debug');
+/** Round 12, the feel lab (feeldev.ts): the dev server's feel build, `?debug&feel=airBoost,softCap`. Null in a release. */
+const FEEL = import.meta.env.DEV ? feelSwitches(DEV.get('feel'), DEV.get('sens')) : null;
 /** The attract reel starts at least 6 s into the replays: before that its riders sit on top of each
  *  other at the start line, where the ghost layer fades them, so the title showed no race at all.
  *  Within the first 30 s it starts where two riders duel side by side (pickAttractHero). */
@@ -439,6 +442,8 @@ export class App {
     // (Round 9, dev server only: `?debug&save=<name>` loads a save fixture in a store of its own, devsave.ts. The
     // release compiles this away and ships no fixture.)
     if (import.meta.env.DEV && DEV.has('save')) useFixture(this.platform.storage, DEV.get('save') ?? '');
+    // (Round 12, dev server only: a feel build with no fixture holds the real save in the page too, feeldev.ts.)
+    if (import.meta.env.DEV && FEEL?.on && !DEV.has('save')) feelStorage(this.platform.storage);
     this.save = new SaveStore(this.platform.storage, ghostName(new Rng(nameSeed)));
     const guess = guessTier();
     const pref = this.save.data.settings.quality;
@@ -509,6 +514,12 @@ export class App {
       return this.world.sledPortrait(id, seated, seated ? { hat: hatById(shelfState(d, 'hat').on).id, scarf: scarfById(shelfState(d, 'scarf').on) } : undefined);
     });
     this.input = new InputController(this.world.renderer.domElement);
+    // (Round 12, dev server only: the feel build's input switches, and its tag.)
+    if (import.meta.env.DEV && FEEL?.on) {
+      if (FEEL.quickKeys) this.input.keyRamp = QUICK_KEY_RAMP;
+      this.input.sens = FEEL.sens;
+      feelTag(FEEL, DEV.get('save'));
+    }
     this.ui = new UI(this.root, {
       onRide: () => this.ride(),
       onRunAgain: () => this.runAgain(),
@@ -1156,6 +1167,8 @@ export class App {
     // run 6, in every mode; the record says so. (Dev: ?lamps stands the lines on any run, ?r10rules rides round 10's.)
     extra.mech = { lines: d.runs + 1 >= LINES_RUN || (DEV_ON && DEV.has('lamps')) };
     if (DEV_ON && DEV.has('r10rules')) delete extra.mech;
+    // (Round 12, dev server only: the feel build's candidates, feeldev.ts. A release never sets one.)
+    if (import.meta.env.DEV && FEEL?.sim) extra.feel = FEEL.sim;
     return extra;
   }
 
@@ -2320,6 +2333,8 @@ export class App {
     // conditions from the second attempt on (the rematch).
     const seed = (Math.random() * 4294967296) >>> 0;
     let chaos = rollChaos(seed, this.sessionRuns, this.lastMood, eventsFor(this.mountain.seed));
+    // (Round 12, dev only: `?roll=<n>` pins the run's roll, so a feel route's rides meet the same set pieces, charms and field.)
+    if (import.meta.env.DEV && DEV.has('roll')) chaos = rollChaos(Number(DEV.get('roll')) >>> 0, this.sessionRuns, this.lastMood, eventsFor(this.mountain.seed));
     if (!leg && this.challenge && this.challenge.record.seed === this.mountain.seed) {
       chaos = this.challenge.attempts > 0 && this.sessionRuns > 0 ? this.challenge.record.chaos : { ...chaos, mood: Mood.None, event: ChaosEvent.None };
       this.challenge.attempts++;
@@ -3175,6 +3190,8 @@ export class App {
   private keepShots(final = false): void {
     const shots = this.shots;
     if (!shots) return;
+    // (Round 12, dev server only: a feel build keeps no frame for the album, feeldev.ts.)
+    if (import.meta.env.DEV && FEEL?.on) return;
     const got = this.save.data.album?.got ?? {};
     for (const { id, frame } of shots.ready(final)) {
       const run = got[id];

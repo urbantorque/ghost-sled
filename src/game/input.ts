@@ -42,6 +42,8 @@ const SPIRIT = new Set(['KeyE', 'KeyQ', 'Enter', 'NumpadEnter']);
  *  so a tap is a correction and a hold is a turn. Reversing starts over from KEY_START. */
 const KEY_START = 0.35;
 const KEY_RAMP = 0.055;
+/** Round 12, the feel lab's quickKeys (dev only, src/game/feeldev.ts): the same start, full lock on the sixth sample (0.1 s; today the twelfth). */
+export const QUICK_KEY_RAMP = 0.13;
 
 /** Touch and mouse steering: fine near the centre, full lock at the end of the travel. */
 const steerCurve = (d: number): number => d * (0.45 + 0.55 * Math.abs(d));
@@ -97,6 +99,10 @@ export class InputController {
   private padMenuCb: ((p: PadMenu) => boolean) | null = null;
   private modeCbs: Array<(mode: InputMode) => void> = [];
   private modeTold: InputMode = this.mode;
+  /** Round 12, the feel lab (dev only, src/game/feeldev.ts; no setting yet): the keys' ramp a sample, and how far the
+   *  mouse and a touch drag travel to full lock (2: half as far). Today's: KEY_RAMP and 1. */
+  keyRamp = KEY_RAMP;
+  sens = 1;
 
   constructor(
     el: HTMLElement,
@@ -338,7 +344,8 @@ export class InputController {
   }
 
   private touchRange(): number {
-    return Math.max(64, Math.min(window.innerWidth, window.innerHeight) * 0.24);
+    const r = Math.max(64, Math.min(window.innerWidth, window.innerHeight) * 0.24);
+    return this.sens === 1 ? r : r / this.sens;
   }
 
   private syncVisual(): void {
@@ -372,7 +379,7 @@ export class InputController {
     // A stick held over steers whatever was used last (pad.ts has curved it already).
     if (this.pad.steer !== 0) return this.pad.steer;
     if (this.mouseActive && this.mode === 'mouse') {
-      const d = (this.mouseX - 0.5) / 0.36;
+      const d = (this.mouseX - 0.5) / (this.sens === 1 ? 0.36 : 0.36 / this.sens);
       const dead = 0.06;
       const m = Math.abs(d) < dead ? 0 : (Math.abs(d) - dead) / (1 - dead);
       return steerCurve(Math.max(-1, Math.min(1, Math.sign(d) * m)));
@@ -386,7 +393,7 @@ export class InputController {
     const target = (this.keysR || this.pad.right ? 1 : 0) - (this.keysL || this.pad.left ? 1 : 0);
     if (target === 0) this.keySteer = 0;
     else if (this.keySteer * target <= 0) this.keySteer = target * KEY_START;
-    else this.keySteer = target * Math.min(1, Math.abs(this.keySteer) + KEY_RAMP);
+    else this.keySteer = target * Math.min(1, Math.abs(this.keySteer) + this.keyRamp);
   }
 
   /** True while the player is actively steering (onboarding). */

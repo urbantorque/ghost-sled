@@ -11,6 +11,7 @@ import { SHOWDOWN_POINTS, SHOWDOWN_UNITS, STEAL_POINTS, STEAL_UNITS } from './ri
 import { DOUBLE_GAP, GRAB_LATCH, GRAB_STEER, LATCH_TICKS, LET_GO_TICKS, SIGNATURE, SPECIAL_TICKS, SPECIAL_WINDOW, TAP_TICKS, TRICK, TRICKS, TWEAK_LATE, grabTier, nameFlight, sigFallTier, sigTier } from './tricks';
 import { CHAIN_FLIGHT, KINDLE_COLD, KINDLE_REACH, LEGEND_AHEAD, WAKE_MIN, pathOff, LEGEND_ID0, type LegendPlay, type MomentPlay, RIBBON_CAP, RIBBON_HW, RIBBON_RATE, coastSeconds, fallPace, fallZ, flamePace, gateX, legendFor, machineZ, momentPlays, pathX } from './moments';
 import { type LineOut, type MechConfig, MechState, type MechTune, outOf, outWeight } from './mech';
+import { type FeelConfig, type FeelOn, feelOn } from './feel';
 
 // The deterministic run simulation. One call to step() advances exactly one 60 Hz tick.
 
@@ -248,6 +249,10 @@ export interface SimConfig {
   mech?: MechConfig;
   /** The lab's own numbers for those rules (scripts/r11): never in a record, never in a Sim the game makes. */
   mechTune?: Partial<MechTune>;
+  /** Round 12, the feel lab (feel.ts): the handling candidates, each off by default. Never in a record; only the dev
+   *  server's feel build and the lab set it. Absent or naming none, not one statement of the run changes
+   *  (tests/five.test.ts, tests/r11open.test.ts, tests/r12feel.test.ts). */
+  feel?: FeelConfig;
 }
 
 /** What a Long Night leg carries in (and its record holds exactly): the lantern (0 to LANTERN_MAX), the get-ups (0 to
@@ -669,7 +674,17 @@ export class Sim {
     if (this.charmGates.length) this.charmGates[0].offers = offersFor(config.chaos.seed, 0, this.pool, this.charms);
     // (Round 11: the new rules, on a run whose record says so; their lines laid from a stream of their own.)
     this.mx = config.mech ? new MechState(this.course, config.mech, this.legend, config.mechTune) : null;
+    // (Round 12: the feel lab's candidates, null unless the config names one.)
+    this.fe = feelOn(config.feel);
   }
+
+  /** Round 12, the feel lab (feel.ts): the handling candidates this Sim rides with, or null (every Sim the game makes
+   *  outside the dev server's feel build). Every hook below reads it first, so with it null nothing they hold runs. */
+  readonly fe: FeelOn | null;
+  /** softCap: what the rider has earned over the cap and not yet eased off (m/s). */
+  private soft = 0;
+  /** The drift tier a release paid (flatDrift, lowDrift and quietTuck read it after the tier is cleared). */
+  private relTier = 0;
 
   /** Round 11: the new rules as they stand this run (mech.ts: the lamplit lines and the gifts), or null on a run without
    *  them (every round 10 record). The renderer reads the lines and where the rider is on them. */
@@ -1481,6 +1496,8 @@ export class Sim {
 
     // Release: pay out drift charge, then pop.
     if (released && s.grounded) {
+      // (Round 12, the feel lab: the tier this release pays, for feelPop. Null without SimConfig.feel: not run.)
+      if (this.fe !== null) this.relTier = s.driftTier;
       if (s.driftTier > 0) {
         const boost = this.driftBoost();
         s.boostPool += boost;
@@ -1491,7 +1508,10 @@ export class Sim {
       s.drifting = false;
       s.driftCharge = 0;
       s.driftTier = 0;
-      if (s.pressStartedGrounded || prevHold > 10) this.pop();
+      if (s.pressStartedGrounded || prevHold > 10) {
+        if (this.fe === null) this.pop();
+        else this.feelPop(prevHold);
+      }
     }
     if (pressed && s.lateStompTicks > 0) this.lateStomp();
     if (!action) {
@@ -1513,6 +1533,51 @@ export class Sim {
     }
     s.vy = Math.max(s.vy, 0) + v;
     this.takeoff('pop');
+  }
+
+  /** Round 12, the feel lab: a release on the snow with candidates on. On the flat (not a kicker's top), flatDrift lets a
+   *  paid drift go with no pop and lowDrift with a low hop; quietTuck lets a crouch held past its ticks go with none. Any
+   *  other release pops as today. */
+  private feelPop(prevHold: number): void {
+    const f = this.fe!;
+    const flat = !this.onRampTop();
+    if (flat && this.relTier > 0 && (f.flatDrift || f.lowDrift)) {
+      if (!f.flatDrift) {
+        this.s.vy = Math.max(this.s.vy, 0) + f.t.lowPop * this.sled.pop * this.mood.pop;
+        this.takeoff('pop');
+      }
+      return;
+    }
+    if (flat && this.relTier === 0 && f.quietTuck && prevHold >= f.t.tuckTicks) return;
+    this.pop();
+  }
+
+  /** Round 12, the feel lab: airBoost, the pool paid in the air as on the snow (the cap read as there). */
+  private airBoost(): void {
+    const s = this.s;
+    this.applyBoost();
+    this.capSpeed();
+    s.vx = s.speed * dsin(s.velHeading);
+    s.vz = s.speed * dcos(s.velHeading);
+  }
+
+  /** Round 12, the feel lab: softCap, speed earned over the cap (m/s) held as an allowance that eases off. */
+  private earn(v: number): void {
+    const room = this.fe!.t.softRoom;
+    this.soft = this.soft + v < room ? this.soft + v : room;
+  }
+
+  /** softCap: the allowance over the cap this tick. It only falls once earned: with the ease, or with the speed if that
+   *  drops first (as a dash's overcap does), so the slope's own pull never rides it up. softAll (the lab's): whatever the
+   *  slope gave over the cap is held too, and eases off the same way. */
+  private softStep(base: number): number {
+    const s = this.s;
+    const t = this.fe!.t;
+    const over = s.speed - base;
+    if (t.softAll && over > this.soft) this.soft = over < t.softRoom ? over : t.softRoom;
+    const eased = this.soft - t.softEase * DT;
+    this.soft = Math.max(0, eased < over ? eased : over);
+    return this.soft;
   }
 
   /** Pop granted during coyote time: pays the drift and adds the pop to the launch. */
@@ -1765,6 +1830,8 @@ export class Sim {
     s.vz *= 1 - 0.015 * DT;
     s.speed = Math.sqrt(s.vx * s.vx + s.vz * s.vz);
     if (s.speed > 0.01) s.velHeading = datan2(s.vx, s.vz);
+    // (Round 12, the feel lab: airBoost, the pool paid in the air too. Null without SimConfig.feel: not run.)
+    if (this.fe !== null && this.fe.airBoost && s.boostPool > 0) this.airBoost();
 
     // Spins from steering (with a dead zone), flips from holding the action.
     const spinMax = 9 * this.sled.spin * this.mood.spin * (this.has(CHARM.whirl) ? 1.1 : 1) * (this.has(CHARM.paper) ? 0.85 : 1);
@@ -1891,6 +1958,9 @@ export class Sim {
     if (this.airPressed) {
       s.groundHold = s.action ? 1 : 0;
       s.pressStartedGrounded = false;
+      // (Round 12, the feel lab: jumpBuffer, a press held from the stomp's window on counts as begun on the snow. Null
+      // without SimConfig.feel: not run.)
+      if (this.fe !== null && this.fe.jumpBuffer && s.action && this.tick - s.lastPressTick <= (this.fe.t.bufferTicks || this.stompTicks)) s.pressStartedGrounded = true;
     }
 
     // Still holding at touchdown: a grab (or the sled's own move) held deep, tier 2 and on, is a fall on a
@@ -1979,6 +2049,8 @@ export class Sim {
       const m = vyFollow / s.speed;
       const along = (s.speed + vyAtTouch * m) / (1 + m * m);
       const star = this.has(CHARM.star);
+      // (Round 12, the feel lab: softCap, a falling slope's speed is earned. Null without SimConfig.feel: not run.)
+      if (this.fe !== null && this.fe.softCap && along > s.speed) this.earn(Math.min(star ? 11 : 8, (along - s.speed) * (star ? 2.2 : 1.5)));
       // (Falling Star: 2.2x and to 11 m/s, from 3x and 14: it won 69% of the mid pilot's charm races.)
       if (along > s.speed) s.speed += Math.min(star ? 11 : 8, (along - s.speed) * (star ? 2.2 : 1.5));
       this.capSpeed();
@@ -2025,7 +2097,9 @@ export class Sim {
     if (s.dash > 0) this.overcap = DASH_CAP + (this.has(CHARM.comet) ? 2 : 0);
     // The allowance only ever falls once the dash is over: with the ease, or with the speed, if that drops first.
     else if (this.overcap > 0) this.overcap = Math.max(0, Math.min(this.overcap - OVERCAP_EASE * DT, s.speed - MAX_SPEED));
-    const cap = MAX_SPEED - (this.has(CHARM.bark) ? 1 : 0) + this.overcap;
+    let cap = MAX_SPEED - (this.has(CHARM.bark) ? 1 : 0) + this.overcap;
+    // (Round 12, the feel lab: softCap, what was earned over the cap eases off. Null without SimConfig.feel: not run.)
+    if (this.fe !== null && this.fe.softCap) cap += this.softStep(cap);
     if (s.speed > cap) s.speed = cap;
   }
 
@@ -2080,6 +2154,8 @@ export class Sim {
     const add = Math.min(s.boostPool, 16 * DT);
     s.speed += add;
     s.boostPool -= add;
+    // (Round 12, the feel lab: softCap, a boost's speed is earned. Null without SimConfig.feel: not run.)
+    if (this.fe !== null && this.fe.softCap) this.earn(add);
   }
 
   /** A hard hit: a fall (round 7). The rider goes down, slides to a stop on the safe line, lies there, gets up
@@ -2190,7 +2266,8 @@ export class Sim {
   /** The speed a rider gets up at: a share of cruise, and above the least of it never more than the speed
    *  the fall began at. */
   private getUpSpeed(): number {
-    const push = (this.has(CHARM.quick) ? 0.65 : GET_UP_SPEED) * this.cruiseSpeed();
+    // (Round 12, the feel lab: quickUp pushes off harder. Null without SimConfig.feel: today's.)
+    const push = (this.has(CHARM.quick) ? 0.65 : this.fe !== null && this.fe.quickUp ? this.fe.t.upPush : GET_UP_SPEED) * this.cruiseSpeed();
     const had = this.fallSpeed > GET_UP_MIN ? this.fallSpeed : GET_UP_MIN;
     return had < push ? had : push;
   }
@@ -2203,6 +2280,9 @@ export class Sim {
     const s = this.s;
     const c = this.course;
     s.tumble--;
+    // (Round 12, the feel lab: quickUp stands the sled up faster; the picture reads the count, so it stands faster too.
+    // Null without SimConfig.feel: not run.)
+    if (this.fe !== null && this.fe.quickUp && s.fall === FALL_UP && s.tumble > 0) s.tumble = Math.max(0, s.tumble - (this.fe.t.upRate - 1));
     const into = TUMBLE_TICKS - s.tumble;
     if (into <= FALL_TICKS) {
       const u = into / FALL_TICKS;
@@ -2214,8 +2294,8 @@ export class Sim {
         s.fall = FALL_DOWN;
         s.fallTick = this.tick;
         this.events.push({ type: 'fall', phase: 'down' });
-        // (Quick Feet: no lying in the snow, straight up.)
-        if (this.has(CHARM.quick)) {
+        // (Quick Feet: no lying in the snow, straight up. Round 12, the feel lab's quickUp: the same.)
+        if (this.has(CHARM.quick) || (this.fe !== null && this.fe.quickUp)) {
           s.tumble -= DOWN_TICKS;
           s.fall = FALL_UP;
           this.events.push({ type: 'fall', phase: 'up' });
