@@ -5,11 +5,13 @@
 # same tree on another origin (MODS), warmed with the release's origin.
 #   bash scripts/r12/q0-count.sh <mode: count|stills> <out-name> <form> [<form> ...]
 #   Q0_BASE (http://127.0.0.1:4910/, the release), MODS (http://127.0.0.1:4911/, a dev server of this tree),
-#   Q0_EXTRA (more of the run-code's config, e.g. "maxRide: 20, runs: 1" for a smoke run)
+#   Q0_EXTRA (more of the run-code's config, e.g. "maxRide: 20, runs: 1" for a smoke run),
+#   Q0_OUTROOT (where the output folders go; shots/r12/q0 by default) and Q0_SESSION (the browser session's prefix;
+#   r12-q0 by default), so another lane runs the count under its own folder and session name (round 12, q1)
 MODE="$1"; NAME="$2"; shift 2
 ROOT="$(cd "$(dirname "$0")/../.." && pwd -W)"
 MAIN="C:/Users/roger/OneDrive/Desktop/Ghost Sled"
-OUT="$MAIN/shots/r12/q0/$MODE/$NAME/"
+OUT="${Q0_OUTROOT:-$MAIN/shots/r12/q0}/$MODE/$NAME/"
 BASE="${Q0_BASE:-http://127.0.0.1:4910/}"
 MODS="${MODS:-http://127.0.0.1:4911/}"
 EXTRA="${Q0_EXTRA:-}"
@@ -21,7 +23,7 @@ for FORM in "$@"; do
     touch) CFG="$ROOT/.playwright/cg-800-headless.config.json"; TIER=medium; TOUCH=true ;;
     *) echo "unknown form $FORM"; continue ;;
   esac
-  S="r12-q0-$MODE-$FORM"
+  S="${Q0_SESSION:-r12-q0}-$MODE-$FORM"
   mkdir -p "$OUT/$FORM"
   bash "$MAIN/scripts/playtest/slot-take.sh" "$LANE" 120 >/dev/null || { echo "no slot"; exit 2; }
   [ "$(cut -d' ' -f1 "$MAIN/shots/r8/slots/slot1/owner" 2>/dev/null)" = "$LANE" ] || { echo "lost the slot before opening a browser"; exit 2; }
