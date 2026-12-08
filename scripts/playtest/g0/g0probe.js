@@ -34,6 +34,7 @@ async (page) => {
       stills: null,
       pairShots: null,
       probe: true,
+      fullSnow: true,
       shotDir: 'C:/Users/roger/OneDrive/Desktop/Ghost Sled/shots/r12/g0/stills',
     },
     (await page.evaluate(() => window.__g0Cfg).catch(() => null)) || {},
@@ -58,12 +59,21 @@ async (page) => {
   await p.waitForFunction((probe) => window.__gs && window.__gs.phase === 'run' && window.__gs.run && window.__gs.world && (window.__gs.world.g0 || !probe), c.probe, { timeout: 120000, polling: 250 });
   marks.run = Date.now() - marks.start;
   const meta = await p.evaluate(
-    ({ pre, from, speed }) => {
+    ({ pre, from, speed, fullSnow }) => {
       const g = window.__gs;
       const w = g.world;
       // (No probe: a stand-in that keeps no records, so the frame intervals are all there is.)
       if (!w.g0) w.g0 = { frames: [], lost: 0, selfMs: 0, gaps: [], available: null, reset() {}, stats() { return {}; }, ab() {}, drawTable() { return null; } };
       const g0 = w.g0;
+      // (A save with no run finished draws its snow lite (world.ts liteSnow) until the full one has compiled on a title
+      // or a results screen; an autoride page never shows either, so it would ride the whole stretch on the lite snow, a
+      // first visit's and no one else's. `fullSnow` (the default) puts the full snow in at once, as a returning player
+      // has it, before the warm-up: its compile falls there.)
+      const snow0 = w.liteSnow;
+      if (fullSnow && w.liteSnow && w.liteSnow !== 'off') {
+        w.terrain.setSnowLite(false);
+        w.liteSnow = 'off';
+      }
       if (pre) new Function('g', 'w', 'g0', pre)(g, w, g0);
       window.__g0stop = false;
       const pin = () => {
@@ -99,9 +109,11 @@ async (page) => {
         gpu: dbg ? gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL) : '',
         timer: g0.available,
         mountain: g.mountain && g.mountain.id,
+        snowAtLoad: snow0,
+        snowLite: !!(w.terrain && w.terrain.lite),
       };
     },
-    { pre: c.pre, from: c.from, speed: c.speed },
+    { pre: c.pre, from: c.from, speed: c.speed, fullSnow: c.fullSnow },
   );
   await p.evaluate((scale) => {
     const s = window.__gs.scaler;
@@ -155,6 +167,8 @@ async (page) => {
         z1: Math.round(g.run?.sim.s.z ?? -1),
         tierNow: g.tiers.tier,
         scaleNow: w.post.resScale,
+        snowNow: w.liteSnow,
+        snowLiteNow: !!(w.terrain && w.terrain.lite),
         programs: w.renderer.info.programs ? w.renderer.info.programs.length : null,
         memory: { ...w.renderer.info.memory },
         t1,
@@ -211,7 +225,7 @@ async (page) => {
           const g0 = g.world.g0;
           const sc = {};
           for (const f of g0.frames) sc[f.scale] = (sc[f.scale] || 0) + 1;
-          return { label, frames: g0.frames.length, lost: g0.lost, z0, z1: Math.round(g.run?.sim.s.z ?? -1), tierNow: g.tiers.tier, scaleNow: g.world.post.resScale, scales: sc, all: g0.stats() };
+          return { label, frames: g0.frames.length, lost: g0.lost, z0, z1: Math.round(g.run?.sim.s.z ?? -1), tierNow: g.tiers.tier, scaleNow: g.world.post.resScale, snowLiteNow: !!(g.world.terrain && g.world.terrain.lite), scales: sc, all: g0.stats() };
         },
         { label: ph.label || '', z0: pz0 },
       ),
