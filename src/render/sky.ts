@@ -6,8 +6,11 @@ import { lowCut } from './lowcuts';
 
 /** Round 10 (the low lane): the dome's place in Low's draw order, after every opaque thing in the world (their orders run
  *  to 9; Gullhaven's sea 48, the far ranges 49). The see-through things are drawn after all the opaque ones whatever
- *  their order. */
+ *  their order. Round 12 (the g1 lane, G1): every tier's draw order, not Low's alone (lowcuts.ts). */
 const DOME_LATE = 50;
+/** Round 11's place for the dome on Medium, High and Ultra: first, under everything. Only `?debug&lowcut=-sky` and the
+ *  g1 probe's `early` switch (dev only) put it back there, for a before and after in one build. */
+const DOME_FIRST = -10;
 
 // Sky dome (gradient, sun or moon, stars, aurora, comet, and the sea of clouds below the horizon)
 // and the mountain panorama (massif.ts). Both follow the camera so they read as infinitely far away.
@@ -639,7 +642,7 @@ export class Sky {
     });
     this.dome = new Mesh(new SphereGeometry(4000, 48, 24), this.domeMat);
     this.dome.frustumCulled = false;
-    this.dome.renderOrder = -10;
+    this.dome.renderOrder = lowCut('sky') ? DOME_LATE : DOME_FIRST;
     this.root.add(this.dome);
 
     this.massif = new Massif(seed, this.sea);
@@ -715,8 +718,9 @@ export class Sky {
     // (Round 10, the low lane: on Low the dome is drawn after the world's opaque draws, not first. It sits at the far
     // plane (p.xyww) and writes no depth, so drawn last it fills only what nothing nearer covered, the same picture; drawn
     // first it was shaded over the whole frame and then mostly covered: 1.0 to 1.5 ms of a Low frame's GPU on this
-    // laptop, a fifth of it. notes/r10-low.md.)
-    this.dome.renderOrder = tier === 'low' && lowCut('sky') ? DOME_LATE : -10;
+    // laptop, a fifth of it. notes/r10-low.md. Round 12, the g1 lane: on every tier. Medium's GPU frame was 2.0 ms of
+    // dome on Pinecrest at 1280x720, drawn over the whole frame and then covered: notes/r12-g0.md, notes/r12-g1.md.)
+    this.dome.renderOrder = lowCut('sky') ? DOME_LATE : DOME_FIRST;
     const q = tier === 'low' ? 0 : 1;
     this.wisps = q > 0;
     this.poster = tier === 'low';

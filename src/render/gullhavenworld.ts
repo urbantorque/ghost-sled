@@ -78,8 +78,12 @@ const LAMP_LIN = new Color('#FFE2BC').convertSRGBToLinear();
 const FIRE_LIN = new Color('#FFB27A').convertSRGBToLinear();
 
 /** Round 10 (the low lane): the sea's place in Low's draw order, after every opaque thing in the world (their orders run
- *  to 9) and before the see-through ones, which three draws after all the opaque ones whatever their order. */
+ *  to 9) and before the see-through ones, which three draws after all the opaque ones whatever their order. Round 12
+ *  (the g1 lane, G1): every tier's. */
 const SEA_LATE = 48;
+/** Round 11's place for the sea on Medium, High and Ultra, straight after the dome and the ranges (`?debug&lowcut=-sea`,
+ *  and the g1 probe's `early` switch, dev only). */
+const SEA_FIRST = -8;
 /** Metres between the fence's posts (Low: twice that), and between its pennants. */
 const POST_GAP = 3.2;
 const FLAG_EVERY = 4;
@@ -478,9 +482,9 @@ export class GullhavenWorld {
     this.seaMesh = new Mesh(discGeometry(4800, 28, 96), this.seaMat);
     this.seaMesh.name = 'sea';
     this.seaMesh.frustumCulled = false;
-    // (Straight after the panorama and the dome, before the world: it writes depth, so what lies under the water is
-    // hidden by it.)
-    this.seaMesh.renderOrder = -8;
+    // (After the world's opaque draws, on every tier since round 12: it writes depth, so what lies under the water is
+    // hidden by it, and what the cliffs and slopes cover of it is never shaded. setDetail's note.)
+    this.seaMesh.renderOrder = lowCut('sea') ? SEA_LATE : SEA_FIRST;
     this.surfMat = surfMaterial(sea);
     this.driftMat = driftMaterial();
     this.beamMat = beamMaterial();
@@ -492,8 +496,9 @@ export class GullhavenWorld {
     this.detail = d;
     // (Round 10, the low lane: on Low the sea is drawn after the world's opaque draws, not before them. It is opaque and
     // depth-tested either way, so the picture is the same, but drawn first it was shaded under every cliff and slope that
-    // then covered it: 0.65 ms of a 4.9 ms Low frame on this laptop's GPU, timed draw by draw, notes/r10-low.md.)
-    this.seaMesh.renderOrder = d === 'low' && lowCut('sea') ? SEA_LATE : -8;
+    // then covered it: 0.65 ms of a 4.9 ms Low frame on this laptop's GPU, timed draw by draw, notes/r10-low.md. Round
+    // 12, the g1 lane: on every tier, notes/r12-g1.md.)
+    this.seaMesh.renderOrder = lowCut('sea') ? SEA_LATE : SEA_FIRST;
     const q = d === 'low' ? 0 : 1;
     if (this.seaMat.defines.SEA_Q !== q) {
       this.seaMat.defines.SEA_Q = q;
