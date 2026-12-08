@@ -1,7 +1,9 @@
 // Round 12, R0 (the run's arc): clear5's capture (below) for the walk, with three switches. `save` loads a dev fixture
 // in place of a fresh save (`?debug&save=novice-5`, the dev server only), `from` numbers the runs from the save's next
 // run (run 6 after `novice-5`), and over the last 150 m and the 2.5 s after the line a frame is kept every 0.25 s, so a
-// finish can be read as a strip. Run by r12-r0-capture.sh.
+// finish can be read as a strip. And it keeps three stills of each run for the prototypes (prototypes/r12): 4 s in, 0.6 s
+// after the line, and the results at 4.5 s, each as a frame with the UI, the canvas alone, and the UI's DOM. Run by
+// r12-r0-capture.sh.
 //
 // Round 11, clear5: clear4's capture (below) under this lane's name, with run 2's content held fixed across readings,
 // so a reading reads the fixes and not a new ride:
@@ -401,6 +403,21 @@ async (page) => {
     shots++;
     return file;
   };
+  // (R0: a still for the prototypes, as round 11's stage reads one: the frame, the canvas alone and the UI's DOM.)
+  const keepStill = async (tag) => {
+    await shoot(tag + '-ui');
+    const dom = await page.evaluate(() => {
+      const ui = document.querySelector('.gs-ui');
+      const html = ui ? ui.outerHTML : '';
+      if (ui) ui.style.opacity = '0';
+      return { html, htmlCls: document.documentElement.className, htmlStyle: document.documentElement.getAttribute('style'), bodyCls: document.body.className, bodyStyle: document.body.getAttribute('style'), vw: innerWidth, vh: innerHeight };
+    }).catch((e) => ({ error: String(e).slice(0, 120) }));
+    await page.waitForTimeout(60);
+    await shoot(tag + '-bare');
+    await page.evaluate(() => { const ui = document.querySelector('.gs-ui'); if (ui) ui.style.opacity = ''; }).catch(() => {});
+    report.stillDom = report.stillDom || {};
+    report.stillDom[tag] = dom;
+  };
   let cdp = null;
   const touchAt = async (x, y, holdMs = 60) => {
     if (!cdp) cdp = await page.context().newCDPSession(page);
@@ -525,6 +542,8 @@ async (page) => {
     let hintWas = null;
     let hintSince = 0;
     let finishedAt = null;
+    let startStill = false;
+    let finStill = false;
     R.responses = [];
     const tRide = Date.now();
     for (;;) {
@@ -614,6 +633,14 @@ async (page) => {
       }
       const toline = Number(String(st.tl || '').replace(/[^0-9]/g, '')) || 0;
       if (st.ph === 'finished' && finishedAt === null) finishedAt = st.t;
+      if ((!startStill && st.ph === 'run' && st.t >= 4.0) || (!finStill && finishedAt !== null && st.t - finishedAt >= 0.6)) {
+        const which = startStill ? 'finish' : 'start';
+        if (which === 'start') startStill = true;
+        else finStill = true;
+        await page.evaluate(() => window.__gs.director.time.pulse(0, 1.0, 'both')).catch(() => {});
+        await page.waitForTimeout(320);
+        await keepStill(`s-r${n + (c.from || 1) - 1}-${which}`);
+      }
       const dense = (st.ph === 'run' && toline > 0 && toline <= 150) || (finishedAt !== null && st.t - finishedAt <= 2.5);
       if (st.t >= nextShot || (st.ch && st.t - lastShotAt >= 0.3) || (dense && st.t - lastShotAt >= 0.25)) {
         const name = `r${n + (c.from || 1) - 1}-${st.t.toFixed(1).padStart(5, '0')}s${st.ch ? '-c' : ''}${dense ? '-f' : ''}`;
@@ -635,6 +662,7 @@ async (page) => {
       R.frames.push(await shoot(`r${n + (c.from || 1) - 1}-results-2.0s`));
       await page.waitForTimeout(2500);
       R.frames.push(await shoot(`r${n + (c.from || 1) - 1}-results-4.5s`));
+      await keepStill(`s-r${n + (c.from || 1) - 1}-results`);
       R.resultsWords = await page.evaluate(WORDS).catch(() => '');
       if (await byText(/^Details/)) {
         await page.waitForTimeout(1300);
