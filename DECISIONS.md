@@ -6630,3 +6630,25 @@ for each run, set pieces as the peaks, and room on the GPU spent on a sharper pi
     - *Proved* on a throwaway slots folder, with `pw_open` slowed to a second as PowerShell is: the old script let both
       take in 12 of 12 races, the new one in 0 of 12 (and 0 of 12 against `slot-take.sh`). A stale lock was broken,
       and a fresh one held.
+
+453. **Milestone 0 stops** (`notes/r12-stop.md`, `notes/r12-checks.md`).
+    - *What was checked:* every lane's claims were put to fresh skeptics, given only the files and asked to refute,
+      read only: S0 (six), F0 (seven), R0 (five), Q0 (five) and G0 (four). Their corrections are in
+      `notes/r12-checks.md`, and the stop report quotes the corrected figures, not the lanes' own. F0 was sent back once
+      (its save guard failed open on a mistyped fixture; a feel run's record could reach a "you" ghost or a link; a
+      Trial dropped the switches). The fixes were checked again in the heavy slot and in a headless browser. The other
+      lanes' errors are corrections in the notes, since milestone 0 changes nothing a player sees.
+    - *Verified by the main lane itself:* F0's suite at fb45d1a6 (2,573 tests) and G0's at a5c698dd (2,550), each with
+      tsc clean. G0's release is round 11's, identical. In F0's, four of 103 files differ in content: the sim chunk and the
+      ghost worker carry the inert candidates, index sets the two input settings at today's values (+112 B) and replay
+      passes an unused field on (+24 B); none of feeldev's words is in it. The feel build was looked at in a headless browser: every switch, the tag, the same run tick
+      for tick, and the save guard against a control that writes the save.
+    - *The slot race (452) was three races, not two, and the first was long.* At 00:47 F0's lab sweeps took the heavy
+      slot (00:47:15 to 01:09:14) and R0's walk took the browser slot a second later (00:47:16 to 01:01:40), so a heavy
+      job ran beside an open browser for about 14 minutes (`shots/r12/f0/sweep-b1.log`, `shots/r12/r0/batches.log`).
+      452 records only the 30 s at 04:21. A third race, at 04:52:45 against F0's browser take, is in G0's `heavy3.out`;
+      G0 gave the slot back within 3 s. No blue screen followed (no Event 41, 1001 or 6008 in the system log). The
+      fix in 452 covers all three.
+    - *What the stop is:* the main lane's recommendations on section 8's eleven decisions and on the brief. The decisions
+      are the owner's. Nothing past milestone 0 starts, and nothing is merged, pushed or published, until the owner
+      says so. The lanes' branches stay as they are.
