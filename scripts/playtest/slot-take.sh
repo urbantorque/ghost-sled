@@ -40,6 +40,17 @@ take_lock() {
   done
 }
 take_unlock() { rmdir "$SLOTS/take.lock" 2>/dev/null; }
+# (DECISIONS 455: as browser-slot.sh's take, no take here while a heavy take waits: a want-heavy-<lane> file under 45 s old.)
+want_heavy() {
+  local f m
+  for f in "$SLOTS"/want-heavy-*; do
+    [ -e "$f" ] || continue
+    m=$(stat -c %Y "$f" 2>/dev/null)
+    case "$m" in ''|*[!0-9]*) continue ;; esac
+    [ $(( $(date +%s) - m )) -le 45 ] && return 0
+  done
+  return 1
+}
 while :; do
   for s in 1; do  # one browser on the machine since the 21 November crash with two
     d="$SLOTS/slot$s"
@@ -51,7 +62,7 @@ while :; do
     gave=$(cat "$SLOTS/gave-$lane" 2>/dev/null || echo 0)
     anygave=$(cat "$SLOTS/gave-any" 2>/dev/null || echo 0)
     # (Round 12, DECISIONS 450: and never while a heavy job holds the heavy slot, as browser-slot.sh's take.)
-    if [ $(( $(date +%s) - gave )) -ge 15 ] && [ $(( $(date +%s) - anygave )) -ge 10 ] && [ ! -d "$d" ] && [ ! -d "$SLOTS/heavy" ] && ! pw_open; then
+    if [ $(( $(date +%s) - gave )) -ge 15 ] && [ $(( $(date +%s) - anygave )) -ge 10 ] && [ ! -d "$d" ] && [ ! -d "$SLOTS/heavy" ] && ! want_heavy && ! pw_open; then
       take_lock
       if [ ! -d "$SLOTS/heavy" ] && mkdir "$d" 2>/dev/null; then
         echo "$lane $(date +%s)" > "$d/owner"

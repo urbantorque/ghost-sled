@@ -47,17 +47,19 @@ specific).
 - **No handling change goes into the game until the owner has ridden it and named it.** The owner has not named a
   switch yet. Until then F0's candidates stay as F0 built them: off, and dev-only. No lane tunes one, turns one on, or
   builds a change on one: that includes jumpBuffer and quietTuck. A new candidate a brief names (`f2`'s carve pay,
-  `b1`'s ward A/B) is built off and dev-only, for the owner's ride of the merged build (F5). The fifteen-minute ride
+  and any drift switch its lab finds, as a switch of its own and never a tune of flatDrift or lowDrift; `b1`'s ward
+  A/B) is built off and dev-only, for the owner's ride of the merged build (F5). The fifteen-minute ride
   the owner is asked for now is on F0's feel build, which has none of them. The sim's window opens for everything else
   anyway.
-- **The working readings** (DECISIONS 454). Each one loosens a bar, so report every such bar both ways: as the brief
-  writes it, and as read. The ones most lanes meet:
+- **The working readings** (DECISIONS 454). Where one loosens a bar, report that bar both ways: as the brief writes
+  it, and as read. The ones most lanes meet:
   - counted: a gate's row is one thing; words changing in place are not new; your own fall or save, and the avalanche
     closing in under 20 m (the main lane's reading, from Q0's right of way), are exempt from the 1.5 s rule. A pill with
     its line, and a lesson with its chip, still count as two;
   - the charm gate reads only if every arch's words stand in all three frames, shown for a rider's time;
-  - the verdict is against the last run, and against the best when it moved;
-  - the room bar is judged with the scale pinned at 1, and says what state the page is in.
+  - the verdict is against the last run, and against the best when it moved.
+- **The perf targets** (DECISIONS 454): the room bar is judged at full size with the scale pinned at 1, and says what
+  state the page is in; the sharp bar over whole runs on Pinecrest, Frostfang and the Old Run.
 - **Players see changes now.** Milestone 0's rule that a release is the round's base byte for byte is gone. Every change
   a player can see is named in your notes and judged by the round's bars and critics.
 
@@ -87,7 +89,7 @@ in your notes.
 | Lane | The brief's items | Owns |
 | --- | --- | --- |
 | `q1` say less | Q1 to Q5, the run's own words (the score under the time, "Finish +N"), How to Ride's places for what the Voice drops, and Q6 on its branch | everything that speaks in a run: `src/game/hints.ts` (the Voice grows from `HintCoach`), `teach.ts` (with the start hold), `beats.ts` (but `b1`'s finish wait and `Feel`), `race.ts`, `reached.ts`, `charmcopy.ts`, `charmsignals.ts`, `graveyards.ts`, `director.ts`'s speaking, with the pill's rider (`out.rival`: one rider for the pill, the C11 ring and the camera; the arrivals hide the pill in the HUD, not the choice), `src/ui/hud.ts`, `notices.ts`, `fx.ts`, `beatsui.ts`, `hint.ts`, `howto.ts`, `src/render/archtags.ts`, `labels.ts`, the speaking half of `src/render/ghosts.ts` (the tags, the speech chip, the edge chip, graveyards, markers, line tags), and the deck's `hud.ts`, `hint.ts`, `howto.ts` and `names.ts` |
-| `g1` frames | G1, G2 (the gold arcs; no floor rises before the room is won), G3 but for the allocation pass on `Course`, G4, G5, and G6's yardstick | the frame: `src/render/world.ts`'s draw order and passes, `post.ts`, `postfx/`, `src/game/quality.ts`, the scaler, `?fps` and the report card (its words in a deck file of its own), the bot jobs' lifecycle in `src/game/ghosts.ts` (how many workers, and when they start), `setCourse` and the run's first picture, the sound graph's making (`src/audio/engine.ts`'s unlock), the landing craters' course queries in `landing.ts`, and the best line's width in `src/render/ghosts.ts` |
+| `g1` frames | G1, G2 (the gold arcs; no floor rises before the room is won), G3 but for the allocation pass on `Course`, G4, G5, and G6's yardstick | the frame: `src/render/world.ts`'s draw order and passes, `post.ts`, `postfx/`, `src/game/quality.ts`, the scaler, `?fps` and the report card (its words in a deck file of its own), the bot jobs' lifecycle in `src/game/ghosts.ts` (how many workers, and when they start), `setCourse` and the run's first picture, the sound graph's making (`src/audio/engine.ts`'s unlock), the landing craters' course queries in `landing.ts`, and the best run's band (`src/render/materials.ts`'s snow shader, `distBand`, and `world.ts` `updateBands`) |
 | `f2` the sim's window | F2, S1, the bot's fixes, the allocation pass on `Course`, bit 30, the carve's candidate, and F1's road, with no switch turned on | `src/sim/`, `src/bot/`, `src/workers/ghost.worker.ts`, the jobs' messages in `src/game/ghosts.ts` and `ghostdata.ts`, `field.ts`, `pacer.ts`, `trialfield.ts`, the record (`replay.ts`), the pools' scripts, the sim's tests, a set piece's result line (`src/ui/momentcopy.ts`, the deck's `pieces.ts`), and the window's field where the player's Sim is configured (`app.ts` `runExtra` and the Trial branch) |
 | `r1` a reason and a verdict | R1's title and results half, R2, R4, R5's results half, the results' and the title's places for what the Voice drops, section 8 items 2 (the old rules' mark) and 11 (EIGHT_FROM), and R6 on its branch | `src/game/goals.ts`, `save.ts`'s new fields, `settle.ts`, `devsave.ts`, `src/game/trial.ts` (but `f2`'s `trialConfig` hunk), `missions.ts`, `twelve.ts`'s words, `src/ui/title.ts`, `results.ts`, `sequence.ts`, and the deck's `title.ts`, `results.ts`, `details.ts` and `missions.ts` |
 | `b1` rewards with a body | F4, R3's close finish (its beat, the ghosts' pose clock, the results' wait), S2's beats (not its words), S3, then the First Drop's lip masts, run 1's opening shot and the chase's vista if time allows | the body: `src/render/camera.ts`, `src/game/timescale.ts`, `rumble.ts`, `director.ts`'s time and camera lines (the pulses), `Feel` and `IDLE_FEEL` in `beats.ts`, the camera's framing of the chosen rider (`frameRival`), the finish's wait (`beats.ts` `FINISH_RESULTS_MS` and `FINISH_SKIP_MS`, `app.ts` `crossedLine` and the skip), the ghosts' pose after the line (`app.ts` `frameRun`), the reward and win responses in `src/render/` (`wardfx.ts`, `landing.ts` but `g1`'s crater hunk, `moments.ts`, `momentkit.ts`, `lamplit.ts`, `verbworld.ts`, `spirit.ts`, the set pieces' render files), the stings in `src/audio/` (but `g1`'s unlock), and the vibration setting's row (`src/ui/settings.ts`, the deck's `settings.ts`, and the row's one rule in `kit9.css`) |
@@ -104,18 +106,24 @@ hunks in `app.ts`.
 - `r1` builds the results' and the title's places for the facts `q1`'s Voice drops. `q1` writes the list of drops early
   in its notes, and `r1` reads it there.
 - `f2` puts what a set piece paid and lit on the sim's moment event, and gives `momentLine` an optional argument for
-  them. With it absent, `momentLine` returns today's line, so `beatsui.ts`'s call keeps working on every branch. The
-  wiring needs both lanes' work (the Beat's fields, `director.ts`'s mapping, `beatsui.ts` passing them, and the
-  lantern named only when one lit, from run 2 as today), so it lands in wave B with part credit said. In wave A, `q1`
-  leaves `beatsui.ts`'s own " · Lantern lit" as it is.
+  them. With it absent, `momentLine` returns the result line without the lantern's part (no " · Lantern lit"), so
+  `beatsui.ts`'s call keeps working on every branch. The wiring needs both lanes' work (the Beat's fields,
+  `director.ts`'s mapping, `beatsui.ts` passing them, and the lantern named only when one lit, from run 2 as today), so
+  it lands in wave B with part credit said. In wave A, `q1` leaves `beatsui.ts`'s own " · Lantern lit" as it is, and
+  `f2` keeps the `chip.out.*` ids and words in the deck's `pieces.ts` as they are, since `beatsui.ts` reads them.
 - `r1` reads a best's rules through `f2`'s export, `isWindowRecord(record: string): boolean` in `replay.ts`: true when
-  the record carries bit 30. An empty record counts as the old rules. Until `f2` merges, every best is the old rules'.
+  the record carries bit 30. An empty record counts as the old rules. Until `f2` merges, every best is the old rules':
+  `r1` codes against a one-line stub in its own file (`save.ts`), and the main lane points it at `replay.ts` at the
+  merge.
 - `b1` exports the finish's wait from `beats.ts` as `finishWaitMs(close: boolean): number`, with `FINISH_RESULTS_MS`
   kept as the wait when the finish is not close. In wave A, `q1` makes its finish card's time (`notices.ts` `FINISH_MS`)
   and the score's (`beatsui.ts` `FINISH_SCORE_MS`) follow `FINISH_RESULTS_MS`, which exists today. The main lane joins
   them to `finishWaitMs` at the merge, with a test.
-- `r1` extends `save.runTimes` (each mountain's last times). `f2`'s `field.ts` (`anchorFor`, `recentFor`) and `app.ts`
-  (the field's anchor) read it. What they read does not change, and a test says so.
+- `r1` keeps `save.runTimes` as it is (each mountain's last times, a `number[]`), and puts a crash's mark and the last
+  run's splits in one sibling field keyed the same way. `f2`'s `field.ts` (`anchorFor`, `recentFor`) and `app.ts` (the
+  field's anchor) read `runTimes`. What they read does not change, and a test says so.
+- `g1` starts the bot's jobs on the results' settle signal: the "button" beat (`onResultsBeat`, which reaches `app.ts`
+  `resultsBeat`, about :4241). `r1` keeps that beat, fired once the card has settled.
 - `g1` reshapes the bot's worker, and `f2` adds the window's field to its jobs' messages. `g1` passes `WorkerIn` through
   whole, never field by field. `f2` adds a test that a Daily's and a Cup's job carries the field. The main lane merges
   `f2` before `g1`.
@@ -151,7 +159,8 @@ Milestone 6 follows.
 - **The sim is `f2`'s alone.** It opens once, behind the record's bit 30 (DECISIONS 454). No other lane changes a
   statement a run takes. Render, audio and UI never feed back into the sim. Every record without bit 30 replays as it
   does today: `tests/five.test.ts`, `r11open`, `r11mech`, `r12feel`, `determinism` and `encoding` stay green, their
-  existing cases unchanged.
+  existing cases unchanged but one: `r11open`'s "a 4 with bits 30 and 31" sets bit 30 (0x40) on a record the window
+  makes readable. It moves to bit 31 (0x80), so it still refuses what no game wrote.
 - **Dev-only probes and switches** are gated on the dev server (`import.meta.env.DEV`), not on `?debug` alone: a
   release build honours `?debug` too. Name every dev-only file that holds words in `scripts/playtest/r10-words.ts`'s
   `DEV_FILES`.
@@ -169,7 +178,8 @@ Milestone 6 follows.
     probe stand in.
   - Milestone 0's tools are merged and yours to use:
     - Q0's count (`scripts/r12/q0-count.sh`, `q0-count-digest.mjs`) and its order model (`q0-order.mjs`). They write
-      under `shots/r12/q0/` with Q0's ports, so add an output and port override before you run them;
+      under `shots/r12/q0/` and name their browser session `r12-q0-...`, so add an output-folder and a session-name
+      override before you run them (the ports and the lane already come from `Q0_BASE`, `MODS` and `Q0_LANE`);
     - F0's lab (`scripts/r12/feellib.ts` and the `feel-*.ts` scripts);
     - S0's odds lab (`scripts/r12/s0-*.ts`);
     - G0's per-pass probe (`src/render/postfx/passprobe.ts`, `?g0=`, dev only) and its batch scripts
@@ -203,11 +213,11 @@ Milestone 6 follows.
   browser up beside a build. So:
   - **One playwright browser on the machine at a time.** Take the slot before you open one and give it back as soon as
     it is closed: `bash "C:/Users/roger/OneDrive/Desktop/Ghost Sled/scripts/playtest/browser-slot.sh" take r12-<lane>`
-    (it waits up to 6 hours, then exits 2, and exits 3 if its caller has gone: check its status, and never open a browser
-    on a failed take) and `... give r12-<lane>`. Batch your captures so a slot is held minutes, not
-    hours: five lanes share it. `take` is re-entrant per name, so each queued or background script that opens a
-    browser takes it under its own name (`r12-<lane>-shots`), and opens the browser only once `who` shows the slot is
-    that name's. Give it back between batches so the others get their turn.
+    (it waits up to 6 hours, then exits 2, and exits 3 if its caller has gone: check its status, and never open a
+    browser on a failed take) and `... give r12-<lane>`. Batch your captures so a slot is held minutes, not hours: five
+    lanes share it. `take` is re-entrant per name, so each queued or background script that opens a browser takes it
+    under its own name (`r12-<lane>-shots`), and opens the browser only once `who` shows the slot is that name's. Give
+    it back between batches so the others get their turn.
   - **One heavy job on the machine at a time, and never beside an open browser.** These take the heavy slot
     (`take-heavy r12-<lane>` / `give-heavy r12-<lane>`):
     - a vitest run over a handful of files. Every vitest run uses `--maxWorkers=3` or fewer;
@@ -233,9 +243,9 @@ Milestone 6 follows.
     DECISIONS 451 (the owner's word) a browser is counted by its own process, so a renderer left behind by a closed
     browser (PID 15836, another project's, from 8 December) no longer holds the take; leave it alone. Do everything
     that needs no browser first.
-  - **Timed figures** (451): no quiet hours before milestone 6. Time what the machine allows, and mark every timed figure
-    with what else was running. Round 11's quiet sitting (446, 447) stands beside a lane's figures for the bars that
-    need quiet; the round's own sitting is milestone 6's.
+  - **Timed figures** (451): no quiet hours before milestone 6. Time what the machine allows, and mark every timed
+    figure with what else was running. Round 11's quiet sitting (446, 447) stands beside a lane's figures for the bars
+    that need quiet; the round's own sitting is milestone 6's.
   - Only the headless configs (`.playwright/cli-headless.config.json` 1280x720,
     `.playwright/mobile-headless.config.json` 390x844 DPR 2, `cg-907-headless`, the `qa-*` configs without the autoplay
     switch; make sibling configs for other sizes in your worktree if you need them), your own session name

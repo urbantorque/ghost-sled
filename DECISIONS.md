@@ -6672,7 +6672,9 @@ for each run, set pieces as the peaks, and room on the GPU spent on a sharper pi
       second and third by name in the report on this merge, and any of them changes on the owner's word.
       - **(a) The brief's defaults, in force by its own rule:** items 2, 3, 5, 6, 7, 8, 9 and 10, in the forms the stop
         gives them.
-      - **(b) Where the stop departs from a default, taken for now:**
+      - **(b) Where the stop departs from a default, or gives an approval the brief asks of the owner at the stop,
+        taken for now:**
+        - the speaking order: Q0's, as the stop gives it, with the charm gate's row (item 3);
         - item 1: the window opens without waiting on a handling pick;
         - item 4: points come off the results' headline now, not as a style medal;
         - item 11: EIGHT_FROM is the week after the release, not the release week.
@@ -6686,7 +6688,8 @@ for each run, set pieces as the peaks, and room on the GPU spent on a sharper pi
          - the bot's fixes: its stuck air mode, the Lighthouse's beam, the Sea Stacks, and round 11's rules for the
            window's bots;
          - "no showdown before run 1's lessons are done" (437);
-         - the allocation pass on `Course`;
+         - the allocation pass on `Course` (no bit where it is pure: held bit for bit by `five` and every record's
+           replay, DECISIONS 438);
          - round 11's sim list;
          - the handling the owner names.
          A bit-30 record also carries bit 28. Until the release the window is one, so handling named later joins the
@@ -6801,9 +6804,10 @@ for each run, set pieces as the peaks, and room on the GPU spent on a sharper pi
       waiting heavy take now goes first: a browser take polls every 0.5 s and a heavy take every 15 s, so four lanes
       taking the browser by turns would have starved `f2`. A waiting heavy take leaves a marker, no browser take starts
       while one is fresh, and a lane that has just given the heavy slot waits 2 minutes before it may take it again
-      (`scripts/playtest/browser-slot.sh`, tested with stand-in lanes and no browser). The
-      new ports are 4912 (and 4913 for `q1`'s second server), 4922, 4932, 4942 and 4952. 4930 stays the owner's feel
-      build, and the `r12-f0` worktree is left as it is until the owner has ridden.
+      (`scripts/playtest/browser-slot.sh` and `slot-take.sh`, each tested with stand-in lanes and no browser). The new
+      ports are 4912 (and 4913 for `q1`'s second server), 4922, 4932, 4942 and 4952. 4930 stays the owner's feel build,
+      and the `r12-f0` worktree is left as it is until the owner has ridden.
     - *Checked before any lane started:* five fresh critics read the plan (its coverage, the rules, the lanes'
-      collisions, its facts against the code, and its clarity), and five more checked the fixes. What they found is in
-      the briefs, and the seams between lanes are in the lanes file's "What a lane needs from another".
+      collisions, its facts against the code, and its clarity), five more checked the fixes, and two last readers read
+      the committed plan for its seams and its rules. What they found is in the briefs, and the seams between lanes are
+      in the lanes file's "What a lane needs from another".
