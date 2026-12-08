@@ -55,9 +55,33 @@ async (page) => {
       } catch (e) {
         album = 'error: ' + String(e);
       }
-      return { save, album, keys: Object.keys(localStorage) };
+      const hash = (t) => {
+        let h = 2166136261;
+        for (let i = 0; i < t.length; i++) h = Math.imul(h ^ t.charCodeAt(i), 16777619) >>> 0;
+        return h.toString(16);
+      };
+      const all = {};
+      for (const k of Object.keys(localStorage)) {
+        const v = localStorage.getItem(k) || '';
+        all[k] = v.length + ':' + hash(v);
+      }
+      // (Inside the SDK's local data, each of its keys alone, if it parses: the save's own entry is told from the SDK's.)
+      const sdk = {};
+      try {
+        const o = JSON.parse(localStorage.getItem('SDK_DATA_local') || 'null');
+        const walk = (x, p) => {
+          if (x && typeof x === 'object') for (const k of Object.keys(x)) walk(x[k], p ? p + '.' + k : k);
+          else sdk[p] = String(x).length + ':' + hash(String(x));
+        };
+        walk(o, '');
+      } catch (e) {
+        sdk.error = String(e);
+      }
+      return { save, album, keys: Object.keys(localStorage), all, sdk };
     });
 
+  // (`only: 'guard'`: the guard alone, the rides having been proved in a session before.)
+  if (c.only !== 'guard') {
   // 1. The cold start.
   at = 'cold';
   await page.goto(c.base + '?debug');
@@ -143,6 +167,12 @@ async (page) => {
     return { ticks: ticks.length, from: Math.min(...ticks.map(Number)), to: Math.max(...ticks.map(Number)), worstDiff: worst };
   };
   out.same = { offTwice: cmp('off', 'off again'), offVsSet: cmp('off', 'the set'), offVsAll: cmp('off', 'all') };
+  } else {
+    // (The game's own origin first, so the guard's first look at the storage is the title's, not about:blank's.)
+    at = 'cold';
+    await page.goto(c.base + '?debug');
+    await page.waitForTimeout(8000);
+  }
 
   // 3. The guard.
   const pinned = async (name, q) => {
@@ -189,6 +219,9 @@ async (page) => {
       q,
       phase,
       saveSame: before.save === after.save,
+      // (Every key of localStorage, and every entry inside the SDK's local data, that changed across the run.)
+      changed: Object.keys({ ...before.all, ...after.all }).filter((k) => before.all[k] !== after.all[k]),
+      sdkChanged: Object.keys({ ...before.sdk, ...after.sdk }).filter((k) => before.sdk[k] !== after.sdk[k]),
       saveLength: [before.save ? before.save.length : 0, after.save ? after.save.length : 0],
       albumBefore: before.album,
       albumAfter: after.album,
