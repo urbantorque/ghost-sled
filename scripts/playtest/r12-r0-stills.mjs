@@ -157,13 +157,30 @@ function wordsFor(R, goal, mountain) {
   return { start, finish, results: { kind: 'results', fact, factTone: made && goal.type !== 'ghosts' ? 'plain' : 'plain', verdict, stages, mark, tryLine }, made, near };
 }
 
+// The ghosts each mountain opens at (sim/mountains.ts unlockGhosts), by the name the game's reason gives it.
+const UNLOCK = { Frostfang: 4, Gablefall: 8, 'Ember Peak': 12, Ember: 12, 'The Old Run': 18, Sakura: 24, Gullhaven: 32 };
+
 const list = [];
+let prev = null;
 for (const R of rep.runs ?? []) {
   const n = R.n + (rep.from ?? GOALS[rep.tag]?.from ?? 1) - 1;
   const g = GOALS[rep.tag]?.runs?.[String(n)];
+  const before = prev;
+  prev = R;
   if (!g) {
     console.log(`run ${n}: no goal written for it, skipped`);
     continue;
+  }
+  // (`auto`: the ghosts' goal as the run before left it, read from what the game said after it: the Home screen's
+  // line under Ride when the capture went Home, else the results' button, "Beat N more ghosts to open X".)
+  if (g.goal.type === 'ghosts' && g.goal.auto) {
+    const said = /Beat (\d+) more ghosts? to open ([^/\n]+?)\s*(?:\/|\n|$)/.exec(`${before?.title ?? ''}\n${before?.resultsWords ?? ''}`);
+    if (!said || !UNLOCK[said[2]]) {
+      console.log(`run ${n}: the run before named no ghosts' goal, skipped`);
+      continue;
+    }
+    const need = UNLOCK[said[2]];
+    g.goal = { ...g.goal, need, before: need - Number(said[1]), mountain: said[2], why: `the run before: Beat ${said[1]} more ghosts to open ${said[2]}` };
   }
   const w = wordsFor(R, g.goal, g.mountain);
   for (const which of ['start', 'finish', 'results']) {

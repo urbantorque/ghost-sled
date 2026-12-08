@@ -1,7 +1,54 @@
 {
   "_": "R0's goal for each captured run (notes/r12-r0.md, One goal a run), read from what the game said before the run. ghosts: before is the save's ghostsPassed as the run starts (need minus the count Ride or the button named); rider: a promised rider, its time read from the run's Details.",
-  "first": { "from": 1, "runs": { "1": { "mountain": "Pinecrest", "goal": { "type": "ghosts", "before": 0, "need": 4, "mountain": "Frostfang", "why": "the title: Beat ghosts to open new mountains (Frostfang opens at 4)" } } } },
-  "walk": { "from": 6, "runs": { "6": { "mountain": "Frostfang Glacier", "goal": { "type": "ghosts", "before": 15, "need": 18, "mountain": "The Old Run", "why": "the title: Beat 3 more ghosts to open The Old Run" } } } },
-  "fifty": { "from": 51, "runs": { "51": { "mountain": "Ember Peak", "goal": { "type": "rider", "name": "Suki Ember", "kind": "ghost", "why": "the title's Race Suki Ember, and its start card: Beat 1:49.8 on Ember Peak" } } } },
-  "touch": { "from": 3, "runs": {} }
+  "first": {
+    "from": 1,
+    "runs": {
+      "1": {
+        "mountain": "Pinecrest",
+        "goal": {
+          "type": "ghosts",
+          "before": 0,
+          "need": 4,
+          "mountain": "Frostfang",
+          "why": "the title: Beat ghosts to open new mountains (Frostfang opens at 4)"
+        }
+      },
+      "2": {
+        "mountain": "Pinecrest",
+        "goal": {
+          "type": "ghosts",
+          "auto": true
+        }
+      }
+    }
+  },
+  "walk": {
+    "from": 6,
+    "runs": {
+      "6": {
+        "mountain": "Frostfang Glacier",
+        "goal": {
+          "type": "ghosts",
+          "before": 15,
+          "need": 18,
+          "mountain": "The Old Run",
+          "why": "the title: Beat 3 more ghosts to open The Old Run"
+        }
+      }
+    }
+  },
+  "fifty": {
+    "from": 51,
+    "runs": {
+      "51": {
+        "mountain": "Ember Peak",
+        "goal": {
+          "type": "rider",
+          "name": "Suki Ember",
+          "kind": "ghost",
+          "why": "the title's Race Suki Ember, and its start card: Beat 1:49.8 on Ember Peak"
+        }
+      }
+    }
+  }
 }
