@@ -382,12 +382,36 @@ function buttonWords(m: ResultsModel): StoryButton {
 
 // ---------------------------------------------------------------- the story
 
+/** A beat of the story, for its sound and its signal. */
+export type StoryBeat = 'fill' | 'page' | 'card' | 'button';
+
+/**
+ * The results' settle signal (round 12): the "button" beat says the card has settled, and the bot's jobs start on it
+ * (g1). It reaches the app exactly once a results, however the story lands: played to the button, landed early by a
+ * tap, a key or Details, or whole under reduced motion. The same results drawn again in place (the ad's double, a
+ * mission swapped) or come back to from the reel do not send it again. Every other beat passes.
+ */
+export class SettleOnce {
+  private sent = false;
+  /** A new results opened. */
+  reset(): void {
+    this.sent = false;
+  }
+  pass(kind: StoryBeat): boolean {
+    if (kind !== 'button') return true;
+    if (this.sent) return false;
+    this.sent = true;
+    return true;
+  }
+}
+
 export interface StoryHooks {
   again(): void;
   home(): void;
   details(): void;
-  /** A beat landed, for its sound: the bar's stretches, a page turned, the card turned, the button. */
-  beat(kind: 'fill' | 'page' | 'card' | 'button', i: number): void;
+  /** A beat landed, for its sound: the bar's stretches, a page turned, the card turned, the button (sent once the story
+   *  has landed, however it lands: the results' settle signal). */
+  beat(kind: StoryBeat, i: number): void;
   /** The bar's fill starts: the run's finished missions are paid now (their chimes and coins). */
   paid(): void;
   /** Photo mode over the scene as it stands (absent: no button). */
@@ -409,6 +433,7 @@ export class Story {
   private anims: Animation[] = [];
   private done = false;
   private isPaid = false;
+  private buttonSent = false;
   private readonly segs: BarSegment[];
   private readonly fillEl: HTMLElement | null = null;
   private readonly pageEl: HTMLElement | null = null;
@@ -581,7 +606,7 @@ export class Story {
     const at = (ms: number, f: () => void) => this.timers.push(window.setTimeout(f, ms));
     for (const el of Array.from(this.el.querySelectorAll<HTMLElement>('[data-beat]'))) at(BEAT_AT[Number(el.dataset.beat)] ?? 0, () => el.classList.add('is-on'));
     at(STORY_TIMING.CARD_MS, () => this.hooks.beat('card', 0));
-    at(STORY_TIMING.BUTTON_MS, () => this.hooks.beat('button', 0));
+    at(STORY_TIMING.BUTTON_MS, () => this.button());
     at(STORY_TIMING.FILL_AT, () => this.pay());
     this.fill();
     at(STORY_TIMING.END_MS, () => this.finish());
@@ -628,6 +653,14 @@ export class Story {
     // A keyboard player waiting on the story lands on the button as it arrives.
     if (this.mode === 'keyboard' && document.activeElement === this.el) this.again.focus({ preventScroll: true });
     this.pay();
+    this.button();
+  }
+
+  /** The button has come forward: sent at its beat, or as the story lands before it. */
+  private button(): void {
+    if (this.buttonSent) return;
+    this.buttonSent = true;
+    this.hooks.beat('button', 0);
   }
 
   /** The run's finished missions are paid once, as the fill starts or as the story lands whole. */

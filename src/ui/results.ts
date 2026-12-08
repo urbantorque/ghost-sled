@@ -6,7 +6,7 @@ import { fmt, metres, ordinal, progFigures, seconds } from './fmt';
 import { b9, closeTopSheet, ico9, medalDisc, openSheet, sheetFrame, topSheet } from './kit9';
 import { reduced } from './motion';
 import { paidLines } from './paid';
-import { Story, eventMedal, storyButton } from './sequence';
+import { SettleOnce, Story, eventMedal, storyButton } from './sequence';
 import { curly, nb, prize } from './words';
 import { adNote, adTag } from './adui';
 import { tr as trAd } from './deck/platform';
@@ -60,6 +60,8 @@ export class Results {
   /** Mission rows whose chime and coin have been asked for on these results (each once). */
   private readonly stamped = new Set<number>();
   private readonly landedRows = new Set<number>();
+  /** The settle signal (the "button" beat), once a results. */
+  private readonly settle = new SettleOnce();
   inputMode: InputMode = 'keyboard';
 
   constructor(
@@ -107,7 +109,10 @@ export class Results {
     this.stamped.clear();
     this.landedRows.clear();
     this.pending.clear();
-    if (!back) this.pressed.clear();
+    if (!back) {
+      this.pressed.clear();
+      this.settle.reset();
+    }
     this.closeDetails();
     this.render(m, true);
     this.layer.show();
@@ -212,7 +217,9 @@ export class Results {
         again: () => this.hd.onRunAgain(),
         home: () => this.hd.onHome(),
         details: () => this.openDetails(true),
-        beat: (kind, i) => this.hd.onResultsBeat?.(kind, i),
+        beat: (kind, i) => {
+          if (this.settle.pass(kind)) this.hd.onResultsBeat?.(kind, i);
+        },
         paid: () => this.pay(m),
         photo: this.hd.onPhoto ? () => this.hd.onPhoto?.() : undefined,
         sendBack: m.canChallenge && m.sendItBack === true ? () => this.hd.onChallenge() : undefined,

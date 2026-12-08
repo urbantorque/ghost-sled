@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { ResultsGhost, ResultsModel, RewardCard } from '../src/ui/contract';
 import { rankBar } from '../src/game/spineview';
-import { STORY_TIMING, barSegments, fillPlan, nearLine, storyButton, storyReward } from '../src/ui/sequence';
+import { STORY_TIMING, SettleOnce, barSegments, fillPlan, nearLine, storyButton, storyReward } from '../src/ui/sequence';
 
 // The results in three beats (round 9, U2): how you did, the one reward that matters most turned over with Rider
 // Rank's bar at its foot, and the one button with its reason, in about 2.5 s. These pin the story's arithmetic: what
@@ -121,6 +121,19 @@ describe('the timeline', () => {
     expect(plan[1].at).toBe(plan[0].at + plan[0].ms);
     const end = plan[plan.length - 1].at + plan[plan.length - 1].ms;
     expect(end).toBeLessThanOrEqual(STORY_TIMING.FILL_AT + STORY_TIMING.FILL_MS + 120);
+  });
+
+  // (Round 12: g1 starts the bot's jobs on the "button" beat, the results' settle signal.)
+  it('sends the settle signal once a results, however often the story lands, and every other beat each time', () => {
+    const gate = new SettleOnce();
+    expect(gate.pass('card')).toBe(true);
+    expect(gate.pass('button')).toBe(true);
+    // (Drawn again in place, the ad's double; or back from the reel: the story lands again.)
+    expect(gate.pass('button')).toBe(false);
+    expect(gate.pass('fill')).toBe(true);
+    expect(gate.pass('card')).toBe(true);
+    gate.reset();
+    expect(gate.pass('button')).toBe(true);
   });
 });
 
