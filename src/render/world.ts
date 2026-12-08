@@ -789,6 +789,9 @@ export class World {
       }
       this.cineHold = hold;
     }
+    // Round 12 (the g0 lane): the GPU's time pass by pass and draw by draw, and section 1E's trial switches, on the dev
+    // server only (postfx/passprobe.ts: `world.g0`, `?g0=on`). A release build has none of it.
+    if (import.meta.env.DEV) void import('./postfx/passprobe').then((m) => m.install(this, q));
   }
 
   /** After a dev switch: near props fade the way the scene is now drawn (smoothFade). */
