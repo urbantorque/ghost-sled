@@ -88,7 +88,7 @@ const vars = Object.keys(lab).filter((v) => v !== 'off');
 if (today && vars.length) {
   say('## Item 5: each candidate against today');
   say();
-  say('Same seeds, mountains and pilots as today (feel-lab.ts). Finish time: the median of each paired ride\'s change (both finished), by pilot. Best against middling: median time of the middling over the best, less 1 (bot 0.8 against 0.45, and the expert pilot against the mid one). The field\'s spread: the bot at nine skills alone, (slowest - quickest) / median finish, against today\'s.');
+  say('Same seeds, mountains and pilots as today (feel-lab.ts). Finish time: the mean of each paired ride\'s change (both finished), by pilot, how many rides the candidate moved at all, and the median of those. Best against middling: median time of the middling over the best, less 1 (bot 0.8 against 0.45, and the expert pilot against the mid one). The field\'s spread: the bot at nine skills alone, (slowest - quickest) / median finish, against today\'s.');
   say();
   const key = (r: Any) => `${r.id}|${r.pilot}|${r.seed}`;
   const base = new Map<string, Any>(today.rides.map((r: Any) => [key(r), r]));
@@ -125,12 +125,18 @@ if (today && vars.length) {
           const b = base.get(key(r));
           return b && b.finished ? r.seconds / b.seconds - 1 : NaN;
         });
-      out[`finish time, ${p}`] = d === today ? n1(med(d.rides.filter((r: Any) => r.pilot === p && r.finished).map((r: Any) => r.seconds))) + ' s' : `${(med(ch) * 100).toFixed(1)}%`;
+      const moved = ch.filter((x: number) => Number.isFinite(x) && Math.abs(x) > 1e-9);
+      out[`finish time, ${p}`] =
+        d === today
+          ? n1(med(d.rides.filter((r: Any) => r.pilot === p && r.finished).map((r: Any) => r.seconds))) + ' s'
+          : `${(mean(ch.filter((x: number) => Number.isFinite(x))) * 100).toFixed(1)}% (${moved.length} of ${ch.length} moved, median of those ${(med(moved) * 100).toFixed(1)}%)`;
     }
     out['drift release to pay, ticks (all pilots)'] = n1(med(d.rides.flatMap((r: Any) => r.driftPay)), 0);
     out['dash press to pay, ticks'] = n1(med(d.rides.flatMap((r: Any) => r.dashPay)), 0);
     out['drifts let go on the flat a run (bot45)'] = n1(mean(d.rides.filter((r: Any) => r.pilot === 'bot45').map((r: Any) => r.drifts.flat)));
+    out['a fall, timeline cost s (all pilots: median, p90)'] = `${n1(med(d.rides.flatMap((r: Any) => r.fallCost)))}, ${n1(pct(d.rides.flatMap((r: Any) => r.fallCost), 0.9))}`;
     out['pops a run (mid)'] = n1(mean(mid.map((r: Any) => r.takeoffs.pop ?? 0)));
+    out['pops a run (bot45)'] = n1(mean(d.rides.filter((r: Any) => r.pilot === 'bot45').map((r: Any) => r.takeoffs.pop ?? 0)));
     out['perfect landings a run (mid)'] = n1(mean(mid.map((r: Any) => r.perfects)));
     return out;
   };
@@ -187,15 +193,20 @@ if (existsSync(pDir)) {
         ]);
     }
     if (rows.length) table(['boost from', 'cruise', 'slow start', 'at the cap', 'in the air'], rows);
-    const frows: string[][] = [];
-    for (const f of files) {
-      const d = read(`${pDir}/${f}`);
-      const fl = d.rows.filter((r: Any) => r.fall);
-      if (!fl.length) continue;
-      const s = (sit: string) => fl.filter((r: Any) => r.sit === sit).map((r: Any) => r.fall.seconds);
-      frows.push([d.variant === 'off' ? 'today' : d.variant, `${n1(med(s('cruise')), 2)} (n ${s('cruise').length})`, `${n1(med(s('cap')), 2)} (n ${s('cap').length})`, `${n1(pct(fl.map((r: Any) => r.fall.seconds), 0.25), 2)} to ${n1(pct(fl.map((r: Any) => r.fall.seconds), 0.75), 2)}`]);
+    // (A fall and a ward, each counted only where the hit was what it says: feel-probes.ts forces each.)
+    for (const k of ['fall', 'ward']) {
+      const frows: string[][] = [];
+      for (const f of files) {
+        const d = read(`${pDir}/${f}`);
+        const fl = d.rows.filter((r: Any) => r[k] && r[k].took === k);
+        if (!fl.length) continue;
+        const s = (sit: string) => fl.filter((r: Any) => r.sit === sit).map((r: Any) => r[k].seconds).filter((x: number) => Number.isFinite(x));
+        const all = fl.map((r: Any) => r[k].seconds).filter((x: number) => Number.isFinite(x));
+        const tried = d.rows.filter((r: Any) => r[k]).length;
+        frows.push([d.variant === 'off' ? 'today' : d.variant, `${n1(med(s('cruise')), 2)} (n ${s('cruise').length})`, `${n1(med(s('cap')), 2)} (n ${s('cap').length})`, `${n1(pct(all, 0.25), 2)} to ${n1(pct(all, 0.75), 2)}`, `${n1(pct(all, 0.9), 2)}`, `${fl.length} of ${tried}`]);
+      }
+      if (frows.length) table([k === 'fall' ? 'a fall' : 'a ward', 'from cruise, s', 'at the cap, s', 'interquartile, s', 'p90, s', `the hit a ${k}`], frows);
     }
-    if (frows.length) table(['a fall', 'from cruise, s', 'at the cap, s', 'interquartile, s'], frows);
     for (const f of files) {
       const d = read(`${pDir}/${f}`);
       const st = d.rows.filter((r: Any) => r.steer);

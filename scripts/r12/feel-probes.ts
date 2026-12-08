@@ -12,8 +12,10 @@
 //   boost   both branches get a full lantern at T; one presses the spirit key at T. The pilot rides on in both (closed
 //           loop: its own steering on its own sled). Gain: metres ahead at T + 5 s, and the seconds the other branch
 //           takes to reach that point. Also the first tick the pool pays after the press.
-//   fall    both get their three get-ups at T; one falls at T (sim.wipeout, as a rock would). Cost: the seconds the
-//           fallen branch takes to reach where the other is at T + 15 s.
+//   fall    both get their three get-ups at T, an empty lantern and the Guardian Wisp's ward spent for the stage, so
+//           the hit is a fall and not a ward; one is hit at T (sim.wipeout, as a rock would). Cost: the seconds the
+//           fallen branch takes to reach where the other is at T + 15 s. Only branches that fell count.
+//   ward    the same with a full cell in both, so the hit is a ward (the lantern takes it). Only branches warded count.
 //   steer   from T the hands are replaced (open loop, from the base's recorded input replayed to T): one branch steers
 //           right as each device gives it (input.ts's InputController, driven by synthetic events in node), the other
 //           holds straight. Ticks to full lock in the sim's steer, to the heading's first change, to 3 degrees, to
@@ -23,12 +25,12 @@
 //           straight with the button held until it reaches tier 1 (or 2), then let go: the ticks to the pool's first
 //           payment, whether the release popped, and the speed gained in the 6 ticks after it.
 // Ticks are counted with the tick that reads the input as the first: an answer on that tick is 1, i.e. 17 ms.
-//   npx tsx scripts/r12/feel-probes.ts --variants off,airBoost --probes boost,fall,steer,pop,drift [--mountains ...]
+//   npx tsx scripts/r12/feel-probes.ts --variants off,airBoost --probes boost,fall,ward,steer,pop,drift [--mountains ...]
 //     [--seeds 2] [--samples 2]
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { MOUNTAINS } from '../../src/sim/mountains';
 import { STEER_CENTER, SPIRIT_BIT, packInput } from '../../src/sim/input';
-import { Sim } from '../../src/sim/sim';
+import { LANTERN, Sim } from '../../src/sim/sim';
 import { InputController, QUICK_KEY_RAMP } from '../../src/game/input';
 import { OUT, POOL, feelOf, med, ride, rollOf, seedOf } from './feellib';
 
@@ -43,7 +45,7 @@ const IDS = opt('mountains', MOUNTAINS.map((m) => m.id).join(',')).split(',');
 const SEEDS = +opt('seeds', '2');
 const SAMPLES = +opt('samples', '2');
 const VARIANTS = opt('variants', 'off').split(',');
-const PROBES = new Set(opt('probes', 'boost,fall,steer,pop,drift').split(','));
+const PROBES = new Set(opt('probes', 'boost,fall,ward,steer,pop,drift').split(','));
 const DIR = `${OUT}/probes`;
 mkdirSync(DIR, { recursive: true });
 
@@ -203,9 +205,10 @@ function boostProbe(def: Any, seed: number, feel: Any, T: number): Any {
   return { metres, seconds, payLatency: first === undefined ? -1 : first - T + 1 };
 }
 
-function fallProbe(def: Any, seed: number, feel: Any, T: number): Any {
+function fallProbe(def: Any, seed: number, feel: Any, T: number, ward = false): Any {
   const horizon = 900;
   const dist: number[][] = [[], []];
+  let took = 'none';
   for (const fall of [true, false]) {
     const d = dist[fall ? 0 : 1];
     ride('mid', def, seed, {
@@ -215,7 +218,14 @@ function fallProbe(def: Any, seed: number, feel: Any, T: number): Any {
       hook: (sim, b) => {
         if (sim.tick === T) {
           sim.s.getUps = 3;
-          if (fall) sim.wipeout('rock');
+          // (A fall: no cell to take the hit, and the Wisp's free ward spent; a ward: a full cell.)
+          sim.s.lantern = ward ? Math.max(sim.s.lantern, LANTERN) : 0;
+          if (!ward) sim.wispStage = sim.stageTicks.length;
+          if (fall) {
+            const w = sim.stats.wards;
+            sim.wipeout('rock');
+            took = sim.s.tumble > 0 ? 'fall' : sim.stats.wards > w ? 'ward' : 'none';
+          }
         }
         return b;
       },
@@ -226,7 +236,8 @@ function fallProbe(def: Any, seed: number, feel: Any, T: number): Any {
   }
   const [a, b] = dist;
   const reach = a.findIndex((v) => v >= b[horizon - 1]);
-  return { seconds: reach < 0 ? NaN : (reach - (horizon - 1)) / 60, metres: b[horizon - 1] - a[horizon - 1] };
+  const counts = took === (ward ? 'ward' : 'fall');
+  return { took, seconds: reach < 0 || !counts ? NaN : (reach - (horizon - 1)) / 60, metres: counts ? b[horizon - 1] - a[horizon - 1] : NaN };
 }
 
 function steerProbe(def: Any, seed: number, feel: Any, base: Base, T: number, levels: Record<string, number[]>): Any {
@@ -345,6 +356,7 @@ for (const v of VARIANTS) {
           const row: Any = { id, seed, sit, T, speed: base.state[T].speed };
           if (PROBES.has('boost')) row.boost = boostProbe(def, seed, feel, T);
           if (PROBES.has('fall') && (sit === 'cruise' || sit === 'cap')) row.fall = fallProbe(def, seed, feel, T);
+          if (PROBES.has('ward') && (sit === 'cruise' || sit === 'cap')) row.ward = fallProbe(def, seed, feel, T, true);
           if (PROBES.has('steer') && (sit === 'cruise' || sit === 'cap')) row.steer = steerProbe(def, seed, feel, base, T, levels);
           if (PROBES.has('pop') && sit === 'cruise') row.pop = popProbe(def, seed, feel, base, T);
           if (PROBES.has('drift') && (sit === 'cruise' || sit === 'cap')) row.drift = driftProbe(def, seed, feel, base, T);
@@ -354,7 +366,23 @@ for (const v of VARIANTS) {
     }
   }
   const secs = (performance.now() - t0) / 1000;
-  writeFileSync(`${DIR}/${v}.json`, JSON.stringify({ variant: v, feel, ids: IDS, seeds: SEEDS, samples: SAMPLES, levels, rows, secs }));
+  // (A run of some probes over a variant already probed adds its fields to the rows already there, matched by
+  // mountain, seed, situation and tick: one file a variant, whichever probes ran last.)
+  const file = `${DIR}/${v}.json`;
+  let keep: Any[] = [];
+  if (existsSync(file)) {
+    const old = JSON.parse(readFileSync(file, 'utf8'));
+    const key = (r: Any) => `${r.id} ${r.seed} ${r.sit} ${r.T}`;
+    const mine = new Map(rows.map((r) => [key(r), r]));
+    for (const r of old.rows) {
+      const m = mine.get(key(r));
+      if (m) Object.assign(m, { ...r, ...m });
+      else keep.push(r);
+    }
+    if (!Object.keys(levels).length) Object.assign(levels, old.levels ?? {});
+  }
+  keep = keep.filter((r) => !rows.some((m) => m.id === r.id && m.seed === r.seed && m.sit === r.sit && m.T === r.T));
+  writeFileSync(file, JSON.stringify({ variant: v, feel, ids: IDS, seeds: SEEDS, samples: SAMPLES, levels, rows: [...rows, ...keep], secs }));
   // A summary on the console.
   const by = (sit: string, fn: (r: Any) => number) => med(rows.filter((r) => r.sit === sit).map(fn).filter((x) => Number.isFinite(x)));
   const n = (sit: string) => rows.filter((r) => r.sit === sit).length;
@@ -362,7 +390,12 @@ for (const v of VARIANTS) {
   if (PROBES.has('boost'))
     for (const sit of ['cruise', 'slow', 'cap', 'air'])
       console.log(`  boost ${sit.padEnd(6)} n=${n(sit)}  ${by(sit, (r) => r.boost.seconds).toFixed(2)} s  ${by(sit, (r) => r.boost.metres).toFixed(1)} m  pays on tick ${by(sit, (r) => r.boost.payLatency)}`);
-  if (PROBES.has('fall')) for (const sit of ['cruise', 'cap']) console.log(`  fall  ${sit.padEnd(6)} ${by(sit, (r) => r.fall.seconds).toFixed(2)} s`);
+  for (const k of ['fall', 'ward'])
+    if (PROBES.has(k))
+      for (const sit of ['cruise', 'cap']) {
+        const took = rows.filter((r) => r.sit === sit && r[k]).map((r) => r[k].took);
+        console.log(`  ${k}  ${sit.padEnd(6)} ${by(sit, (r) => r[k].seconds).toFixed(2)} s (${took.filter((x) => x === k).length} of ${took.length} were a ${k})`);
+      }
   if (PROBES.has('steer'))
     for (const d of DEVICES) {
       const cr = (k: string) => by('cruise', (r) => r.steer[d][k]);

@@ -685,6 +685,8 @@ export class Sim {
   private soft = 0;
   /** The drift tier a release paid (flatDrift, lowDrift and quietTuck read it after the tier is cleared). */
   private relTier = 0;
+  /** The tick a drift was let go on (flatDrift and lowDrift: a drift let go before its first tier is quiet too). */
+  private driftLetGo = -1;
 
   /** Round 11: the new rules as they stand this run (mech.ts: the lamplit lines and the gifts), or null on a run without
    *  them (every round 10 record). The renderer reads the lines and where the rider is on them. */
@@ -1311,6 +1313,8 @@ export class Sim {
     if (s.drifting && (!action || s.speed < 6)) {
       s.drifting = false;
       if (action) this.events.push({ type: 'drift', phase: 'end', tier: s.driftTier });
+      // (Round 12, the feel lab: the let-go's tick, for feelPop. Null without SimConfig.feel: not run.)
+      else if (this.fe !== null) this.driftLetGo = this.tick;
     }
 
     // Yaw.
@@ -1536,12 +1540,13 @@ export class Sim {
   }
 
   /** Round 12, the feel lab: a release on the snow with candidates on. On the flat (not a kicker's top), flatDrift lets a
-   *  paid drift go with no pop and lowDrift with a low hop; quietTuck lets a crouch held past its ticks go with none. Any
-   *  other release pops as today. */
+   *  drift go (paid or not yet) with no pop and lowDrift with a low hop; quietTuck lets a crouch held past its ticks go
+   *  with none. Any other release pops as today. */
   private feelPop(prevHold: number): void {
     const f = this.fe!;
     const flat = !this.onRampTop();
-    if (flat && this.relTier > 0 && (f.flatDrift || f.lowDrift)) {
+    const drift = this.relTier > 0 || this.driftLetGo === this.tick;
+    if (flat && drift && (f.flatDrift || f.lowDrift)) {
       if (!f.flatDrift) {
         this.s.vy = Math.max(this.s.vy, 0) + f.t.lowPop * this.sled.pop * this.mood.pop;
         this.takeoff('pop');

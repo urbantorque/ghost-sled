@@ -201,6 +201,27 @@ describe('what each candidate does, in a scripted moment', () => {
     expect(pop(low)!.e.vy).toBeLessThan(pop(now)!.e.vy);
   });
 
+  it('flatDrift: a drift let go before its first tier is quiet too; today it pops', () => {
+    const unpaid = (feel?: FeelConfig) => {
+      const sim = new Sim({ seed: MOUNTAINS[0].seed, chaos: roll(2), sled: 0, ...(feel ? { feel } : {}) }) as Any;
+      let start = -1;
+      for (let t = 0; t < 200; t++) {
+        // (Hard over with the crouch held until the drift begins, then six ticks more, then let go. Today's pop proves it was on the snow.)
+        const holding = start < 0 || t < start + 6;
+        sim.step(packInput(holding ? 8 : STEER_CENTER, holding, false));
+        if (start < 0 && sim.events.some((e: Any) => e.type === 'drift' && e.phase === 'start')) start = t;
+        if (start >= 0 && t === start + 6) {
+          return { tier: sim.events.some((e: Any) => e.type === 'drift' && e.phase === 'release'), took: sim.events.find((e: Any) => e.type === 'takeoff') ?? null };
+        }
+      }
+      throw new Error('no drift');
+    };
+    const now = unpaid();
+    expect(now.tier).toBe(false);
+    expect(now.took?.kind).toBe('pop');
+    expect(unpaid({ flatDrift: true }).took).toBeNull();
+  });
+
   it('quietTuck: a crouch held past a second and let go on the flat is not a jump; a short one still is', () => {
     const tuck = (feel: FeelConfig | undefined, hold: number) => {
       const sim = new Sim({ seed: MOUNTAINS[0].seed, chaos: roll(2), sled: 0, ...(feel ? { feel } : {}) }) as Any;
