@@ -11,7 +11,7 @@ import { SHOWDOWN_POINTS, SHOWDOWN_UNITS, STEAL_POINTS, STEAL_UNITS } from './ri
 import { DOUBLE_GAP, GRAB_LATCH, GRAB_STEER, LATCH_TICKS, LET_GO_TICKS, SIGNATURE, SPECIAL_TICKS, SPECIAL_WINDOW, TAP_TICKS, TRICK, TRICKS, TWEAK_LATE, grabTier, nameFlight, sigFallTier, sigTier } from './tricks';
 import { CHAIN_FLIGHT, KINDLE_COLD, KINDLE_REACH, LEGEND_AHEAD, WAKE_MIN, pathOff, LEGEND_ID0, type LegendPlay, type MomentPlay, RIBBON_CAP, RIBBON_HW, RIBBON_RATE, coastSeconds, fallPace, fallZ, flamePace, gateX, legendFor, machineZ, momentPlays, pathX } from './moments';
 import { type LineOut, type MechConfig, MechState, type MechTune, outOf, outWeight } from './mech';
-import { type FeelConfig, type FeelOn, feelOn } from './feel';
+import { type FeelConfig, type FeelOn, WINDOW_FEEL, feelOn } from './feel';
 
 // The deterministic run simulation. One call to step() advances exactly one 60 Hz tick.
 
@@ -253,6 +253,10 @@ export interface SimConfig {
    *  server's feel build and the lab set it. Absent or naming none, not one statement of the run changes
    *  (tests/five.test.ts, tests/r11open.test.ts, tests/r12feel.test.ts). */
   feel?: FeelConfig;
+  /** Round 12, the sim's window (DECISIONS 454): round 12's rules, the record's bit 30. A window record carries bit 28
+   *  too, so a run with this set rides round 11's rules beside it (`mech`). Read only where each change acts (Sim.w).
+   *  Absent, not one statement of the run changes (tests/five.test.ts, tests/r11open.test.ts, tests/r12window.test.ts). */
+  window?: boolean;
 }
 
 /** What a Long Night leg carries in (and its record holds exactly): the lantern (0 to LANTERN_MAX), the get-ups (0 to
@@ -518,6 +522,8 @@ export class Sim {
 
   constructor(config: SimConfig) {
     this.config = config;
+    // (Round 12: the window, read first, since the gates' places below follow it.)
+    this.w = config.window === true;
     this.course = courseFor(config.seed);
     // (Round 9: the Old Run's track. Read once here, so the five's paths test a constant false and nothing else.)
     this.trackOn = this.course.layout.grammar === 'oldrun';
@@ -674,10 +680,14 @@ export class Sim {
     if (this.charmGates.length) this.charmGates[0].offers = offersFor(config.chaos.seed, 0, this.pool, this.charms);
     // (Round 11: the new rules, on a run whose record says so; their lines laid from a stream of their own.)
     this.mx = config.mech ? new MechState(this.course, config.mech, this.legend, config.mechTune) : null;
-    // (Round 12: the feel lab's candidates, null unless the config names one.)
-    this.fe = feelOn(config.feel);
+    // (Round 12: the feel lab's candidates, null unless the config names one. A window run rides the switches the owner
+    // picked, WINDOW_FEEL, which names none until F1 lands.)
+    this.fe = feelOn(config.feel ?? (this.w ? WINDOW_FEEL : undefined));
   }
 
+  /** Round 12, the sim's window (DECISIONS 454, SimConfig.window): true on a run whose record carries bit 30. Every change
+   *  the window makes reads it where it acts, so with it false nothing it holds runs. */
+  readonly w: boolean;
   /** Round 12, the feel lab (feel.ts): the handling candidates this Sim rides with, or null (every Sim the game makes
    *  outside the dev server's feel build). Every hook below reads it first, so with it null nothing they hold runs. */
   readonly fe: FeelOn | null;

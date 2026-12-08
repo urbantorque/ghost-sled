@@ -91,7 +91,7 @@ describe('the record says which rules a run rode', () => {
     expect(h.ticks).toBe(5);
   });
 
-  it('refuses what no game wrote: a 3 with bit 28, a 4 without it, a 4 with bits 30 and 31', () => {
+  it('refuses what no game wrote: a 3 with bit 28, a 4 without it, a 4 with bit 31', () => {
     const at = 28 + plain.name.length + 3;
     const three = encodeRecord(plain);
     three[at] |= 0x10;
@@ -100,8 +100,9 @@ describe('the record says which rules a run rode', () => {
     const no28 = four.slice();
     no28[at] &= ~0x10;
     expect(() => decodeRecord(no28)).toThrow();
+    // (Round 12: bit 30 is the window's, readable in a 4 with bit 28 (tests/encoding.test.ts); bit 31 is still no game's.)
     const hi = four.slice();
-    hi[at] |= 0x40;
+    hi[at] |= 0x80;
     expect(() => decodeRecord(hi)).toThrow();
   });
 });

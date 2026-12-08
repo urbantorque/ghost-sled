@@ -1173,7 +1173,10 @@ export class App {
     // Round 11 (DECISIONS 435): every run rides the new rules, the ghosts' gift from run 1 and the lamplit lines from
     // run 6, in every mode; the record says so. (Dev: ?lamps stands the lines on any run, ?r10rules rides round 10's.)
     extra.mech = { lines: d.runs + 1 >= LINES_RUN || (DEV_ON && DEV.has('lamps')) };
+    // (Round 12, DECISIONS 454: and the window's, the record's bit 30, only beside them. Dev server: ?r11rules rides 11's.)
+    extra.window = true;
     if (DEV_ON && DEV.has('r10rules')) delete extra.mech;
+    if (!extra.mech || (import.meta.env.DEV && DEV.has('r11rules'))) delete extra.window;
     // (Round 12, dev server only: the feel build's candidates, feeldev.ts. A release never sets one.)
     if (import.meta.env.DEV && FEEL?.sim) extra.feel = FEEL.sim;
     return extra;
@@ -2399,7 +2402,7 @@ export class App {
         // (fox84's 3,584 m run hit a tree at 216 m).
         source = { sample: () => { const b = log.inputs[Math.min(i++, log.inputs.length - 1)] ?? 4; return { steer: b & 15, action: (b & 16) !== 0, draft: (b & 32) !== 0, spirit: (b & 64) !== 0 }; } };
         demo = true;
-        this.demoExtra = { charmPool: rec.charmPool, ...(rec.charmGates ? { charmGates: rec.charmGates } : {}), ...(rec.carry ? { carry: rec.carry } : {}), ...(rec.firstRun ? { firstRun: true } : {}), ...(rec.mech ? { mech: rec.mech } : {}) };
+        this.demoExtra = { charmPool: rec.charmPool, ...(rec.charmGates ? { charmGates: rec.charmGates } : {}), ...(rec.carry ? { carry: rec.carry } : {}), ...(rec.firstRun ? { firstRun: true } : {}), ...(rec.mech ? { mech: rec.mech } : {}), ...(rec.mech && rec.window ? { window: true } : {}) };
         chaos = rec.chaos;
         this.chaos = chaos;
         sled = rec.sled;
@@ -2429,10 +2432,13 @@ export class App {
     const tc = trial ? trialConfig(trial, sled) : null;
     if (tc) {
       const mech = extra.mech;
+      const win = extra.window;
       for (const k of Object.keys(extra) as Array<keyof RunExtra>) delete extra[k];
       extra.charmPool = tc.charmPool;
       // (Round 11: a Trial rides the new rules as every mode does.)
       if (mech) extra.mech = mech;
+      // (Round 12: and the window's, as the Trial's field rides them, trialfield.ts.)
+      if (mech && win) extra.window = true;
       // (Round 12, dev server only: and the feel build's candidates, so a Trial rides what the tag names.)
       if (import.meta.env.DEV && FEEL?.sim) extra.feel = FEEL.sim;
     }

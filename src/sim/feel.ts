@@ -67,6 +67,12 @@ export type FeelConfig = Partial<Record<FeelName, boolean>> & { tune?: Partial<F
 /** The candidates as a Sim reads them: every switch, and the numbers. */
 export type FeelOn = Record<FeelName, boolean> & { t: FeelTune };
 
+/** Round 12, the sim's window (DECISIONS 454): the switches the owner picks after riding them, which go in behind the
+ *  record's bit 30 with the rest of the window, so a later pick needs no second bit. None is picked: it names none, and a
+ *  window run's `fe` is null. F1 names them here, and every bit-30 pin moves with them (the tests mark each "re-pin when
+ *  F1 lands"). A config's own `feel` (the lab, the dev feel build) still wins over it. */
+export const WINDOW_FEEL: FeelConfig = {};
+
 /** What a Sim rides with: null when the config names no candidate, so a run with `feel: {}` is today's to the statement. */
 export function feelOn(c: FeelConfig | undefined): FeelOn | null {
   if (!c) return null;
