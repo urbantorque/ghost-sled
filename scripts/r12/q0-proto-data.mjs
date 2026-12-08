@@ -39,7 +39,12 @@ for (const R of rep.runs || []) {
       return { id: s.id, k: s.k, x: s.x, slot: s.slot, from };
     });
     const place = o.placeAt(st.t);
-    const data = Object.assign({}, st, { gates: (R.info && R.info.gates) || [], order: { standing, place, hidePlaceDelta: !!place && place !== st.place } });
+    // A gate's offers as the run met it (a later gate's are drawn after the run starts, so the run's info has them unset).
+    const gates = ((R.info && R.info.gates) || []).map((g) => {
+      const met = ev.find((e) => e.e === 'gate' && e.gate === g.index && Array.isArray(e.offers));
+      return met ? Object.assign({}, g, { offers: met.offers }) : g;
+    });
+    const data = Object.assign({}, st, { gates, order: { standing, place, hidePlaceDelta: !!place && place !== st.place } });
     writeFileSync(join(out, tag + '.json'), JSON.stringify(data));
     copyFileSync(join(framesDir, tag + '-bare.jpg'), join(out, tag + '-bare.jpg'));
     index.push({ tag, run: R.n, t: st.t, why: tag.replace(/^.*?s-/, ''), vw: st.vw, vh: st.vh, today: st.units.length, order: standing.length, todayUnits: st.units.map((u) => `${u.k}: ${u.x}`), orderUnits: standing.map((s) => `${s.k}: ${s.x}`), place: st.place, orderPlace: place });

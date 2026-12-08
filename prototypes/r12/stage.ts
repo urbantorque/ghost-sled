@@ -71,7 +71,8 @@ export interface Still {
   mode: string;
   units: Unit[];
   place: string;
-  gates?: Array<{ index: number; offers: number[] }>;
+  gates?: Array<{ index: number; z?: number; offers: number[] }>;
+  z?: number | null;
   order?: { standing: Standing[]; place: string; hidePlaceDelta?: boolean };
 }
 
@@ -201,7 +202,7 @@ function tagEl(u: Unit, sketchOn: boolean, glyphs: Map<number, string>, offers: 
       const el = h('div', 'r12-sk', g, h('span', '', two));
       el.style.setProperty('--c', FAMILY_HEX[fam]);
       el.dataset.fam = fam;
-      el.style.opacity = String(Math.min(1, w.a ?? 1));
+      // (The sketch's row stands whole from three seconds out: never faded in, never hushed.)
       return put(el, w.x, w.y);
     }
     default:
@@ -225,6 +226,56 @@ function glyphImages(): Map<number, string> {
     out.set(id, c.toDataURL());
   }
   return out;
+}
+
+/**
+ * The sketch's row at a gate still: every arch's tag, from three seconds out. Today's game draws a row from 90 m
+ * (archtags.ts TAG_FROM_M) and hushes a tag under the HUD's boxes, so at three seconds out on a fast gate a still has
+ * no tags, or not all three. Where the arches are on screen comes from the same gate's still with the most tags the
+ * game drew (the nearest of those): each arch's anchor is carried to this still's distance by the camera's
+ * perspective (a point's offset from the horizon's vanishing point shrinks as one over its distance), and an arch the
+ * game had hushed is put a lane's step from its neighbours. An approximation, for a sketch: the vanishing point is
+ * taken as the screen's centre and the horizon line as HORIZON of its height (measured on the captures).
+ */
+const HORIZON = 0.3;
+async function sketchRow(st: Still): Promise<Unit[]> {
+  const m = name.match(/^(w+)-r(d+)-[d.]+s-gate(d+)-ds$/);
+  const today = st.units.filter((u) => u.k === 'arch' && u.w);
+  if (!m || st.z == null) return today;
+  const [, form, runS, gS] = m;
+  const gate = st.gates?.find((g) => g.index === Number(gS));
+  if (!gate || gate.z == null) return today;
+  const ids = gate.offers.filter((o) => o >= 0);
+  const idx = await fetch(`./stills/index-${encodeURIComponent(form)}.json`).then((r) => (r.ok ? (r.json() as Promise<Array<{ tag: string; run: number; why?: string }>>) : []));
+  const sibs: Still[] = [];
+  for (const r of idx) if (r.run === Number(runS) && r.why && r.why.startsWith(`gate${gS}-`)) {
+    const s2 = r.tag === name ? st : await load(r.tag);
+    if (s2 && s2.z != null) sibs.push(s2);
+  }
+  const archsOf = (s2: Still): Unit[] => s2.units.filter((u) => u.k === 'arch' && u.w);
+  sibs.sort((a, b) => archsOf(b).length - archsOf(a).length || (gate.z! - b.z!) - (gate.z! - a.z!));
+  const src = sibs.find((s2) => archsOf(s2).length >= 2);
+  if (!src) return today;
+  // The source's anchors by lane (left to right, as the offers stand).
+  const lanes: Array<{ x: number; y: number } | null> = ids.map((id) => {
+    const u = archsOf(src).find((v) => v.x === gistOf(id));
+    return u && u.w ? { x: u.w.x, y: u.w.y } : null;
+  });
+  const known = lanes.map((l, i) => (l ? i : -1)).filter((i) => i >= 0);
+  const [i0, i1] = [known[0], known[known.length - 1]];
+  const step = i1 > i0 ? (lanes[i1]!.x - lanes[i0]!.x) / (i1 - i0) : 0;
+  const rowY = Math.min(...known.map((i) => lanes[i]!.y));
+  const d0 = gate.z - src.z!;
+  const d = Math.max(1, gate.z - st.z);
+  const cx = st.vw / 2;
+  const hy = st.vh * HORIZON;
+  return ids.map((id, i) => {
+    const x0 = lanes[i] ? lanes[i]!.x : lanes[i0]!.x + (i - i0) * step;
+    const k = d0 / d;
+    const x = cx + (x0 - cx) * k;
+    const y = hy + (rowY - hy) * k;
+    return { id: 'arch#' + gistOf(id), k: 'arch', x: gistOf(id), r: null, w: { x, y, a: 1, col: undefined } };
+  });
 }
 
 /** The arches' tags in the sketch's own layout: one row, parted so no two meet, over their arches. */
@@ -315,6 +366,7 @@ async function main(): Promise<void> {
   // The world's words.
   const glyphs = archMode === 'sketch' ? glyphImages() : new Map<number, string>();
   const offers = st.gates ? st.gates.flatMap((g) => g.offers) : null;
+  if (archMode === 'sketch') st.units = st.units.filter((u) => u.k !== 'arch').concat(await sketchRow(st));
   const archEls: HTMLElement[] = [];
   for (const u of st.units) {
     if (!u.w) continue;
