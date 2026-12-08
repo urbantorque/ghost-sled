@@ -102,10 +102,13 @@ specific).
     machine, ours or another project's; and a browser take waits while the heavy slot is held. Never hold both. A
     lab run of a few seconds in one process (`r12-timeline.ts` is one) and `tsc` are light.
   - **Other projects share this machine.** Their Playwright browsers (`read-repeat.mjs` and others) run here, and the
-    slot's take waits on them. Never stop, close or touch another project's processes, servers or browsers. A Chrome
-    renderer left over from 8 December (PID 15836, another project's, its browser gone) holds the browser take; the
-    main lane is asking the owner about it. Until the owner's word, plan your work so the browser comes last, and
-    do everything that needs no browser first.
+    slot's take waits on them. Never stop, close or touch another project's processes, servers or browsers. Since
+    DECISIONS 451 (the owner's word) a browser is counted by its own process, so a renderer left behind by a closed
+    browser (PID 15836, another project's, from 8 December) no longer holds the take; leave it alone. Do everything
+    that needs no browser first.
+  - **Timed figures** (451): no quiet hours in milestone 0. Time what the machine allows, and mark every timed figure
+    with what else was running. Round 11's quiet sitting (446, 447) stands beside a lane's figures for the bars that
+    need quiet; the round's own sitting is milestone 6's.
   - Only the headless configs (`.playwright/cli-headless.config.json` 1280x720, `.playwright/mobile-headless.config.json`
     390x844 DPR 2, `cg-907-headless`, the `qa-*` configs without the autoplay switch; make sibling configs for other
     sizes in your worktree if you need them), your own session name (`-s=r12-<lane>`), closed when done. **Never
