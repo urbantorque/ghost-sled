@@ -6652,3 +6652,158 @@ for each run, set pieces as the peaks, and room on the GPU spent on a sharper pi
     - *What the stop is:* the main lane's recommendations on section 8's eleven decisions and on the brief. The decisions
       are the owner's. Nothing past milestone 0 starts, and nothing is merged, pushed or published, until the owner
       says so. The lanes' branches stay as they are.
+
+
+454. **Milestone 0 is merged, and the round runs on** (the owner's word, 9 December: "merge and then keep going").
+    - *Merged:* the five lanes' branches into `round-12`, each with its own merge commit: `r12-g0`, `r12-s0`, `r12-f0`,
+      `r12-q0` and `r12-r0`. `main` and the live game are untouched, and nothing is pushed. `round-12` goes to `main`
+      only on the owner's word, as the brief says.
+      - Two clashes. F0 and G0 each added one file to `r10-words.ts`'s `DEV_FILES`; both are kept.
+      - Q0 and R0 each made `prototypes/r12/stage.html`, `stage.ts` and `r12.css`, and the pages differ. Q0's keep the
+        names. R0's are `arc-stage.html`, `arc-stage.ts` and `arc.css`, with R0's index, shot script and notes pointed
+        at them.
+    - *Checked in the heavy slot* (`shots/r12/main/merge-suite.log`): tsc clean (the game and `prototypes/r12`), and
+      the whole suite green, 2,581 tests. The release is F0's byte for byte, every file. The only words from the dev
+      builds that reach the release are the inert candidates' names in the sim chunk and its worker copy. That is
+      known from 453; `feeldev` and `passprobe` are not in it.
+    - *What the word settles, and how far.* The brief has one stop, and after it the round runs straight through. The
+      brief also says the round uses section 8's defaults unless the owner says otherwise. "Keep going" says nothing
+      about the stop's recommendations either way. So the round takes them in three kinds. The owner is asked about the
+      second and third by name in the report on this merge, and any of them changes on the owner's word.
+      - **(a) The brief's defaults, in force by its own rule:** items 2, 3, 5, 6, 7, 8, 9 and 10, in the forms the stop
+        gives them.
+      - **(b) Where the stop departs from a default, taken for now:**
+        - item 1: the window opens without waiting on a handling pick;
+        - item 4: points come off the results' headline now, not as a style medal;
+        - item 11: EIGHT_FROM is the week after the release, not the release week.
+      - **(c) The readings that loosen a bar, taken for now.** Every lane reports each such bar both ways: as the brief
+        writes it, and as read.
+    - *The items, as the round now works to them:*
+      1. The sim opens once, behind the record's bit 30, for everything that changes a run:
+         - the first gates' places;
+         - part credit;
+         - S0's odds tunes;
+         - the bot's fixes: its stuck air mode, the Lighthouse's beam, the Sea Stacks, and round 11's rules for the
+           window's bots;
+         - "no showdown before run 1's lessons are done" (437);
+         - the allocation pass on `Course`;
+         - round 11's sim list;
+         - the handling the owner names.
+         A bit-30 record also carries bit 28. Until the release the window is one, so handling named later joins the
+         same bit, and the bit-30 hashes pinned before it are pinned again.
+      2. Bests made under the old rules are kept, and marked as the old rules' until beaten. The pools, The Twelve, the
+         slow riders and the stage medals are made again (`--five`, with the medals' own step). The brief's item 2 is
+         the owner's word for `--five` this round, and the report on this merge says so.
+         - They are made after F5, the owner's ride of the merged build, with whatever handling is picked by then.
+           "None" is an answer.
+         - If the owner has not ridden by the end of wave B, they are made with no handling switch, and made again
+           before the release if one is picked later.
+         - A stage medal a player has already earned stays earned.
+      3. The first charm gate stays at 110 m on run 1, with no tags, as today (DECISIONS 413). From run 2 it moves to
+         F0's places: 500 m on Pinecrest, Frostfang, Ember and Sakura, 650 m on Lanternfall, about 450 m on Gullhaven.
+         - Pinecrest's 450 against 500 is settled on the field's spread at sixteen seeds. If they cannot be told
+           apart, 500 m, and the Voice holds the take or the First Drop's card.
+         - Gablefall's and the Old Run's first gates stay at 110 m in wave A. They are revisited in wave B with the
+           Voice and a count on the merged build.
+         - From run 2 every gate is readable three seconds out, by time not distance, and its tags are never hushed.
+      4. Points come off the results' headline, into a line in Details. The running score under the time and "Finish
+         +N" leave the first ten runs. A points Trial or a score mission in force keeps them. R0's "fourteen" rested on
+         Trials opening at run 15, which the checks refuted; ten is the brief's own first-ten-runs line. The score
+         missions say their total where a player sees it. The style medal waits for readers, and is not built in wave
+         A.
+      5. "Call your rival" is built, on the save, as the way a player picks the run's goal. Ride's reason on the title
+         names the goal on every run.
+      6. A finish within 0.5 s of a ghost gets a beat of its own, off under reduced motion.
+         - The ghosts slow with the sled. Today every finish eases the sled's picture while the ghosts are posed on the
+           sim's tick, so a ghost up to about 0.9 s behind is already drawn passing the slowed sled. The pose clock
+           follows the eased clock on every finish.
+         - The results wait for the beat.
+         - It is tested on a real close finish before it ships.
+      7. Part credit is S0's form B. A loss is said as a result in four words or fewer ("One roof short"), never as a
+         count. "Lantern lit" is said only when a lantern lit.
+      8. At 1920x1080, room comes first and no floor rises before it is won. The far things are drawn late on every
+         tier first, with its blind pairs. The Old Run stays in the sharp bar.
+      9. The report card sits behind `?fps`, with the median and the p95, and today's every-frame sort is fixed.
+      10. The people pass is the owner's and up to three others', with the set pieces' first tries on the tuned build.
+      11. EIGHT_FROM is the week after the release, with EIGHT_START chosen with it. Safari's WebKit download is asked
+          for at milestone 6.
+    - *The perf targets:* the brief's bars as written, judged as `notes/r12-perf.md` "Targets for milestone 5" says.
+      Room is judged at full size with the scale pinned. Sharpness is judged over whole runs on Pinecrest,
+      Frostfang and the Old Run, as the brief writes it; `r12-perf.md`'s reading (the Old Run reported only) is given
+      beside it. The hitch bar is judged in milestone 6's sitting.
+    - *What it does not settle: the handling.* No handling change goes into the game before the owner has ridden it and
+      picked it, each by hand. The owner's word names no switch.
+      - jumpBuffer and quietTuck wait on the ride like the rest.
+      - F0's shortened ward is a felt change, so it waits on the ride too.
+      - The carve's pay was never built, so the owner cannot ride it. `f2` builds it as a dev-only candidate, off,
+        with any switch the lab finds that makes a drift worth doing. `b1` builds the ward's A/B the same way: today's
+        ward, F0's shortened one, and one on the render channel.
+      - The owner is asked for the fifteen-minute ride in the report on this merge. It is on F0's feel build, which has
+        none of wave A's new candidates. sens, a settings line rather than a handling change, is put to the owner with
+        it. The tuck falling to 0.0 s under F0's set is in F1's road.
+      - F5, the owner's ride of the merged build, comes before milestone 6. Wave A's candidates are ridden there. A pick
+        at F5 joins bit 30 before the pools are made.
+    - *The working readings, taken for now* (each a stop recommendation unless marked; the brief itself is the
+      owner's, and left as written):
+      - Counted: a gate's row is one thing; words that change in place are not new. Your own fall or save, and the
+        avalanche closing in under 20 m (the main lane's reading, from Q0's right of way), are exempt from the 1.5 s
+        rule; they still count toward "at once". A pill with its line, or a lesson with its chip, still counts as two.
+      - The charm gate reads only if every arch's words stand in all three frames, shown for a rider's time, by keys
+        and by touch evenly.
+      - Room above cruise: "the best 8% quicker than the mid" is judged at sixteen seeds or not at all. Still kind:
+        the spread is round 11's measure, the p90 over the p10 of the bots' and the raced pilots' times per mountain.
+      - The worth bar: the carve is judged on its candidate if the owner picks it; the wall ride is too rare to count.
+      - Fair odds: the lab's two stand-ins are reported side by side, each against the band. People catch a piece at 0
+        or 100%. The pool's figure is taken on pools made after the bot's fix.
+      - The verdict is against the last run, and against the best when it moved. "A best always pays more" is judged
+        on the run's own gifts line, and the results say honestly what else paid.
+      - G0's and DECISIONS 445's figures for High at 1920x1080 are reconciled before the sharp bar is judged.
+      - The bot's air-mode fix goes into milestone 2's window, before the pools. S0's odds tunes land in the same
+        window, so the window's own changes never make the pools twice.
+
+455. **Wave A: five lanes for milestones 1 to 5** (`notes/r12-lanes.md`, `notes/r12-briefs/q1.md` to `b1.md`).
+    - *The lanes:*
+      - `q1`, say less: Q1 to Q5, one Voice for everything that speaks in a run, and Q6 on its own branch.
+      - `g1`, frames: G1, G2, G3 (but for the allocation pass on `Course`), G4 and G5, and G6's yardstick.
+      - `f2`, the sim's window: F2, S1, the bot's fixes, the allocation pass, bit 30, the carve's candidate, and F1's
+        road written down, with no switch turned on.
+      - `r1`, a reason and a verdict: R1's title and results half, R2, R4, R5's results half, the results' and the
+        title's places for what the Voice drops, items 2 and 11, and R6 on its own branch.
+      - `b1`, rewards with a body: F4, R3's close finish, S2's beats and S3. Then, if time allows, the First Drop's lip
+        masts, run 1's opening shot and the chase's vista. What `b1` does not reach waits for wave B's spare time or the
+        next round, and the report says which.
+    - *Why these five and not milestone by milestone:*
+      - The brief's order of value puts Q1 to Q3 and G1 first, and milestone 5 does not wait for the others.
+      - The sim's window must open once, so one lane holds all of it, S1's odds included.
+      - The results, the title and the save are one lane's, apart from the HUD.
+      - Camera, time and the rewards' sounds are one lane's, so two lanes never bend the same clock. The sound graph's
+        making, for the first press, is `g1`'s.
+    - *Wave B waits for wave A's merge:*
+      - the in-run words that need the Voice: the run's goal on the HUD, the gap to the rider ahead and the score's
+        lift in the last 300 m, a close finish's words, part credit said, and what was jumped;
+      - Gablefall's and the Old Run's first gates;
+      - F1 and F3 on the owner's answer, and F5;
+      - the measuring lanes on the merged build (Q6, R6, S4, G6).
+      Then milestone 6.
+    - *Not this round, unless time is left after milestone 6's measures:* these lines of round 11's "Set pieces and
+      courses" list are looks, and in no roadmap item:
+      - Frostfang's crest seracs;
+      - the five's colour scripts keyed to their stage lines;
+      - the squall as weather;
+      - the Serac Gate's fall and the ropeway as camera beats;
+      - the repeated shapes on Gullhaven's and Frostfang's stages.
+      The Old Run's hard line, Gablefall's roof lines and Gablefall's street are line and course placement, so `f2`
+      looks at them inside the window.
+      The landmark's 6 ms slices at 144 Hz, and the ghosts' bodies' frame on Ultra, wait too.
+    - *The same rules as milestone 0:* worktrees by hand from `round-12`, Opus 5.5 at extra effort, fresh critics, one
+      browser on the machine through the slot, one heavy job, never beside a browser. The heavy rule is tightened (the
+      lanes file): any sim or lab run over about 10 s, more than one process, or vitest over a handful of files. And a
+      waiting heavy take now goes first: a browser take polls every 0.5 s and a heavy take every 15 s, so four lanes
+      taking the browser by turns would have starved `f2`. A waiting heavy take leaves a marker, no browser take starts
+      while one is fresh, and a lane that has just given the heavy slot waits 2 minutes before it may take it again
+      (`scripts/playtest/browser-slot.sh`, tested with stand-in lanes and no browser). The
+      new ports are 4912 (and 4913 for `q1`'s second server), 4922, 4932, 4942 and 4952. 4930 stays the owner's feel
+      build, and the `r12-f0` worktree is left as it is until the owner has ridden.
+    - *Checked before any lane started:* five fresh critics read the plan (its coverage, the rules, the lanes'
+      collisions, its facts against the code, and its clarity), and five more checked the fixes. What they found is in
+      the briefs, and the seams between lanes are in the lanes file's "What a lane needs from another".

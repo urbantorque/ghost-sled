@@ -16,6 +16,7 @@
 # and a take whose caller has gone exits rather than taking the slot for nobody.)
 #   scripts/playtest/browser-slot.sh take-heavy <lane>   the one heavy slot (a full vitest, a lab sweep, generate-ghosts,
 #   scripts/playtest/browser-slot.sh give-heavy <lane>   a production build): one lane at a time on the whole machine
+#   (take-heavy gives up after an hour with exit 2, and exits 3 if its caller has gone; take gives up after 6 hours.)
 SLOTS="C:/Users/roger/OneDrive/Desktop/Ghost Sled/shots/r8/slots"
 mkdir -p "$SLOTS"
 cmd="$1"; lane="$2"
@@ -50,13 +51,27 @@ take_lock() {
   done
 }
 take_unlock() { rmdir "$SLOTS/take.lock" 2>/dev/null; }
+# (Round 12, DECISIONS 455: a browser take polls every 0.5 s and a heavy take every 15 s, so with four lanes taking the
+# browser by turns a heavy take would never win the gap between them. A waiting heavy take now leaves a want-heavy-<lane>
+# file, touched on every poll, and a browser take waits while one is under 45 s old. A lane that gave the heavy slot
+# under 2 minutes ago neither wants nor takes it, so the browser lanes get their turn between two heavy jobs.)
+want_heavy() {
+  local f m
+  for f in "$SLOTS"/want-heavy-*; do
+    [ -e "$f" ] || continue
+    m=$(stat -c %Y "$f" 2>/dev/null)
+    case "$m" in ''|*[!0-9]*) continue ;; esac
+    [ $(( $(now) - m )) -le 45 ] && return 0
+  done
+  return 1
+}
 case "$cmd" in
   take-heavy)
     [ -z "$lane" ] && { echo "usage: take-heavy <lane>"; exit 1; }
-    d="$SLOTS/heavy"; deadline=$(( $(now) + 3600 ))
+    d="$SLOTS/heavy"; deadline=$(( $(now) + 3600 )); w="$SLOTS/want-heavy-$lane"
     while :; do
       if [ -f "$d/owner" ]; then
-        [ "$(cut -d' ' -f1 "$d/owner")" = "$lane" ] && { echo heavy; exit 0; }
+        [ "$(cut -d' ' -f1 "$d/owner")" = "$lane" ] && { rm -f "$w"; echo heavy; exit 0; }
         since=$(cut -d' ' -f2 "$d/owner" 2>/dev/null)
         fresh "$since" 3600 || rm -rf "$d"
       fi
@@ -64,20 +79,24 @@ case "$cmd" in
       # browser slot, and while any live playwright browser is open on the machine, ours or another project's. A live
       # browser is its own process, so a renderer left behind by a browser that has gone does not hold this take.)
       busy=0
+      hgave=$(cat "$SLOTS/gave-heavy-$lane" 2>/dev/null || echo 0)
+      case "$hgave" in ''|*[!0-9]*) hgave=0 ;; esac
+      if [ $(( $(now) - hgave )) -lt 120 ]; then busy=1; else touch "$w"; fi
       [ -d "$SLOTS/slot1" ] && busy=1
       [ "$busy" = 0 ] && pw_open && busy=1
       # (DECISIONS 452: the last look and the mkdir under the lock the browser take shares, so the two never both take.)
       if [ "$busy" = 0 ]; then
         take_lock
-        if [ ! -d "$SLOTS/slot1" ] && mkdir "$d" 2>/dev/null; then echo "$lane $(now)" > "$d/owner"; take_unlock; echo heavy; exit 0; fi
+        if [ ! -d "$SLOTS/slot1" ] && mkdir "$d" 2>/dev/null; then echo "$lane $(now)" > "$d/owner"; take_unlock; rm -f "$w"; echo heavy; exit 0; fi
         take_unlock
       fi
-      [ "$(now)" -gt "$deadline" ] && { echo "the heavy slot was not free for an hour"; exit 2; }
+      [ "$(now)" -gt "$deadline" ] && { rm -f "$w"; echo "the heavy slot was not free for an hour"; exit 2; }
+      kill -0 "$PPID" 2>/dev/null || { rm -f "$w"; echo "the caller has gone"; exit 3; }
       sleep 15
     done ;;
   give-heavy)
     d="$SLOTS/heavy"
-    [ -f "$d/owner" ] && [ "$(cut -d' ' -f1 "$d/owner")" = "$lane" ] && rm -rf "$d" && echo "gave heavy"; exit 0 ;;
+    [ -f "$d/owner" ] && [ "$(cut -d' ' -f1 "$d/owner")" = "$lane" ] && rm -rf "$d" && echo "$(now)" > "$SLOTS/gave-heavy-$lane" && echo "gave heavy"; exit 0 ;;
   take)
     [ -z "$lane" ] && { echo "usage: take <lane>"; exit 1; }
     deadline=$(( $(now) + 6 * 3600 ))
@@ -92,9 +111,9 @@ case "$cmd" in
         # (A lane that gave the slot under 15 s ago waits its turn.)
         gave=$(cat "$SLOTS/gave-$lane" 2>/dev/null || echo 0)
         anygave=$(cat "$SLOTS/gave-any" 2>/dev/null || echo 0)
-        # (Round 12, DECISIONS 450: and never while a heavy job holds the heavy slot.)
+        # (Round 12, DECISIONS 450: and never while a heavy job holds the heavy slot. DECISIONS 455: nor while one waits.)
         # (DECISIONS 452: the last look at the heavy slot and the mkdir under the lock the heavy take shares.)
-        if [ $(( $(now) - gave )) -ge 15 ] && [ $(( $(now) - anygave )) -ge 10 ] && [ ! -d "$d" ] && [ ! -d "$SLOTS/heavy" ] && ! pw_open; then
+        if [ $(( $(now) - gave )) -ge 15 ] && [ $(( $(now) - anygave )) -ge 10 ] && [ ! -d "$d" ] && [ ! -d "$SLOTS/heavy" ] && ! want_heavy && ! pw_open; then
           take_lock
           if [ ! -d "$SLOTS/heavy" ] && mkdir "$d" 2>/dev/null; then
             echo "$lane $(now)" > "$d/owner"
@@ -116,6 +135,11 @@ case "$cmd" in
     done; exit 0 ;;
   who)
     if [ -f "$SLOTS/heavy/owner" ]; then read -r o t < "$SLOTS/heavy/owner"; echo "heavy: $o for $(( ($(now) - t) / 60 )) min"; else echo "heavy: free"; fi
+    for f in "$SLOTS"/want-heavy-*; do
+      [ -e "$f" ] || continue
+      m=$(stat -c %Y "$f" 2>/dev/null); case "$m" in ''|*[!0-9]*) continue ;; esac
+      [ $(( $(now) - m )) -le 45 ] && echo "heavy wanted by: ${f##*/want-heavy-} (its last look $(( $(now) - m )) s ago)"
+    done
     for s in 1 2; do
       d="$SLOTS/slot$s"
       if [ -f "$d/owner" ]; then read -r o t < "$d/owner"; echo "slot$s: $o for $(( ($(now) - t) / 60 )) min"; else echo "slot$s: free"; fi
