@@ -89,7 +89,7 @@ function legs(splits, finish) {
   return marks.map((x, i) => x - (i > 0 ? marks[i - 1] : 0));
 }
 
-function wordsFor(R, goal, mountain) {
+function wordsFor(R, goal, mountain, last = null) {
   const me = floored(R.fig?.time);
   const best = floored(R.bestAt?.time);
   const race = raceList(R.detailsWords);
@@ -108,37 +108,43 @@ function wordsFor(R, goal, mountain) {
   }
   else start = { kind: 'start', who: 'you', title: ['Beat ', B('your best')], line: best !== null ? [T(clock(best))] : [goal.why] };
 
-  // The goal, made or missed.
+  // The goal, made or missed: the finish card's line, figures first (round 1's critics: "Suki Ember by 10.4 s" did not
+  // say who was ahead, and "18 of 18" lacked a noun).
   let made = null;
   let paid;
   if (goal.type === 'rider' && rider && me !== null) {
     made = me < rider.time;
-    paid = made ? [G(goal.name, goal.kind), ' beaten'] : [G(goal.name, goal.kind), ' by ', T(`${s1(me - rider.time)} s`)];
+    paid = made ? [T(`${s1(rider.time - me)} s`), ' ahead of ', G(goal.name, goal.kind)] : [T(`${s1(me - rider.time)} s`), ' behind ', G(goal.name, goal.kind)];
   } else if (goal.type === 'ghosts') {
-    // (The run's passes: Details' "You beat N ghosts to the line", or, in first place, every other rider in the race.)
-    const said = /You beat (\d+) ghosts? to the line/.exec(R.detailsWords ?? '');
+    // (The game's own count when the results give it, "3 of 4 ghosts beaten" toward this mountain; else the run's
+    // passes: "You beat N ghosts to the line", or, in first place, every other rider in the race.)
+    const count = new RegExp(`(\\d+) of ${goal.need} ghosts? beaten`).exec(R.resultsWords ?? '');
+    const said = /You beat (\d+) ghosts? to the line/.exec(`${R.detailsWords ?? ''}\n${R.resultsWords ?? ''}`);
     const passed = said ? Number(said[1]) : race[0]?.name === 'You' ? others.length : 0;
-    const got = Math.min(goal.need, goal.before + passed);
+    const got = count ? Math.min(goal.need, Number(count[1])) : Math.min(goal.need, goal.before + passed);
     made = got >= goal.need;
-    paid = made ? [`${goal.need} of ${goal.need}: `, GIFT(goal.mountain), ' opens'] : [`${got} of ${goal.need} ghosts beaten`];
+    paid = made ? [GIFT(goal.mountain), ' opens'] : [`${got} of ${goal.need} ghosts beaten`];
   } else if (best !== null && me !== null) {
     made = me < best;
-    paid = made ? ['New ', B('best'), ', ', T(`${s1(best - me)} s`), ' quicker'] : [T(`${s1(me - best)} s`), ' off ', B('your best')];
+    paid = made ? ['New ', B('best'), ', ', T(`${s1(best - me)} s`), ' quicker'] : [T(`${s1(me - best)} s`), ' off ', B('your best')];
   } else paid = ['Your first time here'];
 
   // The finish card's line: within 0.5 s of a rider, by how much; else the goal.
   let finish;
-  if (near && Math.abs(near.gap) <= 0.5) finish = { kind: 'finish', close: true, line: near.gap > 0 ? [T(`${s1(near.gap)} s`), ' ahead of ', who(near.name)] : [who(near.name), ' by ', T(`${s1(-near.gap)} s`)] };
+  if (near && Math.abs(near.gap) <= 0.5) finish = { kind: 'finish', close: true, line: near.gap > 0 ? [T(`${s1(near.gap)} s`), ' ahead of ', who(near.name)] : [T(`${s1(-near.gap)} s`), ' behind ', who(near.name)] };
   else finish = { kind: 'finish', line: paid };
 
-  // The results: the fact pays the goal off; the verdict is the time against your best; then the stages.
+  // The results (round 2, after three critics in three preferred today's results in round 1: the moment kept to today's
+  // three lines, the points line's place taken by the verdict).
+  // - The fact: the game's own (the column's card already pays a mountain off, and "Suki Ember held you off" a rider's
+  //   goal; the finish card said the gap), but a new best always heads it (today a duel's fact can take its place).
+  // - The verdict, one line: the time against your best, then the stage with the most to find against your best's
+  //   splits. The row of every stage goes to Details, beside the splits it already lists. A first ride draws none.
   const names = STAGES[mountain] ?? [];
   let stages = [];
   let mark = null;
-  let tryLine = null;
-  let verdict;
+  let find = null;
   if (best !== null && me !== null) {
-    verdict = me < best ? ['New ', B('best'), ', ', T(`${s1(best - me)} s`), ' quicker'] : [T(`${s1(me - best)} s`), ' off ', B('your best')];
     const mine = legs(R.fig?.splits ?? [], me);
     const theirs = R.bestAt?.splits ? legs(R.bestAt.splits, best) : null;
     stages = mine.map((x, i) => ({ n: i + 1, name: names[i] ?? `Stage ${i + 1}`, d: theirs && theirs.length === mine.length ? x - theirs[i] : null }));
@@ -146,21 +152,52 @@ function wordsFor(R, goal, mountain) {
     if (known.length > 0) {
       const worst = known.reduce((a, b) => (b.d > a.d ? b : a));
       mark = worst.n;
-      if (worst.d > 0.05) tryLine = [`${worst.name}: `, T(`${s1(worst.d)} s`), ' to find'];
-      else tryLine = ['Next: ', T(clock(me)), ' to beat'];
-      const falls = R.fig?.falls ?? 0;
-      if (falls >= 3 && tryLine) tryLine.push(` · ${falls} falls`);
+      if (worst.d > 0.05) find = [T(`${s1(worst.d)} s`), ` to find in ${worst.name}`];
     }
-  } else verdict = me !== null ? [T(clock(me)), ' to beat next time'] : ['No finish'];
-  // (A goal of your best is paid off by the verdict itself: the fact then says the goal's other half, the race.)
-  const fact = goal.type === 'best' ? null : paid;
-  return { start, finish, results: { kind: 'results', fact, factTone: made && goal.type !== 'ghosts' ? 'plain' : 'plain', verdict, stages, mark, tryLine }, made, near };
+  }
+  const isBest = best !== null && me !== null && me < best;
+  let fact = null;
+  let factTone = 'plain';
+  if (isBest) {
+    fact = ['A new best time, ', T(`${s1(best - me)} s`), ' quicker'];
+    factTone = 'best';
+  }
+  // (Round 3, after round 2's readers: "8.0 s off your best" told 8 of 10 nothing about the run before, which the bar
+  // asks, and three critics read "off" as faster or slower. The line now says the run against the last one on this
+  // mountain, in "slower" or "quicker"; your best joins it only when the best is not the last run. When it does, the
+  // stage to find moves to the button's reason, if the button rides this mountain again.)
+  let verdict = null;
+  let button = null;
+  if (best !== null && me !== null) {
+    const falls = R.fig?.falls ?? 0;
+    const tail = falls >= 3 ? [` · ${falls} falls`] : [];
+    const lastT = last !== null ? floored(last) : null;
+    if (isBest) verdict = [...(find ?? ['Quicker on every stage']), ...tail];
+    else {
+      const ref = lastT ?? best;
+      const vsLast = me > ref ? [T(`${s1(me - ref)} s`), lastT !== null ? ' slower than last time' : ' slower than your best'] : [T(`${s1(ref - me)} s`), ' quicker than last time'];
+      if (lastT !== null && lastT !== best) {
+        verdict = [...vsLast, ' · ', B('best'), ' ', T(clock(best)), ...tail];
+        if (find && (R.resultsWords ?? '').includes('Run Again')) button = find;
+        else if (find) verdict = [...vsLast, ' · ', ...find, ...tail];
+      } else verdict = [...vsLast, ...(find ? [' · ', ...find] : []), ...tail];
+    }
+  }
+  return { start, finish, results: { kind: 'results', fact, factTone, verdict, stages: [], mark, tryLine: null, button }, made, near, stages };
 }
 
 // The ghosts each mountain opens at (sim/mountains.ts unlockGhosts), by the name the game's reason gives it.
 const UNLOCK = { Frostfang: 4, Gablefall: 8, 'Ember Peak': 12, Ember: 12, 'The Old Run': 18, Sakura: 24, Gullhaven: 32 };
 
 const list = [];
+// (The last run on each mountain: the fixture's own recent runs, then each run of the capture as it is read.)
+const KEY = { Pinecrest: 'pinecrest', 'Frostfang Glacier': 'frostfang', 'Ember Peak': 'ember', 'Sakura Ridge': 'sakura', Lanternfall: 'lanternfall', 'The Old Run': 'oldrun', Gullhaven: 'gullhaven', Gablefall: 'gablefall' };
+const lastBy = {};
+const fixture = path.join(ROOT, 'scripts/playtest/fixtures', `${rep.cfg?.save ?? ''}.json`);
+if (rep.cfg?.save && fs.existsSync(fixture)) {
+  const fx = JSON.parse(fs.readFileSync(fixture, 'utf8'));
+  for (const r of (fx.save ?? fx).recent ?? []) if (r.t) lastBy[r.k] = r.t;
+}
 let prev = null;
 for (const R of rep.runs ?? []) {
   const n = R.n + (rep.from ?? GOALS[rep.tag]?.from ?? 1) - 1;
@@ -182,7 +219,8 @@ for (const R of rep.runs ?? []) {
     const need = UNLOCK[said[2]];
     g.goal = { ...g.goal, need, before: need - Number(said[1]), mountain: said[2], why: `the run before: Beat ${said[1]} more ghosts to open ${said[2]}` };
   }
-  const w = wordsFor(R, g.goal, g.mountain);
+  const w = wordsFor(R, g.goal, g.mountain, lastBy[KEY[g.mountain]] ?? null);
+  if (R.fig?.time) lastBy[KEY[g.mountain]] = R.fig.time;
   for (const which of ['start', 'finish', 'results']) {
     const tag = `s-r${n}-${which}`;
     const dom = rep.stillDom?.[tag];
