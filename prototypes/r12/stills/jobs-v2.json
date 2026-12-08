@@ -1,0 +1,692 @@
+[
+ {
+  "s": "keys-r1-000.2s-seq",
+  "v": "order",
+  "arch": "sketch",
+  "file": "seq/keys-r1-000.2s-seq-order.jpg",
+  "w": 907,
+  "h": 510
+ },
+ {
+  "s": "keys-r1-001.6s-seq",
+  "v": "order",
+  "arch": "sketch",
+  "file": "seq/keys-r1-001.6s-seq-order.jpg",
+  "w": 907,
+  "h": 510
+ },
+ {
+  "s": "keys-r1-003.1s-seq",
+  "v": "order",
+  "arch": "sketch",
+  "file": "seq/keys-r1-003.1s-seq-order.jpg",
+  "w": 907,
+  "h": 510
+ },
+ {
+  "s": "keys-r1-004.5s-seq",
+  "v": "order",
+  "arch": "sketch",
+  "file": "seq/keys-r1-004.5s-seq-order.jpg",
+  "w": 907,
+  "h": 510
+ },
+ {
+  "s": "keys-r1-006.1s-seq",
+  "v": "order",
+  "arch": "sketch",
+  "file": "seq/keys-r1-006.1s-seq-order.jpg",
+  "w": 907,
+  "h": 510
+ },
+ {
+  "s": "keys-r1-007.6s-seq",
+  "v": "order",
+  "arch": "sketch",
+  "file": "seq/keys-r1-007.6s-seq-order.jpg",
+  "w": 907,
+  "h": 510
+ },
+ {
+  "s": "keys-r1-009.0s-seq",
+  "v": "order",
+  "arch": "sketch",
+  "file": "seq/keys-r1-009.0s-seq-order.jpg",
+  "w": 907,
+  "h": 510
+ },
+ {
+  "s": "keys-r1-010.6s-seq",
+  "v": "order",
+  "arch": "sketch",
+  "file": "seq/keys-r1-010.6s-seq-order.jpg",
+  "w": 907,
+  "h": 510
+ },
+ {
+  "s": "keys-r1-012.1s-seq",
+  "v": "order",
+  "arch": "sketch",
+  "file": "seq/keys-r1-012.1s-seq-order.jpg",
+  "w": 907,
+  "h": 510
+ },
+ {
+  "s": "keys-r1-013.6s-seq",
+  "v": "order",
+  "arch": "sketch",
+  "file": "seq/keys-r1-013.6s-seq-order.jpg",
+  "w": 907,
+  "h": 510
+ },
+ {
+  "s": "keys-r1-015.0s-seq",
+  "v": "order",
+  "arch": "sketch",
+  "file": "seq/keys-r1-015.0s-seq-order.jpg",
+  "w": 907,
+  "h": 510
+ },
+ {
+  "s": "keys-r1-016.6s-seq",
+  "v": "order",
+  "arch": "sketch",
+  "file": "seq/keys-r1-016.6s-seq-order.jpg",
+  "w": 907,
+  "h": 510
+ },
+ {
+  "s": "keys-r1-018.0s-seq",
+  "v": "order",
+  "arch": "sketch",
+  "file": "seq/keys-r1-018.0s-seq-order.jpg",
+  "w": 907,
+  "h": 510
+ },
+ {
+  "s": "keys-r1-019.5s-seq",
+  "v": "order",
+  "arch": "sketch",
+  "file": "seq/keys-r1-019.5s-seq-order.jpg",
+  "w": 907,
+  "h": 510
+ },
+ {
+  "s": "keys-r1-021.1s-seq",
+  "v": "order",
+  "arch": "sketch",
+  "file": "seq/keys-r1-021.1s-seq-order.jpg",
+  "w": 907,
+  "h": 510
+ },
+ {
+  "s": "keys-r1-022.5s-seq",
+  "v": "order",
+  "arch": "sketch",
+  "file": "seq/keys-r1-022.5s-seq-order.jpg",
+  "w": 907,
+  "h": 510
+ },
+ {
+  "s": "keys-r1-024.0s-seq",
+  "v": "order",
+  "arch": "sketch",
+  "file": "seq/keys-r1-024.0s-seq-order.jpg",
+  "w": 907,
+  "h": 510
+ },
+ {
+  "s": "keys-r1-025.6s-seq",
+  "v": "order",
+  "arch": "sketch",
+  "file": "seq/keys-r1-025.6s-seq-order.jpg",
+  "w": 907,
+  "h": 510
+ },
+ {
+  "s": "keys-r1-027.0s-seq",
+  "v": "order",
+  "arch": "sketch",
+  "file": "seq/keys-r1-027.0s-seq-order.jpg",
+  "w": 907,
+  "h": 510
+ },
+ {
+  "s": "keys-r1-028.6s-seq",
+  "v": "order",
+  "arch": "sketch",
+  "file": "seq/keys-r1-028.6s-seq-order.jpg",
+  "w": 907,
+  "h": 510
+ },
+ {
+  "s": "keys-r1-030.1s-seq",
+  "v": "order",
+  "arch": "sketch",
+  "file": "seq/keys-r1-030.1s-seq-order.jpg",
+  "w": 907,
+  "h": 510
+ },
+ {
+  "s": "keys-r2-000.1s-seq",
+  "v": "order",
+  "arch": "sketch",
+  "file": "seq/keys-r2-000.1s-seq-order.jpg",
+  "w": 907,
+  "h": 510
+ },
+ {
+  "s": "keys-r2-001.7s-seq",
+  "v": "order",
+  "arch": "sketch",
+  "file": "seq/keys-r2-001.7s-seq-order.jpg",
+  "w": 907,
+  "h": 510
+ },
+ {
+  "s": "keys-r2-003.1s-seq",
+  "v": "order",
+  "arch": "sketch",
+  "file": "seq/keys-r2-003.1s-seq-order.jpg",
+  "w": 907,
+  "h": 510
+ },
+ {
+  "s": "keys-r2-004.5s-seq",
+  "v": "order",
+  "arch": "sketch",
+  "file": "seq/keys-r2-004.5s-seq-order.jpg",
+  "w": 907,
+  "h": 510
+ },
+ {
+  "s": "keys-r2-006.0s-seq",
+  "v": "order",
+  "arch": "sketch",
+  "file": "seq/keys-r2-006.0s-seq-order.jpg",
+  "w": 907,
+  "h": 510
+ },
+ {
+  "s": "keys-r2-007.5s-seq",
+  "v": "order",
+  "arch": "sketch",
+  "file": "seq/keys-r2-007.5s-seq-order.jpg",
+  "w": 907,
+  "h": 510
+ },
+ {
+  "s": "keys-r2-009.1s-seq",
+  "v": "order",
+  "arch": "sketch",
+  "file": "seq/keys-r2-009.1s-seq-order.jpg",
+  "w": 907,
+  "h": 510
+ },
+ {
+  "s": "keys-r2-010.5s-seq",
+  "v": "order",
+  "arch": "sketch",
+  "file": "seq/keys-r2-010.5s-seq-order.jpg",
+  "w": 907,
+  "h": 510
+ },
+ {
+  "s": "keys-r2-012.1s-seq",
+  "v": "order",
+  "arch": "sketch",
+  "file": "seq/keys-r2-012.1s-seq-order.jpg",
+  "w": 907,
+  "h": 510
+ },
+ {
+  "s": "keys-r2-013.5s-seq",
+  "v": "order",
+  "arch": "sketch",
+  "file": "seq/keys-r2-013.5s-seq-order.jpg",
+  "w": 907,
+  "h": 510
+ },
+ {
+  "s": "keys-r2-015.1s-seq",
+  "v": "order",
+  "arch": "sketch",
+  "file": "seq/keys-r2-015.1s-seq-order.jpg",
+  "w": 907,
+  "h": 510
+ },
+ {
+  "s": "keys-r2-016.5s-seq",
+  "v": "order",
+  "arch": "sketch",
+  "file": "seq/keys-r2-016.5s-seq-order.jpg",
+  "w": 907,
+  "h": 510
+ },
+ {
+  "s": "keys-r2-018.1s-seq",
+  "v": "order",
+  "arch": "sketch",
+  "file": "seq/keys-r2-018.1s-seq-order.jpg",
+  "w": 907,
+  "h": 510
+ },
+ {
+  "s": "keys-r2-019.6s-seq",
+  "v": "order",
+  "arch": "sketch",
+  "file": "seq/keys-r2-019.6s-seq-order.jpg",
+  "w": 907,
+  "h": 510
+ },
+ {
+  "s": "keys-r2-021.0s-seq",
+  "v": "order",
+  "arch": "sketch",
+  "file": "seq/keys-r2-021.0s-seq-order.jpg",
+  "w": 907,
+  "h": 510
+ },
+ {
+  "s": "keys-r2-022.6s-seq",
+  "v": "order",
+  "arch": "sketch",
+  "file": "seq/keys-r2-022.6s-seq-order.jpg",
+  "w": 907,
+  "h": 510
+ },
+ {
+  "s": "keys-r2-024.0s-seq",
+  "v": "order",
+  "arch": "sketch",
+  "file": "seq/keys-r2-024.0s-seq-order.jpg",
+  "w": 907,
+  "h": 510
+ },
+ {
+  "s": "keys-r2-025.6s-seq",
+  "v": "order",
+  "arch": "sketch",
+  "file": "seq/keys-r2-025.6s-seq-order.jpg",
+  "w": 907,
+  "h": 510
+ },
+ {
+  "s": "keys-r2-027.0s-seq",
+  "v": "order",
+  "arch": "sketch",
+  "file": "seq/keys-r2-027.0s-seq-order.jpg",
+  "w": 907,
+  "h": 510
+ },
+ {
+  "s": "keys-r2-028.6s-seq",
+  "v": "order",
+  "arch": "sketch",
+  "file": "seq/keys-r2-028.6s-seq-order.jpg",
+  "w": 907,
+  "h": 510
+ },
+ {
+  "s": "keys-r2-030.0s-seq",
+  "v": "order",
+  "arch": "sketch",
+  "file": "seq/keys-r2-030.0s-seq-order.jpg",
+  "w": 907,
+  "h": 510
+ },
+ {
+  "s": "touch-r1-000.3s-seq",
+  "v": "order",
+  "arch": "sketch",
+  "file": "seq/touch-r1-000.3s-seq-order.jpg",
+  "w": 800,
+  "h": 450
+ },
+ {
+  "s": "touch-r1-001.9s-seq",
+  "v": "order",
+  "arch": "sketch",
+  "file": "seq/touch-r1-001.9s-seq-order.jpg",
+  "w": 800,
+  "h": 450
+ },
+ {
+  "s": "touch-r1-003.1s-seq",
+  "v": "order",
+  "arch": "sketch",
+  "file": "seq/touch-r1-003.1s-seq-order.jpg",
+  "w": 800,
+  "h": 450
+ },
+ {
+  "s": "touch-r1-004.5s-seq",
+  "v": "order",
+  "arch": "sketch",
+  "file": "seq/touch-r1-004.5s-seq-order.jpg",
+  "w": 800,
+  "h": 450
+ },
+ {
+  "s": "touch-r1-006.0s-seq",
+  "v": "order",
+  "arch": "sketch",
+  "file": "seq/touch-r1-006.0s-seq-order.jpg",
+  "w": 800,
+  "h": 450
+ },
+ {
+  "s": "touch-r1-007.6s-seq",
+  "v": "order",
+  "arch": "sketch",
+  "file": "seq/touch-r1-007.6s-seq-order.jpg",
+  "w": 800,
+  "h": 450
+ },
+ {
+  "s": "touch-r1-009.1s-seq",
+  "v": "order",
+  "arch": "sketch",
+  "file": "seq/touch-r1-009.1s-seq-order.jpg",
+  "w": 800,
+  "h": 450
+ },
+ {
+  "s": "touch-r1-010.6s-seq",
+  "v": "order",
+  "arch": "sketch",
+  "file": "seq/touch-r1-010.6s-seq-order.jpg",
+  "w": 800,
+  "h": 450
+ },
+ {
+  "s": "touch-r1-012.1s-seq",
+  "v": "order",
+  "arch": "sketch",
+  "file": "seq/touch-r1-012.1s-seq-order.jpg",
+  "w": 800,
+  "h": 450
+ },
+ {
+  "s": "touch-r1-013.5s-seq",
+  "v": "order",
+  "arch": "sketch",
+  "file": "seq/touch-r1-013.5s-seq-order.jpg",
+  "w": 800,
+  "h": 450
+ },
+ {
+  "s": "touch-r1-015.1s-seq",
+  "v": "order",
+  "arch": "sketch",
+  "file": "seq/touch-r1-015.1s-seq-order.jpg",
+  "w": 800,
+  "h": 450
+ },
+ {
+  "s": "touch-r1-016.6s-seq",
+  "v": "order",
+  "arch": "sketch",
+  "file": "seq/touch-r1-016.6s-seq-order.jpg",
+  "w": 800,
+  "h": 450
+ },
+ {
+  "s": "touch-r1-018.0s-seq",
+  "v": "order",
+  "arch": "sketch",
+  "file": "seq/touch-r1-018.0s-seq-order.jpg",
+  "w": 800,
+  "h": 450
+ },
+ {
+  "s": "touch-r1-019.6s-seq",
+  "v": "order",
+  "arch": "sketch",
+  "file": "seq/touch-r1-019.6s-seq-order.jpg",
+  "w": 800,
+  "h": 450
+ },
+ {
+  "s": "touch-r1-021.1s-seq",
+  "v": "order",
+  "arch": "sketch",
+  "file": "seq/touch-r1-021.1s-seq-order.jpg",
+  "w": 800,
+  "h": 450
+ },
+ {
+  "s": "touch-r1-022.6s-seq",
+  "v": "order",
+  "arch": "sketch",
+  "file": "seq/touch-r1-022.6s-seq-order.jpg",
+  "w": 800,
+  "h": 450
+ },
+ {
+  "s": "touch-r1-024.0s-seq",
+  "v": "order",
+  "arch": "sketch",
+  "file": "seq/touch-r1-024.0s-seq-order.jpg",
+  "w": 800,
+  "h": 450
+ },
+ {
+  "s": "touch-r1-025.6s-seq",
+  "v": "order",
+  "arch": "sketch",
+  "file": "seq/touch-r1-025.6s-seq-order.jpg",
+  "w": 800,
+  "h": 450
+ },
+ {
+  "s": "touch-r1-027.1s-seq",
+  "v": "order",
+  "arch": "sketch",
+  "file": "seq/touch-r1-027.1s-seq-order.jpg",
+  "w": 800,
+  "h": 450
+ },
+ {
+  "s": "touch-r1-028.5s-seq",
+  "v": "order",
+  "arch": "sketch",
+  "file": "seq/touch-r1-028.5s-seq-order.jpg",
+  "w": 800,
+  "h": 450
+ },
+ {
+  "s": "touch-r1-030.1s-seq",
+  "v": "order",
+  "arch": "sketch",
+  "file": "seq/touch-r1-030.1s-seq-order.jpg",
+  "w": 800,
+  "h": 450
+ },
+ {
+  "s": "touch-r2-000.2s-seq",
+  "v": "order",
+  "arch": "sketch",
+  "file": "seq/touch-r2-000.2s-seq-order.jpg",
+  "w": 800,
+  "h": 450
+ },
+ {
+  "s": "touch-r2-001.9s-seq",
+  "v": "order",
+  "arch": "sketch",
+  "file": "seq/touch-r2-001.9s-seq-order.jpg",
+  "w": 800,
+  "h": 450
+ },
+ {
+  "s": "touch-r2-003.1s-seq",
+  "v": "order",
+  "arch": "sketch",
+  "file": "seq/touch-r2-003.1s-seq-order.jpg",
+  "w": 800,
+  "h": 450
+ },
+ {
+  "s": "touch-r2-004.5s-seq",
+  "v": "order",
+  "arch": "sketch",
+  "file": "seq/touch-r2-004.5s-seq-order.jpg",
+  "w": 800,
+  "h": 450
+ },
+ {
+  "s": "touch-r2-006.1s-seq",
+  "v": "order",
+  "arch": "sketch",
+  "file": "seq/touch-r2-006.1s-seq-order.jpg",
+  "w": 800,
+  "h": 450
+ },
+ {
+  "s": "touch-r2-007.5s-seq",
+  "v": "order",
+  "arch": "sketch",
+  "file": "seq/touch-r2-007.5s-seq-order.jpg",
+  "w": 800,
+  "h": 450
+ },
+ {
+  "s": "touch-r2-009.1s-seq",
+  "v": "order",
+  "arch": "sketch",
+  "file": "seq/touch-r2-009.1s-seq-order.jpg",
+  "w": 800,
+  "h": 450
+ },
+ {
+  "s": "touch-r2-010.6s-seq",
+  "v": "order",
+  "arch": "sketch",
+  "file": "seq/touch-r2-010.6s-seq-order.jpg",
+  "w": 800,
+  "h": 450
+ },
+ {
+  "s": "touch-r2-012.0s-seq",
+  "v": "order",
+  "arch": "sketch",
+  "file": "seq/touch-r2-012.0s-seq-order.jpg",
+  "w": 800,
+  "h": 450
+ },
+ {
+  "s": "touch-r2-013.6s-seq",
+  "v": "order",
+  "arch": "sketch",
+  "file": "seq/touch-r2-013.6s-seq-order.jpg",
+  "w": 800,
+  "h": 450
+ },
+ {
+  "s": "touch-r2-015.1s-seq",
+  "v": "order",
+  "arch": "sketch",
+  "file": "seq/touch-r2-015.1s-seq-order.jpg",
+  "w": 800,
+  "h": 450
+ },
+ {
+  "s": "touch-r2-016.5s-seq",
+  "v": "order",
+  "arch": "sketch",
+  "file": "seq/touch-r2-016.5s-seq-order.jpg",
+  "w": 800,
+  "h": 450
+ },
+ {
+  "s": "touch-r2-018.0s-seq",
+  "v": "order",
+  "arch": "sketch",
+  "file": "seq/touch-r2-018.0s-seq-order.jpg",
+  "w": 800,
+  "h": 450
+ },
+ {
+  "s": "touch-r2-019.5s-seq",
+  "v": "order",
+  "arch": "sketch",
+  "file": "seq/touch-r2-019.5s-seq-order.jpg",
+  "w": 800,
+  "h": 450
+ },
+ {
+  "s": "touch-r2-021.0s-seq",
+  "v": "order",
+  "arch": "sketch",
+  "file": "seq/touch-r2-021.0s-seq-order.jpg",
+  "w": 800,
+  "h": 450
+ },
+ {
+  "s": "touch-r2-022.6s-seq",
+  "v": "order",
+  "arch": "sketch",
+  "file": "seq/touch-r2-022.6s-seq-order.jpg",
+  "w": 800,
+  "h": 450
+ },
+ {
+  "s": "touch-r2-024.1s-seq",
+  "v": "order",
+  "arch": "sketch",
+  "file": "seq/touch-r2-024.1s-seq-order.jpg",
+  "w": 800,
+  "h": 450
+ },
+ {
+  "s": "touch-r2-025.6s-seq",
+  "v": "order",
+  "arch": "sketch",
+  "file": "seq/touch-r2-025.6s-seq-order.jpg",
+  "w": 800,
+  "h": 450
+ },
+ {
+  "s": "touch-r2-027.0s-seq",
+  "v": "order",
+  "arch": "sketch",
+  "file": "seq/touch-r2-027.0s-seq-order.jpg",
+  "w": 800,
+  "h": 450
+ },
+ {
+  "s": "touch-r2-028.5s-seq",
+  "v": "order",
+  "arch": "sketch",
+  "file": "seq/touch-r2-028.5s-seq-order.jpg",
+  "w": 800,
+  "h": 450
+ },
+ {
+  "s": "touch-r2-030.1s-seq",
+  "v": "order",
+  "arch": "sketch",
+  "file": "seq/touch-r2-030.1s-seq-order.jpg",
+  "w": 800,
+  "h": 450
+ },
+ {
+  "url": "prototypes/r12/seq.html?set=keys&run=1",
+  "file": "page/seq-desk.png",
+  "w": 1280,
+  "h": 720
+ },
+ {
+  "url": "prototypes/r12/seq.html?set=keys&run=1",
+  "file": "page/seq-phone.png",
+  "w": 390,
+  "h": 844
+ },
+ {
+  "url": "prototypes/r12/seq.html?set=touch&run=2",
+  "file": "page/seq-touch-phone.png",
+  "w": 390,
+  "h": 844
+ }
+]

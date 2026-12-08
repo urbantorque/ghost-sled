@@ -4,8 +4,9 @@
 //   playwright-cli -s=r12-q0-proto --raw run-code --filename=scripts/r12/q0-proto-shots.js
 async (page) => {
   const c = (await page.evaluate(() => window.__q0p).catch(() => null)) || { jobs: [] };
-  // A long job list comes from a file the dev server serves (a command line holds only so much).
-  if (c.jobsUrl) c.jobs = await fetch(c.jobsUrl).then((r) => r.json()).catch(() => []);
+  // A long job list comes from a file the dev server serves (a command line holds only so much); fetched by the page,
+  // as run-code's sandbox has no fetch of its own.
+  if (c.jobsUrl) c.jobs = await page.evaluate((u) => fetch(u).then((r) => r.json()), c.jobsUrl).catch(() => []);
   const errors = [];
   page.on('pageerror', (e) => errors.push(String(e).slice(0, 200)));
   page.on('console', (m) => {

@@ -191,6 +191,15 @@ export function applyOrder(ev, runN) {
       q.ringed = /beat you|grudge|rival|nemesis/i.test(q.x) || named.has(name);
     }
   }
+  // A thing brings what it speaks of (the first blind pairs, 9 December: the race's line naming a rider no pill named,
+  // a combo tip with no combo up; the critic picked today's frame for both). The race's line ("Beat Juno in 130 m")
+  // rides under the race pill as one thing: the pill takes the line's rank while the line asks, and a showdown's line
+  // brings its pill before the pill's own arrival. A combo lesson carries the combo chip while it stands, as the gate's
+  // lesson is its row's caption; the chip stands on its own again (in the top place, by its rank) once it has gone.
+  const liveAt = (q, t) => q.on <= t && t < q.off;
+  const racelines = reqs.filter((q) => q.k === 'raceline');
+  const chips = reqs.filter((q) => q.comboChip);
+  for (const q of racelines) q.carried = true;
   const comboTipAt = reqs.filter((q) => q.lesson && q.combo).map((q) => q.on)[0] ?? Infinity;
   const lessonsDue = reqs.filter((q) => q.lesson || (q.members && q.members.some((m) => m.k === 'lesson'))).map((q) => q.on);
   const slots = { top: null, low: null };
@@ -211,7 +220,10 @@ export function applyOrder(ev, runN) {
   let placeTodaySince = 0;
   const allowed = (q, t) => {
     if (runN < q.run) return false;
-    if (t < q.from) return false;
+    if (t < q.from && !(q.k === 'pill' && racelines.some((l) => liveAt(l, t)))) return false;
+    // (A line whose pill is up is the pill's: never a thing of its own. Without its pill it stands alone.)
+    if (q.carried && reqs.some((p) => p.k === 'pill' && p.state && liveAt(p, t) && allowedPill(p, t))) return false;
+    if (q.comboChip && slots.low && slots.low.lesson && slots.low.combo) return false;
     if (q.ring) return reqs.some((l) => l.lesson && l.on <= t && t < l.off);
     if (q.tag && !q.ringed) return false;
     if (q.comboChip && t < comboTipAt) return false;
@@ -219,7 +231,13 @@ export function applyOrder(ev, runN) {
     if (q.quiet && t - lastAny < 3) return false;
     return true;
   };
+  function allowedPill(p, t) {
+    return runN >= p.run && (t >= p.from || racelines.some((l) => liveAt(l, t)));
+  }
   for (let t = 0; t <= end + 1e-9; t += STEP) {
+    // The pill's rank is its line's while the line asks.
+    const lineUp = racelines.some((l) => liveAt(l, t));
+    for (const q of reqs) if (q.k === 'pill') q.rank = lineUp ? 62 : 35;
     // Which requests are live now.
     const live = [];
     for (const q of reqs) {
@@ -261,6 +279,8 @@ export function applyOrder(ev, runN) {
       if (!best.state && best.shownFrom === undefined) best.shownFrom = t;
       if (isNew) lastNew = t;
     }
+    if (slots.top && slots.top.carried && reqs.some((p) => p.k === 'pill' && p.state && liveAt(p, t) && allowedPill(p, t))) slots.top = null;
+    if (slots.top && slots.top.comboChip && slots.low && slots.low.lesson && slots.low.combo) slots.top = null;
     // What stands, and the count's events.
     const now = new Map();
     for (const slot of ['top', 'low']) {
@@ -291,7 +311,22 @@ export function applyOrder(ev, runN) {
       stats.max = now.size;
       stats.maxAt = tt;
     }
-    timeline.push([tt, Array.from(now.values()).flatMap((q) => (q.members ? q.members.map((m) => ({ id: m.id, k: m.k, x: m.x, slot: q.slot, on: m.on })) : [{ id: q.id, k: q.k, x: q.x, slot: q.slot, on: q.on }]))]);
+    const carriedNow = (q) => {
+      if (q.k === 'pill') return racelines.filter((l) => liveAt(l, t));
+      if (q.lesson && q.combo) return chips.filter((c) => liveAt(c, t) && t >= comboTipAt);
+      return [];
+    };
+    const els = Array.from(now.values()).flatMap((q) => {
+      const own = q.members ? q.members.map((m) => ({ id: m.id, k: m.k, x: m.x, slot: q.slot, on: m.on })) : [{ id: q.id, k: q.k, x: q.x, slot: q.slot, on: q.on }];
+      return own.concat(carriedNow(q).map((m) => ({ id: m.id, k: m.k, x: m.x, slot: q.slot, on: m.on, carried: true })));
+    });
+    // (Elements: what a reader sees, a row's arches and a pill's line each one; the bar counts things.)
+    const nEls = els.filter((e) => e.k !== 'arch').length + (els.some((e) => e.k === 'arch') ? 1 : 0);
+    if (nEls > (stats.maxEls || 0)) {
+      stats.maxEls = nEls;
+      stats.maxElsAt = tt;
+    }
+    timeline.push([tt, els]);
     // The place.
     while (pi < pev.length && pev[pi].t <= t) {
       if (pev[pi].p !== placeToday) {

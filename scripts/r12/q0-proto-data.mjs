@@ -28,6 +28,10 @@ for (const R of rep.runs || []) {
   const mine = stills.filter((s) => s.st.run === R.n).sort((a, b) => a.st.t - b.st.t);
   for (const { tag, st } of mine) {
     const standing = o.standing(st.t).map((s) => {
+      // (A thing whose words change in place, the pill's "side by side" to "26 m ahead", the combo's figure, is the
+      // same thing: the order's ask keeps its first words, the still has them as they stood at this moment.)
+      const same = ['pill', 'combo', 'raceline', 'toline', 'avalanche', 'danger'].includes(s.k) ? st.units.filter((u) => u.k === s.k) : [];
+      if (same.length === 1 && norm(same[0].x) !== norm(s.x)) s = Object.assign({}, s, { x: same[0].x });
       const here = st.units.some((u) => u.k === s.k && norm(u.x) === norm(s.x));
       let from = null;
       if (!here && !['tag', 'arch', 'say', 'grave', 'marker', 'line', 'edge'].includes(s.k)) {

@@ -21,6 +21,7 @@ import './r12.css';
 import { drawGlyphAtlas, FAMILY_HEX, GLYPH_CELL, GLYPH_COLS } from '../../src/render/charmglyphs';
 import { charmFamily, CHARMS } from '../../src/sim/charms';
 import { SKETCH_WORDS } from './sketch';
+import { ordinal } from '../../src/ui/fmt';
 
 type RGB = [number, number, number];
 interface Where {
@@ -338,7 +339,10 @@ async function main(): Promise<void> {
   for (const el of ui.querySelectorAll<HTMLElement>('*')) el.getAnimations?.().forEach((a) => a.finish());
 
   const standing = view === 'order' ? st.order?.standing ?? [] : null;
-  const keep = (k: string, x: string): boolean => !standing || standing.some((s) => s.k === k && norm(s.x) === norm(x));
+  // (The pill, the combo chip and the HUD's other one-of-a-kind boxes are the same thing whatever their words say at
+  // this moment, "vs" and "Flow" included: kept by kind. The rest by their words.)
+  const oneOfAKind = new Set(['pill', 'combo', 'raceline', 'toline', 'avalanche', 'danger']);
+  const keep = (k: string, x: string): boolean => !standing || standing.some((s) => s.k === k && (oneOfAKind.has(k) || norm(s.x) === norm(x)));
   // The DOM's units: today's as laid; the order's kept, hidden or brought in from the moment they stood in.
   for (const u of unitEls(ui)) {
     if (!u.x) continue;
@@ -348,6 +352,7 @@ async function main(): Promise<void> {
     for (const s of standing) {
       if (s.k === 'tag' || s.k === 'arch' || s.k === 'say' || s.k === 'grave' || s.k === 'marker' || s.k === 'line' || s.k === 'edge') continue;
       if (findUnit(ui, s.k, s.x)) continue;
+      if (oneOfAKind.has(s.k) && unitEls(ui).some((u) => u.k === s.k)) continue;
       // Not up at this moment today: its look from the still it stood in, laid in the same container.
       const from = s.from ? await load(s.from) : null;
       if (!from) continue;
@@ -355,11 +360,27 @@ async function main(): Promise<void> {
       other.innerHTML = from.html;
       const src = findUnit(other, s.k, s.x);
       if (!src) continue;
-      const parentCls = src.parentElement ? Array.from(src.parentElement.classList).find((c) => c.startsWith('gs')) : null;
-      const into = parentCls ? ui.querySelector('.' + parentCls) : null;
+      // Laid in its own container; a container this moment lacks (the lesson's, before any lesson) is made again from
+      // the other still's, shallow, under the nearest one it has, so the game's style sheets place it as they did there.
+      let host: HTMLElement = ui;
+      const missing: HTMLElement[] = [];
+      for (let a = src.parentElement; a && a !== other.firstElementChild; a = a.parentElement) {
+        const cls = Array.from(a.classList).find((c) => c.startsWith('gs'));
+        const hit = cls ? ui.querySelector<HTMLElement>('.' + cls) : null;
+        if (hit) {
+          host = hit;
+          break;
+        }
+        missing.unshift(a);
+      }
+      for (const a of missing) {
+        const shell = a.cloneNode(false) as HTMLElement;
+        host.append(shell);
+        host = shell;
+      }
       const clone = src.cloneNode(true) as HTMLElement;
       clone.dataset.moved = '1';
-      (into ?? ui).append(clone);
+      host.append(clone);
       for (const el of clone.querySelectorAll<HTMLElement>('*')) el.getAnimations?.().forEach((a) => a.finish());
     }
   }
@@ -367,6 +388,13 @@ async function main(): Promise<void> {
   if (st.order && view === 'order' && st.order.place && st.order.place !== st.place) {
     const num = ui.querySelector('.gs-place-num');
     if (num) num.textContent = st.order.place;
+    // (And its ordinal's ending: "3rd", not today's "nd" left on the order's 3.)
+    const suf = ui.querySelector('.gs-place-suf');
+    const n = Number(st.order.place);
+    if (suf && Number.isFinite(n)) suf.textContent = ordinal(n).slice(String(n).length);
+    // (First's colour by the order's place, as hud.ts sets it; today's gain flash is today's step's, not the order's.)
+    ui.querySelector('.gs-place')?.classList.toggle('is-first', n === 1);
+    ui.querySelector('.gs-place-n')?.classList.remove('is-gain');
   }
   if (st.order && view === 'order' && st.order.hidePlaceDelta) ui.querySelector<HTMLElement>('.gs-place-delta')?.style.setProperty('opacity', '0', 'important');
 
@@ -385,6 +413,23 @@ async function main(): Promise<void> {
     if (u.k === 'arch') archEls.push(el);
   }
   if (archMode === 'sketch') partRow(archEls);
+  // The capture's scene alone was shot about 70 ms after the frame, the labels off: the edge chip eases out over a few
+  // frames (ghosts.ts, rivalA), so a quarter of its plate is still in the scene where it stood. Today draws the chip
+  // over it; where the order drops the chip, the plate is blurred into the scene around it, feathered (a copy of the
+  // scene beside it brought a rider's ghost along).
+  if (standing) {
+    for (const u of st.units) {
+      if (u.k !== 'edge' || !u.w || standing.some((s) => s.k === 'edge')) continue;
+      const pad = 56;
+      const w = (u.w.w ?? 140) + pad * 2;
+      const hh = 28 + pad * 2;
+      const x0 = u.w.x - w / 2;
+      const y0 = u.w.y - hh / 2;
+      const m = h('div', 'r12-mend');
+      m.style.cssText = `left:${x0}px;top:${y0}px;width:${w}px;height:${hh}px`;
+      world.prepend(m);
+    }
+  }
   document.body.dataset.ready = '1';
 }
 

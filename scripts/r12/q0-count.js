@@ -229,7 +229,11 @@ async (page) => {
       const W = gs.world;
       const oFrame = W.frame;
       W.frame = function (v) {
-        if (Q.bare && v) v.labels = false;
+        // (The edge chip eases out over frames, ghosts.ts rivalA: s1's scenes kept a quarter of its plate. Out at once.)
+        if (Q.bare && v) {
+          v.labels = false;
+          if (W.ghosts) W.ghosts.rivalA = 0;
+        }
         return oFrame.call(this, v);
       };
     };

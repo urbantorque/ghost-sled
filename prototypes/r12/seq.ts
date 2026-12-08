@@ -7,6 +7,8 @@ interface Row {
   tag: string;
   run: number;
   t: number;
+  vw?: number;
+  vh?: number;
 }
 
 const q = new URLSearchParams(location.search);
@@ -18,8 +20,12 @@ async function main(): Promise<void> {
   const rows = res.ok ? ((await res.json()) as Row[]).filter((r) => r.run === run) : [];
   const root = document.createElement('main');
   root.className = 'r12-seq';
+  // The stage is drawn at the still's own size (its words were laid out there) and scaled whole to fit, never stretched.
+  const view = document.createElement('div');
+  view.className = 'r12-seq-view';
   const frame = document.createElement('iframe');
   frame.title = `${set === 'touch' ? 'Touch' : 'Keys'}, run ${run}: the moment`;
+  view.append(frame);
   const bar = document.createElement('div');
   bar.className = 'r12-seq-bar';
   const prev = document.createElement('button');
@@ -33,7 +39,7 @@ async function main(): Promise<void> {
   const out = document.createElement('output');
   out.setAttribute('aria-live', 'polite');
   bar.append(prev, next, today, order, out);
-  root.append(frame, bar);
+  root.append(view, bar);
   document.body.append(root);
   if (!rows.length) {
     out.textContent = `No stills for ${set}, run ${run}`;
@@ -41,8 +47,19 @@ async function main(): Promise<void> {
   }
   let i = 0;
   let side: 'today' | 'order' = 'today';
+  const fit = (): void => {
+    const r = rows[i];
+    const w = r.vw ?? (set === 'touch' ? 800 : 907);
+    const hh = r.vh ?? (set === 'touch' ? 450 : 510);
+    const k = Math.min(view.clientWidth / w, view.clientHeight / hh);
+    frame.style.width = `${w}px`;
+    frame.style.height = `${hh}px`;
+    frame.style.transform = `translate(${(view.clientWidth - w * k) / 2}px, ${(view.clientHeight - hh * k) / 2}px) scale(${k})`;
+  };
+  new ResizeObserver(fit).observe(view);
   const show = (): void => {
     const r = rows[i];
+    fit();
     frame.src = `./stage.html?s=${encodeURIComponent(r.tag)}${side === 'order' ? '&v=order' : ''}`;
     today.setAttribute('aria-pressed', String(side === 'today'));
     order.setAttribute('aria-pressed', String(side === 'order'));
