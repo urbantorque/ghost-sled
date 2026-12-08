@@ -13,6 +13,11 @@ import '../../src/ui/tokens.css';
 import '../../src/ui/style.css';
 import '../../src/ui/phone.css';
 import '../../src/ui/hint.css';
+// (R0 draws the results too, which round 11's stage never did: the results' own sheets, in the order ui.ts loads them.)
+import '../../src/ui/kit9.css';
+import '../../src/ui/meta.css';
+import '../../src/ui/screens.css';
+import '../../src/ui/story.css';
 import './r12.css';
 import { applyArc, type Still } from './arc';
 
@@ -52,6 +57,22 @@ async function main(): Promise<void> {
     const baked = Array.from(ui.querySelectorAll<HTMLElement>('*')).filter((el) => getComputedStyle(el).visibility === 'visible' && el.getClientRects().length > 0);
     ui.style.visibility = '';
     for (const el of baked) el.style.opacity = '0';
+  }
+  // (The card slot's widest, measured again at this page's size as the HUD does it, hud.ts roomForBand: a desk's still
+  // laid out at 800 x 450 kept the desk's room in its inline style, and the card ran under the lantern.)
+  const notices = ui.querySelector<HTMLElement>(':scope > .gs-notices');
+  const tl = ui.querySelector<HTMLElement>('.gs-hud-tl');
+  const tr = ui.querySelector<HTMLElement>('.gs-hud-tr');
+  if (notices && tl && tr) {
+    const top = notices.getBoundingClientRect().top;
+    const mid = window.innerWidth / 2;
+    const l = tl.getBoundingClientRect();
+    const r = tr.getBoundingClientRect();
+    let room = Infinity;
+    if (r.width > 0 && r.bottom > top) room = Math.min(room, 2 * (r.left - mid) - 16);
+    if (l.width > 0 && l.bottom > top) room = Math.min(room, 2 * (mid - l.right) - 16);
+    if (Number.isFinite(room)) ui.style.setProperty('--band-room', `${Math.max(240, Math.floor(room))}px`);
+    else ui.style.removeProperty('--band-room');
   }
   if (q.get('v') === 'r0') applyArc(ui, st, q);
   document.body.dataset.ready = '1';

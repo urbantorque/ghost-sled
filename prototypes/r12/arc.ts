@@ -2,8 +2,10 @@
 //   the start      one goal card in the card slot (notices.ts's own card, the race card's shape), its rider or target
 //                  named, its time in amber;
 //   the finish     the finish card's line says the goal paid off or missed, or, within 0.5 s of a rider, by how much;
-//   the results    the moment's fact pays the goal off; the points line gives way to the verdict (the time against your
-//                  best), a row of the stages against your best, and one thing to try.
+//   the results    the moment's fact pays the goal off; the points line gives way to the verdict, one line in its place
+//                  (the time against your best, and the stage with the most to find). Round 1 of the blind pairs also
+//                  drew a row of the stages and a line to try: three critics in three preferred today's results, so the
+//                  row went to Details and the line to try joined the verdict's (notes/r12-r0.md).
 // Every word comes from the still's `r0` (scripts/playtest/r12-r0-stills.mjs writes it from the run's own figures, one
 // source each). Nothing here is in the game, and the game never imports from here.
 
@@ -38,11 +40,14 @@ export interface ArcResults {
   /** The fact, paying the goal off; null keeps today's. */
   fact: Seg[] | null;
   factTone?: 'best' | 'plain';
-  verdict: Seg[];
+  /** The verdict, in the points line's place; null or empty draws none (a first ride has nothing to set it against). */
+  verdict: Seg[] | null;
   stages: ArcStage[];
   /** The stage the row marks (lost most, or gained least), by its number. */
   mark: number | null;
   tryLine: Seg[] | null;
+  /** The primary button's reason, when it rides this mountain again: the stage with the most to find. */
+  button?: Seg[] | null;
 }
 
 export interface Still {
@@ -88,6 +93,11 @@ function start(ui: HTMLElement, a: ArcStart): void {
   const card = h('div', `gs-card is-s gs-racecard ${kind} r12-goal`, h('span', 'gs-card-t', ...segs(a.title)), h('span', 'gs-card-l', ...segs(a.line)));
   card.setAttribute('aria-hidden', 'true');
   stage.append(card, h('span', 'gs-sr', `${text(a.title)}. ${text(a.line)}`));
+  // (As the game's notices do for any card in the slot, notices.ts setBand and its observer: the race pill fades under
+  // it, and the combo and the callout line step down by the card's extra height.)
+  const host = stage.closest('.gs-notices')?.parentElement ?? ui;
+  host.classList.add('gs-band-on');
+  host.style.setProperty('--band-h', `${Math.round(stage.getBoundingClientRect().height)}px`);
 }
 
 /** The finish card's line. */
@@ -110,8 +120,7 @@ function results(ui: HTMLElement, a: ArcResults): void {
     f?.classList.toggle('is-best', a.factTone === 'best');
   }
   mo.querySelector('.gs9-mo-pts')?.remove();
-  const v = h('p', 'r12-verdict', ...segs(a.verdict));
-  mo.append(v);
+  if (a.verdict && a.verdict.length > 0) mo.append(h('p', 'r12-verdict', ...segs(a.verdict)));
   if (a.stages.length > 0 && a.stages.some((s) => s.d !== null)) {
     const row = h('ol', 'r12-stages');
     row.setAttribute('aria-label', 'Each stage against your best');
@@ -124,6 +133,11 @@ function results(ui: HTMLElement, a: ArcResults): void {
     mo.append(row);
   }
   if (a.tryLine) mo.append(h('p', 'r12-try', ...segs(a.tryLine)));
+  if (a.button) {
+    const why = ui.querySelector<HTMLElement>('.gs9-go .gs9-go-why');
+    // (In the button's own ink: amber on its vermillion fails contrast.)
+    if (why) why.textContent = text(a.button);
+  }
 }
 
 export function applyArc(ui: HTMLElement, st: Still, _q: URLSearchParams): void {

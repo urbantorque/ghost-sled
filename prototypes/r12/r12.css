@@ -88,13 +88,14 @@ body {
   grid-column: 1 / -1;
 }
 
+/* The verdict takes the points line's place and its size (story.css .gs9-mo-pts), in full white: the line every reader
+   read the run by today now says the run against your best. */
 .r12-verdict {
   margin: 2px 0 0;
-  font-size: var(--fs-l);
-  font-style: italic;
-  font-weight: var(--fw-display);
-  line-height: var(--lh-tight);
-  padding-bottom: 0.06em;
+  color: var(--c-text);
+  font-size: var(--fs-m);
+  font-weight: var(--fw-label);
+  line-height: var(--lh-text);
 }
 
 .r12-stages {
