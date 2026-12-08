@@ -32,6 +32,7 @@ async (page) => {
       throttle: 1,
       shots: null,
       stills: null,
+      pairShots: null,
       probe: true,
       shotDir: 'C:/Users/roger/OneDrive/Desktop/Ghost Sled/shots/r12/g0/stills',
     },
@@ -227,6 +228,39 @@ async (page) => {
     const file = `${c.shotDir}/${c.name}-z${z}.png`;
     await p.screenshot({ path: file }).catch(() => {});
     out.stills.push(file);
+  }
+  // (Pairs, if asked: `pairShots` = { zs, code, settle }. At each metre the sled held still, the trial off (a), off again
+  // a moment later (a2: what moves by itself, the floor of any difference) and on (b), each shot to <shotDir>/<name>/<side>/.)
+  out.pairs = [];
+  if (c.pairShots) {
+    const ps = c.pairShots;
+    for (const z of ps.zs) {
+      await p.evaluate(
+        ({ z, code }) => {
+          const g = window.__gs;
+          window.__g0speed = 0.01;
+          g.run.sim.s.z = z;
+          window.__g0pair = new Function('on', 'g', 'w', 'g0', code);
+          window.__g0pair(false, g, g.world, g.world.g0);
+        },
+        { z, code: ps.code },
+      );
+      await p.waitForTimeout(ps.settle ?? 2500);
+      for (const [tag, on] of [['a', false], ['a2', false], ['b', true]]) {
+        await p.evaluate((on) => {
+          const g = window.__gs;
+          window.__g0pair(on, g, g.world, g.world.g0);
+        }, on);
+        await p.waitForTimeout(tag === 'a' ? 200 : 1200);
+        const file = `${c.shotDir}/${c.name}/${tag}/z${z}.png`;
+        await p.screenshot({ path: file }).catch((e) => errors.push('shot: ' + String(e).slice(0, 120)));
+        out.pairs.push(file);
+      }
+      await p.evaluate(() => {
+        const g = window.__gs;
+        window.__g0pair(false, g, g.world, g.world.g0);
+      });
+    }
   }
   await p.evaluate(() => {
     window.__g0speed = undefined;

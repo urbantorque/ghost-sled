@@ -644,8 +644,17 @@ function labelOf(o: Object3D, m: Material): string {
       break;
     }
   }
-  const mt = m ? m.type + (m.name ? ' ' + m.name : '') : '';
-  return `${name || o.type} [${mt}]`;
+  // (Most of the world's meshes are unnamed under an unnamed root: the material's defines (the toon material's
+  // features: HAZARD, STONE, ICE, ...), its first uniforms, the geometry's kind and an instanced mesh's count tell them
+  // apart, and the render order places them.)
+  const mm = m as Material & { defines?: Record<string, unknown>; uniforms?: Record<string, unknown> };
+  const defs = mm && mm.defines ? Object.keys(mm.defines).filter((k) => k !== 'LAMP_AIR').slice(0, 4).join('+') : '';
+  const unis = !name && mm && mm.uniforms && !defs ? Object.keys(mm.uniforms).slice(0, 2).join(',') : '';
+  const g = (o as Object3D & { geometry?: { type?: string } }).geometry;
+  const gt = g && g.type && g.type !== 'BufferGeometry' && g.type !== 'InstancedBufferGeometry' ? ' ' + g.type : '';
+  const inst = (o as Object3D & { isInstancedMesh?: boolean }).isInstancedMesh ? ' i' : '';
+  const mt = m ? m.type + (m.name ? ' ' + m.name : '') + (defs ? ' ' + defs : '') + (unis ? ' {' + unis + '}' : '') : '';
+  return `${name || o.type}${inst}${gt} [${mt}] o${o.renderOrder}`;
 }
 
 function trisOf(g: Rec, o: Rec, group: Rec | null): number {

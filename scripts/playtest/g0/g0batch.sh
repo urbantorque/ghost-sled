@@ -15,6 +15,7 @@ log() { echo "$(date +%H:%M:%S) $*" | tee -a "$OUT/batch.log"; }
 log "waiting for the browser slot as $LANE"
 bash "$SLOT" take "$LANE" >/dev/null || { log "no slot: stopping"; exit 3; }
 log "slot taken"
+others() { powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -File "$(cygpath -w "$HERE/others.ps1")" 2>/dev/null | tr -dc '0-9'; }
 closeall() {
   playwright-cli -s="$S" close >/dev/null 2>&1
   bash "$SLOT" give "$LANE" >/dev/null
@@ -31,12 +32,17 @@ while IFS= read -r line; do
   case "$line" in \#*) continue ;; esac
   [ -f "$OUT/STOP" ] && { log "STOP file: stopping"; break; }
   name="${line%%|*}"; cfg="${line#*|}"
+  # (Another page on the GPU inflates the GPU's time by query: wait up to WAIT_OTHERS s, 120 by default, for no other
+  # Playwright browser on the machine, and say whether one was there at the job's start and at its end.)
+  w0=$(date +%s)
+  while [ "$(others)" != 0 ] && [ $(( $(date +%s) - w0 )) -lt "${WAIT_OTHERS:-120}" ]; do sleep 3; done
   st=$(bash "$HERE/state.sh")
-  echo "$name | $st" >> "$OUT/state.log"
+  echo "$name | start | waited $(( $(date +%s) - w0 )) s for other browsers | $st" >> "$OUT/state.log"
   # (The job's settings go over as base64 JSON: its code's quotes never meet the shell's.)
   b64=$(node -e "process.stdout.write(Buffer.from(JSON.stringify(Object.assign({ base: process.argv[2], name: process.argv[3] }, eval('(' + process.argv[1] + ')')))).toString('base64'))" "$cfg" "$B" "$name")
   [ -z "$b64" ] && { log "$name: unreadable settings"; continue; }
   playwright-cli -s="$S" eval "window.__g0Cfg = JSON.parse(atob('$b64'))" >/dev/null 2>&1
   (cd "$ROOT" && timeout 600 playwright-cli -s="$S" --raw run-code --filename=scripts/playtest/g0/g0probe.js) > "$OUT/$name.json" 2>&1
+  echo "$name | end | other browsers $(others) | $(bash "$HERE/state.sh")" >> "$OUT/state.log"
   log "$name $(node "$HERE/brief.cjs" "$OUT/$name.json" 2>&1 | cut -c1-300)"
 done < "$JOBS"
