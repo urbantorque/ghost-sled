@@ -28,6 +28,18 @@ pw_open() {
   case "$n" in ''|*[!0-9]*) return 0 ;; esac
   [ "$n" -gt 0 ]
 }
+# (Round 12, DECISIONS 452: the same short lock as browser-slot.sh's, over the last look at the heavy slot and the mkdir,
+# so a browser take here and a heavy take there never both take in the same second.)
+take_lock() {
+  local m
+  while ! mkdir "$SLOTS/take.lock" 2>/dev/null; do
+    m=$(stat -c %Y "$SLOTS/take.lock" 2>/dev/null || echo 0)
+    case "$m" in ''|*[!0-9]*) m=0 ;; esac
+    [ "$m" != 0 ] && [ $(( $(date +%s) - m )) -gt 30 ] && rmdir "$SLOTS/take.lock" 2>/dev/null
+    sleep 0.2
+  done
+}
+take_unlock() { rmdir "$SLOTS/take.lock" 2>/dev/null; }
 while :; do
   for s in 1; do  # one browser on the machine since the 21 November crash with two
     d="$SLOTS/slot$s"
@@ -39,9 +51,15 @@ while :; do
     gave=$(cat "$SLOTS/gave-$lane" 2>/dev/null || echo 0)
     anygave=$(cat "$SLOTS/gave-any" 2>/dev/null || echo 0)
     # (Round 12, DECISIONS 450: and never while a heavy job holds the heavy slot, as browser-slot.sh's take.)
-    if [ $(( $(date +%s) - gave )) -ge 15 ] && [ $(( $(date +%s) - anygave )) -ge 10 ] && [ ! -d "$d" ] && [ ! -f "$SLOTS/heavy/owner" ] && ! pw_open && mkdir "$d" 2>/dev/null; then
-      echo "$lane $(date +%s)" > "$d/owner"
-      [ "$(cut -d' ' -f1 "$d/owner" 2>/dev/null)" = "$lane" ] && { echo "slot$s"; exit 0; }
+    if [ $(( $(date +%s) - gave )) -ge 15 ] && [ $(( $(date +%s) - anygave )) -ge 10 ] && [ ! -d "$d" ] && [ ! -d "$SLOTS/heavy" ] && ! pw_open; then
+      take_lock
+      if [ ! -d "$SLOTS/heavy" ] && mkdir "$d" 2>/dev/null; then
+        echo "$lane $(date +%s)" > "$d/owner"
+        take_unlock
+        [ "$(cut -d' ' -f1 "$d/owner" 2>/dev/null)" = "$lane" ] && { echo "slot$s"; exit 0; }
+      else
+        take_unlock
+      fi
     fi
   done
   [ "$(date +%s)" -gt "$deadline" ] && { echo "no slot"; exit 2; }

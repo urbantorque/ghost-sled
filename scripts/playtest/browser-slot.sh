@@ -37,6 +37,19 @@ pw_open() {
   case "$n" in ''|*[!0-9]*) return 0 ;; esac
   [ "$n" -gt 0 ]
 }
+# (Round 12, DECISIONS 452: one short lock over a take's last look and its mkdir, shared by the browser take, the heavy
+# take and slot-take.sh. On 9 December a browser take and a heavy take passed their looks in the same second and both
+# took, twice (r12-g0's notes, "Incidents"). A lock older than 30 s is a take that died inside it.)
+take_lock() {
+  local m
+  while ! mkdir "$SLOTS/take.lock" 2>/dev/null; do
+    m=$(stat -c %Y "$SLOTS/take.lock" 2>/dev/null || echo 0)
+    case "$m" in ''|*[!0-9]*) m=0 ;; esac
+    [ "$m" != 0 ] && [ $(( $(now) - m )) -gt 30 ] && rmdir "$SLOTS/take.lock" 2>/dev/null
+    sleep 0.2
+  done
+}
+take_unlock() { rmdir "$SLOTS/take.lock" 2>/dev/null; }
 case "$cmd" in
   take-heavy)
     [ -z "$lane" ] && { echo "usage: take-heavy <lane>"; exit 1; }
@@ -51,9 +64,14 @@ case "$cmd" in
       # browser slot, and while any live playwright browser is open on the machine, ours or another project's. A live
       # browser is its own process, so a renderer left behind by a browser that has gone does not hold this take.)
       busy=0
-      [ -f "$SLOTS/slot1/owner" ] && busy=1
+      [ -d "$SLOTS/slot1" ] && busy=1
       [ "$busy" = 0 ] && pw_open && busy=1
-      if [ "$busy" = 0 ] && mkdir "$d" 2>/dev/null; then echo "$lane $(now)" > "$d/owner"; echo heavy; exit 0; fi
+      # (DECISIONS 452: the last look and the mkdir under the lock the browser take shares, so the two never both take.)
+      if [ "$busy" = 0 ]; then
+        take_lock
+        if [ ! -d "$SLOTS/slot1" ] && mkdir "$d" 2>/dev/null; then echo "$lane $(now)" > "$d/owner"; take_unlock; echo heavy; exit 0; fi
+        take_unlock
+      fi
       [ "$(now)" -gt "$deadline" ] && { echo "the heavy slot was not free for an hour"; exit 2; }
       sleep 15
     done ;;
@@ -75,9 +93,16 @@ case "$cmd" in
         gave=$(cat "$SLOTS/gave-$lane" 2>/dev/null || echo 0)
         anygave=$(cat "$SLOTS/gave-any" 2>/dev/null || echo 0)
         # (Round 12, DECISIONS 450: and never while a heavy job holds the heavy slot.)
-        if [ $(( $(now) - gave )) -ge 15 ] && [ $(( $(now) - anygave )) -ge 10 ] && [ ! -d "$d" ] && [ ! -f "$SLOTS/heavy/owner" ] && ! pw_open && mkdir "$d" 2>/dev/null; then
-          echo "$lane $(now)" > "$d/owner"
-          [ "$(cut -d' ' -f1 "$d/owner" 2>/dev/null)" = "$lane" ] && { echo "slot$s"; exit 0; }
+        # (DECISIONS 452: the last look at the heavy slot and the mkdir under the lock the heavy take shares.)
+        if [ $(( $(now) - gave )) -ge 15 ] && [ $(( $(now) - anygave )) -ge 10 ] && [ ! -d "$d" ] && [ ! -d "$SLOTS/heavy" ] && ! pw_open; then
+          take_lock
+          if [ ! -d "$SLOTS/heavy" ] && mkdir "$d" 2>/dev/null; then
+            echo "$lane $(now)" > "$d/owner"
+            take_unlock
+            [ "$(cut -d' ' -f1 "$d/owner" 2>/dev/null)" = "$lane" ] && { echo "slot$s"; exit 0; }
+          else
+            take_unlock
+          fi
         fi
       done
       [ "$(now)" -gt "$deadline" ] && { echo "no slot free after 6 hours"; exit 2; }

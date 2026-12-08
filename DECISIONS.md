@@ -6616,3 +6616,17 @@ for each run, set pieces as the peaks, and room on the GPU spent on a sharper pi
       projects' runs and marks every timed figure with what else was running (the slot's `who`, the CPU, the battery,
       any other project's browser). The stop quotes round 11's quiet sitting (446, 447) beside the lanes' figures for
       the bars that need quiet. The round's before-and-after sitting is milestone 6's, alone on the machine.
+
+452. **The browser take and the heavy take share one lock** (r12-g0's notes, "Incidents on the machine").
+    - *What happened:* on 9 December a browser take and a heavy take succeeded in the same second, twice: at 00:47
+      (r12-f0's heavy beside r12-r0-shots's browser) and at 04:21:11 (r12-g0-heavy beside r12-q0-proto). For about
+      30 s, tsc and three vitest workers ran beside an open browser, which 450 forbids. Each take looked at the other's
+      file and then made its own directory, and `pw_open` (a PowerShell call of about a second) sat between the look
+      and the `mkdir`, so two takes could both pass the look.
+    - *The fix:* `browser-slot.sh` and `slot-take.sh` now make each take's last look at the other slot, and its own
+      `mkdir`, under one short lock (`shots/r8/slots/take.lock`). A lock older than 30 s is a take that died inside it,
+      and is broken. Each take also checks for the other slot's directory, not its owner file, so a take caught between
+      its `mkdir` and its owner file still counts.
+    - *Proved* on a throwaway slots folder, with `pw_open` slowed to a second as PowerShell is: the old script let both
+      take in 12 of 12 races, the new one in 0 of 12 (and 0 of 12 against `slot-take.sh`). A stale lock was broken,
+      and a fresh one held.
