@@ -6449,3 +6449,92 @@ that read apart.
       their QA tool, Safari (WebKit's download), the release week for `EIGHT_FROM`, and whether round 11 ships with the
       short bars and the two slower places or waits for a round 12 first. Nothing is merged, pushed or published.
     - *ART.md, LISTENING.md:* nothing changes.
+
+447. **The two slower places, fixed where they could be, and sat again against round 10** (the owner's "Fix them
+    first", 446's question; the raw output in `shots/r11/main/fix1` to `fix5`, `trace2`, `trace3`, `anims1`, `anims2`,
+    `ablate3` and `gl1`).
+    - *Ride clicked at once on a first visit.* The click made the sound's samples the title had begun in idle slices
+      and not finished (446: 0.58 s of the click at 4x).
+      - **The samples off the page** (`src/workers/samples.worker.ts`, `engine.ts samplesOff`): a worker makes the
+        bank's and the kit's samples at the context's rate and sends their buffers back. It is asked first thing in
+        `start()` (`makeSamples`), long before a Ride. A gesture that comes while it works only resumes the context, and
+        the Core goes in on the next idle moment once they come (`coreWhenMade`); a context at another rate than 48 kHz
+        asks the worker again at its own. No worker, a failure or 10 s without an answer: the page makes them as before
+        (`prepareAudio`). Three tests in `tests/audioengine.test.ts`.
+      - **Measured.** Profiled (`trace2`): click to run 1,192 and 1,102 ms, against the release candidate's 2,243 and
+        2,033. Unprofiled, the click's landing timed in the page (`r11-main-trace.js`'s `noProfile`, six tries a build,
+        alternated, `trace3/land-*`): from the click landing to the run 218 to 432 ms (median 343), against round 10's
+        368 to 885 (531).
+      - **The stage dressing a stretch at a time** (`stagedress.ts dressSome`): a stage was dressed whole in one idle
+        period, 3 to 21 ms at 1x (Pinecrest's second the most), and at 6x a task of up to about 125 ms where no idle time
+        came and the timeout ran it, on the title and in a run's first seconds. Now a stretch at a time: the idle
+        period's time, or 6 ms on a timeout, the next within 250 ms. A stage in reach, or `dressAll`, finishes at once.
+        The same geometry to the vertex (a test in `tests/stagedress.test.ts`).
+      - **What is left is before the click.** Ride is in the page 0.1 to 0.3 s later. Round 11's first script is 72 KB
+        bigger (2,878,116 bytes against 2,786,087), spread over the round's new modules (`app.ts` 7.6 KB, `mech.ts` 6.5,
+        `stagedress.ts` 5.3, `lamplit.ts` 5.3, `teach.ts` 5.0, `world.ts` 4.0 and smaller), with no one part a lazy load
+        would take. Most of the gap is the title's own building. The probe's click lands later too: Playwright's checks
+        before it (visible, stable over two frames, the hit test) wait on the title's frames, 100 to 500 ms each at 4x
+        while the run's start is made ahead and the place is built. A person's click waits one frame. Round 12's "build
+        the World across frames" is the item that would take it.
+    - *Low at 6x.*
+      - **The `--band-room` write** (`hud.ts roomForBand`, 444's round 12 item): written in the middle of the UI's
+        measure, it made the reads after it restyle and lay out the whole UI, 10 to 34 ms a time at 6x in the sitting's
+        Low runs (the long frames' forced layout under `ResizeObserver`). It is now written on the next frame before its
+        layout, and the occluders are marked again after it. The guidelines' "batch DOM reads and writes" rule, met.
+      - **The scaler on a slow main thread** (`quality.ts`, `GPU_CPU_SHARE`): the GPU timer's query spans the frame's
+        commands from the first to the last, so on a main thread slower than the GPU it times the thread's pace. A step
+        down saved nothing and was taken back, and the scaler walked 1, 0.85, 0.72, 0.6 and back, ten sizes in 45 s
+        against round 10's two (`fix3`). A step down by the GPU now waits for the main thread's own work (its median
+        over the GPU's window) to be under 0.7 of the GPU's frame. Round 10's rule by the frames is kept for the GPU's.
+        A test in `tests/quality.test.ts`.
+      - **Tried and taken back:** the GPU timed on one frame in two on Low, to halve its cost. The scaler then went long
+        enough without a GPU time to judge by the frames between, and see-sawed, eight sizes in 25 s, down to 0.72.
+      - **The idle work in a run.** The longest idle tasks inside the Low runs at 6x are the world's building on idle
+        time (the `meshes` chunk: the landmarks, the terrain, the places), 60 to 180 ms a task at 6x, on both builds
+        alike; the stage dressing's are now a stretch at a time.
+      - **What is left is a frame's script, spread thin.** At 1x the first run is lighter than round 10's
+        (`first1x-*`: the world's frame 298 ms less in 30 s on Frostfang and on Gullhaven). At 6x a frame's script is
+        about 2.4 ms more (446), with the same draws and GL calls (97 objects drawn against 93, `gl1`). It is spread
+        over the ghosts' update (about 0.4 ms at 6x: tags, wisps, poses, decluttering), three's work a draw (0.6 to
+        0.9), the lessons (0.2), `holdUnready` and the kind twins (0.2), the HUD (0.14) and the GPU timer (0.16 to
+        0.26). Paired at 1x (`ablate3`): the ghosts 0.21 ms a frame, their labels 0.10, the HUD 0.09, the GPU timer
+        0.04, the lessons 0.04. None is a cut without taking part of round 11 away. At 6x a frame sits at the 33 ms
+        step, and a millisecond moves it to 50.
+      - **Program waits.** Round 11's first visit waits 1.1 to 1.5 s on one program on some mountains (round 10's
+        longest 36 ms): on the title, under the full snow's compile behind the picture (smooth1), not in the run's frames
+        (`fix4`: none over 1 s in a run). Round 12.
+    - *The sittings* (`scripts/playtest/r11-sit-alt.sh`: round 10 at `main` 1e3068fd against the working tree's build,
+      both `vite build`, alternated probe by probe with the build that goes first swapping each time; r10-smooth.sh's
+      own probes, a fresh browser each, through the browser slot; it stops itself on battery under 25%). 8 December,
+      the machine shared with other apps: another project's video renders (python and ffmpeg, 45 to 73% of the CPU at
+      times) and, from 13:40, another project's Playwright runs, which the slot waited out (14 minutes once). On mains
+      but for 12:52 to 13:38. Not comparable with 5 December's quiet sitting, only build against build.
+      - `fix4` (the samples, the band room, the scaler; one pass, 12:20 to 12:55, the CPU at 10 to 34% at each
+        probe): Ride works at 4x in 4.01 s against round 10's 3.42, on the phone 4.22 against 3.34, at 1x 1.03
+        against 1.28. Low at 6x 0 of 8 against 1 (Gablefall), 9,266 frames against 10,793 over the eight.
+      - `fix5` (and the stage dressing; two passes, 12:57 to 16:20): Ride works at 4x in 3.09 and 3.03 s against
+        2.82 and 2.43 (the ten tries a build: 3.05 against 2.65, a gap of 0.40 s where 446's was 0.85 and 0.92), on
+        the phone 3.08 and 2.53 against 3.69 and 2.79, at 1x 2.34 and 1.27 against 2.03 and 1.22 (pass 1 on battery).
+        At 4x Ride is in the page 95 and 274 ms later, and from the click to the run takes 1.27 and 1.57 s against 1.24
+        and 1.41. Low at 6x: pass 1 2 of 8 against 0 (Pinecrest and Frostfang), 13,943 frames over the eight against
+        13,697; pass 2 0 of 7 against 2 (Lanternfall and the Old Run), 10,474 frames against 11,184, 6% fewer. Both
+        builds sat at the 33 ms step through most of pass 2 (the CPU at 10 to 57% at its probes' starts). Level within
+        the machine's swings, where 446's quiet sitting had round 11 plainly behind (1 of 8 against 4 and 3).
+      - *Stopped by hand:* pass 2's Gablefall was not run. Its browser slot waited 95 minutes on another project's
+        Chrome renderer, left over from a browser that had gone (a phone's scale and touch, not ours). It was left
+        alone, and the sitting was stopped from the top down.
+    - *The probes kept:* `r11-main-trace.*` (a fresh save's first run, `first`; the click's landing, `noProfile`; Ride's
+      loaders each frame), `r11-main-anims.*`, `r11-main-ablate.*`, `r11-main-gl.*`, `r11-main-draws.*`,
+      `r11-main-frames.mjs`, `r11-sit-alt.sh`.
+    - *Release* (`npm run release`'s three steps on the working tree, the tests on three workers,
+      `shots/r11/main/release447/`): 150 files and 2,542 tests green (446's 2,537 and these five), tsc clean.
+      `dist/ghost-sled.zip` 90.16 MB, the whole build 94.76 MB of 110, 104 files of 1,500 (the samples' worker), the
+      initial download 11.79 MB of 20. The script before the title, as round 10 counted it, 2,510.4 KiB (446: 2,508.5).
+    - *Seen:* the release build's HUD in a run at 1280x720 and at 640x400 (`release447/hud-run*.png`). `--band-room`
+      was 1059 px and then 240 after the resize, the card sat between the corners, and the console had no errors or
+      warnings.
+    - *The report and README:* "What was measured" gives the sitting after the fixes; the band room's fault is mended;
+      round 12's Smooth list keeps what is left of the two; the owner's seventh question says where they stand.
+    - *Next, the owner's:* as at 446. Nothing is merged, pushed or published.
+    - *ART.md, LISTENING.md:* nothing changes.

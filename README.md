@@ -1164,7 +1164,7 @@ this laptop throttled; a 144 Hz screen (the clock is proven the same at 60, 144 
 ## Round 11: learn it by riding, smooth everywhere, and a line of lamps
 
 The round's report is `notes/r11-report.md` (what changed, what was measured, what is still short, what needs a
-person, the owner's decisions and a play route); its decisions are DECISIONS 433 to 446. In short: a new player learns
+person, the owner's decisions and a play route); its decisions are DECISIONS 433 to 447. In short: a new player learns
 the lantern, its save and the combo on the snow on run 1, one tip at a time in four words or fewer, and How to Ride
 says every lesson in the player's own way (keys, mouse, pad or touch). A run starts without a catch, a cold first visit
 rides sooner (7.8 s from 9.6), the resolution scaler judges by the GPU's own time, and a 144 or 165 Hz screen plays
@@ -1195,11 +1195,27 @@ it in `shots/r11/main/trace/`). Medians.
 | Forty runs in one session: heap after GC, run 1 to run 40 | 29.2 to 42.3 MB | 29.4 to 45.3 MB, level from run 21 |
 | The same run at 60, 144 and 165 Hz | (proven, DECISIONS 429) | the sim the same to the last digit |
 
-Round 11 rides smoother than round 10 everywhere a run is under way, and is slower in two places: Ride clicked at once
-on a first visit (the click makes the sound's samples the title had not finished, and the title's frames are heavier
-at 4x), and Low at 6x (about 2.4 ms more CPU a frame at 6x, spread over the scaler's GPU timer, the HUD and the
-lessons). Both go to round 12 with their profiles. What this does not show: a person's hands on any of it; Safari or
-Firefox; a real phone; a low-end device rather than this laptop throttled.
+Round 11 rides smoother than round 10 everywhere a run is under way. The sitting found it slower in two places: Ride
+clicked at once on a first visit, and Low at 6x. Both were then fixed where they could be (DECISIONS 447):
+- the sound's samples are made by a worker from the app's start;
+- a stage's dressing is made a stretch at a time;
+- the HUD's `--band-room` is written outside the UI's measure;
+- the resolution scaler no longer steps down by a GPU time that is really the main thread's.
+
+A second sitting, probe by probe on a busier machine (8 December, `scripts/playtest/r11-sit-alt.sh`,
+`shots/r11/main/fix5/`), compares build against build only:
+
+| | Round 10 | Round 11 after 447 |
+| --- | --- | --- |
+| Ride works at 4x (two passes; over ten tries) | 2.82 and 2.43 s; 2.65 | 3.09 and 3.03 s; 3.05 |
+| Ride works on the phone at 4x (two passes) | 3.69 and 2.79 s | 3.08 and 2.53 s |
+| Low at 6x: mountains meeting the bar (pass 2 without Gablefall) | 0 of 8 and 2 of 7 | 2 of 8 and 0 of 7 |
+| Low at 6x: frames over the mountains | 13,697 and 11,184 | 13,943 and 10,474 |
+
+Low at 6x is now level with round 10, and both still miss the bar. Ride at once is 0.4 s behind round 10's, where it
+was 0.9; from the click on it is the quicker of the two. What is left is Ride arriving 0.1 to 0.3 s later in the page:
+a bigger first script, and a title that builds more. Round 12 has both. What this does not show: a person's hands on
+any of it; Safari or Firefox; a real phone; a low-end device rather than this laptop throttled.
 
 ## Layout
 
@@ -1213,7 +1229,7 @@ Firefox; a real phone; a low-end device rather than this laptop throttled.
 | `src/audio` | The produced score's runtime (store, scheduler, decks), the live band, effects, ambience, the jukebox |
 | `src/ui` | DOM overlay screens |
 | `src/platform` | CrazyGames SDK v3 wrapper and local mock |
-| `src/workers` | Ghost replay and daily pool worker |
+| `src/workers` | Workers: ghost replay and the daily pool, the title's thumbnails, the sound's samples |
 | `scripts/music` | The offline renderer for the score (`npm run music`): instruments, effects, meters, and the pieces in `pieces/` |
 | `public/music` | The shipped score: one pack a piece, a tier and a format, and two decode probes (see `ASSETS.md`) |
 | `scripts/playtest` | Play-test, capture and measurement scripts |

@@ -297,6 +297,12 @@ const GPU_HI = 16.4;
 const GPU_JUDDER = 17.5;
 const GPU_JUDDER_SHARE = 0.3;
 const GPU_UP = 16;
+/** DECISIONS 447: a step down by the GPU only while the main thread's own work (its median over the GPU's window) is
+ *  under this share of the GPU's frame. The timer's query spans the frame's commands from the first to the last, so on a
+ *  main thread slower than the GPU (Low at 6x, a weak CPU) it times the thread's pace, a step down saves nothing, and the
+ *  scaler walked 1, 0.85, 0.72, 0.6 and back, ten sizes in 45 s against round 10's two (shots/r11/main/fix3). A frame
+ *  the CPU holds is not helped by fewer pixels: round 10's frames rule, kept for the GPU's. */
+const GPU_CPU_SHARE = 0.7;
 const RATIO_FRESH_S = 8;
 /** Seconds the scale above must be in reach before a step up to it is tried, by the GPU (doubled at each failed try). */
 const GPU_UP_S = 2;
@@ -395,6 +401,9 @@ export class ResolutionScaler {
   /** Round 11: the GPU's times (ms) of the last GPU_WINDOW seconds, oldest first, with when each came in. */
   private gpus: number[] = [];
   private gpuAt: number[] = [];
+  /** DECISIONS 447: the main thread's work (ms) of the frames judged by the GPU, over the same window, with when. */
+  private gworks: number[] = [];
+  private gworkAt: number[] = [];
   private lastGpu = -Infinity;
   /** Round 11: how long each scale must be in reach before a step up to it is tried by the GPU (GPU_UP_S, doubled at
    *  each failed try), and when the last step up came. */
@@ -447,6 +456,8 @@ export class ResolutionScaler {
     this.works.length = 0;
     this.gpus.length = 0;
     this.gpuAt.length = 0;
+    this.gworks.length = 0;
+    this.gworkAt.length = 0;
     this.span = 0;
     this.goodTime = 0;
     this.downFrom = NaN;
@@ -476,6 +487,8 @@ export class ResolutionScaler {
     this.works.length = 0;
     this.gpus.length = 0;
     this.gpuAt.length = 0;
+    this.gworks.length = 0;
+    this.gworkAt.length = 0;
     this.span = 0;
     this.goodTime = 0;
     this.wait = 1;
@@ -506,7 +519,11 @@ export class ResolutionScaler {
       this.wait -= dt;
       return;
     }
-    if (this.byGpu) return this.frameByGpu(dt);
+    if (this.byGpu) {
+      this.gworks.push(workMs);
+      this.gworkAt.push(this.clock);
+      return this.frameByGpu(dt);
+    }
     this.samples.push(dt * 1000);
     this.works.push(workMs);
     this.span += dt;
@@ -555,6 +572,11 @@ export class ResolutionScaler {
       g.shift();
       this.gpuAt.shift();
     }
+    const w = this.gworks;
+    while (w.length && this.clock - this.gworkAt[0] > GPU_WINDOW) {
+      w.shift();
+      this.gworkAt.shift();
+    }
     const n = g.length;
     const span = n ? this.clock - this.gpuAt[0] : 0;
     if (span < GPU_WINDOW * 0.75 || n < 8) return;
@@ -596,7 +618,9 @@ export class ResolutionScaler {
       this.downFrom = NaN;
       if (!gained) return this.takeBack(g50);
     }
-    if (slow && this.hasRoom) {
+    // (DECISIONS 447: and only a frame the GPU holds: the main thread's own work well inside the GPU's time. Unmeasured
+    // work counts as the CPU's, as it does by the frames.)
+    if (slow && this.hasRoom && w.length > 0 && quantileOf(w, 0, w.length, 0.5) < g50 * GPU_CPU_SHARE) {
       // (A step up taken back this soon was a try that failed: that scale waits twice as long before the next.)
       if (this.clock - this.upAt < UP_FAILED_S) this.upHold[this.i] = Math.min(UP_RETRY_MAX_S, this.upHold[this.i] * 2);
       this.upAt = -Infinity;

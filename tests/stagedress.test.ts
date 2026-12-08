@@ -73,6 +73,52 @@ describe('the stages’ own dressing', () => {
     }
   });
 
+  // DECISIONS 447: on idle time a stage is dressed a stretch at a time, and comes out as it would have whole.
+  it('dresses a stage on idle time a stretch an idle period, the same as dressed at once', () => {
+    const g = globalThis as unknown as { requestIdleCallback?: unknown };
+    const was = g.requestIdleCallback;
+    const queue: Array<(d: { timeRemaining(): number; didTimeout: boolean }) => void> = [];
+    g.requestIdleCallback = (fn: (typeof queue)[number]) => queue.push(fn);
+    try {
+      for (const m of MOUNTAINS.slice(0, 2)) {
+        const c = courseFor(m.seed);
+        const all = new StageDress();
+        all.setCourse(c);
+        all.dressAll();
+        queue.length = 0;
+        const lazy = new StageDress();
+        lazy.setCourse(c);
+        // (Idle periods with no time to spare: one post a period, the least a stretch makes.)
+        let periods = 0;
+        while (queue.length && periods < 10000) {
+          queue.shift()!({ timeRemaining: () => 0, didTimeout: false });
+          periods++;
+        }
+        expect(lazy.root.children.length, m.name).toBe(c.stages.length);
+        // (More than one period a stage: a stretch of about a millisecond each, where a stage is 10 ms and more here.)
+        expect(periods, m.name).toBeGreaterThan(2 * (c.stages.length - 1));
+        for (let i = 0; i < c.stages.length; i++) {
+          const want = (all.root.children as Mesh[])[i].geometry.getAttribute('position').array;
+          const got = (lazy.root.children as Mesh[])[i].geometry.getAttribute('position').array;
+          expect(Array.from(got), `${m.name} ${i}`).toEqual(Array.from(want));
+        }
+        // (A stage begun on idle time and then come in reach is finished at once.)
+        const half = new StageDress();
+        queue.length = 0;
+        half.setCourse(c);
+        for (let k = 0; k < 3 && queue.length; k++) queue.shift()!({ timeRemaining: () => 0, didTimeout: false });
+        half.update(c.stages[1].z0 + 100);
+        const got1 = (half.root.children as Mesh[])[1].geometry.getAttribute('position').array;
+        expect(Array.from(got1), m.name).toEqual(Array.from((all.root.children as Mesh[])[1].geometry.getAttribute('position').array));
+        all.dispose();
+        lazy.dispose();
+        half.dispose();
+      }
+    } finally {
+      g.requestIdleCallback = was;
+    }
+  });
+
   it('hangs Gablefall’s flags clear of a rider’s head in the street', () => {
     const m = MOUNTAINS.find((q) => courseFor(q.seed).biome === 'gablefall')!;
     const c = courseFor(m.seed);

@@ -97,6 +97,10 @@ const OUT = 1.4;
 /** A stage's dressing is drawn from this far before its line to this far past its end. */
 const REACH = 320;
 const PAST = 60;
+/** DECISIONS 447: a stretch of a stage dressed on idle time is made for as long as the idle period lasts, or this long
+ *  (ms) where none came in time; and once one is begun, the next stretch waits at most GO_ON_MS for an idle moment. */
+const SLICE_MS = 6;
+const GO_ON_MS = 250;
 
 /** A mountain's three stages' dressing, in order. */
 export function stageDress(biome: BiomeId): readonly [Dress, Dress, Dress] {
@@ -208,6 +212,9 @@ export class StageDress {
   /** Round 11 (the smooth3 lane): the course being dressed, what its stages share, and the stages not dressed yet. */
   private on: { c: Course; dress: readonly [Dress, Dress, Dress]; ground: ReturnType<typeof groundOf>; step: number; clear: number[][]; level: ReturnType<typeof chamferLevel> } | null = null;
   private todo: number[] = [];
+  /** DECISIONS 447: the stage being dressed on idle time a stretch at a time: where its posts have got to (z, and k, the
+   *  bank's turn), and the parts made so far. */
+  private job: { i: number; z: number; k: number; parts: BufferGeometry[] } | null = null;
 
   constructor() {
     this.root.name = 'stage-dress';
@@ -222,6 +229,7 @@ export class StageDress {
       m.mesh.geometry.dispose();
     }
     this.meshes = [];
+    this.job = null;
     // (Gablefall's flags hang from every front, both rows, closer set: its street is a town's.)
     const step = c.biome === 'gablefall' || c.biome === 'gullhaven' ? 24 : STEP;
     // (Round 11, the course2 lane: a surge's run-in and flight keep its forge gate and its far line's columns of fire alone
@@ -240,51 +248,69 @@ export class StageDress {
     while (this.todo.length) this.dressStage(this.todo[0]);
   }
 
-  /** The next stage not dressed, on idle time, one an idle period. */
+  /** The next stage not dressed, on idle time: a stretch of it each idle period, for as long as the period lasts. */
   private later(c: Course): void {
     if (!this.todo.length) return;
-    const go = (): void => {
+    type Idle = { timeRemaining(): number; didTimeout?: boolean };
+    const go = (d?: Idle): void => {
       if (this.on?.c !== c || !this.todo.length) return;
-      this.dressStage(this.todo[0]);
+      // (DECISIONS 447: dressed whole in one idle period, a stage was 3 to 21 ms at 1x (Pinecrest's second the most), one
+      // task of up to about 125 ms at 6x, on the title and in a run's first seconds where no idle time comes and the
+      // callback's timeout runs it, and a Ride clicked then waited behind it. Now a stretch: the period's time, or
+      // SLICE_MS on a timeout.)
+      const until = performance.now() + (d && !d.didTimeout ? Math.max(1, d.timeRemaining() - 1) : SLICE_MS);
+      this.dressSome(this.todo[0], until);
       this.later(c);
     };
-    const w = globalThis as unknown as { requestIdleCallback?: (f: () => void, o?: { timeout: number }) => number };
-    if (typeof w.requestIdleCallback === 'function') w.requestIdleCallback(go, { timeout: 2000 });
+    const w = globalThis as unknown as { requestIdleCallback?: (f: (d: Idle) => void, o?: { timeout: number }) => number };
+    if (typeof w.requestIdleCallback === 'function') w.requestIdleCallback(go, { timeout: this.job ? GO_ON_MS : 2000 });
     else setTimeout(go, 50);
   }
 
+  /** Stage i dressed now, whole (or the rest of it where idle time began it). */
   private dressStage(i: number): void {
-    const at0 = this.todo.indexOf(i);
+    this.dressSome(i, Infinity);
+  }
+
+  /** Stage i's posts made until performance.now() reaches `until` (one at least), and the stage put in the scene once
+   *  they are all made. A stage begun and left takes up where it stopped. */
+  private dressSome(i: number, until: number): void {
     const on = this.on;
-    if (at0 < 0 || !on) return;
-    this.todo.splice(at0, 1);
+    if (!on || !this.todo.includes(i)) return;
     const { c, dress, ground, step, clear } = on;
+    const st: Stage = c.stages[i];
+    const d = dress[Math.min(2, i)];
+    // (The run's last stretch into the line is the finish town's: the dressing stops short of it.)
+    const end = i === c.stages.length - 1 ? Math.min(st.z1, c.finishZ - 260) : st.z1 - 10;
+    const j = this.job?.i === i ? this.job : (this.job = { i, z: st.z0 + 12, k: 0, parts: [] });
     withChamfer(on.level, () => {
-      const st: Stage = c.stages[i];
-      const d = dress[Math.min(2, i)];
-      const parts: BufferGeometry[] = [];
-      // (The run's last stretch into the line is the finish town's: the dressing stops short of it.)
-      const end = i === c.stages.length - 1 ? Math.min(st.z1, c.finishZ - 260) : st.z1 - 10;
-      let k = 0;
-      for (let z = st.z0 + 12; z < end; z += step / 2, k++) {
-        const side: -1 | 1 = k % 2 === 0 ? -1 : 1;
+      while (j.z < end) {
+        const z = j.z;
+        const side: -1 | 1 = j.k % 2 === 0 ? -1 : 1;
+        j.z += step / 2;
+        j.k++;
         // The threshold: a pair, taller, facing each other across the line's first metres.
         const opening = z < st.z0 + 13;
-        if (!opening && clear.some(([a, b]) => z > a && z < b)) continue;
-        for (const sd of opening ? ([-1, 1] as const) : [side]) {
-          const at = spotAt(c, z, sd, opening ? OUT + 1.5 : OUT, ground);
-          if (!at) continue;
-          parts.push(...post(d, at.x, at.y, z, sd, opening && d.kind !== 'wallflag' ? 15 : 11));
+        if (opening || !clear.some(([a, b]) => z > a && z < b)) {
+          for (const sd of opening ? ([-1, 1] as const) : [side]) {
+            const at = spotAt(c, z, sd, opening ? OUT + 1.5 : OUT, ground);
+            if (!at) continue;
+            j.parts.push(...post(d, at.x, at.y, z, sd, opening && d.kind !== 'wallflag' ? 15 : 11));
+          }
         }
+        if (performance.now() >= until) break;
       }
-      if (!parts.length) return;
-      const mesh = new Mesh(merge(parts), this.mat);
-      mesh.castShadow = false;
-      mesh.receiveShadow = true;
-      mesh.visible = false;
-      this.root.add(mesh);
-      this.meshes.push({ mesh, z0: st.z0, z1: st.z1 });
     });
+    if (j.z < end) return;
+    this.job = null;
+    this.todo.splice(this.todo.indexOf(i), 1);
+    if (!j.parts.length) return;
+    const mesh = new Mesh(merge(j.parts), this.mat);
+    mesh.castShadow = false;
+    mesh.receiveShadow = true;
+    mesh.visible = false;
+    this.root.add(mesh);
+    this.meshes.push({ mesh, z0: st.z0, z1: st.z1 });
   }
 
   /** Each stage's dressing is drawn while the rider is in reach of it. */
@@ -303,6 +329,7 @@ export class StageDress {
     this.meshes = [];
     this.on = null;
     this.todo = [];
+    this.job = null;
     this.mat.dispose();
   }
 }

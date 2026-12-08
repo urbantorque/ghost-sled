@@ -5,7 +5,7 @@ three things. A new player learns the game by riding it: the lantern, its save a
 at the moment it can be used. The game runs smoothly in every mode and on every setting. And a little more to play
 with: one or two new things, chosen at the round's one stop. Everything built is merged on `round-11`; nothing is
 merged to `main`, pushed or published. Every figure below is a script's or a critic's: no person has played the
-round. The decisions are DECISIONS 434 to 446 (433 is the owner's hand-over of the round's calls). The look and the
+round. The decisions are DECISIONS 434 to 447 (433 is the owner's hand-over of the round's calls). The look and the
 voice are ART.md 10, 13b, 14 and 15.
 
 ## What changed for a player
@@ -130,7 +130,17 @@ voice are ART.md 10, 13b, 14 and 15.
     three parts. The probe's own click lands later, its checks waiting on round 11's heavier title frames at 4x (the
     run's start made ahead). The click makes the rest of the sound's samples, which the title began in idle slices at
     the compile's end and had not finished: 0.58 s at 4x (round 10 did the same in one try of two, when its sound's
-    chunk had landed). And the run's first frame, 0.3 s. Nothing was changed at the release: round 12.
+    chunk had landed). And the run's first frame, 0.3 s. Nothing was changed at the release.
+  - **After the sitting** (447, the owner's "Fix them first"). The sound's samples are now made by a worker from the
+    app's start, so the click only resumes the sound; and a stage's dressing is made a stretch at a time on idle time,
+    not whole. Sat again against round 10 on 8 December, probe by probe (`scripts/playtest/r11-sit-alt.sh`,
+    `shots/r11/main/fix5/`), on a machine other apps were using, so only build against build: Ride works at 4x in
+    3.09 and 3.03 s against round 10's 2.82 and 2.43 (over ten tries a build 3.05 against 2.65, a gap of 0.40 s where
+    the quiet sitting's was 0.85 and 0.92); on the phone 3.08 and 2.53 against 3.69 and 2.79. From the click landing to
+    the run, round 11 is now the quicker (218 to 432 ms, median 343, against 368 to 885 and 531; `trace3/land-*`).
+    What is left is before the click: Ride is in the page 95 and 274 ms later at 4x. The first script is 72 KB bigger,
+    spread over the round's new modules, and the title builds more. **Short** of 2 s on both builds; the gap to round
+    10 is about half what it was.
   - **Three minutes from a first run** (`three`: the picked tier and each forced tier, desk and phone, nine probes
     a build). Round 11: no frame over 100 ms, the longest 33 to 50 ms, and one frame over 50 ms in all nine (desk High,
     50.1 ms). Round 10: one frame over 100 ms (desk Medium, 100.1), the longest 67 to 100, one to three over 50 a probe.
@@ -144,6 +154,12 @@ voice are ART.md 10, 13b, 14 and 15.
     rest; its p95 is 50 ms on seven. **Short, and worse than round 10.** The profile on the Old Run (446) finds no one
     cost: 27.0 ms of CPU a frame at 6x against 24.6, spread over the scaler's GPU timer, the HUD and the lessons, the
     new dressing and the browser's own work, each a few tenths of a millisecond. The CPU at each pass's start: 6 to 9%.
+    After the sitting (447): `--band-room` is written on the next frame instead of in the UI's measure, where it
+    forced a layout of the whole UI (10 to 34 ms a time at 6x); the scaler no longer steps down by a GPU time that is
+    really the main thread's (it had walked through ten sizes in 45 s); and a stage's dressing is made a stretch at a
+    time. Sat again on 8 December: pass 1 2 of 8 against round 10's 0, with 13,943 frames over the eight against
+    13,697; pass 2 0 of 7 against 2, with 10,474 frames against 11,184 (Gablefall not run). Both builds sat at 30 fps
+    through most of pass 2, the machine busy. **Short**, and now level with round 10 within the machine's swings.
   - **60 fps on all eight** (`sixty`: High, Medium, the phone at Medium and DPR 1.5, and Ultra, a first run each,
     32 probes a build). Round 11: 59.9 to 60.0 fps on all 32, the p95 16.8 or 16.9 ms, at most 0.2% of frames over
     21 ms. **Met**, the Old Run included. Round 10 met it too, at 58.2 to 60.0 (the Old Run 58.2 on High and 58.7 on
@@ -220,9 +236,10 @@ voice are ART.md 10, 13b, 14 and 15.
   200 (438).
 - **Low at 6x**: a 30 fps median and a p95 of 45 ms or less, on all eight, every pass. The lanes measured only the new
   costs: the line and the motes add nothing they could measure, and a stage's dressing adds 2 to 5 ms of callback at 6x
-  (438). The sitting: 1 of 8 in each pass, round 10 4 and 3. **Short.**
+  (438). The sitting: 1 of 8 in each pass, round 10 4 and 3. After 447's fixes, on a busier machine: 2 of 8 and 0 of
+  7, round 10 0 and 2, level within the machine's swings (above). **Short.**
 - **Ride works within 2 s of the load at 4x.** **Short:** 3.0 to 3.6 s, the lane's base 2.6 to 3.9 (438). The sitting:
-  3.9 s, round 10 3.0, in every try (above).
+  3.9 s, round 10 3.0, in every try (above). After 447: 3.09 and 3.03 s, round 10 2.82 and 2.43.
 - **A cold first visit rides within 8 s.** Met in smooth1: 7.8 s, from 9.6 (436).
 - **Steady over forty runs.** The heap stayed flat at 38.3 to 39.6 MB over runs 11 to 18, with 97 programs (438). A tier
   change no longer doubles the programs: 84, 88 and 85 where the lane's base had 83, 147 and 150 (436). **Short** on
@@ -319,7 +336,7 @@ voice are ART.md 10, 13b, 14 and 15.
   nits. At 444 the main lane mended three faults (How to Ride in the mouse's own glyphs and words for a mouse player,
   "Lamplit Line" in Title Case, no forced layout on an empty-lantern wipeout unless its flicker runs) and two nits ("2
   of 5 lamps" figure first, a set piece's live count in even figures). The fourth fault, `--band-room` written on the
-  UI's root in the measure pass, goes to round 12 with the smooth work.
+  UI's root in the measure pass, was mended at 447: it is written on the next frame, before its layout.
 - **The Spirit Train's card** (`notes/r11-qa.md` 6c). Three fresh critics, shown the card and the set piece's end in
   motion, picked clear4's by 3 of 3, so at 444 the card went back to the sim's warning, as every event's card is. Their
   other reason, "Train ridden" and the Stage 1 card drawn over each other, is mended apart: an event's finale now waits
@@ -395,13 +412,16 @@ the markers and the readers are fresh model critics. So these need a person:
 
 **Smooth** (438, 440, 442):
 
-- Ride at once on a first visit is slower than round 10's (3.9 s against 3.0 at 4x, 1.35 against 0.95 at 1x; 446).
-  The click makes the sound's samples the title had not finished: let a gesture only resume the sound, and the Core go
-  in by the idle path once they are made (a first visit's quick click then starts its run silent for a moment). The
-  title's frames, heavier at 4x for the run's start made ahead, and the run's first frame, 0.3 s, are the rest.
-- Low at 6x is worse than round 10's (1 of 8 against 4 and 3; 446): 2.4 ms more CPU a frame at 6x, spread over the
-  scaler's GPU timer, the HUD and its words, the lessons and the new dressing. Time each against the frame, as round 10
-  learned (Low's loss can be page work), before cutting scenery.
+- Ride at once on a first visit is still slower than round 10's, by less: 3.05 s against 2.65 at 4x over ten tries
+  (447; 446's sitting 3.9 against 3.0). The click itself is now quicker than round 10's (the samples made by a worker
+  from the app's start). What is left is before the click: Ride is in the page 0.1 to 0.3 s later. The first script is
+  72 KB bigger, spread over the round's new modules with no one part to load later, and the title builds more and its
+  frames are heavier at 4x (the run's start made ahead). Build the World across frames (below).
+- Low at 6x is level with round 10 after 447 (2 of 8 and 0 of 7 against 0 and 2, frames within the machine's swings),
+  and short on both. A frame's script is still about 2.4 ms more at 6x, spread over the ghosts' update (about 0.4),
+  three's work a draw (0.6 to 0.9), the lessons, `holdUnready` and the kind twins, the HUD and the GPU timer (447 has
+  each). None is a cut without taking part of round 11 away: set Low a frame budget at 6x and spend it.
+- A first visit's 1.1 to 1.5 s wait on one program on the title, under the full snow's compile (447).
 - The run's first picture, 33 to 150 ms on every tier.
 - The results' first half second: the card's making (43 to 69 ms), then a frame of 100 to 217 ms with no script in it.
   That frame is a `ghost.worker` starting for each bot job let go at the results, the page's thread waiting on its
@@ -414,8 +434,6 @@ the markers and the readers are fresh model critics. So these need a person:
 - Run Again's own press, 25 to 87 ms, and the ghosts' bodies' frame on Ultra, 14 to 50 ms (smooth4).
 - The sound's `AudioContext` made under the veil: 738 to 1,224 ms on the page's thread in qa's pass, whose audio
   device was failing. Time it on a healthy machine; if it holds the boot, make it on the first press (444).
-- `--band-room` written on the UI's root inside the HUD's measure pass: a forced layout and a restyle of the whole UI
-  each time it changes. Set it on the notices after the last read (444).
 - A landmark not yet built is built in 6 ms slices a frame: 86% of a frame at 144 Hz. Unsure it stutters (444).
 
 **Set pieces and courses** (437, mech1):
@@ -470,8 +488,10 @@ the markers and the readers are fresh model critics. So these need a person:
    by half a point (8.5 and 8.5 against 9), and the new-player critic is at a mean of 6.5 against 8; the family test (8
    of 10), the stills (round 10 in 5 of 16) and the keys sheet (9 and 9) met (444). The sitting (446): round 11 rides
    smoother than round 10 in every mode, at 60 fps on all eight on every tier, and level over forty runs; but Ride at
-   once on a first visit is slower (3.9 s at 4x against round 10's 3.0, against a bar of 2), and Low at 6x met 1 of 8
-   in each pass where round 10 met 4 and 3. Release with them, or a round 12 first?
+   once on a first visit was slower (3.9 s at 4x against round 10's 3.0, against a bar of 2), and Low at 6x met 1 of 8
+   in each pass where round 10 met 4 and 3. You asked for both to be fixed first (447). Low at 6x is now level with
+   round 10. Ride at once is 0.4 s behind round 10's at 4x, where it was 0.9: the click is now quicker than round
+   10's, and the rest is Ride arriving later in the page. Release with what is left, or a round 12 first?
 8. **Round 10's other open questions** (DECISIONS 430): the game covers, if the Full Launch asks for them; round 10's
    family-test list; and real devices. No round 11 decision answers them.
 

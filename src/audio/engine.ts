@@ -276,10 +276,62 @@ export function loadAudioCore(): Promise<void> {
 /** The rate the first tap's context is guessed to run at: most devices' output runs at 48 kHz. At another rate that
  *  tap's Core makes its own samples, as every Core did before round 10. */
 const SAMPLE_RATE_GUESS = 48000;
-/** The Core's samples (core.ts Samples), made in the idle time before the first tap, and the steps still to make. */
-let samples: import('./core').Samples | null = null;
+/** The Core's samples (core.ts Samples) made ahead and not yet taken, by rate. */
+const made = new Map<number, import('./core').Samples>();
+/** The steps still to make on the page, at the guessed rate, where the worker could not make them. */
 let pending: Generator<void, import('./core').Samples> | null = null;
 let samplesAsk: Promise<void> | null = null;
+
+/** How long the worker is given for the samples before the page makes them itself (a script that never comes). */
+const OFF_TIMEOUT_MS = 10000;
+/** The worker's jobs by rate, true once their samples are in `made` (false: no worker, or it failed). */
+const offJobs = new Map<number, Promise<boolean>>();
+/** The rates the worker is making samples at now. */
+const offBusy = new Set<number>();
+
+/**
+ * Round 11, the main lane after the sitting (DECISIONS 447): the samples made off the page's thread, a worker a rate
+ * (samples.worker.ts), asked for as the app starts (makeSamples) and at a context's own rate where it is not the one
+ * guessed. Made on the page a step an idle moment from the compile's end, a Ride clicked as it came up found them
+ * unfinished and its gesture made the rest, 0.58 s of the click's 2.2 s to the run at 4x. A gesture that comes while
+ * the worker makes them only resumes the context, and the Core goes in as they come (coreWhenMade). Where no worker can
+ * be made, or it fails, the page makes them as before (prepareAudio).
+ */
+export function samplesOff(sr = SAMPLE_RATE_GUESS): Promise<boolean> {
+  let job = offJobs.get(sr);
+  if (job) return job;
+  job = new Promise<boolean>((resolve) => {
+    if (made.has(sr)) return resolve(true);
+    let w: Worker;
+    try {
+      if (typeof Worker !== 'function') return resolve(false);
+      w = new Worker(new URL('../workers/samples.worker.ts', import.meta.url), { type: 'module' });
+    } catch {
+      return resolve(false);
+    }
+    offBusy.add(sr);
+    const end = (s: import('./core').Samples | null): void => {
+      if (!offBusy.delete(sr)) return;
+      clearTimeout(timer);
+      w.terminate();
+      const ok = !!s && s.bank.sr === sr && s.kit.sr === sr;
+      if (ok && !made.has(sr)) made.set(sr, s);
+      resolve(ok);
+    };
+    const timer = setTimeout(() => end(null), OFF_TIMEOUT_MS);
+    w.onmessage = (e: MessageEvent<import('../workers/samples.worker').SamplesOut>) => end(e.data?.samples ?? null);
+    w.onerror = () => end(null);
+    w.onmessageerror = () => end(null);
+    w.postMessage({ sr } satisfies import('../workers/samples.worker').SamplesIn);
+  });
+  offJobs.set(sr, job);
+  return job;
+}
+
+/** The worker is making the samples at this rate now: a Core at it waits for them rather than make its own. */
+function samplesComing(sr: number): boolean {
+  return offBusy.has(sr);
+}
 
 type IdleCb = (d?: { timeRemaining(): number }) => void;
 function onIdle(f: IdleCb): void {
@@ -291,10 +343,11 @@ function onIdle(f: IdleCb): void {
 /** Round 10, the load lane: the heavy half fetched, then the Core's samples made a few milliseconds at a time in the
  *  idle time, so the first tap only makes the context and its nodes and copies the samples in. Resolves when done. */
 export function prepareAudio(): Promise<void> {
-  return (samplesAsk ??= loadAudioCore().then(
-    () =>
+  // (Round 11, after the sitting: made off the page where a worker can be, samplesOff; the steps below are the fallback.)
+  return (samplesAsk ??= Promise.all([loadAudioCore(), samplesOff()]).then(
+    ([, off]) =>
       new Promise<void>((resolve) => {
-        if (!coreMod || samples) return resolve();
+        if (!coreMod || off || made.has(SAMPLE_RATE_GUESS)) return resolve();
         pending = coreMod.sampleSteps(SAMPLE_RATE_GUESS);
         const step: IdleCb = (d) => {
           const g = pending;
@@ -303,7 +356,7 @@ export function prepareAudio(): Promise<void> {
             let r = g.next();
             while (!r.done && d && d.timeRemaining() > 4) r = g.next();
             if (!r.done) return onIdle(step);
-            samples = r.value;
+            made.set(SAMPLE_RATE_GUESS, r.value);
           } catch {
             // (Made on the tap instead, as before.)
           }
@@ -318,21 +371,25 @@ export function prepareAudio(): Promise<void> {
 /** The samples for a context at this rate, the rest of their steps made now if a tap came first; given once (the
  *  buffers keep their own copies). */
 function takeSamples(sr: number): import('./core').Samples | null {
-  if (sr !== SAMPLE_RATE_GUESS) return null;
-  if (!samples && pending) {
+  if (sr === SAMPLE_RATE_GUESS && !made.has(sr) && pending) {
     try {
       for (let r = pending.next(); ; r = pending.next()) if (r.done) {
-        samples = r.value;
+        made.set(sr, r.value);
         break;
       }
     } catch {
-      samples = null;
+      // (The Core makes its own.)
     }
     pending = null;
   }
-  const out = samples;
-  samples = null;
+  const out = made.get(sr) ?? null;
+  made.delete(sr);
   return out;
+}
+
+/** What a Core at this rate takes, ready: the heavy half, and its samples where they are made ahead. */
+function readyFor(sr: number): Promise<unknown> {
+  return sr === SAMPLE_RATE_GUESS ? prepareAudio() : Promise.all([loadAudioCore(), samplesOff(sr)]);
 }
 
 export class AudioEngine {
@@ -468,7 +525,12 @@ export class AudioEngine {
       if (!this.ctx && !this.create()) return;
       // (Round 10, the main lane: a context made early that the browser held gets its Core here, in the gesture, as
       // create()'s does; earlyContext.)
-      if (!this.core && coreMod) this.buildCore();
+      // (Round 11, after the sitting, DECISIONS 447: unless the worker is still making its samples. The gesture then only
+      // resumes the context, below, and the Core goes in as they come, coreWhenMade.)
+      if (!this.core && coreMod && this.ctx) {
+        if (samplesComing(this.ctx.sampleRate)) this.coreWhenMade();
+        else this.buildCore();
+      }
       const ctx = this.ctx;
       if (!ctx) return;
       if (ctx.state === 'running') this.started = true;
@@ -1364,8 +1426,35 @@ export class AudioEngine {
     // (Round 11, the smooth3 lane: the context first, then the samples. Its making is the device opening, 310 to 324 ms
     // that nothing can slice (notes/r11-smooth3.md 4); after the samples, a tap in the title's first seconds found none
     // and made it in its own gesture. Its Core still waits on the samples, as below.)
-    const made = this.earlyContext();
-    return prepareAudio().then(() => made);
+    const early = this.earlyContext();
+    return prepareAudio().then(() => early);
+  }
+
+  /** Round 11, after the sitting (DECISIONS 447): the samples asked of the worker as the app starts, off the page's
+   *  thread, so they are made long before a Ride (samplesOff). */
+  makeSamples(): void {
+    const g = globalThis as unknown as { AudioContext?: unknown; webkitAudioContext?: unknown };
+    // (A browser with no WebAudio plays no sound: no samples for it.)
+    if (this.disposed || this.unavailable || !(g.AudioContext ?? g.webkitAudioContext)) return;
+    void samplesOff();
+  }
+
+  /** A gesture's Core whose samples the worker is still making: built as they come, in the next idle moment, so the
+   *  run the gesture starts is not held up by it (as create()'s before its chunk). Sounds asked for until then are
+   *  dropped, as before any Core. */
+  private coreWaits = false;
+  private coreWhenMade(): void {
+    const ctx = this.ctx;
+    if (!ctx || this.coreWaits) return;
+    this.coreWaits = true;
+    void readyFor(ctx.sampleRate)
+      .then(() => loadAudioCore())
+      .then(() =>
+        onIdle(() => {
+          this.coreWaits = false;
+          if (this.ctx === ctx && !this.core && !this.disposed) this.buildCore();
+        }),
+      );
   }
 
   private earlyContext(): Promise<void> {
@@ -1380,12 +1469,14 @@ export class AudioEngine {
     // one it goes in the first gesture (unlock), and the one warning left is the context's own.)
     const allowed = ctx.state === 'running';
     const held = allowed && !this.gestured ? Promise.resolve(ctx.suspend()).catch(() => undefined) : Promise.resolve();
+    // (Round 11, after the sitting: a context at another rate than guessed has the worker make its own, samplesOff.)
+    if (ctx.sampleRate !== SAMPLE_RATE_GUESS) void samplesOff(ctx.sampleRate);
     return held.then(
       () =>
         new Promise<void>((done) =>
           onIdle(() => {
             if (!this.disposed && this.ctx === ctx)
-              void prepareAudio()
+              void readyFor(ctx.sampleRate)
                 .then(() => loadAudioCore())
                 .then(() => this.ctx === ctx && !this.core && !this.disposed && (allowed || this.gestured) && this.buildCore());
             done();
@@ -1401,13 +1492,19 @@ export class AudioEngine {
     this.store?.setRate(ctx.sampleRate);
     // (Round 10, the load lane: the heavy half is a chunk of its own, core.ts; a gesture before it lands makes the
     // context, and the Core is built into it the moment it does, buildCore.)
+    // (Round 11, after the sitting, DECISIONS 447: and its samples, where the worker is making them, coreWhenMade.)
+    if (ctx.sampleRate !== SAMPLE_RATE_GUESS) void samplesOff(ctx.sampleRate);
+    if (coreMod && samplesComing(ctx.sampleRate)) {
+      this.coreWhenMade();
+      return true;
+    }
     if (coreMod) return this.buildCore();
     // (A tap that comes before it: the Core is built in the next idle moment once the chunk is in, so the run that tap
     // starts is not held up by it.)
     // (Round 11, the smooth3 lane: and once its samples are made, a few milliseconds an idle moment, prepareAudio. A tap
     // before them had the Core make its own in that one idle moment: 240 to 249 ms, in the run's first second,
     // notes/r11-smooth3.md 4. The chunk asked for again after, as before, should its fetch have failed.)
-    void prepareAudio()
+    void readyFor(ctx.sampleRate)
       .then(() => loadAudioCore())
       .then(() => onIdle(() => this.ctx && !this.core && !this.disposed && this.buildCore()));
     return true;

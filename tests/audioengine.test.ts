@@ -634,3 +634,108 @@ describe('the context made before the first tap', () => {
     expect(core(eng)).not.toBeNull();
   });
 });
+
+// (Round 11, the main lane after the sitting, DECISIONS 447: the samples made off the page's thread, a worker of their
+// own. A gesture that comes while the worker makes them only resumes the context; the Core goes in as they come.)
+describe('the samples made in a worker', () => {
+  class StubWorker {
+    static all: StubWorker[] = [];
+    static throws = false;
+    onmessage: ((e: { data: unknown }) => void) | null = null;
+    onerror: (() => void) | null = null;
+    onmessageerror: (() => void) | null = null;
+    posted: unknown[] = [];
+    terminated = false;
+    constructor() {
+      if (StubWorker.throws) throw new Error('no worker');
+      StubWorker.all.push(this);
+    }
+    postMessage(m: unknown): void {
+      this.posted.push(m);
+    }
+    terminate(): void {
+      this.terminated = true;
+    }
+  }
+  /** A fresh engine module (its samples and jobs are the page's, kept between engines). */
+  async function fresh(): Promise<typeof import('../src/audio/engine')> {
+    vi.resetModules();
+    const m = await import('../src/audio/engine');
+    await m.loadAudioCore();
+    return m;
+  }
+  const core = (eng: unknown): unknown => (eng as { core: unknown }).core;
+  beforeEach(() => {
+    StubWorker.all = [];
+    StubWorker.throws = false;
+    (globalThis as unknown as { Worker: unknown }).Worker = StubWorker;
+  });
+  afterEach(() => {
+    delete (globalThis as unknown as { Worker?: unknown }).Worker;
+  });
+
+  it('asks the worker as the app starts, and a gesture before they come builds the Core as they do', async () => {
+    StubCtx.startState = 'suspended';
+    const m = await fresh();
+    const eng = new m.AudioEngine();
+    engine = eng as unknown as AudioEngine;
+    eng.makeSamples();
+    expect(StubWorker.all).toHaveLength(1);
+    expect(StubWorker.all[0].posted).toEqual([{ sr: 48000 }]);
+    eng.unlock();
+    expect(StubCtx.last!.resumes).toBe(1);
+    expect(core(eng)).toBeNull();
+    await vi.advanceTimersByTimeAsync(200);
+    expect(core(eng)).toBeNull();
+    const { sampleSteps } = await import('../src/audio/core');
+    const g = sampleSteps(48000);
+    let r = g.next();
+    while (!r.done) r = g.next();
+    StubWorker.all[0].onmessage!({ data: { samples: r.value } });
+    expect(StubWorker.all[0].terminated).toBe(true);
+    await vi.advanceTimersByTimeAsync(100);
+    expect(core(eng)).not.toBeNull();
+    // (One worker for the page: the engine's own preparation finds the job asked for.)
+    void eng.prepare();
+    expect(StubWorker.all).toHaveLength(1);
+  });
+
+  it('with the samples in before the gesture, the gesture builds the Core at once, as before', async () => {
+    StubCtx.startState = 'suspended';
+    const m = await fresh();
+    const eng = new m.AudioEngine();
+    engine = eng as unknown as AudioEngine;
+    eng.makeSamples();
+    const { sampleSteps } = await import('../src/audio/core');
+    const g = sampleSteps(48000);
+    let r = g.next();
+    while (!r.done) r = g.next();
+    StubWorker.all[0].onmessage!({ data: { samples: r.value } });
+    await vi.advanceTimersByTimeAsync(0);
+    eng.unlock();
+    expect(core(eng)).not.toBeNull();
+  });
+
+  it('where no worker can be made, or it never answers, the page makes them, and the Core goes in after', async () => {
+    StubCtx.startState = 'suspended';
+    StubWorker.throws = true;
+    let m = await fresh();
+    let eng = new m.AudioEngine();
+    engine = eng as unknown as AudioEngine;
+    eng.makeSamples();
+    eng.unlock();
+    expect(core(eng)).not.toBeNull();
+    eng.dispose();
+
+    StubWorker.throws = false;
+    m = await fresh();
+    eng = new m.AudioEngine();
+    engine = eng as unknown as AudioEngine;
+    eng.makeSamples();
+    eng.unlock();
+    expect(core(eng)).toBeNull();
+    for (let k = 0; k < 400 && !core(eng); k++) await vi.advanceTimersByTimeAsync(50);
+    expect(StubWorker.all[0].terminated).toBe(true);
+    expect(core(eng)).not.toBeNull();
+  });
+});

@@ -364,6 +364,23 @@ describe('ResolutionScaler by the GPU', () => {
     expect(s.hasRoom).toBe(false);
   });
 
+  // DECISIONS 447: the timer's query spans the frame's commands, so a main thread slower than the GPU is timed as the GPU's.
+  it("does not step down by the GPU while the main thread's own work fills most of the GPU's frame (a frame the CPU holds)", () => {
+    const s = new ResolutionScaler();
+    const seen: number[] = [];
+    s.onChange = (k) => seen.push(k);
+    // (Low at 6x in the sitting: 19 ms of the thread's work, and the GPU's query 21 ms at any scale.)
+    runGpu(s, 20, () => 21, 19);
+    expect(s.byGpu).toBe(true);
+    expect(seen).toEqual([]);
+    // (Unmeasured work is the CPU's too.)
+    runGpu(s, 10, gpuOf(24), NaN);
+    expect(seen).toEqual([]);
+    // (The same GPU with the thread at 4 ms: a frame the pixels hold, and it steps.)
+    runGpu(s, 3, gpuOf(24), 4);
+    expect(s.scale).toBeLessThan(1);
+  });
+
   // Round 11 (the perf2 lane, notes/r11-perf2.md 4c): a step judged against a lighter second before it.
   it('lets a take-back go when the scale above then runs over what the step measured (a place grown heavier under it)', () => {
     const s = new ResolutionScaler();

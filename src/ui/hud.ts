@@ -294,6 +294,8 @@ export class Hud {
   private boxesRead = false;
   /** Round 11 (clear3): the room (px) the card slot has between the corners on its row, last written to --band-room. */
   private bandRoom = -1;
+  /** DECISIONS 447: the frame that writes a new --band-room (roomForBand), 0 when none waits. */
+  private bandRaf = 0;
   /** The rider on screen (setRider), for the motes. */
   private riderX = Number.NaN;
   private riderY = Number.NaN;
@@ -787,6 +789,8 @@ export class Hud {
     this.scoreBest.set(false);
     this.el.parentElement?.classList.remove('gs-night', 'gs-chase-p');
     // (Round 11, clear3: the corners have gone, so the card slot has the row again.)
+    if (this.bandRaf) cancelAnimationFrame(this.bandRaf);
+    this.bandRaf = 0;
     this.el.parentElement?.style.removeProperty('--band-room');
     this.bandRoom = -1;
     this.onLayout();
@@ -1185,7 +1189,24 @@ export class Hud {
     const px = Number.isFinite(room) ? Math.max(BAND_MIN_PX, Math.floor(room)) : 0;
     if (px === this.bandRoom) return;
     this.bandRoom = px;
-    if (px > 0) ui.style.setProperty('--band-room', `${px}px`);
+    // (DECISIONS 447: written on the next frame, before its layout, never here: written in the middle of the UI's
+    // measure (ui.ts measureOcc), it made the reads after it (the notices', the hints') restyle and lay out the whole
+    // UI at once, 10 to 34 ms a time at 6x on Low in the sitting. The occluders are marked again once it is in, so the
+    // card's new width is read by the next measure, which finds the room unchanged and writes nothing.)
+    if (this.bandRaf) return;
+    if (typeof requestAnimationFrame !== 'function') return this.writeBand();
+    this.bandRaf = requestAnimationFrame(() => {
+      this.bandRaf = 0;
+      this.writeBand();
+      this.onLayout();
+    });
+  }
+
+  /** The room roomForBand found, onto the UI (--band-room: the card's widest, style.css). */
+  private writeBand(): void {
+    const ui = this.el.parentElement;
+    if (!ui) return;
+    if (this.bandRoom > 0) ui.style.setProperty('--band-room', `${this.bandRoom}px`);
     else ui.style.removeProperty('--band-room');
   }
 

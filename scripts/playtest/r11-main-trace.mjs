@@ -84,6 +84,15 @@ for (const name of names) {
   const dist = /r10/.test(name) ? 'dist-r10' : 'dist-r11';
   console.log(`\n# ${name} (${o.cfg.mode}, ${o.cfg.throttle}x${o.cfg.mode === 'low' ? `, m=${o.cfg.m}` : ''})`);
   o.rounds.forEach((r, i) => {
+    // (DECISIONS 447: a timeline round, the main thread's events by name, self time.)
+    if (r.timeline) {
+      const s = [...r.dts].sort((a, b) => a - b);
+      const q = (p) => s[Math.min(s.length - 1, Math.floor(p * s.length))];
+      console.log(`
+## ${r.meta.mountain} at ${r.meta.z} m, ${r.meta.tier}: ${r.dts.length} frames, p50 ${q(0.5)}, p95 ${q(0.95)}; ${r.timeline.events} events`);
+      console.log('self: ' + Object.entries(r.timeline.self).map(([k, v]) => `${k} ${v}`).join('; '));
+      return;
+    }
     const d = digest(r.profile, dist);
     if (o.cfg.mode === 'ride') {
       console.log(`\n## round ${i + 1}: Ride in the page ${r.rideIn} ms, click to run ${r.clickToRun} ms`);
@@ -91,7 +100,7 @@ for (const name of names) {
       const marks = [];
       let prev = null;
       for (const f of F) {
-        const s = `${f.ph}${f.warming ? ' warming' : ''}${f.sn ? ' startNext' : ''}${f.ctx ? ` audio:${f.ctx}` : ''}`;
+        const s = `${f.ph}${f.warming ? ' warming' : ''}${f.sn ? ' startNext' : ''}${f.ctx ? ` audio:${f.ctx}` : ''}${f.core ? ' core' : ''}`;
         if (s !== prev) marks.push(`${f.t - r.clickAt} ${s}`);
         prev = s;
       }
@@ -99,6 +108,7 @@ for (const name of names) {
       for (let k = 1; k < F.length; k++) if (F[k].t - F[k - 1].t > 100) gaps.push(`${F[k - 1].t - r.clickAt}+${F[k].t - F[k - 1].t}`);
       console.log(`frames ${F.length}; state changes (ms after the click): ${marks.join(' | ')}`);
       console.log(`frames over 100 ms (start+length, after the click): ${gaps.join(', ') || 'none'}`);
+      console.log(`console: ${(r.logs || []).join(' | ') || 'none'}`);
       console.log(`js after the click: ${(r.js || []).filter((j) => j.t >= r.clickAt).map((j) => `${j.f} @${j.t - r.clickAt}-${j.end - r.clickAt}`).join('; ')}`);
     } else {
       const s = [...r.dts].sort((a, b) => a - b);

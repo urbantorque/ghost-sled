@@ -573,6 +573,10 @@ export class App {
   }
 
   async start(): Promise<void> {
+    // (Round 11, after the sitting, DECISIONS 447: the sound's samples asked of a worker of their own first, off the page's
+    // thread, so they are made long before a Ride; on the page they were begun at the compile's end, and a Ride clicked
+    // at once made the rest in its gesture, 0.58 s at 4x. engine.ts samplesOff.)
+    this.audio.makeSamples();
     // (Round 10, the load3 lane: a mountain whose light is not in yet is built once it is, build.)
     if (!this.world) {
       const b = biomeForSeed(this.mountain.seed);
@@ -4348,6 +4352,8 @@ export class App {
       return;
     }
     // (Round 11, the smooth1 lane: the GPU's times that have come in, for the scaler, and this frame's timed.)
+    // (DECISIONS 447: timed on every frame, Low too. Timed on one frame in two there, the scaler at 6x went long enough
+    // without a GPU time to judge by the frames between, and see-sawed: eight sizes in 25 s, down to 0.72.)
     this.gpuTimer?.poll((ms) => this.scaler.gpu(ms));
     this.gpuTimer?.begin(++this.frameNo);
     try {
