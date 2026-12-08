@@ -21,7 +21,7 @@ import { CHAIN_TICKS, DUEL_GIFTS, DuelTracker, ExtraGifts, GapReadout, LEVEL_IN_
 import { BANK_MS, bankHeader, bankTier, fuseLevel } from './stake';
 import { StompStreak, stompTitle } from './streak';
 import { planShots, type Shot } from './shots';
-import { APEX_CURVE, APEX_S, CRASH_CURVE, closeFinishOf, FinishClock, STOMP_HOLD_SCALE, stompHoldS, TimeScale } from './timescale';
+import { APEX_CURVE, APEX_S, CRASH_CURVE, closeFinishOf, FALL_HOLD_S, FALL_STOP_S, FinishClock, LAMPLIT_HOLD_S, STOMP_HOLD_SCALE, stompHoldS, TimeScale, WIN_CURVE } from './timescale';
 
 // The director: turns this frame's sim events, race events and sim state into Beats (named moments)
 // and continuous Feel, once per frame, before any consumer runs. The app hands the same beat list to
@@ -1147,6 +1147,8 @@ export class Director {
           // A set piece's verb as the sim plays it (src/sim/moments.ts).
           const m = this.run?.marquee?.find((q) => q.index === e.index);
           if (m) this.push({ type: 'moment', tick: p.tick, key: m.key, verb: m.verb, phase: e.phase, n: e.n, of: e.of }, sim);
+          // (Round 12, b1: a set piece won eases the picture's own motion, never the sim: timescale.ts WIN_CURVE.)
+          if (e.phase === 'won' && motion) this.time.curve(WIN_CURVE, 'render');
           break;
         }
         case 'legend': {
@@ -1291,6 +1293,9 @@ export class Director {
           // it cost; the run goes on, so no crash beat follows.
           if (e.phase === 'start') this.streak.crash();
           if (e.phase === 'start') this.fellAt = sim.distance;
+          // (Round 12, b1: the hit of a fall stops the world a moment; in a tumble the rider has nothing to steer.)
+          if (e.phase === 'start' && motion) this.time.pulse(HITSTOP_SCALE, FALL_STOP_S, 'feed');
+          if (e.phase === 'start' && motion) this.time.pulse(STOMP_HOLD_SCALE, FALL_HOLD_S, 'render');
           const b: BeatOf<'tumble'> = { type: 'tumble', tick: p.tick, phase: e.phase, cause: e.cause, left: e.left, free, x: sim.s.x, z: sim.s.z };
           // (Round 11, clear3: a fall with a cell lit under Comet's Tail, which never lets the lantern save you: said why.)
           // (Round 11, clear5: by the cells lit as the event came, not the lantern at the frame's end: the fall had drained
@@ -1345,6 +1350,8 @@ export class Director {
           // sheet's reader saw a boost, then a line that counted nothing, and could not say why.)
           const why = e.what === 'lineOut' && e.n === 0 && e.why === 'miss' && sim.s.dash > 0 ? 'boost' : (e.why ?? null);
           this.push({ type: 'lamplit', tick: p.tick, phase: e.what === 'lamp' ? 'lamp' : e.what === 'lineLit' ? 'lit' : 'out', line: ln.index, n: e.n, of: ln.lamps.length, why, ground: ln.ground, side: ln.side }, sim);
+          // (Round 12, b1: a line lit holds the picture a moment, as a stomp's does: the render channel only.)
+          if (e.what === 'lineLit' && motion) this.time.pulse(STOMP_HOLD_SCALE, LAMPLIT_HOLD_S, 'render');
           break;
         }
         case 'synergy': {

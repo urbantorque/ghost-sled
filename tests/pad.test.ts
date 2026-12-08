@@ -456,6 +456,13 @@ describe('rumble', () => {
     expect(won.pulses).toHaveLength(2);
     expect(won.pulses[1].strong).toBeGreaterThan(won.pulses[0].strong);
     expect(won.pulses[1].weak).toBeGreaterThan(won.pulses[0].weak);
+    // (Round 12, b1: a win's second pulse outweighs a stomp's, and the rewards and the get-up are felt.)
+    expect(won.pulses[1].strong).toBeGreaterThan(Math.max(...stomp.pulses.map((p) => p.strong)));
+    expect(fx({ type: 'lantern', phase: 'lit', cells: 1 }).pulses).toEqual([{ delay: 0, duration: 40, weak: 0.4, strong: 0 }]);
+    const line = fx({ type: 'mech', what: 'lineLit', n: 5, gain: 50, line: 0 });
+    expect(line.pulses).toHaveLength(2);
+    expect(line.pulses[1].weak).toBeGreaterThan(line.pulses[0].weak);
+    expect(fx({ type: 'tumble', phase: 'end', cause: 'obstacle' as never, left: 1 }).pulses).toEqual([{ delay: 0, duration: 40, weak: 0.45, strong: 0 }]);
 
     const silent: SimEvent[] = [
       land('hop', 12),
@@ -463,8 +470,9 @@ describe('rumble', () => {
       { type: 'drift', phase: 'tier', tier: 2 },
       { type: 'drift', phase: 'end', tier: 2 },
       { type: 'drift', phase: 'release', tier: 0 },
-      { type: 'tumble', phase: 'end', cause: 'obstacle' as never, left: 1 },
       { type: 'dash', phase: 'end', cells: 0 },
+      { type: 'mech', what: 'lamp', n: 1, gain: 0, line: 0 },
+      { type: 'mech', what: 'lineOut', n: 1, gain: 0, line: 0 },
       { type: 'moment', index: 0, phase: 'step', n: 1, of: 3 },
       { type: 'moment', index: 0, phase: 'lost', n: 1, of: 3 },
       { type: 'takeoff', kind: 'pop' as never, vy: 4 },
@@ -499,6 +507,9 @@ describe('rumble', () => {
       { type: 'ward', cause: 'obstacle' as never, cells: 1 },
       { type: 'dash', phase: 'start', cells: 1 },
       { type: 'moment', index: 2, phase: 'won', n: 1, of: 1 },
+      { type: 'lantern', phase: 'lit', cells: 2 },
+      { type: 'mech', what: 'lineLit', n: 5, gain: 50, line: 0 },
+      { type: 'tumble', phase: 'end', cause: 'obstacle' as never, left: 0 },
     ];
     for (const e of all) {
       const r = fx(e);

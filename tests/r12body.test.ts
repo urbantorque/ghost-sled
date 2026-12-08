@@ -4,6 +4,18 @@ import { CLOSE_FINISH_S, CLOSE_HOLD_S, CLOSE_SLOW, closeFinishOf, FINISH_SLOW, F
 import { emptySnap } from '../src/game/run';
 import { Moments, type MomentWorld } from '../src/render/moments';
 import type { Sim } from '../src/sim/sim';
+import { Director, type DirectorFrame, type DirectorRun } from '../src/game/director';
+import type { GhostPose, GhostTrack } from '../src/game/ghosts';
+import { ChaosEvent, Mood } from '../src/sim/chaos';
+import type { SimEvent } from '../src/sim/sim';
+import { VERBS } from '../src/sim/moments';
+import { winFamily } from '../src/game/winbeat';
+import { wardPickOf, wardTime } from '../src/game/wardab';
+import { WARD_CURVE, WARD_SHORT_CURVE, WIN_CURVE, sampleCurve } from '../src/game/timescale';
+import { buzzFor, CLOSE_FINISH_BUZZ, CLOSE_FINISH_RUMBLE, Rumble, rumbleFor, rumbleLength } from '../src/game/rumble';
+import { IDLE_FEEL, type Beat, type Feel } from '../src/game/beats';
+import { ChaseCamera } from '../src/render/camera';
+import { Vector3 } from 'three';
 
 // Round 12, the b1 lane: rewards with a body. The finish's one clock, the close finish and its wait.
 
@@ -164,5 +176,225 @@ describe('the sled\'s coast plays on the same clock as the ghosts (moments.ts ea
       expect(v.snap.z).toBeCloseTo(4000 + 0.5 * (c.tick - F), 4);
     }
     expect(c.tick).toBeLessThan(F + 120 - 30);
+  });
+});
+
+// ------------------------------------------------------------------------------------------------- F4 and S2: the body
+
+
+/** A director fed synthetic batches (as director.test.ts's Rig, cut down to what the time lines read). */
+function rig(): { d: Director; frame: (events: SimEvent[], reduced?: boolean) => Beat[] } {
+  const d = new Director(() => false);
+  const run: DirectorRun = { mood: Mood.None, event: ChaosEvent.None, triggerZ: Infinity, hasReveal: false, revealLeaveS: 0, bestDistAtStart: 0, bestScoreAtStart: 0, bestComboAtStart: 0, grudgeAtStart: null, friend: null, lifetimePassed: 0, unlockLadder: [], missionsCrossed: () => [] };
+  d.beginRun(run);
+  const sim = {
+    tick: 1000,
+    score: 0,
+    distance: 100,
+    s: { x: 0, y: 0, z: 100, heading: 0, speed: 20, grounded: true, drifting: false, driftCharge: 0, driftTier: 0, driftDir: 0, drafting: false, flow: 0, crashed: false, finished: false, finishTick: -1, lantern: 0, dash: 0 },
+    course: { stages: [{ index: 0, name: 'Stage 1', z0: 0, z1: 4500 }], chunk: () => ({ obstacles: [] }) },
+    combo: { active: false, pending: 0, multiplier: 1, window: 156, timer: 0 },
+    dyn: { triggerZ: Infinity, avalanche: { phase: 0 }, yeti: { phase: 0, hopped: false }, storm: [], stormPhase: 0, trainPhase: 0 },
+    stats: { yetiHop: false, draftTicks: 0 },
+    mx: { lines: [{ index: 0, lamps: [{}, {}, {}, {}, {}], ground: 'open', side: 1 }] },
+  };
+  const tracks: GhostTrack[] = [];
+  const poses = new Map<number, GhostPose | null>();
+  const frame = (events: SimEvent[], reduced = false): Beat[] => {
+    sim.tick += 1;
+    const f: DirectorFrame = { phase: 'run', dt: DT, sim: sim as unknown as Sim, events: events.map((e) => ({ tick: sim.tick, e })), race: [], tracks, poses, standings: { next: null, rank: 1, of: 1 }, passedThisRun: 0, settledPassed: 0, timeToLand: Infinity, airTicks: 0, reduced };
+    return [...d.step(f).beats];
+  };
+  return { d, frame };
+}
+
+describe('the rewards\' time (director.ts\'s time lines, DECISIONS 454)', () => {
+  it('a set piece won eases the picture only, never the feed, and nothing under reduced motion', () => {
+    const r = rig();
+    r.frame([{ type: 'moment', index: 0, phase: 'won', n: 3, of: 3 }]);
+    // (A curve is sampled where it stands as the frame begins, then advanced.)
+    r.d.time.step(0.1);
+    r.d.time.step(0.1);
+    expect(r.d.time.render).toBeCloseTo(0.5, 6);
+    expect(r.d.time.feed).toBe(1);
+    const q = rig();
+    q.frame([{ type: 'moment', index: 0, phase: 'won', n: 3, of: 3 }], true);
+    q.d.time.step(0.1);
+    expect(q.d.time.render).toBe(1);
+    // The curve is back to full by 0.45 s and never below a half.
+    for (let t = 0; t <= 0.5; t += 0.01) expect(sampleCurve(WIN_CURVE, t)).toBeGreaterThanOrEqual(0.5);
+    expect(sampleCurve(WIN_CURVE, 0.45)).toBe(1);
+  });
+
+  it('a lamplit line lit holds the picture a moment, never the feed', () => {
+    const r = rig();
+    r.frame([{ type: 'mech', what: 'lineLit', n: 5, gain: 50, line: 0 }]);
+    r.d.time.step(0.01);
+    expect(r.d.time.render).toBeLessThan(0.2);
+    expect(r.d.time.feed).toBe(1);
+    r.d.time.step(0.06);
+    r.d.time.step(0.01);
+    expect(r.d.time.render).toBe(1);
+  });
+
+  it('a fall\'s hit stops the world (the rider has nothing to steer in a tumble); its get-up does not', () => {
+    const r = rig();
+    r.frame([{ type: 'tumble', phase: 'start', cause: 'obstacle' as never, left: 2 }]);
+    r.d.time.step(0.01);
+    expect(r.d.time.feed).toBeCloseTo(0.35, 6);
+    r.d.time.step(0.11);
+    r.d.time.step(0.01);
+    expect(r.d.time.feed).toBe(1);
+    const e = rig();
+    e.frame([{ type: 'tumble', phase: 'end', cause: 'obstacle' as never, left: 2 }]);
+    e.d.time.step(0.01);
+    expect(e.d.time.feed).toBe(1);
+    expect(e.d.time.render).toBe(1);
+    const q = rig();
+    q.frame([{ type: 'tumble', phase: 'start', cause: 'obstacle' as never, left: 2 }], true);
+    q.d.time.step(0.01);
+    expect(q.d.time.feed).toBe(1);
+  });
+
+  it('nothing new touches the feed while the rider steers: a cell lit, a line lit and a win leave it whole', () => {
+    const r = rig();
+    r.frame([{ type: 'lantern', phase: 'lit', cells: 1 }, { type: 'mech', what: 'lineLit', n: 5, gain: 50, line: 0 }, { type: 'moment', index: 0, phase: 'won', n: 3, of: 3 }]);
+    for (let i = 0; i < 40; i++) {
+      r.d.time.step(DT);
+      expect(r.d.time.feed).toBe(1);
+    }
+  });
+});
+
+describe('the win\'s family (winbeat.ts)', () => {
+  it('names every verb, by S0\'s four families', () => {
+    const fams = VERBS.map((v) => winFamily(v));
+    expect(fams.filter((f) => f === 'air')).toHaveLength(4);
+    expect(fams.filter((f) => f === 'counted')).toHaveLength(10);
+    expect(fams.filter((f) => f === 'held')).toHaveLength(5);
+    expect(fams.filter((f) => f === 'race')).toHaveLength(2);
+    expect(winFamily('steps')).toBe('air');
+    expect(winFamily('gates')).toBe('counted');
+    expect(winFamily('collapse')).toBe('held');
+    expect(winFamily('split')).toBe('race');
+  });
+});
+
+describe('the ward\'s A/B (wardab.ts): today\'s ships', () => {
+  it('reads the switch, and anything else is today\'s', () => {
+    expect(wardPickOf(null)).toBe('today');
+    expect(wardPickOf('')).toBe('today');
+    expect(wardPickOf('SHORT')).toBe('short');
+    expect(wardPickOf('render')).toBe('render');
+    expect(wardPickOf('both')).toBe('today');
+    expect(wardTime('today')).toEqual({ keys: WARD_CURVE, channel: 'both' });
+    expect(wardTime('short')).toEqual({ keys: WARD_SHORT_CURVE, channel: 'both' });
+    expect(wardTime('render')).toEqual({ keys: WARD_CURVE, channel: 'render' });
+  });
+
+  it('the short ward is today\'s, a third shorter', () => {
+    const end = (k: readonly { at: number }[]) => k[k.length - 1].at;
+    expect(end(WARD_SHORT_CURVE)).toBeCloseTo(0.35, 9);
+    expect(end(WARD_CURVE)).toBeCloseTo(0.52, 9);
+    expect(Math.min(...WARD_SHORT_CURVE.map((k) => k.scale))).toBe(Math.min(...WARD_CURVE.map((k) => k.scale)));
+  });
+});
+
+describe('the pad and the phone (rumble.ts)', () => {
+  it('a touch pulse for each reward and fall, short, and none for the rest', () => {
+    const lit = buzzFor({ type: 'lantern', phase: 'lit', cells: 1 });
+    expect(lit).toEqual([15]);
+    expect(buzzFor({ type: 'mech', what: 'lineLit', n: 5, gain: 50, line: 0 })).toEqual([20, 40, 20]);
+    expect(buzzFor({ type: 'moment', index: 0, phase: 'won', n: 3, of: 3 })).toEqual([30, 40, 60]);
+    expect(buzzFor({ type: 'land', quality: 'perfect', airtime: 1, halfTurns: 0, flips: 0, impact: 9, late: false })).toEqual([25]);
+    expect(buzzFor({ type: 'tumble', phase: 'start', cause: 'obstacle' as never, left: 1 })).toEqual([40]);
+    expect(buzzFor({ type: 'tumble', phase: 'end', cause: 'obstacle' as never, left: 1 })).toEqual([15]);
+    expect(buzzFor({ type: 'ward', cause: 'obstacle' as never, cells: 0 })).toEqual([30]);
+    expect(buzzFor({ type: 'moment', index: 0, phase: 'lost', n: 1, of: 3 })).toBeNull();
+    expect(buzzFor({ type: 'land', quality: 'clean', airtime: 1, halfTurns: 0, flips: 0, impact: 9, late: false })).toBeNull();
+    expect(buzzFor({ type: 'bump', id: 1 })).toBeNull();
+    expect(CLOSE_FINISH_BUZZ.reduce((a, b) => a + b, 0)).toBeLessThanOrEqual(200);
+  });
+
+  it('the touch pulse plays only when the phone may buzz, and never throws', () => {
+    const got: number[][] = [];
+    let may = false;
+    const r = new Rumble({ pad: () => null, on: () => false, buzz: () => may, vibrate: (p) => (got.push(p), true), now: () => 0 });
+    r.simEvent({ type: 'lantern', phase: 'lit', cells: 1 });
+    expect(got).toHaveLength(0);
+    may = true;
+    r.simEvent({ type: 'lantern', phase: 'lit', cells: 1 });
+    expect(got).toEqual([[15]]);
+    const bad = new Rumble({ pad: () => null, on: () => false, buzz: () => true, vibrate: () => { throw new Error('no motor'); } });
+    expect(() => bad.simEvent({ type: 'ward', cause: 'obstacle' as never, cells: 0 })).not.toThrow();
+  });
+
+  it('a close finish plays its own, heavier than the line\'s, which follows it the same frame and does not cut it', () => {
+    const played: Array<{ duration: number; weak: number; strong: number }> = [];
+    const pad = { vibrationActuator: { playEffect: (_t: string, p: { duration: number; weakMagnitude: number; strongMagnitude: number }) => void played.push({ duration: p.duration, weak: p.weakMagnitude, strong: p.strongMagnitude }) } };
+    const got: number[][] = [];
+    const r = new Rumble({ pad: () => pad, on: () => true, buzz: () => true, vibrate: (p) => (got.push(p), true), now: () => 0 });
+    const close = { id: 2, name: 'G2', kind: 'pool' as const, gap: 0.2 };
+    r.beats([{ type: 'finish', tick: 0, bonus: 0, seconds: 60, rank: 1, of: 4, close } as Beat]);
+    r.simEvent({ type: 'finish', tick: 0, bonus: 0 } as unknown as SimEvent);
+    expect(played).toHaveLength(1);
+    expect(played[0].duration).toBe(CLOSE_FINISH_RUMBLE.pulses[0].duration);
+    expect(got).toEqual([[...CLOSE_FINISH_BUZZ]]);
+    expect(CLOSE_FINISH_RUMBLE.weight).toBeGreaterThan(rumbleFor({ type: 'finish', tick: 0, bonus: 0 } as unknown as SimEvent)!.weight);
+    expect(CLOSE_FINISH_RUMBLE.pulses).toHaveLength(3);
+    // (Its third pulse comes over a second later, past pad.test's 260 ms for a single moment: the photo's own.)
+    expect(rumbleLength(CLOSE_FINISH_RUMBLE)).toBeLessThan(1400);
+    // A plain finish's beat plays nothing of its own.
+    const quiet = new Rumble({ pad: () => pad, on: () => true, buzz: () => true, vibrate: (p) => (got.push(p), true), now: () => 0 });
+    played.length = 0;
+    quiet.beats([{ type: 'finish', tick: 0, bonus: 0, seconds: 60, rank: 1, of: 4 } as Beat]);
+    expect(played).toHaveLength(0);
+  });
+});
+
+describe('the win\'s look (camera.ts): a few degrees, then home; never under reduced motion or in a tumble', () => {
+  const run = (verb: string, feel: Feel, piece: { x: number; y: number; z: number } | null, tumble = 0): number[] => {
+    const cam = new ChaseCamera();
+    cam.setAspect(16 / 9);
+    cam.ground = () => 0;
+    cam.mode = 'chase';
+    cam.beats([], feel);
+    const at = new Vector3(0, 0, -400);
+    const dir = new Vector3(0, 0, -1);
+    const step = (p: typeof piece): void => {
+      at.z -= 26 / 60;
+      cam.update({ pos: at, dir, speed: 26, steer: 0, airborne: false, boost: 0, piece: p ? { ...p, z: p.z + at.z + 400, w: 1 } : null, tumble }, 1 / 60);
+    };
+    for (let i = 0; i < 90; i++) step(piece);
+    // The race's card names its machine's side (+x).
+    cam.beats([{ type: 'marquee', tick: 0, phase: 'enter', key: 'k', name: 'k', verb, line: '', cam: 'wide', light: null, side: 1, took: 0, total: 0, clean: false, won: false } as unknown as Beat], feel);
+    for (let i = 0; i < 30; i++) step(piece);
+    cam.beats([{ type: 'moment', tick: 0, key: 'k', verb, phase: 'won', n: 3, of: 3 } as unknown as Beat], feel);
+    const yaws: number[] = [];
+    for (let i = 0; i < 70; i++) {
+      step(null);
+      cam.beats([], feel);
+      yaws.push(cam.winLook.yaw);
+    }
+    return yaws;
+  };
+
+  it('a counted win looks back toward the last object\'s side, a race toward its machine, at most 6 degrees, gone by 0.8 s', () => {
+    const counted = run('gates', IDLE_FEEL, { x: 8, y: 2, z: -430 });
+    expect(Math.max(...counted)).toBeGreaterThan(0.05);
+    expect(Math.max(...counted.map(Math.abs))).toBeLessThanOrEqual(0.105 + 1e-9);
+    expect(counted[counted.length - 1]).toBe(0);
+    const left = run('rings', IDLE_FEEL, { x: -8, y: 2, z: -430 });
+    expect(Math.min(...left)).toBeLessThan(-0.05);
+    const race = run('race', IDLE_FEEL, null);
+    expect(Math.max(...race)).toBeGreaterThan(0.05);
+    expect(race.slice(40).every((y) => y === 0)).toBe(true);
+  });
+
+  it('none for the air and held verbs (their breath is the lens\'s), none under reduced motion, none in a tumble', () => {
+    expect(run('surge', IDLE_FEEL, null).every((y) => y === 0)).toBe(true);
+    expect(run('slide', IDLE_FEEL, null).every((y) => y === 0)).toBe(true);
+    expect(run('gates', { ...IDLE_FEEL, reduced: true }, { x: 8, y: 2, z: -430 }).every((y) => y === 0)).toBe(true);
+    expect(run('gates', IDLE_FEEL, { x: 8, y: 2, z: -430 }, 1).every((y) => y === 0)).toBe(true);
   });
 });

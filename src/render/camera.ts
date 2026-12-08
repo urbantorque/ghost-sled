@@ -7,6 +7,7 @@ import type { GhostPose } from '../game/ghosts';
 import type { Shot } from '../game/shots';
 import { PLAIN_SHOT, type TitleLens } from '../game/keyart';
 import type { SimEvent } from '../sim/sim';
+import { winFamily } from '../game/winbeat';
 
 // Chase camera (ART.md section 8): leads into turns, breathes FOV with speed, rolls into carves,
 // shakes on impacts, punches on perfect landings, orbits on a crash (holding the ghost that rides past
@@ -374,6 +375,17 @@ const HOLD_FLY_M = 4;
 /** The finish: seconds of render time the lens takes swinging round to the rider's front, the angle it
  *  stops short of head-on (a three-quarter view), and where it comes to rest. */
 const FINISH_SWING_S = 2.5;
+/** Round 12 (b1, R3): a close finish's photo. While the close hold lasts (the eased clock's first PHOTO_S seconds) the
+ *  finish lens frames the two riders together: it looks at their middle and stands back far enough to hold both
+ *  (PHOTO_FILL of the frame's half width), then lets go into today's swing by PHOTO_S + PHOTO_OUT. */
+const PHOTO_S = 0.95;
+const PHOTO_OUT = 0.6;
+const PHOTO_FILL = 0.7;
+/** Round 12 (b1, S2): a set piece won's look, for the counted verbs back toward the last object taken and for the races
+ *  toward the beaten machine: at most WIN_YAW (radians, about 6 degrees: under the set piece's own look, so the line
+ *  ahead stays in the frame and the steering is never taken), for WIN_LOOK_S seconds. */
+const WIN_YAW = 0.105;
+const WIN_LOOK_S: Readonly<Record<'counted' | 'race', number>> = { counted: 0.8, race: 0.6 };
 const FINISH_SHORT = 0.55;
 const FINISH_R = 5.2;
 // (The visual lift, poster lane: on a phone the standing, cheering rider at 6.6 m filled the open band and lost
@@ -698,6 +710,20 @@ export class ChaseCamera {
    *  streak) and a drift boost (the release beat kicks by tier). Settled in beats(). */
   private pendPerfect = false;
   private pendDriftKick = 0;
+  /** Round 12 (b1, S2): the win's look: its side (+ toward three.js +x), seconds since it began, and how long it lasts
+   *  (0: none). The last set piece's object looked toward (VerbWorld.focus) and the side of the race's machine. */
+  private winSide = 0;
+  private winT = 0;
+  private winSpan = 0;
+  private winYaw = 0;
+  private pieceAt = new Vector3();
+  private pieceSeen = false;
+  private machineSide = 0;
+  /** Round 12 (b1, R3): the rider a close finish was against (three.js, its chest), set by the world while it is in
+   *  view (render/rewards.ts), and how much the finish lens frames it with you (0 to 1). */
+  photo: Vector3 | null = null;
+  private photoK = 0;
+  private photoMid = new Vector3();
   /** Ghosts the lens already leaned toward this frame (a duel result and its pass are one nudge). */
   private nudged: number[] = [];
   /** The applied roll this frame (eased roll plus the bump's impulse, clamped). */
@@ -777,6 +803,16 @@ export class ChaseCamera {
         if (e.source === 'drift') this.pendDriftKick = 0.35;
         else this.kick(0.35);
         break;
+      // Round 12 (b1, F4): a cell lit is a small kick (its flare is the world's: render/rewards.ts).
+      case 'lantern':
+        if (e.phase === 'lit') this.kick(0.2);
+        break;
+      // A ward: the hit knocks the lens in toward the rider and down as the lantern cracks (its time is today's).
+      case 'ward':
+        this.shake(0.45);
+        this.jolt(0, -0.1, -0.22);
+        this.kick(0.25);
+        break;
       default:
         break;
     }
@@ -824,7 +860,11 @@ export class ChaseCamera {
             this.shake(0.85);
             this.jolt(0, -0.26, 0.2);
             this.jvr += (0.05 * (b.x > 0 ? 1 : -1)) / J_PEAK;
-          } else this.jolt(0, 0.08, 0);
+          } else {
+            this.jolt(0, 0.08, 0);
+            // (Round 12, b1: the get-up's push-off is a small kick, the "go".)
+            this.kick(0.2);
+          }
           break;
         case 'scrape':
           // Turned back by the edge: the lens is knocked away from it and the horizon tips.
@@ -847,6 +887,9 @@ export class ChaseCamera {
             // Racing a machine, the lens steps away from its cable, so it rides in the frame beside you.
             this.mqSide = b.verb === 'race' ? -b.side : b.key.length % 2 === 0 ? 1 : -1;
             this.kick(0.25);
+            // (Round 12, b1: the race's machine rides on its side, where the win's look turns.)
+            this.machineSide = b.side;
+            this.pieceSeen = false;
           }
           break;
         case 'finish':
@@ -899,6 +942,16 @@ export class ChaseCamera {
           break;
         case 'finale':
           if (b.stamp) this.kick(0.6);
+          break;
+        case 'moment':
+          if (b.phase === 'won') this.winBeat(winFamily(b.verb), stomped || this.pendPerfect);
+          break;
+        // Round 12 (b1, F4): a lamplit line lit, a kick and the lens lifted a little.
+        case 'lamplit':
+          if (b.phase === 'lit') {
+            this.kick(0.35);
+            this.jolt(0, 0.06, 0);
+          }
           break;
         case 'crash':
           // The lens holds still while the wreck tumbles away from it, then the orbit takes over. It
@@ -961,6 +1014,56 @@ export class ChaseCamera {
     );
   }
 
+  /** Round 12 (b1, S2; game/winbeat.ts): a set piece won, by its verb's family. Air: the breath, and the stomp's kick or
+   *  one of its own (a won landing kicks at least as hard as a stomp, and the breath comes on top). Held: the breath. Counted:
+   *  a kick and a look back toward the last object taken. Races: a kick and a look to the beaten machine. Never a stop. */
+  private winBeat(fam: 'air' | 'counted' | 'held' | 'race', landed: boolean): void {
+    if (fam === 'air') {
+      if (!landed) this.kick(0.6);
+      this.flowBreath(0.8);
+      return;
+    }
+    if (fam === 'held') {
+      this.flowBreath(1);
+      return;
+    }
+    this.kick(0.4);
+    // (The object's side as the lens last saw it; a race's machine is on its card's side.)
+    let side = fam === 'race' ? this.machineSide : 0;
+    if (fam === 'counted' && this.pieceSeen) {
+      const yaw = azimuth(this.look.x - this.pos.x, this.look.z - this.pos.z);
+      side = Math.sign((this.pieceAt.x - this.pos.x) * Math.cos(yaw) + (this.pieceAt.z - this.pos.z) * Math.sin(yaw));
+    }
+    if (side === 0) side = this.mqSide === 0 ? 1 : -this.mqSide;
+    this.winSide = side;
+    this.winT = 0;
+    this.winSpan = WIN_LOOK_S[fam];
+  }
+
+  /** The win's look this frame (radians), eased in over 0.2 s and out over its last 0.35 s; none in a tumble, off the
+   *  chase and under reduced motion. */
+  private stepWin(t: CamTarget, dt: number, reduced: boolean): void {
+    if (this.winSpan <= 0 || reduced || this.mode !== 'chase' || (t.tumble ?? 0) > 0) {
+      this.winSpan = 0;
+      this.winYaw = 0;
+      return;
+    }
+    this.winT += dt;
+    if (this.winT >= this.winSpan) {
+      this.winSpan = 0;
+      this.winYaw = 0;
+      return;
+    }
+    const k = smooth01(this.winT / 0.2) * (1 - smooth01((this.winT - this.winSpan + 0.35) / 0.35));
+    this.winYaw = this.winSide * WIN_YAW * k;
+  }
+
+  /** The win's look now (radians), the side it turns to (0: none yet) and the photo's weight (the world's light reads the
+   *  side; the b1 lane's strips read all three). */
+  get winLook(): { yaw: number; side: number; photo: number } {
+    return { yaw: this.winYaw, side: this.winSpan > 0 ? this.winSide : 0, photo: this.photoK };
+  }
+
   /** Leans the lens a few centimetres toward a ghost just passed (once per ghost per frame). */
   private nudge(g: GhostRef): void {
     if (this.nudged.includes(g.id) || g.dx === 0) return;
@@ -989,6 +1092,10 @@ export class ChaseCamera {
     this.tripod = false;
     this.pendPerfect = false;
     this.pendDriftKick = 0;
+    this.winSpan = this.winYaw = this.winSide = this.machineSide = 0;
+    this.pieceSeen = false;
+    this.photo = null;
+    this.photoK = 0;
     this.vistaK = this.vistaS = this.vistaPick = 0;
     this.openK = this.revealLeft = this.revealSide = 0;
     this.legYaw = this.legLift = 0;
@@ -1445,8 +1552,20 @@ export class ChaseCamera {
     const u = smooth01(this.finT / FINISH_SWING_S);
     const e = u * u * (3 - 2 * u);
     const az = this.finAz + this.finSide * ((Math.PI - FINISH_SHORT) * e + FINISH_CREEP * Math.max(0, this.finT - FINISH_SWING_S));
-    const r = MathUtils.lerp(this.finR, end, e);
-    desired.set(t.pos.x + Math.sin(az) * r, t.pos.y + MathUtils.lerp(this.finUp, FINISH_UP, e), t.pos.z + Math.cos(az) * r);
+    let r = MathUtils.lerp(this.finR, end, e);
+    // (Round 12, b1, R3: a close finish's photo. The lens looks at the two riders' middle and stands back to hold both,
+    // through the close hold, then lets go into the swing.)
+    const ph = this.photo;
+    const photoWant = ph && this.finT < PHOTO_S ? 1 : ph ? 1 - smooth01((this.finT - PHOTO_S) / PHOTO_OUT) : 0;
+    this.photoK = photoWant;
+    let focus = t.pos;
+    if (ph && this.photoK > 0.001) {
+      const mid = this.photoMid.copy(t.pos).add(ph).multiplyScalar(0.5);
+      const half = 0.5 * Math.hypot(ph.x - t.pos.x, ph.z - t.pos.z) + 1.2;
+      r = Math.max(r, MathUtils.lerp(r, half / (PHOTO_FILL * tanHalfW), this.photoK));
+      focus = mid.lerp(t.pos, 1 - this.photoK);
+    }
+    desired.set(focus.x + Math.sin(az) * r, t.pos.y + MathUtils.lerp(this.finUp, FINISH_UP, e), focus.z + Math.cos(az) * r);
     if (this.ground) desired.y = Math.max(desired.y, this.ground(desired.x, desired.z) + 0.45);
     // The results card takes the right of a wide screen (the rider moves to the left column, as the
     // results hero shot does) and the lower part of a phone's (the rider moves up into the open band).
@@ -1455,9 +1574,9 @@ export class ChaseCamera {
     // by the time the results open; a skip still snaps it there.)
     const resWant = t.results ? 1 : smooth01((this.finT - FINISH_SWING_S * 0.7) / 0.8);
     this.finRes += (resWant - this.finRes) * (1 - Math.exp(-dt * (t.results ? 3 : 4)));
-    const toward = azimuth(t.pos.x - desired.x, t.pos.z - desired.z);
+    const toward = azimuth(focus.x - desired.x, focus.z - desired.z);
     const off = portrait ? 0 : Math.atan(0.5 * tanHalfW) * this.finRes;
-    const elev = Math.atan2(t.pos.y + 0.7 - desired.y, Math.hypot(t.pos.x - desired.x, t.pos.z - desired.z));
+    const elev = Math.atan2(t.pos.y + 0.7 - desired.y, Math.hypot(focus.x - desired.x, focus.z - desired.z));
     const ndc = portrait ? MathUtils.lerp(-0.2, 1 - this.heroBand * BAND_AIM, this.finRes) : MathUtils.lerp(FINISH_NDC, -0.14, this.finRes);
     this.aimAt(lookAt, desired, toward + off, elev, ndc);
   }
@@ -1522,6 +1641,11 @@ export class ChaseCamera {
     let yawT = 0;
     let tiltT = 0;
     const g = t.piece;
+    // (Round 12, b1: the last object the look was drawn toward, for the win's look back.)
+    if (g && g.w > 0.001) {
+      this.pieceAt.set(g.x, g.y, g.z);
+      this.pieceSeen = true;
+    }
     if (g && g.w > 0.001 && !reduced && this.mode === 'chase' && (t.tumble ?? 0) === 0 && (t.intro ?? 0) < 0.05) {
       const fx = Math.sin(yaw);
       const fz = -Math.cos(yaw);
@@ -1974,7 +2098,8 @@ export class ChaseCamera {
       this.stepLegend(t, travelAz, dt, reduced);
       // (A phone's frame is tall: the legend's turn is halved, its lift whole; round 11, S10: the set piece's turn halved
       // too, its tip whole.)
-      const lookYaw = travelAz + this.rivalYaw + openYaw * 0.5 + this.legYaw * 0.5;
+      this.stepWin(t, dt, reduced);
+      const lookYaw = travelAz + this.rivalYaw + openYaw * 0.5 + this.legYaw * 0.5 + this.winYaw * 0.5;
       const elevP = Math.atan2(t.pos.y + 0.55 - this.pos.y, Math.hypot(hx, hz));
       const ndcP = -0.16 - LEGEND_LIFT_NDC * this.legLift;
       const tanH = Math.tan(MathUtils.degToRad(this.fov) / 2);
@@ -2035,7 +2160,8 @@ export class ChaseCamera {
       // comes in with the lift, so nothing steps as a legend arrives.
       const floor = lift > 0.001 ? -1.5 + (1.5 + LEGEND_RIDER_FLOOR) * smooth01(lift / 0.25) : undefined;
       // (Round 11, S10: the set piece's look turns and tips from the pitch all of that gives.)
-      const lookYaw = yaw + this.rivalYaw + openYaw + this.leadYaw + this.legYaw;
+      this.stepWin(t, dt, reduced);
+      const lookYaw = yaw + this.rivalYaw + openYaw + this.leadYaw + this.legYaw + this.winYaw;
       const tanH = Math.tan(MathUtils.degToRad(this.fov) / 2);
       let pitch0 = Math.max(elev - Math.atan(ndc * tanH), -Math.atan((1 - 2 * (horizon + LEGEND_LIFT_NDC * lift)) * tanH));
       if (floor !== undefined) pitch0 = Math.min(pitch0, elev - Math.atan(floor * tanH));

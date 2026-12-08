@@ -12,6 +12,7 @@ import type { Prerender } from './prerender';
 import type { SledSoundId } from './sledsounds';
 import { BRIGHT_ARP, BRIGHT_VOICING, Key, brightRoot, fit, ladder, ladderIndexOf, mtof } from './theory';
 import { charmFamily } from '../sim/charms';
+import { winFamily, type WinFamily } from '../game/winbeat';
 import { TRICK } from '../sim/tricks';
 import { PRIO, Voice, VoicePool, bandComp, clamp, perc, rand, swell } from './voices';
 
@@ -1766,6 +1767,8 @@ export class Sfx {
       this.pieces.machineOff(t0, key);
       this.pieces.sting(verb, key, phase === 'won', t0);
     }
+    // (Round 12, b1, S2: the win's family over it.)
+    if (phase === 'won') this.winLayer(winFamily(verb), t0);
     if (verb === 'split' && (phase === 'lead' || phase === 'trail')) {
       this.pieces.clock(phase === 'lead', t0);
       return;
@@ -1922,6 +1925,58 @@ export class Sfx {
       default:
         break;
     }
+  }
+
+  /**
+   * Round 12 (b1, S2; game/winbeat.ts): a win's family layer, over the shared win and the piece's sting, each said the way
+   * its picture says it: the counted verbs a run of small bells up the chord as the wave of light runs up the line; the
+   * held verbs a slow swell that breathes in and out with the lens; the races a low horn's call answered a fourth up, the
+   * machine left behind; the air verbs a lift of air and one high, open bell (nothing in the hands to answer). Each sits
+   * under the shared win (probe.ts 'body' renders them offline). Nobody has heard them: written and measured, not listened.
+   */
+  private winLayer(fam: WinFamily, t0: number): void {
+    this.cued(`win.${fam}`);
+    const t = this.onGrid(t0, 2, 0.3);
+    const r = brightRoot(this.key(), 60);
+    if (fam === 'counted') {
+      const v = this.voice(t, 0.5, 0, 1, PRIO.payoff);
+      const gap = this.runGap(0.06);
+      [0, 4, 7, 12, 16].forEach((x, j) => this.at(v, t + 0.12 + j * gap, (tn) => fmBell(v, tn, mtof(r + 12 + x), 0.028, 0.32 + 0.08 * j, 3, 1)));
+    } else if (fam === 'held') {
+      const v = this.voice(t, 0.6, 0, 1, PRIO.payoff);
+      for (const x of [0, 7, 12]) {
+        const g = v.gain(0, v.out);
+        const end = swell(g.gain, t, 0.022, 0.45, 0.25, 0.35);
+        v.osc('triangle', mtof(r + x), t, end, v.filter('lowpass', 1400, 0.7, g));
+      }
+    } else if (fam === 'race') {
+      const v = this.voice(t, 0.4, 0, 1, PRIO.payoff);
+      const lo = r - 12;
+      this.brass(v, t + 0.1, [lo, lo + 7], 0.16, 0.028);
+      this.at(v, t + 0.1 + this.runGap(0.08) * 2, (tn) => this.brass(v, tn, [lo + 5, lo + 12], 0.32, 0.03));
+    } else {
+      const v = this.voice(t, 0.6, 0, 1, PRIO.payoff);
+      whoosh(v, t, 0.5, 600, 3200, 0.045, 0.8, v.bank.pink);
+      this.at(v, t + 0.3, (tn) => fmBell(v, tn, mtof(r + 24), 0.032, 1.2, 2, 0.9));
+    }
+  }
+
+  /**
+   * Round 12 (b1, R3): a close finish, over the line's own cue (finishCue): a thin held note through the photo's hold,
+   * swelling as the other rider closes, then, as the world comes back to speed (the close curve's hold ends about 2.3 s
+   * after the line: game/timescale.ts), a two-note verdict: up to the octave if you held them off, down to the minor third
+   * if they had you. Nobody has heard it: written and measured offline (probe.ts 'body'), not listened.
+   */
+  private closeFinish(t0: number, won: boolean): void {
+    this.cued(`finish.close.${won ? 'won' : 'lost'}`);
+    const r = brightRoot(this.key(), 64);
+    const v = this.voice(t0, 0.55, 0, 1, PRIO.payoff);
+    const g = v.gain(0, v.out);
+    const end = swell(g.gain, t0 + 0.15, 0.026, 1.9, 0.2, 0.25);
+    v.osc('sine', mtof(r + 12), t0 + 0.15, end, v.filter('lowpass', 2400, 0.7, g));
+    const tr = t0 + 2.3;
+    this.at(v, tr, (tn) => fmBell(v, tn, mtof(r + 7), 0.05, 0.4, 2, 1));
+    this.at(v, tr + 0.16, (tn) => fmBell(v, tn, mtof(r + (won ? 12 : 3)), 0.055, won ? 1.1 : 0.8, 2, 1));
   }
 
   // ---------------------------------------------------------------- round 7: the new verbs, the legend, the hero frame
@@ -2223,6 +2278,8 @@ export class Sfx {
         this.finishCue(t, b.rank, b.of);
         // Round 8: a best beaten lights the town (moments.ts): a soft bell for each lamp as it lights.
         if (b.pb) this.townBells(t + 0.25);
+        // Round 12 (b1, R3): within half a second of a ghost, the photo's held note and its verdict.
+        if (b.close) this.closeFinish(t, b.close.gap > 0);
         break;
       case 'moment':
         this.moment(b.verb, b.phase as string, b.n, b.of, t, b.key);

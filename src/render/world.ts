@@ -44,6 +44,7 @@ import { Props } from './props';
 import { NearForest } from './nearforest';
 import { SetPieces } from './landmarks';
 import { Moments } from './moments';
+import { Rewards } from './rewards';
 import { Rails } from './rails';
 import { Rider, type RiderPose } from './rider';
 import { grabDanger } from './trickpose';
@@ -296,6 +297,8 @@ export class World {
   readonly renderer: WebGLRenderer;
   readonly scene = new Scene();
   readonly cam = new ChaseCamera();
+  /** Round 12 (b1): the rewards' light (rewards.ts). */
+  private readonly rewards = new Rewards(this);
   /** The highlight reel's lens (render/reelcam.ts), set while a reel plays: it takes the camera after the
    *  chase has had its frame, and writes the cine state. Null in play, always. */
   lens: ((camera: PerspectiveCamera, focus: Vector3, dir: Vector3, dt: number) => void) | null = null;
@@ -2069,6 +2072,7 @@ export class World {
     this.cam.beats(beats, feel);
     this.ghosts.beats(beats, feel);
     if (v.mode === 'run') this.onBeats(beats, v);
+    this.flash = Math.max(this.flash, this.rewards.frame(v.mode, s, v.events, beats, feel, v.ghostPoses, dt, feel.reduced || reduced(), this.quality.detail === 'low'));
     if (v.mode === 'run') this.moments.beats(beats, s);
     this.spirit?.beats(beats);
     if (v.mode === 'run') this.marquee.beats(beats, s);

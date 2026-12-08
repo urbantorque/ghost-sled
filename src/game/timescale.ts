@@ -81,14 +81,52 @@ export function stompHoldS(streak: number): number {
   return 0.05 + 0.012 * (n - 1);
 }
 
+/** Round 12 (b1, F4 and S2): a set piece won. The picture's own motion (the motes of the win, the scarf, the piece's
+ *  things) eases to half speed by 60 ms, holds to 0.25 s and is back by 0.45 s, while the sim is fed real time all
+ *  through it: the sled, the steering and the ghosts are untouched (render channel only, DECISIONS 454: nothing new
+ *  slows the world under the hands). Reduced motion plays none of it and keeps the beat. */
+export const WIN_CURVE: readonly TimeKey[] = [
+  { at: 0, scale: 1 },
+  { at: 0.03, scale: 0.7 },
+  { at: 0.06, scale: 0.5 },
+  { at: 0.25, scale: 0.5 },
+  { at: 0.3, scale: 0.58 },
+  { at: 0.35, scale: 0.75 },
+  { at: 0.4, scale: 0.92 },
+  { at: 0.45, scale: 1 },
+];
+
+/** Round 12 (b1, F4): a lamplit line lit holds the picture's own motion near still for 50 ms (the render channel, as a
+ *  stomp's hold; STOMP_HOLD_SCALE), and a fall's hit stops the world for FALL_STOP_S on the feed and holds the picture for
+ *  FALL_HOLD_S: in a tumble the rider has nothing to steer (DECISIONS 454 allows the feed channel there), and the sim
+ *  stays tick-exact (only how much real time it is fed). Reduced motion plays neither. */
+export const LAMPLIT_HOLD_S = 0.05;
+export const FALL_STOP_S = 0.1;
+export const FALL_HOLD_S = 0.06;
+
+/** Round 12 (b1): F0's shortened ward (notes/r12-f0.md "Rewards with a body"): today's dip to 0.3 by 50 ms, held to 0.15 s
+ *  and back by 0.35 s, a third shorter. One of the ward's three for the owner's A/B (game/wardab.ts), never shipped
+ *  until the owner has ridden it. */
+export const WARD_SHORT_CURVE: readonly TimeKey[] = [
+  { at: 0, scale: 1 },
+  { at: 0.025, scale: 0.55 },
+  { at: 0.05, scale: 0.3 },
+  { at: 0.15, scale: 0.3 },
+  { at: 0.2, scale: 0.406 },
+  { at: 0.25, scale: 0.65 },
+  { at: 0.3, scale: 0.894 },
+  { at: 0.35, scale: 1 },
+];
+
 /** The finish's render-time ease (round 6, moved here from render/moments.ts in round 12 by the b1 lane, so the sled's
  *  picture and the ghosts' pose clock read one clock): full speed over the line, down to FINISH_SLOW by a third of a
  *  second, held to 1.1 s, and back to full by 2.2 s. `t` is the eased clock's own seconds since the line, as it always
  *  was (moments.ts read it so), so the hold lasts about 2.4 s of real time and the picture ends about 2.1 s behind the
  *  sim. The sim never slows (ART.md 8).
  *  Round 12 (b1, R3): a close finish, within CLOSE_FINISH_S of a ghost, goes deeper and holds longer: down to CLOSE_SLOW
- *  by 0.3 s, held to 0.75 s and back by 1.85 s of the eased clock (about 2.2 s of real time held, 4 s in all), so a
- *  rider up to half a second behind crosses the line inside the hold, side by side in the picture. */
+ *  by 0.3 s, held to 0.75 s and back by 1.85 s of the eased clock (under 0.4 of speed for about 3.2 s of real time, back to
+ *  speed by 4.6 s; today's is under 0.4 for 2.4 s), so a rider up to half a second behind crosses the line inside the
+ *  hold, beside you in the picture. */
 export const FINISH_SLOW = 0.38;
 export const CLOSE_SLOW = 0.25;
 /** A finish this close to a ghost's, in seconds either way, is a close finish. */

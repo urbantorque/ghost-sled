@@ -48,7 +48,6 @@ import { KEPT_PAINTS, PAINTS, paintById } from './paints';
 import { SLED_SHOP, TIER_NAMES, creditLines, fitTier, linesToGo, sledShop, tierState, tiersOn, trackOf, trackPrice } from './tracks';
 import { HATS, ORNAMENTS, SCARVES, SETS, SHELVES, SOUNDS, type ShelfId, type Source, TRAILS, freeItem, hatById, onSale, onShelf, ornamentById, scarfById, setPiecesFor, soundById, sourceLine, trailById } from './garage';
 import type { GarageItemView, GaragePieceShelf, GarageShelfKey, GarageSledView, GarageView, GarageAct } from '../ui/garageview';
-import { WARD_CURVE } from './timescale';
 import { courseFor, eventsFor } from '../sim/course';
 import { rollForVariant } from '../sim/moments';
 import { HintCoach, LENS_NEAR_M } from './hints';
@@ -60,6 +59,7 @@ import { type MissionCtx, type MissionResult, type MissionState, RunSummary, mis
 import { challengeShareTitle, crashLine, dailyHook, ellipsize, friendLine, liveMissionViews, missionsCrossed, nextUnlock, resultsRaceLine, runAgainLabel, runPay, titleGreeting } from './progress';
 import { ResolutionScaler, TierController, deviceClimbCeiling, guessTier } from './quality';
 import { Rumble } from './rumble';
+import { wardPickOf, wardTime } from './wardab';
 import { type InputSource, Run, type RunExtra, copySnap, emptySnap, lerpSnap } from './run';
 import { LINES_RUN } from '../sim/mech';
 import { charmGatesOf, charmPoolOf, firstRunOf } from './charmpool';
@@ -129,6 +129,8 @@ const DEV = new URLSearchParams(location.search);
 const DEV_ON = import.meta.env.DEV || DEV.has('debug');
 /** Round 12, the feel lab (feeldev.ts): the dev server's feel build, `?debug&feel=airBoost,softCap`. Null in a release. */
 const FEEL = import.meta.env.DEV ? feelSwitches(DEV.get('feel'), DEV.get('sens')) : null;
+/** Round 12 (b1): the ward's time for the owner's A/B (wardab.ts), `?debug&ward=short` or `ward=render`; today's in a release. */
+const WARD = wardTime(import.meta.env.DEV ? wardPickOf(DEV.get('ward')) : 'today');
 /** The attract reel starts at least 6 s into the replays: before that its riders sit on top of each
  *  other at the start line, where the ghost layer fades them, so the title showed no race at all.
  *  Within the first 30 s it starts where two riders duel side by side (pickAttractHero). */
@@ -198,8 +200,9 @@ export class App {
   private ui!: UI;
   private audio = new AudioEngine();
   private input!: InputController;
-  /** The pad's rumble: only while the pad is the last input used, the setting is on and motion is not reduced. */
-  private readonly rumble = new Rumble({ pad: () => this.input.activePad(), on: () => this.input.mode === 'gamepad' && this.save.data.settings.rumble && !reduced() });
+  /** The pad's rumble: only while the pad is the last input used, the setting is on and motion is not reduced. (Round 12,
+   *  b1: and a phone's touch pulse on the same terms, touch the last input used.) */
+  private readonly rumble = new Rumble({ pad: () => this.input.activePad(), on: () => this.input.mode === 'gamepad' && this.save.data.settings.rumble && !reduced(), buzz: () => this.input.mode === 'touch' && this.save.data.settings.rumble && !reduced() });
   private ghosts = new GhostManager();
   /** Turns each frame's sim and race events into beats and feel (window.__gs.director for probes). (Round 10, the load
    *  lane: a chunk of its own, made once the title is up, loadDirector; a run waits for it, so from Ride on it is there.) */
@@ -4866,7 +4869,7 @@ export class App {
     for (const e of events) {
       if (e.type === 'skyGate') this.gatesThisRun.push(e.id);
       // A ward cracks the lantern open with a beat of slow motion (round 6): the picture's clock only.
-      else if (e.type === 'ward') time.curve(WARD_CURVE, 'both');
+      else if (e.type === 'ward') time.curve(WARD.keys, WARD.channel);
     }
     // (Round 11, the main lane at qa's merge, DECISIONS 444: ticks in the air, not frames. Every reader takes it as ticks
     // (airTicks / 60 s), so at 144 and 165 Hz a flight read 2.4 and 2.75 times as long: every hop rang, the lens swung out
@@ -4951,6 +4954,7 @@ export class App {
     this.ui.beats(out.beats);
     // Before this frame's raw sounds, so streak and whisker data are known when they play.
     this.audio.beats(out.beats);
+    this.rumble.beats(out.beats);
     for (const e of events) {
       this.audio.simEvent(e);
       this.rumble.simEvent(e);

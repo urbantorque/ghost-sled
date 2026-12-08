@@ -7,7 +7,7 @@ import { ts } from './deck/settings';
 // Settings door or the pause card's Settings. Built once, then kept in sync with set(); every change is reported live
 // through onSettings. Three blocks, each its heading and its controls: Sound (three sliders, each its figure as a
 // percentage), Quality (five pills, one pressed, and a line saying what Auto is doing), and the two switches (control
-// hints; the pad's rumble once a pad has been used).
+// hints; vibration, the pad's rumble and a phone's touch pulse, once a pad has been used or on a phone that can buzz).
 
 type Vol = 'master' | 'music' | 'sfx';
 type Quality = SettingsModel['quality'];
@@ -18,6 +18,11 @@ const QUALITIES: Array<{ q: Quality; label: string }> = (['auto', 'low', 'medium
 const TIER: Record<SettingsModel['currentTier'], string> = { low: ts('settings.q.low'), medium: ts('settings.q.medium'), high: ts('settings.q.high'), ultra: ts('settings.q.ultra') };
 
 let uid = 0;
+
+/** A touch screen whose browser can vibrate (round 12, b1). */
+function canBuzz(): boolean {
+  return typeof navigator !== 'undefined' && typeof (navigator as Navigator & { vibrate?: unknown }).vibrate === 'function' && typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
+}
 
 export class SettingsPanel {
   readonly el: HTMLElement;
@@ -69,13 +74,16 @@ export class SettingsPanel {
       this.paintSwitches();
       this.hd.onSettings({ hints: this.m.hints });
     });
-    // The pad's rumble. The row shows once a gamepad has been used (.gs-has-pad on the UI root).
+    // The pad's rumble and a phone's touch pulse (round 12, b1: game/rumble.ts). The row shows once a gamepad has been
+    // used (.gs-has-pad on the UI root), and from the start on a touch screen whose browser can vibrate (Android's Chrome;
+    // not iOS Safari, which has no vibration to turn off).
     this.rumbleBtn = this.switchRow('rumble', ts('settings.rumble'), null, () => {
       this.m = { ...this.m, rumble: !this.m.rumble };
       this.paintSwitches();
       this.hd.onSettings({ rumble: this.m.rumble });
     });
     this.rumbleBtn.classList.add('gs9-set-rumble');
+    if (canBuzz()) this.rumbleBtn.classList.add('gs9-set-buzz');
 
     this.el.append(sound, h('div', 'gs9-sep'), qual, h('div', 'gs9-sep'), this.hintsBtn, this.rumbleBtn);
     this.set(this.m);
