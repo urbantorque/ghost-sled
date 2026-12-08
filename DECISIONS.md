@@ -6561,3 +6561,46 @@ that read apart.
       left alone.
     - *Still the owner's:* the CrazyGames upload of `dist/ghost-sled.zip` (90.16 MB, built from 10ce9b8), and the
       report's open questions.
+
+## Round 12: say less, feel more, and frames to spare
+
+The brief is `prompts/round-12-say-less-feel-more.md`, a designer's review of round 11 against the owner's 8.5 of 10:
+one voice at a time in the first three runs, the sled's verbs worth doing and felt, a goal, a finish and a verdict
+for each run, set pieces as the peaks, and room on the GPU spent on a sharper picture.
+
+450. **Round 12 begins: the branch, milestone 0's five lanes, and the heavy slot's rule** (the owner's word, 9
+    December: "Run milestone 0 only, then stop").
+    - *The branch.* The brief and `scripts/playtest/r12-timeline.ts` are committed on `main` (6cf26432); `round-12` is
+      cut from it. Nothing is merged, pushed or published without the owner's word.
+    - *The stop is the owner's.* Round 11's calls were the main lane's (433). Round 12's one stop is the owner's own: the
+      owner rides F0's feel build and approves the speaking order and the charm gate, each handling change by hand,
+      the run's goal, finish and results, the set pieces' plan and the perf targets. The main lane writes
+      `notes/r12-stop.md` for it: what each lane found, today's figure for every bar of section 2, a recommendation on
+      each of section 8's eleven decisions, and what in the brief should change. Then it waits.
+    - *Milestone 0 runs as five lanes at once* (`notes/r12-lanes.md`, `notes/r12-briefs/`), each in a worktree cut by
+      hand from `round-12`, Opus 5.5 at extra effort, fresh critics given only what they need: Q0 (who speaks, port
+      4910), G0 (where the GPU's time goes, 4920), F0 (the feel lab and the feel build, 4930), R0 (the run's arc,
+      4940), S0 (the set pieces' odds, 4950); the main lane 4905. F0's build and route are the stop's first need.
+    - *Every line of section 1 is a hypothesis.* Each lane checks its own lines and writes right, wrong or missed with
+      the figure behind it. Its notes carry three sections the stop lifts whole: today's figures, section 1 line by
+      line, and its recommendations.
+    - *The sim in milestone 0.* Section 3 opens it once, at milestone 2. Before that two lanes prototype in it as
+      mech0 did (434): F0's handling candidates behind one optional `SimConfig` field, off by default; S0's lab-only
+      tuning for `moments.ts`, never in a record or a Sim the game makes. With both absent, `tests/five.test.ts`, round
+      10's records (`r11open`) and round 11's (`r11mech`) replay exactly. **Why:** the owner cannot ride a change that
+      does not exist, and a change that exists only behind an absent field moves nothing a player meets.
+    - *Dev-only means the dev server.* A lane's switches and probes are gated on `import.meta.env.DEV`, not on
+      `?debug` alone: a release build honours `?debug` too (`app.ts DEV_ON`), and a feel switch on the public page would
+      let a player ride rules the ghosts and the Daily do not. A run with a feel switch on writes nothing to a real
+      save: the route rides a fixture save held in the page.
+    - *The slot scripts* (`browser-slot.sh`, `slot-take.sh`): a heavy take now waits while a lane holds the browser
+      slot and while any live playwright browser is open on the machine, ours or another project's, counted by the
+      browser's own process; and a browser take waits while the heavy slot is held. **Why:** the owner's rule for this
+      round, "never a heavy job beside an open browser", was a lane's own check until now (the 3 December bugcheck
+      came three minutes after a build beside a browser).
+    - *The machine at the start* (00:03): on mains at 100%, the CPU at 57%, another project's Playwright Chrome open
+      (`read-repeat.mjs`, from 00:00), so no sitting now. The renderer left from 8 December (PID 15836, another
+      project's, its browser gone; 449 took the slot by hand past it) still holds every browser take: `pw_open` counts
+      any process with a playwright profile. A change to count only a browser's own process was refused by this
+      session's permission check as weakening a safety check, so it is the owner's to allow; until then the lanes do
+      their browser-free work first and the slot waits.

@@ -33,6 +33,14 @@ pw_open() {
   case "$n" in ''|*[!0-9]*) return 1 ;; esac
   [ "$n" -gt 0 ]
 }
+# (Round 12, DECISIONS 450: for the heavy take only, a playwright Chrome, Edge or headless_shell that is a browser, not
+# one of its child processes.)
+pw_live() {
+  local n
+  n=$(powershell.exe -NoProfile -NonInteractive -Command "@(Get-CimInstance Win32_Process -Filter \"Name like '%chrom%' or Name like 'msedge%' or Name like 'headless_shell%'\" | Where-Object { (\$_.Name -like 'headless_shell*' -or \$_.CommandLine -like '*playwright_chromiumdev_profile*') -and \$_.CommandLine -notlike '*--type=*' }).Count" 2>/dev/null | tr -d '\r ')
+  case "$n" in ''|*[!0-9]*) return 0 ;; esac
+  [ "$n" -gt 0 ]
+}
 case "$cmd" in
   take-heavy)
     [ -z "$lane" ] && { echo "usage: take-heavy <lane>"; exit 1; }
@@ -43,7 +51,13 @@ case "$cmd" in
         since=$(cut -d' ' -f2 "$d/owner" 2>/dev/null)
         fresh "$since" 3600 || rm -rf "$d"
       fi
-      if mkdir "$d" 2>/dev/null; then echo "$lane $(now)" > "$d/owner"; echo heavy; exit 0; fi
+      # (Round 12, DECISIONS 450: never a heavy job beside an open browser. A heavy take also waits while a lane holds the
+      # browser slot, and while any live playwright browser is open on the machine, ours or another project's. A live
+      # browser is its own process, so a renderer left behind by a browser that has gone does not hold this take.)
+      busy=0
+      [ -f "$SLOTS/slot1/owner" ] && busy=1
+      [ "$busy" = 0 ] && pw_live && busy=1
+      if [ "$busy" = 0 ] && mkdir "$d" 2>/dev/null; then echo "$lane $(now)" > "$d/owner"; echo heavy; exit 0; fi
       [ "$(now)" -gt "$deadline" ] && { echo "the heavy slot was not free for an hour"; exit 2; }
       sleep 15
     done ;;
@@ -64,7 +78,8 @@ case "$cmd" in
         # (A lane that gave the slot under 15 s ago waits its turn.)
         gave=$(cat "$SLOTS/gave-$lane" 2>/dev/null || echo 0)
         anygave=$(cat "$SLOTS/gave-any" 2>/dev/null || echo 0)
-        if [ $(( $(now) - gave )) -ge 15 ] && [ $(( $(now) - anygave )) -ge 10 ] && [ ! -d "$d" ] && ! pw_open && mkdir "$d" 2>/dev/null; then
+        # (Round 12, DECISIONS 450: and never while a heavy job holds the heavy slot.)
+        if [ $(( $(now) - gave )) -ge 15 ] && [ $(( $(now) - anygave )) -ge 10 ] && [ ! -d "$d" ] && [ ! -f "$SLOTS/heavy/owner" ] && ! pw_open && mkdir "$d" 2>/dev/null; then
           echo "$lane $(now)" > "$d/owner"
           [ "$(cut -d' ' -f1 "$d/owner" 2>/dev/null)" = "$lane" ] && { echo "slot$s"; exit 0; }
         fi

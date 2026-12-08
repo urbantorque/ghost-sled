@@ -36,7 +36,8 @@ while :; do
     fi
     gave=$(cat "$SLOTS/gave-$lane" 2>/dev/null || echo 0)
     anygave=$(cat "$SLOTS/gave-any" 2>/dev/null || echo 0)
-    if [ $(( $(date +%s) - gave )) -ge 15 ] && [ $(( $(date +%s) - anygave )) -ge 10 ] && [ ! -d "$d" ] && ! pw_open && mkdir "$d" 2>/dev/null; then
+    # (Round 12, DECISIONS 450: and never while a heavy job holds the heavy slot, as browser-slot.sh's take.)
+    if [ $(( $(date +%s) - gave )) -ge 15 ] && [ $(( $(date +%s) - anygave )) -ge 10 ] && [ ! -d "$d" ] && [ ! -f "$SLOTS/heavy/owner" ] && ! pw_open && mkdir "$d" 2>/dev/null; then
       echo "$lane $(date +%s)" > "$d/owner"
       [ "$(cut -d' ' -f1 "$d/owner" 2>/dev/null)" = "$lane" ] && { echo "slot$s"; exit 0; }
     fi
