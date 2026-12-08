@@ -2271,8 +2271,10 @@ export class Sim {
   /** The speed a rider gets up at: a share of cruise, and above the least of it never more than the speed
    *  the fall began at. */
   private getUpSpeed(): number {
-    // (Round 12, the feel lab: quickUp pushes off harder. Null without SimConfig.feel: today's.)
-    const push = (this.has(CHARM.quick) ? 0.65 : this.fe !== null && this.fe.quickUp ? this.fe.t.upPush : GET_UP_SPEED) * this.cruiseSpeed();
+    // (Round 12, the feel lab: quickUp pushes off harder, and never softer than Quick Feet would. Null without
+    // SimConfig.feel: today's.)
+    const charm = this.has(CHARM.quick) ? 0.65 : GET_UP_SPEED;
+    const push = (this.fe !== null && this.fe.quickUp && this.fe.t.upPush > charm ? this.fe.t.upPush : charm) * this.cruiseSpeed();
     const had = this.fallSpeed > GET_UP_MIN ? this.fallSpeed : GET_UP_MIN;
     return had < push ? had : push;
   }

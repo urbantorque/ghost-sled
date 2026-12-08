@@ -92,7 +92,7 @@ import { tn } from '../ui/deck/night';
 import { tm } from '../ui/deck/missions';
 import { medalWord, trialWords, ttr } from '../ui/deck/trial';
 import { useFixture } from './devsave';
-import { feelStorage, feelSwitches, feelTag } from './feeldev';
+import { feelSave, feelStorage, feelSwitches, feelTag } from './feeldev';
 import { POOL_IDS, loadPool, poolFor, poolReady } from './pools';
 import { later, openLater } from './later';
 import { type GrudgeRow, type SettleResult, Settlement, cupMedalNow, dailyMedalNow, dailyStreakNow, isNemesis, medalFor, medalThresholds, settleBest, settleGrudge, settleRun, topScore } from './settle';
@@ -441,9 +441,14 @@ export class App {
     const nameSeed = hashString(String(Date.now()) + Math.random());
     // (Round 9, dev server only: `?debug&save=<name>` loads a save fixture in a store of its own, devsave.ts. The
     // release compiles this away and ships no fixture.)
-    if (import.meta.env.DEV && DEV.has('save')) useFixture(this.platform.storage, DEV.get('save') ?? '');
-    // (Round 12, dev server only: a feel build with no fixture holds the real save in the page too, feeldev.ts.)
-    if (import.meta.env.DEV && FEEL?.on && !DEV.has('save')) feelStorage(this.platform.storage);
+    // (Round 12, dev server only: a feel build that no fixture holds, none asked or none loaded, holds the save's key in
+    // the page itself, and its tag names a fixture only if one loaded: feeldev.ts feelSave.)
+    if (import.meta.env.DEV) {
+      const loaded = DEV.has('save') ? useFixture(this.platform.storage, DEV.get('save') ?? '') : null;
+      const held = feelSave(FEEL, loaded);
+      if (held.hold) feelStorage(this.platform.storage);
+      if (FEEL) FEEL.fixture = held.fixture;
+    }
     this.save = new SaveStore(this.platform.storage, ghostName(new Rng(nameSeed)));
     const guess = guessTier();
     const pref = this.save.data.settings.quality;
@@ -518,7 +523,7 @@ export class App {
     if (import.meta.env.DEV && FEEL?.on) {
       if (FEEL.quickKeys) this.input.keyRamp = QUICK_KEY_RAMP;
       this.input.sens = FEEL.sens;
-      feelTag(FEEL, DEV.get('save'));
+      feelTag(FEEL, FEEL.fixture);
     }
     this.ui = new UI(this.root, {
       onRide: () => this.ride(),
@@ -2426,6 +2431,8 @@ export class App {
       extra.charmPool = tc.charmPool;
       // (Round 11: a Trial rides the new rules as every mode does.)
       if (mech) extra.mech = mech;
+      // (Round 12, dev server only: and the feel build's candidates, so a Trial rides what the tag names.)
+      if (import.meta.env.DEV && FEEL?.sim) extra.feel = FEEL.sim;
     }
     this.run = new Run(tc ? tc.seed : this.mountain.seed, tc ? tc.chaos : chaos, sled, source, extra);
     // (Its tally, tick by tick, as the field's riders were judged.)
@@ -3453,7 +3460,9 @@ export class App {
   /** The reel as a link: the challenge link the game already has (the record itself), with a word that
    *  says to play it as a reel first. Nothing is filmed, and nothing but the record is sent. */
   private shareReel(rec: RunRecord): void {
-    const link = this.platform.inviteLink({ c: recordToString(rec), reel: '1' });
+    // (Round 12, dev server only: a link carries no feel candidate, so a feel run's would replay on today's handling.)
+    if (import.meta.env.DEV && FEEL?.sim) return void console.info('[feel] no reel link from a feel run: it would replay on today\'s handling');
+    const link =this.platform.inviteLink({ c: recordToString(rec), reel: '1' });
     const nav = navigator as Navigator & { share?: (d: { title: string; url: string }) => Promise<void> };
     const title = tl('reel.share.watch', { name: this.save.data.name, mountain: mountainName(this.mountain.id) });
     if (this.platform.deviceType !== 'desktop' && nav.share) nav.share({ title, url: link }).catch(() => undefined);
@@ -3462,6 +3471,7 @@ export class App {
 
   private shareChallenge(): void {
     if (!this.run) return;
+    if (import.meta.env.DEV && FEEL?.sim) return void console.info('[feel] no challenge link from a feel run: it would replay on today\'s handling');
     const rec = this.run.toRecord(this.save.data.name);
     const link = this.platform.inviteLink({ c: recordToString(rec) });
     const nav = navigator as Navigator & { share?: (d: { title: string; url: string }) => Promise<void> };
@@ -3643,7 +3653,9 @@ export class App {
     const score = sim.score;
     const run = this.run;
     const at = this.bestAtStart;
-    const best = settleBest(d, key, at, { score, distance: sim.distance, time: this.youStanding(sim).time, splits: sim.stageTicks.map((t) => t / 60), record: () => recordToString(run.toRecord(d.name)) });
+    // (Round 12, dev server only: a feel run's best keeps no record, so no "you" ghost rides it on today's handling: a
+    // record carries no feel candidate. feeldev.ts.)
+    const best = settleBest(d, key, at, { score, distance: sim.distance, time: this.youStanding(sim).time, splits: sim.stageTicks.map((t) => t / 60), record: () => (import.meta.env.DEV && FEEL?.sim ? '' : recordToString(run.toRecord(d.name))) });
     // (Round 10: a best alone no longer sends happytime, which a new player's early runs did almost every time; the
     // results send it for a real achievement: progress.ts happyFor.)
     if (best.newTop) this.newBestThisRun = true;
@@ -4129,6 +4141,8 @@ export class App {
       // (The night's depth in legs finished, on the leg it ended on: the album's Long Night stickers.)
       ...(this.nightEnd ? { nightLegs: this.nightEnd.legs } : {}),
     };
+    // (Round 12, dev server only: nor do a feel run's stickers keep its record for their frame, for the same reason.)
+    if (import.meta.env.DEV && FEEL?.sim) delete run.record;
     const outcome = settleSpine(d, run, this.spineSettlement);
     this.spineSettlement = outcome.settlement;
     // (Round 9: a set piece the mastery board opened turns over with the pages' rewards, its set named on it.)

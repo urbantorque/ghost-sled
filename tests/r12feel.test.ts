@@ -8,9 +8,11 @@ import { MOUNTAINS } from '../src/sim/mountains';
 import { type RunRecord, recordFromString, replayRecord } from '../src/sim/replay';
 import { MAX_SPEED, Sim, type SimConfig, TUMBLE_TICKS } from '../src/sim/sim';
 import { Bot } from '../src/bot/bot';
-import { FEEL_ALL, feelStorage, feelSwitches, feelTagText } from '../src/game/feeldev';
+import { FEEL_ALL, feelSave, feelStorage, feelSwitches, feelTagText } from '../src/game/feeldev';
+import { useFixture } from '../src/game/devsave';
 import { InputController, QUICK_KEY_RAMP } from '../src/game/input';
-import { SAVE_KEY } from '../src/game/save';
+import { SAVE_KEY, SaveStore } from '../src/game/save';
+import { CHARM } from '../src/sim/charms';
 import { STEER_CENTER } from '../src/sim/input';
 
 // Round 12, milestone 0 (notes/r12-f0.md): the feel lab's handling candidates live behind SimConfig.feel, off by default,
@@ -280,6 +282,29 @@ describe('what each candidate does, in a scripted moment', () => {
     expect(quick.n).toBeLessThan(now.n - 25);
     expect(quick.v).toBeGreaterThan(now.v);
   });
+
+  it('quickUp with Quick Feet held: the charm never makes the push-off softer than quickUp alone', () => {
+    const fall = (feel: FeelConfig | null, charm: boolean) => {
+      const sim = new Sim({ seed: MOUNTAINS[0].seed, chaos: roll(2), sled: 0, ...(feel ? { feel } : {}) }) as Any;
+      for (let t = 0; t < 900; t++) sim.step(packInput(STEER_CENTER, false, false));
+      if (charm) sim.charmMask |= 1 << CHARM.quick;
+      sim.s.invuln = 0;
+      sim.wipeout('rock');
+      let n = 0;
+      while (sim.s.tumble > 0 && n < 200) {
+        sim.step(packInput(STEER_CENTER, false, false));
+        n++;
+      }
+      return { n, v: sim.s.speed };
+    };
+    const charmToday = fall(null, true);
+    const quick = fall({ quickUp: true }, false);
+    const both = fall({ quickUp: true }, true);
+    expect(both.v).toBe(quick.v);
+    expect(both.n).toBe(quick.n);
+    // (The charm's own push, 0.65 of cruise, is softer than quickUp's 0.75: the fall here is fast enough to show it.)
+    expect(charmToday.v).toBeLessThan(both.v);
+  });
 });
 
 describe('the feel build: its switches, its guard and its tag (src/game/feeldev.ts)', () => {
@@ -313,6 +338,39 @@ describe('the feel build: its switches, its guard and its tag (src/game/feeldev.
     expect(real.get(SAVE_KEY)).toBe('{"runs":3}');
     store.setItem('other', 'y');
     expect(real.get('other')).toBe('y');
+  });
+
+  it('feelSave: holds the save whenever feel is on and no fixture loaded; the tag names only a fixture that loaded', () => {
+    const on = feelSwitches('airBoost');
+    expect(feelSave(null, null)).toEqual({ hold: false, fixture: null });
+    expect(feelSave(feelSwitches(null), null)).toEqual({ hold: false, fixture: null });
+    expect(feelSave(feelSwitches(null), 'mid-20')).toEqual({ hold: false, fixture: null });
+    expect(feelSave(on, 'mid-20')).toEqual({ hold: false, fixture: 'mid-20' });
+    expect(feelSave(on, null)).toEqual({ hold: true, fixture: null });
+    expect(feelSave(feelSwitches('off'), null)).toEqual({ hold: true, fixture: null });
+  });
+
+  it('a fixture asked for but not on the page: the save is still held, the tag names no fixture, and nothing reaches the real store', () => {
+    const before = '{"v":1,"runs":3}';
+    const real = new Map<string, string>([[SAVE_KEY, before]]);
+    const store = { getItem: (k: string) => real.get(k) ?? null, setItem: (k: string, v: string) => void real.set(k, v), removeItem: (k: string) => void real.delete(k), key: () => null, clear() {}, length: 0 };
+    const f = feelSwitches('airBoost');
+    const info = console.info;
+    console.info = () => undefined;
+    const loaded = useFixture(store, 'no-such-fixture');
+    console.info = info;
+    expect(loaded).toBeNull();
+    const held = feelSave(f, loaded);
+    expect(held).toEqual({ hold: true, fixture: null });
+    if (held.hold) feelStorage(store);
+    const save = new SaveStore(store as unknown as Storage, 'Tester');
+    save.data.runs = 99;
+    save.flush();
+    save.rebind(store as unknown as Storage);
+    save.data.runs = 100;
+    save.flush();
+    expect(real.get(SAVE_KEY)).toBe(before);
+    expect(feelTagText(f, held.fixture)).toBe('feel: airBoost · save held · not kept');
   });
 
   const key = (type: string, code: string): Event => Object.assign(new Event(type), { code, repeat: false, preventDefault() {} });
