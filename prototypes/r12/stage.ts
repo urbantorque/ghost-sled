@@ -231,50 +231,57 @@ function glyphImages(): Map<number, string> {
 /**
  * The sketch's row at a gate still: every arch's tag, from three seconds out. Today's game draws a row from 90 m
  * (archtags.ts TAG_FROM_M) and hushes a tag under the HUD's boxes, so at three seconds out on a fast gate a still has
- * no tags, or not all three. Where the arches are on screen comes from the same gate's still with the most tags the
- * game drew (the nearest of those): each arch's anchor is carried to this still's distance by the camera's
- * perspective (a point's offset from the horizon's vanishing point shrinks as one over its distance), and an arch the
- * game had hushed is put a lane's step from its neighbours. An approximation, for a sketch: the vanishing point is
- * taken as the screen's centre and the horizon line as HORIZON of its height (measured on the captures).
+ * no tags, or not all three. Where the row stands comes from the same gate's stills with the most tags the game drew:
+ * its height carried to this still's distance along the line the gate's two nearest whole stills make in one over
+ * distance (a point's height on screen goes as a + b / distance, the slope's own tilt in a and b), its tags' places
+ * kept (the game parts them by their widths, not by the arches' spread), and an arch the game had hushed put a lane's
+ * step from its neighbours. An approximation, for a sketch.
  */
-const HORIZON = 0.3;
 async function sketchRow(st: Still): Promise<Unit[]> {
-  const m = name.match(/^(w+)-r(d+)-[d.]+s-gate(d+)-ds$/);
+  const m = name.match(/^(\w+)-r(\d+)-[\d.]+s-gate(\d+)-\ds$/);
   const today = st.units.filter((u) => u.k === 'arch' && u.w);
   if (!m || st.z == null) return today;
   const [, form, runS, gS] = m;
   const gate = st.gates?.find((g) => g.index === Number(gS));
   if (!gate || gate.z == null) return today;
+  const gz = gate.z;
   const ids = gate.offers.filter((o) => o >= 0);
   const idx = await fetch(`./stills/index-${encodeURIComponent(form)}.json`).then((r) => (r.ok ? (r.json() as Promise<Array<{ tag: string; run: number; why?: string }>>) : []));
-  const sibs: Still[] = [];
-  for (const r of idx) if (r.run === Number(runS) && r.why && r.why.startsWith(`gate${gS}-`)) {
-    const s2 = r.tag === name ? st : await load(r.tag);
-    if (s2 && s2.z != null) sibs.push(s2);
-  }
   const archsOf = (s2: Still): Unit[] => s2.units.filter((u) => u.k === 'arch' && u.w);
-  sibs.sort((a, b) => archsOf(b).length - archsOf(a).length || (gate.z! - b.z!) - (gate.z! - a.z!));
-  const src = sibs.find((s2) => archsOf(s2).length >= 2);
-  if (!src) return today;
-  // The source's anchors by lane (left to right, as the offers stand).
+  const sibs: Still[] = [];
+  for (const r of idx) {
+    if (r.run !== Number(runS) || !r.why || !r.why.startsWith(`gate${gS}-`)) continue;
+    const s2 = r.tag === name ? st : await load(r.tag);
+    if (s2 && s2.z != null && archsOf(s2).length >= 2) sibs.push(s2);
+  }
+  if (!sibs.length) return today;
+  // The most tags, then the nearest: the anchors by lane (left to right, as the offers stand).
+  sibs.sort((a, b) => archsOf(b).length - archsOf(a).length || gz - b.z! - (gz - a.z!));
+  const src = sibs[0];
   const lanes: Array<{ x: number; y: number } | null> = ids.map((id) => {
     const u = archsOf(src).find((v) => v.x === gistOf(id));
     return u && u.w ? { x: u.w.x, y: u.w.y } : null;
   });
   const known = lanes.map((l, i) => (l ? i : -1)).filter((i) => i >= 0);
-  const [i0, i1] = [known[0], known[known.length - 1]];
+  const i0 = known[0];
+  const i1 = known[known.length - 1];
   const step = i1 > i0 ? (lanes[i1]!.x - lanes[i0]!.x) / (i1 - i0) : 0;
-  const rowY = Math.min(...known.map((i) => lanes[i]!.y));
-  const d0 = gate.z - src.z!;
-  const d = Math.max(1, gate.z - st.z);
-  const cx = st.vw / 2;
-  const hy = st.vh * HORIZON;
+  const rowOf = (s2: Still): number => Math.min(...archsOf(s2).map((u) => u.w!.y));
+  // The row's height at this distance: on the line through the two whole stills (y = a + b / distance), else as is.
+  let y = rowOf(src);
+  const d = Math.max(1, gz - st.z);
+  const two = sibs.filter((s2) => s2.z !== src.z).sort((a, b) => Math.abs(gz - a.z! - d) - Math.abs(gz - b.z! - d))[0];
+  if (two) {
+    const [da, ya] = [gz - src.z!, rowOf(src)];
+    const [db, yb] = [gz - two.z!, rowOf(two)];
+    if (Math.abs(1 / da - 1 / db) > 1e-4) {
+      const b = (ya - yb) / (1 / da - 1 / db);
+      y = ya + b * (1 / d - 1 / da);
+    }
+  }
   return ids.map((id, i) => {
-    const x0 = lanes[i] ? lanes[i]!.x : lanes[i0]!.x + (i - i0) * step;
-    const k = d0 / d;
-    const x = cx + (x0 - cx) * k;
-    const y = hy + (rowY - hy) * k;
-    return { id: 'arch#' + gistOf(id), k: 'arch', x: gistOf(id), r: null, w: { x, y, a: 1, col: undefined } };
+    const x = lanes[i] ? lanes[i]!.x : lanes[i0]!.x + (i - i0) * step;
+    return { id: 'arch#' + gistOf(id), k: 'arch', x: gistOf(id), r: null, w: { x, y, a: 1 } };
   });
 }
 
