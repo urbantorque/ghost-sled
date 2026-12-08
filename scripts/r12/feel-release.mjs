@@ -21,8 +21,11 @@ const list = (d) => {
 };
 const A = list(baseDir);
 const B = list(mineDir);
+// (A script whose only change is the hashed names of the chunks it imports, the same once those hashes are taken out.)
+const unhashed = (b) => b.toString('latin1').replace(/-[A-Za-z0-9_-]{8}\.(js|css)/g, '-HASH.$1');
 const marks = ['feel: ', 'not kept', '[feel]', 'quickKeys', 'feelStorage', 'airBoost', 'flatDrift', 'softCap', 'quickUp', 'jumpBuffer', 'quietTuck', 'lowDrift', 'softEase', 'driftLetGo'];
 let same = 0;
+let namesOnly = 0;
 let sizeA = 0;
 let sizeB = 0;
 const diff = [];
@@ -31,6 +34,7 @@ for (const [k, a] of A) {
   const b = B.get(k);
   if (!b) diff.push(`only in the base: ${a.name} (${a.size} B)`);
   else if (a.sha === b.sha) same++;
+  else if (unhashed(a.b) === unhashed(b.b)) namesOnly++;
   else {
     const hasA = marks.filter((m) => a.b.includes(m));
     const hasB = marks.filter((m) => b.b.includes(m));
@@ -41,5 +45,5 @@ for (const [k, b] of B) {
   sizeB += b.size;
   if (!A.has(k)) diff.push(`only in r12-f0: ${b.name} (${b.size} B)`);
 }
-console.log(`base ${A.size} files ${sizeA} B; r12-f0 ${B.size} files ${sizeB} B; ${same} the same bytes`);
+console.log(`base ${A.size} files ${sizeA} B; r12-f0 ${B.size} files ${sizeB} B; ${same} the same bytes; ${namesOnly} differ only in the hashed names of the chunks they import`);
 for (const d of diff) console.log(`  ${d}`);
