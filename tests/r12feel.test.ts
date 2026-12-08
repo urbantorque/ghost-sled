@@ -201,7 +201,7 @@ describe('what each candidate does, in a scripted moment', () => {
     expect(pop(low)!.e.vy).toBeLessThan(pop(now)!.e.vy);
   });
 
-  it('flatDrift: a drift let go before its first tier is quiet too; today it pops', () => {
+  it('flatDrift: a drift let go before its first tier pops as today; with the lab\'s quietUnpaid it is quiet', () => {
     const unpaid = (feel?: FeelConfig) => {
       const sim = new Sim({ seed: MOUNTAINS[0].seed, chaos: roll(2), sled: 0, ...(feel ? { feel } : {}) }) as Any;
       let start = -1;
@@ -219,7 +219,8 @@ describe('what each candidate does, in a scripted moment', () => {
     const now = unpaid();
     expect(now.tier).toBe(false);
     expect(now.took?.kind).toBe('pop');
-    expect(unpaid({ flatDrift: true }).took).toBeNull();
+    expect(unpaid({ flatDrift: true }).took?.kind).toBe('pop');
+    expect(unpaid({ flatDrift: true, tune: { quietUnpaid: true } }).took).toBeNull();
   });
 
   it('quietTuck: a crouch held past a second and let go on the flat is not a jump; a short one still is', () => {

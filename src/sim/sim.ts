@@ -1540,12 +1540,12 @@ export class Sim {
   }
 
   /** Round 12, the feel lab: a release on the snow with candidates on. On the flat (not a kicker's top), flatDrift lets a
-   *  drift go (paid or not yet) with no pop and lowDrift with a low hop; quietTuck lets a crouch held past its ticks go
-   *  with none. Any other release pops as today. */
+   *  paid drift go (and one not yet paid, with the lab's quietUnpaid) with no pop and lowDrift with a low hop; quietTuck
+   *  lets a crouch held past its ticks go with none. Any other release pops as today. */
   private feelPop(prevHold: number): void {
     const f = this.fe!;
     const flat = !this.onRampTop();
-    const drift = this.relTier > 0 || this.driftLetGo === this.tick;
+    const drift = this.relTier > 0 || (f.t.quietUnpaid && this.driftLetGo === this.tick);
     if (flat && drift && (f.flatDrift || f.lowDrift)) {
       if (!f.flatDrift) {
         this.s.vy = Math.max(this.s.vy, 0) + f.t.lowPop * this.sled.pop * this.mood.pop;

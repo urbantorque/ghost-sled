@@ -28,9 +28,6 @@ export interface FeelSwitches {
   names: string[];
 }
 
-const ALIASES: Record<string, FeelName | 'quickKeys'> = {};
-for (const n of [...FEEL_NAMES, 'quickKeys' as const]) ALIASES[n.toLowerCase()] = n;
-
 /** `feel=all`: every candidate but the alternatives (lowDrift, whose place flatDrift takes) and the sensitivity. */
 export const FEEL_ALL: readonly (FeelName | 'quickKeys')[] = ['airBoost', 'flatDrift', 'quietTuck', 'softCap', 'quickUp', 'jumpBuffer', 'quickKeys'];
 
@@ -43,8 +40,10 @@ export function feelSwitches(feel: string | null, sens: string | null = null): F
   for (const raw of feel.split(',')) {
     const k = raw.trim().toLowerCase();
     if (!k || k === 'off' || k === 'none') continue;
+    // (Matched here, not in a table built at load: nothing of this file runs at a release's load.)
+    const name = [...FEEL_NAMES, 'quickKeys' as const].find((n) => n.toLowerCase() === k);
     if (k === 'all') FEEL_ALL.forEach((n) => want.add(n));
-    else if (ALIASES[k]) want.add(ALIASES[k]);
+    else if (name) want.add(name);
     else unknown.push(raw);
   }
   const sim: FeelConfig = {};

@@ -8,7 +8,7 @@
 //               the pool is paid only on the snow (applyBoost in the ground step), so a drift let go, which pops, pays
 //               after the landing.
 //   flatDrift   A drift let go on the flat pays with no pop. Off a kicker's top it still pops, and at a lip the launch
-//               is the lip's as ever.
+//               is the lip's as ever. One let go before its first tier (nothing to pay) pops as today.
 //   lowDrift    The same, with a low hop in place of the pop (flatDrift wins if both are named).
 //   quietTuck   A crouch held on the snow past a second, let go on the flat with no drift paid, is not a jump. A tap is
 //               still a hop and a kicker's top still pops.
@@ -37,6 +37,8 @@ export interface FeelTune {
   upRate: number;
   /** jumpBuffer: how near touchdown a held press counts as begun on the snow (ticks; 0: the stomp's own window). */
   bufferTicks: number;
+  /** flatDrift, the lab's alternative: a drift let go before its first tier (nothing paid) goes quietly too. */
+  quietUnpaid: boolean;
 }
 
 export const FEEL_TUNE: FeelTune = {
@@ -50,6 +52,9 @@ export const FEEL_TUNE: FeelTune = {
   upPush: 0.75,
   upRate: 2,
   bufferTicks: 0,
+  // (Off: with it on, the clumsy pilot rode 9.2% slower, its unpaid let-gos no longer hopping, and the drifter drifted
+  // more and rode slower. notes/r12-f0.md "The candidates".)
+  quietUnpaid: false,
 };
 
 /** The candidates, by the names the feel build's URL and the lab use. */
