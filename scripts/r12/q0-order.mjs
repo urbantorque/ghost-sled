@@ -21,7 +21,9 @@ const PLACE_GAP = 2.0;
 const PLACE_FROM = 6.0;
 /** Shortest hold before a thing of higher rank may take a slot (s); right of way is at RIGHT_OF_WAY and over. */
 const MIN_HOLD = 0.6;
-const RIGHT_OF_WAY = 85;
+// (Your own fall or save, and the danger. The lesson in force is not: it waits out the 1.5 s like the rest, and the
+// rest are held back for the 1.5 s before it, as the coach knows its next step.)
+const RIGHT_OF_WAY = 88;
 
 const re = {
   fall: /wipeout|saved you|falls? left|not lit|no saves|wisp saved/i,
@@ -86,10 +88,10 @@ export function classify(k, x, runN) {
     case 'arch':
       return r('low', 72, { state: true, arch: true, run: 2 });
     case 'tag':
-      // (One rider's name, from 20 s on run 1: the arrivals table.)
-      return r('low', 30, { state: true, tag: true, from: runN === 1 ? 20 : 0 });
+      // (One rider's name, from 20 s on run 1 and 6 s on run 2, with the pill: the arrivals table.)
+      return r('low', 30, { state: true, tag: true, from: runN === 1 ? 20 : runN === 2 ? 6 : 0 });
     case 'edge':
-      return r('low', 25, { state: true, tag: true, ringed: true, from: runN === 1 ? 20 : 0 });
+      return r('low', 25, { state: true, tag: true, ringed: true, from: runN === 1 ? 20 : runN === 2 ? 6 : 0 });
     case 'say':
       return r('low', 15, { wait: 0.5, run: 3, quiet: true });
     case 'grave':
@@ -165,7 +167,16 @@ export function applyOrder(ev, runN) {
     gateLessons.add(l);
   }
   for (const r of rows) r.x = r.members.map((m) => m.x).join(' | ');
-  const reqs = all.filter((q) => q.k !== 'arch' && !gateLessons.has(q)).concat(rows);
+  // On touch the ring's words are its lesson's: one thing with the lesson standing beside it.
+  const ringsIn = new Set();
+  for (const g of all.filter((q) => q.k === 'ring')) {
+    const l = all.find((q) => q.k === 'lesson' && !gateLessons.has(q) && q.on <= g.off && q.off >= g.on);
+    if (!l) continue;
+    l.members ||= [Object.assign({}, l)];
+    l.members.push(g);
+    ringsIn.add(g);
+  }
+  const reqs = all.filter((q) => q.k !== 'arch' && !gateLessons.has(q) && !ringsIn.has(q)).concat(rows);
   // The race pill's rider, the rival: the tag whose name the pill or a race card or line carries.
   const named = new Set();
   for (const q of reqs) {
@@ -181,6 +192,7 @@ export function applyOrder(ev, runN) {
     }
   }
   const comboTipAt = reqs.filter((q) => q.lesson && q.combo).map((q) => q.on)[0] ?? Infinity;
+  const lessonsDue = reqs.filter((q) => q.lesson || (q.members && q.members.some((m) => m.k === 'lesson'))).map((q) => q.on);
   const slots = { top: null, low: null };
   const shownAt = new Map();
   const seen = new Map();
@@ -221,7 +233,9 @@ export function applyOrder(ev, runN) {
         else if (allowed(q, t)) live.push(q);
       }
     }
-    for (const slot of ['top', 'low']) {
+    // The higher ask of the two places goes first, so a low line never spends the 1.5 s a lesson is waiting for.
+    const top1 = (sl) => Math.max(-1, ...live.filter((q) => q.slot === sl && q !== slots[sl]).map((q) => q.rank));
+    for (const slot of top1('low') > top1('top') ? ['low', 'top'] : ['top', 'low']) {
       const cur = slots[slot];
       const curLive = cur && live.includes(cur);
       if (cur && !curLive) slots[slot] = null;
@@ -238,6 +252,9 @@ export function applyOrder(ev, runN) {
       const g = best.k + '|' + normK(best.k, best.x);
       const isNew = !(seen.has(g) && t - seen.get(g) < GRACE) && !(holder && normK(holder.k, holder.x) === normK(best.k, best.x));
       if (isNew && t - lastNew < NEW_GAP && best.rank < RIGHT_OF_WAY) continue;
+      // The coach knows its next step (teach.ts): no other new thing in the 1.5 s before a lesson is due.
+      const isLesson = best.lesson || (best.members && best.members.some((m) => m.k === 'lesson'));
+      if (isNew && !isLesson && best.rank < RIGHT_OF_WAY && lessonsDue.some((l) => l > t && l - t < NEW_GAP)) continue;
       if (holder && !holder.state) holder.cut = true;
       slots[slot] = best;
       best.grantedAt = t;

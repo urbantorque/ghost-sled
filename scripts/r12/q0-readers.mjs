@@ -1,9 +1,11 @@
 // Round 12, the q0 lane: the charm gate readers' packets (brief item 4, and item 8's sketch). Each packet is one gate's
 // approach, three frames at three, two and one second out, copied under neutral names into a folder of its own; the key
 // (which capture, which run and gate, the arches' charms left to right) is written beside the readers' folder, never in it.
-//   node scripts/r12/q0-readers.mjs <set> <report.json>[@<frames dir>] ... [--n 10] [--runs 2,3] [--frames-from <dir>]
-//     <set>: the folder under shots/r12/q0/readers/ (today, sketch). Frames are the count's `r<n>-<t>s-gate<i>-<k>s.jpg`
-//     (or, with --frames-from, the prototype's own frames named `<form>-r<n>-gate<i>-<k>s.jpg`).
+//   node scripts/r12/q0-readers.mjs <set> <report.json>[@<frames dir>] ... [--n 10] [--runs 2,3]
+//        [--frames-from <dir> [--suffix -sketch.jpg]] [--neutral <dir>]
+//     <set>: the folder under shots/r12/q0/readers/ (today, sketch). Frames are a count's `r<n>-<t>s-gate<i>-<k>s.jpg`
+//     or a stills capture's `<tag>-ui.jpg`; with --frames-from, a prototype's frames of the same stills, `<tag><suffix>`.
+//     --neutral: the packets copied again under a folder whose path names nothing (the readers' own copies).
 import { copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { basename, dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -21,7 +23,7 @@ export function charmTable() {
 }
 
 /** Every gate approach a report shot whole (all of 3, 2 and 1 s), with its arches left to right. */
-export function approaches(R, form, framesFrom) {
+export function approaches(R, form, framesFrom, suffix = '-sketch.jpg') {
   const ev = R.events ?? [];
   const gates = new Map();
   let run = 0;
@@ -32,11 +34,14 @@ export function approaches(R, form, framesFrom) {
     if (!gates.has(id)) gates.set(id, { form, run, gate: e.gate, offers: e.offers, v: e.v, ks: {} });
   }
   const shots = (R.runs ?? []).flatMap((r) => r.frames ?? []).filter((f) => typeof f === 'string');
+  // A stills capture names its frames by tag (`keys-r2-002.5s-gate0-3s`): the game's own is `<tag>-ui.jpg`, a
+  // prototype's (framesFrom) `<tag><suffix>`.
+  const tags = Object.keys(R.stills ?? {});
   for (const g of gates.values()) {
     for (const k of [3, 2, 1]) {
-      if (framesFrom) {
-        const f = `${form}-r${g.run}-gate${g.gate}-${k}s.jpg`;
-        if (existsSync(join(framesFrom, f))) g.ks[k] = join(framesFrom, f);
+      if (R.mode === 'stills') {
+        const tag = tags.find((t) => new RegExp(`-r${g.run}-[0-9.]+s-gate${g.gate}-${k}s$`).test(t));
+        if (tag) g.ks[k] = framesFrom ? join(framesFrom, tag + suffix) : tag + '-ui.jpg';
         continue;
       }
       const f = shots.find((s) => new RegExp(`^r${g.run}-[0-9.]+s-gate${g.gate}-${k}s(\\.jpg)?$`).test(basename(s)));
@@ -59,6 +64,8 @@ if (cli) {
   const n = Number(opt('--n', '10'));
   const runs = opt('--runs', '2,3').split(',').map(Number);
   const framesFrom = opt('--frames-from', '');
+  const suffix = opt('--suffix', '-sketch.jpg');
+  const neutral = opt('--neutral', '');
   const [set, ...inputs] = args;
   const C = charmTable();
   let all = [];
@@ -67,8 +74,9 @@ if (cli) {
     const R = readReport(file);
     const form = basename(file, '.json');
     const dir = dirArg ?? join(dirname(file), form);
-    const got = approaches(R, form, framesFrom).filter((g) => runs.includes(g.run));
+    const got = approaches(R, form, framesFrom, suffix).filter((g) => runs.includes(g.run));
     for (const g of got) for (const k of [3, 2, 1]) if (!framesFrom) g.ks[k] = join(dir, basename(g.ks[k]));
+    for (const g of got) g.src = R.mode;
     all = all.concat(got);
   }
   if (!all.length) {
@@ -86,8 +94,12 @@ if (cli) {
     const code = `reader-${String(i + 1).padStart(2, '0')}`;
     mkdirSync(join(out, code));
     [3, 2, 1].forEach((k, j) => copyFileSync(g.ks[k], join(out, code, `${j + 1}.jpg`)));
+    if (neutral) {
+      mkdirSync(join(neutral, code), { recursive: true });
+      [3, 2, 1].forEach((k, j) => copyFileSync(g.ks[k], join(neutral, code, `${j + 1}.jpg`)));
+    }
     const arches = g.offers.filter((o) => o >= 0).map((o) => ({ id: o, ...C[o] }));
-    key.push({ reader: code, form: g.form, run: g.run, gate: g.gate, speed: g.v, frames: [3, 2, 1].map((k) => g.ks[k]), arches });
+    key.push({ reader: code, src: g.src, form: g.form, run: g.run, gate: g.gate, speed: g.v, frames: [3, 2, 1].map((k) => g.ks[k]), arches });
   }
   writeFileSync(join(MAIN, 'shots/r12/q0/readers', `${set}-key.json`), JSON.stringify({ set, approaches: all.length, key }, null, 1));
   console.log(`${set}: ${n} packets from ${all.length} whole approaches -> ${out}`);
