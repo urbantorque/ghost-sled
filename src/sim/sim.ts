@@ -12,6 +12,7 @@ import { DOUBLE_GAP, GRAB_LATCH, GRAB_STEER, LATCH_TICKS, LET_GO_TICKS, SIGNATUR
 import { CHAIN_FLIGHT, KINDLE_COLD, KINDLE_REACH, LEGEND_AHEAD, WAKE_MIN, pathOff, LEGEND_ID0, type LegendPlay, type MomentPlay, RIBBON_CAP, RIBBON_HW, RIBBON_RATE, coastSeconds, fallPace, fallZ, flamePace, gateX, legendFor, machineZ, momentPlays, pathX } from './moments';
 import { type LineOut, type MechConfig, MechState, type MechTune, outOf, outWeight } from './mech';
 import { type FeelConfig, type FeelOn, WINDOW_FEEL, feelOn } from './feel';
+import { PART_FAMILY, type PartMeasure, partDue } from './partcredit';
 
 // The deterministic run simulation. One call to step() advances exactly one 60 Hz tick.
 
@@ -201,8 +202,11 @@ export type SimEvent =
    *  threaded, a ring flown or a step stomped (n of `of`), 'miss' as one is not (n back to 0 for gates and
    *  rings, the run of steps over), 'lead' and 'trail' as the rider passes the race's machine or it passes
    *  back (the carry: 'trail' as a fall or a ward gutters the flame, 'lead' as it catches again), 'close' as a
-   *  collapse's fall comes within a few metres, and 'won' or 'lost' as it is decided. */
-  | { type: 'moment'; index: number; phase: 'start' | 'step' | 'miss' | 'lead' | 'trail' | 'close' | 'won' | 'lost'; n: number; of: number }
+   *  collapse's fall comes within a few metres, and 'won' or 'lost' as it is decided.
+   *  Round 12, the window (a run with SimConfig.window, the record's bit 30), on 'won' and 'lost' only (MomentResult):
+   *  what the decision paid and lit, and for a counted verb how far short it fell. Its 'lost' n is then the count reached
+   *  (gates and marks threaded in all, a row's best), not the count since the last miss. */
+  | ({ type: 'moment'; index: number; phase: 'start' | 'step' | 'miss' | 'lead' | 'trail' | 'close' | 'won' | 'lost'; n: number; of: number } & Partial<MomentResult>)
   /** The run's legend moment (moments.ts LEGENDS): 'warn' as it comes up, 'start' as the rider reaches it, 'step'
    *  as a ribbon lights another quarter lantern (n quarters), 'end' as the rider leaves it. */
   | { type: 'legend'; phase: 'warn' | 'start' | 'step' | 'end'; slot: number; n: number }
@@ -230,6 +234,21 @@ export type SimEvent =
    *  out (n: lamps taken before it went; why) or lit (gain: the lantern it lit), a ghost's gift (n: this run's gifts so
    *  far; gain). `line`: the line's index (mech.ts lampLines). */
   | { type: 'mech'; what: 'lamp' | 'lineOut' | 'lineLit' | 'gift'; n: number; gain: number; line?: number; why?: LineOut };
+
+/** Round 12, the window: what a set piece's decision paid (partcredit.ts), on its 'won' and 'lost' events. The lantern's
+ *  own 'lit' event fires beside it, apart, when a cell fills: a part credit can fill one on a loss, and a listener tells a
+ *  lit cell from a won piece by the two events. */
+export interface MomentResult {
+  /** Charge units the decision put in the lantern: after the sled's gain and the flow, and 0 when it was full. */
+  paid: number;
+  /** What it was due, as a share of a lantern before the gain: 1 a win, 0.5 or 0.25 part credit, 0 nothing. */
+  due: number;
+  /** A lantern cell filled by this pay. */
+  lit: boolean;
+  /** A counted verb: how many short of the count (0 on a win, and on a full count that still lost); -1 for a verb that
+   *  counts nothing (a way held, a race, the flame). */
+  short: number;
+}
 
 export interface SimConfig {
   seed: number;
@@ -2560,11 +2579,14 @@ export class Sim {
       mo.pace = p.verb === 'collapse' ? fallPace(p, s.speed) : p.verb === 'carry' ? p.flame0 : p.verb === 'follow' || p.verb === 'surge' ? 0 : p.pace;
       mo.of = momentCount(p);
       if (p.verb === 'carry') mo.n = Math.ceil(10 * p.flame0);
+      if (this.w) this.pcStart();
       this.events.push({ type: 'moment', index: p.index, phase: 'start', n: mo.n, of: mo.of });
     }
     const p = this.plays[mo.active];
     const ticks = this.tick - mo.t0;
     const say = (phase: 'step' | 'miss' | 'lead' | 'trail' | 'close', n: number): void => {
+      // (Round 12, the window: the best count a step reached, for a loss's part credit.)
+      if (this.w && phase === 'step' && n > this.pc.best) this.pc.best = n;
       this.events.push({ type: 'moment', index: p.index, phase, n, of: mo.of });
     };
     switch (p.verb) {
@@ -2695,6 +2717,7 @@ export class Sim {
             this.momentEnd(p, true);
             return;
           } else if (e.type === 'land' && mo.aux === 1 && !e.late) {
+            if (this.w) this.pcLand(e);
             const good = e.quality !== 'sketchy' && e.botched !== true && e.airtime >= 1;
             if (p.row && good && e.quality === 'clean' && e.airtime >= 4) {
               mo.aux = 2;
@@ -2725,6 +2748,7 @@ export class Sim {
           mo.aux++;
           if (!p.row) mo.at++;
           const held = p.row ? mo.aux : mo.at;
+          if (this.w && held > this.pc.held) this.pc.held = held;
           const q = Math.floor((4 * held) / p.need);
           if (q > mo.n && q < 4) {
             mo.n = q;
@@ -2817,6 +2841,7 @@ export class Sim {
           const gx = gateX(g, ticks);
           if (x >= gx - g.hw && x <= gx + g.hw) {
             mo.n++;
+            if (this.w) this.pc.got++;
             this.charge(GATE_UNITS, true);
             const r = this.combo.add('lanternGate', 150);
             this.events.push({ type: 'style', kind: 'lanternGate', points: r.points, chain: r.chain, mult: r.mult });
@@ -2875,6 +2900,12 @@ export class Sim {
         if (s.grounded && s.drifting && surf.ice && surf.drag < 0.5) {
           mo.n++;
           mo.aux = s.driftDir;
+          if (this.w) {
+            const pc = this.pc;
+            if (mo.n > pc.held) pc.held = mo.n;
+            if (s.driftDir > 0) pc.right = mo.n > pc.right ? mo.n : pc.right;
+            else pc.left = mo.n > pc.left ? mo.n : pc.left;
+          }
           if (p.both) {
             const bit = s.driftDir > 0 ? 1 : 2;
             if (mo.n === p.each && !(mo.mask & bit)) {
@@ -2957,6 +2988,7 @@ export class Sim {
           for (const e of this.events) {
             if (e.type !== 'land' || e.late || e.airtime < 0.8) continue;
             const ok = (e.quality === 'clean' || e.quality === 'perfect') && e.halfTurns >= p.half && e.flips >= p.flips;
+            if (this.w) this.pcLand(e);
             mo.n = ok ? 1 : 0;
             this.momentEnd(p, ok);
             break;
@@ -3160,12 +3192,137 @@ export class Sim {
     const mo = this.mo;
     if (mo.active !== p.index) return;
     mo.active = -1;
+    // (Round 12: the window pays part credit, and says what the decision paid and lit.)
+    if (this.w) return this.momentPaid(p, won);
     if (won) {
       this.stats.momentsWon++;
       this.stats.momentMask |= 1 << p.index;
       this.charge(LANTERN, true);
     }
     this.events.push({ type: 'moment', index: p.index, phase: won ? 'won' : 'lost', n: mo.n, of: mo.of });
+  }
+
+  /** Round 12, the window (partcredit.ts): a set piece's measure as it plays. Gates and marks threaded in all (the count
+   *  goes back to 0 on a miss), the best count reached, the longest hold (and each way's), the landing that decided it,
+   *  and the falls and wards when it began. Kept only on a window run; never mixed in the hash (nothing reads it but the
+   *  decision's pay, which the lantern carries). */
+  private readonly pc = { got: 0, best: 0, held: 0, right: 0, left: 0, falls: 0, wards: 0, air: -1, quality: '', half: 0, flips: 0 };
+
+  private pcStart(): void {
+    const pc = this.pc;
+    pc.got = 0;
+    pc.best = 0;
+    pc.held = 0;
+    pc.right = 0;
+    pc.left = 0;
+    pc.falls = this.s.falls;
+    pc.wards = this.stats.wards;
+    pc.air = -1;
+    pc.quality = '';
+    pc.half = 0;
+    pc.flips = 0;
+  }
+
+  /** The landing a flight's piece is decided on (soar, flourish). */
+  private pcLand(e: { airtime: number; quality: string; halfTurns: number; flips: number }): void {
+    const pc = this.pc;
+    pc.air = e.airtime;
+    pc.quality = e.quality;
+    pc.half = e.halfTurns;
+    pc.flips = e.flips;
+  }
+
+  /** How close a piece came, in its own measure (S0's lab measure, scripts/r12/s0-lib.ts, made the sim's). */
+  private partMeasure(p: MomentPlay): PartMeasure {
+    const s = this.s;
+    const mo = this.mo;
+    const pc = this.pc;
+    const fell = s.falls > pc.falls || this.stats.wards > pc.wards || s.tumble > 0;
+    const m: PartMeasure = { got: 0, of: mo.of, share: 0, ok: false, fell };
+    const along = (to: number): number => clamp((s.z - p.z0) / Math.max(1, to - p.z0), 0, 1);
+    switch (p.verb) {
+      case 'gates':
+      case 'beam':
+        m.got = pc.got;
+        break;
+      case 'steps':
+      case 'awnings':
+      case 'chain':
+        m.got = Math.min(mo.of, Math.max(pc.best, mo.n));
+        break;
+      case 'kindle':
+        m.got = Math.min(mo.of, mo.n);
+        break;
+      case 'rings':
+      case 'shatter':
+      case 'peal':
+      case 'stacks':
+      case 'washing':
+        m.got = Math.min(mo.of, mo.n);
+        break;
+      case 'slide':
+        if (p.both) {
+          const ways = (mo.mask & 1 ? 1 : 0) + (mo.mask & 2 ? 1 : 0);
+          // (The longest hold of a way not done: mask bit 1 is a slide to the right.)
+          const undone = !(mo.mask & 3) ? Math.max(pc.right, pc.left) : !(mo.mask & 1) ? pc.right : pc.left;
+          const part = ways < 2 ? Math.min(0.99, undone / Math.max(1, p.each)) : 0;
+          m.share = clamp((ways + part) / 2, 0, 1);
+        } else m.share = clamp(pc.held / Math.max(1, p.need), 0, 1);
+        break;
+      case 'glaze':
+        m.share = clamp(pc.held / Math.max(1, p.need), 0, 1);
+        break;
+      case 'follow':
+        m.share = clamp(mo.pace / Math.max(1, p.need), 0, 1);
+        break;
+      case 'soar': {
+        // (Never flown: nothing. Long in the air: its time over the time asked. Stomped: a clean flight of four seconds is
+        // two thirds of it. Across: how near the far shelf it came down. A sketchy landing counts at 0.6.)
+        if (pc.air < 0) break;
+        const rough = pc.quality === 'sketchy' ? 0.6 : 1;
+        if (p.need > 0) m.share = clamp((pc.air * TICK_RATE) / p.need, 0, 1) * rough;
+        else if (p.row) m.share = pc.air >= 4 ? 0.67 : clamp(pc.air / 4, 0, 1) * 0.6;
+        else m.share = clamp(1 - (p.far - s.z) / 60, 0, 1) * rough;
+        break;
+      }
+      case 'carry':
+        // (A flame still guttering at the line came within a breath of it.)
+        m.share = s.z >= p.z1 - 1 ? 0.95 : along(p.z1);
+        break;
+      case 'collapse':
+        m.share = along(p.from === 1 ? p.keystone : p.z1);
+        break;
+      case 'surge':
+        m.share = mo.pace / Math.max(1, p.speed);
+        m.ok = mo.pace >= p.speed;
+        break;
+      case 'flourish': {
+        const want = p.half + p.flips;
+        m.share = want > 0 ? (Math.min(pc.half, p.half) + Math.min(pc.flips, p.flips)) / want : 0;
+        m.ok = pc.quality === 'clean' || pc.quality === 'perfect';
+        break;
+      }
+    }
+    return m;
+  }
+
+  /** A set piece decided on a window run: a win lights a whole lantern, a loss close part of one (partcredit.ts), and the
+   *  decision says what it paid and lit. */
+  private momentPaid(p: MomentPlay, won: boolean): void {
+    const mo = this.mo;
+    const s = this.s;
+    const m = this.partMeasure(p);
+    const due = partDue(p.verb, won, m);
+    if (won) {
+      this.stats.momentsWon++;
+      this.stats.momentMask |= 1 << p.index;
+    }
+    const before = s.lantern;
+    const cells = this.cells;
+    if (due > 0) this.charge(LANTERN * due, true);
+    const counted = PART_FAMILY[p.verb] === 'counted';
+    const short = counted ? (won ? 0 : Math.max(0, m.of - m.got)) : -1;
+    this.events.push({ type: 'moment', index: p.index, phase: won ? 'won' : 'lost', n: counted && !won ? m.got : mo.n, of: mo.of, paid: s.lantern - before, due, lit: this.cells > cells, short });
   }
 
   /** Over the line the sled runs on through the square and stops: no hands, nothing to hit. */

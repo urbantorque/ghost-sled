@@ -19,8 +19,68 @@ export function machineName(key: string): string {
 
 export type MomentPhase = 'start' | 'step' | 'miss' | 'lead' | 'trail' | 'close' | 'won' | 'lost';
 
-/** The chip's line for a set piece's beat, or null when the beat changes nothing it says. */
-export function momentLine(verb: MomentVerb, key: string, phase: MomentPhase, n: number, of: number): string | null {
+/** Round 12 (the sim's window): what a decision paid and lit, as the sim's moment event carries it (sim.ts MomentResult). */
+export interface MomentPaid {
+  /** Charge units it put in the lantern (0 when the lantern was full). */
+  paid: number;
+  /** What it was due, a share of a lantern: 1 a win, 0.5 or 0.25 part credit, 0 nothing. */
+  due: number;
+  /** A lantern cell filled by this pay. */
+  lit: boolean;
+  /** A counted verb: how many short of the count (0 a full count); -1 for a verb that counts nothing. */
+  short: number;
+}
+
+/** The counted verbs' deck ids for a loss said as a result (round 12): `chip.<id>.short`, `.none`, and the plain `.lost`. */
+const SHORT: Partial<Record<MomentVerb, string>> = {
+  rings: 'rings',
+  gates: 'gates',
+  beam: 'beam',
+  steps: 'steps',
+  shatter: 'bells',
+  peal: 'bells',
+  stacks: 'stacks',
+  kindle: 'kindle',
+  chain: 'chain',
+  awnings: 'awnings',
+  washing: 'washing',
+};
+
+/** Gates and the beam count again from 0 after a miss, so only the sim's own shortfall says how far short they came. */
+const RECOUNTED = new Set<MomentVerb>(['gates', 'beam']);
+
+/** A counted verb lost, said as a result in four words or fewer: how far short, in words, or none at all (round 12,
+ *  DECISIONS 454 item 7). Null where the count cannot say it (the verb's plain line then stands). */
+function shortLine(verb: MomentVerb, n: number, of: number, short: number | undefined): string | null {
+  const id = SHORT[verb];
+  if (!id) return null;
+  const k = short !== undefined && short >= 0 ? short : RECOUNTED.has(verb) ? -1 : Math.max(0, of - n);
+  if (k < 0) return null;
+  const got = of - k;
+  if (k === 0) return verb === 'kindle' ? tp('chip.kindle.row') : null;
+  if (got <= 0) return tp(`chip.${id}.none` as Parameters<typeof tp>[0]);
+  const word = k >= 2 && k <= 9 ? tp(`chip.k.${k}` as Parameters<typeof tp>[0]) : String(k);
+  return tp(`chip.${id}.short` as Parameters<typeof tp>[0], { n: k, k: word });
+}
+
+/** The chip's line for a set piece's beat, or null when the beat changes nothing it says. A loss of a counted verb says how
+ *  far short it came (round 12). `paid` (the sim's window, on 'won' and 'lost'): given, the line is the whole result, the
+ *  lantern's part included (" · Lantern lit" when one lit, " · Lanterns full" for a win the full lantern could not take);
+ *  absent, the result alone, as beatsui.ts adds its own lantern words until wave B wires this. */
+export function momentLine(verb: MomentVerb, key: string, phase: MomentPhase, n: number, of: number, paid?: MomentPaid): string | null {
+  const line = verbLine(verb, key, phase, n, of, paid);
+  if (!line || !paid || (phase !== 'won' && phase !== 'lost')) return line;
+  if (paid.lit) return tp('chip.out.lantern', { line });
+  if (phase === 'won' && paid.due > 0 && paid.paid <= 0) return tp('chip.result.full', { line });
+  return line;
+}
+
+function verbLine(verb: MomentVerb, key: string, phase: MomentPhase, n: number, of: number, paid?: MomentPaid): string | null {
+  // (Round 12: a counted verb's loss, said as a result.)
+  if (phase === 'lost') {
+    const s = shortLine(verb, n, of, paid?.short);
+    if (s) return s;
+  }
   const m = machineName(key);
   const c = { m, n, of };
   const zero = { n: 0, of };
