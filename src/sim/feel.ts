@@ -42,7 +42,9 @@ export interface FeelTune {
 export const FEEL_TUNE: FeelTune = {
   lowPop: 1.6,
   tuckTicks: 60,
-  softEase: 3,
+  // (6, not the first tune's 3: at 3 the middling pilot rode 2.6% quicker and the expert 6.4%; at 6, 2.0% and 2.7%,
+  // the bot at 0.45 0.4%. notes/r12-f0.md "The candidates".)
+  softEase: 6,
   softRoom: 12,
   softAll: false,
   upPush: 0.75,
