@@ -110,6 +110,8 @@ async (page) => {
         timer: g0.available,
         mountain: g.mountain && g.mountain.id,
         snowAtLoad: snow0,
+        pixelRatio: w.renderer.getPixelRatio(),
+        targets: w.post && w.post.targets ? w.post.targets.map((t) => [t.width, t.height, t.samples, !!t.depthTexture]) : null,
         snowLite: !!(w.terrain && w.terrain.lite),
       };
     },
@@ -168,6 +170,7 @@ async (page) => {
         tierNow: g.tiers.tier,
         scaleNow: w.post.resScale,
         snowNow: w.liteSnow,
+        targetsNow: w.post && w.post.targets ? w.post.targets.map((t) => [t.width, t.height, t.samples, !!t.depthTexture]) : null,
         snowLiteNow: !!(w.terrain && w.terrain.lite),
         programs: w.renderer.info.programs ? w.renderer.info.programs.length : null,
         memory: { ...w.renderer.info.memory },

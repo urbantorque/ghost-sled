@@ -13,7 +13,16 @@ S=r12-g0
 mkdir -p "$OUT"
 log() { echo "$(date +%H:%M:%S) $*" | tee -a "$OUT/batch.log"; }
 log "waiting for the browser slot as $LANE"
-bash "$SLOT" take "$LANE" >/dev/null || { log "no slot: stopping"; exit 3; }
+# (A take can race a heavy take in the same second, as at 04:21 on 9 December: look again after it, and with the heavy
+# slot held, give the browser slot back and wait again.)
+while :; do
+  bash "$SLOT" take "$LANE" >/dev/null || { log "no slot: stopping"; exit 3; }
+  sleep 3
+  [ -f "C:/Users/roger/OneDrive/Desktop/Ghost Sled/shots/r8/slots/heavy/owner" ] || break
+  bash "$SLOT" give "$LANE" >/dev/null
+  log "raced a heavy take: slot given back"
+  sleep 20
+done
 log "slot taken"
 others() { powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -File "$(cygpath -w "$HERE/others.ps1")" 2>/dev/null | tr -dc '0-9'; }
 closeall() {
