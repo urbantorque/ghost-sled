@@ -50,7 +50,11 @@ const GOALS = JSON.parse(fs.readFileSync(path.join(ROOT, 'prototypes/r12/goals.j
 
 const s1 = (x) => x.toFixed(1);
 // (A figure and its unit never part at a line's end: "12.5 s" with a no-break space.)
-const clock = (x) => `${Math.floor(x / 60)}:${(x % 60).toFixed(1).padStart(4, '0')}`;
+// (Times as the game's clock reads them, whole tenths floored: game/standing.ts clock. A run's time and its best are
+// floored first, so every gap is the gap between the two clocks a player sees.)
+const tenths = (x) => Math.floor(x * 10 + 1e-6);
+const clock = (x) => { const t = tenths(x); const m = Math.floor(t / 600); const w = Math.floor((t - m * 600) / 10); return `${m}:${w < 10 ? '0' : ''}${w}.${(t - m * 600) % 10}`; };
+const floored = (x) => (x === null || x === undefined ? null : tenths(x) / 10);
 const T = (t) => ({ t, c: 'time' });
 const G = (t, c = 'ghost') => ({ t, c });
 const B = (t) => ({ t, c: 'best' });
@@ -86,8 +90,8 @@ function legs(splits, finish) {
 }
 
 function wordsFor(R, goal, mountain) {
-  const me = R.fig?.time ?? null;
-  const best = R.bestAt?.time ?? null;
+  const me = floored(R.fig?.time);
+  const best = floored(R.bestAt?.time);
   const race = raceList(R.detailsWords);
   const you = race.find((r) => r.name === 'You');
   const others = race.filter((r) => r.name !== 'You');

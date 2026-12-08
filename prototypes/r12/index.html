@@ -95,7 +95,7 @@
         any = true;
         const list = await res.json();
         const h2 = document.createElement('h2');
-        h2.textContent = form === 'keys' ? 'Keys, 907 × 510' : 'Touch, 800 × 450';
+        h2.textContent = form === 'keys' ? 'A desk, 907 × 510' : 'A phone held sideways, 800 × 450';
         host.append(h2);
         const ul = document.createElement('ul');
         for (const m of list) {
@@ -109,9 +109,11 @@
           what.append(b, why);
           const today = document.createElement('a');
           today.href = `./stage.html?s=${encodeURIComponent(m.s)}`;
+          today.setAttribute('aria-label', `Run ${m.run}, ${m.moment}, today`);
           today.textContent = 'Today';
           const r0 = document.createElement('a');
           r0.href = `./stage.html?s=${encodeURIComponent(m.s)}&v=r0`;
+          r0.setAttribute('aria-label', `Run ${m.run}, ${m.moment}, R0`);
           r0.textContent = 'R0';
           li.append(what, today, r0);
           ul.append(li);

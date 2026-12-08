@@ -1,7 +1,9 @@
 #!/usr/bin/env bash
 # Round 12, R0 (the run's arc): the prototypes' frames, Today and R0 for each moment, under the browser slot.
 #   scripts/playtest/r12-r0-proto.sh keys     the keys stills at 907x510 (cg-907-headless, a desk)
-#   scripts/playtest/r12-r0-proto.sh touch    the touch stills at 800x450 (cg-800-headless, a phone held sideways)
+#   scripts/playtest/r12-r0-proto.sh touch    lists/touch-r0.json at 800x450 (cg-800-headless, a phone held sideways);
+#                                             a moment may give its own size (vw, vh), as the keys stills laid out
+#                                             again at 800x450 do
 # Frames and their words in shots/r12/r0/proto/<form>/ and shots/r12/r0/proto-<form>.json.
 FORM="${1:-keys}"
 ROOT="$(cd "$(dirname "$0")/../.." && pwd -W)"
@@ -16,7 +18,7 @@ mkdir -p "$OUT"
 ITEMS="$(node -e "
 const fs = require('fs');
 const list = JSON.parse(fs.readFileSync('$ROOT/prototypes/r12/lists/$FORM-r0.json', 'utf8'));
-console.log(JSON.stringify(list.map((m) => { const st = JSON.parse(fs.readFileSync('$ROOT/prototypes/r12/stills/' + m.s + '.json', 'utf8')); return { s: m.s, vw: st.vw, vh: st.vh }; })));
+console.log(JSON.stringify(list.map((m) => { const st = JSON.parse(fs.readFileSync('$ROOT/prototypes/r12/stills/' + m.s + '.json', 'utf8')); return { s: m.s, vw: m.vw ?? st.vw, vh: m.vh ?? st.vh }; })));
 ")"
 bash "$MAIN/scripts/playtest/browser-slot.sh" take "$LANE" >/dev/null || { echo "no slot"; exit 2; }
 echo "$(date +%H:%M:%S) took the slot"
