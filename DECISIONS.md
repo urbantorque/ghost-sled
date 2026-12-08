@@ -6604,3 +6604,15 @@ for each run, set pieces as the peaks, and room on the GPU spent on a sharper pi
       any process with a playwright profile. A change to count only a browser's own process was refused by this
       session's permission check as weakening a safety check, so it is the owner's to allow; until then the lanes do
       their browser-free work first and the slot waits.
+
+451. **The slot counts live browsers, and the lanes time what the machine allows** (the owner's two answers, 9
+    December, to 450's question and to section 3's "agree the sittings' hours").
+    - *The browser slot* ("Count live browsers only"): `pw_open` in `browser-slot.sh` and `slot-take.sh` counts a
+      playwright Chrome, Edge or headless_shell by its own process (no `--type=` on its command line), not its children.
+      Another project's live browser still holds every take, and the one-browser rule is unchanged. The renderer left
+      from 8 December (PID 15836) no longer holds the slot, and is left alone. A count that cannot be read now counts as
+      a browser open, where it counted as none. The heavy take uses the same count (450).
+    - *The sittings* ("Take what's free, mark it"): no quiet hours are set for milestone 0. A lane times between other
+      projects' runs and marks every timed figure with what else was running (the slot's `who`, the CPU, the battery,
+      any other project's browser). The stop quotes round 11's quiet sitting (446, 447) beside the lanes' figures for
+      the bars that need quiet. The round's before-and-after sitting is milestone 6's, alone on the machine.

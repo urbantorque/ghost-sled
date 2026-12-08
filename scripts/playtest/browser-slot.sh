@@ -27,15 +27,11 @@ fresh() { case "$1" in ''|*[!0-9]*) return 0 ;; esac; [ $(( $(now) - $1 )) -le "
 # from 10:09 to 10:25 on 4 December one from outside Ghost Sled ran beside a lane's. Asked only when the slot is free.)
 # (DECISIONS 444: Playwright's own headless_shell counts too, as a `playwright test` run opens one: another project's
 # was missed on 4 December.)
+# (Round 12, DECISIONS 451, the owner's word: a browser is counted by its own process, a playwright Chrome, Edge or
+# headless_shell with no `--type=`, not by its children. A renderer left behind by a browser that had gone, PID 15836,
+# another project's, held every take from 8 December, and 449 took the slot by hand past it. A count that cannot be
+# read now counts as a browser open.)
 pw_open() {
-  local n
-  n=$(powershell.exe -NoProfile -NonInteractive -Command "@(Get-CimInstance Win32_Process -Filter \"Name like '%chrom%' or Name like 'msedge%'\" | Where-Object { \$_.CommandLine -like '*playwright_chromiumdev_profile*' }).Count + @(Get-Process headless_shell -ErrorAction SilentlyContinue).Count" 2>/dev/null | tr -d '\r ')
-  case "$n" in ''|*[!0-9]*) return 1 ;; esac
-  [ "$n" -gt 0 ]
-}
-# (Round 12, DECISIONS 450: for the heavy take only, a playwright Chrome, Edge or headless_shell that is a browser, not
-# one of its child processes.)
-pw_live() {
   local n
   n=$(powershell.exe -NoProfile -NonInteractive -Command "@(Get-CimInstance Win32_Process -Filter \"Name like '%chrom%' or Name like 'msedge%' or Name like 'headless_shell%'\" | Where-Object { (\$_.Name -like 'headless_shell*' -or \$_.CommandLine -like '*playwright_chromiumdev_profile*') -and \$_.CommandLine -notlike '*--type=*' }).Count" 2>/dev/null | tr -d '\r ')
   case "$n" in ''|*[!0-9]*) return 0 ;; esac
@@ -56,7 +52,7 @@ case "$cmd" in
       # browser is its own process, so a renderer left behind by a browser that has gone does not hold this take.)
       busy=0
       [ -f "$SLOTS/slot1/owner" ] && busy=1
-      [ "$busy" = 0 ] && pw_live && busy=1
+      [ "$busy" = 0 ] && pw_open && busy=1
       if [ "$busy" = 0 ] && mkdir "$d" 2>/dev/null; then echo "$lane $(now)" > "$d/owner"; echo heavy; exit 0; fi
       [ "$(now)" -gt "$deadline" ] && { echo "the heavy slot was not free for an hour"; exit 2; }
       sleep 15
