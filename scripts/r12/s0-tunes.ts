@@ -1,0 +1,75 @@
+// Round 12, milestone 0, the s0 lane: lab-only changes to a run's set pieces, to see what each does to the odds
+// (s0-odds.ts --tune). A change replaces the sim's plays, before its first step, with copies whose numbers are changed
+// (moments.ts MomentPlay; the ring line's sky gates with them). Nothing in src changes, no record is made, and no Sim the
+// game makes is touched: the plays moments.ts caches are copied, never written. Milestone 4 (S1) carries what is chosen
+// into moments.ts's variants, inside the sim's window.
+//
+// A tune is keyed by a piece's key ('seracgate') or its key and variant ('seracgate:far'); the variant's entry is laid
+// over the piece's. Each field is the MomentPlay number of the same name, except:
+//   gateHw    every gate's (and the beam's marks') half-width, m
+//   ringR     every ring's radius, m
+//   bellH     every bell's height over the snow (shatter), m
+//   targetHw  every target's reach across (bells, bend bells, stacks' gaps, washing lines), m
+//   farBy     the far line moved, m (+ further, - nearer)
+//   flameBy   the flame's life scaled
+//   carLead, carPace   every car's lead and pace (a chase)
+//   needBy    the need scaled and rounded (follow: metres in the wake; kindle: lamps)
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+type Any = any;
+
+export interface PieceTune {
+  pace?: number;
+  lead?: number;
+  v0?: number;
+  need?: number;
+  each?: number;
+  speed?: number;
+  half?: number;
+  flips?: number;
+  hit?: number;
+  farBy?: number;
+  gateHw?: number;
+  ringR?: number;
+  bellH?: number;
+  targetHw?: number;
+  flameBy?: number;
+  carLead?: number;
+  carPace?: number;
+  needBy?: number;
+}
+export type Tune = Readonly<Record<string, PieceTune>>;
+
+/** The changes tried (notes/r12-s0.md section 5), by name. */
+export const TUNES: Record<string, Tune> = {};
+
+/** Lays the tunes over a fresh sim's plays (before its first step). */
+export function applyTune(sim: Any, tunes: readonly (Tune | undefined)[]): void {
+  const plays = (sim.plays as Any[]).map((p) => {
+    const t: PieceTune = {};
+    for (const tune of tunes) if (tune) Object.assign(t, tune[p.key] ?? {}, tune[`${p.key}:${p.variantKey}`] ?? {});
+    if (Object.keys(t).length === 0) return p;
+    const q = { ...p };
+    for (const k of ['pace', 'lead', 'v0', 'need', 'each', 'speed', 'half', 'flips', 'hit'] as const) if (t[k] !== undefined) q[k] = t[k];
+    if (t.farBy !== undefined) q.far = p.far + t.farBy;
+    if (t.gateHw !== undefined) q.gates = p.gates.map((g: Any) => ({ ...g, hw: t.gateHw }));
+    if (t.ringR !== undefined) q.rings = p.rings.map((r: Any) => ({ ...r, r: t.ringR }));
+    if (t.bellH !== undefined) q.targets = q.targets.map((b: Any) => ({ ...b, h: t.bellH }));
+    if (t.targetHw !== undefined) q.targets = q.targets.map((b: Any) => ({ ...b, hw: t.targetHw }));
+    if (t.flameBy !== undefined) q.flameTicks = Math.round(p.flameTicks * t.flameBy);
+    if (t.carLead !== undefined || t.carPace !== undefined) {
+      q.cars = p.cars.map((c: Any, i: number) => ({ lead: (t.carLead ?? p.cars[0].lead) + (c.lead - p.cars[0].lead), pace: (t.carPace ?? p.cars[0].pace) + (c.pace - p.cars[0].pace) + 0 * i }));
+      q.pace = q.cars[0].pace;
+      q.lead = q.cars[0].lead;
+    }
+    if (t.needBy !== undefined) q.need = Math.max(1, Math.round(p.need * t.needBy));
+    return q;
+  });
+  sim.plays = plays;
+  // The ring lines' sky gates are the plays' rings: the changed ones in their place (the same ids and z).
+  const rings = new Map<number, Any>();
+  for (const p of plays) for (const r of p.rings) rings.set(r.id, r);
+  const sky = (sim.skyGates as Any[]).map((g) => (g.moment !== undefined && rings.has(g.id) ? rings.get(g.id) : g));
+  sim.skyGates = sky;
+  sim.gates = sky;
+}
