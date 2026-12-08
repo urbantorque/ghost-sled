@@ -13,7 +13,7 @@ import { tr } from './deck/results';
 import { medalWord } from './deck/names';
 import { tn } from './deck/night';
 import { prizeWords } from './deck/books';
-import { firstFinish, levelOf, shortMountain } from '../game/goals';
+import { firstFinish, levelOf, runGoalWords, shortMountain } from '../game/goals';
 import { reachAt, xpNamed } from '../game/reached';
 
 // Round 9 (U2): the results in three beats over the live scene, about 2.5 s (round 8's directed sequence was about
@@ -122,6 +122,46 @@ export function pointsLine(m: Pick<ResultsModel, 'comboPaid' | 'score' | 'best' 
   const n = Math.round(m.score);
   if (m.newBest || m.best <= n) return tr('results.points.best', { n });
   return tr('results.points.toBest', { n, best: fmt(Math.round(m.best)) });
+}
+
+/** Round 12 (R1): the results that say what gifts buy, under the gifts: a save's first three. */
+export const GIFTS_SAID_RUNS = 3;
+
+/**
+ * Round 12 (R1, R4): the verdict's line, in the points line's place (points went to Details, R5): against the last run
+ * here, then the best (game/verdict.ts). Where The Twelve's fact holds the moment's one line and the run was a new
+ * best, the line says the best: R0's run 6 was a best by 10.5 s that a Twelve fact left unsaid.
+ */
+export function verdictLine(m: ResultsModel): string | null {
+  const fin = m.finish ?? null;
+  const tw = m.twelve ?? null;
+  const twelveFact = !!tw && (tw.tone === 'fell' || tw.tone === 'crowned' || tw.tone === 'held' || tw.tone === 'final');
+  if (twelveFact && fin?.newBest && fin.bestTime !== null) {
+    const gap = timeGap(fin.seconds, fin.bestTime);
+    return gap >= 1 ? tr('results.fact.newBest', { gap: nb(gapSeconds(gap)) }) : tr('results.fact.newBestBare');
+  }
+  return m.verdict?.line ?? null;
+}
+
+/** Round 12 (R1): the stage to find, said on its own line when neither the verdict's line nor the button says it. */
+export function tryLine(m: ResultsModel): string | null {
+  const v = m.verdict;
+  if (!v?.find || v.findInLine || buttonFinds(m)) return null;
+  return v.find;
+}
+
+/** The plain Run Again's reason is the stage to find, when the next run's goal is your best here (R0: "Run Again / 5.0 s
+ *  to find in Basalt Halls"). */
+function buttonFinds(m: ResultsModel): boolean {
+  const v = m.verdict;
+  return !!v?.find && !v.findInLine && m.nextGoal?.kind === 'best' && plainAgain(m);
+}
+
+/** The one button is a plain Run Again on this mountain: the spine's own, no mountain opened, no friend, night or Trial. */
+function plainAgain(m: ResultsModel): boolean {
+  const p = m.spine?.primary ?? null;
+  const label = m.runAgainLabel?.text ?? p?.text ?? tr('results.button.again');
+  return !!p && p.kind === 'again' && p.text === label && !m.unlockedMountains?.length && !m.trial && !nightDepth(m);
 }
 
 /** Round 11 (teach1): the level as the results read it out, with its XP once XP is named (game/reached.ts XP_RUN). */
@@ -377,6 +417,14 @@ function buttonWords(m: ResultsModel): StoryButton {
     const gap = mark ? m.finish.seconds - (Number(mark[2]) * 60 + Number(mark[3])) : 0;
     return { label, why: nb(gap >= 0.05 ? tr('results.goal.markGap', { mark: em.next, s: gap.toFixed(1) }) : em.next), aria: tr('results.aria.mark', { label, mark: em.next }) };
   }
+  // Round 12 (R1): a plain Run Again's reason is the next run's goal, the one the press will carry (goals.ts runGoal),
+  // never a level or a rider the next race will not hold (R0: run 2's results named the level, and run 51's a rider met
+  // in no race). The goal of your best is said as the stage to find there.
+  const g = m.nextGoal ?? null;
+  if (g && plainAgain(m)) {
+    const why = buttonFinds(m) ? (m.verdict?.find ?? null) : runGoalWords(g);
+    if (why) return { label, why: nb(why), aria: tr('results.aria.againWhy', { why }) };
+  }
   return { label, why: raw ? nb(curly(raw)) : null, aria: m.runAgainLabel?.aria ?? p?.aria ?? label };
 }
 
@@ -478,15 +526,21 @@ export class Story {
       moEl.append(factEl);
       moEl.classList.add('has-fact');
     }
-    // Round 11 (teach1, T2): where a paid combo's points went, once, under the fact: "Points 15,942 · your best here".
-    const pts = pointsLine(m);
-    if (pts) {
-      const p = h('p', 'gs9-mo-pts gs9-num', pts);
+    // Round 12 (R1, R4): the verdict in the points line's place, size and ink: against the last run here, then the best.
+    // The points went to Details (R5): readers judged every run by them and called a slower run better.
+    const vd = verdictLine(m);
+    const tl = tryLine(m);
+    for (const [line, cls] of [
+      [vd, 'gs9-mo-vd'],
+      [tl, 'gs9-mo-try'],
+    ] as const) {
+      if (!line) continue;
+      const p = h('p', `gs9-mo-pts ${cls}`, line);
       p.dataset.beat = '2';
       moEl.append(p);
     }
-    // (The moment is hidden from readers and read out whole: its points line too.)
-    const ptsSaid = pts ? sr(pts) : null;
+    // (The moment is hidden from readers and read out whole: its verdict too.)
+    const ptsSaid = vd || tl ? sr([vd, tl].filter(Boolean).join('. ')) : null;
     // What a reader hears for beat one: the same words, once. (Round 10: one full stop, where a fact ends in its own:
     // "11 of 12 down.." was read out.)
     const head = tr(mo.time ? 'results.sr.momentTime' : 'results.sr.moment', { figure: mo.of ? `${mo.figure} ${mo.of}` : mo.figure, word: mo.word, time: mo.time ?? '' });
@@ -557,6 +611,8 @@ export class Story {
       const xp = level.ticks.reduce((s, t) => s + t.xp, 0);
       got.append(h('div', `gs9-rank${label ? '' : ' is-bare'}`, label, bar, gifts), sr(all > 0 ? tr('results.sr.levelGifts', { level: levelSaid(a.page, xp, m.runs), gifts: tr('results.sr.gifts', { n: all }) }) : levelSaid(a.page, xp, m.runs)));
     } else if (all > 0) got.append(h('div', 'gs9-rank is-bare', giftsEl()));
+    // Round 12 (R1): what gifts are for, under them on a save's first results (R0's readers took them to fill the level).
+    if (all > 0 && (m.runs ?? Infinity) <= GIFTS_SAID_RUNS) got.append(h('span', 'gs9-got-l gs9-gifts-for', tr('results.card.giftsBuy')));
     const showCard = got.childElementCount > 0;
 
     // Beat three: the one button with its reason, then Home, Photo and Details.

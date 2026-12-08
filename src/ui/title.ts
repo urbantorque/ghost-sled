@@ -9,12 +9,13 @@ import { icon, type IconName } from './icons';
 import { b9, ico9, medalDisc, ordinal9, sheetOpen } from './kit9';
 import { EASE_OUT, play, reduced } from './motion';
 import { pushRect } from './rects';
-import { curly, nb } from './words';
+import { curly } from './words';
 import { ALL_NAMED, type Reach, xpNamed } from '../game/reached';
 import { prizeWords } from './deck/books';
 import { SLOT, around, tt } from './deck/title';
 import { hourBase, mountainLine, mountainName, mountainShort } from './deck/names';
 import { tk } from './deck/keys';
+import { goalRider, runGoalWords as goalWhy } from '../game/goals';
 import './trials.css';
 
 // The title (round 9, U1): one job at a time. The main screen holds the logo; the mountains as a picker of chips with
@@ -653,9 +654,11 @@ export function titleRide(m: TitleModel): { verb: string; why: string; aria: str
   const sel = m.mountains.find((x) => x.id === m.selected) ?? null;
   const name = sel ? shortName(sel) : '';
   const ride = tt('title.ride.ride');
+  // (Round 12, R1: the run's one goal, on every run: a first visit's is the ghosts that open Frostfang.)
+  const goal = m.goal && !m.challenge ? goalWhy(m.goal) : null;
   if (m.firstVisit && !m.challenge) {
     const first = sel?.name ?? mountainName('pinecrest');
-    return { verb: ride, why: first, aria: tt('title.ride.aria', { where: first }), who: null };
+    return { verb: ride, why: goal ?? first, aria: goal ? tt('title.ride.goalAria', { where: first, why: goal }) : tt('title.ride.aria', { where: first }), who: null };
   }
   const raced = m.challenge && (m.challenge.old || m.challenge.mountain) ? m.challenge : null;
   if (raced) return { verb: tt('title.ride.accept'), why: raced.mountain, aria: tt('title.ride.acceptAria', { mountain: raced.mountain }), who: null };
@@ -674,10 +677,10 @@ export function titleRide(m: TitleModel): { verb: string; why: string; aria: str
   const tw = m.twelve ?? null;
   if (tw?.next?.here && tw.rides !== false && !mirrored) return { verb: tt('title.ride.race'), why: tw.next.name, aria: tt('title.ride.duelAria', { name: tw.next.name, mountain: tw.next.mountain }), who: tw.next.name };
   if (tw?.final?.here && tw.rides !== false && !mirrored) return { verb: tt('title.ride.race'), why: tt('title.ride.finalWhy'), aria: tt('title.ride.finalAria', { mountain: tw.final.mountain }), who: null };
-  const grudge = m.greet ? /^(?:Your nemesis )?(.+) is waiting on /.exec(m.greet) : null;
-  if (grudge && !mirrored) return { verb: ride, why: tt('title.ride.grudgeWhy', { name: grudge[1] }), aria: tt('title.ride.grudgeAria', { where, name: grudge[1] }), who: grudge[1] };
-  const rung = /^Next: (.+), [\d:.]+, ([\d.]+ s) up$/.exec(m.nextRung ?? '');
-  if (rung && !mirrored && !hour) return { verb: ride, why: tt('title.ride.rungWhy', { name: rung[1], gap: nb(rung[2]) }), aria: tt('title.ride.rungAria', { where, name: rung[1], gap: rung[2] }), who: rung[1] };
+  // (Round 12, R1: the goal the press carries into the run, from game/goals.ts runGoal. The grudge's reason read the
+  // greeting with a pattern older than the greeting's words and never fired; the rung's named a ladder rider the run
+  // never picked. Both are the goal's now, and the press promises a rung's rider to the field.)
+  if (goal && m.goal) return { verb: ride, why: goal, aria: tt('title.ride.goalAria', { where, why: goal }), who: goalRider(m.goal) };
   // (The picked chip names the place: Ride says how it rides, or what it is like, never its name a second time.)
   const phrase = hour ? hour.phrase.charAt(0).toUpperCase() + hour.phrase.slice(1) : '';
   const how = hour && mirrored ? tt('title.how.hourMirrored', { phrase }) : hour ? phrase : mirrored ? tt('title.how.mirrored') : '';
@@ -701,6 +704,9 @@ export function titleAim(m: TitleModel, locked: MountainCard | null = null): { i
     const what = c.unlockText.replace(/ to unlock$/, '').replace(/^Pass/, 'pass').replace(/^Beat/, 'beat');
     return { icon: 'lock', text: tt('title.aim.other', { name: c.name, what }), tone: 'plain' };
   }
+  // (Round 12, R1: Ride names the ghosts to beat, so the line says how many are beaten so far, over every run.)
+  const g = m.goal;
+  if (g?.kind === 'unlock' && (g.of ?? 0) > 0) return { icon: 'ghost', text: tt('title.aim.ghostsSoFar', { have: Math.max(0, (g.of ?? 0) - (g.n ?? 0)), of: g.of ?? 0 }), tone: 'ghost' };
   const byGhosts = m.mountains
     .map((x) => ({ c: x, l: x.locked ? lockOf(x) : null }))
     .flatMap((x) => (x.l && 'ghosts' in x.l ? [{ c: x.c, n: x.l.ghosts }] : []))

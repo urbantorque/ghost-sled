@@ -51,6 +51,8 @@ export interface RunSummary {
   grinds: number;
   /** The course's finish line (round 9: a new mountain's own length; absent, the five's 4,500 m). */
   finishZ?: number;
+  /** Round 12 (R1): each stage's own time, seconds, for the stages crossed (the settle keeps it as the last run's). */
+  laps?: number[];
 }
 
 /** How a progress figure reads: metres, seconds, m/s, spin degrees (half turns x 180) or a count. */

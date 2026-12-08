@@ -56,7 +56,7 @@ describe('the first finish', () => {
     // (The fifth reader round: a reward new to a level already passed, told on a later run, says it is new; the sixth
     // read "New for" as "why now?", so it says it was added.)
     const told = { ...m, runs: 21, spine: { ...m.spine!, opened: [{ kind: 'hour' as const, name: 'Gablefall at Evensong', page: 1, chapter: null, from: 'A level reward' }] } };
-    expect(storyReward(told)).toMatchObject({ kind: 'prize', kicker: `Added to level ${levelOf(1)}`, own: false });
+    expect(storyReward(told)).toMatchObject({ kind: 'prize', kicker: 'A new reward', own: false });
   });
 
   it('says the ghosts it overtook under the place, the count its card goes on with', () => {

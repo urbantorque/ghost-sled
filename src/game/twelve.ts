@@ -273,12 +273,16 @@ export const CROWN_GIFTS = 200;
 
 const mountainName = (i: number): string => (MOUNTAINS[i] ? nameOf(MOUNTAINS[i].id) : '');
 
-/** The line as a duel starts: who, and the time to beat. */
-export function duelStartLine(duel: Duel, them: Standing | null): { text: string; sub: string } {
+/** The line as a duel starts: who, and the time to beat. Round 12 (R1): never a time slower than your own best there
+ *  (`best`, seconds): "Beat 2:23.6" beside a best of 2:02.0 read as already done. A duel is won head to head, so that
+ *  line says to finish ahead. */
+export function duelStartLine(duel: Duel, them: Standing | null, best: number | null = null): { text: string; sub: string } {
   // (Round 10: the Twelve's deck. A duel is a race with one of The Twelve: "duel" is never said.)
   if (duel.kind === 'final') return { text: tw('twelve.start.final'), sub: tw('twelve.start.finalSub') };
   const where = mountainName(duel.rider.home);
-  return { text: tw('twelve.start.race', { name: duel.rider.name }), sub: them && them.time !== null ? tw('twelve.start.beat', { time: clock(them.time), mountain: where }) : tw('twelve.start.ahead', { mountain: where }) };
+  const time = them?.time ?? null;
+  const beat = time !== null && !(best !== null && best > 0 && best <= time);
+  return { text: tw('twelve.start.race', { name: duel.rider.name }), sub: beat && time !== null ? tw('twelve.start.beat', { time: clock(time), mountain: where }) : tw('twelve.start.ahead', { mountain: where }) };
 }
 
 /** How the ladder stands, in a sentence: "3 of 12 beaten", "The Twelve are beaten". */

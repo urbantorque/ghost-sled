@@ -3,6 +3,8 @@ import type { CrashCause } from '../sim/sim';
 import type { InputMode, TouchVisual } from '../game/input';
 import type { Beat } from '../game/beats';
 import type { Reach } from '../game/reached';
+import type { RunGoal } from '../game/goals';
+import type { Verdict } from '../game/verdict';
 
 // The contract between the game layer (src/game) and the DOM overlay (src/ui). The game owns all
 // state and calls these methods; the UI owns presentation only and reports intent via handlers.
@@ -232,6 +234,9 @@ export interface TitleModel {
   greet?: string | null;
   /** The name above you on the selected mountain's ladder ("Next: SparkleCedar, 2:11.4, 1.6 s up"). */
   nextRung?: string | null;
+  /** Round 12 (R1): the run's one goal, which Ride names on every run (game/goals.ts runGoal); null for a run with its
+   *  own reason (a Daily, a Cup, a Trial). */
+  goal?: RunGoal | null;
   /** Round 8, the modes lane: the picked mountain's mirror, once open (its Almanac page, or its home riders all
    *  beaten): whether Ride rides it mirrored. Absent where it is not open. */
   mirror?: { on: boolean } | null;
@@ -427,6 +432,12 @@ export interface ResultsModel {
   /** Round 11 (teach1, T2): a combo paid into this run's points, so the results say where they went, once ("Points
    *  15,942 · your best here"). Absent: no combo paid, and no line. */
   comboPaid?: boolean;
+  /** Round 12 (R1, R4): the verdict, in the points line's place: against the last run here, then the best (verdict.ts). */
+  verdict?: Verdict | null;
+  /** Round 12 (R1): the next run's goal here (goals.ts runGoal), the plain Run Again's reason; the press chooses it again. */
+  nextGoal?: RunGoal | null;
+  /** Round 12 (R1): the run's own goal, as Ride named it, for its payoff. */
+  goal?: RunGoal | null;
 }
 
 /** Your place on this mountain's ladder as the run left it, and what the run earned on it. */
