@@ -260,9 +260,32 @@ body {
   color: #f5f3ff;
   font: 800 14px/1 system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  transition: background-color 120ms ease-out, transform 120ms ease-out;
 }
 
-.r12-seq-bar button[aria-pressed='true'] {
+.r12-seq-bar button:hover:not(:disabled) {
+  background: rgba(245, 243, 255, 0.22);
+}
+
+.r12-seq-bar button:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+.r12-seq-bar button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .r12-seq-bar button {
+    transition: none;
+  }
+}
+
+.r12-seq-bar button[aria-pressed='true'],
+.r12-seq-bar button[aria-pressed='true']:hover {
   background: #ff4d2e;
   color: #121933;
 }

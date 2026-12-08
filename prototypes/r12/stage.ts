@@ -266,6 +266,8 @@ async function main(): Promise<void> {
   if (st.bodyStyle) document.body.setAttribute('style', st.bodyStyle);
   const bg = h('div', 'r12-bg');
   bg.style.backgroundImage = `url("./stills/${encodeURIComponent(name)}-bare.jpg")`;
+  bg.setAttribute('role', 'img');
+  bg.setAttribute('aria-label', `The course at ${name}, the scene alone`);
   document.body.append(bg);
   const holder = document.createElement('div');
   holder.innerHTML = st.html;

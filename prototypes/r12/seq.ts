@@ -19,7 +19,7 @@ async function main(): Promise<void> {
   const root = document.createElement('main');
   root.className = 'r12-seq';
   const frame = document.createElement('iframe');
-  frame.title = 'The moment';
+  frame.title = `${set === 'touch' ? 'Touch' : 'Keys'}, run ${run}: the moment`;
   const bar = document.createElement('div');
   bar.className = 'r12-seq-bar';
   const prev = document.createElement('button');
@@ -46,7 +46,9 @@ async function main(): Promise<void> {
     frame.src = `./stage.html?s=${encodeURIComponent(r.tag)}${side === 'order' ? '&v=order' : ''}`;
     today.setAttribute('aria-pressed', String(side === 'today'));
     order.setAttribute('aria-pressed', String(side === 'order'));
-    out.textContent = `Run ${run}, ${r.t.toFixed(1)} s (${i + 1} of ${rows.length})`;
+    prev.disabled = i === 0;
+    next.disabled = i === rows.length - 1;
+    out.textContent = `Run ${run}, ${r.t.toFixed(1)} s (${i + 1} of ${rows.length})`;
   };
   prev.onclick = () => {
     i = Math.max(0, i - 1);
@@ -65,6 +67,7 @@ async function main(): Promise<void> {
     show();
   };
   window.addEventListener('keydown', (e: KeyboardEvent) => {
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
     if (e.key === 'ArrowRight') next.click();
     else if (e.key === 'ArrowLeft') prev.click();
     else if (e.key === 't' || e.key === 'T') today.click();
