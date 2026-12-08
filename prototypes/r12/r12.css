@@ -1,0 +1,278 @@
+/*
+  Round 12, the q0 lane: the world's words over a still, in render/labels.ts's look (ART.md 10: ink navy at 86% to 90%,
+  the system sans at 700 to 900, full pills), and the charm gate's sketch. Colour roles as ART.md 1 locks them: mint the
+  ghosts', rose the grudge's, gold-white your best's; the charm families keep charmglyphs.ts's azure, orchid and leaf.
+  A still is a frame: nothing here moves.
+*/
+
+html {
+  color-scheme: dark;
+}
+
+html,
+body {
+  margin: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: #121933;
+}
+
+.r12-bg {
+  position: fixed;
+  inset: 0;
+  background-size: 100% 100%;
+  background-repeat: no-repeat;
+}
+
+/* The world's words sit under the HUD, as the canvas's labels do. */
+.r12-world {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+}
+
+.r12-world > * {
+  position: absolute;
+  white-space: nowrap;
+  transform-origin: 50% 100%;
+}
+
+/* A rider's tag: a full pill in its kind colour with ink type, a pointer under it, its tip at (left, top). */
+.r12-tag {
+  --c: #8ff3e4;
+  display: flex;
+  align-items: baseline;
+  gap: 5px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: var(--c);
+  color: #121933;
+  box-shadow: 0 2px 6px rgba(18, 25, 51, 0.45);
+  transform: translate(-50%, calc(-100% - 6px)) scale(var(--s, 1));
+}
+
+.r12-tag::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  bottom: -5px;
+  width: 8px;
+  height: 8px;
+  background: var(--c);
+  transform: translateX(-50%) rotate(45deg);
+  border-radius: 1px;
+}
+
+.r12-tag-n {
+  font: 800 12px/13.2px system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  letter-spacing: 0.24px;
+}
+
+.r12-tag-k {
+  font: 800 11px/12.1px system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  letter-spacing: 0.55px;
+  text-transform: uppercase;
+}
+
+.r12-tag.is-ringed {
+  outline: 2px solid #121933;
+  box-shadow: 0 0 0 4px var(--c), 0 2px 8px rgba(18, 25, 51, 0.5);
+}
+
+.r12-tag.is-ink {
+  background: rgba(18, 25, 51, 0.9);
+  color: var(--c);
+  box-shadow: inset 0 0 0 1.5px var(--c), 0 2px 6px rgba(18, 25, 51, 0.45);
+}
+
+.r12-tag.is-ink::after {
+  background: var(--c);
+}
+
+/* A graveyard: an ink card, its name over its count. */
+.r12-grave {
+  display: grid;
+  gap: 1px;
+  padding: 5px 11px;
+  border-radius: 9px;
+  background: rgba(18, 25, 51, 0.9);
+  color: #f5f3ff;
+  transform: translate(-50%, calc(-100% - 4px)) scale(var(--s, 1));
+}
+
+.r12-grave b {
+  font: 700 12px/13.2px system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+}
+
+.r12-grave span {
+  font: 650 11px/12.1px system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  opacity: 0.85;
+}
+
+/* A rider's line: an ink chip with the rider's accent for its edge, over its tag. */
+.r12-say {
+  --c: #8ff3e4;
+  display: grid;
+  justify-items: center;
+  padding: 4px 10px;
+  border-radius: 10px;
+  background: #121933;
+  box-shadow: inset 0 0 0 1.5px var(--c), 0 2px 6px rgba(18, 25, 51, 0.45);
+  color: #f5f3ff;
+  font: italic 700 12.5px/14.4px system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  transform: translate(-50%, -100%);
+}
+
+/* The edge chip: the rival off screen, its name and gap at the screen's edge. */
+.r12-edge {
+  --c: #8ff3e4;
+  display: flex;
+  gap: 6px;
+  align-items: baseline;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(18, 25, 51, 0.9);
+  box-shadow: inset 0 0 0 1.5px var(--c);
+  color: #f5f3ff;
+  transform: translate(-50%, -50%);
+}
+
+.r12-edge b {
+  font: 800 12px/13.2px system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  color: var(--c);
+}
+
+.r12-edge span {
+  font: italic 800 14px/16px system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+}
+
+/* An arch's tag today (archtags.ts): an ink pill with its family's hairline and pointer, the gist in off-white. */
+.r12-arch {
+  --c: #4da6ff;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: rgba(18, 25, 51, 0.9);
+  box-shadow: inset 0 0 0 1.5px var(--c), 0 2px 6px rgba(18, 25, 51, 0.35);
+  color: #f5f3ff;
+  font: 800 12px/13.2px system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  letter-spacing: 0.24px;
+  transform: translate(-50%, calc(-100% - 5px));
+}
+
+.r12-arch::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  bottom: -4px;
+  width: 7px;
+  height: 7px;
+  background: var(--c);
+  transform: translateX(-50%) rotate(45deg);
+}
+
+/*
+  The sketch (brief item 8): the charm's own glyph on an ink disc ringed in its family's colour, and two words, one
+  size up from today's tag (14 px at 907x510, the HUD's unit), so a row reads from three seconds out. The family is
+  told by colour and by the disc's shape, as the arches' own shapes tell it (charmgates.ts: speed pointed, style round,
+  survival square).
+*/
+.r12-sk {
+  --c: #4da6ff;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 3px 12px 3px 3px;
+  border-radius: 999px;
+  background: rgba(18, 25, 51, 0.92);
+  box-shadow: inset 0 0 0 2px var(--c), 0 3px 10px rgba(18, 25, 51, 0.5);
+  color: #f5f3ff;
+  font: 900 14px/16px system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  letter-spacing: 0.1px;
+  transform: translate(-50%, calc(-100% - 7px));
+}
+
+.r12-sk::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  bottom: -5px;
+  width: 9px;
+  height: 9px;
+  background: var(--c);
+  transform: translateX(-50%) rotate(45deg);
+}
+
+.r12-glyph {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background-color: var(--c);
+  background-size: 22px 22px;
+  background-position: center;
+  background-repeat: no-repeat;
+  /* The glyph is white on clear: on the family's colour it reads as a cut-out. */
+  box-shadow: inset 0 0 0 1.5px rgba(18, 25, 51, 0.55);
+}
+
+.r12-sk[data-fam='speed'] .r12-glyph {
+  border-radius: 6px 50% 50% 50%;
+}
+
+.r12-sk[data-fam='survival'] .r12-glyph {
+  border-radius: 6px;
+}
+
+/* The sequence's frame for an owner: the moment's time and which side, out of the picture. */
+.r12-seq {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  grid-template-rows: 1fr auto;
+  background: #0c1124;
+  color: #f5f3ff;
+  font: 700 14px/1.4 system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+}
+
+.r12-seq iframe {
+  border: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.r12-seq-bar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 14px;
+  background: #121933;
+}
+
+.r12-seq-bar button {
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 999px;
+  background: rgba(245, 243, 255, 0.12);
+  color: #f5f3ff;
+  font: 800 14px/1 system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  cursor: pointer;
+}
+
+.r12-seq-bar button[aria-pressed='true'] {
+  background: #ff4d2e;
+  color: #121933;
+}
+
+.r12-seq-bar button:focus-visible {
+  outline: 2px solid #f5f3ff;
+  outline-offset: 2px;
+}
+
+.r12-seq-bar output {
+  font-variant-numeric: tabular-nums;
+  margin-left: auto;
+}

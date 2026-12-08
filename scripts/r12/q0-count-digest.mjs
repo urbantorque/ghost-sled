@@ -18,6 +18,45 @@ for (let i = 0; i < args.length; i++) {
   else files.push(args[i]);
 }
 
+/** A report as playwright-cli wrote it (the run-code's JSON string, printed as a JSON string). */
+export function readReport(f) {
+  let r = JSON.parse(readFileSync(f, 'utf8'));
+  if (typeof r === 'string') r = JSON.parse(r);
+  return r;
+}
+
+const norm = (s) => s.replace(/[0-9][0-9,.]*/g, '#').replace(/\s+/g, ' ').trim();
+/** What makes a thing new (the probe's rule, kept here so a log can be read again): its words, digits aside; the
+ *  race pill and the edge chip are one rider's, so a new rider is new and its gap or side is not. */
+export const normK = (k, s) => (k === 'pill' || k === 'edge' ? norm(s).replace(/\s*(# m\s*)?(ahead|behind you|behind|side by side)$/i, '').replace(/\s*# m$/, '') : norm(s));
+
+/** The log's appearances read again under normK: each `n` or `back` marked fresh or not (a thing whose words have
+ *  not changed in normK's terms, or that stood with them inside the last second, is not new). */
+export function refresh(ev) {
+  const cur = new Map();
+  const seen = new Map();
+  const out = [];
+  for (const e of ev) {
+    if (e.e === 'n' || e.e === 'back') {
+      const p = cur.get(e.id);
+      const nx = normK(e.k, e.x);
+      cur.set(e.id, e);
+      if (p && normK(p.k, p.x) === nx) continue;
+      const g = e.k + '|' + nx;
+      const last = seen.get(g);
+      const fresh = !(last !== undefined && e.t - last < 1.0);
+      for (const [, u] of cur) seen.set(u.k + '|' + normK(u.k, u.x), e.t);
+      out.push(Object.assign({}, e, { e: fresh ? 'n' : 'back' }));
+    } else if (e.e === 'g') {
+      const p = cur.get(e.id);
+      if (p) seen.set(p.k + '|' + normK(p.k, p.x), e.t);
+      cur.delete(e.id);
+      out.push(e);
+    } else out.push(e);
+  }
+  return out;
+}
+
 /** The most events inside any window of `w` s (sorted times), and where it starts. */
 export function densest(times, w) {
   let best = 0;
@@ -169,8 +208,8 @@ const cli = !!process.argv[1] && process.argv[1].endsWith('q0-count-digest.mjs')
 const all = {};
 const md = [];
 for (const f of cli ? files : []) {
-  const rep = JSON.parse(readFileSync(f, 'utf8'));
-  const runs = splitRuns(rep.events || []);
+  const rep = readReport(f);
+  const runs = splitRuns(refresh(rep.events || []));
   const tag = `${rep.tag} (${basename(dirname(f))})`;
   all[tag] = { viewport: rep.viewport, errors: rep.errors, warns: rep.warns, runs: {} };
   md.push(`### ${tag}, ${rep.viewport ? rep.viewport.width + 'x' + rep.viewport.height : ''}`);

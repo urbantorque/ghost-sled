@@ -22,7 +22,7 @@
 //   - `count` (the score): runs 1 to 3, a frame at each moment that may be a worst one (a new most at once, a second
 //     new thing inside 1.5 s, a second place change inside 2 s), every `every` s, and three, two and one second before
 //     each charm gate (item 4's approaches).
-//   - `stills` (the prototypes' backdrops, item 7): runs 1 and 2's first `stillsFor` s, a pair every `stillEvery` s and
+//   - `stills` (the prototypes' backdrops, items 7 and 8): runs 1 and 2's first `stillsFor` s, a pair every `stillEvery` s, and on runs 2 and 3
 //     three, two and one second before each gate: the frame as the game drew it, then the scene alone (the UI hidden,
 //     the labels off), with the UI's DOM and the world's words with their places kept beside it. The ride goes on
 //     between the two shots (about a fifth of a second); the sampler holds its breath while the UI is hidden.
@@ -40,7 +40,6 @@ async (page) => {
     { base: 'http://127.0.0.1:4910/', mods: 'http://127.0.0.1:4911/', out: 'shots/r12/q0/count/', tag: 'keys', touch: false, tier: 'high', mode: 'count', runs: 3, every: 2, skills: [0.15, 0.15, 0.2], seed: 4101, chaos: { 2: 863172, 3: 2718281 }, pineAt: [1], maxRide: 200, stillsFor: 31, stillEvery: 1.5 },
     (await page.evaluate(() => window.__q0c).catch(() => null)) || {},
   );
-  if (c.mode === 'stills') c.runs = Math.min(c.runs, 2);
   const errors = [];
   const warns = [];
   page.on('pageerror', (e) => errors.push([Date.now(), String(e).slice(0, 300)]));
@@ -83,6 +82,8 @@ async (page) => {
       return v;
     };
     const norm = (s) => s.replace(/[0-9][0-9,.]*/g, '#').replace(/\s+/g, ' ').trim();
+    // (The race pill and the edge chip are one rider's: a new rider is new; its gap and its side are not.)
+    const normK = (k, s) => (k === 'pill' || k === 'edge' ? norm(s).replace(/\s*(# m\s*)?(ahead|behind you|behind|side by side)$/i, '').replace(/\s*# m$/, '') : norm(s));
     const onScreen = (r) => r.width >= 2 && r.height >= 2 && r.right > 0 && r.bottom > 0 && r.left < innerWidth && r.top < innerHeight;
     const nearestClass = (el) => {
       for (let e = el; e && e !== document.body; e = e.parentElement) {
@@ -123,7 +124,8 @@ async (page) => {
           } else if (ch.nodeType === 1) {
             const cl = ch.classList;
             if (ch.tagName === 'CANVAS' || ch.tagName === 'SCRIPT' || ch.tagName === 'STYLE') continue;
-            if (cl.contains('gs-sr')) continue;
+            // (The title leaving, in a run's first third of a second, is the title's, not the run's.)
+            if (cl.contains('gs-sr') || cl.contains('gs-title')) continue;
             if (FOUR.some((k) => cl.contains(k))) continue;
             const cs = getComputedStyle(ch);
             if (cs.display === 'none') continue;
@@ -273,8 +275,8 @@ async (page) => {
       // in the last second.
       for (const [id, u] of out) {
         const p = Q.prev.get(id);
-        const nx = norm(u.x);
-        if (p && norm(p.x) === nx) continue;
+        const nx = normK(u.k, u.x);
+        if (p && normK(p.k, p.x) === nx) continue;
         const g = u.k + '|' + nx;
         const last = Q.seen.get(g);
         const fresh = !(last !== undefined && now - last < GRACE_MS);
@@ -287,7 +289,7 @@ async (page) => {
         }
       }
       for (const [id, p] of Q.prev) if (!out.has(id)) Q.ev.push({ e: 'g', t, id, k: p.k });
-      for (const u of out.values()) Q.seen.set(u.k + '|' + norm(u.x), now);
+      for (const u of out.values()) Q.seen.set(u.k + '|' + normK(u.k, u.x), now);
       Q.prev = out;
       const n = out.size;
       const st = Q.stats[Q.run];
@@ -641,10 +643,6 @@ async (page) => {
         R.note = 'cut at maxRide';
         break;
       }
-      if (c.mode === 'stills' && st.t > c.stillsFor && n === c.runs) {
-        R.note = 'stills done';
-        break;
-      }
       if (st.hint !== hintWas) {
         hintWas = st.hint;
         hintSince = st.t;
@@ -678,8 +676,9 @@ async (page) => {
         R.responses.push([Math.round(st.t * 10) / 10, 'boost']);
       }
       if (c.mode === 'stills') {
-        if (st.t <= c.stillsFor && (st.t >= nextStill || (st.want && /^gate/.test(st.want)))) {
-          const why = st.want && /^gate/.test(st.want) ? st.want : 'seq';
+        const gate = st.want && /^gate/.test(st.want) && n >= 2;
+        if (gate || (n <= 2 && st.t <= c.stillsFor && st.t >= nextStill)) {
+          const why = gate ? st.want : 'seq';
           R.stills.push(await still(n, st.t, why));
           if (why === 'seq') nextStill = Math.floor(st.t / c.stillEvery + 1) * c.stillEvery;
         }
@@ -696,10 +695,6 @@ async (page) => {
     R.endPhase = await phaseNow();
     R.rideS = Math.round((Date.now() - tRide) / 100) / 10;
     await drain();
-    if (c.mode === 'stills' && n === c.runs) {
-      report.runs.push(R);
-      break;
-    }
     const gotResults = await phase('results', 60000);
     R.results = gotResults;
     if (gotResults) {

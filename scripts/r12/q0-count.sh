@@ -26,7 +26,7 @@ for FORM in "$@"; do
   bash "$MAIN/scripts/playtest/slot-take.sh" "$LANE" 120 >/dev/null || { echo "no slot"; exit 2; }
   [ "$(cut -d' ' -f1 "$MAIN/shots/r8/slots/slot1/owner" 2>/dev/null)" = "$LANE" ] || { echo "lost the slot before opening a browser"; exit 2; }
   echo "$(date +%H:%M:%S) $FORM: took the slot"
-  playwright-cli -s="$S" open --config="$CFG" >/dev/null 2>&1
+  playwright-cli -s="$S" open --config="$CFG" > "$OUT/$FORM-open.log" 2>&1 || { sleep 3; playwright-cli -s="$S" open --config="$CFG" >> "$OUT/$FORM-open.log" 2>&1; }
   # A fresh browser's first loads stall 9 to 13 s: the origin loaded once, and the pilot's modules fetched once.
   playwright-cli -s="$S" goto "${BASE}?platform=mock" >/dev/null 2>&1
   sleep 12

@@ -8,8 +8,7 @@
 // the combo, a tag, a gate's row, the lesson) or an event (asked for once, for as long as today held it: a line, a
 // card, a chip). The model then runs the order's rules at 60 steps a second and logs what stands in the count's own
 // format, so the digest scores it the same way. It can only move or drop what today said: it never says more.
-import { readFileSync } from 'node:fs';
-import { scoreRun } from './q0-count-digest.mjs';
+import { normK, readReport, refresh, scoreRun } from './q0-count-digest.mjs';
 
 const STEP = 1 / 60;
 /** A thing back with the same words inside this (s) is not new (the probe's grace). */
@@ -53,14 +52,15 @@ export function classify(k, x, runN) {
     case 'card':
       if (re.warn.test(x)) return r('top', 80, { wait: 3 });
       if (re.raceCard.test(x)) return r('top', 70, { wait: 3 });
-      if (re.stage.test(x)) return r('top', 60, { wait: 2.5 });
+      if (re.stage.test(x)) return r('top', 60, { wait: 4 });
       if (re.first.test(x)) return r('top', 75, { wait: 6 });
       return r('top', 80, { wait: 5 });
     case 'callout':
       if (re.fall.test(x)) return r('top', 90, { wait: 0.6 });
       if (re.take.test(x)) return r('low', 72, { wait: 0.6, take: true });
       if (re.gateCall.test(x)) return r('low', 84, { state: false, wait: 1.0 });
-      if (re.race.test(x)) return r('top', 65, { wait: 1.0, run: 1, from: runN === 1 ? 20 : 6, race: true });
+      // (A race word is said once the change it reports has held a second: asked for a second after today said it.)
+      if (re.race.test(x)) return r('top', 65, { wait: 1.0, run: 1, from: runN === 1 ? 20 : 6, race: true, delay: 1.0 });
       if (re.combo.test(x)) return r('top', 55, { wait: 1.0, comboLine: true });
       if (re.trivia.test(x)) return r('top', 8, { wait: 0.5, run: 3, quiet: true });
       return r('top', 40, { wait: 0.4, run: runN === 1 ? 1 : 1 });
@@ -71,7 +71,8 @@ export function classify(k, x, runN) {
     case 'pill':
       return r('top', 35, { state: true, from: runN === 1 ? 20 : 6 });
     case 'raceline':
-      return r('top', 36, { state: true });
+      // (The showdown's own line: the biggest stake in the race, over the combo and the pill.)
+      return r('top', 62, { state: true });
     case 'toline':
       return r('top', 38, { state: true });
     case 'arch':
@@ -92,7 +93,6 @@ export function classify(k, x, runN) {
   }
 }
 
-const norm = (s) => s.replace(/[0-9][0-9,.]*/g, '#').replace(/\s+/g, ' ').trim();
 
 /** Today's things as requests: each appearance (with its words) to its going. */
 function requests(ev, runN) {
@@ -107,6 +107,7 @@ function requests(ev, runN) {
       }
       const q = { id: e.id, k: e.k, x: e.x, on: e.t, off: end, ph: e.ph };
       Object.assign(q, classify(e.k, e.x, runN));
+      if (q.delay) q.on += q.delay;
       open.set(e.id, q);
       out.push(q);
     } else if (e.e === 'g') {
@@ -127,7 +128,20 @@ function requests(ev, runN) {
  * a timeline of what stands (for the prototypes: `standing(t)`).
  */
 export function applyOrder(ev, runN) {
-  const { out: reqs, end } = requests(ev, runN);
+  const { out: all, end } = requests(ev, runN);
+  // A gate's row of arch tags is one thing: its tags (up together, within a second and a half) as one ask.
+  const rows = [];
+  for (const a of all.filter((q) => q.k === 'arch').sort((p, r) => p.on - r.on)) {
+    let row = rows.find((r) => a.on <= r.off + 0.3 && a.on - r.on < 1.5);
+    if (!row) {
+      row = Object.assign({}, a, { id: 'archrow#' + rows.length, members: [] });
+      rows.push(row);
+    }
+    row.members.push(a);
+    row.off = Math.max(row.off, a.off);
+  }
+  for (const r of rows) r.x = r.members.map((m) => m.x).join(' | ');
+  const reqs = all.filter((q) => q.k !== 'arch').concat(rows);
   // The race pill's rider, the rival: the tag whose name the pill or a race card or line carries.
   const named = new Set();
   for (const q of reqs) {
@@ -197,8 +211,8 @@ export function applyOrder(ev, runN) {
         if (heldFor < MIN_HOLD && best.rank < RIGHT_OF_WAY) continue;
       }
       // One new thing in any 1.5 s: a thing back with the same words inside a second is not new.
-      const g = best.k + '|' + norm(best.x);
-      const isNew = !(seen.has(g) && t - seen.get(g) < GRACE) && !(holder && norm(holder.x) === norm(best.x));
+      const g = best.k + '|' + normK(best.k, best.x);
+      const isNew = !(seen.has(g) && t - seen.get(g) < GRACE) && !(holder && normK(holder.k, holder.x) === normK(best.k, best.x));
       if (isNew && t - lastNew < NEW_GAP && best.rank < RIGHT_OF_WAY) continue;
       if (holder && !holder.state) holder.cut = true;
       slots[slot] = best;
@@ -215,7 +229,7 @@ export function applyOrder(ev, runN) {
     const tt = Math.round(t * 1000) / 1000;
     for (const [id, q] of now) {
       if (!prevSet.has(id)) {
-        const g = q.k + '|' + norm(q.x);
+        const g = q.k + '|' + normK(q.k, q.x);
         const fresh = !(seen.has(g) && t - seen.get(g) < GRACE);
         log.push({ e: fresh ? 'n' : 'back', t: tt, id, k: q.k, x: q.x, ph: 'run' });
         if (fresh) {
@@ -225,7 +239,7 @@ export function applyOrder(ev, runN) {
       }
     }
     for (const [id, q] of prevSet) if (!now.has(id)) log.push({ e: 'g', t: tt, id, k: q.k });
-    for (const q of now.values()) seen.set(q.k + '|' + norm(q.x), t);
+    for (const q of now.values()) seen.set(q.k + '|' + normK(q.k, q.x), t);
     if (now.size !== prevSet.size) log.push({ e: 'c', t: tt, c: now.size });
     prevSet = now;
     stats.frames++;
@@ -236,7 +250,7 @@ export function applyOrder(ev, runN) {
       stats.max = now.size;
       stats.maxAt = tt;
     }
-    timeline.push([tt, Array.from(now.values()).map((q) => ({ id: q.id, k: q.k, x: q.x, slot: q.slot }))]);
+    timeline.push([tt, Array.from(now.values()).flatMap((q) => (q.members ? q.members.map((m) => ({ id: m.id, k: m.k, x: m.x, slot: q.slot, on: m.on })) : [{ id: q.id, k: q.k, x: q.x, slot: q.slot, on: q.on }]))]);
     // The place.
     while (pi < pev.length && pev[pi].t <= t) {
       if (pev[pi].p !== placeToday) {
@@ -289,8 +303,8 @@ if (process.argv[1] && process.argv[1].endsWith('q0-order.mjs')) {
   lines.push('| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |');
   const notes = [];
   for (const f of files) {
-    const rep = JSON.parse(readFileSync(f, 'utf8'));
-    const runs = splitRuns(rep.events || []);
+    const rep = readReport(f);
+    const runs = splitRuns(refresh(rep.events || []));
     for (const R of rep.runs || []) {
       const ev = runs[R.n] || [];
       const today = scoreRun(ev, (rep.stats || {})[R.n]);

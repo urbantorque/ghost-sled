@@ -1,0 +1,76 @@
+// Round 12, the q0 lane: a run's first 30 s as stills, one at a time, today's words or the order's (stage.html), for
+// the owner to step through. Arrow keys step; T and O choose the side; the frames are the capture's own.
+//   seq.html?set=keys&run=1
+import './r12.css';
+
+interface Row {
+  tag: string;
+  run: number;
+  t: number;
+}
+
+const q = new URLSearchParams(location.search);
+const set = q.get('set') ?? 'keys';
+const run = Number(q.get('run') ?? '1');
+
+async function main(): Promise<void> {
+  const res = await fetch(`./stills/index-${encodeURIComponent(set)}.json`);
+  const rows = res.ok ? ((await res.json()) as Row[]).filter((r) => r.run === run) : [];
+  const root = document.createElement('main');
+  root.className = 'r12-seq';
+  const frame = document.createElement('iframe');
+  frame.title = 'The moment';
+  const bar = document.createElement('div');
+  bar.className = 'r12-seq-bar';
+  const prev = document.createElement('button');
+  prev.textContent = 'Back';
+  const next = document.createElement('button');
+  next.textContent = 'Next';
+  const today = document.createElement('button');
+  today.textContent = 'Today';
+  const order = document.createElement('button');
+  order.textContent = 'The order';
+  const out = document.createElement('output');
+  out.setAttribute('aria-live', 'polite');
+  bar.append(prev, next, today, order, out);
+  root.append(frame, bar);
+  document.body.append(root);
+  if (!rows.length) {
+    out.textContent = `No stills for ${set}, run ${run}`;
+    return;
+  }
+  let i = 0;
+  let side: 'today' | 'order' = 'today';
+  const show = (): void => {
+    const r = rows[i];
+    frame.src = `./stage.html?s=${encodeURIComponent(r.tag)}${side === 'order' ? '&v=order' : ''}`;
+    today.setAttribute('aria-pressed', String(side === 'today'));
+    order.setAttribute('aria-pressed', String(side === 'order'));
+    out.textContent = `Run ${run}, ${r.t.toFixed(1)} s (${i + 1} of ${rows.length})`;
+  };
+  prev.onclick = () => {
+    i = Math.max(0, i - 1);
+    show();
+  };
+  next.onclick = () => {
+    i = Math.min(rows.length - 1, i + 1);
+    show();
+  };
+  today.onclick = () => {
+    side = 'today';
+    show();
+  };
+  order.onclick = () => {
+    side = 'order';
+    show();
+  };
+  window.addEventListener('keydown', (e: KeyboardEvent) => {
+    if (e.key === 'ArrowRight') next.click();
+    else if (e.key === 'ArrowLeft') prev.click();
+    else if (e.key === 't' || e.key === 'T') today.click();
+    else if (e.key === 'o' || e.key === 'O') order.click();
+  });
+  show();
+}
+
+void main();
