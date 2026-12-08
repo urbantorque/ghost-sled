@@ -34,6 +34,8 @@ const re = {
   first: /lantern|lit|boost|fill/i,
   raceCard: /stay ahead|catch|reach|beat|race/i,
   stage: /stage/i,
+  // A set piece's own card, its start or its result ("The Ice Bridge / Made it across · Lantern lit"), by its name.
+  piece: /^The [A-Z]|^spirit train|^train ridden|^avalanche|^outran/i,
 };
 
 /** What the order makes of one of today's things: slot, rank, arrival, wait, and how it is asked for. */
@@ -41,8 +43,12 @@ export function classify(k, x, runN) {
   const r = (slot, rank, o = {}) => Object.assign({ slot, rank, state: false, from: 0, run: 1, wait: 1.0 }, o);
   switch (k) {
     case 'danger':
-    case 'avalanche':
       return r('top', 100, { state: true });
+    case 'avalanche':
+      // (The chase's gap is the chase's instrument: it holds the top as a state under a set piece's card, which takes the
+      // top for its hold and gives it back. Its closing in, under 20 m, is the danger and right of way; the count's log
+      // does not keep the gap's metres, so the model ranks the gap at 79 throughout.)
+      return r('top', 79, { state: true });
     case 'lesson':
       return r('low', 85, { state: true, lesson: true, combo: /combo/i.test(x) });
     case 'ring':
@@ -50,6 +56,8 @@ export function classify(k, x, runN) {
     case 'reveal':
       return r('top', 78, { wait: 2.5 });
     case 'card':
+      if (re.fall.test(x)) return r('top', 90, { wait: 0.6 });
+      if (re.piece.test(x)) return r('top', 80, { wait: 5 });
       if (re.warn.test(x)) return r('top', 80, { wait: 3 });
       if (re.raceCard.test(x)) return r('top', 70, { wait: 3 });
       if (re.stage.test(x)) return r('top', 60, { wait: 4 });
@@ -102,6 +110,11 @@ function requests(ev, runN) {
   for (const e of ev) {
     if (e.e === 'n' || e.e === 'back') {
       const was = open.get(e.id);
+      // (A card or reveal whose words grow, a line at a time, is one ask: its words grow with it.)
+      if (was && was.k === e.k && was.off >= end && e.x.startsWith(was.x)) {
+        was.x = e.x;
+        continue;
+      }
       if (was) {
         was.off = e.t;
       }
@@ -140,8 +153,18 @@ export function applyOrder(ev, runN) {
     row.members.push(a);
     row.off = Math.max(row.off, a.off);
   }
+  // The gate's lesson ("Ride through one charm") is the row's own caption: one thing with the row, in the low place,
+  // and done when the row is (a lesson that took the low from the row hid the arches' words a second before the gate).
+  const gateLessons = new Set();
+  for (const l of all.filter((q) => q.k === 'lesson' && /charm/i.test(q.x))) {
+    const row = rows.find((r) => l.on <= r.off && l.off >= r.on);
+    if (!row) continue;
+    row.members.push(l);
+    row.on = Math.min(row.on, l.on);
+    gateLessons.add(l);
+  }
   for (const r of rows) r.x = r.members.map((m) => m.x).join(' | ');
-  const reqs = all.filter((q) => q.k !== 'arch').concat(rows);
+  const reqs = all.filter((q) => q.k !== 'arch' && !gateLessons.has(q)).concat(rows);
   // The race pill's rider, the rival: the tag whose name the pill or a race card or line carries.
   const named = new Set();
   for (const q of reqs) {

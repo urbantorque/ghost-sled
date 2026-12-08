@@ -57,13 +57,13 @@ export function refresh(ev) {
   return out;
 }
 
-/** The most events inside any window of `w` s (sorted times), and where it starts. */
+/** The most events inside any window of `w` s (sorted times; a window holds less than w s), and where it starts. */
 export function densest(times, w) {
   let best = 0;
   let at = null;
   let j = 0;
   for (let i = 0; i < times.length; i++) {
-    while (times[i] - times[j] > w + 1e-9) j++;
+    while (times[i] - times[j] >= w - 1e-9) j++;
     if (i - j + 1 > best) {
       best = i - j + 1;
       at = times[j];
@@ -78,7 +78,7 @@ export function crowding(times, w) {
   const clusters = [];
   let cur = null;
   for (let i = 0; i < times.length; i++) {
-    if (i > 0 && times[i] - times[i - 1] <= w + 1e-9) {
+    if (i > 0 && times[i] - times[i - 1] < w - 1e-9) {
       late.push(times[i]);
       if (!cur) {
         cur = { from: times[i - 1], to: times[i], n: 2 };

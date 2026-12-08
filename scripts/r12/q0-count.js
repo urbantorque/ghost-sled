@@ -303,7 +303,8 @@ async (page) => {
         if (n > st.max) {
           st.max = n;
           st.maxAt = t;
-          if (n >= 3) Q.want = 'most' + n;
+          // (A gate's frame is never given up for a new most: the readers need all three.)
+          if (n >= 3 && !(Q.want && /^gate/.test(Q.want))) Q.want = 'most' + n;
         }
       }
       if (n !== Q.count) {
@@ -614,6 +615,9 @@ async (page) => {
     R.info = await page.evaluate(PILOT, [n, c.skills[n - 1] ?? 0.25, c.seed + n * 17]).catch((e) => ({ error: String(e).slice(0, 200) }));
     let nextShot = 0;
     let lastShotAt = -9;
+    // A gate's want is kept until its frame is shot: a want read too soon after the last shot was dropped, and on
+    // 9 December the keys count lost half its gates' frames so.
+    let gateWant = null;
     let nextStill = 0;
     let steerTapped = false;
     let boosted = false;
@@ -682,8 +686,9 @@ async (page) => {
           R.stills.push(await still(n, st.t, why));
           if (why === 'seq') nextStill = Math.floor(st.t / c.stillEvery + 1) * c.stillEvery;
         }
-      } else if (st.t >= nextShot || (st.want && st.t - lastShotAt >= 0.45)) {
-        const why = st.want || 'tick';
+      } else if ((st.want && /^gate/.test(st.want) && (gateWant = st.want)) || gateWant || st.t >= nextShot || (st.want && st.t - lastShotAt >= 0.45)) {
+        const why = gateWant || st.want || 'tick';
+        gateWant = null;
         const name = `r${n}-${st.t.toFixed(1).padStart(5, '0')}s-${why}`;
         R.frames.push(await shoot(name));
         await page.evaluate((f) => { const Q = window.__q0; Q.ev.push({ e: 'shot', t: Math.round(performance.now() - Q.t0) / 1000, f }); }, name).catch(() => {});
