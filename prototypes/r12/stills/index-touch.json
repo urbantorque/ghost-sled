@@ -1,0 +1,1136 @@
+[
+ {
+  "tag": "touch-r1-000.3s-seq",
+  "run": 1,
+  "t": 0.312,
+  "why": "seq",
+  "vw": 800,
+  "vh": 450,
+  "today": 0,
+  "order": 0,
+  "todayUnits": [],
+  "orderUnits": [],
+  "place": "",
+  "orderPlace": ""
+ },
+ {
+  "tag": "touch-r1-001.9s-seq",
+  "run": 1,
+  "t": 1.934,
+  "why": "seq",
+  "vw": 800,
+  "vh": 450,
+  "today": 4,
+  "order": 1,
+  "todayUnits": [
+   "pill: Juno Vale 30 m ahead",
+   "lesson: Drag to steer",
+   "ring: Hold to crouch",
+   "tag: Juno Vale"
+  ],
+  "orderUnits": [
+   "lesson: Drag to steer"
+  ],
+  "place": "2",
+  "orderPlace": "3"
+ },
+ {
+  "tag": "touch-r1-003.1s-seq",
+  "run": 1,
+  "t": 3.079,
+  "why": "seq",
+  "vw": 800,
+  "vh": 450,
+  "today": 3,
+  "order": 1,
+  "todayUnits": [
+   "pill: Juno Vale 24 m ahead",
+   "lesson: Hold to crouch",
+   "tag: Juno Vale"
+  ],
+  "orderUnits": [
+   "lesson: Hold to crouch"
+  ],
+  "place": "2",
+  "orderPlace": "3"
+ },
+ {
+  "tag": "touch-r1-004.5s-seq",
+  "run": 1,
+  "t": 4.531,
+  "why": "seq",
+  "vw": 800,
+  "vh": 450,
+  "today": 2,
+  "order": 1,
+  "todayUnits": [
+   "lesson: Crouching is faster",
+   "tag: Juno Vale"
+  ],
+  "orderUnits": [
+   "lesson: Crouching is faster"
+  ],
+  "place": "2",
+  "orderPlace": "3"
+ },
+ {
+  "tag": "touch-r1-006.0s-seq",
+  "run": 1,
+  "t": 6.034,
+  "why": "seq",
+  "vw": 800,
+  "vh": 450,
+  "today": 1,
+  "order": 0,
+  "todayUnits": [
+   "edge: Juno Vale 11 m"
+  ],
+  "orderUnits": [],
+  "place": "2",
+  "orderPlace": "2"
+ },
+ {
+  "tag": "touch-r1-007.6s-seq",
+  "run": 1,
+  "t": 7.582,
+  "why": "seq",
+  "vw": 800,
+  "vh": 450,
+  "today": 2,
+  "order": 0,
+  "todayUnits": [
+   "pill: Juno Vale side by side",
+   "tag: Juno Vale"
+  ],
+  "orderUnits": [],
+  "place": "2",
+  "orderPlace": "2"
+ },
+ {
+  "tag": "touch-r1-009.1s-seq",
+  "run": 1,
+  "t": 9.083,
+  "why": "seq",
+  "vw": 800,
+  "vh": 450,
+  "today": 2,
+  "order": 0,
+  "todayUnits": [
+   "card: Stay ahead of Juno Reach the pillars first",
+   "tag: Juno Vale"
+  ],
+  "orderUnits": [],
+  "place": "2",
+  "orderPlace": "2"
+ },
+ {
+  "tag": "touch-r1-010.6s-seq",
+  "run": 1,
+  "t": 10.599,
+  "why": "seq",
+  "vw": 800,
+  "vh": 450,
+  "today": 4,
+  "order": 1,
+  "todayUnits": [
+   "score: 491 points",
+   "lesson: Release to jump",
+   "card: Stay ahead of Juno Reach the pillars first",
+   "tag: Juno Vale"
+  ],
+  "orderUnits": [
+   "lesson: Release to jump"
+  ],
+  "place": "2",
+  "orderPlace": "2"
+ },
+ {
+  "tag": "touch-r1-012.1s-seq",
+  "run": 1,
+  "t": 12.102,
+  "why": "seq",
+  "vw": 800,
+  "vh": 450,
+  "today": 3,
+  "order": 0,
+  "todayUnits": [
+   "score: 546 points",
+   "pill: Juno Vale side by side",
+   "raceline: Stay ahead for 210 m"
+  ],
+  "orderUnits": [],
+  "place": "2",
+  "orderPlace": "2"
+ },
+ {
+  "tag": "touch-r1-013.5s-seq",
+  "run": 1,
+  "t": 13.549,
+  "why": "seq",
+  "vw": 800,
+  "vh": 450,
+  "today": 6,
+  "order": 1,
+  "todayUnits": [
+   "pill: Juno Vale side by side",
+   "raceline: Stay ahead for 170 m",
+   "callout: You took the lead",
+   "lesson: Gold lights fill it",
+   "tag: Juno Vale",
+   "grave: Tumbler’s Gate / 5 ghosts fell here"
+  ],
+  "orderUnits": [
+   "lesson: Gold lights fill it"
+  ],
+  "place": "1",
+  "orderPlace": "2"
+ },
+ {
+  "tag": "touch-r1-015.1s-seq",
+  "run": 1,
+  "t": 15.099,
+  "why": "seq",
+  "vw": 800,
+  "vh": 450,
+  "today": 3,
+  "order": 3,
+  "todayUnits": [
+   "pill: Juno Vale side by side",
+   "raceline: Stay ahead for 130 m",
+   "lesson: Gold lights fill it"
+  ],
+  "orderUnits": [
+   "pill: Juno Vale side by side",
+   "raceline: Stay ahead for 240 m",
+   "lesson: Gold lights fill it"
+  ],
+  "place": "2",
+  "orderPlace": "1"
+ },
+ {
+  "tag": "touch-r1-016.6s-seq",
+  "run": 1,
+  "t": 16.6,
+  "why": "seq",
+  "vw": 800,
+  "vh": 450,
+  "today": 6,
+  "order": 1,
+  "todayUnits": [
+   "score: 867 points",
+   "pill: Juno Vale 6 m ahead",
+   "raceline: Beat Juno in 90 m",
+   "callout: Wipeout",
+   "tag: Old Wren",
+   "edge: Juno Vale 6 m"
+  ],
+  "orderUnits": [
+   "callout: Wipeout"
+  ],
+  "place": "3",
+  "orderPlace": "1"
+ },
+ {
+  "tag": "touch-r1-018.0s-seq",
+  "run": 1,
+  "t": 18.034,
+  "why": "seq",
+  "vw": 800,
+  "vh": 450,
+  "today": 3,
+  "order": 2,
+  "todayUnits": [
+   "pill: Juno Vale 14 m ahead",
+   "raceline: Beat Juno in 80 m",
+   "tag: Juno Vale"
+  ],
+  "orderUnits": [
+   "pill: Juno Vale 14 m ahead",
+   "raceline: Beat Juno in 90 m"
+  ],
+  "place": "3",
+  "orderPlace": "3"
+ },
+ {
+  "tag": "touch-r1-019.6s-seq",
+  "run": 1,
+  "t": 19.566,
+  "why": "seq",
+  "vw": 800,
+  "vh": 450,
+  "today": 3,
+  "order": 2,
+  "todayUnits": [
+   "pill: Juno Vale 13 m ahead",
+   "raceline: Beat Juno in 60 m",
+   "edge: Juno Vale 13 m"
+  ],
+  "orderUnits": [
+   "pill: Juno Vale 13 m ahead",
+   "raceline: Beat Juno in 90 m"
+  ],
+  "place": "3",
+  "orderPlace": "3"
+ },
+ {
+  "tag": "touch-r1-021.1s-seq",
+  "run": 1,
+  "t": 21.068,
+  "why": "seq",
+  "vw": 800,
+  "vh": 450,
+  "today": 5,
+  "order": 3,
+  "todayUnits": [
+   "pill: Juno Vale 16 m ahead",
+   "raceline: Beat Juno in 30 m",
+   "callout: Pip Thistle passed you",
+   "tag: Pip Thistle",
+   "edge: Juno Vale 16 m"
+  ],
+  "orderUnits": [
+   "pill: Juno Vale 16 m ahead",
+   "raceline: Beat Juno in 90 m",
+   "edge: Juno Vale 12 m"
+  ],
+  "place": "4",
+  "orderPlace": "3"
+ },
+ {
+  "tag": "touch-r1-022.6s-seq",
+  "run": 1,
+  "t": 22.582,
+  "why": "seq",
+  "vw": 800,
+  "vh": 450,
+  "today": 5,
+  "order": 3,
+  "todayUnits": [
+   "pill: Juno Vale 26 m ahead",
+   "combo: ×2 176 points",
+   "callout: Juno Vale got there first",
+   "lesson: Keep jumping for combos",
+   "tag: Juno Vale"
+  ],
+  "orderUnits": [
+   "pill: Juno Vale 26 m ahead",
+   "lesson: Keep jumping for combos",
+   "combo: ×2 176 points"
+  ],
+  "place": "4",
+  "orderPlace": "4"
+ },
+ {
+  "tag": "touch-r1-024.0s-seq",
+  "run": 1,
+  "t": 24.016,
+  "why": "seq",
+  "vw": 800,
+  "vh": 450,
+  "today": 4,
+  "order": 2,
+  "todayUnits": [
+   "pill: Old Wren 3 m ahead",
+   "combo: ×2 604 points",
+   "lesson: Keep jumping for combos",
+   "tag: Old Wren"
+  ],
+  "orderUnits": [
+   "lesson: Keep jumping for combos",
+   "combo: ×2 176 points"
+  ],
+  "place": "4",
+  "orderPlace": "4"
+ },
+ {
+  "tag": "touch-r1-025.6s-seq",
+  "run": 1,
+  "t": 25.599,
+  "why": "seq",
+  "vw": 800,
+  "vh": 450,
+  "today": 4,
+  "order": 1,
+  "todayUnits": [
+   "combo: ×3 1,806 points",
+   "callout: You passed Pip Thistle",
+   "card: Lantern lit Each cell saves you",
+   "tag: Juno Vale"
+  ],
+  "orderUnits": [
+   "card: Lantern lit Each cell saves you"
+  ],
+  "place": "2",
+  "orderPlace": "4"
+ },
+ {
+  "tag": "touch-r1-027.1s-seq",
+  "run": 1,
+  "t": 27.084,
+  "why": "seq",
+  "vw": 800,
+  "vh": 450,
+  "today": 2,
+  "order": 2,
+  "todayUnits": [
+   "combo: ×3 1,806 points",
+   "tag: Juno Vale"
+  ],
+  "orderUnits": [
+   "card: Lantern lit Each cell saves you",
+   "tag: Juno Vale"
+  ],
+  "place": "2",
+  "orderPlace": "2"
+ },
+ {
+  "tag": "touch-r1-028.5s-seq",
+  "run": 1,
+  "t": 28.515,
+  "why": "seq",
+  "vw": 800,
+  "vh": 450,
+  "today": 2,
+  "order": 1,
+  "todayUnits": [
+   "combo: ×4 3,352 points",
+   "tag: Juno Vale"
+  ],
+  "orderUnits": [
+   "tag: Juno Vale"
+  ],
+  "place": "2",
+  "orderPlace": "2"
+ },
+ {
+  "tag": "touch-r1-030.1s-seq",
+  "run": 1,
+  "t": 30.099,
+  "why": "seq",
+  "vw": 800,
+  "vh": 450,
+  "today": 3,
+  "order": 1,
+  "todayUnits": [
+   "combo: ×5 4,795 points",
+   "lesson: Tap here to boost",
+   "tag: Juno Vale"
+  ],
+  "orderUnits": [
+   "lesson: Tap here to boost"
+  ],
+  "place": "2",
+  "orderPlace": "2"
+ },
+ {
+  "tag": "touch-r2-000.2s-seq",
+  "run": 2,
+  "t": 0.194,
+  "why": "seq",
+  "vw": 800,
+  "vh": 450,
+  "today": 0,
+  "order": 0,
+  "todayUnits": [],
+  "orderUnits": [],
+  "place": "",
+  "orderPlace": ""
+ },
+ {
+  "tag": "touch-r2-001.9s-seq",
+  "run": 2,
+  "t": 1.89,
+  "why": "seq",
+  "vw": 800,
+  "vh": 450,
+  "today": 5,
+  "order": 4,
+  "todayUnits": [
+   "pill: TobogganPine side by side",
+   "tag: TobogganPine",
+   "arch: lantern refills after boosts",
+   "arch: falls never end runs",
+   "arch: faster boosts, no saves"
+  ],
+  "orderUnits": [
+   "arch: lantern refills after boosts",
+   "arch: falls never end runs",
+   "arch: faster boosts, no saves",
+   "lesson: Ride through one charm"
+  ],
+  "place": "4",
+  "orderPlace": "3"
+ },
+ {
+  "tag": "touch-r2-002.4s-gate0-3s",
+  "run": 2,
+  "t": 2.393,
+  "why": "gate0-3s",
+  "vw": 800,
+  "vh": 450,
+  "today": 6,
+  "order": 4,
+  "todayUnits": [
+   "pill: Tundra Hana 5 m ahead",
+   "combo: ×2 576 points",
+   "edge: Tundra Hana 5 m",
+   "arch: lantern refills after boosts",
+   "arch: falls never end runs",
+   "arch: faster boosts, no saves"
+  ],
+  "orderUnits": [
+   "arch: lantern refills after boosts",
+   "arch: falls never end runs",
+   "arch: faster boosts, no saves",
+   "lesson: Ride through one charm"
+  ],
+  "place": "4",
+  "orderPlace": "3"
+ },
+ {
+  "tag": "touch-r2-002.8s-gate0-2s",
+  "run": 2,
+  "t": 2.77,
+  "why": "gate0-2s",
+  "vw": 800,
+  "vh": 450,
+  "today": 7,
+  "order": 4,
+  "todayUnits": [
+   "pill: Tundra Hana 4 m ahead",
+   "combo: ×2 576 points",
+   "callout: You passed TobogganPine",
+   "lesson: Ride through one charm",
+   "arch: lantern refills after boosts",
+   "arch: falls never end runs",
+   "arch: faster boosts, no saves"
+  ],
+  "orderUnits": [
+   "arch: lantern refills after boosts",
+   "arch: falls never end runs",
+   "arch: faster boosts, no saves",
+   "lesson: Ride through one charm"
+  ],
+  "place": "3",
+  "orderPlace": "3"
+ },
+ {
+  "tag": "touch-r2-003.1s-seq",
+  "run": 2,
+  "t": 3.071,
+  "why": "seq",
+  "vw": 800,
+  "vh": 450,
+  "today": 7,
+  "order": 4,
+  "todayUnits": [
+   "pill: Tundra Hana side by side",
+   "combo: ×2 576 points",
+   "callout: You passed TobogganPine",
+   "lesson: Ride through one charm",
+   "arch: lantern refills after boosts",
+   "arch: falls never end runs",
+   "arch: faster boosts, no saves"
+  ],
+  "orderUnits": [
+   "arch: lantern refills after boosts",
+   "arch: falls never end runs",
+   "arch: faster boosts, no saves",
+   "lesson: Ride through one charm"
+  ],
+  "place": "3",
+  "orderPlace": "3"
+ },
+ {
+  "tag": "touch-r2-003.7s-gate0-1s",
+  "run": 2,
+  "t": 3.685,
+  "why": "gate0-1s",
+  "vw": 800,
+  "vh": 450,
+  "today": 8,
+  "order": 4,
+  "todayUnits": [
+   "pill: thabo.swoosh 4 m ahead",
+   "combo: ×2 576 points",
+   "callout: You passed TobogganPine",
+   "lesson: Ride through one charm",
+   "tag: thabo.swoosh",
+   "arch: lantern refills after boosts",
+   "arch: falls never end runs",
+   "arch: faster boosts, no saves"
+  ],
+  "orderUnits": [
+   "arch: lantern refills after boosts",
+   "arch: falls never end runs",
+   "arch: faster boosts, no saves",
+   "lesson: Ride through one charm"
+  ],
+  "place": "2",
+  "orderPlace": "3"
+ },
+ {
+  "tag": "touch-r2-004.5s-seq",
+  "run": 2,
+  "t": 4.54,
+  "why": "seq",
+  "vw": 800,
+  "vh": 450,
+  "today": 4,
+  "order": 0,
+  "todayUnits": [
+   "pill: thabo.swoosh 3 m ahead",
+   "combo: ×2 604 points",
+   "lesson: Ride through one charm",
+   "tag: thabo.swoosh"
+  ],
+  "orderUnits": [],
+  "place": "2",
+  "orderPlace": "3"
+ },
+ {
+  "tag": "touch-r2-006.1s-seq",
+  "run": 2,
+  "t": 6.055,
+  "why": "seq",
+  "vw": 800,
+  "vh": 450,
+  "today": 4,
+  "order": 1,
+  "todayUnits": [
+   "pill: thabo.swoosh 6 m behind you",
+   "combo: ×3 1,356 points",
+   "callout: Second Wind charm: falls never end runs",
+   "edge: thabo.swoosh 6 m"
+  ],
+  "orderUnits": [
+   "callout: Second Wind charm: falls never end runs"
+  ],
+  "place": "1",
+  "orderPlace": "3"
+ },
+ {
+  "tag": "touch-r2-007.5s-seq",
+  "run": 2,
+  "t": 7.52,
+  "why": "seq",
+  "vw": 800,
+  "vh": 450,
+  "today": 4,
+  "order": 0,
+  "todayUnits": [
+   "score: 1,603 points",
+   "pill: Tundra Hana 8 m behind you",
+   "reveal: Clear Skies Normal snow Watch for: Spirit Train Ride in its wake",
+   "edge: Tundra Hana 8 m"
+  ],
+  "orderUnits": [],
+  "place": "1",
+  "orderPlace": "1"
+ },
+ {
+  "tag": "touch-r2-009.1s-seq",
+  "run": 2,
+  "t": 9.054,
+  "why": "seq",
+  "vw": 800,
+  "vh": 450,
+  "today": 3,
+  "order": 1,
+  "todayUnits": [
+   "score: 1,666 points",
+   "pill: Tundra Hana 3 m behind you",
+   "callout: Close call +120"
+  ],
+  "orderUnits": [
+   "reveal: Clear Skies Normal snow Watch for: Spirit Train Ride in its wake"
+  ],
+  "place": "1",
+  "orderPlace": "1"
+ },
+ {
+  "tag": "touch-r2-010.6s-seq",
+  "run": 2,
+  "t": 10.571,
+  "why": "seq",
+  "vw": 800,
+  "vh": 450,
+  "today": 3,
+  "order": 1,
+  "todayUnits": [
+   "pill: thabo.swoosh 20 m ahead",
+   "callout: Wipeout: lantern not lit",
+   "tag: Tundra Hana"
+  ],
+  "orderUnits": [
+   "callout: Wipeout: lantern not lit"
+  ],
+  "place": "3",
+  "orderPlace": "1"
+ },
+ {
+  "tag": "touch-r2-012.0s-seq",
+  "run": 2,
+  "t": 12.027,
+  "why": "seq",
+  "vw": 800,
+  "vh": 450,
+  "today": 5,
+  "order": 1,
+  "todayUnits": [
+   "pill: Your best 6 m ahead",
+   "callout: Tundra Hana passed you",
+   "lesson: Stay in their wake",
+   "tag: TobogganPine",
+   "tag: thabo.swoosh"
+  ],
+  "orderUnits": [
+   "lesson: Stay in their wake"
+  ],
+  "place": "6",
+  "orderPlace": "3"
+ },
+ {
+  "tag": "touch-r2-013.6s-seq",
+  "run": 2,
+  "t": 13.59,
+  "why": "seq",
+  "vw": 800,
+  "vh": 450,
+  "today": 4,
+  "order": 1,
+  "todayUnits": [
+   "pill: Your best 24 m ahead",
+   "combo: ×2 778 points",
+   "tag: Your best",
+   "grave: Tumbler’s Gate / 5 ghosts fell here"
+  ],
+  "orderUnits": [
+   "callout: Tundra Hana passed you"
+  ],
+  "place": "6",
+  "orderPlace": "6"
+ },
+ {
+  "tag": "touch-r2-015.1s-seq",
+  "run": 2,
+  "t": 15.092,
+  "why": "seq",
+  "vw": 800,
+  "vh": 450,
+  "today": 4,
+  "order": 0,
+  "todayUnits": [
+   "score: 2,551 points",
+   "callout: Combo +778",
+   "tag: Your best",
+   "grave: Tumbler’s Gate / 5 ghosts fell here"
+  ],
+  "orderUnits": [],
+  "place": "6",
+  "orderPlace": "6"
+ },
+ {
+  "tag": "touch-r2-016.5s-seq",
+  "run": 2,
+  "t": 16.505,
+  "why": "seq",
+  "vw": 800,
+  "vh": 450,
+  "today": 2,
+  "order": 0,
+  "todayUnits": [
+   "score: 2,577 points",
+   "tag: Your best"
+  ],
+  "orderUnits": [],
+  "place": "6",
+  "orderPlace": "6"
+ },
+ {
+  "tag": "touch-r2-018.0s-seq",
+  "run": 2,
+  "t": 18.02,
+  "why": "seq",
+  "vw": 800,
+  "vh": 450,
+  "today": 4,
+  "order": 0,
+  "todayUnits": [
+   "pill: SnowdropYeti 12 m ahead",
+   "callout: Close call +120",
+   "tag: SnowdropYeti",
+   "tag: Old Wren · beat you last run"
+  ],
+  "orderUnits": [],
+  "place": "7",
+  "orderPlace": "6"
+ },
+ {
+  "tag": "touch-r2-019.5s-seq",
+  "run": 2,
+  "t": 19.519,
+  "why": "seq",
+  "vw": 800,
+  "vh": 450,
+  "today": 3,
+  "order": 1,
+  "todayUnits": [
+   "pill: Your best 23 m ahead",
+   "tag: TobogganPine",
+   "tag: Your best"
+  ],
+  "orderUnits": [
+   "callout: SnowdropYeti passed you"
+  ],
+  "place": "7",
+  "orderPlace": "7"
+ },
+ {
+  "tag": "touch-r2-021.0s-seq",
+  "run": 2,
+  "t": 21.005,
+  "why": "seq",
+  "vw": 800,
+  "vh": 450,
+  "today": 4,
+  "order": 0,
+  "todayUnits": [
+   "score: 2,816 points",
+   "pill: FoxCrest 5 m ahead",
+   "callout: Combo +160",
+   "tag: FoxCrest"
+  ],
+  "orderUnits": [],
+  "place": "8",
+  "orderPlace": "7"
+ },
+ {
+  "tag": "touch-r2-022.6s-seq",
+  "run": 2,
+  "t": 22.554,
+  "why": "seq",
+  "vw": 800,
+  "vh": 450,
+  "today": 2,
+  "order": 1,
+  "todayUnits": [
+   "score: 2,847 points",
+   "pill: FoxCrest 23 m ahead"
+  ],
+  "orderUnits": [
+   "callout: FoxCrest passed you"
+  ],
+  "place": "8",
+  "orderPlace": "8"
+ },
+ {
+  "tag": "touch-r2-024.1s-seq",
+  "run": 2,
+  "t": 24.071,
+  "why": "seq",
+  "vw": 800,
+  "vh": 450,
+  "today": 2,
+  "order": 1,
+  "todayUnits": [
+   "card: The First Drop Jump through the rings",
+   "tag: Your best"
+  ],
+  "orderUnits": [
+   "card: The First Drop Jump through the rings"
+  ],
+  "place": "8",
+  "orderPlace": "8"
+ },
+ {
+  "tag": "touch-r2-025.6s-seq",
+  "run": 2,
+  "t": 25.586,
+  "why": "seq",
+  "vw": 800,
+  "vh": 450,
+  "today": 3,
+  "order": 1,
+  "todayUnits": [
+   "card: The First Drop Jump through the rings",
+   "tag: SnowdropYeti",
+   "tag: Your best"
+  ],
+  "orderUnits": [
+   "card: The First Drop Jump through the rings"
+  ],
+  "place": "8",
+  "orderPlace": "8"
+ },
+ {
+  "tag": "touch-r2-027.0s-seq",
+  "run": 2,
+  "t": 27.007,
+  "why": "seq",
+  "vw": 800,
+  "vh": 450,
+  "today": 4,
+  "order": 1,
+  "todayUnits": [
+   "card: The First Drop 0 of 3 rings",
+   "tag: FoxCrest",
+   "tag: SnowdropYeti",
+   "tag: Your best"
+  ],
+  "orderUnits": [
+   "card: The First Drop 0 of 3 rings"
+  ],
+  "place": "8",
+  "orderPlace": "8"
+ },
+ {
+  "tag": "touch-r2-028.5s-seq",
+  "run": 2,
+  "t": 28.527,
+  "why": "seq",
+  "vw": 800,
+  "vh": 450,
+  "today": 4,
+  "order": 1,
+  "todayUnits": [
+   "card: The First Drop 2 of 3 rings",
+   "tag: FoxCrest",
+   "tag: SnowdropYeti",
+   "tag: Your best"
+  ],
+  "orderUnits": [
+   "card: The First Drop 0 of 3 rings"
+  ],
+  "place": "8",
+  "orderPlace": "8"
+ },
+ {
+  "tag": "touch-r2-030.1s-seq",
+  "run": 2,
+  "t": 30.055,
+  "why": "seq",
+  "vw": 800,
+  "vh": 450,
+  "today": 2,
+  "order": 1,
+  "todayUnits": [
+   "card: The First Drop All three rings · Lantern lit",
+   "tag: FoxCrest"
+  ],
+  "orderUnits": [
+   "card: The First Drop All three rings · Lantern lit"
+  ],
+  "place": "8",
+  "orderPlace": "8"
+ },
+ {
+  "tag": "touch-r2-052.0s-gate1-3s",
+  "run": 2,
+  "t": 51.97,
+  "why": "gate1-3s",
+  "vw": 800,
+  "vh": 450,
+  "today": 3,
+  "order": 1,
+  "todayUnits": [
+   "pill: FoxCrest 171 m ahead",
+   "combo: ×7 5,152 points",
+   "callout: You passed TobogganPine"
+  ],
+  "orderUnits": [
+   "callout: You passed TobogganPine"
+  ],
+  "place": "7",
+  "orderPlace": "7"
+ },
+ {
+  "tag": "touch-r2-052.9s-gate1-2s",
+  "run": 2,
+  "t": 52.886,
+  "why": "gate1-2s",
+  "vw": 800,
+  "vh": 450,
+  "today": 4,
+  "order": 1,
+  "todayUnits": [
+   "combo: ×7 6,230 points",
+   "arch: faster boosts, no saves",
+   "arch: a save each stage",
+   "arch: lantern refills after boosts"
+  ],
+  "orderUnits": [
+   "callout: You passed TobogganPine"
+  ],
+  "place": "7",
+  "orderPlace": "7"
+ },
+ {
+  "tag": "touch-r2-054.0s-gate1-1s",
+  "run": 2,
+  "t": 53.978,
+  "why": "gate1-1s",
+  "vw": 800,
+  "vh": 450,
+  "today": 2,
+  "order": 3,
+  "todayUnits": [
+   "combo: ×7 6,230 points Don’t fall",
+   "arch: faster boosts, no saves"
+  ],
+  "orderUnits": [
+   "arch: faster boosts, no saves",
+   "arch: a save each stage",
+   "arch: lantern refills after boosts"
+  ],
+  "place": "7",
+  "orderPlace": "7"
+ },
+ {
+  "tag": "touch-r3-002.2s-gate0-3s",
+  "run": 3,
+  "t": 2.179,
+  "why": "gate0-3s",
+  "vw": 800,
+  "vh": 450,
+  "today": 6,
+  "order": 3,
+  "todayUnits": [
+   "pill: winter164 5 m ahead",
+   "combo: ×2 536 points",
+   "tag: winter164",
+   "arch: follow for light",
+   "arch: falls never end runs",
+   "arch: lantern refills after boosts"
+  ],
+  "orderUnits": [
+   "arch: follow for light",
+   "arch: falls never end runs",
+   "arch: lantern refills after boosts"
+  ],
+  "place": "2",
+  "orderPlace": "1"
+ },
+ {
+  "tag": "touch-r3-002.8s-gate0-2s",
+  "run": 3,
+  "t": 2.83,
+  "why": "gate0-2s",
+  "vw": 800,
+  "vh": 450,
+  "today": 7,
+  "order": 3,
+  "todayUnits": [
+   "pill: winter164 4 m ahead",
+   "combo: ×2 536 points",
+   "callout: Wake boost",
+   "tag: winter164",
+   "arch: follow for light",
+   "arch: falls never end runs",
+   "arch: lantern refills after boosts"
+  ],
+  "orderUnits": [
+   "arch: follow for light",
+   "arch: falls never end runs",
+   "arch: lantern refills after boosts"
+  ],
+  "place": "2",
+  "orderPlace": "1"
+ },
+ {
+  "tag": "touch-r3-003.8s-gate0-1s",
+  "run": 3,
+  "t": 3.794,
+  "why": "gate0-1s",
+  "vw": 800,
+  "vh": 450,
+  "today": 6,
+  "order": 3,
+  "todayUnits": [
+   "pill: winter164 3 m ahead",
+   "combo: ×2 536 points",
+   "tag: winter164",
+   "arch: follow for light",
+   "arch: falls never end runs",
+   "arch: lantern refills after boosts"
+  ],
+  "orderUnits": [
+   "arch: follow for light",
+   "arch: falls never end runs",
+   "arch: lantern refills after boosts"
+  ],
+  "place": "2",
+  "orderPlace": "1"
+ },
+ {
+  "tag": "touch-r3-045.7s-gate1-3s",
+  "run": 3,
+  "t": 45.681,
+  "why": "gate1-3s",
+  "vw": 800,
+  "vh": 450,
+  "today": 6,
+  "order": 3,
+  "todayUnits": [
+   "score: 11,494 points",
+   "callout: Combo +5,995",
+   "avalanche: Avalanche 35 m",
+   "tag: winter164",
+   "arch: faster crouching",
+   "arch: a save each stage"
+  ],
+  "orderUnits": [
+   "avalanche: Avalanche 45 m",
+   "arch: faster crouching",
+   "arch: a save each stage"
+  ],
+  "place": "2",
+  "orderPlace": "2"
+ },
+ {
+  "tag": "touch-r3-046.7s-gate1-2s",
+  "run": 3,
+  "t": 46.711,
+  "why": "gate1-2s",
+  "vw": 800,
+  "vh": 450,
+  "today": 4,
+  "order": 3,
+  "todayUnits": [
+   "avalanche: Avalanche 34 m",
+   "tag: winter164",
+   "arch: faster crouching",
+   "arch: a save each stage"
+  ],
+  "orderUnits": [
+   "avalanche: Avalanche 45 m",
+   "arch: faster crouching",
+   "arch: a save each stage"
+  ],
+  "place": "2",
+  "orderPlace": "2"
+ },
+ {
+  "tag": "touch-r3-047.7s-gate1-1s",
+  "run": 3,
+  "t": 47.662,
+  "why": "gate1-1s",
+  "vw": 800,
+  "vh": 450,
+  "today": 4,
+  "order": 3,
+  "todayUnits": [
+   "avalanche: Avalanche 33 m",
+   "tag: winter164",
+   "arch: faster crouching",
+   "arch: a save each stage"
+  ],
+  "orderUnits": [
+   "avalanche: Avalanche 45 m",
+   "arch: faster crouching",
+   "arch: a save each stage"
+  ],
+  "place": "2",
+  "orderPlace": "2"
+ }
+]
