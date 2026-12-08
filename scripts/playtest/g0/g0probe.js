@@ -282,6 +282,30 @@ async (page) => {
   await p.evaluate(() => {
     window.__g0speed = undefined;
   });
+  // (A sampling heap profile, garbage included, if asked: `heap` = { seconds, sampling, top }, over the run as it goes on,
+  // put down as r11-matrix.js's `alloc` puts it (marks.alloc), so scripts/playtest/r11-perf2-alloc.mjs reads it.)
+  if (c.heap) {
+    if (!cdp) cdp = await ctx.newCDPSession(p);
+    await cdp.send('HeapProfiler.enable');
+    const m0 = await p.evaluate(() => (performance.memory ? performance.memory.usedJSHeapSize : 0));
+    const z0h = await p.evaluate(() => Math.round(window.__gs.run?.sim.s.z ?? -1));
+    await cdp.send('HeapProfiler.startSampling', { samplingInterval: c.heap.sampling || 4096, includeObjectsCollectedByMajorGC: true, includeObjectsCollectedByMinorGC: true });
+    await p.waitForTimeout((c.heap.seconds || 15) * 1000);
+    const prof = await cdp.send('HeapProfiler.stopSampling');
+    const flat = [];
+    const walk = (n, stack) => {
+      const cf = n.callFrame;
+      const here = { fn: cf.functionName, url: (cf.url || '').split('/').pop(), line: cf.lineNumber, col: cf.columnNumber };
+      const st = [here, ...stack].slice(0, 6);
+      if (n.selfSize > 0) flat.push({ self: n.selfSize, stack: st });
+      for (const ch of n.children || []) walk(ch, st);
+    };
+    walk(prof.profile.head, []);
+    flat.sort((x, y) => y.self - x.self);
+    const total = flat.reduce((s, x) => s + x.self, 0);
+    const z1h = await p.evaluate(() => Math.round(window.__gs.run?.sim.s.z ?? -1));
+    marks.alloc = { seconds: c.heap.seconds || 15, sampling: c.heap.sampling || 4096, totalBytes: total, top: flat.slice(0, c.heap.top || 4000), heapStart: m0, z0: z0h, z1: z1h, phase: await p.evaluate(() => window.__gs.phase) };
+  }
   if (c.draws > 0) {
     await p.evaluate(() => {
       const g0 = window.__gs.world.g0;
