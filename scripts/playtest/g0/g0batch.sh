@@ -1,0 +1,42 @@
+#!/usr/bin/env bash
+# Round 12, the g0 lane: a jobs file of g0probe.js scenarios in one headless browser, taken through the browser slot
+# under a lane name of its own and given back when it closes (notes/r12-lanes.md). Each job's figure is marked with the
+# machine's state as it starts (state.sh).
+#   scripts/playtest/g0/g0batch.sh <base> <out-dir> <jobs-file> [lane]
+# A jobs line is `name|{ ...g0probe.js cfg... }` (blank lines and lines starting with # are skipped).
+B="$1"; OUT="$2"; JOBS="$3"; LANE="${4:-r12-g0-shots}"
+HERE="$(cd "$(dirname "$0")" && pwd)"
+ROOT="$(cd "$HERE/../../.." && pwd)"
+SLOT="C:/Users/roger/OneDrive/Desktop/Ghost Sled/scripts/playtest/browser-slot.sh"
+CONF="C:/Users/roger/OneDrive/Desktop/Ghost Sled/.playwright/cli-headless.config.json"
+S=r12-g0
+mkdir -p "$OUT"
+log() { echo "$(date +%H:%M:%S) $*" | tee -a "$OUT/batch.log"; }
+log "waiting for the browser slot as $LANE"
+bash "$SLOT" take "$LANE" >/dev/null || { log "no slot: stopping"; exit 3; }
+log "slot taken"
+closeall() {
+  playwright-cli -s="$S" close >/dev/null 2>&1
+  bash "$SLOT" give "$LANE" >/dev/null
+  log "browser closed, slot given back"
+}
+trap closeall EXIT
+playwright-cli -s="$S" open --config="$CONF" >/dev/null 2>&1
+# (A fresh browser's first loads wait 9 to 13 s: the origin warmed before anything is timed.)
+playwright-cli -s="$S" goto "${B}?platform=mock" >/dev/null 2>&1
+sleep 15
+playwright-cli -s="$S" goto "about:blank" >/dev/null 2>&1
+while IFS= read -r line; do
+  [ -z "$line" ] && continue
+  case "$line" in \#*) continue ;; esac
+  [ -f "$OUT/STOP" ] && { log "STOP file: stopping"; break; }
+  name="${line%%|*}"; cfg="${line#*|}"
+  st=$(bash "$HERE/state.sh")
+  echo "$name | $st" >> "$OUT/state.log"
+  # (The job's settings go over as base64 JSON: its code's quotes never meet the shell's.)
+  b64=$(node -e "process.stdout.write(Buffer.from(JSON.stringify(Object.assign({ base: process.argv[2], name: process.argv[3] }, eval('(' + process.argv[1] + ')')))).toString('base64'))" "$cfg" "$B" "$name")
+  [ -z "$b64" ] && { log "$name: unreadable settings"; continue; }
+  playwright-cli -s="$S" eval "window.__g0Cfg = JSON.parse(atob('$b64'))" >/dev/null 2>&1
+  (cd "$ROOT" && timeout 600 playwright-cli -s="$S" --raw run-code --filename=scripts/playtest/g0/g0probe.js) > "$OUT/$name.json" 2>&1
+  log "$name $(node "$HERE/brief.cjs" "$OUT/$name.json" 2>&1 | cut -c1-300)"
+done < "$JOBS"
