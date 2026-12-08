@@ -6,7 +6,7 @@
 // with a variant that counts a gate's row of arch tags as one thing. The worst moments name what was up and the
 // nearest frame kept.
 import { readFileSync, writeFileSync } from 'node:fs';
-import { basename, dirname, join } from 'node:path';
+import { basename, dirname } from 'node:path';
 
 const args = process.argv.slice(2);
 const files = [];
@@ -68,12 +68,6 @@ function rowsAsOne(news) {
     out.push(n);
   }
   return out;
-}
-
-export function digestRun(events, stats, n) {
-  const ev = events.filter((e) => e.run === undefined || true);
-  // Split the report's flat event list by run: 'start' marks each.
-  return { ev, stats };
 }
 
 function splitRuns(events) {
@@ -171,9 +165,10 @@ export function scoreRun(ev, stats) {
   return out;
 }
 
+const cli = !!process.argv[1] && process.argv[1].endsWith('q0-count-digest.mjs');
 const all = {};
 const md = [];
-for (const f of files) {
+for (const f of cli ? files : []) {
   const rep = JSON.parse(readFileSync(f, 'utf8'));
   const runs = splitRuns(rep.events || []);
   const tag = `${rep.tag} (${basename(dirname(f))})`;
@@ -204,8 +199,9 @@ for (const f of files) {
   }
   md.push('');
 }
-const text = md.join('\n');
-if (mdOut) writeFileSync(mdOut, text);
-else console.log(text);
-if (jsonOut) writeFileSync(jsonOut, JSON.stringify(all, null, 1));
-void join;
+if (cli) {
+  const text = md.join('\n');
+  if (mdOut) writeFileSync(mdOut, text);
+  else console.log(text);
+  if (jsonOut) writeFileSync(jsonOut, JSON.stringify(all, null, 1));
+}
