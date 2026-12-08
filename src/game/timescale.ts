@@ -81,6 +81,114 @@ export function stompHoldS(streak: number): number {
   return 0.05 + 0.012 * (n - 1);
 }
 
+/** The finish's render-time ease (round 6, moved here from render/moments.ts in round 12 by the b1 lane, so the sled's
+ *  picture and the ghosts' pose clock read one clock): full speed over the line, down to FINISH_SLOW by a third of a
+ *  second, held to 1.1 s, and back to full by 2.2 s. `t` is the eased clock's own seconds since the line, as it always
+ *  was (moments.ts read it so), so the hold lasts about 2.4 s of real time and the picture ends about 2.1 s behind the
+ *  sim. The sim never slows (ART.md 8).
+ *  Round 12 (b1, R3): a close finish, within CLOSE_FINISH_S of a ghost, goes deeper and holds longer: down to CLOSE_SLOW
+ *  by 0.3 s, held to 0.75 s and back by 1.85 s of the eased clock (about 2.2 s of real time held, 4 s in all), so a
+ *  rider up to half a second behind crosses the line inside the hold, side by side in the picture. */
+export const FINISH_SLOW = 0.38;
+export const CLOSE_SLOW = 0.25;
+/** A finish this close to a ghost's, in seconds either way, is a close finish. */
+export const CLOSE_FINISH_S = 0.5;
+/** The close finish's hold ends here on the eased clock (seconds since the line): the photo's frame lasts this long. */
+export const CLOSE_HOLD_S = 0.75;
+const smooth = (x: number): number => {
+  const k = x < 0 ? 0 : x > 1 ? 1 : x;
+  return k * k * (3 - 2 * k);
+};
+export function finishRate(t: number, close = false): number {
+  if (close) return t < CLOSE_HOLD_S ? 1 + (CLOSE_SLOW - 1) * smooth(t / 0.3) : CLOSE_SLOW + (1 - CLOSE_SLOW) * smooth((t - CLOSE_HOLD_S) / 1.1);
+  return t < 1.1 ? 1 + (FINISH_SLOW - 1) * smooth(t / 0.35) : FINISH_SLOW + (1 - FINISH_SLOW) * smooth((t - 1.1) / 1.1);
+}
+
+/** What the finish's clock says this frame (the world's picture reads it through Feel). */
+export interface FinishView {
+  /** This frame's tick as the sim ran it, and the tick the picture shows (the sled's coast and every ghost). */
+  readonly raw: number;
+  readonly tick: number;
+  /** Render seconds since the line, and the eased clock's seconds. lag = real - shown. */
+  readonly real: number;
+  readonly shown: number;
+  /** The rate the eased clock ran at this frame (1 under reduced motion). */
+  readonly rate: number;
+  /** A close finish's beat is playing (CLOSE_SLOW). */
+  readonly close: boolean;
+}
+
+/**
+ * Round 12 (the b1 lane, R3): the finish's eased clock, one for the whole picture. Over the line the sim ticks on at
+ * full speed; the picture plays the coast back through finishRate. Today's sled was eased while the ghosts were posed
+ * on the sim's tick, so a ghost crossing up to two seconds after you was drawn passing your slowed sled. Now the app
+ * steps this clock with each frame's sim tick, poses every ghost at `tick`, and the world plays the sled's coast at the
+ * same tick (moments.ts ease). It advances the eased tick by the sim's own advance times the rate, so it never runs
+ * ahead of the sim and agrees with it again only if the ease were undone. Under reduced motion it is the sim's tick.
+ * Pure: the app owns when it starts (the first frame over the line) and when it ends (a new run).
+ */
+export class FinishClock implements FinishView {
+  on = false;
+  raw = 0;
+  tick = 0;
+  real = 0;
+  shown = 0;
+  rate = 1;
+  close = false;
+
+  reset(): void {
+    this.on = false;
+    this.raw = this.tick = this.real = this.shown = 0;
+    this.rate = 1;
+    this.close = false;
+  }
+
+  /** Marks the finish close (or not). Read from the next step on. */
+  setClose(close: boolean): void {
+    this.close = close;
+  }
+
+  /** One frame: the sim's (fractional) tick and the render seconds it took. Returns the tick to pose at. */
+  step(raw: number, dt: number, reduced: boolean): number {
+    if (!this.on) {
+      this.on = true;
+      this.raw = this.tick = raw;
+      this.real = this.shown = 0;
+      this.rate = 1;
+      return raw;
+    }
+    const d = Number.isFinite(dt) ? Math.max(0, dt) : 0;
+    const adv = Math.max(0, raw - this.raw);
+    this.raw = raw;
+    this.rate = reduced ? 1 : finishRate(this.shown, this.close && !reduced);
+    this.real += d;
+    this.shown = Math.min(this.real, this.shown + d * this.rate);
+    // (Reduced motion never eases, and a clock that eased before it was asked for catches up at once.)
+    this.tick = reduced ? raw : Math.min(raw, this.tick + adv * this.rate);
+    if (reduced) this.shown = this.real;
+    return this.tick;
+  }
+
+  /** Seconds the picture stands behind the sim. */
+  get lag(): number {
+    return this.real - this.shown;
+  }
+}
+
+/** Round 12 (b1, R3): the rider whose finish is nearest yours, if within CLOSE_FINISH_S either way, else null. A rider
+ *  ahead has crossed; a rider behind rides a record whose finish tick is already fixed, so the director knows at your
+ *  line. gap: their finish less yours, seconds (+ you crossed first). A rider that did not finish never counts. */
+export function closeFinishOf<K>(tracks: ReadonlyArray<{ ready: boolean; finishTick: number; entry: { id: number; name: string; kind: K } }>, finishTick: number): { id: number; name: string; kind: K; gap: number } | null {
+  let best: { id: number; name: string; kind: K; gap: number } | null = null;
+  for (const t of tracks) {
+    if (!t.ready || !(t.finishTick >= 0)) continue;
+    const gap = (t.finishTick - finishTick) / 60;
+    if (Math.abs(gap) > CLOSE_FINISH_S + 1e-9) continue;
+    if (!best || Math.abs(gap) < Math.abs(best.gap)) best = { id: t.entry.id, name: t.entry.name, kind: t.entry.kind, gap };
+  }
+  return best;
+}
+
 /** Live pulses kept per channel (a beat never needs more: the weakest is dropped when full). */
 const SLOTS = 4;
 

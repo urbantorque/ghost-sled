@@ -32,7 +32,7 @@ import { RESULTS_TIMING, REVEAL_TIMING } from '../ui/timing';
 import { TRAVEL_TIMING } from '../ui/title';
 import { forgetSeatedPortraits, prewarmSledPortraits, setSledPortraits } from '../ui/portraits';
 import type { AlmanacModel, GarageShelf, GhostKind, HintKind, HudModel, MountainCard, PaintCard, ResultsModel, ResultsSpine, TitleDoor, TitleIntro, TitleSpine, LanternTownView, SettingsModel, TitleModel, TitleTrial, TitleTwelve, TwelveRung } from '../ui/contract';
-import { CRASH_PACK_MAX_MS, CRASH_PACK_NEAR_M, CRASH_RESULTS_MS, CRASH_RESULTS_REDUCED_MS, FINISH_RESULTS_MS, FINISH_SKIP_MS, IDLE_FEEL } from './beats';
+import { CRASH_PACK_MAX_MS, CRASH_PACK_NEAR_M, CRASH_RESULTS_MS, CRASH_RESULTS_REDUCED_MS, FINISH_SKIP_MS, IDLE_FEEL, finishWaitMs } from './beats';
 import { type OldLink, linkLine, linkMountain, readChallengeLink, targetZ } from './challenge';
 import type { Director } from './director';
 import { anchorFor, fieldCount, pickField, poolTime, recentFor } from './field';
@@ -3550,7 +3550,8 @@ export class App {
   }
 
   /** The finish line. The race is over and the run is safe in the save; the sled coasts on through the
-   *  town square, and the results open after FINISH_RESULTS_MS (a tap skips). Never a crash: nothing
+   *  town square, and the results open after finishWaitMs (a tap skips; round 12, b1: a close finish's beat waits
+   *  longer). Never a crash: nothing
    *  here passes through crashed(), and a wreck's note, revive and cause do not apply. */
   private crossedLine(): void {
     // (A night's carry is what the rider holds at the line, before the coast through the town.)
@@ -3566,7 +3567,7 @@ export class App {
     const seq = ++this.crashSeq;
     setTimeout(() => {
       if (this.phase === 'finished' && seq === this.crashSeq) this.showResults();
-    }, FINISH_RESULTS_MS);
+    }, finishWaitMs(this.director.finish.close));
   }
 
   private crashed(): void {
@@ -4844,7 +4845,9 @@ export class App {
     // Ghosts keep riding past you while you tumble and read the results, on the scaled clock, so the
     // pack slows and holds with the crash beat and never jumps.
     if (!riding) this.crashTicks += renderDt * 60;
-    const tick = riding ? sim.tick - 1 + alpha : sim.tick + this.crashTicks;
+    // (Round 12, b1: over the line every ghost is posed on the finish's eased clock, the sled's coast's, so a rider just
+    // behind crosses behind you in the picture as it did in the race. timescale.ts FinishClock.)
+    const tick = sim.finished ? this.director.finish.step(riding ? sim.tick - 1 + alpha : sim.tick + this.crashTicks, renderDt, reduced()) : riding ? sim.tick - 1 + alpha : sim.tick + this.crashTicks;
 
     // Ghost poses and race events.
     const last = sim.course.stages[sim.course.stages.length - 1];

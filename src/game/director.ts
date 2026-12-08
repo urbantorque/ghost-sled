@@ -21,7 +21,7 @@ import { CHAIN_TICKS, DUEL_GIFTS, DuelTracker, ExtraGifts, GapReadout, LEVEL_IN_
 import { BANK_MS, bankHeader, bankTier, fuseLevel } from './stake';
 import { StompStreak, stompTitle } from './streak';
 import { planShots, type Shot } from './shots';
-import { APEX_CURVE, APEX_S, CRASH_CURVE, STOMP_HOLD_SCALE, stompHoldS, TimeScale } from './timescale';
+import { APEX_CURVE, APEX_S, CRASH_CURVE, closeFinishOf, FinishClock, STOMP_HOLD_SCALE, stompHoldS, TimeScale } from './timescale';
 
 // The director: turns this frame's sim events, race events and sim state into Beats (named moments)
 // and continuous Feel, once per frame, before any consumer runs. The app hands the same beat list to
@@ -343,6 +343,11 @@ interface Pop {
 
 export class Director {
   readonly time: TimeScale;
+  /** Round 12 (b1, R3): the finish's eased clock. The app steps it each frame over the line (its tick poses the ghosts);
+   *  the world reads it through Feel. A new run resets it. */
+  readonly finish = new FinishClock();
+  /** Round 12 (b1, R3): the close finish at this run's line, or null. */
+  private close: Feel['close'] = null;
   /** A mirrored run (the modes lane): the picture is flipped, so a gate's offers are named left to right as the
    *  player sees its arches, the sim's order turned round. */
   mirrored = false;
@@ -756,6 +761,8 @@ export class Director {
     this.crashT = -1;
     this.lineCrossed = false;
     this.finishT = -1;
+    this.finish.reset();
+    this.close = null;
     this.resetWreck();
     this.pops.length = 0;
     this.unlockDone.clear();
@@ -1311,9 +1318,12 @@ export class Director {
         case 'finish': {
           const place = placeAtFinish(f.tracks, e.tick);
           this.finishT = 0;
+          // (Round 12, b1: a rider within half a second either way makes it a close finish: its beat, its wait.)
+          this.close = closeFinishOf(f.tracks, e.tick);
+          this.finish.setClose(this.close !== null && motion);
           const bt = run?.bestTimeAtStart;
           const pb = typeof bt === 'number' ? e.tick / 60 < bt : (run?.bestDistAtStart ?? 0) > 0;
-          this.push({ type: 'finish', tick: p.tick, bonus: e.bonus, seconds: e.tick / 60, rank: place.rank, of: place.of, pb }, sim);
+          this.push({ type: 'finish', tick: p.tick, bonus: e.bonus, seconds: e.tick / 60, rank: place.rank, of: place.of, pb, ...(this.close ? { close: this.close } : {}) }, sim);
           break;
         }
         case 'grind':
@@ -1448,6 +1458,8 @@ export class Director {
     feel.shakeScale = this.time.shake;
     feel.crashT = this.crashT;
     feel.finishT = this.finishT;
+    feel.finish = this.finish.on ? this.finish : null;
+    feel.close = this.close;
     feel.duelId = this.duels.open;
     if (run && line >= 150) {
       const k = this.newGroundAt >= 0 ? Math.max(0, 1 - (now - this.newGroundAt) / 0.6) : 0;
