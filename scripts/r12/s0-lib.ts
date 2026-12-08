@@ -57,6 +57,8 @@ export interface PieceRec {
   /** The lantern's room before the decision (units; a win lights LANTERN of it), and what it gained on that tick. */
   room: number;
   gain: number;
+  /** Each miss as the sim said it: its mark (mo.at, counted from 1 where the verb counts marks) and where the sled was (m). */
+  misses: { at: number; z: number }[];
 }
 
 export interface StreetRec {
@@ -125,7 +127,7 @@ export class Watcher {
   constructor(sim: Any, gable: boolean) {
     this.sim = sim;
     this.plays = sim.plays;
-    this.pieces = this.plays.map((p) => ({ index: p.index, key: p.key, verb: p.style ? `${p.verb}:${p.style}` : p.verb, variant: p.variantKey, met: false, outcome: 'none', n: 0, of: 0, close: 0, amount: 0, label: '', part: 0, v0: 0, stage: p.stage, card: -1, start: -1, decide: -1, fell: false, room: 0, gain: 0 }));
+    this.pieces = this.plays.map((p) => ({ index: p.index, key: p.key, verb: p.style ? `${p.verb}:${p.style}` : p.verb, variant: p.variantKey, met: false, outcome: 'none', n: 0, of: 0, close: 0, amount: 0, label: '', part: 0, v0: 0, stage: p.stage, card: -1, start: -1, decide: -1, fell: false, room: 0, gain: 0, misses: [] }));
     this.street = gable ? { roofS: 0, streetS: 0, otherS: 0, drops: [], streetIn: {} } : null;
     this.place = this.plays.map((p) => ({ key: p.key, z0: p.z0, z1: p.z1 }));
   }
@@ -192,6 +194,10 @@ export class Watcher {
       this.maxHeld[e.index] = 0;
       this.fell[e.index] = false;
       if (p.verb === 'race' && p.style !== 'chase') this.home[e.index] = machineHome(p);
+      return;
+    }
+    if (e.phase === 'miss') {
+      r.misses.push({ at: sim.mo.at, z: Math.round(sim.s.z) });
       return;
     }
     if (e.phase === 'step') {

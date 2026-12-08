@@ -176,6 +176,52 @@ if (ONLY.includes('part')) {
       }
     console.log(`| ${c} | ${rs.length} | ${(won / rs.length).toFixed(2)} | ${(part / 100 / rs.length).toFixed(2)} | ${pct(paid, lost)}% of ${lost} | ${pct(half, lost)}% |`);
   }
+  // Proposal B (notes/r12-s0.md section 5): paid only for the verb's own act. A count one short and two thirds of the
+  // way or more pays half a lantern, two thirds or more a quarter; a way (a slide, the wake, the glaze, the flame, the
+  // span, the flight) nine tenths or more half, two thirds a quarter; a surge fast enough but short, or off at 95% of the
+  // speed, a quarter; a trick landed with two thirds of it half, a third a quarter; a race and the split nothing (a plain
+  // ride comes close by design); the flame and the span a quarter from nine tenths of the way; never on a fall.
+  const COUNTED = new Set(['rings', 'gates', 'beam', 'steps', 'shatter', 'peal', 'stacks', 'kindle', 'chain', 'awnings', 'washing']);
+  const partB = (p) => {
+    if (p.outcome === 'won') return 100;
+    if (p.outcome !== 'lost' || p.fell) return 0;
+    const v = p.verb.split(':')[0];
+    if (v === 'race' || v === 'split') return 0;
+    if (COUNTED.has(v)) {
+      const m = /^(\d+) of (\d+)/.exec(p.label);
+      if (!m) return 0;
+      const got = +m[1];
+      const of = +m[2];
+      if (got / of < 2 / 3) return 0;
+      return got === of - 1 ? 50 : 25;
+    }
+    // (The flame and the span are ridden most of the way by a rider who tries nothing: only the last tenth counts.)
+    if (v === 'carry' || v === 'collapse') return p.close >= 0.9 ? 25 : 0;
+    if (v === 'surge') return /fast enough, -?\d+ m short/.test(p.label) || p.close >= 0.95 * 0.9 ? 25 : 0;
+    if (v === 'flourish') return /clean|perfect/.test(p.label) ? (p.close >= 2 / 3 ? 50 : p.close >= 1 / 3 ? 25 : 0) : 0;
+    return p.close >= 0.9 ? 50 : p.close >= 2 / 3 ? 25 : 0;
+  };
+  console.log('\nProposal B (paid only for the verb\'s own act; no race or split; never on a fall), lanterns a ride:\n');
+  console.log('| Pilot | Lit by wins | Part credit A | Part credit B | Losses paid by B | of which a half |');
+  console.log('|---|---:|---:|---:|---:|---:|');
+  for (const c of COLS) {
+    const rs = rides.filter((r) => r.pilot === c);
+    const ps = rs.flatMap((r) => r.pieces);
+    const lost = ps.filter((p) => p.outcome === 'lost');
+    const b = lost.map(partB);
+    console.log(`| ${c} | ${(ps.filter((p) => p.outcome === 'won').length / rs.length).toFixed(2)} | ${(lost.reduce((a, p) => a + p.part, 0) / 100 / rs.length).toFixed(2)} | ${(b.reduce((a, x) => a + x, 0) / 100 / rs.length).toFixed(2)} | ${pct(b.filter((x) => x > 0).length, lost.length)}% | ${pct(b.filter((x) => x >= 50).length, lost.length)}% |`);
+  }
+  console.log('\n| Piece | first: B pays | bot45: B pays | pool: B pays | novice: B pays |');
+  console.log('|---|---:|---:|---:|---:|');
+  for (const p of pieces) {
+    const f = (who) => {
+      const ls = rides.filter((r) => r.id === p.id && r.pilot === who).map((r) => r.pieces[p.index]).filter((x) => x.outcome === 'lost');
+      if (!ls.length) return '-';
+      const b = ls.map(partB);
+      return `${pct(b.filter((x) => x > 0).length, ls.length)}% of ${ls.length} (${pct(b.filter((x) => x >= 50).length, ls.length)}% a half)`;
+    };
+    console.log(`| ${NAMES[p.key]} | ${f('first')} | ${f('bot45')} | ${f('pool')} | ${f('novice')} |`);
+  }
   // What a loss already pays today: the steps the counted verbs charge as they go (sim.ts GATE_UNITS and the rest), at
   // their base rate (a sled's gain and the flow level scale them).
   const STEP = { rings: 12, gates: 6, beam: 6, shatter: 8, peal: 8, stacks: 8, awnings: 8, washing: 8, kindle: 4 };

@@ -20,5 +20,5 @@ for batch in lab bots; do
   npx tsx scripts/r12/s0-odds.ts --seeds "$seeds" --pilots "$pilots" "${targ[@]}" --out "$OUT/odds-$batch$tag.json"
   echo "== $batch done $(date +%H:%M:%S) $(state)"
   bash "$SLOT" give-heavy r12-s0
-  [ "$batch" = lab ] && sleep 20
+  if [ "$batch" = lab ]; then sleep 20; fi
 done

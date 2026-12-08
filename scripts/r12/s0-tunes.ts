@@ -41,7 +41,38 @@ export interface PieceTune {
 export type Tune = Readonly<Record<string, PieceTune>>;
 
 /** The changes tried (notes/r12-s0.md section 5), by name. */
-export const TUNES: Record<string, Tune> = {};
+export const TUNES: Record<string, Tune> = {
+  // Round 12, the first try: the six won by nearly every pilot and the bot alike made harder, the four the bot and the
+  // pool's riders almost never win made easier. Each number is today's moved one step, to see which way and how far a
+  // step moves the odds.
+  s1: {
+    // The fall starts 8 m behind the sled, not 18, and runs at 33 m/s at the least, not 30.
+    seracgate: { lead: 8, pace: 33 },
+    // Each car 2 m/s quicker (near 36.5, a long start 33.5, the pair's first 36).
+    'crevasse:near': { carPace: 36.5 },
+    'crevasse:far': { carPace: 33.5 },
+    'crevasse:pair': { carPace: 36 },
+    // The ore train 1 m/s quicker in each variant (36 + the variant's own).
+    'cindergate:even': { pace: 37 },
+    'cindergate:early': { pace: 34.8 },
+    'cindergate:late': { pace: 38.2 },
+    // A tenth less flame.
+    firstflame: { flameBy: 0.9 },
+    // The split 3% quicker.
+    labyrinth: { needBy: 0.97 },
+    // The beam's marks 0.8 m wider each side (3.0, and the narrow beam 2.6).
+    lighthouse: { gateHw: 3.0 },
+    'lighthouse:narrow': { gateHw: 2.6 },
+    // The stacks' gaps 0.6 m wider each side (2.4).
+    seastacks: { targetHw: 2.4 },
+    // A roof fewer.
+    'roofrun:five': { need: 4 },
+    'roofrun:stomped': { need: 4 },
+    'roofrun:six': { need: 5 },
+    // Market Day's four awnings, three.
+    'marketday:four': { need: 3 },
+  },
+};
 
 /** Lays the tunes over a fresh sim's plays (before its first step). */
 export function applyTune(sim: Any, tunes: readonly (Tune | undefined)[]): void {
