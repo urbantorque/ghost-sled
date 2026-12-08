@@ -55,7 +55,9 @@ the laptop's address and `--host 0.0.0.0` instead).
 - **airBoost**: a boost or a drift's speed comes the moment you earn it, in the air too, not after you land. First at
   the first jump (about 300 m, 12 s in) if you boost off it, and through the First Drop's lips (600 to 830 m).
 - **flatDrift**: letting go of a drift on the flat keeps you on the snow and the speed comes at once, instead of a hop
-  and the speed after the landing. First on the start straight (0 to 300 m): hold the button, steer hard, let go.
+  and the speed after the landing. First on the start straight (0 to 300 m): hold the button, steer hard until the
+  spray turns red (the first tier, about half a second to a second), let go. A drift let go before it charges has
+  nothing to pay and hops as today.
 - **softCap**: speed you earn (a boost, a drift, a big landing) carries you over the top speed and bleeds away over a
   few seconds, instead of being cut off at 46 m/s. First where the sled reaches top speed, on the First Drop's
   landings (about 770 m, 26 s in).

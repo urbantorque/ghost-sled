@@ -200,4 +200,4 @@ async (page) => {
   at = 'end';
   await page.goto('about:blank');
   return JSON.stringify(out);
-};
+}
