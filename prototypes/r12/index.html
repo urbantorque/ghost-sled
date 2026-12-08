@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#121933" />
+    <meta name="color-scheme" content="dark" />
+    <title>Ghost Sled round 12, R0: the run's arc, moment by moment</title>
+    <link rel="icon" href="data:," />
+    <style>
+      body {
+        margin: 0;
+        padding: 24px;
+        background: #121933;
+        color: #f5f3ff;
+        font: 500 15px/1.5 system-ui, 'Segoe UI', sans-serif;
+      }
+      main {
+        max-width: 980px;
+        margin: 0 auto;
+      }
+      h1 {
+        font-size: 24px;
+        font-weight: 900;
+        font-style: italic;
+        margin: 0 0 4px;
+      }
+      h2 {
+        font-size: 17px;
+        font-weight: 800;
+        margin: 28px 0 8px;
+      }
+      p {
+        max-width: 70ch;
+        color: rgba(245, 243, 255, 0.82);
+      }
+      ul {
+        list-style: none;
+        padding: 0;
+        margin: 0;
+        display: grid;
+        gap: 6px;
+      }
+      li {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto auto;
+        gap: 12px;
+        align-items: center;
+        padding: 8px 12px;
+        border-radius: 18px;
+        background: rgba(18, 25, 51, 0.86);
+        box-shadow: inset 0 0 0 1px rgba(245, 243, 255, 0.14);
+      }
+      a {
+        color: #ffd34d;
+        font-weight: 800;
+        text-decoration: none;
+        padding: 6px 10px;
+        border-radius: 999px;
+        min-height: 44px;
+        touch-action: manipulation;
+        display: inline-flex;
+        align-items: center;
+      }
+      a:hover,
+      a:focus-visible {
+        background: rgba(255, 211, 77, 0.14);
+        outline: none;
+      }
+      a:focus-visible {
+        box-shadow: 0 0 0 2px #ffd34d;
+      }
+      .why {
+        color: rgba(245, 243, 255, 0.72);
+        font-size: 13px;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>The run's arc, moment by moment</h1>
+      <p>
+        Each moment is a frame of a real run, frozen: the game's own UI laid back over it with the game's own style sheets
+        (Today), and the same moment with R0's goal, finish line and verdict on it (R0). Notes: <code>notes/r12-r0.md</code>.
+        Each link opens at the size it was shot at.
+      </p>
+      <div id="lists"></div>
+    </main>
+    <script type="module">
+      const host = document.getElementById('lists');
+      let any = false;
+      for (const form of ['keys', 'touch']) {
+        const res = await fetch(`./lists/${form}-r0.json`);
+        if (!res.ok) continue;
+        any = true;
+        const list = await res.json();
+        const h2 = document.createElement('h2');
+        h2.textContent = form === 'keys' ? 'Keys, 907 × 510' : 'Touch, 800 × 450';
+        host.append(h2);
+        const ul = document.createElement('ul');
+        for (const m of list) {
+          const li = document.createElement('li');
+          const what = document.createElement('div');
+          const b = document.createElement('b');
+          b.textContent = `Run ${m.run}, ${m.moment}`;
+          const why = document.createElement('span');
+          why.className = 'why';
+          why.textContent = ` ${m.why}`;
+          what.append(b, why);
+          const today = document.createElement('a');
+          today.href = `./stage.html?s=${encodeURIComponent(m.s)}`;
+          today.textContent = 'Today';
+          const r0 = document.createElement('a');
+          r0.href = `./stage.html?s=${encodeURIComponent(m.s)}&v=r0`;
+          r0.textContent = 'R0';
+          li.append(what, today, r0);
+          ul.append(li);
+        }
+        host.append(ul);
+      }
+      // (No lists yet: say how to make them.)
+      if (!any) host.textContent = 'No moments yet: run scripts/playtest/r12-r0-stills.mjs on a capture.';
+    </script>
+  </body>
+</html>

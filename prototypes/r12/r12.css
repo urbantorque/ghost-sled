@@ -1,0 +1,157 @@
+/*
+  Round 12, R0 (the run's arc): the goal card, the finish card's line and the results' verdict, over the game's own UI
+  (stage.ts lays the game's style sheets first). Colour roles as ART.md 1 locks them: a rider mint, a grudge rose, your
+  best gold-white, a time amber, a gift marigold. The game's own radii (the card's 18 px, the pill), its italic 900 for
+  a title, its 800 for a line. No motion: a still is one frame.
+*/
+
+html {
+  color-scheme: dark;
+}
+
+html,
+body {
+  margin: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: #121933;
+}
+
+.r12-bg {
+  position: fixed;
+  inset: 0;
+  background-size: 100% 100%;
+  background-repeat: no-repeat;
+}
+
+/* ---- words in their roles ---- */
+.r12-c-ghost {
+  color: var(--c-ghost);
+}
+
+.r12-c-grudge {
+  color: var(--c-grudge);
+}
+
+.r12-c-best {
+  color: var(--c-best);
+}
+
+.r12-c-time {
+  color: var(--c-time);
+  font-variant-numeric: tabular-nums;
+}
+
+.r12-c-gift {
+  color: var(--c-gift);
+}
+
+/* ---- the start: the goal card (the race card's shape; a goal of ghosts to a mountain wears marigold) ---- */
+.gs-card.r12-goal-gift {
+  --k-a: rgba(255, 211, 77, 0.6);
+}
+
+.gs-card.r12-goal .gs-card-l {
+  font-size: var(--fs-m);
+}
+
+/* ---- the finish: a line under the finish card's one row ---- */
+.gs-card.gs-done.r12-done {
+  grid-auto-flow: row;
+  row-gap: 0.15em;
+}
+
+.gs-card.gs-done.r12-cols-3 {
+  grid-template-columns: repeat(3, auto);
+}
+
+.gs-card.gs-done.r12-cols-4 {
+  grid-template-columns: repeat(4, auto);
+}
+
+.r12-done-l {
+  grid-column: 1 / -1;
+  justify-self: center;
+  font-size: var(--fs-m);
+}
+
+/* Within half a second of a rider: the card's edge in the rider's hairline weight, a step brighter. */
+.gs-card.gs-done.is-close {
+  box-shadow: inset 0 0 0 2px rgba(245, 243, 255, 0.55), var(--shadow);
+}
+
+/* ---- the results: the verdict, the stages, one thing to try ---- */
+.gs9-mo > .r12-verdict,
+.gs9-mo > .r12-stages,
+.gs9-mo > .r12-try {
+  grid-column: 1 / -1;
+}
+
+.r12-verdict {
+  margin: 2px 0 0;
+  font-size: var(--fs-l);
+  font-style: italic;
+  font-weight: var(--fw-display);
+  line-height: var(--lh-tight);
+  padding-bottom: 0.06em;
+}
+
+.r12-stages {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 4px 0 0;
+  padding: 0;
+  list-style: none;
+  text-shadow: none;
+}
+
+.r12-st {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.35em;
+  padding: 3px 10px 4px 8px;
+  border-radius: var(--r-pill);
+  background: rgba(18, 25, 51, 0.8);
+  box-shadow: inset 0 0 0 1px var(--hair);
+  font-size: var(--fs-s);
+  font-weight: var(--fw-label);
+  line-height: 1.2;
+}
+
+.r12-st-n {
+  color: var(--text-dim);
+}
+
+.r12-st-d {
+  color: var(--c-text);
+  font-variant-numeric: tabular-nums;
+}
+
+/* A stage quicker than your best: its figure in your best's gold-white. */
+.r12-st.is-gain .r12-st-d {
+  color: var(--c-best);
+}
+
+/* The stage the line under names: its edge in amber, the one time to find. */
+.r12-st.is-mark {
+  box-shadow: inset 0 0 0 1.5px var(--c-time);
+}
+
+.r12-st.is-mark .r12-st-d {
+  color: var(--c-time);
+}
+
+.r12-try {
+  margin: 4px 0 0;
+  font-size: var(--fs-m);
+  font-weight: var(--fw-label);
+  line-height: var(--lh-text);
+  color: var(--c-text);
+}
+
+/* ---- points step down: the HUD's running total, and the finish's points callout ---- */
+.r12-quiet {
+  display: none !important;
+}

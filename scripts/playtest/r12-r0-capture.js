@@ -535,6 +535,8 @@ async (page) => {
       break;
     }
     R.info = await page.evaluate(PILOT, [n, c.skills[n - 1] ?? 0.25, c.seed + n * 17, c.mapBoost ?? !!c.stills, (c.stride || []).includes(n)]).catch((e) => ({ error: String(e).slice(0, 200) }));
+    // (R0: the best this run set out to beat, for the verdict's figures: its time and its stage splits.)
+    R.bestAt = await page.evaluate(() => { const b = window.__gs.bestAtStart; return b ? { time: b.time ?? null, splits: b.splits ?? null, score: b.score } : null; }).catch(() => null);
     let nextShot = 0;
     let lastShotAt = -1;
     let steerTapped = false;
@@ -640,6 +642,8 @@ async (page) => {
         await page.evaluate(() => window.__gs.director.time.pulse(0, 1.0, 'both')).catch(() => {});
         await page.waitForTimeout(320);
         await keepStill(`s-r${n + (c.from || 1) - 1}-${which}`);
+        // (R0: the run's own figures at the finish: its time, the clock at each stage line, its falls.)
+        if (which === 'finish') R.fig = await page.evaluate(() => { const sim = window.__gs.run && window.__gs.run.sim; return sim ? { time: sim.s.finishTick / 60, splits: sim.stageTicks.map((t) => t / 60), falls: sim.s.falls ?? null, score: sim.score } : null; }).catch(() => null);
       }
       const dense = (st.ph === 'run' && toline > 0 && toline <= 150) || (finishedAt !== null && st.t - finishedAt <= 2.5);
       if (st.t >= nextShot || (st.ch && st.t - lastShotAt >= 0.3) || (dense && st.t - lastShotAt >= 0.25)) {
@@ -663,6 +667,8 @@ async (page) => {
       await page.waitForTimeout(2500);
       R.frames.push(await shoot(`r${n + (c.from || 1) - 1}-results-4.5s`));
       await keepStill(`s-r${n + (c.from || 1) - 1}-results`);
+      // (R0: the results' own model, the one source of every figure the verdict would say.)
+      R.model = await page.evaluate(() => { const r = window.__gs.results; if (!r) return null; try { return JSON.parse(JSON.stringify(r, (k, v) => (k === 'record' || k === 'records' ? undefined : v))); } catch (e) { return { error: String(e).slice(0, 120) }; } }).catch(() => null);
       R.resultsWords = await page.evaluate(WORDS).catch(() => '');
       if (await byText(/^Details/)) {
         await page.waitForTimeout(1300);
