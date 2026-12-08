@@ -6538,3 +6538,12 @@ that read apart.
       round 12's Smooth list keeps what is left of the two; the owner's seventh question says where they stand.
     - *Next, the owner's:* as at 446. Nothing is merged, pushed or published.
     - *ART.md, LISTENING.md:* nothing changes.
+
+448. **Round 11 merged and pushed on the owner's word** ("Merge and push", 8 December, to the report's seventh question).
+    - *Merged:* `main` fast-forwarded from 1e3068f to `round-11`, as rounds 7 to 10 were, and pushed with the `round-11`
+      branch.
+    - *The release check* is 447's (`shots/r11/main/release447/`): the same code at 644cef6, nothing changed since but
+      this entry.
+    - *Not published:* the public site stays at round 10. Publishing is a step past merging and pushing (408), asked for
+      separately; CrazyGames' upload of `dist/ghost-sled.zip` is the owner's.
+    - *Left for the owner:* the report's open questions (`notes/r11-report.md`) and round 12's list.
