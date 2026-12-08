@@ -14,6 +14,10 @@
 //   flameBy   the flame's life scaled
 //   carLead, carPace   every car's lead and pace (a chase)
 //   needBy    the need scaled and rounded (follow: metres in the wake; kindle: lamps)
+//   firstHw   the first mark's half-width alone (a beam's first mark, the stacks' first gap), m
+//   share     the collapse's fall at this share of the sled's speed onto the span (moments.ts COLLAPSE_SHARE, 0.86):
+//             a constant no play holds, so it is laid on as the play's floor (fallPace takes the faster), set from the
+//             sled's speed 2 m before the span on this lab sim's own step
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Any = any;
@@ -37,6 +41,8 @@ export interface PieceTune {
   carLead?: number;
   carPace?: number;
   needBy?: number;
+  firstHw?: number;
+  share?: number;
 }
 export type Tune = Readonly<Record<string, PieceTune>>;
 
@@ -72,6 +78,34 @@ export const TUNES: Record<string, Tune> = {
     // Market Day's four awnings, three.
     'marketday:four': { need: 3 },
   },
+  // The second step, from s1's figures (notes/r12-s0.md section 5): the steps that did too little taken further, the
+  // ones that overshot taken back halfway. The fall's floor is what bites (it runs at 0.86 of the sled's speed onto the
+  // span, or this, whichever is faster), so it is raised to a sled's own speed there.
+  // The third, on Frostfang alone: the span's fall at 0.95 of the sled's speed (s1 and s2 showed the floor never
+  // bites), and the cars between s1's step and s2's.
+  s3: {
+    seracgate: { share: 0.95 },
+    'crevasse:near': { carPace: 37.25 },
+    'crevasse:far': { carPace: 34.25 },
+    'crevasse:pair': { carPace: 36.75 },
+  },
+  s2: {
+    seracgate: { lead: 6, pace: 37 },
+    'crevasse:near': { carPace: 38 },
+    'crevasse:far': { carPace: 35 },
+    'crevasse:pair': { carPace: 37.5 },
+    'cindergate:even': { pace: 37 },
+    'cindergate:early': { pace: 34.3 },
+    'cindergate:late': { pace: 38.2 },
+    firstflame: { flameBy: 0.9 },
+    labyrinth: { needBy: 0.94 },
+    // (The first try loses the Lighthouse on its first mark in 51 of 52 losses, and the Sea Stacks on their first gap
+    // in most: the first mark comes a second or two after the card. Only it is widened.)
+    lighthouse: { firstHw: 3.0 },
+    'lighthouse:narrow': { firstHw: 2.6 },
+    seastacks: { firstHw: 2.6 },
+    'marketday:four': { need: 3 },
+  },
 };
 
 /** Lays the tunes over a fresh sim's plays (before its first step). */
@@ -94,9 +128,20 @@ export function applyTune(sim: Any, tunes: readonly (Tune | undefined)[]): void 
       q.lead = q.cars[0].lead;
     }
     if (t.needBy !== undefined) q.need = Math.max(1, Math.round(p.need * t.needBy));
+    if (t.firstHw !== undefined && q.gates.length) q.gates = q.gates.map((g: Any, i: number) => (i === 0 ? { ...g, hw: t.firstHw } : g));
+    if (t.firstHw !== undefined && q.targets.length) q.targets = q.targets.map((b: Any, i: number) => (i === 0 ? { ...b, hw: t.firstHw } : b));
     return q;
   });
   sim.plays = plays;
+  // (The collapse's share: the play's floor set from the sled's speed just before the span, on this sim alone.)
+  const shared = plays.filter((p) => p.verb === 'collapse').map((p) => ({ p, share: tunes.reduce((a, t) => t?.[p.key]?.share ?? t?.[`${p.key}:${p.variantKey}`]?.share ?? a, 0) })).filter((x) => x.share > 0);
+  if (shared.length) {
+    const step = sim.step.bind(sim);
+    sim.step = (input: number) => {
+      for (const x of shared) if (sim.s.z < x.p.z0 && sim.s.z >= x.p.z0 - 2) x.p.pace = Math.max(x.p.pace, x.share * sim.s.speed);
+      step(input);
+    };
+  }
   // The ring lines' sky gates are the plays' rings: the changed ones in their place (the same ids and z).
   const rings = new Map<number, Any>();
   for (const p of plays) for (const r of p.rings) rings.set(r.id, r);
