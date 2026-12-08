@@ -6547,3 +6547,17 @@ that read apart.
     - *Not published:* the public site stays at round 10. Publishing is a step past merging and pushing (408), asked for
       separately; CrazyGames' upload of `dist/ghost-sled.zip` is the owner's.
     - *Left for the owner:* the report's open questions (`notes/r11-report.md`) and round 12's list.
+
+449. **Round 11 published on the owner's word** ("Publish it", 8 December).
+    - *Published:* the release build from `main` at 10ce9b8 (`npm run build` and `npm run package` run on it; every file
+      byte for byte `dist/game`, 105 with `.nojekyll`) to `gh-pages` (9ebc641 to e9be10c), live at
+      https://urbantorque.github.io/ghost-sled/ 38 s after the push, its entry script the release's. The release check
+      is 447's, on the same code.
+    - *Checked live* in headless Chrome on a desk and a phone (`shots/r11/main/live/`, round 10's `live.js`): a first
+      visit untouched for 15 s, the title up and its veil gone by then, Ride and 166 and 163 m ridden with the sound
+      running, then Gablefall fetched on demand and ridden 139 m on both; no console line before or after the press and
+      no failed request on either. Off the portal the platform is the mock, as in round 10. The browser slot was taken
+      by hand: 447's orphaned renderer (PID 15836, its browser gone) still blocks `browser-slot.sh`'s take, and was
+      left alone.
+    - *Still the owner's:* the CrazyGames upload of `dist/ghost-sled.zip` (90.16 MB, built from 10ce9b8), and the
+      report's open questions.
