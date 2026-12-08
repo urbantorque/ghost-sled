@@ -5,7 +5,7 @@ stand for, and the target milestone 5 should work to. The working, the tables an
 `notes/r12-g0.md` (its section numbers are given here as "g0 7" and so on).
 
 **Today's build is round 11's release.** A release build from `r12-g0` is round 11's `dist/game` byte for byte (the
-probe is dev-only and folds away: g0 9), so every figure round 11's sittings took on its release is today's figure on
+probe is dev-only and folds away: g0 11), so every figure round 11's sittings took on its release is today's figure on
 the same machine, and this lane's figures add what the sittings could not time (the GPU by pass and by draw) or did
 not (Medium at 1920x1080, the Low a player reaches). Round 11's quiet sitting (DECISIONS 446, 5 December, the CPU at
 0 to 20% at each part's start, alone but for an idle Edge) is the quiet figure; 447's `fix5` (8 December, the code as
@@ -23,7 +23,7 @@ deal, and those are marked as needing a quiet sitting.
 | bar | the bar | today | met? | what the figure is |
 |---|---|---|---|---|
 | **Room at 1280x720** | on the picked tier the GPU's median frame 13.5 ms or less on all eight | the picked tier is Medium. At full size: **one of eight** (Gablefall): 11.0 to 20.0 ms over the run's first stretch (600 to 1200 m), 12.5 to 16.0 over 1420 to 1720 m. At the scaler's own pick: four of eight (12.5 to 18.5), three of them only because the scaler holds them at 0.85 nine frames in ten (g0 7) | **short** | a lane's: the GPU by query, A/B in a page |
-| **Sharp at 1920x1080** | the picked tier holds 60 fps (a p95 of 17.5 ms or less) at 0.85 or more on Pinecrest, Frostfang and the Old Run | Medium sits at its floor, 0.85, from the first seconds, and drops frames there: 47 to 54 fps, the frame p95 33 ms. The GPU at 0.85: a p95 of **27 to 33 ms** over 600 to 1200 m, **19 to 21** over 1580 to 1940 m. Full size: 27 ms median (g0 7, 10) | **short** on all three | a lane's: the GPU by query and frame intervals |
+| **Sharp at 1920x1080** | the picked tier holds 60 fps (a p95 of 17.5 ms or less) at 0.85 or more on Pinecrest, Frostfang and the Old Run | Medium sits at its floor, 0.85, from the first seconds, and drops frames there: 47 to 54 fps, the frame p95 33 ms. The GPU at 0.85: a p95 of **27 to 33 ms** over 600 to 1200 m, **19 to 21** over 1580 to 1940 m. Full size: 27 ms median (g0 7, 9) | **short** on all three | a lane's: the GPU by query and frame intervals |
 | **No hitch in a session** | five runs from a first visit, with the results, Run Again and a switch: no frame over 50 ms once the first title is up | not sat as one session by this lane (its browser time went to the GPU's causes). Round 11's quiet sitting on today's bytes: the first three minutes from a first run, one frame over 50 (50.1 ms) in nine probes; a switch's title frames after the click 83 to 217 ms; the results' first half second 100 to 217; the run's first picture 33 to 150; the first press 67; `setCourse` at a switch 66 to 83; Run Again's start on High and Ultra 233 (r11-perf2). This lane saw one 200 ms frame in a run (Medium, Frostfang, 1920x1080) | **short** | round 11's sitting (446) and lanes; to be sat as written in milestone 6 |
 | **Garbage** | 8 MB a second or less warmed, toward 4 | **13.2 MB a second** warmed, 13.6 on a first run (Medium, Pinecrest, a sampling heap profile on the release build, g0 8). Round 11: 13.4 warmed, 18.1 first run, 7.9 on Low warmed | **short** | a lane's; garbage does not move with the machine |
 | **Low at 6x** | a 30 fps median and a p95 of 45 ms or less on all eight, on the Low a player reaches | the Low a player reaches (no AA: proven in the page, g0 7): a 30 fps median on all eight, **a p95 of 45 ms on none** (50 on five, 67 on three; g0 8). Round 11's quiet sitting, on the forced Low: 1 of 8 (Gablefall); 447's fix5: 2 of 8, then 0 of 7 | **short** | a lane's on a busy machine (the CPU at 26 to 88%): needs a quiet sitting |
@@ -49,7 +49,7 @@ the noise of two frames of the same moment (g0 7).
 | | (Medium drawn with 2x MSAA) | **costs 2.0** | | never on this laptop |
 
 Only the first is large, and it is free. Everything else 1E named is under 0.4 ms. What would add the most after the
-late draws is not in 1E: the composite (2.2 to 2.6 ms on Medium, one draw) and the scene's own first 600 m (g0 10).
+late draws is not in 1E: the composite (2.2 to 2.6 ms on Medium, one draw) and the scene's own first 600 m (g0 9).
 
 ## Targets for milestone 5
 
@@ -59,7 +59,7 @@ late draws is not in 1E: the composite (2.2 to 2.6 ms on Medium, one draw) and t
 | Sharp at 1920x1080 | **Medium holds 0.85 with a p95 of 17.5 ms or less over a whole run on Pinecrest and Frostfang; the Old Run's figure reported, and its first 600 m named if they are still over** | with the late draws Medium at 0.85 is about 15 to 16.5 ms at p95 on the run's lighter stretches and 21 to 27 on its first 600 m. No win measured here brings full size (19.7 ms median with the dome late) within reach on Medium, or 0.72 within reach on High |
 | No hitch in a session | **as written** (no frame over 50 ms once the first title is up), sat in milestone 6 | G3's list is the hitches round 11 named; nothing here changes them |
 | Garbage | **as written: 8 MB a second warmed** | 13.2 today: the course queries the render makes (3.6 to 4.0 MB a second inside the sim, 2 of it the landing craters placed every frame), three's uniform setters (1.0 to 1.1), the terrain's row builder (1.1). 8 needs the render to ask the course less (the craters, the rows) or the sim's allocation pass |
-| Low at 6x | **as written, on the Low a player reaches** | judged in milestone 6's quiet sitting. G4 decides the AA first; the reached Low carries Medium's programs and post stack (g0 8, and batch 9) |
+| Low at 6x | **as written, on the Low a player reaches** | judged in milestone 6's quiet sitting. G4 decides the AA first; the reached Low carries Medium's programs and post stack (g0 8 and 10) |
 | Ride at 4x | as written: 2.5 s | 447's 3.05 |
 | The look | as written | the first win changes nothing a pair can see |
 
