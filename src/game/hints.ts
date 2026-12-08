@@ -1,4 +1,11 @@
 import type { HintKind } from '../ui/contract';
+import { RANK, voice, type Ask } from './voice';
+
+/** Round 12 (q1): a lesson to the Voice (game/voice.ts): the low place, rank 85. The gate's lesson is its row's caption:
+ *  while the row stands it rides under it (one choice and its words). */
+export function lessonAsk(k: HintKind): Ask {
+  return { id: `lesson:${k}`, place: 'low', rank: RANK.lesson, words: k, joins: k === 'charm' && voice.on && voice.stands('row') ? 'row' : undefined };
+}
 
 // Teach-move lessons: which one the HUD shows this frame, and for how long, as players reach each verb.
 // The app feeds the frame's state and the save's lifetime counts (h); the coach keeps the per-run
@@ -218,6 +225,9 @@ export interface HintFrame {
   lightsSince?: number;
   /** Round 11 (clear4): a race card has just gone up on the card slot: no tip starts under it. */
   raceCard?: boolean;
+  /** Round 12 (q1): whether the Voice has room for this lesson now (the low place, the budget, the 1.5 s rule); asked
+   *  every frame a lesson waits to come up (game/voice.ts). Undefined: room always. */
+  may?: (k: HintKind) => boolean;
 }
 
 export interface HintStep {
@@ -520,6 +530,9 @@ export class HintCoach {
     // (Round 11: never straight from one lesson or tip to another, but at a lip: the one that went, and its check, have
     // their GAP_S first. A crouch's check and "Ride through one" (now "Ride through a charm") shared the lane.)
     if (s !== null && want !== null && !urgent) want = null;
+    // (Round 12, q1: a lesson coming up from nothing waits for the Voice's room: the low place, the two things, and one
+    // new thing in 1.5 s. It waits as long as it is wanted; nothing is lost.)
+    if (s === null && want !== null && f.may && !f.may(want)) return { learned };
     if (s) this.gone(s);
     // (Round 11, clear5: the boost's done pill holds its instruction and then its cost under the lantern; "Gold lights fill
     // it" came up in the same place 0.4 s into its cost, its check showing at the new tip's edge, and read as ticked

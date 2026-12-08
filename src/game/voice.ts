@@ -1,0 +1,489 @@
+// Round 12 (q1, milestone 1, "say less"): the Voice. Everything that puts words on the screen in a run asks it first,
+// and draws only what it grants. It grew out of the lessons' scheduler (hints.ts HintCoach): one thing shown at a time
+// in a place, a gap before the next, a quiet moment, and the run each thing starts on. Its rules are Q0's speaking order
+// (notes/r12-q0.md "One speaking order", DECISIONS 454):
+//
+// - Two places speak, the top (top centre: the pill, its race line, the combo chip, the callout line, the card) and the
+//   low (the lesson, a gate's row, one rider's name, a graveyard or a marker in a quiet moment). Each holds one thing at
+//   a time; a thing may ride under another (`joins`: the race line under its pill), taking no place of its own.
+// - At most two things with words beyond the HUD's four (the place, the clock, the lantern, pause). A pill with its line
+//   counts two; so does a lesson with its chip.
+// - One new thing in any 1.5 s. A thing that goes and comes back with the same words inside a second is not new; nor
+//   are words changing in place. Right of way (your own fall or save, the avalanche closing under 20 m) goes at once.
+// - A higher rank takes a place from a lower one once the lower has stood 0.6 s; right of way takes it at once.
+// - The systems arrive run by run (arrived()).
+//
+// It settles once a frame (frame(), from teach.ts Teacher.frame): every ask since the last settle is weighed together
+// in rank order, so rank, not arrival, settles a tie inside a frame. A state (the pill, the combo chip, a tag, the gate's
+// row, the lesson) is asked every frame it wants to stand, and stands from the settle after it is granted; one not asked
+// in a frame goes. A state must be asked unbroken for its `settle` before it may stand, so a flicker never spends the
+// budget. An event (a callout line, a card) is asked once with what to do when granted, waits up to its `wait`, and is
+// dropped to its `dest` if it never gets room. In dev the drops are kept (`drops`) with where each fact goes instead.
+//
+// Off (outside a run, the title, tests that never start it) the Voice grants everything at once: every speaker works as
+// it did before it.
+
+export type Place = 'top' | 'low';
+
+/** What arrives on which run (arrived()). */
+export type Sys = 'always' | 'race' | 'name' | 'world' | 'chatter';
+
+export interface Ask {
+  /** What it is. A state keeps its id while it stands; an event's id is its own. */
+  id: string;
+  place: Place;
+  rank: number;
+  sys?: Sys;
+  /** Things with words it puts on the screen (default 1). */
+  size?: number;
+  /** What it says (the dev log, and its newness: digits aside, as the count reads it). */
+  words?: string;
+  /** ms an event may wait for room before it is dropped (0: now or never). A state waits as long as it is asked. */
+  wait?: number;
+  /** Where its fact goes if it is dropped (the dev log; notes/r12-q1.md "Where the drops go"). */
+  dest?: string;
+  /** Right of way: exempt from the 1.5 s rule, and takes its place from a lower rank at once. */
+  right?: boolean;
+  /** Rides under this thing (by id): stands only while it does, and takes no place of its own. */
+  joins?: string;
+  /** ms a state must be asked unbroken before it may stand (a flicker never stands). */
+  settle?: number;
+  /** What kind of thing it is ('line': a callout line), for a standing thing's hush. */
+  kind?: string;
+  /** While it stands, nothing new of this kind goes up but right of way (the gate's row keeps the callout line empty). */
+  hush?: string;
+}
+
+/** What to do with an event: `show` when it is granted (it then stands until done()), `cut` when a higher rank takes
+ *  its place after it has had its 0.6 s, `drop` when it waited out its `wait`. */
+export interface Hooks {
+  show: () => void;
+  cut?: () => void;
+  drop?: () => void;
+}
+
+/** At most this many things with words beyond the four. */
+export const MAX_THINGS = 2;
+/** One new thing in any this many ms. */
+export const NEWS_MS = 1500;
+/** A thing back with the same words inside this many ms is not new. */
+export const BACK_MS = 1000;
+/** A higher rank takes a place from a lower one once the lower has stood this long (fx.ts HOLD_MS). */
+export const TAKE_MS = 600;
+/** A quiet moment: this long with nothing new. */
+export const QUIET_MS = 3000;
+/** An event that never says it has gone is let go after this long (a card's longest is the finish's). */
+const EVENT_MAX_MS = 8000;
+/** Dev log length. */
+const DROPS_MAX = 400;
+
+/** Run 1 holds the race (its pill, pass lines and riders' names) until 20 s; run 2 until 6 s (the start, the field
+ *  still bunched: race.ts START_TICKS); from run 3 it is there from the start. */
+export const RACE_FROM_S: Readonly<Record<number, number>> = { 1: 20, 2: 6 };
+/** Chatter, graveyards, markers, "1 km" and "Survived" arrive on run 3, in quiet moments only; from run 4 under the
+ *  budget as any other thing. */
+export const WORLD_RUN = 3;
+export const WORLD_FREE_RUN = 4;
+
+/** The ranks (Q0's table, notes/r12-q0.md "Ranks"; this lane's changes said in notes/r12-q1.md "The Voice's rules"). */
+export const RANK = {
+  danger: 100,
+  fall: 90,
+  row: 88,
+  lesson: 85,
+  piece: 80,
+  chase: 79,
+  reveal: 78,
+  first: 75,
+  take: 72,
+  raceCard: 70,
+  raceWord: 65,
+  pillLine: 62,
+  stage: 60,
+  paid: 55,
+  chip: 50,
+  score: 45,
+  landing: 40,
+  toLine: 38,
+  pill: 35,
+  name: 30,
+  best: 15,
+  grave: 12,
+  world: 12,
+  line: 10,
+  chatter: 8,
+} as const;
+
+/** Where a dropped fact goes (the dev log's words; notes/r12-q1.md "Where the drops go"). */
+export const DEST = {
+  results: 'the results',
+  details: 'the results’ Details',
+  detailsPoints: 'the Details points line',
+  detailsRun: 'the Details: Your Run',
+  race: 'the results’ race',
+  splits: 'the results’ splits',
+  runCard: 'the title’s run card',
+  howTo: 'How to Ride',
+  pill: 'the pill',
+  place: 'the place',
+  combo: 'the combo’s figure',
+  dot: 'a dot',
+  later: 'the next quiet moment',
+  none: 'nowhere (no fact)',
+} as const;
+
+/** The count's newness: a thing's words, digits aside. */
+export function newsKey(id: string, words: string | undefined): string {
+  return `${id}|${(words ?? '').replace(/[0-9][0-9,.]*/g, '#').replace(/\s+/g, ' ').trim()}`;
+}
+
+/** Whether a system has arrived on this run (1-based) at `s` seconds in, in a quiet moment or not. */
+export function arrived(sys: Sys | undefined, run: number, s: number, quiet: boolean): boolean {
+  switch (sys) {
+    case 'race':
+    case 'name':
+      return s >= (RACE_FROM_S[run] ?? 0);
+    case 'world':
+    case 'chatter':
+      return run >= WORLD_FREE_RUN || (run >= WORLD_RUN && quiet);
+    default:
+      return true;
+  }
+}
+
+interface Stand {
+  ask: Ask;
+  since: number;
+  key: string;
+  hooks: Hooks | null;
+  /** A state asked since the last settle. */
+  asked: boolean;
+}
+
+interface Wait {
+  ask: Ask;
+  first: number;
+  hooks: Hooks | null;
+  asked: boolean;
+}
+
+export interface Drop {
+  /** Run ms. */
+  t: number;
+  id: string;
+  words: string;
+  dest: string;
+  why: 'room' | 'arrival' | 'cut';
+}
+
+export class Voice {
+  /** In a run: off, every ask is granted at once. */
+  on = false;
+  /** The run (1-based: a save's first ride is 1). */
+  run = 1;
+  /** Run ms, as of the last settle. */
+  t = 0;
+  /** When the last new thing came (run ms). */
+  lastNew = -1e9;
+  /** Dev: what was dropped, and where its fact goes. */
+  readonly drops: Drop[] = [];
+  /** Dev: kept (the dev server only; app.ts sets it). */
+  log = false;
+  /** A points Trial or a score mission is in force: the running score is said (reached.ts scoreSaid). */
+  points = false;
+  private readonly stand = new Map<string, Stand>();
+  private readonly wait = new Map<string, Wait>();
+  /** When each thing last went (by newsKey), for "back with the same words is not new". */
+  private readonly gone = new Map<string, number>();
+  /** A lesson known to be coming (its rank): new things under it wait (Q0: the Voice keeps the budget for it). */
+  private reserved = 0;
+  private reservedAsk = 0;
+
+  /** A run begins: nothing stands. */
+  start(run: number, points = false): void {
+    this.on = true;
+    this.run = Math.max(1, Math.round(run));
+    this.points = points;
+    this.t = 0;
+    this.lastNew = -1e9;
+    this.stand.clear();
+    this.wait.clear();
+    this.gone.clear();
+    this.reserved = 0;
+    this.reservedAsk = 0;
+    this.drops.length = 0;
+  }
+
+  /** The run is over (the results, the title): everything is granted at once again. */
+  stop(): void {
+    this.on = false;
+    this.stand.clear();
+    this.wait.clear();
+    this.reserved = 0;
+    this.reservedAsk = 0;
+  }
+
+  /** Nothing new for QUIET_MS. */
+  get quiet(): boolean {
+    return this.t - this.lastNew >= QUIET_MS;
+  }
+
+  /** Whether a thing stands. */
+  stands(id: string): boolean {
+    return !this.on || this.stand.has(id);
+  }
+
+  /** What holds a place (its id), or null. */
+  holder(place: Place): string | null {
+    for (const s of this.stand.values()) if (s.ask.place === place && s.ask.joins === undefined) return s.ask.id;
+    return null;
+  }
+
+  /** Things with words standing now. */
+  get count(): number {
+    let n = 0;
+    for (const s of this.stand.values()) n += s.ask.size ?? 1;
+    return n;
+  }
+
+  /**
+   * A state asks to stand this frame: true while it stands. A standing state's words may change in place (not new).
+   * Asked for the first time (or after a frame unasked) it waits for the next settle.
+   */
+  state(a: Ask): boolean {
+    if (!this.on) return true;
+    const s = this.stand.get(a.id);
+    if (s) {
+      s.asked = true;
+      if (a.words !== undefined && a.words !== s.ask.words) {
+        s.ask = { ...a };
+        s.key = newsKey(a.id, a.words);
+      } else if (a.rank !== s.ask.rank || a.size !== s.ask.size) s.ask = { ...a, words: s.ask.words };
+      return true;
+    }
+    const w = this.wait.get(a.id);
+    if (w) {
+      w.ask = a;
+      w.asked = true;
+    } else this.wait.set(a.id, { ask: a, first: this.t, hooks: null, asked: true });
+    return false;
+  }
+
+  /**
+   * A standing thing asks to change its words in place (the pill's rider): true when it may now. Read as the count
+   * reads it, a change of words is a new thing, so it waits for the 1.5 s rule; right of way never waits.
+   */
+  change(id: string, words: string, right = false): boolean {
+    if (!this.on) return true;
+    const s = this.stand.get(id);
+    if (!s) return false;
+    const key = newsKey(id, words);
+    if (key === s.key) return true;
+    if (!right && this.t - this.lastNew < NEWS_MS && !this.back(key)) return false;
+    s.ask = { ...s.ask, words };
+    s.key = key;
+    if (!this.back(key)) this.lastNew = this.t;
+    return true;
+  }
+
+  /** An event asks to be said: `hooks.show` runs when it is granted (at once when the Voice is off). */
+  event(a: Ask, hooks: Hooks): void {
+    if (!this.on) {
+      hooks.show();
+      return;
+    }
+    const old = this.stand.get(a.id);
+    if (old) {
+      // (The same thing said again while it stands is the same thing: its speaker refreshes it in place.)
+      return;
+    }
+    this.wait.set(a.id, { ask: a, first: this.t, hooks, asked: true });
+  }
+
+  /**
+   * A thing whose moment was decided elsewhere stands now (the mood's reveal, once the start hold has let it go): what
+   * holds its place, and the lowest ranks over the budget, give way. It stands until done().
+   */
+  force(a: Ask): void {
+    if (!this.on || this.stand.has(a.id)) return;
+    this.wait.delete(a.id);
+    const h = this.holderOf(a.place, a.id);
+    if (h) {
+      this.displace(h);
+      for (const j of [...this.stand.values()]) if (j.ask.joins === h.ask.id) this.displace(j);
+    }
+    let n = (a.size ?? 1) + this.count;
+    for (const s of [...this.stand.values()].sort((x, y) => x.ask.rank - y.ask.rank)) {
+      if (n <= MAX_THINGS) break;
+      n -= s.ask.size ?? 1;
+      this.displace(s);
+    }
+    const key = newsKey(a.id, a.words);
+    if (!this.back(key)) this.lastNew = this.t;
+    this.stand.set(a.id, { ask: a, since: this.t, key, hooks: { show: () => undefined }, asked: false });
+  }
+
+  /** An event (or a state) has gone by itself. */
+  done(id: string): void {
+    const s = this.stand.get(id);
+    if (!s) {
+      this.wait.delete(id);
+      return;
+    }
+    this.release(s);
+    for (const j of [...this.stand.values()]) if (j.ask.joins === id) this.release(j);
+  }
+
+  /** Withdraws an ask (waiting or standing) with nothing said or logged. */
+  cancel(id: string): void {
+    this.wait.delete(id);
+    const s = this.stand.get(id);
+    if (s) this.release(s);
+  }
+
+  /** A lesson is coming (its rank): until the next settle, new things under it wait. */
+  reserve(rank: number): void {
+    this.reservedAsk = Math.max(this.reservedAsk, rank);
+  }
+
+  /** Logs a drop decided by a speaker itself (a card gone stale in its queue). */
+  dropped(a: Pick<Ask, 'id' | 'words' | 'dest'>, why: Drop['why'] = 'room'): void {
+    if (!this.on || !this.log) return;
+    if (this.drops.length >= DROPS_MAX) this.drops.shift();
+    this.drops.push({ t: this.t, id: a.id, words: a.words ?? a.id, dest: a.dest ?? DEST.none, why });
+  }
+
+  /**
+   * The settle, once a frame, at `t` run ms: what was not asked goes, what waited out its time is dropped, and every ask
+   * waiting is weighed in rank order (then the oldest first) for a place, the budget and the 1.5 s rule.
+   */
+  frame(t: number): void {
+    if (!this.on) return;
+    this.t = t;
+    this.reserved = this.reservedAsk;
+    this.reservedAsk = 0;
+    for (const s of [...this.stand.values()]) {
+      if (s.hooks === null) {
+        if (!s.asked) this.release(s);
+        else s.asked = false;
+      } else if (t - s.since > EVENT_MAX_MS) this.release(s);
+    }
+    // Joiners whose host has gone go with it.
+    for (const s of [...this.stand.values()]) if (s.ask.joins !== undefined && !this.stand.has(s.ask.joins)) this.release(s);
+    for (const [id, w] of [...this.wait]) {
+      if (w.hooks !== null) continue;
+      if (!w.asked) this.wait.delete(id);
+      else w.asked = false;
+    }
+    const order = [...this.wait.values()].sort((a, b) => b.ask.rank - a.ask.rank || a.first - b.first);
+    for (const w of order) {
+      if (this.wait.get(w.ask.id) !== w || this.grant(w) || w.hooks === null) continue;
+      // An event that waited out its time is dropped to where its fact goes (it has been weighed once at least).
+      if (t - w.first >= (w.ask.wait ?? 0)) {
+        this.wait.delete(w.ask.id);
+        this.dropped(w.ask, arrived(w.ask.sys, this.run, t / 1000, this.quiet) ? 'room' : 'arrival');
+        w.hooks.drop?.();
+      }
+    }
+  }
+
+  /** Whether an ask would be granted now (no change made). */
+  room(a: Ask): boolean {
+    if (!this.on) return true;
+    return this.plan({ ask: a, first: -Infinity, hooks: null, asked: true }) !== null;
+  }
+
+  private grant(w: Wait): boolean {
+    const out = this.plan(w);
+    if (out === null) return false;
+    for (const s of out) this.displace(s);
+    const a = w.ask;
+    const key = newsKey(a.id, a.words);
+    const fresh = !this.back(key);
+    this.wait.delete(a.id);
+    this.stand.set(a.id, { ask: a, since: this.t, key, hooks: w.hooks, asked: false });
+    if (fresh) this.lastNew = this.t;
+    w.hooks?.show();
+    return true;
+  }
+
+  /** What would have to give way for this ask to stand now (an empty list: nothing), or null: it cannot stand yet. */
+  private plan(w: Wait): Stand[] | null {
+    const a = w.ask;
+    const t = this.t;
+    const right = a.right === true;
+    if (!arrived(a.sys, this.run, t / 1000, this.quiet)) return null;
+    if (w.hooks === null && t - w.first < (a.settle ?? 0)) return null;
+    if (!right && a.rank < this.reserved) return null;
+    const key = newsKey(a.id, a.words);
+    if (!right && t - this.lastNew < NEWS_MS && !this.back(key)) return null;
+    if (!right && a.kind !== undefined) for (const s of this.stand.values()) if (s.ask.hush === a.kind) return null;
+    const out: Stand[] = [];
+    const takes = (s: Stand): boolean => s.ask.rank < a.rank && (right || t - s.since >= TAKE_MS);
+    if (a.joins !== undefined) {
+      if (!this.stand.has(a.joins)) return null;
+    } else {
+      const h = this.holderOf(a.place, a.id);
+      if (h) {
+        if (!takes(h)) return null;
+        out.push(h);
+        for (const j of this.stand.values()) if (j.ask.joins === h.ask.id) out.push(j);
+      }
+    }
+    let n = a.size ?? 1;
+    for (const s of this.stand.values()) if (!out.includes(s)) n += s.ask.size ?? 1;
+    if (n > MAX_THINGS) {
+      // Over the budget: the lowest ranks give way, a thing riding under another first.
+      const rest = [...this.stand.values()].filter((s) => !out.includes(s) && s.ask.id !== a.joins).sort((x, y) => (x.ask.joins === undefined ? 1 : 0) - (y.ask.joins === undefined ? 1 : 0) || x.ask.rank - y.ask.rank);
+      for (const s of rest) {
+        if (n <= MAX_THINGS) break;
+        if (!takes(s)) continue;
+        out.push(s);
+        n -= s.ask.size ?? 1;
+        for (const j of this.stand.values()) {
+          if (j.ask.joins === s.ask.id && !out.includes(j)) {
+            out.push(j);
+            n -= j.ask.size ?? 1;
+          }
+        }
+      }
+      if (n > MAX_THINGS) return null;
+    }
+    return out;
+  }
+
+  private holderOf(place: Place, except: string): Stand | null {
+    for (const s of this.stand.values()) if (s.ask.place === place && s.ask.joins === undefined && s.ask.id !== except) return s;
+    return null;
+  }
+
+  /** A standing thing gives way to a higher rank: a state goes back to asking; an event is cut short. */
+  private displace(s: Stand): void {
+    this.release(s);
+    if (s.hooks) s.hooks.cut?.();
+  }
+
+  private release(s: Stand): void {
+    if (this.stand.get(s.ask.id) !== s) return;
+    this.stand.delete(s.ask.id);
+    this.gone.set(s.key, this.t);
+    if (this.gone.size > 256) for (const [k, at] of this.gone) if (this.t - at > BACK_MS) this.gone.delete(k);
+  }
+
+  /** Back with the same words inside BACK_MS: not new. */
+  private back(key: string): boolean {
+    const at = this.gone.get(key);
+    return at !== undefined && this.t - at <= BACK_MS;
+  }
+
+  /** Dev: what stands, for the probes (`__gs.voice`). */
+  standing(): Array<{ id: string; place: Place; rank: number; size: number; words: string; since: number }> {
+    return [...this.stand.values()].map((s) => ({ id: s.ask.id, place: s.ask.place, rank: s.ask.rank, size: s.ask.size ?? 1, words: s.ask.words ?? '', since: s.since }));
+  }
+}
+
+/** The one Voice of the game: the overlay's speakers and the world's tags ask it (the run's frame settles it). */
+export const voice = new Voice();
+
+// (Dev server only: the probes read what stands and what was dropped, `__gsVoice`.)
+if (import.meta.env.DEV && typeof window !== 'undefined') (window as unknown as { __gsVoice?: Voice }).__gsVoice = voice;

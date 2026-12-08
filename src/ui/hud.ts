@@ -14,6 +14,11 @@ import { pushBox, pushRect } from './rects';
 import { eventWords } from './deck/names';
 import { Motes, type MoteKind } from './motes';
 import './teach.css';
+import { RANK, voice } from '../game/voice';
+import { scoreSaid } from '../game/reached';
+
+/** Round 12 (q1): the avalanche's gap under this (m) is the danger, right of way with the Voice (Q0's rank 100). */
+const DANGER_ASK_M = 20;
 
 // In-run HUD (round 10, D2): a racer reads it at a glance. Four things stay on screen, place and time first:
 //   - top left, the place as the lead figure ("2nd of 6"), the time under it;
@@ -776,6 +781,8 @@ export class Hud {
   }
 
   hide(): void {
+    // (Round 12, q1: the run is over: the Voice lets everything through again, the results' and the title's words.)
+    voice.stop();
     this.layer.hide();
     this.motes.clear();
     window.clearTimeout(this.crackTimer);
@@ -914,6 +921,9 @@ export class Hud {
    * mid-run New best shows it in gold-white (your best's colour).
    */
   showScore(best = false, ms = SCORE_MS): void {
+    // (Round 12, q1: not in the first ten runs, reached.ts SCORE_RUN, unless a points Trial or a score mission is in force:
+    // the combo's own figure says what a combo paid, and the results the points.)
+    if (!scoreSaid(this.run, voice.points)) return;
     const now = performance.now();
     this.scoreUntil = Math.max(this.scoreUntil, now + ms);
     if (!(now >= this.scoreHeldFrom && now < this.scoreHeldUntil)) this.score.str(tr('hud.score', { n: Math.round(this.lastScore) }));
@@ -1360,7 +1370,8 @@ export class Hud {
 
     // The last 300 m: the line to the finish joins the time, in 10 m steps.
     const toLine = m.stage ? metresToLine(m.distance, m.stage.progress) : null;
-    const near = toLine !== null && toLine <= FINISH_M && toLine > 0;
+    // (Round 12, q1: in the top, asked of the Voice: Q0's rank 38, over the pill alone.)
+    const near = toLine !== null && toLine <= FINISH_M && toLine > 0 && voice.state({ id: 'toline', place: 'top', rank: RANK.toLine, words: 'to the line' });
     if (this.lineOn.set(near)) moved = true;
     if (near) {
       const step = Math.max(10, Math.ceil(toLine / 10) * 10);
@@ -1447,14 +1458,19 @@ export class Hud {
     const duel = g !== null && (g.duel === true || racing);
     const wanted = m.clock >= PILL_SETTLE_S && pillWanted(g ? g.gap : null, duel, toLine);
     if (wanted) this.pillUntil = now + PILL_LINGER_MS;
-    const showPill = g !== null && (wanted || now < this.pillUntil);
+    // (Round 12, q1: asked of the Voice, which holds it until the race arrives (run 1 at 20 s, run 2 at 6 s) and gives the
+    // top to what outranks it: with its race line it is one thing of two, rank 62; alone, 35. Its rider is chosen as
+    // before (director.ts out.rival): the Voice hides the pill, never the choice. A new rider is a new thing: the name
+    // changes on the 1.5 s rule, Voice.change; as it comes up it brings its rider's name at once.)
+    const appearing = !this.nextOn.on;
+    const showPill = g !== null && (wanted || now < this.pillUntil) && voice.state({ id: 'pill', place: 'top', rank: racing ? RANK.pillLine : RANK.pill, sys: 'race', words: appearing || this.nameShown === '' ? g.name : this.nameShown, settle: 150 });
     if (this.nextOn.set(showPill)) moved = true;
     if (g && showPill) {
       if (g.name !== this.wantName) {
         this.wantName = g.name;
         this.wantNameAt = now;
       }
-      if (duel || now - this.wantNameAt >= RANK_SETTLE_MS || this.nextName.el.textContent === '') {
+      if ((duel || now - this.wantNameAt >= RANK_SETTLE_MS || this.nextName.el.textContent === '') && (g.name === this.nameShown || appearing || voice.change('pill', g.name, duel))) {
         if (g.name !== this.nameShown) {
           // A new name brings its own gap in the same frame.
           this.nameShown = g.name;
@@ -1494,7 +1510,7 @@ export class Hud {
       }
     }
     // The race to a line of light: how far it has to go, under the pill, in 10 m steps.
-    const raceOn = racing && showPill;
+    const raceOn = racing && showPill && voice.state({ id: 'raceline', place: 'top', rank: RANK.pillLine, joins: 'pill', sys: 'race', words: 'race line' });
     if (this.raceLineOn.set(raceOn)) moved = true;
     if (raceOn) {
       const left = Math.max(0, this.raceTo.z - m.distance);
@@ -1517,7 +1533,9 @@ export class Hud {
     // keeping shows nothing: its tricks speak on the callout line.
     const c = m.combo;
     const stake = Math.round(c.stake ?? c.pending * c.mult);
-    const showCombo = c.active && (this.comboOn.on || comboWorth(c.chain, stake));
+    // (Round 12, q1: the chip arrives with its tip, taught on the save, HudTeach.combo, not each run's: Q0's model took
+    // the tip once a run, and no chip stood on runs 2 and 3. Asked of the Voice: rank 50 in the top.)
+    const showCombo = c.active && (this.comboOn.on || comboWorth(c.chain, stake)) && this.taught.combo !== false && voice.state({ id: 'combo', place: 'top', rank: RANK.chip, words: 'combo' });
     if (this.comboOn.set(showCombo)) {
       moved = true;
       if (showCombo && !reduced()) play(this.comboEl, [{ opacity: 0, transform: 'translateY(-6px) scale(0.94)' }, { opacity: 1, transform: 'none' }], { duration: 240, easing: EASE_OUT });
@@ -1572,6 +1590,13 @@ export class Hud {
     // Avalanche: the wall advances over the track in proportion to the gap, and the gap number rides in
     // the open track between the wall's front and the rider badge (transform only).
     const d = m.danger;
+    // (Round 12, q1: the chase's instrument holds the top under a set piece's card and your fall (rank 79); closing under
+    // DANGER_ASK_M it is the danger, right of way. Given way, it is hidden from sight only: the chase's layout and the
+    // mirror stand.)
+    const close = d !== null && d.gap < DANGER_ASK_M;
+    const avSaid = d === null || voice.state({ id: 'danger', place: 'top', rank: close ? RANK.danger : RANK.chase, right: close, words: 'avalanche' });
+    const avVis = avSaid ? '' : 'hidden';
+    if (this.avEl.style.visibility !== avVis) this.avEl.style.visibility = avVis;
     const wasChased = this.dangerOn.on;
     if (this.dangerOn.set(d !== null)) {
       moved = true;

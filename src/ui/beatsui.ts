@@ -8,14 +8,24 @@ import { momentLine } from './momentcopy';
 import { tr } from './deck/hud';
 import { tp } from './deck/pieces';
 import { lineOutWords, tm } from './deck/mech';
-import { LANDING_RUN, pieceAsked } from '../game/reached';
+import { LANDING_RUN, pieceAsked, scoreSaid } from '../game/reached';
+import { FINISH_RESULTS_MS } from '../game/beats';
+import { DEST, RANK, voice } from '../game/voice';
 
 /** Round 11 (clear3): the set pieces whose order names a thing that comes into sight only as the piece starts (a race's
  *  machine, a bridge that falls): their card waits for its first beat. */
 const TELL_VERBS: ReadonlySet<string> = new Set(['race', 'collapse']);
 
-/** Round 11 (clear3): the score stays up from the finish to the results (app.ts FINISH_RESULTS_MS is 3 s). */
-const FINISH_SCORE_MS = 4000;
+/** Round 11 (clear3): the score stays up from the finish to the results: the finish's wait (game/beats.ts
+ *  FINISH_RESULTS_MS, 3 s today) and 1 s more, round 11's margin. (Round 12, q1: it follows the wait; the main lane joins it
+ *  to b1's finishWaitMs.) */
+export const FINISH_SCORE_MS = FINISH_RESULTS_MS + 1000;
+
+/** Round 12 (q1): your own fall or save on the line, right of way with the Voice (game/voice.ts). */
+const FALL_TAG = { rank: RANK.fall, right: true, wait: 600, dest: DEST.results };
+/** Round 12 (q1): "1 km" and "Survived Tumbler's Gate", from run 3 in quiet moments (game/voice.ts arrived). */
+const KM_TAG = { rank: RANK.world, sys: 'world' as const, wait: 500, dest: DEST.none };
+const SURVIVED_TAG = { rank: RANK.world, sys: 'world' as const, wait: 500, dest: DEST.detailsRun };
 
 // The beat router: the overlay's half of the beats contract (src/game/beats.ts). The game hands the
 // UI every run-time named moment once per frame, in the order the director made them, and this turns
@@ -349,7 +359,10 @@ export class BeatRouter {
           const falls = tr('hud.call.falls', { n: Math.max(0, b.left) });
           if (b.phase === 'end') {
             // (Round 11, clear3: not over its first-time card, which says the count with what it means.)
-            if (!b.free && !this.notices.hasFirst('falls')) this.say({ label: falls, points: 0, tone: 'normal' });
+            if (!b.free && !this.notices.hasFirst('falls')) {
+              this.fx.as?.(FALL_TAG);
+              this.say({ label: falls, points: 0, tone: 'normal' });
+            }
             break;
           }
           this.burst();
@@ -361,6 +374,7 @@ export class BeatRouter {
           const empty = this.hud.lanternEmpty;
           const w = tr(b.noSave ? 'hud.call.wipeoutComet' : empty ? 'hud.call.wipeoutEmpty' : 'hud.call.wipeout');
           if (empty) this.hud.lanternSpent();
+          this.fx.as?.(FALL_TAG);
           this.say({ label: w, points: 0, tone: 'lost' });
           this.hud.say(b.free ? w : `${w}. ${falls}`);
           break;
@@ -439,6 +453,9 @@ export class BeatRouter {
           this.notices.finish(clock(b.seconds), b.rank, b.of);
           // (Round 11, clear3: and its points, with the score shown to the run's total until the results: the HUD's last
           // score was 12,000 to 17,000 short of the results', the finish's bonus never said.)
+          // (Round 12, q1: not in the first ten runs, reached.ts SCORE_RUN, unless a points Trial or a score mission is in
+          // force: the results say the points.)
+          if (!scoreSaid(this.hud.runNo, voice.points)) break;
           if (b.bonus > 0) this.fx.pop(tr('say.finish'), b.bonus, 'big');
           this.hud.showScore(false, FINISH_SCORE_MS);
           // (Round 11, clear4: and holds it there, the bonus in: the coast past the line counted on under the card.)
@@ -451,7 +468,11 @@ export class BeatRouter {
         default:
           // (Round 11, clear4: in a crash's burst the kilometres and "Survived" are left out: "Survived Tumbler's Gate" came
           // just after a crash there.)
-          if (b.say && !OWN_PICTURE.has(b.type) && !this.inBurst()) this.say(b.say);
+          if (b.say && !OWN_PICTURE.has(b.type) && !this.inBurst()) {
+            if (b.type === 'km') this.fx.as?.(KM_TAG);
+            else if (b.type === 'graveyard') this.fx.as?.(SURVIVED_TAG);
+            this.say(b.say);
+          }
           break;
       }
     }
@@ -459,7 +480,9 @@ export class BeatRouter {
 
   /** Round 11 (clear4): a crash's burst is running. */
   private inBurst(): boolean {
-    return performance.now() < this.burstUntil;
+    // (Round 12, q1: with the Voice on, what a fall's moment leaves out is its rank's to say: the fall holds the top and
+    // the rest wait their time or are dropped to their places.)
+    return !voice.on && performance.now() < this.burstUntil;
   }
 
   private say(s: Say): void {

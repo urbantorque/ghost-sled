@@ -7,6 +7,7 @@ import { isNewsKey, LEAD_KEY, type Hud, type SideWord } from './hud';
 import { tr } from './deck/hud';
 import { styleWords } from './deck/names';
 import { LANDING_RUN } from '../game/reached';
+import { DEST, RANK, voice as theVoice, type Sys, type Voice } from '../game/voice';
 import { play, reduced, SPRING } from './motion';
 
 // The one callout line (round 10, D2 and D3): what just happened, four words or fewer, under the race pill and the
@@ -86,7 +87,7 @@ export const WARD_HOLD_MS = 1000;
  *  line is the longest the HUD says ("Guardian Wisp charm: a save each stage"), so it gets LINE_MAX_MS. */
 export const TAKE_LIFE_MS = LINE_MAX_MS;
 
-const RANK: Record<StyleTone, number> = { lost: 0, normal: 1, big: 2, best: 2.5, perfect: 3 };
+const RANK_OF: Record<StyleTone, number> = { lost: 0, normal: 1, big: 2, best: 2.5, perfect: 3 };
 /**
  * 'In the flow' (a 'big' line with is-flow) ranks over your best's lines and under a perfect landing: New ground just
  * after it waits out its hold instead of erasing it.
@@ -95,7 +96,7 @@ const FLOW_RANK = 2.75;
 
 /** A line's rank on the slot: its tone's, or the flow line's own. */
 function rankOf(c: { tone: StyleTone; flow?: boolean }): number {
-  return c.flow === true ? FLOW_RANK : RANK[c.tone];
+  return c.flow === true ? FLOW_RANK : RANK_OF[c.tone];
 }
 
 /**
@@ -114,7 +115,7 @@ export function admit(top: { tone: StyleTone; born: number; flow?: boolean } | n
   // 'In the flow' holds from its birth too, even while it waits out the line it replaced (born ahead of now): the
   // director pushes it last in its frame, so no same-frame trick outranks it.
   const held = age < HOLD_MS && (top.tone === 'best' || top.tone === 'perfect' || top.flow === true || (top.tone === 'big' && age >= SAME_FRAME_MS));
-  return held && (tone === 'lost' || RANK[tone] <= rankOf(top)) ? 'queue' : 'show';
+  return held && (tone === 'lost' || RANK_OF[tone] <= rankOf(top)) ? 'queue' : 'show';
 }
 
 /**
@@ -176,6 +177,48 @@ export function bankFigure(b: { points: number; mult: number; origin: number; ti
 const DRAFT = styleWords('draft');
 const DISPLAY: Record<string, () => string> = { [DRAFT]: () => tr('hud.call.draft') };
 
+/** Round 12 (q1): what a line is to the Voice (game/voice.ts): its rank, when it arrives, how long it may wait for the
+ *  top, and where its fact goes if it never gets it. The beat router tags the lines whose meaning it knows (Fx.as). */
+export interface LineTag {
+  rank: number;
+  sys?: Sys;
+  wait?: number;
+  dest?: string;
+  right?: boolean;
+}
+
+/** A line the beat router did not tag, by what it is. */
+export function lineTag(tone: StyleTone, race: string | undefined, o: { force?: boolean; take?: boolean; flow?: boolean }): LineTag {
+  if (o.take) return { rank: RANK.take, wait: 1500, dest: DEST.howTo };
+  if (race !== undefined) return { rank: RANK.raceWord, sys: 'race', wait: 1000, dest: DEST.place };
+  if (tone === 'lost') return { rank: RANK.paid, wait: 1000, dest: DEST.detailsPoints };
+  if (o.flow) return { rank: RANK.chip, wait: 1000, dest: DEST.combo };
+  if (tone === 'best') return { rank: RANK.score, wait: 1000, dest: DEST.results };
+  return { rank: RANK.landing, wait: 400, dest: DEST.combo };
+}
+
+/** Options of the line slot's entry point (Fx.line). */
+interface LineOpts {
+  force?: boolean;
+  race?: string;
+  again?: boolean;
+  back?: number;
+  who?: string;
+  stepped?: boolean;
+  flow?: boolean;
+  wrap?: boolean;
+  life?: number;
+  take?: boolean;
+  /** Round 12 (q1): the Voice granted it: the slot's own waiting rules are the Voice's now. */
+  granted?: boolean;
+  /** Its id with the Voice. */
+  vid?: string;
+  /** Its tag with the Voice (else Fx.as's, else lineTag). */
+  tag?: LineTag;
+  /** Called with the line once it is on the slot (at once, or when the Voice grants it). */
+  made?: (c: Callout) => void;
+}
+
 interface Callout {
   wrap: HTMLElement;
   inner: HTMLElement;
@@ -210,6 +253,8 @@ interface Callout {
   ward?: boolean;
   /** Round 11 (clear5): a charm's take line (Fx.take): it holds its whole life. */
   take?: boolean;
+  /** Round 12 (q1): its id with the Voice. */
+  vid?: string;
 }
 
 export class Fx {
@@ -242,6 +287,10 @@ export class Fx {
   private arch = false;
   /** Called when a line comes or goes (the occluder cache). */
   onLayout: () => void = () => undefined;
+  /** Round 12 (q1): the Voice every new line asks (game/voice.ts); off outside a run, when the slot's own rules hold. */
+  voice: Voice = theVoice;
+  private seq = 0;
+  private tagNext: LineTag | null = null;
 
   constructor(
     parent: HTMLElement,
@@ -269,6 +318,12 @@ export class Fx {
   /** The rider's projected position (the callout line no longer follows it; kept for the overlay's wiring). */
   setRider(_x: number, _y: number): void {}
 
+  /** Round 12 (q1): the next line's tag with the Voice (the beat router knows what a beat's line is). */
+  as(t: LineTag): this {
+    this.tagNext = t;
+    return this;
+  }
+
   /** A style callout. The multiplier is not repeated per line: the combo carries it. */
   pop(label: string, points: number, tone: StyleTone, who?: string): void {
     if (tone === 'perfect') this.perfect(points);
@@ -290,8 +345,7 @@ export class Fx {
    * combo) takes the slot from it.
    */
   take(label: string): void {
-    const c = this.line(label, 0, 'big', { force: true, take: true, life: TAKE_LIFE_MS });
-    if (c) c.take = true;
+    this.line(label, 0, 'big', { force: true, take: true, life: TAKE_LIFE_MS, made: (c) => (c.take = true) });
   }
 
   /**
@@ -349,7 +403,7 @@ export class Fx {
     if (text === '') return;
     // (Round 11, clear5, DECISIONS 441: inside ARCH_WIN_M of a gate the arches' tags win over a pass line: it is not
     // said, the place and the pill say it. "Old Wren passed you" stood over the tags 60 m out. News still is.)
-    if (this.arch && !isNewsKey(w.key)) return;
+    if (this.arch && !isNewsKey(w.key) && !this.voice.on) return;
     const now = performance.now();
     const top = this.items[this.items.length - 1];
     const act = sideAction(top, w.key, now);
@@ -360,7 +414,7 @@ export class Fx {
     // time. The place says it.)
     if (w.by === true || w.key === LEAD_KEY || w.tone === 'big') stepped = true;
     if (top && act === 'replace') this.relabel(top, text, w.tone, now, w.name, back ?? now);
-    else if (top && act === 'queue') this.queue(text, 0, w.tone, top.born + HOLD_MS - now, w.key, back, w.name, stepped);
+    else if (top && act === 'queue' && !this.voice.on) this.queue(text, 0, w.tone, top.born + HOLD_MS - now, w.key, back, w.name, stepped);
     else this.line(text, 0, w.tone, { race: w.key, back, who: w.name, stepped });
   }
 
@@ -380,15 +434,21 @@ export class Fx {
    * keeps its place and stale clock if it waits again); `stepped`: a trick already stepped that race word back off the
    * line once; `flow`: 'In the flow' (flowIn), which comes with `force`; `life`: how long it stays (a paid combo's).
    */
-  private line(label: string, points: number, tone: StyleTone, o: { force?: boolean; race?: string; again?: boolean; back?: number; who?: string; stepped?: boolean; flow?: boolean; wrap?: boolean; life?: number; take?: boolean } = {}): Callout | null {
+  private line(label: string, points: number, tone: StyleTone, o: LineOpts = {}): Callout | null {
     const raw = label.trim();
+    const tag = o.tag ?? this.tagNext;
+    this.tagNext = null;
     if (raw === '' || raw === '0') return null;
     const now = performance.now();
     const race = o.race;
     const flow = o.flow === true;
     const top = this.items[this.items.length - 1];
+    // Round 12 (q1): with the Voice on, a new line asks it; what the slot's own rules decided (what waits behind what,
+    // what steps back) is the Voice's: its rank, the 0.6 s a line has against a higher one, and the 1.5 s rule.
+    const g = o.granted === true;
+    if (this.voice.on && !g) return this.ask(raw, points, tone, o, tag ?? lineTag(tone, race, o), now);
     // Drafting a ghost is said once a spell; its later ticks reach the combo's figure alone.
-    if (raw === DRAFT && race === undefined) {
+    if (!g && raw === DRAFT && race === undefined) {
       if (this.hud.draftSaid) {
         this.remember(raw, points, 1, now);
         return null;
@@ -397,10 +457,10 @@ export class Fx {
     }
     const text = DISPLAY[raw]?.() ?? raw;
     // A trick goes into the next perfect landing's line, if one follows in the same moment.
-    if (tone === 'big' && race === undefined && !o.again && !flow) this.noteTrick(text, points, now);
+    if (!g && tone === 'big' && race === undefined && !o.again && !flow) this.noteTrick(text, points, now);
     // While the combo shows, a trick's points fold into its figure: the trick takes no line of its own. Words with no
     // points ("1 km", "Survived Tumbler's Gate") still speak.
-    if (this.hud.comboShown && points > 0 && race === undefined && !o.force && !o.wrap && (tone === 'normal' || tone === 'big')) {
+    if (!g && this.hud.comboShown && points > 0 && race === undefined && !o.force && !o.wrap && (tone === 'normal' || tone === 'big')) {
       if (tone === 'normal') this.remember(text, points, 1, now);
       return null;
     }
@@ -408,14 +468,14 @@ export class Fx {
     this.hud.beat();
     // A race word on the line, or a perfect landing just landed, owns the moment: a minor line stays out under it. Its
     // points still reach the combo, and its running total is kept.
-    if (tone === 'normal' && race === undefined && !o.wrap && (raceHolds(top, now) || (top?.tone === 'perfect' && now - top.born < HOLD_MS))) {
+    if (!g && tone === 'normal' && race === undefined && !o.wrap && (raceHolds(top, now) || (top?.tone === 'perfect' && now - top.born < HOLD_MS))) {
       this.remember(text, points, 1, now);
       return null;
     }
 
     // (Round 11, clear5: a charm's take line holds its whole life. Anything but a forced line waits behind it, as long as
     // it is up.)
-    if (top !== undefined && top.take === true && !o.force && now < top.due) {
+    if (!g && top !== undefined && top.take === true && !o.force && now < top.due) {
       if (tone === 'normal' && race === undefined) {
         this.remember(text, points, 1, now);
         return null;
@@ -424,35 +484,20 @@ export class Fx {
       return null;
     }
     // A repeat of the newest label folds into it: one line with summed points and a count pip more.
-    const fold = top !== undefined && top.label === text && (top.tone === 'lost') === (tone === 'lost') && top.raf === 0 && foldLife(top.up, now) > 0;
+    const fold = !g && top !== undefined && top.label === text && (top.tone === 'lost') === (tone === 'lost') && top.raf === 0 && foldLife(top.up, now) > 0;
     // A loss line, a second best, a perfect landing, a race word, or a payoff over a payoff waits behind a payoff line
     // that has only just landed rather than erasing it, and takes the slot once that line has had its moment.
     const waits = tone === 'lost' || tone === 'best' || tone === 'perfect' || race !== undefined || (tone === 'big' && top?.tone === 'big' && top.race === undefined);
-    if (!fold && waits && top && admit(top, tone, now, o.force, race !== undefined) === 'queue') {
+    if (!g && !fold && waits && top && admit(top, tone, now, o.force, race !== undefined) === 'queue') {
       this.queue(text, points, tone, top.born + (race !== undefined && top.tone === 'lost' ? LOST_HOLD_MS : HOLD_MS) - now, race, o.back, o.who, o.stepped);
       return null;
     }
-    if (top && fold) {
-      top.count += 1;
-      top.points += points;
-      if (RANK[tone] > rankOf(top)) {
-        top.inner.classList.replace(`is-${top.tone}`, `is-${tone}`);
-        top.tone = tone;
-      }
-      if (top.tone === 'normal') this.remember(text, points, 1, now);
-      this.fill(top);
-      top.anim?.cancel();
-      const life = foldLife(top.up, now);
-      top.anim = play(top.inner, refreshFrames(top.tone), { duration: life, easing: 'linear', fill: 'forwards' }, true);
-      this.arm(top, life);
-      this.onLayout();
-      return top;
-    }
+    if (top && fold) return this.foldTop(top, text, points, tone, now);
 
     // The slot is full and every line on it outranks this one (a slipstream tick under a backflip): it is not shown, so
     // the bigger line keeps the moment. Its points still reach the combo. A race word has waited out the hold instead,
     // and takes the slot, and so does a forced line.
-    if (!o.force && tone !== 'lost' && race === undefined && this.items.length >= MAX_LINES && this.items.every((c) => RANK[c.tone] > RANK[tone])) {
+    if (!g && !o.force && tone !== 'lost' && race === undefined && this.items.length >= MAX_LINES && this.items.every((c) => RANK_OF[c.tone] > RANK_OF[tone])) {
       if (tone === 'normal') this.remember(text, points, 1, now);
       return null;
     }
@@ -490,7 +535,7 @@ export class Fx {
 
     const wrap = h('div', 'gs-call-wrap', inner);
     this.slot.append(wrap);
-    const item: Callout = { wrap, inner, label: text, tone, count, points: pts, countEl, ptsEl, tEl, race, who: o.who, flow, born: now, up: now, arrived: o.back ?? now, stepped: o.stepped === true, due: 0, anim: null, timer: 0, raf: 0 };
+    const item: Callout = { wrap, inner, label: text, tone, count, points: pts, countEl, ptsEl, tEl, race, who: o.who, flow, born: now, up: now, arrived: o.back ?? now, stepped: o.stepped === true, due: 0, anim: null, timer: 0, raf: 0, vid: o.vid };
     this.fill(item);
 
     // Beyond the line limit, the lowest-ranked (then the oldest) collapses. The previous newest becomes the older line
@@ -500,7 +545,7 @@ export class Fx {
     const prev = this.items[this.items.length - 1];
     const story = prev?.race;
     // (Round 11, clear5: a charm's take retires the race word it cuts: Fx.take.)
-    const back = race === undefined && o.take !== true ? stepBackAt(prev, now) : null;
+    const back = !g && race === undefined && o.take !== true ? stepBackAt(prev, now) : null;
     if (prev && story !== undefined && back !== null && !this.queued.some((q) => q.race === story)) this.queue(prev.label, 0, prev.tone, HOLD_MS, story, back, prev.who, true);
     this.items.push(item);
     this.cap(MAX_LINES);
@@ -516,7 +561,68 @@ export class Fx {
     item.anim = play(inner, holdFrames(tone, flow, life), { duration: life, delay, easing: 'linear', fill: 'both' }, true);
     this.arm(item, life + delay);
     this.onLayout();
+    o.made?.(item);
     return item;
+  }
+
+  /** A repeat of the newest label folds into it: one line with summed points and a count pip more (words in place). */
+  private foldTop(top: Callout, text: string, points: number, tone: StyleTone, now: number): Callout {
+    top.count += 1;
+    top.points += points;
+    if (RANK_OF[tone] > rankOf(top)) {
+      top.inner.classList.replace(`is-${top.tone}`, `is-${tone}`);
+      top.tone = tone;
+    }
+    if (top.tone === 'normal') this.remember(text, points, 1, now);
+    this.fill(top);
+    top.anim?.cancel();
+    const life = foldLife(top.up, now);
+    top.anim = play(top.inner, refreshFrames(top.tone), { duration: life, easing: 'linear', fill: 'forwards' }, true);
+    this.arm(top, life);
+    this.onLayout();
+    return top;
+  }
+
+  /**
+   * Round 12 (q1): a new line asks the Voice. What stays in place first: a draft's spell said once, a trick noted for its
+   * landing, a trick's points into the combo's figure while it shows, and the same words as the line up folded into it.
+   * Then it waits for the top with its tag; granted, it goes up (line, granted); cut by a higher rank once it has had its
+   * 0.6 s, it goes fast; dropped, its points were counted all the same.
+   */
+  private ask(raw: string, points: number, tone: StyleTone, o: LineOpts, tag: LineTag, now: number): Callout | null {
+    const race = o.race;
+    if (raw === DRAFT && race === undefined) {
+      if (this.hud.draftSaid) {
+        this.remember(raw, points, 1, now);
+        return null;
+      }
+      this.hud.draftSaid = true;
+    }
+    const text = DISPLAY[raw]?.() ?? raw;
+    if (tone === 'big' && race === undefined && !o.again && o.flow !== true) this.noteTrick(text, points, now);
+    if (this.hud.comboShown && points > 0 && race === undefined && !o.force && !o.wrap && (tone === 'normal' || tone === 'big')) {
+      if (tone === 'normal') this.remember(text, points, 1, now);
+      return null;
+    }
+    const top = this.items[this.items.length - 1];
+    if (top && top.label === text && (top.tone === 'lost') === (tone === 'lost') && top.raf === 0 && foldLife(top.up, now) > 0) return this.foldTop(top, text, points, tone, now);
+    const id = `line:${++this.seq}`;
+    this.voice.event(
+      { id, place: 'top', rank: tag.rank, sys: tag.sys, wait: tag.wait, dest: tag.dest, right: tag.right, words: text, kind: 'line' },
+      {
+        show: () => {
+          if (!this.line(raw, points, tone, { ...o, granted: true, vid: id })) this.voice.done(id);
+        },
+        cut: () => {
+          const c = this.items.find((x) => x.vid === id);
+          if (c) this.leave(c, true);
+        },
+        drop: () => {
+          if (tone === 'normal') this.remember(text, points, 1, performance.now());
+        },
+      },
+    );
+    return null;
   }
 
   /**
@@ -694,6 +800,7 @@ export class Fx {
     const i = this.items.indexOf(c);
     if (i < 0) return;
     this.items.splice(i, 1);
+    if (c.vid !== undefined) this.voice.done(c.vid);
     window.clearTimeout(c.timer);
     cancelAnimationFrame(c.raf);
     c.raf = 0;
@@ -766,15 +873,22 @@ export class Fx {
     window.clearTimeout(this.wardTimer);
     this.wardAt = now;
     const top = this.items[this.items.length - 1];
-    const wait = top && top.race !== undefined ? Math.min(WARD_WAIT_MS, top.born + HOLD_MS - now) : 0;
+    // (Round 12, q1: with the Voice on, a save is right of way: it goes at once.)
+    const wait = top && top.race !== undefined && !this.voice.on ? Math.min(WARD_WAIT_MS, top.born + HOLD_MS - now) : 0;
+    const tag = this.tagNext ?? { rank: RANK.fall, right: true, wait: 600, dest: DEST.results };
+    this.tagNext = null;
     const go = (): void => {
       this.wardTimer = 0;
       this.wardAt = performance.now();
-      const c = this.line(text, 0, 'big', { force: true, life: LIFE_MS + 250 });
-      if (c) {
-        c.ward = true;
-        c.inner.classList.add('is-ward');
-      }
+      this.line(text, 0, 'big', {
+        force: true,
+        life: LIFE_MS + 250,
+        tag,
+        made: (c) => {
+          c.ward = true;
+          c.inner.classList.add('is-ward');
+        },
+      });
     };
     if (wait > 0) this.wardTimer = window.setTimeout(go, wait);
     else go();
@@ -796,7 +910,9 @@ export class Fx {
     // (Round 11, clear5: and so does a charm's take line, its whole life: "Comet’s Tail charm: faster boosts, no saves"
     // went 0.5 s up for "Combo +6,055", and a reader of reading 2 never read the charm they had taken.)
     const take = this.items.find((c) => c.take === true && c.due > performance.now());
-    const wardLeft = Math.max(this.wardAt + WARD_HOLD_MS - performance.now() + (this.wardTimer ? WARD_WAIT_MS : 0), take ? take.due - performance.now() : 0);
+    const tag = this.tagNext ?? { rank: RANK.paid, wait: 1000, dest: DEST.detailsPoints };
+    this.tagNext = null;
+    const wardLeft = this.voice.on ? 0 : Math.max(this.wardAt + WARD_HOLD_MS - performance.now() + (this.wardTimer ? WARD_WAIT_MS : 0), take ? take.due - performance.now() : 0);
     if (wardLeft > 0) {
       this.hud.showScore();
       if (!this.bankWait || b.points > this.bankWait.points) this.bankWait = b;
@@ -814,22 +930,24 @@ export class Fx {
       return;
     }
     const best = b.header === 'best';
-    // The line it replaces is the combo's own story: it goes now.
-    for (const c of this.items.slice()) if (c.race === undefined && c.tone !== 'lost') this.leave(c, true);
-    const item = this.line(tr(best ? 'hud.call.bestCombo' : 'hud.call.combo'), b.points, best ? 'best' : 'big', { force: true, life: b.tier > 0 ? BANK_LIFE_MS : LIFE_MS });
-    this.hud.showScore();
-    if (!item || reduced()) return;
-    const t0 = performance.now() + Math.max(0, item.born - performance.now());
-    let shown = -1;
-    const step = () => {
-      const v = bankFigure(b, performance.now() - t0);
-      if (v !== shown) {
-        shown = v;
-        item.ptsEl.textContent = tr('hud.combo.plus', { n: fmt(v) });
-      }
-      item.raf = v < b.points ? requestAnimationFrame(step) : 0;
+    // The line it replaces is the combo's own story: it goes now. (Round 12, q1: with the Voice on, by its rank.)
+    if (!this.voice.on) for (const c of this.items.slice()) if (c.race === undefined && c.tone !== 'lost') this.leave(c, true);
+    const roll = (item: Callout): void => {
+      if (reduced()) return;
+      const t0 = performance.now() + Math.max(0, item.born - performance.now());
+      let shown = -1;
+      const step = () => {
+        const v = bankFigure(b, performance.now() - t0);
+        if (v !== shown) {
+          shown = v;
+          item.ptsEl.textContent = tr('hud.combo.plus', { n: fmt(v) });
+        }
+        item.raf = v < b.points ? requestAnimationFrame(step) : 0;
+      };
+      step();
     };
-    step();
+    this.line(tr(best ? 'hud.call.bestCombo' : 'hud.call.combo'), b.points, best ? 'best' : 'big', { force: true, life: b.tier > 0 ? BANK_LIFE_MS : LIFE_MS, tag, made: roll });
+    this.hud.showScore();
   }
 
   /**

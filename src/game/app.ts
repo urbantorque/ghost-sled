@@ -51,7 +51,8 @@ import type { GarageItemView, GaragePieceShelf, GarageShelfKey, GarageSledView, 
 import { WARD_CURVE } from './timescale';
 import { courseFor, eventsFor } from '../sim/course';
 import { rollForVariant } from '../sim/moments';
-import { HintCoach, LENS_NEAR_M } from './hints';
+import { HintCoach, LENS_NEAR_M, lessonAsk } from './hints';
+import { voice } from './voice';
 import { FIRST_COMBO_POINTS, firstMet, PIECE_LESSON, START_AFTER_GATE_TICKS, START_HOLD_MAX_TICKS, startGateZ, Teacher, taughtRows } from './teach';
 import { intensity } from './intensity';
 import { InputController, QUICK_KEY_RAMP, startsFromMenu } from './input';
@@ -398,6 +399,8 @@ export class App {
   private airTickAt = 0;
   private hintTimer = 0;
   private hintShown: HintKind | null = null;
+  /** Round 12 (q1): the lesson the Voice let stand (on screen), as last sent to the UI. */
+  private hintSaid: HintKind | null = null;
   /** Which teach-move hint shows, for how long, and the per-run caps (hints.ts). */
   private hints = new HintCoach();
   /** Round 11 (teach1): the teaching map's game half (teach.ts): the lantern on run 1, the first-time cards, the motes. */
@@ -2526,6 +2529,10 @@ export class App {
     // (Round 11, teach1: what the HUD has been taught on this save, before it comes up, and the run's teaching from its
     // first frame.)
     this.teach.begin(d.runs, d.hints, d.hintsSeen ?? {}, this.run.sim, this.ui);
+    // (Round 12, q1: the Voice starts the run, its arrivals keyed to the run's number; a points Trial or a score mission
+    // keeps the running score in the first ten runs, reached.ts scoreSaid. In dev it keeps its drops, game/voice.ts.)
+    voice.start(d.runs + 1, this.trialRun?.measure === 'score' || d.missions.active.some((a) => a.id.startsWith('score')));
+    voice.log = import.meta.env.DEV;
     // (Round 11, the smooth4 lane: it comes up at the run's first frameRun, written in the frame it is first shown, not
     // here: here it cost the click's frame 2 to 14 ms and stood over the last picture for the frames before the run's.)
     this.hudDue = d.runs + 1;
@@ -4946,6 +4953,9 @@ export class App {
       }
     }
     this.ui.beats(out.beats);
+    // (Round 12, q1: the Voice settles once a frame, on the run's clock: this frame's lines and cards and last frame's
+    // states, weighed together by rank, game/voice.ts.)
+    voice.frame((sim.tick * 1000) / 60);
     // Before this frame's raw sounds, so streak and whisker data are known when they play.
     this.audio.beats(out.beats);
     for (const e of events) {
@@ -5362,6 +5372,7 @@ export class App {
         racing: this.director.bannerRace,
         comboPaid: this.teach.paidNow,
         litCard: firstMet('lantern', h, this.save.data.runs),
+        may: (k) => voice.state(lessonAsk(k)),
       },
       h,
       this.save.data.hintsSeen,
@@ -5379,13 +5390,17 @@ export class App {
     const learned = (h.steer ?? 0) >= 1 && (h.drift ?? 0) >= 1;
     // (Round 10: each thumb ring wears its word until its zone is used: steered, or the button held.)
     this.ui.lessonState?.({ riding: true, drag: (h.steer ?? 0) >= 1, hold: (h.crouch ?? 0) >= 1 || (h.pop ?? 0) >= 1 || (h.drift ?? 0) >= 1 });
-    if (hint.show !== undefined) {
-      this.hintShown = hint.show;
+    // (Round 12, q1: the lesson up stands in the low place by the Voice's leave, asked every frame; given way to a gate's
+    // row it goes from sight, and comes back as the coach's when it may.)
+    if (hint.show !== undefined) this.hintShown = hint.show;
+    const said = this.hintShown !== null && voice.state(lessonAsk(this.hintShown)) ? this.hintShown : null;
+    if (hint.show !== undefined || said !== this.hintSaid) {
+      this.hintSaid = said;
       this.hintLearned = learned;
-      this.ui.hint(hint.show, this.input.mode, learned, hint.done);
+      this.ui.hint(said, this.input.mode, learned, hint.done);
     } else if (learned !== this.hintLearned) {
       this.hintLearned = learned;
-      this.ui.hint(this.hintShown, this.input.mode, learned);
+      this.ui.hint(said, this.input.mode, learned);
     }
   }
 }

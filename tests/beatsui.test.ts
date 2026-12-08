@@ -6,6 +6,8 @@ import type { Fx } from '../src/ui/fx';
 import type { Hud } from '../src/ui/hud';
 import { grudgeCopy, Notices } from '../src/ui/notices';
 import { ride } from '../src/ui/presence';
+import { SCORE_RUN } from '../src/game/reached';
+import { DEST, voice } from '../src/game/voice';
 
 // The overlay's half of the beats contract, against recording stand-ins for the HUD, the fx layer
 // and the card slot: every beat the director emits lands in exactly one picture. (Round 10: passes,
@@ -756,16 +758,93 @@ describe('Notices at the crash', () => {
   });
 });
 
+// Round 12 (q1): a card asks the Voice for the top (game/voice.ts): it goes up at the next settle, waits behind what
+// outranks it, and one the race has not reached yet is dropped to its place, the drop logged.
+describe('Notices with the Voice', () => {
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'performance'] });
+    vi.stubGlobal('window', globalThis);
+    vi.stubGlobal('document', { createElement: (tag: string) => new FakeEl(tag) });
+    vi.stubGlobal(
+      'MutationObserver',
+      class {
+        observe(): void {}
+      },
+    );
+  });
+
+  afterEach(() => {
+    voice.stop();
+    vi.unstubAllGlobals();
+    vi.useRealTimers();
+  });
+
+  const band = () => {
+    const parent = new FakeEl('div');
+    const n = new Notices(parent as unknown as HTMLElement);
+    const up = (): string | null => (n.current as unknown as FakeEl | null)?.className ?? null;
+    return { n, up };
+  };
+
+  it("goes up at the Voice's next settle, holding the top", () => {
+    voice.start(3);
+    voice.frame(10_000);
+    const { n, up } = band();
+    n.warn('Avalanche!', ChaosEvent.Avalanche);
+    expect(up()).toBeNull();
+    voice.frame(10_016);
+    expect(up()).not.toBeNull();
+    expect(voice.holder('top')).toMatch(/^card:/);
+  });
+
+  it('a race card before the race arrives (run 1, 20 s) never goes up: its fact goes to the pill, and the drop is logged', () => {
+    voice.start(1);
+    voice.log = true;
+    const { n, up } = band();
+    voice.frame(5_000);
+    n.race('Pip Thistle passed you', 'pool');
+    for (let t = 5_016; t < 5_000 + 3_500; t += 16) {
+      voice.frame(t);
+      expect(up()).toBeNull();
+    }
+    expect(voice.drops.map((d) => [d.dest, d.why])).toContainEqual([DEST.pill, 'arrival']);
+  });
+
+  it('with the Voice off (the results, the title), a card goes up at once as before', () => {
+    const { n, up } = band();
+    n.warn('Avalanche!', ChaosEvent.Avalanche);
+    expect(up()).not.toBeNull();
+  });
+});
+
 // Round 11 (clear3): nothing a new player reads in the first five minutes contradicts the run or names what was never told.
 describe('the first five minutes say what was done', () => {
   const base = { tick: 1 };
   const call = (source: string, label: string, points = 80) => ({ ...base, type: 'callout' as const, source, say: { label, points, tone: 'normal' as const } }) as unknown as Beat;
 
+  // (Round 12, q1: from run 11, reached.ts SCORE_RUN; before it the results say the points.)
   it('the finish says its points and holds the score up to the results', () => {
-    const r = rig();
+    const r = rig([], { runNo: SCORE_RUN });
     r.router.handle([{ ...base, type: 'finish', bonus: 13250, seconds: 147.1, rank: 6, of: 6 } as Beat]);
     expect(r.of('fx.pop').map((c) => [c[1], c[2]])).toEqual([['Finish', 13250]]);
     expect(r.of('hud.showScore')).toHaveLength(1);
+  });
+
+  it('in the first ten runs the finish says its place and time, not its points (a points Trial or a score mission says them)', () => {
+    for (const runNo of [1, 3, SCORE_RUN - 1]) {
+      const r = rig([], { runNo });
+      r.router.handle([{ ...base, type: 'finish', bonus: 13250, seconds: 147.1, rank: 6, of: 6 } as Beat]);
+      expect(r.of('fx.pop')).toEqual([]);
+      expect(r.of('hud.showScore')).toHaveLength(0);
+    }
+    voice.points = true;
+    try {
+      const r = rig([], { runNo: 1 });
+      r.router.handle([{ ...base, type: 'finish', bonus: 13250, seconds: 147.1, rank: 6, of: 6 } as Beat]);
+      expect(r.of('fx.pop').map((c) => [c[1], c[2]])).toEqual([['Finish', 13250]]);
+    } finally {
+      voice.points = false;
+    }
   });
 
   it('a fall with a cell lit under Comet’s Tail says why the lantern did not save it', () => {

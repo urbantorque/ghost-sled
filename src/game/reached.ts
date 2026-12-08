@@ -21,6 +21,17 @@ import type { MomentVerb } from '../sim/moments';
 
 export type System = 'daily' | 'twelve' | 'contracts' | 'ladder' | 'streak' | 'spareDay' | 'album' | 'stars' | 'almanac' | 'cup' | 'league' | 'trial' | 'hours' | 'mirror' | 'longNight';
 
+/** Round 12 (q1, DECISIONS 454): the run the running score under the time and the finish's "Finish +N" arrive on. The
+ *  first ten runs say the combo's own figure (it fills the lantern) and leave the points to the results; a points Trial
+ *  or a score mission in force keeps them (a Trial link can bring one early). */
+export const SCORE_RUN = 11;
+
+/** Whether this run (1-based) says the running score and "Finish +N" (`points`: a points Trial or a score mission is in
+ *  force). */
+export function scoreSaid(run: number, points = false): boolean {
+  return points || run >= SCORE_RUN;
+}
+
 /** The run perfect landings are named on (DECISIONS 413: the first lane teaches them then). Before it the HUD says "Good
  *  landing" (ui/fx.ts) and Details "Good landings" (ui/results.ts). */
 export const LANDING_RUN = 3;
