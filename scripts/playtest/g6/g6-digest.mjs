@@ -17,12 +17,18 @@ const T95 = [NaN, 12.71, 4.303, 3.182, 2.776, 2.571, 2.447, 2.365, 2.306, 2.262,
 const pages = [];
 for (const f of readdirSync(dir).filter((x) => /^m\d+-r\d+-\d[ab]\.json$/.test(x))) {
   try {
-    const j = JSON.parse(readFileSync(join(dir, f), 'utf8'));
+    const j = readOut(readFileSync(join(dir, f), 'utf8'));
     const [, m, r, , side] = /^m(\d+)-r(\d+)-(\d)([ab])/.exec(f);
     pages.push({ f, m: +m, r: +r, side, j });
   } catch {
     console.error('unreadable: ' + f);
   }
+}
+// (playwright-cli's --raw output is the JSON text, or that text as one JSON string.)
+function readOut(t) {
+  const i = t.indexOf('{"');
+  const j = t.indexOf('"{');
+  return j >= 0 && (i < 0 || j < i) ? JSON.parse(JSON.parse(t.slice(j, t.lastIndexOf('"') + 1))) : JSON.parse(t.slice(i, t.lastIndexOf('}') + 1));
 }
 const mean = (v) => v.reduce((a, b) => a + b, 0) / v.length;
 const ci = (d) => {

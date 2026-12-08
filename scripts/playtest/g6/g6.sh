@@ -66,7 +66,7 @@ run_page() {
   playwright-cli -s="$S" eval "window.__g6Cfg = JSON.parse(atob('$b64'))" >/dev/null 2>&1
   (cd "$ROOT" && timeout 300 playwright-cli -s="$S" --raw run-code --filename=scripts/playtest/g6/g6.js) > "$OUT/$name.json" 2>&1
   echo "$name | end | $(state)" >> "$OUT/state.log"
-  log "$name $(node -e "try { const j = JSON.parse(require('fs').readFileSync(process.argv[1], 'utf8')); console.log(j.meta.tier, j.meta.mountain, 'script', j.script1x && j.script1x.p50, 'gpu', j.gpu && j.gpu.p50, 'fps', j.fps, 'errors', j.errors.length); } catch (e) { console.log('unreadable'); }" "$OUT/$name.json")"
+  log "$name $(node -e "try { const t = require('fs').readFileSync(process.argv[1], 'utf8'); const i = t.indexOf('{\"'); const k = t.indexOf('\"{'); const j = k >= 0 && (i < 0 || k < i) ? JSON.parse(JSON.parse(t.slice(k, t.lastIndexOf('\"') + 1))) : JSON.parse(t.slice(i, t.lastIndexOf('}') + 1)); console.log(j.meta.tier, j.meta.mountain, 'script', j.script1x && j.script1x.p50, 'gpu', j.gpu && j.gpu.p50, 'fps', j.fps, 'errors', j.errors.length); } catch (e) { console.log('unreadable'); }" "$OUT/$name.json")"
 }
 IFS=',' read -r -a list <<< "$MS"
 for r in $(seq 1 "$ROUNDS"); do

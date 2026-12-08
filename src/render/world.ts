@@ -521,7 +521,11 @@ export class World {
     // Contract C10: the rider writes stencil 1 and ghosts never draw over it, so the canvas (where Low
     // renders the scene directly) carries a stencil buffer; it is cleared with depth every frame
     // (autoClearStencil stays on).
-    this.renderer = new WebGLRenderer({ antialias: !quality.post, powerPreference: 'high-performance', alpha: false, stencil: true });
+    // (Round 12, the g1 lane, G4: `?aa=on` on the dev server makes the canvas with antialias on any tier, so what an
+    // anti-aliased canvas costs Medium and High, whose post stack draws the frame into it, can be timed in a page. A
+    // session that starts on Medium and steps down to Low draws Low with none: notes/r12-g0.md 7, notes/r12-g1.md.)
+    const aa = !quality.post || (import.meta.env.DEV && new URLSearchParams(location.search).get('aa') === 'on');
+    this.renderer = new WebGLRenderer({ antialias: aa, powerPreference: 'high-performance', alpha: false, stencil: true });
     this.renderer.setPixelRatio(quality.pixelRatio);
     // (Round 10, the smooth2 lane: a program still compiling is deleted once it is done: gldeletes.ts. And three's checks
     // on a program's first use (its logs and link status, four asks that wait on the driver) only where a developer
