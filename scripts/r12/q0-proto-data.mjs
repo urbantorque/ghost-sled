@@ -42,7 +42,7 @@ for (const R of rep.runs || []) {
     const data = Object.assign({}, st, { gates: (R.info && R.info.gates) || [], order: { standing, place, hidePlaceDelta: !!place && place !== st.place } });
     writeFileSync(join(out, tag + '.json'), JSON.stringify(data));
     copyFileSync(join(framesDir, tag + '-bare.jpg'), join(out, tag + '-bare.jpg'));
-    index.push({ tag, run: R.n, t: st.t, today: st.units.length, order: standing.length, todayUnits: st.units.map((u) => `${u.k}: ${u.x}`), orderUnits: standing.map((s) => `${s.k}: ${s.x}`), place: st.place, orderPlace: place });
+    index.push({ tag, run: R.n, t: st.t, why: tag.replace(/^.*?s-/, ''), vw: st.vw, vh: st.vh, today: st.units.length, order: standing.length, todayUnits: st.units.map((u) => `${u.k}: ${u.x}`), orderUnits: standing.map((s) => `${s.k}: ${s.x}`), place: st.place, orderPlace: place });
   }
 }
 writeFileSync(join(out, `index-${rep.tag}.json`), JSON.stringify(index, null, 1));

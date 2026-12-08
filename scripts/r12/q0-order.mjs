@@ -86,9 +86,10 @@ export function classify(k, x, runN) {
     case 'arch':
       return r('low', 72, { state: true, arch: true, run: 2 });
     case 'tag':
-      return r('low', 30, { state: true, tag: true });
+      // (One rider's name, from 20 s on run 1: the arrivals table.)
+      return r('low', 30, { state: true, tag: true, from: runN === 1 ? 20 : 0 });
     case 'edge':
-      return r('low', 25, { state: true, tag: true, ringed: true });
+      return r('low', 25, { state: true, tag: true, ringed: true, from: runN === 1 ? 20 : 0 });
     case 'say':
       return r('low', 15, { wait: 0.5, run: 3, quiet: true });
     case 'grave':
