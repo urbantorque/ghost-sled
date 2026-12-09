@@ -59,7 +59,8 @@ export const DETAILS = {
   'details.stage.slower': '{gap} slower than last time',
   'details.stage.same': 'Same as last time',
   'details.stage.falls': { one: '1 fall', other: '{n} falls' },
-  'details.stage.lost': '{piece} lost',
+  // (As the run's own chips say a piece not made: "Great Leap missed", "Missed the split".)
+  'details.stage.lost': '{piece} missed',
   'details.run.falls': 'Falls',
   'details.run.saves': 'Saved by the lantern',
   'details.run.survived': 'Survived',

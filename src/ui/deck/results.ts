@@ -138,7 +138,9 @@ export const RESULTS = {
   'results.find': '{gap} to find in {stage}',
   'results.find.still': '{gap} still to find in {stage}',
   'results.find.falls': { one: '{gap} to find in {stage}: 1 fall there', other: '{gap} to find in {stage}: {n} falls there' },
-  'results.find.piece': '{gap} to find in {stage}: {piece} lost',
+  // (Round 12, r1: "4.6 s to find in Ash Caldera: The Caldera Leap lost" read to two blind critics as a broken string;
+  // the stage's piece says where in it.)
+  'results.find.piece': '{gap} to find in {stage}, at {piece}',
   // (Under the gifts on a save's first results: R0's readers took gifts to fill the level. Details said it alone.)
   'results.card.giftsBuy': 'Gifts buy sleds and hats in the garage',
   'results.fact.behind': '{gap} behind ',

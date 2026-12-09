@@ -51,7 +51,7 @@ describe('the verdict', () => {
 
   it('names a set piece lost in the stage to find', () => {
     const v = verdictOf(run({ time: 130, last: { time: 125, laps: [40, 45, 40] }, best: { time: 125, splits: at([40, 45, 40]) }, lost: [{ name: 'The Ice Bridge', stage: 1 }], fallsIn: [1] }));
-    expect(v.find).toBe(`5.0${N}s to find in Mirror Lake: The Ice Bridge lost`);
+    expect(v.find).toBe(`5.0${N}s to find in Mirror Lake, at The Ice Bridge`);
   });
 
   it('says the same time as last time to the tenth', () => {
