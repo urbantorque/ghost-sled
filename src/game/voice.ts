@@ -72,8 +72,9 @@ export const BACK_MS = 1000;
 export const TAKE_MS = 600;
 /** A quiet moment: this long with nothing new. */
 export const QUIET_MS = 3000;
-/** An event that never says it has gone is let go after this long (a card's longest is the finish's). */
-const EVENT_MAX_MS = 8000;
+/** An event that never says it has gone is let go after this long: a safety net only, longer than any card stands (a set
+ *  piece's live chip stands while its verb plays, up to about half a minute). */
+const EVENT_MAX_MS = 45_000;
 /** Dev log length. */
 const DROPS_MAX = 400;
 

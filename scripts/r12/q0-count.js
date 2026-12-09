@@ -707,6 +707,9 @@ async (page) => {
     await drain();
     const gotResults = await phase('results', 60000);
     R.results = gotResults;
+    // (Round 12, q1: on a dev server, what the run's Voice dropped and where each fact went, game/voice.ts.)
+    R.voiceDrops = await page.evaluate(() => (window.__gsVoice ? window.__gsVoice.drops.slice() : null)).catch(() => null);
+    R.voicePlace = await page.evaluate(() => (window.__gsVoice ? { ...window.__gsVoice.place } : null)).catch(() => null);
     if (gotResults) {
       await page.waitForTimeout(2200);
       R.frames.push(await shoot(`r${n}-results`));
