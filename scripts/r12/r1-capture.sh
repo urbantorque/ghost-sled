@@ -4,16 +4,20 @@
 # round-12 base served from shots/r12/r1/base (4943). One browser, headless, under its own slot name: it takes the
 # browser slot (waiting as long as it takes), warms the origin (a fresh browser's first loads stall 9 to 13 s), runs the
 # job, closes its own session and gives the slot back.
-#   scripts/r12/r1-capture.sh <build: mine|base> <job> [size: 907|800|1280]
+#   scripts/r12/r1-capture.sh <build: mine|base> <size: 907|800|1280> <job>...   (the jobs in one take of the slot)
 #     starts   the title before the press, and the first seconds: fresh, novice-1, mid-2, novice-5, mid-10, mid-50
 #     walk     runs 6 to 10 from novice-5, ridden by the game's bot at a new player's skill
 #     fifty    run 51 from mid-50, at a middling skill
 #     eleven   runs 11 and 12 from mid-10 (past level 7: Call your rival)
+#     open     run 6 from novice-5, the save set one ghost short of the next mountain and its last run here quicker
+#              than the run can be (shots/r12/r1/tools/open-pre.js), so a real run is slower and opens a mountain;
+#     opensoft the same with ?r12open=soft (the dev switch's other wording)
 # Raw JSON in shots/r12/r1/cap/<build>-<size>/<job>.json, frames beside it.
 BUILD="$1"
-JOB="$2"
-SIZE="${3:-907}"
-ROOT="$(cd "$(dirname "$0")/../.." && pwd -W)"
+SIZE="$2"
+shift 2
+JOBS="$*"
+ROOT="C:/Users/roger/OneDrive/Desktop/Ghost Sled/.claude/worktrees/r12-r1"
 MAIN="C:/Users/roger/OneDrive/Desktop/Ghost Sled"
 case "$BUILD" in
   mine) BASE="http://127.0.0.1:4942/" ;;
@@ -28,14 +32,16 @@ case "$SIZE" in
 esac
 OUT="$MAIN/shots/r12/r1/cap/$BUILD-$SIZE/"
 S="r12-r1-cap"
-LANE="r12-r1-$BUILD-$JOB-$SIZE"
-mkdir -p "$OUT$JOB"
+LANE="r12-r1-$BUILD-$SIZE"
+mkdir -p "$OUT"
 bash "$MAIN/scripts/playtest/browser-slot.sh" take "$LANE" >/dev/null || { echo "no slot"; exit 2; }
 echo "$(date +%H:%M:%S) took the slot"
 playwright-cli -s="$S" open --config="$CFG" >/dev/null 2>&1
 playwright-cli -s="$S" goto "${BASE}?debug&save=fresh&tier=high" >/dev/null 2>&1
 sleep 12
 playwright-cli -s="$S" goto about:blank >/dev/null 2>&1
+for JOB in $JOBS; do
+mkdir -p "$OUT$JOB"
 case "$JOB" in
   starts)
     playwright-cli -s="$S" eval "window.__r0s = { base: '$BASE', out: '$OUT$JOB/', saves: ['fresh', 'novice-1', 'mid-2', 'novice-5', 'mid-10', 'mid-50'], at: [1, 3] }" >/dev/null 2>&1
@@ -49,8 +55,16 @@ case "$JOB" in
   eleven)
     playwright-cli -s="$S" eval "window.__t11c = { base: '$BASE', out: '$OUT', tag: '$JOB', tier: 'high', touch: false, save: 'mid-10', from: 11, runs: 2, skills: [0.45, 0.45], seed: 5211, every: 6 }" >/dev/null 2>&1
     timeout 1000 playwright-cli -s="$S" --raw run-code --filename="$ROOT/scripts/playtest/r12-r0-capture.js" 2>&1 | grep -v '^[╔║╚]' | grep -v '^$' > "$OUT$JOB.json" ;;
+  open|opensoft)
+    Q=""; [ "$JOB" = opensoft ] && Q="&r12open=soft"
+    PRE=$(node -e "const s=require('fs').readFileSync(process.argv[1],'utf8').split('
+').filter((l)=>!/^s*///.test(l)).join(' ');process.stdout.write(JSON.stringify(s))" "$MAIN/shots/r12/r1/tools/open-pre.js")
+    playwright-cli -s="$S" eval 'window.__t11c = { base: "'"$BASE"'", out: "'"$OUT"'", tag: "'"$JOB"'", tier: "high", touch: false, save: "novice-5", from: 6, runs: 1, skills: [0.4], seed: 5306, every: 6, q: "'"$Q"'", pre: '"$PRE"' }' >/dev/null 2>&1
+    timeout 700 playwright-cli -s="$S" --raw run-code --filename="$MAIN/shots/r12/r1/tools/capture-pre.js" 2>&1 | grep -v '^[╔║╚]' | grep -v '^$' > "$OUT$JOB.json" ;;
   *) echo "unknown job $JOB" ;;
 esac
 echo "$(date +%H:%M:%S) $JOB $(head -c 200 "$OUT$JOB.json")"
+playwright-cli -s="$S" goto about:blank >/dev/null 2>&1
+done
 playwright-cli -s="$S" close >/dev/null 2>&1
 bash "$MAIN/scripts/playtest/browser-slot.sh" give "$LANE" >/dev/null && echo "$(date +%H:%M:%S) gave the slot back"
