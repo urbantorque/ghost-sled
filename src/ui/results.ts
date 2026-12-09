@@ -441,9 +441,8 @@ function detailsBody(body: HTMLElement, m: ResultsModel, ctx: Ctx, hd: UIHandler
     const callBtn = (name: string, n: number): HTMLButtonElement | null => {
       if (!call) return null;
       const on = call.called === name;
-      const b = b9(ctx, 'quiet', td(on ? 'details.race.called' : 'details.race.call'), { cls: 'gs12-call', fk: `call-${n}`, aria: td(on ? 'details.race.calledAria' : 'details.race.callAria', { name }), onClick: () => call.pick(on ? null : name) });
-      b.setAttribute('aria-pressed', on ? 'true' : 'false');
-      return b;
+      // (Its words change with the pick, so it is no toggle for a screen reader: the label says which it is.)
+      return b9(ctx, 'quiet', td(on ? 'details.race.called' : 'details.race.call'), { cls: on ? 'gs12-call is-on' : 'gs12-call', fk: `call-${n}`, aria: td(on ? 'details.race.calledAria' : 'details.race.callAria', { name }), onClick: () => call.pick(on ? null : name) });
     };
     const add = (name: string, s: Standing, cls: string): void => {
       const n = h('span', '', name);

@@ -520,7 +520,7 @@
   padding-inline: var(--sp-3);
 }
 
-.gs9-b.gs12-call[aria-pressed='true'] {
+.gs9-b.gs12-call.is-on {
   color: var(--c-you);
 }
 
