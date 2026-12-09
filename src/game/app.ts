@@ -57,7 +57,7 @@ import { intensity } from './intensity';
 import { InputController, QUICK_KEY_RAMP, startsFromMenu } from './input';
 import { FixedLoop } from './loop';
 import { type MissionCtx, type MissionResult, type MissionState, RunSummary, missionViews, swapMission, unlockedBiomes } from './missions';
-import { challengeShareTitle, crashLine, dailyHook, ellipsize, friendLine, liveMissionViews, missionsCrossed, nextUnlock, resultsRaceLine, runAgainLabel, runPay, titleGreeting } from './progress';
+import { bestPay, challengeShareTitle, crashLine, dailyHook, doubledGifts, ellipsize, friendLine, liveMissionViews, missionsCrossed, nextUnlock, resultsRaceLine, runAgainLabel, runPay, titleGreeting } from './progress';
 import { ResolutionScaler, TierController, deviceClimbCeiling, guessTier } from './quality';
 import { Rumble } from './rumble';
 import { type InputSource, Run, type RunExtra, copySnap, emptySnap, lerpSnap } from './run';
@@ -319,6 +319,8 @@ export class App {
   private reviveUsed = false;
   private doubled = false;
   private giftsPersisted = 0;
+  /** Round 12 (r1 item 8): what this run's new best time paid (progress.ts bestPay), once a run. */
+  private bestPaid = 0;
   private bestPersisted = false;
   /** Your best as the run started: what this run is measured against, however often it persists. */
   private bestAtStart: BestRun | null = null;
@@ -2483,6 +2485,7 @@ export class App {
     this.reviveUsed = false;
     this.doubled = false;
     this.giftsPersisted = 0;
+    this.bestPaid = 0;
     this.bestPersisted = false;
     this.newBestThisRun = false;
     this.newBestTime = false;
@@ -2902,7 +2905,7 @@ export class App {
       this.save.flush();
       this.results.doubled = true;
       this.results.canDouble = false;
-      this.results.giftsEarned = bonus * 2;
+      this.results.giftsEarned = doubledGifts(bonus, this.bestPaid);
       this.results.wallet = this.save.data.gifts;
       this.ui.updateResults(this.results);
       // (The ad muted the audio and the engine suspended it: this coin, and the landings the re-render
@@ -3686,6 +3689,14 @@ export class App {
     // results send it for a real achievement: progress.ts happyFor.)
     if (best.newTop) this.newBestThisRun = true;
     if (best.newTime) this.newBestTime = true;
+    // (Round 12, r1 item 8: a new best time pays more on the run's own gifts line, once, beside runPay and the passes:
+    // the ad's double never doubles it, and Haunted Hollow's passes still pay double. Not a Trial's or a night's leg.)
+    if (best.newTime && this.bestPaid === 0 && !this.trialRun && !this.night) {
+      const pay = bestPay(at?.time, this.youStanding(sim).time);
+      d.gifts += pay;
+      d.lifetimeGifts += pay;
+      this.bestPaid = pay;
+    }
     // (Spread, so fields a later build adds to the daily record survive this write.)
     if (this.mountain.id === 'daily') d.daily = { ...d.daily, key: this.daily.tagline, best: Math.max(d.daily.key === this.daily.tagline ? d.daily.best : 0, score) };
     d.stats.bestScore = Math.max(d.stats.bestScore, score);
@@ -3972,7 +3983,8 @@ export class App {
       finishZ: sim.course.finishZ,
       best: topScore(d.best[key]) || sim.score,
       newBest: this.newBestThisRun,
-      giftsEarned: runPay(sim) + this.passBonus,
+      giftsEarned: runPay(sim) + this.passBonus + this.bestPaid,
+      bestPaid: this.bestPaid,
       wallet: d.gifts,
       ghosts,
       ghostsPassed: ghosts.filter((g) => g.passed).length,

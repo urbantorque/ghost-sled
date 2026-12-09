@@ -89,6 +89,8 @@ export const DETAILS = {
   // (Round 10, wave B: the run's own pay; what a page opened, gifts too, is listed under it, and the results add both.)
   'details.paid.gifts': '+{n} gifts from the run',
   'details.paid.doubled': '+{n} gifts from the run, doubled',
+  // (Round 12, r1 item 8: a new best time pays more, inside the run's own gifts; the ad doubles only the rest.)
+  'details.paid.best': 'Your new best time paid {gifts} of them.',
   'details.paid.xp': '+{n} XP',
   'details.paid.first': 'Gifts buy sleds and hats in the garage.',
   // (Round 10, wave B, DECISIONS 425: every other gift the run paid, a line each, in plain words, so Details and the

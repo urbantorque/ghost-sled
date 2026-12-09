@@ -368,6 +368,8 @@ export interface ResultsModel {
   best: number;
   newBest: boolean;
   giftsEarned: number;
+  /** Round 12 (r1 item 8): what a new best time paid, inside giftsEarned (progress.ts bestPay); the ad never doubles it. */
+  bestPaid?: number;
   wallet: number;
   ghosts: ResultsGhost[];
   ghostsPassed: number;

@@ -535,6 +535,8 @@ function detailsBody(body: HTMLElement, m: ResultsModel, ctx: Ctx, hd: UIHandler
   );
   const lines: Array<Node> = [];
   const most = sp && !first ? [...sp.ticks].sort((a, b) => b.xp - a.xp)[0] : null;
+  // (Round 12, r1 item 8: what the new best time paid, inside the run's own gifts above.)
+  if ((m.bestPaid ?? 0) > 0) lines.push(notP(td('details.paid.best', { gifts: fmt(m.bestPaid ?? 0) })));
   if (first) lines.push(notP(td('details.paid.first')));
   else if (most) lines.push(notP(td('details.paid.most', { what: paidFor(most) })));
   // (Round 10, wave B, DECISIONS 425: every other gift the run paid, a line each, and the total: paid.ts. A prize of

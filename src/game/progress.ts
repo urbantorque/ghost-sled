@@ -36,6 +36,24 @@ export function runPay(sim: { stageTicks: readonly number[]; finished: boolean }
 }
 
 /**
+ * Round 12 (r1, brief item 8, DECISIONS 454): a new best time pays more on the run's own gifts line: 50 gifts, and 2 a
+ * second taken off the best, at most 80. Worked out on the career harness (scripts/r12/r1-bestpay.ts, five pilots,
+ * runs 1 to 50, three seeds): every best's line beats every run's that was not a best on its mountain, and gifts a run
+ * rise 9.8% at most. Outside runPay and the passes, so Haunted Hollow's double pass pay is untouched and the ad's
+ * double doubles only the base (doubledGifts). A first finish is a first, not a best beaten: it pays nothing here.
+ */
+export const BEST_PAY = 50;
+export const BEST_PAY_PER_S = 2;
+export const BEST_PAY_CAP = 80;
+export function bestPay(before: number | null | undefined, time: number | null): number {
+  if (!before || before <= 0 || time === null || !(time < before)) return 0;
+  return Math.min(BEST_PAY_CAP, BEST_PAY + Math.round(BEST_PAY_PER_S * (before - time)));
+}
+
+/** The run's own gifts line after the rewarded ad: the base (stage lines, finish, passes) twice, a best's pay once. */
+export const doubledGifts = (base: number, best: number): number => base * 2 + best;
+
+/**
  * Missions newly met mid-run that have not popped yet, judged on the run so far against the mission
  * state the run started with (after a revive, the settlement's missionsBefore, never the refilled
  * list). Biome missions count only on their biome. Display only: settleRun credits the gifts.
