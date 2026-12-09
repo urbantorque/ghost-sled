@@ -4,7 +4,7 @@
 //   node scripts/r12/b1-sheets.mjs weight <frames dir/> <out dir/> [seed]   (wins and perfect landings, five frames each)
 //   node scripts/r12/b1-sheets.mjs finish <frames dir/> <out dir/> [seed]   (ten finishes, six frames each)
 import { execFileSync } from 'node:child_process';
-import { mkdirSync, readdirSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 
 const [mode, dir, out, seedS] = process.argv.slice(2);
 let a = (Number(seedS) || 1212) >>> 0;
@@ -29,8 +29,10 @@ if (mode === 'weight') {
   for (const w of WINS) strips.push({ kind: 'won', what: w, frames: [1, 2, 3, 4, 5].map((k) => `${dir}${w}-${k}.png`) });
   for (const l of LANDS) strips.push({ kind: 'land', what: l, frames: [1, 2, 3, 4, 5].map((k) => `${dir}${l}-${k}.png`) });
 } else if (mode === 'finish') {
-  const names = [...new Set(readdirSync(dir).filter((f) => /^fin-\d\d-.*-\d\.png$/.test(f)).map((f) => f.replace(/-\d\.png$/, '')))];
-  for (const n of names) strips.push({ kind: /gap[+-]0\.[0-5]/.test(n) ? 'close' : 'not', what: n, frames: [1, 2, 3, 4, 5, 6].map((k) => `${dir}${n}-${k}.png`) });
+  // (Close or not as the game decided it, from the probe's own account: close.json beside the frames.)
+  let log = JSON.parse(readFileSync(`${dir}close.json`, 'utf8'));
+  if (typeof log === 'string') log = JSON.parse(log);
+  for (const r of log.runs) strips.push({ kind: r.close ? 'close' : 'not', what: `${r.name} (asked ${r.gap}, the game's gap ${r.close ? r.close.gap.toFixed(2) : 'none'})`, frames: [1, 2, 3, 4, 5, 6].map((k) => `${dir}fin-${r.name}-${k}.png`) });
 }
 shuffle(strips);
 const blind = `${out}blind/`;

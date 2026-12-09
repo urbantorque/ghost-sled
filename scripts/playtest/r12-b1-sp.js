@@ -8,13 +8,19 @@
 // carries the rider through the first lamplit line's lamps at `v` (the sim takes each lamp and lights the line itself),
 // shooting `lineLit-1..5` around the fifth lamp. `reduced: true` asks for reduced motion (prefers-reduced-motion).
 async (page) => {
-  const c = Object.assign({ base: 'http://127.0.0.1:4952/', out: '', tier: 'high', m: 0, demo: null, shots: [], kinds: {}, extra: '', reduced: false, pin: null }, (await page.evaluate(() => window.__b1Cfg).catch(() => null)) || {});
+  const c = Object.assign({ base: 'http://127.0.0.1:4952/', out: '', tier: 'high', m: 0, demo: null, shots: [], kinds: {}, extra: '', reduced: false, pin: null, g0: false, cpu: 1 }, (await page.evaluate(() => window.__b1Cfg).catch(() => null)) || {});
   const errors = [];
   page.on('pageerror', (e) => errors.push('pageerror: ' + String(e).slice(0, 300)));
   page.on('console', (m) => {
     if (m.type() === 'error' || m.type() === 'warning') errors.push(m.type() + ': ' + m.text().slice(0, 300));
   });
   await page.emulateMedia({ reducedMotion: c.reduced ? 'reduce' : 'no-preference' });
+  // (`cpu: 6`: the main thread slowed six times, as the frame-cost bar is set at Low; Chromium only.)
+  let cdp = null;
+  if (c.cpu > 1) {
+    cdp = await page.context().newCDPSession(page);
+    await cdp.send('Emulation.setCPUThrottlingRate', { rate: c.cpu });
+  }
   await page.goto(c.base);
   await page.evaluate(() => {
     try {
@@ -22,7 +28,7 @@ async (page) => {
     } catch {}
   });
   const demo = c.demo == null ? '' : `&demo=${c.demo}`;
-  await page.goto(`${c.base}?platform=mock&debug&tier=${c.tier}&autoride=1&m=${c.m}${demo}${c.extra}`);
+  await page.goto(`${c.base}?platform=mock&debug&tier=${c.tier}&autoride=1&m=${c.m}${demo}${c.extra}${c.g0 ? '&g0' : ''}`);
   await page.waitForFunction(() => window.__gs && window.__gs.phase === 'run' && window.__gs.run, null, { timeout: 180000 });
   await page.addStyleTag({ content: 'body * { visibility: hidden !important; } canvas { visibility: visible !important; }' });
   await page.evaluate(() => {
@@ -81,7 +87,7 @@ async (page) => {
         const ms = realNow() - t0;
         if (near) {
           const a = now();
-          if (a) window.__b1Frames.push([a.tick, Math.round(ms * 100) / 100, gl && gl.info ? gl.info.render.calls : -1, gl && gl.info ? gl.info.programs.length : -1]);
+          if (a) window.__b1Frames.push([a.tick, Math.round(ms * 100) / 100, gl && gl.info ? gl.info.render.calls : -1, gl && gl.info ? gl.info.programs.length : -1, vc.t]);
         }
       }
       return { hit: -1, ...(now() || {}) };
@@ -90,7 +96,7 @@ async (page) => {
       const r = window.__gs.run;
       const sim = r.sim;
       const mo = sim.mo || {};
-      return { tick: sim.tick, z: Math.round(sim.s.z * 10) / 10, speed: Math.round(sim.s.speed * 10) / 10, active: mo.active, n: mo.n, of: mo.of, mask: sim.stats.momentMask, calls: gl && gl.info ? gl.info.render.calls : null, programs: gl && gl.info ? gl.info.programs.length : null, feed: window.__gs.director.time.feed, render: window.__gs.director.time.render };
+      return { tick: sim.tick, z: Math.round(sim.s.z * 10) / 10, speed: Math.round(sim.s.speed * 10) / 10, active: mo.active, n: mo.n, of: mo.of, mask: sim.stats.momentMask, calls: gl && gl.info ? gl.info.render.calls : null, programs: gl && gl.info ? gl.info.programs.length : null, feed: window.__gs.director.time ? window.__gs.director.time.feed : null, render: window.__gs.director.time ? window.__gs.director.time.render : null };
     };
   });
   const plays = await page.evaluate(() => window.__gs.run.sim.plays.map((p) => ({ key: p.key, verb: p.verb, style: p.style, variant: p.variantKey, z0: Math.round(p.z0), z1: Math.round(p.z1) })));
@@ -164,6 +170,27 @@ async (page) => {
     const max = (a, i) => (a.length ? Math.max(...a.map((f) => f[i])) : null);
     cost[k] = { tick: T, what: v.what, trigger: trig ? { tick: trig[0], ms: trig[1], calls: trig[2], programs: trig[3] } : null, pre: { n: pre.length, ms: mean(pre, 1), maxMs: max(pre, 1), calls: mean(pre, 2), maxCalls: max(pre, 2), programs: max(pre, 3) }, post: { n: post.length, ms: mean(post, 1), maxMs: max(post, 1), calls: mean(post, 2), maxCalls: max(post, 2), programs: max(post, 3) } };
   }
+  // (`g0`: G0's per-pass probe, each of its frames matched to the tick stepped at its start; the GPU's milliseconds in
+  // all, in the scene and in the bloom, before and after each reward.)
+  if (c.g0) {
+    const g0 = await page.evaluate(() => (window.__gs.world.g0 ? window.__gs.world.g0.frames.map((r) => [r.at, r.total, r.ms.scene || 0, r.ms.bloom || 0]) : []));
+    const tickAt = (at) => {
+      let best = null;
+      for (const f of frames) if (Math.abs(f[4] - at) < 9 && (!best || Math.abs(f[4] - at) < Math.abs(best[4] - at))) best = f;
+      return best ? best[0] : null;
+    };
+    const rows = g0.map((r) => [tickAt(r[0]), r[1], r[2], r[3]]).filter((r) => r[0] !== null);
+    const med = (a) => (a.length ? Math.round([...a].sort((x, y) => x - y)[Math.floor(a.length / 2)] * 1000) / 1000 : null);
+    for (const [k, v] of Object.entries(kinds)) {
+      const T = v.tick;
+      const pre = rows.filter((r) => r[0] >= T - 36 && r[0] < T);
+      const post = rows.filter((r) => r[0] >= T && r[0] <= T + 60);
+      cost[k].gpu = { pre: { n: pre.length, total: med(pre.map((r) => r[1])), scene: med(pre.map((r) => r[2])), bloom: med(pre.map((r) => r[3])) }, post: { n: post.length, total: med(post.map((r) => r[1])), scene: med(post.map((r) => r[2])), bloom: med(post.map((r) => r[3])) } };
+    }
+  }
+  if (cdp) await cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 }).catch(() => {});
   await page.goto('about:blank', { waitUntil: 'commit', timeout: 5000 }).catch(() => {});
-  return JSON.stringify({ m: c.m, demo: c.demo, reduced: c.reduced, plays, cost, shots, missed: pending.map((p) => p.name), errors });
+  // (The slow frames, over 30 ms of script: their tick, ms, draws and programs.)
+  const slow = frames.filter((f) => f[1] > 30).map((f) => f.slice(0, 4));
+  return JSON.stringify({ slow, m: c.m, demo: c.demo, reduced: c.reduced, plays, cost, shots, missed: pending.map((p) => p.name), errors });
 }

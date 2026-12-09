@@ -13,7 +13,9 @@ import type { Particles } from './particles';
 // each its body in the world, beside the lens's answer (camera.ts) and time's (director.ts, timescale.ts):
 // - a cell lit: a small marigold light at the rider and a few motes of it;
 // - a lamplit line lit: a larger marigold light, a flash, and a ring of its motes;
-// - a set piece won, by its verb's family (game/winbeat.ts): a white-gold light at the rider and a flash on every win;
+// - a set piece won, by its verb's family (game/winbeat.ts): on every win a white-gold light, a flash, and a perfect
+//   landing's own crater and burst at the rider (a blind critic ranked six wins against four perfect landings 6 of 24:
+//   the landings struck at the rider, the wins did not);
 //   the counted verbs a wave of lamps running up both banks of the line from behind the rider to well ahead of it; the
 //   held verbs a slow ring of light rising off the snow as the lens breathes; the air verbs a ring flat over the
 //   touchdown; the races a marigold run of light toward the beaten machine's side;
@@ -59,6 +61,8 @@ export interface RewardWorld {
   readonly particles: Particles;
   readonly cam: ChaseCamera;
   readonly course: Course;
+  /** The perfect landing's crater (landing.ts LandingAid, warmed under the veil). */
+  readonly landing: { pulse(x: number, z: number, heading?: number, strength?: number): void } | null;
 }
 
 export class Rewards {
@@ -74,6 +78,8 @@ export class Rewards {
   private readonly at = new Vector3();
   private readonly car = new Vector3();
   private readonly photoAt = new Vector3();
+  /** Seconds since the last perfect landing (its crater stands for the win's when they come together). */
+  private sinceStomp = 9;
 
   constructor(private readonly w: RewardWorld) {}
 
@@ -82,6 +88,7 @@ export class Rewards {
   frame(mode: string, s: Snap, events: readonly SimEvent[], beats: readonly Beat[], feel: Feel, poses: ReadonlyMap<number, GhostPose | null>, dt: number, reduced: boolean, low: boolean): number {
     this.low = low;
     this.flashOut = 0;
+    this.sinceStomp += dt;
     if (mode === 'run') {
       for (const e of events) this.event(e, s, reduced);
       for (const b of beats) this.beat(b, s, reduced);
@@ -100,11 +107,15 @@ export class Rewards {
     this.wave = null;
     this.lineTick = -1;
     this.otherFlashed = true;
+    this.sinceStomp = 9;
     this.w.cam.photo = null;
   }
 
   private event(e: SimEvent, s: Snap, reduced: boolean): void {
     switch (e.type) {
+      case 'land':
+        if (e.quality === 'perfect') this.sinceStomp = 0;
+        break;
       case 'lantern':
         if (e.phase !== 'lit') break;
         this.glow(s, true, MARIGOLD, 7, 1.5, 0.5);
@@ -130,7 +141,7 @@ export class Rewards {
       return;
     }
     if (b.type === 'moment' && b.phase === 'won') {
-      this.win(winFamily(b.verb), s, reduced);
+      this.win(winFamily(b.verb), s, reduced, b.verb === 'gates', this.sinceStomp < 0.3);
       return;
     }
     if (b.type === 'finish' && b.close) {
@@ -142,11 +153,17 @@ export class Rewards {
     }
   }
 
-  /** A set piece won, by family: a white-gold light at the rider and a flash on every win, and the family's own. */
-  private win(fam: WinFamily, s: Snap, reduced: boolean): void {
-    this.flashOut = Math.max(this.flashOut, 0.25);
+  /** A set piece won, by family: on every win a white-gold light, a flash and a perfect landing's crater and burst at
+   *  the rider, and the family's own. */
+  private win(fam: WinFamily, s: Snap, reduced: boolean, quiet: boolean, stomped: boolean): void {
+    this.flashOut = Math.max(this.flashOut, 0.35);
     this.glow(s, true, WHITE_GOLD, 14, 2.6, 0.9);
     const n = this.low ? 0.5 : 1;
+    // The crater at its widest, pressed round the sled where it is (under it in the air), unless a perfect landing pressed
+    // one this frame, or the piece is a forge street's gates, whose snow stays a clean landing's (world.ts quietLanding:
+    // a stomp's ripple there was read as steps).
+    if (!stomped && !quiet) this.w.landing?.pulse(s.x, s.z, s.heading, 1.6);
+    if (!stomped && !reduced) this.particles.perfect(this.rider(s, 0), this.carrier(s), this.low ? 1.2 : 2);
     if (fam === 'counted') {
       this.wave = { t: 0, life: 0.7, z0: s.z - 25, z1: s.z + 70, next: s.z - 25, step: this.low ? 10 : 6, col: WHITE_GOLD };
       if (reduced) this.lightWave(this.wave, this.wave.z1, true);

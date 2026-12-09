@@ -1018,6 +1018,10 @@ export class ChaseCamera {
    *  one of its own (a won landing kicks at least as hard as a stomp, and the breath comes on top). Held: the breath. Counted:
    *  a kick and a look back toward the last object taken. Races: a kick and a look to the beaten machine. Never a stop. */
   private winBeat(fam: 'air' | 'counted' | 'held' | 'race', landed: boolean): void {
+    // (The set piece's own framing, wide or to the side, is done with: the lens comes home to the rider in about a third of
+    // a second, not the second and more it took, so the win lands on the rider, not on a small figure in a wide frame.)
+    this.mqWant = null;
+    this.winHome = 0.9;
     if (fam === 'air') {
       if (!landed) this.kick(0.6);
       this.flowBreath(0.8);
@@ -1092,7 +1096,7 @@ export class ChaseCamera {
     this.tripod = false;
     this.pendPerfect = false;
     this.pendDriftKick = 0;
-    this.winSpan = this.winYaw = this.winSide = this.machineSide = 0;
+    this.winSpan = this.winYaw = this.winSide = this.machineSide = this.winHome = 0;
     this.pieceSeen = false;
     this.photo = null;
     this.photoK = 0;
@@ -1587,6 +1591,8 @@ export class ChaseCamera {
    *  across a span, and eases back as the moment is ridden out. */
   private mqWant: 'wide' | 'low' | 'side' | null = null;
   private mqKind: 'wide' | 'low' | 'side' = 'wide';
+  /** Round 12 (b1): seconds left of a win's quick release of the set piece's framing. */
+  private winHome = 0;
   private mqK = 0;
   private mqSide = 1;
 
@@ -1680,7 +1686,8 @@ export class ChaseCamera {
   private stepMarquee(dt: number, reduced: boolean): void {
     if (this.mqWant) this.mqKind = this.mqWant;
     const want = this.mqWant && !reduced && this.mode === 'chase' ? 1 : 0;
-    this.mqK += (want - this.mqK) * (1 - Math.exp(-dt * (want > this.mqK ? 1.4 : 0.9)));
+    this.winHome = Math.max(0, this.winHome - dt);
+    this.mqK += (want - this.mqK) * (1 - Math.exp(-dt * (want > this.mqK ? 1.4 : this.winHome > 0 ? 4 : 0.9)));
   }
 
   private mqBack(): number {

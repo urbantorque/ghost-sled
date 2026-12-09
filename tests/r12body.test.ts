@@ -16,6 +16,11 @@ import { buzzFor, CLOSE_FINISH_BUZZ, CLOSE_FINISH_RUMBLE, Rumble, rumbleFor, rum
 import { IDLE_FEEL, type Beat, type Feel } from '../src/game/beats';
 import { ChaseCamera } from '../src/render/camera';
 import { Vector3 } from 'three';
+import { Rewards } from '../src/render/rewards';
+import type { Particles } from '../src/render/particles';
+import type { Course } from '../src/sim/course';
+import type { Snap } from '../src/game/run';
+import type { ChaseCamera as Cam } from '../src/render/camera';
 
 // Round 12, the b1 lane: rewards with a body. The finish's one clock, the close finish and its wait.
 
@@ -396,5 +401,75 @@ describe('the win\'s look (camera.ts): a few degrees, then home; never under red
     expect(run('slide', IDLE_FEEL, null).every((y) => y === 0)).toBe(true);
     expect(run('gates', { ...IDLE_FEEL, reduced: true }, { x: 8, y: 2, z: -430 }).every((y) => y === 0)).toBe(true);
     expect(run('gates', IDLE_FEEL, { x: 8, y: 2, z: -430 }, 1).every((y) => y === 0)).toBe(true);
+  });
+
+  it("a win lets go of the set piece's wide framing at once: the lens is home on the rider in about a third of a second", () => {
+    const home = (win: boolean): number[] => {
+      const cam = new ChaseCamera();
+      cam.setAspect(16 / 9);
+      cam.ground = () => 0;
+      cam.mode = 'chase';
+      const at = new Vector3(0, 0, -400);
+      const dir = new Vector3(0, 0, -1);
+      const step = (): void => {
+        at.z -= 26 / 60;
+        cam.update({ pos: at, dir, speed: 26, steer: 0, airborne: false, boost: 0 }, 1 / 60);
+        cam.beats([], IDLE_FEEL);
+      };
+      cam.beats([{ type: 'marquee', tick: 0, phase: 'enter', key: 'k', name: 'k', verb: 'race', line: '', cam: 'wide', light: null, side: 1, took: 0, total: 0, clean: false, won: false } as unknown as Beat], IDLE_FEEL);
+      for (let i = 0; i < 180; i++) step();
+      if (win) cam.beats([{ type: 'moment', tick: 0, key: 'k', verb: 'race', phase: 'won', n: 1, of: 1 } as unknown as Beat], IDLE_FEEL);
+      const k: number[] = [];
+      for (let i = 0; i < 40; i++) {
+        step();
+        k.push((cam as unknown as { mqK: number }).mqK);
+      }
+      return k;
+    };
+    const held = home(false);
+    const won = home(true);
+    expect(held[0]).toBeGreaterThan(0.85);
+    expect(held[20]).toBeGreaterThan(0.85);
+    expect(won[20]).toBeLessThan(0.3);
+  });
+});
+
+describe("a set piece won strikes at the rider (rewards.ts): a perfect landing's crater and burst, a flash", () => {
+  const snap = { x: 1, y: 0, z: 500, vx: 0, vy: 0, vz: 26, heading: 0 } as unknown as Snap;
+  const rig = () => {
+    const pulses: number[][] = [];
+    const bursts: number[] = [];
+    const noop = (): void => {};
+    const particles = { perfect: (_p: Vector3, _v: Vector3, k: number) => bursts.push(k), ring: noop, sparkle: noop, line: noop, burst: noop, lamp: noop } as unknown as Particles;
+    const course = { centerX: () => 0, halfWidth: () => 6, ground: () => 0 } as unknown as Course;
+    const cam = { winLook: { yaw: 0, side: 0, photo: 0 }, photo: null } as unknown as Cam;
+    const r = new Rewards({ particles, cam, course, landing: { pulse: (x: number, z: number, _h?: number, k?: number) => pulses.push([x, z, k ?? 1]) } });
+    const won = (verb: string, events: SimEvent[] = [], reduced = false): number =>
+      r.frame('run', snap, events, [{ type: 'moment', tick: 0, key: 'k', verb, phase: 'won', n: 1, of: 1 } as unknown as Beat], IDLE_FEEL, new Map(), 1 / 60, reduced, false);
+    return { r, pulses, bursts, won };
+  };
+
+  it("every win: the widest crater under the sled, the burst and a flash stronger than a perfect landing's", () => {
+    for (const verb of ['rings', 'slide', 'race', 'surge']) {
+      const { pulses, bursts, won } = rig();
+      expect(won(verb)).toBeGreaterThanOrEqual(0.35);
+      expect(pulses).toEqual([[1, 500, 1.6]]);
+      expect(bursts.length).toBe(1);
+    }
+  });
+
+  it("not twice when a perfect landing pressed its own this moment, none on a forge street's gates, no burst under reduced motion", () => {
+    const a = rig();
+    a.won('surge', [{ type: 'land', quality: 'perfect', airtime: 1.2 } as unknown as SimEvent]);
+    expect(a.pulses.length).toBe(0);
+    expect(a.bursts.length).toBe(0);
+    const b = rig();
+    b.won('gates');
+    expect(b.pulses.length).toBe(0);
+    expect(b.bursts.length).toBe(1);
+    const c = rig();
+    c.won('rings', [], true);
+    expect(c.pulses.length).toBe(1);
+    expect(c.bursts.length).toBe(0);
   });
 });
