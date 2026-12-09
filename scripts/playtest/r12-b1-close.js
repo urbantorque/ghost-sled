@@ -1,15 +1,17 @@
 // Round 12, the b1 lane (notes/r12-b1.md, R3): a real close finish, and its test. The game's code is untouched; the
-// probe only carries the rider. The first run (the safe-line pilot, a fresh save) is carried from `from` to the line at
-// 30 m/s and finishes: that run is your best, and from the next run on it rides in your field as your own ghost. Each
-// later run is carried down the same stretch a few metres to one side of it, its pace set every frame so you cross the
-// line `gap` seconds before your ghost does (a negative gap: after it). Everything past the line is the game's own: the
-// sim's finish, the director's close finish, its beat, the eased clock that poses the ghosts, the results' wait.
-// On a virtual clock (r11-course0-sp.js's), each frame after the line is read: the eased clock, your ghost's place,
-// the phase; and frames are shot at set times after the line, the HUD's DOM hidden.
-//   playwright-cli -s=r12-b1 eval "window.__clCfg = { base, out, m: 0, gaps: [0.2, -0.3, 1.5], reduced: false }"
+// probe only carries the rider. A run on a fixture save (`?save=mid-50`: the field's riders ride their own records and
+// never read you) is carried down the safe line from the start, its pace set every frame so you cross the line `gap`
+// seconds before the field rider asked for (`rider`: its place in the field by finish, 0 the first) crosses it (a
+// negative gap: after). The first job of a list, `gap: null`, rides alone at 30 m/s from 650 m out (no rider near).
+// Everything past the line is the game's own: the sim's finish, the director's close finish, its beat, the eased clock
+// that poses the ghosts, the results' wait. On a virtual clock (r11-course0-sp.js's: 100 ms a frame until the line is
+// five seconds off, then a tick a frame), each frame after the line is read (the eased clock, the rider's ghost, the
+// phase) and frames are shot at set times after the line, the HUD's DOM hidden.
+// (Your own best can not stand in: a record is replayed from its inputs, and a carried run's inputs alone crash.)
+//   playwright-cli -s=r12-b1 eval "window.__clCfg = { base, out, m: 0, gaps: [null, 0.2, -0.3, 1.5], rider: 3, reduced: false }"
 //   playwright-cli -s=r12-b1 --raw run-code --filename=scripts/playtest/r12-b1-close.js
 async (page) => {
-  const c = Object.assign({ base: 'http://127.0.0.1:4952/', out: '', tier: 'high', m: 0, from: 650, lat: 3, gaps: [0.2], reduced: false, at: [-0.15, 0.3, 0.8, 1.4, 2.2, 3.2] }, (await page.evaluate(() => window.__clCfg).catch(() => null)) || {});
+  const c = Object.assign({ base: 'http://127.0.0.1:4952/', out: '', tier: 'high', m: 0, save: 'mid-50', rider: 3, from: 650, lat: 2.5, gaps: [null, 0.2], reduced: false, at: [-0.15, 0.3, 0.8, 1.4, 2.2, 3.2] }, (await page.evaluate(() => window.__clCfg).catch(() => null)) || {});
   const errors = [];
   page.on('pageerror', (e) => errors.push('pageerror: ' + String(e).slice(0, 300)));
   page.on('console', (m) => {
@@ -23,17 +25,17 @@ async (page) => {
     } catch {}
   });
   const runs = [];
-  const jobs = [null, ...c.gaps];
+  const jobs = c.gaps;
   for (let j = 0; j < jobs.length; j++) {
     const gap = jobs[j];
-    await page.goto(`${c.base}?platform=mock&debug&tier=${c.tier}&autoride=1&m=${c.m}`);
+    await page.goto(`${c.base}?platform=mock&debug&save=${c.save}&tier=${c.tier}&autoride=1&m=${c.m}`);
     await page.waitForFunction(() => window.__gs && window.__gs.phase === 'run' && window.__gs.run, null, { timeout: 180000 });
     if (gap !== null) {
       // (Your ghost's record is read in while the run starts.)
-      await page.waitForFunction(() => window.__gs.ghosts.tracks.some((t) => t.entry.kind === 'you' && t.ready && t.finishTick >= 0), null, { timeout: 30000 }).catch(() => {});
+      await page.waitForFunction(() => window.__gs.ghosts.tracks.filter((t) => t.ready && t.finishTick >= 0).length >= 3, null, { timeout: 30000 }).catch(() => {});
     }
     await page.addStyleTag({ content: 'body * { visibility: hidden !important; } canvas { visibility: visible !important; }' });
-    const setup = await page.evaluate(([gap, from, lat]) => {
+    const setup = await page.evaluate(([gap, from, lat, rider]) => {
       const g = window.__gs;
       const vc = { t: performance.now(), q: [], timers: [], id: 1 };
       performance.now = () => vc.t;
@@ -77,10 +79,11 @@ async (page) => {
       const sim = g.run.sim;
       const cc = sim.course;
       const line = cc.finishZ;
-      const you = gap === null ? null : g.ghosts.tracks.find((t) => t.entry.kind === 'you' && t.ready && t.finishTick >= 0);
+      const field = g.ghosts.tracks.filter((t) => t.ready && t.finishTick >= 0).sort((a, b) => a.finishTick - b.finishTick);
+      const you = gap === null ? null : field[Math.min(rider, field.length - 1)] || null;
       const want = you ? you.finishTick - Math.round(gap * 60) : -1;
       const x0 = (z) => cc.safeX(z) + (you ? lat : 0);
-      window.__pin = { on: true, line, want };
+      window.__pin = { on: true, line, want, field: field.map((t) => [t.entry.name, t.finishTick]) };
       const pinStep = () => {
         const r = window.__gs.run;
         const p = window.__pin;
@@ -103,17 +106,19 @@ async (page) => {
         requestAnimationFrame(pinStep);
       };
       pinStep();
-      sim.s.z = line - from;
-      return { tick: sim.tick, line, you: you ? { name: you.entry.name, finishTick: you.finishTick } : null, want };
-    }, [gap, c.from, c.lat]);
+      if (!you) sim.s.z = line - from;
+      return { tick: sim.tick, z: Math.round(sim.s.z), line, you: you ? { id: you.entry.id, name: you.entry.name, finishTick: you.finishTick } : null, want, field: window.__pin.field };
+    }, [gap, c.from, j % 2 ? c.lat : -c.lat, c.rider]);
     // Step to the line, then read every frame for six seconds of real time.
     const log = await page.evaluate(() => {
       const g = window.__gs;
       const vc = window.__clvc;
       let guard = 0;
-      while (g.run && !g.run.sim.s.finished && guard++ < 6000) vc.step(1000 / 60);
+      // (Fast while the line is more than five seconds off; a tick a frame after.)
+      while (g.run && !g.run.sim.s.finished && guard++ < 20000) vc.step(g.run.sim.s.z < window.__pin.line - 5 * Math.max(16, g.run.sim.s.speed) ? 100 : 1000 / 60);
       return { finished: !!(g.run && g.run.sim.s.finished), tick: g.run ? g.run.sim.tick : -1 };
     });
+    await page.evaluate((id) => (window.__raced = id), setup.you ? setup.you.id : null);
     const tag = gap === null ? 'solo' : `gap${gap >= 0 ? '+' : ''}${gap.toFixed(2)}`;
     const name = `${String(j).padStart(2, '0')}-${tag}`;
     const frames = [];
@@ -134,8 +139,9 @@ async (page) => {
       const f = await page.evaluate(() => {
         const g = window.__gs;
         window.__clvc.step(1000 / 60);
-        const fc = g.director.finish;
-        const you = [...g.ghosts.tracks].find((t) => t.entry.kind === 'you');
+        // (Today's build has no eased clock of its own: the sim's tick stands for it there.)
+        const fc = g.director.finish || { tick: g.run ? g.run.sim.tick : 0, raw: g.run ? g.run.sim.tick : 0, rate: 1, lag: 0 };
+        const you = window.__raced == null ? null : [...g.ghosts.tracks].find((t) => t.entry.id === window.__raced);
         const pose = you ? g.ghostPoses.get(you.entry.id) : null;
         return { phase: g.phase, tick: fc.tick, raw: fc.raw, rate: Math.round(fc.rate * 1000) / 1000, lag: Math.round(fc.lag * 1000) / 1000, gz: pose ? Math.round(pose.z * 10) / 10 : null, done: pose ? !!pose.done : null };
       });

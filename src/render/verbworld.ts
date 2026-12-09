@@ -1191,13 +1191,15 @@ export class VerbWorld {
         kit.glow(x0, y0 + 1.6, lip - 1, 3.2, WHITE_GOLD, 0.9 * breathe, GLOW_STAR);
       }
     }
-    // (Round 11: the lip's two poles carry a ring of light each, breathing until the leap is flown.)
+    // (Round 11: the lip's two poles carry a light each, breathing until the leap is flown. Round 12, b1: a beacon's star,
+    // no longer a ring: the readers looked at the masts' two rings, the highest in the frame, for the rings to fly through,
+    // notes/r11-clear5.md item 4.)
     if (s.z < lip + 30) {
       for (const side of [-1, 1]) {
         const x = c.centerX(lip - 3) + side * (c.halfWidth(lip - 3) + 2.2);
-        const y = c.ground(x, lip - 3) + RING_POLE + 4.5;
+        const y = c.ground(x, lip - 3) + RING_POLE + 1.2;
         const lum = over ? (l.won ? 1.6 : 0.3) : 1.2 * breathe;
-        kit.glow(x, y, lip - 3, 11, over && !l.won ? DIM : MARK, lum, GLOW_RING);
+        kit.glow(x, y, lip - 3, 7, over && !l.won ? DIM : MARK, lum, GLOW_STAR);
         kit.glow(x, y, lip - 3, 20, LIGHT, 0.3 * lum, GLOW_SOFT);
       }
     }
