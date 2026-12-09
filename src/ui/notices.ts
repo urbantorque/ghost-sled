@@ -509,6 +509,13 @@ export class Notices {
         if (won) play(cur.el, [{ transform: 'scale(1)' }, { transform: 'scale(1.06)', offset: 0.35 }, { transform: 'scale(1)' }], { duration: 300, easing: SPRING });
       }
       const now = performance.now();
+      // (Round 12, q1: the result's time is its own. A chip still waiting for the Voice goes up with it when it is granted
+      // (show arms b.ms), not with the live chip's LIVE_MS: Q6's count saw the Ice Bridge's result stand 14 s.)
+      cur.ms = RESULT_MS;
+      if (cur.asking) {
+        this.syncLive();
+        return;
+      }
       this.arm(cur, now + RESULT_MS);
       // (Round 11, the mech1 lane: the result has its own least time on the slot, counted from now. Counted from when the
       // chip first went up, a card waiting behind it, a race starting, cut the result off the frame it came: a lamplit

@@ -156,6 +156,14 @@ const DONE_MS = 900;
 /** Round 11 (clear4): the boost's, which says what it cost ("Boosting spends a save"), a little longer. (Round 11,
  *  clear5: its cost comes after its ticked instruction's DONE_MS and holds this long.) */
 const BOOST_DONE_MS = 1600;
+/** A done lesson's fade, once its time is up (retire). */
+const OUT_MS = 160;
+
+/** Round 12 (q1): how long a lesson stays in sight once it is done: its check, the boost's cost after it, and its fade.
+ *  The app holds the low place with the Voice so long (app.ts updateHints), so no rival's name stands beside it. */
+export function doneTailMs(k: HintKind): number {
+  return (LESSON[k] === 'boost' ? DONE_MS + BOOST_DONE_MS : DONE_MS) + OUT_MS;
+}
 /** A new lesson rises this far into place as it enters. */
 const ENTRY_RISE = 10;
 
@@ -253,7 +261,7 @@ export class Hint {
   private retire(o: Occ, animate: boolean, done: HintKind | null): void {
     const lesson = o.root.querySelector<HTMLElement>('.gs10-lesson');
     const out = (): void => {
-      const a = animate ? play(o.root, [{ opacity: 1 }, { opacity: 0 }], { duration: 160, easing: 'ease-in', fill: 'forwards' }) : null;
+      const a = animate ? play(o.root, [{ opacity: 1 }, { opacity: 0 }], { duration: OUT_MS, easing: 'ease-in', fill: 'forwards' }) : null;
       const gone = (): void => {
         o.root.remove();
         const n = this.leaving.length;

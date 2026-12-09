@@ -832,6 +832,30 @@ describe('Notices with the Voice', () => {
     expect(back).toBe(true);
   });
 
+  // (Q6's count, run 3: the Ice Bridge's chip waited for the top, its result came, and it went up with the live chip's
+  // 30 s: the result stood 14 s, until the next card.)
+  it("a set piece's chip still waiting when its result comes goes up for the result's time, not the live chip's", () => {
+    voice.start(3);
+    voice.frame(10_000);
+    // (The chase's instrument has just taken the top: the chip waits out the 1.5 s rule.)
+    voice.force({ id: 'danger', place: 'top', rank: RANK.chase, words: 'avalanche' });
+    const { n, up } = band();
+    n.momentLive('The Ice Bridge', 'Right behind you');
+    voice.frame(10_016);
+    expect(up()).toBeNull();
+    n.momentDone('The Ice Bridge', 'Made it across', true);
+    let t = 10_016;
+    while (up() === null && t < 12_000) {
+      t += 16;
+      vi.advanceTimersByTime(16);
+      voice.frame(t);
+    }
+    expect(up()).not.toBeNull();
+    expect(voice.holder('top')).toMatch(/^card:/);
+    vi.advanceTimersByTime(2_500);
+    expect(up()).toBeNull();
+  });
+
   it('with the Voice off (the results, the title), a card goes up at once as before', () => {
     const { n, up } = band();
     n.warn('Avalanche!', ChaosEvent.Avalanche);

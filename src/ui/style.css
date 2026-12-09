@@ -1311,6 +1311,15 @@
   color: #e6f6ff;
 }
 
+/* Round 12 (q1): the chase's instrument given way to a set piece's card or your fall (the Voice, hud.ts avHushed): its
+   words go, the tab's name and the gap in metres; its mirror and its bar stay, so the wall's closing still reads. The
+   tab and the meter set their own visibility, which the unit's would not reach, so each is named here (and the meter
+   wherever it rides: in the race row on a phone held upright). */
+.gs-hud.gs-av-hushed .gs-av .gs-av-label,
+.gs-hud.gs-av-hushed .gs-danger .gs-danger-gap {
+  visibility: hidden;
+}
+
 /* You: the rider in vermillion (the player's own colour), at the end the wall is closing on. */
 .gs-danger-you {
   --s: calc(var(--av-bar, 32px) - 6px);

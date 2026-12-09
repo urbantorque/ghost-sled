@@ -384,6 +384,8 @@ export class Hud {
   private readonly avEl: HTMLElement;
   private readonly mirrorBox: HTMLElement;
   private readonly avDodge: Flag;
+  /** Round 12 (q1): the chase's instrument given way (the Voice): its words go, its mirror and its bar stay. */
+  private readonly avHushed: Flag;
   /** The stack's secondary parts are quiet (hush): airborne, nothing new. */
   private readonly hush: Flag;
   /** The last new beat on the stack (a callout, a pass, a multiplier step). */
@@ -650,6 +652,7 @@ export class Hud {
     this.edgeOn = new Flag(edge);
 
     this.chased = new Flag(this.el, 'is-chased');
+    this.avHushed = new Flag(this.el, 'gs-av-hushed');
     this.hush = new Flag(this.el, 'is-hush');
 
     this.live = h('div', 'gs-sr');
@@ -1673,12 +1676,13 @@ export class Hud {
     // the open track between the wall's front and the rider badge (transform only).
     const d = m.danger;
     // (Round 12, q1: the chase's instrument holds the top under a set piece's card and your fall (rank 79); closing under
-    // DANGER_ASK_M it is the danger, right of way. Given way, it is hidden from sight only: the chase's layout and the
-    // mirror stand.)
+    // DANGER_ASK_M it is the danger, right of way. Given way, its words go from sight (its tab's name and the gap in
+    // metres, gs-av-hushed): its mirror and its bar stand, so the wall's closing still reads, and the chase's layout
+    // never moves. The label and the meter set their own visibility, which a hidden unit did not reach: Q6's count saw
+    // the words stand beside the card.)
     const close = d !== null && d.gap < DANGER_ASK_M;
     const avSaid = d === null || voice.state({ id: 'danger', place: 'top', rank: close ? RANK.danger : RANK.chase, right: close, words: 'avalanche' });
-    const avVis = avSaid ? '' : 'hidden';
-    if (this.avEl.style.visibility !== avVis) this.avEl.style.visibility = avVis;
+    this.avHushed.set(!avSaid);
     const wasChased = this.dangerOn.on;
     if (this.dangerOn.set(d !== null)) {
       moved = true;

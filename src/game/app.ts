@@ -27,6 +27,7 @@ import { allFrames, putFrame } from './framestore';
 import { type RunCard, download, encodeThumbOff, photoOf, pngOf, thumbOf } from './photoshoot';
 import { UI } from '../ui/ui';
 import { reduced } from '../ui/motion';
+import { doneTailMs } from '../ui/hint';
 // (Round 10, the load2 lane: the reveal's and the results' timelines without their screens, a chunk of their own.)
 import { RESULTS_TIMING, REVEAL_TIMING } from '../ui/timing';
 import { TRAVEL_TIMING } from '../ui/title';
@@ -401,6 +402,8 @@ export class App {
   private hintShown: HintKind | null = null;
   /** Round 12 (q1): the lesson the Voice let stand (on screen), as last sent to the UI. */
   private hintSaid: HintKind | null = null;
+  /** Round 12 (q1): a lesson done and still in sight (its check, the boost's cost), and until when (performance ms). */
+  private hintTail: { k: HintKind; until: number } | null = null;
   /** Which teach-move hint shows, for how long, and the per-run caps (hints.ts). */
   private hints = new HintCoach();
   /** Round 11 (teach1): the teaching map's game half (teach.ts): the lantern on run 1, the first-time cards, the motes. */
@@ -2499,6 +2502,7 @@ export class App {
     this.airTickAt = 0;
     this.hintTimer = 0;
     this.hintShown = null;
+    this.hintTail = null;
     this.hints.reset();
     this.heldLip = false;
     this.lostCombo = 0;
@@ -5398,6 +5402,12 @@ export class App {
     // row it goes from sight, and comes back as the coach's when it may.)
     if (hint.show !== undefined) this.hintShown = hint.show;
     const said = this.hintShown !== null && voice.state(lessonAsk(this.hintShown)) ? this.hintShown : null;
+    // (A lesson done stands on while its check, and the boost's cost after it, are in sight (ui/hint.ts doneTailMs): the
+    // low place is still the lesson's. Q6's count saw a rival's name come up beside the boost's cost.)
+    const now = performance.now();
+    if (hint.done && this.hintSaid === hint.done) this.hintTail = { k: hint.done, until: now + doneTailMs(hint.done) };
+    if (this.hintTail && (said !== null || now >= this.hintTail.until)) this.hintTail = null;
+    if (this.hintTail) voice.state(lessonAsk(this.hintTail.k));
     if (hint.show !== undefined || said !== this.hintSaid) {
       this.hintSaid = said;
       this.hintLearned = learned;

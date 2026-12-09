@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'vitest';
+import { lessonAsk } from '../src/game/hints';
+import { doneTailMs } from '../src/ui/hint';
 import { arrived, DEST, holdGateZ, PLACE_FROM_MS, PLACE_GAP_MS, PLACE_HOLD_MS, PLACE_STALE_MS, placeSteps, MAX_THINGS, NEWS_MS, RANK, revealClear, ROW_S, rowFrom, rowReserveFrom, TAKE_MS, Voice, type Ask } from '../src/game/voice';
 
 // Round 12 (q1): the Voice, Q0's speaking order (notes/r12-q0.md "One speaking order"), on its own clock. A frame is
@@ -232,6 +234,27 @@ describe('waits, cuts and drops', () => {
     expect(said).toEqual([]);
     step();
     expect(said).toEqual(['landing']);
+  });
+
+  // (Q6's count, run 1 at 69 s: the boost's lesson ticked and said its cost for 2.5 s, and a rival's name came up beside
+  // it, with the combo: three things. The app asks for the lesson through its tail, app.ts updateHints.)
+  it("a lesson done holds the low place while its check and the boost's cost are in sight: a rival's name waits", () => {
+    expect(doneTailMs('dash')).toBe(900 + 1600 + 160);
+    expect(doneTailMs('steer')).toBe(900 + 160);
+    const { v, step, now } = rig();
+    const boost = lessonAsk('dash');
+    const name: Ask = { id: 'name', place: 'low', rank: RANK.name, sys: 'name', words: 'Pip Thistle', settle: 150 };
+    step([boost]);
+    step([boost]);
+    expect(v.holder('low')).toBe(boost.id);
+    const end = now() + doneTailMs('dash');
+    let named = -1;
+    while (now() < end + 600) {
+      const [n] = step(now() < end ? [name, boost] : [name]);
+      if (n && named < 0) named = now();
+    }
+    expect(named).toBeGreaterThanOrEqual(end);
+    expect(named).toBeLessThan(end + 400);
   });
 });
 
