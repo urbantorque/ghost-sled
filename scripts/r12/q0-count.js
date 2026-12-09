@@ -96,6 +96,15 @@ async (page) => {
     // ancestors), the four, and the screen reader's copy.
     const domUnits = (out, rects) => {
       const root = document.querySelector('.gs-ui') || document.body;
+      // (Round 12, q1, Q6: the touch bar, 44 px: the smallest control in sight in a run, every 15th frame.)
+      if (Q.run > 0 && Q.minTouch && (Q.nTouch = (Q.nTouch || 0) + 1) % 15 === 0)
+        for (const b of root.querySelectorAll('button, [role="button"]')) {
+          if (!b.checkVisibility || !b.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true })) continue;
+          const r = b.getBoundingClientRect();
+          if (!onScreen(r)) continue;
+          const m = Math.min(r.width, r.height);
+          if (m < Q.minTouch.px) Q.minTouch = { px: Math.round(m), cls: String(b.className).slice(0, 40), t: Math.round(performance.now() - Q.t0) / 1000 };
+        }
       const walk = (el, op, unit, uel) => {
         for (let ch = el.firstChild; ch; ch = ch.nextSibling) {
           if (ch.nodeType === 3) {
@@ -111,6 +120,9 @@ async (page) => {
               key = 'other:' + k;
               owner = e;
             }
+            // (Round 12, q1, Q6: the type bar, 12 px: the smallest type a counted word is drawn at, each run.)
+            const px = parseFloat(getComputedStyle(el).fontSize);
+            if (Q.run > 0 && Q.minPx && px < Q.minPx.px) Q.minPx = { px, k: key, x: s.trim().slice(0, 40), t: Math.round(performance.now() - Q.t0) / 1000 };
             const id = key + '#' + uid(owner);
             const u = out.get(id);
             if (u) u.x += ' ' + s.trim();
@@ -260,6 +272,8 @@ async (page) => {
           Q.newsAt = [];
           Q.placeAt = [];
           Q.gateSaid = {};
+          Q.minPx = { px: Infinity };
+          Q.minTouch = { px: Infinity };
           Q.stats[Q.run] = { frames: 0, over2: 0, over3: 0, max: 0, maxAt: 0, hist: [], hitches: 0, maxGap: 0, newN: 0 };
           Q.ev.push({ e: 'start', run: Q.run, t: 0, tick: gs.run.sim ? gs.run.sim.tick : null });
         } else Q.ev.push({ e: 'remade', run: Q.run, t: Math.round(now - Q.t0) / 1000 });
@@ -710,6 +724,9 @@ async (page) => {
     // (Round 12, q1: on a dev server, what the run's Voice dropped and where each fact went, game/voice.ts.)
     R.voiceDrops = await page.evaluate(() => (window.__gsVoice ? window.__gsVoice.drops.slice() : null)).catch(() => null);
     R.voicePlace = await page.evaluate(() => (window.__gsVoice ? { ...window.__gsVoice.place } : null)).catch(() => null);
+    // (Q6's bars: the smallest type a counted word was drawn at, and the smallest control in sight, this run.)
+    R.minPx = await page.evaluate(() => (window.__q0 && window.__q0.minPx ? { ...window.__q0.minPx } : null)).catch(() => null);
+    R.minTouch = await page.evaluate(() => (window.__q0 && window.__q0.minTouch ? { ...window.__q0.minTouch } : null)).catch(() => null);
     if (gotResults) {
       await page.waitForTimeout(2200);
       R.frames.push(await shoot(`r${n}-results`));
