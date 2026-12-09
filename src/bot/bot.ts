@@ -1050,7 +1050,7 @@ export class Bot {
     // (Round 12, the window: the beam's and the stacks' slalom over 12 m, as the stacks were: 4 m threw a rider coming
     // down off the Cape's jump across the first mark and out of it, and 28 m was too slow for a mark every 40 m. The f2
     // lab at 0.45, 12 seeds a variant: the beam 58, 61, 72 and 19% at 4, 12, 20 and 28 m; the stacks 81, 78, 56 and 0.)
-    this.join =this.slalom ? (this.slalom.style === 'sit' ? 4 : 12) : this.inGates && this.sim.plays[this.sim.mo.active]?.verb === 'stacks' ? 12 : Math.max(10, speed * 0.9);
+    this.join = this.slalom ? (this.slalom.style === 'sit' ? 4 : 12) : this.inGates && this.sim.plays[this.sim.mo.active]?.verb === 'stacks' ? 12 : Math.max(10, speed * 0.9);
     const zEnd = zp + speed * 2.2 + 10;
     const g = this.goal;
     if (g) {
