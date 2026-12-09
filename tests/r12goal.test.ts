@@ -139,6 +139,13 @@ describe('Ride names the goal', () => {
     expect(goalWhy({ kind: 'first', key: 'ember' })).toBe('Set your first time here');
     expect(goalWhy({ kind: 'mission', key: 'pinecrest', text: 'Ride 2,000 m in one run' })).toBe('Mission: ride 2,000 m in one run');
   });
+
+  it("the results' plain Run Again before a race with one of The Twelve names the race, as the title's Race does", () => {
+    // (Captured run 51 from mid-50: the button said "elif.twirl is 0.9 s ahead", a ladder rider met in no race.)
+    expect(goalWhy({ kind: 'duel', key: 'ember', name: 'Suki Ember', time: 109.85 })).toBe('Race Suki Ember');
+    expect(goalWhy({ kind: 'final', key: 'lanternfall' })).toBe('All twelve at once');
+    expect(goalWhy({ kind: 'friend', key: 'pinecrest', name: 'Pat' })).toBe('Beat Pat here');
+  });
 });
 
 describe('a race with one of The Twelve as it starts', () => {

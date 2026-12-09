@@ -429,8 +429,10 @@ export const MISSION_GOAL_FROM = 4;
 /** The rider a goal names, who must ride in its run (a rider goal of any kind), or null. */
 export const goalRider = (g: RunGoal | null): string | null => (g && (g.kind === 'rider' || g.kind === 'grudge' || g.kind === 'duel' || g.kind === 'friend') ? (g.name ?? null) : null);
 
-/** The run's goal as Ride's reason (and the results' plain Run Again) says it (round 12, R1), or null for a goal Ride says another way (a friend's
- *  challenge is Accept, a race with one of The Twelve is Race and the rider). */
+/** The run's goal as Ride's reason (and the results' plain Run Again) says it (round 12, R1). The title says a friend's
+ *  challenge as Accept and a race with one of The Twelve as Race and the rider before it asks this; the results' plain
+ *  Run Again asks it for every goal (R0: run 51's button named a ladder rider met in no race, when the next run was a
+ *  race with Suki Ember). */
 export function runGoalWords(g: RunGoal): string | null {
   switch (g.kind) {
     case 'rider':
@@ -447,6 +449,13 @@ export function runGoalWords(g: RunGoal): string | null {
       return g.time ? tt(g.old ? 'title.ride.goalBestOld' : 'title.ride.goalBest', { time: clock(g.time) }) : null;
     case 'first':
       return tt('title.ride.goalFirst');
+    // (As the title says a race with one of The Twelve, never with the rider's time: round 10, W2.)
+    case 'duel':
+      return g.name ? tt('title.ride.goalDuel', { name: g.name }) : null;
+    case 'final':
+      return tt('title.ride.finalWhy');
+    case 'friend':
+      return g.name ? tt('title.ride.goalRiderBare', { name: g.name }) : null;
     default:
       return null;
   }

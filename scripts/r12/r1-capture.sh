@@ -57,8 +57,7 @@ case "$JOB" in
     timeout 1000 playwright-cli -s="$S" --raw run-code --filename="$ROOT/scripts/playtest/r12-r0-capture.js" 2>&1 | grep -v '^[╔║╚]' | grep -v '^$' > "$OUT$JOB.json" ;;
   open|opensoft)
     Q=""; [ "$JOB" = opensoft ] && Q="&r12open=soft"
-    PRE=$(node -e "const s=require('fs').readFileSync(process.argv[1],'utf8').split('
-').filter((l)=>!/^s*///.test(l)).join(' ');process.stdout.write(JSON.stringify(s))" "$MAIN/shots/r12/r1/tools/open-pre.js")
+    PRE=$(node "$MAIN/shots/r12/r1/tools/pre-json.cjs" "$MAIN/shots/r12/r1/tools/open-pre.js")
     playwright-cli -s="$S" eval 'window.__t11c = { base: "'"$BASE"'", out: "'"$OUT"'", tag: "'"$JOB"'", tier: "high", touch: false, save: "novice-5", from: 6, runs: 1, skills: [0.4], seed: 5306, every: 6, q: "'"$Q"'", pre: '"$PRE"' }' >/dev/null 2>&1
     timeout 700 playwright-cli -s="$S" --raw run-code --filename="$MAIN/shots/r12/r1/tools/capture-pre.js" 2>&1 | grep -v '^[╔║╚]' | grep -v '^$' > "$OUT$JOB.json" ;;
   *) echo "unknown job $JOB" ;;
