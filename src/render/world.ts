@@ -735,7 +735,7 @@ export class World {
    * The pipeline's dev switches, from the page's query (app.ts hands them over behind `?debug`):
    * `post=` turns passes off or keeps only some (postfx/tiers.ts parseSwitches: `none`, `-ao,-blur`,
    * `ao,shafts`), `postview=` shows what a pass made instead of the picture (depth, ao, contact, shafts,
-   * coc, motion), `gpu` times each pass on the GPU (read `world.post.pipe.timer.ms`), and `cine=`
+   * coc, motion), and `cine=`
    * holds the camera's cine state at given values so a beat's passes can be shot without the beat
    * (`cine=dof:1,focus:9,blur:1,box:1`).
    */
@@ -751,7 +751,6 @@ export class World {
     }
     const view = q.get('postview') as PipeView | null;
     if (view && VIEWS.includes(view)) pipe.view = view;
-    if (q.has('gpu')) pipe.timer.on = true;
     // The far shadows off (`far=0`), to shoot a frame with and without them.
     if (q.get('far') === '0') this.farOff = true;
     // The ghosts out of the picture (`ghosts=0`), so a still is judged on the snow alone (hideGhosts).

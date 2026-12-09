@@ -1,8 +1,10 @@
 import type { WebGLRenderer } from 'three';
 
 // GPU time by pass, for the dev overlay and the play-test probes (EXT_disjoint_timer_query_webgl2, where
-// the browser has it). Off unless asked for (`?gpu`, or `world.post.pipe.timer.on = true`): a query a
-// pass is not free, and the numbers are a lane's measurement, never the game's own business.
+// the browser has it). Off unless asked for (`world.post.pipe.timer.on = true`): a query a pass is not free,
+// and the numbers are a lane's measurement, never the game's own business. (Round 12, the g1 lane: `?gpu` is
+// retired. Its queries ran inside the App's own frame query (gputimer.ts), and a timer query cannot nest, so
+// since round 11 it read nothing; G0's probe, postfx/passprobe.ts on the dev server, times the passes now.)
 //
 // A WebGL timer query cannot nest, so a frame is cut into consecutive spans: begin(name) ends the span
 // before it. Results arrive a few frames late and are averaged per name.
