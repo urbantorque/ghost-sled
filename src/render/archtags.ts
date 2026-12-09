@@ -79,6 +79,49 @@ export function dropClear(xs: readonly number[], ws: readonly number[], hs: read
   return need;
 }
 
+/** Round 12 (q1, Q6): the farthest a row moves aside along its line to clear a HUD box the step down will not (px). */
+export const SIDE_PX = 96;
+
+/** Round 12 (q1, Q6): how far a row of tags (as dropClear's) moves along its line to clear the HUD's boxes when the step
+ *  down will not: the least move, left or right, that clears every box and keeps the row `margin` inside the screen's
+ *  `w`, at most SIDE_PX; 0 when none does (the row stays where it is). Never hushed, the row stood over the edge of the
+ *  avalanche's unit in a chase (Q6's count, run 3's second gate). */
+export function sideClear(xs: readonly number[], ws: readonly number[], hs: readonly number[], y: number, occ: ReadonlyArray<Box> | undefined, w: number, margin = 8): number {
+  if (!occ || xs.length === 0) return 0;
+  const hits = (dx: number): boolean => {
+    for (let i = 0; i < xs.length; i++) {
+      if (ws[i] <= 0) continue;
+      const x0 = xs[i] - ws[i] / 2 + dx;
+      const x1 = xs[i] + ws[i] / 2 + dx;
+      const top = y - 5 - hs[i] - 6;
+      for (const o of occ) if (o.x0 < x1 && o.x1 > x0 && o.y0 < y && o.y1 > top) return true;
+    }
+    return false;
+  };
+  if (!hits(0)) return 0;
+  let lo = Infinity;
+  let hi = -Infinity;
+  for (let i = 0; i < xs.length; i++) {
+    if (ws[i] <= 0) continue;
+    lo = Math.min(lo, xs[i] - ws[i] / 2);
+    hi = Math.max(hi, xs[i] + ws[i] / 2);
+  }
+  const cands: number[] = [];
+  for (let i = 0; i < xs.length; i++) {
+    if (ws[i] <= 0) continue;
+    for (const o of occ) {
+      cands.push(o.x0 - GAP_PX - (xs[i] + ws[i] / 2));
+      cands.push(o.x1 + GAP_PX - (xs[i] - ws[i] / 2));
+    }
+  }
+  cands.sort((a, b) => Math.abs(a) - Math.abs(b));
+  for (const dx of cands) {
+    if (dx === 0 || Math.abs(dx) > SIDE_PX || lo + dx < margin || hi + dx > w - margin) continue;
+    if (!hits(dx)) return dx;
+  }
+  return 0;
+}
+
 const v = new Vector3();
 const FAM: Record<string, RGB> = { speed: rgb(FAMILY_HEX.speed), style: rgb(FAMILY_HEX.style), survival: rgb(FAMILY_HEX.survival) };
 
@@ -208,12 +251,26 @@ export class ArchTags {
         occluders,
       );
       const y = top + (drop ?? 0);
+      // (Round 12, q1, Q6: where the step down will not clear a HUD box, the avalanche's unit in a chase, the row moves
+      // aside along its line when a little will do.)
+      const dx =
+        drop === null
+          ? sideClear(
+              placed,
+              order.map((i) => this.ws[i]),
+              order.map(() => ROW_HH * 2 - 6),
+              top,
+              occluders,
+              w,
+            )
+          : 0;
       // (Round 12, q1: never hushed. The Voice keeps the callout line empty while the row stands; a card over it is the
       // top's, which the row's three seconds share.)
       order.forEach((i, k) => {
         const run = this.runs[i];
-        this.tag(b, placed[k], y, run, this.cols[i], a, this.ids[i], this.fams[i]);
-        if (run && a >= KEEP_A) this.keep(placed[k] - this.ws[i] / 2, y - 5 - ROW_HH * 2, placed[k] + this.ws[i] / 2, y);
+        const x = placed[k] + dx;
+        this.tag(b, x, y, run, this.cols[i], a, this.ids[i], this.fams[i]);
+        if (run && a >= KEEP_A) this.keep(x - this.ws[i] / 2, y - 5 - ROW_HH * 2, x + this.ws[i] / 2, y);
       });
     }
   }

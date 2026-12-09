@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { lessonAsk } from '../src/game/hints';
 import { doneTailMs } from '../src/ui/hint';
+import { dropClear, SIDE_PX, sideClear } from '../src/render/archtags';
 import { arrived, DEST, holdGateZ, PLACE_FROM_MS, PLACE_GAP_MS, PLACE_HOLD_MS, PLACE_STALE_MS, placeSteps, MAX_THINGS, NEWS_MS, RANK, revealClear, ROW_S, rowFrom, rowReserveFrom, TAKE_MS, Voice, type Ask } from '../src/game/voice';
 
 // Round 12 (q1): the Voice, Q0's speaking order (notes/r12-q0.md "One speaking order"), on its own clock. A frame is
@@ -393,6 +394,24 @@ describe('the start hold and the gate row', () => {
 });
 
 // Round 12 (q1, Q3): the calm place.
+// (Q6's count, run 3's second gate in the avalanche's chase at 907x510: the row's right tag stood over the unit's edge.)
+describe("the gate's row beside the avalanche's unit", () => {
+  const unit = [{ x0: 698, y0: 65, x1: 895, y1: 175 }];
+  const xs = [250, 410, 610];
+  const ws = [150, 160, 230];
+  const hs = [26, 26, 26];
+  it('moves aside along its line when the step down will not clear the unit, the least move that does', () => {
+    expect(dropClear(xs, ws, hs, 150, unit)).toBeNull();
+    expect(sideClear(xs, ws, hs, 150, unit, 907)).toBe(698 - 6 - 725);
+  });
+  it('stays where it is when nothing is under a box, or when no move inside the screen and SIDE_PX clears it', () => {
+    expect(sideClear(xs, ws, hs, 150, [{ x0: 900, y0: 65, x1: 907, y1: 175 }], 907)).toBe(0);
+    expect(sideClear(xs, ws, hs, 150, [{ x0: 0, y0: 65, x1: 907, y1: 175 }], 907)).toBe(0);
+    expect(sideClear(xs, ws, hs, 150, [{ x0: 400, y0: 65, x1: 700, y1: 175 }], 907)).toBe(0);
+    expect(SIDE_PX).toBeLessThanOrEqual(120);
+  });
+});
+
 describe('the calm place', () => {
   it('shows its first place at once, then steps on a change held 1 s, at most once in 2 s, never before 6 s', () => {
     // (The first place shown: the grid slot.)
