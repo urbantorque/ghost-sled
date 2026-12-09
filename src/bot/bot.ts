@@ -13,8 +13,9 @@ import type { RideStyle } from './roster';
 import { AirPlan, Flight, PlanResult, Rot, RotParams, actionAt, predictFlight, runPlan, solveFlip, solveSpin, steerAt } from './model';
 import { CHARM, LANE_W, STARTER_POOL, charmFamily, synergiesOf } from '../sim/charms';
 import { GRAB_LATCH, TRICK } from '../sim/tricks';
-import { type MomentPath, type MomentPlay, gateX, pathOff } from '../sim/moments';
+import { type MomentGate, type MomentPath, type MomentPlay, gateX, pathOff } from '../sim/moments';
 import { Scene } from './scene';
+import type { LampLine } from '../sim/mech';
 
 // A ghost bot that plays the real Sim through the same one-byte-per-tick input a player produces.
 // It perceives late, updates its inputs a few times per second, plans lines, kickers, drifts and
@@ -487,7 +488,7 @@ export class Bot {
     if (Math.floor(s.lantern / LANTERN) <= (this.racing >= 0 ? 0 : t.dashKeep)) return;
     // A rider who tries a set piece that wants control does not dash into it, or in the three seconds before
     // it (nobody who has ridden Old Town twice does): a dash is 7 m/s the slalom has no room for.
-    if (this.holdsDash()) return;
+    if (this.holdsDash() || this.keepsLight()) return;
     if (blocked) {
       if (this.rng.chance(t.dashPhase)) this.spiritUntil = now + 3;
       return;
@@ -521,6 +522,10 @@ export class Bot {
     for (const e of sim.events) {
       if (e.type === 'takeoff') this.onTakeoff(now);
       else if (e.type === 'land' && !e.late) this.onLand(now, e.quality === 'hop');
+      // (Round 12, the window: a fall in the air ends on the snow with no landing, and the rider was left in its air mode,
+      // its hands frozen until its next flight: 7% of Gablefall's rides, 53 s in one. It takes them up again as it gets
+      // up. Only on a window run, so a run without it rides as it always did.)
+      else if (e.type === 'tumble' && e.phase === 'end' && sim.w && this.mode === 'air') this.onGetUp(now);
     }
     this.wasGrinding = s.grinding;
     for (const e of sim.events) {
@@ -593,6 +598,8 @@ export class Bot {
   private lineX(z: number): number {
     // (In the guide light's wake the line is the light's own, weave and all.)
     if (this.wake) return this.lines.safeX(z) + pathOff(this.wake, z);
+    // (Round 12, the window: along a lamplit line, lamp to lamp.)
+    if (this.lamp) return lampX(this.lamp, z);
     // (Down a slalom of sitting gates the line is the slalom itself, one smooth swing gate to gate.)
     const x = this.lines.safeX(z) + (this.slalom ? this.slalomOff(this.slalom, z) : this.off) + this.charmOff(z);
     // (Round 9: a new mountain's line for this rider as it is at this thought.)
@@ -659,9 +666,12 @@ export class Bot {
    *  riders aimed at one gate at a time and turned for the next only once it was passed: at 40 m/s that is
    *  0.8 s a gate, less than their hands take, and they threaded none in any pool. */
   private slalomOff(p: MomentPlay, z: number): number {
-    const gs = p.gates;
+    // (Round 12, the window: the beam's marks and the sea stacks' gaps are a slalom too, each beam mark where its swing
+    // will have it when the sled gets there. Round 9's riders aimed at one mark at a time, a metre and a half nearer a
+    // thought, and were on the wrong side of every beam mark but the first: none won it in any pool.)
+    const gs: readonly { z: number; x: number; hw: number }[] = p.verb === 'stacks' ? p.targets : p.gates;
     const at = (i: number): number => {
-      const off = gs[i].x - this.lines.safeX(gs[i].z);
+      const off = (p.verb === 'beam' ? this.beamX(p, p.gates[i]) : gs[i].x) - this.lines.safeX(gs[i].z);
       return off - (off > 0 ? 1 : -1) * gs[i].hw * GATE_CUT;
     };
     if (gs.length === 0) return 0;
@@ -673,6 +683,63 @@ export class Bot {
       return a + (at(i) - a) * ease((z - gs[i - 1].z) / (gs[i].z - gs[i - 1].z));
     }
     return at(gs.length - 1) * (1 - ease((z - gs[gs.length - 1].z) / 30));
+  }
+
+  /** Round 12, the window: where a beam mark's swing will have it when the sled reaches it at the speed it has now (the
+   *  beam's clock starts as the sled reaches the piece: before then, when it will). */
+  private beamX(p: MomentPlay, g: MomentGate): number {
+    const sim = this.sim;
+    const vz = Math.max(10, sim.s.vz);
+    const since = sim.plays[sim.mo.active] === p ? sim.tick - sim.mo.t0 : (-(p.z0 - sim.s.z) / vz) * TICK_RATE;
+    return gateX(g, since + ((g.z - sim.s.z) / vz) * TICK_RATE);
+  }
+
+  /** The set piece whose line momentOff last gave. */
+  private mPiece: MomentPlay | null = null;
+
+  /** Round 12, the window: the lamplit line (round 11's, mech.ts) this rider is riding for, or null. */
+  private lamp: LampLine | null = null;
+
+  /** Round 12, the window: whether this rider goes for a lamplit line, decided once a line from its key, as a set piece
+   *  is (likelier the more skilled). */
+  private triesLine(line: LampLine): boolean {
+    return this.t.setPieces === 1 || hashFloat(this.key, 0x11e5 + line.index) <= 0.3 + 0.6 * this.t.skill;
+  }
+
+  /** Round 12, the window: the lamplit line to ride now, as mech1's lab hands go for one (scripts/r11/mechlib.ts aimOf):
+   *  the next lamp within 3.5 s, on the ground, out of a set piece; on Gablefall's roofs only from up on the line's row. */
+  private lampAim(): LampLine | null {
+    const sim = this.sim;
+    const s = sim.s;
+    const m = sim.mx;
+    if (!m || s.tumble > 0 || s.crashed || s.grinding || !s.grounded || sim.mo.active >= 0) return null;
+    const line = m.lines[m.lineAt];
+    if (!line || m.lampAt < 0 || !this.triesLine(line)) return null;
+    if (line.lamps[m.lampAt].z - s.z > Math.max(60, s.speed * 3.5)) return null;
+    if (line.ground === 'roof') {
+      const c = this.course;
+      return s.y - c.baseY(s.z) >= 2 && (s.x - c.centerX(s.z)) * line.side > 4 ? line : null;
+    }
+    return line;
+  }
+
+  /** Round 12, the window: a rider going for a lamplit line keeps its lantern from 100 m before the first lamp to the
+   *  last, as the lab's do: a spirit lights no lamp, and a boost puts the line out. */
+  private keepsLight(): boolean {
+    const sim = this.sim;
+    const m = sim.mx;
+    if (!sim.w || !m) return false;
+    const line = m.lines[m.lineAt];
+    if (!line || m.lampAt < 0 || !this.triesLine(line)) return false;
+    const ahead = line.lamps[0].z - sim.s.z;
+    return m.lampAt > 0 || (ahead < 100 && ahead > -2);
+  }
+
+  /** Round 12, the window: the next set piece when it is the beam or the stacks and 2.5 s away or less, or undefined. */
+  private linesUp(): MomentPlay | undefined {
+    const sim = this.sim;
+    const p = sim.plays[sim.mo.next];
+    return p && (p.verb === 'beam' || p.verb === 'stacks') && p.z0 - sim.s.z < sim.s.speed * 2.5 ? p : undefined;
   }
 
   /** The guide light's line while this rider follows it (round 7's follow), or null. */
@@ -748,12 +815,17 @@ export class Bot {
   private momentOff(): number | null {
     const sim = this.sim;
     const mo = sim.mo;
-    if (!mo || mo.active < 0) return null;
-    const p = sim.plays[mo.active];
-    if (!this.tries(p)) return null;
+    if (!mo) return null;
+    // (Round 12, the window: the beam's first mark comes 34 m after the piece starts and the stacks' first gap 70 m, a
+    // second or two at their speed, so a rider who knows them is on their line before: from 2.5 s out.)
+    const p = mo.active >= 0 ? sim.plays[mo.active] : sim.w ? this.linesUp() : undefined;
+    if (!p || !this.tries(p)) return null;
+    this.mPiece = p;
     const z = sim.s.z;
     // (Round 9, Gullhaven: the lighthouse's marks are gates on a clock; the sea stacks' gaps are threaded in turn.)
     if (p.verb === 'stacks') {
+      // (Round 12, the window: the gaps as one slalom, first to last.)
+      if (sim.w) return p.targets.length && z < p.targets[p.targets.length - 1].z + 1 ? this.slalomOff(p, z) : null;
       const t = p.targets[mo.at];
       return t && t.z - z < 70 ? t.x - this.lines.safeX(t.z) : null;
     }
@@ -769,7 +841,7 @@ export class Bot {
     if (p.verb === 'gates' || p.verb === 'beam') {
       // (Sitting gates are one line from the set piece's first metre to its last gate: a rider who left it
       // between gates popped there, and flew the next three.)
-      if (p.style === 'sit') return p.gates.length && z < p.gates[p.gates.length - 1].z + 1 ? this.slalomOff(p, z) : null;
+      if (p.style === 'sit' || (sim.w && p.verb === 'beam')) return p.gates.length && z < p.gates[p.gates.length - 1].z + 1 ? this.slalomOff(p, z) : null;
       const g = p.gates.find((q) => q.z > z + 1);
       if (!g || g.z - z > 50) return null;
       // (A gate that swings: where its sway will have it when the sled gets there.)
@@ -932,18 +1004,22 @@ export class Bot {
 
   private updateWander(now: number): void {
     const mOff = this.momentOff();
-    const verb = mOff !== null ? this.sim.plays[this.sim.mo.active]?.verb : undefined;
+    const mp = mOff !== null ? this.mPiece : null;
+    const verb = mp?.verb;
     this.inGates = verb === 'gates' || verb === 'beam' || verb === 'stacks';
     this.inStreet = verb === 'awnings';
-    const piece = this.inGates ? this.sim.plays[this.sim.mo.active] : null;
-    this.slalom = piece && piece.style === 'sit' ? piece : null;
+    const piece = this.inGates ? mp : null;
+    this.slalom = piece && (piece.style === 'sit' || (this.sim.w && piece.verb !== 'gates')) ? piece : null;
     this.wake = verb === 'follow' ? this.sim.plays[this.sim.mo.active].path : null;
     // (A line to ride wants the runners on the snow: no pops for the fun of it meanwhile.)
     // (And a low flame not yet fed is carried on the snow to its brazier: no pop flies past it.)
     const feeding = verb === 'carry' && !(this.sim.mo.mask & 1);
-    this.onLine = verb === 'gates' || verb === 'follow' || verb === 'kindle' || verb === 'peal' || verb === 'glaze' || verb === 'beam' || verb === 'stacks' || verb === 'washing' || feeding;
+    // (Round 12, the window: a lamplit line this rider goes for is its line, as a set piece's is.)
+    this.lamp = mOff === null && this.sim.w ? this.lampAim() : null;
+    if (this.lamp) this.goal = null;
+    this.onLine = verb === 'gates' || verb === 'follow' || verb === 'kindle' || verb === 'peal' || verb === 'glaze' || verb === 'beam' || verb === 'stacks' || verb === 'washing' || feeding || this.lamp !== null;
     this.feed = feeding ? (this.sim.plays[this.sim.mo.active].relight ?? null) : null;
-    this.momentLine = mOff !== null;
+    this.momentLine = mOff !== null || this.lamp !== null;
     if (mOff !== null) {
       // A gate a beat away needs the line moved now, not a third of a metre a thought, and no detour after a
       // light takes the rider off the gates' line.
@@ -971,7 +1047,10 @@ export class Bot {
     this.pz0 = zp;
     // (A slalom is joined at once: eased onto over a second, the line aimed at is a gate out of step.)
     // (Round 9, Gullhaven: so is a run of the sea stacks' gaps, a gap every second and a half at the shore road's speed.)
-    this.join = this.slalom ? 4 : this.inGates && this.sim.plays[this.sim.mo.active]?.verb === 'stacks' ? 12 : Math.max(10, speed * 0.9);
+    // (Round 12, the window: the beam's and the stacks' slalom over 12 m, as the stacks were: 4 m threw a rider coming
+    // down off the Cape's jump across the first mark and out of it, and 28 m was too slow for a mark every 40 m. The f2
+    // lab at 0.45, 12 seeds a variant: the beam 58, 61, 72 and 19% at 4, 12, 20 and 28 m; the stacks 81, 78, 56 and 0.)
+    this.join =this.slalom ? (this.slalom.style === 'sit' ? 4 : 12) : this.inGates && this.sim.plays[this.sim.mo.active]?.verb === 'stacks' ? 12 : Math.max(10, speed * 0.9);
     const zEnd = zp + speed * 2.2 + 10;
     const g = this.goal;
     if (g) {
@@ -1478,6 +1557,17 @@ export class Bot {
     if (this.act.last === 1 || now < this.releasedAt + 4) return cmd;
     // (A set piece is played whatever the combo holds: riding calm to bank it is for open snow.)
     if (this.momentRide(now, apply, zp)) return cmd;
+    // (Round 12, the window: a lamplit line off a Gullhaven lip rises along a pop's flight: crouch from the shelf's last
+    // lamp and spring at the lip, as the lab's hands do.)
+    const ll = this.lamp;
+    if (ll && ll.ground === 'lip') {
+      const lip = ll.lamps[2].z - 8;
+      if (zp > ll.lamps[1].z - 2 && zp < lip - 1) {
+        this.press(apply, 'crouch', 'lip');
+        this.releaseAt = this.tickAtZ(now, lip - 0.6) + Math.round(gauss(this.rng) * this.t.timingSd);
+      }
+      return cmd;
+    }
     // (Round 9: a lip is the line, sprung whatever the combo holds: crouch in, a full charge, and spring on its last metre.)
     const lg = this.goal;
     if (lg && lg.kind === 'lip') {
@@ -1795,6 +1885,17 @@ export class Bot {
     this.reflex = true;
     this.nextThink = now + 1;
     if (!this.sim.combo.active) this.lastTrick = -1;
+  }
+
+  /** Round 12, the window: up from a fall that began in the air. The flight's plan goes with it (a stomp, a trick, a
+   *  grab still queued), and the rider rides again, its next thought at once. */
+  private onGetUp(now: number): void {
+    this.air = null;
+    this.mode = 'ride';
+    this.act.set(now + 1, 0);
+    this.steer.cut(now);
+    this.reflex = true;
+    this.nextThink = now + 1;
   }
 
   private rot(): Rot {
@@ -2274,18 +2375,36 @@ function pointAt(tr: Track, t: number): RiderPoint | null {
  *  83 of 600 to 58, and the pools' slow half came back). */
 export const FIELD_DRAFT_FROM = 600;
 
+/** Round 12, the window: a lamplit line's x at z, its lamps joined, held at the first before it and the last after (as
+ *  scripts/r11/mechlib.ts lineX). */
+function lampX(line: LampLine, z: number): number {
+  const ls = line.lamps;
+  if (z <= ls[0].z) return ls[0].x;
+  for (let k = 1; k < ls.length; k++) if (z <= ls[k].z) return ls[k - 1].x + ((ls[k].x - ls[k - 1].x) * (z - ls[k - 1].z)) / (ls[k].z - ls[k - 1].z);
+  return ls[ls.length - 1].x;
+}
+
+/** Round 12 (DECISIONS 454): the rules a bot run rides. `window`: the player's, round 12's window (the record's bit 30)
+ *  beside round 11's rules with their lines (bits 28 and 29) and the ghosts' gift in the steal's place, so the bots of a
+ *  Daily, a Cup and a Trial ride what the player rides. Absent: round 10's, as every pool so far was made. */
+export interface BotRules {
+  window?: boolean;
+}
+
 /** Plays one bot run on the real Sim and also returns the finished Sim (for stats) and its track. With a field
  *  (round 8) the run drafts the field's riders past FIELD_DRAFT_FROM (the draft bit, by the game's own rule), and the
  *  showdowns it wins and the wisps it steals go into its log as the live game's do. */
-export function runBot(seed: number, chaos: ChaosRoll, profile: BotProfile, maxTicks = 60 * 60 * 6, field?: Field): { record: RunRecord; sim: Sim; track: Track } {
+export function runBot(seed: number, chaos: ChaosRoll, profile: BotProfile, maxTicks = 60 * 60 * 6, field?: Field, rules: BotRules = {}): { record: RunRecord; sim: Sim; track: Track } {
   const charmPool = profile.charmPool ?? STARTER_POOL;
-  const sim = new Sim({ seed, chaos, sled: profile.sled, charmPool });
+  // (Round 12: a window run rides round 11's rules too, lines and all, as a record with bit 30 must.)
+  const win = rules.window === true;
+  const sim = new Sim(win ? { seed, chaos, sled: profile.sled, charmPool, mech: { lines: true }, window: true } : { seed, chaos, sled: profile.sled, charmPool });
   const bot = new Bot(sim, profile);
   const rec = new InputRecorder();
   const cap = maxTicks + 2;
   const track: Track = { n: 0, x: new Float32Array(cap), y: new Float32Array(cap), z: new Float32Array(cap), flags: new Uint8Array(cap) };
   const tracks = field ? field.tracks : [];
-  const watch = field ? new RivalWatch(tracks.length, (i) => field.duel[i], () => true, sim.course.finishZ) : null;
+  const watch = field ? new RivalWatch(tracks.length, (i) => field.duel[i], () => true, sim.course.finishZ, win) : null;
   const them: (RiderPoint | null)[] = tracks.map(() => null);
   const tokens: LogEvent[] = [];
   while (sim.tick < maxTicks && !sim.s.crashed && !(sim.finished && sim.tick >= sim.s.finishTick + COAST_TICKS)) {
@@ -2320,7 +2439,7 @@ export function runBot(seed: number, chaos: ChaosRoll, profile: BotProfile, maxT
         if (e.type === 'showdown' && e.phase === 'start') bot.showdown(e.markerZ);
         else if (e.type === 'showdown') bot.showdownOver();
         if (e.type === 'showdown' && e.phase === 'won') tokens.push(LogEvent.Showdown);
-        else if (e.type === 'steal') tokens.push(LogEvent.Steal);
+        else if (e.type === 'steal' || e.type === 'gift') tokens.push(LogEvent.Steal);
       }
     }
   }
@@ -2333,6 +2452,7 @@ export function runBot(seed: number, chaos: ChaosRoll, profile: BotProfile, maxT
     chaos,
     sled: profile.sled,
     charmPool,
+    ...(win ? { mech: { lines: true }, window: true } : {}),
     inputs: rec.encode(),
     ticks: rec.tickCount,
     score: sim.score,

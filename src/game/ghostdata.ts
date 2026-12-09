@@ -64,11 +64,14 @@ export interface PoolGhostData {
   record: string;
 }
 
+/** A bot job's message. A job that makes riders must carry the rules they ride (round 12, DECISIONS 454): `window`, the
+ *  player's (the window beside round 11's rules, bot.ts BotRules), so the bots and the player never ride different
+ *  rules. ghosts.ts poolAsk and trialAsk build them, and the worker passes it on whole. */
 export type WorkerIn =
   | { type: 'replay'; jobs: Array<{ id: number; record: string }> }
-  | { type: 'pool'; reqId: number; seed: number; count: number; salt: number; budgetRuns?: number; maxTicks?: number }
+  | { type: 'pool'; reqId: number; seed: number; count: number; salt: number; budgetRuns?: number; maxTicks?: number; window?: boolean }
   /** Round 8, the trials lane: the week's Trial field (trialfield.ts), by its ISO week. */
-  | { type: 'trial'; reqId: number; week: string; maxTicks?: number };
+  | { type: 'trial'; reqId: number; week: string; maxTicks?: number; window?: boolean };
 
 /** A Trial field rider's tally as the worker sends it (trial.ts TrialTally). */
 export interface TrialTallyData {

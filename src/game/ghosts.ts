@@ -154,6 +154,20 @@ export function realStanding(t: Pick<GhostTrack, 'own' | 'pace' | 'finishTick' |
 
 let nextReq = 1;
 
+/** Round 12 (DECISIONS 454, f2): the rules every bot job's riders ride, the player's own: the window (the record's bit
+ *  30) beside round 11's rules with their lines. app.ts runExtra gives the player the same. */
+export const JOB_WINDOW = true;
+
+/** A Daily's or a Cup's pool job, as the worker is asked it: with the rules its riders ride (ghostdata.ts WorkerIn). */
+export function poolAsk(reqId: number, seed: number, count: number, salt: number, budgetRuns?: number, maxTicks?: number): Extract<WorkerIn, { type: 'pool' }> {
+  return { type: 'pool', reqId, seed, count, salt, budgetRuns, maxTicks, window: JOB_WINDOW };
+}
+
+/** The week's Trial field job, with the rules its riders ride. */
+export function trialAsk(reqId: number, week: string, maxTicks?: number): Extract<WorkerIn, { type: 'trial' }> {
+  return { type: 'trial', reqId, week, maxTicks, window: JOB_WINDOW };
+}
+
 /** A pack rider's surge, as a share of its run: over three swings that is about 17% either side of its
  *  own speed, or 2.5 s at a two-minute pace. A field spaced by finish time only ever drifts apart, so the
  *  riders around you trade places instead. They still finish on their real time, and your best, your
@@ -333,7 +347,7 @@ export class GhostManager {
     return new Promise((resolve) => {
       const none = { ghosts: [], tallies: [] };
       this.botJob(
-        (reqId): WorkerIn => ({ type: 'trial', reqId, week, maxTicks }),
+        (reqId): WorkerIn => trialAsk(reqId, week, maxTicks),
         (m, reqId) => (m.type === 'trial' && m.reqId === reqId ? { ghosts: m.ghosts, tallies: m.tallies } : m.type === 'error' && m.id === -reqId ? none : undefined),
         none,
         resolve,
@@ -396,7 +410,7 @@ export class GhostManager {
   generatePool(seed: number, count: number, salt: number, budgetRuns?: number, maxTicks?: number): Promise<PoolGhostData[]> {
     return new Promise((resolve) => {
       this.botJob(
-        (reqId): WorkerIn => ({ type: 'pool', reqId, seed, count, salt, budgetRuns, maxTicks }),
+        (reqId): WorkerIn => poolAsk(reqId, seed, count, salt, budgetRuns, maxTicks),
         (m, reqId) => (m.type === 'pool' && m.reqId === reqId ? m.ghosts : m.type === 'error' && m.id === -reqId ? [] : undefined),
         [] as PoolGhostData[],
         resolve,
@@ -576,10 +590,13 @@ export class GhostManager {
   /** Round 8: the field's showdowns and spirit steals for one run (rivals.ts), as a Run's rivalProbe. A showdown is
    *  met only with The Twelve's riders, your grudge, a friend's link and your own best; a wisp may be stolen from
    *  any rider in the field. Each event names its rider by the track's index in `tracks` as the run began. (Round 11:
-   *  `gifts`, on a run with the new rules, the ghosts' gift in the steal's place.) */
-  rivalProbe(finishZ: number, gifts = false): (tick: number, me: RiderPoint) => readonly RivalEvent[] {
+   *  `gifts`, on a run with the new rules, the ghosts' gift in the steal's place.) (Round 12, the window: `duels` false
+   *  starts no showdown at all, as on run 1 until its lessons are done, DECISIONS 437. Its result travels as a token, so
+   *  no record's replay changes with it.) */
+  rivalProbe(finishZ: number, gifts = false, duels = true): (tick: number, me: RiderPoint) => readonly RivalEvent[] {
     const tracks = this.tracks.slice();
     const duel = (i: number): boolean => {
+      if (!duels) return false;
       const e = tracks[i].entry;
       return e.kind === 'you' || e.kind === 'grudge' || e.kind === 'friend' || riderByName(e.name) !== null;
     };

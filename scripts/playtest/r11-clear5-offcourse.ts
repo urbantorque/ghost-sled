@@ -7,7 +7,9 @@
 // was off (more than 0.5 m past the edge and under 15 m/s, as app.ts offRunFor reads it), its slowest speed and how far
 // down the course it got in the 10 s after. Then the same saves again with the hands let go (steer centred) from the
 // save on, to see what the sim alone does.
-//   npx tsx scripts/playtest/r11-clear5-offcourse.ts [runs=30] [skill=0.15]
+//   npx tsx scripts/playtest/r11-clear5-offcourse.ts [runs=30] [skill=0.15] [window]
+// (Round 12, f2: `window` rides round 12's window, the record's bit 30 with round 11's rules: its save heads down the
+// course, with a 2 s grace.)
 import { MOUNTAINS } from '../../src/sim/mountains';
 import { Sim } from '../../src/sim/sim';
 import { Bot } from '../../src/bot/bot';
@@ -18,6 +20,7 @@ import { ChaosEvent, Mood } from '../../src/sim/chaos';
 type Any = any;
 const runs = Number(process.argv[2] ?? 30);
 const skill = Number(process.argv[3] ?? 0.15);
+const WINDOW = process.argv[4] === 'window' ? { mech: { lines: true }, window: true } : {};
 const def = MOUNTAINS.find((m) => m.id === 'pinecrest')!;
 const POOL = (1 << 24) - 1;
 
@@ -35,7 +38,7 @@ interface After {
 }
 
 function ride(k: number, letGo: boolean, at: number | null): After[] {
-  const sim = new Sim({ seed: def.seed, chaos: { mood: Mood.None, event: ChaosEvent.None, seed: (0x1234 + k * 2654435761) >>> 0 }, sled: 0, charmPool: POOL }) as Any;
+  const sim = new Sim({ seed: def.seed, chaos: { mood: Mood.None, event: ChaosEvent.None, seed: (0x1234 + k * 2654435761) >>> 0 }, sled: 0, charmPool: POOL, ...WINDOW }) as Any;
   const bot = new Bot(sim, { skill, seed: 4101 + k * 17, sled: sim.sled, name: 'probe' } as Any);
   const out: After[] = [];
   let watch: After | null = null;

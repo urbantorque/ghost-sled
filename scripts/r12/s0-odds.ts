@@ -4,7 +4,9 @@
 // for every set piece met: won or lost, and how close. Node only; nothing in the game imports it.
 // A lab sweep: run it in the heavy slot, one process.
 //   npx tsx scripts/r12/s0-odds.ts [--seeds 30] [--pilots novice,mid,expert,first,bot15,bot45,bot80]
-//        [--mountains pinecrest,ember] [--tune <name>[,<name>]] [--out <file.json>]
+//        [--mountains pinecrest,ember] [--tune <name>[,<name>]] [--out <file.json>] [--window]
+// (Round 12, f2: --window rides round 12's window, the record's bit 30 with round 11's rules and lines: S1's odds, the
+// window's bot and every other change inside it. Without it, round 11's rules as before.)
 //
 // The pilots (scripts/playtest/labpilots.ts, src/bot/bot.ts):
 //   novice   the classic novice: tries what a careful beginner can (gates, rings, the guide light, the lamps), spends
@@ -50,7 +52,8 @@ const SEEDS = +opt('seeds', '30');
 const PILOTS = opt('pilots', 'novice,mid,expert,first,bot15,bot45,bot80').split(',');
 const ONLY = opt('mountains', '');
 const TUNE = opt('tune', '');
-const OUT = opt('out', `C:/Users/roger/OneDrive/Desktop/Ghost Sled/shots/r12/s0/odds${TUNE ? `-${TUNE.replace(/,/g, '+')}` : ''}.json`);
+const WINDOW = argv.includes('--window');
+const OUT = opt('out', `C:/Users/roger/OneDrive/Desktop/Ghost Sled/shots/r12/${WINDOW ? 'f2' : 's0'}/odds${TUNE ? `-${TUNE.replace(/,/g, '+')}` : ''}${WINDOW ? '-window' : ''}.json`);
 const MAX = 900 * 60;
 const POOL = (1 << 24) - 1;
 const KIT = { gateX, pathX, machineZ, track: { wallYaw, damp: TRACK_DAMP, bank: TRACK_BANK } };
@@ -93,7 +96,7 @@ function ride(id: string, pilot: string, i: number, v: number): Ride {
   const course = courseFor(def.seed);
   const seed = seedOf(i);
   const roll = rollForVariant(course, rollOf(seed), v);
-  const sim = new Sim({ seed: def.seed, chaos: roll, sled: 0, charmPool: POOL }) as Any;
+  const sim = new Sim({ seed: def.seed, chaos: roll, sled: 0, charmPool: POOL, ...(WINDOW ? { mech: { lines: true }, window: true } : {}) }) as Any;
   if (TUNE) applyTune(sim, TUNE.split(',').map((t) => TUNES[t]));
   let next: () => number;
   let after: (() => void) | undefined;
@@ -163,5 +166,5 @@ for (const [k, row] of cells) {
   }).join(''));
 }
 mkdirSync(dirname(OUT), { recursive: true });
-writeFileSync(OUT, JSON.stringify({ seeds: SEEDS, pilots: PILOTS, tune: TUNE, rides }));
+writeFileSync(OUT, JSON.stringify({ seeds: SEEDS, pilots: PILOTS, tune: TUNE, window: WINDOW, rides }));
 console.log(`\nwrote ${OUT} (${rides.length} rides, ${((performance.now() - t0) / 1000).toFixed(1)} s)`);
