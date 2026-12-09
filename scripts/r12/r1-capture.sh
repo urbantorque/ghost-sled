@@ -11,6 +11,7 @@
 #     walk     runs 6 to 10 from novice-5, ridden by the game's bot at a new player's skill
 #     fifty    run 51 from mid-50, at a middling skill
 #     eleven   runs 11 and 12 from mid-10 (past level 7: Call your rival)
+#     twenty   runs 21 and 22 from novice-20
 #     open     run 6 from novice-5, the save set one ghost short of the next mountain and its last run here quicker
 #              than the run can be (shots/r12/r1/tools/open-pre.js), so a real run is slower and opens a mountain;
 #     opensoft the same with ?r12open=soft (the dev switch's other wording)
@@ -66,10 +67,13 @@ case "$JOB" in
   eleven)
     playwright-cli -s="$S" eval "window.__t11c = { base: '$BASE', out: '$OUT', tag: '$JOB', tier: 'high', touch: false, save: 'mid-10', from: 11, runs: 2, skills: [0.45, 0.45], seed: 5211, every: 6 }" >/dev/null 2>&1
     timeout 1000 playwright-cli -s="$S" --raw run-code --filename="$ROOT/scripts/playtest/r12-r0-capture.js" 2>&1 | grep -v '^[╔║╚]' | grep -v '^$' > "$OUT$JOB.json" ;;
+  twenty)
+    playwright-cli -s="$S" eval "window.__t11c = { base: '$BASE', out: '$OUT', tag: '$JOB', tier: 'high', touch: false, save: 'novice-20', from: 21, runs: 2, skills: [0.3, 0.3], seed: 5221, every: 6 }" >/dev/null 2>&1
+    timeout 1000 playwright-cli -s="$S" --raw run-code --filename="$MAIN/shots/r12/r1/tools/capture-pre.js" 2>&1 | grep -v '^[╔║╚]' | grep -v '^$' > "$OUT$JOB.json" ;;
   open|opensoft)
     Q=""; [ "$JOB" = opensoft ] && Q="&r12open=soft"
     PRE=$(node "$MAIN/shots/r12/r1/tools/pre-json.cjs" "$MAIN/shots/r12/r1/tools/open-pre.js")
-    playwright-cli -s="$S" eval 'window.__t11c = { base: "'"$BASE"'", out: "'"$OUT"'", tag: "'"$JOB"'", tier: "high", touch: false, save: "novice-5", from: 6, runs: 1, skills: [0.4], seed: 5306, every: 6, q: "'"$Q"'", pre: '"$PRE"' }' >/dev/null 2>&1
+    playwright-cli -s="$S" eval 'window.__t11c = { base: "'"$BASE"'", out: "'"$OUT"'", tag: "'"$JOB"'", tier: "high", touch: false, save: "novice-5", from: 6, runs: 1, skills: [0.12], seed: 5306, every: 6, q: "'"$Q"'", pre: '"$PRE"' }' >/dev/null 2>&1
     timeout 700 playwright-cli -s="$S" --raw run-code --filename="$MAIN/shots/r12/r1/tools/capture-pre.js" 2>&1 | grep -v '^[╔║╚]' | grep -v '^$' > "$OUT$JOB.json" ;;
   *) echo "unknown job $JOB" ;;
 esac
