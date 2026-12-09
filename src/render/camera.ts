@@ -1565,10 +1565,20 @@ export class ChaseCamera {
     let focus = t.pos;
     if (ph && this.photoK > 0.001) {
       // (Round 12, b1's third cut: toward the other rider by half the way, at most 7 m, so a rider far back in the picture
-      // never sets the lens 38 m off with the rider a speck in the frame.)
-      const d = Math.hypot(ph.x - t.pos.x, ph.z - t.pos.z);
+      // never sets the lens 38 m off with the rider a speck in the frame. The fourth: only the part of the way across the
+      // lens's view counts. A rider behind you, between you and the lens, stood the lens behind it, you small at the far
+      // end of the frame and it cut by the bottom edge; now the lens holds you as today's does, and the other rider comes
+      // into the frame beside you as the swing turns round.)
+      let ox = ph.x - t.pos.x;
+      let oz = ph.z - t.pos.z;
+      const back = ox * Math.sin(az) + oz * Math.cos(az);
+      if (back > 0) {
+        ox -= back * Math.sin(az);
+        oz -= back * Math.cos(az);
+      }
+      const d = Math.hypot(ox, oz);
       const w = Math.min(0.5, 7 / Math.max(d, 1e-3));
-      const mid = this.photoMid.copy(t.pos).lerp(ph, w);
+      const mid = this.photoMid.set(t.pos.x + ox * w, MathUtils.lerp(t.pos.y, ph.y, w), t.pos.z + oz * w);
       const half = w * d + 1.2;
       r = Math.max(r, MathUtils.lerp(r, half / (PHOTO_FILL * tanHalfW), this.photoK));
       focus = mid.lerp(t.pos, 1 - this.photoK);

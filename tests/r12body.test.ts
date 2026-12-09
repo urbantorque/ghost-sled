@@ -432,6 +432,43 @@ describe('the win\'s look (camera.ts): a few degrees, then home; never under red
     expect(held[20]).toBeGreaterThan(0.85);
     expect(won[20]).toBeLessThan(0.3);
   });
+
+  it("a close finish's photo never stands the lens behind a rider who is behind you, and stands back for one beside you", () => {
+    // The lens's distance from the rider over the finish's first 2/3 s, the other rider held at an offset from it.
+    const shot = (off: Vector3 | null): number[] => {
+      const cam = new ChaseCamera();
+      cam.setAspect(16 / 9);
+      cam.ground = () => 0;
+      cam.mode = 'chase';
+      const at = new Vector3(0, 0, -400);
+      const dir = new Vector3(0, 0, -1);
+      const target = () => ({ pos: at, dir, speed: 26, steer: 0, airborne: false, boost: 0 });
+      for (let i = 0; i < 120; i++) {
+        at.z -= 26 / 60;
+        cam.update(target(), 1 / 60);
+      }
+      cam.mode = 'finish';
+      const far: number[] = [];
+      for (let i = 0; i < 40; i++) {
+        at.z -= 8 / 60;
+        cam.photo = off ? off.clone().add(at) : null;
+        cam.update(target(), 1 / 60);
+        const p = (cam as unknown as { pos: Vector3 }).pos;
+        far.push(Math.hypot(p.x - at.x, p.z - at.z));
+      }
+      return far;
+    };
+    const today = Math.max(...shot(null));
+    // (Travel is toward -z: +z is behind the rider, between it and the chase lens. 9.4 m: the game's 0.3 s behind, on
+    // the frame you crossed, where the third cut stood the lens 13 m off. As the swing turns round, a rider behind comes
+    // across the view and the lens may stand back for it, never so far that you are small.)
+    for (const behind of [new Vector3(0, 0, 9.4), new Vector3(1.5, 0, 12), new Vector3(0.4, 0, 30)]) {
+      const far = shot(behind);
+      expect(Math.max(...far.slice(0, 20))).toBeLessThan(today + 0.5);
+      expect(Math.max(...far)).toBeLessThan(9);
+    }
+    expect(Math.max(...shot(new Vector3(7, 0, 0)))).toBeGreaterThan(today + 1);
+  });
 });
 
 describe("a set piece won strikes at the rider (rewards.ts): a perfect landing's crater and burst, a flash", () => {
