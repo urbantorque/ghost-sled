@@ -16,6 +16,9 @@
 #     open     run 6 from novice-5, the save set one ghost short of the next mountain and its last run here quicker
 #              than the run can be (shots/r12/r1/tools/open-pre.js), so a real run is slower and opens a mountain;
 #     opensoft the same with ?r12open=soft (the dev switch's other wording)
+#     open2    runs 6 and 7 from novice-5: run 1 well, every mountain counted open; then one ghost short of The Old Run
+#              and run 2 ridden worse, so a real run is slower than the last and opens a mountain (open2-pre*.js);
+#     open2soft the same with ?r12open=soft
 # Raw JSON in shots/r12/r1/cap/<build>-<size>/<job>.json, frames beside it.
 BUILD="$1"
 SIZE="$2"
@@ -74,6 +77,12 @@ case "$JOB" in
   twenty)
     playwright-cli -s="$S" eval "window.__t11c = { base: '$BASE', out: '$OUT', tag: '$JOB', tier: 'high', touch: false, save: 'novice-20', from: 21, runs: 2, skills: [0.3, 0.3], seed: 5221, every: 6 }" >/dev/null 2>&1
     timeout 1000 playwright-cli -s="$S" --raw run-code --filename="$MAIN/shots/r12/r1/tools/capture-pre.js" 2>&1 | grep -v '^[╔║╚]' | grep -v '^$' > "$OUT$JOB.json" ;;
+  open2|open2soft)
+    Q=""; [ "$JOB" = open2soft ] && Q="&r12open=soft"
+    PRE=$(node "$MAIN/shots/r12/r1/tools/pre-json.cjs" "$MAIN/shots/r12/r1/tools/open2-pre.js")
+    PRE2=$(node "$MAIN/shots/r12/r1/tools/pre-json.cjs" "$MAIN/shots/r12/r1/tools/open2-pre2.js")
+    playwright-cli -s="$S" eval 'window.__t11c = { base: "'"$BASE"'", out: "'"$OUT"'", tag: "'"$JOB"'", tier: "high", touch: false, save: "novice-5", from: 6, runs: 2, skills: [0.55, 0.12], seed: 5406, every: 6, q: "'"$Q"'", pre: '"$PRE"', pre2: '"$PRE2"' }' >/dev/null 2>&1
+    timeout 1100 playwright-cli -s="$S" --raw run-code --filename="$MAIN/shots/r12/r1/tools/capture-pre.js" 2>&1 | grep -v '^[╔║╚]' | grep -v '^$' > "$OUT$JOB.json" ;;
   open|opensoft)
     Q=""; [ "$JOB" = opensoft ] && Q="&r12open=soft"
     PRE=$(node "$MAIN/shots/r12/r1/tools/pre-json.cjs" "$MAIN/shots/r12/r1/tools/open-pre.js")
