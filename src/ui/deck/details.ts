@@ -21,11 +21,13 @@ export const DETAILS = {
   'details.race.bestOld': 'Your best, before the update',
   'details.race.order': 'Finishing order',
   'details.race.won': 'You were {gap} faster than {name} in Stage {stage}.',
-  'details.race.lost': 'You lost {gap} to {name} in Stage {stage}.',
+  // (Round 12, r1: "alone", so the stage lost by most reads as one stage's figure beside the race's whole gap, which can
+  // be smaller: a reader read "You lost 9.9 s" beside "6.5 s behind" as a contradiction.)
+  'details.race.lost': 'You lost {gap} to {name} in Stage {stage} alone.',
   // (Round 11, first2: the stage by the name its card said in the run, "Timberline Glades", not a number the run never
   // used: a reader asked where "Stage 3" was.)
   'details.race.wonIn': 'You were {gap} faster than {name} in {place}.',
-  'details.race.lostIn': 'You lost {gap} to {name} in {place}.',
+  'details.race.lostIn': 'You lost {gap} to {name} in {place} alone.',
   // (Round 11, first2: the last stage's card is the finish's, so its name was never on screen: "Old Town Run, a stage I
   // never saw named".)
   'details.stage.last': 'the last stretch',
