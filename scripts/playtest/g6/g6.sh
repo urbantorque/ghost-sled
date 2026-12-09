@@ -11,6 +11,8 @@
 #     lane            the browser slot's name, default r12-g6-shots; the browser session is r12-g6
 #     port            the server's, default 4922 (the g1 lane's; take your lane's own)
 #   G6_EXTRA='{ tier: "forced", seconds: 20 }' adds g6.js settings to every page.
+#   G6_FLAT=1: no server of its own; both sides are the page already served at the port (a dev server, or one build),
+#   told apart by G6_EXTRA's tierA/tierB or qa/qb (dist-a and dist-b are then only names).
 # Every page's state as it starts and ends goes to <out>/state.log (the slots, the CPU, the battery, other browsers).
 set -u
 A="${1:?usage: g6.sh <dist-a> <dist-b> <out-dir> [mountains] [rounds] [lane] [port]}"
@@ -29,23 +31,27 @@ S="${G6_SESSION:-r12-g6}"
 BASE="http://127.0.0.1:$PORT/"
 mkdir -p "$OUT"
 log() { echo "$(date +%H:%M:%S) $*" | tee -a "$OUT/batch.log"; }
-node "$HERE/g6-serve.mjs" "$PORT" "$A" "$B" > "$OUT/serve.log" 2>&1 &
-SERVER=$!
-sleep 1
-kill -0 "$SERVER" 2>/dev/null || { log "the server did not start (port $PORT taken?)"; exit 1; }
+FLAT="${G6_FLAT:-0}"
+SERVER=""
+if [ "$FLAT" != 1 ]; then
+  node "$HERE/g6-serve.mjs" "$PORT" "$A" "$B" > "$OUT/serve.log" 2>&1 &
+  SERVER=$!
+  sleep 1
+  kill -0 "$SERVER" 2>/dev/null || { log "the server did not start (port $PORT taken?)"; exit 1; }
+fi
 log "waiting for the browser slot as $LANE"
 bash "$SLOT" take "$LANE" >/dev/null
 st=$?
 if [ "$st" != 0 ]; then
   log "no browser slot (exit $st): stopping"
-  kill "$SERVER" 2>/dev/null
+  [ -n "$SERVER" ] && kill "$SERVER" 2>/dev/null
   exit 3
 fi
 log "slot taken"
 done_() {
   playwright-cli -s="$S" close >/dev/null 2>&1
   bash "$SLOT" give "$LANE" >/dev/null
-  kill "$SERVER" 2>/dev/null
+  [ -n "$SERVER" ] && kill "$SERVER" 2>/dev/null
   log "browser closed, slot given back, server stopped"
 }
 trap done_ EXIT
@@ -53,7 +59,8 @@ state() { bash "$MAIN/scripts/playtest/g0/state.sh" 2>/dev/null || date '+%F %T'
 playwright-cli -s="$S" open --config="$CONF" >/dev/null 2>&1
 # (A fresh browser's first loads wait 9 to 13 s: both builds warmed before anything is timed.)
 for side in a b; do
-  playwright-cli -s="$S" goto "${BASE}${side}/?platform=mock" >/dev/null 2>&1
+  if [ "$FLAT" = 1 ]; then w="${BASE}?platform=mock"; else w="${BASE}${side}/?platform=mock"; fi
+  playwright-cli -s="$S" goto "$w" >/dev/null 2>&1
   sleep 12
 done
 playwright-cli -s="$S" goto "about:blank" >/dev/null 2>&1
@@ -62,7 +69,7 @@ run_page() {
   [ -f "$OUT/STOP" ] && { log "STOP file: stopping"; exit 0; }
   echo "$name | start | $(state)" >> "$OUT/state.log"
   local b64
-  b64=$(node -e "process.stdout.write(Buffer.from(JSON.stringify(Object.assign({ base: process.argv[1], name: process.argv[2], side: process.argv[3], m: Number(process.argv[4]) }, eval('(' + (process.env.G6_EXTRA || '{}') + ')')))).toString('base64'))" "$BASE" "$name" "$side" "$m")
+  b64=$(node -e "process.stdout.write(Buffer.from(JSON.stringify(Object.assign({ base: process.argv[1], name: process.argv[2], side: process.argv[3], m: Number(process.argv[4]), flat: process.env.G6_FLAT === '1' }, eval('(' + (process.env.G6_EXTRA || '{}') + ')')))).toString('base64'))" "$BASE" "$name" "$side" "$m")
   playwright-cli -s="$S" eval "window.__g6Cfg = JSON.parse(atob('$b64'))" >/dev/null 2>&1
   (cd "$ROOT" && timeout 300 playwright-cli -s="$S" --raw run-code --filename=scripts/playtest/g6/g6.js) > "$OUT/$name.json" 2>&1
   echo "$name | end | $(state)" >> "$OUT/state.log"

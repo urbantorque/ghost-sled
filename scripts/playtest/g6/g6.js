@@ -9,7 +9,9 @@
 //   - gpu: the GPU's time for the whole frame, from the game's own frame query (gputimer.ts onSample), as the scaler
 //     reads it (blank where the browser has no timer query);
 //   - the frame intervals.
-// g6.sh runs pages of two builds in turn (ABBA) and g6-digest.mjs pairs them.
+// g6.sh runs pages of two builds in turn (ABBA) and g6-digest.mjs pairs them. (Round 12, the g1 lane: or one build two
+// ways, `flat`: the page at `base` itself, a side's own tier (`tierA`, `tierB`) and query (`qa`, `qb`): Medium against
+// High each loaded as its tier, or a dev switch on the dev server, `?aa=on`.)
 //   playwright-cli -s=<session> eval "window.__g6Cfg = { base: 'http://127.0.0.1:4922/', side: 'a', m: 0 }"
 //   playwright-cli -s=<session> --raw run-code --filename=scripts/playtest/g6/g6.js > page.json
 async (page) => {
@@ -60,7 +62,10 @@ async (page) => {
     };
     requestAnimationFrame(tick);
   });
-  const url = `${c.base}${c.side}/?platform=mock&debug${c.tier === 'forced' ? '&tier=low' : c.tier && c.tier !== 'reached' ? '&tier=' + c.tier : ''}&autoride=1&m=${c.m}${c.q}`;
+  const tier = (c.side === 'a' ? c.tierA : c.tierB) || c.tier;
+  c.tier = tier;
+  const q = c.q + ((c.side === 'a' ? c.qa : c.qb) || '');
+  const url = `${c.base}${c.flat ? '' : c.side + '/'}?platform=mock&debug${tier === 'forced' ? '&tier=low' : tier && tier !== 'reached' ? '&tier=' + tier : ''}&autoride=1&m=${c.m}${q}`;
   const t0 = Date.now();
   await p.goto(url, { timeout: 120000 });
   await p.waitForFunction(() => window.__gs && window.__gs.phase === 'run' && window.__gs.run && window.__gs.world, null, { timeout: 120000, polling: 250 });

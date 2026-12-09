@@ -5,7 +5,9 @@
 # It takes the heavy slot (a production build is a heavy job: notes/r12-lanes.md), copies the commit's tree (src,
 # public, index.html and the configs) under the main checkout's shots folder, so the main checkout's node_modules is
 # found by walking up and no junction is made, builds it with vite into <root>/dist-<sha8>, deletes the copy and gives
-# the slot back. A build already there is kept, so the base is built once. Prints the build's folder.
+# the slot back. A build already there is kept, so the base is built once. Prints the build's folder. (Its source
+# maps are written beside it and named by no file, `--sourcemap hidden`: the page is the same, and a heap profile
+# can be put to its source, scripts/playtest/r11-perf2-alloc.mjs.)
 #   root  default C:/Users/roger/OneDrive/Desktop/Ghost Sled/shots/r12/g6 (git-ignored)
 #   lane  the heavy slot's name, default r12-g6 (use your lane's, e.g. r12-main)
 set -u
@@ -27,7 +29,7 @@ rm -rf "$src"
 mkdir -p "$src"
 git -C "$MAIN" archive "$sha" src public index.html vite.config.ts tsconfig.json package.json | tar -x -C "$src" || { echo "archive failed"; exit 1; }
 t0=$(date +%s)
-(cd "$src" && node "$MAIN/node_modules/vite/bin/vite.js" build --outDir "$out" --emptyOutDir --logLevel warn) > "$ROOT/build-$sha.log" 2>&1
+(cd "$src" && node "$MAIN/node_modules/vite/bin/vite.js" build --outDir "$out" --emptyOutDir --sourcemap hidden --logLevel warn) > "$ROOT/build-$sha.log" 2>&1
 st=$?
 # (A plain copy with no junction in it: deleting it touches nothing outside.)
 rm -rf "$src"
