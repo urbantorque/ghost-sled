@@ -6,9 +6,10 @@ import { MAX_RUN_TICKS, actionOf, draftOf, spiritOf, steerOf } from './input';
 import { Rng } from './prng';
 import { Combo, StyleKind } from './scoring';
 import { SledDef, sledById } from './sleds';
-import { CHARM, CHARM_COUNT, type CharmGate, PATH_ID0, PATH_STEP, STARTER_POOL, laneOf, offersFor, synergiesOf } from './charms';
+import { CHARM, CHARM_COUNT, type CharmGate, PATH_ID0, PATH_STEP, START_GATE_Z, STARTER_POOL, firstGateZ, laneOf, offersFor, synergiesOf } from './charms';
 import { SHOWDOWN_POINTS, SHOWDOWN_UNITS, STEAL_POINTS, STEAL_UNITS } from './rivals';
 import { DOUBLE_GAP, GRAB_LATCH, GRAB_STEER, LATCH_TICKS, LET_GO_TICKS, SIGNATURE, SPECIAL_TICKS, SPECIAL_WINDOW, TAP_TICKS, TRICK, TRICKS, TWEAK_LATE, grabTier, nameFlight, sigFallTier, sigTier } from './tricks';
+import { COLLAPSE_SHARE, S1_SHARE, namedMountain } from './moments';
 import { CHAIN_FLIGHT, KINDLE_COLD, KINDLE_REACH, LEGEND_AHEAD, WAKE_MIN, pathOff, LEGEND_ID0, type LegendPlay, type MomentPlay, RIBBON_CAP, RIBBON_HW, RIBBON_RATE, coastSeconds, fallPace, fallZ, flamePace, gateX, legendFor, machineZ, momentPlays, pathX } from './moments';
 import { type LineOut, type MechConfig, MechState, type MechTune, outOf, outWeight } from './mech';
 import { type FeelConfig, type FeelOn, WINDOW_FEEL, feelOn } from './feel';
@@ -115,6 +116,11 @@ const DASH_CAP = 4;
 /** A ward takes the hit: the sled keeps this much of its speed and is untouchable for a moment. */
 const WARD_KEEP = 0.84;
 const WARD_INVULN = 50;
+/** Round 12, the window (DECISIONS 437, notes/r11-first2.md 1.3): the grace after a save, 2 s, so a second hit in the
+ *  next moment is not a fall the first save was spent to stop. */
+const WARD_GRACE = 120;
+/** Round 12, the window: how far off down the course a save leaves the sled heading, radians either way (about 14 deg). */
+const SAVE_SPREAD = 0.25;
 const WARD_GHOST = 30;
 /** A sled held under this speed this long is nudged back to its line (wedged against a rock in a hollow). */
 const STUCK_SPEED = 2.5;
@@ -170,7 +176,9 @@ export type SimEvent =
   | { type: 'takeoff'; kind: TakeoffKind; vy: number }
   /** Every touchdown is said. `botched`: a landing that floors a racer (a fall, a ward or the wreck follows on the
    *  same tick, or nothing at all for a rider just up and still untouchable); it is said as sketchy, no points. */
-  | { type: 'land'; quality: LandQuality; airtime: number; halfTurns: number; flips: number; impact: number; late: boolean; botched?: true }
+  /** (Round 12, the window, DECISIONS 443: `over`, what the flight jumped, each thing's kind in the order cleared; empty
+   *  for a clean jump over nothing. On a window run's touchdowns, the late stomp's apart. Never hashed.) */
+  | { type: 'land'; quality: LandQuality; airtime: number; halfTurns: number; flips: number; impact: number; late: boolean; botched?: true; over?: ObstacleKind[] }
   | { type: 'crash'; cause: CrashCause }
   /** A fall the run survives: 'start' as the rider goes down, 'end' riding again. `left`: get-ups left. */
   | { type: 'tumble'; phase: 'start' | 'end'; cause: TumbleCause; left: number }
@@ -623,7 +631,7 @@ export class Sim {
       tweak: 0,
       move: 0,
     };
-    this.plays = momentPlays(this.course, config.chaos);
+    this.plays = momentPlays(this.course, config.chaos, this.w);
     this.legend = legendFor(this.course, config.chaos);
     this.skyGates = [...this.course.stageGates, ...this.plays.flatMap((p) => p.rings)].sort((a, b) => a.z - b.z);
     this.gates = this.skyGates;
@@ -681,7 +689,12 @@ export class Sim {
     this.pool = (config.charmPool ?? STARTER_POOL) >>> 0;
     // (How many gates stand: the Almanac opens the second and third. Absent, all three.)
     const gates = config.charmGates === 1 || config.charmGates === 2 ? config.charmGates : 3;
-    this.charmGates = this.course.charmGateZs.slice(0, gates).map((z, index): CharmGate => ({ index, z, x: this.course.safeX(z), offers: [-1, -1, -1], lane: -1, pick: -1 }));
+    const zs = this.course.charmGateZs.slice(0, gates);
+    // (Round 12, the window: from run 2 the first gate stands where the field has spread, charms.ts FIRST_GATE_Z. The
+    // place is the run's, from its config: the course is shared by every run of its seed.)
+    if (this.w && zs.length) zs[0] = firstGateZ(namedMountain(config.seed), config.firstRun === true);
+    this.gate0 = zs.length ? zs[0] : START_GATE_Z;
+    this.charmGates = zs.map((z, index): CharmGate => ({ index, z, x: this.course.safeX(z), offers: [-1, -1, -1], lane: -1, pick: -1 }));
     // A leg of the Long Night starts with what the leg before ended with (its gates then never offer a charm held).
     const carry = config.carry;
     if (carry) {
@@ -698,7 +711,7 @@ export class Sim {
     this.stompTicks = config.firstRun ? FIRST_RUN_STOMP : 9;
     if (this.charmGates.length) this.charmGates[0].offers = offersFor(config.chaos.seed, 0, this.pool, this.charms);
     // (Round 11: the new rules, on a run whose record says so; their lines laid from a stream of their own.)
-    this.mx = config.mech ? new MechState(this.course, config.mech, this.legend, config.mechTune) : null;
+    this.mx = config.mech ? new MechState(this.course, config.mech, this.legend, config.mechTune, this.gate0) : null;
     // (Round 12: the feel lab's candidates, null unless the config names one. A window run rides the switches the owner
     // picked, WINDOW_FEEL, which names none until F1 lands.)
     this.fe = feelOn(config.feel ?? (this.w ? WINDOW_FEEL : undefined));
@@ -736,6 +749,10 @@ export class Sim {
   lightScore = 0;
   /** The finish's bonus: flat, plus what the run beat par by. */
   finishBonus = 0;
+  /** Round 12, the window (DECISIONS 441): the score as it stood at the line, every metre to it and none past it, or -1
+   *  before the line and on a run without the window (whose score counts the metres it coasts past the line, as it
+   *  always did: the finish's 52,844 against the results' 52,917). Never hashed. */
+  private lineScore = -1;
   /** The tick each stage line was crossed. */
   readonly stageTicks: number[] = [];
   /** The charm pool this run deals from, the run's charm gates (where, what each lane offers, what was taken),
@@ -773,6 +790,7 @@ export class Sim {
   }
 
   get score(): number {
+    if (this.lineScore >= 0) return this.lineScore;
     return Math.floor(this.maxZ) + this.combo.banked + this.lightScore + this.finishBonus;
   }
 
@@ -1441,6 +1459,8 @@ export class Sim {
       s.carveDir = s.steer > 0 ? 1 : -1;
       s.carveTicks++;
       if (s.carveTicks === 66) this.style('carve', 120);
+      // (Round 12, the carve's candidate, feel.ts carvePay, off: the carve held pays a little speed, and again each second.)
+      if (this.fe !== null && this.fe.carvePay && s.carveTicks >= 66 && (s.carveTicks - 66) % 60 === 0) s.boostPool += this.fe.t.carveBoost;
     } else {
       s.carveTicks = 0;
       s.carveDir = 0;
@@ -1630,6 +1650,7 @@ export class Sim {
     const v = (3.0 + 2.6 * charge) * this.sled.pop * this.mood.pop;
     s.vy = Math.max(s.vy, 0) + v * (this.coyoteRamp ? 1.2 : 1);
     if (this.coyoteRamp) this.style('boostPop', 120);
+    if (this.over.length) this.over = [];
     this.events.push({ type: 'takeoff', kind: 'pop', vy: s.vy });
   }
 
@@ -1734,6 +1755,7 @@ export class Sim {
     s.pitchRate = 0;
     s.drifting = false;
     s.carveTicks = 0;
+    if (this.over.length) this.over = [];
     this.events.push({ type: 'takeoff', kind, vy: s.vy });
   }
 
@@ -2017,7 +2039,7 @@ export class Sim {
     if (airtime < 0.3 && halfTurns === 0 && flips === 0) {
       s.airYaw = 0;
       s.airPitch = 0;
-      this.events.push({ type: 'land', quality: 'hop', airtime, halfTurns, flips, impact, late: false });
+      this.events.push({ type: 'land', quality: 'hop', airtime, halfTurns, flips, impact, late: false, ...this.overOf() });
       return;
     }
 
@@ -2029,7 +2051,7 @@ export class Sim {
       // The landing is always said, whatever becomes of it: under a ward or the grace after a get-up it used to
       // pass without a word, and a set piece decided by its landing (the surge, the flourish) waited for one
       // that never came and ran on to its end as lost. (A rider reads it too: a bot was left thinking it flew.)
-      this.events.push({ type: 'land', quality: 'sketchy', airtime, halfTurns, flips, impact, late: false, botched: true });
+      this.events.push({ type: 'land', quality: 'sketchy', airtime, halfTurns, flips, impact, late: false, botched: true, ...this.overOf() });
       this.wipeout('landing');
       return;
     }
@@ -2091,7 +2113,7 @@ export class Sim {
     }
     s.vx = s.speed * dsin(s.velHeading);
     s.vz = s.speed * dcos(s.velHeading);
-    this.events.push({ type: 'land', quality, airtime, halfTurns, flips, impact, late: false });
+    this.events.push({ type: 'land', quality, airtime, halfTurns, flips, impact, late: false, ...this.overOf() });
   }
 
   private lateTricks = { halfTurns: 0, flips: 0, trickPts: 0, cleanPts: 0, cleanBoost: 0 };
@@ -2197,6 +2219,34 @@ export class Sim {
    *  and about four seconds, and a get-up: three are carried, one comes back for every GET_UP_BACK_M ridden
    *  clean and all of them at a stage line, and every fall in the first stretch is free. A fall with none left
    *  is the wreck that ends the run, as the third wipeout used to. */
+  /** Round 12, the window: the first charm gate's z on this run (START_GATE_Z but from run 2 inside the window). */
+  readonly gate0: number;
+
+  /** Round 12, the window: what this flight has jumped (the land event's `over`), cleared as it is said. */
+  private over: ObstacleKind[] = [];
+
+  private overOf(): { over?: ObstacleKind[] } {
+    if (!this.w) return {};
+    const over = this.over;
+    this.over = [];
+    return { over };
+  }
+
+  /** Round 12, the window: a save's heading, down the course: the sled's own within SAVE_SPREAD of the course's way at
+   *  its z, and none of that outward in the outer three fifths of the course either side. */
+  private saveHeading(): void {
+    const s = this.s;
+    const c = this.course;
+    const way = datan2(c.centerX(s.z + 4) - c.centerX(s.z - 4), 8);
+    let d = clamp(wrapAngle(s.velHeading - way), -SAVE_SPREAD, SAVE_SPREAD);
+    const off = s.x - c.centerX(s.z);
+    if (d * off > 0 && Math.abs(off) > c.halfWidth(s.z) * 0.4) d = 0;
+    s.velHeading = way + d;
+    s.heading = s.velHeading;
+    s.vx = s.speed * dsin(s.velHeading);
+    s.vz = s.speed * dcos(s.velHeading);
+  }
+
   private wipeout(cause: TumbleCause): void {
     const s = this.s;
     if (s.tumble > 0 || s.crashed) return;
@@ -2243,7 +2293,10 @@ export class Sim {
       s.driftTier = 0;
       s.vx = s.speed * dsin(s.velHeading);
       s.vz = s.speed * dcos(s.velHeading);
-      s.invuln = WARD_INVULN;
+      s.invuln = this.w ? WARD_GRACE : WARD_INVULN;
+      // (Round 12, the window, DECISIONS 443: the save leaves the sled heading down the course, never out of it past
+      // where it was going; the ward kept its heading, and a hit near the edge sent the sled up the bank at 3 to 8 m/s.)
+      if (this.w) this.saveHeading();
       // The spirits carry it through what it hit: never left inside a rock, never bounced off it.
       s.ghost = WARD_GHOST;
       s.wobble = 10;
@@ -2553,6 +2606,7 @@ export class Sim {
     const par = (this.course.finishZ / PAR_SPEED) * TICK_RATE;
     const under = (par - this.tick) / TICK_RATE;
     this.finishBonus = 1000 + (under > 0 ? Math.round(under * 300) : 0);
+    if (this.w) this.lineScore = Math.floor(this.course.finishZ) + this.combo.banked + this.lightScore + this.finishBonus;
     this.events.push({ type: 'finish', tick: this.tick, bonus: this.finishBonus });
   }
 
@@ -2576,7 +2630,7 @@ export class Sim {
       mo.ok = true;
       mo.mask = 0;
       mo.aux = 0;
-      mo.pace = p.verb === 'collapse' ? fallPace(p, s.speed) : p.verb === 'carry' ? p.flame0 : p.verb === 'follow' || p.verb === 'surge' ? 0 : p.pace;
+      mo.pace = p.verb === 'collapse' ? fallPace(p, s.speed, this.w ? S1_SHARE : COLLAPSE_SHARE) : p.verb === 'carry' ? p.flame0 : p.verb === 'follow' || p.verb === 'surge' ? 0 : p.pace;
       mo.of = momentCount(p);
       if (p.verb === 'carry') mo.n = Math.ceil(10 * p.flame0);
       if (this.w) this.pcStart();
@@ -3483,6 +3537,7 @@ export class Sim {
           if (s.y > top - 0.05) {
             if (!s.grounded && !this.resolvedObstacles.has(o.id)) {
               this.resolvedObstacles.add(o.id);
+              if (this.w) this.over.push(o.kind);
               this.style('cleared', 150);
             }
             continue;

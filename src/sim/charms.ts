@@ -111,6 +111,15 @@ export const LANE_W = 4.6;
 /** Where the gates stand: the start's on its run-in, the rest this far past each stage line. */
 export const START_GATE_Z = 110;
 export const GATE_PAST_LINE = 100;
+/** Round 12, the window (DECISIONS 454, notes/r12-f0.md "The first charm gate's place"): from run 2 a named mountain's
+ *  first gate stands on open snow where the field has spread, before its first set piece. Run 1 keeps START_GATE_Z, and
+ *  so do Gablefall and the Old Run (they open on a set piece) and a Daily and a Cup in wave A. */
+export const FIRST_GATE_Z: Readonly<Record<string, number>> = { pinecrest: 500, frostfang: 500, ember: 500, sakura: 500, lanternfall: 650, gullhaven: 450 };
+
+/** Round 12, the window: the first charm gate's z on a run (`named` the mountain's id, null a Daily's or a Cup's). */
+export function firstGateZ(named: string | null, firstRun: boolean): number {
+  return firstRun || named === null ? START_GATE_Z : (FIRST_GATE_Z[named] ?? START_GATE_Z);
+}
 
 /** Lamplit Path's sparks: one on the safe line (0.8 m up) at every multiple of PATH_STEP metres from where the charm
  *  was taken to the finish, for the rider who holds it; their light ids are PATH_ID0 + z / PATH_STEP. */
