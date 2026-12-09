@@ -5,10 +5,11 @@
 import { readFileSync } from 'node:fs';
 
 const SH = 'C:/Users/roger/OneDrive/Desktop/Ghost Sled/shots/r12/s0/';
-const [tag, who] = process.argv.slice(2);
+// (Round 12, f2: a third argument names the folder the tuned digest is in, the window's under shots/r12/f2/.)
+const [tag, who, dir] = process.argv.slice(2);
 const pilots = (who ?? 'first,bot45,pool').split(',');
 const base = JSON.parse(readFileSync(`${SH}digest.json`, 'utf8'));
-const tuned = JSON.parse(readFileSync(`${SH}digest-${tag}.json`, 'utf8'));
+const tuned = JSON.parse(readFileSync(`${dir ? dir.replace(/\/?$/, '/') : SH}digest-${tag}.json`, 'utf8'));
 const pct = (c) => (c && c.met ? Math.round((100 * c.won) / c.met) : null);
 const cell = (d, k) => d.cells[k];
 console.log(`| Piece | Variant | ${pilots.map((p) => `${p}: today -> ${tag}`).join(' | ')} |`);
