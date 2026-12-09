@@ -172,8 +172,9 @@
   background: var(--c);
 }
 
+/* (The row's own corners, archtags.ts: the speed disc's top left square at a 2 px round, survival's a quarter.) */
 .gs-ht-disc.is-speed {
-  border-radius: 6px 50% 50% 50%;
+  border-radius: 2px 50% 50% 50%;
 }
 
 .gs-ht-disc.is-survival {
