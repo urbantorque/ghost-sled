@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { arrived, MAX_THINGS, NEWS_MS, RANK, TAKE_MS, Voice, type Ask } from '../src/game/voice';
+import { arrived, DEST, holdGateZ, PLACE_FROM_MS, PLACE_GAP_MS, PLACE_HOLD_MS, PLACE_STALE_MS, placeSteps, MAX_THINGS, NEWS_MS, RANK, revealClear, ROW_S, rowFrom, rowReserveFrom, TAKE_MS, Voice, type Ask } from '../src/game/voice';
 
 // Round 12 (q1): the Voice, Q0's speaking order (notes/r12-q0.md "One speaking order"), on its own clock. A frame is
 // 1/60 s; `run` steps the settle and has each speaker ask as it would in the game.
@@ -254,10 +254,10 @@ describe('arrivals, by the save’s run', () => {
   it('a race word on run 1 before 20 s waits and is dropped to the place, never said', () => {
     const { v, step } = rig(1);
     let said = false;
-    v.event({ id: 'pass', place: 'top', rank: RANK.raceWord, sys: 'race', words: 'You passed Juno Vale', wait: 1000, dest: 'the place' }, { show: () => (said = true) });
+    v.event({ id: 'pass', place: 'top', rank: RANK.raceWord, sys: 'race', words: 'You passed Juno Vale', wait: 1000, dest: DEST.place }, { show: () => (said = true) });
     for (let i = 0; i < 90; i++) step();
     expect(said).toBe(false);
-    expect(v.drops[0]).toMatchObject({ dest: 'the place', why: 'arrival' });
+    expect(v.drops[0]).toMatchObject({ dest: DEST.place, why: 'arrival' });
   });
 
   it('a graveyard on run 3 stands only in a quiet moment', () => {
@@ -270,5 +270,152 @@ describe('arrivals, by the save’s run', () => {
     expect(step([grave])).toEqual([false]);
     for (let i = 0; i < 200; i++) step([grave]);
     expect(v.stands('grave')).toBe(true);
+  });
+});
+
+// Round 12 (q1, Q2 and Q4): the start hold and the gate's row, by the Voice's rule, whatever the gate's distance.
+describe('the start hold and the gate row', () => {
+  const REVEAL_S = 2.22;
+
+  it("holds run 2's reveal for a near gate, and lets it go at once for a gate at 450 or 500 m (round 11 dropped the hold past 200 m)", () => {
+    // (At the start the sled stands still: the rule reckons the opening's pace, 30 m/s.)
+    expect(revealClear(110, 0, REVEAL_S)).toBe(false);
+    expect(revealClear(200, 0, REVEAL_S)).toBe(false);
+    expect(revealClear(450, 0, REVEAL_S)).toBe(true);
+    expect(revealClear(500, 0, REVEAL_S)).toBe(true);
+    // (A fast sled near a gate holds.)
+    expect(revealClear(300, 45, REVEAL_S)).toBe(false);
+    // The gate holds the start whatever its distance; one that offers nothing does not.
+    expect(holdGateZ({ charmGates: [{ z: 500, offers: [3, 7, 12] }] })).toBe(500);
+    expect(holdGateZ({ charmGates: [{ z: 110, offers: [3, -1, 12] }] })).toBe(110);
+    expect(holdGateZ({ charmGates: [{ z: 500, offers: [-1, -1, -1] }] })).toBe(-1);
+    expect(holdGateZ({})).toBe(-1);
+  });
+
+  it('stands the row from three seconds out at the sled\u2019s speed, never nearer than 36 m', () => {
+    expect(rowFrom(45)).toBe(45 * ROW_S);
+    expect(rowFrom(30)).toBe(90);
+    expect(rowFrom(5)).toBe(36);
+    expect(rowReserveFrom(40)).toBeCloseTo(40 * ROW_S + 40 * (NEWS_MS / 1000));
+  });
+
+  it('clears the callout line for the row, and holds lines off while it stands', () => {
+    const { v, step } = rig(2);
+    let cut = 0;
+    v.event({ id: 'line:1', place: 'top', rank: RANK.landing, kind: 'line', words: 'Good landing' }, { show: () => undefined, cut: () => cut++ });
+    step();
+    expect(v.stands('line:1')).toBe(true);
+    step([], 1600);
+    const row: Ask = { id: 'row', place: 'low', rank: RANK.row, words: 'longer combos / a free hit / follow for light', hush: 'line' };
+    step([row]);
+    step([row]);
+    expect(v.stands('row')).toBe(true);
+    expect(v.stands('line:1')).toBe(false);
+    expect(cut).toBe(1);
+    let said = false;
+    v.event({ id: 'line:2', place: 'top', rank: RANK.landing, kind: 'line', words: 'Air' }, { show: () => (said = true) });
+    for (let i = 0; i < 60; i++) step([row]);
+    expect(said).toBe(false);
+  });
+
+  // Q0: on Pinecrest with the gate at 500 m (run 2), the gate is ridden at about 16.2 s and the First Drop's card is
+  // asked at 16.7 s, 2 s before its rings (18.7 s). The take and the card fall inside one 1.5 s: the Voice says the take,
+  // and the card comes when the 1.5 s is out, a second before the rings, over the take.
+  it("models Pinecrest's gate at 500 m against the First Drop's card: the take is said, the card a second before the rings", () => {
+    const { v, step, now } = rig(2);
+    const pace = 38;
+    const gateAt = 16_200;
+    const rowAt = gateAt - ROW_S * 1000;
+    const reserveAt = gateAt - (rowReserveFrom(pace) / pace) * 1000;
+    const shows: Record<string, number> = {};
+    const pillAsk: Ask = { id: 'pill', place: 'top', rank: RANK.pillLine, sys: 'race', words: 'Juno Vale 4 m ahead', settle: 150 };
+    const row: Ask = { id: 'row', place: 'low', rank: RANK.row, words: 'longer combos / a free hit / follow for light', hush: 'line' };
+    // (The reveal went at the start, revealClear: forced as the start hold lets it go, done 2.22 s later.)
+    v.force({ id: 'reveal', place: 'top', rank: RANK.reveal, words: 'reveal' });
+    let tookAsked = false;
+    let cardAsked = false;
+    let most = 0;
+    while (now() < 20_000) {
+      const t = now();
+      if (t >= REVEAL_S * 1000 && v.stands('reveal')) v.done('reveal');
+      const asks: Ask[] = [];
+      if (t >= 6000) asks.push(pillAsk);
+      if (t >= reserveAt && t < rowAt) v.reserve(RANK.row);
+      if (t >= rowAt && t < gateAt - 80) asks.push(row);
+      if (t >= gateAt && !tookAsked) {
+        tookAsked = true;
+        v.event({ id: 'take', place: 'top', rank: RANK.take, kind: 'line', words: 'Second Wind: falls never end runs', wait: 1500, dest: DEST.howTo }, { show: () => (shows.take ??= now()) });
+      }
+      if (t >= gateAt + 500 && !cardAsked) {
+        cardAsked = true;
+        v.event({ id: 'card', place: 'top', rank: RANK.piece, words: 'First Drop: fly the high rings', wait: 5000, dest: DEST.details }, { show: () => (shows.card ??= now()) });
+      }
+      for (const a of asks) v.state(a);
+      step();
+      if (v.stands('row')) shows.row ??= now();
+      if (v.stands('pill')) shows.pill ??= now();
+      most = Math.max(most, v.count);
+    }
+    // The race comes at 6 s on run 2; the row stands from its three seconds, the one new thing then.
+    expect(shows.pill).toBeGreaterThanOrEqual(6000);
+    expect(shows.row).toBeLessThanOrEqual(rowAt + 50);
+    expect(most).toBeLessThanOrEqual(MAX_THINGS);
+    // The take is said as the gate is ridden; the card waits out the 1.5 s and stands a second before the rings.
+    expect(shows.take).toBeGreaterThanOrEqual(gateAt);
+    expect(shows.take).toBeLessThan(gateAt + 100);
+    expect(shows.card - shows.take).toBeGreaterThanOrEqual(NEWS_MS);
+    expect(shows.card).toBeLessThanOrEqual(18_700 - 900);
+    expect(v.drops.filter((d) => d.id === 'take' || d.id === 'card')).toEqual([]);
+  });
+});
+
+// Round 12 (q1, Q3): the calm place.
+describe('the calm place', () => {
+  it('shows its first place at once, then steps on a change held 1 s, at most once in 2 s, never before 6 s', () => {
+    // (The first place shown: the grid slot.)
+    expect(placeSteps(-1, 0, -1, -1e9, 100, 100, false)).toBe(true);
+    // (Before 6 s: never, however long it has held.)
+    expect(placeSteps(3, 0, 0, -1e9, PLACE_FROM_MS - 1, 5000, false)).toBe(false);
+    // (Held under a second: not yet; a second: yes.)
+    expect(placeSteps(3, 10_000, 10_000, -1e9, 12_000, 10_000 + PLACE_HOLD_MS - 1, false)).toBe(false);
+    expect(placeSteps(3, 10_000, 10_000, -1e9, 12_000, 10_000 + PLACE_HOLD_MS, false)).toBe(true);
+    // (Stepped under 2 s ago: not, even past a wreck.)
+    expect(placeSteps(3, 10_000, 10_000, 10_500, 12_000, 12_000, true)).toBe(false);
+    expect(placeSteps(3, 10_000, 10_000, 10_500, 12_000, 10_500 + PLACE_GAP_MS, false)).toBe(true);
+  });
+
+  it('a pack swapping places every half second still steps within about 2 s of the place going out of date', () => {
+    // A rank that changes every 400 ms never holds a second; the place shown steps once it has been out of date 2 s.
+    const stale = 20_000;
+    expect(placeSteps(4, stale + 1600, stale, -1e9, 30_000, stale + PLACE_STALE_MS - 1, false)).toBe(false);
+    expect(placeSteps(4, stale + 1600, stale, -1e9, 30_000, stale + PLACE_STALE_MS, false)).toBe(true);
+  });
+
+  it('never stands the place out of date for more than 3 s in a run of churn (the bar)', () => {
+    // A simulated pack: the true place changes every 300 to 1,300 ms from 6 s to 60 s; the shown place follows the rule.
+    let seed = 7;
+    const rnd = (): number => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+    let truth = 4;
+    let next = 6000;
+    let shown = -1;
+    let wantAt = 0;
+    let staleAt = -1;
+    let stepped = -1e9;
+    let longest = 0;
+    for (let t = 0; t < 60_000; t += 1000 / 60) {
+      if (t >= next) {
+        truth = Math.max(1, Math.min(6, truth + (rnd() < 0.5 ? -1 : 1)));
+        wantAt = t;
+        next = t + 300 + rnd() * 1000;
+      }
+      staleAt = shown < 0 || truth === shown ? -1 : staleAt < 0 ? t : staleAt;
+      if (truth !== shown && placeSteps(shown, wantAt, staleAt, stepped, t, t, false)) {
+        if (shown >= 0) stepped = t;
+        shown = truth;
+        staleAt = -1;
+      }
+      if (staleAt >= 0 && t >= PLACE_FROM_MS) longest = Math.max(longest, t - Math.max(staleAt, PLACE_FROM_MS));
+    }
+    expect(longest).toBeLessThanOrEqual(3000);
   });
 });

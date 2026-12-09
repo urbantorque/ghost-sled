@@ -14,11 +14,17 @@ import { pushBox, pushRect } from './rects';
 import { eventWords } from './deck/names';
 import { Motes, type MoteKind } from './motes';
 import './teach.css';
-import { RANK, voice } from '../game/voice';
+import { DEST, placeSteps, RANK, voice } from '../game/voice';
 import { scoreSaid } from '../game/reached';
 
 /** Round 12 (q1): the avalanche's gap under this (m) is the danger, right of way with the Voice (Q0's rank 100). */
 const DANGER_ASK_M = 20;
+/** Round 12 (q1, Q3): a pass waits this long (ms) for the place's step it is the reason for; past it, it was undone or
+ *  the place said it, and it is dropped to the place. */
+const PASS_WHY_MS = 3500;
+/** Round 12 (q1, Q3): a showdown's or a duel's result about a rider says what a pass of that rider would, this long
+ *  (ms) after: the pass is not said again (the showdown over the duel over the pass). */
+const RIVAL_OVER_PASS_MS = 2500;
 
 // In-run HUD (round 10, D2): a racer reads it at a glance. Four things stay on screen, place and time first:
 //   - top left, the place as the lead figure ("2nd of 6"), the time under it;
@@ -396,6 +402,13 @@ export class Hud {
   private wantRank = -1;
   private wantAt = 0;
   private tickAt = 0;
+  /** Round 12 (q1, Q3): the place's last step, since when the place shown has been out of date (-1: it is not), the
+   *  report's last frame (ms), the pass waiting to be the next step's reason, and the last rival result said. */
+  private steppedAt = -1e9;
+  private staleAt = -1;
+  private placeAt = -1;
+  private passWhy: { name: string; kind: GhostKind; passed: boolean; lead: boolean; at: number } | null = null;
+  private rivalSaid = { name: '', at: -1e9 };
   private wantName = '';
   private wantNameAt = 0;
   /** A ghost rode past your wreck this frame (rankNow): the wanted place shows at once. */
@@ -679,6 +692,11 @@ export class Hud {
       this.lastMult = 0;
       this.lastRank = -1;
       this.wantRank = -1;
+      this.steppedAt = -1e9;
+      this.staleAt = -1;
+      this.placeAt = -1;
+      this.passWhy = null;
+      this.rivalSaid.at = -1e9;
       this.placeReady = false;
       this.ofFirstAt = -1;
       this.nameShown = '';
@@ -1004,6 +1022,11 @@ export class Hud {
   lead(): void {
     // The place steps to 1st on this frame, with its line: "You took the lead" is never read beside "2nd".
     this.rankNow();
+    // (Round 12, q1, Q3: in a run the line is the place's step's reason, said with it: placeWhy.)
+    if (voice.on) {
+      this.passWhy = { name: '', kind: 'pool', passed: true, lead: true, at: performance.now() };
+      return;
+    }
     this.say(tr('hud.call.lead'));
     this.onSideLine({ text: tr('hud.call.lead'), tone: 'big', key: LEAD_KEY });
   }
@@ -1066,6 +1089,42 @@ export class Hud {
    * "You held off Mila"), and the finish its own ("You beat Mila"). Screen readers hear it at once.
    */
   flashPass(name: string, kind: GhostKind, passed: boolean, _text = '', word = 'passed'): void {
+    // (Round 12, q1, Q3: in a run a plain pass is the place's reason, said with the step once the change has held, for
+    // the biggest stake: the pill's rider over another. A pass undone inside the second is never said. A showdown's or a
+    // duel's result is said as it comes, and a pass of its rider after it is not said again.)
+    if (voice.on) {
+      if (passed && word !== 'passed') this.rivalSaid = { name, at: performance.now() };
+      else {
+        if (performance.now() - this.rivalSaid.at < RIVAL_OVER_PASS_MS && this.rivalSaid.name === name) return;
+        const w = this.passWhy;
+        if (!w || w.lead || name === this.wantName || w.name !== this.wantName) this.passWhy = { name, kind, passed, lead: false, at: performance.now() };
+        return;
+      }
+    }
+    this.sayPass(name, kind, passed, word);
+  }
+
+  /** Round 12 (q1, Q3): the place stepped from `prev` to `r`: the pass waiting that the step agrees with is its reason,
+   *  one line; a step with none says nothing more than the place. */
+  private placeWhy(prev: number, r: number, now: number): void {
+    const w = this.passWhy;
+    this.passWhy = null;
+    if (!w || prev < 0) return;
+    const agrees = w.lead ? r === 1 : w.passed ? r < prev : r > prev;
+    if (!agrees || now - w.at > PASS_WHY_MS) {
+      voice.dropped({ id: 'pass', words: w.name, dest: DEST.place }, 'room');
+      return;
+    }
+    if (w.lead) {
+      this.say(tr('hud.call.lead'));
+      this.onSideLine({ text: tr('hud.call.lead'), tone: 'big', key: LEAD_KEY });
+      return;
+    }
+    this.sayPass(w.name, w.kind, w.passed, 'passed');
+  }
+
+  /** A pass's or a rival's line, said (flashPass; in a run, the place's step: placeWhy). */
+  private sayPass(name: string, kind: GhostKind, passed: boolean, word: string): void {
     const shown = shownName(name, kind);
     if (!passed) {
       const t = tr('hud.call.passedBy', { name: shown });
@@ -1371,7 +1430,7 @@ export class Hud {
     // The last 300 m: the line to the finish joins the time, in 10 m steps.
     const toLine = m.stage ? metresToLine(m.distance, m.stage.progress) : null;
     // (Round 12, q1: in the top, asked of the Voice: Q0's rank 38, over the pill alone.)
-    const near = toLine !== null && toLine <= FINISH_M && toLine > 0 && voice.state({ id: 'toline', place: 'top', rank: RANK.toLine, words: 'to the line' });
+    const near = toLine !== null && toLine <= FINISH_M && toLine > 0 && voice.state({ id: 'toline', place: 'top', rank: RANK.toLine });
     if (this.lineOn.set(near)) moved = true;
     if (near) {
       const step = Math.max(10, Math.ceil(toLine / 10) * 10);
@@ -1425,9 +1484,27 @@ export class Hud {
         this.wantRank = r;
         this.wantAt = now;
       }
-      const settled = rankSettled(this.lastRank, this.wantAt, now, this.rankNowF);
+      // (Round 12, q1, Q3: in a run the place is calm, voice.ts placeSteps; the report counts how long it is out of date.)
+      if (voice.on) {
+        this.staleAt = this.lastRank < 0 || r === this.lastRank ? -1 : this.staleAt < 0 ? now : this.staleAt;
+        if (voice.t >= 6000 && this.placeAt >= 0) {
+          const dt = Math.min(100, now - this.placeAt);
+          voice.place.ms += dt;
+          if (this.staleAt >= 0) {
+            voice.place.staleMs += dt;
+            voice.place.longestMs = Math.max(voice.place.longestMs, now - this.staleAt);
+          }
+        }
+        this.placeAt = now;
+      }
+      const settled = voice.on ? placeSteps(this.lastRank, this.wantAt, this.staleAt, this.steppedAt, voice.t, now, this.rankNowF) : rankSettled(this.lastRank, this.wantAt, now, this.rankNowF);
       if (settled && (r !== this.lastRank || m.place.of !== this.lastOf)) {
         const prev = this.lastRank;
+        if (r !== prev) {
+          this.steppedAt = now;
+          this.staleAt = -1;
+          if (voice.on) this.placeWhy(prev, r, now);
+        }
         this.lastRank = r;
         this.lastOf = m.place.of;
         const num = String(r);
@@ -1449,6 +1526,11 @@ export class Hud {
       }
     }
     this.rankNowF = false;
+    // (Round 12, q1: a pass whose step never came was undone, or the place said it: dropped to the place.)
+    if (this.passWhy && now - this.passWhy.at > PASS_WHY_MS) {
+      voice.dropped({ id: 'pass', words: this.passWhy.name, dest: DEST.place }, 'room');
+      this.passWhy = null;
+    }
 
     // The race pill: the rider it names while that rider is within 10 m, a race is on, or in the last 300 m, and for
     // 2 s after. A new target's name has to hold for a moment (a bunched pack swaps the nearest ghost), except a
@@ -1510,7 +1592,7 @@ export class Hud {
       }
     }
     // The race to a line of light: how far it has to go, under the pill, in 10 m steps.
-    const raceOn = racing && showPill && voice.state({ id: 'raceline', place: 'top', rank: RANK.pillLine, joins: 'pill', sys: 'race', words: 'race line' });
+    const raceOn = racing && showPill && voice.state({ id: 'raceline', place: 'top', rank: RANK.pillLine, joins: 'pill', sys: 'race' });
     if (this.raceLineOn.set(raceOn)) moved = true;
     if (raceOn) {
       const left = Math.max(0, this.raceTo.z - m.distance);

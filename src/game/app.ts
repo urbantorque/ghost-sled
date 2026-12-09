@@ -52,8 +52,8 @@ import { WARD_CURVE } from './timescale';
 import { courseFor, eventsFor } from '../sim/course';
 import { rollForVariant } from '../sim/moments';
 import { HintCoach, LENS_NEAR_M, lessonAsk } from './hints';
-import { voice } from './voice';
-import { FIRST_COMBO_POINTS, firstMet, PIECE_LESSON, START_AFTER_GATE_TICKS, START_HOLD_MAX_TICKS, startGateZ, Teacher, taughtRows } from './teach';
+import { holdGateZ, RANK, revealClear, voice } from './voice';
+import { FIRST_COMBO_POINTS, firstMet, PIECE_LESSON, START_AFTER_GATE_TICKS, START_HOLD_MAX_TICKS, Teacher, taughtRows } from './teach';
 import { intensity } from './intensity';
 import { InputController, QUICK_KEY_RAMP, startsFromMenu } from './input';
 import { FixedLoop } from './loop';
@@ -2518,7 +2518,8 @@ export class App {
     this.grudgeAtStart = g ? (JSON.parse(JSON.stringify(g)) as Grudge) : null;
     // (Round 11, first2: a run past a save's first whose first charm gate stands near the start holds its mood's reveal
     // and its start-line call until the gate is ridden: liftStart.)
-    const holdZ = d.runs > 0 ? startGateZ(this.run.sim) : -1;
+    // (Round 12, q1: whatever the gate's distance, the Voice's rule: liftStart lets a far gate's reveal go at once.)
+    const holdZ = d.runs > 0 ? holdGateZ(this.run.sim) : -1;
     this.startHold = holdZ >= 0 ? { fire: null, at: -1 } : null;
     this.beginDirector(chaos);
 
@@ -5248,7 +5249,7 @@ export class App {
   }
 
   /**
-   * Round 11 (first2): a run's start held for its first charm gate (startGateZ). The mood's reveal and the start-line
+   * Round 11 (first2): a run's start held for its first charm gate (round 12: holdGateZ). The mood's reveal and the start-line
    * call wait until the gate has been ridden and its take line has had its moment (START_AFTER_GATE_TICKS), so a race
    * card, the mood's card and the gate never share the run's first seconds (the new-player critic: run 2's start was the
    * mood's reveal, a race card and the arches inside five seconds). A run that ends first, or runs on past
@@ -5259,7 +5260,10 @@ export class App {
     if (!h) return;
     const g = sim.charmGates?.[0];
     if (h.at < 0 && (!g || g.lane >= 0)) h.at = sim.tick;
-    const due = (h.at >= 0 && sim.tick - h.at >= START_AFTER_GATE_TICKS) || sim.tick >= START_HOLD_MAX_TICKS || sim.s.crashed || sim.finished;
+    // (Round 12, q1: the hold is the Voice's, Q2. A gate far enough out that the reveal and its 1.5 s are over before the
+    // gate's row is due lets it go now, when the top has room for it: voice.ts revealClear.)
+    const far = h.at < 0 && !!g && revealClear(g.z - sim.s.z, sim.s.speed, (REVEAL_TIMING.T_LEAVE + REVEAL_TIMING.LEAVE_MS) / 1000) && voice.room({ id: 'reveal', place: 'top', rank: RANK.reveal, words: 'reveal' });
+    const due = far || (h.at >= 0 && sim.tick - h.at >= START_AFTER_GATE_TICKS) || sim.tick >= START_HOLD_MAX_TICKS || sim.s.crashed || sim.finished;
     if (!due) return;
     this.startHold = null;
     const live = !sim.s.crashed && !sim.finished && this.phase === 'run';

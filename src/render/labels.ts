@@ -63,6 +63,8 @@ export const FACES = {
   say: { font: 'italic 700 12.5px', size: 12.5, lh: 14.4, ls: 0 },
   /** The edge chip's gap. */
   chip: { font: 'italic 800 14px', size: 14, lh: 16, ls: 0.14 },
+  /** Round 12 (q1): a charm arch's gist in its gate's row, one size up from a name (archtags.ts). */
+  row: { font: '800 14px', size: 14, lh: 16, ls: 0.1 },
 } as const satisfies Record<string, Face>;
 export type FaceId = keyof typeof FACES;
 
@@ -457,6 +459,27 @@ export class LabelBatch {
         ctx.fill(path, o.evenodd ? 'evenodd' : 'nonzero');
       }
     }
+    const r = this.entry(at.x, at.y, size, size, size);
+    this.runs.set(k, r);
+    this.dirty = true;
+    this.rasters++;
+    return r;
+  }
+
+  /** Round 12 (q1): a pictogram drawn by `draw` into a `size` CSS px square (white on clear, tinted when drawn), kept
+   *  under `key`: a charm's glyph for its gate's row (archtags.ts, charmglyphs.ts drawGlyph). */
+  paint(key: string, size: number, draw: (g: CanvasRenderingContext2D, size: number) => void): Run | null {
+    if (!this.armed || this.full) return null;
+    const k = `p\u0000${key}`;
+    const hit = this.runs.get(k);
+    if (hit) return hit;
+    const ctx = this.surface();
+    if (!ctx) return null;
+    const at = this.alloc(size, size);
+    if (!at) return null;
+    ctx.setTransform(this.scale, 0, 0, this.scale, at.x, at.y);
+    ctx.translate(PAD, PAD);
+    draw(ctx, size);
     const r = this.entry(at.x, at.y, size, size, size);
     this.runs.set(k, r);
     this.dirty = true;

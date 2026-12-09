@@ -217,7 +217,7 @@ export class Hint {
     // (Round 12, q1: on touch the rings' words, with no lesson up, are the low place's lesson: asked of the Voice every
     // frame (app.ts sends this each frame of a run), one thing for each word.)
     const n = !this.kind && s.riding && this.mode === 'touch' ? (s.drag ? 0 : 1) + (s.hold ? 0 : 1) : 0;
-    const words = n === 0 || voice.state({ id: 'rings', place: 'low', rank: RANK.lesson - 1, size: n, words: `rings ${n}` });
+    const words = n === 0 || voice.state({ id: 'rings', place: 'low', rank: RANK.lesson - 1, size: n, words: String(n) });
     const o = this.state;
     if (o.riding === s.riding && o.drag === s.drag && o.hold === s.hold && words === this.ringWords) return;
     this.state = { ...s };

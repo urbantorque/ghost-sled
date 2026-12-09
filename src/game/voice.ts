@@ -13,7 +13,7 @@
 // - A higher rank takes a place from a lower one once the lower has stood 0.6 s; right of way takes it at once.
 // - The systems arrive run by run (arrived()).
 //
-// It settles once a frame (frame(), from teach.ts Teacher.frame): every ask since the last settle is weighed together
+// It settles once a frame (frame(), from app.ts frameRun, after the beats are routed): every ask since the last settle is weighed together
 // in rank order, so rank, not arrival, settles a tie inside a frame. A state (the pill, the combo chip, a tag, the gate's
 // row, the lesson) is asked every frame it wants to stand, and stands from the settle after it is granted; one not asked
 // in a frame goes. A state must be asked unbroken for its `settle` before it may stand, so a flicker never spends the
@@ -85,6 +85,63 @@ export const RACE_FROM_S: Readonly<Record<number, number>> = { 1: 20, 2: 6 };
 export const WORLD_RUN = 3;
 export const WORLD_FREE_RUN = 4;
 
+/** A gate's row stands from this many seconds out at the sled's speed (archtags.ts), and never nearer than ROW_MIN_M:
+ *  a sled at a crawl still has its time to read it. */
+export const ROW_S = 3;
+export const ROW_MIN_M = 36;
+/** How far out (m) a gate's row stands at this speed (m/s). */
+export function rowFrom(speed: number): number {
+  return Math.max(ROW_MIN_M, speed * ROW_S);
+}
+/** How far out (m) the Voice keeps the news clock clear for a gate's row: its 1.5 s before the row. */
+export function rowReserveFrom(speed: number): number {
+  return rowFrom(speed) + Math.max(0, speed) * (NEWS_MS / 1000);
+}
+
+/** The calm place (Q3): the place steps on a change held PLACE_HOLD_MS, at most once in PLACE_GAP_MS, and not before
+ *  PLACE_FROM_MS into the run (run 2 shows its grid slot till then); a place out of date for PLACE_STALE_MS steps to
+ *  the one now, whether or not it has held, so it is never stale for more than about 2 s once 6 s are in. */
+export const PLACE_HOLD_MS = 1000;
+export const PLACE_GAP_MS = 2000;
+export const PLACE_FROM_MS = 6000;
+export const PLACE_STALE_MS = 2000;
+
+/**
+ * Whether the place shown steps to the one wanted now (hud.ts). `shown` the place shown (-1: none yet, which shows at
+ * once), `wantAt` when the place wanted last changed, `staleAt` since when the place shown has been out of date (-1:
+ * it is not), `steppedAt` its last step (ms, the HUD's clock); `runMs` the run's time; `wreck`: a rider rode past your
+ * wreck this frame (no hold, the gap kept).
+ */
+export function placeSteps(shown: number, wantAt: number, staleAt: number, steppedAt: number, runMs: number, now: number, wreck: boolean): boolean {
+  if (shown < 0) return true;
+  if (runMs < PLACE_FROM_MS || now - steppedAt < PLACE_GAP_MS) return false;
+  return wreck || now - wantAt >= PLACE_HOLD_MS || (staleAt >= 0 && now - staleAt >= PLACE_STALE_MS);
+}
+
+/** The z of the run's first charm gate when it offers something, whatever its distance (the start hold waits for it,
+ *  revealClear), else -1. (Round 11's teach.ts startGateZ held only a gate within 200 m: a gate moved out ended run 2's
+ *  hold without a word.) */
+export function holdGateZ(sim: { readonly charmGates?: ReadonlyArray<{ readonly z: number; readonly offers: readonly number[] }> }): number {
+  const g = sim.charmGates?.[0];
+  return g && g.offers.some((o) => o >= 0) ? g.z : -1;
+}
+
+/** The pace the start hold reckons a sled covers the ground to its first gate at (m/s): a run's opening averages about
+ *  30 (Pinecrest's 500 m in about 16 s, r12-q0's runs). */
+const START_PACE = 30;
+
+/**
+ * The start hold (Q2): from run 2 the mood's reveal and the start line's call wait for the run's first charm gate, as
+ * round 11 held them, whatever the gate's distance; but a gate far enough out that the reveal (`revealS` on screen)
+ * and the 1.5 s after it are over before the gate's row is due lets it go now, when the Voice has room (app.ts
+ * liftStart). `gateIn` the metres to the gate, `speed` the sled's (m/s).
+ */
+export function revealClear(gateIn: number, speed: number, revealS: number): boolean {
+  // (pace * ROW_S: the row at the gate's own pace, never under START_PACE.)
+  const pace = Math.max(speed, START_PACE);
+  return gateIn > pace * ROW_S + pace * (revealS + NEWS_MS / 1000);
+}
+
 /** The ranks (Q0's table, notes/r12-q0.md "Ranks"; this lane's changes said in notes/r12-q1.md "The Voice's rules"). */
 export const RANK = {
   danger: 100,
@@ -115,21 +172,22 @@ export const RANK = {
 } as const;
 
 /** Where a dropped fact goes (the dev log's words; notes/r12-q1.md "Where the drops go"). */
+// (Ids, not words: the dev log prints them, notes/r12-q1.md "Where the drops go" says each in words.)
 export const DEST = {
-  results: 'the results',
-  details: 'the results’ Details',
-  detailsPoints: 'the Details points line',
-  detailsRun: 'the Details: Your Run',
-  race: 'the results’ race',
-  splits: 'the results’ splits',
-  runCard: 'the title’s run card',
-  howTo: 'How to Ride',
-  pill: 'the pill',
-  place: 'the place',
-  combo: 'the combo’s figure',
-  dot: 'a dot',
-  later: 'the next quiet moment',
-  none: 'nowhere (no fact)',
+  results: 'dest.results',
+  details: 'dest.details',
+  detailsPoints: 'dest.detailsPoints',
+  detailsRun: 'dest.detailsRun',
+  race: 'dest.race',
+  splits: 'dest.splits',
+  runCard: 'dest.runCard',
+  howTo: 'dest.howTo',
+  pill: 'dest.pill',
+  place: 'dest.place',
+  combo: 'dest.combo',
+  dot: 'dest.dot',
+  later: 'dest.later',
+  none: 'dest.none',
 } as const;
 
 /** The count's newness: a thing's words, digits aside. */
@@ -191,6 +249,9 @@ export class Voice {
   log = false;
   /** A points Trial or a score mission is in force: the running score is said (reached.ts scoreSaid). */
   points = false;
+  /** Q3's report (hud.ts keeps it): from 6 s in, the run's time, the time the place shown was out of date, and its
+   *  longest stretch (ms). */
+  readonly place = { ms: 0, staleMs: 0, longestMs: 0 };
   private readonly stand = new Map<string, Stand>();
   private readonly wait = new Map<string, Wait>();
   /** When each thing last went (by newsKey), for "back with the same words is not new". */
@@ -212,6 +273,7 @@ export class Voice {
     this.reserved = 0;
     this.reservedAsk = 0;
     this.drops.length = 0;
+    this.place.ms = this.place.staleMs = this.place.longestMs = 0;
   }
 
   /** The run is over (the results, the title): everything is granted at once again. */
@@ -430,6 +492,9 @@ export class Voice {
         for (const j of this.stand.values()) if (j.ask.joins === h.ask.id) out.push(j);
       }
     }
+    // (A thing that hushes a kind clears what of that kind stands and may be taken: the gate's row and the callout line.
+    // One that may not be taken, your fall's line, says its piece beside it.)
+    if (a.hush !== undefined) for (const s of this.stand.values()) if (s.ask.kind === a.hush && !out.includes(s) && takes(s)) out.push(s);
     let n = a.size ?? 1;
     for (const s of this.stand.values()) if (!out.includes(s)) n += s.ask.size ?? 1;
     if (n > MAX_THINGS) {
