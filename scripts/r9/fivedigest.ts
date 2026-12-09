@@ -147,7 +147,8 @@ export function chaosFacts(): unknown {
     weeks.push(`${y}-W${String(1 + (w % 30) + (w >= 30 ? 10 : 0)).padStart(2, '0')}`);
   }
   const cups = weeks.map((k) => cupChaos(k));
-  const trials = weeks.map((k) => trialFor(k));
+  // (Round 12, r1: the five's turn pinned, so EIGHT_FROM and EIGHT_START set at release never move this digest.)
+  const trials = weeks.map((k) => trialFor(k, null));
   const legs: unknown[] = [];
   for (let n = 0; n < 20; n++) for (let leg = 0; leg < 10; leg++) legs.push(legChaos((n * 40503 + 17) >>> 0, leg));
   return { rolls, cups, trials, legs };

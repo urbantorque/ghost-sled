@@ -117,10 +117,11 @@ export const EIGHT_FROM: string | null = '2028-W01';
 export const EIGHT_START = 5;
 
 /** The week's mountain, by its week index: the five's turn (2 a week, never the same twice running), then the eight's
- *  (3 a week, the same). */
-export function trialMountainId(i: number): string {
-  const from = EIGHT_FROM === null ? Infinity : weekIndex(EIGHT_FROM);
-  return i >= from ? EIGHT_TURN[((((i - from) * 3 + EIGHT_START) % 8) + 8) % 8] : FIVE_TURN[(((i * 2) % 5) + 5) % 5];
+ *  (3 a week, the same). Round 12 (r1): the eight's first week and its start are arguments, today's by default, so a
+ *  test or a digest can pin the five's turn (`from` null) or try the pair the main lane sets at release. */
+export function trialMountainId(i: number, from: string | null = EIGHT_FROM, start: number = EIGHT_START): string {
+  const at = from === null ? Infinity : weekIndex(from);
+  return i >= at ? EIGHT_TURN[((((i - at) * 3 + start) % 8) + 8) % 8] : FIVE_TURN[(((i * 2) % 5) + 5) % 5];
 }
 const MOODS: readonly Mood[] = [Mood.Blizzard, Mood.Lantern, Mood.GlassIce, Mood.Comet, Mood.Haunted, Mood.Powder];
 const EVENTS: readonly ChaosEvent[] = [ChaosEvent.Avalanche, ChaosEvent.Yeti, ChaosEvent.GiftStorm, ChaosEvent.GhostTrain];
@@ -147,10 +148,10 @@ export function familyPool(f: CharmFamily): number {
  * own draws. A Trial is never a second Cup: its mood is never the Cup's, and a week raced on the clock always has a
  * twist of its own as well (the mirror, a sky or one family).
  */
-export function trialFor(week: string): Trial {
+export function trialFor(week: string, eightFrom: string | null = EIGHT_FROM, eightStart: number = EIGHT_START): Trial {
   const seed = trialSeed(week);
   const i = weekIndex(week);
-  const mountain = trialMountainId(i);
+  const mountain = trialMountainId(i, eightFrom, eightStart);
   let measure = MEASURES[((i % 4) + 4) % 4];
   // (Round 9: the Old Run has no landings to stomp, so its perfect-landing week is a style week.)
   if (measure === 'perfects' && mountain === 'oldrun') measure = 'score';

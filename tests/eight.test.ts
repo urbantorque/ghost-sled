@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { EIGHT_FROM, EIGHT_START, EIGHT_TURN, FIVE_TURN, trialFor, trialMountainId, weekIndex } from '../src/game/trial';
+import { EIGHT_FROM, EIGHT_START, EIGHT_TURN, FIVE_TURN, MEASURES, trialFor, trialMountainId, weekIndex } from '../src/game/trial';
 import { LEGS, startNight } from '../src/game/modes';
 import { ALL_EVENTS, ChaosEvent, Mood, eventAllowed, rollChaos, withEvents } from '../src/sim/chaos';
 import { MOUNTAINS } from '../src/sim/mountains';
@@ -27,6 +27,52 @@ describe('the Trials turn', () => {
     for (let i = from - 2; i < from + 60; i++) expect(trialMountainId(i + 1), `week ${i + 1}`).not.toBe(trialMountainId(i));
     // (Its first week's Trial is named: every mountain the turn reaches has its words.)
     expect(trialFor(EIGHT_FROM).name).not.toMatch(/undefined/);
+  });
+});
+
+// Round 12 (r1): EIGHT_FROM and EIGHT_START are arguments, today's by default, so the turn holds for whatever pair the
+// main lane sets at release: today's, R0's example ('2026-W53' with 5, which failed tests/trials.test.ts's four-week
+// measure check in 16 of 37 windows when set as the constants), and others.
+const PAIRS: ReadonlyArray<[string, number]> = [[EIGHT_FROM ?? '2028-W01', EIGHT_START], ['2026-W53', 5], ['2027-W02', 6], ['2027-W27', 7]];
+const weekAt = (i: number): string => {
+  // (The ISO week whose index is i: walk from a known week.)
+  const base = weekIndex('2026-W01');
+  const y = 2026 + Math.floor((i - base) / 53);
+  for (let yy = y - 1; yy <= y + 1; yy++) for (let w = 1; w <= 53; w++) {
+    const k = `${yy}-W${String(w).padStart(2, '0')}`;
+    if (weekIndex(k) === i) return k;
+  }
+  throw new Error(`no week ${i}`);
+};
+
+describe('the Trials turn, for any EIGHT_FROM and EIGHT_START the main lane sets', () => {
+  for (const [from, start] of PAIRS) {
+    it(`${from} from ${start}: the five before it, the eight from it, never the same mountain two weeks running`, () => {
+      const at = weekIndex(from);
+      for (let i = at - 30; i < at; i++) expect(trialMountainId(i, from, start)).toBe(FIVE_TURN[(((i * 2) % 5) + 5) % 5]);
+      const seen = new Set<string>();
+      for (let i = at; i < at + 8; i++) seen.add(trialMountainId(i, from, start));
+      expect(seen.size).toBe(8);
+      for (let i = at - 2; i < at + 60; i++) expect(trialMountainId(i + 1, from, start), `week ${i + 1}`).not.toBe(trialMountainId(i, from, start));
+    });
+
+    it(`${from} from ${start}: the measure turns every four weeks, the Old Run's perfect-landing week a style week`, () => {
+      const at = weekIndex(from);
+      for (let i = at - 4; i < at + 40; i++) {
+        const t = trialFor(weekAt(i), from, start);
+        const due = MEASURES[((i % 4) + 4) % 4];
+        expect(t.measure, t.week).toBe(t.mountain === 'oldrun' && due === 'perfects' ? 'score' : due);
+        expect(t.name, t.week).not.toMatch(/undefined/);
+      }
+    });
+  }
+
+  it('by default is the constants, and a null first week keeps the five for good', () => {
+    for (let i = weekIndex('2026-W01'); i < weekIndex('2026-W01') + 200; i++) {
+      expect(trialMountainId(i)).toBe(trialMountainId(i, EIGHT_FROM, EIGHT_START));
+      expect(trialMountainId(i, null)).toBe(FIVE_TURN[(((i * 2) % 5) + 5) % 5]);
+    }
+    expect(trialFor('2027-W12')).toEqual(trialFor('2027-W12', EIGHT_FROM, EIGHT_START));
   });
 });
 
