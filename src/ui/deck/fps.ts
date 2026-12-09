@@ -5,7 +5,7 @@ import { type Deck, deckOf } from './index';
 // leaves it out of a player's words (DEV_FILES), as it does the tools behind ?debug.
 
 export const FPS = {
-  'fps.corner': '{fps} fps · median {p50} ms · 95% {p95} ms · {tier} at {size}%',
+  'fps.corner': '{fps} fps, median {p50} ms, 95% {p95} ms · {tier} at {size}%',
   'fps.head': 'Frame Report',
   'fps.aria': 'Frame report for this run',
   'fps.tier.guess': '{tier}, guessed for this device',

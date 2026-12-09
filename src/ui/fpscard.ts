@@ -270,14 +270,17 @@ function drawCard(f: CardFacts, close: () => void): HTMLElement {
   card.append(sizes);
 
   const dl = el('dl', 'gs-fps-facts');
-  for (const [k, v] of [
-    [tf('fps.canvas'), f.canvas],
-    [tf('fps.gpu'), f.graphics],
-    [tf('fps.browser'), f.browser],
-    [tf('fps.build'), f.build],
+  for (const [k, v, name] of [
+    [tf('fps.canvas'), f.canvas, false],
+    [tf('fps.gpu'), f.graphics, true],
+    [tf('fps.browser'), f.browser, true],
+    [tf('fps.build'), f.build, true],
   ] as const) {
     const d = el('div', '');
-    d.append(el('dt', '', k), el('dd', '', v));
+    const dd = el('dd', '', v);
+    // (A graphics card's, a browser's and a build's names are names: a page translator leaves them be.)
+    if (name) dd.translate = false;
+    d.append(el('dt', '', k), dd);
     dl.append(d);
   }
   card.append(dl);
