@@ -5,6 +5,8 @@
 # browser slot (waiting as long as it takes), warms the origin (a fresh browser's first loads stall 9 to 13 s), runs the
 # job, closes its own session and gives the slot back.
 #   scripts/r12/r1-capture.sh <build: mine|base> <size: 907|800|1280> <job>...   (the jobs in one take of the slot)
+#   Run it from a copy (cp it to shots/r12/r1/tools/run-<n>.sh first) and stop it by killing the copy's bash and its
+#   take (browser-slot.sh take r12-r1-...) together: a take left waiting takes the slot later with no one to give it.
 #     starts   the title before the press, and the first seconds: fresh, novice-1, mid-2, novice-5, mid-10, mid-50
 #     walk     runs 6 to 10 from novice-5, ridden by the game's bot at a new player's skill
 #     fifty    run 51 from mid-50, at a middling skill
@@ -34,6 +36,15 @@ OUT="$MAIN/shots/r12/r1/cap/$BUILD-$SIZE/"
 S="r12-r1-cap"
 LANE="r12-r1-$BUILD-$SIZE"
 mkdir -p "$OUT"
+# (9 Dec, the main lane: a capture that died after its take held the slot 67 minutes and blocked every lane. The give
+# is an EXIT trap set before the take, so any end gives it back; a signal ends the script through it. Run a copy made
+# for the run, never this file: bash reads a script as it goes, and an edit under a waiting take is what killed it.)
+give_back() {
+  playwright-cli -s="$S" close >/dev/null 2>&1
+  bash "$MAIN/scripts/playtest/browser-slot.sh" give "$LANE" >/dev/null 2>&1 && echo "$(date +%H:%M:%S) gave the slot back"
+}
+trap give_back EXIT
+trap 'exit 143' TERM INT HUP
 bash "$MAIN/scripts/playtest/browser-slot.sh" take "$LANE" >/dev/null || { echo "no slot"; exit 2; }
 echo "$(date +%H:%M:%S) took the slot"
 playwright-cli -s="$S" open --config="$CFG" >/dev/null 2>&1
@@ -65,5 +76,3 @@ esac
 echo "$(date +%H:%M:%S) $JOB $(head -c 200 "$OUT$JOB.json")"
 playwright-cli -s="$S" goto about:blank >/dev/null 2>&1
 done
-playwright-cli -s="$S" close >/dev/null 2>&1
-bash "$MAIN/scripts/playtest/browser-slot.sh" give "$LANE" >/dev/null && echo "$(date +%H:%M:%S) gave the slot back"
