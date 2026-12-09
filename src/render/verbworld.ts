@@ -976,7 +976,7 @@ export class VerbWorld {
    * Round 12 (b1, S3; notes/r12-s0.md section 7): the Caldera Leap was read as collapse. Its run-up was one still picture,
    * and what moved were the caldera's embers, streaking past in depth like a falling span's debris. The speed asked is
    * now a thing that moves: a line of fire runs along each bank of the causeway, its head ahead of the rider by what the
-   * sled lacks of the forge gate's speed, so it races away from a slow sled and falls behind one fast enough (a dash).
+   * sled lacks of the forge gate's speed, so it races away from a slow sled and rides at the side of one fast enough.
    * Ground-fixed flames light as the head passes them and burn down behind it, so the fire is seen to run along the bank.
    * Glows only (the kit's one draw). Under reduced motion it keeps its place without flicker.
    */
@@ -984,7 +984,9 @@ export class VerbWorld {
     const { kit, s } = ctx;
     const c = ctx.course;
     const p = l.p;
-    const want = Math.max(-16, Math.min(28, (p.speed - s.speed) * 1.7 - 4));
+    // (Never behind the sled: a rider fast enough rides with the fire's head at its side, a few metres on, where the chase
+    // lens sees it; the first cut put it 4 m behind at the speed asked, out of the frame on every winning ride.)
+    const want = Math.max(5, Math.min(30, (p.speed - s.speed) * 1.7 + 7));
     if (Number.isNaN(l.pace)) l.pace = want;
     else l.pace += (want - l.pace) * (1 - Math.exp(-Math.max(0, ctx.dt) * 2.4));
     const head = Math.min(l.lip - 1, s.z + l.pace);
