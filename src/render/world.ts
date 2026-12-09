@@ -441,7 +441,7 @@ export class World {
   private trailMote: Color | null = null;
   private trailRate = 0;
   private trailStyle: TrailDef['moteStyle'] = 'flick';
-  private readonly feedTrail = { pos: new Vector3(), vel: new Vector3(), heading: 0, speed: 0, grounded: true, active: false, time: 0, eye: new Vector3() };
+  private readonly feedTrail = { pos: new Vector3(), vel: new Vector3(), heading: 0, speed: 0, grounded: true, active: false, time: 0, eye: new Vector3(), px: 0 };
   private readonly postV = new Vector3();
   /** The spray thrown up, against plain snow's (Honey Plume's rooster tail is twice as tall). */
   private trailPlume = 1;
@@ -2200,6 +2200,8 @@ export class World {
     this.feedTrail.active = v.mode === 'run' && showRider && !s.crashed && !this.moments.tumbling;
     this.feedTrail.time = v.time;
     this.feedTrail.eye.copy(this.cam.camera.position);
+    // (Round 12, the g1 lane, G2: a drawn pixel's metres a metre off, at the scale drawn: no ribbon thinner, trailforms.ts.)
+    this.feedTrail.px = this.lanternPx > 0 ? (2 * Math.tan((this.cam.camera.fov * Math.PI) / 360)) / this.lanternPx : 0;
     this.trailForms.update(dt, this.feedTrail);
     if (this.trailForms.lightOn) pushLocalLight(this.trailForms.light.x, this.trailForms.light.y, this.trailForms.light.z, 1.0, 0.8, 0.5, 3.2, 0.9);
     if (showRider && this.rider.postLight(this.postV)) pushLocalLight(this.postV.x, this.postV.y, this.postV.z, 1.0, 0.82, 0.52, 2.6, 0.75);
@@ -3241,6 +3243,8 @@ export class World {
       bands.uFriendX.value = c.centerX(fl.z);
       bands.uFriendHW.value = c.halfWidth(fl.z) + 2;
     } else bands.uFriendHW.value = 0;
+    // (Round 12, the g1 lane, G2: the bands' thinnest in full-size pixels at every scale, materials.ts distBand.)
+    bands.uBandPx.value = this.renderScale;
   }
 
   /** Round 8: what the sim says the rider is doing in the air, for its pose (rider.ts, trickpose.ts); a deep grab
