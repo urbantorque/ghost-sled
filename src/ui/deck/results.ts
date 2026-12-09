@@ -132,6 +132,8 @@ export const RESULTS = {
   'results.verdict.best': 'best {time}',
   'results.verdict.join': '{a} · {b}',
   'results.verdict.wreck': 'Last time you finished in {time}',
+  // (Round 12, dev only, ?r12open=soft: a slower run that opened a mountain, R0's other way, set against the honest line.)
+  'results.verdict.lastTime': 'Last time {time}',
   // (Where the time went, and so what to try: the stage with the most to find, and what cost it there.)
   'results.find': '{gap} to find in {stage}',
   'results.find.still': '{gap} still to find in {stage}',

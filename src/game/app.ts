@@ -4044,7 +4044,7 @@ export class App {
       comboPaid: this.teach.paid,
       // (Round 12, R1: the verdict in the points line's place, the run's goal for its payoff, and the next run's goal,
       // chosen after Run Again's promise above, as the press will choose it.)
-      verdict: this.verdictNow(sim, you),
+      verdict: this.verdictNow(sim, you, unlockedMountains.length > 0),
       // (Round 12, R1: what the Voice may have dropped in the run, said in Details.)
       // (Round 12: your best's ghost in this race was set before the window's rules, as the best held when it started.)
       bestOld: !!this.bestAtStart && oldRules(this.bestAtStart),
@@ -4390,14 +4390,17 @@ export class App {
 
   /** Round 12 (R1, R4): the verdict on this run (verdict.ts): against the last run here and the best as it started,
    *  with the stage each fall came in and the set pieces lost. A night's leg and a Trial have their own lines. */
-  private verdictNow(sim: Sim, you: Standing): Verdict | null {
+  private verdictNow(sim: Sim, you: Standing, opening = false): Verdict | null {
     if (this.night || this.trialRun) return null;
     const stages = sim.course.stages.map((s, i, all) => (i === all.length - 1 ? td('details.stage.last') : stageName(s)));
     const lost = this.spineFacts.moments.flatMap((m) => {
       const p = m.won ? undefined : sim.plays.find((q) => q.key === m.key);
       return p ? [{ name: pieceName(p.key), stage: p.stage }] : [];
     });
-    return verdictOf({ time: you.time, last: this.lastAtStart, best: this.bestAtStart, newBest: this.newBestTime, laps: stageSeconds(sim.stageTicks), stages, fallsIn: this.fallsIn, lost });
+    // (Round 12, R1, dev server only: `?r12open=soft` words a slower run that opened a mountain without "slower", R0's
+    // other way, for the readers and the blind critic to set against the honest line, which is the default.)
+    const soft = import.meta.env.DEV && opening && DEV.get('r12open') === 'soft';
+    return verdictOf({ time: you.time, last: this.lastAtStart, best: this.bestAtStart, newBest: this.newBestTime, laps: stageSeconds(sim.stageTicks), stages, fallsIn: this.fallsIn, lost, soft });
   }
 
   /** Round 12 (R1): the run's one goal on the mountain picked now (goals.ts runGoal): the title's Ride names it, the
