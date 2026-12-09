@@ -17,6 +17,8 @@ export const DETAILS = {
   // The race.
   'details.race.you': 'You',
   'details.race.best': 'Your best',
+  // (Round 12: your best kept from before the window's rules, until beaten. Not "Old best", a best cleared.)
+  'details.race.bestOld': 'Your best, before the update',
   'details.race.order': 'Finishing order',
   'details.race.won': 'You were {gap} faster than {name} in Stage {stage}.',
   'details.race.lost': 'You lost {gap} to {name} in Stage {stage}.',
@@ -30,12 +32,37 @@ export const DETAILS = {
   // (Round 10, wave B, the sixth reader round: a mountain opened by ghosts overtaken, with nothing saying how many.)
   // (Round 11, clear3: the ghosts behind you at the line, as the results say it.)
   'details.race.overtook': { one: 'You beat 1 ghost to the line.', other: 'You beat {n} ghosts to the line.' },
+  // Round 12 (R1): each race to the pillars, said here whether or not the run said it (q1's "Where the drops go").
+  'details.race.pillarsWon': 'You beat {name} to the pillars.',
+  'details.race.pillarsLost': '{name} beat you to the pillars.',
+  // Round 12 (R1, R2): "Call your rival", from level 7: a rider of this race to race each run here, until beaten.
+  'details.race.call': 'Race',
+  'details.race.called': 'Your rival',
+  'details.race.callAria': 'Race {name} each run here',
+  'details.race.calledAria': '{name} is your rival here. Press to stop',
+  'details.race.callHow': 'Pick your rival: they race you each run here until you beat them.',
   // Your run.
   'details.run.wreck': '{m} down',
   'details.run.wiped': 'Wiped out',
   'details.run.medal': 'Medal for your time',
   'details.run.medalName': ' {medal}',
   'details.run.points': 'Points',
+  // Round 12 (R1, R5): the points left the results' moment for this line, with what the trick chains paid: the run's
+  // combo called in the run is said here once a busy moment dropped it.
+  'details.run.pointsChains': '{n}, {chains} from trick chains',
+  'details.run.pointsBest': '{n}, your best here',
+  'details.run.pointsChainsBest': '{n}, your best here, {chains} from trick chains',
+  // (Round 12, R1: each stage against the last run, under the clock its card said: where the time went.)
+  'details.stage.quicker': '{gap} quicker than last time',
+  'details.stage.slower': '{gap} slower than last time',
+  'details.stage.same': 'Same as last time',
+  'details.stage.falls': { one: '1 fall', other: '{n} falls' },
+  'details.stage.lost': '{piece} lost',
+  'details.run.falls': 'Falls',
+  'details.run.saves': 'Saved by the lantern',
+  'details.run.survived': 'Survived',
+  'details.run.charms': 'Charms taken',
+  'details.run.and': '{list} and {last}',
   'details.run.chain': 'Best trick chain',
   'details.run.chainPoints': '{n} points',
   'details.run.perfects': 'Perfect landings',
@@ -125,6 +152,8 @@ export const DETAILS = {
   'details.mission.doneNow': 'Done this run, ',
   'details.mission.done': 'Done',
   'details.mission.of': '{v} of {t}',
+  // (Round 12, R1, R5: a score mission says this run's points beside its best, as the run no longer counts them.)
+  'details.mission.ofRun': '{v} of {t}, {run} this run',
   'details.mission.swap': 'Swap Mission',
   'details.mission.swapAria': 'Swap the mission: {text}',
   'details.mission.swapped': 'Mission swapped.',

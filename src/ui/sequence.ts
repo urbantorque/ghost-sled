@@ -13,7 +13,7 @@ import { tr } from './deck/results';
 import { medalWord } from './deck/names';
 import { tn } from './deck/night';
 import { prizeWords } from './deck/books';
-import { firstFinish, levelOf, runGoalWords, shortMountain } from '../game/goals';
+import { firstFinish, goalRider, levelOf, runGoalWords, shortMountain } from '../game/goals';
 import { reachAt, xpNamed } from '../game/reached';
 
 // Round 9 (U2): the results in three beats over the live scene, about 2.5 s (round 8's directed sequence was about
@@ -161,7 +161,8 @@ function buttonFinds(m: ResultsModel): boolean {
 function plainAgain(m: ResultsModel): boolean {
   const p = m.spine?.primary ?? null;
   const label = m.runAgainLabel?.text ?? p?.text ?? tr('results.button.again');
-  return !!p && p.kind === 'again' && p.text === label && !m.unlockedMountains?.length && !m.trial && !nightDepth(m);
+  // (A mission's Run Again rides this mountain as a plain one does: its reason is the next run's goal too.)
+  return !!p && (p.kind === 'again' || p.kind === 'mission') && p.text === label && !m.unlockedMountains?.length && !m.trial && !nightDepth(m);
 }
 
 /** Round 11 (teach1): the level as the results read it out, with its XP once XP is named (game/reached.ts XP_RUN). */
@@ -289,6 +290,15 @@ function momentFact(m: ResultsModel): MomentFact | null {
     if (fin.bestTime === null) return { before: tr(firstFinish(m.runs) ? 'results.fact.firstEver' : 'results.fact.first'), name: null, after: '', tone: 'best', who: null, rider: null };
     const gap = timeGap(fin.seconds, fin.bestTime);
     return { before: gap >= 1 ? tr('results.fact.newBest', { gap: nb(gapSeconds(gap)) }) : tr('results.fact.newBestBare'), name: null, after: '', tone: 'best', who: null, rider: null };
+  }
+  // Round 12 (R1): the run's goal paid off: the rider Ride named, against you, before the nearest rider.
+  const gr = goalRider(m.goal ?? null);
+  const g = gr ? m.ghosts.find((x) => x.name === gr && x.kind !== 'you') : undefined;
+  if (g) {
+    const ahead = aheadOf(ghostAt(g), youAt(m));
+    const gap = ahead ? margin(ghostAt(g), youAt(m)) : margin(youAt(m), ghostAt(g));
+    const who = g.kind === 'grudge' ? 'grudge' : 'ghost';
+    if (gap !== null) return { before: tr(ahead ? 'results.fact.behind' : 'results.fact.ahead', { gap: nb(gap) }), name: g.name, after: '', tone: 'plain', who, rider: null };
   }
   if (near && near.name) {
     const who = near.kind === 'grudge' ? 'grudge' : near.kind === 'you' ? 'you' : 'ghost';

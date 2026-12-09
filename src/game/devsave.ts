@@ -66,7 +66,8 @@ export function shiftSave(save: Record<string, unknown>, from: string, to: strin
     return out;
   };
   const dated = (k: string): boolean => k.startsWith('daily:') || k.startsWith('cup:') || k.startsWith('trial:');
-  for (const f of ['best', 'grudge', 'runTimes', 'runDists']) if (s[f]) s[f] = rekey(s[f], (k) => (dated(k) ? null : k));
+  // (Round 12, r1: and each mountain's last run and called rival, keyed as runTimes is.)
+  for (const f of ['best', 'grudge', 'runTimes', 'runDists', 'runLast', 'rivals']) if (s[f]) s[f] = rekey(s[f], (k) => (dated(k) ? null : k));
   if (s.daily) {
     s.daily.key = day(s.daily.key);
     s.daily.last = day(s.daily.last);

@@ -4,7 +4,7 @@ import { contractText, metricOf, type ContractRun } from './contracts';
 import { type Board, NEAR_GOLD_S, NEAR_RUNG_S, bestStanding, medalsHeld, spotOn } from './ladder';
 import { type RunSummary, missionDef, missionTier } from './missions';
 import { NAMED_FROM, reachAt, xpNamed } from './reached';
-import type { SaveData } from './save';
+import { type SaveData, oldRules } from './save';
 import type { Contract, RecentRun } from './spinesave';
 import { homeTime, mountainOpen, nextDuel } from './twelve';
 import { tr } from '../ui/deck/results';
@@ -356,7 +356,9 @@ export interface RunGoal {
   of?: number;
   /** A mission's words ("Ride 2,000 m in one run"); how far from it ("12 m short"). */
   text?: string;
-  short?: string;
+  short?: string;
+  /** A best set under the rules before round 12's window (save.ts oldRules), marked until beaten. */
+  old?: boolean;
 }
 
 export interface RunGoalInput {
@@ -416,7 +418,8 @@ export function runGoal(d: SaveData, i: RunGoalInput): RunGoal | null {
   }
   if (unlock) return unlockGoal(unlock);
   const best = d.best[k]?.time ?? 0;
-  if (best > 0) return { kind: 'best', key: k, time: best };
+  // (Round 12: a best set before the window's rules says so, until it is beaten: save.ts oldRules.)
+  if (best > 0) return { kind: 'best', key: k, time: best, ...(oldRules(d.best[k]) ? { old: true } : {}) };
   return { kind: 'first', key: k };
 }
 
@@ -441,7 +444,7 @@ export function runGoalWords(g: RunGoal): string | null {
       // ("more" once some are beaten: a fresh save's first run beats its first four.)
       return tt((g.of ?? 0) > (g.n ?? 0) ? 'title.ride.goalGhosts' : 'title.ride.goalGhostsFirst', { n: g.n ?? 0, mountain: g.text ?? '' });
     case 'best':
-      return g.time ? tt('title.ride.goalBest', { time: clock(g.time) }) : null;
+      return g.time ? tt(g.old ? 'title.ride.goalBestOld' : 'title.ride.goalBest', { time: clock(g.time) }) : null;
     case 'first':
       return tt('title.ride.goalFirst');
     default:

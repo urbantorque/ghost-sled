@@ -1,6 +1,6 @@
 import type { MedalSet, ResultsGhost, ResultsModel, UIHandlers } from './contract';
 import type { InputMode } from '../game/input';
-import { type Standing, aheadOf, byStanding, clock, splitGap } from '../game/standing';
+import { type Standing, aheadOf, byStanding, clock, gapSeconds, splitGap, timeGap } from '../game/standing';
 import { h, kbd, Layer, padBtn, type Ctx } from './dom';
 import { fmt, metres, ordinal, progFigures, seconds } from './fmt';
 import { b9, closeTopSheet, ico9, medalDisc, openSheet, sheetFrame, topSheet } from './kit9';
@@ -274,6 +274,7 @@ export class Results {
         this.pressed.add('swap');
         this.hd.onSwapMission?.(id);
       },
+      call: m.rivalCall && this.hd.onCallRival ? { called: m.rivalCall.called, pick: (name) => this.hd.onCallRival?.(name) } : null,
     });
     // (The one button stands in the sheet's own foot, under the scrolling list: the last rows end above it.)
     f.el.append(foot);
@@ -360,6 +361,8 @@ interface DetailsActs {
   swap: { id: string; text: string } | null;
   swapped: boolean;
   onSwap(id: string): void;
+  /** Round 12 (R2): "Call your rival": the rider called here, and the pick. */
+  call: { called: string | null; pick(name: string | null): void } | null;
 }
 
 const youAt = (m: ResultsModel): Standing => ({ time: m.finish?.seconds ?? null, distance: m.distance });
@@ -380,6 +383,33 @@ function section(title: string, ...kids: Array<Node | null>): HTMLElement {
 /** One row: its words, and its figure with its word at the far end. */
 function row(t: Node | string | Array<Node | string | null>, v: Node | string | null, cls = ''): HTMLLIElement {
   return h('li', `gs9-row${cls ? ` ${cls}` : ''}`, h('span', 'gs9-row-t', ...(Array.isArray(t) ? t : [t])), v !== null ? h('span', 'gs9-row-v gs9-num', v) : null);
+}
+
+/** Round 12 (R1, R4): a stage's sub-line in Details: against the last run, its falls, a set piece lost there. */
+function stageSub(r: { seconds: number; vsLast: number | null; falls: number; lost: string | null } | null): string | null {
+  if (!r) return null;
+  const parts: string[] = [];
+  if (r.vsLast !== null) {
+    const g = timeGap(r.seconds, r.seconds - r.vsLast);
+    parts.push(g === 0 ? td('details.stage.same') : td(r.vsLast > 0 ? 'details.stage.slower' : 'details.stage.quicker', { gap: nb(gapSeconds(g)) }));
+  }
+  if (r.falls > 0) parts.push(td('details.stage.falls', { n: r.falls }));
+  if (r.lost) parts.push(td('details.stage.lost', { piece: r.lost }));
+  return parts.length ? parts.join(', ') : null;
+}
+
+/** Round 12 (R1, R5): the points row: the run's points, a best where a run here came before, what the chains paid. */
+export function pointsWords(m: Pick<ResultsModel, 'score' | 'newBest' | 'verdict' | 'ridden'>): string {
+  const n = fmt(Math.round(m.score));
+  const chains = Math.round(m.ridden?.chains ?? 0);
+  const best = m.newBest && !!m.verdict && m.verdict.vs !== 'none';
+  if (chains > 0) return td(best ? 'details.run.pointsChainsBest' : 'details.run.pointsChains', { n, chains: fmt(chains) });
+  return best ? td('details.run.pointsBest', { n }) : n;
+}
+
+/** Names as a list read aloud: "A, B and C". */
+function andList(xs: readonly string[]): string {
+  return xs.length < 2 ? (xs[0] ?? '') : td('details.run.and', { list: xs.slice(0, -1).join(', '), last: xs[xs.length - 1] });
 }
 
 /** A row of medals in words: "Stage 1 gold, whole run bronze", only what you hold. */
@@ -406,10 +436,20 @@ function detailsBody(body: HTMLElement, m: ResultsModel, ctx: Ctx, hd: UIHandler
     list.setAttribute('aria-label', td('details.race.order'));
     let i = 1;
     const fig = (s: Standing): string => (s.time !== null ? clock(s.time) : metres(s.distance));
+    // (Round 12, R2: "Call your rival" from level 7: a button on each rider's row; the rider called says so.)
+    const call = acts.call;
+    const callBtn = (name: string, n: number): HTMLButtonElement | null => {
+      if (!call) return null;
+      const on = call.called === name;
+      const b = b9(ctx, 'quiet', td(on ? 'details.race.called' : 'details.race.call'), { cls: 'gs12-call', fk: `call-${n}`, aria: td(on ? 'details.race.calledAria' : 'details.race.callAria', { name }), onClick: () => call.pick(on ? null : name) });
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
+      return b;
+    };
     const add = (name: string, s: Standing, cls: string): void => {
       const n = h('span', '', name);
       if (cls !== 'is-you') n.setAttribute('translate', 'no');
-      const li = row([h('span', 'gs9-order-n gs9-num', String(i++)), n], fig(s), cls);
+      const pick = cls === 'is-ghost' || cls === 'is-grudge' ? callBtn(name, i) : null;
+      const li = row([h('span', 'gs9-order-n gs9-num', String(i++)), n], pick ? h('span', 'gs12-call-v', fig(s), pick) : fig(s), cls);
       if (cls === 'is-you') li.setAttribute('aria-current', 'true');
       list.append(li);
     };
@@ -419,7 +459,7 @@ function detailsBody(body: HTMLElement, m: ResultsModel, ctx: Ctx, hd: UIHandler
         add(td('details.race.you'), me, 'is-you');
         mine = true;
       }
-      add(g.kind === 'you' ? td('details.race.best') : g.name, ghostAt(g), g.kind === 'grudge' ? 'is-grudge' : g.kind === 'you' ? 'is-best' : 'is-ghost');
+      add(g.kind === 'you' ? td(m.bestOld ? 'details.race.bestOld' : 'details.race.best') : g.name, ghostAt(g), g.kind === 'grudge' ? 'is-grudge' : g.kind === 'you' ? 'is-best' : 'is-ghost');
     }
     if (!mine) add(td('details.race.you'), me, 'is-you');
     const notes: string[] = [];
@@ -433,16 +473,24 @@ function detailsBody(body: HTMLElement, m: ResultsModel, ctx: Ctx, hd: UIHandler
     // (Round 10, wave B, the sixth reader round: a mountain opened by ghosts overtaken, with nothing saying how many.)
     // (A first finish says it in its moment already.)
     if (m.ghostsPassed > 0 && !first) notes.push(td('details.race.overtook', { n: m.ghostsPassed }));
+    if (call && !call.called) notes.push(td('details.race.callHow'));
+    // (Round 12, R1: each race to the pillars, which a busy moment in the run may have kept unsaid.)
+    for (const r of m.ridden?.races ?? []) notes.push(td(r.won ? 'details.race.pillarsWon' : 'details.race.pillarsLost', { name: r.name }));
     body.append(section(td('details.sec.race'), list, ...notes.map((n) => notP(n))));
   }
 
   // Your run: the clock at each stage line against your best, and what it did worth naming.
   const run = h('ul', 'gs9-list');
-  for (const s of fin?.splits ?? []) {
+  const rd = m.ridden ?? null;
+  (fin?.splits ?? []).forEach((s, i) => {
     const g = s.vsBest === null ? null : splitGap(s.seconds, s.vsBest);
     const vs = s.vsBest === null ? '' : g === null ? td('details.split.level') : td(s.vsBest < 0 ? 'details.split.ahead' : 'details.split.behind', { gap: nb(g) });
-    run.append(row(s.name, `${clock(s.seconds)}${vs}`));
-  }
+    // (Round 12, R1, R4: under the clock its card said, the stage against the last run, its falls and a piece lost:
+    // where the time went.)
+    const sub = stageSub(m.verdict?.rows[i] ?? null);
+    const at = clock(s.seconds) + vs;
+    run.append(row(s.name, sub ? h('span', '', at, h('span', 'gs12-row-sub', sub)) : at));
+  });
   if (!fin) run.append(row(m.crashCause || td('details.run.wiped'), td('details.run.wreck', { m: metres(m.distance) })));
   const em = eventMedal(m);
   if (fin && fin.medal > 0 && !m.trial && !em) run.append(row(td('details.run.medal'), h('span', '', medalDisc(fin.medal), td('details.run.medalName', { medal: MEDAL[fin.medal] }))));
@@ -450,7 +498,14 @@ function detailsBody(body: HTMLElement, m: ResultsModel, ctx: Ctx, hd: UIHandler
   const said = (v: string, k: 'bestCombo' | 'perfects' | 'maxAir'): string => (rec.has(k) ? td('details.run.record', { v }) : v);
   // (Round 10: the word list's words: "Points", not "Style score"; a trick chain, not a combo; perfect landings in a
   // row, not a stomp streak.)
-  run.append(row(td('details.run.points'), fmt(m.score)));
+  // (Round 12, R1, R5: the points' one line, off the results' moment: what the trick chains paid, and a best only where
+  // there was a run here before.)
+  run.append(row(td('details.run.points'), pointsWords(m)));
+  if (rd && rd.falls > 0) run.append(row(td('details.run.falls'), fmt(rd.falls)));
+  if (rd && rd.saves > 0) run.append(row(td('details.run.saves'), fmt(rd.saves)));
+  if (rd?.survived.length) run.append(row(td('details.run.survived'), andList(rd.survived)));
+  for (const p of rd?.pieces ?? []) if (p.line) run.append(row(p.name, p.line));
+  if (rd?.charms.length) run.append(row(td('details.run.charms'), andList(rd.charms)));
   if (m.bestCombo >= 1000) run.append(row(td('details.run.chain'), said(td('details.run.chainPoints', { n: fmt(m.bestCombo) }), 'bestCombo')));
   // (Round 10, wave B: before run 3, "Good landings", as the HUD says them: perfect landings are taught on run 3.)
   const good = runs < LANDING_RUN;
@@ -517,10 +572,12 @@ function detailsBody(body: HTMLElement, m: ResultsModel, ctx: Ctx, hd: UIHandler
     const mis = h('ul', 'gs9-list');
     for (const mv of m.missions) {
       const [v, t] = progFigures(Math.min(mv.progress, mv.target), mv.target, mv.dp);
+      // (Round 12, R1, R5: a score mission says this run's points too: the run no longer counts them in its first ten.)
+      const runPts = !mv.done && mv.id?.startsWith('score') && m.score > 0 ? fmt(Math.round(m.score)) : null;
       // (Round 11, clear4: before run 3 the HUD says a perfect landing "Good landing": the mission says it so. "Land 2
       // jumps perfectly" stood beside a run whose HUD had never said "perfect".)
       const text = runs < LANDING_RUN && mv.text === tm('mission.perfect', { n: mv.target }) ? tm('mission.perfect.early', { n: mv.target }) : mv.text;
-      const li = row([h('span', 'gs9-check', mv.done ? ico9('check') : null), text], mv.done ? (mv.justCompleted ? h('span', '', td('details.mission.doneNow'), giftsN(mv.reward)) : td('details.mission.done')) : td('details.mission.of', { v, t }), mv.done ? 'is-done' : '');
+      const li = row([h('span', 'gs9-check', mv.done ? ico9('check') : null), text], mv.done ? (mv.justCompleted ? h('span', '', td('details.mission.doneNow'), giftsN(mv.reward)) : td('details.mission.done')) : runPts ? td('details.mission.ofRun', { v, t, run: runPts }) : td('details.mission.of', { v, t }), mv.done ? 'is-done' : '');
       mis.append(li);
     }
     const swap = acts.swap;

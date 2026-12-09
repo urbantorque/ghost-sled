@@ -508,6 +508,29 @@
   height: 1.05em;
 }
 
+/* Round 12 (R2): "Call your rival" on a rider's row in Details: the time, then the pick, a full target. */
+.gs12-call-v {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-2);
+}
+
+.gs9-b.gs12-call {
+  min-height: 44px;
+  padding-inline: var(--sp-3);
+}
+
+.gs9-b.gs12-call[aria-pressed='true'] {
+  color: var(--c-you);
+}
+
+/* Round 12 (R1, R4): a stage's sub-line under its clock in Details: against the last run, its falls, a piece lost. */
+.gs9-row-v .gs12-row-sub {
+  display: block;
+  font-size: var(--fs-s);
+  font-weight: var(--fw-text);
+}
+
 .gs9-row.is-total {
   border-top: 1px solid var(--hair);
   padding-top: 4px;

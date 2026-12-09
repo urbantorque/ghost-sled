@@ -400,7 +400,7 @@ export class Title {
     b.append(sky, name);
     const rank = placeWords(c, reachIn(this.model ?? {}));
     const lock = lockWords(c, reachIn(this.model ?? {}));
-    const named = c.bestTime ? tt('title.chip.bestAria', { name: c.name, time: clock(c.bestTime) }) : c.name;
+    const named = c.bestTime ? tt(c.bestOld ? 'title.chip.bestOldAria' : 'title.chip.bestAria', { name: c.name, time: clock(c.bestTime) }) : c.name;
     b.setAttribute('aria-label', c.locked ? tt('title.chip.lockedAria', { name: c.name, how: lock }) : `${named}${rank ? `. ${rank}` : ''}`);
     if (c.locked) b.title = lock;
     b.addEventListener('click', () => {

@@ -151,3 +151,10 @@ describe('a race with one of The Twelve as it starts', () => {
     expect(plain(duelStartLine(duel, { time: 143.6, distance: 4560 }).sub)).toMatch(/^Beat 2:23\.6 on /);
   });
 });
+
+describe("a best kept from before the window's rules", () => {
+  it('Ride says it is from before the update, never "Old best"', () => {
+    expect(goalWhy({ kind: 'best', key: 'pinecrest', time: 112.2, old: true })).toBe('Beat your best from before the update: 1:52.2');
+    expect(goalWhy({ kind: 'best', key: 'pinecrest', time: 112.2 })).toBe('Beat your best: 1:52.2');
+  });
+});

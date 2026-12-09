@@ -19,6 +19,7 @@ export const TITLE = {
   'title.picker.aria': 'Pick a mountain',
   'title.chip.best': 'Best',
   'title.chip.bestAria': '{name}. Your best is {time}',
+  'title.chip.bestOldAria': '{name}. Your best is {time}, set before the update',
   'title.chip.lockedAria': '{name} is locked. {how}',
   // (A place on the mountain's riders: "the ladder" is named from run 11, reached.ts.)
   'title.chip.top': 'Fastest here',
@@ -82,6 +83,9 @@ export const TITLE = {
   'title.ride.goalGhosts': { one: 'Beat 1 more ghost to open {mountain}', other: 'Beat {n} more ghosts to open {mountain}' },
   'title.ride.goalGhostsFirst': { one: 'Beat 1 ghost to open {mountain}', other: 'Beat {n} ghosts to open {mountain}' },
   'title.ride.goalBest': 'Beat your best: {time}',
+  // (Round 12: a best kept from before the window's rules, marked until beaten; never "Old best", which is a best
+  // archived and cleared.)
+  'title.ride.goalBestOld': 'Beat your best from before the update: {time}',
   'title.ride.goalFirst': 'Set your first time here',
   'title.ride.goalAria': 'Ride {where}. {why}',
   // (Where it rides, in one phrase: the hour and the mirror said after the name.)

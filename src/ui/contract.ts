@@ -31,6 +31,8 @@ export interface MountainCard {
   bestTime?: number;
   /** The old course's best, shown as "Old best" until a new one exists (0 for none). */
   oldBest?: number;
+  /** Round 12: the best here was set before the window's rules (save.ts oldRules), marked until beaten. */
+  bestOld?: boolean;
   /** Round 9: where it stands on the unlock path (MountainDef.unlockGhosts) and whether it is the finale: the title's
    *  picker shows the mountains in that order, the finale last, whatever their index (three are appended in phase B). */
   unlockGhosts?: number;
@@ -151,6 +153,8 @@ export interface ResultsTwelve {
 }
 
 export interface MissionView {
+  /** Round 12 (R1): the mission's id, so a score mission can say this run's total. */
+  id?: string;
   text: string;
   progress: number;
   target: number;
@@ -438,6 +442,29 @@ export interface ResultsModel {
   nextGoal?: RunGoal | null;
   /** Round 12 (R1): the run's own goal, as Ride named it, for its payoff. */
   goal?: RunGoal | null;
+  /** Round 12 (R1): what the run's Voice may have kept off the screen, said in Details (q1's "Where the drops go"). */
+  ridden?: ResultsRidden | null;
+  /** Round 12: your best here, as its ghost rode, was set before the window's rules: Details says so. */
+  bestOld?: boolean;
+  /** Round 12 (R2): "Call your rival" is open (level 7) on this run's mountain: the rider called here, or null. */
+  rivalCall?: { called: string | null } | null;
+}
+
+/** Round 12 (R1): the run's facts the Voice may drop in the run, for Details. */
+export interface ResultsRidden {
+  /** Graveyards ridden past alive, by the names their markers use. */
+  survived: string[];
+  /** Each set piece's result, by its name and its chip's line. */
+  pieces: Array<{ name: string; line: string; won: boolean }>;
+  /** Each race to the pillars, by the rider raced. */
+  races: Array<{ name: string; won: boolean }>;
+  /** Points the trick chains paid. */
+  chains: number;
+  falls: number;
+  /** Crashes the lantern took. */
+  saves: number;
+  /** Charms taken at the gates, by name. */
+  charms: string[];
 }
 
 /** Your place on this mountain's ladder as the run left it, and what the run earned on it. */
@@ -545,6 +572,8 @@ export interface UIHandlers {
   onLightLantern?(id: string): void;
   /** Round 8: the results' secondary action: swap a mission held too long (ResultsSpine.swap.id). */
   onSwapMission?(id: string): void;
+  /** Round 12 (R2): call a rider of this race your rival here (null: stop). */
+  onCallRival?(name: string | null): void;
   /** Round 8: a beat of the results' sequence landed (ui/sequence.ts), for its sound: the rank bar starts a stretch of
    *  its fill, a page turns at the top, a card turns over (i its index), the one button comes forward. */
   onResultsBeat?(kind: 'fill' | 'page' | 'card' | 'button', i: number): void;
