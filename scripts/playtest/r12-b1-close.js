@@ -82,7 +82,12 @@ async (page) => {
       const field = g.ghosts.tracks.filter((t) => t.ready && t.finishTick >= 0).sort((a, b) => a.finishTick - b.finishTick);
       const you = gap === null ? null : field[Math.min(rider, field.length - 1)] || null;
       const want = you ? you.finishTick - Math.round(gap * 60) : -1;
-      const x0 = (z) => cc.safeX(z) + (you ? lat : 0);
+      // (Beside the raced rider's line only for the last 250 m: ridden off the safe line from the start, five runs in ten
+      // of the first batch went down on the way and the app started the next.)
+      const x0 = (z) => {
+        const k = Math.max(0, Math.min(1, (z - (line - 250)) / 120));
+        return cc.safeX(z) + (you ? lat * k * k * (3 - 2 * k) : 0);
+      };
       window.__pin = { on: true, line, want, field: field.map((t) => [t.entry.name, t.finishTick]) };
       const pinStep = () => {
         const r = window.__gs.run;
@@ -115,8 +120,12 @@ async (page) => {
       const vc = window.__clvc;
       let guard = 0;
       // (Fast while the line is more than five seconds off; a tick a frame after.)
-      while (g.run && !g.run.sim.s.finished && guard++ < 20000) vc.step(g.run.sim.s.z < window.__pin.line - 5 * Math.max(16, g.run.sim.s.speed) ? 100 : 1000 / 60);
-      return { finished: !!(g.run && g.run.sim.s.finished), tick: g.run ? g.run.sim.tick : -1 };
+      // (Three ticks a frame while far, not six: the pin holds the sled once a frame. A run that ends any other way, or a
+      // new run the app starts after one, stops the ride and says so.)
+      const run0 = g.run;
+      while (g.run === run0 && g.phase === 'run' && !g.run.sim.s.finished && guard++ < 40000) vc.step(g.run.sim.s.z < window.__pin.line - 5 * Math.max(16, g.run.sim.s.speed) ? 50 : 1000 / 60);
+      const same = g.run === run0;
+      return { finished: !!(same && g.run.sim.s.finished), tick: same ? g.run.sim.tick : -1, ended: same ? g.phase : 'a new run', z: same ? Math.round(g.run.sim.s.z) : null };
     });
     await page.evaluate((id) => (window.__raced = id), setup.you ? setup.you.id : null);
     const tag = gap === null ? 'solo' : `gap${gap >= 0 ? '+' : ''}${gap.toFixed(2)}`;
@@ -157,7 +166,7 @@ async (page) => {
     const ghostOver = frames.find((f) => f.gz !== null && f.gz >= setup.line)?.t ?? null;
     const minRate = Math.min(...frames.filter((f) => f.phase !== 'results').map((f) => f.rate));
     const under04 = frames.filter((f) => f.rate < 0.4).length / 60;
-    runs.push({ name, gap, setup, finished: log.finished, finishTick: meta.finishTick, close: meta.close, beatClose: meta.beat ? meta.beat.close || null : null, resultsAt, ghostOver, minRate, under04: Math.round(under04 * 100) / 100, frames: frames.filter((_, i) => i % 6 === 0) });
+    runs.push({ name, gap, setup, ride: log, finished: log.finished, finishTick: meta.finishTick, close: meta.close, beatClose: meta.beat ? meta.beat.close || null : null, resultsAt, ghostOver, minRate, under04: Math.round(under04 * 100) / 100, frames: frames.filter((_, i) => i % 6 === 0) });
   }
   await page.goto('about:blank', { waitUntil: 'commit', timeout: 5000 }).catch(() => {});
   return JSON.stringify({ reduced: c.reduced, runs, errors });

@@ -5,6 +5,9 @@
 #   bash scripts/r12/b1-shots.sh <jobs file> <log dir> [desk|phone]
 # A jobs line: <name>|<sp|close|render|any script path>|{ ...cfg... }  (sp: r12-b1-sp.js, cfg as window.__b1Cfg;
 # close: r12-b1-close.js, window.__clCfg; render: render.js, window.__renCfg).
+# A line "!<command>" runs the command in the worktree between two jobs, the page first sent to about:blank and then
+# left 8 s for the dev server to see the change (so a before side's src can be swapped in and back within one take:
+# a before and after pair is one wait for the slot, not two). Its output goes to <log dir>/swap.log.
 JOBS="$1"; LOGS="$2"; SIZE="${3:-desk}"
 HERE="$(cd "$(dirname "$0")" && pwd)"
 ROOT="$(cd "$HERE/../.." && pwd -W)"
@@ -29,6 +32,14 @@ playwright-cli -s="$S" goto "about:blank" >/dev/null 2>&1
 while IFS= read -r line <&3; do
   [ -z "$line" ] && continue
   case "$line" in \#*) continue ;; esac
+  case "$line" in
+    \!*)
+      playwright-cli -s="$S" goto "about:blank" >/dev/null 2>&1
+      (cd "$HERE/../.." && eval "${line#!}") >> "$LOGS/swap.log" 2>&1; rc=$?
+      echo "$(date +%H:%M:%S) ran: ${line#!} (exit $rc)"
+      sleep 8
+      continue ;;
+  esac
   name="${line%%|*}"; rest="${line#*|}"; kind="${rest%%|*}"; cfg="${rest#*|}"
   case "$kind" in
     sp) file="$ROOT/scripts/playtest/r12-b1-sp.js"; var="__b1Cfg" ;;
