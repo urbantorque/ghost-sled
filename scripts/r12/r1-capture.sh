@@ -11,6 +11,7 @@
 #     walk     runs 6 to 10 from novice-5, ridden by the game's bot at a new player's skill
 #     fifty    run 51 from mid-50, at a middling skill
 #     eleven   runs 11 and 12 from mid-10 (past level 7: Call your rival)
+#     again    runs 51 to 53 from mid-50 (every mountain open, so Run Again stays: verdicts against the last run)
 #     twenty   runs 21 and 22 from novice-20
 #     open     run 6 from novice-5, the save set one ghost short of the next mountain and its last run here quicker
 #              than the run can be (shots/r12/r1/tools/open-pre.js), so a real run is slower and opens a mountain;
@@ -67,6 +68,9 @@ case "$JOB" in
   eleven)
     playwright-cli -s="$S" eval "window.__t11c = { base: '$BASE', out: '$OUT', tag: '$JOB', tier: 'high', touch: false, save: 'mid-10', from: 11, runs: 2, skills: [0.45, 0.45], seed: 5211, every: 6 }" >/dev/null 2>&1
     timeout 1000 playwright-cli -s="$S" --raw run-code --filename="$ROOT/scripts/playtest/r12-r0-capture.js" 2>&1 | grep -v '^[╔║╚]' | grep -v '^$' > "$OUT$JOB.json" ;;
+  again)
+    playwright-cli -s="$S" eval "window.__t11c = { base: '$BASE', out: '$OUT', tag: '$JOB', tier: 'high', touch: false, save: 'mid-50', from: 51, runs: 3, skills: [0.5, 0.42, 0.55], seed: 5351, every: 6 }" >/dev/null 2>&1
+    timeout 1500 playwright-cli -s="$S" --raw run-code --filename="$MAIN/shots/r12/r1/tools/capture-pre.js" 2>&1 | grep -v '^[╔║╚]' | grep -v '^$' > "$OUT$JOB.json" ;;
   twenty)
     playwright-cli -s="$S" eval "window.__t11c = { base: '$BASE', out: '$OUT', tag: '$JOB', tier: 'high', touch: false, save: 'novice-20', from: 21, runs: 2, skills: [0.3, 0.3], seed: 5221, every: 6 }" >/dev/null 2>&1
     timeout 1000 playwright-cli -s="$S" --raw run-code --filename="$MAIN/shots/r12/r1/tools/capture-pre.js" 2>&1 | grep -v '^[╔║╚]' | grep -v '^$' > "$OUT$JOB.json" ;;
