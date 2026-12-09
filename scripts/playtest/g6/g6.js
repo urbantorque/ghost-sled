@@ -71,7 +71,7 @@ async (page) => {
   await p.waitForFunction(() => window.__gs && window.__gs.phase === 'run' && window.__gs.run && window.__gs.world, null, { timeout: 120000, polling: 250 });
   const loadMs = Date.now() - t0;
   const meta = await p.evaluate(
-    ({ tier, from, speed, fullSnow }) => {
+    ({ tier, from, speed, fullSnow, scaleIdx }) => {
       const g = window.__gs;
       const w = g.world;
       const snow0 = w.liteSnow;
@@ -82,7 +82,8 @@ async (page) => {
       if (tier === 'reached') g.tiers.force('low', g.tiers.tier);
       const s = g.scaler;
       s.frame = () => {};
-      s.go(0);
+      // (Pinned at full size, or at another of RENDER_SCALES by its index, `scaleIdx`: 1 is 0.85.)
+      s.go(scaleIdx || 0);
       window.__g6stop = false;
       const pin = () => {
         const rr = window.__gs.run;
@@ -117,7 +118,7 @@ async (page) => {
         snowAtLoad: snow0,
       };
     },
-    { tier: c.tier, from: c.from, speed: c.speed, fullSnow: c.fullSnow },
+    { tier: c.tier, from: c.from, speed: c.speed, fullSnow: c.fullSnow, scaleIdx: c.scaleIdx },
   );
   const cdp = await ctx.newCDPSession(p);
   if (c.throttle > 1) await cdp.send('Emulation.setCPUThrottlingRate', { rate: c.throttle });
