@@ -47,7 +47,7 @@ describe("round 12: S1's odds, inside the window", () => {
     expect(at('ember', 'cindergate', 'even').win.pace).toBeCloseTo(at('ember', 'cindergate', 'even').old.pace + 1, 9);
     expect(at('ember', 'cindergate', 'early').win.pace).toBeCloseTo(at('ember', 'cindergate', 'early').old.pace + 0.5, 9);
     const fl = at('lanternfall', 'firstflame', 'still');
-    expect(fl.win.flameTicks).toBe(Math.round(fl.old.flameTicks * 0.9));
+    expect(fl.win.flameTicks).toBe(Math.round(fl.old.flameTicks * 0.855));
     const lab = at('oldrun', 'labyrinth', 'even');
     expect(lab.win.need).toBe(Math.round(lab.old.need * 0.94));
     const lh = at('gullhaven', 'lighthouse', 'sweep');
@@ -57,10 +57,10 @@ describe("round 12: S1's odds, inside the window", () => {
     const st = at('gullhaven', 'seastacks', 'wide');
     expect(st.win.targets[0].hw).toBe(S1.stacksFirst);
     expect(st.win.targets.slice(1)).toEqual(st.old.targets.slice(1));
-    // The Serac Gate's fall: 0.95 of the sled's speed onto the span inside the window, 0.86 without.
+    // The Serac Gate's fall: the sled's own speed onto the span inside the window, 0.86 of it without.
     const sg = at('frostfang', 'seracgate', 'chase').old;
     expect(fallPace(sg, 40)).toBeCloseTo(Math.max(sg.pace, COLLAPSE_SHARE * 40), 9);
-    expect(fallPace(sg, 40, S1.share)).toBeCloseTo(Math.max(sg.pace, 0.95 * 40), 9);
+    expect(fallPace(sg, 40, S1.share)).toBeCloseTo(Math.max(sg.pace, 40), 9);
   });
 
   it("Frostfang's two pool records the lab's s1 left short (Yuki Snowfield, Freya Drift) replay as ridden: old records keep old rules", () => {

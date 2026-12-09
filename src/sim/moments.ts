@@ -807,16 +807,18 @@ export function momentPlays(course: Course, roll?: ChaosRoll, window = false): r
 
 /** Round 12, milestone 4's S1 (DECISIONS 454; notes/r12-s0.md section 5, its lab's tunes s2 and s3; notes/r12-f2.md
  *  for the figures): the set pieces' odds on a run inside the window. Too easy whoever rides, made harder: the Serac
- *  Gate's fall at 0.95 of the sled's speed onto the span (S1_SHARE, sim.ts), the Crevasse Fields' cars 2.75 m/s
- *  quicker, Cinder Gate's train 1 m/s (the early one 0.5), a tenth less of the First Flame's flame, the Labyrinth's
- *  split 6% quicker. A wall at one mark, brought down at that mark: the Lighthouse's first mark and the Sea Stacks' first
- *  gap wider. Every other number as round 11 has it. */
+ *  Gate's fall at the sled's own speed onto the span (S1_SHARE, sim.ts), the Crevasse Fields' cars 2.75 m/s quicker,
+ *  Cinder Gate's train 1 m/s (the early one 0.5), the First Flame's flame 0.855 as long, the Labyrinth's split 6%
+ *  quicker. A wall at one mark, brought down at that mark: the Lighthouse's first mark and the Sea Stacks' first gap
+ *  wider. Every other number as round 11 has it. (The span's share and the flame are one step past S0's: at S0's 0.95
+ *  and 0.9 both pieces were still over the band for both stand-ins, 84 and 82%, 76 and 79%; at these, 73 and 53%,
+ *  53 and 66%. The lab's tunes w1 and w2, scripts/r12/s0-tunes.ts.) */
 export const S1 = {
-  share: 0.95,
+  share: 1,
   crevasse: 2.75,
   cinder: 1,
   cinderEarly: 0.5,
-  flame: 0.9,
+  flame: 0.855,
   split: 0.94,
   beamFirst: 2.8,
   beamFirstNarrow: 2.4,

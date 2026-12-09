@@ -12,10 +12,10 @@ import { recordFromString, recordToString, replayRecord } from '../src/sim/repla
 
 const PRINT: Record<string, [string, number, number]> = {
   pinecrest: ['79764456', 7778, 99044],
-  frostfang: ['40c28d1', 8257, 55374],
+  frostfang: ['c26d8830', 8305, 53896],
   ember: ['99157f2c', 8203, 131608],
   sakura: ['8e754189', 8063, 65716],
-  lanternfall: ['881ad9fa', 7921, 102324],
+  lanternfall: ['c200b3b1', 7921, 102324],
   oldrun: ['90f7627e', 5620, 24174],
   gullhaven: ['7f5672d9', 9000, 81460],
   gablefall: ['bbe6af3e', 7695, 46752],
