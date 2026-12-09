@@ -438,10 +438,10 @@ describe('BeatRouter', () => {
     // a reader hears this; lost, who got there.)
     router.handle([{ type: 'showdown', tick: 2, phase: 'won', ghost: juno, markerZ: 1495 }]);
     expect(of('hud.raceEnd')).toHaveLength(1);
-    expect(of('fx.side').map((c) => (c[1] as { text: string }).text)).toEqual(['You got there first']);
-    expect(of('hud.say').map((c) => c[1])).toContain('You got there first');
+    expect(of('fx.side').map((c) => (c[1] as { text: string }).text)).toEqual(['You took the pillars']);
+    expect(of('hud.say').map((c) => c[1])).toContain('You took the pillars');
     router.handle([{ type: 'showdown', tick: 3, phase: 'lost', ghost: juno, markerZ: 1495 }]);
-    expect(of('fx.side').map((c) => (c[1] as { text: string }).text)).toEqual(['You got there first', 'Juno Vale got there first']);
+    expect(of('fx.side').map((c) => (c[1] as { text: string }).text)).toEqual(['You took the pillars', 'Juno Vale took the pillars']);
   });
 
   it('calls your own best "your best" in a race card (round 11, first2)', () => {

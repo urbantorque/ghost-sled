@@ -74,9 +74,10 @@ export const HUD = {
   // (Round 11, first2: "pulled away" with the rider 4 m off and in sight read as wrong.)
   'hud.call.pulledAway': '{name} pulled ahead',
   'hud.call.finishedFirst': '{name} finished first',
-  /** A race to the banner ("Reach the banner first"): who got to it. */
-  'hud.call.lightLost': '{name} got there first',
-  'hud.call.lightWon': 'You got there first',
+  /** A race to the banner ("Reach the pillars first"): who got to it. (Round 12, q1, Q5: the pillars named, so the
+   *  result is never read against the place: "Juno Vale got there first" came with the place at 1st. Four words.) */
+  'hud.call.lightLost': '{name} took the pillars',
+  'hud.call.lightWon': 'You took the pillars',
   'hud.call.combo': 'Combo',
   'hud.call.bestCombo': 'Best combo yet',
   'hud.call.comboLost': 'Combo lost',
