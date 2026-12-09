@@ -356,7 +356,7 @@ export interface RunGoal {
   of?: number;
   /** A mission's words ("Ride 2,000 m in one run"); how far from it ("12 m short"). */
   text?: string;
-  short?: string;
+  short?: string;
   /** A best set under the rules before round 12's window (save.ts oldRules), marked until beaten. */
   old?: boolean;
 }

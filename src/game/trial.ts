@@ -5,7 +5,7 @@ import { MOUNTAINS } from '../sim/mountains';
 import { hash32, hashString } from '../sim/prng';
 import type { Sim, SimConfig } from '../sim/sim';
 import { cupChaos } from './cup';
-import { clock } from './standing';
+import { clock } from './standing';
 import { tr } from '../ui/deck/rooms';
 import { medalWord, trialWords, ttr } from '../ui/deck/trial';
 
