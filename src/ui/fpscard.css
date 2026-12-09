@@ -1,0 +1,189 @@
+/*
+  Round 12 (the g1 lane, G5): `?fps`'s corner readout and its report card, in their own chunk (ui/fpscard.ts). Built
+  from tokens.css: the one card (ink at 86%, its inner hairline, 18 px), the secondary and quiet buttons, the system
+  sans at 700 and 800 with tabular figures. Both sit outside the game's overlay, over it.
+*/
+
+.gs-fps-corner {
+  position: fixed;
+  right: 8px;
+  bottom: 8px;
+  z-index: 11;
+  padding: 4px 8px;
+  border-radius: var(--r-pill);
+  background: var(--surface);
+  box-shadow: inset 0 0 0 1px var(--hair);
+  color: var(--c-text);
+  font: var(--fw-text) 12px/1.2 var(--font);
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+  white-space: nowrap;
+}
+
+.gs-fps-card {
+  --from-x: 12px;
+  --from-y: 0;
+  position: fixed;
+  top: var(--st);
+  right: var(--sr);
+  z-index: 11;
+  box-sizing: border-box;
+  width: min(360px, calc(100vw - var(--sl) - var(--sr)));
+  max-height: calc(100dvh - var(--st) - var(--sb) - 28px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: var(--sp-4);
+  border-radius: var(--r-card);
+  background: var(--surface-solid);
+  box-shadow: inset 0 0 0 1px var(--hair), var(--shadow);
+  color: var(--c-text);
+  font-family: var(--font);
+  font-size: var(--u);
+  font-weight: var(--fw-text);
+  line-height: var(--lh-text);
+  font-variant-numeric: tabular-nums;
+  -webkit-font-smoothing: antialiased;
+  user-select: text;
+  -webkit-user-select: text;
+  animation: gs9-in var(--dur-enter) var(--ease-out) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gs-fps-card {
+    animation: none;
+  }
+}
+
+.gs-fps-head {
+  margin: 0;
+  font-size: var(--fs-l);
+  font-weight: var(--fw-display);
+  line-height: var(--lh-tight);
+  text-wrap: balance;
+}
+
+.gs-fps-tier {
+  margin: var(--sp-1) 0 0;
+  font-weight: var(--fw-label);
+}
+
+.gs-fps-frames,
+.gs-fps-note,
+.gs-fps-label {
+  margin: var(--sp-1) 0 0;
+  color: var(--text-dim);
+  font-size: var(--fs-s);
+}
+
+.gs-fps-table {
+  width: 100%;
+  margin-top: var(--sp-3);
+  border-collapse: collapse;
+  font-size: var(--fs-s);
+}
+
+.gs-fps-table th,
+.gs-fps-table td {
+  padding: var(--sp-1) 0;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.gs-fps-table thead th {
+  color: var(--text-dim);
+  font-weight: var(--fw-label);
+}
+
+.gs-fps-table tbody th {
+  text-align: left;
+  font-weight: var(--fw-label);
+}
+
+.gs-fps-table tbody tr + tr {
+  box-shadow: inset 0 1px 0 var(--hair);
+}
+
+.gs-fps-table td {
+  font-weight: var(--fw-label);
+  min-width: 4.6em;
+}
+
+.gs-fps-sizes {
+  margin-top: var(--sp-3);
+}
+
+.gs-fps-sizerow {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: var(--sp-2);
+  margin: var(--sp-1) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.gs-fps-sizerow li {
+  display: grid;
+  gap: 3px;
+  font-size: var(--fs-s);
+}
+
+.gs-fps-sizerow li.is-none {
+  color: var(--text-dim);
+}
+
+.gs-fps-size {
+  font-weight: var(--fw-label);
+}
+
+/* A share is a bar's length, drawn as a scale so it costs no layout. */
+.gs-fps-bar {
+  display: block;
+  height: 6px;
+  border-radius: var(--r-pill);
+  background: var(--hair-strong);
+  overflow: hidden;
+}
+
+.gs-fps-bar::after {
+  content: '';
+  display: block;
+  height: 100%;
+  background: var(--c-text);
+  transform: scaleX(var(--part, 0));
+  transform-origin: left center;
+}
+
+.gs-fps-facts {
+  display: grid;
+  gap: var(--sp-1);
+  margin: var(--sp-3) 0 0;
+  font-size: var(--fs-s);
+}
+
+.gs-fps-facts div {
+  display: grid;
+  grid-template-columns: 5.6em 1fr;
+  gap: var(--sp-2);
+}
+
+.gs-fps-facts dt {
+  color: var(--text-dim);
+}
+
+.gs-fps-facts dd {
+  margin: 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-weight: var(--fw-label);
+}
+
+.gs-fps-foot {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+  margin-top: var(--sp-4);
+}
+
+.gs-fps-foot .gs9-b {
+  font-size: var(--fs-m);
+}

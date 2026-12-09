@@ -156,6 +156,9 @@ const NO_RACE: readonly RaceEvent[] = [];
  *  and the place chip's step (hud.ts settles a rank change for 180 ms) show before the results cover
  *  them; still within CRASH_PACK_MAX_MS of the crash. */
 const PACK_SETTLE_MS = 500;
+/** Round 12 (the g1 lane, G3): the results hold the bot jobs this long (ms) when no button beat frees them first (a
+ *  reduced-motion card has no beats): ui/sequence.ts STORY_TIMING.BUTTON_MS and a frame. */
+const JOBS_AFTER_RESULTS_MS = 2100;
 
 /** The lip lesson shows this long ahead of a kicker (s), or at least this far (m), for a rider within
  *  KICK_SIDE_M of its edge: a beat to get on it, hold and let go, and a miss needs no second telling. */
@@ -428,9 +431,15 @@ export class App {
   private crashTicks = 0;
   /** This run's stats that beat the lifetime record, noted before persistRun raises it. */
   private recordsThisRun = new Set<'bestCombo' | 'maxAir'>();
-  /** Recent frame times in ms, for play-test scripts and the ?fps overlay. */
+  /** Recent frame times in ms, for play-test scripts. */
   readonly frameTimes: number[] = [];
-  private fpsEl: HTMLElement | null = null;
+  /** Round 12 (the g1 lane, G5): `?fps`'s corner readout and a run's report card, a chunk of their own (ui/fpscard.ts). */
+  private fps: import('../ui/fpscard').FpsCard | null = null;
+  /** The GPU's frame times as they come in: the scaler's, and the report's (one function, made once). */
+  private readonly onGpu = (ms: number): void => {
+    this.scaler.gpu(ms);
+    this.fps?.gpu(ms);
+  };
 
   /** The page's root (the Long Night's beat between legs hangs from it). */
   private readonly root: HTMLElement;
@@ -459,6 +468,7 @@ export class App {
     // (Round 10: the controller climbs by itself on a discrete GPU alone, and never mid-run: quality.ts climbCeiling.)
     this.tiers = new TierController(forced ?? (pref === 'auto' ? guess : pref), deviceClimbCeiling(guess));
     this.tiers.locked = forced !== null || pref !== 'auto';
+    if (DEV.has('fps')) void import('../ui/fpscard').then((m) => (this.fps = new m.FpsCard(this.tiers, this.scaler, () => this.world.renderer, guess, forced)));
     this.mountain = this.savedMountain();
     if (DEV_ON && DEV.has('m')) this.mountain = MOUNTAINS[Number(DEV.get('m'))] ?? this.mountain;
     this.daily = dailyMountain(dailyKey(new Date()));
@@ -700,6 +710,9 @@ export class App {
 
   /** Round 10, the load lane: the session's first run is over (its results are up). */
   private firstRunDone = false;
+  /** Round 12 (the g1 lane, G3): when the results free the bot jobs (a frame's time): their button's beat, else
+   *  JOBS_AFTER_RESULTS_MS in. Their first two seconds are the story's, and a job started on the first frame took them. */
+  private jobsFreeAt = 0;
 
   /** Whether the week's Cup's rivals are made now, after the Daily's, or wait for the session's first results: its bot
    *  runs take a core for seconds, and a cheap device's first ride needs them all (DECISIONS 412). A link to the Cup and a
@@ -3740,6 +3753,7 @@ export class App {
       if (this.dailyReady && !this.cupAsked) this.generateCup();
     }
     this.phase = 'results';
+    this.jobsFreeAt = this.last + JOBS_AFTER_RESULTS_MS;
     this.packHold = false;
     // The crash beat is over: no curve or pulse carries into the results scene, and the ghosts still to
     // ride past the wreck go by without a word.
@@ -4239,6 +4253,7 @@ export class App {
   /** A beat of the results' sequence (ui/sequence.ts): a tick as the rank bar starts each stretch, the stamp as a
    *  page turns at the top, a mallet as each card turns over. Reduced motion lands the sequence whole: none. */
   private resultsBeat(kind: 'fill' | 'page' | 'card' | 'button', i: number): void {
+    if (kind === 'button') this.jobsFreeAt = 0;
     if (this.phase !== 'results' || reduced()) return;
     if (kind === 'fill') this.resultsSound('results-tick', Math.min(9, 5 + i * 2));
     else if (kind === 'page') this.resultsSound('results-stamp');
@@ -4387,7 +4402,7 @@ export class App {
     // (Round 11, the smooth1 lane: the GPU's times that have come in, for the scaler, and this frame's timed.)
     // (DECISIONS 447: timed on every frame, Low too. Timed on one frame in two there, the scaler at 6x went long enough
     // without a GPU time to judge by the frames between, and see-sawed: eight sizes in 25 s, down to 0.72.)
-    this.gpuTimer?.poll((ms) => this.scaler.gpu(ms));
+    this.gpuTimer?.poll(this.onGpu);
     this.gpuTimer?.begin(++this.frameNo);
     try {
       this.frameBody(dt);
@@ -4405,8 +4420,9 @@ export class App {
     if (this.wasWarming && !this.world.warming) this.scaler.pause(2);
     this.wasWarming = this.world.warming;
     // (Round 11, the smooth1 lane: the bot jobs, the Daily's, the Cup's and the Trial's riders, run on the title and the
-    // results only; a run holds them, game/ghosts.ts holdJobs.)
-    this.ghosts.holdJobs(!(this.phase === 'title' || this.phase === 'results' || this.phase === 'boot'));
+    // results only; a run holds them, game/ghosts.ts holdJobs.) (Round 12, the g1 lane: the results from their button's
+    // beat on, jobsFreeAt.)
+    this.ghosts.holdJobs(!(this.phase === 'title' || this.phase === 'boot' || (this.phase === 'results' && this.last >= this.jobsFreeAt)));
     if (!this.world.warming) {
       // (Round 11: frames the GPU holds are the scaler's first, and a step up asks the GPU's room too: quality.ts.)
       this.tiers.scalerRoom = this.scaler.hasRoom;
@@ -4424,7 +4440,7 @@ export class App {
     }
     this.frameTimes.push(dt * 1000);
     if (this.frameTimes.length > 300) this.frameTimes.shift();
-    if (DEV.has('fps')) this.drawFps();
+    this.fps?.frame(this.last, this.phase, this.paused);
     this.input.poll();
     this.photo?.ui.update(dt);
     // A friend's reel link plays once the title has had its first frames (it loads its code then).
@@ -4448,18 +4464,6 @@ export class App {
     const f = [...this.frameTimes].sort((x, y) => x - y);
     const avg = f.reduce((s, v) => s + v, 0) / Math.max(1, f.length);
     return { fps: Math.round(1000 / Math.max(1, avg)), p90: f[Math.floor(f.length * 0.9)] ?? 0, tier: this.tiers.tier };
-  }
-
-  private drawFps(): void {
-    if (!this.fpsEl) {
-      this.fpsEl = document.createElement('div');
-      this.fpsEl.style.cssText = 'position:fixed;right:8px;bottom:8px;z-index:99;color:#F5F3FF;font:700 12px/1 ui-monospace,monospace;background:rgba(18,25,51,.7);padding:4px 6px;border-radius:6px;pointer-events:none';
-      document.body.appendChild(this.fpsEl);
-    }
-    if (this.frameTimes.length % 15 === 0) {
-      const s = this.frameStats();
-      this.fpsEl.textContent = `${s.fps} fps  p90 ${s.p90.toFixed(1)} ms  ${s.tier}`;
-    }
   }
 
   /** The attract reel's hero, and the moment the reel starts: the title should open on two riders

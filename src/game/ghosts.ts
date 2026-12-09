@@ -186,10 +186,14 @@ export function unclock(t: Clocked, at: number): number {
   return Math.round((lo + hi) / 2);
 }
 
-/** Round 11 (the smooth1 lane): a bot job (GhostManager.botJob): its worker while it runs, and how to begin it. */
+/** Round 11 (the smooth1 lane): a bot job (GhostManager.botJob). Round 12 (the g1 lane, G3): its message, made for its
+ *  request (`reqId` 0 while not posted to the bots' worker), how it reads the worker's answers (true once it was
+ *  answered, and settled), and how it fails. */
 interface BotJob {
-  w: Worker | null;
-  start: () => void;
+  ask: (reqId: number) => WorkerIn;
+  reqId: number;
+  take: (m: WorkerOut) => boolean;
+  fail: () => void;
 }
 
 export class GhostManager {
@@ -206,10 +210,12 @@ export class GhostManager {
   /** Your quickest reading this run (the opener sees you slow against it, pacer.ts openerLead). */
   private openerPeak = 0;
   onReady: (() => void) | null = null;
-  /** Round 11 (the smooth1 lane): the bot jobs (the Daily's, the Cup's and the Trial's riders) in flight, a worker each,
-   *  and whether a run holds them (holdJobs). */
-  private readonly jobs = new Set<BotJob>();
+  /** Round 11 (the smooth1 lane): the bot jobs (the Daily's, the Cup's and the Trial's riders) not yet answered, and
+   *  whether a run holds them (holdJobs). Round 12 (the g1 lane, G3): in the order asked, all in one worker of their own
+   *  (`bots`), made once and kept while it idles, so the results no longer start a worker a job. */
+  private readonly jobs: BotJob[] = [];
   private jobsHeld = false;
+  private bots: Worker | null = null;
 
   constructor() {
     try {
@@ -342,36 +348,62 @@ export class GhostManager {
   }
 
   /**
-   * Round 11 (the smooth1 lane): a bot job in a short-lived worker of its own (so a race's replays never queue behind
-   * it), started now, or once the run that holds the jobs is over (holdJobs). `ask` makes its message, `answer` reads
-   * the worker's (undefined: not its answer), `fail` is what a worker that fails gives.
+   * Round 11 (the smooth1 lane): a bot job, started now, or once the run that holds the jobs is over (holdJobs). `ask`
+   * makes its message, `answer` reads the worker's (undefined: not its answer), `fail` is what a worker that fails
+   * gives. Round 12 (the g1 lane, G3): every job in one worker of the bots' own (so a race's replays never queue behind
+   * them), made at the first job and kept while it idles; its jobs are posted in the order asked and answered in turn.
+   * Until round 12 each job made a worker of its own, and every results screen made one again for each job a run had
+   * stopped (holdJobs): a worker's start a job.
    */
   private botJob<T>(ask: (reqId: number) => WorkerIn, answer: (m: WorkerOut, reqId: number) => T | undefined, fail: T, resolve: (v: T) => void): void {
-    const job: BotJob = { w: null, start: () => undefined };
-    const finish = (v: T): void => {
-      job.w?.terminate();
-      job.w = null;
-      this.jobs.delete(job);
+    const job: BotJob = { ask, reqId: 0, take: () => false, fail: () => undefined };
+    const settle = (v: T): void => {
+      const i = this.jobs.indexOf(job);
+      if (i >= 0) this.jobs.splice(i, 1);
       resolve(v);
     };
-    job.start = () => {
-      let w: Worker;
+    job.take = (m) => {
+      if (!job.reqId) return false;
+      const v = answer(m, job.reqId);
+      if (v === undefined) return false;
+      settle(v);
+      return true;
+    };
+    job.fail = () => settle(fail);
+    this.jobs.push(job);
+    if (!this.jobsHeld) this.postJobs();
+  }
+
+  /** The jobs not yet posted, posted in order to the bots' worker (made now if there is none). A worker that cannot be
+   *  made fails them all; one that fails fails the jobs posted to it, and the rest go to a new one. */
+  private postJobs(): void {
+    if (!this.jobs.length) return;
+    let w = this.bots;
+    if (!w) {
       try {
         w = new Worker(new URL('../workers/ghost.worker.ts', import.meta.url), { type: 'module' });
       } catch {
-        return finish(fail);
+        for (const job of this.jobs.slice()) job.fail();
+        return;
       }
-      job.w = w;
-      const reqId = nextReq++;
-      w.onmessage = (e: MessageEvent<WorkerOut>) => {
-        const v = answer(e.data, reqId);
-        if (v !== undefined) finish(v);
+      const made = w;
+      made.onmessage = (e: MessageEvent<WorkerOut>) => {
+        for (const job of this.jobs) if (job.take(e.data)) break;
       };
-      w.onerror = () => finish(fail);
-      w.postMessage(ask(reqId));
-    };
-    this.jobs.add(job);
-    if (!this.jobsHeld) job.start();
+      made.onerror = () => {
+        made.terminate();
+        if (this.bots !== made) return;
+        this.bots = null;
+        for (const job of this.jobs.filter((j) => j.reqId)) job.fail();
+        if (!this.jobsHeld) this.postJobs();
+      };
+      this.bots = w;
+    }
+    for (const job of this.jobs) {
+      if (job.reqId) continue;
+      job.reqId = nextReq++;
+      w.postMessage(job.ask(job.reqId));
+    }
   }
 
   /**
@@ -379,16 +411,17 @@ export class GhostManager {
    * stops every job in flight (its worker ended, the job kept), and the title or the results start them again from the
    * top: each is seconds of a core (2.7 s for the Daily's on this laptop when quiet, 56 s under load), and one beside a
    * run's first seconds cost High 16 to 18 more missed vsyncs. A job has no point to pause at, so one stopped is begun
-   * again; it is made the same however often it is begun.
+   * again; it is made the same however often it is begun. Round 12 (the g1 lane, G3): the bots' worker is ended only
+   * with a job in it; an idle one is kept, so the next results post to it with no worker to start.
    */
   holdJobs(on: boolean): void {
     if (on === this.jobsHeld) return;
     this.jobsHeld = on;
-    for (const job of this.jobs) {
-      if (on) {
-        job.w?.terminate();
-        job.w = null;
-      } else if (!job.w) job.start();
+    if (!on) return this.postJobs();
+    if (this.bots && this.jobs.some((j) => j.reqId)) {
+      this.bots.terminate();
+      this.bots = null;
+      for (const job of this.jobs) job.reqId = 0;
     }
   }
 
@@ -655,5 +688,7 @@ export class GhostManager {
   dispose(): void {
     this.worker?.terminate();
     this.worker = null;
+    this.bots?.terminate();
+    this.bots = null;
   }
 }
