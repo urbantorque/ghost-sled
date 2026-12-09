@@ -210,7 +210,8 @@ async (page) => {
         const names = new Map();
         b.run = function (text, face) {
           const r = oRun.call(this, text, face);
-          if (r && face === 'name') names.set(r, text);
+          // (Round 12, q1: the gate's row sets its gist in the 'row' face.)
+          if (r && (face === 'name' || face === 'row')) names.set(r, text);
           return r;
         };
         Q.archNames = names;
@@ -221,9 +222,9 @@ async (page) => {
           else delete b.run;
         }
       };
-      A.tag = function (b, x, y, run, col, a) {
+      A.tag = function (b, x, y, run, col, a, ...rest) {
         if (run && Q.archNames) Q.arch.push({ text: Q.archNames.get(run) || '?', x, y, a, col });
-        return oTag.call(this, b, x, y, run, col, a);
+        return oTag.call(this, b, x, y, run, col, a, ...rest);
       };
       // The scene alone, for the stills: the labels off for the frames Q.bare holds (app.ts passes `labels` each frame).
       const W = gs.world;

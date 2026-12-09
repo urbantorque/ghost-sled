@@ -993,10 +993,12 @@ export class Menus {
    */
   private openHowTo(from: HTMLElement, layer: HTMLElement, over: HTMLElement): void {
     const rows = this.lastSettings?.taught ?? [];
-    if (!rows.length || topSheet()?.classList.contains('gs-howto')) return;
+    // (Round 12, q1: and the charms held on the run, by name and what each does.)
+    const charms = this.lastSettings?.charms ?? [];
+    if ((!rows.length && !charms.length) || topSheet()?.classList.contains('gs-howto')) return;
     let shut = (): void => {};
     const v = sheetFrame(this.ctx, { cls: 'gs-howto', title: th2('howto.title'), close: tp('pause.back'), closeIcon: 'back', fk: 'close-howto', onClose: () => shut() });
-    v.body.append(howToBody(rows));
+    v.body.append(howToBody(rows, charms));
     layer.append(v.el);
     over.classList.add('is-covered');
     shut = openSheet(v.el, from, [over], () => {

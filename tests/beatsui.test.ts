@@ -7,7 +7,7 @@ import type { Hud } from '../src/ui/hud';
 import { grudgeCopy, Notices } from '../src/ui/notices';
 import { ride } from '../src/ui/presence';
 import { SCORE_RUN } from '../src/game/reached';
-import { DEST, voice } from '../src/game/voice';
+import { DEST, RANK, voice } from '../src/game/voice';
 
 // The overlay's half of the beats contract, against recording stand-ins for the HUD, the fx layer
 // and the card slot: every beat the director emits lands in exactly one picture. (Round 10: passes,
@@ -808,6 +808,28 @@ describe('Notices with the Voice', () => {
       expect(up()).toBeNull();
     }
     expect(voice.drops.map((d) => [d.dest, d.why])).toContainEqual([DEST.pill, 'arrival']);
+  });
+
+  it('a card cut short by right of way goes back to wait, and comes up again when the top is free', () => {
+    voice.start(3);
+    voice.frame(10_000);
+    const { n, up } = band();
+    n.warn('Avalanche!', ChaosEvent.Avalanche);
+    voice.frame(10_016);
+    const was = up();
+    expect(was).not.toBeNull();
+    vi.advanceTimersByTime(200);
+    // (Your fall's moment takes the top at once.)
+    voice.force({ id: 'fall', place: 'top', rank: RANK.fall, right: true, words: 'Wipeout' });
+    expect(voice.holder('top')).toBe('fall');
+    voice.done('fall');
+    let back = false;
+    for (let t = 10_300; t < 13_000 && !back; t += 16) {
+      vi.advanceTimersByTime(16);
+      voice.frame(t);
+      back = voice.holder('top')?.startsWith('card:') === true;
+    }
+    expect(back).toBe(true);
   });
 
   it('with the Voice off (the results, the title), a card goes up at once as before', () => {

@@ -803,8 +803,19 @@ export class Notices {
           b.vid = undefined;
           window.clearTimeout(this.timer);
           this.cur = null;
+          const wasUp = b.el !== null;
           const out = b.el ? this.exit(b.el, b.spec.type, true) : null;
           b.el = null;
+          // (Q5: a card cut short, the lantern's under the first save's, goes back to wait its turn with what it had
+          // left, as a card outranked on the slot does; its wait runs from now.)
+          const now = performance.now();
+          if (wasUp && b.end - now > MIN_MS) {
+            b.ms = Math.max(MIN_MS, b.end - now);
+            b.at = now;
+            b.shown = 0;
+            b.granted = false;
+            this.enqueue(b, true);
+          }
           this.next(out);
           this.syncLive();
         },

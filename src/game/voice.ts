@@ -412,7 +412,10 @@ export class Voice {
   dropped(a: Pick<Ask, 'id' | 'words' | 'dest'>, why: Drop['why'] = 'room'): void {
     if (!this.on || !this.log) return;
     if (this.drops.length >= DROPS_MAX) this.drops.shift();
-    this.drops.push({ t: this.t, id: a.id, words: a.words ?? a.id, dest: a.dest ?? DEST.none, why });
+    const d: Drop = { t: this.t, id: a.id, words: a.words ?? a.id, dest: a.dest ?? DEST.none, why };
+    this.drops.push(d);
+    // (Dev server only, at the console's verbose level: each drop and where its fact goes.)
+    if (import.meta.env.DEV && import.meta.env.MODE !== 'test') console.debug(`[voice] drop ${d.id} "${d.words}" (${why}, ${(d.t / 1000).toFixed(1)} s) -> ${d.dest}`);
   }
 
   /**

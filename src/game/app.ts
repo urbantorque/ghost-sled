@@ -1871,7 +1871,7 @@ export class App {
     const s = this.save.data.settings;
     // (Round 11, teach1: the rows of "How to ride" this save has been taught.)
     const d = this.save.data;
-    return { master: s.master, music: s.music, sfx: s.sfx, quality: s.quality, currentTier: this.tiers.tier, hints: s.hints, rumble: s.rumble, ultra: !matchMedia('(pointer: coarse)').matches, taught: taughtRows(d.hints, d.hintsSeen ?? {}, d.runs) };
+    return { master: s.master, music: s.music, sfx: s.sfx, quality: s.quality, currentTier: this.tiers.tier, hints: s.hints, rumble: s.rumble, ultra: !matchMedia('(pointer: coarse)').matches, taught: taughtRows(d.hints, d.hintsSeen ?? {}, d.runs), charms: this.phase === 'run' && this.run ? [...this.run.sim.charms] : [] };
   }
 
   private applySettings(p: Partial<SettingsModel>): void {
