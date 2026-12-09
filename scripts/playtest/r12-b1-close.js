@@ -1,0 +1,158 @@
+// Round 12, the b1 lane (notes/r12-b1.md, R3): a real close finish, and its test. The game's code is untouched; the
+// probe only carries the rider. The first run (the safe-line pilot, a fresh save) is carried from `from` to the line at
+// 30 m/s and finishes: that run is your best, and from the next run on it rides in your field as your own ghost. Each
+// later run is carried down the same stretch a few metres to one side of it, its pace set every frame so you cross the
+// line `gap` seconds before your ghost does (a negative gap: after it). Everything past the line is the game's own: the
+// sim's finish, the director's close finish, its beat, the eased clock that poses the ghosts, the results' wait.
+// On a virtual clock (r11-course0-sp.js's), each frame after the line is read: the eased clock, your ghost's place,
+// the phase; and frames are shot at set times after the line, the HUD's DOM hidden.
+//   playwright-cli -s=r12-b1 eval "window.__clCfg = { base, out, m: 0, gaps: [0.2, -0.3, 1.5], reduced: false }"
+//   playwright-cli -s=r12-b1 --raw run-code --filename=scripts/playtest/r12-b1-close.js
+async (page) => {
+  const c = Object.assign({ base: 'http://127.0.0.1:4952/', out: '', tier: 'high', m: 0, from: 650, lat: 3, gaps: [0.2], reduced: false, at: [-0.15, 0.3, 0.8, 1.4, 2.2, 3.2] }, (await page.evaluate(() => window.__clCfg).catch(() => null)) || {});
+  const errors = [];
+  page.on('pageerror', (e) => errors.push('pageerror: ' + String(e).slice(0, 300)));
+  page.on('console', (m) => {
+    if (m.type() === 'error' || m.type() === 'warning') errors.push(m.type() + ': ' + m.text().slice(0, 300));
+  });
+  await page.emulateMedia({ reducedMotion: c.reduced ? 'reduce' : 'no-preference' });
+  await page.goto(c.base);
+  await page.evaluate(() => {
+    try {
+      localStorage.clear();
+    } catch {}
+  });
+  const runs = [];
+  const jobs = [null, ...c.gaps];
+  for (let j = 0; j < jobs.length; j++) {
+    const gap = jobs[j];
+    await page.goto(`${c.base}?platform=mock&debug&tier=${c.tier}&autoride=1&m=${c.m}`);
+    await page.waitForFunction(() => window.__gs && window.__gs.phase === 'run' && window.__gs.run, null, { timeout: 180000 });
+    if (gap !== null) {
+      // (Your ghost's record is read in while the run starts.)
+      await page.waitForFunction(() => window.__gs.ghosts.tracks.some((t) => t.entry.kind === 'you' && t.ready && t.finishTick >= 0), null, { timeout: 30000 }).catch(() => {});
+    }
+    await page.addStyleTag({ content: 'body * { visibility: hidden !important; } canvas { visibility: visible !important; }' });
+    const setup = await page.evaluate(([gap, from, lat]) => {
+      const g = window.__gs;
+      const vc = { t: performance.now(), q: [], timers: [], id: 1 };
+      performance.now = () => vc.t;
+      window.requestAnimationFrame = (cb) => {
+        vc.q.push(cb);
+        return vc.id++;
+      };
+      window.cancelAnimationFrame = () => {};
+      window.setTimeout = (fn, ms, ...a) => {
+        const id = vc.id++;
+        vc.timers.push({ id, at: vc.t + (Number(ms) || 0), fn: typeof fn === 'function' ? () => fn(...a) : () => {} });
+        return id;
+      };
+      window.clearTimeout = (id) => {
+        vc.timers = vc.timers.filter((x) => x.id !== id);
+      };
+      vc.step = (dt) => {
+        vc.t += dt;
+        const due = vc.timers.filter((x) => x.at <= vc.t);
+        if (due.length) vc.timers = vc.timers.filter((x) => x.at > vc.t);
+        for (const x of due) {
+          try {
+            x.fn();
+          } catch (e) {
+            console.error(e);
+          }
+        }
+        const q = vc.q;
+        vc.q = [];
+        for (const cb of q) cb(vc.t);
+      };
+      window.__clvc = vc;
+      // (The finish's beat as the director hands it on: the probe reads it, the app gets it unchanged.)
+      window.__finBeat = null;
+      const step = g.director.step.bind(g.director);
+      g.director.step = (fr) => {
+        const out = step(fr);
+        for (const b of out.beats) if (b.type === 'finish') window.__finBeat = JSON.parse(JSON.stringify(b));
+        return out;
+      };
+      const sim = g.run.sim;
+      const cc = sim.course;
+      const line = cc.finishZ;
+      const you = gap === null ? null : g.ghosts.tracks.find((t) => t.entry.kind === 'you' && t.ready && t.finishTick >= 0);
+      const want = you ? you.finishTick - Math.round(gap * 60) : -1;
+      const x0 = (z) => cc.safeX(z) + (you ? lat : 0);
+      window.__pin = { on: true, line, want };
+      const pinStep = () => {
+        const r = window.__gs.run;
+        const p = window.__pin;
+        if (r && p.on && r.sim.s.z < line - 1.5 && !r.sim.s.finished) {
+          const q = r.sim.s;
+          // (Paced each frame to reach the line on the tick asked; 30 m/s with no ghost to race.)
+          const left = p.want > 0 ? (p.want - r.sim.tick) / 60 : 0;
+          const v = p.want > 0 && left > 0.05 ? Math.max(16, Math.min(48, (line - q.z) / left)) : p.want > 0 ? 48 : 30;
+          q.x = x0(q.z);
+          q.y = cc.ground(q.x, q.z);
+          q.vx = ((x0(q.z + 1) - x0(q.z - 1)) * v) / 2;
+          q.vz = v;
+          q.vy = 0;
+          q.speed = v;
+          q.grounded = true;
+          q.heading = Math.atan2(q.vx, q.vz);
+          q.velHeading = q.heading;
+          q.invuln = 10;
+        }
+        requestAnimationFrame(pinStep);
+      };
+      pinStep();
+      sim.s.z = line - from;
+      return { tick: sim.tick, line, you: you ? { name: you.entry.name, finishTick: you.finishTick } : null, want };
+    }, [gap, c.from, c.lat]);
+    // Step to the line, then read every frame for six seconds of real time.
+    const log = await page.evaluate(() => {
+      const g = window.__gs;
+      const vc = window.__clvc;
+      let guard = 0;
+      while (g.run && !g.run.sim.s.finished && guard++ < 6000) vc.step(1000 / 60);
+      return { finished: !!(g.run && g.run.sim.s.finished), tick: g.run ? g.run.sim.tick : -1 };
+    });
+    const tag = gap === null ? 'solo' : `gap${gap >= 0 ? '+' : ''}${gap.toFixed(2)}`;
+    const name = `${String(j).padStart(2, '0')}-${tag}`;
+    const frames = [];
+    const shotsAt = [...c.at];
+    let t = 0;
+    let shot = 0;
+    const meta = await page.evaluate(() => {
+      const g = window.__gs;
+      const d = g.director;
+      return { finishTick: g.run.sim.s.finishTick, close: d.close || null, beat: window.__finBeat };
+    });
+    // (A frame a little before the line: the shot asked at a negative time is taken now.)
+    if (shotsAt[0] < 0) {
+      await page.screenshot({ path: `${c.out}${name}-${++shot}.png` });
+      shotsAt.shift();
+    }
+    for (let k = 0; k < 6 * 60; k++) {
+      const f = await page.evaluate(() => {
+        const g = window.__gs;
+        window.__clvc.step(1000 / 60);
+        const fc = g.director.finish;
+        const you = [...g.ghosts.tracks].find((t) => t.entry.kind === 'you');
+        const pose = you ? g.ghostPoses.get(you.entry.id) : null;
+        return { phase: g.phase, tick: fc.tick, raw: fc.raw, rate: Math.round(fc.rate * 1000) / 1000, lag: Math.round(fc.lag * 1000) / 1000, gz: pose ? Math.round(pose.z * 10) / 10 : null, done: pose ? !!pose.done : null };
+      });
+      t += 1 / 60;
+      frames.push({ t: Math.round(t * 1000) / 1000, ...f });
+      if (shotsAt.length && t >= shotsAt[0] - 1e-6) {
+        shotsAt.shift();
+        await page.screenshot({ path: `${c.out}${name}-${++shot}.png` });
+      }
+    }
+    // The checks, from the frames.
+    const resultsAt = frames.find((f) => f.phase === 'results')?.t ?? null;
+    const ghostOver = frames.find((f) => f.gz !== null && f.gz >= setup.line)?.t ?? null;
+    const minRate = Math.min(...frames.filter((f) => f.phase !== 'results').map((f) => f.rate));
+    const under04 = frames.filter((f) => f.rate < 0.4).length / 60;
+    runs.push({ name, gap, setup, finished: log.finished, finishTick: meta.finishTick, close: meta.close, beatClose: meta.beat ? meta.beat.close || null : null, resultsAt, ghostOver, minRate, under04: Math.round(under04 * 100) / 100, frames: frames.filter((_, i) => i % 6 === 0) });
+  }
+  await page.goto('about:blank', { waitUntil: 'commit', timeout: 5000 }).catch(() => {});
+  return JSON.stringify({ reduced: c.reduced, runs, errors });
+}

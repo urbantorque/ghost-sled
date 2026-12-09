@@ -126,6 +126,8 @@ export class SpiritFx {
   private trailAcc = 0;
   private ghostAcc = 0;
   private air: MarqueeLight = null;
+  /** Round 12 (b1, S3): the verb whose air it is (a surge keeps its embers off the causeway until the flight). */
+  private airVerb = '';
   private airAcc = 0;
   private show: Scheduled[] = [];
   private showT = 0;
@@ -180,6 +182,7 @@ export class SpiritFx {
     for (const b of list) {
       if (b.type === 'marquee') {
         this.air = b.phase === 'enter' ? b.light : null;
+        this.airVerb = b.phase === 'enter' ? b.verb : '';
         if (b.phase === 'exit' && b.light === 'dawn') this.flashOut = 0.45;
       } else if (b.type === 'finish' && b.rank === 1) {
         this.schedule(true);
@@ -484,11 +487,14 @@ export class SpiritFx {
     this.light(dt, s, dashing);
     // A set piece's air drifts past the lens while it lasts.
     this.airAcc += dt;
-    if (mode === 'run' && this.air && this.air !== 'dawn' && this.air !== 'aurora' && this.airAcc > (low ? 0.16 : 0.08)) {
+    // (Round 12, b1, S3: not on the Caldera's causeway until the flight: streaking past in depth there, the embers were read
+    // as a span's debris. In the flight they rise through it, ART.md 15.)
+    const causeway = this.air === 'embers' && this.airVerb === 'surge' && s.grounded;
+    if (mode === 'run' && this.air && this.air !== 'dawn' && this.air !== 'aurora' && !causeway && this.airAcc > (low ? 0.16 : 0.08)) {
       this.airAcc = 0;
       const c = this.air === 'embers' ? EMBER : this.air === 'petals' ? PETAL : LANTERN_GLOW;
       const ahead = 10 + Math.random() * 18;
-      this.particles.sparkle(this.v.set(s.x + (Math.random() - 0.5) * 14, s.y + 1.5 + Math.random() * 4, -s.z - ahead), c, low ? 2 : 4, 0.8, 1.1, 0.22, null, -0.4);
+      this.particles.sparkle(this.v.set(s.x + (Math.random() - 0.5) * 14, s.y + 1.5 + Math.random() * 4, -s.z - ahead), c, low ? 2 : 4, 0.8, 1.1, 0.22, null, this.airVerb === 'surge' ? 0.9 : -0.4);
     }
     this.stepShow(dt);
     this.fireworks.update(dt);
