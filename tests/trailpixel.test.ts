@@ -50,6 +50,14 @@ describe('a ribbon held a drawn pixel thick', () => {
     const tf = readFileSync(join(process.cwd(), 'src/render/trailforms.ts'), 'utf8');
     expect(tf).toMatch(/if \(s\.px\) holdPixel\(r\.pos, N, s\.eye, s\.px\);/);
   });
+
+  it('makes no garbage: no call that boxes a number (Math.hypot) in its loop', () => {
+    const tf = readFileSync(join(process.cwd(), 'src/render/trailforms.ts'), 'utf8');
+    const body = tf.slice(tf.indexOf('export function holdPixel('), tf.indexOf('const UP = '));
+    expect(body.length).toBeGreaterThan(200);
+    expect(body).not.toMatch(/Math\.hypot/);
+    expect(body).toMatch(/Math\.sqrt\(vx \* vx \+ vy \* vy \+ vz \* vz\)/);
+  });
 });
 
 describe('the best run’s line at every scale', () => {

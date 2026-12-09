@@ -41,7 +41,7 @@ export interface TrailFeed {
  * frame drawn small (the scaler's 0.72 and 0.6) broke the tails into rows of dots. Each pair's half-width across the
  * strip as the lens sees it (along the strip's run crossed with the way to the eye) is raised to half a pixel at that
  * distance (`px`: metres a drawn pixel spans at 1 m) and nothing else is moved; where the strip is already wider it is
- * left as laid. In place, no garbage.
+ * left as laid. In place, no garbage (no call that boxes a number: tests/trailpixel.test.ts).
  */
 export function holdPixel(pos: Float32Array, n: number, eye: Vector3, px: number): void {
   for (let i = 0; i < n; i++) {
@@ -58,7 +58,9 @@ export function holdPixel(pos: Float32Array, n: number, eye: Vector3, px: number
     let vx = eye.x - cx;
     let vy = eye.y - cy;
     let vz = eye.z - cz;
-    const d = Math.hypot(vx, vy, vz);
+    // (A square root, not hypot: a call to hypot boxes its three numbers, 0.5 MB a second of a run's garbage here,
+    // notes/r12-g1.md G3.)
+    const d = Math.sqrt(vx * vx + vy * vy + vz * vz);
     if (d < 1e-4) continue;
     vx /= d;
     vy /= d;
@@ -71,7 +73,7 @@ export function holdPixel(pos: Float32Array, n: number, eye: Vector3, px: number
     let nx = ty * vz - tz * vy;
     let ny = tz * vx - tx * vz;
     let nz = tx * vy - ty * vx;
-    const nl = Math.hypot(nx, ny, nz);
+    const nl = Math.sqrt(nx * nx + ny * ny + nz * nz);
     if (nl < 1e-9) continue;
     nx /= nl;
     ny /= nl;
