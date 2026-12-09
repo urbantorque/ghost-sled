@@ -1492,18 +1492,15 @@
   font-size: 1.45em;
 }
 
-/* First place: gold-white (first place's and your best's colour). A gained place holds mint for a moment (the colour
-   snaps, it is never animated). */
-.gs-place.is-first .gs-place-n:not(.is-gain) {
+/* First place: gold-white (first place's and your best's colour). (Round 12, q1, Q5: a gained place no longer flashes
+   mint, the ghosts' colour, which round 10's and round 11's family critics both read as a ghost's; the arrow and its
+   count say the change, in the HUD's off-white either way.) */
+.gs-place.is-first .gs-place-n {
   color: var(--you);
 }
 
-.gs-place .gs-place-n.is-gain {
-  color: var(--ghost);
-}
-
 /* "of 6" and a place change share one grid cell after the numeral, so the block never changes width: for 1.5 s
-   "5th of 7" reads "5th ▲2" (mint: places gained) or "6th ▼1" (dim: lost). An arrow and a count, never a sign. */
+   "5th of 7" reads "5th ▲2" (places gained) or "6th ▼1" (lost). An arrow and a count, never a sign. */
 .gs-place-tail {
   display: inline-grid;
   align-items: baseline;
@@ -1551,11 +1548,7 @@
   visibility: visible;
 }
 
-.gs-place.is-up .gs-place-delta {
-  color: var(--ghost);
-}
-
-.gs-place.is-down .gs-place-delta {
+.gs-place:is(.is-up, .is-down) .gs-place-delta {
   color: rgba(245, 243, 255, 0.92);
 }
 
