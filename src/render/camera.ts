@@ -1564,8 +1564,12 @@ export class ChaseCamera {
     this.photoK = photoWant;
     let focus = t.pos;
     if (ph && this.photoK > 0.001) {
-      const mid = this.photoMid.copy(t.pos).add(ph).multiplyScalar(0.5);
-      const half = 0.5 * Math.hypot(ph.x - t.pos.x, ph.z - t.pos.z) + 1.2;
+      // (Round 12, b1's third cut: toward the other rider by half the way, at most 7 m, so a rider far back in the picture
+      // never sets the lens 38 m off with the rider a speck in the frame.)
+      const d = Math.hypot(ph.x - t.pos.x, ph.z - t.pos.z);
+      const w = Math.min(0.5, 7 / Math.max(d, 1e-3));
+      const mid = this.photoMid.copy(t.pos).lerp(ph, w);
+      const half = w * d + 1.2;
       r = Math.max(r, MathUtils.lerp(r, half / (PHOTO_FILL * tanHalfW), this.photoK));
       focus = mid.lerp(t.pos, 1 - this.photoK);
     }

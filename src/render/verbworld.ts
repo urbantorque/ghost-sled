@@ -994,13 +994,14 @@ export class VerbWorld {
     const tail = 30;
     const fl = ctx.reduced ? 1 : 0.88 + 0.24 * Math.sin(ctx.time * 15);
     for (const side of [-1, 1]) {
-      const hx = c.centerX(head) + side * (c.halfWidth(head) + 0.9);
+      // (Round 12, b1's third cut: twice the size and higher, so the caldera's wide frame sees it.)
+      const hx = c.centerX(head) + side * (c.halfWidth(head) + 0.5);
       const hy = farFoot(c, hx, head);
-      kit.glow(hx, hy + 1.9, head, 4.8, WHITE_GOLD, 2.2 * fl, GLOW_FLAME, 0.7);
+      kit.glow(hx, hy + 3.4, head, 9, WHITE_GOLD, 2.8 * fl, GLOW_FLAME, 0.7);
       for (let z = Math.floor(head / step) * step; z > head - tail && z > p.z0 - 20; z -= step) {
         const u = (head - z) / tail;
-        const x = c.centerX(z) + side * (c.halfWidth(z) + 0.9);
-        kit.glow(x, farFoot(c, x, z) + 1, z, 2.8 * (1 - 0.45 * u), u < 0.2 ? HOT : EMBER, 1.9 * (1 - u) ** 1.5 * fl, GLOW_FLAME, 0.7);
+        const x = c.centerX(z) + side * (c.halfWidth(z) + 0.5);
+        kit.glow(x, farFoot(c, x, z) + 2.2, z, 5.4 * (1 - 0.45 * u), u < 0.2 ? HOT : EMBER, 2.2 * (1 - u) ** 1.5 * fl, GLOW_FLAME, 0.7);
       }
     }
     if (Math.abs(head - s.z) < 90) pushLocalLight(c.centerX(head), c.baseY(head) + 2, -head, 1, 0.6, 0.25, 16, 1.3);

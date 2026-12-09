@@ -14,8 +14,9 @@ import type { Particles } from './particles';
 // - a cell lit: a small marigold light at the rider and a few motes of it;
 // - a lamplit line lit: a larger marigold light, a flash, and a ring of its motes;
 // - a set piece won, by its verb's family (game/winbeat.ts): on every win a white-gold light, a flash, and a perfect
-//   landing's own crater and burst at the rider (a blind critic ranked six wins against four perfect landings 6 of 24:
-//   the landings struck at the rider, the wins did not);
+//   landing's own crater and burst at the rider, and what no landing throws, a fountain of white-gold stars and a
+//   wide ring of them (blind critics ranked six wins against four perfect landings 6 of 24 with neither, 11 of 24
+//   with the crater alone);
 //   the counted verbs a wave of lamps running up both banks of the line from behind the rider to well ahead of it; the
 //   held verbs a slow ring of light rising off the snow as the lens breathes; the air verbs a ring flat over the
 //   touchdown; the races a marigold run of light toward the beaten machine's side;
@@ -156,7 +157,7 @@ export class Rewards {
   /** A set piece won, by family: on every win a white-gold light, a flash and a perfect landing's crater and burst at
    *  the rider, and the family's own. */
   private win(fam: WinFamily, s: Snap, reduced: boolean, quiet: boolean, stomped: boolean): void {
-    this.flashOut = Math.max(this.flashOut, 0.35);
+    this.flashOut = Math.max(this.flashOut, 0.45);
     this.glow(s, true, WHITE_GOLD, 14, 2.6, 0.9);
     const n = this.low ? 0.5 : 1;
     // The crater at its widest, pressed round the sled where it is (under it in the air), unless a perfect landing pressed
@@ -164,6 +165,12 @@ export class Rewards {
     // a stomp's ripple there was read as steps).
     if (!stomped && !quiet) this.w.landing?.pulse(s.x, s.z, s.heading, 1.6);
     if (!stomped && !reduced) this.particles.perfect(this.rider(s, 0), this.carrier(s), this.low ? 1.2 : 2);
+    // What no landing throws: a fountain of white-gold stars rising off the rider, and a wide ring of them at its chest.
+    // (A second critic ranked the crater's wins 11 of 24 against perfect landings: level with a landing is not above it.)
+    if (!reduced) {
+      this.particles.sparkle(this.rider(s, 0.8), WHITE_GOLD, Math.round(30 * n), 3.4, 0.9, 0.26, this.carrier(s), 2.6);
+      this.particles.ring(this.rider(s, 1.1), WHITE_GOLD, Math.round(36 * n), 7.5, this.carrier(s), 3, 1.8, 0.7, 0.26);
+    }
     if (fam === 'counted') {
       this.wave = { t: 0, life: 0.7, z0: s.z - 25, z1: s.z + 70, next: s.z - 25, step: this.low ? 10 : 6, col: WHITE_GOLD };
       if (reduced) this.lightWave(this.wave, this.wave.z1, true);
