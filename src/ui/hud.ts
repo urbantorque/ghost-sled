@@ -14,7 +14,7 @@ import { pushBox, pushRect } from './rects';
 import { eventWords } from './deck/names';
 import { Motes, type MoteKind } from './motes';
 import './teach.css';
-import { DEST, placeSteps, RANK, voice } from '../game/voice';
+import { DEST, placeSteps, RANK, voice, type Ask } from '../game/voice';
 import { scoreSaid } from '../game/reached';
 
 /** Round 12 (q1): the avalanche's gap under this (m) is the danger, right of way with the Voice (Q0's rank 100). */
@@ -25,6 +25,24 @@ const PASS_WHY_MS = 3500;
 /** Round 12 (q1, Q3): a showdown's or a duel's result about a rider says what a pass of that rider would, this long
  *  (ms) after: the pass is not said again (the showdown over the duel over the pass). */
 const RIVAL_OVER_PASS_MS = 2500;
+/** Round 12 (q1): the pass words that are a race's or a duel's result, said as they come (flashPass); every other is a
+ *  pass, said as its step's reason. */
+export const RIVAL_WORDS: ReadonlySet<string> = new Set(['lineWon', 'duelWon', 'heldOff']);
+
+/** Round 12 (q1): the HUD's asks of the Voice, one each, rewritten in place by the frame (Hud.update): no object a frame. */
+export function hudAsks(): Record<'toLine' | 'pill' | 'raceLine' | 'combo' | 'danger' | 'score', Ask> {
+  return {
+    // (Under the pill when it stands: a close finish keeps its rider, Q0's 38 over the pill alone otherwise.)
+    toLine: { id: 'toline', place: 'top', rank: RANK.toLine, words: 'toline', under: 'pill', settle: 150 },
+    pill: { id: 'pill', place: 'top', rank: RANK.pill, sys: 'race', words: '', settle: 150 },
+    raceLine: { id: 'raceline', place: 'top', rank: RANK.pillLine, words: 'raceline', joins: 'pill', sys: 'race', settle: 150 },
+    combo: { id: 'combo', place: 'top', rank: RANK.chip, words: 'combo', settle: 150 },
+    // (In the top's corner: your fall's line or a save stands beside it.)
+    danger: { id: 'danger', place: 'top', rank: RANK.chase, words: 'avalanche', corner: true },
+    // (Under the time, holding no place: counted as any thing with words.)
+    score: { id: 'score', place: 'side', rank: RANK.score, words: 'score', settle: 150 },
+  };
+}
 
 // In-run HUD (round 10, D2): a racer reads it at a glance. Four things stay on screen, place and time first:
 //   - top left, the place as the lead figure ("2nd of 6"), the time under it;
@@ -409,12 +427,17 @@ export class Hud {
   private steppedAt = -1e9;
   private staleAt = -1;
   private placeAt = -1;
-  private passWhy: { name: string; kind: GhostKind; passed: boolean; lead: boolean; at: number } | null = null;
+  private passWhy: { name: string; kind: GhostKind; passed: boolean; lead: boolean; at: number; word: string } | null = null;
   private rivalSaid = { name: '', at: -1e9 };
   private wantName = '';
   private wantNameAt = 0;
   /** A ghost rode past your wreck this frame (rankNow): the wanted place shows at once. */
   private rankNowF = false;
+  /** Round 12 (q1): and with the Voice, only a wreck's pass steps the calm place without its hold (wreckNow): a pass said
+   *  in the run waits its 1 s as any change does. */
+  private wreckNowF = false;
+  /** Round 12 (q1): the HUD's asks of the Voice (hudAsks). */
+  private readonly asks = hudAsks();
   /** The model name the pill shows right now: the gap beside a name is always that ghost's own. */
   private nameShown = '';
   /** At a run's start, the place waits for the field's count to settle (placeSettled). */
@@ -948,11 +971,16 @@ export class Hud {
     const now = performance.now();
     this.scoreUntil = Math.max(this.scoreUntil, now + ms);
     if (!(now >= this.scoreHeldFrom && now < this.scoreHeldUntil)) this.score.str(tr('hud.score', { n: Math.round(this.lastScore) }));
-    if (this.scoreOn.set(true)) {
-      if (!reduced()) play(this.scoreEl, [{ opacity: 0, transform: 'translateY(-4px)' }, { opacity: 1, transform: 'none' }], { duration: 240, easing: EASE_OUT });
-      this.onLayout();
-    } else bump(this.scoreEl, 1.08, 220);
+    // (Round 12, q1: with the Voice on, it comes up at the frame's update once the Voice lets it, update.)
+    if (this.scoreOn.on) bump(this.scoreEl, 1.08, 220);
+    else if (!voice.on) this.scoreIn();
     if (best) this.scoreBest.set(true);
+  }
+
+  private scoreIn(): void {
+    if (!this.scoreOn.set(true)) return;
+    if (!reduced()) play(this.scoreEl, [{ opacity: 0, transform: 'translateY(-4px)' }, { opacity: 1, transform: 'none' }], { duration: 240, easing: EASE_OUT });
+    this.onLayout();
   }
 
   /**
@@ -1027,7 +1055,7 @@ export class Hud {
     this.rankNow();
     // (Round 12, q1, Q3: in a run the line is the place's step's reason, said with it: placeWhy.)
     if (voice.on) {
-      this.passWhy = { name: '', kind: 'pool', passed: true, lead: true, at: performance.now() };
+      this.passWhy = { name: '', kind: 'pool', passed: true, lead: true, at: performance.now(), word: 'passed' };
       return;
     }
     this.say(tr('hud.call.lead'));
@@ -1041,6 +1069,17 @@ export class Hud {
    */
   rankNow(): void {
     this.rankNowF = true;
+  }
+
+  /** Round 12 (q1): the pass the beat router just routed was a rider past your wreck (a wreck passedBy beat): with the
+   *  Voice, the calm place steps for it without its 1 s hold. */
+  wreckNow(): void {
+    this.wreckNowF = true;
+  }
+
+  /** Round 12 (q1): the rider the pill names now ('' with no pill): race news of this rider is the pill's. */
+  get pillName(): string {
+    return this.nextOn.on ? this.nameShown : '';
   }
 
   /**
@@ -1089,18 +1128,20 @@ export class Hud {
    * A pass, said on the callout line ("You passed Old Wren"), or being passed, quieter ("Old Wren passed you"); the
    * place's arrow and count say how many. Your own best run is "Your best" here too (contract C7). A slingshot burst
    * is one line that the newest pass in it replaces in place. A duel's result is its own words ("You left Mila behind",
-   * "You held off Mila"), and the finish its own ("You beat Mila"). Screen readers hear it at once.
+   * "You held off Mila"), and the finish its own ("You beat Mila"). Screen readers hear it as it is said; in a run a pass
+   * is said with its step (placeWhy), and a step with no pass said is heard as the place.
    */
   flashPass(name: string, kind: GhostKind, passed: boolean, _text = '', word = 'passed'): void {
     // (Round 12, q1, Q3: in a run a plain pass is the place's reason, said with the step once the change has held, for
     // the biggest stake: the pill's rider over another. A pass undone inside the second is never said. A showdown's or a
     // duel's result is said as it comes, and a pass of its rider after it is not said again.)
     if (voice.on) {
-      if (passed && word !== 'passed') this.rivalSaid = { name, at: performance.now() };
+      // (A double pass, a slingshot's and the rest are passes: only a race's or a duel's result is said as it comes.)
+      if (passed && RIVAL_WORDS.has(word)) this.rivalSaid = { name, at: performance.now() };
       else {
         if (performance.now() - this.rivalSaid.at < RIVAL_OVER_PASS_MS && this.rivalSaid.name === name) return;
         const w = this.passWhy;
-        if (!w || w.lead || name === this.wantName || w.name !== this.wantName) this.passWhy = { name, kind, passed, lead: false, at: performance.now() };
+        if (!w || w.lead || name === this.wantName || w.name !== this.wantName) this.passWhy = { name, kind, passed, lead: false, at: performance.now(), word };
         return;
       }
     }
@@ -1109,13 +1150,15 @@ export class Hud {
 
   /** Round 12 (q1, Q3): the place stepped from `prev` to `r`: the pass waiting that the step agrees with is its reason,
    *  one line; a step with none says nothing more than the place. */
-  private placeWhy(prev: number, r: number, now: number): void {
+  private placeWhy(prev: number, r: number, now: number, of: number): void {
     const w = this.passWhy;
     this.passWhy = null;
-    if (!w || prev < 0) return;
-    const agrees = w.lead ? r === 1 : w.passed ? r < prev : r > prev;
-    if (!agrees || now - w.at > PASS_WHY_MS) {
-      voice.dropped({ id: 'pass', words: w.name || tr('hud.call.lead'), dest: DEST.place }, 'room');
+    if (prev < 0) return;
+    const agrees = w !== null && (w.lead ? r === 1 : w.passed ? r < prev : r > prev);
+    if (!w || !agrees || now - w.at > PASS_WHY_MS) {
+      if (w && voice.log) voice.dropped({ id: 'pass', words: w.name || tr('hud.call.lead'), dest: DEST.place }, 'room');
+      // (Screen readers hear the step as the place: "3rd of 6".)
+      this.say(`${ordinal(r)} ${tr('hud.place.of', { n: of })}`);
       return;
     }
     if (w.lead) {
@@ -1123,7 +1166,7 @@ export class Hud {
       this.onSideLine({ text: tr('hud.call.lead'), tone: 'big', key: LEAD_KEY });
       return;
     }
-    this.sayPass(w.name, w.kind, w.passed, 'passed');
+    this.sayPass(w.name, w.kind, w.passed, w.word);
   }
 
   /** A pass's or a rival's line, said (flashPass; in a run, the place's step: placeWhy). */
@@ -1423,8 +1466,13 @@ export class Hud {
       if (this.clockFigure(clock(m.clock), now)) moved = true;
       if (this.scoreOn.on && !(now >= this.scoreHeldFrom && now < this.scoreHeldUntil)) this.score.str(tr('hud.score', { n: Math.round(m.score) }));
     }
-    // The score goes back once its 2 s are up.
-    if (this.scoreOn.on && now >= this.scoreUntil) {
+    // The score goes back once its 2 s are up. (Round 12, q1: and stands while it is due by the Voice's leave, beside the
+    // places, counted.)
+    const scoreUp = now < this.scoreUntil && voice.state(this.asks.score);
+    if (scoreUp && !this.scoreOn.on) {
+      this.scoreIn();
+      moved = true;
+    } else if (!scoreUp && this.scoreOn.on) {
       this.scoreOn.set(false);
       this.scoreBest.set(false);
       moved = true;
@@ -1433,7 +1481,7 @@ export class Hud {
     // The last 300 m: the line to the finish joins the time, in 10 m steps.
     const toLine = m.stage ? metresToLine(m.distance, m.stage.progress) : null;
     // (Round 12, q1: in the top, asked of the Voice: Q0's rank 38, over the pill alone.)
-    const near = toLine !== null && toLine <= FINISH_M && toLine > 0 && voice.state({ id: 'toline', place: 'top', rank: RANK.toLine });
+    const near = toLine !== null && toLine <= FINISH_M && toLine > 0 && voice.state(this.asks.toLine);
     if (this.lineOn.set(near)) moved = true;
     if (near) {
       const step = Math.max(10, Math.ceil(toLine / 10) * 10);
@@ -1501,13 +1549,13 @@ export class Hud {
         }
         this.placeAt = now;
       }
-      const settled = voice.on ? placeSteps(this.lastRank, this.wantAt, this.staleAt, this.steppedAt, voice.t, now, this.rankNowF) : rankSettled(this.lastRank, this.wantAt, now, this.rankNowF);
+      const settled = voice.on ? placeSteps(this.lastRank, this.wantAt, this.staleAt, this.steppedAt, voice.t, now, this.wreckNowF) : rankSettled(this.lastRank, this.wantAt, now, this.rankNowF);
       if (settled && (r !== this.lastRank || m.place.of !== this.lastOf)) {
         const prev = this.lastRank;
         if (r !== prev) {
           this.steppedAt = now;
           this.staleAt = -1;
-          if (voice.on) this.placeWhy(prev, r, now);
+          if (voice.on) this.placeWhy(prev, r, now, m.place.of);
         }
         this.lastRank = r;
         this.lastOf = m.place.of;
@@ -1530,9 +1578,10 @@ export class Hud {
       }
     }
     this.rankNowF = false;
+    this.wreckNowF = false;
     // (Round 12, q1: a pass whose step never came was undone, or the place said it: dropped to the place.)
     if (this.passWhy && now - this.passWhy.at > PASS_WHY_MS) {
-      voice.dropped({ id: 'pass', words: this.passWhy.name || tr('hud.call.lead'), dest: DEST.place }, 'room');
+      if (voice.log) voice.dropped({ id: 'pass', words: this.passWhy.name || tr('hud.call.lead'), dest: DEST.place }, 'room');
       this.passWhy = null;
     }
 
@@ -1549,7 +1598,12 @@ export class Hud {
     // before (director.ts out.rival): the Voice hides the pill, never the choice. A new rider is a new thing: the name
     // changes on the 1.5 s rule, Voice.change; as it comes up it brings its rider's name at once.)
     const appearing = !this.nextOn.on;
-    const showPill = g !== null && (wanted || now < this.pillUntil) && voice.state({ id: 'pill', place: 'top', rank: racing ? RANK.pillLine : RANK.pill, sys: 'race', words: appearing || this.nameShown === '' ? g.name : this.nameShown, settle: 150 });
+    const pa = this.asks.pill;
+    if (g !== null) {
+      pa.rank = racing ? RANK.pillLine : RANK.pill;
+      pa.words = appearing || this.nameShown === '' ? g.name : this.nameShown;
+    }
+    const showPill = g !== null && (wanted || now < this.pillUntil) && voice.state(pa);
     if (this.nextOn.set(showPill)) moved = true;
     if (g && showPill) {
       if (g.name !== this.wantName) {
@@ -1596,7 +1650,7 @@ export class Hud {
       }
     }
     // The race to a line of light: how far it has to go, under the pill, in 10 m steps.
-    const raceOn = racing && showPill && voice.state({ id: 'raceline', place: 'top', rank: RANK.pillLine, joins: 'pill', sys: 'race' });
+    const raceOn = racing && showPill && voice.state(this.asks.raceLine);
     if (this.raceLineOn.set(raceOn)) moved = true;
     if (raceOn) {
       const left = Math.max(0, this.raceTo.z - m.distance);
@@ -1621,7 +1675,9 @@ export class Hud {
     const stake = Math.round(c.stake ?? c.pending * c.mult);
     // (Round 12, q1: the chip arrives with its tip, taught on the save, HudTeach.combo, not each run's: Q0's model took
     // the tip once a run, and no chip stood on runs 2 and 3. Asked of the Voice: rank 50 in the top.)
-    const showCombo = c.active && (this.comboOn.on || comboWorth(c.chain, stake)) && this.taught.combo !== false && voice.state({ id: 'combo', place: 'top', rank: RANK.chip, words: 'combo' });
+    // (Round 12, q1: while the combo's lesson stands the chip has its rank, so the two stand together: hints.ts askLesson.)
+    this.asks.combo.rank = voice.on && voice.stands('lesson:combo') ? RANK.lesson : RANK.chip;
+    const showCombo = c.active && (this.comboOn.on || comboWorth(c.chain, stake)) && this.taught.combo !== false && voice.state(this.asks.combo);
     if (this.comboOn.set(showCombo)) {
       moved = true;
       if (showCombo && !reduced()) play(this.comboEl, [{ opacity: 0, transform: 'translateY(-6px) scale(0.94)' }, { opacity: 1, transform: 'none' }], { duration: 240, easing: EASE_OUT });
@@ -1682,7 +1738,10 @@ export class Hud {
     // never moves. The label and the meter set their own visibility, which a hidden unit did not reach: Q6's count saw
     // the words stand beside the card.)
     const close = d !== null && d.gap < DANGER_ASK_M;
-    const avSaid = d === null || voice.state({ id: 'danger', place: 'top', rank: close ? RANK.danger : RANK.chase, right: close, words: 'avalanche' });
+    const da = this.asks.danger;
+    da.rank = close ? RANK.danger : RANK.chase;
+    da.right = close;
+    const avSaid = d === null || voice.state(da);
     this.avHushed.set(!avSaid);
     const wasChased = this.dangerOn.on;
     if (this.dangerOn.set(d !== null)) {

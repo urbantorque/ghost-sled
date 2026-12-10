@@ -6,8 +6,8 @@ import { fmt } from './fmt';
 import { isNewsKey, LEAD_KEY, type Hud, type SideWord } from './hud';
 import { tr } from './deck/hud';
 import { styleWords } from './deck/names';
-import { LANDING_RUN } from '../game/reached';
-import { DEST, RANK, voice as theVoice, type Sys, type Voice } from '../game/voice';
+import { LANDING_RUN, scoreSaid } from '../game/reached';
+import { DEST, NEWS_MS, RACE_WAIT_MS, RANK, voice as theVoice, type Sys, type Voice } from '../game/voice';
 import { play, reduced, SPRING } from './motion';
 
 // The one callout line (round 10, D2 and D3): what just happened, four words or fewer, under the race pill and the
@@ -185,12 +185,21 @@ export interface LineTag {
   wait?: number;
   dest?: string;
   right?: boolean;
+  /** Rides under this thing (the finish's "Finish +N" under its card). */
+  joins?: string;
+  /** Its wait does not run while this stands (the charm's take waits out the avalanche's chase). */
+  outlasts?: string;
+  /** While it stands, nothing of this kind comes up (your fall's line and riders' names). */
+  hush?: string;
 }
 
 /** A line the beat router did not tag, by what it is. */
 export function lineTag(tone: StyleTone, race: string | undefined, o: { force?: boolean; take?: boolean; flow?: boolean }): LineTag {
-  if (o.take) return { rank: RANK.take, wait: 1500, dest: DEST.howTo };
-  if (race !== undefined) return { rank: RANK.raceWord, sys: 'race', wait: 1000, dest: DEST.place };
+  // (Round 12, q1: the charm's take waits out a 1.5 s gap and the avalanche's chase: what the charm does is said, or it is
+  // How to Ride's.)
+  if (o.take) return { rank: RANK.take, wait: NEWS_MS + 1000, dest: DEST.howTo, outlasts: 'danger' };
+  // (A race word or a race's result waits out one 1.5 s gap: at 1 s, a lower thing new 0.5 s before dropped it.)
+  if (race !== undefined) return { rank: RANK.raceWord, sys: 'race', wait: RACE_WAIT_MS, dest: DEST.place };
   if (tone === 'lost') return { rank: RANK.paid, wait: 1000, dest: DEST.detailsPoints };
   if (o.flow) return { rank: RANK.chip, wait: 1000, dest: DEST.combo };
   if (tone === 'best') return { rank: RANK.score, wait: 1000, dest: DEST.results };
@@ -608,7 +617,9 @@ export class Fx {
     if (top && top.label === text && (top.tone === 'lost') === (tone === 'lost') && top.raf === 0 && foldLife(top.up, now) > 0) return this.foldTop(top, text, points, tone, now);
     const id = `line:${++this.seq}`;
     this.voice.event(
-      { id, place: 'top', rank: tag.rank, sys: tag.sys, wait: tag.wait, dest: tag.dest, right: tag.right, words: text, kind: 'line' },
+      // (The take is the gate's own last word: the row's hush, which keeps the callout line empty while it stands, is not
+      // for it, and in the settle the gate is ridden it goes first by rank, over the stage card.)
+      { id, place: 'top', rank: tag.rank, sys: tag.sys, wait: tag.wait, dest: tag.dest, right: tag.right, words: text, kind: o.take ? undefined : 'line', joins: tag.joins, outlasts: tag.outlasts, hush: tag.hush },
       {
         show: () => {
           if (!this.line(raw, points, tone, { ...o, granted: true, vid: id })) this.voice.done(id);
@@ -910,7 +921,9 @@ export class Fx {
     // (Round 11, clear5: and so does a charm's take line, its whole life: "Comet’s Tail charm: faster boosts, no saves"
     // went 0.5 s up for "Combo +6,055", and a reader of reading 2 never read the charm they had taken.)
     const take = this.items.find((c) => c.take === true && c.due > performance.now());
-    const tag = this.tagNext ?? { rank: RANK.paid, wait: 1000, dest: DEST.detailsPoints };
+    // (Round 12, q1: with the score hidden, the first ten runs, a paid combo's line is its one trace: it waits out a 1.5 s
+    // gap and a second more.)
+    const tag = this.tagNext ?? { rank: RANK.paid, wait: scoreSaid(this.hud.runNo, this.voice.points) ? 1000 : NEWS_MS + 1000, dest: DEST.detailsPoints };
     this.tagNext = null;
     const wardLeft = this.voice.on ? 0 : Math.max(this.wardAt + WARD_HOLD_MS - performance.now() + (this.wardTimer ? WARD_WAIT_MS : 0), take ? take.due - performance.now() : 0);
     if (wardLeft > 0) {

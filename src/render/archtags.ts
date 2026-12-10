@@ -4,7 +4,7 @@ import type { Course } from '../sim/course';
 import { charmWords } from '../ui/deck/names';
 import { drawGlyph, FAMILY_HEX } from './charmglyphs';
 import { INK, PAPER, rgb, type LabelBatch, type RGB, type Run } from './labels';
-import { RANK, rowFrom, rowReserveFrom, voice } from '../game/voice';
+import { RANK, rowFrom, rowReserveFrom, voice, type Ask } from '../game/voice';
 
 // Round 11 (teach1, T3: DECISIONS 435, notes/r11-teach0.md 7): each charm arch wears what its charm does as a tag over
 // it ("a free hit", "longer combos", "a deep crouch"), drawn as the riders' tags are (labels.ts, the one batched draw),
@@ -79,6 +79,23 @@ export function dropClear(xs: readonly number[], ws: readonly number[], hs: read
   return need;
 }
 
+/** Round 12 (q1): whether a row of tags (as dropClear's) moved `dx` along its line meets one of the HUD's boxes. */
+export function rowHits(xs: readonly number[], ws: readonly number[], hs: readonly number[], y: number, occ: ReadonlyArray<Box> | undefined, dx = 0): boolean {
+  if (!occ) return false;
+  for (let i = 0; i < xs.length; i++) {
+    if (ws[i] <= 0) continue;
+    const x0 = xs[i] - ws[i] / 2 + dx;
+    const x1 = xs[i] + ws[i] / 2 + dx;
+    const top = y - 5 - hs[i] - 6;
+    for (const o of occ) if (o.x0 < x1 && o.x1 > x0 && o.y0 < y && o.y1 > top) return true;
+  }
+  return false;
+}
+
+/** Round 12 (q1): a row that neither the step down nor the move aside clears of a HUD box is drawn at this alpha, a trace
+ *  under the box's words, never over them at full strength. */
+export const HUSHED_A = 0.35;
+
 /** Round 12 (q1, Q6): the farthest a row moves aside along its line to clear a HUD box the step down will not (px).
  *  (120, not 96: on touch at 800x450 the same gate's row needed 99 px, run 3's second gate in the final count.) */
 export const SIDE_PX = 120;
@@ -89,16 +106,7 @@ export const SIDE_PX = 120;
  *  avalanche's unit in a chase (Q6's count, run 3's second gate). */
 export function sideClear(xs: readonly number[], ws: readonly number[], hs: readonly number[], y: number, occ: ReadonlyArray<Box> | undefined, w: number, margin = 8): number {
   if (!occ || xs.length === 0) return 0;
-  const hits = (dx: number): boolean => {
-    for (let i = 0; i < xs.length; i++) {
-      if (ws[i] <= 0) continue;
-      const x0 = xs[i] - ws[i] / 2 + dx;
-      const x1 = xs[i] + ws[i] / 2 + dx;
-      const top = y - 5 - hs[i] - 6;
-      for (const o of occ) if (o.x0 < x1 && o.x1 > x0 && o.y0 < y && o.y1 > top) return true;
-    }
-    return false;
-  };
+  const hits = (dx: number): boolean => rowHits(xs, ws, hs, y, occ, dx);
   if (!hits(0)) return 0;
   let lo = Infinity;
   let hi = -Infinity;
@@ -185,6 +193,15 @@ export class ArchTags {
   /** Round 12 (q1): each arch's charm (its glyph) and family, in the arches' order, for this frame's row. */
   private readonly ids: number[] = [];
   private readonly fams: string[] = [];
+  /** Round 12 (q1): the row's ask of the Voice and its words, kept while its charms are the same (no object a frame);
+   *  and the row in the arches' screen order, its widths and heights. */
+  private readonly rowAsk: Ask = { id: 'row', place: 'low', rank: RANK.row, words: '', hush: 'line' };
+  private rowSig = -1;
+  private readonly order: number[] = [];
+  private readonly ox: number[] = [];
+  private readonly ow: number[] = [];
+  private readonly oh: number[] = [];
+  private readonly byX = (p: number, q: number): number => this.xs[p] - this.xs[q];
 
   /** This frame's tags into the labels' batch (after GhostVisuals.update began it, before it draws). `speed`: the sled's
    *  (m/s), for the row's three seconds (round 12). */
@@ -204,7 +221,6 @@ export class ArchTags {
       const a = Math.min(1, (dz - GONE_M) / (OUT_M - GONE_M));
       if (a <= 0.01) continue;
       this.xs.length = this.ys.length = this.ws.length = this.runs.length = this.cols.length = this.ids.length = this.fams.length = 0;
-      const gists: string[] = [];
       for (let lane = 0; lane < 3; lane++) {
         const id = g.offers[lane];
         if (id < 0) continue;
@@ -229,50 +245,54 @@ export class ArchTags {
         this.cols.push(FAM[fam]);
         this.ids.push(id);
         this.fams.push(fam);
-        gists.push(text);
       }
       if (this.xs.length === 0) continue;
       // (Round 12, q1: the row is one thing in the low place, the callout line kept empty while it stands. It stands
-      // from the Voice's settle after it is asked: the frame after its three seconds begin.)
-      if (!voice.state({ id: 'row', place: 'low', rank: RANK.row, words: gists.join(' / '), hush: 'line' })) continue;
+      // from the Voice's settle after it is asked: the frame after its three seconds begin. Its words are built only when
+      // its charms change.)
+      let sig = 0;
+      for (const id of this.ids) sig = sig * 256 + id + 1;
+      if (sig !== this.rowSig) {
+        this.rowSig = sig;
+        let words = '';
+        for (const id of this.ids) words += (words ? ' / ' : '') + charmWords(CHARMS[id]?.key ?? '', 'gist');
+        this.rowAsk.words = words;
+      }
+      if (!voice.state(this.rowAsk)) continue;
       // (In the arches' order as the player sees them, so a parted row never swaps two.)
-      const order = this.xs.map((_, i) => i).sort((p, q) => this.xs[p] - this.xs[q]);
-      const placed = partTags(
-        order.map((i) => this.xs[i]),
-        order.map((i) => this.ws[i]),
-      );
-      // One row: the highest anchor, so a parted tag never sits on a neighbour's medallion.
-      const top = Math.min(...this.ys);
+      const order = this.order;
+      const ox = this.ox;
+      const ow = this.ow;
+      const oh = this.oh;
+      order.length = ox.length = ow.length = oh.length = 0;
+      for (let i = 0; i < this.xs.length; i++) order.push(i);
+      order.sort(this.byX);
+      let top = Infinity;
+      for (const i of order) {
+        ox.push(this.xs[i]);
+        ow.push(this.ws[i]);
+        oh.push(ROW_HH * 2 - 6);
+        // One row: the highest anchor, so a parted tag never sits on a neighbour's medallion.
+        top = Math.min(top, this.ys[i]);
+      }
+      const placed = partTags(ox, ow);
       // (Round 11, clear3: a row under the HUD's words steps down clear of them when a few pixels will do.)
-      const drop = dropClear(
-        placed,
-        order.map((i) => this.ws[i]),
-        order.map(() => ROW_HH * 2 - 6),
-        top,
-        occluders,
-      );
+      const drop = dropClear(placed, ow, oh, top, occluders);
       const y = top + (drop ?? 0);
       // (Round 12, q1, Q6: where the step down will not clear a HUD box, the avalanche's unit in a chase, the row moves
       // aside along its line when a little will do.)
-      const dx =
-        drop === null
-          ? sideClear(
-              placed,
-              order.map((i) => this.ws[i]),
-              order.map(() => ROW_HH * 2 - 6),
-              top,
-              occluders,
-              w,
-            )
-          : 0;
-      // (Round 12, q1: never hushed. The Voice keeps the callout line empty while the row stands; a card over it is the
-      // top's, which the row's three seconds share.)
-      order.forEach((i, k) => {
+      const dx = drop === null ? sideClear(placed, ow, oh, top, occluders, w) : 0;
+      // (Round 12, q1: the Voice keeps the callout line empty while the row stands. One neither step clears of a HUD box
+      // is a trace under it, HUSHED_A, and keeps nothing off.)
+      const hushed = drop === null && rowHits(placed, ow, oh, top, occluders, dx);
+      const ra = hushed ? Math.min(a, HUSHED_A) : a;
+      for (let k = 0; k < order.length; k++) {
+        const i = order[k];
         const run = this.runs[i];
         const x = placed[k] + dx;
-        this.tag(b, x, y, run, this.cols[i], a, this.ids[i], this.fams[i]);
-        if (run && a >= KEEP_A) this.keep(x - this.ws[i] / 2, y - 5 - ROW_HH * 2, x + this.ws[i] / 2, y);
-      });
+        this.tag(b, x, y, run, this.cols[i], ra, this.ids[i], this.fams[i]);
+        if (run && ra >= KEEP_A) this.keep(x - this.ws[i] / 2, y - 5 - ROW_HH * 2, x + this.ws[i] / 2, y);
+      }
     }
   }
 

@@ -10,6 +10,7 @@ import { keyOf } from './keycaps';
 import { play } from './motion';
 import './hint.css';
 import { RANK, voice } from '../game/voice';
+import { HINT_TIMING } from './timing';
 
 // Round 10 (D1): the lessons, one at a time, at the foot of the screen (notes/r10-sketch.md 4).
 //
@@ -151,19 +152,8 @@ interface Occ {
   els: Element[];
 }
 
-/** A done lesson's check stays up this long (ms), then fades. */
-const DONE_MS = 900;
-/** Round 11 (clear4): the boost's, which says what it cost ("Boosting spends a save"), a little longer. (Round 11,
- *  clear5: its cost comes after its ticked instruction's DONE_MS and holds this long.) */
-const BOOST_DONE_MS = 1600;
-/** A done lesson's fade, once its time is up (retire). */
-const OUT_MS = 160;
-
-/** Round 12 (q1): how long a lesson stays in sight once it is done: its check, the boost's cost after it, and its fade.
- *  The app holds the low place with the Voice so long (app.ts updateHints), so no rival's name stands beside it. */
-export function doneTailMs(k: HintKind): number {
-  return (LESSON[k] === 'boost' ? DONE_MS + BOOST_DONE_MS : DONE_MS) + OUT_MS;
-}
+// (Round 12, q1: the done lesson's times live in ui/timing.ts, which the first script reads without this chunk.)
+const { DONE_MS, BOOST_DONE_MS, OUT_MS } = HINT_TIMING;
 /** A new lesson rises this far into place as it enters. */
 const ENTRY_RISE = 10;
 

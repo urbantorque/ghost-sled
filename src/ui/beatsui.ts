@@ -10,7 +10,7 @@ import { tp } from './deck/pieces';
 import { lineOutWords, tm } from './deck/mech';
 import { LANDING_RUN, pieceAsked, scoreSaid } from '../game/reached';
 import { FINISH_RESULTS_MS } from '../game/beats';
-import { DEST, RANK, voice } from '../game/voice';
+import { DEST, RACE_WAIT_MS, RANK, voice } from '../game/voice';
 
 /** Round 11 (clear3): the set pieces whose order names a thing that comes into sight only as the piece starts (a race's
  *  machine, a bridge that falls): their card waits for its first beat. */
@@ -21,8 +21,12 @@ const TELL_VERBS: ReadonlySet<string> = new Set(['race', 'collapse']);
  *  to b1's finishWaitMs.) */
 export const FINISH_SCORE_MS = FINISH_RESULTS_MS + 1000;
 
-/** Round 12 (q1): your own fall or save on the line, right of way with the Voice (game/voice.ts). */
-const FALL_TAG = { rank: RANK.fall, right: true, wait: 600, dest: DEST.results };
+/** Round 12 (q1): your own fall or save on the line, right of way with the Voice (game/voice.ts). While it stands no
+ *  rider's name comes up (the second critic met "Pip Thistle" drawn on its own crashing sled), and one standing goes. */
+const FALL_TAG = { rank: RANK.fall, right: true, wait: 600, dest: DEST.results, hush: 'name' };
+/** Round 12 (q1): a friend's challenge beaten ("BEAT Mila's 640 M") is a race's result: it waits out a 1.5 s gap, and if
+ *  it never has the top the results say it. */
+const FRIEND_TAG = { rank: RANK.raceWord, wait: RACE_WAIT_MS, dest: DEST.results };
 /** Round 12 (q1): "1 km" and "Survived Tumbler's Gate", from run 3 in quiet moments (game/voice.ts arrived). */
 const KM_TAG = { rank: RANK.world, sys: 'world' as const, wait: 500, dest: DEST.none };
 const SURVIVED_TAG = { rank: RANK.world, sys: 'world' as const, wait: 500, dest: DEST.detailsRun };
@@ -299,6 +303,8 @@ export class BeatRouter {
           // the place steps now, on the line's frame, with no settle (one picture, never two). (Round 11, clear4: and any
           // pass said, the sim's pass and the standings crossing on one tick.)
           this.hud.rankNow();
+          // (Round 12, q1: a rider past your wreck steps the calm place without its hold; any other pass waits it.)
+          if (b.wreck === true) this.hud.wreckNow?.();
           // (Round 11, clear4: in a crash's burst only the first rider past you is said; the place says the rest.)
           if (this.inBurst()) {
             if (this.burstBy) break;
@@ -335,6 +341,9 @@ export class BeatRouter {
           this.grudge(b);
           break;
         case 'newBest': {
+          // (Round 12, q1: not in the first ten runs, reached.ts SCORE_RUN, unless a points Trial or a score mission is in
+          // force: the score it names is hidden there, and the results' verdict says it.)
+          if (!scoreSaid(this.hud.runNo, voice.points)) break;
           // The run's goal markers are spoken too: the callout layer is hidden from screen readers.
           const s = { label: tr('hud.call.newBest'), points: 0, tone: 'best' as const };
           this.say(s);
@@ -346,6 +355,7 @@ export class BeatRouter {
           const s = b.say ?? { label: tr('say.friendBeaten', { name: b.name, figure: `${fmt(b.distance)}${NBSP}m` }), points: 0, tone: 'big' };
           // The friend's handle keeps its own case on the line, possessive and all ("BEAT Mila’s 640 M").
           const poss = `${b.name}’s`;
+          this.fx.as?.(FRIEND_TAG);
           this.fx.pop(s.label, s.points, s.tone, s.label.includes(poss) ? poss : b.name);
           this.hud.say(s.label);
           break;
@@ -456,7 +466,12 @@ export class BeatRouter {
           // (Round 12, q1: not in the first ten runs, reached.ts SCORE_RUN, unless a points Trial or a score mission is in
           // force: the results say the points.)
           if (!scoreSaid(this.hud.runNo, voice.points)) break;
-          if (b.bonus > 0) this.fx.pop(tr('say.finish'), b.bonus, 'big');
+          // (Round 12, q1: under the finish's card, riding with it: alone it lost the top to the card, every time.)
+          if (b.bonus > 0) {
+            const card = this.notices.voiceId?.('finish');
+            if (card) this.fx.as?.({ rank: RANK.fall, right: true, wait: 1000, dest: DEST.results, joins: card });
+            this.fx.pop(tr('say.finish'), b.bonus, 'big');
+          }
           this.hud.showScore(false, FINISH_SCORE_MS);
           // (Round 11, clear4: and holds it there, the bonus in: the coast past the line counted on under the card.)
           this.hud.holdScore(FINISH_SCORE_MS);
@@ -543,6 +558,10 @@ export class BeatRouter {
     // (Round 11, clear5: nor just after the same rider was said passing you: "thabo.swoosh passed you", then "thabo.swoosh
     // pulled ahead" 1.5 s later, read as two overtakes. The pill counts the gap.)
     if (b.news === 'pulledAway' && this.justPassedBy(b.ghost.id)) return;
+    // (Round 12, q1: race news is the line's one rider rule: of the pill's rider it is a race word, waiting out a 1.5 s gap,
+    // and its fact is the pill's; of any other rider, news (rank 33, under the pill), the first thing dropped.)
+    const mine = b.ghost.name !== '' && b.ghost.name === this.hud.pillName;
+    this.fx.as?.(mine ? { rank: RANK.raceWord, sys: 'race', wait: RACE_WAIT_MS, dest: DEST.pill } : { rank: RANK.news, sys: 'race', wait: 1000, dest: DEST.none });
     this.hud.news(b.ghost.name, b.ghost.kind, newsText(b));
   }
 

@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { lessonAsk } from '../src/game/hints';
-import { doneTailMs } from '../src/ui/hint';
-import { dropClear, SIDE_PX, sideClear } from '../src/render/archtags';
-import { arrived, DEST, holdGateZ, PLACE_FROM_MS, PLACE_GAP_MS, PLACE_HOLD_MS, PLACE_STALE_MS, placeSteps, MAX_THINGS, NEWS_MS, RANK, revealClear, ROW_S, rowFrom, rowReserveFrom, TAKE_MS, Voice, type Ask } from '../src/game/voice';
+import { lessonAsk, lessonTail } from '../src/game/hints';
+import { doneTailMs, REVEAL_TIMING } from '../src/ui/timing';
+import { dropClear, HUSHED_A, rowHits, SIDE_PX, sideClear } from '../src/render/archtags';
+import { callAtS } from '../src/game/director';
+import { arrived, DEST, HOLD_GATE_M, holdGateZ, PLACE_FROM_MS, PLACE_GAP_MS, PLACE_HOLD_MS, PLACE_STALE_MS, placeSteps, MAX_THINGS, NEWS_MS, RACE_FROM_S, RANK, ROW_S, rowFrom, rowReserveFrom, TAKE_MS, Voice, type Ask } from '../src/game/voice';
 
 // Round 12 (q1): the Voice, Q0's speaking order (notes/r12-q0.md "One speaking order"), on its own clock. A frame is
 // 1/60 s; `run` steps the settle and has each speaker ask as it would in the game.
@@ -238,24 +239,33 @@ describe('waits, cuts and drops', () => {
   });
 
   // (Q6's count, run 1 at 69 s: the boost's lesson ticked and said its cost for 2.5 s, and a rival's name came up beside
-  // it, with the combo: three things. The app asks for the lesson through its tail, app.ts updateHints.)
+  // it, with the combo: three things. The app keeps the lesson's tail with hints.ts lessonTail, app.ts updateHints: the
+  // test runs that rule as the app does, frame by frame, and looks at when the name may stand.)
   it("a lesson done holds the low place while its check and the boost's cost are in sight: a rival's name waits", () => {
     expect(doneTailMs('dash')).toBe(900 + 1600 + 160);
     expect(doneTailMs('steer')).toBe(900 + 160);
     const { v, step, now } = rig();
-    const boost = lessonAsk('dash');
     const name: Ask = { id: 'name', place: 'low', rank: RANK.name, sys: 'name', words: 'Pip Thistle', settle: 150 };
-    step([boost]);
-    step([boost]);
-    expect(v.holder('low')).toBe(boost.id);
-    const end = now() + doneTailMs('dash');
+    // The app's frame: the coach's lesson, ticked done at `doneAt`; the tail it keeps; the name asking all along.
+    let tail: { k: 'dash'; until: number } | null = null;
+    let said: 'dash' | null = null;
+    const doneAt = 1000;
     let named = -1;
-    while (now() < end + 600) {
-      const [n] = step(now() < end ? [name, boost] : [name]);
+    let ended = -1;
+    while (now() < 6000) {
+      const t = now();
+      const shown = t < doneAt ? 'dash' : null;
+      const nowSaid = shown !== null && v.state(lessonAsk(shown)) ? shown : null;
+      tail = lessonTail(tail, t >= doneAt && said === 'dash' ? 'dash' : undefined, said, nowSaid, t) as typeof tail;
+      if (tail) v.state(lessonAsk(tail.k));
+      else if (ended < 0 && t >= doneAt) ended = t;
+      said = nowSaid;
+      const [n] = step([name]);
       if (n && named < 0) named = now();
     }
-    expect(named).toBeGreaterThanOrEqual(end);
-    expect(named).toBeLessThan(end + 400);
+    expect(ended).toBeGreaterThanOrEqual(doneAt + doneTailMs('dash'));
+    expect(named).toBeGreaterThanOrEqual(doneAt + doneTailMs('dash'));
+    expect(named).toBeLessThan(ended + 400);
   });
 });
 
@@ -299,21 +309,27 @@ describe('arrivals, by the save’s run', () => {
 
 // Round 12 (q1, Q2 and Q4): the start hold and the gate's row, by the Voice's rule, whatever the gate's distance.
 describe('the start hold and the gate row', () => {
-  const REVEAL_S = 2.22;
+  // (The reveal's whole time on screen: its card in, its hold, its collapse.)
+  const REVEAL_S = (REVEAL_TIMING.T_LEAVE + REVEAL_TIMING.LEAVE_MS) / 1000;
 
-  it("holds run 2's reveal for a near gate, and lets it go at once for a gate at 450 or 500 m (round 11 dropped the hold past 200 m)", () => {
-    // (At the start the sled stands still: the rule reckons the opening's pace, 30 m/s.)
-    expect(revealClear(110, 0, REVEAL_S)).toBe(false);
-    expect(revealClear(200, 0, REVEAL_S)).toBe(false);
-    expect(revealClear(450, 0, REVEAL_S)).toBe(true);
-    expect(revealClear(500, 0, REVEAL_S)).toBe(true);
-    // (A fast sled near a gate holds.)
-    expect(revealClear(300, 45, REVEAL_S)).toBe(false);
-    // The gate holds the start whatever its distance; one that offers nothing does not.
-    expect(holdGateZ({ charmGates: [{ z: 500, offers: [3, 7, 12] }] })).toBe(500);
+  // (The critics, n15 and n20: with wave B's f2 the first gate stands at 450 to 650 m from run 2, and every run 2 took the
+  // held start's late reveal, with no reel, no 'go' and its race card dropped.)
+  it("holds the start for a first gate in the run-in (today's 110 m), never for one past it (f2's 450 to 650 m)", () => {
+    expect(HOLD_GATE_M).toBe(150);
     expect(holdGateZ({ charmGates: [{ z: 110, offers: [3, -1, 12] }] })).toBe(110);
-    expect(holdGateZ({ charmGates: [{ z: 500, offers: [-1, -1, -1] }] })).toBe(-1);
+    for (const z of [450, 500, 650]) expect(holdGateZ({ charmGates: [{ z, offers: [3, 7, 12] }] })).toBe(-1);
+    // One that offers nothing holds nothing.
+    expect(holdGateZ({ charmGates: [{ z: 110, offers: [-1, -1, -1] }] })).toBe(-1);
     expect(holdGateZ({})).toBe(-1);
+  });
+
+  it("a normal start's line call waits for the race: run 2's at 6 s, not 2.2 s, so its card may stand", () => {
+    const leave = REVEAL_TIMING.T_LEAVE / 1000;
+    expect(callAtS({ hasReveal: true, revealLeaveS: leave, raceFromS: RACE_FROM_S[2] })).toBe(6);
+    expect(callAtS({ hasReveal: true, revealLeaveS: leave, raceFromS: 0 })).toBeCloseTo(leave + 0.3);
+    expect(callAtS({ hasReveal: false, revealLeaveS: 0 })).toBe(0.6);
+    // (A held start lifted late keeps its own time.)
+    expect(callAtS({ hasReveal: false, revealLeaveS: 0, callFromS: 9, raceFromS: 6 })).toBe(9);
   });
 
   it('stands the row from three seconds out at the sled\u2019s speed, never nearer than 36 m', () => {
@@ -354,8 +370,12 @@ describe('the start hold and the gate row', () => {
     const shows: Record<string, number> = {};
     const pillAsk: Ask = { id: 'pill', place: 'top', rank: RANK.pillLine, sys: 'race', words: 'Juno Vale 4 m ahead', settle: 150 };
     const row: Ask = { id: 'row', place: 'low', rank: RANK.row, words: 'longer combos / a free hit / follow for light', hush: 'line' };
-    // (The reveal went at the start, revealClear: forced as the start hold lets it go, done 2.22 s later.)
-    v.force({ id: 'reveal', place: 'top', rank: RANK.reveal, words: 'reveal' });
+    // (A gate at 500 m holds nothing, holdGateZ: the reveal goes at the start, as notices.ts forces it, until it leaves.)
+    expect(holdGateZ({ charmGates: [{ z: 500, offers: [3, 7, 12] }] })).toBe(-1);
+    v.force({ id: 'reveal', place: 'top', rank: RANK.reveal, words: 'reveal', fixed: true });
+    // (And the start line's race card, asked when the race arrives, callAtS.)
+    const callAt = callAtS({ hasReveal: true, revealLeaveS: REVEAL_TIMING.T_LEAVE / 1000, raceFromS: RACE_FROM_S[2] }) * 1000;
+    let callAsked = false;
     let tookAsked = false;
     let cardAsked = false;
     let most = 0;
@@ -363,6 +383,11 @@ describe('the start hold and the gate row', () => {
       const t = now();
       if (t >= REVEAL_S * 1000 && v.stands('reveal')) v.done('reveal');
       const asks: Ask[] = [];
+      if (t >= callAt && !callAsked) {
+        callAsked = true;
+        v.event({ id: 'call', place: 'top', rank: RANK.raceCard, sys: 'race', words: 'Catch Juno Vale', wait: 3000, dest: DEST.pill }, { show: () => (shows.call ??= now()) });
+      }
+      if (shows.call !== undefined && t - shows.call > 2600 && v.stands('call')) v.done('call');
       if (t >= 6000) asks.push(pillAsk);
       if (t >= reserveAt && t < rowAt) v.reserve(RANK.row);
       if (t >= rowAt && t < gateAt - 80) asks.push(row);
@@ -380,7 +405,10 @@ describe('the start hold and the gate row', () => {
       if (v.stands('pill')) shows.pill ??= now();
       most = Math.max(most, v.count);
     }
-    // The race comes at 6 s on run 2; the row stands from its three seconds, the one new thing then.
+    // The race comes at 6 s on run 2, with its start line's card; the row stands from its three seconds, the one new
+    // thing then.
+    expect(shows.call).toBeGreaterThanOrEqual(6000);
+    expect(shows.call).toBeLessThan(6100);
     expect(shows.pill).toBeGreaterThanOrEqual(6000);
     expect(shows.row).toBeLessThanOrEqual(rowAt + 50);
     expect(most).toBeLessThanOrEqual(MAX_THINGS);
@@ -389,7 +417,7 @@ describe('the start hold and the gate row', () => {
     expect(shows.take).toBeLessThan(gateAt + 100);
     expect(shows.card - shows.take).toBeGreaterThanOrEqual(NEWS_MS);
     expect(shows.card).toBeLessThanOrEqual(18_700 - 900);
-    expect(v.drops.filter((d) => d.id === 'take' || d.id === 'card')).toEqual([]);
+    expect(v.drops.filter((d) => d.id === 'take' || d.id === 'card' || d.id === 'call')).toEqual([]);
   });
 });
 
@@ -417,7 +445,17 @@ describe("the gate's row beside the avalanche's unit", () => {
     expect(sideClear(xs, ws, hs, 150, [{ x0: 900, y0: 65, x1: 907, y1: 175 }], 907)).toBe(0);
     expect(sideClear(xs, ws, hs, 150, [{ x0: 0, y0: 65, x1: 907, y1: 175 }], 907)).toBe(0);
     expect(sideClear(xs, ws, hs, 150, [{ x0: 400, y0: 65, x1: 700, y1: 175 }], 907)).toBe(0);
-    expect(SIDE_PX).toBeLessThanOrEqual(120);
+  });
+  // (The critics, n34: with the row never hushed, one that neither step clears drew over the box at full strength.)
+  it('a row neither the step down nor the move aside clears is known to meet its box, and is drawn as a trace', () => {
+    const wide = [{ x0: 400, y0: 65, x1: 700, y1: 175 }];
+    expect(dropClear(xs, ws, hs, 150, wide)).toBeNull();
+    const dx = sideClear(xs, ws, hs, 150, wide, 907);
+    expect(Math.abs(dx)).toBeLessThanOrEqual(SIDE_PX);
+    expect(rowHits(xs, ws, hs, 150, wide, dx)).toBe(true);
+    expect(HUSHED_A).toBeLessThan(0.5);
+    // (One the move clears is not a trace.)
+    expect(rowHits(xs, ws, hs, 150, unit, sideClear(xs, ws, hs, 150, unit, 907))).toBe(false);
   });
 });
 

@@ -89,6 +89,12 @@ export function flightSeconds(sim: Sim): number {
 // you ride on past your wreck: each one says so once (a passedBy beat with wreck: true). The finish
 // line ends the race too: its frame is the race's last, and the coast after it is a lap of honour.
 
+/** Round 12 (q1): run seconds from which the start-line call may come: after the reveal card, or once a held start is
+ *  lifted, and never before the race arrives (raceFromS). */
+export function callAtS(run: Pick<DirectorRun, 'callFromS' | 'hasReveal' | 'revealLeaveS' | 'raceFromS'>): number {
+  return Math.max(run.callFromS ?? (run.hasReveal ? run.revealLeaveS + 0.3 : 0.6), run.raceFromS ?? 0);
+}
+
 export interface DirectorRun {
   mood: Mood;
   event: ChaosEvent;
@@ -101,6 +107,9 @@ export interface DirectorRun {
   callHeld?: boolean;
   /** Round 11 (first2): run seconds from which the start-line call may come, once a held start is lifted. */
   callFromS?: number;
+  /** Round 12 (q1): run seconds the race arrives on this run (game/voice.ts RACE_FROM_S: run 2 at 6 s): the start-line
+   *  call waits for it, so its card is not asked before it may stand and dropped. */
+  raceFromS?: number;
   bestDistAtStart: number;
   /** Your best's finish time, seconds (null or absent: it did not finish). With one there is no
    *  distance to beat: the best's band and 'New ground' stand down, and your best is a time. */
@@ -1904,6 +1913,7 @@ export class Director {
   }
 
   /** The start-line call, on the first frame its ghost is ready (after the reveal card, if any). */
+  // (Round 12, q1: and not before the race arrives, callAtS.)
   private raceCall(f: DirectorFrame, sim: Sim, now: number): void {
     const run = this.run;
     if (this.callDone || !run) return;
@@ -1915,7 +1925,7 @@ export class Director {
     }
     // (Round 11, first2: a start held for its first gate calls no one until it is lifted, and then after its reveal.)
     if (run.callHeld) return;
-    const at = run.callFromS ?? (run.hasReveal ? run.revealLeaveS + 0.3 : 0.6);
+    const at = callAtS(run);
     const field = f.tracks.map((t) => ({ id: t.entry.id, kind: t.entry.kind, role: t.entry.role, ready: t.ready, nemesis: t.entry.nemesis, rival: t.entry.rival }));
     if (this.fieldReadyAt < 0 && field.some((g) => g.ready)) this.fieldReadyAt = now;
     // Some ghost in the field will get the call once it is ready: pops wait for it, though not past the
@@ -1935,7 +1945,7 @@ export class Director {
     if (!t) return;
     // (Round 11, first2: a call held past the start comes once the field has spread: it names only a rider still ahead.
     // "Catch Old Wren" to a rider in 1st with Old Wren behind read as the game not knowing where anyone was.)
-    if (run.callFromS !== undefined) {
+    if (run.callFromS !== undefined || (run.raceFromS ?? 0) > 0) {
       const p = f.poses.get(pick.id);
       if (!p || p.z <= this.rz + 2) {
         this.callDone = true;

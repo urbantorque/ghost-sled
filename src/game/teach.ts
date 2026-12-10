@@ -153,8 +153,9 @@ export class Teacher {
   private litAsked = -1e9;
 
   /** A run begins: the save's runs before it and its lesson counts. */
-  begin(runs: number, h: Counts, seen: Counts, sim: TeachSim, ui: GameUI): void {
+  begin(runs: number, h: Counts, seen: Counts, sim: TeachSim, ui: GameUI, hintsOff = false): void {
     this.runs = runs;
+    this.hintsOff = hintsOff;
     this.skillWas = sim.stats.litBySkill;
     this.comboFrom = -1;
     this.comboLit = false;
@@ -174,9 +175,13 @@ export class Teacher {
     this.send(ui);
   }
 
+  /** Round 12 (q1): hints are off: no tip teaches the combo, so its chip stands from the first combo worth keeping (a
+   *  combo paid leaves its figure: the score is hidden on the first ten runs). */
+  private hintsOff = false;
+
   private send(ui: GameUI): void {
     this.sent = true;
-    ui.teach?.({ ...this.teach });
+    ui.teach?.({ ...this.teach, combo: this.teach.combo === true || this.hintsOff });
   }
 
   /** The lesson counts changed (a lesson learned, a tip shown): what the HUD has been taught may have too. */
@@ -215,8 +220,10 @@ export class Teacher {
     // the save's card said "Wipeout", not "Wipeout: lantern empty", over an empty lantern.)
     const ward = this.teach.ward === true || what === 'ward';
     const lit = this.teach.lit === true || what === 'lantern';
-    if (ward !== (this.teach.ward === true) || lit !== (this.teach.lit === true)) {
-      this.teach = { ...this.teach, ward, lit };
+    // (Round 12, q1: and the combo's, whose chip waits for it: it heard only at the next tip, and with hints off never.)
+    const combo = this.teach.combo === true || what === 'combo';
+    if (ward !== (this.teach.ward === true) || lit !== (this.teach.lit === true) || combo !== (this.teach.combo === true)) {
+      this.teach = { ...this.teach, ward, lit, combo };
       this.send(ui);
     }
     return true;

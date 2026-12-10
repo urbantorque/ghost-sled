@@ -169,7 +169,8 @@ interface Banner {
 
 /**
  * Round 12 (q1): a card to the Voice (game/voice.ts): its rank, how long it may still wait (what is left of its queue's
- * wait), and where its fact goes if it never goes up. Your own fall or save, and the finish, are right of way.
+ * wait), and where its fact goes if it never goes up. Your own fall or save, the finish and an event's warning are right
+ * of way, never dropped in the run. A first-time card and an event's finale wait out the avalanche's chase.
  */
 export function cardAsk(b: { spec: Spec; pri: number; key: string; at: number }, now: number): Omit<Ask, 'id'> {
   const s = b.spec;
@@ -179,10 +180,15 @@ export function cardAsk(b: { spec: Spec; pri: number; key: string; at: number },
     case 'finish':
       return { place: 'top', rank: RANK.fall, right: true, words, wait: 1000, dest: DEST.results };
     case 'first':
-      return s.what === 'ward' || s.what === 'falls' ? { place: 'top', rank: RANK.fall, right: true, words, wait: 1000, dest: DEST.results } : { place: 'top', rank: RANK.first, words, wait: left(MAX_WAIT[P_FIRST]), dest: DEST.howTo };
+      return s.what === 'ward' || s.what === 'falls' ? { place: 'top', rank: RANK.fall, right: true, words, wait: 1000, dest: DEST.results } : { place: 'top', rank: RANK.first, words, wait: left(MAX_WAIT[P_FIRST]), dest: DEST.howTo, outlasts: 'danger' };
+    // (The hazard's warning ("Avalanche! Outrun it") is the danger's: it goes at once, over any card, and is never dropped:
+    // the wall moves 3 s after it.)
     case 'warn':
-    case 'marquee':
+      return { place: 'top', rank: RANK.danger, right: true, words, wait: left(MAX_WAIT[P_DANGER]), dest: DEST.details };
+    // (An event's finale has no line in Details: dropped, it is lost. It waits out the chase it ends.)
     case 'finale':
+      return { place: 'top', rank: RANK.piece, words, wait: left(MAX_WAIT[P_SET]), dest: DEST.none, outlasts: 'danger' };
+    case 'marquee':
     case 'legend':
       return { place: 'top', rank: RANK.piece, words, wait: left(MAX_WAIT[P_SET]), dest: DEST.details };
     case 'race':
@@ -194,12 +200,27 @@ export function cardAsk(b: { spec: Spec; pri: number; key: string; at: number },
   }
 }
 
+/** Round 12 (q1): a card of right of way with the Voice (cardAsk): your own fall or save, the finish, an event's warning. */
+function rightOfWay(s: Spec): boolean {
+  return s.type === 'finish' || s.type === 'warn' || (s.type === 'first' && (s.what === 'ward' || s.what === 'falls'));
+}
+
+/** Round 12 (q1): what a card the Voice dropped unseen says to a screen reader: its words and its line. */
+export function srWords(s: Spec): string {
+  if (s.type === 'finish') return '';
+  const w = s.type === 'stage' ? `${s.name} ${s.time}` : s.type === 'legend' || s.type === 'marquee' ? `${s.name}. ${s.line}` : s.text;
+  const sub = s.type === 'toast' || s.type === 'race' || s.type === 'first' || s.type === 'finale' ? (s.sub ?? '') : '';
+  return sub ? `${w}. ${sub}` : w;
+}
+
 export class Notices {
   readonly el: HTMLElement;
   readonly revealSlot: HTMLElement;
   private readonly stage: HTMLElement;
   /** Event warnings are announced here, a sibling of the polite stage (never nested in it). */
   private readonly alertEl: HTMLElement;
+  /** Round 12 (q1): a card the Voice dropped unseen is still heard, politely, here (its fact, srWords). */
+  private readonly srEl: HTMLElement;
   private cur: Banner | null = null;
   private queue: Banner[] = [];
   private timer = 0;
@@ -236,7 +257,10 @@ export class Notices {
     this.alertEl = h('div', 'gs-sr');
     this.alertEl.setAttribute('aria-live', 'assertive');
     this.alertEl.setAttribute('aria-atomic', 'true');
-    this.el.append(this.stage, this.revealSlot, this.alertEl);
+    this.srEl = h('div', 'gs-sr');
+    this.srEl.setAttribute('aria-live', 'polite');
+    this.srEl.setAttribute('aria-atomic', 'true');
+    this.el.append(this.stage, this.revealSlot, this.alertEl, this.srEl);
     parent.append(this.el);
     // The reveal card holds the slot at run start; whatever queued behind it goes up once it leaves.
     // While it is up, the combo and the callout line under it wait (gs-reveal-on).
@@ -244,7 +268,8 @@ export class Notices {
       this.onLayout();
       this.parent.classList.toggle('gs-reveal-on', this.revealSlot.childElementCount > 0);
       // (Round 12, q1: the mood's reveal holds the top while it is up; the start hold, app.ts liftStart, timed it.)
-      if (this.revealSlot.childElementCount > 0) this.voice.force({ id: 'reveal', place: 'top', rank: RANK.reveal, words: 'reveal' });
+      // (Its picture plays out: nothing takes it, and right of way stands beside it, so it is counted until it goes.)
+      if (this.revealSlot.childElementCount > 0) this.voice.force({ id: 'reveal', place: 'top', rank: RANK.reveal, words: 'reveal', fixed: true });
       else this.voice.done('reveal');
       if (!this.cur && this.revealSlot.childElementCount === 0) this.next();
     }).observe(this.revealSlot, { childList: true });
@@ -679,9 +704,15 @@ export class Notices {
         if (q.spec.type === 'stage') q.spec.ghost = null;
         return true;
       }
-      const keep = live && q.pri >= P_SET ? true : now - q.at <= MAX_WAIT[q.pri];
-      // (Round 12, q1: a card gone stale in the queue is a drop: the Voice's log says where its fact goes.)
-      if (!keep) this.voice.dropped({ id: q.key, ...cardAsk(q, now) });
+      // (Round 12, q1: with the Voice, a card of right of way, your fall's or save's, the finish's and a hazard's warning,
+      // is never dropped in the run: it waits in the queue for its turn, cardAsk.)
+      const keep = (this.voice.on && rightOfWay(q.spec)) || (live && q.pri >= P_SET) || now - q.at <= MAX_WAIT[q.pri];
+      // (Round 12, q1: a card gone stale in the queue is a drop: the Voice's log says where its fact goes, and a screen
+      // reader hears it.)
+      if (!keep && this.voice.on) {
+        if (this.voice.log) this.voice.dropped({ id: q.key, ...cardAsk(q, now) });
+        this.heard(q.spec);
+      }
       return keep;
     });
   }
@@ -831,11 +862,25 @@ export class Notices {
           b.vid = undefined;
           b.asking = false;
           this.cur = null;
+          this.heard(b.spec);
           this.next();
           this.syncLive();
         },
       },
     );
+  }
+
+  /** Round 12 (q1): a card dropped unseen is heard by a screen reader all the same (the stage, a live region, never
+   *  had it). */
+  private heard(s: Spec): void {
+    const t = srWords(s);
+    if (t !== '') this.srEl.textContent = this.srEl.textContent === t ? `${t}\u00a0` : t;
+  }
+
+  /** Round 12 (q1): the Voice's id of the card of this key while it waits for the top or stands (the finish's "Finish +N"
+   *  rides under it), else undefined. */
+  voiceId(key: string): string | undefined {
+    return this.cur?.key === key ? this.cur.vid : undefined;
   }
 
   /** Round 12 (q1): a card off the slot (or no longer waiting for it) tells the Voice. */

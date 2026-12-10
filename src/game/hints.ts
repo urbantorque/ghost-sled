@@ -1,10 +1,41 @@
 import type { HintKind } from '../ui/contract';
-import { RANK, voice, type Ask } from './voice';
+import { NEWS_MS, RANK, type Ask, type Voice } from './voice';
+import { doneTailMs } from '../ui/timing';
 
-/** Round 12 (q1): a lesson to the Voice (game/voice.ts): the low place, rank 85. The gate's lesson is its row's caption:
- *  while the row stands it rides under it (one choice and its words). */
+const ASKS = new Map<HintKind, Ask>();
+
+/** Round 12 (q1): the lesson done and still in sight (app.ts updateHints): one ticked done while it was said (`wasSaid`)
+ *  keeps the low place for its check and the boost's cost (doneTailMs); the tail ends when a lesson is said again
+ *  (`said`) or its time is up. */
+export function lessonTail(tail: { k: HintKind; until: number } | null, done: HintKind | undefined, wasSaid: HintKind | null, said: HintKind | null, now: number): { k: HintKind; until: number } | null {
+  if (done && wasSaid === done) tail = { k: done, until: now + doneTailMs(done) };
+  if (tail && (said !== null || now >= tail.until)) tail = null;
+  return tail;
+}
+
+/** Round 12 (q1): a lesson to the Voice (game/voice.ts): the low place, rank 85, one Ask a kind. The gate's lesson is its
+ *  row's caption: under the row while it stands (one choice and its words), alone in the low when it does not. The jump's
+ *  is said at a lip, which will not wait: right of way. */
 export function lessonAsk(k: HintKind): Ask {
-  return { id: `lesson:${k}`, place: 'low', rank: RANK.lesson, words: k, joins: k === 'charm' && voice.on && voice.stands('row') ? 'row' : undefined };
+  let a = ASKS.get(k);
+  if (!a) {
+    a = { id: `lesson:${k}`, place: 'low', rank: RANK.lesson, words: k, under: k === 'charm' ? 'row' : undefined, right: k === 'pop' ? true : undefined };
+    ASKS.set(k, a);
+  }
+  return a;
+}
+
+/**
+ * Round 12 (q1): the coach's lesson asks the Voice `v` for the low place: true while it stands. Refused inside the 1.5 s,
+ * it holds back new things under it until it goes up (Voice.reserve; Q0: a lesson known to be coming keeps the budget,
+ * so it never waits behind a landing's name). The combo's lesson stands only with its chip (DECISIONS 454: a thing
+ * brings what it speaks of; the chip takes the lesson's rank while it stands, hud.ts).
+ */
+export function askLesson(v: Voice, k: HintKind): boolean {
+  if (k === 'combo' && v.on && !v.stands('combo')) return false;
+  if (v.state(lessonAsk(k))) return true;
+  if (v.on && v.t - v.lastNew < NEWS_MS) v.reserve(RANK.lesson);
+  return false;
 }
 
 // Teach-move lessons: which one the HUD shows this frame, and for how long, as players reach each verb.
@@ -249,6 +280,9 @@ export class HintCoach {
   private shows = new Map<HintKind, number>();
   /** Seconds since each lesson last went this run, and since any did. */
   private since = new Map<HintKind, number>();
+  /** Round 12 (q1): seconds this run each tip was wanted and the Voice refused it: its moment's window does not run
+   *  meanwhile (the lights' tip met its 6 s behind landing lines). */
+  private refused = new Map<HintKind, number>();
   private sinceAny = Infinity;
   /** The steer lesson's own clock since it went (its STEER_REST_S). */
   private sinceSteer = Infinity;
@@ -283,6 +317,7 @@ export class HintCoach {
     this.up = 0;
     this.shows.clear();
     this.since.clear();
+    this.refused.clear();
     this.sinceAny = Infinity;
     this.sinceSteer = Infinity;
     this.seenRun.clear();
@@ -406,7 +441,7 @@ export class HintCoach {
     // on the HUD: how it fills, said before its card says what it is for. Read TIP_READ_S, it is done. (Before the combo's:
     // what fills the lantern comes before what a combo adds to it.)
     if (up('lights') && this.upFor('lights') >= TIP_READ_S && !known('lights')) learned.push('lights');
-    const lightsLeft = up('lights') ? this.upFor('lights') < TIP_UP_S : shows('lights') < TIP_SHOWS && (f.lightsSince ?? Infinity) <= MOMENT_TIP_S;
+    const lightsLeft = up('lights') ? this.upFor('lights') < TIP_UP_S : shows('lights') < TIP_SHOWS && (f.lightsSince ?? Infinity) - (this.refused.get('lights') ?? 0) <= MOMENT_TIP_S;
     if (!want && open('lights') && !learned.includes('lights') && lightsLeft && firstDone && quiet('lights')) want = 'lights';
 
     // The combo (round 11, T2 and T3): the first combo worth keeping, once run 1's lessons are done, "Keep jumping
@@ -423,7 +458,7 @@ export class HintCoach {
     for (const k of ['line', 'lineMissed', 'gift'] as const) {
       const since = (k === 'line' ? f.lineSince : k === 'lineMissed' ? f.missSince : f.giftSince) ?? Infinity;
       if (up(k) && this.upFor(k) >= TIP_READ_S && !known(k)) learned.push(k);
-      const left = up(k) ? this.upFor(k) < TIP_UP_S : shows(k) < TIP_SHOWS && since <= MOMENT_TIP_S;
+      const left = up(k) ? this.upFor(k) < TIP_UP_S : shows(k) < TIP_SHOWS && since - (this.refused.get(k) ?? 0) <= MOMENT_TIP_S;
       // (Round 11, first2: the gift's tip waits for run 1's lessons, as the boost's does: the lantern it fills is on the
       // HUD only from then, and a capture had "Pass ghosts close" 9 s into run 1 with no lantern in sight.)
       // (And with a ghost ahead to pass: "Pass ghosts close" in 1st with nobody near asked what could not be done.)
@@ -532,7 +567,10 @@ export class HintCoach {
     if (s !== null && want !== null && !urgent) want = null;
     // (Round 12, q1: a lesson coming up from nothing waits for the Voice's room: the low place, the two things, and one
     // new thing in 1.5 s. It waits as long as it is wanted; nothing is lost.)
-    if (s === null && want !== null && f.may && !f.may(want)) return { learned };
+    if (s === null && want !== null && f.may && !f.may(want)) {
+      this.refused.set(want, (this.refused.get(want) ?? 0) + f.dt);
+      return { learned };
+    }
     if (s) this.gone(s);
     // (Round 11, clear5: the boost's done pill holds its instruction and then its cost under the lantern; "Gold lights fill
     // it" came up in the same place 0.4 s into its cost, its check showing at the new tip's edge, and read as ticked

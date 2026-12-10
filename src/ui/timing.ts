@@ -2,6 +2,8 @@
 // game's sound cues read them (app.ts) from the first script, and the screens themselves are a chunk of their own (ui.ts
 // loadRun). results.ts and reveal.ts read them from here and export them as before.
 
+import type { HintKind } from './contract';
+
 /**
  * The results' sound timeline (ms after they open), which the app's cues are scheduled on (audio/cues.ts
  * resultsCues). Round 9's story plays only the place's stamp from it (PLACE_MS, as the place's word lands at 260 ms);
@@ -38,6 +40,17 @@ const T_LEAVE = T_STAMP + HOLD_MS;
 const LEAVE_MS = 280;
 /** The event's goal line lands this long after its chip. */
 const GOAL_LAG = 110;
+
+/** The lessons' done times (hint.ts): a done lesson's check stays up DONE_MS, then fades over OUT_MS; the boost's, which
+ *  says what it cost ("Boosting spends a save"), holds BOOST_DONE_MS more (round 11, clear4 and clear5). */
+export const HINT_TIMING = { DONE_MS: 900, BOOST_DONE_MS: 1600, OUT_MS: 160 } as const;
+
+/** Round 12 (q1): how long a lesson stays in sight once it is done: its check, the boost's cost after it, and its fade.
+ *  The app holds the low place with the Voice so long (app.ts updateHints), so no rival's name stands beside it. Here,
+ *  not in hint.ts, so the first script reads it without the lessons' chunk (the critics' 54 kB). */
+export function doneTailMs(k: HintKind): number {
+  return (k === 'dash' ? HINT_TIMING.DONE_MS + HINT_TIMING.BOOST_DONE_MS : HINT_TIMING.DONE_MS) + HINT_TIMING.OUT_MS;
+}
 
 /** The reveal's timeline (ms from the card's start), for sound sync (engine.ui delays) and the count-in. */
 export const REVEAL_TIMING = { T_REEL, REEL_MS, T_STAMP, T_RULE, T_EVENT, T_GOAL: T_EVENT + GOAL_LAG, T_LEAVE, LEAVE_MS } as const;

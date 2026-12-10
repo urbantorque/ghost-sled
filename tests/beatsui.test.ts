@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Beat, GhostRef } from '../src/game/beats';
 import { ChaosEvent } from '../src/sim/chaos';
 import { BeatRouter, splitWords } from '../src/ui/beatsui';
-import type { Fx } from '../src/ui/fx';
+import { Fx } from '../src/ui/fx';
 import type { Hud } from '../src/ui/hud';
 import { grudgeCopy, Notices } from '../src/ui/notices';
 import { ride } from '../src/ui/presence';
@@ -200,7 +200,8 @@ describe('BeatRouter', () => {
   });
 
   it('gives streak broken, best combo pace, new best and a friend beaten their words', () => {
-    const { router, of } = rig();
+    // (From the run the running score is said, reached.ts SCORE_RUN: before it, "New best score" names a hidden figure.)
+    const { router, of } = rig([], { runNo: SCORE_RUN });
     router.handle([
       { type: 'streakBroken', tick: 1, was: 3, say: { label: 'Streak broken', points: 0, tone: 'lost' } },
       { type: 'streakBroken', tick: 2, was: 4 },
@@ -814,7 +815,8 @@ describe('Notices with the Voice', () => {
     voice.start(3);
     voice.frame(10_000);
     const { n, up } = band();
-    n.warn('Avalanche!', ChaosEvent.Avalanche);
+    // (A set piece's card: the hazard's warning is the danger's own now, which a fall does not cut.)
+    n.legend('The Long Night', 'Ride it out');
     voice.frame(10_016);
     const was = up();
     expect(was).not.toBeNull();
@@ -860,6 +862,74 @@ describe('Notices with the Voice', () => {
     const { n, up } = band();
     n.warn('Avalanche!', ChaosEvent.Avalanche);
     expect(up()).not.toBeNull();
+  });
+
+  // (The critics, n5: the warning had lost its right of way, and waited behind a set piece's card or the gate's row.)
+  it("the hazard's warning goes up at the next settle over a set piece's card or a stage card, a reserve in force", () => {
+    for (const put of ['legend', 'stage'] as const) {
+      voice.start(3);
+      voice.frame(10_000);
+      const { n, up } = band();
+      if (put === 'legend') n.legend('The Long Night', 'Ride it out');
+      else n.stageLine('Stage 2', '0:41.2', null, null, 'Stage 2');
+      voice.frame(10_016);
+      expect(up()).not.toBeNull();
+      vi.advanceTimersByTime(100);
+      // (The gate's row is coming.)
+      voice.reserve(RANK.row);
+      n.warn('Avalanche!', ChaosEvent.Avalanche);
+      voice.frame(10_116);
+      expect(up()).toContain('gs-warn');
+      voice.stop();
+    }
+  });
+
+  // (The critics, n26: right of way is never dropped in the run, in the card queue too.)
+  it('a card of right of way queued behind another is never dropped in the run: it goes up when that one has gone', () => {
+    voice.start(3);
+    voice.log = true;
+    voice.frame(10_000);
+    const { n, up } = band();
+    n.warn('Avalanche!', ChaosEvent.Avalanche);
+    voice.frame(10_016);
+    n.warn('Yeti!', ChaosEvent.Yeti);
+    let t = 10_016;
+    let yeti = false;
+    while (t < 22_000 && !yeti) {
+      t += 16;
+      // (The first warning is said again for 4 s: its card stays.)
+      if (t < 14_000 && t % 1000 < 16) n.warn('Avalanche!', ChaosEvent.Avalanche);
+      vi.advanceTimersByTime(16);
+      voice.frame(t);
+      yeti = up()?.includes('e-yeti') === true;
+    }
+    expect(yeti).toBe(true);
+    expect(t).toBeGreaterThan(14_000);
+    expect(voice.drops).toEqual([]);
+  });
+
+  // (The critics, n13: "Finish +N" asked for the top alone, the finish's card outranked it, and it was dropped every time.)
+  it('"Finish +N" rides under the finish card, and its figure reaches the screen', () => {
+    voice.start(SCORE_RUN);
+    voice.log = true;
+    voice.frame(60_000);
+    const { n, up } = band();
+    const slot = new FakeEl('div');
+    const noop = (): void => undefined;
+    const hud = { calloutSlot: slot, onComboIn: null, draftSaid: false, comboShown: false, flowOn: false, flowNamed: false, beat: noop, showScore: noop, holdScore: noop, say: noop, rankNow: noop, runNo: SCORE_RUN } as unknown as Hud;
+    const fx = new Fx(new FakeEl('div') as unknown as HTMLElement, hud);
+    const router = new BeatRouter(hud, fx, n);
+    router.handle([{ type: 'finish', tick: 1, bonus: 1500, seconds: 72.4, rank: 2, of: 6 }]);
+    for (let t = 60_016; t < 61_000; t += 16) {
+      vi.advanceTimersByTime(16);
+      voice.frame(t);
+    }
+    expect(up()).toContain('gs-done');
+    const text = (e: FakeEl): string => e.textContent + e.children.map(text).join(' ');
+    expect(text(slot)).toContain('Finish');
+    expect(text(slot)).toContain('+1,500');
+    expect(voice.drops).toEqual([]);
+    expect(voice.count).toBe(2);
   });
 });
 

@@ -27,7 +27,6 @@ import { allFrames, putFrame } from './framestore';
 import { type RunCard, download, encodeThumbOff, photoOf, pngOf, thumbOf } from './photoshoot';
 import { UI } from '../ui/ui';
 import { reduced } from '../ui/motion';
-import { doneTailMs } from '../ui/hint';
 // (Round 10, the load2 lane: the reveal's and the results' timelines without their screens, a chunk of their own.)
 import { RESULTS_TIMING, REVEAL_TIMING } from '../ui/timing';
 import { TRAVEL_TIMING } from '../ui/title';
@@ -52,8 +51,8 @@ import type { GarageItemView, GaragePieceShelf, GarageShelfKey, GarageSledView, 
 import { WARD_CURVE } from './timescale';
 import { courseFor, eventsFor } from '../sim/course';
 import { rollForVariant } from '../sim/moments';
-import { HintCoach, LENS_NEAR_M, lessonAsk } from './hints';
-import { holdGateZ, RANK, revealClear, voice } from './voice';
+import { askLesson, HintCoach, LENS_NEAR_M, lessonAsk, lessonTail } from './hints';
+import { holdGateZ, RACE_FROM_S, voice, voiceClock } from './voice';
 import { FIRST_COMBO_POINTS, firstMet, PIECE_LESSON, START_AFTER_GATE_TICKS, START_HOLD_MAX_TICKS, Teacher, taughtRows } from './teach';
 import { intensity } from './intensity';
 import { InputController, QUICK_KEY_RAMP, startsFromMenu } from './input';
@@ -432,6 +431,11 @@ export class App {
   private renderTime = 0;
   /** The crash-phase ghost clock, in sim ticks past the crash, integrated from scaled render time. */
   private crashTicks = 0;
+  /** Round 12 (q1): the Voice's clock (run ms): the sim's ticks while riding, and the crash beat's scaled render time
+   *  while the sim stands at a wreck, so lines over the wreck show and waits run out; never back across a revive.
+   *  The sim tick it last counted is voiceTick. */
+  private voiceAt = 0;
+  private voiceTick = 0;
   /** This run's stats that beat the lifetime record, noted before persistRun raises it. */
   private recordsThisRun = new Set<'bestCombo' | 'maxAir'>();
   /** Recent frame times in ms, for play-test scripts and the ?fps overlay. */
@@ -2502,6 +2506,7 @@ export class App {
     this.airTickAt = 0;
     this.hintTimer = 0;
     this.hintShown = null;
+    this.jumpNamedAt = null;
     this.hintTail = null;
     this.hints.reset();
     this.heldLip = false;
@@ -2511,6 +2516,8 @@ export class App {
     this.missionsPopped.clear();
     this.missionsSettled.clear();
     this.crashTicks = 0;
+    this.voiceAt = 0;
+    this.voiceTick = this.run.sim.tick;
     this.packHold = false;
     this.wreckShown.length = 0;
     this.rankAtCrash = null;
@@ -2533,7 +2540,7 @@ export class App {
     // a first ride has no reveal card, and a rolled event is said by its warning when it comes.)
     // (Round 11, teach1: what the HUD has been taught on this save, before it comes up, and the run's teaching from its
     // first frame.)
-    this.teach.begin(d.runs, d.hints, d.hintsSeen ?? {}, this.run.sim, this.ui);
+    this.teach.begin(d.runs, d.hints, d.hintsSeen ?? {}, this.run.sim, this.ui, !d.settings.hints);
     // (Round 12, q1: the Voice starts the run, its arrivals keyed to the run's number; a points Trial or a score mission
     // keeps the running score in the first ten runs, reached.ts scoreSaid. In dev it keeps its drops, game/voice.ts.)
     voice.start(d.runs + 1, this.trialRun?.measure === 'score' || d.missions.active.some((a) => a.id.startsWith('score')));
@@ -2686,6 +2693,8 @@ export class App {
       hasReveal: reveal && !this.startHold,
       revealLeaveS: reveal && !this.startHold ? REVEAL_TIMING.T_LEAVE / 1000 : 0,
       callHeld: this.startHold !== null,
+      // (Round 12, q1: the race arrives on run 2 at 6 s; the start-line call waits for it.)
+      raceFromS: RACE_FROM_S[d.runs + 1] ?? 0,
       bestDistAtStart: d.best[key]?.distance ?? 0,
       bestTimeAtStart: d.best[key]?.time ?? null,
       bestSplitsAtStart: d.best[key]?.splits ?? null,
@@ -2861,6 +2870,10 @@ export class App {
       this.director.revive();
       this.world.resetFeel();
       this.crashTicks = 0;
+      // (Round 12, q1: the Voice goes on with the run: its clock from where it stood, whatever the revive did to the sim's
+      // tick. The results' hideHud stopped it.)
+      this.voiceTick = this.run.sim.tick;
+      voice.resume();
       this.packHold = false;
       this.wreckShown.length = 0;
       this.phase = 'run';
@@ -4959,8 +4972,10 @@ export class App {
     }
     this.ui.beats(out.beats);
     // (Round 12, q1: the Voice settles once a frame, on the run's clock: this frame's lines and cards and last frame's
-    // states, weighed together by rank, game/voice.ts.)
-    voice.frame((sim.tick * 1000) / 60);
+    // states, weighed together by rank, game/voice.ts. At a wreck the sim stands, and the crash beat's time runs it.)
+    this.voiceAt = voiceClock(this.voiceAt, sim.tick, this.voiceTick, riding, renderDt * 1000);
+    this.voiceTick = sim.tick;
+    voice.frame(this.voiceAt);
     // Before this frame's raw sounds, so streak and whisker data are known when they play.
     this.audio.beats(out.beats);
     for (const e of events) {
@@ -5205,16 +5220,18 @@ export class App {
   /** Round 11 (clear5): the jump's lesson, put up in the flight of a first jump done untaught, then ticked: what the
    *  player just did, in their keys. Another lesson the coach puts up in the meantime takes the lane. */
   private nameJump(): void {
+    // (Round 12, q1: a lesson as any other: updateHints puts it up when the Voice lets it stand, and ticks it JUMP_NAMED_MS
+    // after. With hints off no lesson is drawn.)
+    if (!this.save.data.settings.hints) return;
     const seen = (this.save.data.hintsSeen ??= {});
     seen.pop = (seen.pop ?? 0) + 1;
     this.hintShown = 'pop';
-    this.ui.hint('pop', this.input.mode);
-    window.setTimeout(() => {
-      if (this.hintShown !== 'pop') return;
-      this.hintShown = null;
-      this.ui.hint(null, this.input.mode, undefined, 'pop');
-    }, JUMP_NAMED_MS);
+    this.jumpNamedAt = -1;
   }
+
+  /** Round 12 (q1): a first jump being named (nameJump): -1 until the Voice lets its lesson stand, then when it did
+   *  (performance ms); null with none. */
+  private jumpNamedAt: number | null = null;
 
   /** Round 10 (D1): the next lip ahead in seconds at this speed (Infinity with none within LIP_LOOK_S or LIP_LOOK_M,
    *  or out of a rider's reach across the slope), and whether the course's line runs straight or bends over the
@@ -5264,10 +5281,9 @@ export class App {
     if (!h) return;
     const g = sim.charmGates?.[0];
     if (h.at < 0 && (!g || g.lane >= 0)) h.at = sim.tick;
-    // (Round 12, q1: the hold is the Voice's, Q2. A gate far enough out that the reveal and its 1.5 s are over before the
-    // gate's row is due lets it go now, when the top has room for it: voice.ts revealClear.)
-    const far = h.at < 0 && !!g && revealClear(g.z - sim.s.z, sim.s.speed, (REVEAL_TIMING.T_LEAVE + REVEAL_TIMING.LEAVE_MS) / 1000) && voice.room({ id: 'reveal', place: 'top', rank: RANK.reveal, words: 'reveal' });
-    const due = far || (h.at >= 0 && sim.tick - h.at >= START_AFTER_GATE_TICKS) || sim.tick >= START_HOLD_MAX_TICKS || sim.s.crashed || sim.finished;
+    // (Round 12, q1: only a gate inside the start's run-in holds the start, voice.ts holdGateZ; one farther out starts the
+    // run as any other, with its reveal, its 'go' and its race card.)
+    const due = (h.at >= 0 && sim.tick - h.at >= START_AFTER_GATE_TICKS) || sim.tick >= START_HOLD_MAX_TICKS || sim.s.crashed || sim.finished;
     if (!due) return;
     this.startHold = null;
     const live = !sim.s.crashed && !sim.finished && this.phase === 'run';
@@ -5380,7 +5396,7 @@ export class App {
         racing: this.director.bannerRace,
         comboPaid: this.teach.paidNow,
         litCard: firstMet('lantern', h, this.save.data.runs),
-        may: (k) => voice.state(lessonAsk(k)),
+        may: (k) => askLesson(voice, k),
       },
       h,
       this.save.data.hintsSeen,
@@ -5401,17 +5417,29 @@ export class App {
     // (Round 12, q1: the lesson up stands in the low place by the Voice's leave, asked every frame; given way to a gate's
     // row it goes from sight, and comes back as the coach's when it may.)
     if (hint.show !== undefined) this.hintShown = hint.show;
-    const said = this.hintShown !== null && voice.state(lessonAsk(this.hintShown)) ? this.hintShown : null;
-    // (A lesson done stands on while its check, and the boost's cost after it, are in sight (ui/hint.ts doneTailMs): the
-    // low place is still the lesson's. Q6's count saw a rival's name come up beside the boost's cost.)
+    let said = this.hintShown !== null && askLesson(voice, this.hintShown) ? this.hintShown : null;
     const now = performance.now();
-    if (hint.done && this.hintSaid === hint.done) this.hintTail = { k: hint.done, until: now + doneTailMs(hint.done) };
-    if (this.hintTail && (said !== null || now >= this.hintTail.until)) this.hintTail = null;
+    let done = hint.done;
+    // (A first jump named, nameJump: ticked JUMP_NAMED_MS after the Voice let it stand; a lesson the coach puts up meanwhile
+    // takes the lane.)
+    if (this.jumpNamedAt !== null) {
+      if (this.hintShown !== 'pop') this.jumpNamedAt = null;
+      else if (said === 'pop' && this.jumpNamedAt < 0) this.jumpNamedAt = now;
+      else if (this.jumpNamedAt >= 0 && now - this.jumpNamedAt >= JUMP_NAMED_MS) {
+        this.jumpNamedAt = null;
+        this.hintShown = null;
+        said = null;
+        done = 'pop';
+      }
+    }
+    // (A lesson done stands on while its check, and the boost's cost after it, are in sight (ui/timing.ts doneTailMs): the
+    // low place is still the lesson's. Q6's count saw a rival's name come up beside the boost's cost.)
+    this.hintTail = lessonTail(this.hintTail, done, this.hintSaid, said, now);
     if (this.hintTail) voice.state(lessonAsk(this.hintTail.k));
     if (hint.show !== undefined || said !== this.hintSaid) {
       this.hintSaid = said;
       this.hintLearned = learned;
-      this.ui.hint(said, this.input.mode, learned, hint.done);
+      this.ui.hint(said, this.input.mode, learned, done);
     } else if (learned !== this.hintLearned) {
       this.hintLearned = learned;
       this.ui.hint(said, this.input.mode, learned);

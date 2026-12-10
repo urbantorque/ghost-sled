@@ -6,10 +6,14 @@
 // - Two places speak, the top (top centre: the pill, its race line, the combo chip, the callout line, the card) and the
 //   low (the lesson, a gate's row, one rider's name, a graveyard or a marker in a quiet moment). Each holds one thing at
 //   a time; a thing may ride under another (`joins`: the race line under its pill), taking no place of its own.
+//   A thing may also stand beside the places (`side`: the score under the time, riders' names from run 4), counted as
+//   any other.
 // - At most two things with words beyond the HUD's four (the place, the clock, the lantern, pause). A pill with its line
 //   counts two; so does a lesson with its chip.
 // - One new thing in any 1.5 s. A thing that goes and comes back with the same words inside a second is not new; nor
-//   are words changing in place. Right of way (your own fall or save, the avalanche closing under 20 m) goes at once.
+//   are words changing in place. Right of way (your own fall or save, the avalanche closing under 20 m) goes at once,
+//   and is never dropped in the run: it waits until it has room. Rank, not arrival, settles a tie: a thing may follow a
+//   lower-ranked one that became new under half a second before it (TIE_MS), once in its 1.5 s.
 // - A higher rank takes a place from a lower one once the lower has stood 0.6 s; right of way takes it at once.
 // - The systems arrive run by run (arrived()).
 //
@@ -23,10 +27,11 @@
 // Off (outside a run, the title, tests that never start it) the Voice grants everything at once: every speaker works as
 // it did before it.
 
-export type Place = 'top' | 'low';
+/** The top and the low hold one thing each; `side` holds none: a thing there is counted, and takes no place. */
+export type Place = 'top' | 'low' | 'side';
 
-/** What arrives on which run (arrived()). */
-export type Sys = 'always' | 'race' | 'name' | 'world' | 'chatter';
+/** What arrives on which run (arrived()). A graveyard ahead (`grave`) is a warning: it comes with the race. */
+export type Sys = 'always' | 'race' | 'name' | 'grave' | 'world' | 'chatter';
 
 export interface Ask {
   /** What it is. A state keeps its id while it stands; an event's id is its own. */
@@ -46,6 +51,18 @@ export interface Ask {
   right?: boolean;
   /** Rides under this thing (by id): stands only while it does, and takes no place of its own. */
   joins?: string;
+  /** Rides under this thing whenever it stands, and holds its own place when it does not (a gate's lesson under its row,
+   *  the line to the finish under the pill): the thing it rides under may come up over it in its place, whatever their
+   *  ranks, and it goes on standing, alone, when that thing goes. */
+  under?: string;
+  /** Its wait does not run while this thing stands (a first-time card, the charm's take and an event's finale wait out
+   *  the avalanche's chase, 'danger'). */
+  outlasts?: string;
+  /** Nothing takes its place or cuts it (its picture plays out: the mood's reveal); right of way stands beside it. */
+  fixed?: boolean;
+  /** It stands in a corner of its place (the avalanche's unit): right of way stands beside it, as it does beside right of
+   *  way. */
+  corner?: boolean;
   /** ms a state must be asked unbroken before it may stand (a flicker never stands). */
   settle?: number;
   /** What kind of thing it is ('line': a callout line), for a standing thing's hush. */
@@ -70,6 +87,12 @@ export const NEWS_MS = 1500;
 export const BACK_MS = 1000;
 /** A higher rank takes a place from a lower one once the lower has stood this long (fx.ts HOLD_MS). */
 export const TAKE_MS = 600;
+/** Rank, not arrival, settles a tie: inside the 1.5 s of a thing that became new under this long ago, a higher-ranked
+ *  thing may still become new, once (the critics' first come, first served: a rider's name 0.3 s before a race's result
+ *  held it out). */
+export const TIE_MS = 500;
+/** A race word's or a race's result's wait for the top: it outlasts one 1.5 s gap. */
+export const RACE_WAIT_MS = NEWS_MS + 500;
 /** A quiet moment: this long with nothing new. */
 export const QUIET_MS = 3000;
 /** An event that never says it has gone is let go after this long: a safety net only, longer than any card stands (a set
@@ -119,28 +142,23 @@ export function placeSteps(shown: number, wantAt: number, staleAt: number, stepp
   return wreck || now - wantAt >= PLACE_HOLD_MS || (staleAt >= 0 && now - staleAt >= PLACE_STALE_MS);
 }
 
-/** The z of the run's first charm gate when it offers something, whatever its distance (the start hold waits for it,
- *  revealClear), else -1. (Round 11's teach.ts startGateZ held only a gate within 200 m: a gate moved out ended run 2's
- *  hold without a word.) */
-export function holdGateZ(sim: { readonly charmGates?: ReadonlyArray<{ readonly z: number; readonly offers: readonly number[] }> }): number {
-  const g = sim.charmGates?.[0];
-  return g && g.offers.some((o) => o >= 0) ? g.z : -1;
+/** Round 12 (q1): the Voice's clock (run ms) one frame on (app.ts frameRun): the sim's ticks since `lastTick` while it
+ *  rides; while it stands at a wreck (the crash beat, 'crashed'), the frame's render time, so lines over the wreck show
+ *  and waits run out (a frozen frame, the pause, adds nothing). Never back. */
+export function voiceClock(at: number, tick: number, lastTick: number, riding: boolean, renderMs: number): number {
+  return at + (riding ? Math.max(0, tick - lastTick) * (1000 / 60) : Math.max(0, renderMs));
 }
 
-/** The pace the start hold reckons a sled covers the ground to its first gate at (m/s): a run's opening averages about
- *  30 (Pinecrest's 500 m in about 16 s, r12-q0's runs). */
-const START_PACE = 30;
+/** A first charm gate nearer the start than this (m) holds the start (the start's run-in: today's gates stand at
+ *  110 m); one farther out is past it, and the run starts as any other, its reveal, its 'go' and its race card at the
+ *  start. (Wave B's f2 moves the first gate to 450 to 650 m.) */
+export const HOLD_GATE_M = 150;
 
-/**
- * The start hold (Q2): from run 2 the mood's reveal and the start line's call wait for the run's first charm gate, as
- * round 11 held them, whatever the gate's distance; but a gate far enough out that the reveal (`revealS` on screen)
- * and the 1.5 s after it are over before the gate's row is due lets it go now, when the Voice has room (app.ts
- * liftStart). `gateIn` the metres to the gate, `speed` the sled's (m/s).
- */
-export function revealClear(gateIn: number, speed: number, revealS: number): boolean {
-  // (pace * ROW_S: the row at the gate's own pace, never under START_PACE.)
-  const pace = Math.max(speed, START_PACE);
-  return gateIn > pace * ROW_S + pace * (revealS + NEWS_MS / 1000);
+/** The z of the run's first charm gate when it offers something and stands inside the start's run-in (HOLD_GATE_M):
+ *  the start hold waits for it (app.ts liftStart). Else -1: no hold. */
+export function holdGateZ(sim: { readonly charmGates?: ReadonlyArray<{ readonly z: number; readonly offers: readonly number[] }> }): number {
+  const g = sim.charmGates?.[0];
+  return g && g.z < HOLD_GATE_M && g.offers.some((o) => o >= 0) ? g.z : -1;
 }
 
 /** The ranks (Q0's table, notes/r12-q0.md "Ranks"; this lane's changes said in notes/r12-q1.md "The Voice's rules"). */
@@ -164,9 +182,10 @@ export const RANK = {
   landing: 40,
   toLine: 38,
   pill: 35,
+  news: 33,
+  grave: 32,
   name: 30,
   best: 15,
-  grave: 12,
   world: 12,
   line: 10,
   chatter: 8,
@@ -201,6 +220,7 @@ export function arrived(sys: Sys | undefined, run: number, s: number, quiet: boo
   switch (sys) {
     case 'race':
     case 'name':
+    case 'grave':
       return s >= (RACE_FROM_S[run] ?? 0);
     case 'world':
     case 'chatter':
@@ -224,6 +244,9 @@ interface Wait {
   first: number;
   hooks: Hooks | null;
   asked: boolean;
+  /** Its newness (newsKey), and the words it was worked out from: a speaker may ask with one Ask it rewrites. */
+  key: string;
+  words: string | undefined;
 }
 
 export interface Drop {
@@ -234,6 +257,18 @@ export interface Drop {
   dest: string;
   why: 'room' | 'arrival' | 'cut';
 }
+
+/** The settle's order: the higher rank first, then the oldest. */
+function byRank(a: Wait, b: Wait): number {
+  return b.ask.rank - a.ask.rank || a.first - b.first;
+}
+
+/** Whether `s` rides under the thing `id` (joined to it, or under it while it stands). */
+function rides(s: Stand, id: string): boolean {
+  return s.ask.joins === id || s.ask.under === id;
+}
+
+const NOTHING = (): void => undefined;
 
 export class Voice {
   /** In a run: off, every ask is granted at once. */
@@ -260,6 +295,14 @@ export class Voice {
   /** A lesson known to be coming (its rank): new things under it wait (Q0: the Voice keeps the budget for it). */
   private reserved = 0;
   private reservedAsk = 0;
+  /** The rank of what opened the 1.5 s now running, and whether a higher one has already followed it (TIE_MS). */
+  private newsRank = 0;
+  private newsOver = false;
+  /** Scratch, kept so a settle allocates nothing: the settle's order, what an ask would take, what a grant takes. */
+  private readonly order: Wait[] = [];
+  private readonly out: Stand[] = [];
+  private readonly gives: Stand[] = [];
+  private readonly riders: Stand[] = [];
 
   /** A run begins: nothing stands. */
   start(run: number, points = false): void {
@@ -268,6 +311,8 @@ export class Voice {
     this.points = points;
     this.t = 0;
     this.lastNew = -1e9;
+    this.newsRank = 0;
+    this.newsOver = false;
     this.stand.clear();
     this.wait.clear();
     this.gone.clear();
@@ -286,6 +331,12 @@ export class Voice {
     this.reservedAsk = 0;
   }
 
+  /** The run goes on after a revive (app.ts revive): on again with the run's number, clock, news, drops and place report
+   *  as they were. Nothing stands (stop cleared it), so each speaker asks again. */
+  resume(): void {
+    this.on = true;
+  }
+
   /** Nothing new for QUIET_MS. */
   get quiet(): boolean {
     return this.t - this.lastNew >= QUIET_MS;
@@ -298,7 +349,13 @@ export class Voice {
 
   /** What holds a place (its id), or null. */
   holder(place: Place): string | null {
-    for (const s of this.stand.values()) if (s.ask.place === place && s.ask.joins === undefined) return s.ask.id;
+    return this.holderAsk(place)?.id ?? null;
+  }
+
+  /** What holds a place (its ask), or null. */
+  holderAsk(place: Place): Readonly<Ask> | null {
+    if (place === 'side') return null;
+    for (const s of this.stand.values()) if (s.ask.place === place && this.hostOf(s.ask) === undefined) return s.ask;
     return null;
   }
 
@@ -311,24 +368,30 @@ export class Voice {
 
   /**
    * A state asks to stand this frame: true while it stands. A standing state's words may change in place (not new).
-   * Asked for the first time (or after a frame unasked) it waits for the next settle.
+   * Asked for the first time (or after a frame unasked) it waits for the next settle. The speaker may ask with one Ask
+   * it rewrites from frame to frame: what stands is a copy.
    */
   state(a: Ask): boolean {
     if (!this.on) return true;
     const s = this.stand.get(a.id);
     if (s) {
       s.asked = true;
-      if (a.words !== undefined && a.words !== s.ask.words) {
+      const o = s.ask;
+      if (a.words !== undefined && a.words !== o.words) {
         s.ask = { ...a };
         s.key = newsKey(a.id, a.words);
-      } else if (a.rank !== s.ask.rank || a.size !== s.ask.size) s.ask = { ...a, words: s.ask.words };
+      } else if (a.rank !== o.rank || a.size !== o.size || a.joins !== o.joins || a.under !== o.under || a.place !== o.place || a.hush !== o.hush || a.kind !== o.kind || a.right !== o.right) s.ask = { ...a, words: o.words };
       return true;
     }
     const w = this.wait.get(a.id);
     if (w) {
+      if (w.words !== a.words) {
+        w.words = a.words;
+        w.key = newsKey(a.id, a.words);
+      }
       w.ask = a;
       w.asked = true;
-    } else this.wait.set(a.id, { ask: a, first: this.t, hooks: null, asked: true });
+    } else this.wait.set(a.id, { ask: a, first: this.t, hooks: null, asked: true, key: newsKey(a.id, a.words), words: a.words });
     return false;
   }
 
@@ -342,10 +405,11 @@ export class Voice {
     if (!s) return false;
     const key = newsKey(id, words);
     if (key === s.key) return true;
-    if (!right && this.t - this.lastNew < NEWS_MS && !this.back(key)) return false;
+    const fresh = !this.back(key);
+    if (!right && fresh && this.t - this.lastNew < NEWS_MS && !this.ties(s.ask.rank)) return false;
     s.ask = { ...s.ask, words };
     s.key = key;
-    if (!this.back(key)) this.lastNew = this.t;
+    if (fresh) this.news(s.ask.rank, right);
     return true;
   }
 
@@ -355,38 +419,34 @@ export class Voice {
       hooks.show();
       return;
     }
-    const old = this.stand.get(a.id);
-    if (old) {
-      // (The same thing said again while it stands is the same thing: its speaker refreshes it in place.)
-      return;
-    }
-    this.wait.set(a.id, { ask: a, first: this.t, hooks, asked: true });
+    // (The same thing said again while it stands is the same thing: its speaker refreshes it in place.)
+    if (this.stand.has(a.id)) return;
+    this.wait.set(a.id, { ask: a, first: this.t, hooks, asked: true, key: newsKey(a.id, a.words), words: a.words });
   }
 
   /**
-   * A thing whose moment was decided elsewhere stands now (the mood's reveal, once the start hold has let it go): what
-   * holds its place, and the lowest ranks over the budget, give way. It stands until done().
+   * A thing whose moment was decided elsewhere stands now (the mood's reveal, its picture already up): what holds its
+   * place gives way if it ranks lower, else the thing stands beside it; over the budget, the lowest ranks under it give
+   * way. It stands, counted, until done().
    */
   force(a: Ask): void {
     if (!this.on || this.stand.has(a.id)) return;
     this.wait.delete(a.id);
     const h = this.holderOf(a.place, a.id);
-    if (h) {
-      this.displace(h);
-      for (const j of [...this.stand.values()]) if (j.ask.joins === h.ask.id) this.displace(j);
-    }
+    if (h && h.ask.rank < a.rank && h.ask.fixed !== true) this.giveWay(h);
     let n = (a.size ?? 1) + this.count;
-    for (const s of [...this.stand.values()].sort((x, y) => x.ask.rank - y.ask.rank)) {
-      if (n <= MAX_THINGS) break;
-      n -= s.ask.size ?? 1;
-      this.displace(s);
+    while (n > MAX_THINGS) {
+      let low: Stand | null = null;
+      for (const s of this.stand.values()) if (s.ask.rank < a.rank && s.ask.fixed !== true && (low === null || s.ask.rank < low.ask.rank)) low = s;
+      if (low === null) break;
+      n -= this.giveWay(low);
     }
     const key = newsKey(a.id, a.words);
-    if (!this.back(key)) this.lastNew = this.t;
-    this.stand.set(a.id, { ask: a, since: this.t, key, hooks: { show: () => undefined }, asked: false });
+    if (!this.back(key)) this.news(a.rank, true);
+    this.stand.set(a.id, { ask: { ...a }, since: this.t, key, hooks: { show: NOTHING }, asked: false });
   }
 
-  /** An event (or a state) has gone by itself. */
+  /** An event (or a state) has gone by itself. What rode under it under `under` stands on alone. */
   done(id: string): void {
     const s = this.stand.get(id);
     if (!s) {
@@ -394,7 +454,7 @@ export class Voice {
       return;
     }
     this.release(s);
-    for (const j of [...this.stand.values()]) if (j.ask.joins === id) this.release(j);
+    for (const j of this.stand.values()) if (j.ask.joins === id) this.release(j);
   }
 
   /** Withdraws an ask (waiting or standing) with nothing said or logged. */
@@ -404,12 +464,13 @@ export class Voice {
     if (s) this.release(s);
   }
 
-  /** A lesson is coming (its rank): until the next settle, new things under it wait. */
+  /** A lesson or the gate's row is coming (its rank): until the next settle, new things under it wait. */
   reserve(rank: number): void {
     this.reservedAsk = Math.max(this.reservedAsk, rank);
   }
 
-  /** Logs a drop decided by a speaker itself (a card gone stale in its queue). */
+  /** Logs a drop decided by a speaker itself (a card gone stale in its queue). Callers that build an ask to log one
+   *  check `log` first, so a release build makes nothing. */
   dropped(a: Pick<Ask, 'id' | 'words' | 'dest'>, why: Drop['why'] = 'room'): void {
     if (!this.on || !this.log) return;
     if (this.drops.length >= DROPS_MAX) this.drops.shift();
@@ -425,25 +486,36 @@ export class Voice {
    */
   frame(t: number): void {
     if (!this.on) return;
+    const dt = Math.max(0, t - this.t);
     this.t = t;
     this.reserved = this.reservedAsk;
     this.reservedAsk = 0;
-    for (const s of [...this.stand.values()]) {
+    // (A map's entries may be deleted while it is walked: one not yet reached is skipped.)
+    for (const s of this.stand.values()) {
       if (s.hooks === null) {
         if (!s.asked) this.release(s);
         else s.asked = false;
       } else if (t - s.since > EVENT_MAX_MS) this.release(s);
     }
-    // Joiners whose host has gone go with it.
-    for (const s of [...this.stand.values()]) if (s.ask.joins !== undefined && !this.stand.has(s.ask.joins)) this.release(s);
-    for (const [id, w] of [...this.wait]) {
-      if (w.hooks !== null) continue;
-      if (!w.asked) this.wait.delete(id);
-      else w.asked = false;
+    // Joiners whose host has gone go with it (a thing under another stands on alone).
+    for (const s of this.stand.values()) if (s.ask.joins !== undefined && !this.stand.has(s.ask.joins)) this.release(s);
+    const order = this.order;
+    order.length = 0;
+    for (const w of this.wait.values()) {
+      if (w.hooks === null) {
+        if (!w.asked) {
+          this.wait.delete(w.ask.id);
+          continue;
+        }
+        w.asked = false;
+      } else if (dt > 0 && w.ask.outlasts !== undefined && this.stand.has(w.ask.outlasts)) w.first += dt;
+      order.push(w);
     }
-    const order = [...this.wait.values()].sort((a, b) => b.ask.rank - a.ask.rank || a.first - b.first);
+    order.sort(byRank);
     for (const w of order) {
       if (this.wait.get(w.ask.id) !== w || this.grant(w) || w.hooks === null) continue;
+      // (Right of way is never dropped in the run: your fall's line, a save, the finish wait until they have room.)
+      if (w.ask.right === true) continue;
       // An event that waited out its time is dropped to where its fact goes (it has been weighed once at least).
       if (t - w.first >= (w.ask.wait ?? 0)) {
         this.wait.delete(w.ask.id);
@@ -451,83 +523,141 @@ export class Voice {
         w.hooks.drop?.();
       }
     }
+    order.length = 0;
   }
 
   /** Whether an ask would be granted now (no change made). */
   room(a: Ask): boolean {
     if (!this.on) return true;
-    return this.plan({ ask: a, first: -Infinity, hooks: null, asked: true }) !== null;
+    return this.plan({ ask: a, first: -Infinity, hooks: null, asked: true, key: newsKey(a.id, a.words), words: a.words }) !== null;
   }
 
   private grant(w: Wait): boolean {
     const out = this.plan(w);
     if (out === null) return false;
-    for (const s of out) this.displace(s);
+    // (Copied first: giving way runs the speakers' cut hooks, which may ask again.)
+    const gives = this.gives;
+    gives.length = 0;
+    for (const s of out) gives.push(s);
+    for (const s of gives) this.displace(s);
+    gives.length = 0;
     const a = w.ask;
-    const key = newsKey(a.id, a.words);
-    const fresh = !this.back(key);
+    const fresh = !this.back(w.key);
     this.wait.delete(a.id);
-    this.stand.set(a.id, { ask: a, since: this.t, key, hooks: w.hooks, asked: false });
-    if (fresh) this.lastNew = this.t;
+    this.stand.set(a.id, { ask: { ...a }, since: this.t, key: w.key, hooks: w.hooks, asked: false });
+    if (fresh) this.news(a.rank, a.right === true);
     w.hooks?.show();
     return true;
   }
 
-  /** What would have to give way for this ask to stand now (an empty list: nothing), or null: it cannot stand yet. */
+  /** A new thing has come: the 1.5 s runs from now, opened by its rank; one that came inside another's is the tie's. */
+  private news(rank: number, right: boolean): void {
+    this.newsOver = !right && this.t - this.lastNew < NEWS_MS;
+    this.lastNew = this.t;
+    this.newsRank = rank;
+  }
+
+  /** Inside the 1.5 s: a thing of this rank may still become new, as a tie settled by rank (TIE_MS). */
+  private ties(rank: number): boolean {
+    return !this.newsOver && this.t - this.lastNew < TIE_MS && rank > this.newsRank;
+  }
+
+  /** Whether `a` (right of way or not) may take `s`'s place now. */
+  private takes(s: Stand, a: Ask, right: boolean): boolean {
+    return s.ask.fixed !== true && s.ask.rank < a.rank && (right || this.t - s.since >= TAKE_MS);
+  }
+
+  /** What would have to give way for this ask to stand now (an empty list: nothing), or null: it cannot stand yet. The
+   *  list is scratch, good until the next plan. */
   private plan(w: Wait): Stand[] | null {
     const a = w.ask;
     const t = this.t;
     const right = a.right === true;
     if (!arrived(a.sys, this.run, t / 1000, this.quiet)) return null;
     if (w.hooks === null && t - w.first < (a.settle ?? 0)) return null;
-    if (!right && a.rank < this.reserved) return null;
-    const key = newsKey(a.id, a.words);
-    if (!right && t - this.lastNew < NEWS_MS && !this.back(key)) return null;
+    const fresh = !this.back(w.key);
+    if (!right && fresh && a.rank < this.reserved) return null;
+    if (!right && fresh && t - this.lastNew < NEWS_MS && !this.ties(a.rank)) return null;
     if (!right && a.kind !== undefined) for (const s of this.stand.values()) if (s.ask.hush === a.kind) return null;
-    const out: Stand[] = [];
-    const takes = (s: Stand): boolean => s.ask.rank < a.rank && (right || t - s.since >= TAKE_MS);
+    const out = this.out;
+    out.length = 0;
+    const host = this.hostOf(a);
     if (a.joins !== undefined) {
-      if (!this.stand.has(a.joins)) return null;
-    } else {
+      if (host === undefined || !this.stand.has(host)) return null;
+    } else if (host === undefined && a.place !== 'side') {
       const h = this.holderOf(a.place, a.id);
-      if (h) {
-        if (!takes(h)) return null;
-        out.push(h);
-        for (const j of this.stand.values()) if (j.ask.joins === h.ask.id) out.push(j);
+      // (A thing that rides under this one when it stands keeps its place: it goes under.)
+      if (h && h.ask.under !== a.id) {
+        // (Right of way stands beside a thing in its corner or its play, and the avalanche's corner beside right of way.)
+        const beside = right && (h.ask.fixed === true || h.ask.corner === true || (a.corner === true && h.ask.right === true));
+        if (!beside) {
+          if (!this.takes(h, a, right)) return null;
+          out.push(h);
+          for (const j of this.stand.values()) if (rides(j, h.ask.id)) out.push(j);
+        }
       }
     }
     // (A thing that hushes a kind clears what of that kind stands and may be taken: the gate's row and the callout line.
     // One that may not be taken, your fall's line, says its piece beside it.)
-    if (a.hush !== undefined) for (const s of this.stand.values()) if (s.ask.kind === a.hush && !out.includes(s) && takes(s)) out.push(s);
+    if (a.hush !== undefined) for (const s of this.stand.values()) if (s.ask.kind === a.hush && !out.includes(s) && this.takes(s, a, right)) out.push(s);
     let n = a.size ?? 1;
     for (const s of this.stand.values()) if (!out.includes(s)) n += s.ask.size ?? 1;
-    if (n > MAX_THINGS) {
-      // Over the budget: the lowest ranks give way, a thing riding under another first.
-      const rest = [...this.stand.values()].filter((s) => !out.includes(s) && s.ask.id !== a.joins).sort((x, y) => (x.ask.joins === undefined ? 1 : 0) - (y.ask.joins === undefined ? 1 : 0) || x.ask.rank - y.ask.rank);
-      for (const s of rest) {
-        if (n <= MAX_THINGS) break;
-        if (!takes(s)) continue;
-        out.push(s);
-        n -= s.ask.size ?? 1;
-        for (const j of this.stand.values()) {
-          if (j.ask.joins === s.ask.id && !out.includes(j)) {
-            out.push(j);
-            n -= j.ask.size ?? 1;
-          }
+    // Over the budget: the lowest ranks give way, a thing riding under another first.
+    while (n > MAX_THINGS) {
+      let low: Stand | null = null;
+      for (const s of this.stand.values()) {
+        if (out.includes(s) || s.ask.id === host || !this.takes(s, a, right)) continue;
+        if (low === null) {
+          low = s;
+          continue;
+        }
+        const sj = this.hostOf(s.ask) !== undefined;
+        const lj = this.hostOf(low.ask) !== undefined;
+        if ((sj && !lj) || (sj === lj && s.ask.rank < low.ask.rank)) low = s;
+      }
+      if (low === null) return null;
+      out.push(low);
+      n -= low.ask.size ?? 1;
+      for (const j of this.stand.values()) {
+        if (rides(j, low.ask.id) && !out.includes(j)) {
+          out.push(j);
+          n -= j.ask.size ?? 1;
         }
       }
-      if (n > MAX_THINGS) return null;
     }
     return out;
   }
 
+  /** The thing `a` rides under now: what it joins, or what it is under while that stands; undefined: it holds a place. */
+  private hostOf(a: Ask): string | undefined {
+    if (a.joins !== undefined) return a.joins;
+    return a.under !== undefined && this.stand.has(a.under) ? a.under : undefined;
+  }
+
   private holderOf(place: Place, except: string): Stand | null {
-    for (const s of this.stand.values()) if (s.ask.place === place && s.ask.joins === undefined && s.ask.id !== except) return s;
+    if (place === 'side') return null;
+    for (const s of this.stand.values()) if (s.ask.place === place && s.ask.id !== except && this.hostOf(s.ask) === undefined) return s;
     return null;
+  }
+
+  /** A standing thing and what rides under it give way (force): the size given back. */
+  private giveWay(s: Stand): number {
+    let n = s.ask.size ?? 1;
+    const riders = this.riders;
+    riders.length = 0;
+    for (const j of this.stand.values()) if (j !== s && rides(j, s.ask.id)) riders.push(j);
+    for (const j of riders) {
+      n += j.ask.size ?? 1;
+      this.displace(j);
+    }
+    riders.length = 0;
+    this.displace(s);
+    return n;
   }
 
   /** A standing thing gives way to a higher rank: a state goes back to asking; an event is cut short. */
   private displace(s: Stand): void {
+    if (this.stand.get(s.ask.id) !== s) return;
     this.release(s);
     if (s.hooks) s.hooks.cut?.();
   }
