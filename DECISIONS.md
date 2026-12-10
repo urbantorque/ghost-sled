@@ -6871,3 +6871,75 @@ for each run, set pieces as the peaks, and room on the GPU spent on a sharper pi
     - *Not changed:* the save's heading down the course and its 2 s grace stay in the window. The brief lists them in
       round 11's sim list for the window (milestone 2), so they are not one of the owner's handling picks. But `b1` tuned
       its ward body without them, so the owner's F5 ride judges the two together.
+
+458. **Fresh critics on `q1`, and the main lane's calls on its open questions** (workflow `wf_cab68fb3-7bd`, 106 agents;
+    the findings in `shots/r12/critics/wave-a-q1.json`, which are not committed).
+    - *What held:*
+      - The Voice is reset each run, and its dev hooks are DEV-only.
+      - Nothing in the sim, a record or a replay changed.
+      - The merge with every lane is clean.
+    - *About 16 distinct majors stand:*
+      - **A chaos event's hazard warning:** it lost its right of way. It now ranks as a set piece and can be delayed or
+        dropped to Details; on the base it was the top priority. A warning must never wait.
+      - **An ad revive leaves the Voice off** for the rest of the run, because the results stop it and nothing starts it
+        again.
+      - **The wreck goes unsaid:** in the crashed phase the Voice's clock is frozen, so the lines over the wreck never
+        show.
+      - **A said pass skips the place's 1 s calm hold.**
+      - **Q0's lesson reserve is tested but never called.**
+      - **Every rider but the rival is a dot on every run,** where Q0 set run 4.
+      - **The avalanche chase holds the top for about 22 s,** and a first-time card dropped under it is lost for good.
+      - **The race pill is lost in the last 300 m:** the distance to the finish takes its place.
+      - **"Finish +N" never shows.**
+      - **Pass words:** "double" and "slung" rank as rival results.
+      - **Race words wait in arrival order:** they are dropped behind lower ranks.
+      - **The boot bundle grows:** one import pulls the lazy hint chunk into it, about 54 kB.
+      - **The start hold, once `f2` merges:** with the first gate at 450 to 650 m, every run from run 2 takes the held
+        start. That start loses its reel, its "go" cue and run 2's race card.
+      - **The notes overclaim:**
+        - the counted bars fail on runs 2 and 3 as the brief writes them;
+        - the gate readers' 9 of 10 does not hold as the lanes read it;
+        - the new-player critics' worst problems include the Voice's own;
+        - "Outran the avalanche" has nowhere to go.
+    - *The calls on `q1`'s recommendations:*
+      - **The Voice's table goes into DECISIONS whole,** once it matches the code (its waits for the set piece and the
+        first-time card are swapped).
+      - **A graveyard ahead comes with the race:** after 20 s on run 1, from 6 s on run 2, from the start on run 3. It is
+        a warning, and the blind pairs chose the base for it. The rest of the world still arrives on run 3.
+      - **Kept as built:**
+        - the score hidden for the first ten runs, with "New best score" kept for the results and a paid combo always
+          leaving a trace;
+        - the stale-place cap at 2 s;
+        - the chase giving way under a set piece's card.
+      - **The pill's rider:** a place step's reason waits 2 s for it.
+      - **Your own fall's line hushes riders' names for its 1.5 s.**
+      - **Waits for wave B:** the lantern's lessons in order, and round 11's four leftovers.
+      - **The main lane's at the merge:** ART.md's three lines, and the finish card's and the score's join to
+        `finishWaitMs`.
+    - *Not re-measured now:* the count, the blind pairs and the new-player critics run again in Q6, on the merged build.
+      The two bars `q1` missed (the blind HUD pairs at 1 of 12 against 2 of 3, the critics at 6 and 6 against 8) stand
+      as missed until then.
+
+459. **Fresh critics on `g1`, and its calls** (workflow `wf_af075097-304`, 68 agents; `shots/r12/critics/wave-a-g1.json`).
+    - *What held:*
+      - The late draws are sound on every tier: the depth test is kept, the opaque late draws neither discard nor write
+        depth before a nearer thing, TAA's layers are untouched, and there are no new programs and no per-frame garbage.
+      - The bots' worker passes WorkerIn whole, so `f2`'s window field gets through.
+      - The merges are clean.
+    - *Four majors stand:*
+      - **The best run's band:** its new pixel floor changes the band at the scaler's 0.6 and 0.72, and no blind pair
+        judged it. The strips' save had finished bests, so the band was never drawn in them.
+      - **The sharp bar:** "met over whole runs" rests on neither whole runs nor paired pages, with the scale pinned.
+      - **The first press:** "no hitch" was measured after the probe had already unlocked the sound, so it is not a first
+        visit's.
+      - **G6's yardstick:** it rides a fresh save's run 1, which leaves out most of what milestones 1 to 4 add.
+    - *The calls:*
+      - **The band:** its coverage floor stays in drawn pixels, and only its dimming is taken from full size. It ships
+        only if a blind strip pair with the band in frame does not prefer the old.
+      - **The lighter snow:** not shipped as built (6 against 1 in its pair).
+      - **Floors:** none raised at 1920x1080.
+      - **Medium over High at 1280x720 stays,** though the evidence supports it rather than settles it.
+      - **`?fps` stays reachable in a release, as a tester's tool,** and its notes say so.
+    - *For wave B:* a first visit has ridden the lighter snow until the full snow compiles since round 11. The same pair
+      that refused the lighter snow therefore speaks against every new player's first run. Milestone 6's load work should
+      warm the full snow sooner, or weigh that trade.
