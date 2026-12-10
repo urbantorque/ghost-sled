@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { lessonAsk, lessonTail } from '../src/game/hints';
 import { doneTailMs, REVEAL_TIMING } from '../src/ui/timing';
@@ -10,9 +11,11 @@ import { arrived, DEST, HOLD_GATE_M, holdGateZ, PLACE_FROM_MS, PLACE_GAP_MS, PLA
 
 const FRAME = 1000 / 60;
 
-function rig(run = 3) {
+/** (The news settle, a fresh thing's 150 ms, has its own tests; `settle` 0 holds the other rules without it.) */
+function rig(run = 3, settle = 0) {
   const v = new Voice();
   v.log = true;
+  v.settleMs = settle;
   v.start(run);
   let t = 0;
   const step = (asks: Ask[] = [], ms = FRAME) => {
@@ -244,6 +247,12 @@ describe('waits, cuts and drops', () => {
   it("a lesson done holds the low place while its check and the boost's cost are in sight: a rival's name waits", () => {
     expect(doneTailMs('dash')).toBe(900 + 1600 + 160);
     expect(doneTailMs('steer')).toBe(900 + 160);
+    // (The critics' recheck n38: doneTailMs names the boost's lesson by its kind, 'dash'; hint.ts's LESSON map is the
+    // fact. Only 'dash' maps to 'boost' there, or the cost's hold would drift from the lesson that says it.)
+    const map = /const LESSON: Record<HintKind, Lesson> = \{([^}]*)\}/.exec(readFileSync('src/ui/hint.ts', 'utf8'));
+    expect(map).not.toBeNull();
+    const boosts = [...(map?.[1] ?? '').matchAll(/(\w+): 'boost'/g)].map((m) => m[1]);
+    expect(boosts).toEqual(['dash']);
     const { v, step, now } = rig();
     const name: Ask = { id: 'name', place: 'low', rank: RANK.name, sys: 'name', words: 'Pip Thistle', settle: 150 };
     // The app's frame: the coach's lesson, ticked done at `doneAt`; the tail it keeps; the name asking all along.
@@ -312,11 +321,15 @@ describe('the start hold and the gate row', () => {
   // (The reveal's whole time on screen: its card in, its hold, its collapse.)
   const REVEAL_S = (REVEAL_TIMING.T_LEAVE + REVEAL_TIMING.LEAVE_MS) / 1000;
 
-  // (The critics, n15 and n20: with wave B's f2 the first gate stands at 450 to 650 m from run 2, and every run 2 took the
-  // held start's late reveal, with no reel, no 'go' and its race card dropped.)
-  it("holds the start for a first gate in the run-in (today's 110 m), never for one past it (f2's 450 to 650 m)", () => {
-    expect(HOLD_GATE_M).toBe(150);
+  // (The critics, n15 and n20: a first gate moved out of the run-in would have taken every run 2's held start, its late
+  // reveal, no reel, no 'go' and its race card dropped. In wave A every first gate stands at 110 m, f2's FIRST_GATE_Z
+  // empty; 450 to 650 m are F0's first places, hypothetical, which f2 turned down.)
+  it("holds the start for a first gate in the run-in (today's 110 m), never for one past it (a hypothetical 450 to 650 m)", () => {
+    // (Round 11's 200 m, from timing; f2's wave B ground of 150 to 185 m holds, the critics' recheck n35.)
+    expect(HOLD_GATE_M).toBe(200);
     expect(holdGateZ({ charmGates: [{ z: 110, offers: [3, -1, 12] }] })).toBe(110);
+    for (const z of [160, 185]) expect(holdGateZ({ charmGates: [{ z, offers: [3, 7, 12] }] })).toBe(z);
+    expect(holdGateZ({ charmGates: [{ z: 200, offers: [3, 7, 12] }] })).toBe(-1);
     for (const z of [450, 500, 650]) expect(holdGateZ({ charmGates: [{ z, offers: [3, 7, 12] }] })).toBe(-1);
     // One that offers nothing holds nothing.
     expect(holdGateZ({ charmGates: [{ z: 110, offers: [-1, -1, -1] }] })).toBe(-1);
@@ -358,10 +371,11 @@ describe('the start hold and the gate row', () => {
     expect(said).toBe(false);
   });
 
-  // Q0: on Pinecrest with the gate at 500 m (run 2), the gate is ridden at about 16.2 s and the First Drop's card is
-  // asked at 16.7 s, 2 s before its rings (18.7 s). The take and the card fall inside one 1.5 s: the Voice says the take,
-  // and the card comes when the 1.5 s is out, a second before the rings, over the take.
-  it("models Pinecrest's gate at 500 m against the First Drop's card: the take is said, the card a second before the rings", () => {
+  // Q0's model, hypothetical: on Pinecrest with a gate at 500 m (run 2; f2 found no clear ground there that does not cost
+  // the First Drop, and in wave A the gate stays at 110 m), the gate is ridden at about 16.2 s and the First Drop's card
+  // is asked at 16.7 s, 2 s before its rings (18.7 s). The take and the card fall inside one 1.5 s: the Voice says the
+  // take, and the card comes when the 1.5 s is out, a second before the rings, over the take.
+  it("models a hypothetical Pinecrest gate at 500 m against the First Drop's card: the take is said, the card a second before the rings", () => {
     const { v, step, now } = rig(2);
     const pace = 38;
     const gateAt = 16_200;

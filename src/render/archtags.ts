@@ -134,37 +134,51 @@ export function sideClear(xs: readonly number[], ws: readonly number[], hs: read
 const v = new Vector3();
 const FAM: Record<string, RGB> = { speed: rgb(FAMILY_HEX.speed), style: rgb(FAMILY_HEX.style), survival: rgb(FAMILY_HEX.survival) };
 
+// (partTags' scratch, kept between frames: each tag's offset from its block's first, and each block's first and last tag
+// and where it stands. Round 12, q1: the critics' recheck n15, the row built its blocks anew each frame.)
+const OFF: number[] = [];
+const BI: number[] = [];
+const BJ: number[] = [];
+const BAT: number[] = [];
+
 /** Where each of a row of tags stands: the arches' x (in order), each tag's width, parted so no two are closer than `gap`.
  *  Tags that would overlap stand as one block centred where their arches are (the least move for each), and blocks that
- *  then meet join, so the row keeps the arches' order and never overlaps. */
-export function partTags(xs: readonly number[], ws: readonly number[], gap = GAP_PX): number[] {
-  // A block: its first and last tag, and each tag's offset from the block's first.
-  const blocks: Array<{ i: number; j: number; offs: number[]; at: number }> = [];
+ *  then meet join, so the row keeps the arches' order and never overlaps. Written into `out` (a frame's row passes its
+ *  own, so nothing is built a frame). */
+export function partTags(xs: readonly number[], ws: readonly number[], gap = GAP_PX, out: number[] = []): number[] {
+  let nb = 0;
   for (let k = 0; k < xs.length; k++) {
-    blocks.push({ i: k, j: k, offs: [0], at: xs[k] });
-    for (;;) {
-      const n = blocks.length;
-      if (n < 2) break;
-      const a = blocks[n - 2];
-      const b = blocks[n - 1];
-      const aEnd = a.at + a.offs[a.offs.length - 1];
-      const need = (ws[a.j] + ws[b.i]) / 2 + gap;
-      if (b.at - aEnd >= need) break;
+    // A block of one: the tag, at its arch.
+    OFF[k] = 0;
+    BI[nb] = k;
+    BJ[nb] = k;
+    BAT[nb] = xs[k];
+    nb++;
+    while (nb >= 2) {
+      const a = nb - 2;
+      const b = nb - 1;
+      const aEnd = BAT[a] + OFF[BJ[a]];
+      const need = (ws[BJ[a]] + ws[BI[b]]) / 2 + gap;
+      if (BAT[b] - aEnd >= need) break;
       // Join: b's tags follow a's at their spacing; the block stands where its tags' arches are, on average.
-      const base = a.offs[a.offs.length - 1] + need;
-      const offs = [...a.offs, ...b.offs.map((o) => base + o)];
+      const base = OFF[BJ[a]] + need;
+      for (let t = BI[b]; t <= BJ[b]; t++) OFF[t] = base + OFF[t];
+      BJ[a] = BJ[b];
       let sum = 0;
-      for (let t = 0; t < offs.length; t++) sum += xs[a.i + t] - offs[t];
-      blocks.splice(n - 2, 2, { i: a.i, j: b.j, offs, at: sum / offs.length });
+      for (let t = BI[a]; t <= BJ[a]; t++) sum += xs[t] - OFF[t];
+      BAT[a] = sum / (BJ[a] - BI[a] + 1);
+      nb--;
     }
   }
-  const out: number[] = [];
-  for (const b of blocks) for (const o of b.offs) out.push(b.at + o);
+  out.length = 0;
+  for (let q = 0; q < nb; q++) for (let t = BI[q]; t <= BJ[q]; t++) out.push(BAT[q] + OFF[t]);
   return out;
 }
 
 export class ArchTags {
   private readonly xs: number[] = [];
+  /** Round 12 (q1): the row's parted x this frame (partTags' out). */
+  private readonly placed: number[] = [];
   private readonly ys: number[] = [];
   private readonly ws: number[] = [];
   private readonly runs: Array<Run | null> = [];
@@ -275,7 +289,7 @@ export class ArchTags {
         // One row: the highest anchor, so a parted tag never sits on a neighbour's medallion.
         top = Math.min(top, this.ys[i]);
       }
-      const placed = partTags(ox, ow);
+      const placed = partTags(ox, ow, GAP_PX, this.placed);
       // (Round 11, clear3: a row under the HUD's words steps down clear of them when a few pixels will do.)
       const drop = dropClear(placed, ow, oh, top, occluders);
       const y = top + (drop ?? 0);

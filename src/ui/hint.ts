@@ -9,7 +9,11 @@ import { icon, type IconName } from './icons';
 import { keyOf } from './keycaps';
 import { play } from './motion';
 import './hint.css';
-import { RANK, voice } from '../game/voice';
+import { RANK, voice, type Ask } from '../game/voice';
+
+/** Round 12 (q1): the rings' asks, one for each count of words, made once (no ask built a frame). */
+const RINGS: readonly Ask[] = [1, 2].map((n) => ({ id: 'rings', place: 'low', rank: RANK.lesson - 1, size: n, words: String(n) }));
+const ringsAsk = (n: number): Ask => RINGS[Math.min(2, Math.max(1, n)) - 1];
 import { HINT_TIMING } from './timing';
 
 // Round 10 (D1): the lessons, one at a time, at the foot of the screen (notes/r10-sketch.md 4).
@@ -215,7 +219,7 @@ export class Hint {
     // (Round 12, q1: on touch the rings' words, with no lesson up, are the low place's lesson: asked of the Voice every
     // frame (app.ts sends this each frame of a run), one thing for each word.)
     const n = !this.kind && s.riding && this.mode === 'touch' ? (s.drag ? 0 : 1) + (s.hold ? 0 : 1) : 0;
-    const words = n === 0 || voice.state({ id: 'rings', place: 'low', rank: RANK.lesson - 1, size: n, words: String(n) });
+    const words = n === 0 || voice.state(ringsAsk(n));
     const o = this.state;
     if (o.riding === s.riding && o.drag === s.drag && o.hold === s.hold && words === this.ringWords) return;
     this.state = { ...s };

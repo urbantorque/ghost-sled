@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { LANDING_RUN, PIECE_ASK_RUN, pieceAsked } from '../src/game/reached';
 import { START_GATE_Z } from '../src/sim/charms';
-import { hudTeachOf, START_HOLD_M, startGateZ } from '../src/game/teach';
+import { hudTeachOf } from '../src/game/teach';
+import { HOLD_GATE_M, holdGateZ } from '../src/game/voice';
 import { HUD } from '../src/ui/deck/hud';
 import { minShowMs } from '../src/ui/notices';
 import { NAMES } from '../src/ui/deck/names';
@@ -53,12 +54,13 @@ describe('a fall says the lantern was empty only once its save is known', () => 
 describe("run 2's start belongs to its first gate", () => {
   const gate = (z: number, offers: number[]) => ({ charmGates: [{ z, offers }] });
 
+  // (Round 12, q1: the rule the game uses, voice.ts holdGateZ: a gate under HOLD_GATE_M holds, 110 m does, 150 m does not.)
   it('holds the start for a first gate near it that offers something', () => {
-    expect(START_GATE_Z).toBeLessThanOrEqual(START_HOLD_M);
-    expect(startGateZ(gate(START_GATE_Z, [2, -1, 7]))).toBe(START_GATE_Z);
-    expect(startGateZ(gate(START_GATE_Z, [-1, -1, -1]))).toBe(-1);
-    expect(startGateZ(gate(START_HOLD_M + 50, [2, 3, 7]))).toBe(-1);
-    expect(startGateZ({ charmGates: [] })).toBe(-1);
-    expect(startGateZ({})).toBe(-1);
+    expect(START_GATE_Z).toBeLessThan(HOLD_GATE_M);
+    expect(holdGateZ(gate(START_GATE_Z, [2, -1, 7]))).toBe(START_GATE_Z);
+    expect(holdGateZ(gate(START_GATE_Z, [-1, -1, -1]))).toBe(-1);
+    expect(holdGateZ(gate(HOLD_GATE_M, [2, 3, 7]))).toBe(-1);
+    expect(holdGateZ({ charmGates: [] })).toBe(-1);
+    expect(holdGateZ({})).toBe(-1);
   });
 });

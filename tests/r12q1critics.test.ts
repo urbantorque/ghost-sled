@@ -2,16 +2,16 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import type { Beat, GhostRef } from '../src/game/beats';
 import { askLesson, HintCoach, lessonAsk, MOMENT_TIP_S, type HintCounts, type HintFrame } from '../src/game/hints';
-import { DEST, MAX_THINGS, NEWS_MS, placeSteps, PLACE_HOLD_MS, RACE_WAIT_MS, RANK, TIE_MS, Voice, voiceClock, WORLD_FREE_RUN, type Ask, type Hooks } from '../src/game/voice';
-import { allDots, tagAsk } from '../src/render/ghosts';
+import { DEST, MAX_THINGS, NEWS_MS, placeSteps, PLACE_HOLD_MS, RACE_WAIT_MS, RANK, NEWS_SETTLE_MS, Voice, voiceClock, WORLD_FREE_RUN, type Ask, type Hooks } from '../src/game/voice';
+import { allDots, edgeAsk, tagAsk } from '../src/render/ghosts';
 import { ChaosEvent } from '../src/sim/chaos';
-import { CRASH_CURVE, sampleCurve } from '../src/game/timescale';
 import { SCORE_RUN } from '../src/game/reached';
 import { Teacher, type TeachSim } from '../src/game/teach';
 import type { GameUI, HudTeach } from '../src/ui/contract';
 import { BeatRouter } from '../src/ui/beatsui';
 import { lineTag, WARD_TAG, type Fx } from '../src/ui/fx';
-import { hudAsks, RIVAL_WORDS, type Hud } from '../src/ui/hud';
+import { chipWanted, hudAsks, RIVAL_WORDS, type Hud } from '../src/ui/hud';
+import { hudTeachOf } from '../src/game/teach';
 import { cardAsk, srWords, type Notices } from '../src/ui/notices';
 
 // Round 12 (q1): the critics' review of wave A (shots/r12/critics/wave-a-q1.json, by its "n"), one test a major and the
@@ -19,9 +19,11 @@ import { cardAsk, srWords, type Notices } from '../src/ui/notices';
 
 const FRAME = 1000 / 60;
 
-function rig(run = 3) {
+/** (The news settle, a fresh thing's 150 ms, has its own tests; `settle` 0 holds the other rules without it.) */
+function rig(run = 3, settle = 0) {
   const v = new Voice();
   v.log = true;
+  v.settleMs = settle;
   v.start(run);
   let t = 0;
   const step = (asks: Ask[] = [], ms = FRAME) => {
@@ -120,13 +122,17 @@ describe('n0 and n14: a revive resumes the Voice', () => {
 });
 
 describe("n1, n31 and n45: the Voice's clock runs at a wreck", () => {
-  it('counts sim ticks while riding, and render time while the sim stands', () => {
+  it("counts sim ticks while riding, the wall's time while the sim stands at a wreck, and nothing on the results", () => {
     expect(voiceClock(1000, 70, 60, true, 16)).toBeCloseTo(1000 + (10 * 1000) / 60);
-    // (The sim stands at the wreck: its tick does not move; the crash beat's scaled time does.)
+    // (The sim stands at the wreck: its tick does not move; the wall's time does, the results opening at wall times.)
     expect(voiceClock(1000, 70, 70, false, 5)).toBe(1005);
     // (Paused: nothing. Never back.)
     expect(voiceClock(1000, 70, 70, false, 0)).toBe(1000);
     expect(voiceClock(1000, 60, 70, true, 16)).toBe(1000);
+    // (The critics' recheck n21: on the results nothing, so a revive goes on from where the clock stood.)
+    expect(voiceClock(1000, 70, 70, false, 16, false)).toBe(1000);
+    const src = readFileSync(new URL('../src/game/app.ts', import.meta.url), 'utf8');
+    expect(src).toContain("voiceClock(this.voiceAt, sim.tick, this.voiceTick, riding, frozen ? 0 : dt * 1000, this.phase === 'crashed')");
   });
 
   it("a wreck pass's line shows over your fall, and a waiting ask drops on time, while the sim stands", () => {
@@ -147,7 +153,7 @@ describe("n1, n31 and n45: the Voice's clock runs at a wreck", () => {
     let asked = false;
     while (frames < 240) {
       frames++;
-      at = voiceClock(at, tick, tick, false, FRAME * sampleCurve(CRASH_CURVE, frames / 60));
+      at = voiceClock(at, tick, tick, false, FRAME);
       if (frames === 20 && !asked) {
         asked = true;
         // (A rider past your wreck: a race word. Race news of a rider not on the pill: rank 33, which cannot take the
@@ -158,9 +164,10 @@ describe("n1, n31 and n45: the Voice's clock runs at a wreck", () => {
       if (frames === 60) v.done('fall');
       v.frame(at);
     }
-    // (The fall's line stood its second; the pass waited behind it, then the 1.5 s from the fall's going up, and went
-    // up about 2 s into the wreck, as the riders came by.)
-    expect(pass.got.shown).toBeGreaterThanOrEqual(60);
+    // (Asked alone, not riding the crash's line (fx.ts wreckTag): the pass waited behind the fall, then the 1.5 s from the
+    // fall's going up. Past the results' 1.15 s: in the game the results stop the Voice first, and it is dropped, logged,
+    // the crash line naming it: beatsui.test.ts "a wreck's pass".)
+    expect(pass.got.shown).toBeGreaterThanOrEqual(NEWS_MS / FRAME);
     expect(pass.got.shown).toBeLessThan(2.2 * 60);
     expect(news.got.dropped).toBe(true);
     expect(v.drops.map((d) => d.id)).toContain('news');
@@ -209,26 +216,29 @@ describe('n2 and n19: only a wreck pass steps the place without its hold', () =>
 });
 
 describe('n3 and n17: the lesson reserve, and a tip whose moment is spent waiting', () => {
-  it('a lesson refused inside the 1.5 s holds back a lower thing that would take the tie, and goes up as its place frees', () => {
-    const { v, step, now } = rig(3);
+  it('a lesson refused inside the 1.5 s holds back lower things, and goes new first when the 1.5 s is out', () => {
+    const { v, step, now } = rig(3, NEWS_SETTLE_MS);
     const row: Ask = { id: 'row', place: 'low', rank: RANK.row, words: 'row', hush: 'line' };
-    step([row]);
-    step([row]);
+    for (let i = 0; i < 12; i++) step([row]);
     step([row], NEWS_MS);
     // A rider's name comes new, beside the row (the side place, from run 4: counted).
     const name: Ask = { id: 'name:1', place: 'side', rank: RANK.name, sys: 'name', words: 'Juno Vale', settle: 0 };
     v.state(name);
-    step([row, name]);
+    for (let i = 0; i < 12; i++) step([row, name]);
     expect(v.stands('name:1')).toBe(true);
+    const t1 = v.lastNew;
     // The lights tip is due; the low place is the row's. Its refusal reserves.
     expect(askLesson(v, 'lights')).toBe(false);
     const landing = heard();
-    v.event({ id: 'landing', place: 'top', rank: RANK.landing, words: 'Good landing', wait: 400 }, landing.hooks(now));
-    step([name]);
-    // (The row goes as the lesson asks again: the lesson takes the tie, the landing does not.)
-    expect(askLesson(v, 'lights')).toBe(false);
-    step([name]);
-    expect(askLesson(v, 'lights')).toBe(true);
+    v.event({ id: 'landing', place: 'top', rank: RANK.landing, words: 'Good landing', wait: 2000 }, landing.hooks(now));
+    // (The row goes; the lesson asks every frame. Inside the 1.5 s nothing new goes; at its end, the lesson first.)
+    let at = -1;
+    while (at < 0 && now() < t1 + 3000) {
+      step([name]);
+      if (askLesson(v, 'lights')) at = now();
+    }
+    expect(at - t1).toBeGreaterThanOrEqual(NEWS_MS);
+    expect(at - t1).toBeLessThan(NEWS_MS + NEWS_SETTLE_MS + 4 * FRAME);
     expect(landing.got.shown).toBe(-1);
   });
 
@@ -265,6 +275,42 @@ describe('n3 and n17: the lesson reserve, and a tip whose moment is spent waitin
     expect(tipAt).toBeLessThan(7000 + NEWS_MS + 200);
     // (Past the tip's 6 s from the gold light: the time refused did not count.)
     expect(tipSince).toBeGreaterThan(MOMENT_TIP_S);
+  });
+});
+
+describe("n7, n22 (the critics' recheck): a tip's refused time is its moment's", () => {
+  it("time refused at one gold light does not stretch the next one's 6 s", () => {
+    const { v, step } = rig(1);
+    const c = new HintCoach();
+    const h: HintCounts = { steer: 1, crouch: 1, pop: 1 };
+    let may = false;
+    let setPiece = false;
+    let shown: string | null = null;
+    let lightsSince = 0.5;
+    const frame = (): void => {
+      lightsSince += 1 / 60;
+      const f: HintFrame = { dt: 1 / 60, timer: 20, steered: false, grounded: true, drifting: false, action: false, drafting: false, airTicks: 0, ttl: Infinity, runs: 0, z: 600, kickerAhead: false, lipIn: Infinity, straight: true, bend: false, heldLip: false, draftTarget: false, chased: false, setPiece, lightsSince, may: (k) => may && askLesson(v, k) };
+      const st = c.step(f, h);
+      if (st.show !== undefined) shown = st.show;
+      step();
+    };
+    // (The first gold light: the Voice refuses its tip 5 s, then a set piece runs 7 s: its moment goes unsaid.)
+    for (let i = 0; i < 5 * 60; i++) frame();
+    setPiece = true;
+    for (let i = 0; i < 7 * 60; i++) frame();
+    expect(shown).not.toBe('lights');
+    // (The second: a set piece through its first 6.5 s. Then the Voice would let it, but its moment has gone: the first
+    // moment's 5 s refused are not its own.)
+    lightsSince = 0.5;
+    for (let i = 0; i < 6.5 * 60; i++) frame();
+    setPiece = false;
+    may = true;
+    for (let i = 0; i < 2 * 60; i++) frame();
+    expect(shown).not.toBe('lights');
+    // (A third, the Voice free: said.)
+    lightsSince = 0.5;
+    for (let i = 0; i < 60; i++) frame();
+    expect(shown).toBe('lights');
   });
 });
 
@@ -370,41 +416,137 @@ describe('n12: a double pass and a slingshot are passes', () => {
 });
 
 // (n15 and n20, a far first gate starts the run as any other: r12q1voice.test.ts "the start hold and the gate row",
-// holdGateZ with stub sims at 110 and 450 to 650 m, and callAtS for the start line's race card.)
+// holdGateZ with stub sims at 110 m and a hypothetical 450 to 650 m (every first gate stays at 110 m in wave A), and
+// callAtS for the start line's race card.)
 
-describe('n18 and n55: the news window', () => {
-  it('a higher rank asked inside 0.5 s of a lower one going new takes its turn as a tie, once', () => {
-    const { v, step, now } = rig(3);
+describe("the recheck's sitting: a thing of no size frees no room", () => {
+  it('is never taken for the budget: the score riding a card stays when a chip outranks it and a name gives way', () => {
+    const { v, step } = rig(11);
+    const card: Ask = { id: 'card', place: 'top', rank: RANK.stage, words: 'card' };
+    const score: Ask = { id: 'score', place: 'side', rank: RANK.score, words: 'score', size: 0, part: true, joins: 'card' };
+    const name: Ask = { id: 'name', place: 'low', rank: RANK.name, sys: 'name', words: 'Cleo' };
+    const chip: Ask = { id: 'chip', place: 'side', rank: RANK.paid, words: 'chip' };
+    let scoreUp = 0;
+    let blinks = 0;
+    let chipUp = false;
+    for (let i = 0; i < 400; i++) {
+      step();
+      v.state(card);
+      if (i > 10) {
+        if (v.state(score)) scoreUp++;
+        else if (scoreUp > 0) blinks++;
+      }
+      v.state(name);
+      if (i > 250) chipUp = v.state(chip) || chipUp;
+    }
+    // (The chip stands, the name gave way for it, and the score never left: it frees no room.)
+    expect(chipUp).toBe(true);
+    expect(v.stands('name')).toBe(false);
+    expect(v.stands('score')).toBe(true);
+    expect(scoreUp).toBeGreaterThan(370);
+    expect(blinks).toBe(0);
+  });
+});
+
+describe('n18 and n55: the news window (DECISIONS 462: a settle by rank, no tie)', () => {
+  // (Every new thing in these tests is checked against the bar as the brief writes it: never two inside 1.5 s.)
+  const apart = (times: number[]): void => {
+    const s = [...times].sort((a, b) => a - b);
+    for (let i = 1; i < s.length; i++) expect(s[i] - s[i - 1]).toBeGreaterThanOrEqual(NEWS_MS);
+  };
+
+  it('things asked inside one settle compete and the highest goes new; a higher one after the settle waits out the 1.5 s', () => {
+    expect(NEWS_SETTLE_MS).toBeLessThanOrEqual(150);
+    const { v, step, now } = rig(3, NEWS_SETTLE_MS);
     const said: Record<string, number> = {};
-    const ev = (id: string, rank: number, wait = 3000): void => v.event({ id, place: id === 'name' ? 'low' : 'top', rank, words: id, wait }, { show: () => (said[id] = now()) });
+    const ev = (id: string, rank: number, wait = 8000): void => v.event({ id, place: id === 'name' ? 'low' : 'top', rank, words: id, wait }, { show: () => (said[id] = now()) });
+    step([], 2000);
+    // A rider's name opens the settle; a race's result asked 0.1 s later is in it, and goes first by rank.
     ev('name', RANK.name);
-    step();
     const t0 = now();
-    step([], 200);
-    ev('landing', RANK.landing);
     step();
-    // (A third inside the same 1.5 s, higher still: the tie is spent; it waits the window out.)
-    step([], 100);
+    step([], 100 - FRAME);
     ev('race', RANK.raceWord);
-    for (let i = 0; i < 120; i++) step();
-    expect(said.landing - t0).toBeLessThan(TIE_MS);
-    expect(said.race - said.landing).toBeGreaterThanOrEqual(NEWS_MS - FRAME);
-    expect(said.race - said.landing).toBeLessThan(NEWS_MS + 100);
+    while (said.race === undefined && now() < t0 + 1000) step();
+    expect(said.name).toBeUndefined();
+    expect(said.race - t0).toBeGreaterThanOrEqual(NEWS_SETTLE_MS);
+    expect(said.race - t0).toBeLessThan(NEWS_SETTLE_MS + 2 * FRAME);
+    // A landing then, and a higher race word 0.3 s after it (after its settle): both wait out the 1.5 s, and the name
+    // with them; each comes in its own 1.5 s, the highest first.
+    ev('landing', RANK.landing);
+    step([], 300);
+    ev('lead', RANK.raceWord + 1);
+    // (Each line goes after its second, as a callout line does.)
+    for (let i = 0; i < 500; i++) {
+      step();
+      for (const k of Object.keys(said)) if (now() - said[k] > 1000 && v.standing().some((x) => x.id === k)) v.done(k);
+    }
+    expect(said.lead - said.race).toBeGreaterThanOrEqual(NEWS_MS);
+    expect(said.lead - said.race).toBeLessThan(NEWS_MS + NEWS_SETTLE_MS + 2 * FRAME);
+    expect(said.landing - said.lead).toBeGreaterThanOrEqual(NEWS_MS);
+    expect(said.name - said.landing).toBeGreaterThanOrEqual(NEWS_MS);
+    apart(Object.values(said));
+  });
+
+  it('a change of words in place takes its turn in the settle by its rank', () => {
+    const { v, step, now } = rig(3, NEWS_SETTLE_MS);
+    const pill: Ask = { id: 'pill', place: 'top', rank: RANK.pill, sys: 'race', words: 'Juno Vale' };
+    v.state(pill);
+    for (let i = 0; i < 15; i++) step([pill]);
+    expect(v.stands('pill')).toBe(true);
+    step([pill], 2000);
+    // (The pill asks to name another rider; chatter asked in the same settle is lower: the pill goes, chatter waits.)
+    expect(v.change('pill', 'Mila')).toBe(false);
+    let chat = -1;
+    v.event({ id: 'chat', place: 'low', rank: RANK.chatter, words: 'chat', wait: 4000 }, { show: () => (chat = now()) });
+    let changed = -1;
+    for (let i = 0; i < 30 && changed < 0; i++) {
+      step([pill]);
+      if (v.change('pill', 'Mila')) changed = now();
+    }
+    expect(changed).toBeGreaterThan(0);
+    for (let i = 0; i < 200; i++) step([pill]);
+    expect(chat - changed).toBeGreaterThanOrEqual(NEWS_MS);
   });
 
   it("race words and race results wait out a 1.5 s gap, and are said, not dropped", () => {
     expect(lineTag('normal', 'pass', {}).wait).toBe(RACE_WAIT_MS);
-    expect(RACE_WAIT_MS).toBeGreaterThan(NEWS_MS);
-    const { v, step, now } = rig(3);
+    expect(RACE_WAIT_MS).toBeGreaterThan(NEWS_MS + NEWS_SETTLE_MS);
+    const { v, step, now } = rig(3, NEWS_SETTLE_MS);
     const h = heard();
-    v.event({ id: 'landing', place: 'top', rank: RANK.landing, words: 'Good landing', wait: 400 }, { show: () => undefined });
-    step();
-    step([], TIE_MS + 50);
+    let landed = -1;
+    v.event({ id: 'landing', place: 'top', rank: RANK.landing, words: 'Good landing', wait: 400 }, { show: () => (landed = now()) });
+    for (let i = 0; i < 33; i++) step();
+    expect(landed).toBeGreaterThan(0);
     const tag = lineTag('big', 'lineWon', {});
     v.event({ id: 'won', place: 'top', rank: tag.rank, sys: tag.sys, words: 'You beat Juno', wait: tag.wait, dest: tag.dest }, h.hooks(now));
     for (let i = 0; i < 120; i++) step();
     expect(h.got.dropped).toBe(false);
-    expect(h.got.shown).toBeGreaterThan(0);
+    expect(h.got.shown - landed).toBeGreaterThanOrEqual(NEWS_MS);
+  });
+
+  // (The critics' recheck, n25: a lesson wanted in the same settle outranks a race word, which then waits a second 1.5 s.
+  // Asked early in a 1.5 s, its 2 s run out first: it drops to the place, logged. The rule's cost, said in the notes.)
+  it('a lesson and a race word in one settle: the lesson goes; the race word asked late in a 1.5 s is said after it', () => {
+    const { v, step, now } = rig(3, NEWS_SETTLE_MS);
+    let landed = -1;
+    v.event({ id: 'landing', place: 'top', rank: RANK.landing, words: 'Good landing', wait: 400 }, { show: () => (landed = now()) });
+    for (let i = 0; i < 12; i++) step();
+    expect(landed).toBeGreaterThan(0);
+    // (1.2 s on: a race word; the combo's tip is wanted too, refused inside the 1.5 s.)
+    while (now() < landed + 1200) step();
+    const h = heard();
+    const tag = lineTag('normal', 'pass', {});
+    v.event({ id: 'pass', place: 'top', rank: tag.rank, sys: tag.sys, words: 'You passed Juno', wait: tag.wait, dest: tag.dest }, h.hooks(now));
+    let tip = -1;
+    while (now() < landed + 6000) {
+      step();
+      if (tip < 0 && askLesson(v, 'dash')) tip = now();
+      else if (tip >= 0 && now() - tip < 1000) askLesson(v, 'dash');
+    }
+    expect(tip - landed).toBeGreaterThanOrEqual(NEWS_MS);
+    expect(h.got.dropped).toBe(false);
+    expect(h.got.shown - tip).toBeGreaterThanOrEqual(NEWS_MS);
   });
 
   it("race news of the pill's rider is a race word; of anyone else, news at 33, the first thing dropped", () => {
@@ -579,22 +721,108 @@ describe('the minors', () => {
     }
   });
 
-  it("n57: the combo's lesson comes only with its chip, and the two stand together", () => {
-    const { v, step } = rig(1);
-    expect(askLesson(v, 'combo')).toBe(false);
+  // (The critics' recheck, n8 and n10: the rival's edge chip and a crash marker name riders too; standing when the save's
+  // line goes up, they go the frame it stands, and none comes up under it.)
+  it("n8, n10 (recheck): a name tag, the edge chip and a crash marker standing give way to your save's line, and wait it out", () => {
+    const marker = tagAsk({ id: '', place: 'low', rank: 0 }, 'mark:2', 'marker', 0, 'Old Wren wiped out here', null, 3);
+    expect(marker.kind).toBe('name');
+    const edge = edgeAsk();
+    edge.words = 'Old Wren';
+    expect(edge.kind).toBe('name');
+    for (const other of [tagAsk({ id: '', place: 'low', rank: 0 }, 'name:4', 'ghost', -1, 'Old Wren', null, 3), edge, marker]) {
+      const { v, step } = rig(3);
+      step([other]);
+      step([other], NEWS_MS);
+      expect(v.stands(other.id)).toBe(true);
+      v.event({ id: 'line', place: 'top', rank: WARD_TAG.rank, right: WARD_TAG.right, words: 'Your lantern saved you', hush: WARD_TAG.hush }, { show: () => undefined });
+      step([other]);
+      expect(v.stands('line')).toBe(true);
+      expect(v.stands(other.id)).toBe(false);
+      step([other], 400);
+      expect(v.stands(other.id)).toBe(false);
+    }
+  });
+
+  // (The critics' recheck, n36: the fall limit's card at the get-up hushes names for the fall line's 1.5 s, not its 2 s.)
+  it("n36 (recheck): the first fall's card hushes riders' names for 1.5 s; the first save's for as long as it stands", () => {
+    const falls = card('card:f', { type: 'first', what: 'falls', glyph: 'sled', text: '2 falls left', sub: 'Run out and the run ends' } as Spec);
+    expect([falls.hush, falls.hushMs]).toEqual(['name', NEWS_MS]);
+    const ward = card('card:w', { type: 'first', what: 'ward', glyph: 'lantern', text: 'Your lantern saved you', sub: 'It took the crash' } as Spec);
+    expect(ward.hushMs).toBeUndefined();
+    const { v, step, now } = rig(3);
+    v.event(falls, { show: () => undefined });
     step();
-    expect(v.stands('lesson:combo')).toBe(false);
-    const { combo } = hudAsks();
-    step([combo]);
-    step([combo], NEWS_MS);
-    expect(v.stands('combo')).toBe(true);
-    askLesson(v, 'combo');
-    step([combo]);
-    expect(askLesson(v, 'combo')).toBe(true);
-    // (While the lesson stands the chip takes its rank, hud.ts: nothing under it takes either's place.)
-    combo.rank = RANK.lesson;
-    step([combo, lessonAsk('combo')], NEWS_MS);
-    expect(v.stands('combo')).toBe(true);
-    expect(v.stands('lesson:combo')).toBe(true);
+    const up = now();
+    expect(v.stands('card:f')).toBe(true);
+    const name = tagAsk({ id: '', place: 'low', rank: 0 }, 'name:4', 'ghost', -1, 'Old Wren', null, 3);
+    let back = -1;
+    for (let i = 0; i < 150 && back < 0; i++) {
+      step([name]);
+      if (v.stands('name:4')) back = now();
+    }
+    // (Back with the card still up, once its 1.5 s are out and the 1.5 s rule kept.)
+    expect(v.stands('card:f')).toBe(true);
+    expect(back - up).toBeGreaterThanOrEqual(NEWS_MS);
+    expect(back - up).toBeLessThan(NEWS_MS + 100);
+  });
+
+  // (The critics' recheck, n6 and n11: a right-of-way line beside a right-of-way card of another kind, either way round.)
+  it("n6, n11 (recheck): your save's line stands beside the hazard's warning card, and the warning beside your fall's line", () => {
+    const w = card('card:w:av', { type: 'warn', text: 'Avalanche! Outrun it', event: ChaosEvent.Avalanche } as Spec);
+    expect(w.right).toBe(true);
+    const save = { id: 'line:1', place: 'top' as const, rank: WARD_TAG.rank, right: true, kind: 'line', words: 'Your lantern saved you', hush: WARD_TAG.hush };
+    const fall = { id: 'line:2', place: 'top' as const, rank: RANK.fall, right: true, kind: 'line', words: 'Wipeout', hush: 'name' };
+    for (const [first, then] of [
+      [w, save],
+      [fall, w],
+    ] as Array<[Ask, Ask]>) {
+      const { v, step } = rig(3);
+      v.event(first, { show: () => undefined });
+      step();
+      expect(v.stands(first.id)).toBe(true);
+      v.event(then, { show: () => undefined });
+      step();
+      expect(v.stands(then.id)).toBe(true);
+      expect(v.stands(first.id)).toBe(true);
+    }
+  });
+
+  // (The critics' recheck, n1: the tip waited for its chip and the chip for the tip, so with hints on only the first
+  // combo's card taught the combo.)
+  it("n1 (recheck): from a fresh save with hints on, run 2's first combo of three moves brings its tip and chip together", () => {
+    const { v, step, now } = rig(2, NEWS_SETTLE_MS);
+    const coach = new HintCoach();
+    // (A fresh save on its second run: run 1's lessons done, the combo never met nor its card.)
+    const h: HintCounts = { steer: 1, crouch: 1, pop: 1 };
+    const seen: HintCounts = {};
+    expect(hudTeachOf(h, seen, 1).combo).toBe(false);
+    const chip = hudAsks().combo;
+    let shown: string | null = null;
+    let tip = -1;
+    let both = -1;
+    for (let i = 0; i < 6 * 60 && both < 0; i++) {
+      const f: HintFrame = { dt: 1 / 60, timer: 30 + i / 60, steered: true, grounded: true, drifting: false, action: false, drafting: false, airTicks: 0, ttl: Infinity, runs: 1, z: 900, kickerAhead: false, lipIn: Infinity, straight: false, bend: false, heldLip: false, draftTarget: false, chased: false, combo: true, comboClock: 0.9, may: (k) => askLesson(v, k) };
+      const st = coach.step(f, h);
+      if (st.show !== undefined) shown = st.show;
+      const lessonUp = shown === 'combo' && askLesson(v, 'combo');
+      if (lessonUp && tip < 0) {
+        tip = now();
+        // (The app counts a tip seen as it shows: the HUD hears the combo taught, teach.ts sync.)
+        seen.combo = 1;
+      }
+      chip.rank = v.stands('lesson:combo') ? RANK.lesson : RANK.chip;
+      // (Untaught as far as the HUD has heard: the lesson alone brings the chip.)
+      const want = chipWanted(true, v.stands('combo'), true, false, v.stands('lesson:combo'));
+      step(want ? [chip] : []);
+      if (v.stands('lesson:combo') && v.stands('combo') && both < 0) both = now();
+    }
+    expect(tip).toBeGreaterThan(0);
+    expect(both).toBeGreaterThan(0);
+    // (Together: the chip at its settle under the lesson, part of it, not a second new thing 1.5 s on.)
+    expect(both - tip).toBeLessThan(250);
+    expect(hudTeachOf(h, seen, 1).combo).toBe(true);
+    // (Untaught, with no lesson up, the chip is not wanted; with the lesson up it is.)
+    expect(chipWanted(true, false, true, false, false)).toBe(false);
+    expect(chipWanted(true, false, true, false, true)).toBe(true);
   });
 });

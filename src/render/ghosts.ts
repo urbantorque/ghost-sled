@@ -33,8 +33,16 @@ export function allDots(busy: boolean, v: { readonly on: boolean; readonly run: 
  * 'ghost') is the low place's 'name', with the race; from run 4 a rider not the rival (prio 0 and up) stands beside it,
  * counted. While a race card holds the top (`top`: a race's start, a duel's, a grudge's) the rival's (prio under 0) asks
  * at the card's rank: a card brings its rider's tag. Your own fall's line hushes names (kind 'name'). A graveyard ahead
- * warns, the low place's from the race's arrival, over a name; a crash marker's and a band's are the world's.
+ * warns, the low place's from the race's arrival, over a name; a crash marker's and a band's are the world's. (A crash
+ * marker names its rider, "Old Wren wiped out here": your fall's and save's lines hush it as a name, the critics'
+ * recheck n10.)
  */
+/** Round 12 (q1): the rival's edge chip's ask (its words rewritten each frame): a rider's name, the low place's, which
+ *  your fall's and save's lines hush (kind 'name'; the critics' recheck n8). */
+export function edgeAsk(): Ask {
+  return { id: 'edge', place: 'low', rank: RANK.name, sys: 'name', kind: 'name', words: '', settle: 150 };
+}
+
 export function tagAsk(a: Ask, id: string, form: string, prio: number, words: string, top: Readonly<Ask> | null, run: number): Ask {
   a.id = id;
   a.words = words;
@@ -49,7 +57,7 @@ export function tagAsk(a: Ask, id: string, form: string, prio: number, words: st
   a.place = 'low';
   a.rank = form === 'line' ? RANK.best : form === 'grave' ? RANK.grave : RANK.world;
   a.sys = form === 'grave' ? 'grave' : 'world';
-  a.kind = undefined;
+  a.kind = form === 'marker' ? 'name' : undefined;
   return a;
 }
 
@@ -1041,6 +1049,8 @@ export class GhostVisuals {
   /** The gap text on the chip, and the name before it (round 10: a bare "13 m" said nothing of who). */
   private rivalTxt = '';
   private rivalName = '';
+  /** Round 12 (q1): the edge chip's ask, rewritten in place (a rider's name: your fall's and save's lines hush it). */
+  private readonly edgeAsk: Ask = edgeAsk();
   private rivalA = 0;
   private rivalId = -1;
   /** The chip's kind colour. */
@@ -1359,6 +1369,8 @@ export class GhostVisuals {
   private sayLines: Array<{ text: string; run: Run | null }> = [];
   private sayAcc: RGB = PAPER;
   private sayText = '';
+  /** Round 12 (q1): the rider's line's ask, rewritten in place. */
+  private readonly sayAsk: Ask = { id: 'say', place: 'low', rank: RANK.chatter, sys: 'chatter', words: '' };
   /** The ghost saying it, seconds left, seconds shown, its size (measured once per line), whether it
    *  shows this frame, and where it was last written. */
   private sayIt: Item | null = null;
@@ -1424,7 +1436,11 @@ export class GhostVisuals {
       const y0 = y - this.sayH;
       show = y0 > 6 + safe.t && !this.onHud(occluders, x0, y0, x + hw, y + 4, 6) && !this.hits(x0, y0, x + hw, y + 4);
       // (Round 12, q1: a rider's line is chatter to the Voice: under its rider's name, from run 3 in a quiet moment.)
-      if (show && voice.on) show = voice.state({ id: 'say', place: 'low', rank: RANK.chatter, sys: 'chatter', words: this.sayText, joins: t.vid });
+      if (show && voice.on) {
+        this.sayAsk.words = this.sayText;
+        this.sayAsk.joins = t.vid;
+        show = voice.state(this.sayAsk);
+      }
       if (show) this.claim(x0, y0, x + hw, y + 4);
     }
     if (show) {
@@ -2234,7 +2250,8 @@ export class GhostVisuals {
     this.rivalOff = off ? this.rivalOff + dt : 0;
     // (Round 12, q1: the pill names the rider and its gap: while it stands the chip is not said again; otherwise it is the
     // low place's one name, with the race's arrival, game/voice.ts.)
-    const want = off && this.rivalOff > 0.2 && (!voice.on || (!voice.stands('pill') && voice.state({ id: 'edge', place: 'low', rank: RANK.name, sys: 'name', words: this.rivalName, settle: 150 })));
+    this.edgeAsk.words = this.rivalName;
+    const want = off && this.rivalOff > 0.2 && (!voice.on || (!voice.stands('pill') && voice.state(this.edgeAsk)));
     const target = want ? 1 : 0;
     this.rivalA = dt === 0 ? target : this.rivalA + (target - this.rivalA) * Math.min(1, dt * 16);
     if (Math.abs(this.rivalA - target) < 0.02) this.rivalA = target;

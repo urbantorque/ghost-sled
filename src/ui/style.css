@@ -1905,6 +1905,16 @@
   font-weight: 900;
 }
 
+/* Round 12 (q1): a paid combo's chip leaves holding its figure alone ("+4,284"): no multiplier, clock, word or cell. */
+.gs-combo.is-paid .gs-combo-mult,
+.gs-combo.is-paid .gs-combo-w,
+.gs-combo.is-paid .gs-combo-lan,
+.gs-combo.is-paid .gs-combo-flow,
+.gs-combo.is-paid .gs-combo-track,
+.gs-combo.is-paid .gs-combo-fuse {
+  display: none;
+}
+
 .gs-combo:not([data-fuse='0']) .gs-combo-fuse {
   display: block;
 }
@@ -2002,6 +2012,22 @@
 
 .gs-call-who {
   font-style: normal;
+}
+
+/* Round 12 (q1): a part of a line under its words, in the same callout: a rider past your wreck under "Combo lost"
+   (fx.ts joinLine). One line's story, a step quieter, on a line of its own. */
+.gs-call.has-sub {
+  flex-wrap: wrap;
+  justify-content: center;
+  row-gap: 0.1em;
+}
+
+.gs-call-sub {
+  flex-basis: 100%;
+  text-align: center;
+  /* (Never under the HUD's 12 px floor, as a minor line's points.) */
+  font-size: max(12px, 0.66em);
+  font-weight: 800;
 }
 
 .gs-call-pts {

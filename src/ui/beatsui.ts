@@ -3,7 +3,7 @@ import { clock, splitGap } from '../game/standing';
 import { fmt, NBSP } from './fmt';
 import type { Fx } from './fx';
 import { callName, type Hud } from './hud';
-import type { Notices } from './notices';
+import { COMBO_CARD, FINISH_CARD, type Notices } from './notices';
 import { momentLine } from './momentcopy';
 import { tr } from './deck/hud';
 import { tp } from './deck/pieces';
@@ -230,8 +230,14 @@ export class BeatRouter {
           // (Round 11, clear3: and before the combo is taught, only the score: "Combo +840" came 20 s before the card that
           // says what a combo is.)
           // (Round 11, clear4: and in a crash's burst a small one: the worst news has the line.)
-          if (this.notices.hasFirst('combo') || this.hud.comboTaught === false || (this.inBurst() && b.points < BURST_BANK_MIN)) this.hud.showScore();
-          else this.fx.cashIn(b);
+          // (Round 12, q1: whichever, the chip leaves holding what it paid, DECISIONS 462: Fx.cashIn's line carries it under.)
+          if (this.notices.hasFirst('combo') || this.hud.comboTaught === false || (this.inBurst() && b.points < BURST_BANK_MIN)) {
+            // (The combo's card is its paid line: from run 11 the score rides it, and the chip, as they ride the line. Seen
+            // on run 11 of a save that had not met the card: the score was refused beside the card and the chip.)
+            const host = voice.on && this.notices.hasFirst('combo') ? COMBO_CARD : undefined;
+            this.hud.showScore(false, undefined, host, true);
+            this.hud.paid?.(b.points, host);
+          } else this.fx.cashIn(b);
           // The combo is over: its flow goes with it (the next combo earns its own 'In the flow').
           this.hud.flowState('off');
           break;
@@ -467,12 +473,14 @@ export class BeatRouter {
           // force: the results say the points.)
           if (!scoreSaid(this.hud.runNo, voice.points)) break;
           // (Round 12, q1: under the finish's card, riding with it: alone it lost the top to the card, every time.)
+          // (Its own tag always, joined to the finish card by the card's one id whether it has asked yet or not: the critics'
+          // recheck n17, n19. It waits for the card up to the results.)
           if (b.bonus > 0) {
-            const card = this.notices.voiceId?.('finish');
-            if (card) this.fx.as?.({ rank: RANK.fall, right: true, wait: 1000, dest: DEST.results, joins: card });
+            this.fx.as?.({ rank: RANK.fall, right: true, wait: FINISH_RESULTS_MS, dest: DEST.results, joins: FINISH_CARD });
             this.fx.pop(tr('say.finish'), b.bonus, 'big');
           }
-          this.hud.showScore(false, FINISH_SCORE_MS);
+          // (The score rides the card too, uncounted, its figure the run's with the bonus in: DECISIONS 462.)
+          this.hud.showScore(false, FINISH_SCORE_MS, voice.on ? FINISH_CARD : undefined);
           // (Round 11, clear4: and holds it there, the bonus in: the coast past the line counted on under the card.)
           this.hud.holdScore(FINISH_SCORE_MS);
           break;
@@ -560,9 +568,12 @@ export class BeatRouter {
     if (b.news === 'pulledAway' && this.justPassedBy(b.ghost.id)) return;
     // (Round 12, q1: race news is the line's one rider rule: of the pill's rider it is a race word, waiting out a 1.5 s gap,
     // and its fact is the pill's; of any other rider, news (rank 33, under the pill), the first thing dropped.)
+    // (News with no words asks nothing: its tag would ride the next line, the critics' recheck n33.)
+    const text = newsText(b);
+    if (text === '') return;
     const mine = b.ghost.name !== '' && b.ghost.name === this.hud.pillName;
     this.fx.as?.(mine ? { rank: RANK.raceWord, sys: 'race', wait: RACE_WAIT_MS, dest: DEST.pill } : { rank: RANK.news, sys: 'race', wait: 1000, dest: DEST.none });
-    this.hud.news(b.ghost.name, b.ghost.kind, newsText(b));
+    this.hud.news(b.ghost.name, b.ghost.kind, text);
   }
 
   private justPassedBy(id: number): boolean {

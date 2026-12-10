@@ -44,20 +44,13 @@ export const WARD_COMBO_GAP_S = 3;
  *  card refused in the air goes up at the landing: at 0.5 it missed a run of short landings for 5 s.) */
 export const LIT_RETRY_S = 0.1;
 
-/** Round 11 (first2): a run past a save's first whose first charm gate stands this near the start (m) holds its mood's
- *  reveal and its start-line call until the gate is ridden (app.ts liftStart). A run's first gate is at START_GATE_Z.
+/** Round 11 (first2): a run past a save's first whose first charm gate stands near the start holds its mood's reveal and
+ *  its start-line call until the gate is ridden (app.ts liftStart; which gate holds: voice.ts holdGateZ, HOLD_GATE_M).
  *  Then they wait this long (ticks) more, so the take line has its moment before the reveal hides the callout line,
- *  and a run still held this long (ticks) lets them go. */
-export const START_HOLD_M = 200;
+ *  and a run still held this long (ticks) lets them go. (Round 12, q1: round 11's 200 m rule, startGateZ and
+ *  START_HOLD_M, is gone: the critics' recheck n13.) */
 export const START_AFTER_GATE_TICKS = 90;
 export const START_HOLD_MAX_TICKS = 20 * 60;
-
-/** The z of the run's first charm gate when the run's start waits for it (it offers something and stands within
- *  START_HOLD_M), else -1. */
-export function startGateZ(sim: { readonly charmGates?: ReadonlyArray<{ readonly z: number; readonly offers: readonly number[] }> }): number {
-  const g = sim.charmGates?.[0];
-  return g && g.z <= START_HOLD_M && g.offers.some((o) => o >= 0) ? g.z : -1;
-}
 
 /** The save's lesson counts, where the first-time cards are kept too. */
 export type Counts = Record<string, number>;
@@ -200,6 +193,13 @@ export class Teacher {
     if (this.sent && t.lantern === this.teach.lantern && t.boost === this.teach.boost && t.ward === this.teach.ward && t.lit === this.teach.lit && t.wake === this.teach.wake && t.drift === this.teach.drift && t.combo === this.teach.combo) return;
     this.teach = t;
     this.send(ui);
+  }
+
+  /** Round 12 (q1): a first-time card cleared before it was ever on stage (Notices.onUnshown): not met after all, so the
+   *  next moment asks for it again (the critics' recheck n5). What the HUD heard stays for the run. */
+  unmet(what: FirstKind, h: Counts): void {
+    if (this.runs > SEASONED_RUNS) return;
+    delete h[cardKey(what)];
   }
 
   /** A first-time card, once a save: true when it is shown (and kept as met). */

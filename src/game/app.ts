@@ -592,6 +592,8 @@ export class App {
       onRewardLanded: () => this.rewardLanded(),
       onMissionStamp: (row) => this.missionStamp(row),
     });
+    // (Round 12, q1: a first-time card cleared before it was ever on stage is not met: the next moment asks again.)
+    this.ui.onFirstUnshown = (what) => this.teach.unmet(what, this.save.data.hints);
     // Low draws no rear-view picture, so the avalanche unit closes up to its chip and meter.
     this.ui.setMirror(this.tiers.tier !== 'low');
     this.wireInput();
@@ -2529,8 +2531,9 @@ export class App {
     this.grudgeAtStart = g ? (JSON.parse(JSON.stringify(g)) as Grudge) : null;
     // (Round 11, first2: a run past a save's first whose first charm gate stands near the start holds its mood's reveal
     // and its start-line call until the gate is ridden: liftStart.)
-    // (Round 12, q1: only a first gate inside the start's run-in holds the start, voice.ts holdGateZ: one farther out (wave
-    // B's f2, 450 to 650 m) starts the run as any other.)
+    // (Round 12, q1: only a first gate inside the start's run-in holds the start, voice.ts holdGateZ: one farther out
+    // starts the run as any other. In wave A every first gate stands at 110 m (f2's FIRST_GATE_Z is empty), so every run
+    // past a save's first is held.)
     const holdZ = d.runs > 0 ? holdGateZ(this.run.sim) : -1;
     this.startHold = holdZ >= 0 ? { fire: null, at: -1 } : null;
     this.beginDirector(chaos);
@@ -4973,8 +4976,9 @@ export class App {
     }
     this.ui.beats(out.beats);
     // (Round 12, q1: the Voice settles once a frame, on the run's clock: this frame's lines and cards and last frame's
-    // states, weighed together by rank, game/voice.ts. At a wreck the sim stands, and the crash beat's time runs it.)
-    this.voiceAt = voiceClock(this.voiceAt, sim.tick, this.voiceTick, riding, renderDt * 1000);
+    // states, weighed together by rank, game/voice.ts. At a wreck the sim stands, and the wall's time runs it, the results
+    // opening at wall times; on the results nothing does, so a revive goes on from where it stood.)
+    this.voiceAt = voiceClock(this.voiceAt, sim.tick, this.voiceTick, riding, frozen ? 0 : dt * 1000, this.phase === 'crashed');
     this.voiceTick = sim.tick;
     voice.frame(this.voiceAt);
     // Before this frame's raw sounds, so streak and whisker data are known when they play.

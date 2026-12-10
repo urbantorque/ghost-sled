@@ -33,6 +33,9 @@
 // 0.8 s after its tip shows. Run 2's chaos is held at qa's seed (863172: Pinecrest, the Spirit Train) and run 3's at
 // `chaos3`, so a reading on another build rides the same mountains and events. After run 1, a results' button that
 // rides another mountain is passed over: Home, and the title's Ride (Pinecrest), as qa's sheet did.
+// (Round 12, q1: `beats`, opt in: a still 0.25 s and 0.9 s after each director beat whose type, or "type:label words",
+// matches one of its patterns (regexps), to look at a save, a crash's lost combo, a bank, the finish; `query`: more of the
+// game's URL, e.g. "save=mid-10" on a dev server for a run past ten.)
 //   playwright-cli -s=r12-q0-count eval "window.__q0c = { base, mods, out, tag, tier, touch, mode }"
 //   playwright-cli -s=r12-q0-count --raw run-code --filename=scripts/r12/q0-count.js
 async (page) => {
@@ -594,7 +597,7 @@ async (page) => {
   errors.length = 0;
   warns.length = 0;
   const tLoad = Date.now();
-  await page.goto(`${c.base}?debug&tier=${c.tier}`, { waitUntil: 'domcontentloaded', timeout: 90000 });
+  await page.goto(`${c.base}?debug&tier=${c.tier}${c.query ? '&' + c.query : ''}`, { waitUntil: 'domcontentloaded', timeout: 90000 });
   await phase('title', 90000);
   await page.waitForFunction(() => document.querySelector('[data-fk="ride"]') && document.querySelector('[data-fk="ride"]').checkVisibility(), null, { timeout: 30000 }).catch(() => {});
   report.loadToRideMs = Date.now() - tLoad;
@@ -632,6 +635,8 @@ async (page) => {
       break;
     }
     R.info = await page.evaluate(PILOT, [n, c.skills[n - 1] ?? 0.25, c.seed + n * 17]).catch((e) => ({ error: String(e).slice(0, 200) }));
+    // (The director's log restarts with each run: so does the beats' clock.)
+    await page.evaluate(() => { if (window.__q0) window.__q0.beatT = -1; }).catch(() => {});
     let nextShot = 0;
     let lastShotAt = -9;
     // A gate's want is kept until its frame is shot: a want read too soon after the last shot was dropped, and on
@@ -697,6 +702,28 @@ async (page) => {
           await page.keyboard.up('KeyE');
         }
         R.responses.push([Math.round(st.t * 10) / 10, 'boost']);
+      }
+      if (c.beats && c.beats.length) {
+        const hits = await page.evaluate((pats) => {
+          const L = window.__gs && window.__gs.director ? window.__gs.director.log : null;
+          const Q = window.__q0;
+          if (!L || !Q) return [];
+          const from = Q.beatT ?? -1;
+          const out = [];
+          for (const e of L) {
+            if (!(e.t > from)) continue;
+            Q.beatT = e.t;
+            const k = e.type + (e.label ? ':' + e.label : '');
+            if (pats.some((p) => new RegExp(p, 'i').test(k))) out.push(k.replace(/[^A-Za-z0-9]+/g, '-').slice(0, 40));
+          }
+          return out;
+        }, c.beats).catch(() => []);
+        for (const k of hits.slice(0, 2)) {
+          await page.waitForTimeout(250);
+          R.frames.push(await shoot(`r${n}-${st.t.toFixed(1).padStart(5, '0')}s-beat-${k}-a`));
+          await page.waitForTimeout(650);
+          R.frames.push(await shoot(`r${n}-${st.t.toFixed(1).padStart(5, '0')}s-beat-${k}-b`));
+        }
       }
       if (c.mode === 'stills') {
         const gate = st.want && /^gate/.test(st.want) && n >= 2;

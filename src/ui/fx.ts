@@ -191,6 +191,9 @@ export interface LineTag {
   outlasts?: string;
   /** While it stands, nothing of this kind comes up (your fall's line and riders' names). */
   hush?: string;
+  /** Part of what it joins (voice.ts Ask.part): not new of its own. Joining a line on the slot, its words go under that
+   *  line's, in the same callout (a wreck's pass under the crash's line). */
+  part?: boolean;
 }
 
 /** Round 12 (q1): your save's line ("Your lantern saved you") is your own crash's, as a fall's is: right of way, and while
@@ -304,6 +307,10 @@ export class Fx {
   voice: Voice = theVoice;
   private seq = 0;
   private tagNext: LineTag | null = null;
+  /** Round 12 (q1): the Voice id of the line last asked (cashIn: the score joins its paid line). */
+  private lastVid = '';
+  /** Round 12 (q1): the Voice id of the last loss line asked ("Combo lost"): a wreck's pass rides it (wreckTag). */
+  private lostVid = '';
 
   constructor(
     parent: HTMLElement,
@@ -413,10 +420,21 @@ export class Fx {
    */
   side(w: SideWord, back?: number, stepped = false): void {
     const text = w.text.trim();
-    if (text === '') return;
+    // (A tag set for this word goes with it, said or not: the critics' recheck n12, a race news tag left here tagged the
+    // next save's line.)
+    if (text === '') {
+      this.tagNext = null;
+      return;
+    }
     // (Round 11, clear5, DECISIONS 441: inside ARCH_WIN_M of a gate the arches' tags win over a pass line: it is not
     // said, the place and the pill say it. "Old Wren passed you" stood over the tags 60 m out. News still is.)
-    if (this.arch && !isNewsKey(w.key) && !this.voice.on) return;
+    if (this.arch && !isNewsKey(w.key) && !this.voice.on) {
+      this.tagNext = null;
+      return;
+    }
+    // (Round 12, q1: a rider past your wreck rides the crash's own line while it stands, part of it, so it adds no new
+    // thing; alone it waits its turn. Either way, said or dropped, the results' crash line names it. DECISIONS 462.)
+    if (w.wreck === true && this.voice.on) this.tagNext = this.wreckTag();
     const now = performance.now();
     const top = this.items[this.items.length - 1];
     const act = sideAction(top, w.key, now);
@@ -426,9 +444,29 @@ export class Fx {
     // 1.2 s after a "Combo +2,778" cut it, and "You got there first" 1.1 s after a save's line, each read as a second
     // time. The place says it.)
     if (w.by === true || w.key === LEAD_KEY || w.tone === 'big') stepped = true;
-    if (top && act === 'replace') this.relabel(top, text, w.tone, now, w.name, back ?? now);
+    if (top && act === 'replace') {
+      this.tagNext = null;
+      this.relabel(top, text, w.tone, now, w.name, back ?? now);
+    }
     else if (top && act === 'queue' && !this.voice.on) this.queue(text, 0, w.tone, top.born + HOLD_MS - now, w.key, back, w.name, stepped);
     else this.line(text, 0, w.tone, { race: w.key, back, who: w.name, stepped });
+  }
+
+  /** Round 12 (q1): a wreck's pass's tag: a race word whose fact is the results' crash line, part of the crash's own
+   *  line ("Combo lost") while that stands on the slot. */
+  private wreckTag(): LineTag {
+    // (The crash's line standing, or still waiting for its turn: the pass goes with it, when it goes.)
+    const host = this.lostVid !== '' && (this.voice.stands(this.lostVid) || this.voice.waits(this.lostVid)) ? this.lostVid : undefined;
+    return host !== undefined ? { rank: RANK.raceWord, sys: 'race', wait: RACE_WAIT_MS, dest: DEST.results, joins: host, part: true } : { rank: RANK.raceWord, sys: 'race', wait: RACE_WAIT_MS, dest: DEST.results };
+  }
+
+  /** Round 12 (q1): a part's words under a line standing on the slot, in its callout; the line holds while both are read. */
+  private joinLine(c: Callout, text: string, who: string | undefined): void {
+    const sub = h('span', 'gs-call-sub');
+    setLabel(sub, text, who);
+    c.inner.append(sub);
+    c.inner.classList.add('has-sub');
+    this.arm(c, Math.max(this.remaining(c), LIFE_MS));
   }
 
   /**
@@ -620,12 +658,20 @@ export class Fx {
     const top = this.items[this.items.length - 1];
     if (top && top.label === text && (top.tone === 'lost') === (tone === 'lost') && top.raf === 0 && foldLife(top.up, now) > 0) return this.foldTop(top, text, points, tone, now);
     const id = `line:${++this.seq}`;
+    this.lastVid = id;
+    if (tone === 'lost') this.lostVid = id;
     this.voice.event(
       // (The take is the gate's own last word: the row's hush, which keeps the callout line empty while it stands, is not
       // for it, and in the settle the gate is ridden it goes first by rank, over the stage card.)
-      { id, place: 'top', rank: tag.rank, sys: tag.sys, wait: tag.wait, dest: tag.dest, right: tag.right, words: text, kind: o.take ? undefined : 'line', joins: tag.joins, outlasts: tag.outlasts, hush: tag.hush },
+      { id, place: 'top', rank: tag.rank, sys: tag.sys, wait: tag.wait, dest: tag.dest, right: tag.right, words: text, kind: o.take ? undefined : 'line', joins: tag.joins, outlasts: tag.outlasts, hush: tag.hush, part: tag.part, size: tag.part === true ? 0 : undefined },
       {
         show: () => {
+          // (A part of a line on the slot goes under its words, in its callout: one line, the crash's.)
+          const host = tag.part === true && tag.joins !== undefined ? this.items.find((c) => c.vid === tag.joins) : undefined;
+          if (host) {
+            this.joinLine(host, text, o.who);
+            return;
+          }
           if (!this.line(raw, points, tone, { ...o, granted: true, vid: id })) this.voice.done(id);
         },
         cut: () => {
@@ -759,6 +805,8 @@ export class Fx {
   /** The HUD is going away (results): the callout line goes with it. */
   clear(): void {
     this.flowWait = null;
+    this.tagNext = null;
+    this.lostVid = '';
     window.clearTimeout(this.wardTimer);
     window.clearTimeout(this.bankTimer);
     this.bankWait = null;
@@ -890,7 +938,8 @@ export class Fx {
     const top = this.items[this.items.length - 1];
     // (Round 12, q1: with the Voice on, a save is right of way: it goes at once.)
     const wait = top && top.race !== undefined && !this.voice.on ? Math.min(WARD_WAIT_MS, top.born + HOLD_MS - now) : 0;
-    const tag = this.tagNext ?? WARD_TAG;
+    // (Its own tag always, as the fall's line: never one left pending, the critics' recheck n12.)
+    const tag = WARD_TAG;
     this.tagNext = null;
     const go = (): void => {
       this.wardTimer = 0;
@@ -925,9 +974,10 @@ export class Fx {
     // (Round 11, clear5: and so does a charm's take line, its whole life: "Comet’s Tail charm: faster boosts, no saves"
     // went 0.5 s up for "Combo +6,055", and a reader of reading 2 never read the charm they had taken.)
     const take = this.items.find((c) => c.take === true && c.due > performance.now());
-    // (Round 12, q1: with the score hidden, the first ten runs, a paid combo's line is its one trace: it waits out a 1.5 s
-    // gap and a second more.)
-    const tag = this.tagNext ?? { rank: RANK.paid, wait: scoreSaid(this.hud.runNo, this.voice.points) ? 1000 : NEWS_MS + 1000, dest: DEST.detailsPoints };
+    // (Round 12, q1: a paid combo's line waits out a 1.5 s gap and a second more on every run: on the first ten it is the
+    // combo's word, the score hidden; from run 11 the score rides it, so a line dropped is a bank with no score. In the
+    // recheck's sitting, run 11 waiting 1 s, four of five paid lines were dropped.)
+    const tag = this.tagNext ?? { rank: RANK.paid, wait: NEWS_MS + 1000, dest: DEST.detailsPoints };
     this.tagNext = null;
     const wardLeft = this.voice.on ? 0 : Math.max(this.wardAt + WARD_HOLD_MS - performance.now() + (this.wardTimer ? WARD_WAIT_MS : 0), take ? take.due - performance.now() : 0);
     if (wardLeft > 0) {
@@ -963,8 +1013,15 @@ export class Fx {
       };
       step();
     };
-    this.line(tr(best ? 'hud.call.bestCombo' : 'hud.call.combo'), b.points, best ? 'best' : 'big', { force: true, life: b.tier > 0 ? BANK_LIFE_MS : LIFE_MS, tag, made: roll });
-    this.hud.showScore();
+    const was = this.lastVid;
+    // (From run 11 the score rides it: it stands BANK_LIFE_MS, so the score does its 1.5 s and more, the critics' recheck n4.)
+    const life = b.tier > 0 || scoreSaid(this.hud.runNo, this.voice.points) ? BANK_LIFE_MS : LIFE_MS;
+    this.line(tr(best ? 'hud.call.bestCombo' : 'hud.call.combo'), b.points, best ? 'best' : 'big', { force: true, life, tag, made: roll });
+    // (Round 12, q1: from run 11 the score rides the line that pays it, DECISIONS 462: joined to it, uncounted. And the chip
+    // leaves holding the figure, under the line while it stands, alone if the line never gets the top.)
+    const vid = this.voice.on && this.lastVid !== was ? this.lastVid : undefined;
+    this.hud.showScore(false, undefined, vid, true);
+    this.hud.paid?.(b.points, vid);
   }
 
   /**

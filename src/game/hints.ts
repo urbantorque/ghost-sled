@@ -28,11 +28,11 @@ export function lessonAsk(k: HintKind): Ask {
 /**
  * Round 12 (q1): the coach's lesson asks the Voice `v` for the low place: true while it stands. Refused inside the 1.5 s,
  * it holds back new things under it until it goes up (Voice.reserve; Q0: a lesson known to be coming keeps the budget,
- * so it never waits behind a landing's name). The combo's lesson stands only with its chip (DECISIONS 454: a thing
- * brings what it speaks of; the chip takes the lesson's rank while it stands, hud.ts).
+ * so it never waits behind a landing's name). The combo's lesson brings its chip (DECISIONS 462): the chip stands under it,
+ * part of it, taught or not (hud.ts chipWanted). (The critics' recheck, n1: the lesson waited for the chip and the chip
+ * for the lesson, and with hints on only the first combo's card taught the combo.)
  */
 export function askLesson(v: Voice, k: HintKind): boolean {
-  if (k === 'combo' && v.on && !v.stands('combo')) return false;
   if (v.state(lessonAsk(k))) return true;
   if (v.on && v.t - v.lastNew < NEWS_MS) v.reserve(RANK.lesson);
   return false;
@@ -283,6 +283,9 @@ export class HintCoach {
   /** Round 12 (q1): seconds this run each tip was wanted and the Voice refused it: its moment's window does not run
    *  meanwhile (the lights' tip met its 6 s behind landing lines). */
   private refused = new Map<HintKind, number>();
+  /** Round 12 (q1): each moment tip's since-clock last frame: run back, it is a new moment, and its refused time starts at
+   *  nought (the critics' recheck n7, n22: time refused at one gold light stretched the next one's window). */
+  private momentAt = new Map<HintKind, number>();
   private sinceAny = Infinity;
   /** The steer lesson's own clock since it went (its STEER_REST_S). */
   private sinceSteer = Infinity;
@@ -318,6 +321,7 @@ export class HintCoach {
     this.shows.clear();
     this.since.clear();
     this.refused.clear();
+    this.momentAt.clear();
     this.sinceAny = Infinity;
     this.sinceSteer = Infinity;
     this.seenRun.clear();
@@ -441,7 +445,9 @@ export class HintCoach {
     // on the HUD: how it fills, said before its card says what it is for. Read TIP_READ_S, it is done. (Before the combo's:
     // what fills the lantern comes before what a combo adds to it.)
     if (up('lights') && this.upFor('lights') >= TIP_READ_S && !known('lights')) learned.push('lights');
-    const lightsLeft = up('lights') ? this.upFor('lights') < TIP_UP_S : shows('lights') < TIP_SHOWS && (f.lightsSince ?? Infinity) - (this.refused.get('lights') ?? 0) <= MOMENT_TIP_S;
+    const lightsSince = f.lightsSince ?? Infinity;
+    const lightsRefused = this.refusedFor('lights', lightsSince);
+    const lightsLeft = up('lights') ? this.upFor('lights') < TIP_UP_S : shows('lights') < TIP_SHOWS && lightsSince - lightsRefused <= MOMENT_TIP_S;
     if (!want && open('lights') && !learned.includes('lights') && lightsLeft && firstDone && quiet('lights')) want = 'lights';
 
     // The combo (round 11, T2 and T3): the first combo worth keeping, once run 1's lessons are done, "Keep jumping
@@ -458,7 +464,8 @@ export class HintCoach {
     for (const k of ['line', 'lineMissed', 'gift'] as const) {
       const since = (k === 'line' ? f.lineSince : k === 'lineMissed' ? f.missSince : f.giftSince) ?? Infinity;
       if (up(k) && this.upFor(k) >= TIP_READ_S && !known(k)) learned.push(k);
-      const left = up(k) ? this.upFor(k) < TIP_UP_S : shows(k) < TIP_SHOWS && since - (this.refused.get(k) ?? 0) <= MOMENT_TIP_S;
+      const refused = this.refusedFor(k, since);
+      const left = up(k) ? this.upFor(k) < TIP_UP_S : shows(k) < TIP_SHOWS && since - refused <= MOMENT_TIP_S;
       // (Round 11, first2: the gift's tip waits for run 1's lessons, as the boost's does: the lantern it fills is on the
       // HUD only from then, and a capture had "Pass ghosts close" 9 s into run 1 with no lantern in sight.)
       // (And with a ghost ahead to pass: "Pass ghosts close" in 1st with nobody near asked what could not be done.)
@@ -511,6 +518,14 @@ export class HintCoach {
       if (!learnt && (seen[e] ?? 0) - (this.seenRun.has(e) ? 1 : 0) <= 0) return false;
     }
     return f.runs >= 3;
+  }
+
+  /** Round 12 (q1): the seconds tip `k` was refused in its moment now (`since`: its since-clock), nought at a new moment. */
+  private refusedFor(k: HintKind, since: number): number {
+    const was = this.momentAt.get(k);
+    this.momentAt.set(k, since);
+    if (was !== undefined && since < was) this.refused.delete(k);
+    return this.refused.get(k) ?? 0;
   }
 
   private upFor(k: HintKind): number {

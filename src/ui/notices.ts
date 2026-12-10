@@ -8,7 +8,7 @@ import { EASE_OUT, play, SPRING } from './motion';
 import { ride } from './presence';
 import { tr } from './deck/hud';
 import { FINISH_RESULTS_MS } from '../game/beats';
-import { DEST, RANK, voice as theVoice, type Ask, type Voice } from '../game/voice';
+import { DEST, NEWS_MS, RANK, voice as theVoice, type Ask, type Voice } from '../game/voice';
 
 // The one card slot (round 10, D3): at most one card at a time in a run, docked over the race pill at top centre (the
 // pill waits under it, and the combo and the callout line step down only by the card's extra height). Every card is
@@ -80,6 +80,12 @@ const RACE_QUIET_MS = 1500;
 /** Round 11 (clear5, DECISIONS 441): inside this many metres of a charm gate not yet ridden, its arches' tags win over a
  *  stage card and a pass line (Notices.archAhead, Fx.archNear). The tags are full from 80 m (archtags.ts). */
 export const ARCH_WIN_M = 60;
+/** Round 12 (q1): the finish card's Voice id, one for the run's finish whether it has asked yet or not: "Finish +N" and
+ *  the score ride under it (beatsui.ts; the critics' recheck n17, n19). */
+export const FINISH_CARD = 'card:finish';
+/** Round 12 (q1): the combo's first-time card's Voice id ("Combo +4,236 / Moves fill your lantern"), the paid line in a
+ *  card's form: from run 11 the score rides under it, and the paid chip, as they ride a paid line (beatsui.ts bank). */
+export const COMBO_CARD = 'card:f:combo';
 
 // The order, highest first. They index MAX_WAIT, so they stay consecutive integers.
 const P_DANGER = 4; // an event's warning
@@ -90,6 +96,11 @@ const P_NOTE = 0; // a stage, a notice
 
 /** How long each priority may wait in the queue before it is stale and dropped (D3: a race, stage or notice 3 s). */
 const MAX_WAIT = [3000, 5000, 3000, 6000, 2500];
+/** Round 12 (q1): a stage card's wait, in the queue and asking the Voice alike (the critics' recheck n39: the queue
+ *  pruned it at its priority's 3 s, the Voice's ask said 4 s). */
+const STAGE_WAIT_MS = 4000;
+/** How long a card may wait for the slot. */
+const waitOf = (b: { spec: Spec; pri: number }): number => (b.spec.type === 'stage' ? STAGE_WAIT_MS : MAX_WAIT[b.pri]);
 
 const TOAST_ICON: Record<ToastTone, IconName | null> = {
   ghost: 'ghost',
@@ -165,6 +176,8 @@ interface Banner {
   vid?: string;
   asking?: boolean;
   granted?: boolean;
+  /** Round 12 (q1): it has been on stage (a first-time card cleared before it ever was is un-marked: onUnshown). */
+  seen?: boolean;
 }
 
 /**
@@ -181,7 +194,9 @@ export function cardAsk(b: { spec: Spec; pri: number; key: string; at: number },
       return { place: 'top', rank: RANK.fall, right: true, words, wait: 1000, dest: DEST.results };
     case 'first':
       // (Your first save's or fall's card is your crash's: no rider's name comes up while it stands.)
-      return s.what === 'ward' || s.what === 'falls' ? { place: 'top', rank: RANK.fall, right: true, words, wait: 1000, dest: DEST.results, hush: 'name' } : { place: 'top', rank: RANK.first, words, wait: left(MAX_WAIT[P_FIRST]), dest: DEST.howTo, outlasts: 'danger' };
+      // (The fall limit's card, asked at the get-up, hushes them for the fall line's 1.5 s only: DECISIONS 458, the critics'
+      // recheck n36.)
+      return s.what === 'ward' || s.what === 'falls' ? { place: 'top', rank: RANK.fall, right: true, words, wait: 1000, dest: DEST.results, hush: 'name', hushMs: s.what === 'falls' ? NEWS_MS : undefined } : { place: 'top', rank: RANK.first, words, wait: left(MAX_WAIT[P_FIRST]), dest: DEST.howTo, outlasts: 'danger' };
     // (The hazard's warning ("Avalanche! Outrun it") is the danger's: it goes at once, over any card, and is never dropped:
     // the wall moves 3 s after it.)
     case 'warn':
@@ -195,9 +210,11 @@ export function cardAsk(b: { spec: Spec; pri: number; key: string; at: number },
     case 'race':
       return { place: 'top', rank: RANK.raceCard, sys: 'race', words, wait: left(MAX_WAIT[P_RACE]), dest: DEST.pill };
     case 'stage':
-      return { place: 'top', rank: RANK.stage, words, wait: left(4000), dest: DEST.splits };
+      return { place: 'top', rank: RANK.stage, words, wait: left(STAGE_WAIT_MS), dest: DEST.splits };
     default:
-      return s.tone === 'grudge' ? { place: 'top', rank: RANK.raceCard, sys: 'race', words, wait: left(MAX_WAIT[P_RACE]), dest: DEST.pill } : { place: 'top', rank: RANK.stage, words, wait: left(MAX_WAIT[P_NOTE]), dest: DEST.results };
+      // (In a run an 'info' toast is the Trial's twist as it starts: its rule is on the title's Trial card, read before
+      // Ride. The critics' recheck n9: it was sent to the results, where a twist's rule is no use.)
+      return s.tone === 'grudge' ? { place: 'top', rank: RANK.raceCard, sys: 'race', words, wait: left(MAX_WAIT[P_RACE]), dest: DEST.pill } : { place: 'top', rank: RANK.stage, words, wait: left(MAX_WAIT[P_NOTE]), dest: s.tone === 'info' ? DEST.trial : DEST.results };
   }
 }
 
@@ -396,9 +413,15 @@ export class Notices {
       window.clearTimeout(this.timer);
       this.cur = null;
       this.unask(cur);
+      const wasUp = cur.el !== null;
       if (cur.el) this.exit(cur.el, cur.spec.type, true);
       cur.el = null;
-      if (now - cur.shown < MIN_MS) {
+      // (One still asking goes back with its own time and waits for the gate: the critics' recheck n20, it vanished.)
+      if (!wasUp) {
+        cur.at = now;
+        cur.shown = 0;
+        this.enqueue(cur, true);
+      } else if (now - cur.shown < MIN_MS) {
         cur.ms = Math.max(MIN_MS, cur.end - now);
         cur.at = now;
         cur.shown = 0;
@@ -561,6 +584,8 @@ export class Notices {
 
   /** Over the line: the time and your place. Nothing else is news now: the queue goes with it. */
   finish(time: string, rank: number, of: number): void {
+    const now = performance.now();
+    for (const q of this.queue) this.lose(q, now);
     this.queue = [];
     this.push({ spec: { type: 'finish', time, rank, of }, pri: P_SET, key: 'finish', ms: FINISH_MS, at: performance.now(), el: null, shown: 0, end: 0 });
   }
@@ -577,6 +602,8 @@ export class Notices {
     window.clearTimeout(this.timer);
     window.clearTimeout(this.retry);
     if (this.cur) this.unask(this.cur);
+    // (A first-time card never on stage is un-marked, not dropped: the run is over, the results say the rest.)
+    for (const q of this.cur ? [this.cur, ...this.queue] : this.queue) this.lose(q, performance.now(), false);
     this.cur = null;
     this.queue = [];
     this.stage.replaceChildren();
@@ -596,7 +623,12 @@ export class Notices {
   yieldToCrash(): void {
     this.crashed = true;
     this.crashedAt = performance.now();
-    this.queue = this.queue.filter((b) => !crashQuiet(b.spec));
+    const now = performance.now();
+    this.queue = this.queue.filter((b) => {
+      if (!crashQuiet(b.spec)) return true;
+      this.lose(b, now);
+      return false;
+    });
     const cur = this.cur;
     if (!cur || !crashQuiet(cur.spec)) {
       // A card that hurried for one now dropped keeps its full time again.
@@ -606,6 +638,7 @@ export class Notices {
     window.clearTimeout(this.timer);
     this.cur = null;
     this.unask(cur);
+    if (cur.el === null) this.lose(cur, now);
     const out = cur.el ? this.exit(cur.el, cur.spec.type, true) : null;
     cur.el = null;
     this.next(out);
@@ -653,7 +686,10 @@ export class Notices {
     }
     // (Round 12, q1: with the Voice on, a card on the slot gives way only as the Voice would have it: its 0.6 s had, the
     // newcomer's rank higher, and the 1.5 s rule kept.)
-    if ((b.pri > cur.pri || (first && cur.pri < P_SET)) && (!this.voice.on || cur.asking === true || this.voice.room({ id: `card:${b.key}`, ...cardAsk(b, now) }))) {
+    // (The finish over any card of the run but a hazard's warning: the race has ended. The critics' recheck n19: under a
+    // set piece's card at the line it queued, and "Finish +N" was dropped.)
+    const over = b.pri > cur.pri || (first && cur.pri < P_SET) || (b.spec.type === 'finish' && cur.pri <= P_SET);
+    if (over && (!this.voice.on || cur.asking === true || this.voice.room({ id: b.key === 'finish' ? FINISH_CARD : `card:${b.key}`, ...cardAsk(b, now) }))) {
       // Outranked: the card on stage goes back up and waits, if it can still have its moment; a live chip comes back
       // when the card that took its place has gone.
       window.clearTimeout(this.timer);
@@ -661,7 +697,14 @@ export class Notices {
       this.unask(cur);
       if (cur.el) this.exit(cur.el, cur.spec.type, true);
       cur.el = null;
-      cur.ms = Math.max(MIN_MS, cur.end - now);
+      // (Under the finish the race has ended: the card it took the slot from does not wait to come back and hurry it.)
+      if (b.spec.type === 'finish') {
+        this.lose(cur, now, cur.seen !== true);
+        this.show(b);
+        return;
+      }
+      // (A card never on stage keeps its own time: the critics' recheck n20, it came back with 0.9 s.)
+      if (cur.end > 0) cur.ms = Math.max(MIN_MS, cur.end - now);
       cur.at = now;
       cur.shown = 0;
       this.enqueue(cur, true);
@@ -689,8 +732,31 @@ export class Notices {
     let i = this.queue.findIndex((q) => (front ? q.pri <= b.pri : q.pri < b.pri));
     if (i < 0) i = this.queue.length;
     this.queue.splice(i, 0, b);
-    if (this.queue.length > MAX_QUEUE) this.queue.length = MAX_QUEUE;
+    // (Over its length the last card that is not right of way goes, a drop: never your fall's, your save's, the finish's or
+    // a warning, the critics' recheck n20.)
+    while (this.queue.length > MAX_QUEUE) {
+      let k = this.queue.length - 1;
+      while (k >= 0 && this.voice.on && rightOfWay(this.queue[k].spec)) k--;
+      if (k < 0) break;
+      this.lose(this.queue.splice(k, 1)[0], performance.now());
+    }
   }
+
+  /**
+   * Round 12 (q1): a card leaves the queue unseen: with the Voice, a drop, logged and heard; a first-time card never on
+   * stage is un-marked so the next moment asks for it again (onUnshown; the critics' recheck n5).
+   */
+  private lose(q: Banner, now: number, drop = true): void {
+    if (drop && this.voice.on) {
+      if (this.voice.log) this.voice.dropped({ id: q.key, ...cardAsk(q, now) });
+      this.heard(q.spec);
+    }
+    if (q.spec.type === 'first' && q.seen !== true) this.onUnshown?.(q.spec.what);
+  }
+
+  /** Round 12 (q1): a first-time card cleared before it was ever on stage (the UI wires it to the teacher, which un-marks
+   *  it on the save). */
+  onUnshown: ((what: FirstKind) => void) | null = null;
 
   private prune(now: number): void {
     // Under a set piece's live chip a set piece's result or a danger waits as long as the chip; a race, a stage, a
@@ -707,13 +773,17 @@ export class Notices {
       }
       // (Round 12, q1: with the Voice, a card of right of way, your fall's or save's, the finish's and a hazard's warning,
       // is never dropped in the run: it waits in the queue for its turn, cardAsk.)
-      const keep = (this.voice.on && rightOfWay(q.spec)) || (live && q.pri >= P_SET) || now - q.at <= MAX_WAIT[q.pri];
+      // (And one whose ask outlasts a thing standing, a first-time card under the chase, waits it out as the Voice's wait
+      // does: the critics' recheck n20. Its wait runs from the chase's end.)
+      const outlasts = this.voice.on ? cardAsk(q, now).outlasts : undefined;
+      if (outlasts !== undefined && this.voice.stands(outlasts)) {
+        q.at = now;
+        return true;
+      }
+      const keep = (this.voice.on && rightOfWay(q.spec)) || (live && q.pri >= P_SET) || now - q.at <= waitOf(q);
       // (Round 12, q1: a card gone stale in the queue is a drop: the Voice's log says where its fact goes, and a screen
       // reader hears it.)
-      if (!keep && this.voice.on) {
-        if (this.voice.log) this.voice.dropped({ id: q.key, ...cardAsk(q, now) });
-        this.heard(q.spec);
-      }
+      if (!keep) this.lose(q, now);
       return keep;
     });
   }
@@ -808,6 +878,7 @@ export class Notices {
     enter(el, b.spec);
     b.el = el;
     b.shown = now;
+    b.seen = true;
     this.cur = b;
     this.arm(b, now + b.ms);
     this.hurry(now);
@@ -821,7 +892,8 @@ export class Notices {
    * it goes up; cut by a higher rank once it has had its 0.6 s, it goes fast; dropped, the next one is asked.
    */
   private ask(b: Banner, now: number): void {
-    const id = `card:${b.key}:${++this.seq}`;
+    // (The finish's card has one id, FINISH_CARD: "Finish +N" and the score ride under it whether or not it has asked yet.)
+    const id = b.key === 'finish' ? FINISH_CARD : b.key === 'f:combo' ? COMBO_CARD : `card:${b.key}:${++this.seq}`;
     b.vid = id;
     b.asking = true;
     this.cur = b;
@@ -864,6 +936,7 @@ export class Notices {
           b.asking = false;
           this.cur = null;
           this.heard(b.spec);
+          if (b.spec.type === 'first' && b.seen !== true) this.onUnshown?.(b.spec.what);
           this.next();
           this.syncLive();
         },
@@ -876,12 +949,6 @@ export class Notices {
   private heard(s: Spec): void {
     const t = srWords(s);
     if (t !== '') this.srEl.textContent = this.srEl.textContent === t ? `${t}\u00a0` : t;
-  }
-
-  /** Round 12 (q1): the Voice's id of the card of this key while it waits for the top or stands (the finish's "Finish +N"
-   *  rides under it), else undefined. */
-  voiceId(key: string): string | undefined {
-    return this.cur?.key === key ? this.cur.vid : undefined;
   }
 
   /** Round 12 (q1): a card off the slot (or no longer waiting for it) tells the Voice. */
