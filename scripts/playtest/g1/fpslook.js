@@ -94,4 +94,4 @@ async (page) => {
     }
   }
   return JSON.stringify(out);
-};
+}

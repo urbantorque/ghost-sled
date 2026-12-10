@@ -69,6 +69,21 @@ describe('the bot jobs in one worker', () => {
     expect(w.ended).toBe(false);
   });
 
+  it('posts each job’s message whole, as its ask made it: a field the runner does not know survives', () => {
+    const { g, bots } = manager();
+    const made: Msg[] = [];
+    const botJob = (g as unknown as { botJob: (ask: (reqId: number) => Msg, answer: () => undefined, fail: null, resolve: () => void) => void }).botJob.bind(g);
+    botJob((reqId) => {
+      const m = { type: 'pool', reqId, seed: 1, count: 10, salt: 2, window: true, later: { kept: [1, 2] } };
+      made.push(m);
+      return m;
+    }, () => undefined, null, () => undefined);
+    const w = bots()[0];
+    expect(w.posted.length).toBe(1);
+    expect(w.posted[0]).toBe(made[0]);
+    expect(w.posted[0]).toEqual({ type: 'pool', reqId: made[0].reqId, seed: 1, count: 10, salt: 2, window: true, later: { kept: [1, 2] } });
+  });
+
   it('holds a job asked during a run, posts it when freed, and keeps an idle worker through the next run', async () => {
     const { g, bots } = manager();
     const first = g.generatePool(1, 10, 2);
