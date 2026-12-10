@@ -388,7 +388,8 @@ const CLOSE_PHOTO_EASE = 7;
 /** The most the photo stands the lens back past today's finish lens (m), at every aspect. (The critics' recheck: framed by
  *  the screen's width alone, a phone held upright stood it 9 m back for a rider 7 m beside you and 22 m for one 14 m
  *  beside, stepping up to 1.2 m a frame; a wide screen 6.5 m for one 14 m beside. Capped, the other rider beside you may
- *  sit at the frame's edge on a phone, and you stay large; the steepest step of the photo's own is a twentieth of this.) */
+ *  sit at the frame's edge on a phone, and you stay large. The photo's own step, this and the look toward the rider
+ *  together, is at most 0.34 m a frame, for a rider 14 m beside, on either aspect.) */
 const PHOTO_BACK = 3.5;
 /** Round 12 (b1, S2): a set piece won's look, for the counted verbs back toward the last object taken and for the races
  *  toward the beaten machine: at most WIN_YAW (radians, about 6 degrees: under the set piece's own look, so the line
