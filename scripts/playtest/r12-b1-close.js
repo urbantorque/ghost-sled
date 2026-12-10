@@ -10,11 +10,13 @@
 // (Your own best can not stand in: a record is replayed from its inputs, and a carried run's inputs alone crash.)
 // (The critics' review: `save: 'fresh'` rides a very first run, whose pacers read you and re-time as you ride, pacer.ts.
 // Each frame also reads the world's flash and the finish lens's photo weight: the flashes a close finish throws, when,
-// and how long the photo frames the other rider.)
+// and how long the photo frames the other rider. `live: true` aims each frame at the raced rider's finish as the game
+// now predicts it, not its record's: a reader re-times as you ride, so its record's finish is not where it crosses. The
+// field's finishes are kept at the line and six seconds on, to show whether the game's pick could still move.)
 //   playwright-cli -s=r12-b1 eval "window.__clCfg = { base, out, m: 0, gaps: [null, 0.2, -0.3, 1.5], rider: 3, reduced: false }"
 //   playwright-cli -s=r12-b1 --raw run-code --filename=scripts/playtest/r12-b1-close.js
 async (page) => {
-  const c = Object.assign({ base: 'http://127.0.0.1:4952/', out: '', tier: 'high', m: 0, save: 'mid-50', rider: 3, from: 650, lat: 2.5, gaps: [null, 0.2], reduced: false, at: [-0.15, 0.3, 0.8, 1.4, 2.2, 3.2] }, (await page.evaluate(() => window.__clCfg).catch(() => null)) || {});
+  const c = Object.assign({ base: 'http://127.0.0.1:4952/', out: '', tier: 'high', m: 0, save: 'mid-50', live: false, rider: 3, from: 650, lat: 2.5, gaps: [null, 0.2], reduced: false, at: [-0.15, 0.3, 0.8, 1.4, 2.2, 3.2] }, (await page.evaluate(() => window.__clCfg).catch(() => null)) || {});
   const errors = [];
   page.on('pageerror', (e) => errors.push('pageerror: ' + String(e).slice(0, 300)));
   page.on('console', (m) => {
@@ -38,7 +40,7 @@ async (page) => {
       await page.waitForFunction(() => window.__gs.ghosts.tracks.filter((t) => t.ready && t.finishTick >= 0).length >= 3, null, { timeout: 30000 }).catch(() => {});
     }
     await page.addStyleTag({ content: 'body * { visibility: hidden !important; } canvas { visibility: visible !important; }' });
-    const setup = await page.evaluate(([gap, from, lat, rider]) => {
+    const setup = await page.evaluate(([gap, from, lat, rider, live]) => {
       const g = window.__gs;
       const vc = { t: performance.now(), q: [], timers: [], id: 1 };
       performance.now = () => vc.t;
@@ -91,12 +93,13 @@ async (page) => {
         const k = Math.max(0, Math.min(1, (z - (line - 250)) / 120));
         return cc.safeX(z) + (you ? lat * k * k * (3 - 2 * k) : 0);
       };
-      window.__pin = { on: true, line, want, field: field.map((t) => [t.entry.name, t.finishTick]) };
+      window.__pin = { on: true, line, want, field: field.map((t) => [t.entry.name, t.finishTick]), track: live && you ? you : null, gapTicks: gap === null ? 0 : Math.round(gap * 60) };
       const pinStep = () => {
         const r = window.__gs.run;
         const p = window.__pin;
         if (r && p.on && r.sim.s.z < line - 1.5 && !r.sim.s.finished) {
           const q = r.sim.s;
+          if (p.track && p.track.finishTick >= 0) p.want = p.track.finishTick - p.gapTicks;
           // (Paced each frame to reach the line on the tick asked; 30 m/s with no ghost to race.)
           const left = p.want > 0 ? (p.want - r.sim.tick) / 60 : 0;
           const v = p.want > 0 && left > 0.05 ? Math.max(16, Math.min(48, (line - q.z) / left)) : p.want > 0 ? 48 : 30;
@@ -116,7 +119,7 @@ async (page) => {
       pinStep();
       if (!you) sim.s.z = line - from;
       return { tick: sim.tick, z: Math.round(sim.s.z), line, you: you ? { id: you.entry.id, name: you.entry.name, finishTick: you.finishTick } : null, want, field: window.__pin.field };
-    }, [gap, c.from, j % 2 ? c.lat : -c.lat, c.rider]);
+    }, [gap, c.from, j % 2 ? c.lat : -c.lat, c.rider, !!c.live]);
     // Step to the line, then read every frame for six seconds of real time.
     const log = await page.evaluate(() => {
       const g = window.__gs;
@@ -140,7 +143,7 @@ async (page) => {
     const meta = await page.evaluate(() => {
       const g = window.__gs;
       const d = g.director;
-      return { finishTick: g.run.sim.s.finishTick, close: d.close || null, beat: window.__finBeat };
+      return { finishTick: g.run.sim.s.finishTick, close: d.close || null, beat: window.__finBeat, readers: g.ghosts.readers, tracksAtLine: g.ghosts.tracks.filter((t) => t.ready).map((t) => [t.entry.id, t.entry.name, t.entry.reads ? 1 : 0, t.finishTick]) };
     });
     // (A frame a little before the line: the shot asked at a negative time is taken now.)
     if (shotsAt[0] < 0) {
@@ -164,6 +167,7 @@ async (page) => {
         await page.screenshot({ path: `${c.out}${name}-${++shot}.png` });
       }
     }
+    const tracksAfter = await page.evaluate(() => window.__gs.ghosts.tracks.filter((t) => t.ready).map((t) => [t.entry.id, t.finishTick]));
     // The checks, from the frames.
     const resultsAt = frames.find((f) => f.phase === 'results')?.t ?? null;
     const ghostOver = frames.find((f) => f.gz !== null && f.gz >= setup.line)?.t ?? null;
@@ -177,7 +181,7 @@ async (page) => {
       const i = frames.findIndex((f) => f.gz !== null && f.gz >= setup.line);
       return i >= 0 ? frames[i].tick : null;
     })();
-    runs.push({ name, gap, setup, ride: log, finished: log.finished, finishTick: meta.finishTick, close: meta.close, beatClose: meta.beat ? meta.beat.close || null : null, resultsAt, ghostOver, ghostTick, flashes, photo, minRate, under04: Math.round(under04 * 100) / 100, frames: frames.filter((_, i) => i % 6 === 0) });
+    runs.push({ name, gap, setup, ride: log, finished: log.finished, finishTick: meta.finishTick, close: meta.close, beatClose: meta.beat ? meta.beat.close || null : null, readers: meta.readers, tracksAtLine: meta.tracksAtLine, tracksAfter, resultsAt, ghostOver, ghostTick, flashes, photo, minRate, under04: Math.round(under04 * 100) / 100, frames: frames.filter((_, i) => i % 6 === 0) });
   }
   await page.goto('about:blank', { waitUntil: 'commit', timeout: 5000 }).catch(() => {});
   return JSON.stringify({ reduced: c.reduced, runs, errors });

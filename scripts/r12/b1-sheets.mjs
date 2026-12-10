@@ -3,8 +3,9 @@
 // folder, never into it.
 //   node scripts/r12/b1-sheets.mjs weight <frames dir/> <out dir/> [seed]   (wins and perfect landings, five frames each)
 //   node scripts/r12/b1-sheets.mjs finish <frames dir/> <out dir/> [seed]   (ten finishes, six frames each)
+// (A weight moment whose five frames are not all in <frames dir/> is left out and named: today's side has no em42-land.)
 import { execFileSync } from 'node:child_process';
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 
 const [mode, dir, out, seedS] = process.argv.slice(2);
 let a = (Number(seedS) || 1212) >>> 0;
@@ -28,6 +29,11 @@ if (mode === 'weight') {
   const LANDS = ['ff48-land', 'pc46-land', 'sk48-land', 'em42-land'];
   for (const w of WINS) strips.push({ kind: 'won', what: w, frames: [1, 2, 3, 4, 5].map((k) => `${dir}${w}-${k}.png`) });
   for (const l of LANDS) strips.push({ kind: 'land', what: l, frames: [1, 2, 3, 4, 5].map((k) => `${dir}${l}-${k}.png`) });
+  for (let i = strips.length - 1; i >= 0; i--) {
+    if (strips[i].frames.every((f) => existsSync(f))) continue;
+    console.log(`left out: ${strips[i].what} (frames missing)`);
+    strips.splice(i, 1);
+  }
 } else if (mode === 'finish') {
   // (Close or not as the game decided it, from the probe's own account: close.json beside the frames.)
   let log = JSON.parse(readFileSync(`${dir}close.json`, 'utf8'));
