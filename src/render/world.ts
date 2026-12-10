@@ -2075,7 +2075,7 @@ export class World {
     this.cam.beats(beats, feel);
     this.ghosts.beats(beats, feel);
     if (v.mode === 'run') this.onBeats(beats, v);
-    this.flash = Math.max(this.flash, this.rewards.frame(v.mode, s, v.events, beats, feel, v.ghostPoses, dt, feel.reduced || reduced(), this.quality.detail === 'low', this.marquee.quietLanding()));
+    this.flash = Math.max(this.flash, this.rewards.frame(v.mode, s, v.events, beats, feel, v.ghostPoses, dt, feel.reduced || reduced(), this.quality.detail === 'low', this.marquee));
     if (v.mode === 'run') this.moments.beats(beats, s);
     this.spirit?.beats(beats);
     if (v.mode === 'run') this.marquee.beats(beats, s);

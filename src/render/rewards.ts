@@ -69,12 +69,18 @@ export interface RewardWorld {
   readonly landing: { pulse(x: number, z: number, heading?: number, strength?: number): void; stamp(x: number, z: number, heading?: number, strength?: number): void } | null;
 }
 
+/** Round 12 (b1, the critics' recheck): which won pieces keep a clean landing's snow (MarqueeWorld.quietWin: swinging
+ *  gates, Ash Market's), asked by the win's beat itself. */
+export interface QuietPieces {
+  quietWin(key: string): boolean;
+}
+
 export class Rewards {
   private readonly glows: Glow[] = [];
   private wave: Wave | null = null;
   private flashOut = 0;
   private low = false;
-  private quiet = false;
+  private pieces: QuietPieces | null = null;
   /** A close finish: the tick the line was crossed (the finish clock's raw tick) and the other rider's, and whether its
    *  second flash has gone. */
   private lineTick = -1;
@@ -91,12 +97,14 @@ export class Rewards {
   constructor(private readonly w: RewardWorld) {}
 
   /** The frame's rewards: the sim's events and the director's beats (run only), the lights and the wave stepped, and the
-   *  close finish's rider handed to the finish lens. `quiet`: a perfect landing here presses no crater (world.ts
-   *  marquee.quietLanding(), a forge street's swinging gates), and neither does a win. Returns the flash this frame asks of
-   *  the picture (0 to 1). */
-  frame(mode: string, s: Snap, events: readonly SimEvent[], beats: readonly Beat[], feel: Feel, poses: ReadonlyMap<number, GhostPose | null>, dt: number, reduced: boolean, low: boolean, quiet = false): number {
+   *  close finish's rider handed to the finish lens. `pieces` (world.ts passes its marquee): a won piece whose snow stays a
+   *  clean landing's, a forge street's swinging gates, presses no crater and throws no stomp's burst at its win, as a
+   *  perfect landing there does not (world.ts quietLanding). Asked of the beat's own piece: on the frame the piece is
+   *  decided, the landing's rule has already let go (the critics' recheck). Returns the flash this frame asks of the picture
+   *  (0 to 1). */
+  frame(mode: string, s: Snap, events: readonly SimEvent[], beats: readonly Beat[], feel: Feel, poses: ReadonlyMap<number, GhostPose | null>, dt: number, reduced: boolean, low: boolean, pieces: QuietPieces | null = null): number {
     this.low = low;
-    this.quiet = quiet;
+    this.pieces = pieces;
     this.flashOut = 0;
     this.sinceStomp += dt;
     if (mode === 'run') {
@@ -152,7 +160,7 @@ export class Rewards {
       return;
     }
     if (b.type === 'moment' && b.phase === 'won') {
-      this.win(winFamily(b.verb), s, reduced, this.quiet, this.sinceStomp < 0.3);
+      this.win(winFamily(b.verb), s, reduced, this.pieces?.quietWin(b.key) ?? false, this.sinceStomp < 0.3);
       return;
     }
     if (b.type === 'finish' && b.close) {
@@ -179,7 +187,12 @@ export class Rewards {
       if (s.grounded === false) this.w.landing?.stamp(s.x, s.z, s.heading, 1.6);
       else this.w.landing?.pulse(s.x, s.z, s.heading, 1.6);
     }
-    if (!stomped && !reduced) this.particles.perfect(this.rider(s, 0), this.carrier(s), this.low ? 1.2 : 2);
+    // (The critics' recheck: under the swinging gates a plain burst, as a perfect landing there throws, world.ts: the stomp's
+    // ring of powder was read there as steps.)
+    if (!stomped && !reduced) {
+      if (quiet) this.particles.burst(this.rider(s, 0), 0.9, this.low ? 11 : 22, this.carrier(s));
+      else this.particles.perfect(this.rider(s, 0), this.carrier(s), this.low ? 1.2 : 2);
+    }
     // What no landing throws: a fountain of white-gold stars rising off the rider, and a wide ring of them at its chest.
     // (A second critic ranked the crater's wins 11 of 24 against perfect landings: level with a landing is not above it.)
     if (!reduced) {
@@ -250,10 +263,20 @@ export class Rewards {
       }
       if (wv.t > wv.life) this.wave = null;
     }
-    // (Round 12, b1, the critics' review: on Low only the strongest of them is lit. A light at the rider always wins one of
-    // Low's four slots, so three glows of a win, a cell and a line lit together took three of the set piece's.)
-    let best: Glow | null = null;
-    let bestP = 0;
+    // (Round 12, b1, the critics' review: on Low one light. A light at the rider always wins one of Low's four slots, so
+    // three glows of a win, a cell and a line lit together took three of the set piece's. The recheck: one light blended
+    // from every glow alive, each weighted by its power now, its colour, radius and place moving with the weights and its
+    // power the strongest's now, so a glow coming or going never switches the light in a frame, as picking the strongest
+    // did.)
+    let wSum = 0;
+    let wMax = 0;
+    let bx = 0;
+    let by = 0;
+    let bz = 0;
+    let br = 0;
+    let bg = 0;
+    let bb = 0;
+    let bRad = 0;
     for (let i = this.glows.length - 1; i >= 0; i--) {
       const g = this.glows[i];
       g.t += dt;
@@ -264,16 +287,23 @@ export class Rewards {
       const u = g.t / g.life;
       // A flare: up at once, then down (reduced motion: in and out softly, no snap).
       const k = reduced ? Math.sin(Math.PI * u) * 0.75 : u < 0.06 ? u / 0.06 : (1 - u) * (1 - u);
+      const w = g.power * k;
       if (this.low) {
-        if (g.power * k > bestP) {
-          bestP = g.power * k;
-          best = g;
-        }
+        if (!(w > 0)) continue;
+        wSum += w;
+        wMax = Math.max(wMax, w);
+        bx += (g.ride ? s.x + g.x : g.x) * w;
+        by += (g.ride ? s.y + g.y : g.y) * w;
+        bz += (g.ride ? -s.z + g.z : g.z) * w;
+        br += g.col.r * w;
+        bg += g.col.g * w;
+        bb += g.col.b * w;
+        bRad += g.radius * w;
         continue;
       }
-      this.light(g, s, g.power * k);
+      this.light(g, s, w);
     }
-    if (best) this.light(best, s, bestP);
+    if (wSum > 0) pushLocalLight(bx / wSum, by / wSum, bz / wSum, br / wSum, bg / wSum, bb / wSum, bRad / wSum, wMax);
   }
 
   private light(g: Glow, s: Snap, power: number): void {

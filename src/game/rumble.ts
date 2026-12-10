@@ -198,7 +198,7 @@ export class Rumble {
   private weight = 0;
   private until = 0;
   /** Round 12 (b1, the critics' review): the touch pulse playing, its weight and when it ends: a phone's vibrate() replaces
-   *  whatever runs, so a lighter pulse waits out a heavier one, as play() does for the pad. */
+   *  whatever runs, so a lighter pulse is dropped while a heavier one plays, as play() drops the pad's. */
   private buzzWeight = 0;
   private buzzUntil = 0;
 

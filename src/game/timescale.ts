@@ -234,6 +234,9 @@ interface Pulse {
   scale: number;
   /** Real seconds left; 0 or less is a free slot. */
   left: number;
+  /** Round 12 (b1, the critics' recheck): whose pulse it is ('' for every beat but the fall's), so the line can end the
+   *  fall's alone (cancelFeed). A tagged pulse never merges with another of its scale. */
+  tag: string;
 }
 
 interface Curve {
@@ -261,7 +264,7 @@ const clamp01 = (x: number) => (x < 0 ? 0 : x > 1 ? 1 : x);
 
 function slots(): Pulse[] {
   const out: Pulse[] = [];
-  for (let i = 0; i < SLOTS; i++) out.push({ scale: 1, left: 0 });
+  for (let i = 0; i < SLOTS; i++) out.push({ scale: 1, left: 0, tag: '' });
   return out;
 }
 
@@ -274,13 +277,13 @@ export class TimeScale {
   constructor(readonly reduced: () => boolean) {}
 
   /** A hit-stop: `scale` for `secs` seconds of real time on a channel. The strongest live scale wins;
-   *  a weaker pulse still runs out its own time. A no-op under reduced motion. */
-  pulse(scale: number, secs: number, channel: TimeChannel): void {
+   *  a weaker pulse still runs out its own time. A no-op under reduced motion. `tag`: whose it is (cancelFeed). */
+  pulse(scale: number, secs: number, channel: TimeChannel, tag = ''): void {
     if (!(secs > 0) || this.reduced()) return;
     const s = clamp01(scale);
     if (s >= 1) return;
-    if (channel !== 'render') this.add(this.pulses.feed, s, secs);
-    if (channel !== 'feed') this.add(this.pulses.render, s, secs);
+    if (channel !== 'render') this.add(this.pulses.feed, s, secs, tag);
+    if (channel !== 'feed') this.add(this.pulses.render, s, secs, tag);
   }
 
   /** A key-framed scale from now on a channel (replaces that channel's curve). An empty key list
@@ -304,12 +307,13 @@ export class TimeScale {
     return this.curves[channel] !== null;
   }
 
-  /** Round 12 (b1, the critics' review): ends everything slowing the feed at once (its pulses and its curve), the picture's
-   *  left as it is. At the finish line: after it the sim is never slowed (ART.md 8), so a fall's stop, a stomp's or a ward's
-   *  that began just before it ends there. */
-  cancelFeed(): void {
-    for (const p of this.pulses.feed) p.left = 0;
-    this.curves.feed = null;
+  /** Round 12 (b1, the critics' review and recheck): ends the feed's pulses tagged `tag` at once, every other pulse and
+   *  the curves left as they are. At the finish line the director ends the fall's stop, the one stop this lane added, so a
+   *  fall begun in the line's last tenth of a second does not carry its stop past it. Today's stops that began before the
+   *  line play out as they always have: a stomp's, a drift's, a combo banked on the line, a ward's curve. And a beat after
+   *  the line may still slow the feed, as today (the coast is not the run). */
+  cancelFeed(tag: string): void {
+    for (const p of this.pulses.feed) if (p.tag === tag) p.left = 0;
   }
 
   /** Call once per frame with the real dt, before reading feed, render or shake. */
@@ -352,10 +356,10 @@ export class TimeScale {
     return this.feedNow < 1 || this.renderNow < 1 || this.curves.feed !== null || this.curves.render !== null || this.pulses.feed.some((p) => p.left > 0) || this.pulses.render.some((p) => p.left > 0);
   }
 
-  private add(list: Pulse[], scale: number, secs: number): void {
-    // The same scale again: one pulse, the longer time.
+  private add(list: Pulse[], scale: number, secs: number, tag: string): void {
+    // The same scale again: one pulse, the longer time. (Of the same owner: a fall's stop stays its own.)
     for (const p of list) {
-      if (p.left > 0 && p.scale === scale) {
+      if (p.left > 0 && p.scale === scale && p.tag === tag) {
         p.left = Math.max(p.left, secs);
         return;
       }
@@ -371,6 +375,7 @@ export class TimeScale {
     }
     free.scale = scale;
     free.left = secs;
+    free.tag = tag;
   }
 
   /** This frame's scale on one channel from what is alive now, then dt is spent from it. */

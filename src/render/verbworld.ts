@@ -72,8 +72,6 @@ const WIRE_H = 9.1;
 const FAR_MAST = 15;
 /** Round 11 (the course2 lane): the forge gate's masts at a surge's lip, metres over the lip's height. */
 const FORGE_H = 13.5;
-/** Where a far-line mast's height is measured from: the ground past the edge, or the shelf's own height where that
- *  ground falls away to the lava. */
 /**
  * Round 12 (b1, S3): Ash Market's curtain of fire under a gate's yoke (VerbWorld.curtain), by the gate's state (`st`: 0
  * waiting, 1 threaded, -1 missed) and the seconds since it changed: how far its halves are drawn back to the baskets
@@ -81,8 +79,10 @@ const FORGE_H = 13.5;
  * how much of it is left (`fade`); null when nothing of it is drawn (gone, or waiting on a piece already decided). Threaded,
  * it parts in 0.3 s and is gone by 0.8 s; missed, it drops in 0.55 s, cools in 0.5 s and is gone by 2.2 s. Under reduced
  * motion it neither parts nor falls: threaded it stands parted and fades out in 0.5 s, missed it cools where it hangs.
+ * (The critics' recheck: written into `out`, one scratch object, and returned, so a frame of the street allocates
+ * nothing.)
  */
-export function curtainState(st: number, age: number, reduced: boolean, dead: boolean): { part: number; fall: number; cool: number; fade: number } | null {
+export function curtainState(st: number, age: number, reduced: boolean, dead: boolean, out: CurtainState = CURTAIN): CurtainState | null {
   let part = 0;
   let fall = 0;
   let cool = 0;
@@ -96,13 +96,36 @@ export function curtainState(st: number, age: number, reduced: boolean, dead: bo
     fall = reduced ? 0 : Math.min(1, age / 0.55);
     fade = Math.max(0, 1 - Math.max(0, age - 0.6) / 1.6);
   } else if (dead) return null;
-  return fade > 0 ? { part, fall, cool, fade } : null;
+  if (!(fade > 0)) return null;
+  out.part = part;
+  out.fall = fall;
+  out.cool = cool;
+  out.fade = fade;
+  return out;
 }
 
+/** A curtain's state (curtainState). */
+export interface CurtainState {
+  part: number;
+  fall: number;
+  cool: number;
+  fade: number;
+}
+const CURTAIN: CurtainState = { part: 0, fall: 0, cool: 0, fade: 1 };
+
+/** Round 12 (b1, the critics' recheck): the swinging gates of a forge street (Ash Market, the only piece with them): where
+ *  a landing's snow stays clean (VerbWorld.quiet), a win's too (quietWin), and where the gates hang a curtain of fire. */
+export function swingGates(p: Pick<MomentPlay, 'verb' | 'style'>): boolean {
+  return p.verb === 'gates' && p.style === 'swing';
+}
+
+/** Where a far-line mast's height is measured from: the ground past the edge, or the shelf's own height where that
+ *  ground falls away to the lava. */
 function farFoot(c: Course, x: number, z: number): number {
   return Math.max(c.ground(x, z), c.baseY(z) - 0.5);
 }
-/** Round 11: the First Drop's ring poles at the lip (their rings are light). (The course2 lane: masts of 22 m, and their
+/** Round 11: the First Drop's ring poles at the lip (their rings were light; round 12, b1: a beacon's star at each mast's
+ *  head, 1.2 m over its top, rings()). (The course2 lane: masts of 22 m, and their
  *  rings twice the size, so they stand over the run-in's brow at the card: the run-in steepens into the lip, and at
  *  8.5 m, and at 12, the rings were two dots on the brow's line from the card's moment, 117 m short of the lip.) */
 const RING_POLE = 22;
@@ -206,6 +229,14 @@ export class VerbWorld {
    *  presses no crater and throws no ring of powder (world.ts asks through MarqueeWorld.quietLanding): round the sled it
    *  lay as a stomp's ripple, and a blind sort read Ash Market as steps. */
   quiet = false;
+
+  /** Round 12 (b1, the critics' recheck): whether the set piece `key` keeps a clean landing's snow at its win (swinging
+   *  gates, as `quiet`). The win's beat asks on the frame the piece is decided, when `quiet` has already let go: aim()
+   *  runs only while a piece is still to be decided. */
+  quietWin(key: string): boolean {
+    for (const l of this.looks) if (l.p.key === key) return swingGates(l.p);
+    return false;
+  }
 
   constructor(private readonly kit: MomentKit) {
     this.lanterns = kit.pool(lanternGeo(8), 150, kit.lit);
@@ -360,7 +391,8 @@ export class VerbWorld {
       }
     } else if (p.verb === 'rings') {
       // (Round 11, the course1 lane: the tell. A blind sort found the rings past the brow at the card's moment, so the lip
-      // stands two tall poles, a ring of light on each (rings() lights them), seen from the run-in.)
+      // stands two tall poles, seen from the run-in, with a light at each head: a ring until round 12, a beacon's star now
+      // (rings() lights them).)
       for (const side of [-1, 1]) {
         const x = edge(lip - 3, side, 2.2);
         const y = c.ground(x, lip - 3);
@@ -408,8 +440,8 @@ export class VerbWorld {
           l.st[i] = b.phase === 'step' ? 1 : -1;
           l.at[i] = ctx.time;
           if (b.phase === 'step') ctx.particles.sparkle(v1.set(l.gx[i], s.y + 1.4, -l.p.gates[i].z), WHITE_GOLD, ctx.low ? 12 : 26, 3.6, 0.6, 0.24, carrier, 0.5);
-          // (Round 12, b1: a missed fire gate's curtain drops to embers on the snow, curtain() above.)
-          else if (ctx.course.biome === 'volcanic' && !ctx.reduced) {
+          // (Round 12, b1: a missed fire gate's curtain drops to embers on the snow, curtain() above: swinging gates only.)
+          else if (ctx.course.biome === 'volcanic' && swingGates(l.p) && !ctx.reduced) {
             const g = l.p.gates[i];
             ctx.particles.sparkle(v1.set(l.gx[i], ctx.course.ground(g.x, g.z) + YOKE_H - 1.6, -g.z), EMBER, ctx.low ? 8 : 20, 1.6, 0.9, 0.24, null, -1.6);
           }
@@ -613,7 +645,7 @@ export class VerbWorld {
     let y = 0;
     let z = 0;
     let w = 0;
-    if (p.verb === 'gates' && p.style === 'swing') {
+    if (swingGates(p)) {
       if (s.z > p.z0 - 90 && s.z < p.z1) this.quiet = true;
       for (let i = active ? l.seen : 0; i < p.gates.length; i++) {
         const g = p.gates[i];
@@ -783,7 +815,9 @@ export class VerbWorld {
         }
         if (lum > 0.3) kit.glow(ex, ey - 1.6, g.z, 4.2, col, 0.22 * lum, GLOW_SOFT, 0.6);
       }
-      if (fire) this.curtain(ctx, l, i, gx, yy, a, half, next, over && !l.won, breathe);
+      // (The curtain is the swinging gates', Ash Market's: the critics' recheck keyed it on the piece, not the biome, so a
+      // forge town's sitting gates on a generated mountain keep round 11's baskets alone.)
+      if (fire && swingGates(p)) this.curtain(ctx, l, i, gx, yy, a, half, next, over && !l.won, breathe);
       // Its light on the snow in the opening; the next gate is called with a chevron.
       // (Round 11: under a fire basket the opening keeps a low ember glow when threaded; the white-gold flare of a lantern
       // gate's pool, seen from behind the sled at the threading, lay round it as a ring a blind sort read as a stomp's.)

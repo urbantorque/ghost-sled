@@ -11,12 +11,17 @@ import type { SimEvent } from '../src/sim/sim';
 import { VERBS } from '../src/sim/moments';
 import { winFamily } from '../src/game/winbeat';
 import { wardPickOf, wardTime } from '../src/game/wardab';
-import { LAMPLIT_HOLD_S, STOMP_HOLD_SCALE, WARD_CURVE, WARD_SHORT_CURVE, WIN_CURVE, sampleCurve } from '../src/game/timescale';
+import { LAMPLIT_HOLD_S, STOMP_HOLD_SCALE, WARD_CURVE, WARD_SHORT_CURVE, WIN_CURVE, sampleCurve, stompHoldS } from '../src/game/timescale';
 import { buzzFor, CLOSE_FINISH_BUZZ, CLOSE_FINISH_RUMBLE, Rumble, rumbleFor, rumbleLength } from '../src/game/rumble';
 import { IDLE_FEEL, type Beat, type Feel } from '../src/game/beats';
 import { ChaseCamera } from '../src/render/camera';
 import { Vector3 } from 'three';
-import { Rewards } from '../src/render/rewards';
+import { Rewards, type QuietPieces } from '../src/render/rewards';
+import { MarqueeWorld } from '../src/render/marqueeworld';
+import { planMarquee } from '../src/game/marquee';
+import { courseFor } from '../src/sim/course';
+import { momentPlays } from '../src/sim/moments';
+import { MOUNTAINS } from '../src/sim/mountains';
 import type { Particles } from '../src/render/particles';
 import type { Course } from '../src/sim/course';
 import type { Snap } from '../src/game/run';
@@ -192,10 +197,10 @@ describe('the sled\'s coast plays on the same clock as the ghosts (moments.ts ea
 
 
 /** A director fed synthetic batches (as director.test.ts's Rig, cut down to what the time lines read). */
-function rig(planned = true): { d: Director; frame: (events: SimEvent[], reduced?: boolean) => Beat[] } {
+function rig(planned: boolean | NonNullable<DirectorRun['marquee']> = true): { d: Director; frame: (events: SimEvent[], reduced?: boolean) => Beat[]; tracks: GhostTrack[] } {
   const d = new Director(() => false);
-  // (`planned`: the run's marquee names the piece the sim wins, so the win's beat plays.)
-  const marquee = planned ? [{ index: 0, key: 'k', name: 'k', verb: 'gates', style: '', line: '', goal: '' }] : [];
+  // (`planned`: the run's marquee names the piece the sim wins, so the win's beat plays; or the run's own, planMarquee's.)
+  const marquee = planned === true ? [{ index: 0, key: 'k', name: 'k', verb: 'gates', style: '', line: '', goal: '' }] : planned === false ? [] : planned;
   const run: DirectorRun = { mood: Mood.None, event: ChaosEvent.None, triggerZ: Infinity, hasReveal: false, revealLeaveS: 0, bestDistAtStart: 0, bestScoreAtStart: 0, bestComboAtStart: 0, grudgeAtStart: null, friend: null, lifetimePassed: 0, unlockLadder: [], missionsCrossed: () => [], marquee: marquee as unknown as DirectorRun['marquee'] };
   d.beginRun(run);
   const sim = {
@@ -216,8 +221,10 @@ function rig(planned = true): { d: Director; frame: (events: SimEvent[], reduced
     const f: DirectorFrame = { phase: 'run', dt: DT, sim: sim as unknown as Sim, events: events.map((e) => ({ tick: sim.tick, e })), race: [], tracks, poses, standings: { next: null, rank: 1, of: 1 }, passedThisRun: 0, settledPassed: 0, timeToLand: Infinity, airTicks: 0, reduced };
     return [...d.step(f).beats];
   };
-  return { d, frame };
+  return { d, frame, tracks };
 }
+/** (The rewards' tests have a rig of their own by that name.) */
+const dirRig = rig;
 
 describe('the rewards\' time (director.ts\'s time lines, DECISIONS 454)', () => {
   it('a set piece won eases the picture only, never the feed, and nothing under reduced motion', () => {
@@ -304,7 +311,7 @@ describe('the rewards\' time (director.ts\'s time lines, DECISIONS 454)', () => 
     expect(later.d.time.render).toBeCloseTo(0.5, 6);
   });
 
-  it("over the line the sim is never slowed: a fall's stop that began just before it ends at the line", () => {
+  it("a fall's stop that began just before the line ends at it; today's stops play out as they did", () => {
     const r = rig();
     r.frame([{ type: 'tumble', phase: 'start', cause: 'obstacle' as never, left: 2 }]);
     r.d.time.step(0.01);
@@ -312,6 +319,52 @@ describe('the rewards\' time (director.ts\'s time lines, DECISIONS 454)', () => 
     r.frame([{ type: 'finish', tick: 1002, bonus: 0 } as unknown as SimEvent]);
     r.d.time.step(0.01);
     expect(r.d.time.feed).toBe(1);
+    // (The critics' recheck: a combo banked on the line keeps today's stop, 0.08 s at tier 3, a fall the same frame or not.)
+    for (const fall of [false, true]) {
+      const b = rig();
+      (b.d as unknown as { skillChain: number }).skillChain = 5;
+      const events: SimEvent[] = [];
+      if (fall) events.push({ type: 'tumble', phase: 'start', cause: 'obstacle' as never, left: 2 });
+      events.push({ type: 'comboBank', points: 25000, mult: 5 }, { type: 'finish', tick: 1002, bonus: 0 } as unknown as SimEvent);
+      const beats = b.frame(events);
+      expect(beats.find((x) => x.type === 'bank')).toMatchObject({ tier: 3, bump: false });
+      b.d.time.step(0.01);
+      expect(b.d.time.feed).toBeCloseTo(0.35, 6);
+      b.d.time.step(0.06);
+      expect(b.d.time.feed).toBeCloseTo(0.35, 6);
+      b.d.time.step(0.02);
+      b.d.time.step(0.001);
+      expect(b.d.time.feed).toBe(1);
+    }
+    // A stomp's stop begun before the line plays out too.
+    const t = rig();
+    t.d.time.pulse(0.35, 0.13, 'feed');
+    t.frame([{ type: 'finish', tick: 1002, bonus: 0 } as unknown as SimEvent]);
+    t.d.time.step(0.01);
+    expect(t.d.time.feed).toBeCloseTo(0.35, 6);
+  });
+
+  it("a close finish: its beat says so either way; the picture's hold and the long wait are motion's only (n7)", () => {
+    for (const reduced of [false, true]) {
+      const r = rig();
+      // A rider crossing 12 ticks (0.2 s) after you.
+      r.tracks.push({ ready: true, finishTick: 1002 + 12, entry: { id: 2, name: 'G2', kind: 'pool' } } as unknown as GhostTrack);
+      const beats = r.frame([{ type: 'finish', tick: 1002, bonus: 0 } as unknown as SimEvent], reduced);
+      const b = beats.find((x) => x.type === 'finish') as { close?: { id: number; gap: number } } | undefined;
+      expect(b?.close?.id).toBe(2);
+      expect(b?.close?.gap).toBeCloseTo(0.2, 6);
+      expect(r.d.finish.close).toBe(!reduced);
+      expect(finishWaitMs(r.d.finish.close)).toBe(reduced ? FINISH_RESULTS_MS : FINISH_CLOSE_MS);
+    }
+    // No rider within half a second: no close, today's wait.
+    const far = rig();
+    far.tracks.push({ ready: true, finishTick: 1002 + 40, entry: { id: 2, name: 'G2', kind: 'pool' } } as unknown as GhostTrack);
+    const beats = far.frame([{ type: 'finish', tick: 1002, bonus: 0 } as unknown as SimEvent]);
+    expect((beats.find((x) => x.type === 'finish') as { close?: unknown }).close).toBeUndefined();
+    expect(far.d.finish.close).toBe(false);
+    // (app.ts waits on the director's flag.)
+    const app = readFileSync(new URL('../src/game/app.ts', import.meta.url), 'utf8');
+    expect(app).toContain('finishWaitMs(this.director.finish.close)');
   });
 });
 
@@ -482,10 +535,12 @@ describe('the win\'s look (camera.ts): a few degrees, then home; never under red
   // finish runs it at a quarter to a half of that, so each frame's step there is smaller still). `skip`: the frame the
   // photo is let go (a skip to the results). Each frame: the lens's distance from you, its step from the frame before,
   // and its step against today's lens (no photo) fed the same.
-  const photoShot = (off: Vector3 | null, n = 120, skip = Infinity): { far: number[]; step: number[]; own: number[] } => {
+  // `aspect`: a wide screen's 16:9, or a phone held upright (390 by 844). `tfar`: today's lens's distance, frame by frame.
+  const PHONE = 390 / 844;
+  const photoShot = (off: Vector3 | null, n = 120, skip = Infinity, aspect = 16 / 9): { far: number[]; tfar: number[]; step: number[]; own: number[] } => {
     const mk = (): ChaseCamera => {
       const c = new ChaseCamera();
-      c.setAspect(16 / 9);
+      c.setAspect(aspect);
       c.ground = () => 0;
       c.mode = 'chase';
       return c;
@@ -507,6 +562,7 @@ describe('the win\'s look (camera.ts): a few degrees, then home; never under red
     let prev = p.clone();
     let prevOwn = new Vector3();
     const far: number[] = [];
+    const tfar: number[] = [];
     const step: number[] = [];
     const own: number[] = [];
     for (let i = 0; i < n; i++) {
@@ -515,58 +571,69 @@ describe('the win\'s look (camera.ts): a few degrees, then home; never under red
       cam.update(target(), 1 / 60);
       today.update(target(), 1 / 60);
       far.push(Math.hypot(p.x - at.x, p.z - at.z));
+      tfar.push(Math.hypot(q.x - at.x, q.z - at.z));
       step.push(p.distanceTo(prev));
       prev = p.clone();
       const o = p.clone().sub(q);
       own.push(o.distanceTo(prevOwn));
       prevOwn = o;
     }
-    return { far, step, own };
+    return { far, tfar, step, own };
   };
 
   it("a close finish's photo never stands the lens behind a rider who is behind you, and stands back for one beside you", () => {
     // Over the whole photo and past it (PHOTO_S 0.95 s, let go by 1.55 s, eased: 2 s).
-    const today = photoShot(null);
-    const todayFar = Math.max(...today.far);
     // (9.4 m: the game's 0.3 s behind, on the frame you crossed, where the third cut stood the lens 13 m off. The fourth cut
     // read "across the view" off the swinging lens, so as it went round a rider behind came across it and the lens stood
-    // back up to 13 m in the photo's last half second; read off the line's view it stays today's.)
-    for (const behind of [new Vector3(0, 0, 9.4), new Vector3(1.5, 0, 12), new Vector3(0.4, 0, 30), new Vector3(-3, 0, 15)]) {
-      const s = photoShot(behind);
-      expect(Math.max(...s.far)).toBeLessThan(todayFar + 0.6);
+    // back up to 13 m in the photo's last half second; read off the line's view it stays today's. The recheck: on a phone
+    // held upright the part of it beside you stood the lens 2 m back at the line, for a rider 1.5 m aside and 12 m behind.)
+    for (const aspect of [16 / 9, PHONE]) {
+      const today = photoShot(null, 120, Infinity, aspect);
+      const todayFar = Math.max(...today.far);
+      for (const behind of [new Vector3(0, 0, 9.4), new Vector3(1.5, 0, 12), new Vector3(0.4, 0, 30), new Vector3(-3, 0, 15)]) {
+        const s = photoShot(behind, 120, Infinity, aspect);
+        expect(Math.max(...s.far)).toBeLessThan(todayFar + 0.6);
+        // The photo's first third of a second, frame by frame: within 0.3 m of today's lens.
+        for (let i = 0; i < 20; i++) expect(s.far[i]).toBeLessThan(s.tfar[i] + 0.3);
+      }
+      const beside = photoShot(new Vector3(7, 0, 0), 120, Infinity, aspect);
+      expect(Math.max(...beside.far.slice(0, 57).map((f, i) => f - beside.tfar[i]))).toBeGreaterThan(1);
+      // Let go, the lens is today's again (within 0.1 m at 2 s; a phone's eases home a little later).
+      expect(Math.abs(beside.far[119] - today.far[119])).toBeLessThan(0.1);
     }
-    const beside = photoShot(new Vector3(7, 0, 0));
-    expect(Math.max(...beside.far.slice(0, 57))).toBeGreaterThan(Math.max(...today.far.slice(0, 57)) + 1);
-    // Let go, the lens is today's again.
-    expect(beside.far[119]).toBeCloseTo(today.far[119], 1);
   });
 
-  it("a close finish's photo comes and goes without a cut: under half a metre a frame, beside, ahead and on a skip", () => {
-    const todayStep = Math.max(...photoShot(null).step);
-    for (const [off, skip] of [
-      [new Vector3(7, 0, 0), Infinity],
-      [new Vector3(0, 0, -9), Infinity],
-      [new Vector3(1.5, 0, -4), Infinity],
-      [new Vector3(0, 0, 9.4), Infinity],
-      [new Vector3(7, 0, 0), 30],
-      [new Vector3(0, 0, -9), 30],
-    ] as const) {
-      const s = photoShot(off, 120, skip);
-      expect(Math.max(...s.step)).toBeLessThan(0.5);
-      expect(Math.max(...s.own)).toBeLessThan(0.25);
+  it("a close finish's photo comes and goes without a cut, on a wide screen and a phone: beside, ahead and on a skip", () => {
+    // The bound per aspect (the critics' recheck): the photo's own step under a quarter metre a frame, and the lens's whole
+    // step within 0.15 m of today's swing's (about 0.3 m a frame at this clock on a wide screen, 0.42 on a phone).
+    for (const aspect of [16 / 9, PHONE]) {
+      const todayStep = Math.max(...photoShot(null, 120, Infinity, aspect).step);
+      expect(todayStep).toBeLessThan(aspect > 1 ? 0.35 : 0.45);
+      for (const [off, skip] of [
+        [new Vector3(7, 0, 0), Infinity],
+        [new Vector3(0, 0, -9), Infinity],
+        [new Vector3(1.5, 0, -4), Infinity],
+        [new Vector3(0, 0, 9.4), Infinity],
+        [new Vector3(7, 0, 0), 30],
+        [new Vector3(0, 0, -9), 30],
+      ] as const) {
+        const s = photoShot(off, 120, skip, aspect);
+        expect(Math.max(...s.step)).toBeLessThan(todayStep + 0.15);
+        expect(Math.max(...s.own)).toBeLessThan(0.25);
+      }
+      // A rider 14 m beside you (the widest a course lets it be): the photo's own step under 0.4 m. (Framed by the width
+      // alone, a phone stood the lens 22 m back for it and stepped 1.2 m a frame; PHOTO_BACK caps the stand-back.)
+      const wide = photoShot(new Vector3(14, 0, 0), 120, 30, aspect);
+      expect(Math.max(...wide.own)).toBeLessThan(0.4);
+      expect(Math.max(...wide.far.map((f, i) => f - wide.tfar[i]))).toBeLessThan(7.5);
     }
-    // A rider 14 m beside you (the widest a course lets it be): the photo's own step stays under half a metre, on top of
-    // the swing's own (todayStep, about 0.3 m a frame at this clock).
-    const wide = photoShot(new Vector3(14, 0, 0), 120, 30);
-    expect(Math.max(...wide.own)).toBeLessThan(0.5);
-    expect(todayStep).toBeLessThan(0.35);
   });
 });
 
 describe("the chase through a slow of the picture alone (camera.ts): it follows the sled at the feed's pace", () => {
   // The chase lens at 26 m/s, then `curve` played on the render channel (the feed too when `both`): the sled moves at the
   // feed's pace, the lens is stepped on the render's. Its distance from the rider, steady and through the curve.
-  const through = (curve: readonly { at: number; scale: number }[], both: boolean): { steady: number; min: number; max: number } => {
+  const through = (curve: readonly { at: number; scale: number }[], feed: readonly { at: number; scale: number }[] | null): { steady: number; min: number; max: number; d: number[] } => {
     const cam = new ChaseCamera();
     cam.setAspect(16 / 9);
     cam.ground = () => 0;
@@ -577,14 +644,14 @@ describe("the chase through a slow of the picture alone (camera.ts): it follows 
     const d: number[] = [];
     for (let i = 0; i < 180; i++) {
       const r = i >= 120 ? sampleCurve(curve, (i - 120) / 60) : 1;
-      const f = both ? r : 1;
+      const f = i >= 120 && feed ? sampleCurve(feed, (i - 120) / 60) : 1;
       cam.beats([], { ...IDLE_FEEL, timeRender: r, timeFeed: f });
       at.z -= (26 / 60) * f;
       cam.update({ pos: at, dir, speed: 26, steer: 0, airborne: false, boost: 0 }, (1 / 60) * r);
       d.push(Math.hypot(p.x - at.x, p.z - at.z));
     }
     const after = d.slice(120);
-    return { steady: d[119], min: Math.min(...after), max: Math.max(...after) };
+    return { steady: d[119], min: Math.min(...after), max: Math.max(...after), d };
   };
 
   it("holds its distance through a ward on the picture's clock only (the dev A/B), a win's half speed and a line lit's hold", () => {
@@ -592,13 +659,40 @@ describe("the chase through a slow of the picture alone (camera.ts): it follows 
     // through a win, 4.8 through a line lit's hold.)
     const hold = [{ at: 0, scale: STOMP_HOLD_SCALE }, { at: LAMPLIT_HOLD_S, scale: STOMP_HOLD_SCALE }, { at: LAMPLIT_HOLD_S + 1e-4, scale: 1 }];
     for (const curve of [WARD_CURVE, WIN_CURVE, hold]) {
-      const t = through(curve, false);
+      const t = through(curve, null);
       expect(t.max - t.steady).toBeLessThan(0.1);
       expect(t.steady - t.min).toBeLessThan(0.1);
     }
-    // Today's ward, on both channels, is as it was.
-    const today = through(WARD_CURVE, true);
+    // Today's ward, on both channels, is as it was: within 0.2 m either side (it stood 3.32 to 3.41 m back).
+    const today = through(WARD_CURVE, WARD_CURVE);
     expect(today.max - today.steady).toBeLessThan(0.2);
+    expect(today.steady - today.min).toBeLessThan(0.2);
+  });
+
+  it("a stomp: the lens keeps its distance through the picture's hold, at the feed's pace, then comes in as the stop plays on", () => {
+    // director.ts's stomp: the feed at 0.35 for STOMP_STOP by streak, the picture at STOMP_HOLD_SCALE for stompHoldS.
+    const STOMP_STOP = [0.13, 0.15, 0.17, 0.19, 0.19];
+    const dir = readFileSync(new URL('../src/game/director.ts', import.meta.url), 'utf8');
+    expect(dir).toContain('const STOMP_STOP = [0.13, 0.15, 0.17, 0.19, 0.19];');
+    expect(dir).toContain("this.time.pulse(HITSTOP_SCALE, STOMP_STOP[Math.min(n, STOMP_STOP.length) - 1] ?? 0.13, 'feed');");
+    expect(dir).toContain("this.time.pulse(STOMP_HOLD_SCALE, stompHoldS(n), 'render');");
+    for (let n = 1; n <= 5; n++) {
+      const h = stompHoldS(n);
+      const st = STOMP_STOP[n - 1];
+      const render = [{ at: 0, scale: STOMP_HOLD_SCALE }, { at: h, scale: STOMP_HOLD_SCALE }, { at: h + 1e-4, scale: 1 }];
+      const feed = [{ at: 0, scale: 0.35 }, { at: st, scale: 0.35 }, { at: st + 1e-4, scale: 1 }];
+      const t = through(render, feed);
+      // Through the hold: the follow steps on real time at the feed's 0.35, so within 0.1 m. (Fed by the picture's 0.1 it
+      // trailed, the rider pulling 0.43 to 0.63 m away; fed real time whole, the hero frame's old
+      // arm, it closed 0.79 to 1.03 m in.)
+      const hold = t.d.slice(120, 121 + Math.floor(h * 60 + 1e-9));
+      expect(Math.max(...hold.map((x) => Math.abs(x - t.steady)))).toBeLessThan(0.1);
+      // Then the picture at full with the sled still stopped: the lens comes in, 0.77 m at one stomp to 1.02 m at five
+      // (today's, from 0.43 to 0.63 m out: 0.55 to 0.86 m in), and is home within half a second.
+      expect(t.steady - t.min).toBeGreaterThan(0.7);
+      expect(t.steady - t.min).toBeLessThan(1.1);
+      expect(Math.abs(t.d[179] - t.steady)).toBeLessThan(0.1);
+    }
   });
 });
 
@@ -608,15 +702,16 @@ describe("a set piece won strikes at the rider (rewards.ts): a perfect landing's
     const pulses: number[][] = [];
     const stamps: number[][] = [];
     const bursts: number[] = [];
+    const plain: number[] = [];
     const noop = (): void => {};
-    const particles = { perfect: (_p: Vector3, _v: Vector3, k: number) => bursts.push(k), ring: noop, sparkle: noop, line: noop, burst: noop, lamp: noop } as unknown as Particles;
+    const particles = { perfect: (_p: Vector3, _v: Vector3, k: number) => bursts.push(k), ring: noop, sparkle: noop, line: noop, burst: (_p: Vector3, _speed: number, n: number) => plain.push(n), lamp: noop } as unknown as Particles;
     const course = { centerX: () => 0, halfWidth: () => 6, ground: () => 0 } as unknown as Course;
     const cam = { winLook: { yaw: 0, side: 0, photo: 0 }, photo: null } as unknown as Cam;
     const landing = { pulse: (x: number, z: number, _h?: number, k?: number) => pulses.push([x, z, k ?? 1]), stamp: (x: number, z: number, _h?: number, k?: number) => stamps.push([x, z, k ?? 1]) };
     const r = new Rewards({ particles, cam, course, landing });
     const won = (verb: string, events: SimEvent[] = [], reduced = false, opts: { quiet?: boolean; s?: Snap; low?: boolean } = {}): number =>
-      r.frame('run', opts.s ?? snap, events, [{ type: 'moment', tick: 0, key: 'k', verb, phase: 'won', n: 1, of: 1 } as unknown as Beat], IDLE_FEEL, new Map(), 1 / 60, reduced, opts.low ?? false, opts.quiet ?? false);
-    return { r, cam, pulses, stamps, bursts, won };
+      r.frame('run', opts.s ?? snap, events, [{ type: 'moment', tick: 0, key: 'k', verb, phase: 'won', n: 1, of: 1 } as unknown as Beat], IDLE_FEEL, new Map(), 1 / 60, reduced, opts.low ?? false, opts.quiet ? { quietWin: (k: string) => k === 'k' } : null);
+    return { r, cam, pulses, stamps, bursts, plain, won };
   };
 
   it("every win: the widest crater under the sled, the burst and a flash stronger than a perfect landing's", () => {
@@ -633,17 +728,80 @@ describe("a set piece won strikes at the rider (rewards.ts): a perfect landing's
     a.won('surge', [{ type: 'land', quality: 'perfect', airtime: 1.2 } as unknown as SimEvent]);
     expect(a.pulses.length).toBe(0);
     expect(a.bursts.length).toBe(0);
-    // (The rule is world.ts's quietLanding, a swinging gates piece open: Ash Market's forge street. The Ice Cavern's gates
-    // are not swinging ones, and its win presses the crater.)
+    // (The rule is the won piece's own, MarqueeWorld.quietWin: swinging gates, Ash Market's forge street. The Ice Cavern's
+    // gates are not swinging ones, and its win presses the crater. The critics' recheck: there the stomp's ring of powder is
+    // held with the crater, and the win throws the plain burst a perfect landing there throws, world.ts.)
     const b = rig();
     b.won('gates', [], false, { quiet: true });
     expect(b.pulses.length).toBe(0);
     expect(b.stamps.length).toBe(0);
-    expect(b.bursts.length).toBe(1);
+    expect(b.bursts.length).toBe(0);
+    expect(b.plain).toEqual([22]);
     const c = rig();
     c.won('rings', [], true);
     expect(c.pulses.length).toBe(1);
     expect(c.bursts.length).toBe(0);
+  });
+
+  it("Ash Market's win keeps its clean snow on the game's own path: the beat, then the frame, its piece already decided", async () => {
+    // (The critics' recheck, n0: keyed on quietLanding(), the rule never held. The sim decides a piece on the tick it says
+    // 'won', so by the frame the win's beat is handled the set piece is over and the landing's rule has let go.)
+    const ember = MOUNTAINS.find((m) => m.id === 'ember')!;
+    const course = courseFor(ember.seed);
+    const plays = momentPlays(course);
+    const noop = (): void => {};
+    const mw = new MarqueeWorld(new Proxy({}, { get: () => noop }) as unknown as Particles);
+    mw.setCourse(course);
+    expect(await mw.loadWorlds()).toBe(true);
+    mw.stage(0, false, null, null);
+    const seen: string[] = [];
+    for (const p of plays) {
+      const d = dirRig(planMarquee(course, 'ember'));
+      const z = (p.z0 + p.z1) / 2;
+      const x = course.centerX(z);
+      const s = { x, y: course.ground(x, z), z, vx: 0, vy: 0, vz: 26, heading: 0, grounded: true } as unknown as Snap;
+      const mo = { active: p.index, next: p.index, t0: 0, n: 0, of: 0, ahead: false, close: false, at: 0, ok: true, pace: 0, mask: 0, aux: 0 };
+      const sim = { course, plays, mo, tick: 600, charmGates: [] } as unknown as Sim;
+      // The piece open: the frame before it is won.
+      mw.update(1 / 60, 10, 'run', s, sim, true);
+      const open = mw.quietLanding();
+      // The tick it is won: the sim has moved on and says so; the director's beat, then world.ts's frame (the set pieces'
+      // stages, then the rewards, handed the marquee).
+      mo.active = -1;
+      mo.next = p.index + 1;
+      const beats = d.frame([{ type: 'moment', index: p.index, phase: 'won', n: 3, of: 3 }]);
+      const beat = beats.find((b) => b.type === 'moment') as { key: string; verb: string } | undefined;
+      expect(beat?.key).toBe(p.key);
+      mw.update(1 / 60, 10 + 1 / 60, 'run', s, sim, true);
+      const quietNow = mw.quietLanding();
+      const at = (pieces: QuietPieces) => {
+        const g = rig();
+        g.r.frame('run', snap, [], beats, IDLE_FEEL, new Map(), 1 / 60, false, false, pieces);
+        return g;
+      };
+      const g = at(mw);
+      // What the last cut read: the landing's rule as it stands on this frame.
+      const old = at({ quietWin: () => quietNow });
+      if (p.key === 'emberstreet') {
+        expect(open).toBe(true);
+        expect(quietNow).toBe(false);
+        expect(old.pulses.length).toBe(1);
+        expect(g.pulses.length + g.stamps.length).toBe(0);
+        expect(g.bursts.length).toBe(0);
+        expect(g.plain.length).toBe(1);
+      } else {
+        expect(open).toBe(false);
+        expect(g.pulses.length).toBe(1);
+        expect(g.bursts.length).toBe(1);
+      }
+      seen.push(`${p.key}:${p.verb}:${p.style}`);
+    }
+    expect(seen).toEqual(['cindergate:race:sprint', 'caldera:surge:', 'emberstreet:gates:swing']);
+    // world.ts: the set pieces' stages step before the rewards, which are handed the marquee.
+    const world = readFileSync(new URL('../src/render/world.ts', import.meta.url), 'utf8');
+    const call = world.indexOf('this.rewards.frame(v.mode');
+    expect(call).toBeGreaterThan(world.indexOf("this.marquee.update(dt, v.time, v.mode, s, v.sim, this.quality.detail === 'low');"));
+    expect(world.slice(call, world.indexOf('\n', call))).toContain("this.quality.detail === 'low', this.marquee));");
   });
 
   it("a win in the air presses the crater alone, the landing's telegraph left for the landing to come", () => {
@@ -665,6 +823,44 @@ describe("a set piece won strikes at the rider (rewards.ts): a perfect landing's
     };
     expect(lit(false)).toBeGreaterThanOrEqual(3);
     expect(lit(true)).toBe(1);
+  });
+
+  it("on Low the one light blends its glows: a cell lit as a win fades never switches it in a frame, coming or going", () => {
+    // A win, and 0.3 s on a cell lit: the cell's flare is the stronger for a while, then the win's again. Picking the
+    // strongest switched the light whole each time (14 m white-gold to 7 m marigold and back, in one frame).
+    const { r } = rig();
+    setLocalLightTier(true);
+    const rad: number[] = [];
+    const pow: number[] = [];
+    const blue: number[] = [];
+    try {
+      for (let i = 0; i < 48; i++) {
+        beginLocalLights(1, 1, -500);
+        const events = i === 18 ? [{ type: 'lantern', phase: 'lit', cells: 1 } as unknown as SimEvent] : [];
+        const beats = i === 0 ? [{ type: 'moment', tick: 0, key: 'k', verb: 'race', phase: 'won', n: 1, of: 1 } as unknown as Beat] : [];
+        r.frame('run', snap, events, beats, IDLE_FEEL, new Map(), 1 / 60, false, true);
+        expect(localLights.count).toBe(1);
+        rad.push(localLights.pos[3]);
+        blue.push(localLights.col[2]);
+        pow.push(localLights.col[3]);
+      }
+    } finally {
+      setLocalLightTier(false);
+    }
+    for (let i = 1; i < rad.length; i++) {
+      // A flare comes up over its first frames (its attack, 0.06 of its life: the win's up to its peak and off it, frames 1 to 3,
+      // the cell's, 18 and 19): there the light moves toward it by its share. (Picked whole, the cell took it at frame 19: 14 m
+      // to 7.)
+      const attack = i <= 3 || (i >= 18 && i <= 19);
+      expect(Math.abs(rad[i] - rad[i - 1])).toBeLessThan(attack ? 3.5 : 0.5);
+      expect(Math.abs(blue[i] - blue[i - 1])).toBeLessThan(attack ? 0.25 : 0.04);
+      expect(Math.abs(pow[i] - pow[i - 1])).toBeLessThan(attack ? 0.85 : 0.15);
+    }
+    // Both are in it while both glow: never the cell's 7 m alone, nor the win's 14 m (10.1 to 11.4 m here).
+    expect(Math.max(...rad.slice(19, 40))).toBeLessThan(12);
+    expect(Math.min(...rad.slice(19, 40))).toBeGreaterThan(9);
+    // And it comes home to the win's as the cell goes out (its last frame, 47).
+    expect(rad[47]).toBeCloseTo(14, 1);
   });
 
   it('a new run starts with none of the last one in flight: its lights, its wave, its photo', () => {
@@ -782,5 +978,12 @@ describe('the critics\' small rules (rumble.ts, settings.ts, verbworld.ts)', () 
     expect(at(-1, 0.55, true)!.fall).toBe(0);
     // (A waiting gate on a piece already decided draws none.)
     expect(curtainState(0, 0, false, true)).toBeNull();
+    // One object, filled in each call (the critics' recheck: none made a frame for each gate); read before the next call.
+    const a = at(1, 0.15);
+    const aPart = a!.part;
+    const b = at(-1, 0.55);
+    expect(b).toBe(a);
+    expect(b!.fall).toBe(1);
+    expect(b!.part).not.toBe(aPart);
   });
 });

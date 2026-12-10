@@ -383,9 +383,13 @@ const PHOTO_OUT = 0.6;
 const PHOTO_FILL = 0.7;
 /** How fast the photo's weight comes and goes (1/s of the finish's eased clock, twice over: it starts and stops without a
  *  step). The finish lens copies its set point every frame, so a weight set at once cut the lens metres at the line and
- *  back again on a skip; eased twice, its steepest is about a twentieth of the way a frame, about 0.5 m for a rider 14 m
- *  beside you. */
+ *  back again on a skip; eased twice, its steepest is about a twentieth of the way a frame. */
 const CLOSE_PHOTO_EASE = 7;
+/** The most the photo stands the lens back past today's finish lens (m), at every aspect. (The critics' recheck: framed by
+ *  the screen's width alone, a phone held upright stood it 9 m back for a rider 7 m beside you and 22 m for one 14 m
+ *  beside, stepping up to 1.2 m a frame; a wide screen 6.5 m for one 14 m beside. Capped, the other rider beside you may
+ *  sit at the frame's edge on a phone, and you stay large; the steepest step of the photo's own is a twentieth of this.) */
+const PHOTO_BACK = 3.5;
 /** Round 12 (b1, S2): a set piece won's look, for the counted verbs back toward the last object taken and for the races
  *  toward the beaten machine: at most WIN_YAW (radians, about 6 degrees: under the set piece's own look, so the line
  *  ahead stays in the frame and the steering is never taken), for WIN_LOOK_S seconds. */
@@ -1593,6 +1597,10 @@ export class ChaseCamera {
       const sa = Math.sin(this.finAz);
       const ca = Math.cos(this.finAz);
       const back = ox * sa + oz * ca;
+      // (The recheck: and a rider behind you stands the lens back for nothing, the part of it beside you either: from a metre
+      // behind to five the stand-back fades out. On a phone held upright, framing a rider 1.5 m to the side 12 m behind you
+      // stood the lens 2 m back at the line.)
+      const kBack = back > 1 ? 1 - smooth01((back - 1) / 4) : 1;
       if (back > 0) {
         ox -= back * sa;
         oz -= back * ca;
@@ -1601,7 +1609,7 @@ export class ChaseCamera {
       const w = Math.min(0.5, 7 / Math.max(d, 1e-3));
       const mid = this.photoMid.set(t.pos.x + ox * w, MathUtils.lerp(t.pos.y, ph.y, w), t.pos.z + oz * w);
       const half = w * d + 1.2;
-      r = Math.max(r, MathUtils.lerp(r, half / (PHOTO_FILL * tanHalfW), this.photoK));
+      r = Math.max(r, MathUtils.lerp(r, Math.min(half / (PHOTO_FILL * tanHalfW), r + PHOTO_BACK), this.photoK * kBack));
       focus = mid.lerp(t.pos, 1 - this.photoK);
     }
     desired.set(focus.x + Math.sin(az) * r, t.pos.y + MathUtils.lerp(this.finUp, FINISH_UP, e), focus.z + Math.cos(az) * r);
@@ -2110,9 +2118,11 @@ export class ChaseCamera {
     // time: on the slowed render clock the lens fell metres behind.)
     // (Round 12, b1, the critics' review: and so whenever the picture runs slower than the sim is fed, a win's half speed,
     // a lamplit line's hold, a stomp's or a fall's hold over its stop, a ward's picture half in the dev A/B: the chase
-    // follows the sled at the pace it moves, the feed's, so it holds its distance and never drops metres behind.)
+    // follows the sled at the pace it moves, the feed's, so it holds its distance and never drops metres behind. The
+    // recheck: one rule, the hero frame's too: there the feed is 1 and the picture slowed, so it is real time as before;
+    // a stomp landed as a hero frame fades is followed at the feed's pace like any other.)
     const feedNow = Math.min(1, this.feel.timeFeed);
-    const fdt = this.mode !== 'chase' || !(realDt > 0) ? dt : this.heroK > 0.01 ? realDt : feedNow > tr ? realDt * feedNow : dt;
+    const fdt = this.mode !== 'chase' || !(realDt > 0) ? dt : feedNow > tr ? realDt * feedNow : dt;
     const kPos = this.mode === 'finish' ? 1 : 1 - Math.exp(-fdt * (this.mode === 'chase' ? FOLLOW_RATE : this.mode === 'orbit' ? 7 : 2.5));
     const kLook = 1 - Math.exp(-fdt * (this.mode === 'chase' ? 14 : this.mode === 'finish' ? 5 + 30 * smooth01(this.finT / 0.9) : 3));
     const y0 = this.pos.y;

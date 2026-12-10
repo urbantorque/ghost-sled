@@ -173,6 +173,8 @@ export interface DirectorOutput {
 const LOG_MAX = 4096;
 /** Stomp hit-stop by streak (1, 2, 3, 4, 5+), seconds on the sim feed at 0.35. */
 const STOMP_STOP = [0.13, 0.15, 0.17, 0.19, 0.19];
+/** Round 12 (b1, the critics' recheck): the fall's stop's tag (TimeScale.cancelFeed ends it at the line). */
+const FALL_STOP_TAG = 'fall';
 const HITSTOP_SCALE = 0.35;
 /** A max drift's release (tier 3) freezes the feed longer than a single stomp (STOMP_STOP[0]) and
  *  under a double: at 0.07 s it landed weaker than the stomp it outranks. Tiers 1 and 2 have none. */
@@ -1296,7 +1298,7 @@ export class Director {
           if (e.phase === 'start') this.streak.crash();
           if (e.phase === 'start') this.fellAt = sim.distance;
           // (Round 12, b1: the hit of a fall stops the world a moment; in a tumble the rider has nothing to steer.)
-          if (e.phase === 'start' && motion) this.time.pulse(HITSTOP_SCALE, FALL_STOP_S, 'feed');
+          if (e.phase === 'start' && motion) this.time.pulse(HITSTOP_SCALE, FALL_STOP_S, 'feed', FALL_STOP_TAG);
           if (e.phase === 'start' && motion) this.time.pulse(STOMP_HOLD_SCALE, FALL_HOLD_S, 'render');
           const b: BeatOf<'tumble'> = { type: 'tumble', tick: p.tick, phase: e.phase, cause: e.cause, left: e.left, free, x: sim.s.x, z: sim.s.z };
           // (Round 11, clear3: a fall with a cell lit under Comet's Tail, which never lets the lantern save you: said why.)
@@ -1325,9 +1327,9 @@ export class Director {
         case 'finish': {
           const place = placeAtFinish(f.tracks, e.tick);
           this.finishT = 0;
-          // (Round 12, b1, the critics' review: over the line the sim is never slowed, ART.md 8. A fall's stop that began in
-          // the last tenth of a second, or a stomp's or a ward's, ends here; the picture's half of each plays on.)
-          this.time.cancelFeed();
+          // (Round 12, b1, the critics' review and recheck: the fall's stop, this lane's, ends at the line, its picture half
+          // playing on. Today's stops begun before the line, a stomp's, a combo banked on it, a ward's, play out as today.)
+          this.time.cancelFeed(FALL_STOP_TAG);
           // (Round 12, b1: a rider within half a second either way makes it a close finish: its beat, its wait.)
           this.close = closeFinishOf(f.tracks, e.tick);
           this.finish.setClose(this.close !== null && motion);
