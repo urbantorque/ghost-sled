@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 
 // Round 12 (the g1 lane, item 10): `?gpu` is retired (its pass queries opened inside the App's own frame query, and a
 // timer query cannot nest, so it read nothing since round 11), and G0's pass probe stays the dev server's alone: a
@@ -11,6 +11,28 @@ describe('round 12 housekeeping: ?gpu retired, the pass probe dev-only', () => {
   it('reads no ?gpu switch', () => {
     expect(world).not.toMatch(/has\('gpu'\)/);
     expect(world).not.toContain('pipe.timer.on = true');
+  });
+
+  it('leaves no way in to the pass timer that reads nothing: no script turns it on, and README names G0’s probe', () => {
+    // (Critics n10, n16, n28, n40: the pass timer reads nothing beside the App's frame query, however it is turned on.)
+    expect(existsSync('scripts/playtest/gpuprobe.js')).toBe(false);
+    const scripts: string[] = [];
+    const walk = (d: string): void => {
+      for (const f of readdirSync(d)) {
+        const p = `${d}/${f}`;
+        if (statSync(p).isDirectory()) walk(p);
+        else if (/\.(m?js|ts|sh)$/.test(p)) scripts.push(p);
+      }
+    };
+    walk('scripts/playtest');
+    for (const f of scripts) {
+      const s = readFileSync(f, 'utf8');
+      expect(s, f).not.toMatch(/pipe\.timer;\s*\r?\n?\s*t\.on = true|pipe\.timer\.on = true/);
+      expect(s, f).not.toMatch(/[?&]gpu&/);
+    }
+    const readme = readFileSync('README.md', 'utf8');
+    expect(readme).not.toMatch(/\| `\?gpu` \|/);
+    expect(readme).toMatch(/\| `\?g0` \|/);
   });
 
   it('loads the pass probe only on the dev server', () => {
