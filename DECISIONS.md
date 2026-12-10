@@ -7006,3 +7006,44 @@ for each run, set pieces as the peaks, and room on the GPU spent on a sharper pi
      - *Slips recorded:* one `tsc` ran outside the slot for a few seconds.
      - *On the merge:* `tsc` is clean and the full suite passes, 163 files and 2,669 tests (heavy slot, `53580bf8`;
        `shots/r12/main/suite-f2.log`).
+
+462. **`q1`'s recheck: five majors left, and the calls on them** (workflow `wf_1774ca41-0f4`;
+     `shots/r12/critics/recheck-q1.json`).
+     - *What held:*
+       - **The hazard warning:** right of way, never dropped.
+       - **The Voice at a revive:** it resumes.
+       - **A wreck:** only a wreck's pass sets `wreckNow`.
+       - **The save's line:** it hushes names.
+       - **The start:** the 150 m hold.
+       - **The boot chunk:** 41 kB lighter.
+       - **The sim:** nothing touches it.
+       - **The merges:** clean against every lane.
+       - **The join recipe:** `b1`'s for `finishWaitMs` fits `q1`'s code. It is done by the main lane at merge.
+     - *The tie rule is dropped.* `q1` let a higher thing asked within 0.5 s of a lower one also go new. The brief's
+       bar reads "Never more than one new one in any 1.5 s", and the tie breaks it by design.
+       - **In its place, a settle by rank:** things asked inside one short settle, no longer than the 150 ms race words
+         already wait, compete, and the highest goes new.
+       - **A higher thing after the settle** waits the 1.5 s.
+       - **The bar** is reported as written.
+     - *A wreck's pass:*
+       - **The problem:** the Voice's clock runs on the crash curve's slowed time, so after "Combo lost" the pass cannot
+         go new before the results open. It was then cleared unlogged.
+       - **Rule 1:** it is said before the results open (1,150 ms; 1,600 ms with the pack hold; 950 ms under reduced
+         motion), or it is dropped with a log and the results carry who passed you while you were down.
+       - **Rule 2:** it never adds a second new thing inside 1.5 s.
+       - **Preferred:** it rides the crash's own line, joined as "Finish +N" joins its card.
+     - *The trace of a paid combo on runs 1 to 10:* the condition in 458 was not met. The chip now leaves holding its
+       paid figure, so the trace never depends on taking the top.
+     - *Combo teaching with hints on:* the combo tip and its chip waited on each other. The lesson now brings the chip.
+     - *The score from run 11:* it showed the total before the finish bonus, and stood about 0.5 s after a bank. It now
+       rides what pays it: joined to the finish card and to its paid line, uncounted, as one of the HUD's four.
+     - *The card queue keeps the Voice's rules:*
+       - outlasts in its prune;
+       - a preempted card keeps its time;
+       - right of way is never truncated;
+       - a first-time card cleared unshown is asked again.
+     - *Also:*
+       - **The first fall's name hush** is 1.5 s as 458 called, not 2 s.
+       - **The Voice's table** is fixed in its remaining rows before DECISIONS quotes it.
+       - **A browser sitting is required** for the save under a name, a crash with a live combo, a bank, and run 11's
+         finish.
