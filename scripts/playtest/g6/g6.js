@@ -31,7 +31,11 @@
 async (page) => {
   const session = async (p, ctx, c, errors) => {
     // The save, put in through a page of the origin that is not the game (no load to pay), then the game's title.
+    // (Answered here, not by the server: g6-serve answers an unknown path with an empty 404, which Chrome shows as its
+    // own error page, of another origin, where fetch fails.)
+    await p.route('**/__g6-blank', (r) => r.fulfill({ status: 200, contentType: 'text/html', body: '<!doctype html><title>save</title>' }));
     await p.goto(c.base + '__g6-blank', { timeout: 60000 }).catch(() => {});
+    await p.unroute('**/__g6-blank');
     await p.route('**/__g6-save.json', (r) => r.fulfill({ path: c.saveFile, contentType: 'application/json' }));
     const save = await p.evaluate(() => fetch('/__g6-save.json').then((x) => x.text()));
     await p.unroute('**/__g6-save.json');
