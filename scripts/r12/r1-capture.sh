@@ -61,6 +61,9 @@ sleep 12
 playwright-cli -s="$S" goto about:blank >/dev/null 2>&1
 for JOB in $JOBS; do
 mkdir -p "$OUT$JOB"
+# (Each job starts on a blank page, but `call`, which presses on the results the job before it left open: 11 Dec, a
+# blank after `fifty` left it no game to press.)
+[ "$JOB" = call ] || playwright-cli -s="$S" goto about:blank >/dev/null 2>&1
 case "$JOB" in
   starts)
     playwright-cli -s="$S" eval "window.__r0s = { base: '$BASE', out: '$OUT$JOB/', saves: ['fresh', 'novice-1', 'mid-2', 'novice-5', 'mid-10', 'mid-50'], at: [1, 3] }" >/dev/null 2>&1
@@ -98,5 +101,4 @@ case "$JOB" in
   *) echo "unknown job $JOB" ;;
 esac
 echo "$(date +%H:%M:%S) $JOB $(head -c 200 "$OUT$JOB.json")"
-playwright-cli -s="$S" goto about:blank >/dev/null 2>&1
 done
