@@ -436,18 +436,23 @@ function detailsBody(body: HTMLElement, m: ResultsModel, ctx: Ctx, hd: UIHandler
     list.setAttribute('aria-label', td('details.race.order'));
     let i = 1;
     const fig = (s: Standing): string => (s.time !== null ? clock(s.time) : metres(s.distance));
-    // (Round 12, R2: "Call your rival" from level 7: a button on each rider's row; the rider called says so.)
+    // (Round 12, R2: "Call your rival" from level 7: a button on the row of each rider who finished ahead of you; the
+    // rider called says so, wherever they finished, so the call can be stopped. A ghost rides its own time every run: one
+    // behind you is beaten already. Captured 11 Dec, run 12 from mid-10: Mila Frost, 3rd behind your 2nd, called, and Run
+    // Again said "Beat Mila Frost's 2:10.7 here" of a time you had beaten.)
     const call = acts.call;
+    let offered = 0;
     const callBtn = (name: string, n: number): HTMLButtonElement | null => {
       if (!call) return null;
       const on = call.called === name;
       // (Its words change with the pick, so it is no toggle for a screen reader: the label says which it is.)
       return b9(ctx, 'quiet', td(on ? 'details.race.called' : 'details.race.call'), { cls: on ? 'gs12-call is-on' : 'gs12-call', fk: `call-${n}`, aria: td(on ? 'details.race.calledAria' : 'details.race.callAria', { name }), onClick: () => call.pick(on ? null : name) });
     };
-    const add = (name: string, s: Standing, cls: string): void => {
+    const add = (name: string, s: Standing, cls: string, ahead = false): void => {
       const n = h('span', '', name);
       if (cls !== 'is-you') n.setAttribute('translate', 'no');
-      const pick = cls === 'is-ghost' || cls === 'is-grudge' ? callBtn(name, i) : null;
+      const pick = (cls === 'is-ghost' || cls === 'is-grudge') && (ahead || call?.called === name) ? callBtn(name, i) : null;
+      if (pick) offered++;
       const li = row([h('span', 'gs9-order-n gs9-num', String(i++)), n], pick ? h('span', 'gs12-call-v', fig(s), pick) : fig(s), cls);
       if (cls === 'is-you') li.setAttribute('aria-current', 'true');
       list.append(li);
@@ -458,7 +463,7 @@ function detailsBody(body: HTMLElement, m: ResultsModel, ctx: Ctx, hd: UIHandler
         add(td('details.race.you'), me, 'is-you');
         mine = true;
       }
-      add(g.kind === 'you' ? td(m.bestOld ? 'details.race.bestOld' : 'details.race.best') : g.name, ghostAt(g), g.kind === 'grudge' ? 'is-grudge' : g.kind === 'you' ? 'is-best' : 'is-ghost');
+      add(g.kind === 'you' ? td(m.bestOld ? 'details.race.bestOld' : 'details.race.best') : g.name, ghostAt(g), g.kind === 'grudge' ? 'is-grudge' : g.kind === 'you' ? 'is-best' : 'is-ghost', !mine);
     }
     if (!mine) add(td('details.race.you'), me, 'is-you');
     const notes: string[] = [];
@@ -472,7 +477,7 @@ function detailsBody(body: HTMLElement, m: ResultsModel, ctx: Ctx, hd: UIHandler
     // (Round 10, wave B, the sixth reader round: a mountain opened by ghosts overtaken, with nothing saying how many.)
     // (A first finish says it in its moment already.)
     if (m.ghostsPassed > 0 && !first) notes.push(td('details.race.overtook', { n: m.ghostsPassed }));
-    if (call && !call.called) notes.push(td('details.race.callHow'));
+    if (call && !call.called && offered > 0) notes.push(td('details.race.callHow'));
     // (Round 12, R1: each race to the pillars, which a busy moment in the run may have kept unsaid.)
     for (const r of m.ridden?.races ?? []) notes.push(td(r.won ? 'details.race.pillarsWon' : 'details.race.pillarsLost', { name: r.name }));
     body.append(section(td('details.sec.race'), list, ...notes.map((n) => notP(n))));
