@@ -143,10 +143,13 @@ export function verdictLine(m: ResultsModel): string | null {
   return m.verdict?.line ?? null;
 }
 
-/** Round 12 (R1): the stage to find, said on its own line when neither the verdict's line nor the button says it. */
+/** Round 12 (R1): the stage to find, said on its own line when neither the verdict's line nor the button says it. A
+ *  Twelve's fact on a new best puts the best in the verdict's place, so the find its line held is said here (captured
+ *  10 Dec: run 22 from novice-20 dropped "1.8 s still to find in the last stretch", and a reader found no advice). */
 export function tryLine(m: ResultsModel): string | null {
   const v = m.verdict;
-  if (!v?.find || v.findInLine || buttonFinds(m)) return null;
+  if (!v?.find || buttonFinds(m)) return null;
+  if (v.findInLine && verdictLine(m) === v.line) return null;
   return v.find;
 }
 

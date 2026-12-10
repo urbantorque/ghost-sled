@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { type VerdictInput, verdictOf } from '../src/game/verdict';
+import type { ResultsModel } from '../src/ui/contract';
+import { tryLine, verdictLine } from '../src/ui/sequence';
 
 // Round 12 (R1, R4, DECISIONS 454): the results' verdict. Against the last run here first, then the best when the best
 // is not that run (R0's words, read right by 30 of 30), and where the time went.
@@ -66,6 +68,19 @@ describe('the verdict', () => {
     expect(v.line).toBe(`2.0${N}s still to find in Timberline Glades`);
     // (A save's first finish is a best with nothing before it: no verdict.)
     expect(verdictOf(run({ newBest: true })).line).toBeNull();
+  });
+
+  it('a Twelve fact on a new best puts the best in the line, and the stage to find on its own line', () => {
+    // (Captured 10 Dec, run 22 from novice-20: "Juno Vale held you off by 1.3 s" and a best by 2.7 s, and "1.8 s still to
+    // find in the last stretch" was said nowhere.)
+    const verdict = verdictOf(run({ time: 130, newBest: true, last: { time: 140, laps: [40, 60, 40] }, best: { time: 135, splits: at([38, 55, 42]) } }));
+    const m = { verdict, finish: { seconds: 130, newBest: true, bestTime: 135 }, twelve: { tone: 'held' } } as unknown as ResultsModel;
+    expect(verdictLine(m)).toBe(`A new best time, 5.0${N}s quicker`);
+    expect(tryLine(m)).toBe(`2.0${N}s still to find in Timberline Glades`);
+    // (Without the fact, the line says it, and once is enough.)
+    const plain = { verdict, finish: { seconds: 130, newBest: true, bestTime: 135 } } as unknown as ResultsModel;
+    expect(verdictLine(plain)).toBe(verdict.line);
+    expect(tryLine(plain)).toBeNull();
   });
 
   it('after a wreck, sets the best against the run when there is no last finish', () => {
