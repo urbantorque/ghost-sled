@@ -41,7 +41,14 @@ if (!LIST.length) {
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const outAt = process.argv.indexOf('--out');
-const outDir = outAt >= 0 && process.argv[outAt + 1] ? process.argv[outAt + 1] : join(root, 'src', 'data', 'ghosts');
+// (--out names a folder, or the run stops before it rides: never a fall back to src/data/ghosts, nor a folder named for
+// the next flag.)
+const outArg = outAt >= 0 ? process.argv[outAt + 1] : undefined;
+if (outAt >= 0 && (!outArg || outArg.startsWith('--'))) {
+  console.error('--out wants a folder after it: nothing written');
+  process.exit(2);
+}
+const outDir = outArg ?? join(root, 'src', 'data', 'ghosts');
 const WINDOW = process.argv.includes('--window');
 mkdirSync(outDir, { recursive: true });
 

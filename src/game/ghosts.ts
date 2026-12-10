@@ -154,8 +154,10 @@ export function realStanding(t: Pick<GhostTrack, 'own' | 'pace' | 'finishTick' |
 
 let nextReq = 1;
 
-/** Round 12 (DECISIONS 454, f2): the rules every bot job's riders ride, the player's own: the window (the record's bit
- *  30) beside round 11's rules with their lines. app.ts runExtra gives the player the same. */
+/** Round 12 (DECISIONS 454, f2): the rules every bot job's riders ride: the window (the record's bit 30) beside round
+ *  11's rules with their lines. The player rides the window too (windowrules.ts liveRules), but the lines only from run
+ *  6, and not at all on the dev server's ?r11rules or ?r10rules, which this constant does not follow: a field before run
+ *  6 rides lines its player does not have (notes/r12-f2.md, "The fields' lamplit lines"). */
 export const JOB_WINDOW = true;
 
 /** A Daily's or a Cup's pool job, as the worker is asked it: with the rules its riders ride (ghostdata.ts WorkerIn). */

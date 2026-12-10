@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { anchorFor, recentFor } from '../src/game/field';
+import { defaultSave, merge } from '../src/game/save';
 
 // Round 12, f2 (notes/r12-f2.md): r1 extends save.runTimes with a sibling field keyed the same way (a run's splits);
 // what field.ts reads of it (anchorFor, recentFor) must not change. Pinned on one save as round 11 reads it, and read
@@ -23,12 +24,17 @@ describe('round 12: field.ts reads save.runTimes as round 11 did', () => {
     }
   });
 
-  it("a save with r1's sibling field beside runTimes reads the same: field.ts is handed runTimes alone", () => {
-    const save = { runTimes: RT, runSplits: { pinecrest: [[30.1, 61.2, 95.3]], gullhaven: [[40, 80, 120]] } };
+  it("a save carrying r1's sibling field, loaded as the game loads one, reads the same anchor and runs", () => {
+    // (save.ts merge is the load: what a stored save becomes before app.ts hands field.ts its d.runTimes. r1's splits
+    // ride beside the times under their own key, and a window run's time is appended to the same list.)
+    const stored = JSON.parse(JSON.stringify({ runTimes: RT, runSplits: { pinecrest: [[30.1, 61.2, 95.3]], gullhaven: [[40, 80, 120]] } }));
+    const d = merge(defaultSave('A'), stored, '2026-12-11');
     for (const [k, w] of Object.entries(WANT)) {
-      expect(anchorFor(save.runTimes, k)).toBeCloseTo(w.anchor, 9);
-      expect(recentFor(save.runTimes, k)).toEqual(w.recent);
+      expect(anchorFor(d.runTimes ?? {}, k), k).toBeCloseTo(w.anchor, 9);
+      expect(recentFor(d.runTimes ?? {}, k), k).toEqual(w.recent);
     }
+    const bare = merge(defaultSave('A'), JSON.parse(JSON.stringify({ runTimes: RT })), '2026-12-11');
+    expect(bare.runTimes).toEqual(d.runTimes);
   });
 
   it('an empty or missing list reads as no runs', () => {

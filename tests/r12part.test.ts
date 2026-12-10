@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { Bot } from '../src/bot/bot';
 import { ChaosEvent, Mood } from '../src/sim/chaos';
 import { STARTER_POOL } from '../src/sim/charms';
-import { VERBS } from '../src/sim/moments';
+import { VERBS, rollForVariant } from '../src/sim/moments';
 import { MOUNTAINS } from '../src/sim/mountains';
 import { PART_FAMILY, type PartMeasure, partDue } from '../src/sim/partcredit';
 import { LANTERN, Sim, type SimConfig } from '../src/sim/sim';
@@ -155,8 +155,9 @@ describe('the sim pays it on a window run, and says what a decision paid', () =>
   it('every decision on a window run carries paid, due, lit and short, and part credit pays some losses', () => {
     let lostPaid = 0;
     let lost = 0;
+    let litLost = 0;
     for (const m of MOUNTAINS) {
-      for (const [k, skill] of [[2, 0.45], [3, 0.8]] as const) {
+      for (const [k, skill] of [[2, 0.45], [3, 0.8], [4, 0.6], [5, 0.45], [6, 0.8], [7, 0.6]] as const) {
         const { moments } = ride({ seed: m.seed, chaos: roll(k), sled: k % 3, mech: { lines: true }, window: true }, skill, k);
         for (const e of moments) {
           const tag = `${m.id} ${e.play.key} ${e.phase}`;
@@ -169,15 +170,100 @@ describe('the sim pays it on a window run, and says what a decision paid', () =>
           const counted = PART_FAMILY[e.play.verb as keyof typeof PART_FAMILY] === 'counted';
           if (!counted) expect(e.short, tag).toBe(-1);
           else if (e.phase === 'won') expect(e.short, tag).toBe(0);
-          else expect(e.n + e.short, tag).toBe(e.of);
+          else {
+            // (A full count can be lost, and pays a quarter: partcredit.ts. The exact shortfalls: the decision made by hand, below.)
+            expect(e.short, tag).toBeGreaterThanOrEqual(0);
+            expect(e.n, tag).toBeLessThanOrEqual(e.of);
+          }
           if (e.phase === 'lost') {
             lost++;
             if (e.due > 0) lostPaid++;
+            if (e.lit) litLost++;
           }
         }
       }
     }
     expect(lost).toBeGreaterThan(10);
     expect(lostPaid).toBeGreaterThan(0);
+    // (Part credit lights a cell on a loss now and then: twice in these 48 rides, which start from the starter charms;
+    // the lab's bots with every charm open, about one ride in six, shots/r12/f2/part-probe.json. When it does, the
+    // moment says so beside the lantern's own event. The exact case is the decision made by hand, below.)
+    expect(litLost).toBeGreaterThan(0);
   }, 120_000);
 });
+/** A window run on mountain `id`, its roll moved to variant v, and one of its plays whose verb is `verb` (and which
+ *  passes `want`), set up as the sim sets a piece up as the rider reaches it, for a decision made by hand. */
+function scripted(verb: string, want: (p: Any) => boolean = () => true): { sim: Any; p: Any } {
+  for (const m of MOUNTAINS)
+    for (let v = 0; v < 3; v++) {
+      const probe = new Sim({ seed: m.seed, chaos: roll(0), sled: 0 }) as Any;
+      const sim = new Sim({ seed: m.seed, chaos: rollForVariant(probe.course, roll(0), v), sled: 0, mech: { lines: true }, window: true }) as Any;
+      const i = sim.plays.findIndex((p: Any) => p.verb === verb && want(p));
+      if (i < 0) continue;
+      sim.mo.active = i;
+      sim.pcStart();
+      sim.events.length = 0;
+      return { sim, p: sim.plays[i] };
+    }
+  throw new Error(`no ${verb} play`);
+}
+
+describe('a decision made by hand: what it is short, what it pays and lights', () => {
+  /** A gates piece of five lost with `got` threaded and the lantern at `lantern`: the loss's event, and whether the
+   *  lantern's own lit event fired. */
+  const gates = (got: number, lantern: number): { e: Any; cell: boolean; gain: number } => {
+    const { sim, p } = scripted('gates');
+    sim.mo.of = 5;
+    sim.mo.n = 0;
+    sim.pc.got = got;
+    sim.s.lantern = lantern;
+    sim.momentPaid(p, false);
+    const e = sim.events.find((x: Any) => x.type === 'moment');
+    return { e, cell: sim.events.some((x: Any) => x.type === 'lantern' && x.phase === 'lit'), gain: sim.s.lantern - lantern };
+  };
+
+  it('a counted loss says the count reached and how far short, whatever ran since the last miss', () => {
+    for (const [got, short] of [[0, 5], [2, 3], [3, 2], [4, 1]]) {
+      const { e } = gates(got, 0);
+      expect(e.phase).toBe('lost');
+      expect(e.n).toBe(got);
+      expect(e.short).toBe(short);
+      expect(e.of).toBe(5);
+    }
+  });
+
+  it('a loss that pays the lantern over a cell says lit, and the lantern says so too; one that does not, neither', () => {
+    // One short of five: four fifths, so half a lantern (partcredit.ts counted).
+    const over = gates(4, LANTERN - 1);
+    expect(over.e.due).toBe(0.5);
+    expect(over.e.paid).toBeGreaterThan(0);
+    expect(over.e.lit).toBe(true);
+    expect(over.cell).toBe(true);
+    const under = gates(4, 0);
+    expect(under.e.due).toBe(0.5);
+    expect(under.e.paid).toBeGreaterThan(0);
+    expect(under.e.lit).toBe(false);
+    expect(under.cell).toBe(false);
+    // Two short of five pays nothing, and lights nothing however near a cell the lantern stands.
+    const none = gates(2, LANTERN - 1);
+    expect(none.e.due).toBe(0);
+    expect(none.e.paid).toBe(0);
+    expect(none.e.lit).toBe(false);
+    expect(none.cell).toBe(false);
+  });
+
+  it("a stomp that is sketchy counts at 0.6, as Soar's other asks do: four seconds landed sketchy pay nothing", () => {
+    const share = (air: number, quality: string): number => {
+      const { sim, p } = scripted('soar', (q) => q.row && !(q.need > 0));
+      sim.pc.air = air;
+      sim.pc.quality = quality;
+      return sim.partMeasure(p).share;
+    };
+    expect(share(4.2, 'clean')).toBeCloseTo(0.67, 9);
+    expect(share(4.2, 'sketchy')).toBeCloseTo(0.67 * 0.6, 9);
+    expect(partDue('soar', false, M({ share: share(4.2, 'clean') }))).toBe(0.25);
+    expect(partDue('soar', false, M({ share: share(4.2, 'sketchy') }))).toBe(0);
+    expect(share(2, 'sketchy')).toBeCloseTo(0.5 * 0.6 * 0.6, 9);
+  });
+});
+

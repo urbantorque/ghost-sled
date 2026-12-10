@@ -207,13 +207,13 @@ export type SimEvent =
   /** A sky gate ridden through. */
   | { type: 'skyGate'; id: number; stage: number }
   /** A set piece's verb (moments.ts) as it plays: 'start' as the rider reaches it, 'step' as a gate is
-   *  threaded, a ring flown or a step stomped (n of `of`), 'miss' as one is not (n back to 0 for gates and
-   *  rings, the run of steps over), 'lead' and 'trail' as the rider passes the race's machine or it passes
-   *  back (the carry: 'trail' as a fall or a ward gutters the flame, 'lead' as it catches again), 'close' as a
-   *  collapse's fall comes within a few metres, and 'won' or 'lost' as it is decided.
+   *  threaded, a ring flown or a step stomped (n of `of`), 'miss' as one is not (n back to 0 for gates; a ring
+   *  missed keeps the rings flown; the run of steps over), 'lead' and 'trail' as the rider passes the race's machine
+   *  or it passes back (the carry: 'trail' as a fall or a ward gutters the flame, 'lead' as it catches again), 'close'
+   *  as a collapse's fall comes within a few metres, and 'won' or 'lost' as it is decided.
    *  Round 12, the window (a run with SimConfig.window, the record's bit 30), on 'won' and 'lost' only (MomentResult):
    *  what the decision paid and lit, and for a counted verb how far short it fell. Its 'lost' n is then the count reached
-   *  (gates and marks threaded in all, a row's best), not the count since the last miss. */
+   *  (gates and marks threaded in all, a row's best), not the gates since the last miss (rings counted so already). */
   | ({ type: 'moment'; index: number; phase: 'start' | 'step' | 'miss' | 'lead' | 'trail' | 'close' | 'won' | 'lost'; n: number; of: number } & Partial<MomentResult>)
   /** The run's legend moment (moments.ts LEGENDS): 'warn' as it comes up, 'start' as the rider reaches it, 'step'
    *  as a ribbon lights another quarter lantern (n quarters), 'end' as the rider leaves it. */
@@ -690,8 +690,8 @@ export class Sim {
     // (How many gates stand: the Almanac opens the second and third. Absent, all three.)
     const gates = config.charmGates === 1 || config.charmGates === 2 ? config.charmGates : 3;
     const zs = this.course.charmGateZs.slice(0, gates);
-    // (Round 12, the window: from run 2 the first gate stands where the field has spread, charms.ts FIRST_GATE_Z. The
-    // place is the run's, from its config: the course is shared by every run of its seed.)
+    // (Round 12, the window: from the save's run 2 the first gate stands where the field has spread, on four mountains,
+    // charms.ts FIRST_GATE_Z. The place is the run's, from its config: the course is shared by every run of its seed.)
     if (this.w && zs.length) zs[0] = firstGateZ(namedMountain(config.seed), config.firstRun === true);
     this.gate0 = zs.length ? zs[0] : START_GATE_Z;
     this.charmGates = zs.map((z, index): CharmGate => ({ index, z, x: this.course.safeX(z), offers: [-1, -1, -1], lane: -1, pick: -1 }));
@@ -749,9 +749,10 @@ export class Sim {
   lightScore = 0;
   /** The finish's bonus: flat, plus what the run beat par by. */
   finishBonus = 0;
-  /** Round 12, the window (DECISIONS 441): the score as it stood at the line, every metre to it and none past it, or -1
-   *  before the line and on a run without the window (whose score counts the metres it coasts past the line, as it
-   *  always did: the finish's 52,844 against the results' 52,917). Never hashed. */
+  /** Round 12, the window (DECISIONS 441): the score as it stood at the line, every metre to it and none past it (and a
+   *  showdown decided on the line, whose token comes the tick after: showdownWon), or -1 before the line and on a run
+   *  without the window (whose score counts the metres it coasts past the line, as it always did: the finish's 52,844
+   *  against the results' 52,917). Never hashed. */
   private lineScore = -1;
   /** The tick each stage line was crossed. */
   readonly stageTicks: number[] = [];
@@ -1168,6 +1169,17 @@ export class Sim {
     this.stats.showdowns++;
     this.style('showdown', SHOWDOWN_POINTS);
     this.events.push({ type: 'rival', kind: 'showdown', gain: this.s.lantern - before });
+    // (Round 12, the window: a showdown run to the line is decided on the tick the line is crossed, and its token comes
+    // the tick after, once the line's score has stopped counting. It was won at the line, so it is paid there: banked at
+    // once, into the line's score, as a run without the window banks it on the coast. Nothing else is banked past the
+    // line: the finish banked the combo, and the token comes the next tick.)
+    if (this.lineScore >= 0) {
+      const banked = this.combo.bank();
+      if (banked > 0) {
+        this.events.push({ type: 'comboBank', points: banked, mult: this.combo.lastMult });
+        this.lineScore += banked;
+      }
+    }
   }
 
   /** A wisp stolen from a rival passed close (LogEvent.Steal): a third of a cell and the points. (Round 11: on a run
@@ -3330,12 +3342,13 @@ export class Sim {
         m.share = clamp(mo.pace / Math.max(1, p.need), 0, 1);
         break;
       case 'soar': {
-        // (Never flown: nothing. Long in the air: its time over the time asked. Stomped: a clean flight of four seconds is
-        // two thirds of it. Across: how near the far shelf it came down. A sketchy landing counts at 0.6.)
+        // (Never flown: nothing. Long in the air: its time over the time asked. Stomped: a flight of four seconds or more
+        // is two thirds of it, a shorter one less. Across: how near the far shelf it came down. Whichever it asked, a
+        // sketchy landing counts at 0.6: a sketchy stomp's four seconds are 0.4, and pay nothing.)
         if (pc.air < 0) break;
         const rough = pc.quality === 'sketchy' ? 0.6 : 1;
         if (p.need > 0) m.share = clamp((pc.air * TICK_RATE) / p.need, 0, 1) * rough;
-        else if (p.row) m.share = pc.air >= 4 ? 0.67 : clamp(pc.air / 4, 0, 1) * 0.6;
+        else if (p.row) m.share = (pc.air >= 4 ? 0.67 : clamp(pc.air / 4, 0, 1) * 0.6) * rough;
         else m.share = clamp(1 - (p.far - s.z) / 60, 0, 1) * rough;
         break;
       }

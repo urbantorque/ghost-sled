@@ -36,6 +36,7 @@ import { CRASH_PACK_MAX_MS, CRASH_PACK_NEAR_M, CRASH_RESULTS_MS, CRASH_RESULTS_R
 import { type OldLink, linkLine, linkMountain, readChallengeLink, targetZ } from './challenge';
 import type { Director } from './director';
 import { anchorFor, fieldCount, pickField, poolTime, recentFor } from './field';
+import { duelsOn, liveRules, recordRules, trialRules } from './windowrules';
 import { PoolGhostData } from './ghostdata';
 import { GhostEntry, GhostManager, GhostPose, RaceEvent, emptyPose, realStanding, trackStanding } from './ghosts';
 import { type CupMountain, type RideMountain, cupChaos, cupMountain, weekKey, weekNumber } from './cup';
@@ -61,7 +62,6 @@ import { challengeShareTitle, crashLine, dailyHook, ellipsize, friendLine, liveM
 import { ResolutionScaler, TierController, deviceClimbCeiling, guessTier } from './quality';
 import { Rumble } from './rumble';
 import { type InputSource, Run, type RunExtra, copySnap, emptySnap, lerpSnap } from './run';
-import { LINES_RUN } from '../sim/mech';
 import { charmGatesOf, charmPoolOf, firstRunOf } from './charmpool';
 import { lanternSignals } from './charmsignals';
 import { ALL_CHARMS, CHARMS } from '../sim/charms';
@@ -1172,11 +1172,9 @@ export class App {
     if (!extra.firstRun) delete extra.firstRun;
     // Round 11 (DECISIONS 435): every run rides the new rules, the ghosts' gift from run 1 and the lamplit lines from
     // run 6, in every mode; the record says so. (Dev: ?lamps stands the lines on any run, ?r10rules rides round 10's.)
-    extra.mech = { lines: d.runs + 1 >= LINES_RUN || (DEV_ON && DEV.has('lamps')) };
-    // (Round 12, DECISIONS 454: and the window's, the record's bit 30, only beside them. Dev server: ?r11rules rides 11's.)
-    extra.window = true;
-    if (DEV_ON && DEV.has('r10rules')) delete extra.mech;
-    if (!extra.mech || (import.meta.env.DEV && DEV.has('r11rules'))) delete extra.window;
+    // (Round 12, DECISIONS 454: and the window's, the record's bit 30, only beside them. Dev server: ?r11rules rides 11's.
+    // windowrules.ts, pinned by tests/r12rules.test.ts.)
+    Object.assign(extra, liveRules(d.runs, { lamps: DEV_ON && DEV.has('lamps'), r10: DEV_ON && DEV.has('r10rules'), r11: import.meta.env.DEV && DEV.has('r11rules') }));
     // (Round 12, dev server only: the feel build's candidates, feeldev.ts. A release never sets one.)
     if (import.meta.env.DEV && FEEL?.sim) extra.feel = FEEL.sim;
     return extra;
@@ -2402,7 +2400,7 @@ export class App {
         // (fox84's 3,584 m run hit a tree at 216 m).
         source = { sample: () => { const b = log.inputs[Math.min(i++, log.inputs.length - 1)] ?? 4; return { steer: b & 15, action: (b & 16) !== 0, draft: (b & 32) !== 0, spirit: (b & 64) !== 0 }; } };
         demo = true;
-        this.demoExtra = { charmPool: rec.charmPool, ...(rec.charmGates ? { charmGates: rec.charmGates } : {}), ...(rec.carry ? { carry: rec.carry } : {}), ...(rec.firstRun ? { firstRun: true } : {}), ...(rec.mech ? { mech: rec.mech } : {}), ...(rec.mech && rec.window ? { window: true } : {}) };
+        this.demoExtra = { charmPool: rec.charmPool, ...(rec.charmGates ? { charmGates: rec.charmGates } : {}), ...(rec.carry ? { carry: rec.carry } : {}), ...(rec.firstRun ? { firstRun: true } : {}), ...recordRules(rec) };
         chaos = rec.chaos;
         this.chaos = chaos;
         sled = rec.sled;
@@ -2431,14 +2429,12 @@ export class App {
     // gates stand as on any run, three, and it is never a save's first run.)
     const tc = trial ? trialConfig(trial, sled) : null;
     if (tc) {
-      const mech = extra.mech;
-      const win = extra.window;
+      const rules = trialRules(extra);
       for (const k of Object.keys(extra) as Array<keyof RunExtra>) delete extra[k];
       extra.charmPool = tc.charmPool;
-      // (Round 11: a Trial rides the new rules as every mode does.)
-      if (mech) extra.mech = mech;
-      // (Round 12: and the window's, as the Trial's field rides them, trialfield.ts.)
-      if (mech && win) extra.window = true;
+      // (Round 11: a Trial rides the new rules as every mode does. Round 12: and the window's, as the Trial's field rides
+      // them, trialfield.ts.)
+      Object.assign(extra, rules);
       // (Round 12, dev server only: and the feel build's candidates, so a Trial rides what the tag names.)
       if (import.meta.env.DEV && FEEL?.sim) extra.feel = FEEL.sim;
     }
@@ -2447,7 +2443,7 @@ export class App {
     if (tc) this.run.onStep = (s) => tallyStep(this.trialTally, s);
     this.run.draftProbe = demo ? null : this.ghosts.draftProbe;
     // (Round 8: the field's showdowns and spirit steals; a demo replays its own log and decides nothing.)
-    this.run.rivalProbe = demo ? null : this.ghosts.rivalProbe(this.run.sim.course.finishZ, this.run.sim.mx !== null, !(this.run.sim.w && this.run.sim.config.firstRun));
+    this.run.rivalProbe = demo ? null : this.ghosts.rivalProbe(this.run.sim.course.finishZ, this.run.sim.mx !== null, duelsOn(this.run.sim));
     // (Round 11, the course0 lane, dev only: a demo replays its record's own tokens too, a showdown won or a wisp stolen,
     // at the ticks the record has them, as replayRecord does. Nearly every pool record carries some, and without them
     // the demo left its record within seconds: the stills showed a run nobody rode.)

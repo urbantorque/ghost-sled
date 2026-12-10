@@ -10,7 +10,7 @@ import { hashString } from '../src/sim/prng';
 import { dailyKey, dailyMountain, MOUNTAINS } from '../src/sim/mountains';
 import { courseFor } from '../src/sim/course';
 import { rollForVariant } from '../src/sim/moments';
-import { isWindowRecord, recordFromString } from '../src/sim/replay';
+import { isWindowRecord, recordFromString, recordToString } from '../src/sim/replay';
 import { Sim } from '../src/sim/sim';
 
 // Round 12, f2 (notes/r12-f2.md, DECISIONS 454): the bots ride what the player rides. A Daily's, a Cup's and a Trial's
@@ -95,12 +95,27 @@ describe('round 12: the window bots', () => {
   });
 
   it('runBot with no rules rides as it always did: the same record as before the window', () => {
+    // (Each ride's record string, hashed, as the base this lane was cut from rode it (round-12 7fd57092): a ride the
+    // window's bot changes touch, getting up, the slalom, the lamps, would move it. tests/five.test.ts pins the five's.)
+    const fnv = (str: string): string => {
+      let h = 0x811c9dc5;
+      for (let i = 0; i < str.length; i++) h = Math.imul(h ^ str.charCodeAt(i), 0x01000193) >>> 0;
+      return h.toString(16).padStart(8, '0');
+    };
+    const BASE: [string, number, number, string, number, number][] = [
+      ['pinecrest', 1, 60 * 20, 'ed43edd8', 1200, 8607],
+      ['gablefall', 0, 60 * 45, 'd76299ac', 2700, 2899],
+      ['gullhaven', 2, 60 * 30, 'be794ace', 1800, 1887],
+    ];
+    for (const [id, mood, ticks, hash, t, score] of BASE) {
+      const seed = MOUNTAINS.find((m) => m.id === id)!.seed;
+      const r = runBot(seed, { mood, event: 0, seed: 0x1234 }, { skill: 0.5, seed: 77, sled: 0, name: 'A' }, ticks, undefined, {}).record;
+      expect([fnv(recordToString(r)), r.ticks, r.score], id).toEqual([hash, t, score]);
+      expect(r.window, id).toBeUndefined();
+      expect(r.mech, id).toBeUndefined();
+    }
     const def = MOUNTAINS[0];
     const chaos = { mood: 1, event: 0, seed: 0x1234 };
-    const a = runBot(def.seed, chaos, { skill: 0.5, seed: 77, sled: 0, name: 'A' }, 60 * 20);
-    const b = runBot(def.seed, chaos, { skill: 0.5, seed: 77, sled: 0, name: 'A' }, 60 * 20, undefined, {});
-    expect(b.record).toEqual(a.record);
-    expect(a.record.window).toBeUndefined();
     const w = runBot(def.seed, chaos, { skill: 0.5, seed: 77, sled: 0, name: 'A' }, 60 * 20, undefined, { window: true });
     expect(w.record).toMatchObject({ mech: { lines: true }, window: true });
   });
@@ -149,16 +164,18 @@ describe('round 12: the window bot on the beam, the stacks and the lamplit lines
     const on: { won: string[] }[] = [];
     const off: { won: string[] }[] = [];
     for (let v = 0; v < 3; v++)
-      for (let i = 0; i < 4; i++) {
+      for (let i = 0; i < 12; i++) {
         on.push(ride('gullhaven', v, i, true));
-        off.push(ride('gullhaven', v, i, false));
+        if (i < 4) off.push(ride('gullhaven', v, i, false));
       }
+    // (12 rides without the window: none through the beam.)
     expect(won(off, 'lighthouse')).toBe(0);
-    // (12 rides: 8 and 9 won with S1 on, the f2 lab's figure; at least half asked.)
-    expect(won(on, 'lighthouse')).toBeGreaterThanOrEqual(6);
-    expect(won(on, 'seastacks')).toBeGreaterThanOrEqual(6);
-    expect(won(on, 'seastacks')).toBeGreaterThan(won(off, 'seastacks'));
-  }, 60_000);
+    // (36 rides with it: 22 and 31 won with Gullhaven's first gate at 110 m, 30 and 28 with it at 450 m, where wave A's
+    // first pass had it; the odds lab's 120 meetings, 71% and 84%. At least half asked.)
+    expect(won(on, 'lighthouse')).toBeGreaterThanOrEqual(18);
+    expect(won(on, 'seastacks')).toBeGreaterThanOrEqual(18);
+    expect(won(on, 'seastacks') / on.length).toBeGreaterThan(won(off, 'seastacks') / off.length);
+  }, 120_000);
 
   it('goes for a lamplit line and lights it, keeping its lantern on it', () => {
     let lit = 0;

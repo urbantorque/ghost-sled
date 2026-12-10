@@ -254,16 +254,39 @@ export function headerFromString(s: string): RecordHeader {
   return readHeader(fromBase64Url(s));
 }
 
+/** What fromBase64Url reads: its letters, '+' and '/' for '-' and '_', and '=' only at the end. */
+const B64_RECORD = /^[A-Za-z0-9_+/-]*=*$/;
+
 /** Round 12 (DECISIONS 454): was this record ridden under the window's rules (bit 30)? It takes the stored string form
- *  (recordToString's, the one a BestRun keeps). An empty or unreadable record is false: the old rules'. Cheap: it decodes
- *  the header and the word after the name, never the log. */
+ *  (recordToString's, the one a BestRun keeps). An empty or unreadable record is false: the old rules'. It agrees with
+ *  `recordFromString(record).window === true` (false where that throws) on every string (tests/r12window.test.ts), and
+ *  is cheap: it checks the string's letters, then decodes the header, the name's length, the word after the name and a
+ *  carry's six bytes, never the log, and makes decodeRecord's checks on those alone. */
 export function isWindowRecord(record: string): boolean {
-  if (!record) return false;
-  try {
-    return recordFromString(record).window === true;
-  } catch {
-    return false;
+  if (!record || !B64_RECORD.test(record)) return false;
+  const clean = record.replace(/=+$/, '');
+  // (The record's length in bytes, as fromBase64Url would give it, and its first 28 + 255 + 4 + 6 at most.)
+  const length = Math.floor((clean.length * 6) / 8);
+  if (length < 28) return false;
+  const d = fromBase64Url(clean.slice(0, Math.ceil(((28 + 255 + 4 + CARRY_BYTES) * 8) / 6)));
+  if (d[0] !== MAGIC0 || d[1] !== MAGIC1 || d[3] !== SIM_VERSION) return false;
+  const format = d[2];
+  if (format !== VERSION && format !== VERSION_MECH) return false;
+  // (decodeRecord's ranges: the mood (byte 8's low four bits), the event (9) and the sled (14).)
+  if ((d[8] & 15) > 6 || d[9] > 4 || d[14] > 15) return false;
+  const nameLen = d[27];
+  const o = 28 + nameLen;
+  if (o + 4 > length) return false;
+  const word = (d[o] | (d[o + 1] << 8) | (d[o + 2] << 16) | (d[o + 3] << 24)) >>> 0;
+  if (format === VERSION && word >>> 28 !== 0) return false;
+  if (format === VERSION_MECH && ((word & MECH_BIT) === 0 || word >>> 31 !== 0)) return false;
+  if (word & CARRY_BIT) {
+    const c = o + 4;
+    if (c + CARRY_BYTES > length) return false;
+    if ((d[c] | (d[c + 1] << 8)) > 300 || d[c + 2] > 3) return false;
+    for (let i = 3; i < 6; i++) if (d[c + i] !== 255 && d[c + i] > 23) return false;
   }
+  return (word & WINDOW_BIT) !== 0;
 }
 
 /** The SimConfig a record rides on: every replay builds its Sim from this, never by hand. */

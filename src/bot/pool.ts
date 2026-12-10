@@ -54,8 +54,9 @@ export interface PoolOptions {
   maxTicks?: number;
   /** Called once with every candidate run after selection. */
   report?: (runs: PoolRun[]) => void;
-  /** Round 12 (DECISIONS 454): ride the window, the player's rules (bot.ts BotRules): every rider of the pool, so a Daily's
-   *  and a Cup's field ride what the player rides. Absent: round 10's rules, as the bundled pools were made. */
+  /** Round 12 (DECISIONS 454): ride the window (bot.ts BotRules) with round 11's rules and their lamplit lines: every
+   *  rider of the pool, so a Daily's and a Cup's field ride the player's rules, the lines as a player has them from run
+   *  6. Absent: round 10's rules, as the bundled pools were made. */
   window?: boolean;
 }
 

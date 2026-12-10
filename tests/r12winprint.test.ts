@@ -9,15 +9,18 @@ import { recordFromString, recordToString, replayRecord } from '../src/sim/repla
 // never moves; this one moves only when the window's contents do. A failure here outside a change to the window means a
 // merge moved it: find it. When F1 lands (WINDOW_FEEL gains the owner's switches), or anything else goes in behind the
 // bit before the first window record ships, re-capture it once, here, with the reason in the notes. After that, never.
+// (Re-captured once since wave A's first pass: the critics' pass moved the first gates onto fair ground, Pinecrest's
+// and Gullhaven's back to 110 m, and paid a showdown decided on the line. Gablefall and the Old Run did not move.
+// notes/r12-f2.md "The first gate's place, on fair ground".)
 
 const PRINT: Record<string, [string, number, number]> = {
-  pinecrest: ['79764456', 7778, 99044],
-  frostfang: ['c26d8830', 8305, 53896],
-  ember: ['99157f2c', 8203, 131608],
-  sakura: ['8e754189', 8063, 65716],
-  lanternfall: ['c200b3b1', 7921, 102324],
+  pinecrest: ['4328d678', 8491, 88710],
+  frostfang: ['8ea6420d', 8418, 47688],
+  ember: ['be8381ed', 8380, 85714],
+  sakura: ['b06ef44b', 8044, 67735],
+  lanternfall: ['f5f463e4', 8274, 83883],
   oldrun: ['90f7627e', 5620, 24174],
-  gullhaven: ['7f5672d9', 9000, 81460],
+  gullhaven: ['64aa5b85', 9000, 29382],
   gablefall: ['bbe6af3e', 7695, 46752],
 };
 

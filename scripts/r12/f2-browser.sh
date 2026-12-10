@@ -21,7 +21,7 @@ echo "== took $slot $(date '+%H:%M:%S')"
 playwright-cli -s="$S" open --config=.playwright/cli-headless.config.json >/dev/null 2>&1
 playwright-cli -s="$S" eval "window.__f2Cfg = { base: 'http://127.0.0.1:4932/', out: '$OUT/', secs: $SECS }" >/dev/null 2>&1
 t0=$(date +%s)
-timeout 900 playwright-cli -s="$S" --raw run-code --filename=scripts/r12/f2-browser.js >"$OUT/result.json" 2>&1
+timeout 1500 playwright-cli -s="$S" --raw run-code --filename=scripts/r12/f2-browser.js >"$OUT/result.json" 2>&1
 echo "== run-code exit $? in $(($(date +%s) - t0)) s"
 head -c 600 "$OUT/result.json"
 echo

@@ -3,7 +3,7 @@ import { Bot } from '../src/bot/bot';
 import { GhostManager } from '../src/game/ghosts';
 import { datan2, wrapAngle } from '../src/sim/dmath';
 import { MOUNTAINS } from '../src/sim/mountains';
-import type { RiderPoint } from '../src/sim/rivals';
+import { type RiderPoint, SHOWDOWN_POINTS } from '../src/sim/rivals';
 import { LANTERN, Sim, type SimConfig } from '../src/sim/sim';
 
 // Round 12, f2 (notes/r12-f2.md, DECISIONS 454 item 1): round 11's sim list, each behind the window (the record's bit
@@ -40,6 +40,46 @@ describe("round 12: a run's points stop at the line (DECISIONS 441)", () => {
     expect(r.after - r.atLine).toBeGreaterThanOrEqual(Math.floor(r.maxZ) - Math.ceil(r.finishZ) - 1);
     expect(r.after).toBeGreaterThan(r.atLine + 20);
   }, 60_000);
+
+  /** The same ride to the line, then a showdown's token at the start of the tick after it (as replay.ts applies it, and
+   *  as run.ts and the bot's generator push it once rivals.ts has decided a showdown whose marker is the line), or none;
+   *  the score after a coast, and what the showdown's style paid. */
+  const showdownAtLine = (win: boolean, token: boolean): { atLine: number; after: number; paid: number; level: number } => {
+    const sim = new Sim(cfg(win, 3));
+    const bot = new Bot(sim, { skill: 0.8, seed: 99, sled: 0, name: 'Lab', style: 'racer', charmPool: POOL });
+    while (!sim.s.crashed && !sim.finished && sim.tick < 60 * 400) {
+      sim.step(bot.input());
+      bot.observe();
+    }
+    const atLine = sim.score;
+    let paid = 0;
+    let level = -1;
+    if (token) {
+      sim.showdownWon();
+      for (const e of sim.events) if (e.type === 'style' && e.kind === 'showdown') paid = e.points * e.mult;
+      level = sim.s.flowLevel;
+    }
+    for (let k = 0; k < 300; k++) {
+      sim.step(bot.input());
+      bot.observe();
+    }
+    return { atLine, after: sim.score, paid, level };
+  };
+
+  it("a showdown decided on the line is paid into the line's score: its token comes the tick after (rivals.ts markerZ)", () => {
+    const plain = showdownAtLine(true, false);
+    const won = showdownAtLine(true, true);
+    expect(won.atLine).toBe(plain.atLine);
+    expect(plain.after).toBe(plain.atLine);
+    // (The showdown's own points, as Spirit Flow pays them: SHOWDOWN_POINTS at level 0, +10% a level.)
+    expect(won.paid).toBe(Math.round(SHOWDOWN_POINTS * (1 + 0.1 * won.level)));
+    expect(won.paid).toBeGreaterThanOrEqual(SHOWDOWN_POINTS);
+    expect(won.after - plain.after).toBe(won.paid);
+    // A run without the window was paid the same, on its coast.
+    const old = showdownAtLine(false, true);
+    const oldPlain = showdownAtLine(false, false);
+    expect(old.after - oldPlain.after).toBe(old.paid);
+  }, 120_000);
 });
 
 describe('round 12: a save heads down the course, with a 2 s grace (DECISIONS 443, 437)', () => {

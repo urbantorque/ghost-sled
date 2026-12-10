@@ -7,7 +7,7 @@ import { STARTER_POOL } from '../src/sim/charms';
 import { WINDOW_FEEL } from '../src/sim/feel';
 import { InputRecorder } from '../src/sim/input';
 import { MOUNTAINS } from '../src/sim/mountains';
-import { type RunRecord, isWindowRecord, recordFromString, recordToString, replayRecord, simConfigOf } from '../src/sim/replay';
+import { type RunRecord, encodeRecord, isWindowRecord, recordFromString, recordToString, replayRecord, simConfigOf, toBase64Url } from '../src/sim/replay';
 import { Sim, type SimConfig } from '../src/sim/sim';
 
 // Round 12, the sim's window (DECISIONS 454, notes/r12-f2.md): one SimConfig field, `window`, carried by the record's bit
@@ -66,6 +66,52 @@ describe('isWindowRecord: the export r1 reads a best by', () => {
     expect(recordFromString(s).window).toBe(true);
     // (A record cut short is unreadable, so the old rules'.)
     expect(isWindowRecord(s.slice(0, 20))).toBe(false);
+  });
+
+  it('agrees with recordFromString on window, old-rules, empty, garbage, cut and altered records, from the header alone', () => {
+    const slow = (r: string): boolean => {
+      try {
+        return recordFromString(r).window === true;
+      } catch {
+        return false;
+      }
+    };
+    const w = windowRun({ seed: MOUNTAINS[0].seed, chaos: roll(3), sled: 0, mech: { lines: true }, window: true }, 0.5, 3, 600).rec;
+    const r11 = windowRun({ seed: MOUNTAINS[1].seed, chaos: roll(4), sled: 0, mech: { lines: false } }, 0.5, 4, 600).rec;
+    const bases: RunRecord[] = [
+      w,
+      { ...w, name: 'A Much Longer Name', firstRun: true },
+      { ...w, carry: { lantern: 120, getUps: 2, charms: [3, 17] } },
+      r11,
+      { ...r11, carry: { lantern: 300, getUps: 3, charms: [] } },
+      recordFromString(poolOf('gullhaven')[0].record),
+    ];
+    const cases: string[] = ['', 'hello', 'R1M', '====', 'R1M=x', '!!!!', 'R1M ', 'A'.repeat(40), '_'.repeat(400)];
+    for (const rec of bases) {
+      const str = recordToString(rec);
+      cases.push(str, `${str}=`, `${str}==`, str.replace(/-/g, '+').replace(/_/g, '/'));
+      // Cut short at every length through the header, the name, the word and a carry, and a few past them.
+      for (let n = 0; n <= Math.min(str.length, 80); n++) cases.push(str.slice(0, n));
+      for (const n of [100, 200, 400]) if (n < str.length) cases.push(str.slice(0, n));
+      // A bad letter in the log, far past anything this reads: recordFromString throws, so this must say false too.
+      cases.push(`${str.slice(0, 120)}*${str.slice(121)}`);
+      // Every byte through the word and a carry set to values on each side of decodeRecord's ranges.
+      const bytes = encodeRecord(rec);
+      for (let i = 0; i < Math.min(bytes.length, 50); i++)
+        for (const v of [0, 1, 2, 3, 4, 5, 6, 7, 15, 16, 23, 24, 0x10, 0x40, 0x50, 0x80, 0xc0, 255, bytes[i] ^ 0x40, bytes[i] ^ 0x80]) {
+          const b = bytes.slice();
+          b[i] = v;
+          cases.push(toBase64Url(b));
+        }
+    }
+    let windows = 0;
+    for (const c of cases) {
+      const want = slow(c);
+      expect(isWindowRecord(c), c.slice(0, 48)).toBe(want);
+      if (want) windows++;
+    }
+    expect(windows).toBeGreaterThan(100);
+    expect(cases.length - windows).toBeGreaterThan(1000);
   });
 });
 

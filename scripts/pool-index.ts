@@ -13,6 +13,11 @@ import type { PoolGhostData } from '../src/game/ghostdata';
 
 const outAt = process.argv.indexOf('--out');
 const scratch = outAt >= 0 ? process.argv[outAt + 1] : '';
+// (--out names a folder, or nothing is written: never src/game/poolindex.json in its place.)
+if (outAt >= 0 && (!scratch || scratch.startsWith('--'))) {
+  console.error('--out wants a folder after it: nothing written');
+  process.exit(2);
+}
 const dir = scratch || join(process.cwd(), 'src/data/ghosts');
 const out = scratch ? join(scratch, 'poolindex.json') : join(process.cwd(), 'src/game/poolindex.json');
 const ids = readdirSync(dir)

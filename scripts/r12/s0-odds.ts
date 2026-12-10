@@ -4,9 +4,17 @@
 // for every set piece met: won or lost, and how close. Node only; nothing in the game imports it.
 // A lab sweep: run it in the heavy slot, one process.
 //   npx tsx scripts/r12/s0-odds.ts [--seeds 30] [--pilots novice,mid,expert,first,bot15,bot45,bot80]
-//        [--mountains pinecrest,ember] [--tune <name>[,<name>]] [--out <file.json>] [--window]
-// (Round 12, f2: --window rides round 12's window, the record's bit 30 with round 11's rules and lines: S1's odds, the
-// window's bot and every other change inside it. Without it, round 11's rules as before.)
+//        [--mountains pinecrest,ember] [--tune <name>[,<name>]] [--out <file.json>] [--window [--lines off]]
+//        [--gate <mountain>:<z>[,...]] [--lane 0|1|2]
+// (Round 12, f2: --window rides round 12's window, the record's bit 30 with round 11's rules (bit 28) and the lamplit
+// lines (bit 29) on every ride: S1's odds, the window's bot and every other change inside it, and the first gate where
+// charms.ts FIRST_GATE_Z puts it from run 2. Without it, round 10's rules: no mech at all. In this lab that rides as
+// round 11's game rides runs 2 to 5 without the window (no lines; the ghosts' gift needs a token, and the lab passes
+// none), not as the shipped game's run 6 on, which has the lines. --lines off rides the window without the lines.
+// --gate moves a mountain's first gate for the lab alone, by writing over FIRST_GATE_Z before the first ride, so the
+// gate's part in a piece's odds can be told from the window's other changes; 110 is where run 1 and old rules have it.
+// --lane sends the lab pilots (first, mid, expert) through every charm gate's one arch, 1 the middle on the line, in
+// place of their own choice: whether a gate costs a piece by the arch it sends a rider through.)
 //
 // The pilots (scripts/playtest/labpilots.ts, src/bot/bot.ts):
 //   novice   the classic novice: tries what a careful beginner can (gates, rings, the guide light, the lamps), spends
@@ -32,6 +40,7 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { Bot } from '../../src/bot/bot';
+import { FIRST_GATE_Z } from '../../src/sim/charms';
 import { courseFor } from '../../src/sim/course';
 import { gateX, machineZ, pathX, planMoments, rollForVariant } from '../../src/sim/moments';
 import { MOUNTAINS } from '../../src/sim/mountains';
@@ -53,6 +62,13 @@ const PILOTS = opt('pilots', 'novice,mid,expert,first,bot15,bot45,bot80').split(
 const ONLY = opt('mountains', '');
 const TUNE = opt('tune', '');
 const WINDOW = argv.includes('--window');
+const LINES = opt('lines', 'on') !== 'off';
+const LANE = opt('lane', '') === '' ? undefined : +opt('lane', '');
+for (const kv of opt('gate', '') ? opt('gate', '').split(',') : []) {
+  const [k, z] = kv.split(':');
+  if (!MOUNTAINS.some((m) => m.id === k) || !(+z > 0)) throw new Error(`--gate wants <mountain>:<z>, one of ${MOUNTAINS.map((m) => m.id).join(', ')}`);
+  (FIRST_GATE_Z as Record<string, number>)[k] = +z;
+}
 const OUT = opt('out', `C:/Users/roger/OneDrive/Desktop/Ghost Sled/shots/r12/${WINDOW ? 'f2' : 's0'}/odds${TUNE ? `-${TUNE.replace(/,/g, '+')}` : ''}${WINDOW ? '-window' : ''}.json`);
 const MAX = 900 * 60;
 const POOL = (1 << 24) - 1;
@@ -96,7 +112,7 @@ function ride(id: string, pilot: string, i: number, v: number): Ride {
   const course = courseFor(def.seed);
   const seed = seedOf(i);
   const roll = rollForVariant(course, rollOf(seed), v);
-  const sim = new Sim({ seed: def.seed, chaos: roll, sled: 0, charmPool: POOL, ...(WINDOW ? { mech: { lines: true }, window: true } : {}) }) as Any;
+  const sim = new Sim({ seed: def.seed, chaos: roll, sled: 0, charmPool: POOL, ...(WINDOW ? { mech: { lines: LINES }, window: true } : {}) }) as Any;
   if (TUNE) applyTune(sim, TUNE.split(',').map((t) => TUNES[t]));
   let next: () => number;
   let after: (() => void) | undefined;
@@ -108,7 +124,7 @@ function ride(id: string, pilot: string, i: number, v: number): Ride {
   } else {
     const view = pilot === 'first' ? firstView(sim) : sim;
     const hands = pilot === 'first' ? 'mid' : pilot;
-    const p = hands === 'novice' ? classic('novice', view, seed, KIT) : trickster(hands as 'mid' | 'expert', view, seed, KIT);
+    const p = hands === 'novice' ? classic('novice', view, seed, KIT) : trickster(hands as 'mid' | 'expert', view, seed, LANE === undefined ? KIT : { ...KIT, lane: LANE });
     const spend = spenderFor(hands, view, seed);
     next = () => {
       const o = p();

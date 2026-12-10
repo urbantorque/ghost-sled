@@ -196,7 +196,8 @@ export function trialMountain(t: Trial): (typeof MOUNTAINS)[number] {
 
 /** Everything a Trial's run hands the sim: the mountain's seed, the week's chaos, the sled ridden and the week's
  *  charm pool. The gates stand as on any run (three), and a Trial is never a first run or a leg of a night. (Round 12,
- *  f2's hunk: `window`, the rules its field rides, the window's beside round 11's with their lines, as the player's.) */
+ *  f2's hunk: `window`, the rules its field rides, the window's beside round 11's with their lines. The player's Trial
+ *  run keeps its own round 11 rules and the window (windowrules.ts trialRules), so its lines stand only from run 6.) */
 export function trialConfig(t: Trial, sled: number, window = false): SimConfig {
   const c: SimConfig = { seed: trialMountain(t).seed, chaos: t.chaos, sled, charmPool: t.charmPool };
   if (window) {

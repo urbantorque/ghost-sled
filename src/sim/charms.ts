@@ -111,10 +111,17 @@ export const LANE_W = 4.6;
 /** Where the gates stand: the start's on its run-in, the rest this far past each stage line. */
 export const START_GATE_Z = 110;
 export const GATE_PAST_LINE = 100;
-/** Round 12, the window (DECISIONS 454, notes/r12-f0.md "The first charm gate's place"): from run 2 a named mountain's
- *  first gate stands on open snow where the field has spread, before its first set piece. Run 1 keeps START_GATE_Z, and
- *  so do Gablefall and the Old Run (they open on a set piece) and a Daily and a Cup in wave A. */
-export const FIRST_GATE_Z: Readonly<Record<string, number>> = { pinecrest: 500, frostfang: 500, ember: 500, sakura: 500, lanternfall: 650, gullhaven: 450 };
+/** Round 12, the window (DECISIONS 454, notes/r12-f0.md "The first charm gate's place", notes/r12-f2.md "The first
+ *  gate's place, on fair ground"): from the save's run 2 these mountains' first gates stand where the field has spread,
+ *  on ground as clear as a threshold's (scripts/r12/gateground.ts, held by tests/r12gates.test.ts: nothing standing within
+ *  the arches' span from 60 m above, no kicker, mogul, rail, drop or ice, wide enough, no set piece or legend within
+ *  30 m, and no bot thrown over it by the ground), at least 240 m above the first set piece. The course keeps nothing
+ *  clear for them, so each was read off the course, not taken from F0's first places (500 and 650 m stood on trees,
+ *  ice, moguls, a rail and the leap's landing). Run 1 keeps START_GATE_Z, and so do Pinecrest (no clear ground where the
+ *  field has spread that does not cost the First Drop: past 505 m a rider coming out of an outer arch meets its card
+ *  off the line), Gullhaven (its gullies, the Lighthouse and a legend fill the course to 1,250 m, and before them the
+ *  field is one pack), Gablefall and the Old Run (they open on a set piece), and a Daily and a Cup in wave A. */
+export const FIRST_GATE_Z: Readonly<Record<string, number>> = { frostfang: 575, ember: 880, sakura: 620, lanternfall: 540 };
 
 /** Round 12, the window: the first charm gate's z on a run (`named` the mountain's id, null a Daily's or a Cup's). */
 export function firstGateZ(named: string | null, firstRun: boolean): number {
