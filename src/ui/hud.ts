@@ -1115,7 +1115,7 @@ export class Hud {
     if (!w || prev < 0) return;
     const agrees = w.lead ? r === 1 : w.passed ? r < prev : r > prev;
     if (!agrees || now - w.at > PASS_WHY_MS) {
-      voice.dropped({ id: 'pass', words: w.name || 'the lead', dest: DEST.place }, 'room');
+      voice.dropped({ id: 'pass', words: w.name || tr('hud.call.lead'), dest: DEST.place }, 'room');
       return;
     }
     if (w.lead) {
@@ -1532,7 +1532,7 @@ export class Hud {
     this.rankNowF = false;
     // (Round 12, q1: a pass whose step never came was undone, or the place said it: dropped to the place.)
     if (this.passWhy && now - this.passWhy.at > PASS_WHY_MS) {
-      voice.dropped({ id: 'pass', words: this.passWhy.name || 'the lead', dest: DEST.place }, 'room');
+      voice.dropped({ id: 'pass', words: this.passWhy.name || tr('hud.call.lead'), dest: DEST.place }, 'room');
       this.passWhy = null;
     }
 
