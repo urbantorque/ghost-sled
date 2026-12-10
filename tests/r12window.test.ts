@@ -113,6 +113,45 @@ describe('isWindowRecord: the export r1 reads a best by', () => {
     expect(windows).toBeGreaterThan(100);
     expect(cases.length - windows).toBeGreaterThan(1000);
   });
+
+  it("reads a carry's last byte behind the longest name, holds a carry's lantern to 300, and is false for a non-string (the recheck's n25 and n27)", () => {
+    const slow = (r: string): boolean => {
+      try {
+        return recordFromString(r).window === true;
+      } catch {
+        return false;
+      }
+    };
+    const w = windowRun({ seed: MOUNTAINS[0].seed, chaos: roll(3), sled: 0, mech: { lines: true }, window: true }, 0.5, 3, 600).rec;
+    const bytes = encodeRecord({ ...w, carry: { lantern: 120, getUps: 2, charms: [3, 17] } });
+    // A 255-letter name puts the carry's third charm at byte 292, the last of the 293 the header read decodes.
+    const n = bytes[27];
+    const long = new Uint8Array(bytes.length - n + 255);
+    long.set(bytes.subarray(0, 27));
+    long[27] = 255;
+    long.fill(65, 28, 28 + 255);
+    long.set(bytes.subarray(28 + n), 28 + 255);
+    expect(long[292]).toBe(255);
+    for (const [v, want] of [[255, true], [23, true], [24, false]] as const) {
+      const b = long.slice();
+      b[292] = v;
+      const s = toBase64Url(b);
+      expect(slow(s), `third charm ${v}`).toBe(want);
+      expect(isWindowRecord(s), `third charm ${v}`).toBe(want);
+    }
+    // A carry's lantern is 300 at most: 300 reads, 301 does not.
+    const c = 28 + n + 4;
+    for (const [l, want] of [[300, true], [301, false]] as const) {
+      const b = bytes.slice();
+      b[c] = l & 255;
+      b[c + 1] = l >> 8;
+      const s = toBase64Url(b);
+      expect(slow(s), `lantern ${l}`).toBe(want);
+      expect(isWindowRecord(s), `lantern ${l}`).toBe(want);
+    }
+    // (A BestRun's record is typed a string and loadBest keeps only strings; anything else is the old rules'.)
+    for (const x of [123, ['AAAA'], {}, true]) expect(isWindowRecord(x as unknown as string)).toBe(false);
+  });
 });
 
 describe('the config a record rides on', () => {

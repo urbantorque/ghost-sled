@@ -26,8 +26,11 @@ describe('the rules the game hands a run', () => {
     expect(liveRules(9, { r10: true })).toEqual({});
     expect(liveRules(9, { r11: true })).toEqual({ mech: { lines: true } });
     expect(liveRules(0, { r10: true, r11: true })).toEqual({});
-    // (A release passes no switch: app.ts reads each behind DEV_ON or import.meta.env.DEV, false in a build.)
+    // (A release without ?debug passes no switch, and these are its rules. With ?debug, round 10's tester path, a release
+    // passes ?lamps and ?r10rules (app.ts reads them behind DEV_ON) and rides the rules above; ?r11rules it never
+    // passes (behind import.meta.env.DEV alone).)
     expect(liveRules(3, { lamps: false, r10: false, r11: false })).toEqual(liveRules(3));
+    expect(liveRules(3, { lamps: true, r10: true, r11: false })).toEqual({});
   });
 
   it("a demo rides its record's rules, the window only beside round 11's", () => {

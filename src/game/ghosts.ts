@@ -593,8 +593,8 @@ export class GhostManager {
    *  met only with The Twelve's riders, your grudge, a friend's link and your own best; a wisp may be stolen from
    *  any rider in the field. Each event names its rider by the track's index in `tracks` as the run began. (Round 11:
    *  `gifts`, on a run with the new rules, the ghosts' gift in the steal's place.) (Round 12, the window: `duels` false
-   *  starts no showdown at all, as on run 1 until its lessons are done, DECISIONS 437. Its result travels as a token, so
-   *  no record's replay changes with it.) */
+   *  starts no showdown at all, on the save's first run, whose lessons are not raced (windowrules.ts duelsOn, DECISIONS
+   *  437). Its result travels as a token, so no record's replay changes with it.) */
   rivalProbe(finishZ: number, gifts = false, duels = true): (tick: number, me: RiderPoint) => readonly RivalEvent[] {
     const tracks = this.tracks.slice();
     const duel = (i: number): boolean => {

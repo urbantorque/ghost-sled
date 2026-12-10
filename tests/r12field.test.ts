@@ -2,10 +2,10 @@ import { describe, expect, it } from 'vitest';
 import { anchorFor, recentFor } from '../src/game/field';
 import { defaultSave, merge } from '../src/game/save';
 
-// Round 12, f2 (notes/r12-f2.md): r1 extends save.runTimes with a sibling field keyed the same way (a run's splits);
-// what field.ts reads of it (anchorFor, recentFor) must not change. Pinned on one save as round 11 reads it, and read
-// again with r1's kind of sibling beside it, and with a mountain's list as a window run appends to it (a time is a time:
-// the window's runs are kept in the same list, with no mark).
+// Round 12, f2 (notes/r12-f2.md): r1 adds a sibling of save.runTimes keyed the same way, runLast (a mountain's last run:
+// finished, its time, its splits); what field.ts reads of runTimes (anchorFor, recentFor) must not change. Pinned on one
+// save as round 11 reads it, and loaded again with r1's runLast beside it, and with a mountain's list as a window run
+// appends to it (a time is a time: the window's runs are kept in the same list, with no mark).
 
 const RT = { pinecrest: [131.2, 128.4, 126.9, 140.0, 125.5, 124.8], gullhaven: [150.3, 147.1], daily: [119.5] };
 const WANT: Record<string, { anchor: number; recent: number[] }> = {
@@ -24,10 +24,11 @@ describe('round 12: field.ts reads save.runTimes as round 11 did', () => {
     }
   });
 
-  it("a save carrying r1's sibling field, loaded as the game loads one, reads the same anchor and runs", () => {
-    // (save.ts merge is the load: what a stored save becomes before app.ts hands field.ts its d.runTimes. r1's splits
-    // ride beside the times under their own key, and a window run's time is appended to the same list.)
-    const stored = JSON.parse(JSON.stringify({ runTimes: RT, runSplits: { pinecrest: [[30.1, 61.2, 95.3]], gullhaven: [[40, 80, 120]] } }));
+  it("merge keeps runTimes as stored, with r1's runLast beside them, so field.ts reads the same anchor and runs", () => {
+    // (save.ts merge is the load: what a stored save becomes before app.ts hands field.ts its d.runTimes. r1's runLast,
+    // in its own shape (r12-r1 save.ts LastRun), rides beside the times under its own key. On this branch merge drops it
+    // unread; once r1 lands its loader reads it beside the times, and this test then pins that the times are untouched.)
+    const stored = JSON.parse(JSON.stringify({ runTimes: RT, runLast: { pinecrest: { f: true, t: 95.3, ss: [30.1, 31.1, 34.1] }, gullhaven: { f: false } } }));
     const d = merge(defaultSave('A'), stored, '2026-12-11');
     for (const [k, w] of Object.entries(WANT)) {
       expect(anchorFor(d.runTimes ?? {}, k), k).toBeCloseTo(w.anchor, 9);

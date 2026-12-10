@@ -2384,9 +2384,11 @@ function lampX(line: LampLine, z: number): number {
   return ls[ls.length - 1].x;
 }
 
-/** Round 12 (DECISIONS 454): the rules a bot run rides. `window`: the player's, round 12's window (the record's bit 30)
- *  beside round 11's rules with their lines (bits 28 and 29) and the ghosts' gift in the steal's place, so the bots of a
- *  Daily, a Cup and a Trial ride what the player rides. Absent: round 10's, as every pool so far was made. */
+/** Round 12 (DECISIONS 454): the rules a bot run rides. `window`: round 12's window (the record's bit 30) beside round
+ *  11's rules with their lamplit lines from the first metre (bits 28 and 29) and the ghosts' gift in the steal's place.
+ *  The bots of a Daily, a Cup and a Trial ride the window as a player does, but with lines a player has only from run 6
+ *  (windowrules.ts liveRules), and a player on ?r10rules or ?r11rules has no window at all (ghostdata.ts). Absent:
+ *  round 10's, as every pool so far was made. */
 export interface BotRules {
   window?: boolean;
 }

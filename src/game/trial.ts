@@ -229,10 +229,14 @@ export function newTally(): TrialTally {
   return { tumbles: 0, line: null };
 }
 
-/** Called after every tick of a run (the live Run's onStep, a replay's callback): the same count either way. */
+/** Called after every tick of a run (the live Run's onStep, a replay's callback): the same count either way. (Round 12,
+ *  the window: a showdown decided on the line is paid into the line's score the tick after it, when its token lands
+ *  (sim.ts showdownWon), and nothing else moves a window run's score past the line; so on a window run the line's score
+ *  follows sim.score, and a Trial judged on style points reads what the results and the record read.) */
 export function tallyStep(t: TrialTally, sim: Sim): void {
   for (const e of sim.events) if (e.type === 'tumble' && e.phase === 'start') t.tumbles++;
   if (!t.line && sim.finished) t.line = { seconds: sim.s.finishTick / 60, score: sim.score, perfects: sim.stats.perfects };
+  else if (t.line && sim.w) t.line.score = sim.score;
 }
 
 /** The run's figure on the week's measure, or null for a run that earns none (it did not finish, or a get-up was

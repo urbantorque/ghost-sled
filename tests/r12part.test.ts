@@ -185,8 +185,8 @@ describe('the sim pays it on a window run, and says what a decision paid', () =>
     }
     expect(lost).toBeGreaterThan(10);
     expect(lostPaid).toBeGreaterThan(0);
-    // (Part credit lights a cell on a loss now and then: twice in these 48 rides, which start from the starter charms;
-    // the lab's bots with every charm open, about one ride in six, shots/r12/f2/part-probe.json. When it does, the
+    // (Part credit lights a cell on a loss now and then: twice in these 48 rides at the critics' pass, which start from
+    // the starter charms; the lab's bots with every charm open, one ride in five or six, shots/r12/f2/part-probe.json. When it does, the
     // moment says so beside the lantern's own event. The exact case is the decision made by hand, below.)
     expect(litLost).toBeGreaterThan(0);
   }, 120_000);

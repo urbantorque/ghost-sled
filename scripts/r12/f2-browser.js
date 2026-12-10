@@ -5,7 +5,8 @@
 //      with the game's own bot at 0.45 put on the run's hands (bot.ts from the dev server's own module, so the run is
 //      the game's), shows each set piece's result card as it decides, with the sim's paid, due, lit and short beside
 //      it, and the lantern before and after (a part credit fills it on a loss), then rides to the results;
-//   3. the first gate's arches on each of the six named mountains (four move it; Pinecrest and Gullhaven keep 110 m),
+//   3. the first gate's arches on each of the six named mountains (four moved it at the critics' pass; since the
+//      recheck every one keeps 110 m, charms.ts FIRST_GATE_Z),
 //      from run 2 (the `mid-1` fixture, the mountain by `m`), the game's bot at 0.6 on the hands: a still as the sled
 //      comes within 80 m of the gate and one within 35 m, the gate's z, and whether the sled crossed it on the ground
 //      and which lane it took (the critics' n1, n3);

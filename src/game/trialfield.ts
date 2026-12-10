@@ -38,7 +38,8 @@ function fieldFor(made: readonly { skill: number; track: Track; signature: boole
 }
 
 /** The week's field, weakest first by race order. maxTicks caps a run (the Cup's worker uses 3.5 minutes). (Round 12:
- *  `window`, every rider on the window's rules, the player's, DECISIONS 454.) */
+ *  `window`, every rider on the window beside round 11's rules with their lines, DECISIONS 454: a player has those
+ *  lines only from run 6, bot.ts BotRules.) */
 export function trialField(t: Trial, maxTicks = 60 * 60 * 3.5, window = false): TrialRun[] {
   const cfg = trialConfig(t, 0, window);
   const rules: BotRules = cfg.window ? { window: true } : {};

@@ -261,9 +261,9 @@ const B64_RECORD = /^[A-Za-z0-9_+/-]*=*$/;
  *  (recordToString's, the one a BestRun keeps). An empty or unreadable record is false: the old rules'. It agrees with
  *  `recordFromString(record).window === true` (false where that throws) on every string (tests/r12window.test.ts), and
  *  is cheap: it checks the string's letters, then decodes the header, the name's length, the word after the name and a
- *  carry's six bytes, never the log, and makes decodeRecord's checks on those alone. */
+ *  carry's six bytes, never the log, and makes decodeRecord's checks on those alone. Anything but a string is false. */
 export function isWindowRecord(record: string): boolean {
-  if (!record || !B64_RECORD.test(record)) return false;
+  if (typeof record !== 'string' || !record || !B64_RECORD.test(record)) return false;
   const clean = record.replace(/=+$/, '');
   // (The record's length in bytes, as fromBase64Url would give it, and its first 28 + 255 + 4 + 6 at most.)
   const length = Math.floor((clean.length * 6) / 8);

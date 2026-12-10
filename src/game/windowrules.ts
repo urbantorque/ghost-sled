@@ -7,8 +7,11 @@ import type { SimConfig } from '../sim/sim';
 
 type Rules = Pick<SimConfig, 'mech' | 'window'>;
 
-/** The dev switches that change a live run's rules. A release passes none of them (app.ts reads each behind DEV_ON or
- *  import.meta.env.DEV): `lamps` stands the lines on any run, `r10` rides round 10's rules, `r11` round 11's. */
+/** The dev switches that change a live run's rules (app.ts liveRules' call): `lamps` stands the lines on any run, `r10`
+ *  rides round 10's rules, `r11` round 11's. `r11` is read behind import.meta.env.DEV alone, so a release never passes
+ *  it. `lamps` and `r10` are read behind DEV_ON, which a release sets too when its address carries ?debug (round 10's
+ *  tester path): a release with ?debug&r10rules rides round 10's rules and so no window, and ?debug&lamps stands the
+ *  lines from run 1. A release without ?debug passes none. */
 export interface RulesDev {
   lamps?: boolean;
   r10?: boolean;

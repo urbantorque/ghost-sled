@@ -1,6 +1,7 @@
 // Round 12, f2 (notes/r12-f2.md, "The First Drop's first try"; the critics' n2): what moved the First Drop's odds on
 // the window. Reads s0-odds.ts files ridden on Pinecrest with one change at a time (the first gate's place, the lamplit
-// lines, the window) and prints each piece's won of met by pilot, and the First Drop by variant.
+// lines, the window) and prints each piece's won of met by pilot, the First Drop by variant, and the first-try pilot's
+// First Drop losses by the ring each first missed (its `at`, 1 to 3, and where).
 //   node scripts/r12/f2-n2.mjs <file.json>...
 import { readFileSync } from 'node:fs';
 import { basename } from 'node:path';
@@ -23,6 +24,18 @@ for (const f of files) {
       if (p.outcome === 'won') cv.w++;
       by.set(k, c);
     }
+  const first = {};
+  let lost = 0;
+  for (const r of j.rides)
+    if (r.pilot === 'first')
+      for (const p of r.pieces)
+        if (p.key === 'firstdrop' && p.met && p.outcome !== 'won') {
+          lost++;
+          const m = p.misses?.[0];
+          const k = m ? `ring ${m.at}` : 'none';
+          first[k] = (first[k] ?? 0) + 1;
+        }
+  if (lost) console.log(`  the first try's First Drop losses ${lost}, the first ring missed: ${Object.entries(first).sort().map(([k, x]) => `${k} ${x}`).join(', ')}`);
   for (const [k, c] of [...by].sort()) {
     const [key, pilot] = k.split('|');
     const vs = Object.entries(c.v).map(([v, x]) => `${v} ${pct(x.w, x.m)}`).join(', ');

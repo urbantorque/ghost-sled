@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { Bot } from '../src/bot/bot';
 import { GhostManager } from '../src/game/ghosts';
+import { type TrialTally, newTally, tallyStep, trialValue } from '../src/game/trial';
 import { datan2, wrapAngle } from '../src/sim/dmath';
 import { MOUNTAINS } from '../src/sim/mountains';
 import { type RiderPoint, SHOWDOWN_POINTS } from '../src/sim/rivals';
@@ -79,6 +80,36 @@ describe("round 12: a run's points stop at the line (DECISIONS 441)", () => {
     const old = showdownAtLine(false, true);
     const oldPlain = showdownAtLine(false, false);
     expect(old.after - oldPlain.after).toBe(old.paid);
+  }, 120_000);
+
+  it("a Trial's tally reads that showdown too: its style points are the results' (the recheck's n0 and n16)", () => {
+    /** A ride to the line tallied tick by tick as app.ts and trialfield.ts tally it, then the showdown's token at the
+     *  start of the tick after the line, then two seconds' coast. */
+    const ride = (win: boolean): { tally: TrialTally; atLine: number; score: number } => {
+      const sim = new Sim(cfg(win, 3));
+      const bot = new Bot(sim, { skill: 0.8, seed: 99, sled: 0, name: 'Lab', style: 'racer', charmPool: POOL });
+      const tally = newTally();
+      while (!sim.s.crashed && !sim.finished && sim.tick < 60 * 400) {
+        sim.step(bot.input());
+        bot.observe();
+        tallyStep(tally, sim);
+      }
+      const atLine = sim.score;
+      sim.showdownWon();
+      for (let k = 0; k < 120; k++) {
+        sim.step(bot.input());
+        bot.observe();
+        tallyStep(tally, sim);
+      }
+      return { tally, atLine, score: sim.score };
+    };
+    const w = ride(true);
+    expect(w.score).toBeGreaterThan(w.atLine);
+    expect(w.tally.line?.score).toBe(w.score);
+    expect(trialValue('score', w.tally)).toBe(w.score);
+    // Without the window the tally keeps the figure the line was crossed with, as it always has.
+    const o = ride(false);
+    expect(trialValue('score', o.tally)).toBe(o.atLine);
   }, 120_000);
 });
 
