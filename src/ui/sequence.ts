@@ -442,7 +442,10 @@ function buttonWords(m: ResultsModel): StoryButton {
     const rival = m.ghosts.find((g) => g.name === name);
     const time = rival ? realAt(rival).time : null;
     const held = m.finish ? Math.min(m.finish.bestTime ?? Infinity, m.finish.seconds) : Infinity;
-    if (time !== null && time < held) return { label, why: tr('results.reason.beat', { time: clock(time) }), aria: p.aria };
+    // (The name says the reason the button shows, not the spine's gap: r1's LOOK read "1:59.4 to beat" on screen and
+    // "0.9 s behind" in the name.)
+    const why = tr('results.reason.beat', { time: clock(time ?? 0) });
+    if (time !== null && time < held) return { label, why, aria: tr('results.aria.rematch', { text: p.text, short: why }) };
   }
   // A Long Night ridden through says its depth in beat one: the button says what it does.
   if (m.finish && label === tn('night.again') && (nightDepth(m)?.legs ?? 0) > 0) return { label, why: tn('night.again.why'), aria: m.runAgainLabel?.aria ?? label };

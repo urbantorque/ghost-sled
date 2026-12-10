@@ -205,6 +205,8 @@ describe('the one button', () => {
     // (Beat one names the rider just ahead, so the button does not say the name again.)
     expect(b.label).toBe('Rematch');
     expect(b.aria).toMatch(/Pip Thistle/);
+    // (The name says what the button shows: r1's recheck LOOK heard "5.3 s behind" under "2:46.1 to beat".)
+    expect(b.aria).toBe('Rematch Pip Thistle, 2:46.1 to beat, run again');
   });
 
   // (r1, the recheck's n15: the time the rider rides next, its own run, never where this race took a rider reading you;
