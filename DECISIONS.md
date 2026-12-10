@@ -7084,3 +7084,34 @@ for each run, set pieces as the peaks, and room on the GPU spent on a sharper pi
        - A screen turning mid-photo moves the lens up to 5.2 m in that one frame.
      - *On the merge:* `tsc` is clean and the full suite passes, 165 files and 2,718 tests (heavy slot, `35906f25`;
        `shots/r12/main/suite-b1.log`).
+
+464. **`r1`'s best pay, rebuilt and rechecked; the economy is measured again on the window** (workflow
+     `wf_c30a4c70-716`; `shots/r12/critics/recheck-r1.json`).
+     - *The rule as built:*
+       - **A time's credit:** `floor(2 × min(bronze − gold, max(0, bronze − t)))`.
+       - **What a run pays:** a best pays its credit less the credit of the best it beat; a first finish pays its
+         credit.
+       - **When:** once a run. Never on a Daily, a Cup, a Trial or a night's leg.
+     - *The critics confirm:*
+       - **The bound:** the sums telescope, so a key's total is at most `2 × (bronze − gold)`, 69 to 100 gifts a
+         mountain, its mirror the same.
+       - **No farming:** sandbagging, one-tick bests, a revive, the ad's double and the mirror each fail to farm it.
+       - **460 (a) and (b) are met.** The bound holds within one sim version, as the Climb's credit does. A version
+         bump pays each window again.
+     - *Not yet shown: the economy bar.* The +8.8% (worst pilot's upper bound) leaned on careers that were 34 to 40%
+       Daily and Cup runs. The Daily's and Cup's fields rode a cached pool of round 10's bots. A re-run could silently
+       mix rules.
+       - **`r1` brings `round-12` into its branch**, so the window rules are live (`f2` merged) and the stub is pointed.
+       - **The harness is fixed** to ride the window only, and to refuse mixed rules.
+       - **A grid of schedules is priced:**
+         - the Daily 0, 1 or 2 times a day;
+         - the mirror never, from `mirrorOpen`, or every other visit.
+       - **The worst cell sets the rate that ships:** 2 gifts a second only if that cell stays under +10%.
+     - *A medal bug from before this round:* `pool.map(poolTime)` passes the index as `finishZ`, so a kept bot's crash
+       time counts as a finish. It moves Pinecrest's medals and, on any day a kept bot crashes, the Daily's and the
+       Cup's. It is fixed through one helper used for the grading, the Climb, the boards and the pay, and priced in the
+       grid.
+     - *The brief's bar, "a personal best always pays more":*
+       - **It stays short both ways:** 32 to 60% of contested bests as written, 15 to 69% as read.
+       - **Why it cannot be met:** a bounded pay cannot outrun a slower run's passes, missions and levels, and a player
+         can always set a one-tick best. Reported as short, not redefined.
