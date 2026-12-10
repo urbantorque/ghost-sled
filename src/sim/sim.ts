@@ -6,12 +6,14 @@ import { MAX_RUN_TICKS, actionOf, draftOf, spiritOf, steerOf } from './input';
 import { Rng } from './prng';
 import { Combo, StyleKind } from './scoring';
 import { SledDef, sledById } from './sleds';
-import { CHARM, CHARM_COUNT, type CharmGate, PATH_ID0, PATH_STEP, STARTER_POOL, laneOf, offersFor, synergiesOf } from './charms';
+import { CHARM, CHARM_COUNT, type CharmGate, PATH_ID0, PATH_STEP, START_GATE_Z, STARTER_POOL, firstGateZ, laneOf, offersFor, synergiesOf } from './charms';
 import { SHOWDOWN_POINTS, SHOWDOWN_UNITS, STEAL_POINTS, STEAL_UNITS } from './rivals';
 import { DOUBLE_GAP, GRAB_LATCH, GRAB_STEER, LATCH_TICKS, LET_GO_TICKS, SIGNATURE, SPECIAL_TICKS, SPECIAL_WINDOW, TAP_TICKS, TRICK, TRICKS, TWEAK_LATE, grabTier, nameFlight, sigFallTier, sigTier } from './tricks';
+import { COLLAPSE_SHARE, S1_SHARE, namedMountain } from './moments';
 import { CHAIN_FLIGHT, KINDLE_COLD, KINDLE_REACH, LEGEND_AHEAD, WAKE_MIN, pathOff, LEGEND_ID0, type LegendPlay, type MomentPlay, RIBBON_CAP, RIBBON_HW, RIBBON_RATE, coastSeconds, fallPace, fallZ, flamePace, gateX, legendFor, machineZ, momentPlays, pathX } from './moments';
 import { type LineOut, type MechConfig, MechState, type MechTune, outOf, outWeight } from './mech';
-import { type FeelConfig, type FeelOn, feelOn } from './feel';
+import { type FeelConfig, type FeelOn, WINDOW_FEEL, feelOn } from './feel';
+import { PART_FAMILY, type PartMeasure, partDue } from './partcredit';
 
 // The deterministic run simulation. One call to step() advances exactly one 60 Hz tick.
 
@@ -114,6 +116,11 @@ const DASH_CAP = 4;
 /** A ward takes the hit: the sled keeps this much of its speed and is untouchable for a moment. */
 const WARD_KEEP = 0.84;
 const WARD_INVULN = 50;
+/** Round 12, the window (DECISIONS 437, notes/r11-first2.md 1.3): the grace after a save, 2 s, so a second hit in the
+ *  next moment is not a fall the first save was spent to stop. */
+const WARD_GRACE = 120;
+/** Round 12, the window: how far off down the course a save leaves the sled heading, radians either way (about 14 deg). */
+const SAVE_SPREAD = 0.25;
 const WARD_GHOST = 30;
 /** A sled held under this speed this long is nudged back to its line (wedged against a rock in a hollow). */
 const STUCK_SPEED = 2.5;
@@ -169,7 +176,9 @@ export type SimEvent =
   | { type: 'takeoff'; kind: TakeoffKind; vy: number }
   /** Every touchdown is said. `botched`: a landing that floors a racer (a fall, a ward or the wreck follows on the
    *  same tick, or nothing at all for a rider just up and still untouchable); it is said as sketchy, no points. */
-  | { type: 'land'; quality: LandQuality; airtime: number; halfTurns: number; flips: number; impact: number; late: boolean; botched?: true }
+  /** (Round 12, the window, DECISIONS 443: `over`, what the flight jumped, each thing's kind in the order cleared; empty
+   *  for a clean jump over nothing. On a window run's touchdowns, the late stomp's apart. Never hashed.) */
+  | { type: 'land'; quality: LandQuality; airtime: number; halfTurns: number; flips: number; impact: number; late: boolean; botched?: true; over?: ObstacleKind[] }
   | { type: 'crash'; cause: CrashCause }
   /** A fall the run survives: 'start' as the rider goes down, 'end' riding again. `left`: get-ups left. */
   | { type: 'tumble'; phase: 'start' | 'end'; cause: TumbleCause; left: number }
@@ -198,11 +207,14 @@ export type SimEvent =
   /** A sky gate ridden through. */
   | { type: 'skyGate'; id: number; stage: number }
   /** A set piece's verb (moments.ts) as it plays: 'start' as the rider reaches it, 'step' as a gate is
-   *  threaded, a ring flown or a step stomped (n of `of`), 'miss' as one is not (n back to 0 for gates and
-   *  rings, the run of steps over), 'lead' and 'trail' as the rider passes the race's machine or it passes
-   *  back (the carry: 'trail' as a fall or a ward gutters the flame, 'lead' as it catches again), 'close' as a
-   *  collapse's fall comes within a few metres, and 'won' or 'lost' as it is decided. */
-  | { type: 'moment'; index: number; phase: 'start' | 'step' | 'miss' | 'lead' | 'trail' | 'close' | 'won' | 'lost'; n: number; of: number }
+   *  threaded, a ring flown or a step stomped (n of `of`), 'miss' as one is not (n back to 0 for gates; a ring
+   *  missed keeps the rings flown; the run of steps over), 'lead' and 'trail' as the rider passes the race's machine
+   *  or it passes back (the carry: 'trail' as a fall or a ward gutters the flame, 'lead' as it catches again), 'close'
+   *  as a collapse's fall comes within a few metres, and 'won' or 'lost' as it is decided.
+   *  Round 12, the window (a run with SimConfig.window, the record's bit 30), on 'won' and 'lost' only (MomentResult):
+   *  what the decision paid and lit, and for a counted verb how far short it fell. Its 'lost' n is then the count reached
+   *  (gates and marks threaded in all, a row's best), not the gates since the last miss (rings counted so already). */
+  | ({ type: 'moment'; index: number; phase: 'start' | 'step' | 'miss' | 'lead' | 'trail' | 'close' | 'won' | 'lost'; n: number; of: number } & Partial<MomentResult>)
   /** The run's legend moment (moments.ts LEGENDS): 'warn' as it comes up, 'start' as the rider reaches it, 'step'
    *  as a ribbon lights another quarter lantern (n quarters), 'end' as the rider leaves it. */
   | { type: 'legend'; phase: 'warn' | 'start' | 'step' | 'end'; slot: number; n: number }
@@ -231,6 +243,21 @@ export type SimEvent =
    *  far; gain). `line`: the line's index (mech.ts lampLines). */
   | { type: 'mech'; what: 'lamp' | 'lineOut' | 'lineLit' | 'gift'; n: number; gain: number; line?: number; why?: LineOut };
 
+/** Round 12, the window: what a set piece's decision paid (partcredit.ts), on its 'won' and 'lost' events. The lantern's
+ *  own 'lit' event fires beside it, apart, when a cell fills: a part credit can fill one on a loss, and a listener tells a
+ *  lit cell from a won piece by the two events. */
+export interface MomentResult {
+  /** Charge units the decision put in the lantern: after the sled's gain and the flow, and 0 when it was full. */
+  paid: number;
+  /** What it was due, as a share of a lantern before the gain: 1 a win, 0.5 or 0.25 part credit, 0 nothing. */
+  due: number;
+  /** A lantern cell filled by this pay. */
+  lit: boolean;
+  /** A counted verb: how many short of the count (0 on a win, and on a full count that still lost); -1 for a verb that
+   *  counts nothing (a way held, a race, the flame). */
+  short: number;
+}
+
 export interface SimConfig {
   seed: number;
   chaos: ChaosRoll;
@@ -253,6 +280,10 @@ export interface SimConfig {
    *  server's feel build and the lab set it. Absent or naming none, not one statement of the run changes
    *  (tests/five.test.ts, tests/r11open.test.ts, tests/r12feel.test.ts). */
   feel?: FeelConfig;
+  /** Round 12, the sim's window (DECISIONS 454): round 12's rules, the record's bit 30. A window record carries bit 28
+   *  too, so a run with this set rides round 11's rules beside it (`mech`). Read only where each change acts (Sim.w).
+   *  Absent, not one statement of the run changes (tests/five.test.ts, tests/r11open.test.ts, tests/r12window.test.ts). */
+  window?: boolean;
 }
 
 /** What a Long Night leg carries in (and its record holds exactly): the lantern (0 to LANTERN_MAX), the get-ups (0 to
@@ -518,6 +549,8 @@ export class Sim {
 
   constructor(config: SimConfig) {
     this.config = config;
+    // (Round 12: the window, read first, since the gates' places below follow it.)
+    this.w = config.window === true;
     this.course = courseFor(config.seed);
     // (Round 9: the Old Run's track. Read once here, so the five's paths test a constant false and nothing else.)
     this.trackOn = this.course.layout.grammar === 'oldrun';
@@ -598,7 +631,7 @@ export class Sim {
       tweak: 0,
       move: 0,
     };
-    this.plays = momentPlays(this.course, config.chaos);
+    this.plays = momentPlays(this.course, config.chaos, this.w);
     this.legend = legendFor(this.course, config.chaos);
     this.skyGates = [...this.course.stageGates, ...this.plays.flatMap((p) => p.rings)].sort((a, b) => a.z - b.z);
     this.gates = this.skyGates;
@@ -656,7 +689,13 @@ export class Sim {
     this.pool = (config.charmPool ?? STARTER_POOL) >>> 0;
     // (How many gates stand: the Almanac opens the second and third. Absent, all three.)
     const gates = config.charmGates === 1 || config.charmGates === 2 ? config.charmGates : 3;
-    this.charmGates = this.course.charmGateZs.slice(0, gates).map((z, index): CharmGate => ({ index, z, x: this.course.safeX(z), offers: [-1, -1, -1], lane: -1, pick: -1 }));
+    const zs = this.course.charmGateZs.slice(0, gates);
+    // (Round 12, the window: from the save's run 2 the first gate may stand where the field has spread, where
+    // charms.ts FIRST_GATE_Z gives a mountain a place (none in wave A). The place is the run's, from its config: the
+    // course is shared by every run of its seed.)
+    if (this.w && zs.length) zs[0] = firstGateZ(namedMountain(config.seed), config.firstRun === true);
+    this.gate0 = zs.length ? zs[0] : START_GATE_Z;
+    this.charmGates = zs.map((z, index): CharmGate => ({ index, z, x: this.course.safeX(z), offers: [-1, -1, -1], lane: -1, pick: -1 }));
     // A leg of the Long Night starts with what the leg before ended with (its gates then never offer a charm held).
     const carry = config.carry;
     if (carry) {
@@ -673,11 +712,15 @@ export class Sim {
     this.stompTicks = config.firstRun ? FIRST_RUN_STOMP : 9;
     if (this.charmGates.length) this.charmGates[0].offers = offersFor(config.chaos.seed, 0, this.pool, this.charms);
     // (Round 11: the new rules, on a run whose record says so; their lines laid from a stream of their own.)
-    this.mx = config.mech ? new MechState(this.course, config.mech, this.legend, config.mechTune) : null;
-    // (Round 12: the feel lab's candidates, null unless the config names one.)
-    this.fe = feelOn(config.feel);
+    this.mx = config.mech ? new MechState(this.course, config.mech, this.legend, config.mechTune, this.gate0) : null;
+    // (Round 12: the feel lab's candidates, null unless the config names one. A window run rides the switches the owner
+    // picked, WINDOW_FEEL, which names none until F1 lands.)
+    this.fe = feelOn(config.feel ?? (this.w ? WINDOW_FEEL : undefined));
   }
 
+  /** Round 12, the sim's window (DECISIONS 454, SimConfig.window): true on a run whose record carries bit 30. Every change
+   *  the window makes reads it where it acts, so with it false nothing it holds runs. */
+  readonly w: boolean;
   /** Round 12, the feel lab (feel.ts): the handling candidates this Sim rides with, or null (every Sim the game makes
    *  outside the dev server's feel build). Every hook below reads it first, so with it null nothing they hold runs. */
   readonly fe: FeelOn | null;
@@ -707,6 +750,11 @@ export class Sim {
   lightScore = 0;
   /** The finish's bonus: flat, plus what the run beat par by. */
   finishBonus = 0;
+  /** Round 12, the window (DECISIONS 441): the score as it stood at the line, every metre to it and none past it (and a
+   *  showdown decided on the line, whose token comes the tick after: showdownWon), or -1 before the line and on a run
+   *  without the window (whose score counts the metres it coasts past the line, as it always did: the finish's 52,844
+   *  against the results' 52,917). Never hashed. */
+  private lineScore = -1;
   /** The tick each stage line was crossed. */
   readonly stageTicks: number[] = [];
   /** The charm pool this run deals from, the run's charm gates (where, what each lane offers, what was taken),
@@ -744,6 +792,7 @@ export class Sim {
   }
 
   get score(): number {
+    if (this.lineScore >= 0) return this.lineScore;
     return Math.floor(this.maxZ) + this.combo.banked + this.lightScore + this.finishBonus;
   }
 
@@ -1121,6 +1170,17 @@ export class Sim {
     this.stats.showdowns++;
     this.style('showdown', SHOWDOWN_POINTS);
     this.events.push({ type: 'rival', kind: 'showdown', gain: this.s.lantern - before });
+    // (Round 12, the window: a showdown run to the line is decided on the tick the line is crossed, and its token comes
+    // the tick after, once the line's score has stopped counting. It was won at the line, so it is paid there: banked at
+    // once, into the line's score, as a run without the window banks it on the coast. Nothing else is banked past the
+    // line: the finish banked the combo, and the token comes the next tick.)
+    if (this.lineScore >= 0) {
+      const banked = this.combo.bank();
+      if (banked > 0) {
+        this.events.push({ type: 'comboBank', points: banked, mult: this.combo.lastMult });
+        this.lineScore += banked;
+      }
+    }
   }
 
   /** A wisp stolen from a rival passed close (LogEvent.Steal): a third of a cell and the points. (Round 11: on a run
@@ -1412,6 +1472,8 @@ export class Sim {
       s.carveDir = s.steer > 0 ? 1 : -1;
       s.carveTicks++;
       if (s.carveTicks === 66) this.style('carve', 120);
+      // (Round 12, the carve's candidate, feel.ts carvePay, off: the carve held pays a little speed, and again each second.)
+      if (this.fe !== null && this.fe.carvePay && s.carveTicks >= 66 && (s.carveTicks - 66) % 60 === 0) s.boostPool += this.fe.t.carveBoost;
     } else {
       s.carveTicks = 0;
       s.carveDir = 0;
@@ -1601,6 +1663,7 @@ export class Sim {
     const v = (3.0 + 2.6 * charge) * this.sled.pop * this.mood.pop;
     s.vy = Math.max(s.vy, 0) + v * (this.coyoteRamp ? 1.2 : 1);
     if (this.coyoteRamp) this.style('boostPop', 120);
+    if (this.over.length) this.over = [];
     this.events.push({ type: 'takeoff', kind: 'pop', vy: s.vy });
   }
 
@@ -1705,6 +1768,7 @@ export class Sim {
     s.pitchRate = 0;
     s.drifting = false;
     s.carveTicks = 0;
+    if (this.over.length) this.over = [];
     this.events.push({ type: 'takeoff', kind, vy: s.vy });
   }
 
@@ -1988,7 +2052,7 @@ export class Sim {
     if (airtime < 0.3 && halfTurns === 0 && flips === 0) {
       s.airYaw = 0;
       s.airPitch = 0;
-      this.events.push({ type: 'land', quality: 'hop', airtime, halfTurns, flips, impact, late: false });
+      this.events.push({ type: 'land', quality: 'hop', airtime, halfTurns, flips, impact, late: false, ...this.overOf() });
       return;
     }
 
@@ -2000,7 +2064,7 @@ export class Sim {
       // The landing is always said, whatever becomes of it: under a ward or the grace after a get-up it used to
       // pass without a word, and a set piece decided by its landing (the surge, the flourish) waited for one
       // that never came and ran on to its end as lost. (A rider reads it too: a bot was left thinking it flew.)
-      this.events.push({ type: 'land', quality: 'sketchy', airtime, halfTurns, flips, impact, late: false, botched: true });
+      this.events.push({ type: 'land', quality: 'sketchy', airtime, halfTurns, flips, impact, late: false, botched: true, ...this.overOf() });
       this.wipeout('landing');
       return;
     }
@@ -2062,7 +2126,7 @@ export class Sim {
     }
     s.vx = s.speed * dsin(s.velHeading);
     s.vz = s.speed * dcos(s.velHeading);
-    this.events.push({ type: 'land', quality, airtime, halfTurns, flips, impact, late: false });
+    this.events.push({ type: 'land', quality, airtime, halfTurns, flips, impact, late: false, ...this.overOf() });
   }
 
   private lateTricks = { halfTurns: 0, flips: 0, trickPts: 0, cleanPts: 0, cleanBoost: 0 };
@@ -2168,6 +2232,34 @@ export class Sim {
    *  and about four seconds, and a get-up: three are carried, one comes back for every GET_UP_BACK_M ridden
    *  clean and all of them at a stage line, and every fall in the first stretch is free. A fall with none left
    *  is the wreck that ends the run, as the third wipeout used to. */
+  /** Round 12, the window: the first charm gate's z on this run (START_GATE_Z but from run 2 inside the window). */
+  readonly gate0: number;
+
+  /** Round 12, the window: what this flight has jumped (the land event's `over`), cleared as it is said. */
+  private over: ObstacleKind[] = [];
+
+  private overOf(): { over?: ObstacleKind[] } {
+    if (!this.w) return {};
+    const over = this.over;
+    this.over = [];
+    return { over };
+  }
+
+  /** Round 12, the window: a save's heading, down the course: the sled's own within SAVE_SPREAD of the course's way at
+   *  its z, and none of that outward in the outer three fifths of the course either side. */
+  private saveHeading(): void {
+    const s = this.s;
+    const c = this.course;
+    const way = datan2(c.centerX(s.z + 4) - c.centerX(s.z - 4), 8);
+    let d = clamp(wrapAngle(s.velHeading - way), -SAVE_SPREAD, SAVE_SPREAD);
+    const off = s.x - c.centerX(s.z);
+    if (d * off > 0 && Math.abs(off) > c.halfWidth(s.z) * 0.4) d = 0;
+    s.velHeading = way + d;
+    s.heading = s.velHeading;
+    s.vx = s.speed * dsin(s.velHeading);
+    s.vz = s.speed * dcos(s.velHeading);
+  }
+
   private wipeout(cause: TumbleCause): void {
     const s = this.s;
     if (s.tumble > 0 || s.crashed) return;
@@ -2214,7 +2306,10 @@ export class Sim {
       s.driftTier = 0;
       s.vx = s.speed * dsin(s.velHeading);
       s.vz = s.speed * dcos(s.velHeading);
-      s.invuln = WARD_INVULN;
+      s.invuln = this.w ? WARD_GRACE : WARD_INVULN;
+      // (Round 12, the window, DECISIONS 443: the save leaves the sled heading down the course, never out of it past
+      // where it was going; the ward kept its heading, and a hit near the edge sent the sled up the bank at 3 to 8 m/s.)
+      if (this.w) this.saveHeading();
       // The spirits carry it through what it hit: never left inside a rock, never bounced off it.
       s.ghost = WARD_GHOST;
       s.wobble = 10;
@@ -2524,6 +2619,7 @@ export class Sim {
     const par = (this.course.finishZ / PAR_SPEED) * TICK_RATE;
     const under = (par - this.tick) / TICK_RATE;
     this.finishBonus = 1000 + (under > 0 ? Math.round(under * 300) : 0);
+    if (this.w) this.lineScore = Math.floor(this.course.finishZ) + this.combo.banked + this.lightScore + this.finishBonus;
     this.events.push({ type: 'finish', tick: this.tick, bonus: this.finishBonus });
   }
 
@@ -2547,14 +2643,17 @@ export class Sim {
       mo.ok = true;
       mo.mask = 0;
       mo.aux = 0;
-      mo.pace = p.verb === 'collapse' ? fallPace(p, s.speed) : p.verb === 'carry' ? p.flame0 : p.verb === 'follow' || p.verb === 'surge' ? 0 : p.pace;
+      mo.pace = p.verb === 'collapse' ? fallPace(p, s.speed, this.w ? S1_SHARE : COLLAPSE_SHARE) : p.verb === 'carry' ? p.flame0 : p.verb === 'follow' || p.verb === 'surge' ? 0 : p.pace;
       mo.of = momentCount(p);
       if (p.verb === 'carry') mo.n = Math.ceil(10 * p.flame0);
+      if (this.w) this.pcStart();
       this.events.push({ type: 'moment', index: p.index, phase: 'start', n: mo.n, of: mo.of });
     }
     const p = this.plays[mo.active];
     const ticks = this.tick - mo.t0;
     const say = (phase: 'step' | 'miss' | 'lead' | 'trail' | 'close', n: number): void => {
+      // (Round 12, the window: the best count a step reached, for a loss's part credit.)
+      if (this.w && phase === 'step' && n > this.pc.best) this.pc.best = n;
       this.events.push({ type: 'moment', index: p.index, phase, n, of: mo.of });
     };
     switch (p.verb) {
@@ -2685,6 +2784,7 @@ export class Sim {
             this.momentEnd(p, true);
             return;
           } else if (e.type === 'land' && mo.aux === 1 && !e.late) {
+            if (this.w) this.pcLand(e);
             const good = e.quality !== 'sketchy' && e.botched !== true && e.airtime >= 1;
             if (p.row && good && e.quality === 'clean' && e.airtime >= 4) {
               mo.aux = 2;
@@ -2715,6 +2815,7 @@ export class Sim {
           mo.aux++;
           if (!p.row) mo.at++;
           const held = p.row ? mo.aux : mo.at;
+          if (this.w && held > this.pc.held) this.pc.held = held;
           const q = Math.floor((4 * held) / p.need);
           if (q > mo.n && q < 4) {
             mo.n = q;
@@ -2807,6 +2908,7 @@ export class Sim {
           const gx = gateX(g, ticks);
           if (x >= gx - g.hw && x <= gx + g.hw) {
             mo.n++;
+            if (this.w) this.pc.got++;
             this.charge(GATE_UNITS, true);
             const r = this.combo.add('lanternGate', 150);
             this.events.push({ type: 'style', kind: 'lanternGate', points: r.points, chain: r.chain, mult: r.mult });
@@ -2865,6 +2967,12 @@ export class Sim {
         if (s.grounded && s.drifting && surf.ice && surf.drag < 0.5) {
           mo.n++;
           mo.aux = s.driftDir;
+          if (this.w) {
+            const pc = this.pc;
+            if (mo.n > pc.held) pc.held = mo.n;
+            if (s.driftDir > 0) pc.right = mo.n > pc.right ? mo.n : pc.right;
+            else pc.left = mo.n > pc.left ? mo.n : pc.left;
+          }
           if (p.both) {
             const bit = s.driftDir > 0 ? 1 : 2;
             if (mo.n === p.each && !(mo.mask & bit)) {
@@ -2947,6 +3055,7 @@ export class Sim {
           for (const e of this.events) {
             if (e.type !== 'land' || e.late || e.airtime < 0.8) continue;
             const ok = (e.quality === 'clean' || e.quality === 'perfect') && e.halfTurns >= p.half && e.flips >= p.flips;
+            if (this.w) this.pcLand(e);
             mo.n = ok ? 1 : 0;
             this.momentEnd(p, ok);
             break;
@@ -3150,12 +3259,138 @@ export class Sim {
     const mo = this.mo;
     if (mo.active !== p.index) return;
     mo.active = -1;
+    // (Round 12: the window pays part credit, and says what the decision paid and lit.)
+    if (this.w) return this.momentPaid(p, won);
     if (won) {
       this.stats.momentsWon++;
       this.stats.momentMask |= 1 << p.index;
       this.charge(LANTERN, true);
     }
     this.events.push({ type: 'moment', index: p.index, phase: won ? 'won' : 'lost', n: mo.n, of: mo.of });
+  }
+
+  /** Round 12, the window (partcredit.ts): a set piece's measure as it plays. Gates and marks threaded in all (the count
+   *  goes back to 0 on a miss), the best count reached, the longest hold (and each way's), the landing that decided it,
+   *  and the falls and wards when it began. Kept only on a window run; never mixed in the hash (nothing reads it but the
+   *  decision's pay, which the lantern carries). */
+  private readonly pc = { got: 0, best: 0, held: 0, right: 0, left: 0, falls: 0, wards: 0, air: -1, quality: '', half: 0, flips: 0 };
+
+  private pcStart(): void {
+    const pc = this.pc;
+    pc.got = 0;
+    pc.best = 0;
+    pc.held = 0;
+    pc.right = 0;
+    pc.left = 0;
+    pc.falls = this.s.falls;
+    pc.wards = this.stats.wards;
+    pc.air = -1;
+    pc.quality = '';
+    pc.half = 0;
+    pc.flips = 0;
+  }
+
+  /** The landing a flight's piece is decided on (soar, flourish). */
+  private pcLand(e: { airtime: number; quality: string; halfTurns: number; flips: number }): void {
+    const pc = this.pc;
+    pc.air = e.airtime;
+    pc.quality = e.quality;
+    pc.half = e.halfTurns;
+    pc.flips = e.flips;
+  }
+
+  /** How close a piece came, in its own measure (S0's lab measure, scripts/r12/s0-lib.ts, made the sim's). */
+  private partMeasure(p: MomentPlay): PartMeasure {
+    const s = this.s;
+    const mo = this.mo;
+    const pc = this.pc;
+    const fell = s.falls > pc.falls || this.stats.wards > pc.wards || s.tumble > 0;
+    const m: PartMeasure = { got: 0, of: mo.of, share: 0, ok: false, fell };
+    const along = (to: number): number => clamp((s.z - p.z0) / Math.max(1, to - p.z0), 0, 1);
+    switch (p.verb) {
+      case 'gates':
+      case 'beam':
+        m.got = pc.got;
+        break;
+      case 'steps':
+      case 'awnings':
+      case 'chain':
+        m.got = Math.min(mo.of, Math.max(pc.best, mo.n));
+        break;
+      case 'kindle':
+        m.got = Math.min(mo.of, mo.n);
+        break;
+      case 'rings':
+      case 'shatter':
+      case 'peal':
+      case 'stacks':
+      case 'washing':
+        m.got = Math.min(mo.of, mo.n);
+        break;
+      case 'slide':
+        if (p.both) {
+          const ways = (mo.mask & 1 ? 1 : 0) + (mo.mask & 2 ? 1 : 0);
+          // (The longest hold of a way not done: mask bit 1 is a slide to the right.)
+          const undone = !(mo.mask & 3) ? Math.max(pc.right, pc.left) : !(mo.mask & 1) ? pc.right : pc.left;
+          const part = ways < 2 ? Math.min(0.99, undone / Math.max(1, p.each)) : 0;
+          m.share = clamp((ways + part) / 2, 0, 1);
+        } else m.share = clamp(pc.held / Math.max(1, p.need), 0, 1);
+        break;
+      case 'glaze':
+        m.share = clamp(pc.held / Math.max(1, p.need), 0, 1);
+        break;
+      case 'follow':
+        m.share = clamp(mo.pace / Math.max(1, p.need), 0, 1);
+        break;
+      case 'soar': {
+        // (Never flown: nothing. Long in the air: its time over the time asked. Stomped: a flight of four seconds or more
+        // is two thirds of it, a shorter one less. Across: how near the far shelf it came down. Whichever it asked, a
+        // sketchy landing counts at 0.6: a sketchy stomp's four seconds are 0.4, and pay nothing.)
+        if (pc.air < 0) break;
+        const rough = pc.quality === 'sketchy' ? 0.6 : 1;
+        if (p.need > 0) m.share = clamp((pc.air * TICK_RATE) / p.need, 0, 1) * rough;
+        else if (p.row) m.share = (pc.air >= 4 ? 0.67 : clamp(pc.air / 4, 0, 1) * 0.6) * rough;
+        else m.share = clamp(1 - (p.far - s.z) / 60, 0, 1) * rough;
+        break;
+      }
+      case 'carry':
+        // (A flame still guttering at the line came within a breath of it.)
+        m.share = s.z >= p.z1 - 1 ? 0.95 : along(p.z1);
+        break;
+      case 'collapse':
+        m.share = along(p.from === 1 ? p.keystone : p.z1);
+        break;
+      case 'surge':
+        m.share = mo.pace / Math.max(1, p.speed);
+        m.ok = mo.pace >= p.speed;
+        break;
+      case 'flourish': {
+        const want = p.half + p.flips;
+        m.share = want > 0 ? (Math.min(pc.half, p.half) + Math.min(pc.flips, p.flips)) / want : 0;
+        m.ok = pc.quality === 'clean' || pc.quality === 'perfect';
+        break;
+      }
+    }
+    return m;
+  }
+
+  /** A set piece decided on a window run: a win lights a whole lantern, a loss close part of one (partcredit.ts), and the
+   *  decision says what it paid and lit. */
+  private momentPaid(p: MomentPlay, won: boolean): void {
+    const mo = this.mo;
+    const s = this.s;
+    const m = this.partMeasure(p);
+    const due = partDue(p.verb, won, m);
+    if (won) {
+      this.stats.momentsWon++;
+      this.stats.momentMask |= 1 << p.index;
+    }
+    const before = s.lantern;
+    const cells = this.cells;
+    if (due > 0) this.charge(LANTERN * due, true);
+    const counted = PART_FAMILY[p.verb] === 'counted';
+    const short = counted ? (won ? 0 : Math.max(0, m.of - m.got)) : -1;
+    this.events.push({ type: 'moment', index: p.index, phase: won ? 'won' : 'lost', n: counted && !won ? m.got : mo.n, of: mo.of, paid: s.lantern - before, due, lit: this.cells > cells, short });
   }
 
   /** Over the line the sled runs on through the square and stops: no hands, nothing to hit. */
@@ -3316,6 +3551,7 @@ export class Sim {
           if (s.y > top - 0.05) {
             if (!s.grounded && !this.resolvedObstacles.has(o.id)) {
               this.resolvedObstacles.add(o.id);
+              if (this.w) this.over.push(o.kind);
               this.style('cleared', 150);
             }
             continue;

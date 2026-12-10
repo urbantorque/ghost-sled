@@ -112,6 +112,33 @@ describe('run record codec', () => {
     expect(() => decodeRecord(v2)).toThrow();
   });
 
+  it('round 12: a 4 with bits 28 and 30 reads (the window); a 4 with 30 alone and a 3 with 30 are refused', () => {
+    // (The word after the name: its high byte holds bits 24 to 31; 0x10 is bit 28, 0x40 bit 30.)
+    const at = 28 + sample().name.length + 3;
+    const win = { ...sample(), charmPool: STARTER_POOL, mech: { lines: true }, window: true };
+    const b = encodeRecord(win);
+    expect(b[2]).toBe(4);
+    expect(b[at] & 0xf0).toBe(0x70);
+    expect(decodeRecord(b)).toEqual(win);
+    expect(recordFromString(recordToString(win))).toEqual(win);
+    const dark = encodeRecord({ ...win, mech: { lines: false } });
+    expect(dark[at] & 0xf0).toBe(0x50);
+    expect(decodeRecord(dark).window).toBe(true);
+    // A 4 with bit 30 and not 28.
+    const alone = b.slice();
+    alone[at] &= ~0x10;
+    expect(() => decodeRecord(alone)).toThrow();
+    // A 3 with bit 30.
+    const three = encodeRecord(sample());
+    expect(three[2]).toBe(3);
+    three[at] |= 0x40;
+    expect(() => decodeRecord(three)).toThrow();
+    // No path writes bit 30 in a 3: a window without round 11's rules is no record at all.
+    expect(() => encodeRecord({ ...sample(), window: true })).toThrow();
+    // A 4 without the window says nothing of it.
+    expect(decodeRecord(encodeRecord({ ...sample(), mech: { lines: true } })).window).toBeUndefined();
+  });
+
   it('base64url round-trips every length', () => {
     const rng = new Rng(1);
     for (let n = 0; n < 70; n++) {

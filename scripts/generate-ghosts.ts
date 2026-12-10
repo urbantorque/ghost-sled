@@ -16,6 +16,11 @@ import { SIM_VERSION, TICK_RATE } from '../src/sim/sim';
 // With --splits it only adds each ghost's stageTicks to the pools already on disk, from a replay of its
 // own record (about a second a pool, and nothing else in the file changes). The stage medals read them
 // (src/game/ladder.ts), so a pool that comes in without them needs this and no more.
+//
+// Round 12 (f2, notes/r12-f2.md "F1's road"): --out <dir> writes the pools there and nowhere else (a scratch run, for
+// timing and measuring: never copied into src/), and --window makes them on round 12's rules, the window's bots riding
+// bit 30 beside round 11's rules and lines, as a Daily's and a Cup's are made in the game. Without it, round 10's rules,
+// as every bundled pool so far.
 
 /** The crowd; the twelve signature riders (src/bot/roster.ts) join it, and the fast end's eight (pool.ts
  *  FAST_RIDERS): 50 a mountain. */
@@ -35,7 +40,16 @@ if (!LIST.length) {
 }
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
-const outDir = join(root, 'src', 'data', 'ghosts');
+const outAt = process.argv.indexOf('--out');
+// (--out names a folder, or the run stops before it rides: never a fall back to src/data/ghosts, nor a folder named for
+// the next flag.)
+const outArg = outAt >= 0 ? process.argv[outAt + 1] : undefined;
+if (outAt >= 0 && (!outArg || outArg.startsWith('--'))) {
+  console.error('--out wants a folder after it: nothing written');
+  process.exit(2);
+}
+const outDir = outArg ?? join(root, 'src', 'data', 'ghosts');
+const WINDOW = process.argv.includes('--window');
 mkdirSync(outDir, { recursive: true });
 
 const BANDS = [
@@ -105,7 +119,7 @@ let total = 0;
 for (const m of LIST) {
   const t0 = performance.now();
   let runs: PoolRun[] = [];
-  const ghosts = withSplits(generatePool(m.seed, COUNT, hashString('bundled/' + m.id), { budgetRuns: BUDGET, mountain: MOUNTAINS.indexOf(m), report: (r) => (runs = r) }));
+  const ghosts = withSplits(generatePool(m.seed, COUNT, hashString('bundled/' + m.id), { budgetRuns: BUDGET, mountain: MOUNTAINS.indexOf(m), report: (r) => (runs = r), window: WINDOW }));
   const json = JSON.stringify({ version: 1, simVersion: SIM_VERSION, mountain: m.id, seed: m.seed, ghosts });
   writeFileSync(join(outDir, `${m.id}.json`), json);
   total += json.length;

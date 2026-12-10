@@ -32,7 +32,7 @@ import { MOUNTAINS } from '../../src/sim/mountains';
 import { STEER_CENTER, SPIRIT_BIT, packInput } from '../../src/sim/input';
 import { LANTERN, Sim } from '../../src/sim/sim';
 import { InputController, QUICK_KEY_RAMP } from '../../src/game/input';
-import { OUT, POOL, feelOf, med, ride, rollOf, seedOf } from './feellib';
+import { OUT, POOL, WINDOW, feelOf, med, ride, rollOf, seedOf } from './feellib';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Any = any;
@@ -154,6 +154,8 @@ function ticksOf(b: Base, sit: string, n: number): number[] {
 /** A fresh Sim with the ride's config, the base's input replayed to tick T. */
 function simAt(def: Any, seed: number, feel: Any, bytes: readonly number[], T: number): Any {
   const cfg: Any = { seed: def.seed, chaos: rollOf(seed), sled: 0, charmPool: POOL, mech: { lines: true } };
+  // (Round 12, f2: FEEL_WINDOW=1 branches on the window, as feellib.ts ride lays the base.)
+  if (WINDOW) cfg.window = true;
   if (feel) cfg.feel = feel;
   const sim = new Sim(cfg) as Any;
   for (let t = 0; t < T; t++) sim.step(bytes[t]);

@@ -8,7 +8,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { MOUNTAINS } from '../../src/sim/mountains';
 import { Bot } from '../../src/bot/bot';
 import { Sim } from '../../src/sim/sim';
-import { OUT, POOL, type PilotName, type RideOut, feelOf, ride, rollOf, seedOf, strip } from './feellib';
+import { OUT, POOL, type PilotName, type RideOut, WINDOW, feelOf, ride, rollOf, seedOf, strip } from './feellib';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Any = any;
@@ -28,7 +28,7 @@ mkdirSync(DIR, { recursive: true });
 
 /** The bot alone at a skill, to the line (as mech-lab rides the spread): its time, or Infinity. */
 function botTime(def: { seed: number }, skill: number, k: number, feel: Any): { seconds: number; finished: boolean; falls: number } {
-  const cfg: Any = { seed: def.seed, chaos: rollOf(9000 + k), sled: 0, charmPool: POOL, mech: { lines: true } };
+  const cfg: Any = { seed: def.seed, chaos: rollOf(9000 + k), sled: 0, charmPool: POOL, mech: { lines: true }, ...(WINDOW ? { window: true } : {}) };
   if (feel) cfg.feel = feel;
   const sim = new Sim(cfg) as Any;
   const bot = new Bot(sim, { skill, seed: (def.seed ^ Math.round(skill * 1000) ^ (k * 7919)) >>> 0, sled: 0, name: 'Lab', style: k % 2 ? 'stunt' : 'racer', charmPool: POOL } as Any) as Any;

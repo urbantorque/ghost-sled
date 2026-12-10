@@ -148,7 +148,7 @@ export type RivalProbe = (tick: number, me: RiderPoint) => readonly RivalEvent[]
 /** What the save decides for a run's SimConfig beyond the mountain, the roll and the sled (round 8). (Round 11: the new
  *  rules, mech.ts, which the record carries in its bits 28 and 29. Round 12: the dev feel build's candidates, feel.ts,
  *  which no encoded record carries.) */
-export type RunExtra = Pick<SimConfig, 'charmPool' | 'charmGates' | 'carry' | 'firstRun' | 'mech' | 'feel'>;
+export type RunExtra = Pick<SimConfig, 'charmPool' | 'charmGates' | 'carry' | 'firstRun' | 'mech' | 'feel' | 'window'>;
 
 export class Run {
   readonly sim: Sim;

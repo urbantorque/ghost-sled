@@ -1,4 +1,4 @@
-import { type Field, type Track, runBot } from '../bot/bot';
+import { type BotRules, type Field, type Track, runBot } from '../bot/bot';
 import { uniqueGhostName } from '../bot/names';
 import { ROSTER, riderSkill } from '../bot/roster';
 import { clamp } from '../sim/dmath';
@@ -37,15 +37,18 @@ function fieldFor(made: readonly { skill: number; track: Track; signature: boole
   return { tracks: near.map((n) => n.r.track), duel: near.map((n) => n.r.signature) };
 }
 
-/** The week's field, weakest first by race order. maxTicks caps a run (the Cup's worker uses 3.5 minutes). */
-export function trialField(t: Trial, maxTicks = 60 * 60 * 3.5): TrialRun[] {
-  const cfg = trialConfig(t, 0);
+/** The week's field, weakest first by race order. maxTicks caps a run (the Cup's worker uses 3.5 minutes). (Round 12:
+ *  `window`, every rider on the window beside round 11's rules with their lines, DECISIONS 454: a player has those
+ *  lines only from run 6, bot.ts BotRules.) */
+export function trialField(t: Trial, maxTicks = 60 * 60 * 3.5, window = false): TrialRun[] {
+  const cfg = trialConfig(t, 0, window);
+  const rules: BotRules = cfg.window ? { window: true } : {};
   const mi = MOUNTAINS.findIndex((m) => m.seed === cfg.seed);
   const seed = t.seed;
   const made: { skill: number; track: Track; signature: boolean }[] = [];
   const runs: Array<{ record: RunRecord; skill: number }> = [];
   const ride = (skill: number, sled: number, name: string, botSeed: number, signature: boolean, style?: (typeof ROSTER)[number]['style']): void => {
-    const { record, track } = runBot(cfg.seed, cfg.chaos, { skill, seed: botSeed, sled, name, charmPool: cfg.charmPool, ...(style ? { style } : {}) }, maxTicks, fieldFor(made, skill));
+    const { record, track } = runBot(cfg.seed, cfg.chaos, { skill, seed: botSeed, sled, name, charmPool: cfg.charmPool, ...(style ? { style } : {}) }, maxTicks, fieldFor(made, skill), rules);
     made.push({ skill, track, signature });
     runs.push({ record, skill });
   };

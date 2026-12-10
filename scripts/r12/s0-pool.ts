@@ -26,6 +26,8 @@ const opt = (k: string, d: string): string => {
 };
 const ONLY = opt('mountains', '');
 const TUNE = opt('tune', '');
+// (Round 12, f2: --pools reads a scratch generate-ghosts' folder, pools made after the window's bot fix.)
+const POOLS = opt('pools', 'src/data/ghosts');
 const OUT = opt('out', `C:/Users/roger/OneDrive/Desktop/Ghost Sled/shots/r12/s0/pool${TUNE ? `-${TUNE.replace(/,/g, '+')}` : ''}.json`);
 
 interface PoolRide {
@@ -48,7 +50,7 @@ const t0 = performance.now();
 const rides: PoolRide[] = [];
 for (const m of MOUNTAINS) {
   if (ONLY && !ONLY.split(',').includes(m.id)) continue;
-  const base = JSON.parse(readFileSync(`src/data/ghosts/${m.id}.json`, 'utf8')).ghosts as PoolGhostData[];
+  const base = JSON.parse(readFileSync(`${POOLS}/${m.id}.json`, 'utf8')).ghosts as PoolGhostData[];
   const tm = performance.now();
   let same = 0;
   for (const g of base) {
