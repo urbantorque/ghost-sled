@@ -524,6 +524,13 @@
   color: var(--c-you);
 }
 
+/* Round 12 (R1, R4): the verdict and the stage to find, in the points line's place, never leave one word on a line of
+   its own (11 Dec, the blind critic: "The Ice / Cavern", "The Crevasse / Fields"). */
+.gs9-mo > .gs9-mo-vd,
+.gs9-mo > .gs9-mo-try {
+  text-wrap: pretty;
+}
+
 /* Round 12 (R1, R4): a stage's sub-line under its clock in Details: against the last run, its falls, a piece lost. */
 .gs9-row-v .gs12-row-sub {
   display: block;
