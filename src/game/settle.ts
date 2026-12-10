@@ -372,7 +372,9 @@ export function settleRun(d: SaveData, sum: RunSummary, prior: Settlement | null
   times[k] = list.slice(-RUN_TIMES_KEEP);
   // (Round 12, R1: and the last run itself, beside the list: whether it finished, so a crash's estimate above is never
   // said as "last time", and its stages. `runTimes` stays the list the field reads.)
-  const tenth = (v: number): number => Math.round(v * 10) / 10;
+  // (Down to the tenth, as the clock says a time: rounded, 2:09.55 was kept as 2:09.6 and read "Last time 2:09.6 · best
+  // 2:09.5" for one run, captured 9 Dec.)
+  const tenth = (v: number): number => Math.floor(v * 10 + 1e-6) / 10;
   const laps = (sum.laps ?? []).filter((x) => Number.isFinite(x) && x > 0).slice(0, 3).map(tenth);
   (d.runLast ??= {})[k] = { f: sum.finished, ...(sum.finished && sum.finishSeconds > 0 ? { t: tenth(sum.finishSeconds) } : {}), ...(laps.length ? { ss: laps } : {}) };
   let daily: DailyOutcome | undefined;

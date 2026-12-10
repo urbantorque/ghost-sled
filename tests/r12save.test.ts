@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { clock } from '../src/game/standing';
 import type { RunSummary } from '../src/game/missions';
 import { anchorFor, recentFor } from '../src/game/field';
 import { type SaveData, defaultSave, isWindowRecord, lastRunOf, merge, oldBest, oldRules } from '../src/game/save';
@@ -28,7 +29,7 @@ describe('the last run beside runTimes', () => {
   it('a finish is kept with its time and stages; a crash is marked, its estimate kept only in runTimes', () => {
     const d = defaultSave('Test');
     settleRun(d, finish(131.24, [43.12, 44.05, 44.07]), null, 'pinecrest');
-    expect(d.runLast?.pinecrest).toEqual({ f: true, t: 131.2, ss: [43.1, 44.1, 44.1] });
+    expect(d.runLast?.pinecrest).toEqual({ f: true, t: 131.2, ss: [43.1, 44, 44] });
     settleRun(d, crash(2900, 80), null, 'pinecrest');
     expect(d.runLast?.pinecrest).toEqual({ f: false, ss: [44.1] });
     // (The crash's predicted time is still pushed, as the field has always read it.)
@@ -74,6 +75,15 @@ describe('an old save meets the last run', () => {
     expect(lastRunOf(d, 'sakura')).toBeNull();
   });
 
+  it('a time is kept down to the tenth, as the clock says it: never a tenth above the best it is', () => {
+    // (Captured 9 Dec: rounded, a run of 2:09.55 was kept as 2:09.6, and the next results read "Last time 2:09.6 · best
+    // 2:09.5" of one run.)
+    const d = defaultSave('Test');
+    settleRun(d, finish(129.55), null, 'frostfang');
+    expect(d.runLast?.frostfang.t).toBe(129.5);
+    expect(clock(d.runLast?.frostfang.t ?? 0)).toBe(clock(129.55));
+  });
+
   it('a strange runLast or rivals entry is dropped, the rest kept; an empty one is never written', () => {
     const d = merge(
       defaultSave('Odd'),
@@ -83,7 +93,7 @@ describe('an old save meets the last run', () => {
       } as unknown as Partial<SaveData>,
       DAY,
     );
-    expect(d.runLast).toEqual({ pinecrest: { f: true, t: 131.3, ss: [43, 44, 45] }, sakura: { f: false } });
+    expect(d.runLast).toEqual({ pinecrest: { f: true, t: 131.2, ss: [43, 44, 45] }, sakura: { f: false } });
     expect(d.rivals).toEqual({ pinecrest: { name: 'Mila', score: 900, record: 'abc', time: 131 } });
     expect(merge(defaultSave('New'), {}, DAY).runLast).toBeUndefined();
     expect(merge(defaultSave('New'), {}, DAY).rivals).toBeUndefined();

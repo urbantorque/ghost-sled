@@ -633,7 +633,7 @@ const RUN_KEY = /^[a-z]{1,24}(?::[A-Za-z0-9-]{1,24})?$/;
 /** Round 12 (R1, R2): the last runs and the riders called, each through a reader and written only when it holds
  *  something (an old save keeps its shape). A called rider whose replay no longer rides is kept: the goal skips it. */
 function loadRunLast(d: SaveData, p: Partial<SaveData>): void {
-  const tenth = (v: number): number => Math.round(v * 10) / 10;
+  const tenth = (v: number): number => Math.floor(v * 10 + 1e-6) / 10;
   const last: Record<string, LastRun> = {};
   if (isObj(p.runLast))
     for (const [k, v] of Object.entries(p.runLast as Record<string, unknown>)) {
