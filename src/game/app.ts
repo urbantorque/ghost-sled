@@ -37,7 +37,7 @@ import { type OldLink, linkLine, linkMountain, readChallengeLink, targetZ } from
 import type { Director } from './director';
 import { anchorFor, fieldCount, pickField, poolTime, recentFor } from './field';
 import { PoolGhostData } from './ghostdata';
-import { GhostEntry, GhostManager, GhostPose, RaceEvent, emptyPose, realStanding, trackStanding } from './ghosts';
+import { GhostEntry, GhostManager, GhostPose, RaceEvent, emptyPose, jobsWait, realStanding, trackStanding } from './ghosts';
 import { type CupMountain, type RideMountain, cupChaos, cupMountain, weekKey, weekNumber } from './cup';
 import { type Graveyard, bundledGraveyards, graveyards } from './graveyards';
 import { planMarquee } from './marquee';
@@ -156,9 +156,6 @@ const NO_RACE: readonly RaceEvent[] = [];
  *  and the place chip's step (hud.ts settles a rank change for 180 ms) show before the results cover
  *  them; still within CRASH_PACK_MAX_MS of the crash. */
 const PACK_SETTLE_MS = 500;
-/** Round 12 (the g1 lane, G3): the results hold the bot jobs this long (ms) when no button beat frees them first (a
- *  reduced-motion card has no beats): ui/sequence.ts STORY_TIMING.BUTTON_MS and a frame. */
-const JOBS_AFTER_RESULTS_MS = 2100;
 
 /** The lip lesson shows this long ahead of a kicker (s), or at least this far (m), for a rider within
  *  KICK_SIDE_M of its edge: a beat to get on it, hold and let go, and a miss needs no second telling. */
@@ -468,7 +465,7 @@ export class App {
     // (Round 10: the controller climbs by itself on a discrete GPU alone, and never mid-run: quality.ts climbCeiling.)
     this.tiers = new TierController(forced ?? (pref === 'auto' ? guess : pref), deviceClimbCeiling(guess));
     this.tiers.locked = forced !== null || pref !== 'auto';
-    if (DEV.has('fps')) void import('../ui/fpscard').then((m) => (this.fps = new m.FpsCard(this.tiers, this.scaler, () => this.world.renderer, guess, forced)));
+    if (DEV.has('fps')) void import('../ui/fpscard').then((m) => (this.fps = new m.FpsCard(this.tiers, this.scaler, () => this.world.renderer, guess, forced, () => ({ mountain: mountainName(this.mountain.id), metres: this.run?.sim.distance ?? 0, finished: this.run?.sim.finished ?? false }))));
     this.mountain = this.savedMountain();
     if (DEV_ON && DEV.has('m')) this.mountain = MOUNTAINS[Number(DEV.get('m'))] ?? this.mountain;
     this.daily = dailyMountain(dailyKey(new Date()));
@@ -710,9 +707,15 @@ export class App {
 
   /** Round 10, the load lane: the session's first run is over (its results are up). */
   private firstRunDone = false;
-  /** Round 12 (the g1 lane, G3): when the results free the bot jobs (a frame's time): their button's beat, else
-   *  JOBS_AFTER_RESULTS_MS in. Their first two seconds are the story's, and a job started on the first frame took them. */
-  private jobsFreeAt = 0;
+  /** Round 12 (the g1 lane, G3): when the results last came up (a frame's time), by whatever way (resultsUp): the bot
+   *  jobs wait JOBS_AFTER_RESULTS_MS from it (ghosts.ts jobsWait). */
+  private resultsAt = -Infinity;
+
+  /** The results come up (a run's end, the reel's, the ride home's): the phase, and the time the bot jobs wait from. */
+  private resultsUp(): void {
+    this.phase = 'results';
+    this.resultsAt = this.last;
+  }
 
   /** Whether the week's Cup's rivals are made now, after the Daily's, or wait for the session's first results: its bot
    *  runs take a core for seconds, and a cheap device's first ride needs them all (DECISIONS 412). A link to the Cup and a
@@ -2957,7 +2960,7 @@ export class App {
   private endHome(): void {
     if (!this.homeRide) return;
     this.homeRide = null;
-    this.phase = 'results';
+    this.resultsUp();
     this.audio.setScene('results');
     if (this.results) this.ui.showResults({ ...this.results, canRideHome: false });
   }
@@ -3467,7 +3470,7 @@ export class App {
     // (Round 10, DECISIONS 428: the results stand where the run ended at once: its ground built again and the finish
     // shot taken up where it was, not flown again from the reel's last lens across the valley.)
     this.world.standAt(this.view.z, finish);
-    this.phase = 'results';
+    this.resultsUp();
     this.audio.setScene('results');
     if (this.results) this.ui.showResults(this.results);
   }
@@ -3752,8 +3755,7 @@ export class App {
       this.firstRunDone = true;
       if (this.dailyReady && !this.cupAsked) this.generateCup();
     }
-    this.phase = 'results';
-    this.jobsFreeAt = this.last + JOBS_AFTER_RESULTS_MS;
+    this.resultsUp();
     this.packHold = false;
     // The crash beat is over: no curve or pulse carries into the results scene, and the ghosts still to
     // ride past the wreck go by without a word.
@@ -4253,7 +4255,6 @@ export class App {
   /** A beat of the results' sequence (ui/sequence.ts): a tick as the rank bar starts each stretch, the stamp as a
    *  page turns at the top, a mallet as each card turns over. Reduced motion lands the sequence whole: none. */
   private resultsBeat(kind: 'fill' | 'page' | 'card' | 'button', i: number): void {
-    if (kind === 'button') this.jobsFreeAt = 0;
     if (this.phase !== 'results' || reduced()) return;
     if (kind === 'fill') this.resultsSound('results-tick', Math.min(9, 5 + i * 2));
     else if (kind === 'page') this.resultsSound('results-stamp');
@@ -4420,9 +4421,9 @@ export class App {
     if (this.wasWarming && !this.world.warming) this.scaler.pause(2);
     this.wasWarming = this.world.warming;
     // (Round 11, the smooth1 lane: the bot jobs, the Daily's, the Cup's and the Trial's riders, run on the title and the
-    // results only; a run holds them, game/ghosts.ts holdJobs.) (Round 12, the g1 lane: the results from their button's
-    // beat on, jobsFreeAt.)
-    this.ghosts.holdJobs(!(this.phase === 'title' || this.phase === 'boot' || (this.phase === 'results' && this.last >= this.jobsFreeAt)));
+    // results only; a run holds them, game/ghosts.ts holdJobs.) (Round 12, the g1 lane: the results from 2.1 s after
+    // they came up, by any way and however their story lands: ghosts.ts jobsWait.)
+    this.ghosts.holdJobs(jobsWait(this.phase, this.last, this.resultsAt));
     if (!this.world.warming) {
       // (Round 11: frames the GPU holds are the scaler's first, and a step up asks the GPU's room too: quality.ts.)
       this.tiers.scalerRoom = this.scaler.hasRoom;

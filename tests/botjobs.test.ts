@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { GhostManager } from '../src/game/ghosts';
+import { GhostManager, JOBS_AFTER_RESULTS_MS, jobsWait } from '../src/game/ghosts';
 
 // Round 12 (the g1 lane, G3): the bot jobs (the Daily's, the Cup's and the Trial's riders) in one worker of their own,
 // made once and kept while it idles; a run that starts with a job in it ends it, and the results free the jobs on their
@@ -131,18 +131,113 @@ describe('the bot jobs in one worker', () => {
   });
 });
 
-describe('the results free the bot jobs on their button’s beat (app.ts)', () => {
-  const app = readFileSync(join(process.cwd(), 'src/game/app.ts'), 'utf8');
-  const seq = readFileSync(join(process.cwd(), 'src/ui/sequence.ts'), 'utf8');
+describe('the bots’ queue when things fail', () => {
+  it('fails every job when no worker can be made, and makes one for the next job when it can', async () => {
+    const { g } = manager();
+    (globalThis as { Worker?: unknown }).Worker = class {
+      constructor() {
+        throw new Error('no workers here');
+      }
+    };
+    const pool = g.generatePool(1, 10, 2);
+    const trial = g.generateTrial('2026-W50');
+    expect(await pool).toEqual([]);
+    expect(await trial).toEqual({ ghosts: [], tallies: [] });
+    (globalThis as { Worker?: unknown }).Worker = FakeWorker;
+    const next = g.generatePool(3, 10, 4);
+    const w = FakeWorker.made[FakeWorker.made.length - 1];
+    w.say({ type: 'pool', reqId: w.posted[0].reqId, ghosts: [{}] });
+    expect((await next).length).toBe(1);
+  });
 
-  it('holds them through the results’ first two seconds: the button’s beat, or a frame after its time', () => {
-    expect(app).toMatch(/this\.ghosts\.holdJobs\(!\(this\.phase === 'title' \|\| this\.phase === 'boot' \|\| \(this\.phase === 'results' && this\.last >= this\.jobsFreeAt\)\)\);/);
-    expect(app).toMatch(/this\.phase = 'results';\r?\n\s*this\.jobsFreeAt = this\.last \+ JOBS_AFTER_RESULTS_MS;/);
-    expect(app).toMatch(/if \(kind === 'button'\) this\.jobsFreeAt = 0;/);
+  it('gives a Trial that the worker could not make its empty field, and the next job its own answer', async () => {
+    const { g, bots } = manager();
+    const trial = g.generateTrial('2026-W50');
+    const pool = g.generatePool(1, 10, 2);
+    const w = bots()[0];
+    w.say({ type: 'error', id: -(w.posted[0].reqId as number) });
+    expect(await trial).toEqual({ ghosts: [], tallies: [] });
+    w.say({ type: 'pool', reqId: w.posted[1].reqId, ghosts: [{}, {}] });
+    expect((await pool).length).toBe(2);
+  });
+
+  it('fails only the jobs posted to a worker that fails while a run holds the rest, and posts those when freed', async () => {
+    const { g, bots } = manager();
+    const posted = g.generatePool(1, 10, 2);
+    const old = bots()[0];
+    // (A run starts: the worker with a job in it is ended and the job kept, unposted; one asked now waits too.)
+    g.holdJobs(true);
+    const asked = g.generatePool(5, 10, 6);
+    // (The ended worker's error, had it come, fails nothing: it is no longer the bots'.)
+    old.onerror?.({});
+    g.holdJobs(false);
+    const w = bots()[1];
+    expect(w.posted.length).toBe(2);
+    w.onerror?.({});
+    expect(await posted).toEqual([]);
+    expect(await asked).toEqual([]);
+    expect(w.ended).toBe(true);
+  });
+
+  it('takes no answer from a worker it ended: a late reply to an old ask settles nothing', async () => {
+    const { g, bots } = manager();
+    let settled = 0;
+    const job = g.generatePool(1, 10, 2).then((x) => {
+      settled++;
+      return x;
+    });
+    const old = bots()[0];
+    const oldReq = old.posted[0].reqId;
+    g.holdJobs(true);
+    old.say({ type: 'pool', reqId: oldReq, ghosts: [{}, {}, {}] });
+    await Promise.resolve();
+    expect(settled).toBe(0);
+    g.holdJobs(false);
+    const w = bots()[1];
+    old.say({ type: 'pool', reqId: w.posted[0].reqId, ghosts: [{}, {}, {}] });
+    await Promise.resolve();
+    expect(settled).toBe(0);
+    w.say({ type: 'pool', reqId: w.posted[0].reqId, ghosts: [{}] });
+    expect((await job).length).toBe(1);
+  });
+});
+
+describe('when the results free the bot jobs (ghosts.ts jobsWait)', () => {
+  it('runs them on the boot and the title, and holds them in a run, the reel and the ride home', () => {
+    expect(jobsWait('boot', 5000, -Infinity)).toBe(false);
+    expect(jobsWait('title', 5000, -Infinity)).toBe(false);
+    for (const phase of ['run', 'crashed', 'finished', 'reel', 'home']) expect(jobsWait(phase, 1e6, 0)).toBe(true);
+  });
+
+  it('holds them through the results’ first 2.1 s, the story’s button beat and a frame, then frees them', () => {
+    const up = 10_000;
+    expect(jobsWait('results', up, up)).toBe(true);
+    expect(jobsWait('results', up + 2049, up)).toBe(true);
+    expect(jobsWait('results', up + JOBS_AFTER_RESULTS_MS - 1, up)).toBe(true);
+    expect(jobsWait('results', up + JOBS_AFTER_RESULTS_MS, up)).toBe(false);
+    expect(jobsWait('results', up + 60_000, up)).toBe(false);
+    // (Results back from the reel or the ride home wait again from their own return.)
+    const back = up + 30_000;
+    expect(jobsWait('results', back + 100, back)).toBe(true);
+    expect(jobsWait('results', back + JOBS_AFTER_RESULTS_MS, back)).toBe(false);
+  });
+
+  it('waits a frame past the story’s button beat (ui/sequence.ts), whatever the story does', () => {
+    const seq = readFileSync(join(process.cwd(), 'src/ui/sequence.ts'), 'utf8');
     const button = Number(/BUTTON_MS: (\d+)/.exec(seq)?.[1]);
-    const after = Number(/const JOBS_AFTER_RESULTS_MS = (\d+);/.exec(app)?.[1]);
     expect(button).toBeGreaterThan(0);
-    expect(after).toBeGreaterThanOrEqual(button);
-    expect(after - button).toBeLessThanOrEqual(100);
+    expect(JOBS_AFTER_RESULTS_MS).toBeGreaterThanOrEqual(button);
+    expect(JOBS_AFTER_RESULTS_MS - button).toBeLessThanOrEqual(100);
+  });
+
+  it('is the app’s rule on every way into the results: each one goes through resultsUp, and no beat frees them early', () => {
+    const app = readFileSync(join(process.cwd(), 'src/game/app.ts'), 'utf8').replace(/\r\n/g, '\n');
+    const sets = app.match(/this\.phase = 'results';/g) ?? [];
+    expect(sets.length).toBe(1);
+    const up = app.slice(app.indexOf('private resultsUp(): void {'));
+    expect(up.slice(0, up.indexOf('\n  }'))).toMatch(/this\.phase = 'results';\n\s*this\.resultsAt = this\.last;/);
+    expect(app.match(/this\.resultsUp\(\);/g)?.length).toBeGreaterThanOrEqual(3);
+    expect(app).toMatch(/this\.ghosts\.holdJobs\(jobsWait\(this\.phase, this\.last, this\.resultsAt\)\);/);
+    expect(app).not.toMatch(/jobsFreeAt/);
   });
 });

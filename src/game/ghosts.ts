@@ -154,6 +154,20 @@ export function realStanding(t: Pick<GhostTrack, 'own' | 'pace' | 'finishTick' |
 
 let nextReq = 1;
 
+/** Round 12 (the g1 lane, G3): how long the results hold the bot jobs (ms): the story's button beat when it plays through
+ *  (ui/sequence.ts STORY_TIMING.BUTTON_MS, 2050) and a frame. The same on every way into the results (a run's end, the
+ *  reel's, the ride home's) and however the story lands (played through, tapped through, or whole under reduced
+ *  motion): a results screen's first two seconds are the story's, and a job started on its first frame took them. */
+export const JOBS_AFTER_RESULTS_MS = 2100;
+
+/** Round 12 (the g1 lane, G3): whether the bot jobs wait (GhostManager.holdJobs), by the phase and the time: they run on
+ *  the boot and the title, and on the results from JOBS_AFTER_RESULTS_MS after the results came up (`resultsAt`, a
+ *  frame's time); a run, the reel and the ride home hold them (round 11's rule, notes/r11-perf.md 3a and 3f). */
+export function jobsWait(phase: string, now: number, resultsAt: number): boolean {
+  if (phase === 'title' || phase === 'boot') return false;
+  return !(phase === 'results' && now - resultsAt >= JOBS_AFTER_RESULTS_MS);
+}
+
 /** A pack rider's surge, as a share of its run: over three swings that is about 17% either side of its
  *  own speed, or 2.5 s at a two-minute pace. A field spaced by finish time only ever drifts apart, so the
  *  riders around you trade places instead. They still finish on their real time, and your best, your
@@ -388,6 +402,8 @@ export class GhostManager {
       }
       const made = w;
       made.onmessage = (e: MessageEvent<WorkerOut>) => {
+        // (A worker this queue has ended answers nothing: its jobs are posted again, under new asks.)
+        if (this.bots !== made) return;
         for (const job of this.jobs) if (job.take(e.data)) break;
       };
       made.onerror = () => {
