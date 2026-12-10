@@ -2842,7 +2842,12 @@ export class World {
     this.setPieces.root.visible = false;
     this.speedPosts.mesh.visible = false;
     this.rails.root.visible = false;
+    // (Round 12, the g1 lane, G2: under the post stack the inset is drawn at the renderer's own pixel ratio, which the
+    // scaler leaves alone, so its bands' pixels are full-size ones: materials.ts uBandPx.)
+    const bandPx = bands.uBandPx.value;
+    if (this.post.enabled) bands.uBandPx.value = 1;
     this.post.renderInset(this.scene, this.mirrorCam, x, y, mw, mh, this.mirrorFade, Math.max(0, Math.min(1, 1 - gap / 50)), refresh);
+    bands.uBandPx.value = bandPx;
     if (refresh) this.props.nearOnly(false);
     this.life.root.visible = true;
     this.midground.root.visible = true;
@@ -3242,7 +3247,7 @@ export class World {
       bands.uFriendX.value = c.centerX(fl.z);
       bands.uFriendHW.value = c.halfWidth(fl.z) + 2;
     } else bands.uFriendHW.value = 0;
-    // (Round 12, the g1 lane, G2: the bands' thinnest in full-size pixels at every scale, materials.ts distBand.)
+    // (Round 12, the g1 lane, G2: a far band's dimming in full-size pixels at every scale, materials.ts distBand.)
     bands.uBandPx.value = this.renderScale;
   }
 

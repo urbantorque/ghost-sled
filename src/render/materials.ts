@@ -229,8 +229,9 @@ export const bands = {
   uFriendX: { value: 0 },
   uFriendHW: { value: 0 },
   uFriendC: { value: new Color(FRIEND_HEX) },
-  /** Round 12 (the g1 lane, G2): a drawn pixel's share of a full-size one (the resolution scaler's scale), so a band's
-   *  thinnest is held in full-size pixels and a frame drawn at 0.6 shows the full-size frame's band (distBand). */
+  /** Round 12 (the g1 lane, G2): a drawn pixel's share of a full-size one (the resolution scaler's scale), so a far
+   *  band's dimming is reckoned in full-size pixels and a frame drawn at 0.6 is as bright as the full-size frame's; its
+   *  coverage stays a drawn pixel's (distBand). 1 for the avalanche's inset, drawn at full size (world.ts). */
   uBandPx: { value: 1 },
 };
 
@@ -1087,15 +1088,16 @@ export function makeSnowMaterial(track = false, street = false, low = false, lit
        *  deep each way: 1 on it, feathering out over its last metre and a half at the banks. Never
        *  thinner than about two pixels (fwz: metres of z one pixel spans), so a band far down the
        *  slope stays a thin bright line you can aim for instead of breaking up; that far it thins a
-       *  little by coverage. (Round 12, G2: "two pixels" are full-size ones, fwz uBandPx: at the scaler's 0.6 the floor
-       *  in drawn pixels doubled the band's depth and its fade with it, and the line went grey. Its edge is still
-       *  feathered over a drawn pixel.) */
+       *  little by coverage. (Round 12, G2: its coverage stays a drawn pixel's, as round 11 drew it, and only that
+       *  thinning is reckoned in full-size pixels, fwz uBandPx. At the scaler's 0.6 a drawn pixel spans 1/0.6 of a
+       *  full-size one's metres, so the floor's dimming reckoned its 1.1 pixels as 1.8 full-size ones and greyed the far
+       *  line; it is now as bright as at full size. The core and its feathered edge are round 11's.) */
       float distBand(float z0, float x0, float hw, float halfD, float fwz) {
-        float hd = max(halfD, fwz * uBandPx * 1.1);
+        float hd = max(halfD, fwz * 1.1);
         float dz = abs(vWorldPos.z - z0);
         float m = 1.0 - smoothstep(hd - fwz * 0.5, hd + fwz * 0.5, dz);
         m *= 1.0 - smoothstep(hw - 1.5, hw, abs(vWorldPos.x - x0));
-        return m * pow(halfD / hd, 0.3);
+        return m * pow(halfD / max(halfD, fwz * uBandPx * 1.1), 0.3);
       }
       /** The band's light spilling onto the snow either side of it (its glow on the powder). */
       float bandSpill(float z0, float x0, float hw, float reach) {
