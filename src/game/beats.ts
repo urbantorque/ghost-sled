@@ -32,11 +32,10 @@ export const FINISH_SKIP_MS = 500;
  *  deeper and longer (finishRate's close curve, about 4 s of real time, then the swing), so the results wait longer for
  *  it. Under reduced motion no finish eases, and the app asks for the plain wait. */
 export const FINISH_CLOSE_MS = 4500;
-/** The finish's wait before the results open (app.ts crossedLine). On this branch the results follow it; the finish card
- *  and the HUD's score still keep their own holds, 3.4 s (notices.ts FINISH_MS) and 4.0 s (beatsui.ts FINISH_SCORE_MS),
- *  to be joined to it at the merge with q1's: until then, on a close finish the card is gone 1.1 s and the score 0.5 s
- *  before the results open at 4.5 s. They see only the beat, whose `close` is set under reduced motion too (the sound
- *  keeps it), so the join reads `finishWaitMs(!!b.close && !reduced())` (ui/motion.ts reduced), plus their margins. */
+/** The finish's wait before the results open (app.ts crossedLine). The finish card and the HUD's score hold to it, plus
+ *  their margins of 0.4 s and 1 s (round 12, the main lane at q1's merge, DECISIONS 465). They see only the beat, whose
+ *  `close` is set under reduced motion too (the sound keeps it), so beatsui.ts reads `finishWaitMs(!!b.close && !reduced())`
+ *  (ui/motion.ts reduced), as the director's FinishClock does. */
 export function finishWaitMs(close: boolean): number {
   return close ? FINISH_CLOSE_MS : FINISH_RESULTS_MS;
 }

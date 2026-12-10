@@ -3,19 +3,34 @@ import { clock, splitGap } from '../game/standing';
 import { fmt, NBSP } from './fmt';
 import type { Fx } from './fx';
 import { callName, type Hud } from './hud';
-import type { Notices } from './notices';
+import { COMBO_CARD, FINISH_CARD, type Notices } from './notices';
 import { momentLine } from './momentcopy';
 import { tr } from './deck/hud';
 import { tp } from './deck/pieces';
 import { lineOutWords, tm } from './deck/mech';
-import { LANDING_RUN, pieceAsked } from '../game/reached';
+import { LANDING_RUN, pieceAsked, scoreSaid } from '../game/reached';
+import { finishWaitMs } from '../game/beats';
+import { reduced } from './motion';
+import { DEST, RACE_WAIT_MS, RANK, voice } from '../game/voice';
 
 /** Round 11 (clear3): the set pieces whose order names a thing that comes into sight only as the piece starts (a race's
  *  machine, a bridge that falls): their card waits for its first beat. */
 const TELL_VERBS: ReadonlySet<string> = new Set(['race', 'collapse']);
 
-/** Round 11 (clear3): the score stays up from the finish to the results (app.ts FINISH_RESULTS_MS is 3 s). */
-const FINISH_SCORE_MS = 4000;
+/** Round 11 (clear3): the score stays up from the finish to the results: the finish's wait and 1 s more, round 11's
+ *  margin. (Round 12, the main lane at q1's merge, DECISIONS 465: the wait is b1's finishWaitMs, 3 s, or 4.5 s for a close
+ *  finish's beat, which reduced motion does not play.) */
+const FINISH_SCORE_MARGIN_MS = 1000;
+
+/** Round 12 (q1): your own fall or save on the line, right of way with the Voice (game/voice.ts). While it stands no
+ *  rider's name comes up (the second critic met "Pip Thistle" drawn on its own crashing sled), and one standing goes. */
+const FALL_TAG = { rank: RANK.fall, right: true, wait: 600, dest: DEST.results, hush: 'name' };
+/** Round 12 (q1): a friend's challenge beaten ("BEAT Mila's 640 M") is a race's result: it waits out a 1.5 s gap, and if
+ *  it never has the top the results say it. */
+const FRIEND_TAG = { rank: RANK.raceWord, wait: RACE_WAIT_MS, dest: DEST.results };
+/** Round 12 (q1): "1 km" and "Survived Tumbler's Gate", from run 3 in quiet moments (game/voice.ts arrived). */
+const KM_TAG = { rank: RANK.world, sys: 'world' as const, wait: 500, dest: DEST.none };
+const SURVIVED_TAG = { rank: RANK.world, sys: 'world' as const, wait: 500, dest: DEST.detailsRun };
 
 // The beat router: the overlay's half of the beats contract (src/game/beats.ts). The game hands the
 // UI every run-time named moment once per frame, in the order the director made them, and this turns
@@ -216,8 +231,14 @@ export class BeatRouter {
           // (Round 11, clear3: and before the combo is taught, only the score: "Combo +840" came 20 s before the card that
           // says what a combo is.)
           // (Round 11, clear4: and in a crash's burst a small one: the worst news has the line.)
-          if (this.notices.hasFirst('combo') || this.hud.comboTaught === false || (this.inBurst() && b.points < BURST_BANK_MIN)) this.hud.showScore();
-          else this.fx.cashIn(b);
+          // (Round 12, q1: whichever, the chip leaves holding what it paid, DECISIONS 462: Fx.cashIn's line carries it under.)
+          if (this.notices.hasFirst('combo') || this.hud.comboTaught === false || (this.inBurst() && b.points < BURST_BANK_MIN)) {
+            // (The combo's card is its paid line: from run 11 the score rides it, and the chip, as they ride the line. Seen
+            // on run 11 of a save that had not met the card: the score was refused beside the card and the chip.)
+            const host = voice.on && this.notices.hasFirst('combo') ? COMBO_CARD : undefined;
+            this.hud.showScore(false, undefined, host, true);
+            this.hud.paid?.(b.points, host);
+          } else this.fx.cashIn(b);
           // The combo is over: its flow goes with it (the next combo earns its own 'In the flow').
           this.hud.flowState('off');
           break;
@@ -289,6 +310,8 @@ export class BeatRouter {
           // the place steps now, on the line's frame, with no settle (one picture, never two). (Round 11, clear4: and any
           // pass said, the sim's pass and the standings crossing on one tick.)
           this.hud.rankNow();
+          // (Round 12, q1: a rider past your wreck steps the calm place without its hold; any other pass waits it.)
+          if (b.wreck === true) this.hud.wreckNow?.();
           // (Round 11, clear4: in a crash's burst only the first rider past you is said; the place says the rest.)
           if (this.inBurst()) {
             if (this.burstBy) break;
@@ -325,6 +348,9 @@ export class BeatRouter {
           this.grudge(b);
           break;
         case 'newBest': {
+          // (Round 12, q1: not in the first ten runs, reached.ts SCORE_RUN, unless a points Trial or a score mission is in
+          // force: the score it names is hidden there, and the results' verdict says it.)
+          if (!scoreSaid(this.hud.runNo, voice.points)) break;
           // The run's goal markers are spoken too: the callout layer is hidden from screen readers.
           const s = { label: tr('hud.call.newBest'), points: 0, tone: 'best' as const };
           this.say(s);
@@ -336,6 +362,7 @@ export class BeatRouter {
           const s = b.say ?? { label: tr('say.friendBeaten', { name: b.name, figure: `${fmt(b.distance)}${NBSP}m` }), points: 0, tone: 'big' };
           // The friend's handle keeps its own case on the line, possessive and all ("BEAT Mila’s 640 M").
           const poss = `${b.name}’s`;
+          this.fx.as?.(FRIEND_TAG);
           this.fx.pop(s.label, s.points, s.tone, s.label.includes(poss) ? poss : b.name);
           this.hud.say(s.label);
           break;
@@ -349,7 +376,10 @@ export class BeatRouter {
           const falls = tr('hud.call.falls', { n: Math.max(0, b.left) });
           if (b.phase === 'end') {
             // (Round 11, clear3: not over its first-time card, which says the count with what it means.)
-            if (!b.free && !this.notices.hasFirst('falls')) this.say({ label: falls, points: 0, tone: 'normal' });
+            if (!b.free && !this.notices.hasFirst('falls')) {
+              this.fx.as?.(FALL_TAG);
+              this.say({ label: falls, points: 0, tone: 'normal' });
+            }
             break;
           }
           this.burst();
@@ -361,6 +391,7 @@ export class BeatRouter {
           const empty = this.hud.lanternEmpty;
           const w = tr(b.noSave ? 'hud.call.wipeoutComet' : empty ? 'hud.call.wipeoutEmpty' : 'hud.call.wipeout');
           if (empty) this.hud.lanternSpent();
+          this.fx.as?.(FALL_TAG);
           this.say({ label: w, points: 0, tone: 'lost' });
           this.hud.say(b.free ? w : `${w}. ${falls}`);
           break;
@@ -432,18 +463,32 @@ export class BeatRouter {
           this.notices.stageLine(b.name, clock(b.seconds), ghost, best, tr('card.stage.k', { n: b.index + 1 }));
           break;
         }
-        case 'finish':
+        case 'finish': {
+          // (Round 12, the main lane: the results open after b1's wait, longer for a close finish's beat; the card, the
+          // finish's points and the score hold to it. The beat's `close` is set under reduced motion too, for the sound.)
+          const wait = finishWaitMs(!!b.close && !reduced());
           this.dropGift();
           this.fx.retireStamp();
           // (The banner band is a polite live region: this says itself.)
-          this.notices.finish(clock(b.seconds), b.rank, b.of);
+          this.notices.finish(clock(b.seconds), b.rank, b.of, wait);
           // (Round 11, clear3: and its points, with the score shown to the run's total until the results: the HUD's last
           // score was 12,000 to 17,000 short of the results', the finish's bonus never said.)
-          if (b.bonus > 0) this.fx.pop(tr('say.finish'), b.bonus, 'big');
-          this.hud.showScore(false, FINISH_SCORE_MS);
+          // (Round 12, q1: not in the first ten runs, reached.ts SCORE_RUN, unless a points Trial or a score mission is in
+          // force: the results say the points.)
+          if (!scoreSaid(this.hud.runNo, voice.points)) break;
+          // (Round 12, q1: under the finish's card, riding with it: alone it lost the top to the card, every time.)
+          // (Its own tag always, joined to the finish card by the card's one id whether it has asked yet or not: the critics'
+          // recheck n17, n19. It waits for the card up to the results.)
+          if (b.bonus > 0) {
+            this.fx.as?.({ rank: RANK.fall, right: true, wait, dest: DEST.results, joins: FINISH_CARD });
+            this.fx.pop(tr('say.finish'), b.bonus, 'big');
+          }
+          // (The score rides the card too, uncounted, its figure the run's with the bonus in: DECISIONS 462.)
+          this.hud.showScore(false, wait + FINISH_SCORE_MARGIN_MS, voice.on ? FINISH_CARD : undefined);
           // (Round 11, clear4: and holds it there, the bonus in: the coast past the line counted on under the card.)
-          this.hud.holdScore(FINISH_SCORE_MS);
+          this.hud.holdScore(wait + FINISH_SCORE_MARGIN_MS);
           break;
+        }
         case 'missionPop':
         case 'unlockPop':
           // Missions and unlocks wait for the results, which say them.
@@ -451,7 +496,11 @@ export class BeatRouter {
         default:
           // (Round 11, clear4: in a crash's burst the kilometres and "Survived" are left out: "Survived Tumbler's Gate" came
           // just after a crash there.)
-          if (b.say && !OWN_PICTURE.has(b.type) && !this.inBurst()) this.say(b.say);
+          if (b.say && !OWN_PICTURE.has(b.type) && !this.inBurst()) {
+            if (b.type === 'km') this.fx.as?.(KM_TAG);
+            else if (b.type === 'graveyard') this.fx.as?.(SURVIVED_TAG);
+            this.say(b.say);
+          }
           break;
       }
     }
@@ -459,7 +508,9 @@ export class BeatRouter {
 
   /** Round 11 (clear4): a crash's burst is running. */
   private inBurst(): boolean {
-    return performance.now() < this.burstUntil;
+    // (Round 12, q1: with the Voice on, what a fall's moment leaves out is its rank's to say: the fall holds the top and
+    // the rest wait their time or are dropped to their places.)
+    return !voice.on && performance.now() < this.burstUntil;
   }
 
   private say(s: Say): void {
@@ -520,7 +571,14 @@ export class BeatRouter {
     // (Round 11, clear5: nor just after the same rider was said passing you: "thabo.swoosh passed you", then "thabo.swoosh
     // pulled ahead" 1.5 s later, read as two overtakes. The pill counts the gap.)
     if (b.news === 'pulledAway' && this.justPassedBy(b.ghost.id)) return;
-    this.hud.news(b.ghost.name, b.ghost.kind, newsText(b));
+    // (Round 12, q1: race news is the line's one rider rule: of the pill's rider it is a race word, waiting out a 1.5 s gap,
+    // and its fact is the pill's; of any other rider, news (rank 33, under the pill), the first thing dropped.)
+    // (News with no words asks nothing: its tag would ride the next line, the critics' recheck n33.)
+    const text = newsText(b);
+    if (text === '') return;
+    const mine = b.ghost.name !== '' && b.ghost.name === this.hud.pillName;
+    this.fx.as?.(mine ? { rank: RANK.raceWord, sys: 'race', wait: RACE_WAIT_MS, dest: DEST.pill } : { rank: RANK.news, sys: 'race', wait: 1000, dest: DEST.none });
+    this.hud.news(b.ghost.name, b.ghost.kind, text);
   }
 
   private justPassedBy(id: number): boolean {

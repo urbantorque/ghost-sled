@@ -8,7 +8,7 @@
 // the combo, a tag, a gate's row, the lesson) or an event (asked for once, for as long as today held it: a line, a
 // card, a chip). The model then runs the order's rules at 60 steps a second and logs what stands in the count's own
 // format, so the digest scores it the same way. It can only move or drop what today said: it never says more.
-import { normK, readReport, refresh, scoreRun } from './q0-count-digest.mjs';
+import { normK, readReport, runsOf, scoreRun } from './q0-count-digest.mjs';
 
 const STEP = 1 / 60;
 /** A thing back with the same words inside this (s) is not new (the probe's grace). */
@@ -360,17 +360,6 @@ export function applyOrder(ev, runN) {
   return { log, stats, dropped, neverStood, standing, placeAt: (t) => { let p = ''; for (const e of log) { if (e.e === 'p' && e.t <= t) p = e.p; } return p; } };
 }
 
-function splitRuns(events) {
-  const runs = {};
-  let cur = 0;
-  for (const e of events) {
-    if (e.e === 'start') cur = e.run;
-    if (!cur) continue;
-    (runs[cur] ||= []).push(e);
-  }
-  return runs;
-}
-
 if (process.argv[1] && process.argv[1].endsWith('q0-order.mjs')) {
   const files = process.argv.slice(2).filter((a) => !a.startsWith('--'));
   const verbose = process.argv.includes('--drops');
@@ -380,7 +369,7 @@ if (process.argv[1] && process.argv[1].endsWith('q0-order.mjs')) {
   const notes = [];
   for (const f of files) {
     const rep = readReport(f);
-    const runs = splitRuns(refresh(rep.events || []));
+    const runs = runsOf(rep.events || []);
     for (const R of rep.runs || []) {
       const ev = runs[R.n] || [];
       const today = scoreRun(ev, (rep.stats || {})[R.n]);

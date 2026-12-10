@@ -546,8 +546,10 @@ its colours.
   calls, others' news, a smaller combo and the later riders past you are left to the HUD. **The race says each of its
   parts in its own words (round 11):** a pass ("You passed Old Wren", "Old Wren passed you"); a duel, two riders neck
   and neck until one pulls clear, won ("You left Mila behind"), held off ("You held off Mila") or lost ("Mila pulled
-  ahead"); a race to the pillars won ("You got there first", and its points' line "First to the pillars +1,000") or lost
-  ("Mila got there first"), and while it runs, and for 10 s after it is decided, a duel with that rider says nothing of
+  ahead"); a race to the pillars won ("You took the pillars", and its points' line "First to the pillars +1,000") or
+  lost ("Mila took the pillars"; round 12: the pillars named, so the result never reads against the place, which "got
+  there first" beside a place of 1st did; with a two-word name, "Juno Vale took the pillars", it is five words, the one
+  race word over the four), and while it runs, and for 10 s after it is decided, a duel with that rider says nothing of
   its own; its words never step back for another line. A loss's own line ("Wipeout: lantern not lit") holds 1.2 s before
   a race word takes its place. "You beat Mila" and "Mila beat you" are the finish's alone. Once the save has met the
   lantern's save, a fall with the lantern on the HUD and no cell lit says "Wipeout: lantern not lit" (what its cells

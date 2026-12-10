@@ -147,3 +147,41 @@
 .gs9-pause-acts:has(> [data-fk='p-howto']:not([hidden])) > .gs9-b {
   min-width: 0;
 }
+
+/* Round 12 (q1): the charms held on the run, under the rows: a small heading, then each charm's glyph in ink on a disc
+   of its family's colour, shaped as its arch is (speed pointed, style round, survival square). */
+.gs-ht-box {
+  display: grid;
+  gap: var(--sp-3, 12px);
+}
+
+.gs-ht-sub {
+  margin: var(--sp-2, 8px) 0 0;
+  color: var(--text-dim);
+  font-size: max(12px, var(--fs-s, 0.9em));
+  font-weight: var(--fw-label, 800);
+  letter-spacing: 0.02em;
+}
+
+.gs-ht-disc {
+  display: inline-grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--c);
+}
+
+/* (The row's own corners, archtags.ts: the speed disc's top left square at a 2 px round, survival's a quarter.) */
+.gs-ht-disc.is-speed {
+  border-radius: 2px 50% 50% 50%;
+}
+
+.gs-ht-disc.is-survival {
+  border-radius: 7px;
+}
+
+.gs-ht-disc canvas {
+  width: 20px;
+  height: 20px;
+}
