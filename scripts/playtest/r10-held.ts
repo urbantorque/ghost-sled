@@ -108,7 +108,8 @@ export function heldReads(root = ROOT): HeldRead[] {
   };
   for (const sf of program.getSourceFiles()) {
     const f = rel(sf.fileName);
-    // (A dev-only surface, the harness and the tools behind ?debug, is no player's screen: r10-words.ts DEV_FILES.)
+    // (A surface no player's screen opens, the harness, the tools behind ?debug and `?fps`'s tester's card, is no
+    // player's screen: r10-words.ts DEV_FILES.)
     if (!f.startsWith('src/') || DEV_FILES.has(f) || HELD_READERS.some((r) => r.test(f))) continue;
     const visit = (n: ts.Node): void => {
       let held: string | null = null;

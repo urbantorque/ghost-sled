@@ -125,7 +125,7 @@ export type Watch = 'none' | 'began' | 'due';
 
 /** Which frames a run's report holds, frame to frame. Intervals come from the frames' own timestamps (the game's dt is
  *  held at 100 ms: a longer hitch would read as 100), and only between two frames both counted, so a pause's gap is no
- *  frame of the run. GPU times count while the run's own frames are drawn, not a pause's (they come in two or three frames
+ *  frame of the run, nor is a hidden tab's (gap). GPU times count while the run's own frames are drawn, not a pause's (they come in two or three frames
  *  after their frame, so a run's first two read the title's last: noise beside a run's thousands). */
 export class RunWatch {
   readonly report: FrameReport;
@@ -168,5 +168,12 @@ export class RunWatch {
 
   gpu(ms: number): void {
     if (this.counting) this.report.gpuFrame(ms);
+  }
+
+  /** The page was hidden or shown again: the next frame's interval spans the time away (a hidden tab draws no frames),
+   *  so it is no frame of the run. The game pauses on a hidden tab in the run itself, not in its crash or finish beat
+   *  (app.ts), whose frames the report counts: the time away would read as the run's longest frame. */
+  gap(): void {
+    this.last = Number.NaN;
   }
 }

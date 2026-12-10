@@ -1,13 +1,18 @@
 /*
   Round 12 (the g1 lane, G5): `?fps`'s corner readout and its report card, in their own chunk (ui/fpscard.ts). Built
-  from tokens.css: the one card (ink at 86%, its inner hairline, 18 px), the secondary and quiet buttons, the system
-  sans at 700 and 800 with tabular figures. Both sit outside the game's overlay, over it.
+  from tokens.css: the one card in ink whole (--c-ink, opaque: nothing of the results reads through it, as ART.md 10
+  asks of every sheet), its inner hairline and 18 px corners, the secondary and quiet buttons, the system sans at 700
+  and 800 with tabular figures. Its rows scroll in a body of their own with the kit's scroll cue (kit9.css, loaded with
+  the title: the thin scrollbar, the fade and the chevron, whose properties and keyframes it shares). Both sit outside
+  the game's overlay, over it.
 */
 
 .gs-fps-corner {
   position: fixed;
-  right: 8px;
-  bottom: 8px;
+  /* (Clear of a notch and a phone's home bar: the safe area's insets, and the 8 px it always stood in from a desk's
+     edges.) */
+  right: calc(env(safe-area-inset-right, 0px) + 8px);
+  bottom: calc(env(safe-area-inset-bottom, 0px) + 8px);
   z-index: 11;
   padding: 4px 8px;
   border-radius: var(--r-pill);
@@ -28,13 +33,13 @@
   right: var(--sr);
   z-index: 11;
   box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
   width: min(360px, calc(100vw - var(--sl) - var(--sr)));
   max-height: calc(100dvh - var(--st) - var(--sb) - 28px);
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  padding: var(--sp-4) var(--sp-4) 0;
+  overflow: hidden;
   border-radius: var(--r-card);
-  background: var(--surface-solid);
+  background: var(--c-ink);
   box-shadow: inset 0 0 0 1px var(--hair), var(--shadow);
   color: var(--c-text);
   font-family: var(--font);
@@ -45,7 +50,35 @@
   -webkit-font-smoothing: antialiased;
   user-select: text;
   -webkit-user-select: text;
+  /* (Where neither of Copy's ways copies, Copy selects the card's words: a long press on a phone copies them. The page
+     turns the callout off, index.html.) */
+  -webkit-touch-callout: default;
   animation: gs9-in var(--dur-enter) var(--ease-out) both;
+}
+
+/* On a frame 510 px tall or less (CrazyGames' 907x510, 800x450, a phone on its side) the card stands on the moment's
+   side, under the place and the time, as wide as the gap to the results' column: Ride, the results' one button, stays
+   in sight and in reach. fpscard.ts shortSpot measures where. */
+.gs-fps-card.is-short {
+  --from-x: -12px;
+  top: var(--fps-top);
+  right: auto;
+  left: var(--fps-x);
+  width: min(360px, var(--fps-room));
+  max-height: calc(100dvh - var(--fps-top) - var(--sb));
+}
+
+/* (A mirrored run's column stands on the left, and its moment on the right: the card goes right.) */
+.gs-fps-card.is-short.is-right {
+  --from-x: 12px;
+  right: var(--fps-x);
+  left: auto;
+}
+
+/* With Details up the card steps out of sight, as a sheet under another does (kit9.css is-covered), and comes back as
+   Details closes. */
+body:has(.gs9-results[data-view='details']) .gs-fps-card {
+  visibility: hidden;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -55,18 +88,77 @@
 }
 
 .gs-fps-head {
+  flex: none;
   margin: 0;
+  padding: var(--sp-4) var(--sp-4) 0;
   font-size: var(--fs-l);
   font-weight: var(--fw-display);
   line-height: var(--lh-tight);
   text-wrap: balance;
 }
 
+/* The rows' body: it scrolls, and fades at an edge with more past it, as a sheet's body does (kit9.css). The first line
+   starts under the top fade (14 px), and the last ends over the foot's (18 px), so a body with nothing to scroll reads
+   whole. */
+.gs-fps-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 14px var(--sp-4) 18px;
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 14px, #000 calc(100% - 18px), transparent 100%);
+  mask-image: linear-gradient(to bottom, transparent 0, #000 14px, #000 calc(100% - 18px), transparent 100%);
+  /* (Where the platform draws a scrollbar, a desk's, it is a thin hairline, not a grey bar on the ink.) */
+  scrollbar-width: thin;
+  scrollbar-color: var(--hair-strong) transparent;
+}
+
+/* The scroll cue, where a style can follow a scroll: the fade only at an edge with more past it, and the chevron over
+   the foot while there is more below (kit9.css's, on a timeline of the card's own). */
+@supports (animation-timeline: scroll()) {
+  .gs-fps-card {
+    timeline-scope: --gs-fps-body;
+  }
+
+  .gs-fps-body {
+    scroll-timeline: --gs-fps-body block;
+    -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 var(--gs9-fold-t), #000 calc(100% - var(--gs9-fold-b)), transparent 100%);
+    mask-image: linear-gradient(to bottom, transparent 0, #000 var(--gs9-fold-t), #000 calc(100% - var(--gs9-fold-b)), transparent 100%);
+    animation: gs9-fold-t linear both, gs9-fold-b linear both;
+    animation-timeline: --gs-fps-body, --gs-fps-body;
+    animation-range: 0 24px, calc(100% - 48px) 100%;
+  }
+
+  .gs-fps-foot {
+    order: 2;
+  }
+
+  .gs-fps-card::after {
+    content: '';
+    order: 1;
+    flex: none;
+    align-self: center;
+    box-sizing: border-box;
+    width: 10px;
+    height: 10px;
+    margin: -20px 0 10px;
+    border-right: 2px solid var(--text-dim);
+    border-bottom: 2px solid var(--text-dim);
+    transform: rotate(45deg);
+    pointer-events: none;
+    opacity: 0;
+    animation: gs9-more linear both;
+    animation-timeline: --gs-fps-body;
+    animation-range: calc(100% - 24px) 100%;
+  }
+}
+
 .gs-fps-tier {
-  margin: var(--sp-1) 0 0;
+  margin: 0;
   font-weight: var(--fw-label);
 }
 
+.gs-fps-ride,
 .gs-fps-frames,
 .gs-fps-note,
 .gs-fps-label {
@@ -121,7 +213,9 @@
   list-style: none;
 }
 
+/* (Each its own containing block, so its sentence for a screen reader, gs9-sr, stays inside the scrolling body.) */
 .gs-fps-sizerow li {
+  position: relative;
   display: grid;
   gap: 3px;
   font-size: var(--fs-s);
@@ -177,21 +271,32 @@
   font-weight: var(--fw-label);
 }
 
-/* (Copy and Close stay in sight on a short screen: the card scrolls under them, 800x450 and below. The row spans the
-   card's padding and carries its bottom: its own fill, the card's hairline and corners.) */
+/* (Copy and Close stay in sight on a short frame: the body above them scrolls, the foot does not. On the card's own
+   ink, no fill of its own.) */
 .gs-fps-foot {
-  position: sticky;
-  bottom: 0;
+  flex: none;
   display: flex;
   flex-wrap: wrap;
   gap: var(--sp-2);
-  margin: var(--sp-2) calc(-1 * var(--sp-4)) 0;
   padding: var(--sp-2) var(--sp-4) var(--sp-4);
-  border-radius: 0 0 var(--r-card) var(--r-card);
-  background: var(--surface-solid);
-  box-shadow: inset 1px 0 0 var(--hair), inset -1px 0 0 var(--hair), inset 0 -1px 0 var(--hair);
 }
 
 .gs-fps-foot .gs9-b {
   font-size: var(--fs-m);
+}
+
+/* (Copy's hidden field, for the page's own copy command where the clipboard is missing or refused: off the card's edge,
+   read-only, its text selectable though the page's is not, and 16 px so iOS does not zoom to it.) */
+.gs-fps-copyfield {
+  position: absolute;
+  top: 0;
+  left: -9999px;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  font-size: 16px;
+  -webkit-user-select: text;
+  user-select: text;
 }
