@@ -32,7 +32,7 @@
   max-height: calc(100dvh - var(--st) - var(--sb) - 28px);
   overflow-y: auto;
   overscroll-behavior: contain;
-  padding: var(--sp-4);
+  padding: var(--sp-4) var(--sp-4) 0;
   border-radius: var(--r-card);
   background: var(--surface-solid);
   box-shadow: inset 0 0 0 1px var(--hair), var(--shadow);
@@ -177,11 +177,19 @@
   font-weight: var(--fw-label);
 }
 
+/* (Copy and Close stay in sight on a short screen: the card scrolls under them, 800x450 and below. The row spans the
+   card's padding and carries its bottom: its own fill, the card's hairline and corners.) */
 .gs-fps-foot {
+  position: sticky;
+  bottom: 0;
   display: flex;
   flex-wrap: wrap;
   gap: var(--sp-2);
-  margin-top: var(--sp-4);
+  margin: var(--sp-2) calc(-1 * var(--sp-4)) 0;
+  padding: var(--sp-2) var(--sp-4) var(--sp-4);
+  border-radius: 0 0 var(--r-card) var(--r-card);
+  background: var(--surface-solid);
+  box-shadow: inset 1px 0 0 var(--hair), inset -1px 0 0 var(--hair), inset 0 -1px 0 var(--hair);
 }
 
 .gs-fps-foot .gs9-b {

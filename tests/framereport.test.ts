@@ -174,4 +174,15 @@ describe('the ?fps readout and card in the app (round 12, G5)', () => {
   it('feeds the GPU’s times through one function made once, not one made each frame', () => {
     expect(app).toMatch(/this\.gpuTimer\?\.poll\(this\.onGpu\)/);
   });
+
+  it('keeps Copy and Close in sight on a short screen: the card scrolls under its foot', () => {
+    const css = readFileSync(join(process.cwd(), 'src/ui/fpscard.css'), 'utf8').replace(/\r\n/g, '\n');
+    const rule = (sel: string): string => css.match(new RegExp(`\\n${sel.replace(/\./g, '\\.')} \\{([^}]*)\\}`))?.[1] ?? '';
+    expect(rule('.gs-fps-card')).toMatch(/overflow-y: auto;/);
+    expect(rule('.gs-fps-card')).toMatch(/padding: var\(--sp-4\) var\(--sp-4\) 0;/);
+    const foot = rule('.gs-fps-foot');
+    expect(foot).toMatch(/position: sticky;/);
+    expect(foot).toMatch(/bottom: 0;/);
+    expect(foot).toMatch(/background: var\(--surface-solid\);/);
+  });
 });
