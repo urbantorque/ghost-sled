@@ -7047,3 +7047,40 @@ for each run, set pieces as the peaks, and room on the GPU spent on a sharper pi
        - **The Voice's table** is fixed in its remaining rows before DECISIONS quotes it.
        - **A browser sitting is required** for the save under a name, a crash with a live combo, a bank, and run 11's
          finish.
+
+463. **`b1` merges: rewards with a body, and what waits for the owner's ride** (merge `35906f25`; `b1`'s notes, "For
+     the main lane"; `shots/r12/critics/recheck-b1.json`, `recheck2-b1.json`).
+     - *Two rechecks after the review:*
+       - **The first** found that the crater fix never fired: the sim decides a piece on the tick it emits 'won'.
+         It is now keyed on the won piece itself and tested on the game's own path.
+       - **The second** found that the new photo cap shrank the stand-back but not the pan, so on a phone you were
+         panned out of the frame. One weight now drives both, and the pan is capped at what the lens can frame. A
+         test projects both riders through the real camera on every frame, at 16:9 and 390x844.
+       - **Ash Market's quiet win** throws no star ring and no light at the rider, the kind of ring round 11 took off
+         this street.
+       - **The main lane looked at the stills** (`shots/r12/b1/look/`):
+         - Ash Market's win on High and Low shows no crater and no ring.
+         - The close-finish photo holds both riders on a phone and wide.
+     - *Taken as `b1` recommends:*
+       - **The finish combo-bank stop:** today's hit-stop stays. Only a fall's stop begun before the line ends at it.
+       - **Kept:** the touch pulse, Ash Market's curtain and embers (keyed on the swinging gates), the First Drop's
+         masts, and the close finish's photo.
+       - **S2's win body** is wave B's base, but it is not counted as passing S2: it ranks level with today's, 10 of 18
+         both.
+       - **The close finish under reduced motion:** the held note and its verdict still sound, as every beat's sound
+         does. 454 item 6's "off under reduced motion" is read as the motion. So the finish holds join as
+         `finishWaitMs(!!b.close && !reduced())`.
+       - **ART.md 8's two lines and `LISTENING.md`'s win stings** go in with this merge.
+     - *Waiting on the owner's ride (F5, on the merged build); `round-12` is not `main`:*
+       - **The ward's A/B:** `?ward=short` and `?ward=render` on the dev server, against today's, which ships.
+       - **The camera's follow:**
+         - The chase now follows the sim's pace through every render-only slow. That includes a stomp streak, and a
+           stomp, a ward or a fall on a hero leap's landing.
+         - The apex curve's tail after an early landing changes too.
+         - If the owner prefers today's lens for those beats, the one line that gives it back is in `b1`'s notes.
+       - **The save heading and grace** stay to be judged with the ward, as 457 called.
+     - *Still short:*
+       - The held note may be masked under the finish's own cue.
+       - A screen turning mid-photo moves the lens up to 5.2 m in that one frame.
+     - *On the merge:* `tsc` is clean and the full suite passes, 165 files and 2,718 tests (heavy slot, `35906f25`;
+       `shots/r12/main/suite-b1.log`).
