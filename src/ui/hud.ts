@@ -1115,7 +1115,7 @@ export class Hud {
     if (!w || prev < 0) return;
     const agrees = w.lead ? r === 1 : w.passed ? r < prev : r > prev;
     if (!agrees || now - w.at > PASS_WHY_MS) {
-      voice.dropped({ id: 'pass', words: w.name, dest: DEST.place }, 'room');
+      voice.dropped({ id: 'pass', words: w.name || 'the lead', dest: DEST.place }, 'room');
       return;
     }
     if (w.lead) {
@@ -1495,7 +1495,8 @@ export class Hud {
           voice.place.ms += dt;
           if (this.staleAt >= 0) {
             voice.place.staleMs += dt;
-            voice.place.longestMs = Math.max(voice.place.longestMs, now - this.staleAt);
+            // (From 6 s, as the share: before then the place does not step by design, PLACE_FROM_MS.)
+            voice.place.longestMs = Math.max(voice.place.longestMs, now - Math.max(this.staleAt, now - (voice.t - 6000)));
           }
         }
         this.placeAt = now;
@@ -1531,7 +1532,7 @@ export class Hud {
     this.rankNowF = false;
     // (Round 12, q1: a pass whose step never came was undone, or the place said it: dropped to the place.)
     if (this.passWhy && now - this.passWhy.at > PASS_WHY_MS) {
-      voice.dropped({ id: 'pass', words: this.passWhy.name, dest: DEST.place }, 'room');
+      voice.dropped({ id: 'pass', words: this.passWhy.name || 'the lead', dest: DEST.place }, 'room');
       this.passWhy = null;
     }
 
