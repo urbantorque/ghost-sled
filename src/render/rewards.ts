@@ -25,7 +25,9 @@ import type { Particles } from './particles';
 // - a close finish: a photo's flash on the line, and another as the other rider crosses it in the picture.
 // All of it is light and motes drawn by what the world draws already (the particles' layers and the frame's local
 // lights): no new draw and no new program. Under reduced motion each light still comes, fading in and out softly, and no
-// mote flies; the wave's lamps light where they stand, all at once.
+// mote flies (no ring, no fountain, no burst); the wave's lamps light where they stand, all at once; a close finish has
+// neither flash nor photo. On Low the rider's lights are one light at a time, so a reward never takes more than one of
+// Low's four light slots from the set piece's own (lights.ts LOW_LIGHTS).
 
 const MARIGOLD = new Color('#FFD34D');
 const WHITE_GOLD = new Color('#FFF3C4');
@@ -62,8 +64,9 @@ export interface RewardWorld {
   readonly particles: Particles;
   readonly cam: ChaseCamera;
   readonly course: Course;
-  /** The perfect landing's crater (landing.ts LandingAid, warmed under the veil). */
-  readonly landing: { pulse(x: number, z: number, heading?: number, strength?: number): void } | null;
+  /** The perfect landing's crater (landing.ts LandingAid, warmed under the veil): pulse() presses it and lets the landing's
+   *  telegraph go, stamp() presses it alone (a win in the air, the telegraph still wanted for the landing to come). */
+  readonly landing: { pulse(x: number, z: number, heading?: number, strength?: number): void; stamp(x: number, z: number, heading?: number, strength?: number): void } | null;
 }
 
 export class Rewards {
@@ -71,6 +74,7 @@ export class Rewards {
   private wave: Wave | null = null;
   private flashOut = 0;
   private low = false;
+  private quiet = false;
   /** A close finish: the tick the line was crossed (the finish clock's raw tick) and the other rider's, and whether its
    *  second flash has gone. */
   private lineTick = -1;
@@ -79,15 +83,20 @@ export class Rewards {
   private readonly at = new Vector3();
   private readonly car = new Vector3();
   private readonly photoAt = new Vector3();
+  /** Whether photoAt holds a point the close finish's rider stood at. */
+  private photoOn = false;
   /** Seconds since the last perfect landing (its crater stands for the win's when they come together). */
   private sinceStomp = 9;
 
   constructor(private readonly w: RewardWorld) {}
 
   /** The frame's rewards: the sim's events and the director's beats (run only), the lights and the wave stepped, and the
-   *  close finish's rider handed to the finish lens. Returns the flash this frame asks of the picture (0 to 1). */
-  frame(mode: string, s: Snap, events: readonly SimEvent[], beats: readonly Beat[], feel: Feel, poses: ReadonlyMap<number, GhostPose | null>, dt: number, reduced: boolean, low: boolean): number {
+   *  close finish's rider handed to the finish lens. `quiet`: a perfect landing here presses no crater (world.ts
+   *  marquee.quietLanding(), a forge street's swinging gates), and neither does a win. Returns the flash this frame asks of
+   *  the picture (0 to 1). */
+  frame(mode: string, s: Snap, events: readonly SimEvent[], beats: readonly Beat[], feel: Feel, poses: ReadonlyMap<number, GhostPose | null>, dt: number, reduced: boolean, low: boolean, quiet = false): number {
     this.low = low;
+    this.quiet = quiet;
     this.flashOut = 0;
     this.sinceStomp += dt;
     if (mode === 'run') {
@@ -109,6 +118,7 @@ export class Rewards {
     this.lineTick = -1;
     this.otherFlashed = true;
     this.sinceStomp = 9;
+    this.photoOn = false;
     this.w.cam.photo = null;
   }
 
@@ -142,12 +152,13 @@ export class Rewards {
       return;
     }
     if (b.type === 'moment' && b.phase === 'won') {
-      this.win(winFamily(b.verb), s, reduced, b.verb === 'gates', this.sinceStomp < 0.3);
+      this.win(winFamily(b.verb), s, reduced, this.quiet, this.sinceStomp < 0.3);
       return;
     }
     if (b.type === 'finish' && b.close) {
-      // The line: a photo's flash, and the other rider's crossing still to come in the picture (or gone already).
-      this.flashOut = Math.max(this.flashOut, 0.45);
+      // The line: a photo's flash, and the other rider's crossing still to come in the picture (or gone already). (Round 12,
+      // b1, the critics' review: neither flash under reduced motion, where a close finish is off: a plain finish has none.)
+      if (!reduced) this.flashOut = Math.max(this.flashOut, 0.45);
       this.lineTick = b.tick;
       this.otherTick = b.tick + b.close.gap * 60;
       this.otherFlashed = b.close.gap <= 0;
@@ -161,9 +172,13 @@ export class Rewards {
     this.glow(s, true, WHITE_GOLD, 14, 2.6, 0.9);
     const n = this.low ? 0.5 : 1;
     // The crater at its widest, pressed round the sled where it is (under it in the air), unless a perfect landing pressed
-    // one this frame, or the piece is a forge street's gates, whose snow stays a clean landing's (world.ts quietLanding:
-    // a stomp's ripple there was read as steps).
-    if (!stomped && !quiet) this.w.landing?.pulse(s.x, s.z, s.heading, 1.6);
+    // one this frame, or the piece is a forge street's swinging gates, whose snow stays a clean landing's (world.ts
+    // quietLanding: a stomp's ripple there was read as steps). (Round 12, b1, the critics' review: in the air it presses
+    // the crater alone and leaves the landing's telegraph standing, for the landing still to come.)
+    if (!stomped && !quiet) {
+      if (s.grounded === false) this.w.landing?.stamp(s.x, s.z, s.heading, 1.6);
+      else this.w.landing?.pulse(s.x, s.z, s.heading, 1.6);
+    }
     if (!stomped && !reduced) this.particles.perfect(this.rider(s, 0), this.carrier(s), this.low ? 1.2 : 2);
     // What no landing throws: a fountain of white-gold stars rising off the rider, and a wide ring of them at its chest.
     // (A second critic ranked the crater's wins 11 of 24 against perfect landings: level with a landing is not above it.)
@@ -195,20 +210,29 @@ export class Rewards {
     }
   }
 
-  /** A close finish: the other rider's crossing in the picture flashes too, and the finish lens frames it with you. */
+  /** A close finish: the other rider's crossing in the picture flashes too, and the finish lens frames it with you. Under
+   *  reduced motion neither (the finish clock is the sim's tick there and the lens follows the rider to a stop). */
   private closeFinish(mode: string, feel: Feel, poses: ReadonlyMap<number, GhostPose | null>, reduced: boolean): void {
     const fin = feel.finish;
     const close = feel.close;
-    if (!fin || !close || this.lineTick < 0) {
+    if (!fin || !close || this.lineTick < 0 || reduced) {
+      // (The lens lets go of the photo eased, from the last point it framed: camera.ts finishShot.)
       this.w.cam.photo = null;
+      this.photoOn = false;
       return;
     }
     if (!this.otherFlashed && fin.tick >= this.otherTick) {
       this.otherFlashed = true;
       this.flashOut = Math.max(this.flashOut, 0.35);
     }
-    const p = mode === 'run' && !reduced ? poses.get(close.id) : null;
-    this.w.cam.photo = p && !p.done ? this.photoAt.set(p.x, p.y + 0.8, -p.z) : null;
+    // (Round 12, b1, the critics' review: a rider whose pose drops for a frame, or whose ride has ended, is held where it
+    // was last seen, so the lens does not let go of the photo mid-hold; it lets go only as the finish's beat ends.)
+    const p = mode === 'run' ? poses.get(close.id) : null;
+    if (p && !p.done) {
+      this.photoAt.set(p.x, p.y + 0.8, -p.z);
+      this.photoOn = true;
+    }
+    this.w.cam.photo = mode === 'run' && this.photoOn ? this.photoAt : null;
   }
 
   private step(dt: number, s: Snap, reduced: boolean): void {
@@ -217,14 +241,19 @@ export class Rewards {
       wv.t += dt;
       const front = wv.z0 + (wv.z1 - wv.z0) * Math.min(1, wv.t / wv.life);
       this.lightWave(wv, front, reduced);
-      // A light runs with the front, over the line's middle, so the snow lights as it passes.
-      if (!reduced && wv.t < wv.life) {
+      // A light runs with the front, over the line's middle, so the snow lights as it passes. (Not on Low, where the rider's
+      // own light is the reward's one: four slots are the set piece's and the street's.)
+      if (!reduced && !this.low && wv.t < wv.life) {
         const c = this.w.course;
         const x = c.centerX(front);
         pushLocalLight(x, c.ground(x, front) + 2.5, -front, wv.col.r, wv.col.g, wv.col.b, 16, 2 * (1 - wv.t / wv.life));
       }
       if (wv.t > wv.life) this.wave = null;
     }
+    // (Round 12, b1, the critics' review: on Low only the strongest of them is lit. A light at the rider always wins one of
+    // Low's four slots, so three glows of a win, a cell and a line lit together took three of the set piece's.)
+    let best: Glow | null = null;
+    let bestP = 0;
     for (let i = this.glows.length - 1; i >= 0; i--) {
       const g = this.glows[i];
       g.t += dt;
@@ -235,11 +264,23 @@ export class Rewards {
       const u = g.t / g.life;
       // A flare: up at once, then down (reduced motion: in and out softly, no snap).
       const k = reduced ? Math.sin(Math.PI * u) * 0.75 : u < 0.06 ? u / 0.06 : (1 - u) * (1 - u);
-      const x = g.ride ? s.x + g.x : g.x;
-      const y = g.ride ? s.y + g.y : g.y;
-      const z = g.ride ? -s.z + g.z : g.z;
-      pushLocalLight(x, y, z, g.col.r, g.col.g, g.col.b, g.radius, g.power * k);
+      if (this.low) {
+        if (g.power * k > bestP) {
+          bestP = g.power * k;
+          best = g;
+        }
+        continue;
+      }
+      this.light(g, s, g.power * k);
     }
+    if (best) this.light(best, s, bestP);
+  }
+
+  private light(g: Glow, s: Snap, power: number): void {
+    const x = g.ride ? s.x + g.x : g.x;
+    const y = g.ride ? s.y + g.y : g.y;
+    const z = g.ride ? -s.z + g.z : g.z;
+    pushLocalLight(x, y, z, g.col.r, g.col.g, g.col.b, g.radius, power);
   }
 
   /** The wave's lamps on both banks up to `to` (sim z). */

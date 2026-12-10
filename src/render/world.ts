@@ -1691,6 +1691,7 @@ export class World {
    *  and at a run's start. */
   resetFeel(): void {
     this.cam.resetFeel();
+    this.rewards.reset();
     this.flowPulseT = 9;
     this.flareT = -1;
     this.bestZ = -1;
@@ -1945,6 +1946,8 @@ export class World {
     this.crouch = 0;
     this.wasGrounded = true;
     this.flash = 0;
+    // (Round 12, b1: and the rewards' lights, the wave and a close finish's photo still in flight.)
+    this.rewards.reset();
     this.punch = 0;
     this.streakK = 1;
     this.flowPulseT = 9;
@@ -2072,7 +2075,7 @@ export class World {
     this.cam.beats(beats, feel);
     this.ghosts.beats(beats, feel);
     if (v.mode === 'run') this.onBeats(beats, v);
-    this.flash = Math.max(this.flash, this.rewards.frame(v.mode, s, v.events, beats, feel, v.ghostPoses, dt, feel.reduced || reduced(), this.quality.detail === 'low'));
+    this.flash = Math.max(this.flash, this.rewards.frame(v.mode, s, v.events, beats, feel, v.ghostPoses, dt, feel.reduced || reduced(), this.quality.detail === 'low', this.marquee.quietLanding()));
     if (v.mode === 'run') this.moments.beats(beats, s);
     this.spirit?.beats(beats);
     if (v.mode === 'run') this.marquee.beats(beats, s);

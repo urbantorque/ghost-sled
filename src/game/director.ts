@@ -1147,8 +1147,10 @@ export class Director {
           // A set piece's verb as the sim plays it (src/sim/moments.ts).
           const m = this.run?.marquee?.find((q) => q.index === e.index);
           if (m) this.push({ type: 'moment', tick: p.tick, key: m.key, verb: m.verb, phase: e.phase, n: e.n, of: e.of }, sim);
-          // (Round 12, b1: a set piece won eases the picture's own motion, never the sim: timescale.ts WIN_CURVE.)
-          if (e.phase === 'won' && motion) this.time.curve(WIN_CURVE, 'render');
+          // (Round 12, b1: a set piece won eases the picture's own motion, never the sim: timescale.ts WIN_CURVE. The critics'
+          // review: only with its beat, so never an ease with no win to see; and never over a curve still playing, a ward's
+          // or a hero frame's, which it would have cut short: the ward's time is today's.)
+          if (m && e.phase === 'won' && motion && !this.time.curveLive('render')) this.time.curve(WIN_CURVE, 'render');
           break;
         }
         case 'legend': {
@@ -1323,6 +1325,9 @@ export class Director {
         case 'finish': {
           const place = placeAtFinish(f.tracks, e.tick);
           this.finishT = 0;
+          // (Round 12, b1, the critics' review: over the line the sim is never slowed, ART.md 8. A fall's stop that began in
+          // the last tenth of a second, or a stomp's or a ward's, ends here; the picture's half of each plays on.)
+          this.time.cancelFeed();
           // (Round 12, b1: a rider within half a second either way makes it a close finish: its beat, its wait.)
           this.close = closeFinishOf(f.tracks, e.tick);
           this.finish.setClose(this.close !== null && motion);

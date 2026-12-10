@@ -298,6 +298,10 @@ export class Sfx {
     this.stopFlowBed(this.ctx.currentTime);
     this.flowStepAt = -10;
     this.piecesSnd?.machineOff(this.ctx.currentTime);
+    // (Round 12, b1, the critics' review: a close finish's held note and its verdict, still to come 2.5 s after the line, end
+    // with the run they belonged to: a skip and a quick run again played the verdict over the next run's start.)
+    this.closeVoice?.fadeOut(this.ctx.currentTime, 0.05);
+    this.closeVoice = null;
     this.frame();
   }
 
@@ -1971,6 +1975,7 @@ export class Sfx {
     this.cued(`finish.close.${won ? 'won' : 'lost'}`);
     const r = brightRoot(this.key(), 64);
     const v = this.voice(t0, 0.55, 0, 1, PRIO.payoff);
+    this.closeVoice = v;
     const g = v.gain(0, v.out);
     const end = swell(g.gain, t0 + 0.15, 0.026, 1.9, 0.2, 0.25);
     v.osc('sine', mtof(r + 12), t0 + 0.15, end, v.filter('lowpass', 2400, 0.7, g));
@@ -1980,6 +1985,9 @@ export class Sfx {
   }
 
   // ---------------------------------------------------------------- round 7: the new verbs, the legend, the hero frame
+
+  /** Round 12 (b1): a close finish's voice (its held note, its verdict's parts queued on it), for a new run to end. */
+  private closeVoice: Voice | null = null;
 
   /** When "back in the wake" last sounded (the context's clock). */
   private wakeAt = -1e9;
@@ -2279,7 +2287,8 @@ export class Sfx {
         // Round 8: a best beaten lights the town (moments.ts): a soft bell for each lamp as it lights.
         if (b.pb) this.townBells(t + 0.25);
         // Round 12 (b1, R3): within half a second of a ghost, the photo's held note and its verdict.
-        if (b.close) this.closeFinish(t, b.close.gap > 0);
+        // (The critics' review: a dead heat is yours, as the placing has it, standing.ts placeAtFinish.)
+        if (b.close) this.closeFinish(t, b.close.gap >= 0);
         break;
       case 'moment':
         this.moment(b.verb, b.phase as string, b.n, b.of, t, b.key);

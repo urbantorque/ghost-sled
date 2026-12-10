@@ -381,6 +381,11 @@ const FINISH_SWING_S = 2.5;
 const PHOTO_S = 0.95;
 const PHOTO_OUT = 0.6;
 const PHOTO_FILL = 0.7;
+/** How fast the photo's weight comes and goes (1/s of the finish's eased clock, twice over: it starts and stops without a
+ *  step). The finish lens copies its set point every frame, so a weight set at once cut the lens metres at the line and
+ *  back again on a skip; eased twice, its steepest is about a twentieth of the way a frame, about 0.5 m for a rider 14 m
+ *  beside you. */
+const CLOSE_PHOTO_EASE = 7;
 /** Round 12 (b1, S2): a set piece won's look, for the counted verbs back toward the last object taken and for the races
  *  toward the beaten machine: at most WIN_YAW (radians, about 6 degrees: under the set piece's own look, so the line
  *  ahead stays in the frame and the steering is never taken), for WIN_LOOK_S seconds. */
@@ -723,6 +728,10 @@ export class ChaseCamera {
    *  view (render/rewards.ts), and how much the finish lens frames it with you (0 to 1). */
   photo: Vector3 | null = null;
   private photoK = 0;
+  /** The photo weight's first ease (photoK follows it), and the last rider point, which a photo let go (a skip, a new
+   *  rider pose missing) eases out from. */
+  private photoA = 0;
+  private readonly photoLast = new Vector3();
   private photoMid = new Vector3();
   /** Ghosts the lens already leaned toward this frame (a duel result and its pass are one nudge). */
   private nudged: number[] = [];
@@ -1099,7 +1108,7 @@ export class ChaseCamera {
     this.winSpan = this.winYaw = this.winSide = this.machineSide = this.winHome = 0;
     this.pieceSeen = false;
     this.photo = null;
-    this.photoK = 0;
+    this.photoK = this.photoA = 0;
     this.vistaK = this.vistaS = this.vistaPick = 0;
     this.openK = this.revealLeft = this.revealSide = 0;
     this.legYaw = this.legLift = 0;
@@ -1538,6 +1547,7 @@ export class ChaseCamera {
     if (!this.finSeeded) {
       this.finSeeded = true;
       this.finT = 0;
+      this.photoK = this.photoA = 0;
       const dx = this.pos.x - t.pos.x;
       const dz = this.pos.z - t.pos.z;
       this.finAz = Math.atan2(dx, dz);
@@ -1559,22 +1569,33 @@ export class ChaseCamera {
     let r = MathUtils.lerp(this.finR, end, e);
     // (Round 12, b1, R3: a close finish's photo. The lens looks at the two riders' middle and stands back to hold both,
     // through the close hold, then lets go into the swing.)
-    const ph = this.photo;
-    const photoWant = ph && this.finT < PHOTO_S ? 1 : ph ? 1 - smooth01((this.finT - PHOTO_S) / PHOTO_OUT) : 0;
-    this.photoK = photoWant;
+    // (Round 12, b1, the critics' review: its weight eased in and out twice over, never set at once, and a photo let go
+    // eases out from the last point it framed. Set at once, it cut the lens metres in one frame at the line, and back on a
+    // skip to the results.)
+    if (this.photo) this.photoLast.copy(this.photo);
+    const photoWant = !this.photo ? 0 : this.finT < PHOTO_S ? 1 : 1 - smooth01((this.finT - PHOTO_S) / PHOTO_OUT);
+    const pe = 1 - Math.exp(-Math.max(0, dt) * CLOSE_PHOTO_EASE);
+    this.photoA += (photoWant - this.photoA) * pe;
+    this.photoK += (this.photoA - this.photoK) * pe;
+    if (!this.photo && this.photoA < 1e-3 && this.photoK < 1e-3) this.photoA = this.photoK = 0;
+    const ph = this.photo ?? (this.photoK > 0 ? this.photoLast : null);
     let focus = t.pos;
     if (ph && this.photoK > 0.001) {
       // (Round 12, b1's third cut: toward the other rider by half the way, at most 7 m, so a rider far back in the picture
       // never sets the lens 38 m off with the rider a speck in the frame. The fourth: only the part of the way across the
       // lens's view counts. A rider behind you, between you and the lens, stood the lens behind it, you small at the far
       // end of the frame and it cut by the bottom edge; now the lens holds you as today's does, and the other rider comes
-      // into the frame beside you as the swing turns round.)
+      // into the frame beside you as the swing turns round. The critics' review: "across the view" is the view the lens had
+      // at the line, finAz, not the swinging one. Read off the swinging view, a rider behind you came across it as the lens
+      // went round, and in the photo's last half second the lens stood back up to 13 m and moved 0.7 m a frame.)
       let ox = ph.x - t.pos.x;
       let oz = ph.z - t.pos.z;
-      const back = ox * Math.sin(az) + oz * Math.cos(az);
+      const sa = Math.sin(this.finAz);
+      const ca = Math.cos(this.finAz);
+      const back = ox * sa + oz * ca;
       if (back > 0) {
-        ox -= back * Math.sin(az);
-        oz -= back * Math.cos(az);
+        ox -= back * sa;
+        oz -= back * ca;
       }
       const d = Math.hypot(ox, oz);
       const w = Math.min(0.5, 7 / Math.max(d, 1e-3));
@@ -1810,6 +1831,8 @@ export class ChaseCamera {
     this.initialized = false;
     this.lastSpeed = NaN;
     this.holdD = 0;
+    // (Round 12, b1: the reel came after the results, so a close finish's photo is long over.)
+    this.photoK = this.photoA = 0;
     if (!s) return;
     this.finSeeded = true;
     this.finT = s.t;
@@ -2085,7 +2108,11 @@ export class ChaseCamera {
     // (The finish swings exactly where it says: its path starts from wherever the chase lens stood.)
     // (Through the slow hero frame the sled still flies at full speed, so the chase follows it on real
     // time: on the slowed render clock the lens fell metres behind.)
-    const fdt = this.mode === 'chase' && this.heroK > 0.01 && realDt > 0 ? realDt : dt;
+    // (Round 12, b1, the critics' review: and so whenever the picture runs slower than the sim is fed, a win's half speed,
+    // a lamplit line's hold, a stomp's or a fall's hold over its stop, a ward's picture half in the dev A/B: the chase
+    // follows the sled at the pace it moves, the feed's, so it holds its distance and never drops metres behind.)
+    const feedNow = Math.min(1, this.feel.timeFeed);
+    const fdt = this.mode !== 'chase' || !(realDt > 0) ? dt : this.heroK > 0.01 ? realDt : feedNow > tr ? realDt * feedNow : dt;
     const kPos = this.mode === 'finish' ? 1 : 1 - Math.exp(-fdt * (this.mode === 'chase' ? FOLLOW_RATE : this.mode === 'orbit' ? 7 : 2.5));
     const kLook = 1 - Math.exp(-fdt * (this.mode === 'chase' ? 14 : this.mode === 'finish' ? 5 + 30 * smooth01(this.finT / 0.9) : 3));
     const y0 = this.pos.y;

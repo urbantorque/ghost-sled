@@ -11,7 +11,7 @@ import type { SimEvent } from '../src/sim/sim';
 import { VERBS } from '../src/sim/moments';
 import { winFamily } from '../src/game/winbeat';
 import { wardPickOf, wardTime } from '../src/game/wardab';
-import { WARD_CURVE, WARD_SHORT_CURVE, WIN_CURVE, sampleCurve } from '../src/game/timescale';
+import { LAMPLIT_HOLD_S, STOMP_HOLD_SCALE, WARD_CURVE, WARD_SHORT_CURVE, WIN_CURVE, sampleCurve } from '../src/game/timescale';
 import { buzzFor, CLOSE_FINISH_BUZZ, CLOSE_FINISH_RUMBLE, Rumble, rumbleFor, rumbleLength } from '../src/game/rumble';
 import { IDLE_FEEL, type Beat, type Feel } from '../src/game/beats';
 import { ChaseCamera } from '../src/render/camera';
@@ -21,12 +21,16 @@ import type { Particles } from '../src/render/particles';
 import type { Course } from '../src/sim/course';
 import type { Snap } from '../src/game/run';
 import type { ChaseCamera as Cam } from '../src/render/camera';
+import { readFileSync } from 'node:fs';
+import { beginLocalLights, localLights, setLocalLightTier } from '../src/render/lights';
+import { curtainState } from '../src/render/verbworld';
+import { canBuzz } from '../src/ui/settings';
 
 // Round 12, the b1 lane: rewards with a body. The finish's one clock, the close finish and its wait.
 
 const DT = 1 / 60;
 
-describe('the finish wait (finishWaitMs, the one value the finish card, the score and the results follow)', () => {
+describe('the finish wait (finishWaitMs: the results follow it; the finish card and the score are joined to it at the merge)', () => {
   it('is FINISH_RESULTS_MS when the finish is not close, and longer for a close one', () => {
     expect(finishWaitMs(false)).toBe(FINISH_RESULTS_MS);
     expect(FINISH_RESULTS_MS).toBe(3000);
@@ -188,9 +192,11 @@ describe('the sled\'s coast plays on the same clock as the ghosts (moments.ts ea
 
 
 /** A director fed synthetic batches (as director.test.ts's Rig, cut down to what the time lines read). */
-function rig(): { d: Director; frame: (events: SimEvent[], reduced?: boolean) => Beat[] } {
+function rig(planned = true): { d: Director; frame: (events: SimEvent[], reduced?: boolean) => Beat[] } {
   const d = new Director(() => false);
-  const run: DirectorRun = { mood: Mood.None, event: ChaosEvent.None, triggerZ: Infinity, hasReveal: false, revealLeaveS: 0, bestDistAtStart: 0, bestScoreAtStart: 0, bestComboAtStart: 0, grudgeAtStart: null, friend: null, lifetimePassed: 0, unlockLadder: [], missionsCrossed: () => [] };
+  // (`planned`: the run's marquee names the piece the sim wins, so the win's beat plays.)
+  const marquee = planned ? [{ index: 0, key: 'k', name: 'k', verb: 'gates', style: '', line: '', goal: '' }] : [];
+  const run: DirectorRun = { mood: Mood.None, event: ChaosEvent.None, triggerZ: Infinity, hasReveal: false, revealLeaveS: 0, bestDistAtStart: 0, bestScoreAtStart: 0, bestComboAtStart: 0, grudgeAtStart: null, friend: null, lifetimePassed: 0, unlockLadder: [], missionsCrossed: () => [], marquee: marquee as unknown as DirectorRun['marquee'] };
   d.beginRun(run);
   const sim = {
     tick: 1000,
@@ -268,6 +274,44 @@ describe('the rewards\' time (director.ts\'s time lines, DECISIONS 454)', () => 
       r.d.time.step(DT);
       expect(r.d.time.feed).toBe(1);
     }
+  });
+
+  it("the win's ease plays only with its beat, and never cuts a curve still playing (a ward's: today's time)", () => {
+    // No piece planned under that index: no beat, so no ease.
+    const none = rig(false);
+    none.frame([{ type: 'moment', index: 0, phase: 'won', n: 3, of: 3 }]);
+    none.d.time.step(0.1);
+    none.d.time.step(0.1);
+    expect(none.d.time.render).toBe(1);
+    // A ward's curve (both channels, as app.ts plays it before the director's step) then a win in the same frame: the ward
+    // plays on as it would have alone.
+    const alone = rig();
+    alone.d.time.curve(WARD_CURVE, 'both');
+    const both = rig();
+    both.d.time.curve(WARD_CURVE, 'both');
+    both.frame([{ type: 'moment', index: 0, phase: 'won', n: 3, of: 3 }]);
+    for (let i = 0; i < 40; i++) {
+      alone.d.time.step(DT);
+      both.d.time.step(DT);
+      expect(both.d.time.render).toBe(alone.d.time.render);
+      expect(both.d.time.feed).toBe(alone.d.time.feed);
+    }
+    // Once the ward is over, a win eases again.
+    const later = rig();
+    later.frame([{ type: 'moment', index: 0, phase: 'won', n: 3, of: 3 }]);
+    later.d.time.step(0.1);
+    later.d.time.step(0.1);
+    expect(later.d.time.render).toBeCloseTo(0.5, 6);
+  });
+
+  it("over the line the sim is never slowed: a fall's stop that began just before it ends at the line", () => {
+    const r = rig();
+    r.frame([{ type: 'tumble', phase: 'start', cause: 'obstacle' as never, left: 2 }]);
+    r.d.time.step(0.01);
+    expect(r.d.time.feed).toBeCloseTo(0.35, 6);
+    r.frame([{ type: 'finish', tick: 1002, bonus: 0 } as unknown as SimEvent]);
+    r.d.time.step(0.01);
+    expect(r.d.time.feed).toBe(1);
   });
 });
 
@@ -433,61 +477,150 @@ describe('the win\'s look (camera.ts): a few degrees, then home; never under red
     expect(won[20]).toBeLessThan(0.3);
   });
 
-  it("a close finish's photo never stands the lens behind a rider who is behind you, and stands back for one beside you", () => {
-    // The lens's distance from the rider over the finish's first 2/3 s, the other rider held at an offset from it.
-    const shot = (off: Vector3 | null): number[] => {
-      const cam = new ChaseCamera();
-      cam.setAspect(16 / 9);
-      cam.ground = () => 0;
-      cam.mode = 'chase';
-      const at = new Vector3(0, 0, -400);
-      const dir = new Vector3(0, 0, -1);
-      const target = () => ({ pos: at, dir, speed: 26, steer: 0, airborne: false, boost: 0 });
-      for (let i = 0; i < 120; i++) {
-        at.z -= 26 / 60;
-        cam.update(target(), 1 / 60);
-      }
-      cam.mode = 'finish';
-      const far: number[] = [];
-      for (let i = 0; i < 40; i++) {
-        at.z -= 8 / 60;
-        cam.photo = off ? off.clone().add(at) : null;
-        cam.update(target(), 1 / 60);
-        const p = (cam as unknown as { pos: Vector3 }).pos;
-        far.push(Math.hypot(p.x - at.x, p.z - at.z));
-      }
-      return far;
+  // The finish lens through a close finish's photo, the other rider held at an offset from you (travel is toward -z: +z
+  // is behind you, between you and the chase lens), for `n` frames of the finish's clock at 1/60 (in the game a close
+  // finish runs it at a quarter to a half of that, so each frame's step there is smaller still). `skip`: the frame the
+  // photo is let go (a skip to the results). Each frame: the lens's distance from you, its step from the frame before,
+  // and its step against today's lens (no photo) fed the same.
+  const photoShot = (off: Vector3 | null, n = 120, skip = Infinity): { far: number[]; step: number[]; own: number[] } => {
+    const mk = (): ChaseCamera => {
+      const c = new ChaseCamera();
+      c.setAspect(16 / 9);
+      c.ground = () => 0;
+      c.mode = 'chase';
+      return c;
     };
-    const today = Math.max(...shot(null));
-    // (Travel is toward -z: +z is behind the rider, between it and the chase lens. 9.4 m: the game's 0.3 s behind, on
-    // the frame you crossed, where the third cut stood the lens 13 m off. As the swing turns round, a rider behind comes
-    // across the view and the lens may stand back for it, never so far that you are small.)
-    for (const behind of [new Vector3(0, 0, 9.4), new Vector3(1.5, 0, 12), new Vector3(0.4, 0, 30)]) {
-      const far = shot(behind);
-      expect(Math.max(...far.slice(0, 20))).toBeLessThan(today + 0.5);
-      expect(Math.max(...far)).toBeLessThan(9);
+    const cam = mk();
+    const today = mk();
+    const at = new Vector3(0, 0, -400);
+    const dir = new Vector3(0, 0, -1);
+    const target = () => ({ pos: at, dir, speed: 26, steer: 0, airborne: false, boost: 0 });
+    for (let i = 0; i < 120; i++) {
+      at.z -= 26 / 60;
+      cam.update(target(), 1 / 60);
+      today.update(target(), 1 / 60);
     }
-    expect(Math.max(...shot(new Vector3(7, 0, 0)))).toBeGreaterThan(today + 1);
+    cam.mode = 'finish';
+    today.mode = 'finish';
+    const p = (cam as unknown as { pos: Vector3 }).pos;
+    const q = (today as unknown as { pos: Vector3 }).pos;
+    let prev = p.clone();
+    let prevOwn = new Vector3();
+    const far: number[] = [];
+    const step: number[] = [];
+    const own: number[] = [];
+    for (let i = 0; i < n; i++) {
+      at.z -= 8 / 60;
+      cam.photo = off && i < skip ? off.clone().add(at) : null;
+      cam.update(target(), 1 / 60);
+      today.update(target(), 1 / 60);
+      far.push(Math.hypot(p.x - at.x, p.z - at.z));
+      step.push(p.distanceTo(prev));
+      prev = p.clone();
+      const o = p.clone().sub(q);
+      own.push(o.distanceTo(prevOwn));
+      prevOwn = o;
+    }
+    return { far, step, own };
+  };
+
+  it("a close finish's photo never stands the lens behind a rider who is behind you, and stands back for one beside you", () => {
+    // Over the whole photo and past it (PHOTO_S 0.95 s, let go by 1.55 s, eased: 2 s).
+    const today = photoShot(null);
+    const todayFar = Math.max(...today.far);
+    // (9.4 m: the game's 0.3 s behind, on the frame you crossed, where the third cut stood the lens 13 m off. The fourth cut
+    // read "across the view" off the swinging lens, so as it went round a rider behind came across it and the lens stood
+    // back up to 13 m in the photo's last half second; read off the line's view it stays today's.)
+    for (const behind of [new Vector3(0, 0, 9.4), new Vector3(1.5, 0, 12), new Vector3(0.4, 0, 30), new Vector3(-3, 0, 15)]) {
+      const s = photoShot(behind);
+      expect(Math.max(...s.far)).toBeLessThan(todayFar + 0.6);
+    }
+    const beside = photoShot(new Vector3(7, 0, 0));
+    expect(Math.max(...beside.far.slice(0, 57))).toBeGreaterThan(Math.max(...today.far.slice(0, 57)) + 1);
+    // Let go, the lens is today's again.
+    expect(beside.far[119]).toBeCloseTo(today.far[119], 1);
+  });
+
+  it("a close finish's photo comes and goes without a cut: under half a metre a frame, beside, ahead and on a skip", () => {
+    const todayStep = Math.max(...photoShot(null).step);
+    for (const [off, skip] of [
+      [new Vector3(7, 0, 0), Infinity],
+      [new Vector3(0, 0, -9), Infinity],
+      [new Vector3(1.5, 0, -4), Infinity],
+      [new Vector3(0, 0, 9.4), Infinity],
+      [new Vector3(7, 0, 0), 30],
+      [new Vector3(0, 0, -9), 30],
+    ] as const) {
+      const s = photoShot(off, 120, skip);
+      expect(Math.max(...s.step)).toBeLessThan(0.5);
+      expect(Math.max(...s.own)).toBeLessThan(0.25);
+    }
+    // A rider 14 m beside you (the widest a course lets it be): the photo's own step stays under half a metre, on top of
+    // the swing's own (todayStep, about 0.3 m a frame at this clock).
+    const wide = photoShot(new Vector3(14, 0, 0), 120, 30);
+    expect(Math.max(...wide.own)).toBeLessThan(0.5);
+    expect(todayStep).toBeLessThan(0.35);
+  });
+});
+
+describe("the chase through a slow of the picture alone (camera.ts): it follows the sled at the feed's pace", () => {
+  // The chase lens at 26 m/s, then `curve` played on the render channel (the feed too when `both`): the sled moves at the
+  // feed's pace, the lens is stepped on the render's. Its distance from the rider, steady and through the curve.
+  const through = (curve: readonly { at: number; scale: number }[], both: boolean): { steady: number; min: number; max: number } => {
+    const cam = new ChaseCamera();
+    cam.setAspect(16 / 9);
+    cam.ground = () => 0;
+    cam.mode = 'chase';
+    const at = new Vector3(0, 0, -400);
+    const dir = new Vector3(0, 0, -1);
+    const p = (cam as unknown as { pos: Vector3 }).pos;
+    const d: number[] = [];
+    for (let i = 0; i < 180; i++) {
+      const r = i >= 120 ? sampleCurve(curve, (i - 120) / 60) : 1;
+      const f = both ? r : 1;
+      cam.beats([], { ...IDLE_FEEL, timeRender: r, timeFeed: f });
+      at.z -= (26 / 60) * f;
+      cam.update({ pos: at, dir, speed: 26, steer: 0, airborne: false, boost: 0 }, (1 / 60) * r);
+      d.push(Math.hypot(p.x - at.x, p.z - at.z));
+    }
+    const after = d.slice(120);
+    return { steady: d[119], min: Math.min(...after), max: Math.max(...after) };
+  };
+
+  it("holds its distance through a ward on the picture's clock only (the dev A/B), a win's half speed and a line lit's hold", () => {
+    // (On the render clock the lens fell behind a sled still at full speed: 7.2 m back from 3.3 through the ward, 5.3
+    // through a win, 4.8 through a line lit's hold.)
+    const hold = [{ at: 0, scale: STOMP_HOLD_SCALE }, { at: LAMPLIT_HOLD_S, scale: STOMP_HOLD_SCALE }, { at: LAMPLIT_HOLD_S + 1e-4, scale: 1 }];
+    for (const curve of [WARD_CURVE, WIN_CURVE, hold]) {
+      const t = through(curve, false);
+      expect(t.max - t.steady).toBeLessThan(0.1);
+      expect(t.steady - t.min).toBeLessThan(0.1);
+    }
+    // Today's ward, on both channels, is as it was.
+    const today = through(WARD_CURVE, true);
+    expect(today.max - today.steady).toBeLessThan(0.2);
   });
 });
 
 describe("a set piece won strikes at the rider (rewards.ts): a perfect landing's crater and burst, a flash", () => {
-  const snap = { x: 1, y: 0, z: 500, vx: 0, vy: 0, vz: 26, heading: 0 } as unknown as Snap;
+  const snap = { x: 1, y: 0, z: 500, vx: 0, vy: 0, vz: 26, heading: 0, grounded: true } as unknown as Snap;
   const rig = () => {
     const pulses: number[][] = [];
+    const stamps: number[][] = [];
     const bursts: number[] = [];
     const noop = (): void => {};
     const particles = { perfect: (_p: Vector3, _v: Vector3, k: number) => bursts.push(k), ring: noop, sparkle: noop, line: noop, burst: noop, lamp: noop } as unknown as Particles;
     const course = { centerX: () => 0, halfWidth: () => 6, ground: () => 0 } as unknown as Course;
     const cam = { winLook: { yaw: 0, side: 0, photo: 0 }, photo: null } as unknown as Cam;
-    const r = new Rewards({ particles, cam, course, landing: { pulse: (x: number, z: number, _h?: number, k?: number) => pulses.push([x, z, k ?? 1]) } });
-    const won = (verb: string, events: SimEvent[] = [], reduced = false): number =>
-      r.frame('run', snap, events, [{ type: 'moment', tick: 0, key: 'k', verb, phase: 'won', n: 1, of: 1 } as unknown as Beat], IDLE_FEEL, new Map(), 1 / 60, reduced, false);
-    return { r, pulses, bursts, won };
+    const landing = { pulse: (x: number, z: number, _h?: number, k?: number) => pulses.push([x, z, k ?? 1]), stamp: (x: number, z: number, _h?: number, k?: number) => stamps.push([x, z, k ?? 1]) };
+    const r = new Rewards({ particles, cam, course, landing });
+    const won = (verb: string, events: SimEvent[] = [], reduced = false, opts: { quiet?: boolean; s?: Snap; low?: boolean } = {}): number =>
+      r.frame('run', opts.s ?? snap, events, [{ type: 'moment', tick: 0, key: 'k', verb, phase: 'won', n: 1, of: 1 } as unknown as Beat], IDLE_FEEL, new Map(), 1 / 60, reduced, opts.low ?? false, opts.quiet ?? false);
+    return { r, cam, pulses, stamps, bursts, won };
   };
 
   it("every win: the widest crater under the sled, the burst and a flash stronger than a perfect landing's", () => {
-    for (const verb of ['rings', 'slide', 'race', 'surge']) {
+    for (const verb of ['rings', 'slide', 'race', 'surge', 'gates']) {
       const { pulses, bursts, won } = rig();
       expect(won(verb)).toBeGreaterThanOrEqual(0.35);
       expect(pulses).toEqual([[1, 500, 1.6]]);
@@ -495,18 +628,159 @@ describe("a set piece won strikes at the rider (rewards.ts): a perfect landing's
     }
   });
 
-  it("not twice when a perfect landing pressed its own this moment, none on a forge street's gates, no burst under reduced motion", () => {
+  it("not twice when a perfect landing pressed its own this moment, none under a forge street's swinging gates, no burst under reduced motion", () => {
     const a = rig();
     a.won('surge', [{ type: 'land', quality: 'perfect', airtime: 1.2 } as unknown as SimEvent]);
     expect(a.pulses.length).toBe(0);
     expect(a.bursts.length).toBe(0);
+    // (The rule is world.ts's quietLanding, a swinging gates piece open: Ash Market's forge street. The Ice Cavern's gates
+    // are not swinging ones, and its win presses the crater.)
     const b = rig();
-    b.won('gates');
+    b.won('gates', [], false, { quiet: true });
     expect(b.pulses.length).toBe(0);
+    expect(b.stamps.length).toBe(0);
     expect(b.bursts.length).toBe(1);
     const c = rig();
     c.won('rings', [], true);
     expect(c.pulses.length).toBe(1);
     expect(c.bursts.length).toBe(0);
+  });
+
+  it("a win in the air presses the crater alone, the landing's telegraph left for the landing to come", () => {
+    const a = rig();
+    a.won('rings', [], false, { s: { ...snap, grounded: false } as Snap });
+    expect(a.pulses.length).toBe(0);
+    expect(a.stamps).toEqual([[1, 500, 1.6]]);
+  });
+
+  it('on Low a reward is one light at the rider at most: three at once leave three of the four slots to the set piece', () => {
+    const lit = (low: boolean): number => {
+      const { r } = rig();
+      setLocalLightTier(low);
+      beginLocalLights(1, 1, -500);
+      r.frame('run', snap, [{ type: 'lantern', phase: 'lit', cells: 1 } as unknown as SimEvent], [{ type: 'lamplit', tick: 0, phase: 'lit', line: 0, n: 5, of: 5 } as unknown as Beat, { type: 'moment', tick: 0, key: 'k', verb: 'gates', phase: 'won', n: 1, of: 1 } as unknown as Beat], IDLE_FEEL, new Map(), 1 / 60, false, low);
+      const n = localLights.count;
+      setLocalLightTier(false);
+      return n;
+    };
+    expect(lit(false)).toBeGreaterThanOrEqual(3);
+    expect(lit(true)).toBe(1);
+  });
+
+  it('a new run starts with none of the last one in flight: its lights, its wave, its photo', () => {
+    const { r, cam, won } = rig();
+    won('gates');
+    beginLocalLights(1, 1, -500);
+    r.frame('run', snap, [], [], IDLE_FEEL, new Map(), 1 / 60, false, false);
+    expect(localLights.count).toBeGreaterThan(0);
+    (cam as unknown as { photo: Vector3 | null }).photo = new Vector3();
+    r.reset();
+    expect(cam.photo).toBeNull();
+    beginLocalLights(1, 1, -500);
+    r.frame('run', snap, [], [], IDLE_FEEL, new Map(), 1 / 60, false, false);
+    expect(localLights.count).toBe(0);
+    // (World calls it at a run's start and a revive, render/world.ts beginRun and resetFeel.)
+    const world = readFileSync(new URL('../src/render/world.ts', import.meta.url), 'utf8');
+    for (const fn of ['beginRun(snap: Snap', 'resetFeel(): void {']) {
+      const body = world.slice(world.indexOf(fn), world.indexOf('\n  }', world.indexOf(fn)));
+      expect(body).toContain('this.rewards.reset()');
+    }
+  });
+});
+
+describe("a close finish's flashes and photo (rewards.ts): none of either under reduced motion", () => {
+  // A close finish against rider 2, 0.3 s behind you: its beat on the line's frame, then the finish clock run on, the
+  // rider's pose given while `pose` says.
+  const run = (reduced: boolean, poseUntil = Infinity, skipAt = Infinity): { flash: number[]; photo: Array<Vector3 | null> } => {
+    const noop = (): void => {};
+    const particles = { perfect: noop, ring: noop, sparkle: noop, line: noop, burst: noop, lamp: noop } as unknown as Particles;
+    const course = { centerX: () => 0, halfWidth: () => 6, ground: () => 0 } as unknown as Course;
+    const cam = { winLook: { yaw: 0, side: 0, photo: 0 }, photo: null } as unknown as Cam;
+    const r = new Rewards({ particles, cam, course, landing: { pulse: noop, stamp: noop } });
+    const close = { id: 2, name: 'G2', kind: 'pool' as const, gap: 0.3 };
+    const snap = { x: 0, y: 0, z: 4000, vx: 0, vy: 0, vz: 26, heading: 0, grounded: true } as unknown as Snap;
+    const flash: number[] = [];
+    const photo: Array<Vector3 | null> = [];
+    for (let i = 0; i < 60; i++) {
+      const tick = 1000 + i * 0.5;
+      const feel = { ...IDLE_FEEL, reduced, finish: { tick, raw: tick, rate: 0.5, lag: 0 }, close } as unknown as Feel;
+      const poses = new Map<number, GhostPose | null>();
+      if (i < poseUntil) poses.set(2, { x: 1.5, y: 0, z: 3992 + i * 0.2, done: false } as unknown as GhostPose);
+      const beats = i === 0 ? [{ type: 'finish', tick: 1000, bonus: 0, seconds: 60, rank: 1, of: 4, close } as Beat] : [];
+      flash.push(r.frame(i >= skipAt ? 'results' : 'run', snap, [], beats, feel, poses, 1 / 60, reduced, false));
+      photo.push(cam.photo ? cam.photo.clone() : null);
+    }
+    return { flash, photo };
+  };
+
+  it('flashes on the line and again as the other rider crosses it in the picture, and frames it', () => {
+    const { flash, photo } = run(false);
+    expect(flash[0]).toBeCloseTo(0.45, 6);
+    // (0.3 s behind: 18 ticks of the finish clock, here half a tick a frame.)
+    const second = flash.findIndex((f, i) => i > 0 && f > 0);
+    expect(second).toBe(36);
+    expect(flash[second]).toBeCloseTo(0.35, 6);
+    expect(flash.filter((f) => f > 0)).toHaveLength(2);
+    expect(photo[0]).not.toBeNull();
+  });
+
+  it('under reduced motion: no flash at the line, none at the crossing, no photo', () => {
+    const { flash, photo } = run(true);
+    expect(flash.every((f) => f === 0)).toBe(true);
+    expect(photo.every((p) => p === null)).toBe(true);
+  });
+
+  it("holds the rider where it was last seen if its pose drops, and lets go (the lens eases out) on a skip", () => {
+    const held = run(false, 10);
+    expect(held.photo[30]).not.toBeNull();
+    expect(held.photo[30]!.z).toBeCloseTo(-(3992 + 9 * 0.2), 6);
+    const skip = run(false, Infinity, 30);
+    expect(skip.photo[29]).not.toBeNull();
+    expect(skip.photo[30]).toBeNull();
+  });
+});
+
+describe('the critics\' small rules (rumble.ts, settings.ts, verbworld.ts)', () => {
+  it("a phone's touch pulse is not cut by a lighter one the same frame, and plays the lighter once it is over", () => {
+    let now = 0;
+    const got: number[][] = [];
+    const r = new Rumble({ pad: () => null, on: () => false, buzz: () => true, vibrate: (p) => (got.push(p), true), now: () => now });
+    const close = { id: 2, name: 'G2', kind: 'pool' as const, gap: 0.2 };
+    r.beats([{ type: 'finish', tick: 0, bonus: 0, seconds: 60, rank: 1, of: 4, close } as Beat]);
+    r.simEvent({ type: 'land', quality: 'perfect', airtime: 1, halfTurns: 0, flips: 0, impact: 9, late: false });
+    r.simEvent({ type: 'lantern', phase: 'lit', cells: 1 });
+    expect(got).toEqual([[...CLOSE_FINISH_BUZZ]]);
+    now = 1000;
+    r.simEvent({ type: 'lantern', phase: 'lit', cells: 1 });
+    expect(got).toEqual([[...CLOSE_FINISH_BUZZ], [15]]);
+  });
+
+  it('the Vibration row: shown from the start on a touch screen that can buzz, not where the browser has no vibration', () => {
+    const vib = { vibrate: () => true };
+    expect(canBuzz(vib, () => true)).toBe(true);
+    expect(canBuzz({}, () => true)).toBe(false);
+    expect(canBuzz(vib, () => false)).toBe(false);
+    expect(canBuzz(null, () => true)).toBe(false);
+    // (Hidden without a pad unless it can buzz: the row's class, kit9.css.)
+    const css = readFileSync(new URL('../src/ui/kit9.css', import.meta.url), 'utf8');
+    expect(css).toMatch(/\.gs-ui:not\(\.gs-has-pad\) \.gs9-set-rumble:not\(\.gs9-set-buzz\) \{\s*display: none;/);
+  });
+
+  it("Ash Market's curtain: parts as a gate is threaded and is gone by 0.8 s, falls and cools as one is missed, neither under reduced motion", () => {
+    const at = (st: number, age: number, reduced = false) => curtainState(st, age, reduced, false);
+    expect(at(0, 0)).toEqual({ part: 0, fall: 0, cool: 0, fade: 1 });
+    expect(at(1, 0.15)!.part).toBeGreaterThan(0.5);
+    expect(at(1, 0.3)!.part).toBe(1);
+    expect(at(1, 0.79)).not.toBeNull();
+    expect(at(1, 0.8)).toBeNull();
+    expect(at(-1, 0.55)!.fall).toBe(1);
+    expect(at(-1, 0.5)!.cool).toBe(1);
+    expect(at(-1, 2.19)).not.toBeNull();
+    expect(at(-1, 2.2)).toBeNull();
+    expect(at(1, 0.1, true)!.part).toBe(1);
+    expect(at(1, 0.5, true)).toBeNull();
+    expect(at(-1, 0.55, true)!.fall).toBe(0);
+    // (A waiting gate on a piece already decided draws none.)
+    expect(curtainState(0, 0, false, true)).toBeNull();
   });
 });

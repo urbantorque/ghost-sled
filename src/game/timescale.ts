@@ -298,6 +298,20 @@ export class TimeScale {
     if (channel !== 'feed') this.curves.render = null;
   }
 
+  /** Round 12 (b1): whether a curve still plays on a channel (a ward's, a hero frame's), so a later beat's curve does not
+   *  cut it short. */
+  curveLive(channel: 'feed' | 'render'): boolean {
+    return this.curves[channel] !== null;
+  }
+
+  /** Round 12 (b1, the critics' review): ends everything slowing the feed at once (its pulses and its curve), the picture's
+   *  left as it is. At the finish line: after it the sim is never slowed (ART.md 8), so a fall's stop, a stomp's or a ward's
+   *  that began just before it ends there. */
+  cancelFeed(): void {
+    for (const p of this.pulses.feed) p.left = 0;
+    this.curves.feed = null;
+  }
+
   /** Call once per frame with the real dt, before reading feed, render or shake. */
   step(dt: number): void {
     if (this.reduced()) {

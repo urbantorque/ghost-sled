@@ -7,8 +7,12 @@
 // `pin: { line: 0, v: 26, lead: 70 }` (no demo; `extra: '&lamps'`) rides the safe-line pilot and, once the run is going,
 // carries the rider through the first lamplit line's lamps at `v` (the sim takes each lamp and lights the line itself),
 // shooting `lineLit-1..5` around the fifth lamp. `reduced: true` asks for reduced motion (prefers-reduced-motion).
+// (The critics' review.) `lights: true` keeps, each frame near a shot, the frame's local lights (lights.ts, the live module
+// the app uses, imported from the dev server) and the set pieces' glows (MomentKit's count against its tier's cap): how
+// many of the kept lights ride at the rider (the rewards' glows: within 2 m of its chest, a reward's reach) and how many
+// are the world's. `lens: true` keeps the chase lens's distance from the rider each frame (m, on the snow's plane).
 async (page) => {
-  const c = Object.assign({ base: 'http://127.0.0.1:4952/', out: '', tier: 'high', m: 0, demo: null, shots: [], kinds: {}, extra: '', reduced: false, pin: null, g0: false, cpu: 1 }, (await page.evaluate(() => window.__b1Cfg).catch(() => null)) || {});
+  const c = Object.assign({ base: 'http://127.0.0.1:4952/', out: '', tier: 'high', m: 0, demo: null, shots: [], kinds: {}, extra: '', reduced: false, pin: null, g0: false, cpu: 1, lights: false, lens: false }, (await page.evaluate(() => window.__b1Cfg).catch(() => null)) || {});
   const errors = [];
   page.on('pageerror', (e) => errors.push('pageerror: ' + String(e).slice(0, 300)));
   page.on('console', (m) => {
@@ -31,7 +35,9 @@ async (page) => {
   await page.goto(`${c.base}?platform=mock&debug&tier=${c.tier}&autoride=1&m=${c.m}${demo}${c.extra}${c.g0 ? '&g0' : ''}`);
   await page.waitForFunction(() => window.__gs && window.__gs.phase === 'run' && window.__gs.run, null, { timeout: 180000 });
   await page.addStyleTag({ content: 'body * { visibility: hidden !important; } canvas { visibility: visible !important; }' });
-  await page.evaluate(() => {
+  if (c.lights) await page.evaluate(async () => (window.__b1Lights = await import('/src/render/lights.ts')));
+  await page.evaluate((opt) => {
+    window.__b1Opt = opt;
     const realNow = performance.now.bind(performance);
     const vc = { t: performance.now(), q: [], timers: [], id: 1 };
     performance.now = () => vc.t;
@@ -87,7 +93,31 @@ async (page) => {
         const ms = realNow() - t0;
         if (near) {
           const a = now();
-          if (a) window.__b1Frames.push([a.tick, Math.round(ms * 100) / 100, gl && gl.info ? gl.info.render.calls : -1, gl && gl.info ? gl.info.programs.length : -1, vc.t]);
+          if (a) {
+            const row = [a.tick, Math.round(ms * 100) / 100, gl && gl.info ? gl.info.render.calls : -1, gl && gl.info ? gl.info.programs.length : -1, vc.t];
+            const g = window.__gs;
+            const q = g.run.sim.s;
+            if (window.__b1Opt.lights && window.__b1Lights) {
+              const L = window.__b1Lights.localLights;
+              let rider = 0;
+              const radii = [];
+              for (let k = 0; k < L.count; k++) {
+                const x = L.pos[k * 4];
+                const y = L.pos[k * 4 + 1];
+                const z = L.pos[k * 4 + 2];
+                const rad = L.pos[k * 4 + 3];
+                radii.push(Math.round(rad * 10) / 10);
+                if (rad >= 6.5 && Math.hypot(x - q.x, y - (q.y + 1.2), z + q.z) < 2) rider++;
+              }
+              const kit = g.world.marquee && g.world.marquee.kit;
+              row.push({ kept: L.count, rider, world: L.count - rider, radii, glows: kit ? kit.nGlow : -1, cap: kit ? kit.glowCap : -1 });
+            }
+            if (window.__b1Opt.lens) {
+              const cp = g.world.cam.pos;
+              row.push({ lens: Math.round(Math.hypot(cp.x - q.x, cp.z + q.z) * 1000) / 1000, render: g.director.time ? g.director.time.render : null, feed: g.director.time ? g.director.time.feed : null });
+            }
+            window.__b1Frames.push(row);
+          }
         }
       }
       return { hit: -1, ...(now() || {}) };
@@ -98,7 +128,7 @@ async (page) => {
       const mo = sim.mo || {};
       return { tick: sim.tick, z: Math.round(sim.s.z * 10) / 10, speed: Math.round(sim.s.speed * 10) / 10, active: mo.active, n: mo.n, of: mo.of, mask: sim.stats.momentMask, calls: gl && gl.info ? gl.info.render.calls : null, programs: gl && gl.info ? gl.info.programs.length : null, feed: window.__gs.director.time ? window.__gs.director.time.feed : null, render: window.__gs.director.time ? window.__gs.director.time.render : null };
     };
-  });
+  }, { lights: c.lights, lens: c.lens });
   const plays = await page.evaluate(() => window.__gs.run.sim.plays.map((p) => ({ key: p.key, verb: p.verb, style: p.style, variant: p.variantKey, z0: Math.round(p.z0), z1: Math.round(p.z1) })));
   let shotsIn = c.shots;
   const kinds = { ...c.kinds };
@@ -187,6 +217,28 @@ async (page) => {
       const post = rows.filter((r) => r[0] >= T && r[0] <= T + 60);
       cost[k].gpu = { pre: { n: pre.length, total: med(pre.map((r) => r[1])), scene: med(pre.map((r) => r[2])), bloom: med(pre.map((r) => r[3])) }, post: { n: post.length, total: med(post.map((r) => r[1])), scene: med(post.map((r) => r[2])), bloom: med(post.map((r) => r[3])) } };
     }
+  }
+  // (`lights`: by each reward, the second before it and the second after: the world's kept lights (fewest), the rider's
+  // (most), and the set pieces' glows (most, and the frames at the cap). `lens`: the lens's distance, before and through.)
+  const ext = (f, key) => f.find((x) => x && typeof x === 'object' && !Array.isArray(x) && key in x);
+  if (c.lights || c.lens) {
+    for (const [k, v] of Object.entries(kinds)) {
+      const T = v.tick;
+      const pre = frames.filter((f) => f[0] >= T - 60 && f[0] < T);
+      const post = frames.filter((f) => f[0] >= T && f[0] <= T + 60);
+      const sum = (a) => {
+        const li = a.map((f) => ext(f, 'kept')).filter(Boolean);
+        const le = a.map((f) => ext(f, 'lens')).filter(Boolean);
+        return {
+          n: a.length,
+          ...(li.length ? { worldMin: Math.min(...li.map((x) => x.world)), riderMax: Math.max(...li.map((x) => x.rider)), keptMax: Math.max(...li.map((x) => x.kept)), glowsMax: Math.max(...li.map((x) => x.glows)), atCap: li.filter((x) => x.glows >= x.cap).length, cap: li[0].cap } : {}),
+          ...(le.length ? { lensMin: Math.min(...le.map((x) => x.lens)), lensMax: Math.max(...le.map((x) => x.lens)), renderMin: Math.min(...le.map((x) => x.render)), feedMin: Math.min(...le.map((x) => x.feed)) } : {}),
+        };
+      };
+      cost[k] = { ...(cost[k] || {}), lightsPre: sum(pre), lightsPost: sum(post) };
+    }
+    // (The whole window, frame by frame, for the strips' own reading.)
+    cost.trace = frames.filter((f) => f.length > 5).map((f) => [f[0], ...f.slice(5).map((x) => ('kept' in x ? [x.kept, x.rider, x.glows] : [x.lens, x.render, x.feed]))]);
   }
   if (cdp) await cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 }).catch(() => {});
   await page.goto('about:blank', { waitUntil: 'commit', timeout: 5000 }).catch(() => {});

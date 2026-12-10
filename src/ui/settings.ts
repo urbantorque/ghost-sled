@@ -19,9 +19,10 @@ const TIER: Record<SettingsModel['currentTier'], string> = { low: ts('settings.q
 
 let uid = 0;
 
-/** A touch screen whose browser can vibrate (round 12, b1). */
-function canBuzz(): boolean {
-  return typeof navigator !== 'undefined' && typeof (navigator as Navigator & { vibrate?: unknown }).vibrate === 'function' && typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
+/** A touch screen whose browser can vibrate (round 12, b1): the Vibration row shows from the start there. The browser's
+ *  navigator and its coarse-pointer query by default (the tests hand in their own). */
+export function canBuzz(nav: unknown = typeof navigator !== 'undefined' ? navigator : null, coarse: () => boolean = () => typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches): boolean {
+  return !!nav && typeof (nav as { vibrate?: unknown }).vibrate === 'function' && coarse();
 }
 
 export class SettingsPanel {

@@ -53,6 +53,20 @@ async (page) => {
     out.push({ size: `${w}x${h}`, mode: 'touch', ...r, afterTap: after });
     await ctx.close();
   }
+  // (The critics' review: a touch screen whose browser has no vibration, as iOS Safari: the row is not shown.)
+  const nctx = await page.context().browser().newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, deviceScaleFactor: 1 });
+  await nctx.addInitScript(() => {
+    try {
+      delete Navigator.prototype.vibrate;
+    } catch {}
+  });
+  const np = await nctx.newPage();
+  watch(np, 'touch no-vibrate 390x844');
+  await np.goto(`${c.base}ui-harness.html?s=settings&mode=touch&bare=1`);
+  await np.waitForTimeout(1500);
+  await np.screenshot({ path: `${c.out}row-390x844-touch-novibrate.png` });
+  out.push({ size: '390x844', mode: 'touch, no vibrate', ...(await read(np)) });
+  await nctx.close();
   await page.goto('about:blank', { waitUntil: 'commit', timeout: 5000 }).catch(() => {});
   return JSON.stringify({ out, errors });
 }

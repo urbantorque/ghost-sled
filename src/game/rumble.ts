@@ -197,6 +197,10 @@ export class Rumble {
   /** The effect playing: its weight and when it ends. */
   private weight = 0;
   private until = 0;
+  /** Round 12 (b1, the critics' review): the touch pulse playing, its weight and when it ends: a phone's vibrate() replaces
+   *  whatever runs, so a lighter pulse waits out a heavier one, as play() does for the pad. */
+  private buzzWeight = 0;
+  private buzzUntil = 0;
 
   constructor(private readonly o: RumbleOpts) {}
 
@@ -205,7 +209,7 @@ export class Rumble {
     const fx = rumbleFor(e);
     if (fx) this.play(fx);
     const bz = buzzFor(e);
-    if (bz) this.buzz(bz);
+    if (bz) this.buzz(bz, fx ? fx.weight : 1);
   }
 
   /** Round 12 (b1): the director's beats, before the frame's sim events (app.ts): a close finish's own effect, which the
@@ -214,13 +218,18 @@ export class Rumble {
     for (const b of list) {
       if (b.type !== 'finish' || !b.close) continue;
       this.play(CLOSE_FINISH_RUMBLE);
-      this.buzz([...CLOSE_FINISH_BUZZ]);
+      this.buzz([...CLOSE_FINISH_BUZZ], CLOSE_FINISH_RUMBLE.weight);
     }
   }
 
-  /** One touch pulse, when the phone can and the setting lets it; never thrown, never logged. */
-  private buzz(pattern: number[]): void {
+  /** One touch pulse, when the phone can and the setting lets it, and no heavier one is still playing; never thrown,
+   *  never logged. */
+  private buzz(pattern: number[], weight: number): void {
     if (!this.o.buzz?.()) return;
+    const now = this.o.now ? this.o.now() : performance.now();
+    if (now < this.buzzUntil && weight < this.buzzWeight) return;
+    this.buzzWeight = weight;
+    this.buzzUntil = now + pattern.reduce((a, b) => a + b, 0);
     try {
       const nav = typeof navigator !== 'undefined' ? (navigator as Navigator & { vibrate?: (p: number[]) => boolean }) : null;
       if (this.o.vibrate) this.o.vibrate(pattern);

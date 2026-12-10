@@ -8,6 +8,9 @@
 // five seconds off, then a tick a frame), each frame after the line is read (the eased clock, the rider's ghost, the
 // phase) and frames are shot at set times after the line, the HUD's DOM hidden.
 // (Your own best can not stand in: a record is replayed from its inputs, and a carried run's inputs alone crash.)
+// (The critics' review: `save: 'fresh'` rides a very first run, whose pacers read you and re-time as you ride, pacer.ts.
+// Each frame also reads the world's flash and the finish lens's photo weight: the flashes a close finish throws, when,
+// and how long the photo frames the other rider.)
 //   playwright-cli -s=r12-b1 eval "window.__clCfg = { base, out, m: 0, gaps: [null, 0.2, -0.3, 1.5], rider: 3, reduced: false }"
 //   playwright-cli -s=r12-b1 --raw run-code --filename=scripts/playtest/r12-b1-close.js
 async (page) => {
@@ -152,7 +155,7 @@ async (page) => {
         const fc = g.director.finish || { tick: g.run ? g.run.sim.tick : 0, raw: g.run ? g.run.sim.tick : 0, rate: 1, lag: 0 };
         const you = window.__raced == null ? null : [...g.ghosts.tracks].find((t) => t.entry.id === window.__raced);
         const pose = you ? g.ghostPoses.get(you.entry.id) : null;
-        return { phase: g.phase, tick: fc.tick, raw: fc.raw, rate: Math.round(fc.rate * 1000) / 1000, lag: Math.round(fc.lag * 1000) / 1000, gz: pose ? Math.round(pose.z * 10) / 10 : null, done: pose ? !!pose.done : null };
+        return { phase: g.phase, tick: fc.tick, raw: fc.raw, rate: Math.round(fc.rate * 1000) / 1000, lag: Math.round(fc.lag * 1000) / 1000, gz: pose ? Math.round(pose.z * 10) / 10 : null, done: pose ? !!pose.done : null, flash: Math.round((g.world.flash || 0) * 1000) / 1000, photo: g.world.cam.winLook ? Math.round(g.world.cam.winLook.photo * 1000) / 1000 : null };
       });
       t += 1 / 60;
       frames.push({ t: Math.round(t * 1000) / 1000, ...f });
@@ -166,7 +169,15 @@ async (page) => {
     const ghostOver = frames.find((f) => f.gz !== null && f.gz >= setup.line)?.t ?? null;
     const minRate = Math.min(...frames.filter((f) => f.phase !== 'results').map((f) => f.rate));
     const under04 = frames.filter((f) => f.rate < 0.4).length / 60;
-    runs.push({ name, gap, setup, ride: log, finished: log.finished, finishTick: meta.finishTick, close: meta.close, beatClose: meta.beat ? meta.beat.close || null : null, resultsAt, ghostOver, minRate, under04: Math.round(under04 * 100) / 100, frames: frames.filter((_, i) => i % 6 === 0) });
+    // (A flash: a frame whose flash rose by more than 0.1 on the one before; the eased clock's tick there.)
+    const flashes = frames.filter((f, i) => i > 0 && f.flash > frames[i - 1].flash + 0.1).map((f) => ({ t: f.t, tick: f.tick, flash: f.flash }));
+    const photoOn = frames.filter((f) => f.photo > 0.05);
+    const photo = photoOn.length ? { from: photoOn[0].t, to: photoOn[photoOn.length - 1].t, max: Math.max(...photoOn.map((f) => f.photo)) } : null;
+    const ghostTick = (() => {
+      const i = frames.findIndex((f) => f.gz !== null && f.gz >= setup.line);
+      return i >= 0 ? frames[i].tick : null;
+    })();
+    runs.push({ name, gap, setup, ride: log, finished: log.finished, finishTick: meta.finishTick, close: meta.close, beatClose: meta.beat ? meta.beat.close || null : null, resultsAt, ghostOver, ghostTick, flashes, photo, minRate, under04: Math.round(under04 * 100) / 100, frames: frames.filter((_, i) => i % 6 === 0) });
   }
   await page.goto('about:blank', { waitUntil: 'commit', timeout: 5000 }).catch(() => {});
   return JSON.stringify({ reduced: c.reduced, runs, errors });
