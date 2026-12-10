@@ -90,3 +90,29 @@ the canvas and the pixel ratio; the GPU's name, the browser and the build. A but
 costs: two preallocated typed arrays for a run's intervals and GPU samples (86 KB for three minutes at 60 Hz, no
 garbage), one sort of each on the frame after the results' first (about 1 ms); nothing while `?fps` is off. In
 Settings for every player it would show every player's GPU name for no one's use. Detail in g0, "The report card".
+
+## Milestone 5, the g1 lane: each bar, today and after (9 to 11 December)
+
+Today is round 11's release (the round-12 base, 7fd57092: g0's figures above); after is the g1 lane's head (98d7f748,
+1bd7c763 for the garbage). The working, the machine at each job and the raw output's places are in `notes/r12-g1.md`
+(its batches named here). Where a bar can be read two ways and the second reading is the looser, both are given.
+What else ran: batch 2 beside other lanes' work (the CPU 68 to 98%; its A/B in a page stands, its levels a little
+high); batches 3 and 4 on a quiet machine (the CPU 20 to 57%, this lane's browser alone, mains); batch 5 beside Dota 2,
+which shares the GPU (its levels do not stand).
+
+| bar | today | after (g1) | met after? |
+|---|---|---|---|
+| **Room at 1280x720** (Medium, full size, GPU median 13.5 ms or less on all eight) | one of eight (g0 7). As g1 measured it in a page, round 11's order over 600 to 1200 m: 11.85 to 18.81 ms, one of eight (Gablefall) | **five of eight**: 10.63 to 15.58 ms; over: Pinecrest 13.60, Frostfang 14.62, the Old Run 15.58 (A/B in a page, the CPU 68 to 98%; batch 2). Read page to page on a quiet machine, the medians move 2 to 4 ms with each page's own run (Medium 13.7 to 16.2 on the three, batch 4) | **short** (three of eight over) |
+| **Sharp at 1920x1080** (Medium holds 0.85, GPU p95 17.5 ms or less) | over whole runs (the reading milestone 5 set): Pinecrest 17.6 (batch 4). Over 600 to 1200 m (the looser target's "first 600 m"): 27 to 33 (g0 7) | over whole runs: **Pinecrest 15.9, Frostfang 14.6, the Old Run 16.5**; 58.3 to 58.5 fps, the frame p95 16.8 ms (batch 4). Over 600 to 1200 m alone: still over on all three (about 23 to 30 at p95 by G0's figure less the late draws' 2.8 to 4.2; batch 5's pages ran beside Dota 2 on the GPU and do not stand) | **met** over whole runs on all three |
+| **No hitch in a session** (no frame over 50 ms once the first title is up) | 9 and 12 frames over 50 ms in two five-run sessions (the base, batch 3) | 9 and 11; the same hitches (the switch's press 133 to 183 ms, a first run's first picture up to 200, Run Again onto another mountain 67 to 82 and its world built later 76 to 113) | **short** |
+| **Garbage** (8 MB a second warmed) | 13.2 (g0 8); 12.50 and 13.85 in two sittings (batches 3, 4) | 12.47, then 12.55 with G2's floor made garbage-free (batches 3, 4) | **short** |
+| **Low at 6x** (the reached Low: a 30 fps median and a p95 of 45 ms or less on all eight) | median 33.4 ms on all eight, p95 50 on five and 67 on three (g0 8); the same on a quiet machine (batch 4, the CPU 20 to 28%) | the same: median 33.3 to 33.4 on all eight, p95 50 on five, 67 on three; B − A the frame callback −0.04 ±0.14 ms, the GPU −0.01 ±0.18 | **short** (the p95 on none) |
+| **Ride at 4x** | 3.05 s (447's fix5) | not taken (cut first, as the brief has it) | **short** |
+| **The look holds** (round 11 picked at most 1 of 3) | n/a | the late draws: 0 of 20 held frames on the dev page, 1 of 6 between the release builds (a scarf at another instant); G2's arcs: 0 of 6 strips | **met** |
+
+**Medium against High at 1280x720** (batch 4, each page loaded as its tier, a quiet machine): High costs +1.18 ±1.10 ms
+of GPU and +0.66 ±0.20 of the frame callback over Medium, and drops frames on two pages in three where Medium drops
+none: Medium, as the guess has it. **High at 1920x1080, full size, 596 to 1,199 m** by the game's own query: today 25
+to 31 ms median (G0's 40 to 48 was the probe's pass sum on the dev server; 445's 21 to 26 a lighter page), after **19.0
+to 19.3**. **Floors at 1920x1080:** Medium holds 0.85 over whole runs and not full size; High at 0.72 has no whole-run
+figure that stands; the room is not won on three of eight, so no floor rises this round.
