@@ -1,0 +1,158 @@
+// Round 12, the g1 lane (critics n12, n15, n50): when the bots' fields arrive in a session of short results stays, and
+// what the bots' kept worker holds after it. A returning save (the mid-50 fixture) loads to its title; Ride is pressed
+// `titleWait` ms in (the title's Daily job then dies with the run, as a quick player's does); each run is held on the
+// safe line for `ride` s, carried to the line, and its results stay `dwell` s before Run Again (which on a returning save
+// may go to the Daily: the mountain each run took is kept). `runs` runs, then the last results stay `idle` s. Read by an
+// init script from the page's start: each phase change, the first frame the App's dailyReady, cupReady and trialReady
+// read true (app.ts: the Daily's rivals, the Cup's, the Trial's), and every Worker made and ended, with the kinds of
+// its messages. At the end the workers alive, and each one's heap (Runtime.getHeapUsage through the page's own target
+// sessions, `Target.setAutoAttach` unflattened), where the browser gives it. Times are ms from the page's start.
+// For a merged build's re-measure (f2's longer jobs): the same call on the merged build against the base, `dwell` 3 and 6.
+//   playwright-cli -s=<s> eval "window.__jrCfg = { base: 'http://127.0.0.1:4922/', side: 'b', dwell: 3 }"
+//   playwright-cli -s=<s> --raw run-code --filename=scripts/playtest/g1/jobsready.js
+async (page) => {
+  const c = Object.assign(
+    { base: 'http://127.0.0.1:4922/', side: 'a', flat: false, m: 0, w: 1280, h: 720, dwell: 3, runs: 6, ride: 6, titleWait: 2500, idle: 20, saveFile: 'C:/Users/roger/OneDrive/Desktop/Ghost Sled/shots/r11/perf0/fixtures/mid-50.json', q: '' },
+    (await page.evaluate(() => window.__jrCfg).catch(() => null)) || {},
+  );
+  const browser = page.context().browser();
+  const ctx = await browser.newContext({ viewport: { width: c.w, height: c.h } });
+  const p = await ctx.newPage();
+  const errors = [];
+  p.on('pageerror', (e) => errors.push('pageerror: ' + String(e).slice(0, 300)));
+  p.on('console', (m) => {
+    if (m.type() === 'error') errors.push('error: ' + m.text().slice(0, 300));
+  });
+  await p.addInitScript(() => {
+    const L = (window.__jr = { ph: [], ready: {}, workers: [] });
+    const now = () => Math.round(performance.now());
+    const W = window.Worker;
+    if (W) {
+      const Wrapped = function (url, o) {
+        const w = new W(url, o);
+        const rec = { made: now(), url: String(url).split('/').pop().slice(0, 40), ended: null, kinds: [] };
+        L.workers.push(rec);
+        const term = w.terminate.bind(w);
+        w.terminate = () => {
+          rec.ended = now();
+          term();
+        };
+        const post = w.postMessage.bind(w);
+        w.postMessage = (m, t) => {
+          if (m && m.type && rec.kinds.length < 30) rec.kinds.push(m.type + '@' + now());
+          post(m, t);
+        };
+        w.addEventListener('message', (e) => {
+          if (e.data && e.data.type && rec.kinds.length < 30) rec.kinds.push('<' + e.data.type + '@' + now());
+        });
+        return w;
+      };
+      Wrapped.prototype = W.prototype;
+      window.Worker = Wrapped;
+    }
+    let last = null;
+    const tick = () => {
+      const g = window.__gs;
+      if (g) {
+        if (g.phase !== last) {
+          L.ph.push([g.phase, now(), g.mountain ? g.mountain.id : null]);
+          last = g.phase;
+        }
+        for (const k of ['dailyReady', 'cupReady', 'trialReady']) if (g[k] && L.ready[k] === undefined) L.ready[k] = now();
+      }
+      requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
+  });
+  // The save, through a page of the origin that is not the game.
+  await p.goto(c.base + '__jr-blank', { timeout: 60000 }).catch(() => {});
+  await p.route('**/__jr-save.json', (r) => r.fulfill({ path: c.saveFile, contentType: 'application/json' }));
+  const save = await p.evaluate(() => fetch('/__jr-save.json').then((x) => x.text()));
+  await p.unroute('**/__jr-save.json');
+  await p.evaluate((sv) => {
+    localStorage.clear();
+    localStorage.setItem('ghostsled.save.v1', sv);
+  }, save);
+  await p.goto(`${c.base}${c.flat ? '' : c.side + '/'}?platform=mock&debug&m=${c.m}${c.q}`, { timeout: 120000 });
+  await p.waitForFunction(() => window.__gs && window.__gs.phase === 'title' && document.querySelector('[data-fk="ride"]'), null, { timeout: 120000, polling: 100 });
+  await p.waitForTimeout(c.titleWait);
+  const results = [];
+  for (let r = 1; r <= c.runs; r++) {
+    await p.evaluate((first) => (first ? window.__gs.ride() : window.__gs.runAgain()), r === 1);
+    await p.waitForFunction(() => window.__gs.phase === 'run' && window.__gs.run, null, { timeout: 120000, polling: 100 }).catch(() => {});
+    await p.evaluate(() => {
+      const g = window.__gs;
+      const sim = g.run.sim;
+      const cc = sim.course;
+      window.__jrCarry = 30;
+      const step = sim.step.bind(sim);
+      sim.step = (inp) => {
+        const q = sim.s;
+        const sp = window.__jrCarry;
+        if (!q.crashed) {
+          q.x = cc.safeX(q.z);
+          q.y = cc.ground(q.x, q.z);
+          q.vx = ((cc.safeX(q.z + 1) - cc.safeX(q.z - 1)) * sp) / 2;
+          q.vz = sp;
+          q.vy = 0;
+          q.speed = sp;
+          q.grounded = true;
+          q.heading = Math.atan2(q.vx, q.vz);
+          q.velHeading = q.heading;
+          q.invuln = 10;
+        }
+        return step(inp);
+      };
+    });
+    await p.waitForTimeout(c.ride * 1000);
+    await p.evaluate(() => {
+      const g = window.__gs;
+      if (g.run && g.phase === 'run') g.run.sim.s.z = Math.max(g.run.sim.s.z, g.run.sim.course.finishZ - 90);
+    });
+    await p.waitForFunction(() => window.__gs.phase === 'results', null, { timeout: 120000, polling: 100 }).catch(() => {});
+    const up = await p.evaluate(() => Math.round(performance.now()));
+    await p.waitForTimeout(c.dwell * 1000);
+    results.push({ run: r, resultsAt: up, left: await p.evaluate(() => Math.round(performance.now())) });
+  }
+  await p.waitForTimeout(c.idle * 1000);
+  const out = await p.evaluate(() => {
+    const L = window.__jr;
+    const g = window.__gs;
+    return { ph: L.ph, ready: L.ready, workers: L.workers, flags: { dailyReady: !!g.dailyReady, cupReady: !!g.cupReady, trialReady: !!g.trialReady }, heapMB: performance.memory ? +(performance.memory.usedJSHeapSize / 1048576).toFixed(1) : null };
+  });
+  // Each worker's heap, through the page's target's own sessions.
+  const heaps = [];
+  try {
+    const cdp = await ctx.newCDPSession(p);
+    const pending = new Map();
+    let id = 1;
+    const attached = [];
+    cdp.on('Target.attachedToTarget', (e) => attached.push(e));
+    cdp.on('Target.receivedMessageFromTarget', (e) => {
+      try {
+        const m = JSON.parse(e.message);
+        const res = pending.get(m.id);
+        if (res) res(m.result || m.error);
+      } catch {}
+    });
+    await cdp.send('Target.setAutoAttach', { autoAttach: true, waitForDebuggerOnStart: false, flatten: false });
+    await p.waitForTimeout(1500);
+    for (const a of attached) {
+      if (!/worker/i.test(a.targetInfo.type)) continue;
+      const ask = (method, params) =>
+        new Promise((res) => {
+          const k = id++;
+          pending.set(k, res);
+          cdp.send('Target.sendMessageToTarget', { sessionId: a.sessionId, message: JSON.stringify({ id: k, method, params: params || {} }) }).catch((e) => res({ error: String(e) }));
+          setTimeout(() => res({ timeout: true }), 4000);
+        });
+      const hu = await ask('Runtime.getHeapUsage');
+      heaps.push({ url: (a.targetInfo.url || '').split('/').pop().slice(0, 40), type: a.targetInfo.type, usedMB: hu && hu.usedSize ? +(hu.usedSize / 1048576).toFixed(2) : null, totalMB: hu && hu.totalSize ? +(hu.totalSize / 1048576).toFixed(2) : null, raw: hu && !hu.usedSize ? JSON.stringify(hu).slice(0, 200) : undefined });
+    }
+  } catch (e) {
+    heaps.push({ error: String(e).slice(0, 200) });
+  }
+  await ctx.close();
+  const t0 = out.ph.length ? out.ph[0][1] : 0;
+  return JSON.stringify({ cfg: c, results, ...out, heaps, errors: errors.slice(0, 20), t0 });
+}

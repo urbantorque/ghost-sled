@@ -3,7 +3,9 @@
 // pages), so a block's difference is taken in the same minutes of the machine. Prints, by mountain and over all, the
 // mean B - A of a frame's script (ms at 1x: the throttled time over the throttle) and of the GPU's frame (ms), with a
 // 95% interval across blocks (Student's t), and the frame rate. G6's budget: milestones 1 to 4 add at most 0.3 ms a
-// frame at Low. A difference whose interval holds 0.3 cannot say the budget is kept or broken.
+// frame at Low. A difference whose interval holds 0.3 cannot say the budget is kept or broken. (A session page,
+// g6.js `mode: 'session'`, gives a row for each part of its timed runs: the pilot's ride, the finish, the results'
+// first seconds; each part's frames pooled over the runs.)
 //   node scripts/playtest/g6/g6-digest.mjs <out-dir> [--json]
 import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
@@ -19,7 +21,12 @@ for (const f of readdirSync(dir).filter((x) => /^m\d+-r\d+-\d[ab]\.json$/.test(x
   try {
     const j = readOut(readFileSync(join(dir, f), 'utf8'));
     const [, m, r, , side] = /^m(\d+)-r(\d+)-(\d)([ab])/.exec(f);
-    pages.push({ f, m: +m, r: +r, side, j });
+    if (j.mode === 'session') {
+      ['ride', 'finish', 'results'].forEach((part, i) => {
+        const pt = j.parts?.[part];
+        if (pt) pages.push({ f, m: +m + (i + 1) / 10, r: +r, side, j: { ...pt, meta: { ...j.meta, mountain: `${j.runs?.[0]?.mountain ?? m}, ${part}` }, errors: j.errors } });
+      });
+    } else pages.push({ f, m: +m, r: +r, side, j });
   } catch {
     console.error('unreadable: ' + f);
   }

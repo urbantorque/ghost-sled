@@ -80,7 +80,10 @@ describe('the landing crater on the lattice (landing.ts CraterLattice)', () => {
     // (625 calls a frame before: 15,625 over the ride.)
     expect(frames * (SEGS + 1) ** 2).toBe(15625);
     expect(q.calls).toBeLessThan(V * V + 24 * 2 * V);
-    expect(q.calls).toBeLessThan(15625 / 8);
+    // (Critics n41: the figures the notes and landing.ts give. A first lay of V * V (729, where the old grid asked 625),
+    // then about 20 a frame at 30 m/s; about a thirteenth of the old grid's calls over the ride.)
+    expect(q.calls - V * V).toBeLessThanOrEqual(20 * 24);
+    expect(q.calls).toBeLessThanOrEqual(15625 / 13);
   });
 
   it('forgets what it holds for a new crater, and never reuses heights laid at another size', () => {
