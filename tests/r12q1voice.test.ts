@@ -404,6 +404,15 @@ describe("the gate's row beside the avalanche's unit", () => {
     expect(dropClear(xs, ws, hs, 150, unit)).toBeNull();
     expect(sideClear(xs, ws, hs, 150, unit, 907)).toBe(698 - 6 - 725);
   });
+  // (The final count's touch form, 800x450, run 3's second gate 2 s out: the row from 113 to 683 px, the unit's mirror
+  // from 590. It needed 99 px, over the first SIDE_PX's 96.)
+  it('moves far enough on an 800 px screen, the row still inside it', () => {
+    const tx = [193, 363, 567];
+    const tw = [160, 167, 231];
+    const dx = sideClear(tx, tw, hs, 150, [{ x0: 590, y0: 75, x1: 785, y1: 170 }], 800);
+    expect(dx).toBe(590 - 6 - (567 + 231 / 2));
+    expect(tx[0] - tw[0] / 2 + dx).toBeGreaterThanOrEqual(8);
+  });
   it('stays where it is when nothing is under a box, or when no move inside the screen and SIDE_PX clears it', () => {
     expect(sideClear(xs, ws, hs, 150, [{ x0: 900, y0: 65, x1: 907, y1: 175 }], 907)).toBe(0);
     expect(sideClear(xs, ws, hs, 150, [{ x0: 0, y0: 65, x1: 907, y1: 175 }], 907)).toBe(0);

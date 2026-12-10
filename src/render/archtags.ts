@@ -79,8 +79,9 @@ export function dropClear(xs: readonly number[], ws: readonly number[], hs: read
   return need;
 }
 
-/** Round 12 (q1, Q6): the farthest a row moves aside along its line to clear a HUD box the step down will not (px). */
-export const SIDE_PX = 96;
+/** Round 12 (q1, Q6): the farthest a row moves aside along its line to clear a HUD box the step down will not (px).
+ *  (120, not 96: on touch at 800x450 the same gate's row needed 99 px, run 3's second gate in the final count.) */
+export const SIDE_PX = 120;
 
 /** Round 12 (q1, Q6): how far a row of tags (as dropClear's) moves along its line to clear the HUD's boxes when the step
  *  down will not: the least move, left or right, that clears every box and keeps the row `margin` inside the screen's
