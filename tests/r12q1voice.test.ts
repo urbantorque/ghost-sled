@@ -247,8 +247,8 @@ describe('waits, cuts and drops', () => {
     const { v, step, now } = rig();
     const name: Ask = { id: 'name', place: 'low', rank: RANK.name, sys: 'name', words: 'Pip Thistle', settle: 150 };
     // The app's frame: the coach's lesson, ticked done at `doneAt`; the tail it keeps; the name asking all along.
-    let tail: { k: 'dash'; until: number } | null = null;
-    let said: 'dash' | null = null;
+    let tail: ReturnType<typeof lessonTail> = null as ReturnType<typeof lessonTail>;
+    let said = null as 'dash' | null;
     const doneAt = 1000;
     let named = -1;
     let ended = -1;
@@ -256,7 +256,7 @@ describe('waits, cuts and drops', () => {
       const t = now();
       const shown = t < doneAt ? 'dash' : null;
       const nowSaid = shown !== null && v.state(lessonAsk(shown)) ? shown : null;
-      tail = lessonTail(tail, t >= doneAt && said === 'dash' ? 'dash' : undefined, said, nowSaid, t) as typeof tail;
+      tail = lessonTail(tail, t >= doneAt && said === 'dash' ? 'dash' : undefined, said, nowSaid, t);
       if (tail) v.state(lessonAsk(tail.k));
       else if (ended < 0 && t >= doneAt) ended = t;
       said = nowSaid;
