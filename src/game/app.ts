@@ -3976,6 +3976,12 @@ export class App {
         this.save.flush();
       }
     }
+    const nextGoal = this.goalNow();
+    // (Round 12, R2: a call is offered only where the next run can carry it. A duel with one of The Twelve, the final or
+    // a friend's challenge is the next run here, and its rider takes the field's one promised place: a rider called
+    // then would neither be the goal nor be sure to ride. Captured 11 Dec, run 51 from mid-50: vik_sleds called, and
+    // Run Again still said "Race Suki Ember".)
+    const callable = !!nextGoal && nextGoal.kind !== 'duel' && nextGoal.kind !== 'final' && nextGoal.kind !== 'friend';
     this.results = {
       score: sim.score,
       distance: sim.distance,
@@ -4061,10 +4067,10 @@ export class App {
       // (Round 12: your best's ghost in this race was set before the window's rules, as the best held when it started.)
       bestOld: !!this.bestAtStart && oldRules(this.bestAtStart),
       // (Round 12, R2: "Call your rival" from level 7, on a mountain's own race.)
-      rivalCall: featureOpen(d, 'rival') && mi >= 0 && !this.night && !this.trialRun && !this.challenge ? { called: d.rivals?.[key]?.name ?? null } : null,
+      rivalCall: featureOpen(d, 'rival') && mi >= 0 && !this.night && !this.trialRun && !this.challenge && callable ? { called: d.rivals?.[key]?.name ?? null } : null,
       ridden: { survived: [...this.ridden.survived], pieces: [...this.ridden.pieces], races: [...this.ridden.races], chains: this.ridden.chains, falls: this.tumbles, saves: this.ridden.saves, charms: [...new Set(this.spineFacts.charms)].map((k) => charmName(k)) },
       goal: this.goal,
-      nextGoal: this.goalNow(),
+      nextGoal,
     };
     // Round 9 (U2): a mountain this run opened is the one button when the spine's choice is a plain Run Again ("Ride
     // Frostfang Glacier", ui/sequence.ts storyButton), so Run Again, by the button or Space, rides it there.

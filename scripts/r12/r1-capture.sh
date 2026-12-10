@@ -16,7 +16,7 @@
 #     open     run 6 from novice-5, the save set one ghost short of the next mountain and its last run here quicker
 #              than the run can be (shots/r12/r1/tools/open-pre.js), so a real run is slower and opens a mountain;
 #     opensoft the same with ?r12open=soft (the dev switch's other wording)
-#     call     after fifty: Details, a rider's Race pressed (tap on 800t), stopped by Enter, called again, Escape
+#     call     after eleven (a rematch next, which a call replaces; after fifty a duel is next, and no call is offered): Details, a rider's Race pressed (tap on 800t), stopped by Enter, called again, Escape
 #     open2    runs 6 and 7 from novice-5: run 1 well, every mountain counted open; then one ghost short of The Old Run
 #              and run 2 ridden worse, so a real run is slower than the last and opens a mountain (open2-pre*.js);
 #     open2soft the same with ?r12open=soft
@@ -75,7 +75,7 @@ case "$JOB" in
     playwright-cli -s="$S" eval "window.__t11c = { base: '$BASE', out: '$OUT', tag: '$JOB', tier: 'high', touch: $TOUCH, save: 'mid-50', from: 51, runs: 1, skills: [0.5], seed: 5251, every: 6 }" >/dev/null 2>&1
     timeout 700 playwright-cli -s="$S" --raw run-code --filename="$ROOT/scripts/playtest/r12-r0-capture.js" 2>&1 | grep -v '^[╔║╚]' | grep -v '^$' > "$OUT$JOB.json" ;;
   eleven)
-    playwright-cli -s="$S" eval "window.__t11c = { base: '$BASE', out: '$OUT', tag: '$JOB', tier: 'high', touch: false, save: 'mid-10', from: 11, runs: 2, skills: [0.45, 0.45], seed: 5211, every: 6 }" >/dev/null 2>&1
+    playwright-cli -s="$S" eval "window.__t11c = { base: '$BASE', out: '$OUT', tag: '$JOB', tier: 'high', touch: $TOUCH, save: 'mid-10', from: 11, runs: 2, skills: [0.45, 0.45], seed: 5211, every: 6 }" >/dev/null 2>&1
     timeout 1000 playwright-cli -s="$S" --raw run-code --filename="$ROOT/scripts/playtest/r12-r0-capture.js" 2>&1 | grep -v '^[╔║╚]' | grep -v '^$' > "$OUT$JOB.json" ;;
   call)
     # (After a job that leaves its results open: Call your rival pressed for real, then stopped by keys.)
