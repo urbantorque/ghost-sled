@@ -193,6 +193,10 @@ export interface LineTag {
   hush?: string;
 }
 
+/** Round 12 (q1): your save's line ("Your lantern saved you") is your own crash's, as a fall's is: right of way, and while
+ *  it stands no rider's name comes up (a smoke on touch had "Old Wren" drawn over it). */
+export const WARD_TAG: Readonly<LineTag> = { rank: RANK.fall, right: true, wait: 600, dest: DEST.results, hush: 'name' };
+
 /** A line the beat router did not tag, by what it is. */
 export function lineTag(tone: StyleTone, race: string | undefined, o: { force?: boolean; take?: boolean; flow?: boolean }): LineTag {
   // (Round 12, q1: the charm's take waits out a 1.5 s gap and the avalanche's chase: what the charm does is said, or it is
@@ -886,7 +890,7 @@ export class Fx {
     const top = this.items[this.items.length - 1];
     // (Round 12, q1: with the Voice on, a save is right of way: it goes at once.)
     const wait = top && top.race !== undefined && !this.voice.on ? Math.min(WARD_WAIT_MS, top.born + HOLD_MS - now) : 0;
-    const tag = this.tagNext ?? { rank: RANK.fall, right: true, wait: 600, dest: DEST.results };
+    const tag = this.tagNext ?? WARD_TAG;
     this.tagNext = null;
     const go = (): void => {
       this.wardTimer = 0;

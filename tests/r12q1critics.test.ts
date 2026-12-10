@@ -10,7 +10,7 @@ import { SCORE_RUN } from '../src/game/reached';
 import { Teacher, type TeachSim } from '../src/game/teach';
 import type { GameUI, HudTeach } from '../src/ui/contract';
 import { BeatRouter } from '../src/ui/beatsui';
-import { lineTag, type Fx } from '../src/ui/fx';
+import { lineTag, WARD_TAG, type Fx } from '../src/ui/fx';
 import { hudAsks, RIVAL_WORDS, type Hud } from '../src/ui/hud';
 import { cardAsk, srWords, type Notices } from '../src/ui/notices';
 
@@ -556,6 +556,27 @@ describe('the minors', () => {
     step([name], NEWS_MS);
     step([name]);
     expect(v.stands('name:3')).toBe(true);
+  });
+
+  it("n56 (the smoke): your save's line and your first save's card hush riders' names too, as a fall's line does", () => {
+    // (The final smoke, touch run 3 at 29.5 s: "Old Wren" drawn over "Your lantern saved you".)
+    expect([WARD_TAG.rank, WARD_TAG.right, WARD_TAG.hush]).toEqual([RANK.fall, true, 'name']);
+    const ward = card('card:w', { type: 'first', what: 'ward', glyph: 'lantern', text: 'Your lantern saved you', sub: 'It took the crash' } as Spec);
+    expect([ward.right, ward.hush]).toEqual([true, 'name']);
+    expect(first().hush).toBeUndefined();
+    for (const said of [{ id: 'line', place: 'top' as const, rank: WARD_TAG.rank, right: WARD_TAG.right, words: 'Your lantern saved you', hush: WARD_TAG.hush }, ward]) {
+      const { v, step } = rig(3);
+      const name = tagAsk({ id: '', place: 'low', rank: 0 }, 'name:4', 'ghost', -1, 'Old Wren', null, 3);
+      v.event(said, { show: () => undefined });
+      step();
+      step([name]);
+      step([name], 200);
+      expect(v.stands('name:4')).toBe(false);
+      v.done(said.id);
+      step([name], NEWS_MS);
+      step([name]);
+      expect(v.stands('name:4')).toBe(true);
+    }
   });
 
   it("n57: the combo's lesson comes only with its chip, and the two stand together", () => {

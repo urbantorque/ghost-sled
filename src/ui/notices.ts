@@ -180,7 +180,8 @@ export function cardAsk(b: { spec: Spec; pri: number; key: string; at: number },
     case 'finish':
       return { place: 'top', rank: RANK.fall, right: true, words, wait: 1000, dest: DEST.results };
     case 'first':
-      return s.what === 'ward' || s.what === 'falls' ? { place: 'top', rank: RANK.fall, right: true, words, wait: 1000, dest: DEST.results } : { place: 'top', rank: RANK.first, words, wait: left(MAX_WAIT[P_FIRST]), dest: DEST.howTo, outlasts: 'danger' };
+      // (Your first save's or fall's card is your crash's: no rider's name comes up while it stands.)
+      return s.what === 'ward' || s.what === 'falls' ? { place: 'top', rank: RANK.fall, right: true, words, wait: 1000, dest: DEST.results, hush: 'name' } : { place: 'top', rank: RANK.first, words, wait: left(MAX_WAIT[P_FIRST]), dest: DEST.howTo, outlasts: 'danger' };
     // (The hazard's warning ("Avalanche! Outrun it") is the danger's: it goes at once, over any card, and is never dropped:
     // the wall moves 3 s after it.)
     case 'warn':
