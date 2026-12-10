@@ -107,8 +107,9 @@ const WAVE_EXT = (WAVE_R + 0.9) / CRATER_R;
 /** Round 12 (the g1 lane, G3's garbage): the crater's grid is laid on a lattice of the world, a cell a twelfth of its
  *  half-size as before, with a cell more on each side than the disc needs, and its pattern is centred on the sled by an
  *  offset (`uOff`), not by where its vertices fall. A crater riding along under the sled (FOLLOW) then keeps the heights
- *  it already holds and asks the course only for the rows and columns it has moved onto: about 20 `Course.ground` calls
- *  a frame at 30 m/s where it made 625, each vertex still on the ground itself. */
+ *  it already holds and asks the course only for the rows and columns it has moved onto: after a first lay of 729
+ *  (27 × 27, where the old grid asked 625), about 20 `Course.ground` calls a frame at 30 m/s where it made 625, so about
+ *  a thirteenth of the calls over its 0.42 s ride (tests/craterlattice); each vertex still on the ground itself. */
 export const GRID_CELLS = CRATER_SEGS + 2;
 const GRID_V = GRID_CELLS + 1;
 const GRID_HALF = GRID_CELLS / 2;
