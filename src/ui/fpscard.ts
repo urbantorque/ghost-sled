@@ -291,6 +291,8 @@ export class FpsCard {
   private sinceDraw = 0;
   private lastAny = Number.NaN;
   private corner: HTMLElement | null = null;
+  /** The corner readout stands aside on the results (it sat over Home and Details there; the card has the run's figures). */
+  private cornerOff = false;
   /** A polite word for a screen reader as the card comes: made with the corner, long before, so its change is heard. */
   private said: HTMLElement | null = null;
   private card: HTMLElement | null = null;
@@ -344,6 +346,10 @@ export class FpsCard {
       this.drawCorner();
     }
     const kind = frameKind(phase, paused);
+    if (this.corner && (kind === 'results') !== this.cornerOff) {
+      this.cornerOff = kind === 'results';
+      this.corner.hidden = this.cornerOff;
+    }
     const w = this.watch.frame(now, kind, this.scaler.scale);
     this.resultsFrames = kind === 'results' ? this.resultsFrames + 1 : 0;
     if (w === 'began') this.begin();

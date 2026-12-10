@@ -337,6 +337,7 @@ class FakeEl {
   readOnly = false;
   tabIndex = 0;
   selected = false;
+  hidden = false;
 
   constructor(
     readonly tagName: string,
@@ -615,6 +616,20 @@ describe('the report card on the page', () => {
     expect(card()).toBeNull();
     toResults();
     expect(card()).not.toBeNull();
+  });
+
+  it('puts the corner readout aside on the results, where it sat over Home and Details, and back for the next run', () => {
+    const { doc, step, toResults } = rig();
+    const corner = (): FakeEl | undefined => doc.body.children.find((e) => e.className === 'gs-fps-corner');
+    step('run', 40);
+    expect(corner()).toBeTruthy();
+    expect(corner()?.hidden).toBeFalsy();
+    toResults();
+    expect(corner()?.hidden).toBe(true);
+    step('title', 2);
+    expect(corner()?.hidden).toBe(false);
+    step('run', 2);
+    expect(corner()?.hidden).toBe(false);
   });
 
   it('is forgotten as the title comes, and as a run begins', () => {
