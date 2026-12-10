@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { GhostManager, JOBS_AFTER_RESULTS_MS, jobsWait } from '../src/game/ghosts';
+import { STORY_TIMING } from '../src/ui/sequence';
 
 // Round 12 (the g1 lane, G3): the bot jobs (the Daily's, the Cup's and the Trial's riders) in one worker of their own,
 // made once and kept while it idles; a run that starts with a job in it ends it, and the results free the jobs on their
@@ -223,8 +224,8 @@ describe('when the results free the bot jobs (ghosts.ts jobsWait)', () => {
   });
 
   it('waits a frame past the story’s button beat (ui/sequence.ts), whatever the story does', () => {
-    const seq = readFileSync(join(process.cwd(), 'src/ui/sequence.ts'), 'utf8');
-    const button = Number(/BUTTON_MS: (\d+)/.exec(seq)?.[1]);
+    // (The story's own figure, imported: wherever r1 moves the beat, this reads it.)
+    const button = STORY_TIMING.BUTTON_MS;
     expect(button).toBeGreaterThan(0);
     expect(JOBS_AFTER_RESULTS_MS).toBeGreaterThanOrEqual(button);
     expect(JOBS_AFTER_RESULTS_MS - button).toBeLessThanOrEqual(100);
