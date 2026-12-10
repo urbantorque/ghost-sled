@@ -6943,3 +6943,38 @@ for each run, set pieces as the peaks, and room on the GPU spent on a sharper pi
     - *For wave B:* a first visit has ridden the lighter snow until the full snow compiles since round 11. The same pair
       that refused the lighter snow therefore speaks against every new player's first run. Milestone 6's load work should
       warm the full snow sooner, or weigh that trade.
+
+460. **Fresh critics on `r1`, and the best's pay held back until it cannot be farmed** (workflow `wf_11f9ee6c-636`,
+    104 agents; `shots/r12/critics/wave-a-r1.json`).
+    - *What held:*
+      - **The run's goal:** runGoal's order; the title and the press reading one rule; the goal's rider always placed in
+        the field; no record or sim input touched.
+      - **The save:** its new readers.
+      - **The call:** its gates.
+      - **The merges:** clean.
+    - *One blocker:* a new best paid a flat 50 for any gain, however small, and on a Daily and a Cup too. A first
+      finish paid nothing but set the baseline. So a slow first finish shaved run after run, or a Daily retried a little
+      quicker, paid 50 to 80 every time.
+    - *The economy figure behind "+9.8% against 10%" does not hold:*
+      - its pilots never improve;
+      - its line leaves out the extras and the grudge premium;
+      - its three seeds sit within their own noise;
+      - it rides round 10's rules;
+      - "as written" in its notes was already a reading.
+    - *The other majors:*
+      - a called rival can turn a duel's rematch into "Today's Daily";
+      - pressing Race moves focus with nothing said;
+      - the call can still pick a time already beaten;
+      - a goal can be a distance mission the mountain is too short for;
+      - a layout slip on the level card;
+      - the cut Rematch label is the lane's own.
+    - *The call:* the best's pay is redesigned under four rules before it merges:
+      - **Bounded per key:** the total a player can draw from one mountain, mirror, Daily or Cup does not depend on how
+        slowly they rode before. For example, pay only the gain below a reference time for the course.
+      - **No retry loop:** a Daily or a Cup pays a best at most once.
+      - **The brief's bar, unchanged:** "a personal best always pays more than a run that is not one, on the same
+        mountain" is reported as written (whole gifts lines) and as read (the run's own line). It is never redefined; if
+        no unfarmable pay meets it, it is reported short.
+      - **The economy bar:** it is measured with improving and sandbagging pilots, the extras, a mirror, a Daily and a
+        Cup, enough seeds to clear the noise, and the game's live rules. The main lane runs it again once `f2`'s window
+        is merged.
