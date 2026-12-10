@@ -2529,7 +2529,8 @@ export class App {
     this.grudgeAtStart = g ? (JSON.parse(JSON.stringify(g)) as Grudge) : null;
     // (Round 11, first2: a run past a save's first whose first charm gate stands near the start holds its mood's reveal
     // and its start-line call until the gate is ridden: liftStart.)
-    // (Round 12, q1: whatever the gate's distance, the Voice's rule: liftStart lets a far gate's reveal go at once.)
+    // (Round 12, q1: only a first gate inside the start's run-in holds the start, voice.ts holdGateZ: one farther out (wave
+    // B's f2, 450 to 650 m) starts the run as any other.)
     const holdZ = d.runs > 0 ? holdGateZ(this.run.sim) : -1;
     this.startHold = holdZ >= 0 ? { fire: null, at: -1 } : null;
     this.beginDirector(chaos);
