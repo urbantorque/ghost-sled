@@ -1,0 +1,109 @@
+diff --git a/ART.md b/ART.md
+index 2428e48f..0f7eb99a 100644
+--- a/ART.md
++++ b/ART.md
+@@ -631,14 +631,25 @@ Round 7:
+   flame", marigold), Progress, Garage (wearing the gifts as the results and the garage draw them, the glyph and "90
+   gifts" in marigold) and Settings, on a phone the same pills two by two. No mountain name or feeling line under the
+   logo: the picked chip names the place and the veil says its feeling while travelling. A first visit keeps the logo,
+-  its tagline, Ride, the line "Pass ghosts to unlock new mountains" and a labelled Sound On (where the doors will stand,
+-  at the column's foot).
+-- **Ride's reason is the next run's purpose**, first that applies: a friend's challenge (Accept); the duel with the next
+-  of The Twelve on the picked ground, said as the duel ("Suki Ember, head to head"), never with the rider's time, which
+-  set beside a faster best read as already beaten, and only when the next run is the duel; the Daily, the Cup or the
+-  Trial when chosen; your grudge waiting there; the rung above you on the mountain's ladder ("valo_rides is 0.1 s
+-  ahead"); else how it rides (its hour, mirrored) or what it is like (its tagline), never the name the chip already
+-  says. It wraps in its pill rather than run past it.
++  its tagline, Ride (its reason the ghosts to beat, "Beat 4 ghosts to open Frostfang"), the line under it counting
++  them ("0 of 4 ghosts beaten so far"; "Beat ghosts to open new mountains" where Ride names no count) and a labelled
++  Sound On (where the doors will stand, at the column's foot). The line under the mountain card never gives a second
++  order beside Ride's: with another goal on Ride, the next mountain is said as progress ("5 of 8 ghosts beaten toward
++  Gablefall").
++- **Ride's reason is the run's one goal (round 12)**, always a thing to beat, chosen by one rule on the title and again
++  at the press (`goals.ts` `runGoal`), first that applies: a friend's challenge (Accept); the duel with the next of
++  The Twelve on the picked ground, said as the duel ("Race Suki Ember"), never with the rider's time, which set beside a
++  faster best read as already beaten, and only when the next run is the duel, or the last race; the rider you called
++  here ("Beat Mila Frost's 2:10.7 here", the time only while your best has not beaten it); the rider the last results
++  promised a rematch with; your grudge waiting there ("Beat BorealLantern, who beat you here"); the rung above you on
++  the mountain's ladder, in reach ("Beat Pip Thistle's time here: 2.1 s faster than yours"); a mission in reach from
++  the save's fourth run, one the course can serve ("Mission: ride 2,000 m in one run"); the next mountain's ghosts
++  ("Beat 3 more ghosts to open Frostfang"); your best ("Beat your best: 1:58.3", or "Beat your best from before the
++  update: 1:58.3" for a best set under the old rules); else a first time here ("Set your first time here"). A save's
++  first finish names only the ghosts. The Daily, the Cup or the Trial when chosen say themselves. On a mirrored
++  mountain or at another hour, how it rides comes first ("Mirrored · Beat your best: 2:11.4"). The rider Ride names
++  always rides. It wraps in its pill rather than run past it. (Round 12 moved the called rider and the rematch above
++  the grudge, and added the mission, the ghosts and the best, so Ride never names only a place.)
+ - **A door opens a room** from the logo's side (the bottom on a phone): an ink sheet of blocks, each its words and its
+   one action. Daily and Cup holds the flame and its seven days, today's Daily, the day's contracts and the form, this
+   week's Cup with its league place and table, and the week's Trial once open; Progress holds Rider Rank and the next
+@@ -649,17 +660,27 @@ Round 7:
+ - **The results are three beats over the scene (round 9)**, about 2.5 s: how you did (the place, its word and the time
+   in italic 900 at the top of the logo's side, the time a step larger than the word's capitals, gold-white for a win,
+   the silver step for a podium, off-white for a finish, off-white and a little crooked for a wreck; then one fact on an
+-  ink chip that keeps inside the headline's rule, clear of the rider, beside the figure on a phone as on a desk; and,
+-  round 11, where a combo paid, one quiet line under the word saying where its points went: "Points 15,942 · your best
+-  here", or "· 2,000 to your best"); the one reward that matters most, turned over, with Rider Rank's bar filling at its
+-  foot (bare: the next prize is named on the title's quiet line and in Details) and every gift the run paid as one
+-  figure in words ("+124 gifts": a prize of gifts is never a card of its own); and the one button, vermillion, always
+-  the run, its reason under its words and served by that run, then Home, Photo and Details, each with its word. A
++  ink chip that keeps inside the headline's rule, clear of the rider, beside the figure on a phone as on a desk; then,
++  round 12, in the points line's place, the verdict against the last run here, then the best as a time ("4.1 s quicker
++  than last time · best 1:58.3", "9.2 s slower than last time", "The same time as last time"; on a first finish here
++  against a best only, "3.0 s slower than your best"; on a new best, "A new best time, 2.4 s quicker"; a run that did
++  not finish, "Last time you finished in 2:01.4"), and under it what to try, the stage lost by most and why where the
++  run knows ("7.2 s to find in Mirror Lake: 2 falls there", "2.4 s still to find in Mirror Lake" after a best); the
++  points move to Details); the one reward that matters most, turned over, with Rider Rank's bar filling at its foot
++  (bare: the next prize is named on the title's quiet line and in Details) and every gift the run paid as one figure in
++  words ("+124 gifts": a prize of gifts is never a card of its own; on the first three runs "Gifts buy sleds and hats
++  in the garage" across the card under it); and the one button, vermillion, always the run, its reason under its words
++  and served by that run (a plain Run Again's reason is the next run's goal), then Home, Photo and Details, each with
++  its word. A
+   Daily's or a Cup's medal leads with the time it was won on and the medal in words, the race's place its fact, so the
+   two never read as disagreeing; a Trial leads with its figure ("0 perfects / This week's Trial"), a Long Night with its
+   depth ("2 legs / Your deepest night"). A tap or a key lands it; reduced motion shows the end. Everything else is
+-  Details, one level down, a sheet from the column's side, its one button in its own foot under the list: the race, your
+-  run, what it paid point by point (the XP it lists adds up to the total it says), the missions, and keeping the run
++  Details, one level down, a sheet from the column's side, its one button in its own foot under the list: the race
++  (from level 7, a "Make Rival" button after the time of each rider who beat you and your best; the one called says
++  "Your Rival" in the ghosts' mint, and a press keeps focus where it is and is said aloud), your run (the points, the
++  falls, the lantern's saves, what it survived, each event's end, each set piece's line, the charms, and each stage
++  against the last run), what it paid point by point (the XP it lists adds up to the total it says), the missions, and
++  keeping the run
+   (Watch Your Run, Save Clip, Challenge a Friend).
+ - **One system (round 9, `tokens.css`, `kit9.css`):** eight type sizes on one unit, three weights, two radii (full pills
+   and 18 px cards), three button ranks with words on every one told apart at a glance (primary a vermillion fill, one a
+@@ -834,10 +855,13 @@ Round 7:
+   - **Short.** One idea a sentence, none over 14 words. A HUD line 4 words or fewer, a button 3 (a figure is a word:
+     "Buy: 600 gifts"), a sled part 5.
+   - **You, now.** The player is "you", in the present tense: "You beat Suki Ember".
+-  - **A button starts with its verb** ("Run Again", "Ride This Sled", "Race"); a door may be its room's name.
++  - **A button starts with its verb** ("Run Again", "Ride This Sled", "Race", "Make Rival"); a door may be its room's
++    name.
+   - **Every figure keeps its word**, joined by a non-breaking space in the entry itself: "3 of 4 rings", "52 gifts",
+-    "9th of 87", "800 m", a light storm's "15 of 48 gifts". No tier numerals, no bare "+1". A score says against what:
+-    "Points 15,942 · your best score here".
++    "9th of 87", "800 m", a light storm's "15 of 48 gifts". No tier numerals, no bare "+1". A score says against what,
++    in Details: "52,844, your best here · 31,200 from trick chains". Two figures that carry commas are joined by a
++    middle dot, never a comma. A line never ends on one word alone: the verdict, the line under it, the fact's kicker
++    and a button's reason keep their last two words together.
+   - **No term before its time.** The first ten runs name thirteen things (round 11; twelve until then): ghosts,
+     charm, perfect landing, lantern, boost, combo, medal, gifts, level, missions, the Daily, The Twelve and the lamplit
+     line. XP waits until run 11, as the later systems do. Every later system waits until it is reached
+@@ -857,11 +881,12 @@ Round 7:
+     medal's gifts as "for your times here" before the ladder names medals, and the run's total as "this run in all". A
+     stage's gold waits for the ladder (run 11) and is never asked of a stage already ridden under it. A level, contracts
+     and a prize whose system is not yet named are not shown before their run. A mountain has one name on every card and
+-    in Details (its short name). The points' line beside a run under your best says "Points 47,802 · your best score
+-    49,963". Run 2's results say the level the first time it shows ("Level 3, from your runs"). A new mountain's card
+-    says the rest of what the run opened under its name ("Also opened: Gablefall, The Ember Step charm"), and one the
+-    ghosts opened says how many over its name ("New mountain · 4 of 4 ghosts beaten"). The title says "Beat ghosts to
+-    open new mountains"; Details says "Land 2 good landings" before run 3.
++    in Details (its short name). The results set a run against the last run on its mountain, never its points. Run 2's
++    results say the level the first time it shows ("Level 3, from your runs"). A new mountain's card says the rest of
++    what the run opened under its name ("Also opened: Gablefall, The Ember Step charm"), and one the ghosts opened says
++    it opens and how many over your runs ("Now open · 4 ghosts beaten over your runs"). A reward owed from an earlier
++    level says "A new reward"; The Twelve's fact says its set ("beaten: 3 of The Twelve so far"). The title says "Beat
++    ghosts to open new mountains"; Details says "Land 2 good landings" before run 3.
+   - **Say what it does, not what it is like.** "Spins 20% faster", never "burns with your scarf in the flow"; plain
+     words over a metaphor even when short ("a little", not "a whisker").
+   - **Instructions are sentences, not poems**, and one possessive at a time.
