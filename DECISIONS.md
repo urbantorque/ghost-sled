@@ -6978,3 +6978,31 @@ for each run, set pieces as the peaks, and room on the GPU spent on a sharper pi
       - **The economy bar:** it is measured with improving and sandbagging pilots, the extras, a mirror, a Daily and a
         Cup, enough seeds to clear the noise, and the game's live rules. The main lane runs it again once `f2`'s window
         is merged.
+
+461. **`f2` merges; every first gate stays at 110 m in wave A** (merge `53580bf8`; `f2`'s notes, "The first gate's
+     place, on fair ground").
+     - *The rule, checked as written:*
+       - **The approach:** two seconds at the fastest speed the bots meet the place, on Comet Night and the Comet Bob too.
+       - **Thrown:** a flight the ground makes of 0.75 s or more anywhere over that span, or a crash out of one. Each
+         place is ridden 96 times.
+     - *No place passes it:*
+       - **Frostfang, Ember and Sakura** throw riders, or have something standing, in their approach.
+       - **Lanternfall at 570 m** failed on one ride in 96: Comet Night on the Comet Bob, at skill 0.6, was thrown for 45
+         ticks. The call is to hold the rule as written and not rule that ride a pass.
+       - So `FIRST_GATE_Z` is empty. This replaces the places in 454 item 3. The machinery (`firstGateZ`, `gate0`,
+         `busyOf`) stays, tested on a place set by hand.
+       - With every gate at 110 m, `q1`'s far-gate start path (its major 11) has no live case in wave A. It is still
+         checked on the merged build.
+     - *For wave B:*
+       - **Today's 110 m gate also fails the rule** on 5 of the 6 named mountains. Thrown shares: Pinecrest 13%,
+         Frostfang 33%, Ember 10%, Sakura 10%, Lanternfall 23%; Gullhaven 0. Wave B decides whether the rule or the
+         first gate's ground gives.
+       - **The Serac's first try is at 85%, out of its band.** S1's odds bar is 11 of 24 as written and 17 of 24 as read.
+         It is left for the people pass, or a half step ridden with every gate at 110 m.
+       - **Part credit pays slightly over the stop's band:** 0.17 to 0.21 a ride. It is not cut; `partcredit.ts` is
+         where it lives.
+     - *Still kind:* the clumsy pilot finishes 60 of 64 against round 11's 62, a 3% drop, inside the 10% bar. The two
+       extra losses are traced, and are in `f2`'s "What is still short".
+     - *Slips recorded:* one `tsc` ran outside the slot for a few seconds.
+     - *On the merge:* `tsc` is clean and the full suite passes, 163 files and 2,669 tests (heavy slot, `53580bf8`;
+       `shots/r12/main/suite-f2.log`).
