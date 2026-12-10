@@ -98,7 +98,8 @@ Today is round 11's release (the round-12 base, 7fd57092: g0's figures above); a
 (its batches named here). Where a bar can be read two ways and the second reading is the looser, both are given.
 What else ran: batch 2 beside other lanes' work (the CPU 68 to 98%; its A/B in a page stands, its levels a little
 high); batches 3 and 4 on a quiet machine (the CPU 20 to 57%, this lane's browser alone, mains); batch 5 beside Dota 2,
-which shares the GPU (its levels do not stand).
+which shares the GPU, and from 01:58 beside a second Playwright browser (nothing of it stands). Corrected after the
+critics (11 December): the rows below say what was measured, page by page.
 
 | bar | today | after (g1) | met after? |
 |---|---|---|---|
@@ -111,8 +112,9 @@ which shares the GPU (its levels do not stand).
 | **The look holds** (round 11 picked at most 1 of 3) | n/a | the late draws: 0 of 20 held frames on the dev page, 1 of 6 between the release builds (a scarf at another instant); G2's arcs: 0 of 6 strips | **met** |
 
 **Medium against High at 1280x720** (batch 4, each page loaded as its tier, a quiet machine): High costs +1.18 ±1.10 ms
-of GPU and +0.66 ±0.20 of the frame callback over Medium, and drops frames on two pages in three where Medium drops
-none: Medium, as the guess has it. **High at 1920x1080, full size, 596 to 1,199 m** by the game's own query: today 25
+of GPU and +0.66 ±0.20 of the frame callback over Medium. Medium is supported, not settled: the dropped frames follow
+the page's place (every first High page of a block, loaded after a Medium one, dropped some; every second one held),
+not the tier. **High at 1920x1080, full size, 596 to 1,199 m** by the game's own query: today 25
 to 31 ms median (G0's 40 to 48 was the probe's pass sum on the dev server; 445's 21 to 26 a lighter page), after **19.0
 to 19.3**. **Floors at 1920x1080:** Medium holds 0.85 over whole runs and not full size; High at 0.72 has no whole-run
 figure that stands; the room is not won on three of eight, so no floor rises this round.
