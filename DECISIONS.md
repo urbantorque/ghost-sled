@@ -6811,3 +6811,63 @@ for each run, set pieces as the peaks, and room on the GPU spent on a sharper pi
       collisions, its facts against the code, and its clarity), five more checked the fixes, and two last readers read
       the committed plan for its seams and its rules. What they found is in the briefs, and the seams between lanes are
       in the lanes file's "What a lane needs from another".
+
+456. **Wave A's first two days on the machine: an orphaned hold, a stop at the weekly limit, a restart, and another
+    project's browser** (9 to 11 December).
+    - *An orphaned hold:* on 9 December, `r1`'s capture script died on a syntax error after it had taken the browser
+      slot, and left `slot1` held, with no browser open. Every lane waited behind it for about 67 minutes. The main lane
+      moved the hold to `owner-ride` under the take lock (the owner had said "I'll ride now"), and gave it back when the
+      ride ended. `r1` fixed its script (1027030c): it gives the slot back on any exit (`trap give_back EXIT`), and a
+      kill turns into an exit (`trap 'exit 143' TERM INT HUP`). Every lane script that takes a slot should do the same.
+    - *The owner's ride:* the owner said "I'll ride now". The main lane held the machine and started the milestone 0
+      feel build on 4930. The picks (which switches to keep, or none) are not yet in, so F1 and the pools stay as wave A
+      left them. The build is not running now; it starts again from the `r12-f0` worktree when the owner wants it.
+    - *The weekly limit:* the API's weekly limit stopped `q1`, `g1` and `r1` mid-task. The main lane resumed each from
+      its transcript after the reset; none lost a commit.
+    - *A restart:* the laptop restarted cleanly at 22:51 on 10 December. There was no 41, 1001 or 6008 event, so it was
+      not a bugcheck. The restart ended the session, and with it the critics' workflow, the lanes and the feel build.
+      The critics ran again from the start (nothing of theirs was cached), and the lanes were resumed.
+    - *Another project's browser:* from 00:33 to about 01:50 on 11 December, another project's Playwright Chrome was
+      open, reading a video. The slot's machine-wide count saw it, and every browser and heavy take waited, as the
+      owner's rule asks. Nothing of ours touched it. Only the critics, who only read, ran on through it.
+
+457. **Fresh critics on `f2` and `b1`, and what goes back before either merges** (workflow `wf_8957bd49-2a6`; the
+    findings in `shots/r12/critics/wave-a-f2.json` and `wave-a-b1.json`, which are not committed).
+    - *How:* nine finders, each a fresh Opus 5.5 at extra effort with read-only rules (no tests, builds, browsers or
+      edits):
+      - `f2`: replay safety, the record, the player's view, the claims, the merge;
+      - `b1`: time, the code, the claims, the merge.
+      Each finding was then tried by refuters: two for a blocker or a major, both of whom must uphold it, one for a
+      minor. A completeness critic ran last: 105 agents in all. The main lane read each surviving major against the
+      code itself.
+    - *What held for `f2`:*
+      - Replay safety holds. With the window off, every sim, bot, pool, trial and record path is unchanged, and
+        hash32x2 and hash32x3 equal hash32 for any input.
+      - The bit-30 record holds, and the pairwise merge with every other lane is clean.
+      - Five majors stand, in three subjects:
+        - a showdown won at the line pays no points on a window run: the score freezes on the finish tick, and the
+          token lands the tick after;
+        - the moved first gate (450 to 650 m) stands on ordinary course, with nothing to keep the ground under its
+          arches clear, and no one has looked at it in the game;
+        - the First Drop's first-try odds fell from 87 to 67, and the notes never say why.
+      - The minors: false claims in the notes ("first run on a mountain" is the save's first run; figures taken before
+        the committed S1 step; the "today" baseline is round 10's rules, not round 11's), isWindowRecord's "cheap, never
+        the log" (it decodes the whole record), two tautological tests, and no typecheck or completed browser check on
+        record.
+    - *What held for `b1`:* four majors stand.
+      - When only the picture is slowed (the render ward, the win's curve, the lamplit hold), the chase lens falls
+        metres behind the sled.
+      - The close finish's photo cuts the lens several metres in one frame, and cuts it back on a skip.
+      - Under reduced motion, a close finish still flashes twice, against 454 item 6.
+      - The Petal Steps dressing that `b1`'s own notes say not to take is committed with no switch.
+      - The minors: Rewards.reset() is never called; a dead heat sounds like a loss; WIN_CURVE cuts a running ward's
+        picture half; the Caldera's "take it" rests on a confounded pair; and stale comments and notes.
+    - *Refuted, and so dropped:* among others, that the touch pulse does nothing inside the CrazyGames frame, and that
+      `?debug&r10rules` works in a release build.
+    - *The call:* neither branch merges as it stands. Each lane fixes its majors and the cheap minors on its own branch,
+      and records the full suite and a typecheck. `f2` makes its browser check run, with a still of each first gate. Then
+      the main lane checks the fixes, and merges `f2` and then `b1` into `round-12`. The finish card's and the score's
+      join to `finishWaitMs`, and r1's isWindowRecord stub, are the main lane's at the merge, each with a test.
+    - *Not changed:* the save's heading down the course and its 2 s grace stay in the window. The brief lists them in
+      round 11's sim list for the window (milestone 2), so they are not one of the owner's handling picks. But `b1` tuned
+      its ward body without them, so the owner's F5 ride judges the two together.
