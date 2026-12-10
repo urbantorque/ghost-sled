@@ -168,6 +168,33 @@ apex, the band crashing back in on the landing).
   pecking (in a real ride "back in the wake" sounds at most once in three seconds); a step louder than its
   stinger.
 
+Then, in a ride (round 12), the win's family stings and the close finish. Each sting plays over the win's
+shared cue, at a set piece won of its family. The close finish needs a finish within half a second of a ghost: on
+Pinecrest's `mid-50` fixture save, ride level with the field's fourth rider.
+
+- **A set piece won, counted** (Ash Market, the Ice Cavern, the First Drop's rings): five small bells running up
+  the chord, about 60 ms apart, from just after the win's own cue.
+  - **Good:** a quick upward sparkle that sits on top of the win and finishes with it, as the wave of lamps runs
+    up the line.
+  - **Wrong:** bells that sound late, behind the picture, or louder than the win itself; a run that reads as a
+    scale exercise.
+- **Held** (a collapse, a slide): three soft triangle swells, a root, a fifth and an octave, breathing in and out
+  over about a second.
+  - **Good:** a warm swell under the win, felt more than heard.
+  - **Wrong:** a pad that hangs on after the picture has moved on, or a muddy low end under the music.
+- **Race** (race, split): a low brass call, answered a fourth up.
+  - **Good:** a short fanfare, the beaten machine left behind.
+  - **Wrong:** brass that clashes with the mountain's band, or a call that sounds like a horn warning.
+- **Air** (surge, soar, flourish, steps): a lift of air, then one high open bell 0.3 s on.
+  - **Good:** the whoosh with the flight and the bell as the win lands.
+  - **Wrong:** the whoosh read as a crash, or the bell piercing on a phone's speaker.
+- **A close finish:** a thin high note held through the photo (about 2 s, swelling as the other rider closes),
+  then a two-note verdict as the world comes back to speed: up to the octave if you held them off, down to the
+  minor third if they had you (a dead heat is yours). It sounds under reduced motion too.
+  - **Good:** a held breath, then the answer.
+  - **Wrong:** the held note not heard at all under the finish's own cue (offline it adds no measurable level in
+    its window, so it may be masked), or the verdict landing after the results are up.
+
 ### 6. The riders (2 minutes)
 
 Press each of the twelve Rider Motifs with a section playing, then again on another mountain: the same tune

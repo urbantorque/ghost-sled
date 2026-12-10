@@ -21,6 +21,20 @@ export function hash32(...parts: number[]): number {
   return h;
 }
 
+/** hash32(a, b), without the rest parameter's array: the same number. (Round 12, f2: the noise's lattice asks this
+ *  hundreds of times a frame, and a rest array read in a loop is never optimised away: tests/r12alloc.) */
+export function hash32x2(a: number, b: number): number {
+  const h = mix32(0x9e3779b9 ^ mix32((a | 0) + 0 * 0x632be5ab));
+  return mix32(h ^ mix32((b | 0) + 1 * 0x632be5ab));
+}
+
+/** hash32(a, b, c), without the rest parameter's array: the same number. */
+export function hash32x3(a: number, b: number, c: number): number {
+  let h = mix32(0x9e3779b9 ^ mix32((a | 0) + 0 * 0x632be5ab));
+  h = mix32(h ^ mix32((b | 0) + 1 * 0x632be5ab));
+  return mix32(h ^ mix32((c | 0) + 2 * 0x632be5ab));
+}
+
 /** Hash to a float in [0, 1). */
 export function hashFloat(...parts: number[]): number {
   return hash32(...parts) / 4294967296;

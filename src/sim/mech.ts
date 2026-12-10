@@ -1,3 +1,4 @@
+import { START_GATE_Z } from './charms';
 import { CHUNK_LEN, type Course, type Obstacle } from './course';
 import { RIDGE, driftsOf, rowsOf } from './gablefall';
 import { boldX, gulliesOf, gullySpan, rimY } from './gullhaven';
@@ -112,11 +113,15 @@ interface Band {
 /** Stretches no line is hung in: the start, the square, every set piece, a leap's run to the lip, flight and landing,
  *  a kicker's flight, a charm gate's approach and a stage line's. (A legend is not here: it plays one run in ten, and a
  *  run whose legend rides over a line drops that line, MechState.) */
-function busyOf(course: Course): Band[] {
+function busyOf(course: Course, gate0: number): Band[] {
   const out: Band[] = [{ z0: -1e9, z1: 300 }, { z0: course.finishZ - 160, z1: 1e9 }];
   for (const p of planMoments(course)) out.push({ z0: p.z0 - 30, z1: p.z1 + 10 });
   for (const l of course.leaps) out.push({ z0: l.z - 40, z1: l.land1 + 20 });
-  for (const z of course.charmGateZs) out.push({ z0: z - 45, z1: z + 10 });
+  // (Round 12, the window: the first gate where this run has it, from run 2 further down: sim.ts gate0.)
+  for (const [i, z0] of course.charmGateZs.entries()) {
+    const z = i === 0 ? gate0 : z0;
+    out.push({ z0: z - 45, z1: z + 10 });
+  }
   for (const s of course.stages) out.push({ z0: s.z1 - 20, z1: s.z1 + 10 });
   for (let k = 0; k * CHUNK_LEN < course.finishZ; k++) {
     // (A kicker off the line too: a rider who takes it is in the air over whatever stands past it.)
@@ -426,14 +431,19 @@ function roofLine(course: Course, busy: readonly Band[], st: { index: number; z0
 // ---------------------------------------------------------------- every mountain
 
 const lineCache = new WeakMap<Course, LampLine[]>();
+/** Round 12, the window: the lines of a run whose first gate stands elsewhere, by that gate's z. */
+const movedCache = new WeakMap<Course, Map<number, LampLine[]>>();
 
 /** The lamplit lines on a course, once a stage where it has room: from the mountain's own ground (the Old Run's glaze,
  *  Gullhaven's gully lips, Gablefall's ridges), or on the five, a Daily and a Cup through the tightest gap (threading
  *  two hard things, else one, else along the bank's edge). Pure in the course, laid once and kept. */
-export function lampLines(course: Course): readonly LampLine[] {
-  const hit = lineCache.get(course);
+export function lampLines(course: Course, gate0 = START_GATE_Z): readonly LampLine[] {
+  const moved = gate0 !== START_GATE_Z;
+  let byGate = moved ? movedCache.get(course) : undefined;
+  if (moved && !byGate) movedCache.set(course, (byGate = new Map()));
+  const hit = moved ? byGate!.get(gate0) : lineCache.get(course);
   if (hit) return hit;
-  const busy = busyOf(course);
+  const busy = busyOf(course, gate0);
   const kit = course.kit?.id ?? null;
   const out: LampLine[] = [];
   for (const st of course.stages) {
@@ -451,7 +461,8 @@ export function lampLines(course: Course): readonly LampLine[] {
       out.push(line);
     }
   }
-  lineCache.set(course, out);
+  if (moved) byGate!.set(gate0, out);
+  else lineCache.set(course, out);
   return out;
 }
 
@@ -473,9 +484,10 @@ export class MechState {
   /** The lab's count (scripts/r11): lines met (a first lamp taken), lit, out (by why), lamps taken, units lit. */
   readonly stats = { met: 0, lit: 0, out: 0, lamps: 0, lineUnits: 0, gifts: 0, giftUnits: 0, outs: { fall: 0, ward: 0, bump: 0, scrape: 0, boost: 0, miss: 0 } as Record<LineOut, number> };
 
-  constructor(course: Course, cfg: MechConfig, legend: { z0: number; z1: number; kind: string } | null, tune?: Partial<MechTune>) {
+  constructor(course: Course, cfg: MechConfig, legend: { z0: number; z1: number; kind: string } | null, tune?: Partial<MechTune>, gate0 = START_GATE_Z) {
     this.t = tune ? { ...MECH_TUNE, ...tune } : MECH_TUNE;
-    const all = cfg.lines ? lampLines(course) : [];
+    // (Round 12, the window: the lines stand clear of the first gate where this run has it.)
+    const all = cfg.lines ? lampLines(course, gate0) : [];
     this.lines = legend && legend.kind !== 'sky' ? all.filter((l) => l.lamps[LAMPS - 1].z + 10 < legend.z0 || l.lamps[0].z - 70 > legend.z1) : all;
   }
 }

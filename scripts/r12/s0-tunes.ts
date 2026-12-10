@@ -89,6 +89,18 @@ export const TUNES: Record<string, Tune> = {
     'crevasse:far': { carPace: 34.25 },
     'crevasse:pair': { carPace: 36.75 },
   },
+  // Round 12, f2 (notes/r12-f2.md): one step past S1 inside the window, for the two S1 pieces still out of the band on
+  // both stand-ins: the span's fall at the sled's own speed, and the flame a further 5% shorter (w2 two steps). Ridden
+  // with --window on top of S1 as it then stood (share 0.95, flame 0.9); S1 has held w1 since, so ridden now they would
+  // count it twice.
+  w1: {
+    seracgate: { share: 1.0 },
+    firstflame: { flameBy: 0.95 },
+  },
+  w2: {
+    seracgate: { share: 1.05 },
+    firstflame: { flameBy: 0.9 },
+  },
   s2: {
     seracgate: { lead: 6, pace: 37 },
     'crevasse:near': { carPace: 38 },

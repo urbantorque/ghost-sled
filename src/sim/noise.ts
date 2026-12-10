@@ -1,13 +1,16 @@
-import { hash32 } from './prng';
+import { hash32x2, hash32x3 } from './prng';
 
 // Seeded value noise. Output is in [-1, 1]. Pure functions of (seed, coordinates).
 
+// (Round 12, f2, the sim's allocation pass: the lattice hashes with fixed arity, the same numbers as hash32(seed, i) and
+// hash32(seed, i, j), so a noise query builds no array: hundreds of queries a frame. Writing the hashes out in the
+// lattice instead was measured and allocates more, the optimiser inlining less. tests/r12alloc holds them equal.)
 function lattice1(seed: number, i: number): number {
-  return (hash32(seed, i) / 4294967296) * 2 - 1;
+  return (hash32x2(seed, i) / 4294967296) * 2 - 1;
 }
 
 function lattice2(seed: number, i: number, j: number): number {
-  return (hash32(seed, i, j) / 4294967296) * 2 - 1;
+  return (hash32x3(seed, i, j) / 4294967296) * 2 - 1;
 }
 
 function fade(t: number): number {

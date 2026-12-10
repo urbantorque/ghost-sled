@@ -104,10 +104,9 @@ describe('an old save meets the last run', () => {
   });
 });
 
-// (r1, n45: f2's own reader, src/sim/replay.ts isWindowRecord, once it is there. Until f2 merges, these two tests are
-// skipped and the stub's own runs; once it has merged, they fail unless save.ts reads the bit through replay's export.)
-const replayReader = (replay as Record<string, unknown>).isWindowRecord as ((r: string) => boolean) | undefined;
-const merged = typeof replayReader === 'function';
+// (r1, n45: f2's own reader, src/sim/replay.ts isWindowRecord. Since round-12 came into r12-r1 (f2 merged) the stub is
+// gone and these run on every build: they fail unless save.ts reads the bit through replay's own export.)
+const replayReader = replay.isWindowRecord;
 
 /** A short record as the game writes one, under round 11's rules and, with `window`, f2's window beside them. */
 function ridden(window: boolean): string {
@@ -124,11 +123,11 @@ function bestGoal(record: string): ReturnType<typeof runGoal> {
 }
 
 describe('the old rules’ mark', () => {
-  it.runIf(merged)('reads the bit through replay.ts’s own export, never the stub', () => {
+  it('reads the bit through replay.ts’s own export, never the stub', () => {
     expect(isWindowRecord).toBe(replayReader);
   });
 
-  it.runIf(merged)('a record ridden in the window is no old best; round 11’s, round 10’s and an empty one are', () => {
+  it('a record ridden in the window is no old best; round 11’s, round 10’s and an empty one are', () => {
     const w = ridden(true);
     expect(oldRules({ record: w })).toBe(false);
     expect(oldRules({ record: ridden(false) })).toBe(true);
@@ -136,14 +135,6 @@ describe('the old rules’ mark', () => {
     expect(bestGoal(w)).toMatchObject({ kind: 'best', time: 130 });
     expect(bestGoal(w)?.old).toBeUndefined();
     expect(bestGoal(ridden(false))).toMatchObject({ kind: 'best', time: 130, old: true });
-  });
-
-  it.runIf(!merged)('until f2 merges, every best is the old rules’ (the stub), and an empty record always is', () => {
-    expect(isWindowRecord('')).toBe(false);
-    expect(isWindowRecord(ridden(false))).toBe(false);
-    expect(bestGoal(ridden(false))).toMatchObject({ kind: 'best', time: 130, old: true });
-    expect(oldRules({ record: '' })).toBe(true);
-    expect(oldRules(null)).toBe(false);
   });
 
   it('is never "Old best": that is a best archived and cleared, this one is held and rides', () => {

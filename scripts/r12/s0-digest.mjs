@@ -12,12 +12,13 @@
 // With --tag the files read are odds-lab-<tag>.json, odds-bots-<tag>.json and pool-<tag>.json (any missing is left out).
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 
-const SH = 'C:/Users/roger/OneDrive/Desktop/Ghost Sled/shots/r12/s0/';
 const argv = process.argv.slice(2);
 const opt = (k, d) => {
   const i = argv.indexOf(`--${k}`);
   return i >= 0 ? argv[i + 1] : d;
 };
+// (Round 12, f2: --dir reads and writes another lane's folder, the window's sweeps under shots/r12/f2/.)
+const SH = opt('dir', 'C:/Users/roger/OneDrive/Desktop/Ghost Sled/shots/r12/s0').replace(/\/?$/, '/');
 const TAG = opt('tag', '');
 const ONLY = opt('only', 'odds,variants,near,part,street,quiet').split(',');
 const sfx = TAG ? `-${TAG}` : '';

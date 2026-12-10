@@ -81,6 +81,152 @@ export function stompHoldS(streak: number): number {
   return 0.05 + 0.012 * (n - 1);
 }
 
+/** Round 12 (b1, F4 and S2): a set piece won. The picture's own motion (the motes of the win, the scarf, the piece's
+ *  things) eases to half speed by 60 ms, holds to 0.25 s and is back by 0.45 s, while the sim is fed real time all
+ *  through it: the sled, the steering and the ghosts are untouched (render channel only, DECISIONS 454: nothing new
+ *  slows the world under the hands). Reduced motion plays none of it and keeps the beat. */
+export const WIN_CURVE: readonly TimeKey[] = [
+  { at: 0, scale: 1 },
+  { at: 0.03, scale: 0.7 },
+  { at: 0.06, scale: 0.5 },
+  { at: 0.25, scale: 0.5 },
+  { at: 0.3, scale: 0.58 },
+  { at: 0.35, scale: 0.75 },
+  { at: 0.4, scale: 0.92 },
+  { at: 0.45, scale: 1 },
+];
+
+/** Round 12 (b1, F4): a lamplit line lit holds the picture's own motion near still for 50 ms (the render channel, as a
+ *  stomp's hold; STOMP_HOLD_SCALE), and a fall's hit stops the world for FALL_STOP_S on the feed and holds the picture for
+ *  FALL_HOLD_S: in a tumble the rider has nothing to steer (DECISIONS 454 allows the feed channel there), and the sim
+ *  stays tick-exact (only how much real time it is fed). Reduced motion plays neither. */
+export const LAMPLIT_HOLD_S = 0.05;
+export const FALL_STOP_S = 0.1;
+export const FALL_HOLD_S = 0.06;
+
+/** Round 12 (b1): F0's shortened ward (notes/r12-f0.md "Rewards with a body"): today's dip to 0.3 by 50 ms, held to 0.15 s
+ *  and back by 0.35 s, a third shorter. One of the ward's three for the owner's A/B (game/wardab.ts), never shipped
+ *  until the owner has ridden it. */
+export const WARD_SHORT_CURVE: readonly TimeKey[] = [
+  { at: 0, scale: 1 },
+  { at: 0.025, scale: 0.55 },
+  { at: 0.05, scale: 0.3 },
+  { at: 0.15, scale: 0.3 },
+  { at: 0.2, scale: 0.406 },
+  { at: 0.25, scale: 0.65 },
+  { at: 0.3, scale: 0.894 },
+  { at: 0.35, scale: 1 },
+];
+
+/** The finish's render-time ease (round 6, moved here from render/moments.ts in round 12 by the b1 lane, so the sled's
+ *  picture and the ghosts' pose clock read one clock): full speed over the line, down to FINISH_SLOW by a third of a
+ *  second, held to 1.1 s, and back to full by 2.2 s. `t` is the eased clock's own seconds since the line, as it always
+ *  was (moments.ts read it so), so the hold lasts about 2.4 s of real time and the picture ends about 2.1 s behind the
+ *  sim. The sim never slows (ART.md 8).
+ *  Round 12 (b1, R3): a close finish, within CLOSE_FINISH_S of a ghost, goes deeper and holds longer: down to CLOSE_SLOW
+ *  by 0.3 s, held to 0.75 s and back by 1.85 s of the eased clock (under 0.4 of speed for about 3.2 s of real time, back to
+ *  speed by 4.6 s; today's is under 0.4 for 2.4 s), so a rider up to half a second behind crosses the line inside the
+ *  hold, beside you in the picture. */
+export const FINISH_SLOW = 0.38;
+export const CLOSE_SLOW = 0.25;
+/** A finish this close to a ghost's, in seconds either way, is a close finish. */
+export const CLOSE_FINISH_S = 0.5;
+/** The close finish's hold ends here on the eased clock (seconds since the line): the photo's frame lasts this long. */
+export const CLOSE_HOLD_S = 0.75;
+const smooth = (x: number): number => {
+  const k = x < 0 ? 0 : x > 1 ? 1 : x;
+  return k * k * (3 - 2 * k);
+};
+export function finishRate(t: number, close = false): number {
+  if (close) return t < CLOSE_HOLD_S ? 1 + (CLOSE_SLOW - 1) * smooth(t / 0.3) : CLOSE_SLOW + (1 - CLOSE_SLOW) * smooth((t - CLOSE_HOLD_S) / 1.1);
+  return t < 1.1 ? 1 + (FINISH_SLOW - 1) * smooth(t / 0.35) : FINISH_SLOW + (1 - FINISH_SLOW) * smooth((t - 1.1) / 1.1);
+}
+
+/** What the finish's clock says this frame (the world's picture reads it through Feel). */
+export interface FinishView {
+  /** This frame's tick as the sim ran it, and the tick the picture shows (the sled's coast and every ghost). */
+  readonly raw: number;
+  readonly tick: number;
+  /** Render seconds since the line, and the eased clock's seconds. lag = real - shown. */
+  readonly real: number;
+  readonly shown: number;
+  /** The rate the eased clock ran at this frame (1 under reduced motion). */
+  readonly rate: number;
+  /** A close finish's beat is playing (CLOSE_SLOW). */
+  readonly close: boolean;
+}
+
+/**
+ * Round 12 (the b1 lane, R3): the finish's eased clock, one for the whole picture. Over the line the sim ticks on at
+ * full speed; the picture plays the coast back through finishRate. Today's sled was eased while the ghosts were posed
+ * on the sim's tick, so a ghost crossing up to two seconds after you was drawn passing your slowed sled. Now the app
+ * steps this clock with each frame's sim tick, poses every ghost at `tick`, and the world plays the sled's coast at the
+ * same tick (moments.ts ease). It advances the eased tick by the sim's own advance times the rate, so it never runs
+ * ahead of the sim and agrees with it again only if the ease were undone. Under reduced motion it is the sim's tick.
+ * Pure: the app owns when it starts (the first frame over the line) and when it ends (a new run).
+ */
+export class FinishClock implements FinishView {
+  on = false;
+  raw = 0;
+  tick = 0;
+  real = 0;
+  shown = 0;
+  rate = 1;
+  close = false;
+
+  reset(): void {
+    this.on = false;
+    this.raw = this.tick = this.real = this.shown = 0;
+    this.rate = 1;
+    this.close = false;
+  }
+
+  /** Marks the finish close (or not). Read from the next step on. */
+  setClose(close: boolean): void {
+    this.close = close;
+  }
+
+  /** One frame: the sim's (fractional) tick and the render seconds it took. Returns the tick to pose at. */
+  step(raw: number, dt: number, reduced: boolean): number {
+    if (!this.on) {
+      this.on = true;
+      this.raw = this.tick = raw;
+      this.real = this.shown = 0;
+      this.rate = 1;
+      return raw;
+    }
+    const d = Number.isFinite(dt) ? Math.max(0, dt) : 0;
+    const adv = Math.max(0, raw - this.raw);
+    this.raw = raw;
+    this.rate = reduced ? 1 : finishRate(this.shown, this.close && !reduced);
+    this.real += d;
+    this.shown = Math.min(this.real, this.shown + d * this.rate);
+    // (Reduced motion never eases, and a clock that eased before it was asked for catches up at once.)
+    this.tick = reduced ? raw : Math.min(raw, this.tick + adv * this.rate);
+    if (reduced) this.shown = this.real;
+    return this.tick;
+  }
+
+  /** Seconds the picture stands behind the sim. */
+  get lag(): number {
+    return this.real - this.shown;
+  }
+}
+
+/** Round 12 (b1, R3): the rider whose finish is nearest yours, if within CLOSE_FINISH_S either way, else null. A rider
+ *  ahead has crossed; a rider behind rides a record whose finish tick is already fixed, so the director knows at your
+ *  line. gap: their finish less yours, seconds (+ you crossed first). A rider that did not finish never counts. */
+export function closeFinishOf<K>(tracks: ReadonlyArray<{ ready: boolean; finishTick: number; entry: { id: number; name: string; kind: K } }>, finishTick: number): { id: number; name: string; kind: K; gap: number } | null {
+  let best: { id: number; name: string; kind: K; gap: number } | null = null;
+  for (const t of tracks) {
+    if (!t.ready || !(t.finishTick >= 0)) continue;
+    const gap = (t.finishTick - finishTick) / 60;
+    if (Math.abs(gap) > CLOSE_FINISH_S + 1e-9) continue;
+    if (!best || Math.abs(gap) < Math.abs(best.gap)) best = { id: t.entry.id, name: t.entry.name, kind: t.entry.kind, gap };
+  }
+  return best;
+}
+
 /** Live pulses kept per channel (a beat never needs more: the weakest is dropped when full). */
 const SLOTS = 4;
 
@@ -88,6 +234,9 @@ interface Pulse {
   scale: number;
   /** Real seconds left; 0 or less is a free slot. */
   left: number;
+  /** Round 12 (b1, the critics' recheck): whose pulse it is ('' for every beat but the fall's), so the line can end the
+   *  fall's alone (cancelFeed). A pulse merges only with a pulse of its own tag and scale (two falls' stops are one). */
+  tag: string;
 }
 
 interface Curve {
@@ -115,7 +264,7 @@ const clamp01 = (x: number) => (x < 0 ? 0 : x > 1 ? 1 : x);
 
 function slots(): Pulse[] {
   const out: Pulse[] = [];
-  for (let i = 0; i < SLOTS; i++) out.push({ scale: 1, left: 0 });
+  for (let i = 0; i < SLOTS; i++) out.push({ scale: 1, left: 0, tag: '' });
   return out;
 }
 
@@ -128,13 +277,13 @@ export class TimeScale {
   constructor(readonly reduced: () => boolean) {}
 
   /** A hit-stop: `scale` for `secs` seconds of real time on a channel. The strongest live scale wins;
-   *  a weaker pulse still runs out its own time. A no-op under reduced motion. */
-  pulse(scale: number, secs: number, channel: TimeChannel): void {
+   *  a weaker pulse still runs out its own time. A no-op under reduced motion. `tag`: whose it is (cancelFeed). */
+  pulse(scale: number, secs: number, channel: TimeChannel, tag = ''): void {
     if (!(secs > 0) || this.reduced()) return;
     const s = clamp01(scale);
     if (s >= 1) return;
-    if (channel !== 'render') this.add(this.pulses.feed, s, secs);
-    if (channel !== 'feed') this.add(this.pulses.render, s, secs);
+    if (channel !== 'render') this.add(this.pulses.feed, s, secs, tag);
+    if (channel !== 'feed') this.add(this.pulses.render, s, secs, tag);
   }
 
   /** A key-framed scale from now on a channel (replaces that channel's curve). An empty key list
@@ -150,6 +299,21 @@ export class TimeScale {
   cancelCurve(channel: TimeChannel = 'both'): void {
     if (channel !== 'render') this.curves.feed = null;
     if (channel !== 'feed') this.curves.render = null;
+  }
+
+  /** Round 12 (b1): whether a curve still plays on a channel (a ward's, a hero frame's), so a later beat's curve does not
+   *  cut it short. */
+  curveLive(channel: 'feed' | 'render'): boolean {
+    return this.curves[channel] !== null;
+  }
+
+  /** Round 12 (b1, the critics' review and recheck): ends the feed's pulses tagged `tag` at once, every other pulse and
+   *  the curves left as they are. At the finish line the director ends the fall's stop, the one stop this lane added, so a
+   *  fall begun in the line's last tenth of a second does not carry its stop past it. Today's stops that began before the
+   *  line play out as they always have: a stomp's, a drift's, a combo banked on the line, a ward's curve. And a beat after
+   *  the line may still slow the feed, as today (the coast is not the run). */
+  cancelFeed(tag: string): void {
+    for (const p of this.pulses.feed) if (p.tag === tag) p.left = 0;
   }
 
   /** Call once per frame with the real dt, before reading feed, render or shake. */
@@ -192,10 +356,10 @@ export class TimeScale {
     return this.feedNow < 1 || this.renderNow < 1 || this.curves.feed !== null || this.curves.render !== null || this.pulses.feed.some((p) => p.left > 0) || this.pulses.render.some((p) => p.left > 0);
   }
 
-  private add(list: Pulse[], scale: number, secs: number): void {
-    // The same scale again: one pulse, the longer time.
+  private add(list: Pulse[], scale: number, secs: number, tag: string): void {
+    // The same scale again: one pulse, the longer time. (Of the same owner: a fall's stop stays its own.)
     for (const p of list) {
-      if (p.left > 0 && p.scale === scale) {
+      if (p.left > 0 && p.scale === scale && p.tag === tag) {
         p.left = Math.max(p.left, secs);
         return;
       }
@@ -211,6 +375,7 @@ export class TimeScale {
     }
     free.scale = scale;
     free.left = secs;
+    free.tag = tag;
   }
 
   /** This frame's scale on one channel from what is alive now, then dt is spent from it. */

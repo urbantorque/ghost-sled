@@ -196,9 +196,16 @@ export function trialMountain(t: Trial): (typeof MOUNTAINS)[number] {
 }
 
 /** Everything a Trial's run hands the sim: the mountain's seed, the week's chaos, the sled ridden and the week's
- *  charm pool. The gates stand as on any run (three), and a Trial is never a first run or a leg of a night. */
-export function trialConfig(t: Trial, sled: number): SimConfig {
-  return { seed: trialMountain(t).seed, chaos: t.chaos, sled, charmPool: t.charmPool };
+ *  charm pool. The gates stand as on any run (three), and a Trial is never a first run or a leg of a night. (Round 12,
+ *  f2's hunk: `window`, the rules its field rides, the window's beside round 11's with their lines. The player's Trial
+ *  run keeps its own round 11 rules and the window (windowrules.ts trialRules), so its lines stand only from run 6.) */
+export function trialConfig(t: Trial, sled: number, window = false): SimConfig {
+  const c: SimConfig = { seed: trialMountain(t).seed, chaos: t.chaos, sled, charmPool: t.charmPool };
+  if (window) {
+    c.mech = { lines: true };
+    c.window = true;
+  }
+  return c;
 }
 
 /** A Trial's run keeps its best under its own key, so its twist never stands on the mountain's ladder. */
@@ -223,10 +230,14 @@ export function newTally(): TrialTally {
   return { tumbles: 0, line: null };
 }
 
-/** Called after every tick of a run (the live Run's onStep, a replay's callback): the same count either way. */
+/** Called after every tick of a run (the live Run's onStep, a replay's callback): the same count either way. (Round 12,
+ *  the window: a showdown decided on the line is paid into the line's score the tick after it, when its token lands
+ *  (sim.ts showdownWon), and nothing else moves a window run's score past the line; so on a window run the line's score
+ *  follows sim.score, and a Trial judged on style points reads what the results and the record read.) */
 export function tallyStep(t: TrialTally, sim: Sim): void {
   for (const e of sim.events) if (e.type === 'tumble' && e.phase === 'start') t.tumbles++;
   if (!t.line && sim.finished) t.line = { seconds: sim.s.finishTick / 60, score: sim.score, perfects: sim.stats.perfects };
+  else if (t.line && sim.w) t.line.score = sim.score;
 }
 
 /** The run's figure on the week's measure, or null for a run that earns none (it did not finish, or a get-up was

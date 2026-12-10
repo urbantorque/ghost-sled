@@ -400,16 +400,24 @@ under Ride, beside the mirror, each with a swatch of its sky; a ghost rides the 
 - Impact shake scales with landing impact. A perfect landing gets a short FOV kick and a thin white
   rim flash on the rider, gone in about 0.15 s.
 - Portrait framing raises the camera and widens the vertical FOV, so the corridor ahead is always visible.
-- Time bends only at the edges, never in the sim: a stomp's hitstop grows with the streak (8 to 11
-  frames), a tier-3 drift release freezes a little longer than a stomp, a Whisker gets 0.05 s, and a
-  crash eases into a slow curve. Reduced motion turns all of it off and keeps every beat.
+- Time bends only at the edges, never in the sim, and never takes the world from a rider who is
+  steering: a stomp's hitstop grows with the streak (8 to 11 frames), a tier-3 drift release freezes a
+  little longer than a stomp, a Whisker gets 0.05 s, a fall's hit stops the world for 0.1 s (a tumbling
+  rider has nothing to steer), and a crash eases into a slow curve. A reward earned while steering bends
+  the picture's clock only, never the sim's feed: a lamplit line holds the picture 50 ms, a set piece won
+  eases it to half speed for a quarter second, and the chase lens follows the sled at the sim's pace
+  through it. Reduced motion turns all of it off and keeps every beat.
 - A wipeout the run survives: the lens drops and shakes, then eases out and up and holds the rolling
   rider in the middle of the frame until it is back on the line. A scrape knocks it off the edge. A wall
   ride leans the horizon and steps the lens in off the bank.
 - Big air holds up for flights of 2 to 3.5 s and more: the lens stays out with the valley under the
   rider and is home 0.35 s before touchdown. A touchdown after 1.5 s or more throws a powder wave.
-- The finish: render time eases to 0.38 and back over about 2 s (the sim never slows), and the lens
-  swings round the coasting rider to a three-quarter front, low and wide, the rider low in the frame
+- The finish: render time eases to 0.38 and back (the sim never slows for the finish, and a fall's stop
+  begun before the line ends at it; the eased clock's 2.2 s run about 4.3 s of real time), and the ghosts
+  slow with it: one clock poses the sled and every ghost after the line, so a rider who crossed after you
+  crosses after you in the picture. A finish within half a second of another rider, either way, eases to
+  0.25 and holds, the lens frames you with the nearest rider beside or ahead (never more than 7 m toward
+  it), and the results wait 4.5 s, not 3. The lens then swings round the coasting rider to a three-quarter front, low and wide, the rider low in the frame
   with its arms up and the sky over the slope above it, where the shells burst. It holds there, creeping
   on, and moves the rider aside for the results card. Reduced motion never swings and never eases.
 - After the crash's held frame the camera watches the pack ride past the wreck: the orbit stops

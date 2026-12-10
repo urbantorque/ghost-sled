@@ -11,7 +11,7 @@ import { readLit } from './lanterns';
 import { type TrialSave, readTrials } from './trial';
 import { dailyKey } from '../sim/mountains';
 import { hashString } from '../sim/prng';
-import { recordFromString } from '../sim/replay';
+import { isWindowRecord, recordFromString } from '../sim/replay';
 import { SIM_VERSION } from '../sim/sim';
 
 // Persistent progress. Stored as one JSON blob through the platform storage (the CrazyGames data
@@ -677,15 +677,7 @@ export function lastRunOf(d: Pick<SaveData, 'runLast' | 'recent'>, key: string):
   return null;
 }
 
-/**
- * Round 12 (R1): whether a best's replay was ridden under the round's new rules (f2's bit 30). A one-line stub of f2's
- * export (`src/sim/replay.ts` isWindowRecord, same signature), returning false until f2 merges: the main lane points it
- * there at the merge. Until then every best is the old rules', and an empty record always is. (`readHeader` reads the
- * first bytes only and never sees the bit.)
- */
-export function isWindowRecord(_record: string): boolean {
-  return false;
-}
+export { isWindowRecord };
 
 /** Round 12 (R1): a best kept from before the new rules, marked as the old rules' until it is beaten. Not an "Old
  *  best" (oldBest: a best archived and cleared, whose slot is empty): this best is held and its ghost rides. */

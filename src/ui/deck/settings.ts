@@ -20,7 +20,8 @@ export const SETTINGS = {
   'settings.q.ultraLine': 'Ultra needs a strong graphics card.',
   'settings.q.fixed': 'Always {tier}.',
   'settings.hints': 'Control Hints',
-  'settings.rumble': 'Controller Rumble',
+  // (Round 12, b1: one setting for the pad's rumble and a phone's touch pulse, so one word for both.)
+  'settings.rumble': 'Vibration',
   'settings.on': 'On',
   'settings.off': 'Off',
 } as const satisfies Deck;

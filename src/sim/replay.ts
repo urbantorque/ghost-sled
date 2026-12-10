@@ -24,6 +24,9 @@ export interface RunRecord {
   /** Round 12, the feel lab (feel.ts): the candidates a dev feel build's run rode with, so its own results replay it as
    *  it was ridden. Never encoded: a record's bytes, and every saved or shared record, carry none. */
   feel?: FeelConfig;
+  /** Round 12, the sim's window (DECISIONS 454): ridden with round 12's rules, the record's bit 30. Only with `mech`:
+   *  a window record carries bit 28 too. Absent: the rules of the bits below it, to the statement. */
+  window?: boolean;
   /** Encoded input log (see input.ts). */
   inputs: Uint8Array;
   /** The run's length in ticks. A live run that finished records the tick it crossed the line here
@@ -42,7 +45,10 @@ const MAGIC1 = 0x53; // S
  *  4 (round 11, DECISIONS 435): the same, with bit 28 set: the run rode the new rules (mech.ts: the ghosts' gift in the
  *  steal's place), and bit 29 when its lamplit lines stood too (run 6 on). SIM_VERSION stays 10: a run without bit 28 is
  *  round 10's to the statement, so every saved best, grudge, Climb, friend's link and pool replays as it always did. A
- *  build of round 10 refuses a 4 (no link, never a wrong replay); this one reads 2 (the header), 3 and 4. */
+ *  build of round 10 refuses a 4 (no link, never a wrong replay); this one reads 2 (the header), 3 and 4.
+ *  Round 12 (DECISIONS 454): bit 30 inside a 4, the window, round 12's rules (SimConfig.window). Only a 4 carries it, and
+ *  never without bit 28. A build of round 11 refuses it, as it refuses any of bits 30 and 31: no link, never a wrong
+ *  replay. Bit 31 is still never written. */
 const VERSION = 3;
 const VERSION_MECH = 4;
 const POOL_MASK = 0xffffff;
@@ -50,11 +56,12 @@ const CARRY_BIT = 1 << 26;
 const FIRST_BIT = 1 << 27;
 const MECH_BIT = 1 << 28;
 const LINES_BIT = 1 << 29;
+const WINDOW_BIT = 1 << 30;
 const CARRY_BYTES = 6;
 
 function packPool(r: RunRecord): number {
   const gates = r.charmGates === 1 || r.charmGates === 2 ? r.charmGates : 0;
-  return (((r.charmPool ?? STARTER_POOL) & POOL_MASK) | (gates << 24) | (r.carry ? CARRY_BIT : 0) | (r.firstRun ? FIRST_BIT : 0) | (r.mech ? MECH_BIT : 0) | (r.mech?.lines ? LINES_BIT : 0)) >>> 0;
+  return (((r.charmPool ?? STARTER_POOL) & POOL_MASK) | (gates << 24) | (r.carry ? CARRY_BIT : 0) | (r.firstRun ? FIRST_BIT : 0) | (r.mech ? MECH_BIT : 0) | (r.mech?.lines ? LINES_BIT : 0) | (r.mech && r.window ? WINDOW_BIT : 0)) >>> 0;
 }
 
 export function sanitizeName(name: string): string {
@@ -63,6 +70,9 @@ export function sanitizeName(name: string): string {
 }
 
 export function encodeRecord(r: RunRecord): Uint8Array {
+  // (A window run rides round 11's rules too: a record that says the one without the other was made by no game, and no
+  // path may write bit 30 in a 3, where decodeRecord refuses it and a Daily would lose its ghost.)
+  if (r.window && !r.mech) throw new Error('a window record rides round 11 rules too');
   const name = sanitizeName(r.name);
   const out = new Uint8Array(32 + name.length + (r.carry ? CARRY_BYTES : 0) + r.inputs.length);
   let o = 0;
@@ -132,9 +142,10 @@ export function decodeRecord(data: Uint8Array): RunRecord {
   let name = '';
   for (let i = 0; i < nameLen; i++) name += String.fromCharCode(data[o++]);
   const word = u32();
-  // (A 3 never set bits 28 to 31, and a 4 always sets 28: anything else was not written by a game.)
+  // (A 3 never set bits 28 to 31, and a 4 always sets 28 and never 31 (bit 30, the window, only inside a 4): anything else
+  // was not written by a game.)
   if ((word >>> 28) !== 0 && format === VERSION) throw new Error('run record out of range');
-  if (format === VERSION_MECH && ((word & MECH_BIT) === 0 || word >>> 30 !== 0)) throw new Error('run record out of range');
+  if (format === VERSION_MECH && ((word & MECH_BIT) === 0 || word >>> 31 !== 0)) throw new Error('run record out of range');
   const charmPool = word & POOL_MASK;
   const gates = (word >>> 24) & 3;
   let carry: Carry | undefined;
@@ -161,6 +172,7 @@ export function decodeRecord(data: Uint8Array): RunRecord {
     ...(carry ? { carry } : {}),
     ...(word & FIRST_BIT ? { firstRun: true } : {}),
     ...(word & MECH_BIT ? { mech: { lines: (word & LINES_BIT) !== 0 } } : {}),
+    ...(word & WINDOW_BIT ? { window: true } : {}),
     inputs: data.slice(o),
   };
 }
@@ -242,13 +254,50 @@ export function headerFromString(s: string): RecordHeader {
   return readHeader(fromBase64Url(s));
 }
 
+/** What fromBase64Url reads: its letters, '+' and '/' for '-' and '_', and '=' only at the end. */
+const B64_RECORD = /^[A-Za-z0-9_+/-]*=*$/;
+
+/** Round 12 (DECISIONS 454): was this record ridden under the window's rules (bit 30)? It takes the stored string form
+ *  (recordToString's, the one a BestRun keeps). An empty or unreadable record is false: the old rules'. It agrees with
+ *  `recordFromString(record).window === true` (false where that throws) on every string (tests/r12window.test.ts), and
+ *  is cheap: it checks the string's letters, then decodes the header, the name's length, the word after the name and a
+ *  carry's six bytes, never the log, and makes decodeRecord's checks on those alone. Anything but a string is false. */
+export function isWindowRecord(record: string): boolean {
+  if (typeof record !== 'string' || !record || !B64_RECORD.test(record)) return false;
+  const clean = record.replace(/=+$/, '');
+  // (The record's length in bytes, as fromBase64Url would give it, and its first 28 + 255 + 4 + 6 at most.)
+  const length = Math.floor((clean.length * 6) / 8);
+  if (length < 28) return false;
+  const d = fromBase64Url(clean.slice(0, Math.ceil(((28 + 255 + 4 + CARRY_BYTES) * 8) / 6)));
+  if (d[0] !== MAGIC0 || d[1] !== MAGIC1 || d[3] !== SIM_VERSION) return false;
+  const format = d[2];
+  if (format !== VERSION && format !== VERSION_MECH) return false;
+  // (decodeRecord's ranges: the mood (byte 8's low four bits), the event (9) and the sled (14).)
+  if ((d[8] & 15) > 6 || d[9] > 4 || d[14] > 15) return false;
+  const nameLen = d[27];
+  const o = 28 + nameLen;
+  if (o + 4 > length) return false;
+  const word = (d[o] | (d[o + 1] << 8) | (d[o + 2] << 16) | (d[o + 3] << 24)) >>> 0;
+  if (format === VERSION && word >>> 28 !== 0) return false;
+  if (format === VERSION_MECH && ((word & MECH_BIT) === 0 || word >>> 31 !== 0)) return false;
+  if (word & CARRY_BIT) {
+    const c = o + 4;
+    if (c + CARRY_BYTES > length) return false;
+    if ((d[c] | (d[c + 1] << 8)) > 300 || d[c + 2] > 3) return false;
+    for (let i = 3; i < 6; i++) if (d[c + i] !== 255 && d[c + i] > 23) return false;
+  }
+  return (word & WINDOW_BIT) !== 0;
+}
+
 /** The SimConfig a record rides on: every replay builds its Sim from this, never by hand. */
-export function simConfigOf(r: Pick<RunRecord, 'seed' | 'chaos' | 'sled' | 'charmPool' | 'charmGates' | 'carry' | 'firstRun' | 'mech'> & { feel?: FeelConfig }): SimConfig {
+export function simConfigOf(r: Pick<RunRecord, 'seed' | 'chaos' | 'sled' | 'charmPool' | 'charmGates' | 'carry' | 'firstRun' | 'mech' | 'window'> & { feel?: FeelConfig }): SimConfig {
   const c: SimConfig = { seed: r.seed, chaos: r.chaos, sled: r.sled, charmPool: r.charmPool ?? STARTER_POOL };
   if (r.charmGates) c.charmGates = r.charmGates;
   if (r.carry) c.carry = r.carry;
   if (r.firstRun) c.firstRun = true;
   if (r.mech) c.mech = { lines: r.mech.lines === true };
+  // (Round 12: the window, only beside round 11's rules, as the record carries it.)
+  if (r.mech && r.window) c.window = true;
   // (Round 12: only a dev feel build's own run, not yet encoded, carries this.)
   if (r.feel) c.feel = r.feel;
   return c;

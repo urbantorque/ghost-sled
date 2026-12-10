@@ -789,19 +789,65 @@ function kindlePace(course: Course, z0: number, z1: number): number[] {
 const playCache = new WeakMap<Course, Map<string, MomentPlay[]>>();
 
 /** Each set piece with what its verb holds on a run with this roll (no roll: every first variant, on a plain
- *  day). Worked out once per course and combination. */
-export function momentPlays(course: Course, roll?: ChaosRoll): readonly MomentPlay[] {
+ *  day). Worked out once per course and combination. (Round 12: `window`, a run inside the sim's window, the record's
+ *  bit 30: S1's odds laid over them, s1Of.) */
+export function momentPlays(course: Course, roll?: ChaosRoll, window = false): readonly MomentPlay[] {
   const specs = planMoments(course);
   const g = G * (roll ? moodInfo(roll.mood).params.gravity : 1);
   const picks = specs.map((s) => variantOf(roll, s.index, s.variants));
-  const key = `${picks.join('.')}/${g}`;
+  const key = `${picks.join('.')}/${g}${window ? '/w' : ''}`;
   let byKey = playCache.get(course);
   if (!byKey) playCache.set(course, (byKey = new Map()));
   const hit = byKey.get(key);
   if (hit) return hit;
-  const out = specs.map((m, i) => build(course, m, picks[i], g));
+  const out = window ? momentPlays(course, roll).map(s1Of) : specs.map((m, i) => build(course, m, picks[i], g));
   byKey.set(key, out);
   return out;
+}
+
+/** Round 12, milestone 4's S1 (DECISIONS 454; notes/r12-s0.md section 5, its lab's tunes s2 and s3; notes/r12-f2.md
+ *  for the figures): the set pieces' odds on a run inside the window. Too easy whoever rides, made harder: the Serac
+ *  Gate's fall at the sled's own speed onto the span (S1_SHARE, sim.ts), the Crevasse Fields' cars 2.75 m/s quicker,
+ *  Cinder Gate's train 1 m/s (the early one 0.5), the First Flame's flame 0.855 as long, the Labyrinth's split 6%
+ *  quicker. A wall at one mark, brought down at that mark: the Lighthouse's first mark and the Sea Stacks' first gap
+ *  wider. Every other number as round 11 has it. (The span's share and the flame are one step past S0's: at S0's 0.95
+ *  and 0.9 both pieces were still over the band for both stand-ins, 84 and 82%, 76 and 79%; at these, 73 and 53%,
+ *  53 and 66%. The lab's tunes w1 and w2, scripts/r12/s0-tunes.ts.) */
+export const S1 = {
+  share: 1,
+  crevasse: 2.75,
+  cinder: 1,
+  cinderEarly: 0.5,
+  flame: 0.855,
+  split: 0.94,
+  beamFirst: 2.8,
+  beamFirstNarrow: 2.4,
+  stacksFirst: 2.4,
+} as const;
+
+/** The collapse's share of the sled's speed onto the span, inside the window (fallPace's `share`). */
+export const S1_SHARE = S1.share;
+
+/** A play as S1 has it: a copy, changed where S1 changes it (the play round 11 has is never written). */
+function s1Of(p: MomentPlay): MomentPlay {
+  switch (p.key) {
+    case 'crevasse': {
+      const cars = p.cars.map((c) => ({ ...c, pace: c.pace + S1.crevasse }));
+      return { ...p, cars, pace: cars[0].pace };
+    }
+    case 'cindergate':
+      return { ...p, pace: p.pace + (p.variantKey === 'early' ? S1.cinderEarly : S1.cinder) };
+    case 'firstflame':
+      return { ...p, flameTicks: Math.round(p.flameTicks * S1.flame) };
+    case 'labyrinth':
+      return { ...p, need: Math.max(1, Math.round(p.need * S1.split)) };
+    case 'lighthouse':
+      return { ...p, gates: p.gates.map((g, i) => (i === 0 ? { ...g, hw: p.variantKey === 'narrow' ? S1.beamFirstNarrow : S1.beamFirst } : g)) };
+    case 'seastacks':
+      return { ...p, targets: p.targets.map((t, i) => (i === 0 ? { ...t, hw: S1.stacksFirst } : t)) };
+    default:
+      return p;
+  }
 }
 
 function build(course: Course, m: MomentSpec, vi: number, g: number): MomentPlay {
@@ -1138,8 +1184,8 @@ export function machineZ(p: MomentPlay, ticks: number, car = 0): number {
 
 /** The fall's pace for a rider who came onto the span at `v` m/s. From the far end it has less far to go than
  *  the rider has to the keystone, so it runs slower by that share. */
-export function fallPace(p: MomentPlay, v: number): number {
-  const k = COLLAPSE_SHARE * v;
+export function fallPace(p: MomentPlay, v: number, share = COLLAPSE_SHARE): number {
+  const k = share * v;
   const pace = k > p.pace ? k : p.pace;
   return p.from === 1 ? (FAR_SHARE * pace * (p.z1 - p.keystone)) / (p.keystone - p.z0) : pace;
 }

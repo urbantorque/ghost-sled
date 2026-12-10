@@ -9,7 +9,9 @@
 // it) and in metres (when the pilot passes it, the leader's distance less the last rider's), the gaps in seconds
 // between neighbours past it (the smallest and the median), and how many riders pass within 0.5 s and 1 s of the
 // pilot. And the bot across nine skills alone, the same way. A gate wants the riders near the pilot one or none.
-//   npx tsx scripts/r12/feel-gate.ts [--mountains ...] [--seeds 4]
+//   npx tsx scripts/r12/feel-gate.ts [--mountains ...] [--seeds 4] [--zs 40,60,...] [--out <dir>]
+// (Round 12, f2: --zs the places sampled and --out the folder written, so Pinecrest's 450 against 500 m is read at 16
+// seeds without writing over F0's own output.)
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { MOUNTAINS } from '../../src/sim/mountains';
 import { START_GATE_Z } from '../../src/sim/charms';
@@ -26,8 +28,9 @@ const opt = (k: string, d: string): string => {
 };
 const IDS = opt('mountains', MOUNTAINS.map((m) => m.id).join(',')).split(',');
 const SEEDS = +opt('seeds', '4');
-const ZS = [40, 60, 80, 110, 150, 200, 250, 300, 400, 500, 650, 800];
-mkdirSync(OUT, { recursive: true });
+const ZS = opt('zs', '40,60,80,110,150,200,250,300,400,500,650,800').split(',').map(Number);
+const DIR = opt('out', OUT);
+mkdirSync(DIR, { recursive: true });
 
 /** The first tick a track is at or past z (-1 never). */
 const crossOf = (tr: GTrack, z: number): number => {
@@ -109,5 +112,5 @@ for (const id of IDS) {
   out.push({ id, pilot: 'bots', z: ZS, cells: bots });
   say(`  bots 0.15 to 0.95 alone: ${ZS.map((z, j) => `${z} m ${bots[j].lenS.toFixed(1)} s (min gap ${bots[j].minGap.toFixed(2)})`).join(', ')}`);
 }
-writeFileSync(`${OUT}/gate.json`, JSON.stringify(out));
-writeFileSync(`${OUT}/gate.txt`, lines.join('\n') + '\n');
+writeFileSync(`${DIR}/gate.json`, JSON.stringify(out));
+writeFileSync(`${DIR}/gate.txt`, lines.join('\n') + '\n');

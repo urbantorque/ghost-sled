@@ -624,7 +624,8 @@
   gap: 2px;
 }
 
-.gs-ui:not(.gs-has-pad) .gs9-set-rumble {
+/* (Round 12, b1: and shown on a phone that can buzz, settings.ts canBuzz.) */
+.gs-ui:not(.gs-has-pad) .gs9-set-rumble:not(.gs9-set-buzz) {
   display: none;
 }
 

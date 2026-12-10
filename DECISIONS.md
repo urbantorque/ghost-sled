@@ -6811,3 +6811,307 @@ for each run, set pieces as the peaks, and room on the GPU spent on a sharper pi
       collisions, its facts against the code, and its clarity), five more checked the fixes, and two last readers read
       the committed plan for its seams and its rules. What they found is in the briefs, and the seams between lanes are
       in the lanes file's "What a lane needs from another".
+
+456. **Wave A's first two days on the machine: an orphaned hold, a stop at the weekly limit, a restart, and another
+    project's browser** (9 to 11 December).
+    - *An orphaned hold:* on 9 December, `r1`'s capture script died on a syntax error after it had taken the browser
+      slot, and left `slot1` held, with no browser open. Every lane waited behind it for about 67 minutes. The main lane
+      moved the hold to `owner-ride` under the take lock (the owner had said "I'll ride now"), and gave it back when the
+      ride ended. `r1` fixed its script (1027030c): it gives the slot back on any exit (`trap give_back EXIT`), and a
+      kill turns into an exit (`trap 'exit 143' TERM INT HUP`). Every lane script that takes a slot should do the same.
+    - *The owner's ride:* the owner said "I'll ride now". The main lane held the machine and started the milestone 0
+      feel build on 4930. The picks (which switches to keep, or none) are not yet in, so F1 and the pools stay as wave A
+      left them. The build is not running now; it starts again from the `r12-f0` worktree when the owner wants it.
+    - *The weekly limit:* the API's weekly limit stopped `q1`, `g1` and `r1` mid-task. The main lane resumed each from
+      its transcript after the reset; none lost a commit.
+    - *A restart:* the laptop restarted cleanly at 22:51 on 10 December. There was no 41, 1001 or 6008 event, so it was
+      not a bugcheck. The restart ended the session, and with it the critics' workflow, the lanes and the feel build.
+      The critics ran again from the start (nothing of theirs was cached), and the lanes were resumed.
+    - *Another project's browser:* from 00:33 to about 01:50 on 11 December, another project's Playwright Chrome was
+      open, reading a video. The slot's machine-wide count saw it, and every browser and heavy take waited, as the
+      owner's rule asks. Nothing of ours touched it. Only the critics, who only read, ran on through it.
+
+457. **Fresh critics on `f2` and `b1`, and what goes back before either merges** (workflow `wf_8957bd49-2a6`; the
+    findings in `shots/r12/critics/wave-a-f2.json` and `wave-a-b1.json`, which are not committed).
+    - *How:* nine finders, each a fresh Opus 5.5 at extra effort with read-only rules (no tests, builds, browsers or
+      edits):
+      - `f2`: replay safety, the record, the player's view, the claims, the merge;
+      - `b1`: time, the code, the claims, the merge.
+      Each finding was then tried by refuters: two for a blocker or a major, both of whom must uphold it, one for a
+      minor. A completeness critic ran last: 105 agents in all. The main lane read each surviving major against the
+      code itself.
+    - *What held for `f2`:*
+      - Replay safety holds. With the window off, every sim, bot, pool, trial and record path is unchanged, and
+        hash32x2 and hash32x3 equal hash32 for any input.
+      - The bit-30 record holds, and the pairwise merge with every other lane is clean.
+      - Five majors stand, in three subjects:
+        - a showdown won at the line pays no points on a window run: the score freezes on the finish tick, and the
+          token lands the tick after;
+        - the moved first gate (450 to 650 m) stands on ordinary course, with nothing to keep the ground under its
+          arches clear, and no one has looked at it in the game;
+        - the First Drop's first-try odds fell from 87 to 67, and the notes never say why.
+      - The minors: false claims in the notes ("first run on a mountain" is the save's first run; figures taken before
+        the committed S1 step; the "today" baseline is round 10's rules, not round 11's), isWindowRecord's "cheap, never
+        the log" (it decodes the whole record), two tautological tests, and no typecheck or completed browser check on
+        record.
+    - *What held for `b1`:* four majors stand.
+      - When only the picture is slowed (the render ward, the win's curve, the lamplit hold), the chase lens falls
+        metres behind the sled.
+      - The close finish's photo cuts the lens several metres in one frame, and cuts it back on a skip.
+      - Under reduced motion, a close finish still flashes twice, against 454 item 6.
+      - The Petal Steps dressing that `b1`'s own notes say not to take is committed with no switch.
+      - The minors: Rewards.reset() is never called; a dead heat sounds like a loss; WIN_CURVE cuts a running ward's
+        picture half; the Caldera's "take it" rests on a confounded pair; and stale comments and notes.
+    - *Refuted, and so dropped:* among others, that the touch pulse does nothing inside the CrazyGames frame, and that
+      `?debug&r10rules` works in a release build.
+    - *The call:* neither branch merges as it stands. Each lane fixes its majors and the cheap minors on its own branch,
+      and records the full suite and a typecheck. `f2` makes its browser check run, with a still of each first gate. Then
+      the main lane checks the fixes, and merges `f2` and then `b1` into `round-12`. The finish card's and the score's
+      join to `finishWaitMs`, and r1's isWindowRecord stub, are the main lane's at the merge, each with a test.
+    - *Not changed:* the save's heading down the course and its 2 s grace stay in the window. The brief lists them in
+      round 11's sim list for the window (milestone 2), so they are not one of the owner's handling picks. But `b1` tuned
+      its ward body without them, so the owner's F5 ride judges the two together.
+
+458. **Fresh critics on `q1`, and the main lane's calls on its open questions** (workflow `wf_cab68fb3-7bd`, 106 agents;
+    the findings in `shots/r12/critics/wave-a-q1.json`, which are not committed).
+    - *What held:*
+      - The Voice is reset each run, and its dev hooks are DEV-only.
+      - Nothing in the sim, a record or a replay changed.
+      - The merge with every lane is clean.
+    - *About 16 distinct majors stand:*
+      - **A chaos event's hazard warning:** it lost its right of way. It now ranks as a set piece and can be delayed or
+        dropped to Details; on the base it was the top priority. A warning must never wait.
+      - **An ad revive leaves the Voice off** for the rest of the run, because the results stop it and nothing starts it
+        again.
+      - **The wreck goes unsaid:** in the crashed phase the Voice's clock is frozen, so the lines over the wreck never
+        show.
+      - **A said pass skips the place's 1 s calm hold.**
+      - **Q0's lesson reserve is tested but never called.**
+      - **Every rider but the rival is a dot on every run,** where Q0 set run 4.
+      - **The avalanche chase holds the top for about 22 s,** and a first-time card dropped under it is lost for good.
+      - **The race pill is lost in the last 300 m:** the distance to the finish takes its place.
+      - **"Finish +N" never shows.**
+      - **Pass words:** "double" and "slung" rank as rival results.
+      - **Race words wait in arrival order:** they are dropped behind lower ranks.
+      - **The boot bundle grows:** one import pulls the lazy hint chunk into it, about 54 kB.
+      - **The start hold, once `f2` merges:** with the first gate at 450 to 650 m, every run from run 2 takes the held
+        start. That start loses its reel, its "go" cue and run 2's race card.
+      - **The notes overclaim:**
+        - the counted bars fail on runs 2 and 3 as the brief writes them;
+        - the gate readers' 9 of 10 does not hold as the lanes read it;
+        - the new-player critics' worst problems include the Voice's own;
+        - "Outran the avalanche" has nowhere to go.
+    - *The calls on `q1`'s recommendations:*
+      - **The Voice's table goes into DECISIONS whole,** once it matches the code (its waits for the set piece and the
+        first-time card are swapped).
+      - **A graveyard ahead comes with the race:** after 20 s on run 1, from 6 s on run 2, from the start on run 3. It is
+        a warning, and the blind pairs chose the base for it. The rest of the world still arrives on run 3.
+      - **Kept as built:**
+        - the score hidden for the first ten runs, with "New best score" kept for the results and a paid combo always
+          leaving a trace;
+        - the stale-place cap at 2 s;
+        - the chase giving way under a set piece's card.
+      - **The pill's rider:** a place step's reason waits 2 s for it.
+      - **Your own fall's line hushes riders' names for its 1.5 s.**
+      - **Waits for wave B:** the lantern's lessons in order, and round 11's four leftovers.
+      - **The main lane's at the merge:** ART.md's three lines, and the finish card's and the score's join to
+        `finishWaitMs`.
+    - *Not re-measured now:* the count, the blind pairs and the new-player critics run again in Q6, on the merged build.
+      The two bars `q1` missed (the blind HUD pairs at 1 of 12 against 2 of 3, the critics at 6 and 6 against 8) stand
+      as missed until then.
+
+459. **Fresh critics on `g1`, and its calls** (workflow `wf_af075097-304`, 68 agents; `shots/r12/critics/wave-a-g1.json`).
+    - *What held:*
+      - The late draws are sound on every tier: the depth test is kept, the opaque late draws neither discard nor write
+        depth before a nearer thing, TAA's layers are untouched, and there are no new programs and no per-frame garbage.
+      - The bots' worker passes WorkerIn whole, so `f2`'s window field gets through.
+      - The merges are clean.
+    - *Four majors stand:*
+      - **The best run's band:** its new pixel floor changes the band at the scaler's 0.6 and 0.72, and no blind pair
+        judged it. The strips' save had finished bests, so the band was never drawn in them.
+      - **The sharp bar:** "met over whole runs" rests on neither whole runs nor paired pages, with the scale pinned.
+      - **The first press:** "no hitch" was measured after the probe had already unlocked the sound, so it is not a first
+        visit's.
+      - **G6's yardstick:** it rides a fresh save's run 1, which leaves out most of what milestones 1 to 4 add.
+    - *The calls:*
+      - **The band:** its coverage floor stays in drawn pixels, and only its dimming is taken from full size. It ships
+        only if a blind strip pair with the band in frame does not prefer the old.
+      - **The lighter snow:** not shipped as built (6 against 1 in its pair).
+      - **Floors:** none raised at 1920x1080.
+      - **Medium over High at 1280x720 stays,** though the evidence supports it rather than settles it.
+      - **`?fps` stays reachable in a release, as a tester's tool,** and its notes say so.
+    - *For wave B:* a first visit has ridden the lighter snow until the full snow compiles since round 11. The same pair
+      that refused the lighter snow therefore speaks against every new player's first run. Milestone 6's load work should
+      warm the full snow sooner, or weigh that trade.
+
+460. **Fresh critics on `r1`, and the best's pay held back until it cannot be farmed** (workflow `wf_11f9ee6c-636`,
+    104 agents; `shots/r12/critics/wave-a-r1.json`).
+    - *What held:*
+      - **The run's goal:** runGoal's order; the title and the press reading one rule; the goal's rider always placed in
+        the field; no record or sim input touched.
+      - **The save:** its new readers.
+      - **The call:** its gates.
+      - **The merges:** clean.
+    - *One blocker:* a new best paid a flat 50 for any gain, however small, and on a Daily and a Cup too. A first
+      finish paid nothing but set the baseline. So a slow first finish shaved run after run, or a Daily retried a little
+      quicker, paid 50 to 80 every time.
+    - *The economy figure behind "+9.8% against 10%" does not hold:*
+      - its pilots never improve;
+      - its line leaves out the extras and the grudge premium;
+      - its three seeds sit within their own noise;
+      - it rides round 10's rules;
+      - "as written" in its notes was already a reading.
+    - *The other majors:*
+      - a called rival can turn a duel's rematch into "Today's Daily";
+      - pressing Race moves focus with nothing said;
+      - the call can still pick a time already beaten;
+      - a goal can be a distance mission the mountain is too short for;
+      - a layout slip on the level card;
+      - the cut Rematch label is the lane's own.
+    - *The call:* the best's pay is redesigned under four rules before it merges:
+      - **Bounded per key:** the total a player can draw from one mountain, mirror, Daily or Cup does not depend on how
+        slowly they rode before. For example, pay only the gain below a reference time for the course.
+      - **No retry loop:** a Daily or a Cup pays a best at most once.
+      - **The brief's bar, unchanged:** "a personal best always pays more than a run that is not one, on the same
+        mountain" is reported as written (whole gifts lines) and as read (the run's own line). It is never redefined; if
+        no unfarmable pay meets it, it is reported short.
+      - **The economy bar:** it is measured with improving and sandbagging pilots, the extras, a mirror, a Daily and a
+        Cup, enough seeds to clear the noise, and the game's live rules. The main lane runs it again once `f2`'s window
+        is merged.
+
+461. **`f2` merges; every first gate stays at 110 m in wave A** (merge `53580bf8`; `f2`'s notes, "The first gate's
+     place, on fair ground").
+     - *The rule, checked as written:*
+       - **The approach:** two seconds at the fastest speed the bots meet the place, on Comet Night and the Comet Bob too.
+       - **Thrown:** a flight the ground makes of 0.75 s or more anywhere over that span, or a crash out of one. Each
+         place is ridden 96 times.
+     - *No place passes it:*
+       - **Frostfang, Ember and Sakura** throw riders, or have something standing, in their approach.
+       - **Lanternfall at 570 m** failed on one ride in 96: Comet Night on the Comet Bob, at skill 0.6, was thrown for 45
+         ticks. The call is to hold the rule as written and not rule that ride a pass.
+       - So `FIRST_GATE_Z` is empty. This replaces the places in 454 item 3. The machinery (`firstGateZ`, `gate0`,
+         `busyOf`) stays, tested on a place set by hand.
+       - With every gate at 110 m, `q1`'s far-gate start path (its major 11) has no live case in wave A. It is still
+         checked on the merged build.
+     - *For wave B:*
+       - **Today's 110 m gate also fails the rule** on 5 of the 6 named mountains. Thrown shares: Pinecrest 13%,
+         Frostfang 33%, Ember 10%, Sakura 10%, Lanternfall 23%; Gullhaven 0. Wave B decides whether the rule or the
+         first gate's ground gives.
+       - **The Serac's first try is at 85%, out of its band.** S1's odds bar is 11 of 24 as written and 17 of 24 as read.
+         It is left for the people pass, or a half step ridden with every gate at 110 m.
+       - **Part credit pays slightly over the stop's band:** 0.17 to 0.21 a ride. It is not cut; `partcredit.ts` is
+         where it lives.
+     - *Still kind:* the clumsy pilot finishes 60 of 64 against round 11's 62, a 3% drop, inside the 10% bar. The two
+       extra losses are traced, and are in `f2`'s "What is still short".
+     - *Slips recorded:* one `tsc` ran outside the slot for a few seconds.
+     - *On the merge:* `tsc` is clean and the full suite passes, 163 files and 2,669 tests (heavy slot, `53580bf8`;
+       `shots/r12/main/suite-f2.log`).
+
+462. **`q1`'s recheck: five majors left, and the calls on them** (workflow `wf_1774ca41-0f4`;
+     `shots/r12/critics/recheck-q1.json`).
+     - *What held:*
+       - **The hazard warning:** right of way, never dropped.
+       - **The Voice at a revive:** it resumes.
+       - **A wreck:** only a wreck's pass sets `wreckNow`.
+       - **The save's line:** it hushes names.
+       - **The start:** the 150 m hold.
+       - **The boot chunk:** 41 kB lighter.
+       - **The sim:** nothing touches it.
+       - **The merges:** clean against every lane.
+       - **The join recipe:** `b1`'s for `finishWaitMs` fits `q1`'s code. It is done by the main lane at merge.
+     - *The tie rule is dropped.* `q1` let a higher thing asked within 0.5 s of a lower one also go new. The brief's
+       bar reads "Never more than one new one in any 1.5 s", and the tie breaks it by design.
+       - **In its place, a settle by rank:** things asked inside one short settle, no longer than the 150 ms race words
+         already wait, compete, and the highest goes new.
+       - **A higher thing after the settle** waits the 1.5 s.
+       - **The bar** is reported as written.
+     - *A wreck's pass:*
+       - **The problem:** the Voice's clock runs on the crash curve's slowed time, so after "Combo lost" the pass cannot
+         go new before the results open. It was then cleared unlogged.
+       - **Rule 1:** it is said before the results open (1,150 ms; 1,600 ms with the pack hold; 950 ms under reduced
+         motion), or it is dropped with a log and the results carry who passed you while you were down.
+       - **Rule 2:** it never adds a second new thing inside 1.5 s.
+       - **Preferred:** it rides the crash's own line, joined as "Finish +N" joins its card.
+     - *The trace of a paid combo on runs 1 to 10:* the condition in 458 was not met. The chip now leaves holding its
+       paid figure, so the trace never depends on taking the top.
+     - *Combo teaching with hints on:* the combo tip and its chip waited on each other. The lesson now brings the chip.
+     - *The score from run 11:* it showed the total before the finish bonus, and stood about 0.5 s after a bank. It now
+       rides what pays it: joined to the finish card and to its paid line, uncounted, as one of the HUD's four.
+     - *The card queue keeps the Voice's rules:*
+       - outlasts in its prune;
+       - a preempted card keeps its time;
+       - right of way is never truncated;
+       - a first-time card cleared unshown is asked again.
+     - *Also:*
+       - **The first fall's name hush** is 1.5 s as 458 called, not 2 s.
+       - **The Voice's table** is fixed in its remaining rows before DECISIONS quotes it.
+       - **A browser sitting is required** for the save under a name, a crash with a live combo, a bank, and run 11's
+         finish.
+
+463. **`b1` merges: rewards with a body, and what waits for the owner's ride** (merge `35906f25`; `b1`'s notes, "For
+     the main lane"; `shots/r12/critics/recheck-b1.json`, `recheck2-b1.json`).
+     - *Two rechecks after the review:*
+       - **The first** found that the crater fix never fired: the sim decides a piece on the tick it emits 'won'.
+         It is now keyed on the won piece itself and tested on the game's own path.
+       - **The second** found that the new photo cap shrank the stand-back but not the pan, so on a phone you were
+         panned out of the frame. One weight now drives both, and the pan is capped at what the lens can frame. A
+         test projects both riders through the real camera on every frame, at 16:9 and 390x844.
+       - **Ash Market's quiet win** throws no star ring and no light at the rider, the kind of ring round 11 took off
+         this street.
+       - **The main lane looked at the stills** (`shots/r12/b1/look/`):
+         - Ash Market's win on High and Low shows no crater and no ring.
+         - The close-finish photo holds both riders on a phone and wide.
+     - *Taken as `b1` recommends:*
+       - **The finish combo-bank stop:** today's hit-stop stays. Only a fall's stop begun before the line ends at it.
+       - **Kept:** the touch pulse, Ash Market's curtain and embers (keyed on the swinging gates), the First Drop's
+         masts, and the close finish's photo.
+       - **S2's win body** is wave B's base, but it is not counted as passing S2: it ranks level with today's, 10 of 18
+         both.
+       - **The close finish under reduced motion:** the held note and its verdict still sound, as every beat's sound
+         does. 454 item 6's "off under reduced motion" is read as the motion. So the finish holds join as
+         `finishWaitMs(!!b.close && !reduced())`.
+       - **ART.md 8's two lines and `LISTENING.md`'s win stings** go in with this merge.
+     - *Waiting on the owner's ride (F5, on the merged build); `round-12` is not `main`:*
+       - **The ward's A/B:** `?ward=short` and `?ward=render` on the dev server, against today's, which ships.
+       - **The camera's follow:**
+         - The chase now follows the sim's pace through every render-only slow. That includes a stomp streak, and a
+           stomp, a ward or a fall on a hero leap's landing.
+         - The apex curve's tail after an early landing changes too.
+         - If the owner prefers today's lens for those beats, the one line that gives it back is in `b1`'s notes.
+       - **The save heading and grace** stay to be judged with the ward, as 457 called.
+     - *Still short:*
+       - The held note may be masked under the finish's own cue.
+       - A screen turning mid-photo moves the lens up to 5.2 m in that one frame.
+     - *On the merge:* `tsc` is clean and the full suite passes, 165 files and 2,718 tests (heavy slot, `35906f25`;
+       `shots/r12/main/suite-b1.log`).
+
+464. **`r1`'s best pay, rebuilt and rechecked; the economy is measured again on the window** (workflow
+     `wf_c30a4c70-716`; `shots/r12/critics/recheck-r1.json`).
+     - *The rule as built:*
+       - **A time's credit:** `floor(2 × min(bronze − gold, max(0, bronze − t)))`.
+       - **What a run pays:** a best pays its credit less the credit of the best it beat; a first finish pays its
+         credit.
+       - **When:** once a run. Never on a Daily, a Cup, a Trial or a night's leg.
+     - *The critics confirm:*
+       - **The bound:** the sums telescope, so a key's total is at most `2 × (bronze − gold)`, 69 to 100 gifts a
+         mountain, its mirror the same.
+       - **No farming:** sandbagging, one-tick bests, a revive, the ad's double and the mirror each fail to farm it.
+       - **460 (a) and (b) are met.** The bound holds within one sim version, as the Climb's credit does. A version
+         bump pays each window again.
+     - *Not yet shown: the economy bar.* The +8.8% (worst pilot's upper bound) leaned on careers that were 34 to 40%
+       Daily and Cup runs. The Daily's and Cup's fields rode a cached pool of round 10's bots. A re-run could silently
+       mix rules.
+       - **`r1` brings `round-12` into its branch**, so the window rules are live (`f2` merged) and the stub is pointed.
+       - **The harness is fixed** to ride the window only, and to refuse mixed rules.
+       - **A grid of schedules is priced:**
+         - the Daily 0, 1 or 2 times a day;
+         - the mirror never, from `mirrorOpen`, or every other visit.
+       - **The worst cell sets the rate that ships:** 2 gifts a second only if that cell stays under +10%.
+     - *A medal bug from before this round:* `pool.map(poolTime)` passes the index as `finishZ`, so a kept bot's crash
+       time counts as a finish. It moves Pinecrest's medals and, on any day a kept bot crashes, the Daily's and the
+       Cup's. It is fixed through one helper used for the grading, the Climb, the boards and the pay, and priced in the
+       grid.
+     - *The brief's bar, "a personal best always pays more":*
+       - **It stays short both ways:** 32 to 60% of contested bests as written, 15 to 69% as read.
+       - **Why it cannot be met:** a bounded pay cannot outrun a slower run's passes, missions and levels, and a player
+         can always set a one-tick best. Reported as short, not redefined.
