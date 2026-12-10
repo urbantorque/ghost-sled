@@ -44,7 +44,8 @@ export interface LastRun {
 }
 
 /** Round 12 (R2, "Call your rival"): a rider the player called on a mountain, from Details' race list: the run's goal
- *  there on every run, until another is called. Its replay rides as the promised rider (field.ts). */
+ *  there on every run until it is beaten there (the call then ends: app.ts showResults), or the player stops or changes
+ *  it. Its replay rides as the promised rider (field.ts). */
 export interface CalledRival {
   name: string;
   score: number;

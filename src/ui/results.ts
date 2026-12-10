@@ -5,8 +5,8 @@ import { h, kbd, Layer, padBtn, type Ctx } from './dom';
 import { fmt, metres, ordinal, progFigures, seconds } from './fmt';
 import { b9, closeTopSheet, ico9, medalDisc, openSheet, sheetFrame, topSheet } from './kit9';
 import { reduced } from './motion';
-import { paidLines } from './paid';
-import { SettleOnce, Story, eventMedal, storyButton } from './sequence';
+import { paidLines, paidTotal } from './paid';
+import { GIFTS_SAID_RUNS, SettleOnce, Story, eventMedal, storyButton } from './sequence';
 import { curly, nb, prize } from './words';
 import { adNote, adTag } from './adui';
 import { tr as trAd } from './deck/platform';
@@ -62,6 +62,8 @@ export class Results {
   private readonly landedRows = new Set<number>();
   /** The settle signal (the "button" beat), once a results. */
   private readonly settle = new SettleOnce();
+  /** Round 12 (r1, n10): what the results say aloud that focus does not (a rival called or stopped). */
+  private readonly live: HTMLElement;
   inputMode: InputMode = 'keyboard';
 
   constructor(
@@ -73,6 +75,9 @@ export class Results {
     this.el = h('div', 'gs-results gs9-results');
     this.layer = new Layer(this.el, 200);
     parent.append(this.el);
+    this.live = h('p', 'gs9-sr');
+    this.live.setAttribute('aria-live', 'polite');
+    parent.append(this.live);
     // A tap anywhere but on a control, or any key, lands the story whole (the key still does what it does: Space is
     // the game's Run Again once the results have been up 700 ms).
     this.el.addEventListener('pointerdown', (e) => {
@@ -130,6 +135,11 @@ export class Results {
 
   update(m: ResultsModel): void {
     if (!this.layer.open) return;
+    // (Round 12, r1, n10: a call made or stopped is said in a polite live region outside the screen, which a sheet makes
+    // inert; Details is drawn again under it, and focus goes back to the pressed control.)
+    const was = this.prev?.rivalCall?.called ?? null;
+    const now = m.rivalCall?.called ?? null;
+    if (this.prev?.rivalCall && m.rivalCall && was !== now) this.say(now !== null ? td('details.race.calledSay', { name: now }) : td('details.race.stoppedSay', { name: was ?? '' }));
     const fk = document.activeElement instanceof HTMLElement && this.el.contains(document.activeElement) ? (document.activeElement.dataset.fk ?? null) : null;
     const wasDetails = this.det !== null;
     const scroll = this.det?.el.querySelector<HTMLElement>('.gs9-sheet-body')?.scrollTop ?? 0;
@@ -142,8 +152,19 @@ export class Results {
       if (body) body.scrollTop = scroll;
     }
     const back = fk ? this.el.querySelector<HTMLElement>(`[data-fk="${CSS.escape(fk)}"]`) : null;
+    // (The sheet takes focus on its next frame at its [data-first], else its heading: the pressed control, so a
+    // keyboard, pad or screen reader stays where it was.)
+    if (back && wasDetails && this.det?.el.contains(back)) back.dataset.first = '';
     if (back) back.focus({ preventScroll: true });
     else this.focusDefault();
+  }
+
+  /** Says a change no control shows where focus is (a polite live region beside the screen). */
+  private say(text: string): void {
+    this.live.textContent = '';
+    window.setTimeout(() => {
+      this.live.textContent = text;
+    }, 60);
   }
 
   /** Scrolls Details for a scroll key pressed inside the results. The UI root never lets those keys through: Up and
@@ -274,7 +295,7 @@ export class Results {
         this.pressed.add('swap');
         this.hd.onSwapMission?.(id);
       },
-      call: m.rivalCall && this.hd.onCallRival ? { called: m.rivalCall.called, pick: (name) => this.hd.onCallRival?.(name) } : null,
+      call: m.rivalCall && this.hd.onCallRival ? { called: m.rivalCall.called, open: m.rivalCall.open !== false, pick: (name) => this.hd.onCallRival?.(name) } : null,
     });
     // (The one button stands in the sheet's own foot, under the scrolling list: the last rows end above it.)
     f.el.append(foot);
@@ -361,8 +382,9 @@ interface DetailsActs {
   swap: { id: string; text: string } | null;
   swapped: boolean;
   onSwap(id: string): void;
-  /** Round 12 (R2): "Call your rival": the rider called here, and the pick. */
-  call: { called: string | null; pick(name: string | null): void } | null;
+  /** Round 12 (R2): "Call your rival": the rider called here, whether a new one may be called (not where a duel, the
+   *  last race or a friend's challenge rides next: the call there can only be stopped), and the pick. */
+  call: { called: string | null; open: boolean; pick(name: string | null): void } | null;
 }
 
 const youAt = (m: ResultsModel): Standing => ({ time: m.finish?.seconds ?? null, distance: m.distance });
@@ -442,18 +464,27 @@ function detailsBody(body: HTMLElement, m: ResultsModel, ctx: Ctx, hd: UIHandler
     // Again said "Beat Mila Frost's 2:10.7 here" of a time you had beaten.)
     const call = acts.call;
     let offered = 0;
+    // (Round 12, r1, n12: a rider is offered only when ahead of this run and of your best as the run started too: a time
+    // your best has beaten is no goal. Your best's ghost when it rode, else the time it held.)
+    const bestG = order.find((g) => g.kind === 'you');
+    const bestSt: Standing | null = bestG ? ghostAt(bestG) : fin?.bestTime ? { time: fin.bestTime, distance: m.distance } : null;
     const callBtn = (name: string, n: number): HTMLButtonElement | null => {
       if (!call) return null;
       const on = call.called === name;
       // (Its words change with the pick, so it is no toggle for a screen reader: the label says which it is.)
       return b9(ctx, 'quiet', td(on ? 'details.race.called' : 'details.race.call'), { cls: on ? 'gs12-call is-on' : 'gs12-call', fk: `call-${n}`, aria: td(on ? 'details.race.calledAria' : 'details.race.callAria', { name }), onClick: () => call.pick(on ? null : name) });
     };
+    // (Round 12, r1, n53: the pick in a cell of its own after the time, the same width on every row, so the times keep
+    // one column whether or not a row has a button.)
+    const picks = !!call && (call.open || call.called !== null);
+    if (picks) list.classList.add('gs12-picks');
     const add = (name: string, s: Standing, cls: string, ahead = false): void => {
       const n = h('span', '', name);
       if (cls !== 'is-you') n.setAttribute('translate', 'no');
-      const pick = (cls === 'is-ghost' || cls === 'is-grudge') && (ahead || call?.called === name) ? callBtn(name, i) : null;
-      if (pick) offered++;
-      const li = row([h('span', 'gs9-order-n gs9-num', String(i++)), n], pick ? h('span', 'gs12-call-v', fig(s), pick) : fig(s), cls);
+      const pick = (cls === 'is-ghost' || cls === 'is-grudge') && ((call?.open && ahead && (!bestSt || aheadOf(s, bestSt))) || call?.called === name) ? callBtn(name, i) : null;
+      if (pick && call?.called !== name) offered++;
+      const li = row([h('span', 'gs9-order-n gs9-num', String(i++)), n], fig(s), cls);
+      if (picks) li.append(h('span', 'gs12-call-c', pick));
       if (cls === 'is-you') li.setAttribute('aria-current', 'true');
       list.append(li);
     };
@@ -477,10 +508,12 @@ function detailsBody(body: HTMLElement, m: ResultsModel, ctx: Ctx, hd: UIHandler
     // (Round 10, wave B, the sixth reader round: a mountain opened by ghosts overtaken, with nothing saying how many.)
     // (A first finish says it in its moment already.)
     if (m.ghostsPassed > 0 && !first) notes.push(td('details.race.overtook', { n: m.ghostsPassed }));
-    if (call && !call.called && offered > 0) notes.push(td('details.race.callHow'));
-    // (Round 12, R1: each race to the pillars, which a busy moment in the run may have kept unsaid.)
-    for (const r of m.ridden?.races ?? []) notes.push(td(r.won ? 'details.race.pillarsWon' : 'details.race.pillarsLost', { name: r.name }));
-    body.append(section(td('details.sec.race'), list, ...notes.map((n) => notP(n))));
+    // (Round 12, R1: each race to the pillars, which a busy moment in the run may have kept unsaid. Against your own best,
+    // its own words: "You beat Your best to the pillars" read wrong. n58.)
+    for (const r of m.ridden?.races ?? []) notes.push(r.best ? td(r.won ? 'details.race.pillarsWonBest' : 'details.race.pillarsLostBest') : td(r.won ? 'details.race.pillarsWon' : 'details.race.pillarsLost', { name: r.name }));
+    // (Round 12, r1, n53: how a pick works stands above the list it works on, where the buttons are first seen.)
+    const how = call && !call.called && offered > 0 ? notP(td('details.race.callHow')) : null;
+    body.append(section(td('details.sec.race'), how, list, ...notes.map((n) => notP(n))));
   }
 
   // Your run: the clock at each stage line against your best, and what it did worth naming.
@@ -508,6 +541,7 @@ function detailsBody(body: HTMLElement, m: ResultsModel, ctx: Ctx, hd: UIHandler
   if (rd && rd.falls > 0) run.append(row(td('details.run.falls'), fmt(rd.falls)));
   if (rd && rd.saves > 0) run.append(row(td('details.run.saves'), fmt(rd.saves)));
   if (rd?.survived.length) run.append(row(td('details.run.survived'), andList(rd.survived)));
+  for (const f of rd?.finales ?? []) run.append(row(f.event, f.line));
   for (const p of rd?.pieces ?? []) if (p.line) run.append(row(p.name, p.line));
   if (rd?.charms.length) run.append(row(td('details.run.charms'), andList(rd.charms)));
   if (m.bestCombo >= 1000) run.append(row(td('details.run.chain'), said(td('details.run.chainPoints', { n: fmt(m.bestCombo) }), 'bestCombo')));
@@ -530,19 +564,23 @@ function detailsBody(body: HTMLElement, m: ResultsModel, ctx: Ctx, hd: UIHandler
   // finish says the gifts and their one line only: the level joins from the second run.
   const sp = m.spine ?? null;
   const xp = sp ? sp.ticks.reduce((s, t) => s + t.xp, 0) : 0;
+  // (Round 12, r1: the ad doubles the run's lines, finish and passes, never a new best's pay, so a doubled run says the
+  // two apart: "+90 gifts from the run, doubled" and "+31 gifts for a new best time, not doubled". n31, n48.)
+  const bestPaid = Math.max(0, m.bestPaid ?? 0);
   const sum = h(
     'div',
     'gs10-paid',
-    h('span', 'gs9-gift-n gs10-paid-gifts', ico9('gift'), h('span', 'gs9-num', td(m.doubled ? 'details.paid.doubled' : 'details.paid.gifts', { n: fmt(m.giftsEarned) }))),
+    h('span', 'gs9-gift-n gs10-paid-gifts', ico9('gift'), h('span', 'gs9-num', td(m.doubled ? 'details.paid.doubled' : 'details.paid.gifts', { n: fmt(m.doubled ? Math.max(0, m.giftsEarned - bestPaid) : m.giftsEarned) }))),
     // (Round 11, teach1: XP is named from run 11, game/reached.ts XP_RUN.)
     sp && !first && xp > 0 && xpNamed(m.runs ?? Infinity) ? h('span', 'gs10-paid-xp gs9-num', td('details.paid.xp', { n: fmt(xp) })) : null,
   );
   const lines: Array<Node> = [];
   const most = sp && !first ? [...sp.ticks].sort((a, b) => b.xp - a.xp)[0] : null;
-  // (Round 12, r1 item 8: what the new best time paid, inside the run's own gifts above.)
-  if ((m.bestPaid ?? 0) > 0) lines.push(notP(td('details.paid.best', { gifts: fmt(m.bestPaid ?? 0) })));
-  if (first) lines.push(notP(td('details.paid.first')));
+  // (Round 12, r1, n11: the card says what gifts are for on a save's first results; Details does not say it twice.)
+  if (first && !(paidTotal(m) > 0 && (m.runs ?? Infinity) <= GIFTS_SAID_RUNS)) lines.push(notP(td('details.paid.first')));
   else if (most) lines.push(notP(td('details.paid.most', { what: paidFor(most) })));
+  // (Round 12, r1 item 8: what the new best time paid, after "Most of it for…", which is the XP's: n50.)
+  if (bestPaid > 0) lines.push(notP(td(m.doubled ? 'details.paid.bestKept' : 'details.paid.best', { gifts: fmt(bestPaid) })));
   // (Round 10, wave B, DECISIONS 425: every other gift the run paid, a line each, and the total: paid.ts. A prize of
   // gifts is said there, not under Opened.)
   for (const l of paidLines(m, reach)) lines.push(notP(l));
@@ -579,7 +617,8 @@ function detailsBody(body: HTMLElement, m: ResultsModel, ctx: Ctx, hd: UIHandler
     for (const mv of m.missions) {
       const [v, t] = progFigures(Math.min(mv.progress, mv.target), mv.target, mv.dp);
       // (Round 12, R1, R5: a score mission says this run's points too: the run no longer counts them in its first ten.)
-      const runPts = !mv.done && mv.id?.startsWith('score') && m.score > 0 ? fmt(Math.round(m.score)) : null;
+      // (Round 12, r1, n50: only when this run is below the best the mission counts, or it says one figure twice.)
+      const runPts = !mv.done && mv.id?.startsWith('score') && m.score > 0 && Math.round(m.score) < Math.min(mv.progress, mv.target) ? fmt(Math.round(m.score)) : null;
       // (Round 11, clear4: before run 3 the HUD says a perfect landing "Good landing": the mission says it so. "Land 2
       // jumps perfectly" stood beside a run whose HUD had never said "perfect".)
       const text = runs < LANDING_RUN && mv.text === tm('mission.perfect', { n: mv.target }) ? tm('mission.perfect.early', { n: mv.target }) : mv.text;

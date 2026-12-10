@@ -90,6 +90,8 @@ export const TITLE = {
   // (Round 12, R1: the results' plain Run Again before a race with one of The Twelve, as the title's Race says it.)
   'title.ride.goalDuel': 'Race {name}',
   'title.ride.goalAria': 'Ride {where}. {why}',
+  // (Round 12, r1, n22: a mirrored or other-hour run's goal, with how it rides.)
+  'title.ride.howGoal': '{how} · {goal}',
   // (Where it rides, in one phrase: the hour and the mirror said after the name.)
   'title.where.plain': '{name}',
   'title.where.hour': '{name} {phrase}',
@@ -106,6 +108,8 @@ export const TITLE = {
   'title.aim.ghosts': { one: 'Beat 1 more ghost to open {name}', other: 'Beat {n} more ghosts to open {name}' },
   // (Round 12, R1: under a Ride that names the ghosts to beat. R0's readers asked whether "3 more" must come in one run.)
   'title.aim.ghostsSoFar': '{have} of {of} ghosts beaten so far',
+  // (Round 12, r1, n52: beside another goal on Ride, the next mountain as progress, not an order.)
+  'title.aim.ghostsToward': '{have} of {of} ghosts beaten toward {name}',
   // (Both ways in, nine words at most: "Lanternfall: level 22 or 6 more of The Twelve".)
   'title.aim.twelve': { one: '{name}: level {lvl} or 1 more of The Twelve', other: '{name}: level {lvl} or {n} more of The Twelve' },
   'title.aim.later': '{name} opens later in the game',

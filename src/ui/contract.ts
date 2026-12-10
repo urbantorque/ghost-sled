@@ -449,17 +449,19 @@ export interface ResultsModel {
   /** Round 12: your best here, as its ghost rode, was set before the window's rules: Details says so. */
   bestOld?: boolean;
   /** Round 12 (R2): "Call your rival" is open (level 7) on this run's mountain: the rider called here, or null. */
-  rivalCall?: { called: string | null } | null;
+  rivalCall?: { called: string | null; open?: boolean } | null;
 }
 
 /** Round 12 (R1): the run's facts the Voice may drop in the run, for Details. */
 export interface ResultsRidden {
   /** Graveyards ridden past alive, by the names their markers use. */
   survived: string[];
+  /** Each chaos event's end as the run said it (or q1's Voice dropped it): the event's name and its line (r1, n15). */
+  finales?: Array<{ event: string; line: string }>;
   /** Each set piece's result, by its name and its chip's line. */
   pieces: Array<{ name: string; line: string; won: boolean }>;
   /** Each race to the pillars, by the rider raced. */
-  races: Array<{ name: string; won: boolean }>;
+  races: Array<{ name: string; won: boolean; best?: boolean }>;
   /** Points the trick chains paid. */
   chains: number;
   falls: number;

@@ -7,7 +7,7 @@ import { fmt, metres, ordinal } from './fmt';
 import { b9, ico9, medalDisc } from './kit9';
 import { barShare, rewardGlyph } from './almanac';
 import { EASE_OUT, reduced } from './motion';
-import { curly, nb, prize, SAYS } from './words';
+import { curly, keepLast, nb, prize, SAYS } from './words';
 import { paidTotal } from './paid';
 import { tr } from './deck/results';
 import { medalWord } from './deck/names';
@@ -126,6 +126,10 @@ export function pointsLine(m: Pick<ResultsModel, 'comboPaid' | 'score' | 'best' 
 
 /** Round 12 (R1): the results that say what gifts buy, under the gifts: a save's first three. */
 export const GIFTS_SAID_RUNS = 3;
+
+/** Round 12 (r1, n61): a one button's label this long or longer takes the smaller size. At 18, "Rematch Kaito Mori" kept
+ *  the large size and was cut at 907x510 beside its Space keycap ("REMATCH KAITO M..."). */
+export const LONG_LABEL = 16;
 
 /**
  * Round 12 (R1, R4): the verdict's line, in the points line's place (points went to Details, R5): against the last run
@@ -548,7 +552,7 @@ export class Story {
       [tl, 'gs9-mo-try'],
     ] as const) {
       if (!line) continue;
-      const p = h('p', `gs9-mo-pts ${cls}`, line);
+      const p = h('p', `gs9-mo-pts ${cls}`, keepLast(line));
       p.dataset.beat = '2';
       moEl.append(p);
     }
@@ -575,7 +579,7 @@ export class Story {
       n.setAttribute('translate', 'no');
       // (Round 11, clear4: opened by the ghosts beaten, it says how many, as run 1's card counted them.)
       const g = reward.mountain.ghosts ?? 0;
-      got.append(art, h('span', 'gs9-got-k', g > 0 ? tr('results.card.newBy', { n: g }) : tr('results.card.new')), n);
+      got.append(art, h('span', 'gs9-got-k', keepLast(g > 0 ? tr('results.card.newBy', { n: g }) : tr('results.card.new'))), n);
       const also = alsoOpened(m);
       if (also) got.append(h('span', 'gs9-got-l', also));
     } else if (reward?.kind === 'prize') {
@@ -632,9 +636,9 @@ export class Story {
     const bw = storyButton(m);
     const key = mode === 'touch' ? null : mode === 'gamepad' ? padBtn(tr('results.pad.go')) : kbd(tr('results.key.go'));
     key?.setAttribute('aria-hidden', 'true');
-    const t = h('span', 'gs9-go-t', h('span', 'gs9-go-v', bw.label), bw.why ? h('span', 'gs9-go-why', bw.why) : null);
+    const t = h('span', 'gs9-go-t', h('span', 'gs9-go-v', bw.label), bw.why ? h('span', 'gs9-go-why', keepLast(bw.why)) : null);
     t.querySelector('.gs9-go-v')?.setAttribute('translate', 'no');
-    this.again = b9(ctx, 'primary', [t, key], { icon: 'play', fk: 'again', sound: 'confirm', gameKey: true, aria: bw.aria, cls: `gs9-go${[...bw.label].length > 18 ? ' is-long' : ''}`, onClick: () => this.hooks.again() });
+    this.again = b9(ctx, 'primary', [t, key], { icon: 'play', fk: 'again', sound: 'confirm', gameKey: true, aria: bw.aria, cls: `gs9-go${[...bw.label].length >= LONG_LABEL ? ' is-long' : ''}`, onClick: () => this.hooks.again() });
     if (key) this.again.setAttribute('aria-keyshortcuts', 'Space');
     const go = h('div', 'gs9-go-row', this.again);
     go.dataset.beat = '4';

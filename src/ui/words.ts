@@ -48,6 +48,10 @@ export const SAYS: Readonly<Record<string, string>> = {
 /** "0.4 s" and "85 m" never break between the number and the unit. */
 export const nb = (s: string): string => s.replace(/(\d) ([ms])\b/g, '$1 $2');
 
+/** Round 12 (r1, n55): the last two words joined by a non-breaking space, so a line never ends on one word alone ("The
+ *  Crevasse / Fields"). text-wrap: pretty does it on a browser that has it; this does it on every one. */
+export const keepLast = (s: string): string => s.replace(/ (\S+)$/, '\u00a0$1');
+
 /** First letter lower, for a phrase set inside a sentence. */
 export const lowerFirst = (s: string): string => s.charAt(0).toLowerCase() + s.slice(1);
 

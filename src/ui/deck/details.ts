@@ -37,12 +37,22 @@ export const DETAILS = {
   // Round 12 (R1): each race to the pillars, said here whether or not the run said it (q1's "Where the drops go").
   'details.race.pillarsWon': 'You beat {name} to the pillars.',
   'details.race.pillarsLost': '{name} beat you to the pillars.',
+  // (Round 12, r1, n58: a race to the pillars against your own best.)
+  'details.race.pillarsWonBest': 'You beat your best to the pillars.',
+  'details.race.pillarsLostBest': 'Your best beat you to the pillars.',
   // Round 12 (R1, R2): "Call your rival", from level 7: a rider of this race to race each run here, until beaten.
-  'details.race.call': 'Race',
-  'details.race.called': 'Your rival',
-  'details.race.callAria': 'Race {name} each run here',
+  // (Round 12, r1, n53: "Make Rival", which says what it does; "Race" read as starting one. Title Case, as Details'
+  // other buttons: ART.md 10.)
+  'details.race.call': 'Make Rival',
+  'details.race.called': 'Your Rival',
+  // (11 Dec, the LOOK: the name a screen reader hears ends as the line above the list does, "until you beat them";
+  // "each run here" alone promised more than the call does, n39, n54.)
+  'details.race.callAria': 'Make {name} your rival: they race you here until you beat them',
   'details.race.calledAria': '{name} is your rival here. Press to stop',
-  'details.race.callHow': 'Pick your rival: they race you each run here until you beat them.',
+  'details.race.callHow': 'Pick a rival who beat you. They race you each run here until you beat them.',
+  // (Round 12, r1, n10: said aloud as the pick is made or stopped.)
+  'details.race.calledSay': '{name} is your rival here now.',
+  'details.race.stoppedSay': '{name} is no longer your rival here.',
   // Your run.
   'details.run.wreck': '{m} down',
   'details.run.wiped': 'Wiped out',
@@ -51,9 +61,9 @@ export const DETAILS = {
   'details.run.points': 'Points',
   // Round 12 (R1, R5): the points left the results' moment for this line, with what the trick chains paid: the run's
   // combo called in the run is said here once a busy moment dropped it.
-  'details.run.pointsChains': '{n}, {chains} from trick chains',
+  'details.run.pointsChains': '{n} · {chains} from trick chains',
   'details.run.pointsBest': '{n}, your best here',
-  'details.run.pointsChainsBest': '{n}, your best here, {chains} from trick chains',
+  'details.run.pointsChainsBest': '{n}, your best here · {chains} from trick chains',
   // (Round 12, R1: each stage against the last run, under the clock its card said: where the time went.)
   'details.stage.quicker': '{gap} quicker than last time',
   'details.stage.slower': '{gap} slower than last time',
@@ -93,7 +103,9 @@ export const DETAILS = {
   'details.paid.gifts': '+{n} gifts from the run',
   'details.paid.doubled': '+{n} gifts from the run, doubled',
   // (Round 12, r1 item 8: a new best time pays more, inside the run's own gifts; the ad doubles only the rest.)
-  'details.paid.best': 'Your new best time paid {gifts} of them.',
+  'details.paid.best': 'A new best time: {gifts} of those gifts.',
+  // (Round 12, r1, n31 and n48: the ad doubled the rest of the run's gifts, not this.)
+  'details.paid.bestKept': '+{gifts} gifts for a new best time, not doubled',
   'details.paid.xp': '+{n} XP',
   'details.paid.first': 'Gifts buy sleds and hats in the garage.',
   // (Round 10, wave B, DECISIONS 425: every other gift the run paid, a line each, in plain words, so Details and the
@@ -158,7 +170,7 @@ export const DETAILS = {
   'details.mission.done': 'Done',
   'details.mission.of': '{v} of {t}',
   // (Round 12, R1, R5: a score mission says this run's points beside its best, as the run no longer counts them.)
-  'details.mission.ofRun': '{v} of {t}, {run} this run',
+  'details.mission.ofRun': '{v} of {t} · {run} this run',
   'details.mission.swap': 'Swap Mission',
   'details.mission.swapAria': 'Swap the mission: {text}',
   'details.mission.swapped': 'Mission swapped.',

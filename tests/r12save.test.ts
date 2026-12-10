@@ -4,6 +4,11 @@ import type { RunSummary } from '../src/game/missions';
 import { anchorFor, recentFor } from '../src/game/field';
 import { type SaveData, defaultSave, isWindowRecord, lastRunOf, merge, oldBest, oldRules } from '../src/game/save';
 import { settleRun } from '../src/game/settle';
+import { runGoal } from '../src/game/goals';
+import * as replay from '../src/sim/replay';
+import { type RunRecord, recordToString } from '../src/sim/replay';
+import { InputRecorder } from '../src/sim/input';
+import { MOUNTAINS } from '../src/sim/mountains';
 import type { RecentRun } from '../src/game/spinesave';
 
 // Round 12 (R1, DECISIONS 454): the verdict sets a run against the last one on its mountain. `runTimes` stays the list of
@@ -42,17 +47,11 @@ describe('the last run beside runTimes', () => {
   it('what the race field reads is unchanged: a marked estimate still anchors the field as it does today', () => {
     const runs = [finish(131.2), crash(2900, 80), finish(128.4), crash(3800, 101), finish(126)];
     const d = defaultSave('Test');
-    const was = defaultSave('Test');
-    for (const r of runs) {
-      settleRun(d, r, null, 'pinecrest');
-      // (The same settle without the last-run field: what runTimes held before round 12.)
-      settleRun(was, r, null, 'pinecrest');
-      delete was.runLast;
-    }
-    expect(d.runTimes).toEqual(was.runTimes);
-    expect(anchorFor(d.runTimes ?? {}, 'pinecrest')).toBe(anchorFor(was.runTimes ?? {}, 'pinecrest'));
-    expect(recentFor(d.runTimes ?? {}, 'pinecrest')).toEqual(recentFor(was.runTimes ?? {}, 'pinecrest'));
-    expect(d.runTimes?.pinecrest).toHaveLength(5);
+    for (const r of runs) settleRun(d, r, null, 'pinecrest');
+    // (The figures the base, 7fd57092, gives for the same five runs: each crash's estimate in its place, r1 n36.)
+    expect(d.runTimes).toEqual({ pinecrest: [131.2, 124.1, 128.4, 119.6, 126] });
+    expect(anchorFor(d.runTimes ?? {}, 'pinecrest')).toBe(126);
+    expect(recentFor(d.runTimes ?? {}, 'pinecrest')).toEqual([131.2, 124.1, 128.4, 119.6, 126]);
   });
 
   it('a revive’s second settle replaces the run, never adds one', () => {
@@ -105,10 +104,44 @@ describe('an old save meets the last run', () => {
   });
 });
 
+// (r1, n45: f2's own reader, src/sim/replay.ts isWindowRecord, once it is there. Until f2 merges, these two tests are
+// skipped and the stub's own runs; once it has merged, they fail unless save.ts reads the bit through replay's export.)
+const replayReader = (replay as Record<string, unknown>).isWindowRecord as ((r: string) => boolean) | undefined;
+const merged = typeof replayReader === 'function';
+
+/** A short record as the game writes one, under round 11's rules and, with `window`, f2's window beside them. */
+function ridden(window: boolean): string {
+  const r = new InputRecorder();
+  for (let i = 0; i < 120; i++) r.push(i % 30 < 15 ? 1 : 0);
+  return recordToString({ seed: MOUNTAINS[0].seed, chaos: { mood: 0, event: 0, seed: 7 }, sled: 0, mech: { lines: false }, ...(window ? { window: true } : {}), inputs: r.encode(), ticks: r.tickCount, score: 10, distance: 100, name: 'Lab' } as unknown as RunRecord);
+}
+
+/** The run's goal on a save whose mountains are all open by ghosts and whose best here holds this record. */
+function bestGoal(record: string): ReturnType<typeof runGoal> {
+  const d = { ...defaultSave('Window'), runs: 10, ghostsPassed: 999 };
+  d.best.pinecrest = { score: 100, distance: 4560, record, time: 130 };
+  return runGoal(d, { key: 'pinecrest', mi: 0, day: '2026-12-11', biome: 'alpine', board: null, friend: null, duel: null, final: false, called: null, rematch: null, grudge: null });
+}
+
 describe('the old rules’ mark', () => {
-  it('until f2 merges, every best is the old rules’ (the stub), and an empty record always is', () => {
+  it.runIf(merged)('reads the bit through replay.ts’s own export, never the stub', () => {
+    expect(isWindowRecord).toBe(replayReader);
+  });
+
+  it.runIf(merged)('a record ridden in the window is no old best; round 11’s, round 10’s and an empty one are', () => {
+    const w = ridden(true);
+    expect(oldRules({ record: w })).toBe(false);
+    expect(oldRules({ record: ridden(false) })).toBe(true);
+    expect(oldRules({ record: '' })).toBe(true);
+    expect(bestGoal(w)).toMatchObject({ kind: 'best', time: 130 });
+    expect(bestGoal(w)?.old).toBeUndefined();
+    expect(bestGoal(ridden(false))).toMatchObject({ kind: 'best', time: 130, old: true });
+  });
+
+  it.runIf(!merged)('until f2 merges, every best is the old rules’ (the stub), and an empty record always is', () => {
     expect(isWindowRecord('')).toBe(false);
-    expect(isWindowRecord('AQID')).toBe(false);
+    expect(isWindowRecord(ridden(false))).toBe(false);
+    expect(bestGoal(ridden(false))).toMatchObject({ kind: 'best', time: 130, old: true });
     expect(oldRules({ record: '' })).toBe(true);
     expect(oldRules(null)).toBe(false);
   });

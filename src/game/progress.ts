@@ -36,18 +36,49 @@ export function runPay(sim: { stageTicks: readonly number[]; finished: boolean }
 }
 
 /**
- * Round 12 (r1, brief item 8, DECISIONS 454): a new best time pays more on the run's own gifts line: 50 gifts, and 2 a
- * second taken off the best, at most 80. Worked out on the career harness (scripts/r12/r1-bestpay.ts, five pilots,
- * runs 1 to 50, three seeds): every best's line beats every run's that was not a best on its mountain, and gifts a run
- * rise 9.8% at most. Outside runPay and the passes, so Haunted Hollow's double pass pay is untouched and the ad's
- * double doubles only the base (doubledGifts). A first finish is a first, not a best beaten: it pays nothing here.
+ * Round 12 (r1, brief item 8, DECISIONS 454 and 460): a new best time pays for the seconds it takes off inside its
+ * course's window, from the bronze time (the slowest medal, settle.ts medalThresholds) down to the gold, BEST_PAY_PER_S
+ * a second, in whole gifts. A run is paid its credit (bestCredit) less the credit its best held before, so however a
+ * player spreads their bests, ridden slowly on purpose and shaved a tick at a time or set in one go, a key never pays
+ * more than its window's worth in all (bestPayBound): a mountain once (its hours share its key), its mirror once. A
+ * first finish is a best (it pays its credit); a time slower than the bronze pays nothing, so a slow first finish buys
+ * nothing later. A Daily's or a Cup's best pays nothing: its key is new each day or week, so even once a key it would be
+ * a fresh window every day, and priced it put the worst pilot over the economy's 10% on its own (notes, 1/s and paid
+ * once: +11.7% at the upper 95% bound; never: +4.4%). Not a Trial's or a night's leg, and once a run (bestPayFor).
+ * Outside runPay and the passes: Haunted Hollow's double pass pay is untouched and the ad's double never doubles it
+ * (doubledGifts). Priced on the career harness, 16 seeds of 6 pilots and a sandbagger each (scripts/r12/r1-bestpay.ts,
+ * notes/r12-r1.md "A best's pay").
  */
-export const BEST_PAY = 50;
 export const BEST_PAY_PER_S = 2;
-export const BEST_PAY_CAP = 80;
-export function bestPay(before: number | null | undefined, time: number | null): number {
-  if (!before || before <= 0 || time === null || !(time < before)) return 0;
-  return Math.min(BEST_PAY_CAP, BEST_PAY + Math.round(BEST_PAY_PER_S * (before - time)));
+
+type Medals = readonly [number, number, number];
+
+/** What a time is worth inside its course's window: BEST_PAY_PER_S a second under the bronze time, the gold's worth at
+ *  most, in whole gifts (none without medals or a finish). */
+export function bestCredit(time: number | null | undefined, medals: Medals | null | undefined): number {
+  if (!medals || time === null || time === undefined || !(time > 0)) return 0;
+  const [bronze, , gold] = medals;
+  return Math.floor(BEST_PAY_PER_S * Math.min(Math.max(0, bronze - gold), Math.max(0, bronze - time)) + 1e-9);
+}
+
+/** The most one key can pay its bests in all: its whole window. */
+export const bestPayBound = (medals: Medals | null | undefined): number => (medals ? bestCredit(medals[2], medals) : 0);
+
+/** A key that names a day or a week (a Daily's, a Cup's): its best pays nothing. */
+export const datedKey = (key: string): boolean => key.startsWith('daily:') || key.startsWith('cup:');
+
+/** A best's pay: the credit `time` adds to the credit the best held before (`before`, none for a first finish). */
+export function bestPay(before: number | null | undefined, time: number | null, medals: Medals | null | undefined): number {
+  const held = typeof before === 'number' && before > 0 ? before : null;
+  if (time === null || (held !== null && !(time < held))) return 0;
+  return Math.max(0, bestCredit(time, medals) - bestCredit(held, medals));
+}
+
+/** app.ts persistRun's guard, pure: a new best time is paid once a run (a revive's second settle pays nothing more),
+ *  never on a Trial, a night's leg, a Daily or a Cup. */
+export function bestPayFor(o: { newTime: boolean; paid: number; trial: boolean; night: boolean; key: string; before: number | null | undefined; time: number | null; medals: Medals | null | undefined }): number {
+  if (!o.newTime || o.paid > 0 || o.trial || o.night || datedKey(o.key)) return 0;
+  return bestPay(o.before, o.time, o.medals);
 }
 
 /** The run's own gifts line after the rewarded ad: the base (stage lines, finish, passes) twice, a best's pay once. */

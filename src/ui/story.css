@@ -247,6 +247,12 @@
   font-weight: var(--fw-text);
 }
 
+/* (Round 12, r1, n11: what gifts are for sits under the bar and the gifts, across the card, on a card with a reward or
+   the bar alone: in column 2 it made a column beside the bar and squeezed it.) */
+.gs9-got-l.gs9-gifts-for {
+  grid-column: 1 / -1;
+}
+
 /* Rider Rank's bar and the gifts, at the card's foot. */
 .gs9-rank {
   grid-column: 1 / -1;
@@ -508,20 +514,29 @@
   height: 1.05em;
 }
 
-/* Round 12 (R2): "Call your rival" on a rider's row in Details: the time, then the pick, a full target. */
-.gs12-call-v {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--sp-2);
+/* Round 12 (R2): "Call your rival" on a rider's row in Details: the time, then the pick in a cell of its own, the same
+   width on every row, so the times keep one column (r1, n53). Every row of a list with picks is the button's height,
+   so the list keeps one rhythm. */
+.gs12-picks > .gs9-row {
+  min-height: 44px;
+}
+
+.gs12-call-c {
+  flex: 0 0 auto;
+  width: 7.5em;
+  display: flex;
+  justify-content: flex-end;
 }
 
 .gs9-b.gs12-call {
   min-height: 44px;
   padding-inline: var(--sp-3);
+  white-space: nowrap;
 }
 
+/* (A ghost's row: mint, the ghosts' colour. Vermillion is yours and the one primary action's, ART.md 1: r1, n49.) */
 .gs9-b.gs12-call.is-on {
-  color: var(--c-you);
+  color: var(--c-ghost);
 }
 
 /* Round 12 (R1, R4): the verdict and the stage to find, in the points line's place, never leave one word on a line of

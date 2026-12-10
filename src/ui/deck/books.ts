@@ -12,7 +12,9 @@ export const BOOKS = {
   'books.prize.gate3': 'a third charm each run',
   'books.prize.contracts': 'today’s goals',
   'books.prize.album': 'the album',
-  'books.prize.rival': 'a rival to race each run',
+  // (Round 12, r1, n23, n39, n54: a call is per mountain and ends when the rival is beaten. Six words: the title's quiet
+  // line says it after "1,281 XP to", nine at most.)
+  'books.prize.rival': 'a rival to race until beaten',
   'books.prize.longNight': 'the Long Night',
   'books.prize.trials': 'the Trial each week',
   'books.prize.sled': 'the {name}',

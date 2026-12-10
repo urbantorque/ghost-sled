@@ -115,7 +115,7 @@ describe("Details' points line (R5)", () => {
     const { pointsWords } = await import('../src/ui/results');
     const verdict = verdictOf(run({ last: { time: 125, laps: [40, 45, 40] } }));
     expect(pointsWords({ score: 15942, newBest: false, verdict, ridden: null })).toBe('15,942');
-    expect(pointsWords({ score: 15942, newBest: true, verdict, ridden: { survived: [], pieces: [], races: [], chains: 4960, falls: 0, saves: 0, charms: [] } })).toBe('15,942, your best here, 4,960 from trick chains');
+    expect(pointsWords({ score: 15942, newBest: true, verdict, ridden: { survived: [], pieces: [], races: [], chains: 4960, falls: 0, saves: 0, charms: [] } })).toBe('15,942, your best here · 4,960 from trick chains');
     // (A first ride here: no "your best".)
     expect(pointsWords({ score: 15942, newBest: true, verdict: verdictOf(run({})), ridden: null })).toBe('15,942');
   });

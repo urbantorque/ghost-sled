@@ -324,13 +324,15 @@ export function primaryButton(goals: readonly NextGoal[]): PrimaryButton {
 // that holds:
 //   1. A friend's challenge here: beat them.
 //   2. The Twelve's rider whose duel this run is, or the last race.
-//   3. The rider the player called (level 7: "Call your rival"), held on the save each run until changed.
+//   3. The rider the player called (level 7: "Call your rival"), held on the save for each run here until they are beaten
+//      (the call then ends: app.ts showResults) or the player stops or changes it in Details.
 //   4. The rider the last results promised a rematch with (the results' one button said "Rematch").
 //   5. The grudge who rides here.
 //   6. The rider above you on this mountain's ladder, within reach (ladder.ts NEAR_RUNG_S). The press promises them
 //      to the field, so the rider Ride names always rides (R0: "Beat TobogganPine's time here" named a ghost who never
 //      rode).
-//   7. A mission within reach (NEAR_MISSION), from the save's fourth run, that this mountain can serve.
+//   7. A mission within reach (NEAR_MISSION), from the save's fourth run, that this mountain can serve: its biome's, and
+//      never a distance past the course's finish line (Gablefall's 2,800 m never serves a 3,200 m mission).
 //   8. The next mountain's ghosts, while one is still shut.
 //   9. Your best time here.
 //  10. A first time here.
@@ -379,6 +381,10 @@ export interface RunGoalInput {
   rematch: { name: string; time: number | null } | null;
   /** The grudge who rides here. */
   grudge: { name: string; time: number | null } | null;
+  /** (Round 12, r1) The course's finish line (m): a distance mission longer than it is never this run's goal. */
+  courseM?: number;
+  /** (Round 12, r1) Riders the field withholds (twelve.ts withheldRiders: The Hollow King before Lanternfall opens). */
+  withheld?: readonly string[];
 }
 
 const rider = (kind: 'rider' | 'grudge' | 'duel' | 'friend', key: string, r: { name: string; time: number | null }, why?: RunGoal['why']): RunGoal => ({ kind, key, name: r.name, ...(why ? { why } : {}), ...(r.time !== null && r.time > 0 ? { time: r.time } : {}) });
@@ -398,20 +404,27 @@ export function runGoal(d: SaveData, i: RunGoalInput): RunGoal | null {
   };
   // (D1: a save's first finish names only what the run showed: the next mountain's ghosts.)
   if (firstFinish(d.runs) && unlock) return unlockGoal(unlock);
-  if (i.called) return rider('rider', k, i.called, 'called');
-  if (i.rematch) return rider('rider', k, i.rematch, 'rematch');
+  // (Round 12, r1, n12: a rider's time is said only while your best has not beaten it: "Beat Mila Frost's 1:57.9 here"
+  // beside a best of 1:52.2 read as done. The rider is still the goal, by name.)
+  const held = d.best[k]?.time ?? 0;
+  const unbeaten = (r: { name: string; time: number | null }): { name: string; time: number | null } => (held > 0 && r.time !== null && r.time >= held ? { name: r.name, time: null } : r);
+  if (i.called) return rider('rider', k, unbeaten(i.called), 'called');
+  if (i.rematch) return rider('rider', k, unbeaten(i.rematch), 'rematch');
   if (i.grudge) return rider('grudge', k, i.grudge);
   const rung = goals.find((g) => g.kind === 'rung' && g.reachable);
   if (rung && i.board) {
     const spot = spotOn(i.board, bestStanding(d.best[k]));
-    if (spot.next && spot.next.name === rung.names[0]) return { ...rider('rider', k, { name: spot.next.name, time: spot.next.standing.time }, 'rung'), short: rung.short };
+    if (spot.next && spot.next.name === rung.names[0] && !i.withheld?.includes(spot.next.name)) return { ...rider('rider', k, { name: spot.next.name, time: spot.next.standing.time }, 'rung'), short: rung.short };
   }
   if (d.runs >= MISSION_GOAL_FROM - 1) {
     const mission = goals
       .filter((g) => g.kind === 'mission' && g.reachable && g.gap <= NEAR_MISSION && g.id)
       .filter((g) => {
         const def = missionDef(g.id as string);
-        return !!def && (!def.biome || def.biome === i.biome);
+        if (!def || (def.biome && def.biome !== i.biome)) return false;
+        // (Round 12, r1, n14: a distance the course cannot give before its line is not this run's.)
+        const a = d.missions.active.find((x) => x.id === def.id);
+        return !(def.unit === 'm' && i.courseM !== undefined && a && missionTier(def, a.tier).target > i.courseM);
       })
       .sort((a, b) => a.gap - b.gap)[0];
     if (mission) return { kind: 'mission', key: k, id: mission.id, text: mission.names[0], short: mission.short };
@@ -421,6 +434,36 @@ export function runGoal(d: SaveData, i: RunGoalInput): RunGoal | null {
   // (Round 12: a best set before the window's rules says so, until it is beaten: save.ts oldRules.)
   if (best > 0) return { kind: 'best', key: k, time: best, ...(oldRules(d.best[k]) ? { old: true } : {}) };
   return { kind: 'first', key: k };
+}
+
+/** Round 12 (R2, r1 n19): a rival may be called here only where the next run can carry the call. A duel with one of The
+ *  Twelve, the final or a friend's challenge is the next run here, and its rider takes the field's one promised place:
+ *  a rider called then would neither be the goal nor be sure to ride (11 Dec, run 51 from mid-50: vik_sleds called,
+ *  and Run Again still said "Race Suki Ember"). No goal at all (a Trial, a night): no call either. */
+export const callOpen = (next: RunGoal | null): boolean => !!next && next.kind !== 'duel' && next.kind !== 'final' && next.kind !== 'friend';
+
+/** Round 12 (r1, n1): the results' rematch with another rider gives way to a rival called here, so the button never
+ *  names a rider the next race will not hold. Only when the call is the next run's goal: a duel's rematch, the last
+ *  race or a friend's challenge rides first, and keeps its rematch. Matched by name, never by the label's words (n24). */
+export function rematchGivesWay(primary: Pick<PrimaryButton, 'kind' | 'goal'> | null | undefined, next: RunGoal | null): boolean {
+  return primary?.kind === 'rematch' && next?.kind === 'rider' && next.why === 'called' && !!next.name && !(primary.goal?.names ?? []).includes(next.name);
+}
+
+/** A rider promised to the next field (field.ts pickField's `promised`). */
+export interface PromisedRider {
+  key: string;
+  name: string;
+  score: number;
+  record: string;
+}
+
+/** Round 12 (R1; r1, n19, n21): the rider a goal names, promised to the field so they ride: the one called, the
+ *  rematch's, or the ladder's rung above you, each only if it is the rider the goal names and never a withheld one. */
+export function goalPromiseOf(g: RunGoal | null, key: string, o: { rematch: PromisedRider | null; called: Omit<PromisedRider, 'key'> | null; rung: Omit<PromisedRider, 'key'> | null; withheld?: readonly string[] }): PromisedRider | null {
+  if (!g || g.key !== key || g.kind !== 'rider') return null;
+  const r = g.why === 'rematch' ? (o.rematch?.key === key ? o.rematch : null) : g.why === 'called' ? o.called : o.rung;
+  if (!r || r.name !== g.name || o.withheld?.includes(r.name)) return null;
+  return g.why === 'rematch' ? (r as PromisedRider) : { key, name: r.name, score: r.score, record: r.record };
 }
 
 /** A mission is the run's goal from the save's fourth run (R0: "from run 4 only"), when the first lessons are done. */

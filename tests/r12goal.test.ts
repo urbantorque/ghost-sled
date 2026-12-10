@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import type { MountainCard, TitleModel } from '../src/ui/contract';
-import { type RunGoalInput, MISSION_GOAL_FROM, goalRider, runGoal, runGoalWords as goalWhy } from '../src/game/goals';
+import { type PrimaryButton, type RunGoalInput, MISSION_GOAL_FROM, callOpen, goalPromiseOf, goalRider, rematchGivesWay, runGoal, runGoalWords as goalWhy } from '../src/game/goals';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { ChaosEvent, Mood } from '../src/sim/chaos';
+import { pickField } from '../src/game/field';
+import { finishZOfKey } from '../src/game/field';
+import { KING } from '../src/game/twelve';
 import { type Board } from '../src/game/ladder';
 import { type SaveData, defaultSave } from '../src/game/save';
 import type { RecentRun } from '../src/game/spinesave';
@@ -69,6 +75,11 @@ describe('the run’s one goal', () => {
     const g = runGoal(d, input({ board: b }));
     expect(g).toMatchObject({ kind: 'rider', why: 'rung', name: 'Swift Kenji', time: 128.8 });
     expect(goalRider(g)).toBe('Swift Kenji');
+    // (The rider promised to the field is the rung's own, by its record: r1 n36. A withheld one never is: n21.)
+    const rung = b.riders[1];
+    expect(goalPromiseOf(g, 'pinecrest', { rematch: null, called: null, rung })).toEqual({ key: 'pinecrest', name: 'Swift Kenji', score: 1000, record: 'rec-Swift Kenji' });
+    expect(goalPromiseOf(g, 'pinecrest', { rematch: null, called: null, rung, withheld: ['Swift Kenji'] })).toBeNull();
+    expect(runGoal(d, input({ board: b, withheld: ['Swift Kenji'] }))?.kind).not.toBe('rider');
     // (Out of reach, 2 s or more: not the goal. The next mountain's ghosts are.)
     const far = board([['Quick', 120]]);
     expect(runGoal(d, input({ board: far }))?.kind).toBe('unlock');
@@ -81,6 +92,24 @@ describe('the run’s one goal', () => {
     // (50 m short of 800: within 15%, and a recent run came that close.)
     expect(runGoal(d(MISSION_GOAL_FROM - 1), input())).toMatchObject({ kind: 'mission', id: 'dist800' });
     expect(runGoal(d(MISSION_GOAL_FROM - 2), input())?.kind).toBe('unlock');
+  });
+
+  it('never a distance the course cannot give before its line: Gablefall’s 2,800 m and a 3,200 m mission (r1, n14)', () => {
+    const base = save({ ghostsPassed: 9, runs: 8 });
+    base.missions = { ...base.missions, active: [{ id: 'dist800', tier: 3, best: 2950 } as never] };
+    const d = { ...base, recent: [{ ...recent('gablefall', null), s: { finished: true, distance: 2950, ghostsPassed: 0 } }] };
+    const gable = input({ key: 'gablefall', mi: 7, biome: 'harbour', courseM: finishZOfKey('gablefall') });
+    expect(finishZOfKey('gablefall')).toBeLessThan(3200);
+    expect(runGoal(d, gable)?.kind).not.toBe('mission');
+    // (On the five's 4,500 m the same mission is the goal.)
+    expect(runGoal(d, input({ courseM: finishZOfKey('pinecrest') }))).toMatchObject({ kind: 'mission', id: 'dist800' });
+  });
+
+  it('a called or rematch rider’s time only while your best has not beaten it; the rider stays the goal (r1, n12)', () => {
+    const d = save({ runs: 6, ghostsPassed: 6, best: { pinecrest: { score: 1, distance: 4560, record: '', time: 112.2 } } });
+    expect(runGoal(d, input({ called: { name: 'Mila Frost', time: 117.9 } }))).toEqual({ kind: 'rider', key: 'pinecrest', name: 'Mila Frost', why: 'called' });
+    expect(runGoal(d, input({ rematch: { name: 'Rook', time: 112.2 } }))?.time).toBeUndefined();
+    expect(runGoal(d, input({ called: { name: 'vik_sleds', time: 107.6 } }))).toMatchObject({ name: 'vik_sleds', time: 107.6 });
   });
 
   it('with every mountain open by ghosts: your best here, else a first time here', () => {
@@ -110,6 +139,52 @@ function title(over: Partial<TitleModel> = {}): TitleModel {
     ...over,
   };
 }
+
+// (r1, n1, n19: the results' rematch and a call held here.)
+describe('a rival called here, and the results’ rematch', () => {
+  const rematch = (name: string): Pick<PrimaryButton, 'kind' | 'goal'> => ({ kind: 'rematch', goal: { kind: 'rematch', names: [name] } });
+
+  it('a call held on Ember, a duel with Suki Ember lost by 1.5 s: the next run is the duel, so the button stays "Rematch Suki Ember"', () => {
+    const d = save({ runs: 30, ghostsPassed: 30 });
+    const next = runGoal(d, input({ key: 'ember', mi: 2, duel: { name: 'Suki Ember', time: 121.6 }, called: { name: 'Tam Skerry', time: 118 } }));
+    expect(next?.kind).toBe('duel');
+    expect(rematchGivesWay(rematch('Suki Ember'), next)).toBe(false);
+  });
+
+  it('a rematch with another rider gives way to the call when the call is the next goal; never to a call of the same rider', () => {
+    const d = save({ runs: 30, ghostsPassed: 30 });
+    const next = runGoal(d, input({ called: { name: 'Tam Skerry', time: 118 } }));
+    expect(rematchGivesWay(rematch('Juno Vale'), next)).toBe(true);
+    expect(rematchGivesWay(rematch('Tam Skerry'), next)).toBe(false);
+    expect(rematchGivesWay({ kind: 'again', goal: null }, next)).toBe(false);
+    expect(rematchGivesWay(rematch('Juno Vale'), runGoal(d, input()))).toBe(false);
+  });
+
+  it('a call is offered only where the next run can carry it: not before a duel, the final or a friend’s challenge', () => {
+    const d = save({ runs: 30, ghostsPassed: 30 });
+    expect(callOpen(runGoal(d, input()))).toBe(true);
+    expect(callOpen(runGoal(d, input({ called: { name: 'Tam Skerry', time: 118 } })))).toBe(true);
+    expect(callOpen(runGoal(d, input({ duel: { name: 'Suki Ember', time: 121.6 } })))).toBe(false);
+    expect(callOpen(runGoal(d, input({ final: true })))).toBe(false);
+    expect(callOpen(null)).toBe(false);
+  });
+
+  it('the rider called is promised to the field, and the field holds them beside a grudge and a full field', () => {
+    const pool = (JSON.parse(readFileSync(join(process.cwd(), 'src', 'data', 'ghosts', 'pinecrest.json'), 'utf8')) as { ghosts: Array<{ name: string; score: number; record: string; distance: number; ticks: number; finishTick?: number }> }).ghosts;
+    const [called, grudge] = [pool[3], pool[9]];
+    const d = save({ runs: 30, ghostsPassed: 30 });
+    const g = runGoal(d, input({ called: { name: called.name, time: null } }));
+    const promised = goalPromiseOf(g, 'pinecrest', { rematch: null, called, rung: null });
+    expect(promised).toMatchObject({ key: 'pinecrest', name: called.name, record: called.record });
+    // (Not a rider a withheld list names, nor a goal for another key.)
+    expect(goalPromiseOf(g, 'pinecrest', { rematch: null, called: { ...called, name: KING.name }, rung: null })).toBeNull();
+    expect(goalPromiseOf(g, 'ember', { rematch: null, called, rung: null })).toBeNull();
+    for (const seed of [1, 2, 3, 4, 5]) {
+      const field = pickField({ pool: pool as unknown as Parameters<typeof pickField>[0]['pool'], kind: 'pool', mood: Mood.None, event: ChaosEvent.None, count: 8, anchor: 130, seed, bestScore: 0, you: null, grudge: { name: grudge.name, score: grudge.score, record: grudge.record }, friend: null, promised, key: 'pinecrest' });
+      expect(field.map((f) => f.name)).toContain(called.name);
+    }
+  });
+});
 
 describe('Ride names the goal', () => {
   it('on a first visit: the ghosts that open Frostfang, never the mountain alone', () => {
