@@ -343,6 +343,12 @@ export class MarqueeWorld {
     return this.verbs?.quiet ?? false;
   }
 
+  /** Round 12 (b1, the critics' recheck): a won piece whose snow stays a clean landing's (VerbWorld.quietWin), asked by the
+   *  win's beat (rewards.ts): on the frame the piece is decided, quietLanding() has already let go. */
+  quietWin(key: string): boolean {
+    return this.verbs?.quietWin(key) ?? false;
+  }
+
   /** Where the hero cone stands (the palette's massif.heroAz, degrees): the eruption rises from it. */
   setConeBearing(deg: number): void {
     this.coneAz = deg;

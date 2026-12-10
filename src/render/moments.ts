@@ -5,6 +5,7 @@ import type { Snap } from '../game/run';
 import { CHUNK_LEN, type Course } from '../sim/course';
 import * as simConsts from '../sim/sim';
 import { TUMBLE_TICKS, type Sim, type SimEvent } from '../sim/sim';
+import { finishRate, type FinishView } from '../game/timescale';
 import type { ChaseCamera } from './camera';
 import { crowdRoar } from './crowd';
 import { runnersOnSnow, shakeCrowns } from './nearfield';
@@ -28,7 +29,7 @@ export interface MomentView {
   dt: number;
   time: number;
   sim: Sim | null;
-  feel?: { reduced: boolean };
+  feel?: { reduced: boolean; finish?: FinishView | null };
 }
 
 /** What moments.ts needs of the world. */
@@ -54,16 +55,8 @@ export function fallCuts(k: Readonly<Record<string, unknown>>): readonly [number
 }
 const FALL_CUTS = fallCuts(simConsts as unknown as Record<string, unknown>);
 
-/** The finish's render-time ease: full speed over the line, down to FINISH_SLOW by a third of a second,
- *  held to 1.1 s, and back to full by 2.2 s (render seconds since the line). */
-const FINISH_SLOW = 0.38;
-export function finishRate(t: number): number {
-  const s = (x: number) => {
-    const k = x < 0 ? 0 : x > 1 ? 1 : x;
-    return k * k * (3 - 2 * k);
-  };
-  return t < 1.1 ? 1 + (FINISH_SLOW - 1) * s(t / 0.35) : FINISH_SLOW + (1 - FINISH_SLOW) * s((t - 1.1) / 1.1);
-}
+/** The finish's render-time ease (round 12, b1: one clock for the sled and the ghosts, game/timescale.ts FinishClock). */
+export { finishRate };
 
 /** Seconds the crowds' roar holds after the finish, and how fast a lift dies away (per second). */
 const ROAR_HOLD = 6;
@@ -210,10 +203,14 @@ export class Moments {
 
   /** The finish eases render time, never the sim: past the line the picture plays the sled's coast back
    *  through a clock that dips to FINISH_SLOW and returns, from the frames the sim has already run. It
-   *  ends up on the same spot, later. Rewrites this frame's view (its snapshot, dt and clock) in place. */
+   *  ends up on the same spot, later. Rewrites this frame's view (its snapshot, dt and clock) in place.
+   *  (Round 12, b1: with the finish's clock in the feel, the coast is kept by the sim's tick and played at the clock's
+   *  eased tick, the same tick every ghost is posed at, so a rider just behind crosses behind you in the picture too.
+   *  Without it, as on the title's reel, the old clock of its own.) */
   ease(v: MomentView): void {
     const st = v.sim?.s;
     if (!st || !st.finished || v.feel?.reduced) return;
+    const clk = v.feel?.finish ?? null;
     const s = v.snap;
     const i = this.histN;
     if (i < HIST && (i === 0 || st.speed > 0.01)) {
@@ -226,23 +223,32 @@ export class Moments {
       h[o + 4] = s.vz;
       h[o + 5] = s.heading;
       h[o + 6] = s.speed;
-      h[o + 7] = this.real;
+      h[o + 7] = clk ? clk.raw : this.real;
       this.histN = i + 1;
     }
     this.real += v.dt;
-    const rate = finishRate(this.shown);
-    const dt = v.dt * rate;
-    this.shown = Math.min(this.real, this.shown + dt);
-    this.lag += v.dt - dt;
+    let dt: number;
+    let at: number;
+    if (clk) {
+      dt = v.dt * clk.rate;
+      this.shown = clk.shown;
+      this.lag = clk.real - clk.shown;
+      at = clk.tick;
+    } else {
+      dt = v.dt * finishRate(this.shown);
+      this.shown = Math.min(this.real, this.shown + dt);
+      this.lag += v.dt - dt;
+      at = this.shown;
+    }
     // Where the eased clock falls in the coast.
     let k = this.histN - 1;
     const h = this.hist;
-    while (k > 0 && h[k * 8 + 7] > this.shown) k--;
+    while (k > 0 && h[k * 8 + 7] > at) k--;
     const o = k * 8;
     const n = Math.min(this.histN - 1, k + 1);
     const p = n * 8;
     const span = h[p + 7] - h[o + 7];
-    const u = span > 1e-5 ? Math.max(0, Math.min(1, (this.shown - h[o + 7]) / span)) : 0;
+    const u = span > 1e-5 ? Math.max(0, Math.min(1, (at - h[o + 7]) / span)) : 0;
     const out = (this.eased ??= { ...s });
     Object.assign(out, s);
     out.x = h[o] + (h[p] - h[o]) * u;

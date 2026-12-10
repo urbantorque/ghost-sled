@@ -21,7 +21,7 @@ import { CHAIN_TICKS, DUEL_GIFTS, DuelTracker, ExtraGifts, GapReadout, LEVEL_IN_
 import { BANK_MS, bankHeader, bankTier, fuseLevel } from './stake';
 import { StompStreak, stompTitle } from './streak';
 import { planShots, type Shot } from './shots';
-import { APEX_CURVE, APEX_S, CRASH_CURVE, STOMP_HOLD_SCALE, stompHoldS, TimeScale } from './timescale';
+import { APEX_CURVE, APEX_S, CRASH_CURVE, closeFinishOf, FALL_HOLD_S, FALL_STOP_S, FinishClock, LAMPLIT_HOLD_S, STOMP_HOLD_SCALE, stompHoldS, TimeScale, WIN_CURVE } from './timescale';
 
 // The director: turns this frame's sim events, race events and sim state into Beats (named moments)
 // and continuous Feel, once per frame, before any consumer runs. The app hands the same beat list to
@@ -173,6 +173,8 @@ export interface DirectorOutput {
 const LOG_MAX = 4096;
 /** Stomp hit-stop by streak (1, 2, 3, 4, 5+), seconds on the sim feed at 0.35. */
 const STOMP_STOP = [0.13, 0.15, 0.17, 0.19, 0.19];
+/** Round 12 (b1, the critics' recheck): the fall's stop's tag (TimeScale.cancelFeed ends it at the line). */
+const FALL_STOP_TAG = 'fall';
 const HITSTOP_SCALE = 0.35;
 /** A max drift's release (tier 3) freezes the feed longer than a single stomp (STOMP_STOP[0]) and
  *  under a double: at 0.07 s it landed weaker than the stomp it outranks. Tiers 1 and 2 have none. */
@@ -343,6 +345,11 @@ interface Pop {
 
 export class Director {
   readonly time: TimeScale;
+  /** Round 12 (b1, R3): the finish's eased clock. The app steps it each frame over the line (its tick poses the ghosts);
+   *  the world reads it through Feel. A new run resets it. */
+  readonly finish = new FinishClock();
+  /** Round 12 (b1, R3): the close finish at this run's line, or null. */
+  private close: Feel['close'] = null;
   /** A mirrored run (the modes lane): the picture is flipped, so a gate's offers are named left to right as the
    *  player sees its arches, the sim's order turned round. */
   mirrored = false;
@@ -756,6 +763,8 @@ export class Director {
     this.crashT = -1;
     this.lineCrossed = false;
     this.finishT = -1;
+    this.finish.reset();
+    this.close = null;
     this.resetWreck();
     this.pops.length = 0;
     this.unlockDone.clear();
@@ -1140,6 +1149,10 @@ export class Director {
           // A set piece's verb as the sim plays it (src/sim/moments.ts).
           const m = this.run?.marquee?.find((q) => q.index === e.index);
           if (m) this.push({ type: 'moment', tick: p.tick, key: m.key, verb: m.verb, phase: e.phase, n: e.n, of: e.of }, sim);
+          // (Round 12, b1: a set piece won eases the picture's own motion, never the sim: timescale.ts WIN_CURVE. The critics'
+          // review: only with its beat, so never an ease with no win to see; and never over a curve still playing, a ward's
+          // or a hero frame's, which it would have cut short: the ward's time is today's.)
+          if (m && e.phase === 'won' && motion && !this.time.curveLive('render')) this.time.curve(WIN_CURVE, 'render');
           break;
         }
         case 'legend': {
@@ -1284,6 +1297,9 @@ export class Director {
           // it cost; the run goes on, so no crash beat follows.
           if (e.phase === 'start') this.streak.crash();
           if (e.phase === 'start') this.fellAt = sim.distance;
+          // (Round 12, b1: the hit of a fall stops the world a moment; in a tumble the rider has nothing to steer.)
+          if (e.phase === 'start' && motion) this.time.pulse(HITSTOP_SCALE, FALL_STOP_S, 'feed', FALL_STOP_TAG);
+          if (e.phase === 'start' && motion) this.time.pulse(STOMP_HOLD_SCALE, FALL_HOLD_S, 'render');
           const b: BeatOf<'tumble'> = { type: 'tumble', tick: p.tick, phase: e.phase, cause: e.cause, left: e.left, free, x: sim.s.x, z: sim.s.z };
           // (Round 11, clear3: a fall with a cell lit under Comet's Tail, which never lets the lantern save you: said why.)
           // (Round 11, clear5: by the cells lit as the event came, not the lantern at the frame's end: the fall had drained
@@ -1311,9 +1327,15 @@ export class Director {
         case 'finish': {
           const place = placeAtFinish(f.tracks, e.tick);
           this.finishT = 0;
+          // (Round 12, b1, the critics' review and recheck: the fall's stop, this lane's, ends at the line, its picture half
+          // playing on. Today's stops begun before the line, a stomp's, a combo banked on it, a ward's, play out as today.)
+          this.time.cancelFeed(FALL_STOP_TAG);
+          // (Round 12, b1: a rider within half a second either way makes it a close finish: its beat, its wait.)
+          this.close = closeFinishOf(f.tracks, e.tick);
+          this.finish.setClose(this.close !== null && motion);
           const bt = run?.bestTimeAtStart;
           const pb = typeof bt === 'number' ? e.tick / 60 < bt : (run?.bestDistAtStart ?? 0) > 0;
-          this.push({ type: 'finish', tick: p.tick, bonus: e.bonus, seconds: e.tick / 60, rank: place.rank, of: place.of, pb }, sim);
+          this.push({ type: 'finish', tick: p.tick, bonus: e.bonus, seconds: e.tick / 60, rank: place.rank, of: place.of, pb, ...(this.close ? { close: this.close } : {}) }, sim);
           break;
         }
         case 'grind':
@@ -1335,6 +1357,8 @@ export class Director {
           // sheet's reader saw a boost, then a line that counted nothing, and could not say why.)
           const why = e.what === 'lineOut' && e.n === 0 && e.why === 'miss' && sim.s.dash > 0 ? 'boost' : (e.why ?? null);
           this.push({ type: 'lamplit', tick: p.tick, phase: e.what === 'lamp' ? 'lamp' : e.what === 'lineLit' ? 'lit' : 'out', line: ln.index, n: e.n, of: ln.lamps.length, why, ground: ln.ground, side: ln.side }, sim);
+          // (Round 12, b1: a line lit holds the picture a moment, as a stomp's does: the render channel only.)
+          if (e.what === 'lineLit' && motion) this.time.pulse(STOMP_HOLD_SCALE, LAMPLIT_HOLD_S, 'render');
           break;
         }
         case 'synergy': {
@@ -1448,6 +1472,8 @@ export class Director {
     feel.shakeScale = this.time.shake;
     feel.crashT = this.crashT;
     feel.finishT = this.finishT;
+    feel.finish = this.finish.on ? this.finish : null;
+    feel.close = this.close;
     feel.duelId = this.duels.open;
     if (run && line >= 150) {
       const k = this.newGroundAt >= 0 ? Math.max(0, 1 - (now - this.newGroundAt) / 0.6) : 0;

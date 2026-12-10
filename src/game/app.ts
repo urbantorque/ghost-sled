@@ -32,7 +32,7 @@ import { RESULTS_TIMING, REVEAL_TIMING } from '../ui/timing';
 import { TRAVEL_TIMING } from '../ui/title';
 import { forgetSeatedPortraits, prewarmSledPortraits, setSledPortraits } from '../ui/portraits';
 import type { AlmanacModel, GarageShelf, GhostKind, HintKind, HudModel, MountainCard, PaintCard, ResultsModel, ResultsSpine, TitleDoor, TitleIntro, TitleSpine, LanternTownView, SettingsModel, TitleModel, TitleTrial, TitleTwelve, TwelveRung } from '../ui/contract';
-import { CRASH_PACK_MAX_MS, CRASH_PACK_NEAR_M, CRASH_RESULTS_MS, CRASH_RESULTS_REDUCED_MS, FINISH_RESULTS_MS, FINISH_SKIP_MS, IDLE_FEEL } from './beats';
+import { CRASH_PACK_MAX_MS, CRASH_PACK_NEAR_M, CRASH_RESULTS_MS, CRASH_RESULTS_REDUCED_MS, FINISH_SKIP_MS, IDLE_FEEL, finishWaitMs } from './beats';
 import { type OldLink, linkLine, linkMountain, readChallengeLink, targetZ } from './challenge';
 import type { Director } from './director';
 import { anchorFor, fieldCount, pickField, poolTime, recentFor } from './field';
@@ -49,7 +49,6 @@ import { KEPT_PAINTS, PAINTS, paintById } from './paints';
 import { SLED_SHOP, TIER_NAMES, creditLines, fitTier, linesToGo, sledShop, tierState, tiersOn, trackOf, trackPrice } from './tracks';
 import { HATS, ORNAMENTS, SCARVES, SETS, SHELVES, SOUNDS, type ShelfId, type Source, TRAILS, freeItem, hatById, onSale, onShelf, ornamentById, scarfById, setPiecesFor, soundById, sourceLine, trailById } from './garage';
 import type { GarageItemView, GaragePieceShelf, GarageShelfKey, GarageSledView, GarageView, GarageAct } from '../ui/garageview';
-import { WARD_CURVE } from './timescale';
 import { courseFor, eventsFor } from '../sim/course';
 import { rollForVariant } from '../sim/moments';
 import { HintCoach, LENS_NEAR_M } from './hints';
@@ -61,6 +60,8 @@ import { type MissionCtx, type MissionResult, type MissionState, RunSummary, mis
 import { challengeShareTitle, crashLine, dailyHook, ellipsize, friendLine, liveMissionViews, missionsCrossed, nextUnlock, resultsRaceLine, runAgainLabel, runPay, titleGreeting } from './progress';
 import { ResolutionScaler, TierController, deviceClimbCeiling, guessTier } from './quality';
 import { Rumble } from './rumble';
+import { wardPickOf, wardTime } from './wardab';
+import { WARD_CURVE, type TimeChannel, type TimeKey } from './timescale';
 import { type InputSource, Run, type RunExtra, copySnap, emptySnap, lerpSnap } from './run';
 import { charmGatesOf, charmPoolOf, firstRunOf } from './charmpool';
 import { lanternSignals } from './charmsignals';
@@ -129,6 +130,9 @@ const DEV = new URLSearchParams(location.search);
 const DEV_ON = import.meta.env.DEV || DEV.has('debug');
 /** Round 12, the feel lab (feeldev.ts): the dev server's feel build, `?debug&feel=airBoost,softCap`. Null in a release. */
 const FEEL = import.meta.env.DEV ? feelSwitches(DEV.get('feel'), DEV.get('sens')) : null;
+/** Round 12 (b1): the ward's time for the owner's A/B (wardab.ts), `?ward=short` or `?ward=render` on the dev server; in a
+ *  release today's, written out here, so the build carries nothing of the A/B (its curves and its reader fold away). */
+const WARD: { keys: readonly TimeKey[]; channel: TimeChannel } = import.meta.env.DEV ? wardTime(wardPickOf(DEV.get('ward'))) : { keys: WARD_CURVE, channel: 'both' };
 /** The attract reel starts at least 6 s into the replays: before that its riders sit on top of each
  *  other at the start line, where the ghost layer fades them, so the title showed no race at all.
  *  Within the first 30 s it starts where two riders duel side by side (pickAttractHero). */
@@ -198,8 +202,9 @@ export class App {
   private ui!: UI;
   private audio = new AudioEngine();
   private input!: InputController;
-  /** The pad's rumble: only while the pad is the last input used, the setting is on and motion is not reduced. */
-  private readonly rumble = new Rumble({ pad: () => this.input.activePad(), on: () => this.input.mode === 'gamepad' && this.save.data.settings.rumble && !reduced() });
+  /** The pad's rumble: only while the pad is the last input used, the setting is on and motion is not reduced. (Round 12,
+   *  b1: and a phone's touch pulse on the same terms, touch the last input used.) */
+  private readonly rumble = new Rumble({ pad: () => this.input.activePad(), on: () => this.input.mode === 'gamepad' && this.save.data.settings.rumble && !reduced(), buzz: () => this.input.mode === 'touch' && this.save.data.settings.rumble && !reduced() });
   private ghosts = new GhostManager();
   /** Turns each frame's sim and race events into beats and feel (window.__gs.director for probes). (Round 10, the load
    *  lane: a chunk of its own, made once the title is up, loadDirector; a run waits for it, so from Ride on it is there.) */
@@ -3552,7 +3557,8 @@ export class App {
   }
 
   /** The finish line. The race is over and the run is safe in the save; the sled coasts on through the
-   *  town square, and the results open after FINISH_RESULTS_MS (a tap skips). Never a crash: nothing
+   *  town square, and the results open after finishWaitMs (a tap skips; round 12, b1: a close finish's beat waits
+   *  longer). Never a crash: nothing
    *  here passes through crashed(), and a wreck's note, revive and cause do not apply. */
   private crossedLine(): void {
     // (A night's carry is what the rider holds at the line, before the coast through the town.)
@@ -3568,7 +3574,7 @@ export class App {
     const seq = ++this.crashSeq;
     setTimeout(() => {
       if (this.phase === 'finished' && seq === this.crashSeq) this.showResults();
-    }, FINISH_RESULTS_MS);
+    }, finishWaitMs(this.director.finish.close));
   }
 
   private crashed(): void {
@@ -4846,7 +4852,9 @@ export class App {
     // Ghosts keep riding past you while you tumble and read the results, on the scaled clock, so the
     // pack slows and holds with the crash beat and never jumps.
     if (!riding) this.crashTicks += renderDt * 60;
-    const tick = riding ? sim.tick - 1 + alpha : sim.tick + this.crashTicks;
+    // (Round 12, b1: over the line every ghost is posed on the finish's eased clock, the sled's coast's, so a rider just
+    // behind crosses behind you in the picture as it did in the race. timescale.ts FinishClock.)
+    const tick = sim.finished ? this.director.finish.step(riding ? sim.tick - 1 + alpha : sim.tick + this.crashTicks, renderDt, reduced()) : riding ? sim.tick - 1 + alpha : sim.tick + this.crashTicks;
 
     // Ghost poses and race events.
     const last = sim.course.stages[sim.course.stages.length - 1];
@@ -4864,8 +4872,10 @@ export class App {
     const events = drained.map((p) => p.e);
     for (const e of events) {
       if (e.type === 'skyGate') this.gatesThisRun.push(e.id);
-      // A ward cracks the lantern open with a beat of slow motion (round 6): the picture's clock only.
-      else if (e.type === 'ward') time.curve(WARD_CURVE, 'both');
+      // A ward cracks the lantern open with a beat of slow motion (round 6). Today's, which ships, plays on both channels:
+      // the sim's feed and the picture slow together under the hands. (Round 12, b1: the dev server's A/B, wardab.ts, can
+      // play a shorter one, or one on the picture's clock only.)
+      else if (e.type === 'ward') time.curve(WARD.keys, WARD.channel);
     }
     // (Round 11, the main lane at qa's merge, DECISIONS 444: ticks in the air, not frames. Every reader takes it as ticks
     // (airTicks / 60 s), so at 144 and 165 Hz a flight read 2.4 and 2.75 times as long: every hop rang, the lens swung out
@@ -4950,6 +4960,7 @@ export class App {
     this.ui.beats(out.beats);
     // Before this frame's raw sounds, so streak and whisker data are known when they play.
     this.audio.beats(out.beats);
+    this.rumble.beats(out.beats);
     for (const e of events) {
       this.audio.simEvent(e);
       this.rumble.simEvent(e);

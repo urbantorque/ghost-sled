@@ -964,8 +964,92 @@ async function renderPieces(): Promise<Record<string, number | number[]>> {
   return out;
 }
 
+/**
+ * Round 12 (the b1 lane, S2 and R3): the win's family layers and the close finish, offline, by renderPieces' method. Each
+ * decision is rendered whole (the shared win, the piece's sting and, where it is on, the family layer) and again with the
+ * layer held back, so the layer's own weight is the difference; the finish is rendered plain, close and held off, and close
+ * and lost. Per render: its peak (dBFS, after the master chain) and its loudest 400 ms window's RMS, and for the finishes
+ * the RMS of the photo's hold (0.6 to 2.2 s after the line) and of the verdict (2.3 to 3.3 s).
+ *   window.__gs.audio.debugRender('body')
+ */
+async function renderBody(): Promise<Record<string, number | number[]>> {
+  const out: Record<string, number | number[]> = {};
+  const one = async (secs: number, at: number, fire: (core: Core, t: number) => void, layer: boolean, windows: ReadonlyArray<[string, number, number]> = []): Promise<void> => {
+    const ctx = new OfflineAudioContext(2, Math.ceil(SR * secs), SR);
+    const core = new Core(ctx);
+    await core.graph.ready;
+    core.graph.setMaster(1, 0);
+    core.graph.music.setLevel(0, 0);
+    core.graph.sfx.setLevel(1, 0);
+    core.music.enabled = false;
+    core.music.setTarget('run', Mood.None, 'alpine');
+    const amb = core.ambience as unknown as { out: GainNode; tone: GainNode };
+    for (const g of [amb.out.gain, amb.tone.gain]) {
+      g.cancelScheduledValues(0);
+      g.setValueAtTime(0, 0);
+    }
+    if (!layer) Object.assign(core.sfx as unknown as Record<string, unknown>, { winLayer() {}, closeFinish() {} });
+    let fired = false;
+    core.tick(0, LOOKAHEAD);
+    for (let k = 1; k * STEP < secs - 0.05; k++) {
+      ctx.suspend(k * STEP).then(
+        () => {
+          try {
+            const t = ctx.currentTime;
+            if (!fired && t >= at - 1e-6) {
+              fired = true;
+              fire(core, at + 0.006);
+            }
+            core.tick(t, LOOKAHEAD);
+          } finally {
+            void ctx.resume();
+          }
+        },
+        () => undefined,
+      );
+    }
+    const buf = await ctx.startRendering();
+    const L = buf.getChannelData(0);
+    const R = buf.getChannelData(1);
+    let peak = 0;
+    for (let i = 0; i < L.length; i++) peak = Math.max(peak, Math.abs(L[i]), Math.abs(R[i]));
+    const rms = (a: number, b: number): number => {
+      let acc = 0;
+      const i0 = Math.max(0, Math.floor(a * SR));
+      const i1 = Math.min(L.length, Math.floor(b * SR));
+      for (let i = i0; i < i1; i++) acc += (L[i] * L[i] + R[i] * R[i]) / 2;
+      return Math.round(db(Math.sqrt(acc / Math.max(1, i1 - i0))) * 10) / 10;
+    };
+    let loud = -180;
+    for (let a = at; a + 0.4 <= secs; a += 0.1) loud = Math.max(loud, rms(a, a + 0.4));
+    return void Object.assign(out, { [`${name}.peak`]: Math.round(db(peak) * 10) / 10, [`${name}.loud`]: loud }, Object.fromEntries(windows.map(([w, a, b]) => [`${name}.${w}`, rms(at + a, at + b)])));
+  };
+  let name = '';
+  const beat = (core: Core, b: Beat, t: number): void => {
+    core.sfx.frame([b]);
+    core.sfx.beat(b, t);
+  };
+  const moment = (key: string, verb: string): Beat => ({ type: 'moment', tick: 0, key, verb, phase: 'won', n: 3, of: 3 }) as unknown as Beat;
+  // A piece of each family, and a second counted one.
+  const PIECES: ReadonlyArray<[string, string, string]> = [['counted', 'firstdrop', 'rings'], ['counted2', 'emberstreet', 'gates'], ['held', 'mirror', 'slide'], ['race', 'cindergate', 'race'], ['air', 'caldera', 'surge'], ['air2', 'petals', 'steps']];
+  for (const [fam, key, verb] of PIECES) {
+    for (const layer of [false, true]) {
+      name = `won.${fam}.${layer ? 'with' : 'without'}`;
+      await one(4, 1, (c, t) => beat(c, moment(key, verb), t), layer, [['first', 0, 1]]);
+    }
+  }
+  const finish = (gap: number | null): Beat => ({ type: 'finish', tick: 0, bonus: 0, seconds: 60, rank: 1, of: 4, pb: false, ...(gap === null ? {} : { close: { id: 1, name: 'Juno Vale', kind: 'pool', gap } }) }) as unknown as Beat;
+  const W: ReadonlyArray<[string, number, number]> = [['hold', 0.6, 2.2], ['verdict', 2.3, 3.3]];
+  for (const [what, gap, layer] of [['plain', null, false], ['closeWon', 0.2, true], ['closeLost', -0.2, true]] as const) {
+    name = `finish.${what}`;
+    await one(6, 1, (c, t) => beat(c, finish(gap), t), layer, W);
+  }
+  return out;
+}
+
 export async function renderMix(kind: string, seconds = 8, opts: RenderOpts = {}): Promise<Record<string, number | number[]>> {
   if (kind === 'pieces') return renderPieces();
+  if (kind === 'body') return renderBody();
   if (kind === 'layers') return renderLayers();
   if (kind === 'descent') return renderDescent();
   if (kind === 'scape' || kind === 'scapeOnly' || kind === 'scapeMusic') return renderScape(kind, seconds, opts);
