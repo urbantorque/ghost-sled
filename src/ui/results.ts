@@ -6,8 +6,8 @@ import { fmt, metres, ordinal, progFigures, seconds } from './fmt';
 import { b9, closeTopSheet, ico9, medalDisc, openSheet, sheetFrame, topSheet } from './kit9';
 import { reduced } from './motion';
 import { paidLines, paidTotal } from './paid';
-import { GIFTS_SAID_RUNS, SettleOnce, Story, eventMedal, storyButton } from './sequence';
-import { curly, nb, prize } from './words';
+import { GIFTS_SAID_RUNS, LONG_LABEL, SettleOnce, Story, eventMedal, rivalOffers, storyButton } from './sequence';
+import { curly, keepLast, nb, prize } from './words';
 import { adNote, adTag } from './adui';
 import { tr as trAd } from './deck/platform';
 import { DETAILS, td } from './deck/details';
@@ -62,8 +62,11 @@ export class Results {
   private readonly landedRows = new Set<number>();
   /** The settle signal (the "button" beat), once a results. */
   private readonly settle = new SettleOnce();
-  /** Round 12 (r1, n10): what the results say aloud that focus does not (a rival called or stopped). */
+  /** Round 12 (r1, n10): what the results say aloud that focus does not (a rival called, stopped or refused). One node,
+   *  kept across update(), seated inside Details while it is up (the recheck's n22: beside an aria-modal dialog a
+   *  screen reader prunes it), else beside the results. */
   private readonly live: HTMLElement;
+  private readonly liveHome: HTMLElement;
   inputMode: InputMode = 'keyboard';
 
   constructor(
@@ -76,7 +79,9 @@ export class Results {
     this.layer = new Layer(this.el, 200);
     parent.append(this.el);
     this.live = h('p', 'gs9-sr');
+    this.live.setAttribute('role', 'status');
     this.live.setAttribute('aria-live', 'polite');
+    this.liveHome = parent;
     parent.append(this.live);
     // A tap anywhere but on a control, or any key, lands the story whole (the key still does what it does: Space is
     // the game's Run Again once the results have been up 700 ms).
@@ -111,6 +116,7 @@ export class Results {
     const back = this.backTo && m === this.prev ? this.backTo : null;
     this.backTo = null;
     this.prev = null;
+    this.live.textContent = '';
     this.stamped.clear();
     this.landedRows.clear();
     this.pending.clear();
@@ -135,11 +141,13 @@ export class Results {
 
   update(m: ResultsModel): void {
     if (!this.layer.open) return;
-    // (Round 12, r1, n10: a call made or stopped is said in a polite live region outside the screen, which a sheet makes
-    // inert; Details is drawn again under it, and focus goes back to the pressed control.)
+    // (Round 12, r1, n10: a call made, stopped or refused is said in a polite live region, which rides inside Details
+    // (the recheck's n22) and is said once Details is drawn again under it; focus goes back to the pressed control. A
+    // refusal is a rivalCall of its own, so another update carrying it on says nothing.)
     const was = this.prev?.rivalCall?.called ?? null;
     const now = m.rivalCall?.called ?? null;
-    if (this.prev?.rivalCall && m.rivalCall && was !== now) this.say(now !== null ? td('details.race.calledSay', { name: now }) : td('details.race.stoppedSay', { name: was ?? '' }));
+    const refused = m.rivalCall?.refused && m.rivalCall !== this.prev?.rivalCall ? m.rivalCall.refused : null;
+    const said = refused ? td('details.race.refusedSay', { name: refused }) : this.prev?.rivalCall && m.rivalCall && was !== now ? (now !== null ? td('details.race.calledSay', { name: now }) : td('details.race.stoppedSay', { name: was ?? '' })) : null;
     const fk = document.activeElement instanceof HTMLElement && this.el.contains(document.activeElement) ? (document.activeElement.dataset.fk ?? null) : null;
     const wasDetails = this.det !== null;
     const scroll = this.det?.el.querySelector<HTMLElement>('.gs9-sheet-body')?.scrollTop ?? 0;
@@ -157,9 +165,16 @@ export class Results {
     if (back && wasDetails && this.det?.el.contains(back)) back.dataset.first = '';
     if (back) back.focus({ preventScroll: true });
     else this.focusDefault();
+    if (said) this.say(said);
   }
 
-  /** Says a change no control shows where focus is (a polite live region beside the screen). */
+  /** The live region rides inside Details while it is up, else beside the results. */
+  private seatLive(): void {
+    const host = this.det?.el ?? this.liveHome;
+    if (this.live.parentElement !== host) host.append(this.live);
+  }
+
+  /** Says a change no control shows where focus is (a polite live region, inside Details while it is up). */
   private say(text: string): void {
     this.live.textContent = '';
     window.setTimeout(() => {
@@ -185,6 +200,7 @@ export class Results {
     this.clearTimers();
     this.closeDetails(false);
     this.layer.hide();
+    this.live.textContent = '';
   }
 
   /** Keyboard players land on the one button once it has come forward (the story itself until then, so no ring
@@ -306,9 +322,11 @@ export class Results {
       f.el.remove();
       this.det = null;
       this.el.dataset.view = 'story';
+      this.seatLive();
     });
     close = shut;
     this.det = { el: f.el, close: shut };
+    this.seatLive();
   }
 
   /** Closes Details (Escape, Backspace, B and its Back go through the sheet stack: ui.ts). */
@@ -463,27 +481,28 @@ function detailsBody(body: HTMLElement, m: ResultsModel, ctx: Ctx, hd: UIHandler
     // behind you is beaten already. Captured 11 Dec, run 12 from mid-10: Mila Frost, 3rd behind your 2nd, called, and Run
     // Again said "Beat Mila Frost's 2:10.7 here" of a time you had beaten.)
     const call = acts.call;
-    let offered = 0;
-    // (Round 12, r1, n12: a rider is offered only when ahead of this run and of your best as the run started too: a time
-    // your best has beaten is no goal. Your best's ghost when it rode, else the time it held.)
-    const bestG = order.find((g) => g.kind === 'you');
-    const bestSt: Standing | null = bestG ? ghostAt(bestG) : fin?.bestTime ? { time: fin.bestTime, distance: m.distance } : null;
-    const callBtn = (name: string, n: number): HTMLButtonElement | null => {
+    // (Round 12, r1, n12; the recheck's n15: a rider is offered only when ahead of this run and of your best, on the time
+    // it rides next, as the game checks the press: sequence.ts rivalOffers. The rider called keeps its stop wherever it
+    // finished.)
+    const offers = new Set(call ? rivalOffers(m) : []);
+    const pickOf = (g: ResultsGhost | null): boolean => !!call && !!g && g.kind !== 'you' && (offers.has(g.name) || call.called === g.name);
+    const callBtn = (name: string, fk: string): HTMLButtonElement | null => {
       if (!call) return null;
       const on = call.called === name;
-      // (Its words change with the pick, so it is no toggle for a screen reader: the label says which it is.)
-      return b9(ctx, 'quiet', td(on ? 'details.race.called' : 'details.race.call'), { cls: on ? 'gs12-call is-on' : 'gs12-call', fk: `call-${n}`, aria: td(on ? 'details.race.calledAria' : 'details.race.callAria', { name }), onClick: () => call.pick(on ? null : name) });
+      // (Its words change with the pick, so it is no toggle for a screen reader: the label says which it is, and the name
+      // a speech user says starts with it, WCAG 2.5.3: the recheck's n12.)
+      return b9(ctx, 'quiet', td(on ? 'details.race.called' : 'details.race.call'), { cls: on ? 'gs12-call is-on' : 'gs12-call', fk: `call-${fk}`, aria: td(on ? 'details.race.calledAria' : 'details.race.callAria', { name }), onClick: () => call.pick(on ? null : name) });
     };
     // (Round 12, r1, n53: the pick in a cell of its own after the time, the same width on every row, so the times keep
-    // one column whether or not a row has a button.)
-    const picks = !!call && (call.open || call.called !== null);
+    // one column whether or not a row has a button. The recheck's n10: the column only when a button is drawn.)
+    const picks = m.ghosts.some(pickOf);
     if (picks) list.classList.add('gs12-picks');
-    const add = (name: string, s: Standing, cls: string, ahead = false): void => {
+    const add = (name: string, s: Standing, cls: string, g: ResultsGhost | null = null): void => {
       const n = h('span', '', name);
       if (cls !== 'is-you') n.setAttribute('translate', 'no');
-      const pick = (cls === 'is-ghost' || cls === 'is-grudge') && ((call?.open && ahead && (!bestSt || aheadOf(s, bestSt))) || call?.called === name) ? callBtn(name, i) : null;
-      if (pick && call?.called !== name) offered++;
-      const li = row([h('span', 'gs9-order-n gs9-num', String(i++)), n], fig(s), cls);
+      const at = i++;
+      const pick = g && pickOf(g) ? callBtn(g.name, String(at)) : null;
+      const li = row([h('span', 'gs9-order-n gs9-num', String(at)), n], fig(s), cls);
       if (picks) li.append(h('span', 'gs12-call-c', pick));
       if (cls === 'is-you') li.setAttribute('aria-current', 'true');
       list.append(li);
@@ -494,7 +513,7 @@ function detailsBody(body: HTMLElement, m: ResultsModel, ctx: Ctx, hd: UIHandler
         add(td('details.race.you'), me, 'is-you');
         mine = true;
       }
-      add(g.kind === 'you' ? td(m.bestOld ? 'details.race.bestOld' : 'details.race.best') : g.name, ghostAt(g), g.kind === 'grudge' ? 'is-grudge' : g.kind === 'you' ? 'is-best' : 'is-ghost', !mine);
+      add(g.kind === 'you' ? td(m.bestOld ? 'details.race.bestOld' : 'details.race.best') : g.name, ghostAt(g), g.kind === 'grudge' ? 'is-grudge' : g.kind === 'you' ? 'is-best' : 'is-ghost', g);
     }
     if (!mine) add(td('details.race.you'), me, 'is-you');
     const notes: string[] = [];
@@ -511,9 +530,14 @@ function detailsBody(body: HTMLElement, m: ResultsModel, ctx: Ctx, hd: UIHandler
     // (Round 12, R1: each race to the pillars, which a busy moment in the run may have kept unsaid. Against your own best,
     // its own words: "You beat Your best to the pillars" read wrong. n58.)
     for (const r of m.ridden?.races ?? []) notes.push(r.best ? td(r.won ? 'details.race.pillarsWonBest' : 'details.race.pillarsLostBest') : td(r.won ? 'details.race.pillarsWon' : 'details.race.pillarsLost', { name: r.name }));
-    // (Round 12, r1, n53: how a pick works stands above the list it works on, where the buttons are first seen.)
-    const how = call && !call.called && offered > 0 ? notP(td('details.race.callHow')) : null;
-    body.append(section(td('details.sec.race'), how, list, ...notes.map((n) => notP(n))));
+    // (Round 12, r1, n53: how a pick works stands above the list it works on, where the buttons are first seen. The
+    // recheck's n11: while any pick button stands, so a press never moves the list from under the pointer.)
+    const how = picks ? notP(td('details.race.callHow')) : null;
+    // (The recheck's n10: a rival called here who did not ride this race, as when a duel took the place, is named with a
+    // stop, so a call can always be stopped where it was made.)
+    const held = call?.called ?? null;
+    const away = held !== null && !m.ghosts.some((g) => g.name === held) ? h('div', 'gs12-held', notP(td('details.race.heldAway', { name: held })), callBtn(held, 'held')) : null;
+    body.append(section(td('details.sec.race'), how, list, away, ...notes.map((n) => notP(n))));
   }
 
   // Your run: the clock at each stage line against your best, and what it did worth naming.
@@ -542,6 +566,7 @@ function detailsBody(body: HTMLElement, m: ResultsModel, ctx: Ctx, hd: UIHandler
   if (rd && rd.saves > 0) run.append(row(td('details.run.saves'), fmt(rd.saves)));
   if (rd?.survived.length) run.append(row(td('details.run.survived'), andList(rd.survived)));
   for (const f of rd?.finales ?? []) run.append(row(f.event, f.line));
+  for (const l of rd?.legends ?? []) run.append(row(l.name, l.line || null));
   for (const p of rd?.pieces ?? []) if (p.line) run.append(row(p.name, p.line));
   if (rd?.charms.length) run.append(row(td('details.run.charms'), andList(rd.charms)));
   if (m.bestCombo >= 1000) run.append(row(td('details.run.chain'), said(td('details.run.chainPoints', { n: fmt(m.bestCombo) }), 'bestCombo')));
@@ -644,11 +669,12 @@ function detailsBody(body: HTMLElement, m: ResultsModel, ctx: Ctx, hd: UIHandler
   // And the same one button at its foot, so Details never has to be closed to ride. (Round 9, the polish lane: the
   // sheet's own foot, under the list it ends, not over its last rows: openDetails puts it there.)
   const bw = storyButton(m);
-  const t = h('span', 'gs9-go-t', h('span', 'gs9-go-v', bw.label), bw.why ? h('span', 'gs9-go-why', bw.why) : null);
+  // (The recheck's n14: as the story's own: the smaller size from LONG_LABEL, and a reason never ending on one word.)
+  const t = h('span', 'gs9-go-t', h('span', 'gs9-go-v', bw.label), bw.why ? h('span', 'gs9-go-why', keepLast(bw.why)) : null);
   t.querySelector('.gs9-go-v')?.setAttribute('translate', 'no');
   const key = acts.mode === 'touch' ? null : acts.mode === 'gamepad' ? padBtn(tr('results.pad.go')) : kbd(tr('results.key.go'));
   key?.setAttribute('aria-hidden', 'true');
-  const again = b9(ctx, 'primary', [t, key], { icon: 'play', fk: 'again-det', sound: 'confirm', gameKey: true, aria: bw.aria, cls: `gs9-go${[...bw.label].length > 18 ? ' is-long' : ''}`, onClick: () => hd.onRunAgain() });
+  const again = b9(ctx, 'primary', [t, key], { icon: 'play', fk: 'again-det', sound: 'confirm', gameKey: true, aria: bw.aria, cls: `gs9-go${[...bw.label].length >= LONG_LABEL ? ' is-long' : ''}`, onClick: () => hd.onRunAgain() });
   if (key) again.setAttribute('aria-keyshortcuts', 'Space');
   return h('div', 'gs9-det-go', again);
 }

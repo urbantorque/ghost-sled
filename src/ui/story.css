@@ -539,6 +539,24 @@
   color: var(--c-ghost);
 }
 
+/* (r1, the recheck's n10: a rival called here who did not ride this race: the line naming them, and its stop beside it.) */
+.gs12-held {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-3);
+  margin-top: var(--sp-2);
+}
+
+.gs12-held > .gs9-det-p {
+  margin-top: 0;
+  min-width: 0;
+}
+
+.gs12-held > .gs12-call {
+  flex: none;
+}
+
 /* Round 12 (R1, R4): the verdict and the stage to find, in the points line's place, never leave one word on a line of
    its own (11 Dec, the blind critic: "The Ice / Cavern", "The Crevasse / Fields"). */
 .gs9-mo > .gs9-mo-vd,

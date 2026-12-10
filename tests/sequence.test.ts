@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { ResultsGhost, ResultsModel, RewardCard } from '../src/ui/contract';
 import { rankBar } from '../src/game/spineview';
-import { STORY_TIMING, SettleOnce, barSegments, fillPlan, nearLine, storyButton, storyReward } from '../src/ui/sequence';
+import { STORY_TIMING, SettleOnce, barSegments, fillPlan, nearLine, rivalOffers, storyButton, storyReward } from '../src/ui/sequence';
 
 // The results in three beats (round 9, U2): how you did, the one reward that matters most turned over with Rider
 // Rank's bar at its foot, and the one button with its reason, in about 2.5 s. These pin the story's arithmetic: what
@@ -205,6 +205,28 @@ describe('the one button', () => {
     // (Beat one names the rider just ahead, so the button does not say the name again.)
     expect(b.label).toBe('Rematch');
     expect(b.aria).toMatch(/Pip Thistle/);
+  });
+
+  // (r1, the recheck's n15: the time the rider rides next, its own run, never where this race took a rider reading you;
+  // and none your best has beaten.)
+  it("a rematch's reason is the time the rival rides next, and no time your best has beaten", () => {
+    const rematch = (g: ResultsGhost, best: number | null) =>
+      storyButton(model({ finish: { seconds: 171.4, medal: 0, splits: [], bestTime: best, newBest: false }, ghosts: [g], runAgainLabel: { text: 'Rematch Pip Thistle', aria: 'Rematch Pip Thistle' }, spine: { ...spineStub(), primary: { kind: 'rematch', text: 'Rematch Pip Thistle', sub: '5.3 s behind', aria: 'Rematch Pip Thistle' } } }));
+    expect(rematch({ ...ghost('Pip Thistle', 166.1), real: 168.4 }, null).why).toBe('2:48.4 to beat');
+    expect(rematch({ ...ghost('Pip Thistle', 166.1), real: 168.4 }, 165).why).not.toMatch(/to beat/);
+    expect(rematch(ghost('Pip Thistle', 166.1), 170).why).toBe('2:46.1 to beat');
+  });
+
+  // (r1, the recheck's n10, n15: Details offers "Make Rival" on what the game's own check reads.)
+  it('Details offers a rider ahead of this run and of your best on the time they ride next, never your best or a friend', () => {
+    const fin = { seconds: 171.4, medal: 0, splits: [], bestTime: 169, newBest: false };
+    const ghosts = [ghost('Ina Corrie', 160), { ...ghost('Kaito Mori', 165), real: 170 }, ghost('Tam Skerry', 168.5, FINISH_Z + 60, 'grudge'), ghost('Your best', 169, FINISH_Z + 60, 'you'), ghost('Bo', 150, FINISH_Z + 60, 'friend'), ghost('Juno Vale', 175)];
+    expect(rivalOffers(model({ finish: fin, ghosts, rivalCall: { called: null, open: true } }))).toEqual(['Ina Corrie', 'Tam Skerry']);
+    // (None where no new call can ride next, and none with no call at all.)
+    expect(rivalOffers(model({ finish: fin, ghosts, rivalCall: { called: null, open: false } }))).toEqual([]);
+    expect(rivalOffers(model({ finish: fin, ghosts }))).toEqual([]);
+    // (A run that beat your best: the rider must be ahead of this run.)
+    expect(rivalOffers(model({ finish: { ...fin, seconds: 162, newBest: true }, ghosts: ghosts.filter((g) => g.kind !== 'you'), rivalCall: { called: null, open: true } }))).toEqual(['Ina Corrie']);
   });
 
   it("a Daily's reason is the next medal's mark and how far off it was", () => {

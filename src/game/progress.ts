@@ -40,14 +40,18 @@ export function runPay(sim: { stageTicks: readonly number[]; finished: boolean }
  * course's window, from the bronze time (the slowest medal, settle.ts medalThresholds) down to the gold, BEST_PAY_PER_S
  * a second, in whole gifts. A run is paid its credit (bestCredit) less the credit its best held before, so however a
  * player spreads their bests, ridden slowly on purpose and shaved a tick at a time or set in one go, a key never pays
- * more than its window's worth in all (bestPayBound): a mountain once (its hours share its key), its mirror once. A
- * first finish is a best (it pays its credit); a time slower than the bronze pays nothing, so a slow first finish buys
- * nothing later. A Daily's or a Cup's best pays nothing: its key is new each day or week, so even once a key it would be
- * a fresh window every day, and priced it put the worst pilot over the economy's 10% on its own (notes, 1/s and paid
- * once: +11.7% at the upper 95% bound; never: +4.4%). Not a Trial's or a night's leg, and once a run (bestPayFor).
+ * more than its window's worth in all (bestPayBound): a mountain once (its hours share its key), its mirror once. That
+ * bound is per sim version and pool, as the Climb's is, not per lifetime: a best whose record no longer decodes after a
+ * SIM_VERSION bump is archived (save.ts loadBest), and its key's window pays again (the recheck's n20). A first finish
+ * is a best (it pays its credit); a time slower than the bronze pays nothing, so a slow first finish buys nothing later.
+ * A Daily's or a Cup's best pays nothing (bestPayFor): its key is new each day or week, so paid even once a key it
+ * would be a fresh window every day, a pay that grows with the days played, which no key's bound holds. (Not because
+ * it broke the bar alone: at 1/s, once a key, the Daily and the Cup alone priced under 10%; the +11.7% row paid every
+ * mountain at 1/s too. The recheck's n7.) Not a Trial's or a night's leg, and once a run (bestPayFor).
  * Outside runPay and the passes: Haunted Hollow's double pass pay is untouched and the ad's double never doubles it
- * (doubledGifts). Priced on the career harness, 16 seeds of 6 pilots and a sandbagger each (scripts/r12/r1-bestpay.ts,
- * notes/r12-r1.md "A best's pay").
+ * (doubledGifts). Priced on the career harness over a grid of schedules on the window's rules (the Daily 0 to 2 times a
+ * day, the mirror never, as mirrorOpen opens it, or every other visit), 16 seeds of 6 pilots, each also sandbagged
+ * (scripts/r12/r1-bestpay.ts, notes/r12-r1.md "A best's pay").
  */
 export const BEST_PAY_PER_S = 2;
 

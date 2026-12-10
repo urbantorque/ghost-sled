@@ -35,7 +35,7 @@ import type { AlmanacModel, GarageShelf, GhostKind, HintKind, HudModel, Mountain
 import { CRASH_PACK_MAX_MS, CRASH_PACK_NEAR_M, CRASH_RESULTS_MS, CRASH_RESULTS_REDUCED_MS, FINISH_SKIP_MS, IDLE_FEEL, finishWaitMs } from './beats';
 import { type OldLink, linkLine, linkMountain, readChallengeLink, targetZ } from './challenge';
 import type { Director } from './director';
-import { anchorFor, fieldCount, finishZOfKey, pickField, poolTime, recentFor } from './field';
+import { anchorFor, fieldCount, finishZOfKey, pickField, recentFor } from './field';
 import { duelsOn, liveRules, recordRules, trialRules } from './windowrules';
 import { PoolGhostData } from './ghostdata';
 import { GhostEntry, GhostManager, GhostPose, RaceEvent, emptyPose, realStanding, trackStanding } from './ghosts';
@@ -72,7 +72,7 @@ import { type Trial, type TrialOutcome, type TrialTally, type TrialTargets, days
 import { type Night, depthWords, mirrorKey, nightBeat, nightDepth, nightLeg, nightOn, settleLongNight, startNight } from './modes';
 import { showNightBeat } from '../ui/nightbeat';
 import { SYNERGY_KEYS } from './album';
-import { type LostTo, type PrimaryButton, type RunGoal, callOpen, goalPromiseOf, primaryButton, rematchGivesWay, runGoal } from './goals';
+import { type LostTo, type PrimaryButton, type RunGoal, buttonWithCall, callOpen, goalPromiseOf, primaryButton, runGoal } from './goals';
 import { LANTERNS, litByTown, lightLantern } from './lanterns';
 import { setLanternRow } from '../render/lanternrow';
 import { type Hour, LIGHT_IDS, hasAltHour, hourOf, hourSwatches, lightReady, loadLight, loadLights, setHour } from '../render/palette';
@@ -98,7 +98,7 @@ import { useFixture } from './devsave';
 import { feelSave, feelStorage, feelSwitches, feelTag } from './feeldev';
 import { POOL_IDS, loadPool, poolFor, poolReady } from './pools';
 import { later, openLater } from './later';
-import { type GrudgeRow, type SettleResult, Settlement, cupMedalNow, dailyMedalNow, dailyStreakNow, isNemesis, medalFor, medalThresholds, settleBest, settleGrudge, settleRun, topScore } from './settle';
+import { type GrudgeRow, type SettleResult, Settlement, cupMedalNow, dailyMedalNow, dailyStreakNow, isNemesis, type MedalThresholds, medalFor, medalsFor, settleBest, settleGrudge, settleRun, topScore } from './settle';
 import { inReach } from './pacer';
 import { PLAIN_SHOT, type TitleShot, devShot, reelField, titleShot } from './keyart';
 import { CROWN_GIFTS, DUEL_GIFTS, type Duel, KING, TWELVE, type TwelveOutcome, duelMountain, duelOn, duelRecord, duelStartLine, finalField, gateLine, hasBeaten, homeTime, lockText, mountainOpen, nextDuel, outcomeLine, poolStanding, readTwelve, settleTwelve, tallyLine, waitingRider, withheldRiders } from './twelve';
@@ -296,7 +296,7 @@ export class App {
   /** Round 12 (R1): what the run's Voice may have kept off the screen, for Details (q1's "Where the drops go"): the
    *  graveyards survived, each set piece's result, each race to the pillars, what the trick chains paid, the lantern's
    *  saves. */
-  private ridden = { survived: [] as string[], finales: [] as Array<{ event: string; line: string }>, pieces: [] as Array<{ name: string; line: string; won: boolean }>, races: [] as Array<{ name: string; won: boolean; best?: boolean }>, chains: 0, saves: 0 };
+  private ridden = { survived: [] as string[], finales: [] as Array<{ event: string; line: string }>, legends: [] as Array<{ name: string; line: string }>, pieces: [] as Array<{ name: string; line: string; won: boolean }>, races: [] as Array<{ name: string; won: boolean; best?: boolean }>, chains: 0, saves: 0 };
   /** The Twelve: the duel this run is (null: not one), and what it did once it settled (a revive's second
    *  settle keeps the first card's news). */
   private duel: Duel | null = null;
@@ -326,8 +326,16 @@ export class App {
   private giftsPersisted = 0;
   /** Round 12 (r1 item 8): what this run's new best time paid (progress.ts bestPay), once a run. */
   private bestPaid = 0;
-  /** Round 12 (r1, n24): the results' one button as the spine chose it, with the goal it names (its rider, by data). */
-  private spinePrimary: PrimaryButton | null = null;
+  /** Round 12 (r1, the recheck's n5): this run's medals, read once as it starts (settle.ts medalsFor, on the course's
+   *  own length), so the grading, the best's pay and the boards can never take two readings of one run. */
+  private runMedals: MedalThresholds | null = null;
+  /** Round 12 (r1, n24; the recheck's n9): the results' one button as the spine chose it, before any call made it give
+   *  way, with the goal it names (its rider, by data), and the rival this run lost to: each pick and stop works the
+   *  button out again from these, so a stop brings a rematch back. */
+  private spineRaw: PrimaryButton | null = null;
+  private spineLostTo: LostTo | null = null;
+  /** Run Again's words when a friend's challenge holds them (they ride next whatever the button says), else null. */
+  private againFixed: { text: string; aria: string } | null = null;
   private bestPersisted = false;
   /** Your best as the run started: what this run is measured against, however often it persists. */
   private bestAtStart: BestRun | null = null;
@@ -1213,7 +1221,7 @@ export class App {
     // (Round 10, the load lane: a board read from the pools' index has the same riders and times, but no records, so
     // it is kept only once the records are in: the results ride the next rung's record.)
     if (!b) {
-      b = boardOf(poolFor(id));
+      b = boardOf(poolFor(id), finishZOfKey(id));
       if (poolReady(id)) this.boards.set(id, b);
     }
     return b;
@@ -2495,6 +2503,7 @@ export class App {
     this.doubled = false;
     this.giftsPersisted = 0;
     this.bestPaid = 0;
+    this.runMedals = medalsFor(this.poolForMountain(this.mountain), this.run.sim.course.finishZ);
     this.bestPersisted = false;
     this.newBestThisRun = false;
     this.newBestTime = false;
@@ -2505,7 +2514,7 @@ export class App {
     this.climbAtStart = climb ? (JSON.parse(JSON.stringify(climb)) as Climb) : null;
     this.tumbles = 0;
     this.fallsIn = [];
-    this.ridden = { survived: [], finales: [], pieces: [], races: [], chains: 0, saves: 0 };
+    this.ridden = { survived: [], finales: [], legends: [], pieces: [], races: [], chains: 0, saves: 0 };
     this.wallRides = 0;
     this.lastWallTick = -1e9;
     this.grinds = 0;
@@ -3700,9 +3709,10 @@ export class App {
     if (best.newTop) this.newBestThisRun = true;
     if (best.newTime) this.newBestTime = true;
     // (Round 12, r1 item 8: a new best time pays for the seconds it takes off inside the course's window, bronze to
-    // gold, on the run's own gifts line beside runPay and the passes: progress.ts bestPay. Once a run, never a Trial's
-    // or a night's leg; a Daily's or a Cup's key once. The window is the medals' own, as finishMedal reads them.)
-    const pay = bestPayFor({ newTime: best.newTime, paid: this.bestPaid, trial: !!this.trialRun, night: !!this.night, key, before: at?.time, time: this.youStanding(sim).time, medals: this.trialRun || this.night ? null : medalThresholds(this.poolForMountain(this.mountain).map(poolTime)) });
+    // gold, on the run's own gifts line beside runPay and the passes: progress.ts bestPay. Once a run; never on a Daily,
+    // a Cup, a Trial or a night's leg. The window is this run's medals, the ones showResults grades the finish by
+    // (settle.ts medalsFor, read once at the start: r1, the recheck's n4, n5).)
+    const pay = bestPayFor({ newTime: best.newTime, paid: this.bestPaid, trial: !!this.trialRun, night: !!this.night, key, before: at?.time, time: this.youStanding(sim).time, medals: this.trialRun || this.night ? null : this.runMedals });
     if (pay > 0) {
       d.gifts += pay;
       d.lifetimeGifts += pay;
@@ -3794,8 +3804,8 @@ export class App {
     const d = this.save.data;
     // A revive and a second crash settle the same run again: settleRun credits only the difference.
     // A finish is graded against its mountain's pool (bronze, silver and gold times); the Daily's medal
-    // goes on the save.
-    const medals = medalThresholds(this.poolForMountain(this.mountain).map(poolTime));
+    // goes on the save. (This run's medals, read once as it started: r1, the recheck's n5.)
+    const medals = this.runMedals;
     const sum = this.summary();
     const settled = settleRun(d, sum, this.settlement, this.mountainKey(), medals);
     this.settlement = settled.settlement;
@@ -3912,7 +3922,8 @@ export class App {
       }
     }
     const spineOut = this.settleSpineRun(sim, sum, settled, climb, board, you, mi);
-    this.spinePrimary = spineOut.primary;
+    this.spineRaw = spineOut.raw;
+    this.spineLostTo = spineOut.lostTo;
     // (Round 8, the photo lane: the stickers it earned take the frames this run kept of them.)
     this.shots?.settle(spineOut.outcome.stickers);
     // (Round 9: what it opened is said once on the title's doors.)
@@ -3935,7 +3946,9 @@ export class App {
     // replay worker reports it), and the Passed stamps are exactly the overtakes counted this run.
     const ghosts = this.ghosts.tracks
       .filter((t) => t.ready)
-      .map((t) => ({ name: t.entry.name, kind: t.entry.kind, score: t.entry.score, distance: t.distance, time: trackStanding(t).time, passed: this.keptPass(t, you, false) }))
+      // (real: the time it rides next, its own run, whatever it rode against you: what a call and a rematch promise. r1,
+      // the recheck's n15, n25.)
+      .map((t) => ({ name: t.entry.name, kind: t.entry.kind, score: t.entry.score, distance: t.distance, time: trackStanding(t).time, real: realStanding(t).time, passed: this.keptPass(t, you, false) }))
       .sort((a, b) => byStanding({ time: a.time, distance: a.distance }, { time: b.time, distance: b.distance }));
     // Why the card's place is not the one the HUD showed as you fell: the ghosts that were behind you
     // then and whose whole run went further rode on past the wreck. Those whose 'passed you' played
@@ -3993,6 +4006,7 @@ export class App {
     // (Round 12, r1, n25 and n47: Run Again's words first, as they promise the rematch's rider to the next field, then the
     // next goal, so the goal is chosen after the promise, as the press will choose it.)
     const againWords = this.againLabel(duelLabel ?? runAgainLabel(friendLabel, grudgeNext, friendLabel?.beaten === false || grudgeNext ? null : this.promiseNext(you, key, climb?.spot ?? null)), spineOut.primary, friendLabel?.beaten === false, spineOut.lostTo, key);
+    this.againFixed = friendLabel?.beaten === false ? againWords : null;
     const nextGoal = this.goalNow();
     // (Round 12, R2: a call is offered only where the next run can carry it, goals.ts callOpen.)
     const callable = callOpen(nextGoal);
@@ -4084,7 +4098,7 @@ export class App {
       // (r1: a call that can only be stopped where a duel, the last race or a friend's challenge rides next (n54); a link
       // for another mountain or the Daily no longer hides it (n18); a call whose record no longer rides is none (n27).)
       rivalCall: featureOpen(d, 'rival') && mi >= 0 && !this.night && !this.trialRun && (callable || this.callOn(key)) ? { called: this.callOn(key)?.name ?? null, open: callable } : null,
-      ridden: { survived: [...this.ridden.survived], finales: [...this.ridden.finales], pieces: [...this.ridden.pieces], races: [...this.ridden.races], chains: this.ridden.chains, falls: this.tumbles, saves: this.ridden.saves, charms: [...new Set(this.spineFacts.charms)].map((k) => charmName(k)) },
+      ridden: { survived: [...this.ridden.survived], finales: [...this.ridden.finales], legends: [...this.ridden.legends], pieces: [...this.ridden.pieces], races: [...this.ridden.races], chains: this.ridden.chains, falls: this.tumbles, saves: this.ridden.saves, charms: [...new Set(this.spineFacts.charms)].map((k) => charmName(k)) },
       goal: this.goal,
       nextGoal,
     };
@@ -4172,7 +4186,7 @@ export class App {
    * passes the first settle's settlement, which is taken back first, so the run is settled once on its final self.
    * The one button it picks names a duel only if the next run rides it (the first duel waits for the third run).
    */
-  private settleSpineRun(sim: Sim, sum: RunSummary, settled: SettleResult, climb: ClimbOutcome | null, board: Board | null, you: Standing, mi: number): { outcome: SpineOutcome; view: ResultsSpine; primary: PrimaryButton; lostTo: LostTo | null } {
+  private settleSpineRun(sim: Sim, sum: RunSummary, settled: SettleResult, climb: ClimbOutcome | null, board: Board | null, you: Standing, mi: number): { outcome: SpineOutcome; view: ResultsSpine; primary: PrimaryButton; raw: PrimaryButton; lostTo: LostTo | null } {
     const d = this.save.data;
     const key = this.mountainKey();
     const today = this.daily.tagline;
@@ -4227,17 +4241,18 @@ export class App {
     this.spineSettlement = outcome.settlement;
     // (Round 9: a set piece the mastery board opened turns over with the pages' rewards, its set named on it.)
     for (const p of this.setPiecesOpened) outcome.opened.push({ page: 0, reward: { kind: 'garage', shelf: p.shelf, id: p.id }, name: p.name, from: `${p.mountain}'s set` });
-    let primary = outcome.primary;
-    // (Round 12, R2: a rival called here is the next run's goal: the results' rematch with another rider gives way, so it
-    // never names a rider the next race will not hold. Only when the call is the next goal: a duel's rematch keeps its
-    // button (r1, n1). goals.ts rematchGivesWay.)
-    if (rematchGivesWay(primary, this.goalNow())) primary = primaryButton(outcome.goals.filter((g) => g.kind !== 'rematch'));
+    let raw = outcome.primary;
     const open = (i: number): boolean => this.isOpen(MOUNTAINS[i]);
     const next = nextDuel(d.twelve, open);
     const rides = next !== null && duelOn(d.twelve, duelMountain(next), open, d.runs) !== null;
-    if (primary.kind === 'duel' && !rides) primary = primaryButton(outcome.goals.filter((g) => g.kind !== 'duel'));
+    if (raw.kind === 'duel' && !rides) raw = primaryButton(outcome.goals.filter((g) => g.kind !== 'duel'));
+    // (Round 12, R2: a rival called here is the next run's goal: the results' rematch with another rider gives way, so it
+    // never names a rider the next race will not hold. Only when the call is the next goal: a duel's rematch keeps its
+    // button (r1, n1). It gives way to a plain Run Again whose reason is the call, never to the next button down the
+    // list, "Today's Daily" (the recheck's n17). goals.ts buttonWithCall; callRival works it out again on each pick.)
+    const primary = buttonWithCall(raw, this.goalNow());
     this.againTo = primary.kind === 'daily' ? 'daily' : primary.kind === 'duel' && next ? MOUNTAINS[duelMountain(next)].id : null;
-    return { outcome, view: resultsSpine({ ...outcome, primary }, d, today), primary, lostTo };
+    return { outcome, view: resultsSpine({ ...outcome, primary }, d, today), primary, raw, lostTo };
   }
 
   /** The named rival this run lost to, nearest first: the duel's rider (unless beaten), the grudge, else the rider
@@ -4271,13 +4286,17 @@ export class App {
       this.againTo = null;
       return old;
     }
-    if (primary.kind === 'rematch' && lostTo?.kind === 'rival') {
-      const t = this.ghosts.tracks.find((q) => q.entry.name === lostTo.name && q.entry.kind !== 'you');
-      // (The time the rider rides next: its own run, not where this race took a rider reading you. r1, n63.)
-      const time = t ? realStanding(t).time : null;
-      if (t) this.promised = { key, name: t.entry.name, score: t.entry.score, record: t.entry.record, rematch: true, ...(time !== null ? { time } : {}) };
-    }
+    this.promiseRematch(primary, lostTo, key);
     return { text: primary.text, aria: primary.aria };
+  }
+
+  /** A rematch with the rider just ahead promises that rider to the next field, at the time it rides next. */
+  private promiseRematch(primary: PrimaryButton, lostTo: LostTo | null, key: string): void {
+    if (primary.kind !== 'rematch' || lostTo?.kind !== 'rival') return;
+    const t = this.ghosts.tracks.find((q) => q.entry.name === lostTo.name && q.entry.kind !== 'you');
+    // (The time the rider rides next: its own run, not where this race took a rider reading you. r1, n63.)
+    const time = t ? realStanding(t).time : null;
+    if (t) this.promised = { key, name: t.entry.name, score: t.entry.score, record: t.entry.record, rematch: true, ...(time !== null ? { time } : {}) };
   }
 
   /** Round 8: the results' secondary action, a mission held too long swapped for the next (missions.ts, once a
@@ -4305,29 +4324,40 @@ export class App {
     const key = this.mountainKey();
     if (name === null) this.dropCall(key);
     else {
-      // (Only where a new call can ride next, and only a rider ahead of this run and of your best as it started: a time
-      // already beaten is no goal. r1, n12, n54.)
-      if (r.rivalCall.open === false || !this.run) return;
+      // (Only where a new call can ride next, and only a rider ahead of this run and of your best as it started, on the
+      // time it rides next: a time already beaten is no goal. r1, n12, n54. Details offers on the same real time, so a
+      // refusal is rare; it is said, never silent: the recheck's n15, n25.)
+      const refuse = (): void => {
+        this.results = { ...r, rivalCall: { ...r.rivalCall!, refused: name } };
+        this.ui.updateResults(this.results);
+      };
+      if (r.rivalCall.open === false || !this.run) return refuse();
       const t = this.ghosts.tracks.find((q) => q.entry.name === name && q.entry.kind !== 'you' && q.entry.kind !== 'friend');
-      if (!t || !recordOk(t.entry.record)) return;
+      if (!t || !recordOk(t.entry.record)) return refuse();
       const st = realStanding(t);
       const best = this.bestAtStart ? bestStanding(this.bestAtStart) : null;
-      if (!aheadOf(st, this.youStanding(this.run.sim)) || (best && !aheadOf(st, best))) return;
+      if (!aheadOf(st, this.youStanding(this.run.sim)) || (best && !aheadOf(st, best))) return refuse();
       const time = st.time;
       (d.rivals ??= {})[key] = { name, score: t.entry.score, record: t.entry.record, ...(time !== null ? { time } : {}) };
     }
     this.save.flush();
     // (A "Rematch" with another rider becomes a plain Run Again, whose reason is the called rival: matched by name, never
-    // by the label's words (r1, n24), and its promise to the field goes with it.)
-    const plain = name !== null && rematchGivesWay(this.spinePrimary, this.goalNow());
-    if (plain && this.promised?.rematch) this.promised = null;
-    const text = trR('results.button.again');
-    const aria = trR('results.aria.again');
+    // by the label's words (r1, n24), and its promise to the field goes with it. Worked out again from the spine's own
+    // button on every pick and every stop, so a stop brings the rematch back with its promise: the recheck's n9.)
+    const raw = this.spineRaw;
+    let button: Partial<ResultsModel> = {};
+    if (raw?.kind === 'rematch' && r.spine) {
+      if (this.promised?.rematch) this.promised = null;
+      const b = buttonWithCall(raw, this.goalNow());
+      // (A friend's challenge up holds Run Again's words and promises nobody, as againLabel.)
+      if (b === raw && !this.againFixed) this.promiseRematch(raw, this.spineLostTo, key);
+      button = { runAgainLabel: this.againFixed ?? { text: b.text, aria: b.aria }, spine: { ...r.spine, primary: { kind: b.kind, text: b.text, sub: b.sub, aria: b.aria } } };
+    }
     const next: ResultsModel = {
       ...r,
       rivalCall: { called: this.callOn(key)?.name ?? null, open: r.rivalCall.open },
       nextGoal: this.goalNow(),
-      ...(plain && r.spine ? { runAgainLabel: { text, aria }, spine: { ...r.spine, primary: { kind: 'again', text, sub: null, aria } } } : {}),
+      ...button,
     };
     this.results = next;
     this.ui.updateResults(next);
@@ -4415,14 +4445,16 @@ export class App {
     let ahead: GhostManager['tracks'][number] | null = null;
     // A rematch rides a rider's real run: one who read you is promised only if that is a race for you.
     const pace = you.time ?? predictedTime(you.distance, (this.run?.sim.tick ?? 0) / 60, this.run?.sim.course.finishZ);
+    // (Never a withheld rider: the field refuses one too. r1, the recheck's n16, n18.)
+    const withheld = withheldRiders(this.save.data.twelve);
     for (const t of this.ghosts.tracks) {
-      if (!t.ready || t.entry.kind === 'you' || t.entry.kind === 'friend') continue;
+      if (!t.ready || t.entry.kind === 'you' || t.entry.kind === 'friend' || withheld.includes(t.entry.name)) continue;
       const real = realStanding(t);
       if (!aheadOf(real, you) || (t.entry.reads && !inReach(real.time, pace))) continue;
       if (!ahead || aheadOf(realStanding(ahead), real)) ahead = t;
     }
     const best = this.save.data.best[key];
-    const rider = ahead ? { name: ahead.entry.name, score: ahead.entry.score, record: ahead.entry.record } : spot?.next ? { name: spot.next.name, score: spot.next.score, record: spot.next.record } : null;
+    const rider = ahead ? { name: ahead.entry.name, score: ahead.entry.score, record: ahead.entry.record } : spot?.next && !withheld.includes(spot.next.name) ? { name: spot.next.name, score: spot.next.score, record: spot.next.record } : null;
     this.promised = rider ? { key, ...rider } : null;
     if (rider) return { name: rider.name, rode: ahead !== null || this.ghosts.tracks.some((t) => t.entry.record === rider.record) };
     return best ? { name: trR('results.yourBest'), rode: true } : null;
@@ -5113,6 +5145,9 @@ export class App {
         const line = b.sub ? trR('results.verdict.join', { a: b.text, b: b.sub }) : b.text;
         if (!this.ridden.finales.some((f) => f.event === event && f.line === line)) this.ridden.finales.push({ event, line });
       }
+      // (And the run's legend as it came up, the beat its card says (beatsui.ts), so one the Voice drops to Details is
+      // there: q1 routes a legend to Details. r1, the recheck's n21.)
+      if (b.type === 'legend' && b.phase === 'warn' && b.name && !this.ridden.legends.some((l) => l.name === b.name)) this.ridden.legends.push({ name: b.name, line: b.line });
       switch (b.type) {
         case 'pass':
         case 'duel':

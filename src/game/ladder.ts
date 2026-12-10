@@ -1,8 +1,7 @@
-import { poolTime } from './field';
 import type { PoolGhostData } from './ghostdata';
 import type { Climb, SaveData } from './save';
-import { type MedalThresholds, MEDAL_GAP_S, MEDAL_NAMES, medalFor, medalThresholds, pctAt } from './settle';
-import { type Standing, aheadOf, byStanding, figure, gapSeconds, margin, timeGap } from './standing';
+import { type MedalThresholds, MEDAL_GAP_S, MEDAL_NAMES, medalFor, medalsFor, pctAt } from './settle';
+import { type Standing, FINISH_Z, aheadOf, byStanding, figure, gapSeconds, margin, timeGap } from './standing';
 import { td } from '../ui/deck/details';
 
 // What a mountain gives you to climb. Its pool is a ladder of named riders in race order (standing.ts),
@@ -92,14 +91,16 @@ export function stageMedal(seconds: number, t: MedalThresholds | null): number {
   return t ? medalFor(Math.floor(seconds * 10 + 1e-6) / 10, t) : 0;
 }
 
-export function boardOf(pool: readonly PoolGhostData[]): Board {
+/** A course's board. `finishZ` is the course's length (field.ts finishZOfKey): the run's medals read each rider on it
+ *  (settle.ts medalsFor, r1 recheck n5); FINISH_Z, the five's, where a caller has no course. */
+export function boardOf(pool: readonly PoolGhostData[], finishZ: number = FINISH_Z): Board {
   const riders = pool
     .filter((g) => Number.isFinite(g.distance) && g.distance > 0)
     .map((g): Rider => ({ name: g.name, score: g.score, distance: g.distance, record: g.record, standing: { time: typeof g.finishTick === 'number' && g.finishTick > 0 ? g.finishTick / 60 : null, distance: g.distance } }))
     .sort((a, b) => byStanding(a.standing, b.standing));
   const times: number[][] = Array.from({ length: STAGES }, () => []);
   for (const g of pool) stageSeconds(g.stageTicks ?? []).forEach((s, i) => times[i]?.push(s));
-  return { riders, stages: times.map(stageThresholds), run: medalThresholds(pool.map(poolTime)) };
+  return { riders, stages: times.map(stageThresholds), run: medalsFor(pool, finishZ) };
 }
 
 /** Where a best run puts you. Your rank counts the riders ahead of you in race order: a rider who has

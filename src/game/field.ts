@@ -459,7 +459,9 @@ export function pickField(i: FieldInput): FieldPick[] {
   }
   // The promised rider rides like a grudge: its own record, in the pack slot nearest its pace.
   const promisedRec = i.promised ? check(i.promised.record) : null;
-  const promised = i.promised && promisedRec && i.promised.record !== you?.record ? i.promised : null;
+  // (Never a withheld rider, whoever promised them: Run Again's promise of the ladder's next rider took The Hollow King
+  // into a field before his duel. r1, the recheck's n16, n18.)
+  const promised = i.promised && promisedRec && i.promised.record !== you?.record && !i.withheld?.includes(i.promised.name) ? i.promised : null;
   if (promised && !out.some((p) => p.record === promised.record)) {
     let at = -1;
     let best = Infinity;

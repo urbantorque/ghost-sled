@@ -37,6 +37,9 @@ export function prizesLine(list: ReadonlyArray<{ kind?: RewardCard['kind']; name
 }
 
 /** What a newly opened system is, in one line: said once, on the results that open it and in its door's room. */
+/** The rival's reward, by name: its card's line waits on a pick Details offers (sequence.ts rewardCard, r1, n19). */
+export const RIVAL_REWARD = tb('books.reward.rival.name');
+
 export const SAYS: Readonly<Record<string, string>> = {
   [tb('books.reward.contracts.name')]: tr('results.says.contracts'),
   [tb('books.reward.album.name')]: tr('results.says.album'),

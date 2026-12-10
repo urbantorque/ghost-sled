@@ -5,6 +5,8 @@ import { dailyKey } from '../sim/mountains';
 import type { GhostKind } from '../ui/contract';
 import type { GhostRole } from './beats';
 import { medalWord } from '../ui/deck/names';
+import { poolTime } from './field';
+import type { PoolGhostData } from './ghostdata';
 import { tr } from '../ui/deck/results';
 
 // Settling a run into the save: the run count, ghosts passed, lifetime stats, missions and the
@@ -82,6 +84,16 @@ export function medalThresholds(times: readonly number[]): MedalThresholds | nul
   const b = at(MEDAL_PCT[0]);
   const s = Math.min(b - MEDAL_GAP_S, at(MEDAL_PCT[1]));
   return [b, s, Math.min(s - MEDAL_GAP_S, at(MEDAL_PCT[2]))];
+}
+
+/** Round 12 (r1, the recheck's n5): a course's bronze, silver and gold from its pool, each rider read on the course's
+ *  own length. The one reckoning the grading (showResults), the best's pay (persistRun), the ladder's medals and the
+ *  Climb (ladder.ts boardOf) and the career harness all take, once a run. Before it, `pool.map(poolTime)` handed each
+ *  rider's index to poolTime as the course's length, so a kept bot's crash time counted as a finish: Pinecrest's medals
+ *  read [150.8, 123.1, 110.5] for [153.8, 124.6, 112.2], and the Daily's and the Cup's moved on any day a kept bot
+ *  crashed. A rider who did not finish is read at their pace to the line (field.ts poolTime). */
+export function medalsFor(pool: readonly Pick<PoolGhostData, 'distance' | 'ticks' | 'finishTick'>[], finishZ: number): MedalThresholds | null {
+  return medalThresholds(pool.map((g) => poolTime(g, finishZ)));
 }
 
 /** The medal a finish time earns; only a finish earns one (time null: 0). */

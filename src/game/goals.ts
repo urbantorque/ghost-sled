@@ -449,6 +449,15 @@ export function rematchGivesWay(primary: Pick<PrimaryButton, 'kind' | 'goal'> | 
   return primary?.kind === 'rematch' && next?.kind === 'rider' && next.why === 'called' && !!next.name && !(primary.goal?.names ?? []).includes(next.name);
 }
 
+/** Round 12 (r1, the recheck's n9, n17): the results' one button with a call held or not. The spine's own button (raw),
+ *  unless its rematch gives way to a call that is the next run's goal; then a plain Run Again, whose reason is the
+ *  call (sequence.ts buttonWords says the next goal), never the next button down the list ("Today's Daily"). Worked out
+ *  again on every pick and every stop, so a stop brings the rematch back. */
+export function buttonWithCall(raw: PrimaryButton, next: RunGoal | null): PrimaryButton {
+  if (!rematchGivesWay(raw, next)) return raw;
+  return { kind: 'again', text: tr('results.button.again'), sub: null, aria: tr('results.aria.again'), goal: null };
+}
+
 /** A rider promised to the next field (field.ts pickField's `promised`). */
 export interface PromisedRider {
   key: string;

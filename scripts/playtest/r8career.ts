@@ -19,8 +19,9 @@
 // counts riding past where it ended), and nobody revives, doubles or rides home.
 //
 // Pure node: no browser. Imported by scripts/playtest/r8-bars.ts and tests/r8bars.test.ts.
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { resolve } from 'node:path';
+import { createHash } from 'node:crypto';
+import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
+import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { type Kit, type Pilot, classic, clumsy, mulberry, prompted, scripted, spenderFor, timeToLand, trickster } from './labpilots';
 
@@ -203,20 +204,48 @@ function trajectory(M: Mods, record: string): Traj {
 
 // ---------------------------------------------------------------- the Daily's and the Cup's pools
 
+const poolsSaid = new Set<string>();
+
+/** Round 12 (r1, the recheck's n1, n34): the rules a Daily's or a Cup's pool rides, as the app's worker is asked them
+ *  (ghosts.ts poolAsk: the window on a build that has it), and a hash of the bots' own code (src/bot), the cache's key
+ *  beside the sim version: a pool cached by an older bot or other rules is never read again. */
+const botHashes = new Map<string, string>();
+export function poolRules(M: Mods): { window: boolean; bot: string } {
+  let bot = botHashes.get(M.root);
+  if (!bot) {
+    const h = createHash('sha1');
+    const dir = resolve(M.root, 'src/bot');
+    for (const f of readdirSync(dir).filter((x) => x.endsWith('.ts')).sort()) h.update(f).update(readFileSync(join(dir, f)));
+    bot = h.digest('hex').slice(0, 10);
+    botHashes.set(M.root, bot);
+  }
+  return { window: M.ghosts.poolAsk ? M.ghosts.poolAsk(0, 0, 10, 0).window === true : false, bot };
+}
+
 /** The Daily's and the Cup's rivals, generated as the app's worker generates them (10 riders, 16 bot runs, a
- *  3.5 minute cap), cached on disk by course seed and sim version: a day's pool is the same for everyone. */
+ *  3.5 minute cap, the rules it asks: poolRules), cached on disk by course seed, sim version, rules and bot: a day's
+ *  pool is the same for everyone. Each pool's rules go to the ride log (stderr). */
 function generatedPool(M: Mods, seed: number, salt: number, tagline: string, cacheDir: string | null): Any[] {
-  const file = cacheDir ? resolve(cacheDir, `pool-${seed >>> 0}-${salt >>> 0}-v${M.sim.SIM_VERSION}.json`) : '';
+  const pr = poolRules(M);
+  const file = cacheDir ? resolve(cacheDir, `pool-${seed >>> 0}-${salt >>> 0}-v${M.sim.SIM_VERSION}-${pr.window ? 'window' : 'r11'}-b${pr.bot}.json`) : '';
   let ghosts: Any[] | null = null;
   if (file && existsSync(file)) ghosts = JSON.parse(readFileSync(file, 'utf8'));
+  if (!poolsSaid.has(tagline)) {
+    poolsSaid.add(tagline);
+    process.stderr.write(`pool ${tagline}: rules ${pr.window ? 'window' : 'r11'}, bot ${pr.bot}, sim v${M.sim.SIM_VERSION}, ${ghosts ? 'cached' : 'made'}
+`);
+  }
   if (!ghosts) {
     let runs: Any[] = [];
-    const made = M.pool.generatePool(seed, 10, salt, { budgetRuns: 16, maxTicks: 60 * 60 * 3.5, riders: 3, fast: 2, fastTries: 3, report: (r: Any[]) => (runs = r) });
+    const made = M.pool.generatePool(seed, 10, salt, { budgetRuns: 16, maxTicks: 60 * 60 * 3.5, riders: 3, fast: 2, fastTries: 3, report: (r: Any[]) => (runs = r), window: pr.window });
     const finish = new Map(runs.filter((r) => r.sim.finished).map((r) => [r.record.name, r.sim.s.finishTick]));
     ghosts = made.map((g: Any) => ({ ...g, ...(finish.has(g.name) ? { finishTick: finish.get(g.name) } : {}) }));
     if (file) {
+      // (Written whole, then named: careers riding side by side never read half a pool.)
       mkdirSync(cacheDir!, { recursive: true });
-      writeFileSync(file, JSON.stringify(ghosts));
+      const tmp = `${file}.${process.pid}.tmp`;
+      writeFileSync(tmp, JSON.stringify(ghosts));
+      renameSync(tmp, file);
     }
   }
   return M.slow.withSlowRiders(ghosts!, tagline);
@@ -645,12 +674,13 @@ export interface CareerOptions {
    *  build that has it, else round 11's: the ghosts' gift, the lines from LINES_RUN), with the app's rival probe.
    *  pilotAt: the pilot for run n (0-based), for a player who gets better. dailyRides: the Daily's rides a day (the
    *  session's first runs). cupRides: the Cup's rides a week (one a session). mirror: once a named mountain has a
-   *  finish held, every other visit rides its mirror key (the same course, as the app's mirror is). */
+   *  finish held, every other visit rides its mirror key (the same course, as the app's mirror is); 'open' (the
+   *  recheck's n0): every other visit once the game's own mirrorOpen (almanac.ts) has opened that mountain's mirror. */
   rules?: 'live';
   pilotAt?: (n: number) => string;
   dailyRides?: number;
   cupRides?: number;
-  mirror?: boolean;
+  mirror?: boolean | 'open';
   /** Called after each run with the save itself as the run left it (round 9: r9-fixtures.ts copies it at chosen
    *  runs). The save is live: copy it before keeping it. */
   onSave?: (r: CareerRun, save: Any) => void;
@@ -732,7 +762,7 @@ export function career(M: Mods, o: CareerOptions): CareerRun[] {
       kind = 'cup';
       cupDone = week;
       cupN++;
-    } else if (o.mirror && d.best[current.id]?.time !== undefined && (visits[current.id] = (visits[current.id] ?? 0) + 1) % 2 === 0) {
+    } else if (o.mirror && (o.mirror === 'open' ? !!M.almanac?.mirrorOpen(d, current.id) : d.best[current.id]?.time !== undefined) && (visits[current.id] = (visits[current.id] ?? 0) + 1) % 2 === 0) {
       key = `mirror:${current.id}`;
     }
     chaos = kind === 'cup' ? M.cup.cupChaos(week) : M.chaos.rollChaos(chaosSeed, sessionRuns, lastMood);
@@ -785,9 +815,11 @@ export function career(M: Mods, o: CareerOptions): CareerRun[] {
     }
 
     // showResults: missions, the Daily and the Cup, the ladder, mastery, unlocks, The Twelve.
-    const medals = M.settle.medalThresholds(pool.map(M.field.poolTime));
+    // (Round 12, r1, the recheck's n5: the run's medals as the game reads them, settle.ts medalsFor on the course's own
+    // length; a checkout from before it keeps its own expression, the index bug included.)
+    const medals = M.settle.medalsFor ? M.settle.medalsFor(pool, sim.course.finishZ) : M.settle.medalThresholds(pool.map(M.field.poolTime));
     f.medals = medals;
-    f.poolFastest = (pool.map((g: Any) => M.field.poolTime(g, M.field.finishZOfKey ? M.field.finishZOfKey(key) : undefined)) as number[]).filter((v: number) => Number.isFinite(v) && v > 0).reduce((a: number, b: number) => Math.min(a, b), Infinity);
+    f.poolFastest = (pool.map((g: Any) => M.field.poolTime(g, sim.course.finishZ)) as number[]).filter((v: number) => Number.isFinite(v) && v > 0).reduce((a: number, b: number) => Math.min(a, b), Infinity);
     const settled = M.settle.settleRun(d, f.sum, null, key, medals);
     for (const mv of settled.missions) if (mv.justCompleted) gains.push({ kind: 'mission', text: mv.text, durable: true });
     if (settled.daily) {
@@ -800,7 +832,7 @@ export function career(M: Mods, o: CareerOptions): CareerRun[] {
     let fresh: string[] = [];
     let oc: Any = null;
     if (mi >= 0) {
-      board = M.ladder.boardOf(M.pools[mountain.id]);
+      board = M.ladder.boardOf(M.pools[mountain.id], M.field.finishZOfKey(mountain.id));
       const rides = Math.max(1, d.runTimes?.[key]?.length ?? 1);
       climb = M.ladder.settleClimb(d, key, board, M.sim.SIM_VERSION, climbAtStart, { standing: you, best: M.ladder.bestStanding(d.best[key]), bestBefore: M.ladder.bestStanding(bestAtStart), ticks: sim.stageTicks, rides });
       if (climb.spot.rank !== null && climb.rankWas !== null && climb.spot.rank < climb.rankWas) gains.push({ kind: 'rung', text: `Rank ${climb.spot.rank} of ${climb.spot.of}`, durable: true });
@@ -1128,7 +1160,7 @@ function nearGoals(M: Mods, d: Any, hist: CareerRun[], at: { today: string; week
   // The ladder and the medals on the mountain just ridden.
   if (at.mi >= 0) {
     const key = at.key;
-    const board = M.ladder.boardOf(M.pools[key.replace(/^mirror:/, '')]);
+    const board = M.ladder.boardOf(M.pools[key.replace(/^mirror:/, '')], M.field.finishZOfKey(key));
     const spot = M.ladder.spotOn(board, M.ladder.bestStanding(d.best[key]));
     const q = quickest(key);
     if (spot.next && spot.next.standing.time !== null && q !== null) {
@@ -1479,7 +1511,7 @@ export function barStillNew(M: Mods, runs: readonly CareerRun[], at = 50): { mou
     const medal = last?.after.climb?.[mt.id]?.medal ?? 0;
     const q = here.slice(-REACH_RUNS).map((r) => r.facts.time).filter((t): t is number => t !== null);
     const quick = q.length ? Math.min(...q) : null;
-    const board = M.ladder.boardOf(M.pools[mt.id]);
+    const board = M.ladder.boardOf(M.pools[mt.id], M.field.finishZOfKey(mt.id));
     for (const star of M.mastery.masteryBoard(course, mt.id, rec, medal)) {
       if (star.done) {
         seen++;

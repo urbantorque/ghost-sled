@@ -46,13 +46,21 @@ export const DETAILS = {
   'details.race.call': 'Make Rival',
   'details.race.called': 'Your Rival',
   // (11 Dec, the LOOK: the name a screen reader hears ends as the line above the list does, "until you beat them";
-  // "each run here" alone promised more than the call does, n39, n54.)
-  'details.race.callAria': 'Make {name} your rival: they race you here until you beat them',
-  'details.race.calledAria': '{name} is your rival here. Press to stop',
-  'details.race.callHow': 'Pick a rival who beat you. They race you each run here until you beat them.',
+  // "each run here" alone promised more than the call does, n39, n54. The recheck's n12: the name starts with the
+  // label a speech user says, WCAG 2.5.3.)
+  'details.race.callAria': 'Make Rival: {name}. They race you here until you beat them',
+  'details.race.calledAria': 'Your Rival: {name}. Press to stop',
+  // (The recheck's n13: the rule as built. A button stands on a ghost ahead of this run and of your best: faster than
+  // your best as it stands after this run.)
+  'details.race.callHow': 'Make a ghost faster than your best your rival. They race you here until you beat them.',
+  // (The recheck's n10: a rival called here who did not ride this race, as when a duel took the place: named with a
+  // stop, so the call can always be stopped.)
+  'details.race.heldAway': '{name} is your rival here. They did not ride this race.',
   // (Round 12, r1, n10: said aloud as the pick is made or stopped.)
   'details.race.calledSay': '{name} is your rival here now.',
   'details.race.stoppedSay': '{name} is no longer your rival here.',
+  // (The recheck's n15, n25: a press the game refused is said, never silent.)
+  'details.race.refusedSay': '{name} cannot be your rival here. Only a ghost faster than your best can.',
   // Your run.
   'details.run.wreck': '{m} down',
   'details.run.wiped': 'Wiped out',

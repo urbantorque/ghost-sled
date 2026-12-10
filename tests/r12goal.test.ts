@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { MountainCard, TitleModel } from '../src/ui/contract';
-import { type PrimaryButton, type RunGoalInput, MISSION_GOAL_FROM, callOpen, goalPromiseOf, goalRider, rematchGivesWay, runGoal, runGoalWords as goalWhy } from '../src/game/goals';
+import { type PrimaryButton, type RunGoalInput, MISSION_GOAL_FROM, buttonWithCall, callOpen, goalPromiseOf, goalRider, rematchGivesWay, runGoal, runGoalWords as goalWhy } from '../src/game/goals';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { ChaosEvent, Mood } from '../src/sim/chaos';
@@ -158,6 +158,32 @@ describe('a rival called here, and the results’ rematch', () => {
     expect(rematchGivesWay(rematch('Tam Skerry'), next)).toBe(false);
     expect(rematchGivesWay({ kind: 'again', goal: null }, next)).toBe(false);
     expect(rematchGivesWay(rematch('Juno Vale'), runGoal(d, input()))).toBe(false);
+  });
+
+  // (r1, the recheck's n9, n17: worked out from the spine's own button on every pick and every stop.)
+  it('a rematch that gives way becomes a plain Run Again, never the Daily; with the call stopped, the rematch is back', () => {
+    const d = save({ runs: 30, ghostsPassed: 30 });
+    const raw: PrimaryButton = { kind: 'rematch', text: 'Rematch Juno Vale', sub: '1.4 s behind', aria: 'Rematch Juno Vale', goal: { kind: 'rematch', names: ['Juno Vale'] } };
+    const held = buttonWithCall(raw, runGoal(d, input({ called: { name: 'Tam Skerry', time: 118 } })));
+    expect(held.kind).toBe('again');
+    expect(held.text).toBe('Run Again');
+    expect(held.goal).toBeNull();
+    expect(buttonWithCall(raw, runGoal(d, input()))).toBe(raw);
+    // (A duel's rematch keeps its button whatever is called: the duel rides next.)
+    const duel = runGoal(d, input({ key: 'ember', mi: 2, duel: { name: 'Suki Ember', time: 121.6 }, called: { name: 'Tam Skerry', time: 118 } }));
+    const duelRaw: PrimaryButton = { ...raw, text: 'Rematch Suki Ember', goal: { kind: 'rematch', names: ['Suki Ember'] } };
+    expect(buttonWithCall(duelRaw, duel)).toBe(duelRaw);
+  });
+
+  // (r1, the recheck's n16, n18: Run Again's promise of the ladder's next rider took The Hollow King into a field.)
+  it('the field refuses a withheld rider whoever promised them', () => {
+    const pool = (JSON.parse(readFileSync(join(process.cwd(), 'src', 'data', 'ghosts', 'pinecrest.json'), 'utf8')) as { ghosts: Array<{ name: string; score: number; record: string; distance: number; ticks: number; finishTick?: number }> }).ghosts;
+    const king = { key: 'pinecrest', name: KING.name, score: pool[3].score, record: pool[3].record };
+    for (const seed of [1, 2, 3, 4, 5]) {
+      const base = { pool: pool as unknown as Parameters<typeof pickField>[0]['pool'], kind: 'pool' as const, mood: Mood.None, event: ChaosEvent.None, count: 8, anchor: 130, seed, bestScore: 0, you: null, grudge: null, friend: null, promised: king, key: 'pinecrest' };
+      expect(pickField({ ...base, withheld: [KING.name] }).map((f) => f.name)).not.toContain(KING.name);
+      expect(pickField(base).map((f) => f.name)).toContain(KING.name);
+    }
   });
 
   it('a call is offered only where the next run can carry it: not before a duel, the final or a friend’s challenge', () => {

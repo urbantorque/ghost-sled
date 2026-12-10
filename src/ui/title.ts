@@ -448,7 +448,9 @@ export class Title {
    *  its sky) and its mirror. On a phone the picked mountain's best stands here too (its chip is small). */
   private how(m: TitleModel): HTMLElement | null {
     const named = m.mountains.find((x) => x.id === m.selected) ?? null;
-    if (!named || m.challenge) return null;
+    // (Hidden only for a link that rides a mountain: one whose Daily or Cup has gone hides nothing, and Ride may say
+    // "Mirrored" with the switch to turn it off. r1, the recheck's n30.)
+    if (!named || (m.challenge && (m.challenge.old || m.challenge.mountain))) return null;
     const out = h('div', 'gs9-how');
     if (named.bestTime) out.append(h('span', 'gs9-how-best', tt('title.how.best'), NBSP, h('span', 'gs9-num', clock(named.bestTime))));
     const name = named.name;

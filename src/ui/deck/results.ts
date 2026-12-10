@@ -237,8 +237,11 @@ export const RESULTS = {
   'results.says.contracts': 'Three goals each day',
   'results.says.album': 'A sticker for each thing you find',
   'results.says.longNight': 'Mountains back to back, in one run',
-  // (Round 12, r1, n39 and n54: as built: per mountain, from Details, a rider who beat you, until you beat them.)
-  'results.says.rival': 'In Details, pick a ghost who beat you to race here',
+  // (Round 12, r1, n39 and n54: as built: per mountain, from Details, a rider who beat you, until you beat them. The
+  // recheck's n13, n19: a ghost faster than your best, as Details offers; and the Details line only on results whose
+  // Details offers one, else where to pick: a Daily, a Cup, a won run.)
+  'results.says.rival': 'In Details, make a ghost faster than your best your rival here',
+  'results.says.rivalLater': 'After a mountain run, make a faster ghost your rival in Details',
   'results.says.trials': 'A new rule each week, with its own medal',
   // (Round 10, wave B: the game layer's lines on the results, app.ts.)
   'results.button.lastRace': 'The Last Race',

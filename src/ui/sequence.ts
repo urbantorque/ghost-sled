@@ -7,7 +7,7 @@ import { fmt, metres, ordinal } from './fmt';
 import { b9, ico9, medalDisc } from './kit9';
 import { barShare, rewardGlyph } from './almanac';
 import { EASE_OUT, reduced } from './motion';
-import { curly, keepLast, nb, prize, SAYS } from './words';
+import { curly, keepLast, nb, prize, RIVAL_REWARD, SAYS } from './words';
 import { paidTotal } from './paid';
 import { tr } from './deck/results';
 import { medalWord } from './deck/names';
@@ -182,6 +182,20 @@ export const factText = (f: MomentFact): string => `${f.before}${f.name ?? ''}${
 
 const youAt = (m: ResultsModel): Standing => ({ time: m.finish?.seconds ?? null, distance: m.distance });
 const ghostAt = (g: ResultsModel['ghosts'][number]): Standing => ({ time: g.time ?? null, distance: g.distance ?? 0 });
+/** A rider's run as it rides next, its own (a rider reading you finished where this race took it: `time`). */
+const realAt = (g: ResultsModel['ghosts'][number]): Standing => ({ time: g.real !== undefined ? g.real : (g.time ?? null), distance: g.distance ?? 0 });
+
+/** Round 12 (r1, the recheck's n10, n15, n19): the riders Details offers "Make Rival" on. A ghost or a grudge of this
+ *  race, never your best or a friend, ahead of this run and of your best, on the time it rides next: what the game's
+ *  own check reads (app.ts callRival), so a button never stands over a press the game refuses. None where no new call
+ *  can ride next. */
+export function rivalOffers(m: ResultsModel): string[] {
+  if (!m.rivalCall || m.rivalCall.open === false) return [];
+  const me = youAt(m);
+  const mine = m.ghosts.find((g) => g.kind === 'you');
+  const best: Standing | null = mine ? realAt(mine) : m.finish?.bestTime ? { time: m.finish.bestTime, distance: m.distance } : null;
+  return m.ghosts.filter((g) => g.kind !== 'you' && g.kind !== 'friend' && aheadOf(realAt(g), me) && (!best || aheadOf(realAt(g), best))).map((g) => g.name);
+}
 // (The words of the Daily's and the Cup's race line, game/settle.ts dailyLine: eventMedal reads them back.)
 const MEDAL = ['', medalWord(1), medalWord(2), medalWord(3)];
 
@@ -375,7 +389,9 @@ export function storyReward(m: ResultsModel): StoryReward | null {
     const own = !r.from && !r.chapter && lv >= levelOf(sp?.after.page ?? r.page);
     // (The fifth reader round: an hour told late, "Level 17 reward" at level 17, read as "why now?". It says it is new.)
     const kicker = r.from && r.page <= 0 ? curly(r.from) : r.chapter ? tr('results.card.chapter') : own ? tr('results.card.level', { n: lv }) : r.from ? tr('results.card.levelNew', { n: lv }) : tr('results.card.levelReward', { n: lv });
-    return { kind: 'prize', reward: r, kicker, name: prize(r), line: SAYS[r.name] ?? null, own };
+    // (r1, the recheck's n19: the rival's card sends you to Details only when Details offers a pick on these results.)
+    const line = r.name === RIVAL_REWARD && rivalOffers(m).length === 0 ? tr('results.says.rivalLater') : (SAYS[r.name] ?? null);
+    return { kind: 'prize', reward: r, kicker, name: prize(r), line, own };
   }
   // A sled this run's gifts made affordable: named, and it waits in the garage (Details has the way in).
   const u = m.nextUnlock;
@@ -419,11 +435,14 @@ function buttonWords(m: ResultsModel): StoryButton {
   // (Round 10: whatever else the spine would ride, as long as the label is its own and not a friend's or the night's:
   // the mountain just opened is what a player wants next. The sketch's run 5.)
   if (mt && (p ? p.text === label : label === tr('results.button.again')) && !m.trial && !nightDepth(m)) return { label: tr('results.button.ride', { mountain: shortMountain(mt.name) }), why: curly(mt.tagline), aria: tr('results.aria.ride', { mountain: mt.name }) };
-  // A rematch's reason is the rival's own time this run: beat one already says how far behind you were.
+  // A rematch's reason is the rival's time as it rides next, its own run (r1, the recheck's n15): beat one already says
+  // how far behind you were. A time your best has beaten is no goal, and is not said (goals.ts runGoal's unbeaten).
   if (p?.kind === 'rematch' && p.text === label) {
     const name = label.replace(/^Rematch /, '');
     const rival = m.ghosts.find((g) => g.name === name);
-    if (rival && typeof rival.time === 'number') return { label, why: tr('results.reason.beat', { time: clock(rival.time) }), aria: p.aria };
+    const time = rival ? realAt(rival).time : null;
+    const held = m.finish ? Math.min(m.finish.bestTime ?? Infinity, m.finish.seconds) : Infinity;
+    if (time !== null && time < held) return { label, why: tr('results.reason.beat', { time: clock(time) }), aria: p.aria };
   }
   // A Long Night ridden through says its depth in beat one: the button says what it does.
   if (m.finish && label === tn('night.again') && (nightDepth(m)?.legs ?? 0) > 0) return { label, why: tn('night.again.why'), aria: m.runAgainLabel?.aria ?? label };

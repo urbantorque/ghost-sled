@@ -327,6 +327,9 @@ export interface ResultsGhost {
   distance?: number;
   /** You overtook it at least once during the run (its Passed stamp). */
   passed: boolean;
+  /** Round 12 (r1, the recheck's n15, n25): its finish time as it rides next, its own run (ghosts.ts realStanding),
+   *  where `time` is where this race took a rider reading you; null for a run that does not finish. Absent: `time`. */
+  real?: number | null;
 }
 
 /** The clock at a stage line. vsBest: seconds against your best there, + = behind; null with none. */
@@ -449,7 +452,8 @@ export interface ResultsModel {
   /** Round 12: your best here, as its ghost rode, was set before the window's rules: Details says so. */
   bestOld?: boolean;
   /** Round 12 (R2): "Call your rival" is open (level 7) on this run's mountain: the rider called here, or null. */
-  rivalCall?: { called: string | null; open?: boolean } | null;
+  /** (r1, the recheck's n25: `refused`, a rider whose pick the game refused, said aloud: never a silent press.) */
+  rivalCall?: { called: string | null; open?: boolean; refused?: string } | null;
 }
 
 /** Round 12 (R1): the run's facts the Voice may drop in the run, for Details. */
@@ -458,6 +462,8 @@ export interface ResultsRidden {
   survived: string[];
   /** Each chaos event's end as the run said it (or q1's Voice dropped it): the event's name and its line (r1, n15). */
   finales?: Array<{ event: string; line: string }>;
+  /** The run's legend as it came up (about one run in ten), its name and its card's line (r1, the recheck's n21). */
+  legends?: Array<{ name: string; line: string }>;
   /** Each set piece's result, by its name and its chip's line. */
   pieces: Array<{ name: string; line: string; won: boolean }>;
   /** Each race to the pillars, by the rider raced. */

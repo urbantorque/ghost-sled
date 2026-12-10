@@ -11,8 +11,10 @@ export const PLATFORM = {
   /** The tag before an offer's words, beside the video glyph. */
   'platform.offer.tag': 'Ad',
   'platform.offer.double': 'Double Gifts',
-  // (Round 12, r1, n31: a new best's pay is not doubled. 13 words: the plain bar's 14 at most, r10plain.)
-  'platform.offer.doubleAria': 'Ad, Double Gifts: watch an ad to double this run’s lines and passes',
+  // (Round 12, r1, n31: a new best's pay is not doubled. The recheck's n26: every other gift of the run is, the lines,
+  // the passes, a duel's, a finale's, the graveyard's and a grudge's premium (app.ts passBonus). 12 words: the plain
+  // bar's 14 at most, r10plain.)
+  'platform.offer.doubleAria': 'Ad, Double Gifts: doubles this run’s gifts, all but a new best’s',
   'platform.offer.revive': 'Revive',
   'platform.offer.reviveAria': 'Ad, Revive: watch an ad to ride on from where you fell',
   /** An offer pressed, while the ad is asked for. */

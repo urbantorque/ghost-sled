@@ -3,6 +3,11 @@ import { BEST_PAY_PER_S, bestCredit, bestPay, bestPayBound, bestPayFor, datedKey
 import { PASS_GIFTS } from '../src/game/race';
 import { EXTRA_GIFTS_CAP } from '../src/game/beats';
 import { hashFloat } from '../src/sim/prng';
+import { medalsFor, medalThresholds } from '../src/game/settle';
+import { finishZOfKey, poolTime } from '../src/game/field';
+import { predictedTime } from '../src/game/standing';
+import { poolFor } from '../src/game/pools';
+import { MOUNTAINS } from '../src/sim/mountains';
 
 // Round 12 (r1, brief item 8, DECISIONS 454 and 460): a new best time pays for the seconds it takes off inside its
 // course's window, bronze down to gold, BEST_PAY_PER_S a second, in whole gifts, as the credit it adds to the credit
@@ -108,5 +113,33 @@ describe('a best does not always out-pay a slower run on its own line', () => {
     const slower = fin + 8 * PASS_GIFTS * 2 + EXTRA_GIFTS_CAP + (20 * 2 - PASS_GIFTS * 2);
     const bestNoPasses = fin + bestPayBound(M);
     expect(slower).toBeGreaterThan(bestNoPasses);
+  });
+});
+
+// (r1, the recheck's n5: the medals' index bug. `pool.map(poolTime)` handed each rider's index to poolTime as the course's
+// length, so a rider who crashed read as finishing at their crash time. settle.ts medalsFor reads every rider on the
+// course's own length, once a run, for the grading, the pay, the boards and the harness.)
+describe('a course’s medals read a rider who did not finish at their pace to the line', () => {
+  const fin = (t: number) => ({ distance: 4600, ticks: Math.round(t * 60), finishTick: Math.round(t * 60) });
+  // (A kept bot down at 1,500 m after 50 s: on a 4,500 m course its pace says 150 s, never 50.)
+  const wreck = { distance: 1500, ticks: 50 * 60 };
+  const pool = [fin(120), fin(130), fin(140), fin(160), fin(170), wreck];
+
+  it('the crash counts as its pace to the line, not as a 50 s finish', () => {
+    expect(medalsFor(pool, 4500)).toEqual(medalThresholds([120, 130, 140, 160, 170, predictedTime(1500, 50, 4500)]));
+    expect(predictedTime(1500, 50, 4500)).toBeCloseTo(150, 6);
+    // (The old expression: the wreck's index, 5, as the course's length, so 1,500 m is past the line and 50 s a finish.)
+    const old = medalThresholds(pool.map(poolTime));
+    expect(old).toEqual(medalThresholds([120, 130, 140, 160, 170, 50]));
+    expect(old).not.toEqual(medalsFor(pool, 4500));
+    expect(medalsFor(pool, 4500)![2]).toBeGreaterThan(old![2]);
+  });
+
+  it('every bundled mountain’s window after the fix: only Pinecrest moves, 80 to 83 (its one rider who did not finish)', () => {
+    const bound: Record<string, number> = {};
+    for (const m of MOUNTAINS) bound[m.id] = bestPayBound(medalsFor(poolFor(m.id), finishZOfKey(m.id)));
+    expect(bound).toEqual({ pinecrest: 83, frostfang: 76, ember: 69, sakura: 89, lanternfall: 86, oldrun: 96, gullhaven: 85, gablefall: 100 });
+    expect(medalsFor(poolFor('pinecrest'), finishZOfKey('pinecrest'))).toEqual([153.8, 124.6, 112.2]);
+    expect(medalThresholds(poolFor('pinecrest').map(poolTime))).toEqual([150.8, 123.1, 110.5]);
   });
 });
