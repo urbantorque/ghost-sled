@@ -16,6 +16,7 @@
 #     open     run 6 from novice-5, the save set one ghost short of the next mountain and its last run here quicker
 #              than the run can be (shots/r12/r1/tools/open-pre.js), so a real run is slower and opens a mountain;
 #     opensoft the same with ?r12open=soft (the dev switch's other wording)
+#     call     after fifty: Details, a rider's Race pressed (tap on 800t), stopped by Enter, called again, Escape
 #     open2    runs 6 and 7 from novice-5: run 1 well, every mountain counted open; then one ghost short of The Old Run
 #              and run 2 ridden worse, so a real run is slower than the last and opens a mountain (open2-pre*.js);
 #     open2soft the same with ?r12open=soft
@@ -31,11 +32,13 @@ case "$BUILD" in
   base) BASE="http://127.0.0.1:4943/" ;;
   *) echo "build: mine or base"; exit 1 ;;
 esac
+TOUCH=false
 case "$SIZE" in
   907) CFG="$ROOT/.playwright/cg-907-headless.config.json" ;;
+  800t) CFG="$MAIN/shots/r12/r1/tools/touch-800-headless.config.json"; TOUCH=true ;;
   800) CFG="$ROOT/.playwright/cg-800-headless.config.json" ;;
   1280) CFG="$MAIN/shots/r12/r1/tools/cg-1280-headless.config.json" ;;
-  *) echo "size: 907, 800 or 1280"; exit 1 ;;
+  *) echo "size: 907, 800, 800t (touch) or 1280"; exit 1 ;;
 esac
 OUT="$MAIN/shots/r12/r1/cap/$BUILD-$SIZE/"
 S="r12-r1-cap"
@@ -66,11 +69,15 @@ case "$JOB" in
     playwright-cli -s="$S" eval "window.__t11c = { base: '$BASE', out: '$OUT', tag: '$JOB', tier: 'high', touch: false, save: 'novice-5', from: 6, runs: 5, skills: [0.25, 0.25, 0.3, 0.3, 0.3], seed: 5206, every: 6 }" >/dev/null 2>&1
     timeout 1700 playwright-cli -s="$S" --raw run-code --filename="$ROOT/scripts/playtest/r12-r0-capture.js" 2>&1 | grep -v '^[╔║╚]' | grep -v '^$' > "$OUT$JOB.json" ;;
   fifty)
-    playwright-cli -s="$S" eval "window.__t11c = { base: '$BASE', out: '$OUT', tag: '$JOB', tier: 'high', touch: false, save: 'mid-50', from: 51, runs: 1, skills: [0.5], seed: 5251, every: 6 }" >/dev/null 2>&1
+    playwright-cli -s="$S" eval "window.__t11c = { base: '$BASE', out: '$OUT', tag: '$JOB', tier: 'high', touch: $TOUCH, save: 'mid-50', from: 51, runs: 1, skills: [0.5], seed: 5251, every: 6 }" >/dev/null 2>&1
     timeout 700 playwright-cli -s="$S" --raw run-code --filename="$ROOT/scripts/playtest/r12-r0-capture.js" 2>&1 | grep -v '^[╔║╚]' | grep -v '^$' > "$OUT$JOB.json" ;;
   eleven)
     playwright-cli -s="$S" eval "window.__t11c = { base: '$BASE', out: '$OUT', tag: '$JOB', tier: 'high', touch: false, save: 'mid-10', from: 11, runs: 2, skills: [0.45, 0.45], seed: 5211, every: 6 }" >/dev/null 2>&1
     timeout 1000 playwright-cli -s="$S" --raw run-code --filename="$ROOT/scripts/playtest/r12-r0-capture.js" 2>&1 | grep -v '^[╔║╚]' | grep -v '^$' > "$OUT$JOB.json" ;;
+  call)
+    # (After a job that leaves its results open: Call your rival pressed for real, then stopped by keys.)
+    playwright-cli -s="$S" eval "window.__r1call = { out: '$OUT$JOB/', touch: $TOUCH }" >/dev/null 2>&1
+    timeout 120 playwright-cli -s="$S" --raw run-code --filename="$MAIN/shots/r12/r1/tools/call.js" 2>&1 | grep -v '^[╔║╚]' | grep -v '^$' > "$OUT$JOB.json" ;;
   again)
     playwright-cli -s="$S" eval "window.__t11c = { base: '$BASE', out: '$OUT', tag: '$JOB', tier: 'high', touch: false, save: 'mid-50', from: 51, runs: 3, skills: [0.5, 0.42, 0.55], seed: 5351, every: 6 }" >/dev/null 2>&1
     timeout 1500 playwright-cli -s="$S" --raw run-code --filename="$MAIN/shots/r12/r1/tools/capture-pre.js" 2>&1 | grep -v '^[╔║╚]' | grep -v '^$' > "$OUT$JOB.json" ;;
