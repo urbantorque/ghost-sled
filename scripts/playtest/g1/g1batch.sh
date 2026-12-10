@@ -12,6 +12,16 @@ CONF="C:/Users/roger/OneDrive/Desktop/Ghost Sled/.playwright/cli-headless.config
 S=r12-g1
 mkdir -p "$OUT"
 log() { echo "$(date +%H:%M:%S) $*" | tee -a "$OUT/batch.log"; }
+others() { powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -File "$(cygpath -w "$HERE/others.ps1")" 2>/dev/null | tr -dc '0-9'; }
+# (DECISIONS 456: the give is armed before the take, so any end gives the slot back, a syntax error or a kill included:
+# a signal ends the script through the EXIT trap. A give of a slot this lane does not hold does nothing.)
+closeall() {
+  playwright-cli -s="$S" close >/dev/null 2>&1
+  bash "$SLOT" give "$LANE" >/dev/null
+  log "browser closed, slot given back"
+}
+trap closeall EXIT
+trap 'exit 143' TERM INT HUP
 log "waiting for the browser slot as $LANE"
 # (A take can race a heavy take in the same second, as at 04:21 on 9 December: look again after it, and with the heavy
 # slot held, give the browser slot back and wait again.)
@@ -24,13 +34,6 @@ while :; do
   sleep 20
 done
 log "slot taken"
-others() { powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -File "$(cygpath -w "$HERE/others.ps1")" 2>/dev/null | tr -dc '0-9'; }
-closeall() {
-  playwright-cli -s="$S" close >/dev/null 2>&1
-  bash "$SLOT" give "$LANE" >/dev/null
-  log "browser closed, slot given back"
-}
-trap closeall EXIT
 playwright-cli -s="$S" open --config="$CONF" >/dev/null 2>&1
 # (A fresh browser's first loads wait 9 to 13 s: the origin warmed before anything is timed.)
 playwright-cli -s="$S" goto "${B}?platform=mock" >/dev/null 2>&1

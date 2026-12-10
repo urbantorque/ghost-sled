@@ -33,6 +33,16 @@ mkdir -p "$OUT"
 log() { echo "$(date +%H:%M:%S) $*" | tee -a "$OUT/batch.log"; }
 FLAT="${G6_FLAT:-0}"
 SERVER=""
+# (DECISIONS 456: armed before the server and the take, so any end, a kill included, closes the browser, gives the slot
+# back and stops the server. A give of a slot this lane does not hold does nothing.)
+done_() {
+  playwright-cli -s="$S" close >/dev/null 2>&1
+  bash "$SLOT" give "$LANE" >/dev/null
+  [ -n "$SERVER" ] && kill "$SERVER" 2>/dev/null
+  log "browser closed, slot given back, server stopped"
+}
+trap done_ EXIT
+trap 'exit 143' TERM INT HUP
 if [ "$FLAT" != 1 ]; then
   node "$HERE/g6-serve.mjs" "$PORT" "$A" "$B" > "$OUT/serve.log" 2>&1 &
   SERVER=$!
@@ -44,17 +54,9 @@ bash "$SLOT" take "$LANE" >/dev/null
 st=$?
 if [ "$st" != 0 ]; then
   log "no browser slot (exit $st): stopping"
-  [ -n "$SERVER" ] && kill "$SERVER" 2>/dev/null
   exit 3
 fi
 log "slot taken"
-done_() {
-  playwright-cli -s="$S" close >/dev/null 2>&1
-  bash "$SLOT" give "$LANE" >/dev/null
-  [ -n "$SERVER" ] && kill "$SERVER" 2>/dev/null
-  log "browser closed, slot given back, server stopped"
-}
-trap done_ EXIT
 state() { bash "$MAIN/scripts/playtest/g0/state.sh" 2>/dev/null || date '+%F %T'; }
 playwright-cli -s="$S" open --config="$CONF" >/dev/null 2>&1
 # (A fresh browser's first loads wait 9 to 13 s: both builds warmed before anything is timed.)

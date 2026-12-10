@@ -20,11 +20,14 @@ sha=$(git -C "$MAIN" rev-parse --short=8 "$C^{commit}") || { echo "no commit $C"
 out="$ROOT/dist-$sha"
 if [ -f "$out/index.html" ]; then echo "$out"; exit 0; fi
 mkdir -p "$ROOT"
+src="$ROOT/src-$sha"
+# (DECISIONS 456: armed before the take, so any end, a kill included, gives the heavy slot back and removes the copy. A
+# give of a slot this lane does not hold does nothing.)
+trap 'rm -rf "$src"; bash "$SLOT" give-heavy "$LANE" >/dev/null' EXIT
+trap 'exit 143' TERM INT HUP
 bash "$SLOT" take-heavy "$LANE" >/dev/null
 st=$?
 [ "$st" = 0 ] || { echo "no heavy slot (exit $st): not building"; exit 2; }
-trap 'bash "$SLOT" give-heavy "$LANE" >/dev/null' EXIT
-src="$ROOT/src-$sha"
 rm -rf "$src"
 mkdir -p "$src"
 git -C "$MAIN" archive "$sha" src public index.html vite.config.ts tsconfig.json package.json | tar -x -C "$src" || { echo "archive failed"; exit 1; }
