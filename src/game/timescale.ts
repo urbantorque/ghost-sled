@@ -235,7 +235,7 @@ interface Pulse {
   /** Real seconds left; 0 or less is a free slot. */
   left: number;
   /** Round 12 (b1, the critics' recheck): whose pulse it is ('' for every beat but the fall's), so the line can end the
-   *  fall's alone (cancelFeed). A tagged pulse never merges with another of its scale. */
+   *  fall's alone (cancelFeed). A pulse merges only with a pulse of its own tag and scale (two falls' stops are one). */
   tag: string;
 }
 

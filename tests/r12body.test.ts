@@ -537,7 +537,9 @@ describe('the win\'s look (camera.ts): a few degrees, then home; never under red
   // and its step against today's lens (no photo) fed the same.
   // `aspect`: a wide screen's 16:9, or a phone held upright (390 by 844). `tfar`: today's lens's distance, frame by frame.
   const PHONE = 390 / 844;
-  const photoShot = (off: Vector3 | null, n = 120, skip = Infinity, aspect = 16 / 9): { far: number[]; tfar: number[]; step: number[]; own: number[] } => {
+  // `you`, `them`: where you and the other rider (0.6 m up) project across the frame (ndc x, -1 to 1) through the real
+  // camera; `k`: the photo's weight. `rotateAt`: the frame the screen turns (wide to phone, or back).
+  const photoShot = (off: Vector3 | null, n = 120, skip = Infinity, aspect = 16 / 9, rotateAt = -1): { far: number[]; tfar: number[]; step: number[]; own: number[]; you: number[]; them: number[]; k: number[] } => {
     const mk = (): ChaseCamera => {
       const c = new ChaseCamera();
       c.setAspect(aspect);
@@ -565,11 +567,23 @@ describe('the win\'s look (camera.ts): a few degrees, then home; never under red
     const tfar: number[] = [];
     const step: number[] = [];
     const own: number[] = [];
+    const you: number[] = [];
+    const them: number[] = [];
+    const k: number[] = [];
+    const up = new Vector3(0, 0.6, 0);
     for (let i = 0; i < n; i++) {
+      if (i === rotateAt) {
+        cam.setAspect(aspect > 1 ? PHONE : 16 / 9);
+        today.setAspect(aspect > 1 ? PHONE : 16 / 9);
+      }
       at.z -= 8 / 60;
       cam.photo = off && i < skip ? off.clone().add(at) : null;
       cam.update(target(), 1 / 60);
       today.update(target(), 1 / 60);
+      cam.camera.updateMatrixWorld();
+      you.push(at.clone().add(up).project(cam.camera).x);
+      them.push(off ? off.clone().add(at).add(up).project(cam.camera).x : 0);
+      k.push((cam as unknown as { photoK: number }).photoK);
       far.push(Math.hypot(p.x - at.x, p.z - at.z));
       tfar.push(Math.hypot(q.x - at.x, q.z - at.z));
       step.push(p.distanceTo(prev));
@@ -578,7 +592,7 @@ describe('the win\'s look (camera.ts): a few degrees, then home; never under red
       own.push(o.distanceTo(prevOwn));
       prevOwn = o;
     }
-    return { far, tfar, step, own };
+    return { far, tfar, step, own, you, them, k };
   };
 
   it("a close finish's photo never stands the lens behind a rider who is behind you, and stands back for one beside you", () => {
@@ -588,18 +602,57 @@ describe('the win\'s look (camera.ts): a few degrees, then home; never under red
     // back up to 13 m in the photo's last half second; read off the line's view it stays today's. The recheck: on a phone
     // held upright the part of it beside you stood the lens 2 m back at the line, for a rider 1.5 m aside and 12 m behind.)
     for (const aspect of [16 / 9, PHONE]) {
-      const today = photoShot(null, 120, Infinity, aspect);
-      const todayFar = Math.max(...today.far);
+      const today = photoShot(null, 150, Infinity, aspect);
+      const todayFar = Math.max(...today.far.slice(0, 120));
       for (const behind of [new Vector3(0, 0, 9.4), new Vector3(1.5, 0, 12), new Vector3(0.4, 0, 30), new Vector3(-3, 0, 15)]) {
         const s = photoShot(behind, 120, Infinity, aspect);
         expect(Math.max(...s.far)).toBeLessThan(todayFar + 0.6);
         // The photo's first third of a second, frame by frame: within 0.3 m of today's lens.
         for (let i = 0; i < 20; i++) expect(s.far[i]).toBeLessThan(s.tfar[i] + 0.3);
       }
-      const beside = photoShot(new Vector3(7, 0, 0), 120, Infinity, aspect);
+      const beside = photoShot(new Vector3(7, 0, 0), 150, Infinity, aspect);
       expect(Math.max(...beside.far.slice(0, 57).map((f, i) => f - beside.tfar[i]))).toBeGreaterThan(1);
-      // Let go, the lens is today's again (within 0.1 m at 2 s; a phone's eases home a little later).
-      expect(Math.abs(beside.far[119] - today.far[119])).toBeLessThan(0.1);
+      // Let go, the lens is today's again: within 0.05 m at 2 s on a wide screen. A phone's photo stands the lens back to
+      // the cap, 3.5 m, so its eased tail is longer: within 0.1 m by 2.5 s.
+      expect(Math.abs(beside.far[119] - today.far[119])).toBeLessThan(aspect > 1 ? 0.05 : 0.2);
+      expect(Math.abs(beside.far[149] - today.far[149])).toBeLessThan(aspect > 1 ? 0.05 : 0.1);
+    }
+  });
+
+  it("a close finish's photo holds you within PHOTO_FILL of the half width on every frame, wide and on a phone, whoever it frames", () => {
+    // (The second recheck: capped, the stand-back no longer held the look's pan, and a phone's photo panned you to the
+    // frame's edge and past it: by hand, 1.1 of the half width for a rider 7 m beside you. Now the look goes only as far as
+    // the lens can hold you.)
+    const offs = [new Vector3(3, 0, 0), new Vector3(7, 0, 0), new Vector3(14, 0, 0), new Vector3(0, 0, -9), new Vector3(1.5, 0, -4), new Vector3(5, 0, -6), new Vector3(0, 0, 9.4), new Vector3(-3, 0, 15), new Vector3(-6, 0, 9.4), new Vector3(6, 0, 8)];
+    for (const aspect of [16 / 9, PHONE]) {
+      for (const off of offs) {
+        for (const skip of [Infinity, 30]) {
+          const s = photoShot(off, 120, skip, aspect);
+          const framed = s.you.filter((_, i) => s.k[i] > 0.01);
+          expect(framed.length).toBeGreaterThan(0);
+          expect(Math.max(...framed.map(Math.abs))).toBeLessThan(0.7);
+        }
+      }
+      // A rider 3 m beside you is well inside the frame by 0.85 s (on a phone held upright: within 0.7 of the half width by
+      // 0.68 s; today's lens, 1.05 s).
+      const near = photoShot(new Vector3(3, 0, 0), 120, Infinity, aspect);
+      expect(Math.abs(near.them[50])).toBeLessThan(0.7);
+    }
+  });
+
+  it("a turn of the screen mid-photo: the lens steps once, in the frame the picture is laid out again, and you stay framed", () => {
+    // (n9, stated rather than eased: the photo's stand-back and look are framed by the screen's width, so they move with
+    // it. Measured: the photo's part 0.9 to 4.6 m in that frame, the lens all told up to 5.2 m; today's lens steps up to
+    // 0.8 m there. Then under 0.15 m a frame.)
+    for (const aspect of [16 / 9, PHONE]) {
+      for (const rot of [10, 30, 50]) {
+        for (const off of [new Vector3(3, 0, 0), new Vector3(7, 0, 0)]) {
+          const s = photoShot(off, 120, Infinity, aspect, rot);
+          expect(s.own[rot]).toBeLessThan(5);
+          expect(Math.max(...s.own.slice(rot + 1))).toBeLessThan(0.25);
+          expect(Math.max(...s.you.filter((_, i) => s.k[i] > 0.01).map(Math.abs))).toBeLessThan(0.7);
+        }
+      }
     }
   });
 
@@ -669,6 +722,58 @@ describe("the chase through a slow of the picture alone (camera.ts): it follows 
     expect(today.steady - today.min).toBeLessThan(0.2);
   });
 
+  it("on a hero leap's landing, the hero frame fading: a stomp, a ward and a fall are followed at the feed's pace", () => {
+    // (The second recheck, n4: the hero frame's arm followed on real time whole while it faded, whatever the feed. A hero
+    // frame from the leap's first air frame to its landing, heroK about 0.7 there and fading at 20 a second; on the
+    // landing frame a stomp (the feed 0.35 for 0.13 s, the picture 0.1 for its hold), today's ward on both channels, or a
+    // fall (the feed 0.35 for 0.1 s, the picture 0.1 for 0.12 s). Against the same leap with nothing slowed, frame by frame:
+    // within 0.1 m. The old arm closed 0.6 m in through the stomp's hold, 1.3 m through the ward and 0.8 m through the fall.)
+    type Key = { at: number; scale: number };
+    const leap = (render: readonly Key[] | null, feed: readonly Key[] | null): { d: number[]; hk: number[]; L: number } => {
+      const cam = new ChaseCamera();
+      cam.setAspect(16 / 9);
+      cam.ground = () => 0;
+      cam.mode = 'chase';
+      const at = new Vector3(0, 0, -400);
+      const dir = new Vector3(0, 0, -1);
+      const p = (cam as unknown as { pos: Vector3 }).pos;
+      const d: number[] = [];
+      const hk: number[] = [];
+      const L = 105;
+      for (let i = 0; i < L + 40; i++) {
+        const airborne = i >= 60 && i < L;
+        const r = i >= L && render ? sampleCurve(render, (i - L) / 60) : 1;
+        const f = i >= L && feed ? sampleCurve(feed, (i - L) / 60) : 1;
+        const beats = i === 60 ? [{ type: 'heroFrame', tick: 0, phase: 'apex', secs: 2 } as unknown as Beat] : [];
+        cam.beats(beats, { ...IDLE_FEEL, timeRender: r, timeFeed: f });
+        at.z -= (26 / 60) * f;
+        const u = airborne ? (i - 60) / (L - 60) : 0;
+        at.y = airborne ? 16 * u * (1 - u) : 0;
+        cam.update({ pos: at, dir, speed: 26, steer: 0, airborne, boost: 0 }, (1 / 60) * r);
+        d.push(Math.hypot(p.x - at.x, p.z - at.z));
+        hk.push((cam as unknown as { heroK: number }).heroK);
+      }
+      return { d, hk, L };
+    };
+    const plain = leap(null, null);
+    expect(plain.hk[plain.L - 1]).toBeGreaterThan(0.95);
+    expect(plain.hk[plain.L]).toBeGreaterThan(0.5);
+    expect(plain.hk[plain.L + 8]).toBeGreaterThan(0.01);
+    const h = stompHoldS(1);
+    const stomp = leap([{ at: 0, scale: STOMP_HOLD_SCALE }, { at: h, scale: STOMP_HOLD_SCALE }, { at: h + 1e-4, scale: 1 }], [{ at: 0, scale: 0.35 }, { at: 0.13, scale: 0.35 }, { at: 0.13 + 1e-4, scale: 1 }]);
+    const ward = leap(WARD_CURVE, WARD_CURVE);
+    const fall = leap([{ at: 0, scale: STOMP_HOLD_SCALE }, { at: 0.12, scale: STOMP_HOLD_SCALE }, { at: 0.12 + 1e-4, scale: 1 }], [{ at: 0, scale: 0.35 }, { at: 0.1, scale: 0.35 }, { at: 0.1 + 1e-4, scale: 1 }]);
+    const L = plain.L;
+    for (let i = L; i <= L + Math.floor(h * 60 + 1e-9); i++) expect(Math.abs(stomp.d[i] - plain.d[i])).toBeLessThan(0.1);
+    for (let i = L; i < L + 20; i++) {
+      expect(Math.abs(ward.d[i] - plain.d[i])).toBeLessThan(0.1);
+      expect(Math.abs(fall.d[i] - plain.d[i])).toBeLessThan(0.1);
+    }
+    // (The camera's rule, so the arm cannot come back unseen.)
+    const cam = readFileSync(new URL('../src/render/camera.ts', import.meta.url), 'utf8');
+    expect(cam).toContain('const fdt = this.mode !== \'chase\' || !(realDt > 0) ? dt : feedNow > tr ? realDt * feedNow : dt;');
+  });
+
   it("a stomp: the lens keeps its distance through the picture's hold, at the feed's pace, then comes in as the stop plays on", () => {
     // director.ts's stomp: the feed at 0.35 for STOMP_STOP by streak, the picture at STOMP_HOLD_SCALE for stompHoldS.
     const STOMP_STOP = [0.13, 0.15, 0.17, 0.19, 0.19];
@@ -703,15 +808,20 @@ describe("a set piece won strikes at the rider (rewards.ts): a perfect landing's
     const stamps: number[][] = [];
     const bursts: number[] = [];
     const plain: number[] = [];
+    const plainV: Vector3[] = [];
+    const rings: number[] = [];
+    const hushes: number[] = [];
     const noop = (): void => {};
-    const particles = { perfect: (_p: Vector3, _v: Vector3, k: number) => bursts.push(k), ring: noop, sparkle: noop, line: noop, burst: (_p: Vector3, _speed: number, n: number) => plain.push(n), lamp: noop } as unknown as Particles;
-    const course = { centerX: () => 0, halfWidth: () => 6, ground: () => 0 } as unknown as Course;
+    const particles = { perfect: (_p: Vector3, _v: Vector3, k: number) => bursts.push(k), ring: (_p: Vector3, _c: unknown, n: number) => rings.push(n), sparkle: noop, line: noop, burst: (_p: Vector3, _speed: number, n: number, v: Vector3) => (plain.push(n), plainV.push(v.clone())), lamp: noop } as unknown as Particles;
+    // (A slope falling 0.2 m a metre down the course, +z in the sim.)
+    const course = { centerX: () => 0, halfWidth: () => 6, ground: () => 0, gradient: (_x: number, _z: number, o: { x: number; z: number }) => ((o.x = 0), (o.z = -0.2)) } as unknown as Course;
     const cam = { winLook: { yaw: 0, side: 0, photo: 0 }, photo: null } as unknown as Cam;
-    const landing = { pulse: (x: number, z: number, _h?: number, k?: number) => pulses.push([x, z, k ?? 1]), stamp: (x: number, z: number, _h?: number, k?: number) => stamps.push([x, z, k ?? 1]) };
+    const landing = { pulse: (x: number, z: number, _h?: number, k?: number) => pulses.push([x, z, k ?? 1]), stamp: (x: number, z: number, _h?: number, k?: number) => stamps.push([x, z, k ?? 1]), hush: () => hushes.push(1) };
     const r = new Rewards({ particles, cam, course, landing });
     const won = (verb: string, events: SimEvent[] = [], reduced = false, opts: { quiet?: boolean; s?: Snap; low?: boolean } = {}): number =>
       r.frame('run', opts.s ?? snap, events, [{ type: 'moment', tick: 0, key: 'k', verb, phase: 'won', n: 1, of: 1 } as unknown as Beat], IDLE_FEEL, new Map(), 1 / 60, reduced, opts.low ?? false, opts.quiet ? { quietWin: (k: string) => k === 'k' } : null);
-    return { r, cam, pulses, stamps, bursts, plain, won };
+    const glows = (): number => (r as unknown as { glows: unknown[] }).glows.length;
+    return { r, cam, pulses, stamps, bursts, plain, plainV, rings, hushes, glows, won };
   };
 
   it("every win: the widest crater under the sled, the burst and a flash stronger than a perfect landing's", () => {
@@ -732,11 +842,32 @@ describe("a set piece won strikes at the rider (rewards.ts): a perfect landing's
     // gates are not swinging ones, and its win presses the crater. The critics' recheck: there the stomp's ring of powder is
     // held with the crater, and the win throws the plain burst a perfect landing there throws, world.ts.)
     const b = rig();
-    b.won('gates', [], false, { quiet: true });
+    expect(b.won('gates', [], false, { quiet: true })).toBeGreaterThanOrEqual(0.45);
     expect(b.pulses.length).toBe(0);
     expect(b.stamps.length).toBe(0);
     expect(b.bursts.length).toBe(0);
     expect(b.plain).toEqual([22]);
+    // (The second recheck: and nothing else round the sled a clean landing there does not have. No ring of stars at its
+    // chest, flat round the sled as a ghost's stomp is; no light pooled round it; the flash kept. The landing's hush
+    // clears round the rider as a crater's pulse does; its powder carried along the slope, 22 motes on Low too.)
+    expect(b.rings).toEqual([]);
+    expect(b.glows()).toBe(0);
+    expect(b.hushes).toEqual([1]);
+    expect(b.plainV[0].y).toBeCloseTo(-0.2 * 26, 6);
+    const bl = rig();
+    bl.won('gates', [], false, { quiet: true, low: true });
+    expect(bl.plain).toEqual([22]);
+    // In the air nothing is hushed: the landing's telegraph stays for the landing to come.
+    const ba = rig();
+    ba.won('gates', [], false, { quiet: true, s: { ...snap, grounded: false } as Snap });
+    expect(ba.hushes).toEqual([]);
+    expect(ba.stamps).toEqual([]);
+    // A win that is not quiet keeps its ring and its light.
+    const loud = rig();
+    loud.won('gates');
+    expect(loud.rings.length).toBe(1);
+    expect(loud.glows()).toBe(1);
+    expect(loud.hushes).toEqual([]);
     const c = rig();
     c.won('rings', [], true);
     expect(c.pulses.length).toBe(1);
@@ -789,10 +920,14 @@ describe("a set piece won strikes at the rider (rewards.ts): a perfect landing's
         expect(g.pulses.length + g.stamps.length).toBe(0);
         expect(g.bursts.length).toBe(0);
         expect(g.plain.length).toBe(1);
+        expect(g.rings).toEqual([]);
+        expect(g.glows()).toBe(0);
       } else {
         expect(open).toBe(false);
         expect(g.pulses.length).toBe(1);
         expect(g.bursts.length).toBe(1);
+        expect(g.rings.length).toBeGreaterThan(0);
+        expect(g.glows()).toBe(1);
       }
       seen.push(`${p.key}:${p.verb}:${p.style}`);
     }
@@ -800,7 +935,9 @@ describe("a set piece won strikes at the rider (rewards.ts): a perfect landing's
     // world.ts: the set pieces' stages step before the rewards, which are handed the marquee.
     const world = readFileSync(new URL('../src/render/world.ts', import.meta.url), 'utf8');
     const call = world.indexOf('this.rewards.frame(v.mode');
-    expect(call).toBeGreaterThan(world.indexOf("this.marquee.update(dt, v.time, v.mode, s, v.sim, this.quality.detail === 'low');"));
+    const stages = world.indexOf("this.marquee.update(dt, v.time, v.mode, s, v.sim, this.quality.detail === 'low');");
+    expect(stages).toBeGreaterThan(0);
+    expect(call).toBeGreaterThan(stages);
     expect(world.slice(call, world.indexOf('\n', call))).toContain("this.quality.detail === 'low', this.marquee));");
   });
 
@@ -825,42 +962,54 @@ describe("a set piece won strikes at the rider (rewards.ts): a perfect landing's
     expect(lit(true)).toBe(1);
   });
 
-  it("on Low the one light blends its glows: a cell lit as a win fades never switches it in a frame, coming or going", () => {
-    // A win, and 0.3 s on a cell lit: the cell's flare is the stronger for a while, then the win's again. Picking the
-    // strongest switched the light whole each time (14 m white-gold to 7 m marigold and back, in one frame).
-    const { r } = rig();
-    setLocalLightTier(true);
-    const rad: number[] = [];
-    const pow: number[] = [];
-    const blue: number[] = [];
-    try {
-      for (let i = 0; i < 48; i++) {
-        beginLocalLights(1, 1, -500);
-        const events = i === 18 ? [{ type: 'lantern', phase: 'lit', cells: 1 } as unknown as SimEvent] : [];
-        const beats = i === 0 ? [{ type: 'moment', tick: 0, key: 'k', verb: 'race', phase: 'won', n: 1, of: 1 } as unknown as Beat] : [];
-        r.frame('run', snap, events, beats, IDLE_FEEL, new Map(), 1 / 60, false, true);
-        expect(localLights.count).toBe(1);
-        rad.push(localLights.pos[3]);
-        blue.push(localLights.col[2]);
-        pow.push(localLights.col[3]);
+  it("on Low the one light blends its glows and reaches as far as the widest: a reward joining never draws the pool in", () => {
+    // A win and, `at` frames on, a cell lit (`event`) or a line lit (`beat`). Picking the strongest switched the light whole
+    // (14 m white-gold to 7 m marigold and back, in one frame); the weighted mean of the radii drew the win's pool in 3 m
+    // the frame a cell lit (the second recheck). Now each glow reaches its radius by the root of its own flare, and the
+    // light the widest of them.
+    const ride = (at: number, extra: 'cell' | 'line' | null): { rad: number[]; pow: number[]; blue: number[] } => {
+      const { r } = rig();
+      setLocalLightTier(true);
+      const rad: number[] = [];
+      const pow: number[] = [];
+      const blue: number[] = [];
+      try {
+        for (let i = 0; i < 48; i++) {
+          beginLocalLights(1, 1, -500);
+          const events = i === at && extra === 'cell' ? [{ type: 'lantern', phase: 'lit', cells: 1 } as unknown as SimEvent] : [];
+          const beats: Beat[] = i === 0 ? [{ type: 'moment', tick: 0, key: 'k', verb: 'race', phase: 'won', n: 1, of: 1 } as unknown as Beat] : [];
+          if (i === at && extra === 'line') beats.push({ type: 'lamplit', tick: 0, phase: 'lit', line: 0, n: 5, of: 5 } as unknown as Beat);
+          r.frame('run', snap, events, beats, IDLE_FEEL, new Map(), 1 / 60, false, true);
+          expect(localLights.count).toBe(1);
+          rad.push(localLights.pos[3]);
+          blue.push(localLights.col[2]);
+          pow.push(localLights.col[3]);
+        }
+      } finally {
+        setLocalLightTier(false);
       }
-    } finally {
-      setLocalLightTier(false);
-    }
-    for (let i = 1; i < rad.length; i++) {
-      // A flare comes up over its first frames (its attack, 0.06 of its life: the win's up to its peak and off it, frames 1 to 3,
-      // the cell's, 18 and 19): there the light moves toward it by its share. (Picked whole, the cell took it at frame 19: 14 m
-      // to 7.)
+      return { rad, pow, blue };
+    };
+    const alone = ride(-1, null);
+    const cell = ride(18, 'cell');
+    // The win's own flare: its reach comes up with its power over its first three frames (from no light, 7.8, 11 and
+    // 13.5 m), then draws in as it fades, under 0.3 m a frame. That is the one place the reach moves faster.
+    for (let i = 4; i < 48; i++) expect(Math.abs(alone.rad[i] - alone.rad[i - 1])).toBeLessThan(0.3);
+    expect(Math.max(...alone.rad)).toBeGreaterThan(13);
+    // A cell lit as the win fades: its 7 m never reaches past the win's, so the pool is the win's, frame for frame.
+    for (let i = 0; i < 48; i++) expect(cell.rad[i]).toBeCloseTo(alone.rad[i], 5);
+    // Its colour and power come in over its own attack (frames 18 and 19), as a marigold light joins on Medium; else
+    // smoothly.
+    for (let i = 1; i < 48; i++) {
       const attack = i <= 3 || (i >= 18 && i <= 19);
-      expect(Math.abs(rad[i] - rad[i - 1])).toBeLessThan(attack ? 3.5 : 0.5);
-      expect(Math.abs(blue[i] - blue[i - 1])).toBeLessThan(attack ? 0.25 : 0.04);
-      expect(Math.abs(pow[i] - pow[i - 1])).toBeLessThan(attack ? 0.85 : 0.15);
+      expect(Math.abs(cell.blue[i] - cell.blue[i - 1])).toBeLessThan(attack ? 0.25 : 0.04);
+      expect(Math.abs(cell.pow[i] - cell.pow[i - 1])).toBeLessThan(attack ? 0.85 : 0.15);
     }
-    // Both are in it while both glow: never the cell's 7 m alone, nor the win's 14 m (10.1 to 11.4 m here).
-    expect(Math.max(...rad.slice(19, 40))).toBeLessThan(12);
-    expect(Math.min(...rad.slice(19, 40))).toBeGreaterThan(9);
-    // And it comes home to the win's as the cell goes out (its last frame, 47).
-    expect(rad[47]).toBeCloseTo(14, 1);
+    // A line lit as the win fades (its 11 m past the win's by then): the pool only widens, over the line's attack.
+    const line = ride(30, 'line');
+    for (let i = 0; i < 48; i++) expect(line.rad[i]).toBeGreaterThanOrEqual(alone.rad[i] - 1e-5);
+    expect(Math.max(...line.rad.slice(31))).toBeGreaterThan(10);
+    for (let i = 33; i < 48; i++) expect(Math.abs(line.rad[i] - line.rad[i - 1])).toBeLessThan(0.3);
   });
 
   it('a new run starts with none of the last one in flight: its lights, its wave, its photo', () => {
@@ -890,9 +1039,9 @@ describe("a close finish's flashes and photo (rewards.ts): none of either under 
   const run = (reduced: boolean, poseUntil = Infinity, skipAt = Infinity): { flash: number[]; photo: Array<Vector3 | null> } => {
     const noop = (): void => {};
     const particles = { perfect: noop, ring: noop, sparkle: noop, line: noop, burst: noop, lamp: noop } as unknown as Particles;
-    const course = { centerX: () => 0, halfWidth: () => 6, ground: () => 0 } as unknown as Course;
+    const course = { centerX: () => 0, halfWidth: () => 6, ground: () => 0, gradient: noop } as unknown as Course;
     const cam = { winLook: { yaw: 0, side: 0, photo: 0 }, photo: null } as unknown as Cam;
-    const r = new Rewards({ particles, cam, course, landing: { pulse: noop, stamp: noop } });
+    const r = new Rewards({ particles, cam, course, landing: { pulse: noop, stamp: noop, hush: noop } });
     const close = { id: 2, name: 'G2', kind: 'pool' as const, gap: 0.3 };
     const snap = { x: 0, y: 0, z: 4000, vx: 0, vy: 0, vz: 26, heading: 0, grounded: true } as unknown as Snap;
     const flash: number[] = [];

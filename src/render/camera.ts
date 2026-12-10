@@ -376,8 +376,9 @@ const HOLD_FLY_M = 4;
  *  stops short of head-on (a three-quarter view), and where it comes to rest. */
 const FINISH_SWING_S = 2.5;
 /** Round 12 (b1, R3): a close finish's photo. While the close hold lasts (the eased clock's first PHOTO_S seconds) the
- *  finish lens frames the two riders together: it looks at their middle and stands back far enough to hold both
- *  (PHOTO_FILL of the frame's half width), then lets go into today's swing by PHOTO_S + PHOTO_OUT. */
+ *  finish lens frames the two riders together: it looks toward their middle and stands back to hold both (PHOTO_FILL of
+ *  the frame's half width), then lets go into today's swing by PHOTO_S + PHOTO_OUT. You come first: the look goes toward
+ *  the other rider only as far as the lens, where it stands, still holds you within PHOTO_FILL of the half width. */
 const PHOTO_S = 0.95;
 const PHOTO_OUT = 0.6;
 const PHOTO_FILL = 0.7;
@@ -387,9 +388,12 @@ const PHOTO_FILL = 0.7;
 const CLOSE_PHOTO_EASE = 7;
 /** The most the photo stands the lens back past today's finish lens (m), at every aspect. (The critics' recheck: framed by
  *  the screen's width alone, a phone held upright stood it 9 m back for a rider 7 m beside you and 22 m for one 14 m
- *  beside, stepping up to 1.2 m a frame; a wide screen 6.5 m for one 14 m beside. Capped, the other rider beside you may
- *  sit at the frame's edge on a phone, and you stay large. The photo's own step, this and the look toward the rider
- *  together, is at most 0.34 m a frame, for a rider 14 m beside, on either aspect.) */
+ *  beside, stepping up to 1.2 m a frame; a wide screen 6.5 m for one 14 m beside. The second recheck: capped, the look
+ *  is capped with it (above), so you stay within PHOTO_FILL of the half width, 0.66 at most on a wide screen and 0.28 on
+ *  a phone held upright. There a rider beside you comes into the frame as the swing turns, a little before today's lens
+ *  brings it in. The photo's own step is at most 0.2 m a frame on either aspect, 0.23 m on a skip. A turn of the screen
+ *  mid-photo moves the photo's part of the lens 0.9 to 4.6 m in that frame (the lens, all told, up to 5.2 m), where the
+ *  whole picture is laid out again; today's lens steps up to 0.8 m there.) */
 const PHOTO_BACK = 3.5;
 /** Round 12 (b1, S2): a set piece won's look, for the counted verbs back toward the last object taken and for the races
  *  toward the beaten machine: at most WIN_YAW (radians, about 6 degrees: under the set piece's own look, so the line
@@ -1608,10 +1612,17 @@ export class ChaseCamera {
       }
       const d = Math.hypot(ox, oz);
       const w = Math.min(0.5, 7 / Math.max(d, 1e-3));
-      const mid = this.photoMid.set(t.pos.x + ox * w, MathUtils.lerp(t.pos.y, ph.y, w), t.pos.z + oz * w);
+      // (The second recheck: one weight for the stand-back and the look, so a rider behind moves neither; and the look
+      // toward the other rider no further than the lens, where it stands, can hold you within PHOTO_FILL of the half width
+      // (you are 1.2 m across). Capped or faded, the stand-back had gone and the look had not: on a phone it panned you to
+      // the frame's edge and past it.)
+      const k = this.photoK * kBack;
       const half = w * d + 1.2;
-      r = Math.max(r, MathUtils.lerp(r, Math.min(half / (PHOTO_FILL * tanHalfW), r + PHOTO_BACK), this.photoK * kBack));
-      focus = mid.lerp(t.pos, 1 - this.photoK);
+      r = Math.max(r, MathUtils.lerp(r, Math.min(half / (PHOTO_FILL * tanHalfW), r + PHOTO_BACK), k));
+      const pan = Math.min(w * d, Math.max(0, PHOTO_FILL * r * tanHalfW - 1.2));
+      const pw = d > 1e-3 ? pan / d : 0;
+      const mid = this.photoMid.set(t.pos.x + ox * pw, MathUtils.lerp(t.pos.y, ph.y, pw), t.pos.z + oz * pw);
+      focus = mid.lerp(t.pos, 1 - k);
     }
     desired.set(focus.x + Math.sin(az) * r, t.pos.y + MathUtils.lerp(this.finUp, FINISH_UP, e), focus.z + Math.cos(az) * r);
     if (this.ground) desired.y = Math.max(desired.y, this.ground(desired.x, desired.z) + 0.45);

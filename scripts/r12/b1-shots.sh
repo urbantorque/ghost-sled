@@ -8,6 +8,9 @@
 # A line "!<command>" runs the command in the worktree between two jobs, the page first sent to about:blank and then
 # left 8 s for the dev server to see the change (so a before side's src can be swapped in and back within one take:
 # a before and after pair is one wait for the slot, not two). Its output goes to <log dir>/swap.log.
+# A line "@desk" or "@phone" closes the lane's browser and opens it again at that size (1280 by 720, or 390 by 844 with
+# touch), within the same take. (The critics' second recheck: the trap that closes the lane's own browser and gives the
+# slot back is set before the take, so a sitting cut short never leaves the slot held.)
 JOBS="$1"; LOGS="$2"; SIZE="${3:-desk}"
 HERE="$(cd "$(dirname "$0")" && pwd)"
 ROOT="$(cd "$HERE/../.." && pwd -W)"
@@ -22,6 +25,12 @@ case "$SIZE" in
 esac
 mkdir -p "$LOGS"
 curl -s -o /dev/null "$BASE" || { echo "no dev server at $BASE"; exit 1; }
+bye() {
+  playwright-cli -s="$S" close >/dev/null 2>&1
+  bash "$SLOT" give "$LANE" >/dev/null 2>&1
+  echo "$(date +%H:%M:%S) closed the lane's browser and gave the slot (trap)"
+}
+trap bye EXIT
 got=$(bash "$SLOT" take "$LANE") || { echo "no slot"; exit 2; }
 case "$got" in slot*) ;; *) echo "no slot ($got)"; exit 2 ;; esac
 bash "$SLOT" who | grep -q "^$got: $LANE " || { echo "$got is not $LANE's"; exit 2; }
@@ -33,6 +42,15 @@ while IFS= read -r line <&3; do
   [ -z "$line" ] && continue
   case "$line" in \#*) continue ;; esac
   case "$line" in
+    @desk|@phone)
+      if [ "$line" = "@phone" ]; then CFG="$ROOT/.playwright/mobile-headless.config.json"; else CFG="$ROOT/.playwright/cli-headless.config.json"; fi
+      playwright-cli -s="$S" close >/dev/null 2>&1
+      sleep 10
+      playwright-cli -s="$S" open --config="$CFG" >/dev/null 2>&1
+      playwright-cli -s="$S" goto "${BASE}?platform=mock" >/dev/null 2>&1; sleep 14
+      playwright-cli -s="$S" goto "about:blank" >/dev/null 2>&1
+      echo "$(date +%H:%M:%S) opened at ${line#@}"
+      continue ;;
     \!*)
       playwright-cli -s="$S" goto "about:blank" >/dev/null 2>&1
       (cd "$HERE/../.." && eval "${line#!}") >> "$LOGS/swap.log" 2>&1; rc=$?

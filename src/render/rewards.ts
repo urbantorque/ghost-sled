@@ -65,8 +65,9 @@ export interface RewardWorld {
   readonly cam: ChaseCamera;
   readonly course: Course;
   /** The perfect landing's crater (landing.ts LandingAid, warmed under the veil): pulse() presses it and lets the landing's
-   *  telegraph go, stamp() presses it alone (a win in the air, the telegraph still wanted for the landing to come). */
-  readonly landing: { pulse(x: number, z: number, heading?: number, strength?: number): void; stamp(x: number, z: number, heading?: number, strength?: number): void } | null;
+   *  telegraph go, stamp() presses it alone (a win in the air, the telegraph still wanted for the landing to come), hush()
+   *  presses none and clears round the rider as pulse() does (a quiet win on the snow, as world.ts's quiet landing). */
+  readonly landing: { pulse(x: number, z: number, heading?: number, strength?: number): void; stamp(x: number, z: number, heading?: number, strength?: number): void; hush(): void } | null;
 }
 
 /** Round 12 (b1, the critics' recheck): which won pieces keep a clean landing's snow (MarqueeWorld.quietWin: swinging
@@ -88,6 +89,7 @@ export class Rewards {
   private otherFlashed = true;
   private readonly at = new Vector3();
   private readonly car = new Vector3();
+  private readonly grad = { x: 0, z: 0 };
   private readonly photoAt = new Vector3();
   /** Whether photoAt holds a point the close finish's rider stood at. */
   private photoOn = false;
@@ -174,10 +176,13 @@ export class Rewards {
   }
 
   /** A set piece won, by family: on every win a white-gold light, a flash and a perfect landing's crater and burst at
-   *  the rider, and the family's own. */
+   *  the rider, and the family's own. A quiet piece's win (`quiet`, Ash Market's swinging gates) keeps the snow round the
+   *  sled a clean landing's: the flash, no crater, no light pooled round the sled, no ring. */
   private win(fam: WinFamily, s: Snap, reduced: boolean, quiet: boolean, stomped: boolean): void {
     this.flashOut = Math.max(this.flashOut, 0.45);
-    this.glow(s, true, WHITE_GOLD, 14, 2.6, 0.9);
+    // (The second recheck: a 14 m light at the rider lies round the sled as a white ring on the snow, as the fire baskets'
+    // wash did, spirit.ts; a quiet landing lights nothing there but the rider's own lantern, and neither does a quiet win.)
+    if (!quiet) this.glow(s, true, WHITE_GOLD, 14, 2.6, 0.9);
     const n = this.low ? 0.5 : 1;
     // The crater at its widest, pressed round the sled where it is (under it in the air), unless a perfect landing pressed
     // one this frame, or the piece is a forge street's swinging gates, whose snow stays a clean landing's (world.ts
@@ -186,18 +191,20 @@ export class Rewards {
     if (!stomped && !quiet) {
       if (s.grounded === false) this.w.landing?.stamp(s.x, s.z, s.heading, 1.6);
       else this.w.landing?.pulse(s.x, s.z, s.heading, 1.6);
-    }
+    } else if (!stomped && s.grounded !== false) this.w.landing?.hush();
     // (The critics' recheck: under the swinging gates a plain burst, as a perfect landing there throws, world.ts: the stomp's
-    // ring of powder was read there as steps.)
+    // ring of powder was read there as steps. The second: the landing's, 22 motes on every tier, carried along the slope.)
     if (!stomped && !reduced) {
-      if (quiet) this.particles.burst(this.rider(s, 0), 0.9, this.low ? 11 : 22, this.carrier(s));
+      if (quiet) this.particles.burst(this.rider(s, 0), 0.9, 22, this.slopeCarrier(s));
       else this.particles.perfect(this.rider(s, 0), this.carrier(s), this.low ? 1.2 : 2);
     }
     // What no landing throws: a fountain of white-gold stars rising off the rider, and a wide ring of them at its chest.
     // (A second critic ranked the crater's wins 11 of 24 against perfect landings: level with a landing is not above it.)
+    // (The second recheck: not the ring on a quiet piece. Flat round the sled it is a ghost's stomp, particles.ts, and
+    // round 11 took that ring off Ash Market's street: blind readers took it for a stomp's ripple and read the piece as steps.)
     if (!reduced) {
       this.particles.sparkle(this.rider(s, 0.8), WHITE_GOLD, Math.round(30 * n), 3.4, 0.9, 0.26, this.carrier(s), 2.6);
-      this.particles.ring(this.rider(s, 1.1), WHITE_GOLD, Math.round(36 * n), 7.5, this.carrier(s), 3, 1.8, 0.7, 0.26);
+      if (!quiet) this.particles.ring(this.rider(s, 1.1), WHITE_GOLD, Math.round(36 * n), 7.5, this.carrier(s), 3, 1.8, 0.7, 0.26);
     }
     if (fam === 'counted') {
       this.wave = { t: 0, life: 0.7, z0: s.z - 25, z1: s.z + 70, next: s.z - 25, step: this.low ? 10 : 6, col: WHITE_GOLD };
@@ -265,9 +272,11 @@ export class Rewards {
     }
     // (Round 12, b1, the critics' review: on Low one light. A light at the rider always wins one of Low's four slots, so
     // three glows of a win, a cell and a line lit together took three of the set piece's. The recheck: one light blended
-    // from every glow alive, each weighted by its power now, its colour, radius and place moving with the weights and its
-    // power the strongest's now, so a glow coming or going never switches the light in a frame, as picking the strongest
-    // did.)
+    // from every glow alive, its colour and place weighted by each glow's power now and its power the strongest's now, so
+    // a glow coming or going never switches the light in a frame, as picking the strongest did. The second recheck: its
+    // reach the widest glow's, each glow's radius by the root of its own flare, so a newcomer only ever widens the pool (as
+    // on Medium and up, where a cell's 7 m pool joins a win's 14 m one) and each glow's reach moves with its own flare
+    // alone; the weighted mean drew a win's pool in 3 m the frame a cell lit.)
     let wSum = 0;
     let wMax = 0;
     let bx = 0;
@@ -298,12 +307,13 @@ export class Rewards {
         br += g.col.r * w;
         bg += g.col.g * w;
         bb += g.col.b * w;
-        bRad += g.radius * w;
+        // (The flare's own height, 1 at its peak: reduced motion's peaks at 0.75.)
+        bRad = Math.max(bRad, g.radius * Math.sqrt(reduced ? k / 0.75 : k));
         continue;
       }
       this.light(g, s, w);
     }
-    if (wSum > 0) pushLocalLight(bx / wSum, by / wSum, bz / wSum, br / wSum, bg / wSum, bb / wSum, bRad / wSum, wMax);
+    if (wSum > 0) pushLocalLight(bx / wSum, by / wSum, bz / wSum, br / wSum, bg / wSum, bb / wSum, bRad, wMax);
   }
 
   private light(g: Glow, s: Snap, power: number): void {
@@ -346,5 +356,12 @@ export class Rewards {
   /** The sled's velocity (three.js), for motes carried along with it. */
   private carrier(s: Snap): Vector3 {
     return this.car.set(s.vx, s.vy, -s.vz);
+  }
+
+  /** The sled's velocity along the slope (three.js), as world.ts carries a landing's powder: the snap's vertical speed is
+   *  still the drop, and a burst carrying it sinks into the snow. */
+  private slopeCarrier(s: Snap): Vector3 {
+    this.w.course.gradient(s.x, s.z, this.grad);
+    return this.car.set(s.vx, this.grad.x * s.vx + this.grad.z * s.vz, -s.vz);
   }
 }
