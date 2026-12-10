@@ -35,11 +35,13 @@ export const DETAILS = {
   // (Round 11, clear3: the ghosts behind you at the line, as the results say it.)
   'details.race.overtook': { one: 'You beat 1 ghost to the line.', other: 'You beat {n} ghosts to the line.' },
   // Round 12 (R1): each race to the pillars, said here whether or not the run said it (q1's "Where the drops go").
-  'details.race.pillarsWon': 'You beat {name} to the pillars.',
-  'details.race.pillarsLost': '{name} beat you to the pillars.',
+  // (r1, the recheck's n33: in the run's own words, "You got there first": ART.md 10 keeps "You beat Mila" and "Mila
+  // beat you" for the finish alone.)
+  'details.race.pillarsWon': 'You got to the pillars before {name}.',
+  'details.race.pillarsLost': '{name} got to the pillars first.',
   // (Round 12, r1, n58: a race to the pillars against your own best.)
-  'details.race.pillarsWonBest': 'You beat your best to the pillars.',
-  'details.race.pillarsLostBest': 'Your best beat you to the pillars.',
+  'details.race.pillarsWonBest': 'You got to the pillars before your best.',
+  'details.race.pillarsLostBest': 'Your best got to the pillars first.',
   // Round 12 (R1, R2): "Call your rival", from level 7: a rider of this race to race each run here, until beaten.
   // (Round 12, r1, n53: "Make Rival", which says what it does; "Race" read as starting one. Title Case, as Details'
   // other buttons: ART.md 10.)
