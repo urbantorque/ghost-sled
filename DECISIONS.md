@@ -7187,3 +7187,56 @@ for each run, set pieces as the peaks, and room on the GPU spent on a sharper pi
        they stand too.
      - *The fix:* a heavy hold is stale after 4 hours, as a browser slot is. A heavy job that holds the slot longer than
        that should give it back and take it again between parts.
+
+467. **`r1` merges: the verdict, with its ART.md 10 patch and a finale dropped to Details' Your Run** (merge `8a662080`;
+     `r1`'s notes, "The recheck's findings, one line each" and "For the main lane").
+     - *Checked against 464 and the recheck (`shots/r12/critics/recheck-r1.json`):* every one of the 35 findings has its
+       line in `r1`'s notes (its n0 to n34 are the file's order, counted from 0). The merge of `round-12` (be28a823) had
+       no conflict; the merge into `round-12` had none either.
+     - *The economy (464's gate):* priced over the grid 464 asked for, on the window, on the committed script: the Daily
+       0, 1 or 2 a day by the mirror never, open or alternate; 16 seeds, six pilots, 864 careers; every file carrying its
+       rules, pools, bot, sim and commit, and `--price` refusing a folder that mixes them (`shots/r12/r1/econ-window/`).
+       - **2 gifts a second ships** (`progress.ts` `BEST_PAY_PER_S`, unchanged). The worst cell, d1-alt, rises the
+         expert's gifts +9.9% at the upper 95% bound: inside 464's bar by 0.1 points.
+       - **Over 10%, though not the bar:** single careers reach +10.7% and the paying keys' rise +11.4%. 1.75 a second
+         would hold every career within 10% (+8.7% worst cell). Not taken: 464 set the bar on the worst cell's bound, and
+         the rate is kept to what that bar allows rather than moved after the result.
+       - **Price again** (`r1-bestpay.ts --ride`, `--price`, a fresh folder) on any change to a key's window, its pools or
+         the runs that pay. No pool is made again while F1 and F3 are parked, but `f3`'s moved first gates may move a
+         pool's times and so a mountain's medals: `f3` reports each key's medals before and after, and if any moves, the
+         economy is priced again before `f3` merges.
+       - **A sandbagger** (a key's first finish just over the bronze on purpose) drew more than the honest career in 0 of
+         864 and gave up 13% to 27% of the best's pay.
+     - *The brief's bar "a personal best always pays more"* stays short both ways (bests with a run to beat on their
+       key, 95% Wilson intervals: written 21% to 69%, read 20% to 75%). Reported short, not redefined (464).
+     - *The medal times:* one helper, `settle.ts` `medalsFor(pool, finishZ)`, read once a run, for the grading, the Climb,
+       the boards and the pay. Pinecrest's medals move from [150.8, 123.1, 110.5] to [153.8, 124.6, 112.2] (its bound 80
+       to 83 gifts), and the Daily's and the Cup's on a day a kept bot crashes. A returning player may find a held
+       Pinecrest time now earns a medal it did not: the right reading, kept.
+     - *`r1`'s calls for the main lane, taken as recommended:*
+       - **The old rules' mark ships** (save.ts reads replay.ts's `isWindowRecord`; a best set before the update says so
+         until beaten).
+       - **The honest line ships** ("15.9 s slower than last time"); the soft line's dev switch (`?r12open=soft`) goes
+         in wave B (`q2`).
+       - **Details' piece lines stay without `paid`:** the lantern is the run's feedback; Details says the piece's result.
+         `q2` wires `paid` into the run's moment line only.
+       - **"Watch for" on the run card: none.** The chaos is rolled at the press, so the title cannot know it.
+       - **Call your rival** stays on the riders who finished ahead of you and of your best, and off a mountain whose next
+         run is a duel, the final or a friend's challenge.
+     - *Done at the merge:*
+       - **ART.md 10:** `notes/r12-r1-art10.patch` applied as cut on 2784ef96 (no offset; none of `q1`'s lines changed).
+       - **An event's finale dropped is a row in Details' Your Run** (465's "for later"). `r1` keeps each finale's line
+         (`app.ts` `frameRun`) and draws it (`results.ts`), so `notices.ts` `cardAsk` routes a finale's card to
+         `DEST.detailsRun`, and `beatsui.ts` gives a finale's stamp or callout line the same route at a landing line's
+         rank and wait (`FINALE_TAG`). Before, a dropped finale was counted lost. A legend keeps `DEST.details`: `r1`
+         draws it in the same list. Tested (`tests/r12q1critics.test.ts`).
+     - *Sent to wave B (`q2`'s brief, item 7):* "your best here" against window runs only, agreed with "New best score"
+       (`r1`'s n43; an old best's score kept the coast); the mountain just ridden named on the results (n34); the
+       ladder's rung on Run Again "on this mountain's board" (two readers took its rider for the race's winner); the soft
+       line's switch out.
+     - *Left, each with its reason in `r1`'s notes ("What is still short"):* "Ride a wall" after "Held the wall" (a
+       mission's rule, for the missions' owner); no call before a duel (it needs a second promised place in the field);
+       a held call that a duel's run does not end; a night's mirrored leg's last run, which nothing reads; a call made
+       where the button is "Today's Daily", which leaves the Daily the button. R6 and the verdict's Q2 on the merged
+       build go to wave B's measuring lane.
+     - *Suite on the merge:* tsc clean; 172 files, 2,888 tests passed (heavy slot, `8a662080`; `shots/r12/main/suite-r1.log`).
