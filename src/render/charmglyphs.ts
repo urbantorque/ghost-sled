@@ -316,6 +316,22 @@ function flame(g: Ctx, x: number, y: number, w: number, h: number): void {
   g.fill();
 }
 
+/** Round 12 (q1): one charm's glyph, white on clear, `size` px square from the context's origin (the gate row's disc,
+ *  archtags.ts, through labels.ts paint). */
+export function drawGlyph(g: Ctx, id: number, size: number): void {
+  const d = DRAW[id];
+  if (!d) return;
+  g.save();
+  g.scale(size / GLYPH_CELL, size / GLYPH_CELL);
+  g.fillStyle = '#FFFFFF';
+  g.strokeStyle = '#FFFFFF';
+  g.lineWidth = 6.5;
+  g.lineCap = 'round';
+  g.lineJoin = 'round';
+  d(g);
+  g.restore();
+}
+
 /** Draws every charm's glyph into a fresh canvas atlas (white on clear). Null where there is no 2D canvas (tests). */
 export function drawGlyphAtlas(mirror = false): HTMLCanvasElement | null {
   if (typeof document === 'undefined') return null;

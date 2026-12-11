@@ -7115,3 +7115,53 @@ for each run, set pieces as the peaks, and room on the GPU spent on a sharper pi
        - **It stays short both ways:** 32 to 60% of contested bests as written, 15 to 69% as read.
        - **Why it cannot be met:** a bounded pay cannot outrun a slower run's passes, missions and levels, and a player
          can always set a one-tick best. Reported as short, not redefined.
+
+465. **`q1` merges: say less, with the finish held to `b1`'s wait** (merge `29737a0c`; `q1`'s notes, "The critics'
+     recheck (11 December)" and "For the main lane").
+     - *Checked against 462's calls* (`q1`'s `49b9f22e`; tests in `tests/r12q1critics.test.ts` and `beatsui.test.ts`'s
+       "The critics' recheck (q1)" block, which runs the real Fx, Notices and beat router):
+       - **The tie:** `TIE_MS` is gone. Things asked inside 150 ms (`NEWS_SETTLE_MS`) settle by rank, and a higher
+         thing asked after that waits out its 1.5 s. A race word asked inside a lesson's settle loses by rank and waits
+         its 2 s.
+       - **A wreck's pass:** said under the crash's loss line, as one line ("Combo lost" over "Juno Vale passed you").
+         With no loss line it is said alone. If it would land after the results open, it is dropped with a log; the
+         results' standing carries it.
+       - **The chip:** on every run it leaves holding its paid figure ("+4,284") for 1.75 s, and the lesson brings it.
+       - **The score:** from run 11 it rides the finish card, the combo's card, its paid line or the chip, uncounted while
+         it rides.
+       - **The card queue** keeps the Voice's rules, and the first fall's name hush is 1.5 s.
+       - **The minors:** every minor is fixed; n27 to n32 were refuted.
+     - *Joined at the merge:* the finish card holds for `finishWaitMs` plus 0.4 s, "Finish +N" waits `finishWaitMs`, and
+       the score holds for `finishWaitMs` plus 1 s. `close` is read as `!!b.close && !reduced()`, as the director's
+       `FinishClock` reads it. A new test pins a close finish's 4.5 s.
+     - *ART.md 10,* as `q1` gave it: the gate's row from three seconds out, never hushed; a gained place keeps its colour;
+       a charm's disc keeps its arch's outline; and the four groups the recheck found false (the place, the score, the
+       crash's lines, the race's arrival).
+     - *Seen in the stills* (`shots/r12/q1/count/look11b/`): a bank on run 11 shows the combo's card "Combo +17,271",
+       the chip "+17,271" and the score under the time, so the paid figure is said twice. This follows from 462's
+       call (the lesson brings the chip). It is left for the owner's look: the chip could leave without its figure
+       while a card says it. The finish on run 11 reads cleanly: the card, "Finish +11,290" and the score.
+     - *The brief's bar as written is still short* ("Never more than two at once. Never more than one new one in any
+       1.5 s." Brief lines 184 to 188.) On the release, runs 1 to 3:
+       - **Most at once:** 3 to 5.
+       - **Seconds over two:** up to 5.3.
+       - **New things inside 1.5 s of another:** 15 to 36 pairs a run.
+
+       Counting a gate's row as one thing and the score as one of the HUD's four, seconds over two are 0.1 or less on
+       runs 1 to 3, and 0.1 to 0.2 on run 11. Of the 147 close pairs on runs 1 to 3, 141 are accounted for:
+       - 28 are your own fall or save;
+       - 41 are words changing in place;
+       - 59 are the combo chip;
+       - 13 are at the window's edge, by design, or words growing.
+
+       That leaves 4 (the mood's reveal forced after the charm's take) and 1 at the finish (keys run 2, 143.6 s) that
+       could not be resolved. **Reported as short, with that reading beside it, not redefined.** Wave B's Q6 count on
+       the merged build counts the score as the HUD's (`q0-count.js`), and reads the finish pair and the mood's reveal.
+     - *For later:*
+       - **At `r1`'s merge:** a finale's line goes to Details' Your Run, so its route becomes `DEST.details`. A first
+         run on a mountain names its points best in Details ("your first here"), since "New best score" waits for
+         the results on runs 1 to 10 and says nothing on a first run (`q1`'s item 14).
+       - **For the owner's ride:** the chip may come up to 5 s after its bank (`PAID_WAIT_MS`).
+       - **For wave B:** run 2's start on the merged build, with every first gate at 110 m holding the start, as round
+         11's did.
+     - *Suite on the merge:* tsc clean; 168 files, 2,817 tests passed (heavy slot, `29737a0c`; `shots/r12/main/suite-q1.log`).

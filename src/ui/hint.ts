@@ -9,6 +9,12 @@ import { icon, type IconName } from './icons';
 import { keyOf } from './keycaps';
 import { play } from './motion';
 import './hint.css';
+import { RANK, voice, type Ask } from '../game/voice';
+
+/** Round 12 (q1): the rings' asks, one for each count of words, made once (no ask built a frame). */
+const RINGS: readonly Ask[] = [1, 2].map((n) => ({ id: 'rings', place: 'low', rank: RANK.lesson - 1, size: n, words: String(n) }));
+const ringsAsk = (n: number): Ask => RINGS[Math.min(2, Math.max(1, n)) - 1];
+import { HINT_TIMING } from './timing';
 
 // Round 10 (D1): the lessons, one at a time, at the foot of the screen (notes/r10-sketch.md 4).
 //
@@ -150,11 +156,8 @@ interface Occ {
   els: Element[];
 }
 
-/** A done lesson's check stays up this long (ms), then fades. */
-const DONE_MS = 900;
-/** Round 11 (clear4): the boost's, which says what it cost ("Boosting spends a save"), a little longer. (Round 11,
- *  clear5: its cost comes after its ticked instruction's DONE_MS and holds this long.) */
-const BOOST_DONE_MS = 1600;
+// (Round 12, q1: the done lesson's times live in ui/timing.ts, which the first script reads without this chunk.)
+const { DONE_MS, BOOST_DONE_MS, OUT_MS } = HINT_TIMING;
 /** A new lesson rises this far into place as it enters. */
 const ENTRY_RISE = 10;
 
@@ -171,6 +174,8 @@ export class Hint {
   private leaving: Occ[] = [];
   /** The live words a reader hears as a lesson comes (the pill itself is hidden from the reader). */
   private readonly said: HTMLElement;
+  /** Round 12 (q1): the thumb rings' words have the Voice's leave (they stand in the low place as a lesson does). */
+  private ringWords = true;
 
   constructor(parent: HTMLElement) {
     this.el = h('div', 'gs-hintlayer');
@@ -211,9 +216,14 @@ export class Hint {
 
   /** Whether a run is ridden, and which touch zones the player has used (each ring wears its word until then). */
   setState(s: LessonState): void {
+    // (Round 12, q1: on touch the rings' words, with no lesson up, are the low place's lesson: asked of the Voice every
+    // frame (app.ts sends this each frame of a run), one thing for each word.)
+    const n = !this.kind && s.riding && this.mode === 'touch' ? (s.drag ? 0 : 1) + (s.hold ? 0 : 1) : 0;
+    const words = n === 0 || voice.state(ringsAsk(n));
     const o = this.state;
-    if (o.riding === s.riding && o.drag === s.drag && o.hold === s.hold) return;
+    if (o.riding === s.riding && o.drag === s.drag && o.hold === s.hold && words === this.ringWords) return;
     this.state = { ...s };
+    this.ringWords = words;
     this.draw(false);
   }
 
@@ -245,7 +255,7 @@ export class Hint {
   private retire(o: Occ, animate: boolean, done: HintKind | null): void {
     const lesson = o.root.querySelector<HTMLElement>('.gs10-lesson');
     const out = (): void => {
-      const a = animate ? play(o.root, [{ opacity: 1 }, { opacity: 0 }], { duration: 160, easing: 'ease-in', fill: 'forwards' }) : null;
+      const a = animate ? play(o.root, [{ opacity: 1 }, { opacity: 0 }], { duration: OUT_MS, easing: 'ease-in', fill: 'forwards' }) : null;
       const gone = (): void => {
         o.root.remove();
         const n = this.leaving.length;
@@ -305,7 +315,7 @@ export class Hint {
       const ring = h('span', `gs10-ring ${ringCls}${on ? ' is-on' : ''}`, icon(side === 'l' ? 'drag' : 'hold'));
       const sp = h('div', `gs10-spot is-${side}`, ring);
       els.push(ring);
-      if (idle) {
+      if (idle && this.ringWords) {
         const w = h('span', 'gs10-ring-w', th(side === 'l' ? 'hint.ring.drag' : 'hint.ring.hold'));
         sp.append(w);
         els.push(w);

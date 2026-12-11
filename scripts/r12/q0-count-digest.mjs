@@ -109,7 +109,7 @@ function rowsAsOne(news) {
   return out;
 }
 
-function splitRuns(events) {
+export function splitRuns(events) {
   const runs = {};
   let cur = 0;
   for (const e of events) {
@@ -117,6 +117,15 @@ function splitRuns(events) {
     if (!cur) continue;
     (runs[cur] ||= []).push(e);
   }
+  return runs;
+}
+
+/** The log's runs, each read again by refresh() on its own (round 12, q1). Split first: each run's clock starts again
+ *  at 0, so refresh() over the whole log carried the last run's things into the next as "stood inside the last second"
+ *  and marked run 2's and run 3's first news as coming back, undercounting them. */
+export function runsOf(events) {
+  const runs = splitRuns(events);
+  for (const k of Object.keys(runs)) runs[k] = refresh(runs[k]);
   return runs;
 }
 
@@ -209,8 +218,8 @@ const all = {};
 const md = [];
 for (const f of cli ? files : []) {
   const rep = readReport(f);
-  const runs = splitRuns(refresh(rep.events || []));
-  const tag = `${rep.tag} (${basename(dirname(f))})`;
+  const runs = runsOf(rep.events || []);
+  const tag =`${rep.tag} (${basename(dirname(f))})`;
   all[tag] = { viewport: rep.viewport, errors: rep.errors, warns: rep.warns, runs: {} };
   md.push(`### ${tag}, ${rep.viewport ? rep.viewport.width + 'x' + rep.viewport.height : ''}`);
   md.push('');

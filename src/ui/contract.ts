@@ -537,6 +537,9 @@ export interface SettingsModel {
   /** Round 11 (teach1, T4): the rows of "How to ride" this save has been taught (ui/howto.ts), in its order. Absent or
    *  empty: no way in to the sheet. */
   taught?: readonly HowToRow[];
+  /** Round 12 (q1): the charms held on the run being ridden (sim/charms.ts ids), listed on "How to ride" by name and
+   *  what each does: where a charm's take goes when the Voice drops it. Absent or empty outside a run. */
+  charms?: readonly number[];
 }
 
 /** Round 11 (teach1, T4): a row of the "How to ride" sheet, each shown once its lesson or tip has been (ui/howto.ts). */

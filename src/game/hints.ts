@@ -1,4 +1,42 @@
 import type { HintKind } from '../ui/contract';
+import { NEWS_MS, RANK, type Ask, type Voice } from './voice';
+import { doneTailMs } from '../ui/timing';
+
+const ASKS = new Map<HintKind, Ask>();
+
+/** Round 12 (q1): the lesson done and still in sight (app.ts updateHints): one ticked done while it was said (`wasSaid`)
+ *  keeps the low place for its check and the boost's cost (doneTailMs); the tail ends when a lesson is said again
+ *  (`said`) or its time is up. */
+export function lessonTail(tail: { k: HintKind; until: number } | null, done: HintKind | undefined, wasSaid: HintKind | null, said: HintKind | null, now: number): { k: HintKind; until: number } | null {
+  if (done && wasSaid === done) tail = { k: done, until: now + doneTailMs(done) };
+  if (tail && (said !== null || now >= tail.until)) tail = null;
+  return tail;
+}
+
+/** Round 12 (q1): a lesson to the Voice (game/voice.ts): the low place, rank 85, one Ask a kind. The gate's lesson is its
+ *  row's caption: under the row while it stands (one choice and its words), alone in the low when it does not. The jump's
+ *  is said at a lip, which will not wait: right of way. */
+export function lessonAsk(k: HintKind): Ask {
+  let a = ASKS.get(k);
+  if (!a) {
+    a = { id: `lesson:${k}`, place: 'low', rank: RANK.lesson, words: k, under: k === 'charm' ? 'row' : undefined, right: k === 'pop' ? true : undefined };
+    ASKS.set(k, a);
+  }
+  return a;
+}
+
+/**
+ * Round 12 (q1): the coach's lesson asks the Voice `v` for the low place: true while it stands. Refused inside the 1.5 s,
+ * it holds back new things under it until it goes up (Voice.reserve; Q0: a lesson known to be coming keeps the budget,
+ * so it never waits behind a landing's name). The combo's lesson brings its chip (DECISIONS 462): the chip stands under it,
+ * part of it, taught or not (hud.ts chipWanted). (The critics' recheck, n1: the lesson waited for the chip and the chip
+ * for the lesson, and with hints on only the first combo's card taught the combo.)
+ */
+export function askLesson(v: Voice, k: HintKind): boolean {
+  if (v.state(lessonAsk(k))) return true;
+  if (v.on && v.t - v.lastNew < NEWS_MS) v.reserve(RANK.lesson);
+  return false;
+}
 
 // Teach-move lessons: which one the HUD shows this frame, and for how long, as players reach each verb.
 // The app feeds the frame's state and the save's lifetime counts (h); the coach keeps the per-run
@@ -218,6 +256,9 @@ export interface HintFrame {
   lightsSince?: number;
   /** Round 11 (clear4): a race card has just gone up on the card slot: no tip starts under it. */
   raceCard?: boolean;
+  /** Round 12 (q1): whether the Voice has room for this lesson now (the low place, the budget, the 1.5 s rule); asked
+   *  every frame a lesson waits to come up (game/voice.ts). Undefined: room always. */
+  may?: (k: HintKind) => boolean;
 }
 
 export interface HintStep {
@@ -239,6 +280,12 @@ export class HintCoach {
   private shows = new Map<HintKind, number>();
   /** Seconds since each lesson last went this run, and since any did. */
   private since = new Map<HintKind, number>();
+  /** Round 12 (q1): seconds this run each tip was wanted and the Voice refused it: its moment's window does not run
+   *  meanwhile (the lights' tip met its 6 s behind landing lines). */
+  private refused = new Map<HintKind, number>();
+  /** Round 12 (q1): each moment tip's since-clock last frame: run back, it is a new moment, and its refused time starts at
+   *  nought (the critics' recheck n7, n22: time refused at one gold light stretched the next one's window). */
+  private momentAt = new Map<HintKind, number>();
   private sinceAny = Infinity;
   /** The steer lesson's own clock since it went (its STEER_REST_S). */
   private sinceSteer = Infinity;
@@ -273,6 +320,8 @@ export class HintCoach {
     this.up = 0;
     this.shows.clear();
     this.since.clear();
+    this.refused.clear();
+    this.momentAt.clear();
     this.sinceAny = Infinity;
     this.sinceSteer = Infinity;
     this.seenRun.clear();
@@ -396,7 +445,9 @@ export class HintCoach {
     // on the HUD: how it fills, said before its card says what it is for. Read TIP_READ_S, it is done. (Before the combo's:
     // what fills the lantern comes before what a combo adds to it.)
     if (up('lights') && this.upFor('lights') >= TIP_READ_S && !known('lights')) learned.push('lights');
-    const lightsLeft = up('lights') ? this.upFor('lights') < TIP_UP_S : shows('lights') < TIP_SHOWS && (f.lightsSince ?? Infinity) <= MOMENT_TIP_S;
+    const lightsSince = f.lightsSince ?? Infinity;
+    const lightsRefused = this.refusedFor('lights', lightsSince);
+    const lightsLeft = up('lights') ? this.upFor('lights') < TIP_UP_S : shows('lights') < TIP_SHOWS && lightsSince - lightsRefused <= MOMENT_TIP_S;
     if (!want && open('lights') && !learned.includes('lights') && lightsLeft && firstDone && quiet('lights')) want = 'lights';
 
     // The combo (round 11, T2 and T3): the first combo worth keeping, once run 1's lessons are done, "Keep jumping
@@ -413,7 +464,8 @@ export class HintCoach {
     for (const k of ['line', 'lineMissed', 'gift'] as const) {
       const since = (k === 'line' ? f.lineSince : k === 'lineMissed' ? f.missSince : f.giftSince) ?? Infinity;
       if (up(k) && this.upFor(k) >= TIP_READ_S && !known(k)) learned.push(k);
-      const left = up(k) ? this.upFor(k) < TIP_UP_S : shows(k) < TIP_SHOWS && since <= MOMENT_TIP_S;
+      const refused = this.refusedFor(k, since);
+      const left = up(k) ? this.upFor(k) < TIP_UP_S : shows(k) < TIP_SHOWS && since - refused <= MOMENT_TIP_S;
       // (Round 11, first2: the gift's tip waits for run 1's lessons, as the boost's does: the lantern it fills is on the
       // HUD only from then, and a capture had "Pass ghosts close" 9 s into run 1 with no lantern in sight.)
       // (And with a ghost ahead to pass: "Pass ghosts close" in 1st with nobody near asked what could not be done.)
@@ -468,6 +520,14 @@ export class HintCoach {
     return f.runs >= 3;
   }
 
+  /** Round 12 (q1): the seconds tip `k` was refused in its moment now (`since`: its since-clock), nought at a new moment. */
+  private refusedFor(k: HintKind, since: number): number {
+    const was = this.momentAt.get(k);
+    this.momentAt.set(k, since);
+    if (was !== undefined && since < was) this.refused.delete(k);
+    return this.refused.get(k) ?? 0;
+  }
+
   private upFor(k: HintKind): number {
     return this.shown === k ? this.up : 0;
   }
@@ -520,6 +580,12 @@ export class HintCoach {
     // (Round 11: never straight from one lesson or tip to another, but at a lip: the one that went, and its check, have
     // their GAP_S first. A crouch's check and "Ride through one" (now "Ride through a charm") shared the lane.)
     if (s !== null && want !== null && !urgent) want = null;
+    // (Round 12, q1: a lesson coming up from nothing waits for the Voice's room: the low place, the two things, and one
+    // new thing in 1.5 s. It waits as long as it is wanted; nothing is lost.)
+    if (s === null && want !== null && f.may && !f.may(want)) {
+      this.refused.set(want, (this.refused.get(want) ?? 0) + f.dt);
+      return { learned };
+    }
     if (s) this.gone(s);
     // (Round 11, clear5: the boost's done pill holds its instruction and then its cost under the lantern; "Gold lights fill
     // it" came up in the same place 0.4 s into its cost, its check showing at the new tip's edge, and read as ticked

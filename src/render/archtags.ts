@@ -2,8 +2,9 @@ import { Vector3, type PerspectiveCamera } from 'three';
 import { CHARMS, type CharmGate, charmFamily, laneX } from '../sim/charms';
 import type { Course } from '../sim/course';
 import { charmWords } from '../ui/deck/names';
-import { FAMILY_HEX } from './charmglyphs';
+import { drawGlyph, FAMILY_HEX } from './charmglyphs';
 import { INK, PAPER, rgb, type LabelBatch, type RGB, type Run } from './labels';
+import { RANK, rowFrom, rowReserveFrom, voice, type Ask } from '../game/voice';
 
 // Round 11 (teach1, T3: DECISIONS 435, notes/r11-teach0.md 7): each charm arch wears what its charm does as a tag over
 // it ("a free hit", "longer combos", "a deep crouch"), drawn as the riders' tags are (labels.ts, the one batched draw),
@@ -16,6 +17,13 @@ import { INK, PAPER, rgb, type LabelBatch, type RGB, type Run } from './labels';
 // close; a tag never overlaps another. Each stands over its arch's medallion (charmgates.ts sizes it), never on it.
 // Fades in over the first 10 m and out over the last few metres before the gate. On a mirrored run the world projects
 // them as the player sees the screen (world.ts mirrorView, as the riders' tags are: labels.ts setFlip).
+//
+// Round 12 (q1, Q4: DECISIONS 454): the gate's row. From run 2 it stands whole from three seconds out at the sled's
+// speed (voice.ts rowFrom; 90 m was under two seconds at a second gate's pace), never faded in and never hushed: the
+// Voice gives it the low place over the lesson (the gate's own lesson rides under it as its caption) and keeps the
+// callout line empty while it stands, and 1.5 s before it no new thing comes, so the row is the one new thing. Each arch
+// shows the sketch's disc in its family's colour and shape (speed pointed, style round, survival square, as the arches'
+// own shapes are) with the charm's own glyph on it, and its gain in the deck's gist words (two to four), one size up.
 
 /** The arch and its medallion as the gates draw them (charmgates.ts ARCH_TOP, MEDAL_HALF, MEDAL_FLOOR_PX, MEDAL_CAP),
  *  kept here as numbers so this file stays in the first chunk without fetching the gates' (round 10, the load3 lane:
@@ -23,27 +31,21 @@ import { INK, PAPER, rgb, type LabelBatch, type RGB, type Run } from './labels';
 export const ARCH_TOP_M = [3 + Math.sqrt(3) * 1.75, 3 + 1.75, 4.3] as const;
 export const MEDAL = { half: 0.95, floorPx: 32, cap: 5 } as const;
 
-/** Tags show from this far out (m), fully from FULL_M, and fade out from OUT_M to GONE_M before the arch. (Round 11,
- *  clear3: from 90 m, where 60 m gave a new player about a second and a half to read three tags at a run's pace.) */
-export const TAG_FROM_M = 90;
-const FULL_M = 80;
+/** The row fades out from OUT_M to GONE_M before the arch. (Round 11, clear3, stood its tags from 90 m and faded them in
+ *  over 10 m; round 12 stands the row whole from three seconds out at the sled's speed, voice.ts rowFrom.) */
 const OUT_M = 9;
 const GONE_M = 3;
 /** Round 11 (clear3): a tag at this alpha or more keeps the riders' tags off it (ArchTags.join). */
 const KEEP_A = 0.3;
-/** A tag under one of the HUD's boxes is drawn at this share of its alpha. */
-const HUSHED = 0.15;
-
-/** Whether a tag whose pointer's tip is at (x, y) meets any of the HUD's boxes (the occluders, CSS px). */
-function under(x: number, y: number, w: number, run: Run | null, occ?: ReadonlyArray<{ x0: number; y0: number; x1: number; y1: number }>): boolean {
-  if (!occ || !run) return false;
-  const x0 = x - w / 2;
-  const x1 = x + w / 2;
-  const y1 = y;
-  const y0 = y - 5 - run.h - 6;
-  for (const o of occ) if (o.x0 < x1 && o.x1 > x0 && o.y0 < y1 && o.y1 > y0) return true;
-  return false;
-}
+/** Round 12 (q1): the row's disc (px across), its glyph, and the pill's padding round them. */
+const DISC_PX = 24;
+const GLYPH_PX = 20;
+const PAD_L = 3;
+const PAD_R = 12;
+const DISC_GAP = 7;
+/** A row tag's width beyond its words, and its half height. */
+export const ROW_EXTRA_PX = PAD_L + DISC_PX + DISC_GAP + PAD_R;
+const ROW_HH = DISC_PX / 2 + 3;
 
 /** The gap kept between two tags (px), and between a tag's pointer and the medallion under it. */
 const GAP_PX = 6;
@@ -77,40 +79,106 @@ export function dropClear(xs: readonly number[], ws: readonly number[], hs: read
   return need;
 }
 
+/** Round 12 (q1): whether a row of tags (as dropClear's) moved `dx` along its line meets one of the HUD's boxes. */
+export function rowHits(xs: readonly number[], ws: readonly number[], hs: readonly number[], y: number, occ: ReadonlyArray<Box> | undefined, dx = 0): boolean {
+  if (!occ) return false;
+  for (let i = 0; i < xs.length; i++) {
+    if (ws[i] <= 0) continue;
+    const x0 = xs[i] - ws[i] / 2 + dx;
+    const x1 = xs[i] + ws[i] / 2 + dx;
+    const top = y - 5 - hs[i] - 6;
+    for (const o of occ) if (o.x0 < x1 && o.x1 > x0 && o.y0 < y && o.y1 > top) return true;
+  }
+  return false;
+}
+
+/** Round 12 (q1): a row that neither the step down nor the move aside clears of a HUD box is drawn at this alpha, a trace
+ *  under the box's words, never over them at full strength. */
+export const HUSHED_A = 0.35;
+
+/** Round 12 (q1, Q6): the farthest a row moves aside along its line to clear a HUD box the step down will not (px).
+ *  (120, not 96: on touch at 800x450 the same gate's row needed 99 px, run 3's second gate in the final count.) */
+export const SIDE_PX = 120;
+
+/** Round 12 (q1, Q6): how far a row of tags (as dropClear's) moves along its line to clear the HUD's boxes when the step
+ *  down will not: the least move, left or right, that clears every box and keeps the row `margin` inside the screen's
+ *  `w`, at most SIDE_PX; 0 when none does (the row stays where it is). Never hushed, the row stood over the edge of the
+ *  avalanche's unit in a chase (Q6's count, run 3's second gate). */
+export function sideClear(xs: readonly number[], ws: readonly number[], hs: readonly number[], y: number, occ: ReadonlyArray<Box> | undefined, w: number, margin = 8): number {
+  if (!occ || xs.length === 0) return 0;
+  const hits = (dx: number): boolean => rowHits(xs, ws, hs, y, occ, dx);
+  if (!hits(0)) return 0;
+  let lo = Infinity;
+  let hi = -Infinity;
+  for (let i = 0; i < xs.length; i++) {
+    if (ws[i] <= 0) continue;
+    lo = Math.min(lo, xs[i] - ws[i] / 2);
+    hi = Math.max(hi, xs[i] + ws[i] / 2);
+  }
+  const cands: number[] = [];
+  for (let i = 0; i < xs.length; i++) {
+    if (ws[i] <= 0) continue;
+    for (const o of occ) {
+      cands.push(o.x0 - GAP_PX - (xs[i] + ws[i] / 2));
+      cands.push(o.x1 + GAP_PX - (xs[i] - ws[i] / 2));
+    }
+  }
+  cands.sort((a, b) => Math.abs(a) - Math.abs(b));
+  for (const dx of cands) {
+    if (dx === 0 || Math.abs(dx) > SIDE_PX || lo + dx < margin || hi + dx > w - margin) continue;
+    if (!hits(dx)) return dx;
+  }
+  return 0;
+}
+
 const v = new Vector3();
 const FAM: Record<string, RGB> = { speed: rgb(FAMILY_HEX.speed), style: rgb(FAMILY_HEX.style), survival: rgb(FAMILY_HEX.survival) };
 
+// (partTags' scratch, kept between frames: each tag's offset from its block's first, and each block's first and last tag
+// and where it stands. Round 12, q1: the critics' recheck n15, the row built its blocks anew each frame.)
+const OFF: number[] = [];
+const BI: number[] = [];
+const BJ: number[] = [];
+const BAT: number[] = [];
+
 /** Where each of a row of tags stands: the arches' x (in order), each tag's width, parted so no two are closer than `gap`.
  *  Tags that would overlap stand as one block centred where their arches are (the least move for each), and blocks that
- *  then meet join, so the row keeps the arches' order and never overlaps. */
-export function partTags(xs: readonly number[], ws: readonly number[], gap = GAP_PX): number[] {
-  // A block: its first and last tag, and each tag's offset from the block's first.
-  const blocks: Array<{ i: number; j: number; offs: number[]; at: number }> = [];
+ *  then meet join, so the row keeps the arches' order and never overlaps. Written into `out` (a frame's row passes its
+ *  own, so nothing is built a frame). */
+export function partTags(xs: readonly number[], ws: readonly number[], gap = GAP_PX, out: number[] = []): number[] {
+  let nb = 0;
   for (let k = 0; k < xs.length; k++) {
-    blocks.push({ i: k, j: k, offs: [0], at: xs[k] });
-    for (;;) {
-      const n = blocks.length;
-      if (n < 2) break;
-      const a = blocks[n - 2];
-      const b = blocks[n - 1];
-      const aEnd = a.at + a.offs[a.offs.length - 1];
-      const need = (ws[a.j] + ws[b.i]) / 2 + gap;
-      if (b.at - aEnd >= need) break;
+    // A block of one: the tag, at its arch.
+    OFF[k] = 0;
+    BI[nb] = k;
+    BJ[nb] = k;
+    BAT[nb] = xs[k];
+    nb++;
+    while (nb >= 2) {
+      const a = nb - 2;
+      const b = nb - 1;
+      const aEnd = BAT[a] + OFF[BJ[a]];
+      const need = (ws[BJ[a]] + ws[BI[b]]) / 2 + gap;
+      if (BAT[b] - aEnd >= need) break;
       // Join: b's tags follow a's at their spacing; the block stands where its tags' arches are, on average.
-      const base = a.offs[a.offs.length - 1] + need;
-      const offs = [...a.offs, ...b.offs.map((o) => base + o)];
+      const base = OFF[BJ[a]] + need;
+      for (let t = BI[b]; t <= BJ[b]; t++) OFF[t] = base + OFF[t];
+      BJ[a] = BJ[b];
       let sum = 0;
-      for (let t = 0; t < offs.length; t++) sum += xs[a.i + t] - offs[t];
-      blocks.splice(n - 2, 2, { i: a.i, j: b.j, offs, at: sum / offs.length });
+      for (let t = BI[a]; t <= BJ[a]; t++) sum += xs[t] - OFF[t];
+      BAT[a] = sum / (BJ[a] - BI[a] + 1);
+      nb--;
     }
   }
-  const out: number[] = [];
-  for (const b of blocks) for (const o of b.offs) out.push(b.at + o);
+  out.length = 0;
+  for (let q = 0; q < nb; q++) for (let t = BI[q]; t <= BJ[q]; t++) out.push(BAT[q] + OFF[t]);
   return out;
 }
 
 export class ArchTags {
   private readonly xs: number[] = [];
+  /** Round 12 (q1): the row's parted x this frame (partTags' out). */
+  private readonly placed: number[] = [];
   private readonly ys: number[] = [];
   private readonly ws: number[] = [];
   private readonly runs: Array<Run | null> = [];
@@ -136,18 +204,37 @@ export class ArchTags {
     this.nRects = 0;
   }
 
-  /** This frame's tags into the labels' batch (after GhostVisuals.update began it, before it draws). */
-  draw(b: LabelBatch, cam: PerspectiveCamera, w: number, h: number, gates: readonly CharmGate[] | null, riderZ: number, course: Course, occluders?: ReadonlyArray<{ x0: number; y0: number; x1: number; y1: number }>): void {
+  /** Round 12 (q1): each arch's charm (its glyph) and family, in the arches' order, for this frame's row. */
+  private readonly ids: number[] = [];
+  private readonly fams: string[] = [];
+  /** Round 12 (q1): the row's ask of the Voice and its words, kept while its charms are the same (no object a frame);
+   *  and the row in the arches' screen order, its widths and heights. */
+  private readonly rowAsk: Ask = { id: 'row', place: 'low', rank: RANK.row, words: '', hush: 'line' };
+  private rowSig = -1;
+  private readonly order: number[] = [];
+  private readonly ox: number[] = [];
+  private readonly ow: number[] = [];
+  private readonly oh: number[] = [];
+  private readonly byX = (p: number, q: number): number => this.xs[p] - this.xs[q];
+
+  /** This frame's tags into the labels' batch (after GhostVisuals.update began it, before it draws). `speed`: the sled's
+   *  (m/s), for the row's three seconds (round 12). */
+  draw(b: LabelBatch, cam: PerspectiveCamera, w: number, h: number, gates: readonly CharmGate[] | null, riderZ: number, course: Course, occluders?: ReadonlyArray<{ x0: number; y0: number; x1: number; y1: number }>, speed = 0): void {
     this.nRects = 0;
     if (!gates || !b.ready) return;
     const tanV = Math.tan((cam.fov * Math.PI) / 360);
+    // (Round 12, q1: from three seconds out at the sled's speed, never under 36 m.)
+    const from = rowFrom(speed);
     for (const g of gates) {
       if (g.lane >= 0) continue;
       const dz = g.z - riderZ;
-      if (dz > TAG_FROM_M || dz < GONE_M) continue;
-      const a = Math.min(1, (TAG_FROM_M - dz) / (TAG_FROM_M - FULL_M), (dz - GONE_M) / (OUT_M - GONE_M));
+      // (The 1.5 s before the row: the Voice lets nothing new under it come, so the row is the one new thing.)
+      if (dz <= rowReserveFrom(speed) && dz > from) voice.reserve(RANK.row);
+      if (dz > from || dz < GONE_M) continue;
+      // (Whole from its first frame; out over the last metres before the arch.)
+      const a = Math.min(1, (dz - GONE_M) / (OUT_M - GONE_M));
       if (a <= 0.01) continue;
-      this.xs.length = this.ys.length = this.ws.length = this.runs.length = this.cols.length = 0;
+      this.xs.length = this.ys.length = this.ws.length = this.runs.length = this.cols.length = this.ids.length = this.fams.length = 0;
       for (let lane = 0; lane < 3; lane++) {
         const id = g.offers[lane];
         if (id < 0) continue;
@@ -164,38 +251,62 @@ export class ArchTags {
         v.set(x, top + 0.35 + 2 * half, -g.z).project(cam);
         if (v.z > 1 || v.z < -1) continue;
         const sx = (v.x * 0.5 + 0.5) * w;
-        const run = b.run(text, 'name');
+        const run = b.run(text, 'row');
         this.xs.push(sx);
         this.ys.push((-v.y * 0.5 + 0.5) * h - LIFT_PX);
         this.runs.push(run);
-        this.ws.push(run ? run.w + 18 : 0);
+        this.ws.push(run ? run.w + ROW_EXTRA_PX : 0);
         this.cols.push(FAM[fam]);
+        this.ids.push(id);
+        this.fams.push(fam);
       }
       if (this.xs.length === 0) continue;
+      // (Round 12, q1: the row is one thing in the low place, the callout line kept empty while it stands. It stands
+      // from the Voice's settle after it is asked: the frame after its three seconds begin. Its words are built only when
+      // its charms change.)
+      let sig = 0;
+      for (const id of this.ids) sig = sig * 256 + id + 1;
+      if (sig !== this.rowSig) {
+        this.rowSig = sig;
+        let words = '';
+        for (const id of this.ids) words += (words ? ' / ' : '') + charmWords(CHARMS[id]?.key ?? '', 'gist');
+        this.rowAsk.words = words;
+      }
+      if (!voice.state(this.rowAsk)) continue;
       // (In the arches' order as the player sees them, so a parted row never swaps two.)
-      const order = this.xs.map((_, i) => i).sort((p, q) => this.xs[p] - this.xs[q]);
-      const placed = partTags(
-        order.map((i) => this.xs[i]),
-        order.map((i) => this.ws[i]),
-      );
-      // One row: the highest anchor, so a parted tag never sits on a neighbour's medallion.
-      const top = Math.min(...this.ys);
+      const order = this.order;
+      const ox = this.ox;
+      const ow = this.ow;
+      const oh = this.oh;
+      order.length = ox.length = ow.length = oh.length = 0;
+      for (let i = 0; i < this.xs.length; i++) order.push(i);
+      order.sort(this.byX);
+      let top = Infinity;
+      for (const i of order) {
+        ox.push(this.xs[i]);
+        ow.push(this.ws[i]);
+        oh.push(ROW_HH * 2 - 6);
+        // One row: the highest anchor, so a parted tag never sits on a neighbour's medallion.
+        top = Math.min(top, this.ys[i]);
+      }
+      const placed = partTags(ox, ow, GAP_PX, this.placed);
       // (Round 11, clear3: a row under the HUD's words steps down clear of them when a few pixels will do.)
-      const drop = dropClear(
-        placed,
-        order.map((i) => this.ws[i]),
-        order.map((i) => this.runs[i]?.h ?? 0),
-        top,
-        occluders,
-      );
+      const drop = dropClear(placed, ow, oh, top, occluders);
       const y = top + (drop ?? 0);
-      // (A tag the HUD stands over, a callout line or a card, steps back to a trace, as a rider's tag gives way: the words
-      // over it read first.)
-      order.forEach((i, k) => {
+      // (Round 12, q1, Q6: where the step down will not clear a HUD box, the avalanche's unit in a chase, the row moves
+      // aside along its line when a little will do.)
+      const dx = drop === null ? sideClear(placed, ow, oh, top, occluders, w) : 0;
+      // (Round 12, q1: the Voice keeps the callout line empty while the row stands. One neither step clears of a HUD box
+      // is a trace under it, HUSHED_A, and keeps nothing off.)
+      const hushed = drop === null && rowHits(placed, ow, oh, top, occluders, dx);
+      const ra = hushed ? Math.min(a, HUSHED_A) : a;
+      for (let k = 0; k < order.length; k++) {
+        const i = order[k];
         const run = this.runs[i];
-        this.tag(b, placed[k], y, run, this.cols[i], under(placed[k], y, this.ws[i], run, occluders) ? a * HUSHED : a);
-        if (run && a >= KEEP_A) this.keep(placed[k] - this.ws[i] / 2, y - 5 - run.h - 6, placed[k] + this.ws[i] / 2, y);
-      });
+        const x = placed[k] + dx;
+        this.tag(b, x, y, run, this.cols[i], ra, this.ids[i], this.fams[i]);
+        if (run && ra >= KEEP_A) this.keep(x - this.ws[i] / 2, y - 5 - ROW_HH * 2, x + this.ws[i] / 2, y);
+      }
     }
   }
 
@@ -208,15 +319,25 @@ export class ArchTags {
     this.nRects++;
   }
 
-  /** One tag, its pointer's tip at (x, y): an ink pill, its family's hairline and pointer, the gist in off-white. */
-  private tag(b: LabelBatch, x: number, y: number, run: Run | null, col: RGB, a: number): void {
+  /** One tag, its pointer's tip at (x, y): an ink pill ringed in its family's colour, with its pointer; the charm's
+   *  glyph in ink on a disc of that colour, shaped as its family's arch is; the gist in off-white. (Round 12, q1: the
+   *  sketch's look. The glyph is ink on the colour, not the sketch's white: white on the azure and the leaf read under
+   *  3 to 1, ink over 6.) */
+  private tag(b: LabelBatch, x: number, y: number, run: Run | null, col: RGB, a: number, id: number, fam: string): void {
     if (!run) return;
-    const hw = run.w / 2 + 9;
-    const hh = run.h / 2 + 3;
+    const hw = (run.w + ROW_EXTRA_PX) / 2;
+    const hh = ROW_HH;
     b.at(x, y - 5 - hh, 1, a);
-    b.shadow(0, 2, hw, hh, hh, INK, 0.35, 6);
-    b.box(0, 0, hw, hh, hh, INK, 0.9, col, 1, 1.5);
-    b.diamond(0, hh - 0.5, 4.5, col, 1);
-    b.sprite(run, -run.w / 2, -run.h / 2, PAPER, 1);
+    b.shadow(0, 2, hw, hh, hh, INK, 0.4, 7);
+    b.box(0, 0, hw, hh, hh, INK, 0.92, col, 1, 2);
+    b.diamond(0, hh - 0.5, 5, col, 1);
+    const cx = -hw + PAD_L + DISC_PX / 2;
+    const r = DISC_PX / 2;
+    // (The family's shape: speed pointed at its top left, style round, survival square.)
+    b.box(cx, 0, r, r, fam === 'survival' ? 6 : r, col, 1);
+    if (fam === 'speed') b.box(cx - r / 2, -r / 2, r / 2, r / 2, 2, col, 1);
+    const gl = b.paint(`charm:${id}`, GLYPH_PX, (g, s) => drawGlyph(g, id, s));
+    if (gl) b.sprite(gl, cx - GLYPH_PX / 2, -GLYPH_PX / 2, INK, 1);
+    b.sprite(run, cx + r + DISC_GAP, -run.h / 2, PAPER, 1);
   }
 }
