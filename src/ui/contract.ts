@@ -3,6 +3,8 @@ import type { CrashCause } from '../sim/sim';
 import type { InputMode, TouchVisual } from '../game/input';
 import type { Beat } from '../game/beats';
 import type { Reach } from '../game/reached';
+import type { RunGoal } from '../game/goals';
+import type { Verdict } from '../game/verdict';
 
 // The contract between the game layer (src/game) and the DOM overlay (src/ui). The game owns all
 // state and calls these methods; the UI owns presentation only and reports intent via handlers.
@@ -29,6 +31,8 @@ export interface MountainCard {
   bestTime?: number;
   /** The old course's best, shown as "Old best" until a new one exists (0 for none). */
   oldBest?: number;
+  /** Round 12: the best here was set before the window's rules (save.ts oldRules), marked until beaten. */
+  bestOld?: boolean;
   /** Round 9: where it stands on the unlock path (MountainDef.unlockGhosts) and whether it is the finale: the title's
    *  picker shows the mountains in that order, the finale last, whatever their index (three are appended in phase B). */
   unlockGhosts?: number;
@@ -149,6 +153,8 @@ export interface ResultsTwelve {
 }
 
 export interface MissionView {
+  /** Round 12 (R1): the mission's id, so a score mission can say this run's total. */
+  id?: string;
   text: string;
   progress: number;
   target: number;
@@ -232,6 +238,9 @@ export interface TitleModel {
   greet?: string | null;
   /** The name above you on the selected mountain's ladder ("Next: SparkleCedar, 2:11.4, 1.6 s up"). */
   nextRung?: string | null;
+  /** Round 12 (R1): the run's one goal, which Ride names on every run (game/goals.ts runGoal); null for a run with its
+   *  own reason (a Daily, a Cup, a Trial). */
+  goal?: RunGoal | null;
   /** Round 8, the modes lane: the picked mountain's mirror, once open (its Almanac page, or its home riders all
    *  beaten): whether Ride rides it mirrored. Absent where it is not open. */
   mirror?: { on: boolean } | null;
@@ -318,6 +327,9 @@ export interface ResultsGhost {
   distance?: number;
   /** You overtook it at least once during the run (its Passed stamp). */
   passed: boolean;
+  /** Round 12 (r1, the recheck's n15, n25): its finish time as it rides next, its own run (ghosts.ts realStanding),
+   *  where `time` is where this race took a rider reading you; null for a run that does not finish. Absent: `time`. */
+  real?: number | null;
 }
 
 /** The clock at a stage line. vsBest: seconds against your best there, + = behind; null with none. */
@@ -359,6 +371,8 @@ export interface ResultsModel {
   best: number;
   newBest: boolean;
   giftsEarned: number;
+  /** Round 12 (r1 item 8): what a new best time paid, inside giftsEarned (progress.ts bestPay); the ad never doubles it. */
+  bestPaid?: number;
   wallet: number;
   ghosts: ResultsGhost[];
   ghostsPassed: number;
@@ -427,6 +441,40 @@ export interface ResultsModel {
   /** Round 11 (teach1, T2): a combo paid into this run's points, so the results say where they went, once ("Points
    *  15,942 · your best here"). Absent: no combo paid, and no line. */
   comboPaid?: boolean;
+  /** Round 12 (R1, R4): the verdict, in the points line's place: against the last run here, then the best (verdict.ts). */
+  verdict?: Verdict | null;
+  /** Round 12 (R1): the next run's goal here (goals.ts runGoal), the plain Run Again's reason; the press chooses it again. */
+  nextGoal?: RunGoal | null;
+  /** Round 12 (R1): the run's own goal, as Ride named it, for its payoff. */
+  goal?: RunGoal | null;
+  /** Round 12 (R1): what the run's Voice may have kept off the screen, said in Details (q1's "Where the drops go"). */
+  ridden?: ResultsRidden | null;
+  /** Round 12: your best here, as its ghost rode, was set before the window's rules: Details says so. */
+  bestOld?: boolean;
+  /** Round 12 (R2): "Call your rival" is open (level 7) on this run's mountain: the rider called here, or null. */
+  /** (r1, the recheck's n25: `refused`, a rider whose pick the game refused, said aloud: never a silent press.) */
+  rivalCall?: { called: string | null; open?: boolean; refused?: string } | null;
+}
+
+/** Round 12 (R1): the run's facts the Voice may drop in the run, for Details. */
+export interface ResultsRidden {
+  /** Graveyards ridden past alive, by the names their markers use. */
+  survived: string[];
+  /** Each chaos event's end as the run said it (or q1's Voice dropped it): the event's name and its line (r1, n15). */
+  finales?: Array<{ event: string; line: string }>;
+  /** The run's legend as it came up (about one run in ten), its name and its card's line (r1, the recheck's n21). */
+  legends?: Array<{ name: string; line: string }>;
+  /** Each set piece's result, by its name and its chip's line. */
+  pieces: Array<{ name: string; line: string; won: boolean }>;
+  /** Each race to the pillars, by the rider raced. */
+  races: Array<{ name: string; won: boolean; best?: boolean }>;
+  /** Points the trick chains paid. */
+  chains: number;
+  falls: number;
+  /** Crashes the lantern took. */
+  saves: number;
+  /** Charms taken at the gates, by name. */
+  charms: string[];
 }
 
 /** Your place on this mountain's ladder as the run left it, and what the run earned on it. */
@@ -489,6 +537,9 @@ export interface SettingsModel {
   /** Round 11 (teach1, T4): the rows of "How to ride" this save has been taught (ui/howto.ts), in its order. Absent or
    *  empty: no way in to the sheet. */
   taught?: readonly HowToRow[];
+  /** Round 12 (q1): the charms held on the run being ridden (sim/charms.ts ids), listed on "How to ride" by name and
+   *  what each does: where a charm's take goes when the Voice drops it. Absent or empty outside a run. */
+  charms?: readonly number[];
 }
 
 /** Round 11 (teach1, T4): a row of the "How to ride" sheet, each shown once its lesson or tip has been (ui/howto.ts). */
@@ -534,6 +585,8 @@ export interface UIHandlers {
   onLightLantern?(id: string): void;
   /** Round 8: the results' secondary action: swap a mission held too long (ResultsSpine.swap.id). */
   onSwapMission?(id: string): void;
+  /** Round 12 (R2): call a rider of this race your rival here (null: stop). */
+  onCallRival?(name: string | null): void;
   /** Round 8: a beat of the results' sequence landed (ui/sequence.ts), for its sound: the rank bar starts a stretch of
    *  its fill, a page turns at the top, a card turns over (i its index), the one button comes forward. */
   onResultsBeat?(kind: 'fill' | 'page' | 'card' | 'button', i: number): void;

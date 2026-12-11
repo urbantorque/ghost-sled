@@ -33,12 +33,14 @@ export const RESULTS = {
   'results.aria.dailyWhy': 'Ride today’s Daily. {why}',
   // The card: what the run opened, or on a first finish the next mountain.
   'results.card.next': 'Next mountain',
-  'results.card.new': 'New mountain',
+  // (Round 12, R1: "New mountain · Frostfang" read to three readers in ten as the mountain just ridden. It opens.)
+  'results.card.new': 'Now open',
   // (Round 11, clear4: a mountain the ghosts opened says so: both readers of run 2's results asked why Frostfang opened,
   // where run 1's card had counted "1 of 4 ghosts beaten to open it".)
   // (Round 11, clear5: counted as run 1's card counts toward it, "4 of 4": "4 ghosts beaten" beside "You beat 5 ghosts to
   // the line", and beside a 6th of 9, read as a wrong count.)
-  'results.card.newBy': { one: 'New mountain · 1 of 1 ghost beaten', other: 'New mountain · {n} of {n} ghosts beaten' },
+  // (Round 12, R1: "4 of 4 ghosts beaten" beside "7th of 9" read as this race's ghosts. The count is over every run.)
+  'results.card.newBy': { one: 'Now open · 1 ghost beaten over your runs', other: 'Now open · {n} ghosts beaten over your runs' },
   // (Counted over every race; a ghost that started behind you is not overtaken however far you beat it.)
   // (Round 10, wave B: the count is toward the next mountain, all runs together, so it says what it is for: two reader
   // tests read "3 of 4 ghosts overtaken" as this race's ghosts, of five.)
@@ -51,7 +53,8 @@ export const RESULTS = {
   // (A reward new to a level the save had passed, told once on its next results: almanac.ts owedRewards. "Level 17
   // reward" read as "why now, I was already 17?")
   // (The sixth reader round: "New for level 17" at level 17 still read as "why now?". It was added to a level passed.)
-  'results.card.levelNew': 'Added to level {n}',
+  // (Round 12, R1: "Added to level 17" beside "Level 26" told R0's readers nothing. It is a reward new to the game.)
+  'results.card.levelNew': 'A new reward',
   'results.card.levelWord': 'Level',
   'results.card.levelLead': 'Level ',
   /** Round 11 (clear4): after the level's figure, the first results that show it (run 2): what fills it. "Level 3" came
@@ -111,13 +114,35 @@ export const RESULTS = {
   'results.moment.podium': 'On the podium',
   'results.moment.of': 'of {n}',
   /** The fact under it (a name may sit between its two halves). */
-  'results.fact.beaten': ' beaten. You have beaten {n} of {of}.',
+  // (Round 12, R1: "You have beaten 1 of 12" beside "12 of 12 ghosts beaten" read as a contradiction. It names its set.)
+  'results.fact.beaten': ' beaten: {n} of The Twelve so far.',
   'results.fact.crowned': 'All twelve beaten. The crown is yours.',
   'results.fact.heldOff': ' held you off',
   'results.fact.heldOffBy': ' held you off by {gap}',
   // (Round 11, clear3: "time": "A new best" over "11,020 to your best score" read as the game unsure which.)
   'results.fact.newBest': 'A new best time, {gap} quicker',
   'results.fact.newBestBare': 'A new best time',
+  // Round 12 (R1, R4, DECISIONS 454): the verdict, in the points line's place (game/verdict.ts): against the last run
+  // on this mountain first, then your best as a time when the best is not that run. R0's words, read right by 30 of 30.
+  'results.verdict.slower': '{gap} slower than last time',
+  'results.verdict.quicker': '{gap} quicker than last time',
+  'results.verdict.level': 'The same time as last time',
+  'results.verdict.slowerBest': '{gap} slower than your best',
+  'results.verdict.levelBest': 'The same time as your best',
+  'results.verdict.best': 'best {time}',
+  'results.verdict.join': '{a} · {b}',
+  'results.verdict.wreck': 'Last time you finished in {time}',
+  // (Round 12, dev only, ?r12open=soft: a slower run that opened a mountain, R0's other way, set against the honest line.)
+  'results.verdict.lastTime': 'Last time {time}',
+  // (Where the time went, and so what to try: the stage with the most to find, and what cost it there.)
+  'results.find': '{gap} to find in {stage}',
+  'results.find.still': '{gap} still to find in {stage}',
+  'results.find.falls': { one: '{gap} to find in {stage}: 1 fall there', other: '{gap} to find in {stage}: {n} falls there' },
+  // (Round 12, r1: "4.6 s to find in Ash Caldera: The Caldera Leap lost" read to two blind critics as a broken string;
+  // the stage's piece says where in it.)
+  'results.find.piece': '{gap} to find in {stage}, at {piece}',
+  // (Under the gifts on a save's first results: R0's readers took gifts to fill the level. Details said it alone.)
+  'results.card.giftsBuy': 'Gifts buy sleds and hats in the garage',
   'results.fact.behind': '{gap} behind ',
   'results.fact.ahead': '{gap} ahead of ',
   'results.fact.onlyFinisher': 'the only finisher',
@@ -212,7 +237,11 @@ export const RESULTS = {
   'results.says.contracts': 'Three goals each day',
   'results.says.album': 'A sticker for each thing you find',
   'results.says.longNight': 'Mountains back to back, in one run',
-  'results.says.rival': 'Pick one ghost to race every run',
+  // (Round 12, r1, n39 and n54: as built: per mountain, from Details, a rider who beat you, until you beat them. The
+  // recheck's n13, n19: a ghost faster than your best, as Details offers; and the Details line only on results whose
+  // Details offers one, else where to pick: a Daily, a Cup, a won run.)
+  'results.says.rival': 'In Details, make a ghost faster than your best your rival here',
+  'results.says.rivalLater': 'After a mountain run, make a faster ghost your rival in Details',
   'results.says.trials': 'A new rule each week, with its own medal',
   // (Round 10, wave B: the game layer's lines on the results, app.ts.)
   'results.button.lastRace': 'The Last Race',

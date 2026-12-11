@@ -5,7 +5,7 @@ import { MOUNTAINS } from '../sim/mountains';
 import { hash32, hashString } from '../sim/prng';
 import type { Sim, SimConfig } from '../sim/sim';
 import { cupChaos } from './cup';
-import { clock } from './standing';
+import { clock } from './standing';
 import { tr } from '../ui/deck/rooms';
 import { medalWord, trialWords, ttr } from '../ui/deck/trial';
 
@@ -117,10 +117,11 @@ export const EIGHT_FROM: string | null = '2028-W01';
 export const EIGHT_START = 5;
 
 /** The week's mountain, by its week index: the five's turn (2 a week, never the same twice running), then the eight's
- *  (3 a week, the same). */
-export function trialMountainId(i: number): string {
-  const from = EIGHT_FROM === null ? Infinity : weekIndex(EIGHT_FROM);
-  return i >= from ? EIGHT_TURN[((((i - from) * 3 + EIGHT_START) % 8) + 8) % 8] : FIVE_TURN[(((i * 2) % 5) + 5) % 5];
+ *  (3 a week, the same). Round 12 (r1): the eight's first week and its start are arguments, today's by default, so a
+ *  test or a digest can pin the five's turn (`from` null) or try the pair the main lane sets at release. */
+export function trialMountainId(i: number, from: string | null = EIGHT_FROM, start: number = EIGHT_START): string {
+  const at = from === null ? Infinity : weekIndex(from);
+  return i >= at ? EIGHT_TURN[((((i - at) * 3 + start) % 8) + 8) % 8] : FIVE_TURN[(((i * 2) % 5) + 5) % 5];
 }
 const MOODS: readonly Mood[] = [Mood.Blizzard, Mood.Lantern, Mood.GlassIce, Mood.Comet, Mood.Haunted, Mood.Powder];
 const EVENTS: readonly ChaosEvent[] = [ChaosEvent.Avalanche, ChaosEvent.Yeti, ChaosEvent.GiftStorm, ChaosEvent.GhostTrain];
@@ -147,10 +148,10 @@ export function familyPool(f: CharmFamily): number {
  * own draws. A Trial is never a second Cup: its mood is never the Cup's, and a week raced on the clock always has a
  * twist of its own as well (the mirror, a sky or one family).
  */
-export function trialFor(week: string): Trial {
+export function trialFor(week: string, eightFrom: string | null = EIGHT_FROM, eightStart: number = EIGHT_START): Trial {
   const seed = trialSeed(week);
   const i = weekIndex(week);
-  const mountain = trialMountainId(i);
+  const mountain = trialMountainId(i, eightFrom, eightStart);
   let measure = MEASURES[((i % 4) + 4) % 4];
   // (Round 9: the Old Run has no landings to stomp, so its perfect-landing week is a style week.)
   if (measure === 'perfects' && mountain === 'oldrun') measure = 'score';
@@ -195,9 +196,16 @@ export function trialMountain(t: Trial): (typeof MOUNTAINS)[number] {
 }
 
 /** Everything a Trial's run hands the sim: the mountain's seed, the week's chaos, the sled ridden and the week's
- *  charm pool. The gates stand as on any run (three), and a Trial is never a first run or a leg of a night. */
-export function trialConfig(t: Trial, sled: number): SimConfig {
-  return { seed: trialMountain(t).seed, chaos: t.chaos, sled, charmPool: t.charmPool };
+ *  charm pool. The gates stand as on any run (three), and a Trial is never a first run or a leg of a night. (Round 12,
+ *  f2's hunk: `window`, the rules its field rides, the window's beside round 11's with their lines. The player's Trial
+ *  run keeps its own round 11 rules and the window (windowrules.ts trialRules), so its lines stand only from run 6.) */
+export function trialConfig(t: Trial, sled: number, window = false): SimConfig {
+  const c: SimConfig = { seed: trialMountain(t).seed, chaos: t.chaos, sled, charmPool: t.charmPool };
+  if (window) {
+    c.mech = { lines: true };
+    c.window = true;
+  }
+  return c;
 }
 
 /** A Trial's run keeps its best under its own key, so its twist never stands on the mountain's ladder. */
@@ -222,10 +230,14 @@ export function newTally(): TrialTally {
   return { tumbles: 0, line: null };
 }
 
-/** Called after every tick of a run (the live Run's onStep, a replay's callback): the same count either way. */
+/** Called after every tick of a run (the live Run's onStep, a replay's callback): the same count either way. (Round 12,
+ *  the window: a showdown decided on the line is paid into the line's score the tick after it, when its token lands
+ *  (sim.ts showdownWon), and nothing else moves a window run's score past the line; so on a window run the line's score
+ *  follows sim.score, and a Trial judged on style points reads what the results and the record read.) */
 export function tallyStep(t: TrialTally, sim: Sim): void {
   for (const e of sim.events) if (e.type === 'tumble' && e.phase === 'start') t.tumbles++;
   if (!t.line && sim.finished) t.line = { seconds: sim.s.finishTick / 60, score: sim.score, perfects: sim.stats.perfects };
+  else if (t.line && sim.w) t.line.score = sim.score;
 }
 
 /** The run's figure on the week's measure, or null for a run that earns none (it did not finish, or a get-up was

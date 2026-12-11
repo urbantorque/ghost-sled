@@ -19,6 +19,7 @@ export const TITLE = {
   'title.picker.aria': 'Pick a mountain',
   'title.chip.best': 'Best',
   'title.chip.bestAria': '{name}. Your best is {time}',
+  'title.chip.bestOldAria': '{name}. Your best is {time}, set before the update',
   'title.chip.lockedAria': '{name} is locked. {how}',
   // (A place on the mountain's riders: "the ladder" is named from run 11, reached.ts.)
   'title.chip.top': 'Fastest here',
@@ -61,8 +62,9 @@ export const TITLE = {
   // (Round 11, the smooth1 lane: a link's Daily or Cup, its rivals still being made: Ride waits and says so.)
   'title.ride.making': 'Making your rivals…',
   'title.ride.makingAria': '{what}. Your rivals are being made.',
-  'title.ride.grudgeWhy': '{name} is waiting',
-  'title.ride.grudgeAria': 'Ride {where}. {name} is waiting here',
+  // (Round 12, R1: what to do, not who waits: "Snowdrop is waiting" gave a reader no goal to name.)
+  'title.ride.grudgeWhy': 'Beat {name}, who beat you here',
+  'title.ride.grudgeAria': 'Ride {where}. Beat {name}, who beat you here',
   // (Round 10, wave B: "faster", not "ahead": the rider above you on the ladder, not one in the race.)
   // (Round 10, wave B: whose time it is, a best here; "Swift Kenji is 1.9 s faster" read as a rider in the race.)
   // (Round 10, wave B, the fifth reader round: "SnowdropYeti’s best: 2.1 s faster" read as a rider in the next race,
@@ -70,6 +72,26 @@ export const TITLE = {
   // (The seventh: "2.1 s faster" read either way, they faster or you to go faster. It says whose is faster.)
   'title.ride.rungWhy': 'Beat {name}’s time here: {gap} faster than yours',
   'title.ride.rungAria': 'Ride {where}. Beat {name}’s time here, {gap} faster than yours',
+  // Round 12 (R1, DECISIONS 454): the run's one goal, which Ride names on every run (game/goals.ts runGoal). Each is a
+  // thing to beat: readers knew the goal 10 of 10 where Ride named one, and 0 of 10 where it named only the mountain.
+  // A rider called or promised a rematch, with their time here when they have one (R0: "Her time 1:49.8" was read as
+  // hers or not by half the readers; "Mila’s 2:11.4" says whose).
+  'title.ride.goalRider': 'Beat {name}’s {time} here',
+  'title.ride.goalRiderBare': 'Beat {name} here',
+  'title.ride.goalMission': 'Mission: {text}',
+  // (The count to beat: "more" once some are beaten. The quiet line under it says how many so far.)
+  'title.ride.goalGhosts': { one: 'Beat 1 more ghost to open {mountain}', other: 'Beat {n} more ghosts to open {mountain}' },
+  'title.ride.goalGhostsFirst': { one: 'Beat 1 ghost to open {mountain}', other: 'Beat {n} ghosts to open {mountain}' },
+  'title.ride.goalBest': 'Beat your best: {time}',
+  // (Round 12: a best kept from before the window's rules, marked until beaten; never "Old best", which is a best
+  // archived and cleared.)
+  'title.ride.goalBestOld': 'Beat your best from before the update: {time}',
+  'title.ride.goalFirst': 'Set your first time here',
+  // (Round 12, R1: the results' plain Run Again before a race with one of The Twelve, as the title's Race says it.)
+  'title.ride.goalDuel': 'Race {name}',
+  'title.ride.goalAria': 'Ride {where}. {why}',
+  // (Round 12, r1, n22: a mirrored or other-hour run's goal, with how it rides.)
+  'title.ride.howGoal': '{how} · {goal}',
   // (Where it rides, in one phrase: the hour and the mirror said after the name.)
   'title.where.plain': '{name}',
   'title.where.hour': '{name} {phrase}',
@@ -84,6 +106,10 @@ export const TITLE = {
   // ---- the quiet line: the nearest thing you are working toward
   'title.aim.first': 'Beat ghosts to open new mountains',
   'title.aim.ghosts': { one: 'Beat 1 more ghost to open {name}', other: 'Beat {n} more ghosts to open {name}' },
+  // (Round 12, R1: under a Ride that names the ghosts to beat. R0's readers asked whether "3 more" must come in one run.)
+  'title.aim.ghostsSoFar': '{have} of {of} ghosts beaten so far',
+  // (Round 12, r1, n52: beside another goal on Ride, the next mountain as progress, not an order.)
+  'title.aim.ghostsToward': '{have} of {of} ghosts beaten toward {name}',
   // (Both ways in, nine words at most: "Lanternfall: level 22 or 6 more of The Twelve".)
   'title.aim.twelve': { one: '{name}: level {lvl} or 1 more of The Twelve', other: '{name}: level {lvl} or {n} more of The Twelve' },
   'title.aim.later': '{name} opens later in the game',

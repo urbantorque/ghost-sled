@@ -5,6 +5,9 @@ import { icon } from './icons';
 import { th2, type HowToId } from './deck/howto';
 import { tm } from './deck/mech';
 import './howto.css';
+import { CHARMS, charmFamily } from '../sim/charms';
+import { drawGlyph, FAMILY_HEX } from '../render/charmglyphs';
+import { charmName, charmWords } from './deck/names';
 
 // Round 11 (teach1, T4: DECISIONS 435, notes/r11-teach0.md 7): the "How to ride" sheet's body, from the pause card and
 // Settings (menus.ts opens it). One row a thing the save has been taught (game/teach.ts taughtRows), in the order the
@@ -49,7 +52,7 @@ function glyphsOf(row: HowToRow, w: Way): HTMLElement[] {
 }
 
 /** The sheet's list: a row for each thing taught. */
-export function howToBody(rows: readonly HowToRow[]): HTMLElement {
+export function howToBody(rows: readonly HowToRow[], charms: readonly number[] = []): HTMLElement {
   const list = h('ul', 'gs9-list gs-ht-list');
   for (const row of rows) {
     const g = h('span', 'gs-ht-g');
@@ -62,5 +65,40 @@ export function howToBody(rows: readonly HowToRow[]): HTMLElement {
     const name = row === 'line' || row === 'gift' ? tm(`sheet.${row}.name`) : th2(`howto.${row}.head` as HowToId);
     list.append(h('li', 'gs-ht-row', g, h('span', 'gs-ht-t', h('span', 'gs-ht-name', name), said)));
   }
-  return list;
+  if (charms.length === 0) return list;
+  // Round 12 (q1): the charms held on this run, each as its gate's row drew it (its glyph on a disc of its family's
+  // colour and shape) with its name and what it does: where a charm's take goes when the Voice has no room for it.
+  const box = h('div', 'gs-ht-box', list);
+  const held = h('ul', 'gs9-list gs-ht-list');
+  for (const id of charms) {
+    const c = CHARMS[id];
+    if (!c) continue;
+    const g = h('span', 'gs-ht-g', disc(id));
+    g.setAttribute('aria-hidden', 'true');
+    held.append(h('li', 'gs-ht-row', g, h('span', 'gs-ht-t', h('span', 'gs-ht-name', charmName(c.key)), h('span', 'gs-ht-said', charmWords(c.key, 'does')))));
+  }
+  box.append(h('h3', 'gs-ht-sub', th2('howto.charms.head')), held);
+  return box;
+}
+
+/** Round 12 (q1): a charm's glyph in ink on a disc of its family's colour, shaped as its arch is (archtags.ts). */
+function disc(id: number): HTMLElement {
+  const fam = charmFamily(id);
+  const d = h('span', `gs-ht-disc is-${fam}`);
+  d.style.setProperty('--c', FAMILY_HEX[fam]);
+  const cv = document.createElement('canvas');
+  const px = 20;
+  const k = Math.min(3, Math.max(1, Math.round(window.devicePixelRatio || 1)));
+  cv.width = cv.height = px * k;
+  const g = cv.getContext('2d');
+  if (g) {
+    g.scale(k, k);
+    drawGlyph(g, id, px);
+    // (White on clear, as the atlas draws it, then turned to ink.)
+    g.globalCompositeOperation = 'source-in';
+    g.fillStyle = '#121933';
+    g.fillRect(0, 0, px, px);
+  }
+  d.append(cv);
+  return d;
 }

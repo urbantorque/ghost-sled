@@ -64,11 +64,17 @@ export interface PoolGhostData {
   record: string;
 }
 
+/** A bot job's message. A job that makes riders must carry the rules they ride (round 12, DECISIONS 454): `window`, the
+ *  window beside round 11's rules with their lamplit lines (bot.ts BotRules). A player rides the window from run 1 but
+ *  the lines only from run 6 (mech.ts LINES_RUN), so a field made with it rides lines a player on runs 1 to 5 does not
+ *  have (a Daily from run 3, a friend's Trial or Cup link on any run): the pool is one a session and cannot follow each
+ *  player's runs (notes/r12-f2.md, "The fields' lamplit lines"). ghosts.ts poolAsk and trialAsk build them, and the
+ *  worker passes it on whole. */
 export type WorkerIn =
   | { type: 'replay'; jobs: Array<{ id: number; record: string }> }
-  | { type: 'pool'; reqId: number; seed: number; count: number; salt: number; budgetRuns?: number; maxTicks?: number }
+  | { type: 'pool'; reqId: number; seed: number; count: number; salt: number; budgetRuns?: number; maxTicks?: number; window?: boolean }
   /** Round 8, the trials lane: the week's Trial field (trialfield.ts), by its ISO week. */
-  | { type: 'trial'; reqId: number; week: string; maxTicks?: number };
+  | { type: 'trial'; reqId: number; week: string; maxTicks?: number; window?: boolean };
 
 /** A Trial field rider's tally as the worker sends it (trial.ts TrialTally). */
 export interface TrialTallyData {

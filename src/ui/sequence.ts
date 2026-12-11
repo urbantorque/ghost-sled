@@ -7,13 +7,13 @@ import { fmt, metres, ordinal } from './fmt';
 import { b9, ico9, medalDisc } from './kit9';
 import { barShare, rewardGlyph } from './almanac';
 import { EASE_OUT, reduced } from './motion';
-import { curly, nb, prize, SAYS } from './words';
+import { curly, keepLast, nb, prize, RIVAL_REWARD, SAYS } from './words';
 import { paidTotal } from './paid';
 import { tr } from './deck/results';
 import { medalWord } from './deck/names';
 import { tn } from './deck/night';
 import { prizeWords } from './deck/books';
-import { firstFinish, levelOf, shortMountain } from '../game/goals';
+import { firstFinish, goalRider, levelOf, runGoalWords, shortMountain } from '../game/goals';
 import { reachAt, xpNamed } from '../game/reached';
 
 // Round 9 (U2): the results in three beats over the live scene, about 2.5 s (round 8's directed sequence was about
@@ -124,6 +124,54 @@ export function pointsLine(m: Pick<ResultsModel, 'comboPaid' | 'score' | 'best' 
   return tr('results.points.toBest', { n, best: fmt(Math.round(m.best)) });
 }
 
+/** Round 12 (R1): the results that say what gifts buy, under the gifts: a save's first three. */
+export const GIFTS_SAID_RUNS = 3;
+
+/** Round 12 (r1, n61): a one button's label this long or longer takes the smaller size. At 18, "Rematch Kaito Mori" kept
+ *  the large size and was cut at 907x510 beside its Space keycap ("REMATCH KAITO M..."). */
+export const LONG_LABEL = 16;
+
+/**
+ * Round 12 (R1, R4): the verdict's line, in the points line's place (points went to Details, R5): against the last run
+ * here, then the best (game/verdict.ts). Where The Twelve's fact holds the moment's one line and the run was a new
+ * best, the line says the best: R0's run 6 was a best by 10.5 s that a Twelve fact left unsaid.
+ */
+export function verdictLine(m: ResultsModel): string | null {
+  const fin = m.finish ?? null;
+  const tw = m.twelve ?? null;
+  const twelveFact = !!tw && (tw.tone === 'fell' || tw.tone === 'crowned' || tw.tone === 'held' || tw.tone === 'final');
+  if (twelveFact && fin?.newBest && fin.bestTime !== null) {
+    const gap = timeGap(fin.seconds, fin.bestTime);
+    return gap >= 1 ? tr('results.fact.newBest', { gap: nb(gapSeconds(gap)) }) : tr('results.fact.newBestBare');
+  }
+  return m.verdict?.line ?? null;
+}
+
+/** Round 12 (R1): the stage to find, said on its own line when neither the verdict's line nor the button says it. A
+ *  Twelve's fact on a new best puts the best in the verdict's place, so the find its line held is said here (captured
+ *  10 Dec: run 22 from novice-20 dropped "1.8 s still to find in the last stretch", and a reader found no advice). */
+export function tryLine(m: ResultsModel): string | null {
+  const v = m.verdict;
+  if (!v?.find || buttonFinds(m)) return null;
+  if (v.findInLine && verdictLine(m) === v.line) return null;
+  return v.find;
+}
+
+/** The plain Run Again's reason is the stage to find, when the next run's goal is your best here (R0: "Run Again / 5.0 s
+ *  to find in Basalt Halls"). */
+function buttonFinds(m: ResultsModel): boolean {
+  const v = m.verdict;
+  return !!v?.find && !v.findInLine && m.nextGoal?.kind === 'best' && plainAgain(m);
+}
+
+/** The one button is a plain Run Again on this mountain: the spine's own, no mountain opened, no friend, night or Trial. */
+function plainAgain(m: ResultsModel): boolean {
+  const p = m.spine?.primary ?? null;
+  const label = m.runAgainLabel?.text ?? p?.text ?? tr('results.button.again');
+  // (A mission's Run Again rides this mountain as a plain one does: its reason is the next run's goal too.)
+  return !!p && (p.kind === 'again' || p.kind === 'mission') && p.text === label && !m.unlockedMountains?.length && !m.trial && !nightDepth(m);
+}
+
 /** Round 11 (teach1): the level as the results read it out, with its XP once XP is named (game/reached.ts XP_RUN). */
 function levelSaid(page: number, xp: number, runs: number | undefined): string {
   return xpNamed(runs ?? Infinity) ? tr('results.sr.level', { n: levelOf(page), xp: fmt(xp) }) : tr('results.sr.levelBare', { n: levelOf(page) });
@@ -134,6 +182,20 @@ export const factText = (f: MomentFact): string => `${f.before}${f.name ?? ''}${
 
 const youAt = (m: ResultsModel): Standing => ({ time: m.finish?.seconds ?? null, distance: m.distance });
 const ghostAt = (g: ResultsModel['ghosts'][number]): Standing => ({ time: g.time ?? null, distance: g.distance ?? 0 });
+/** A rider's run as it rides next, its own (a rider reading you finished where this race took it: `time`). */
+const realAt = (g: ResultsModel['ghosts'][number]): Standing => ({ time: g.real !== undefined ? g.real : (g.time ?? null), distance: g.distance ?? 0 });
+
+/** Round 12 (r1, the recheck's n10, n15, n19): the riders Details offers "Make Rival" on. A ghost or a grudge of this
+ *  race, never your best or a friend, ahead of this run and of your best, on the time it rides next: what the game's
+ *  own check reads (app.ts callRival), so a button never stands over a press the game refuses. None where no new call
+ *  can ride next. */
+export function rivalOffers(m: ResultsModel): string[] {
+  if (!m.rivalCall || m.rivalCall.open === false) return [];
+  const me = youAt(m);
+  const mine = m.ghosts.find((g) => g.kind === 'you');
+  const best: Standing | null = mine ? realAt(mine) : m.finish?.bestTime ? { time: m.finish.bestTime, distance: m.distance } : null;
+  return m.ghosts.filter((g) => g.kind !== 'you' && g.kind !== 'friend' && aheadOf(realAt(g), me) && (!best || aheadOf(realAt(g), best))).map((g) => g.name);
+}
 // (The words of the Daily's and the Cup's race line, game/settle.ts dailyLine: eventMedal reads them back.)
 const MEDAL = ['', medalWord(1), medalWord(2), medalWord(3)];
 
@@ -250,6 +312,15 @@ function momentFact(m: ResultsModel): MomentFact | null {
     const gap = timeGap(fin.seconds, fin.bestTime);
     return { before: gap >= 1 ? tr('results.fact.newBest', { gap: nb(gapSeconds(gap)) }) : tr('results.fact.newBestBare'), name: null, after: '', tone: 'best', who: null, rider: null };
   }
+  // Round 12 (R1): the run's goal paid off: the rider Ride named, against you, before the nearest rider.
+  const gr = goalRider(m.goal ?? null);
+  const g = gr ? m.ghosts.find((x) => x.name === gr && x.kind !== 'you') : undefined;
+  if (g) {
+    const ahead = aheadOf(ghostAt(g), youAt(m));
+    const gap = ahead ? margin(ghostAt(g), youAt(m)) : margin(youAt(m), ghostAt(g));
+    const who = g.kind === 'grudge' ? 'grudge' : 'ghost';
+    if (gap !== null) return { before: tr(ahead ? 'results.fact.behind' : 'results.fact.ahead', { gap: nb(gap) }), name: g.name, after: '', tone: 'plain', who, rider: null };
+  }
   if (near && near.name) {
     const who = near.kind === 'grudge' ? 'grudge' : near.kind === 'you' ? 'you' : 'ghost';
     const name = near.kind === 'you' ? tr('results.yourBest') : near.name;
@@ -318,7 +389,9 @@ export function storyReward(m: ResultsModel): StoryReward | null {
     const own = !r.from && !r.chapter && lv >= levelOf(sp?.after.page ?? r.page);
     // (The fifth reader round: an hour told late, "Level 17 reward" at level 17, read as "why now?". It says it is new.)
     const kicker = r.from && r.page <= 0 ? curly(r.from) : r.chapter ? tr('results.card.chapter') : own ? tr('results.card.level', { n: lv }) : r.from ? tr('results.card.levelNew', { n: lv }) : tr('results.card.levelReward', { n: lv });
-    return { kind: 'prize', reward: r, kicker, name: prize(r), line: SAYS[r.name] ?? null, own };
+    // (r1, the recheck's n19: the rival's card sends you to Details only when Details offers a pick on these results.)
+    const line = r.name === RIVAL_REWARD && rivalOffers(m).length === 0 ? tr('results.says.rivalLater') : (SAYS[r.name] ?? null);
+    return { kind: 'prize', reward: r, kicker, name: prize(r), line, own };
   }
   // A sled this run's gifts made affordable: named, and it waits in the garage (Details has the way in).
   const u = m.nextUnlock;
@@ -362,11 +435,17 @@ function buttonWords(m: ResultsModel): StoryButton {
   // (Round 10: whatever else the spine would ride, as long as the label is its own and not a friend's or the night's:
   // the mountain just opened is what a player wants next. The sketch's run 5.)
   if (mt && (p ? p.text === label : label === tr('results.button.again')) && !m.trial && !nightDepth(m)) return { label: tr('results.button.ride', { mountain: shortMountain(mt.name) }), why: curly(mt.tagline), aria: tr('results.aria.ride', { mountain: mt.name }) };
-  // A rematch's reason is the rival's own time this run: beat one already says how far behind you were.
+  // A rematch's reason is the rival's time as it rides next, its own run (r1, the recheck's n15): beat one already says
+  // how far behind you were. A time your best has beaten is no goal, and is not said (goals.ts runGoal's unbeaten).
   if (p?.kind === 'rematch' && p.text === label) {
     const name = label.replace(/^Rematch /, '');
     const rival = m.ghosts.find((g) => g.name === name);
-    if (rival && typeof rival.time === 'number') return { label, why: tr('results.reason.beat', { time: clock(rival.time) }), aria: p.aria };
+    const time = rival ? realAt(rival).time : null;
+    const held = m.finish ? Math.min(m.finish.bestTime ?? Infinity, m.finish.seconds) : Infinity;
+    // (The name says the reason the button shows, not the spine's gap: r1's LOOK read "1:59.4 to beat" on screen and
+    // "0.9 s behind" in the name.)
+    const why = tr('results.reason.beat', { time: clock(time ?? 0) });
+    if (time !== null && time < held) return { label, why, aria: tr('results.aria.rematch', { text: p.text, short: why }) };
   }
   // A Long Night ridden through says its depth in beat one: the button says what it does.
   if (m.finish && label === tn('night.again') && (nightDepth(m)?.legs ?? 0) > 0) return { label, why: tn('night.again.why'), aria: m.runAgainLabel?.aria ?? label };
@@ -377,17 +456,51 @@ function buttonWords(m: ResultsModel): StoryButton {
     const gap = mark ? m.finish.seconds - (Number(mark[2]) * 60 + Number(mark[3])) : 0;
     return { label, why: nb(gap >= 0.05 ? tr('results.goal.markGap', { mark: em.next, s: gap.toFixed(1) }) : em.next), aria: tr('results.aria.mark', { label, mark: em.next }) };
   }
+  // Round 12 (R1): a plain Run Again's reason is the next run's goal, the one the press will carry (goals.ts runGoal),
+  // never a level or a rider the next race will not hold (R0: run 2's results named the level, and run 51's a rider met
+  // in no race). The goal of your best is said as the stage to find there.
+  const g = m.nextGoal ?? null;
+  if (g && plainAgain(m)) {
+    const why = buttonFinds(m) ? (m.verdict?.find ?? null) : runGoalWords(g);
+    if (why) return { label, why: nb(why), aria: tr('results.aria.againWhy', { why }) };
+  }
   return { label, why: raw ? nb(curly(raw)) : null, aria: m.runAgainLabel?.aria ?? p?.aria ?? label };
 }
 
 // ---------------------------------------------------------------- the story
 
+/** A beat of the story, for its sound and its signal. */
+export type StoryBeat = 'fill' | 'page' | 'card' | 'button';
+
+/**
+ * The results' settle signal (round 12): the "button" beat says the card has settled. (The bot jobs do not start on it:
+ * g1 holds them its own 2.1 s from the results' first frame, a frame past BUTTON_MS, on every way in and however the
+ * story lands, ghosts.ts jobsWait; a tap that lands the story early frees nothing early.) It reaches the app exactly
+ * once a results, however the story lands: played to the button, landed early by a
+ * tap, a key or Details, or whole under reduced motion. The same results drawn again in place (the ad's double, a
+ * mission swapped) or come back to from the reel do not send it again. Every other beat passes.
+ */
+export class SettleOnce {
+  private sent = false;
+  /** A new results opened. */
+  reset(): void {
+    this.sent = false;
+  }
+  pass(kind: StoryBeat): boolean {
+    if (kind !== 'button') return true;
+    if (this.sent) return false;
+    this.sent = true;
+    return true;
+  }
+}
+
 export interface StoryHooks {
   again(): void;
   home(): void;
   details(): void;
-  /** A beat landed, for its sound: the bar's stretches, a page turned, the card turned, the button. */
-  beat(kind: 'fill' | 'page' | 'card' | 'button', i: number): void;
+  /** A beat landed, for its sound: the bar's stretches, a page turned, the card turned, the button (sent once the story
+   *  has landed, however it lands: the results' settle signal). */
+  beat(kind: StoryBeat, i: number): void;
   /** The bar's fill starts: the run's finished missions are paid now (their chimes and coins). */
   paid(): void;
   /** Photo mode over the scene as it stands (absent: no button). */
@@ -409,6 +522,7 @@ export class Story {
   private anims: Animation[] = [];
   private done = false;
   private isPaid = false;
+  private buttonSent = false;
   private readonly segs: BarSegment[];
   private readonly fillEl: HTMLElement | null = null;
   private readonly pageEl: HTMLElement | null = null;
@@ -453,15 +567,21 @@ export class Story {
       moEl.append(factEl);
       moEl.classList.add('has-fact');
     }
-    // Round 11 (teach1, T2): where a paid combo's points went, once, under the fact: "Points 15,942 · your best here".
-    const pts = pointsLine(m);
-    if (pts) {
-      const p = h('p', 'gs9-mo-pts gs9-num', pts);
+    // Round 12 (R1, R4): the verdict in the points line's place, size and ink: against the last run here, then the best.
+    // The points went to Details (R5): readers judged every run by them and called a slower run better.
+    const vd = verdictLine(m);
+    const tl = tryLine(m);
+    for (const [line, cls] of [
+      [vd, 'gs9-mo-vd'],
+      [tl, 'gs9-mo-try'],
+    ] as const) {
+      if (!line) continue;
+      const p = h('p', `gs9-mo-pts ${cls}`, keepLast(line));
       p.dataset.beat = '2';
       moEl.append(p);
     }
-    // (The moment is hidden from readers and read out whole: its points line too.)
-    const ptsSaid = pts ? sr(pts) : null;
+    // (The moment is hidden from readers and read out whole: its verdict too.)
+    const ptsSaid = vd || tl ? sr([vd, tl].filter(Boolean).join('. ')) : null;
     // What a reader hears for beat one: the same words, once. (Round 10: one full stop, where a fact ends in its own:
     // "11 of 12 down.." was read out.)
     const head = tr(mo.time ? 'results.sr.momentTime' : 'results.sr.moment', { figure: mo.of ? `${mo.figure} ${mo.of}` : mo.figure, word: mo.word, time: mo.time ?? '' });
@@ -483,7 +603,7 @@ export class Story {
       n.setAttribute('translate', 'no');
       // (Round 11, clear4: opened by the ghosts beaten, it says how many, as run 1's card counted them.)
       const g = reward.mountain.ghosts ?? 0;
-      got.append(art, h('span', 'gs9-got-k', g > 0 ? tr('results.card.newBy', { n: g }) : tr('results.card.new')), n);
+      got.append(art, h('span', 'gs9-got-k', keepLast(g > 0 ? tr('results.card.newBy', { n: g }) : tr('results.card.new'))), n);
       const also = alsoOpened(m);
       if (also) got.append(h('span', 'gs9-got-l', also));
     } else if (reward?.kind === 'prize') {
@@ -532,15 +652,17 @@ export class Story {
       const xp = level.ticks.reduce((s, t) => s + t.xp, 0);
       got.append(h('div', `gs9-rank${label ? '' : ' is-bare'}`, label, bar, gifts), sr(all > 0 ? tr('results.sr.levelGifts', { level: levelSaid(a.page, xp, m.runs), gifts: tr('results.sr.gifts', { n: all }) }) : levelSaid(a.page, xp, m.runs)));
     } else if (all > 0) got.append(h('div', 'gs9-rank is-bare', giftsEl()));
+    // Round 12 (R1): what gifts are for, under them on a save's first results (R0's readers took them to fill the level).
+    if (all > 0 && (m.runs ?? Infinity) <= GIFTS_SAID_RUNS) got.append(h('span', 'gs9-got-l gs9-gifts-for', tr('results.card.giftsBuy')));
     const showCard = got.childElementCount > 0;
 
     // Beat three: the one button with its reason, then Home, Photo and Details.
     const bw = storyButton(m);
     const key = mode === 'touch' ? null : mode === 'gamepad' ? padBtn(tr('results.pad.go')) : kbd(tr('results.key.go'));
     key?.setAttribute('aria-hidden', 'true');
-    const t = h('span', 'gs9-go-t', h('span', 'gs9-go-v', bw.label), bw.why ? h('span', 'gs9-go-why', bw.why) : null);
+    const t = h('span', 'gs9-go-t', h('span', 'gs9-go-v', bw.label), bw.why ? h('span', 'gs9-go-why', keepLast(bw.why)) : null);
     t.querySelector('.gs9-go-v')?.setAttribute('translate', 'no');
-    this.again = b9(ctx, 'primary', [t, key], { icon: 'play', fk: 'again', sound: 'confirm', gameKey: true, aria: bw.aria, cls: `gs9-go${[...bw.label].length > 18 ? ' is-long' : ''}`, onClick: () => this.hooks.again() });
+    this.again = b9(ctx, 'primary', [t, key], { icon: 'play', fk: 'again', sound: 'confirm', gameKey: true, aria: bw.aria, cls: `gs9-go${[...bw.label].length >= LONG_LABEL ? ' is-long' : ''}`, onClick: () => this.hooks.again() });
     if (key) this.again.setAttribute('aria-keyshortcuts', 'Space');
     const go = h('div', 'gs9-go-row', this.again);
     go.dataset.beat = '4';
@@ -581,7 +703,7 @@ export class Story {
     const at = (ms: number, f: () => void) => this.timers.push(window.setTimeout(f, ms));
     for (const el of Array.from(this.el.querySelectorAll<HTMLElement>('[data-beat]'))) at(BEAT_AT[Number(el.dataset.beat)] ?? 0, () => el.classList.add('is-on'));
     at(STORY_TIMING.CARD_MS, () => this.hooks.beat('card', 0));
-    at(STORY_TIMING.BUTTON_MS, () => this.hooks.beat('button', 0));
+    at(STORY_TIMING.BUTTON_MS, () => this.button());
     at(STORY_TIMING.FILL_AT, () => this.pay());
     this.fill();
     at(STORY_TIMING.END_MS, () => this.finish());
@@ -628,6 +750,14 @@ export class Story {
     // A keyboard player waiting on the story lands on the button as it arrives.
     if (this.mode === 'keyboard' && document.activeElement === this.el) this.again.focus({ preventScroll: true });
     this.pay();
+    this.button();
+  }
+
+  /** The button has come forward: sent at its beat, or as the story lands before it. */
+  private button(): void {
+    if (this.buttonSent) return;
+    this.buttonSent = true;
+    this.hooks.beat('button', 0);
   }
 
   /** The run's finished missions are paid once, as the fill starts or as the story lands whole. */

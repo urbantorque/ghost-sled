@@ -43,6 +43,8 @@ export const HOWTO = {
   'howto.spin.line': 'Steer in the air to spin.',
   'howto.flip.head': 'Flip',
   'howto.flip.line': 'Hold in the air to flip.',
+  /** Round 12 (q1): the charms held on the run being ridden, each by its name and what it does (the books' words). */
+  'howto.charms.head': 'Charms Held',
   // (The lamplit line's and the ghosts' gift's rows are the mech1 lane's words: src/ui/deck/mech.ts, sheet.*.)
   /** A combo's chip on its row, as the HUD draws it. */
   'howto.combo.chip': '×2',

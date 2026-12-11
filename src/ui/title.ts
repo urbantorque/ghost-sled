@@ -9,12 +9,13 @@ import { icon, type IconName } from './icons';
 import { b9, ico9, medalDisc, ordinal9, sheetOpen } from './kit9';
 import { EASE_OUT, play, reduced } from './motion';
 import { pushRect } from './rects';
-import { curly, nb } from './words';
+import { curly } from './words';
 import { ALL_NAMED, type Reach, xpNamed } from '../game/reached';
 import { prizeWords } from './deck/books';
 import { SLOT, around, tt } from './deck/title';
 import { hourBase, mountainLine, mountainName, mountainShort } from './deck/names';
 import { tk } from './deck/keys';
+import { goalRider, runGoalWords as goalWhy } from '../game/goals';
 import './trials.css';
 
 // The title (round 9, U1): one job at a time. The main screen holds the logo; the mountains as a picker of chips with
@@ -399,7 +400,7 @@ export class Title {
     b.append(sky, name);
     const rank = placeWords(c, reachIn(this.model ?? {}));
     const lock = lockWords(c, reachIn(this.model ?? {}));
-    const named = c.bestTime ? tt('title.chip.bestAria', { name: c.name, time: clock(c.bestTime) }) : c.name;
+    const named = c.bestTime ? tt(c.bestOld ? 'title.chip.bestOldAria' : 'title.chip.bestAria', { name: c.name, time: clock(c.bestTime) }) : c.name;
     b.setAttribute('aria-label', c.locked ? tt('title.chip.lockedAria', { name: c.name, how: lock }) : `${named}${rank ? `. ${rank}` : ''}`);
     if (c.locked) b.title = lock;
     b.addEventListener('click', () => {
@@ -447,7 +448,9 @@ export class Title {
    *  its sky) and its mirror. On a phone the picked mountain's best stands here too (its chip is small). */
   private how(m: TitleModel): HTMLElement | null {
     const named = m.mountains.find((x) => x.id === m.selected) ?? null;
-    if (!named || m.challenge) return null;
+    // (Hidden only for a link that rides a mountain: one whose Daily or Cup has gone hides nothing, and Ride may say
+    // "Mirrored" with the switch to turn it off. r1, the recheck's n30.)
+    if (!named || (m.challenge && (m.challenge.old || m.challenge.mountain))) return null;
     const out = h('div', 'gs9-how');
     if (named.bestTime) out.append(h('span', 'gs9-how-best', tt('title.how.best'), NBSP, h('span', 'gs9-num', clock(named.bestTime))));
     const name = named.name;
@@ -653,11 +656,15 @@ export function titleRide(m: TitleModel): { verb: string; why: string; aria: str
   const sel = m.mountains.find((x) => x.id === m.selected) ?? null;
   const name = sel ? shortName(sel) : '';
   const ride = tt('title.ride.ride');
-  if (m.firstVisit && !m.challenge) {
-    const first = sel?.name ?? mountainName('pinecrest');
-    return { verb: ride, why: first, aria: tt('title.ride.aria', { where: first }), who: null };
-  }
+  // (A friend's challenge on a mountain, which Accept rides. A link whose Daily or Cup has gone names none, and hides
+  // nothing: r1, n18.)
   const raced = m.challenge && (m.challenge.old || m.challenge.mountain) ? m.challenge : null;
+  // (Round 12, R1: the run's one goal, on every run: a first visit's is the ghosts that open Frostfang.)
+  const goal = m.goal && !raced ? goalWhy(m.goal) : null;
+  if (m.firstVisit && !raced) {
+    const first = sel?.name ?? mountainName('pinecrest');
+    return { verb: ride, why: goal ?? first, aria: goal ? tt('title.ride.goalAria', { where: first, why: goal }) : tt('title.ride.aria', { where: first }), who: null };
+  }
   if (raced) return { verb: tt('title.ride.accept'), why: raced.mountain, aria: tt('title.ride.acceptAria', { mountain: raced.mountain }), who: null };
   if (m.selected === 'trial' && m.trial) return { verb: ride, why: tt('title.ride.trialWhy'), aria: tt('title.ride.trialAria', { name: m.trial.name, rule: m.trial.rule }), who: null };
   if (m.selected === 'daily') {
@@ -674,13 +681,14 @@ export function titleRide(m: TitleModel): { verb: string; why: string; aria: str
   const tw = m.twelve ?? null;
   if (tw?.next?.here && tw.rides !== false && !mirrored) return { verb: tt('title.ride.race'), why: tw.next.name, aria: tt('title.ride.duelAria', { name: tw.next.name, mountain: tw.next.mountain }), who: tw.next.name };
   if (tw?.final?.here && tw.rides !== false && !mirrored) return { verb: tt('title.ride.race'), why: tt('title.ride.finalWhy'), aria: tt('title.ride.finalAria', { mountain: tw.final.mountain }), who: null };
-  const grudge = m.greet ? /^(?:Your nemesis )?(.+) is waiting on /.exec(m.greet) : null;
-  if (grudge && !mirrored) return { verb: ride, why: tt('title.ride.grudgeWhy', { name: grudge[1] }), aria: tt('title.ride.grudgeAria', { where, name: grudge[1] }), who: grudge[1] };
-  const rung = /^Next: (.+), [\d:.]+, ([\d.]+ s) up$/.exec(m.nextRung ?? '');
-  if (rung && !mirrored && !hour) return { verb: ride, why: tt('title.ride.rungWhy', { name: rung[1], gap: nb(rung[2]) }), aria: tt('title.ride.rungAria', { where, name: rung[1], gap: rung[2] }), who: rung[1] };
+  // (Round 12, R1: the goal the press carries into the run, from game/goals.ts runGoal. The grudge's reason read the
+  // greeting with a pattern older than the greeting's words and never fired; the rung's named a ladder rider the run
+  // never picked. Both are the goal's now, and the press promises a rung's rider to the field.)
   // (The picked chip names the place: Ride says how it rides, or what it is like, never its name a second time.)
   const phrase = hour ? hour.phrase.charAt(0).toUpperCase() + hour.phrase.slice(1) : '';
   const how = hour && mirrored ? tt('title.how.hourMirrored', { phrase }) : hour ? phrase : mirrored ? tt('title.how.mirrored') : '';
+  // (A mirrored or other-hour run keeps saying so beside its goal, "Mirrored · Beat your best: 2:11.4": r1, n22, n40.)
+  if (goal && m.goal) return { verb: ride, why: how ? tt('title.ride.howGoal', { how, goal }) : goal, aria: tt('title.ride.goalAria', { where, why: goal }), who: goalRider(m.goal) };
   return { verb: ride, why: how || (sel ? (placeLine(sel.id) ?? sel.tagline) : where), aria: tt('title.ride.aria', { where }), who: null };
 }
 
@@ -689,7 +697,10 @@ export function titleRide(m: TitleModel): { verb: string; why: string; aria: str
  *  named by its prize once that prize's system is named (reached.ts), else by the level. Nine words at most (ART.md 10):
  *  each says the goal and how far, in the same words whichever way it comes ("3 more ghosts open The Old Run"). */
 export function titleAim(m: TitleModel, locked: MountainCard | null = null): { icon: IconName; text: string; tone: 'ghost' | 'plain' } {
-  if (m.firstVisit) return { icon: 'ghost', text: tt('title.aim.first'), tone: 'ghost' };
+  // (Round 12, r1, n52: Ride names the ghosts to beat on a first visit, so this line counts them, never says it again.)
+  const g = m.goal;
+  const soFar = g?.kind === 'unlock' && (g.of ?? 0) > 0 ? { icon: 'ghost' as const, text: tt('title.aim.ghostsSoFar', { have: Math.max(0, (g.of ?? 0) - (g.n ?? 0)), of: g.of ?? 0 }), tone: 'ghost' as const } : null;
+  if (m.firstVisit) return soFar ?? { icon: 'ghost', text: tt('title.aim.first'), tone: 'ghost' };
   const r = reachIn(m);
   const c = locked;
   if (c) {
@@ -701,10 +712,16 @@ export function titleAim(m: TitleModel, locked: MountainCard | null = null): { i
     const what = c.unlockText.replace(/ to unlock$/, '').replace(/^Pass/, 'pass').replace(/^Beat/, 'beat');
     return { icon: 'lock', text: tt('title.aim.other', { name: c.name, what }), tone: 'plain' };
   }
+  // (Round 12, R1: Ride names the ghosts to beat, so the line says how many are beaten so far, over every run.)
+  if (soFar) return soFar;
   const byGhosts = m.mountains
     .map((x) => ({ c: x, l: x.locked ? lockOf(x) : null }))
     .flatMap((x) => (x.l && 'ghosts' in x.l ? [{ c: x.c, n: x.l.ghosts }] : []))
     .sort((a, b) => a.n - b.n)[0];
+  // (Round 12, r1, n52: with another goal on Ride, the next mountain is said as progress, never a second order: "Beat
+  // BorealLantern, who beat you here" over "Beat 3 more ghosts to open The Old Run" read as two goals.)
+  const of = byGhosts?.c.unlockGhosts ?? 0;
+  if (byGhosts && g && of > byGhosts.n) return { icon: 'ghost', text: tt('title.aim.ghostsToward', { have: of - byGhosts.n, of, name: byGhosts.c.name }), tone: 'ghost' };
   if (byGhosts) return { icon: 'ghost', text: tt('title.aim.ghosts', { n: byGhosts.n, name: byGhosts.c.name }), tone: 'ghost' };
   const lf = m.mountains.map((x) => ({ c: x, l: x.locked ? lockOf(x) : null })).find((x) => x.l && 'twelve' in x.l);
   if (lf?.l && 'twelve' in lf.l) return { icon: 'trophy', text: twelveAim(lf.l.twelve, lf.l.level, lf.c.name, r), tone: 'plain' };

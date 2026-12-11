@@ -33,6 +33,9 @@
 // 0.8 s after its tip shows. Run 2's chaos is held at qa's seed (863172: Pinecrest, the Spirit Train) and run 3's at
 // `chaos3`, so a reading on another build rides the same mountains and events. After run 1, a results' button that
 // rides another mountain is passed over: Home, and the title's Ride (Pinecrest), as qa's sheet did.
+// (Round 12, q1: `beats`, opt in: a still 0.25 s and 0.9 s after each director beat whose type, or "type:label words",
+// matches one of its patterns (regexps), to look at a save, a crash's lost combo, a bank, the finish; `query`: more of the
+// game's URL, e.g. "save=mid-10" on a dev server for a run past ten.)
 //   playwright-cli -s=r12-q0-count eval "window.__q0c = { base, mods, out, tag, tier, touch, mode }"
 //   playwright-cli -s=r12-q0-count --raw run-code --filename=scripts/r12/q0-count.js
 async (page) => {
@@ -96,6 +99,15 @@ async (page) => {
     // ancestors), the four, and the screen reader's copy.
     const domUnits = (out, rects) => {
       const root = document.querySelector('.gs-ui') || document.body;
+      // (Round 12, q1, Q6: the touch bar, 44 px: the smallest control in sight in a run, every 15th frame.)
+      if (Q.run > 0 && Q.minTouch && (Q.nTouch = (Q.nTouch || 0) + 1) % 15 === 0)
+        for (const b of root.querySelectorAll('button, [role="button"]')) {
+          if (!b.checkVisibility || !b.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true })) continue;
+          const r = b.getBoundingClientRect();
+          if (!onScreen(r)) continue;
+          const m = Math.min(r.width, r.height);
+          if (m < Q.minTouch.px) Q.minTouch = { px: Math.round(m), cls: String(b.className).slice(0, 40), t: Math.round(performance.now() - Q.t0) / 1000 };
+        }
       const walk = (el, op, unit, uel) => {
         for (let ch = el.firstChild; ch; ch = ch.nextSibling) {
           if (ch.nodeType === 3) {
@@ -111,6 +123,9 @@ async (page) => {
               key = 'other:' + k;
               owner = e;
             }
+            // (Round 12, q1, Q6: the type bar, 12 px: the smallest type a counted word is drawn at, each run.)
+            const px = parseFloat(getComputedStyle(el).fontSize);
+            if (Q.run > 0 && Q.minPx && px < Q.minPx.px) Q.minPx = { px, k: key, x: s.trim().slice(0, 40), t: Math.round(performance.now() - Q.t0) / 1000 };
             const id = key + '#' + uid(owner);
             const u = out.get(id);
             if (u) u.x += ' ' + s.trim();
@@ -210,7 +225,8 @@ async (page) => {
         const names = new Map();
         b.run = function (text, face) {
           const r = oRun.call(this, text, face);
-          if (r && face === 'name') names.set(r, text);
+          // (Round 12, q1: the gate's row sets its gist in the 'row' face.)
+          if (r && (face === 'name' || face === 'row')) names.set(r, text);
           return r;
         };
         Q.archNames = names;
@@ -221,9 +237,9 @@ async (page) => {
           else delete b.run;
         }
       };
-      A.tag = function (b, x, y, run, col, a) {
+      A.tag = function (b, x, y, run, col, a, ...rest) {
         if (run && Q.archNames) Q.arch.push({ text: Q.archNames.get(run) || '?', x, y, a, col });
-        return oTag.call(this, b, x, y, run, col, a);
+        return oTag.call(this, b, x, y, run, col, a, ...rest);
       };
       // The scene alone, for the stills: the labels off for the frames Q.bare holds (app.ts passes `labels` each frame).
       const W = gs.world;
@@ -259,6 +275,8 @@ async (page) => {
           Q.newsAt = [];
           Q.placeAt = [];
           Q.gateSaid = {};
+          Q.minPx = { px: Infinity };
+          Q.minTouch = { px: Infinity };
           Q.stats[Q.run] = { frames: 0, over2: 0, over3: 0, max: 0, maxAt: 0, hist: [], hitches: 0, maxGap: 0, newN: 0 };
           Q.ev.push({ e: 'start', run: Q.run, t: 0, tick: gs.run.sim ? gs.run.sim.tick : null });
         } else Q.ev.push({ e: 'remade', run: Q.run, t: Math.round(now - Q.t0) / 1000 });
@@ -579,7 +597,7 @@ async (page) => {
   errors.length = 0;
   warns.length = 0;
   const tLoad = Date.now();
-  await page.goto(`${c.base}?debug&tier=${c.tier}`, { waitUntil: 'domcontentloaded', timeout: 90000 });
+  await page.goto(`${c.base}?debug&tier=${c.tier}${c.query ? '&' + c.query : ''}`, { waitUntil: 'domcontentloaded', timeout: 90000 });
   await phase('title', 90000);
   await page.waitForFunction(() => document.querySelector('[data-fk="ride"]') && document.querySelector('[data-fk="ride"]').checkVisibility(), null, { timeout: 30000 }).catch(() => {});
   report.loadToRideMs = Date.now() - tLoad;
@@ -617,6 +635,8 @@ async (page) => {
       break;
     }
     R.info = await page.evaluate(PILOT, [n, c.skills[n - 1] ?? 0.25, c.seed + n * 17]).catch((e) => ({ error: String(e).slice(0, 200) }));
+    // (The director's log restarts with each run: so does the beats' clock.)
+    await page.evaluate(() => { if (window.__q0) window.__q0.beatT = -1; }).catch(() => {});
     let nextShot = 0;
     let lastShotAt = -9;
     // A gate's want is kept until its frame is shot: a want read too soon after the last shot was dropped, and on
@@ -683,6 +703,28 @@ async (page) => {
         }
         R.responses.push([Math.round(st.t * 10) / 10, 'boost']);
       }
+      if (c.beats && c.beats.length) {
+        const hits = await page.evaluate((pats) => {
+          const L = window.__gs && window.__gs.director ? window.__gs.director.log : null;
+          const Q = window.__q0;
+          if (!L || !Q) return [];
+          const from = Q.beatT ?? -1;
+          const out = [];
+          for (const e of L) {
+            if (!(e.t > from)) continue;
+            Q.beatT = e.t;
+            const k = e.type + (e.label ? ':' + e.label : '');
+            if (pats.some((p) => new RegExp(p, 'i').test(k))) out.push(k.replace(/[^A-Za-z0-9]+/g, '-').slice(0, 40));
+          }
+          return out;
+        }, c.beats).catch(() => []);
+        for (const k of hits.slice(0, 2)) {
+          await page.waitForTimeout(250);
+          R.frames.push(await shoot(`r${n}-${st.t.toFixed(1).padStart(5, '0')}s-beat-${k}-a`));
+          await page.waitForTimeout(650);
+          R.frames.push(await shoot(`r${n}-${st.t.toFixed(1).padStart(5, '0')}s-beat-${k}-b`));
+        }
+      }
       if (c.mode === 'stills') {
         const gate = st.want && /^gate/.test(st.want) && n >= 2;
         if (gate || (n <= 2 && st.t <= c.stillsFor && st.t >= nextStill)) {
@@ -706,6 +748,12 @@ async (page) => {
     await drain();
     const gotResults = await phase('results', 60000);
     R.results = gotResults;
+    // (Round 12, q1: on a dev server, what the run's Voice dropped and where each fact went, game/voice.ts.)
+    R.voiceDrops = await page.evaluate(() => (window.__gsVoice ? window.__gsVoice.drops.slice() : null)).catch(() => null);
+    R.voicePlace = await page.evaluate(() => (window.__gsVoice ? { ...window.__gsVoice.place } : null)).catch(() => null);
+    // (Q6's bars: the smallest type a counted word was drawn at, and the smallest control in sight, this run.)
+    R.minPx = await page.evaluate(() => (window.__q0 && window.__q0.minPx ? { ...window.__q0.minPx } : null)).catch(() => null);
+    R.minTouch = await page.evaluate(() => (window.__q0 && window.__q0.minTouch ? { ...window.__q0.minTouch } : null)).catch(() => null);
     if (gotResults) {
       await page.waitForTimeout(2200);
       R.frames.push(await shoot(`r${n}-results`));

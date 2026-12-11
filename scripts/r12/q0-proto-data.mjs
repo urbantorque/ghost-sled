@@ -6,20 +6,14 @@
 import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { applyOrder } from './q0-order.mjs';
-import { readReport, refresh } from './q0-count-digest.mjs';
+import { readReport, runsOf } from './q0-count-digest.mjs';
 
 const [repFile, framesDir, outArg] = process.argv.slice(2);
 const out = outArg || 'prototypes/r12/stills';
 mkdirSync(out, { recursive: true });
 const rep = readReport(repFile);
-rep.events = refresh(rep.events || []);
 const norm = (s) => s.replace(/[0-9][0-9,.]*/g, '#').replace(/\s+/g, ' ').trim();
-const byRun = {};
-let cur = 0;
-for (const e of rep.events || []) {
-  if (e.e === 'start') cur = e.run;
-  if (cur) (byRun[cur] ||= []).push(e);
-}
+const byRun = runsOf(rep.events || []);
 const stills = Object.entries(rep.stills || {}).map(([tag, st]) => ({ tag, st })).filter((s) => s.st && !s.st.error);
 const index = [];
 for (const R of rep.runs || []) {

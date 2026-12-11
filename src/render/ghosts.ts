@@ -20,6 +20,46 @@ import { fx } from './fxhub';
 import { emptyTrickPose, trickPose, type TrickIn } from './trickpose';
 import { riderSaid } from '../ui/deck/names';
 import { GIFT_DX, GIFT_MAX } from '../sim/rivals';
+import { RANK, voice, WORLD_FREE_RUN, type Ask } from '../game/voice';
+
+/** Round 12 (q1): every tag that may be a dot is one: under the landing stamp (`busy`), and with the Voice on runs 1 to 3,
+ *  where one rider is named, the rival or the one speaking. From run 4 today's declutter places them (Q0). */
+export function allDots(busy: boolean, v: { readonly on: boolean; readonly run: number }): boolean {
+  return busy || (v.on && v.run < WORLD_FREE_RUN);
+}
+
+/**
+ * Round 12 (q1): a tag's ask of the Voice, written into `a` (one Ask a tag, rewritten in place). A rider's name (`form`
+ * 'ghost') is the low place's 'name', with the race; from run 4 a rider not the rival (prio 0 and up) stands beside it,
+ * counted. While a race card holds the top (`top`: a race's start, a duel's, a grudge's) the rival's (prio under 0) asks
+ * at the card's rank: a card brings its rider's tag. Your own fall's line hushes names (kind 'name'). A graveyard ahead
+ * warns, the low place's from the race's arrival, over a name; a crash marker's and a band's are the world's. (A crash
+ * marker names its rider, "Old Wren wiped out here": your fall's and save's lines hush it as a name, the critics'
+ * recheck n10.)
+ */
+/** Round 12 (q1): the rival's edge chip's ask (its words rewritten each frame): a rider's name, the low place's, which
+ *  your fall's and save's lines hush (kind 'name'; the critics' recheck n8). */
+export function edgeAsk(): Ask {
+  return { id: 'edge', place: 'low', rank: RANK.name, sys: 'name', kind: 'name', words: '', settle: 150 };
+}
+
+export function tagAsk(a: Ask, id: string, form: string, prio: number, words: string, top: Readonly<Ask> | null, run: number): Ask {
+  a.id = id;
+  a.words = words;
+  if (form === 'ghost') {
+    const card = prio < 0 && top !== null && top.rank === RANK.raceCard && top.sys === 'race';
+    a.place = prio >= 0 && run >= WORLD_FREE_RUN ? 'side' : 'low';
+    a.rank = card ? RANK.raceCard : RANK.name;
+    a.sys = 'name';
+    a.kind = 'name';
+    return a;
+  }
+  a.place = 'low';
+  a.rank = form === 'line' ? RANK.best : form === 'grave' ? RANK.grave : RANK.world;
+  a.sys = form === 'grave' ? 'grave' : 'world';
+  a.kind = form === 'marker' ? 'name' : undefined;
+  return a;
+}
 
 // Spectral ghosts: one glass silhouette per rider (a depth prepass, then the glass), a wisp ribbon
 // tail, a kind-tinted shadow that sells their height, a luminous groove line showing their line, a
@@ -147,6 +187,10 @@ interface Tag {
   /** Pulled in from the screen edge while its anchor is on screen, rather than hidden (a landmark on
    *  the bank, which a phone's narrow frame puts right at its edge). */
   pull?: boolean;
+  /** Round 12 (q1): its id with the Voice (game/voice.ts), as declutter asks for it. */
+  vid?: string;
+  /** Round 12 (q1): its ask of the Voice, kept and rewritten in place (voiced). */
+  ask?: Ask;
 }
 
 interface Item {
@@ -1005,6 +1049,8 @@ export class GhostVisuals {
   /** The gap text on the chip, and the name before it (round 10: a bare "13 m" said nothing of who). */
   private rivalTxt = '';
   private rivalName = '';
+  /** Round 12 (q1): the edge chip's ask, rewritten in place (a rider's name: your fall's and save's lines hush it). */
+  private readonly edgeAsk: Ask = edgeAsk();
   private rivalA = 0;
   private rivalId = -1;
   /** The chip's kind colour. */
@@ -1323,6 +1369,8 @@ export class GhostVisuals {
   private sayLines: Array<{ text: string; run: Run | null }> = [];
   private sayAcc: RGB = PAPER;
   private sayText = '';
+  /** Round 12 (q1): the rider's line's ask, rewritten in place. */
+  private readonly sayAsk: Ask = { id: 'say', place: 'low', rank: RANK.chatter, sys: 'chatter', words: '' };
   /** The ghost saying it, seconds left, seconds shown, its size (measured once per line), whether it
    *  shows this frame, and where it was last written. */
   private sayIt: Item | null = null;
@@ -1387,6 +1435,12 @@ export class GhostVisuals {
       const x0 = x - hw;
       const y0 = y - this.sayH;
       show = y0 > 6 + safe.t && !this.onHud(occluders, x0, y0, x + hw, y + 4, 6) && !this.hits(x0, y0, x + hw, y + 4);
+      // (Round 12, q1: a rider's line is chatter to the Voice: under its rider's name, from run 3 in a quiet moment.)
+      if (show && voice.on) {
+        this.sayAsk.words = this.sayText;
+        this.sayAsk.joins = t.vid;
+        show = voice.state(this.sayAsk);
+      }
       if (show) this.claim(x0, y0, x + hw, y + 4);
     }
     if (show) {
@@ -2194,7 +2248,10 @@ export class GhostVisuals {
     // Only a rival that stays out of frame for a moment earns the marker (no flicker at the edge);
     // once earned it comes in fast, so it is never caught half transparent.
     this.rivalOff = off ? this.rivalOff + dt : 0;
-    const want = off && this.rivalOff > 0.2;
+    // (Round 12, q1: the pill names the rider and its gap: while it stands the chip is not said again; otherwise it is the
+    // low place's one name, with the race's arrival, game/voice.ts.)
+    this.edgeAsk.words = this.rivalName;
+    const want = off && this.rivalOff > 0.2 && (!voice.on || (!voice.stands('pill') && voice.state(this.edgeAsk)));
     const target = want ? 1 : 0;
     this.rivalA = dt === 0 ? target : this.rivalA + (target - this.rivalA) * Math.min(1, dt * 16);
     if (Math.abs(this.rivalA - target) < 0.02) this.rivalA = target;
@@ -2767,17 +2824,24 @@ export class GhostVisuals {
     pool.length = 0;
     for (const it of this.items) {
       it.tag.want = false;
-      if (it.markTag) it.markTag.want = false;
+      it.tag.vid ??= `name:${it.id}`;
+      if (it.markTag) {
+        it.markTag.want = false;
+        it.markTag.vid ??= `mark:${it.id}`;
+      }
       if (it.tag.ok) (it.tag.prio <= 0 && !this.reel ? cands : pool).push(it.tag);
       if (it.markTag && it.markTag.ok) cands.push(it.markTag);
     }
     for (const t of [this.bestTag, this.friendTag]) {
       if (!t) continue;
       t.want = false;
+      t.vid ??= t === this.bestTag ? 'line:best' : 'line:friend';
       if (t.ok) cands.push(t);
     }
-    for (const g of this.graves) {
+    for (let k = 0; k < this.graves.length; k++) {
+      const g = this.graves[k];
       g.tag.want = false;
+      g.tag.vid ??= `grave:${k}`;
       if (g.tag.ok) cands.push(g.tag);
     }
     pool.sort(this.byPlayer);
@@ -2819,9 +2883,14 @@ export class GhostVisuals {
       const canDot = t.prio >= 0 && t.prio < 2 && !this.reel;
       let placed = false;
       let gone = false;
+      // (Round 12, q1: with the Voice, on runs 1 to 3 one rider is named, the rival or the one speaking, in the low place;
+      // every other rider is a dot. From run 4 today's declutter places them, under the Voice's budget (Q0). One the Voice
+      // does not name now is a dot too.)
+      const dots = canDot && allDots(busy, voice);
+      let hushed = false;
       // Centred over its ghost first; a tag that only clips the rider then slides out to the side of
       // the rider (up to about half its width) rather than up over the rider's head.
-      for (let pass = 0; pass < 2 && !(canDot && busy); pass++) {
+      for (let pass = 0; pass < 2 && !dots; pass++) {
         let x = t.x;
         // The rival's tag (contract C11), the title's one tag, a graveyard's and a line's are pulled in
         // from the screen edge rather than hidden while what they name is on screen: a ghost racing
@@ -2844,6 +2913,10 @@ export class GhostVisuals {
           break;
         }
         if (this.hits(x0, y0, x1, y)) continue;
+        if (!this.voiced(t)) {
+          hushed = t.art.form === 'ghost';
+          break;
+        }
         this.claim(x0, y0, x1, y);
         t.want = true;
         // A slid tag drops its pointer: it no longer sits right above its ghost.
@@ -2853,7 +2926,7 @@ export class GhostVisuals {
         placed = true;
         break;
       }
-      if (placed || !canDot || (gone && (t.x < 0 || t.x > W))) continue;
+      if (placed || !(canDot || hushed) || (gone && (t.x < 0 || t.x > W))) continue;
       // Collapsed: a dot right over its ghost's head, where nothing else sits. A dot is small enough
       // to sit beside the rider's body inside its rect's margin (kept for the scarf and the pills).
       const d0x = t.x - DOT / 2;
@@ -2866,6 +2939,19 @@ export class GhostVisuals {
       t.want = true;
       t.wantDot = true;
     }
+  }
+
+  /**
+   * Round 12 (q1): whether the Voice lets a tag with words stand (game/voice.ts), asked only for one that has its room on
+   * screen: a rider's name is the low place's 'name' (one at a time, with the race: run 1 from 20 s, run 2 from 6 s; from
+   * run 4 the other riders' stand beside it, counted); a graveyard ahead is a warning, the low place's from the race's
+   * arrival, over a name; a crash marker's and a band's are the world's (from run 3 in a quiet moment, run 4 always).
+   * One Ask a tag, rewritten in place.
+   */
+  private voiced(t: Tag): boolean {
+    if (!voice.on || this.reel) return true;
+    const a = (t.ask ??= { id: '', place: 'low', rank: 0, words: '', settle: 150 });
+    return voice.state(tagAsk(a, t.vid ?? t.art.form, t.art.form, t.prio, t.art.text, t.prio < 0 ? voice.holderAsk('top') : null, voice.run));
   }
 
   private claim(x0: number, y0: number, x1: number, y1: number): void {

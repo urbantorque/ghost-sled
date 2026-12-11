@@ -247,6 +247,12 @@
   font-weight: var(--fw-text);
 }
 
+/* (Round 12, r1, n11: what gifts are for sits under the bar and the gifts, across the card, on a card with a reward or
+   the bar alone: in column 2 it made a column beside the bar and squeezed it.) */
+.gs9-got-l.gs9-gifts-for {
+  grid-column: 1 / -1;
+}
+
 /* Rider Rank's bar and the gifts, at the card's foot. */
 .gs9-rank {
   grid-column: 1 / -1;
@@ -506,6 +512,71 @@
 .gs9-gift-n .gs9-i {
   width: 1.05em;
   height: 1.05em;
+}
+
+/* Round 12 (R2): "Call your rival" on a rider's row in Details: the time, then the pick in a cell of its own, the same
+   width on every row, so the times keep one column (r1, n53). Every row of a list with picks is the button's height,
+   so the list keeps one rhythm. */
+.gs12-picks > .gs9-row {
+  min-height: 44px;
+}
+
+.gs12-call-c {
+  flex: 0 0 auto;
+  width: 7.5em;
+  display: flex;
+  justify-content: flex-end;
+}
+
+.gs9-b.gs12-call {
+  min-height: 44px;
+  padding-inline: var(--sp-3);
+  white-space: nowrap;
+}
+
+/* (A ghost's row: mint, the ghosts' colour. Vermillion is yours and the one primary action's, ART.md 1: r1, n49.) */
+.gs9-b.gs12-call.is-on {
+  color: var(--c-ghost);
+}
+
+/* (r1, the recheck's n10: a rival called here who did not ride this race: the line naming them, and its stop beside it.) */
+.gs12-held {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-3);
+  margin-top: var(--sp-2);
+}
+
+.gs12-held > .gs9-det-p {
+  margin-top: 0;
+  min-width: 0;
+}
+
+.gs12-held > .gs12-call {
+  flex: none;
+}
+
+/* Round 12 (R1, R4): the verdict and the stage to find, in the points line's place, never leave one word on a line of
+   its own (11 Dec, the blind critic: "The Ice / Cavern", "The Crevasse / Fields"). */
+.gs9-mo > .gs9-mo-vd,
+.gs9-mo > .gs9-mo-try {
+  text-wrap: pretty;
+}
+
+/* Round 12 (R1, R4): a stage's sub-line under its clock in Details: against the last run, its falls, a piece lost. */
+.gs9-row-v .gs12-row-sub {
+  display: block;
+  font-size: var(--fs-s);
+  font-weight: var(--fw-text);
+}
+
+/* Round 12 (r1, the LOOK after q1's merge): Details' run rows carry long values ("81,910, your first run here ·
+   58,080 from trick chains", four graveyards' names), so a row's label keeps at least its longest word and the value
+   wraps beside it. The kit's min-width: 0 let "Points" and "Survived" shrink to nothing at 907 and at 800, their
+   words drawn under the value's. */
+.gs9-det .gs9-row-t {
+  min-width: auto;
 }
 
 .gs9-row.is-total {

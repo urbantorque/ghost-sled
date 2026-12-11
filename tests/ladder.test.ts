@@ -308,14 +308,14 @@ describe('the lines', () => {
   });
 
   it('says what decided it, in the stage that did', () => {
-    expect(decidedLine('Mila', [40, 52.1, 41], [41, 50, 40.5], false)).toBe('You lost 2.1 s to Mila in Stage 2.');
+    expect(decidedLine('Mila', [40, 52.1, 41], [41, 50, 40.5], false)).toBe('You lost 2.1 s to Mila in Stage 2 alone.');
     // (Round 10: "You took 2.3 s from Mila" read as a theft.)
     expect(decidedLine('Mila', [40, 49, 41], [41, 51.3, 40.5], true)).toBe('You were 2.3 s faster than Mila in Stage 2.');
   });
 
   it('says nothing no stage supports', () => {
     // (Round 11, first2: by the stage's name where it is given.)
-    expect(decidedLine('Mila', [40, 52.1, 41], [41, 50, 40.5], false, ['Timberline Glades', 'Mirror Lake', 'Old Town Run'])).toBe('You lost 2.1 s to Mila in Mirror Lake.');
+    expect(decidedLine('Mila', [40, 52.1, 41], [41, 50, 40.5], false, ['Timberline Glades', 'Mirror Lake', 'Old Town Run'])).toBe('You lost 2.1 s to Mila in Mirror Lake\u00a0alone.');
     expect(decidedLine('Mila', [40], [41], false)).toBeNull();
     expect(decidedLine('Mila', [40, 41], [40.04, 41.04], true)).toBeNull();
     expect(decidedLine('Mila', [], [40, 41], false)).toBeNull();

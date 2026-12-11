@@ -37,7 +37,10 @@ import { type Kit, type Pilot, classic, clumsy, spenderFor, trickster } from '..
 type Any = any;
 
 export const ROOT = 'C:/Users/roger/OneDrive/Desktop/Ghost Sled/.claude/worktrees/r12-f0';
-export const OUT = 'C:/Users/roger/OneDrive/Desktop/Ghost Sled/shots/r12/f0';
+// (Round 12, f2: FEEL_OUT writes elsewhere, and FEEL_WINDOW=1 rides round 12's window, the record's bit 30 beside round
+// 11's rules and lines, so the lab reads the bars on f2's window without writing over F0's own output.)
+export const OUT = process.env.FEEL_OUT ?? 'C:/Users/roger/OneDrive/Desktop/Ghost Sled/shots/r12/f0';
+export const WINDOW = process.env.FEEL_WINDOW === '1';
 const KIT: Kit = { gateX, pathX, machineZ, track: { wallYaw, damp: TRACK_DAMP, bank: TRACK_BANK } };
 /** As the course lab rides: plain chaos with the ride's own roll seed, every charm in the pool. */
 export const rollOf = (seed: number): ChaosRoll => ({ mood: Mood.None, event: ChaosEvent.None, seed: (0x1234 + seed * 2654435761) >>> 0 });
@@ -234,6 +237,8 @@ function takeAway(take: Take | null | undefined, sim: Any): ((b: number) => numb
     const kind = take === 'carve' ? 'carve' : 'wallRide';
     const own = sim.style.bind(sim);
     sim.style = (k: string, base: number, extra?: unknown) => (k === kind ? undefined : own(k, base, extra));
+    // (Round 12: the carve's candidate pays speed, not through its style: taken with it.)
+    if (take === 'carve' && sim.fe?.carvePay) sim.fe = { ...sim.fe, carvePay: false };
     return null;
   }
   if (take === 'perfect') {
@@ -312,6 +317,7 @@ const pct = (a: readonly number[], p: number): number => {
 export function ride(pilot: PilotName, def: { id: string; seed: number }, seed: number, opts: RideOpts = {}): RideOut & { sim: Any } {
   const cfg: Any = { seed: def.seed, chaos: rollOf(seed), sled: 0, charmPool: POOL };
   if (opts.mech !== false) cfg.mech = { lines: true };
+  if (WINDOW && opts.mech !== false) cfg.window = true;
   const feel = rideFeel(opts.feel, opts.take);
   if (feel) cfg.feel = feel;
   const sim = new Sim(cfg) as Any;

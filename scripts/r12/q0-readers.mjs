@@ -6,6 +6,7 @@
 //     <set>: the folder under shots/r12/q0/readers/ (today, sketch). Frames are a count's `r<n>-<t>s-gate<i>-<k>s.jpg`
 //     or a stills capture's `<tag>-ui.jpg`; with --frames-from, a prototype's frames of the same stills, `<tag><suffix>`.
 //     --neutral: the packets copied again under a folder whose path names nothing (the readers' own copies).
+//     --root: the readers' folder (round 12, q1: its own under shots/r12/q1/readers; default shots/r12/q0/readers).
 import { copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { basename, dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -66,6 +67,7 @@ if (cli) {
   const framesFrom = opt('--frames-from', '');
   const suffix = opt('--suffix', '-sketch.jpg');
   const neutral = opt('--neutral', '');
+  const root = opt('--root', join(MAIN, 'shots/r12/q0/readers'));
   const [set, ...inputs] = args;
   const C = charmTable();
   let all = [];
@@ -85,7 +87,7 @@ if (cli) {
   }
   // Ten readers, one approach each: every approach once before any twice, the forms interleaved.
   all.sort((a, b) => a.run - b.run || a.gate - b.gate || a.form.localeCompare(b.form));
-  const out = join(MAIN, 'shots/r12/q0/readers', set);
+  const out = join(root, set);
   if (existsSync(out)) rmSync(out, { recursive: true });
   mkdirSync(out, { recursive: true });
   const key = [];
@@ -101,7 +103,7 @@ if (cli) {
     const arches = g.offers.filter((o) => o >= 0).map((o) => ({ id: o, ...C[o] }));
     key.push({ reader: code, src: g.src, form: g.form, run: g.run, gate: g.gate, speed: g.v, frames: [3, 2, 1].map((k) => g.ks[k]), arches });
   }
-  writeFileSync(join(MAIN, 'shots/r12/q0/readers', `${set}-key.json`), JSON.stringify({ set, approaches: all.length, key }, null, 1));
+  writeFileSync(join(root, `${set}-key.json`), JSON.stringify({ set, approaches: all.length, key }, null, 1));
   console.log(`${set}: ${n} packets from ${all.length} whole approaches -> ${out}`);
   for (const k of key) console.log(`  ${k.reader}: ${k.form} run ${k.run} gate ${k.gate}: ${k.arches.map((a) => a.name).join(' | ')}`);
 }

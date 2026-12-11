@@ -157,7 +157,10 @@ let nextReq = 1;
 /** Round 12 (the g1 lane, G3): how long the results hold the bot jobs (ms): the story's button beat when it plays through
  *  (ui/sequence.ts STORY_TIMING.BUTTON_MS, 2050) and a frame. The same on every way into the results (a run's end, the
  *  reel's, the ride home's) and however the story lands (played through, tapped through, or whole under reduced
- *  motion): a results screen's first two seconds are the story's, and a job started on its first frame took them. */
+ *  motion): a results screen's first two seconds are the story's, and a job started on its first frame took them. (r1's
+ *  settle signal, the story's "button" beat, reaches the app once a results, early on a tap or under reduced motion;
+ *  the jobs do not read it, so nothing frees them before 2.1 s. A finish's wait, b1's 3 or 4.5 s, comes before the
+ *  results and holds them as a run does.) */
 export const JOBS_AFTER_RESULTS_MS = 2100;
 
 /** Round 12 (the g1 lane, G3): whether the bot jobs wait (GhostManager.holdJobs), by the phase and the time: they run on
@@ -166,6 +169,22 @@ export const JOBS_AFTER_RESULTS_MS = 2100;
 export function jobsWait(phase: string, now: number, resultsAt: number): boolean {
   if (phase === 'title' || phase === 'boot') return false;
   return !(phase === 'results' && now - resultsAt >= JOBS_AFTER_RESULTS_MS);
+}
+
+/** Round 12 (DECISIONS 454, f2): the rules every bot job's riders ride: the window (the record's bit 30) beside round
+ *  11's rules with their lines. The player rides the window too (windowrules.ts liveRules), but the lines only from run
+ *  6, and not at all on the dev server's ?r11rules or ?r10rules, which this constant does not follow: a field before run
+ *  6 rides lines its player does not have (notes/r12-f2.md, "The fields' lamplit lines"). */
+export const JOB_WINDOW = true;
+
+/** A Daily's or a Cup's pool job, as the worker is asked it: with the rules its riders ride (ghostdata.ts WorkerIn). */
+export function poolAsk(reqId: number, seed: number, count: number, salt: number, budgetRuns?: number, maxTicks?: number): Extract<WorkerIn, { type: 'pool' }> {
+  return { type: 'pool', reqId, seed, count, salt, budgetRuns, maxTicks, window: JOB_WINDOW };
+}
+
+/** The week's Trial field job, with the rules its riders ride. */
+export function trialAsk(reqId: number, week: string, maxTicks?: number): Extract<WorkerIn, { type: 'trial' }> {
+  return { type: 'trial', reqId, week, maxTicks, window: JOB_WINDOW };
 }
 
 /** A pack rider's surge, as a share of its run: over three swings that is about 17% either side of its
@@ -353,7 +372,7 @@ export class GhostManager {
     return new Promise((resolve) => {
       const none = { ghosts: [], tallies: [] };
       this.botJob(
-        (reqId): WorkerIn => ({ type: 'trial', reqId, week, maxTicks }),
+        (reqId): WorkerIn => trialAsk(reqId, week, maxTicks),
         (m, reqId) => (m.type === 'trial' && m.reqId === reqId ? { ghosts: m.ghosts, tallies: m.tallies } : m.type === 'error' && m.id === -reqId ? none : undefined),
         none,
         resolve,
@@ -445,7 +464,7 @@ export class GhostManager {
   generatePool(seed: number, count: number, salt: number, budgetRuns?: number, maxTicks?: number): Promise<PoolGhostData[]> {
     return new Promise((resolve) => {
       this.botJob(
-        (reqId): WorkerIn => ({ type: 'pool', reqId, seed, count, salt, budgetRuns, maxTicks }),
+        (reqId): WorkerIn => poolAsk(reqId, seed, count, salt, budgetRuns, maxTicks),
         (m, reqId) => (m.type === 'pool' && m.reqId === reqId ? m.ghosts : m.type === 'error' && m.id === -reqId ? [] : undefined),
         [] as PoolGhostData[],
         resolve,
@@ -625,10 +644,13 @@ export class GhostManager {
   /** Round 8: the field's showdowns and spirit steals for one run (rivals.ts), as a Run's rivalProbe. A showdown is
    *  met only with The Twelve's riders, your grudge, a friend's link and your own best; a wisp may be stolen from
    *  any rider in the field. Each event names its rider by the track's index in `tracks` as the run began. (Round 11:
-   *  `gifts`, on a run with the new rules, the ghosts' gift in the steal's place.) */
-  rivalProbe(finishZ: number, gifts = false): (tick: number, me: RiderPoint) => readonly RivalEvent[] {
+   *  `gifts`, on a run with the new rules, the ghosts' gift in the steal's place.) (Round 12, the window: `duels` false
+   *  starts no showdown at all, on the save's first run, whose lessons are not raced (windowrules.ts duelsOn, DECISIONS
+   *  437). Its result travels as a token, so no record's replay changes with it.) */
+  rivalProbe(finishZ: number, gifts = false, duels = true): (tick: number, me: RiderPoint) => readonly RivalEvent[] {
     const tracks = this.tracks.slice();
     const duel = (i: number): boolean => {
+      if (!duels) return false;
       const e = tracks[i].entry;
       return e.kind === 'you' || e.kind === 'grudge' || e.kind === 'friend' || riderByName(e.name) !== null;
     };

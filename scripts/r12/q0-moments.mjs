@@ -2,18 +2,12 @@
 // (the count's own log) and under the order (q0-order.mjs's model of the same log), with the count's nearest frame.
 //   node scripts/r12/q0-moments.mjs <report.json> <run>:<t>[,<t>...] [<run>:<t>...]
 import { basename } from 'node:path';
-import { readReport, refresh, upAt } from './q0-count-digest.mjs';
+import { readReport, runsOf, upAt } from './q0-count-digest.mjs';
 import { applyOrder } from './q0-order.mjs';
 
 const [file, ...asks] = process.argv.slice(2);
 const R = readReport(file);
-const ev = refresh(R.events || []);
-const byRun = {};
-let run = 0;
-for (const e of ev) {
-  if (e.e === 'start') run = e.run;
-  if (run) (byRun[run] ||= []).push(e);
-}
+const byRun = runsOf(R.events || []);
 const placeAt = (es, t) => {
   let p = '';
   for (const e of es) if (e.e === 'p' && e.t <= t) p = e.p;

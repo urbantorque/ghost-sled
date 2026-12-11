@@ -5,8 +5,8 @@ import { GhostManager, JOBS_AFTER_RESULTS_MS, jobsWait } from '../src/game/ghost
 import { STORY_TIMING } from '../src/ui/sequence';
 
 // Round 12 (the g1 lane, G3): the bot jobs (the Daily's, the Cup's and the Trial's riders) in one worker of their own,
-// made once and kept while it idles; a run that starts with a job in it ends it, and the results free the jobs on their
-// button's beat, not on their first frame.
+// made once and kept while it idles; a run that starts with a job in it ends it, and the results free the jobs 2.1 s
+// after they come up (a frame past the story's button beat when it plays through), not on their first frame.
 
 interface Msg {
   type: string;
@@ -83,6 +83,25 @@ describe('the bot jobs in one worker', () => {
     expect(w.posted.length).toBe(1);
     expect(w.posted[0]).toBe(made[0]);
     expect(w.posted[0]).toEqual({ type: 'pool', reqId: made[0].reqId, seed: 1, count: 10, salt: 2, window: true, later: { kept: [1, 2] } });
+  });
+
+  it('carries f2’s window to the kept worker on every job, the Daily’s and the Cup’s pools and the Trial’s field', async () => {
+    const { g, bots } = manager();
+    const first = g.generatePool(1, 10, 2, 3, 600);
+    const w = bots()[0];
+    w.say({ type: 'pool', reqId: w.posted[0].reqId, ghosts: [] });
+    await first;
+    // (The worker is kept: the next jobs go to it, their asks whole.)
+    void g.generatePool(5, 12, 6);
+    void g.generateTrial('2026-W50', 900);
+    expect(bots().length).toBe(1);
+    expect(w.posted.map((m) => [m.type, m.window])).toEqual([
+      ['pool', true],
+      ['pool', true],
+      ['trial', true],
+    ]);
+    expect(w.posted[0]).toMatchObject({ seed: 1, count: 10, salt: 2, budgetRuns: 3, maxTicks: 600 });
+    expect(w.posted[2]).toMatchObject({ week: '2026-W50', maxTicks: 900 });
   });
 
   it('holds a job asked during a run, posts it when freed, and keeps an idle worker through the next run', async () => {

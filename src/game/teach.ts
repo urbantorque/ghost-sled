@@ -44,20 +44,13 @@ export const WARD_COMBO_GAP_S = 3;
  *  card refused in the air goes up at the landing: at 0.5 it missed a run of short landings for 5 s.) */
 export const LIT_RETRY_S = 0.1;
 
-/** Round 11 (first2): a run past a save's first whose first charm gate stands this near the start (m) holds its mood's
- *  reveal and its start-line call until the gate is ridden (app.ts liftStart). A run's first gate is at START_GATE_Z.
+/** Round 11 (first2): a run past a save's first whose first charm gate stands near the start holds its mood's reveal and
+ *  its start-line call until the gate is ridden (app.ts liftStart; which gate holds: voice.ts holdGateZ, HOLD_GATE_M).
  *  Then they wait this long (ticks) more, so the take line has its moment before the reveal hides the callout line,
- *  and a run still held this long (ticks) lets them go. */
-export const START_HOLD_M = 200;
+ *  and a run still held this long (ticks) lets them go. (Round 12, q1: round 11's 200 m rule, startGateZ and
+ *  START_HOLD_M, is gone: the critics' recheck n13.) */
 export const START_AFTER_GATE_TICKS = 90;
 export const START_HOLD_MAX_TICKS = 20 * 60;
-
-/** The z of the run's first charm gate when the run's start waits for it (it offers something and stands within
- *  START_HOLD_M), else -1. */
-export function startGateZ(sim: { readonly charmGates?: ReadonlyArray<{ readonly z: number; readonly offers: readonly number[] }> }): number {
-  const g = sim.charmGates?.[0];
-  return g && g.z <= START_HOLD_M && g.offers.some((o) => o >= 0) ? g.z : -1;
-}
 
 /** The save's lesson counts, where the first-time cards are kept too. */
 export type Counts = Record<string, number>;
@@ -153,8 +146,9 @@ export class Teacher {
   private litAsked = -1e9;
 
   /** A run begins: the save's runs before it and its lesson counts. */
-  begin(runs: number, h: Counts, seen: Counts, sim: TeachSim, ui: GameUI): void {
+  begin(runs: number, h: Counts, seen: Counts, sim: TeachSim, ui: GameUI, hintsOff = false): void {
     this.runs = runs;
+    this.hintsOff = hintsOff;
     this.skillWas = sim.stats.litBySkill;
     this.comboFrom = -1;
     this.comboLit = false;
@@ -174,9 +168,13 @@ export class Teacher {
     this.send(ui);
   }
 
+  /** Round 12 (q1): hints are off: no tip teaches the combo, so its chip stands from the first combo worth keeping (a
+   *  combo paid leaves its figure: the score is hidden on the first ten runs). */
+  private hintsOff = false;
+
   private send(ui: GameUI): void {
     this.sent = true;
-    ui.teach?.({ ...this.teach });
+    ui.teach?.({ ...this.teach, combo: this.teach.combo === true || this.hintsOff });
   }
 
   /** The lesson counts changed (a lesson learned, a tip shown): what the HUD has been taught may have too. */
@@ -197,6 +195,13 @@ export class Teacher {
     this.send(ui);
   }
 
+  /** Round 12 (q1): a first-time card cleared before it was ever on stage (Notices.onUnshown): not met after all, so the
+   *  next moment asks for it again (the critics' recheck n5). What the HUD heard stays for the run. */
+  unmet(what: FirstKind, h: Counts): void {
+    if (this.runs > SEASONED_RUNS) return;
+    delete h[cardKey(what)];
+  }
+
   /** A first-time card, once a save: true when it is shown (and kept as met). */
   first(what: FirstKind, h: Counts, ui: GameUI, n?: number): boolean {
     if (firstMet(what, h, this.runs)) return false;
@@ -215,8 +220,10 @@ export class Teacher {
     // the save's card said "Wipeout", not "Wipeout: lantern empty", over an empty lantern.)
     const ward = this.teach.ward === true || what === 'ward';
     const lit = this.teach.lit === true || what === 'lantern';
-    if (ward !== (this.teach.ward === true) || lit !== (this.teach.lit === true)) {
-      this.teach = { ...this.teach, ward, lit };
+    // (Round 12, q1: and the combo's, whose chip waits for it: it heard only at the next tip, and with hints off never.)
+    const combo = this.teach.combo === true || what === 'combo';
+    if (ward !== (this.teach.ward === true) || lit !== (this.teach.lit === true) || combo !== (this.teach.combo === true)) {
+      this.teach = { ...this.teach, ward, lit, combo };
       this.send(ui);
     }
     return true;

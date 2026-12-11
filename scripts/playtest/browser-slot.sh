@@ -73,7 +73,10 @@ case "$cmd" in
       if [ -f "$d/owner" ]; then
         [ "$(cut -d' ' -f1 "$d/owner")" = "$lane" ] && { rm -f "$w"; echo heavy; exit 0; }
         since=$(cut -d' ' -f2 "$d/owner" 2>/dev/null)
-        fresh "$since" 3600 || rm -rf "$d"
+        # (Round 12, DECISIONS 466: a heavy hold is stale after 4 hours, as a browser slot is. Until 11 December it was 1 hour,
+        # the same as this take's own wait, so a take that had waited its hour removed r1's live economy grid at 1 h 8 min,
+        # and a suite and then a lane's browser ran beside it.)
+        fresh "$since" 14400 || rm -rf "$d"
       fi
       # (Round 12, DECISIONS 450: never a heavy job beside an open browser. A heavy take also waits while a lane holds the
       # browser slot, and while any live playwright browser is open on the machine, ours or another project's. A live

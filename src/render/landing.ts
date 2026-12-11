@@ -564,13 +564,19 @@ export class LandingAid {
   /** Burst crater pressed into the snow on a perfect landing. `strength` is its width, 1 for a single
    *  stomp up to 1.6 for a streak of five or more. */
   pulse(x: number, z: number, heading = 0, strength = 1): void {
-    const c = this.craters[this.next];
-    this.next = (this.next + 1) % this.craters.length;
-    c.stamp(this.course, x, z, Math.sin(heading), -Math.cos(heading), Math.max(1, Math.min(1.6, strength)));
+    this.stamp(x, z, heading, strength);
     this.clearT = 0.5;
     // The telegraph has done its job: it goes at once, so the burst reads on its own.
     this.shown = 0;
     this.ring.visible = false;
+  }
+
+  /** Round 12 (b1): the crater alone, the telegraph left as it is (render/rewards.ts: a set piece won in the air, its
+   *  landing still to come). */
+  stamp(x: number, z: number, heading = 0, strength = 1): void {
+    const c = this.craters[this.next];
+    this.next = (this.next + 1) % this.craters.length;
+    c.stamp(this.course, x, z, Math.sin(heading), -Math.cos(heading), Math.max(1, Math.min(1.6, strength)));
   }
 
   /** Round 11 (the course2 lane): a perfect landing that presses no crater (world.ts, under a forge street's swinging

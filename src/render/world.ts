@@ -44,6 +44,7 @@ import { Props } from './props';
 import { NearForest } from './nearforest';
 import { SetPieces } from './landmarks';
 import { Moments } from './moments';
+import { Rewards } from './rewards';
 import { Rails } from './rails';
 import { Rider, type RiderPose } from './rider';
 import { grabDanger } from './trickpose';
@@ -296,6 +297,8 @@ export class World {
   readonly renderer: WebGLRenderer;
   readonly scene = new Scene();
   readonly cam = new ChaseCamera();
+  /** Round 12 (b1): the rewards' light (rewards.ts). */
+  private readonly rewards = new Rewards(this);
   /** The highlight reel's lens (render/reelcam.ts), set while a reel plays: it takes the camera after the
    *  chase has had its frame, and writes the cine state. Null in play, always. */
   lens: ((camera: PerspectiveCamera, focus: Vector3, dir: Vector3, dt: number) => void) | null = null;
@@ -1691,6 +1694,7 @@ export class World {
    *  and at a run's start. */
   resetFeel(): void {
     this.cam.resetFeel();
+    this.rewards.reset();
     this.flowPulseT = 9;
     this.flareT = -1;
     this.bestZ = -1;
@@ -1945,6 +1949,8 @@ export class World {
     this.crouch = 0;
     this.wasGrounded = true;
     this.flash = 0;
+    // (Round 12, b1: and the rewards' lights, the wave and a close finish's photo still in flight.)
+    this.rewards.reset();
     this.punch = 0;
     this.streakK = 1;
     this.flowPulseT = 9;
@@ -2072,6 +2078,7 @@ export class World {
     this.cam.beats(beats, feel);
     this.ghosts.beats(beats, feel);
     if (v.mode === 'run') this.onBeats(beats, v);
+    this.flash = Math.max(this.flash, this.rewards.frame(v.mode, s, v.events, beats, feel, v.ghostPoses, dt, feel.reduced || reduced(), this.quality.detail === 'low', this.marquee));
     if (v.mode === 'run') this.moments.beats(beats, s);
     this.spirit?.beats(beats);
     if (v.mode === 'run') this.marquee.beats(beats, s);
@@ -2362,7 +2369,8 @@ export class World {
     if (!archTagsOn) this.archTags.clear();
     this.ghosts.update(v.ghostPoses, this.cam.camera, this.width, this.height, v.time, focus, (p, c) => this.particles.sparkle(p, c, 16, 2.2, 0.55, 0.2, null, 0.6), this.archTags.join(v.occluders), v.rival);
     // (Round 11, teach1: each charm arch's gist as a tag over it, in the labels' one draw; not on a save's first run.)
-    if (archTagsOn && v.sim) this.archTags.draw(this.ghosts.batch, this.cam.camera, this.width, this.height, v.sim.charmGates, s.z, this.course, v.occluders);
+    // (Round 12, q1: the row from three seconds out at the sled's speed.)
+    if (archTagsOn && v.sim) this.archTags.draw(this.ghosts.batch, this.cam.camera, this.width, this.height, v.sim.charmGates, s.z, this.course, v.occluders, s.speed);
     this.mirrorView();
     // The slipstream you ride in: motes of the drafted ghost's colour stream back past the runners.
     if (this.ghosts.wakeK > 0.05 && s.grounded && !this.ghostsOff) this.particles.wake(pos, vel, this.ghosts.wakeCol, this.ghosts.wakeK * Math.min(2, dt * 60));

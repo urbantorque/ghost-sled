@@ -11,6 +11,7 @@ import type { ObstacleKind } from '../sim/course';
 import type { StyleKind } from '../sim/scoring';
 import type { BiomeId } from '../sim/mountains';
 import type { GhostKind, StyleTone } from '../ui/contract';
+import type { FinishView } from './timescale';
 
 // ---------- shared constants (single source for every consumer)
 export const WHISKER_GAP = 0.45; // m, edge gap (about 19% of fast near misses in the pool replays grade Whisker)
@@ -27,6 +28,17 @@ export const CRASH_PACK_MAX_MS = 1600;
  *  from FINISH_SKIP_MS on (so a press held over from the run's last jump never skips by accident). */
 export const FINISH_RESULTS_MS = 3000;
 export const FINISH_SKIP_MS = 500;
+/** Round 12 (the b1 lane, R3): a close finish's beat (within timescale.ts CLOSE_FINISH_S of a ghost) holds the picture
+ *  deeper and longer (finishRate's close curve, about 4 s of real time, then the swing), so the results wait longer for
+ *  it. Under reduced motion no finish eases, and the app asks for the plain wait. */
+export const FINISH_CLOSE_MS = 4500;
+/** The finish's wait before the results open (app.ts crossedLine). The finish card and the HUD's score hold to it, plus
+ *  their margins of 0.4 s and 1 s (round 12, the main lane at q1's merge, DECISIONS 465). They see only the beat, whose
+ *  `close` is set under reduced motion too (the sound keeps it), so beatsui.ts reads `finishWaitMs(!!b.close && !reduced())`
+ *  (ui/motion.ts reduced), as the director's FinishClock does. */
+export function finishWaitMs(close: boolean): number {
+  return close ? FINISH_CLOSE_MS : FINISH_RESULTS_MS;
+}
 export const EXTRA_GIFTS_CAP = 30; // per run: chains, slung, duels, finales, graveyards
 export const DRIFT_TIER_HEX = ['#FFC2A8', '#FF8A5C', '#FF4D2E'] as const;
 export const FLOW_HEX = '#FF4D2E';
@@ -109,7 +121,7 @@ export type Beat =
   /** Over the line: the race ends here. rank and of: your place (only ghosts already over it lead you). pb (round 8):
    *  a best beaten, faster than your best's finish, or a finish where your best did not (a first finish is not one:
    *  there was nothing to beat). The world scales the finish by these (moments.ts finishScale). */
-  | (B & { type: 'finish'; bonus: number; seconds: number; rank: number; of: number; pb?: boolean })
+  | (B & { type: 'finish'; bonus: number; seconds: number; rank: number; of: number; pb?: boolean; close?: CloseFinish })
   | (B & { type: 'grind'; phase: 'start' | 'end'; id: number })
   | (B & { type: 'km'; km: number })
   | (B & { type: 'ghostTrick'; ghost: GhostRef; quality: 'clean' | 'perfect' | 'sketchy'; word: string | null; x: number; y: number; z: number })
@@ -187,8 +199,21 @@ export interface Feel {
   crashT: number;
   /** Scaled seconds since the finish line; -1 until then. */
   finishT: number;
+  /** Round 12 (b1, R3): the finish's eased clock (timescale.ts FinishClock) once over the line, else null: the sled's
+   *  coast and every ghost are drawn at its tick. */
+  finish: FinishView | null;
+  /** Round 12 (b1, R3): the rider whose finish came within CLOSE_FINISH_S of yours, from the line on, else null. Set
+   *  under reduced motion too (the sound keeps the beat); the picture's part reads `finish.close`. */
+  close: CloseFinish | null;
 }
-export const IDLE_FEEL: Feel = { reduced: false, flow: 0, flowPulse: 0, driftCharge: 0, driftTier: 0, streak: 0, timeFeed: 1, timeRender: 1, shakeScale: 1, bestLine: null, friendLine: null, duelId: null, crashT: -1, finishT: -1 };
+/** Round 12 (b1, R3): a close finish. gap: their finish less yours, seconds (+ you crossed first). */
+export interface CloseFinish {
+  id: number;
+  name: string;
+  kind: GhostKind;
+  gap: number;
+}
+export const IDLE_FEEL: Feel = { reduced: false, flow: 0, flowPulse: 0, driftCharge: 0, driftTier: 0, streak: 0, timeFeed: 1, timeRender: 1, shakeScale: 1, bestLine: null, friendLine: null, duelId: null, crashT: -1, finishT: -1, finish: null, close: null };
 
 /** Telemetry ring (window.__gs.director.log), cleared on beginRun. */
 export interface BeatLogEntry { t: number; type: BeatType; named: boolean; label?: string; word?: PassWord; tier?: number; grade?: string; gifts?: number }
