@@ -37,6 +37,9 @@ export function prizesLine(list: ReadonlyArray<{ kind?: RewardCard['kind']; name
 }
 
 /** What a newly opened system is, in one line: said once, on the results that open it and in its door's room. */
+/** The rival's reward, by name: its card's line waits on a pick Details offers (sequence.ts rewardCard, r1, n19). */
+export const RIVAL_REWARD = tb('books.reward.rival.name');
+
 export const SAYS: Readonly<Record<string, string>> = {
   [tb('books.reward.contracts.name')]: tr('results.says.contracts'),
   [tb('books.reward.album.name')]: tr('results.says.album'),
@@ -47,6 +50,10 @@ export const SAYS: Readonly<Record<string, string>> = {
 
 /** "0.4 s" and "85 m" never break between the number and the unit. */
 export const nb = (s: string): string => s.replace(/(\d) ([ms])\b/g, '$1 $2');
+
+/** Round 12 (r1, n55): the last two words joined by a non-breaking space, so a line never ends on one word alone ("The
+ *  Crevasse / Fields"). text-wrap: pretty does it on a browser that has it; this does it on every one. */
+export const keepLast = (s: string): string => s.replace(/ (\S+)$/, '\u00a0$1');
 
 /** First letter lower, for a phrase set inside a sentence. */
 export const lowerFirst = (s: string): string => s.charAt(0).toLowerCase() + s.slice(1);

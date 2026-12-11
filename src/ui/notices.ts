@@ -201,9 +201,10 @@ export function cardAsk(b: { spec: Spec; pri: number; key: string; at: number },
     // the wall moves 3 s after it.)
     case 'warn':
       return { place: 'top', rank: RANK.danger, right: true, words, wait: left(MAX_WAIT[P_DANGER]), dest: DEST.details };
-    // (An event's finale has no line in Details: dropped, it is lost. It waits out the chase it ends.)
+    // (An event's finale waits out the chase it ends. Dropped, it is a row in Details' Your Run (app.ts frameRun keeps
+    // each finale's line, results.ts draws it): DECISIONS 465 and 467, at r1's merge. Until then it was lost.)
     case 'finale':
-      return { place: 'top', rank: RANK.piece, words, wait: left(MAX_WAIT[P_SET]), dest: DEST.none, outlasts: 'danger' };
+      return { place: 'top', rank: RANK.piece, words, wait: left(MAX_WAIT[P_SET]), dest: DEST.detailsRun, outlasts: 'danger' };
     case 'marquee':
     case 'legend':
       return { place: 'top', rank: RANK.piece, words, wait: left(MAX_WAIT[P_SET]), dest: DEST.details };

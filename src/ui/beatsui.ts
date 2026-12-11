@@ -31,6 +31,9 @@ const FRIEND_TAG = { rank: RANK.raceWord, wait: RACE_WAIT_MS, dest: DEST.results
 /** Round 12 (q1): "1 km" and "Survived Tumbler's Gate", from run 3 in quiet moments (game/voice.ts arrived). */
 const KM_TAG = { rank: RANK.world, sys: 'world' as const, wait: 500, dest: DEST.none };
 const SURVIVED_TAG = { rank: RANK.world, sys: 'world' as const, wait: 500, dest: DEST.detailsRun };
+/** A finale said on the line (a stamp, "Yeti hop +1,500", or a callout, "Dodged the yeti"): a landing line's rank and
+ *  wait, as an untagged line's (fx.ts lineTag), dropped to its row in Details' Your Run (DECISIONS 467). */
+const FINALE_TAG = { rank: RANK.landing, wait: 400, dest: DEST.detailsRun };
 
 // The beat router: the overlay's half of the beats contract (src/game/beats.ts). The game hands the
 // UI every run-time named moment once per frame, in the order the director made them, and this turns
@@ -685,10 +688,12 @@ export class BeatRouter {
    */
   private finale(b: Extract<Beat, { type: 'finale' }>): void {
     if (b.stamp) {
+      this.fx.as?.(FINALE_TAG);
       this.fx.stamp(b.text, stampParts(b.text, b.sub));
     } else if (b.banner) {
       this.notices.finale(b.text, b.sub, b.event);
     } else {
+      this.fx.as?.(FINALE_TAG);
       this.say(b.say ?? { label: b.text, points: 0, tone: 'big' });
     }
   }

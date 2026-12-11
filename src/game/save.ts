@@ -11,7 +11,7 @@ import { readLit } from './lanterns';
 import { type TrialSave, readTrials } from './trial';
 import { dailyKey } from '../sim/mountains';
 import { hashString } from '../sim/prng';
-import { recordFromString } from '../sim/replay';
+import { isWindowRecord, recordFromString } from '../sim/replay';
 import { SIM_VERSION } from '../sim/sim';
 
 // Persistent progress. Stored as one JSON blob through the platform storage (the CrazyGames data
@@ -32,6 +32,27 @@ export const SAVE_KEY = 'ghostsled.save.v1';
 
 /** Predicted finish times kept per mountain key (field.ts anchorFor reads the median). */
 export const RUN_TIMES_KEEP = 5;
+
+/** Round 12 (R1): the last run on a mountain key, beside `runTimes` (which stays a list of times: the race field reads
+ *  it, field.ts anchorFor). `f`: it reached the line. A run that did not keeps its predicted time in `runTimes` as an
+ *  estimate for the field, and is never said as "last time". `t`: its finish time, seconds, to the tenth (a finish
+ *  only). `ss`: each stage's own time, seconds, to the tenth (the stages it crossed). */
+export interface LastRun {
+  f: boolean;
+  t?: number;
+  ss?: number[];
+}
+
+/** Round 12 (R2, "Call your rival"): a rider the player called on a mountain, from Details' race list: the run's goal
+ *  there on every run until it is beaten there (the call then ends: app.ts showResults), or the player stops or changes
+ *  it. Its replay rides as the promised rider (field.ts). */
+export interface CalledRival {
+  name: string;
+  score: number;
+  record: string;
+  /** Their finish time here, seconds, when their run finished. */
+  time?: number;
+}
 
 /** Your best run on a mountain, in race order: its ghost, and what it did. */
 export interface BestRun {
@@ -130,6 +151,11 @@ export interface SaveData {
   runDists?: Record<string, number[]>;
   /** Your last predicted finish times per mountain key, seconds (field.ts anchorFor). */
   runTimes?: Record<string, number[]>;
+  /** Round 12 (R1): the last run on each mountain key, as the results' verdict reads it (LastRun). Written by the
+   *  settle; absent on a save from before round 12, whose verdict reads `recent` instead (lastRunOf). */
+  runLast?: Record<string, LastRun>;
+  /** Round 12 (R2): the rider called on each mountain key (CalledRival). Written only once one is called. */
+  rivals?: Record<string, CalledRival>;
   archive?: Archive;
   /** Your Climb on each named mountain, by its id. */
   climb?: Record<string, Climb>;
@@ -505,6 +531,7 @@ export function pruneDaily(d: SaveData, today: string): void {
   prune(d.grudge);
   prune(d.runDists);
   prune(d.runTimes);
+  prune(d.runLast);
 }
 
 /** The music and effects sliders' defaults. They were 0.7 and 0.9, which set the effects about 4 dB
@@ -596,9 +623,65 @@ export function merge(base: SaveData, p: Partial<SaveData>, today: string): Save
   else delete d.trials;
   loadShop(d, p);
   loadIntros(d, p);
+  loadRunLast(d, p);
   pruneDaily(d, today);
   return d;
 }
+
+/** Round 12: a mountain key as the run lists keep them ('pinecrest', 'daily:2026-12-09', 'mirror:ember'). */
+const RUN_KEY = /^[a-z]{1,24}(?::[A-Za-z0-9-]{1,24})?$/;
+
+/** Round 12 (R1, R2): the last runs and the riders called, each through a reader and written only when it holds
+ *  something (an old save keeps its shape). A called rider whose replay no longer rides is kept: the goal skips it. */
+function loadRunLast(d: SaveData, p: Partial<SaveData>): void {
+  const tenth = (v: number): number => Math.floor(v * 10 + 1e-6) / 10;
+  const last: Record<string, LastRun> = {};
+  if (isObj(p.runLast))
+    for (const [k, v] of Object.entries(p.runLast as Record<string, unknown>)) {
+      if (!RUN_KEY.test(k) || !isObj(v) || typeof v.f !== 'boolean') continue;
+      const r: LastRun = { f: v.f };
+      if (v.f && isNum(v.t) && v.t > 0 && v.t < 1e5) r.t = tenth(v.t);
+      if (Array.isArray(v.ss)) {
+        const ss = (v.ss as unknown[]).filter((x): x is number => isNum(x) && x > 0 && x < 1e5).slice(0, 3).map(tenth);
+        if (ss.length) r.ss = ss;
+      }
+      if (r.f && r.t === undefined) continue;
+      last[k] = r;
+    }
+  if (Object.keys(last).length) d.runLast = last;
+  else delete d.runLast;
+  const rivals: Record<string, CalledRival> = {};
+  if (isObj(p.rivals))
+    for (const [k, v] of Object.entries(p.rivals as Record<string, unknown>)) {
+      if (!RUN_KEY.test(k) || !isObj(v) || typeof v.name !== 'string' || !v.name || v.name.length > 40 || typeof v.record !== 'string') continue;
+      const c: CalledRival = { name: v.name, score: isNum(v.score) ? v.score : 0, record: v.record };
+      if (isNum(v.time) && v.time > 0 && v.time < 1e5) c.time = v.time;
+      rivals[k] = c;
+    }
+  if (Object.keys(rivals).length) d.rivals = rivals;
+  else delete d.rivals;
+}
+
+/**
+ * Round 12 (R1): the last run on a mountain key, as the verdict sets this run against it: its finish time when it
+ * finished, null for a run that did not (its `runTimes` entry is an estimate, never said as "last time"). A save from
+ * before round 12 has no `runLast`: it reads the newest run of that key in `recent` (the last five runs overall), whose
+ * time is null for a run that did not finish. Null when neither holds a run there. Read as a run starts: the settle
+ * writes the run itself in.
+ */
+export function lastRunOf(d: Pick<SaveData, 'runLast' | 'recent'>, key: string): { time: number | null; laps: number[] } | null {
+  const l = d.runLast?.[key];
+  if (l) return { time: l.f && l.t !== undefined ? l.t : null, laps: l.ss ?? [] };
+  const recent = d.recent ?? [];
+  for (let i = recent.length - 1; i >= 0; i--) if (recent[i].k === key) return { time: recent[i].t !== null && (recent[i].t as number) > 0 ? recent[i].t : null, laps: recent[i].ss ?? [] };
+  return null;
+}
+
+export { isWindowRecord };
+
+/** Round 12 (R1): a best kept from before the new rules, marked as the old rules' until it is beaten. Not an "Old
+ *  best" (oldBest: a best archived and cleared, whose slot is empty): this best is held and its ghost rides. */
+export const oldRules = (b: Pick<BestRun, 'record'> | null | undefined): boolean => !!b && !isWindowRecord(b.record);
 
 /** Round 9 (U4): the title's "New"s, through a reader: a door the title has, a line of words (no markup reaches the
  *  room), each once, the newest kept; written only when it holds something (an old save keeps its shape). */

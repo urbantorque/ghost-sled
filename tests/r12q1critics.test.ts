@@ -567,6 +567,14 @@ describe('n18 and n55: the news window (DECISIONS 462: a settle by rank, no tie)
   });
 });
 
+describe("at r1's merge (DECISIONS 467): an event's finale dropped is a row in Details' Your Run", () => {
+  it('its card drops to detailsRun, never to nothing', () => {
+    const f = card('card:fin', { type: 'finale', text: 'Outran the avalanche', sub: '+2,000 points', event: ChaosEvent.Avalanche } as Spec);
+    expect(f.dest).toBe(DEST.detailsRun);
+    expect(f.outlasts).toBe('danger');
+  });
+});
+
 describe('the minors', () => {
   it('n26: right of way is never dropped in the run: a fall behind a fall waits, and goes up', () => {
     const { v, step, now } = rig(3);

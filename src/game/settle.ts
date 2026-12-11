@@ -5,6 +5,8 @@ import { dailyKey } from '../sim/mountains';
 import type { GhostKind } from '../ui/contract';
 import type { GhostRole } from './beats';
 import { medalWord } from '../ui/deck/names';
+import { poolTime } from './field';
+import type { PoolGhostData } from './ghostdata';
 import { tr } from '../ui/deck/results';
 
 // Settling a run into the save: the run count, ghosts passed, lifetime stats, missions and the
@@ -82,6 +84,16 @@ export function medalThresholds(times: readonly number[]): MedalThresholds | nul
   const b = at(MEDAL_PCT[0]);
   const s = Math.min(b - MEDAL_GAP_S, at(MEDAL_PCT[1]));
   return [b, s, Math.min(s - MEDAL_GAP_S, at(MEDAL_PCT[2]))];
+}
+
+/** Round 12 (r1, the recheck's n5): a course's bronze, silver and gold from its pool, each rider read on the course's
+ *  own length. The one reckoning the grading (showResults), the best's pay (persistRun), the ladder's medals and the
+ *  Climb (ladder.ts boardOf) and the career harness all take, once a run. Before it, `pool.map(poolTime)` handed each
+ *  rider's index to poolTime as the course's length, so a kept bot's crash time counted as a finish: Pinecrest's medals
+ *  read [150.8, 123.1, 110.5] for [153.8, 124.6, 112.2], and the Daily's and the Cup's moved on any day a kept bot
+ *  crashed. A rider who did not finish is read at their pace to the line (field.ts poolTime). */
+export function medalsFor(pool: readonly Pick<PoolGhostData, 'distance' | 'ticks' | 'finishTick'>[], finishZ: number): MedalThresholds | null {
+  return medalThresholds(pool.map((g) => poolTime(g, finishZ)));
 }
 
 /** The medal a finish time earns; only a finish earns one (time null: 0). */
@@ -370,6 +382,13 @@ export function settleRun(d: SaveData, sum: RunSummary, prior: Settlement | null
   if (prior && list.length > 0) list[list.length - 1] = time;
   else if (time > 0) list.push(time);
   times[k] = list.slice(-RUN_TIMES_KEEP);
+  // (Round 12, R1: and the last run itself, beside the list: whether it finished, so a crash's estimate above is never
+  // said as "last time", and its stages. `runTimes` stays the list the field reads.)
+  // (Down to the tenth, as the clock says a time: rounded, 2:09.55 was kept as 2:09.6 and read "Last time 2:09.6 · best
+  // 2:09.5" for one run, captured 9 Dec.)
+  const tenth = (v: number): number => Math.floor(v * 10 + 1e-6) / 10;
+  const laps = (sum.laps ?? []).filter((x) => Number.isFinite(x) && x > 0).slice(0, 3).map(tenth);
+  (d.runLast ??= {})[k] = { f: sum.finished, ...(sum.finished && sum.finishSeconds > 0 ? { t: tenth(sum.finishSeconds) } : {}), ...(laps.length ? { ss: laps } : {}) };
   let daily: DailyOutcome | undefined;
   let cup: DailyOutcome | undefined;
   if (k.startsWith('daily:')) {

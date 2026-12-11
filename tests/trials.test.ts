@@ -85,7 +85,9 @@ describe("the week's Trial", () => {
       expect(weekIndex(ws[i]) - weekIndex(ws[i - 1])).toBe(1);
       expect(trialFor(ws[i]).mountain, ws[i]).not.toBe(trialFor(ws[i - 1]).mountain);
     }
-    for (let i = 0; i + 4 <= ws.length; i++) expect(new Set(ws.slice(i, i + 4).map((w) => trialFor(w).measure)).size).toBe(MEASURES.length);
+    // (Round 12, r1: the five's turn pinned, whatever EIGHT_FROM is set to at release: the eight's Old Run rides its
+    // perfect-landing week as a style week, which tests/eight.test.ts holds for any pair.)
+    for (let i = 0; i + 4 <= ws.length; i++) expect(new Set(ws.slice(i, i + 4).map((w) => trialFor(w, null).measure)).size).toBe(MEASURES.length);
     // A week's days left: Monday 7, Sunday the last.
     expect(daysLeftWords('2026-W48', Date.UTC(2026, 10, 23, 9))).toBe('7\u00a0days left');
     expect(daysLeftWords('2026-W48', Date.UTC(2026, 10, 26, 9))).toBe('4\u00a0days left');

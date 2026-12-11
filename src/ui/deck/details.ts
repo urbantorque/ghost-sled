@@ -17,25 +17,78 @@ export const DETAILS = {
   // The race.
   'details.race.you': 'You',
   'details.race.best': 'Your best',
+  // (Round 12: your best kept from before the window's rules, until beaten. Not "Old best", a best cleared.)
+  'details.race.bestOld': 'Your best, before the update',
   'details.race.order': 'Finishing order',
   'details.race.won': 'You were {gap} faster than {name} in Stage {stage}.',
-  'details.race.lost': 'You lost {gap} to {name} in Stage {stage}.',
+  // (Round 12, r1: "alone", so the stage lost by most reads as one stage's figure beside the race's whole gap, which can
+  // be smaller: a reader read "You lost 9.9 s" beside "6.5 s behind" as a contradiction.)
+  'details.race.lost': 'You lost {gap} to {name} in Stage {stage} alone.',
   // (Round 11, first2: the stage by the name its card said in the run, "Timberline Glades", not a number the run never
   // used: a reader asked where "Stage 3" was.)
   'details.race.wonIn': 'You were {gap} faster than {name} in {place}.',
-  'details.race.lostIn': 'You lost {gap} to {name} in {place}.',
+  'details.race.lostIn': 'You lost {gap} to {name} in {place} alone.',
   // (Round 11, first2: the last stage's card is the finish's, so its name was never on screen: "Old Town Run, a stage I
   // never saw named".)
   'details.stage.last': 'the last stretch',
   // (Round 10, wave B, the sixth reader round: a mountain opened by ghosts overtaken, with nothing saying how many.)
   // (Round 11, clear3: the ghosts behind you at the line, as the results say it.)
   'details.race.overtook': { one: 'You beat 1 ghost to the line.', other: 'You beat {n} ghosts to the line.' },
+  // Round 12 (R1): each race to the pillars, said here whether or not the run said it (q1's "Where the drops go").
+  // (r1, the recheck's n33: in the run's own words, q1's since the merge, "You took the pillars", "Mila took the
+  // pillars"; ART.md 10 keeps "You beat Mila" and "Mila beat you" for the finish alone.)
+  'details.race.pillarsWon': 'You took the pillars ahead of {name}.',
+  'details.race.pillarsLost': '{name} took the pillars.',
+  // (Round 12, r1, n58: a race to the pillars against your own best.)
+  'details.race.pillarsWonBest': 'You took the pillars ahead of your best.',
+  'details.race.pillarsLostBest': 'Your best took the pillars.',
+  // Round 12 (R1, R2): "Call your rival", from level 7: a rider of this race to race each run here, until beaten.
+  // (Round 12, r1, n53: "Make Rival", which says what it does; "Race" read as starting one. Title Case, as Details'
+  // other buttons: ART.md 10.)
+  'details.race.call': 'Make Rival',
+  'details.race.called': 'Your Rival',
+  // (11 Dec, the LOOK: the name a screen reader hears ends as the line above the list does, "until you beat them";
+  // "each run here" alone promised more than the call does, n39, n54. The recheck's n12: the name starts with the
+  // label a speech user says, WCAG 2.5.3.)
+  'details.race.callAria': 'Make Rival: {name}. They race you here until you beat them',
+  'details.race.calledAria': 'Your Rival: {name}. Press to stop',
+  // (The recheck's n13: the rule as built. A button stands on a ghost ahead of this run and of your best: faster than
+  // your best as it stands after this run.)
+  'details.race.callHow': 'Make a ghost faster than your best your rival. They race you here until you beat them.',
+  // (The recheck's n10: a rival called here who did not ride this race, as when a duel took the place: named with a
+  // stop, so the call can always be stopped.)
+  'details.race.heldAway': '{name} is your rival here. They did not ride this race.',
+  // (Round 12, r1, n10: said aloud as the pick is made or stopped.)
+  'details.race.calledSay': '{name} is your rival here now.',
+  'details.race.stoppedSay': '{name} is no longer your rival here.',
+  // (The recheck's n15, n25: a press the game refused is said, never silent.)
+  'details.race.refusedSay': '{name} cannot be your rival here. Only a ghost faster than your best can.',
   // Your run.
   'details.run.wreck': '{m} down',
   'details.run.wiped': 'Wiped out',
   'details.run.medal': 'Medal for your time',
   'details.run.medalName': ' {medal}',
   'details.run.points': 'Points',
+  // Round 12 (R1, R5): the points left the results' moment for this line, with what the trick chains paid: the run's
+  // combo called in the run is said here once a busy moment dropped it.
+  'details.run.pointsChains': '{n} · {chains} from trick chains',
+  'details.run.pointsBest': '{n}, your best here',
+  'details.run.pointsChainsBest': '{n}, your best here · {chains} from trick chains',
+  // (r1, q1's notes item 14: a mountain's first run, where no best can be named.)
+  'details.run.pointsFirst': '{n}, your first run here',
+  'details.run.pointsChainsFirst': '{n}, your first run here · {chains} from trick chains',
+  // (Round 12, R1: each stage against the last run, under the clock its card said: where the time went.)
+  'details.stage.quicker': '{gap} quicker than last time',
+  'details.stage.slower': '{gap} slower than last time',
+  'details.stage.same': 'Same as last time',
+  'details.stage.falls': { one: '1 fall', other: '{n} falls' },
+  // (As the run's own chips say a piece not made: "Great Leap missed", "Missed the split".)
+  'details.stage.lost': '{piece} missed',
+  'details.run.falls': 'Falls',
+  'details.run.saves': 'Saved by the lantern',
+  'details.run.survived': 'Survived',
+  'details.run.charms': 'Charms taken',
+  'details.run.and': '{list} and {last}',
   'details.run.chain': 'Best trick chain',
   'details.run.chainPoints': '{n} points',
   'details.run.perfects': 'Perfect landings',
@@ -62,6 +115,10 @@ export const DETAILS = {
   // (Round 10, wave B: the run's own pay; what a page opened, gifts too, is listed under it, and the results add both.)
   'details.paid.gifts': '+{n} gifts from the run',
   'details.paid.doubled': '+{n} gifts from the run, doubled',
+  // (Round 12, r1 item 8: a new best time pays more, inside the run's own gifts; the ad doubles only the rest.)
+  'details.paid.best': 'A new best time: {gifts} of those gifts.',
+  // (Round 12, r1, n31 and n48: the ad doubled the rest of the run's gifts, not this.)
+  'details.paid.bestKept': '+{gifts} gifts for a new best time, not doubled',
   'details.paid.xp': '+{n} XP',
   'details.paid.first': 'Gifts buy sleds and hats in the garage.',
   // (Round 10, wave B, DECISIONS 425: every other gift the run paid, a line each, in plain words, so Details and the
@@ -125,6 +182,8 @@ export const DETAILS = {
   'details.mission.doneNow': 'Done this run, ',
   'details.mission.done': 'Done',
   'details.mission.of': '{v} of {t}',
+  // (Round 12, R1, R5: a score mission says this run's points beside its best, as the run no longer counts them.)
+  'details.mission.ofRun': '{v} of {t} · {run} this run',
   'details.mission.swap': 'Swap Mission',
   'details.mission.swapAria': 'Swap the mission: {text}',
   'details.mission.swapped': 'Mission swapped.',
