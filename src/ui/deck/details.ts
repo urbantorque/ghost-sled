@@ -35,13 +35,13 @@ export const DETAILS = {
   // (Round 11, clear3: the ghosts behind you at the line, as the results say it.)
   'details.race.overtook': { one: 'You beat 1 ghost to the line.', other: 'You beat {n} ghosts to the line.' },
   // Round 12 (R1): each race to the pillars, said here whether or not the run said it (q1's "Where the drops go").
-  // (r1, the recheck's n33: in the run's own words, "You got there first": ART.md 10 keeps "You beat Mila" and "Mila
-  // beat you" for the finish alone.)
-  'details.race.pillarsWon': 'You got to the pillars before {name}.',
-  'details.race.pillarsLost': '{name} got to the pillars first.',
+  // (r1, the recheck's n33: in the run's own words, q1's since the merge, "You took the pillars", "Mila took the
+  // pillars"; ART.md 10 keeps "You beat Mila" and "Mila beat you" for the finish alone.)
+  'details.race.pillarsWon': 'You took the pillars ahead of {name}.',
+  'details.race.pillarsLost': '{name} took the pillars.',
   // (Round 12, r1, n58: a race to the pillars against your own best.)
-  'details.race.pillarsWonBest': 'You got to the pillars before your best.',
-  'details.race.pillarsLostBest': 'Your best got to the pillars first.',
+  'details.race.pillarsWonBest': 'You took the pillars ahead of your best.',
+  'details.race.pillarsLostBest': 'Your best took the pillars.',
   // Round 12 (R1, R2): "Call your rival", from level 7: a rider of this race to race each run here, until beaten.
   // (Round 12, r1, n53: "Make Rival", which says what it does; "Race" read as starting one. Title Case, as Details'
   // other buttons: ART.md 10.)
@@ -74,6 +74,9 @@ export const DETAILS = {
   'details.run.pointsChains': '{n} · {chains} from trick chains',
   'details.run.pointsBest': '{n}, your best here',
   'details.run.pointsChainsBest': '{n}, your best here · {chains} from trick chains',
+  // (r1, q1's notes item 14: a mountain's first run, where no best can be named.)
+  'details.run.pointsFirst': '{n}, your first run here',
+  'details.run.pointsChainsFirst': '{n}, your first run here · {chains} from trick chains',
   // (Round 12, R1: each stage against the last run, under the clock its card said: where the time went.)
   'details.stage.quicker': '{gap} quicker than last time',
   'details.stage.slower': '{gap} slower than last time',

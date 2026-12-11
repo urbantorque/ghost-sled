@@ -438,13 +438,16 @@ function stageSub(r: { seconds: number; vsLast: number | null; falls: number; lo
   return parts.length ? parts.join(', ') : null;
 }
 
-/** Round 12 (R1, R5): the points row: the run's points, a best where a run here came before, what the chains paid. */
+/** Round 12 (R1, R5): the points row: the run's points, a best where a run here came before, what the chains paid.
+ *  (r1, q1's notes item 14: on runs 1 to 10 nothing else names a points best, so a mountain's first run says it is the
+ *  first, and a best after earlier runs that never finished is named too: verdict.ts first.) */
 export function pointsWords(m: Pick<ResultsModel, 'score' | 'newBest' | 'verdict' | 'ridden'>): string {
   const n = fmt(Math.round(m.score));
   const chains = Math.round(m.ridden?.chains ?? 0);
-  const best = m.newBest && !!m.verdict && m.verdict.vs !== 'none';
-  if (chains > 0) return td(best ? 'details.run.pointsChainsBest' : 'details.run.pointsChains', { n, chains: fmt(chains) });
-  return best ? td('details.run.pointsBest', { n }) : n;
+  const first = m.verdict?.first === true;
+  const best = !first && m.newBest && !!m.verdict;
+  if (chains > 0) return td(first ? 'details.run.pointsChainsFirst' : best ? 'details.run.pointsChainsBest' : 'details.run.pointsChains', { n, chains: fmt(chains) });
+  return first ? td('details.run.pointsFirst', { n }) : best ? td('details.run.pointsBest', { n }) : n;
 }
 
 /** Names as a list read aloud: "A, B and C". */
@@ -561,10 +564,12 @@ function detailsBody(body: HTMLElement, m: ResultsModel, ctx: Ctx, hd: UIHandler
   // row, not a stomp streak.)
   // (Round 12, R1, R5: the points' one line, off the results' moment: what the trick chains paid, and a best only where
   // there was a run here before.)
-  run.append(row(td('details.run.points'), pointsWords(m)));
+  // (r1, the LOOK after q1's merge: the long values wrap beside their label, and keep their last two words together:
+  // "35,014 from trick / chains" and "Last Orders and Cold / Comfort" at 907.)
+  run.append(row(td('details.run.points'), keepLast(pointsWords(m))));
   if (rd && rd.falls > 0) run.append(row(td('details.run.falls'), fmt(rd.falls)));
   if (rd && rd.saves > 0) run.append(row(td('details.run.saves'), fmt(rd.saves)));
-  if (rd?.survived.length) run.append(row(td('details.run.survived'), andList(rd.survived)));
+  if (rd?.survived.length) run.append(row(td('details.run.survived'), keepLast(andList(rd.survived))));
   for (const f of rd?.finales ?? []) run.append(row(f.event, f.line));
   for (const l of rd?.legends ?? []) run.append(row(l.name, l.line || null));
   for (const p of rd?.pieces ?? []) if (p.line) run.append(row(p.name, p.line));

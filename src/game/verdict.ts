@@ -68,6 +68,9 @@ export interface Verdict {
   findInLine: boolean;
   /** Each stage against the last run and the best, for Details. */
   rows: VerdictRow[];
+  /** No run here came before this one (no last run, no best, as it started): Details' points row says it is the
+   *  first, where no best can be named (r1, q1's notes item 14). */
+  first?: boolean;
 }
 
 const lapsOf = (splits: readonly number[] | undefined): number[] => (splits ?? []).map((m, i, all) => m - (i > 0 ? all[i - 1] : 0));
@@ -80,6 +83,10 @@ function tenthsOver(a: number, b: number): number {
 
 /** The verdict on a run. */
 export function verdictOf(v: VerdictInput): Verdict {
+  return { ...verdictCore(v), first: v.last === null && !v.best };
+}
+
+function verdictCore(v: VerdictInput): Verdict {
   const lastLaps = v.last?.laps ?? [];
   const bestLaps = lapsOf(v.best?.splits);
   const rows: VerdictRow[] = v.laps.map((s, i) => ({

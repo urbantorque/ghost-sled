@@ -571,6 +571,14 @@
   font-weight: var(--fw-text);
 }
 
+/* Round 12 (r1, the LOOK after q1's merge): Details' run rows carry long values ("81,910, your first run here ·
+   58,080 from trick chains", four graveyards' names), so a row's label keeps at least its longest word and the value
+   wraps beside it. The kit's min-width: 0 let "Points" and "Survived" shrink to nothing at 907 and at 800, their
+   words drawn under the value's. */
+.gs9-det .gs9-row-t {
+  min-width: auto;
+}
+
 .gs9-row.is-total {
   border-top: 1px solid var(--hair);
   padding-top: 4px;

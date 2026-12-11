@@ -116,8 +116,24 @@ describe("Details' points line (R5)", () => {
     const verdict = verdictOf(run({ last: { time: 125, laps: [40, 45, 40] } }));
     expect(pointsWords({ score: 15942, newBest: false, verdict, ridden: null })).toBe('15,942');
     expect(pointsWords({ score: 15942, newBest: true, verdict, ridden: { survived: [], pieces: [], races: [], chains: 4960, falls: 0, saves: 0, charms: [] } })).toBe('15,942, your best here · 4,960 from trick chains');
-    // (A first ride here: no "your best".)
-    expect(pointsWords({ score: 15942, newBest: true, verdict: verdictOf(run({})), ridden: null })).toBe('15,942');
+    // (A first ride here names no best: it says it is the first, with or without the chains. r1, q1's notes item 14.)
+    const first = verdictOf(run({}));
+    expect(first.first).toBe(true);
+    expect(pointsWords({ score: 15942, newBest: true, verdict: first, ridden: null })).toBe('15,942, your first run here');
+    expect(pointsWords({ score: 15942, newBest: true, verdict: first, ridden: { survived: [], pieces: [], races: [], chains: 4960, falls: 0, saves: 0, charms: [] } })).toBe('15,942, your first run here · 4,960 from trick chains');
+    // (A first ride that did not finish is still the first.)
+    expect(pointsWords({ score: 2100, newBest: true, verdict: verdictOf(run({ time: null })), ridden: null })).toBe('2,100, your first run here');
+    // (A run after earlier runs here that never finished: no last time, no best time, yet not the first, so a new
+    // points best is named.)
+    const afterWrecks = verdictOf(run({ last: { time: null, laps: [] }, best: {} }));
+    expect(afterWrecks.vs).toBe('none');
+    expect(afterWrecks.first).toBe(false);
+    expect(pointsWords({ score: 15942, newBest: true, verdict: afterWrecks, ridden: null })).toBe('15,942, your best here');
+    expect(pointsWords({ score: 15942, newBest: false, verdict: afterWrecks, ridden: null })).toBe('15,942');
+    // (Not the first: a best kept from before the last-run log, with no last run.)
+    expect(verdictOf(run({ best: { time: 128 } })).first).toBe(false);
+    // (No verdict, a Trial or a night's leg: the points alone.)
+    expect(pointsWords({ score: 15942, newBest: true, verdict: null, ridden: null })).toBe('15,942');
   });
 });
 
