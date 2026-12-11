@@ -266,6 +266,15 @@ Milestone 6 follows.
 - If you stop a capture or server, stop its children too: list processes whose command line matches the script,
   `vite` or `cliDaemon` (`Get-CimInstance Win32_Process`) and stop yours, top down (the script first, then its take,
   then its browser session). Never another lane's or another project's.
+  - **Never kill a waiting take, and never TaskStop a chain and leave its children.** Under Git Bash a take killed from
+    outside can return 0, and a caller that trusts the exit code opens a browser with no slot (r12-g1, 11 December: that
+    browser held every take on the machine for 45 minutes). A caller checks the word the take prints (`slot1`, `heavy`),
+    not only its exit code. Stop the outer script first, so its EXIT trap closes the session and gives the slot back.
+  - **Every playwright-cli command runs inside a script that holds the slot,** a one-off `eval`, `goto` or `list` too:
+    against a session that is not open, a command opens one. Never put backticks inside a double-quoted shell string
+    (bash runs them: a `node -e "..."` with a quoted `playwright-cli open` opened a browser on 11 December).
+  - **A heavy hold is stale after 4 hours** (DECISIONS 466; it was 1 hour, which let a waiting take remove a live
+    economy grid). A heavy job longer than that gives the slot back and takes it again between parts.
 - Serve with `npx vite --port <your port> --host 127.0.0.1 --strictPort` (dev) or build with `npx vite build --outDir
   dist/r12-<lane> --emptyOutDir` (heavy slot) and `npx vite preview --outDir dist/r12-<lane> --port <your port> --host
   127.0.0.1 --strictPort`, in the background. Stop your server when you finish. Ports: the main lane 4905, q1 4912 (and
