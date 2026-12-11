@@ -8,6 +8,8 @@
 // its messages. At the end the workers alive, and each one's heap (Runtime.getHeapUsage through the page's own target
 // sessions, `Target.setAutoAttach` unflattened), where the browser gives it. Times are ms from the page's start.
 // For a merged build's re-measure (f2's longer jobs): the same call on the merged build against the base, `dwell` 3 and 6.
+// The mid-50 save has no Trials open, so its chain stops at the Cup: `q: '&trials'` (a `?debug` switch, a release build's
+// too) opens them, and the Trial's field is asked after the Cup's.
 //   playwright-cli -s=<s> eval "window.__jrCfg = { base: 'http://127.0.0.1:4922/', side: 'b', dwell: 3 }"
 //   playwright-cli -s=<s> --raw run-code --filename=scripts/playtest/g1/jobsready.js
 async (page) => {
@@ -147,7 +149,8 @@ async (page) => {
           const k = id++;
           pending.set(k, res);
           cdp.send('Target.sendMessageToTarget', { sessionId: a.sessionId, message: JSON.stringify({ id: k, method, params: params || {} }) }).catch((e) => res({ error: String(e) }));
-          setTimeout(() => res({ timeout: true }), 4000);
+          // (run-code's sandbox has no setTimeout: the page's own clock gives up on an answer that never comes.)
+          p.waitForTimeout(4000).then(() => res({ timeout: true }), () => res({ timeout: true }));
         });
       const hu = await ask('Runtime.getHeapUsage');
       heaps.push({ url: (a.targetInfo.url || '').split('/').pop().slice(0, 40), type: a.targetInfo.type, usedMB: hu && hu.usedSize ? +(hu.usedSize / 1048576).toFixed(2) : null, totalMB: hu && hu.totalSize ? +(hu.totalSize / 1048576).toFixed(2) : null, raw: hu && !hu.usedSize ? JSON.stringify(hu).slice(0, 200) : undefined });

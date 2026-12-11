@@ -43,7 +43,22 @@ async (page) => {
         await p.waitForFunction(() => window.__gs && window.__gs.phase === 'run' && window.__gs.run, null, { timeout: 120000, polling: 250 });
         await p.waitForTimeout(6000);
         r.corner = await p.evaluate(() => (document.querySelector('.gs-fps-corner') || {}).textContent || null);
+        // (Round 12, after batch 9: whether a lesson stood at the screen's foot then, and whether the readout showed. If
+        // one did, its lane is taken out by the script, as its leaving would, and the corner shot again.)
+        const seen = () => p.evaluate(() => {
+          const el = document.querySelector('.gs-fps-corner');
+          const lane = document.querySelector('.gs10-lane:not(.is-lantern)');
+          const box = (e) => { const b = e.getBoundingClientRect(); return [Math.round(b.x), Math.round(b.y), Math.round(b.width), Math.round(b.height)]; };
+          return { shown: !!el && getComputedStyle(el).visibility === 'visible' && !el.hidden, box: el ? box(el) : null, lesson: lane ? lane.textContent.trim().slice(0, 40) : null, laneBox: lane ? box(lane) : null };
+        });
+        r.cornerSeen = await seen();
         await p.screenshot({ path: `${c.out}/${tag}-corner.png` });
+        if (r.cornerSeen.lesson) {
+          await p.evaluate(() => document.querySelector('.gs10-lane:not(.is-lantern)').remove());
+          await p.waitForTimeout(200);
+          r.cornerAfterLesson = await seen();
+          await p.screenshot({ path: `${c.out}/${tag}-corner-nolesson.png` });
+        }
         // (Carried to the line on the safe line, unhurt: r11-matrix.js's pin.)
         await p.evaluate(() => {
           window.__pinOn = true;

@@ -859,4 +859,9 @@ describe('the card’s look (fpscard.css)', () => {
     expect(corner).toMatch(/right: calc\(env\(safe-area-inset-right, 0px\) \+ 8px\);/);
     expect(corner).toMatch(/bottom: calc\(env\(safe-area-inset-bottom, 0px\) \+ 8px\);/);
   });
+
+  it('puts the corner readout out of sight while a lesson stands at the foot of the screen, not one under the lantern', () => {
+    // (The lane is the hint layer's own, made only while its lesson is up: hint.ts build and retire.)
+    expect(rule('body:has(.gs10-lane:not(.is-lantern)) .gs-fps-corner')).toMatch(/visibility: hidden;/);
+  });
 });

@@ -11,6 +11,7 @@
 #     lane            the browser slot's name, default r12-g6-shots; the browser session is r12-g6
 #     port            the server's, default 4922 (the g1 lane's; take your lane's own)
 #   G6_EXTRA='{ tier: "forced", seconds: 20 }' adds g6.js settings to every page.
+#   G6_PAGE_S=<s>: a page's time limit (300, or 1,200 for `mode: 'session'`).
 #   G6_FLAT=1: no server of its own; both sides are the page already served at the port (a dev server, or one build),
 #   told apart by G6_EXTRA's tierA/tierB or qa/qb (dist-a and dist-b are then only names).
 # Every page's state as it starts and ends goes to <out>/state.log (the slots, the CPU, the battery, other browsers).
@@ -32,6 +33,11 @@ BASE="http://127.0.0.1:$PORT/"
 mkdir -p "$OUT"
 log() { echo "$(date +%H:%M:%S) $*" | tee -a "$OUT/batch.log"; }
 FLAT="${G6_FLAT:-0}"
+# (A page's limit: 300 s holds a cruise or a whole run at 30 m/s; a session, its title and three runs at 6x, takes
+# longer, so it gets 1,200. G6_PAGE_S overrides both.)
+PAGE_S=300
+[[ "${G6_EXTRA:-}" == *session* ]] && PAGE_S=1200
+PAGE_S="${G6_PAGE_S:-$PAGE_S}"
 SERVER=""
 # (DECISIONS 456: armed before the server and the take, so any end, a kill included, closes the browser, gives the slot
 # back and stops the server. A give of a slot this lane does not hold does nothing.)
@@ -73,7 +79,9 @@ run_page() {
   local b64
   b64=$(node -e "process.stdout.write(Buffer.from(JSON.stringify(Object.assign({ base: process.argv[1], name: process.argv[2], side: process.argv[3], m: Number(process.argv[4]), flat: process.env.G6_FLAT === '1' }, eval('(' + (process.env.G6_EXTRA || '{}') + ')')))).toString('base64'))" "$BASE" "$name" "$side" "$m")
   playwright-cli -s="$S" eval "window.__g6Cfg = JSON.parse(atob('$b64'))" >/dev/null 2>&1
-  (cd "$ROOT" && timeout 300 playwright-cli -s="$S" --raw run-code --filename=scripts/playtest/g6/g6.js) > "$OUT/$name.json" 2>&1
+  (cd "$ROOT" && timeout "$PAGE_S" playwright-cli -s="$S" --raw run-code --filename=scripts/playtest/g6/g6.js) > "$OUT/$name.json" 2>&1
+  local st=$?
+  [ "$st" = 124 ] && log "$name: killed at its $PAGE_S s limit (G6_PAGE_S)"
   echo "$name | end | $(state)" >> "$OUT/state.log"
   log "$name $(node -e "try { const t = require('fs').readFileSync(process.argv[1], 'utf8'); const i = t.indexOf('{\"'); const k = t.indexOf('\"{'); const j = k >= 0 && (i < 0 || k < i) ? JSON.parse(JSON.parse(t.slice(k, t.lastIndexOf('\"') + 1))) : JSON.parse(t.slice(i, t.lastIndexOf('}') + 1)); console.log(j.meta.tier, j.meta.mountain, 'script', j.script1x && j.script1x.p50, 'gpu', j.gpu && j.gpu.p50, 'fps', j.fps, 'errors', j.errors.length); } catch (e) { console.log('unreadable'); }" "$OUT/$name.json")"
 }

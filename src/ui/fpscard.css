@@ -25,6 +25,13 @@
   white-space: nowrap;
 }
 
+/* (A lesson at the screen's foot on keys, a mouse or a pad (hint.ts, its lane centred or 61% across) owns the corner's
+   band: the readout steps out of sight until it goes. At 800x450 it sat over the steer lesson's D key; round 11's
+   shorter readout cleared it.) */
+body:has(.gs10-lane:not(.is-lantern)) .gs-fps-corner {
+  visibility: hidden;
+}
+
 .gs-fps-card {
   --from-x: 12px;
   --from-y: 0;

@@ -103,18 +103,34 @@ critics (11 December): the rows below say what was measured, page by page.
 
 | bar | today | after (g1) | met after? |
 |---|---|---|---|
-| **Room at 1280x720** (Medium, full size, GPU median 13.5 ms or less on all eight) | one of eight (g0 7). As g1 measured it in a page, round 11's order over 600 to 1200 m: 11.85 to 18.81 ms, one of eight (Gablefall) | **five of eight**: 10.63 to 15.58 ms; over: Pinecrest 13.60, Frostfang 14.62, the Old Run 15.58 (A/B in a page, the CPU 68 to 98%; batch 2). Read page to page on a quiet machine, the medians move 2 to 4 ms with each page's own run (Medium 13.7 to 16.2 on the three, batch 4) | **short** (three of eight over) |
-| **Sharp at 1920x1080** (Medium holds 0.85, GPU p95 17.5 ms or less) | over whole runs (the reading milestone 5 set): Pinecrest 17.6 (batch 4). Over 600 to 1200 m (the looser target's "first 600 m"): 27 to 33 (g0 7) | over whole runs: **Pinecrest 15.9, Frostfang 14.6, the Old Run 16.5**; 58.3 to 58.5 fps, the frame p95 16.8 ms (batch 4). Over 600 to 1200 m alone: still over on all three (about 23 to 30 at p95 by G0's figure less the late draws' 2.8 to 4.2; batch 5's pages ran beside Dota 2 on the GPU and do not stand) | **met** over whole runs on all three |
+| **Room at 1280x720** (Medium, full size, GPU median 13.5 ms or less on all eight) | one of eight (g0 7). As g1 measured it in a page, round 11's order over 600 to 1200 m: 11.85 to 18.81 ms, one of eight (Gablefall) | **five of eight**: 10.63 to 15.58 ms; over: Pinecrest 13.60, Frostfang 14.62, the Old Run 15.58 (A/B in a page, the CPU 68 to 98%; batch 2). Read page to page on a quiet machine, the medians move 2 to 4 ms with each page's own run (Medium 13.7 to 16.2 on the three, batch 4). zsort, the one small win left, saves about 0.5 ms paired on the three (−1.14 to +0.23 a page) but moves pixels, so not taken; its levels ran beside Dota 2 (batch 9, void) | **short** (three of eight over; with zsort, by extrapolation only, two) |
+| **Sharp at 1920x1080** (Medium holds 0.85, GPU p95 17.5 ms or less, over a whole run) | pinned at 0.85, one page, 50 m on for 125 s (not a whole run): Pinecrest 17.6 (batch 4). Over 600 to 1200 m (the looser target's "first 600 m"): 27 to 33 (g0 7) | pinned at 0.85, one page a mountain, 50 m on for 125 s (Pinecrest and Frostfang stop near 3,890 of 4,500 m; the Old Run runs into its results): Pinecrest 15.9, Frostfang 14.6, the Old Run 16.5, 58.3 to 58.5 fps (batch 4, indicative). **As the brief writes it** (whole runs, the scaler free, ABBA, batch 8): taken beside Dota 2 on the GPU, so void for levels; there the head ran 2.8 to 3.8 ms under the base at GPU median on all three, 47.7 to 54 fps against 39.7 to 47.8, and reached full size on a quarter of Pinecrest | **short**: not measured on a quiet machine as the brief writes it; "holds 60 fps" shown neither pinned (58.3 to 58.5) nor free |
 | **No hitch in a session** (no frame over 50 ms once the first title is up) | 9 and 12 frames over 50 ms in two five-run sessions (the base, batch 3) | 9 and 11; the same hitches (the switch's press 133 to 183 ms, a first run's first picture up to 200, Run Again onto another mountain 67 to 82 and its world built later 76 to 113) | **short** |
 | **Garbage** (8 MB a second warmed) | 13.2 (g0 8); 12.50 and 13.85 in two sittings (batches 3, 4) | 12.47, then 12.55 with G2's floor made garbage-free (batches 3, 4) | **short** |
 | **Low at 6x** (the reached Low: a 30 fps median and a p95 of 45 ms or less on all eight) | median 33.4 ms on all eight, p95 50 on five and 67 on three (g0 8); the same on a quiet machine (batch 4, the CPU 20 to 28%) | the same: median 33.3 to 33.4 on all eight, p95 50 on five, 67 on three; B − A the frame callback −0.04 ±0.14 ms, the GPU −0.01 ±0.18 | **short** (the p95 on none) |
 | **Ride at 4x** | 3.05 s (447's fix5) | not taken (cut first, as the brief has it) | **short** |
-| **The look holds** (round 11 picked at most 1 of 3) | n/a | the late draws: 0 of 20 held frames on the dev page, 1 of 6 between the release builds (a scarf at another instant); G2's arcs: 0 of 6 strips | **met** |
+| **The look holds** (round 11 picked at most 1 of 3) | n/a | the late draws: 0 of 20 held frames on the dev page, 1 of 6 between the release builds (a scarf at another instant); G2's arcs: 0 of 6 strips (High and Medium at 0.6 to 0.85); the best run's band with the band in frame (after the critics, batch 7b): 1 of 8 (the scarf again, which the base-against-base control drew too; neither critic saw the band differ); the ribbon floor at full size and on Low: 0 of 2 (the head picked on Low). The high cameras (title, crash orbit, finish, photo) are in no pair | **met** |
 
 **Medium against High at 1280x720** (batch 4, each page loaded as its tier, a quiet machine): High costs +1.18 ±1.10 ms
 of GPU and +0.66 ±0.20 of the frame callback over Medium. Medium is supported, not settled: the dropped frames follow
 the page's place (every first High page of a block, loaded after a Medium one, dropped some; every second one held),
 not the tier. **High at 1920x1080, full size, 596 to 1,199 m** by the game's own query: today 25
 to 31 ms median (G0's 40 to 48 was the probe's pass sum on the dev server; 445's 21 to 26 a lighter page), after **19.0
-to 19.3**. **Floors at 1920x1080:** Medium holds 0.85 over whole runs and not full size; High at 0.72 has no whole-run
-figure that stands; the room is not won on three of eight, so no floor rises this round.
+to 19.3**. **Floors at 1920x1080:** Medium pinned at 0.85 read under 17.5 at p95 in one page a mountain (not
+whole runs, indicative), and full size did not; the whole runs with the scaler free ran only beside Dota 2 (void);
+High at 0.72 has no whole-run figure that stands; the room is not won on three of eight, so no floor rises this round.
+
+**What G6 measures** (the g1 lane's paired yardstick for wave B; after the critics, n5). Two rows a mountain, both
+base against head in ABBA pages on release builds, at the Low a player reaches (Medium stepped down) and 6x CPU
+throttle, the script's and the GPU's time a frame by the game's own frame query. **The cruise** (the default, and the
+row round 12's before figures were taken on): a fresh save's first run, the sled pinned to the ground at 30 m/s and
+unhurt, 50 m on for 40 s. It never draws the arch tags or the lines, airs, landings and their rewards, crashes, set
+pieces, the ghosts' race, the finish or the results. **The session** (`mode: 'session'`): the mid-50 save, its
+title, then three runs pressed as a player presses them, each seeded so both builds meet the same field; runs 2 and 3
+are timed by part, `ride` (the safe-line pilot's airs and landings, 40 s, ghosts and a race), `finish` (the last
+150 m at 30 m/s over the line, or the crash beat) and `results` (its first 3 s), each with what happened in it. Its
+set pieces are all lost (the pilot rides past their gates), and run 2's mountain follows whether the Daily's field
+has come: both want fixing before the session row is a measure (its one whole take, batch 11, also ran on battery). What
+neither measures: the frame rate a player gets (at 6x the intervals step with the machine), the title's first load, a
+first press (`scripts/playtest/g1/firstpress.js` does), a phone. The working is under "G6's yardstick" in
+`notes/r12-g1.md`.
