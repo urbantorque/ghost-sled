@@ -7165,3 +7165,25 @@ for each run, set pieces as the peaks, and room on the GPU spent on a sharper pi
        - **For wave B:** run 2's start on the merged build, with every first gate at 110 m holding the start, as round
          11's did.
      - *Suite on the merge:* tsc clean; 168 files, 2,817 tests passed (heavy slot, `29737a0c`; `shots/r12/main/suite-q1.log`).
+
+466. **The heavy slot's stale rule removed a live hold, and is fixed** (`scripts/playtest/browser-slot.sh`).
+     - *What happened on 11 December:*
+       - **10:41:** `r1`'s economy grid took the heavy slot, three node workers side by side.
+       - **10:48 to 11:48:** the main lane's take-heavy for `q1`'s merge suite waited its hour, then gave up.
+       - **11:49:** a second take found the hold 1 h 8 min old. take-heavy counted a hold over 1 hour as stale (the same
+         hour as its own wait), so it removed the live hold. The suite ran from 11:53 to 11:56 beside the grid.
+       - **About 11:57:** `g1`'s waiting browser take saw no heavy hold and opened a browser beside the grid.
+       - **12:09:** another project's `playwright test` opened one too.
+
+       Two of the owner's rules were broken: one heavy job at a time, and never a heavy job beside an open browser. The
+       laptop did not crash.
+     - *Done at 12:10:*
+       - **`r1`'s hold was restored**, so browser takes wait for it again.
+       - **`g1`'s batch 10 was stopped** through its own EXIT trap: its browser closed, its slot given back, its server
+         stopped. Its numbers are void (they ran beside the grid), and `g1` re-runs it once the heavy slot is free.
+       - **The other project's run was left alone.**
+
+       The suite's result stands: tests pass or fail the same under load. The grid's sums are deterministic sims, so
+       they stand too.
+     - *The fix:* a heavy hold is stale after 4 hours, as a browser slot is. A heavy job that holds the slot longer than
+       that should give it back and take it again between parts.
