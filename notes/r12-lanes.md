@@ -143,9 +143,9 @@ hunks in `app.ts`.
 - the measuring lanes on the merged build (Q6, R6, S4, G6).
 Milestone 6 follows.
 
-As launched (DECISIONS 468, from  after 's merge):  the run's words (), 
-the first gates and lines (), and 's follow-up on its own branch, the "Your best" rails
-(445's grey: 's rails, their dimming and glow cut-off from full-size pixels, as the band's).
+As launched (DECISIONS 468, from `round-12` after `g1`'s merge): `q2` the run's words (`notes/r12-briefs/q2.md`),
+`f3` the first gates and lines (`notes/r12-briefs/f3.md`), and `g1`'s follow-up on its own branch, the "Your best"
+rails (445's grey: `src/render/trails.ts`'s rails, their dimming and glow cut-off from full-size pixels, as the band's).
 The measuring lane comes after them, on the merged build.
 
 ## What holds from milestone 1 on
@@ -285,7 +285,8 @@ The measuring lane comes after them, on the merged build.
 - Serve with `npx vite --port <your port> --host 127.0.0.1 --strictPort` (dev) or build with `npx vite build --outDir
   dist/r12-<lane> --emptyOutDir` (heavy slot) and `npx vite preview --outDir dist/r12-<lane> --port <your port> --host
   127.0.0.1 --strictPort`, in the background. Stop your server when you finish. Ports: the main lane 4905, q1 4912 (and
-  4913 for a second server), g1 4922, f2 4932, r1 4942, b1 4952; wave B's q2 4914 (and 4915), f3 4934. 4930 is the owner's feel build, and milestone 0's 4910,
+  4913 for a second server), g1 4922, f2 4932, r1 4942, b1 4952; wave B's q2 4914 (and 4915), f3 4934. 4930 is
+  the owner's feel build, and milestone 0's 4910,
   4920, 4940 and 4950 stay free. Never 5040 (Windows holds it), 4173, 4387, 5178, 5180, 5190 or 4188 (other projects).
 - **UI and prototype work** uses the design-taste-frontend skill (ART.md and these rules win where they differ), is
   looked at under playwright on a desk and a phone with the console read, and is checked against the
