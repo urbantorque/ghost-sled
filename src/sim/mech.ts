@@ -303,12 +303,15 @@ export const GLAZE_LAMP_U = 0.86;
  *  round 11's place (GLAZE_LAMP_U across the bend's middle half) no lab pilot or bot of the window took its first lamp
  *  in 48 rides: at a quarter of the way round the riders are still on the floor, and across the middle half they hold
  *  0.5 to 0.7 of the wall, not 0.86. Inside the window the five lamps stand from GLAZE_W_FROM to GLAZE_W_TO of the
- *  bend's length, each at the height of GLAZE_W_U: up the wall as the bend begins to hold a sled, highest just past its
- *  middle, and down again as it eases, a little over where the middle of those 48 rode (f3-lines.ts's profile). The
- *  same bend is chosen; a run without the window hangs round 11's line. */
+ *  bend's length, each at the height of GLAZE_W_U (of the way across the wall, 0 its foot, 1 its lip): up the wall as
+ *  the bend begins to hold a sled, highest just past its middle, and down again as it eases, a little over where the
+ *  middle of those 48 rode (f3-lines.ts's profile). The same bend is chosen; a run without the window hangs round 11's
+ *  line. (The critics' recheck: the third lamp stood at 0.7, 1.2 m along and 0.15 m across from the bend's fourth gold
+ *  spark (oldrun.ts lights, at 0.67), so a paper lamp hung on a spark. At 0.8 it stands 0.6 m higher across the wall
+ *  and the same 48 rides light the line as before, lamp for lamp: shots/r12/f3/glaze, batch6.log.) */
 export const GLAZE_W_FROM = 0.34;
 export const GLAZE_W_TO = 0.85;
-export const GLAZE_W_U: readonly number[] = [0.4, 0.66, 0.7, 0.56, 0.42];
+export const GLAZE_W_U: readonly number[] = [0.4, 0.66, 0.8, 0.56, 0.42];
 
 /** A stage's glaze line: through the deepest free bend whose outside wall carries the glaze, its five lamps across the
  *  bend's held middle at GLAZE_LAMP_U, ties to the seeded draw (inside the window, where its riders go: GLAZE_W_U). */

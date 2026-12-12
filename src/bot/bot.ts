@@ -363,7 +363,7 @@ const NO_GRAB: ReadonlySet<string> = new Set(['shatter', 'steps', 'surge', 'flou
 /** Ticks from deciding on a pre-planned move to the finger actually moving. */
 const MOTOR = 2;
 /** Round 12, f3: the holds (ticks) a pop down the market street is tried at, shortest first (Bot.awningPop). */
-const AWNING_HOLDS: readonly number[] = [1, 4, 8, 12, 16];
+export const AWNING_HOLDS: readonly number[] = [1, 4, 8, 12, 16];
 /** How far to the inside of a sitting gate's middle a rider threads it, as a share of its half-width. */
 const GATE_CUT = 0.4;
 /** Collider id the bot uses for the yeti. */
