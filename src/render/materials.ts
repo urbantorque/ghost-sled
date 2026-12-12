@@ -232,7 +232,8 @@ export const bands = {
   /** Round 12 (the g1 lane, G2): a drawn pixel's share of a full-size one (the resolution scaler's scale), so a far
    *  band's dimming is reckoned in full-size pixels: at 0.6 a band thinner than its floor is up to a sixth brighter than
    *  round 11 drew it; its coverage stays a drawn pixel's (distBand). 1 for the avalanche's inset, drawn at full size
-   *  (world.ts). (Not DECISIONS 445's grey: that is the "Your best" ghost's rails, trails.ts, still open.) */
+   *  (world.ts). The ghosts' runner lines read it too (trails.ts GhostTrails rail(), wave B): DECISIONS 445's grey was
+   *  the "Your best" ghost's rails, not this band. */
   uBandPx: { value: 1 },
 };
 
@@ -1094,7 +1095,7 @@ export function makeSnowMaterial(track = false, street = false, low = false, lit
        *  full-size one's metres, so the floor's dimming reckoned its 1.1 pixels as 1.8 full-size ones and dimmed a far
        *  band a little more than at full size; it is now up to a sixth brighter there, (1/0.6)^0.3. A blind strip pair saw
        *  no difference. The core and its feathered edge are round 11's. DECISIONS 445's grey line at 0.6 is not this
-       *  band but the "Your best" ghost's rails, trails.ts line(), which keep the same flaw in drawn pixels: still open.) */
+       *  band but the "Your best" ghost's rails, which take the same split in wave B: trails.ts GhostTrails rail().) */
       float distBand(float z0, float x0, float hw, float halfD, float fwz) {
         float hd = max(halfD, fwz * 1.1);
         float dz = abs(vWorldPos.z - z0);
