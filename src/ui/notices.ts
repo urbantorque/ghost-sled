@@ -146,7 +146,8 @@ type Spec =
   | { type: 'legend'; name: string; line: string }
   | { type: 'finish'; time: string; rank: number; of: number; close?: FinishClose }
   /** A race starting: who, and what to do ("Catch Old Wren", "Beat Juno in 300 m"); `chase`, the rider a "Catch" names. */
-  | { type: 'race'; text: string; sub?: string; kind: GhostKind; chase?: string }
+  /** goal (round 12, q2, R1): the run's goal's own card: dropped, the results pay it off. */
+  | { type: 'race'; text: string; sub?: string; kind: GhostKind; chase?: string; goal?: boolean }
   /** A thing met for the first time: its glyph, its name and one line of what it does. */
   | { type: 'first'; what: FirstKind; glyph: IconName; text: string; sub: string };
 
@@ -221,7 +222,7 @@ export function cardAsk(b: { spec: Spec; pri: number; key: string; at: number },
     case 'legend':
       return { place: 'top', rank: RANK.piece, words, wait: left(MAX_WAIT[P_SET]), dest: DEST.details };
     case 'race':
-      return { place: 'top', rank: RANK.raceCard, sys: 'race', words, wait: left(MAX_WAIT[P_RACE]), dest: DEST.pill };
+      return { place: 'top', rank: RANK.raceCard, sys: 'race', words, wait: left(MAX_WAIT[P_RACE]), dest: s.goal ? DEST.results : DEST.pill };
     case 'stage':
       return { place: 'top', rank: RANK.stage, words, wait: left(STAGE_WAIT_MS), dest: DEST.splits };
     default:
@@ -341,10 +342,10 @@ export class Notices {
    * A race starting: a rider named at the start ("Catch Old Wren", with `chase` the rider's name), or a race to a line
    * of light ("Beat Juno in 300 m").
    */
-  race(text: string, kind: GhostKind, sub?: string, chase?: string): void {
+  race(text: string, kind: GhostKind, sub?: string, chase?: string, goal = false): void {
     const t = text.trim();
     if (t === '') return;
-    this.push({ spec: { type: 'race', text: t, sub, kind, chase }, pri: P_RACE, key: `r:${t}`, ms: RACE_MS, at: performance.now(), el: null, shown: 0, end: 0 });
+    this.push({ spec: { type: 'race', text: t, sub, kind, chase, ...(goal ? { goal } : {}) }, pri: P_RACE, key: `r:${t}`, ms: RACE_MS, at: performance.now(), el: null, shown: 0, end: 0 });
   }
 
   /**

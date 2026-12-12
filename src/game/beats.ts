@@ -12,6 +12,7 @@ import type { StyleKind } from '../sim/scoring';
 import type { BiomeId } from '../sim/mountains';
 import type { GhostKind, StyleTone } from '../ui/contract';
 import type { FinishView } from './timescale';
+import type { RunGoal } from './goals';
 
 // ---------- shared constants (single source for every consumer)
 export const WHISKER_GAP = 0.45; // m, edge gap (about 19% of fast near misses in the pool replays grade Whisker)
@@ -97,7 +98,12 @@ export type Beat =
   | (B & { type: 'raceNews'; ghost: GhostRef; news: RaceNews; text: string; pan: number; gain: number })
   /** gifts: credited by the app (won / heldOff only). over: lost with the ghost over the finish line. */
   | (B & { type: 'duel'; phase: 'open' | 'won' | 'heldOff' | 'lost' | 'closed'; ghost: GhostRef; gifts: number; over?: boolean })
-  | (B & { type: 'raceCall'; ghost: GhostRef; word: 'racing' | 'nemesis' | 'rematch' | 'chase'; sr: string })
+  /** goal (round 12, q2, R1): the rider called is the run's goal (game/goals.ts RunGoal): the card is the goal's, "Beat
+   *  Bram Oakhollow" over the time to beat. */
+  | (B & { type: 'raceCall'; ghost: GhostRef; word: 'racing' | 'nemesis' | 'rematch' | 'chase'; sr: string; goal?: { time: number | null } })
+  /** Round 12 (q2, R1): the run's goal, said once after the start-line call, when the call did not say it: a rider not
+   *  called, the next mountain's ghosts, a mission, your best. kind: the colour of what it names. */
+  | (B & { type: 'goal'; goal: RunGoal; kind: GhostKind })
   /** paid: display only (the same gifts ride on the grudge's pass beat). App calls happytime here. */
   | (B & { type: 'grudgeSettled'; ghost: GhostRef; nemesis: boolean; after: number; paid: number })
   | (B & { type: 'newGround'; z: number })

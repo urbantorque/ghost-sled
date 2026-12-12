@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { POP_DEFER, type Beat, type BeatOf } from '../src/game/beats';
 import { gapSecs } from '../src/game/race';
+import { goalCard } from '../src/ui/beatsui';
 import { Director, GRAVE_FELL_M, GRAVE_SURE_M, SHOWDOWN_STALE_M, type DirectorFrame, type DirectorRun } from '../src/game/director';
 import type { GhostPose, GhostTrack, RaceEvent } from '../src/game/ghosts';
 import { emptyPose } from '../src/game/ghosts';
@@ -2747,5 +2748,80 @@ describe('q2: a clear named by what it jumped, a decision with its pay', () => {
     expect(gapSecs(10.5, 30, 0.3, 1)).toBe(0.3);
     expect(gapSecs(12.2, 30, 0.3, 1)).toBe(0.4);
     expect(gapSecs(12.2, 30, 0.3, 0.1)).toBe(0.3);
+  });
+  it("the run's goal is said once: by the call's card when it names the goal's rider, else its own card after the call", () => {
+    // (A rider goal, called: the call is the goal's.)
+    const a = new Rig({ goal: { kind: 'rider', key: 'k', name: 'Bram Oakhollow', why: 'rematch', time: 143.6 } });
+    const bram = track(1, 'pool', 'Bram Oakhollow');
+    bram.entry.rival = true;
+    a.tracks = [bram, track(2)];
+    a.poses.set(1, pose(130));
+    a.poses.set(2, pose(120));
+    const ab = a.idle(3);
+    expect(of(ab, 'raceCall')[0]).toMatchObject({ ghost: { name: 'Bram Oakhollow' }, goal: { time: 143.6 } });
+    expect(of(ab, 'goal')).toEqual([]);
+    // (The next mountain's ghosts: the call, then the goal's own card.)
+    const unlock = { kind: 'unlock' as const, key: 'k', n: 2, of: 4, text: 'Frostfang' };
+    const b = new Rig({ goal: unlock });
+    b.tracks = [track(1, 'pool', 'Old Wren')];
+    b.tracks[0].entry.role = 'pace';
+    b.poses.set(1, pose(130));
+    const bb = b.idle(3);
+    expect(of(bb, 'raceCall')).toHaveLength(1);
+    expect(of(bb, 'raceCall')[0].goal).toBeUndefined();
+    expect(of(bb, 'goal')).toEqual([expect.objectContaining({ goal: unlock, kind: 'pool' })]);
+    expect(of(b.idle(5), 'goal')).toEqual([]);
+    // (Your best, not the call's: its card in gold-white's kind.)
+    const c = new Rig({ goal: { kind: 'best', key: 'k', time: 136.1 } });
+    c.tracks = [track(1, 'pool', 'Old Wren')];
+    c.tracks[0].entry.role = 'pace';
+    c.poses.set(1, pose(130));
+    expect(of(c.idle(3), 'goal')).toEqual([expect.objectContaining({ kind: 'you' })]);
+    // (A save's first run: nothing; a first time here, Ride's alone; a rider not in the field, no one to beat.)
+    const d = new Rig({ goal: unlock });
+    (d.sim as unknown as { config: { firstRun: boolean } }).config = { firstRun: true };
+    d.tracks = [track(1, 'pool', 'Old Wren')];
+    d.poses.set(1, pose(130));
+    expect(of(d.idle(25), 'goal')).toEqual([]);
+    const e = new Rig({ goal: { kind: 'first', key: 'k' } });
+    e.tracks = [track(1, 'pool', 'Old Wren')];
+    e.poses.set(1, pose(130));
+    expect(of(e.idle(5), 'goal')).toEqual([]);
+    const f = new Rig({ goal: { kind: 'rider', key: 'k', name: 'Nessa Lumen', why: 'rung', time: 120 } });
+    f.tracks = [track(1, 'pool', 'Old Wren')];
+    f.poses.set(1, pose(130));
+    expect(of(f.idle(5), 'goal')).toEqual([]);
+  });
+
+  it("in the last stretch the goal's rider holds the pill while within 3 s, over a nearer rider", () => {
+    const r = new Rig({ goal: { kind: 'rider', key: 'k', name: 'Bram Oakhollow', time: 143.6 } });
+    r.tracks = [track(1, 'pool', 'Bram Oakhollow'), track(2, 'pool', 'Old Wren')];
+    const sim = r.sim as unknown as { course: { finishZ: number }; distance: number; s: { z: number; speed: number } };
+    sim.course.finishZ = 4500;
+    sim.s.speed = 30;
+    const pill = (z: number, bram: number, wren: number): number | null => {
+      sim.distance = z;
+      sim.s.z = z;
+      r.poses.set(1, pose(bram));
+      r.poses.set(2, pose(wren));
+      r.idle(1);
+      return (r.d as unknown as { out: { rival: { id: number } | null } }).out.rival?.id ?? null;
+    };
+    r.idle(8);
+    // (Before the stretch, the nearest.)
+    expect(pill(4000, 4060, 4005)).toBe(2);
+    // (In it, Bram 60 m ahead, 2 s: Bram.)
+    expect(pill(4250, 4310, 4255)).toBe(1);
+    // (Bram 150 m ahead, 5 s: the nearest again.)
+    expect(pill(4260, 4410, 4265)).toBe(2);
+  });
+
+  it('goalCard says the goal as Ride does: a thing to beat over what it takes', () => {
+    expect(goalCard({ kind: 'unlock', key: 'k', n: 2, of: 4, text: 'Frostfang' })).toEqual({ title: 'Beat 2 more ghosts', sub: 'Frostfang opens' });
+    expect(goalCard({ kind: 'unlock', key: 'k', n: 4, of: 4, text: 'Frostfang' })).toEqual({ title: 'Beat 4 ghosts', sub: 'Frostfang opens' });
+    expect(goalCard({ kind: 'best', key: 'k', time: 136.1 })).toEqual({ title: 'Beat your best', sub: '2:16.1' });
+    expect(goalCard({ kind: 'rider', key: 'k', name: 'Bram Oakhollow', time: 143.6 })).toEqual({ title: 'Beat Bram Oakhollow', sub: '2:23.6', chase: 'Bram Oakhollow' });
+    expect(goalCard({ kind: 'mission', key: 'k', text: 'Ride 2,000 m in one run', short: '120 m short' })).toEqual({ title: 'Ride 2,000 m in one run', sub: '120 m short' });
+    expect(goalCard({ kind: 'first', key: 'k' })).toBeNull();
   });
 });

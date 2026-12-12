@@ -2773,6 +2773,8 @@ export class App {
       graveyards: this.graves,
       // A named mountain's authored set pieces; a Daily's or a Cup's biggest places.
       marquee: planMarquee(courseFor(this.mountain.seed), this.mountain.id === 'daily' || this.mountain.id === 'cup' ? null : this.mountain.id, this.chaos),
+      // (Round 12, q2, R1: the run's goal, said once on the snow and held on the pill in the last stretch.)
+      goal: this.goal && this.goal.key === key ? this.goal : null,
     });
     this.director.time.reset();
   }

@@ -1065,6 +1065,17 @@ describe('run 2’s set pieces read', () => {
     expect(momentPaid({ phase: 'won', paid: 100, due: 1, lit: true, short: 0 }, 1)).toEqual({ paid: 100, due: 0, lit: false, short: 0 });
     expect(momentPaid({ phase: 'lost', paid: 50, due: 0.5, lit: true, short: 1 }, 1)).toEqual({ paid: 50, due: 0, lit: false, short: 1 });
     expect(momentPaid({ phase: 'step', paid: 50, due: 0.5, lit: true, short: 1 }, 2)).toBeUndefined();
+    // (Round 12, q2, R1: the run's goal's card, and a call naming the goal's rider is the goal's card.)
+    const r = rig();
+    const ghost = { id: 1, name: 'Bram Oakhollow', kind: 'pool', dx: 0 };
+    r.router.handle([
+      { tick: 3, type: 'raceCall', ghost, word: 'rematch', sr: '', goal: { time: 143.6 } } as unknown as Beat,
+      { tick: 4, type: 'goal', goal: { kind: 'unlock', key: 'k', n: 2, of: 4, text: 'Frostfang' }, kind: 'pool' } as unknown as Beat,
+    ]);
+    expect(r.of('notices.race')).toEqual([
+      ['notices.race', 'Beat Bram Oakhollow', 'pool', '2:23.6', 'Bram Oakhollow'],
+      ['notices.race', 'Beat 2 more ghosts', 'pool', 'Frostfang opens', undefined, true],
+    ]);
     // (No pay carried, a run without the window: the result alone, no "Lantern lit" of the router's own.)
     expect(done(2, [mo('rings', 'won', 3, 3)])).toEqual(['All three rings']);
   });

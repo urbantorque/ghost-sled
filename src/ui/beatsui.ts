@@ -3,6 +3,7 @@ import { clock, margin, splitGap } from '../game/standing';
 import { fmt, NBSP } from './fmt';
 import type { Fx } from './fx';
 import type { GhostKind } from './contract';
+import type { RunGoal } from '../game/goals';
 import { callName, type Hud } from './hud';
 import { COMBO_CARD, FINISH_CARD, type FinishClose, type Notices } from './notices';
 import { momentLine, type MomentPaid } from './momentcopy';
@@ -352,8 +353,24 @@ export class BeatRouter {
           // behind you; the card goes if you pass them while it is up or waiting.
           if (this.behind.has(b.ghost.id)) break;
           const name = b.ghost.kind === 'you' ? tr('hud.pill.best') : b.ghost.name;
+          // (Round 12, q2, R1: a call naming the run's goal is the goal's card: "Beat Bram Oakhollow" over the time to beat.)
+          if (b.goal) {
+            const title = b.ghost.kind === 'you' ? tr('card.goal.best') : tr('card.goal.rider', { name });
+            const sub = b.goal.time !== null ? clock(b.goal.time) : undefined;
+            this.notices.race(title, b.ghost.kind, sub, b.ghost.name);
+            this.hud.say(sub ? `${title}: ${sub}.` : `${title}.`);
+            break;
+          }
           this.notices.race(tr('card.race.catch', { name }), b.ghost.kind, undefined, b.ghost.name);
           this.hud.say(b.sr.trim() || tr('card.race.catch', { name }));
+          break;
+        }
+        case 'goal': {
+          // (Round 12, q2, R1: the run's goal, once, a card after the call's: what to beat over what it takes.)
+          const w = goalCard(b.goal);
+          if (!w) break;
+          this.notices.race(w.title, b.kind, w.sub ?? undefined, w.chase, true);
+          this.hud.say(w.sub ? `${w.title}: ${w.sub}.` : `${w.title}.`);
           break;
         }
         case 'grudgeSettled':
@@ -725,6 +742,27 @@ export function closeOf(b: { seconds: number; close?: { name: string; kind: Ghos
   if (!c || c.gap === 0) return undefined;
   const gap = (margin({ time: b.seconds, distance: 0 }, { time: b.seconds + c.gap, distance: 0 }) ?? '').replace(/ s$/, `${NBSP}s`);
   return { won: c.gap > 0, name: c.name, kind: c.kind, gap, at: now + (calm ? CLOSE_WORDS_REDUCED_MS : CLOSE_WORDS_MS) };
+}
+
+/** Round 12 (q2, R1): the run's goal's card, as Ride named it (goals.ts runGoalWords): its title, the line under it, and
+ *  the rider it names (a pass of them takes a waiting card away, as a "Catch" card's). Null for a goal not said here. */
+export function goalCard(g: RunGoal): { title: string; sub: string | null; chase?: string } | null {
+  switch (g.kind) {
+    case 'rider':
+    case 'grudge':
+      return g.name ? { title: tr('card.goal.rider', { name: g.name }), sub: g.time ? clock(g.time) : null, chase: g.name } : null;
+    case 'best':
+      return g.time ? { title: tr('card.goal.best'), sub: clock(g.time) } : null;
+    case 'unlock': {
+      const n = g.n ?? 0;
+      if (n <= 0 || !g.text) return null;
+      return { title: tr((g.of ?? 0) > n ? 'card.goal.ghosts' : 'card.goal.ghostsFirst', { n }), sub: tr('card.goal.opens', { mountain: g.text }) };
+    }
+    case 'mission':
+      return g.text ? { title: g.text, sub: g.short ?? null } : null;
+    default:
+      return null;
+  }
 }
 
 /**

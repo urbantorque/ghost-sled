@@ -237,6 +237,14 @@ export const HUD = {
   'card.falls.last': 'Another ends your run',
   /** A race starting: a rider named at the start, or a race to a line of light; `m` is "300 m". */
   'card.race.catch': 'Catch {name}',
+  // Round 12 (q2, R1): the run's goal, once on the snow, as Ride named it (goals.ts runGoalWords): a thing to beat over
+  // what it takes. The call's card is the goal's when it names the goal's rider.
+  'card.goal.rider': 'Beat {name}',
+  'card.goal.best': 'Beat your best',
+  'card.goal.ghosts': { one: 'Beat 1 more ghost', other: 'Beat {n} more ghosts' },
+  'card.goal.ghostsFirst': { one: 'Beat 1 ghost', other: 'Beat {n} ghosts' },
+  'card.goal.opens': '{mountain} opens',
+  'card.goal.mission': 'Mission',
   'card.race.beat': 'Beat {name} in {m}',
   // (Round 11, clear5: a race started level with its rider, or ahead: "Beat Juno in 300 m" came up as you passed her.)
   'card.race.stay': 'Stay ahead of {name}',

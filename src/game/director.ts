@@ -8,12 +8,13 @@ import { TRICKS } from '../sim/tricks';
 import { charmName, flipWords, graveName, legendWords, nm, overWords, stageName, styleWords, synergyWords, trickCallWords } from '../ui/deck/names';
 import { tr } from '../ui/deck/hud';
 import { FIRST_RUN_STOMP, FREE_TUMBLE_Z, LANTERN, type Sim, type SimEvent } from '../sim/sim';
-import type { StyleTone } from '../ui/contract';
+import type { GhostKind, StyleTone } from '../ui/contract';
 import { CRASH_PACK_NEAR_M, IDLE_FEEL, NAMED, POP_DEFER, WHISKER_GAP, WHISKER_SPEED, type Beat, type BeatLogEntry, type BeatOf, type Feel, type GhostRef } from './beats';
 import { FinaleTracker } from './finales';
 import type { GhostPose, GhostTrack, RaceEvent } from './ghosts';
 import { GRAVE_GIFTS, GRAVE_PAST, type Graveyard } from './graveyards';
 import type { Marquee } from './marquee';
+import type { RunGoal } from './goals';
 import { FLOW_FULL, skillMult } from './intensity';
 import { friendBeatenText } from './progress';
 import { figure, placeAtFinish } from './standing';
@@ -42,6 +43,20 @@ const HERO_LIP_PAST = 14;
 /** A save's first run keeps its first seconds to one idea at a time (round 8): no start-line call, no slipstream or
  *  slingshot callout and no mission or unlock pop before this (s). A pass is still called. */
 export const FIRST_QUIET_S = 15;
+
+/** Round 12 (q2, R1): the goals said on the snow: a rider (the call's card when it names them), your grudge, the next
+ *  mountain's ghosts, a mission, your best. A friend's challenge, The Twelve's duel and last race have cards of their own;
+ *  a first time here is Ride's alone. */
+export const GOAL_CARD: ReadonlySet<RunGoal['kind']> = new Set(['rider', 'grudge', 'unlock', 'mission', 'best']);
+
+/** Round 12 (q2, R1): in the last stretch the goal's rider holds the pill while this near (s at your speed). */
+export const GOAL_HOLD_S = 3;
+
+/** Round 12 (q2, R1): whether a rider of the field is the run's goal: the rider it names, or your best for a best. */
+export function isGoalRider(g: RunGoal, e: { name: string; kind: GhostKind }): boolean {
+  if (g.kind === 'best') return e.kind === 'you';
+  return (g.kind === 'rider' || g.kind === 'grudge' || g.kind === 'friend' || g.kind === 'duel') && !!g.name && e.kind !== 'you' && e.name === g.name;
+}
 
 /** Round 12 (q2): a save's first run names nothing it jumped before this (s): nothing new speaks in run 1's first 20 s
  *  (DECISIONS 454). Its clears before then keep "Jumped over it". */
@@ -134,6 +149,9 @@ export interface DirectorRun {
   graveyards?: ReadonlyArray<Graveyard>;
   /** The run's marquee moments (marquee.ts), in order down the course. */
   marquee?: ReadonlyArray<Marquee>;
+  /** Round 12 (q2, R1): the run's goal (game/goals.ts runGoal, app.ts this.goal): said once after the start-line call,
+   *  by the call itself when it names the goal's rider (goalCall); its rider holds the pill in the last stretch. */
+  goal?: RunGoal | null;
 }
 
 export interface DirectorFrame {
@@ -414,6 +432,8 @@ export class Director {
   private leading = false;
   private call: { id: number; at: number } | null = null;
   private callDone = false;
+  /** Round 12 (q2, R1): the run's goal has been said (by the call, or its own card), or will not be. */
+  private goalDone = false;
   /** A field is lined up for the start-line call but its ghost is not ready yet (pops wait for it). */
   private callWaiting = false;
   /** Run clock when the first track of the field was ready (-1 until then). */
@@ -739,6 +759,7 @@ export class Director {
     this.leading = false;
     this.call = null;
     this.callDone = false;
+    this.goalDone = false;
     this.callWaiting = false;
     this.fieldReadyAt = -1;
     this.heldNext = null;
@@ -1467,6 +1488,7 @@ export class Director {
       this.metronome(f, sim);
       this.tricks(f, sim, now);
       this.raceCall(f, sim, now);
+      this.goalCall(f, sim);
     }
     if (!live) this.pops.length = 0;
 
@@ -1541,7 +1563,9 @@ export class Director {
     }
     // (Round 8: a showdown holds the pill and its ring on its rival, ahead of any duel, so the player sees who they
     // race and who leads the race to the marker is its gap.)
-    const rv = rivalPick(steady, this.gapOf(this.showdownId ?? duelId, f), this.gapOf(callUp, f), this.gapOf(this.rivalHold ? this.rivalHold.id : null, f));
+    // (Round 12, q2, R1: in the last stretch the run's goal rider holds the pill while within GOAL_HOLD_S of you.)
+    const goalUp = this.goalInStretch(f, sim);
+    const rv = rivalPick(goalUp ?? steady, this.gapOf(this.showdownId ?? duelId, f), this.gapOf(callUp, f), this.gapOf(this.rivalHold ? this.rivalHold.id : null, f));
     // One number for the pill and the edge chip, held on this clock (C12); the race maths keep raw.
     if (rv) out.rival = { id: rv.id, gap: this.gapRead.show(rv.id, rv.gap, now), raw: rv.gap };
     // (Round 12, q2, R3: the last stretch says the gap in seconds, one held number for the pill and the edge chip.)
@@ -2048,7 +2072,30 @@ export class Director {
     if (t.entry.kind === 'friend' && run.friend) sr += ` ${tr('sr.call.rode', { name, figure: figure({ time: run.friend.time ?? null, distance: run.friend.distance }) })}`;
     else if (t.entry.kind === 'grudge' && g) sr += ` ${g.streak >= 2 ? tr('sr.call.beatRuns', { name, n: g.streak }) : tr('sr.call.beatLast', { name })}`;
     else if (t.entry.kind === 'you') sr += ` ${tr('sr.call.best', { figure: figure({ time: run.bestTimeAtStart ?? null, distance: run.bestDistAtStart }) })}`;
-    this.push({ type: 'raceCall', tick: sim.tick, ghost, word: pick.word, sr }, sim);
+    // (Round 12, q2, R1: a call naming the run's goal is the goal's card.)
+    const rg = run.goal;
+    const goal = rg && GOAL_CARD.has(rg.kind) && isGoalRider(rg, t.entry) ? { time: rg.time ?? null } : undefined;
+    if (goal) this.goalDone = true;
+    this.push({ type: 'raceCall', tick: sim.tick, ghost, word: pick.word, sr, ...(goal ? { goal } : {}) }, sim);
+  }
+
+  /**
+   * Round 12 (q2, R1): the run's goal, once, after the start-line call (made, or given up on), when the call did not say
+   * it: the field has spread by then, the race has arrived (callAtS), and the Voice puts it a card after the call's.
+   * Never on a save's first run (its goal is Ride's alone), nor for The Twelve's duel or last race, whose start cards say
+   * them.
+   */
+  private goalCall(f: DirectorFrame, sim: Sim): void {
+    const run = this.run;
+    if (this.goalDone || !run || !this.callDone || this.callWaiting) return;
+    this.goalDone = true;
+    const g = run.goal;
+    if (!g || !GOAL_CARD.has(g.kind) || sim.config?.firstRun) return;
+    const t = f.tracks.find((k) => isGoalRider(g, k.entry));
+    // (A rider goal whose rider is not in the field this run is not said: there is no one to beat on the snow.)
+    if ((g.kind === 'rider' || g.kind === 'grudge') && !t) return;
+    const kind: GhostKind = g.kind === 'best' ? 'you' : t ? t.entry.kind : 'pool';
+    this.push({ type: 'goal', tick: sim.tick, goal: g, kind }, sim);
   }
 
   /** Mission and unlock pops: polled at 2 Hz, then held until nothing else owns the moment. */
@@ -2176,6 +2223,17 @@ export class Director {
 
   /** A ghost the rival pill may name: still riding (a ghost over the line has left the race), and ahead
    *  or no more than RIVAL_BEHIND_M behind. */
+  /** Round 12 (q2, R1): the run's goal rider in the last stretch, still riding and within GOAL_HOLD_S of you, else null. */
+  private goalInStretch(f: DirectorFrame, sim: Sim): { id: number; gap: number } | null {
+    const g = this.run?.goal;
+    if (!g || (g.kind !== 'rider' && g.kind !== 'grudge' && g.kind !== 'friend' && g.kind !== 'best')) return null;
+    const left = sim.course.finishZ - sim.distance;
+    if (!(left > 0 && left <= LAST_STRETCH_M)) return null;
+    const t = f.tracks.find((k) => k.ready && isGoalRider(g, k.entry));
+    const r = t ? this.riderGap(t.entry.id, f) : null;
+    return r && Math.abs(r.gap) / Math.max(8, sim.s.speed) <= GOAL_HOLD_S ? r : null;
+  }
+
   private riderGap(id: number | null, f: DirectorFrame): { id: number; gap: number } | null {
     if (id === null) return null;
     const p = f.poses.get(id);
