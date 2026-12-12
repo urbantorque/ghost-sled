@@ -10,6 +10,9 @@
 # can be put to its source, scripts/playtest/r11-perf2-alloc.mjs.)
 #   root  default C:/Users/roger/OneDrive/Desktop/Ghost Sled/shots/r12/g6 (git-ignored)
 #   lane  the heavy slot's name, default r12-g6 (use your lane's, e.g. r12-main)
+# (After the critics' recheck: it builds only when the take prints `heavy`, never on the take's exit code alone, which a
+# take killed under Git Bash gives as 0. A TERM, INT or HUP that reaches it while it waits on its take is acted on only
+# when the take returns.)
 set -u
 MAIN="C:/Users/roger/OneDrive/Desktop/Ghost Sled"
 C="${1:?usage: g6-build.sh <commit> [root] [lane]}"
@@ -25,9 +28,8 @@ src="$ROOT/src-$sha"
 # give of a slot this lane does not hold does nothing.)
 trap 'rm -rf "$src"; bash "$SLOT" give-heavy "$LANE" >/dev/null' EXIT
 trap 'exit 143' TERM INT HUP
-bash "$SLOT" take-heavy "$LANE" >/dev/null
-st=$?
-[ "$st" = 0 ] || { echo "no heavy slot (exit $st): not building"; exit 2; }
+got=$(bash "$SLOT" take-heavy "$LANE")
+[ "$got" = heavy ] || { echo "no heavy slot (the take said: $got): not building"; exit 2; }
 rm -rf "$src"
 mkdir -p "$src"
 git -C "$MAIN" archive "$sha" src public index.html vite.config.ts tsconfig.json package.json | tar -x -C "$src" || { echo "archive failed"; exit 1; }

@@ -4,6 +4,10 @@
 # machine's state as it starts (state.sh).
 #   scripts/playtest/g0/g0batch.sh <base> <out-dir> <jobs-file> [lane]
 # A jobs line is `name|{ ...g0probe.js cfg... }` (blank lines and lines starting with # are skipped).
+# (After the critics' recheck: it goes on only when the take prints the slot it took (`slot1`), never on the take's exit
+# code alone, which a take killed under Git Bash gives as 0; and it closes its browser session only after a take it won,
+# so a script stopped before its take touches no browser. A TERM, INT or HUP that reaches it while it waits on its take
+# is acted on only when the take returns: bash runs a trap after the command it is waiting on.)
 B="$1"; OUT="$2"; JOBS="$3"; LANE="${4:-r12-g1-shots}"
 HERE="$(cd "$(dirname "$0")" && pwd)"
 ROOT="$(cd "$HERE/../../.." && pwd)"
@@ -15,8 +19,9 @@ log() { echo "$(date +%H:%M:%S) $*" | tee -a "$OUT/batch.log"; }
 others() { powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -File "$(cygpath -w "$HERE/others.ps1")" 2>/dev/null | tr -dc '0-9'; }
 # (DECISIONS 456: the give is armed before the take, so any end gives the slot back, a syntax error or a kill included:
 # a signal ends the script through the EXIT trap. A give of a slot this lane does not hold does nothing.)
+HELD=0
 closeall() {
-  playwright-cli -s="$S" close >/dev/null 2>&1
+  [ "$HELD" = 1 ] && playwright-cli -s="$S" close >/dev/null 2>&1
   bash "$SLOT" give "$LANE" >/dev/null
   log "browser closed, slot given back"
 }
@@ -26,10 +31,13 @@ log "waiting for the browser slot as $LANE"
 # (A take can race a heavy take in the same second, as at 04:21 on 9 December: look again after it, and with the heavy
 # slot held, give the browser slot back and wait again.)
 while :; do
-  bash "$SLOT" take "$LANE" >/dev/null || { log "no slot: stopping"; exit 3; }
+  got=$(bash "$SLOT" take "$LANE")
+  [[ "$got" == slot* ]] || { log "no slot (the take said: $got): stopping"; exit 3; }
+  HELD=1
   sleep 3
   [ -f "C:/Users/roger/OneDrive/Desktop/Ghost Sled/shots/r8/slots/heavy/owner" ] || break
   bash "$SLOT" give "$LANE" >/dev/null
+  HELD=0
   log "raced a heavy take: slot given back"
   sleep 20
 done

@@ -8,13 +8,19 @@
 #     mountains       a comma list of indexes into the title's order (0 Pinecrest, 1 Frostfang, 2 Ember Ridge, 3 Sakura,
 #                     4 Lanternfall, 5 the Old Run, 6 Gullhaven, 7 Gablefall), default 0,1,5
 #     rounds          ABBA rounds a mountain, default 2 (four pages a side over two rounds)
-#     lane            the browser slot's name, default r12-g6-shots; the browser session is r12-g6
+#     lane            the browser slot's name, default r12-g6-shots; the browser session takes the lane's name too
 #     port            the server's, default 4922 (the g1 lane's; take your lane's own)
+#   G6_SESSION=<name>: the browser session, the lane's name by default (until the recheck every lane's was r12-g6, and a
+#   second g6.sh's exit could close the first one's live browser).
 #   G6_EXTRA='{ tier: "forced", seconds: 20 }' adds g6.js settings to every page.
 #   G6_PAGE_S=<s>: a page's time limit (300, or 1,200 for `mode: 'session'`).
 #   G6_FLAT=1: no server of its own; both sides are the page already served at the port (a dev server, or one build),
 #   told apart by G6_EXTRA's tierA/tierB or qa/qb (dist-a and dist-b are then only names).
 # Every page's state as it starts and ends goes to <out>/state.log (the slots, the CPU, the battery, other browsers).
+# (After the critics' recheck: it goes on only when the take prints the slot it took (`slot1`), never on the take's exit
+# code alone, which a take killed under Git Bash gives as 0; and it closes its browser session only after a take it won,
+# so a script that stops before its take (its port taken, no slot) touches no browser. A TERM, INT or HUP that reaches it
+# while it waits on its take is acted on only when the take returns: bash runs a trap after the command it waits on.)
 set -u
 A="${1:?usage: g6.sh <dist-a> <dist-b> <out-dir> [mountains] [rounds] [lane] [port]}"
 B="${2:?}"
@@ -28,7 +34,7 @@ HERE="$(cd "$(dirname "$0")" && pwd)"
 ROOT="$(cd "$HERE/../../.." && pwd)"
 SLOT="$MAIN/scripts/playtest/browser-slot.sh"
 CONF="$MAIN/.playwright/cli-headless.config.json"
-S="${G6_SESSION:-r12-g6}"
+S="${G6_SESSION:-$LANE}"
 BASE="http://127.0.0.1:$PORT/"
 mkdir -p "$OUT"
 log() { echo "$(date +%H:%M:%S) $*" | tee -a "$OUT/batch.log"; }
@@ -41,8 +47,9 @@ PAGE_S="${G6_PAGE_S:-$PAGE_S}"
 SERVER=""
 # (DECISIONS 456: armed before the server and the take, so any end, a kill included, closes the browser, gives the slot
 # back and stops the server. A give of a slot this lane does not hold does nothing.)
+HELD=0
 done_() {
-  playwright-cli -s="$S" close >/dev/null 2>&1
+  [ "$HELD" = 1 ] && playwright-cli -s="$S" close >/dev/null 2>&1
   bash "$SLOT" give "$LANE" >/dev/null
   [ -n "$SERVER" ] && kill "$SERVER" 2>/dev/null
   log "browser closed, slot given back, server stopped"
@@ -56,13 +63,13 @@ if [ "$FLAT" != 1 ]; then
   kill -0 "$SERVER" 2>/dev/null || { log "the server did not start (port $PORT taken?)"; exit 1; }
 fi
 log "waiting for the browser slot as $LANE"
-bash "$SLOT" take "$LANE" >/dev/null
-st=$?
-if [ "$st" != 0 ]; then
-  log "no browser slot (exit $st): stopping"
+got=$(bash "$SLOT" take "$LANE")
+if [[ "$got" != slot* ]]; then
+  log "no browser slot (the take said: $got): stopping"
   exit 3
 fi
-log "slot taken"
+HELD=1
+log "slot taken ($got)"
 state() { bash "$MAIN/scripts/playtest/g0/state.sh" 2>/dev/null || date '+%F %T'; }
 playwright-cli -s="$S" open --config="$CONF" >/dev/null 2>&1
 # (A fresh browser's first loads wait 9 to 13 s: both builds warmed before anything is timed.)

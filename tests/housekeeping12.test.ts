@@ -47,7 +47,7 @@ describe('round 12 housekeeping: ?gpu retired, the pass probe dev-only', () => {
 // the take, so any end gives the slot back, and turns a kill into an exit. Each step is a real line of the script, not a
 // comment.)
 describe('the g1 and g6 scripts that take a slot give it back on any end', () => {
-  for (const f of ['scripts/playtest/g1/g1batch.sh', 'scripts/playtest/g6/g6.sh', 'scripts/playtest/g6/g6-build.sh']) {
+  for (const f of ['scripts/playtest/g1/g1batch.sh', 'scripts/playtest/g6/g6.sh', 'scripts/playtest/g6/g6-build.sh', 'scripts/r12/g1-jobs.sh']) {
     it(f, () => {
       const lines = readFileSync(f, 'utf8').split(/\r?\n/).filter((l) => !/^\s*#/.test(l));
       const at = (re: RegExp): number => lines.findIndex((l) => re.test(l));
@@ -64,4 +64,38 @@ describe('the g1 and g6 scripts that take a slot give it back on any end', () =>
       if (server >= 0) expect(server).toBeGreaterThan(onKill);
     });
   }
+});
+
+// (After the critics' recheck, the lanes file's rule: a take killed under Git Bash can return 0, and a caller that trusted
+// it opened a browser with no slot, on 11 December at 12:12. A caller goes on only on the word the take prints, and closes
+// its browser session only after a take it won: one that stops before its take, or a second script on the same port,
+// closes nobody's browser.)
+describe('the g1 and g6 scripts go on only on the word the take prints, and close only a browser they opened', () => {
+  const browsers = ['scripts/playtest/g1/g1batch.sh', 'scripts/playtest/g6/g6.sh', 'scripts/r12/g1-jobs.sh'];
+  for (const f of [...browsers, 'scripts/playtest/g6/g6-build.sh']) {
+    it(f, () => {
+      const lines = readFileSync(f, 'utf8').split(/\r?\n/).filter((l) => !/^\s*#/.test(l));
+      const at = (re: RegExp): number => lines.findIndex((l) => re.test(l));
+      const heavy = !browsers.includes(f);
+      // (Every take's word is read, and none is trusted by its exit code.)
+      for (const l of lines.filter((x) => /"\$SLOT" take/.test(x))) expect(l, l).toMatch(/^\s*got=\$\(bash "\$SLOT" take(-heavy)? "\$LANE"\)\s*$/);
+      const take = at(/got=\$\(bash "\$SLOT" take/);
+      const word = at(heavy ? /\[ "\$got" = heavy \] \|\|/ : /\[\[ "\$got" (==|!=) slot\* \]\]/);
+      expect(take).toBeGreaterThan(0);
+      expect(word).toBe(take + 1);
+      if (heavy) return;
+      // (The session is closed in the exit trap only once HELD is set, and HELD only after the word, before the browser.)
+      const closes = lines.filter((l) => /playwright-cli -s="\$S" close/.test(l));
+      expect(closes.length).toBeGreaterThan(0);
+      for (const l of closes) expect(l).toMatch(/^\s*\[ "\$HELD" = 1 \] && playwright-cli -s="\$S" close/);
+      const held = lines.findIndex((l, i) => i > take && /^\s*HELD=1\s*$/.test(l));
+      const open = at(/playwright-cli -s="\$S" open/);
+      expect(held).toBeGreaterThan(word);
+      expect(open).toBeGreaterThan(held);
+    });
+  }
+
+  it('g6.sh names its browser session after its lane, not one name for every lane', () => {
+    expect(readFileSync('scripts/playtest/g6/g6.sh', 'utf8')).toMatch(/^S="\$\{G6_SESSION:-\$LANE\}"$/m);
+  });
 });
