@@ -49,7 +49,7 @@ for (const id of ONLY) {
       const o = { hold: -1, row: -1, gate: -1, lane: -1, card: -1, z: 0 };
       let first = true;
       ride(pilot, m, seedOf(i), {
-        maxSeconds: 40,
+        maxSeconds: 90,
         after: (sim: Any) => {
           const g = sim.charmGates[0];
           if (first) {
