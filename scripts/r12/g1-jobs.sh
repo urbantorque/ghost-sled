@@ -4,7 +4,8 @@
 # scripts/playtest/g1/jobsready.js: the mid-50 save, its title, Ride, then six runs carried to the line, each results
 # held 3 or 6 s before Run Again, with the Trial open (`&trials`). It reads the first frame each of the App's dailyReady,
 # cupReady and trialReady, every worker made and ended, and the kept worker's heap. About 20 minutes. Then:
-#   node scripts/r12/g1-jobsum.cjs <out>/jobs
+#   node scripts/r12/g1-jobsum.cjs <out>/jobs      (each field's arrival, the workers, the heaps)
+#   node scripts/r12/g1-jobsread.cjs <out>/jobs    (each job's post and reply or end, the title's Daily against Ride, run 2)
 #   bash scripts/r12/g1-jobs.sh <dist-a> <dist-b> <out-dir> [lane] [port]
 #     dist-a, dist-b  two builds from scripts/playtest/g6/g6-build.sh (a: the base, b: the commit measured)
 #     lane            the browser slot's name and the browser session's, default r12-g1-jobs (take your lane's own)
