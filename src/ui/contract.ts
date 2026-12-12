@@ -388,6 +388,9 @@ export interface ResultsModel {
   /** This run's stats that beat the player's own lifetime record (never on a first record). */
   records?: Array<'bestCombo' | 'perfects' | 'maxAir'>;
   mountain: string;
+  /** Round 12 (q2, r1's n34): the mountain just ridden as the moment names it (deck names.ts mountainOn: "Frostfang",
+   *  "Frostfang, mirrored"). Absent or null on a Daily or a Cup. */
+  where?: string | null;
   mood: string;
   canRevive: boolean;
   canDouble: boolean;

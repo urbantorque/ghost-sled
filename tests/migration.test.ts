@@ -4,7 +4,7 @@ import { anchorFor, pickField } from '../src/game/field';
 import { runAgainLabel } from '../src/game/progress';
 import { boardOf, medalsHeld, spotOn } from '../src/game/ladder';
 import { SAVE_KEY, type Climb, type SaveData, SaveStore, oldBest, recordOk, retireGrudge, rideableGrudge } from '../src/game/save';
-import { settleBest, settleGrudge, settleRun, topScore } from '../src/game/settle';
+import { settleBest, settleGrudge, settleRun, settleWinTop, topScore, winTop } from '../src/game/settle';
 import { FINISH_Z } from '../src/game/standing';
 import { ChaosEvent, Mood } from '../src/sim/chaos';
 import { MOUNTAINS } from '../src/sim/mountains';
@@ -201,6 +201,27 @@ describe('a new best on the new course', () => {
     expect(slow).toEqual({ newTop: true, newTime: false });
     expect(d.best.pinecrest).toMatchObject({ time: 190, topScore: 12000 });
     expect(topScore(d.best.pinecrest)).toBe(12000);
+  });
+
+  it('a best score is a window run\'s against window runs: an old score that kept the coast never decides it (round 12, q2)', () => {
+    const d = load();
+    const rec = (n: number) => () => recordToString(run('Nico', n, 900));
+    // (An old best with the coast: 9,000 points. The first window run scores 4,000: kept, no best score said.)
+    settleBest(d, 'pinecrest', null, { score: 9000, distance: 3000, time: null, splits: [], record: rec(1) });
+    const at = { ...d.best.pinecrest };
+    settleBest(d, 'pinecrest', at, { score: 4000, distance: 2000, time: null, splits: [], record: rec(2) });
+    expect(settleWinTop(d, 'pinecrest', winTop(at), 4000, true)).toBe(false);
+    expect(winTop(d.best.pinecrest)).toBe(4000);
+    expect(topScore(d.best.pinecrest)).toBe(9000);
+    // (The next window run, 5,000: a best score here, under the old 9,000.)
+    const at2 = { ...d.best.pinecrest };
+    settleBest(d, 'pinecrest', at2, { score: 5000, distance: 2100, time: null, splits: [], record: rec(3) });
+    expect(settleWinTop(d, 'pinecrest', winTop(at2), 5000, true)).toBe(true);
+    expect(winTop(d.best.pinecrest)).toBe(5000);
+    // (Lower, or a run without the window: nothing moves.)
+    expect(settleWinTop(d, 'pinecrest', 5000, 4500, true)).toBe(false);
+    expect(settleWinTop(d, 'pinecrest', 5000, 8000, false)).toBe(false);
+    expect(winTop(d.best.pinecrest)).toBe(5000);
   });
 });
 

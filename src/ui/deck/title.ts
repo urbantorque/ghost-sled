@@ -70,8 +70,10 @@ export const TITLE = {
   // (Round 10, wave B, the fifth reader round: "SnowdropYeti’s best: 2.1 s faster" read as a rider in the next race,
   // "who is that?". It is a time on this mountain to beat.)
   // (The seventh: "2.1 s faster" read either way, they faster or you to go faster. It says whose is faster.)
-  'title.ride.rungWhy': 'Beat {name}’s time here: {gap} faster than yours',
-  'title.ride.rungAria': 'Ride {where}. Beat {name}’s time here, {gap} faster than yours',
+  // (Round 12, q2: r1's readers took "Beat Nessa Lumen’s time here" under Run Again for a rider in the race just ridden
+  // who beat them. It is the mountain's board; "ladder" is named only from run 11, reached.ts.)
+  'title.ride.rungWhy': 'Beat {name}’s time on this mountain’s board: {gap} faster than yours',
+  'title.ride.rungAria': 'Ride {where}. Beat {name}’s time on this mountain’s board, {gap} faster than yours',
   // Round 12 (R1, DECISIONS 454): the run's one goal, which Ride names on every run (game/goals.ts runGoal). Each is a
   // thing to beat: readers knew the goal 10 of 10 where Ride named one, and 0 of 10 where it named only the mountain.
   // A rider called or promised a rematch, with their time here when they have one (R0: "Her time 1:49.8" was read as

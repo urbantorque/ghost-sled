@@ -85,7 +85,7 @@ import { type BestRun, type Climb, Grudge, INTROS_KEPT, INTROS_SEEN_KEPT, SHELF_
 import { introOf, noteReached, pieceAsked, reachAt, reachOf } from './reached';
 import { tt } from '../ui/deck/title';
 import { sledLine, tg } from '../ui/deck/garage';
-import { charmName, eventWords, hourWords, moodWords, mountainLine, mountainName, nm, pieceName, riderSaid, sledName, stageName } from '../ui/deck/names';
+import { charmName, eventWords, hourWords, moodWords, mountainLine, mountainName, mountainOn, nm, pieceName, riderSaid, sledName, stageName } from '../ui/deck/names';
 import { type Verdict, verdictOf } from './verdict';
 import { momentLine } from '../ui/momentcopy';
 import { raceName, twelveBio } from '../ui/deck/twelve';
@@ -99,7 +99,7 @@ import { useFixture } from './devsave';
 import { feelSave, feelStorage, feelSwitches, feelTag } from './feeldev';
 import { POOL_IDS, loadPool, poolFor, poolReady } from './pools';
 import { later, openLater } from './later';
-import { type GrudgeRow, type SettleResult, Settlement, cupMedalNow, dailyMedalNow, dailyStreakNow, isNemesis, type MedalThresholds, medalFor, medalsFor, settleBest, settleGrudge, settleRun, topScore } from './settle';
+import { type GrudgeRow, type SettleResult, Settlement, cupMedalNow, dailyMedalNow, dailyStreakNow, isNemesis, type MedalThresholds, medalFor, medalsFor, settleBest, settleGrudge, settleRun, settleWinTop, topScore, winTop } from './settle';
 import { inReach } from './pacer';
 import { PLAIN_SHOT, type TitleShot, devShot, reelField, titleShot } from './keyart';
 import { CROWN_GIFTS, DUEL_GIFTS, type Duel, KING, TWELVE, type TwelveOutcome, duelMountain, duelOn, duelRecord, duelStartLine, finalField, gateLine, hasBeaten, homeTime, lockText, mountainOpen, nextDuel, outcomeLine, poolStanding, readTwelve, settleTwelve, tallyLine, waitingRider, withheldRiders } from './twelve';
@@ -2762,7 +2762,7 @@ export class App {
       bestDistAtStart: d.best[key]?.distance ?? 0,
       bestTimeAtStart: d.best[key]?.time ?? null,
       bestSplitsAtStart: d.best[key]?.splits ?? null,
-      bestScoreAtStart: topScore(d.best[key]),
+      bestScoreAtStart: winTop(d.best[key]),
       bestComboAtStart: d.stats.bestCombo,
       grudgeAtStart: g ? { name: g.name, record: g.record, them: g.them ?? 1, streak: g.streak ?? 1 } : null,
       friend: goal ? { name: goal.name, distance: goal.standing.distance, time: goal.standing.time } : null,
@@ -3750,10 +3750,14 @@ export class App {
     const at = this.bestAtStart;
     // (Round 12, dev server only: a feel run's best keeps no record, so no "you" ghost rides it on today's handling: a
     // record carries no feel candidate. feeldev.ts.)
+    const winWas = winTop(at);
     const best = settleBest(d, key, at, { score, distance: sim.distance, time: this.youStanding(sim).time, splits: sim.stageTicks.map((t) => t / 60), record: () => (import.meta.env.DEV && FEEL?.sim ? '' : recordToString(run.toRecord(d.name))) });
+    // (Round 12, q2, r1's item 8: a best score is a window run's against window runs: the run's "New best score" reads
+    // the same, bestScoreAtStart.)
+    const winBest = settleWinTop(d, key, winWas, score, sim.w);
     // (Round 10: a best alone no longer sends happytime, which a new player's early runs did almost every time; the
     // results send it for a real achievement: progress.ts happyFor.)
-    if (best.newTop) this.newBestThisRun = true;
+    if (sim.w ? winBest : best.newTop) this.newBestThisRun = true;
     if (best.newTime) this.newBestTime = true;
     // (Round 12, r1 item 8: a new best time pays for the seconds it takes off inside the course's window, bronze to
     // gold, on the run's own gifts line beside runPay and the passes: progress.ts bestPay. Once a run; never on a Daily,
@@ -4062,7 +4066,7 @@ export class App {
       distance: sim.distance,
       finish,
       finishZ: sim.course.finishZ,
-      best: topScore(d.best[key]) || sim.score,
+      best: winTop(d.best[key]) || topScore(d.best[key]) || sim.score,
       newBest: this.newBestThisRun,
       giftsEarned: runPay(sim) + this.passBonus + this.bestPaid,
       bestPaid: this.bestPaid,
@@ -4077,6 +4081,7 @@ export class App {
       maxAir: sim.stats.maxAirtime,
       records: [...this.recordsThisRun],
       mountain: mountainName(this.mountain.id),
+      where: mountainOn(this.mountain.id, this.mirroredView()),
       mood: moodWords(moodInfo(this.chaos.mood).key).name,
       canRevive: offer.offer === 'revive',
       canDouble: offer.offer === 'double',
@@ -4137,7 +4142,7 @@ export class App {
       comboPaid: this.teach.paid,
       // (Round 12, R1: the verdict in the points line's place, the run's goal for its payoff, and the next run's goal,
       // chosen after Run Again's promise (againWords, above), as the press will choose it.)
-      verdict: this.verdictNow(sim, you, unlockedMountains.length > 0),
+      verdict: this.verdictNow(sim, you),
       // (Round 12, R1: what the Voice may have dropped in the run, said in Details.)
       // (Round 12: your best's ghost in this race was set before the window's rules, as the best held when it started.)
       bestOld: !!this.bestAtStart && oldRules(this.bestAtStart),
@@ -4509,17 +4514,15 @@ export class App {
 
   /** Round 12 (R1, R4): the verdict on this run (verdict.ts): against the last run here and the best as it started,
    *  with the stage each fall came in and the set pieces lost. A night's leg and a Trial have their own lines. */
-  private verdictNow(sim: Sim, you: Standing, opening = false): Verdict | null {
+  private verdictNow(sim: Sim, you: Standing): Verdict | null {
     if (this.night || this.trialRun) return null;
     const stages = sim.course.stages.map((s, i, all) => (i === all.length - 1 ? td('details.stage.last') : stageName(s)));
     const lost = this.spineFacts.moments.flatMap((m) => {
       const p = m.won ? undefined : sim.plays.find((q) => q.key === m.key);
       return p ? [{ name: pieceName(p.key), stage: p.stage }] : [];
     });
-    // (Round 12, R1, dev server only: `?r12open=soft` words a slower run that opened a mountain without "slower", R0's
-    // other way, for the readers and the blind critic to set against the honest line, which is the default.)
-    const soft = import.meta.env.DEV && opening && DEV.get('r12open') === 'soft';
-    return verdictOf({ time: you.time, last: this.lastAtStart, best: this.bestAtStart, newBest: this.newBestTime, laps: stageSeconds(sim.stageTicks), stages, fallsIn: this.fallsIn, lost, soft });
+    // (Round 12, q2: the honest line ships on a slower run that opened a mountain; r1's dev switch for the soft one is gone.)
+    return verdictOf({ time: you.time, last: this.lastAtStart, best: this.bestAtStart, newBest: this.newBestTime, laps: stageSeconds(sim.stageTicks), stages, fallsIn: this.fallsIn, lost });
   }
 
   /** Round 12 (R1): the run's one goal on the mountain picked now (goals.ts runGoal): the title's Ride names it, the

@@ -735,6 +735,14 @@ export function mountainShort(id: string): string {
   const k = `mountain.${id}.short`;
   return has(k) ? nm(k) : mountainName(id);
 }
+/** Round 12 (q2, r1's n34): the mountain as the results' moment names it ("Across the line 2:09.6 on Frostfang"): its
+ *  short name as Ride's button says it, a "The" kept ("The Old Run"), and mirrored said. Null on a Daily or a Cup,
+ *  which their own words name. */
+export function mountainOn(id: string, mirrored: boolean): string | null {
+  if (id === 'daily' || id === 'cup') return null;
+  const name = /^The /.test(mountainName(id)) ? mountainName(id) : mountainShort(id);
+  return mirrored ? nm('mountain.mirrored', { name }) : name;
+}
 /** A mountain's one line: what it is like to ride. */
 export function mountainLine(id: string): string {
   const k = `mountain.${id}.line`;

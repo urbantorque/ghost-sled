@@ -110,6 +110,7 @@ export const RESULTS = {
   'results.moment.medalDaily': '{medal} on today’s Daily',
   'results.moment.medalCup': '{medal} in this week’s Cup',
   'results.moment.across': 'Across the line',
+  'results.moment.on': 'on {mountain}',
   'results.moment.first': 'First down the mountain',
   'results.moment.podium': 'On the podium',
   'results.moment.of': 'of {n}',
@@ -132,8 +133,6 @@ export const RESULTS = {
   'results.verdict.best': 'best {time}',
   'results.verdict.join': '{a} · {b}',
   'results.verdict.wreck': 'Last time you finished in {time}',
-  // (Round 12, dev only, ?r12open=soft: a slower run that opened a mountain, R0's other way, set against the honest line.)
-  'results.verdict.lastTime': 'Last time {time}',
   // (Where the time went, and so what to try: the stage with the most to find, and what cost it there.)
   'results.find': '{gap} to find in {stage}',
   'results.find.still': '{gap} still to find in {stage}',
@@ -149,6 +148,9 @@ export const RESULTS = {
   /** What a reader hears for beat one. */
   'results.sr.moment': '{figure}. {word}.',
   'results.sr.momentTime': '{figure}. {word}, {time}.',
+  // Round 12 (q2, r1's n34): the mountain just ridden, after the word and the time.
+  'results.sr.momentOn': '{figure}. {word} on {mountain}.',
+  'results.sr.momentTimeOn': '{figure}. {word}, {time} on {mountain}.',
   'results.sr.withFact': '{head} {fact}.',
   /** The one button's key, beside it on a desk or a pad. */
   'results.key.go': 'Space',

@@ -209,6 +209,25 @@ export function topScore(b: BestRun | null | undefined): number {
   return b ? (b.topScore ?? b.score) : 0;
 }
 
+/** Round 12 (q2): your highest score here on a window run (BestRun.winTop), 0 with none. */
+export function winTop(b: BestRun | null | undefined): number {
+  return b?.winTop ?? 0;
+}
+
+/**
+ * Round 12 (q2, r1's item 8): a window run's score kept apart (BestRun.winTop), after settleBest (which may have made a
+ * new best of it). `prev` is the window top the run set out to beat. Returns whether it is a new best score here: only
+ * against an earlier window run's, so an old score that kept the coast never decides it, and a mountain's first window
+ * run is no best score (its first run here says so). Without the window nothing is kept.
+ */
+export function settleWinTop(d: SaveData, key: string, prev: number, score: number, window: boolean): boolean {
+  const b = d.best[key];
+  if (!window || !b) return false;
+  const top = Math.max(prev, score);
+  if (top > 0) b.winTop = top;
+  return prev > 0 && score > prev;
+}
+
 /** The run as settleBest reads it. `record` is called only if the run becomes your best. */
 export interface BestInput {
   score: number;

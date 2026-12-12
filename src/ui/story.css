@@ -131,6 +131,16 @@
   align-self: center;
 }
 
+/* Round 12 (q2, r1's n34): the mountain just ridden, after the time: the word's italic, a step down in size and weight
+   and dimmed, its capitals as written, so the headline stays the place, the word and the time. */
+.gs9-mo-where {
+  color: var(--text-dim, rgba(245, 243, 255, 0.86));
+  font-size: 0.7em;
+  font-weight: var(--fw-label);
+  letter-spacing: 0;
+  text-transform: none;
+}
+
 /* The time in the word's italic 900, a step larger than its capitals so the figure stands as one (ART.md 10: the place,
    its word and the time in italic 900). Round 9, the feelui lane: upright at 800 and a fifth smaller, it read as a
    caption to the word. */

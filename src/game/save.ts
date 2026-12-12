@@ -65,6 +65,10 @@ export interface BestRun {
   splits?: number[];
   /** Your highest style score here, whichever run set it (`score` is the best run's own). */
   topScore?: number;
+  /** Round 12 (q2, r1's item 8): your highest score here on a window run (the round 12 sim's rules, no coast), whichever
+   *  run set it: "New best score" in the run and Details' "your best here" read it, so an old score that kept the coast
+   *  never stands against a window run. Absent until a window run is settled here. */
+  winTop?: number;
 }
 
 export interface Grudge {
@@ -392,6 +396,7 @@ function loadBest(p: unknown, archive: Archive): Record<string, BestRun> {
     if (!isNum(v.time) || v.time <= 0) delete b.time;
     if (!Array.isArray(v.splits) || !v.splits.every(isNum)) delete b.splits;
     if (!isNum(v.topScore)) delete b.topScore;
+    if (!isNum(v.winTop)) delete b.winTop;
     out[k] = b;
   }
   return out;
