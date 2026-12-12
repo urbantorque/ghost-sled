@@ -1,7 +1,7 @@
 import { BufferAttribute, BufferGeometry, Color, DynamicDrawUsage, Mesh, NormalBlending, ShaderMaterial, Vector3 } from 'three';
 import { Course } from '../sim/course';
 import { BUDGET, byTier, fx } from './fxhub';
-import { LANTERN_POOL_GLSL, shared } from './materials';
+import { LANTERN_POOL_GLSL, bands, shared } from './materials';
 import { rutSurface } from './snowsurf';
 
 // Round 7: ruts last the run. Your own groove no longer ages away or thins toward the lens: it is cut into
@@ -650,6 +650,9 @@ export class GhostTrails {
         uWakeG: { value: -1 },
         /** How the light along a rut thins with distance: from x to y metres, to z of itself (setCourse). */
         uThin: { value: new Vector3(25, 80, 0.5) },
+        /** Round 12 (the g1 lane, wave B, DECISIONS 445's grey): a drawn pixel's share of a full-size one, the band's
+         *  own uniform (materials.ts bands.uBandPx: the scaler's scale each frame, 1 for the inset drawn at full size). */
+        uBandPx: bands.uBandPx,
       },
       vertexShader: /* glsl */ `
         attribute float aAcross;
@@ -688,6 +691,7 @@ export class GhostTrails {
         uniform vec3 uFocus;
         uniform float uLife;
         uniform vec3 uThin;
+        uniform float uBandPx;
         varying float vAcross;
         varying float vAge;
         varying vec3 vCol;
@@ -697,6 +701,15 @@ export class GhostTrails {
         float line(float x, float hw, float px) {
           float w = max(hw, px * 0.6);
           return smoothstep(w + px * 0.75, w - px * 0.75, abs(x)) * (hw / w);
+        }
+        /** Round 12 (the g1 lane, wave B, DECISIONS 445's grey): a runner's luminous line, as line() but split as the best
+         *  run's band is (materials.ts distBand): its coverage stays a drawn pixel's (px), so a far line never breaks up,
+         *  and only its dimming is reckoned in full-size pixels (pxF, px * uBandPx). At the scaler's 0.6 a drawn pixel
+         *  spans 1/0.6 of a full-size one's metres, so a far rail kept 0.6 of its full-size light and read grey; now it
+         *  keeps the full-size frame's. (line() itself is unchanged for the rut's cut and lip.) */
+        float rail(float x, float hw, float px, float pxF) {
+          float w = max(hw, px * 0.6);
+          return smoothstep(w + px * 0.75, w - px * 0.75, abs(x)) * (hw / max(hw, pxF * 0.6));
         }
         void main() {
           float fade = clamp(1.0 - vAge / uLife, 0.0, 1.0);
@@ -708,9 +721,12 @@ export class GhostTrails {
           float px = max(fwidth(x), 0.0005);
           // Distance across from the nearer runner's line.
           float r = abs(abs(x) - ${RUNNER.toFixed(2)});
-          float core = line(r, 0.026, px);
-          // The glow round each line; far off, where a pixel spans more than the gap, it is all glow.
-          float glow = exp(-r * r / 0.0045) * (1.0 - smoothstep(0.02, 0.06, px));
+          // (Round 12, wave B: a full-size pixel's metres, for the rails' dimming and their glow's reach: rail().)
+          float pxF = px * uBandPx;
+          float core = rail(r, 0.026, px, pxF);
+          // The glow round each line; far off, where a pixel spans more than the gap, it is all glow. (Round 12, wave B:
+          // reckoned in full-size pixels, so at the scaler's 0.6 it reaches as far down the slope as at full size.)
+          float glow = exp(-r * r / 0.0045) * (1.0 - smoothstep(0.02, 0.06, pxF));
           float day = smoothstep(0.25, 0.65, dot(uLit, vec3(0.2126, 0.7152, 0.0722)));
           vec3 col = mix(vCol * 1.6, pow(vCol, vec3(1.7)) * 0.85, day * 0.6);
           // Shown from just behind the rider onward, gone before the lens (the lower third is the snow's).
