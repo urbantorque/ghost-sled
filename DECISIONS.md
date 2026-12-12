@@ -7297,3 +7297,20 @@ for each run, set pieces as the peaks, and room on the GPU spent on a sharper pi
      - *Wave A is in:* `q1`, `b1`, `f2`, `r1` and `g1` (milestones 1 to 5). Wave B starts from this merge: `q2`, `f3`,
        and `g1`'s rails; then the measuring lane.
      - *Suite on the merge:* tsc clean; 178 files, 2,991 tests passed (heavy slot, `8c919f6b`; `shots/r12/main/suite-g1.log`).
+
+469. **The "Your best" rails keep their gold at the scaler's 0.6: 445's grey is fixed** (merge `41eabd47`; `g1`'s notes,
+     "Wave B: the rails"; batch 17).
+     - *The change* (`340d38d6`, `src/render/trails.ts`): the ghosts' runner lines take the band's split. Their coverage
+       floor stays a drawn pixel's, so a far line never breaks up; their dimming and their glow's reach are reckoned in
+       full-size pixels (`uBandPx`, the band's own uniform, 1 in the rear-view inset). At full size the rails are round
+       11's term for term. One material draws every ghost's runner lines, so every ghost's rails get it.
+     - *The bar, met blind* (Frostfang, Ultra, 1920x1080, round 11's pair-01 framing, `round-12` at `283f274f` against
+       the head, a `round-12` control at 0.6): two fresh critics saw nothing change in a neutral look (8 of 8 "same");
+       narrowed to the two lines, both found `round-12` greyer at 0.72 and 0.6 and the head as at full size, and the
+       control the same. Gold pixels on the far rails, `round-12` against the head: full size 252 and 260; 0.72, 33 and
+       340; 0.6, 0 and 434. Looked at by the main lane too (`shots/r12/g1/b17/look/`).
+     - *The cost, taken:* below full size a far rail keeps full size's strength with a drawn pixel's floor, so at 0.6 it
+       is up to 1/0.6 wider on screen; one critic saw the head's 0.6 a touch stronger than its full size. Round 11 kept
+       the ink constant by thinning it, and that was the grey.
+     - *Suite:* the merged tree is `r12-g1`'s (`59fe982e`, whose code is `340d38d6`'s): tsc clean, 178 files, 2,996
+       tests passed there (heavy slot, `g1`'s run), the five new tests in `tests/trailpixel.test.ts` among them.
