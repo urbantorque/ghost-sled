@@ -112,28 +112,35 @@ export const LANE_W = 4.6;
 export const START_GATE_Z = 110;
 export const GATE_PAST_LINE = 100;
 /** Round 12, the window (DECISIONS 454, notes/r12-f0.md "The first charm gate's place", notes/r12-f2.md "The first
- *  gate's place, on fair ground"): from the save's run 2 a named mountain's first gate may stand where the field has
- *  spread, at least 240 m above its first set piece, on ground held fair by scripts/r12/gateground.ts and
- *  tests/r12gates.test.ts. Its approach is two seconds at the fastest the bots meet the place (on Comet Night and the
- *  Comet Bob as well), and from there to the arches' depth past the line: within the arches' span of the safe line
- *  nothing standing (a log read along its whole length), no kicker, mogul, vent, rail, drop or ice, wide enough for
- *  three arches, no set piece or legend within 30 m, and no flight of 0.75 s or more that the ground made, nor a crash
- *  out of a flight, anywhere over it. That is less than a threshold keeps (100 m above, the whole corridor). The course
- *  keeps nothing clear for these places, so each is read off the course, and in wave A none passes: every mountain
- *  keeps START_GATE_Z, run 1 and every run after it.
- *  - Pinecrest: no clear ground where the field has spread that does not cost the First Drop, and its clear ground
- *    at 150 to 185 m throws a third of the rides.
- *  - Frostfang: its only clear ground, at 150 to 175 m and 720 to 765 m, throws a third to most of the rides.
- *  - Ember: its ground falls away from 653 m and throws most rides to 910 m.
- *  - Sakura: 600 to 625 m has a pillar pair and a blossom in its approach at speed, and the Comet Bob is thrown over
- *    455 to 460 m.
- *  - Lanternfall: 565 to 585 m, the last to stand, has a throw 463 to 490 m on Comet Night on the Comet Bob, and the
- *    leap's lip at 605 m throws most rides from 590 m on.
- *  - Gullhaven: its gullies, the Lighthouse and a legend fill the course to 1,250 m, and before them the field is one
- *    pack.
- *  - Gablefall and the Old Run open on a set piece, and a Daily and a Cup keep 110 m in wave A.
- *  The machinery stays (sim.ts gate0, mech.ts busyOf, tests/r12gates.test.ts on a place set by hand) for wave B. */
-export const FIRST_GATE_Z: Readonly<Record<string, number>> = {};
+ *  gate's place, on fair ground", notes/r12-f3.md "The first gate's place"): from the save's run 2 a named mountain's
+ *  first gate may stand where the field has spread, at least 240 m above its first set piece, on ground read by
+ *  scripts/r12/gateground.ts and held by tests/r12gates.test.ts. Its approach is two seconds at the fastest the bots
+ *  meet the place (on Comet Night and the Comet Bob as well), and from there to the arches' depth past the line: within
+ *  the arches' span of the safe line nothing standing (a log read along its whole length), no kicker, mogul, vent,
+ *  rail, drop or ice, wide enough for three arches, and no set piece or legend within 30 m. Wave B's reading of the
+ *  throws (the main lane's): the ground there throws no more of the 96 rides, ridden with the gate standing there, than
+ *  110 m throws with the gate at 110 m on the same mountain (a flight of 0.75 s or more the ground made, or a crash out
+ *  of one, over the approach). The course keeps nothing clear for these places, so each is read off the course.
+ *  - Lanternfall: 575 m, in the middle of 565 to 585 m: one ride in 96 thrown there (Comet Night on the Comet Bob,
+ *    463 to 490 m), where 110 m throws 22; the field there spread over 2.6 to 4.1 s; the leap's lip 30 m past it.
+ *  The rest keep START_GATE_Z, run 1 and every run after it:
+ *  - Pinecrest: its only clear ground before the First Drop, 150 to 185 m, throws a third of the rides (110 m: 13%),
+ *    and past the piece nothing is clear until 85 m above the stage line's gate.
+ *  - Frostfang: 170 to 175 m throws fewer than 110 m (17 of 96 to 32) but stands in the start's pack (seven riders
+ *    within half a second of the pilot) and tumbles four riders in the pack's approach that 110 m does not; 720 to
+ *    765 m throws most rides.
+ *  - Ember: 150 m throws a third, and its ground falls away from 653 m and throws most rides to 910 m.
+ *  - Sakura: 455 to 460 m is clear at the speed riders meet it with the gate at 110 m, but with the gate there the
+ *    fastest meet it at 50 m/s, so its approach reaches the kicker at 352 m, and Comet Night's riders going for its left
+ *    arch leave a crest at 421 to 428 m and come down over the arches, 11 and 12 rides in 96 to 110 m's 10; 465 m on
+ *    has a pine 4.9 m off the line.
+ *  - Gullhaven: 150 to 230 m is clear and throws none, but the field is still one pack there; its gullies, the
+ *    Lighthouse and a legend fill the course from 235 m to 1,250 m.
+ *  - Gablefall: 165 to 195 m is clear but in the pack, and with a gate at 180 m throws a ride 110 m does not; the Roof
+ *    Run follows from 240 m and the second gate stands at 1,000 m.
+ *  - The Old Run: the Bend Bells from 171 m to 879 m, and its second gate at 1,050 m: no clear ground between.
+ *  - A Daily and a Cup keep 110 m (no kit, no table). */
+export const FIRST_GATE_Z: Readonly<Record<string, number>> = { lanternfall: 575 };
 
 /** Round 12, the window: the first charm gate's z on a run (`named` the mountain's id, null a Daily's or a Cup's). */
 export function firstGateZ(named: string | null, firstRun: boolean): number {
