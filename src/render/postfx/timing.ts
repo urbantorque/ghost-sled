@@ -1,8 +1,11 @@
 import type { WebGLRenderer } from 'three';
 
-// GPU time by pass, for the dev overlay and the play-test probes (EXT_disjoint_timer_query_webgl2, where
-// the browser has it). Off unless asked for (`?gpu`, or `world.post.pipe.timer.on = true`): a query a
-// pass is not free, and the numbers are a lane's measurement, never the game's own business.
+// GPU time by pass (EXT_disjoint_timer_query_webgl2, where the browser has it): the spans the post stack marks, which
+// G0's probe (postfx/passprobe.ts, the dev server's `?g0`) takes over to time the passes. On its own, turned on
+// (`world.post.pipe.timer.on = true`), it reads nothing wherever the App times its frames (gputimer.ts, every frame
+// since round 11, DECISIONS 447): its queries open inside the App's, and a timer query cannot nest. So round 12 (the
+// g1 lane) retired `?gpu`, which turned it on, and round 8's gpuprobe.js, and pipe.js's `time` jobs refuse: time
+// the passes with G0's probe (scripts/playtest/g0/g0probe.js).
 //
 // A WebGL timer query cannot nest, so a frame is cut into consecutive spans: begin(name) ends the span
 // before it. Results arrive a few frames late and are averaged per name.

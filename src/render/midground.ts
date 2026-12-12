@@ -39,9 +39,10 @@ const ROW = MID_ROW;
  *  of one order material by material in the order the materials were made, and the Old Run's track and Gablefall's
  *  street are made after the flanks' material, so there the flanks were shaded first and then covered by the run's own
  *  snow (1.1 to 1.2 ms of a Low frame's GPU on this laptop, against 0.1 on the five). Opaque and depth-tested, the
- *  picture is the same either way. */
-function shoulderOrder(tier: 'low' | 'medium' | 'high'): number {
-  return tier === 'low' && lowCut('midground') ? 1 : 0;
+ *  picture is the same either way. Round 12 (the g1 lane, G1): on every tier, 1.3 ms of Medium's frame on the Old Run
+ *  (0.6 to 2.0, notes/r12-checks.md). The tier stays in the signature for the callers. */
+function shoulderOrder(_tier: 'low' | 'medium' | 'high'): number {
+  return lowCut('midground') ? 1 : 0;
 }
 /** Rows kept behind the rider (the title camera and the crash orbit look back up the slope). */
 const BEHIND = 192;

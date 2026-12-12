@@ -1,0 +1,334 @@
+/*
+  Round 12 (the g1 lane, G5): `?fps`'s corner readout and its report card, in their own chunk (ui/fpscard.ts). Built
+  from tokens.css: the one card in ink whole (--c-ink, opaque: nothing of the results reads through it, as ART.md 10
+  asks of every sheet), its inner hairline and 18 px corners, the secondary and quiet buttons, the system sans at 700
+  and 800 with tabular figures. Its rows scroll in a body of their own with the kit's scroll cue (kit9.css, loaded with
+  the title: the thin scrollbar, the fade and the chevron, whose properties and keyframes it shares). Both sit outside
+  the game's overlay, over it.
+*/
+
+.gs-fps-corner {
+  position: fixed;
+  /* (Clear of a notch and a phone's home bar: the safe area's insets, and the 8 px it always stood in from a desk's
+     edges.) */
+  right: calc(env(safe-area-inset-right, 0px) + 8px);
+  bottom: calc(env(safe-area-inset-bottom, 0px) + 8px);
+  z-index: 11;
+  padding: 4px 8px;
+  border-radius: var(--r-pill);
+  background: var(--surface);
+  box-shadow: inset 0 0 0 1px var(--hair);
+  color: var(--c-text);
+  font: var(--fw-text) 12px/1.2 var(--font);
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+  white-space: nowrap;
+}
+
+/* (A lesson at the screen's foot on keys, a mouse or a pad (hint.ts, its lane centred or 61% across) owns the corner's
+   band: the readout steps out of sight until it goes. At 800x450 it sat over the steer lesson's D key; round 11's
+   shorter readout cleared it.) */
+body:has(.gs10-lane:not(.is-lantern)) .gs-fps-corner {
+  visibility: hidden;
+}
+
+/* (On touch, the thumbs' rings (hint.ts, at 15% and 85% across, 9% up; upright 24% and 76%, 7% up) with their words,
+   while a zone is unused or a lesson stands over its ring: the readout steps out of sight too. On a phone held sideways
+   with a home bar, the safe area lifts it into the right ring's word, "Hold"; upright it spans both rings.) */
+body:has(.gs10-spot) .gs-fps-corner {
+  visibility: hidden;
+}
+
+.gs-fps-card {
+  --from-x: 12px;
+  --from-y: 0;
+  position: fixed;
+  top: var(--st);
+  right: var(--sr);
+  z-index: 11;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  width: min(360px, calc(100vw - var(--sl) - var(--sr)));
+  max-height: calc(100dvh - var(--st) - var(--sb) - 28px);
+  overflow: hidden;
+  border-radius: var(--r-card);
+  background: var(--c-ink);
+  box-shadow: inset 0 0 0 1px var(--hair), var(--shadow);
+  color: var(--c-text);
+  font-family: var(--font);
+  font-size: var(--u);
+  font-weight: var(--fw-text);
+  line-height: var(--lh-text);
+  font-variant-numeric: tabular-nums;
+  -webkit-font-smoothing: antialiased;
+  user-select: text;
+  -webkit-user-select: text;
+  /* (Where neither of Copy's ways copies, Copy selects the card's words: a long press on a phone copies them. The page
+     turns the callout off, index.html.) */
+  -webkit-touch-callout: default;
+  animation: gs9-in var(--dur-enter) var(--ease-out) both;
+}
+
+/* The card never covers Ride, the results' one button, at any size: fpscard.ts cardPlace measures where it stands. On a
+   frame 510 px tall or less held sideways (CrazyGames' 907x510, 800x450, a phone on its side) it stands on the moment's
+   side, under the place and the time, as wide as the gap to the results' column (and there on a taller frame with too
+   little room above Ride). */
+.gs-fps-card.is-short {
+  --from-x: -12px;
+  top: var(--fps-top);
+  right: auto;
+  left: var(--fps-x);
+  width: min(360px, var(--fps-room));
+  max-height: calc(100dvh - var(--fps-top) - var(--sb));
+}
+
+/* (A mirrored run's column stands on the left, and its moment on the right: the card goes right.) */
+.gs-fps-card.is-short.is-right {
+  --from-x: 12px;
+  right: var(--fps-x);
+  left: auto;
+}
+
+/* (Round 12, after the critics' recheck, n32: in its corner, where it shares Ride's columns, its foot stays a gap above
+   Ride, from run 2's second row of buttons on; its rows scroll under its head.) */
+.gs-fps-card.is-capped {
+  max-height: var(--fps-max);
+}
+
+/* (Upright, a phone in the hand: in the band between the moment, across the top, and Ride, at the foot.) */
+.gs-fps-card.is-band {
+  top: var(--fps-top);
+}
+
+/* With Details up the card steps out of sight, as a sheet under another does (kit9.css is-covered), and comes back as
+   Details closes. */
+body:has(.gs9-results[data-view='details']) .gs-fps-card {
+  visibility: hidden;
+}
+
+/* (Round 12, after the critics' recheck: the same with the garage opened from the results, from run 2 (menus.ts marks
+   its layer's parent gs-garage-on): the card stood over its sheet and its shelves.) */
+body:has(.gs-garage-on) .gs-fps-card {
+  visibility: hidden;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gs-fps-card {
+    animation: none;
+  }
+}
+
+.gs-fps-head {
+  flex: none;
+  margin: 0;
+  padding: var(--sp-4) var(--sp-4) 0;
+  font-size: var(--fs-l);
+  font-weight: var(--fw-display);
+  line-height: var(--lh-tight);
+  text-wrap: balance;
+}
+
+/* The rows' body: it scrolls, and fades at an edge with more past it, as a sheet's body does (kit9.css). The first line
+   starts under the top fade (14 px), and the last ends over the foot's (18 px), so a body with nothing to scroll reads
+   whole. */
+.gs-fps-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 14px var(--sp-4) 18px;
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 14px, #000 calc(100% - 18px), transparent 100%);
+  mask-image: linear-gradient(to bottom, transparent 0, #000 14px, #000 calc(100% - 18px), transparent 100%);
+  /* (Where the platform draws a scrollbar, a desk's, it is a thin hairline, not a grey bar on the ink.) */
+  scrollbar-width: thin;
+  scrollbar-color: var(--hair-strong) transparent;
+}
+
+/* The scroll cue, where a style can follow a scroll: the fade only at an edge with more past it, and the chevron over
+   the foot while there is more below (kit9.css's, on a timeline of the card's own). */
+@supports (animation-timeline: scroll()) {
+  .gs-fps-card {
+    timeline-scope: --gs-fps-body;
+  }
+
+  .gs-fps-body {
+    scroll-timeline: --gs-fps-body block;
+    -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 var(--gs9-fold-t), #000 calc(100% - var(--gs9-fold-b)), transparent 100%);
+    mask-image: linear-gradient(to bottom, transparent 0, #000 var(--gs9-fold-t), #000 calc(100% - var(--gs9-fold-b)), transparent 100%);
+    animation: gs9-fold-t linear both, gs9-fold-b linear both;
+    animation-timeline: --gs-fps-body, --gs-fps-body;
+    animation-range: 0 24px, calc(100% - 48px) 100%;
+  }
+
+  .gs-fps-foot {
+    order: 2;
+  }
+
+  .gs-fps-card::after {
+    content: '';
+    order: 1;
+    flex: none;
+    align-self: center;
+    box-sizing: border-box;
+    width: 10px;
+    height: 10px;
+    margin: -20px 0 10px;
+    border-right: 2px solid var(--text-dim);
+    border-bottom: 2px solid var(--text-dim);
+    transform: rotate(45deg);
+    pointer-events: none;
+    opacity: 0;
+    animation: gs9-more linear both;
+    animation-timeline: --gs-fps-body;
+    animation-range: calc(100% - 24px) 100%;
+  }
+}
+
+.gs-fps-tier {
+  margin: 0;
+  font-weight: var(--fw-label);
+}
+
+.gs-fps-ride,
+.gs-fps-frames,
+.gs-fps-note,
+.gs-fps-label {
+  margin: var(--sp-1) 0 0;
+  color: var(--text-dim);
+  font-size: var(--fs-s);
+}
+
+.gs-fps-table {
+  width: 100%;
+  margin-top: var(--sp-3);
+  border-collapse: collapse;
+  font-size: var(--fs-s);
+}
+
+.gs-fps-table th,
+.gs-fps-table td {
+  padding: var(--sp-1) 0;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.gs-fps-table thead th {
+  color: var(--text-dim);
+  font-weight: var(--fw-label);
+}
+
+.gs-fps-table tbody th {
+  text-align: left;
+  font-weight: var(--fw-label);
+}
+
+.gs-fps-table tbody tr + tr {
+  box-shadow: inset 0 1px 0 var(--hair);
+}
+
+.gs-fps-table td {
+  font-weight: var(--fw-label);
+  min-width: 4.6em;
+}
+
+.gs-fps-sizes {
+  margin-top: var(--sp-3);
+}
+
+.gs-fps-sizerow {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: var(--sp-2);
+  margin: var(--sp-1) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* (Each its own containing block, so its sentence for a screen reader, gs9-sr, stays inside the scrolling body.) */
+.gs-fps-sizerow li {
+  position: relative;
+  display: grid;
+  gap: 3px;
+  font-size: var(--fs-s);
+}
+
+.gs-fps-sizerow li.is-none {
+  color: var(--text-dim);
+}
+
+.gs-fps-size {
+  font-weight: var(--fw-label);
+}
+
+/* A share is a bar's length, drawn as a scale so it costs no layout. */
+.gs-fps-bar {
+  display: block;
+  height: 6px;
+  border-radius: var(--r-pill);
+  background: var(--hair-strong);
+  overflow: hidden;
+}
+
+.gs-fps-bar::after {
+  content: '';
+  display: block;
+  height: 100%;
+  background: var(--c-text);
+  transform: scaleX(var(--part, 0));
+  transform-origin: left center;
+}
+
+.gs-fps-facts {
+  display: grid;
+  gap: var(--sp-1);
+  margin: var(--sp-3) 0 0;
+  font-size: var(--fs-s);
+}
+
+.gs-fps-facts div {
+  display: grid;
+  grid-template-columns: 5.6em 1fr;
+  gap: var(--sp-2);
+}
+
+.gs-fps-facts dt {
+  color: var(--text-dim);
+}
+
+.gs-fps-facts dd {
+  margin: 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-weight: var(--fw-label);
+}
+
+/* (Copy and Close stay in sight on a short frame: the body above them scrolls, the foot does not. On the card's own
+   ink, no fill of its own.) */
+.gs-fps-foot {
+  flex: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+  padding: var(--sp-2) var(--sp-4) var(--sp-4);
+}
+
+.gs-fps-foot .gs9-b {
+  font-size: var(--fs-m);
+}
+
+/* (Copy's hidden field, for the page's own copy command where the clipboard is missing or refused: off the card's edge,
+   read-only, its text selectable though the page's is not, and 16 px so iOS does not zoom to it.) */
+.gs-fps-copyfield {
+  position: absolute;
+  top: 0;
+  left: -9999px;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  font-size: 16px;
+  -webkit-user-select: text;
+  user-select: text;
+}

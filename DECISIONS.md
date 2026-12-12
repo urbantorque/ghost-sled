@@ -6827,9 +6827,12 @@ for each run, set pieces as the peaks, and room on the GPU spent on a sharper pi
     - *A restart:* the laptop restarted cleanly at 22:51 on 10 December. There was no 41, 1001 or 6008 event, so it was
       not a bugcheck. The restart ended the session, and with it the critics' workflow, the lanes and the feel build.
       The critics ran again from the start (nothing of theirs was cached), and the lanes were resumed.
-    - *Another project's browser:* from 00:33 to about 01:50 on 11 December, another project's Playwright Chrome was
+    - *Another project's browser:* from 00:33 to before 01:37 on 11 December, another project's Playwright Chrome was
       open, reading a video. The slot's machine-wide count saw it, and every browser and heavy take waited, as the
-      owner's rule asks. Nothing of ours touched it. Only the critics, who only read, ran on through it.
+      owner's rule asks. Nothing of ours touched it. Only the critics, who only read, ran on through it. (Corrected at
+      468: it said "about 01:50", but `g1`'s state logs count its own browser alone from 01:36.)
+    - *Dota 2 (added at 468):* from 00:49 until before 09:16, Dota 2 ran on the laptop's GPU. `g1`'s batches 5, 7, 7b, 8
+      and 9 ran beside it, and their frame figures are void (`g1`'s notes; its stills stand).
 
 457. **Fresh critics on `f2` and `b1`, and what goes back before either merges** (workflow `wf_8957bd49-2a6`; the
     findings in `shots/r12/critics/wave-a-f2.json` and `wave-a-b1.json`, which are not committed).
@@ -7173,7 +7176,8 @@ for each run, set pieces as the peaks, and room on the GPU spent on a sharper pi
        - **11:49:** a second take found the hold 1 h 8 min old. take-heavy counted a hold over 1 hour as stale (the same
          hour as its own wait), so it removed the live hold. The suite ran from 11:53 to 11:56 beside the grid.
        - **About 11:57:** `g1`'s waiting browser take saw no heavy hold and opened a browser beside the grid.
-       - **12:09:** another project's `playwright test` opened one too.
+       - **From 11:58:** a second Playwright browser, not ours (`process.js`), was open beside `g1`'s, and a third came
+         at 12:07. (Corrected at 468 from `g1`'s state log; it said 12:09.)
 
        Two of the owner's rules were broken: one heavy job at a time, and never a heavy job beside an open browser. The
        laptop did not crash.

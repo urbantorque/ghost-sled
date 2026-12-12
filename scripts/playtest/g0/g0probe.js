@@ -1,6 +1,6 @@
 // Round 12, the g0 lane (notes/r12-g0.md): one scenario of the GPU's time pass by pass (src/render/postfx/passprobe.ts,
 // dev server only), in a page of its own opened and closed by this call. The sled is held on the safe line at a pinned
-// speed from metre `from` (gpuprobe.js's pin, unhurt), so two pages ride the same stretch at the same pace. The
+// speed from metre `from` (round 8's gpuprobe.js's pin, unhurt; that script is retired with `?gpu`), so two pages ride the same stretch at the same pace. The
 // resolution scaler is pinned (`scale`: 'pin1', or an index into RENDER_SCALES) or left to judge ('free'). After `warm`
 // ms the probe's records are cleared and `seconds` of frames are kept: medians and p95 by span, by A/B side when `ab`
 // (code with `on`, `g` the App, `w` the World, `g0` the probe) turns a trial on and off every `period` frames. `draws`

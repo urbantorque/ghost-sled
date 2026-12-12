@@ -29,6 +29,72 @@ export interface TrailFeed {
   time: number;
   /** The lens, so a ribbon turns its face to it. */
   eye: Vector3;
+  /** Round 12 (the g1 lane, G2): the metres one drawn pixel spans a metre from the lens (0 or none: no floor), so a
+   *  ribbon is never drawn thinner than a pixel of the frame (holdPixel). */
+  px?: number;
+}
+
+/**
+ * Round 12 (the g1 lane, G2, DECISIONS 445): a ribbon's strip held at least a drawn pixel thick on the screen. A strip
+ * is `n` pairs of edge points (x, y, z twice a pair, as tickRibbons lays them). Where its run on the screen lies along
+ * its own across (its tails, which turn out sideways, are seen edge on), its thickness falls under a pixel, and a
+ * frame drawn small (the scaler's 0.72 and 0.6) broke the tails into rows of dots. Each pair's half-width across the
+ * strip as the lens sees it (along the strip's run crossed with the way to the eye) is raised to half a pixel at that
+ * distance (`px`: metres a drawn pixel spans at 1 m) and nothing else is moved; where the strip is already wider it is
+ * left as laid. In place, no garbage (no call that boxes a number: tests/trailpixel.test.ts).
+ */
+export function holdPixel(pos: Float32Array, n: number, eye: Vector3, px: number): void {
+  for (let i = 0; i < n; i++) {
+    const o = i * 6;
+    const cx = (pos[o] + pos[o + 3]) * 0.5;
+    const cy = (pos[o + 1] + pos[o + 4]) * 0.5;
+    const cz = (pos[o + 2] + pos[o + 5]) * 0.5;
+    // The strip's run here: from the pair before to the pair after (one side at the ends).
+    const a = (i > 0 ? i - 1 : i) * 6;
+    const b = (i < n - 1 ? i + 1 : i) * 6;
+    let tx = (pos[b] + pos[b + 3] - pos[a] - pos[a + 3]) * 0.5;
+    let ty = (pos[b + 1] + pos[b + 4] - pos[a + 1] - pos[a + 4]) * 0.5;
+    let tz = (pos[b + 2] + pos[b + 5] - pos[a + 2] - pos[a + 5]) * 0.5;
+    let vx = eye.x - cx;
+    let vy = eye.y - cy;
+    let vz = eye.z - cz;
+    // (A square root, not hypot: a call to hypot boxes its three numbers, 0.5 MB a second of a run's garbage here,
+    // notes/r12-g1.md G3.)
+    const d = Math.sqrt(vx * vx + vy * vy + vz * vz);
+    if (d < 1e-4) continue;
+    vx /= d;
+    vy /= d;
+    vz /= d;
+    // The run as the screen shows it (its part toward the eye taken away), crossed with the way to the eye: across.
+    const tv = tx * vx + ty * vy + tz * vz;
+    tx -= tv * vx;
+    ty -= tv * vy;
+    tz -= tv * vz;
+    let nx = ty * vz - tz * vy;
+    let ny = tz * vx - tx * vz;
+    let nz = tx * vy - ty * vx;
+    const nl = Math.sqrt(nx * nx + ny * ny + nz * nz);
+    if (nl < 1e-9) continue;
+    nx /= nl;
+    ny /= nl;
+    nz /= nl;
+    const hx = (pos[o + 3] - pos[o]) * 0.5;
+    const hy = (pos[o + 4] - pos[o + 1]) * 0.5;
+    const hz = (pos[o + 5] - pos[o + 2]) * 0.5;
+    const across = hx * nx + hy * ny + hz * nz;
+    const half = 0.5 * d * px;
+    if (Math.abs(across) >= half) continue;
+    const add = (across < 0 ? -half : half) - across;
+    const ex = hx + nx * add;
+    const ey = hy + ny * add;
+    const ez = hz + nz * add;
+    pos[o] = cx - ex;
+    pos[o + 1] = cy - ey;
+    pos[o + 2] = cz - ez;
+    pos[o + 3] = cx + ex;
+    pos[o + 4] = cy + ey;
+    pos[o + 5] = cz + ez;
+  }
 }
 
 const UP = new Vector3(0, 1, 0);
@@ -636,6 +702,7 @@ export class TrailForms {
         r.col[o + 1] = r.col[o + 4] = c.g;
         r.col[o + 2] = r.col[o + 5] = c.b;
       }
+      if (s.px) holdPixel(r.pos, N, s.eye, s.px);
       const g = r.mesh.geometry;
       (g.getAttribute('position') as BufferAttribute).needsUpdate = true;
       (g.getAttribute('color') as BufferAttribute).needsUpdate = true;

@@ -484,7 +484,7 @@ Round 7 adds an Ultra tier and a second table (the first stands for what it list
 
 | Effect | Ultra | High | Medium | Low |
 | --- | --- | --- | --- | --- |
-| Anti-aliasing (round 8) | rebuilt from the frames before (the scene at 2x MSAA), the rider drawn again at 4x | the same, the rider at 2x | the edge walk | the canvas's own MSAA |
+| Anti-aliasing (round 8) | rebuilt from the frames before (the scene at 2x MSAA), the rider drawn again at 4x | the same, the rider at 2x | the edge walk | the canvas's own MSAA when the page opens on Low; none on a Low reached from above (round 12) |
 | Ambient occlusion | 3 slices by 3 steps, with contact shadows | 1 slice by 2 steps | off | off |
 | Shafts cut by depth | 12 taps at half the frame | 8 taps at half | 6 taps at a quarter | off |
 | Shadow map | 4096 over 44 m | 2048 over 34 m | 1024 over 26 m | none |
@@ -1720,8 +1720,10 @@ its belfry lit, a clock toward the run and a slate spire, its nave's roof down t
   occlusion with contact shadows, 12-tap shafts, 22-tap depth of field, and ice that mirrors the frame itself. The
   automatic controller steps into it only on a GPU the browser names as discrete; anywhere else it is the player's
   choice in Settings.
-- **Anti-aliasing.** Low the canvas's own MSAA; Medium the edge walk; High 2x MSAA and the edge walk; Ultra 4x
-  MSAA and the edge walk.
+- **Anti-aliasing.** Medium the edge walk; High 2x MSAA and the edge walk; Ultra 4x MSAA and the edge walk. The
+  canvas keeps the anti-aliasing of the tier the page opens on: opened on Low, the canvas's own MSAA, on Low and on
+  every tier it climbs to; opened on Medium or above, none on any Low it reaches (round 12, G4: keeping it could not be
+  shown to cost under 0.3 ms).
 - **Ice.** Every glaze mirrors: Low a painted sky and ridges; Medium and High the baked sky and peaks with the
   rider standing in it; Ultra the trees, towers, lamps, gifts and riders in view.
 - **Medium** keeps the grade by place, the three planes, the light's colour on the snow and the hero's rim. It loses

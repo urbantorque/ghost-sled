@@ -31,7 +31,7 @@ const where = (fr) => {
   if (!smc) r = fr.url ? `${fr.fn || '(anon)'} ${fr.url}` : fr.fn || '(native)';
   else {
     const p = smc.originalPositionFor({ line: fr.line + 1, column: Math.max(0, fr.col) });
-    r = p.source ? `${p.source.replace(/^(\.\.\/)+/, '').replace(/^.*node_modules\//, '')}:${p.line}${p.name ? ' ' + p.name : fr.fn ? ' ' + fr.fn : ''}` : `${fr.fn || '(anon)'} ${fr.url}`;
+    r = p.source ? `${p.source.replace(/^(\.\.\/)+/, '').replace(/^src-[0-9a-f]{8}\//, '').replace(/^.*node_modules\//, '')}:${p.line}${p.name ? ' ' + p.name : fr.fn ? ' ' + fr.fn : ''}` : `${fr.fn || '(anon)'} ${fr.url}`;
   }
   memo.set(k, r);
   return r;

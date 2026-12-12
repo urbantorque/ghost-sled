@@ -444,7 +444,7 @@ export class World {
   private trailMote: Color | null = null;
   private trailRate = 0;
   private trailStyle: TrailDef['moteStyle'] = 'flick';
-  private readonly feedTrail = { pos: new Vector3(), vel: new Vector3(), heading: 0, speed: 0, grounded: true, active: false, time: 0, eye: new Vector3() };
+  private readonly feedTrail = { pos: new Vector3(), vel: new Vector3(), heading: 0, speed: 0, grounded: true, active: false, time: 0, eye: new Vector3(), px: 0 };
   private readonly postV = new Vector3();
   /** The spray thrown up, against plain snow's (Honey Plume's rooster tail is twice as tall). */
   private trailPlume = 1;
@@ -524,7 +524,11 @@ export class World {
     // Contract C10: the rider writes stencil 1 and ghosts never draw over it, so the canvas (where Low
     // renders the scene directly) carries a stencil buffer; it is cleared with depth every frame
     // (autoClearStencil stays on).
-    this.renderer = new WebGLRenderer({ antialias: !quality.post, powerPreference: 'high-performance', alpha: false, stencil: true });
+    // (Round 12, the g1 lane, G4: `?aa=on` on the dev server makes the canvas with antialias on any tier, so what an
+    // anti-aliased canvas costs Medium and High, whose post stack draws the frame into it, can be timed in a page. A
+    // session that starts on Medium and steps down to Low draws Low with none: notes/r12-g0.md 7, notes/r12-g1.md.)
+    const aa = !quality.post || (import.meta.env.DEV && new URLSearchParams(location.search).get('aa') === 'on');
+    this.renderer = new WebGLRenderer({ antialias: aa, powerPreference: 'high-performance', alpha: false, stencil: true });
     this.renderer.setPixelRatio(quality.pixelRatio);
     // (Round 10, the smooth2 lane: a program still compiling is deleted once it is done: gldeletes.ts. And three's checks
     // on a program's first use (its logs and link status, four asks that wait on the driver) only where a developer
@@ -734,7 +738,7 @@ export class World {
    * The pipeline's dev switches, from the page's query (app.ts hands them over behind `?debug`):
    * `post=` turns passes off or keeps only some (postfx/tiers.ts parseSwitches: `none`, `-ao,-blur`,
    * `ao,shafts`), `postview=` shows what a pass made instead of the picture (depth, ao, contact, shafts,
-   * coc, motion), `gpu` times each pass on the GPU (read `world.post.pipe.timer.ms`), and `cine=`
+   * coc, motion), and `cine=`
    * holds the camera's cine state at given values so a beat's passes can be shot without the beat
    * (`cine=dof:1,focus:9,blur:1,box:1`).
    */
@@ -750,7 +754,6 @@ export class World {
     }
     const view = q.get('postview') as PipeView | null;
     if (view && VIEWS.includes(view)) pipe.view = view;
-    if (q.has('gpu')) pipe.timer.on = true;
     // The far shadows off (`far=0`), to shoot a frame with and without them.
     if (q.get('far') === '0') this.farOff = true;
     // The ghosts out of the picture (`ghosts=0`), so a still is judged on the snow alone (hideGhosts).
@@ -2203,6 +2206,8 @@ export class World {
     this.feedTrail.active = v.mode === 'run' && showRider && !s.crashed && !this.moments.tumbling;
     this.feedTrail.time = v.time;
     this.feedTrail.eye.copy(this.cam.camera.position);
+    // (Round 12, the g1 lane, G2: a drawn pixel's metres a metre off, at the scale drawn: no ribbon thinner, trailforms.ts.)
+    this.feedTrail.px = this.lanternPx > 0 ? (2 * Math.tan((this.cam.camera.fov * Math.PI) / 360)) / this.lanternPx : 0;
     this.trailForms.update(dt, this.feedTrail);
     if (this.trailForms.lightOn) pushLocalLight(this.trailForms.light.x, this.trailForms.light.y, this.trailForms.light.z, 1.0, 0.8, 0.5, 3.2, 0.9);
     if (showRider && this.rider.postLight(this.postV)) pushLocalLight(this.postV.x, this.postV.y, this.postV.z, 1.0, 0.82, 0.52, 2.6, 0.75);
@@ -2845,7 +2850,12 @@ export class World {
     this.setPieces.root.visible = false;
     this.speedPosts.mesh.visible = false;
     this.rails.root.visible = false;
+    // (Round 12, the g1 lane, G2: under the post stack the inset is drawn at the renderer's own pixel ratio, which the
+    // scaler leaves alone, so its bands' pixels are full-size ones: materials.ts uBandPx.)
+    const bandPx = bands.uBandPx.value;
+    if (this.post.enabled) bands.uBandPx.value = 1;
     this.post.renderInset(this.scene, this.mirrorCam, x, y, mw, mh, this.mirrorFade, Math.max(0, Math.min(1, 1 - gap / 50)), refresh);
+    bands.uBandPx.value = bandPx;
     if (refresh) this.props.nearOnly(false);
     this.life.root.visible = true;
     this.midground.root.visible = true;
@@ -3245,6 +3255,8 @@ export class World {
       bands.uFriendX.value = c.centerX(fl.z);
       bands.uFriendHW.value = c.halfWidth(fl.z) + 2;
     } else bands.uFriendHW.value = 0;
+    // (Round 12, the g1 lane, G2: a far band's dimming in full-size pixels at every scale, materials.ts distBand.)
+    bands.uBandPx.value = this.renderScale;
   }
 
   /** Round 8: what the sim says the rider is doing in the air, for its pose (rider.ts, trickpose.ts); a deep grab

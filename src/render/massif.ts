@@ -31,8 +31,11 @@ const GRID: Record<'low' | 'medium' | 'high', { bands: Array<Band | null>; hero:
  *  to the side away from the sun's bearing): down the fall line, where the chase camera sees it most
  *  of the run, but never crowding the disc. */
 /** Round 10 (the low lane): the ranges' place in Low's draw order, after every opaque thing in the world and before the
- *  dome (sky.ts DOME_LATE). */
+ *  dome (sky.ts DOME_LATE). Round 12 (the g1 lane, G1): every tier's. */
 const MASSIF_LATE = 49;
+/** Round 11's place for the ranges on Medium, High and Ultra, straight after the dome (`?debug&lowcut=-sky`, and the g1
+ *  probe's `early` switch, dev only). */
+const MASSIF_FIRST = -9;
 const HERO_DIST = 4400;
 const HERO_AZ = 24;
 /** Ember's summit over the lens's level (metres). Round 7's review: at 1360 the crater stood above the top
@@ -966,9 +969,10 @@ export class Massif {
     });
     this.mesh = new Mesh(buildGrid('high'), this.mat);
     this.mesh.frustumCulled = false;
-    // Drawn straight after the dome, before the world: it writes depth (its ranges hide each other),
-    // but at 1.35 km and more it never hides anything nearer.
-    this.mesh.renderOrder = -9;
+    // Drawn after the world's opaque draws and before the dome (round 12: on every tier): it writes depth (its ranges
+    // hide each other), and at 1.35 km and more it never hides anything nearer, so what the world covers of it is never
+    // shaded.
+    this.mesh.renderOrder = lowCut('sky') ? MASSIF_LATE : MASSIF_FIRST;
     this.root.add(this.mesh);
 
     this.plumeMat = new ShaderMaterial({
@@ -1092,8 +1096,9 @@ export class Massif {
 
   setDetail(tier: 'low' | 'medium' | 'high'): void {
     // (Round 10, the low lane: on Low the ranges are drawn after the world's opaque draws. They stand 1.35 to 5 km off and
-    // write depth, so the world in front hides them either way; drawn first they were shaded under it too.)
-    this.mesh.renderOrder = tier === 'low' && lowCut('sky') ? MASSIF_LATE : -9;
+    // write depth, so the world in front hides them either way; drawn first they were shaded under it too. Round 12, the
+    // g1 lane: on every tier, 1.7 ms of Medium's frame at 1280x720 on Pinecrest, notes/r12-g0.md.)
+    this.mesh.renderOrder = lowCut('sky') ? MASSIF_LATE : MASSIF_FIRST;
     if (tier === this.tier) return;
     this.tier = tier;
     this.mesh.geometry.dispose();

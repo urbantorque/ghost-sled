@@ -122,8 +122,10 @@ hunks in `app.ts`.
 - `r1` keeps `save.runTimes` as it is (each mountain's last times, a `number[]`), and puts a crash's mark and the last
   run's splits in one sibling field keyed the same way. `f2`'s `field.ts` (`anchorFor`, `recentFor`) and `app.ts` (the
   field's anchor) read `runTimes`. What they read does not change, and a test says so.
-- `g1` starts the bot's jobs on the results' settle signal: the "button" beat (`onResultsBeat`, which reaches `app.ts`
-  `resultsBeat`, about :4241). `r1` keeps that beat, fired once the card has settled.
+- `g1` runs the bot's jobs from the results' first frame (`resultsUp`, `ghosts.ts` `jobsWait`), in one kept worker. Until
+  DECISIONS 468 they waited 2.1 s, for the results' settle signal; no frame figure showed that wait's gain, and it
+  starved the fields on short stays. `r1` keeps the "button" beat, fired once the card has settled; the jobs do not
+  read it.
 - `g1` reshapes the bot's worker, and `f2` adds the window's field to its jobs' messages. `g1` passes `WorkerIn` through
   whole, never field by field. `f2` adds a test that a Daily's and a Cup's job carries the field. The main lane merges
   `f2` before `g1`.

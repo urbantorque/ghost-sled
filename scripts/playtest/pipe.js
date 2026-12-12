@@ -7,10 +7,9 @@
 // and nothing else. A variant with `live: true` is shot with the loop running instead (motion blur needs
 // a lens that moved).
 //
-// Times. With `time: N` a job then rides on for N seconds a variant with the GPU timer on
-// (EXT_disjoint_timer_query_webgl2) and reports the mean milliseconds of each span of the frame (scene,
-// ao, shafts, dof, lens, bloom, composite), with draw calls and triangles summed over every pass.
-// These are a lane's numbers from a shared laptop: compare variants within one run, never across runs.
+// Times (retired in round 12, the g1 lane). A job with `time: N` is refused: the pass timer it turned on reads nothing
+// wherever the App times its frames (postfx/timing.ts), so it reported empty spans without an error. Time the passes
+// with G0's probe on the dev server (scripts/playtest/g0/g0probe.js, src/render/postfx/passprobe.ts).
 //
 // Shimmer. With `shimmer: N` a job also measures how much each still variant's edges crawl: the frozen
 // frame is drawn N times with the lens moved by parts of a pixel (a Halton set inside one pixel), and
@@ -189,43 +188,7 @@ async (page) => {
       last = z;
     }
     if (job.time) {
-      const from = job.timeFrom || 300;
-      for (const v of job.variants || []) {
-        await page.evaluate(([vv, zz]) => {
-          window.__pipeApply(vv);
-          window.__gs.run.sim.s.z = zz;
-          const t = window.__gs.world.post.pipe.timer;
-          t.on = true;
-          t.reset();
-          window.__acc = { n: 0, calls: 0, tris: 0, dt: [], last: performance.now() };
-          const a = window.__acc;
-          const tick = () => {
-            if (window.__acc !== a) return;
-            const now = performance.now();
-            a.dt.push(now - a.last);
-            a.last = now;
-            const fi = window.__frameInfo;
-            if (fi) { a.n++; a.calls += fi.calls; a.tris += fi.tris; }
-            window.__raf(tick);
-          };
-          window.__raf(tick);
-        }, [v, from]);
-        // The first second settles (a rebuilt target, a compiled program).
-        await page.waitForTimeout(1000);
-        await page.evaluate(() => { const a = window.__acc; a.n = 0; a.calls = 0; a.tris = 0; a.dt.length = 0; window.__gs.world.post.pipe.timer.reset(); });
-        await page.waitForTimeout(job.time * 1000);
-        const res = await page.evaluate(() => {
-          const a = window.__acc;
-          window.__acc = null;
-          const t = window.__gs.world.post.pipe.timer;
-          const dt = a.dt.slice().sort((x, y) => x - y);
-          const ms = {};
-          let total = 0;
-          for (const k of Object.keys(t.ms)) { ms[k] = Math.round(t.ms[k] * 100) / 100; total += t.ms[k]; }
-          return { gpu: ms, gpuTotal: Math.round(total * 100) / 100, calls: Math.round(a.calls / Math.max(1, a.n)), tris: Math.round(a.tris / Math.max(1, a.n)), frameMedian: Math.round(dt[Math.floor(dt.length / 2)] * 10) / 10, frameP90: Math.round(dt[Math.floor(dt.length * 0.9)] * 10) / 10, timer: t.available, plan: Object.assign({}, window.__gs.world.post.pipe.plan), size: [window.__gs.world.renderer.domElement.width, window.__gs.world.renderer.domElement.height] };
-        });
-        report.push(Object.assign({ tier, m, tag: v.tag }, res));
-      }
+      errors.push('time: retired in round 12 (the pass timer reads nothing beside the frame query of the App); use scripts/playtest/g0/g0probe.js');
     }
   }
   await page.goto('about:blank');

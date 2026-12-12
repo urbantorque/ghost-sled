@@ -232,6 +232,48 @@ describe('the per-pass GPU probe (round 12, g0)', () => {
     expect(world.sky.massif.mesh.renderOrder).toBe(0);
   });
 
+  it('puts round 11’s early orders back while asked (g1’s A/B), and the late ones after', () => {
+    const { world, dome } = fakeWorld();
+    // (Round 12: the late orders are every tier's, so a world starts with them.)
+    dome.renderOrder = 50;
+    world.sky.massif.mesh.renderOrder = 49;
+    world.midground.shoulder.renderOrder = 1;
+    const probe = new PassProbe(world as never);
+    probe.set('early', 'sky,midground');
+    expect(dome.renderOrder).toBe(-10);
+    expect(world.sky.massif.mesh.renderOrder).toBe(-9);
+    expect(world.midground.shoulder.renderOrder).toBe(0);
+    // (Each frame holds it, as setDetail would put the late order back at a change of tier.)
+    dome.renderOrder = 50;
+    world.frame();
+    expect(dome.renderOrder).toBe(-10);
+    probe.set('early', '');
+    world.frame();
+    expect(dome.renderOrder).toBe(50);
+    expect(world.sky.massif.mesh.renderOrder).toBe(49);
+    expect(world.midground.shoulder.renderOrder).toBe(1);
+  });
+
+  it('lists the opaque things a late draw could cover: no depth written, or blended, under order 50', async () => {
+    const { Mesh, MeshBasicMaterial, AdditiveBlending, BoxGeometry } = await import('three');
+    const { world, scene } = fakeWorld();
+    const g = new BoxGeometry();
+    const solid = new Mesh(g, new MeshBasicMaterial());
+    const glow = new Mesh(g, new MeshBasicMaterial({ blending: AdditiveBlending, depthWrite: false }));
+    glow.name = 'glow';
+    glow.renderOrder = 2;
+    const decal = new Mesh(g, new MeshBasicMaterial({ depthWrite: false }));
+    decal.name = 'decal';
+    const seeThrough = new Mesh(g, new MeshBasicMaterial({ transparent: true, depthWrite: false }));
+    const after = new Mesh(g, new MeshBasicMaterial({ depthWrite: false }));
+    after.renderOrder = 60;
+    scene.add(solid, glow, decal, seeThrough, after);
+    const probe = new PassProbe(world as never);
+    const r = probe.lateRisks();
+    expect(r.map((x) => x.label.split(' ')[0]).sort()).toEqual(['decal', 'glow']);
+    expect(r.find((x) => x.label.startsWith('glow'))?.order).toBe(2);
+  });
+
   it('draws the shadow map one frame in two when asked, and every frame again after', () => {
     const { world, log } = fakeWorld();
     const probe = new PassProbe(world as never);

@@ -60,6 +60,10 @@ export interface G0Switches {
   /** Drawn after the world's opaque draws on every tier, as Low has since round 10: 'sky' (the dome and the far
    *  ranges), 'sea' (Gullhaven's), 'midground' (the far flanks: the Old Run's and Gablefall's snow is drawn after them). */
   late: Set<string>;
+  /** Round 12 (the g1 lane): the same names put back where round 11 drew them on Medium, High and Ultra (the dome -10,
+   *  the ranges -9, the sea -8, the flanks 0), now that the late orders are every tier's: G1's A/B in one page. A name
+   *  in both sets is drawn early. */
+  early: Set<string>;
   /** The sun's shadow map drawn one frame in `shadowEvery` (1: every frame, as today). */
   shadowEvery: number;
   /** The bloom chain's first level: 2 (half the frame, today) or 4 (a quarter, one level fewer: the widest glow the
@@ -74,6 +78,16 @@ export interface G0Switches {
 }
 
 type Rec = Record<string, unknown>;
+/** An opaque thing a late draw could draw over (lateRisks). */
+export interface LateRisk {
+  label: string;
+  order: number;
+  blending: number;
+  depthWrite: boolean;
+  depthTest: boolean;
+  visible: boolean;
+  layers: number;
+}
 interface Pending {
   name: string;
   q: WebGLQuery;
@@ -120,7 +134,7 @@ export class PassProbe {
   selfMs = 0;
   /** Hand each frame's total to the resolution scaler (`__gs.scaler.gpu`), as the app's own query does. */
   feedScaler = true;
-  readonly sw: G0Switches = { late: new Set(), shadowEvery: 1, bloomStart: 2, bloomFormat: 'rgba16f', afterList: false, zsort: false };
+  readonly sw: G0Switches = { late: new Set(), early: new Set(), shadowEvery: 1, bloomStart: 2, bloomFormat: 'rgba16f', afterList: false, zsort: false };
   /** Per draw: by label, by pass, and by label within a pass. */
   readonly byLabel = new Map<string, DrawStat>();
   readonly byPass = new Map<string, DrawStat>();
@@ -168,8 +182,8 @@ export class PassProbe {
   /** A switch by name, at run time (`late` takes a comma list: 'sky,sea,midground'). */
   set(name: string, value: unknown): void {
     const s = this.sw;
-    if (name === 'late') {
-      s.late = new Set(String(value ?? '').split(',').map((t) => t.trim()).filter(Boolean));
+    if (name === 'late' || name === 'early') {
+      s[name] = new Set(String(value ?? '').split(',').map((t) => t.trim()).filter(Boolean));
       this.applyLate();
     } else if (name === 'shadowEvery') s.shadowEvery = Math.max(1, Math.round(Number(value) || 1));
     else if (name === 'bloomStart') {
@@ -192,12 +206,14 @@ export class PassProbe {
     }
   }
 
-  /** Reads `?g0=` (a comma list: on, late, late:sky+sea, shadow2, bloomq, bloom11, afterlist, zsort, draws, count). */
+  /** Reads `?g0=` (a comma list: on, late, late:sky+sea, early, early:sky+sea, shadow2, bloomq, bloom11, afterlist, zsort, draws, count). */
   fromQuery(spec: string): void {
     for (const t of spec.split(',').map((x) => x.trim().toLowerCase()).filter(Boolean)) {
       if (t === 'on' || t === '1') this.on = true;
       else if (t === 'late') this.set('late', 'sky,sea,midground');
       else if (t.startsWith('late:')) this.set('late', t.slice(5).replace(/\+/g, ','));
+      else if (t === 'early') this.set('early', 'sky,sea,midground');
+      else if (t.startsWith('early:')) this.set('early', t.slice(6).replace(/\+/g, ','));
       else if (/^shadow\d$/.test(t)) this.set('shadowEvery', Number(t.slice(6)));
       else if (t === 'bloomq') this.set('bloomStart', 4);
       else if (t === 'bloom11') this.set('bloomFormat', 'r11g11b10f');
@@ -538,6 +554,30 @@ export class PassProbe {
     a.n++;
   }
 
+  /** Round 12 (the g1 lane): what a late draw could cover that it should not. three draws every opaque thing (not
+   *  `transparent`) in render order before any see-through one, so a late dome (50), ranges (49), sea (48) or flanks
+   *  (1) draw over an opaque thing of a lower order wherever that thing left the depth as it found it: one that writes
+   *  no depth, or blends (a glow drawn as opaque). Each such thing in the scene now, by its label, order, blending and
+   *  whether it is shown: the list to look at by eye before "the same picture" rests on the code. */
+  lateRisks(): LateRisk[] {
+    const out: LateRisk[] = [];
+    const scene = (this.world as unknown as { scene: Object3D }).scene;
+    scene.traverse((o) => {
+      const mats = (o as Object3D & { material?: Material | Material[] }).material;
+      if (!mats) return;
+      for (const m of Array.isArray(mats) ? mats : [mats]) {
+        if (m.transparent) continue;
+        const blends = m.blending !== 0 && m.blending !== 1;
+        if (m.depthWrite && !blends) continue;
+        if (o.renderOrder >= 50) continue;
+        let shown = true;
+        for (let p: Object3D | null = o; p; p = p.parent) if (!p.visible) shown = false;
+        out.push({ label: labelOf(o, m), order: o.renderOrder, blending: m.blending, depthWrite: m.depthWrite, depthTest: m.depthTest, visible: shown, layers: o.layers.mask });
+      }
+    });
+    return out;
+  }
+
   // ------------------------------------------------------------------ the switches
 
   private applySwitchesEachFrame(): void {
@@ -546,24 +586,26 @@ export class PassProbe {
       sm.autoUpdate = false;
       sm.needsUpdate = this.tick % this.sw.shadowEvery === 0;
     } else if (!sm.autoUpdate) sm.autoUpdate = true;
-    if (this.sw.late.size) this.applyLate();
+    if (this.sw.late.size || this.sw.early.size || this.lateWas.size) this.applyLate();
   }
 
-  /** The late orders (Low's, round 10) on every tier, or each object's own back. */
+  /** The late orders (Low's, round 10; every tier's since round 12) or round 11's early ones on any tier, or each
+   *  object's own back. */
   private applyLate(): void {
     const w = this.world;
     const sky = w.sky as (Rec & { dome?: Object3D; massif?: { mesh?: Object3D } }) | undefined;
-    const want: Array<[Object3D | undefined, number, string]> = [
-      [sky?.dome, 50, 'sky'],
-      [sky?.massif?.mesh, 49, 'sky'],
-      [(w.gullhaven as (Rec & { seaMesh?: Object3D }) | null | undefined)?.seaMesh, 48, 'sea'],
-      [(w.midground as (Rec & { shoulder?: Object3D }) | undefined)?.shoulder, 1, 'midground'],
+    const want: Array<[Object3D | undefined, number, number, string]> = [
+      [sky?.dome, 50, -10, 'sky'],
+      [sky?.massif?.mesh, 49, -9, 'sky'],
+      [(w.gullhaven as (Rec & { seaMesh?: Object3D }) | null | undefined)?.seaMesh, 48, -8, 'sea'],
+      [(w.midground as (Rec & { shoulder?: Object3D }) | undefined)?.shoulder, 1, 0, 'midground'],
     ];
-    for (const [o, late, name] of want) {
+    for (const [o, late, early, name] of want) {
       if (!o) continue;
-      if (this.sw.late.has(name)) {
+      const to = this.sw.early.has(name) ? early : this.sw.late.has(name) ? late : null;
+      if (to !== null) {
         if (!this.lateWas.has(o)) this.lateWas.set(o, o.renderOrder);
-        o.renderOrder = late;
+        o.renderOrder = to;
       } else if (this.lateWas.has(o)) {
         o.renderOrder = this.lateWas.get(o)!;
         this.lateWas.delete(o);

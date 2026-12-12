@@ -100,8 +100,12 @@ export interface Str {
 /** The copy files: today's nearest thing to a deck. */
 export const COPY_FILES = ['src/ui/momentcopy.ts', 'src/ui/reelcopy.ts', 'src/ui/hint.ts', 'src/game/charmcopy.ts', 'src/game/hints.ts', 'src/ui/words.ts'];
 
-/** Files no player reaches (the dev harness and the tools behind ?debug). */
-export const DEV_FILES = new Set(['src/ui/harness.ts', 'src/game/devsave.ts', 'src/game/feeldev.ts', 'src/audio/jukebox.ts', 'src/audio/probe.ts', 'src/platform/mock.ts', 'src/platform/mockfx.ts', 'src/audio/listen.ts', 'src/render/postfx/tiers.ts', 'src/render/postfx/passprobe.ts']);
+/** Files whose words no player reads, left out of every count: the dev harness, the tools behind ?debug, and (round 12,
+ *  the g1 lane) `?fps`'s corner readout and report card (src/ui/fpscard.ts, src/ui/deck/fps.ts). `?fps` is a tester's
+ *  tool, not a dev-only one: any build answers it, a release too, but only the page's address opens it, never a screen a
+ *  player reaches, so its words are a tester's. Its words still live in the deck (deck/fps.ts), held to the deck's bars
+ *  by tests/deckscreens.test.ts. */
+export const DEV_FILES = new Set(['src/ui/harness.ts', 'src/game/devsave.ts', 'src/game/feeldev.ts', 'src/audio/jukebox.ts', 'src/audio/probe.ts', 'src/platform/mock.ts', 'src/platform/mockfx.ts', 'src/audio/listen.ts', 'src/render/postfx/tiers.ts', 'src/render/postfx/passprobe.ts', 'src/ui/fpscard.ts', 'src/ui/deck/fps.ts']);
 
 /** A UI file's one screen ('file'), or a game or data file's screens read from what it is for ('guess'). */
 const FILE_SCREEN: Record<string, { s: Screen[]; how: 'file' | 'guess' }> = {
@@ -230,7 +234,8 @@ const FILE_SCREEN: Record<string, { s: Screen[]; how: 'file' | 'guess' }> = {
 
 /** Function rules: the enclosing chain (Class.method) names the screen. First match wins. */
 const FN_RULES: Array<{ file: RegExp; fn: RegExp; s: Screen[]; moment?: string; dev?: boolean }> = [
-  { file: /game\/app\.ts$/, fn: /drawFps|frameStats|[Dd]ebug|[Pp]robe|devHud|perfHud/, s: ['hud'], moment: 'the fps readout (dev and ?debug only)', dev: true },
+  // (Round 12, the g1 lane: the fps readout left app.ts for `?fps`'s own chunk, ui/fpscard.ts, in DEV_FILES.)
+  { file: /game\/app\.ts$/, fn: /frameStats|[Dd]ebug|[Pp]robe|devHud|perfHud/, s: ['hud'], moment: 'the play-test figures and probes (dev and ?debug only)', dev: true },
   { file: /ui\/results\.ts$/, fn: /detailsBody|notP|medalWords|section|row\b/, s: ['details'] },
   { file: /ui\/menus\.ts$/, fn: /Pause|pause|disarmHome/, s: ['pause'] },
   { file: /ui\/menus\.ts$/, fn: /Settings|settings/, s: ['settings'] },

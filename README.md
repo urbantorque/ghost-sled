@@ -127,7 +127,7 @@ Dev switches (on in `npm run dev`, or anywhere with `?debug`):
 
 | Switch | Effect |
 | --- | --- |
-| `?fps` | Frame-time overlay (fps, p90, tier) |
+| `?fps` | A tester's tool, in any build: the corner's frames a second, median and 95th, tier and size, and a report card on each run's results (`src/ui/fpscard.ts`) |
 | `?tier=low\|medium\|high\|ultra` | Force a quality tier instead of the automatic one |
 | `?autoride=1` | Skip the title and start a run |
 | `?m=N` | Mountain 0 to 7 (unlocks ignored; 4 is Lanternfall, 5 the Old Run, 6 Gullhaven, 7 Gablefall) |
@@ -138,7 +138,7 @@ Dev switches (on in `npm run dev`, or anywhere with `?debug`):
 | `?post=ao,shafts` | Only the passes named |
 | `?postview=depth\|ao\|contact\|shafts` | Show what a pass made instead of the picture |
 | `?cine=dof:1,focus:7,blur:1,box:1` | Hold the camera's cine state, to see a beat's passes without the beat |
-| `?gpu` | Time each pass on the GPU (`__gs.world.post.pipe.timer.ms`) |
+| `?g0` | The dev server only: time each pass on the GPU, frame by frame (`__gs.world.g0`, `src/render/postfx/passprobe.ts`; `scripts/playtest/g0/g0probe.js`). Round 12 retired `?gpu`, whose timer read nothing beside the App's frame query |
 | `?taa` | The temporal anti-aliasing experiment (not shipped on any tier) |
 | `?kz=3700&kto=4200&kl=3500&kr=6&ku=2&ks=0.4&kd=0.1&ka=30&kh=1&kc=0.3&kx=0.08&ky=0.2` | Compose a title shot without a rebuild (`keyart.ts` `devShot`: the reel's first and last metre, the light's metre, then the lens) |
 | `?mood=N`, `?event=N` | Force a chaos mood or mid-run event |

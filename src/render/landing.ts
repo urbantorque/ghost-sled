@@ -1,4 +1,4 @@
-import { BufferAttribute, BufferGeometry, type Camera, CircleGeometry, Color, Mesh, NormalBlending, Object3D, Quaternion, RingGeometry, Sphere, ShaderMaterial, Vector3 } from 'three';
+import { BufferAttribute, BufferGeometry, type Camera, CircleGeometry, Color, Mesh, NormalBlending, Object3D, Quaternion, RingGeometry, Sphere, ShaderMaterial, Vector2, Vector3 } from 'three';
 import { Course } from '../sim/course';
 import { FIRST_RUN_STOMP } from '../sim/sim';
 import { reduced } from '../ui/motion';
@@ -104,6 +104,76 @@ export const WAVE_S = 0.55;
 /** The grid's half-size while the wave runs, in crater radii (a margin past the ring's crest). */
 const WAVE_EXT = (WAVE_R + 0.9) / CRATER_R;
 
+/** Round 12 (the g1 lane, G3's garbage): the crater's grid is laid on a lattice of the world, a cell a twelfth of its
+ *  half-size as before, with a cell more on each side than the disc needs, and its pattern is centred on the sled by an
+ *  offset (`uOff`), not by where its vertices fall. A crater riding along under the sled (FOLLOW) then keeps the heights
+ *  it already holds and asks the course only for the rows and columns it has moved onto: after a first lay of 729
+ *  (27 × 27, where the old grid asked 625), about 20 `Course.ground` calls a frame at 30 m/s where it made 625, so about
+ *  a thirteenth of the calls over its 0.42 s ride (tests/craterlattice); each vertex still on the ground itself. */
+export const GRID_CELLS = CRATER_SEGS + 2;
+const GRID_V = GRID_CELLS + 1;
+const GRID_HALF = GRID_CELLS / 2;
+
+export class CraterLattice {
+  /** The heights of the window last laid (GRID_V a side, row by row), and the spare the next is written into. */
+  private hts = new Float64Array(GRID_V * GRID_V);
+  private spare = new Float64Array(GRID_V * GRID_V);
+  private cx = 0;
+  private cz = 0;
+  /** The cell the window was laid at (0: nothing held). */
+  private h = 0;
+  /** The `Course.ground` calls the last lay made. */
+  asked = 0;
+
+  /** Drops what it holds (a new crater, or another course). */
+  forget(): void {
+    this.h = 0;
+  }
+
+  /** Lays a grid of half-size R centred on (x, z), sim coordinates, into pos (three.js coordinates, 0.05 m over the
+   *  snow), and the pattern's offset from the grid, in R, into off. Vertex (i, j) is the course's (cx + i - GRID_HALF)
+   *  by (cz + GRID_HALF - j) cells. */
+  lay(c: { ground(x: number, z: number): number }, x: number, z: number, R: number, pos: Float32Array, off: { x: number; y: number }): void {
+    const h = R / (CRATER_SEGS / 2);
+    const cx = Math.round(x / h);
+    const cz = Math.round(z / h);
+    const held = this.h === h;
+    const di = cx - this.cx;
+    const dj = this.cz - cz;
+    const was = this.hts;
+    const out = this.spare;
+    let asked = 0;
+    for (let j = 0; j < GRID_V; j++) {
+      const sz = (cz + GRID_HALF - j) * h;
+      const pj = j + dj;
+      const row = held && pj >= 0 && pj < GRID_V;
+      for (let i = 0; i < GRID_V; i++) {
+        const k = j * GRID_V + i;
+        const wx = (cx + i - GRID_HALF) * h;
+        const pi = i + di;
+        let y: number;
+        if (row && pi >= 0 && pi < GRID_V) y = was[pj * GRID_V + pi];
+        else {
+          y = c.ground(wx, sz);
+          asked++;
+        }
+        out[k] = y;
+        pos[k * 3] = wx;
+        pos[k * 3 + 1] = y + 0.05;
+        pos[k * 3 + 2] = -sz;
+      }
+    }
+    this.spare = was;
+    this.hts = out;
+    this.cx = cx;
+    this.cz = cz;
+    this.h = h;
+    this.asked = asked;
+    off.x = (cx * h - x) / R;
+    off.y = (z - cz * h) / R;
+  }
+}
+
 function craterMaterial(): ShaderMaterial {
   return new ShaderMaterial({
     transparent: true,
@@ -126,13 +196,16 @@ function craterMaterial(): ShaderMaterial {
       uFogFar: shared.uFogFar,
       uFocus: shared.uFocus,
       uExt: { value: 1 },
+      uOff: { value: new Vector2() },
     },
     vertexShader: /* glsl */ `
       attribute vec2 aP;
+      uniform vec2 uOff;
       varying vec2 vQ;
       varying vec3 vWorldPos;
       void main() {
-        vQ = aP;
+        // (Round 12: the grid lies on the world's lattice; uOff puts the pattern back on the crater's centre.)
+        vQ = aP + uOff;
         vWorldPos = position;
         gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.0);
       }
@@ -330,22 +403,24 @@ class Crater {
   readonly mat = craterMaterial();
   private geo = new BufferGeometry();
   private pos: Float32Array;
+  private readonly grid = new CraterLattice();
   t = -1;
   following = false;
 
   constructor() {
-    const n = CRATER_SEGS + 1;
+    const n = GRID_V;
     this.pos = new Float32Array(n * n * 3);
+    // (Each vertex's place in the grid, in its half-size R: a twelfth of R a cell, from -13/12 to 13/12.)
     const p = new Float32Array(n * n * 2);
     for (let j = 0; j < n; j++) {
       for (let i = 0; i < n; i++) {
-        p[(j * n + i) * 2] = (i / CRATER_SEGS) * 2 - 1;
-        p[(j * n + i) * 2 + 1] = (j / CRATER_SEGS) * 2 - 1;
+        p[(j * n + i) * 2] = (i - GRID_HALF) / (CRATER_SEGS / 2);
+        p[(j * n + i) * 2 + 1] = (j - GRID_HALF) / (CRATER_SEGS / 2);
       }
     }
     const idx: number[] = [];
-    for (let j = 0; j < CRATER_SEGS; j++) {
-      for (let i = 0; i < CRATER_SEGS; i++) {
+    for (let j = 0; j < GRID_CELLS; j++) {
+      for (let i = 0; i < GRID_CELLS; i++) {
         const a = j * n + i;
         idx.push(a, a + n, a + 1, a + 1, a + n, a + n + 1);
       }
@@ -374,6 +449,7 @@ class Crater {
     this.ext = WAVE_EXT;
     this.mat.uniforms.uExt.value = WAVE_EXT;
     this.course = c;
+    this.grid.forget();
     this.place(c, x, z, fx, fz);
     this.mat.uniforms.uSeed.value = Math.random() * 100;
     this.mat.uniforms.uT.value = 0;
@@ -384,21 +460,13 @@ class Crater {
 
   /** Conforms the grid to the ground around (x, z), sim coordinates. */
   place(c: Course, x: number, z: number, fx: number, fz: number): void {
-    const n = CRATER_SEGS + 1;
-    const p = this.geo.getAttribute('aP') as BufferAttribute;
     const R = CRATER_R * this.scale * this.ext;
     this.at.x = x;
     this.at.z = z;
     this.at.fx = fx;
     this.at.fz = fz;
-    for (let k = 0; k < n * n; k++) {
-      // Local x is world x, local y is three.js z (sim z is flipped).
-      const wx = x + p.getX(k) * R;
-      const sz = z - p.getY(k) * R;
-      this.pos[k * 3] = wx;
-      this.pos[k * 3 + 1] = c.ground(wx, sz) + 0.05;
-      this.pos[k * 3 + 2] = -sz;
-    }
+    // (Local x is world x, local y is three.js z: sim z is flipped. Round 12: on the lattice, CraterLattice.)
+    this.grid.lay(c, x, z, R, this.pos, this.mat.uniforms.uOff.value);
     (this.geo.getAttribute('position') as BufferAttribute).needsUpdate = true;
     this.geo.boundingSphere!.center.set(x, c.ground(x, z), -z);
     this.mat.uniforms.uFwd.value.set(fx, 0, fz);

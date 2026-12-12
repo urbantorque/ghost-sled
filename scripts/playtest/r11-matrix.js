@@ -560,9 +560,13 @@ async (page) => {
       await mark('carry' + r);
       await pinToLine();
       await p.waitForFunction(() => window.__gs.phase === 'results' || (window.__gs.phase === 'run' && window.__gs.night && !window.__gs.run.sim.s.finished), null, { timeout: 60000, polling: 100 }).catch(() => {});
-      await sleep(3000);
-      await cdp.send('HeapProfiler.collectGarbage').catch(() => {});
-      await sleep(300);
+      // (Round 12, the g1 lane: `resultsHold` ms on the results, and `gc: false` leaves the GC to the page, so the run of
+      // runs is a session as a player sits it: G3's session probe, scripts/playtest/g1/session-digest.mjs.)
+      await sleep(c.resultsHold || 3000);
+      if (c.gc !== false) {
+        await cdp.send('HeapProfiler.collectGarbage').catch(() => {});
+        await sleep(300);
+      }
       const heap = await cdp.send('Runtime.getHeapUsage').catch(() => ({}));
       const dom = await cdp.send('Memory.getDOMCounters').catch(() => ({}));
       const st = await p.evaluate(([a, b]) => {
