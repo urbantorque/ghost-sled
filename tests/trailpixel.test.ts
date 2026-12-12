@@ -99,7 +99,8 @@ describe('the best run’s line at every scale', () => {
     }
   });
 
-  it('dims a far band by full-size pixels: drawn at 0.6, as bright as at full size, not round 11’s grey', () => {
+  // (Not DECISIONS 445's grey line, which is the "Your best" ghost's rails in trails.ts, still open: notes/r12-g1.md.)
+  it('dims a far band by full-size pixels: drawn at 0.6, as bright as at full size, where round 11 dimmed it to 0.6^0.3', () => {
     const full = 0.25; // a full-size pixel's metres of z, far down the slope
     const atFull = band(0, 0.05, full, 1);
     for (const k of [0.85, 0.72, 0.6]) expect(band(0, 0.05, full / k, k)).toBeCloseTo(atFull, 6);

@@ -230,8 +230,9 @@ export const bands = {
   uFriendHW: { value: 0 },
   uFriendC: { value: new Color(FRIEND_HEX) },
   /** Round 12 (the g1 lane, G2): a drawn pixel's share of a full-size one (the resolution scaler's scale), so a far
-   *  band's dimming is reckoned in full-size pixels and a frame drawn at 0.6 is as bright as the full-size frame's; its
-   *  coverage stays a drawn pixel's (distBand). 1 for the avalanche's inset, drawn at full size (world.ts). */
+   *  band's dimming is reckoned in full-size pixels: at 0.6 a band thinner than its floor is up to a sixth brighter than
+   *  round 11 drew it; its coverage stays a drawn pixel's (distBand). 1 for the avalanche's inset, drawn at full size
+   *  (world.ts). (Not DECISIONS 445's grey: that is the "Your best" ghost's rails, trails.ts, still open.) */
   uBandPx: { value: 1 },
 };
 
@@ -1090,8 +1091,10 @@ export function makeSnowMaterial(track = false, street = false, low = false, lit
        *  slope stays a thin bright line you can aim for instead of breaking up; that far it thins a
        *  little by coverage. (Round 12, G2: its coverage stays a drawn pixel's, as round 11 drew it, and only that
        *  thinning is reckoned in full-size pixels, fwz uBandPx. At the scaler's 0.6 a drawn pixel spans 1/0.6 of a
-       *  full-size one's metres, so the floor's dimming reckoned its 1.1 pixels as 1.8 full-size ones and greyed the far
-       *  line; it is now as bright as at full size. The core and its feathered edge are round 11's.) */
+       *  full-size one's metres, so the floor's dimming reckoned its 1.1 pixels as 1.8 full-size ones and dimmed a far
+       *  band a little more than at full size; it is now up to a sixth brighter there, (1/0.6)^0.3. A blind strip pair saw
+       *  no difference. The core and its feathered edge are round 11's. DECISIONS 445's grey line at 0.6 is not this
+       *  band but the "Your best" ghost's rails, trails.ts line(), which keep the same flaw in drawn pixels: still open.) */
       float distBand(float z0, float x0, float hw, float halfD, float fwz) {
         float hd = max(halfD, fwz * 1.1);
         float dz = abs(vWorldPos.z - z0);
