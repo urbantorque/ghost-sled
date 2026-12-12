@@ -132,6 +132,8 @@ describe('the one fact', () => {
     // (A Daily's or a Cup's medal says its own event; with no mountain named, nothing is added.)
     expect(resultsMoment(model({ ...withTime(130), raceLine: { text: 'Cup: Gold.', tone: 'event' }, where: 'Frostfang' })).where).toBeUndefined();
     expect(resultsMoment(model(withTime(142))).where).toBeUndefined();
+    // (A Trial's wipeout names none: the critic's n8.)
+    expect(resultsMoment(model({ finish: null, distance: 900, where: 'Frostfang', trial: { medal: 0, line: 'Trial: none.', figure: '', unit: '', word: 'x', fact: '' } } as unknown as Partial<ResultsModel>)).where).toBeUndefined();
     expect(mountainOn('frostfang', false)).toBe('Frostfang');
     expect(mountainOn('oldrun', false)).toBe('The Old Run');
     expect(mountainOn('ember', true)).toBe('Ember, mirrored');

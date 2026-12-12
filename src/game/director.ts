@@ -51,6 +51,9 @@ export const GOAL_CARD: ReadonlySet<RunGoal['kind']> = new Set(['rider', 'grudge
 
 /** Round 12 (q2, R1): in the last stretch the goal's rider holds the pill while this near (s at your speed). */
 export const GOAL_HOLD_S = 3;
+/** Round 12 (q2, the critic's n2): once held, the goal's rider keeps the pill to this many seconds away, so a speed
+ *  swinging across GOAL_HOLD_S does not flip the pill, the edge chip and the ring between riders. */
+export const GOAL_LEAVE_S = 4.5;
 
 /** Round 12 (q2, R1): whether a rider of the field is the run's goal: the rider it names, or your best for a best. */
 export function isGoalRider(g: RunGoal, e: { name: string; kind: GhostKind }): boolean {
@@ -406,6 +409,8 @@ export class Director {
   private overHeld: number | null = null;
   /** Round 12 (q2): the kinds a clear has named this run. */
   private readonly overSaid = new Set<string>();
+  /** Round 12 (q2): the goal's rider holds the pill in the last stretch (GOAL_HOLD_S in, GOAL_LEAVE_S out). */
+  private goalHeld = false;
   /** Round 12 (q2): the rival's gap in seconds in the last stretch, held (gapSecs): whose, the figure, since when. */
   private readonly secs = { id: -1, v: Number.NaN, at: -1e9 };
   private lastReleaseTier = 0;
@@ -760,6 +765,7 @@ export class Director {
     this.call = null;
     this.callDone = false;
     this.goalDone = false;
+    this.goalHeld = false;
     this.callWaiting = false;
     this.fieldReadyAt = -1;
     this.heldNext = null;
@@ -1270,7 +1276,7 @@ export class Director {
         }
         case 'land':
           this.lastLand = { halfTurns: e.halfTurns, flips: e.flips };
-          this.sayOver(e.over, p.tick, sim);
+          this.sayOver(e.over, p.tick, sim, e.botched === true);
           if (e.quality === 'perfect') break; // (its stomp came with the 'perfect' style event)
           if (e.quality === 'sketchy') {
             const r = this.streak.land('sketchy', false, p.tick);
@@ -1999,12 +2005,15 @@ export class Director {
    * kind in a run names it ("Jumped a log"), once the first run's quiet start (OVER_FROM_S) is past; any other is today's
    * "Jumped over it". A fall or a crash before the landing says nothing of them (the points were counted).
    */
-  private sayOver(over: readonly string[] | undefined, tick: number, sim: Sim): void {
+  private sayOver(over: readonly string[] | undefined, tick: number, sim: Sim, botched = false): void {
     const points = this.overHeld;
     this.overHeld = null;
     if (points === null) return;
-    const quiet = sim.config?.firstRun === true && tick < OVER_FROM_S * 60;
-    const kind = quiet ? undefined : over?.find((k) => !this.overSaid.has(k) && overWords(k) !== null);
+    // (A botched landing names nothing: its fall's line takes the top, and the kind stays to be named; the critic's n7.
+    // The latest first: the sim keeps a flight's list until a landing, so a fall in the air leaves the earlier flight's
+    // kinds at its head; the critic's n6, the sim's to clear for good.)
+    const quiet = botched || (sim.config?.firstRun === true && tick < OVER_FROM_S * 60);
+    const kind = quiet ? undefined : [...(over ?? [])].reverse().find((k) => !this.overSaid.has(k) && overWords(k) !== null);
     if (kind !== undefined) {
       this.overSaid.add(kind);
       this.push({ type: 'callout', tick, source: 'cleared', over: kind, say: { label: overWords(kind) ?? styleWords('cleared'), points, tone: 'normal' } }, sim);
@@ -2221,9 +2230,8 @@ export class Director {
     return p ? { id, gap: p.z - this.rz } : null;
   }
 
-  /** A ghost the rival pill may name: still riding (a ghost over the line has left the race), and ahead
-   *  or no more than RIVAL_BEHIND_M behind. */
-  /** Round 12 (q2, R1): the run's goal rider in the last stretch, still riding and within GOAL_HOLD_S of you, else null. */
+  /** Round 12 (q2, R1): the run's goal rider in the last stretch, still riding and within GOAL_HOLD_S of you (kept to
+   *  GOAL_LEAVE_S once held), else null. */
   private goalInStretch(f: DirectorFrame, sim: Sim): { id: number; gap: number } | null {
     const g = this.run?.goal;
     if (!g || (g.kind !== 'rider' && g.kind !== 'grudge' && g.kind !== 'friend' && g.kind !== 'best')) return null;
@@ -2231,9 +2239,13 @@ export class Director {
     if (!(left > 0 && left <= LAST_STRETCH_M)) return null;
     const t = f.tracks.find((k) => k.ready && isGoalRider(g, k.entry));
     const r = t ? this.riderGap(t.entry.id, f) : null;
-    return r && Math.abs(r.gap) / Math.max(8, sim.s.speed) <= GOAL_HOLD_S ? r : null;
+    const held = r !== null && Math.abs(r.gap) / Math.max(8, sim.s.speed) <= (this.goalHeld ? GOAL_LEAVE_S : GOAL_HOLD_S);
+    this.goalHeld = held;
+    return held ? r : null;
   }
 
+  /** A ghost the rival pill may name: still riding (a ghost over the line has left the race), and ahead
+   *  or no more than RIVAL_BEHIND_M behind. */
   private riderGap(id: number | null, f: DirectorFrame): { id: number; gap: number } | null {
     if (id === null) return null;
     const p = f.poses.get(id);

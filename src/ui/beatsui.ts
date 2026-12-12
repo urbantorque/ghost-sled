@@ -357,7 +357,7 @@ export class BeatRouter {
           if (b.goal) {
             const title = b.ghost.kind === 'you' ? tr('card.goal.best') : tr('card.goal.rider', { name });
             const sub = b.goal.time !== null ? clock(b.goal.time) : undefined;
-            this.notices.race(title, b.ghost.kind, sub, b.ghost.name);
+            this.notices.race(title, b.ghost.kind, sub, b.ghost.name, true);
             this.hud.say(sub ? `${title}: ${sub}.` : `${title}.`);
             break;
           }
@@ -742,7 +742,9 @@ export function closeOf(b: { seconds: number; close?: { name: string; kind: Ghos
   const c = b.close;
   if (!c || c.gap === 0) return undefined;
   const gap = (margin({ time: b.seconds, distance: 0 }, { time: b.seconds + c.gap, distance: 0 }) ?? '').replace(/ s$/, `${NBSP}s`);
-  return { won: c.gap > 0, name: c.name, kind: c.kind, gap, at: now + (calm ? CLOSE_WORDS_REDUCED_MS : CLOSE_WORDS_MS) };
+  // (Under a tenth the clocks read the same: "Just ahead of Juno Vale", four words, where "less than 0.1 s ahead of" was six.)
+  const hair = /^less/.test(gap);
+  return { won: c.gap > 0, name: c.name, kind: c.kind, gap: hair ? '' : gap, ...(hair ? { hair } : {}), at: now + (calm ? CLOSE_WORDS_REDUCED_MS : CLOSE_WORDS_MS) };
 }
 
 /** Round 12 (q2, R1): the run's goal's card, as Ride named it (goals.ts runGoalWords): its title, the line under it, and
@@ -759,8 +761,9 @@ export function goalCard(g: RunGoal): { title: string; sub: string | null; chase
       if (n <= 0 || !g.text) return null;
       return { title: tr((g.of ?? 0) > n ? 'card.goal.ghosts' : 'card.goal.ghostsFirst', { n }), sub: tr('card.goal.opens', { mountain: g.text }) };
     }
+    // ("Mission" over its words: a mission's words are six or seven, over a card line's four; the critic's n3.)
     case 'mission':
-      return g.text ? { title: g.text, sub: g.short ?? null } : null;
+      return g.text ? { title: tr('card.goal.mission'), sub: g.text } : null;
     default:
       return null;
   }

@@ -8,6 +8,7 @@ import { EASE_OUT, play, SPRING } from './motion';
 import { ride } from './presence';
 import { tr } from './deck/hud';
 import { FINISH_RESULTS_MS } from '../game/beats';
+import { REVEAL_TIMING } from './timing';
 import { DEST, NEWS_MS, RANK, voice as theVoice, type Ask, type Voice } from '../game/voice';
 
 // The one card slot (round 10, D3): at most one card at a time in a run, docked over the race pill at top centre (the
@@ -159,6 +160,8 @@ export interface FinishClose {
   name: string;
   kind: GhostKind;
   gap: string;
+  /** Under a tenth: the clocks read the same ("Just ahead of Juno Vale"), `gap` empty. */
+  hair?: boolean;
   at: number;
   shown?: boolean;
 }
@@ -303,7 +306,8 @@ export class Notices {
       this.parent.classList.toggle('gs-reveal-on', this.revealSlot.childElementCount > 0);
       // (Round 12, q1: the mood's reveal holds the top while it is up; the start hold, app.ts liftStart, timed it.)
       // (Its picture plays out: nothing takes it, and right of way stands beside it, so it is counted until it goes.)
-      if (this.revealSlot.childElementCount > 0) this.voice.force({ id: 'reveal', place: 'top', rank: RANK.reveal, words: 'reveal', fixed: true });
+      // (Round 12, q2: its lines come over REVEAL_TIMING.T_GOAL, and the 1.5 s runs from the last.)
+      if (this.revealSlot.childElementCount > 0) this.voice.force({ id: 'reveal', place: 'top', rank: RANK.reveal, words: 'reveal', fixed: true, tail: REVEAL_TIMING.T_GOAL });
       else this.voice.done('reveal');
       if (!this.cur && this.revealSlot.childElementCount === 0) this.next();
     }).observe(this.revealSlot, { childList: true });
@@ -1048,7 +1052,7 @@ export function grudgeCopy(name: string, nemesis: boolean, after: number, paid: 
 function closeLine(c: FinishClose): HTMLElement {
   const you = c.kind === 'you';
   const name = you ? tr('card.finish.best') : c.name;
-  const text = tr(c.won ? 'card.finish.won' : 'card.finish.lost', { name: '\u0000', gap: '\u0001' });
+  const text = tr(c.hair ? (c.won ? 'card.finish.wonHair' : 'card.finish.lostHair') : c.won ? 'card.finish.won' : 'card.finish.lost', { name: '\u0000', gap: '\u0001' });
   const nm = h('span', `gs-line-who ${kindCls(c.kind)}`, name);
   nm.translate = false;
   const gap = h('span', 'gs-done-gap gs-num', c.gap);

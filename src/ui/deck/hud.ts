@@ -264,6 +264,9 @@ export const HUD = {
   // after the gap, in its kind's colour. (Four words, as a card's line: "You beat Juno Vale by 0.2 s" was five.)
   'card.finish.won': '{gap} ahead of {name}',
   'card.finish.lost': '{gap} behind {name}',
+  // (Under a tenth, the clocks the same: who crossed first, no figure.)
+  'card.finish.wonHair': 'Just ahead of {name}',
+  'card.finish.lostHair': 'Just behind {name}',
   /** Your best, as a close finish's rider. */
   'card.finish.best': 'your best',
   'card.finish.of': ' of {n}',

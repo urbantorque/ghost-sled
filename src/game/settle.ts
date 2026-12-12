@@ -222,7 +222,12 @@ export function winTop(b: BestRun | null | undefined): number {
  */
 export function settleWinTop(d: SaveData, key: string, prev: number, score: number, window: boolean): boolean {
   const b = d.best[key];
-  if (!window || !b) return false;
+  if (!b) return false;
+  // (A run without the window (a dev switch's) that made a new best replaced the entry: the window's best is kept.)
+  if (!window) {
+    if (prev > 0 && b.winTop === undefined) b.winTop = prev;
+    return false;
+  }
   const top = Math.max(prev, score);
   if (top > 0) b.winTop = top;
   return prev > 0 && score > prev;

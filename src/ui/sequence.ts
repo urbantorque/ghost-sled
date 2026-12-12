@@ -262,7 +262,7 @@ export function resultsMoment(m: ResultsModel): Moment {
     const short = typeof m.finishZ === 'number' ? Math.round(m.finishZ - m.distance) : 0;
     const where = short > 0 ? tr('results.moment.fromLine', { m: metres(short) }) : '';
     const before = [m.crashCause, where].filter(Boolean).join(', ');
-    return { kind: 'wreck', figure: metres(m.distance), of: '', word: tr('results.moment.wiped'), time: null, medal: 0, fact: before ? { before, name: null, after: '', tone: 'plain', who: null, rider: null } : null, ...on(m) };
+    return { kind: 'wreck', figure: metres(m.distance), of: '', word: tr('results.moment.wiped'), time: null, medal: 0, fact: before ? { before, name: null, after: '', tone: 'plain', who: null, rider: null } : null, ...(m.trial || nightDepth(m) ? {} : on(m)) };
   }
   if (m.trial?.figure) {
     const md = Math.max(0, Math.min(3, Math.floor(m.trial.medal)));

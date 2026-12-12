@@ -2699,6 +2699,21 @@ describe('q2: a clear named by what it jumped, a decision with its pay', () => {
     expect(clears(first.frame([land(['log'])]))).toEqual([['Jumped a log', 150, 'log']]);
   });
 
+  it("names the latest flight's kind after a fall in the air, and a botched landing names nothing (the critic's n6, n7)", () => {
+    const r = windowRig();
+    r.sim.tick = 60 * 30;
+    // (A log cleared, a fall before the landing: the sim keeps the log on its list until the next landing.)
+    r.frame([style('cleared', 150)]);
+    r.frame([{ type: 'tumble', phase: 'start', cause: 'tree', left: 2 } as unknown as SimEvent]);
+    r.frame([style('cleared', 150)]);
+    expect(clears(r.frame([land(['log', 'rock'])]))).toEqual([['Jumped a rock', 150, 'rock']]);
+    // (A botched landing: today's words, and the log stays to be named.)
+    r.frame([style('cleared', 150)]);
+    expect(clears(r.frame([{ ...land(['log'], 'sketchy'), botched: true } as unknown as SimEvent]))).toEqual([['Jumped over it', 150, null]]);
+    r.frame([style('cleared', 150)]);
+    expect(clears(r.frame([land(['log'])]))).toEqual([['Jumped a log', 150, 'log']]);
+  });
+
   it('without the window a clear is said as it is made, as before', () => {
     const r = new Rig();
     expect(clears(r.frame([style('cleared', 150)]))).toEqual([['Jumped over it', 150, null]]);
@@ -2812,8 +2827,11 @@ describe('q2: a clear named by what it jumped, a decision with its pay', () => {
     expect(pill(4000, 4060, 4005)).toBe(2);
     // (In it, Bram 60 m ahead, 2 s: Bram.)
     expect(pill(4250, 4310, 4255)).toBe(1);
-    // (Bram 150 m ahead, 5 s: the nearest again.)
+    // (Held, Bram keeps it to 4.5 s: 120 m at 30 m/s is 4 s.)
+    expect(pill(4255, 4375, 4260)).toBe(1);
+    // (Bram 150 m ahead, 5 s: the nearest again; and he is taken back only inside 3 s.)
     expect(pill(4260, 4410, 4265)).toBe(2);
+    expect(pill(4265, 4385, 4270)).toBe(2);
   });
 
   it('goalCard says the goal as Ride does: a thing to beat over what it takes', () => {
@@ -2821,7 +2839,7 @@ describe('q2: a clear named by what it jumped, a decision with its pay', () => {
     expect(goalCard({ kind: 'unlock', key: 'k', n: 4, of: 4, text: 'Frostfang' })).toEqual({ title: 'Beat 4\u00a0ghosts', sub: 'Frostfang opens' });
     expect(goalCard({ kind: 'best', key: 'k', time: 136.1 })).toEqual({ title: 'Beat your best', sub: '2:16.1' });
     expect(goalCard({ kind: 'rider', key: 'k', name: 'Bram Oakhollow', time: 143.6 })).toEqual({ title: 'Beat Bram Oakhollow', sub: '2:23.6', chase: 'Bram Oakhollow' });
-    expect(goalCard({ kind: 'mission', key: 'k', text: 'Ride 2,000 m in one run', short: '120 m short' })).toEqual({ title: 'Ride 2,000 m in one run', sub: '120 m short' });
+    expect(goalCard({ kind: 'mission', key: 'k', text: 'Ride 2,000 m in one run', short: '120 m short' })).toEqual({ title: 'Mission', sub: 'Ride 2,000 m in one run' });
     expect(goalCard({ kind: 'first', key: 'k' })).toBeNull();
   });
 });

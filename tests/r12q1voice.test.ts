@@ -522,3 +522,20 @@ describe('the calm place', () => {
     expect(longest).toBeLessThanOrEqual(3000);
   });
 });
+
+describe('the reveal\'s tail (round 12, q2)', () => {
+  it('runs the 1.5 s from the reveal\'s last line: a card asked after the reveal goes only 1.5 s after its goal line', () => {
+    const { v, step, now } = rig(3);
+    let shown = -1;
+    v.force({ id: 'reveal', place: 'top', rank: RANK.reveal, words: 'reveal', fixed: true, tail: REVEAL_TIMING.T_GOAL });
+    const at = now();
+    // (The reveal leaves before its tail is out of the 1.5 s, as it does in the game.)
+    while (now() - at < 5000) {
+      step();
+      if (now() - at >= REVEAL_TIMING.T_LEAVE + REVEAL_TIMING.LEAVE_MS && v.stands('reveal')) v.done('reveal');
+      if (now() - at >= 1200 && !v.stands('goal') && shown < 0) v.event({ id: 'goal', place: 'top', rank: RANK.raceCard, sys: 'race', words: 'Beat 2 more ghosts', wait: 3000, dest: DEST.results }, { show: () => (shown = now()) });
+    }
+    expect(shown - at).toBeGreaterThanOrEqual(REVEAL_TIMING.T_GOAL + NEWS_MS);
+    expect(shown - at).toBeLessThan(REVEAL_TIMING.T_GOAL + NEWS_MS + 200);
+  });
+});

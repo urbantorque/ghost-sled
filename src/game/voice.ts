@@ -62,6 +62,9 @@ export interface Ask {
   outlasts?: string;
   /** Nothing takes its place or cuts it (its picture plays out: the mood's reveal); right of way stands beside it. */
   fixed?: boolean;
+  /** Round 12 (q2): ms after it stands that its last words come (the mood's reveal: its goal line, REVEAL_TIMING.T_GOAL),
+   *  each of its lines new as the count reads them: the 1.5 s rule runs from its last. */
+  tail?: number;
   /** It stands in a corner of its place (the avalanche's unit): right of way stands beside it, as it does beside right of
    *  way. */
   corner?: boolean;
@@ -488,7 +491,10 @@ export class Voice {
       n -= this.giveWay(low);
     }
     const key = newsKey(a.id, a.words);
-    if (!this.back(key)) this.news();
+    if (!this.back(key)) {
+      this.news();
+      if (a.tail) this.lastNew = this.t + a.tail;
+    }
     this.stand.set(a.id, { ask: { ...a }, since: this.t, key, hooks: { show: NOTHING }, asked: false });
   }
 

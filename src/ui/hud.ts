@@ -1798,8 +1798,9 @@ export class Hud {
       }
       // (Round 12, q2, R3: in the last 300 m the gap is in seconds, what the line will say: "Juno Vale 0.4 s ahead". The
       // director's one held number, the edge chip's too: director.ts out.rival.s.)
+      // (Only under the name the number is drawn for: a name still settling keeps its metres; the critic's n1.)
       const secs = g.secs !== undefined;
-      if (secs !== this.gapSecs) {
+      if (secs !== this.gapSecs && g.name === this.nameShown) {
         this.gapSecs = secs;
         this.lastGap = Number.NaN;
         this.nextUnit.str(tr(secs ? 'hud.unit.sGap' : 'hud.unit.mGap'));

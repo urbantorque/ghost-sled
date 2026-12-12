@@ -1079,7 +1079,7 @@ describe('run 2’s set pieces read', () => {
       { tick: 4, type: 'goal', goal: { kind: 'unlock', key: 'k', n: 2, of: 4, text: 'Frostfang' }, kind: 'pool' } as unknown as Beat,
     ]);
     expect(r.of('notices.race')).toEqual([
-      ['notices.race', 'Beat Bram Oakhollow', 'pool', '2:23.6', 'Bram Oakhollow'],
+      ['notices.race', 'Beat Bram Oakhollow', 'pool', '2:23.6', 'Bram Oakhollow', true],
       ['notices.race', 'Beat 2\u00a0more ghosts', 'pool', 'Frostfang opens', undefined, true],
     ]);
     // (No pay carried, a run without the window: the result alone, no "Lantern lit" of the router's own.)
@@ -1744,7 +1744,7 @@ describe("The critics' recheck (q1)", () => {
       [0.23, 'pool', ['ahead of', 'Juno Vale', '0.2\u00a0s']],
       // (Their 72.09 reads 1:12.0 on the clock against your 1:12.4: 0.4 s, as the results count it.)
       [-0.31, 'pool', ['behind', 'Juno Vale', '0.4\u00a0s']],
-      [0.04, 'pool', ['ahead of', 'Juno Vale', 'less than 0.1\u00a0s']],
+      [0.04, 'pool', ['Just ahead of', 'Juno Vale']],
       [-0.2, 'you', ['behind', 'your best', '0.2\u00a0s']],
       [0.2, 'you', ['ahead of', 'your best', '0.2\u00a0s']],
     ];

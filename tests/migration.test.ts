@@ -222,6 +222,11 @@ describe('a new best on the new course', () => {
     expect(settleWinTop(d, 'pinecrest', 5000, 4500, true)).toBe(false);
     expect(settleWinTop(d, 'pinecrest', 5000, 8000, false)).toBe(false);
     expect(winTop(d.best.pinecrest)).toBe(5000);
+    // (A run without the window that makes a new best replaces the entry: the window's best is kept; the critic's n9.)
+    const at3 = { ...d.best.pinecrest };
+    settleBest(d, 'pinecrest', at3, { score: 9500, distance: 3100, time: null, splits: [], record: rec(4) });
+    expect(settleWinTop(d, 'pinecrest', winTop(at3), 9500, false)).toBe(false);
+    expect(winTop(d.best.pinecrest)).toBe(5000);
   });
 });
 
