@@ -134,6 +134,8 @@ export interface Flown {
   all: Int16Array;
   thrown: Int16Array;
   speed: Float32Array;
+  /** (Round 12, f3: the tick the ride first reached each metre, -1 short of it: a place's time from the start.) */
+  tick: Int32Array;
   /** How far the ride came, and whether it crashed there. */
   reach: number;
   crashed: boolean;
@@ -150,7 +152,7 @@ export function airOf(seed: number, to = 1100, opts: { rides?: readonly Ride[]; 
         const roll = (0x1234 + k * 2654435761 + salt * 0x9e3779b9) >>> 0;
         const sim = new Sim({ seed, chaos: { mood: r.mood, event: 0, seed: roll }, sled: r.sled, charmPool: (1 << 24) - 1, mech: { lines: true }, window: true });
         const bot = new Bot(sim, { skill, seed: (seed ^ Math.round(skill * 1000) ^ (k * 7919) ^ (salt * 104729)) >>> 0, sled: r.sled, name: 'Lab', style: 'racer', charmPool: (1 << 24) - 1 });
-        const f: Flown = { all: new Int16Array(to + 1), thrown: new Int16Array(to + 1), speed: new Float32Array(to + 1), reach: 0, crashed: false };
+        const f: Flown = { all: new Int16Array(to + 1), thrown: new Int16Array(to + 1), speed: new Float32Array(to + 1), tick: new Int32Array(to + 1).fill(-1), reach: 0, crashed: false };
         let from = -1;
         let t0 = 0;
         let vy0 = 0;
@@ -169,7 +171,10 @@ export function airOf(seed: number, to = 1100, opts: { rides?: readonly Ride[]; 
           sim.step(bot.input());
           bot.observe();
           const z = Math.floor(sim.s.z);
-          for (let q = Math.max(0, seen + 1); q <= Math.min(to, z); q++) f.speed[q] = sim.s.speed;
+          for (let q = Math.max(0, seen + 1); q <= Math.min(to, z); q++) {
+            f.speed[q] = sim.s.speed;
+            f.tick[q] = sim.tick;
+          }
           seen = Math.max(seen, z);
           // (A crash on landing reads grounded on its tick: the flight it ended is the crash's.)
           if (sim.s.crashed) break;
