@@ -7244,3 +7244,56 @@ for each run, set pieces as the peaks, and room on the GPU spent on a sharper pi
        where the button is "Today's Daily", which leaves the Daily the button. R6 and the verdict's Q2 on the merged
        build go to wave B's measuring lane.
      - *Suite on the merge:* tsc clean; 172 files, 2,888 tests passed (heavy slot, `8a662080`; `shots/r12/main/suite-r1.log`).
+
+468. **`g1` merges after a fresh recheck; the bot jobs run from the results' first frame; wave A is in** (merge
+     `8c919f6b`; four fresh critics, read-only, on `d4b8e38c`: `shots/r12/critics/recheck-g1-{render,jobs,ui,claims}.json`,
+     98 entries; `g1`'s notes, "After the critics' recheck" and "For the main lane").
+     - *Before the recheck:* `g1` merged `round-12` into its branch (`0b367445`, never a rebase): one conflict in
+       `ghosts.ts`, both sides kept (`f2`'s `poolAsk` and `trialAsk` with their `window`, `g1`'s queue in one kept
+       worker). The window reaches the kept worker and is ridden (`tests/botjobs.test.ts`, `tests/r12bots.test.ts`).
+     - *The recheck:* no bar reported as met that is not; every void batch labelled right (batches 5, 7, 7b, 8 and 9
+       beside Dota 2, 11 and 14 on battery, 10 beside a heavy job). Two majors, and the calls on them:
+       - **G2 fixed the band, but 445's grey is the "Your best" rails** (render n3). The grey round 11's critics saw is
+         the ghost's two runner rails (`trails.ts`, their dimming and glow cut-off in drawn pixels), not `distBand`: round
+         11's pair shows the rails pale at 0.6 with no band in either frame. `g1`'s band change is sound and kept (its
+         floor in drawn pixels, its dimming from full-size ones, `tests/trailpixel.test.ts` running the shipped GLSL);
+         its comments and notes now say 445's grey is still open. **The rails go to `g1`'s follow-up in wave B:** the
+         same split as the band, a test, and a blind still pair.
+       - **The results' 2.1 s hold on the bot jobs is gone** (jobs n50, n12). `g1`'s notes found no frame figure for its
+         gain (the results' first half second 50 ms on both builds); its cost was measured (the Cup's field 1.3 s later
+         on mains, batch 10b; the fields starved on battery, batch 14), and with `f2`'s window the jobs are 37% longer.
+         `JOBS_AFTER_RESULTS_MS` is 0, kept as the knob: the jobs run from the results' first frame, in the kept worker;
+         a run, the reel and the ride home still hold them. `r1`'s "button" beat starts nothing (the lanes file says so
+         now).
+     - *Re-timed on mains after the call* (batch 16, 13 December, `round-12` at `f1cd7adb` against `g1`'s head, ABBA, the
+       Trial open; the 3 s pages on a quiet CPU, the 6 s pages beside 17 to 93% CPU not ours, indicative):
+       - **The hold at 0 works:** every head page posted the first results' jobs on their first frame.
+       - **`f2`'s window, not `g1`, now sets when the fields come.** On both builds the title's Daily is ended at Ride on
+         all 8 pages (2.15 to 2.45 s in), so the first results make the Daily (+2.3 to +2.8 s), and a 3 s stay ends the
+         Cup's job before it finishes: the Cup and the Trial come at the second results (+17 to +21 s from the first
+         results' first frame at a 3 s stay). **Late, not lost, on mains;** every field is in by run 3.
+       - **A visible change from the window, on `round-12` before `g1`:** a returning save's run 2 no longer goes to
+         "Today's Daily" (it did in 10b), as the results' button is chosen while the Daily's field is not yet made.
+       - **Not changed in wave A.** Wave B's measuring lane times the jobs on a throttled CPU; then one of: a job past
+         half its time finishes across Run Again, the Daily's job starts sooner on the title, or a day's and a week's
+         fields are kept once made. The run-2 Daily goes on the owner's ride list.
+     - *The minors, fixed on `g1`'s branch:* the slot scripts go on only on the take's printed word and close only a
+       browser they opened (`g6.sh`'s session is the lane's own); the jobs' re-time scripts tracked
+       (`scripts/r12/g1-jobs.sh`, `g1-jobsum.cjs`, `g1-jobsread.cjs`); the report card placed against Ride's own box
+       (`fpscard.ts` `cardPlace`: never over Ride at 1280x720, 1280x617, 360x640 upright or 844x390; hidden in the
+       garage; the readout off the thumb rings; batch 15, looked at); the notes' wording and arithmetic.
+     - *At the merge:* ART.md's Low anti-aliasing as built (the canvas keeps the tier it opens on: MSAA opened on Low,
+       none on a Low reached from above); README's `?fps` row (a tester's tool in any build; `g1`'s own edit of line 141,
+       `?gpu` to `?g0`, is kept, though README is the main lane's); the lanes file's jobs rule; 456 and 466 corrected.
+     - *Where `g1`'s bars stand* (`g1`'s notes, "What is still short"): **met:** the look bar (blind pairs), Low's
+       median at 6x (on the 33.3 ms vsync step: the mean is 24 to 33 fps). **Short, reported both ways:** the room bar
+       (five of eight; Pinecrest 0.1 ms over, Frostfang 1.1, the Old Run 2.1); the sharp bar (never measured as the
+       brief writes it on a quiet machine); no hitch (9 to 12 frames over 50 ms a session, both builds); garbage (12.5
+       to 13.9 MB/s against 8); Low's p95 at 6x. Floors: none raised. The lighter snow: not shipped (its blind pair
+       picked the full snow 6 of 11).
+     - *For the measuring lane and the owner:* the scaler's own rule (`quality.ts`, about :586: a step down only past a
+       16.4 ms median or 30% of frames over 17.5) keeps Pinecrest at full size with a 19.2 ms p95, so the sharp bar
+       re-taken as written can fail by the scaler's design; the re-take reports it at 0.85 and free.
+     - *Wave A is in:* `q1`, `b1`, `f2`, `r1` and `g1` (milestones 1 to 5). Wave B starts from this merge: `q2`, `f3`,
+       and `g1`'s rails; then the measuring lane.
+     - *Suite on the merge:* tsc clean; 178 files, 2,991 tests passed (heavy slot, `8c919f6b`; `shots/r12/main/suite-g1.log`).
