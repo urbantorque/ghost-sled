@@ -5,7 +5,7 @@ import type { StyleKind } from '../sim/scoring';
 import { CHARM, SYNERGIES } from '../sim/charms';
 import { charmTakeLine } from './charmcopy';
 import { TRICKS } from '../sim/tricks';
-import { charmName, flipWords, graveName, legendWords, nm, stageName, styleWords, synergyWords, trickCallWords } from '../ui/deck/names';
+import { charmName, flipWords, graveName, legendWords, nm, overWords, stageName, styleWords, synergyWords, trickCallWords } from '../ui/deck/names';
 import { tr } from '../ui/deck/hud';
 import { FIRST_RUN_STOMP, FREE_TUMBLE_Z, LANTERN, type Sim, type SimEvent } from '../sim/sim';
 import type { StyleTone } from '../ui/contract';
@@ -42,6 +42,10 @@ const HERO_LIP_PAST = 14;
 /** A save's first run keeps its first seconds to one idea at a time (round 8): no start-line call, no slipstream or
  *  slingshot callout and no mission or unlock pop before this (s). A pass is still called. */
 export const FIRST_QUIET_S = 15;
+
+/** Round 12 (q2): a save's first run names nothing it jumped before this (s): nothing new speaks in run 1's first 20 s
+ *  (DECISIONS 454). Its clears before then keep "Jumped over it". */
+export const OVER_FROM_S = 20;
 
 /** Round 11 (first2): a showdown held behind the run's start (DirectorRun.callHeld) is said when the hold lifts only
  *  while its rider is still within this (m) of you, either way; further, the race is already decided and it is never
@@ -379,6 +383,10 @@ export class Director {
   private lastTick = 0;
   /** The latest landing's tricks, for the spin and flip labels. */
   private lastLand: { halfTurns: number; flips: number } | null = null;
+  /** Round 12 (q2): a window run's clears in this flight, their points, said at its landing (sayOver). */
+  private overHeld: number | null = null;
+  /** Round 12 (q2): the kinds a clear has named this run. */
+  private readonly overSaid = new Set<string>();
   private lastReleaseTier = 0;
   private yetiHopTick = -1e9;
   private grudgeDone = false;
@@ -703,6 +711,8 @@ export class Director {
     this.clock = 0;
     this.lastTick = 0;
     this.lastLand = null;
+    this.overHeld = null;
+    this.overSaid.clear();
     this.lastReleaseTier = 0;
     this.yetiHopTick = -1e9;
     this.grudgeDone = false;
@@ -1157,7 +1167,9 @@ export class Director {
         case 'moment': {
           // A set piece's verb as the sim plays it (src/sim/moments.ts).
           const m = this.run?.marquee?.find((q) => q.index === e.index);
-          if (m) this.push({ type: 'moment', tick: p.tick, key: m.key, verb: m.verb, phase: e.phase, n: e.n, of: e.of }, sim);
+          // (Round 12, q2: with what a decision paid, on a window run: the chip's line names a lit lantern.)
+          const paid = typeof e.paid === 'number' ? { paid: e.paid, due: e.due ?? 0, lit: e.lit === true, short: e.short ?? -1 } : null;
+          if (m) this.push({ type: 'moment', tick: p.tick, key: m.key, verb: m.verb, phase: e.phase, n: e.n, of: e.of, ...paid }, sim);
           // (Round 12, b1: a set piece won eases the picture's own motion, never the sim: timescale.ts WIN_CURVE. The critics'
           // review: only with its beat, so never an ease with no win to see; and never over a curve still playing, a ward's
           // or a hero frame's, which it would have cut short: the ward's time is today's.)
@@ -1206,6 +1218,11 @@ export class Director {
             );
             break;
           }
+          // (Round 12, q2: on a window run a clear is said at the flight's landing, by what it jumped: sayOver.)
+          if (e.kind === 'cleared' && sim.w) {
+            this.overHeld = (this.overHeld ?? 0) + e.points;
+            break;
+          }
           let label = styleWords(e.kind);
           // Every number on a callout carries its label, and "x" is the combo multiplier's alone.
           if (e.kind === 'spin' && this.lastLand && this.lastLand.halfTurns > 0) label = nm('trick.call.spin', { deg: this.lastLand.halfTurns * 180 });
@@ -1228,6 +1245,7 @@ export class Director {
         }
         case 'land':
           this.lastLand = { halfTurns: e.halfTurns, flips: e.flips };
+          this.sayOver(e.over, p.tick, sim);
           if (e.quality === 'perfect') break; // (its stomp came with the 'perfect' style event)
           if (e.quality === 'sketchy') {
             const r = this.streak.land('sketchy', false, p.tick);
@@ -1291,6 +1309,7 @@ export class Director {
           break;
         }
         case 'crash':
+          this.overHeld = null;
           this.streak.crash();
           this.duels.crash();
           this.newBestAt = -1;
@@ -1305,6 +1324,7 @@ export class Director {
           // Down in the snow: a stomp streak ends here, as it does at a crash. One short line says what
           // it cost; the run goes on, so no crash beat follows.
           if (e.phase === 'start') this.streak.crash();
+          if (e.phase === 'start') this.overHeld = null;
           if (e.phase === 'start') this.fellAt = sim.distance;
           // (Round 12, b1: the hit of a fall stops the world a moment; in a tumble the rider has nothing to steer.)
           if (e.phase === 'start' && motion) this.time.pulse(HITSTOP_SCALE, FALL_STOP_S, 'feed', FALL_STOP_TAG);
@@ -1930,6 +1950,25 @@ export class Director {
       }
       this.cursors.set(id, i);
     }
+  }
+
+  /**
+   * Round 12 (q2): a window run's clears, said at the flight's landing (the land event's `over`). The first clear of a
+   * kind in a run names it ("Jumped a log"), once the first run's quiet start (OVER_FROM_S) is past; any other is today's
+   * "Jumped over it". A fall or a crash before the landing says nothing of them (the points were counted).
+   */
+  private sayOver(over: readonly string[] | undefined, tick: number, sim: Sim): void {
+    const points = this.overHeld;
+    this.overHeld = null;
+    if (points === null) return;
+    const quiet = sim.config?.firstRun === true && tick < OVER_FROM_S * 60;
+    const kind = quiet ? undefined : over?.find((k) => !this.overSaid.has(k) && overWords(k) !== null);
+    if (kind !== undefined) {
+      this.overSaid.add(kind);
+      this.push({ type: 'callout', tick, source: 'cleared', over: kind, say: { label: overWords(kind) ?? styleWords('cleared'), points, tone: 'normal' } }, sim);
+      return;
+    }
+    this.push({ type: 'callout', tick, source: 'cleared', say: { label: styleWords('cleared'), points, tone: styleTone('cleared', points) } }, sim);
   }
 
   /** The best combo a bank must beat to be news: your best at the start, raised by this run's banks;

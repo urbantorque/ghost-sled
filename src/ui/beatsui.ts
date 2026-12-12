@@ -4,7 +4,7 @@ import { fmt, NBSP } from './fmt';
 import type { Fx } from './fx';
 import { callName, type Hud } from './hud';
 import { COMBO_CARD, FINISH_CARD, type Notices } from './notices';
-import { momentLine } from './momentcopy';
+import { momentLine, type MomentPaid } from './momentcopy';
 import { tr } from './deck/hud';
 import { tp } from './deck/pieces';
 import { lineOutWords, tm } from './deck/mech';
@@ -34,6 +34,9 @@ const SURVIVED_TAG = { rank: RANK.world, sys: 'world' as const, wait: 500, dest:
 /** A finale said on the line (a stamp, "Yeti hop +1,500", or a callout, "Dodged the yeti"): a landing line's rank and
  *  wait, as an untagged line's (fx.ts lineTag), dropped to its row in Details' Your Run (DECISIONS 467). */
 const FINALE_TAG = { rank: RANK.landing, wait: 400, dest: DEST.detailsRun };
+/** Round 12 (q2): a clear named by what it jumped ("Jumped a log"), the first of its kind a run: over the landing's word
+ *  in the same landing (which goes to the combo), under anything a race or a set piece says. Its points are the combo's. */
+export const JUMP_TAG = { rank: RANK.jump, wait: 600, dest: DEST.combo };
 
 // The beat router: the overlay's half of the beats contract (src/game/beats.ts). The game hands the
 // UI every run-time named moment once per frame, in the order the director made them, and this turns
@@ -212,6 +215,12 @@ export class BeatRouter {
           if (((b.source === 'draft' || b.source === 'slingshot') && this.hud.wakeTaught === false) || (b.source === 'drift' && this.hud.driftTaught === false)) break;
           if (b.source === 'clean' && this.hud.runNo < LANDING_RUN) {
             this.say({ ...b.say, label: tr('hud.call.landed') });
+            break;
+          }
+          // (Round 12, q2: a clear named by what it jumped is said over the landing's word, and while the combo shows, with
+          // no figure of its own: its points are the combo's.)
+          if (b.over !== undefined) {
+            this.fx.as(JUMP_TAG).pop(b.say.label, this.hud.comboShown ? 0 : b.say.points, 'normal');
             break;
           }
           this.say(b.say);
@@ -445,12 +454,14 @@ export class BeatRouter {
           // the count going back. The miss stands until the result.)
           if (b.verb === 'gates' && b.phase === 'miss') mq.missed = true;
           else if (b.verb === 'gates' && b.phase === 'step' && mq.missed) break;
-          const line = momentLine(b.verb, b.key, b.phase, b.n, b.of);
+          // (Round 12, q2: a decision on a window run carries what it paid. The lantern is named only when a cell lit, a
+          // part credit's on a loss too, and from run 2 as before; "Lantern lit" on every win, lit or not, is retired.)
+          const paid = momentPaid(b, this.hud.runNo);
+          const line = momentLine(b.verb, b.key, b.phase, b.n, b.of, paid);
           if (!line) break;
           if (b.phase === 'won' || b.phase === 'lost') {
             mq.decided = true;
-            // (A win lights a lantern; the lantern is named from run 2.)
-            this.notices.momentDone(mq.name, b.phase === 'won' && this.hud.runNo >= 2 ? tp('chip.out.lantern', { line }) : line, b.phase === 'won');
+            this.notices.momentDone(mq.name, line, b.phase === 'won');
             this.hud.say(tp('chip.out.said', { name: mq.name, line }));
           } else this.notices.momentLive(mq.name, line);
           break;
@@ -697,6 +708,17 @@ export class BeatRouter {
       this.say(b.say ?? { label: b.text, points: 0, tone: 'big' });
     }
   }
+}
+
+/**
+ * Round 12 (q2): what a set piece's decision paid, for its chip's line (momentcopy.ts momentLine), or undefined for a
+ * beat that carries none (no window, or not a decision). Run 1 never names the lantern: its words are stripped, its
+ * count kept ("One ring short").
+ */
+export function momentPaid(b: { phase: string; paid?: number; due?: number; lit?: boolean; short?: number }, runNo: number): MomentPaid | undefined {
+  if (typeof b.paid !== 'number' || (b.phase !== 'won' && b.phase !== 'lost')) return undefined;
+  const p = { paid: b.paid, due: b.due ?? 0, lit: b.lit === true, short: b.short ?? -1 };
+  return runNo >= 2 ? p : { ...p, lit: false, due: 0 };
 }
 
 /**

@@ -443,6 +443,22 @@ export const NAMES = {
   // (Round 11, clear3's first reading: "Just missed it" read as a jump or a gate missed, not a tree passed close.)
   'style.nearMiss': 'Close call',
   'style.cleared': 'Jumped over it',
+  // (Round 12, q2: a flight's clear said at its landing, by what it jumped, once a kind a run: director.ts sayOver. The
+  // land event's `over`, sim/course.ts ObstacleKind. Four words or fewer.)
+  'style.over.pine': 'Jumped a pine',
+  'style.over.rock': 'Jumped a rock',
+  'style.over.log': 'Jumped a log',
+  'style.over.snowman': 'Jumped a snowman',
+  'style.over.spire': 'Jumped an ice spire',
+  'style.over.serac': 'Jumped a serac',
+  'style.over.iceblock': 'Jumped an ice block',
+  'style.over.basalt': 'Jumped the basalt',
+  'style.over.lavarock': 'Jumped a lava rock',
+  'style.over.charpine': 'Jumped a burnt pine',
+  'style.over.blossom': 'Jumped a blossom tree',
+  'style.over.lantern': 'Jumped a stone lantern',
+  'style.over.pillar': 'Jumped a pillar',
+  'style.over.chimney': 'Jumped a chimney',
   'style.draft': 'Ghost wake',
   'style.slingshot': 'Wake boost',
   'style.smash': 'Smash',
@@ -826,6 +842,12 @@ export function flipWords(flips: number): string {
 export function styleWords(kind: string): string {
   const k = `style.${kind}`;
   return has(k) ? nm(k) : k in MECH ? tm(k as MechId) : kind;
+}
+
+/** Round 12 (q2): a clear said by what was jumped ("Jumped a log"), or null for a kind with no words. */
+export function overWords(kind: string): string | null {
+  const k = `style.over.${kind}`;
+  return has(k) ? nm(k) : null;
 }
 
 /** A sled's name by its key ('flyer', 'crumpet'). */

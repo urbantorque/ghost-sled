@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { CRASH_PACK_MAX_MS, CRASH_RESULTS_MS, CRASH_RESULTS_REDUCED_MS, FINISH_RESULTS_MS, finishWaitMs, type Beat, type GhostRef } from '../src/game/beats';
 import { ChaosEvent } from '../src/sim/chaos';
-import { BeatRouter, splitWords } from '../src/ui/beatsui';
+import { BeatRouter, momentPaid, splitWords } from '../src/ui/beatsui';
 import { Fx } from '../src/ui/fx';
 import { hudAsks, PaidHold, ScoreRide, SCORE_MS, type Hud } from '../src/ui/hud';
 import { COMBO_CARD, grudgeCopy, Notices } from '../src/ui/notices';
@@ -1044,6 +1044,29 @@ describe('run 2’s set pieces read', () => {
     r.router.handle([mq('gates', 'Ride through every gate'), mo('gates', 'start', 0, 7), mo('gates', 'step', 1, 7), mo('gates', 'miss', 0, 7), mo('gates', 'step', 1, 7)]);
     expect(r.of('notices.momentLive').map((c) => c[2])).toEqual(['0\u00a0of\u00a07\u00a0gates', '1\u00a0of\u00a07\u00a0gates', 'Missed a gate']);
   });
+
+  // Round 12 (q2): the decision's own pay, wired from the sim's moment event (director.ts), names a lit lantern only.
+  const paid = (verb: string, phase: string, n: number, of: number, p: { paid: number; due: number; lit: boolean; short: number }) => ({ ...(mo(verb, phase, n, of) as object), ...p }) as unknown as Beat;
+  it('q2: a decision says the lantern only when a cell lit, a part credit\'s too, from run 2; a win that lit none says the result alone', () => {
+    const done = (runNo: number, beats: Beat[]): unknown[] => {
+      const r = rig([], { runNo });
+      r.router.handle([mq('rings', 'Fly every ring'), ...beats]);
+      return r.of('notices.momentDone').map((c) => c[2]);
+    };
+    expect(done(2, [paid('rings', 'won', 3, 3, { paid: 100, due: 1, lit: true, short: 0 })])).toEqual(['All three rings \u00b7 Lantern lit']);
+    expect(done(2, [paid('rings', 'won', 3, 3, { paid: 100, due: 1, lit: false, short: 0 })])).toEqual(['All three rings']);
+    expect(done(2, [paid('rings', 'won', 3, 3, { paid: 0, due: 1, lit: false, short: 0 })])).toEqual(['All three rings \u00b7 Lanterns full']);
+    expect(done(2, [paid('rings', 'lost', 2, 3, { paid: 50, due: 0.5, lit: true, short: 1 })])).toEqual(['One ring short \u00b7 Lantern lit']);
+    expect(done(2, [paid('rings', 'lost', 2, 3, { paid: 50, due: 0.5, lit: false, short: 1 })])).toEqual(['One ring short']);
+    // (Gates count again after a miss: the sim's own shortfall says how far short.)
+    expect(done(2, [paid('gates', 'lost', 5, 7, { paid: 25, due: 0.25, lit: false, short: 2 })])).toEqual(['Two gates short']);
+    // (Run 1 never names the lantern, for a piece it asks; its count stays.)
+    expect(momentPaid({ phase: 'won', paid: 100, due: 1, lit: true, short: 0 }, 1)).toEqual({ paid: 100, due: 0, lit: false, short: 0 });
+    expect(momentPaid({ phase: 'lost', paid: 50, due: 0.5, lit: true, short: 1 }, 1)).toEqual({ paid: 50, due: 0, lit: false, short: 1 });
+    expect(momentPaid({ phase: 'step', paid: 50, due: 0.5, lit: true, short: 1 }, 2)).toBeUndefined();
+    // (No pay carried, a run without the window: the result alone, no "Lantern lit" of the router's own.)
+    expect(done(2, [mo('rings', 'won', 3, 3)])).toEqual(['All three rings']);
+  });
 });
 
 // Round 11 (clear5, DECISIONS 441): inside 60 m of a charm gate its arches' tags win over a stage card; a race started
@@ -1665,6 +1688,31 @@ describe("The critics' recheck (q1)", () => {
     expect(n.cur?.asking).toBe(true);
     s.notices.archAhead(50, 20);
     expect(n.queue.map((x) => x.key)).toContain('s:Stage 2');
+  });
+
+  // Round 12 (q2): a clear named by what it jumped, at its landing, beside the landing's own word.
+  it('q2: "Jumped a log" takes the top over the same landing\'s word, which goes to the combo; under a race word it waits, then drops', () => {
+    const clean = { type: 'callout', tick: ++tick, source: 'clean', say: { label: 'Clean landing', points: 80, tone: 'normal' } } as unknown as Beat;
+    const jump = { type: 'callout', tick: tick, source: 'cleared', over: 'log', say: { label: 'Jumped a log', points: 150, tone: 'normal' } } as unknown as Beat;
+    for (const order of [[clean, jump], [jump, clean]]) {
+      const s = sit(3);
+      s.warm(3000);
+      s.router.handle(order);
+      let seen = false;
+      let cleanSeen = false;
+      for (let i = 0; i < 120; i++) {
+        s.step();
+        if (s.said().includes('Jumped a log')) seen = true;
+        if (s.said().includes('Clean landing')) cleanSeen = true;
+      }
+      expect(seen).toBe(true);
+      expect(cleanSeen).toBe(false);
+      voice.stop();
+      expect(voice.drops.map((d) => [d.words, d.dest])).toEqual([['Clean landing', DEST.combo]]);
+    }
+    // (Its rank against the rest: over a landing, under the score, a race word and a paid line.)
+    expect(RANK.jump).toBeGreaterThan(RANK.landing);
+    expect(RANK.jump).toBeLessThan(RANK.score);
   });
 
   it('a first-time card cleared before it was ever on stage is un-marked, so the save meets it again', () => {

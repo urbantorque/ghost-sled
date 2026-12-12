@@ -2650,3 +2650,64 @@ describe('round 8: charm gates, tricks and the rival rules', () => {
     expect(of(steal, 'callout')).toEqual([]);
   });
 });
+
+// Round 12 (q2): what a flight jumped, said at its landing, and a set piece's decision with what it paid.
+describe('q2: a clear named by what it jumped, a decision with its pay', () => {
+  const land = (over?: string[], quality: 'clean' | 'perfect' | 'sketchy' | 'hop' = 'clean'): SimEvent => ({ type: 'land', quality, airtime: 0.8, halfTurns: 0, flips: 0, impact: 1, late: false, ...(over ? { over } : {}) }) as unknown as SimEvent;
+  const windowRig = (firstRun = false): Rig => {
+    const r = new Rig();
+    const sim = r.sim as unknown as { w: boolean; config?: { firstRun?: boolean } };
+    sim.w = true;
+    sim.config = { firstRun };
+    return r;
+  };
+  const clears = (beats: Beat[]) => of(beats, 'callout').filter((b) => b.source === 'cleared').map((b) => [b.say.label, b.say.points, b.over ?? null]);
+
+  it('on a window run a clear waits for its landing, names the first of a kind once a run, then says "Jumped over it"', () => {
+    const r = windowRig();
+    r.sim.tick = 60 * 30;
+    expect(clears(r.frame([style('cleared', 150)]))).toEqual([]);
+    expect(clears(r.frame([land(['log'])]))).toEqual([['Jumped a log', 150, 'log']]);
+    // (Two clears in one flight: one line, their points together, the kind not yet named.)
+    r.frame([style('cleared', 150)]);
+    r.frame([style('cleared', 150)]);
+    expect(clears(r.frame([land(['log', 'rock'])]))).toEqual([['Jumped a rock', 300, 'rock']]);
+    r.frame([style('cleared', 150)]);
+    expect(clears(r.frame([land(['log'])]))).toEqual([['Jumped over it', 150, null]]);
+    // (A perfect landing says it too: its stomp is its own beat.)
+    r.frame([style('cleared', 150)]);
+    expect(clears(r.frame([land(['iceblock'], 'perfect')]))).toEqual([['Jumped an ice block', 150, 'iceblock']]);
+    // (A new run names them again.)
+    r.d.beginRun(runOf());
+    r.frame([style('cleared', 150)]);
+    expect(clears(r.frame([land(['log'])]))).toEqual([['Jumped a log', 150, 'log']]);
+  });
+
+  it('a fall before the landing says nothing of the clear; the first run names nothing before 20 s', () => {
+    const r = windowRig();
+    r.frame([style('cleared', 150)]);
+    r.frame([{ type: 'tumble', phase: 'start', cause: 'tree', left: 2 } as unknown as SimEvent]);
+    expect(clears(r.frame([land(['log'])]))).toEqual([]);
+    const first = windowRig(true);
+    first.sim.tick = 60 * 19;
+    first.frame([style('cleared', 150)]);
+    expect(clears(first.frame([land(['log'])]))).toEqual([['Jumped over it', 150, null]]);
+    first.sim.tick = 60 * 21;
+    first.frame([style('cleared', 150)]);
+    expect(clears(first.frame([land(['log'])]))).toEqual([['Jumped a log', 150, 'log']]);
+  });
+
+  it('without the window a clear is said as it is made, as before', () => {
+    const r = new Rig();
+    expect(clears(r.frame([style('cleared', 150)]))).toEqual([['Jumped over it', 150, null]]);
+    expect(clears(r.frame([land(['log'])]))).toEqual([]);
+  });
+
+  it("a set piece's decision carries what it paid the lantern; its steps carry nothing", () => {
+    const r = new Rig({ marquee: [{ index: 0, key: 'firstdrop', verb: 'rings' }] as unknown as DirectorRun['marquee'] });
+    const lost = r.frame([{ type: 'moment', index: 0, phase: 'lost', n: 2, of: 3, paid: 50, due: 0.5, lit: true, short: 1 } as unknown as SimEvent]);
+    expect(of(lost, 'moment')[0]).toMatchObject({ phase: 'lost', paid: 50, due: 0.5, lit: true, short: 1 });
+    const step = r.frame([{ type: 'moment', index: 0, phase: 'step', n: 1, of: 3 } as unknown as SimEvent]);
+    expect(of(step, 'moment')[0]).not.toHaveProperty('paid');
+  });
+});

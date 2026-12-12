@@ -196,6 +196,9 @@ export const RANK = {
   paid: 55,
   chip: 50,
   score: 45,
+  /** Round 12 (q2): a clear named by what it jumped, the first of its kind a run: over the landing's own word, which then
+   *  goes to the combo. */
+  jump: 42,
   landing: 40,
   toLine: 38,
   pill: 35,

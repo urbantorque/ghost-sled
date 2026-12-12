@@ -5,7 +5,7 @@
 // and AudioFrame. Beats never mutate economy: the app credits `gifts` fields (only on beats that
 // say "credited") into passBonus; never sim.score.
 import type { ChaosEvent } from '../sim/chaos';
-import type { CrashCause } from '../sim/sim';
+import type { CrashCause, MomentResult } from '../sim/sim';
 import type { LineGround, LineOut } from '../sim/mech';
 import type { ObstacleKind } from '../sim/course';
 import type { StyleKind } from '../sim/scoring';
@@ -78,7 +78,8 @@ interface B {
 export type Beat =
   /** (Round 11, teach1: 'ward', a lit lantern took a crash: its line never loses the slot, ui/fx.ts ward.) */
   // (Round 11, first2: 'charmWard', a hit a charm took with no cell spent: said as the charm's, never the lantern's card.)
-  | (B & { type: 'callout'; source: StyleKind | 'sketchy' | 'note' | 'ward' | 'charmWard'; say: Say })
+  /** over (round 12, q2): a clear said by what it jumped, the first of its kind this run (director.ts sayOver). */
+  | (B & { type: 'callout'; source: StyleKind | 'sketchy' | 'note' | 'ward' | 'charmWard'; say: Say; over?: string })
   | (B & { type: 'stomp'; streak: number; late: boolean; title: string; lead: StampPart[]; x: number; z: number; heading: number; yetiHop: boolean })
   | (B & { type: 'streakBroken'; was: number })
   | (B & { type: 'bump'; side: -1 | 1; bank: boolean })
@@ -149,7 +150,8 @@ export type Beat =
    *  kind: a runner ahead on the line, a ribbon to ride in, or spectacle in the sky. side: where it plays
    *  (+1 right of the line), for a lens or a pan. */
   | (B & { type: 'legend'; phase: 'warn' | 'start' | 'step' | 'end'; key: string; name: string; line: string; kind: 'runner' | 'ribbon' | 'sky'; side: 1 | -1; n: number })
-  | (B & { type: 'moment'; key: string; verb: MomentVerb; phase: 'start' | 'step' | 'miss' | 'lead' | 'trail' | 'close' | 'won' | 'lost'; n: number; of: number })
+  /** Round 12 (q2): on a window run, a decision ('won', 'lost') carries what it paid the lantern (sim.ts MomentResult). */
+  | (B & { type: 'moment'; key: string; verb: MomentVerb; phase: 'start' | 'step' | 'miss' | 'lead' | 'trail' | 'close' | 'won' | 'lost'; n: number; of: number } & Partial<MomentResult>)
   /** Round 8: a charm gate. 'near' as it comes up (its three offers named left to right as the arches stand, in the
    *  callout line); 'take' as a charm is taken by riding through its arch (id, lane). */
   | (B & { type: 'charmGate'; phase: 'near' | 'take'; gate: number; offers: readonly number[]; id: number; lane: number })
