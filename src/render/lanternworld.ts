@@ -96,6 +96,18 @@ const rnd = (): number => {
   return rs / 4294967296;
 };
 
+/** The Cloud Sea's sheets' draw order. They are see-through and write no depth, so the order decides what they cover:
+ *  the charm gates' arches are drawn either side of it (charmgates.ts archOrder, its own copy of the sheet's place). */
+export const SHEET_ORDER = 2;
+/** The sheets fade out over the dive's first this many metres past its lip (sim z). */
+export const SHEET_FADE_M = 50;
+
+/** The Cloud Sea's sheets' top (three.js y): a little over the snow 62 m past the dive's lip. */
+export function cloudSeaTop(c: Course): number {
+  const cl = c.cloud!;
+  return c.ground(c.centerX(cl.z0 + 62), cl.z0 + 62) + 3;
+}
+
 /** How deep in the Cloud Sea a rider at sim z is, 0..1: the same span the palette's place lies on. */
 export function cloudDepth(c: Course, z: number): number {
   const cl = c.cloud;
@@ -825,8 +837,7 @@ export class LanternWorld {
     if (c.biome !== 'lantern' || !c.cloud) return;
     const low = this.detail === 'low';
     const B = BUDGET[this.detail];
-    const cl = c.cloud;
-    this.cloudTop = c.ground(c.centerX(cl.z0 + 62), cl.z0 + 62) + 3;
+    this.cloudTop = cloudSeaTop(c);
     this.buildValley(c, B.valley, B.release, low);
     this.buildSheets(B.sheets, low);
     this.buildPuffs(B.puffs);
@@ -961,7 +972,7 @@ export class LanternWorld {
     const geo = this.keep(merge(parts.reverse()));
     const m = new Mesh(geo, this.keep(sheetMaterial(low)));
     m.frustumCulled = false;
-    m.renderOrder = 2;
+    m.renderOrder = SHEET_ORDER;
     m.visible = false;
     m.scale.setScalar(2600);
     this.sheets = m;
@@ -1256,7 +1267,7 @@ export class LanternWorld {
       const above = cam.position.y - this.cloudTop;
       // (Only from well above its top, and gone once the dive has begun: below its top the sheet met the
       // slope, and the ground standing through it cut a hard-edged hole under the first flight.)
-      const k = (1 - inCloud) * smooth01((above - 4) / 20) * (1 - smooth01((z - cl.z0) / 50));
+      const k = (1 - inCloud) * smooth01((above - 4) / 20) * (1 - smooth01((z - cl.z0) / SHEET_FADE_M));
       this.sheets.visible = k > 0.01;
       if (this.sheets.visible) {
         this.sheets.position.set(cam.position.x, this.cloudTop, cam.position.z);
