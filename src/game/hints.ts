@@ -448,7 +448,10 @@ export class HintCoach {
     const lightsSince = f.lightsSince ?? Infinity;
     const lightsRefused = this.refusedFor('lights', lightsSince);
     const lightsLeft = up('lights') ? this.upFor('lights') < TIP_UP_S : shows('lights') < TIP_SHOWS && lightsSince - lightsRefused <= MOMENT_TIP_S;
-    if (!want && open('lights') && !learned.includes('lights') && lightsLeft && firstDone && quiet('lights')) want = 'lights';
+    // (Round 12, q2, q1's item 11: in the lantern's order, how it fills while the first cell fills: never over a lit
+    // cell, which the lantern's card says next. On run 1 it came at 28 s over a full meter.)
+    const filling = f.cells === undefined || f.cells < 1;
+    if (!want && open('lights') && !learned.includes('lights') && lightsLeft && firstDone && quiet('lights') && (up('lights') || filling)) want = 'lights';
 
     // The combo (round 11, T2 and T3): the first combo worth keeping, once run 1's lessons are done, "Keep jumping
     // for combos": what keeps it growing and its name (in round 10's and teach0's captures no combo was lost on screen in

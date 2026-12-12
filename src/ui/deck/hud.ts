@@ -98,6 +98,8 @@ export const HUD = {
    *  seconds before read as the lantern lying). (Round 11, clear4: "empty" stood over a cell part gold; "not lit" is what
    *  the cell shows.) */
   'hud.call.wipeoutEmpty': 'Wipeout: lantern not lit',
+  /** Round 12 (q2, q1's item 11): the same fall with the first cell part gold: what the gold is not yet. */
+  'hud.call.wipeoutPart': 'Wipeout: no cell full',
   /** Round 11 (clear3): a fall with a cell lit while Comet's Tail is held, which never lets the lantern save you. */
   'hud.call.wipeoutComet': 'Comet’s Tail: no saves',
   'hud.call.falls': { zero: 'No falls left', one: '1 fall left', other: '{n} falls left' },

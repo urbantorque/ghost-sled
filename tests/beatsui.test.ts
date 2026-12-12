@@ -98,6 +98,12 @@ describe('the new moments of a descent', () => {
     expect(r.of('hud.say').map((c) => c[1])).toEqual(['Wipeout: lantern not lit. 1 fall left']);
   });
 
+  it('a fall over a first cell part gold says no cell is full (round 12, q2)', () => {
+    const p = rig([], { lanternEmpty: true, lanternPart: true, lanternSpent: () => undefined });
+    p.router.handle([{ ...base, type: 'tumble', phase: 'start', cause: 'tree', left: 1, free: false, x: 0, z: 900 }]);
+    expect(p.of('fx.pop').map((c) => c[1])).toEqual(['Wipeout: no cell full']);
+  });
+
   it('a set piece asking for a move the first runs do not teach is not asked on runs 1 and 2 (round 11, first2)', () => {
     const piece = (verb: string, phase: 'enter' | 'exit') => ({ ...base, type: 'marquee' as const, phase, key: 'oldtown', name: 'Old Town', verb: verb as 'steps', line: 'Perfect landings in a row', cam: 'low' as const, light: null, side: 1 as const, took: 2, total: 4, clean: false, won: false });
     const step = { ...base, type: 'moment' as const, key: 'oldtown', verb: 'steps' as const, phase: 'step' as const, n: 1, of: 3 };

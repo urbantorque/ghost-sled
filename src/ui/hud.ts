@@ -19,6 +19,8 @@ import { scoreSaid } from '../game/reached';
 
 /** Round 12 (q1): the avalanche's gap under this (m) is the danger, right of way with the Voice (Q0's rank 100). */
 const DANGER_ASK_M = 20;
+/** Round 12 (q2): a first cell this far gold (of 100) reads as filling: a fall says "no cell full", not "not lit". */
+const LANTERN_PART = 10;
 /** Round 12 (q1, Q3): a pass waits this long (ms) for the place's step it is the reason for; past it, it was undone or
  *  the place said it, and it is dropped to the place. */
 const PASS_WHY_MS = 3500;
@@ -1182,6 +1184,11 @@ export class Hud {
    *  spent the only cell read as the game's own advice making the rider crash.) */
   get lanternEmpty(): boolean {
     return this.lanOn.on && this.lanLit === 0 && this.taught.ward === true;
+  }
+
+  /** Round 12 (q2, q1's item 11): no cell lit, but the first part gold (a tenth or more): a fall says no cell is full. */
+  get lanternPart(): boolean {
+    return this.lanternEmpty && this.lanCharge >= LANTERN_PART;
   }
 
   /** Round 11 (first2): the lantern is on the HUD and its card ("Lantern lit / Gold lights fill it") has been met, so a

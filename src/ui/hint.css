@@ -39,6 +39,20 @@
   white-space: nowrap;
 }
 
+/* Round 12 (q2, q1's item 11): the boost's cost under its instruction, before the press, a step down and dimmed. */
+.gs10-say {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.08em;
+}
+
+.gs10-cost {
+  color: var(--lesson-line);
+  font-size: 0.72em;
+  font-weight: var(--fw-text);
+}
+
 /* A lesson with no glyph (touch: its ring is its glyph) sits even in its pill. */
 .gs10-lesson.is-touch {
   padding-left: 1.15em;

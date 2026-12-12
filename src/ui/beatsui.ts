@@ -419,7 +419,8 @@ export class BeatRouter {
           // and its empty cells flicker: a ward two seconds before had spent the light, and read as the lantern lying.)
           // (Round 11, clear3: and with a cell lit under Comet's Tail, that its trade is why: "Comet’s Tail: no saves".)
           const empty = this.hud.lanternEmpty;
-          const w = tr(b.noSave ? 'hud.call.wipeoutComet' : empty ? 'hud.call.wipeoutEmpty' : 'hud.call.wipeout');
+          // (Round 12, q2: over a part-filled cell, "no cell full": "not lit" over a cell half gold read as the lantern lying.)
+          const w = tr(b.noSave ? 'hud.call.wipeoutComet' : empty ? (this.hud.lanternPart ? 'hud.call.wipeoutPart' : 'hud.call.wipeoutEmpty') : 'hud.call.wipeout');
           if (empty) this.hud.lanternSpent();
           this.fx.as?.(FALL_TAG);
           this.say({ label: w, points: 0, tone: 'lost' });

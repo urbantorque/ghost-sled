@@ -126,7 +126,10 @@ function pill(kind: HintKind, mode: InputMode): HTMLElement {
   }
   const g = glyphs(l, w);
   if (g.length) el.append(h('span', 'gs10-glyphs', ...g));
-  el.append(words);
+  // (Round 12, q2, q1's item 11: the boost's cost under its instruction, before the press: "Press to boost / Costs one
+  // save". Done, the instruction ticks and the cost takes its line, as DECISIONS 441 has it: costOf.)
+  if (l === 'boost') el.append(h('span', 'gs10-say', words, h('span', 'gs10-cost', th('hint.boost.done'))));
+  else el.append(words);
   return el;
 }
 
@@ -147,6 +150,7 @@ function doneOf(el: HTMLElement, kind: HintKind): void {
 function costOf(el: HTMLElement): void {
   const verb = el.querySelector('.gs10-verb');
   if (verb) verb.textContent = th('hint.boost.done');
+  el.querySelector('.gs10-cost')?.remove();
 }
 
 // ---------------------------------------------------------------- the layer
@@ -211,7 +215,7 @@ export class Hint {
     this.mode = mode;
     this.draw(true, done && done === was ? done : null);
     // (Emptied when nothing is up, so the same lesson shown again is read out again.)
-    this.said.textContent = kind ? lessonWords(kind, mode) : '';
+    this.said.textContent = kind ? (LESSON[kind] === 'boost' ? `${lessonWords(kind, mode)}. ${th('hint.boost.done')}.` : lessonWords(kind, mode)) : '';
   }
 
   /** Whether a run is ridden, and which touch zones the player has used (each ring wears its word until then). */
