@@ -8,10 +8,12 @@
 // the arches. Returns the frames from 220 m out to the arches, and the tips' layer (.gs-hintlayer) each time its words
 // change. Options in window.__f3Cfg (f3-sightcam.sh sets them): query (the mountain and dev switches, ?debug&m=4;
 // &firstrun rides the gate at 110 m), input (keys or touch), save (a fixture's save), order (each still again with the
-// arches drawn after the Cloud Sea's sheet, a probe of the draw order only), marks ([name, z] stills for a line instead).
+// arches drawn after the Cloud Sea's sheet, a probe of the draw order only), marks ([name, z] stills for a line instead),
+// gate (which of the run's gates, 0 the first) and outs (the stills' seconds out, 3, 2 and 1 by default). The follow-up's
+// sitting (the arches drawn over the Cloud Sea, e1486c7f) rides with order off: the game as built.
 //   playwright-cli -s=r12-f3 --raw run-code --filename=scripts/r12/f3-sightcam.js
 async (page) => {
-  const c = Object.assign({ base: 'http://127.0.0.1:4934/', out: 'shots/r12/f3/sightcam/', mode: 'keys', input: 'keys', query: '?debug&m=4', save: null, marks: null, order: false }, (await page.evaluate(() => window.__f3Cfg).catch(() => null)) || {});
+  const c = Object.assign({ base: 'http://127.0.0.1:4934/', out: 'shots/r12/f3/sightcam/', mode: 'keys', input: 'keys', query: '?debug&m=4', save: null, marks: null, order: false, gate: 0, outs: [3, 2, 1] }, (await page.evaluate(() => window.__f3Cfg).catch(() => null)) || {});
   const msgs = [];
   page.on('console', (m) => {
     const t = m.type();
@@ -54,7 +56,7 @@ async (page) => {
         d.x = -e[8];
         d.y = -e[9];
         d.z = -e[10];
-        const q = sim.charmGates[0];
+        const q = sim.charmGates[(window.__f3Cfg && window.__f3Cfg.gate) || 0];
         rec.push({
           tick: sim.tick,
           sx: sim.s.x,
@@ -85,7 +87,7 @@ async (page) => {
       const g = window.__gs;
       const sim = g && g.run && g.run.sim;
       if (!sim) return null;
-      const q = sim.charmGates[0];
+      const q = sim.charmGates[(window.__f3Cfg && window.__f3Cfg.gate) || 0];
       const lines = sim.mx && sim.mx.lines ? sim.mx.lines.map((l) => `${l.ground} ${Math.round(l.lamps[0].z)}-${Math.round(l.lamps[l.lamps.length - 1].z)}`) : null;
       return { tick: sim.tick, z: sim.s.z, x: sim.s.x, speed: sim.s.speed, crashed: !!sim.s.crashed, gate: q ? { z: q.z, lane: q.lane } : null, lines, lineAt: sim.mx ? sim.mx.lineAt : null, phase: g.phase };
     }).catch(() => null);
@@ -124,8 +126,9 @@ async (page) => {
     return JSON.stringify(out);
   }
   const gz = s0 && s0.gate ? s0.gate.z : 575;
-  for (const [name, secs] of [['row', 3], ['in2', 2], ['in1', 1]]) {
-    await page.waitForFunction(([z, k]) => { const s = window.__gs && window.__gs.run && window.__gs.run.sim; return !!s && (z - s.s.z <= Math.max(k === 3 ? 36 : 10, s.s.speed * k) || s.s.crashed || s.finished); }, [gz, secs], { timeout: 60000 }).catch(() => {});
+  for (const secs of c.outs) {
+    const name = secs === 3 ? 'row' : `in${String(secs).replace('.', '')}`;
+    await page.waitForFunction(([z, k]) => { const s = window.__gs && window.__gs.run && window.__gs.run.sim; return !!s && (z - s.s.z <= Math.max(k === 3 ? 36 : 10, s.s.speed * k) || s.s.crashed || s.finished); }, [gz, secs], { timeout: 150000 }).catch(() => {});
     await still(name);
   }
   await page.waitForFunction((z) => { const s = window.__gs && window.__gs.run && window.__gs.run.sim; return !!s && (s.s.z >= z || s.s.crashed || s.finished); }, gz, { timeout: 30000 }).catch(() => {});
