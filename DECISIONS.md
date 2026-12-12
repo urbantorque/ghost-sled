@@ -7314,3 +7314,62 @@ for each run, set pieces as the peaks, and room on the GPU spent on a sharper pi
        the ink constant by thinning it, and that was the grey.
      - *Suite:* the merged tree is `r12-g1`'s (`59fe982e`, whose code is `340d38d6`'s): tsc clean, 178 files, 2,996
        tests passed there (heavy slot, `g1`'s run), the five new tests in `tests/trailpixel.test.ts` among them.
+
+470. **`f3` merges: the window's lines go where riders go, a landing fault is mended, and no first gate moves yet**
+     (merge `1bca99f0`; `f3`'s notes, "For the main lane").
+     - *What comes in, all inside the window* (round 11's lines out of it, lamp for lamp: `r11mech`, five):
+       - Gablefall's street lamp line from run 6, at 1,590 to 1,642 m, 1.5 m off the middle.
+       - The Old Run's glaze lamps where its riders go, the third at 0.80 across the wall, off the gold spark it sat on
+         (the critics' p6).
+       - The bot pops to the next awning down Market Day.
+       - In a scratch window pool the bot's riders win Market Day 12 of 53 (was 0; one draw, Wilson 13% to 36%). The
+         bundled pools stay at 0 until F3 makes them again.
+     - *The first gate stays at 110 m on every mountain, for now.*
+       - f3's sight-line model passes 575 m on Lanternfall: 71 to 100% of the arches in the row's first frame; half in
+         sight from 2.9 to 3.2 s out.
+       - In the game the arches cannot be seen there. The Cloud Sea's sheet and the arches are both see-through, write
+         no depth and share `renderOrder` 2. The sheet's origin is under the lens, so it sorts nearest and is painted
+         over every arch standing above the brow. A probe giving the arches order 3 shows all three.
+       - So `a864dfe2` takes 575 m out. The critics' p1 (arches hidden while the tag row shows) is this fault, not the
+         brow.
+       - Sent back to `f3`:
+         - the draw order, with each later Lanternfall gate checked in today's game;
+         - 575 m back, by reverting `a864dfe2`;
+         - stills from the built game;
+         - the grid priced again (467);
+         - the roof line's card (p7, below).
+       - Until that lands, the owner's pick 3 ("from run 2 the first gate stands where the field has spread") holds on
+         no mountain.
+       - The 110 m in `voice.ts` `HOLD_GATE_M` and `app.ts` `holdZ` stays true. Those comments take Lanternfall's
+         exception at the merge that brings 575 m back.
+     - *The landing fault (`7cbbf045`) is kept as a fault fix, not a handling change.*
+       - What it fixes: round 9's landing reads the slope across a second time, toward the way the sled is going. A
+         sled landing a few centimetres from a house front read the wall again and was thrown up. One window pool run
+         left the street at 362 m/s, flew 74.5 s and 6.8 km, and scored 17.8 million.
+       - The fix: inside the window, where that second reading is still a wall (a slope over `LEVEL_WALL`, 2), the
+         slope across is level.
+       - Why it is no handling change: nothing a sled rides slopes across more than 0.35, so the line acts on no ground
+         a player rides by feel.
+       - How common the fault is: in S0's lab, 18 of 240 Gablefall rides ride differently. 7 had lost 15 to 64 s to it;
+         6 are 2 to 9 s slower without the false bounce. The Old Run and Lanternfall do not move.
+       - Records without bit 30 replay as before.
+       - It goes on the owner's ride list (F5) with its revert, one commit. Once bit 30 ships the window's sim is fixed,
+         so the owner settles it before round 12 ships.
+     - *The grid (the critics' n1)*: ridden again on `385b2948` (110 m, with the landing), four parts, each in its own
+       heavy hold, all 144 careers read.
+       - The worst cell is d1-alt, +9.9% at the upper bound (expert), as in 467.
+       - Every pilot's mean rise and upper bound moves 0.1 point at most.
+       - Single careers still peak at +10.7%, and paying keys at +11.4%.
+       - No sandbagger draws more than the honest career, in any cell.
+       - `BEST_PAY_PER_S` stays 2. It is priced again when 575 m returns.
+     - *The critics' other findings:*
+       - The false notes (n2, p2, p3) are rewritten.
+       - The minor notes and tests are answered: w1 to w7, w11, n3 to n20.
+       - p7 is open, sent back with the gate. The street line holds the roof line's card from about 4 s to 1.5 s out.
+       - p4 (the phone row) is `q2`'s.
+     - *`f3`'s decisions 2 to 4, taken:*
+       - The Serac's S1 share stays at 1.
+       - The Horseshoe's first try at 52% (from 36%) stands, inside the band.
+       - Market Day's pool bar is read again on the bundled pools when F3 makes them.
+     - *Suite* (main lane, heavy slot, no browser open): `1bca99f0`, tsc clean, 179 files, 3,013 tests passed. The
+       merged tree is `r12-f3`'s plus 469's rails.
