@@ -3,7 +3,7 @@ import { CHARM, CHARMS, offersFor, STARTER_POOL } from '../src/sim/charms';
 import { charmPoolOf, FIRST_RUN_POOL } from '../src/game/charmpool';
 import { defaultSave } from '../src/game/save';
 import { cardKey, firstLessonsDone, firstMet, hudTeachOf, LANTERN_IN_S, SEASONED_RUNS, taughtRows, Teacher, WARD_COMBO_GAP_S, type TeachSim } from '../src/game/teach';
-import { ARCH_TOP_M, DROP_PX, MEDAL, dropClear, partTags } from '../src/render/archtags';
+import { ARCH_TOP_M, DROP_PX, MEDAL, dropClear, fitRow, partTags } from '../src/render/archtags';
 import { ARCH_TOP, MEDAL_CAP, MEDAL_FLOOR_PX, MEDAL_HALF } from '../src/render/charmgates';
 import { pointsLine } from '../src/ui/sequence';
 import { lessonWords } from '../src/ui/hint';
@@ -334,5 +334,45 @@ describe("the results' points line", () => {
     expect(pointsLine(m)).toBe('Points 15,942 · your best score here');
     expect(pointsLine({ ...m, newBest: false, best: 17942 })).toBe('Points 15,942 · your best score 17,942');
     expect(pointsLine({ ...m, comboPaid: false })).toBeNull();
+  });
+});
+
+describe('the gate\'s row on an upright phone (round 12, q2)', () => {
+  it('stands on two lines, the middle tag over the outer two, inside the screen, when side by side it is wider than the screen', () => {
+    const out: number[] = [];
+    const up: number[] = [];
+    // (Three tags of 167 px over arches at 110, 195 and 280 on a 390 px screen: side by side 513 px.)
+    expect(fitRow([110, 195, 280], [167, 167, 167], 390, out, up)).toBe(2);
+    expect(up).toEqual([0, 1, 0]);
+    for (let k = 0; k < 3; k++) {
+      expect(out[k] - 167 / 2).toBeGreaterThanOrEqual(8);
+      expect(out[k] + 167 / 2).toBeLessThanOrEqual(390 - 8);
+    }
+    // (The lower two do not overlap; the upper stands over its arch.)
+    expect(out[2] - out[0]).toBeGreaterThanOrEqual(167 + 6);
+    expect(out[1]).toBe(195);
+  });
+
+  it('keeps a landscape row as it was, and a narrowest screen one tag a line', () => {
+    const out: number[] = [];
+    const up: number[] = [];
+    expect(fitRow([300, 450, 600], [167, 167, 167], 907, out, up)).toBe(1);
+    expect(out).toEqual(partTags([300, 450, 600], [167, 167, 167]));
+    expect(up).toEqual([0, 0, 0]);
+    // (A row whose arches spread past the edges near the gate is left where its arches are.)
+    expect(fitRow([-200, 450, 1100], [167, 167, 167], 907, out, up)).toBe(1);
+    expect(out).toEqual([-200, 450, 1100]);
+    // (A landscape row over an edge is today's, at its arches; on an upright screen the same one-line row comes inside.)
+    fitRow([60, 230, 400], [167, 167, 167], 907, out, up);
+    expect(out).toEqual(partTags([60, 230, 400], [167, 167, 167]));
+    fitRow([20, 120], [150, 150], 390, out, up, true);
+    expect(up).toEqual([0, 0]);
+    expect(out[0] - 150 / 2).toBeCloseTo(8, 6);
+    // (A line wider than the screen, over the left edge only, moves right only until its right side meets the margin.)
+    fitRow([-100, 300], [150, 150], 390, out, up, true);
+    expect(out[1] + 150 / 2).toBeCloseTo(390 - 8, 6);
+    expect(out[1] - out[0]).toBe(400);
+    expect(fitRow([100, 160, 220], [200, 200, 200], 300, out, up)).toBe(3);
+    expect(up).toEqual([0, 1, 2]);
   });
 });

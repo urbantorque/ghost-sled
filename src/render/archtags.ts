@@ -175,10 +175,77 @@ export function partTags(xs: readonly number[], ws: readonly number[], gap = GAP
   return out;
 }
 
+/** Round 12 (q2): a line of the row above the one under it (a tag's height and the gap), and the row's margin inside the
+ *  screen's edges (px). */
+const LINE_PX = ROW_HH * 2 + GAP_PX;
+const EDGE_PX = 8;
+const LX: number[] = [];
+const LW: number[] = [];
+const LK: number[] = [];
+const LP: number[] = [];
+
+/**
+ * Round 12 (q2): the row fitted to the screen's width `w`. A row whose tags side by side are wider than the screen (an
+ * upright phone: three tags of about 170 px on 390) stands on as few lines as fit: every other tag a line up (the outer
+ * two under, the middle over, its pointer between them), one a line on the narrowest. Each line is parted as one row
+ * (partTags). On more than one line, or on an upright screen (`keepIn`), each line is then moved along as far as it
+ * needs to stand `margin` inside the edges, or as far as the other side lets it (no farther: a line wider than the
+ * screen stays where it is), a move that grows and shrinks with the arches, never a jump. Writes each tag's x into
+ * `out` and its line (0 under) into `up`; returns the lines. A landscape screen's row that fits is today's: one line
+ * at its arches (partTags), its arches' spread past the edges near the gate left alone. The lines a row takes hang on its
+ * words and the screen's width alone, so a row keeps them from its first frame to its last.
+ */
+export function fitRow(xs: readonly number[], ws: readonly number[], w: number, out: number[], up: number[], keepIn = false, gap = GAP_PX, margin = EDGE_PX): number {
+  const n = xs.length;
+  out.length = up.length = 0;
+  const room = w - 2 * margin;
+  let lines = 1;
+  for (; lines < n; lines++) {
+    let fits = true;
+    for (let j = 0; j < lines && fits; j++) {
+      let sum = 0;
+      let c = 0;
+      for (let k = j; k < n; k += lines) {
+        if (ws[k] <= 0) continue;
+        sum += ws[k];
+        c++;
+      }
+      if (sum + gap * Math.max(0, c - 1) > room) fits = false;
+    }
+    if (fits) break;
+  }
+  for (let k = 0; k < n; k++) {
+    out.push(xs[k]);
+    up.push(k % lines);
+  }
+  for (let j = 0; j < lines; j++) {
+    LX.length = LW.length = LK.length = 0;
+    for (let k = j; k < n; k += lines) {
+      LX.push(xs[k]);
+      LW.push(ws[k]);
+      LK.push(k);
+    }
+    const p = partTags(LX, LW, gap, LP);
+    let lo = Infinity;
+    let hi = -Infinity;
+    for (let i = 0; i < p.length; i++) {
+      if (LW[i] <= 0) continue;
+      lo = Math.min(lo, p[i] - LW[i] / 2);
+      hi = Math.max(hi, p[i] + LW[i] / 2);
+    }
+    let dx = 0;
+    if ((keepIn || lines > 1) && lo !== Infinity) dx = Math.min(Math.max(0, margin - lo), Math.max(0, w - margin - hi)) - Math.min(Math.max(0, hi - (w - margin)), Math.max(0, lo - margin));
+    for (let i = 0; i < p.length; i++) out[LK[i]] = p[i] + dx;
+  }
+  return lines;
+}
+
 export class ArchTags {
   private readonly xs: number[] = [];
   /** Round 12 (q1): the row's parted x this frame (partTags' out). */
   private readonly placed: number[] = [];
+  /** Round 12 (q2): each parted tag's line, 0 under (fitRow). */
+  private readonly up: number[] = [];
   private readonly ys: number[] = [];
   private readonly ws: number[] = [];
   private readonly runs: Array<Run | null> = [];
@@ -285,11 +352,15 @@ export class ArchTags {
       for (const i of order) {
         ox.push(this.xs[i]);
         ow.push(this.ws[i]);
-        oh.push(ROW_HH * 2 - 6);
         // One row: the highest anchor, so a parted tag never sits on a neighbour's medallion.
         top = Math.min(top, this.ys[i]);
       }
-      const placed = partTags(ox, ow, GAP_PX, this.placed);
+      // (Round 12, q2: on a screen narrower than the row, on two lines, inside the edges: an upright phone's ran off both.)
+      const placed = this.placed;
+      const up = this.up;
+      fitRow(ox, ow, w, placed, up, w < h);
+      // (A tag a line up stands as tall as its line and the one under it, for the HUD's boxes.)
+      for (let k = 0; k < order.length; k++) oh.push(ROW_HH * 2 - 6 + up[k] * LINE_PX);
       // (Round 11, clear3: a row under the HUD's words steps down clear of them when a few pixels will do.)
       const drop = dropClear(placed, ow, oh, top, occluders);
       const y = top + (drop ?? 0);
@@ -304,8 +375,9 @@ export class ArchTags {
         const i = order[k];
         const run = this.runs[i];
         const x = placed[k] + dx;
-        this.tag(b, x, y, run, this.cols[i], ra, this.ids[i], this.fams[i]);
-        if (run && ra >= KEEP_A) this.keep(x - this.ws[i] / 2, y - 5 - ROW_HH * 2, x + this.ws[i] / 2, y);
+        const yk = y - up[k] * LINE_PX;
+        this.tag(b, x, yk, run, this.cols[i], ra, this.ids[i], this.fams[i]);
+        if (run && ra >= KEEP_A) this.keep(x - this.ws[i] / 2, yk - 5 - ROW_HH * 2, x + this.ws[i] / 2, yk);
       }
     }
   }
