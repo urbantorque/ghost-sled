@@ -2348,6 +2348,16 @@
 
 /* Round 12 (q2, R3): a close finish's line under the time and the place, once the beat's hold is over: the rider's name
    in its kind's colour, the gap in amber. It comes in as a fade alone (reduced motion: at once). */
+/* (The card flows in columns: with the line its four parts, the flag, the word, the time and the place, keep row 1 in
+   four tracks, and the line spans them under. A close finish always has a place: it needs a rider.) */
+.gs-card.gs-done.has-close {
+  grid-template-columns: repeat(4, auto);
+}
+
+.gs-card.gs-done.has-close > :not(.gs-done-close) {
+  grid-row: 1;
+}
+
 .gs-done-close {
   grid-row: 2;
   grid-column: 1 / -1;
