@@ -444,20 +444,22 @@ export const NAMES = {
   'style.nearMiss': 'Close call',
   'style.cleared': 'Jumped over it',
   // (Round 12, q2: a flight's clear said at its landing, by what it jumped, once a kind a run: director.ts sayOver. The
-  // land event's `over`, sim/course.ts ObstacleKind. Four words or fewer.)
+  // land event's `over`, sim/course.ts ObstacleKind. Three words, so with its figure the line is four: the critics'
+  // recheck s6. No system word for scenery: a stone lantern is a stone, not the lantern; a pillar a column, not the
+  // race's pillars.)
   'style.over.pine': 'Jumped a pine',
   'style.over.rock': 'Jumped a rock',
   'style.over.log': 'Jumped a log',
   'style.over.snowman': 'Jumped a snowman',
-  'style.over.spire': 'Jumped an ice spire',
+  'style.over.spire': 'Jumped a spire',
   'style.over.serac': 'Jumped a serac',
-  'style.over.iceblock': 'Jumped an ice block',
+  'style.over.iceblock': 'Jumped a block',
   'style.over.basalt': 'Jumped the basalt',
-  'style.over.lavarock': 'Jumped a lava rock',
-  'style.over.charpine': 'Jumped a burnt pine',
-  'style.over.blossom': 'Jumped a blossom tree',
-  'style.over.lantern': 'Jumped a stone lantern',
-  'style.over.pillar': 'Jumped a pillar',
+  'style.over.lavarock': 'Jumped a boulder',
+  'style.over.charpine': 'Jumped a pine',
+  'style.over.blossom': 'Jumped a blossom',
+  'style.over.lantern': 'Jumped a stone',
+  'style.over.pillar': 'Jumped a column',
   'style.over.chimney': 'Jumped a chimney',
   'style.draft': 'Ghost wake',
   'style.slingshot': 'Wake boost',

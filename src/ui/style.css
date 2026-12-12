@@ -1919,6 +1919,18 @@
   display: block;
 }
 
+/* Round 12 (q2, decision 7): a cleared thing's name on the chip's line, under its clock ("Jumped a log"), off-white,
+   part of the chip for 1.5 s; never with "Don't fall", which keeps the line (Hud.chipSay). */
+.gs-combo-say {
+  display: none;
+  font-size: 0.95em;
+  font-weight: 800;
+}
+
+.gs-combo.has-say .gs-combo-say {
+  display: block;
+}
+
 /* In the flow (from run 11): a vermillion ring round the multiplier and a "Flow" tag beside the figure. */
 .gs-combo-ring,
 .gs-combo-flare {

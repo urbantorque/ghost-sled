@@ -9,6 +9,7 @@ import { COMBO_CARD, FINISH_CARD, type FinishClose, type Notices } from './notic
 import { momentLine, type MomentPaid } from './momentcopy';
 import { tr } from './deck/hud';
 import { tp } from './deck/pieces';
+import { overWords, styleWords } from './deck/names';
 import { lineOutWords, tm } from './deck/mech';
 import { LANDING_RUN, pieceAsked, scoreSaid } from '../game/reached';
 import { finishWaitMs } from '../game/beats';
@@ -36,8 +37,9 @@ const SURVIVED_TAG = { rank: RANK.world, sys: 'world' as const, wait: 500, dest:
 /** A finale said on the line (a stamp, "Yeti hop +1,500", or a callout, "Dodged the yeti"): a landing line's rank and
  *  wait, as an untagged line's (fx.ts lineTag), dropped to its row in Details' Your Run (DECISIONS 467). */
 const FINALE_TAG = { rank: RANK.landing, wait: 400, dest: DEST.detailsRun };
-/** Round 12 (q2): a clear named by what it jumped ("Jumped a log"), the first of its kind a run: over the landing's word
- *  in the same landing (which goes to the combo), under anything a race or a set piece says. Its points are the combo's. */
+/** Round 12 (q2): a clear named by what it jumped ("Jumped a log"), the first of its kind a run, with no chip to ride: over
+ *  the landing's word in the same landing (which goes to the combo), under anything a race or a set piece says. With a
+ *  chip standing it rides the chip's line instead (Hud.chipSay, decision 7 at the critics' recheck). */
 export const JUMP_TAG = { rank: RANK.jump, wait: 600, dest: DEST.combo };
 
 // The beat router: the overlay's half of the beats contract (src/game/beats.ts). The game hands the
@@ -135,6 +137,8 @@ export class BeatRouter {
   private gift: { id: number; name: string; shown: string; who: string | undefined; at: number; timer: number } | null = null;
   /** Round 11 (first2): the rider a race to a line of light is on with (-1 none): a duel with it says nothing of its own. */
   private raceId = -1;
+  /** Round 12 (q2, the critics' recheck v3): the kinds a named jump has shown this run, marked once on the screen. */
+  private readonly overShown = new Set<string>();
   /** Round 11 (clear4): a crash's burst runs to here (performance.now()); a rider past you has been said in it. */
   private burstUntil = -1e9;
   private burstBy = false;
@@ -165,6 +169,7 @@ export class BeatRouter {
     for (const b of list) {
       if (b.tick + NEW_RUN_TICKS < this.tickSeen) {
         this.behind.clear();
+        this.overShown.clear();
         this.raceId = -1;
         this.burstUntil = -1e9;
         this.splitBy = null;
@@ -219,10 +224,25 @@ export class BeatRouter {
             this.say({ ...b.say, label: tr('hud.call.landed') });
             break;
           }
-          // (Round 12, q2: a clear named by what it jumped is said over the landing's word, and while the combo shows, with
-          // no figure of its own: its points are the combo's.)
+          // (Round 12, q2: a clear named by what it jumped, the first kind of its flight not yet shown this run, marked
+          // once it is on the screen (the critics' recheck v3). Decision 7 at the recheck: no wait of its own; it rides
+          // what the landing already brings, the combo's chip, live or holding what it paid, on the chip's line, its
+          // points in the chip's figure: one thing, named. With no chip it is the landing's line, over the landing's
+          // word. A flight whose kinds were all said is "Jumped over it", as any clear.)
           if (b.over !== undefined) {
-            this.fx.as(JUMP_TAG).pop(b.say.label, this.hud.comboShown ? 0 : b.say.points, 'normal');
+            const kind = b.over.find((k) => !this.overShown.has(k));
+            const words = kind !== undefined ? overWords(kind) : null;
+            if (kind === undefined || words === null) {
+              this.say({ ...b.say, label: styleWords('cleared') });
+              break;
+            }
+            const shown = (): void => {
+              this.overShown.add(kind);
+            };
+            const points = b.say.points;
+            const line = (): void => this.fx.as({ ...JUMP_TAG, shown }).pop(words, points, 'normal');
+            if (this.hud.chipNear) this.hud.chipSay(words, shown, line);
+            else line();
             break;
           }
           this.say(b.say);
@@ -351,12 +371,17 @@ export class BeatRouter {
         case 'raceCall': {
           // A race starting: the rider named at the start, on a small card ("Catch Old Wren"). Never a rider already
           // behind you; the card goes if you pass them while it is up or waiting.
-          if (this.behind.has(b.ghost.id)) break;
+          if (this.behind.has(b.ghost.id)) {
+            // (Round 12, q2, the critics' recheck v12: a call that was the goal's card, for a rider already passed: logged
+            // as a drop to the results, never a silent one.)
+            if (b.goal) voice.dropped({ id: 'goal', words: tr('card.goal.rider', { name: b.ghost.name }), dest: DEST.results }, 'arrival');
+            break;
+          }
           const name = b.ghost.kind === 'you' ? tr('hud.pill.best') : b.ghost.name;
           // (Round 12, q2, R1: a call naming the run's goal is the goal's card: "Beat Bram Oakhollow" over the time to beat.)
           if (b.goal) {
             const title = b.ghost.kind === 'you' ? tr('card.goal.best') : tr('card.goal.rider', { name });
-            const sub = b.goal.time !== null ? clock(b.goal.time) : undefined;
+            const sub = b.goal.time === null ? undefined : b.goal.old ? tr('card.goal.bestOld', { time: clock(b.goal.time) }) : clock(b.goal.time);
             this.notices.race(title, b.ghost.kind, sub, b.ghost.name, true);
             this.hud.say(sub ? `${title}: ${sub}.` : `${title}.`);
             break;
@@ -755,15 +780,16 @@ export function goalCard(g: RunGoal): { title: string; sub: string | null; chase
     case 'grudge':
       return g.name ? { title: tr('card.goal.rider', { name: g.name }), sub: g.time ? clock(g.time) : null, chase: g.name } : null;
     case 'best':
-      return g.time ? { title: tr('card.goal.best'), sub: clock(g.time) } : null;
+      return g.time ? { title: tr('card.goal.best'), sub: g.old ? tr('card.goal.bestOld', { time: clock(g.time) }) : clock(g.time) } : null;
     case 'unlock': {
       const n = g.n ?? 0;
       if (n <= 0 || !g.text) return null;
       return { title: tr((g.of ?? 0) > n ? 'card.goal.ghosts' : 'card.goal.ghostsFirst', { n }), sub: tr('card.goal.opens', { mountain: g.text }) };
     }
-    // ("Mission" over its words: a mission's words are six or seven, over a card line's four; the critic's n3.)
+    // ("Mission" over its words: a mission's words are six or seven, over a card line's four; the critic's n3. Under it, its
+    // short form, four words or fewer: the critics' recheck s5.)
     case 'mission':
-      return g.text ? { title: tr('card.goal.mission'), sub: g.text } : null;
+      return g.text ? { title: tr('card.goal.mission'), sub: g.card ?? g.text } : null;
     default:
       return null;
   }

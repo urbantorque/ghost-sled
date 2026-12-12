@@ -618,7 +618,9 @@ export class Voice {
 
   /** A new thing has come: the 1.5 s runs from now, and the news settle that let it in is spent. */
   private news(): void {
-    this.lastNew = this.t;
+    // (Round 12, q2, the critics' recheck v4: never back: a grant inside the reveal's tail, a fall's or a save's, cut the
+    // tail short.)
+    this.lastNew = Math.max(this.lastNew, this.t);
     this.newsOpen = -1;
   }
 

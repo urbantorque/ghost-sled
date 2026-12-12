@@ -243,6 +243,8 @@ export const HUD = {
   // what it takes. The call's card is the goal's when it names the goal's rider.
   'card.goal.rider': 'Beat {name}',
   'card.goal.best': 'Beat your best',
+  // (The critics' recheck s8: a best from before the update says so on the card, as Ride said it: title.ride.goalBestOld.)
+  'card.goal.bestOld': '{time}, before the update',
   'card.goal.ghosts': { one: 'Beat 1 more ghost', other: 'Beat {n} more ghosts' },
   'card.goal.ghostsFirst': { one: 'Beat 1 ghost', other: 'Beat {n} ghosts' },
   'card.goal.opens': '{mountain} opens',
@@ -261,14 +263,15 @@ export const HUD = {
   'card.finish': 'Finish',
   // Round 12 (q2, R3): a close finish (within 0.5 s of a rider, b1's beat), said on the finish card once the beat's hold
   // is over, never over it: who crossed first and by how much, by the clocks' tenths as the results count it. The name
-  // after the gap, in its kind's colour. (Four words, as a card's line: "You beat Juno Vale by 0.2 s" was five.)
-  'card.finish.won': '{gap} ahead of {name}',
-  'card.finish.lost': '{gap} behind {name}',
+  // in its kind's colour. (The critics' recheck s4: four words by ART.md 10's count, the name's words and the figure each
+  // counted: the pill's own words, where that rider stood as you crossed. "0.2 s ahead of Juno Vale" was five.)
+  'card.finish.won': '{name} {gap} behind',
+  'card.finish.lost': '{name} {gap} ahead',
   // (Under a tenth, the clocks the same: who crossed first, no figure.)
-  'card.finish.wonHair': 'Just ahead of {name}',
-  'card.finish.lostHair': 'Just behind {name}',
-  /** Your best, as a close finish's rider. */
-  'card.finish.best': 'your best',
+  'card.finish.wonHair': '{name} just behind',
+  'card.finish.lostHair': '{name} just ahead',
+  /** Your best, as a close finish's rider (first on its line). */
+  'card.finish.best': 'Your best',
   'card.finish.of': ' of {n}',
   /** The run's mood and event, on the reveal card (a run after the first): its event's chip, and the line read out. */
   'card.mood.watch': 'Watch for: {event}',

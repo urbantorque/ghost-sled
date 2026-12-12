@@ -282,10 +282,12 @@ export function resultsMoment(m: ResultsModel): Moment {
     return { kind: em.medal >= 3 ? 'win' : 'podium', figure: clock(fin.seconds), of: '', word: tr(em.event === 'Daily' ? 'results.moment.medalDaily' : 'results.moment.medalCup', { medal: MEDAL[em.medal] }), time: null, medal: em.medal, fact };
   }
   const fact = momentFact(m);
-  if (!place) return { kind: 'finish', figure: clock(fin.seconds), of: '', word: tr('results.moment.across'), time: null, medal: 0, fact, ...on(m) };
+  // (Round 12, q2, the critics' recheck s13: never on a Trial, a figure or none, or a night, as the wreck's.)
+  const at = m.trial || night ? {} : on(m);
+  if (!place) return { kind: 'finish', figure: clock(fin.seconds), of: '', word: tr('results.moment.across'), time: null, medal: 0, fact, ...at };
   const kind: MomentKind = place.rank === 1 ? 'win' : place.rank <= 3 && place.of >= 4 ? 'podium' : 'finish';
   const word = tr(kind === 'win' ? 'results.moment.first' : kind === 'podium' ? 'results.moment.podium' : 'results.moment.across');
-  return { kind, figure: ordinal(place.rank), of: tr('results.moment.of', { n: place.of }), word, time: clock(fin.seconds), medal: 0, fact, ...on(m) };
+  return { kind, figure: ordinal(place.rank), of: tr('results.moment.of', { n: place.of }), word, time: clock(fin.seconds), medal: 0, fact, ...at };
 }
 
 /** Round 12 (q2): the moment's "on Frostfang", the name kept from translation as the title's (title.ts `where`). */

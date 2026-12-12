@@ -3,7 +3,7 @@ import { CHARM, CHARMS, offersFor, STARTER_POOL } from '../src/sim/charms';
 import { charmPoolOf, FIRST_RUN_POOL } from '../src/game/charmpool';
 import { defaultSave } from '../src/game/save';
 import { cardKey, firstLessonsDone, firstMet, hudTeachOf, LANTERN_IN_S, SEASONED_RUNS, taughtRows, Teacher, WARD_COMBO_GAP_S, type TeachSim } from '../src/game/teach';
-import { ARCH_TOP_M, DROP_PX, MEDAL, dropClear, fitRow, partTags } from '../src/render/archtags';
+import { ARCH_TOP_M, DROP_PX, MEDAL, dropClear, fitRow, partTags, pointers } from '../src/render/archtags';
 import { ARCH_TOP, MEDAL_CAP, MEDAL_FLOOR_PX, MEDAL_HALF } from '../src/render/charmgates';
 import { pointsLine } from '../src/ui/sequence';
 import { lessonWords } from '../src/ui/hint';
@@ -374,5 +374,38 @@ describe('the gate\'s row on an upright phone (round 12, q2)', () => {
     expect(out[1] - out[0]).toBe(400);
     expect(fitRow([100, 160, 220], [200, 200, 200], 300, out, up)).toBe(3);
     expect(up).toEqual([0, 1, 2]);
+  });
+
+  // (Decision 6 at the critics' recheck: c3, c4.)
+  it('slides each pointer toward its arch inside its tag, and stands none on a tag of the line under it', () => {
+    const out: number[] = [];
+    const up: number[] = [];
+    const pts: Array<number | null> = [];
+    const tips = (xs: number[], ws: number[], w: number): Array<number | null> => {
+      fitRow(xs, ws, w, out, up);
+      return pointers(xs, out, ws, up, pts).map((p, k) => (p === null ? null : Math.round(out[k] + p)));
+    };
+    // (The phone's two lines, 148 and 158 px under arches at 159 and 231: the lower pointers on their arches, the middle
+    // one in the gap between them.)
+    const two = tips([159, 195, 231], [148, 150, 158], 390);
+    expect(up).toEqual([0, 1, 0]);
+    expect(two[0]).toBe(159);
+    expect(two[2]).toBe(231);
+    expect(two[1]).toBe(195);
+    // (Unequal outer tags, 110 and 230 px: the lower pair's gap stands off the middle arch, and the middle tag's pointer
+    // would stand on a lower tag: none.)
+    const uneven = tips([150, 195, 240], [110, 150, 230], 390);
+    expect(up).toEqual([0, 1, 0]);
+    expect(uneven[1]).toBeNull();
+    expect(uneven[0]).not.toBeNull();
+    expect(uneven[2]).not.toBeNull();
+    // (A stair: the upper two stand none; the lowest points at its arch as far as its tag goes.)
+    expect(tips([100, 160, 220], [200, 200, 200], 300)).toEqual([100, null, null]);
+    // (A landscape row whose arches lie outside their parted tags: each pointer goes to its tag's edge, no further.)
+    const wide = tips([300, 330, 360], [167, 167, 167], 907);
+    expect(up).toEqual([0, 0, 0]);
+    expect(wide[1]).toBe(330);
+    expect(wide[0]).toBe(Math.round(out[0] + 167 / 2 - 15 - 5));
+    expect(wide[2]).toBe(Math.round(out[2] - 167 / 2 + 15 + 5));
   });
 });

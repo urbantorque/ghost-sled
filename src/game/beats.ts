@@ -79,8 +79,9 @@ interface B {
 export type Beat =
   /** (Round 11, teach1: 'ward', a lit lantern took a crash: its line never loses the slot, ui/fx.ts ward.) */
   // (Round 11, first2: 'charmWard', a hit a charm took with no cell spent: said as the charm's, never the lantern's card.)
-  /** over (round 12, q2): a clear said by what it jumped, the first of its kind this run (director.ts sayOver). */
-  | (B & { type: 'callout'; source: StyleKind | 'sketchy' | 'note' | 'ward' | 'charmWard'; say: Say; over?: string })
+  /** over (round 12, q2): what a clear's flight jumped that has words, the latest first (director.ts sayOver); the router
+   *  names the first kind not yet shown this run, once a kind a run (beatsui.ts, the critics' recheck v3). */
+  | (B & { type: 'callout'; source: StyleKind | 'sketchy' | 'note' | 'ward' | 'charmWard'; say: Say; over?: readonly string[] })
   | (B & { type: 'stomp'; streak: number; late: boolean; title: string; lead: StampPart[]; x: number; z: number; heading: number; yetiHop: boolean })
   | (B & { type: 'streakBroken'; was: number })
   | (B & { type: 'bump'; side: -1 | 1; bank: boolean })
@@ -100,7 +101,7 @@ export type Beat =
   | (B & { type: 'duel'; phase: 'open' | 'won' | 'heldOff' | 'lost' | 'closed'; ghost: GhostRef; gifts: number; over?: boolean })
   /** goal (round 12, q2, R1): the rider called is the run's goal (game/goals.ts RunGoal): the card is the goal's, "Beat
    *  Bram Oakhollow" over the time to beat. */
-  | (B & { type: 'raceCall'; ghost: GhostRef; word: 'racing' | 'nemesis' | 'rematch' | 'chase'; sr: string; goal?: { time: number | null } })
+  | (B & { type: 'raceCall'; ghost: GhostRef; word: 'racing' | 'nemesis' | 'rematch' | 'chase'; sr: string; goal?: { time: number | null; old?: boolean } })
   /** Round 12 (q2, R1): the run's goal, said once after the start-line call, when the call did not say it: a rider not
    *  called, the next mountain's ghosts, a mission, your best. kind: the colour of what it names. */
   | (B & { type: 'goal'; goal: RunGoal; kind: GhostKind })

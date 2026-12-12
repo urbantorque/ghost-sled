@@ -99,7 +99,7 @@ import { useFixture } from './devsave';
 import { feelSave, feelStorage, feelSwitches, feelTag } from './feeldev';
 import { POOL_IDS, loadPool, poolFor, poolReady } from './pools';
 import { later, openLater } from './later';
-import { type GrudgeRow, type SettleResult, Settlement, cupMedalNow, dailyMedalNow, dailyStreakNow, isNemesis, type MedalThresholds, medalFor, medalsFor, settleBest, settleGrudge, settleRun, settleWinTop, topScore, winTop } from './settle';
+import { type GrudgeRow, type SettleResult, Settlement, cupMedalNow, dailyMedalNow, dailyStreakNow, isNemesis, type MedalThresholds, medalFor, medalsFor, settleBest, settleGrudge, settleRun, settleWinTop, oldScore, topScore, winTop } from './settle';
 import { inReach } from './pacer';
 import { PLAIN_SHOT, type TitleShot, devShot, reelField, titleShot } from './keyart';
 import { CROWN_GIFTS, DUEL_GIFTS, type Duel, KING, TWELVE, type TwelveOutcome, duelMountain, duelOn, duelRecord, duelStartLine, finalField, gateLine, hasBeaten, homeTime, lockText, mountainOpen, nextDuel, outcomeLine, poolStanding, readTwelve, settleTwelve, tallyLine, waitingRider, withheldRiders } from './twelve';
@@ -2762,7 +2762,7 @@ export class App {
       bestDistAtStart: d.best[key]?.distance ?? 0,
       bestTimeAtStart: d.best[key]?.time ?? null,
       bestSplitsAtStart: d.best[key]?.splits ?? null,
-      bestScoreAtStart: winTop(d.best[key]),
+      bestScoreAtStart: topScore(d.best[key]),
       bestComboAtStart: d.stats.bestCombo,
       grudgeAtStart: g ? { name: g.name, record: g.record, them: g.them ?? 1, streak: g.streak ?? 1 } : null,
       friend: goal ? { name: goal.name, distance: goal.standing.distance, time: goal.standing.time } : null,
@@ -3752,12 +3752,12 @@ export class App {
     // record carries no feel candidate. feeldev.ts.)
     const winWas = winTop(at);
     const best = settleBest(d, key, at, { score, distance: sim.distance, time: this.youStanding(sim).time, splits: sim.stageTicks.map((t) => t / 60), record: () => (import.meta.env.DEV && FEEL?.sim ? '' : recordToString(run.toRecord(d.name))) });
-    // (Round 12, q2, r1's item 8: a best score is a window run's against window runs: the run's "New best score" reads
-    // the same, bestScoreAtStart.)
-    const winBest = settleWinTop(d, key, winWas, score, sim.w);
+    // (Round 12, q2: a window run's best score kept apart, so an old one is marked until a window run beats it. The bar
+    // stays your best score, the old one included: the critics' recheck s1.)
+    settleWinTop(d, key, winWas, score, sim.w);
     // (Round 10: a best alone no longer sends happytime, which a new player's early runs did almost every time; the
     // results send it for a real achievement: progress.ts happyFor.)
-    if (sim.w ? winBest : best.newTop) this.newBestThisRun = true;
+    if (best.newTop) this.newBestThisRun = true;
     if (best.newTime) this.newBestTime = true;
     // (Round 12, r1 item 8: a new best time pays for the seconds it takes off inside the course's window, bronze to
     // gold, on the run's own gifts line beside runPay and the passes: progress.ts bestPay. Once a run; never on a Daily,
@@ -4066,7 +4066,9 @@ export class App {
       distance: sim.distance,
       finish,
       finishZ: sim.course.finishZ,
-      best: winTop(d.best[key]) || topScore(d.best[key]) || sim.score,
+      best: topScore(d.best[key]) || sim.score,
+      // (Round 12, q2, the critics' recheck s1: the bar a run under it did not reach was set before the update: said so.)
+      ...(oldScore(d.best[key]) ? { bestScoreOld: topScore(d.best[key]) } : {}),
       newBest: this.newBestThisRun,
       giftsEarned: runPay(sim) + this.passBonus + this.bestPaid,
       bestPaid: this.bestPaid,

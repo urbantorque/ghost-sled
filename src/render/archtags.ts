@@ -240,12 +240,38 @@ export function fitRow(xs: readonly number[], ws: readonly number[], w: number, 
   return lines;
 }
 
+/** A pointer's half width (the diamond under a tag). */
+const POINT_PX = 5;
+
+/**
+ * Round 12 (q2, decision 6 at the critics' recheck): where each tag's pointer stands, as an offset from its tag's middle
+ * (`at`, its line `up`, `ws` wide), or null for none. Slid toward its arch (`arch`), as far as the tag's straight
+ * lower edge goes: a parted tag's pointer stood at its middle, about 45 px off its arch on a phone's lower line (the
+ * blind critic's one finding on the new row). None where its tip would stand on a tag of the line under it: a stair's
+ * upper tags stood their pointers on the tags below, and a middle tag over two of unequal widths does (c3, c4); its
+ * colour and glyph match its arch. Its tip is what lands: the 6 px gap between two lower tags takes it.
+ */
+export function pointers(arch: readonly number[], at: readonly number[], ws: readonly number[], up: readonly number[], out: Array<number | null>): Array<number | null> {
+  out.length = 0;
+  for (let k = 0; k < at.length; k++) {
+    const lim = Math.max(0, ws[k] / 2 - ROW_HH - POINT_PX);
+    const p = Math.max(-lim, Math.min(lim, arch[k] - at[k]));
+    let hit = false;
+    for (let j = 0; j < at.length && !hit && up[k] > 0; j++) if (up[j] === up[k] - 1 && ws[j] > 0 && Math.abs(at[k] + p - at[j]) < ws[j] / 2) hit = true;
+    out.push(hit ? null : p);
+  }
+  return out;
+}
+
 export class ArchTags {
   private readonly xs: number[] = [];
   /** Round 12 (q1): the row's parted x this frame (partTags' out). */
   private readonly placed: number[] = [];
   /** Round 12 (q2): each parted tag's line, 0 under (fitRow). */
   private readonly up: number[] = [];
+  /** Round 12 (q2): each tag's pointer, from its middle, or none (pointers). */
+  private readonly pts: Array<number | null> = [];
+  private readonly at: number[] = [];
   private readonly ys: number[] = [];
   private readonly ws: number[] = [];
   private readonly runs: Array<Run | null> = [];
@@ -371,12 +397,16 @@ export class ArchTags {
       // is a trace under it, HUSHED_A, and keeps nothing off.)
       const hushed = drop === null && rowHits(placed, ow, oh, top, occluders, dx);
       const ra = hushed ? Math.min(a, HUSHED_A) : a;
+      const at = this.at;
+      at.length = 0;
+      for (let k = 0; k < order.length; k++) at.push(placed[k] + dx);
+      const pts = pointers(ox, at, ow, up, this.pts);
       for (let k = 0; k < order.length; k++) {
         const i = order[k];
         const run = this.runs[i];
-        const x = placed[k] + dx;
+        const x = at[k];
         const yk = y - up[k] * LINE_PX;
-        this.tag(b, x, yk, run, this.cols[i], ra, this.ids[i], this.fams[i]);
+        this.tag(b, x, yk, run, this.cols[i], ra, this.ids[i], this.fams[i], pts[k]);
         if (run && ra >= KEEP_A) this.keep(x - this.ws[i] / 2, yk - 5 - ROW_HH * 2, x + this.ws[i] / 2, yk);
       }
     }
@@ -391,18 +421,18 @@ export class ArchTags {
     this.nRects++;
   }
 
-  /** One tag, its pointer's tip at (x, y): an ink pill ringed in its family's colour, with its pointer; the charm's
+  /** One tag, its middle's foot at (x, y), its pointer `pt` from its middle (none for null): an ink pill ringed in its family's colour, with its pointer; the charm's
    *  glyph in ink on a disc of that colour, shaped as its family's arch is; the gist in off-white. (Round 12, q1: the
    *  sketch's look. The glyph is ink on the colour, not the sketch's white: white on the azure and the leaf read under
    *  3 to 1, ink over 6.) */
-  private tag(b: LabelBatch, x: number, y: number, run: Run | null, col: RGB, a: number, id: number, fam: string): void {
+  private tag(b: LabelBatch, x: number, y: number, run: Run | null, col: RGB, a: number, id: number, fam: string, pt: number | null): void {
     if (!run) return;
     const hw = (run.w + ROW_EXTRA_PX) / 2;
     const hh = ROW_HH;
     b.at(x, y - 5 - hh, 1, a);
     b.shadow(0, 2, hw, hh, hh, INK, 0.4, 7);
     b.box(0, 0, hw, hh, hh, INK, 0.92, col, 1, 2);
-    b.diamond(0, hh - 0.5, 5, col, 1);
+    if (pt !== null) b.diamond(pt, hh - 0.5, POINT_PX, col, 1);
     const cx = -hw + PAD_L + DISC_PX / 2;
     const r = DISC_PX / 2;
     // (The family's shape: speed pointed at its top left, style round, survival square.)

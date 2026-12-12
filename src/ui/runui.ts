@@ -33,6 +33,8 @@ export class RunUi {
     this.hints = placed(root, runAt, () => new Hint(root));
     this.notices = placed(root, runAt, () => new Notices(root));
     this.router = new BeatRouter(this.hud, this.fx, this.notices);
+    // (Round 12, q2, decision 8: what the reveal hid is not shown again.)
+    this.notices.onRevealGone = () => this.hud.revealGone();
     this.revealer = new Reveal(this.notices.revealSlot, this.hud);
     this.results = placed(root, resultsAt, () => new Results(root, ctx, hd, hooks));
   }

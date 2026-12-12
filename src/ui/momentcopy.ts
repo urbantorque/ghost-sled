@@ -65,13 +65,14 @@ function shortLine(verb: MomentVerb, n: number, of: number, short: number | unde
 
 /** The chip's line for a set piece's beat, or null when the beat changes nothing it says. A loss of a counted verb says how
  *  far short it came (round 12). `paid` (the sim's window, on 'won' and 'lost'): given, the line is the whole result, the
- *  lantern's part included (" · Lantern lit" when one lit, " · Lanterns full" for a win the full lantern could not take);
+ *  lantern's part included (" · Lantern lit" when one lit, nothing when none did: round 12, q2, the critics' recheck s2);
  *  absent, the result alone, as beatsui.ts adds its own lantern words until wave B wires this. */
 export function momentLine(verb: MomentVerb, key: string, phase: MomentPhase, n: number, of: number, paid?: MomentPaid): string | null {
   const line = verbLine(verb, key, phase, n, of, paid);
   if (!line || !paid || (phase !== 'won' && phase !== 'lost')) return line;
   if (paid.lit) return tp('chip.out.lantern', { line });
-  if (phase === 'won' && paid.due > 0 && paid.paid <= 0) return tp('chip.result.full', { line });
+  // (Round 12, q2, the critics' recheck s2: a win into a full lantern names none: "Lanterns full" named a lantern none lit,
+  // in a plural the HUD never says.)
   return line;
 }
 

@@ -306,9 +306,17 @@ export class Notices {
       this.parent.classList.toggle('gs-reveal-on', this.revealSlot.childElementCount > 0);
       // (Round 12, q1: the mood's reveal holds the top while it is up; the start hold, app.ts liftStart, timed it.)
       // (Its picture plays out: nothing takes it, and right of way stands beside it, so it is counted until it goes.)
-      // (Round 12, q2: its lines come over REVEAL_TIMING.T_GOAL, and the 1.5 s runs from the last.)
-      if (this.revealSlot.childElementCount > 0) this.voice.force({ id: 'reveal', place: 'top', rank: RANK.reveal, words: 'reveal', fixed: true, tail: REVEAL_TIMING.T_GOAL });
-      else this.voice.done('reveal');
+      // (Round 12, q2: its lines come over up to REVEAL_TIMING.T_GOAL, and the 1.5 s runs from the last: the card says when
+      // its last lands, reveal.ts, the critics' recheck v4.)
+      if (this.revealSlot.childElementCount > 0) {
+        const tail = Number((this.revealSlot.firstElementChild as HTMLElement | null)?.dataset?.tail);
+        this.voice.force({ id: 'reveal', place: 'top', rank: RANK.reveal, words: 'reveal', fixed: true, tail: Number.isFinite(tail) && tail > 0 ? tail : REVEAL_TIMING.T_GOAL });
+      }
+      else {
+        this.voice.done('reveal');
+        // (Round 12, q2, decision 8 at the critics' recheck: what the reveal hid is not shown again as it leaves.)
+        this.onRevealGone?.();
+      }
       if (!this.cur && this.revealSlot.childElementCount === 0) this.next();
     }).observe(this.revealSlot, { childList: true });
     // The card's height drives how far the combo and the callout line step down: observed, never read after a write.
@@ -794,6 +802,10 @@ export class Notices {
   /** Round 12 (q1): a first-time card cleared before it was ever on stage (the UI wires it to the teacher, which un-marks
    *  it on the save). */
   onUnshown: ((what: FirstKind) => void) | null = null;
+  /** Round 12 (q2, decision 8 at the critics' recheck): the reveal has left. A paid combo's figure that came up under it
+   *  (the reveal hides the chip, gs-reveal-on) is not shown again: it came back for 0.26 s, 0.48 s before the goal's card,
+   *  the one breach of the 1.5 s a new speaker met in the final count (keys, run 3; 283f274f's touch run 3 too). */
+  onRevealGone: (() => void) | null = null;
 
   private prune(now: number): void {
     // Under a set piece's live chip a set piece's result or a danger waits as long as the chip; a race, a stage, a
@@ -1047,8 +1059,8 @@ export function grudgeCopy(name: string, nemesis: boolean, after: number, paid: 
   return { text, note, why: w, sub, said: sub ? tr('notice.grudge.saidGifts', { text, line: full, sub }) : tr('notice.grudge.said', { text, line: full }) };
 }
 
-/** Round 12 (q2, R3): a close finish's line: "You beat Juno Vale by 0.2 s", the name in its kind's colour, the gap in
- *  amber (ART.md 1). Your best is "your best", gold-white. */
+/** Round 12 (q2, R3): a close finish's line: "Juno Vale 0.2 s behind", the name in its kind's colour, the gap in
+ *  amber (ART.md 1). Your best is "Your best", gold-white. */
 function closeLine(c: FinishClose): HTMLElement {
   const you = c.kind === 'you';
   const name = you ? tr('card.finish.best') : c.name;

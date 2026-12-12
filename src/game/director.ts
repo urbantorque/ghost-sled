@@ -54,6 +54,9 @@ export const GOAL_HOLD_S = 3;
 /** Round 12 (q2, the critic's n2): once held, the goal's rider keeps the pill to this many seconds away, so a speed
  *  swinging across GOAL_HOLD_S does not flip the pill, the edge chip and the ring between riders. */
 export const GOAL_LEAVE_S = 4.5;
+/** Round 12 (q2, the critics' recheck c2): a rider ahead within this (s at your speed) is the race for the next place:
+ *  the goal's rider behind you gives the pill to them. */
+export const GOAL_AHEAD_S = 1;
 
 /** Round 12 (q2, R1): whether a rider of the field is the run's goal: the rider it names, or your best for a best. */
 export function isGoalRider(g: RunGoal, e: { name: string; kind: GhostKind }): boolean {
@@ -407,8 +410,9 @@ export class Director {
   private lastLand: { halfTurns: number; flips: number } | null = null;
   /** Round 12 (q2): a window run's clears in this flight, their points, said at its landing (sayOver). */
   private overHeld: number | null = null;
-  /** Round 12 (q2): the kinds a clear has named this run. */
-  private readonly overSaid = new Set<string>();
+  /** Round 12 (q2, decision 3 at the critics' recheck): a crash or a fall since the last takeoff: the sim keeps a flight's
+   *  list until a landing, so a landing after it names nothing from the list (the critic's n6). */
+  private overFell = false;
   /** Round 12 (q2): the goal's rider holds the pill in the last stretch (GOAL_HOLD_S in, GOAL_LEAVE_S out). */
   private goalHeld = false;
   /** Round 12 (q2): the rival's gap in seconds in the last stretch, held (gapSecs): whose, the figure, since when. */
@@ -740,7 +744,7 @@ export class Director {
     this.lastTick = 0;
     this.lastLand = null;
     this.overHeld = null;
-    this.overSaid.clear();
+    this.overFell = false;
     this.secs.id = -1;
     this.lastReleaseTier = 0;
     this.yetiHopTick = -1e9;
@@ -1339,8 +1343,12 @@ export class Director {
           this.perfects = 0;
           break;
         }
+        case 'takeoff':
+          this.overFell = false;
+          break;
         case 'crash':
           this.overHeld = null;
+          this.overFell = true;
           this.streak.crash();
           this.duels.crash();
           this.newBestAt = -1;
@@ -1356,6 +1364,7 @@ export class Director {
           // it cost; the run goes on, so no crash beat follows.
           if (e.phase === 'start') this.streak.crash();
           if (e.phase === 'start') this.overHeld = null;
+          if (e.phase === 'start') this.overFell = true;
           if (e.phase === 'start') this.fellAt = sim.distance;
           // (Round 12, b1: the hit of a fall stops the world a moment; in a tumble the rider has nothing to steer.)
           if (e.phase === 'start' && motion) this.time.pulse(HITSTOP_SCALE, FALL_STOP_S, 'feed', FALL_STOP_TAG);
@@ -2010,13 +2019,13 @@ export class Director {
     this.overHeld = null;
     if (points === null) return;
     // (A botched landing names nothing: its fall's line takes the top, and the kind stays to be named; the critic's n7.
-    // The latest first: the sim keeps a flight's list until a landing, so a fall in the air leaves the earlier flight's
-    // kinds at its head; the critic's n6, the sim's to clear for good.)
-    const quiet = botched || (sim.config?.firstRun === true && tick < OVER_FROM_S * 60);
-    const kind = quiet ? undefined : [...(over ?? [])].reverse().find((k) => !this.overSaid.has(k) && overWords(k) !== null);
-    if (kind !== undefined) {
-      this.overSaid.add(kind);
-      this.push({ type: 'callout', tick, source: 'cleared', over: kind, say: { label: overWords(kind) ?? styleWords('cleared'), points, tone: 'normal' } }, sim);
+    // A crash or a fall since the takeoff names nothing either: the sim keeps a flight's list until a landing, so its
+    // head may be an earlier flight's; the critic's n6, decision 3 at the critics' recheck. The latest first; the router
+    // names the first kind not yet shown, and marks it once shown: the critics' recheck v3.)
+    const quiet = botched || this.overFell || (sim.config?.firstRun === true && tick < OVER_FROM_S * 60);
+    const kinds = quiet ? [] : [...new Set([...(over ?? [])].reverse())].filter((k) => overWords(k) !== null);
+    if (kinds.length > 0) {
+      this.push({ type: 'callout', tick, source: 'cleared', over: kinds, say: { label: overWords(kinds[0]) ?? styleWords('cleared'), points, tone: 'normal' } }, sim);
       return;
     }
     this.push({ type: 'callout', tick, source: 'cleared', say: { label: styleWords('cleared'), points, tone: styleTone('cleared', points) } }, sim);
@@ -2083,7 +2092,8 @@ export class Director {
     else if (t.entry.kind === 'you') sr += ` ${tr('sr.call.best', { figure: figure({ time: run.bestTimeAtStart ?? null, distance: run.bestDistAtStart }) })}`;
     // (Round 12, q2, R1: a call naming the run's goal is the goal's card.)
     const rg = run.goal;
-    const goal = rg && GOAL_CARD.has(rg.kind) && isGoalRider(rg, t.entry) ? { time: rg.time ?? null } : undefined;
+    // (Round 12, q2, the critics' recheck s8: a best from before the update says so on the card, as Ride did.)
+    const goal = rg && GOAL_CARD.has(rg.kind) && isGoalRider(rg, t.entry) ? { time: rg.time ?? null, ...(rg.old ? { old: true } : {}) } : undefined;
     if (goal) this.goalDone = true;
     this.push({ type: 'raceCall', tick: sim.tick, ghost, word: pick.word, sr, ...(goal ? { goal } : {}) }, sim);
   }
@@ -2239,7 +2249,12 @@ export class Director {
     if (!(left > 0 && left <= LAST_STRETCH_M)) return null;
     const t = f.tracks.find((k) => k.ready && isGoalRider(g, k.entry));
     const r = t ? this.riderGap(t.entry.id, f) : null;
-    const held = r !== null && Math.abs(r.gap) / Math.max(8, sim.s.speed) <= (this.goalHeld ? GOAL_LEAVE_S : GOAL_HOLD_S);
+    const v = Math.max(8, sim.s.speed);
+    // (The critics' recheck c2: behind you, the goal's rider gives way to a rider just ahead, the race for the next place:
+    // run 11 by keys held Bram Oakhollow behind for the last 7 s with Cleo_on_Fire 0.3 s ahead, unnamed.)
+    const near = r !== null && r.gap < 0 ? this.nearestRider(f) : null;
+    const yields = near !== null && near.gap > 0 && near.id !== r?.id && near.gap / v <= GOAL_AHEAD_S;
+    const held = r !== null && !yields && Math.abs(r.gap) / v <= (this.goalHeld ? GOAL_LEAVE_S : GOAL_HOLD_S);
     this.goalHeld = held;
     return held ? r : null;
   }

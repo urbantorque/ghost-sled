@@ -371,6 +371,9 @@ export interface ResultsModel {
   finishZ?: number;
   best: number;
   newBest: boolean;
+  /** Round 12 (q2, the critics' recheck s1): your best score here, which this run did not beat, set before the update
+   *  (settle.ts oldScore): Details' points row names it so. */
+  bestScoreOld?: number;
   giftsEarned: number;
   /** Round 12 (r1 item 8): what a new best time paid, inside giftsEarned (progress.ts bestPay); the ad never doubles it. */
   bestPaid?: number;

@@ -158,8 +158,6 @@ export const PIECES = {
   'chip.k.7': 'Seven',
   'chip.k.8': 'Eight',
   'chip.k.9': 'Nine',
-  // (Round 12: a win with the lantern already full; 'chip.out.lantern' says one lit.)
-  'chip.result.full': '{line} · Lanterns full',
   // ---- a set piece left behind: the lights it held, and what a reader hears of its result
   // (Round 10, wave B: what the stage's line counts, by name: the lights taken, and a stage with no fall.)
   'chip.out.lights': 'Lights {n} of {of}',

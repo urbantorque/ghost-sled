@@ -124,6 +124,9 @@ export class Reveal {
         card.append(goal);
       }
     }
+    // (Round 12, q2, the critics' recheck v4: when its last line lands, for the Voice's tail (notices.ts): under reduced
+    // motion every line is in by 0.3 s; a mood alone ends on its rule, an event on its chip or the goal line under it.)
+    card.dataset.tail = String(rm ? 300 : goal ? T_EVENT + GOAL_LAG : chip ? T_EVENT : T_RULE);
     this.slot.append(card);
     this.card = card;
     // Hidden parts wait at their start state from the first paint (the card itself until its entry).

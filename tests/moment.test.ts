@@ -134,6 +134,8 @@ describe('the one fact', () => {
     expect(resultsMoment(model(withTime(142))).where).toBeUndefined();
     // (A Trial's wipeout names none: the critic's n8.)
     expect(resultsMoment(model({ finish: null, distance: 900, where: 'Frostfang', trial: { medal: 0, line: 'Trial: none.', figure: '', unit: '', word: 'x', fact: '' } } as unknown as Partial<ResultsModel>)).where).toBeUndefined();
+    // (The critics' recheck s13: a finished Trial with no figure, a fall on a clean week, names no mountain either.)
+    expect(resultsMoment(model({ ...withTime(140), where: 'Frostfang', trial: { medal: 0, line: 'Trial: none.', figure: '', unit: '', word: 'x', fact: '' } } as unknown as Partial<ResultsModel>)).where).toBeUndefined();
     expect(mountainOn('frostfang', false)).toBe('Frostfang');
     expect(mountainOn('oldrun', false)).toBe('The Old Run');
     expect(mountainOn('ember', true)).toBe('Ember, mirrored');

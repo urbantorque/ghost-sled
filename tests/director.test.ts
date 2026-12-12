@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { POP_DEFER, type Beat, type BeatOf } from '../src/game/beats';
 import { gapSecs } from '../src/game/race';
 import { goalCard } from '../src/ui/beatsui';
+import { MISSIONS, missionCard } from '../src/game/missions';
 import { Director, GRAVE_FELL_M, GRAVE_SURE_M, SHOWDOWN_STALE_M, type DirectorFrame, type DirectorRun } from '../src/game/director';
 import type { GhostPose, GhostTrack, RaceEvent } from '../src/game/ghosts';
 import { emptyPose } from '../src/game/ghosts';
@@ -2665,24 +2666,19 @@ describe('q2: a clear named by what it jumped, a decision with its pay', () => {
   };
   const clears = (beats: Beat[]) => of(beats, 'callout').filter((b) => b.source === 'cleared').map((b) => [b.say.label, b.say.points, b.over ?? null]);
 
-  it('on a window run a clear waits for its landing, names the first of a kind once a run, then says "Jumped over it"', () => {
+  it('on a window run a clear waits for its landing and hands the router its flight\'s kinds, the latest first', () => {
     const r = windowRig();
     r.sim.tick = 60 * 30;
     expect(clears(r.frame([style('cleared', 150)]))).toEqual([]);
-    expect(clears(r.frame([land(['log'])]))).toEqual([['Jumped a log', 150, 'log']]);
-    // (Two clears in one flight: one line, their points together, the kind not yet named.)
+    expect(clears(r.frame([land(['log'])]))).toEqual([['Jumped a log', 150, ['log']]]);
+    // (Two clears in one flight: one line, their points together, its kinds the latest first. Which is named, once a
+    // kind a run once shown, is the router's: the critics' recheck v3.)
     r.frame([style('cleared', 150)]);
     r.frame([style('cleared', 150)]);
-    expect(clears(r.frame([land(['log', 'rock'])]))).toEqual([['Jumped a rock', 300, 'rock']]);
-    r.frame([style('cleared', 150)]);
-    expect(clears(r.frame([land(['log'])]))).toEqual([['Jumped over it', 150, null]]);
+    expect(clears(r.frame([land(['log', 'rock', 'log'])]))).toEqual([['Jumped a log', 300, ['log', 'rock']]]);
     // (A perfect landing says it too: its stomp is its own beat.)
     r.frame([style('cleared', 150)]);
-    expect(clears(r.frame([land(['iceblock'], 'perfect')]))).toEqual([['Jumped an ice block', 150, 'iceblock']]);
-    // (A new run names them again.)
-    r.d.beginRun(runOf());
-    r.frame([style('cleared', 150)]);
-    expect(clears(r.frame([land(['log'])]))).toEqual([['Jumped a log', 150, 'log']]);
+    expect(clears(r.frame([land(['iceblock'], 'perfect')]))).toEqual([['Jumped a block', 150, ['iceblock']]]);
   });
 
   it('a fall before the landing says nothing of the clear; the first run names nothing before 20 s', () => {
@@ -2696,22 +2692,26 @@ describe('q2: a clear named by what it jumped, a decision with its pay', () => {
     expect(clears(first.frame([land(['log'])]))).toEqual([['Jumped over it', 150, null]]);
     first.sim.tick = 60 * 21;
     first.frame([style('cleared', 150)]);
-    expect(clears(first.frame([land(['log'])]))).toEqual([['Jumped a log', 150, 'log']]);
+    expect(clears(first.frame([land(['log'])]))).toEqual([['Jumped a log', 150, ['log']]]);
   });
 
-  it("names the latest flight's kind after a fall in the air, and a botched landing names nothing (the critic's n6, n7)", () => {
+  it("a crash or a fall since the takeoff names nothing of the flight's list, and a botched landing names nothing (the critic's n6, n7)", () => {
     const r = windowRig();
     r.sim.tick = 60 * 30;
-    // (A log cleared, a fall before the landing: the sim keeps the log on its list until the next landing.)
+    // (A log cleared, a fall before the landing, a rock after it with no takeoff between: the sim keeps the log on its
+    // list until a landing, so the landing names neither: decision 3 at the critics' recheck.)
+    r.frame([{ type: 'takeoff', kind: 'pop', vy: 4 } as unknown as SimEvent]);
     r.frame([style('cleared', 150)]);
     r.frame([{ type: 'tumble', phase: 'start', cause: 'tree', left: 2 } as unknown as SimEvent]);
     r.frame([style('cleared', 150)]);
-    expect(clears(r.frame([land(['log', 'rock'])]))).toEqual([['Jumped a rock', 150, 'rock']]);
-    // (A botched landing: today's words, and the log stays to be named.)
+    expect(clears(r.frame([land(['log', 'rock'])]))).toEqual([['Jumped over it', 150, null]]);
+    // (A takeoff clears it: the next flight is named.)
+    r.frame([{ type: 'takeoff', kind: 'pop', vy: 4 } as unknown as SimEvent]);
+    r.frame([style('cleared', 150)]);
+    expect(clears(r.frame([land(['rock'])]))).toEqual([['Jumped a rock', 150, ['rock']]]);
+    // (A botched landing: today's words.)
     r.frame([style('cleared', 150)]);
     expect(clears(r.frame([{ ...land(['log'], 'sketchy'), botched: true } as unknown as SimEvent]))).toEqual([['Jumped over it', 150, null]]);
-    r.frame([style('cleared', 150)]);
-    expect(clears(r.frame([land(['log'])]))).toEqual([['Jumped a log', 150, 'log']]);
   });
 
   it('without the window a clear is said as it is made, as before', () => {
@@ -2834,6 +2834,29 @@ describe('q2: a clear named by what it jumped, a decision with its pay', () => {
     expect(pill(4265, 4385, 4270)).toBe(2);
   });
 
+  it("in the last stretch the goal's rider behind you gives the pill to a rider just ahead, the race for the next place (the critics' recheck c2)", () => {
+    const r = new Rig({ goal: { kind: 'rider', key: 'k', name: 'Bram Oakhollow', time: 143.6 } });
+    r.tracks = [track(1, 'pool', 'Bram Oakhollow'), track(2, 'pool', 'Cleo_on_Fire')];
+    const sim = r.sim as unknown as { course: { finishZ: number }; distance: number; s: { z: number; speed: number } };
+    sim.course.finishZ = 4500;
+    sim.s.speed = 30;
+    const pill = (z: number, bram: number, cleo: number): number | null => {
+      sim.distance = z;
+      sim.s.z = z;
+      r.poses.set(1, pose(bram));
+      r.poses.set(2, pose(cleo));
+      r.idle(1);
+      return (r.d as unknown as { out: { rival: { id: number } | null } }).out.rival?.id ?? null;
+    };
+    r.idle(8);
+    // (Bram 40 m behind, Cleo 8 m ahead, 0.3 s: Cleo.)
+    expect(pill(4250, 4210, 4258)).toBe(2);
+    // (Cleo 45 m ahead, 1.5 s: Bram again, behind, inside 3 s.)
+    expect(pill(4255, 4215, 4300)).toBe(1);
+    // (Bram ahead holds it over Cleo just ahead and nearer: ahead of you he is the goal's race.)
+    expect(pill(4260, 4290, 4265)).toBe(1);
+  });
+
   it('goalCard says the goal as Ride does: a thing to beat over what it takes', () => {
     expect(goalCard({ kind: 'unlock', key: 'k', n: 2, of: 4, text: 'Frostfang' })).toEqual({ title: 'Beat 2\u00a0more ghosts', sub: 'Frostfang opens' });
     expect(goalCard({ kind: 'unlock', key: 'k', n: 4, of: 4, text: 'Frostfang' })).toEqual({ title: 'Beat 4\u00a0ghosts', sub: 'Frostfang opens' });
@@ -2841,5 +2864,20 @@ describe('q2: a clear named by what it jumped, a decision with its pay', () => {
     expect(goalCard({ kind: 'rider', key: 'k', name: 'Bram Oakhollow', time: 143.6 })).toEqual({ title: 'Beat Bram Oakhollow', sub: '2:23.6', chase: 'Bram Oakhollow' });
     expect(goalCard({ kind: 'mission', key: 'k', text: 'Ride 2,000 m in one run', short: '120 m short' })).toEqual({ title: 'Mission', sub: 'Ride 2,000 m in one run' });
     expect(goalCard({ kind: 'first', key: 'k' })).toBeNull();
+    // (Round 12, q2, the critics' recheck s8: a best from before the update says so, as Ride did.)
+    expect(goalCard({ kind: 'best', key: 'k', time: 136.1, old: true })).toEqual({ title: 'Beat your best', sub: '2:16.1, before the update' });
+    // (s5: a mission's card line is its short form, four words or fewer, a figure one.)
+    expect(goalCard({ kind: 'mission', key: 'k', id: 'dist2000', text: 'Ride 2,000 m in one run', card: missionCard('dist2000', 1) })).toEqual({ title: 'Mission', sub: 'Ride 2,000\u00a0m' });
+  });
+
+  it('every mission at every tier says itself on the goal card in four words or fewer, a figure one (the critics\' recheck s5)', () => {
+    for (const m of MISSIONS)
+      for (const tier of [1, 2, 3]) {
+        const w = missionCard(m.id, tier) as string;
+        expect(w, m.id).toBeTruthy();
+        // (A figure and its unit, "2,000 m" or "4 s" or "36 m/s" or "2:40", is one word.)
+        const words = w.replace(/[\d,.:]+(\u00a0|\s)?(m\/s|m|s)\b/g, '9').split(/\s+/);
+        expect(words.length, w).toBeLessThanOrEqual(4);
+      }
   });
 });

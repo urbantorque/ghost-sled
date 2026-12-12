@@ -538,4 +538,23 @@ describe('the reveal\'s tail (round 12, q2)', () => {
     expect(shown - at).toBeGreaterThanOrEqual(REVEAL_TIMING.T_GOAL + NEWS_MS);
     expect(shown - at).toBeLessThan(REVEAL_TIMING.T_GOAL + NEWS_MS + 200);
   });
+
+  // (The critics' recheck v4: a right of way granted inside the tail, a fall's line, put the news clock back and cut it.)
+  it('a right of way granted inside the tail does not cut it short', () => {
+    const { v, step, now } = rig(3);
+    let shown = -1;
+    v.force({ id: 'reveal', place: 'top', rank: RANK.reveal, words: 'reveal', fixed: true, tail: REVEAL_TIMING.T_GOAL });
+    const at = now();
+    let fell = false;
+    while (now() - at < 5000) {
+      step();
+      if (!fell && now() - at >= 400) {
+        fell = true;
+        v.event({ id: 'fall', place: 'top', rank: RANK.fall, right: true, words: 'Wipeout', wait: 1000, dest: DEST.results }, { show: () => undefined });
+      }
+      if (now() - at >= REVEAL_TIMING.T_LEAVE + REVEAL_TIMING.LEAVE_MS && v.stands('reveal')) v.done('reveal');
+      if (now() - at >= 1200 && !v.stands('goal') && shown < 0) v.event({ id: 'goal', place: 'low', rank: RANK.lesson, words: 'Space jump', wait: 5000, dest: DEST.howTo }, { show: () => (shown = now()) });
+    }
+    expect(shown - at).toBeGreaterThanOrEqual(REVEAL_TIMING.T_GOAL + NEWS_MS);
+  });
 });
