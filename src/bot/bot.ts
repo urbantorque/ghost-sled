@@ -362,6 +362,8 @@ const NO_GRAB: ReadonlySet<string> = new Set(['shatter', 'steps', 'surge', 'flou
 
 /** Ticks from deciding on a pre-planned move to the finger actually moving. */
 const MOTOR = 2;
+/** Round 12, f3: the holds (ticks) a pop down the market street is tried at, shortest first (Bot.awningPop). */
+const AWNING_HOLDS: readonly number[] = [1, 4, 8, 12, 16];
 /** How far to the inside of a sitting gate's middle a rider threads it, as a share of its half-width. */
 const GATE_CUT = 0.4;
 /** Collider id the bot uses for the yeti. */
@@ -720,6 +722,8 @@ export class Bot {
       const c = this.course;
       return s.y - c.baseY(s.z) >= 2 && (s.x - c.centerX(s.z)) * line.side > 4 ? line : null;
     }
+    // (Round 12, f3: Gablefall's street line only from down on the street; a rider up on the roofs stays there.)
+    if (line.ground === 'street') return s.y - this.course.baseY(s.z) < 2 ? line : null;
     return line;
   }
 
@@ -945,6 +949,9 @@ export class Bot {
       case 'awnings':
       case 'steps': {
         if ((p.verb === 'steps' && p.style !== 'hops') || p.z1 - zp < v * (p.verb === 'awnings' ? 1.2 : 2.4) || now < this.momentWait) return false;
+        // (Round 12, f3, the window: down the market street the shortest pop that carries to the next stall's awning,
+        // not the longest that fits, so more landings fit in the street. The flag first: no draw for it.)
+        if (this.sim.w && p.verb === 'awnings') return this.awningPop(now, apply, zp, p);
         // Pop as soon as the sled is down and the street ahead is open to land on: three flights of a hundred
         // metres have to fit in the street, so the first leaves at its top and none waits for a perfect one.
         const R = apply + this.rng.int(13, 17);
@@ -994,6 +1001,33 @@ export class Bot {
 
   private momentWait = 0;
   private slideUntil = -1;
+
+  /** Round 12, f3 (the window; notes/r12-f2.md decision 9, notes/r12-f3.md "Market Day's bot"): a pop down the market
+   *  street sized to land on the next stall's awning. On the street's grade even a tap's flight is long (the street
+   *  falls away under the sled), so the hold is the shortest of AWNING_HOLDS whose flight reaches the next awning past
+   *  the takeoff, open snow under it and the street's end not passed; if none reaches it, the longest that is open. */
+  private awningPop(now: number, apply: number, zp: number, p: MomentPlay): boolean {
+    let next = -1;
+    for (const t of p.targets)
+      if (t.z > zp + 8) {
+        next = t.z;
+        break;
+      }
+    let R = -1;
+    for (const h of AWNING_HOLDS) {
+      const f = this.popFlight(now, apply + h, apply);
+      if (f.clearance < 0.3 || this.lines.edgeExcess(f.x, f.z) > -1.2 || f.z > p.z1 - 4) continue;
+      R = apply + h;
+      if (next < 0 || f.z >= next - 2) break;
+    }
+    if (R < 0) {
+      this.momentWait = now + 8;
+      return false;
+    }
+    this.momentWait = now + 30;
+    this.commitPop(apply, R);
+    return true;
+  }
 
   /** A dash a set piece asks for: any full lantern, from the line. */
   private momentDash(now: number): void {
@@ -2029,12 +2063,14 @@ export class Bot {
       maxK = Math.min(maxK, rng.int(0, 1));
       maxF = 0;
     }
-    // A rider hopping under bells or stomping down Old Town spins nothing, and means every stomp.
+    // A rider hopping under bells or stomping down Old Town spins nothing, and means every stomp. (Round 12, f3, the
+    // window: so does one stomping the market's awnings, which ask a stomp of every landing on the street.)
     const piece = this.triesMoment() ?? this.triesNext();
-    if (piece && (piece.verb === 'shatter' || piece.verb === 'steps')) {
+    const market = this.sim.w && piece?.verb === 'awnings';
+    if (piece && (piece.verb === 'shatter' || piece.verb === 'steps' || market)) {
       maxK = 0;
       maxF = 0;
-      if (piece.verb === 'steps' && total >= 27) a.stomp = true;
+      if ((piece.verb === 'steps' || market) && total >= 27) a.stomp = true;
     }
     // Spinning pushes the sled sideways, so the direction is picked by where it leaves the landing.
     const spinning = r0.spin > 1.5 ? 1 : r0.spin < -1.5 ? -1 : 0;

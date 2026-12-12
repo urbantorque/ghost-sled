@@ -712,7 +712,7 @@ export class Sim {
     this.stompTicks = config.firstRun ? FIRST_RUN_STOMP : 9;
     if (this.charmGates.length) this.charmGates[0].offers = offersFor(config.chaos.seed, 0, this.pool, this.charms);
     // (Round 11: the new rules, on a run whose record says so; their lines laid from a stream of their own.)
-    this.mx = config.mech ? new MechState(this.course, config.mech, this.legend, config.mechTune, this.gate0) : null;
+    this.mx = config.mech ? new MechState(this.course, config.mech, this.legend, config.mechTune, this.gate0, this.w) : null;
     // (Round 12: the feel lab's candidates, null unless the config names one. A window run rides the switches the owner
     // picked, WINDOW_FEEL, which names none until F1 lands.)
     this.fe = feelOn(config.feel ?? (this.w ? WINDOW_FEEL : undefined));
