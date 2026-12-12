@@ -32,6 +32,13 @@ body:has(.gs10-lane:not(.is-lantern)) .gs-fps-corner {
   visibility: hidden;
 }
 
+/* (On touch, the thumbs' rings (hint.ts, at 15% and 85% across, 9% up; upright 24% and 76%, 7% up) with their words,
+   while a zone is unused or a lesson stands over its ring: the readout steps out of sight too. On a phone held sideways
+   with a home bar, the safe area lifts it into the right ring's word, "Hold"; upright it spans both rings.) */
+body:has(.gs10-spot) .gs-fps-corner {
+  visibility: hidden;
+}
+
 .gs-fps-card {
   --from-x: 12px;
   --from-y: 0;
@@ -63,9 +70,10 @@ body:has(.gs10-lane:not(.is-lantern)) .gs-fps-corner {
   animation: gs9-in var(--dur-enter) var(--ease-out) both;
 }
 
-/* On a frame 510 px tall or less (CrazyGames' 907x510, 800x450, a phone on its side) the card stands on the moment's
-   side, under the place and the time, as wide as the gap to the results' column: Ride, the results' one button, stays
-   in sight and in reach. fpscard.ts shortSpot measures where. */
+/* The card never covers Ride, the results' one button, at any size: fpscard.ts cardPlace measures where it stands. On a
+   frame 510 px tall or less held sideways (CrazyGames' 907x510, 800x450, a phone on its side) it stands on the moment's
+   side, under the place and the time, as wide as the gap to the results' column (and there on a taller frame with too
+   little room above Ride). */
 .gs-fps-card.is-short {
   --from-x: -12px;
   top: var(--fps-top);
@@ -82,9 +90,26 @@ body:has(.gs10-lane:not(.is-lantern)) .gs-fps-corner {
   left: auto;
 }
 
+/* (Round 12, after the critics' recheck, n32: in its corner, where it shares Ride's columns, its foot stays a gap above
+   Ride, from run 2's second row of buttons on; its rows scroll under its head.) */
+.gs-fps-card.is-capped {
+  max-height: var(--fps-max);
+}
+
+/* (Upright, a phone in the hand: in the band between the moment, across the top, and Ride, at the foot.) */
+.gs-fps-card.is-band {
+  top: var(--fps-top);
+}
+
 /* With Details up the card steps out of sight, as a sheet under another does (kit9.css is-covered), and comes back as
    Details closes. */
 body:has(.gs9-results[data-view='details']) .gs-fps-card {
+  visibility: hidden;
+}
+
+/* (Round 12, after the critics' recheck: the same with the garage opened from the results, from run 2 (menus.ts marks
+   its layer's parent gs-garage-on): the card stood over its sheet and its shelves.) */
+body:has(.gs-garage-on) .gs-fps-card {
   visibility: hidden;
 }
 

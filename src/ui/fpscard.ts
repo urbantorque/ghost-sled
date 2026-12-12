@@ -228,15 +228,58 @@ const SPOT_LEAST = 220;
 
 /** On a short frame held sideways the card stands on the moment's side, under the place and the time, no wider than the
  *  gap to the results' column, which holds Ride, the results' one button: the card never covers it (a mirrored run's
- *  column is on the left, and the card goes right). Null elsewhere: the card keeps its corner, top right. */
+ *  column is on the left, and the card goes right). Null elsewhere (cardPlace). */
 export function shortSpot(view: { w: number; h: number }, mo: Box | null, col: Box | null): Spot | null {
   if (view.h > SHORT_FRAME || view.w <= view.h) return null;
+  return besideSpot(view, mo, col);
+}
+
+/** The card's place on the moment's side, clear of the column (shortSpot's, on any frame held sideways). */
+export function besideSpot(view: { w: number; h: number }, mo: Box | null, col: Box | null): Spot {
   const right = col !== null && col.left + col.right < view.w;
   const x = mo ? (right ? view.w - mo.right : mo.left) : SPOT_GAP;
   const top = mo ? mo.top : SPOT_GAP;
   const under = mo ? mo.bottom + SPOT_GAP : top;
   const room = (col ? (right ? view.w - x - col.right : col.left - x) : view.w - 2 * x) - SPOT_GAP;
   return { side: right ? 'right' : 'left', x: Math.round(x), top: Math.round(view.h - under - top >= SPOT_LEAST ? under : top), room: Math.max(0, Math.floor(room)) };
+}
+
+/** Where the card stands: `beside` the column (`spot`); in its `corner`, top right, its height kept to `maxH` where
+ *  given; or, upright, in the `band` from `top` down, its height kept to `maxH`. */
+export interface Place {
+  kind: 'corner' | 'beside' | 'band';
+  spot: Spot | null;
+  top: number | null;
+  maxH: number | null;
+}
+
+/** The least the card keeps of its height: its head and its foot (Copy and Close), its rows scrolled away. */
+const CARD_LEAST = 120;
+
+/**
+ * Round 12 (the g1 lane, after the critics' recheck, n32): where the card stands, against Ride's own box (`ride`, the
+ * results' one button), so it never covers it at any size. `corner` is the card's box as it stands in its corner,
+ * measured. A short frame held sideways puts it beside the column (shortSpot). Taller and held sideways, it keeps its
+ * corner, and where the corner shares Ride's columns its foot stays a gap above Ride (from run 2 the results' foot has
+ * a second row of buttons, and Send it back a third, each lifting Ride about 52 px); with too little room there it goes
+ * beside the column. Upright, the moment stands across the top and the column at the foot: the card stands in the band
+ * between them, under the moment, down to a gap above Ride, or from the top over the moment where that band is short.
+ */
+export function cardPlace(view: { w: number; h: number }, corner: Box, mo: Box | null, col: Box | null, ride: Box | null): Place {
+  const short = shortSpot(view, mo, col);
+  if (short) return { kind: 'beside', spot: short, top: null, maxH: null };
+  const limit = ride ? ride.top - SPOT_GAP : null;
+  if (view.w <= view.h) {
+    const foot = limit ?? view.h - SPOT_GAP;
+    const under = mo ? mo.bottom + SPOT_GAP : corner.top;
+    const top = foot - under >= SPOT_LEAST ? under : corner.top;
+    return { kind: 'band', spot: null, top: Math.round(top), maxH: Math.max(CARD_LEAST, Math.floor(foot - top)) };
+  }
+  const shares = ride !== null && ride.left < corner.right && ride.right > corner.left;
+  if (!shares || limit === null) return { kind: 'corner', spot: null, top: null, maxH: null };
+  const room = limit - corner.top;
+  if (room >= SPOT_LEAST) return { kind: 'corner', spot: null, top: null, maxH: Math.floor(room) };
+  return { kind: 'beside', spot: besideSpot(view, mo, col), top: null, maxH: null };
 }
 
 /** The graphics card's name as the game's own context reports it (no new context: one costs tens of ms). */
@@ -269,8 +312,8 @@ export interface CardRenderer {
 const CORNER_FRAMES = 300;
 const CORNER_EVERY = 15;
 
-/** The results' moment (the place and the time) and their column (where Ride is), which the card keeps clear of on a
- *  short frame, and their one button, which takes focus as the card's keys close it (ui/sequence.ts). */
+/** The results' moment (the place and the time), their column, and their one button, Ride, which the card never covers
+ *  (cardPlace) and which takes focus as the card's keys close it (ui/sequence.ts). */
 const MOMENT = '.gs9-mo';
 const COLUMN = '.gs9-col';
 const PRIMARY = '[data-fk="again"]';
@@ -427,17 +470,24 @@ export class FpsCard {
     if (this.said) this.said.textContent = tf('fps.arrived');
   }
 
-  /** On a short frame, the card's place beside the results (shortSpot); elsewhere its corner. */
+  /** The card's place beside the results, clear of Ride (cardPlace): its corner measured first, as it stands there. */
   private place(): void {
     const c = this.card;
     if (!c) return;
-    const spot = shortSpot({ w: window.innerWidth, h: window.innerHeight }, boxOf(MOMENT), boxOf(COLUMN));
-    c.classList.toggle('is-short', spot !== null);
-    c.classList.toggle('is-right', spot?.side === 'right');
-    if (!spot) return;
-    c.style.setProperty('--fps-top', `${spot.top}px`);
-    c.style.setProperty('--fps-x', `${spot.x}px`);
-    c.style.setProperty('--fps-room', `${spot.room}px`);
+    c.classList.remove('is-short', 'is-right', 'is-band', 'is-capped');
+    const r = c.getBoundingClientRect();
+    const p = cardPlace({ w: window.innerWidth, h: window.innerHeight }, { left: r.left, right: r.right, top: r.top, bottom: r.bottom }, boxOf(MOMENT), boxOf(COLUMN), boxOf(PRIMARY));
+    c.classList.toggle('is-short', p.kind === 'beside');
+    c.classList.toggle('is-right', p.spot?.side === 'right');
+    c.classList.toggle('is-band', p.kind === 'band');
+    c.classList.toggle('is-capped', p.maxH !== null);
+    if (p.spot) {
+      c.style.setProperty('--fps-top', `${p.spot.top}px`);
+      c.style.setProperty('--fps-x', `${p.spot.x}px`);
+      c.style.setProperty('--fps-room', `${p.spot.room}px`);
+    }
+    if (p.top !== null) c.style.setProperty('--fps-top', `${p.top}px`);
+    if (p.maxH !== null) c.style.setProperty('--fps-max', `${p.maxH}px`);
   }
 
   /** The tester's close (Close, Escape or Backspace): the card stays shut until the next run's. Focus, if it was in the

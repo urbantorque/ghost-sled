@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { FrameReport, RunWatch, frameKind } from '../src/game/framereport';
 import type { ResolutionScaler, TierController } from '../src/game/quality';
 import { FPS } from '../src/ui/deck/fps';
-import { type Box, type CardPage, type CardRenderer, type CardRide, FpsCard, SHORT_FRAME, browserName, cardFacts, cardText, commandCopy, copyText, msText, shortSpot, tierLine } from '../src/ui/fpscard';
+import { type Box, type CardPage, type CardRenderer, type CardRide, FpsCard, SHORT_FRAME, browserName, cardFacts, cardPlace, cardText, commandCopy, copyText, msText, shortSpot, tierLine } from '../src/ui/fpscard';
 
 // Round 12 (the g1 lane, G5): `?fps`'s report card. A run's frames into arrays made once, its figures sorted a frame
 // after the results' first, the card's words through the deck, and the readout no longer sorting every frame.
@@ -303,6 +303,56 @@ describe('where the card stands on a short frame', () => {
   });
 });
 
+describe('where the card stands at any size: never over Ride (cardPlace)', () => {
+  const b = (left: number, right: number, top: number, bottom: number): Box => ({ left, right, top, bottom });
+  // (Boxes from batch 13's 1280x720 look: the card's corner, the moment, the column; Ride on a first finish at 575, and
+  // about 52 px higher for each further row of the results' foot.)
+  const corner = b(903, 1263, 17, 519);
+  const mo = b(17, 600, 17, 160);
+
+  it('keeps its corner, uncapped, where Ride is clear of its columns', () => {
+    expect(cardPlace({ w: 1280, h: 720 }, corner, mo, b(820, 1263, 300, 703), b(100, 400, 575, 647))).toEqual({ kind: 'corner', spot: null, top: null, maxH: null });
+  });
+
+  it('keeps its foot a gap above Ride in the corner: a first finish, run 2’s second row, Send it back’s third', () => {
+    const at = (rideTop: number) => cardPlace({ w: 1280, h: 720 }, corner, mo, b(820, 1263, rideTop - 280, 703), b(823, 1263, rideTop, rideTop + 72));
+    expect(at(575)).toEqual({ kind: 'corner', spot: null, top: null, maxH: 546 });
+    expect(at(523)).toEqual({ kind: 'corner', spot: null, top: null, maxH: 494 });
+    expect(at(471).maxH).toBe(442);
+    // (The card, at most its cap, ends a gap short of Ride.)
+    for (const t of [575, 523, 471, 300]) {
+      const p = at(t);
+      if (p.kind === 'corner') expect(corner.top + (p.maxH ?? 0) + 12).toBeLessThanOrEqual(t);
+    }
+  });
+
+  it('goes beside the column on a taller frame with too little room above Ride', () => {
+    const p = cardPlace({ w: 1280, h: 720 }, corner, mo, b(820, 1263, 150, 703), b(823, 1263, 220, 292));
+    expect(p.kind).toBe('beside');
+    expect(p.spot?.side).toBe('left');
+    expect((p.spot?.x ?? 0) + Math.min(360, p.spot?.room ?? 0) + 12).toBeLessThanOrEqual(820);
+  });
+
+  it('on a short frame held sideways stands beside the column, as before', () => {
+    expect(cardPlace({ w: 800, h: 450 }, b(428, 788, 12, 440), b(12, 380, 12, 150), b(420, 788, 150, 438), b(420, 788, 300, 354))).toEqual({
+      kind: 'beside',
+      spot: { side: 'left', x: 12, top: 162, room: 396 },
+      top: null,
+      maxH: null,
+    });
+  });
+
+  it('upright, stands in the band under the moment and ends a gap above Ride; from the top where that band is short', () => {
+    // (375x667: the moment across the top, the column at the foot; Ride at 525 on a first finish, 471 from run 2.)
+    const up = cardPlace({ w: 375, h: 667 }, b(12, 363, 12, 520), b(12, 363, 12, 190), b(12, 363, 330, 655), b(12, 363, 471, 543));
+    expect(up).toEqual({ kind: 'band', spot: null, top: 202, maxH: 257 });
+    // (360x560 behind a phone's bars: Ride at 418, the band under the moment 194 px, so from the top.)
+    const low = cardPlace({ w: 360, h: 560 }, b(12, 348, 12, 520), b(12, 348, 12, 200), b(12, 348, 260, 548), b(12, 348, 418, 490));
+    expect(low).toEqual({ kind: 'band', spot: null, top: 12, maxH: 394 });
+    expect((low.top ?? 0) + (low.maxH ?? 0) + 12).toBeLessThanOrEqual(418);
+  });
+});
+
 // ---- a small stand-in for the DOM, enough for the card (vitest has none here: no jsdom in node_modules) ----
 
 interface FakeEvent {
@@ -344,10 +394,13 @@ class FakeEl {
     readonly doc: FakeDoc,
   ) {}
 
-  get classList(): { contains(c: string): boolean; toggle(c: string, force?: boolean): boolean } {
+  get classList(): { contains(c: string): boolean; toggle(c: string, force?: boolean): boolean; remove(...cs: string[]): void } {
     const cls = (): string[] => this.className.split(' ').filter(Boolean);
     return {
       contains: (c) => cls().includes(c),
+      remove: (...cs) => {
+        this.className = cls().filter((x) => !cs.includes(x)).join(' ');
+      },
       toggle: (c, force) => {
         const want = force ?? !cls().includes(c);
         this.className = [...cls().filter((x) => x !== c), ...(want ? [c] : [])].join(' ');
@@ -766,6 +819,17 @@ describe('the report card on the page', () => {
     win.innerHeight = 720;
     win.fire('resize');
     expect(c?.classList.contains('is-short')).toBe(false);
+    expect(c?.classList.contains('is-capped')).toBe(false);
+    // (Run 2's foot lifts Ride under the card's corner: the card keeps its corner, its foot a gap above Ride.)
+    const ride = doc.createElement('button');
+    ride.dataset.fk = 'again';
+    ride.box = { left: 823, right: 1263, top: 523, bottom: 595, width: 440, height: 72 };
+    col.append(ride);
+    if (c) c.box = { left: 903, right: 1263, top: 17, bottom: 519, width: 360, height: 502 };
+    win.fire('resize');
+    expect(c?.classList.contains('is-short')).toBe(false);
+    expect(c?.classList.contains('is-capped')).toBe(true);
+    expect(c?.props.get('--fps-max')).toBe('494px');
     button('Close').fire('click');
     expect(win.listeners.get('resize')).toEqual([]);
   });
@@ -801,6 +865,9 @@ describe('the ?fps readout and card in the app (round 12, G5)', () => {
     expect(seq).toMatch(/h\('div', 'gs9-col'\)/);
     expect(seq).toMatch(/fk: 'again',/);
     expect(res).toMatch(/dataset\.view = 'details'/);
+    // (And what its rules read: the garage's mark and the thumbs' rings.)
+    expect(readFileSync(join(process.cwd(), 'src/ui/menus.ts'), 'utf8')).toMatch(/classList\.add\('gs-garage-on'\)/);
+    expect(readFileSync(join(process.cwd(), 'src/ui/hint.ts'), 'utf8')).toMatch(/h\('div', `gs10-spot is-\$\{side\}`/);
   });
 });
 
@@ -852,6 +919,18 @@ describe('the card’s look (fpscard.css)', () => {
     expect(short).toMatch(/max-height: calc\(100dvh - var\(--fps-top\) - var\(--sb\)\);/);
     expect(rule('.gs-fps-card.is-short.is-right')).toMatch(/right: var\(--fps-x\);/);
     expect(rule(`body:has(.gs9-results[data-view='details']) .gs-fps-card`)).toMatch(/visibility: hidden;/);
+  });
+
+  it('keeps its height to what cardPlace leaves above Ride, stands in the band upright, and steps out of sight under the garage', () => {
+    expect(rule('.gs-fps-card.is-capped')).toMatch(/max-height: var\(--fps-max\);/);
+    expect(rule('.gs-fps-card.is-band')).toMatch(/top: var\(--fps-top\);/);
+    // (After .is-short's, so a capped card's height is the cap.)
+    expect(css.indexOf('.gs-fps-card.is-capped {')).toBeGreaterThan(css.indexOf('.gs-fps-card.is-short {'));
+    expect(rule('body:has(.gs-garage-on) .gs-fps-card')).toMatch(/visibility: hidden;/);
+  });
+
+  it('puts the corner readout out of sight while the thumbs’ rings stand at the foot of a touch screen', () => {
+    expect(rule('body:has(.gs10-spot) .gs-fps-corner')).toMatch(/visibility: hidden;/);
   });
 
   it('keeps the corner readout inside the safe area', () => {
