@@ -28,7 +28,7 @@ export function readReport(f) {
 const norm = (s) => s.replace(/[0-9][0-9,.]*/g, '#').replace(/\s+/g, ' ').trim();
 /** What makes a thing new (the probe's rule, kept here so a log can be read again): its words, digits aside; the
  *  race pill and the edge chip are one rider's, so a new rider is new and its gap or side is not. */
-export const normK = (k, s) => (k === 'pill' || k === 'edge' ? norm(s).replace(/\s*(# m\s*)?(ahead|behind you|behind|side by side)$/i, '').replace(/\s*# m$/, '') : norm(s));
+export const normK = (k, s) => (k === 'pill' || k === 'edge' ? norm(s).replace(/\s*(# [ms]\s*)?(ahead|behind you|behind|side by side)$/i, '').replace(/\s*# [ms]$/, '') : norm(s));
 
 /** The log's appearances read again under normK: each `n` or `back` marked fresh or not (a thing whose words have
  *  not changed in normK's terms, or that stood with them inside the last second, is not new). */

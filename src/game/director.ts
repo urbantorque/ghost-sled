@@ -17,7 +17,7 @@ import type { Marquee } from './marquee';
 import { FLOW_FULL, skillMult } from './intensity';
 import { friendBeatenText } from './progress';
 import { figure, placeAtFinish } from './standing';
-import { CHAIN_TICKS, DUEL_GIFTS, DuelTracker, ExtraGifts, GapReadout, LEVEL_IN_M, PASS_GIFTS, SLING_TICKS, START_TICKS, callPick, classifyPass, ladderIndex, rivalPick, steadyNext } from './race';
+import { CHAIN_TICKS, DUEL_GIFTS, DuelTracker, ExtraGifts, GapReadout, gapSecs, LAST_STRETCH_M, LEVEL_IN_M, PASS_GIFTS, SLING_TICKS, START_TICKS, callPick, classifyPass, ladderIndex, rivalPick, steadyNext } from './race';
 import { BANK_MS, bankHeader, bankTier, fuseLevel } from './stake';
 import { StompStreak, stompTitle } from './streak';
 import { planShots, type Shot } from './shots';
@@ -172,8 +172,9 @@ export interface DirectorOutput {
   feel: Feel;
   /** HUD pill and FrameView.rival (C1/C11). gap: the gap as shown (C12, GapReadout: whole metres,
    *  held), the one number the pill (HudModel.nextGhost.gap) and the edge chip read; raw: the race
-   *  maths' gap this frame. */
-  rival: { id: number; gap: number; raw: number } | null;
+   *  maths' gap this frame. s (round 12, q2): in the last stretch (LAST_STRETCH_M), the gap in seconds, held (gapSecs):
+   *  the pill and the edge chip read it in place of the metres. */
+  rival: { id: number; gap: number; raw: number; s?: number } | null;
   /** duel: a duel is open on the rival. hold: a duel's result holds the rival on its ghost (the
    *  director's RIVAL_HOLD_S, on its own clock): the HUD gates other ghosts' pill flashes on it. */
   hud: { stake: number; fuse: number; pace: boolean; duel: boolean; hold: boolean; bestIn: number | null; countdown: { event: ChaosEvent; metres: number } | null };
@@ -387,6 +388,8 @@ export class Director {
   private overHeld: number | null = null;
   /** Round 12 (q2): the kinds a clear has named this run. */
   private readonly overSaid = new Set<string>();
+  /** Round 12 (q2): the rival's gap in seconds in the last stretch, held (gapSecs): whose, the figure, since when. */
+  private readonly secs = { id: -1, v: Number.NaN, at: -1e9 };
   private lastReleaseTier = 0;
   private yetiHopTick = -1e9;
   private grudgeDone = false;
@@ -713,6 +716,7 @@ export class Director {
     this.lastLand = null;
     this.overHeld = null;
     this.overSaid.clear();
+    this.secs.id = -1;
     this.lastReleaseTier = 0;
     this.yetiHopTick = -1e9;
     this.grudgeDone = false;
@@ -1540,7 +1544,21 @@ export class Director {
     const rv = rivalPick(steady, this.gapOf(this.showdownId ?? duelId, f), this.gapOf(callUp, f), this.gapOf(this.rivalHold ? this.rivalHold.id : null, f));
     // One number for the pill and the edge chip, held on this clock (C12); the race maths keep raw.
     if (rv) out.rival = { id: rv.id, gap: this.gapRead.show(rv.id, rv.gap, now), raw: rv.gap };
-    else {
+    // (Round 12, q2, R3: the last stretch says the gap in seconds, one held number for the pill and the edge chip.)
+    const left = sim.course.finishZ - sim.distance;
+    if (rv && out.rival && left > 0 && left <= LAST_STRETCH_M) {
+      if (this.secs.id !== rv.id) {
+        this.secs.id = rv.id;
+        this.secs.v = Number.NaN;
+      }
+      const v = gapSecs(rv.gap, s.speed, this.secs.v, now - this.secs.at);
+      if (v !== this.secs.v) {
+        this.secs.v = v;
+        this.secs.at = now;
+      }
+      out.rival.s = v;
+    } else this.secs.id = -1;
+    if (!rv) {
       out.rival = null;
       this.gapRead.reset();
     }

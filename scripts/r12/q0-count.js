@@ -86,7 +86,7 @@ async (page) => {
     };
     const norm = (s) => s.replace(/[0-9][0-9,.]*/g, '#').replace(/\s+/g, ' ').trim();
     // (The race pill and the edge chip are one rider's: a new rider is new; its gap and its side are not.)
-    const normK = (k, s) => (k === 'pill' || k === 'edge' ? norm(s).replace(/\s*(# m\s*)?(ahead|behind you|behind|side by side)$/i, '').replace(/\s*# m$/, '') : norm(s));
+    const normK = (k, s) => (k === 'pill' || k === 'edge' ? norm(s).replace(/\s*(# [ms]\s*)?(ahead|behind you|behind|side by side)$/i, '').replace(/\s*# [ms]$/, '') : norm(s));
     const onScreen = (r) => r.width >= 2 && r.height >= 2 && r.right > 0 && r.bottom > 0 && r.left < innerWidth && r.top < innerHeight;
     const nearestClass = (el) => {
       for (let e = el; e && e !== document.body; e = e.parentElement) {

@@ -493,6 +493,9 @@ export class Hud {
   private readonly nextName: Txt;
   private readonly nextGap: Txt;
   private readonly nextWord: Txt;
+  /** Round 12 (q2, R3): the gap's unit, metres or (the last 300 m) seconds. */
+  private readonly nextUnit: Txt;
+  private gapSecs = false;
   private readonly nextAhead: Flag;
   private readonly nextBehind: Flag;
   private readonly nextEven: Flag;
@@ -738,10 +741,12 @@ export class Hud {
     nameEl.translate = false;
     const gapNum = h('span', 'gs-next-n gs-num');
     const gapWord = h('span', 'gs-next-w');
-    const gapEl = h('span', 'gs-next-gap', gapNum, h('span', 'gs-next-u', tr('hud.unit.mGap')), gapWord);
+    const gapUnit = h('span', 'gs-next-u', tr('hud.unit.mGap'));
+    const gapEl = h('span', 'gs-next-gap', gapNum, gapUnit, gapWord);
     this.nextName = new Txt(nameEl);
     this.nextGap = new Txt(gapNum);
     this.nextWord = new Txt(gapWord);
+    this.nextUnit = new Txt(gapUnit);
     // A friend's challenge ghost wears the same small mint "vs" badge as its row on the results card.
     const vsEl = h('span', 'gs-next-vs', tr('hud.pill.vs'));
     vsEl.setAttribute('aria-hidden', 'true');
@@ -1643,6 +1648,9 @@ export class Hud {
     // (Round 12, q1: in the top, asked of the Voice: Q0's rank 38, over the pill alone.)
     const near = toLine !== null && toLine <= FINISH_M && toLine > 0 && voice.state(this.asks.toLine);
     if (this.lineOn.set(near)) moved = true;
+    // (Round 12, q2, R3: the score's lift. From run 11 the score rides the line to the finish, under the time, uncounted:
+    // it climbs to the line, where the finish's bonus lands on it. It comes up a frame on, ScoreRide.frame.)
+    if (near && scoreSaid(this.run, voice.points)) this.scoreRide.show(now, SCORE_MS, this.asks.toLine.id);
     if (near) {
       const step = Math.max(10, Math.ceil(toLine / 10) * 10);
       if (step !== this.lastLine) {
@@ -1781,6 +1789,15 @@ export class Hud {
         this.setKind(g.kind);
         if (this.nextFriend.set(g.kind === 'friend')) moved = true;
       }
+      // (Round 12, q2, R3: in the last 300 m the gap is in seconds, what the line will say: "Juno Vale 0.4 s ahead". The
+      // director's one held number, the edge chip's too: director.ts out.rival.s.)
+      const secs = g.secs !== undefined;
+      if (secs !== this.gapSecs) {
+        this.gapSecs = secs;
+        this.lastGap = Number.NaN;
+        this.nextUnit.str(tr(secs ? 'hud.unit.sGap' : 'hud.unit.mGap'));
+        moved = true;
+      }
       // The gap beside a name is that ghost's own: while a new name settles, the shown one keeps its last gap.
       if (g.name === this.nameShown) {
         // Side by side under 1.5 m, with a little hysteresis so the readout does not flicker at the edge.
@@ -1796,11 +1813,11 @@ export class Hud {
         }
         if (this.nextWord.str(tr(side === 0 ? 'hud.pill.even' : side > 0 ? 'hud.pill.ahead' : 'hud.pill.behind'))) moved = true;
         // The game's held gap as it is (the edge chip's number), or the HUD's own hold on a raw gap.
-        const r = side === 0 ? -1 : pillGap(g.gap, this.lastGap, now - this.gapAt);
+        const r = side === 0 ? -1 : g.secs !== undefined ? g.secs : pillGap(g.gap, this.lastGap, now - this.gapAt);
         if (r !== this.lastGap) {
           this.lastGap = r;
           this.gapAt = now;
-          const s = side === 0 ? '' : String(r);
+          const s = side === 0 ? '' : this.gapSecs ? r.toFixed(1) : String(r);
           this.nextGap.str(s);
           if (s.length !== this.lastGapLen) {
             this.lastGapLen = s.length;

@@ -288,7 +288,8 @@ export interface HudModel {
    * ahead. Contract C12: the HUD shows it as a positive number with a word ("6 m ahead", "6 m
    * behind"), in the ghost's kind colour, never a bare sign or a lone triangle.
    */
-  nextGhost: { name: string; kind: GhostKind; gap: number; duel?: boolean } | null;
+  // (Round 12, q2, R3: secs, in the last 300 m, the gap in seconds, held at the source: the pill shows it, "0.4 s ahead".)
+  nextGhost: { name: string; kind: GhostKind; gap: number; duel?: boolean; secs?: number } | null;
   /** Your race position among live ghosts, 1 = leading. */
   place: { rank: number; of: number };
   /** 0..1 slipstream charge while drafting, 0 otherwise. */

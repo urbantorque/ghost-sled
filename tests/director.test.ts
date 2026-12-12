@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { POP_DEFER, type Beat, type BeatOf } from '../src/game/beats';
+import { gapSecs } from '../src/game/race';
 import { Director, GRAVE_FELL_M, GRAVE_SURE_M, SHOWDOWN_STALE_M, type DirectorFrame, type DirectorRun } from '../src/game/director';
 import type { GhostPose, GhostTrack, RaceEvent } from '../src/game/ghosts';
 import { emptyPose } from '../src/game/ghosts';
@@ -2709,5 +2710,42 @@ describe('q2: a clear named by what it jumped, a decision with its pay', () => {
     expect(of(lost, 'moment')[0]).toMatchObject({ phase: 'lost', paid: 50, due: 0.5, lit: true, short: 1 });
     const step = r.frame([{ type: 'moment', index: 0, phase: 'step', n: 1, of: 3 } as unknown as SimEvent]);
     expect(of(step, 'moment')[0]).not.toHaveProperty('paid');
+  });
+  it('in the last 300 m the rival\'s gap is also in seconds, one held number for the pill and the edge chip', () => {
+    const r = new Rig();
+    r.tracks = [track(1, 'pool', 'Juno Vale')];
+    const sim = r.sim as unknown as { course: { finishZ: number }; distance: number; s: { z: number; speed: number } };
+    sim.course.finishZ = 4500;
+    sim.s.speed = 30;
+    const at = (z: number, gz: number): { gap: number; s?: number } | null => {
+      sim.distance = z;
+      sim.s.z = z;
+      r.poses.set(1, pose(gz));
+      r.frame();
+      const out = (r.d as unknown as { out: { rival: { gap: number; s?: number } | null } }).out.rival;
+      return out ? { gap: out.gap, s: out.s } : null;
+    };
+    // (301 m out: metres alone.)
+    expect(at(4199, 4208)?.s).toBeUndefined();
+    // (In the stretch: 9 m at 30 m/s, 0.3 s.)
+    expect(at(4210, 4219)?.s).toBe(0.3);
+    // (Held: 10.5 m is 0.35 s, under a tenth from the shown 0.3.)
+    r.idle(0.5);
+    expect(at(4211, 4221.5)?.s).toBe(0.3);
+    // (A tenth from it, after the dwell: it moves.)
+    expect(at(4212, 4224.5)?.s).toBe(0.4);
+    // (Past the line, none.)
+    expect(at(4501, 4510)?.s).toBeUndefined();
+  });
+
+  it('gapSecs rounds to tenths, never under 0.1, and holds a figure until the raw one is a tenth away', () => {
+    expect(gapSecs(9, 30, Number.NaN)).toBe(0.3);
+    expect(gapSecs(1, 30, Number.NaN)).toBe(0.1);
+    expect(gapSecs(-12, 30, Number.NaN)).toBe(0.4);
+    // (A crawl reads at 8 m/s, never a figure blown up by a stop.)
+    expect(gapSecs(8, 0, Number.NaN)).toBe(1);
+    expect(gapSecs(10.5, 30, 0.3, 1)).toBe(0.3);
+    expect(gapSecs(12.2, 30, 0.3, 1)).toBe(0.4);
+    expect(gapSecs(12.2, 30, 0.3, 0.1)).toBe(0.3);
   });
 });

@@ -31,6 +31,8 @@ export const HUD = {
   /** A distance's unit beside its figure; the line to the finish's figure ("120 m"). */
   'hud.unit.m': 'm',
   'hud.unit.mGap': ' m ',
+  /** Round 12 (q2, R3): the pill's gap in the last 300 m, in seconds ("0.4 s ahead"), spaced as the metres are. */
+  'hud.unit.sGap': ' s ',
   'hud.line.m': '{n} m',
   /** The avalanche's chase, read out. */
   'hud.danger.sr': 'Avalanche chasing, {n} metres behind',
@@ -247,6 +249,14 @@ export const HUD = {
    *  clock, "Stage 2: The Hotel Straights 1:12.4" ran past the HUD's four words.) */
   'card.stage.k': 'Stage {n}',
   'card.finish': 'Finish',
+  // Round 12 (q2, R3): a close finish (within 0.5 s of a rider, b1's beat), said on the finish card once the beat's hold
+  // is over, never over it: who crossed first and by how much, by the clocks' tenths as the results count it. The name
+  // between the halves, in its kind's colour. "You beat" and "beat you" are the finish's alone (ART.md 10).
+  'card.finish.won': 'You beat {name} by {gap}',
+  'card.finish.lost': '{name} beat you by {gap}',
+  /** Your best, as a close finish's rider: lower case inside the line, capital to start it. */
+  'card.finish.best': 'your best',
+  'card.finish.bestCap': 'Your best',
   'card.finish.of': ' of {n}',
   /** The run's mood and event, on the reveal card (a run after the first): its event's chip, and the line read out. */
   'card.mood.watch': 'Watch for: {event}',

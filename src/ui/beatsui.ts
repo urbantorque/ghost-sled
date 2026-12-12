@@ -1,9 +1,10 @@
 import type { Beat, Say, StampPart } from '../game/beats';
-import { clock, splitGap } from '../game/standing';
+import { clock, margin, splitGap } from '../game/standing';
 import { fmt, NBSP } from './fmt';
 import type { Fx } from './fx';
+import type { GhostKind } from './contract';
 import { callName, type Hud } from './hud';
-import { COMBO_CARD, FINISH_CARD, type Notices } from './notices';
+import { COMBO_CARD, FINISH_CARD, type FinishClose, type Notices } from './notices';
 import { momentLine, type MomentPaid } from './momentcopy';
 import { tr } from './deck/hud';
 import { tp } from './deck/pieces';
@@ -484,7 +485,7 @@ export class BeatRouter {
           this.dropGift();
           this.fx.retireStamp();
           // (The banner band is a polite live region: this says itself.)
-          this.notices.finish(clock(b.seconds), b.rank, b.of, wait);
+          this.notices.finish(clock(b.seconds), b.rank, b.of, wait, closeOf(b, performance.now(), reduced()));
           // (Round 11, clear3: and its points, with the score shown to the run's total until the results: the HUD's last
           // score was 12,000 to 17,000 short of the results', the finish's bonus never said.)
           // (Round 12, q1: not in the first ten runs, reached.ts SCORE_RUN, unless a points Trial or a score mission is in
@@ -708,6 +709,22 @@ export class BeatRouter {
       this.say(b.say ?? { label: b.text, points: 0, tone: 'big' });
     }
   }
+}
+
+/** Round 12 (q2, R3): a close finish's words wait out b1's beat: its hold is over, and every rider within 0.5 s has
+ *  crossed in the picture, by about 2.3 s of real time (timescale.ts CLOSE_HOLD_S on the eased clock); under reduced
+ *  motion, with no hold, once a rider 0.5 s behind has crossed. The results open at 4.5 s, or 3 s reduced. */
+export const CLOSE_WORDS_MS = 2400;
+export const CLOSE_WORDS_REDUCED_MS = 600;
+
+/** Round 12 (q2, R3): a close finish's words for its card, from the finish beat's `close` (b1), or undefined. The gap is
+ *  the clocks' tenths, as the results count it (standing.ts margin): "less than 0.1 s" under a tenth. A dead heat (the
+ *  same tick) is neither won nor lost: no words. */
+export function closeOf(b: { seconds: number; close?: { name: string; kind: GhostKind; gap: number } | null }, now: number, calm: boolean): FinishClose | undefined {
+  const c = b.close;
+  if (!c || c.gap === 0) return undefined;
+  const gap = (margin({ time: b.seconds, distance: 0 }, { time: b.seconds + c.gap, distance: 0 }) ?? '').replace(/ s$/, `${NBSP}s`);
+  return { won: c.gap > 0, name: c.name, kind: c.kind, gap, at: now + (calm ? CLOSE_WORDS_REDUCED_MS : CLOSE_WORDS_MS) };
 }
 
 /**

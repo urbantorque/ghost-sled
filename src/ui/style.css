@@ -2346,6 +2346,34 @@
   font-weight: 800;
 }
 
+/* Round 12 (q2, R3): a close finish's line under the time and the place, once the beat's hold is over: the rider's name
+   in its kind's colour, the gap in amber. It comes in as a fade alone (reduced motion: at once). */
+.gs-done-close {
+  grid-row: 2;
+  grid-column: 1 / -1;
+  justify-self: center;
+  font-size: var(--fs-m);
+  font-weight: 800;
+  animation: gs-done-close-in 220ms ease-out both;
+}
+
+.gs-done-gap {
+  color: var(--amber);
+  font-variant-numeric: tabular-nums;
+}
+
+@keyframes gs-done-close-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gs-done-close {
+    animation: none;
+  }
+}
+
 /* A legend (about one run in ten): moonlight on ink, the word, the name, a hairline, the line. */
 .gs-legend-k {
   font-size: var(--fs-s);

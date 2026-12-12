@@ -144,11 +144,23 @@ type Spec =
   | { type: 'marquee'; name: string; line: string; score: string | null; clean: boolean; live?: boolean; won?: boolean }
   /** A legend moment, as it comes up: the rarest card in the slot. */
   | { type: 'legend'; name: string; line: string }
-  | { type: 'finish'; time: string; rank: number; of: number }
+  | { type: 'finish'; time: string; rank: number; of: number; close?: FinishClose }
   /** A race starting: who, and what to do ("Catch Old Wren", "Beat Juno in 300 m"); `chase`, the rider a "Catch" names. */
   | { type: 'race'; text: string; sub?: string; kind: GhostKind; chase?: string }
   /** A thing met for the first time: its glyph, its name and one line of what it does. */
   | { type: 'first'; what: FirstKind; glyph: IconName; text: string; sub: string };
+
+/** Round 12 (q2, R3): a close finish's words on its card: who crossed first and by how much ("You beat Juno Vale by
+ *  0.2 s"), the rider's kind for its colour, and when they may show (performance.now()): after the beat's hold, never over
+ *  it. `shown` once they are on the card. */
+export interface FinishClose {
+  won: boolean;
+  name: string;
+  kind: GhostKind;
+  gap: string;
+  at: number;
+  shown?: boolean;
+}
 
 /** A stage line's split against a rider: its words, the rider's kind, and (round 11, clear4) the name inside the words and
  *  whether the gap is ahead or behind, so the name wears its kind's colour and the gap the card's tone. */
@@ -244,6 +256,8 @@ export class Notices {
   private queue: Banner[] = [];
   private timer = 0;
   private retry = 0;
+  /** Round 12 (q2): a close finish's words wait for the beat's hold (FinishClose.at). */
+  private closeTimer = 0;
   private bandOn = false;
   /** Bumped whenever the slot is claimed or released, so a stale exit's release is ignored. */
   private bandToken = 0;
@@ -585,11 +599,26 @@ export class Notices {
 
   /** Over the line: the time and your place. Nothing else is news now: the queue goes with it. It holds for the results'
    *  wait (game/beats.ts finishWaitMs) and its margin. */
-  finish(time: string, rank: number, of: number, wait = FINISH_RESULTS_MS): void {
+  finish(time: string, rank: number, of: number, wait = FINISH_RESULTS_MS, close?: FinishClose): void {
     const now = performance.now();
     for (const q of this.queue) this.lose(q, now);
     this.queue = [];
-    this.push({ spec: { type: 'finish', time, rank, of }, pri: P_SET, key: 'finish', ms: wait + FINISH_MARGIN_MS, at: performance.now(), el: null, shown: 0, end: 0 });
+    this.push({ spec: { type: 'finish', time, rank, of, close }, pri: P_SET, key: 'finish', ms: wait + FINISH_MARGIN_MS, at: performance.now(), el: null, shown: 0, end: 0 });
+    // (Round 12, q2: a close finish's words join the card once the beat's hold is over; a card granted later has them.)
+    window.clearTimeout(this.closeTimer);
+    if (close) this.closeTimer = window.setTimeout(() => this.finishClose(), Math.max(0, close.at - now));
+  }
+
+  /** Round 12 (q2): a close finish's words onto its card, if it stands and they are not on it yet (the stage's live
+   *  region says them as they come). */
+  private finishClose(): void {
+    const cur = this.cur;
+    if (!cur || cur.key !== 'finish' || !cur.el || cur.spec.type !== 'finish') return;
+    const c = cur.spec.close;
+    if (!c || c.shown) return;
+    c.shown = true;
+    cur.el.classList.add('has-close');
+    cur.el.append(closeLine(c));
   }
 
   /** An event's warning: the danger card, solid ink with a hard edge, in fast. */
@@ -602,6 +631,7 @@ export class Notices {
   clear(): void {
     this.inRun = false;
     window.clearTimeout(this.timer);
+    window.clearTimeout(this.closeTimer);
     window.clearTimeout(this.retry);
     if (this.cur) this.unask(this.cur);
     // (A first-time card never on stage is un-marked, not dropped: the run is over, the results say the rest.)
@@ -1012,6 +1042,19 @@ export function grudgeCopy(name: string, nemesis: boolean, after: number, paid: 
   return { text, note, why: w, sub, said: sub ? tr('notice.grudge.saidGifts', { text, line: full, sub }) : tr('notice.grudge.said', { text, line: full }) };
 }
 
+/** Round 12 (q2, R3): a close finish's line: "You beat Juno Vale by 0.2 s", the name in its kind's colour, the gap in
+ *  amber (ART.md 1). Your best is "your best", gold-white. */
+function closeLine(c: FinishClose): HTMLElement {
+  const you = c.kind === 'you';
+  const name = you ? tr(c.won ? 'card.finish.best' : 'card.finish.bestCap') : c.name;
+  const text = tr(c.won ? 'card.finish.won' : 'card.finish.lost', { name: '\u0000', gap: '\u0001' });
+  const [a, rest] = text.split('\u0000');
+  const [b, after] = (rest ?? '').split('\u0001');
+  const nm = h('span', `gs-line-who ${kindCls(c.kind)}`, name);
+  nm.translate = false;
+  return h('span', 'gs-done-close', a, nm, b ?? '', h('span', 'gs-done-gap gs-num', c.gap), after ?? '');
+}
+
 /** One card: the shape every card shares (gs-card), its size, its kind's own class, then its parts. */
 function card(size: 's' | 'm' | 'l' | 'd', cls: string, ...kids: Kid[]): HTMLElement {
   return h('div', `gs-card is-${size} ${cls}`, ...kids);
@@ -1056,7 +1099,10 @@ function render(s: Spec): HTMLElement {
   }
   if (s.type === 'finish') {
     const place = s.of > 1 ? h('span', `gs-done-place gs-num${s.rank === 1 ? ' is-first' : ''}`, ordinal(s.rank), h('span', 'gs-done-of', tr('card.finish.of', { n: s.of }))) : null;
-    return card('l', 'gs-done', icon('flag', 'gs-done-ico'), h('span', 'gs-done-k', tr('card.finish')), h('span', 'gs-done-t gs-num', s.time), place);
+    // (Round 12, q2: a close finish's words, once the beat's hold is over: a card granted after it has them at once.)
+    const c = s.close && !s.close.shown && performance.now() >= s.close.at ? s.close : null;
+    if (c) c.shown = true;
+    return card('l', `gs-done${c ? ' has-close' : ''}`, icon('flag', 'gs-done-ico'), h('span', 'gs-done-k', tr('card.finish')), h('span', 'gs-done-t gs-num', s.time), place, c ? closeLine(c) : null);
   }
   if (s.type === 'warn') {
     const key = eventInfo(s.event).key;

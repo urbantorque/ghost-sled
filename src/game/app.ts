@@ -5288,7 +5288,7 @@ export class App {
       // gap: the director's held C12 number, the edge chip's too. hold: a duel's result holds the pill
       // on this ghost on the director's clock (RIVAL_HOLD_S), so the HUD gates other ghosts' flashes
       // on it (HudModel.nextGhost.hold, a contract amendment the HUD reads once it lands).
-      const next: (NonNullable<HudModel['nextGhost']> & { hold?: boolean }) | null = rv && rt && this.phase !== 'finished' ? { name: rt.entry.name, kind: rt.entry.kind, gap: rv.gap, duel: hm.duel, hold: hm.hold } : null;
+      const next: (NonNullable<HudModel['nextGhost']> & { hold?: boolean }) | null = rv && rt && this.phase !== 'finished' ? { name: rt.entry.name, kind: rt.entry.kind, gap: rv.gap, secs: rv.s, duel: hm.duel, hold: hm.hold } : null;
       const stages = sim.course.stages;
       this.ui.updateHud({
         score: sim.score,

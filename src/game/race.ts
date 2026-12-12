@@ -289,6 +289,24 @@ export function steadyNext(held: { id: number; gap: number } | null, next: { id:
   return next;
 }
 
+/** Round 12 (q2, R3): the last stretch, the run's last metres (hud.ts FINISH_M, the line to the finish): the rival's gap
+ *  is said in seconds there, what the finish will say. */
+export const LAST_STRETCH_M = 300;
+
+/**
+ * Round 12 (q2, R3): the rival's gap in the last stretch, in seconds, as the pill and the edge chip show it (one number,
+ * as C12's metres): the raw metres at your speed now (at least 8 m/s), in tenths, at least 0.1. Held GAP_DWELL_S, and
+ * moved only once the raw figure is a tenth from the shown one, so it never flickers between two tenths. `last` NaN: a
+ * new rider, or the stretch just begun.
+ */
+export function gapSecs(raw: number, speed: number, last: number, heldFor = Infinity): number {
+  const s = Math.abs(raw) / Math.max(8, speed);
+  const r = Math.max(0.1, Math.round(s * 10) / 10);
+  if (!Number.isFinite(last)) return r;
+  if (heldFor < GAP_DWELL_S || Math.abs(s - last) < 0.1) return last;
+  return r;
+}
+
 /** C12 neck and neck: a rival nearer than LEVEL_IN_M is level (no number), until it is LEVEL_OUT_M away. */
 export const LEVEL_IN_M = 1.5;
 export const LEVEL_OUT_M = 1.9;

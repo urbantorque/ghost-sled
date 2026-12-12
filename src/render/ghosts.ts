@@ -99,7 +99,9 @@ export const GHOST_COLORS: Record<GhostKind, string> = {
  * of metres, the arrow giving the side. The director holds that gap in signed whole metres (GapReadout),
  * so this is the rival pill's number too (hud.ts pillGap).
  */
-export function rivalChipText(gap: number): string {
+export function rivalChipText(gap: number, secs?: number): string {
+  // (Round 12, q2, R3: in the last 300 m the pill's seconds, director.ts out.rival.s.)
+  if (secs !== undefined) return `${secs.toFixed(1)} s`;
   return `${Math.max(1, Math.round(Math.abs(gap)))} m`;
 }
 
@@ -1685,7 +1687,7 @@ export class GhostVisuals {
     player: Vector3,
     onPoof: (p: Vector3, c: Color) => void,
     occluders?: ReadonlyArray<Rect>,
-    rival?: { id: number; gap: number } | null,
+    rival?: { id: number; gap: number; s?: number } | null,
   ): void {
     const dt = Number.isNaN(this.lastTime) ? 0 : Math.max(0, Math.min(0.1, time - this.lastTime));
     this.lastTime = time;
@@ -2143,9 +2145,9 @@ export class GhostVisuals {
   }
 
   /** The chip's gap text and its within-3 m pulse for the rival's shown gap (written only on change). */
-  private rivalText(gap: number): void {
+  private rivalText(gap: number, secs?: number): void {
     this.rivalClose = Math.abs(gap) < 3;
-    const txt = rivalChipText(gap);
+    const txt = rivalChipText(gap, secs);
     if (txt !== this.rivalTxt || !this.rivalW) {
       this.rivalTxt = txt;
       // The chip's width, from its sprites: 7 px, the glyph's 16, a 4 px gap, the name and 6 px, the gap, 11 px.
@@ -2156,7 +2158,7 @@ export class GhostVisuals {
   }
 
   private placeRival(
-    rival: { id: number; gap: number } | null,
+    rival: { id: number; gap: number; s?: number } | null,
     poses: Map<number, GhostPose | null>,
     camera: PerspectiveCamera,
     w: number,
@@ -2205,7 +2207,7 @@ export class GhostVisuals {
           this.rivalName = chipName(it.kind === 'you' ? tr('label.best') : it.rider?.name ?? it.name);
           this.rivalW = 0;
         }
-        this.rivalText(rival!.gap);
+        this.rivalText(rival!.gap, rival!.s);
         // Room for the arrowhead outside the chip, on whichever side it points.
         const hw = (this.rivalW || 64) / 2 + 22;
         const hh = 14 + 22;
@@ -2243,7 +2245,7 @@ export class GhostVisuals {
     // that ghost: its number keeps following the rival pill's (C12), not the one it had when it went
     // ('14 m' against the pill's '15 m' as the rival dropped past 15 m behind).
     if (!off && rival && rival.id === this.rivalId && this.rivalA > 0) {
-      this.rivalText(rival.gap);
+      this.rivalText(rival.gap, rival.s);
     }
     // Only a rival that stays out of frame for a moment earns the marker (no flicker at the edge);
     // once earned it comes in fast, so it is never caught half transparent.
