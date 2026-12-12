@@ -58,7 +58,7 @@ export interface MechConfig {
 }
 
 /** The ground a line is laid from. */
-export type LineGround = 'gap' | 'edge' | 'glaze' | 'lip' | 'roof';
+export type LineGround = 'gap' | 'edge' | 'glaze' | 'lip' | 'roof' | 'street';
 
 /** A lamp: its middle (sim metres, y up), and how far above or below it a sled is still close enough. */
 export interface Lamp {
@@ -299,9 +299,23 @@ function hazardNear(course: Course, x: number, z: number): boolean {
  *  where only a sled carrying its speed through the bend settles, and a scrape on the lip is a hand's width away. */
 export const GLAZE_LAMP_U = 0.86;
 
+/** Round 12, the window (notes/r12-f3.md, "The lines and the street"): the glaze line where the glaze's riders go. At
+ *  round 11's place (GLAZE_LAMP_U across the bend's middle half) no lab pilot or bot of the window took its first lamp
+ *  in 48 rides: at a quarter of the way round the riders are still on the floor, and across the middle half they hold
+ *  0.5 to 0.7 of the wall, not 0.86. Inside the window the five lamps stand from GLAZE_W_FROM to GLAZE_W_TO of the
+ *  bend's length, each at the height of GLAZE_W_U (of the way across the wall, 0 its foot, 1 its lip): up the wall as
+ *  the bend begins to hold a sled, highest just past its middle, and down again as it eases, a little over where the
+ *  middle of those 48 rode (f3-lines.ts's profile). The same bend is chosen; a run without the window hangs round 11's
+ *  line. (The critics' recheck: the third lamp stood at 0.7, 1.2 m along and 0.15 m across from the bend's fourth gold
+ *  spark (oldrun.ts lights, at 0.67), so a paper lamp hung on a spark. At 0.8 it stands 0.6 m higher across the wall
+ *  and the same 48 rides light the line as before, lamp for lamp: shots/r12/f3/glaze, batch6.log.) */
+export const GLAZE_W_FROM = 0.34;
+export const GLAZE_W_TO = 0.85;
+export const GLAZE_W_U: readonly number[] = [0.4, 0.66, 0.8, 0.56, 0.42];
+
 /** A stage's glaze line: through the deepest free bend whose outside wall carries the glaze, its five lamps across the
- *  bend's held middle at GLAZE_LAMP_U, ties to the seeded draw. */
-function glazeLine(course: Course, busy: readonly Band[], st: { index: number; z0: number; z1: number }): LampLine | null {
+ *  bend's held middle at GLAZE_LAMP_U, ties to the seeded draw (inside the window, where its riders go: GLAZE_W_U). */
+function glazeLine(course: Course, busy: readonly Band[], st: { index: number; z0: number; z1: number }, window = false): LampLine | null {
   let best: LampLine | null = null;
   let bestKey = -Infinity;
   for (const t of turnsOf(course)) {
@@ -309,8 +323,8 @@ function glazeLine(course: Course, busy: readonly Band[], st: { index: number; z
     if (t.r > 110) continue;
     // (Only across the held middle: in a bend's ease the wall carries a sled lower, and the glaze's top is out of reach,
     // as spreading them there showed. The Old Run's bend is long: they stand about 13 m apart, as a gap line's do.)
-    const a = t.z0 + t.len * 0.25;
-    const b = t.z0 + t.len * 0.75;
+    const a = t.z0 + t.len * (window ? GLAZE_W_FROM : 0.25);
+    const b = t.z0 + t.len * (window ? GLAZE_W_TO : 0.75);
     const step = (b - a) / (LAMPS - 1);
     if (step < 5 || a < st.z0 || b > st.z1 || busyAt(busy, a - 40, b + 10)) continue;
     const key = -t.r + (hash32(course.seed, SALT ^ 0x61a, st.index, Math.round(t.z0)) & 3);
@@ -319,12 +333,13 @@ function glazeLine(course: Course, busy: readonly Band[], st: { index: number; z
     const lamps: Lamp[] = [];
     for (let k = 0; k < LAMPS; k++) {
       const z = a + k * step;
-      const x = wallX(course, z, t.side, GLAZE_LAMP_U);
+      const u = window ? GLAZE_W_U[k] : GLAZE_LAMP_U;
+      const x = wallX(course, z, t.side, u);
       const y = course.ground(x, z);
       // (On a wall this steep a sled a metre lower across it is well over a metre lower: the reach up and down is the
       // wall's own rise over a metre either side, so the lamp is as near across the wall as on flat snow.)
-      const up = Math.abs(course.ground(wallX(course, z, t.side, GLAZE_LAMP_U + 0.2), z) - y);
-      const dn = Math.abs(y - course.ground(wallX(course, z, t.side, GLAZE_LAMP_U - 0.2), z));
+      const up = Math.abs(course.ground(wallX(course, z, t.side, u + 0.2), z) - y);
+      const dn = Math.abs(y - course.ground(wallX(course, z, t.side, u - 0.2), z));
       lamps.push({ x, y: y + LAMP_HOVER, z, ry: Math.max(LAMP_RY, 0.7 + Math.max(up, dn)) });
     }
     best = { index: 0, stage: st.index, side: t.side, ground: 'glaze', lamps, threads: 0 };
@@ -428,27 +443,71 @@ function roofLine(course: Course, busy: readonly Band[], st: { index: number; z0
   return best;
 }
 
+/** Round 12, the window (DECISIONS 454, notes/r12-f2.md decision 10, notes/r12-f3.md "The lines and the street"):
+ *  Gablefall's street between Market Day and the Washing Lines pays a rider who dropped to it nothing for seconds at a
+ *  time. Inside the window one line more hangs there, down the cobbles: five lamps STREET_OFF m off the street's middle
+ *  on the side of the next corner drift up to the roofs, the last STREET_LEAD m short of the drift's foot, so a rider
+ *  who lights it is lined up for the way back up. (A line leaning out from the middle toward the drift, 0.9 m a lamp,
+ *  was lit by 2 of 48 rides that met it: the bots' steering lags a lean by about a metre. At a steady 1.5 m, the
+ *  smallest of a gap line's offsets, a bot that goes for it lights it, and a rider who keeps the middle takes none.)
+ *  The line stands in the first place past Market Day with seventy metres clear before it, as a gap line's, clear of
+ *  the stage's roof line by forty metres, on street the whole way and clear of everything standing there. */
+export const STREET_LEAD = 12;
+export const STREET_OFF = 1.5;
+
+/** A stage's street line (Gablefall, inside the window), or null where the stage holds no street between Market Day and
+ *  the Washing Lines, or no drift to lead to. `taken` the lines already laid in the stage. */
+function streetLine(course: Course, busy: readonly Band[], st: { index: number; z0: number; z1: number }, taken: readonly LampLine[]): LampLine | null {
+  const plays = planMoments(course);
+  const market = plays.find((p) => p.verb === 'awnings');
+  const washing = plays.find((p) => p.verb === 'washing');
+  if (!market || !washing) return null;
+  const span = (LAMPS - 1) * LINE_STEP;
+  const clearOf = (z0: number, z1: number): boolean => taken.every((l) => l.lamps[LAMPS - 1].z + 10 < z0 - 40 || l.lamps[0].z - 40 > z1 + 10);
+  for (const d of driftsOf(course)) {
+    const last = d.z0 - STREET_LEAD;
+    const z0 = last - span;
+    if (z0 < market.z1 || last > washing.z0 || z0 < st.z0 || last > st.z1) continue;
+    if (busyAt(busy, z0 - 70, last + 10) || !clearOf(z0, last)) continue;
+    const xAt = (z: number): number => course.centerX(z) + d.side * STREET_OFF;
+    let ok = true;
+    for (let z = z0 - 10; z <= last + 4 && ok; z += 1) if (course.streetAt(z) === null) ok = false;
+    if (!ok || !smooth(course, xAt, z0 - 30, last + 2)) continue;
+    for (const o of solidsOf(course, z0 - 10, last + 4)) for (let z = z0 - 10; z <= last + 4 && ok; z += 1) if (gapTo(o, xAt(z), z) < 0.4) ok = false;
+    if (!ok) continue;
+    const lamps: Lamp[] = [];
+    for (let k = 0; k < LAMPS; k++) lamps.push(groundLamp(course, xAt(z0 + k * LINE_STEP), z0 + k * LINE_STEP));
+    return { index: 0, stage: st.index, side: d.side, ground: 'street', lamps, threads: 0 };
+  }
+  return null;
+}
+
 // ---------------------------------------------------------------- every mountain
 
 const lineCache = new WeakMap<Course, LampLine[]>();
-/** Round 12, the window: the lines of a run whose first gate stands elsewhere, by that gate's z. */
-const movedCache = new WeakMap<Course, Map<number, LampLine[]>>();
+/** Round 12, the window: the lines of a window run (and of one whose first gate stands elsewhere), by the first gate's
+ *  z and the window. */
+const windowCache = new WeakMap<Course, Map<string, LampLine[]>>();
 
 /** The lamplit lines on a course, once a stage where it has room: from the mountain's own ground (the Old Run's glaze,
  *  Gullhaven's gully lips, Gablefall's ridges), or on the five, a Daily and a Cup through the tightest gap (threading
- *  two hard things, else one, else along the bank's edge). Pure in the course, laid once and kept. */
-export function lampLines(course: Course, gate0 = START_GATE_Z): readonly LampLine[] {
-  const moved = gate0 !== START_GATE_Z;
-  let byGate = moved ? movedCache.get(course) : undefined;
-  if (moved && !byGate) movedCache.set(course, (byGate = new Map()));
-  const hit = moved ? byGate!.get(gate0) : lineCache.get(course);
+ *  two hard things, else one, else along the bank's edge). Pure in the course, laid once and kept. Round 12, the
+ *  window (`window`, the record's bit 30): the lines stand clear of the first gate where the run has it (`gate0`), the
+ *  Old Run's glaze line hangs where its riders go (GLAZE_W_U), and Gablefall's street holds one line more (streetLine).
+ *  Without the window, round 11's lines, every lamp where it was. */
+export function lampLines(course: Course, gate0 = START_GATE_Z, window = false): readonly LampLine[] {
+  const own = window || gate0 !== START_GATE_Z;
+  const key = `${gate0}${window ? 'w' : ''}`;
+  let byKey = own ? windowCache.get(course) : undefined;
+  if (own && !byKey) windowCache.set(course, (byKey = new Map()));
+  const hit = own ? byKey!.get(key) : lineCache.get(course);
   if (hit) return hit;
   const busy = busyOf(course, gate0);
   const kit = course.kit?.id ?? null;
   const out: LampLine[] = [];
   for (const st of course.stages) {
     let line: LampLine | null;
-    if (kit === 'oldrun') line = glazeLine(course, busy, st);
+    if (kit === 'oldrun') line = glazeLine(course, busy, st, window);
     else if (kit === 'gullhaven') line = lipLine(course, busy, st);
     else if (kit === 'gablefall') line = roofLine(course, busy, st);
     else {
@@ -456,12 +515,15 @@ export function lampLines(course: Course, gate0 = START_GATE_Z): readonly LampLi
       const sm = samplesOf(course, Math.floor(st.z0 + len * 0.1) - 10, Math.ceil(st.z1 - len * 0.05) + 4);
       line = gapLine(course, busy, st, sm, 2) ?? gapLine(course, busy, st, sm, 1) ?? edgeLine(course, busy, st);
     }
-    if (line) {
-      line.index = out.length;
-      out.push(line);
+    // (Round 12, the window: Gablefall's street line, laid after the stage's roof line so that stays where it was, and
+    // the stage's lines in order down the run.)
+    const street = window && kit === 'gablefall' ? streetLine(course, busy, st, line ? [line] : []) : null;
+    for (const l of [line, street].filter((q): q is LampLine => q !== null).sort((p, q) => p.lamps[0].z - q.lamps[0].z)) {
+      l.index = out.length;
+      out.push(l);
     }
   }
-  if (moved) byGate!.set(gate0, out);
+  if (own) byKey!.set(key, out);
   else lineCache.set(course, out);
   return out;
 }
@@ -484,10 +546,11 @@ export class MechState {
   /** The lab's count (scripts/r11): lines met (a first lamp taken), lit, out (by why), lamps taken, units lit. */
   readonly stats = { met: 0, lit: 0, out: 0, lamps: 0, lineUnits: 0, gifts: 0, giftUnits: 0, outs: { fall: 0, ward: 0, bump: 0, scrape: 0, boost: 0, miss: 0 } as Record<LineOut, number> };
 
-  constructor(course: Course, cfg: MechConfig, legend: { z0: number; z1: number; kind: string } | null, tune?: Partial<MechTune>, gate0 = START_GATE_Z) {
+  constructor(course: Course, cfg: MechConfig, legend: { z0: number; z1: number; kind: string } | null, tune?: Partial<MechTune>, gate0 = START_GATE_Z, window = false) {
     this.t = tune ? { ...MECH_TUNE, ...tune } : MECH_TUNE;
-    // (Round 12, the window: the lines stand clear of the first gate where this run has it.)
-    const all = cfg.lines ? lampLines(course, gate0) : [];
+    // (Round 12, the window: the lines stand clear of the first gate where this run has it, and the window's own lines on
+    // Gablefall and the Old Run.)
+    const all = cfg.lines ? lampLines(course, gate0, window) : [];
     this.lines = legend && legend.kind !== 'sky' ? all.filter((l) => l.lamps[LAMPS - 1].z + 10 < legend.z0 || l.lamps[0].z - 70 > legend.z1) : all;
   }
 }

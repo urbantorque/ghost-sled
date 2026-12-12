@@ -691,8 +691,8 @@ export class Sim {
     const gates = config.charmGates === 1 || config.charmGates === 2 ? config.charmGates : 3;
     const zs = this.course.charmGateZs.slice(0, gates);
     // (Round 12, the window: from the save's run 2 the first gate may stand where the field has spread, where
-    // charms.ts FIRST_GATE_Z gives a mountain a place (none in wave A). The place is the run's, from its config: the
-    // course is shared by every run of its seed.)
+    // charms.ts FIRST_GATE_Z gives a mountain a place (none in wave B either). The place is the run's, from
+    // its config: the course is shared by every run of its seed.)
     if (this.w && zs.length) zs[0] = firstGateZ(namedMountain(config.seed), config.firstRun === true);
     this.gate0 = zs.length ? zs[0] : START_GATE_Z;
     this.charmGates = zs.map((z, index): CharmGate => ({ index, z, x: this.course.safeX(z), offers: [-1, -1, -1], lane: -1, pick: -1 }));
@@ -712,7 +712,7 @@ export class Sim {
     this.stompTicks = config.firstRun ? FIRST_RUN_STOMP : 9;
     if (this.charmGates.length) this.charmGates[0].offers = offersFor(config.chaos.seed, 0, this.pool, this.charms);
     // (Round 11: the new rules, on a run whose record says so; their lines laid from a stream of their own.)
-    this.mx = config.mech ? new MechState(this.course, config.mech, this.legend, config.mechTune, this.gate0) : null;
+    this.mx = config.mech ? new MechState(this.course, config.mech, this.legend, config.mechTune, this.gate0, this.w) : null;
     // (Round 12: the feel lab's candidates, null unless the config names one. A window run rides the switches the owner
     // picked, WINDOW_FEEL, which names none until F1 lands.)
     this.fe = feelOn(config.feel ?? (this.w ? WINDOW_FEEL : undefined));
@@ -2012,6 +2012,11 @@ export class Sim {
     // a wall's, which set a sled landing beside it flying off at 50 m/s; where it reads one, the slope across is read the
     // way the sled is going instead, as the ground step reads it. Nothing it rides slopes across more than 0.35.)
     if (this.levelOn && (vec.x > LEVEL_WALL || vec.x < -LEVEL_WALL)) vec.x = s.vx > 0.01 || s.vx < -0.01 ? (c.ground(s.x + s.vx * DT, s.z) - gy) / (s.vx * DT) : 0;
+    // (Round 12, the window: a sled landing within a tick's sideways travel of the wall it drifts toward reads that wall
+    // the second time too, and a sled that landed at a market stall's foot, 3 cm from a house front, left the street at
+    // 362 m/s and flew 74 s, 6.8 km over the roofs (notes/r12-f3.md, the pool's expert band). Where the way the sled
+    // is going still reads a wall, the slope across is the street's, level. Out of the window as it was: records replay.)
+    if (this.w && this.levelOn && (vec.x > LEVEL_WALL || vec.x < -LEVEL_WALL)) vec.x = 0;
     const vyFollow = vec.x * s.vx + vec.z * s.vz;
     const impact = vyFollow - s.vy;
     const airtime = s.airTicks / TICK_RATE;

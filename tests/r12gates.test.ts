@@ -7,40 +7,60 @@ import { rollForVariant } from '../src/sim/moments';
 import { MOUNTAINS, dailySeed } from '../src/sim/mountains';
 import { Sim, type SimConfig } from '../src/sim/sim';
 import { trialConfig, trialFor, trialMountain } from '../src/game/trial';
+import { HOLD_GATE_M, holdGateZ } from '../src/game/voice';
 import { APPROACH, FLIGHT, type Flown, PAST, PIECE_GAP, RIDES, SPAN, airOf, approachFor, flightShare, gateRides, groundAt, speedAt } from '../scripts/r12/gateground';
 
 // Round 12, f2 (notes/r12-f2.md, DECISIONS 454): the first charm gate's place, inside the window. From run 2 a named
 // mountain's first gate may stand where the field has spread, on fair ground (charms.ts FIRST_GATE_Z); in wave A no
-// mountain has such a place, so every run keeps 110 m. The machinery is held here on a place set by hand, as the lab's
-// `s0-odds.ts --gate` sets one, so wave B can give a mountain its place. A run without the window keeps 110 m always.
+// mountain had such a place. Wave B (f3, notes/r12-f3.md "The first gate's place"): none either. Lanternfall's 575 m
+// passes the main lane's reading of the throws (no more of the rides thrown over its approach than over 110 m's), the
+// field's spread and the sight line over the snow, but the game draws the Cloud Sea's sheet over its arches, so it waits
+// on their draw order; its evidence is held here on the place set by hand (HELD), as the lab's `s0-odds.ts --gate` sets
+// one. A run without the window keeps 110 m always, and so does run 1.
 
 const POOL = (1 << 24) - 1;
 const cfg = (seed: number, win: boolean, firstRun = false): SimConfig => ({ seed, chaos: { mood: 0, event: 0, seed: 77 }, sled: 0, charmPool: POOL, ...(firstRun ? { firstRun: true } : {}), ...(win ? { mech: { lines: true }, window: true } : {}) });
 // (The critics' pass moved four onto fair ground, and Pinecrest and Gullhaven went back to 110 m. The recheck held each
 // place to two seconds' approach at speed with no throw anywhere over it, and none stood: notes/r12-f2.md "The first
 // gate's place, on fair ground".)
-/** A place set by hand for the machinery's tests (Lanternfall at 540 m, the critics' pass's place), put back after. */
+/** A place set by hand for the machinery's tests (Lanternfall at 540 m, the critics' pass's place), the table's put
+ *  back after. */
 const LAB = { id: 'lanternfall', z: 540 };
 const MOVED = MOUNTAINS.find((m) => m.id === LAB.id)!;
-function withPlace<T>(fn: () => T): T {
+/** Run fn with FIRST_GATE_Z[id] set to z (undefined: no place), the table as it was after. */
+function placed<T>(id: string, z: number | undefined, fn: () => T): T {
   const places = FIRST_GATE_Z as Record<string, number>;
-  places[LAB.id] = LAB.z;
+  const was = places[id];
+  if (z === undefined) delete places[id];
+  else places[id] = z;
   try {
     return fn();
   } finally {
-    delete places[LAB.id];
+    if (was === undefined) delete places[id];
+    else places[id] = was;
   }
 }
+const withPlace = <T>(fn: () => T): T => placed(LAB.id, LAB.z, fn);
+/** The places held to the rule here: the table's, and Lanternfall's 575 m, which passes it and waits on the arches'
+ *  draw order (charms.ts FIRST_GATE_Z). */
+const HELD: Record<string, number> = { lanternfall: 575, ...FIRST_GATE_Z };
 
 describe("round 12: the first charm gate's place", () => {
-  it('in wave A every run keeps 110 m: from run 2 inside the window too, and run 1 and every run without it', () => {
-    expect(Object.keys(FIRST_GATE_Z)).toEqual([]);
+  it('in wave B every run keeps 110 m: from run 2 inside the window too, and run 1 and every run without it', () => {
+    expect(FIRST_GATE_Z).toEqual({});
     for (const m of MOUNTAINS) {
       expect(new Sim(cfg(m.seed, true)).charmGates[0].z, m.id).toBe(START_GATE_Z);
       expect(new Sim(cfg(m.seed, true, true)).charmGates[0].z, m.id).toBe(START_GATE_Z);
       expect(new Sim(cfg(m.seed, false)).charmGates[0].z, m.id).toBe(START_GATE_Z);
     }
     expect(START_GATE_Z).toBe(110);
+  });
+
+  it("with Lanternfall's gate at 575 m its run 2 would start as any other (q1's far-gate path, nothing held); today every run 2 is held at 110 m", () => {
+    placed('lanternfall', HELD.lanternfall, () => expect(holdGateZ(new Sim(cfg(MOVED.seed, true)))).toBe(-1));
+    expect(HELD.lanternfall).toBeGreaterThan(HOLD_GATE_M);
+    expect(holdGateZ(new Sim(cfg(MOVED.seed, true, true)))).toBe(START_GATE_Z);
+    for (const m of MOUNTAINS) expect(holdGateZ(new Sim(cfg(m.seed, true))), m.id).toBe(START_GATE_Z);
   });
 
   it('a place, once set, is taken from run 2 inside the window only: run 1 and a run without the window keep 110 m', () => {
@@ -52,7 +72,7 @@ describe("round 12: the first charm gate's place", () => {
     expect(new Sim(cfg(MOVED.seed, true)).charmGates[0].z).toBe(START_GATE_Z);
   });
 
-  it("a Daily's first gate stays at 110 m in wave A", () => {
+  it("a Daily's first gate stays at 110 m", () => {
     const seed = dailySeed('2026-12-09');
     expect(new Sim(cfg(seed, true)).charmGates[0].z).toBe(START_GATE_Z);
   });
@@ -113,18 +133,16 @@ describe("round 12: the moved first gate's ground (the critics' n1 and n3; the r
   const rides = (id: string): Flown[] => {
     let r = seen.get(id);
     if (!r) {
-      r = gateRides(mountain(id).seed, FIRST_GATE_Z[id] + PAST + 60);
+      r = placed(id, HELD[id], () => gateRides(mountain(id).seed, HELD[id] + PAST + 60));
       seen.set(id, r);
     }
     return r;
   };
-  const approachOf = (id: string): number => approachFor(speedAt(rides(id), FIRST_GATE_Z[id]));
+  const approachOf = (id: string): number => approachFor(speedAt(rides(id), HELD[id]));
 
-  // (In wave A FIRST_GATE_Z is empty, so this test and the last one ride nothing until wave B writes a place in it. The
-  // next test holds the placement meanwhile, on the place set by hand.)
-  it('every roll and every Trial sets the gate where FIRST_GATE_Z says, and the ground over its approach at speed is fair', () => {
+  it('every roll and every Trial sets the gate where the table says, and the ground over its approach at speed is fair (HELD: the table and 575 m)', () => {
     const bad: string[] = [];
-    for (const [id, want] of Object.entries(FIRST_GATE_Z)) {
+    for (const [id, want] of Object.entries(HELD)) placed(id, want, () => {
       const course = courseFor(mountain(id).seed);
       const a = approachOf(id);
       expect(a, id).toBeGreaterThan(APPROACH);
@@ -139,13 +157,19 @@ describe("round 12: the moved first gate's ground (the critics' n1 and n3; the r
         }
       }
       for (const why of groundAt(course, want, a)) bad.push(`${id} ${want} m, from ${a} m above: ${why}`);
-    }
-    // A Trial rides its mountain's own seed (trial.ts trialConfig) with a roll of its own, mirrored or not: the mirror is
-    // the picture's and the steering's, never the sim's (modes.ts).
+      // A Trial rides its mountain's own seed (trial.ts trialConfig) with a roll of its own, mirrored or not: the mirror
+      // is the picture's and the steering's, never the sim's (modes.ts).
+      for (let w = 1; w <= 52; w++) {
+        const t = trialFor(`2027-W${String(w).padStart(2, '0')}`);
+        if (trialMountain(t).id !== id) continue;
+        const sim = new Sim(trialConfig(t, 0, true));
+        if (sim.charmGates[0].z !== want) bad.push(`Trial 2027-W${w} on ${id}: gate at ${sim.charmGates[0].z}`);
+      }
+    });
+    // (And with the table as it stands, every Trial's gate where the table has it: 110 m on all eight today.)
     for (let w = 1; w <= 52; w++) {
       const t = trialFor(`2027-W${String(w).padStart(2, '0')}`);
-      const want = FIRST_GATE_Z[trialMountain(t).id];
-      if (want === undefined) continue;
+      const want = FIRST_GATE_Z[trialMountain(t).id] ?? START_GATE_Z;
       const sim = new Sim(trialConfig(t, 0, true));
       if (sim.charmGates[0].z !== want) bad.push(`Trial 2027-W${w} on ${trialMountain(t).id}: gate at ${sim.charmGates[0].z}`);
     }
@@ -194,20 +218,14 @@ describe("round 12: the moved first gate's ground (the critics' n1 and n3; the r
     for (const o of logs) expect(groundAt(ember, Math.round(o.z) + 10, 30).join('; ')).toMatch(/log at/);
   });
 
-  it("Lanternfall's last place, 570 m, is thrown over: one ride of 96 on Comet Night on the Comet Bob, 463 to 490 m", () => {
-    const places = FIRST_GATE_Z as Record<string, number>;
-    places.lanternfall = 570;
-    try {
-      const r = gateRides(mountain('lanternfall').seed, 650);
-      const a = approachFor(speedAt(r, 570));
-      expect(groundAt(courseFor(mountain('lanternfall').seed), 570, a)).toEqual([]);
-      const thrown = r.filter((f) => Math.max(...f.thrown.subarray(570 - a, 570 + PAST + 1)) >= FLIGHT);
-      expect(thrown.length).toBe(1);
-      // (And past the arches the leap's lip at 605 m throws most rides: 590 m, its approach reaching the lip, fails.)
-      expect(flightShare(r, 590 - approachFor(speedAt(r, 590)), 590 + PAST, FLIGHT)).toBeGreaterThan(0.5);
-    } finally {
-      delete places.lanternfall;
-    }
+  it("Lanternfall's 575 m (HELD) is thrown over by one ride of 96 (Comet Night on the Comet Bob, 463 to 490 m): it fails f2's rule as written, and 590 m, its approach reaching the leap's lip, throws most", () => {
+    const r = rides('lanternfall');
+    const a = approachOf('lanternfall');
+    expect(groundAt(courseFor(mountain('lanternfall').seed), 575, a)).toEqual([]);
+    const thrown = r.filter((f) => Math.max(...f.thrown.subarray(575 - a, 575 + PAST + 1)) >= FLIGHT);
+    expect(thrown.length).toBe(1);
+    // (And past the arches the leap's lip at 605 m throws most rides: 590 m, its approach reaching the lip, fails.)
+    expect(flightShare(r, 590 - approachFor(speedAt(r, 590)), 590 + PAST, FLIGHT)).toBeGreaterThan(0.5);
   }, 60_000);
 
   it("the check sees a throw over the approach, not only over the line: Ember's 880 m, landed on just above the arches", () => {
@@ -218,14 +236,37 @@ describe("round 12: the moved first gate's ground (the critics' n1 and n3; the r
     expect(flightShare(r, 870, 885, FLIGHT)).toBe(0);
   }, 60_000);
 
-  it("no ride is thrown over any of a moved gate's approach, on Comet Night or the fastest sled either: the arch is chosen, not flown over (a pop is the rider's own; a crash out of a flight is a throw)", () => {
-    for (const [id, want] of Object.entries(FIRST_GATE_Z)) {
+  /** The rides thrown over a place's approach (a flight the ground made of FLIGHT ticks or more, or a crash out of one),
+   *  of rides ridden with the first gate where FIRST_GATE_Z has it then. */
+  const thrownOver = (r: Flown[], z: number, a: number): number => r.filter((f) => Math.max(...f.thrown.subarray(z - a, z + PAST + 1)) >= FLIGHT).length;
+
+  it("a moved gate throws no more of the rides over its approach, ridden with the gate there, than 110 m throws over its own with the gate at 110 m (wave B's reading, the main lane's; a pop is the rider's own)", () => {
+    for (const [id, want] of Object.entries(HELD)) {
       const r = rides(id);
-      const a = approachOf(id);
       expect(r.length, id).toBe(2 * RIDES.length * 4 * 3);
       for (const f of r) expect(f.reach, `${id}: a ride stopped at ${f.reach} m`).toBeGreaterThanOrEqual(want + PAST);
-      const thrown = r.map((f) => Math.max(...f.thrown.subarray(want - a, want + PAST + 1))).filter((t) => t >= FLIGHT);
-      expect(thrown, `${id}: thrown over ${want - a} to ${want + PAST} m`).toEqual([]);
+      const moved = thrownOver(r, want, approachOf(id));
+      const today = placed(id, undefined, () => {
+        const r0 = gateRides(mountain(id).seed, START_GATE_Z + PAST + 60);
+        return thrownOver(r0, START_GATE_Z, approachFor(speedAt(r0, START_GATE_Z)));
+      });
+      expect(moved, `${id}: ${moved} thrown over ${want} m's approach, ${today} over 110 m's`).toBeLessThanOrEqual(today);
+      // (Lanternfall: 1 to 22, the figures in notes/r12-f3.md.)
+      if (id === 'lanternfall') expect([moved, today]).toEqual([1, 22]);
     }
+  }, 120_000);
+
+  it("Sakura keeps 110 m: clear at 455 m at the speed riders meet it with the gate at 110 m, but with the gate there they meet it faster, its two seconds' approach reaches back into the kicker that starts at 352 m, and Comet Night's riders going for the arches are thrown over them, more than 110 m throws", () => {
+    const seed = mountain('sakura').seed;
+    const course = courseFor(seed);
+    const r0 = placed('sakura', undefined, () => gateRides(seed, 455 + PAST + 60));
+    const today = thrownOver(r0, START_GATE_Z, approachFor(speedAt(r0, START_GATE_Z)));
+    expect(groundAt(course, 455, approachFor(speedAt(r0, 455)))).toEqual([]);
+    placed('sakura', 455, () => {
+      const r = gateRides(seed, 455 + PAST + 60);
+      const a = approachFor(speedAt(r, 455));
+      expect(groundAt(course, 455, a).join('; ')).toMatch(/kicker at 352/);
+      expect(thrownOver(r, 455, a)).toBeGreaterThan(today);
+    });
   }, 120_000);
 });
