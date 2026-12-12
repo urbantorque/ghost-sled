@@ -1,7 +1,7 @@
 // Round 12, f3 (notes/r12-f3.md, "The lines and the street"): the lamplit lines on Gablefall and the Old Run inside the
 // window, as the lab's pilots and the game's bot ride them, and where those riders go where a line could stand.
 //
-//   npx tsx scripts/r12/f3-lines.ts [--seeds 8] [--mountains gablefall,oldrun] [--out <file.json>] [--off]
+//   npx tsx scripts/r12/f3-lines.ts [--seeds 8] [--mountains gablefall,oldrun] [--out <file.json>] [--off] [--glaze-u a,b,c,d,e]
 //
 // Every ride is a window run from run 2 (round 11's rules and lines, bit 30): the bot at 0.15, 0.45 and 0.8 (the
 // 'racer' style f2-lines-probe.ts rides, the same seeds) and the lab's pilots (feellib.ts: the novice, the mid and the
@@ -38,6 +38,11 @@ const main = async (): Promise<void> => {
   const { turnsOf, wallU } = await import('../../src/sim/oldrun');
   const { ride } = await import('./feellib');
   if (argv.includes('--off')) (Bot.prototype as Any).lampAim = () => null;
+  // (--glaze-u a,b,c,d,e: the Old Run's window glaze lamps at these heights up the wall, for a lamp moved off a spark.)
+  if (opt('glaze-u', '')) {
+    const { GLAZE_W_U } = await import('../../src/sim/mech');
+    opt('glaze-u', '').split(',').forEach((v, i) => ((GLAZE_W_U as number[])[i] = +v));
+  }
   const POOL = (1 << 24) - 1;
   const GOOD = new Set(['style', 'light', 'skyGate', 'comboBank', 'dash', 'lantern', 'grind']);
   const out: Any[] = [];

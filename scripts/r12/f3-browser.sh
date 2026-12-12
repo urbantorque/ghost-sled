@@ -28,6 +28,7 @@ for mode in keys touch; do
   t0=$(date +%s)
   timeout 600 playwright-cli -s="$S" --raw run-code --filename=scripts/r12/f3-browser.js >"$OUT/$mode/result.json" 2>&1
   echo "== $mode: run-code exit $? in $(($(date +%s) - t0)) s"
+  node scripts/r12/f3-clean.mjs "$OUT/$mode/result.json"
   head -c 400 "$OUT/$mode/result.json"
   echo
   playwright-cli -s="$S" close >/dev/null 2>&1
