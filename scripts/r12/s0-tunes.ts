@@ -101,6 +101,11 @@ export const TUNES: Record<string, Tune> = {
     seracgate: { share: 1.05 },
     firstflame: { flameBy: 0.9 },
   },
+  // Round 12, f3 (notes/r12-f3.md, "The Serac at 85%"): half a step past S1 as it stands (share 1), for the Serac's
+  // first try alone. A tune's share is the span's fall at that share of the sled's speed, over S1's.
+  w15: {
+    seracgate: { share: 1.025 },
+  },
   s2: {
     seracgate: { lead: 6, pace: 37 },
     'crevasse:near': { carPace: 38 },

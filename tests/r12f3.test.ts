@@ -1,3 +1,5 @@
+import { readFileSync, readdirSync } from 'node:fs';
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { Bot } from '../src/bot/bot';
 import { ChaosEvent, Mood } from '../src/sim/chaos';
@@ -8,7 +10,7 @@ import { rollForVariant } from '../src/sim/moments';
 import { MOUNTAINS, dailySeed } from '../src/sim/mountains';
 import { driftsOf } from '../src/sim/gablefall';
 import { turnsOf } from '../src/sim/oldrun';
-import { type RunRecord, recordFromString, recordToString, replayRecord } from '../src/sim/replay';
+import { type RunRecord, isWindowRecord, recordFromString, recordToString, replayRecord } from '../src/sim/replay';
 import { Sim, type SimConfig } from '../src/sim/sim';
 
 // Round 12, f3 (notes/r12-f3.md, DECISIONS 454, notes/r12-f2.md decisions 9 and 10): wave B's part of the window, the
@@ -179,6 +181,22 @@ describe("Market Day's bot inside the window (bot.ts awningPop; notes/r12-f2.md 
     // (Not every time: the piece is as hard as it was, and a bot at 0.9 still loses most.)
     expect(won(after)).toBeLessThan(12);
   }, 120_000);
+});
+
+describe("the bundled pools never meet wave B's changes (DECISIONS 467: medals and the best's pay)", () => {
+  it('not one bundled record carries the window, so no pool ghost meets a moved gate, a window line or the window bot', () => {
+    const dir = join(process.cwd(), 'src/data/ghosts');
+    const files = readdirSync(dir).filter((f) => f.endsWith('.json'));
+    expect(files.length).toBeGreaterThanOrEqual(8);
+    let n = 0;
+    for (const f of files) {
+      for (const g of (JSON.parse(readFileSync(join(dir, f), 'utf8')) as { ghosts: { record: string }[] }).ghosts) {
+        expect(isWindowRecord(g.record), f).toBe(false);
+        n++;
+      }
+    }
+    expect(n).toBeGreaterThan(300);
+  });
 });
 
 /** The course's set pieces as planned (moments.ts planMoments, through a sim's plays: the roll's variant moves none). */
