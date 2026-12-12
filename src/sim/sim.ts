@@ -2012,6 +2012,11 @@ export class Sim {
     // a wall's, which set a sled landing beside it flying off at 50 m/s; where it reads one, the slope across is read the
     // way the sled is going instead, as the ground step reads it. Nothing it rides slopes across more than 0.35.)
     if (this.levelOn && (vec.x > LEVEL_WALL || vec.x < -LEVEL_WALL)) vec.x = s.vx > 0.01 || s.vx < -0.01 ? (c.ground(s.x + s.vx * DT, s.z) - gy) / (s.vx * DT) : 0;
+    // (Round 12, the window: a sled landing within a tick's sideways travel of the wall it drifts toward reads that wall
+    // the second time too, and a sled that landed at a market stall's foot, 3 cm from a house front, left the street at
+    // 362 m/s and flew 74 s, 6.8 km over the roofs (notes/r12-f3.md, the pool's expert band). Where the way the sled
+    // is going still reads a wall, the slope across is the street's, level. Out of the window as it was: records replay.)
+    if (this.w && this.levelOn && (vec.x > LEVEL_WALL || vec.x < -LEVEL_WALL)) vec.x = 0;
     const vyFollow = vec.x * s.vx + vec.z * s.vz;
     const impact = vyFollow - s.vy;
     const airtime = s.airTicks / TICK_RATE;

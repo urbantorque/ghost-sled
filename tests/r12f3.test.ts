@@ -350,3 +350,28 @@ describe("the bundled pools never meet wave B's changes (DECISIONS 467: medals a
 function Any0(c: Any): Any[] {
   return (new Sim({ seed: c.seed, chaos: roll(0), sled: 0, charmPool: POOL }) as Any).plays;
 }
+
+/** A scratch Gablefall window pool's run (generate-ghosts.ts's seed, run 221 of 221, the bot at 0.95, not kept) made on
+ *  c91bd61e, where the window read a house front's wall at a landing: it came down on Market Day's street 3 cm from the
+ *  house front it was drifting toward (1,345.9 m), the slope across read the wall a tick away, and it left the street at
+ *  362 m/s, flew 74.5 s to 6.8 km over the roofs and landed a 106 half-turn spin at the finish for 17,787,578
+ *  (notes/r12-f3.md, the pool's expert band). */
+const FLEW =
+  'R1MEChnN4FsAAH7YURMFAR8AALpqDwGlcQAABVJpZGVy____cAQeFBQEAwMBCE4DIhMCAwwEFwAGAwcAAgIOBA0FFwQLgwQCgwQCgwQQBQ0UDRMkFQoUHhMNBAUUBBAiFBoECRQFBEMDCwSCARSYAQQBABAEFBQFBIsBFOQBBD0UEgQPFA4EAwMBEzADARADEygDDgAIBAsACwRMCBQEDRQFBJIBFCETJBQdNEw1EBUmBQEYGxALGAcIDRgBFQ0FAAQKRAIEHQUeBBgCCgMQBAcUDBUUBAMDARMEGC4ILRgBEwQDEwQHAwEQAxOeAQMREAAEAwMBEAMTYwMjEwEDBBMABAMFARgDFYsBBQ0EARQCBAIU4wYTJhSnARMFFFYTCRQpEwcUFxMFFBgTBRTiFRMOFA8TExQTExMUDRMNFA0TDRQOExcUFRMPFA4TEhQuExgUKgQLBQpFAgUgBAoUhgEEAkQCBBEUW1QCFAQEWEQCBDhEAgQm';
+
+describe('a landing a tick from a house front (the window)', () => {
+  it('reads the street level, not the wall: the run that left Market Day at 362 m/s stays near the snow', () => {
+    const rec = recordFromString(FLEW);
+    expect(rec.window).toBe(true);
+    let vy = 0;
+    let high = 0;
+    replayRecord(rec, (sim: Sim) => {
+      const s = (sim as Any).s;
+      if (s.z > 1340 && s.z < 1352 && s.vy > vy) vy = s.vy;
+      const h = s.y - sim.course.ground(s.x, s.z);
+      if (h > high) high = h;
+    });
+    expect(vy).toBeLessThan(40);
+    expect(high).toBeLessThan(60);
+  });
+});
