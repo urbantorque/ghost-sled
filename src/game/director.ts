@@ -633,11 +633,20 @@ export class Director {
   }
 
   /** Round 11: a lamplit line comes into sight. Its card goes up about four seconds out (140 m at the least), so it is
-   *  read while the lamps are still small, and has become the chip that counts before the rider reaches the gap. */
+   *  read while the lamps are still small, and has become the chip that counts before the rider reaches the gap.
+   *  Round 12, the window (f3, the critics' p7): once the line being ridden has had its card, the line after it may
+   *  have its own, so a line hung close behind another keeps its four seconds. Gablefall's roof line, 64 m past the
+   *  street line's last lamp, had its card only once the street line was done, about 1.5 s out. Round 11's runs card
+   *  as they did. */
   private lineStep(sim: Sim): void {
     const m = sim.mx;
-    if (!m || m.lineAt >= m.lines.length || m.lampAt !== 0) return;
-    const ln = m.lines[m.lineAt];
+    if (!m || m.lineAt >= m.lines.length) return;
+    let k = m.lineAt;
+    if (m.lampAt !== 0 || m.lines[k].index <= this.lineCalled) {
+      if (!sim.w || k + 1 >= m.lines.length) return;
+      k++;
+    }
+    const ln = m.lines[k];
     if (ln.index <= this.lineCalled) return;
     const s = sim.s;
     const ahead = ln.lamps[0].z - s.z;
