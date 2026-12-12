@@ -12,11 +12,10 @@ import { APPROACH, FLIGHT, type Flown, PAST, PIECE_GAP, RIDES, SPAN, airOf, appr
 
 // Round 12, f2 (notes/r12-f2.md, DECISIONS 454): the first charm gate's place, inside the window. From run 2 a named
 // mountain's first gate may stand where the field has spread, on fair ground (charms.ts FIRST_GATE_Z); in wave A no
-// mountain had such a place. Wave B (f3, notes/r12-f3.md "The first gate's place"): none either. Lanternfall's 575 m
-// passes the main lane's reading of the throws (no more of the rides thrown over its approach than over 110 m's), the
-// field's spread and the sight line over the snow, but the game draws the Cloud Sea's sheet over its arches, so it waits
-// on their draw order; its evidence is held here on the place set by hand (HELD), as the lab's `s0-odds.ts --gate` sets
-// one. A run without the window keeps 110 m always, and so does run 1.
+// mountain had such a place. Wave B (f3, notes/r12-f3.md "The first gate's place"): Lanternfall's stands at 575 m, on
+// the main lane's reading of the throws (no more of the rides thrown over its approach than over 110 m's), and every
+// other mountain keeps 110 m. The machinery is held here on a place set by hand too, as the lab's `s0-odds.ts --gate`
+// sets one. A run without the window keeps 110 m always, and so does run 1.
 
 const POOL = (1 << 24) - 1;
 const cfg = (seed: number, win: boolean, firstRun = false): SimConfig => ({ seed, chaos: { mood: 0, event: 0, seed: 77 }, sled: 0, charmPool: POOL, ...(firstRun ? { firstRun: true } : {}), ...(win ? { mech: { lines: true }, window: true } : {}) });
@@ -41,26 +40,24 @@ function placed<T>(id: string, z: number | undefined, fn: () => T): T {
   }
 }
 const withPlace = <T>(fn: () => T): T => placed(LAB.id, LAB.z, fn);
-/** The places held to the rule here: the table's, and Lanternfall's 575 m, which passes it and waits on the arches'
- *  draw order (charms.ts FIRST_GATE_Z). */
-const HELD: Record<string, number> = { lanternfall: 575, ...FIRST_GATE_Z };
 
 describe("round 12: the first charm gate's place", () => {
-  it('in wave B every run keeps 110 m: from run 2 inside the window too, and run 1 and every run without it', () => {
-    expect(FIRST_GATE_Z).toEqual({});
+  it("in wave B Lanternfall's first gate stands at 575 m from run 2 inside the window; every other mountain, run 1 and every run without the window keep 110 m", () => {
+    expect(FIRST_GATE_Z).toEqual({ lanternfall: 575 });
     for (const m of MOUNTAINS) {
-      expect(new Sim(cfg(m.seed, true)).charmGates[0].z, m.id).toBe(START_GATE_Z);
+      expect(new Sim(cfg(m.seed, true)).charmGates[0].z, m.id).toBe(m.id === 'lanternfall' ? 575 : START_GATE_Z);
       expect(new Sim(cfg(m.seed, true, true)).charmGates[0].z, m.id).toBe(START_GATE_Z);
       expect(new Sim(cfg(m.seed, false)).charmGates[0].z, m.id).toBe(START_GATE_Z);
     }
     expect(START_GATE_Z).toBe(110);
   });
 
-  it("with Lanternfall's gate at 575 m its run 2 would start as any other (q1's far-gate path, nothing held); today every run 2 is held at 110 m", () => {
-    placed('lanternfall', HELD.lanternfall, () => expect(holdGateZ(new Sim(cfg(MOVED.seed, true)))).toBe(-1));
-    expect(HELD.lanternfall).toBeGreaterThan(HOLD_GATE_M);
+  it("Lanternfall's run 2 starts as any other (q1's far-gate path): its gate past HOLD_GATE_M holds nothing; run 1's at 110 m holds", () => {
+    expect(holdGateZ(new Sim(cfg(MOVED.seed, true)))).toBe(-1);
+    expect(575).toBeGreaterThan(HOLD_GATE_M);
     expect(holdGateZ(new Sim(cfg(MOVED.seed, true, true)))).toBe(START_GATE_Z);
-    for (const m of MOUNTAINS) expect(holdGateZ(new Sim(cfg(m.seed, true))), m.id).toBe(START_GATE_Z);
+    // (Every other mountain's run 2 is held as in round 11: its gate at 110 m.)
+    for (const m of MOUNTAINS) if (m.id !== 'lanternfall') expect(holdGateZ(new Sim(cfg(m.seed, true))), m.id).toBe(START_GATE_Z);
   });
 
   it('a place, once set, is taken from run 2 inside the window only: run 1 and a run without the window keep 110 m', () => {
@@ -69,7 +66,8 @@ describe("round 12: the first charm gate's place", () => {
       expect(new Sim(cfg(MOVED.seed, true, true)).charmGates[0].z).toBe(START_GATE_Z);
       expect(new Sim(cfg(MOVED.seed, false)).charmGates[0].z).toBe(START_GATE_Z);
     });
-    expect(new Sim(cfg(MOVED.seed, true)).charmGates[0].z).toBe(START_GATE_Z);
+    expect(new Sim(cfg(MOVED.seed, true)).charmGates[0].z).toBe(575);
+    placed(LAB.id, undefined, () => expect(new Sim(cfg(MOVED.seed, true)).charmGates[0].z).toBe(START_GATE_Z));
   });
 
   it("a Daily's first gate stays at 110 m", () => {
@@ -133,16 +131,16 @@ describe("round 12: the moved first gate's ground (the critics' n1 and n3; the r
   const rides = (id: string): Flown[] => {
     let r = seen.get(id);
     if (!r) {
-      r = placed(id, HELD[id], () => gateRides(mountain(id).seed, HELD[id] + PAST + 60));
+      r = gateRides(mountain(id).seed, FIRST_GATE_Z[id] + PAST + 60);
       seen.set(id, r);
     }
     return r;
   };
-  const approachOf = (id: string): number => approachFor(speedAt(rides(id), HELD[id]));
+  const approachOf = (id: string): number => approachFor(speedAt(rides(id), FIRST_GATE_Z[id]));
 
-  it('every roll and every Trial sets the gate where the table says, and the ground over its approach at speed is fair (HELD: the table and 575 m)', () => {
+  it('every roll and every Trial sets the gate where FIRST_GATE_Z says, and the ground over its approach at speed is fair', () => {
     const bad: string[] = [];
-    for (const [id, want] of Object.entries(HELD)) placed(id, want, () => {
+    for (const [id, want] of Object.entries(FIRST_GATE_Z)) {
       const course = courseFor(mountain(id).seed);
       const a = approachOf(id);
       expect(a, id).toBeGreaterThan(APPROACH);
@@ -157,19 +155,13 @@ describe("round 12: the moved first gate's ground (the critics' n1 and n3; the r
         }
       }
       for (const why of groundAt(course, want, a)) bad.push(`${id} ${want} m, from ${a} m above: ${why}`);
-      // A Trial rides its mountain's own seed (trial.ts trialConfig) with a roll of its own, mirrored or not: the mirror
-      // is the picture's and the steering's, never the sim's (modes.ts).
-      for (let w = 1; w <= 52; w++) {
-        const t = trialFor(`2027-W${String(w).padStart(2, '0')}`);
-        if (trialMountain(t).id !== id) continue;
-        const sim = new Sim(trialConfig(t, 0, true));
-        if (sim.charmGates[0].z !== want) bad.push(`Trial 2027-W${w} on ${id}: gate at ${sim.charmGates[0].z}`);
-      }
-    });
-    // (And with the table as it stands, every Trial's gate where the table has it: 110 m on all eight today.)
+    }
+    // A Trial rides its mountain's own seed (trial.ts trialConfig) with a roll of its own, mirrored or not: the mirror is
+    // the picture's and the steering's, never the sim's (modes.ts).
     for (let w = 1; w <= 52; w++) {
       const t = trialFor(`2027-W${String(w).padStart(2, '0')}`);
-      const want = FIRST_GATE_Z[trialMountain(t).id] ?? START_GATE_Z;
+      const want = FIRST_GATE_Z[trialMountain(t).id];
+      if (want === undefined) continue;
       const sim = new Sim(trialConfig(t, 0, true));
       if (sim.charmGates[0].z !== want) bad.push(`Trial 2027-W${w} on ${trialMountain(t).id}: gate at ${sim.charmGates[0].z}`);
     }
@@ -218,7 +210,7 @@ describe("round 12: the moved first gate's ground (the critics' n1 and n3; the r
     for (const o of logs) expect(groundAt(ember, Math.round(o.z) + 10, 30).join('; ')).toMatch(/log at/);
   });
 
-  it("Lanternfall's 575 m (HELD) is thrown over by one ride of 96 (Comet Night on the Comet Bob, 463 to 490 m): it fails f2's rule as written, and 590 m, its approach reaching the leap's lip, throws most", () => {
+  it("Lanternfall's 575 m is thrown over by one ride of 96 (Comet Night on the Comet Bob, 463 to 490 m): it fails f2's rule as written, and 590 m, its approach reaching the leap's lip, throws most", () => {
     const r = rides('lanternfall');
     const a = approachOf('lanternfall');
     expect(groundAt(courseFor(mountain('lanternfall').seed), 575, a)).toEqual([]);
@@ -241,7 +233,7 @@ describe("round 12: the moved first gate's ground (the critics' n1 and n3; the r
   const thrownOver = (r: Flown[], z: number, a: number): number => r.filter((f) => Math.max(...f.thrown.subarray(z - a, z + PAST + 1)) >= FLIGHT).length;
 
   it("a moved gate throws no more of the rides over its approach, ridden with the gate there, than 110 m throws over its own with the gate at 110 m (wave B's reading, the main lane's; a pop is the rider's own)", () => {
-    for (const [id, want] of Object.entries(HELD)) {
+    for (const [id, want] of Object.entries(FIRST_GATE_Z)) {
       const r = rides(id);
       expect(r.length, id).toBe(2 * RIDES.length * 4 * 3);
       for (const f of r) expect(f.reach, `${id}: a ride stopped at ${f.reach} m`).toBeGreaterThanOrEqual(want + PAST);

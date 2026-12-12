@@ -13,17 +13,16 @@ import { recordFromString, recordToString, replayRecord } from '../src/sim/repla
 // and Gullhaven's back to 110 m, and paid a showdown decided on the line; Gablefall and the Old Run did not move. The
 // recheck held a moved gate to two seconds' approach at speed with no throw over it, and none stood, so Frostfang's,
 // Ember's, Sakura's and Lanternfall's went back to 110 m and those four moved again; the other four did not.
-// notes/r12-f2.md "The first gate's place, on fair ground". Wave B, f3, re-captured one: Gablefall's street line and
-// the bot's pops down Market Day's street. The Old Run's glaze lamps moved too, but this ride takes none of them either
-// way, and its print held; Lanternfall's first gate went to 575 m and back to 110 m (it waits on the arches' draw
-// order), and its print with it. notes/r12-f3.md.)
+// notes/r12-f2.md "The first gate's place, on fair ground". Wave B, f3, re-captured two: Lanternfall's first gate at 575
+// m from run 2, and Gablefall's street line and the bot's pops down Market Day's street; the Old Run's glaze lamps
+// moved too, but this ride takes none of them either way, and its print held. notes/r12-f3.md.)
 
 const PRINT: Record<string, [string, number, number]> = {
   pinecrest: ['4328d678', 8491, 88710],
   frostfang: ['4c46e838', 8410, 123837],
   ember: ['2803a08f', 8070, 87340],
   sakura: ['2d8e324d', 7865, 81809],
-  lanternfall: ['72600b80', 8237, 66058],
+  lanternfall: ['e2b960d5', 8248, 109274],
   oldrun: ['90f7627e', 5620, 24174],
   gullhaven: ['64aa5b85', 9000, 29382],
   gablefall: ['c2deaf3e', 7695, 46752],
