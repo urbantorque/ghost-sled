@@ -2817,8 +2817,8 @@ describe('q2: a clear named by what it jumped, a decision with its pay', () => {
   });
 
   it('goalCard says the goal as Ride does: a thing to beat over what it takes', () => {
-    expect(goalCard({ kind: 'unlock', key: 'k', n: 2, of: 4, text: 'Frostfang' })).toEqual({ title: 'Beat 2 more ghosts', sub: 'Frostfang opens' });
-    expect(goalCard({ kind: 'unlock', key: 'k', n: 4, of: 4, text: 'Frostfang' })).toEqual({ title: 'Beat 4 ghosts', sub: 'Frostfang opens' });
+    expect(goalCard({ kind: 'unlock', key: 'k', n: 2, of: 4, text: 'Frostfang' })).toEqual({ title: 'Beat 2\u00a0more ghosts', sub: 'Frostfang opens' });
+    expect(goalCard({ kind: 'unlock', key: 'k', n: 4, of: 4, text: 'Frostfang' })).toEqual({ title: 'Beat 4\u00a0ghosts', sub: 'Frostfang opens' });
     expect(goalCard({ kind: 'best', key: 'k', time: 136.1 })).toEqual({ title: 'Beat your best', sub: '2:16.1' });
     expect(goalCard({ kind: 'rider', key: 'k', name: 'Bram Oakhollow', time: 143.6 })).toEqual({ title: 'Beat Bram Oakhollow', sub: '2:23.6', chase: 'Bram Oakhollow' });
     expect(goalCard({ kind: 'mission', key: 'k', text: 'Ride 2,000 m in one run', short: '120 m short' })).toEqual({ title: 'Ride 2,000 m in one run', sub: '120 m short' });

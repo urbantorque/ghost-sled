@@ -288,6 +288,14 @@ export function resultsMoment(m: ResultsModel): Moment {
   return { kind, figure: ordinal(place.rank), of: tr('results.moment.of', { n: place.of }), word, time: clock(fin.seconds), medal: 0, fact, ...on(m) };
 }
 
+/** Round 12 (q2): the moment's "on Frostfang", the name kept from translation as the title's (title.ts `where`). */
+function where(mountain: string): HTMLElement {
+  const name = h('span', '', mountain);
+  name.setAttribute('translate', 'no');
+  const [a, b] = tr('results.moment.on', { mountain: '\u0000' }).split('\u0000');
+  return h('span', 'gs9-mo-where', a, name, b ?? '');
+}
+
 /** Round 12 (q2, r1's n34): the moment's mountain, where the model names one. */
 const on = (m: Pick<ResultsModel, 'where'>): { where?: string } => (m.where ? { where: m.where } : {});
 
@@ -550,7 +558,7 @@ export class Story {
     fig.dataset.beat = '0';
     const rule = h('span', 'gs9-mo-rule');
     rule.dataset.beat = '0';
-    const word = h('div', 'gs9-mo-word', mo.medal > 0 ? medalDisc(mo.medal) : null, h('span', '', mo.word), mo.time ? h('span', 'gs9-mo-time gs9-num', mo.time) : null, mo.where ? h('span', 'gs9-mo-where', tr('results.moment.on', { mountain: mo.where })) : null);
+    const word = h('div', 'gs9-mo-word', mo.medal > 0 ? medalDisc(mo.medal) : null, h('span', '', mo.word), mo.time ? h('span', 'gs9-mo-time gs9-num', mo.time) : null, mo.where ? where(mo.where) : null);
     word.dataset.beat = '1';
     moEl.append(fig, rule, word);
     let factEl: HTMLElement | null = null;

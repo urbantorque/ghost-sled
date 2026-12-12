@@ -1080,7 +1080,7 @@ describe('run 2’s set pieces read', () => {
     ]);
     expect(r.of('notices.race')).toEqual([
       ['notices.race', 'Beat Bram Oakhollow', 'pool', '2:23.6', 'Bram Oakhollow'],
-      ['notices.race', 'Beat 2 more ghosts', 'pool', 'Frostfang opens', undefined, true],
+      ['notices.race', 'Beat 2\u00a0more ghosts', 'pool', 'Frostfang opens', undefined, true],
     ]);
     // (No pay carried, a run without the window: the result alone, no "Lantern lit" of the router's own.)
     expect(done(2, [mo('rings', 'won', 3, 3)])).toEqual(['All three rings']);
@@ -1741,12 +1741,12 @@ describe("The critics' recheck (q1)", () => {
     };
     // (gap: theirs less yours; the words' parts, as the card's spans hold them.)
     const cases: Array<[number, 'pool' | 'you', string[]]> = [
-      [0.23, 'pool', ['You beat', 'Juno Vale', '0.2\u00a0s']],
+      [0.23, 'pool', ['ahead of', 'Juno Vale', '0.2\u00a0s']],
       // (Their 72.09 reads 1:12.0 on the clock against your 1:12.4: 0.4 s, as the results count it.)
-      [-0.31, 'pool', ['beat you by', 'Juno Vale', '0.4\u00a0s']],
-      [0.04, 'pool', ['You beat', 'Juno Vale', 'less than 0.1\u00a0s']],
-      [-0.2, 'you', ['beat you by', 'Your best', '0.2\u00a0s']],
-      [0.2, 'you', ['You beat', 'your best', '0.2\u00a0s']],
+      [-0.31, 'pool', ['behind', 'Juno Vale', '0.4\u00a0s']],
+      [0.04, 'pool', ['ahead of', 'Juno Vale', 'less than 0.1\u00a0s']],
+      [-0.2, 'you', ['behind', 'your best', '0.2\u00a0s']],
+      [0.2, 'you', ['ahead of', 'your best', '0.2\u00a0s']],
     ];
     for (const [gap, kind, parts] of cases) {
       const s = sit(3);
@@ -1756,7 +1756,7 @@ describe("The critics' recheck (q1)", () => {
       let early = false;
       while (s.t() < f + CLOSE_WORDS_MS - 100) {
         s.step();
-        if (cardText(s).includes('beat')) early = true;
+        if (/ahead of|behind/.test(cardText(s))) early = true;
       }
       expect(early, parts.join(' ')).toBe(false);
       s.warm(300);

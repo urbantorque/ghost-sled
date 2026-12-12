@@ -1047,13 +1047,14 @@ export function grudgeCopy(name: string, nemesis: boolean, after: number, paid: 
  *  amber (ART.md 1). Your best is "your best", gold-white. */
 function closeLine(c: FinishClose): HTMLElement {
   const you = c.kind === 'you';
-  const name = you ? tr(c.won ? 'card.finish.best' : 'card.finish.bestCap') : c.name;
+  const name = you ? tr('card.finish.best') : c.name;
   const text = tr(c.won ? 'card.finish.won' : 'card.finish.lost', { name: '\u0000', gap: '\u0001' });
-  const [a, rest] = text.split('\u0000');
-  const [b, after] = (rest ?? '').split('\u0001');
   const nm = h('span', `gs-line-who ${kindCls(c.kind)}`, name);
   nm.translate = false;
-  return h('span', 'gs-done-close', a, nm, b ?? '', h('span', 'gs-done-gap gs-num', c.gap), after ?? '');
+  const gap = h('span', 'gs-done-gap gs-num', c.gap);
+  // (The name and the gap where the words put them.)
+  const kids = text.split(/(\u0000|\u0001)/).filter((p) => p !== '').map((p) => (p === '\u0000' ? nm : p === '\u0001' ? gap : p));
+  return h('span', 'gs-done-close', ...kids);
 }
 
 /** One card: the shape every card shares (gs-card), its size, its kind's own class, then its parts. */

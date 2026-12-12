@@ -243,8 +243,8 @@ export const HUD = {
   // what it takes. The call's card is the goal's when it names the goal's rider.
   'card.goal.rider': 'Beat {name}',
   'card.goal.best': 'Beat your best',
-  'card.goal.ghosts': { one: 'Beat 1 more ghost', other: 'Beat {n} more ghosts' },
-  'card.goal.ghostsFirst': { one: 'Beat 1 ghost', other: 'Beat {n} ghosts' },
+  'card.goal.ghosts': { one: 'Beat 1 more ghost', other: 'Beat {n} more ghosts' },
+  'card.goal.ghostsFirst': { one: 'Beat 1 ghost', other: 'Beat {n} ghosts' },
   'card.goal.opens': '{mountain} opens',
   'card.goal.mission': 'Mission',
   'card.race.beat': 'Beat {name} in {m}',
@@ -261,12 +261,11 @@ export const HUD = {
   'card.finish': 'Finish',
   // Round 12 (q2, R3): a close finish (within 0.5 s of a rider, b1's beat), said on the finish card once the beat's hold
   // is over, never over it: who crossed first and by how much, by the clocks' tenths as the results count it. The name
-  // between the halves, in its kind's colour. "You beat" and "beat you" are the finish's alone (ART.md 10).
-  'card.finish.won': 'You beat {name} by {gap}',
-  'card.finish.lost': '{name} beat you by {gap}',
-  /** Your best, as a close finish's rider: lower case inside the line, capital to start it. */
+  // after the gap, in its kind's colour. (Four words, as a card's line: "You beat Juno Vale by 0.2 s" was five.)
+  'card.finish.won': '{gap} ahead of {name}',
+  'card.finish.lost': '{gap} behind {name}',
+  /** Your best, as a close finish's rider. */
   'card.finish.best': 'your best',
-  'card.finish.bestCap': 'Your best',
   'card.finish.of': ' of {n}',
   /** The run's mood and event, on the reveal card (a run after the first): its event's chip, and the line read out. */
   'card.mood.watch': 'Watch for: {event}',
