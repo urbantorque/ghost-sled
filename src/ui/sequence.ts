@@ -474,9 +474,9 @@ export type StoryBeat = 'fill' | 'page' | 'card' | 'button';
 
 /**
  * The results' settle signal (round 12): the "button" beat says the card has settled. (The bot jobs do not start on it:
- * g1 holds them its own 2.1 s from the results' first frame, a frame past BUTTON_MS, on every way in and however the
- * story lands, ghosts.ts jobsWait; a tap that lands the story early frees nothing early.) It reaches the app exactly
- * once a results, however the story lands: played to the button, landed early by a
+ * they run from the results' first frame, on every way in, ghosts.ts JOBS_AFTER_RESULTS_MS and jobsWait, the main
+ * lane's call at g1's merge.) It reaches the app exactly once a results, however the story lands: played to the
+ * button, landed early by a
  * tap, a key or Details, or whole under reduced motion. The same results drawn again in place (the ad's double, a
  * mission swapped) or come back to from the reel do not send it again. Every other beat passes.
  */

@@ -4674,8 +4674,8 @@ export class App {
     if (this.wasWarming && !this.world.warming) this.scaler.pause(2);
     this.wasWarming = this.world.warming;
     // (Round 11, the smooth1 lane: the bot jobs, the Daily's, the Cup's and the Trial's riders, run on the title and the
-    // results only; a run holds them, game/ghosts.ts holdJobs.) (Round 12, the g1 lane: the results from 2.1 s after
-    // they came up, by any way and however their story lands: ghosts.ts jobsWait.)
+    // results only; a run holds them, game/ghosts.ts holdJobs.) (Round 12, the g1 lane: the results from their first
+    // frame, by any way, JOBS_AFTER_RESULTS_MS after they came up, which is 0: ghosts.ts jobsWait.)
     this.ghosts.holdJobs(jobsWait(this.phase, this.last, this.resultsAt));
     if (!this.world.warming) {
       // (Round 11: frames the GPU holds are the scaler's first, and a step up asks the GPU's room too: quality.ts.)

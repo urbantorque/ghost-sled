@@ -123,8 +123,8 @@ describe('the timeline', () => {
     expect(end).toBeLessThanOrEqual(STORY_TIMING.FILL_AT + STORY_TIMING.FILL_MS + 120);
   });
 
-  // (Round 12: the "button" beat, the results' settle signal. The bot jobs do not read it: g1 holds them 2.1 s from the
-  // results' first frame, ghosts.ts jobsWait, tests/botjobs.test.ts.)
+  // (Round 12: the "button" beat, the results' settle signal. The bot jobs do not read it: they run from the results'
+  // first frame, ghosts.ts jobsWait, tests/botjobs.test.ts.)
   it('sends the settle signal once a results, however often the story lands, and every other beat each time', () => {
     const gate = new SettleOnce();
     expect(gate.pass('card')).toBe(true);

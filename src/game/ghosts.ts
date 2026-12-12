@@ -154,18 +154,22 @@ export function realStanding(t: Pick<GhostTrack, 'own' | 'pace' | 'finishTick' |
 
 let nextReq = 1;
 
-/** Round 12 (the g1 lane, G3): how long the results hold the bot jobs (ms): the story's button beat when it plays through
- *  (ui/sequence.ts STORY_TIMING.BUTTON_MS, 2050) and a frame. The same on every way into the results (a run's end, the
- *  reel's, the ride home's) and however the story lands (played through, tapped through, or whole under reduced
- *  motion): a results screen's first two seconds are the story's, and a job started on its first frame took them. (r1's
- *  settle signal, the story's "button" beat, reaches the app once a results, early on a tap or under reduced motion;
- *  the jobs do not read it, so nothing frees them before 2.1 s. A finish's wait, b1's 3 or 4.5 s, comes before the
- *  results and holds them as a run does.) */
-export const JOBS_AFTER_RESULTS_MS = 2100;
+/** Round 12 (the g1 lane, G3): how long the results hold the bot jobs (ms) after they come up: none. The jobs run from
+ *  the results' first frame, in the bots' kept worker, on every way into the results (a run's end, the reel's, the ride
+ *  home's). G3 first held them 2.1 s (the story's button beat, ui/sequence.ts STORY_TIMING.BUTTON_MS, and a frame) to
+ *  keep the story's first seconds clear; no frame figure showed that gain (the results' first half second was 50 ms on
+ *  both builds), and its cost was measured: the Cup's rivals 1.3 s later on mains (batch 10b), and on battery the
+ *  fields starved, a job begun at every results and ended by the next run before it finished (batch 14). With f2's
+ *  window the jobs are 37% longer and the title no longer finishes the Daily's before Ride, so a 3 s stay would have
+ *  left a held job about 1 s (the main lane's call at round-12's merge; notes/r12-g1.md). The constant and jobsWait stay
+ *  the knob. (r1's settle signal, the story's "button" beat, starts nothing here. A finish's wait, b1's 3 or 4.5 s,
+ *  comes before the results and holds the jobs as a run does.) */
+export const JOBS_AFTER_RESULTS_MS = 0;
 
 /** Round 12 (the g1 lane, G3): whether the bot jobs wait (GhostManager.holdJobs), by the phase and the time: they run on
  *  the boot and the title, and on the results from JOBS_AFTER_RESULTS_MS after the results came up (`resultsAt`, a
- *  frame's time); a run, the reel and the ride home hold them (round 11's rule, notes/r11-perf.md 3a and 3f). */
+ *  frame's time: at once while it is 0); a run, the reel and the ride home hold them (round 11's rule,
+ *  notes/r11-perf.md 3a and 3f). */
 export function jobsWait(phase: string, now: number, resultsAt: number): boolean {
   if (phase === 'title' || phase === 'boot') return false;
   return !(phase === 'results' && now - resultsAt >= JOBS_AFTER_RESULTS_MS);

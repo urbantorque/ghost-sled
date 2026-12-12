@@ -5,8 +5,9 @@ import { GhostManager, JOBS_AFTER_RESULTS_MS, jobsWait } from '../src/game/ghost
 import { STORY_TIMING } from '../src/ui/sequence';
 
 // Round 12 (the g1 lane, G3): the bot jobs (the Daily's, the Cup's and the Trial's riders) in one worker of their own,
-// made once and kept while it idles; a run that starts with a job in it ends it, and the results free the jobs 2.1 s
-// after they come up (a frame past the story's button beat when it plays through), not on their first frame.
+// made once and kept while it idles; a run that starts with a job in it ends it, and the results free the jobs from their
+// first frame (JOBS_AFTER_RESULTS_MS, 0 since round-12's merge: the 2.1 s G3 first held them cost fields and showed no
+// frame's gain).
 
 interface Msg {
   type: string;
@@ -181,7 +182,7 @@ describe('the bots’ queue when things fail', () => {
     expect((await pool).length).toBe(2);
   });
 
-  it('fails only the jobs posted to a worker that fails while a run holds the rest, and posts those when freed', async () => {
+  it('takes no error from a worker it ended at a run’s start, and fails every job posted to the next one when that fails', async () => {
     const { g, bots } = manager();
     const posted = g.generatePool(1, 10, 2);
     const old = bots()[0];
@@ -197,6 +198,34 @@ describe('the bots’ queue when things fail', () => {
     expect(await posted).toEqual([]);
     expect(await asked).toEqual([]);
     expect(w.ended).toBe(true);
+  });
+
+  it('fails nothing when the idle kept worker fails while a run holds the queue, and posts the held job to a new one when freed', async () => {
+    const { g, bots } = manager();
+    const first = g.generatePool(1, 10, 2);
+    const kept = bots()[0];
+    kept.say({ type: 'pool', reqId: kept.posted[0].reqId, ghosts: [{}] });
+    expect((await first).length).toBe(1);
+    // (A run starts with the worker idle: it is kept. A job asked now is held; then the kept worker fails.)
+    g.holdJobs(true);
+    expect(kept.ended).toBe(false);
+    let settled = false;
+    const held = g.generatePool(5, 10, 6).then((x) => {
+      settled = true;
+      return x;
+    });
+    kept.onerror?.({});
+    expect(kept.ended).toBe(true);
+    await Promise.resolve();
+    expect(settled).toBe(false);
+    // (Nothing is posted while the run holds the queue: no worker is made for it yet.)
+    expect(bots().length).toBe(1);
+    g.holdJobs(false);
+    expect(bots().length).toBe(2);
+    const w = bots()[1];
+    expect(w.posted.length).toBe(1);
+    w.say({ type: 'pool', reqId: w.posted[0].reqId, ghosts: [{}, {}] });
+    expect((await held).length).toBe(2);
   });
 
   it('takes no answer from a worker it ended: a late reply to an old ask settles nothing', async () => {
@@ -229,25 +258,25 @@ describe('when the results free the bot jobs (ghosts.ts jobsWait)', () => {
     for (const phase of ['run', 'crashed', 'finished', 'reel', 'home']) expect(jobsWait(phase, 1e6, 0)).toBe(true);
   });
 
-  it('holds them through the results’ first 2.1 s, the story’s button beat and a frame, then frees them', () => {
+  it('frees them on the results’ first frame, and on the first frame of results back from the reel or the ride home', () => {
     const up = 10_000;
-    expect(jobsWait('results', up, up)).toBe(true);
-    expect(jobsWait('results', up + 2049, up)).toBe(true);
-    expect(jobsWait('results', up + JOBS_AFTER_RESULTS_MS - 1, up)).toBe(true);
-    expect(jobsWait('results', up + JOBS_AFTER_RESULTS_MS, up)).toBe(false);
+    expect(JOBS_AFTER_RESULTS_MS).toBe(0);
+    expect(jobsWait('results', up, up)).toBe(false);
     expect(jobsWait('results', up + 60_000, up)).toBe(false);
-    // (Results back from the reel or the ride home wait again from their own return.)
     const back = up + 30_000;
-    expect(jobsWait('results', back + 100, back)).toBe(true);
-    expect(jobsWait('results', back + JOBS_AFTER_RESULTS_MS, back)).toBe(false);
+    expect(jobsWait('results', back, back)).toBe(false);
+    // (The reel and the ride home between hold them, as a run does.)
+    expect(jobsWait('reel', back - 1, up)).toBe(true);
+    expect(jobsWait('home', back - 1, up)).toBe(true);
   });
 
-  it('waits a frame past the story’s button beat (ui/sequence.ts), whatever the story does', () => {
-    // (The story's own figure, imported: wherever r1 moves the beat, this reads it.)
-    const button = STORY_TIMING.BUTTON_MS;
-    expect(button).toBeGreaterThan(0);
-    expect(JOBS_AFTER_RESULTS_MS).toBeGreaterThanOrEqual(button);
-    expect(JOBS_AFTER_RESULTS_MS - button).toBeLessThanOrEqual(100);
+  it('does not wait for the story’s button beat (ui/sequence.ts), which starts nothing here', () => {
+    // (The story's own figure, imported: the jobs are freed before its beat, whatever r1 makes of it.)
+    expect(STORY_TIMING.BUTTON_MS).toBeGreaterThan(0);
+    expect(JOBS_AFTER_RESULTS_MS).toBeLessThan(STORY_TIMING.BUTTON_MS);
+    const app = readFileSync(join(process.cwd(), 'src/game/app.ts'), 'utf8').replace(/\r\n/g, '\n');
+    const beat = app.slice(app.indexOf('private resultsBeat('));
+    expect(beat.slice(0, beat.indexOf('\n  }'))).not.toMatch(/holdJobs|resultsAt|ghosts\./);
   });
 
   it('is the app’s rule on every way into the results: each one goes through resultsUp, and no beat frees them early', () => {
