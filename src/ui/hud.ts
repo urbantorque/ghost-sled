@@ -329,6 +329,16 @@ export function pillGap(gap: number, last: number, age = Number.POSITIVE_INFINIT
 }
 
 /**
+ * Round 12 (q2, decision 7): a cleared thing's name on the chip's line belongs to the chip it was drawn on: a live combo,
+ * kept as that combo pays ('live' to 'p...'), or a paid figure. Given the key it was drawn under and the chip's now
+ * ('' for no chip), the key it keeps, or null when the line goes.
+ */
+export function sayKeep(was: string, now: string): string | null {
+  if (was === 'live' && now.startsWith('p')) return now;
+  return now !== '' && now === was ? was : null;
+}
+
+/**
  * Round 12 (q2, the critics' recheck c1): what the race pill says this frame, apart from the DOM (the HUD draws it, and a
  * test runs it with the real Voice): its rider's name, the side and the gap beside it. A new rider waits RANK_SETTLE_MS
  * (a bunched pack swaps the nearest ghost) and then the 1.5 s rule (Voice.change), except a race's rider, at once, and a
@@ -619,6 +629,8 @@ export class Hud {
   private readonly comboSayF: Flag;
   private sayWant: { words: string; until: number; shown: () => void; missed: () => void } | null = null;
   private sayUntil = -1e9;
+  /** The chip the name line was drawn on (sayKeep): 'live', or 'p' and the paid figure. */
+  private sayKey = '';
   /** The combo was worth its chip last frame (chipWanted), whether or not the Voice let it stand. */
   private chipWantF = false;
   private readonly comboBar: HTMLElement;
@@ -974,6 +986,7 @@ export class Hud {
       this.pw.reset();
       this.sayWant = null;
       this.sayUntil = -1e9;
+      this.sayKey = '';
       this.chipWantF = false;
       // (Round 11, smooth3: and the name the pill last showed. It stayed in the pill, and a run's first rider waited
       // RANK_SETTLE_MS to replace it with the pill already up: run 2 opened on the last run's rider and gap.)
@@ -2037,14 +2050,23 @@ export class Hud {
     // (Not under the reveal, which hides the chip: gs-reveal-on.)
     const burning = (live && this.comboEl.dataset.fuse !== '0') || this.el.parentElement?.classList.contains('gs-reveal-on') === true;
     const want = this.sayWant;
+    const chipKey = paid ? 'p' + this.paidHold.pts : live ? 'live' : '';
     if (want && showCombo && !burning) {
       this.sayWant = null;
       this.comboSay.str(want.words);
       this.sayUntil = now + CHIP_SAY_MS;
+      this.sayKey = chipKey;
       want.shown();
     } else if (want && now >= want.until) {
       this.sayWant = null;
       want.missed();
+    }
+    // (The name goes with the chip it was drawn on: seen at the sitting, "Jumped a pine" stood under the next paid figure,
+    // "+395", after a crash.)
+    if (now < this.sayUntil) {
+      const keep = sayKeep(this.sayKey, chipKey);
+      if (keep === null) this.sayUntil = -1e9;
+      else this.sayKey = keep;
     }
     if (this.comboSayF.set(showCombo && !burning && now < this.sayUntil)) moved = true;
 

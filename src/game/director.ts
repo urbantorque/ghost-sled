@@ -1190,6 +1190,9 @@ export class Director {
       if (p.e.type === 'ward') {
         // (Round 11, clear5: a save is a fall, for the graveyards' "Survived".)
         this.fellAt = sim.distance;
+        // (Round 12, q2: a flight the lantern saved crashed, and its landing names nothing, as a crash's or a fall's: seen
+        // at the recheck's sitting, "Jumped a pine" under the figure the save banked, beside "Your lantern saved you".)
+        this.overFell = true;
         const charm = cells >= 0 && p.e.cells >= cells;
         cells = p.e.cells;
         // (Round 11, clear3: the charm by its name, the one the arch's pick named.)

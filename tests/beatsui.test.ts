@@ -3,7 +3,7 @@ import { CRASH_PACK_MAX_MS, CRASH_RESULTS_MS, CRASH_RESULTS_REDUCED_MS, FINISH_R
 import { ChaosEvent } from '../src/sim/chaos';
 import { BeatRouter, CLOSE_WORDS_MS, CLOSE_WORDS_REDUCED_MS, closeOf, momentPaid, splitWords } from '../src/ui/beatsui';
 import { Fx } from '../src/ui/fx';
-import { CHIP_SAY_WAIT_MS, hudAsks, PaidHold, PillWords, ScoreRide, SCORE_MS, type Hud } from '../src/ui/hud';
+import { CHIP_SAY_WAIT_MS, hudAsks, PaidHold, PillWords, sayKeep, ScoreRide, SCORE_MS, type Hud } from '../src/ui/hud';
 import { cardAsk, COMBO_CARD, grudgeCopy, Notices } from '../src/ui/notices';
 import { REVEAL_TIMING } from '../src/ui/timing';
 import { ride } from '../src/ui/presence';
@@ -1953,6 +1953,20 @@ describe("The critics' recheck (q1)", () => {
     expect(u.card()).toContain('gs-first');
     u.notices.yieldToCrash();
     expect(h2[cardKey('lantern')]).toBe(1);
+  });
+});
+
+// Round 12 (q2, decision 7, seen at the recheck's sitting): a cleared thing's name stays with the chip it was drawn on.
+describe("the chip's name line", () => {
+  it('keeps to its combo as it pays, and goes when the chip goes or shows another figure', () => {
+    expect(sayKeep('live', 'live')).toBe('live');
+    expect(sayKeep('live', 'p2121')).toBe('p2121');
+    expect(sayKeep('p2121', 'p2121')).toBe('p2121');
+    // ("Jumped a pine" under "+395", the next paid figure after a crash, at keys run 1 of the sitting: gone.)
+    expect(sayKeep('p12448', 'p395')).toBeNull();
+    expect(sayKeep('p12448', 'live')).toBeNull();
+    expect(sayKeep('live', '')).toBeNull();
+    expect(sayKeep('p395', '')).toBeNull();
   });
 });
 

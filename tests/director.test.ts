@@ -2695,7 +2695,7 @@ describe('q2: a clear named by what it jumped, a decision with its pay', () => {
     expect(clears(first.frame([land(['log'])]))).toEqual([['Jumped a log', 150, ['log']]]);
   });
 
-  it("a crash or a fall since the takeoff names nothing of the flight's list, and a botched landing names nothing (the critic's n6, n7)", () => {
+  it("a crash, a fall or a save since the takeoff names nothing of the flight's list, and a botched landing names nothing (the critic's n6, n7)", () => {
     const r = windowRig();
     r.sim.tick = 60 * 30;
     // (A log cleared, a fall before the landing, a rock after it with no takeoff between: the sim keeps the log on its
@@ -2709,6 +2709,14 @@ describe('q2: a clear named by what it jumped, a decision with its pay', () => {
     r.frame([{ type: 'takeoff', kind: 'pop', vy: 4 } as unknown as SimEvent]);
     r.frame([style('cleared', 150)]);
     expect(clears(r.frame([land(['rock'])]))).toEqual([['Jumped a rock', 150, ['rock']]]);
+    // (A save in the flight, the lantern's: the landing names nothing either, seen at the recheck's sitting.)
+    r.frame([{ type: 'takeoff', kind: 'pop', vy: 4 } as unknown as SimEvent]);
+    r.frame([style('cleared', 150)]);
+    r.frame([{ type: 'ward', cause: 'tree', cells: 1 } as unknown as SimEvent]);
+    r.frame([style('cleared', 150)]);
+    // (Its points as before: a save keeps the flight's, so both clears are held to the landing.)
+    expect(clears(r.frame([land(['pine'])]))).toEqual([['Jumped over it', 300, null]]);
+    r.frame([{ type: 'takeoff', kind: 'pop', vy: 4 } as unknown as SimEvent]);
     // (A botched landing: today's words.)
     r.frame([style('cleared', 150)]);
     expect(clears(r.frame([{ ...land(['log'], 'sketchy'), botched: true } as unknown as SimEvent]))).toEqual([['Jumped over it', 150, null]]);

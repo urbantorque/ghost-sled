@@ -327,6 +327,25 @@
   translate: 0 -50%;
 }
 
+/* Round 12 (q2, the critics' recheck c8): on an upright screen over the button, right-aligned to it, a line down to its
+   middle (hint.ts placeByLantern sets its foot, the line's length and its place); to its left it stood across the rider. */
+.gs10-lesson.is-by-lantern.is-above {
+  translate: 0 -100%;
+}
+
+.gs10-lesson.is-by-lantern.is-above::after {
+  left: auto;
+  top: 100%;
+  right: var(--tail-r, 2em);
+  width: 2px;
+  height: var(--tail-h, 12px);
+  border: 0;
+  border-radius: 1px;
+  background: var(--lesson-line);
+  box-shadow: 0 0 0 1px rgba(18, 25, 51, 0.55);
+  translate: 50% 0;
+}
+
 /* No lantern button found: over the right thumb, above the thumbs' band. */
 .gs10-lesson.is-by-lantern.is-fallback {
   right: var(--sr);

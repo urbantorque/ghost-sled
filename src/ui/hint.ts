@@ -362,13 +362,29 @@ function lanternBox(): DOMRect | null {
   return r && r.width >= 4 && r.height >= 4 ? r : null;
 }
 
+/** Round 12 (q2, the critics' recheck c8): on an upright screen the touch boost lesson's foot stands no lower than this
+ *  share of the screen's height, over the rider's hat (at 44.7% on 390x844). */
+const ABOVE_FOOT = 0.43;
+
 /** The touch boost lesson stands to the left of the lantern button, its tail pointing at it (over the right thumb
- *  when there is no button to point at). */
+ *  when there is no button to point at). On an upright screen it stands over the button, a line down to it: to its left
+ *  it stood across the rider (390x844, the critics' recheck c8). */
 function placeByLantern(root: HTMLElement, r: DOMRect | null): void {
   const p = root.querySelector<HTMLElement>('.gs10-lesson.is-by-lantern');
   if (!p) return;
   if (!r) {
     p.classList.add('is-fallback');
+    return;
+  }
+  // (Toggled, not added: a phone turned on its side stands it beside the button again.)
+  const upright = innerWidth < innerHeight;
+  p.classList.toggle('is-above', upright);
+  if (upright) {
+    const foot = Math.round(Math.min(r.top - 12, innerHeight * ABOVE_FOOT));
+    p.style.right = `${Math.max(8, Math.round(innerWidth - r.right))}px`;
+    p.style.top = `${foot}px`;
+    p.style.setProperty('--tail-h', `${Math.max(6, Math.round(r.top - foot - 3))}px`);
+    p.style.setProperty('--tail-r', `${Math.round(r.width / 2)}px`);
     return;
   }
   p.style.right = `${Math.round(innerWidth - r.left + 12)}px`;
