@@ -2865,6 +2865,44 @@ describe('q2: a clear named by what it jumped, a decision with its pay', () => {
     expect(pill(4260, 4290, 4265)).toBe(1);
   });
 
+  it("a rider just ahead hovering at 1 s takes the pill once, not frame by frame, and the goal's rider comes back once they draw away, kept to 4.5 s (the critics' second recheck k2)", () => {
+    const r = new Rig({ goal: { kind: 'rider', key: 'k', name: 'Bram Oakhollow', time: 143.6 } });
+    r.tracks = [track(1, 'pool', 'Bram Oakhollow'), track(2, 'pool', 'Cleo_on_Fire')];
+    const sim = r.sim as unknown as { course: { finishZ: number }; distance: number; s: { z: number; speed: number } };
+    sim.course.finishZ = 4500;
+    sim.s.speed = 30;
+    const id = (): number | null => (r.d as unknown as { out: { rival: { id: number } | null } }).out.rival?.id ?? null;
+    const at = (z: number, bram: number, cleo: number): void => {
+      sim.distance = z;
+      sim.s.z = z;
+      r.poses.set(1, pose(bram));
+      r.poses.set(2, pose(cleo));
+    };
+    const pill = (z: number, bram: number, cleo: number): number | null => {
+      at(z, bram, cleo);
+      r.idle(1);
+      return id();
+    };
+    r.idle(8);
+    // (Bram 40 m behind, 1.3 s; Cleo 1.1 s ahead: Bram.)
+    expect(pill(4250, 4210, 4283)).toBe(1);
+    // (Cleo hovering at 1 s, 0.98 and 1.02 by turns, over 60 frames: the pill changes once.)
+    let was = id();
+    let changes = 0;
+    for (let i = 0; i < 60; i++) {
+      at(4250, 4210, 4250 + 30 * (i % 2 === 0 ? 0.98 : 1.02));
+      r.frame();
+      if (id() !== was) changes++;
+      was = id();
+    }
+    expect(changes).toBeLessThanOrEqual(1);
+    expect(id()).toBe(2);
+    // (Cleo out to 1.2 s, inside the band: still Cleo.)
+    expect(pill(4250, 4210, 4286)).toBe(2);
+    // (Cleo out to 1.5 s and Bram fallen to 3.8 s behind: Bram again, held through the yield to 4.5 s, not lost at 3 s.)
+    expect(pill(4255, 4255 - 114, 4300)).toBe(1);
+  });
+
   it('goalCard says the goal as Ride does: a thing to beat over what it takes', () => {
     expect(goalCard({ kind: 'unlock', key: 'k', n: 2, of: 4, text: 'Frostfang' })).toEqual({ title: 'Beat 2\u00a0more ghosts', sub: 'Frostfang opens' });
     expect(goalCard({ kind: 'unlock', key: 'k', n: 4, of: 4, text: 'Frostfang' })).toEqual({ title: 'Beat 4\u00a0ghosts', sub: 'Frostfang opens' });
@@ -2876,6 +2914,10 @@ describe('q2: a clear named by what it jumped, a decision with its pay', () => {
     expect(goalCard({ kind: 'best', key: 'k', time: 136.1, old: true })).toEqual({ title: 'Beat your best', sub: '2:16.1, before the update' });
     // (s5: a mission's card line is its short form, four words or fewer, a figure one.)
     expect(goalCard({ kind: 'mission', key: 'k', id: 'dist2000', text: 'Ride 2,000 m in one run', card: missionCard('dist2000', 1) })).toEqual({ title: 'Mission', sub: 'Ride 2,000\u00a0m' });
+    // (The second recheck's k5: every card an order; the grudge's by its rider's name where there is one.)
+    expect(missionCard('draft4', 1)).toBe('Ride 4\u00a0s behind ghosts');
+    expect(missionCard('grudge', 1)).toBe('Pay a ghost back');
+    expect(missionCard('grudge', 1, 'Mila Frost')).toBe('Beat Mila Frost');
   });
 
   it('every mission at every tier says itself on the goal card in four words or fewer, a figure one (the critics\' recheck s5)', () => {

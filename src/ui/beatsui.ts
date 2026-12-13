@@ -38,8 +38,9 @@ const SURVIVED_TAG = { rank: RANK.world, sys: 'world' as const, wait: 500, dest:
  *  wait, as an untagged line's (fx.ts lineTag), dropped to its row in Details' Your Run (DECISIONS 467). */
 const FINALE_TAG = { rank: RANK.landing, wait: 400, dest: DEST.detailsRun };
 /** Round 12 (q2): a clear named by what it jumped ("Jumped a log"), the first of its kind a run, with no chip to ride: over
- *  the landing's word in the same landing (which goes to the combo), under anything a race or a set piece says. With a
- *  chip standing it rides the chip's line instead (Hud.chipSay, decision 7 at the critics' recheck). */
+ *  the landing's word in the same landing (which goes to the combo), under anything a race or a set piece says. With the
+ *  live combo's chip, which its points went into, it rides the chip's line instead (Hud.chipSay, decision 7 at the
+ *  critics' recheck; a paid figure standing alone was banked before it, the second recheck's k1). */
 export const JUMP_TAG = { rank: RANK.jump, wait: 600, dest: DEST.combo };
 
 // The beat router: the overlay's half of the beats contract (src/game/beats.ts). The game hands the
@@ -137,7 +138,8 @@ export class BeatRouter {
   private gift: { id: number; name: string; shown: string; who: string | undefined; at: number; timer: number } | null = null;
   /** Round 11 (first2): the rider a race to a line of light is on with (-1 none): a duel with it says nothing of its own. */
   private raceId = -1;
-  /** Round 12 (q2, the critics' recheck v3): the kinds a named jump has shown this run, marked once on the screen. */
+  /** Round 12 (q2, the critics' recheck v3): the names a jump has shown this run ("Jumped a pine"), marked once on the
+   *  screen; by its words, not its kind, as two kinds may share a name (pine, charpine: the second recheck's k5). */
   private readonly overShown = new Set<string>();
   /** Round 11 (clear4): a crash's burst runs to here (performance.now()); a rider past you has been said in it. */
   private burstUntil = -1e9;
@@ -226,18 +228,22 @@ export class BeatRouter {
           }
           // (Round 12, q2: a clear named by what it jumped, the first kind of its flight not yet shown this run, marked
           // once it is on the screen (the critics' recheck v3). Decision 7 at the recheck: no wait of its own; it rides
-          // what the landing already brings, the combo's chip, live or holding what it paid, on the chip's line, its
-          // points in the chip's figure: one thing, named. With no chip it is the landing's line, over the landing's
-          // word. A flight whose kinds were all said is "Jumped over it", as any clear.)
+          // what the landing already brings, the live combo's chip, on the chip's line, its points in the chip's figure:
+          // one thing, named. A paid figure standing as it lands was banked before it, without its points (the second
+          // recheck's k1): then, as with no chip, it is the landing's line with its points, over the landing's word. A
+          // flight whose kinds were all said is "Jumped over it", as any clear.)
           if (b.over !== undefined) {
-            const kind = b.over.find((k) => !this.overShown.has(k));
+            const kind = b.over.find((k) => {
+              const w = overWords(k);
+              return w !== null && !this.overShown.has(w);
+            });
             const words = kind !== undefined ? overWords(kind) : null;
             if (kind === undefined || words === null) {
               this.say({ ...b.say, label: styleWords('cleared') });
               break;
             }
             const shown = (): void => {
-              this.overShown.add(kind);
+              this.overShown.add(words);
             };
             const points = b.say.points;
             const line = (): void => this.fx.as({ ...JUMP_TAG, shown }).pop(words, points, 'normal');
@@ -767,7 +773,7 @@ export function closeOf(b: { seconds: number; close?: { name: string; kind: Ghos
   const c = b.close;
   if (!c || c.gap === 0) return undefined;
   const gap = (margin({ time: b.seconds, distance: 0 }, { time: b.seconds + c.gap, distance: 0 }) ?? '').replace(/ s$/, `${NBSP}s`);
-  // (Under a tenth the clocks read the same: "Just ahead of Juno Vale", four words, where "less than 0.1 s ahead of" was six.)
+  // (Under a tenth the clocks read the same: "Juno Vale just ahead", where "less than 0.1 s ahead of" was six words.)
   const hair = /^less/.test(gap);
   return { won: c.gap > 0, name: c.name, kind: c.kind, gap: hair ? '' : gap, ...(hair ? { hair } : {}), at: now + (calm ? CLOSE_WORDS_REDUCED_MS : CLOSE_WORDS_MS) };
 }

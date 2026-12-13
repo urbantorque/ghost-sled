@@ -135,7 +135,9 @@
    and dimmed, its capitals as written, so the headline stays the place, the word and the time. */
 .gs9-mo-where {
   color: var(--text-dim, rgba(245, 243, 255, 0.86));
-  font-size: 0.7em;
+  /* (Round 12, q2, the critics' second recheck t3: on an upright phone and a short screen 0.7em was 11.76 px; nothing
+     is under 12 px, tokens.css.) */
+  font-size: max(12px, 0.7em);
   font-weight: var(--fw-label);
   letter-spacing: 0;
   text-transform: none;

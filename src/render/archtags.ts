@@ -82,13 +82,18 @@ export function dropClear(xs: readonly number[], ws: readonly number[], hs: read
 /** Round 12 (q1): whether a row of tags (as dropClear's) moved `dx` along its line meets one of the HUD's boxes. */
 export function rowHits(xs: readonly number[], ws: readonly number[], hs: readonly number[], y: number, occ: ReadonlyArray<Box> | undefined, dx = 0): boolean {
   if (!occ) return false;
-  for (let i = 0; i < xs.length; i++) {
-    if (ws[i] <= 0) continue;
-    const x0 = xs[i] - ws[i] / 2 + dx;
-    const x1 = xs[i] + ws[i] / 2 + dx;
-    const top = y - 5 - hs[i] - 6;
-    for (const o of occ) if (o.x0 < x1 && o.x1 > x0 && o.y0 < y && o.y1 > top) return true;
-  }
+  for (let i = 0; i < xs.length; i++) if (tagHits(xs[i] + dx, ws[i], hs[i], y, occ)) return true;
+  return false;
+}
+
+/** Round 12 (q2, the critics' second recheck t2): whether one tag (as dropClear's), its middle at `x` and its pointer's
+ *  tip at `y`, meets one of the HUD's boxes. */
+export function tagHits(x: number, w: number, hh: number, y: number, occ: ReadonlyArray<Box> | undefined): boolean {
+  if (!occ || w <= 0) return false;
+  const x0 = x - w / 2;
+  const x1 = x + w / 2;
+  const top = y - 5 - hh - 6;
+  for (const o of occ) if (o.x0 < x1 && o.x1 > x0 && o.y0 < y && o.y1 > top) return true;
   return false;
 }
 
@@ -179,6 +184,13 @@ export function partTags(xs: readonly number[], ws: readonly number[], gap = GAP
  *  screen's edges (px). */
 const LINE_PX = ROW_HH * 2 + GAP_PX;
 const EDGE_PX = 8;
+
+/** Round 12 (q2, the critics' second recheck t2): the highest a row of `lines` lines may stand, as the pointer's tip of
+ *  its lowest line (px from the screen's top): its top line's tags `EDGE_PX` inside the top edge. On an upright phone
+ *  the stair's upper line rose off the screen's top about 10 m before the arches. */
+export function rowFloor(lines: number): number {
+  return EDGE_PX + 5 + ROW_HH * 2 + Math.max(0, lines - 1) * LINE_PX;
+}
 const LX: number[] = [];
 const LW: number[] = [];
 const LK: number[] = [];
@@ -384,19 +396,17 @@ export class ArchTags {
       // (Round 12, q2: on a screen narrower than the row, on two lines, inside the edges: an upright phone's ran off both.)
       const placed = this.placed;
       const up = this.up;
-      fitRow(ox, ow, w, placed, up, w < h);
+      const lines = fitRow(ox, ow, w, placed, up, w < h);
       // (A tag a line up stands as tall as its line and the one under it, for the HUD's boxes.)
       for (let k = 0; k < order.length; k++) oh.push(ROW_HH * 2 - 6 + up[k] * LINE_PX);
+      // (Round 12, q2, the critics' second recheck t2: every line inside the screen's top edge until the row goes.)
+      const floor = Math.max(top, rowFloor(lines));
       // (Round 11, clear3: a row under the HUD's words steps down clear of them when a few pixels will do.)
-      const drop = dropClear(placed, ow, oh, top, occluders);
-      const y = top + (drop ?? 0);
+      const drop = dropClear(placed, ow, oh, floor, occluders);
+      const y = floor + (drop ?? 0);
       // (Round 12, q1, Q6: where the step down will not clear a HUD box, the avalanche's unit in a chase, the row moves
       // aside along its line when a little will do.)
-      const dx = drop === null ? sideClear(placed, ow, oh, top, occluders, w) : 0;
-      // (Round 12, q1: the Voice keeps the callout line empty while the row stands. One neither step clears of a HUD box
-      // is a trace under it, HUSHED_A, and keeps nothing off.)
-      const hushed = drop === null && rowHits(placed, ow, oh, top, occluders, dx);
-      const ra = hushed ? Math.min(a, HUSHED_A) : a;
+      const dx = drop === null ? sideClear(placed, ow, oh, floor, occluders, w) : 0;
       const at = this.at;
       at.length = 0;
       for (let k = 0; k < order.length; k++) at.push(placed[k] + dx);
@@ -406,6 +416,10 @@ export class ArchTags {
         const run = this.runs[i];
         const x = at[k];
         const yk = y - up[k] * LINE_PX;
+        // (Round 12, q1: the Voice keeps the callout line empty while the row stands. Where neither step clears a HUD box
+        // the row is a trace under it, HUSHED_A, and keeps nothing off. Round 12, q2, the second recheck's t2: the tag
+        // under the box, not the whole row: on an upright phone the stair's middle tag stood clear between the corners.)
+        const ra = drop === null && tagHits(x, ow[k], ROW_HH * 2 - 6, yk, occluders) ? Math.min(a, HUSHED_A) : a;
         this.tag(b, x, yk, run, this.cols[i], ra, this.ids[i], this.fams[i], pts[k]);
         if (run && ra >= KEEP_A) this.keep(x - this.ws[i] / 2, yk - 5 - ROW_HH * 2, x + this.ws[i] / 2, yk);
       }

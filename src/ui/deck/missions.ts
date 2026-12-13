@@ -46,7 +46,8 @@ export const MISSIONS_DECK = {
   'mission.card.drift': 'Drift for {n} seconds',
   'mission.card.air': { one: 'Fly for 1 second', other: 'Fly for {n} seconds' },
   'mission.card.near': 'Get {n} near misses',
-  'mission.card.draft': '{n} s close behind ghosts',
+  // (Round 12, q2, the critics' second recheck k5: an order, as every card is.)
+  'mission.card.draft': 'Ride {n} s behind ghosts',
   'mission.card.wall': { one: 'Ride a wall', other: 'Ride {n} walls' },
   'mission.card.combo': 'Trick chain worth {n}',
   'mission.card.flip': { one: 'Land a backflip', other: 'Land {n} backflips' },
@@ -55,7 +56,9 @@ export const MISSIONS_DECK = {
   'mission.card.grind': 'Grind {n} rails',
   'mission.card.gates': 'Ride through {n} gates',
   'mission.card.score': 'Score {n} points',
-  'mission.card.grudge': 'Beat who beat you',
+  // (k5: the rider by name where the goal has one; else the payback, as the grudge's card says it.)
+  'mission.card.grudge': 'Pay a ghost back',
+  'mission.card.grudgeName': 'Beat {name}',
   // ---- how far along ("540 of 800 m")
   'mission.of.m': '{v} of {t} m',
   'mission.of.s': '{v} of {t} s',

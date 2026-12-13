@@ -4,7 +4,7 @@ import { h } from './dom';
 import type { Hud } from './hud';
 import { icon, type IconName } from './icons';
 import { EASE_IN, play, reduced, SPRING } from './motion';
-import { EVENT_ICON } from './notices';
+import { EVENT_ICON, type Notices } from './notices';
 import { REVEAL_TIMING } from './timing';
 import { moodWords } from './deck/names';
 import { tr } from './deck/hud';
@@ -61,7 +61,8 @@ export class Reveal {
   private resolve: (() => void) | null = null;
 
   constructor(
-    private readonly slot: HTMLElement,
+    /** Its slot, and told when its timeline starts (the Voice's tail, the critics' second recheck k3). */
+    private readonly notices: Pick<Notices, 'revealSlot' | 'revealStart'>,
     private readonly hud: Hud,
   ) {}
 
@@ -126,8 +127,9 @@ export class Reveal {
     }
     // (Round 12, q2, the critics' recheck v4: when its last line lands, for the Voice's tail (notices.ts): under reduced
     // motion every line is in by 0.3 s; a mood alone ends on its rule, an event on its chip or the goal line under it.)
-    card.dataset.tail = String(rm ? 300 : goal ? T_EVENT + GOAL_LAG : chip ? T_EVENT : T_RULE);
-    this.slot.append(card);
+    const tail = rm ? 300 : goal ? T_EVENT + GOAL_LAG : chip ? T_EVENT : T_RULE;
+    card.dataset.tail = String(tail);
+    this.notices.revealSlot.append(card);
     this.card = card;
     // Hidden parts wait at their start state from the first paint (the card itself until its entry).
     card.style.opacity = '0';
@@ -142,7 +144,11 @@ export class Reveal {
     // then keeps time with the reel instead of ticking over a frozen card.
     this.raf = requestAnimationFrame(() => {
       this.raf = 0;
-      if (this.card === card) this.timeline(card, { rm, travel, strip, reel, stamp, rule, chip, goal });
+      if (this.card !== card) return;
+      // (Round 12, q2, the critics' second recheck k3: the tail runs from here, where the lines' clock starts, not from
+      // the append: a long first frame cut the 1.5 s after the last line by its length.)
+      this.notices.revealStart(tail);
+      this.timeline(card, { rm, travel, strip, reel, stamp, rule, chip, goal });
     });
   }
 

@@ -338,6 +338,38 @@ export function sayKeep(was: string, now: string): string | null {
   return now !== '' && now === was ? was : null;
 }
 
+/** The chip's name line between frames (Hud.update): the chip it was drawn on (sayKeep), until when it stands, and
+ *  whether it shows this frame. */
+export interface SayLine {
+  key: string;
+  until: number;
+  on: boolean;
+}
+
+/**
+ * Round 12 (q2, the critics' second recheck k1): one frame of the chip's name line, apart from the DOM. A waiting name
+ * (`wantUntil`, when its wait is out; null for none) is drawn only on a live combo's chip, the one its landing's points
+ * went into; a paid figure standing as it lands was banked before it, so the name is missed and goes to its own line with
+ * its points (BeatRouter). One drawn keeps to its chip as that combo pays (sayKeep), and none shows while "Don't fall"
+ * burns or the reveal hides the chip (`burning`). `chip` is the chip's key this frame: 'live', 'p' and the paid figure, or
+ * '' for none. Writes `line`; says 'draw', 'miss' or null.
+ */
+export function sayStep(line: SayLine, wantUntil: number | null, chip: string, burning: boolean, now: number): 'draw' | 'miss' | null {
+  let act: 'draw' | 'miss' | null = null;
+  if (wantUntil !== null && chip === 'live' && !burning) {
+    act = 'draw';
+    line.key = chip;
+    line.until = now + CHIP_SAY_MS;
+  } else if (wantUntil !== null && now >= wantUntil) act = 'miss';
+  if (now < line.until) {
+    const keep = sayKeep(line.key, chip);
+    if (keep === null) line.until = -1e9;
+    else line.key = keep;
+  }
+  line.on = chip !== '' && !burning && now < line.until;
+  return act;
+}
+
 /**
  * Round 12 (q2, the critics' recheck c1): what the race pill says this frame, apart from the DOM (the HUD draws it, and a
  * test runs it with the real Voice): its rider's name, the side and the gap beside it. A new rider waits RANK_SETTLE_MS
@@ -628,9 +660,8 @@ export class Hud {
   private readonly comboSay: Txt;
   private readonly comboSayF: Flag;
   private sayWant: { words: string; until: number; shown: () => void; missed: () => void } | null = null;
-  private sayUntil = -1e9;
-  /** The chip the name line was drawn on (sayKeep): 'live', or 'p' and the paid figure. */
-  private sayKey = '';
+  /** The name line: the chip it was drawn on ('live', or 'p' and the paid figure) and until when (sayStep). */
+  private readonly sayLine: SayLine = { key: '', until: -1e9, on: false };
   /** The combo was worth its chip last frame (chipWanted), whether or not the Voice let it stand. */
   private chipWantF = false;
   private readonly comboBar: HTMLElement;
@@ -985,8 +1016,9 @@ export class Hud {
       this.ofFirstAt = -1;
       this.pw.reset();
       this.sayWant = null;
-      this.sayUntil = -1e9;
-      this.sayKey = '';
+      this.sayLine.until = -1e9;
+      this.sayLine.key = '';
+      this.sayLine.on = false;
       this.chipWantF = false;
       // (Round 11, smooth3: and the name the pill last showed. It stayed in the pill, and a run's first rider waited
       // RANK_SETTLE_MS to replace it with the pill already up: run 2 opened on the last run's rider and gap.)
@@ -1164,10 +1196,11 @@ export class Hud {
 
   /**
    * Round 12 (q2, decision 7 at the critics' recheck): a cleared thing's name rides what the landing already brings, the
-   * combo's chip, live or holding its paid figure: on its line under the clock, CHIP_SAY_MS, part of the chip and no new
-   * thing of its own ("×3 3,291 points" over "Jumped a log"). It waits CHIP_SAY_WAIT_MS for a chip to stand; `shown` runs
-   * once it is drawn, `missed` if none stood. "Don't fall" keeps the line while it burns: the one risk in words is never
-   * covered, and the name is missed. A newer name takes a waiting one's place, the older missed.
+   * live combo's chip its points went into: on its line under the clock, CHIP_SAY_MS, part of the chip and no new thing
+   * of its own ("×3 3,291 points" over "Jumped a log"), kept as that combo pays. It waits CHIP_SAY_WAIT_MS for the live
+   * chip; `shown` runs once it is drawn, `missed` if none stood (a paid figure standing alone was banked before it: the
+   * second recheck's k1, sayStep). "Don't fall" keeps the line while it burns: the one risk in words is never covered,
+   * and the name is missed. A newer name takes a waiting one's place, the older missed.
    */
   chipSay(words: string, shown: () => void, missed: () => void): void {
     const was = this.sayWant;
@@ -1181,9 +1214,10 @@ export class Hud {
     if (this.paidHold.up) this.paidHold.reset();
   }
 
-  /** Round 12 (q2, decision 7): a chip stands, live or holding what it paid, or one is due: a landing's name rides it. */
+  /** Round 12 (q2, decision 7): a live combo's chip stands, or one is due: the landing's points are in it, and its name
+   *  rides it. A paid figure is not: it was banked before the landing (the critics' second recheck k1, sayStep). */
   get chipNear(): boolean {
-    return this.comboOn.on || this.paidHold.pts > 0 || this.chipWantF;
+    return (this.comboOn.on && !this.comboPaidF.on) || this.chipWantF;
   }
 
   /** True while the combo is up: a trick line of the combo folds into its figure instead of taking the line. */
@@ -2049,26 +2083,19 @@ export class Hud {
     // (Round 12, q2, decision 7: a cleared thing's name on the chip's line, chipSay.)
     // (Not under the reveal, which hides the chip: gs-reveal-on.)
     const burning = (live && this.comboEl.dataset.fuse !== '0') || this.el.parentElement?.classList.contains('gs-reveal-on') === true;
+    // (Only on the live chip, the one the landing's points went into: the second recheck's k1, "+12,448" over "Jumped a
+    // pine" at keys run 1 of the sitting was a figure banked before the jump. The name goes with the chip it was drawn
+    // on: "Jumped a pine" stood under the next paid figure, "+395", after a crash. sayStep.)
     const want = this.sayWant;
-    const chipKey = paid ? 'p' + this.paidHold.pts : live ? 'live' : '';
-    if (want && showCombo && !burning) {
+    const act = sayStep(this.sayLine, want ? want.until : null, paid ? 'p' + this.paidHold.pts : live ? 'live' : '', burning, now);
+    if (want && act !== null) {
       this.sayWant = null;
-      this.comboSay.str(want.words);
-      this.sayUntil = now + CHIP_SAY_MS;
-      this.sayKey = chipKey;
-      want.shown();
-    } else if (want && now >= want.until) {
-      this.sayWant = null;
-      want.missed();
+      if (act === 'draw') {
+        this.comboSay.str(want.words);
+        want.shown();
+      } else want.missed();
     }
-    // (The name goes with the chip it was drawn on: seen at the sitting, "Jumped a pine" stood under the next paid figure,
-    // "+395", after a crash.)
-    if (now < this.sayUntil) {
-      const keep = sayKeep(this.sayKey, chipKey);
-      if (keep === null) this.sayUntil = -1e9;
-      else this.sayKey = keep;
-    }
-    if (this.comboSayF.set(showCombo && !burning && now < this.sayUntil)) moved = true;
+    if (this.comboSayF.set(this.sayLine.on)) moved = true;
 
     // Avalanche: the wall advances over the track in proportion to the gap, and the gap number rides in
     // the open track between the wall's front and the rider badge (transform only).

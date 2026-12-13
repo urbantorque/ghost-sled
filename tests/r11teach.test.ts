@@ -3,7 +3,7 @@ import { CHARM, CHARMS, offersFor, STARTER_POOL } from '../src/sim/charms';
 import { charmPoolOf, FIRST_RUN_POOL } from '../src/game/charmpool';
 import { defaultSave } from '../src/game/save';
 import { cardKey, firstLessonsDone, firstMet, hudTeachOf, LANTERN_IN_S, SEASONED_RUNS, taughtRows, Teacher, WARD_COMBO_GAP_S, type TeachSim } from '../src/game/teach';
-import { ARCH_TOP_M, DROP_PX, MEDAL, dropClear, fitRow, partTags, pointers } from '../src/render/archtags';
+import { ARCH_TOP_M, DROP_PX, MEDAL, dropClear, fitRow, partTags, pointers, rowFloor, tagHits } from '../src/render/archtags';
 import { ARCH_TOP, MEDAL_CAP, MEDAL_FLOOR_PX, MEDAL_HALF } from '../src/render/charmgates';
 import { pointsLine } from '../src/ui/sequence';
 import { lessonWords } from '../src/ui/hint';
@@ -407,5 +407,21 @@ describe('the gate\'s row on an upright phone (round 12, q2)', () => {
     expect(wide[1]).toBe(330);
     expect(wide[0]).toBe(Math.round(out[0] + 167 / 2 - 15 - 5));
     expect(wide[2]).toBe(Math.round(out[2] - 167 / 2 + 15 + 5));
+  });
+
+  // (The critics' second recheck t2: at about 9 m on an upright phone the stair's upper line rose off the screen's top,
+  // and its tags under the place's and the time's boxes were hushed with the whole row.)
+  it("keeps every line inside the screen's top edge, and hushes only a tag under a HUD box", () => {
+    // (A tag is 30 px tall over its 5 px pointer; a line up is 36 px. One line: its top 8 px in; three: two lines more.)
+    expect(rowFloor(1) - 5 - 30).toBe(8);
+    expect(rowFloor(3) - rowFloor(1)).toBe(72);
+    expect(rowFloor(0)).toBe(rowFloor(1));
+    // (The time's box at the top right of a 390 px phone: a tag under it hits, the middle tag between the corners not.)
+    const time = [{ x0: 300, y0: 8, x1: 382, y1: 52 }];
+    expect(tagHits(330, 150, 24, 60, time)).toBe(true);
+    expect(tagHits(195, 150, 24, 60, time)).toBe(false);
+    expect(tagHits(330, 150, 24, 120, time)).toBe(false);
+    expect(tagHits(330, 0, 24, 60, time)).toBe(false);
+    expect(tagHits(330, 150, 24, 60, undefined)).toBe(false);
   });
 });

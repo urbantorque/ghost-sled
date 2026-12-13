@@ -18,7 +18,7 @@ import type { RunGoal } from './goals';
 import { FLOW_FULL, skillMult } from './intensity';
 import { friendBeatenText } from './progress';
 import { figure, placeAtFinish } from './standing';
-import { CHAIN_TICKS, DUEL_GIFTS, DuelTracker, ExtraGifts, GapReadout, gapSecs, LAST_STRETCH_M, LEVEL_IN_M, PASS_GIFTS, SLING_TICKS, START_TICKS, callPick, classifyPass, ladderIndex, rivalPick, steadyNext } from './race';
+import { CHAIN_TICKS, DUEL_GIFTS, DuelTracker, ExtraGifts, GAP_DWELL_S, GapReadout, gapSecs, LAST_STRETCH_M, LEVEL_IN_M, PASS_GIFTS, SLING_TICKS, START_TICKS, callPick, classifyPass, ladderIndex, rivalPick, steadyNext } from './race';
 import { BANK_MS, bankHeader, bankTier, fuseLevel } from './stake';
 import { StompStreak, stompTitle } from './streak';
 import { planShots, type Shot } from './shots';
@@ -57,6 +57,10 @@ export const GOAL_LEAVE_S = 4.5;
 /** Round 12 (q2, the critics' recheck c2): a rider ahead within this (s at your speed) is the race for the next place:
  *  the goal's rider behind you gives the pill to them. */
 export const GOAL_AHEAD_S = 1;
+/** Round 12 (q2, the critics' second recheck k2): and takes it back only once no rider is ahead within this, GAP_DWELL_S
+ *  on end: a rider hovering at GOAL_AHEAD_S, the speed moving with the snow, swapped the pill, the ring, the camera's
+ *  rival and the edge chip frame by frame. */
+export const GOAL_BACK_S = 1.3;
 
 /** Round 12 (q2, R1): whether a rider of the field is the run's goal: the rider it names, or your best for a best. */
 export function isGoalRider(g: RunGoal, e: { name: string; kind: GhostKind }): boolean {
@@ -415,6 +419,10 @@ export class Director {
   private overFell = false;
   /** Round 12 (q2): the goal's rider holds the pill in the last stretch (GOAL_HOLD_S in, GOAL_LEAVE_S out). */
   private goalHeld = false;
+  /** Round 12 (q2, k2): the goal's rider behind has given the pill to a rider just ahead (GOAL_AHEAD_S, GOAL_BACK_S), and
+   *  since when no rider has been ahead within GOAL_BACK_S (-1: one is). */
+  private goalYield = false;
+  private goalYieldOut = -1;
   /** Round 12 (q2): the rival's gap in seconds in the last stretch, held (gapSecs): whose, the figure, since when. */
   private readonly secs = { id: -1, v: Number.NaN, at: -1e9 };
   private lastReleaseTier = 0;
@@ -770,6 +778,8 @@ export class Director {
     this.callDone = false;
     this.goalDone = false;
     this.goalHeld = false;
+    this.goalYield = false;
+    this.goalYieldOut = -1;
     this.callWaiting = false;
     this.fieldReadyAt = -1;
     this.heldNext = null;
@@ -1582,7 +1592,7 @@ export class Director {
     // (Round 8: a showdown holds the pill and its ring on its rival, ahead of any duel, so the player sees who they
     // race and who leads the race to the marker is its gap.)
     // (Round 12, q2, R1: in the last stretch the run's goal rider holds the pill while within GOAL_HOLD_S of you.)
-    const goalUp = this.goalInStretch(f, sim);
+    const goalUp = this.goalInStretch(f, sim, now);
     const rv = rivalPick(goalUp ?? steady, this.gapOf(this.showdownId ?? duelId, f), this.gapOf(callUp, f), this.gapOf(this.rivalHold ? this.rivalHold.id : null, f));
     // One number for the pill and the edge chip, held on this clock (C12); the race maths keep raw.
     if (rv) out.rival = { id: rv.id, gap: this.gapRead.show(rv.id, rv.gap, now), raw: rv.gap };
@@ -2245,21 +2255,33 @@ export class Director {
 
   /** Round 12 (q2, R1): the run's goal rider in the last stretch, still riding and within GOAL_HOLD_S of you (kept to
    *  GOAL_LEAVE_S once held), else null. */
-  private goalInStretch(f: DirectorFrame, sim: Sim): { id: number; gap: number } | null {
+  private goalInStretch(f: DirectorFrame, sim: Sim, now: number): { id: number; gap: number } | null {
     const g = this.run?.goal;
     if (!g || (g.kind !== 'rider' && g.kind !== 'grudge' && g.kind !== 'friend' && g.kind !== 'best')) return null;
     const left = sim.course.finishZ - sim.distance;
-    if (!(left > 0 && left <= LAST_STRETCH_M)) return null;
+    if (!(left > 0 && left <= LAST_STRETCH_M)) {
+      this.goalYield = false;
+      return null;
+    }
     const t = f.tracks.find((k) => k.ready && isGoalRider(g, k.entry));
     const r = t ? this.riderGap(t.entry.id, f) : null;
     const v = Math.max(8, sim.s.speed);
     // (The critics' recheck c2: behind you, the goal's rider gives way to a rider just ahead, the race for the next place:
-    // run 11 by keys held Bram Oakhollow behind for the last 7 s with Cleo_on_Fire 0.3 s ahead, unnamed.)
+    // run 11 by keys held Bram Oakhollow behind for the last 7 s with Cleo_on_Fire 0.3 s ahead, unnamed. The second
+    // recheck's k2: in at GOAL_AHEAD_S, back once no rider is ahead within GOAL_BACK_S for GAP_DWELL_S, and the goal's
+    // rider kept in range through it, to GOAL_LEAVE_S once held.)
     const near = r !== null && r.gap < 0 ? this.nearestRider(f) : null;
-    const yields = near !== null && near.gap > 0 && near.id !== r?.id && near.gap / v <= GOAL_AHEAD_S;
-    const held = r !== null && !yields && Math.abs(r.gap) / v <= (this.goalHeld ? GOAL_LEAVE_S : GOAL_HOLD_S);
-    this.goalHeld = held;
-    return held ? r : null;
+    const ahead = near !== null && near.gap > 0 && near.id !== r?.id ? near.gap / v : Number.POSITIVE_INFINITY;
+    if (r === null || r.gap >= 0) this.goalYield = false;
+    else if (!this.goalYield) {
+      this.goalYield = ahead <= GOAL_AHEAD_S;
+      this.goalYieldOut = -1;
+    } else if (ahead <= GOAL_BACK_S) this.goalYieldOut = -1;
+    else if (this.goalYieldOut < 0) this.goalYieldOut = now;
+    else if (now - this.goalYieldOut >= GAP_DWELL_S) this.goalYield = false;
+    const within = r !== null && Math.abs(r.gap) / v <= (this.goalHeld ? GOAL_LEAVE_S : GOAL_HOLD_S);
+    this.goalHeld = within;
+    return within && !this.goalYield ? r : null;
   }
 
   /** A ghost the rival pill may name: still riding (a ghost over the line has left the race), and ahead

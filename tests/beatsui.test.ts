@@ -3,7 +3,7 @@ import { CRASH_PACK_MAX_MS, CRASH_RESULTS_MS, CRASH_RESULTS_REDUCED_MS, FINISH_R
 import { ChaosEvent } from '../src/sim/chaos';
 import { BeatRouter, CLOSE_WORDS_MS, CLOSE_WORDS_REDUCED_MS, closeOf, momentPaid, splitWords } from '../src/ui/beatsui';
 import { Fx } from '../src/ui/fx';
-import { CHIP_SAY_WAIT_MS, hudAsks, PaidHold, PillWords, sayKeep, ScoreRide, SCORE_MS, type Hud } from '../src/ui/hud';
+import { CHIP_SAY_MS, CHIP_SAY_WAIT_MS, Hud, hudAsks, PaidHold, PillWords, sayKeep, sayStep, ScoreRide, SCORE_MS, type SayLine } from '../src/ui/hud';
 import { cardAsk, COMBO_CARD, grudgeCopy, Notices } from '../src/ui/notices';
 import { REVEAL_TIMING } from '../src/ui/timing';
 import { ride } from '../src/ui/presence';
@@ -1260,9 +1260,11 @@ describe("The critics' recheck (q1)", () => {
     let figure = -1;
     let scoreOn = false;
     let chipOn = false;
-    // (Round 12, q2, decision 7: a cleared thing's name on the chip's line, as Hud.chipSay holds it.)
+    // (Round 12, q2, decision 7: a cleared thing's name on the chip's line, as Hud.chipSay holds it; the frame's step is
+    // the HUD's own, sayStep, the critics' second recheck k4.)
     let sayWant: { words: string; until: number; shown: () => void; missed: () => void } | null = null;
     let chipWords = '';
+    const sayLine: SayLine = { key: '', until: -1e9, on: false };
     const hud = {
       calloutSlot: slot,
       onComboIn: null,
@@ -1282,8 +1284,9 @@ describe("The critics' recheck (q1)", () => {
         if (scoreSaid(run, voice.points)) ride.show(performance.now(), ms, join, chip ? asks.paid.id : undefined);
       },
       paid: (points: number, under?: string) => hold.paid(points, performance.now(), under),
+      // (Hud.chipNear: the live chip, `comboShown` here, or one due; a paid figure standing is not, k1.)
       get chipNear(): boolean {
-        return (this as unknown as { comboShown: boolean }).comboShown || chipOn || hold.pts > 0;
+        return (this as unknown as { comboShown: boolean }).comboShown;
       },
       chipSay: (words: string, shown: () => void, missed: () => void) => {
         const was = sayWant;
@@ -1305,15 +1308,15 @@ describe("The critics' recheck (q1)", () => {
       // (Its figure from the run's score as it comes up, Hud.update.)
       if (up && !scoreOn) figure = m.score;
       scoreOn = up;
-      chipOn = hold.frame(now, false, false);
+      chipOn = hold.frame(now, hud.comboShown, false);
       const w = sayWant;
-      if (w && (chipOn || hud.comboShown)) {
+      const act = sayStep(sayLine, w ? w.until : null, chipOn ? 'p' + hold.pts : hud.comboShown ? 'live' : '', false, now);
+      if (w && act !== null) {
         sayWant = null;
-        chipWords = w.words;
-        w.shown();
-      } else if (w && now >= w.until) {
-        sayWant = null;
-        w.missed();
+        if (act === 'draw') {
+          chipWords = w.words;
+          w.shown();
+        } else w.missed();
       }
     };
     /** Frames for `ms`, one at a time. */
@@ -1335,6 +1338,8 @@ describe("The critics' recheck (q1)", () => {
       chip: () => (chipOn ? hold.pts : -1),
       hud,
       chipSaid: () => chipWords,
+      /** The name line shows this frame (sayStep). */
+      chipLine: () => sayLine.on,
       card: () => (notices.current as unknown as FakeEl | null)?.className ?? null,
     };
   }
@@ -1760,23 +1765,88 @@ describe("The critics' recheck (q1)", () => {
     expect(RANK.jump).toBeLessThan(RANK.score);
   });
 
-  it('q2: with the chip standing, the name rides the chip\'s line, no line of its own and nothing new; its points the chip\'s', () => {
+  it('q2: with the live chip standing, the name rides the chip\'s line, no line of its own and nothing new; its points the chip\'s', () => {
     const s = sit(3);
     s.warm(3000);
     (s.hud as unknown as { comboShown: boolean }).comboShown = true;
     s.router.handle([jump(['log'])]);
     s.warm(500);
     expect(s.chipSaid()).toBe('Jumped a log');
+    expect(s.chipLine()).toBe(true);
     expect(s.said()).not.toContain('Jumped');
     voice.stop();
     expect(voice.drops.filter((d) => /Jumped/.test(d.words))).toEqual([]);
-    // (A paid chip, a bank at the same landing: the name rides the figure it holds.)
+  });
+
+  it('q2: a paid figure standing as a later landing comes holds what was banked before it: the name is never under it, but its own line with its points (the critics\' second recheck k1)', () => {
+    /** Until the chip holds `pts`, then `ms` on; the time it came up. */
+    const upAt = (q: ReturnType<typeof sit>, pts: number, ms: number): number => {
+      let up = -1;
+      while (up < 0 && q.t() < 20_000) {
+        q.step();
+        if (q.chip() === pts) up = q.t();
+      }
+      q.warm(ms);
+      return up;
+    };
+    // (The figure alone, its line gone or never up, as a later landing comes: the landing's own line, with its points.)
     const p = sit(3);
     p.warm(3000);
-    p.router.handle([bank(4200), jump(['rock'])]);
-    p.warm(500);
+    p.hud.paid(4200);
+    expect(upAt(p, 4200, 1000)).toBeGreaterThan(0);
     expect(p.chip()).toBe(4200);
-    expect(p.chipSaid()).toBe('Jumped a rock');
+    expect((p.hud as unknown as { chipNear: boolean }).chipNear).toBe(false);
+    p.router.handle([jump(['rock'])]);
+    let seen = '';
+    let onChip = false;
+    for (let i = 0; i < 90; i++) {
+      p.step();
+      if (seen === '' && p.said().includes('Jumped a rock')) seen = p.said();
+      if (p.chipLine()) onChip = true;
+    }
+    expect(seen).toContain('150');
+    expect(onChip).toBe(false);
+    expect(p.chipSaid()).toBe('');
+    // (Keys run 1 at 36.9 s of the recheck's sitting: "+12,448" over "Jumped a pine", the figure and its paid line up
+    // 0.2 s before the jump. Now the name is its own line: it waits its 0.6 s under the paid line and drops for room,
+    // unmarked, so the next clear of its kind names it; nothing under the figure.)
+    const q = sit(3);
+    q.warm(3000);
+    q.router.handle([bank(4200)]);
+    expect(upAt(q, 4200, 200)).toBeGreaterThan(0);
+    q.router.handle([jump(['pine'])]);
+    let qChip = false;
+    for (let i = 0; i < 90; i++) {
+      q.step();
+      if (q.chipLine()) qChip = true;
+    }
+    expect(qChip).toBe(false);
+    expect(q.chipSaid()).toBe('');
+    voice.stop();
+    expect(voice.drops.map((d) => [d.words, d.dest])).toContainEqual(['Jumped a pine', DEST.combo]);
+  });
+
+  it('q2: a name is said once a run by its words: a charred pine after a pine is "Jumped over it" (the critics\' second recheck k5)', () => {
+    const s = sit(3);
+    s.warm(3000);
+    s.router.handle([jump(['pine'])]);
+    let pine = false;
+    for (let i = 0; i < 60; i++) {
+      s.step();
+      if (s.said().includes('Jumped a pine')) pine = true;
+    }
+    expect(pine).toBe(true);
+    s.warm(3000);
+    s.router.handle([jump(['charpine'])]);
+    let again = false;
+    let over = false;
+    for (let i = 0; i < 60; i++) {
+      s.step();
+      if (s.said().includes('Jumped a pine')) again = true;
+      if (s.said().includes('Jumped over it')) over = true;
+    }
+    expect(again).toBe(false);
+    expect(over).toBe(true);
   });
 
   it('q2: a kind is said once a run, marked once shown: under a race word the line waits its 0.6 s, drops, and the next clear names it', () => {
@@ -1958,6 +2028,45 @@ describe("The critics' recheck (q1)", () => {
 
 // Round 12 (q2, decision 7, seen at the recheck's sitting): a cleared thing's name stays with the chip it was drawn on.
 describe("the chip's name line", () => {
+  // (Round 12, q2, the critics' second recheck k1 and k4: the HUD's frame step, from source.)
+  it('is drawn only on the live chip its landing went into; a paid figure standing alone sends it to its own line', () => {
+    const line = (): SayLine => ({ key: '', until: -1e9, on: false });
+    // (A paid figure standing as the name waits: not drawn, and missed once its wait is out.)
+    const a = line();
+    expect(sayStep(a, CHIP_SAY_WAIT_MS, 'p12448', false, 0)).toBeNull();
+    expect(a.on).toBe(false);
+    expect(sayStep(a, CHIP_SAY_WAIT_MS, 'p12448', false, CHIP_SAY_WAIT_MS)).toBe('miss');
+    expect(a.on).toBe(false);
+    // (No chip: missed at the wait's end, not before.)
+    const b = line();
+    expect(sayStep(b, CHIP_SAY_WAIT_MS, '', false, 100)).toBeNull();
+    expect(sayStep(b, CHIP_SAY_WAIT_MS, '', false, CHIP_SAY_WAIT_MS)).toBe('miss');
+    // (The live chip: drawn, kept as that combo pays inside CHIP_SAY_MS, gone at its end.)
+    const c = line();
+    expect(sayStep(c, CHIP_SAY_WAIT_MS, 'live', false, 0)).toBe('draw');
+    expect([c.on, c.key]).toEqual([true, 'live']);
+    expect(sayStep(c, null, 'p2121', false, 600)).toBeNull();
+    expect([c.on, c.key]).toEqual([true, 'p2121']);
+    expect(sayStep(c, null, 'p2121', false, CHIP_SAY_MS)).toBeNull();
+    expect(c.on).toBe(false);
+    // ("Don't fall" burning, or the reveal over the chip: not drawn, missed once the wait is out; one drawn hides under it.)
+    const d = line();
+    expect(sayStep(d, CHIP_SAY_WAIT_MS, 'live', true, 0)).toBeNull();
+    expect(sayStep(d, CHIP_SAY_WAIT_MS, 'live', true, CHIP_SAY_WAIT_MS)).toBe('miss');
+    expect(d.on).toBe(false);
+    const e = line();
+    expect(sayStep(e, CHIP_SAY_WAIT_MS, 'live', false, 0)).toBe('draw');
+    expect(sayStep(e, null, 'live', true, 300)).toBeNull();
+    expect(e.on).toBe(false);
+    expect(sayStep(e, null, 'live', false, 600)).toBeNull();
+    expect(e.on).toBe(true);
+    // (The chip gone: the line goes, and a new combo's chip does not bring it back.)
+    expect(sayStep(e, null, '', false, 700)).toBeNull();
+    expect(e.on).toBe(false);
+    expect(sayStep(e, null, 'live', false, 800)).toBeNull();
+    expect(e.on).toBe(false);
+  });
+
   it('keeps to its combo as it pays, and goes when the chip goes or shows another figure', () => {
     expect(sayKeep('live', 'live')).toBe('live');
     expect(sayKeep('live', 'p2121')).toBe('p2121');
@@ -2086,7 +2195,9 @@ describe('the reveal leaving', () => {
     (n.revealSlot as unknown as FakeEl).replaceChildren();
     fire();
     expect(gone).toBe(1);
-    // (The HUD's side, Hud.revealGone: a figure up is reset, a figure not yet up is kept.)
+    // (The HUD's side, Hud.revealGone itself on a HUD of its paid hold, the critics' second recheck k4: a figure up is
+    // reset, a figure not yet up is kept.)
+    const revealGone = (h: PaidHold): void => Hud.prototype.revealGone.call({ paidHold: h } as unknown as Hud);
     const v = new Voice();
     v.start(3);
     const hold = new PaidHold(hudAsks().paid);
@@ -2097,10 +2208,13 @@ describe('the reveal leaving', () => {
       v.frame(t);
     }
     expect(hold.up).toBe(true);
-    if (hold.up) hold.reset();
+    revealGone(hold);
+    expect(hold.pts).toBe(0);
     expect(hold.frame(t + 16, false, false, v)).toBe(false);
     const wait = new PaidHold(hudAsks().paid);
     wait.paid(900, t);
     expect(wait.up).toBe(false);
+    revealGone(wait);
+    expect(wait.pts).toBe(900);
   });
 });

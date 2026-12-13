@@ -160,7 +160,7 @@ export interface FinishClose {
   name: string;
   kind: GhostKind;
   gap: string;
-  /** Under a tenth: the clocks read the same ("Just ahead of Juno Vale"), `gap` empty. */
+  /** Under a tenth: the clocks read the same ("Juno Vale just ahead"), `gap` empty. */
   hair?: boolean;
   at: number;
   shown?: boolean;
@@ -307,7 +307,7 @@ export class Notices {
       // (Round 12, q1: the mood's reveal holds the top while it is up; the start hold, app.ts liftStart, timed it.)
       // (Its picture plays out: nothing takes it, and right of way stands beside it, so it is counted until it goes.)
       // (Round 12, q2: its lines come over up to REVEAL_TIMING.T_GOAL, and the 1.5 s runs from the last: the card says when
-      // its last lands, reveal.ts, the critics' recheck v4.)
+      // its last lands, reveal.ts, the critics' recheck v4; counted again from its timeline's start, revealStart, k3.)
       if (this.revealSlot.childElementCount > 0) {
         const tail = Number((this.revealSlot.firstElementChild as HTMLElement | null)?.dataset?.tail);
         this.voice.force({ id: 'reveal', place: 'top', rank: RANK.reveal, words: 'reveal', fixed: true, tail: Number.isFinite(tail) && tail > 0 ? tail : REVEAL_TIMING.T_GOAL });
@@ -806,6 +806,16 @@ export class Notices {
    *  (the reveal hides the chip, gs-reveal-on) is not shown again: it came back for 0.26 s, 0.48 s before the goal's card,
    *  the one breach of the 1.5 s a new speaker met in the final count (keys, run 3; 283f274f's touch run 3 too). */
   onRevealGone: (() => void) | null = null;
+
+  /**
+   * Round 12 (q2, the critics' second recheck k3): the reveal's timeline has started, on its first frame after the card
+   * went in (reveal.ts; a run's first frame is often a long one): its last line lands `tail` ms from now, and the 1.5 s
+   * runs from there. The card's append forced its ask with the same tail, from the append: this is never earlier.
+   */
+  revealStart(tail: number): void {
+    if (!this.voice.on || this.revealSlot.childElementCount === 0) return;
+    this.voice.lastNew = Math.max(this.voice.lastNew, this.voice.t + tail);
+  }
 
   private prune(now: number): void {
     // Under a set piece's live chip a set piece's result or a danger waits as long as the chip; a race, a stage, a

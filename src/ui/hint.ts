@@ -127,30 +127,21 @@ function pill(kind: HintKind, mode: InputMode): HTMLElement {
   const g = glyphs(l, w);
   if (g.length) el.append(h('span', 'gs10-glyphs', ...g));
   // (Round 12, q2, q1's item 11: the boost's cost under its instruction, before the press: "Press to boost / Costs one
-  // save". Done, the instruction ticks and the cost takes its line, as DECISIONS 441 has it: costOf.)
+  // save". Done, the instruction ticks and the pill stands as it was: the critics' second recheck t6, retire.)
   if (l === 'boost') el.append(h('span', 'gs10-say', words, h('span', 'gs10-cost', th('hint.boost.done'))));
   else el.append(words);
   return el;
 }
 
 /** A pill turned into its done state: a check, its glyphs kept (the key or button that did it), and its words (the
- *  jump's own: "Good jump"). (Round 11, clear5: the boost's keeps its instruction, ticked, and says its cost after:
- *  `costOf`.) */
+ *  jump's own: "Good jump"). (Round 11, clear5: the boost's keeps its instruction, ticked; round 12, q2: and its cost
+ *  under it, as it stood.) */
 function doneOf(el: HTMLElement, kind: HintKind): void {
   el.classList.add('is-done');
   const verb = el.querySelector('.gs10-verb');
   if (verb && LESSON[kind] === 'jump') verb.textContent = th('hint.jump.done');
   if (verb && LESSON[kind] === 'crouch') verb.textContent = th('hint.crouch.done');
   el.prepend(h('span', 'gs10-check', icon('check')));
-}
-
-/** Round 11 (clear5, DECISIONS 441): the boost's done pill, once its ticked instruction has had its DONE_MS, says what
- *  the boost cost ("Costs one save"), its check and its key kept. The blind pairs chose the instruction kept up with its
- *  tick over the cost in its place (clear4's pairs 03 and 19); the sheet's readers learnt the spend from the cost. */
-function costOf(el: HTMLElement): void {
-  const verb = el.querySelector('.gs10-verb');
-  if (verb) verb.textContent = th('hint.boost.done');
-  el.querySelector('.gs10-cost')?.remove();
 }
 
 // ---------------------------------------------------------------- the layer
@@ -276,13 +267,10 @@ export class Hint {
       for (const x of Array.from(o.root.querySelectorAll('.gs10-spot, .gs10-pool'))) if (!x.contains(lesson)) x.remove();
       o.root.classList.add('is-leaving');
       if (LESSON[done] === 'boost') {
-        // (Round 11, clear5: the instruction ticked, then its cost: costOf.)
-        window.setTimeout(() => {
-          if (!o.root.isConnected) return;
-          costOf(lesson);
-          if (!this.kind) this.said.textContent = th('hint.boost.done');
-          this.onLayout();
-        }, DONE_MS);
+        // (Round 11, clear5: the instruction ticked, then its cost in the instruction's place, DECISIONS 441. Round 12,
+        // q2: the cost stands under the instruction from the start, pill; the critics' second recheck t6: so the done
+        // pill keeps both lines as they stood, ticked, for the same time. The cost again in the instruction's place said
+        // nothing new, yet came as a new thing 1.8 s on, and the reader heard it twice: its words are in the lesson's.)
         window.setTimeout(out, DONE_MS + BOOST_DONE_MS);
       } else window.setTimeout(out, DONE_MS);
     } else out();
