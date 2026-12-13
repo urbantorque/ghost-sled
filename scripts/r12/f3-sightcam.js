@@ -35,7 +35,7 @@ async (page) => {
   } else await page.keyboard.press('Space');
   // (Past the press: the recorder's evaluate is no longer the page's first gesture.)
   await page.waitForFunction(() => { const g = window.__gs; return !!g && g.phase === 'run' && !!g.run && !!g.run.sim; }, null, { timeout: 40000 }).catch(() => {});
-  await page.evaluate(() => {
+  await page.evaluate((gi) => {
     const g = window.__gs;
     const rec = (window.__f3Frames = []);
     const tips = (window.__f3Tips = []);
@@ -56,7 +56,7 @@ async (page) => {
         d.x = -e[8];
         d.y = -e[9];
         d.z = -e[10];
-        const q = sim.charmGates[(window.__f3Cfg && window.__f3Cfg.gate) || 0];
+        const q = sim.charmGates[gi];
         rec.push({
           tick: sim.tick,
           sx: sim.s.x,
@@ -81,16 +81,16 @@ async (page) => {
       requestAnimationFrame(step);
     };
     requestAnimationFrame(step);
-  });
+  }, c.gate);
   const simNow = () =>
-    page.evaluate(() => {
+    page.evaluate((gi) => {
       const g = window.__gs;
       const sim = g && g.run && g.run.sim;
       if (!sim) return null;
-      const q = sim.charmGates[(window.__f3Cfg && window.__f3Cfg.gate) || 0];
+      const q = sim.charmGates[gi];
       const lines = sim.mx && sim.mx.lines ? sim.mx.lines.map((l) => `${l.ground} ${Math.round(l.lamps[0].z)}-${Math.round(l.lamps[l.lamps.length - 1].z)}`) : null;
       return { tick: sim.tick, z: sim.s.z, x: sim.s.x, speed: sim.s.speed, crashed: !!sim.s.crashed, gate: q ? { z: q.z, lane: q.lane } : null, lines, lineAt: sim.mx ? sim.mx.lineAt : null, phase: g.phase };
-    }).catch(() => null);
+    }, c.gate).catch(() => null);
   const still = async (name) => {
     const file = `${c.mode}-${name}.png`;
     await page.screenshot({ path: `${c.out}${file}` }).catch(() => {});
