@@ -33,7 +33,7 @@ ALL="ms: [1, 2, 3, 4, 5, 7, 0, 6]"
 JOBS="${*:-keys showdown showdown-low roof tip-keys touch390 tip-touch touch320}"
 jk() { # a job's config and save
   case "$1" in
-    keys|showdown|showdown-low) echo "cg-1280-headless.config.json SAVE1" ;;
+    keys|keys-a|showdown|showdown-low) echo "cg-1280-headless.config.json SAVE1" ;;
     roof) echo "cg-1280-headless.config.json SAVE5" ;;
     tip-keys) echo "cg-1280-headless.config.json SAVE1D" ;;
     touch390) echo "mobile-headless.config.json SAVE1" ;;
@@ -48,6 +48,9 @@ for i in "${!JA[@]}"; do
   [ -n "$n" ] && [ "$(jk "$j")" = "$(jk "$n")" ] && NEXT="r12 $(jk "$n" | cut -d' ' -f1)"
   case "$j" in
     keys) gjob keys cg-1280-headless.config.json "$SAVE1" "$ALL, mode: 'start'" ;;
+    # (15 December, 05:20: Frostfang, Ember, Sakura and Lanternfall again by keys: in the first sitting's keys job they met
+    # servers a heavy job's cleanup had stopped.)
+    keys-a) gjob keys-a cg-1280-headless.config.json "$SAVE1" "ms: [1, 2, 3, 4], mode: 'start'" ;;
     touch390) gjob touch390 mobile-headless.config.json "$SAVE1" "$ALL, mode: 'start', touch: true" ;;
     touch320) gjob touch320 phone320-headless.config.json "$SAVE1" "$ALL, mode: 'start', touch: true" ;;
     tip-keys) gjob tip-keys cg-1280-headless.config.json "$SAVE1D" "ms: [4], mode: 'tip575'" ;;
