@@ -7373,3 +7373,62 @@ for each run, set pieces as the peaks, and room on the GPU spent on a sharper pi
        - Market Day's pool bar is read again on the bundled pools when F3 makes them.
      - *Suite* (main lane, heavy slot, no browser open): `1bca99f0`, tsc clean, 179 files, 3,013 tests passed. The
        merged tree is `r12-f3`'s plus 469's rails.
+
+471. **`f3`'s follow-up merges: Lanternfall's first gate at 575 m, drawn over the Cloud Sea, and the line cards by the
+     rider's ground** (merge `4b5eb506`; `f3`'s notes, "The arches and the Cloud Sea", "For the main lane"; the fresh
+     critics' `shots/r12/critics/recheck2-f3-code.json` and `recheck2-f3-stills.json`).
+     - *The draw order* (`e1486c7f`, its edges `0a08b438`; the renderer's, not behind bit 30):
+       - While the Cloud Sea's sheet is drawn, `charmgates.ts` `archDraw` draws everything in the arches' draw by its
+         lowest foot and highest point against the sheet's top:
+         - wholly over it: after the sheet;
+         - wholly under it: before the sheet;
+         - across it: after the sheet, cut at the top.
+       - On Low it reads Low's one sheet, 15.6 m lower. Elsewhere, and from 655 m, the arches stay at 2.
+       - Both critics confirm it for every gate in reach today. The stills at 575 m by keys show all three arches whole
+         on the brow, under the tag row.
+       - It changes two things in round 11's game, on every Lanternfall run:
+         - a showdown marker on the upper course shows its light over the sea, where the sheet painted over it (not
+           yet seen in a still);
+         - the 110 m start pack's arches are drawn after the small see-through things near them (stills on Low and
+           High: whole).
+     - *575 m is back on Lanternfall* (`902242f2`, the revert of `a864dfe2`):
+       - Where it applies: inside the window, from a save's run 2. Also a Lanternfall Trial, a Long Night leg, a
+         mirrored run and any chaos. A Daily, a Cup and every other mountain keep 110 m with the hold.
+       - The hold: past `HOLD_GATE_M` (200), so no start hold. The run starts as any other.
+       - The owner's pick 3 ("from run 2 the first gate stands where the field has spread") now holds on Lanternfall.
+       - The bundled pools' ghosts are round 11's records. They steer toward the undrawn 110 m arches until F3 makes
+         the pools again, and old bests, grudges and links do so for good. Lanternfall's pool goes on F3's list.
+       - The odds at 575 m:
+         - the first try's Cloud Sea 68% (74% at 110 m);
+         - the bot's Lamp Road 13% (23% at 110 m, not traced; to the measuring lane);
+         - Still kind 1.180 against round 11's 1.202.
+     - *The grid with 575 m* (the critics' d2; `fdca692c`, 144 rides, `--price` refused none):
+       - The worst cell is d1-alt at +9.9%, within the 10% bar, as at 110 m.
+       - One pilot moves 0.1 point. `BEST_PAY_PER_S` stays 2, with 0.1 point of room.
+     - *The line cards by the rider's ground* (`2818c33d` and `52ceace4`, in place of `78dc56b2`; the critics' d1
+       and d11):
+       - Inside the window a line's card goes up only for a rider on its ground. The roofs are 2 m or more over the
+         street on the side the sled is on; anything lower is the street.
+       - The card lab: a roof rider gets the roof card 5.1 s out and no street card, and a street rider the street card
+         3.8 to 7.5 s out and no roof card. A climber gets one, then the other.
+       - The main lane's two calls on `f3`'s questions:
+         - **The result's key stays round 11's last-carded line.** A street rider's last card is the street line, so
+           its "Missed a lamp" is said. A climber is not told of a line left behind over the roof card. `beatsui.ts`
+           is not touched.
+         - **The side check stays.** A rider on the left roofs gets no card for Gablefall's first roof line, which
+           hangs on the right roofs: they cannot ride its lamps. Round 11 gave every rider that card.
+       - Outside the window it is round 11's, tick for tick.
+     - *The critics' other findings:*
+       - d5's comments: `almanac.ts`, `course.ts` (`charmGateZs[0]` is always `START_GATE_Z`).
+       - d7's tests: the gate tests read 575 m from the table and check every week's Trial; the card test fails on a
+         line carded twice.
+       - d8 to d10 and e2, e4, e5, e8 are in the notes.
+       - `q2`'s:
+         - e1, the phone row at the screen's edges;
+         - e3, the first gate's row under 3 s at 110 m from run 2;
+         - e2 and d6, the gate tip;
+         - the lamp count chip seen only at four lamps.
+       - e7 (the ghosts' dots on the middle arch's sign) is `q1`'s. It is listed for the people pass.
+       - The `voice.ts`, `app.ts` and `hints.ts` comments take Lanternfall's exception at `q2`'s merge.
+     - *Suite* (main lane, heavy slot, no browser open): `4b5eb506`, tsc clean, 181 files, 3,025 tests passed
+       (`shots/r12/main/suite-f3b.log`). The merged tree is `r12-f3`'s plus 470 and the measuring briefs.
