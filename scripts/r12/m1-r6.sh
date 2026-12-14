@@ -4,7 +4,9 @@
 #   eleven, twenty, again, walk1, eleven-t   results to read a verdict on (R0's r12-r0-capture.js, r1's jobs), dev 4917
 #   rung     a finished race's results whose Run Again names the ladder's rung (q2's R-C, m1-stills.js), release 4916
 #   finish   ten finishes, some close, the HUD on (m1-close.js, b1's probe carried), dev 4917
-# Guarded as the count (m1-guard.sh), a take a job, the slot given back after each.
+# Guarded as the count (m1-guard.sh). Jobs on one config ride one take of the slot (m1-guard.sh's NEXT), in batches of
+# about 20 minutes: starts, walk1 and eleven; twenty, again and rung (the one job that leaves a save's init script on
+# the page, so last); finish; eleven-t. The fixture saves are loaded by the URL, so a batch's jobs never share one.
 #   bash scripts/r12/m1-r6.sh [job ...]
 LANE=r12-m1-r6
 BUDGET_S=${BUDGET_S:-10800}
@@ -18,7 +20,21 @@ cap() { # job cfg touch save from runs skills seed
   local ev="warm $DEV $DEV; playwright-cli -s=\"$S\" eval \"window.__t11c = { base: '$DEV', out: '$dir', tag: '$1', tier: 'high', touch: $3, save: '$4', from: $5, runs: $6, skills: [$7], seed: $8, every: 6 }\" >/dev/null 2>&1"
   run3 r12 "r6-$1" "$2" "$dir" "$ev" "$WT/scripts/playtest/r12-r0-capture.js" 1600 "$dir/result.json"
 }
-for j in ${*:-starts rung finish eleven twenty again walk1 eleven-t}; do
+JOBS="${*:-starts walk1 eleven twenty again rung finish eleven-t}"
+cfgof() {
+  case "$1" in
+    starts|walk1|eleven|twenty|again|rung) echo cg-907-headless.config.json ;;
+    finish) echo cg-1280-headless.config.json ;;
+    eleven-t) echo cg-800-headless.config.json ;;
+  esac
+}
+read -r -a JA <<< "$JOBS"
+for i in "${!JA[@]}"; do
+  j="${JA[$i]}"; n="${JA[$((i + 1))]:-}"
+  NEXT=""
+  # (A batch ends after eleven and after rung; rung's save stays in the page.)
+  case "$j" in eleven|rung) n="" ;; esac
+  [ -n "$n" ] && [ "$(cfgof "$j")" = "$(cfgof "$n")" ] && NEXT="r12 $(cfgof "$n")"
   case "$j" in
     starts)
       dir="$OUT/r6/starts/"; mkdir -p "$dir"

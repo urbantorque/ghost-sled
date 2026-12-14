@@ -105,9 +105,27 @@ wait_take() {
 }
 # A guarded try: wait for the machine, take, check again, open, run the job's run-code watched. Sets VOID.
 # try <side> <name> <cfg> <outdir> <evalcmd> <script> <timeout> <result>
+# A batch (15 December, 03:05, m2 holding the slot 20 min a turn): a caller sets NEXT="<side> <cfg>" before a job when
+# the job after it rides the same servers and config and puts no other save in the page (an init script stays on the
+# page, and Playwright leaves their order undefined), and the browser and the slot are kept for it. A void, or a next
+# job that differs, gives the slot back as before. A batch is kept under about 25 minutes.
+OPEN=""; MINE=""
 try() {
-  local side="$1" name="$2" cfg="$3" dir="$4" ev="$5" scr="$6" tmo="$7" res="$8" w k
+  local side="$1" name="$2" cfg="$3" dir="$4" ev="$5" scr="$6" tmo="$7" res="$8" w k mine=""
   VOID=0
+  if [ "$HELD" = 1 ] && [ "$OPEN" = "$side $cfg" ] && [ -n "${MINE:-}" ]; then
+    look
+    if [ "$TOPS" = "$MINE" ] && [ -z "$AUTOS" ] && [ "$BAT" = 2 ] && [ "$DOTA" = 0 ]; then
+      say "$name: kept slot1 and the browser from the job before (cpu $CPU, battery $BAT)"
+      mine="$MINE"
+    else
+      say "$name: the kept browser is not alone (browsers $TOPS, automation '$AUTOS', battery $BAT): gave it back"
+      give "$name"
+    fi
+  elif [ "$HELD" = 1 ]; then
+    give "$name (the batch before)"
+  fi
+  if [ -z "$mine" ]; then
   wait_take || { GIVEUP=1; return 1; }
   servers "$side" || { GIVEUP=1; return 1; }
   w=$(bash "$SLOT" take "$LANE" | tail -1)
@@ -121,8 +139,10 @@ try() {
   say "$name: took $w (cpu $CPU, battery $BAT)"
   playwright-cli -s="$S" open --config="$CFGS/$cfg" > "$dir/open.log" 2>&1 || { sleep 3; playwright-cli -s="$S" open --config="$CFGS/$cfg" >> "$dir/open.log" 2>&1; }
   look
-  local mine="$TOPS"
+  mine="$TOPS"
   if [ -z "$mine" ] || [ "${mine#*,}" != "$mine" ] || [ -n "$AUTOS" ]; then say "$name: after the open the browsers are '$mine' (automation '$AUTOS'): void"; VOID=1; give "$name"; return 1; fi
+  MINE="$mine"; OPEN="$side $cfg"
+  fi
   eval "$ev"
   local t0; t0=$(date +%s)
   ( timeout "$tmo" playwright-cli -s="$S" --raw run-code --filename="$scr" 2>&1 | grep -v '^[╔║╚]' | grep -v '^$' > "$res" ) &
@@ -145,12 +165,13 @@ try() {
   done
   wait $rp 2>/dev/null
   say "$name: done in $(($(date +%s) - t0)) s$([ $VOID = 1 ] && echo ' (void)'): $(head -c 140 "$res")"
-  give "$name"
+  if [ $VOID = 0 ] && [ -n "${NEXT:-}" ] && [ "$NEXT" = "$side $cfg" ]; then say "$name: keeping the slot and the browser for the next job"
+  else give "$name"; fi
   [ $VOID = 0 ]
 }
 give() {
   playwright-cli -s="$S" close >/dev/null 2>&1
-  bash "$SLOT" give "$LANE" >/dev/null; HELD=0
+  bash "$SLOT" give "$LANE" >/dev/null; HELD=0; OPEN=""; MINE=""
   say "$1: gave the slot back"
   sleep 11
 }

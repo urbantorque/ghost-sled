@@ -5,7 +5,9 @@
 // 575 m from run 2 twice, by keys (1280x720) and by touch (390x844), from the gates sitting (m1-gates.js, its 3 s, 2 s
 // and 1 s stills). The readers' order is shuffled by seed; the key (source, run, gate, arches left to right, frames)
 // is written beside the readers' folder, never in it.
-//   node scripts/r12/m1-gate-packets.mjs <count dir> <gates dir> <neutral dir> <key.json> [--seed 12]
+//   node scripts/r12/m1-gate-packets.mjs <count dir> <gates dir> <neutral dir> <key.json> [--seed 12] [--part count|lf]
+//   --part count: the count's eight only, reader-01 to reader-08 (the gates sitting not yet sat); --part lf: Lanternfall's
+//   two only, reader-09 and reader-10, into the same neutral folder (nothing removed), their key in <key.json>.
 import { copyFileSync, existsSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { readReport } from './q0-count-digest.mjs';
@@ -14,11 +16,13 @@ import { approaches, charmTable } from './q0-readers.mjs';
 const args = process.argv.slice(2);
 const si = args.indexOf('--seed');
 const seed = si >= 0 ? Number(args.splice(si, 2)[1]) : 12;
+const pi = args.indexOf('--part');
+const part = pi >= 0 ? args.splice(pi, 2)[1] : 'all';
 const [countDir, gatesDir, neutral, keyFile] = args;
 const C = charmTable();
 
 const pick = [];
-for (const form of ['keys', 'touch']) {
+for (const form of part === 'lf' ? [] : ['keys', 'touch']) {
   const R = readReport(join(countDir, `${form}.json`));
   const got = approaches(R, form).filter((g) => g.run === 2 || g.run === 3);
   for (const g of got) for (const k of [3, 2, 1]) g.ks[k] = join(countDir, form, g.ks[k].split(/[\\/]/).pop());
@@ -28,10 +32,10 @@ for (const form of ['keys', 'touch']) {
   pick.push(four);
 }
 const count8 = [];
-for (let i = 0; i < 4; i++) count8.push(pick[0][i], pick[1][i]);
+if (part !== 'lf') for (let i = 0; i < 4; i++) count8.push(pick[0][i], pick[1][i]);
 
 const lf = [];
-for (const [job, form] of [['keys', 'keys 1280x720'], ['touch390', 'touch 390x844']]) {
+for (const [job, form] of part === 'count' ? [] : [['keys', 'keys 1280x720'], ['touch390', 'touch 390x844']]) {
   const R = readReport(join(gatesDir, job, 'result.json'));
   const L = (R.loads || []).find((l) => l.m === 4);
   if (!L) { console.error(`no Lanternfall load in ${job}`); continue; }
@@ -49,11 +53,12 @@ const all = [...count8, ...lf];
 let s = seed >>> 0;
 const rnd = () => ((s = (s * 1664525 + 1013904223) >>> 0) / 2 ** 32);
 const order = all.map((g, i) => ({ g, r: rnd(), i })).sort((a, b) => a.r - b.r).map((x) => x.g);
-if (existsSync(neutral)) rmSync(neutral, { recursive: true });
+if (part !== 'lf' && existsSync(neutral)) rmSync(neutral, { recursive: true });
 mkdirSync(neutral, { recursive: true });
+const first = part === 'lf' ? 9 : 1;
 const key = [];
 order.forEach((g, i) => {
-  const code = `reader-${String(i + 1).padStart(2, '0')}`;
+  const code = `reader-${String(i + first).padStart(2, '0')}`;
   mkdirSync(join(neutral, code));
   [3, 2, 1].forEach((k, j) => copyFileSync(g.ks[k], join(neutral, code, `${j + 1}.jpg`)));
   const arches = g.offers.filter((o) => o >= 0).map((o) => ({ id: o, ...C[o] }));

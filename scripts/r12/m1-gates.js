@@ -24,7 +24,10 @@ async (page) => {
   page.on('pageerror', (e) => msgs.push({ at, type: 'pageerror', text: String(e).slice(0, 300) }));
   const wait = (ms) => page.waitForTimeout(ms);
   if (c.save) await page.addInitScript((s) => localStorage.setItem('ghostsled.save.v1', s), JSON.stringify(c.save));
+  // (One recorder a document, if a batch's earlier job left its init script on the page.)
   await page.addInitScript(() => {
+    if (window.__m1recOn) return;
+    window.__m1recOn = true;
     window.__m1rec = [];
     window.__m1tips = [];
     let n = 0;
