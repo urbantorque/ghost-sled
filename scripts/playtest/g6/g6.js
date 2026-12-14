@@ -61,17 +61,97 @@ async (page) => {
       const s = g.scaler;
       s.frame = () => {};
       s.go(0);
+      // (Round 12, the m2 lane: the session's first want, n5's "every set piece lost". The pilot wins one piece a run: the
+      // first down the run whose verb a line or a pace wins (`winPiece`). From just before it, it is carried on that
+      // piece's line: under each bell or through each gate where its x is (peal, stacks, gates, beam: a gate that swings
+      // is not ridden), through the rings on the flight their middles lie on (rings), or faster than the piece's pace
+      // (collapse, split, race: a collapse's fall in the window runs at the rider's own entry speed, so the sled enters at
+      // 30 m/s and rides on at 46). Pinned as the carry is, before each tick, never through a fall; the piece's own
+      // judging decides it. One source: scripts/r12/m2-assist-lab.ts reads it from between the two marks below and
+      // rides it on round-12's base and head sims with no browser.)
+      /* assist:begin */
+      const assist = (sim, st) => {
+        const p = st.p;
+        const q = sim.s;
+        const cc = sim.course;
+        st.on = false;
+        if (!p || st.done || q.crashed || q.tumble > 0) return false;
+        const z = q.z;
+        const pin = (x, y, sp, dxdz, dydz, ground) => {
+          q.x = x;
+          q.y = y;
+          q.vz = sp;
+          q.vx = dxdz * sp;
+          q.vy = dydz * sp;
+          q.speed = sp;
+          q.grounded = ground;
+          q.heading = Math.atan2(q.vx, q.vz);
+          q.velHeading = q.heading;
+          q.invuln = 10;
+          st.on = true;
+          return true;
+        };
+        const v = p.verb;
+        if (v === 'collapse' || v === 'split' || v === 'race') {
+          if (z < p.z0 - 80 || z > p.z1 + 2) return false;
+          const sp = z < p.z0 ? 30 : Math.max(46, (p.pace || 0) * 1.3);
+          const x = cc.safeX(z);
+          return pin(x, cc.ground(x, z), sp, (cc.safeX(z + 1) - cc.safeX(z - 1)) / 2, 0, true);
+        }
+        if (v === 'rings') {
+          const R = p.rings;
+          if (R.length < 3 || z < R[0].z - 12 || z > R[R.length - 1].z + 1) return false;
+          const [a, b, c] = R;
+          // (The quadratic through the three rings' middles: their x lie on a line, their y on the flight's parabola. The
+          // sled's y is half a metre under its middle, as pickups() reads it.)
+          const L = (zz, f) =>
+            (f(a) * ((zz - b.z) * (zz - c.z))) / ((a.z - b.z) * (a.z - c.z)) +
+            (f(b) * ((zz - a.z) * (zz - c.z))) / ((b.z - a.z) * (b.z - c.z)) +
+            (f(c) * ((zz - a.z) * (zz - b.z))) / ((c.z - a.z) * (c.z - b.z));
+          const X = (zz) => L(zz, (r) => r.x);
+          const Y = (zz) => L(zz, (r) => r.y - 0.5);
+          const x = X(z);
+          const gy = cc.ground(x, z);
+          const y = Y(z);
+          const sp = Math.max(24, q.speed);
+          const dx = X(z + 0.5) - X(z - 0.5);
+          if (y <= gy + 0.05) return pin(x, gy, sp, dx, 0, true);
+          return pin(x, y, sp, dx, Y(z + 0.5) - Y(z - 0.5), false);
+        }
+        if (v === 'peal' || v === 'stacks' || ((v === 'gates' || v === 'beam') && p.gates.every((g) => !(g.amp > 0)))) {
+          const P = v === 'gates' || v === 'beam' ? p.gates : p.targets;
+          if (!P.length || z < P[0].z - 40 || z > P[P.length - 1].z + 2) return false;
+          let i = 0;
+          while (i < P.length - 1 && P[i].z < z) i++;
+          const t = P[i];
+          const pr = i > 0 && P[i - 1].z < z ? P[i - 1] : null;
+          const az = pr ? pr.z : P[0].z - 40;
+          const ax = pr ? pr.x : cc.safeX(az);
+          const bz = t.z - 10;
+          const xAt = (zz) => (zz >= bz ? t.x : ax + ((t.x - ax) * Math.max(0, zz - az)) / Math.max(1, bz - az));
+          const x = xAt(z);
+          return pin(x, cc.ground(x, z), 30, xAt(z + 0.5) - xAt(z - 0.5), 0, true);
+        }
+        return false;
+      };
+      /* assist:end */
+      const ASSISTED = ['collapse', 'split', 'race', 'rings', 'peal', 'stacks', 'gates', 'beam'];
       // The safe-line pilot (r11-looks-strip.js's), and a log of what each run meets, from the sim's own events.
       window.__g6s = {
         log: [],
-        pilot(run) {
+        piece: null,
+        pilot(run, winPiece) {
           const sim = run.sim;
           const cc = sim.course;
           const lg = window.__g6s.log;
+          // (The piece this run wins, if it can: the first down the run that the assist rides. A gate piece that swings is
+          // passed over for the next.)
+          const p = winPiece ? sim.plays.find((pl) => ASSISTED.includes(pl.verb) && (!(pl.verb === 'gates' || pl.verb === 'beam') || pl.gates.every((g) => !(g.amp > 0)))) || null : null;
+          const st = (window.__g6s.piece = { p, done: false, result: null, at: null, on: false, key: p ? p.key : null, verb: p ? p.verb : null, z0: p ? Math.round(p.z0) : null, z1: p ? Math.round(p.z1) : null });
           run.input = {
             sample: () => {
               const q = sim.s;
-              if (window.__g6s.carry > 0) return { steer: 4, action: false };
+              if (window.__g6s.carry > 0 || st.on) return { steer: 4, action: false };
               if (!q.grounded) return { steer: 4, action: false };
               const look = q.z + 4 + q.speed * 0.35;
               const err = Math.atan2(cc.safeX(look) - q.x, look - q.z) - q.velHeading + (cc.safeX(q.z) - q.x) * 0.08;
@@ -94,9 +174,15 @@ async (page) => {
               q.heading = Math.atan2(q.vx, q.vz);
               q.velHeading = q.heading;
               q.invuln = 10;
-            }
+            } else assist(sim, st);
             const out = step(inp);
             for (const e of sim.events) {
+              if (st.p && !st.done && e.type === 'moment' && e.index === st.p.index && (e.phase === 'won' || e.phase === 'lost')) {
+                st.done = true;
+                st.result = e.phase;
+                st.at = Math.round(q.z);
+                st.on = false;
+              }
               if (e.type === 'moment' && (e.phase === 'won' || e.phase === 'lost' || e.phase === 'start')) lg.push('piece ' + e.index + ' ' + e.phase + ' @' + Math.round(q.z));
               else if (e.type === 'tumble' && e.phase === 'start') lg.push('fall @' + Math.round(q.z));
               else if (e.type === 'chaos' && e.phase === 'start') lg.push('chaos ' + e.event + ' @' + Math.round(q.z));
@@ -111,7 +197,11 @@ async (page) => {
       return { tier: g.tiers.tier, antialias: gl.getContextAttributes().antialias, canvas: [w.renderer.domElement.width, w.renderer.domElement.height], gpuName: dbg ? gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL) : '', timer: !!(g.gpuTimer && g.gpuTimer.available) };
     }, { tier, fullSnow: c.fullSnow });
     const cdp = await ctx.newCDPSession(p);
-    if (c.throttle > 1) await cdp.send('Emulation.setCPUThrottlingRate', { rate: c.throttle });
+    // (Round 12, the m2 lane: the throttle from the press of run `throttleFrom`, the first timed run by default. Run 1 is
+    // never timed; at 1x it rides in a little over real time where at 6x its carry to the line lags the clock, and it
+    // leaves runs 2 and 3 the same save, field and tier: the tier is forced, so 1x never steps it up.)
+    const throttleFrom = c.throttleFrom ?? c.measureFrom;
+    if (c.throttle > 1 && throttleFrom <= 1) await cdp.send('Emulation.setCPUThrottlingRate', { rate: c.throttle });
     await p.waitForTimeout(c.look);
     const take = (on) =>
       p.evaluate(([on, throttle]) => {
@@ -133,8 +223,9 @@ async (page) => {
     const runs = [];
     for (let r = 1; r <= c.runs; r++) {
       const timed = r >= c.measureFrom;
+      if (c.throttle > 1 && r > 1 && r === throttleFrom) await cdp.send('Emulation.setCPUThrottlingRate', { rate: c.throttle });
       const pressed = await p.evaluate(
-        ([seed, first]) => {
+        ([seed, first, pin]) => {
           let sd = seed;
           Math.random = function () {
             sd = (sd + 1831565813) >>> 0;
@@ -146,13 +237,19 @@ async (page) => {
           const g = window.__gs;
           window.__g6s.carry = 0;
           window.__g6s.log = [];
+          // (Round 12, the m2 lane: the session's second want. Run Again follows the results' one button, chosen as the
+          // results are built: "Today's Daily" when the Daily's field has come by then, a duel's home ground, else this
+          // mountain (app.ts followAgain). So run 2 rode Pinecrest on one page of batch 11 and the Daily on three. With
+          // `pinMountain` the button's place is read and cleared, and every run rides the page's mountain.)
+          const button = first ? null : g.againTo === undefined ? 'unread' : g.againTo;
+          if (pin && !first) g.againTo = null;
           if (first) g.ride();
           else g.runAgain();
-          return g.phase;
+          return [g.phase, button];
         },
-        [c.seed + r, r === 1],
+        [c.seed + r, r === 1, c.pinMountain],
       );
-      const rec = { run: r, timed, pressedIn: pressed };
+      const rec = { run: r, timed, pressedIn: pressed[0], button: pressed[1] };
       try {
         await p.waitForFunction(() => window.__gs.phase === 'run' && window.__gs.run && window.__gs.run.sim, null, { timeout: 120000, polling: 100 });
       } catch {
@@ -162,17 +259,24 @@ async (page) => {
       }
       Object.assign(
         rec,
-        await p.evaluate(() => {
+        await p.evaluate((wp) => {
           const g = window.__gs;
-          window.__g6s.pilot(g.run);
+          window.__g6s.pilot(g.run, wp);
           const gm = g.ghosts;
           let ghosts = null;
           for (const k of ['tracks', 'entries', 'field', 'list']) if (gm && Array.isArray(gm[k])) ghosts = gm[k].length;
           return { mountain: g.mountain && g.mountain.id, night: !!g.night, ghosts, plays: g.run.sim.plays.length, finishZ: Math.round(g.run.sim.course.finishZ) };
-        }),
+        }, c.winPiece),
       );
       await take(timed);
       await p.waitForFunction(() => window.__gs.phase !== 'run', null, { timeout: c.ride * 1000, polling: 500 }).catch(() => {});
+      // (Round 12, the m2 lane: the ride part holds on past `ride` s while the piece the pilot is winning is still ahead
+      // or under way, up to `rideMore` s more, and `pieceAfter` s past its end, so its win's response is timed in it.)
+      const pending = await p.evaluate(() => { const st = window.__g6s.piece; const g = window.__gs; return !!(st && st.p && !st.done && g.phase === 'run' && g.run && !g.run.sim.s.crashed); });
+      if (pending) {
+        await p.waitForFunction(() => { const st = window.__g6s.piece; return window.__gs.phase !== 'run' || st.done; }, null, { timeout: c.rideMore * 1000, polling: 250 }).catch(() => {});
+        await p.waitForTimeout(c.pieceAfter * 1000);
+      }
       rec.ride = await take(false);
       const st = await p.evaluate(() => {
         const g = window.__gs;
@@ -195,7 +299,8 @@ async (page) => {
         await p.evaluate(() => {
           const g = window.__gs;
           const s = g.run ? g.run.sim : null;
-          return { end: { phase: g.phase, finished: s ? !!s.s.finished : null, crashed: s ? !!s.s.crashed : null, distance: s ? Math.round(s.distance) : null, momentsWon: s && s.stats ? s.stats.momentsWon : null }, met: window.__g6s.log.slice(0, 40) };
+          const pc = window.__g6s.piece;
+          return { end: { phase: g.phase, finished: s ? !!s.s.finished : null, crashed: s ? !!s.s.crashed : null, distance: s ? Math.round(s.distance) : null, momentsWon: s && s.stats ? s.stats.momentsWon : null }, piece: pc ? { key: pc.key, verb: pc.verb, z0: pc.z0, z1: pc.z1, result: pc.result, at: pc.at } : null, met: window.__g6s.log.slice(0, 40) };
         }),
       );
       runs.push(rec);
@@ -221,7 +326,7 @@ async (page) => {
     return { name: c.name, cfg: c, mode: 'session', loadMs, meta, runs, parts, errors: errors.slice(0, 20) };
   };
   const c = Object.assign(
-    { name: 'x', base: 'http://127.0.0.1:4922/', side: 'a', m: 0, tier: 'reached', w: 1280, h: 720, throttle: 6, from: 600, speed: 30, warm: 8000, seconds: 15, fullSnow: true, q: '', mode: 'cruise', saveFile: 'C:/Users/roger/OneDrive/Desktop/Ghost Sled/shots/r11/perf0/fixtures/mid-50.json', runs: 3, measureFrom: 2, seed: 436, ride: 40, carry: 90, approach: 150, results: 3, resultsHold: 4.5, look: 3000 },
+    { name: 'x', base: 'http://127.0.0.1:4922/', side: 'a', m: 0, tier: 'reached', w: 1280, h: 720, throttle: 6, from: 600, speed: 30, warm: 8000, seconds: 15, fullSnow: true, q: '', mode: 'cruise', saveFile: 'C:/Users/roger/OneDrive/Desktop/Ghost Sled/shots/r11/perf0/fixtures/mid-50.json', runs: 3, measureFrom: 2, seed: 436, ride: 40, carry: 90, approach: 150, results: 3, resultsHold: 4.5, look: 3000, winPiece: true, pinMountain: true, rideMore: 45, pieceAfter: 3 },
     (await page.evaluate(() => window.__g6Cfg).catch(() => null)) || {},
   );
   const ctx = page.context();
