@@ -82,21 +82,50 @@ const MAX_INSTANCES = 3 * 3 + 1;
 export const GATE_ORDER = 2;
 export const OVER_SEA_ORDER = 2.5;
 export const UNDER_SEA_ORDER = 1.5;
+/** (The critics' recheck2 d3.) What stands across the top, an arch half in the sea or a showdown marker's columns of light
+ *  rising out of it, is drawn after the sheet and cut at its top (SEA_CUT, the shader's uClipY): the part over the sea
+ *  stands over it and the part under it is hidden, as the sea would hide it. Only while the lens is over the sheet, where
+ *  lanternworld.ts draws it (SHEET_SHOWS_M); NO_CUT otherwise. */
+export const NO_CUT = -1e9;
+export const SHEET_SHOWS_M = 4;
+/** The most an arch stands over its foot's snow (m): its crown and its medallion at its largest over it. */
+const ARCH_HI = Math.max(...ARCH_TOP) + MEDAL_GAP + 2 * MEDAL_HALF * MEDAL_CAP;
+/** Low's one Cloud Sea sheet lies this far under the top (lanternworld.ts SHEET_FLOOR of SHEET_R). */
+const LOW_SHEET_DROP = 0.006 * 2600;
 
-/** Where Lanternfall's Cloud Sea sheet lies for the arches: its top (three.js y) and the rider's z from which it is no
- *  longer drawn. lanternworld.ts's own (cloudSeaTop, SHEET_FADE_M), copied so this draw does not load that world's chunk;
- *  tests/r12f3order.test.ts holds the two equal. Null on every other mountain. */
-export function seaSheet(c: Course): { top: number; gone: number } | null {
+export interface SeaSheet {
+  /** The top sheet's height (three.js y), and Low's one sheet's, the floor. */
+  top: number;
+  floor: number;
+  /** The rider's z from which the sheet is no longer drawn. */
+  gone: number;
+}
+
+/** Where Lanternfall's Cloud Sea sheet lies for the arches. lanternworld.ts's own (cloudSeaTop, SHEET_FADE_M, SHEET_FLOOR),
+ *  copied so this draw does not load that world's chunk; tests/r12f3order.test.ts holds them equal. Null on every other
+ *  mountain. */
+export function seaSheet(c: Course): SeaSheet | null {
   const cl = c.cloud;
   if (!cl) return null;
-  return { top: c.ground(c.centerX(cl.z0 + 62), cl.z0 + 62) + 3, gone: cl.z0 + 50 };
+  const top = c.ground(c.centerX(cl.z0 + 62), cl.z0 + 62) + 3;
+  return { top, floor: top - LOW_SHEET_DROP, gone: cl.z0 + 50 };
 }
 
-/** The arches' draw order this frame: `foot` the lowest foot (three.js y) of the arches drawn (Infinity for none). */
-export function archOrder(sea: { top: number; gone: number } | null, riderZ: number, foot: number): number {
-  if (!sea || riderZ >= sea.gone || foot === Infinity) return GATE_ORDER;
-  return foot >= sea.top ? OVER_SEA_ORDER : UNDER_SEA_ORDER;
+/** The arches' draw this frame: `lo` the lowest foot and `hi` the highest point (three.js y) of what is drawn (Infinity
+ *  and -Infinity for nothing), the lens's height, and Low (one sheet, at the floor). Its order, and the height under
+ *  which nothing of it is drawn (NO_CUT for none). Over the sheet's top: after it. Wholly under it: before it, so the
+ *  sea covers it. Across it: after it, cut at it. Off Lanternfall, once the sheet is gone or with nothing drawn: 2. */
+export function archDraw(sea: SeaSheet | null, riderZ: number, lensY: number, low: boolean, lo: number, hi: number): { order: number; cut: number } {
+  if (!sea || riderZ >= sea.gone || lo === Infinity) return { order: GATE_ORDER, cut: NO_CUT };
+  const top = low ? sea.floor : sea.top;
+  if (lo >= top) return { order: OVER_SEA_ORDER, cut: NO_CUT };
+  if (hi < top) return { order: UNDER_SEA_ORDER, cut: NO_CUT };
+  return { order: OVER_SEA_ORDER, cut: lensY - sea.top > SHEET_SHOWS_M ? top : NO_CUT };
 }
+
+/** An arch's or a marker's highest point over its snow `y` (three.js y), for archDraw. */
+export const archHi = (y: number): number => y + ARCH_HI;
+export const markerHi = (y: number): number => y + MARKER_BEAM + 2;
 
 /** One arch's centreline, ALONG points from its left foot over its crown to its right foot, for a family (0 speed,
  *  1 style, 2 survival). Points are spaced evenly along the arch. */
@@ -230,6 +259,7 @@ function gateMaterial(): ShaderMaterial {
       uCalm: { value: 0 },
       uAtlas: { value: null as Texture | null },
       uAtlasOn: { value: 0 },
+      uClipY: { value: NO_CUT },
     },
     vertexShader: /* glsl */ `
       attribute vec3 aOff;
@@ -338,6 +368,7 @@ function gateMaterial(): ShaderMaterial {
       uniform float uCalm;
       uniform sampler2D uAtlas;
       uniform float uAtlasOn;
+      uniform float uClipY;
       varying vec3 vWorld;
       varying vec3 vN;
       varying vec2 vQ;
@@ -388,6 +419,8 @@ function gateMaterial(): ShaderMaterial {
         return step(q.y, ${SQUARE_H.toFixed(2)});
       }
       void main() {
+        // (Under the Cloud Sea's top, for what stands across it: archDraw.)
+        if (vWorld.y < uClipY) discard;
         vec3 fc = vMarker > 0.5 ? GOLDW : famCol(vFam);
         float burst = vState.x;
         float gutter = vState.y;
@@ -537,8 +570,8 @@ export class CharmGates {
   private stage: 'out' | 'waiting' | 'in' = 'out';
   host: Host | null = null;
   private course: Course | null = null;
-  /** Lanternfall's Cloud Sea sheet, for the arches' draw order (archOrder). */
-  private sea: { top: number; gone: number } | null = null;
+  /** Lanternfall's Cloud Sea sheet, for the arches' draw order (archDraw). */
+  private sea: SeaSheet | null = null;
   private low = false;
   private viewH = 720;
   private clock = 0;
@@ -678,8 +711,9 @@ export class CharmGates {
     const inst = this.inst.array as Float32Array;
     const st = this.state.array as Float32Array;
     const tn = this.tint.array as Float32Array;
-    // (The lowest arch foot drawn, for the draw order against the Cloud Sea.)
+    // (The lowest foot and the highest point drawn, for the draw against the Cloud Sea.)
     let foot = Infinity;
+    let crown = -Infinity;
     if (gates) {
       let next = -1;
       for (const g of gates) {
@@ -705,6 +739,7 @@ export class CharmGates {
           const x = laneX(g.x, lane);
           const y = c.ground(x, g.z);
           foot = Math.min(foot, y + FOOT);
+          crown = Math.max(crown, archHi(y));
           this.m.compose(this.v.set(x, y, -g.z), this.q, this.one);
           mesh.setMatrixAt(n, this.m);
           inst[n * 4] = FAMILY_INDEX[charmFamily(id)];
@@ -725,14 +760,19 @@ export class CharmGates {
       const t = mk && mk.endAt >= 0 ? (this.clock - mk.endAt) / MARKER_BURST_S : 0;
       if (mk && t >= 1) mk = this.marker = null;
       const xm = mk ? c.safeX(mk.z) : 0;
-      const mkFoot = mk ? c.ground(xm, mk.z) + FOOT : Infinity;
-      // (The draw's order against the Cloud Sea goes by the arches, or by the marker with none in reach. Under the sea
-      // while the arches are drawn over it, the marker is left out until the sheet is gone: the sea hides it.)
-      mesh.renderOrder = archOrder(this.sea, riderZ, foot < Infinity ? foot : mkFoot);
-      if (mk && !(mesh.renderOrder === OVER_SEA_ORDER && mkFoot < this.sea!.top)) {
+      const ym = mk ? c.ground(xm, mk.z) : 0;
+      if (mk) {
+        foot = Math.min(foot, ym + FOOT);
+        crown = Math.max(crown, markerHi(ym));
+      }
+      // (The draw against the Cloud Sea goes by everything in it: what stands across the sea's top is cut at it.)
+      const draw = archDraw(this.sea, riderZ, this.host ? this.host.camera.position.y : Infinity, this.low, foot, crown);
+      mesh.renderOrder = draw.order;
+      mat.uniforms.uClipY.value = draw.cut;
+      if (mk) {
         const slope = (c.safeX(mk.z + 4) - c.safeX(mk.z - 4)) / 8;
         this.q.setFromAxisAngle(this.up, Math.atan2(-slope, 1));
-        this.m.compose(this.v.set(xm, c.ground(xm, mk.z), -mk.z), this.q, this.one);
+        this.m.compose(this.v.set(xm, ym, -mk.z), this.q, this.one);
         mesh.setMatrixAt(n, this.m);
         inst[n * 4] = 3;
         inst[n * 4 + 1] = -1;

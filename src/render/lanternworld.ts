@@ -101,6 +101,10 @@ const rnd = (): number => {
 export const SHEET_ORDER = 2;
 /** The sheets fade out over the dive's first this many metres past its lip (sim z). */
 export const SHEET_FADE_M = 50;
+/** The sheets' radius (m), and how far under the top the floor of two lies, as a share of it. Low's one sheet is that
+ *  floor alone (charmgates.ts seaSheet reads it). */
+export const SHEET_R = 2600;
+export const SHEET_FLOOR = 0.006;
 
 /** The Cloud Sea's sheets' top (three.js y): a little over the snow 62 m past the dive's lip. */
 export function cloudSeaTop(c: Course): number {
@@ -961,7 +965,7 @@ export class LanternWorld {
       g.rotateX(-Math.PI / 2);
       // The crests on top, the floor lowest. One sheet (Low) is the floor alone.
       const l = n === 1 ? 1 : k / (n - 1);
-      g.translate(0, -l * (n === 3 ? 0.0092 : 0.006), 0);
+      g.translate(0, -l * (n === 3 ? 0.0092 : SHEET_FLOOR), 0);
       const a = new Float32Array(g.getAttribute('position').count).fill(l);
       g.setAttribute('aL', new BufferAttribute(a, 1));
       g.deleteAttribute('uv');
@@ -974,7 +978,7 @@ export class LanternWorld {
     m.frustumCulled = false;
     m.renderOrder = SHEET_ORDER;
     m.visible = false;
-    m.scale.setScalar(2600);
+    m.scale.setScalar(SHEET_R);
     this.sheets = m;
     this.root.add(m);
   }
