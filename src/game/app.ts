@@ -2596,8 +2596,9 @@ export class App {
     // (Round 11, first2: a run past a save's first whose first charm gate stands near the start holds its mood's reveal
     // and its start-line call until the gate is ridden: liftStart.)
     // (Round 12, q1: only a first gate inside the start's run-in holds the start, voice.ts holdGateZ: one farther out
-    // starts the run as any other. In wave A every first gate stands at 110 m (f2's FIRST_GATE_Z is empty), so every run
-    // past a save's first is held.)
+    // starts the run as any other. Every first gate stands at 110 m, so a run past a save's first is held, but on
+    // Lanternfall: from a save's run 2, inside the window, its first gate stands at 575 m and the run is not held.
+    // A Daily and a Cup keep 110 m and the hold; DECISIONS 471.)
     const holdZ = d.runs > 0 ? holdGateZ(this.run.sim) : -1;
     this.startHold = holdZ >= 0 ? { fire: null, at: -1 } : null;
     this.beginDirector(chaos);

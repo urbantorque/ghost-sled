@@ -181,12 +181,12 @@ export function voiceClock(at: number, tick: number, lastTick: number, riding: b
   return crashed ? at + Math.max(0, wallMs) : at;
 }
 
-/** A first charm gate nearer the start than this (m) holds the start (the start's run-in: today's gates stand at
+/** A first charm gate nearer the start than this (m) holds the start (the start's run-in: most first gates stand at
  *  110 m); one farther out is past it, and the run starts as any other, its reveal, its 'go' and its race card at the
- *  start. (In wave A every first gate stands at 110 m: f2's FIRST_GATE_Z is empty. A gate moved past HOLD_GATE_M by a
- *  later table starts its run as any other.) Round 11's 200 m, from timing: at the start's pace (about 30 m/s) the
- *  reveal, the gate's row 3 s out and a 1.5 s gap between them need about 200 m, so a gate nearer would crowd them (the
- *  critics' recheck n35: f2's wave B ground of 150 to 185 m holds the start, as round 11's did). */
+ *  start. (Lanternfall's is the one past it: from a save's run 2, inside the window, it stands at 575 m, charms.ts
+ *  FIRST_GATE_Z, DECISIONS 471.) Round 11's 200 m, from timing: at the start's pace (about 30 m/s) the reveal, the
+ *  gate's row 3 s out and a 1.5 s gap between them need about 200 m, so a gate nearer would crowd them (the critics'
+ *  recheck n35: f2's wave B ground of 150 to 185 m holds the start, as round 11's did). */
 export const HOLD_GATE_M = 200;
 
 /** The z of the run's first charm gate when it offers something and stands inside the start's run-in (HOLD_GATE_M):

@@ -151,7 +151,7 @@ export const GATE_LATE_M = 12;
 export const GATE_SOON_M = 2 * GATE_TIP_M;
 /** The wake's tip is done once the rider has stayed in a wake this long (s) with it up. It waits this long (s) into a
  *  run: at the start the field rides together, in one another's wakes, under the mood's reveal, a race card and the
- *  run's first gate. */
+ *  run's first gate (at 110 m; Lanternfall's stands at 575 m from a save's run 2, well past the ten seconds). */
 export const WAKE_HOLD_S = 1.5;
 export const WAKE_AFTER_S = 10;
 /** A line's or a gift's tip may come this long (s) after its moment; read this long (s), it is done. */
@@ -405,7 +405,8 @@ export class HintCoach {
 
     // Round 11: a tip waits for a quiet moment: on the snow, out of a set piece and of a busy card slot, and (for the
     // boost and the line) no rider within 10 m. The gate's tip stands with the field near (a run's first gate comes
-    // 110 m from the start, the pack still together); the wake's and the gift's moments are a ghost close by.
+    // 110 m from the start, the pack still together; Lanternfall's, from a save's run 2, at 575 m, the field spread);
+    // the wake's and the gift's moments are a ghost close by.
     // (A lamplit line's own tips stand with its own card and chip in the slot, and with riders near: the line is its own
     // moment, a couple of seconds long.)
     const own = (k: HintKind): boolean => k === 'line' || k === 'lineMissed';
