@@ -34,7 +34,10 @@ describe('the coast read from a table (moments.ts coastTable, coastFrom)', () =>
       const sim = new Sim(run2(m.seed)) as Any;
       const gz = sim.charmGates[0].z;
       const t = coastTable(sim.course, gz - COAST_REACH_M, gz, true);
-      for (const [z, v] of [[0, 14], [20, 18], [45, 22], [70, 28]] as const) {
+      // (Points before the gate, inside its reach: a 110 m gate's are 0, 20, 45 and 70 m; Lanternfall's 575 m from run 2
+      // is past the reach from the start, where the game reckons the row by its speed alone, archtags.ts coastTo.)
+      for (const [back, v] of [[110, 14], [90, 18], [65, 22], [40, 28]] as const) {
+        const z = gz - back;
         const a = coastFrom(t, z, gz, v);
         const b = coastSeconds(sim.course, z, gz, v, true);
         expect(Math.abs(a - b), `${m.id} ${z} m`).toBeLessThan(0.06);
