@@ -45,7 +45,8 @@ for (const f of args.filter((a) => !a.startsWith('--'))) {
       return out;
     };
     const written = pairsOf(news);
-    const fresh = news.filter((n) => !n.inPlace);
+    // (As read the score under the time is one of the HUD's four, q1's item 15: not a new thing.)
+    const fresh = news.filter((n) => !n.inPlace && n.k !== 'score');
     const read = pairsOf(fresh);
     const c = { own: 0, edge: 0, bank: 0, rest: [] };
     const paid = (e) => e.k === 'combo' && /^\+[0-9,]+$/.test((e.x || '').trim());
@@ -58,7 +59,7 @@ for (const f of args.filter((a) => !a.startsWith('--'))) {
     }
     const counted = fresh.filter((n) => !n.own);
     const most = densest(counted.map((n) => n.t), 1.5);
-    console.log(`run ${run}: as written ${written.length} close pairs, most ${densest(news.map((n) => n.t), 1.5).most} new in 1.5 s; as read ${news.length - fresh.length} changes in place not new, ${read.length} close pairs: own fall or save ${c.own}, a bank's two ${c.bank}, at the edge ${c.edge}, the rest ${c.rest.length}; most new in 1.5 s, the exempt aside: ${most.most}${most.at !== null ? ` from ${most.at.toFixed(2)} s` : ''}`);
+    console.log(`run ${run}: as written ${written.length} close pairs, most ${densest(news.map((n) => n.t), 1.5).most} new in 1.5 s; as read ${news.filter((n) => n.inPlace).length} changes in place and ${news.filter((n) => !n.inPlace && n.k === 'score').length} of the score's not new, ${read.length} close pairs: own fall or save ${c.own}, a bank's two ${c.bank}, at the edge ${c.edge}, the rest ${c.rest.length}; most new in 1.5 s, the exempt aside: ${most.most}${most.at !== null ? ` from ${most.at.toFixed(2)} s` : ''}`);
     if (list) for (const r of c.rest) console.log('   ' + r);
   }
 }
