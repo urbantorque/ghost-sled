@@ -97,7 +97,7 @@ const rnd = (): number => {
 };
 
 /** The Cloud Sea's sheets' draw order. They are see-through and write no depth, so the order decides what they cover:
- *  the charm gates' arches are drawn either side of it (charmgates.ts archOrder, its own copy of the sheet's place). */
+ *  the charm gates' arches are drawn either side of it (charmgates.ts archDraw, its own copy of the sheet's place). */
 export const SHEET_ORDER = 2;
 /** The sheets fade out over the dive's first this many metres past its lip (sim z). */
 export const SHEET_FADE_M = 50;

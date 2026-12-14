@@ -128,7 +128,7 @@ export const GATE_PAST_LINE = 100;
  *    Bob at 463 to 490 m, to 110 m's 22), the field (1.3 and 0.8 within half a second of the novice and the mid pilot,
  *    spread over 2.6 to 4.1 s) and the sight line (every arch at least half in sight from 2.9 to 3.2 s out, the worst
  *    ride 2.4 s; whole from 2.0 to 2.8 s); the leap's lip is 30 m past it. Its arches' feet stand 48 m over the Cloud
- *    Sea's sheet, which is drawn behind them while it shows (render/charmgates.ts archOrder; till then the sheet,
+ *    Sea's sheet, which is drawn behind them while it shows (render/charmgates.ts archDraw; till then the sheet,
  *    see-through and laid under the lens, was drawn over them).
  *  The rest keep START_GATE_Z, run 1 and every run after it:
  *  - Pinecrest: its clear ground before the First Drop, 150 to 185 m, throws a third of the rides (110 m: 13%); read
