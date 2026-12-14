@@ -134,6 +134,20 @@ export function rowFrom(speed: number): number {
 export function rowReserveFrom(speed: number): number {
   return rowFrom(speed) + Math.max(0, speed) * (NEWS_MS / 1000);
 }
+/** Round 12 (q2, the critics' second recheck e3): the row's three seconds, reckoned as well by the time the course gives
+ *  the sled to the gate from here (archtags.ts, moments.ts coastFrom: the sim's own slope, drag and friction, tucked, the
+ *  fastest a sled comes without a boost), with the Voice's news settle on top, so the row stands its whole three seconds.
+ *  The speed now under-reckons a sled still gathering it: run 2's start on Gullhaven read three seconds at 21 m/s, 64 m
+ *  out, and was at 32 m/s and the gate 2.5 s later. */
+export const ROW_LEAD_S = ROW_S + NEWS_SETTLE_MS / 1000;
+/** Whether a gate's row is due: `dz` metres out at `speed`, `secs` the coast's seconds to it (Infinity: not reckoned). */
+export function rowDue(dz: number, speed: number, secs: number): boolean {
+  return dz <= rowFrom(speed) || secs <= ROW_LEAD_S;
+}
+/** Whether the Voice keeps the news clock clear for a gate's row: its 1.5 s before it, by either reckoning. */
+export function rowReserveDue(dz: number, speed: number, secs: number): boolean {
+  return dz <= rowReserveFrom(speed) || secs <= ROW_LEAD_S + NEWS_MS / 1000;
+}
 
 /** The calm place (Q3): the place steps on a change held PLACE_HOLD_MS, at most once in PLACE_GAP_MS, and not before
  *  PLACE_FROM_MS into the run (run 2 shows its grid slot till then); a place out of date for PLACE_STALE_MS steps to

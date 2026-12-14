@@ -66,7 +66,7 @@ import { WARD_CURVE, type TimeChannel, type TimeKey } from './timescale';
 import { type InputSource, Run, type RunExtra, copySnap, emptySnap, lerpSnap } from './run';
 import { charmGatesOf, charmPoolOf, firstRunOf } from './charmpool';
 import { lanternSignals } from './charmsignals';
-import { ALL_CHARMS, CHARMS } from '../sim/charms';
+import { ALL_CHARMS, CHARMS, FIRST_GATE_Z } from '../sim/charms';
 import { TRICKS } from '../sim/tricks';
 import { CHAPTER_EXTRAS, GARAGE_EXTRAS, type GarageExtra, almanacOpens, featureOpen, homeRiders, hourOpen, legsOpen, mirrorOpen, monthsOpen, shelfExtras } from './almanac';
 import { type Trial, type TrialOutcome, type TrialTally, type TrialTargets, daysLeftWords, figureShort, figureText, newTally, startWords, settleTrial, stageWords, tallyStep, trialConfig, trialFor, trialKey, trialMedalNow, trialMountain, trialTargets, trialValue } from './trial';
@@ -508,6 +508,10 @@ export class App {
     if (DEV.has('fps')) void import('../ui/fpscard').then((m) => (this.fps = new m.FpsCard(this.tiers, this.scaler, () => this.world.renderer, guess, forced, () => ({ mountain: mountainName(this.mountain.id), metres: this.run?.sim.distance ?? 0, finished: this.run?.sim.finished ?? false }))));
     this.mountain = this.savedMountain();
     if (DEV_ON && DEV.has('m')) this.mountain = MOUNTAINS[Number(DEV.get('m'))] ?? this.mountain;
+    // (Round 12, q2, the critics' second recheck d6: on the dev server only, `?gate1=575` stands the mountain's first gate
+    // there from run 2, as the window's table (charms.ts FIRST_GATE_Z) puts Lanternfall's on f3's branch, for a look before
+    // its merge brings it.)
+    if (import.meta.env.DEV && DEV.has('gate1')) (FIRST_GATE_Z as Record<string, number>)[this.mountain.id] = Number(DEV.get('gate1'));
     this.daily = dailyMountain(dailyKey(new Date()));
     // (Round 9, the ground lane: `?debug&seed=<hex>` rides a lab course, the Old Run's among them, in the Daily's place;
     // the day's own tagline is kept, so the title's daily rollover does not put the day's course back.)

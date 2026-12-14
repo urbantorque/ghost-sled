@@ -1,10 +1,11 @@
 import { Vector3, type PerspectiveCamera } from 'three';
 import { CHARMS, type CharmGate, charmFamily, laneX } from '../sim/charms';
 import type { Course } from '../sim/course';
+import { coastFrom, coastTable, type CoastTable } from '../sim/moments';
 import { charmWords } from '../ui/deck/names';
 import { drawGlyph, FAMILY_HEX } from './charmglyphs';
 import { INK, PAPER, rgb, type LabelBatch, type RGB, type Run } from './labels';
-import { RANK, rowFrom, rowReserveFrom, voice, type Ask } from '../game/voice';
+import { RANK, rowDue, rowReserveDue, voice, type Ask } from '../game/voice';
 
 // Round 11 (teach1, T3: DECISIONS 435, notes/r11-teach0.md 7): each charm arch wears what its charm does as a tag over
 // it ("a free hit", "longer combos", "a deep crouch"), drawn as the riders' tags are (labels.ts, the one batched draw),
@@ -35,6 +36,9 @@ export const MEDAL = { half: 0.95, floorPx: 32, cap: 5 } as const;
  *  over 10 m; round 12 stands the row whole from three seconds out at the sled's speed, voice.ts rowFrom.) */
 const OUT_M = 9;
 const GONE_M = 3;
+/** Round 12 (q2, e3): how far before a gate (m) the coast to it is read: past the row's reserve at the top speed (46 m/s,
+ *  4.65 s: 214 m). */
+export const COAST_REACH_M = 240;
 /** Round 11 (clear3): a tag at this alpha or more keeps the riders' tags off it (ArchTags.join). */
 const KEEP_A = 0.3;
 /** Round 12 (q1): the row's disc (px across), its glyph, and the pill's padding round them. */
@@ -304,6 +308,22 @@ export class ArchTags {
     return out;
   }
 
+  /** Round 12 (q2, e3): the coast's table over the reach of the gate it was read for (moments.ts coastTable), read once a
+   *  gate (about a third of a millisecond), and the seconds from the rider to that gate each frame from it. */
+  private coast: CoastTable | null = null;
+  /** Round 12 (q2, e3): the gate whose row has come (the run's own gate object: a new run's gates are new). */
+  private dueGate: CharmGate | null = null;
+  private coastCourse: Course | null = null;
+  private coastTo(course: Course, gz: number, riderZ: number, dz: number, speed: number): number {
+    if (dz > COAST_REACH_M || dz <= 0) return Infinity;
+    let t = this.coast;
+    if (t === null || t.z1 !== gz || this.coastCourse !== course) {
+      t = this.coast = coastTable(course, gz - COAST_REACH_M, gz, true);
+      this.coastCourse = course;
+    }
+    return coastFrom(t, riderZ, gz, speed);
+  }
+
   /** No tags this frame (not a run, a first run, labels off): none kept for join. */
   clear(): void {
     this.nRects = 0;
@@ -329,13 +349,18 @@ export class ArchTags {
     if (!gates || !b.ready) return;
     const tanV = Math.tan((cam.fov * Math.PI) / 360);
     // (Round 12, q1: from three seconds out at the sled's speed, never under 36 m.)
-    const from = rowFrom(speed);
     for (const g of gates) {
       if (g.lane >= 0) continue;
       const dz = g.z - riderZ;
+      // (Round 12, q2, the critics' second recheck e3: and by the time the course gives the sled to the gate, tucked, with the
+      // Voice's settle on top (voice.ts rowDue): a sled still gathering speed met its row 2.2 s out.)
+      const secs = this.coastTo(course, g.z, riderZ, dz, speed);
+      // (Once due it stays due to its gate: a sled slower than the coast's reckoning does not take its row away again.)
+      const due = g === this.dueGate || rowDue(dz, speed, secs);
+      if (due) this.dueGate = g;
       // (The 1.5 s before the row: the Voice lets nothing new under it come, so the row is the one new thing.)
-      if (dz <= rowReserveFrom(speed) && dz > from) voice.reserve(RANK.row);
-      if (dz > from || dz < GONE_M) continue;
+      if (!due && rowReserveDue(dz, speed, secs)) voice.reserve(RANK.row);
+      if (!due || dz < GONE_M) continue;
       // (Whole from its first frame; out over the last metres before the arch.)
       const a = Math.min(1, (dz - GONE_M) / (OUT_M - GONE_M));
       if (a <= 0.01) continue;
