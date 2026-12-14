@@ -11,9 +11,14 @@
 // arches drawn after the Cloud Sea's sheet, a probe of the draw order only), marks ([name, z] stills for a line instead),
 // gate (which of the run's gates, 0 the first) and outs (the stills' seconds out, 3, 2 and 1 by default). The follow-up's
 // sitting (the arches drawn over the Cloud Sea, e1486c7f) rides with order off: the game as built.
+// The critics' recheck2 sitting: each still reads the sim before its screenshot too (before), and gives its seconds out
+// from that read (e5). pilot steers with the arrow keys, as a player would, from the sim's own state each poll
+// (carve.js's steering): 'street' onto Gablefall's street line from 1,530 to 1,648 m, hands off elsewhere; 'path' along
+// path (x every 2 m from pathZ0, a bot's ride: scripts/r12/f3-cardlab.ts's ride 1, on the roofs) and the roof line's
+// lamps. (Tried in the sim first with the same steering: up on the right roofs from 1,100 m, the roof line lit.)
 //   playwright-cli -s=r12-f3 --raw run-code --filename=scripts/r12/f3-sightcam.js
 async (page) => {
-  const c = Object.assign({ base: 'http://127.0.0.1:4934/', out: 'shots/r12/f3/sightcam/', mode: 'keys', input: 'keys', query: '?debug&m=4', save: null, marks: null, order: false, gate: 0, outs: [3, 2, 1] }, (await page.evaluate(() => window.__f3Cfg).catch(() => null)) || {});
+  const c = Object.assign({ base: 'http://127.0.0.1:4934/', out: 'shots/r12/f3/sightcam/', mode: 'keys', input: 'keys', query: '?debug&m=4', save: null, marks: null, order: false, gate: 0, outs: [3, 2, 1], pilot: null, path: null, pathZ0: 0 }, (await page.evaluate(() => window.__f3Cfg).catch(() => null)) || {});
   const msgs = [];
   page.on('console', (m) => {
     const t = m.type();
@@ -89,12 +94,13 @@ async (page) => {
       if (!sim) return null;
       const q = sim.charmGates[gi];
       const lines = sim.mx && sim.mx.lines ? sim.mx.lines.map((l) => `${l.ground} ${Math.round(l.lamps[0].z)}-${Math.round(l.lamps[l.lamps.length - 1].z)}`) : null;
-      return { tick: sim.tick, z: sim.s.z, x: sim.s.x, speed: sim.s.speed, crashed: !!sim.s.crashed, gate: q ? { z: q.z, lane: q.lane } : null, lines, lineAt: sim.mx ? sim.mx.lineAt : null, phase: g.phase };
+      return { tick: sim.tick, z: sim.s.z, x: sim.s.x, speed: sim.s.speed, crashed: !!sim.s.crashed, gate: q ? { z: q.z, lane: q.lane } : null, lines, lineAt: sim.mx ? sim.mx.lineAt : null, lampAt: sim.mx ? sim.mx.lampAt : null, up: +(sim.s.y - sim.course.baseY(sim.s.z)).toFixed(2), grounded: !!sim.s.grounded, card: [...document.querySelectorAll('.gs-mq')].map((e) => e.innerText.replace(/\s+/g, ' ').trim()).join(' | '), phase: g.phase };
     }, c.gate).catch(() => null);
   const still = async (name) => {
     const file = `${c.mode}-${name}.png`;
+    const before = await simNow();
     await page.screenshot({ path: `${c.out}${file}` }).catch(() => {});
-    out.stills.push({ name, file, sim: await simNow() });
+    out.stills.push({ name, file, before, sim: await simNow() });
     // (c.order: the same moment again with the arches drawn after the Cloud Sea's sheet, their renderOrder 3 for two
     // frames, then back to 2. A probe of the draw order only; the game is not changed.)
     if (c.order) {
@@ -116,12 +122,57 @@ async (page) => {
     }
   };
   const s0 = await simNow();
+  // (c.pilot: the arrow keys from the sim's state, until the marks are done.)
+  let piloting = !!c.pilot;
+  const pilotLog = [];
+  const held = new Set();
+  const keys = async (want) => {
+    for (const k of [...held]) if (!want.includes(k)) { await page.keyboard.up(k).catch(() => {}); held.delete(k); }
+    for (const k of want) if (!held.has(k)) { await page.keyboard.down(k).catch(() => {}); held.add(k); }
+  };
+  const pilot = (async () => {
+    let n = 0;
+    while (piloting) {
+      const d = await page.evaluate(([mode, path, z0]) => {
+        const g = window.__gs;
+        const sim = g && g.run && g.run.sim;
+        if (!sim || g.phase !== 'run') return null;
+        const s = sim.s;
+        const co = sim.course;
+        let tx = null;
+        if (mode === 'street') {
+          const ln = sim.mx && sim.mx.lines.find((l) => l.ground === 'street');
+          if (ln && s.z >= ln.lamps[0].z - 60 && s.z <= ln.lamps[ln.lamps.length - 1].z + 6) tx = (z) => co.centerX(z) + ln.side * 1.5;
+        } else if (mode === 'path' && path && s.z >= z0 && s.z < z0 + 2 * (path.length - 1)) {
+          tx = (z) => { const i = Math.max(0, Math.min(path.length - 1, Math.round((z - z0) / 2))); return path[i]; };
+        }
+        // (On the roofs, the roof line's own lamps once it is 40 m out.)
+        const roof = mode === 'path' && sim.mx && sim.mx.lines.find((l) => l.ground === 'roof' && s.z >= l.lamps[0].z - 40 && s.z <= l.lamps[l.lamps.length - 1].z + 6);
+        if (roof) {
+          const L = roof.lamps;
+          tx = (z) => { let i = 0; while (i < L.length - 2 && L[i + 1].z < z) i++; const k = Math.max(0, Math.min(1, (z - L[i].z) / (L[i + 1].z - L[i].z))); return L[i].x + (L[i + 1].x - L[i].x) * k; };
+        }
+        if (!tx) return { z: s.z, x: s.x, keys: [] };
+        const look = s.z + 8 + s.speed * 0.3;
+        const err = Math.atan2(tx(look) - s.x, look - s.z) - s.velHeading + (tx(s.z) - s.x) * 0.05;
+        return { z: s.z, x: s.x, tx: tx(s.z), keys: s.grounded ? (err > 0.05 ? ['ArrowRight'] : err < -0.05 ? ['ArrowLeft'] : []) : [] };
+      }, [c.pilot, c.path, c.pathZ0]).catch(() => null);
+      if (!d) { await page.waitForTimeout(50); continue; }
+      await keys(d.keys);
+      if (n++ % 30 === 0) pilotLog.push({ z: Math.round(d.z), x: +d.x.toFixed(2), tx: d.tx === undefined ? null : +d.tx.toFixed(2) });
+      await page.waitForTimeout(16);
+    }
+    await keys([]);
+  })();
   // (c.marks: stills where the sled passes each [name, z], for a line rather than the first gate.)
   if (c.marks) {
     for (const [name, z] of c.marks) {
       await page.waitForFunction((z) => { const s = window.__gs && window.__gs.run && window.__gs.run.sim; return !!s && (s.s.z >= z || s.s.crashed || s.finished); }, z, { timeout: 150000 }).catch(() => {});
       await still(name);
     }
+    piloting = false;
+    await pilot;
+    out.pilot = pilotLog;
     out.tips = await page.evaluate(() => window.__f3Tips || []).catch(() => []);
     return JSON.stringify(out);
   }
@@ -133,6 +184,8 @@ async (page) => {
   }
   await page.waitForFunction((z) => { const s = window.__gs && window.__gs.run && window.__gs.run.sim; return !!s && (s.s.z >= z || s.s.crashed || s.finished); }, gz, { timeout: 30000 }).catch(() => {});
   await still('arches');
+  piloting = false;
+  await pilot;
   const frames = await page.evaluate(() => window.__f3Frames || []).catch(() => []);
   out.frames = frames.filter((f) => f.gz > 0 && f.sz >= f.gz - 220 && f.sz <= f.gz);
   out.tips = await page.evaluate(() => window.__f3Tips || []).catch(() => []);
