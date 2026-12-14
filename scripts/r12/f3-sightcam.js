@@ -12,8 +12,9 @@
 // gate (which of the run's gates, 0 the first) and outs (the stills' seconds out, 3, 2 and 1 by default). The follow-up's
 // sitting (the arches drawn over the Cloud Sea, e1486c7f) rides with order off: the game as built.
 // The critics' recheck2 sitting: each still reads the sim before its screenshot too (before), and gives its seconds out
-// from that read (e5). pilot steers with the arrow keys, as a player would, from the sim's own state each poll
-// (carve.js's steering): 'street' onto Gablefall's street line from 1,530 to 1,648 m, hands off elsewhere; 'path' along
+// from that read (e5). pilot steers with the arrow keys, as a player would, from the sim's own state (carve.js's
+// steering): 'street' onto Gablefall's street line from 1,530 to 1,648 m, hands off elsewhere, its key events sent in
+// the page each frame; 'path', polled from here, along
 // path (x every 2 m from pathZ0, a bot's ride: scripts/r12/f3-cardlab.ts's ride 1, on the roofs) and the roof line's
 // lamps. (Tried in the sim first with the same steering: up on the right roofs from 1,100 m, the roof line lit.)
 //   playwright-cli -s=r12-f3 --raw run-code --filename=scripts/r12/f3-sightcam.js
@@ -122,8 +123,44 @@ async (page) => {
     }
   };
   const s0 = await simNow();
-  // (c.pilot: the arrow keys from the sim's state, until the marks are done.)
-  let piloting = !!c.pilot;
+  // (c.pilot 'street': the arrow keys' own events sent in the page each frame, from the sim's state, as a held key sends
+  // them; the round trip from here was too slow to line up 1.5 m (sitting4's g-street6 passed the line 1.4 m off it).)
+  if (c.pilot === 'street') {
+    await page.evaluate(() => {
+      const g = window.__gs;
+      let held = 0;
+      const send = (type, code) => window.dispatchEvent(new KeyboardEvent(type, { code, key: code, bubbles: true }));
+      const set = (d) => {
+        if (d === held) return;
+        if (held === 1) send('keyup', 'ArrowRight');
+        if (held === -1) send('keyup', 'ArrowLeft');
+        if (d === 1) send('keydown', 'ArrowRight');
+        if (d === -1) send('keydown', 'ArrowLeft');
+        held = d;
+      };
+      window.__f3Pilot = true;
+      const step = () => {
+        if (!window.__f3Pilot) return set(0);
+        const sim = g.run && g.run.sim;
+        if (sim && g.phase === 'run') {
+          const s = sim.s;
+          const ln = sim.mx && sim.mx.lines.find((l) => l.ground === 'street');
+          let d = 0;
+          if (ln && s.grounded && s.z >= ln.lamps[0].z - 60 && s.z <= ln.lamps[ln.lamps.length - 1].z + 6) {
+            const tx = (z) => sim.course.centerX(z) + ln.side * 1.5;
+            const look = s.z + 8 + s.speed * 0.3;
+            const err = Math.atan2(tx(look) - s.x, look - s.z) - s.velHeading + (tx(s.z) - s.x) * 0.05;
+            d = err > 0.05 ? 1 : err < -0.05 ? -1 : 0;
+          }
+          set(d);
+        }
+        requestAnimationFrame(step);
+      };
+      requestAnimationFrame(step);
+    });
+  }
+  // (c.pilot 'path': the arrow keys from here, from the sim's state each poll, until the marks are done.)
+  let piloting = c.pilot === 'path';
   const pilotLog = [];
   const held = new Set();
   const keys = async (want) => {
@@ -172,6 +209,7 @@ async (page) => {
     }
     piloting = false;
     await pilot;
+    await page.evaluate(() => { window.__f3Pilot = false; }).catch(() => {});
     out.pilot = pilotLog;
     out.tips = await page.evaluate(() => window.__f3Tips || []).catch(() => []);
     return JSON.stringify(out);

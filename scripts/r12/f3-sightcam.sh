@@ -44,6 +44,7 @@ job() {
     g-pack110-low) echo "keys|mid-1|?debug&m=4&firstrun&tier=low|outs: [2, 1]" ;;
     g-pack110-high) echo "keys|mid-1|?debug&m=4&firstrun&tier=high|outs: [2, 1]" ;;
     g-street6) echo "keys|mid-5|?debug&m=7|pilot: 'street', marks: [['streetcard', 1456], ['chip', 1612], ['chip2', 1632], ['past', 1652], ['roofline', 1712]]" ;;
+    g-street6b) echo "keys|mid-5|?debug&m=7|pilot: 'street', marks: [['streetcard', 1456], ['chip', 1606], ['chip2', 1621], ['past', 1652], ['roofline', 1712]]" ;;
     g-roof6) echo "keys|mid-5|?debug&m=7|pilot: 'path', pathZ0: 1000, path: $(node -e "process.stdout.write(JSON.stringify(require('$ROOT/shots/r12/f3/order/gable-paths.json').r1.xs.slice(500, 866)))"), marks: [['streetcard', 1456], ['roofcard', 1572], ['overstreet', 1600], ['roofline', 1712], ['roofchip', 1735]]" ;;
     *) echo "" ;;
   esac
