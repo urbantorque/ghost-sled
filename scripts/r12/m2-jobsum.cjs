@@ -65,7 +65,7 @@ for (const f of fs.readdirSync(dir).filter((x) => /^jobs-.*\.json$/.test(x)).sor
   jobs.sort((a, b) => a.post - b.post);
   for (const job of jobs) job.name = job.type === 'trial' ? 'Trial' : dailyAt === undefined || job.post < dailyAt ? 'Daily' : 'Cup';
   const cal = j.calib && j.calib.rate ? `main ${j.calib.rate.main}x, worker ${j.calib.rate.worker}x${j.calib.endRate ? ` (at the end: main ${j.calib.endRate.main}x, worker ${j.calib.endRate.worker}x)` : ''}` : '1x (no throttle)';
-  console.log(`\n${f}: ${key} | throttle reached: ${cal} | mountains ${runs.map((p) => p[2]).join(',')} | buttons ${j.results.map((r) => `${r.button0 ?? '-'}/${r.button ?? '-'}`).join(' ')} | errors ${j.errors.length}`);
+  console.log(`\n${f}: ${key}${j.cfg.workerSlow > 1 ? `, the worker slowed ${j.cfg.workerSlow}x (${j.workers.filter((w) => w.slowed).length} slowed)` : ''} | throttle reached: ${cal} | mountains ${runs.map((p) => p[2]).join(',')} | buttons ${j.results.map((r) => `${r.button0 ?? '-'}/${r.button ?? '-'}`).join(' ')} | errors ${j.errors.length}`);
   console.log(`  title up ${s(title)} s, Ride ${s(ride - title)} s after it; first results at ${s(r1)} s; run 2 under way ${s(run2 - r1)} s after them`);
   for (const job of jobs) {
     const rs = resultsPh.filter((p) => p[1] <= job.post);
@@ -81,7 +81,7 @@ for (const f of fs.readdirSync(dir).filter((x) => /^jobs-.*\.json$/.test(x)).sor
     if (t === undefined) return `${k.replace('Ready', '')} never`;
     const n = j.results.filter((r) => r.resultsAt <= t).length;
     if (run2 === undefined || t < run2) g[`${k.replace('Ready', '')}By2`]++;
-    return `${k.replace('Ready', '')} ${t < ride ? 'on the title' : `+${s(t - r1)} (results ${n})`}${run2 !== undefined ? (t < run2 ? ' before run 2' : ' after run 2 began') : ''}`;
+    return `${k.replace('Ready', '')} ${t < ride ? `on the title (title +${s(t - title)})` : t < r1 ? `in run 1 (Ride +${s(t - ride)})` : `results 1 +${s(t - r1)} (${n} results up)`}${run2 !== undefined ? (t < run2 ? ', before run 2' : ', after run 2 began') : ''}`;
   });
   console.log('  fields:', fields.join(' | '));
   g.run2.push(runs[1]?.[2] ?? '-');

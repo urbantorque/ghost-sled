@@ -16,14 +16,20 @@
 // (scripts/r12/m2-throttle-probe.js). `calib` times one loop on the main thread and in a worker of its own (made with
 // the page's own Worker, so it is in no count) at 1x and as throttled: the rate each actually ran at. Each results
 // records the button Run Again follows as it came up and as it was pressed (app.ts againTo: 'daily', a duel's
-// mountain, or null for this one).)
+// mountain, or null for this one). The worker's own target refuses the throttle ("Operation is only supported for pages,
+// not workers"), so `workerSlow` k stands in for it: each worker whose script matches `slowMatch` (the bots' and the
+// replays', ghost.worker) is loaded behind a module of the page's own that holds each reply until k times the compute
+// its handler has spent on it (a spin, so the worker's core stays as busy as a k-times slower one; ended by a run, it
+// dies as a slow job would). Its default is the throttle, so a 4x page is 4x on both threads; `workerThrottle` now
+// defaults off.)
 //   playwright-cli -s=<s> eval "window.__jrCfg = { base: 'http://127.0.0.1:4922/', side: 'b', dwell: 3 }"
 //   playwright-cli -s=<s> --raw run-code --filename=scripts/playtest/g1/jobsready.js
 async (page) => {
   const c = Object.assign(
-    { base: 'http://127.0.0.1:4922/', side: 'a', flat: false, m: 0, w: 1280, h: 720, dwell: 3, runs: 6, ride: 6, titleWait: 2500, idle: 20, saveFile: 'C:/Users/roger/OneDrive/Desktop/Ghost Sled/shots/r11/perf0/fixtures/mid-50.json', q: '', throttle: 1, workerThrottle: true, calib: true, calibN: 20000000 },
+    { base: 'http://127.0.0.1:4922/', side: 'a', flat: false, m: 0, w: 1280, h: 720, dwell: 3, runs: 6, ride: 6, titleWait: 2500, idle: 20, saveFile: 'C:/Users/roger/OneDrive/Desktop/Ghost Sled/shots/r11/perf0/fixtures/mid-50.json', q: '', throttle: 1, workerThrottle: false, workerSlow: null, slowMatch: 'ghost\\.worker', calib: true, calibN: 20000000 },
     (await page.evaluate(() => window.__jrCfg || window.__m2Cfg).catch(() => null)) || {},
   );
+  if (c.workerSlow === null) c.workerSlow = c.throttle;
   const browser = page.context().browser();
   const ctx = await browser.newContext({ viewport: { width: c.w, height: c.h } });
   const p = await ctx.newPage();
@@ -32,15 +38,26 @@ async (page) => {
   p.on('console', (m) => {
     if (m.type() === 'error') errors.push('error: ' + m.text().slice(0, 300));
   });
-  await p.addInitScript(() => {
-    const L = (window.__jr = { ph: [], ready: {}, workers: [] });
+  await p.addInitScript((slow) => {
+    const L = (window.__jr = { ph: [], ready: {}, workers: [], slow: slow.k });
     const now = () => Math.round(performance.now());
     const W = window.Worker;
     window.__jrW0 = W;
     if (W) {
+      const PRE = (k) =>
+        `const K = ${k}; const P = self.postMessage.bind(self); let s = 0, b = 0;
+self.addEventListener('message', () => { s = performance.now(); b = 0; });
+self.postMessage = function (m, t) { if (s) { const t0 = performance.now(); const to = s + K * (t0 - s - b); while (performance.now() < to) {} b += performance.now() - t0; } return P(m, t); };`;
       const Wrapped = function (url, o) {
-        const w = new W(url, o);
-        const rec = { made: now(), url: String(url).split('/').pop().slice(0, 40), ended: null, kinds: [] };
+        let src = url;
+        const slowed = slow.k > 1 && o && o.type === 'module' && new RegExp(slow.match).test(String(url));
+        if (slowed) {
+          const pre = URL.createObjectURL(new Blob([PRE(slow.k)], { type: 'text/javascript' }));
+          const abs = new URL(String(url), location.href).href;
+          src = URL.createObjectURL(new Blob([`import ${JSON.stringify(pre)};\nimport ${JSON.stringify(abs)};\n`], { type: 'text/javascript' }));
+        }
+        const w = new W(src, o);
+        const rec = { made: now(), url: String(url).split('/').pop().slice(0, 40), ended: null, kinds: [], slowed };
         L.workers.push(rec);
         const term = w.terminate.bind(w);
         w.terminate = () => {
@@ -73,7 +90,7 @@ async (page) => {
       requestAnimationFrame(tick);
     };
     requestAnimationFrame(tick);
-  });
+  }, { k: c.workerSlow || 1, match: c.slowMatch });
   // The save, through a page of the origin that is not the game. (Answered here, not by the server: g6-serve answers an
   // unknown path with an empty 404, which Chrome shows as its own error page, of another origin, where fetch fails.)
   await p.route('**/__jr-blank', (r) => r.fulfill({ status: 200, contentType: 'text/html', body: '<!doctype html><title>save</title>' }));
