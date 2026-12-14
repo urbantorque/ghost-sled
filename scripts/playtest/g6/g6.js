@@ -564,8 +564,10 @@ async (page) => {
         await p.waitForTimeout(100);
         await begin();
         await p.waitForTimeout(tu.gap);
-        add(st, await end());
-        zs.push(st + '@' + (await p.evaluate(() => Math.round(window.__gs.run?.sim.s.z ?? -1))));
+        const r = await end();
+        add(st, r);
+        const gs = [...r.gpu].sort((x, y) => x - y);
+        zs.push(st + '@' + (await p.evaluate(() => Math.round(window.__gs.run?.sim.s.z ?? -1))) + ':' + (gs.length ? gs[Math.floor(gs.length / 2)].toFixed(2) : '-'));
       }
     }
     const sumOf = (v) => {

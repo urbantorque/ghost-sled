@@ -43,6 +43,21 @@ case "$b" in
         console.log(name + " scripts/playtest/g6/g6.js " + JSON.stringify(cfg));
       }' > "$J"
     bash scripts/r12/m2-pages.sh "$J" "$G/m2/lantern-turns" "$HEAD" "$HEAD" r12-m2-lantern-turns 4926 ;;
+  lantern-turns2)
+    # (The head alone, its arches shown and hidden in shorter turns (0.6 s, sixteen a page), so each state rides the
+    # same metres: four pages against the Cloud Sea (from 245 m), four on the approach to the 1550 m gate (from 1000 m,
+    # 4 s warm), where no sea stands.)
+    mkdir -p "$G/m2/lantern-turns2"
+    J="$G/m2/lantern-turns2/pages.txt"
+    node -e '
+      const setup = "const cg = window.__gs.world.charmGates; if (!cg.__m2) { const u = cg.update.bind(cg); cg.update = (...a) => { const r = u(...a); if (window.__m2hide && cg.mesh) cg.mesh.visible = false; return r; }; cg.__m2 = true; }";
+      const turns = { cycles: 8, gap: 600, setup, on: "window.__m2hide = false", off: "window.__m2hide = true" };
+      for (let k = 1; k <= 4; k++)
+        for (const [w, from, warm] of [["sea", 245, 1000], ["gate1550", 1000, 4000]]) {
+          const name = w + "-" + k;
+          console.log(name + " scripts/playtest/g6/g6.js " + JSON.stringify({ name, base: "http://127.0.0.1:4926/", side: "b", m: 4, cruiseSave: true, from, warm, turns }));
+        }' > "$J"
+    bash scripts/r12/m2-pages.sh "$J" "$G/m2/lantern-turns2" "$HEAD" "$HEAD" r12-m2-lantern-turns2 4926 ;;
   session-*) m="${b#session-}"; G6_EXTRA="{ mode: 'session' }" G6_PAGE_S=900 bash scripts/playtest/g6/g6.sh "$BASE" "$HEAD" "$G/m2/session" "$m" 1 "r12-m2-session-$m" 4926 ;;
   session2-*) m="${b#session2-}"; G6_R0=1 G6_EXTRA="{ mode: 'session' }" G6_PAGE_S=900 bash scripts/playtest/g6/g6.sh "$BASE" "$HEAD" "$G/m2/session" "$m" 1 "r12-m2-session2-$m" 4926 ;;
   sharp-pinned-*) m="${b#sharp-pinned-}"
