@@ -288,7 +288,8 @@ export interface HudModel {
    * ahead. Contract C12: the HUD shows it as a positive number with a word ("6 m ahead", "6 m
    * behind"), in the ghost's kind colour, never a bare sign or a lone triangle.
    */
-  nextGhost: { name: string; kind: GhostKind; gap: number; duel?: boolean } | null;
+  // (Round 12, q2, R3: secs, in the last 300 m, the gap in seconds, held at the source: the pill shows it, "0.4 s ahead".)
+  nextGhost: { name: string; kind: GhostKind; gap: number; duel?: boolean; secs?: number } | null;
   /** Your race position among live ghosts, 1 = leading. */
   place: { rank: number; of: number };
   /** 0..1 slipstream charge while drafting, 0 otherwise. */
@@ -370,6 +371,9 @@ export interface ResultsModel {
   finishZ?: number;
   best: number;
   newBest: boolean;
+  /** Round 12 (q2, the critics' recheck s1): your best score here, which this run did not beat, set before the update
+   *  (settle.ts oldScore): Details' points row names it so. */
+  bestScoreOld?: number;
   giftsEarned: number;
   /** Round 12 (r1 item 8): what a new best time paid, inside giftsEarned (progress.ts bestPay); the ad never doubles it. */
   bestPaid?: number;
@@ -387,6 +391,9 @@ export interface ResultsModel {
   /** This run's stats that beat the player's own lifetime record (never on a first record). */
   records?: Array<'bestCombo' | 'perfects' | 'maxAir'>;
   mountain: string;
+  /** Round 12 (q2, r1's n34): the mountain just ridden as the moment names it (deck names.ts mountainOn: "Frostfang",
+   *  "Frostfang, mirrored"). Absent or null on a Daily or a Cup. */
+  where?: string | null;
   mood: string;
   canRevive: boolean;
   canDouble: boolean;

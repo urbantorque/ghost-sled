@@ -36,6 +36,29 @@ export const MISSIONS_DECK = {
   'mission.gates': 'Ride through {n} gates on Sakura',
   'mission.score': 'Score {n} points in one run',
   'mission.grudge': 'Beat the ghost who beat you',
+  // ---- Round 12 (q2, the critics' recheck s5): the mission on the run's goal card, under "Mission": four words or fewer,
+  // a figure one (ART.md 10). "In one run" is the card's own: it is this run's. Those of four words or fewer above are
+  // said as they are (missions.ts missionCard).
+  'mission.card.dist': 'Ride {m}',
+  'mission.card.pass': { one: 'Beat a ghost', other: 'Beat {n} ghosts' },
+  'mission.card.lights': 'Take {n} lights',
+  'mission.card.dash': { one: 'Boost once', other: 'Boost {n} times' },
+  'mission.card.drift': 'Drift for {n} seconds',
+  'mission.card.air': { one: 'Fly for 1 second', other: 'Fly for {n} seconds' },
+  'mission.card.near': 'Get {n} near misses',
+  // (Round 12, q2, the critics' second recheck k5: an order, as every card is.)
+  'mission.card.draft': 'Ride {n} s behind ghosts',
+  'mission.card.wall': { one: 'Ride a wall', other: 'Ride {n} walls' },
+  'mission.card.combo': 'Trick chain worth {n}',
+  'mission.card.flip': { one: 'Land a backflip', other: 'Land {n} backflips' },
+  'mission.card.phase': { one: 'Boost through an obstacle', other: 'Boost through {n} obstacles' },
+  'mission.card.skygate': { one: 'Fly through a ring', other: 'Fly through {n} rings' },
+  'mission.card.grind': 'Grind {n} rails',
+  'mission.card.gates': 'Ride through {n} gates',
+  'mission.card.score': 'Score {n} points',
+  // (k5: the rider by name where the goal has one; else the payback, as the grudge's card says it.)
+  'mission.card.grudge': 'Pay a ghost back',
+  'mission.card.grudgeName': 'Beat {name}',
   // ---- how far along ("540 of 800 m")
   'mission.of.m': '{v} of {t} m',
   'mission.of.s': '{v} of {t} s',

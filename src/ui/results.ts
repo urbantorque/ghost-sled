@@ -441,12 +441,16 @@ function stageSub(r: { seconds: number; vsLast: number | null; falls: number; lo
 /** Round 12 (R1, R5): the points row: the run's points, a best where a run here came before, what the chains paid.
  *  (r1, q1's notes item 14: on runs 1 to 10 nothing else names a points best, so a mountain's first run says it is the
  *  first, and a best after earlier runs that never finished is named too: verdict.ts first.) */
-export function pointsWords(m: Pick<ResultsModel, 'score' | 'newBest' | 'verdict' | 'ridden'>): string {
+export function pointsWords(m: Pick<ResultsModel, 'score' | 'newBest' | 'verdict' | 'ridden' | 'bestScoreOld'>): string {
   const n = fmt(Math.round(m.score));
   const chains = Math.round(m.ridden?.chains ?? 0);
   const first = m.verdict?.first === true;
   const best = !first && m.newBest && !!m.verdict;
-  if (chains > 0) return td(first ? 'details.run.pointsChainsFirst' : best ? 'details.run.pointsChainsBest' : 'details.run.pointsChains', { n, chains: fmt(chains) });
+  // (Round 12, q2, the critics' recheck s1: a best score from before the update, not beaten, is named with its mark: the
+  // bar the run's "New best score" waited for.)
+  const old = !first && !best && (m.bestScoreOld ?? 0) > 0 ? fmt(Math.round(m.bestScoreOld as number)) : null;
+  if (chains > 0) return old ? td('details.run.pointsChainsOld', { n, best: old, chains: fmt(chains) }) : td(first ? 'details.run.pointsChainsFirst' : best ? 'details.run.pointsChainsBest' : 'details.run.pointsChains', { n, chains: fmt(chains) });
+  if (old) return td('details.run.pointsOld', { n, best: old });
   return first ? td('details.run.pointsFirst', { n }) : best ? td('details.run.pointsBest', { n }) : n;
 }
 

@@ -19,6 +19,8 @@ import { scoreSaid } from '../game/reached';
 
 /** Round 12 (q1): the avalanche's gap under this (m) is the danger, right of way with the Voice (Q0's rank 100). */
 const DANGER_ASK_M = 20;
+/** Round 12 (q2): a first cell this far gold (of 100) reads as filling: a fall says "no cell full", not "not lit". */
+const LANTERN_PART = 10;
 /** Round 12 (q1, Q3): a pass waits this long (ms) for the place's step it is the reason for; past it, it was undone or
  *  the place said it, and it is dropped to the place. */
 const PASS_WHY_MS = 3500;
@@ -138,6 +140,11 @@ const SCORE_WAIT_MS = NEWS_MS + 3600;
  *  new thing just before the bank and another in the next settle (a rider's tag, then a lamplit line's card) held it
  *  past 2.5 s, and the bank left nothing on screen (keys run 11 in the recheck's second look). */
 export const PAID_MS = 1750;
+/** Round 12 (q2, decision 7 at the critics' recheck): a cleared thing's name on the combo chip's line, under its clock
+ *  ("Jumped a log"): how long it stands, and how long it waits for a chip to stand (a landing's bank or a combo coming up
+ *  is drawn the frame after its beat). */
+export const CHIP_SAY_MS = 1500;
+export const CHIP_SAY_WAIT_MS = 250;
 export const PAID_WAIT_MS = 5000;
 
 /**
@@ -242,6 +249,11 @@ export class PaidHold {
     this.pts = 0;
   }
 
+  /** Round 12 (q2): the chip has come up holding the figure (and has not gone). */
+  get up(): boolean {
+    return this.pts > 0 && this.at >= 0;
+  }
+
   /** This frame: true while the chip holds the figure. `live`: the chip is up for a running combo; `fresh`: a new combo
    *  worth keeping runs (the hold gives way to it). */
   frame(now: number, live: boolean, fresh: boolean, v: Voice = voice): boolean {
@@ -314,6 +326,131 @@ export function gapShown(a: number, last: number, age = Number.POSITIVE_INFINITY
 export function pillGap(gap: number, last: number, age = Number.POSITIVE_INFINITY): number {
   const a = Math.abs(gap);
   return Number.isInteger(gap) ? Math.max(1, a) : gapShown(a, last, age);
+}
+
+/**
+ * Round 12 (q2, decision 7): a cleared thing's name on the chip's line belongs to the chip it was drawn on: a live combo,
+ * kept as that combo pays ('live' to 'p...'), or a paid figure. Given the key it was drawn under and the chip's now
+ * ('' for no chip), the key it keeps, or null when the line goes.
+ */
+export function sayKeep(was: string, now: string): string | null {
+  if (was === 'live' && now.startsWith('p')) return now;
+  return now !== '' && now === was ? was : null;
+}
+
+/** The chip's name line between frames (Hud.update): the chip it was drawn on (sayKeep), until when it stands, and
+ *  whether it shows this frame. */
+export interface SayLine {
+  key: string;
+  until: number;
+  on: boolean;
+}
+
+/**
+ * Round 12 (q2, the critics' second recheck k1): one frame of the chip's name line, apart from the DOM. A waiting name
+ * (`wantUntil`, when its wait is out; null for none) is drawn only on a live combo's chip, the one its landing's points
+ * went into; a paid figure standing as it lands was banked before it, so the name is missed and goes to its own line with
+ * its points (BeatRouter). One drawn keeps to its chip as that combo pays (sayKeep), and none shows while "Don't fall"
+ * burns or the reveal hides the chip (`burning`). `chip` is the chip's key this frame: 'live', 'p' and the paid figure, or
+ * '' for none. Writes `line`; says 'draw', 'miss' or null.
+ */
+export function sayStep(line: SayLine, wantUntil: number | null, chip: string, burning: boolean, now: number): 'draw' | 'miss' | null {
+  let act: 'draw' | 'miss' | null = null;
+  if (wantUntil !== null && chip === 'live' && !burning) {
+    act = 'draw';
+    line.key = chip;
+    line.until = now + CHIP_SAY_MS;
+  } else if (wantUntil !== null && now >= wantUntil) act = 'miss';
+  if (now < line.until) {
+    const keep = sayKeep(line.key, chip);
+    if (keep === null) line.until = -1e9;
+    else line.key = keep;
+  }
+  line.on = chip !== '' && !burning && now < line.until;
+  return act;
+}
+
+/**
+ * Round 12 (q2, the critics' recheck c1): what the race pill says this frame, apart from the DOM (the HUD draws it, and a
+ * test runs it with the real Voice): its rider's name, the side and the gap beside it. A new rider waits RANK_SETTLE_MS
+ * (a bunched pack swaps the nearest ghost) and then the 1.5 s rule (Voice.change), except a race's rider, at once, and a
+ * pill coming up, which brings its rider, side and figure on its first frame: one that had hidden came back for 1.6 to
+ * 1.8 s on the rider it last named, with that rider's metres, in the last 300 m ("Pip Thistle 4 m ahead" from 24 s
+ * before, then "vik_rides side by side"). The gap beside a name is always that rider's own.
+ */
+export class PillWords {
+  wantName = '';
+  wantNameAt = 0;
+  /** The rider the pill names ('' before any). */
+  nameShown = '';
+  /** 1 the rider is ahead, -1 behind, 0 side by side (2 before any). */
+  side = 2;
+  /** The figure shown (NaN to draw anew), when it last changed (GAP_DWELL_MS), and its unit: seconds in the last 300 m. */
+  gap = Number.NaN;
+  gapAt = -1e9;
+  secs = false;
+  /** This frame's changes, for the HUD to draw: the name (drawn while it stands), the unit, the side, the figure's text. */
+  drawName = false;
+  newUnit = false;
+  newSide = false;
+  text: string | null = null;
+
+  reset(): void {
+    this.nameShown = '';
+    this.side = 2;
+    this.gap = Number.NaN;
+  }
+
+  /** `appearing`: the pill comes up this frame; `duel`: a race's rider; `empty`: no name is drawn yet. */
+  frame(g: { name: string; gap: number; secs?: number }, now: number, appearing: boolean, duel: boolean, empty: boolean, v: Voice = voice): void {
+    this.drawName = this.newUnit = this.newSide = false;
+    this.text = null;
+    if (g.name !== this.wantName) {
+      this.wantName = g.name;
+      this.wantNameAt = now;
+    }
+    if ((appearing || duel || now - this.wantNameAt >= RANK_SETTLE_MS || empty) && (g.name === this.nameShown || appearing || v.change('pill', g.name, duel))) {
+      if (g.name !== this.nameShown) {
+        // A new name brings its own gap in the same frame.
+        this.nameShown = g.name;
+        this.side = 2;
+        this.gap = Number.NaN;
+      }
+      this.drawName = true;
+    }
+    if (g.name !== this.nameShown) return;
+    // (Round 12, q2, R3: in the last 300 m the gap is in seconds, what the line will say: "Juno Vale 0.4 s ahead". The
+    // director's one held number, the edge chip's too: director.ts out.rival.s. Only under the name it is drawn for: a
+    // name still settling keeps its metres; the critic's n1.)
+    const secs = g.secs !== undefined;
+    if (secs !== this.secs) {
+      this.secs = secs;
+      this.gap = Number.NaN;
+      this.newUnit = true;
+    }
+    // Side by side under 1.5 m, with a little hysteresis so the readout does not flicker at the edge.
+    const a = Math.abs(g.gap);
+    const side = a < (this.side === 0 ? 1.9 : 1.5) ? 0 : g.gap > 0 ? 1 : -1;
+    if (side !== this.side) {
+      this.side = side;
+      this.gap = Number.NaN;
+      this.newSide = true;
+    }
+    // The game's held gap as it is (the edge chip's number), or the HUD's own hold on a raw gap.
+    const r = side === 0 ? -1 : g.secs !== undefined ? g.secs : pillGap(g.gap, this.gap, now - this.gapAt);
+    if (r !== this.gap) {
+      this.gap = r;
+      this.gapAt = now;
+      this.text = side === 0 ? '' : this.secs ? r.toFixed(1) : String(r);
+    }
+  }
+
+  /** The words as they stand ("vik_rides 2.7 s ahead"), for a test. */
+  words(): string {
+    if (this.nameShown === '') return '';
+    const w = this.side === 0 ? ` ${tr('hud.pill.even')}` : `${this.secs ? this.gap.toFixed(1) : String(this.gap)}${tr(this.secs ? 'hud.unit.sGap' : 'hud.unit.mGap')}${tr(this.side > 0 ? 'hud.pill.ahead' : 'hud.pill.behind')}`;
+    return `${this.nameShown} ${w.trim()}`.replace(/\s+/g, ' ');
+  }
 }
 
 /** Whether the field's count has settled at a run's start (OF_STABLE_MS), or waited long enough. */
@@ -493,6 +630,8 @@ export class Hud {
   private readonly nextName: Txt;
   private readonly nextGap: Txt;
   private readonly nextWord: Txt;
+  /** Round 12 (q2, R3): the gap's unit, metres or (the last 300 m) seconds. */
+  private readonly nextUnit: Txt;
   private readonly nextAhead: Flag;
   private readonly nextBehind: Flag;
   private readonly nextEven: Flag;
@@ -517,6 +656,14 @@ export class Hud {
   private readonly comboPace: Flag;
   /** Round 12 (q1): the chip holds a paid combo's figure as it leaves (paid). */
   private readonly comboPaidF: Flag;
+  /** Round 12 (q2, decision 7): a cleared thing's name on the chip's line (chipSay), and its wait for a chip. */
+  private readonly comboSay: Txt;
+  private readonly comboSayF: Flag;
+  private sayWant: { words: string; until: number; shown: () => void; missed: () => void } | null = null;
+  /** The name line: the chip it was drawn on ('live', or 'p' and the paid figure) and until when (sayStep). */
+  private readonly sayLine: SayLine = { key: '', until: -1e9, on: false };
+  /** The combo was worth its chip last frame (chipWanted), whether or not the Voice let it stand. */
+  private chipWantF = false;
   private readonly comboBar: HTMLElement;
   /** In the flow (from run 11): the multiplier chip's vermillion ring and the "Flow" tag beside it. */
   private readonly flowOnF: Flag;
@@ -568,8 +715,8 @@ export class Hud {
   private placeAt = -1;
   private passWhy: { name: string; kind: GhostKind; passed: boolean; lead: boolean; at: number; word: string } | null = null;
   private rivalSaid = { name: '', at: -1e9 };
-  private wantName = '';
-  private wantNameAt = 0;
+  /** Round 12 (q2): the pill's words (PillWords): its rider, side and gap. */
+  private readonly pw = new PillWords();
   /** A ghost rode past your wreck this frame (rankNow): the wanted place shows at once. */
   private rankNowF = false;
   /** Round 12 (q1): and with the Voice, only a wreck's pass steps the calm place without its hold (wreckNow): a pass said
@@ -581,18 +728,11 @@ export class Hud {
   private readonly scoreRide = new ScoreRide(this.asks.score);
   /** Round 12 (q1): a paid combo's figure on the chip as it leaves (PaidHold). */
   private readonly paidHold = new PaidHold(this.asks.paid);
-  /** The model name the pill shows right now: the gap beside a name is always that ghost's own. */
-  private nameShown = '';
   /** At a run's start, the place waits for the field's count to settle (placeSettled). */
   private placeReady = false;
   private ofFirstAt = -1;
   private ofChangedAt = 0;
   private ofN = 0;
-  private lastGap = Number.NaN;
-  /** When the gap number last changed (GAP_DWELL_MS). */
-  private gapAt = -1e9;
-  /** 1 the ghost is ahead, -1 behind, 0 side by side. */
-  private lastSide = 2;
   private lastKind: GhostKind | null = null;
   private lastTimer = -1;
   private lastDanger = -1;
@@ -738,10 +878,12 @@ export class Hud {
     nameEl.translate = false;
     const gapNum = h('span', 'gs-next-n gs-num');
     const gapWord = h('span', 'gs-next-w');
-    const gapEl = h('span', 'gs-next-gap', gapNum, h('span', 'gs-next-u', tr('hud.unit.mGap')), gapWord);
+    const gapUnit = h('span', 'gs-next-u', tr('hud.unit.mGap'));
+    const gapEl = h('span', 'gs-next-gap', gapNum, gapUnit, gapWord);
     this.nextName = new Txt(nameEl);
     this.nextGap = new Txt(gapNum);
     this.nextWord = new Txt(gapWord);
+    this.nextUnit = new Txt(gapUnit);
     // A friend's challenge ghost wears the same small mint "vs" badge as its row on the results card.
     const vsEl = h('span', 'gs-next-vs', tr('hud.pill.vs'));
     vsEl.setAttribute('aria-hidden', 'true');
@@ -777,12 +919,15 @@ export class Hud {
     const comboLanEl = h('span', 'gs-combo-lan', this.comboLanFill);
     comboLanEl.setAttribute('aria-hidden', 'true');
     const comboRow = h('div', 'gs-combo-row', this.multEl, ptsEl, h('span', 'gs-combo-w', tr('hud.combo.points')), comboLanEl, this.flowTag);
-    this.comboEl = h('div', 'gs-combo', comboRow, h('div', 'gs-combo-track', this.comboBar), h('div', 'gs-combo-fuse', tr('hud.combo.fuse')));
+    const sayEl = h('div', 'gs-combo-say');
+    this.comboSay = new Txt(sayEl);
+    this.comboEl = h('div', 'gs-combo', comboRow, h('div', 'gs-combo-track', this.comboBar), h('div', 'gs-combo-fuse', tr('hud.combo.fuse')), sayEl);
     this.comboEl.dataset.fuse = '0';
     this.comboOn = new Flag(this.comboEl);
     this.comboLow = new Flag(this.comboEl, 'is-low');
     this.comboPace = new Flag(this.comboEl, 'is-pace');
     this.comboPaidF = new Flag(this.comboEl, 'is-paid');
+    this.comboSayF = new Flag(this.comboEl, 'has-say');
     this.flowOnF = new Flag(this.comboEl, 'is-flow');
     this.flowSnuff = new Flag(this.comboEl, 'is-snuff');
     this.comboLan = new Flag(this.comboEl, 'has-lan');
@@ -869,7 +1014,12 @@ export class Hud {
       this.rivalSaid.at = -1e9;
       this.placeReady = false;
       this.ofFirstAt = -1;
-      this.nameShown = '';
+      this.pw.reset();
+      this.sayWant = null;
+      this.sayLine.until = -1e9;
+      this.sayLine.key = '';
+      this.sayLine.on = false;
+      this.chipWantF = false;
       // (Round 11, smooth3: and the name the pill last showed. It stayed in the pill, and a run's first rider waited
       // RANK_SETTLE_MS to replace it with the pill already up: run 2 opened on the last run's rider and gap.)
       this.nextName.str('');
@@ -1044,6 +1194,32 @@ export class Hud {
     this.onLayout();
   }
 
+  /**
+   * Round 12 (q2, decision 7 at the critics' recheck): a cleared thing's name rides what the landing already brings, the
+   * live combo's chip its points went into: on its line under the clock, CHIP_SAY_MS, part of the chip and no new thing
+   * of its own ("×3 3,291 points" over "Jumped a log"), kept as that combo pays. It waits CHIP_SAY_WAIT_MS for the live
+   * chip; `shown` runs once it is drawn, `missed` if none stood (a paid figure standing alone was banked before it: the
+   * second recheck's k1, sayStep). "Don't fall" keeps the line while it burns: the one risk in words is never covered,
+   * and the name is missed. A newer name takes a waiting one's place, the older missed.
+   */
+  chipSay(words: string, shown: () => void, missed: () => void): void {
+    const was = this.sayWant;
+    this.sayWant = { words, until: performance.now() + CHIP_SAY_WAIT_MS, shown, missed };
+    was?.missed();
+  }
+
+  /** Round 12 (q2, decision 8 at the critics' recheck): the reveal has left (Notices.onRevealGone). A paid figure the chip
+   *  held under it goes with it: never seen, it is not news after. A live combo comes back: it is the run's state. */
+  revealGone(): void {
+    if (this.paidHold.up) this.paidHold.reset();
+  }
+
+  /** Round 12 (q2, decision 7): a live combo's chip stands, or one is due: the landing's points are in it, and its name
+   *  rides it. A paid figure is not: it was banked before the landing (the critics' second recheck k1, sayStep). */
+  get chipNear(): boolean {
+    return (this.comboOn.on && !this.comboPaidF.on) || this.chipWantF;
+  }
+
   /** True while the combo is up: a trick line of the combo folds into its figure instead of taking the line. */
   get comboShown(): boolean {
     return this.comboOn.on && !this.comboPaidF.on;
@@ -1179,6 +1355,11 @@ export class Hud {
     return this.lanOn.on && this.lanLit === 0 && this.taught.ward === true;
   }
 
+  /** Round 12 (q2, q1's item 11): no cell lit, but the first part gold (a tenth or more): a fall says no cell is full. */
+  get lanternPart(): boolean {
+    return this.lanternEmpty && this.lanCharge >= LANTERN_PART;
+  }
+
   /** Round 11 (first2): the lantern is on the HUD and its card ("Lantern lit / Gold lights fill it") has been met, so a
    *  ghost's light has a thing to point at. */
   get lanternShown(): boolean {
@@ -1236,7 +1417,7 @@ export class Hud {
 
   /** Round 12 (q1): the rider the pill names now ('' with no pill): race news of this rider is the pill's. */
   get pillName(): string {
-    return this.nextOn.on ? this.nameShown : '';
+    return this.nextOn.on ? this.pw.nameShown : '';
   }
 
   /**
@@ -1298,7 +1479,7 @@ export class Hud {
       else {
         if (performance.now() - this.rivalSaid.at < RIVAL_OVER_PASS_MS && this.rivalSaid.name === name) return;
         const w = this.passWhy;
-        if (!w || w.lead || name === this.wantName || w.name !== this.wantName) this.passWhy = { name, kind, passed, lead: false, at: performance.now(), word };
+        if (!w || w.lead || name === this.pw.wantName || w.name !== this.pw.wantName) this.passWhy = { name, kind, passed, lead: false, at: performance.now(), word };
         return;
       }
     }
@@ -1425,6 +1606,10 @@ export class Hud {
     }
     n = pushRect(out, n, this.tl);
     n = pushRect(out, n, this.tr);
+    // (Round 12, q2, the critics' recheck c5: on touch the lantern is a button of its own over the right thumb, fixed,
+    // outside the corner's box: the row of tags and the riders' tags stay off it as off the corners. On keys it stands
+    // in the corner, inside its box, and this adds nothing.)
+    n = pushRect(out, n, this.lanternEl);
     if (this.nextOn.on && !this.bandHides()) n = pushRect(out, n, this.nextEl);
     if (this.raceLineOn.on && !this.bandHides()) n = pushRect(out, n, this.raceLineEl);
     if (this.comboOn.on) n = pushRect(out, n, this.comboEl);
@@ -1643,6 +1828,9 @@ export class Hud {
     // (Round 12, q1: in the top, asked of the Voice: Q0's rank 38, over the pill alone.)
     const near = toLine !== null && toLine <= FINISH_M && toLine > 0 && voice.state(this.asks.toLine);
     if (this.lineOn.set(near)) moved = true;
+    // (Round 12, q2, R3: the score's lift is at the line: it comes up under the finish card, its part, the bonus in
+    // (beatsui.ts finish). Riding the line to the finish it was a new thing in the last 12 s, counted as the brief counts:
+    // 0.5 s and 5.0 s over two (keys, touch, run 11), where the HUD's count saw none. The critics' recheck v1.)
     if (near) {
       const step = Math.max(10, Math.ceil(toLine / 10) * 10);
       if (step !== this.lastLine) {
@@ -1761,49 +1949,37 @@ export class Hud {
     const pa = this.asks.pill;
     if (g !== null) {
       pa.rank = racing ? RANK.pillLine : RANK.pill;
-      pa.words = appearing || this.nameShown === '' ? g.name : this.nameShown;
+      pa.words = appearing || this.pw.nameShown === '' ? g.name : this.pw.nameShown;
     }
     const showPill = g !== null && (wanted || now < this.pillUntil) && voice.state(pa);
     if (this.nextOn.set(showPill)) moved = true;
     if (g && showPill) {
-      if (g.name !== this.wantName) {
-        this.wantName = g.name;
-        this.wantNameAt = now;
-      }
-      if ((duel || now - this.wantNameAt >= RANK_SETTLE_MS || this.nextName.el.textContent === '') && (g.name === this.nameShown || appearing || voice.change('pill', g.name, duel))) {
-        if (g.name !== this.nameShown) {
-          // A new name brings its own gap in the same frame.
-          this.nameShown = g.name;
-          this.lastSide = 2;
-          this.lastGap = Number.NaN;
-        }
+      // (Round 12, q2, the critics' recheck c1: a pill coming up names its rider at once, with its side and figure.)
+      const p = this.pw;
+      p.frame(g, now, appearing, duel, this.nextName.el.textContent === '');
+      if (p.drawName) {
         if (this.nextName.str(shownName(g.name, g.kind))) moved = true;
         this.setKind(g.kind);
         if (this.nextFriend.set(g.kind === 'friend')) moved = true;
       }
+      if (p.newUnit) {
+        this.nextUnit.str(tr(p.secs ? 'hud.unit.sGap' : 'hud.unit.mGap'));
+        moved = true;
+      }
       // The gap beside a name is that ghost's own: while a new name settles, the shown one keeps its last gap.
-      if (g.name === this.nameShown) {
-        // Side by side under 1.5 m, with a little hysteresis so the readout does not flicker at the edge.
-        const a = Math.abs(g.gap);
-        const side = a < (this.lastSide === 0 ? 1.9 : 1.5) ? 0 : g.gap > 0 ? 1 : -1;
-        if (side !== this.lastSide) {
-          this.lastSide = side;
-          this.lastGap = Number.NaN;
+      if (g.name === p.nameShown) {
+        const side = p.side;
+        if (p.newSide) {
           this.nextAhead.set(side > 0);
           this.nextBehind.set(side < 0);
           this.nextEven.set(side === 0);
           moved = true;
         }
         if (this.nextWord.str(tr(side === 0 ? 'hud.pill.even' : side > 0 ? 'hud.pill.ahead' : 'hud.pill.behind'))) moved = true;
-        // The game's held gap as it is (the edge chip's number), or the HUD's own hold on a raw gap.
-        const r = side === 0 ? -1 : pillGap(g.gap, this.lastGap, now - this.gapAt);
-        if (r !== this.lastGap) {
-          this.lastGap = r;
-          this.gapAt = now;
-          const s = side === 0 ? '' : String(r);
-          this.nextGap.str(s);
-          if (s.length !== this.lastGapLen) {
-            this.lastGapLen = s.length;
+        if (p.text !== null) {
+          this.nextGap.str(p.text);
+          if (p.text.length !== this.lastGapLen) {
+            this.lastGapLen = p.text.length;
             moved = true;
           }
         }
@@ -1819,7 +1995,7 @@ export class Hud {
       // with Juno behind you asked for what was done. Side by side keeps the words it had, and a race starting level
       // says "Stay ahead", as its card does: in reading 1 the line flipped three times in 1.5 s as the rider went from
       // "side by side" to "2 m ahead" and back.)
-      const stay = this.lastSide < 0 || (this.lastSide === 0 && (this.raceFill < 0 || this.raceStay));
+      const stay = this.pw.side < 0 || (this.pw.side === 0 && (this.raceFill < 0 || this.raceStay));
       if (beat && (step !== this.raceFill || stay !== this.raceStay)) {
         this.raceFill = step;
         this.raceStay = stay;
@@ -1839,7 +2015,8 @@ export class Hud {
     // not, hints.ts askLesson.)
     const lessonUp = voice.on && voice.stands('lesson:combo');
     this.asks.combo.rank = lessonUp ? RANK.lesson : RANK.chip;
-    const live = chipWanted(c.active, this.comboOn.on && !this.comboPaidF.on, comboWorth(c.chain, stake), this.taught.combo, lessonUp) && voice.state(this.asks.combo);
+    this.chipWantF = chipWanted(c.active, this.comboOn.on && !this.comboPaidF.on, comboWorth(c.chain, stake), this.taught.combo, lessonUp);
+    const live = this.chipWantF && voice.state(this.asks.combo);
     // (Round 12, q1: a combo paid: the chip leaves holding its figure, beside the places, so the trace never waits on the
     // top: DECISIONS 462, the critics' recheck n3.)
     const paid = this.paidHold.frame(now, live, c.active && comboWorth(c.chain, stake));
@@ -1902,6 +2079,23 @@ export class Hud {
       // Flow is per combo: with no combo up there is no chip to ring, and the next combo starts clean.
       if (this.flowOnF.on && !c.active) this.flowState('off');
     }
+
+    // (Round 12, q2, decision 7: a cleared thing's name on the chip's line, chipSay.)
+    // (Not under the reveal, which hides the chip: gs-reveal-on.)
+    const burning = (live && this.comboEl.dataset.fuse !== '0') || this.el.parentElement?.classList.contains('gs-reveal-on') === true;
+    // (Only on the live chip, the one the landing's points went into: the second recheck's k1, "+12,448" over "Jumped a
+    // pine" at keys run 1 of the sitting was a figure banked before the jump. The name goes with the chip it was drawn
+    // on: "Jumped a pine" stood under the next paid figure, "+395", after a crash. sayStep.)
+    const want = this.sayWant;
+    const act = sayStep(this.sayLine, want ? want.until : null, paid ? 'p' + this.paidHold.pts : live ? 'live' : '', burning, now);
+    if (want && act !== null) {
+      this.sayWant = null;
+      if (act === 'draw') {
+        this.comboSay.str(want.words);
+        want.shown();
+      } else want.missed();
+    }
+    if (this.comboSayF.set(this.sayLine.on)) moved = true;
 
     // Avalanche: the wall advances over the track in proportion to the gap, and the gap number rides in
     // the open track between the wall's front and the rider badge (transform only).

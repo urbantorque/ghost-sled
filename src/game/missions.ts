@@ -237,6 +237,36 @@ export function missionTier(def: MissionDef, tier: number | undefined): { tier: 
   return { tier: t, text: def.say(target), target, reward };
 }
 
+/** Round 12 (q2, the critics' recheck s5): the cards' short forms, by the mission's kind (its id less its figure). */
+const CARD: Record<string, (t: number, name?: string) => string> = {
+  dist: (t) => tm('mission.card.dist', { m: metresOf(t) }),
+  pass: (t) => tm('mission.card.pass', { n: t }),
+  lights: (t) => tm('mission.card.lights', { n: t }),
+  dash: (t) => tm('mission.card.dash', { n: t }),
+  drift: (t) => tm('mission.card.drift', { n: t }),
+  air: (t) => tm('mission.card.air', { n: t }),
+  near: (t) => tm('mission.card.near', { n: t }),
+  draft: (t) => tm('mission.card.draft', { n: t }),
+  wall: (t) => tm('mission.card.wall', { n: t }),
+  combo: (t) => tm('mission.card.combo', { n: t }),
+  flip: (t) => tm('mission.card.flip', { n: t }),
+  phase: (t) => tm('mission.card.phase', { n: t }),
+  skygate: (t) => tm('mission.card.skygate', { n: t }),
+  grind: (t) => tm('mission.card.grind', { n: t }),
+  gates: (t) => tm('mission.card.gates', { n: t }),
+  score: (t) => tm('mission.card.score', { n: t }),
+  grudge: (_t, name) => (name ? tm('mission.card.grudgeName', { name }) : tm('mission.card.grudge')),
+};
+
+/** Round 12 (q2, the critics' recheck s5): a mission at a tier on the run's goal card, under "Mission": four words or
+ *  fewer, a figure one (ART.md 10). Its own words where they are as short ("Land a 720 spin"); undefined for no mission. */
+export function missionCard(id: string, tier: number | undefined, rider?: string): string | undefined {
+  const def = missionDef(id);
+  if (!def) return undefined;
+  const t = missionTier(def, tier);
+  return CARD[id.replace(/\d.*$/, '')]?.(t.target, rider) ?? t.text;
+}
+
 /** How far along a mission is, in its own unit ("540 of 800 m", "1.2 of 1.5 s", "1 of 2"). */
 export function missionProgressText(def: MissionDef, progress: number, target: number): string {
   const p = Math.min(progress, target);

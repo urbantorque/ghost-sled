@@ -8,6 +8,7 @@ import { EASE_OUT, play, SPRING } from './motion';
 import { ride } from './presence';
 import { tr } from './deck/hud';
 import { FINISH_RESULTS_MS } from '../game/beats';
+import { REVEAL_TIMING } from './timing';
 import { DEST, NEWS_MS, RANK, voice as theVoice, type Ask, type Voice } from '../game/voice';
 
 // The one card slot (round 10, D3): at most one card at a time in a run, docked over the race pill at top centre (the
@@ -144,11 +145,26 @@ type Spec =
   | { type: 'marquee'; name: string; line: string; score: string | null; clean: boolean; live?: boolean; won?: boolean }
   /** A legend moment, as it comes up: the rarest card in the slot. */
   | { type: 'legend'; name: string; line: string }
-  | { type: 'finish'; time: string; rank: number; of: number }
+  | { type: 'finish'; time: string; rank: number; of: number; close?: FinishClose }
   /** A race starting: who, and what to do ("Catch Old Wren", "Beat Juno in 300 m"); `chase`, the rider a "Catch" names. */
-  | { type: 'race'; text: string; sub?: string; kind: GhostKind; chase?: string }
+  /** goal (round 12, q2, R1): the run's goal's own card: dropped, the results pay it off. */
+  | { type: 'race'; text: string; sub?: string; kind: GhostKind; chase?: string; goal?: boolean }
   /** A thing met for the first time: its glyph, its name and one line of what it does. */
   | { type: 'first'; what: FirstKind; glyph: IconName; text: string; sub: string };
+
+/** Round 12 (q2, R3): a close finish's words on its card: who crossed first and by how much ("You beat Juno Vale by
+ *  0.2 s"), the rider's kind for its colour, and when they may show (performance.now()): after the beat's hold, never over
+ *  it. `shown` once they are on the card. */
+export interface FinishClose {
+  won: boolean;
+  name: string;
+  kind: GhostKind;
+  gap: string;
+  /** Under a tenth: the clocks read the same ("Juno Vale just ahead"), `gap` empty. */
+  hair?: boolean;
+  at: number;
+  shown?: boolean;
+}
 
 /** A stage line's split against a rider: its words, the rider's kind, and (round 11, clear4) the name inside the words and
  *  whether the gap is ahead or behind, so the name wears its kind's colour and the gap the card's tone. */
@@ -209,7 +225,7 @@ export function cardAsk(b: { spec: Spec; pri: number; key: string; at: number },
     case 'legend':
       return { place: 'top', rank: RANK.piece, words, wait: left(MAX_WAIT[P_SET]), dest: DEST.details };
     case 'race':
-      return { place: 'top', rank: RANK.raceCard, sys: 'race', words, wait: left(MAX_WAIT[P_RACE]), dest: DEST.pill };
+      return { place: 'top', rank: RANK.raceCard, sys: 'race', words, wait: left(MAX_WAIT[P_RACE]), dest: s.goal ? DEST.results : DEST.pill };
     case 'stage':
       return { place: 'top', rank: RANK.stage, words, wait: left(STAGE_WAIT_MS), dest: DEST.splits };
     default:
@@ -244,6 +260,8 @@ export class Notices {
   private queue: Banner[] = [];
   private timer = 0;
   private retry = 0;
+  /** Round 12 (q2): a close finish's words wait for the beat's hold (FinishClose.at). */
+  private closeTimer = 0;
   private bandOn = false;
   /** Bumped whenever the slot is claimed or released, so a stale exit's release is ignored. */
   private bandToken = 0;
@@ -288,8 +306,17 @@ export class Notices {
       this.parent.classList.toggle('gs-reveal-on', this.revealSlot.childElementCount > 0);
       // (Round 12, q1: the mood's reveal holds the top while it is up; the start hold, app.ts liftStart, timed it.)
       // (Its picture plays out: nothing takes it, and right of way stands beside it, so it is counted until it goes.)
-      if (this.revealSlot.childElementCount > 0) this.voice.force({ id: 'reveal', place: 'top', rank: RANK.reveal, words: 'reveal', fixed: true });
-      else this.voice.done('reveal');
+      // (Round 12, q2: its lines come over up to REVEAL_TIMING.T_GOAL, and the 1.5 s runs from the last: the card says when
+      // its last lands, reveal.ts, the critics' recheck v4; counted again from its timeline's start, revealStart, k3.)
+      if (this.revealSlot.childElementCount > 0) {
+        const tail = Number((this.revealSlot.firstElementChild as HTMLElement | null)?.dataset?.tail);
+        this.voice.force({ id: 'reveal', place: 'top', rank: RANK.reveal, words: 'reveal', fixed: true, tail: Number.isFinite(tail) && tail > 0 ? tail : REVEAL_TIMING.T_GOAL });
+      }
+      else {
+        this.voice.done('reveal');
+        // (Round 12, q2, decision 8 at the critics' recheck: what the reveal hid is not shown again as it leaves.)
+        this.onRevealGone?.();
+      }
       if (!this.cur && this.revealSlot.childElementCount === 0) this.next();
     }).observe(this.revealSlot, { childList: true });
     // The card's height drives how far the combo and the callout line step down: observed, never read after a write.
@@ -327,10 +354,10 @@ export class Notices {
    * A race starting: a rider named at the start ("Catch Old Wren", with `chase` the rider's name), or a race to a line
    * of light ("Beat Juno in 300 m").
    */
-  race(text: string, kind: GhostKind, sub?: string, chase?: string): void {
+  race(text: string, kind: GhostKind, sub?: string, chase?: string, goal = false): void {
     const t = text.trim();
     if (t === '') return;
-    this.push({ spec: { type: 'race', text: t, sub, kind, chase }, pri: P_RACE, key: `r:${t}`, ms: RACE_MS, at: performance.now(), el: null, shown: 0, end: 0 });
+    this.push({ spec: { type: 'race', text: t, sub, kind, chase, ...(goal ? { goal } : {}) }, pri: P_RACE, key: `r:${t}`, ms: RACE_MS, at: performance.now(), el: null, shown: 0, end: 0 });
   }
 
   /**
@@ -585,11 +612,26 @@ export class Notices {
 
   /** Over the line: the time and your place. Nothing else is news now: the queue goes with it. It holds for the results'
    *  wait (game/beats.ts finishWaitMs) and its margin. */
-  finish(time: string, rank: number, of: number, wait = FINISH_RESULTS_MS): void {
+  finish(time: string, rank: number, of: number, wait = FINISH_RESULTS_MS, close?: FinishClose): void {
     const now = performance.now();
     for (const q of this.queue) this.lose(q, now);
     this.queue = [];
-    this.push({ spec: { type: 'finish', time, rank, of }, pri: P_SET, key: 'finish', ms: wait + FINISH_MARGIN_MS, at: performance.now(), el: null, shown: 0, end: 0 });
+    this.push({ spec: { type: 'finish', time, rank, of, close }, pri: P_SET, key: 'finish', ms: wait + FINISH_MARGIN_MS, at: performance.now(), el: null, shown: 0, end: 0 });
+    // (Round 12, q2: a close finish's words join the card once the beat's hold is over; a card granted later has them.)
+    window.clearTimeout(this.closeTimer);
+    if (close) this.closeTimer = window.setTimeout(() => this.finishClose(), Math.max(0, close.at - now));
+  }
+
+  /** Round 12 (q2): a close finish's words onto its card, if it stands and they are not on it yet (the stage's live
+   *  region says them as they come). */
+  private finishClose(): void {
+    const cur = this.cur;
+    if (!cur || cur.key !== 'finish' || !cur.el || cur.spec.type !== 'finish') return;
+    const c = cur.spec.close;
+    if (!c || c.shown) return;
+    c.shown = true;
+    cur.el.classList.add('has-close');
+    cur.el.append(closeLine(c));
   }
 
   /** An event's warning: the danger card, solid ink with a hard edge, in fast. */
@@ -602,6 +644,7 @@ export class Notices {
   clear(): void {
     this.inRun = false;
     window.clearTimeout(this.timer);
+    window.clearTimeout(this.closeTimer);
     window.clearTimeout(this.retry);
     if (this.cur) this.unask(this.cur);
     // (A first-time card never on stage is un-marked, not dropped: the run is over, the results say the rest.)
@@ -759,6 +802,20 @@ export class Notices {
   /** Round 12 (q1): a first-time card cleared before it was ever on stage (the UI wires it to the teacher, which un-marks
    *  it on the save). */
   onUnshown: ((what: FirstKind) => void) | null = null;
+  /** Round 12 (q2, decision 8 at the critics' recheck): the reveal has left. A paid combo's figure that came up under it
+   *  (the reveal hides the chip, gs-reveal-on) is not shown again: it came back for 0.26 s, 0.48 s before the goal's card,
+   *  the one breach of the 1.5 s a new speaker met in the final count (keys, run 3; 283f274f's touch run 3 too). */
+  onRevealGone: (() => void) | null = null;
+
+  /**
+   * Round 12 (q2, the critics' second recheck k3): the reveal's timeline has started, on its first frame after the card
+   * went in (reveal.ts; a run's first frame is often a long one): its last line lands `tail` ms from now, and the 1.5 s
+   * runs from there. The card's append forced its ask with the same tail, from the append: this is never earlier.
+   */
+  revealStart(tail: number): void {
+    if (!this.voice.on || this.revealSlot.childElementCount === 0) return;
+    this.voice.lastNew = Math.max(this.voice.lastNew, this.voice.t + tail);
+  }
 
   private prune(now: number): void {
     // Under a set piece's live chip a set piece's result or a danger waits as long as the chip; a race, a stage, a
@@ -1012,6 +1069,20 @@ export function grudgeCopy(name: string, nemesis: boolean, after: number, paid: 
   return { text, note, why: w, sub, said: sub ? tr('notice.grudge.saidGifts', { text, line: full, sub }) : tr('notice.grudge.said', { text, line: full }) };
 }
 
+/** Round 12 (q2, R3): a close finish's line: "Juno Vale 0.2 s behind", the name in its kind's colour, the gap in
+ *  amber (ART.md 1). Your best is "Your best", gold-white. */
+function closeLine(c: FinishClose): HTMLElement {
+  const you = c.kind === 'you';
+  const name = you ? tr('card.finish.best') : c.name;
+  const text = tr(c.hair ? (c.won ? 'card.finish.wonHair' : 'card.finish.lostHair') : c.won ? 'card.finish.won' : 'card.finish.lost', { name: '\u0000', gap: '\u0001' });
+  const nm = h('span', `gs-line-who ${kindCls(c.kind)}`, name);
+  nm.translate = false;
+  const gap = h('span', 'gs-done-gap gs-num', c.gap);
+  // (The name and the gap where the words put them.)
+  const kids = text.split(/(\u0000|\u0001)/).filter((p) => p !== '').map((p) => (p === '\u0000' ? nm : p === '\u0001' ? gap : p));
+  return h('span', 'gs-done-close', ...kids);
+}
+
 /** One card: the shape every card shares (gs-card), its size, its kind's own class, then its parts. */
 function card(size: 's' | 'm' | 'l' | 'd', cls: string, ...kids: Kid[]): HTMLElement {
   return h('div', `gs-card is-${size} ${cls}`, ...kids);
@@ -1056,7 +1127,10 @@ function render(s: Spec): HTMLElement {
   }
   if (s.type === 'finish') {
     const place = s.of > 1 ? h('span', `gs-done-place gs-num${s.rank === 1 ? ' is-first' : ''}`, ordinal(s.rank), h('span', 'gs-done-of', tr('card.finish.of', { n: s.of }))) : null;
-    return card('l', 'gs-done', icon('flag', 'gs-done-ico'), h('span', 'gs-done-k', tr('card.finish')), h('span', 'gs-done-t gs-num', s.time), place);
+    // (Round 12, q2: a close finish's words, once the beat's hold is over: a card granted after it has them at once.)
+    const c = s.close && !s.close.shown && performance.now() >= s.close.at ? s.close : null;
+    if (c) c.shown = true;
+    return card('l', `gs-done${c ? ' has-close' : ''}`, icon('flag', 'gs-done-ico'), h('span', 'gs-done-k', tr('card.finish')), h('span', 'gs-done-t gs-num', s.time), place, c ? closeLine(c) : null);
   }
   if (s.type === 'warn') {
     const key = eventInfo(s.event).key;

@@ -31,6 +31,8 @@ export const HUD = {
   /** A distance's unit beside its figure; the line to the finish's figure ("120 m"). */
   'hud.unit.m': 'm',
   'hud.unit.mGap': ' m ',
+  /** Round 12 (q2, R3): the pill's gap in the last 300 m, in seconds ("0.4 s ahead"), spaced as the metres are. */
+  'hud.unit.sGap': ' s ',
   'hud.line.m': '{n} m',
   /** The avalanche's chase, read out. */
   'hud.danger.sr': 'Avalanche chasing, {n} metres behind',
@@ -96,6 +98,8 @@ export const HUD = {
    *  seconds before read as the lantern lying). (Round 11, clear4: "empty" stood over a cell part gold; "not lit" is what
    *  the cell shows.) */
   'hud.call.wipeoutEmpty': 'Wipeout: lantern not lit',
+  /** Round 12 (q2, q1's item 11): the same fall with the first cell part gold: what the gold is not yet. */
+  'hud.call.wipeoutPart': 'Wipeout: no cell full',
   /** Round 11 (clear3): a fall with a cell lit while Comet's Tail is held, which never lets the lantern save you. */
   'hud.call.wipeoutComet': 'Comet’s Tail: no saves',
   'hud.call.falls': { zero: 'No falls left', one: '1 fall left', other: '{n} falls left' },
@@ -235,6 +239,16 @@ export const HUD = {
   'card.falls.last': 'Another ends your run',
   /** A race starting: a rider named at the start, or a race to a line of light; `m` is "300 m". */
   'card.race.catch': 'Catch {name}',
+  // Round 12 (q2, R1): the run's goal, once on the snow, as Ride named it (goals.ts runGoalWords): a thing to beat over
+  // what it takes. The call's card is the goal's when it names the goal's rider.
+  'card.goal.rider': 'Beat {name}',
+  'card.goal.best': 'Beat your best',
+  // (The critics' recheck s8: a best from before the update says so on the card, as Ride said it: title.ride.goalBestOld.)
+  'card.goal.bestOld': '{time}, before the update',
+  'card.goal.ghosts': { one: 'Beat 1 more ghost', other: 'Beat {n} more ghosts' },
+  'card.goal.ghostsFirst': { one: 'Beat 1 ghost', other: 'Beat {n} ghosts' },
+  'card.goal.opens': '{mountain} opens',
+  'card.goal.mission': 'Mission',
   'card.race.beat': 'Beat {name} in {m}',
   // (Round 11, clear5: a race started level with its rider, or ahead: "Beat Juno in 300 m" came up as you passed her.)
   'card.race.stay': 'Stay ahead of {name}',
@@ -247,6 +261,17 @@ export const HUD = {
    *  clock, "Stage 2: The Hotel Straights 1:12.4" ran past the HUD's four words.) */
   'card.stage.k': 'Stage {n}',
   'card.finish': 'Finish',
+  // Round 12 (q2, R3): a close finish (within 0.5 s of a rider, b1's beat), said on the finish card once the beat's hold
+  // is over, never over it: who crossed first and by how much, by the clocks' tenths as the results count it. The name
+  // in its kind's colour. (The critics' recheck s4: four words by ART.md 10's count, the name's words and the figure each
+  // counted: the pill's own words, where that rider stood as you crossed. "0.2 s ahead of Juno Vale" was five.)
+  'card.finish.won': '{name} {gap} behind',
+  'card.finish.lost': '{name} {gap} ahead',
+  // (Under a tenth, the clocks the same: who crossed first, no figure.)
+  'card.finish.wonHair': '{name} just behind',
+  'card.finish.lostHair': '{name} just ahead',
+  /** Your best, as a close finish's rider (first on its line). */
+  'card.finish.best': 'Your best',
   'card.finish.of': ' of {n}',
   /** The run's mood and event, on the reveal card (a run after the first): its event's chip, and the line read out. */
   'card.mood.watch': 'Watch for: {event}',

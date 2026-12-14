@@ -113,6 +113,9 @@ export interface Moment {
   /** A medal's disc before the word: a Trial's, or a Daily's or a Cup's when the medal leads. */
   medal: number;
   fact: MomentFact | null;
+  /** Round 12 (q2, r1's n34): the mountain just ridden, after the word and the time ("on Frostfang"). Absent on a Trial, a
+   *  night, a Daily or a Cup. */
+  where?: string;
 }
 
 /** Round 11 (teach1, T2): the results' one line on a run's points, where a combo paid into them: your best here, or how
@@ -259,7 +262,7 @@ export function resultsMoment(m: ResultsModel): Moment {
     const short = typeof m.finishZ === 'number' ? Math.round(m.finishZ - m.distance) : 0;
     const where = short > 0 ? tr('results.moment.fromLine', { m: metres(short) }) : '';
     const before = [m.crashCause, where].filter(Boolean).join(', ');
-    return { kind: 'wreck', figure: metres(m.distance), of: '', word: tr('results.moment.wiped'), time: null, medal: 0, fact: before ? { before, name: null, after: '', tone: 'plain', who: null, rider: null } : null };
+    return { kind: 'wreck', figure: metres(m.distance), of: '', word: tr('results.moment.wiped'), time: null, medal: 0, fact: before ? { before, name: null, after: '', tone: 'plain', who: null, rider: null } : null, ...(m.trial || nightDepth(m) ? {} : on(m)) };
   }
   if (m.trial?.figure) {
     const md = Math.max(0, Math.min(3, Math.floor(m.trial.medal)));
@@ -279,11 +282,24 @@ export function resultsMoment(m: ResultsModel): Moment {
     return { kind: em.medal >= 3 ? 'win' : 'podium', figure: clock(fin.seconds), of: '', word: tr(em.event === 'Daily' ? 'results.moment.medalDaily' : 'results.moment.medalCup', { medal: MEDAL[em.medal] }), time: null, medal: em.medal, fact };
   }
   const fact = momentFact(m);
-  if (!place) return { kind: 'finish', figure: clock(fin.seconds), of: '', word: tr('results.moment.across'), time: null, medal: 0, fact };
+  // (Round 12, q2, the critics' recheck s13: never on a Trial, a figure or none, or a night, as the wreck's.)
+  const at = m.trial || night ? {} : on(m);
+  if (!place) return { kind: 'finish', figure: clock(fin.seconds), of: '', word: tr('results.moment.across'), time: null, medal: 0, fact, ...at };
   const kind: MomentKind = place.rank === 1 ? 'win' : place.rank <= 3 && place.of >= 4 ? 'podium' : 'finish';
   const word = tr(kind === 'win' ? 'results.moment.first' : kind === 'podium' ? 'results.moment.podium' : 'results.moment.across');
-  return { kind, figure: ordinal(place.rank), of: tr('results.moment.of', { n: place.of }), word, time: clock(fin.seconds), medal: 0, fact };
+  return { kind, figure: ordinal(place.rank), of: tr('results.moment.of', { n: place.of }), word, time: clock(fin.seconds), medal: 0, fact, ...at };
 }
+
+/** Round 12 (q2): the moment's "on Frostfang", the name kept from translation as the title's (title.ts `where`). */
+function where(mountain: string): HTMLElement {
+  const name = h('span', '', mountain);
+  name.setAttribute('translate', 'no');
+  const [a, b] = tr('results.moment.on', { mountain: '\u0000' }).split('\u0000');
+  return h('span', 'gs9-mo-where', a, name, b ?? '');
+}
+
+/** Round 12 (q2, r1's n34): the moment's mountain, where the model names one. */
+const on = (m: Pick<ResultsModel, 'where'>): { where?: string } => (m.where ? { where: m.where } : {});
 
 /** A Long Night's depth, from the race line app.ts writes for one ("The Long Night: 2 legs: your deepest night", "The
  *  Long Night: 1 leg. Your deepest: 2 legs and 340 m"). */
@@ -544,7 +560,7 @@ export class Story {
     fig.dataset.beat = '0';
     const rule = h('span', 'gs9-mo-rule');
     rule.dataset.beat = '0';
-    const word = h('div', 'gs9-mo-word', mo.medal > 0 ? medalDisc(mo.medal) : null, h('span', '', mo.word), mo.time ? h('span', 'gs9-mo-time gs9-num', mo.time) : null);
+    const word = h('div', 'gs9-mo-word', mo.medal > 0 ? medalDisc(mo.medal) : null, h('span', '', mo.word), mo.time ? h('span', 'gs9-mo-time gs9-num', mo.time) : null, mo.where ? where(mo.where) : null);
     word.dataset.beat = '1';
     moEl.append(fig, rule, word);
     let factEl: HTMLElement | null = null;
@@ -584,7 +600,7 @@ export class Story {
     const ptsSaid = vd || tl ? sr([vd, tl].filter(Boolean).join('. ')) : null;
     // What a reader hears for beat one: the same words, once. (Round 10: one full stop, where a fact ends in its own:
     // "11 of 12 down.." was read out.)
-    const head = tr(mo.time ? 'results.sr.momentTime' : 'results.sr.moment', { figure: mo.of ? `${mo.figure} ${mo.of}` : mo.figure, word: mo.word, time: mo.time ?? '' });
+    const head = tr(mo.where ? (mo.time ? 'results.sr.momentTimeOn' : 'results.sr.momentOn') : mo.time ? 'results.sr.momentTime' : 'results.sr.moment', { figure: mo.of ? `${mo.figure} ${mo.of}` : mo.figure, word: mo.word, time: mo.time ?? '', mountain: mo.where ?? '' });
     const said = sr(mo.fact ? tr('results.sr.withFact', { head, fact: factText(mo.fact).replace(/[.\s]+$/, '') }) : head);
 
     // Beat two: the one reward, turned over, with Rider Rank's bar and the gifts at its foot.

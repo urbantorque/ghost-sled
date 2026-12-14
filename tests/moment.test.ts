@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { ResultsGhost, ResultsModel } from '../src/ui/contract';
+import { mountainOn } from '../src/ui/deck/names';
 import { type Moment, factText, resultsMoment as moment } from '../src/ui/sequence';
 
 /** The moment with its no-break spaces read as spaces ("2,140 m" never breaks before its unit on screen). */
@@ -123,6 +124,23 @@ describe('the one fact', () => {
   it("a Trial leads with its own figure, lit by its medal, and needs no fact", () => {
     const mo = resultsMoment(model({ trial: { medal: 2, line: 'Trial: Silver. Gold at 19.', figure: '17', unit: 'perfects', word: 'Silver in the Trial', fact: '17 perfects, 2 short of gold' } }));
     expect(mo).toMatchObject({ kind: 'podium', figure: '17', of: 'perfects', word: 'Silver in the Trial', medal: 2, fact: null });
+  });
+
+  it("names the mountain just ridden after the word and the time, on a race, a finish and a wreck alike (round 12, q2, r1's n34)", () => {
+    expect(resultsMoment(model({ ...withTime(150), where: 'Frostfang' }))).toMatchObject({ word: 'Across the line', time: '2:30.0', where: 'Frostfang' });
+    expect(resultsMoment(model({ finish: null, distance: 900, crashCause: 'Found a rock', where: 'Frostfang, mirrored' }))).toMatchObject({ kind: 'wreck', where: 'Frostfang, mirrored' });
+    // (A Daily's or a Cup's medal says its own event; with no mountain named, nothing is added.)
+    expect(resultsMoment(model({ ...withTime(130), raceLine: { text: 'Cup: Gold.', tone: 'event' }, where: 'Frostfang' })).where).toBeUndefined();
+    expect(resultsMoment(model(withTime(142))).where).toBeUndefined();
+    // (A Trial's wipeout names none: the critic's n8.)
+    expect(resultsMoment(model({ finish: null, distance: 900, where: 'Frostfang', trial: { medal: 0, line: 'Trial: none.', figure: '', unit: '', word: 'x', fact: '' } } as unknown as Partial<ResultsModel>)).where).toBeUndefined();
+    // (The critics' recheck s13: a finished Trial with no figure, a fall on a clean week, names no mountain either.)
+    expect(resultsMoment(model({ ...withTime(140), where: 'Frostfang', trial: { medal: 0, line: 'Trial: none.', figure: '', unit: '', word: 'x', fact: '' } } as unknown as Partial<ResultsModel>)).where).toBeUndefined();
+    expect(mountainOn('frostfang', false)).toBe('Frostfang');
+    expect(mountainOn('oldrun', false)).toBe('The Old Run');
+    expect(mountainOn('ember', true)).toBe('Ember, mirrored');
+    expect(mountainOn('daily', false)).toBeNull();
+    expect(mountainOn('cup', false)).toBeNull();
   });
 
   it('carries no em dash and no emoji in any of its words', () => {

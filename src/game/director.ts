@@ -5,20 +5,21 @@ import type { StyleKind } from '../sim/scoring';
 import { CHARM, SYNERGIES } from '../sim/charms';
 import { charmTakeLine } from './charmcopy';
 import { TRICKS } from '../sim/tricks';
-import { charmName, flipWords, graveName, legendWords, nm, stageName, styleWords, synergyWords, trickCallWords } from '../ui/deck/names';
+import { charmName, flipWords, graveName, legendWords, nm, overWords, stageName, styleWords, synergyWords, trickCallWords } from '../ui/deck/names';
 import { tr } from '../ui/deck/hud';
 import type { LampLine } from '../sim/mech';
 import { FIRST_RUN_STOMP, FREE_TUMBLE_Z, LANTERN, type Sim, type SimEvent } from '../sim/sim';
-import type { StyleTone } from '../ui/contract';
+import type { GhostKind, StyleTone } from '../ui/contract';
 import { CRASH_PACK_NEAR_M, IDLE_FEEL, NAMED, POP_DEFER, WHISKER_GAP, WHISKER_SPEED, type Beat, type BeatLogEntry, type BeatOf, type Feel, type GhostRef } from './beats';
 import { FinaleTracker } from './finales';
 import type { GhostPose, GhostTrack, RaceEvent } from './ghosts';
 import { GRAVE_GIFTS, GRAVE_PAST, type Graveyard } from './graveyards';
 import type { Marquee } from './marquee';
+import type { RunGoal } from './goals';
 import { FLOW_FULL, skillMult } from './intensity';
 import { friendBeatenText } from './progress';
 import { figure, placeAtFinish } from './standing';
-import { CHAIN_TICKS, DUEL_GIFTS, DuelTracker, ExtraGifts, GapReadout, LEVEL_IN_M, PASS_GIFTS, SLING_TICKS, START_TICKS, callPick, classifyPass, ladderIndex, rivalPick, steadyNext } from './race';
+import { CHAIN_TICKS, DUEL_GIFTS, DuelTracker, ExtraGifts, GAP_DWELL_S, GapReadout, gapSecs, LAST_STRETCH_M, LEVEL_IN_M, PASS_GIFTS, SLING_TICKS, START_TICKS, callPick, classifyPass, ladderIndex, rivalPick, steadyNext } from './race';
 import { BANK_MS, bankHeader, bankTier, fuseLevel } from './stake';
 import { StompStreak, stompTitle } from './streak';
 import { planShots, type Shot } from './shots';
@@ -43,6 +44,34 @@ const HERO_LIP_PAST = 14;
 /** A save's first run keeps its first seconds to one idea at a time (round 8): no start-line call, no slipstream or
  *  slingshot callout and no mission or unlock pop before this (s). A pass is still called. */
 export const FIRST_QUIET_S = 15;
+
+/** Round 12 (q2, R1): the goals said on the snow: a rider (the call's card when it names them), your grudge, the next
+ *  mountain's ghosts, a mission, your best. A friend's challenge, The Twelve's duel and last race have cards of their own;
+ *  a first time here is Ride's alone. */
+export const GOAL_CARD: ReadonlySet<RunGoal['kind']> = new Set(['rider', 'grudge', 'unlock', 'mission', 'best']);
+
+/** Round 12 (q2, R1): in the last stretch the goal's rider holds the pill while this near (s at your speed). */
+export const GOAL_HOLD_S = 3;
+/** Round 12 (q2, the critic's n2): once held, the goal's rider keeps the pill to this many seconds away, so a speed
+ *  swinging across GOAL_HOLD_S does not flip the pill, the edge chip and the ring between riders. */
+export const GOAL_LEAVE_S = 4.5;
+/** Round 12 (q2, the critics' recheck c2): a rider ahead within this (s at your speed) is the race for the next place:
+ *  the goal's rider behind you gives the pill to them. */
+export const GOAL_AHEAD_S = 1;
+/** Round 12 (q2, the critics' second recheck k2): and takes it back only once no rider is ahead within this, GAP_DWELL_S
+ *  on end: a rider hovering at GOAL_AHEAD_S, the speed moving with the snow, swapped the pill, the ring, the camera's
+ *  rival and the edge chip frame by frame. */
+export const GOAL_BACK_S = 1.3;
+
+/** Round 12 (q2, R1): whether a rider of the field is the run's goal: the rider it names, or your best for a best. */
+export function isGoalRider(g: RunGoal, e: { name: string; kind: GhostKind }): boolean {
+  if (g.kind === 'best') return e.kind === 'you';
+  return (g.kind === 'rider' || g.kind === 'grudge' || g.kind === 'friend' || g.kind === 'duel') && !!g.name && e.kind !== 'you' && e.name === g.name;
+}
+
+/** Round 12 (q2): a save's first run names nothing it jumped before this (s): nothing new speaks in run 1's first 20 s
+ *  (DECISIONS 454). Its clears before then keep "Jumped over it". */
+export const OVER_FROM_S = 20;
 
 /** Round 11 (first2): a showdown held behind the run's start (DirectorRun.callHeld) is said when the hold lifts only
  *  while its rider is still within this (m) of you, either way; further, the race is already decided and it is never
@@ -131,6 +160,9 @@ export interface DirectorRun {
   graveyards?: ReadonlyArray<Graveyard>;
   /** The run's marquee moments (marquee.ts), in order down the course. */
   marquee?: ReadonlyArray<Marquee>;
+  /** Round 12 (q2, R1): the run's goal (game/goals.ts runGoal, app.ts this.goal): said once after the start-line call,
+   *  by the call itself when it names the goal's rider (goalCall); its rider holds the pill in the last stretch. */
+  goal?: RunGoal | null;
 }
 
 export interface DirectorFrame {
@@ -169,8 +201,9 @@ export interface DirectorOutput {
   feel: Feel;
   /** HUD pill and FrameView.rival (C1/C11). gap: the gap as shown (C12, GapReadout: whole metres,
    *  held), the one number the pill (HudModel.nextGhost.gap) and the edge chip read; raw: the race
-   *  maths' gap this frame. */
-  rival: { id: number; gap: number; raw: number } | null;
+   *  maths' gap this frame. s (round 12, q2): in the last stretch (LAST_STRETCH_M), the gap in seconds, held (gapSecs):
+   *  the pill and the edge chip read it in place of the metres. */
+  rival: { id: number; gap: number; raw: number; s?: number } | null;
   /** duel: a duel is open on the rival. hold: a duel's result holds the rival on its ghost (the
    *  director's RIVAL_HOLD_S, on its own clock): the HUD gates other ghosts' pill flashes on it. */
   hud: { stake: number; fuse: number; pace: boolean; duel: boolean; hold: boolean; bestIn: number | null; countdown: { event: ChaosEvent; metres: number } | null };
@@ -394,6 +427,19 @@ export class Director {
   private lastTick = 0;
   /** The latest landing's tricks, for the spin and flip labels. */
   private lastLand: { halfTurns: number; flips: number } | null = null;
+  /** Round 12 (q2): a window run's clears in this flight, their points, said at its landing (sayOver). */
+  private overHeld: number | null = null;
+  /** Round 12 (q2, decision 3 at the critics' recheck): a crash or a fall since the last takeoff: the sim keeps a flight's
+   *  list until a landing, so a landing after it names nothing from the list (the critic's n6). */
+  private overFell = false;
+  /** Round 12 (q2): the goal's rider holds the pill in the last stretch (GOAL_HOLD_S in, GOAL_LEAVE_S out). */
+  private goalHeld = false;
+  /** Round 12 (q2, k2): the goal's rider behind has given the pill to a rider just ahead (GOAL_AHEAD_S, GOAL_BACK_S), and
+   *  since when no rider has been ahead within GOAL_BACK_S (-1: one is). */
+  private goalYield = false;
+  private goalYieldOut = -1;
+  /** Round 12 (q2): the rival's gap in seconds in the last stretch, held (gapSecs): whose, the figure, since when. */
+  private readonly secs = { id: -1, v: Number.NaN, at: -1e9 };
   private lastReleaseTier = 0;
   private yetiHopTick = -1e9;
   private grudgeDone = false;
@@ -418,6 +464,8 @@ export class Director {
   private leading = false;
   private call: { id: number; at: number } | null = null;
   private callDone = false;
+  /** Round 12 (q2, R1): the run's goal has been said (by the call, or its own card), or will not be. */
+  private goalDone = false;
   /** A field is lined up for the start-line call but its ghost is not ready yet (pops wait for it). */
   private callWaiting = false;
   /** Run clock when the first track of the field was ready (-1 until then). */
@@ -746,6 +794,9 @@ export class Director {
     this.clock = 0;
     this.lastTick = 0;
     this.lastLand = null;
+    this.overHeld = null;
+    this.overFell = false;
+    this.secs.id = -1;
     this.lastReleaseTier = 0;
     this.yetiHopTick = -1e9;
     this.grudgeDone = false;
@@ -768,6 +819,10 @@ export class Director {
     this.leading = false;
     this.call = null;
     this.callDone = false;
+    this.goalDone = false;
+    this.goalHeld = false;
+    this.goalYield = false;
+    this.goalYieldOut = -1;
     this.callWaiting = false;
     this.fieldReadyAt = -1;
     this.heldNext = null;
@@ -1189,6 +1244,9 @@ export class Director {
       if (p.e.type === 'ward') {
         // (Round 11, clear5: a save is a fall, for the graveyards' "Survived".)
         this.fellAt = sim.distance;
+        // (Round 12, q2: a flight the lantern saved crashed, and its landing names nothing, as a crash's or a fall's: seen
+        // at the recheck's sitting, "Jumped a pine" under the figure the save banked, beside "Your lantern saved you".)
+        this.overFell = true;
         const charm = cells >= 0 && p.e.cells >= cells;
         cells = p.e.cells;
         // (Round 11, clear3: the charm by its name, the one the arch's pick named.)
@@ -1201,7 +1259,9 @@ export class Director {
         case 'moment': {
           // A set piece's verb as the sim plays it (src/sim/moments.ts).
           const m = this.run?.marquee?.find((q) => q.index === e.index);
-          if (m) this.push({ type: 'moment', tick: p.tick, key: m.key, verb: m.verb, phase: e.phase, n: e.n, of: e.of }, sim);
+          // (Round 12, q2: with what a decision paid, on a window run: the chip's line names a lit lantern.)
+          const paid = typeof e.paid === 'number' ? { paid: e.paid, due: e.due ?? 0, lit: e.lit === true, short: e.short ?? -1 } : null;
+          if (m) this.push({ type: 'moment', tick: p.tick, key: m.key, verb: m.verb, phase: e.phase, n: e.n, of: e.of, ...paid }, sim);
           // (Round 12, b1: a set piece won eases the picture's own motion, never the sim: timescale.ts WIN_CURVE. The critics'
           // review: only with its beat, so never an ease with no win to see; and never over a curve still playing, a ward's
           // or a hero frame's, which it would have cut short: the ward's time is today's.)
@@ -1250,6 +1310,11 @@ export class Director {
             );
             break;
           }
+          // (Round 12, q2: on a window run a clear is said at the flight's landing, by what it jumped: sayOver.)
+          if (e.kind === 'cleared' && sim.w) {
+            this.overHeld = (this.overHeld ?? 0) + e.points;
+            break;
+          }
           let label = styleWords(e.kind);
           // Every number on a callout carries its label, and "x" is the combo multiplier's alone.
           if (e.kind === 'spin' && this.lastLand && this.lastLand.halfTurns > 0) label = nm('trick.call.spin', { deg: this.lastLand.halfTurns * 180 });
@@ -1272,6 +1337,7 @@ export class Director {
         }
         case 'land':
           this.lastLand = { halfTurns: e.halfTurns, flips: e.flips };
+          this.sayOver(e.over, p.tick, sim, e.botched === true);
           if (e.quality === 'perfect') break; // (its stomp came with the 'perfect' style event)
           if (e.quality === 'sketchy') {
             const r = this.streak.land('sketchy', false, p.tick);
@@ -1334,7 +1400,12 @@ export class Director {
           this.perfects = 0;
           break;
         }
+        case 'takeoff':
+          this.overFell = false;
+          break;
         case 'crash':
+          this.overHeld = null;
+          this.overFell = true;
           this.streak.crash();
           this.duels.crash();
           this.newBestAt = -1;
@@ -1349,6 +1420,8 @@ export class Director {
           // Down in the snow: a stomp streak ends here, as it does at a crash. One short line says what
           // it cost; the run goes on, so no crash beat follows.
           if (e.phase === 'start') this.streak.crash();
+          if (e.phase === 'start') this.overHeld = null;
+          if (e.phase === 'start') this.overFell = true;
           if (e.phase === 'start') this.fellAt = sim.distance;
           // (Round 12, b1: the hit of a fall stops the world a moment; in a tumble the rider has nothing to steer.)
           if (e.phase === 'start' && motion) this.time.pulse(HITSTOP_SCALE, FALL_STOP_S, 'feed', FALL_STOP_TAG);
@@ -1487,6 +1560,7 @@ export class Director {
       this.metronome(f, sim);
       this.tricks(f, sim, now);
       this.raceCall(f, sim, now);
+      this.goalCall(f, sim);
     }
     if (!live) this.pops.length = 0;
 
@@ -1561,10 +1635,26 @@ export class Director {
     }
     // (Round 8: a showdown holds the pill and its ring on its rival, ahead of any duel, so the player sees who they
     // race and who leads the race to the marker is its gap.)
-    const rv = rivalPick(steady, this.gapOf(this.showdownId ?? duelId, f), this.gapOf(callUp, f), this.gapOf(this.rivalHold ? this.rivalHold.id : null, f));
+    // (Round 12, q2, R1: in the last stretch the run's goal rider holds the pill while within GOAL_HOLD_S of you.)
+    const goalUp = this.goalInStretch(f, sim, now);
+    const rv = rivalPick(goalUp ?? steady, this.gapOf(this.showdownId ?? duelId, f), this.gapOf(callUp, f), this.gapOf(this.rivalHold ? this.rivalHold.id : null, f));
     // One number for the pill and the edge chip, held on this clock (C12); the race maths keep raw.
     if (rv) out.rival = { id: rv.id, gap: this.gapRead.show(rv.id, rv.gap, now), raw: rv.gap };
-    else {
+    // (Round 12, q2, R3: the last stretch says the gap in seconds, one held number for the pill and the edge chip.)
+    const left = sim.course.finishZ - sim.distance;
+    if (rv && out.rival && left > 0 && left <= LAST_STRETCH_M) {
+      if (this.secs.id !== rv.id) {
+        this.secs.id = rv.id;
+        this.secs.v = Number.NaN;
+      }
+      const v = gapSecs(rv.gap, s.speed, this.secs.v, now - this.secs.at);
+      if (v !== this.secs.v) {
+        this.secs.v = v;
+        this.secs.at = now;
+      }
+      out.rival.s = v;
+    } else this.secs.id = -1;
+    if (!rv) {
       out.rival = null;
       this.gapRead.reset();
     }
@@ -1976,6 +2066,28 @@ export class Director {
     }
   }
 
+  /**
+   * Round 12 (q2): a window run's clears, said at the flight's landing (the land event's `over`). The first clear of a
+   * kind in a run names it ("Jumped a log"), once the first run's quiet start (OVER_FROM_S) is past; any other is today's
+   * "Jumped over it". A fall or a crash before the landing says nothing of them (the points were counted).
+   */
+  private sayOver(over: readonly string[] | undefined, tick: number, sim: Sim, botched = false): void {
+    const points = this.overHeld;
+    this.overHeld = null;
+    if (points === null) return;
+    // (A botched landing names nothing: its fall's line takes the top, and the kind stays to be named; the critic's n7.
+    // A crash or a fall since the takeoff names nothing either: the sim keeps a flight's list until a landing, so its
+    // head may be an earlier flight's; the critic's n6, decision 3 at the critics' recheck. The latest first; the router
+    // names the first kind not yet shown, and marks it once shown: the critics' recheck v3.)
+    const quiet = botched || this.overFell || (sim.config?.firstRun === true && tick < OVER_FROM_S * 60);
+    const kinds = quiet ? [] : [...new Set([...(over ?? [])].reverse())].filter((k) => overWords(k) !== null);
+    if (kinds.length > 0) {
+      this.push({ type: 'callout', tick, source: 'cleared', over: kinds, say: { label: overWords(kinds[0]) ?? styleWords('cleared'), points, tone: 'normal' } }, sim);
+      return;
+    }
+    this.push({ type: 'callout', tick, source: 'cleared', say: { label: styleWords('cleared'), points, tone: styleTone('cleared', points) } }, sim);
+  }
+
   /** The best combo a bank must beat to be news: your best at the start, raised by this run's banks;
    *  none (0) on a save with no best combo yet. */
   private comboBest(atStart: number): number {
@@ -2035,7 +2147,31 @@ export class Director {
     if (t.entry.kind === 'friend' && run.friend) sr += ` ${tr('sr.call.rode', { name, figure: figure({ time: run.friend.time ?? null, distance: run.friend.distance }) })}`;
     else if (t.entry.kind === 'grudge' && g) sr += ` ${g.streak >= 2 ? tr('sr.call.beatRuns', { name, n: g.streak }) : tr('sr.call.beatLast', { name })}`;
     else if (t.entry.kind === 'you') sr += ` ${tr('sr.call.best', { figure: figure({ time: run.bestTimeAtStart ?? null, distance: run.bestDistAtStart }) })}`;
-    this.push({ type: 'raceCall', tick: sim.tick, ghost, word: pick.word, sr }, sim);
+    // (Round 12, q2, R1: a call naming the run's goal is the goal's card.)
+    const rg = run.goal;
+    // (Round 12, q2, the critics' recheck s8: a best from before the update says so on the card, as Ride did.)
+    const goal = rg && GOAL_CARD.has(rg.kind) && isGoalRider(rg, t.entry) ? { time: rg.time ?? null, ...(rg.old ? { old: true } : {}) } : undefined;
+    if (goal) this.goalDone = true;
+    this.push({ type: 'raceCall', tick: sim.tick, ghost, word: pick.word, sr, ...(goal ? { goal } : {}) }, sim);
+  }
+
+  /**
+   * Round 12 (q2, R1): the run's goal, once, after the start-line call (made, or given up on), when the call did not say
+   * it: the field has spread by then, the race has arrived (callAtS), and the Voice puts it a card after the call's.
+   * Never on a save's first run (its goal is Ride's alone), nor for The Twelve's duel or last race, whose start cards say
+   * them.
+   */
+  private goalCall(f: DirectorFrame, sim: Sim): void {
+    const run = this.run;
+    if (this.goalDone || !run || !this.callDone || this.callWaiting) return;
+    this.goalDone = true;
+    const g = run.goal;
+    if (!g || !GOAL_CARD.has(g.kind) || sim.config?.firstRun) return;
+    const t = f.tracks.find((k) => isGoalRider(g, k.entry));
+    // (A rider goal whose rider is not in the field this run is not said: there is no one to beat on the snow.)
+    if ((g.kind === 'rider' || g.kind === 'grudge') && !t) return;
+    const kind: GhostKind = g.kind === 'best' ? 'you' : t ? t.entry.kind : 'pool';
+    this.push({ type: 'goal', tick: sim.tick, goal: g, kind }, sim);
   }
 
   /** Mission and unlock pops: polled at 2 Hz, then held until nothing else owns the moment. */
@@ -2159,6 +2295,37 @@ export class Director {
     if (id === null) return null;
     const p = f.poses.get(id);
     return p ? { id, gap: p.z - this.rz } : null;
+  }
+
+  /** Round 12 (q2, R1): the run's goal rider in the last stretch, still riding and within GOAL_HOLD_S of you (kept to
+   *  GOAL_LEAVE_S once held), else null. */
+  private goalInStretch(f: DirectorFrame, sim: Sim, now: number): { id: number; gap: number } | null {
+    const g = this.run?.goal;
+    if (!g || (g.kind !== 'rider' && g.kind !== 'grudge' && g.kind !== 'friend' && g.kind !== 'best')) return null;
+    const left = sim.course.finishZ - sim.distance;
+    if (!(left > 0 && left <= LAST_STRETCH_M)) {
+      this.goalYield = false;
+      return null;
+    }
+    const t = f.tracks.find((k) => k.ready && isGoalRider(g, k.entry));
+    const r = t ? this.riderGap(t.entry.id, f) : null;
+    const v = Math.max(8, sim.s.speed);
+    // (The critics' recheck c2: behind you, the goal's rider gives way to a rider just ahead, the race for the next place:
+    // run 11 by keys held Bram Oakhollow behind for the last 7 s with Cleo_on_Fire 0.3 s ahead, unnamed. The second
+    // recheck's k2: in at GOAL_AHEAD_S, back once no rider is ahead within GOAL_BACK_S for GAP_DWELL_S, and the goal's
+    // rider kept in range through it, to GOAL_LEAVE_S once held.)
+    const near = r !== null && r.gap < 0 ? this.nearestRider(f) : null;
+    const ahead = near !== null && near.gap > 0 && near.id !== r?.id ? near.gap / v : Number.POSITIVE_INFINITY;
+    if (r === null || r.gap >= 0) this.goalYield = false;
+    else if (!this.goalYield) {
+      this.goalYield = ahead <= GOAL_AHEAD_S;
+      this.goalYieldOut = -1;
+    } else if (ahead <= GOAL_BACK_S) this.goalYieldOut = -1;
+    else if (this.goalYieldOut < 0) this.goalYieldOut = now;
+    else if (now - this.goalYieldOut >= GAP_DWELL_S) this.goalYield = false;
+    const within = r !== null && Math.abs(r.gap) / v <= (this.goalHeld ? GOAL_LEAVE_S : GOAL_HOLD_S);
+    this.goalHeld = within;
+    return within && !this.goalYield ? r : null;
   }
 
   /** A ghost the rival pill may name: still riding (a ghost over the line has left the race), and ahead

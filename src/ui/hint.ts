@@ -126,27 +126,22 @@ function pill(kind: HintKind, mode: InputMode): HTMLElement {
   }
   const g = glyphs(l, w);
   if (g.length) el.append(h('span', 'gs10-glyphs', ...g));
-  el.append(words);
+  // (Round 12, q2, q1's item 11: the boost's cost under its instruction, before the press: "Press to boost / Costs one
+  // save". Done, the instruction ticks and the pill stands as it was: the critics' second recheck t6, retire.)
+  if (l === 'boost') el.append(h('span', 'gs10-say', words, h('span', 'gs10-cost', th('hint.boost.done'))));
+  else el.append(words);
   return el;
 }
 
 /** A pill turned into its done state: a check, its glyphs kept (the key or button that did it), and its words (the
- *  jump's own: "Good jump"). (Round 11, clear5: the boost's keeps its instruction, ticked, and says its cost after:
- *  `costOf`.) */
+ *  jump's own: "Good jump"). (Round 11, clear5: the boost's keeps its instruction, ticked; round 12, q2: and its cost
+ *  under it, as it stood.) */
 function doneOf(el: HTMLElement, kind: HintKind): void {
   el.classList.add('is-done');
   const verb = el.querySelector('.gs10-verb');
   if (verb && LESSON[kind] === 'jump') verb.textContent = th('hint.jump.done');
   if (verb && LESSON[kind] === 'crouch') verb.textContent = th('hint.crouch.done');
   el.prepend(h('span', 'gs10-check', icon('check')));
-}
-
-/** Round 11 (clear5, DECISIONS 441): the boost's done pill, once its ticked instruction has had its DONE_MS, says what
- *  the boost cost ("Costs one save"), its check and its key kept. The blind pairs chose the instruction kept up with its
- *  tick over the cost in its place (clear4's pairs 03 and 19); the sheet's readers learnt the spend from the cost. */
-function costOf(el: HTMLElement): void {
-  const verb = el.querySelector('.gs10-verb');
-  if (verb) verb.textContent = th('hint.boost.done');
 }
 
 // ---------------------------------------------------------------- the layer
@@ -211,7 +206,7 @@ export class Hint {
     this.mode = mode;
     this.draw(true, done && done === was ? done : null);
     // (Emptied when nothing is up, so the same lesson shown again is read out again.)
-    this.said.textContent = kind ? lessonWords(kind, mode) : '';
+    this.said.textContent = kind ? (LESSON[kind] === 'boost' ? `${lessonWords(kind, mode)}. ${th('hint.boost.done')}.` : lessonWords(kind, mode)) : '';
   }
 
   /** Whether a run is ridden, and which touch zones the player has used (each ring wears its word until then). */
@@ -272,13 +267,10 @@ export class Hint {
       for (const x of Array.from(o.root.querySelectorAll('.gs10-spot, .gs10-pool'))) if (!x.contains(lesson)) x.remove();
       o.root.classList.add('is-leaving');
       if (LESSON[done] === 'boost') {
-        // (Round 11, clear5: the instruction ticked, then its cost: costOf.)
-        window.setTimeout(() => {
-          if (!o.root.isConnected) return;
-          costOf(lesson);
-          if (!this.kind) this.said.textContent = th('hint.boost.done');
-          this.onLayout();
-        }, DONE_MS);
+        // (Round 11, clear5: the instruction ticked, then its cost in the instruction's place, DECISIONS 441. Round 12,
+        // q2: the cost stands under the instruction from the start, pill; the critics' second recheck t6: so the done
+        // pill keeps both lines as they stood, ticked, for the same time. The cost again in the instruction's place said
+        // nothing new, yet came as a new thing 1.8 s on, and the reader heard it twice: its words are in the lesson's.)
         window.setTimeout(out, DONE_MS + BOOST_DONE_MS);
       } else window.setTimeout(out, DONE_MS);
     } else out();
@@ -358,13 +350,29 @@ function lanternBox(): DOMRect | null {
   return r && r.width >= 4 && r.height >= 4 ? r : null;
 }
 
+/** Round 12 (q2, the critics' recheck c8): on an upright screen the touch boost lesson's foot stands no lower than this
+ *  share of the screen's height, over the rider's hat (at 44.7% on 390x844). */
+const ABOVE_FOOT = 0.43;
+
 /** The touch boost lesson stands to the left of the lantern button, its tail pointing at it (over the right thumb
- *  when there is no button to point at). */
+ *  when there is no button to point at). On an upright screen it stands over the button, a line down to it: to its left
+ *  it stood across the rider (390x844, the critics' recheck c8). */
 function placeByLantern(root: HTMLElement, r: DOMRect | null): void {
   const p = root.querySelector<HTMLElement>('.gs10-lesson.is-by-lantern');
   if (!p) return;
   if (!r) {
     p.classList.add('is-fallback');
+    return;
+  }
+  // (Toggled, not added: a phone turned on its side stands it beside the button again.)
+  const upright = innerWidth < innerHeight;
+  p.classList.toggle('is-above', upright);
+  if (upright) {
+    const foot = Math.round(Math.min(r.top - 12, innerHeight * ABOVE_FOOT));
+    p.style.right = `${Math.max(8, Math.round(innerWidth - r.right))}px`;
+    p.style.top = `${foot}px`;
+    p.style.setProperty('--tail-h', `${Math.max(6, Math.round(r.top - foot - 3))}px`);
+    p.style.setProperty('--tail-r', `${Math.round(r.width / 2)}px`);
     return;
   }
   p.style.right = `${Math.round(innerWidth - r.left + 12)}px`;

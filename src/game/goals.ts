@@ -2,7 +2,7 @@ import { MOUNTAINS } from '../sim/mountains';
 import { ALMANAC, PAGES, pageAt, rewardName } from './almanac';
 import { contractText, metricOf, type ContractRun } from './contracts';
 import { type Board, NEAR_GOLD_S, NEAR_RUNG_S, bestStanding, medalsHeld, spotOn } from './ladder';
-import { type RunSummary, missionDef, missionTier } from './missions';
+import { type RunSummary, missionCard, missionDef, missionTier } from './missions';
 import { NAMED_FROM, reachAt, xpNamed } from './reached';
 import { type SaveData, oldRules } from './save';
 import type { Contract, RecentRun } from './spinesave';
@@ -361,6 +361,8 @@ export interface RunGoal {
   short?: string;
   /** A best set under the rules before round 12's window (save.ts oldRules), marked until beaten. */
   old?: boolean;
+  /** Round 12 (q2, the critics' recheck s5): a mission on the goal card, four words or fewer (missions.ts missionCard). */
+  card?: string;
 }
 
 export interface RunGoalInput {
@@ -427,7 +429,8 @@ export function runGoal(d: SaveData, i: RunGoalInput): RunGoal | null {
         return !(def.unit === 'm' && i.courseM !== undefined && a && missionTier(def, a.tier).target > i.courseM);
       })
       .sort((a, b) => a.gap - b.gap)[0];
-    if (mission) return { kind: 'mission', key: k, id: mission.id, text: mission.names[0], short: mission.short };
+    // (Round 12, q2, the critics' recheck s5: and its card's short form, four words or fewer.)
+    if (mission) return { kind: 'mission', key: k, id: mission.id, text: mission.names[0], short: mission.short, card: missionCard(mission.id as string, d.missions.active.find((x) => x.id === mission.id)?.tier) };
   }
   if (unlock) return unlockGoal(unlock);
   const best = d.best[k]?.time ?? 0;

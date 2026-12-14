@@ -28,7 +28,7 @@ export function readReport(f) {
 const norm = (s) => s.replace(/[0-9][0-9,.]*/g, '#').replace(/\s+/g, ' ').trim();
 /** What makes a thing new (the probe's rule, kept here so a log can be read again): its words, digits aside; the
  *  race pill and the edge chip are one rider's, so a new rider is new and its gap or side is not. */
-export const normK = (k, s) => (k === 'pill' || k === 'edge' ? norm(s).replace(/\s*(# m\s*)?(ahead|behind you|behind|side by side)$/i, '').replace(/\s*# m$/, '') : norm(s));
+export const normK = (k, s) => (k === 'pill' || k === 'edge' ? norm(s).replace(/\s*(# [ms]\s*)?(ahead|behind you|behind|side by side)$/i, '').replace(/\s*# [ms]$/, '') : norm(s));
 
 /** The log's appearances read again under normK: each `n` or `back` marked fresh or not (a thing whose words have
  *  not changed in normK's terms, or that stood with them inside the last second, is not new). */
@@ -147,7 +147,7 @@ function nearestShot(ev, t) {
 }
 
 /** Seconds over two (from the count's changes, in phase run). */
-function secondsOver(ev, k, end) {
+function secondsOver(ev, k, end, key = 'c') {
   let s = 0;
   let lastT = 0;
   let lastC = 0;
@@ -155,10 +155,50 @@ function secondsOver(ev, k, end) {
     if (e.e !== 'c') continue;
     if (lastC > k) s += e.t - lastT;
     lastT = e.t;
-    lastC = e.c;
+    lastC = e[key];
   }
   if (lastC > k) s += end - lastT;
   return s;
+}
+
+/**
+ * Round 12 (q2, q1's item 15): the count read as the bars are read (DECISIONS 454, 465): the score under the time as one
+ * of the HUD's four (the Voice's `size` 0 while it rides what pays it), and with `row` a gate's row of arch tags as one
+ * thing (q1's rows-one.mjs). Rebuilt from the log's appearances (`n` and `back` put a thing up, `g` takes it down),
+ * a frame's events at once (one time each), phase `run` only. The most at once and when, and the seconds over two.
+ */
+export function readWay(ev, o = {}) {
+  const up = new Map();
+  const count = () => {
+    let n = 0;
+    let arch = false;
+    for (const k of up.values()) {
+      if (k === 'score') continue;
+      if (k === 'arch' && o.row) arch = true;
+      else n++;
+    }
+    return n + (arch ? 1 : 0);
+  };
+  let most = 0;
+  let at = null;
+  let over2 = 0;
+  let lastT = null;
+  let lastC = 0;
+  const ap = ev.filter((x) => x.e === 'n' || x.e === 'back' || x.e === 'g');
+  for (let i = 0; i < ap.length; i++) {
+    const e = ap[i];
+    if (e.e === 'g') up.delete(e.id);
+    else up.set(e.id, e.k);
+    // (The frame's last appearance: the count stands.)
+    const next = ap[i + 1];
+    if (next && next.t === e.t) continue;
+    if (lastT !== null && lastC > 2) over2 += e.t - lastT;
+    const run = e.ph === undefined || e.ph === 'run';
+    lastC = run ? count() : 0;
+    lastT = e.t;
+    if (lastC > most) [most, at] = [lastC, e.t];
+  }
+  return { most, at, over2 };
 }
 
 export function scoreRun(ev, stats) {
@@ -176,8 +216,22 @@ export function scoreRun(ev, stats) {
   const pc = crowding(pt, 2);
   const pd = densest(pt, 2);
   const st = stats || {};
+  // (Round 12, q2: the HUD's way, the score under the time one of the four.)
+  const hw = readWay(ev);
+  const hr = readWay(ev, { row: true });
+  const newsH = news.filter((e) => e.k !== 'score');
+  const crowdH = crowding(newsH.map((e) => e.t), 1.5);
+  const denseH = densest(newsH.map((e) => e.t), 1.5);
   const out = {
     frames: st.frames,
+    mostH: hw.most,
+    mostHAt: hw.at,
+    over2SH: hw.over2,
+    mostR: hr.most,
+    over2SR: hr.over2,
+    newsH: newsH.length,
+    newsLateH: crowdH.late.length,
+    newsMost15H: denseH.most,
     most: st.max,
     mostAt: st.maxAt,
     mostUp: st.maxAt != null ? upAt(ev, st.maxAt + 0.0005) : [],
@@ -234,6 +288,16 @@ for (const f of cli ? files : []) {
     all[tag].runs[R.n] = Object.assign({ info: R.info, frames: R.frames, note: R.note }, s);
     const info = R.info || {};
     md.push(`| ${R.n} | ${info.mountain ?? '?'}, ${info.event ?? '-'} | ${s.frames} | ${s.most} at ${s.mostAt?.toFixed(1)} s | ${s.over2} (${(100 * s.over2Share).toFixed(0)}%) | ${s.over2S.toFixed(1)} of ${s.end.toFixed(0)} | ${s.news} | ${s.newsLate} in ${s.newsClusters} clusters | ${s.newsMost15} at ${s.newsMost15At?.toFixed(1)} s | ${s.rowLate}, most ${s.rowMost15} | ${s.placeChanges} | ${s.placeLate} in ${s.placeClusters} clusters | ${s.placeMost2} at ${s.placeMost2At?.toFixed(1)} s |`);
+  }
+  md.push('');
+  // (Round 12, q2: the same runs with the score under the time as one of the HUD's four, q1's item 15.)
+  md.push('With the score under the time as one of the HUD\'s four:');
+  md.push('');
+  md.push('| Run | Most at once | s over two | Most, row as one | s over two, row as one | New things | New inside 1.5 s of another | Most new in 1.5 s |');
+  md.push('| --- | --- | --- | --- | --- | --- | --- | --- |');
+  for (const R of rep.runs || []) {
+    const s = all[tag].runs[R.n];
+    if (s) md.push(`| ${R.n} | ${s.mostH} at ${s.mostHAt?.toFixed(1)} s | ${s.over2SH.toFixed(1)} of ${s.end.toFixed(0)} | ${s.mostR} | ${s.over2SR.toFixed(1)} | ${s.newsH} | ${s.newsLateH} | ${s.newsMost15H} |`);
   }
   md.push('');
   for (const R of rep.runs || []) {

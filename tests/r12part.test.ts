@@ -118,7 +118,8 @@ describe("a set piece's result line", () => {
     expect(momentLine('rings', 'firstdrop', 'won', 3, 3)).toBe('All three rings');
     expect(momentLine('rings', 'firstdrop', 'won', 3, 3, { paid: 100, due: 1, lit: true, short: 0 })).toBe('All three rings · Lantern lit');
     expect(momentLine('rings', 'firstdrop', 'won', 3, 3, { paid: 40, due: 1, lit: false, short: 0 })).toBe('All three rings');
-    expect(momentLine('rings', 'firstdrop', 'won', 3, 3, { paid: 0, due: 1, lit: false, short: 0 })).toBe('All three rings · Lanterns full');
+    // (Round 12, q2, the critics' recheck s2: into a full lantern, none named.)
+    expect(momentLine('rings', 'firstdrop', 'won', 3, 3, { paid: 0, due: 1, lit: false, short: 0 })).toBe('All three rings');
     // (A part credit that fills a cell: the cell is named beside the loss; the piece is not called won.)
     expect(momentLine('chain', 'roofrun', 'lost', 4, 5, { paid: 50, due: 0.5, lit: true, short: 1 })).toBe('One roof short · Lantern lit');
     expect(momentLine('chain', 'roofrun', 'lost', 4, 5, { paid: 50, due: 0.5, lit: false, short: 1 })).toBe('One roof short');

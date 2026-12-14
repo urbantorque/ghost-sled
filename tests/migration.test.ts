@@ -4,7 +4,8 @@ import { anchorFor, pickField } from '../src/game/field';
 import { runAgainLabel } from '../src/game/progress';
 import { boardOf, medalsHeld, spotOn } from '../src/game/ladder';
 import { SAVE_KEY, type Climb, type SaveData, SaveStore, oldBest, recordOk, retireGrudge, rideableGrudge } from '../src/game/save';
-import { settleBest, settleGrudge, settleRun, topScore } from '../src/game/settle';
+import { oldScore, settleBest, settleGrudge, settleRun, settleWinTop, topScore, winTop } from '../src/game/settle';
+import { pointsWords } from '../src/ui/results';
 import { FINISH_Z } from '../src/game/standing';
 import { ChaosEvent, Mood } from '../src/sim/chaos';
 import { MOUNTAINS } from '../src/sim/mountains';
@@ -201,6 +202,47 @@ describe('a new best on the new course', () => {
     expect(slow).toEqual({ newTop: true, newTime: false });
     expect(d.best.pinecrest).toMatchObject({ time: 190, topScore: 12000 });
     expect(topScore(d.best.pinecrest)).toBe(12000);
+  });
+
+  it('a best score is measured against your best score, an old one included, which is marked until a window run beats it (round 12, q2, the critics\' recheck s1)', () => {
+    const d = load();
+    const rec = (n: number) => () => recordToString(run('Nico', n, 900));
+    // (A save from before the update: a best of 9,000 points, the coast in it. No window run here yet: the bar is 9,000,
+    // marked from before the update.)
+    settleBest(d, 'pinecrest', null, { score: 9000, distance: 3000, time: null, splits: [], record: rec(1) });
+    expect(topScore(d.best.pinecrest)).toBe(9000);
+    expect(oldScore(d.best.pinecrest)).toBe(true);
+    // (One window run under it, 5,000: no best score; the old one stands and is still marked, and Details says so.)
+    const at = { ...d.best.pinecrest };
+    const under = settleBest(d, 'pinecrest', at, { score: 5000, distance: 2000, time: null, splits: [], record: rec(2) });
+    settleWinTop(d, 'pinecrest', winTop(at), 5000, true);
+    expect(under.newTop).toBe(false);
+    expect(winTop(d.best.pinecrest)).toBe(5000);
+    expect(topScore(d.best.pinecrest)).toBe(9000);
+    expect(oldScore(d.best.pinecrest)).toBe(true);
+    expect(pointsWords({ score: 5000, newBest: under.newTop, verdict: null, ridden: null, bestScoreOld: topScore(d.best.pinecrest) })).toBe('5,000 · your best from before the update: 9,000');
+    // (One over it, 9,500: a best score, the bar now a window run's, and no mark.)
+    const at2 = { ...d.best.pinecrest };
+    const over = settleBest(d, 'pinecrest', at2, { score: 9500, distance: 3100, time: null, splits: [], record: rec(3) });
+    settleWinTop(d, 'pinecrest', winTop(at2), 9500, true);
+    expect(over.newTop).toBe(true);
+    expect(winTop(d.best.pinecrest)).toBe(9500);
+    expect(topScore(d.best.pinecrest)).toBe(9500);
+    expect(oldScore(d.best.pinecrest)).toBe(false);
+    // (Lower, or a run without the window (a dev switch's): the window's best does not move.)
+    settleWinTop(d, 'pinecrest', 9500, 4500, true);
+    settleWinTop(d, 'pinecrest', 9500, 8000, false);
+    expect(winTop(d.best.pinecrest)).toBe(9500);
+    // (A run without the window that makes a new best replaces the entry: the window's best is kept; the critic's n9.)
+    const at3 = { ...d.best.pinecrest };
+    settleBest(d, 'pinecrest', at3, { score: 9900, distance: 3200, time: null, splits: [], record: rec(4) });
+    settleWinTop(d, 'pinecrest', winTop(at3), 9900, false);
+    expect(winTop(d.best.pinecrest)).toBe(9500);
+    // (A new save's first window run is its own bar, unmarked.)
+    const e = load();
+    settleBest(e, 'pinecrest', null, { score: 3000, distance: 1500, time: null, splits: [], record: rec(5) });
+    settleWinTop(e, 'pinecrest', 0, 3000, true);
+    expect(oldScore(e.best.pinecrest)).toBe(false);
   });
 });
 

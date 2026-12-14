@@ -443,6 +443,24 @@ export const NAMES = {
   // (Round 11, clear3's first reading: "Just missed it" read as a jump or a gate missed, not a tree passed close.)
   'style.nearMiss': 'Close call',
   'style.cleared': 'Jumped over it',
+  // (Round 12, q2: a flight's clear said at its landing, by what it jumped, once a kind a run: director.ts sayOver. The
+  // land event's `over`, sim/course.ts ObstacleKind. Three words, so with its figure the line is four: the critics'
+  // recheck s6. No system word for scenery: a stone lantern is a stone, not the lantern; a pillar a column, not the
+  // race's pillars.)
+  'style.over.pine': 'Jumped a pine',
+  'style.over.rock': 'Jumped a rock',
+  'style.over.log': 'Jumped a log',
+  'style.over.snowman': 'Jumped a snowman',
+  'style.over.spire': 'Jumped a spire',
+  'style.over.serac': 'Jumped a serac',
+  'style.over.iceblock': 'Jumped a block',
+  'style.over.basalt': 'Jumped the basalt',
+  'style.over.lavarock': 'Jumped a boulder',
+  'style.over.charpine': 'Jumped a pine',
+  'style.over.blossom': 'Jumped a blossom',
+  'style.over.lantern': 'Jumped a stone',
+  'style.over.pillar': 'Jumped a column',
+  'style.over.chimney': 'Jumped a chimney',
   'style.draft': 'Ghost wake',
   'style.slingshot': 'Wake boost',
   'style.smash': 'Smash',
@@ -719,6 +737,14 @@ export function mountainShort(id: string): string {
   const k = `mountain.${id}.short`;
   return has(k) ? nm(k) : mountainName(id);
 }
+/** Round 12 (q2, r1's n34): the mountain as the results' moment names it ("Across the line 2:09.6 on Frostfang"): its
+ *  short name as Ride's button says it, a "The" kept ("The Old Run"), and mirrored said. Null on a Daily or a Cup,
+ *  which their own words name. */
+export function mountainOn(id: string, mirrored: boolean): string | null {
+  if (id === 'daily' || id === 'cup') return null;
+  const name = /^The /.test(mountainName(id)) ? mountainName(id) : mountainShort(id);
+  return mirrored ? nm('mountain.mirrored', { name }) : name;
+}
 /** A mountain's one line: what it is like to ride. */
 export function mountainLine(id: string): string {
   const k = `mountain.${id}.line`;
@@ -826,6 +852,12 @@ export function flipWords(flips: number): string {
 export function styleWords(kind: string): string {
   const k = `style.${kind}`;
   return has(k) ? nm(k) : k in MECH ? tm(k as MechId) : kind;
+}
+
+/** Round 12 (q2): a clear said by what was jumped ("Jumped a log"), or null for a kind with no words. */
+export function overWords(kind: string): string | null {
+  const k = `style.over.${kind}`;
+  return has(k) ? nm(k) : null;
 }
 
 /** A sled's name by its key ('flyer', 'crumpet'). */

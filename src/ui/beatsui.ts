@@ -1,12 +1,15 @@
 import type { Beat, Say, StampPart } from '../game/beats';
-import { clock, splitGap } from '../game/standing';
+import { clock, margin, splitGap } from '../game/standing';
 import { fmt, NBSP } from './fmt';
 import type { Fx } from './fx';
+import type { GhostKind } from './contract';
+import type { RunGoal } from '../game/goals';
 import { callName, type Hud } from './hud';
-import { COMBO_CARD, FINISH_CARD, type Notices } from './notices';
-import { momentLine } from './momentcopy';
+import { COMBO_CARD, FINISH_CARD, type FinishClose, type Notices } from './notices';
+import { momentLine, type MomentPaid } from './momentcopy';
 import { tr } from './deck/hud';
 import { tp } from './deck/pieces';
+import { overWords, styleWords } from './deck/names';
 import { lineOutWords, tm } from './deck/mech';
 import { LANDING_RUN, pieceAsked, scoreSaid } from '../game/reached';
 import { finishWaitMs } from '../game/beats';
@@ -34,6 +37,11 @@ const SURVIVED_TAG = { rank: RANK.world, sys: 'world' as const, wait: 500, dest:
 /** A finale said on the line (a stamp, "Yeti hop +1,500", or a callout, "Dodged the yeti"): a landing line's rank and
  *  wait, as an untagged line's (fx.ts lineTag), dropped to its row in Details' Your Run (DECISIONS 467). */
 const FINALE_TAG = { rank: RANK.landing, wait: 400, dest: DEST.detailsRun };
+/** Round 12 (q2): a clear named by what it jumped ("Jumped a log"), the first of its kind a run, with no chip to ride: over
+ *  the landing's word in the same landing (which goes to the combo), under anything a race or a set piece says. With the
+ *  live combo's chip, which its points went into, it rides the chip's line instead (Hud.chipSay, decision 7 at the
+ *  critics' recheck; a paid figure standing alone was banked before it, the second recheck's k1). */
+export const JUMP_TAG = { rank: RANK.jump, wait: 600, dest: DEST.combo };
 
 // The beat router: the overlay's half of the beats contract (src/game/beats.ts). The game hands the
 // UI every run-time named moment once per frame, in the order the director made them, and this turns
@@ -130,6 +138,9 @@ export class BeatRouter {
   private gift: { id: number; name: string; shown: string; who: string | undefined; at: number; timer: number } | null = null;
   /** Round 11 (first2): the rider a race to a line of light is on with (-1 none): a duel with it says nothing of its own. */
   private raceId = -1;
+  /** Round 12 (q2, the critics' recheck v3): the names a jump has shown this run ("Jumped a pine"), marked once on the
+   *  screen; by its words, not its kind, as two kinds may share a name (pine, charpine: the second recheck's k5). */
+  private readonly overShown = new Set<string>();
   /** Round 11 (clear4): a crash's burst runs to here (performance.now()); a rider past you has been said in it. */
   private burstUntil = -1e9;
   private burstBy = false;
@@ -160,6 +171,7 @@ export class BeatRouter {
     for (const b of list) {
       if (b.tick + NEW_RUN_TICKS < this.tickSeen) {
         this.behind.clear();
+        this.overShown.clear();
         this.raceId = -1;
         this.burstUntil = -1e9;
         this.splitBy = null;
@@ -212,6 +224,31 @@ export class BeatRouter {
           if (((b.source === 'draft' || b.source === 'slingshot') && this.hud.wakeTaught === false) || (b.source === 'drift' && this.hud.driftTaught === false)) break;
           if (b.source === 'clean' && this.hud.runNo < LANDING_RUN) {
             this.say({ ...b.say, label: tr('hud.call.landed') });
+            break;
+          }
+          // (Round 12, q2: a clear named by what it jumped, the first kind of its flight not yet shown this run, marked
+          // once it is on the screen (the critics' recheck v3). Decision 7 at the recheck: no wait of its own; it rides
+          // what the landing already brings, the live combo's chip, on the chip's line, its points in the chip's figure:
+          // one thing, named. A paid figure standing as it lands was banked before it, without its points (the second
+          // recheck's k1): then, as with no chip, it is the landing's line with its points, over the landing's word. A
+          // flight whose kinds were all said is "Jumped over it", as any clear.)
+          if (b.over !== undefined) {
+            const kind = b.over.find((k) => {
+              const w = overWords(k);
+              return w !== null && !this.overShown.has(w);
+            });
+            const words = kind !== undefined ? overWords(kind) : null;
+            if (kind === undefined || words === null) {
+              this.say({ ...b.say, label: styleWords('cleared') });
+              break;
+            }
+            const shown = (): void => {
+              this.overShown.add(words);
+            };
+            const points = b.say.points;
+            const line = (): void => this.fx.as({ ...JUMP_TAG, shown }).pop(words, points, 'normal');
+            if (this.hud.chipNear) this.hud.chipSay(words, shown, line);
+            else line();
             break;
           }
           this.say(b.say);
@@ -340,10 +377,31 @@ export class BeatRouter {
         case 'raceCall': {
           // A race starting: the rider named at the start, on a small card ("Catch Old Wren"). Never a rider already
           // behind you; the card goes if you pass them while it is up or waiting.
-          if (this.behind.has(b.ghost.id)) break;
+          if (this.behind.has(b.ghost.id)) {
+            // (Round 12, q2, the critics' recheck v12: a call that was the goal's card, for a rider already passed: logged
+            // as a drop to the results, never a silent one.)
+            if (b.goal) voice.dropped({ id: 'goal', words: tr('card.goal.rider', { name: b.ghost.name }), dest: DEST.results }, 'arrival');
+            break;
+          }
           const name = b.ghost.kind === 'you' ? tr('hud.pill.best') : b.ghost.name;
+          // (Round 12, q2, R1: a call naming the run's goal is the goal's card: "Beat Bram Oakhollow" over the time to beat.)
+          if (b.goal) {
+            const title = b.ghost.kind === 'you' ? tr('card.goal.best') : tr('card.goal.rider', { name });
+            const sub = b.goal.time === null ? undefined : b.goal.old ? tr('card.goal.bestOld', { time: clock(b.goal.time) }) : clock(b.goal.time);
+            this.notices.race(title, b.ghost.kind, sub, b.ghost.name, true);
+            this.hud.say(sub ? `${title}: ${sub}.` : `${title}.`);
+            break;
+          }
           this.notices.race(tr('card.race.catch', { name }), b.ghost.kind, undefined, b.ghost.name);
           this.hud.say(b.sr.trim() || tr('card.race.catch', { name }));
+          break;
+        }
+        case 'goal': {
+          // (Round 12, q2, R1: the run's goal, once, a card after the call's: what to beat over what it takes.)
+          const w = goalCard(b.goal);
+          if (!w) break;
+          this.notices.race(w.title, b.kind, w.sub ?? undefined, w.chase, true);
+          this.hud.say(w.sub ? `${w.title}: ${w.sub}.` : `${w.title}.`);
           break;
         }
         case 'grudgeSettled':
@@ -392,7 +450,8 @@ export class BeatRouter {
           // and its empty cells flicker: a ward two seconds before had spent the light, and read as the lantern lying.)
           // (Round 11, clear3: and with a cell lit under Comet's Tail, that its trade is why: "Comet’s Tail: no saves".)
           const empty = this.hud.lanternEmpty;
-          const w = tr(b.noSave ? 'hud.call.wipeoutComet' : empty ? 'hud.call.wipeoutEmpty' : 'hud.call.wipeout');
+          // (Round 12, q2: over a part-filled cell, "no cell full": "not lit" over a cell half gold read as the lantern lying.)
+          const w = tr(b.noSave ? 'hud.call.wipeoutComet' : empty ? (this.hud.lanternPart ? 'hud.call.wipeoutPart' : 'hud.call.wipeoutEmpty') : 'hud.call.wipeout');
           if (empty) this.hud.lanternSpent();
           this.fx.as?.(FALL_TAG);
           this.say({ label: w, points: 0, tone: 'lost' });
@@ -445,12 +504,14 @@ export class BeatRouter {
           // the count going back. The miss stands until the result.)
           if (b.verb === 'gates' && b.phase === 'miss') mq.missed = true;
           else if (b.verb === 'gates' && b.phase === 'step' && mq.missed) break;
-          const line = momentLine(b.verb, b.key, b.phase, b.n, b.of);
+          // (Round 12, q2: a decision on a window run carries what it paid. The lantern is named only when a cell lit, a
+          // part credit's on a loss too, and from run 2 as before; "Lantern lit" on every win, lit or not, is retired.)
+          const paid = momentPaid(b, this.hud.runNo);
+          const line = momentLine(b.verb, b.key, b.phase, b.n, b.of, paid);
           if (!line) break;
           if (b.phase === 'won' || b.phase === 'lost') {
             mq.decided = true;
-            // (A win lights a lantern; the lantern is named from run 2.)
-            this.notices.momentDone(mq.name, b.phase === 'won' && this.hud.runNo >= 2 ? tp('chip.out.lantern', { line }) : line, b.phase === 'won');
+            this.notices.momentDone(mq.name, line, b.phase === 'won');
             this.hud.say(tp('chip.out.said', { name: mq.name, line }));
           } else this.notices.momentLive(mq.name, line);
           break;
@@ -473,7 +534,7 @@ export class BeatRouter {
           this.dropGift();
           this.fx.retireStamp();
           // (The banner band is a polite live region: this says itself.)
-          this.notices.finish(clock(b.seconds), b.rank, b.of, wait);
+          this.notices.finish(clock(b.seconds), b.rank, b.of, wait, closeOf(b, performance.now(), reduced()));
           // (Round 11, clear3: and its points, with the score shown to the run's total until the results: the HUD's last
           // score was 12,000 to 17,000 short of the results', the finish's bonus never said.)
           // (Round 12, q1: not in the first ten runs, reached.ts SCORE_RUN, unless a points Trial or a score mission is in
@@ -697,6 +758,58 @@ export class BeatRouter {
       this.say(b.say ?? { label: b.text, points: 0, tone: 'big' });
     }
   }
+}
+
+/** Round 12 (q2, R3): a close finish's words wait out b1's beat: its hold is over, and every rider within 0.5 s has
+ *  crossed in the picture, by about 2.3 s of real time (timescale.ts CLOSE_HOLD_S on the eased clock); under reduced
+ *  motion, with no hold, once a rider 0.5 s behind has crossed. The results open at 4.5 s, or 3 s reduced. */
+export const CLOSE_WORDS_MS = 2400;
+export const CLOSE_WORDS_REDUCED_MS = 600;
+
+/** Round 12 (q2, R3): a close finish's words for its card, from the finish beat's `close` (b1), or undefined. The gap is
+ *  the clocks' tenths, as the results count it (standing.ts margin): "less than 0.1 s" under a tenth. A dead heat (the
+ *  same tick) is neither won nor lost: no words. */
+export function closeOf(b: { seconds: number; close?: { name: string; kind: GhostKind; gap: number } | null }, now: number, calm: boolean): FinishClose | undefined {
+  const c = b.close;
+  if (!c || c.gap === 0) return undefined;
+  const gap = (margin({ time: b.seconds, distance: 0 }, { time: b.seconds + c.gap, distance: 0 }) ?? '').replace(/ s$/, `${NBSP}s`);
+  // (Under a tenth the clocks read the same: "Juno Vale just ahead", where "less than 0.1 s ahead of" was six words.)
+  const hair = /^less/.test(gap);
+  return { won: c.gap > 0, name: c.name, kind: c.kind, gap: hair ? '' : gap, ...(hair ? { hair } : {}), at: now + (calm ? CLOSE_WORDS_REDUCED_MS : CLOSE_WORDS_MS) };
+}
+
+/** Round 12 (q2, R1): the run's goal's card, as Ride named it (goals.ts runGoalWords): its title, the line under it, and
+ *  the rider it names (a pass of them takes a waiting card away, as a "Catch" card's). Null for a goal not said here. */
+export function goalCard(g: RunGoal): { title: string; sub: string | null; chase?: string } | null {
+  switch (g.kind) {
+    case 'rider':
+    case 'grudge':
+      return g.name ? { title: tr('card.goal.rider', { name: g.name }), sub: g.time ? clock(g.time) : null, chase: g.name } : null;
+    case 'best':
+      return g.time ? { title: tr('card.goal.best'), sub: g.old ? tr('card.goal.bestOld', { time: clock(g.time) }) : clock(g.time) } : null;
+    case 'unlock': {
+      const n = g.n ?? 0;
+      if (n <= 0 || !g.text) return null;
+      return { title: tr((g.of ?? 0) > n ? 'card.goal.ghosts' : 'card.goal.ghostsFirst', { n }), sub: tr('card.goal.opens', { mountain: g.text }) };
+    }
+    // ("Mission" over its words: a mission's words are six or seven, over a card line's four; the critic's n3. Under it, its
+    // short form, four words or fewer: the critics' recheck s5.)
+    case 'mission':
+      return g.text ? { title: tr('card.goal.mission'), sub: g.card ?? g.text } : null;
+    default:
+      return null;
+  }
+}
+
+/**
+ * Round 12 (q2): what a set piece's decision paid, for its chip's line (momentcopy.ts momentLine), or undefined for a
+ * beat that carries none (no window, or not a decision). Run 1 never names the lantern: its words are stripped, its
+ * count kept ("One ring short").
+ */
+export function momentPaid(b: { phase: string; paid?: number; due?: number; lit?: boolean; short?: number }, runNo: number): MomentPaid | undefined {
+  if (typeof b.paid !== 'number' || (b.phase !== 'won' && b.phase !== 'lost')) return undefined;
+  const p = { paid: b.paid, due: b.due ?? 0, lit: b.lit === true, short: b.short ?? -1 };
+  return runNo >= 2 ? p : { ...p, lit: false, due: 0 };
 }
 
 /**

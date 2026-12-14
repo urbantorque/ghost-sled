@@ -38,9 +38,6 @@ export interface VerdictInput {
   fallsIn: readonly number[];
   /** Set pieces lost this run: the name and the stage it is in. */
   lost: ReadonlyArray<{ name: string; stage: number }>;
-  /** Round 12 (dev only, `?r12open=soft`): a run that opened a mountain says the last time, not "slower" (R0's other
-   *  way: "Last time 2:13.7 · 18.6 s to find in Mirror Lake"). */
-  soft?: boolean;
 }
 
 export type VerdictVs = 'quicker' | 'slower' | 'level' | 'best' | 'none';
@@ -118,7 +115,7 @@ function verdictCore(v: VerdictInput): Verdict {
   }
   const g = tenthsOver(v.time, lastTime);
   const vs: VerdictVs = g > LEVEL_TENTHS ? 'slower' : g < -LEVEL_TENTHS ? 'quicker' : 'level';
-  const head = vs === 'slower' && v.soft ? tr('results.verdict.lastTime', { time: clock(lastTime) }) : vs === 'slower' ? tr('results.verdict.slower', { gap: gapSeconds(g) }) : vs === 'quicker' ? tr('results.verdict.quicker', { gap: gapSeconds(-g) }) : tr('results.verdict.level');
+  const head = vs === 'slower' ? tr('results.verdict.slower', { gap: gapSeconds(g) }) : vs === 'quicker' ? tr('results.verdict.quicker', { gap: gapSeconds(-g) }) : tr('results.verdict.level');
   // The best joins as a time when it is not the last run; else the stage to find does.
   const bestApart = bestTime !== null && tenthsOver(lastTime, bestTime) > LEVEL_TENTHS;
   if (bestApart && bestTime !== null) return { line: tr('results.verdict.join', { a: head, b: tr('results.verdict.best', { time: clock(bestTime) }) }), vs, find, findInLine: false, rows };

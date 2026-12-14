@@ -76,6 +76,9 @@ describe("the lantern's job, and what fills it", () => {
     // ...not once its moment has passed, and not under a race card just up.
     expect(play(new HintCoach(), { steer: 1, crouch: 1, pop: 1 }, () => ground({ lightsSince: 30 }), 1)).toEqual([]);
     expect(play(new HintCoach(), { steer: 1, crouch: 1, pop: 1 }, () => ground({ lightsSince: 0.5, raceCard: true }), 1)).toEqual([]);
+    // (Round 12, q2: in the lantern's order: while the first cell fills, never over a lit one, which the card says next.)
+    expect(play(new HintCoach(), { steer: 1, crouch: 1, pop: 1 }, () => ground({ lightsSince: 0.5, cells: 1 }), 1)).toEqual([]);
+    expect(play(new HintCoach(), { steer: 1, crouch: 1, pop: 1 }, () => ground({ lightsSince: 0.5, cells: 0 }), 0.2).map((x) => x.show)).toEqual(['lights']);
   });
 
   it("comes before the combo's tip when both have their moment", () => {

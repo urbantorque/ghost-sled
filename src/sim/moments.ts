@@ -764,6 +764,46 @@ export function coastSeconds(course: Course, z0: number, z1: number, v: number, 
   return t;
 }
 
+/** Round 12 (q2, the critics' second recheck e3): coastSeconds's ground over one stretch, read once: each metre's pull
+ *  (the slope's, less the snow's friction) and drag, from `z0` to `z1`. A frame's coast from any z inside it is then a
+ *  few hundred multiplies (coastFrom), where coastSeconds reads the course at every metre: archtags.ts asks it every frame
+ *  for the gate row's lead. */
+export interface CoastTable {
+  readonly z0: number;
+  readonly z1: number;
+  readonly pull: Float32Array;
+  readonly drag: Float32Array;
+}
+export function coastTable(course: Course, z0: number, z1: number, tuck = false): CoastTable {
+  const cd = tuck ? CD * TUCK : CD;
+  const n = Math.max(1, Math.ceil(z1 - z0) + 1);
+  const pull = new Float32Array(n);
+  const drag = new Float32Array(n);
+  for (let i = 0; i < n; i++) {
+    const z = z0 + i;
+    const sl = (course.baseY(z - 2) - course.baseY(z + 2)) / 4;
+    pull[i] = (G * sl) / (1 + sl * sl) - MU * G;
+    drag[i] = cd * course.surface(course.safeX(z), z).drag;
+  }
+  return { z0, z1, pull, drag };
+}
+
+/** Seconds a sled coasting from `z` to `z1` takes from `v` m/s, as coastSeconds counts them, on a table read over that
+ *  stretch (each metre read at the table's metre under it, outside the table its nearest end; the last part-metre as a part). */
+export function coastFrom(t: CoastTable, z: number, z1: number, v: number): number {
+  let s = 0;
+  const last = t.pull.length - 1;
+  for (let x = z; x < z1; x += 1) {
+    const k = Math.floor(x - t.z0);
+    const i = k < 0 ? 0 : k > last ? last : k;
+    const d = Math.min(1, z1 - x);
+    v = Math.sqrt(Math.max(64, v * v + 2 * d * (t.pull[i] - t.drag[i] * v * v)));
+    if (v > 46) v = 46;
+    s += d / v;
+  }
+  return s;
+}
+
 /** The flame's pace at z, m/s: what a guttering flame must be ridden back up to. */
 export function flamePace(p: MomentPlay, z: number): number {
   const k = p.kindle;

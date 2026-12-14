@@ -194,6 +194,9 @@ export interface LineTag {
   /** Part of what it joins (voice.ts Ask.part): not new of its own. Joining a line on the slot, its words go under that
    *  line's, in the same callout (a wreck's pass under the crash's line). */
   part?: boolean;
+  /** Round 12 (q2): runs once the line is on the screen (a named jump's kind is said once shown, not once asked: the
+   *  critics' recheck v3). */
+  shown?: () => void;
 }
 
 /** Round 12 (q1): your save's line ("Your lantern saved you") is your own crash's, as a fall's is: right of way, and while
@@ -670,9 +673,11 @@ export class Fx {
           const host = tag.part === true && tag.joins !== undefined ? this.items.find((c) => c.vid === tag.joins) : undefined;
           if (host) {
             this.joinLine(host, text, o.who);
+            tag.shown?.();
             return;
           }
           if (!this.line(raw, points, tone, { ...o, granted: true, vid: id })) this.voice.done(id);
+          else tag.shown?.();
         },
         cut: () => {
           const c = this.items.find((x) => x.vid === id);

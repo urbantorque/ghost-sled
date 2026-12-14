@@ -62,6 +62,9 @@ export interface Ask {
   outlasts?: string;
   /** Nothing takes its place or cuts it (its picture plays out: the mood's reveal); right of way stands beside it. */
   fixed?: boolean;
+  /** Round 12 (q2): ms after it stands that its last words come (the mood's reveal: its goal line, REVEAL_TIMING.T_GOAL),
+   *  each of its lines new as the count reads them: the 1.5 s rule runs from its last. */
+  tail?: number;
   /** It stands in a corner of its place (the avalanche's unit): right of way stands beside it, as it does beside right of
    *  way. */
   corner?: boolean;
@@ -131,6 +134,21 @@ export function rowFrom(speed: number): number {
 export function rowReserveFrom(speed: number): number {
   return rowFrom(speed) + Math.max(0, speed) * (NEWS_MS / 1000);
 }
+/** Round 12 (q2, the critics' second recheck e3): the row's three seconds, reckoned as well by the time the course gives
+ *  the sled to the gate from here (archtags.ts, moments.ts coastFrom: the sim's own slope, drag and friction, tucked, the
+ *  fastest a sled comes without a boost), with the Voice's news settle on top, so the row stands its whole three seconds.
+ *  The speed now under-reckons a sled still gathering it: run 2's start on Gullhaven read three seconds at 21 m/s, 64 m
+ *  out, and was at 32 m/s and the gate 2.5 s later. A tenth more for the frames round the settle (the row stands 167 to 183
+ *  ms after its due) and the coast's metre steps (a few hundredths): a straight tucked ride was 2.95 s without it. */
+export const ROW_LEAD_S = ROW_S + (NEWS_SETTLE_MS + 100) / 1000;
+/** Whether a gate's row is due: `dz` metres out at `speed`, `secs` the coast's seconds to it (Infinity: not reckoned). */
+export function rowDue(dz: number, speed: number, secs: number): boolean {
+  return dz <= rowFrom(speed) || secs <= ROW_LEAD_S;
+}
+/** Whether the Voice keeps the news clock clear for a gate's row: its 1.5 s before it, by either reckoning. */
+export function rowReserveDue(dz: number, speed: number, secs: number): boolean {
+  return dz <= rowReserveFrom(speed) || secs <= ROW_LEAD_S + NEWS_MS / 1000;
+}
 
 /** The calm place (Q3): the place steps on a change held PLACE_HOLD_MS, at most once in PLACE_GAP_MS, and not before
  *  PLACE_FROM_MS into the run (run 2 shows its grid slot till then); a place out of date for PLACE_STALE_MS steps to
@@ -196,6 +214,9 @@ export const RANK = {
   paid: 55,
   chip: 50,
   score: 45,
+  /** Round 12 (q2): a clear named by what it jumped, the first of its kind a run: over the landing's own word, which then
+   *  goes to the combo. */
+  jump: 42,
   landing: 40,
   toLine: 38,
   pill: 35,
@@ -485,7 +506,10 @@ export class Voice {
       n -= this.giveWay(low);
     }
     const key = newsKey(a.id, a.words);
-    if (!this.back(key)) this.news();
+    if (!this.back(key)) {
+      this.news();
+      if (a.tail) this.lastNew = this.t + a.tail;
+    }
     this.stand.set(a.id, { ask: { ...a }, since: this.t, key, hooks: { show: NOTHING }, asked: false });
   }
 
@@ -609,7 +633,9 @@ export class Voice {
 
   /** A new thing has come: the 1.5 s runs from now, and the news settle that let it in is spent. */
   private news(): void {
-    this.lastNew = this.t;
+    // (Round 12, q2, the critics' recheck v4: never back: a grant inside the reveal's tail, a fall's or a save's, cut the
+    // tail short.)
+    this.lastNew = Math.max(this.lastNew, this.t);
     this.newsOpen = -1;
   }
 

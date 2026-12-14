@@ -86,7 +86,7 @@ async (page) => {
     };
     const norm = (s) => s.replace(/[0-9][0-9,.]*/g, '#').replace(/\s+/g, ' ').trim();
     // (The race pill and the edge chip are one rider's: a new rider is new; its gap and its side are not.)
-    const normK = (k, s) => (k === 'pill' || k === 'edge' ? norm(s).replace(/\s*(# m\s*)?(ahead|behind you|behind|side by side)$/i, '').replace(/\s*# m$/, '') : norm(s));
+    const normK = (k, s) => (k === 'pill' || k === 'edge' ? norm(s).replace(/\s*(# [ms]\s*)?(ahead|behind you|behind|side by side)$/i, '').replace(/\s*# [ms]$/, '') : norm(s));
     const onScreen = (r) => r.width >= 2 && r.height >= 2 && r.right > 0 && r.bottom > 0 && r.left < innerWidth && r.top < innerHeight;
     const nearestClass = (el) => {
       for (let e = el; e && e !== document.body; e = e.parentElement) {
@@ -314,12 +314,21 @@ async (page) => {
       for (const u of out.values()) Q.seen.set(u.k + '|' + normK(u.k, u.x), now);
       Q.prev = out;
       const n = out.size;
+      // (Round 12, q2, q1's item 15: both ways. `h` counts the score under the time as one of the HUD's four, as the
+      // Voice does while it rides what pays it (its `size` 0): the frame's count less the score.)
+      let h = n;
+      for (const u of out.values()) if (u.k === 'score') h--;
       const st = Q.stats[Q.run];
       if (ph === 'run') {
         st.frames++;
         st.hist[n] = (st.hist[n] || 0) + 1;
         if (n > 2) st.over2++;
         if (n > 3) st.over3++;
+        if (h > 2) st.over2H = (st.over2H || 0) + 1;
+        if (h > (st.maxH || 0)) {
+          st.maxH = h;
+          st.maxHAt = t;
+        }
         if (gap > 50) st.hitches++;
         if (gap > st.maxGap) st.maxGap = Math.round(gap);
         if (n > st.max) {
@@ -329,9 +338,10 @@ async (page) => {
           if (n >= 3 && !(Q.want && /^gate/.test(Q.want))) Q.want = 'most' + n;
         }
       }
-      if (n !== Q.count) {
-        Q.ev.push({ e: 'c', t, c: n });
+      if (n !== Q.count || h !== Q.countH) {
+        Q.ev.push({ e: 'c', t, c: n, h });
         Q.count = n;
+        Q.countH = h;
       }
       // The place shown (its numeral).
       const pn = document.querySelector('.gs-place-num');

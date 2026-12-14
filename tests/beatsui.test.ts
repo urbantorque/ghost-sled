@@ -1,14 +1,16 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { CRASH_PACK_MAX_MS, CRASH_RESULTS_MS, CRASH_RESULTS_REDUCED_MS, FINISH_RESULTS_MS, finishWaitMs, type Beat, type GhostRef } from '../src/game/beats';
 import { ChaosEvent } from '../src/sim/chaos';
-import { BeatRouter, splitWords } from '../src/ui/beatsui';
+import { BeatRouter, CLOSE_WORDS_MS, CLOSE_WORDS_REDUCED_MS, closeOf, momentPaid, splitWords } from '../src/ui/beatsui';
 import { Fx } from '../src/ui/fx';
-import { hudAsks, PaidHold, ScoreRide, SCORE_MS, type Hud } from '../src/ui/hud';
-import { COMBO_CARD, grudgeCopy, Notices } from '../src/ui/notices';
+import { CHIP_SAY_MS, CHIP_SAY_WAIT_MS, Hud, hudAsks, PaidHold, PillWords, sayKeep, sayStep, ScoreRide, SCORE_MS, type SayLine } from '../src/ui/hud';
+import { cardAsk, COMBO_CARD, grudgeCopy, Notices } from '../src/ui/notices';
+import { REVEAL_TIMING } from '../src/ui/timing';
 import { ride } from '../src/ui/presence';
 import { SCORE_RUN, scoreSaid } from '../src/game/reached';
-import { DEST, NEWS_MS, RANK, voice, type Ask } from '../src/game/voice';
+import { DEST, NEWS_MS, RANK, Voice, voice, type Ask } from '../src/game/voice';
 import { cardKey, Teacher } from '../src/game/teach';
+import { tr } from '../src/ui/deck/hud';
 
 // The overlay's half of the beats contract, against recording stand-ins for the HUD, the fx layer
 // and the card slot: every beat the director emits lands in exactly one picture. (Round 10: passes,
@@ -98,6 +100,12 @@ describe('the new moments of a descent', () => {
     expect(r.of('hud.say').map((c) => c[1])).toEqual(['Wipeout: lantern not lit. 1 fall left']);
   });
 
+  it('a fall over a first cell part gold says no cell is full (round 12, q2)', () => {
+    const p = rig([], { lanternEmpty: true, lanternPart: true, lanternSpent: () => undefined });
+    p.router.handle([{ ...base, type: 'tumble', phase: 'start', cause: 'tree', left: 1, free: false, x: 0, z: 900 }]);
+    expect(p.of('fx.pop').map((c) => c[1])).toEqual(['Wipeout: no cell full']);
+  });
+
   it('a set piece asking for a move the first runs do not teach is not asked on runs 1 and 2 (round 11, first2)', () => {
     const piece = (verb: string, phase: 'enter' | 'exit') => ({ ...base, type: 'marquee' as const, phase, key: 'oldtown', name: 'Old Town', verb: verb as 'steps', line: 'Perfect landings in a row', cam: 'low' as const, light: null, side: 1 as const, took: 2, total: 4, clean: false, won: false });
     const step = { ...base, type: 'moment' as const, key: 'oldtown', verb: 'steps' as const, phase: 'step' as const, n: 1, of: 3 };
@@ -162,7 +170,7 @@ describe('the new moments of a descent', () => {
   it('the finish shows the time and the place', () => {
     const r = rig();
     r.router.handle([{ ...base, type: 'finish', bonus: 1400, seconds: 151.46, rank: 3, of: 6 }]);
-    expect(r.of('notices.finish')).toEqual([['notices.finish', '2:31.4', 3, 6, FINISH_RESULTS_MS]]);
+    expect(r.of('notices.finish')).toEqual([['notices.finish', '2:31.4', 3, 6, FINISH_RESULTS_MS, undefined]]);
     // The banner band speaks for itself: said twice, it reads twice.
     expect(r.of('hud.say')).toHaveLength(0);
   });
@@ -171,7 +179,8 @@ describe('the new moments of a descent', () => {
     const r = rig();
     const close = { id: 2, name: 'Juno Vale', kind: 'pool' as const, gap: 0.2 };
     r.router.handle([{ ...base, type: 'finish', bonus: 1400, seconds: 151.46, rank: 3, of: 6, close } as Beat]);
-    expect(r.of('notices.finish')).toEqual([['notices.finish', '2:31.4', 3, 6, finishWaitMs(true)]]);
+    // (Round 12, q2: with its words for the card, after the beat's hold.)
+    expect(r.of('notices.finish')).toEqual([['notices.finish', '2:31.4', 3, 6, finishWaitMs(true), expect.objectContaining({ won: true, name: 'Juno Vale' })]]);
   });
 
   it('splits read as a number and a word, never a bare sign', () => {
@@ -1044,6 +1053,40 @@ describe('run 2’s set pieces read', () => {
     r.router.handle([mq('gates', 'Ride through every gate'), mo('gates', 'start', 0, 7), mo('gates', 'step', 1, 7), mo('gates', 'miss', 0, 7), mo('gates', 'step', 1, 7)]);
     expect(r.of('notices.momentLive').map((c) => c[2])).toEqual(['0\u00a0of\u00a07\u00a0gates', '1\u00a0of\u00a07\u00a0gates', 'Missed a gate']);
   });
+
+  // Round 12 (q2): the decision's own pay, wired from the sim's moment event (director.ts), names a lit lantern only.
+  const paid = (verb: string, phase: string, n: number, of: number, p: { paid: number; due: number; lit: boolean; short: number }) => ({ ...(mo(verb, phase, n, of) as object), ...p }) as unknown as Beat;
+  it('q2: a decision says the lantern only when a cell lit, a part credit\'s too, from run 2; a win that lit none says the result alone', () => {
+    const done = (runNo: number, beats: Beat[]): unknown[] => {
+      const r = rig([], { runNo });
+      r.router.handle([mq('rings', 'Fly every ring'), ...beats]);
+      return r.of('notices.momentDone').map((c) => c[2]);
+    };
+    expect(done(2, [paid('rings', 'won', 3, 3, { paid: 100, due: 1, lit: true, short: 0 })])).toEqual(['All three rings \u00b7 Lantern lit']);
+    expect(done(2, [paid('rings', 'won', 3, 3, { paid: 100, due: 1, lit: false, short: 0 })])).toEqual(['All three rings']);
+    expect(done(2, [paid('rings', 'won', 3, 3, { paid: 0, due: 1, lit: false, short: 0 })])).toEqual(['All three rings']);
+    expect(done(2, [paid('rings', 'lost', 2, 3, { paid: 50, due: 0.5, lit: true, short: 1 })])).toEqual(['One ring short \u00b7 Lantern lit']);
+    expect(done(2, [paid('rings', 'lost', 2, 3, { paid: 50, due: 0.5, lit: false, short: 1 })])).toEqual(['One ring short']);
+    // (Gates count again after a miss: the sim's own shortfall says how far short.)
+    expect(done(2, [paid('gates', 'lost', 5, 7, { paid: 25, due: 0.25, lit: false, short: 2 })])).toEqual(['Two gates short']);
+    // (Run 1 never names the lantern, for a piece it asks; its count stays.)
+    expect(momentPaid({ phase: 'won', paid: 100, due: 1, lit: true, short: 0 }, 1)).toEqual({ paid: 100, due: 0, lit: false, short: 0 });
+    expect(momentPaid({ phase: 'lost', paid: 50, due: 0.5, lit: true, short: 1 }, 1)).toEqual({ paid: 50, due: 0, lit: false, short: 1 });
+    expect(momentPaid({ phase: 'step', paid: 50, due: 0.5, lit: true, short: 1 }, 2)).toBeUndefined();
+    // (Round 12, q2, R1: the run's goal's card, and a call naming the goal's rider is the goal's card.)
+    const r = rig();
+    const ghost = { id: 1, name: 'Bram Oakhollow', kind: 'pool', dx: 0 };
+    r.router.handle([
+      { tick: 3, type: 'raceCall', ghost, word: 'rematch', sr: '', goal: { time: 143.6 } } as unknown as Beat,
+      { tick: 4, type: 'goal', goal: { kind: 'unlock', key: 'k', n: 2, of: 4, text: 'Frostfang' }, kind: 'pool' } as unknown as Beat,
+    ]);
+    expect(r.of('notices.race')).toEqual([
+      ['notices.race', 'Beat Bram Oakhollow', 'pool', '2:23.6', 'Bram Oakhollow', true],
+      ['notices.race', 'Beat 2\u00a0more ghosts', 'pool', 'Frostfang opens', undefined, true],
+    ]);
+    // (No pay carried, a run without the window: the result alone, no "Lantern lit" of the router's own.)
+    expect(done(2, [mo('rings', 'won', 3, 3)])).toEqual(['All three rings']);
+  });
 });
 
 // Round 11 (clear5, DECISIONS 441): inside 60 m of a charm gate its arches' tags win over a stage card; a race started
@@ -1217,6 +1260,11 @@ describe("The critics' recheck (q1)", () => {
     let figure = -1;
     let scoreOn = false;
     let chipOn = false;
+    // (Round 12, q2, decision 7: a cleared thing's name on the chip's line, as Hud.chipSay holds it; the frame's step is
+    // the HUD's own, sayStep, the critics' second recheck k4.)
+    let sayWant: { words: string; until: number; shown: () => void; missed: () => void } | null = null;
+    let chipWords = '';
+    const sayLine: SayLine = { key: '', until: -1e9, on: false };
     const hud = {
       calloutSlot: slot,
       onComboIn: null,
@@ -1236,6 +1284,15 @@ describe("The critics' recheck (q1)", () => {
         if (scoreSaid(run, voice.points)) ride.show(performance.now(), ms, join, chip ? asks.paid.id : undefined);
       },
       paid: (points: number, under?: string) => hold.paid(points, performance.now(), under),
+      // (Hud.chipNear: the live chip, `comboShown` here, or one due; a paid figure standing is not, k1.)
+      get chipNear(): boolean {
+        return (this as unknown as { comboShown: boolean }).comboShown;
+      },
+      chipSay: (words: string, shown: () => void, missed: () => void) => {
+        const was = sayWant;
+        sayWant = { words, until: performance.now() + CHIP_SAY_WAIT_MS, shown, missed };
+        was?.missed();
+      },
     } as unknown as Hud;
     const fx = new Fx(new FakeEl('div') as unknown as HTMLElement, hud);
     const router = new BeatRouter(hud, fx, notices);
@@ -1251,7 +1308,16 @@ describe("The critics' recheck (q1)", () => {
       // (Its figure from the run's score as it comes up, Hud.update.)
       if (up && !scoreOn) figure = m.score;
       scoreOn = up;
-      chipOn = hold.frame(now, false, false);
+      chipOn = hold.frame(now, hud.comboShown, false);
+      const w = sayWant;
+      const act = sayStep(sayLine, w ? w.until : null, chipOn ? 'p' + hold.pts : hud.comboShown ? 'live' : '', false, now);
+      if (w && act !== null) {
+        sayWant = null;
+        if (act === 'draw') {
+          chipWords = w.words;
+          w.shown();
+        } else w.missed();
+      }
     };
     /** Frames for `ms`, one at a time. */
     const warm = (ms: number): void => {
@@ -1270,6 +1336,10 @@ describe("The critics' recheck (q1)", () => {
       said: () => text(slot),
       score: () => (scoreOn ? figure : -1),
       chip: () => (chipOn ? hold.pts : -1),
+      hud,
+      chipSaid: () => chipWords,
+      /** The name line shows this frame (sayStep). */
+      chipLine: () => sayLine.on,
       card: () => (notices.current as unknown as FakeEl | null)?.className ?? null,
     };
   }
@@ -1667,6 +1737,269 @@ describe("The critics' recheck (q1)", () => {
     expect(n.queue.map((x) => x.key)).toContain('s:Stage 2');
   });
 
+  // Round 12 (q2): a clear named by what it jumped, at its landing: on the chip's line when a chip stands (decision 7 at the
+  // critics' recheck), else the landing's line over its word; a kind marked once shown (v3); against a race word (v6).
+  const jump = (kinds: string[]): Beat => ({ type: 'callout', tick: ++tick, source: 'cleared', over: kinds, say: { label: 'Jumped a log', points: 150, tone: 'normal' } }) as unknown as Beat;
+  it('q2: with no chip, "Jumped a log" takes the top over the same landing\'s word, which goes to the combo', () => {
+    for (const first of [true, false]) {
+      const s = sit(3);
+      s.warm(3000);
+      const clean = { type: 'callout', tick: ++tick, source: 'clean', say: { label: 'Clean landing', points: 80, tone: 'normal' } } as unknown as Beat;
+      const j = jump(['log']);
+      s.router.handle(first ? [clean, j] : [j, clean]);
+      let seen = false;
+      let cleanSeen = false;
+      for (let i = 0; i < 120; i++) {
+        s.step();
+        if (s.said().includes('Jumped a log')) seen = true;
+        if (s.said().includes('Clean landing')) cleanSeen = true;
+      }
+      expect(seen).toBe(true);
+      expect(cleanSeen).toBe(false);
+      expect(s.chipSaid()).toBe('');
+      voice.stop();
+      expect(voice.drops.map((d) => [d.words, d.dest])).toEqual([['Clean landing', DEST.combo]]);
+    }
+    // (Its rank against the rest: over a landing, under the score, a race word and a paid line.)
+    expect(RANK.jump).toBeGreaterThan(RANK.landing);
+    expect(RANK.jump).toBeLessThan(RANK.score);
+  });
+
+  it('q2: with the live chip standing, the name rides the chip\'s line, no line of its own and nothing new; its points the chip\'s', () => {
+    const s = sit(3);
+    s.warm(3000);
+    (s.hud as unknown as { comboShown: boolean }).comboShown = true;
+    s.router.handle([jump(['log'])]);
+    s.warm(500);
+    expect(s.chipSaid()).toBe('Jumped a log');
+    expect(s.chipLine()).toBe(true);
+    expect(s.said()).not.toContain('Jumped');
+    voice.stop();
+    expect(voice.drops.filter((d) => /Jumped/.test(d.words))).toEqual([]);
+  });
+
+  it('q2: a paid figure standing as a later landing comes holds what was banked before it: the name is never under it, but its own line with its points (the critics\' second recheck k1)', () => {
+    /** Until the chip holds `pts`, then `ms` on; the time it came up. */
+    const upAt = (q: ReturnType<typeof sit>, pts: number, ms: number): number => {
+      let up = -1;
+      while (up < 0 && q.t() < 20_000) {
+        q.step();
+        if (q.chip() === pts) up = q.t();
+      }
+      q.warm(ms);
+      return up;
+    };
+    // (The figure alone, its line gone or never up, as a later landing comes: the landing's own line, with its points.)
+    const p = sit(3);
+    p.warm(3000);
+    p.hud.paid(4200);
+    expect(upAt(p, 4200, 1000)).toBeGreaterThan(0);
+    expect(p.chip()).toBe(4200);
+    expect((p.hud as unknown as { chipNear: boolean }).chipNear).toBe(false);
+    p.router.handle([jump(['rock'])]);
+    let seen = '';
+    let onChip = false;
+    for (let i = 0; i < 90; i++) {
+      p.step();
+      if (seen === '' && p.said().includes('Jumped a rock')) seen = p.said();
+      if (p.chipLine()) onChip = true;
+    }
+    expect(seen).toContain('150');
+    expect(onChip).toBe(false);
+    expect(p.chipSaid()).toBe('');
+    // (Keys run 1 at 36.9 s of the recheck's sitting: "+12,448" over "Jumped a pine", the figure and its paid line up
+    // 0.2 s before the jump. Now the name is its own line: it waits its 0.6 s under the paid line and drops for room,
+    // unmarked, so the next clear of its kind names it; nothing under the figure.)
+    const q = sit(3);
+    q.warm(3000);
+    q.router.handle([bank(4200)]);
+    expect(upAt(q, 4200, 200)).toBeGreaterThan(0);
+    q.router.handle([jump(['pine'])]);
+    let qChip = false;
+    for (let i = 0; i < 90; i++) {
+      q.step();
+      if (q.chipLine()) qChip = true;
+    }
+    expect(qChip).toBe(false);
+    expect(q.chipSaid()).toBe('');
+    voice.stop();
+    expect(voice.drops.map((d) => [d.words, d.dest])).toContainEqual(['Jumped a pine', DEST.combo]);
+  });
+
+  it('q2: a name is said once a run by its words: a charred pine after a pine is "Jumped over it" (the critics\' second recheck k5)', () => {
+    const s = sit(3);
+    s.warm(3000);
+    s.router.handle([jump(['pine'])]);
+    let pine = false;
+    for (let i = 0; i < 60; i++) {
+      s.step();
+      if (s.said().includes('Jumped a pine')) pine = true;
+    }
+    expect(pine).toBe(true);
+    s.warm(3000);
+    s.router.handle([jump(['charpine'])]);
+    let again = false;
+    let over = false;
+    for (let i = 0; i < 60; i++) {
+      s.step();
+      if (s.said().includes('Jumped a pine')) again = true;
+      if (s.said().includes('Jumped over it')) over = true;
+    }
+    expect(again).toBe(false);
+    expect(over).toBe(true);
+  });
+
+  it('q2: a kind is said once a run, marked once shown: under a race word the line waits its 0.6 s, drops, and the next clear names it', () => {
+    const s = sit(3);
+    s.warm(3000);
+    // (A race word standing in the top, rank 65.)
+    const race: Ask = { id: 'raceword', place: 'top', rank: RANK.raceWord, sys: 'race', words: 'You passed Juno Vale' };
+    s.states.push(race);
+    s.warm(200);
+    s.router.handle([jump(['log'])]);
+    let seen = false;
+    for (let i = 0; i < 90; i++) {
+      s.step();
+      if (s.said().includes('Jumped a log')) seen = true;
+    }
+    expect(seen).toBe(false);
+    expect(voice.drops.map((d) => [d.words, d.dest])).toContainEqual(['Jumped a log', DEST.combo]);
+    // (The race word gone, the next clear of a log names it, now shown; the one after says "Jumped over it".)
+    s.states.length = 0;
+    s.warm(2000);
+    s.router.handle([jump(['log'])]);
+    seen = false;
+    for (let i = 0; i < 90; i++) {
+      s.step();
+      if (s.said().includes('Jumped a log')) seen = true;
+    }
+    expect(seen).toBe(true);
+    s.warm(2000);
+    s.router.handle([jump(['log'])]);
+    let generic = false;
+    for (let i = 0; i < 90; i++) {
+      s.step();
+      if (s.said().includes('Jumped over it')) generic = true;
+      expect(s.said()).not.toContain('Jumped a log');
+    }
+    expect(generic).toBe(true);
+  });
+
+  // Round 12 (q2, R3): a close finish's words on the finish card, after the beat's hold, never over it.
+  it('q2: a close finish says who crossed first on the finish card once the hold is over, by the clocks\' tenths; reduced motion keeps the words', () => {
+    const cardText = (s: ReturnType<typeof sit>): string => {
+      const c = s.notices.current as unknown as FakeEl | null;
+      return c ? text(c) : '';
+    };
+    // (gap: theirs less yours; the words' parts, as the card's spans hold them.)
+    const cases: Array<[number, 'pool' | 'you', string[]]> = [
+      // (The critics' recheck s4: four words, the name's counted: where the rider stood as you crossed, the pill's words.)
+      [0.23, 'pool', ['Juno Vale', '0.2\u00a0s', 'behind']],
+      // (Their 72.09 reads 1:12.0 on the clock against your 1:12.4: 0.4 s, as the results count it.)
+      [-0.31, 'pool', ['Juno Vale', '0.4\u00a0s', 'ahead']],
+      [0.04, 'pool', ['Juno Vale', 'just behind']],
+      [-0.2, 'you', ['Your best', '0.2\u00a0s', 'ahead']],
+      [0.2, 'you', ['Your best', '0.2\u00a0s', 'behind']],
+    ];
+    for (const [gap, kind, parts] of cases) {
+      const s = sit(3);
+      s.warm(3000);
+      const f = s.t();
+      s.router.handle([{ type: 'finish', tick: ++tick, bonus: 0, seconds: 72.4, rank: 2, of: 6, close: { id: 1, name: kind === 'you' ? 'Your best' : 'Juno Vale', kind, gap } } as unknown as Beat]);
+      let early = false;
+      while (s.t() < f + CLOSE_WORDS_MS - 100) {
+        s.step();
+        if (/ahead|behind/.test(cardText(s))) early = true;
+      }
+      expect(early, parts.join(' ')).toBe(false);
+      s.warm(300);
+      for (const w of parts) expect(cardText(s), parts.join(' ')).toContain(w);
+    }
+    // (In the pill's order, four words by ART.md 10's count with a two-word name: the critics' recheck s4.)
+    for (const k of ['card.finish.won', 'card.finish.lost', 'card.finish.wonHair', 'card.finish.lostHair'] as const) {
+      const line = tr(k, { name: 'Juno Vale', gap: '0.2 s' });
+      expect(line.startsWith('Juno Vale '), line).toBe(true);
+      expect(line.replace('0.2 s', '0.2').split(' ').length, line).toBe(4);
+    }
+    // (Their time under reduced motion; a dead heat says none.)
+    expect(closeOf({ seconds: 72.4, close: { name: 'Juno Vale', kind: 'pool', gap: 0.23 } }, 1000, false)).toEqual({ won: true, name: 'Juno Vale', kind: 'pool', gap: '0.2\u00a0s', at: 1000 + CLOSE_WORDS_MS });
+    expect(closeOf({ seconds: 72.4, close: { name: 'Juno Vale', kind: 'pool', gap: -0.31 } }, 1000, true)).toEqual({ won: false, name: 'Juno Vale', kind: 'pool', gap: '0.4\u00a0s', at: 1000 + CLOSE_WORDS_REDUCED_MS });
+    expect(closeOf({ seconds: 72.4, close: { name: 'Juno Vale', kind: 'pool', gap: 0 } }, 1000, false)).toBeUndefined();
+    expect(closeOf({ seconds: 72.4 }, 1000, false)).toBeUndefined();
+    expect(CLOSE_WORDS_MS).toBeLessThan(finishWaitMs(true) - 1500);
+    expect(CLOSE_WORDS_REDUCED_MS).toBeLessThan(finishWaitMs(false) - 1500);
+  });
+
+  // Round 12 (q2, the critics' recheck v7): the goal's card through the real router, Notices and Voice.
+  const goalBeat = (): Beat => ({ type: 'goal', tick: ++tick, goal: { kind: 'unlock', key: 'k', n: 2, of: 4, text: 'Frostfang' }, kind: 'pool' }) as unknown as Beat;
+  const cardText = (s: ReturnType<typeof sit>): string => {
+    const c = s.notices.current as unknown as FakeEl | null;
+    return c ? text(c) : '';
+  };
+  it("q2: the goal's card asks rank 70 for 3 s, to the results: under a standing set piece's card it waits its 3 s and is dropped there", () => {
+    // (A set piece's card stands, rank 80: the goal's card waits, and at 3 s is dropped to the results, never seen.)
+    const s2 = sit(3);
+    s2.warm(3000);
+    s2.states.push({ id: 'piece', place: 'top', rank: RANK.piece, words: 'Tumbler’s Gate' });
+    s2.warm(100);
+    const at = s2.t();
+    s2.router.handle([goalBeat()]);
+    s2.step();
+    // (It holds the slot while it asks: Notices.cur, with no element.)
+    const cur = (s2.notices as unknown as { cur: { spec: Parameters<typeof cardAsk>[0]['spec']; pri: number; key: string; at: number; asking?: boolean } | null }).cur;
+    const item = cur && cur.asking === true && /Beat 2\s+more ghosts/.test(cur.key + JSON.stringify(cur.spec)) ? cur : undefined;
+    expect(item).toBeTruthy();
+    const ask = cardAsk(item as NonNullable<typeof item>, (item as NonNullable<typeof item>).at);
+    expect([ask.rank, ask.wait, ask.dest]).toEqual([RANK.raceCard, 3000, DEST.results]);
+    let seen = false;
+    let droppedAt = -1;
+    while (s2.t() < at + 3600) {
+      s2.step();
+      if (/Beat 2\s+more ghosts/.test(cardText(s2))) seen = true;
+      if (droppedAt < 0 && voice.drops.some((d) => /Beat 2\s+more ghosts/.test(d.words))) droppedAt = s2.t() - at;
+    }
+    expect(seen).toBe(false);
+    expect(droppedAt).toBeGreaterThanOrEqual(2950);
+    expect(droppedAt).toBeLessThan(3200);
+    expect(voice.drops.find((d) => /Beat 2\s+more ghosts/.test(d.words))?.dest).toBe(DEST.results);
+  });
+
+  // Round 12 (q2, the critics' recheck v5): a start call naming another rider, then the goal's card, after the reveal and
+  // its tail: both are said, each in its own 1.5 s, the card inside its 3 s.
+  it("q2: a start call, then the goal's card, after the reveal's tail: each said, 1.5 s apart, the card inside its 3 s", () => {
+    for (const tail of [REVEAL_TIMING.T_GOAL, REVEAL_TIMING.T_RULE, 300]) {
+      const s = sit(3);
+      s.warm(3000);
+      const t0 = s.t();
+      voice.force({ id: 'reveal', place: 'top', rank: RANK.reveal, words: 'reveal', fixed: true, tail });
+      s.warm(REVEAL_TIMING.T_LEAVE + REVEAL_TIMING.LEAVE_MS);
+      voice.done('reveal');
+      // (The call at the reveal's leave and 0.3 s, app.ts liftStart; the goal's card once the call is said, the director.)
+      s.warm(2240 - (s.t() - t0));
+      s.router.handle([{ type: 'raceCall', tick: ++tick, ghost: { id: 7, name: 'Old Wren', kind: 'pool' }, word: 'racing', sr: '' } as unknown as Beat]);
+      s.step();
+      s.router.handle([goalBeat()]);
+      let callAt = -1;
+      let goalAt = -1;
+      while (s.t() < t0 + 9000) {
+        s.step();
+        const w = cardText(s);
+        if (callAt < 0 && /Catch Old Wren/.test(w)) callAt = s.t() - t0;
+        if (goalAt < 0 && /Beat 2\s+more ghosts/.test(w)) goalAt = s.t() - t0;
+      }
+      expect(callAt, String(tail)).toBeGreaterThan(0);
+      expect(goalAt, String(tail)).toBeGreaterThan(0);
+      // (The call waits out the reveal's tail: the 1.5 s from the last line, its settle, then the card's own 1.5 s.)
+      expect(callAt, String(tail)).toBeGreaterThanOrEqual(tail + 1500);
+      expect(goalAt - callAt, String(tail)).toBeGreaterThanOrEqual(1500);
+      expect(goalAt - 2260, String(tail)).toBeLessThan(3000);
+      expect(voice.drops.filter((d) => /Old Wren|ghosts/.test(d.words)), String(tail)).toEqual([]);
+    }
+  });
+
+  // (Round 12, q2: the score's lift is at the line, not in the last 300 m: under the finish card, its part, the bonus in;
+  // "on run 11 the finish shows the score with its bonus", above. The critics' recheck v1.)
+
   it('a first-time card cleared before it was ever on stage is un-marked, so the save meets it again', () => {
     const s = sit(3);
     const h: Record<string, number> = {};
@@ -1690,5 +2023,198 @@ describe("The critics' recheck (q1)", () => {
     expect(u.card()).toContain('gs-first');
     u.notices.yieldToCrash();
     expect(h2[cardKey('lantern')]).toBe(1);
+  });
+});
+
+// Round 12 (q2, decision 7, seen at the recheck's sitting): a cleared thing's name stays with the chip it was drawn on.
+describe("the chip's name line", () => {
+  // (Round 12, q2, the critics' second recheck k1 and k4: the HUD's frame step, from source.)
+  it('is drawn only on the live chip its landing went into; a paid figure standing alone sends it to its own line', () => {
+    const line = (): SayLine => ({ key: '', until: -1e9, on: false });
+    // (A paid figure standing as the name waits: not drawn, and missed once its wait is out.)
+    const a = line();
+    expect(sayStep(a, CHIP_SAY_WAIT_MS, 'p12448', false, 0)).toBeNull();
+    expect(a.on).toBe(false);
+    expect(sayStep(a, CHIP_SAY_WAIT_MS, 'p12448', false, CHIP_SAY_WAIT_MS)).toBe('miss');
+    expect(a.on).toBe(false);
+    // (No chip: missed at the wait's end, not before.)
+    const b = line();
+    expect(sayStep(b, CHIP_SAY_WAIT_MS, '', false, 100)).toBeNull();
+    expect(sayStep(b, CHIP_SAY_WAIT_MS, '', false, CHIP_SAY_WAIT_MS)).toBe('miss');
+    // (The live chip: drawn, kept as that combo pays inside CHIP_SAY_MS, gone at its end.)
+    const c = line();
+    expect(sayStep(c, CHIP_SAY_WAIT_MS, 'live', false, 0)).toBe('draw');
+    expect([c.on, c.key]).toEqual([true, 'live']);
+    expect(sayStep(c, null, 'p2121', false, 600)).toBeNull();
+    expect([c.on, c.key]).toEqual([true, 'p2121']);
+    expect(sayStep(c, null, 'p2121', false, CHIP_SAY_MS)).toBeNull();
+    expect(c.on).toBe(false);
+    // ("Don't fall" burning, or the reveal over the chip: not drawn, missed once the wait is out; one drawn hides under it.)
+    const d = line();
+    expect(sayStep(d, CHIP_SAY_WAIT_MS, 'live', true, 0)).toBeNull();
+    expect(sayStep(d, CHIP_SAY_WAIT_MS, 'live', true, CHIP_SAY_WAIT_MS)).toBe('miss');
+    expect(d.on).toBe(false);
+    const e = line();
+    expect(sayStep(e, CHIP_SAY_WAIT_MS, 'live', false, 0)).toBe('draw');
+    expect(sayStep(e, null, 'live', true, 300)).toBeNull();
+    expect(e.on).toBe(false);
+    expect(sayStep(e, null, 'live', false, 600)).toBeNull();
+    expect(e.on).toBe(true);
+    // (The chip gone: the line goes, and a new combo's chip does not bring it back.)
+    expect(sayStep(e, null, '', false, 700)).toBeNull();
+    expect(e.on).toBe(false);
+    expect(sayStep(e, null, 'live', false, 800)).toBeNull();
+    expect(e.on).toBe(false);
+  });
+
+  it('keeps to its combo as it pays, and goes when the chip goes or shows another figure', () => {
+    expect(sayKeep('live', 'live')).toBe('live');
+    expect(sayKeep('live', 'p2121')).toBe('p2121');
+    expect(sayKeep('p2121', 'p2121')).toBe('p2121');
+    // ("Jumped a pine" under "+395", the next paid figure after a crash, at keys run 1 of the sitting: gone.)
+    expect(sayKeep('p12448', 'p395')).toBeNull();
+    expect(sayKeep('p12448', 'live')).toBeNull();
+    expect(sayKeep('live', '')).toBeNull();
+    expect(sayKeep('p395', '')).toBeNull();
+  });
+});
+
+// Round 12 (q2, the critics' recheck c1): the race pill's words, the HUD's own (PillWords), with the real Voice.
+describe('the race pill coming back in the last 300 m', () => {
+  const FRAME = 1000 / 60;
+  function rig() {
+    const v = new Voice();
+    v.start(11);
+    const asks = hudAsks();
+    const pw = new PillWords();
+    let t = 0;
+    let on = false;
+    let drawn = '';
+    /** One HUD frame with the pill wanted (`g`) or not (null), as Hud.update asks and draws it. */
+    const frame = (g: { name: string; gap: number; secs?: number } | null, also: Ask[] = []): void => {
+      t += FRAME;
+      v.frame(t);
+      for (const a of also) v.state(a);
+      if (!g) {
+        on = false;
+        return;
+      }
+      const appearing = !on;
+      asks.pill.words = appearing || pw.nameShown === '' ? g.name : pw.nameShown;
+      on = v.state(asks.pill);
+      if (!on) return;
+      pw.frame(g, t, appearing, false, drawn === '', v);
+      if (pw.drawName) drawn = g.name;
+    };
+    const ride = (ms: number, g: { name: string; gap: number; secs?: number } | null, also: Ask[] = []): void => {
+      for (let e = 0; e < ms; e += FRAME) frame(g, also);
+    };
+    return { v, pw, frame, ride, drawn: () => drawn, on: () => on };
+  }
+
+  it('a pill that had hidden comes back on its new rider, side and seconds at once, not the rider it last named', () => {
+    const s = rig();
+    // (Pip Thistle 4 m ahead at 124.7 s; the pill hides; at 148.7 s, with the line to the finish just up, it comes back
+    // for vik_rides: touch run 1 in the final count showed "Pip Thistle 4 m ahead" for 1.6 s.)
+    s.ride(3000, { name: 'Pip Thistle', gap: 4 });
+    expect(s.pw.words()).toBe('Pip Thistle 4 m ahead');
+    s.ride(20000, null);
+    const line = hudAsks().toLine;
+    s.ride(400, null, [line]);
+    let waited = 0;
+    while (!s.on() && waited < 3000) {
+      s.frame({ name: 'vik_rides', gap: 30, secs: 1.2 }, [line]);
+      waited += FRAME;
+    }
+    expect(s.on()).toBe(true);
+    expect(s.drawn()).toBe('vik_rides');
+    expect(s.pw.words()).toBe('vik_rides 1.2 s ahead');
+    // (Behind you, the other side, as touch run 2's "Tundra Xavi 23 m ahead" was when the rider stood behind.)
+    const t = rig();
+    t.ride(3000, { name: 'Tundra Xavi', gap: 23 });
+    t.ride(20000, null);
+    for (let e = 0; !t.on() && e < 3000; e += FRAME) t.frame({ name: 'Tundra Xavi', gap: -40, secs: 1.8 });
+    expect(t.on()).toBe(true);
+    expect(t.pw.words()).toBe('Tundra Xavi 1.8 s behind you');
+  });
+
+  it('a pill that stays up changes rider on the 1.5 s rule, and the gap beside a name is always its own', () => {
+    const s = rig();
+    s.ride(3000, { name: 'Juno Vale', gap: 12 });
+    expect(s.pw.words()).toBe('Juno Vale 12 m ahead');
+    // (A new rider: Juno keeps her words while the new name settles; nothing reads "Juno Vale 7 s".)
+    let mixed = false;
+    let at = -1;
+    for (let e = 0; e < 3000; e += FRAME) {
+      s.frame({ name: 'Bram Oakhollow', gap: -20, secs: 0.7 });
+      const w = s.pw.words();
+      if (w.startsWith('Juno Vale') && w !== 'Juno Vale 12 m ahead') mixed = true;
+      if (at < 0 && w.startsWith('Bram')) at = e;
+    }
+    expect(mixed).toBe(false);
+    expect(s.pw.words()).toBe('Bram Oakhollow 0.7 s behind you');
+    expect(at).toBeGreaterThan(150);
+  });
+});
+
+// Round 12 (q2, decision 8 at the critics' recheck): a paid figure the reveal hid is not shown again as it leaves.
+describe('the reveal leaving', () => {
+  const observers: Array<() => void> = [];
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'performance'] });
+    vi.stubGlobal('window', globalThis);
+    vi.stubGlobal('document', { createElement: (tag: string) => new FakeEl(tag) });
+    vi.stubGlobal(
+      'MutationObserver',
+      class {
+        constructor(cb: () => void) {
+          observers.push(cb);
+        }
+        observe(): void {}
+      },
+    );
+  });
+  afterEach(() => {
+    observers.length = 0;
+    vi.unstubAllGlobals();
+    vi.useRealTimers();
+  });
+
+  it('tells the HUD once it has gone, and a paid figure that came up under it goes; one still waiting comes after', () => {
+    voice.start(3);
+    voice.frame(10_000);
+    const n = new Notices(new FakeEl('div') as unknown as HTMLElement);
+    let gone = 0;
+    n.onRevealGone = () => gone++;
+    const fire = (): void => {
+      for (const cb of observers) cb();
+    };
+    (n.revealSlot as unknown as FakeEl).append(new FakeEl('div'));
+    fire();
+    expect(gone).toBe(0);
+    (n.revealSlot as unknown as FakeEl).replaceChildren();
+    fire();
+    expect(gone).toBe(1);
+    // (The HUD's side, Hud.revealGone itself on a HUD of its paid hold, the critics' second recheck k4: a figure up is
+    // reset, a figure not yet up is kept.)
+    const revealGone = (h: PaidHold): void => Hud.prototype.revealGone.call({ paidHold: h } as unknown as Hud);
+    const v = new Voice();
+    v.start(3);
+    const hold = new PaidHold(hudAsks().paid);
+    hold.paid(1380, 0);
+    let t = 0;
+    while (!hold.frame(t, false, false, v) && t < 3000) {
+      t += 16;
+      v.frame(t);
+    }
+    expect(hold.up).toBe(true);
+    revealGone(hold);
+    expect(hold.pts).toBe(0);
+    expect(hold.frame(t + 16, false, false, v)).toBe(false);
+    const wait = new PaidHold(hudAsks().paid);
+    wait.paid(900, t);
+    expect(wait.up).toBe(false);
+    revealGone(wait);
+    expect(wait.pts).toBe(900);
   });
 });

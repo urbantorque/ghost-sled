@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { POP_DEFER, type Beat, type BeatOf } from '../src/game/beats';
+import { gapSecs } from '../src/game/race';
+import { goalCard } from '../src/ui/beatsui';
+import { MISSIONS, missionCard } from '../src/game/missions';
 import { Director, GRAVE_FELL_M, GRAVE_SURE_M, SHOWDOWN_STALE_M, type DirectorFrame, type DirectorRun } from '../src/game/director';
 import type { GhostPose, GhostTrack, RaceEvent } from '../src/game/ghosts';
 import { emptyPose } from '../src/game/ghosts';
@@ -2648,5 +2651,283 @@ describe('round 8: charm gates, tricks and the rival rules', () => {
     // line: the pass's line says its light, as a gift's does.)
     const steal = r.frame([style('steal', 300)]);
     expect(of(steal, 'callout')).toEqual([]);
+  });
+});
+
+// Round 12 (q2): what a flight jumped, said at its landing, and a set piece's decision with what it paid.
+describe('q2: a clear named by what it jumped, a decision with its pay', () => {
+  const land = (over?: string[], quality: 'clean' | 'perfect' | 'sketchy' | 'hop' = 'clean'): SimEvent => ({ type: 'land', quality, airtime: 0.8, halfTurns: 0, flips: 0, impact: 1, late: false, ...(over ? { over } : {}) }) as unknown as SimEvent;
+  const windowRig = (firstRun = false): Rig => {
+    const r = new Rig();
+    const sim = r.sim as unknown as { w: boolean; config?: { firstRun?: boolean } };
+    sim.w = true;
+    sim.config = { firstRun };
+    return r;
+  };
+  const clears = (beats: Beat[]) => of(beats, 'callout').filter((b) => b.source === 'cleared').map((b) => [b.say.label, b.say.points, b.over ?? null]);
+
+  it('on a window run a clear waits for its landing and hands the router its flight\'s kinds, the latest first', () => {
+    const r = windowRig();
+    r.sim.tick = 60 * 30;
+    expect(clears(r.frame([style('cleared', 150)]))).toEqual([]);
+    expect(clears(r.frame([land(['log'])]))).toEqual([['Jumped a log', 150, ['log']]]);
+    // (Two clears in one flight: one line, their points together, its kinds the latest first. Which is named, once a
+    // kind a run once shown, is the router's: the critics' recheck v3.)
+    r.frame([style('cleared', 150)]);
+    r.frame([style('cleared', 150)]);
+    expect(clears(r.frame([land(['log', 'rock', 'log'])]))).toEqual([['Jumped a log', 300, ['log', 'rock']]]);
+    // (A perfect landing says it too: its stomp is its own beat.)
+    r.frame([style('cleared', 150)]);
+    expect(clears(r.frame([land(['iceblock'], 'perfect')]))).toEqual([['Jumped a block', 150, ['iceblock']]]);
+  });
+
+  it('a fall before the landing says nothing of the clear; the first run names nothing before 20 s', () => {
+    const r = windowRig();
+    r.frame([style('cleared', 150)]);
+    r.frame([{ type: 'tumble', phase: 'start', cause: 'tree', left: 2 } as unknown as SimEvent]);
+    expect(clears(r.frame([land(['log'])]))).toEqual([]);
+    const first = windowRig(true);
+    first.sim.tick = 60 * 19;
+    first.frame([style('cleared', 150)]);
+    expect(clears(first.frame([land(['log'])]))).toEqual([['Jumped over it', 150, null]]);
+    first.sim.tick = 60 * 21;
+    first.frame([style('cleared', 150)]);
+    expect(clears(first.frame([land(['log'])]))).toEqual([['Jumped a log', 150, ['log']]]);
+  });
+
+  it("a crash, a fall or a save since the takeoff names nothing of the flight's list, and a botched landing names nothing (the critic's n6, n7)", () => {
+    const r = windowRig();
+    r.sim.tick = 60 * 30;
+    // (A log cleared, a fall before the landing, a rock after it with no takeoff between: the sim keeps the log on its
+    // list until a landing, so the landing names neither: decision 3 at the critics' recheck.)
+    r.frame([{ type: 'takeoff', kind: 'pop', vy: 4 } as unknown as SimEvent]);
+    r.frame([style('cleared', 150)]);
+    r.frame([{ type: 'tumble', phase: 'start', cause: 'tree', left: 2 } as unknown as SimEvent]);
+    r.frame([style('cleared', 150)]);
+    expect(clears(r.frame([land(['log', 'rock'])]))).toEqual([['Jumped over it', 150, null]]);
+    // (A takeoff clears it: the next flight is named.)
+    r.frame([{ type: 'takeoff', kind: 'pop', vy: 4 } as unknown as SimEvent]);
+    r.frame([style('cleared', 150)]);
+    expect(clears(r.frame([land(['rock'])]))).toEqual([['Jumped a rock', 150, ['rock']]]);
+    // (A save in the flight, the lantern's: the landing names nothing either, seen at the recheck's sitting.)
+    r.frame([{ type: 'takeoff', kind: 'pop', vy: 4 } as unknown as SimEvent]);
+    r.frame([style('cleared', 150)]);
+    r.frame([{ type: 'ward', cause: 'tree', cells: 1 } as unknown as SimEvent]);
+    r.frame([style('cleared', 150)]);
+    // (Its points as before: a save keeps the flight's, so both clears are held to the landing.)
+    expect(clears(r.frame([land(['pine'])]))).toEqual([['Jumped over it', 300, null]]);
+    r.frame([{ type: 'takeoff', kind: 'pop', vy: 4 } as unknown as SimEvent]);
+    // (A botched landing: today's words.)
+    r.frame([style('cleared', 150)]);
+    expect(clears(r.frame([{ ...land(['log'], 'sketchy'), botched: true } as unknown as SimEvent]))).toEqual([['Jumped over it', 150, null]]);
+  });
+
+  it('without the window a clear is said as it is made, as before', () => {
+    const r = new Rig();
+    expect(clears(r.frame([style('cleared', 150)]))).toEqual([['Jumped over it', 150, null]]);
+    expect(clears(r.frame([land(['log'])]))).toEqual([]);
+  });
+
+  it("a set piece's decision carries what it paid the lantern; its steps carry nothing", () => {
+    const r = new Rig({ marquee: [{ index: 0, key: 'firstdrop', verb: 'rings' }] as unknown as DirectorRun['marquee'] });
+    const lost = r.frame([{ type: 'moment', index: 0, phase: 'lost', n: 2, of: 3, paid: 50, due: 0.5, lit: true, short: 1 } as unknown as SimEvent]);
+    expect(of(lost, 'moment')[0]).toMatchObject({ phase: 'lost', paid: 50, due: 0.5, lit: true, short: 1 });
+    const step = r.frame([{ type: 'moment', index: 0, phase: 'step', n: 1, of: 3 } as unknown as SimEvent]);
+    expect(of(step, 'moment')[0]).not.toHaveProperty('paid');
+  });
+  it('in the last 300 m the rival\'s gap is also in seconds, one held number for the pill and the edge chip', () => {
+    const r = new Rig();
+    r.tracks = [track(1, 'pool', 'Juno Vale')];
+    const sim = r.sim as unknown as { course: { finishZ: number }; distance: number; s: { z: number; speed: number } };
+    sim.course.finishZ = 4500;
+    sim.s.speed = 30;
+    const at = (z: number, gz: number): { gap: number; s?: number } | null => {
+      sim.distance = z;
+      sim.s.z = z;
+      r.poses.set(1, pose(gz));
+      r.frame();
+      const out = (r.d as unknown as { out: { rival: { gap: number; s?: number } | null } }).out.rival;
+      return out ? { gap: out.gap, s: out.s } : null;
+    };
+    // (301 m out: metres alone.)
+    expect(at(4199, 4208)?.s).toBeUndefined();
+    // (In the stretch: 9 m at 30 m/s, 0.3 s.)
+    expect(at(4210, 4219)?.s).toBe(0.3);
+    // (Held: 10.5 m is 0.35 s, under a tenth from the shown 0.3.)
+    r.idle(0.5);
+    expect(at(4211, 4221.5)?.s).toBe(0.3);
+    // (A tenth from it, after the dwell: it moves.)
+    expect(at(4212, 4224.5)?.s).toBe(0.4);
+    // (Past the line, none.)
+    expect(at(4501, 4510)?.s).toBeUndefined();
+  });
+
+  it('gapSecs rounds to tenths, never under 0.1, and holds a figure until the raw one is a tenth away', () => {
+    expect(gapSecs(9, 30, Number.NaN)).toBe(0.3);
+    expect(gapSecs(1, 30, Number.NaN)).toBe(0.1);
+    expect(gapSecs(-12, 30, Number.NaN)).toBe(0.4);
+    // (A crawl reads at 8 m/s, never a figure blown up by a stop.)
+    expect(gapSecs(8, 0, Number.NaN)).toBe(1);
+    expect(gapSecs(10.5, 30, 0.3, 1)).toBe(0.3);
+    expect(gapSecs(12.2, 30, 0.3, 1)).toBe(0.4);
+    expect(gapSecs(12.2, 30, 0.3, 0.1)).toBe(0.3);
+  });
+  it("the run's goal is said once: by the call's card when it names the goal's rider, else its own card after the call", () => {
+    // (A rider goal, called: the call is the goal's.)
+    const a = new Rig({ goal: { kind: 'rider', key: 'k', name: 'Bram Oakhollow', why: 'rematch', time: 143.6 } });
+    const bram = track(1, 'pool', 'Bram Oakhollow');
+    bram.entry.rival = true;
+    a.tracks = [bram, track(2)];
+    a.poses.set(1, pose(130));
+    a.poses.set(2, pose(120));
+    const ab = a.idle(3);
+    expect(of(ab, 'raceCall')[0]).toMatchObject({ ghost: { name: 'Bram Oakhollow' }, goal: { time: 143.6 } });
+    expect(of(ab, 'goal')).toEqual([]);
+    // (The next mountain's ghosts: the call, then the goal's own card.)
+    const unlock = { kind: 'unlock' as const, key: 'k', n: 2, of: 4, text: 'Frostfang' };
+    const b = new Rig({ goal: unlock });
+    b.tracks = [track(1, 'pool', 'Old Wren')];
+    b.tracks[0].entry.role = 'pace';
+    b.poses.set(1, pose(130));
+    const bb = b.idle(3);
+    expect(of(bb, 'raceCall')).toHaveLength(1);
+    expect(of(bb, 'raceCall')[0].goal).toBeUndefined();
+    expect(of(bb, 'goal')).toEqual([expect.objectContaining({ goal: unlock, kind: 'pool' })]);
+    expect(of(b.idle(5), 'goal')).toEqual([]);
+    // (Your best, not the call's: its card in gold-white's kind.)
+    const c = new Rig({ goal: { kind: 'best', key: 'k', time: 136.1 } });
+    c.tracks = [track(1, 'pool', 'Old Wren')];
+    c.tracks[0].entry.role = 'pace';
+    c.poses.set(1, pose(130));
+    expect(of(c.idle(3), 'goal')).toEqual([expect.objectContaining({ kind: 'you' })]);
+    // (A save's first run: nothing; a first time here, Ride's alone; a rider not in the field, no one to beat.)
+    const d = new Rig({ goal: unlock });
+    (d.sim as unknown as { config: { firstRun: boolean } }).config = { firstRun: true };
+    d.tracks = [track(1, 'pool', 'Old Wren')];
+    d.poses.set(1, pose(130));
+    expect(of(d.idle(25), 'goal')).toEqual([]);
+    const e = new Rig({ goal: { kind: 'first', key: 'k' } });
+    e.tracks = [track(1, 'pool', 'Old Wren')];
+    e.poses.set(1, pose(130));
+    expect(of(e.idle(5), 'goal')).toEqual([]);
+    const f = new Rig({ goal: { kind: 'rider', key: 'k', name: 'Nessa Lumen', why: 'rung', time: 120 } });
+    f.tracks = [track(1, 'pool', 'Old Wren')];
+    f.poses.set(1, pose(130));
+    expect(of(f.idle(5), 'goal')).toEqual([]);
+  });
+
+  it("in the last stretch the goal's rider holds the pill while within 3 s, over a nearer rider", () => {
+    const r = new Rig({ goal: { kind: 'rider', key: 'k', name: 'Bram Oakhollow', time: 143.6 } });
+    r.tracks = [track(1, 'pool', 'Bram Oakhollow'), track(2, 'pool', 'Old Wren')];
+    const sim = r.sim as unknown as { course: { finishZ: number }; distance: number; s: { z: number; speed: number } };
+    sim.course.finishZ = 4500;
+    sim.s.speed = 30;
+    const pill = (z: number, bram: number, wren: number): number | null => {
+      sim.distance = z;
+      sim.s.z = z;
+      r.poses.set(1, pose(bram));
+      r.poses.set(2, pose(wren));
+      r.idle(1);
+      return (r.d as unknown as { out: { rival: { id: number } | null } }).out.rival?.id ?? null;
+    };
+    r.idle(8);
+    // (Before the stretch, the nearest.)
+    expect(pill(4000, 4060, 4005)).toBe(2);
+    // (In it, Bram 60 m ahead, 2 s: Bram.)
+    expect(pill(4250, 4310, 4255)).toBe(1);
+    // (Held, Bram keeps it to 4.5 s: 120 m at 30 m/s is 4 s.)
+    expect(pill(4255, 4375, 4260)).toBe(1);
+    // (Bram 150 m ahead, 5 s: the nearest again; and he is taken back only inside 3 s.)
+    expect(pill(4260, 4410, 4265)).toBe(2);
+    expect(pill(4265, 4385, 4270)).toBe(2);
+  });
+
+  it("in the last stretch the goal's rider behind you gives the pill to a rider just ahead, the race for the next place (the critics' recheck c2)", () => {
+    const r = new Rig({ goal: { kind: 'rider', key: 'k', name: 'Bram Oakhollow', time: 143.6 } });
+    r.tracks = [track(1, 'pool', 'Bram Oakhollow'), track(2, 'pool', 'Cleo_on_Fire')];
+    const sim = r.sim as unknown as { course: { finishZ: number }; distance: number; s: { z: number; speed: number } };
+    sim.course.finishZ = 4500;
+    sim.s.speed = 30;
+    const pill = (z: number, bram: number, cleo: number): number | null => {
+      sim.distance = z;
+      sim.s.z = z;
+      r.poses.set(1, pose(bram));
+      r.poses.set(2, pose(cleo));
+      r.idle(1);
+      return (r.d as unknown as { out: { rival: { id: number } | null } }).out.rival?.id ?? null;
+    };
+    r.idle(8);
+    // (Bram 40 m behind, Cleo 8 m ahead, 0.3 s: Cleo.)
+    expect(pill(4250, 4210, 4258)).toBe(2);
+    // (Cleo 45 m ahead, 1.5 s: Bram again, behind, inside 3 s.)
+    expect(pill(4255, 4215, 4300)).toBe(1);
+    // (Bram ahead holds it over Cleo just ahead and nearer: ahead of you he is the goal's race.)
+    expect(pill(4260, 4290, 4265)).toBe(1);
+  });
+
+  it("a rider just ahead hovering at 1 s takes the pill once, not frame by frame, and the goal's rider comes back once they draw away, kept to 4.5 s (the critics' second recheck k2)", () => {
+    const r = new Rig({ goal: { kind: 'rider', key: 'k', name: 'Bram Oakhollow', time: 143.6 } });
+    r.tracks = [track(1, 'pool', 'Bram Oakhollow'), track(2, 'pool', 'Cleo_on_Fire')];
+    const sim = r.sim as unknown as { course: { finishZ: number }; distance: number; s: { z: number; speed: number } };
+    sim.course.finishZ = 4500;
+    sim.s.speed = 30;
+    const id = (): number | null => (r.d as unknown as { out: { rival: { id: number } | null } }).out.rival?.id ?? null;
+    const at = (z: number, bram: number, cleo: number): void => {
+      sim.distance = z;
+      sim.s.z = z;
+      r.poses.set(1, pose(bram));
+      r.poses.set(2, pose(cleo));
+    };
+    const pill = (z: number, bram: number, cleo: number): number | null => {
+      at(z, bram, cleo);
+      r.idle(1);
+      return id();
+    };
+    r.idle(8);
+    // (Bram 40 m behind, 1.3 s; Cleo 1.1 s ahead: Bram.)
+    expect(pill(4250, 4210, 4283)).toBe(1);
+    // (Cleo hovering at 1 s, 0.98 and 1.02 by turns, over 60 frames: the pill changes once.)
+    let was = id();
+    let changes = 0;
+    for (let i = 0; i < 60; i++) {
+      at(4250, 4210, 4250 + 30 * (i % 2 === 0 ? 0.98 : 1.02));
+      r.frame();
+      if (id() !== was) changes++;
+      was = id();
+    }
+    expect(changes).toBeLessThanOrEqual(1);
+    expect(id()).toBe(2);
+    // (Cleo out to 1.2 s, inside the band: still Cleo.)
+    expect(pill(4250, 4210, 4286)).toBe(2);
+    // (Cleo out to 1.5 s and Bram fallen to 3.8 s behind: Bram again, held through the yield to 4.5 s, not lost at 3 s.)
+    expect(pill(4255, 4255 - 114, 4300)).toBe(1);
+  });
+
+  it('goalCard says the goal as Ride does: a thing to beat over what it takes', () => {
+    expect(goalCard({ kind: 'unlock', key: 'k', n: 2, of: 4, text: 'Frostfang' })).toEqual({ title: 'Beat 2\u00a0more ghosts', sub: 'Frostfang opens' });
+    expect(goalCard({ kind: 'unlock', key: 'k', n: 4, of: 4, text: 'Frostfang' })).toEqual({ title: 'Beat 4\u00a0ghosts', sub: 'Frostfang opens' });
+    expect(goalCard({ kind: 'best', key: 'k', time: 136.1 })).toEqual({ title: 'Beat your best', sub: '2:16.1' });
+    expect(goalCard({ kind: 'rider', key: 'k', name: 'Bram Oakhollow', time: 143.6 })).toEqual({ title: 'Beat Bram Oakhollow', sub: '2:23.6', chase: 'Bram Oakhollow' });
+    expect(goalCard({ kind: 'mission', key: 'k', text: 'Ride 2,000 m in one run', short: '120 m short' })).toEqual({ title: 'Mission', sub: 'Ride 2,000 m in one run' });
+    expect(goalCard({ kind: 'first', key: 'k' })).toBeNull();
+    // (Round 12, q2, the critics' recheck s8: a best from before the update says so, as Ride did.)
+    expect(goalCard({ kind: 'best', key: 'k', time: 136.1, old: true })).toEqual({ title: 'Beat your best', sub: '2:16.1, before the update' });
+    // (s5: a mission's card line is its short form, four words or fewer, a figure one.)
+    expect(goalCard({ kind: 'mission', key: 'k', id: 'dist2000', text: 'Ride 2,000 m in one run', card: missionCard('dist2000', 1) })).toEqual({ title: 'Mission', sub: 'Ride 2,000\u00a0m' });
+    // (The second recheck's k5: every card an order; the grudge's by its rider's name where there is one.)
+    expect(missionCard('draft4', 1)).toBe('Ride 4\u00a0s behind ghosts');
+    expect(missionCard('grudge', 1)).toBe('Pay a ghost back');
+    expect(missionCard('grudge', 1, 'Mila Frost')).toBe('Beat Mila Frost');
+  });
+
+  it('every mission at every tier says itself on the goal card in four words or fewer, a figure one (the critics\' recheck s5)', () => {
+    for (const m of MISSIONS)
+      for (const tier of [1, 2, 3]) {
+        const w = missionCard(m.id, tier) as string;
+        expect(w, m.id).toBeTruthy();
+        // (A figure and its unit, "2,000 m" or "4 s" or "36 m/s" or "2:40", is one word.)
+        const words = w.replace(/[\d,.:]+(\u00a0|\s)?(m\/s|m|s)\b/g, '9').split(/\s+/);
+        expect(words.length, w).toBeLessThanOrEqual(4);
+      }
   });
 });

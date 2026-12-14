@@ -77,6 +77,10 @@ export const DETAILS = {
   // (r1, q1's notes item 14: a mountain's first run, where no best can be named.)
   'details.run.pointsFirst': '{n}, your first run here',
   'details.run.pointsChainsFirst': '{n}, your first run here · {chains} from trick chains',
+  // (Round 12, q2, the critics' recheck s1: your best score here, set before the update and not yet beaten, is the bar;
+  // it says so, as an old best time does: title.ride.goalBestOld.)
+  'details.run.pointsOld': '{n} · your best from before the update: {best}',
+  'details.run.pointsChainsOld': '{n} · your best from before the update: {best} · {chains} from trick chains',
   // (Round 12, R1: each stage against the last run, under the clock its card said: where the time went.)
   'details.stage.quicker': '{gap} quicker than last time',
   'details.stage.slower': '{gap} slower than last time',

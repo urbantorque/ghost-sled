@@ -209,6 +209,37 @@ export function topScore(b: BestRun | null | undefined): number {
   return b ? (b.topScore ?? b.score) : 0;
 }
 
+/** Round 12 (q2): your highest score here on a window run (BestRun.winTop), 0 with none. */
+export function winTop(b: BestRun | null | undefined): number {
+  return b?.winTop ?? 0;
+}
+
+/** Round 12 (q2, the critics' recheck s1): your best score here (topScore, the bar every run is measured against) was set
+ *  before the window's rules, when the coast after the line still scored: no window run here has reached it. Marked
+ *  "from before the update" wherever it is named until a window run beats it (results.ts pointsWords), as an old best
+ *  time is (save.ts oldRules). Its error against today's rules is r1's coast, about 124 to 196 points (notes/r12-r1.md). */
+export function oldScore(b: BestRun | null | undefined): boolean {
+  return topScore(b) > winTop(b);
+}
+
+/**
+ * Round 12 (q2, r1's item 8): a window run's score kept apart (BestRun.winTop), after settleBest (which may have made a
+ * new best of it). `prev` is the window top the run set out to beat. It decides no best score: the bar stays topScore,
+ * the old score included (the critics' recheck s1: a window-only bar called a run thousands under the old best a new
+ * best); it says only whether that bar is still an old one (oldScore). Without the window nothing is kept.
+ */
+export function settleWinTop(d: SaveData, key: string, prev: number, score: number, window: boolean): void {
+  const b = d.best[key];
+  if (!b) return;
+  // (A run without the window (a dev switch's) that made a new best replaced the entry: the window's best is kept.)
+  if (!window) {
+    if (prev > 0 && b.winTop === undefined) b.winTop = prev;
+    return;
+  }
+  const top = Math.max(prev, score);
+  if (top > 0) b.winTop = top;
+}
+
 /** The run as settleBest reads it. `record` is called only if the run becomes your best. */
 export interface BestInput {
   score: number;

@@ -39,6 +39,20 @@
   white-space: nowrap;
 }
 
+/* Round 12 (q2, q1's item 11): the boost's cost under its instruction, before the press, a step down and dimmed. */
+.gs10-say {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.08em;
+}
+
+.gs10-cost {
+  color: var(--lesson-line);
+  font-size: 0.72em;
+  font-weight: var(--fw-text);
+}
+
 /* A lesson with no glyph (touch: its ring is its glyph) sits even in its pill. */
 .gs10-lesson.is-touch {
   padding-left: 1.15em;
@@ -311,6 +325,25 @@
   border: 0.45em solid transparent;
   border-left-color: var(--surface);
   translate: 0 -50%;
+}
+
+/* Round 12 (q2, the critics' recheck c8): on an upright screen over the button, right-aligned to it, a line down to its
+   middle (hint.ts placeByLantern sets its foot, the line's length and its place); to its left it stood across the rider. */
+.gs10-lesson.is-by-lantern.is-above {
+  translate: 0 -100%;
+}
+
+.gs10-lesson.is-by-lantern.is-above::after {
+  left: auto;
+  top: 100%;
+  right: var(--tail-r, 2em);
+  width: 2px;
+  height: var(--tail-h, 12px);
+  border: 0;
+  border-radius: 1px;
+  background: var(--lesson-line);
+  box-shadow: 0 0 0 1px rgba(18, 25, 51, 0.55);
+  translate: 50% 0;
 }
 
 /* No lantern button found: over the right thumb, above the thumbs' band. */

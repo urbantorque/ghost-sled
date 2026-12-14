@@ -5,13 +5,14 @@
 // and AudioFrame. Beats never mutate economy: the app credits `gifts` fields (only on beats that
 // say "credited") into passBonus; never sim.score.
 import type { ChaosEvent } from '../sim/chaos';
-import type { CrashCause } from '../sim/sim';
+import type { CrashCause, MomentResult } from '../sim/sim';
 import type { LineGround, LineOut } from '../sim/mech';
 import type { ObstacleKind } from '../sim/course';
 import type { StyleKind } from '../sim/scoring';
 import type { BiomeId } from '../sim/mountains';
 import type { GhostKind, StyleTone } from '../ui/contract';
 import type { FinishView } from './timescale';
+import type { RunGoal } from './goals';
 
 // ---------- shared constants (single source for every consumer)
 export const WHISKER_GAP = 0.45; // m, edge gap (about 19% of fast near misses in the pool replays grade Whisker)
@@ -78,7 +79,9 @@ interface B {
 export type Beat =
   /** (Round 11, teach1: 'ward', a lit lantern took a crash: its line never loses the slot, ui/fx.ts ward.) */
   // (Round 11, first2: 'charmWard', a hit a charm took with no cell spent: said as the charm's, never the lantern's card.)
-  | (B & { type: 'callout'; source: StyleKind | 'sketchy' | 'note' | 'ward' | 'charmWard'; say: Say })
+  /** over (round 12, q2): what a clear's flight jumped that has words, the latest first (director.ts sayOver); the router
+   *  names the first kind not yet shown this run, once a kind a run (beatsui.ts, the critics' recheck v3). */
+  | (B & { type: 'callout'; source: StyleKind | 'sketchy' | 'note' | 'ward' | 'charmWard'; say: Say; over?: readonly string[] })
   | (B & { type: 'stomp'; streak: number; late: boolean; title: string; lead: StampPart[]; x: number; z: number; heading: number; yetiHop: boolean })
   | (B & { type: 'streakBroken'; was: number })
   | (B & { type: 'bump'; side: -1 | 1; bank: boolean })
@@ -96,7 +99,12 @@ export type Beat =
   | (B & { type: 'raceNews'; ghost: GhostRef; news: RaceNews; text: string; pan: number; gain: number })
   /** gifts: credited by the app (won / heldOff only). over: lost with the ghost over the finish line. */
   | (B & { type: 'duel'; phase: 'open' | 'won' | 'heldOff' | 'lost' | 'closed'; ghost: GhostRef; gifts: number; over?: boolean })
-  | (B & { type: 'raceCall'; ghost: GhostRef; word: 'racing' | 'nemesis' | 'rematch' | 'chase'; sr: string })
+  /** goal (round 12, q2, R1): the rider called is the run's goal (game/goals.ts RunGoal): the card is the goal's, "Beat
+   *  Bram Oakhollow" over the time to beat. */
+  | (B & { type: 'raceCall'; ghost: GhostRef; word: 'racing' | 'nemesis' | 'rematch' | 'chase'; sr: string; goal?: { time: number | null; old?: boolean } })
+  /** Round 12 (q2, R1): the run's goal, said once after the start-line call, when the call did not say it: a rider not
+   *  called, the next mountain's ghosts, a mission, your best. kind: the colour of what it names. */
+  | (B & { type: 'goal'; goal: RunGoal; kind: GhostKind })
   /** paid: display only (the same gifts ride on the grudge's pass beat). App calls happytime here. */
   | (B & { type: 'grudgeSettled'; ghost: GhostRef; nemesis: boolean; after: number; paid: number })
   | (B & { type: 'newGround'; z: number })
@@ -149,7 +157,8 @@ export type Beat =
    *  kind: a runner ahead on the line, a ribbon to ride in, or spectacle in the sky. side: where it plays
    *  (+1 right of the line), for a lens or a pan. */
   | (B & { type: 'legend'; phase: 'warn' | 'start' | 'step' | 'end'; key: string; name: string; line: string; kind: 'runner' | 'ribbon' | 'sky'; side: 1 | -1; n: number })
-  | (B & { type: 'moment'; key: string; verb: MomentVerb; phase: 'start' | 'step' | 'miss' | 'lead' | 'trail' | 'close' | 'won' | 'lost'; n: number; of: number })
+  /** Round 12 (q2): on a window run, a decision ('won', 'lost') carries what it paid the lantern (sim.ts MomentResult). */
+  | (B & { type: 'moment'; key: string; verb: MomentVerb; phase: 'start' | 'step' | 'miss' | 'lead' | 'trail' | 'close' | 'won' | 'lost'; n: number; of: number } & Partial<MomentResult>)
   /** Round 8: a charm gate. 'near' as it comes up (its three offers named left to right as the arches stand, in the
    *  callout line); 'take' as a charm is taken by riding through its arch (id, lane). */
   | (B & { type: 'charmGate'; phase: 'near' | 'take'; gate: number; offers: readonly number[]; id: number; lane: number })

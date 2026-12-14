@@ -137,10 +137,9 @@ describe("Details' points line (R5)", () => {
   });
 });
 
-describe('a slower run that opened a mountain (dev switch r12open=soft)', () => {
-  it('says the last time and not "slower" only when asked', () => {
+describe('a slower run that opened a mountain (the honest line ships: round 12, q2)', () => {
+  it('says slower than last time, as any slower run does', () => {
     const o = run({ time: 130, last: { time: 120.8, laps: [38, 42.8, 40] }, best: { time: 120.8, splits: at([38, 42.8, 40]) } });
-    expect(verdictOf({ ...o, soft: true }).line).toBe(`Last time 2:00.8 · 7.2${N}s to find in Mirror Lake`);
     expect(verdictOf(o).line).toBe(`9.2${N}s slower than last time · 7.2${N}s to find in Mirror Lake`);
   });
 });

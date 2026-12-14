@@ -146,6 +146,9 @@ export const TIPS: readonly HintKind[] = ['dash', 'charm', 'draft', 'line', 'lin
 /** The gate's tip shows from this far out (m, about 2 s at speed), and not once it is this close. */
 export const GATE_TIP_M = 60;
 export const GATE_LATE_M = 12;
+/** Round 12 (q2, the critics' second recheck d6): from this far out (m), a gate whose tip may still show keeps the boost's
+ *  tip from starting: up, the boost's would stand into the gate's second, which it took (575 m, no start hold). */
+export const GATE_SOON_M = 2 * GATE_TIP_M;
 /** The wake's tip is done once the rider has stayed in a wake this long (s) with it up. It waits this long (s) into a
  *  run: at the start the field rides together, in one another's wakes, under the mood's reveal, a race card and the
  *  run's first gate. */
@@ -419,6 +422,15 @@ export class HintCoach {
         (known('pop') || this.lips > LIP_SHOWS));
     this.doneFor = firstDone ? this.doneFor + f.dt : 0;
 
+    // The gate (from run 2): "Ride through a charm" as the run's next gate comes up, until it is ridden.
+    // (Round 12, q2, the critics' second recheck d6: before the boost's, so the boost's never takes the gate's second; and,
+    // up, it stands whatever the moment does: a hop, a card or a rider by in its last metres took it with no check, e2.)
+    const gateIn = f.gateIn ?? Infinity;
+    const gateLeft = up('charm') ? this.upFor('charm') < TIP_UP_S && gateIn <= GATE_TIP_M : shows('charm') < TIP_SHOWS && gateIn <= GATE_TIP_M && gateIn > GATE_LATE_M;
+    if (!want && open('charm') && gateLeft && (up('charm') || quiet('charm'))) want = 'charm';
+    // (A gate whose tip may still show, coming up: GATE_SOON_M.)
+    const gateSoon = open('charm') && !up('charm') && shows('charm') < TIP_SHOWS && gateIn <= GATE_SOON_M && gateIn > GATE_LATE_M;
+
     // The boost (round 11: from run 1): a lantern lit, run 1's lessons done, a quiet moment on the snow.
     if (f.dashed && !known('dash')) learned.push('dash');
     const boostLeft = up('dash') ? this.upFor('dash') < BOOST_UP_S : shows('dash') < BOOST_SHOWS;
@@ -428,12 +440,9 @@ export class HintCoach {
     // (Round 11, clear3, DECISIONS 437: on run 1, with two cells lit, spend one and keep one. At the first lit cell the
     // game's own advice spent the only save, and "Wipeout: lantern empty" followed.)
     const spare = f.runs >= 1 || f.cells === undefined || f.cells >= BOOST_CELLS_RUN1;
-    if (!want && open('dash') && !learned.includes('dash') && boostLeft && f.lit && spare && f.litCard !== false && quiet('dash') && steerDone && firstDone && (up('dash') || f.straight !== false)) want = 'dash';
+    // (Round 12, q2, d6: and not with a gate's tip coming up, GATE_SOON_M: the gate's is the moment's.)
+    if (!want && open('dash') && !learned.includes('dash') && boostLeft && f.lit && spare && f.litCard !== false && quiet('dash') && steerDone && firstDone && (up('dash') || f.straight !== false) && (up('dash') || !gateSoon)) want = 'dash';
 
-    // The gate (from run 2): "Ride through a charm" as the run's next gate comes up, until it is ridden.
-    const gateIn = f.gateIn ?? Infinity;
-    const gateLeft = up('charm') ? this.upFor('charm') < TIP_UP_S && gateIn <= GATE_TIP_M : shows('charm') < TIP_SHOWS && gateIn <= GATE_TIP_M && gateIn > GATE_LATE_M;
-    if (!want && open('charm') && gateLeft && quiet('charm')) want = 'charm';
 
     // The wake (from run 2): "Stay in their wake" the first time in one; held WAKE_HOLD_S with it up, it is done.
     this.wakeFor = f.drafting ? this.wakeFor + f.dt : 0;
@@ -448,7 +457,10 @@ export class HintCoach {
     const lightsSince = f.lightsSince ?? Infinity;
     const lightsRefused = this.refusedFor('lights', lightsSince);
     const lightsLeft = up('lights') ? this.upFor('lights') < TIP_UP_S : shows('lights') < TIP_SHOWS && lightsSince - lightsRefused <= MOMENT_TIP_S;
-    if (!want && open('lights') && !learned.includes('lights') && lightsLeft && firstDone && quiet('lights')) want = 'lights';
+    // (Round 12, q2, q1's item 11: in the lantern's order, how it fills while the first cell fills: never over a lit
+    // cell, which the lantern's card says next. On run 1 it came at 28 s over a full meter.)
+    const filling = f.cells === undefined || f.cells < 1;
+    if (!want && open('lights') && !learned.includes('lights') && lightsLeft && firstDone && quiet('lights') && (up('lights') || filling)) want = 'lights';
 
     // The combo (round 11, T2 and T3): the first combo worth keeping, once run 1's lessons are done, "Keep jumping
     // for combos": what keeps it growing and its name (in round 10's and teach0's captures no combo was lost on screen in
@@ -572,10 +584,16 @@ export class HintCoach {
         (s === 'draft' && !f.drafting && this.up >= HINT_HOLD_S) ||
         (s === 'combo' && f.combo !== true));
     // (A lip will not wait: the jump, or the crouch asked for again at a lip, takes the lane from any lesson's hold.)
-    const urgent = want !== s && (want === 'pop' || (want === 'crouch' && this.lipNear));
+    // (Round 12, q2, the critics' second recheck d6: and the gate's tip takes the boost's lane at once, its gate coming. The
+    // boost's stands by the lantern and the gate's at the side, so no check is read as the other's.)
+    const urgent = want !== s && (want === 'pop' || (want === 'crouch' && this.lipNear) || (want === 'charm' && s === 'dash' && !done));
     // (Round 11: a first-time card, a set piece or a danger taking the card slot sends a tip up at once: the card first.)
-    const yields = s !== null && TIPS.includes(s) && f.busy === true;
-    const swap = this.hold <= 0 || f.chased || f.tumbling || done || over || urgent || yields;
+    // (Round 12, q2, e2: but for the gate's, up with its gate in reach: it stands until the gate is ridden, and the app ticks
+    // it as the charm is taken (app.ts markHint). Gone a frame before, a fast ride's took no check. Only a chase, a tumble
+    // or a lip takes it.)
+    const gateHeld = s === 'charm' && (f.gateIn ?? Infinity) <= GATE_TIP_M;
+    const yields = s !== null && TIPS.includes(s) && f.busy === true && !gateHeld;
+    const swap = gateHeld ? f.chased || f.tumbling || urgent : this.hold <= 0 || f.chased || f.tumbling || done || over || urgent || yields;
     if (want === this.shown || !swap) return { learned };
     // (Round 11: never straight from one lesson or tip to another, but at a lip: the one that went, and its check, have
     // their GAP_S first. A crouch's check and "Ride through one" (now "Ride through a charm") shared the lane.)
