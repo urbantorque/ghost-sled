@@ -7,6 +7,7 @@ import { charmTakeLine } from './charmcopy';
 import { TRICKS } from '../sim/tricks';
 import { charmName, flipWords, graveName, legendWords, nm, stageName, styleWords, synergyWords, trickCallWords } from '../ui/deck/names';
 import { tr } from '../ui/deck/hud';
+import type { LampLine } from '../sim/mech';
 import { FIRST_RUN_STOMP, FREE_TUMBLE_Z, LANTERN, type Sim, type SimEvent } from '../sim/sim';
 import type { StyleTone } from '../ui/contract';
 import { CRASH_PACK_NEAR_M, IDLE_FEEL, NAMED, POP_DEFER, WHISKER_GAP, WHISKER_SPEED, type Beat, type BeatLogEntry, type BeatOf, type Feel, type GhostRef } from './beats';
@@ -333,6 +334,20 @@ function smoothstep(a: number, b: number, x: number): number {
 }
 
 /** A survived wipeout's one short line: what it cost. The free stretch costs nothing. */
+/** Round 12, the window (Director.lineStep, the critics' recheck2 d1): a rider grounded this high over the course's base
+ *  (m) is up on Gablefall's roofs, as the bot's lampAim reads it. The street stands at 0 and the roofs at 6 m or more;
+ *  only the drifts between are in the band, and a rider read on the ground alone changes ground there and nowhere else
+ *  (scripts/r12/f3-ground-lab.ts: 8 rides from 1,400 to 1,720 m, 3 changes, each a climb or a drop). */
+export const LINE_ROOF_H = 2;
+
+/** Whether a line is on the ground of a rider last grounded on `roofSide` (Director.roofSide): a roof line for a rider on
+ *  the roofs of its side, a street line for one on the street, and every other line for everyone. */
+export function onLineGround(ln: Pick<LampLine, 'ground' | 'side'>, roofSide: -1 | 0 | 1): boolean {
+  if (ln.ground === 'roof') return roofSide === ln.side;
+  if (ln.ground === 'street') return roofSide === 0;
+  return true;
+}
+
 export function tumbleText(free: boolean, left: number): string {
   if (free) return tr('say.tumble');
   return tr('say.tumbleLeft', { n: Math.max(0, left) });
@@ -476,6 +491,8 @@ export class Director {
   private mqHits = 0;
   /** Round 11: the last lamplit line whose card went up (its index, -1 none). */
   private lineCalled = -1;
+  /** Round 12, the window (lineStep): the roofs the rider was last seen on the ground of (1 right, -1 left), 0 the street. */
+  private roofSide: -1 | 0 | 1 = 0;
   /** The slow hero frame (shots.ts): the course its leap was planned for, the leap, the tick the frame
    *  starts and the tick it ends (-1 none), and whether this run has had it. */
   private shotCourse: unknown = null;
@@ -633,11 +650,37 @@ export class Director {
   }
 
   /** Round 11: a lamplit line comes into sight. Its card goes up about four seconds out (140 m at the least), so it is
-   *  read while the lamps are still small, and has become the chip that counts before the rider reaches the gap. */
+   *  read while the lamps are still small, and has become the chip that counts before the rider reaches the gap.
+   *  Round 12, the window (f3, the critics' p7 and recheck2 d1): Gablefall's street line hangs down the cobbles from
+   *  1,590 m and round 11's roof line on the roofs from 1,706 m. One card for each, in turn, gave a rider up on the
+   *  roofs the street line's card and the roof line's only 1.5 s out; a card for the next line once the first's was up
+   *  put the roof's at the street line's door, read as the street's. So a street or roof line's card goes up only for a
+   *  rider on its ground (onLineGround): a rider on the roofs has the roof line's four seconds out, the street line's
+   *  passing with none, and a rider on the street the street line's, and the roof line's only once up there. Every
+   *  other line is everyone's, as before. Round 11's runs card as they did, tick for tick. */
   private lineStep(sim: Sim): void {
     const m = sim.mx;
-    if (!m || m.lineAt >= m.lines.length || m.lampAt !== 0) return;
-    const ln = m.lines[m.lineAt];
+    if (!m || m.lineAt >= m.lines.length) return;
+    if (!sim.w) {
+      if (m.lampAt === 0) this.cardLine(sim, m.lines[m.lineAt]);
+      return;
+    }
+    // (Read on the ground only: a jump off the cobbles is not the roofs.)
+    const s = sim.s;
+    if (s.grounded && s.tumble === 0 && !s.crashed) {
+      this.roofSide = s.y - sim.course.baseY(s.z) >= LINE_ROOF_H ? (s.x >= sim.course.centerX(s.z) ? 1 : -1) : 0;
+    }
+    // The line in hand while it waits for its first lamp, then the one after it: the first on the rider's ground.
+    for (let k = m.lineAt; k < m.lines.length && k <= m.lineAt + 1; k++) {
+      const ln = m.lines[k];
+      if ((k === m.lineAt && m.lampAt !== 0) || ln.index <= this.lineCalled || !onLineGround(ln, this.roofSide)) continue;
+      this.cardLine(sim, ln);
+      return;
+    }
+  }
+
+  /** A line's card, once it is four seconds out (140 m at the least), and never inside 25 m. */
+  private cardLine(sim: Sim, ln: LampLine): void {
     if (ln.index <= this.lineCalled) return;
     const s = sim.s;
     const ahead = ln.lamps[0].z - s.z;
@@ -758,6 +801,7 @@ export class Director {
     this.mqNext = 0;
     this.mqIn = -1;
     this.lineCalled = -1;
+    this.roofSide = 0;
     this.apexTick = this.apexOut = -1;
     this.apexDone = false;
     this.hits = 0;

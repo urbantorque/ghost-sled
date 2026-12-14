@@ -691,7 +691,7 @@ export class Sim {
     const gates = config.charmGates === 1 || config.charmGates === 2 ? config.charmGates : 3;
     const zs = this.course.charmGateZs.slice(0, gates);
     // (Round 12, the window: from the save's run 2 the first gate may stand where the field has spread, where
-    // charms.ts FIRST_GATE_Z gives a mountain a place (none in wave B either). The place is the run's, from
+    // charms.ts FIRST_GATE_Z gives a mountain a place (Lanternfall's alone, from wave B). The place is the run's, from
     // its config: the course is shared by every run of its seed.)
     if (this.w && zs.length) zs[0] = firstGateZ(namedMountain(config.seed), config.firstRun === true);
     this.gate0 = zs.length ? zs[0] : START_GATE_Z;

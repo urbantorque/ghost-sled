@@ -123,13 +123,14 @@ export const GATE_PAST_LINE = 100;
  *  (a flight of 0.75 s or more the ground made, or a crash out of one, over the approach). And the sight line (the
  *  critics' recheck): from the chase camera every arch at least half in sight for the row's whole lead, about three
  *  seconds, at the lab pilots' and the bots' speeds (scripts/r12/f3-sight.ts), and drawn so in the game. The course
- *  keeps nothing clear for these places, so each is read off the course. In wave B none passes, so every run keeps
- *  START_GATE_Z:
- *  - Lanternfall: 575 m (565 to 585 m) passes the throws (one ride of 96 to 110 m's 22), the field (1.3 and 0.8
- *    within half a second of the novice and the mid pilot) and the sight line over the snow, but the game draws the
- *    Cloud Sea's sheet over its arches (render/lanternworld.ts and charmgates.ts: both see-through, neither writes
- *    depth, and the sheet, laid under the lens, sorts nearer), so its row stands over arches no one can see. It waits
- *    on the arches' draw order (notes/r12-f3.md, "For the main lane").
+ *  keeps nothing clear for these places, so each is read off the course. In wave B one passes:
+ *  - Lanternfall: 575 m, in the middle of 565 to 585 m. It passes the throws (one ride of 96, Comet Night on the Comet
+ *    Bob at 463 to 490 m, to 110 m's 22), the field (1.3 and 0.8 within half a second of the novice and the mid pilot,
+ *    spread over 2.6 to 4.1 s) and the sight line (every arch at least half in sight from 2.9 to 3.2 s out, the worst
+ *    ride 2.4 s; whole from 2.0 to 2.8 s); the leap's lip is 30 m past it. Its arches' feet stand 48 m over the Cloud
+ *    Sea's sheet, which is drawn behind them while it shows (render/charmgates.ts archDraw; till then the sheet,
+ *    see-through and laid under the lens, was drawn over them).
+ *  The rest keep START_GATE_Z, run 1 and every run after it:
  *  - Pinecrest: its clear ground before the First Drop, 150 to 185 m, throws a third of the rides (110 m: 13%); read
  *    with the gate at 110 m only.
  *  - Frostfang: 170 to 175 m throws fewer than 110 m (17 of 96 to 32) but stands in the start's pack (7.0 and 6.8
@@ -144,9 +145,8 @@ export const GATE_PAST_LINE = 100;
  *  - Gablefall: its Roof Run starts at 240 m, so no place before it is 240 m above it, and past it nothing is clear
  *    before the second gate at 1,000 m.
  *  - The Old Run: the Bend Bells from 171 m to 879 m, and its second gate at 1,050 m: no clear ground between.
- *  - A Daily and a Cup keep 110 m (no kit, no table).
- *  The machinery stands (sim.ts gate0, mech.ts busyOf, tests/r12gates.test.ts on places set by hand). */
-export const FIRST_GATE_Z: Readonly<Record<string, number>> = {};
+ *  - A Daily and a Cup keep 110 m (no kit, no table). */
+export const FIRST_GATE_Z: Readonly<Record<string, number>> = { lanternfall: 575 };
 
 /** Round 12, the window: the first charm gate's z on a run (`named` the mountain's id, null a Daily's or a Cup's). */
 export function firstGateZ(named: string | null, firstRun: boolean): number {

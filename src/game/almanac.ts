@@ -164,7 +164,9 @@ export function almanacPool(d: Pick<SaveData, 'rank'>): number {
   return m >>> 0;
 }
 
-/** Charm gates a run stands (SimConfig.charmGates): one at the start, the second from page 1, the third from page 4. */
+/** Charm gates a run stands (SimConfig.charmGates): one near the start, the second from page 1, the third from page 4.
+ *  (Round 12, the window: the first stands at 110 m, or where charms.ts FIRST_GATE_Z puts it, Lanternfall's at 575 m
+ *  from a save's run 2.) */
 export function almanacGates(d: Pick<SaveData, 'rank'>): 1 | 2 | 3 {
   let g: 1 | 2 | 3 = 1;
   for (const r of rewardsOpened(d)) if (r.kind === 'gate' && r.gates > g) g = r.gates;

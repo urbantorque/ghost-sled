@@ -204,8 +204,7 @@ const RIDES_LANTERNFALL: [number, number][] = [[2, 0.6], [5, 0.9]];
 describe('window rides through the new lines, the market and the first gate replay to their own hash', () => {
   // (The critics' recheck, w5: each ride does what the window changed on its mountain, and says so. Gablefall's takes
   // a lamp of the street line, the Old Run's a lamp of the glaze line, and each takes the first gate's charm where the
-  // table puts the gate: 110 m on every mountain in wave B. Lanternfall's 575 m is held in r12gates, on a place set by
-  // hand; a record ridden with it replays only while the table holds it.)
+  // table puts the gate: 575 m on Lanternfall from run 2, 110 m on the other two.)
   const CASES: [string, number, [number, number][], string | null][] = [
     ['gablefall', 1800, RIDES_GABLEFALL, 'street'],
     ['oldrun', 2400, RIDES_OLDRUN, 'glaze'],
