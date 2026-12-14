@@ -193,7 +193,25 @@ self.postMessage = function (m, t) { if (s) { const t0 = performance.now(); cons
     // (The m2 lane: what keeping each field would store, as JSON characters, beside the save's own.)
     const len = (v) => { try { return v ? JSON.stringify(v).length : null; } catch { return null; } };
     const sizes = { daily: len(g.dailyPool), cup: len(g.cupPool), trial: len(g.trialPool), save: (localStorage.getItem('ghostsled.save.v1') || '').length };
-    return { ph: L.ph, ready: L.ready, workers: L.workers, flags: { dailyReady: !!g.dailyReady, cupReady: !!g.cupReady, trialReady: !!g.trialReady }, heapMB: performance.memory ? +(performance.memory.usedJSHeapSize / 1048576).toFixed(1) : null, sizes };
+    // (The m2 lane: what keeping a made field would cost on the page's thread, at the page's throttle: each field
+    // written as JSON, put in local storage under a key of the probe's own and read back, and parsed, in ms. The key is
+    // removed after.)
+    const keep = {};
+    for (const [k, v] of [['daily', g.dailyPool], ['cup', g.cupPool], ['trial', g.trialPool]]) {
+      if (!v || !v.length) continue;
+      const t0 = performance.now();
+      const s = JSON.stringify(v);
+      const t1 = performance.now();
+      localStorage.setItem('__m2keep', s);
+      const t2 = performance.now();
+      const back = localStorage.getItem('__m2keep');
+      const t3 = performance.now();
+      JSON.parse(back);
+      const t4 = performance.now();
+      localStorage.removeItem('__m2keep');
+      keep[k] = { chars: s.length, stringify: +(t1 - t0).toFixed(2), store: +(t2 - t1).toFixed(2), read: +(t3 - t2).toFixed(2), parse: +(t4 - t3).toFixed(2) };
+    }
+    return { ph: L.ph, ready: L.ready, workers: L.workers, flags: { dailyReady: !!g.dailyReady, cupReady: !!g.cupReady, trialReady: !!g.trialReady }, heapMB: performance.memory ? +(performance.memory.usedJSHeapSize / 1048576).toFixed(1) : null, sizes, keep };
   });
   // Each worker's heap, through the page's target's own sessions.
   const heaps = [];

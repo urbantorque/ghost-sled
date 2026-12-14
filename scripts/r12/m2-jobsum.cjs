@@ -63,7 +63,9 @@ for (const f of fs.readdirSync(dir).filter((x) => /^jobs-.*\.json$/.test(x)).sor
     for (const job of open) job.ended = w.ended;
   }
   jobs.sort((a, b) => a.post - b.post);
-  for (const job of jobs) job.name = job.type === 'trial' ? 'Trial' : dailyAt === undefined || job.post < dailyAt ? 'Daily' : 'Cup';
+  // (The Daily's job is every pool job posted until the first pool reply; the Cup's is posted in that reply's handler.)
+  const firstPool = Math.min(...j.workers.flatMap((w) => w.kinds.filter((k) => k.startsWith('<pool@')).map((k) => +k.split('@')[1])));
+  for (const job of jobs) job.name = job.type === 'trial' ? 'Trial' : !Number.isFinite(firstPool) || job.post <= firstPool ? 'Daily' : 'Cup';
   const cal = j.calib && j.calib.rate ? `main ${j.calib.rate.main}x, worker ${j.calib.rate.worker}x${j.calib.endRate ? ` (at the end: main ${j.calib.endRate.main}x, worker ${j.calib.endRate.worker}x)` : ''}` : '1x (no throttle)';
   console.log(`\n${f}: ${key}${j.cfg.workerSlow > 1 ? `, the worker slowed ${j.cfg.workerSlow}x (${j.workers.filter((w) => w.slowed).length} slowed)` : ''} | throttle reached: ${cal} | mountains ${runs.map((p) => p[2]).join(',')} | buttons ${j.results.map((r) => `${r.button0 ?? '-'}/${r.button ?? '-'}`).join(' ')} | errors ${j.errors.length}`);
   console.log(`  title up ${s(title)} s, Ride ${s(ride - title)} s after it; first results at ${s(r1)} s; run 2 under way ${s(run2 - r1)} s after them`);
@@ -86,6 +88,7 @@ for (const f of fs.readdirSync(dir).filter((x) => /^jobs-.*\.json$/.test(x)).sor
   console.log('  fields:', fields.join(' | '));
   g.run2.push(runs[1]?.[2] ?? '-');
   if (j.sizes) console.log(`  sizes (JSON chars): Daily ${j.sizes.daily}, Cup ${j.sizes.cup}, Trial ${j.sizes.trial}, the save ${j.sizes.save}`);
+  if (j.keep) console.log('  a kept field on the page\'s thread (ms at the page\'s throttle: written as JSON, stored, read, parsed):', Object.entries(j.keep).map(([k, v]) => `${k} ${v.stringify}, ${v.store}, ${v.read}, ${v.parse}`).join(' | '));
 }
 const med = (v) => (v.length ? [...v].sort((a, b) => a - b)[Math.floor(v.length / 2)] : NaN);
 console.log('\n| throttle, stay | pages | the title\'s Daily | the Daily\'s job (s, done) | the Cup\'s | the Trial\'s | ended unanswered (D, C, T) | in by run 2 (D, C, T) | run 2 rode |');
