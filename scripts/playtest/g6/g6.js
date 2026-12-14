@@ -327,7 +327,7 @@ async (page) => {
   };
   const c = Object.assign(
     { name: 'x', base: 'http://127.0.0.1:4922/', side: 'a', m: 0, tier: 'reached', w: 1280, h: 720, throttle: 6, from: 600, speed: 30, warm: 8000, seconds: 15, fullSnow: true, q: '', mode: 'cruise', saveFile: 'C:/Users/roger/OneDrive/Desktop/Ghost Sled/shots/r11/perf0/fixtures/mid-50.json', runs: 3, measureFrom: 2, seed: 436, ride: 40, carry: 90, approach: 150, results: 3, resultsHold: 4.5, look: 3000, winPiece: true, pinMountain: true, rideMore: 45, pieceAfter: 3 },
-    (await page.evaluate(() => window.__g6Cfg).catch(() => null)) || {},
+    (await page.evaluate(() => window.__g6Cfg || window.__m2Cfg).catch(() => null)) || {},
   );
   const ctx = page.context();
   const p = await ctx.newPage();
@@ -342,7 +342,7 @@ async (page) => {
     try {
       if (!keep) localStorage.clear();
     } catch {}
-    const L = (window.__g6 = { on: false, script: [], gpu: [], dt: [], scale: {}, hooked: false });
+    const L = (window.__g6 = { on: false, script: [], gpu: [], dt: [], scale: {}, gs: [], ds: [], hooks: {}, hooked: false });
     let last = performance.now();
     const tick = (t) => {
       const a = window.__gs;
@@ -361,13 +361,17 @@ async (page) => {
         if (gt && gt.available) {
           const prev = gt.onSample;
           gt.onSample = (ms, tag) => {
-            if (L.on) L.gpu.push(ms);
+            if (L.on) {
+              L.gpu.push(ms);
+              L.gs.push(a.world ? a.world.renderScale : 0);
+            }
             if (prev) prev(ms, tag);
           };
         }
       }
       if (L.on) {
         L.dt.push(t - last);
+        L.ds.push(a && a.world ? a.world.renderScale : 0);
         const k = a && a.world ? String(a.world.renderScale) : '?';
         L.scale[k] = (L.scale[k] || 0) + 1;
       }
@@ -375,8 +379,23 @@ async (page) => {
       requestAnimationFrame(tick);
     };
     requestAnimationFrame(tick);
-  }, c.mode === 'session');
+  }, c.mode === 'session' || !!c.cruiseSave);
   if (c.mode === 'session') return JSON.stringify(await session(p, ctx, c, errors));
+  // (Round 12, the m2 lane: `cruiseSave`, the cruise on a returning player's save, as the session puts it in, so the run
+  // is a save's next and not a first: from run 2 Lanternfall's first gate stands at 575 m, and the arch tags and their row
+  // are drawn.)
+  if (c.cruiseSave) {
+    await p.route('**/__g6-blank', (r) => r.fulfill({ status: 200, contentType: 'text/html', body: '<!doctype html><title>save</title>' }));
+    await p.goto(c.base + '__g6-blank', { timeout: 60000 }).catch(() => {});
+    await p.unroute('**/__g6-blank');
+    await p.route('**/__g6-save.json', (r) => r.fulfill({ path: c.saveFile, contentType: 'application/json' }));
+    const save = await p.evaluate(() => fetch('/__g6-save.json').then((x) => x.text()));
+    await p.unroute('**/__g6-save.json');
+    await p.evaluate((sv) => {
+      localStorage.clear();
+      localStorage.setItem('ghostsled.save.v1', sv);
+    }, save);
+  }
   const tier = (c.side === 'a' ? c.tierA : c.tierB) || c.tier;
   c.tier = tier;
   const q = c.q + ((c.side === 'a' ? c.qa : c.qb) || '');
@@ -386,9 +405,34 @@ async (page) => {
   await p.waitForFunction(() => window.__gs && window.__gs.phase === 'run' && window.__gs.run && window.__gs.world, null, { timeout: 120000, polling: 250 });
   const loadMs = Date.now() - t0;
   const meta = await p.evaluate(
-    ({ tier, from, speed, fullSnow, scaleIdx, free }) => {
+    ({ tier, from, speed, fullSnow, scaleIdx, free, hooks }) => {
       const g = window.__gs;
       const w = g.world;
+      // (Round 12, the m2 lane: `hooks`, methods of the world's parts timed while frames are kept, each "part.method"
+      // under __gs.world: their calls and their time, summed. performance.now() is coarse here (0.1 ms, with jitter),
+      // so a method's figure is its mean over many frames.)
+      const hooked = {};
+      for (const h of hooks || []) {
+        const [part, meth] = h.split('.');
+        const o = w[part];
+        if (!o || typeof o[meth] !== 'function') {
+          hooked[h] = 'absent';
+          continue;
+        }
+        const orig = o[meth];
+        const acc = (window.__g6.hooks[h] = { n: 0, ms: 0 });
+        o[meth] = function (...args) {
+          if (!window.__g6.on) return orig.apply(this, args);
+          const t0 = performance.now();
+          try {
+            return orig.apply(this, args);
+          } finally {
+            acc.n++;
+            acc.ms += performance.now() - t0;
+          }
+        };
+        hooked[h] = 'hooked';
+      }
       const snow0 = w.liteSnow;
       if (fullSnow && w.liteSnow && w.liteSnow !== 'off') {
         w.terrain.setSnowLite(false);
@@ -433,9 +477,12 @@ async (page) => {
         gpuName: dbg ? gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL) : '',
         timer: !!(g.gpuTimer && g.gpuTimer.available),
         snowAtLoad: snow0,
+        hooked,
+        charmGates: g.run.sim.charmGates ? g.run.sim.charmGates.map((cg) => Math.round(cg.z)) : null,
+        runs: g.save && g.save.data ? g.save.data.runs : null,
       };
     },
-    { tier: c.tier, from: c.from, speed: c.speed, fullSnow: c.fullSnow, scaleIdx: c.scaleIdx, free: c.scaler === 'free' },
+    { tier: c.tier, from: c.from, speed: c.speed, fullSnow: c.fullSnow, scaleIdx: c.scaleIdx, free: c.scaler === 'free', hooks: c.hooks },
   );
   const cdp = await ctx.newCDPSession(p);
   if (c.throttle > 1) await cdp.send('Emulation.setCPUThrottlingRate', { rate: c.throttle });
@@ -446,10 +493,58 @@ async (page) => {
     L.gpu.length = 0;
     L.dt.length = 0;
     L.scale = {};
+    L.gs.length = 0;
+    L.ds.length = 0;
+    for (const k in L.hooks) L.hooks[k] = Object.assign(L.hooks[k], { n: 0, ms: 0 });
     L.on = true;
     return Math.round(window.__gs.run?.sim.s.z ?? -1);
   });
-  if (c.toFinish) {
+  // (Round 12, the m2 lane, the jobs' first remedy priced: `jobBeside: { cycles, gap }`, a bot job beside the run. The
+  // run holds the jobs every frame (app.ts holdJobs(jobsWait(...))); here that hold is let go while the page's own job
+  // runs, and a pool job the Daily's size (ten riders, as generateDaily asks) is posted to the bots' kept worker. The
+  // frames are kept in turns: `gap` ms with no job, then the job's whole time, `cycles` times, and each kind of turn
+  // summed, so the job's cost a frame is read in one page, on the same stretch of minutes, at the page's throttle.)
+  let beside = null;
+  if (c.jobBeside) {
+    const jb = Object.assign({ cycles: 3, gap: 4000, cap: 60000 }, c.jobBeside);
+    await p.evaluate(() => {
+      const gm = window.__gs.ghosts;
+      if (gm.__g6hold) return;
+      const orig = gm.holdJobs.bind(gm);
+      gm.holdJobs = (on) => orig(window.__g6free ? false : on);
+      gm.__g6hold = true;
+    });
+    const begin = () => p.evaluate(() => { const L = window.__g6; L.script.length = 0; L.gpu.length = 0; L.dt.length = 0; L.gs.length = 0; L.ds.length = 0; L.on = true; });
+    const end = () => p.evaluate((th) => { const L = window.__g6; L.on = false; return { script: L.script.map((x) => x / th), gpu: L.gpu.slice(), dt: L.dt.slice(1) }; }, c.throttle);
+    const pool = { off: { script: [], gpu: [], dt: [] }, on: { script: [], gpu: [], dt: [] } };
+    const jobs = [];
+    const add = (k, r) => { for (const x of ['script', 'gpu', 'dt']) pool[k][x].push(...r[x]); };
+    for (let k = 0; k < jb.cycles; k++) {
+      await begin();
+      await p.waitForTimeout(jb.gap);
+      add('off', await end());
+      await begin();
+      const ms = await p.evaluate((cap) => new Promise((res) => {
+        const g = window.__gs;
+        window.__g6free = true;
+        const t0 = performance.now();
+        let done = false;
+        const fin = (v) => { if (done) return; done = true; window.__g6free = false; res(v); };
+        g.ghosts.generatePool(g.daily.seed, 10, 1 + Math.floor(Math.random() * 1e6), 16, 60 * 60 * 3.5).then((riders) => fin({ ms: performance.now() - t0, riders: riders ? riders.length : null }), () => fin({ ms: performance.now() - t0, failed: true }));
+        setTimeout(() => fin({ ms: performance.now() - t0, capped: true }), cap);
+      }), jb.cap);
+      add('on', await end());
+      jobs.push(ms);
+    }
+    const sumOf = (v) => {
+      if (!v.length) return null;
+      const s = [...v].sort((x, y) => x - y);
+      const at = (qq) => s[Math.min(s.length - 1, Math.floor(qq * s.length))];
+      return { n: s.length, p50: +at(0.5).toFixed(3), p95: +at(0.95).toFixed(3), mean: +(s.reduce((x, y) => x + y, 0) / s.length).toFixed(3), max: +s[s.length - 1].toFixed(2) };
+    };
+    beside = { jobs };
+    for (const k of ['off', 'on']) beside[k] = { script1x: sumOf(pool[k].script), gpu: sumOf(pool[k].gpu), dt: sumOf(pool[k].dt), fps: pool[k].dt.length ? +((1000 * pool[k].dt.length) / pool[k].dt.reduce((x, y) => x + y, 0)).toFixed(1) : null, over50: pool[k].dt.filter((x) => x > 50).length, over34: pool[k].dt.filter((x) => x > 34).length };
+  } else if (c.toFinish) {
     // (To `toFinish` m short of the line, however long that takes: the window is the whole run from `from`.)
     await p.waitForFunction((short) => { const g = window.__gs; return !g.run || g.phase !== 'run' || g.run.sim.s.z >= g.run.sim.course.finishZ - short; }, c.toFinish, { timeout: 600000, polling: 500 }).catch(() => {});
   } else await p.waitForTimeout(c.seconds * 1000);
@@ -478,11 +573,46 @@ async (page) => {
       over17: dts.filter((x) => x > 17.5).length,
       gpuOver17: L.gpu.filter((x) => x > 17.5).length,
       scales: L.scale,
+      // (Round 12, the m2 lane: the GPU's frames and the intervals at each size the scaler drew, for the sharp bar free.)
+      byScale: Object.fromEntries([...new Set([...L.gs, ...L.ds])].map((k) => [String(k), { gpu: sum(L.gpu.filter((_, i) => L.gs[i] === k)), dt: sum(dts.filter((_, i) => L.ds[i + 1] === k)) }])),
+      hooks: Object.fromEntries(Object.entries(L.hooks).map(([k, v]) => [k, { calls: v.n, ms1x: +(v.ms / throttle).toFixed(3), perFrame1x: L.script.length ? +(v.ms / throttle / L.script.length).toFixed(4) : null }])),
       finishZ: g.run ? Math.round(g.run.sim.course.finishZ) : null,
       programs: g.world.renderer.info.programs ? g.world.renderer.info.programs.length : null,
     };
   }, c.throttle);
   if (c.throttle > 1) await cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 }).catch(() => {});
+  // (Round 12, the m2 lane: `coastBench: { gz }`, at 1x after the window: the gate row's coast read (archtags.ts coastTo,
+  // q2's e3) timed alone on this run's course. Its table for a gate made once (`build`), then the read a frame makes,
+  // from each of the reach's metres in turn (`perCall`, µs). Null on a build without it.)
+  let coast = null;
+  if (c.coastBench) {
+    coast = await p
+      .evaluate((gz) => {
+        const g = window.__gs;
+        const t = g.world && g.world.archTags;
+        if (!t || typeof t.coastTo !== 'function' || !g.run) return null;
+        const course = g.run.sim.course;
+        const builds = [];
+        for (let k = 0; k < 20; k++) {
+          t.coast = null;
+          const t0 = performance.now();
+          t.coastTo(course, gz, gz - 200, 200, 30);
+          builds.push(performance.now() - t0);
+        }
+        let s = 0;
+        const N = 20000;
+        const t1 = performance.now();
+        for (let k = 0; k < N; k++) {
+          const dz = 1 + (k % 240);
+          s += t.coastTo(course, gz, gz - dz, dz, 30);
+        }
+        const per = ((performance.now() - t1) * 1000) / N;
+        t.coast = null;
+        builds.sort((x, y) => x - y);
+        return { gz, buildMs: +builds[10].toFixed(3), buildMin: +builds[0].toFixed(3), perCallUs: +per.toFixed(3), check: +s.toFixed(1) };
+      }, c.coastBench.gz)
+      .catch((e) => ({ error: String(e).slice(0, 200) }));
+  }
   await p.close();
-  return JSON.stringify({ name: c.name, cfg: c, loadMs, meta, z0, errors: errors.slice(0, 20), ...out });
+  return JSON.stringify({ name: c.name, cfg: c, loadMs, meta, z0, errors: errors.slice(0, 20), ...out, coast, beside });
 }
