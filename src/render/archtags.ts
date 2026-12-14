@@ -1,5 +1,5 @@
 import { Vector3, type PerspectiveCamera } from 'three';
-import { CHARMS, type CharmGate, charmFamily, laneX } from '../sim/charms';
+import { CHARM, CHARMS, type CharmGate, charmFamily, laneX } from '../sim/charms';
 import type { Course } from '../sim/course';
 import { coastFrom, coastTable, type CoastTable } from '../sim/moments';
 import { charmWords } from '../ui/deck/names';
@@ -39,6 +39,17 @@ const GONE_M = 3;
 /** Round 12 (q2, e3): how far before a gate (m) the coast to it is read: past the row's reserve at the top speed (46 m/s,
  *  4.65 s: 214 m). */
 export const COAST_REACH_M = 240;
+/** Round 12 (q2, e3, the sixth sitting): the most a wake's slingshot pays (m/s; sim.ts draft: 2.5 + 3.5 at a full charge). */
+const SLING_MAX = 6;
+/** Round 12 (q2, e3, the sixth sitting): the speed the row is reckoned at, the speed the sled will have: its own, the boost
+ *  pool still to pay, and in a wake the slingshot the wake can give it, the most a wake gives (it is paid as the wake is
+ *  left, any frame: the sixth sitting's Gullhaven start by touch sat in a ghost's wake to 88 m, left it with 26 m/s and
+ *  met the gate at 32, the row up 2.65 s before it). */
+export function rowSpeed(sim: { s: { speed: number; boostPool: number; drafting: boolean }; mood: { draft: number }; has(id: number): boolean }): number {
+  const s = sim.s;
+  const sling = s.drafting ? SLING_MAX * sim.mood.draft * (sim.has(CHARM.kite) ? 1.5 : 1) : 0;
+  return s.speed + Math.max(0, s.boostPool) + sling;
+}
 /** Round 11 (clear3): a tag at this alpha or more keeps the riders' tags off it (ArchTags.join). */
 const KEEP_A = 0.3;
 /** Round 12 (q1): the row's disc (px across), its glyph, and the pill's padding round them. */
@@ -343,7 +354,7 @@ export class ArchTags {
   private readonly byX = (p: number, q: number): number => this.xs[p] - this.xs[q];
 
   /** This frame's tags into the labels' batch (after GhostVisuals.update began it, before it draws). `speed`: the sled's
-   *  (m/s), for the row's three seconds (round 12). */
+   *  (m/s), for the row's three seconds (round 12; the speed it will have, rowSpeed). */
   draw(b: LabelBatch, cam: PerspectiveCamera, w: number, h: number, gates: readonly CharmGate[] | null, riderZ: number, course: Course, occluders?: ReadonlyArray<{ x0: number; y0: number; x1: number; y1: number }>, speed = 0): void {
     this.nRects = 0;
     if (!gates || !b.ready) return;

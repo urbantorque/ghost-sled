@@ -138,8 +138,9 @@ export function rowReserveFrom(speed: number): number {
  *  the sled to the gate from here (archtags.ts, moments.ts coastFrom: the sim's own slope, drag and friction, tucked, the
  *  fastest a sled comes without a boost), with the Voice's news settle on top, so the row stands its whole three seconds.
  *  The speed now under-reckons a sled still gathering it: run 2's start on Gullhaven read three seconds at 21 m/s, 64 m
- *  out, and was at 32 m/s and the gate 2.5 s later. */
-export const ROW_LEAD_S = ROW_S + NEWS_SETTLE_MS / 1000;
+ *  out, and was at 32 m/s and the gate 2.5 s later. A tenth more for the frames round the settle (the row stands 167 to 183
+ *  ms after its due) and the coast's metre steps (a few hundredths): a straight tucked ride was 2.95 s without it. */
+export const ROW_LEAD_S = ROW_S + (NEWS_SETTLE_MS + 100) / 1000;
 /** Whether a gate's row is due: `dz` metres out at `speed`, `secs` the coast's seconds to it (Infinity: not reckoned). */
 export function rowDue(dz: number, speed: number, secs: number): boolean {
   return dz <= rowFrom(speed) || secs <= ROW_LEAD_S;

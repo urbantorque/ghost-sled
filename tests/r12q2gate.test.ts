@@ -3,9 +3,9 @@ import { Bot } from '../src/bot/bot';
 import { GATE_LATE_M, GATE_SOON_M, GATE_TIP_M, HintCoach, type HintCounts, type HintFrame, type HintStep } from '../src/game/hints';
 import { Teacher } from '../src/game/teach';
 import { holdGateZ, NEWS_MS, NEWS_SETTLE_MS, RANK, ROW_LEAD_S, ROW_S, rowDue, rowFrom, rowReserveDue, rowReserveFrom, Voice, type Ask } from '../src/game/voice';
-import { COAST_REACH_M } from '../src/render/archtags';
+import { COAST_REACH_M, rowSpeed } from '../src/render/archtags';
 import { FIRST_GATE_Z, START_GATE_Z } from '../src/sim/charms';
-import { packInput } from '../src/sim/input';
+import { DRAFT_BIT, packInput, STEER_CENTER } from '../src/sim/input';
 import { coastFrom, coastSeconds, coastTable } from '../src/sim/moments';
 import { MOUNTAINS } from '../src/sim/mountains';
 import { Sim, type SimConfig } from '../src/sim/sim';
@@ -16,7 +16,8 @@ import type { HintKind } from '../src/ui/contract';
 //   e3: on run 2's held start the row of Gullhaven's first gate (110 m) stood about 2 s, not 3. The sled gathers speed all
 //       the way to that gate, so three seconds at the speed now are well under three seconds to the gate, and the Voice's
 //       1.5 s clear before the row, reckoned the same way, was under a second: a new thing just before it held the row on.
-//       Both are now reckoned by the coast the course gives the sled as well (voice.ts rowDue, archtags.ts coastTo).
+//       Both are now reckoned by the coast the course gives the sled as well (voice.ts rowDue, archtags.ts coastTo), at the
+//       speed the sled will have (archtags.ts rowSpeed: a wake's slingshot, the sixth sitting's touch start on Gullhaven).
 //   e2: in f3's fastest ride at 575 m the gate's tip went a frame before its charm was taken, with no check.
 //   d6: with no start hold (575 m), the boost's tip could take the gate's second.
 
@@ -47,13 +48,15 @@ describe('the coast read from a table (moments.ts coastTable, coastFrom)', () =>
     expect(rowDue(80, 20, ROW_LEAD_S)).toBe(true);
     expect(rowReserveDue(80, 20, ROW_LEAD_S + NEWS_MS / 1000)).toBe(true);
     expect(rowReserveDue(rowReserveFrom(20), 20, Infinity)).toBe(true);
-    expect(ROW_LEAD_S).toBeCloseTo(ROW_S + NEWS_SETTLE_MS / 1000);
+    // (The settle, and the frames round it: the row stands 167 to 183 ms after its due.)
+    expect(ROW_LEAD_S - ROW_S).toBeGreaterThanOrEqual((NEWS_SETTLE_MS + 2 * (1000 / 60)) / 1000);
   });
 });
 
 /** One ride to the first gate, the Voice settled each frame as the game does (voice.frame, then the arch tags' draw), with
- *  a new thing asked at every chance it has: the row is due by rowDue, and stands from its due, and when the gate is met. */
-function heldStart(seed: number, ride: { bot: number | null; tuck: boolean; wake?: boolean }, rush: boolean): { gz: number; dueAt: number; standAt: number; crossAt: number; byOld: number; held: boolean } {
+ *  a new thing asked at every chance it has: the row is due by rowDue, and stands from its due, and when the gate is met.
+ *  `leave`: a wake ridden from the start is left this far (m) before the gate (its slingshot paid there). */
+function heldStart(seed: number, ride: Ride, rush: boolean): { gz: number; dueAt: number; standAt: number; crossAt: number; byOld: number; held: boolean } {
   const sim = new Sim(run2(seed)) as Any;
   const bot = ride.bot === null ? null : (new Bot(sim, { skill: ride.bot, seed: (seed ^ 77) >>> 0, sled: 0, name: 'Lab', style: 'racer', charmPool: POOL } as Any) as Any);
   const g = sim.charmGates[0];
@@ -90,23 +93,36 @@ function heldStart(seed: number, ride: { bot: number | null; tuck: boolean; wake
       crossAt = sim.tick;
       break;
     }
-    const secs = dz <= COAST_REACH_M ? coastFrom(table, z, gz, speed) : Infinity;
-    const due = dueAt >= 0 || rowDue(dz, speed, secs);
-    if (!due && rowReserveDue(dz, speed, secs)) v.reserve(RANK.row);
+    // (As world.ts gives the arch tags: the speed the sled will have.)
+    const ahead = rowSpeed(sim);
+    const secs = dz <= COAST_REACH_M ? coastFrom(table, z, gz, ahead) : Infinity;
+    const due = dueAt >= 0 || rowDue(dz, ahead, secs);
+    if (!due && rowReserveDue(dz, ahead, secs)) v.reserve(RANK.row);
     if (due && dueAt < 0) dueAt = sim.tick;
     if (dz <= rowFrom(speed) && byOld < 0) byOld = sim.tick;
     if (due && dz >= 3 && v.state(row) && standAt < 0) standAt = sim.tick;
-    const b = bot ? bot.input() : packInput(0, ride.tuck, ride.wake === true, false);
+    // (In a wake: the draft bit, as the app sets it behind a rider; left at `leave`.)
+    const wake = ride.wake === true && dz > (ride.leave ?? 0);
+    const b = bot ? (bot.input() & ~DRAFT_BIT) | (wake ? DRAFT_BIT : 0) : packInput(STEER_CENTER, ride.tuck, wake, false);
     sim.step(b);
     if (bot) bot.observe();
   }
   return { gz, dueAt, standAt, crossAt, byOld, held };
 }
 
-const RIDES = [
+type Ride = { name: string; bot: number | null; tuck: boolean; wake?: boolean; leave?: number };
+const RIDES: Ride[] = [
   { name: 'straight', bot: null, tuck: false },
   { name: 'tucked', bot: null, tuck: true },
   { name: 'tucked in a wake', bot: null, tuck: true, wake: true },
+  // (The sixth sitting's touch start on Gullhaven: a ghost's wake from the start, left at 88 m with 26 m/s, the gate met
+  // at 32: a wake left inside the row's three seconds.)
+  { name: 'in a wake left 22 m before', bot: null, tuck: false, wake: true, leave: 22 },
+  { name: 'in a wake left 45 m before', bot: null, tuck: false, wake: true, leave: 45 },
+  { name: 'tucked in a wake left 30 m before', bot: null, tuck: true, wake: true, leave: 30 },
+  { name: 'tucked in a wake left 60 m before', bot: null, tuck: true, wake: true, leave: 60 },
+  { name: 'a bot at 0.6 in a wake left 22 m before', bot: 0.6, tuck: false, wake: true, leave: 22 },
+  { name: 'a bot at 0.9 in a wake left 30 m before', bot: 0.9, tuck: false, wake: true, leave: 30 },
   { name: 'a bot at 0.3', bot: 0.3, tuck: false },
   { name: 'a bot at 0.6', bot: 0.6, tuck: false },
   { name: 'a bot at 0.9', bot: 0.9, tuck: false },
