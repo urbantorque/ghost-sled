@@ -7432,3 +7432,66 @@ for each run, set pieces as the peaks, and room on the GPU spent on a sharper pi
        - The `voice.ts`, `app.ts` and `hints.ts` comments take Lanternfall's exception at `q2`'s merge.
      - *Suite* (main lane, heavy slot, no browser open): `4b5eb506`, tsc clean, 181 files, 3,025 tests passed
        (`shots/r12/main/suite-f3b.log`). The merged tree is `r12-f3`'s plus 470 and the measuring briefs.
+
+472. **`q2` merges: wave B's words, and the first gate's row three seconds out on a held start** (merge `6c29793d`;
+     `q2`'s notes; the critics' `shots/r12/critics/recheck-q2-*.json` and `recheck2-q2-*.json`, and `recheck2-f3-*.json`
+     e2, e3 and d6).
+     - *What comes in.* Every new word asks q1's Voice with a rank, place, kind, wait and destination. Nothing in the
+       sim moves, and no handling changes.
+       - **The run's one goal:** from a save's second run, once, a race card after the start call, its line four words
+         or fewer. It is the one exception to "missions, rewards and unlocks never show in a run".
+       - **The last 300 m:** the pill in seconds; a close finish (within 0.5 s) gets its own line under the finish card.
+       - **A jump named by what it cleared**, on the chip of the combo that holds its points, once per name per run.
+       - **The set piece's pay said through its beat.** " · Lantern lit" only when the piece lit one.
+       - **The lantern's lessons in their order:** "Wipeout: no cell full", the boost's cost under its tip, the lights'
+         tip only while the first cell fills.
+       - **The best score as one bar,** a best from before the update marked as such.
+       - **The results:** the mountain just ridden; the rung's "best time".
+       - **The gate's row on an upright phone,** on as few lines as fit inside the screen.
+     - *After `f3`'s second recheck* (`27c0d771`, `de38153f`):
+       - **e3, the first gate's row on a held start.** It stood 1.35 to 2.2 s at Gullhaven's 110 m on run 2. Two
+         causes:
+         - the wake's callout held the news clock;
+         - the speed now under-reckons a sled still gathering speed, a wake's slingshot most of all.
+       - The fix:
+         - The row is due by either of two reckonings, the one that brings it earlier counting: three seconds at the
+           speed the sled will have (`archtags.ts` `rowSpeed`: its own, the boost still to pay, and in a wake the most
+           its slingshot gives), or the coast to the gate (`moments.ts` `coastTable`, read only).
+         - The news settle goes on top (`ROW_LEAD_S`, 3.25 s). Once due, the row stays due to its gate.
+       - The sim's test: 12 rides on each of 8 mountains, with and without news pushed at every chance, 192 rides. The
+         old rule left all 192 short of 3 s; now the row stands 3.05 to 3.73 s.
+       - On the release build: Gullhaven 3.37 s by keys and 3.32 s by touch; Pinecrest 3.15 s by keys and 3.00 s by
+         touch, at the floor.
+       - **e2 and d6, the gate's tip.**
+         - It comes before the boost's, and the boost's does not start with a gate's tip due within 120 m.
+         - Up with its gate in reach, it stands until the gate is ridden, so it takes its tick. Only a chase, a tumble
+           or a lip takes it.
+         - Seen at 575 m: the check 0.2 s after the charm, by keys at 40 m/s and by touch.
+         - d6 itself was not seen in the game, as no boost tip came; it is held by the coach's and the sim's tests.
+       - **The lamp count chip** that `f3` saw only at four lamps is the Voice's bar, as designed. The line's tip
+         outranks the chip and holds it 1.8 s; once the tip is learned, a line counts from its first lamp.
+     - *The bars, both ways* (q1's count, runs 1 to 3 and run 11, before and after):
+       - Two things beyond the HUD's four: short, as `q1` left it (465). The highest moments are the first gate's row
+         with the combo's chip, and none holds a new speaker of this lane's.
+       - One new thing in 1.5 s: short, as `q1` left it. Short at the start's charm take with the reveal's lines, and at
+         a bank's float, card and score.
+       - The place steps at most once in 2 s: met.
+     - *At the merge* (`54365a99`):
+       - ART.md 10 takes `q2`'s thirteen lines.
+       - `voice.ts` `HOLD_GATE_M`, `app.ts` `holdZ` and two `hints.ts` comments take Lanternfall's 575 m.
+       - The dev server's `?gate1=` (sets a mountain's first gate from run 2, for a look) stays, dev only.
+     - *On the owner's ride (F5):* the bank's figure said three times (item 6, kept from 465). On run 11's first bank
+       the chip, the float, the card and the score show inside 0.3 s.
+     - *Still short* (`q2`'s notes, "What is still short"):
+       - Not built: the pillars' world marker; Comet's Tail's cells as boost fuel only; the moves list; the lamplit
+         line's marigold before a win.
+       - The other six mountains' first-gate rows on a phone and at 3 s, which are the measuring lane's.
+       - Pinecrest by touch at the 3.00 s floor: a player's own boost inside the three seconds can cut it.
+       - d6 in the game; no count since the recheck's three fixes; v8 (reduced motion's close words) untested.
+     - *Suite* (main lane, heavy slot, no browser open): `54365a99`, tsc clean; 183 files, 3,086 tests, 3,085 passed.
+       - The one failure was `q2`'s coast test. Written while every first gate stood at 110 m, it read Lanternfall's
+         575 m gate from 0 m, past the table's 240 m reach, where the game reckons by speed alone.
+       - Its points are now taken before the gate (`cc4dfc1b`), the same as before for a 110 m gate. The file's 18 tests
+         pass (`shots/r12/main/suite-q2.log`, `suite-q2fix.log`).
+     - *F5:* `notes/r12-f5.md` lists the owner's ride of the merged build, item by item, with `r12-f5-nolanding`
+       (`round-12` with `7cbbf045` reverted, never merged) to ride beside it on port 4931.
