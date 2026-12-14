@@ -54,7 +54,8 @@ describe("round 12: the first charm gate's place", () => {
 
   it("Lanternfall's run 2 starts as any other (q1's far-gate path): its gate past HOLD_GATE_M holds nothing; run 1's at 110 m holds", () => {
     expect(holdGateZ(new Sim(cfg(MOVED.seed, true)))).toBe(-1);
-    expect(575).toBeGreaterThan(HOLD_GATE_M);
+    expect(FIRST_GATE_Z.lanternfall).toBe(575);
+    expect(FIRST_GATE_Z.lanternfall).toBeGreaterThan(HOLD_GATE_M);
     expect(holdGateZ(new Sim(cfg(MOVED.seed, true, true)))).toBe(START_GATE_Z);
     // (Every other mountain's run 2 is held as in round 11: its gate at 110 m.)
     for (const m of MOUNTAINS) if (m.id !== 'lanternfall') expect(holdGateZ(new Sim(cfg(m.seed, true))), m.id).toBe(START_GATE_Z);
@@ -157,15 +158,19 @@ describe("round 12: the moved first gate's ground (the critics' n1 and n3; the r
       for (const why of groundAt(course, want, a)) bad.push(`${id} ${want} m, from ${a} m above: ${why}`);
     }
     // A Trial rides its mountain's own seed (trial.ts trialConfig) with a roll of its own, mirrored or not: the mirror is
-    // the picture's and the steering's, never the sim's (modes.ts).
+    // the picture's and the steering's, never the sim's (modes.ts). Every other mountain's Trial keeps 110 m (the critics'
+    // recheck2 d7: the merged form, every week).
+    const met = new Set<string>();
     for (let w = 1; w <= 52; w++) {
       const t = trialFor(`2027-W${String(w).padStart(2, '0')}`);
-      const want = FIRST_GATE_Z[trialMountain(t).id];
-      if (want === undefined) continue;
+      const want = FIRST_GATE_Z[trialMountain(t).id] ?? START_GATE_Z;
+      met.add(`${trialMountain(t).id} ${want}`);
       const sim = new Sim(trialConfig(t, 0, true));
       if (sim.charmGates[0].z !== want) bad.push(`Trial 2027-W${w} on ${trialMountain(t).id}: gate at ${sim.charmGates[0].z}`);
     }
     expect(bad).toEqual([]);
+    expect(met).toContain('lanternfall 575');
+    expect([...met].filter((s) => s.endsWith(` ${START_GATE_Z}`)).length).toBeGreaterThan(1);
   }, 120_000);
 
   it('a place set by hand is taken on every roll, variant and Trial of its mountain', () => {

@@ -2643,7 +2643,10 @@ export class Course {
   }
 
   /** Where the charm gates stand (charms.ts, round 8): on the start's run-in, and GATE_PAST_LINE past each stage
-   *  line, inside the calm threshold the course lays there. */
+   *  line, inside the calm threshold the course lays there. Index 0 is the course's own, always START_GATE_Z: a run
+   *  inside the window may put its first gate elsewhere (charms.ts FIRST_GATE_Z, Lanternfall's at 575 m from a save's
+   *  run 2), so anything drawn or said at a run's first gate reads the run's, sim.gate0 or sim.charmGates[0], never
+   *  this. (Round 12, f3, the critics' recheck2 d5.) */
   get charmGateZs(): readonly number[] {
     return this.stages.map((st) => (st.index === 0 ? START_GATE_Z : st.z0 + GATE_PAST_LINE));
   }
