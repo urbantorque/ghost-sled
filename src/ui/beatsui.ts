@@ -140,10 +140,8 @@ export class BeatRouter {
   private raceDone = { id: -1, at: -1e9 };
   /** The rider last said passing you, and when (performance.now()). */
   private passedBy = { id: -1, at: -1e9 };
-  /** Round 11 (clear5): the lamplit lines whose card went up this run (their indices): a line's end is said even with no
-   *  lamp. (Round 12, f3, the critics' recheck2 d1: every line carded, not the last only. Inside the window a rider can
-   *  have a line's card while an earlier line is still to pass, and that line's "Missed a lamp" went unsaid.) */
-  private readonly linesCarded = new Set<number>();
+  /** Round 11 (clear5): the lamplit line whose card went up (its index, -1 none): its end is said even with no lamp. */
+  private lineCard = -1;
 
   /** Round 11 (clear4): a save or a fall starts a burst (or starts the one running again). */
   private burst(): void {
@@ -165,7 +163,7 @@ export class BeatRouter {
         this.raceId = -1;
         this.burstUntil = -1e9;
         this.splitBy = null;
-        this.linesCarded.clear();
+        this.lineCard = -1;
         this.raceDone.id = -1;
         this.passedBy.id = -1;
         // (Round 11: a gift still waiting for its pass was the last run's.)
@@ -547,7 +545,7 @@ export class BeatRouter {
   private lamplit(b: Extract<Beat, { type: 'lamplit' }>): void {
     const name = tm('line.card.name');
     if (b.phase === 'near') {
-      this.linesCarded.add(b.line);
+      this.lineCard = b.line;
       this.notices.marquee(name, tm('line.card.rule'), null, false);
     } else if (b.phase === 'lamp') {
       // (The fifth lamp's tick is the line's lit one: its result says it.)
@@ -555,7 +553,7 @@ export class BeatRouter {
     } else if (b.phase === 'lit') {
       this.notices.momentDone(name, tm('line.chip.lit'), true);
       this.hud.say(tm('line.said.lit'));
-    } else if (b.n > 0 || this.linesCarded.has(b.line)) {
+    } else if (b.n > 0 || b.line === this.lineCard) {
       // (Round 11, clear5: a line whose card asked "Clean, no boost" says why it stayed dark, with no lamp taken too:
       // "Boosted: line dark". The touch sheet's reader saw a line count nothing after a boost and could not say why.)
       const w = lineOutWords(b.why ?? 'miss');

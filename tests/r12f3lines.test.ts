@@ -16,8 +16,10 @@ import type { Notices } from '../src/ui/notices';
 // on the roofs from 1,706 m. A street or roof line's card goes up only for a rider on its ground, read on the ground by
 // the sled's height over the course's base (2 m, as the bot's lampAim reads it) and, for the roofs, by side. A rider on
 // the roofs has the roof line's card four seconds out and none for the street line below; a rider on the street has
-// the street line's, and the roof line's only once up there. Every line's result is said once its card went up, not
-// the last carded only. Round 11's runs card as they did, tick for tick.
+// the street line's, and the roof line's only once up there. A line's result is said as round 11 says it (beatsui.ts,
+// as round-12 has it): with a lamp taken, or for the last line carded. So a street rider hears the street line's, and a
+// rider who climbed to the roofs before it keeps the roof line's card, not told of the line they left. Round 11's runs
+// card as they did, tick for tick.
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Any = any;
@@ -38,7 +40,7 @@ interface Point { line: number; ground: string; tick: number; own: boolean; ever
  *  ground, the tick, and the seconds to its first lamp at the rider's speed then), each line's card point, and the cards
  *  round 11's rule would put up on the same ride (the line in hand before its first lamp, four seconds out, never
  *  inside 25 m). */
-function ride(win: boolean, k: number, skill: number, toZ: number): { cards: Card[]; points: Point[]; round11: Card[] } {
+function ride(win: boolean, k: number, skill: number, toZ: number): { cards: Card[]; points: Point[]; round11: Card[]; beats: Beat[] } {
   const sim = new Sim({ seed: gablefall.seed, chaos: roll(k), sled: 0, charmPool: POOL, mech: { lines: true }, ...(win ? { window: true } : {}) }) as Any;
   const bot = new Bot(sim, { skill, seed: (gablefall.seed ^ Math.round(skill * 1000) ^ (k * 7919)) >>> 0, sled: 0, name: 'Lab', charmPool: POOL } as Any) as Any;
   const d = new Director(() => false);
@@ -47,6 +49,7 @@ function ride(win: boolean, k: number, skill: number, toZ: number): { cards: Car
   const poses = new Map<number, GhostPose | null>();
   const cards: Card[] = [];
   const round11: Card[] = [];
+  const beats: Beat[] = [];
   const points = new Map<number, Point>();
   let called = -1;
   let roofSide: -1 | 0 | 1 = 0;
@@ -66,6 +69,7 @@ function ride(win: boolean, k: number, skill: number, toZ: number): { cards: Car
     }
     const f: DirectorFrame = { phase: 'run', dt: 1 / 60, sim: sim as Sim, events: (sim.events as Any[]).map((e) => ({ tick: sim.tick, e })), race: [], tracks, poses, standings: { next: null, rank: 1, of: 1 }, passedThisRun: 0, settledPassed: 0, timeToLand: Infinity, airTicks: 0, reduced: false };
     for (const b of d.step(f).beats as Beat[]) {
+      if (b.type === 'lamplit') beats.push(b);
       if (b.type !== 'lamplit' || b.phase !== 'near') continue;
       const ln = sim.mx.lines.find((l: Any) => l.index === b.line);
       cards.push({ line: b.line, ground: ln.ground, tick: sim.tick, lead: leadOf(ln) });
@@ -82,14 +86,19 @@ function ride(win: boolean, k: number, skill: number, toZ: number): { cards: Car
     }
   }
   expect(sim.s.z, `ride ${k} ${skill}`).toBeGreaterThanOrEqual(toZ);
-  return { cards, points: [...points.values()], round11 };
+  return { cards, points: [...points.values()], round11, beats };
 }
 
-describe("Gablefall's street and roof lines are carded for the riders on their ground (the window)", () => {
-  const rides = RIDES.map(([k, skill]) => ({ k, skill, ...ride(true, k, skill, 1720) }));
+/** The window's rides, once for every test that reads them. */
+let windowRides: (ReturnType<typeof ride> & { k: number; skill: number })[] | null = null;
+const rides = () => (windowRides ??= RIDES.map(([k, skill]) => ({ k, skill, ...ride(true, k, skill, 1720) })));
+/** Which ground's line a ride's rider was on when it came four seconds out: S for the street line, R for the roof's. */
+const kindOf = (points: Point[]): string =>
+  `${points.find((p) => p.ground === 'street')!.ever ? 'S' : '-'}${points.find((p) => p.ground === 'roof')!.ever ? 'R' : '-'}`;
 
+describe("Gablefall's street and roof lines are carded for the riders on their ground (the window)", () => {
   it('no line is carded twice, and no line is carded for a rider never on its ground', () => {
-    for (const { k, cards, points } of rides) {
+    for (const { k, cards, points } of rides()) {
       const lines = cards.map((c) => c.line);
       expect(new Set(lines).size, `ride ${k}: ${JSON.stringify(cards)}`).toBe(lines.length);
       for (const c of cards) expect(points.find((p) => p.line === c.line)?.ever, `ride ${k} line ${c.line}`).toBe(true);
@@ -98,7 +107,7 @@ describe("Gablefall's street and roof lines are carded for the riders on their g
 
   it("a rider on a line's ground when it comes four seconds out has its card then, 3.5 s out or more", () => {
     const seen = { street: 0, roof: 0 };
-    for (const { k, cards, points } of rides) {
+    for (const { k, cards, points } of rides()) {
       for (const p of points.filter((q) => q.own && (q.ground === 'street' || q.ground === 'roof'))) {
         const c = cards.find((q) => q.line === p.line);
         expect(c, `ride ${k} line ${p.line} (${p.ground}): ${JSON.stringify(cards)}`).toBeDefined();
@@ -113,7 +122,7 @@ describe("Gablefall's street and roof lines are carded for the riders on their g
   }, 120_000);
 
   it('a rider on the roofs passes the street line with no card; one on the street has the roof line only on climbing', () => {
-    for (const { k, cards, points } of rides) {
+    for (const { k, cards, points } of rides()) {
       const street = points.find((p) => p.ground === 'street')!;
       const roof = points.find((p) => p.ground === 'roof')!;
       expect(street && roof, `ride ${k}`).toBeTruthy();
@@ -121,7 +130,7 @@ describe("Gablefall's street and roof lines are carded for the riders on their g
       expect(cards.some((c) => c.line === roof.line), `ride ${k}`).toBe(roof.ever);
     }
     // (The rides hold each kind: on the roofs throughout, on the street throughout, and the one that climbs.)
-    const kinds = rides.map(({ points }) => `${points.find((p) => p.ground === 'street')!.ever ? 'S' : '-'}${points.find((p) => p.ground === 'roof')!.ever ? 'R' : '-'}`);
+    const kinds = rides().map(({ points }) => kindOf(points));
     expect(kinds).toContain('-R');
     expect(kinds).toContain('S-');
     expect(kinds).toContain('SR');
@@ -138,7 +147,7 @@ describe("round 11's cards, outside the window", () => {
   }, 120_000);
 });
 
-describe("a carded line's result is said, whatever was carded after it", () => {
+describe("a line's result, as round 11 says it: a street rider hears the street line's; a climber's roof card stands", () => {
   function rig() {
     const calls: [string, ...unknown[]][] = [];
     const rec =
@@ -152,15 +161,51 @@ describe("a carded line's result is said, whatever was carded after it", () => {
     return { calls, router: new BeatRouter(hud, fx, notices) };
   }
   const beat = (tick: number, phase: string, line: number, n: number, why: string | null, ground: string): Beat => ({ type: 'lamplit', tick, phase, line, n, of: 5, why, ground, side: 1 }) as unknown as Beat;
+  /** Each beat through the router, one at a time, with the results (momentDone) it said. */
+  const said = (beats: Beat[]) => {
+    const r = rig();
+    return beats.map((b) => {
+      const from = r.calls.length;
+      r.router.handle([b]);
+      return { b: b as Extract<Beat, { type: 'lamplit' }>, done: r.calls.slice(from).filter((c) => c[0] === 'notices.momentDone') };
+    });
+  };
 
-  it("the street line's \"Missed a lamp\" and \"Boosted: line dark\" with the roof line carded before it is passed", () => {
-    for (const [why, words] of [['miss', 'Missed a lamp'], ['boost', 'Boosted: line dark']] as const) {
-      const r = rig();
-      r.router.handle([beat(1, 'near', 4, 0, null, 'street')]);
-      r.router.handle([beat(200, 'near', 5, 0, null, 'roof')]);
-      r.router.handle([beat(230, 'out', 4, 0, why, 'street')]);
-      expect(r.calls.filter((c) => c[0] === 'notices.momentDone')).toEqual([['notices.momentDone', 'Lamplit line', words, false]]);
+  it("the bots' rides: every rider on the street hears the street line's result; the climber's roof card is not replaced by the street line's", () => {
+    let street = 0;
+    let climbers = 0;
+    for (const { k, points, beats } of rides()) {
+      const kind = kindOf(points);
+      const line = points.find((p) => p.ground === 'street')!.line;
+      const roof = points.find((p) => p.ground === 'roof')!.line;
+      const out = said(beats);
+      const end = out.find((o) => o.b.line === line && (o.b.phase === 'lit' || o.b.phase === 'out'));
+      expect(end, `ride ${k}: the street line ends by 1,720 m`).toBeDefined();
+      if (kind === 'S-') {
+        expect(end!.done.length, `ride ${k} (${kind}) ${JSON.stringify(end!.b)}`).toBe(1);
+        street++;
+      }
+      const roofCard = out.findIndex((o) => o.b.line === roof && o.b.phase === 'near');
+      if (kind === 'SR' && end!.b.n === 0 && roofCard >= 0 && roofCard < out.indexOf(end!)) {
+        expect(end!.done, `ride ${k} (${kind})`).toEqual([]);
+        climbers++;
+      }
     }
+    expect(street).toBeGreaterThanOrEqual(4);
+    expect(climbers).toBeGreaterThanOrEqual(1);
+  }, 120_000);
+
+  it("a street rider's \"Missed a lamp\" and \"Boosted: line dark\"", () => {
+    for (const [why, words] of [['miss', 'Missed a lamp'], ['boost', 'Boosted: line dark']] as const) {
+      const out = said([beat(1, 'near', 4, 0, null, 'street'), beat(230, 'out', 4, 0, why, 'street')]);
+      expect(out[1].done).toEqual([['notices.momentDone', 'Lamplit line', words, false]]);
+    }
+  });
+
+  it("a climber carded the roof line after the street line's: the street line passed with no lamp says nothing, and the roof line's own result is said", () => {
+    const out = said([beat(1, 'near', 4, 0, null, 'street'), beat(200, 'near', 5, 0, null, 'roof'), beat(230, 'out', 4, 0, 'miss', 'street'), beat(600, 'out', 5, 0, 'miss', 'roof')]);
+    expect(out[2].done).toEqual([]);
+    expect(out[3].done).toEqual([['notices.momentDone', 'Lamplit line', 'Missed a lamp', false]]);
   });
 
   it('a line never carded and passed with no lamp says nothing; one with a lamp taken says why it went dark', () => {
