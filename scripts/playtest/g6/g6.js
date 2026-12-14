@@ -544,6 +544,38 @@ async (page) => {
     };
     beside = { jobs };
     for (const k of ['off', 'on']) beside[k] = { script1x: sumOf(pool[k].script), gpu: sumOf(pool[k].gpu), dt: sumOf(pool[k].dt), fps: pool[k].dt.length ? +((1000 * pool[k].dt.length) / pool[k].dt.reduce((x, y) => x + y, 0)).toFixed(1) : null, over50: pool[k].dt.filter((x) => x > 50).length, over34: pool[k].dt.filter((x) => x > 34).length };
+  } else if (c.turns) {
+    // (Round 12, the m2 lane: `turns: { cycles, gap, setup, on, off }`, two states of the same page in turn, `gap` ms
+    // each, `cycles` times, the frames of each state summed: `setup` runs once in the page, then `off` and `on` before
+    // each turn (code run in the page). For what one switch costs on the same stretch, in the same minutes: Lanternfall's
+    // arches hidden and shown where they stand against the Cloud Sea.)
+    const tu = Object.assign({ cycles: 4, gap: 1500 }, c.turns);
+    const run = (code) => (code ? p.evaluate((s) => new Function(s)(), code) : null);
+    await run(tu.setup);
+    const begin = () => p.evaluate(() => { const L = window.__g6; L.script.length = 0; L.gpu.length = 0; L.dt.length = 0; L.gs.length = 0; L.ds.length = 0; L.on = true; });
+    const end = () => p.evaluate((th) => { const L = window.__g6; L.on = false; return { script: L.script.map((x) => x / th), gpu: L.gpu.slice(), dt: L.dt.slice(1) }; }, c.throttle);
+    const pool = { off: { script: [], gpu: [], dt: [] }, on: { script: [], gpu: [], dt: [] } };
+    const add = (k, r) => { for (const x of ['script', 'gpu', 'dt']) pool[k][x].push(...r[x]); };
+    const zs = [];
+    for (let k = 0; k < tu.cycles; k++) {
+      for (const st of k % 2 ? ['on', 'off'] : ['off', 'on']) {
+        await run(tu[st]);
+        // (A frame for the switch to land before the turn is kept.)
+        await p.waitForTimeout(100);
+        await begin();
+        await p.waitForTimeout(tu.gap);
+        add(st, await end());
+        zs.push(st + '@' + (await p.evaluate(() => Math.round(window.__gs.run?.sim.s.z ?? -1))));
+      }
+    }
+    const sumOf = (v) => {
+      if (!v.length) return null;
+      const s = [...v].sort((x, y) => x - y);
+      const at = (qq) => s[Math.min(s.length - 1, Math.floor(qq * s.length))];
+      return { n: s.length, p50: +at(0.5).toFixed(3), p95: +at(0.95).toFixed(3), mean: +(s.reduce((x, y) => x + y, 0) / s.length).toFixed(3), max: +s[s.length - 1].toFixed(2) };
+    };
+    beside = { turns: zs };
+    for (const k of ['off', 'on']) beside[k] = { script1x: sumOf(pool[k].script), gpu: sumOf(pool[k].gpu), dt: sumOf(pool[k].dt), fps: pool[k].dt.length ? +((1000 * pool[k].dt.length) / pool[k].dt.reduce((x, y) => x + y, 0)).toFixed(1) : null, over50: pool[k].dt.filter((x) => x > 50).length };
   } else if (c.toFinish) {
     // (To `toFinish` m short of the line, however long that takes: the window is the whole run from `from`.)
     await p.waitForFunction((short) => { const g = window.__gs; return !g.run || g.phase !== 'run' || g.run.sim.s.z >= g.run.sim.course.finishZ - short; }, c.toFinish, { timeout: 600000, polling: 500 }).catch(() => {});

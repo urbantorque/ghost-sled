@@ -4,6 +4,8 @@
 #   bash scripts/r12/m2-batches.sh <batch>
 #     cruise1, cruise2   G6's cruise, base against head, all eight, one ABBA round each (rounds 1 and 2)
 #     lantern            Lanternfall's gate stretch on a returning save, before wave B's last merges against head
+#     lantern2           the approach to Lanternfall's 1550 m gate, both builds, the coast read acting on the head
+#     lantern-turns      the head's arches shown and hidden in turn against the Cloud Sea
 #     session-<m>        G6's session on mountain <m> (0 Pinecrest, 1 Frostfang, 5 the Old Run), one ABBA round;
 #                        session2-<m> its second round
 #     sharp-pinned-<m>   the sharp bar at 1920x1080 on Medium, whole runs, pinned at 0.85, base against head
@@ -25,6 +27,22 @@ case "$b" in
   lantern)
     G6_EXTRA="{ cruiseSave: true, from: 200, warm: 3000, seconds: 14, hooks: ['charmGates.update', 'archTags.draw'], coastBench: { gz: 575 } }" \
       bash scripts/playtest/g6/g6.sh "$PRE" "$HEAD" "$G/m2/lantern" 4 4 r12-m2-lantern 4926 ;;
+  lantern2)
+    # (The approach to the 1550 m gate, which both builds have: the coast read acts on the head from 1310 m.)
+    G6_EXTRA="{ cruiseSave: true, from: 1250, warm: 2000, seconds: 8, hooks: ['charmGates.update', 'archTags.draw'], coastBench: { gz: 1550 } }" \
+      bash scripts/playtest/g6/g6.sh "$PRE" "$HEAD" "$G/m2/lantern2" 4 4 r12-m2-lantern2 4926 ;;
+  lantern-turns)
+    # (The head alone: its arches shown and hidden in turn, 1.5 s each, where they stand against the Cloud Sea.)
+    mkdir -p "$G/m2/lantern-turns"
+    J="$G/m2/lantern-turns/pages.txt"
+    node -e '
+      const setup = "const cg = window.__gs.world.charmGates; if (!cg.__m2) { const u = cg.update.bind(cg); cg.update = (...a) => { const r = u(...a); if (window.__m2hide && cg.mesh) cg.mesh.visible = false; return r; }; cg.__m2 = true; }";
+      for (let k = 1; k <= 4; k++) {
+        const name = "arches-" + k;
+        const cfg = { name, base: "http://127.0.0.1:4926/", side: "b", m: 4, cruiseSave: true, from: 245, warm: 1000, turns: { cycles: 4, gap: 1500, setup, on: "window.__m2hide = false", off: "window.__m2hide = true" } };
+        console.log(name + " scripts/playtest/g6/g6.js " + JSON.stringify(cfg));
+      }' > "$J"
+    bash scripts/r12/m2-pages.sh "$J" "$G/m2/lantern-turns" "$HEAD" "$HEAD" r12-m2-lantern-turns 4926 ;;
   session-*) m="${b#session-}"; G6_EXTRA="{ mode: 'session' }" G6_PAGE_S=900 bash scripts/playtest/g6/g6.sh "$BASE" "$HEAD" "$G/m2/session" "$m" 1 "r12-m2-session-$m" 4926 ;;
   session2-*) m="${b#session2-}"; G6_R0=1 G6_EXTRA="{ mode: 'session' }" G6_PAGE_S=900 bash scripts/playtest/g6/g6.sh "$BASE" "$HEAD" "$G/m2/session" "$m" 1 "r12-m2-session2-$m" 4926 ;;
   sharp-pinned-*) m="${b#sharp-pinned-}"

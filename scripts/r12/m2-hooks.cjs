@@ -15,17 +15,23 @@ const read = (f) => {
 const T95 = [NaN, 12.71, 4.303, 3.182, 2.776, 2.571, 2.447, 2.365, 2.306, 2.262, 2.228];
 const pages = [];
 for (const f of fs.readdirSync(dir).filter((x) => /^m\d+-r\d+-\d[ab]\.json$/.test(x)).sort()) {
-  const j = read(path.join(dir, f));
+  let j;
+  try {
+    j = read(path.join(dir, f));
+  } catch {
+    console.error('unreadable: ' + f);
+    continue;
+  }
   const [, r, side] = /^m\d+-r(\d+)-\d([ab])/.exec(f);
   pages.push({ f, r: +r, side, j });
 }
 const names = [...new Set(pages.flatMap((p) => Object.keys(p.j.hooks || {})))];
-console.log(`| page | metres | frames | ${names.map((n) => `${n} (ms a frame, 1x)`).join(' | ')} | coast table (ms) | coastTo (µs a call) | script (1x mean) | GPU p50 |`);
-console.log(`|---|---|---|${names.map(() => '---|').join('')}---|---|---|---|`);
+console.log(`| page | metres | gates | frames | ${names.map((n) => `${n} (ms a frame, 1x)`).join(' | ')} | coast table (ms) | coastTo (µs a call) | script (1x mean) | GPU p50 |`);
+console.log(`|---|---|---|---|${names.map(() => '---|').join('')}---|---|---|---|`);
 for (const p of pages) {
   const h = p.j.hooks || {};
   const c = p.j.coast;
-  console.log(`| ${p.f.replace('.json', '')} | ${p.j.z0} to ${p.j.z1} | ${p.j.script1x ? p.j.script1x.n : '-'} | ${names.map((n) => (h[n] ? (h[n].perFrame1x ?? '-') + (h[n].calls !== undefined && p.j.script1x && h[n].calls !== p.j.script1x.n ? ` (${h[n].calls} calls)` : '') : h[n] === undefined ? '-' : 'none')).join(' | ')} | ${c ? c.buildMs : 'none'} | ${c ? c.perCallUs : 'none'} | ${p.j.script1x ? p.j.script1x.mean : '-'} | ${p.j.gpu ? p.j.gpu.p50 : '-'} |`);
+  console.log(`| ${p.f.replace('.json', '')} | ${p.j.z0} to ${p.j.z1} | ${(p.j.meta?.charmGates || []).join(', ')} | ${p.j.script1x ? p.j.script1x.n : '-'} | ${names.map((n) => (h[n] ? (h[n].perFrame1x ?? '-') + (h[n].calls !== undefined && p.j.script1x && h[n].calls !== p.j.script1x.n ? ` (${h[n].calls} calls)` : '') : h[n] === undefined ? '-' : 'none')).join(' | ')} | ${c ? c.buildMs : 'none'} | ${c ? c.perCallUs : 'none'} | ${p.j.script1x ? p.j.script1x.mean : '-'} | ${p.j.gpu ? p.j.gpu.p50 : '-'} |`);
 }
 const mean = (v) => v.reduce((a, b) => a + b, 0) / v.length;
 for (const n of names) {
