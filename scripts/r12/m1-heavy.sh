@@ -13,7 +13,9 @@ BUDGET_S=${BUDGET_S:-10800}
 source "C:/Users/roger/OneDrive/Desktop/Ghost Sled/.claude/worktrees/r12-m1/scripts/r12/m1-guard.sh"
 HV=0
 givehv() { [ "$HV" = 1 ] && bash "$SLOT" give-heavy "$LANE" >/dev/null 2>&1 && say "gave the heavy slot back"; HV=0; }
-trap 'givehv; cleanup' EXIT
+# (15 December, 04:25: the guard's cleanup closes the lane's browser session and stops 4916 and 4917, which this script
+# never starts; run beside a sitting it stopped that sitting's servers. Only the heavy slot is given back here.)
+trap 'givehv' EXIT
 mkdir -p "$OUT/lamproad" "$OUT/s4"
 take() {
   local w

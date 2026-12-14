@@ -35,7 +35,7 @@ const count8 = [];
 if (part !== 'lf') for (let i = 0; i < 4; i++) count8.push(pick[0][i], pick[1][i]);
 
 const lf = [];
-for (const [job, form] of part === 'count' ? [] : [['keys', 'keys 1280x720'], ['touch390', 'touch 390x844']]) {
+for (const [job, form] of part === 'count' ? [] : [[process.env.LF_KEYS || 'keys', 'keys 1280x720'], ['touch390', 'touch 390x844']]) {
   const R = readReport(join(gatesDir, job, 'result.json'));
   const L = (R.loads || []).find((l) => l.m === 4);
   if (!L) { console.error(`no Lanternfall load in ${job}`); continue; }

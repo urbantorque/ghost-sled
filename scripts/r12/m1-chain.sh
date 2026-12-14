@@ -10,6 +10,8 @@ for step in ${*:-heavy gates r6 sheet s4}; do
   case "$step" in
     heavy) bash "$WT/scripts/r12/m1-heavy.sh" > "$OUT/logs/heavy.log" 2>&1 ;;
     gates) bash "$WT/scripts/r12/m1-gates.sh" > "$OUT/logs/gates.log" 2>&1 ;;
+    # (15 December, 04:26: the keys job's first four mountains rode against servers a heavy job's cleanup had stopped.)
+    gates-a) bash "$WT/scripts/r12/m1-gates.sh" keys-a > "$OUT/logs/gates-a.log" 2>&1 ;;
     r6) bash "$WT/scripts/r12/m1-r6.sh" > "$OUT/logs/r6.log" 2>&1 ;;
     sheet) bash "$WT/scripts/r12/m1-sheet.sh" > "$OUT/logs/sheet.log" 2>&1 ;;
     s4)
