@@ -96,6 +96,7 @@ async (page) => {
       if (ok) break;
     }
     out.start = await simNow();
+    out.gates = await page.evaluate(() => window.__gs.run.sim.charmGates.map((g) => ({ z: g.z, offers: g.offers.slice() }))).catch(() => null);
     const t0 = out.start ? out.start.tick : 0;
     if (c.mode === 'start') {
       let k = 0;

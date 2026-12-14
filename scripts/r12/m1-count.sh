@@ -6,6 +6,7 @@
 # Beats kept as stills (0.25 and 0.9 s after): a named jump or "Jumped over it", the goal's card, a start call, the
 # finish, a fall; on run 11 a bank too (the repeated figure, DECISIONS 465).
 #   bash scripts/r12/m1-count.sh [side ...]   (default: main r12)
+#   SKIP="main-keys main-touch" skips jobs already done (a sitting stopped and started again).
 LANE=r12-m1-count
 BUDGET_S=${BUDGET_S:-14400}
 source "C:/Users/roger/OneDrive/Desktop/Ghost Sled/.claude/worktrees/r12-m1/scripts/r12/m1-guard.sh"
@@ -19,6 +20,7 @@ cjob() { # side name form extra
   esac
   base=http://127.0.0.1:4916/
   case "$name" in *-11) base=http://127.0.0.1:4917/ ;; esac
+  case " ${SKIP:-} " in *" $name-$form "*) say "$name-$form: skipped (done before)"; return 0 ;; esac
   local dir="$OUT/count/$name/"
   mkdir -p "$dir/$form"
   local ev="warm $base http://127.0.0.1:4917/; playwright-cli -s=\"$S\" eval \"window.__q0c = { base: '$base', out: '$dir', tag: '$form', tier: '$tier', touch: $touch, mods: 'http://127.0.0.1:4917/', mode: 'count', $extra }\" >/dev/null 2>&1"

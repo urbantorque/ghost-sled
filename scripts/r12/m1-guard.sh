@@ -79,17 +79,45 @@ servers() { # side: main or r12
   say "servers up for $1: 4916 ($tree/$dir, built $(stat -c %y "$tree/$dir/index.html" | cut -c1-19)), 4917 (dev, $(git -C "$tree" rev-parse --short HEAD))"
 }
 GIVEUP=0
-# A guarded try: wait for calm, take, check again, open, run the job's run-code watched. Sets VOID.
+# Before a take (15 December, 02:07: four calm looks before the take starved this lane while m2 took the slot by turns
+# within the minute): the machine's own state only (mains, no Dota 2, the heavy slot free), and no browser while the
+# browser slot is free (a browser with the slot free is another project's). The take itself waits while any playwright
+# browser is open and keeps the lanes' turns (browser-slot.sh); after it, the look must show no browser at all, for up
+# to five minutes while the slot is held, or the slot is given back and the try is void.
+wait_take() {
+  local last="" r
+  while :; do
+    look; r=""
+    [ -n "${HS:-}" ] || r=" the look failed"
+    [ "${BAT:-x}" = 2 ] || r="$r battery=$BAT"
+    [ "${DOTA:-x}" = 0 ] || r="$r dota2=$DOTA"
+    bash "$SLOT" who 2>/dev/null | grep -q '^heavy: free' || r="$r heavy held"
+    if bash "$SLOT" who 2>/dev/null | grep -q '^slot1: free'; then
+      [ "${HS:-0}" = 0 ] || r="$r headless_shell=$HS (slot free)"
+      [ -z "${TOPS:-}" ] || r="$r browsers=$TOPS (slot free)"
+    fi
+    [ -z "$r" ] && return 0
+    [ "$r" != "$last" ] && say "waiting:$r (cpu $CPU)"
+    last="$r"
+    [ "$(date +%s)" -gt "$DEADLINE" ] && { say "past the budget, still waiting:$r"; return 1; }
+    sleep 15
+  done
+}
+# A guarded try: wait for the machine, take, check again, open, run the job's run-code watched. Sets VOID.
 # try <side> <name> <cfg> <outdir> <evalcmd> <script> <timeout> <result>
 try() {
-  local side="$1" name="$2" cfg="$3" dir="$4" ev="$5" scr="$6" tmo="$7" res="$8" w
+  local side="$1" name="$2" cfg="$3" dir="$4" ev="$5" scr="$6" tmo="$7" res="$8" w k
   VOID=0
-  wait_calm || { GIVEUP=1; return 1; }
+  wait_take || { GIVEUP=1; return 1; }
   servers "$side" || { GIVEUP=1; return 1; }
   w=$(bash "$SLOT" take "$LANE" | tail -1)
   case "$w" in slot1) HELD=1 ;; *) say "$name: no browser slot: $w"; VOID=1; return 1 ;; esac
-  look
-  if [ "$HS" != 0 ] || [ -n "$TOPS" ] || [ -n "$AUTOS" ]; then say "$name: took $w, but a browser is up (headless_shell=$HS browsers=$TOPS): gave it back"; VOID=1; give "$name"; return 1; fi
+  for k in $(seq 1 20); do
+    look
+    [ "$HS" = 0 ] && [ -z "$TOPS" ] && [ -z "$AUTOS" ] && [ "$BAT" = 2 ] && [ "$DOTA" = 0 ] && break
+    [ "$k" = 20 ] && { say "$name: took $w, but after 5 min a browser is still up or the power is off (headless_shell=$HS browsers=$TOPS battery=$BAT): gave it back"; VOID=1; give "$name"; return 1; }
+    sleep 15
+  done
   say "$name: took $w (cpu $CPU, battery $BAT)"
   playwright-cli -s="$S" open --config="$CFGS/$cfg" > "$dir/open.log" 2>&1 || { sleep 3; playwright-cli -s="$S" open --config="$CFGS/$cfg" >> "$dir/open.log" 2>&1; }
   look
