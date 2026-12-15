@@ -32,7 +32,7 @@ its rules hold. Your ports are 4946, 4947 and 4948. Your output goes under
 2. **The console and the SDK's calls** on the mock platform, as round 11 read them: no line in any session, and the
    calls in order.
 3. **Round 11's saves and records on round 12:**
-   - a round 11 save opens, keeps its bests marked as DECISIONS 451 has it, and rides;
+   - a round 11 save opens, keeps its bests marked as DECISIONS 454 (item 2) and 467 have it, and rides;
    - every record without bit 30 replays byte-exact;
    - a new run's record carries the bit and replays to its own hash.
 4. **The sound before a gesture and the stickers' worker,** as round 11's sections 11 and 12, on the release build.
