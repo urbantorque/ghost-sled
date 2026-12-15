@@ -7495,3 +7495,47 @@ for each run, set pieces as the peaks, and room on the GPU spent on a sharper pi
          pass (`shots/r12/main/suite-q2.log`, `suite-q2fix.log`).
      - *F5:* `notes/r12-f5.md` lists the owner's ride of the merged build, item by item, with `r12-f5-nolanding`
        (`round-12` with `7cbbf045` reverted, never merged) to ride beside it on port 4931.
+
+473. **`m2` times the merged build: G6's cruise is met, the arch over the Cloud Sea and the bot jobs go to two fix
+     lanes** (merge `5f63fd54`, scripts and notes only; `m2`'s notes, "For the main lane"; base `7fd57092`, head
+     `407353ce`).
+     - *G6 by row* (B − A with its 95% interval; the budget 0.3 ms a frame at Low):
+       - **The cruise, all eight mountains: met.** Script −0.00 ± 0.08 ms, GPU +0.06 ± 0.11 (64 pages).
+       - **The session** (Pinecrest, Frostfang and the Old Run; runs 2 and 3 of the mid-50 save; five blocks):
+         - the script is met on every part;
+         - the GPU is met on the ride (−0.31 ± 0.38);
+         - the finish is neither met nor broken (+0.12 ± 1.44);
+         - the results are neither, but lean over (+0.77 ± 0.69; Pinecrest and Frostfang +1.0 each).
+       - **Lanternfall from a save's run 2:** the gate row's coast read does not show (+0.011 ms a frame). The 575 m
+         arch drawn against the Cloud Sea does: +1.34 ± 0.49 ms of GPU at Low over 245 to 665 m, and about 1 ms in
+         shown-and-hidden turns, where the 1550 m arch with no sea behind it costs about nothing.
+     - *The call on the arch:* it is over the budget. `f4` traces where the millisecond goes and mends it to 0.3 ms or
+       less at Low, keeping the draw order's mend on every tier. If it cannot, `f4` reports the options and what each
+       loses, and the main lane chooses.
+     - *The sharp bar, both ways* (1920x1080, Medium, whole runs):
+       - As the brief writes it, "holds 60 fps (a p95 of 17.5 ms or less)": **met** pinned at 0.85 and free, on all
+         three (the frame's p95 16.8 ms on every page, 59.0 to 60.0 fps).
+       - By the GPU's own p95, the round's stricter reading: pinned, met on the Old Run only (17.42; Pinecrest 18.25,
+         Frostfang 18.37); free, short on all three, by the scaler's design (it holds full size until 30% of frames
+         pass 17.5 ms).
+       - Every GPU level was taken beside the screensaver (below), so the GPU reading is taken again on a quiet machine.
+     - *The jobs:*
+       - DevTools' CPU throttle does not reach a worker. The "jobs at Nx" figures behind 468 timed the jobs at full
+         speed; `jobsready.js` now slows the bots' worker to match.
+       - At 4x and 6x the jobs never finish between runs. No run of six was offered the Daily.
+       - On mains a quick title still costs run 2 "Today's Daily".
+       - **Taken, `m2`'s recommendation: a job past half its time finishes across Run Again.**
+         - It fixes run 2 on mains, and brings the Daily by run 3 at 4x and 6x with 6 s stays.
+         - It costs up to half a job beside the next run's start: 0.4 to 3 fps at Low at 6x, nothing at Medium at 1x.
+         - `j1` builds it and times it.
+       - Not taken:
+         - The Daily's job started on the title: it is enough on mains and on one 4x page in four, and puts a job
+           beside the boot, which is not measured.
+         - Fields kept once made: they help only from a day's second session.
+     - *The screensaver:* the owner's OLED Care screensaver played a video on the GPU from 00:41 to about 09:00 on 15
+       December, beside every lane's pages in those hours. ABBA differences hold it on both sides; absolute GPU
+       levels do not. It is the owner's and was not stopped. Lanes check for it before a timing batch and name it.
+     - *Void:* b8's Old Run (off mains, 09:05 to 09:11); one page of the 1550 m approach; b3c's turns that drew nothing.
+     - *Still to time, `m2`'s second pass after `f4` and `j1`:* the session's results and finish on the GPU (about three
+       more rounds); the sharp bar's GPU on a quiet machine; `f4`'s and `j1`'s heads.
+     - *Typecheck* (`m2`'s scripts are in `tsc`'s reach): `5f63fd54`, clean (`shots/r12/main/tsc-m2.log`).
