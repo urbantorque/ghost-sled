@@ -6,13 +6,14 @@
 #   gates-keys: the same two by keys at 1280x720;
 #   sheet-keys, sheet-touch: round 11 qa's sheet capture (r11-qa-sheet.js, as m1's sheet) for runs 1 and 2 only, the same
 #     seeds, so its frames meet the moments m1's sheet found (the paid figures, the race words, the boost's tip).
-#   bash scripts/r12/q3-looks.sh [job ...]   (default: gates-320 gates-390 gates-keys sheet-keys sheet-touch)
+#   [GSUF=-2] bash scripts/r12/q3-looks.sh [job ...]   (default: gates-320 gates-390 gates-keys sheet-keys sheet-touch;
+#   the gates' stills in gates$GSUF: -2 after the critic's read of c7be3f03 was mended)
 LANE=r12-q3-looks
 BUDGET_S=${BUDGET_S:-10800}
 source "C:/Users/roger/OneDrive/Desktop/Ghost Sled/.claude/worktrees/r12-q3/scripts/r12/q3-guard.sh"
 SAVE1=$(cd "$WT" && node -e "process.stdout.write(JSON.stringify(require('./scripts/playtest/fixtures/mid-1.json').save))")
 gjob() { # name cfg extra
-  local name="$1" cfg="$2" dir="$OUT/gates/$1/"
+  local name="$1" cfg="$2" dir="$OUT/gates${GSUF:-}/$1/"
   EXTRA="$3"
   GSAVE="$SAVE1"
   mkdir -p "$dir"
