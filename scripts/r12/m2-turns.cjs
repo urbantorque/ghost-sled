@@ -2,7 +2,7 @@
 // with `turns` (each turn kept as "<state>@<z at its end>:<the GPU's median over it>"): each turn's GPU median by its
 // distance to the gate it nears, "on" (the arches shown, as the game draws them) against the "off" turn nearest it in
 // metres, by distance band. A turn whose GPU median is under 0.5 ms drew nothing (the place still warming) and is left
-// out.
+// out, and so is each page's first turn that draws (the place's first draw after its warm, 11 to 15 ms in b3c).
 //   node scripts/r12/m2-turns.cjs <dir> <prefix> <gate z> [<prefix> <gate z> ...]
 const fs = require('fs');
 const path = require('path');
@@ -32,7 +32,7 @@ for (let a = 0; a < rest.length; a += 2) {
       const m = /^(on|off)@(-?\d+):([\d.]+|-)$/.exec(s);
       return m ? { st: m[1], z: +m[2] - 13, g: m[3] === '-' ? NaN : +m[3] } : null;
     }).filter(Boolean);
-    const ok = turns.filter((t) => t.g >= 0.5);
+    const ok = turns.filter((t) => t.g >= 0.5).slice(1);
     left += turns.length - ok.length;
     for (const on of ok.filter((t) => t.st === 'on')) {
       const offs = ok.filter((t) => t.st === 'off');
@@ -44,12 +44,15 @@ for (let a = 0; a < rest.length; a += 2) {
       bands[i].push(on.g - near.g);
     }
   }
-  console.log(`\n${prefix} (the gate at ${gate} m; ${left} turns left out, drawing nothing):`);
-  console.log('| where | pairs | shown − hidden, GPU median (ms): mean | each |');
-  console.log('|---|---|---|---|');
+  console.log(`\n${prefix} (the gate at ${gate} m; ${left} turns left out: those drawing nothing, and each page's first that draws):`);
+  console.log('| where | pairs | shown − hidden, GPU median (ms): mean | median | each |');
+  console.log('|---|---|---|---|---|');
   BANDS.forEach(([, , name], i) => {
     const v = bands[i];
     const m = v.length ? v.reduce((x, y) => x + y, 0) / v.length : NaN;
-    console.log(`| ${name} | ${v.length} | ${Number.isFinite(m) ? (m >= 0 ? '+' : '') + m.toFixed(2) : '-'} | ${v.map((x) => x.toFixed(1)).join(', ')} |`);
+    const s = [...v].sort((x, y) => x - y);
+    const md = s.length ? (s.length % 2 ? s[(s.length - 1) / 2] : (s[s.length / 2 - 1] + s[s.length / 2]) / 2) : NaN;
+    const sg = (x) => (Number.isFinite(x) ? (x >= 0 ? '+' : '') + x.toFixed(2) : '-');
+    console.log(`| ${name} | ${v.length} | ${sg(m)} | ${sg(md)} | ${v.map((x) => x.toFixed(1)).join(', ')} |`);
   });
 }
