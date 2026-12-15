@@ -64,6 +64,22 @@ const sets = {
     page('regime-glow-m0', { m: 0, holds: [600], holdMs: 75000, period: 180, skip: 0, abba: false, raw: true, states: [st('sent'), st('glow', ['particles.glow']), st('all', ALL), st('glow after all', ['particles.glow'])] }),
     page('regime-scarf-m0', { m: 0, holds: [600], holdMs: 75000, period: 180, skip: 0, abba: false, raw: true, states: [st('sent'), st('scarf', ['rider.scarf']), st('all', ALL), st('scarf after all', ['rider.scarf'])] }),
   ],
+  // The instanced senders (the moment kit's glows and decals at 600 m, the lamplit line's lamps): the same 3 s blocks; and
+  // each sender sent alone after all held, an all-held block between each (so each starts from the same place).
+  regime2: [
+    page('regime-kit-m0', { m: 0, holds: [600], holdMs: 75000, period: 180, skip: 0, abba: false, raw: true, states: [st('sent'), st('kit', ['marquee.kit']), st('all', ALL), st('kit after all', ['marquee.kit'])] }),
+    page('regime-lamplit-m0', { m: 0, holds: [LINE], holdMs: 75000, period: 180, skip: 0, abba: false, raw: true, states: [st('sent'), st('lamplit', ['lamplit.']), st('all', ALL), st('lamplit after all', ['lamplit.'])] }),
+    page('regime-only-m0', {
+      m: 0,
+      holds: [600],
+      holdMs: 90000,
+      period: 180,
+      skip: 0,
+      abba: false,
+      raw: true,
+      states: [st('all', ALL), st('only kit', ALL.filter((x) => x !== 'marquee.kit')), st('all 2', ALL), st('only scarf', ALL.filter((x) => x !== 'rider.scarf')), st('all 3', ALL), st('only particles', ALL.filter((x) => x !== 'particles.'))],
+    }),
+  ],
   // Lanternfall's own: its sprites, puffs and pools, beside the five.
   lantern: [
     page('always-m4', {
