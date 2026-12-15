@@ -7738,3 +7738,28 @@ for each run, set pieces as the peaks, and room on the GPU spent on a sharper pi
      - ART.md 10's race words take the mend and the relabel's rule (`89f51120`, `719440cb`).
      - *Suites:* at `70fd4580`, 186 files and 3,152 tests; at `719440cb`, after the relabel's commit, 186 files and
        3,155 tests (`shots/r12/main/suite-main-q3d.log`); tsc clean on both.
+
+479. **Milestone 6 starts before F5, and the pools are made with no handling switch, as 454 item 2 rules** (the owner's
+     "keep going and finish", 15 December; briefs `9f215c37`, `f7bc2c3a`).
+     - *The order.* The brief puts F5, the owner's ride of the merged build, before milestone 6. The owner has not
+       ridden it, and has asked the round to finish. Milestone 6's parts that need no person start now. Those that
+       need the owner wait for F5: the people pass, the release, and any publish.
+       - `qa` runs CrazyGames' QA as round 11's did, on `9f215c37`: the matrix, the console and the SDK, round 11's
+         saves and records, the sound and the stickers, the family test (D6) and the guidelines sweep.
+       - `m1b` and `m2b`, the second readings, are already running (477, 478).
+     - *The pools.* 454 item 2: "If the owner has not ridden by the end of wave B, they are made with no handling
+       switch, and made again before the release if one is picked later." Wave B ended at 472. The owner's "Not yet"
+       answered whether any switch had been picked from the feel ride. It did not ask to hold the pools, so holding
+       F3 since 467 was my misreading.
+       - `p1` makes the eight pools, The Twelve, the slow riders and the stage medals on the window, with no handling
+         switch. It reads the balance before and after, prices the economy again (464's bar), and reads F3's open
+         items on the new pools: Lanternfall's ghosts at 575 m, Market Day's pool bar, the Serac and the Horseshoe.
+       - This puts no handling change in the game. If a pick comes at F5, F1 builds it into bit 30 and the pools are
+         made once more before the release.
+     - *The F5 page* is brought to `9f215c37`: the chip, the Daily, the race words and the boost tip, as `j1` and `q3`
+       left them. The build without the landing fix is rebuilt on the same commit (`91504911`, branch
+       `r12-f5-nolanding`, never merged).
+     - *Two wrong numbers fixed* (`aa29ebdf`): the F5 page credited the bit-30 rule to 457 (it is 454's), and `qa`'s
+       brief credited the old bests' mark to 451 (it is 454 item 2 and 467's). `qa` was told.
+     - *The report* (`notes/r12-report.md`) is drafted from 450 to 478. The figures of `m1b`, `m2b`, `qa` and `p1`
+       are filled in as each merges.
