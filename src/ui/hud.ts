@@ -48,20 +48,35 @@ export function chipHeld(st: { stood: boolean }, want: boolean, live: boolean, v
  *  higher thing in the top, its clock alone in its place (chipHeld); `yields`, held under a gate's row that hushes chips
  *  (archtags.ts ROW_HUSH_CHIP), out of sight; `paid`, holding a pay's figure (PaidHold). `want`: the chip is wanted
  *  (chipWanted); `fresh`: a new combo worth keeping runs. Under a row that hushes chips a live chip asks for nothing and a
- *  paid figure waits. */
-export function chipFrame(st: { stood: boolean }, hold: PaidHold, ask: Ask, want: boolean, fresh: boolean, now: number, v: Voice = voice): { live: boolean; held: boolean; yields: boolean; paid: boolean } {
+ *  paid figure waits. Written into `out`, the caller's (no object a frame, the critics' recheck r2), and returned. */
+export function chipFrame(out: ChipFrame, st: { stood: boolean }, hold: PaidHold, ask: Ask, want: boolean, fresh: boolean, now: number, v: Voice = voice): ChipFrame {
   const rowHolds = v.on && hushes(v.holderAsk('low')?.hush, 'chip');
-  const live = want && !rowHolds && v.state(ask);
-  const held = chipHeld(st, want, live, v.on);
-  const paid = !rowHolds && hold.frame(now, live || held, fresh, v);
-  return { live, held, yields: held && rowHolds, paid };
+  out.live = want && !rowHolds && v.state(ask);
+  out.held = chipHeld(st, want, out.live, v.on);
+  out.paid = !rowHolds && hold.frame(now, out.live || out.held, fresh, v);
+  out.yields = out.held && rowHolds;
+  return out;
+}
+/** Round 12 (q3): one frame of the combo's chip (chipFrame). */
+export interface ChipFrame {
+  live: boolean;
+  held: boolean;
+  yields: boolean;
+  paid: boolean;
 }
 
-/** Round 12 (q3): the paid chip's figure, written every frame it stands (Hud.update), so a second pay while the first's
- *  figure stands shows its own: written only as the chip turned paid, "Combo +161" stood under "+666" (the critic's q1).
- *  True when it wrote. */
-export function writePaid(t: Txt, paid: boolean, pts: number): boolean {
-  return paid && t.str(tr('hud.combo.plus', { n: fmt(pts) }));
+/** Round 12 (q3): the paid chip's figure, written on each frame it stands whose figure is not the one written
+ *  (`st.pts`, the caller's; -1 when not paid), so a second pay while the first's figure stands shows its own: written
+ *  only as the chip turned paid, "Combo +161" stood under "+666" (the critic's q1). Its words are made only when the
+ *  figure changes (the critics' recheck r2). True when it wrote. */
+export function writePaid(t: Txt, paid: boolean, pts: number, st: { pts: number }): boolean {
+  if (!paid) {
+    st.pts = -1;
+    return false;
+  }
+  if (pts === st.pts) return false;
+  st.pts = pts;
+  return t.str(tr('hud.combo.plus', { n: fmt(pts) }));
 }
 
 export const RIVAL_WORDS: ReadonlySet<string> = new Set(['lineWon', 'duelWon', 'heldOff']);
@@ -536,8 +551,11 @@ export interface SideWord {
   by?: boolean;
   /** Round 12 (q1): a rider past your wreck: it rides the crash's own line (Fx.side). */
   wreck?: boolean;
-  /** Round 12 (q3): a place step's reason (Hud.placeWhy): the next step retires it, waiting or standing (Fx.placeStepped). */
+  /** Round 12 (q3): a place step's reason (Hud.placeWhy): the next step withdraws it if it waits, or takes its line in
+   *  place if it stands (Fx.placeStepped). */
   step?: boolean;
+  /** Round 12 (q3): your pass back of a rider whose pass of you was shown: it waits longer for its turn (Fx.OWED_WAIT_MS). */
+  owed?: boolean;
   /** Round 12 (q3): runs once the word is on the screen (a step's rider who passed you is owed a pass back only once
    *  that pass was seen: PassBook.shown, the critic's q7). */
   shown?: () => void;
@@ -558,6 +576,9 @@ export function stepSays(prev: number, r: number, w: { lead: boolean; passed: bo
   if (Math.abs(r - prev) >= 2) return seen >= Math.abs(r - prev) ? 'many' : 'none';
   return agrees ? 'pass' : 'none';
 }
+
+/** The pass a place step waits to say as its reason (Hud.flashPass): its rider, which way, when, and its word. */
+type PassWhy = { name: string; kind: GhostKind; passed: boolean; lead: boolean; at: number; word: string };
 
 /** Round 12 (q3): a run's passes between the place's steps (Hud): who you passed and who passed you since the last step
  *  (a step of two or more places is said by how many only when that many went by, stepSays), and the riders whose pass of
@@ -638,8 +659,9 @@ export class Hud {
   onLayout: () => void = () => undefined;
   /** A race word for the callout line (the UI wires this to Fx.side): passes, being passed, news, the lead. */
   onSideLine: (w: SideWord) => void = () => undefined;
-  /** Round 12 (q3): the place stepped in a run (the UI wires this to Fx.placeStepped): the last step's words go. */
-  onPlaceStep: () => void = () => undefined;
+  /** Round 12 (q3): the place stepped in a run, with the step's words (null: the place says it). The UI wires this to
+   *  Fx.placeStepped: the last step's words go, or take these in place. */
+  onPlaceStep: (w: SideWord | null) => void = () => undefined;
   /** A line of the HUD's own for the callout line (Fx.pop): falls left, your best near. */
   onCallout: (label: string, tone: StyleTone) => void = () => undefined;
   /** Round 11 (clear4): the combo has just come up (Fx folds the line that started it into its figure). */
@@ -766,6 +788,10 @@ export class Hud {
   private chipWantF = false;
   /** Round 12 (q3): this combo's chip has stood (a live chip given way after is held, not gone; chipHeld). */
   private readonly chipStood = { stood: false };
+  /** Round 12 (q3): the chip's frame (chipFrame writes it), and the paid figure last written (writePaid): no object a
+   *  frame. */
+  private readonly chipF: ChipFrame = { live: false, held: false, yields: false, paid: false };
+  private readonly paidSt = { pts: -1 };
   /** Round 12 (q3): the live chip held: its clock alone in its place (is-held); under the gate's row, nothing (is-yield). */
   private readonly comboHeldF: Flag;
   private readonly comboYieldF: Flag;
@@ -820,7 +846,7 @@ export class Hud {
   private steppedAt = -1e9;
   private staleAt = -1;
   private placeAt = -1;
-  private passWhy: { name: string; kind: GhostKind; passed: boolean; lead: boolean; at: number; word: string } | null = null;
+  private passWhy: PassWhy | null = null;
   /** Round 12 (q3): the run's passes between steps, and the riders owed a pass back (PassBook). */
   private readonly book = new PassBook();
   private rivalSaid = { name: '', at: -1e9 };
@@ -1617,53 +1643,61 @@ export class Hud {
     // or not: the critic's q7, a pass back said in a count, or by the place alone, left its rider owed and a later pass of
     // them first.)
     const seen = this.book.seen(r < prev);
+    // (Your pass back of a rider whose pass of you was shown waits longer for its turn, read before the step answers it.)
+    const owed = w !== null && w.passed && !w.lead && this.book.owed.has(w.name);
     this.book.stepped();
     if (prev < 0) return;
-    // (Round 12, q3: the last step's words go with it, waiting or standing: m1's sheet had "You took the lead" up beside
-    // 3rd, and "Juno Vale passed you" said 1.7 s after the step it explained, beside the 3rd it had made.)
-    this.onPlaceStep();
-    const says = stepSays(prev, r, w, now, PASS_WHY_MS, seen);
+    // (Round 12, q3: the last step's words go with it, waiting or standing, or take this step's words in place: m1's sheet
+    // had "You took the lead" up beside 3rd, and "Juno Vale passed you" said 1.7 s after the step it explained, beside
+    // the 3rd it had made.)
+    this.onPlaceStep(this.stepWord(stepSays(prev, r, w, now, PASS_WHY_MS, seen), prev, r, w, of, owed));
+  }
+  /** Round 12 (q3): a place step's words, said to screen readers here (null: the place says it, "3rd of 6"). */
+  private stepWord(says: 'lead' | 'pass' | 'many' | 'none', prev: number, r: number, w: PassWhy | null, of: number, owed: boolean): SideWord | null {
     if (says === 'many') {
       // (Round 12, q3: a step of two or more places is never one rider's: it says how many, as the place's tick does.)
       if (w && !w.lead && voice.log) voice.dropped({ id: 'pass', words: w.name, dest: DEST.place }, 'room');
       const n = Math.abs(r - prev);
       const t = tr(r < prev ? 'hud.call.passedN' : 'hud.call.passedByN', { n });
       this.say(t);
-      this.onSideLine({ text: t, tone: 'normal', key: MANY_KEY, by: r > prev || undefined, wreck: this.wreckNowF || undefined, step: true });
-      return;
+      return { text: t, tone: 'normal', key: MANY_KEY, by: r > prev || undefined, wreck: this.wreckNowF || undefined, step: true };
     }
     if (says === 'none' || w === null) {
       if (w && voice.log) voice.dropped({ id: 'pass', words: w.name || tr('hud.call.lead'), dest: DEST.place }, 'room');
       // (Screen readers hear the step as the place: "3rd of 6".)
       this.say(`${ordinal(r)} ${tr('hud.place.of', { n: of })}`);
-      return;
+      return null;
     }
     if (says === 'lead') {
       this.say(tr('hud.call.lead'));
-      this.onSideLine({ text: tr('hud.call.lead'), tone: 'big', key: LEAD_KEY, step: true });
-      return;
+      return { text: tr('hud.call.lead'), tone: 'big', key: LEAD_KEY, step: true };
     }
     // (A rider past your wreck rides the crash's own line, Fx.side.)
-    this.sayPass(w.name, w.kind, w.passed, w.word, this.wreckNowF, true);
+    const word = this.passWord(w.name, w.kind, w.passed, w.word, this.wreckNowF, true);
+    if (owed) word.owed = true;
+    return word;
   }
 
   /** A pass's or a rival's line, said (flashPass; in a run, the place's step: placeWhy). */
-  private sayPass(name: string, kind: GhostKind, passed: boolean, word: string, wreck = false, step = false): void {
+  private sayPass(name: string, kind: GhostKind, passed: boolean, word: string): void {
+    this.onSideLine(this.passWord(name, kind, passed, word));
+  }
+  /** A pass's words, said to screen readers here; `step`: a place step's reason. */
+  private passWord(name: string, kind: GhostKind, passed: boolean, word: string, wreck = false, step = false): SideWord {
     const shown = shownName(name, kind);
     if (!passed) {
       const t = tr('hud.call.passedBy', { name: shown });
       this.say(t);
       // (Round 12, q3: owed a pass back once this pass is on the screen, not when it is asked: a word cut at the next step,
       // or dropped, was never seen, the critic's q7.)
-      this.onSideLine({ text: t, tone: 'normal', key: name, name: shown, by: true, wreck: wreck || undefined, step: step || undefined, shown: step ? () => this.book.shown(name) : undefined });
-      return;
+      return { text: t, tone: 'normal', key: name, name: shown, by: true, wreck: wreck || undefined, step: step || undefined, shown: step ? () => this.book.shown(name) : undefined };
     }
     // (Round 10, wave B: inside a sentence your best is "your best", "You passed your best"; the tag keeps its capital.)
     const mid = kind === 'you' ? tr('say.yourBest') : shown;
     // (Round 11, first2: a duel won mid-run is 'You left Mila behind'; 'You beat Mila' is the finish's alone.)
     const t = word === 'lineWon' ? tr('hud.call.beat', { name: mid }) : word === 'duelWon' ? tr('hud.call.leftBehind', { name: mid }) : word === 'heldOff' ? tr('hud.call.heldOff', { name: mid }) : tr('hud.call.passed', { name: mid });
     this.say(t);
-    this.onSideLine({ text: t, tone: STRONG_WORDS.has(word) ? 'big' : 'normal', key: word === 'slung' ? SLUNG_KEY : name, name: shown, step: step || undefined });
+    return { text: t, tone: STRONG_WORDS.has(word) ? 'big' : 'normal', key: word === 'slung' ? SLUNG_KEY : name, name: shown, step: step || undefined };
   }
 
   /**
@@ -2169,7 +2203,7 @@ export class Hud {
     // both of m1's Q6c critics. No words: not a thing to the Voice or the count; its clock a box the tags keep off.)
     // (Round 12, q1: a combo paid: the chip leaves holding its figure, beside the places, so the trace never waits on the
     // top: DECISIONS 462, the critics' recheck n3.)
-    const cf = chipFrame(this.chipStood, this.paidHold, this.asks.combo, this.chipWantF, c.active && comboWorth(c.chain, stake), now);
+    const cf = chipFrame(this.chipF, this.chipStood, this.paidHold, this.asks.combo, this.chipWantF, c.active && comboWorth(c.chain, stake), now);
     const live = cf.live;
     const held = cf.held;
     const paid = cf.paid;
@@ -2183,7 +2217,7 @@ export class Hud {
         this.lastTimer = 0;
       }
     }
-    if (writePaid(this.comboPts, paid, this.paidHold.pts)) moved = true;
+    if (writePaid(this.comboPts, paid, this.paidHold.pts, this.paidSt)) moved = true;
     if (this.comboOn.set(showCombo)) {
       moved = true;
       if (showCombo && !reduced()) play(this.comboEl, [{ opacity: 0, transform: 'translateY(-6px) scale(0.94)' }, { opacity: 1, transform: 'none' }], { duration: 240, easing: EASE_OUT });
