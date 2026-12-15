@@ -27,13 +27,27 @@ stop_port() { for pid in $(netstat -ano | grep -E "127\.0\.0\.1:$1 .*LISTENING" 
 wait_port() { for i in $(seq 1 120); do curl -s -o /dev/null "http://127.0.0.1:$1/" && return 0; sleep 1; done; say "port $1 never came up"; return 1; }
 HELD=0
 SERVERS=""
+# (20:49, the main lane: at 20:03 this guard died on "fork: retry: Resource temporarily unavailable" right after
+# lost-trial, and the slot stayed held 46 min. The give is now tried until the slot no longer names this lane, up to
+# twelve times 5 s apart, on every give and on any exit; HUP, INT and TERM run the same cleanup.)
+give_slot() {
+  local i
+  for i in 1 2 3 4 5 6 7 8 9 10 11 12; do
+    bash "$SLOT" give "$LANE" >/dev/null 2>&1
+    bash "$SLOT" who 2>/dev/null | grep -q "^slot[12]: $LANE " || return 0
+    sleep 5 2>/dev/null
+  done
+  say "could not give the slot back after twelve tries"
+  return 1
+}
 cleanup() {
   playwright-cli -s="$S" close >/dev/null 2>&1
-  [ "$HELD" = 1 ] && bash "$SLOT" give "$LANE" >/dev/null 2>&1
+  [ "$HELD" = 1 ] && give_slot
   stop_port 4916; stop_port 4917
   say "cleaned up"
 }
 trap cleanup EXIT
+trap 'exit 1' HUP INT TERM
 # One look: HS BAT DOTA CPU TOPS AUTOS
 look() {
   local l
@@ -171,7 +185,7 @@ try() {
 }
 give() {
   playwright-cli -s="$S" close >/dev/null 2>&1
-  bash "$SLOT" give "$LANE" >/dev/null; HELD=0; OPEN=""; MINE=""
+  give_slot && HELD=0; OPEN=""; MINE=""
   say "$1: gave the slot back"
   sleep 11
 }
