@@ -491,16 +491,13 @@ export class Fx {
     else this.line(text, 0, w.tone, { race: w.key, back, who: w.name, stepped, step: w.step });
   }
 
-  /**
-   * Round 12 (q3): the place stepped: the words of its last step go, standing (at once) or waiting (withdrawn, their fact
-   * the place's). Each step's words are true of the place beside them: m1's sheet had "You took the lead" up beside 3rd,
-   * and "Juno Vale passed you" said 1.7 s after the step it explained.
-   */
   /** Round 12 (q3): the place stepped (Hud.onPlaceStep), with its words `w` (null: the place says it). The last step's
    *  words go: waiting, withdrawn (their fact the place's); standing on the line, they take the new step's words in place
-   *  (relabel: the same line, its life again, no new thing spent), or with none they go. So a step's words, granted late,
-   *  are never cut to a flash that spends the 1.5 s rule, and never stand beside a later step's place (the critics' q3
-   *  and r1). A rider past your wreck still rides the crash's line (Fx.side). */
+   *  (relabel: the same line, its life again, a new thing to the Voice, Voice.relabel), or with none they go. So a step's
+   *  words are never left beside a later step's place: m1's sheet had "You took the lead" up beside 3rd, and "Juno Vale
+   *  passed you" said 1.7 s after the step it explained (the critics' q3 and r1). Under a lesson's or the gate's row's
+   *  reserve the old words go, and the place says the step. A rider past your wreck still rides the crash's line
+   *  (Fx.side). */
   placeStepped(w: SideWord | null = null): void {
     const top = this.items[this.items.length - 1];
     let take: Callout | undefined;
@@ -521,8 +518,16 @@ export class Fx {
       return;
     }
     this.tagNext = null;
+    const text = w.text.trim();
+    // (Round 12, q3, the critics' second recheck s1: new words are a new thing, and the Voice is told, so the next new
+    // thing, a card waiting or a rider's tag, gives them their read time. Where no new thing may come, the old words go.)
+    if (take.vid !== undefined && !this.voice.relabel(take.vid, text)) {
+      this.leave(take, true);
+      if (this.voice.log) this.voice.dropped({ id: take.vid, words: text, dest: DEST.place }, 'room');
+      return;
+    }
     const now = performance.now();
-    this.relabel(take, w.text.trim(), w.tone, now, w.name, now);
+    this.relabel(take, text, w.tone, now, w.name, now);
     take.race = w.key;
     take.step = true;
     if (take.vid !== undefined) this.stepVids.push(take.vid);

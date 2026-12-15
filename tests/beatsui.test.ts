@@ -1533,7 +1533,63 @@ describe("The critics' recheck (q1)", () => {
     s.warm(1700);
     expect(says(s, 'You passed', 'Your best')).toBe(true);
     expect(voice.drops.some((d) => d.dest === DEST.place && /Your best/.test(d.words))).toBe(false);
+  });
+
+  // (Round 12, q3, the critics' second recheck s3: the owed wait itself, past a card that outlasts the 2 s any race word
+  // waits: m1's "Your best passed you" the last word said of that rider.)
+  it('your owed pass back waits out a card standing past 2 s, and is said before 3.5 s', () => {
     expect(OWED_WAIT_MS).toBeGreaterThan(PLACE_GAP_MS);
+    const s = sit(3);
+    s.warm(2000);
+    const p = passHud(s);
+    p.pass('Your best', false);
+    p.step(3, 4);
+    s.warm(300);
+    expect(p.h.book.owed.has('Your best')).toBe(true);
+    s.warm(3000);
+    // A race's card (rank 70, over any race word) takes the top and stands 2.8 s; 0.3 s in, the step of your pass back.
+    voice.event({ id: 'card:probe', place: 'top', rank: RANK.raceCard, sys: 'race', words: 'Catch Pip Thistle', wait: 1000 }, { show: noop });
+    s.warm(300);
+    expect(voice.stands('card:probe')).toBe(true);
+    p.pass('Your best', true);
+    p.step(4, 3);
+    const t0 = s.t();
+    let at = -1;
+    while (s.t() - t0 < 4000 && at < 0) {
+      if (s.t() - t0 >= 2500 && voice.stands('card:probe')) voice.done('card:probe');
+      s.step();
+      if (says(s, 'You passed', 'Your best')) at = s.t() - t0;
+    }
+    expect(at).toBeGreaterThan(2000);
+    expect(at).toBeLessThan(OWED_WAIT_MS);
+    expect(voice.drops.some((d) => d.dest === DEST.place && /Your best/.test(d.words))).toBe(false);
+  });
+
+  // (Round 12, q3, the critics' second recheck s3: a rider past your wreck rides the crash's line or waits as its own,
+  // never taking a standing step line in place; with no crash line up, the last wreck step's words go.)
+  it("a wreck's step does not take the last step's line in place: those words go, and the wreck's ask anew", () => {
+    const s = sit(3);
+    s.warm(2000);
+    const p = passHud(s);
+    p.h.wreckNowF = true;
+    type Item = { vid?: string; label: string };
+    const items = (): Item[] => (s.fx as unknown as { items: Item[] }).items;
+    p.pass('Juno Vale', false);
+    p.step(3, 4);
+    s.warm(300);
+    expect(says(s, 'Juno Vale', 'passed you')).toBe(true);
+    const line = items()[items().length - 1];
+    const vid = line.vid ?? '';
+    s.warm(500);
+    p.pass('Mila Hart', false);
+    p.step(4, 5);
+    expect(items()).not.toContain(line);
+    expect(voice.stands(vid)).toBe(false);
+    // (Its own line asks the Voice, a new thing 1.5 s from the last.)
+    expect(says(s, 'Mila Hart')).toBe(false);
+    s.warm(1200);
+    expect(says(s, 'Mila Hart', 'passed you')).toBe(true);
+    expect(items()[items().length - 1]).not.toBe(line);
   });
 
   it("a step's words still waiting at the next step are withdrawn; standing, they take the new step's words in place", () => {
@@ -1554,29 +1610,66 @@ describe("The critics' recheck (q1)", () => {
     expect(says(s, 'Juno Vale')).toBe(false);
     s.warm(2000);
     // Granted late (1.2 s after their step, behind a race's result 0.3 s before it) and standing at the next step, 1.8 s
-    // after the first: the new step's words take that line in place, no new line and no new thing asked of the Voice.
+    // after the first: the new step's words take that line in place, no new line, and the Voice is told: new words are a
+    // new thing (the critics' second recheck s1).
     busy(s, 'Old Wren');
     p.pass('Juno Vale', false);
     p.step(4, 5);
     s.warm(1650);
     expect(says(s, 'Juno Vale', 'passed you')).toBe(true);
     const line = items()[items().length - 1];
-    const vid = line.vid;
+    const vid = line.vid ?? '';
     s.warm(150);
     const drops = voice.drops.length;
     p.pass('Tundra Xavi', false);
     p.step(5, 6);
+    const at = s.t();
     expect(items()[items().length - 1]).toBe(line);
     expect(line.vid).toBe(vid);
     expect(says(s, 'Tundra Xavi', 'passed you')).toBe(true);
     expect(says(s, 'Juno Vale')).toBe(false);
     expect(voice.drops.length).toBe(drops);
-    // It stands its life again, and the next step with no words retires it.
+    // (The Voice holds the new words, standing from now, and the rider shown passing you is owed a pass back.)
+    const st = voice.standing().find((x) => x.id === vid);
+    expect(st?.words).toMatch(/Tundra Xavi/);
+    expect(st?.since).toBe(at);
+    expect(p.h.book.owed.has('Tundra Xavi')).toBe(true);
+    // (A card asked now waits out its 1.5 s from the new words, not from the old words' grant 0.15 s before.)
+    let cardAt = -1;
+    voice.event({ id: 'card:probe', place: 'top', rank: RANK.raceCard, sys: 'race', words: 'Catch Pip Thistle', wait: 3000 }, { show: () => (cardAt = s.t()) });
+    // It stands its life again, and the card takes the top only after the 1.5 s.
     s.warm(1000);
     expect(says(s, 'Tundra Xavi')).toBe(true);
-    p.step(6, 5);
+    while (cardAt < 0 && s.t() - at < 3000) s.step();
+    expect(cardAt - at).toBeGreaterThanOrEqual(NEWS_MS);
+    voice.done('card:probe');
+  });
+
+  it("a step's words that would take the line in place under a lesson's reserve let the old words go, and the place says it", () => {
+    const s = sit(3);
+    s.warm(2000);
+    const p = passHud(s);
+    type Item = { vid?: string; label: string };
+    const items = (): Item[] => (s.fx as unknown as { items: Item[] }).items;
+    p.pass('Juno Vale', false);
+    p.step(4, 5);
+    s.warm(300);
+    expect(says(s, 'Juno Vale', 'passed you')).toBe(true);
+    const line = items()[items().length - 1];
+    s.warm(400);
+    // A lesson is coming: no new thing under it, so no new words on a standing line either.
+    voice.reserve(RANK.lesson);
+    s.step();
+    voice.reserve(RANK.lesson);
+    expect(items()[items().length - 1]).toBe(line);
+    p.pass('Tundra Xavi', false);
+    p.step(5, 6);
+    expect(items()).not.toContain(line);
     s.warm(50);
+    expect(says(s, 'Juno Vale')).toBe(false);
     expect(says(s, 'Tundra Xavi')).toBe(false);
+    expect(voice.drops.some((d) => d.dest === DEST.place && /Tundra Xavi/.test(d.words))).toBe(true);
+    expect(p.h.book.owed.has('Tundra Xavi')).toBe(false);
   });
 
   // (Round 12, q3: the critic's q4: two ghosts come ready ahead step the place down two with no one going by.)

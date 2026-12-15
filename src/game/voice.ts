@@ -490,6 +490,32 @@ export class Voice {
     return true;
   }
 
+  /**
+   * Round 12 (q3): a standing thing's speaker rewrites its words in place, now (a place step's words over the last
+   * step's, Fx.placeStepped): true when it may. New words are a new thing, as change has it and the count reads it: they
+   * count as news (the next new thing waits its 1.5 s from here) and stand from now (a higher thing takes them only after
+   * their TAKE_MS). Unlike change, they do not wait out the 1.5 s since the last new thing: the place has stepped, and the
+   * old words are untrue beside it. Under a lesson's or the gate's row's reserve, or a standing thing that hushes their
+   * kind, no new thing may come: false, and the speaker lets the old words go (the critics' second recheck, s1).
+   */
+  relabel(id: string, words: string): boolean {
+    if (!this.on) return true;
+    const s = this.stand.get(id);
+    if (!s) return false;
+    const key = newsKey(id, words);
+    const fresh = key !== s.key && !this.back(key);
+    if (fresh) {
+      if (s.ask.rank < Math.max(this.reserved, this.reservedAsk)) return false;
+      const kind = s.ask.kind;
+      if (kind !== undefined) for (const o of this.stand.values()) if (o !== s && hushes(o.ask.hush, kind) && this.hushing(o)) return false;
+    }
+    s.ask = { ...s.ask, words };
+    s.key = key;
+    s.since = this.t;
+    if (fresh) this.news();
+    return true;
+  }
+
   /** An event asks to be said: `hooks.show` runs when it is granted (at once when the Voice is off). */
   event(a: Ask, hooks: Hooks): void {
     if (!this.on) {
