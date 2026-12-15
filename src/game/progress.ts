@@ -129,6 +129,13 @@ export function liveMissionViews(s: MissionState, sum: RunSummary, ctx: MissionC
 
 /** The next unlock to work toward: the next mountain by lifetime ghosts passed, then the cheapest
  *  sled you do not own (gifts to go, 0 once affordable), then null. */
+/** Round 12 (q3): the ghosts a mountain opened on this settle says were beaten over your runs: your own count, never
+ *  the mountain's mark (m1's R6d, 10 of 10 readers: run 2's card said 4, run 3's 12 and 18, each the mark, under the
+ *  words "over your runs"). */
+export function beatenOverRuns(passed: number, need: number): number {
+  return Math.max(need, Math.round(passed));
+}
+
 export function nextUnlock(d: SaveData): ResultsNextUnlock | null {
   const mtn = GHOST_LADDER.find((x) => x.unlockGhosts > d.ghostsPassed);
   if (mtn) return { kind: 'mountain', name: mountainName(mtn.id), biome: biomeForSeed(mtn.seed), have: Math.max(0, d.ghostsPassed), need: mtn.unlockGhosts };

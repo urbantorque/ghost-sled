@@ -236,6 +236,8 @@ interface LineOpts {
   tag?: LineTag;
   /** Called with the line once it is on the slot (at once, or when the Voice grants it). */
   made?: (c: Callout) => void;
+  /** Round 12 (q3): a paid combo's line (cashIn): it never folds with another line, nor another into it. */
+  bank?: boolean;
 }
 
 interface Callout {
@@ -274,6 +276,8 @@ interface Callout {
   take?: boolean;
   /** Round 12 (q1): its id with the Voice. */
   vid?: string;
+  /** Round 12 (q3): a paid combo's line (LineOpts.bank). */
+  bank?: boolean;
 }
 
 export class Fx {
@@ -312,6 +316,8 @@ export class Fx {
   private tagNext: LineTag | null = null;
   /** Round 12 (q1): the Voice id of the line last asked (cashIn: the score joins its paid line). */
   private lastVid = '';
+  /** Round 12 (q3): the Voice id of the last paid combo's line, standing or waiting (cashIn retires it). */
+  private bankVid = '';
   /** Round 12 (q1): the Voice id of the last loss line asked ("Combo lost"): a wreck's pass rides it (wreckTag). */
   private lostVid = '';
 
@@ -538,7 +544,7 @@ export class Fx {
       return null;
     }
     // A repeat of the newest label folds into it: one line with summed points and a count pip more.
-    const fold = !g && top !== undefined && top.label === text && (top.tone === 'lost') === (tone === 'lost') && top.raf === 0 && foldLife(top.up, now) > 0;
+    const fold = !g && top !== undefined && o.bank !== true && top.bank !== true && top.label === text && (top.tone === 'lost') === (tone === 'lost') && top.raf === 0 && foldLife(top.up, now) > 0;
     // A loss line, a second best, a perfect landing, a race word, or a payoff over a payoff waits behind a payoff line
     // that has only just landed rather than erasing it, and takes the slot once that line has had its moment.
     const waits = tone === 'lost' || tone === 'best' || tone === 'perfect' || race !== undefined || (tone === 'big' && top?.tone === 'big' && top.race === undefined);
@@ -589,7 +595,7 @@ export class Fx {
 
     const wrap = h('div', 'gs-call-wrap', inner);
     this.slot.append(wrap);
-    const item: Callout = { wrap, inner, label: text, tone, count, points: pts, countEl, ptsEl, tEl, race, who: o.who, flow, born: now, up: now, arrived: o.back ?? now, stepped: o.stepped === true, due: 0, anim: null, timer: 0, raf: 0, vid: o.vid };
+    const item: Callout = { wrap, inner, label: text, tone, count, points: pts, countEl, ptsEl, tEl, race, who: o.who, flow, born: now, up: now, arrived: o.back ?? now, stepped: o.stepped === true, due: 0, anim: null, timer: 0, raf: 0, vid: o.vid, bank: o.bank };
     this.fill(item);
 
     // Beyond the line limit, the lowest-ranked (then the oldest) collapses. The previous newest becomes the older line
@@ -659,7 +665,9 @@ export class Fx {
       return null;
     }
     const top = this.items[this.items.length - 1];
-    if (top && top.label === text && (top.tone === 'lost') === (tone === 'lost') && top.raf === 0 && foldLife(top.up, now) > 0) return this.foldTop(top, text, points, tone, now);
+    // (Round 12, q3: never a paid combo's line, either way: m1's critics read "Combo +16,226" beside the chip's "+666",
+    // two combos' pay folded into one figure no chip ever showed.)
+    if (top && o.bank !== true && top.bank !== true && top.label === text && (top.tone === 'lost') === (tone === 'lost') && top.raf === 0 && foldLife(top.up, now) > 0) return this.foldTop(top, text, points, tone, now);
     const id = `line:${++this.seq}`;
     this.lastVid = id;
     if (tone === 'lost') this.lostVid = id;
@@ -1018,15 +1026,33 @@ export class Fx {
       };
       step();
     };
+    // (Round 12, q3: one figure to a combo. A new pay retires the last one's line, standing or waiting: the chip holds the
+    // newest pay, and m1's sheet had "Combo +16,065" wait behind the lantern's card while the chip took the next pay's
+    // "+666", then go up under it. Its points are in the run's, on Details.)
+    this.retireBank();
     const was = this.lastVid;
     // (From run 11 the score rides it: it stands BANK_LIFE_MS, so the score does its 1.5 s and more, the critics' recheck n4.)
     const life = b.tier > 0 || scoreSaid(this.hud.runNo, this.voice.points) ? BANK_LIFE_MS : LIFE_MS;
-    this.line(tr(best ? 'hud.call.bestCombo' : 'hud.call.combo'), b.points, best ? 'best' : 'big', { force: true, life, tag, made: roll });
+    this.line(tr(best ? 'hud.call.bestCombo' : 'hud.call.combo'), b.points, best ? 'best' : 'big', { force: true, life, tag, made: roll, bank: true });
     // (Round 12, q1: from run 11 the score rides the line that pays it, DECISIONS 462: joined to it, uncounted. And the chip
     // leaves holding the figure, under the line while it stands, alone if the line never gets the top.)
     const vid = this.voice.on && this.lastVid !== was ? this.lastVid : undefined;
+    this.bankVid = vid ?? '';
     this.hud.showScore(false, undefined, vid, true);
     this.hud.paid?.(b.points, vid);
+  }
+
+  /** Round 12 (q3): the last paid combo's line goes: standing, at once (fast); waiting, withdrawn, its figure to Details. */
+  private retireBank(): void {
+    const id = this.bankVid;
+    this.bankVid = '';
+    if (id === '') return;
+    const c = this.items.find((x) => x.vid === id);
+    if (c) this.leave(c, true);
+    else if (this.voice.waits(id)) {
+      if (this.voice.log) this.voice.dropped({ id, words: tr('hud.call.combo'), dest: DEST.detailsPoints }, 'cut');
+      this.voice.cancel(id);
+    }
   }
 
   /**

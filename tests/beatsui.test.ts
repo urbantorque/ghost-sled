@@ -1347,6 +1347,56 @@ describe("The critics' recheck (q1)", () => {
   const pass = { text: 'Juno Vale passed you', tone: 'normal' as const, key: 'Juno Vale', name: 'Juno Vale', by: true, wreck: true };
 
   // (n0, n2: the pass was said after the results opened, a second new thing inside 1.5 s of "Combo lost".)
+  // (Round 12, q3: m1's sheet, keys run 1 at 38 to 42 s: "Combo +16,065" waited behind the lantern's card while the chip
+  // took the next pay's "+666", went up under it, and then took a third pay's 161 in a fold, "Combo +16,226", a figure
+  // no chip showed. Both critics of Q6c: the figures disagree.)
+  it('a paid figure ties to its combo: a new pay retires the last one\'s line, waiting or standing, and no paid line folds', () => {
+    const s = sit(3);
+    s.warm(2000);
+    type Item = { label: string; points: number; vid?: string };
+    const items = (): Item[] => (s.fx as unknown as { items: Item[] }).items.filter((c) => c.label.startsWith('Combo'));
+    const seen = new Set<number>();
+    let last = 0;
+    const watch = (ms: number): void => {
+      const end = s.t() + ms;
+      while (s.t() < end) {
+        s.step();
+        // (Every paid line standing says the newest pay, the one the chip holds.)
+        for (const c of items()) {
+          seen.add(c.points);
+          expect(c.points).toBe(last);
+          if (s.chip() > 0) expect(s.chip()).toBe(c.points);
+        }
+      }
+    };
+    // A card has the top: the first pay's line waits behind it.
+    s.notices.stageLine('Stage 1', '1:00.8', null, null, '1');
+    watch(300);
+    s.router.handle([bank(16_065)]);
+    last = 16_065;
+    watch(500);
+    expect(items()).toEqual([]);
+    // The next pay while it waits: it is withdrawn, its figure for Details, and the chip holds the new one.
+    s.router.handle([bank(666)]);
+    last = 666;
+    expect(voice.drops.some((d) => d.words.startsWith('Combo') && d.why === 'cut')).toBe(true);
+    // (The card outlasts its wait here: dropped to Details, as any paid line given no room.)
+    watch(5000);
+    expect(s.card()).toBeNull();
+    // A pay with the top free goes up; a fourth while it stands: the third goes at once, the fourth is said alone, never
+    // summed.
+    s.router.handle([bank(2_220)]);
+    last = 2_220;
+    watch(1600);
+    expect(items().length).toBe(1);
+    s.router.handle([bank(161)]);
+    last = 161;
+    expect(items()).toEqual([]);
+    watch(4000);
+    expect(seen.has(2_220) && seen.has(161)).toBe(true);
+    expect([...seen].every((p) => [666, 2_220, 161].includes(p))).toBe(true);
+  });
+
   it('a wreck\'s pass rides the crash\'s own line: said under "Combo lost" before the results open, nothing new after it', () => {
     for (const results of [CRASH_RESULTS_REDUCED_MS, CRASH_RESULTS_MS, CRASH_PACK_MAX_MS]) {
       for (const after of [0, 300, 700]) {

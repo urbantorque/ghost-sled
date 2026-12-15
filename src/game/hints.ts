@@ -110,6 +110,12 @@ export const BOOST_UP_S = 6;
 export const BOOST_SHOWS = 2;
 /** Round 11 (clear3): on run 1 the boost's tip waits for this many cells lit, so the tip never spends the only save. */
 export const BOOST_CELLS_RUN1 = 2;
+/** Round 12 (q3): the boost's tip starts only after this long (s) with nothing between it and its moment: a beat in which
+ *  a fall or a save still stops it (m1's sheet: "Tap here to boost" up 0.2 s before a crash's save took a cell, read as
+ *  the tap's doing). */
+export const BOOST_SETTLE_S = 1;
+/** Round 12 (q3): and never within this long (s) after a fall or a save. */
+export const BOOST_CALM_S = 3;
 /** The landing: from this long (s) before touchdown, on a flight of at least FLIGHT_S all told, three times a run. */
 export const LAND_CUE_S = 0.9;
 export const FLIGHT_S = 1.2;
@@ -312,9 +318,17 @@ export class HintCoach {
   private lensIn = false;
   /** Round 11 (clear3): seconds since run 1's three lessons were done (COMBO_AFTER_S). */
   private doneFor = 0;
+  /** Round 12 (q3): seconds since a fall or a save (a tumble, or a cell gone with no boost), and the cells last frame. */
+  private calm = Infinity;
+  private lastCells: number | undefined = undefined;
+  /** Round 12 (q3): seconds the boost's tip has had its moment, not yet up (BOOST_SETTLE_S). */
+  private boostFor = 0;
 
   /** A new run: nothing up, the per-run caps start over. */
   reset(): void {
+    this.calm = Infinity;
+    this.lastCells = undefined;
+    this.boostFor = 0;
     this.wakeFor = 0;
     this.lensIn = false;
     this.doneFor = 0;
@@ -442,7 +456,11 @@ export class HintCoach {
     // game's own advice spent the only save, and "Wipeout: lantern empty" followed.)
     const spare = f.runs >= 1 || f.cells === undefined || f.cells >= BOOST_CELLS_RUN1;
     // (Round 12, q2, d6: and not with a gate's tip coming up, GATE_SOON_M: the gate's is the moment's.)
-    if (!want && open('dash') && !learned.includes('dash') && boostLeft && f.lit && spare && f.litCard !== false && quiet('dash') && steerDone && firstDone && (up('dash') || f.straight !== false) && (up('dash') || !gateSoon)) want = 'dash';
+    const boostMay = !want && open('dash') && !learned.includes('dash') && boostLeft && f.lit && spare && f.litCard !== false && quiet('dash') && steerDone && firstDone && (up('dash') || f.straight !== false) && (up('dash') || !gateSoon);
+    // (Round 12, q3: not around a fall or a save, BOOST_CALM_S after one and BOOST_SETTLE_S of its moment first.)
+    // (A hop pauses it: a jump is part of the ride; anything else that takes the moment starts it again.)
+    this.boostFor = this.calm === 0 || up('dash') ? 0 : boostMay ? this.boostFor + f.dt : f.grounded ? 0 : this.boostFor;
+    if (boostMay && this.calm > 0 && (up('dash') || (this.calm >= BOOST_CALM_S && this.boostFor >= BOOST_SETTLE_S))) want = 'dash';
 
 
     // The wake (from run 2): "Stay in their wake" the first time in one; held WAKE_HOLD_S with it up, it is done.
@@ -552,6 +570,10 @@ export class HintCoach {
     if (this.shown !== 'steer') this.sinceSteer += f.dt;
     if (!this.lensIn && (f.lensNear !== false || f.timer >= LENS_WAIT_S)) this.lensIn = true;
     this.air = f.grounded ? 0 : this.air + f.dt;
+    // (Round 12, q3: a fall or a save: a tumble, or a cell gone with no boost spending it.)
+    const saved = f.cells !== undefined && this.lastCells !== undefined && f.cells < this.lastCells && f.dashed !== true;
+    this.lastCells = f.cells;
+    this.calm = f.tumbling === true || saved ? 0 : this.calm + f.dt;
     const asked = this.want(f, h, seen);
     const learned = asked.learned;
     let want = asked.want;
@@ -577,7 +599,8 @@ export class HintCoach {
       (((s === 'spin' || s === 'flip' || s === 'stomp') && f.grounded) ||
         // (Round 11, clear3: and on run 1 once a save has taken the spare cell. The third reading had "Press to boost" up
         // at two cells, a crash saved 0.4 s later, the boost spending the last, and "Wipeout: lantern empty" 4 s on.)
-        (s === 'dash' && (!f.lit || (f.runs < 1 && f.cells !== undefined && f.cells < BOOST_CELLS_RUN1))) ||
+        // (Round 12, q3: and at once at a fall or a save, whatever it left lit: the tip is never read as the save's cause.)
+        (s === 'dash' && (!f.lit || this.calm === 0 || (f.runs < 1 && f.cells !== undefined && f.cells < BOOST_CELLS_RUN1))) ||
         (s === 'pop' && (f.airTicks > JUMP_AIR_TICKS || (!f.action && this.air <= HOP_S))) ||
         (s === 'charm' && (f.gateIn ?? Infinity) > GATE_TIP_M) ||
         // (Round 11, clear3: not before its hold. Gone the frame the wake broke, "Stay in their wake" was up 0.1 s, a

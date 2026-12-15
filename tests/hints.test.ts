@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BOOST_DONE_S, BOOST_SHOWS, COMBO_AFTER_S, CROUCH_HELD_S, CROUCH_UP_S, GAP_S, GATE_TIP_M, HINT_HOLD_S, HintCoach, JUMP_AIR_TICKS, LAND_SHOWS, LENS_WAIT_S, LIP_SHOWS, REST_S, RETIRE_RING_RUNS, RETIRE_RUNS, STEER_REST_S, STEER_SHOWS, STEER_UP_S, TIP_READ_S, TIP_RETIRE_RUNS, WAKE_HOLD_S, type HintCounts, type HintFrame, type HintStep } from '../src/game/hints';
+import { BOOST_CALM_S, BOOST_DONE_S, BOOST_SETTLE_S, BOOST_SHOWS, COMBO_AFTER_S, CROUCH_HELD_S, CROUCH_UP_S, GAP_S, GATE_TIP_M, HINT_HOLD_S, HintCoach, JUMP_AIR_TICKS, LAND_SHOWS, LENS_WAIT_S, LIP_SHOWS, REST_S, RETIRE_RING_RUNS, RETIRE_RUNS, STEER_REST_S, STEER_SHOWS, STEER_UP_S, TIP_READ_S, TIP_RETIRE_RUNS, WAKE_HOLD_S, type HintCounts, type HintFrame, type HintStep } from '../src/game/hints';
 import { defaultSave, merge } from '../src/game/save';
 import type { HintKind } from '../src/ui/contract';
 
@@ -164,12 +164,13 @@ describe('the first ride: steer, crouch, jump', () => {
     // (Round 11, first2: and not before the lantern's card has been seen.)
     for (const o of [{ near: true }, { busy: true }, { setPiece: true }, { drifting: true }, { chased: true }, { litCard: false }]) expect(shows(play(new HintCoach(), h, () => first({ timer: 20, lit: true, ...o }), 2)), JSON.stringify(o)).toEqual([]);
     const d = new HintCoach();
-    expect(shows(play(d, h, () => first({ timer: 20, lit: true }), 1))).toEqual(['dash']);
+    // (Round 12, q3: after BOOST_SETTLE_S of its moment, a beat in which a fall or a save still stops it.)
+    expect(shows(play(d, h, () => first({ timer: 20, lit: true }), BOOST_SETTLE_S + 0.5))).toEqual(['dash']);
     // The cell spent another way (a ward): it goes, and waits for the next lit one.
     expect(d.step(first({ timer: 21, lit: false }), h).show).toBeNull();
     // A first-time card taking the slot sends it up at once, inside its hold.
     const e = new HintCoach();
-    expect(e.step(first({ timer: 20, lit: true }), h).show).toBe('dash');
+    expect(shows(play(e, h, () => first({ timer: 20, lit: true }), BOOST_SETTLE_S + 0.1))).toEqual(['dash']);
     expect(e.step(first({ timer: 20.1, lit: true, busy: true }), h).show).toBeNull();
   });
 
@@ -177,16 +178,39 @@ describe('the first ride: steer, crouch, jump', () => {
   it('on run 1 waits for two lit cells, so the tip never spends the only save; from run 2 one will do', () => {
     const h: HintCounts = { steer: 1, crouch: 1, pop: 1 };
     expect(shows(play(new HintCoach(), h, () => first({ timer: 20, lit: true, cells: 1 }), 2))).toEqual([]);
-    expect(shows(play(new HintCoach(), h, () => first({ timer: 20, lit: true, cells: 2 }), 1))).toEqual(['dash']);
-    expect(shows(play(new HintCoach(), h, () => ground({ runs: 1, timer: 20, lit: true, cells: 1 }), 1))).toEqual(['dash']);
+    expect(shows(play(new HintCoach(), h, () => first({ timer: 20, lit: true, cells: 2 }), BOOST_SETTLE_S + 0.5))).toEqual(['dash']);
+    expect(shows(play(new HintCoach(), h, () => ground({ runs: 1, timer: 20, lit: true, cells: 1 }), BOOST_SETTLE_S + 0.5))).toEqual(['dash']);
     // (And on run 1 it goes once a save has taken the spare cell: the third reading had the tip up at two cells, a crash
     // saved 0.4 s later, the boost spending the last and a wipeout over an empty lantern 4 s on.)
     const c = new HintCoach();
-    expect(c.step(first({ timer: 20, lit: true, cells: 2 }), h).show).toBe('dash');
-    expect(c.step(first({ timer: 20.1, lit: true, cells: 1 }), h).show).toBeNull();
+    expect(shows(play(c, h, () => first({ timer: 20, lit: true, cells: 2 }), BOOST_SETTLE_S + 0.1))).toEqual(['dash']);
+    expect(c.step(first({ timer: 21.2, lit: true, cells: 1 }), h).show).toBeNull();
+    // (Round 12, q3: from run 2 too, a save that leaves a cell lit takes the tip at once: m1's sheet had it read as the
+    // tap's doing. And it waits BOOST_CALM_S before it may come again.)
     const r2 = new HintCoach();
-    expect(r2.step(ground({ runs: 1, timer: 20, lit: true, cells: 2 }), h).show).toBe('dash');
-    expect(r2.step(ground({ runs: 1, timer: 20.1, lit: true, cells: 1 }), h).show).toBeUndefined();
+    expect(shows(play(r2, h, () => ground({ runs: 1, timer: 20, lit: true, cells: 2 }), BOOST_SETTLE_S + 0.1))).toEqual(['dash']);
+    expect(r2.step(ground({ runs: 1, timer: 21.2, lit: true, cells: 1 }), h).show).toBeNull();
+    const back = play(r2, h, (i) => ground({ runs: 1, timer: 21.3 + i * DT, lit: true, cells: 1 }), BOOST_CALM_S + BOOST_SETTLE_S + 4);
+    expect(shows(back)[0]).toBe('dash');
+    expect(back[0].t).toBeGreaterThanOrEqual(BOOST_CALM_S - 2 * DT);
+  });
+
+  // (Round 12, q3: m1's sheet, run 1 by touch: "Tap here to boost" up at 74.0 s, a crash's save took a cell at 74.2 s.)
+  it('the boost tip never starts around a fall or a save: a beat of its moment first, and none for BOOST_CALM_S after', () => {
+    const h: HintCounts = { steer: 1, crouch: 1, pop: 1 };
+    // A crash inside the beat: nothing came up.
+    const c = new HintCoach();
+    expect(shows(play(c, h, () => ground({ runs: 1, timer: 20, lit: true, cells: 2 }), BOOST_SETTLE_S - 0.3))).toEqual([]);
+    expect(shows(play(c, h, () => ground({ runs: 1, timer: 21, lit: true, cells: 2, tumbling: true }), 1))).toEqual([]);
+    // Up again: not for BOOST_CALM_S.
+    const after = play(c, h, (i) => ground({ runs: 1, timer: 22 + i * DT, lit: true, cells: 2 }), BOOST_CALM_S + 2);
+    expect(shows(after)[0]).toBe('dash');
+    expect(after[0].t).toBeGreaterThanOrEqual(BOOST_CALM_S - 2 * DT);
+    // A cell gone with no boost (a save) is the same as a fall.
+    const d = new HintCoach();
+    play(d, h, () => ground({ runs: 1, timer: 20, lit: true, cells: 3 }), BOOST_SETTLE_S - 0.3);
+    const saved = play(d, h, (i) => ground({ runs: 1, timer: 21 + i * DT, lit: true, cells: 2 }), BOOST_CALM_S + 2);
+    expect(saved[0].t).toBeGreaterThanOrEqual(BOOST_CALM_S - 2 * DT);
   });
 
   it('a rider who never steers is not told for a whole run: it is up for its time, then back only in the bank', () => {
@@ -365,7 +389,8 @@ describe('the runs after', () => {
     const h: HintCounts = { steer: 1, crouch: 1, pop: 1 };
     const c = new HintCoach();
     // (Round 11, clear3: on run 2, where the combo's tip does not wait COMBO_AFTER_S for run 1's lessons.)
-    expect(c.step(ground({ runs: 1, timer: 20, lit: true, combo: true }), h).show).toBe('dash');
+    // (Round 12, q3: the boost's tip has its beat first, BOOST_SETTLE_S, before the combo is up.)
+    expect(shows(play(c, h, () => ground({ runs: 1, timer: 20, lit: true }), BOOST_SETTLE_S + 0.1))).toEqual(['dash']);
     // Boosted: the boost's tip goes with its check, and the combo's waits its gap. (Round 11, clear5: the boost's done
     // pill, its tick and then its cost, BOOST_DONE_S: "Gold lights fill it" came up over its cost.)
     const went = c.step(ground({ runs: 1, timer: 20.1, lit: true, combo: true, dashed: true }), h);

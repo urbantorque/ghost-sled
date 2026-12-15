@@ -117,7 +117,9 @@ export const PIECES = {
   // (The sixth reader round: "You missed the cliff" beside "Perfect landing" still read as made it or not: you landed,
   // short.)
   // (The seventh: "You landed short" beside "Perfect landing" still read as "which one is true?". The leap is missed.)
-  'chip.soar.lost': 'Great Leap missed',
+  // (Round 12, q3: under the card's name, "The Great Leap / Great Leap missed" said the name twice, in the run and on
+  // Details. The name is the card's; the line says what came of it.)
+  'chip.soar.lost': 'Missed',
   'chip.stacks.step': '{n} of {of} gaps',
   'chip.stacks.miss': 'Missed a gap',
   'chip.stacks.won': 'All {of} gaps',

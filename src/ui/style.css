@@ -1919,6 +1919,19 @@
   display: block;
 }
 
+/* Round 12 (q3): a live combo given way to a higher thing in the top (a pass line, a card) keeps its clock running in its
+   place, its words out of sight, until it has the top again (Hud.update): gone and back, it read as a combo lost. Under
+   the gate's row on an upright phone, where the row meets it, nothing shows until the row goes. */
+.gs-combo.is-held .gs-combo-row,
+.gs-combo.is-held .gs-combo-fuse,
+.gs-combo.is-held .gs-combo-say {
+  display: none;
+}
+
+.gs-combo.is-held.is-yield {
+  visibility: hidden;
+}
+
 /* Round 12 (q2, decision 7): a cleared thing's name on the chip's line, under its clock ("Jumped a log"), off-white,
    part of the chip for 1.5 s; never with "Don't fall", which keeps the line (Hud.chipSay). */
 .gs-combo-say {

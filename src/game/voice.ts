@@ -72,7 +72,8 @@ export interface Ask {
   settle?: number;
   /** What kind of thing it is ('line': a callout line), for a standing thing's hush. */
   kind?: string;
-  /** While it stands, nothing new of this kind goes up but right of way (the gate's row keeps the callout line empty). */
+  /** While it stands, nothing new of this kind goes up but right of way (the gate's row keeps the callout line empty).
+   *  Round 12 (q3): or of these kinds, one space between each ('line chip': the row where it meets the combo's chip). */
   hush?: string;
   /** ms its hush lasts from when it stands (default: as long as it stands): the first fall's card, 1.5 s. */
   hushMs?: number;
@@ -251,6 +252,17 @@ export const DEST = {
 } as const;
 
 /** The count's newness: a thing's words, digits aside. */
+/** Round 12 (q3): whether a hush (Ask.hush: one kind, or kinds with a space between) covers `kind`. */
+export function hushes(hush: string | undefined, kind: string | undefined): boolean {
+  if (hush === undefined || kind === undefined || kind === '') return false;
+  if (hush === kind) return true;
+  for (let i = hush.indexOf(kind); i >= 0; i = hush.indexOf(kind, i + 1)) {
+    const end = i + kind.length;
+    if ((i === 0 || hush[i - 1] === ' ') && (end === hush.length || hush[end] === ' ')) return true;
+  }
+  return false;
+}
+
 export function newsKey(id: string, words: string | undefined): string {
   return `${id}|${(words ?? '').replace(/[0-9][0-9,.]*/g, '#').replace(/\s+/g, ' ').trim()}`;
 }
@@ -678,7 +690,7 @@ export class Voice {
       if (a.rank < this.reserved || t - this.lastNew < NEWS_MS) return null;
       if (!opening && (this.settleNow(t) !== 1 || (t - this.changeAt <= this.settleMs + NEWS_SETTLE_MS && this.changeRank > a.rank))) return null;
     }
-    if (!right && a.kind !== undefined) for (const s of this.stand.values()) if (s.ask.hush === a.kind && this.hushing(s)) return null;
+    if (!right && a.kind !== undefined) for (const s of this.stand.values()) if (hushes(s.ask.hush, a.kind) && this.hushing(s)) return null;
     const out = this.out;
     out.length = 0;
     const host = this.hostOf(a);
@@ -701,7 +713,7 @@ export class Voice {
     }
     // (A thing that hushes a kind clears what of that kind stands and may be taken: the gate's row and the callout line.
     // One that may not be taken, your fall's line, says its piece beside it.)
-    if (a.hush !== undefined) for (const s of this.stand.values()) if (s.ask.kind === a.hush && !out.includes(s) && !this.isPartOf(s, a.id) && this.takes(s, a, right)) out.push(s);
+    if (a.hush !== undefined) for (const s of this.stand.values()) if (hushes(a.hush, s.ask.kind) && !out.includes(s) && !this.isPartOf(s, a.id) && this.takes(s, a, right)) out.push(s);
     let n = a.size ?? 1;
     for (const s of this.stand.values()) if (!out.includes(s)) n += s.ask.size ?? 1;
     // Over the budget: the lowest ranks give way, a thing riding under another first.

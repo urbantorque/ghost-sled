@@ -112,6 +112,9 @@ export function tagHits(x: number, w: number, hh: number, y: number, occ: Readon
   return false;
 }
 
+/** Round 12 (q3): the row's hush where it meets a HUD box neither step clears: the callout line and the combo's chip. */
+export const ROW_HUSH_CHIP = 'line chip';
+
 /** Round 12 (q1): a row that neither the step down nor the move aside clears of a HUD box is drawn at this alpha, a trace
  *  under the box's words, never over them at full strength. */
 export const HUSHED_A = 0.35;
@@ -346,6 +349,9 @@ export class ArchTags {
   /** Round 12 (q1): the row's ask of the Voice and its words, kept while its charms are the same (no object a frame);
    *  and the row in the arches' screen order, its widths and heights. */
   private readonly rowAsk: Ask = { id: 'row', place: 'low', rank: RANK.row, words: '', hush: 'line' };
+  /** Round 12 (q3): the gate whose row met a HUD box neither step clears: until it goes, the row hushes the combo's chip
+   *  as well as the line (ROW_HUSH_CHIP), and the chip yields (hud.ts). */
+  private blockGate: CharmGate | null = null;
   private rowSig = -1;
   private readonly order: number[] = [];
   private readonly ox: number[] = [];
@@ -413,6 +419,9 @@ export class ArchTags {
         for (const id of this.ids) words += (words ? ' / ' : '') + charmWords(CHARMS[id]?.key ?? '', 'gist');
         this.rowAsk.words = words;
       }
+      // (Round 12, q3: m1's 320x568 Lanternfall row stood a tag under the chip's "+6,335" from its rise to 1.6 s out, a
+      // trace, and the gate did not read: where the row meets a box it cannot clear, the chip gives way, rank 88 over 50.)
+      this.rowAsk.hush = this.blockGate === g ? ROW_HUSH_CHIP : 'line';
       if (!voice.state(this.rowAsk)) continue;
       // (In the arches' order as the player sees them, so a parted row never swaps two.)
       const order = this.order;
@@ -455,7 +464,9 @@ export class ArchTags {
         // (Round 12, q1: the Voice keeps the callout line empty while the row stands. Where neither step clears a HUD box
         // the row is a trace under it, HUSHED_A, and keeps nothing off. Round 12, q2, the second recheck's t2: the tag
         // under the box, not the whole row: on an upright phone the stair's middle tag stood clear between the corners.)
-        const ra = drop === null && tagHits(x, ow[k], ROW_HH * 2 - 6, yk, occluders) ? Math.min(a, HUSHED_A) : a;
+        const hit = drop === null && tagHits(x, ow[k], ROW_HH * 2 - 6, yk, occluders);
+        if (hit) this.blockGate = g;
+        const ra = hit ? Math.min(a, HUSHED_A) : a;
         this.tag(b, x, yk, run, this.cols[i], ra, this.ids[i], this.fams[i], pts[k]);
         if (run && ra >= KEEP_A) this.keep(x - this.ws[i] / 2, yk - 5 - ROW_HH * 2, x + this.ws[i] / 2, yk);
       }

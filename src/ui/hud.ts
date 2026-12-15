@@ -14,7 +14,7 @@ import { pushBox, pushRect } from './rects';
 import { eventWords } from './deck/names';
 import { Motes, type MoteKind } from './motes';
 import './teach.css';
-import { DEST, NEWS_MS, placeSteps, RANK, voice, type Ask, type Voice } from '../game/voice';
+import { DEST, hushes, NEWS_MS, placeSteps, RANK, voice, type Ask, type Voice } from '../game/voice';
 import { scoreSaid } from '../game/reached';
 
 /** Round 12 (q1): the avalanche's gap under this (m) is the danger, right of way with the Voice (Q0's rank 100). */
@@ -35,6 +35,15 @@ export function chipWanted(active: boolean, up: boolean, worth: boolean, taught:
   return active && (up || worth) && (taught !== false || lessonUp);
 }
 
+/** Round 12 (q3): whether the live combo's chip is held this frame (its clock alone in its place, Hud.update): wanted,
+ *  not standing, and it has stood this combo (`st.stood`, kept here: set as it stands, cleared once its combo is not
+ *  wanted). Gone and back, a chip given way to a pass line or a card read as a combo lost (m1's Q6c, both critics). */
+export function chipHeld(st: { stood: boolean }, want: boolean, live: boolean, voiceOn: boolean): boolean {
+  if (live) st.stood = true;
+  else if (!want) st.stood = false;
+  return voiceOn && want && !live && st.stood;
+}
+
 export const RIVAL_WORDS: ReadonlySet<string> = new Set(['lineWon', 'duelWon', 'heldOff']);
 
 /** Round 12 (q1): the HUD's asks of the Voice, one each, rewritten in place by the frame (Hud.update): no object a frame. */
@@ -45,14 +54,15 @@ export function hudAsks(): Record<'toLine' | 'pill' | 'raceLine' | 'combo' | 'da
     pill: { id: 'pill', place: 'top', rank: RANK.pill, sys: 'race', words: '', settle: 150 },
     raceLine: { id: 'raceline', place: 'top', rank: RANK.pillLine, words: 'raceline', joins: 'pill', sys: 'race', settle: 150 },
     // (Under its lesson while that stands, part of it: the lesson brings the chip, DECISIONS 462.)
-    combo: { id: 'combo', place: 'top', rank: RANK.chip, words: 'combo', settle: 150, under: 'lesson:combo', part: true },
+    // (Round 12, q3: a chip, for the gate's row's hush where the row meets it, archtags.ts.)
+    combo: { id: 'combo', place: 'top', rank: RANK.chip, words: 'combo', settle: 150, under: 'lesson:combo', part: true, kind: 'chip' },
     // (In the top's corner: your fall's line or a save stands beside it.)
     danger: { id: 'danger', place: 'top', rank: RANK.chase, words: 'avalanche', corner: true },
     // (Under the time, holding no place: counted as any thing with words; under what pays it, uncounted, update.)
     score: { id: 'score', place: 'side', rank: RANK.score, words: 'score', settle: 150 },
     // (The chip as it leaves holding a paid combo's figure: beside the places, the chip's own id, so a chip standing goes
     // on standing, its words changing in place, not new. DECISIONS 462.)
-    paid: { id: 'combo', place: 'side', rank: RANK.paid, words: 'combo' },
+    paid: { id: 'combo', place: 'side', rank: RANK.paid, words: 'combo', kind: 'chip' },
   };
 }
 
@@ -664,6 +674,11 @@ export class Hud {
   private readonly sayLine: SayLine = { key: '', until: -1e9, on: false };
   /** The combo was worth its chip last frame (chipWanted), whether or not the Voice let it stand. */
   private chipWantF = false;
+  /** Round 12 (q3): this combo's chip has stood (a live chip given way after is held, not gone; chipHeld). */
+  private readonly chipStood = { stood: false };
+  /** Round 12 (q3): the live chip held: its clock alone in its place (is-held); under the gate's row, nothing (is-yield). */
+  private readonly comboHeldF: Flag;
+  private readonly comboYieldF: Flag;
   private readonly comboBar: HTMLElement;
   /** In the flow (from run 11): the multiplier chip's vermillion ring and the "Flow" tag beside it. */
   private readonly flowOnF: Flag;
@@ -927,6 +942,8 @@ export class Hud {
     this.comboLow = new Flag(this.comboEl, 'is-low');
     this.comboPace = new Flag(this.comboEl, 'is-pace');
     this.comboPaidF = new Flag(this.comboEl, 'is-paid');
+    this.comboHeldF = new Flag(this.comboEl, 'is-held');
+    this.comboYieldF = new Flag(this.comboEl, 'is-yield');
     this.comboSayF = new Flag(this.comboEl, 'has-say');
     this.flowOnF = new Flag(this.comboEl, 'is-flow');
     this.flowSnuff = new Flag(this.comboEl, 'is-snuff');
@@ -1020,6 +1037,7 @@ export class Hud {
       this.sayLine.key = '';
       this.sayLine.on = false;
       this.chipWantF = false;
+      this.chipStood.stood = false;
       // (Round 11, smooth3: and the name the pill last showed. It stayed in the pill, and a run's first rider waited
       // RANK_SETTLE_MS to replace it with the pill already up: run 2 opened on the last run's rider and gap.)
       this.nextName.str('');
@@ -1612,9 +1630,10 @@ export class Hud {
     n = pushRect(out, n, this.lanternEl);
     if (this.nextOn.on && !this.bandHides()) n = pushRect(out, n, this.nextEl);
     if (this.raceLineOn.on && !this.bandHides()) n = pushRect(out, n, this.raceLineEl);
-    if (this.comboOn.on) n = pushRect(out, n, this.comboEl);
+    // (Round 12, q3: a held chip is its clock alone, no words: not a box the tags keep off.)
+    if (this.comboOn.on && !this.comboHeldF.on) n = pushRect(out, n, this.comboEl);
     // The "Flow" tag hangs outside the combo's box.
-    if (this.comboOn.on && this.flowOnF.on) n = pushRect(out, n, this.flowTag);
+    if (this.comboOn.on && !this.comboHeldF.on && this.flowOnF.on) n = pushRect(out, n, this.flowTag);
     for (const c of Array.from(this.calloutSlot.children)) if (!c.classList.contains('is-gone')) n = pushRect(out, n, c);
     if (this.dangerOn.on) {
       n = pushRect(out, n, this.mirrorBox);
@@ -2016,11 +2035,21 @@ export class Hud {
     const lessonUp = voice.on && voice.stands('lesson:combo');
     this.asks.combo.rank = lessonUp ? RANK.lesson : RANK.chip;
     this.chipWantF = chipWanted(c.active, this.comboOn.on && !this.comboPaidF.on, comboWorth(c.chain, stake), this.taught.combo, lessonUp);
-    const live = this.chipWantF && voice.state(this.asks.combo);
+    // (Round 12, q3: where the gate's row meets the chip, an upright phone's column of tags under it (m1's 320x568
+    // Lanternfall: "+6,335" over the middle tag from the row's rise to 1.6 s out), the row hushes chips, archtags.ts:
+    // the chip asks for nothing until the row goes, its combo held.)
+    const rowHolds = voice.on && hushes(voice.holderAsk('low')?.hush, 'chip');
+    const live = this.chipWantF && !rowHolds && voice.state(this.asks.combo);
+    // (Round 12, q3: a live combo's chip that has stood, given way to a higher thing in the top (a pass line, a card), keeps
+    // its clock in its place, its words out of sight, until it has the top again: gone and back it read as a combo lost,
+    // both of m1's Q6c critics. No words: not a thing to the Voice or the count, and never a box.)
+    const held = chipHeld(this.chipStood, this.chipWantF, live, voice.on);
+    if (this.comboHeldF.set(held)) moved = true;
+    if (this.comboYieldF.set(held && rowHolds)) moved = true;
     // (Round 12, q1: a combo paid: the chip leaves holding its figure, beside the places, so the trace never waits on the
     // top: DECISIONS 462, the critics' recheck n3.)
-    const paid = this.paidHold.frame(now, live, c.active && comboWorth(c.chain, stake));
-    const showCombo = live || paid;
+    const paid = !rowHolds && this.paidHold.frame(now, live || held, c.active && comboWorth(c.chain, stake));
+    const showCombo = live || paid || held;
     if (this.comboPaidF.set(paid)) {
       moved = true;
       if (paid) {
@@ -2072,6 +2101,14 @@ export class Hud {
         this.comboLanFill.style.transform = `scaleY(${(ch / 100).toFixed(2)})`;
       }
     } else {
+      // (Held, its clock runs on in its place.)
+      if (held) {
+        const t = Math.max(0, Math.min(1, c.timer));
+        if (beat && Math.abs(t - this.lastTimer) > 0.004) {
+          this.lastTimer = t;
+          this.comboBar.style.transform = `scaleX(${t.toFixed(3)})`;
+        }
+      }
       this.comboCharge = -1;
       this.lastMult = 0;
       this.comboLow.set(false);
