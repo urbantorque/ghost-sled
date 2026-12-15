@@ -21,6 +21,7 @@
 //   F.noSheet  the Cloud Sea's sheet hidden after lanternworld's update
 //   F.sheetSingle  the sheet's material drawn in one pass
 //   F.noTags   the arch tags not drawn (archTags.draw skipped)
+//   F.noUpload the arches' instanced buffers not sent this frame (held still, their data is the same every frame)
 //   F.burn     ms of the main thread spent, busy, just before the arches are drawn (their onBeforeRender): what the
 //              GPU's frame query reads of the main thread's time at that place
 // `spans: true` (dev server only): g0's spans on, each probe frame joined to its state (pre, scene, labels by state).
@@ -102,11 +103,18 @@ async (page) => {
       s.frame = () => {};
       s.go(0);
       // The switches and the hooks that read them.
-      const F = (window.__f4F = { hide: false, order: null, single: false, alt: false, noSheet: false, sheetSingle: false, noTags: false, burn: 0, hold: null });
+      const F = (window.__f4F = { hide: false, order: null, single: false, alt: false, noSheet: false, sheetSingle: false, noTags: false, burn: 0, hold: null, noUpload: false });
       const cg = w.charmGates;
       const cgu = cg.update.bind(cg);
+      // (The arches' four instanced buffers, as charmgates.ts update marks them for upload every frame it draws.)
+      const bufs = () => (cg.mesh ? [cg.mesh.instanceMatrix, cg.inst, cg.state, cg.tint] : []);
       cg.update = (...a) => {
+        const vs = F.noUpload ? bufs().map((x) => x && x.version) : null;
         const r = cgu(...a);
+        // (Held still, the arches' instance data is the same every frame: their versions put back, nothing is sent.)
+        if (vs) bufs().forEach((x, i) => {
+          if (x) x.version = vs[i];
+        });
         const mesh = cg.mesh;
         if (mesh) {
           if (!cg.__f4alt && cg.mat) {
@@ -154,7 +162,7 @@ async (page) => {
       // Each frame: its state (turned every `period` frames while kept), its metre, its script, its GPU time by tag.
       const R = (window.__f4R = { on: false, n: 0, k: -1, since: 0, recs: [], byTag: new Map(), period, skip, states });
       const apply = (k) => {
-        Object.assign(F, { hide: false, order: null, single: false, alt: false, noSheet: false, sheetSingle: false, noTags: false, burn: 0 });
+        Object.assign(F, { hide: false, order: null, single: false, alt: false, noSheet: false, sheetSingle: false, noTags: false, burn: 0, noUpload: false });
         new Function('F', 'g', 'w', R.states[k].code)(F, g, w);
       };
       R.apply = apply;

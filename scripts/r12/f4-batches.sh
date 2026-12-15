@@ -66,18 +66,63 @@ case "$b" in
       page("draws-6x", { throttle: 6, holds: [330, 530], period: 8, holdMs: 20000, spans: true, draws: true, turnMs: 1500, turns: 3, states: [H, S] });
     ' > "$J"
     bash scripts/r12/f4-pages.sh "$J" "$G/f4/trace2" dev dev r12-f4 4936 ;;
+  trace2b)
+    # (After trace2's parts: with nothing on screen the arches cost nothing, without their fragment work or without any
+    # one part they cost the same. But with nothing on screen the vertex shader reads no instance attribute either, so
+    # the four instanced buffers are not bound. Here: nothing on screen with every instance attribute still read, and
+    # the arches drawn as the game draws them with their instanced buffers not sent again (held still, their data is
+    # the same every frame). 1x and 6x.)
+    mkdir -p "$G/f4/trace2b"
+    J="$G/f4/trace2b/pages.txt"
+    node -e '
+      const read = "aInst.x + aInst.y + aInst.z + aInst.w + aState.x + aState.y + aState.z + aState.w + aTint.x + instanceMatrix[3][0] + instanceMatrix[3][2] > -1e30";
+      const cull = (cond) => [["float part = aInfo.x;", "float part = aInfo.x; if (" + cond + ") { gl_Position = vec4(0.0, 0.0, 2.0, 1.0); return; }"]];
+      const alts = { novis: { vs: cull("true") }, novisread: { vs: cull(read) } };
+      const st = (name, code) => ({ name, code });
+      const H = st("hidden", "F.hide = true"), S = st("shown", "F.hide = false");
+      const page = (name, o) => console.log(name + " scripts/r12/f4-trace.js " + JSON.stringify(Object.assign({ name, base: "http://127.0.0.1:4936/", path: "", alts }, o)));
+      const states = [H, S, st("novis", "F.alt = \"novis\""), st("novisread", "F.alt = \"novisread\""), st("noupload", "F.noUpload = true")];
+      page("upload-1x", { throttle: 1, holds: [330, 450, 530], period: 8, holdMs: 25000, states });
+      page("upload-6x", { throttle: 6, holds: [330, 450, 530], period: 8, holdMs: 25000, states });
+    ' > "$J"
+    bash scripts/r12/f4-pages.sh "$J" "$G/f4/trace2b" dev dev r12-f4 4936 ;;
+  mend-dev)
+    # (The mend on the dev server, this checkout: the arches' per-instance data as uniform arrays, nothing sent. Hidden
+    # against shown at 575 m's three metres and at 1550 m's, the sim riding through 575 m first, 1x and 6x.)
+    mkdir -p "$G/f4/mend-dev"
+    J="$G/f4/mend-dev/pages.txt"
+    {
+      page sea-1x "\"path\":\"\",\"throttle\":1,\"period\":8,\"holdMs\":20000,\"states\":[$H,$SH]"
+      page sea-6x "\"path\":\"\",\"period\":8,\"holdMs\":25000,\"states\":[$H,$SH]"
+      page gate1550-1x "\"path\":\"\",\"throttle\":1,\"through\":[575],\"holds\":[1305,1425,1505],\"period\":8,\"holdMs\":20000,\"states\":[$H,$SH]"
+    } > "$J"
+    bash scripts/r12/f4-pages.sh "$J" "$G/f4/mend-dev" dev dev r12-f4 4936 ;;
+  trace3)
+    # (The 1550 m arch drawn: trace1b's page and b3c's set the sled past 575 m between two ticks, so the 575 m gate was
+    # never crossed, the 1550 m gate's offers were never dealt and nothing stood there. Here the sim rides through 575 m
+    # first. Hidden against shown 245, 125 and 45 m before the gate, as at 575 m (330, 450 and 530 m), 1x and 6x, on the
+    # head's release build.)
+    mkdir -p "$G/f4/trace3"
+    J="$G/f4/trace3/pages.txt"
+    {
+      page gate1550-1x "\"path\":\"b/\",\"throttle\":1,\"through\":[575],\"holds\":[1305,1425,1505],\"holdWarm\":4000,\"period\":8,\"holdMs\":20000,\"states\":[$H,$SH]"
+      page gate1550-6x "\"path\":\"b/\",\"through\":[575],\"holds\":[1305,1425,1505],\"holdWarm\":4000,\"period\":8,\"holdMs\":30000,\"states\":[$H,$SH]"
+    } > "$J"
+    bash scripts/r12/f4-pages.sh "$J" "$G/f4/trace3" "$HEAD" "$HEAD" r12-f4 4936 ;;
   turns-*)
     sha="${b#turns-}"
     MINE="$G/f4/builds/dist-$sha"
     [ -f "$MINE/index.html" ] || { echo "no build $MINE"; exit 1; }
     mkdir -p "$G/f4/$b"
     J="$G/f4/$b/pages.txt"
-    # (m2's lantern-turns2 as it was taken, its turns' code the same: /a/ m2's head, /b/ this lane's, in turn.)
+    # (m2's lantern-turns2, its turns' code the same: /a/ m2's head, /b/ this lane's, in turn. But the 1550 m pages start
+    # at 540 m, not 1000, and ride through the 575 m gate: from 1000 m that gate is never crossed, the 1550 m gate is never
+    # dealt and no arch stands there (trace3). 22 s warm brings the turns to about where b3c's were.)
     node -e '
       const setup = "const cg = window.__gs.world.charmGates; if (!cg.__m2) { const u = cg.update.bind(cg); cg.update = (...a) => { const r = u(...a); if (window.__m2hide && cg.mesh) cg.mesh.visible = false; return r; }; cg.__m2 = true; }";
       const turns = { cycles: 8, gap: 600, setup, on: "window.__m2hide = false", off: "window.__m2hide = true" };
       for (let k = 1; k <= 4; k++)
-        for (const [w, from, warm] of [["sea", 245, 1000], ["gate1550", 1000, 4000]])
+        for (const [w, from, warm] of [["sea", 245, 1000], ["gate1550", 540, 22000]])
           for (const side of (k % 2 ? ["a", "b"] : ["b", "a"])) {
             const name = side + "-" + w + "-" + k;
             console.log(name + " scripts/playtest/g6/g6.js " + JSON.stringify({ name, base: "http://127.0.0.1:4936/", side, m: 4, cruiseSave: true, from, warm, turns }));
