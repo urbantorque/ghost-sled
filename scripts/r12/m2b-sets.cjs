@@ -27,6 +27,18 @@ const sets = {
       states: [st('sent'), st('scarf', ['rider.scarf']), st('labels', ['ghosts.batch']), st('particles', ['particles.']), st('ribbons', ['trailForms.']), st('gtrails', ['ghosts.trails']), st('all', ALL)],
     }),
   ],
+  // The controls (the first always page read every single sender at about -1.3 ms and all of them at -1.8): a state that
+  // holds nothing (F.noUpload set, matching no buffer: the census off, nothing put back), a second sent state in the
+  // middle of the round, and one tiny sender (the ghosts' trails, a few dozen bytes), with every frame kept (raw).
+  control: [
+    page('control-m0', {
+      m: 0,
+      holds: [600],
+      holdMs: 45000,
+      raw: true,
+      states: [st('sent'), st('none', ['zz-no-buffer']), st('sent2'), st('gtrails', ['ghosts.trails']), st('all', ALL)],
+    }),
+  ],
   // Lanternfall's own: its sprites, puffs and pools, beside the five.
   lantern: [
     page('always-m4', {

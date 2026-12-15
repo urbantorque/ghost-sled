@@ -306,7 +306,8 @@ async (page) => {
         // every finish on both builds, read run by run (g6-digest.mjs's per-run table). `finish` stays the whole, so
         // m2's figures still compare.)
         await p.waitForFunction(() => { const g = window.__gs; return g.phase !== 'run' || !g.run || g.run.sim.s.finished || g.run.sim.s.crashed; }, null, { timeout: 120000, polling: 'raf' }).catch(() => {});
-        const crossed = await p.evaluate(() => { const g = window.__gs; return !!(g.phase === 'run' && g.run && g.run.sim.s.finished); });
+        // (At the line the app's phase turns 'finished' (app.ts crossedLine) and the results follow finishWaitMs later.)
+        const crossed = await p.evaluate(() => { const g = window.__gs; return g.phase === 'finished' || !!(g.phase === 'run' && g.run && g.run.sim.s.finished); });
         const approach = await take(timed);
         let line = null;
         if (crossed) {
