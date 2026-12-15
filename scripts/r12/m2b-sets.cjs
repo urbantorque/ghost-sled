@@ -39,6 +39,23 @@ const sets = {
       states: [st('sent'), st('none', ['zz-no-buffer']), st('sent2'), st('gtrails', ['ghosts.trails']), st('all', ALL)],
     }),
   ],
+  // Each sender alone: every other per-frame sender held, this one sent, against all held (its own cost, with nothing
+  // else sent beside it); and the rest of the census's senders held one at a time (the glow layer, sent whole while it is
+  // empty; the powder; the ghosts' wisps, shadows and halos; the moment kit at 600 m; the lamplit line at 1000 m).
+  only: [
+    page('only-m0', {
+      m: 0,
+      holds: [600, 1000],
+      holdMs: 45000,
+      states: [st('all', ALL), ...['rider.scarf', 'ghosts.batch', 'particles.', 'trailForms.', 'ghosts.trails'].map((k) => st('only ' + k, ALL.filter((x) => x !== k))), st('sent')],
+    }),
+    page('singles-m0', {
+      m: 0,
+      holds: [600, 1000],
+      holdMs: 45000,
+      states: [st('sent'), st('glow', ['particles.glow']), st('powder', ['particles.powder']), st('wisps', ['ghosts.wisp', 'ghosts.shadow', 'ghosts.aura']), st('kit', ['marquee.kit']), st('lamplit', ['lamplit.']), st('all', ALL)],
+    }),
+  ],
   // Lanternfall's own: its sprites, puffs and pools, beside the five.
   lantern: [
     page('always-m4', {
