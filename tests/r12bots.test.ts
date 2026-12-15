@@ -24,13 +24,18 @@ describe('round 12: a bot job carries the window', () => {
 
   it('is on for the game', () => expect(JOB_WINDOW).toBe(true));
 
-  it("a Daily's, a Cup's and a Trial's job, as the game asks them, carry window: true", () => {
+  it("a Daily's, a Cup's and a Trial's job, as the game asks them, carry window: true", async () => {
     const sent: WorkerIn[] = [];
     class FakeWorker {
       onmessage: ((e: MessageEvent<WorkerOut>) => void) | null = null;
       onerror: (() => void) | null = null;
       postMessage(m: WorkerIn): void {
         sent.push(m);
+        // (Round 12, the j1 lane: the bots' worker takes one job at a time, the next once the last is answered.)
+        if (m.type === 'pool' || m.type === 'trial') {
+          const answer = (m.type === 'pool' ? { type: 'pool', reqId: m.reqId, ghosts: [] } : { type: 'trial', reqId: m.reqId, ghosts: [], tallies: [] }) as WorkerOut;
+          queueMicrotask(() => this.onmessage?.({ data: answer } as MessageEvent<WorkerOut>));
+        }
       }
       terminate(): void {}
     }
@@ -42,7 +47,7 @@ describe('round 12: a bot job carries the window', () => {
     // As app.ts generateDaily, generateCup and generateTrial ask them.
     void gm.generatePool(daily.seed, 10, hashString(daily.tagline), 16, 60 * 60 * 3.5);
     void gm.generatePool(cup.seed, 10, hashString(cup.tagline), 16, 60 * 60 * 3.5);
-    void gm.generateTrial(weekKey(day), 60 * 60 * 3.5);
+    await gm.generateTrial(weekKey(day), 60 * 60 * 3.5);
     const jobs = sent.filter((m) => m.type === 'pool' || m.type === 'trial');
     expect(jobs.map((m) => m.type)).toEqual(['pool', 'pool', 'trial']);
     for (const m of jobs) expect(m).toMatchObject({ window: true });
@@ -63,7 +68,8 @@ describe('round 12: a bot job carries the window', () => {
     const ask = (window: boolean): WorkerIn => ({ ...poolAsk(9, 0x51ed, 2, 5, 2, 60 * 12), window });
     me.onmessage!({ data: ask(true) });
     me.onmessage!({ data: ask(false) });
-    const [on, off] = out as Extract<WorkerOut, { type: 'pool' }>[];
+    // (Round 12, the j1 lane: each job's progress comes before its answer.)
+    const [on, off] = out.filter((m) => m.type === 'pool') as Extract<WorkerOut, { type: 'pool' }>[];
     expect(on.type).toBe('pool');
     expect(on.ghosts.length).toBeGreaterThan(0);
     for (const g of on.ghosts) expect(isWindowRecord(g.record)).toBe(true);

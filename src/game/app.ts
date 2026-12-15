@@ -38,7 +38,7 @@ import type { Director } from './director';
 import { anchorFor, fieldCount, finishZOfKey, pickField, recentFor } from './field';
 import { duelsOn, liveRules, recordRules, trialRules } from './windowrules';
 import { PoolGhostData } from './ghostdata';
-import { GhostEntry, GhostManager, GhostPose, RaceEvent, emptyPose, jobsWait, realStanding, trackStanding } from './ghosts';
+import { GhostEntry, GhostManager, GhostPose, RaceEvent, emptyPose, jobsMayFinish, jobsWait, realStanding, trackStanding } from './ghosts';
 import { type CupMountain, type RideMountain, cupChaos, cupMountain, weekKey, weekNumber } from './cup';
 import { type Graveyard, bundledGraveyards, graveyards } from './graveyards';
 import { planMarquee } from './marquee';
@@ -832,10 +832,11 @@ export class App {
       this.trialPool = withSlowRiders(ghosts, `trial/${t.week}`);
       this.trialGoals = trialTargets(t.measure, tallies.map((x) => trialValue(t.measure, x)));
       this.trialReady = ghosts.length > 0 && this.trialGoals !== null;
-      if (this.trialPick && this.phase === 'title') {
-        if (!this.trialReady) this.trialPick = false;
-        this.showMountain();
-      }
+      // (Round 12, the j1 lane: a field can land in a run now, its job let finish beside it. An empty one puts the pick
+      // down wherever it lands, so Ride never waits on a Trial that will not come; the title redraws only on the title.)
+      const picked = this.trialPick;
+      if (picked && !this.trialReady) this.trialPick = false;
+      if (picked && this.phase === 'title') this.showMountain();
       if (this.phase === 'title') this.refreshTitle();
     });
   }
@@ -4687,8 +4688,9 @@ export class App {
     this.wasWarming = this.world.warming;
     // (Round 11, the smooth1 lane: the bot jobs, the Daily's, the Cup's and the Trial's riders, run on the title and the
     // results only; a run holds them, game/ghosts.ts holdJobs.) (Round 12, the g1 lane: the results from their first
-    // frame, by any way, JOBS_AFTER_RESULTS_MS after they came up, which is 0: ghosts.ts jobsWait.)
-    this.ghosts.holdJobs(jobsWait(this.phase, this.last, this.resultsAt));
+    // frame, by any way, JOBS_AFTER_RESULTS_MS after they came up, which is 0: ghosts.ts jobsWait.) (The j1 lane: a job past
+    // half lets a run start beside it and finishes, but on a fresh save's first ride: ghosts.ts jobKept, jobsMayFinish.)
+    this.ghosts.holdJobs(jobsWait(this.phase, this.last, this.resultsAt), jobsMayFinish(this.save.data.runs));
     if (!this.world.warming) {
       // (Round 11: frames the GPU holds are the scaler's first, and a step up asks the GPU's room too: quality.ts.)
       this.tiers.scalerRoom = this.scaler.hasRoom;

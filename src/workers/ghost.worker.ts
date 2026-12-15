@@ -102,6 +102,13 @@ function replay(id: number, recordStr: string): void {
   }
 }
 
+/** Round 12 (the j1 lane): a bot job's progress, told to the page after each step, with the time on this worker's clock
+ *  (ghosts.ts jobShare: a step's rate from the worker's own times, so a page too busy to hear each word at once still
+ *  reads it right). */
+function told(reqId: number): (done: number, of: number) => void {
+  return (done, of) => post({ type: 'progress', reqId, done, of, at: performance.now() });
+}
+
 ctx.onmessage = (ev: MessageEvent<WorkerIn>) => {
   const msg = ev.data;
   if (msg.type === 'replay') {
@@ -112,7 +119,7 @@ ctx.onmessage = (ev: MessageEvent<WorkerIn>) => {
       // Three signature riders join every Daily and Cup field, the same three for everyone on that course, and
       // two racers at the fast end (round 7's simfix: the quickest of six more runs, about a third more work in
       // this worker, for a rider two to six seconds up the road of the crowd's best).
-      const ghosts = generatePool(msg.seed, msg.count, msg.salt, { budgetRuns: msg.budgetRuns, maxTicks: msg.maxTicks, riders: 3, fast: 2, fastTries: 3, report: (r) => (runs = r), window: msg.window === true });
+      const ghosts = generatePool(msg.seed, msg.count, msg.salt, { budgetRuns: msg.budgetRuns, maxTicks: msg.maxTicks, riders: 3, fast: 2, fastTries: 3, report: (r) => (runs = r), window: msg.window === true, progress: told(msg.reqId) });
       // The bot rides on past the line, so a pool ghost's `ticks` is no finish time: its Sim knows.
       const finish = new Map(runs.filter((r) => r.sim.finished).map((r) => [r.record.name, r.sim.s.finishTick]));
       post({ type: 'pool', reqId: msg.reqId, ghosts: ghosts.map((g) => ({ ...g, ...(finish.has(g.name) ? { finishTick: finish.get(g.name) } : {}) })) });
@@ -122,7 +129,7 @@ ctx.onmessage = (ev: MessageEvent<WorkerIn>) => {
   } else if (msg.type === 'trial') {
     // (Round 8, the trials lane: the week's Trial field, every rider on the Trial's own rules, and each one's tally.)
     try {
-      const runs = trialField(trialFor(msg.week), msg.maxTicks, msg.window === true);
+      const runs = trialField(trialFor(msg.week), msg.maxTicks, msg.window === true, told(msg.reqId));
       post({ type: 'trial', reqId: msg.reqId, ghosts: runs.map((r) => r.ghost), tallies: runs.map((r) => r.tally) });
     } catch (err) {
       post({ type: 'error', id: -msg.reqId, message: String(err) });
