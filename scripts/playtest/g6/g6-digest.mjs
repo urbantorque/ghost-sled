@@ -5,7 +5,9 @@
 // 95% interval across blocks (Student's t), and the frame rate. G6's budget: milestones 1 to 4 add at most 0.3 ms a
 // frame at Low. A difference whose interval holds 0.3 cannot say the budget is kept or broken. (A session page,
 // g6.js `mode: 'session'`, gives a row for each part of its timed runs: the pilot's ride, the finish, the results'
-// first seconds; each part's frames pooled over the runs.)
+// first seconds; each part's frames pooled over the runs. Round 12, the m2 lane: and a row for each part over every
+// mountain's blocks, "all, ride" and so on, and each session page's runs: the mountain, the piece the pilot won or lost,
+// the Run Again button it pinned.)
 //   node scripts/playtest/g6/g6-digest.mjs <out-dir> [--json]
 import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
@@ -47,6 +49,7 @@ const ci = (d) => {
 const pick = (pg, k, q) => (pg.j[k] ? pg.j[k][q] : NaN);
 const rows = [];
 const all = { script: [], scriptP95: [], gpu: [], gpuP95: [], fps: [] };
+const byPart = {};
 for (const m of [...new Set(pages.map((p) => p.m))].sort((a, b) => a - b)) {
   const d = { script: [], scriptP95: [], gpu: [], gpuP95: [], fps: [] };
   const side = { a: [], b: [] };
@@ -65,6 +68,11 @@ for (const m of [...new Set(pages.map((p) => p.m))].sort((a, b) => a - b)) {
     d.fps.push(mean(B.map((p) => p.j.fps)) - mean(A.map((p) => p.j.fps)));
   }
   for (const k in d) all[k].push(...d[k]);
+  const part = Math.round((m % 1) * 10);
+  if (part) {
+    const bp = (byPart[part] ??= { script: [], scriptP95: [], gpu: [], gpuP95: [], fps: [] });
+    for (const k in d) bp[k].push(...d[k]);
+  }
   const lvl = (S, k, q) => (S.length ? mean(S.map((p) => pick(p, k, q))) : NaN);
   rows.push({
     m,
@@ -87,6 +95,19 @@ console.log('| mountain | pages | script a / b (ms at 1x, mean) | B - A script |
 console.log('|---|---|---|---|---|---|---|---|---|');
 for (const r of rows)
   console.log(`| ${r.mountain ?? r.m} | ${r.pages} | ${f(r.a.script, 3)} / ${f(r.b.script, 3)} | ${pm(r.diff.script)} | ${pm(r.diff.scriptP95)} | ${f(r.a.gpu)} / ${f(r.b.gpu)} | ${pm(r.diff.gpu)} | ${pm(r.diff.gpuP95)} | ${f(r.a.fps, 1)} / ${f(r.b.fps, 1)} |`);
+for (const [part, d] of Object.entries(byPart)) {
+  const c = Object.fromEntries(Object.entries(d).map(([k, v]) => [k, ci(v)]));
+  console.log(`| all, ${['', 'ride', 'finish', 'results'][part]} | ${c.script.n} blocks | | ${pm(c.script)} | ${pm(c.scriptP95)} | | ${pm(c.gpu)} | ${pm(c.gpuP95)} | ${pm(c.fps)} fps |`);
+}
 console.log(`| all | ${pages.length} | | ${pm(total.script)} | ${pm(total.scriptP95)} | | ${pm(total.gpu)} | ${pm(total.gpuP95)} | ${pm(total.fps)} fps |`);
 console.log('\n(± is a 95% interval across ABBA blocks. The budget is +0.3 ms a frame at Low.)');
 if (notes.length) console.log('\nPages to look at:\n' + notes.join('\n'));
+const stories = [];
+for (const f of readdirSync(dir).filter((x) => /^m\d+-r\d+-\d[ab]\.json$/.test(x)).sort()) {
+  try {
+    const j = readOut(readFileSync(join(dir, f), 'utf8'));
+    if (j.mode !== 'session') continue;
+    stories.push(`${f}: ` + (j.runs || []).map((r) => `run ${r.run} ${r.mountain}${r.button !== undefined && r.button !== null ? ` (button ${r.button})` : ''}${r.piece ? `, ${r.piece.key} ${r.piece.result ?? 'undecided'}${r.piece.at !== null ? ' @' + r.piece.at : ''}` : ''}, ${r.end ? (r.end.finished ? 'finished' : r.end.crashed ? 'crashed' : r.end.phase) : r.error || '?'}${r.ride && r.ride.dt ? `, ride ${(r.ride.dt.n / (r.ride.fps || 1)).toFixed(0)} s` : ''}`).join('; '));
+  } catch {}
+}
+if (stories.length) console.log('\nSession pages, run by run:\n' + stories.join('\n'));
