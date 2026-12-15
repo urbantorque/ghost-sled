@@ -1,0 +1,133 @@
+// Round 12, the j1 lane: the bots' jobs across Run Again, read (notes/r12-j1.md, "Measured"). After jobsready.js pages
+// (scripts/playtest/g1/jobsready.js through scripts/r12/m2-pages.sh, the Trial open, the worker slowed with the throttle),
+// named <side>-t<throttle>-d<dwell>-<n>.json, side a the base and b this lane's build. For each page: each job's every
+// ask (by its reqId: a job ended and begun again is a new ask), where it was posted and where it finished or was ended,
+// its progress at each run's start (the frame before, as the page saw it) and whether that start kept it; when each
+// field came; the button each results showed as it came up and as Run Again was pressed; the mountain each run rode; and
+// the frames of each run's first seconds, with a job finishing beside them or not. Then each side, throttle and stay:
+// where the Daily first reached the results' button, how many pages ran each run on the Daily, and the frames.
+//   node scripts/r12/j1-jobsum.cjs <dir> [first-seconds, default 5]
+const fs = require('fs');
+const path = require('path');
+const dir = process.argv[2];
+const FIRST = Number(process.argv[3] || 5) * 1000;
+const read = (f) => {
+  const t = fs.readFileSync(f, 'utf8');
+  const i = t.indexOf('{"');
+  const k = t.indexOf('"{');
+  return k >= 0 && (i < 0 || k < i) ? JSON.parse(JSON.parse(t.slice(k, t.lastIndexOf('"') + 1))) : JSON.parse(t.slice(i, t.lastIndexOf('}') + 1));
+};
+const s = (ms) => (ms === null || ms === undefined || !Number.isFinite(ms) ? '-' : (ms / 1000).toFixed(2));
+const pc = (x) => (Number.isFinite(x) ? `${Math.round(100 * x)}%` : '-');
+const med = (v) => (v.length ? [...v].sort((a, b) => a - b)[Math.floor(v.length / 2)] : NaN);
+const groups = {};
+const files = fs.readdirSync(dir).filter((x) => /^[ab]-t\d+-d\d+-\d+\.json$/.test(x)).sort();
+for (const f of files) {
+  let j;
+  try {
+    j = read(path.join(dir, f));
+  } catch (e) {
+    console.log(f, 'unreadable', String(e).slice(0, 100));
+    continue;
+  }
+  const side = f[0];
+  const th = j.cfg.throttle || 1;
+  const key = `${side === 'a' ? 'before' : 'after'}, ${th}x, ${j.cfg.dwell} s`;
+  const g = (groups[key] ??= { pages: 0, dailyButton: [], dailyRun: [], ridesDaily: [0, 0, 0, 0, 0, 0], crossed: [], kept: 0, ended: 0, fieldsBy2: [0, 0, 0], beside: { on: [], off: [] } });
+  g.pages++;
+  const title = (j.ph.find((p) => p[0] === 'title') || [])[1];
+  const runs = j.ph.filter((p) => p[0] === 'run');
+  const res = j.ph.filter((p) => p[0] === 'results');
+  // (Where a time falls: the title, a run (its countdown and ride, and its end beat) or a results, by the phases.)
+  const where = (t) => {
+    if (t === null || t === undefined) return '-';
+    const r = runs.filter((p) => p[1] <= t).length;
+    const q = res.filter((p) => p[1] <= t).length;
+    if (r === 0) return `title +${s(t - title)}`;
+    if (q >= r) return `results ${q} +${s(t - res[q - 1][1])}`;
+    return `run ${r} +${s(t - runs[r - 1][1])}`;
+  };
+  // Every ask of every job, by its reqId.
+  const asks = new Map();
+  for (const w of j.workers) {
+    if (!/ghost\.worker/.test(w.url) || !w.req) continue;
+    for (const [dirn, type, reqId, at] of w.req) {
+      const a = asks.get(reqId) ?? { reqId, type, post: null, done: null, ended: null, prog: [] };
+      if (dirn === '>') a.post = at;
+      else a.done = at;
+      asks.set(reqId, a);
+    }
+    for (const a of asks.values()) if (a.post !== null && a.done === null && w.req.some((r) => r[2] === a.reqId) && w.ended !== null) a.ended = w.ended;
+    for (const [reqId, done, of, at] of w.prog || []) asks.get(reqId)?.prog.push([done, of, at]);
+  }
+  const list = [...asks.values()].filter((a) => a.post !== null).sort((a, b) => a.post - b.post);
+  const firstPoolDone = Math.min(...list.filter((a) => a.type === 'pool' && a.done !== null).map((a) => a.done));
+  for (const a of list) a.name = a.type === 'trial' ? 'Trial' : !Number.isFinite(firstPoolDone) || a.post <= firstPoolDone ? 'Daily' : 'Cup';
+  console.log(`\n${f}: ${key}, the worker slowed ${j.cfg.workerSlow}x | mountains ${runs.map((p) => p[2]).join(',')} | buttons (up/pressed) ${j.results.map((r) => `${r.button0 ?? '-'}/${r.button ?? '-'}`).join(' ')} | errors ${j.errors.length}`);
+  console.log(`  title up ${s(title)} s; Ride ${s(runs[0]?.[1] - title)} s after it`);
+  for (const a of list) {
+    const out = a.done !== null ? `done ${where(a.done)} (${s(a.done - a.post)} s)` : a.ended !== null ? `ENDED ${where(a.ended)} (after ${s(a.ended - a.post)} s)` : 'open at the end';
+    // (Each run start it lived through: its progress there, and whether it was kept.)
+    const starts = runs
+      .map((p, i) => ({ p, i }))
+      .filter(({ p }) => p[1] > a.post && (a.done ?? a.ended ?? Infinity) > p[1] - 50)
+      .map(({ p, i }) => {
+        const before = p[3] && p[3][0] === a.reqId ? p[3] : null;
+        const told = a.prog.filter((x) => x[2] <= p[1]).slice(-1)[0];
+        const share = before && before[2] ? before[1] / before[2] : told ? told[0] / told[1] : 0;
+        const kept = !(a.ended !== null && Math.abs(a.ended - p[1]) < 400);
+        if (side === 'b') {
+          if (kept) g.kept++;
+          else g.ended++;
+        }
+        if (side === 'b' && kept && a.done !== null) g.crossed.push({ share, into: a.done - p[1], run: i + 1, name: a.name, th });
+        return `run ${i + 1}'s start ${s(p[1] - a.post)} s in${side === 'b' ? ` at ${pc(share)}` : ''}: ${kept ? 'kept' : 'ended'}`;
+      });
+    console.log(`  ${a.name.padEnd(5)} #${a.reqId} posted ${where(a.post).padEnd(18)} ${out}${starts.length ? ` | ${starts.join('; ')}` : ''}`);
+  }
+  const run2 = runs[1]?.[1];
+  const fields = ['dailyReady', 'cupReady', 'trialReady'].map((k, i) => {
+    const t = j.ready[k];
+    if (t === undefined) return `${k.replace('Ready', '')} never`;
+    if (run2 === undefined || t < run2) g.fieldsBy2[i]++;
+    return `${k.replace('Ready', '')} ${where(t)}`;
+  });
+  console.log('  fields:', fields.join(' | '));
+  const firstButton = j.results.findIndex((r) => r.button0 === 'daily');
+  const firstDaily = runs.findIndex((p) => p[2] === 'daily');
+  g.dailyButton.push(firstButton >= 0 ? firstButton + 1 : null);
+  g.dailyRun.push(firstDaily >= 0 ? firstDaily + 1 : null);
+  runs.forEach((p, i) => p[2] === 'daily' && i < 6 && g.ridesDaily[i]++);
+  console.log(`  the Daily first on the results' button at results ${firstButton >= 0 ? firstButton + 1 : 'never'}; first ridden on run ${firstDaily >= 0 ? firstDaily + 1 : 'never'}`);
+  // The frames of each run's first seconds, and whether a job ran beside them (posted before the run began, still open
+  // past its first frame).
+  if (j.fr && j.fr.length) {
+    const rows = [];
+    runs.forEach((p, i) => {
+      const t0 = p[1];
+      const dts = j.fr.filter(([t]) => t / 10 > t0 && t / 10 <= t0 + FIRST).map(([, d]) => d / 10);
+      if (dts.length < 5) return;
+      const job = list.find((a) => a.post < t0 && (a.done ?? a.ended ?? Infinity) > t0 + 100);
+      const busy = job ? Math.min(FIRST, (job.done ?? job.ended ?? Infinity) - t0) : 0;
+      const fps = (1000 * dts.length) / dts.reduce((x, y) => x + y, 0);
+      const p95 = [...dts].sort((x, y) => x - y)[Math.floor(0.95 * dts.length)];
+      const over = dts.filter((x) => x > 50).length;
+      if (side === 'b') (busy > 0 ? g.beside.on : g.beside.off).push({ fps, p95, over, n: dts.length });
+      rows.push(`run ${i + 1} ${fps.toFixed(1)} fps, p95 ${p95.toFixed(1)} ms, ${over} over 50 ms${busy > 0 ? ` (${job.name} beside it ${s(busy)} s)` : ''}`);
+    });
+    console.log(`  each run's first ${FIRST / 1000} s: ${rows.join(' | ')}`);
+  }
+}
+console.log('\n| build, throttle, stay | pages | the Daily first on the button (results) | first ridden (run) | runs 1 to 6 on the Daily (pages) | fields in by run 2 (D, C, T) |');
+console.log('|---|---|---|---|---|---|');
+for (const [k, g] of Object.entries(groups)) {
+  console.log(`| ${k} | ${g.pages} | ${g.dailyButton.map((x) => x ?? 'never').join(', ')} | ${g.dailyRun.map((x) => x ?? 'never').join(', ')} | ${g.ridesDaily.join(' ')} | ${g.fieldsBy2.join(', ')} of ${g.pages} |`);
+}
+console.log('\nThis build: the jobs at each run start, and those kept, where they finished');
+for (const [k, g] of Object.entries(groups)) {
+  if (!k.startsWith('after')) continue;
+  const into = g.crossed.map((c) => c.into);
+  console.log(`  ${k}: ${g.kept} kept, ${g.ended} ended; the kept that finished: ${g.crossed.map((c) => `${c.name} run ${c.run} at ${pc(c.share)}, done ${s(c.into)} s in`).join('; ') || 'none'}${into.length ? ` (median ${s(med(into))} s, the longest ${s(Math.max(...into))} s)` : ''}`);
+  const sum = (v) => (v.length ? `${v.length} runs: ${med(v.map((x) => x.fps)).toFixed(1)} fps median, p95 ${med(v.map((x) => x.p95)).toFixed(1)} ms median, ${v.reduce((x, y) => x + y.over, 0)} frames over 50 ms in ${v.reduce((x, y) => x + y.n, 0)}` : 'none');
+  console.log(`    a run's first ${FIRST / 1000} s with a job beside it: ${sum(g.beside.on)}; without: ${sum(g.beside.off)}`);
+}

@@ -22,6 +22,12 @@
 // its handler has spent on it (a spin, so the worker's core stays as busy as a k-times slower one; ended by a run, it
 // dies as a slow job would). Its default is the throttle, so a 4x page is 4x on both threads; `workerThrottle` now
 // defaults off.)
+// (Round 12, the j1 lane, DECISIONS 473: a job past half finishes across Run Again. Each bots' worker's jobs are kept by
+// their ask (`req`: each post and answer, its type, its reqId and its time), and the progress the worker tells after each
+// step apart from the kinds (`prog`: reqId, done, of, time), so the kinds' 30 still hold the jobs. Each phase change
+// carries the job in flight as the frame before saw it and as this frame sees it ([reqId, done, of], or null once its
+// worker is ended), and every frame's time is kept (`fr`: [time, dt] in tenths of a ms) for the frames at each run's
+// start, with a job beside it or not. scripts/r12/j1-jobsum.cjs reads them.)
 //   playwright-cli -s=<s> eval "window.__jrCfg = { base: 'http://127.0.0.1:4922/', side: 'b', dwell: 3 }"
 //   playwright-cli -s=<s> --raw run-code --filename=scripts/playtest/g1/jobsready.js
 async (page) => {
@@ -57,7 +63,7 @@ self.postMessage = function (m, t) { if (s) { const t0 = performance.now(); cons
           src = URL.createObjectURL(new Blob([`import ${JSON.stringify(pre)};\nimport ${JSON.stringify(abs)};\n`], { type: 'text/javascript' }));
         }
         const w = new W(src, o);
-        const rec = { made: now(), url: String(url).split('/').pop().slice(0, 40), ended: null, kinds: [], slowed };
+        const rec = { made: now(), url: String(url).split('/').pop().slice(0, 40), ended: null, kinds: [], slowed, req: [], prog: [] };
         L.workers.push(rec);
         const term = w.terminate.bind(w);
         w.terminate = () => {
@@ -67,10 +73,18 @@ self.postMessage = function (m, t) { if (s) { const t0 = performance.now(); cons
         const post = w.postMessage.bind(w);
         w.postMessage = (m, t) => {
           if (m && m.type && rec.kinds.length < 30) rec.kinds.push(m.type + '@' + now());
+          if (m && (m.type === 'pool' || m.type === 'trial') && rec.req.length < 300) rec.req.push(['>', m.type, m.reqId, now()]);
           post(m, t);
         };
         w.addEventListener('message', (e) => {
-          if (e.data && e.data.type && rec.kinds.length < 30) rec.kinds.push('<' + e.data.type + '@' + now());
+          const d = e.data;
+          if (!d || !d.type) return;
+          if (d.type === 'progress') {
+            if (rec.prog.length < 6000) rec.prog.push([d.reqId, d.done, d.of, now()]);
+            return;
+          }
+          if (rec.kinds.length < 30) rec.kinds.push('<' + d.type + '@' + now());
+          if ((d.type === 'pool' || d.type === 'trial') && rec.req.length < 300) rec.req.push(['<', d.type, d.reqId, now()]);
         });
         return w;
       };
@@ -78,13 +92,25 @@ self.postMessage = function (m, t) { if (s) { const t0 = performance.now(); cons
       window.Worker = Wrapped;
     }
     let last = null;
+    let lastJob = null;
+    let lastT = 0;
+    L.fr = [];
+    const inFlight = (g) => {
+      const j = g.ghosts && g.ghosts.jobs ? g.ghosts.jobs.find((x) => x.reqId) : null;
+      return j ? [j.reqId, j.done || 0, j.of || 0] : null;
+    };
     const tick = () => {
       const g = window.__gs;
+      const t = performance.now();
+      if (lastT && L.fr.length < 40000) L.fr.push([Math.round(t * 10), Math.round((t - lastT) * 10)]);
+      lastT = t;
       if (g) {
+        const job = inFlight(g);
         if (g.phase !== last) {
-          L.ph.push([g.phase, now(), g.mountain ? g.mountain.id : null]);
+          L.ph.push([g.phase, now(), g.mountain ? g.mountain.id : null, lastJob, job]);
           last = g.phase;
         }
+        lastJob = job;
         for (const k of ['dailyReady', 'cupReady', 'trialReady']) if (g[k] && L.ready[k] === undefined) L.ready[k] = now();
       }
       requestAnimationFrame(tick);
@@ -211,7 +237,7 @@ self.postMessage = function (m, t) { if (s) { const t0 = performance.now(); cons
       localStorage.removeItem('__m2keep');
       keep[k] = { chars: s.length, stringify: +(t1 - t0).toFixed(2), store: +(t2 - t1).toFixed(2), read: +(t3 - t2).toFixed(2), parse: +(t4 - t3).toFixed(2) };
     }
-    return { ph: L.ph, ready: L.ready, workers: L.workers, flags: { dailyReady: !!g.dailyReady, cupReady: !!g.cupReady, trialReady: !!g.trialReady }, heapMB: performance.memory ? +(performance.memory.usedJSHeapSize / 1048576).toFixed(1) : null, sizes, keep };
+    return { ph: L.ph, fr: L.fr, ready: L.ready, workers: L.workers, flags: { dailyReady: !!g.dailyReady, cupReady: !!g.cupReady, trialReady: !!g.trialReady }, heapMB: performance.memory ? +(performance.memory.usedJSHeapSize / 1048576).toFixed(1) : null, sizes, keep };
   });
   // Each worker's heap, through the page's target's own sessions.
   const heaps = [];

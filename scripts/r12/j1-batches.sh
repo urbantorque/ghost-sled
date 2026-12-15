@@ -1,0 +1,50 @@
+#!/usr/bin/env bash
+# Round 12, the j1 lane: each batch of notes/r12-j1.md's plan, by name, as it was taken. Each takes the browser slot
+# under its own name (r12-j1-<batch>) through scripts/r12/m2-pages.sh (one headless browser, the take's printed word,
+# the machine's state at each page's start and end), and gives it back at its end. Port 4944. Before: round-12 at
+# e299a603, whose src is 407353ce's (shots/r12/g6/dist-407353ce, m2's head); after: this lane's build,
+# shots/r12/j1/dist-<sha8> (scripts/playtest/g6/g6-build.sh <commit> shots/r12/j1 r12-j1, the heavy slot).
+#   J1_AFTER=<dist> bash scripts/r12/j1-batches.sh <batch>
+#     jobs-1, jobs-2, jobs-3  scripts/playtest/g1/jobsready.js, the mid-50 save, the Trial open, six runs: 1x (mains),
+#                             4x and 6x (the page's throttle and the bots' worker slowed alike), 3 s and 6 s stays; two
+#                             pages a case after, one before, interleaved; read by scripts/r12/j1-jobsum.cjs
+#     beside                  a bot job beside a run (scripts/playtest/g6/g6.js jobBeside, m2's b7b): Pinecrest from
+#                             600 m, Low reached at 6x and Medium at 1x, two pages each, after only
+#     look                    scripts/r12/j1-look.js: the stills, by keys, on mains (1x) and at 6x, after only
+set -u
+G="C:/Users/roger/OneDrive/Desktop/Ghost Sled/shots/r12"
+HERE="$(cd "$(dirname "$0")" && pwd)"
+ROOT="$(cd "$HERE/../.." && pwd)"
+BEFORE="$G/g6/dist-407353ce"
+AFTER="${J1_AFTER:?set J1_AFTER to this lane's build}"
+PORT=4944
+cd "$ROOT" || exit 1
+b="${1:?usage: j1-batches.sh <batch>}"
+u="\"base\":\"http://127.0.0.1:$PORT/\",\"q\":\"&trials\""
+page() { echo "$1-t$2-d$3-$4 scripts/playtest/g1/jobsready.js {$u,\"side\":\"$1\",\"dwell\":$3,\"throttle\":$2}"; }
+case "$b" in
+  jobs-1|jobs-2|jobs-3)
+    mkdir -p "$G/j1/jobs"
+    J="$G/j1/jobs/pages-$b.txt"
+    case "$b" in
+      jobs-1) { page b 1 3 1; page a 1 3 1; page b 6 6 1; page a 6 6 1; page b 4 6 1; page a 4 6 1; } > "$J" ;;
+      jobs-2) { page b 4 3 1; page a 4 3 1; page b 6 3 1; page a 6 3 1; page b 1 6 1; page a 1 6 1; } > "$J" ;;
+      jobs-3) { page b 1 3 2; page b 6 6 2; page b 4 6 2; page b 4 3 2; page b 6 3 2; page b 1 6 2; } > "$J" ;;
+    esac
+    M2_CONF="$ROOT/scripts/r12/g1-noautoplay.json" bash scripts/r12/m2-pages.sh "$J" "$G/j1/jobs" "$BEFORE" "$AFTER" "r12-j1-$b" "$PORT" ;;
+  beside)
+    mkdir -p "$G/j1/beside"
+    J="$G/j1/beside/pages.txt"
+    { for k in 1 2; do
+        echo "beside-low6-$k scripts/playtest/g6/g6.js {\"name\":\"beside-low6-$k\",\"base\":\"http://127.0.0.1:$PORT/\",\"side\":\"b\",\"m\":0,\"from\":600,\"warm\":8000,\"jobBeside\":{\"cycles\":3,\"gap\":4000}}"
+        echo "beside-med1-$k scripts/playtest/g6/g6.js {\"name\":\"beside-med1-$k\",\"base\":\"http://127.0.0.1:$PORT/\",\"side\":\"b\",\"m\":0,\"tier\":\"medium\",\"throttle\":1,\"from\":600,\"warm\":5000,\"jobBeside\":{\"cycles\":3,\"gap\":4000}}"
+      done; } > "$J"
+    M2_CONF="$ROOT/scripts/r12/g1-noautoplay.json" bash scripts/r12/m2-pages.sh "$J" "$G/j1/beside" "$AFTER" "$AFTER" r12-j1-beside "$PORT" ;;
+  look)
+    mkdir -p "$G/j1/look"
+    J="$G/j1/look/pages.txt"
+    { echo "look-t1 scripts/r12/j1-look.js {\"base\":\"http://127.0.0.1:$PORT/\",\"side\":\"b\",\"throttle\":1,\"out\":\"$G/j1/look\"}"
+      echo "look-t6 scripts/r12/j1-look.js {\"base\":\"http://127.0.0.1:$PORT/\",\"side\":\"b\",\"throttle\":6,\"out\":\"$G/j1/look\"}"; } > "$J"
+    M2_PAGE_S=900 M2_CONF="$ROOT/scripts/r12/g1-noautoplay.json" bash scripts/r12/m2-pages.sh "$J" "$G/j1/look" "$AFTER" "$AFTER" r12-j1-look "$PORT" ;;
+  *) echo "no batch $b"; exit 1 ;;
+esac
