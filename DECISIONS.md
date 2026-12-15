@@ -7657,3 +7657,54 @@ for each run, set pieces as the peaks, and room on the GPU spent on a sharper pi
        find. `m2`'s second pass times each with `f4-trace.js`'s `noUpload` switch before any is changed.
      - *Not measured:* Medium and High (the same code), phones, any GPU but this one.
      - *Suite* at ``f360c294``: tsc clean, 185 files and 3,121 tests passed (`shots/r12/main/suite-main-f4.log`).
+
+477. **`q3`: the screen's faults `m1`'s readers found, fixed through the Voice; Slipstream is read; the count holds
+     but is still short** (merge `a09bc7f5`; `notes/r12-q3.md`; the faults of 474).
+     - *Fixed:*
+       - **One figure to a pay.** A waiting "Combo" line folded a later pay into its figure. A paid line no longer
+         folds, a new pay retires the last pay's line, and the paid figure is written on every frame it stands. A live chip
+         that gives way to a pass line or a card keeps its clock in place until it has the top again.
+       - **"Now open · N ghosts beaten over your runs"** counts the player's own ghosts, not the mountain's mark.
+       - **Race words true to the place.** A place step retires the last step's words. A step of two or more says "2
+         riders passed you" or "You passed 2 riders" only when that many went by (a pass book since the last step);
+         with fewer the place says it. A step's words wait at most 0.85 s, so a word shown stands its life before the
+         next step can come.
+       - **Slipstream Lantern's tag:** "follow for light" is now "lantern fills behind ghosts". Read 2 of 2 after (keys
+         and touch, fresh readers), 0 of 2 before.
+       - **The row over the chip on a 320 phone:** where a tag meets the combo's chip and neither step clears it, the
+         row hushes the chip. Any other box keeps the tag a trace (box kinds, `CHIP_BOX`).
+       - **The boost tip** waits a second of its moment, never starts within 3 s of a fall or a save (a ward, whatever
+         it cost, read from the sim's ward count), and goes at once at one.
+       - "The Great Leap / Missed"; run 1's results without the garage line; a CSS order fault on the paid chip.
+     - *Two fresh critics* (`shots/r12/critics/q3-code.json`, `q3-recheck.json`). The first found two majors: the chip
+       kept an old figure after a small second pay (`m1`'s own case), and the row hushed the chip where a tag met any
+       box. Both are fixed, with seven minors.
+     - *My calls:*
+       - **The wake tip's 10 m rule is dropped.** In a wake already means a live ghost 1.5 to 14 m dead ahead
+         (`rivals.ts` `draftsOn`), so the tip never pointed at a far dot. The rule cut the 10 to 14 m stretch and lost
+         the tip in runs 2 and 3.
+       - **The owed 3.5 s pass back went with the 0.85 s wait,** and the recheck found the wait itself a fault (below).
+       - **The paid chip's bare figure stays** (462, 465): "Combo" on it would repeat its line. The owner's ride
+         decides.
+       - **Level 4 on run 3's screen:** the number ticks through 4 as the bar fills. Not a fault.
+     - *The count* (`ccc26304`, on mains, no other browser; as read, the row as one; `m1`'s figure before):
+       - **Most at once:** by keys, runs 1 to 3 went from 3/3/2 to 2/3/3; by touch, from 3/3/2 to 3/2/3; run 11, 2 to
+         3 by keys and 3 to 3 by touch. Every span over two lasted 0.03 to 0.10 s, while one thing left as another came.
+         Short as written, as before.
+       - **Most new in 1.5 s:** 2 on every run both ways (the exempt aside). Short, as before.
+       - **The place's steps:** met.
+       - **Race words against the place:** 0 in every count after (keys before: 2 of 12).
+       - **Close pairs left unread:** touch 11 to 13, keys 6 to 7. The same kinds both ways.
+     - *At the merge:* two house tests failed on the merged suite: the count lines' figure could wrap from its word,
+       and the row's two-kind hush read as words outside the deck. The lines take a non-breaking space, and a hush's
+       kinds take a bar between them (`c00e61e5`).
+     - *The recheck's major, sent back to `q3`:* the 0.85 s a step's words may wait is shorter than the Voice's 1.5 s
+       between new things, which ignores rank, so a step's words are dropped whenever anything new went up in the 0.65 s
+       before the step. Run 11 by keys went from 6 race words said and 11 dropped to 2 and 15. The pass back is lost
+       again (no stale word stands: the last step's words still go at the next step; the newer word is the one lost).
+       `q3` lets them wait out one gap and retires the last words in place or holds the next step, by what keeps the
+       count; and drops two per-frame allocations (`chipFrame`, `writePaid`). `m1b` reads after it.
+     - *Not seen on a still:* a tag on a box other than the chip while a chip stood (the case `q2`'s fix covers); it
+       rests on the tests.
+     - ART.md 10 takes `q3`'s lines (`7d0c98a1`).
+     - *Suite:* tsc clean, 186 files and 3,149 tests passed at `c00e61e5` (`shots/r12/main/suite-main-q3b.log`).
