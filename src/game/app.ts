@@ -58,7 +58,7 @@ import { intensity } from './intensity';
 import { InputController, QUICK_KEY_RAMP, startsFromMenu } from './input';
 import { FixedLoop } from './loop';
 import { type MissionCtx, type MissionResult, type MissionState, RunSummary, missionViews, swapMission, unlockedBiomes } from './missions';
-import { bestPayFor, challengeShareTitle, crashLine, dailyHook, doubledGifts, ellipsize, friendLine, liveMissionViews, missionsCrossed, nextUnlock, resultsRaceLine, runAgainLabel, runPay, titleGreeting } from './progress';
+import { beatenOverRuns, bestPayFor, challengeShareTitle, crashLine, dailyHook, doubledGifts, ellipsize, friendLine, liveMissionViews, missionsCrossed, nextUnlock, resultsRaceLine, runAgainLabel, runPay, titleGreeting } from './progress';
 import { ResolutionScaler, TierController, deviceClimbCeiling, guessTier } from './quality';
 import { Rumble } from './rumble';
 import { wardPickOf, wardTime } from './wardab';
@@ -3916,7 +3916,7 @@ export class App {
       if (!m.finale && before < m.unlockGhosts && d.ghostsPassed >= m.unlockGhosts) {
         unlocked.push(mountainName(m.id));
         // (Round 11, clear4: and the ghosts that opened it, for the results card.)
-        unlockedMountains.push({ id: m.id, name: mountainName(m.id), biome: this.cardArt(m), tagline: mountainLine(m.id), ghosts: m.unlockGhosts });
+        unlockedMountains.push({ id: m.id, name: mountainName(m.id), biome: this.cardArt(m), tagline: mountainLine(m.id), ghosts: beatenOverRuns(d.ghostsPassed, m.unlockGhosts) });
       }
     }
     // The Twelve: a duel settles on every card of the run (a revive's second finish may win it), and the
@@ -5658,6 +5658,8 @@ export class App {
         // (Round 11, clear3: whole cells lit, for run 1's boost tip, which waits for two.)
         cells: Math.floor(s.lantern / 100),
         dashed: sim.stats.dashes > 0,
+        // (Round 12, q3: the saves so far, read only: a ward that costs no whole cell is a save to the boost's tip too.)
+        wards: sim.stats.wards,
         astray: s.grounded && sim.course.edgeExcess(s.x, s.z) > 0,
         // (Round 11, clear5: how long the sled has been off the course, for the way back.)
         offRun: this.offRunFor(sim, dt),

@@ -127,6 +127,13 @@ export function liveMissionViews(s: MissionState, sum: RunSummary, ctx: MissionC
   return out;
 }
 
+/** Round 12 (q3): the ghosts a mountain opened on this settle says were beaten over your runs: your own count, never
+ *  the mountain's mark (m1's R6d, 10 of 10 readers: run 2's card said 4, run 3's 12 and 18, each the mark, under the
+ *  words "over your runs"). */
+export function beatenOverRuns(passed: number, need: number): number {
+  return Math.max(need, Math.round(passed));
+}
+
 /** The next unlock to work toward: the next mountain by lifetime ghosts passed, then the cheapest
  *  sled you do not own (gifts to go, 0 once affordable), then null. */
 export function nextUnlock(d: SaveData): ResultsNextUnlock | null {

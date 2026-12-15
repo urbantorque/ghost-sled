@@ -294,7 +294,9 @@ export const NAMES = {
   'charm.slip': 'Slipstream Lantern',
   'charm.slip.does': 'Riding behind a ghost fills your lantern.',
   // (Round 11, clear3: "wakes fill it" on run 2's first arches named a wake before its tip, and "it" pointed at nothing.)
-  'charm.slip.gist': 'follow for light',
+  // (Round 12, q3: "follow for light" was read by none of m1's three Slipstream readers nor q3's two: what to follow and
+  // what the light is were guesses. The act and its gain, in the lantern's own word.)
+  'charm.slip.gist': 'lantern fills behind ghosts',
   'charm.comet': 'Comet’s Tail',
   'charm.comet.does': 'Boosts last longer and go faster. Your lantern never saves you.',
   // (Round 11, clear3: its gist says the trade. A reader rode it and met two wipeouts with a cell lit and no save.)

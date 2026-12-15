@@ -358,7 +358,8 @@ export interface UnlockedMountain {
   name: string;
   biome: MountainCard['biome'];
   tagline: string;
-  /** Round 11 (clear4): the ghosts beaten to the line that opened it, when they did (results card: "4 ghosts beaten"). */
+  /** Round 11 (clear4): the ghosts beaten to the line that opened it, when they did (results card: "4 ghosts beaten").
+   *  Round 12 (q3): your own count over your runs, as the card says it (progress.ts beatenOverRuns). */
   ghosts?: number;
 }
 
@@ -640,6 +641,8 @@ export interface ScreenRect {
   y0: number;
   x1: number;
   y1: number;
+  /** Round 12 (q3): what the box is, where a reader needs it (rects.ts CHIP_BOX: the combo chip's). */
+  k?: string;
 }
 
 /** The avalanche rear-view mirror's rectangle in CSS px, top-left origin (contract C2). */
