@@ -1,7 +1,7 @@
 // Round 12, the m1b lane ("nothing lost", brief item 6): the places m1 left unchecked, each a still, on round-12 merged
 // (f7c12c07). After m1-stills.js (q2's stills): one headless session a job, no evaluate before the press but the
 // pilot's module warm-up.
-//   window.__m1bl = { base, mods, out, mode, save, m, skill, runs, pauseAt }
+//   window.__m1bl = { base, mods, out, mode, save, m, skill, runs, pauseAt, fixture, esc }
 // - mode 'ride' (the release build, a save put in the page before every load): Ride pressed (Space), the game's own bot
 //   (src/bot/bot.ts from the dev server `mods`) riding at `skill`. Three things on the way:
 //   - q2's named jump: a frame watcher (requestAnimationFrame) logs every new text under the HUD's top centre
@@ -252,6 +252,35 @@ async (page) => {
       if (tr.survived) {
         survived = true;
         await still(`details-${k}-survived`);
+      }
+      if (c.esc) {
+        // (m1b, 19:05: with `esc`, the keys' way on from Details, each step a still and what has focus: Escape closes
+        // Details, then Space, which the Race button names. Then the same again by Details' Back, clicked.)
+        const look = () => page.evaluate(() => { const a = document.activeElement; const g = window.__gs; return { phase: g && g.phase, det: Array.from(document.querySelectorAll('.gs9-det')).some((e) => e.checkVisibility()), focus: a ? `${a.tagName.toLowerCase()} fk=${a.getAttribute('data-fk')} "${(a.innerText || a.getAttribute('aria-label') || '').replace(/\s+/g, ' ').trim().slice(0, 60)}"` : null }; }).catch((e) => String(e).slice(0, 120));
+        out.esc = [];
+        out.esc.push({ step: 'details open', ...(await look()) });
+        await page.keyboard.press('Escape').catch(() => {});
+        await wait(1200);
+        out.esc.push({ step: 'after Escape', ...(await look()) });
+        await still(`esc-${k}-after-escape`);
+        await page.keyboard.press('Space').catch(() => {});
+        await wait(2500);
+        out.esc.push({ step: 'after Space', ...(await look()) });
+        await still(`esc-${k}-after-space`);
+        if ((await phase()) === 'results') {
+          const bk = await page.$('.gs9-det [data-fk="close-details"], .gs9-det button[aria-label="Back"]');
+          if (bk) {
+            await bk.click().catch(() => {});
+            await wait(1200);
+            out.esc.push({ step: 'after Back clicked', ...(await look()) });
+            await still(`esc-${k}-after-back`);
+            await page.keyboard.press('Space').catch(() => {});
+            await wait(2500);
+            out.esc.push({ step: 'after Space (2)', ...(await look()) });
+            await still(`esc-${k}-after-space-2`);
+          } else out.esc.push({ step: 'no Back found' });
+        }
+        break;
       }
       await page.keyboard.press('Escape').catch(() => {});
       await wait(1200);
