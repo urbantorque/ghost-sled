@@ -578,27 +578,29 @@ its colours.
   a pass is said as the step's reason, the one rider who mattered most, and a pass undone inside its second is never
   said (round 12: a place step's words wait out one 1.5 s gap for their turn, a pass back of a rider whose pass of you
   was shown 3.5 s; at the next step, words still waiting are withdrawn, and words standing take the new step's words in
-  place, the same line, so a step's words are never cut to a flash and never stand beside a later place; a step of two
-  or more places says how many, "2 riders passed you" or "You passed 2 riders", when that many went by, never one
-  rider's name, and with fewer the place says it; your pass back of a rider whose pass of you was shown is the step's
-  reason before any but the pill's rider). A rider passing you cut short by a line of yours is not said again; your own
-  pass may step back once. The rider a stage card has just put you ahead of passing you is not said while the card is
-  up: the place says it. A charm's take line holds its whole life, a paid combo waits behind it, and a race word it cuts
-  is retired. **A move is named only once its lesson has shown on the save (round 11).** Until then the wake, a wake's
-  boost and the drift say nothing (their points still count), and a paid combo says no "Combo +n" until the combo's card
-  or tip has shown: its chip holds the paid figure as it goes (and from run 11 the score shows under the time) (a lost
-  one's figure just goes). The other moves say what was done in plain words, for good: "Close call" (one name, however
-  close), "Jumped a log", "Jumped a spire" (round 12: what it cleared, three words, the first of each kind in a run once
-  it has been on screen, from run 1's 20 s: on the chip of the combo that holds its points, its second line under the
-  figure, else its own line with its points), "Jumped over it" (the rest: a kind already named, a botched landing, a
-  flight that crashed or that the lantern saved, and anything before run 1's 20 s), "Wake boost". A fall under Comet's
-  Tail with a cell lit as it came says "Comet's Tail: no saves", so the trade is said where it costs. Under Second Wind
-  a fall is free and says no count. From run 11 the finish pops its points under its card ("Finish +13,000") and the
-  score under the time rides the card, the bonus in, to the results (3 s, or 4.5 s after a close finish); on runs 1 to
-  10 there is no running score, "Finish +N" or "New best score": the points are in Details; "New best score" and
-  Details' best are one bar, your best score here, one from before the update included, marked "from before the update"
-  while it stands ("5,000 · your best from before the update: 9,000") (round 12); the sled coasting past the line still
-  adds its metres to the run, so the results may stand a few dozen over it (round 12 stops the points at the line).
+  place, the same line, so a step's words are never cut to a flash and never stand beside a later place (new words: the
+  next new thing waits its 1.5 s from them; under a lesson's or the gate's row's reserve the old words go, and the place
+  says the step); a step of two or more places says how many, "2 riders passed you" or "You passed 2 riders", when that
+  many went by, never one rider's name, and with fewer the place says it; your pass back of a rider whose pass of you
+  was shown is the step's reason before any but the pill's rider). A rider passing you cut short by a line of yours is
+  not said again; your own pass may step back once. The rider a stage card has just put you ahead of passing you is not
+  said while the card is up: the place says it. A charm's take line holds its whole life, a paid combo waits behind it,
+  and a race word it cuts is retired. **A move is named only once its lesson has shown on the save (round 11).** Until
+  then the wake, a wake's boost and the drift say nothing (their points still count), and a paid combo says no "Combo
+  +n" until the combo's card or tip has shown: its chip holds the paid figure as it goes (and from run 11 the score
+  shows under the time) (a lost one's figure just goes). The other moves say what was done in plain words, for good:
+  "Close call" (one name, however close), "Jumped a log", "Jumped a spire" (round 12: what it cleared, three words, the
+  first of each kind in a run once it has been on screen, from run 1's 20 s: on the chip of the combo that holds its
+  points, its second line under the figure, else its own line with its points), "Jumped over it" (the rest: a kind
+  already named, a botched landing, a flight that crashed or that the lantern saved, and anything before run 1's 20 s),
+  "Wake boost". A fall under Comet's Tail with a cell lit as it came says "Comet's Tail: no saves", so the trade is said
+  where it costs. Under Second Wind a fall is free and says no count. From run 11 the finish pops its points under its
+  card ("Finish +13,000") and the score under the time rides the card, the bonus in, to the results (3 s, or 4.5 s after
+  a close finish); on runs 1 to 10 there is no running score, "Finish +N" or "New best score": the points are in
+  Details; "New best score" and Details' best are one bar, your best score here, one from before the update included,
+  marked "from before the update" while it stands ("5,000 · your best from before the update: 9,000") (round 12); the
+  sled coasting past the line still adds its metres to the run, so the results may stand a few dozen over it (round 12
+  stops the points at the line).
 - **One card at a time** in the slot at top centre, docked over the race pill (which waits under it). One shape (ink at
   86%, the 18 px radius, the inner hairline), three sizes and a danger: small for a stage (its number over its name,
   small and in capitals, "STAGE 2", so the word is met before a charm's gist uses it; its split against a rider names
