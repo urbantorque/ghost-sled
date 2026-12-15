@@ -1,4 +1,4 @@
-import { BufferAttribute, BufferGeometry, CanvasTexture, Color, CustomBlending, AddEquation, OneFactor, OneMinusSrcAlphaFactor, DoubleSide, DynamicDrawUsage, InstancedBufferAttribute, InstancedMesh, LinearFilter, LinearMipmapLinearFilter, Matrix4, NoColorSpace, Quaternion, ShaderMaterial, Vector3, type Camera, type Scene, type Texture, type WebGLRenderer } from 'three';
+import { BufferAttribute, BufferGeometry, CanvasTexture, Color, CustomBlending, AddEquation, OneFactor, OneMinusSrcAlphaFactor, DoubleSide, InstancedMesh, LinearFilter, LinearMipmapLinearFilter, Matrix4, NoColorSpace, Quaternion, ShaderMaterial, Sphere, Vector3, type Camera, type Scene, type Texture, type WebGLRenderer } from 'three';
 import { type CharmGate, LANE_W, charmFamily, laneX } from '../sim/charms';
 import type { Course } from '../sim/course';
 import { FAMILY_HEX, FAMILY_INDEX, STYLE_DEEP_HEX, GLYPH_COLS, GLYPH_ROWS, drawGlyphAtlas } from './charmglyphs';
@@ -25,6 +25,14 @@ import { shared } from './materials';
 // (two values, no core line or shimmer) with the same glyphs and the same veil. Nothing is built before the first
 // frame: the mesh, its material and the glyph atlas are made on idle time and join the scene once compiled
 // (compileAsync, as the poster does). The material shares only single uniforms (the fog, the clock), never an array.
+//
+// Round 12, f4 (notes/r12-f4.md): each arch's place, glyph, state and tint reach the shader as uniform arrays of its own,
+// read by gl_InstanceID, not as instanced attributes. Until then the four instanced buffers were sent again every frame
+// an arch stood, and a buffer sent and then read by a draw in the same frame cost this laptop's GPU frame query 0.6 to
+// 2.4 ms at Low (the arch over the Cloud Sea, DECISIONS 473), whatever was drawn: held still with the same arches drawn
+// and nothing sent it cost nothing. Uniforms go with every draw anyway. The InstancedMesh still gives the count and
+// the instanced draw; its own instanceMatrix is not read, so it is sent once when the mesh is first drawn and never
+// again.
 
 /** Arch geometry, in metres (the arch's own frame: x across the run, y up, z toward the rider). */
 export const ARCH_HALF = 1.75;
@@ -238,7 +246,21 @@ function glsl(hex: string): string {
   return `vec3(${c.r.toFixed(4)}, ${c.g.toFixed(4)}, ${c.b.toFixed(4)})`;
 }
 
-function gateMaterial(): ShaderMaterial {
+/** Each drawn arch's data, by instance (see the header): its matrix (16 a slot), its family, glyph, next and seed (4),
+ *  its burst, gutter, fade and place in the gate (4), and its tint (3). The shader's uniform arrays are these arrays. */
+export interface ArchSlots {
+  m: Float32Array;
+  inst: Float32Array;
+  state: Float32Array;
+  tint: Float32Array;
+}
+
+/** Room for every arch a frame draws: three gates' three arches and a showdown's marker. */
+export function archSlots(): ArchSlots {
+  return { m: new Float32Array(MAX_INSTANCES * 16), inst: new Float32Array(MAX_INSTANCES * 4), state: new Float32Array(MAX_INSTANCES * 4), tint: new Float32Array(MAX_INSTANCES * 3) };
+}
+
+export function gateMaterial(slots: ArchSlots): ShaderMaterial {
   return new ShaderMaterial({
     transparent: true,
     depthWrite: false,
@@ -260,13 +282,18 @@ function gateMaterial(): ShaderMaterial {
       uAtlas: { value: null as Texture | null },
       uAtlasOn: { value: 0 },
       uClipY: { value: NO_CUT },
+      uSlotM: { value: slots.m },
+      uSlotInst: { value: slots.inst },
+      uSlotState: { value: slots.state },
+      uSlotTint: { value: slots.tint },
     },
     vertexShader: /* glsl */ `
       attribute vec3 aOff;
       attribute vec4 aInfo;
-      attribute vec4 aInst;
-      attribute vec4 aState;
-      attribute vec3 aTint;
+      uniform mat4 uSlotM[${MAX_INSTANCES}];
+      uniform vec4 uSlotInst[${MAX_INSTANCES}];
+      uniform vec4 uSlotState[${MAX_INSTANCES}];
+      uniform vec3 uSlotTint[${MAX_INSTANCES}];
       uniform float uTime;
       uniform float uViewH;
       uniform float uCalm;
@@ -285,11 +312,15 @@ function gateMaterial(): ShaderMaterial {
       varying float vTop;
       float topOf(float f) { return f < 0.5 ? ${ARCH_TOP[0].toFixed(3)} : (f < 1.5 ? ${ARCH_TOP[1].toFixed(3)} : ${ARCH_TOP[2].toFixed(3)}); }
       void main() {
+        // (This arch's slot: see the header.)
+        vec4 aInst = uSlotInst[gl_InstanceID];
+        vec4 aState = uSlotState[gl_InstanceID];
+        vec3 aTint = uSlotTint[gl_InstanceID];
         float part = aInfo.x;
         float marker = step(2.5, aInst.x);
         float fam = marker > 0.5 ? 2.0 : aInst.x;
         vec2 mk = marker > 0.5 ? vec2(${MARKER_SCALE[0].toFixed(2)}, ${MARKER_SCALE[1].toFixed(2)}) : vec2(1.0);
-        mat4 m = modelMatrix * instanceMatrix;
+        mat4 m = modelMatrix * uSlotM[gl_InstanceID];
         vec3 mid = (m * vec4(0.0, 2.5 * mk.y, 0.0, 1.0)).xyz;
         float dist = max(1.0, distance(mid, cameraPosition));
         // Metres a pixel spans at the arch's distance.
@@ -564,9 +595,8 @@ export class CharmGates {
   mesh: InstancedMesh | null = null;
   private mat: ShaderMaterial | null = null;
   private atlas: CanvasTexture | null = null;
-  private inst!: InstancedBufferAttribute;
-  private state!: InstancedBufferAttribute;
-  private tint!: InstancedBufferAttribute;
+  /** Each drawn arch's data, the material's uniform arrays (see the header). */
+  readonly slots: ArchSlots = archSlots();
   private stage: 'out' | 'waiting' | 'in' = 'out';
   host: Host | null = null;
   private course: Course | null = null;
@@ -655,13 +685,7 @@ export class CharmGates {
     this.stage = 'waiting';
     const go = (): void => {
       const geo = charmGateGeometry();
-      this.inst = new InstancedBufferAttribute(new Float32Array(MAX_INSTANCES * 4), 4).setUsage(DynamicDrawUsage);
-      this.state = new InstancedBufferAttribute(new Float32Array(MAX_INSTANCES * 4), 4).setUsage(DynamicDrawUsage);
-      this.tint = new InstancedBufferAttribute(new Float32Array(MAX_INSTANCES * 3), 3).setUsage(DynamicDrawUsage);
-      geo.setAttribute('aInst', this.inst);
-      geo.setAttribute('aState', this.state);
-      geo.setAttribute('aTint', this.tint);
-      const mat = gateMaterial();
+      const mat = gateMaterial(this.slots);
       mat.uniforms.uLow.value = this.low ? 1 : 0;
       mat.uniforms.uDeep.value = this.deep ? 1 : 0;
       mat.uniforms.uViewH.value = this.viewH;
@@ -708,12 +732,16 @@ export class CharmGates {
     if (!mesh || !mat || !c) return;
     mat.uniforms.uCalm.value = calm ? 1 : 0;
     let n = 0;
-    const inst = this.inst.array as Float32Array;
-    const st = this.state.array as Float32Array;
-    const tn = this.tint.array as Float32Array;
+    const { m: ms, inst, state: st, tint: tn } = this.slots;
     // (The lowest foot and the highest point drawn, for the draw against the Cloud Sea.)
     let foot = Infinity;
     let crown = -Infinity;
+    // (Where the drawn arches stand, for the mesh's bounding sphere: see the end.)
+    let x0 = Infinity, y0 = Infinity, z0 = Infinity, x1 = -Infinity, y1 = -Infinity, z1 = -Infinity;
+    const at = (x: number, y: number, z: number): void => {
+      x0 = Math.min(x0, x); y0 = Math.min(y0, y); z0 = Math.min(z0, z);
+      x1 = Math.max(x1, x); y1 = Math.max(y1, y); z1 = Math.max(z1, z);
+    };
     if (gates) {
       let next = -1;
       for (const g of gates) {
@@ -740,8 +768,8 @@ export class CharmGates {
           const y = c.ground(x, g.z);
           foot = Math.min(foot, y + FOOT);
           crown = Math.max(crown, archHi(y));
-          this.m.compose(this.v.set(x, y, -g.z), this.q, this.one);
-          mesh.setMatrixAt(n, this.m);
+          at(x, y, -g.z);
+          this.m.compose(this.v.set(x, y, -g.z), this.q, this.one).toArray(ms, n * 16);
           inst[n * 4] = FAMILY_INDEX[charmFamily(id)];
           inst[n * 4 + 1] = id;
           inst[n * 4 + 2] = a.next;
@@ -772,8 +800,8 @@ export class CharmGates {
       if (mk) {
         const slope = (c.safeX(mk.z + 4) - c.safeX(mk.z - 4)) / 8;
         this.q.setFromAxisAngle(this.up, Math.atan2(-slope, 1));
-        this.m.compose(this.v.set(xm, ym, -mk.z), this.q, this.one);
-        mesh.setMatrixAt(n, this.m);
+        at(xm, ym, -mk.z);
+        this.m.compose(this.v.set(xm, ym, -mk.z), this.q, this.one).toArray(ms, n * 16);
         inst[n * 4] = 3;
         inst[n * 4 + 1] = -1;
         inst[n * 4 + 2] = mk.endAt >= 0 ? 0 : 1;
@@ -788,13 +816,22 @@ export class CharmGates {
         n++;
       }
     }
+    // (No buffer is marked to be sent: the slots are the material's uniforms, which go with its draw. See the header.
+    // three sends a material's uniforms whenever it changes material or program, which these two passes always do; the
+    // flag says so in case they ever do not.)
     mesh.count = n;
     mesh.visible = n > 0;
     if (n > 0) {
-      mesh.instanceMatrix.needsUpdate = true;
-      this.inst.needsUpdate = true;
-      this.state.needsUpdate = true;
-      this.tint.needsUpdate = true;
+      mat.uniformsNeedUpdate = true;
+      // (three sorts the see-through draws of one order by their bounding sphere's centre, and an instanced mesh's sphere
+      // is worked out once, from its instance matrices, which are no longer written (the header). So it is set here,
+      // round the arches drawn, and each gate sorts against the halos, rings and smoke by where it stands. Nothing is
+      // sent: the sphere is the mesh's own, read on the CPU. Culling is off, so the radius is only for its own sake.)
+      const geo = mesh.geometry;
+      if (!geo.boundingSphere) geo.computeBoundingSphere();
+      const bs = mesh.boundingSphere ?? (mesh.boundingSphere = new Sphere());
+      bs.center.set((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2);
+      bs.radius = Math.hypot(x1 - x0, y1 - y0, z1 - z0) / 2 + (geo.boundingSphere ? geo.boundingSphere.radius : 0);
     }
   }
 

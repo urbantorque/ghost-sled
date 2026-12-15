@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BufferGeometry, Color, InstancedBufferAttribute, InstancedMesh, MeshBasicMaterial } from 'three';
+import { BufferGeometry, Color, InstancedMesh, MeshBasicMaterial } from 'three';
 import { courseFor, type Course } from '../src/sim/course';
 import { MOUNTAINS } from '../src/sim/mountains';
 import { FIRST_GATE_Z, START_GATE_Z, laneX } from '../src/sim/charms';
@@ -89,9 +89,6 @@ describe("the arches and Lanternfall's Cloud Sea", () => {
       stage: 'in',
       mesh: new InstancedMesh(new BufferGeometry(), new MeshBasicMaterial(), n),
       mat: { uniforms: { uCalm: { value: 0 }, uDeep: { value: 0 }, uClipY: { value: NO_CUT }, uLow: { value: 0 } } },
-      inst: new InstancedBufferAttribute(new Float32Array(n * 4), 4),
-      state: new InstancedBufferAttribute(new Float32Array(n * 4), 4),
-      tint: new InstancedBufferAttribute(new Float32Array(n * 3), 3),
     });
     cg.setCourse(course);
     return cg;
