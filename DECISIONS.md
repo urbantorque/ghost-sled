@@ -7708,3 +7708,33 @@ for each run, set pieces as the peaks, and room on the GPU spent on a sharper pi
        rests on the tests.
      - ART.md 10 takes `q3`'s lines (`7d0c98a1`).
      - *Suite:* tsc clean, 186 files and 3,149 tests passed at `c00e61e5` (`shots/r12/main/suite-main-q3b.log`).
+
+478. **`q3`'s mend: a step's words wait their turn again and a standing one takes the next step's words in place;
+     race words shown doubled** (merges `70fd4580` and `59cba6e0`; `notes/r12-q3.md`, its recheck section; 477's major).
+     - *The mend* (`59f832b3`, option (a)): a step's words wait out one 1.5 s gap (an owed pass back 3.5 s), as before
+       `q3`. At the next step, words still waiting are withdrawn, and words standing take the new step's words on the
+       same line, so a step's words are never cut to a flash and never stand beside a later place. A held step was the
+       other way; it would move the place's 2 s, so it was not taken. The chip's frame and its paid words no longer
+       allocate each frame.
+     - *The count* (`59f832b3`, on mains, no other browser; `m1` / `ccc26304` / the mend):
+       - **Race words shown:** keys runs 1 to 3, 12 / 10 / 19; touch, 11 / 7 / 23; run 11, 6 / 2 / 4 by keys and
+         4 / 1 / 6 by touch. Against the place: 2 / 0 / 0 by keys, 0 elsewhere.
+       - **Dropped** (run 11, where the dev build logs them): 11 / 15 / 7 by keys and 8 / 6 / 7 by touch, each having
+         waited its whole turn behind a card that outranks it.
+       - **The bars:** at most one new thing in 1.5 s, 2 on every run both ways, as before. The place's steps, met.
+         Most at once, 3 on most runs; every span over two is a hand-over of 0.03 to 0.10 s. Short as written, as
+         before.
+     - *Seen:* four relabels in the count, two on stills ("Juno Vale passed you" beside 3rd ▼1; "2 riders passed you"
+       beside 7th ▼2). The old words had stood 0.35 to 0.97 s.
+     - *Still short:* a card of right of way (a fall's first card, the avalanche's) took the top within 0.25 s of a step
+       word twice. Before the mend those words were dropped unseen.
+     - *A third fresh critic* (`shots/r12/critics/q3-recheck2.json`): r1 and r2 fixed, no majors. Its minors:
+       - s1, a relabel is a new thing to a reader (the count logs it so) and the Voice was not told, so a card, a row or
+         a tag could cut the new words early. My call: the Voice is told and counts it as new; in a reserve that
+         forbids a new thing, the old words go and the place says it (`b24963db`).
+       - s2, words granted about 2.15 s after their step can meet the next step at 2.0 s, a flash. Not mended; rare,
+         and the alternative is the drops 477 undid.
+       - s3 and s4, three test gaps and a stale comment (`b24963db`).
+     - ART.md 10's race words take the mend and the relabel's rule (`89f51120`, `719440cb`).
+     - *Suites:* at `70fd4580`, 186 files and 3,152 tests; at `719440cb`, after the relabel's commit, 186 files and
+       3,155 tests (`shots/r12/main/suite-main-q3d.log`); tsc clean on both.
