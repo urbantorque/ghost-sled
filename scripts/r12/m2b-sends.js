@@ -275,7 +275,9 @@ async (page) => {
         }
         T.calls++;
         const out = rOrig(scene, cam);
-        if (T.on && !F.noUpload) for (const [b] of bufs) sentVer.set(b, ver(b));
+        // (The versions three has sent, kept in a sent state; and for a buffer first seen in a held state, the one it was
+        // just sent at, so a page with no sent state still holds from the second frame.)
+        if (T.on) for (const [b] of bufs) if (!F.noUpload || !sentVer.has(b)) sentVer.set(b, ver(b));
         return out;
       };
       // The WebGL calls that send, counted on the context.

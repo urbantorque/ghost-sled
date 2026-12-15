@@ -80,6 +80,15 @@ const sets = {
       states: [st('all', ALL), st('only kit', ALL.filter((x) => x !== 'marquee.kit')), st('all 2', ALL), st('only scarf', ALL.filter((x) => x !== 'rider.scarf')), st('all 3', ALL), st('only particles', ALL.filter((x) => x !== 'particles.'))],
     }),
   ],
+  // Long blocks (15 s a state, three rounds): a sender held for long, after everything sent; does the frame come down?
+  // The empty glow layer (sent whole, particles.ts:600), the scarf, the moment kit, the ghosts' trails, and those four
+  // with the lamplit line together (the senders a mend could stop: all but the labels, the powder and the ribbons).
+  long: [
+    ['glow', ['particles.glow']],
+    ['scarf', ['rider.scarf']],
+    ['kit', ['marquee.kit']],
+    ['four', ['particles.glow', 'rider.scarf', 'marquee.kit', 'ghosts.trails', 'lamplit.', 'ghosts.wisp', 'ghosts.shadow', 'ghosts.aura']],
+  ].map(([n, k]) => page(`long-${n}-m0`, { m: 0, holds: [600], holdMs: 90000, period: 900, skip: 0, abba: false, raw: true, states: [st('sent'), st(n, k)] })),
   // Lanternfall's own: its sprites, puffs and pools, beside the five.
   lantern: [
     page('regime-lantern-m4', { m: 4, holds: [245], holdMs: 75000, period: 180, skip: 0, abba: false, raw: true, states: [st('sent'), st('lantern', ['lantern.']), st('all', ALL), st('lantern after all', ['lantern.'])] }),
