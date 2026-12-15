@@ -23,7 +23,7 @@ HERE="$(cd "$(dirname "$0")" && pwd)"
 ROOT="$(cd "$HERE/../.." && pwd)"
 SLOT="$MAIN/scripts/playtest/browser-slot.sh"
 CONF="${F4_CONF:-$MAIN/.playwright/cli-headless.config.json}"
-S="$LANE"
+S="${F4_SESSION:-$LANE}"
 mkdir -p "$OUT"
 log() { echo "$(date +%H:%M:%S) $*" | tee -a "$OUT/batch.log"; }
 state() { bash "$MAIN/scripts/playtest/g0/state.sh" 2>/dev/null || date '+%F %T'; }

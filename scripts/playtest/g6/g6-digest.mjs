@@ -24,7 +24,7 @@ for (const f of readdirSync(dir).filter((x) => /^m\d+-r\d+-\d[ab]\.json$/.test(x
     const j = readOut(readFileSync(join(dir, f), 'utf8'));
     const [, m, r, , side] = /^m(\d+)-r(\d+)-(\d)([ab])/.exec(f);
     if (j.mode === 'session') {
-      ['ride', 'finish', 'results'].forEach((part, i) => {
+      ['ride', 'finish', 'results', 'line', 'start'].forEach((part, i) => {
         const pt = j.parts?.[part];
         if (pt) pages.push({ f, m: +m + (i + 1) / 10, r: +r, side, j: { ...pt, meta: { ...j.meta, mountain: `${j.runs?.[0]?.mountain ?? m}, ${part}` }, errors: j.errors } });
       });
@@ -97,7 +97,7 @@ for (const r of rows)
   console.log(`| ${r.mountain ?? r.m} | ${r.pages} | ${f(r.a.script, 3)} / ${f(r.b.script, 3)} | ${pm(r.diff.script)} | ${pm(r.diff.scriptP95)} | ${f(r.a.gpu)} / ${f(r.b.gpu)} | ${pm(r.diff.gpu)} | ${pm(r.diff.gpuP95)} | ${f(r.a.fps, 1)} / ${f(r.b.fps, 1)} |`);
 for (const [part, d] of Object.entries(byPart)) {
   const c = Object.fromEntries(Object.entries(d).map(([k, v]) => [k, ci(v)]));
-  console.log(`| all, ${['', 'ride', 'finish', 'results'][part]} | ${c.script.n} blocks | | ${pm(c.script)} | ${pm(c.scriptP95)} | | ${pm(c.gpu)} | ${pm(c.gpuP95)} | ${pm(c.fps)} fps |`);
+  console.log(`| all, ${['', 'ride', 'finish', 'results', 'line', 'start'][part]} | ${c.script.n} blocks | | ${pm(c.script)} | ${pm(c.scriptP95)} | | ${pm(c.gpu)} | ${pm(c.gpuP95)} | ${pm(c.fps)} fps |`);
 }
 console.log(`| all | ${pages.length} | | ${pm(total.script)} | ${pm(total.scriptP95)} | | ${pm(total.gpu)} | ${pm(total.gpuP95)} | ${pm(total.fps)} fps |`);
 console.log('\n(± is a 95% interval across ABBA blocks. The budget is +0.3 ms a frame at Low.)');
@@ -111,3 +111,40 @@ for (const f of readdirSync(dir).filter((x) => /^m\d+-r\d+-\d[ab]\.json$/.test(x
   } catch {}
 }
 if (stories.length) console.log('\nSession pages, run by run:\n' + stories.join('\n'));
+// (Round 12, the m2b lane: the finish's fixed stretch, `line` (g6.js `afterLine`), read run by run and not by blocks:
+// each timed run's stretch after the line is one sample, every A run of a mountain against every B run, the difference of
+// the means with Welch's 95% interval. The stretch is the same seconds of every finish, so the runs are like for like.)
+const lineRuns = {};
+for (const f of readdirSync(dir).filter((x) => /^m\d+-r\d+-\d[ab]\.json$/.test(x)).sort()) {
+  try {
+    const j = readOut(readFileSync(join(dir, f), 'utf8'));
+    if (j.mode !== 'session') continue;
+    const [, m, , , side] = /^m(\d+)-r(\d+)-(\d)([ab])/.exec(f);
+    for (const r of j.runs || []) {
+      if (!r.timed || !r.line || !r.line.gpu) continue;
+      const L = (lineRuns[m] ??= { name: r.mountain, a: [], b: [] });
+      L[side].push({ f, run: r.run, gpu: r.line.gpu.p50, gpuMean: r.line.gpu.mean, gpuP95: r.line.gpu.p95, script: r.line.script1x ? r.line.script1x.mean : NaN, fps: r.line.fps, n: r.line.gpu.n });
+    }
+  } catch {}
+}
+const welch = (A, B) => {
+  if (A.length < 2 || B.length < 2) return { mean: mean(B) - mean(A), half: NaN, n: [A.length, B.length] };
+  const va = A.reduce((s, x) => s + (x - mean(A)) ** 2, 0) / (A.length - 1);
+  const vb = B.reduce((s, x) => s + (x - mean(B)) ** 2, 0) / (B.length - 1);
+  const se = Math.sqrt(va / A.length + vb / B.length);
+  const df = (va / A.length + vb / B.length) ** 2 / ((va / A.length) ** 2 / (A.length - 1) + (vb / B.length) ** 2 / (B.length - 1));
+  return { mean: mean(B) - mean(A), half: (T95[Math.max(1, Math.floor(df))] ?? 1.96) * se, n: [A.length, B.length] };
+};
+if (Object.keys(lineRuns).length) {
+  console.log('\nThe finish after the line, run by run (each timed run one sample; Welch 95%):');
+  console.log('| mountain | runs a / b | GPU median a / b | B - A GPU median | B - A GPU mean | B - A GPU p95 | B - A script mean | fps a / b |');
+  console.log('|---|---|---|---|---|---|---|---|');
+  const allA = { gpu: [], gpuMean: [], gpuP95: [], script: [] };
+  const allB = { gpu: [], gpuMean: [], gpuP95: [], script: [] };
+  for (const [m, L] of Object.entries(lineRuns)) {
+    const col = (S, k) => S.map((x) => x[k]).filter(Number.isFinite);
+    for (const k in allA) { allA[k].push(...col(L.a, k)); allB[k].push(...col(L.b, k)); }
+    console.log(`| ${L.name ?? m} | ${L.a.length} / ${L.b.length} | ${f(mean(col(L.a, 'gpu')))} / ${f(mean(col(L.b, 'gpu')))} | ${pm(welch(col(L.a, 'gpu'), col(L.b, 'gpu')))} | ${pm(welch(col(L.a, 'gpuMean'), col(L.b, 'gpuMean')))} | ${pm(welch(col(L.a, 'gpuP95'), col(L.b, 'gpuP95')))} | ${pm(welch(col(L.a, 'script'), col(L.b, 'script')))} | ${f(mean(col(L.a, 'fps')), 1)} / ${f(mean(col(L.b, 'fps')), 1)} |`);
+  }
+  if (Object.keys(lineRuns).length > 1) console.log(`| all | ${allA.gpu.length} / ${allB.gpu.length} | | ${pm(welch(allA.gpu, allB.gpu))} | ${pm(welch(allA.gpuMean, allB.gpuMean))} | ${pm(welch(allA.gpuP95, allB.gpuP95))} | ${pm(welch(allA.script, allB.script))} | |`);
+}

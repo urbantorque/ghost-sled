@@ -1,0 +1,62 @@
+// Round 12, the m2b lane: the trace pages of scripts/r12/m2b-sends.js, by set (notes/r12-m2b.md, "The buffers sent each
+// frame"). Prints a jobs file for f4-pages.sh: one page a line, `<name> scripts/r12/m2b-sends.js <cfg JSON>`.
+//   node scripts/r12/m2b-sets.cjs <set> <base URL>
+// Every page: Low (reached), 1280x720, 1x, the sled held still at each hold, the states taken ABBA, 8 frames each.
+// A state's code sets F.noUpload, the prefixes of the buffers not sent while it holds (m2b-sends.js names them).
+const [set, base] = process.argv.slice(2);
+if (!set || !base) {
+  console.error('usage: m2b-sets.cjs <set> <base URL>');
+  process.exit(1);
+}
+const st = (name, keys) => ({ name, code: keys ? `F.noUpload = ${JSON.stringify(keys)}` : 'F.noUpload = null' });
+// The senders the census found sending in every frame at Low (or most), by the world's own names.
+const ALL = ['rider.scarf', 'ghosts.batch', 'particles.', 'trailForms.', 'ghosts.trails', 'ghosts.wisp', 'ghosts.shadow', 'ghosts.aura', 'marquee.kit', 'lamplit.', 'lantern.'];
+const page = (name, cfg) => `${name} scripts/r12/m2b-sends.js ${JSON.stringify({ name, base, path: 'b/', mode: 'trace', ...cfg })}`;
+// (The current lamplit line's first lamp, less 20 m: the line shown, its lamps waiting.)
+const LINE = 'g.run.sim.mx && g.run.sim.mx.lines[g.run.sim.mx.lineAt] ? g.run.sim.mx.lines[g.run.sim.mx.lineAt].lamps[0].z - 20 : 600';
+// (The avalanche held chasing 20 m behind the held sled: phase 2, so the wall, its flank and its slabs are drawn.)
+const CHASE = 'const a = g.run.sim.dyn.avalanche; a.phase = 2; a.z = g.run.sim.s.z - 20; a.speed = 30;';
+const sets = {
+  // The every-frame senders, each held alone and all together, on Pinecrest where the census found them.
+  always: [
+    page('always-m0', {
+      m: 0,
+      from: 560,
+      holds: [600, 1000],
+      holdMs: 45000,
+      states: [st('sent'), st('scarf', ['rider.scarf']), st('labels', ['ghosts.batch']), st('particles', ['particles.']), st('ribbons', ['trailForms.']), st('gtrails', ['ghosts.trails']), st('all', ALL)],
+    }),
+  ],
+  // Lanternfall's own: its sprites, puffs and pools, beside the five.
+  lantern: [
+    page('always-m4', {
+      m: 4,
+      from: 200,
+      holds: [245, 600],
+      holdMs: 45000,
+      states: [st('sent'), st('scarf', ['rider.scarf']), st('labels', ['ghosts.batch']), st('sprites', ['lantern.sprites']), st('lantern', ['lantern.']), st('particles', ['particles.']), st('all', ALL)],
+    }),
+  ],
+  // What sends only when something happens, made to happen again and again where the sled is held.
+  events: [
+    // A ward: the lantern cracks open round the rider (wardfx.ts), every 2 s (it plays about 1.5 s).
+    page('ward-m0', { m: 0, from: 560, holds: [600], holdMs: 40000, fire: 'w.spirit.onEvent({ type: "ward" }, g.run.sim.s)', fireMs: 2000, states: [st('sent'), st('ward', ['spirit.ward']), st('wardfx', ['spirit.ward', 'particles.'])] }),
+    // A break: a snowman burst 2 m ahead (breaks.ts), every 1.5 s.
+    page('break-m0', { m: 0, from: 560, holds: [600], holdMs: 40000, fire: 'const s = g.run.sim.s; w.spirit.onEvent({ type: "smash", x: s.x, y: s.y, z: s.z + 2 }, s)', fireMs: 1500, states: [st('sent'), st('breaks', ['spirit.breaks'])] }),
+    // A street's show of fireworks (fireworks.ts), queued every 5 s.
+    page('fireworks-m0', { m: 0, from: 560, holds: [600], holdMs: 40000, fire: 'w.spirit.schedule(false)', fireMs: 5000, states: [st('sent'), st('fireworks', ['spirit.fireworks'])] }),
+    // A lamplit line, held 20 m before its first lamp (lamplit.ts).
+    page('lamplit-m0', { m: 0, from: 560, holds: [LINE], holdMs: 40000, states: [st('sent'), st('lamplit', ['lamplit.'])] }),
+    // Chaos's avalanche (the run rolled with it: &event=1), held chasing 20 m behind (chaos.ts).
+    page('avalanche-m0', { m: 0, from: 560, q: '&event=1', holds: [600], holdMs: 40000, pinCode: CHASE, states: [st('sent'), st('chaos', ['chaos.'])] }),
+  ],
+  // The census of the other mountains' runs (ride and held), for their own senders.
+  census: [1, 2, 3, 5, 6, 7].flatMap((m) => [
+    `census-m${m}-ride scripts/r12/m2b-sends.js ${JSON.stringify({ name: `census-m${m}-ride`, base, path: 'b/', m, mode: 'census', from: 600, seconds: 20, top: 120 })}`,
+  ]),
+};
+if (!sets[set]) {
+  console.error(`no set ${set}: ${Object.keys(sets).join(', ')}`);
+  process.exit(1);
+}
+process.stdout.write(sets[set].join('\n') + '\n');
