@@ -1,3 +1,6 @@
+// Round 12, the qa lane: round 11's digest (scripts/playtest/r11-qa-digest.mjs, below) for qa-session.sh's sessions,
+// with round 12's pieces run by run (the page's watch) and each results' lines.
+//   node scripts/r12/qa-digest.mjs <out root> [job ...]
 // Round 11, the qa lane: round 10's digest (below) for r11-qa.sh's sessions, with what each run's new rules did
 // (gifts given, the lamplit line met and lit) and the run-6 line.
 // Round 10, the qa lane: the matrix from r10-qa.sh's sessions (browser by size by screen, what failed), the console,
@@ -78,6 +81,25 @@ out.push('', '## The new rules, as the sim counted them', '');
 for (const j of jobs) {
   const m = all[j].mech || {};
   out.push(`- ${j}: ${Object.entries(m).map(([k, v]) => (v ? `${k} gifts ${v.gifts}, lines ${v.lines}, lit ${v.stats.lit}, lamps ${v.stats.lamps}` : `${k} none`)).join('; ')}${all[j].sixLine ? `; run 6's first line ${JSON.stringify(all[j].sixLine)}` : ''}`);
+}
+// (Round 12: what the HUD said in each run, as the page's watch logged it: the first race pill, race word, name, held
+// chip and gate row by the run's time, and each results' moment, verdict, try line and one button.)
+out.push('', "## Round 12's pieces, run by run (the page's watch)", '');
+const NAME = /[A-Z][a-z]+ [A-Z][a-z]+/;
+for (const j of jobs) {
+  const w = all[j].words || {};
+  const lines = [];
+  for (const [run, log] of Object.entries(w)) {
+    const first = (f) => { const x = log.find(f); return x ? `${x.t} s (${x.z} m)` : 'never'; };
+    const rows = log.filter((x) => x.row > 0);
+    lines.push(`  - ${run}: pill ${first((x) => x.pill)}; a race word ${first((x) => /passed|took the lead|riders/i.test(x.call))}; a name in the callout ${first((x) => NAME.test(x.call))}; the chip held ${first((x) => x.chip === 'held')}; the gate row ${rows.length ? `${rows[0].t} s (${rows[0].z} m), up to ${Math.max(...rows.map((x) => x.row))} tags` : 'never'}; ${log.length} changes`);
+  }
+  out.push(`- ${j}:`, ...lines);
+  const res = Object.entries(all[j].screens || {}).filter(([, s]) => s.res);
+  for (const [n, s] of res) out.push(`  - ${n}: ${s.res.mo ?? '-'} / verdict: ${s.res.vd ?? '-'} / try: ${s.res.try ?? '-'} / button: ${s.res.go ?? '-'}${s.res.why ? ` (${s.res.why})` : ''}`);
+  if (all[j].midGate) out.push(`  - the mid-50 save's first gate: ${JSON.stringify(all[j].midGate)}`);
+  if (all[j].midRun2) out.push(`  - the mid-50 save's run 2: ${JSON.stringify(all[j].midRun2)}`);
+  if (all[j].fps) out.push(`  - fps: ${JSON.stringify(all[j].fps)}`);
 }
 out.push('', '## Notes and timings', '');
 for (const j of jobs) {

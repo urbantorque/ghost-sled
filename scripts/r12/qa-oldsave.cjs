@@ -10,7 +10,7 @@
 //      mountain ridden (the field's tracks), then the title again; today's Daily; then a mountain the save has no best
 //      on, ridden by keys for 20 s (the record and the live hash taken), carried to the line (a new best), and again.
 //   The records (round 11's bests and grudges, the new best, the two live snapshots) are written for qa-records.ts.
-//   bash scripts/playtest/r11-qa-run.sh r12-qa-old node scripts/r12/qa-oldsave.cjs http://127.0.0.1:4947/ http://127.0.0.1:4946/ <save.json> <out dir/>
+//   bash scripts/r12/qa-run.sh r12-qa-old scripts/r12/qa-oldsave.cjs http://127.0.0.1:4947/ http://127.0.0.1:4946/ <save.json> <out dir/>
 const fs = require('fs');
 const path = require('path');
 const { launch, ROOT } = require('../playtest/r11-qa-launch.cjs');
