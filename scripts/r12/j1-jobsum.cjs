@@ -19,12 +19,17 @@ const read = (f) => {
 };
 const s = (ms) => (ms === null || ms === undefined || !Number.isFinite(ms) ? '-' : (ms / 1000).toFixed(2));
 const pc = (x) => (Number.isFinite(x) ? `${Math.round(100 * x)}%` : '-');
-// (ghosts.ts jobShare at a page time: the words heard by then, the rate from the worker's own times where told.)
-const shareAt = (a, t) => {
+// (ghosts.ts jobShare at a page time: the words heard by then, the rate over the later half of the steps told, from the
+// worker's own times where the build tells them. `early`: the rate from the first word, as 3a0b6c63 read it.)
+const shareAt = (a, t, early = false) => {
   const heard = a.prog.filter((x) => x[2] <= t);
   if (!heard.length) return 0;
-  const [f0, l] = [heard[0], heard[heard.length - 1]];
+  const l = heard[heard.length - 1];
   if (l[0] >= l[1]) return 1;
+  if (heard.length < 2) return 0;
+  let k = 0;
+  while (!early && k < heard.length - 2 && heard[k][0] * 2 < l[0]) k++;
+  const f0 = heard[k];
   if (l[0] <= f0[0]) return 0;
   const ran = t - a.post;
   const left = ((l[1] - l[0]) * (l[3] - f0[3])) / (l[0] - f0[0]);
@@ -104,7 +109,7 @@ for (const f of files) {
       });
     // (In the browser: the share of its time gone when it told half its steps, for an ask that ran whole.)
     const half = a.prog.find(([d, n]) => d * 2 >= n);
-    if (half && a.done !== null) g.halfAt.push({ name: a.name, at: (half[2] - a.post) / (a.done - a.post), read: shareAt(a, a.post + 0.5 * (a.done - a.post)) });
+    if (half && a.done !== null) g.halfAt.push({ name: a.name, at: (half[2] - a.post) / (a.done - a.post), read: shareAt(a, a.post + 0.5 * (a.done - a.post)), early: shareAt(a, a.post + 0.5 * (a.done - a.post), true) });
     console.log(`  ${a.name.padEnd(5)} #${a.reqId} posted ${where(a.post).padEnd(18)} ${out}${starts.length ? ` | ${starts.join('; ')}` : ''}`);
   }
   const run2 = runs[1]?.[1];
@@ -153,7 +158,7 @@ for (const [k, g] of Object.entries(groups)) {
   const into = g.crossed.map((c) => c.into);
   console.log(`  ${k}: ${g.kept} kept, ${g.ended} ended; the kept that finished: ${g.crossed.map((c) => `${c.name} run ${c.run} at ${pc(c.share)}, done ${s(c.into)} s in`).join('; ') || 'none'}${into.length ? ` (median ${s(med(into))} s, the longest ${s(Math.max(...into))} s)` : ''}`);
   console.log(`    half its steps told at this share of its time (a whole ask, in the page): ${g.halfAt.map((h) => `${h.name} ${pc(h.at)}`).join(', ') || '-'}`);
-  console.log(`    its time share as jobShare read it when half its time had gone (a whole ask): ${g.halfAt.map((h) => `${h.name} ${pc(h.read)}`).join(', ') || '-'}`);
+  console.log(`    its time share as jobShare reads it when half its time had gone (a whole ask): ${g.halfAt.map((h) => `${h.name} ${pc(h.read)}`).join(', ') || '-'} (from its first word: ${g.halfAt.map((h) => pc(h.early)).join(', ') || '-'})`);
   const sum = (v) => (v.length ? `${v.length} runs: ${med(v.map((x) => x.fps)).toFixed(1)} fps median, p95 ${med(v.map((x) => x.p95)).toFixed(1)} ms median, ${v.reduce((x, y) => x + y.over, 0)} frames over 50 ms in ${v.reduce((x, y) => x + y.n, 0)}` : 'none');
   console.log(`    a run's first ${FIRST / 1000} s with a job finishing beside it: ${sum(g.beside.on)}; without: ${sum(g.beside.off)}`);
   // (The frames while the job ran on, from the run's start to its answer, against the same stretch of the runs with none.)

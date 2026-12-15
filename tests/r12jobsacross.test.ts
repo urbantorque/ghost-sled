@@ -10,8 +10,8 @@ import { CROWD, RACERS, SIGNED, trialField } from '../src/game/trialfield';
 // Round 12, the j1 lane (DECISIONS 473): a bot job past half its time when a run starts (Ride or Run Again) is let finish
 // beside the run, in the bots' kept worker, and its field is kept as if it had finished on the results. A job under half
 // is ended as before and begun again at the next results. Its half is read from its own progress, as the worker tells it
-// with the time on its own clock: the time it has run against the time its steps left would take at its own rate, so it
-// holds on any CPU. A fresh save's first ride keeps every core. The field is the same, byte for byte, however it ends.
+// with the time on its own clock: the time it has run against the time its steps left would take at the rate it tells
+// them now, so it holds on any CPU. A fresh save's first ride keeps every core. The field is the same, byte for byte, however it ends.
 
 interface Msg {
   type: string;
@@ -129,13 +129,17 @@ class Session {
   }
 }
 
-const pace = (p: Partial<JobPace>): JobPace => ({ posted: 0, done: 0, of: DAILY_STEPS, first: RIDE_STEPS, firstAt: 0, lastAt: 0, ...p });
+/** A job posted at 0 that has told these words: its steps done, and the time on its worker's clock. */
+const pace = (told: [number, number][], of = DAILY_STEPS): JobPace => ({ posted: 0, done: told.length ? told[told.length - 1][0] : 0, of, told });
 
 describe('the rule: a job’s half is its time, read from its own progress', () => {
   it('is the time it has run against the time its steps left would take at the rate it has told them', () => {
     expect(JOB_KEPT_FROM).toBe(0.5);
     // (Posted at 0, its first ride told at 1 s, 34 steps at 4.2 s: 100 ms a step, 31 steps left, 3.1 s.)
-    const j = pace({ done: 34, firstAt: 1000, lastAt: 4200 });
+    const j = pace([
+      [RIDE_STEPS, 1000],
+      [34, 4200],
+    ]);
     expect(jobShare(j, 3100)).toBeCloseTo(0.5, 9);
     expect(jobKept(j, 3100)).toBe(true);
     expect(jobKept(j, 3099)).toBe(false);
@@ -144,26 +148,63 @@ describe('the rule: a job’s half is its time, read from its own progress', () 
 
   it('counts its worker’s start and its first ride’s set-up as time run: a new worker’s Daily at 4x, 46% told, has run 51%', () => {
     // (b-t4-d6-1, notes/r12-j1.md: posted, its first ride told 1.48 s on, 30 steps of 65 at 6.57 s, and Run Again.)
-    const j = pace({ done: 30, firstAt: 1480, lastAt: 6570 });
+    const j = pace([
+      [RIDE_STEPS, 1480],
+      [30, 6570],
+    ]);
     expect(30 / DAILY_STEPS).toBeLessThan(0.5);
     expect(jobShare(j, 6570)).toBeGreaterThan(0.5);
     expect(jobKept(j, 6570)).toBe(true);
     // (At 6x the same Daily had told 24 at 7.36 s, its first ride at 1.64 s: 41%, ended.)
-    expect(jobKept(pace({ done: 24, firstAt: 1640, lastAt: 7360 }), 7360)).toBe(false);
+    expect(
+      jobKept(
+        pace([
+          [RIDE_STEPS, 1640],
+          [24, 7360],
+        ]),
+        7360,
+      ),
+    ).toBe(false);
+  });
+
+  it('reads the rate its steps come at now, over the later half of those told: a slow start is behind it', () => {
+    // (A new worker on a slow CPU: its first rides slow, 300 ms a step to 12 steps, then 100 ms a step to 30, at 5.8 s.
+    // From its first word the rate is 171 ms a step and the job reads 49%; at its rate now, 100 ms, it has run 62%.)
+    const j = pace([
+      [RIDE_STEPS, 1000],
+      [12, 4000],
+      [30, 5800],
+    ]);
+    expect(jobShare(j, 5800)).toBeCloseTo(5800 / (5800 + 35 * 100), 9);
+    expect(jobKept(j, 5800)).toBe(true);
+    // (Every word counts toward the later half: at 40 steps the rate is read from the word at 20 or past it.)
+    const k = pace([
+      [RIDE_STEPS, 1000],
+      [12, 4000],
+      [20, 4800],
+      [40, 6800],
+    ]);
+    expect(jobShare(k, 6800)).toBeCloseTo(6800 / (6800 + 25 * 100), 9);
   });
 
   it('holds on any CPU: a device that tells each step k times slower has run the same share at k times the time', () => {
-    const j = pace({ done: 30, firstAt: 1480, lastAt: 6570 });
+    const words: [number, number][] = [
+      [RIDE_STEPS, 1480],
+      [14, 3900],
+      [30, 6570],
+    ];
+    const j = pace(words);
     for (const k of [0.5, 2, 6]) {
-      const slow = pace({ posted: 0, done: 30, firstAt: 1480 * k, lastAt: 6570 * k });
+      const slow = pace(words.map(([d, at]) => [d, at * k]));
       expect(jobShare(slow, 6570 * k)).toBeCloseTo(jobShare(j, 6570), 9);
     }
   });
 
   it('is under half while a job has told nothing, or one word only (no rate yet), and whole once it has told its last step', () => {
-    expect(jobKept(pace({ of: 0 }), 60_000)).toBe(false);
-    expect(jobKept(pace({ done: 40, first: 40, firstAt: 900, lastAt: 900 }), 60_000)).toBe(false);
-    expect(jobShare(pace({ done: DAILY_STEPS, first: DAILY_STEPS, firstAt: 900, lastAt: 900 }), 1000)).toBe(1);
+    expect(jobKept(pace([], 0), 60_000)).toBe(false);
+    expect(jobKept(pace([]), 60_000)).toBe(false);
+    expect(jobKept(pace([[40, 900]]), 60_000)).toBe(false);
+    expect(jobShare(pace([[DAILY_STEPS, 900]]), 1000)).toBe(1);
   });
 
   it('reads the rate from the worker’s own times, so words a busy page hears together still read right', () => {

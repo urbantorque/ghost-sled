@@ -234,16 +234,14 @@ interface BotJob extends JobPace {
 }
 
 /** Round 12 (the j1 lane): how far a bot job has got in the worker it was posted to, as the page has heard it. `posted`
- *  is when it was posted; `done` of `of` the steps its worker last told (0 of 0 until it first tells), `first` the steps
- *  of its first word, and `firstAt` and `lastAt` when its worker told its first word and its last, on the worker's own
- *  clock (ms; only the two's difference is read). */
+ *  is when it was posted (performance.now(), ms); `done` of `of` the steps its worker last told (0 of 0 until it first
+ *  tells); `told` each word, its steps done and the time its worker told it on the worker's own clock (ms; only the
+ *  differences are read). */
 export interface JobPace {
   posted: number;
   done: number;
   of: number;
-  first: number;
-  firstAt: number;
-  lastAt: number;
+  told: [number, number][];
 }
 
 /** Round 12 (the j1 lane, DECISIONS 473): the share of its time a bot job has run from which a run's start lets it
@@ -252,20 +250,27 @@ export interface JobPace {
 export const JOB_KEPT_FROM = 0.5;
 
 /** Round 12 (the j1 lane): the share of its time a bot job in flight has run, from its own progress on this device: the
- *  time since it was posted, against that and the time its steps not yet told would take at the rate it has told them
- *  since its first word (a step a ride or a replay, bot/pool.ts RIDE_STEPS). Its worker's start and its first ride's
- *  set-up are time it has run, not steps, so its steps alone run behind its time: on this laptop half its steps came at
- *  50 to 60% of its time, and with a new worker at 4x, at 59% (notes/r12-j1.md). No constant and no other job's time:
- *  a slow CPU tells its steps slowly, and its time left is as long. A job told fewer than two words has no rate yet and
- *  counts 0; one that has told its last step, 1. The rate is the worker's own (its times in its words), so a page too
- *  busy to hear each word as it comes reads it right. The time left is counted at the rides' rate, and a replay costs
- *  about half a ride or less (two steps a ride), so the share errs low if at all. */
+ *  time since it was posted, against that and the time its steps not yet told would take at the rate it tells them now,
+ *  over the later half of its steps told (a step a ride or a replay, bot/pool.ts RIDE_STEPS). Its worker's start and its
+ *  first rides' set-up and warm-up are time it has run, but no part of the rate: on a slow CPU a new worker's first ride
+ *  took three of its later ones, and a rate from its first word read a job at half its time as 39 to 45%; over the
+ *  later half, 47 to 49% (notes/r12-j1.md). No constant and no other job's time: a slow CPU tells its steps slowly, and
+ *  its time left is as long. The rate is the worker's own (its times in its words), so a page too busy to hear each word
+ *  as it comes reads it right. A job told fewer than two words has no rate yet and counts 0; one that has told its last
+ *  step, 1. A replay costs about half a ride or less (two steps a ride), so the time left errs long if at all. */
 export function jobShare(j: JobPace, now: number): number {
   if (j.of <= 0) return 0;
   if (j.done >= j.of) return 1;
-  if (j.done <= j.first) return 0;
+  const n = j.told.length;
+  if (n < 2) return 0;
+  const [done, lastAt] = j.told[n - 1];
+  // (From its first word at half its steps told so far, or the word before its last.)
+  let k = 0;
+  while (k < n - 2 && j.told[k][0] * 2 < done) k++;
+  const [from, fromAt] = j.told[k];
+  if (done <= from) return 0;
   const ran = now - j.posted;
-  const left = ((j.of - j.done) * (j.lastAt - j.firstAt)) / (j.done - j.first);
+  const left = ((j.of - done) * (lastAt - fromAt)) / (done - from);
   return ran > 0 ? ran / (ran + left) : 0;
 }
 
@@ -443,7 +448,7 @@ export class GhostManager {
    * stopped (holdJobs): a worker's start a job.
    */
   private botJob<T>(ask: (reqId: number) => WorkerIn, answer: (m: WorkerOut, reqId: number) => T | undefined, fail: T, resolve: (v: T) => void): void {
-    const job: BotJob = { ask, reqId: 0, take: () => false, fail: () => undefined, posted: 0, done: 0, of: 0, first: 0, firstAt: 0, lastAt: 0 };
+    const job: BotJob = { ask, reqId: 0, take: () => false, fail: () => undefined, posted: 0, done: 0, of: 0, told: [] };
     const settle = (v: T): void => {
       const i = this.jobs.indexOf(job);
       if (i >= 0) this.jobs.splice(i, 1);
@@ -484,13 +489,9 @@ export class GhostManager {
         if (m.type === 'progress') {
           const job = this.jobs.find((j) => j.reqId === m.reqId);
           if (job) {
-            if (!job.of) {
-              job.first = m.done;
-              job.firstAt = m.at;
-            }
             job.done = m.done;
             job.of = m.of;
-            job.lastAt = m.at;
+            job.told.push([m.done, m.at]);
           }
           return;
         }
@@ -512,7 +513,7 @@ export class GhostManager {
     }
     const job = this.jobs[0];
     job.reqId = nextReq++;
-    Object.assign(job, { posted: performance.now(), done: 0, of: 0, first: 0, firstAt: 0, lastAt: 0 });
+    Object.assign(job, { posted: performance.now(), done: 0, of: 0, told: [] });
     w.postMessage(job.ask(job.reqId));
   }
 
