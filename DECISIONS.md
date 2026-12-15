@@ -7539,3 +7539,55 @@ for each run, set pieces as the peaks, and room on the GPU spent on a sharper pi
      - *Still to time, `m2`'s second pass after `f4` and `j1`:* the session's results and finish on the GPU (about three
        more rounds); the sharp bar's GPU on a quiet machine; `f4`'s and `j1`'s heads.
      - *Typecheck* (`m2`'s scripts are in `tsc`'s reach): `5f63fd54`, clean (`shots/r12/main/tsc-m2.log`).
+
+474. **`m1` reads the merged build: the goal and the verdict are met, "say less" costs the HUD pairs, and the faults
+     go to `q3`** (merge `d0affef6`, scripts and notes only; `m1`'s notes, "What is still short" and "For the main
+     lane"; round 11 `6cf26432` against `round-12` `43bdad90`, release builds).
+     - *Met:*
+       - the place steps at most once in 2 s;
+       - the goal is known, 10 of 10 (round 11: 30 of 50);
+       - the verdict, 10 of 10 on both questions;
+       - points out of the headline by run 5, 10 of 10;
+       - the ladder's rung, 4 of 4;
+       - the finish critic names the close finishes on strips that reach the close words at 2.4 s (4 of 4, no false
+         alarm). On R0's strips, which end 2.2 s after the line, 2 of 4.
+     - *Short, both ways:*
+       - **The count:** at most two things, 3 to 4 at once as written and 2 to 3 as read (round 11: 7 to 9 and 5 to 8);
+         at most one new thing in 1.5 s, the same. Far nearer the bar, not on it.
+       - **The gate readers:** 7 of 10 (round 11: 8). All three misses are Slipstream Lantern's "follow for light";
+         every other arch was read 27 of 27.
+       - **The sheet:** keys 9 and 8; touch 9 and 9, which meets it.
+       - **The new-player critic:** 7 and 7 against 8 (round 11: 6.5).
+       - **The blind HUD pairs:** round 12 picked in 3 of 12 and 2 of 12, against 8 of 12. Both critics took round 12 at
+         the charm gate and round 11 wherever round 12's screen was quiet and round 11's named a rider or a goal: a
+         bank's figure alone, no race on screen at 24 s of run 1, "Stay in their wake" toward a nameless dot.
+       - **Nothing lost:** How to Ride, a Trial's card and Details' "Survived" were not checked; the named jump was never
+         seen on screen.
+       - **A best pays more:** as `r1` left it (467).
+       - **S4, the verbs at 90% in motion:** mean 91.7% (round 11: 88.9%), one critic at 87.5%; Ash Market, the
+         Caldera Leap and Petal Steps right for 5 of 9 critic-readings (round 11: 1 of 9).
+     - *The main lane's reading of the pairs.* The critics compare still frames, and a still rewards what is written on
+       it, so a quieter screen loses a still's pick by design. That is not all of it: their reasons name faults, not
+       quiet. A figure no one can tie to a combo, a tip pointing at nothing named, and a place drop with no reason are
+       things to fix, not the cost of saying less. Run 1's quiet first 20 s stays, as the stop approved. The pairs are
+       read again after `q3`.
+     - *Sent to `q3`, faults first* (`notes/r12-briefs/q3.md`):
+       - the combo's figures disagree (the callout's figure is not the chip's), and a live chip that goes under a card
+         reads as lost;
+       - "Now open · N ghosts beaten over your runs" shows the threshold as the player's tally (10 of 10 readers);
+       - race words that contradict the place;
+       - Slipstream's words;
+       - Lanternfall's middle tag under the score chip on a 320x568 phone;
+       - the boost's tip up as a save spends a cell;
+       - "Great Leap missed" under "The Great Leap";
+       - run 1 pointing to a garage with no Garage button, and Level 4 skipped on run 3's screen;
+       - and, built where no bar pays for it, a word for a bare figure, the wake tip's ghost and a place's drop.
+       - No bar measured here may get worse: `q3` counts before and after, both ways.
+     - *Not changed:*
+       - The close finish named 2.4 s after the line: `b1`'s hold, met on strips that reach it.
+       - S4: 437's call stands. The three set pieces read better than in round 11; the people pass reads them.
+       - The goal said only on the title: R6a is met.
+       - The bot's Lamp Road "23% to 13%" at 575 m: mostly a 40-seed draw, as `m1`'s sim reruns show.
+     - *Not measured:* How to Ride (the pause menu opens only in a run), a Trial's card, the roof rider's still,
+       Gullhaven's beacon smoke over the arches. The last two go to the owner's ride (F5).
+     - *Typecheck* (`m1`'s two scripts are in `tsc`'s reach): `d0affef6`, clean (`shots/r12/main/tsc-m1.log`).
