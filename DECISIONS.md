@@ -7624,3 +7624,36 @@ for each run, set pieces as the peaks, and room on the GPU spent on a sharper pi
        freed (`dd0785fa`).
      - *Not measured:* a real slow device, 2x and 3x, the reel and the ride home, a frozen worker on a page.
      - *Suite* at `644ea284`: tsc clean, 184 files and 3,115 tests passed (`shots/r12/main/suite-main-j1.log`).
+
+476. **`f4`: the arch's cost was its buffers, not the Cloud Sea; sent as uniforms, it is within 0.3 ms by the held
+     pages** (merge ``f360c294``; `notes/r12-f4.md`; `m2`'s finding in 473: +1.34 ± 0.49 ms GPU at Low over the sheet).
+     - *The cause.* `charmgates.ts` re-sent its four instanced buffers (about 1 KB) every frame an arch stood. On this
+       laptop (Arc 130V, ANGLE D3D11), a buffer sent and then drawn from in the same frame costs the GPU frame 0.6 to
+       2.4 ms at Low. Each candidate was switched off alone: the sheet hidden, the arches cost the same; the order, the cut,
+       the tags, one pass, the fragment work, none moved it; the buffers not re-sent, about 0. Every charm gate paid it,
+       1550 m's arches with no sea behind them too.
+     - *The mend* (`4090e4bd`, render only, every tier): each arch's matrix, inst, state and tint reach the shader as
+       uniform arrays (10 slots), read by `gl_InstanceID`. The draw order, the cut, the fade and the burst are
+       untouched; no record moves.
+     - *Its figure* (release builds, `m2`'s head against the mend, shown minus hidden GPU ms at 330, 450 and 530 m):
+       - 1x: +2.0 to +2.2 on the head; −0.16 to +0.01 on the mend.
+       - 6x, six holds: +0.86 on the head; +0.19 on the mend (median +0.10). Two holds over 0.3, both on one page whose
+         hidden frames also ran high.
+       - 1550 m: +0.02 and +0.12 at 245 and 125 m out.
+       - `b3c`'s turns: 6 of 16 pages ran (standby, then another project's load); the mend is lower than the head in
+         every band.
+       - Within 0.3 ms by the held pages; not yet by `b3c`'s own turns, which `m2`'s second pass finishes.
+     - *A fresh critic* (`shots/r12/critics/f4-code.json`): no majors. No 11th slot is possible (3 gates of 3 arches and
+       a marker), the slots map in order, about 86 to 98 vertex uniform vectors against WebGL2's 256, no shared, shadow
+       or depth material. Its minors:
+       - f1, the arches sorted as if at the course's start once the matrix buffer stood still: the mesh's bounding
+         sphere is now set round the arches drawn each frame (`2dec4d87`), so every gate sorts by where it stands, which
+         is better than before the mend. Seen at Pinecrest's first gate: a ghost's halo in front of the arch, the arch
+         through its glow.
+       - f2, `uniformsNeedUpdate` is redundant on both passes today: kept as a guard, since every timing took it.
+       - f3, the slot test now compares all nine arches.
+     - *Next, measured before mended:* about two dozen `src/render` files mark buffers for sending, some every frame
+       (breaks, lamplit, wardfx, the rider's echo, chaos's avalanche). If they pay what the arches paid, Low has more to
+       find. `m2`'s second pass times each with `f4-trace.js`'s `noUpload` switch before any is changed.
+     - *Not measured:* Medium and High (the same code), phones, any GPU but this one.
+     - *Suite* at ``f360c294``: tsc clean, 185 files and 3,121 tests passed (`shots/r12/main/suite-main-f4.log`).
