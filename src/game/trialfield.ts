@@ -1,4 +1,5 @@
 import { type BotRules, type Field, type Track, runBot } from '../bot/bot';
+import { RIDE_STEPS } from '../bot/pool';
 import { uniqueGhostName } from '../bot/names';
 import { ROSTER, riderSkill } from '../bot/roster';
 import { clamp } from '../sim/dmath';
@@ -39,18 +40,27 @@ function fieldFor(made: readonly { skill: number; track: Track; signature: boole
 
 /** The week's field, weakest first by race order. maxTicks caps a run (the Cup's worker uses 3.5 minutes). (Round 12:
  *  `window`, every rider on the window beside round 11's rules with their lines, DECISIONS 454: a player has those
- *  lines only from run 6, bot.ts BotRules.) */
-export function trialField(t: Trial, maxTicks = 60 * 60 * 3.5, window = false): TrialRun[] {
+ *  lines only from run 6, bot.ts BotRules.) (Round 12, the j1 lane: `progress`, told after each step of the work, its
+ *  steps done and its steps in all, as the pool's opts.progress is; it changes nothing the field holds.) */
+export function trialField(t: Trial, maxTicks = 60 * 60 * 3.5, window = false, progress?: (done: number, of: number) => void): TrialRun[] {
   const cfg = trialConfig(t, 0, window);
   const rules: BotRules = cfg.window ? { window: true } : {};
   const mi = MOUNTAINS.findIndex((m) => m.seed === cfg.seed);
   const seed = t.seed;
   const made: { skill: number; track: Track; signature: boolean }[] = [];
   const runs: Array<{ record: RunRecord; skill: number }> = [];
+  // (Round 12, the j1 lane: each ride RIDE_STEPS steps of the job's progress, and each replay below one.)
+  const steps = (SIGNED + CROWD + RACERS) * (RIDE_STEPS + 1);
+  let done = 0;
+  const step = (n = RIDE_STEPS): void => {
+    done += n;
+    progress?.(done, steps);
+  };
   const ride = (skill: number, sled: number, name: string, botSeed: number, signature: boolean, style?: (typeof ROSTER)[number]['style']): void => {
     const { record, track } = runBot(cfg.seed, cfg.chaos, { skill, seed: botSeed, sled, name, charmPool: cfg.charmPool, ...(style ? { style } : {}) }, maxTicks, fieldFor(made, skill), rules);
     made.push({ skill, track, signature });
     runs.push({ record, skill });
+    step();
   };
   // The signature riders first, so the crowd can meet them in a showdown, as a player does.
   const pick = new Rng(hash32(seed, 0x51d3));
@@ -79,6 +89,7 @@ export function trialField(t: Trial, maxTicks = 60 * 60 * 3.5, window = false): 
       tallyStep(tally, s);
       for (const e of s.events) if (e.type === 'crash' || e.type === 'ward' || (e.type === 'tumble' && e.phase === 'start')) falls.push(Math.round(s.s.z));
     });
+    step(1);
     const ghost: PoolGhostData = {
       name: record.name,
       score: record.score,

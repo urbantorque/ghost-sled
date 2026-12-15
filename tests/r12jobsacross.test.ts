@@ -1,0 +1,412 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { RIDE_STEPS, generatePool } from '../src/bot/pool';
+import type { WorkerIn, WorkerOut } from '../src/game/ghostdata';
+import { GhostManager, JOB_KEPT_FROM, jobKept, jobsMayFinish, jobsWait, poolAsk, trialAsk } from '../src/game/ghosts';
+import { trialFor } from '../src/game/trial';
+import { CROWD, RACERS, SIGNED, trialField } from '../src/game/trialfield';
+
+// Round 12, the j1 lane (DECISIONS 473): a bot job past half its work when a run starts (Ride or Run Again) is let finish
+// beside the run, in the bots' kept worker, and its field is kept as if it had finished on the results. A job under half
+// is ended as before and begun again at the next results. Its half is its own progress, as the worker tells it, so it
+// holds on any CPU. A fresh save's first ride keeps every core. The field is the same, byte for byte, however it ends.
+
+interface Msg {
+  type: string;
+  reqId?: number;
+  [k: string]: unknown;
+}
+
+class FakeWorker {
+  static made: FakeWorker[] = [];
+  posted: Msg[] = [];
+  ended = false;
+  onmessage: ((e: { data: unknown }) => void) | null = null;
+  onerror: ((e: unknown) => void) | null = null;
+  constructor() {
+    FakeWorker.made.push(this);
+  }
+  postMessage(m: Msg): void {
+    this.posted.push(m);
+  }
+  terminate(): void {
+    this.ended = true;
+  }
+  say(m: unknown): void {
+    this.onmessage?.({ data: m });
+  }
+  /** The job last posted to it. */
+  get ask(): Msg {
+    return this.posted[this.posted.length - 1];
+  }
+  /** Tells the last job's progress, as ghost.worker.ts does after each step. */
+  told(done: number, of = DAILY_STEPS): void {
+    this.say({ type: 'progress', reqId: this.ask.reqId, done, of });
+  }
+  /** Answers the last job as the worker would: the field it made. */
+  answer(ghosts: unknown[] = [{ name: 'a' }]): unknown[] {
+    const m = this.ask;
+    this.say(m.type === 'trial' ? { type: 'trial', reqId: m.reqId, ghosts, tallies: [] } : { type: 'pool', reqId: m.reqId, ghosts });
+    return ghosts;
+  }
+}
+
+/** A Daily's job as the worker counts it: 25 rides (three signature riders, 16 of the crowd, two racers of three tries)
+ *  of RIDE_STEPS each, and up to 15 kept riders' falls read again, one each. */
+const DAILY_STEPS = 25 * RIDE_STEPS + 15;
+
+const was = (globalThis as { Worker?: unknown }).Worker;
+beforeEach(() => {
+  FakeWorker.made = [];
+  (globalThis as { Worker?: unknown }).Worker = FakeWorker;
+});
+afterEach(() => {
+  (globalThis as { Worker?: unknown }).Worker = was;
+  vi.unstubAllGlobals();
+});
+
+/**
+ * The app's frame as app.ts frameBody drives the jobs: `holdJobs(jobsWait(phase, now, resultsAt), jobsMayFinish(runs))`
+ * every frame. A run's countdown and its ride are one phase, 'run' (app.ts startRun); its end beats are 'crashed' and
+ * 'finished'; `runs` is the save's runs before this one (settle.ts counts a run at its results).
+ */
+class Session {
+  readonly g = new GhostManager();
+  phase = 'title';
+  now = 1000;
+  resultsAt = -Infinity;
+  constructor(public runs = 50) {
+    this.frame();
+  }
+  /** The bots' workers (the first worker made is the race's replays'). */
+  get bots(): FakeWorker[] {
+    return FakeWorker.made.slice(1);
+  }
+  get w(): FakeWorker {
+    return this.bots[this.bots.length - 1];
+  }
+  frame(): void {
+    this.now += 16;
+    this.g.holdJobs(jobsWait(this.phase, this.now, this.resultsAt), jobsMayFinish(this.runs));
+  }
+  go(phase: string): void {
+    this.phase = phase;
+    if (phase === 'results') this.resultsAt = this.now;
+    this.frame();
+  }
+  /** Ride or Run Again: the run's first frame (its countdown). */
+  ride(): void {
+    this.go('run');
+  }
+  /** A run to its results: the finish's beat, then the results (where settle.ts counts it). */
+  finish(): void {
+    this.go('finished');
+    this.runs++;
+    this.go('results');
+  }
+}
+
+describe('the rule: a job’s half is its own progress', () => {
+  it('keeps a job from half its steps, never by a time, and a job that has told nothing is under half', () => {
+    expect(JOB_KEPT_FROM).toBe(0.5);
+    expect(jobKept(0, 0)).toBe(false);
+    expect(jobKept(0, DAILY_STEPS)).toBe(false);
+    expect(jobKept(Math.ceil(DAILY_STEPS / 2) - 1, DAILY_STEPS)).toBe(false);
+    expect(jobKept(Math.ceil(DAILY_STEPS / 2), DAILY_STEPS)).toBe(true);
+    expect(jobKept(DAILY_STEPS, DAILY_STEPS)).toBe(true);
+  });
+
+  it('lets a job finish on every run but a fresh save’s first', () => {
+    expect(jobsMayFinish(0)).toBe(false);
+    expect(jobsMayFinish(1)).toBe(true);
+    expect(jobsMayFinish(50)).toBe(true);
+  });
+
+  it('is the app’s every frame, from the save’s runs before this one', () => {
+    const app = readFileSync(join(process.cwd(), 'src/game/app.ts'), 'utf8');
+    expect(app).toMatch(/this\.ghosts\.holdJobs\(jobsWait\(this\.phase, this\.last, this\.resultsAt\), jobsMayFinish\(this\.save\.data\.runs\)\);/);
+    // (A run is counted at its results, not its start: settle.ts, so a fresh save's first ride reads 0.)
+    const settle = readFileSync(join(process.cwd(), 'src/game/settle.ts'), 'utf8');
+    expect(settle).toMatch(/if \(!prior\) d\.runs\+\+;/);
+  });
+});
+
+describe('a job past half across Run Again', () => {
+  it('finishes beside the run in the same worker, asked once, and its field is the answer to that one ask', async () => {
+    const s = new Session();
+    s.go('results');
+    let field: unknown = null;
+    const daily = s.g.generatePool(1, 10, 2, 16, 12_600).then((f) => (field = f));
+    const w = s.w;
+    w.told(Math.ceil(DAILY_STEPS / 2));
+    s.ride();
+    expect(w.ended).toBe(false);
+    s.frame();
+    // (Its answer comes in the run: the field is that answer, whole.)
+    const made = w.answer([{ name: 'x' }, { name: 'y' }]);
+    await daily;
+    expect(field).toBe(made);
+    expect(w.posted.filter((m) => m.type === 'pool').length).toBe(1);
+    expect(s.bots.length).toBe(1);
+  });
+
+  it('starts no job after it while the run holds them: the next waits for the results, in the same kept worker', async () => {
+    const s = new Session();
+    s.go('results');
+    const later: { cup?: Promise<unknown[]> } = {};
+    // (As app.ts generateDaily asks the Cup's job from the Daily's answer.)
+    const daily = s.g.generatePool(1, 10, 2).then(() => {
+      later.cup = s.g.generatePool(3, 10, 4);
+    });
+    const w = s.w;
+    w.told(DAILY_STEPS - 3);
+    s.ride();
+    w.answer();
+    await daily;
+    expect(later.cup).toBeDefined();
+    s.frame();
+    expect(w.posted.length).toBe(1);
+    s.finish();
+    expect(s.bots.length).toBe(1);
+    expect(w.posted.map((m) => m.type)).toEqual(['pool', 'pool']);
+    w.answer([{}, {}, {}]);
+    expect((await later.cup!).length).toBe(3);
+  });
+
+  it('settles during the next run’s countdown, its ride or its end beat, and the next job goes at the results’ first frame', async () => {
+    for (const at of ['run', 'ride', 'finished', 'crashed']) {
+      FakeWorker.made = [];
+      const s = new Session();
+      s.go('results');
+      let done = false;
+      const job = s.g.generateTrial('2026-W50').then(() => (done = true));
+      const w = s.w;
+      w.told(40, 50);
+      s.ride();
+      if (at === 'ride') for (let i = 0; i < 120; i++) s.frame();
+      if (at === 'finished' || at === 'crashed') s.go(at);
+      const next = s.g.generatePool(5, 10, 6);
+      w.answer([]);
+      await job;
+      expect(done).toBe(true);
+      expect(w.ended).toBe(false);
+      // (Nothing else is posted while the run, or its end beat, holds the jobs.)
+      for (let i = 0; i < 10; i++) s.frame();
+      expect(w.posted.length).toBe(1);
+      s.go('results');
+      expect(w.posted.map((m) => m.type)).toEqual(['trial', 'pool']);
+      w.answer([{}]);
+      expect((await next).length).toBe(1);
+    }
+  });
+
+  it('takes no progress from a worker it has ended, nor progress for another job', () => {
+    const s = new Session();
+    s.go('results');
+    void s.g.generatePool(1, 10, 2);
+    const old = s.w;
+    const oldReq = old.ask.reqId;
+    old.told(10);
+    s.ride();
+    expect(old.ended).toBe(true);
+    s.finish();
+    const w = s.w;
+    expect(w).not.toBe(old);
+    // (The ended worker's word for its old ask, or for the new one, and a word for no job in flight, change nothing.)
+    old.say({ type: 'progress', reqId: oldReq, done: DAILY_STEPS, of: DAILY_STEPS });
+    old.say({ type: 'progress', reqId: w.ask.reqId, done: DAILY_STEPS, of: DAILY_STEPS });
+    w.say({ type: 'progress', reqId: (w.ask.reqId as number) + 7, done: DAILY_STEPS, of: DAILY_STEPS });
+    s.ride();
+    expect(w.ended).toBe(true);
+  });
+});
+
+describe('a job under half at Run Again', () => {
+  it('is ended as before, and begun again from the start at the next results, in a new worker', async () => {
+    const s = new Session();
+    s.go('results');
+    const job = s.g.generatePool(1, 10, 2);
+    const old = s.w;
+    old.told(Math.ceil(DAILY_STEPS / 2) - 1);
+    s.ride();
+    expect(old.ended).toBe(true);
+    for (let i = 0; i < 30; i++) s.frame();
+    expect(s.bots.length).toBe(1);
+    s.finish();
+    expect(s.bots.length).toBe(2);
+    const w = s.w;
+    expect(w.ask.reqId).not.toBe(old.ask.reqId);
+    // (Begun again, it has told nothing: the next Run Again ends it too, whatever the last worker had told.)
+    s.ride();
+    expect(w.ended).toBe(true);
+    s.finish();
+    s.w.answer([{}, {}]);
+    expect((await job).length).toBe(2);
+  });
+
+  it('is ended when it has told nothing yet', () => {
+    const s = new Session();
+    s.go('results');
+    void s.g.generatePool(1, 10, 2);
+    const w = s.w;
+    s.ride();
+    expect(w.ended).toBe(true);
+  });
+});
+
+describe('two Run Agains in a row', () => {
+  it('a job past half at the first, still running at the next results, is kept at the second and settles in run 3', async () => {
+    const s = new Session();
+    s.go('results');
+    const job = s.g.generatePool(1, 10, 2);
+    const w = s.w;
+    w.told(34);
+    s.ride();
+    // (A short run: its results come before the job is done. The job runs on; nothing is posted beside it.)
+    w.told(40);
+    s.finish();
+    expect(w.posted.length).toBe(1);
+    w.told(52);
+    s.ride();
+    expect(w.ended).toBe(false);
+    w.answer([{}, {}, {}, {}]);
+    expect((await job).length).toBe(4);
+    expect(s.bots.length).toBe(1);
+  });
+
+  it('a job ended at the first, begun again and under half at the second, is ended again and begun again after it', async () => {
+    const s = new Session();
+    s.go('results');
+    const job = s.g.generatePool(1, 10, 2);
+    s.w.told(20);
+    s.ride();
+    s.finish();
+    const second = s.w;
+    second.told(10);
+    s.ride();
+    expect(second.ended).toBe(true);
+    s.finish();
+    const third = s.w;
+    expect(third).not.toBe(second);
+    third.told(33);
+    s.ride();
+    expect(third.ended).toBe(false);
+    third.answer([{}]);
+    expect((await job).length).toBe(1);
+  });
+});
+
+describe('leaving to the title', () => {
+  it('a job kept across Run Again runs on through the title, and the next goes as it answers (the title holds nothing)', async () => {
+    const s = new Session();
+    s.go('results');
+    const later: { cup?: Promise<unknown[]> } = {};
+    const daily = s.g.generatePool(1, 10, 2).then(() => {
+      later.cup = s.g.generatePool(3, 10, 4);
+    });
+    const w = s.w;
+    w.told(40);
+    s.ride();
+    // (The player leaves the run for the title: app.ts home.)
+    s.go('title');
+    expect(w.ended).toBe(false);
+    expect(w.posted.length).toBe(1);
+    w.answer();
+    await daily;
+    expect(w.posted.map((m) => m.type)).toEqual(['pool', 'pool']);
+    w.answer([{}, {}]);
+    expect((await later.cup!).length).toBe(2);
+  });
+
+  it('a job in flight when the results go to the title carries on untouched, and is judged afresh at the next Ride', () => {
+    const s = new Session();
+    s.go('results');
+    void s.g.generatePool(1, 10, 2);
+    const w = s.w;
+    w.told(5);
+    s.go('title');
+    expect(w.ended).toBe(false);
+    for (let i = 0; i < 60; i++) s.frame();
+    w.told(31);
+    s.ride();
+    expect(w.ended).toBe(true);
+  });
+});
+
+describe('a fresh save', () => {
+  it('its first ride ends the title’s job, past half or not, as before: the first ride keeps every core', () => {
+    const s = new Session(0);
+    void s.g.generatePool(1, 10, 2);
+    const w = s.w;
+    w.told(DAILY_STEPS - 1);
+    s.ride();
+    expect(w.ended).toBe(true);
+  });
+
+  it('from its first Run Again the rule holds, by the job’s own progress: no job before it, no time kept', async () => {
+    const s = new Session(0);
+    s.ride();
+    s.finish();
+    expect(s.runs).toBe(1);
+    // (The session's first job, in a manager that has never had one answered.)
+    const job = s.g.generatePool(1, 10, 2);
+    const w = s.w;
+    w.told(Math.ceil(DAILY_STEPS / 2));
+    s.ride();
+    expect(w.ended).toBe(false);
+    w.answer([{}, {}]);
+    expect((await job).length).toBe(2);
+  });
+});
+
+describe('the field is the one a job makes with no Run Again', () => {
+  it('the pool the worker answers is the pool made without a word of progress, byte for byte', async () => {
+    const out: WorkerOut[] = [];
+    const me: { postMessage: (m: WorkerOut) => void; onmessage: ((e: { data: WorkerIn }) => void) | null } = { postMessage: (m) => out.push(m), onmessage: null };
+    vi.stubGlobal('self', me);
+    await import('../src/workers/ghost.worker');
+    const ask = poolAsk(11, 0x51ed, 3, 5, 3, 60 * 12);
+    me.onmessage!({ data: ask });
+    me.onmessage!({ data: trialAsk(12, '2026-W50', 60 * 6) });
+    const pool = out.find((m) => m.type === 'pool') as Extract<WorkerOut, { type: 'pool' }>;
+    const trial = out.find((m) => m.type === 'trial') as Extract<WorkerOut, { type: 'trial' }>;
+    // (As the worker asks the pool, with nothing told.)
+    const plain = generatePool(0x51ed, 3, 5, { budgetRuns: 3, maxTicks: 60 * 12, riders: 3, fast: 2, fastTries: 3, window: true });
+    expect(JSON.stringify(pool.ghosts)).toBe(JSON.stringify(plain));
+    const field = trialField(trialFor('2026-W50'), 60 * 6, true);
+    expect(JSON.stringify(trial.ghosts)).toBe(JSON.stringify(field.map((r) => r.ghost)));
+    expect(JSON.stringify(trial.tallies)).toBe(JSON.stringify(field.map((r) => r.tally)));
+    // (Each job told its progress before its answer, step by step, under its own ask.)
+    for (const [reqId, answer] of [
+      [11, pool],
+      [12, trial],
+    ] as const) {
+      const told = out.filter((m): m is Extract<WorkerOut, { type: 'progress' }> => m.type === 'progress' && m.reqId === reqId);
+      expect(told.length).toBeGreaterThan(5);
+      expect(out.indexOf(told[told.length - 1])).toBeLessThan(out.indexOf(answer));
+      for (let i = 1; i < told.length; i++) expect(told[i].done).toBeGreaterThan(told[i - 1].done);
+      expect(told[told.length - 1].done).toBeLessThanOrEqual(told[0].of);
+    }
+  });
+
+  it('counts a ride RIDE_STEPS and a replay one, to the last step of a Trial, and of a pool that keeps every rider', () => {
+    expect(RIDE_STEPS).toBe(2);
+    const rides = SIGNED + CROWD + RACERS;
+    const trial: number[][] = [];
+    trialField(trialFor('2026-W50'), 60 * 4, true, (done, of) => trial.push([done, of]));
+    expect(trial.length).toBe(rides * 2);
+    expect(trial[0]).toEqual([RIDE_STEPS, rides * (RIDE_STEPS + 1)]);
+    expect(trial[rides - 1][0]).toBe(rides * RIDE_STEPS);
+    expect(trial[trial.length - 1]).toEqual([rides * (RIDE_STEPS + 1), rides * (RIDE_STEPS + 1)]);
+    // (A pool counts up to every rider it may keep: two of the crowd, three signed, two racers here.)
+    const pool: number[][] = [];
+    const g = generatePool(0x51ed, 2, 5, { budgetRuns: 2, maxTicks: 60 * 12, riders: 3, fast: 2, fastTries: 3, window: true, progress: (d, n) => pool.push([d, n]) });
+    const poolRides = 3 + 2 + 2 * 3;
+    const of = poolRides * RIDE_STEPS + 2 + 3 + 2;
+    expect(pool.every(([, n]) => n === of)).toBe(true);
+    expect(pool[poolRides - 1][0]).toBe(poolRides * RIDE_STEPS);
+    expect(pool.length).toBe(poolRides + g.length);
+    expect(pool[pool.length - 1][0]).toBe(poolRides * RIDE_STEPS + g.length);
+  });
+});

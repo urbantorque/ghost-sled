@@ -225,12 +225,36 @@ export function unclock(t: Clocked, at: number): number {
 
 /** Round 11 (the smooth1 lane): a bot job (GhostManager.botJob). Round 12 (the g1 lane, G3): its message, made for its
  *  request (`reqId` 0 while not posted to the bots' worker), how it reads the worker's answers (true once it was
- *  answered, and settled), and how it fails. */
+ *  answered, and settled), and how it fails. (The j1 lane: and how far it has got in the worker it was posted to, its
+ *  steps done of its steps in all, 0 of 0 until the worker first tells it.) */
 interface BotJob {
   ask: (reqId: number) => WorkerIn;
   reqId: number;
   take: (m: WorkerOut) => boolean;
   fail: () => void;
+  done: number;
+  of: number;
+}
+
+/** Round 12 (the j1 lane, DECISIONS 473): the share of its work a bot job has done from which a run's start lets it
+ *  finish beside the run (GhostManager.holdJobs), its field kept as if it had finished on the results; under it the job
+ *  is ended, as before, and begun again at the next results. */
+export const JOB_KEPT_FROM = 0.5;
+
+/** Whether a job a run finds in flight is let finish: by its own progress, as its worker tells it (a step a ride or a
+ *  replay, bot/pool.ts RIDE_STEPS), never by a time, so it holds on any CPU. Its steps run a little behind its time: a
+ *  job that has told half has run 50 to 60% of its time (scripts/r12/j1-steps.ts), so at most half a job, and usually
+ *  less, rides beside the run. A job that has told nothing yet is under half. */
+export function jobKept(done: number, of: number): boolean {
+  return of > 0 && done >= of * JOB_KEPT_FROM;
+}
+
+/** Round 12 (the j1 lane): whether a run's start may let a job past half finish (jobKept), by the save's runs before
+ *  it: on every run but a fresh save's first. That ride keeps every core, as the Cup's wait for the first results has it
+ *  (app.ts cupSoon), and a save's results offer the Daily only from its third run (goals.ts DAILY_FROM_RUNS), so the
+ *  title's Daily finished beside a fresh save's run 1 is no field it could ride next. */
+export function jobsMayFinish(runs: number): boolean {
+  return runs > 0;
 }
 
 export class GhostManager {
@@ -393,7 +417,7 @@ export class GhostManager {
    * stopped (holdJobs): a worker's start a job.
    */
   private botJob<T>(ask: (reqId: number) => WorkerIn, answer: (m: WorkerOut, reqId: number) => T | undefined, fail: T, resolve: (v: T) => void): void {
-    const job: BotJob = { ask, reqId: 0, take: () => false, fail: () => undefined };
+    const job: BotJob = { ask, reqId: 0, take: () => false, fail: () => undefined, done: 0, of: 0 };
     const settle = (v: T): void => {
       const i = this.jobs.indexOf(job);
       if (i >= 0) this.jobs.splice(i, 1);
@@ -412,9 +436,12 @@ export class GhostManager {
   }
 
   /** The jobs not yet posted, posted in order to the bots' worker (made now if there is none). A worker that cannot be
-   *  made fails them all; one that fails fails the jobs posted to it, and the rest go to a new one. */
+   *  made fails them all; one that fails fails the jobs posted to it, and the rest go to a new one. (Round 12, the j1
+   *  lane: one at a time, the next once the last is answered, so a job let finish beside a run has none queued behind it
+   *  in the worker. The jobs were mostly asked one after another already: the Cup's from the Daily's answer, the
+   *  Trial's from the Cup's.) */
   private postJobs(): void {
-    if (!this.jobs.length) return;
+    if (!this.jobs.length || this.jobs.some((j) => j.reqId)) return;
     let w = this.bots;
     if (!w) {
       try {
@@ -427,7 +454,21 @@ export class GhostManager {
       made.onmessage = (e: MessageEvent<WorkerOut>) => {
         // (A worker this queue has ended answers nothing: its jobs are posted again, under new asks.)
         if (this.bots !== made) return;
-        for (const job of this.jobs) if (job.take(e.data)) break;
+        const m = e.data;
+        if (m.type === 'progress') {
+          const job = this.jobs.find((j) => j.reqId === m.reqId);
+          if (job) {
+            job.done = m.done;
+            job.of = m.of;
+          }
+          return;
+        }
+        for (const job of this.jobs) {
+          if (!job.take(m)) continue;
+          // (The next job goes now, unless a run holds them: one let finish beside a run starts none after it.)
+          if (!this.jobsHeld) this.postJobs();
+          break;
+        }
       };
       made.onerror = () => {
         made.terminate();
@@ -438,11 +479,11 @@ export class GhostManager {
       };
       this.bots = w;
     }
-    for (const job of this.jobs) {
-      if (job.reqId) continue;
-      job.reqId = nextReq++;
-      w.postMessage(job.ask(job.reqId));
-    }
+    const job = this.jobs[0];
+    job.reqId = nextReq++;
+    job.done = 0;
+    job.of = 0;
+    w.postMessage(job.ask(job.reqId));
   }
 
   /**
@@ -451,16 +492,21 @@ export class GhostManager {
    * top: each is seconds of a core (2.7 s for the Daily's on this laptop when quiet, 56 s under load), and one beside a
    * run's first seconds cost High 16 to 18 more missed vsyncs. A job has no point to pause at, so one stopped is begun
    * again; it is made the same however often it is begun. Round 12 (the g1 lane, G3): the bots' worker is ended only
-   * with a job in it; an idle one is kept, so the next results post to it with no worker to start.
+   * with a job in it; an idle one is kept, so the next results post to it with no worker to start. (The j1 lane,
+   * DECISIONS 473: a job past half its work, jobKept, is let finish beside the run, in the kept worker, and settles as
+   * it would have on the results, its field the same; the next job waits for the results. On a slow CPU the jobs were
+   * ended at every Run Again and no field came between runs; on mains a quick title's Daily was ended a moment short.
+   * Its price is the rest of that job beside the run's start: notes/r12-j1.md.)
    */
-  holdJobs(on: boolean): void {
+  holdJobs(on: boolean, mayFinish = true): void {
     if (on === this.jobsHeld) return;
     this.jobsHeld = on;
     if (!on) return this.postJobs();
-    if (this.bots && this.jobs.some((j) => j.reqId)) {
+    const job = this.jobs.find((j) => j.reqId);
+    if (this.bots && job && !(mayFinish && jobKept(job.done, job.of))) {
       this.bots.terminate();
       this.bots = null;
-      for (const job of this.jobs) job.reqId = 0;
+      for (const j of this.jobs) j.reqId = 0;
     }
   }
 

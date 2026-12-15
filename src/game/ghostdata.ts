@@ -101,4 +101,7 @@ export type WorkerOut =
     }
   | { type: 'error'; id: number; message: string }
   | { type: 'pool'; reqId: number; ghosts: PoolGhostData[] }
-  | { type: 'trial'; reqId: number; ghosts: PoolGhostData[]; tallies: TrialTallyData[] };
+  | { type: 'trial'; reqId: number; ghosts: PoolGhostData[]; tallies: TrialTallyData[] }
+  /** Round 12 (the j1 lane): how far a Daily's, a Cup's or a Trial's job has got, its steps done of its steps in all
+   *  (bot/pool.ts RIDE_STEPS), told after each step: a run that starts lets a job past half finish (ghosts.ts jobKept). */
+  | { type: 'progress'; reqId: number; done: number; of: number };

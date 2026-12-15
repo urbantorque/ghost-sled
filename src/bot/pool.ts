@@ -54,6 +54,9 @@ export interface PoolOptions {
   maxTicks?: number;
   /** Called once with every candidate run after selection. */
   report?: (runs: PoolRun[]) => void;
+  /** Round 12 (the j1 lane): told after each step of the pool's work, its steps done and its steps in all, so its worker
+   *  can say how far a job has got (game/ghosts.ts jobKept). It changes nothing the pool makes. */
+  progress?: (done: number, of: number) => void;
   /** Round 12 (DECISIONS 454): ride the window (bot.ts BotRules) with round 11's rules and their lamplit lines: every
    *  rider of the pool, so a Daily's and a Cup's field ride the player's rules, the lines as a player has them from run
    *  6. Absent: round 10's rules, as the bundled pools were made. */
@@ -69,6 +72,12 @@ export const FAST_RIDERS = 8;
  *  quicker than the quickest of 48.) */
 const FAST_TRIES = 12;
 const FAST_GAP_S = 0.5;
+
+/** Round 12 (the j1 lane): a run ridden is this many steps of a job's progress (PoolOptions.progress, trialfield.ts), and a
+ *  ridden record read again one. A ride costs about two and a half to three replays, so the count runs a little behind
+ *  the time: a Daily's, a Cup's or a Trial's job has told half its steps at 50 to 60% of its time, on any CPU, since
+ *  both kinds of step slow alike (scripts/r12/j1-steps.ts, notes/r12-j1.md). */
+export const RIDE_STEPS = 2;
 
 /** A run's place in the race: higher is better. */
 function raceKey(r: PoolRun): number {
@@ -125,10 +134,20 @@ export function generatePool(seed: number, count: number, salt: number, opts: Po
   const runs: PoolRun[] = [];
   // Every run, in the order made, for the fields of the runs after it.
   const made: { skill: number; track: Track; signature: boolean }[] = [];
+  const riders = opts.riders ?? (opts.mountain !== undefined ? ROSTER.length : 0);
+  const fast = Math.max(0, Math.floor(opts.fast ?? (opts.mountain !== undefined ? FAST_RIDERS : 0)));
+  // (Round 12, the j1 lane: the pool's work in steps for opts.progress: each run ridden RIDE_STEPS, and each kept rider's
+  // falls read off its record one, counted for every rider it can keep.)
+  const signs = riders > 0 ? Math.min(riders, ROSTER.length) + HOME_RIDERS.filter((rd) => rd.home === opts.mountain).length : 0;
+  const steps = (signs + budget + fast * (opts.fastTries ?? FAST_TRIES)) * RIDE_STEPS + Math.min(count, budget) + signs + fast;
+  let done = 0;
+  const step = (n = RIDE_STEPS): void => {
+    done += n;
+    opts.progress?.(done, steps);
+  };
 
   // The signature riders ride first (round 8), so the crowd after them can meet them in a showdown, as a player
   // does: each rides once at its own level and style, on its own sled, plain chaos.
-  const riders = opts.riders ?? (opts.mountain !== undefined ? ROSTER.length : 0);
   const signed: PoolRun[] = [];
   if (riders > 0) {
     const pick = new Rng(hash32(seed, salt, 0x51d3));
@@ -145,6 +164,7 @@ export function generatePool(seed: number, count: number, salt: number, opts: Po
       const { record, sim, track } = runBot(seed, chaos, { skill, seed: hash32(seed, salt, 0x51d0, ROSTER.indexOf(rd)), sled: rd.sled, name: rd.name, style: rd.style, charmPool: ALL_CHARMS }, maxTicks, fieldFor(made, skill), rules);
       made.push({ skill, track, signature: true });
       signed.push({ skill, record, sim, selected: true });
+      step();
     }
     // (Round 9: a new mountain's home riders after them, each once, on draws of their own: none on the five, whose
     // pools draw exactly what they drew.)
@@ -155,6 +175,7 @@ export function generatePool(seed: number, count: number, salt: number, opts: Po
       const { record, sim, track } = runBot(seed, chaos, { skill, seed: hash32(seed, salt, 0x40e2, HOME_RIDERS.indexOf(rd)), sled: rd.sled, name: rd.name, style: rd.style, charmPool: ALL_CHARMS }, maxTicks, fieldFor(made, skill), rules);
       made.push({ skill, track, signature: true });
       signed.push({ skill, record, sim, selected: true });
+      step();
     }
   }
 
@@ -169,6 +190,7 @@ export function generatePool(seed: number, count: number, salt: number, opts: Po
     const { record, sim, track } = runBot(seed, chaos, { skill, seed: hash32(seed, salt, i, 0xb075), sled, name: '', charmPool: poolCharms(skill) }, maxTicks, fieldFor(made, skill), rules);
     made.push({ skill, track, signature: false });
     runs.push({ skill, record, sim, selected: false });
+    step();
   }
 
   // Race order, weakest first: riders who never finished by distance, then finishers by time. The pool
@@ -191,7 +213,6 @@ export function generatePool(seed: number, count: number, salt: number, opts: Po
 
   // The fast end: many runs by the best bots, on every sled, and the quickest of them kept, each at least
   // FAST_GAP_S from the last and from every rider already in.
-  const fast = Math.max(0, Math.floor(opts.fast ?? (opts.mountain !== undefined ? FAST_RIDERS : 0)));
   if (fast > 0) {
     const tries: PoolRun[] = [];
     for (let i = 0; i < fast * (opts.fastTries ?? FAST_TRIES); i++) {
@@ -202,6 +223,7 @@ export function generatePool(seed: number, count: number, salt: number, opts: Po
       const { record, sim, track } = runBot(seed, chaos, { skill, seed: hash32(seed, salt, 0xfa58, i), sled: i % 6, name: '', style: 'racer', charmPool: ALL_CHARMS }, maxTicks, fieldFor(made, skill), rules);
       made.push({ skill, track, signature: false });
       if (sim.s.finished) tries.push({ skill, record, sim, selected: false });
+      step();
     }
     tries.sort((a, b) => a.sim.s.finishTick - b.sim.s.finishTick);
     // (Round 9: the gap in ticks, scaled to the course's length: the five's 4,500 m read FAST_GAP_S as it is, the Old Run's
@@ -226,6 +248,8 @@ export function generatePool(seed: number, count: number, salt: number, opts: Po
   const ghosts = picked.map((r): PoolGhost => {
     const record = { ...r.record, name: r.record.name || uniqueGhostName(names, taken) };
     r.record = record;
+    const falls = fallsOf(record);
+    step(1);
     return {
       name: record.name,
       score: record.score,
@@ -235,7 +259,7 @@ export function generatePool(seed: number, count: number, salt: number, opts: Po
       sled: record.sled,
       mood: record.chaos.mood,
       event: record.chaos.event,
-      falls: fallsOf(record),
+      falls,
       record: recordToString(record),
     };
   });

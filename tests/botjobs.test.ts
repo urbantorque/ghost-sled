@@ -51,7 +51,8 @@ function manager(): { g: GhostManager; bots: () => FakeWorker[] } {
 }
 
 describe('the bot jobs in one worker', () => {
-  it('posts every job to one worker in the order asked, and settles each from its own answer', async () => {
+  it('posts the jobs to one worker one at a time, in the order asked, and settles each from its own answer', async () => {
+    // (Round 12, the j1 lane: one at a time, so a job let finish beside a run has none queued behind it in the worker.)
     const { g, bots } = manager();
     const got: string[] = [];
     const a = g.generatePool(1, 10, 2).then((x) => got.push(`a${x.length}`));
@@ -59,14 +60,21 @@ describe('the bot jobs in one worker', () => {
     const t = g.generateTrial('2026-W50').then((x) => got.push(`t${x.ghosts.length}`));
     expect(bots().length).toBe(1);
     const w = bots()[0];
-    expect(w.posted.map((m) => m.type)).toEqual(['pool', 'pool', 'trial']);
-    const [ra, rb, rt] = w.posted.map((m) => m.reqId as number);
-    expect(new Set([ra, rb, rt]).size).toBe(3);
-    w.say({ type: 'pool', reqId: rb, ghosts: [{}, {}] });
+    expect(w.posted.map((m) => m.type)).toEqual(['pool']);
+    const ra = w.posted[0].reqId as number;
+    // (Another job's answer, or one to an ask not yet made, settles nothing and posts nothing.)
+    w.say({ type: 'pool', reqId: ra + 1, ghosts: [{}, {}] });
+    expect(w.posted.length).toBe(1);
     w.say({ type: 'pool', reqId: ra, ghosts: [{}] });
+    expect(w.posted.map((m) => m.type)).toEqual(['pool', 'pool']);
+    const rb = w.posted[1].reqId as number;
+    w.say({ type: 'pool', reqId: rb, ghosts: [{}, {}] });
+    expect(w.posted.map((m) => m.type)).toEqual(['pool', 'pool', 'trial']);
+    const rt = w.posted[2].reqId as number;
+    expect(new Set([ra, rb, rt]).size).toBe(3);
     w.say({ type: 'trial', reqId: rt, ghosts: [], tallies: [] });
     await Promise.all([a, b, t]);
-    expect(got).toEqual(['b2', 'a1', 't0']);
+    expect(got).toEqual(['a1', 'b2', 't0']);
     // (A job that is done leaves the worker idle, and it is kept.)
     expect(w.ended).toBe(false);
   });
@@ -92,9 +100,10 @@ describe('the bot jobs in one worker', () => {
     const w = bots()[0];
     w.say({ type: 'pool', reqId: w.posted[0].reqId, ghosts: [] });
     await first;
-    // (The worker is kept: the next jobs go to it, their asks whole.)
+    // (The worker is kept: the next jobs go to it, their asks whole, each once the last is answered.)
     void g.generatePool(5, 12, 6);
     void g.generateTrial('2026-W50', 900);
+    w.say({ type: 'pool', reqId: w.posted[1].reqId, ghosts: [] });
     expect(bots().length).toBe(1);
     expect(w.posted.map((m) => [m.type, m.window])).toEqual([
       ['pool', true],
@@ -182,7 +191,7 @@ describe('the bots’ queue when things fail', () => {
     expect((await pool).length).toBe(2);
   });
 
-  it('takes no error from a worker it ended at a run’s start, and fails every job posted to the next one when that fails', async () => {
+  it('takes no error from a worker it ended at a run’s start, and fails the job posted to the next one when that fails', async () => {
     const { g, bots } = manager();
     const posted = g.generatePool(1, 10, 2);
     const old = bots()[0];
@@ -193,11 +202,15 @@ describe('the bots’ queue when things fail', () => {
     old.onerror?.({});
     g.holdJobs(false);
     const w = bots()[1];
-    expect(w.posted.length).toBe(2);
+    expect(w.posted.length).toBe(1);
     w.onerror?.({});
     expect(await posted).toEqual([]);
-    expect(await asked).toEqual([]);
     expect(w.ended).toBe(true);
+    // (The job behind it was never in that worker: it goes to a new one, and settles from its answer.)
+    const next = bots()[2];
+    expect(next.posted.length).toBe(1);
+    next.say({ type: 'pool', reqId: next.posted[0].reqId, ghosts: [{}] });
+    expect((await asked).length).toBe(1);
   });
 
   it('fails nothing when the idle kept worker fails while a run holds the queue, and posts the held job to a new one when freed', async () => {
@@ -286,7 +299,7 @@ describe('when the results free the bot jobs (ghosts.ts jobsWait)', () => {
     const up = app.slice(app.indexOf('private resultsUp(): void {'));
     expect(up.slice(0, up.indexOf('\n  }'))).toMatch(/this\.phase = 'results';\n\s*this\.resultsAt = this\.last;/);
     expect(app.match(/this\.resultsUp\(\);/g)?.length).toBeGreaterThanOrEqual(3);
-    expect(app).toMatch(/this\.ghosts\.holdJobs\(jobsWait\(this\.phase, this\.last, this\.resultsAt\)\);/);
+    expect(app).toMatch(/this\.ghosts\.holdJobs\(jobsWait\(this\.phase, this\.last, this\.resultsAt\), jobsMayFinish\(this\.save\.data\.runs\)\);/);
     expect(app).not.toMatch(/jobsFreeAt/);
   });
 });
