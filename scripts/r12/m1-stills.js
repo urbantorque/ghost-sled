@@ -227,7 +227,9 @@ async (page) => {
     await page.keyboard.press('Space');
     await page.waitForFunction(() => window.__gs && window.__gs.phase === 'run', null, { timeout: 60000, polling: 200 }).catch(() => {});
     await wait(2500);
-    await page.keyboard.press('Escape');
+    // (15 December, 07:20: Escape pauses nothing in a run; the game's pause key is P, app.ts 1034. The first rung job's
+    // How to Ride still was the run itself.)
+    await page.keyboard.press('KeyP');
     await wait(1200);
     const hb = await page.$('[data-fk="p-howto"]');
     if (hb) {
