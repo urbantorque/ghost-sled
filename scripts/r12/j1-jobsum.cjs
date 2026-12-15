@@ -121,20 +121,22 @@ for (const f of files) {
   g.dailyRun.push(firstDaily >= 0 ? firstDaily + 1 : null);
   runs.forEach((p, i) => p[2] === 'daily' && i < 6 && g.ridesDaily[i]++);
   console.log(`  the Daily first on the results' button at results ${firstButton >= 0 ? firstButton + 1 : 'never'}; first ridden on run ${firstDaily >= 0 ? firstDaily + 1 : 'never'}`);
-  // The frames of each run's first seconds, and whether a job ran beside them (posted before the run began, still open
-  // past its first frame).
+  // The frames of each run's first seconds, and whether a job finished beside them: posted before the run began and
+  // answered in it, let finish. (A job ended at the run's start ran into its first frame too, on either build: that is
+  // no job beside it.)
   if (j.fr && j.fr.length) {
     const rows = [];
     runs.forEach((p, i) => {
       const t0 = p[1];
       const dts = j.fr.filter(([t]) => t / 10 > t0 && t / 10 <= t0 + FIRST).map(([, d]) => d / 10);
       if (dts.length < 5) return;
-      const job = list.find((a) => a.post < t0 && (a.done ?? a.ended ?? Infinity) > t0 + 100);
-      const busy = job ? Math.min(FIRST, (job.done ?? job.ended ?? Infinity) - t0) : 0;
+      const job = list.find((a) => a.post < t0 && a.done !== null && a.done > t0 + 50);
+      const busy = job ? Math.min(FIRST, job.done - t0) : 0;
       const fps = (1000 * dts.length) / dts.reduce((x, y) => x + y, 0);
       const p95 = [...dts].sort((x, y) => x - y)[Math.floor(0.95 * dts.length)];
       const over = dts.filter((x) => x > 50).length;
-      if (side === 'b') (busy > 0 ? g.beside.on : g.beside.off).push({ fps, p95, over, n: dts.length });
+      const at = j.fr.filter(([t]) => t / 10 > t0 && t / 10 <= t0 + FIRST).map(([t, d]) => [t / 10 - t0, d / 10]);
+      if (side === 'b') (busy > 0 ? g.beside.on : g.beside.off).push({ fps, p95, over, n: dts.length, busy, at });
       rows.push(`run ${i + 1} ${fps.toFixed(1)} fps, p95 ${p95.toFixed(1)} ms, ${over} over 50 ms${busy > 0 ? ` (${job.name} beside it ${s(busy)} s)` : ''}`);
     });
     console.log(`  each run's first ${FIRST / 1000} s: ${rows.join(' | ')}`);
@@ -153,5 +155,16 @@ for (const [k, g] of Object.entries(groups)) {
   console.log(`    half its steps told at this share of its time (a whole ask, in the page): ${g.halfAt.map((h) => `${h.name} ${pc(h.at)}`).join(', ') || '-'}`);
   console.log(`    its time share as jobShare read it when half its time had gone (a whole ask): ${g.halfAt.map((h) => `${h.name} ${pc(h.read)}`).join(', ') || '-'}`);
   const sum = (v) => (v.length ? `${v.length} runs: ${med(v.map((x) => x.fps)).toFixed(1)} fps median, p95 ${med(v.map((x) => x.p95)).toFixed(1)} ms median, ${v.reduce((x, y) => x + y.over, 0)} frames over 50 ms in ${v.reduce((x, y) => x + y.n, 0)}` : 'none');
-  console.log(`    a run's first ${FIRST / 1000} s with a job beside it: ${sum(g.beside.on)}; without: ${sum(g.beside.off)}`);
+  console.log(`    a run's first ${FIRST / 1000} s with a job finishing beside it: ${sum(g.beside.on)}; without: ${sum(g.beside.off)}`);
+  // (The frames while the job ran on, from the run's start to its answer, against the same stretch of the runs with none.)
+  if (g.beside.on.length) {
+    const span = (v, upto) => {
+      const d = v.flatMap((r) => r.at.filter(([t]) => t <= (upto ?? r.busy)).map(([, x]) => x));
+      if (!d.length) return '-';
+      const sd = [...d].sort((x, y) => x - y);
+      return `${((1000 * d.length) / d.reduce((x, y) => x + y, 0)).toFixed(1)} fps, p95 ${sd[Math.floor(0.95 * sd.length)].toFixed(1)} ms, ${d.filter((x) => x > 50).length} over 50 ms in ${d.length}`;
+    };
+    const b = med(g.beside.on.map((r) => r.busy));
+    console.log(`    while it ran on (${g.beside.on.map((r) => s(r.busy)).join(', ')} s): ${span(g.beside.on)}; the first ${s(b)} s of the runs with none: ${g.beside.off.length ? span(g.beside.off, b) : '-'}`);
+  }
 }
