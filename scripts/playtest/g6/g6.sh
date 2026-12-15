@@ -20,6 +20,8 @@
 #   G6_GUARD=0: no machine guard (round 12, the m2 lane). By default, before each page scripts/r12/m2-guard.ps1 asks
 #   the machine: on battery, Dota 2 or a second live Playwright browser wait up to G6_GUARD_S s (300) and then stop the
 #   batch (exit 4); a CPU over G6_MAXCPU % (50) waits up to 120 s, then the page runs and its state line says so.
+#   G6_BUSY_GO=0 (round 12, the m2b lane): a busy CPU is waited on as the others are, up to G6_GUARD_S s, and then
+#   stops the batch; no page runs beside a load.
 # Every page's state as it starts and ends goes to <out>/state.log (the slots, the CPU, the battery, other browsers).
 # (After the critics' recheck: it goes on only when the take prints the slot it took (`slot1`), never on the take's exit
 # code alone, which a take killed under Git Bash gives as 0; and it closes its browser session only after a take it won,
@@ -89,7 +91,9 @@ guard_wait() {
     GW=$(guard)
     case "$GW" in
       ok*) return 0 ;;
-      "cpu "*) [ $((SECONDS - t0)) -ge 120 ] && { GW="BUSY $GW"; log "going on beside a busy CPU: $GW"; return 0; } ;;
+      "cpu "*)
+        [ "${G6_BUSY_GO:-1}" = 1 ] && [ $((SECONDS - t0)) -ge 120 ] && { GW="BUSY $GW"; log "going on beside a busy CPU: $GW"; return 0; }
+        [ $((SECONDS - t0)) -ge "$lim" ] && { log "the machine is not fit: $GW: stopping"; return 1; } ;;
       *) [ $((SECONDS - t0)) -ge "$lim" ] && { log "the machine is not fit: $GW: stopping"; return 1; } ;;
     esac
     log "waiting for a fit machine: $GW"

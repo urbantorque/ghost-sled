@@ -10,7 +10,9 @@
 #     port            default 4936 (the f4 lane's)
 # It goes on only on the word the take prints (`slot1`, `slot2`), closes its session only after a take it won, gives the
 # slot back and stops its server on any end. Before each page: scripts/r12/m2-guard.ps1 (mains, browsers, the CPU) and
-# whether the owner's screensaver is playing, into <out>/state.log; off mains it stops.
+# whether the owner's screensaver is playing, into <out>/state.log; off mains it stops. (Round 12, the m2b lane:
+# F4_WAIT_FIT=1 waits for the guard's `ok` before each page, up to F4_GUARD_S s (600), and then stops (exit 5), so no
+# page runs beside a load or a second browser; by default an unfit page runs and is marked.)
 set -u
 JOBS="${1:?usage: f4-pages.sh <jobs-file> <out-dir> <dist-a|dev> [dist-b] [lane] [port]}"
 OUT="${2:?}"
@@ -70,6 +72,15 @@ while read -r name script cfg; do
   case "$name" in \#*) continue ;; esac
   [ -f "$OUT/STOP" ] && { log "STOP file: stopping"; exit 0; }
   g=$(guard)
+  if [ "${F4_WAIT_FIT:-0}" = 1 ]; then
+    t0=$SECONDS
+    until [[ "$g" == ok* ]]; do
+      [ $((SECONDS - t0)) -ge "${F4_GUARD_S:-600}" ] && { log "$name: the machine is not fit ($g): stopping"; exit 5; }
+      log "$name: waiting for a fit machine ($g)"
+      sleep 20
+      g=$(guard)
+    done
+  fi
   case "$g" in *battery*) log "$name: off mains ($g): stopping"; exit 4 ;; ok*) ;; *) log "$name: the machine is not fit ($g): page marked" ;; esac
   echo "$name | start | $(state) | guard: $g | $(saver)" >> "$OUT/state.log"
   b64=$(node -e "process.stdout.write(Buffer.from(process.argv[1]).toString('base64'))" "$cfg")

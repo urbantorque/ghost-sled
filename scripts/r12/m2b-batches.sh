@@ -29,6 +29,9 @@ U="http://127.0.0.1:$PORT/"
 cd "$ROOT" || exit 1
 # (One playwright-cli session, the lane's own, for every batch: one batch runs at a time. The slot's name is the batch's.)
 export G6_SESSION=r12-m2b F4_SESSION=r12-m2b M2_SESSION=r12-m2b
+# No page beside a load: g6.sh and f4-pages.sh wait for a fit machine and stop rather than run a page beside a busy
+# CPU (the chain takes a stopped batch again once the machine is fit).
+export G6_BUSY_GO=0 F4_WAIT_FIT=1
 b="${1:?usage: m2b-batches.sh <batch>}"
 [ -f "$HEAD/index.html" ] || { echo "no build $HEAD"; exit 1; }
 sends() { # name, then the cfg's own fields as JSON without braces
