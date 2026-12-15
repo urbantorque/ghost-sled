@@ -132,9 +132,11 @@ case "$cmd" in
       sleep 0.5
     done ;;
   give)
+    # (Round 12, j1: the gave stamps are written before the slot is removed, so a take that finds the slot free also
+    # finds the stamp and waits its 10 s; written after, a take landed 2 s after a give.)
     for s in 1 2; do
       d="$SLOTS/slot$s"
-      [ -f "$d/owner" ] && [ "$(cut -d' ' -f1 "$d/owner")" = "$lane" ] && rm -rf "$d" && echo "$(now)" > "$SLOTS/gave-$lane" && echo "$(now)" > "$SLOTS/gave-any" && echo "gave slot$s"
+      [ -f "$d/owner" ] && [ "$(cut -d' ' -f1 "$d/owner")" = "$lane" ] && echo "$(now)" > "$SLOTS/gave-$lane" && echo "$(now)" > "$SLOTS/gave-any" && rm -rf "$d" && echo "gave slot$s"
     done; exit 0 ;;
   who)
     if [ -f "$SLOTS/heavy/owner" ]; then read -r o t < "$SLOTS/heavy/owner"; echo "heavy: $o for $(( ($(now) - t) / 60 )) min"; else echo "heavy: free"; fi
