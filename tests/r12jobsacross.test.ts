@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { RIDE_STEPS, generatePool } from '../src/bot/pool';
 import type { WorkerIn, WorkerOut } from '../src/game/ghostdata';
-import { GhostManager, JOB_KEPT_FROM, type JobPace, jobKept, jobShare, jobsMayFinish, jobsWait, poolAsk, trialAsk } from '../src/game/ghosts';
+import { GhostManager, JOB_KEPT_FROM, JOB_KEPT_STEPS, JOB_STALL_MS, JOB_STALL_STEPS, type JobPace, jobKept, jobShare, jobsMayFinish, jobsWait, poolAsk, trialAsk } from '../src/game/ghosts';
 import { trialFor } from '../src/game/trial';
 import { CROWD, RACERS, SIGNED, trialField } from '../src/game/trialfield';
 
@@ -11,7 +11,8 @@ import { CROWD, RACERS, SIGNED, trialField } from '../src/game/trialfield';
 // beside the run, in the bots' kept worker, and its field is kept as if it had finished on the results. A job under half
 // is ended as before and begun again at the next results. Its half is read from its own progress, as the worker tells it
 // with the time on its own clock: the time it has run against the time its steps left would take at the rate it tells
-// them now, so it holds on any CPU. A fresh save's first ride keeps every core. The field is the same, byte for byte, however it ends.
+// them now, so it holds on any CPU. A stall (a frozen worker) is no time run, and a worker silent too long is ended. A
+// fresh save's first ride keeps every core. The field is the same, byte for byte, however it ends.
 
 interface Msg {
   type: string;
@@ -129,21 +130,29 @@ class Session {
   }
 }
 
-/** A job posted at 0 that has told these words: its steps done, and the time on its worker's clock. */
-const pace = (told: [number, number][], of = DAILY_STEPS): JobPace => ({ posted: 0, done: told.length ? told[told.length - 1][0] : 0, of, told });
+/** A job posted at 0 that has told these words: its steps done, and the time on its worker's clock; the page heard each as
+ *  it was told, unless `heard` says when it heard its first and its last. */
+const pace = (told: [number, number][], of = DAILY_STEPS, heard?: [number, number]): JobPace => ({
+  posted: 0,
+  done: told.length ? told[told.length - 1][0] : 0,
+  of,
+  told,
+  heard: heard ?? (told.length ? [told[0][1], told[told.length - 1][1]] : [0, 0]),
+});
 
 describe('the rule: a job’s half is its time, read from its own progress', () => {
   it('is the time it has run against the time its steps left would take at the rate it has told them', () => {
     expect(JOB_KEPT_FROM).toBe(0.5);
-    // (Posted at 0, its first ride told at 1 s, 34 steps at 4.2 s: 100 ms a step, 31 steps left, 3.1 s.)
+    // (Posted at 0, its first ride told at 1 s, 30 steps at 5 s: 1/7 s a step, 35 steps left, 5 s.)
     const j = pace([
       [RIDE_STEPS, 1000],
-      [34, 4200],
+      [30, 5000],
     ]);
-    expect(jobShare(j, 3100)).toBeCloseTo(0.5, 9);
-    expect(jobKept(j, 3100)).toBe(true);
-    expect(jobKept(j, 3099)).toBe(false);
-    expect(jobShare(j, 4200)).toBeCloseTo(4200 / 7300, 9);
+    expect(jobShare(j, 5000)).toBeCloseTo(0.5, 9);
+    expect(jobKept(j, 5000)).toBe(true);
+    expect(jobKept({ ...j, posted: 1 }, 5000)).toBe(false);
+    // (The time since its last word counts as time run, up to four rides at its rate.)
+    expect(jobShare(j, 5200)).toBeCloseTo(5200 / 10_200, 9);
   });
 
   it('counts its worker’s start and its first ride’s set-up as time run: a new worker’s Daily at 4x, 46% told, has run 51%', () => {
@@ -200,6 +209,132 @@ describe('the rule: a job’s half is its time, read from its own progress', () 
     }
   });
 
+  it('needs 30% of its steps told, however its time reads: a misread never leaves more than 70% of a job beside a run', () => {
+    expect(JOB_KEPT_STEPS).toBe(0.3);
+    // (Its first word slow, 15 rides in (a new worker on a busy page), then 100 ms a step: 19 steps of 65 at 4.7 s, 4.6 s
+    // left, 51% of its time with 29% of its steps.)
+    const j = pace([
+      [RIDE_STEPS, 3000],
+      [10, 3800],
+      [19, 4700],
+    ]);
+    expect(19 / DAILY_STEPS).toBeLessThan(JOB_KEPT_STEPS);
+    expect(jobShare(j, 4700)).toBeCloseTo(4700 / 9300, 9);
+    expect(jobKept(j, 4700)).toBe(false);
+    // (At 20 steps, 31%, it is kept.)
+    expect(
+      jobKept(
+        pace([
+          [RIDE_STEPS, 3000],
+          [10, 3800],
+          [20, 4800],
+        ]),
+        4800,
+      ),
+    ).toBe(true);
+  });
+
+  it('leaves a stall out of its time: a worker frozen 30 s early is not past half a few rides after it wakes', () => {
+    // (The critic's j1: 150 ms a step; three words, then 30 s frozen (an app switch), then four more. Counted from its
+    // post the stall is time run, its later rate 150 ms a step, and it reads 81% at 22% of its steps.)
+    const words: [number, number][] = [
+      [2, 1000],
+      [4, 1300],
+      [6, 1600],
+      [8, 31_900],
+      [10, 32_200],
+      [12, 32_500],
+      [14, 32_800],
+    ];
+    const j = pace(words);
+    expect(32_900 / (32_900 + 51 * 150)).toBeGreaterThan(0.8);
+    // (Its stall counts four times its two steps at its rate, 1.2 s: it has run 3.8 s of its 11.45.)
+    expect(jobShare(j, 32_900)).toBeCloseTo(3800 / (3800 + 51 * 150), 9);
+    expect(jobKept(j, 32_900)).toBe(false);
+    // (Frozen before its first word: its post to its first word counts 32 steps at its rate at most, as long as a new
+    // worker's start on a busy page and half again. At 24 steps, 37%, it reads 57%, not 85%: kept, 63% of it to come.)
+    const late = pace([
+      [2, 31_000],
+      [4, 31_300],
+      [6, 31_600],
+      [8, 31_900],
+      [10, 32_200],
+      [24, 34_300],
+    ]);
+    expect(jobShare(late, 34_300)).toBeCloseTo((32 * 150 + 3300) / (32 * 150 + 3300 + 41 * 150), 9);
+    // (At 14 steps, 22%, it is ended whatever it reads.)
+    expect(jobKept(pace(late.told.slice(0, 5).concat([[14, 32_800]])), 32_800)).toBe(false);
+    // (Frozen after its last word, and Run Again as it wakes: four rides of the silence count, no more.)
+    const quiet = pace([
+      [2, 1000],
+      [10, 2200],
+      [20, 3700],
+    ]);
+    expect(jobShare(quiet, 3700 + 1900)).toBeCloseTo((3700 + 8 * 150) / (3700 + 8 * 150 + 45 * 150), 9);
+  });
+
+  it('counts a slow job’s own time in full: a new worker’s slow start and its words heard late behind a long frame', () => {
+    // (At 6x: 250 ms a step, its first word 10 rides after its post on a busy page, words steady after; at half its time
+    // the page heard its last word 1.5 rides ago, behind the run's long first frame.)
+    const words: [number, number][] = [[2, 5000]];
+    for (let d = 4; d <= 30; d += 2) words.push([d, 5000 + (d - 2) * 250]);
+    const j = pace(words, DAILY_STEPS);
+    const last = words[words.length - 1][1];
+    const now = last + 750;
+    // (Its true time: 12.75 s run, 35 steps left at 250 ms, 8.75 s: 59%.)
+    expect(jobShare(j, now)).toBeCloseTo(now / (now + 35 * 250), 9);
+    expect(jobKept(j, now)).toBe(true);
+    // (A steady job at the 6x pages' pace, its first ride 2.5 s in: at 30 steps it has run 9.5 s of 18.25, kept; at 26,
+    // 8.5 s of 18.25, ended.)
+    const steady = (to: number): JobPace => {
+      const w: [number, number][] = [[2, 2500]];
+      for (let d = 4; d <= to; d += 2) w.push([d, 2500 + (d - 2) * 250]);
+      return pace(w);
+    };
+    expect(jobShare(steady(30), 9500)).toBeCloseTo(9500 / 18_250, 9);
+    expect(jobKept(steady(30), 9500)).toBe(true);
+    expect(jobKept(steady(26), 8500)).toBe(false);
+  });
+
+  it('is stalled when it has been silent ten rides at its rate (and 2 s at least): under half, so a run’s start ends it', () => {
+    expect(JOB_STALL_STEPS).toBe(20);
+    expect(JOB_STALL_MS).toBe(2000);
+    // (250 ms a step: twenty steps is 5 s. Past half while it talks; silent 5 s and a little, stalled.)
+    const words: [number, number][] = [[2, 1000]];
+    for (let d = 4; d <= 44; d += 2) words.push([d, 1000 + (d - 2) * 250]);
+    const j = pace(words);
+    const last = words[words.length - 1][1];
+    expect(jobKept(j, last + 4999)).toBe(true);
+    expect(jobShare(j, last + 5001)).toBe(0);
+    // (A quick worker, 50 ms a step: twenty steps is 1 s, so 2 s holds it.)
+    const quick: [number, number][] = [[2, 200]];
+    for (let d = 4; d <= 44; d += 2) quick.push([d, 200 + (d - 2) * 50]);
+    const q = pace(quick);
+    const qLast = quick[quick.length - 1][1];
+    expect(jobKept(q, qLast + 1999)).toBe(true);
+    expect(jobKept(q, qLast + 2001)).toBe(false);
+  });
+
+  it('reads no rate from words its clock cannot tell apart: a clock clamped coarser than its steps never reads it whole', () => {
+    // (The critic's j2: a privacy browser clamps performance.now() to 16.7 or 100 ms, and a quick laptop rides in 70.)
+    expect(jobShare(pace([[2, 1000], [4, 1000]]), 1000)).toBe(0);
+    expect(jobKept(pace([[2, 1000], [4, 1000]]), 1000)).toBe(false);
+    // (A Daily at 35 ms a step, 2.3 s in all, its words timed on a clamped clock: it is never read whole before its
+    // last step, and never kept before a third of its time has run.)
+    for (const grain of [16.7, 100]) {
+      const clamp = (t: number): number => Math.floor(t / grain) * grain;
+      const told: [number, number][] = [];
+      for (let d = 2; d < DAILY_STEPS; d += d < 50 ? 2 : 1) {
+        const t = 50 + d * 35;
+        told.push([d, clamp(t)]);
+        const j: JobPace = { posted: 0, done: d, of: DAILY_STEPS, told: [...told], heard: [clamp(50 + 70), clamp(t)] };
+        const share = jobShare(j, clamp(t));
+        expect(share).toBeLessThan(1);
+        if (t < (50 + DAILY_STEPS * 35) / 3) expect(jobKept(j, clamp(t))).toBe(false);
+      }
+    }
+  });
+
   it('is under half while a job has told nothing, or one word only (no rate yet), and whole once it has told its last step', () => {
     expect(jobKept(pace([], 0), 60_000)).toBe(false);
     expect(jobKept(pace([]), 60_000)).toBe(false);
@@ -232,6 +367,19 @@ describe('the rule: a job’s half is its time, read from its own progress', () 
     // (A run is counted at its results, not its start: settle.ts, so a fresh save's first ride reads 0.)
     const settle = readFileSync(join(process.cwd(), 'src/game/settle.ts'), 'utf8');
     expect(settle).toMatch(/if \(!prior\) d\.runs\+\+;/);
+  });
+
+  it('lands a field off the title as on it: an empty Trial puts the Trial down in a run too, so Ride never waits on it', () => {
+    // (The critic's j3: app.ts generateTrial's answer. Before, the pick went down only on the title; a field let finish
+    // beside a run lands off it, and an empty one left Ride waiting (rivalsComing) on a Trial not asked again that week.)
+    const app = readFileSync(join(process.cwd(), 'src/game/app.ts'), 'utf8');
+    const at = app.indexOf('void this.ghosts.generateTrial(');
+    const then = app.slice(at, app.indexOf('});', at));
+    expect(then).toMatch(/const picked = this\.trialPick;\s*if \(picked && !this\.trialReady\) this\.trialPick = false;\s*if \(picked && this\.phase === 'title'\) this\.showMountain\(\);/);
+    // (The answer reads the phase only to redraw the title, twice; and Ride waits on a picked Trial not ready, which is
+    // why the pick must go down wherever an empty field lands.)
+    expect(then.match(/this\.phase === 'title'/g)?.length).toBe(2);
+    expect(app).toMatch(/return \(this\.mountain === this\.daily && !this\.dailyReady\) \|\| \(this\.mountain === this\.cup && !this\.cupReady\) \|\| \(this\.trialPick && !this\.trialReady\);/);
   });
 });
 
@@ -303,6 +451,26 @@ describe('a job past half across Run Again', () => {
       w.answer([{}]);
       expect((await next).length).toBe(1);
     }
+  });
+
+  it('ends a worker fallen silent, past half or not, and begins its job again at the next results in a new worker', async () => {
+    const s = new Session();
+    s.go('results');
+    let field: unknown = null;
+    const daily = s.g.generatePool(1, 10, 2).then((f) => (field = f));
+    const old = s.w;
+    old.pastHalf();
+    // (It says nothing more: no answer, no error. A minute on, Run Again.)
+    clock += 60_000;
+    s.ride();
+    expect(old.ended).toBe(true);
+    s.finish();
+    const w = s.w;
+    expect(w).not.toBe(old);
+    expect(w.ask.type).toBe('pool');
+    const made = w.answer([{ name: 'z' }]);
+    await daily;
+    expect(field).toBe(made);
   });
 
   it('takes no progress from a worker it has ended, nor progress for another job', () => {

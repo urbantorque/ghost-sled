@@ -20,7 +20,8 @@ const read = (f) => {
 const s = (ms) => (ms === null || ms === undefined || !Number.isFinite(ms) ? '-' : (ms / 1000).toFixed(2));
 const pc = (x) => (Number.isFinite(x) ? `${Math.round(100 * x)}%` : '-');
 // (ghosts.ts jobShare at a page time: the words heard by then, the rate over the later half of the steps told, from the
-// worker's own times where the build tells them. `early`: the rate from the first word, as 3a0b6c63 read it.)
+// worker's own times where the build tells them; its time run with stalls left out, and a job silent too long stalled.
+// `early`: the rate from the first word and the page's time since the post, as 3a0b6c63 read it.)
 const shareAt = (a, t, early = false) => {
   const heard = a.prog.filter((x) => x[2] <= t);
   if (!heard.length) return 0;
@@ -30,9 +31,15 @@ const shareAt = (a, t, early = false) => {
   let k = 0;
   while (!early && k < heard.length - 2 && heard[k][0] * 2 < l[0]) k++;
   const f0 = heard[k];
-  if (l[0] <= f0[0]) return 0;
-  const ran = t - a.post;
-  const left = ((l[1] - l[0]) * (l[3] - f0[3])) / (l[0] - f0[0]);
+  if (l[0] <= f0[0] || l[3] <= f0[3]) return 0;
+  const step = (l[3] - f0[3]) / (l[0] - f0[0]);
+  const left = (l[1] - l[0]) * step;
+  if (early) return (t - a.post) / (t - a.post + left);
+  const quiet = Math.max(0, t - l[2]);
+  if (quiet > Math.max(20 * step, 2000)) return 0;
+  let ran = Math.min(heard[0][2] - a.post, 32 * step) + Math.min(quiet, 8 * step);
+  for (let i = 1; i < heard.length; i++) ran += Math.min(heard[i][3] - heard[i - 1][3], 4 * step * (heard[i][0] - heard[i - 1][0]));
+  ran = Math.min(ran, t - a.post);
   return ran / (ran + left);
 };
 const med = (v) => (v.length ? [...v].sort((a, b) => a - b)[Math.floor(v.length / 2)] : NaN);

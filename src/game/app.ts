@@ -832,10 +832,11 @@ export class App {
       this.trialPool = withSlowRiders(ghosts, `trial/${t.week}`);
       this.trialGoals = trialTargets(t.measure, tallies.map((x) => trialValue(t.measure, x)));
       this.trialReady = ghosts.length > 0 && this.trialGoals !== null;
-      if (this.trialPick && this.phase === 'title') {
-        if (!this.trialReady) this.trialPick = false;
-        this.showMountain();
-      }
+      // (Round 12, the j1 lane: a field can land in a run now, its job let finish beside it. An empty one puts the pick
+      // down wherever it lands, so Ride never waits on a Trial that will not come; the title redraws only on the title.)
+      const picked = this.trialPick;
+      if (picked && !this.trialReady) this.trialPick = false;
+      if (picked && this.phase === 'title') this.showMountain();
       if (this.phase === 'title') this.refreshTitle();
     });
   }

@@ -236,12 +236,13 @@ interface BotJob extends JobPace {
 /** Round 12 (the j1 lane): how far a bot job has got in the worker it was posted to, as the page has heard it. `posted`
  *  is when it was posted (performance.now(), ms); `done` of `of` the steps its worker last told (0 of 0 until it first
  *  tells); `told` each word, its steps done and the time its worker told it on the worker's own clock (ms; only the
- *  differences are read). */
+ *  differences are read); `heard` when the page heard its first word and its last, on the page's clock (0 before). */
 export interface JobPace {
   posted: number;
   done: number;
   of: number;
   told: [number, number][];
+  heard: [number, number];
 }
 
 /** Round 12 (the j1 lane, DECISIONS 473): the share of its time a bot job has run from which a run's start lets it
@@ -249,41 +250,76 @@ export interface JobPace {
  *  is ended, as before, and begun again at the next results. */
 export const JOB_KEPT_FROM = 0.5;
 
+/** Round 12 (the j1 lane, its critic's j1): the share of its steps a job must have told to be let finish, whatever its
+ *  time reads, so a misread never leaves more than 70% of a job beside a run. Half a job's time came with 31 to 51% of
+ *  its steps told (33 whole jobs at 1x, 4x and 6x, notes/r12-j1.md): at 30% the floor ends none of them at half. */
+export const JOB_KEPT_STEPS = 0.3;
+
+/** Round 12 (the j1 lane, its critic's j1): a job's own time, with stalls left out (a worker frozen by an app switch, a
+ *  frozen tab or a sleeping laptop, while the page's clock runs on). Each stretch of it counts at most what its steps
+ *  would take at the job's rate now, times JOB_STRETCH: the stretch between two words by the steps between them, the
+ *  stretch since its last word as JOB_QUIET_STEPS (a ride is two), the stretch from its post to its first word as
+ *  JOB_START_STEPS. On this laptop (notes/r12-j1.md, 1715 words of 78 jobs at 1x, 4x and 6x) a stretch between two
+ *  words on the worker's clock was at most 3.3 times its steps at the rate (99% under 1.7); the last word at a hold was
+ *  at most 1.5 rides old; a new worker's first word, on a busy page, came at most 10.9 rides after its post. */
+export const JOB_STRETCH = 4;
+export const JOB_QUIET_STEPS = 2 * JOB_STRETCH;
+export const JOB_START_STEPS = 32;
+
+/** A job silent this long (its words' steps at its rate now, and this many ms at least) is stalled: under half, so a run's
+ *  start ends it and the next results begin it again, as before the lane. On this laptop the page heard a job's words at
+ *  most 3.9 rides apart (7.7 steps, 1.2 s, a long frame at 4x; 99% under 1.5 rides): twenty steps is ten rides, more
+ *  than twice that; and 2 s holds it on a fast worker beside a page whose frame runs long. */
+export const JOB_STALL_STEPS = 20;
+export const JOB_STALL_MS = 2000;
+
 /** Round 12 (the j1 lane): the share of its time a bot job in flight has run, from its own progress on this device: the
- *  time since it was posted, against that and the time its steps not yet told would take at the rate it tells them now,
- *  over the later half of its steps told (a step a ride or a replay, bot/pool.ts RIDE_STEPS). Its worker's start and its
- *  first rides' set-up and warm-up are time it has run, but no part of the rate: on a slow CPU a new worker's first ride
- *  took three of its later ones, and a rate from its first word read a job at half its time as 39 to 45%; over the
- *  later half, 47 to 49% (notes/r12-j1.md). No constant and no other job's time: a slow CPU tells its steps slowly, and
- *  its time left is as long. The rate is the worker's own (its times in its words), so a page too busy to hear each word
- *  as it comes reads it right. A job told fewer than two words has no rate yet and counts 0; one that has told its last
- *  step, 1. A replay costs about half a ride or less (two steps a ride), so the time left errs long if at all. */
+ *  time it has run, against that and the time its steps not yet told would take at the rate it tells them now, over the
+ *  later half of its steps told (a step a ride or a replay, bot/pool.ts RIDE_STEPS). Its worker's start and its first
+ *  rides' set-up and warm-up are time it has run, but no part of the rate: on a slow CPU a new worker's first ride took
+ *  three of its later ones, and a rate from its first word read a job at half its time as 39 to 45%; over the later
+ *  half, 47 to 49% (notes/r12-j1.md). No constant and no other job's time: a slow CPU tells its steps slowly, and its
+ *  time left is as long. The rate is the worker's own (its times in its words), so a page too busy to hear each word as
+ *  it comes reads it right. The time it has run is the page's since its post, but with stalls left out (JOB_STRETCH),
+ *  and a job silent too long is stalled and counts 0 (JOB_STALL_STEPS). A job told fewer than two words, or whose
+ *  words' times cannot time its rate (a clock coarser than its steps), has no rate yet and counts 0; one that has told
+ *  its last step, 1. A replay costs about half a ride or less (two steps a ride), so the time left errs long if at all. */
 export function jobShare(j: JobPace, now: number): number {
   if (j.of <= 0) return 0;
   if (j.done >= j.of) return 1;
-  const n = j.told.length;
+  const w = j.told;
+  const n = w.length;
   if (n < 2) return 0;
-  const [done, lastAt] = j.told[n - 1];
+  const [done, lastAt] = w[n - 1];
   // (From its first word at half its steps told so far, or the word before its last.)
   let k = 0;
-  while (k < n - 2 && j.told[k][0] * 2 < done) k++;
-  const [from, fromAt] = j.told[k];
-  if (done <= from) return 0;
-  const ran = now - j.posted;
-  const left = ((j.of - done) * (lastAt - fromAt)) / (done - from);
+  while (k < n - 2 && w[k][0] * 2 < done) k++;
+  const [from, fromAt] = w[k];
+  // (A clock clamped coarser than its steps can read a stretch of them as no time: no rate, not "no time left".)
+  if (done <= from || lastAt <= fromAt) return 0;
+  const step = (lastAt - fromAt) / (done - from);
+  const quiet = Math.max(0, now - j.heard[1]);
+  if (quiet > Math.max(JOB_STALL_STEPS * step, JOB_STALL_MS)) return 0;
+  let ran = Math.min(j.heard[0] - j.posted, JOB_START_STEPS * step) + Math.min(quiet, JOB_QUIET_STEPS * step);
+  for (let i = 1; i < n; i++) ran += Math.min(w[i][1] - w[i - 1][1], JOB_STRETCH * step * (w[i][0] - w[i - 1][0]));
+  // (Words the page heard late, behind a long frame, would count their wait twice: never more than the page's own time.)
+  ran = Math.min(ran, now - j.posted);
+  const left = (j.of - done) * step;
   return ran > 0 ? ran / (ran + left) : 0;
 }
 
-/** Whether a job a run finds in flight is let finish: from half its time (jobShare, JOB_KEPT_FROM). So at most half a job
- *  rides beside the run, and usually less. */
+/** Whether a job a run finds in flight is let finish: from half its time (jobShare, JOB_KEPT_FROM) with 30% of its steps
+ *  told (JOB_KEPT_STEPS). So at most half a job rides beside the run, and usually less; and were its time misread, never
+ *  more than 70% of it. */
 export function jobKept(j: JobPace, now: number): boolean {
-  return jobShare(j, now) >= JOB_KEPT_FROM;
+  return j.of > 0 && j.done >= JOB_KEPT_STEPS * j.of && jobShare(j, now) >= JOB_KEPT_FROM;
 }
 
 /** Round 12 (the j1 lane): whether a run's start may let a job past half finish (jobKept), by the save's runs before
- *  it: on every run but a fresh save's first. That ride keeps every core, as the Cup's wait for the first results has it
- *  (app.ts cupSoon), and a save's results offer the Daily only from its third run (goals.ts DAILY_FROM_RUNS), so the
- *  title's Daily finished beside a fresh save's run 1 is no field it could ride next. */
+ *  it: on every run but a fresh save's first. Per save, not per session: a save's results offer the Daily only from its
+ *  third run (goals.ts DAILY_FROM_RUNS), so the title's Daily finished beside a fresh save's run 1 is no field it could
+ *  ride next, and that ride keeps every core. A returning save's first ride of a session does carry a title's job past
+ *  half: that is what gives a quick title "Today's Daily" on run 2 (the main lane's call, notes/r12-j1.md). */
 export function jobsMayFinish(runs: number): boolean {
   return runs > 0;
 }
@@ -448,7 +484,7 @@ export class GhostManager {
    * stopped (holdJobs): a worker's start a job.
    */
   private botJob<T>(ask: (reqId: number) => WorkerIn, answer: (m: WorkerOut, reqId: number) => T | undefined, fail: T, resolve: (v: T) => void): void {
-    const job: BotJob = { ask, reqId: 0, take: () => false, fail: () => undefined, posted: 0, done: 0, of: 0, told: [] };
+    const job: BotJob = { ask, reqId: 0, take: () => false, fail: () => undefined, posted: 0, done: 0, of: 0, told: [], heard: [0, 0] };
     const settle = (v: T): void => {
       const i = this.jobs.indexOf(job);
       if (i >= 0) this.jobs.splice(i, 1);
@@ -489,6 +525,9 @@ export class GhostManager {
         if (m.type === 'progress') {
           const job = this.jobs.find((j) => j.reqId === m.reqId);
           if (job) {
+            const t = performance.now();
+            if (!job.told.length) job.heard[0] = t;
+            job.heard[1] = t;
             job.done = m.done;
             job.of = m.of;
             job.told.push([m.done, m.at]);
@@ -513,7 +552,7 @@ export class GhostManager {
     }
     const job = this.jobs[0];
     job.reqId = nextReq++;
-    Object.assign(job, { posted: performance.now(), done: 0, of: 0, told: [] });
+    Object.assign(job, { posted: performance.now(), done: 0, of: 0, told: [], heard: [0, 0] });
     w.postMessage(job.ask(job.reqId));
   }
 
