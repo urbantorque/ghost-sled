@@ -82,13 +82,7 @@ const sets = {
   ],
   // Lanternfall's own: its sprites, puffs and pools, beside the five.
   lantern: [
-    page('always-m4', {
-      m: 4,
-      from: 200,
-      holds: [245, 600],
-      holdMs: 45000,
-      states: [st('sent'), st('scarf', ['rider.scarf']), st('labels', ['ghosts.batch']), st('sprites', ['lantern.sprites']), st('lantern', ['lantern.']), st('particles', ['particles.']), st('all', ALL)],
-    }),
+    page('regime-lantern-m4', { m: 4, holds: [245], holdMs: 75000, period: 180, skip: 0, abba: false, raw: true, states: [st('sent'), st('lantern', ['lantern.']), st('all', ALL), st('lantern after all', ['lantern.'])] }),
   ],
   // What sends only when something happens, made to happen again and again where the sled is held.
   events: [
