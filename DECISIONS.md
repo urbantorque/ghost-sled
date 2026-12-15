@@ -7591,3 +7591,36 @@ for each run, set pieces as the peaks, and room on the GPU spent on a sharper pi
      - *Not measured:* How to Ride (the pause menu opens only in a run), a Trial's card, the roof rider's still,
        Gullhaven's beacon smoke over the arches. The last two go to the owner's ride (F5).
      - *Typecheck* (`m1`'s two scripts are in `tsc`'s reach): `d0affef6`, clean (`shots/r12/main/tsc-m1.log`).
+
+475. **`j1`: a bot job past half its work finishes across Run Again, and the Daily comes a run sooner** (merge
+     `644ea284`; `notes/r12-j1.md`; `m2`'s finding in 473: at 4x and 6x the jobs never finished between runs).
+     - *The rule.* When a run's hold starts (Ride, Run Again, the reel, the ride home), a job in flight is kept if it has
+       run half its time or more, and its field lands through the same handler as on the results. Under half, the worker
+       is ended and the job starts again at the next results, as before. Jobs are now posted one at a time. Fields are
+       byte-identical, jobs still start at the results' first frame, and the sim is untouched.
+     - *Half, read honestly.* The worker reports each step (a bot ride is 2 steps, a replay 1; a Daily or a Cup is 65,
+       a Trial 75). The share is the time run against that time plus the steps left at the rate of the later half of the
+       steps so far, so a new worker's slow start is behind it. Against 27 jobs' true times: 45 to 54% at half (median
+       49).
+     - *The critic's three minors, fixed* (`dedb11b3`, `shots/r12/critics/j1-code.json`, no majors):
+       - a frozen worker's time is left out (each stretch at most four times its steps' worth), a job silent 20 steps
+         and 2 s is stalled and ended, and a kept job needs 30% of its steps done;
+       - a rate window its clock cannot time reads 0, not whole;
+       - an empty Trial puts its pick down off the title too.
+       - All 30 holds of the third batch judge the same under the fixed rule.
+     - *What it buys* (release builds, `jobsready.js`, one or two pages a case):
+       - Mains, a quick title, 3 s on the results: results 1 offers "Today's Daily" and run 2 rides it (before: results
+         2, run 3).
+       - 4x and 6x, 6 s on the results: the Daily by results 2 or 3 (before: never in six runs). 6x is near the edge.
+       - 4x and 6x, 3 s on the results: still never; a 3 s stay brings a job to 40% at most.
+     - *Its cost:* a whole job beside a ride, 2.1 to 2.6 fps at Low 6x and 0 to 0.2 fps at Medium 1x, as `m2` read it;
+       inside real runs at 1x about one long frame while a kept job runs on. `m2`'s second pass reads it again.
+     - *My calls:*
+       - A fresh save's first ride still ends every job: a new player's first run keeps the whole frame.
+       - A returning save's first ride of a session may carry half a title's job (the critic's j4): that is what brings
+         the Daily on run 2. Not measured at 4x and 6x.
+       - A field that lands while the results are up waits for the next results' button (chosen at their first frame).
+     - *The slot script:* `j1` saw a take land 2 s after a give; the gave stamps are now written before the slot is
+       freed (`dd0785fa`).
+     - *Not measured:* a real slow device, 2x and 3x, the reel and the ride home, a frozen worker on a page.
+     - *Suite* at `644ea284`: tsc clean, 184 files and 3,115 tests passed (`shots/r12/main/suite-main-j1.log`).
