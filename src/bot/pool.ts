@@ -55,7 +55,7 @@ export interface PoolOptions {
   /** Called once with every candidate run after selection. */
   report?: (runs: PoolRun[]) => void;
   /** Round 12 (the j1 lane): told after each step of the pool's work, its steps done and its steps in all, so its worker
-   *  can say how far a job has got (game/ghosts.ts jobKept). It changes nothing the pool makes. */
+   *  can say how far a job has got (game/ghosts.ts jobShare). It changes nothing the pool makes. */
   progress?: (done: number, of: number) => void;
   /** Round 12 (DECISIONS 454): ride the window (bot.ts BotRules) with round 11's rules and their lamplit lines: every
    *  rider of the pool, so a Daily's and a Cup's field ride the player's rules, the lines as a player has them from run
@@ -74,9 +74,9 @@ const FAST_TRIES = 12;
 const FAST_GAP_S = 0.5;
 
 /** Round 12 (the j1 lane): a run ridden is this many steps of a job's progress (PoolOptions.progress, trialfield.ts), and a
- *  ridden record read again one. A ride costs about two and a half to three replays, so the count runs a little behind
- *  the time: a Daily's, a Cup's or a Trial's job has told half its steps at 50 to 60% of its time, on any CPU, since
- *  both kinds of step slow alike (scripts/r12/j1-steps.ts, notes/r12-j1.md). */
+ *  ridden record read again one, so a step costs about the same either way: a ride cost two to three replays (in the
+ *  page, two to two and a half), and both kinds slow alike on a slow CPU (scripts/r12/j1-steps.ts, notes/r12-j1.md).
+ *  game/ghosts.ts jobShare reads a job's time left from the rate its steps have come at. */
 export const RIDE_STEPS = 2;
 
 /** A run's place in the race: higher is better. */

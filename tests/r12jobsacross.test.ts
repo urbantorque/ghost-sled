@@ -3,13 +3,14 @@ import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { RIDE_STEPS, generatePool } from '../src/bot/pool';
 import type { WorkerIn, WorkerOut } from '../src/game/ghostdata';
-import { GhostManager, JOB_KEPT_FROM, jobKept, jobsMayFinish, jobsWait, poolAsk, trialAsk } from '../src/game/ghosts';
+import { GhostManager, JOB_KEPT_FROM, type JobPace, jobKept, jobShare, jobsMayFinish, jobsWait, poolAsk, trialAsk } from '../src/game/ghosts';
 import { trialFor } from '../src/game/trial';
 import { CROWD, RACERS, SIGNED, trialField } from '../src/game/trialfield';
 
-// Round 12, the j1 lane (DECISIONS 473): a bot job past half its work when a run starts (Ride or Run Again) is let finish
+// Round 12, the j1 lane (DECISIONS 473): a bot job past half its time when a run starts (Ride or Run Again) is let finish
 // beside the run, in the bots' kept worker, and its field is kept as if it had finished on the results. A job under half
-// is ended as before and begun again at the next results. Its half is its own progress, as the worker tells it, so it
+// is ended as before and begun again at the next results. Its half is read from its own progress, as the worker tells it
+// with the time on its own clock: the time it has run against the time its steps left would take at its own rate, so it
 // holds on any CPU. A fresh save's first ride keeps every core. The field is the same, byte for byte, however it ends.
 
 interface Msg {
@@ -40,9 +41,24 @@ class FakeWorker {
   get ask(): Msg {
     return this.posted[this.posted.length - 1];
   }
-  /** Tells the last job's progress, as ghost.worker.ts does after each step. */
-  told(done: number, of = DAILY_STEPS): void {
-    this.say({ type: 'progress', reqId: this.ask.reqId, done, of });
+  /** Tells the last job's progress at `at` ms, as ghost.worker.ts does after each step (the page's clock and the
+   *  worker's are one here, and the page hears it at once). */
+  told(done: number, at: number, of = DAILY_STEPS): void {
+    clock = Math.max(clock, at);
+    this.say({ type: 'progress', reqId: this.ask.reqId, done, of, at });
+  }
+  /** A job's words to `at` ms after it was posted at `from`: its first ride, then `done` steps, at a steady rate. */
+  ran(done: number, from: number, at: number, of = DAILY_STEPS): void {
+    this.told(RIDE_STEPS, from + (at - from) / 10, of);
+    this.told(done, at, of);
+  }
+  /** Past half its time: 3 s in, 40 steps of 65 (its rate leaves 1.8 s: 63%). */
+  pastHalf(from = clock, of = DAILY_STEPS): void {
+    this.ran(Math.round(of * 0.62), from, from + 3000, of);
+  }
+  /** Under half its time: 3 s in, 20 steps of 65 (its rate leaves 6.8 s: 31%). */
+  underHalf(from = clock, of = DAILY_STEPS): void {
+    this.ran(Math.round(of * 0.31), from, from + 3000, of);
   }
   /** Answers the last job as the worker would: the field it made. */
   answer(ghosts: unknown[] = [{ name: 'a' }]): unknown[] {
@@ -56,14 +72,20 @@ class FakeWorker {
  *  of RIDE_STEPS each, and up to 15 kept riders' falls read again, one each. */
 const DAILY_STEPS = 25 * RIDE_STEPS + 15;
 
+/** The page's clock (performance.now()), ms: a job is posted at it, and a run's start reads it. */
+let clock = 0;
+
 const was = (globalThis as { Worker?: unknown }).Worker;
 beforeEach(() => {
   FakeWorker.made = [];
   (globalThis as { Worker?: unknown }).Worker = FakeWorker;
+  clock = 0;
+  vi.spyOn(performance, 'now').mockImplementation(() => clock);
 });
 afterEach(() => {
   (globalThis as { Worker?: unknown }).Worker = was;
   vi.unstubAllGlobals();
+  vi.restoreAllMocks();
 });
 
 /**
@@ -107,14 +129,54 @@ class Session {
   }
 }
 
-describe('the rule: a job’s half is its own progress', () => {
-  it('keeps a job from half its steps, never by a time, and a job that has told nothing is under half', () => {
+const pace = (p: Partial<JobPace>): JobPace => ({ posted: 0, done: 0, of: DAILY_STEPS, first: RIDE_STEPS, firstAt: 0, lastAt: 0, ...p });
+
+describe('the rule: a job’s half is its time, read from its own progress', () => {
+  it('is the time it has run against the time its steps left would take at the rate it has told them', () => {
     expect(JOB_KEPT_FROM).toBe(0.5);
-    expect(jobKept(0, 0)).toBe(false);
-    expect(jobKept(0, DAILY_STEPS)).toBe(false);
-    expect(jobKept(Math.ceil(DAILY_STEPS / 2) - 1, DAILY_STEPS)).toBe(false);
-    expect(jobKept(Math.ceil(DAILY_STEPS / 2), DAILY_STEPS)).toBe(true);
-    expect(jobKept(DAILY_STEPS, DAILY_STEPS)).toBe(true);
+    // (Posted at 0, its first ride told at 1 s, 34 steps at 4.2 s: 100 ms a step, 31 steps left, 3.1 s.)
+    const j = pace({ done: 34, firstAt: 1000, lastAt: 4200 });
+    expect(jobShare(j, 3100)).toBeCloseTo(0.5, 9);
+    expect(jobKept(j, 3100)).toBe(true);
+    expect(jobKept(j, 3099)).toBe(false);
+    expect(jobShare(j, 4200)).toBeCloseTo(4200 / 7300, 9);
+  });
+
+  it('counts its worker’s start and its first ride’s set-up as time run: a new worker’s Daily at 4x, 46% told, has run 51%', () => {
+    // (b-t4-d6-1, notes/r12-j1.md: posted, its first ride told 1.48 s on, 30 steps of 65 at 6.57 s, and Run Again.)
+    const j = pace({ done: 30, firstAt: 1480, lastAt: 6570 });
+    expect(30 / DAILY_STEPS).toBeLessThan(0.5);
+    expect(jobShare(j, 6570)).toBeGreaterThan(0.5);
+    expect(jobKept(j, 6570)).toBe(true);
+    // (At 6x the same Daily had told 24 at 7.36 s, its first ride at 1.64 s: 41%, ended.)
+    expect(jobKept(pace({ done: 24, firstAt: 1640, lastAt: 7360 }), 7360)).toBe(false);
+  });
+
+  it('holds on any CPU: a device that tells each step k times slower has run the same share at k times the time', () => {
+    const j = pace({ done: 30, firstAt: 1480, lastAt: 6570 });
+    for (const k of [0.5, 2, 6]) {
+      const slow = pace({ posted: 0, done: 30, firstAt: 1480 * k, lastAt: 6570 * k });
+      expect(jobShare(slow, 6570 * k)).toBeCloseTo(jobShare(j, 6570), 9);
+    }
+  });
+
+  it('is under half while a job has told nothing, or one word only (no rate yet), and whole once it has told its last step', () => {
+    expect(jobKept(pace({ of: 0 }), 60_000)).toBe(false);
+    expect(jobKept(pace({ done: 40, first: 40, firstAt: 900, lastAt: 900 }), 60_000)).toBe(false);
+    expect(jobShare(pace({ done: DAILY_STEPS, first: DAILY_STEPS, firstAt: 900, lastAt: 900 }), 1000)).toBe(1);
+  });
+
+  it('reads the rate from the worker’s own times, so words a busy page hears together still read right', () => {
+    const s = new Session();
+    s.go('results');
+    void s.g.generatePool(1, 10, 2);
+    const w = s.w;
+    // (The page hears the words together at 3 s; the worker told its first ride at 0.3 s and 20 steps at 2.9 s.)
+    clock = 3000;
+    w.say({ type: 'progress', reqId: w.ask.reqId, done: RIDE_STEPS, of: DAILY_STEPS, at: 300 });
+    w.say({ type: 'progress', reqId: w.ask.reqId, done: 20, of: DAILY_STEPS, at: 2900 });
+    s.ride();
+    expect(w.ended).toBe(true);
   });
 
   it('lets a job finish on every run but a fresh save’s first', () => {
@@ -139,7 +201,7 @@ describe('a job past half across Run Again', () => {
     let field: unknown = null;
     const daily = s.g.generatePool(1, 10, 2, 16, 12_600).then((f) => (field = f));
     const w = s.w;
-    w.told(Math.ceil(DAILY_STEPS / 2));
+    w.pastHalf();
     s.ride();
     expect(w.ended).toBe(false);
     s.frame();
@@ -160,7 +222,7 @@ describe('a job past half across Run Again', () => {
       later.cup = s.g.generatePool(3, 10, 4);
     });
     const w = s.w;
-    w.told(DAILY_STEPS - 3);
+    w.ran(DAILY_STEPS - 3, 0, 3000);
     s.ride();
     w.answer();
     await daily;
@@ -177,12 +239,13 @@ describe('a job past half across Run Again', () => {
   it('settles during the next run’s countdown, its ride or its end beat, and the next job goes at the results’ first frame', async () => {
     for (const at of ['run', 'ride', 'finished', 'crashed']) {
       FakeWorker.made = [];
+      clock = 0;
       const s = new Session();
       s.go('results');
       let done = false;
       const job = s.g.generateTrial('2026-W50').then(() => (done = true));
       const w = s.w;
-      w.told(40, 50);
+      w.pastHalf(0, 75);
       s.ride();
       if (at === 'ride') for (let i = 0; i < 120; i++) s.frame();
       if (at === 'finished' || at === 'crashed') s.go(at);
@@ -207,16 +270,16 @@ describe('a job past half across Run Again', () => {
     void s.g.generatePool(1, 10, 2);
     const old = s.w;
     const oldReq = old.ask.reqId;
-    old.told(10);
+    old.underHalf();
     s.ride();
     expect(old.ended).toBe(true);
     s.finish();
     const w = s.w;
     expect(w).not.toBe(old);
     // (The ended worker's word for its old ask, or for the new one, and a word for no job in flight, change nothing.)
-    old.say({ type: 'progress', reqId: oldReq, done: DAILY_STEPS, of: DAILY_STEPS });
-    old.say({ type: 'progress', reqId: w.ask.reqId, done: DAILY_STEPS, of: DAILY_STEPS });
-    w.say({ type: 'progress', reqId: (w.ask.reqId as number) + 7, done: DAILY_STEPS, of: DAILY_STEPS });
+    old.say({ type: 'progress', reqId: oldReq, done: DAILY_STEPS, of: DAILY_STEPS, at: clock });
+    old.say({ type: 'progress', reqId: w.ask.reqId, done: DAILY_STEPS, of: DAILY_STEPS, at: clock });
+    w.say({ type: 'progress', reqId: (w.ask.reqId as number) + 7, done: DAILY_STEPS, of: DAILY_STEPS, at: clock });
     s.ride();
     expect(w.ended).toBe(true);
   });
@@ -228,7 +291,7 @@ describe('a job under half at Run Again', () => {
     s.go('results');
     const job = s.g.generatePool(1, 10, 2);
     const old = s.w;
-    old.told(Math.ceil(DAILY_STEPS / 2) - 1);
+    old.underHalf();
     s.ride();
     expect(old.ended).toBe(true);
     for (let i = 0; i < 30; i++) s.frame();
@@ -261,13 +324,13 @@ describe('two Run Agains in a row', () => {
     s.go('results');
     const job = s.g.generatePool(1, 10, 2);
     const w = s.w;
-    w.told(34);
+    w.pastHalf();
     s.ride();
     // (A short run: its results come before the job is done. The job runs on; nothing is posted beside it.)
-    w.told(40);
+    w.told(46, 3500);
     s.finish();
     expect(w.posted.length).toBe(1);
-    w.told(52);
+    w.told(52, 4000);
     s.ride();
     expect(w.ended).toBe(false);
     w.answer([{}, {}, {}, {}]);
@@ -279,17 +342,17 @@ describe('two Run Agains in a row', () => {
     const s = new Session();
     s.go('results');
     const job = s.g.generatePool(1, 10, 2);
-    s.w.told(20);
+    s.w.underHalf();
     s.ride();
     s.finish();
     const second = s.w;
-    second.told(10);
+    second.underHalf();
     s.ride();
     expect(second.ended).toBe(true);
     s.finish();
     const third = s.w;
     expect(third).not.toBe(second);
-    third.told(33);
+    third.pastHalf();
     s.ride();
     expect(third.ended).toBe(false);
     third.answer([{}]);
@@ -306,7 +369,7 @@ describe('leaving to the title', () => {
       later.cup = s.g.generatePool(3, 10, 4);
     });
     const w = s.w;
-    w.told(40);
+    w.pastHalf();
     s.ride();
     // (The player leaves the run for the title: app.ts home.)
     s.go('title');
@@ -324,11 +387,12 @@ describe('leaving to the title', () => {
     s.go('results');
     void s.g.generatePool(1, 10, 2);
     const w = s.w;
-    w.told(5);
+    w.told(RIDE_STEPS, 300);
     s.go('title');
     expect(w.ended).toBe(false);
     for (let i = 0; i < 60; i++) s.frame();
-    w.told(31);
+    // (A slow stretch on the title: 20 steps at 3 s, so 45 more would take 6.8 s.)
+    w.told(20, 3000);
     s.ride();
     expect(w.ended).toBe(true);
   });
@@ -339,12 +403,12 @@ describe('a fresh save', () => {
     const s = new Session(0);
     void s.g.generatePool(1, 10, 2);
     const w = s.w;
-    w.told(DAILY_STEPS - 1);
+    w.ran(DAILY_STEPS - 1, 0, 3000);
     s.ride();
     expect(w.ended).toBe(true);
   });
 
-  it('from its first Run Again the rule holds, by the job’s own progress: no job before it, no time kept', async () => {
+  it('from its first Run Again the rule holds, by the job’s own progress: no job before it, no time kept from one', async () => {
     const s = new Session(0);
     s.ride();
     s.finish();
@@ -352,7 +416,7 @@ describe('a fresh save', () => {
     // (The session's first job, in a manager that has never had one answered.)
     const job = s.g.generatePool(1, 10, 2);
     const w = s.w;
-    w.told(Math.ceil(DAILY_STEPS / 2));
+    w.pastHalf();
     s.ride();
     expect(w.ended).toBe(false);
     w.answer([{}, {}]);
@@ -385,7 +449,10 @@ describe('the field is the one a job makes with no Run Again', () => {
       const told = out.filter((m): m is Extract<WorkerOut, { type: 'progress' }> => m.type === 'progress' && m.reqId === reqId);
       expect(told.length).toBeGreaterThan(5);
       expect(out.indexOf(told[told.length - 1])).toBeLessThan(out.indexOf(answer));
-      for (let i = 1; i < told.length; i++) expect(told[i].done).toBeGreaterThan(told[i - 1].done);
+      for (let i = 1; i < told.length; i++) {
+        expect(told[i].done).toBeGreaterThan(told[i - 1].done);
+        expect(told[i].at).toBeGreaterThanOrEqual(told[i - 1].at);
+      }
       expect(told[told.length - 1].done).toBeLessThanOrEqual(told[0].of);
     }
   });

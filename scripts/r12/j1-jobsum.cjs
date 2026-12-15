@@ -19,6 +19,17 @@ const read = (f) => {
 };
 const s = (ms) => (ms === null || ms === undefined || !Number.isFinite(ms) ? '-' : (ms / 1000).toFixed(2));
 const pc = (x) => (Number.isFinite(x) ? `${Math.round(100 * x)}%` : '-');
+// (ghosts.ts jobShare at a page time: the words heard by then, the rate from the worker's own times where told.)
+const shareAt = (a, t) => {
+  const heard = a.prog.filter((x) => x[2] <= t);
+  if (!heard.length) return 0;
+  const [f0, l] = [heard[0], heard[heard.length - 1]];
+  if (l[0] >= l[1]) return 1;
+  if (l[0] <= f0[0]) return 0;
+  const ran = t - a.post;
+  const left = ((l[1] - l[0]) * (l[3] - f0[3])) / (l[0] - f0[0]);
+  return ran / (ran + left);
+};
 const med = (v) => (v.length ? [...v].sort((a, b) => a - b)[Math.floor(v.length / 2)] : NaN);
 const groups = {};
 const files = fs.readdirSync(dir).filter((x) => /^[ab]-t\d+-d\d+-\d+\.json$/.test(x)).sort();
@@ -33,7 +44,7 @@ for (const f of files) {
   const side = f[0];
   const th = j.cfg.throttle || 1;
   const key = `${side === 'a' ? 'before' : 'after'}, ${th}x, ${j.cfg.dwell} s`;
-  const g = (groups[key] ??= { pages: 0, dailyButton: [], dailyRun: [], ridesDaily: [0, 0, 0, 0, 0, 0], crossed: [], kept: 0, ended: 0, fieldsBy2: [0, 0, 0], beside: { on: [], off: [] } });
+  const g = (groups[key] ??= { halfAt: [], pages: 0, dailyButton: [], dailyRun: [], ridesDaily: [0, 0, 0, 0, 0, 0], crossed: [], kept: 0, ended: 0, fieldsBy2: [0, 0, 0], beside: { on: [], off: [] } });
   g.pages++;
   const title = (j.ph.find((p) => p[0] === 'title') || [])[1];
   const runs = j.ph.filter((p) => p[0] === 'run');
@@ -58,7 +69,7 @@ for (const f of files) {
       asks.set(reqId, a);
     }
     for (const a of asks.values()) if (a.post !== null && a.done === null && w.req.some((r) => r[2] === a.reqId) && w.ended !== null) a.ended = w.ended;
-    for (const [reqId, done, of, at] of w.prog || []) asks.get(reqId)?.prog.push([done, of, at]);
+    for (const [reqId, done, of, at, told] of w.prog || []) asks.get(reqId)?.prog.push([done, of, at, told ?? at]);
   }
   const list = [...asks.values()].filter((a) => a.post !== null).sort((a, b) => a.post - b.post);
   const firstPoolDone = Math.min(...list.filter((a) => a.type === 'pool' && a.done !== null).map((a) => a.done));
@@ -75,14 +86,25 @@ for (const f of files) {
         const before = p[3] && p[3][0] === a.reqId ? p[3] : null;
         const told = a.prog.filter((x) => x[2] <= p[1]).slice(-1)[0];
         const share = before && before[2] ? before[1] / before[2] : told ? told[0] / told[1] : 0;
-        const kept = !(a.ended !== null && Math.abs(a.ended - p[1]) < 400);
+        // (Ended at this start if its worker was ended before the next run's start. On a throttled page the hold comes at
+        // the run's first frame of its own, up to 3 s after the phase changed, so the share judged is the last told
+        // before the end, not the share as the phase changed.)
+        const kept = !(a.ended !== null && a.ended < (runs[i + 1]?.[1] ?? Infinity) - 50);
+        const judged = !kept ? a.prog.filter((x) => x[2] <= a.ended).slice(-1)[0] : null;
+        // (Its share of its time as ghosts.ts jobShare reads it at the start: the time since it was posted, against that
+        // and its steps left at the rate told since its first word, on the worker's clock where the build tells it.)
+        const byTime = shareAt(a, p[1]);
+        const endTime = !kept ? shareAt(a, a.ended) : null;
         if (side === 'b') {
           if (kept) g.kept++;
           else g.ended++;
         }
         if (side === 'b' && kept && a.done !== null) g.crossed.push({ share, into: a.done - p[1], run: i + 1, name: a.name, th });
-        return `run ${i + 1}'s start ${s(p[1] - a.post)} s in${side === 'b' ? ` at ${pc(share)}` : ''}: ${kept ? 'kept' : 'ended'}`;
+        return `run ${i + 1}'s start ${s(p[1] - a.post)} s in${side === 'b' ? ` at ${pc(share)} of its steps, ${pc(byTime)} of its time` : ''}: ${kept ? 'kept' : `ended${side === 'b' ? ` (when ended, ${s(a.ended - p[1])} s on: ${judged ? pc(judged[0] / judged[1]) : '0%'} of its steps, ${pc(endTime)} of its time)` : ''}`}`;
       });
+    // (In the browser: the share of its time gone when it told half its steps, for an ask that ran whole.)
+    const half = a.prog.find(([d, n]) => d * 2 >= n);
+    if (half && a.done !== null) g.halfAt.push({ name: a.name, at: (half[2] - a.post) / (a.done - a.post), read: shareAt(a, a.post + 0.5 * (a.done - a.post)) });
     console.log(`  ${a.name.padEnd(5)} #${a.reqId} posted ${where(a.post).padEnd(18)} ${out}${starts.length ? ` | ${starts.join('; ')}` : ''}`);
   }
   const run2 = runs[1]?.[1];
@@ -128,6 +150,8 @@ for (const [k, g] of Object.entries(groups)) {
   if (!k.startsWith('after')) continue;
   const into = g.crossed.map((c) => c.into);
   console.log(`  ${k}: ${g.kept} kept, ${g.ended} ended; the kept that finished: ${g.crossed.map((c) => `${c.name} run ${c.run} at ${pc(c.share)}, done ${s(c.into)} s in`).join('; ') || 'none'}${into.length ? ` (median ${s(med(into))} s, the longest ${s(Math.max(...into))} s)` : ''}`);
+  console.log(`    half its steps told at this share of its time (a whole ask, in the page): ${g.halfAt.map((h) => `${h.name} ${pc(h.at)}`).join(', ') || '-'}`);
+  console.log(`    its time share as jobShare read it when half its time had gone (a whole ask): ${g.halfAt.map((h) => `${h.name} ${pc(h.read)}`).join(', ') || '-'}`);
   const sum = (v) => (v.length ? `${v.length} runs: ${med(v.map((x) => x.fps)).toFixed(1)} fps median, p95 ${med(v.map((x) => x.p95)).toFixed(1)} ms median, ${v.reduce((x, y) => x + y.over, 0)} frames over 50 ms in ${v.reduce((x, y) => x + y.n, 0)}` : 'none');
   console.log(`    a run's first ${FIRST / 1000} s with a job beside it: ${sum(g.beside.on)}; without: ${sum(g.beside.off)}`);
 }

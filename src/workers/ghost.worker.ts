@@ -102,9 +102,11 @@ function replay(id: number, recordStr: string): void {
   }
 }
 
-/** Round 12 (the j1 lane): a bot job's progress, told to the page after each step (ghosts.ts jobKept). */
+/** Round 12 (the j1 lane): a bot job's progress, told to the page after each step, with the time on this worker's clock
+ *  (ghosts.ts jobShare: a step's rate from the worker's own times, so a page too busy to hear each word at once still
+ *  reads it right). */
 function told(reqId: number): (done: number, of: number) => void {
-  return (done, of) => post({ type: 'progress', reqId, done, of });
+  return (done, of) => post({ type: 'progress', reqId, done, of, at: performance.now() });
 }
 
 ctx.onmessage = (ev: MessageEvent<WorkerIn>) => {

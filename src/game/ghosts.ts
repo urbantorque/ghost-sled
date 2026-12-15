@@ -225,28 +225,54 @@ export function unclock(t: Clocked, at: number): number {
 
 /** Round 11 (the smooth1 lane): a bot job (GhostManager.botJob). Round 12 (the g1 lane, G3): its message, made for its
  *  request (`reqId` 0 while not posted to the bots' worker), how it reads the worker's answers (true once it was
- *  answered, and settled), and how it fails. (The j1 lane: and how far it has got in the worker it was posted to, its
- *  steps done of its steps in all, 0 of 0 until the worker first tells it.) */
-interface BotJob {
+ *  answered, and settled), and how it fails. (The j1 lane: and how far it has got in the worker it was posted to.) */
+interface BotJob extends JobPace {
   ask: (reqId: number) => WorkerIn;
   reqId: number;
   take: (m: WorkerOut) => boolean;
   fail: () => void;
-  done: number;
-  of: number;
 }
 
-/** Round 12 (the j1 lane, DECISIONS 473): the share of its work a bot job has done from which a run's start lets it
+/** Round 12 (the j1 lane): how far a bot job has got in the worker it was posted to, as the page has heard it. `posted`
+ *  is when it was posted; `done` of `of` the steps its worker last told (0 of 0 until it first tells), `first` the steps
+ *  of its first word, and `firstAt` and `lastAt` when its worker told its first word and its last, on the worker's own
+ *  clock (ms; only the two's difference is read). */
+export interface JobPace {
+  posted: number;
+  done: number;
+  of: number;
+  first: number;
+  firstAt: number;
+  lastAt: number;
+}
+
+/** Round 12 (the j1 lane, DECISIONS 473): the share of its time a bot job has run from which a run's start lets it
  *  finish beside the run (GhostManager.holdJobs), its field kept as if it had finished on the results; under it the job
  *  is ended, as before, and begun again at the next results. */
 export const JOB_KEPT_FROM = 0.5;
 
-/** Whether a job a run finds in flight is let finish: by its own progress, as its worker tells it (a step a ride or a
- *  replay, bot/pool.ts RIDE_STEPS), never by a time, so it holds on any CPU. Its steps run a little behind its time: a
- *  job that has told half has run 50 to 60% of its time (scripts/r12/j1-steps.ts), so at most half a job, and usually
- *  less, rides beside the run. A job that has told nothing yet is under half. */
-export function jobKept(done: number, of: number): boolean {
-  return of > 0 && done >= of * JOB_KEPT_FROM;
+/** Round 12 (the j1 lane): the share of its time a bot job in flight has run, from its own progress on this device: the
+ *  time since it was posted, against that and the time its steps not yet told would take at the rate it has told them
+ *  since its first word (a step a ride or a replay, bot/pool.ts RIDE_STEPS). Its worker's start and its first ride's
+ *  set-up are time it has run, not steps, so its steps alone run behind its time: on this laptop half its steps came at
+ *  50 to 60% of its time, and with a new worker at 4x, at 59% (notes/r12-j1.md). No constant and no other job's time:
+ *  a slow CPU tells its steps slowly, and its time left is as long. A job told fewer than two words has no rate yet and
+ *  counts 0; one that has told its last step, 1. The rate is the worker's own (its times in its words), so a page too
+ *  busy to hear each word as it comes reads it right. The time left is counted at the rides' rate, and a replay costs
+ *  about half a ride or less (two steps a ride), so the share errs low if at all. */
+export function jobShare(j: JobPace, now: number): number {
+  if (j.of <= 0) return 0;
+  if (j.done >= j.of) return 1;
+  if (j.done <= j.first) return 0;
+  const ran = now - j.posted;
+  const left = ((j.of - j.done) * (j.lastAt - j.firstAt)) / (j.done - j.first);
+  return ran > 0 ? ran / (ran + left) : 0;
+}
+
+/** Whether a job a run finds in flight is let finish: from half its time (jobShare, JOB_KEPT_FROM). So at most half a job
+ *  rides beside the run, and usually less. */
+export function jobKept(j: JobPace, now: number): boolean {
+  return jobShare(j, now) >= JOB_KEPT_FROM;
 }
 
 /** Round 12 (the j1 lane): whether a run's start may let a job past half finish (jobKept), by the save's runs before
@@ -417,7 +443,7 @@ export class GhostManager {
    * stopped (holdJobs): a worker's start a job.
    */
   private botJob<T>(ask: (reqId: number) => WorkerIn, answer: (m: WorkerOut, reqId: number) => T | undefined, fail: T, resolve: (v: T) => void): void {
-    const job: BotJob = { ask, reqId: 0, take: () => false, fail: () => undefined, done: 0, of: 0 };
+    const job: BotJob = { ask, reqId: 0, take: () => false, fail: () => undefined, posted: 0, done: 0, of: 0, first: 0, firstAt: 0, lastAt: 0 };
     const settle = (v: T): void => {
       const i = this.jobs.indexOf(job);
       if (i >= 0) this.jobs.splice(i, 1);
@@ -458,8 +484,13 @@ export class GhostManager {
         if (m.type === 'progress') {
           const job = this.jobs.find((j) => j.reqId === m.reqId);
           if (job) {
+            if (!job.of) {
+              job.first = m.done;
+              job.firstAt = m.at;
+            }
             job.done = m.done;
             job.of = m.of;
+            job.lastAt = m.at;
           }
           return;
         }
@@ -481,8 +512,7 @@ export class GhostManager {
     }
     const job = this.jobs[0];
     job.reqId = nextReq++;
-    job.done = 0;
-    job.of = 0;
+    Object.assign(job, { posted: performance.now(), done: 0, of: 0, first: 0, firstAt: 0, lastAt: 0 });
     w.postMessage(job.ask(job.reqId));
   }
 
@@ -493,7 +523,7 @@ export class GhostManager {
    * run's first seconds cost High 16 to 18 more missed vsyncs. A job has no point to pause at, so one stopped is begun
    * again; it is made the same however often it is begun. Round 12 (the g1 lane, G3): the bots' worker is ended only
    * with a job in it; an idle one is kept, so the next results post to it with no worker to start. (The j1 lane,
-   * DECISIONS 473: a job past half its work, jobKept, is let finish beside the run, in the kept worker, and settles as
+   * DECISIONS 473: a job past half its time, jobKept, is let finish beside the run, in the kept worker, and settles as
    * it would have on the results, its field the same; the next job waits for the results. On a slow CPU the jobs were
    * ended at every Run Again and no field came between runs; on mains a quick title's Daily was ended a moment short.
    * Its price is the rest of that job beside the run's start: notes/r12-j1.md.)
@@ -503,7 +533,7 @@ export class GhostManager {
     this.jobsHeld = on;
     if (!on) return this.postJobs();
     const job = this.jobs.find((j) => j.reqId);
-    if (this.bots && job && !(mayFinish && jobKept(job.done, job.of))) {
+    if (this.bots && job && !(mayFinish && jobKept(job, performance.now()))) {
       this.bots.terminate();
       this.bots = null;
       for (const j of this.jobs) j.reqId = 0;

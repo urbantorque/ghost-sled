@@ -24,7 +24,8 @@
 // defaults off.)
 // (Round 12, the j1 lane, DECISIONS 473: a job past half finishes across Run Again. Each bots' worker's jobs are kept by
 // their ask (`req`: each post and answer, its type, its reqId and its time), and the progress the worker tells after each
-// step apart from the kinds (`prog`: reqId, done, of, time), so the kinds' 30 still hold the jobs. Each phase change
+// step apart from the kinds (`prog`: reqId, done, of, the time heard and the time told on the worker's clock), so the
+// kinds' 30 still hold the jobs. Each phase change
 // carries the job in flight as the frame before saw it and as this frame sees it ([reqId, done, of], or null once its
 // worker is ended), and every frame's time is kept (`fr`: [time, dt] in tenths of a ms) for the frames at each run's
 // start, with a job beside it or not. scripts/r12/j1-jobsum.cjs reads them.)
@@ -80,7 +81,7 @@ self.postMessage = function (m, t) { if (s) { const t0 = performance.now(); cons
           const d = e.data;
           if (!d || !d.type) return;
           if (d.type === 'progress') {
-            if (rec.prog.length < 6000) rec.prog.push([d.reqId, d.done, d.of, now()]);
+            if (rec.prog.length < 6000) rec.prog.push([d.reqId, d.done, d.of, now(), typeof d.at === 'number' ? Math.round(d.at * 10) / 10 : null]);
             return;
           }
           if (rec.kinds.length < 30) rec.kinds.push('<' + d.type + '@' + now());
