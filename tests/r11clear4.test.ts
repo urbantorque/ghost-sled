@@ -100,7 +100,7 @@ function ui() {
 describe("the wake's tip", () => {
   it('waits while you lead the race: "Stay in their wake" while 1st read as an order to drop back', () => {
     const h = (): HintCounts => ({ steer: 1, crouch: 1, pop: 1, lights: 1 });
-    const wake = (leading: boolean) => play(new HintCoach(), h(), () => ground({ runs: 1, drafting: true, timer: 30, leading, near: true }), 1).map((x) => x.show);
+    const wake = (leading: boolean) => play(new HintCoach(), h(), () => ground({ runs: 1, drafting: true, timer: 30, leading }), 1).map((x) => x.show);
     expect(wake(false)).toContain('draft');
     expect(wake(true)).not.toContain('draft');
   });

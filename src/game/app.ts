@@ -5656,6 +5656,8 @@ export class App {
         // (Round 11, clear3: whole cells lit, for run 1's boost tip, which waits for two.)
         cells: Math.floor(s.lantern / 100),
         dashed: sim.stats.dashes > 0,
+        // (Round 12, q3: the saves so far, read only: a ward that costs no whole cell is a save to the boost's tip too.)
+        wards: sim.stats.wards,
         astray: s.grounded && sim.course.edgeExcess(s.x, s.z) > 0,
         // (Round 11, clear5: how long the sled has been off the course, for the way back.)
         offRun: this.offRunFor(sim, dt),

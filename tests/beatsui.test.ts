@@ -2,13 +2,14 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { CRASH_PACK_MAX_MS, CRASH_RESULTS_MS, CRASH_RESULTS_REDUCED_MS, FINISH_RESULTS_MS, finishWaitMs, type Beat, type GhostRef } from '../src/game/beats';
 import { ChaosEvent } from '../src/sim/chaos';
 import { BeatRouter, CLOSE_WORDS_MS, CLOSE_WORDS_REDUCED_MS, closeOf, momentPaid, splitWords } from '../src/ui/beatsui';
-import { Fx } from '../src/ui/fx';
-import { CHIP_SAY_MS, CHIP_SAY_WAIT_MS, Hud, hudAsks, LEAD_KEY, MANY_KEY, PaidHold, PillWords, sayKeep, sayStep, ScoreRide, SCORE_MS, type SayLine } from '../src/ui/hud';
+import { Fx, STEP_WAIT_MS } from '../src/ui/fx';
+import { CHIP_SAY_MS, CHIP_SAY_WAIT_MS, Hud, hudAsks, LEAD_KEY, MANY_KEY, PaidHold, PillWords, sayKeep, sayStep, ScoreRide, SCORE_MS, writePaid, PassBook, type SayLine, type SideWord } from '../src/ui/hud';
+import { Txt } from '../src/ui/dom';
 import { cardAsk, COMBO_CARD, grudgeCopy, Notices } from '../src/ui/notices';
 import { REVEAL_TIMING } from '../src/ui/timing';
 import { ride } from '../src/ui/presence';
 import { SCORE_RUN, scoreSaid } from '../src/game/reached';
-import { DEST, NEWS_MS, RANK, Voice, voice, type Ask } from '../src/game/voice';
+import { DEST, NEWS_MS, PLACE_GAP_MS, RANK, Voice, voice, type Ask } from '../src/game/voice';
 import { cardKey, Teacher } from '../src/game/teach';
 import { tr } from '../src/ui/deck/hud';
 
@@ -603,6 +604,12 @@ class FakeEl {
       return want;
     },
     contains: (c: string): boolean => this.has(c),
+    replace: (a: string, b: string): boolean => {
+      if (!this.has(a)) return false;
+      this.classList.remove(a);
+      this.classList.add(b);
+      return true;
+    },
   };
 
   constructor(readonly tagName: string) {}
@@ -1260,6 +1267,10 @@ describe("The critics' recheck (q1)", () => {
     let figure = -1;
     let scoreOn = false;
     let chipOn = false;
+    // (Round 12, q3: the paid chip's figure as Hud.update writes it, every frame it stands, writePaid: the test reads the
+    // chip's text, never the hold's figure, the critic's q1.)
+    const chipEl = new FakeEl('span');
+    const chipTxt = new Txt(chipEl as unknown as HTMLElement);
     // (Round 12, q2, decision 7: a cleared thing's name on the chip's line, as Hud.chipSay holds it; the frame's step is
     // the HUD's own, sayStep, the critics' second recheck k4.)
     let sayWant: { words: string; until: number; shown: () => void; missed: () => void } | null = null;
@@ -1309,6 +1320,7 @@ describe("The critics' recheck (q1)", () => {
       if (up && !scoreOn) figure = m.score;
       scoreOn = up;
       chipOn = hold.frame(now, hud.comboShown, false);
+      writePaid(chipTxt, chipOn, hold.pts);
       const w = sayWant;
       const act = sayStep(sayLine, w ? w.until : null, chipOn ? 'p' + hold.pts : hud.comboShown ? 'live' : '', false, now);
       if (w && act !== null) {
@@ -1335,7 +1347,8 @@ describe("The critics' recheck (q1)", () => {
       t: () => t,
       said: () => text(slot),
       score: () => (scoreOn ? figure : -1),
-      chip: () => (chipOn ? hold.pts : -1),
+      /** The paid chip's figure as its text says it (-1: no paid chip). */
+      chip: () => (chipOn ? Number(chipEl.textContent.replace(/[^0-9]/g, '')) : -1),
       hud,
       chipSaid: () => chipWords,
       /** The name line shows this frame (sayStep). */
@@ -1389,9 +1402,14 @@ describe("The critics' recheck (q1)", () => {
     last = 2_220;
     watch(1600);
     expect(items().length).toBe(1);
+    // (The chip came up holding the third's figure; the fourth pays while it stands, and the chip says the fourth's from
+    // the next frame: written only as the chip turned paid, it went on saying "+2,220" over "Combo +161", the critic's q1.)
+    expect(s.chip()).toBe(2_220);
     s.router.handle([bank(161)]);
     last = 161;
     expect(items()).toEqual([]);
+    s.step();
+    expect(s.chip()).toBe(161);
     watch(4000);
     expect(seen.has(2_220) && seen.has(161)).toBe(true);
     expect([...seen].every((p) => [666, 2_220, 161].includes(p))).toBe(true);
@@ -1421,6 +1439,188 @@ describe("The critics' recheck (q1)", () => {
     s.fx.placeStepped();
     s.warm(50);
     expect(s.said()).toContain('You held off Mila');
+  });
+
+  /** The HUD's own pass code (Hud.flashPass, placeWhy, sayPass) on a stand-in, its words to the real Fx and its step to
+   *  Fx.placeStepped, as ui.ts wires them (run.hud.onSideLine, run.hud.onPlaceStep). */
+  function passHud(s: ReturnType<typeof sit>, pill = '') {
+    const proto = Hud.prototype as unknown as Record<'flashPass' | 'placeWhy' | 'sayPass', (...a: unknown[]) => void>;
+    const steps: number[] = [];
+    const h = {
+      book: new PassBook(),
+      passWhy: null,
+      rivalSaid: { name: '', at: -1e9 },
+      pw: { wantName: pill },
+      wreckNowF: false,
+      say: noop,
+      onSideLine: (w: SideWord) => s.fx.side(w),
+      onPlaceStep: () => {
+        steps.push(performance.now());
+        s.fx.placeStepped();
+      },
+      sayPass: proto.sayPass,
+      placeWhy: proto.placeWhy,
+    };
+    return {
+      h,
+      steps,
+      pass: (name: string, passed: boolean, word = 'passed'): void => proto.flashPass.call(h, name, 'pool', passed, '', word),
+      step: (prev: number, r: number): void => proto.placeWhy.call(h, prev, r, performance.now(), 6),
+    };
+  }
+  /** The line says each of `parts` (a rider's name is its own element, after the words). */
+  const says = (s: ReturnType<typeof sit>, ...parts: string[]): boolean => parts.every((p) => s.said().includes(p));
+  /** A race's result comes up: the next new thing waits out the 1.5 s between new things, longer than STEP_WAIT_MS. */
+  const busy = (s: ReturnType<typeof sit>, name: string): void => {
+    s.fx.side({ text: `You held off ${name}`, tone: 'big', key: name, name });
+    s.warm(300);
+    expect(says(s, name)).toBe(true);
+  };
+
+  // (Round 12, q3: the critic's q6, the HUD's own paths: a place step retires the last step's words through the hook.)
+  it("a place step's hook retires the last step's words before the step's own are said", () => {
+    const s = sit(3);
+    s.warm(2000);
+    const p = passHud(s);
+    p.pass('Juno Vale', false);
+    p.step(2, 3);
+    expect(p.steps.length).toBe(1);
+    s.warm(300);
+    expect(says(s, 'Juno Vale', 'passed you')).toBe(true);
+    s.warm(1800);
+    p.pass('Mila Hart', false);
+    p.step(3, 4);
+    expect(p.steps.length).toBe(2);
+    s.warm(300);
+    expect(says(s, 'Juno Vale')).toBe(false);
+    expect(says(s, 'Mila Hart', 'passed you')).toBe(true);
+  });
+
+  // (Round 12, q3: the critic's q3: a step's words waited RACE_WAIT_MS, the same 2 s as the gap between steps, so a word
+  // granted at 1.8 s was cut 0.2 s later by the next step, a flash.)
+  it("a step's words wait only as long as leaves them their life before the next step can come, or are dropped", () => {
+    expect(STEP_WAIT_MS + 1150).toBe(PLACE_GAP_MS);
+    const s = sit(3);
+    s.warm(2000);
+    busy(s, 'Pip Thistle');
+    let shown = false;
+    s.fx.side({ text: 'Juno Vale passed you', tone: 'normal', key: 'Juno Vale', name: 'Juno Vale', by: true, step: true, shown: () => (shown = true) });
+    s.warm(STEP_WAIT_MS + 100);
+    expect(voice.drops.some((d) => d.words === 'Juno Vale passed you' && d.dest === DEST.place)).toBe(true);
+    s.warm(4000);
+    expect(shown).toBe(false);
+    expect(says(s, 'Juno Vale')).toBe(false);
+    // Granted inside its wait: shown, and says so.
+    s.fx.side({ text: 'Juno Vale passed you', tone: 'normal', key: 'Juno Vale', name: 'Juno Vale', by: true, step: true, shown: () => (shown = true) });
+    s.warm(300);
+    expect(shown).toBe(true);
+    s.warm(3000);
+    // A race's result, not a step's words, keeps its 2 s.
+    busy(s, 'Mila Hart');
+    s.fx.side({ text: 'You left Old Wren behind', tone: 'big', key: 'Old Wren', name: 'Old Wren' });
+    s.warm(1700);
+    expect(voice.drops.some((d) => d.words === 'You left Old Wren behind')).toBe(false);
+    expect(says(s, 'Old Wren')).toBe(true);
+  });
+
+  // (Round 12, q3: the critic's q4: two ghosts come ready ahead step the place down two with no one going by.)
+  it('a step of two places says how many only when that many passes were seen since the last', () => {
+    const s = sit(3);
+    s.warm(2000);
+    const p = passHud(s);
+    // No pass: ghosts come ready ahead. The place says it.
+    p.step(3, 5);
+    s.warm(400);
+    expect(s.said()).not.toMatch(/riders/);
+    s.warm(2000);
+    // One pass and one ghost come ready: still the place's.
+    p.pass('Juno Vale', false);
+    p.step(5, 7);
+    s.warm(400);
+    expect(s.said()).not.toMatch(/riders|Juno/);
+    s.warm(2000);
+    // A pass undone before the step is no pass.
+    p.pass('Pip Thistle', true);
+    p.pass('Pip Thistle', false);
+    p.pass('Mila Hart', true);
+    p.pass('Old Wren', true);
+    p.step(7, 5);
+    s.warm(400);
+    expect(s.said()).toContain('You passed 2 riders');
+    s.warm(2000);
+    p.pass('Pip Thistle', true);
+    p.pass('Pip Thistle', false);
+    p.pass('Mila Hart', false);
+    p.step(5, 7);
+    s.warm(400);
+    expect(s.said()).not.toMatch(/riders passed you/);
+  });
+
+  // (Round 12, q3: the critic's q7: a rider was owed your pass back when their pass of you was asked, not seen; a pass back
+  // said in a count or as a race's result left them owed; and a step's words replaced by a result were retired at the
+  // next step.)
+  it("a rider is owed your pass back only once their pass of you was seen, and the pass back is the step's reason", () => {
+    const s = sit(3);
+    s.warm(2000);
+    const p = passHud(s);
+    // Asked behind another new thing and never granted: not owed.
+    busy(s, 'Pip Thistle');
+    p.pass('Juno Vale', false);
+    p.step(2, 3);
+    expect(p.h.book.owed.has('Juno Vale')).toBe(false);
+    s.warm(STEP_WAIT_MS + 200);
+    expect(p.h.book.owed.has('Juno Vale')).toBe(false);
+    s.warm(3000);
+    // Seen: owed.
+    p.pass('Juno Vale', false);
+    p.step(3, 4);
+    s.warm(300);
+    expect(says(s, 'Juno Vale', 'passed you')).toBe(true);
+    expect(p.h.book.owed.has('Juno Vale')).toBe(true);
+    s.warm(2000);
+    // Your pass back of them, then another rider passed and passing you back: the pass back is the step's reason.
+    p.pass('Juno Vale', true);
+    p.pass('Mila Hart', true);
+    p.pass('Mila Hart', false);
+    p.step(4, 3);
+    s.warm(300);
+    expect(says(s, 'You passed', 'Juno Vale')).toBe(true);
+    expect(p.h.book.owed.has('Juno Vale')).toBe(false);
+    s.warm(2000);
+    // Owed again; your pass back said in a count answers it.
+    p.pass('Juno Vale', false);
+    p.step(3, 4);
+    s.warm(300);
+    expect(p.h.book.owed.has('Juno Vale')).toBe(true);
+    s.warm(2000);
+    p.pass('Juno Vale', true);
+    p.pass('Mila Hart', true);
+    p.step(4, 2);
+    s.warm(300);
+    expect(s.said()).toContain('You passed 2 riders');
+    expect(p.h.book.owed.has('Juno Vale')).toBe(false);
+    s.warm(2000);
+    // Owed again; a race's result answers it, said as it comes.
+    p.pass('Juno Vale', false);
+    p.step(2, 3);
+    s.warm(300);
+    expect(p.h.book.owed.has('Juno Vale')).toBe(true);
+    p.pass('Juno Vale', true, 'duelWon');
+    expect(p.h.book.owed.has('Juno Vale')).toBe(false);
+  });
+
+  it("a step's words replaced in place by a race's result are that result: the next step does not retire them", () => {
+    const s = sit(3);
+    s.warm(2000);
+    s.fx.side({ text: 'Juno Vale passed you', tone: 'normal', key: 'Juno Vale', name: 'Juno Vale', by: true, step: true });
+    s.warm(200);
+    expect(says(s, 'Juno Vale', 'passed you')).toBe(true);
+    s.fx.side({ text: 'You held off Juno Vale', tone: 'big', key: 'Juno Vale', name: 'Juno Vale' });
+    s.warm(100);
+    expect(says(s, 'held off', 'Juno Vale')).toBe(true);
+    s.fx.placeStepped();
+    s.warm(50);
+    expect(says(s, 'held off', 'Juno Vale')).toBe(true);
   });
 
   it('a wreck\'s pass rides the crash\'s own line: said under "Combo lost" before the results open, nothing new after it', () => {

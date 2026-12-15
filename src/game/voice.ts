@@ -251,7 +251,6 @@ export const DEST = {
   none: 'dest.none',
 } as const;
 
-/** The count's newness: a thing's words, digits aside. */
 /** Round 12 (q3): whether a hush (Ask.hush: one kind, or kinds with a space between) covers `kind`. */
 export function hushes(hush: string | undefined, kind: string | undefined): boolean {
   if (hush === undefined || kind === undefined || kind === '') return false;
@@ -263,6 +262,7 @@ export function hushes(hush: string | undefined, kind: string | undefined): bool
   return false;
 }
 
+/** The count's newness: a thing's words, digits aside. */
 export function newsKey(id: string, words: string | undefined): string {
   return `${id}|${(words ?? '').replace(/[0-9][0-9,.]*/g, '#').replace(/\s+/g, ' ').trim()}`;
 }

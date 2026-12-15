@@ -219,6 +219,8 @@ export interface HintFrame {
   /** Round 11 (clear3): whole cells of the lantern lit (undefined: not known, read as enough). */
   cells?: number;
   dashed?: boolean;
+  /** Round 12 (q3): the run's saves so far (the sim's stats.wards, read only): a rise is a save, whatever it cost. */
+  wards?: number;
   /** A set piece is being ridden: no boost lesson over it. */
   setPiece?: boolean;
   /** Off the corridor: in the bank or against the edge. A rider there who has never steered needs telling. */
@@ -318,9 +320,11 @@ export class HintCoach {
   private lensIn = false;
   /** Round 11 (clear3): seconds since run 1's three lessons were done (COMBO_AFTER_S). */
   private doneFor = 0;
-  /** Round 12 (q3): seconds since a fall or a save (a tumble, or a cell gone with no boost), and the cells last frame. */
+  /** Round 12 (q3): seconds since a fall or a save (a tumble, a ward, or a cell gone with no boost), and the cells and
+   *  wards last frame. */
   private calm = Infinity;
   private lastCells: number | undefined = undefined;
+  private lastWards: number | undefined = undefined;
   /** Round 12 (q3): seconds the boost's tip has had its moment, not yet up (BOOST_SETTLE_S). */
   private boostFor = 0;
 
@@ -328,6 +332,7 @@ export class HintCoach {
   reset(): void {
     this.calm = Infinity;
     this.lastCells = undefined;
+    this.lastWards = undefined;
     this.boostFor = 0;
     this.wakeFor = 0;
     this.lensIn = false;
@@ -467,9 +472,7 @@ export class HintCoach {
     this.wakeFor = f.drafting ? this.wakeFor + f.dt : 0;
     if (up('draft') && this.wakeFor >= WAKE_HOLD_S && !known('draft')) learned.push('draft');
     const wakeLeft = up('draft') ? this.upFor('draft') < TIP_UP_S : shows('draft') < TIP_SHOWS;
-    // (Round 12, q3: and it starts only with its rider within 10 m, the pill naming them: m1's pairs had "Stay in their wake"
-    // toward a far dot with no name, "their" tied to nothing.)
-    if (!want && open('draft') && !learned.includes('draft') && wakeLeft && f.drafting && (up('draft') || f.timer >= WAKE_AFTER_S) && quiet('draft') && f.racing !== true && (up('draft') || (f.leading !== true && f.near === true))) want = 'draft';
+    if (!want && open('draft') && !learned.includes('draft') && wakeLeft && f.drafting && (up('draft') || f.timer >= WAKE_AFTER_S) && quiet('draft') && f.racing !== true && (up('draft') || f.leading !== true)) want = 'draft';
 
     // Round 11 (clear4): the lights' tip, "Gold lights fill it" under the lantern, at a gold light taken once the lantern is
     // on the HUD: how it fills, said before its card says what it is for. Read TIP_READ_S, it is done. (Before the combo's:
@@ -572,9 +575,11 @@ export class HintCoach {
     if (this.shown !== 'steer') this.sinceSteer += f.dt;
     if (!this.lensIn && (f.lensNear !== false || f.timer >= LENS_WAIT_S)) this.lensIn = true;
     this.air = f.grounded ? 0 : this.air + f.dt;
-    // (Round 12, q3: a fall or a save: a tumble, or a cell gone with no boost spending it.)
-    const saved = f.cells !== undefined && this.lastCells !== undefined && f.cells < this.lastCells && f.dashed !== true;
+    // (Round 12, q3: a fall or a save: a tumble, a ward (a Guardian Wisp's or a Last Lamp's costs no cell, a Stone Lantern's
+    // half of one, the critic's q5), or a cell gone with no boost spending it.)
+    const saved = (f.wards !== undefined && this.lastWards !== undefined && f.wards > this.lastWards) || (f.cells !== undefined && this.lastCells !== undefined && f.cells < this.lastCells && f.dashed !== true);
     this.lastCells = f.cells;
+    this.lastWards = f.wards;
     this.calm = f.tumbling === true || saved ? 0 : this.calm + f.dt;
     const asked = this.want(f, h, seen);
     const learned = asked.learned;
