@@ -467,7 +467,9 @@ export class HintCoach {
     this.wakeFor = f.drafting ? this.wakeFor + f.dt : 0;
     if (up('draft') && this.wakeFor >= WAKE_HOLD_S && !known('draft')) learned.push('draft');
     const wakeLeft = up('draft') ? this.upFor('draft') < TIP_UP_S : shows('draft') < TIP_SHOWS;
-    if (!want && open('draft') && !learned.includes('draft') && wakeLeft && f.drafting && (up('draft') || f.timer >= WAKE_AFTER_S) && quiet('draft') && f.racing !== true && (up('draft') || f.leading !== true)) want = 'draft';
+    // (Round 12, q3: and it starts only with its rider within 10 m, the pill naming them: m1's pairs had "Stay in their wake"
+    // toward a far dot with no name, "their" tied to nothing.)
+    if (!want && open('draft') && !learned.includes('draft') && wakeLeft && f.drafting && (up('draft') || f.timer >= WAKE_AFTER_S) && quiet('draft') && f.racing !== true && (up('draft') || (f.leading !== true && f.near === true))) want = 'draft';
 
     // Round 11 (clear4): the lights' tip, "Gold lights fill it" under the lantern, at a gold light taken once the lantern is
     // on the HUD: how it fills, said before its card says what it is for. Read TIP_READ_S, it is done. (Before the combo's:

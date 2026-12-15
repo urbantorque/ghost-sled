@@ -83,6 +83,10 @@ export const WARD_WAIT_MS = 600;
 /** Round 11 (clear4): a line this young (ms) as the combo comes up is the combo's first move: its points go to the figure. */
 const COMBO_FOLD_MS = 300;
 export const WARD_HOLD_MS = 1000;
+
+/** Round 12 (q3): how long your pass back of a rider whose pass of you was said waits for its turn (ms): past a set piece's
+ *  card, which outlasted RACE_WAIT_MS on m1's sheet. */
+export const OWED_WAIT_MS = RACE_WAIT_MS + 1500;
 /** Round 11 (clear5): a charm's take line's whole life (ms), held against everything but a forced line (Fx.take). Its
  *  line is the longest the HUD says ("Guardian Wisp charm: a save each stage"), so it gets LINE_MAX_MS. */
 export const TAKE_LIFE_MS = LINE_MAX_MS;
@@ -238,6 +242,8 @@ interface LineOpts {
   made?: (c: Callout) => void;
   /** Round 12 (q3): a paid combo's line (cashIn): it never folds with another line, nor another into it. */
   bank?: boolean;
+  /** Round 12 (q3): a place step's reason (SideWord.step): the next step retires it (placeStepped). */
+  step?: boolean;
 }
 
 interface Callout {
@@ -278,6 +284,8 @@ interface Callout {
   vid?: string;
   /** Round 12 (q3): a paid combo's line (LineOpts.bank). */
   bank?: boolean;
+  /** Round 12 (q3): a place step's reason (LineOpts.step). */
+  step?: boolean;
 }
 
 export class Fx {
@@ -318,6 +326,8 @@ export class Fx {
   private lastVid = '';
   /** Round 12 (q3): the Voice id of the last paid combo's line, standing or waiting (cashIn retires it). */
   private bankVid = '';
+  /** Round 12 (q3): the Voice ids of the place's last step's words, standing or waiting (placeStepped retires them). */
+  private readonly stepVids: string[] = [];
   /** Round 12 (q1): the Voice id of the last loss line asked ("Combo lost"): a wreck's pass rides it (wreckTag). */
   private lostVid = '';
 
@@ -453,12 +463,36 @@ export class Fx {
     // 1.2 s after a "Combo +2,778" cut it, and "You got there first" 1.1 s after a save's line, each read as a second
     // time. The place says it.)
     if (w.by === true || w.key === LEAD_KEY || w.tone === 'big') stepped = true;
+    // (Round 12, q3: your pass back of a rider whose pass of you was said waits longer for its turn: a set piece's card
+    // outlasted its 2 s and the words were left saying you were behind.)
+    if (w.owed === true && this.voice.on && this.tagNext === null) this.tagNext = { rank: RANK.raceWord, sys: 'race', wait: OWED_WAIT_MS, dest: DEST.place };
     if (top && act === 'replace') {
       this.tagNext = null;
       this.relabel(top, text, w.tone, now, w.name, back ?? now);
+      if (w.step === true) {
+        top.step = true;
+        if (top.vid !== undefined) this.stepVids.push(top.vid);
+      }
     }
     else if (top && act === 'queue' && !this.voice.on) this.queue(text, 0, w.tone, top.born + HOLD_MS - now, w.key, back, w.name, stepped);
-    else this.line(text, 0, w.tone, { race: w.key, back, who: w.name, stepped });
+    else this.line(text, 0, w.tone, { race: w.key, back, who: w.name, stepped, step: w.step });
+  }
+
+  /**
+   * Round 12 (q3): the place stepped: the words of its last step go, standing (at once) or waiting (withdrawn, their fact
+   * the place's). Each step's words are true of the place beside them: m1's sheet had "You took the lead" up beside 3rd,
+   * and "Juno Vale passed you" said 1.7 s after the step it explained.
+   */
+  placeStepped(): void {
+    for (const id of this.stepVids) {
+      const c = this.items.find((x) => x.vid === id);
+      if (c) this.leave(c, true);
+      else if (this.voice.waits(id)) {
+        if (this.voice.log) this.voice.dropped({ id, words: 'pass', dest: DEST.place }, 'cut');
+        this.voice.cancel(id);
+      }
+    }
+    this.stepVids.length = 0;
   }
 
   /** Round 12 (q1): a wreck's pass's tag: a race word whose fact is the results' crash line, part of the crash's own
@@ -595,7 +629,7 @@ export class Fx {
 
     const wrap = h('div', 'gs-call-wrap', inner);
     this.slot.append(wrap);
-    const item: Callout = { wrap, inner, label: text, tone, count, points: pts, countEl, ptsEl, tEl, race, who: o.who, flow, born: now, up: now, arrived: o.back ?? now, stepped: o.stepped === true, due: 0, anim: null, timer: 0, raf: 0, vid: o.vid, bank: o.bank };
+    const item: Callout = { wrap, inner, label: text, tone, count, points: pts, countEl, ptsEl, tEl, race, who: o.who, flow, born: now, up: now, arrived: o.back ?? now, stepped: o.stepped === true, due: 0, anim: null, timer: 0, raf: 0, vid: o.vid, bank: o.bank, step: o.step };
     this.fill(item);
 
     // Beyond the line limit, the lowest-ranked (then the oldest) collapses. The previous newest becomes the older line
@@ -670,6 +704,7 @@ export class Fx {
     if (top && o.bank !== true && top.bank !== true && top.label === text && (top.tone === 'lost') === (tone === 'lost') && top.raf === 0 && foldLife(top.up, now) > 0) return this.foldTop(top, text, points, tone, now);
     const id = `line:${++this.seq}`;
     this.lastVid = id;
+    if (o.step === true) this.stepVids.push(id);
     if (tone === 'lost') this.lostVid = id;
     this.voice.event(
       // (The take is the gate's own last word: the row's hush, which keeps the callout line empty while it stands, is not

@@ -186,6 +186,12 @@
   display: inline-block;
 }
 
+/* Round 12 (q3): never beside a paid figure, as style.css's is-paid rule means (this file's rule above came later and won):
+   m1's Q6d pairs read "+1,380" with a lantern cell beside it as a figure with nothing to tie it to. */
+.gs-combo.is-paid .gs-combo-lan {
+  display: none;
+}
+
 .gs-combo-lan-fill {
   position: absolute;
   inset: 0;

@@ -516,6 +516,24 @@ export interface SideWord {
   by?: boolean;
   /** Round 12 (q1): a rider past your wreck: it rides the crash's own line (Fx.side). */
   wreck?: boolean;
+  /** Round 12 (q3): a place step's reason (Hud.placeWhy): the next step retires it, waiting or standing (Fx.placeStepped). */
+  step?: boolean;
+  /** Round 12 (q3): your pass back of a rider whose pass of you was said: it waits longer for its turn (Fx.side). */
+  owed?: boolean;
+}
+
+/** Round 12 (q3): the side line's key for a step of two or more places ("2 riders passed you"). */
+export const MANY_KEY = '\u0000many';
+
+/** Round 12 (q3): what a place step from `prev` to `r` says, given the pass waiting `w` (its reason, Hud.flashPass):
+ *  'lead' ("You took the lead"), 'pass' (its rider by name), 'many' (a step of two or more places, by how many: never one
+ *  rider's name, m1's "down two places with one name"), or 'none' (the place says it). */
+export function stepSays(prev: number, r: number, w: { lead: boolean; passed: boolean; at: number } | null, now: number, whyMs: number): 'lead' | 'pass' | 'many' | 'none' {
+  if (prev < 0 || r === prev) return 'none';
+  const agrees = w !== null && (w.lead ? r === 1 : w.passed ? r < prev : r > prev) && now - w.at <= whyMs;
+  if (agrees && w.lead) return 'lead';
+  if (Math.abs(r - prev) >= 2) return 'many';
+  return agrees ? 'pass' : 'none';
 }
 
 /** The side line's key for a slingshot burst: a newer pass in the burst replaces the last in place. */
@@ -550,6 +568,8 @@ export class Hud {
   onLayout: () => void = () => undefined;
   /** A race word for the callout line (the UI wires this to Fx.side): passes, being passed, news, the lead. */
   onSideLine: (w: SideWord) => void = () => undefined;
+  /** Round 12 (q3): the place stepped in a run (the UI wires this to Fx.placeStepped): the last step's words go. */
+  onPlaceStep: () => void = () => undefined;
   /** A line of the HUD's own for the callout line (Fx.pop): falls left, your best near. */
   onCallout: (label: string, tone: StyleTone) => void = () => undefined;
   /** Round 11 (clear4): the combo has just come up (Fx folds the line that started it into its figure). */
@@ -729,6 +749,8 @@ export class Hud {
   private staleAt = -1;
   private placeAt = -1;
   private passWhy: { name: string; kind: GhostKind; passed: boolean; lead: boolean; at: number; word: string } | null = null;
+  /** Round 12 (q3): riders whose pass of you was said this run and not yet answered by yours of them. */
+  private readonly owed = new Set<string>();
   private rivalSaid = { name: '', at: -1e9 };
   /** Round 12 (q2): the pill's words (PillWords): its rider, side and gap. */
   private readonly pw = new PillWords();
@@ -1028,6 +1050,7 @@ export class Hud {
       this.staleAt = -1;
       this.placeAt = -1;
       this.passWhy = null;
+      this.owed.clear();
       this.rivalSaid.at = -1e9;
       this.placeReady = false;
       this.ofFirstAt = -1;
@@ -1497,7 +1520,11 @@ export class Hud {
       else {
         if (performance.now() - this.rivalSaid.at < RIVAL_OVER_PASS_MS && this.rivalSaid.name === name) return;
         const w = this.passWhy;
-        if (!w || w.lead || name === this.pw.wantName || w.name !== this.pw.wantName) this.passWhy = { name, kind, passed, lead: false, at: performance.now(), word };
+        // (Round 12, q3: the biggest stake keeps the step's reason: the pill's rider, and your pass back of a rider whose
+        // pass of you was said. m1's sheet had "Your best passed you" and then "12.3 s ahead of your best" on the stage
+        // card, the pass back never said.)
+        const keeps = (n: string, p: boolean): boolean => n === this.pw.wantName || (p && this.owed.has(n));
+        if (!w || w.lead || keeps(name, passed) || !keeps(w.name, w.passed)) this.passWhy = { name, kind, passed, lead: false, at: performance.now(), word };
         return;
       }
     }
@@ -1510,37 +1537,51 @@ export class Hud {
     const w = this.passWhy;
     this.passWhy = null;
     if (prev < 0) return;
-    const agrees = w !== null && (w.lead ? r === 1 : w.passed ? r < prev : r > prev);
-    if (!w || !agrees || now - w.at > PASS_WHY_MS) {
+    // (Round 12, q3: the last step's words go with it, waiting or standing: m1's sheet had "You took the lead" up beside
+    // 3rd, and "Juno Vale passed you" said 1.7 s after the step it explained, beside the 3rd it had made.)
+    this.onPlaceStep();
+    const says = stepSays(prev, r, w, now, PASS_WHY_MS);
+    if (says === 'many') {
+      // (Round 12, q3: a step of two or more places is never one rider's: it says how many, as the place's tick does.)
+      if (w && !w.lead && voice.log) voice.dropped({ id: 'pass', words: w.name, dest: DEST.place }, 'room');
+      const n = Math.abs(r - prev);
+      const t = tr(r < prev ? 'hud.call.passedN' : 'hud.call.passedByN', { n });
+      this.say(t);
+      this.onSideLine({ text: t, tone: 'normal', key: MANY_KEY, by: r > prev || undefined, wreck: this.wreckNowF || undefined, step: true });
+      return;
+    }
+    if (says === 'none' || w === null) {
       if (w && voice.log) voice.dropped({ id: 'pass', words: w.name || tr('hud.call.lead'), dest: DEST.place }, 'room');
       // (Screen readers hear the step as the place: "3rd of 6".)
       this.say(`${ordinal(r)} ${tr('hud.place.of', { n: of })}`);
       return;
     }
-    if (w.lead) {
+    if (says === 'lead') {
       this.say(tr('hud.call.lead'));
-      this.onSideLine({ text: tr('hud.call.lead'), tone: 'big', key: LEAD_KEY });
+      this.onSideLine({ text: tr('hud.call.lead'), tone: 'big', key: LEAD_KEY, step: true });
       return;
     }
     // (A rider past your wreck rides the crash's own line, Fx.side.)
-    this.sayPass(w.name, w.kind, w.passed, w.word, this.wreckNowF);
+    this.sayPass(w.name, w.kind, w.passed, w.word, this.wreckNowF, true);
   }
 
   /** A pass's or a rival's line, said (flashPass; in a run, the place's step: placeWhy). */
-  private sayPass(name: string, kind: GhostKind, passed: boolean, word: string, wreck = false): void {
+  private sayPass(name: string, kind: GhostKind, passed: boolean, word: string, wreck = false, step = false): void {
     const shown = shownName(name, kind);
     if (!passed) {
       const t = tr('hud.call.passedBy', { name: shown });
       this.say(t);
-      this.onSideLine({ text: t, tone: 'normal', key: name, name: shown, by: true, wreck: wreck || undefined });
+      if (step) this.owed.add(name);
+      this.onSideLine({ text: t, tone: 'normal', key: name, name: shown, by: true, wreck: wreck || undefined, step: step || undefined });
       return;
     }
+    const owed = step && this.owed.delete(name);
     // (Round 10, wave B: inside a sentence your best is "your best", "You passed your best"; the tag keeps its capital.)
     const mid = kind === 'you' ? tr('say.yourBest') : shown;
     // (Round 11, first2: a duel won mid-run is 'You left Mila behind'; 'You beat Mila' is the finish's alone.)
     const t = word === 'lineWon' ? tr('hud.call.beat', { name: mid }) : word === 'duelWon' ? tr('hud.call.leftBehind', { name: mid }) : word === 'heldOff' ? tr('hud.call.heldOff', { name: mid }) : tr('hud.call.passed', { name: mid });
     this.say(t);
-    this.onSideLine({ text: t, tone: STRONG_WORDS.has(word) ? 'big' : 'normal', key: word === 'slung' ? SLUNG_KEY : name, name: shown });
+    this.onSideLine({ text: t, tone: STRONG_WORDS.has(word) ? 'big' : 'normal', key: word === 'slung' ? SLUNG_KEY : name, name: shown, step: step || undefined, owed: owed || undefined });
   }
 
   /**

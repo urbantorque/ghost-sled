@@ -130,6 +130,12 @@ export function pointsLine(m: Pick<ResultsModel, 'comboPaid' | 'score' | 'best' 
 /** Round 12 (R1): the results that say what gifts buy, under the gifts: a save's first three. */
 export const GIFTS_SAID_RUNS = 3;
 
+/** Round 12 (q3): whether the results say what gifts buy: gifts this run, a save's first three runs, and a Garage button
+ *  on the screen to go and spend them (none on a first finish). */
+export function giftsSaid(gifts: number, runs: number | undefined, garage: boolean): boolean {
+  return gifts > 0 && (runs ?? Infinity) <= GIFTS_SAID_RUNS && !firstFinish(runs) && garage;
+}
+
 /** Round 12 (r1, n61): a one button's label this long or longer takes the smaller size. At 18, "Rematch Kaito Mori" kept
  *  the large size and was cut at 907x510 beside its Space keycap ("REMATCH KAITO M..."). */
 export const LONG_LABEL = 16;
@@ -669,7 +675,9 @@ export class Story {
       got.append(h('div', `gs9-rank${label ? '' : ' is-bare'}`, label, bar, gifts), sr(all > 0 ? tr('results.sr.levelGifts', { level: levelSaid(a.page, xp, m.runs), gifts: tr('results.sr.gifts', { n: all }) }) : levelSaid(a.page, xp, m.runs)));
     } else if (all > 0) got.append(h('div', 'gs9-rank is-bare', giftsEl()));
     // Round 12 (R1): what gifts are for, under them on a save's first results (R0's readers took them to fill the level).
-    if (all > 0 && (m.runs ?? Infinity) <= GIFTS_SAID_RUNS) got.append(h('span', 'gs9-got-l gs9-gifts-for', tr('results.card.giftsBuy')));
+    // (Round 12, q3: only where the Garage button is: run 1's results, a first finish, have none, and 8 of m1's 10 readers
+    // looked for it. Run 1 shows no level for the gifts to be taken to fill.)
+    if (giftsSaid(all, m.runs, this.hooks.garage !== undefined)) got.append(h('span', 'gs9-got-l gs9-gifts-for', tr('results.card.giftsBuy')));
     const showCard = got.childElementCount > 0;
 
     // Beat three: the one button with its reason, then Home, Photo and Details.

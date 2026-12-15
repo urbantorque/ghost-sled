@@ -3,7 +3,7 @@ import { CRASH_PACK_MAX_MS, CRASH_RESULTS_MS, CRASH_RESULTS_REDUCED_MS, FINISH_R
 import { ChaosEvent } from '../src/sim/chaos';
 import { BeatRouter, CLOSE_WORDS_MS, CLOSE_WORDS_REDUCED_MS, closeOf, momentPaid, splitWords } from '../src/ui/beatsui';
 import { Fx } from '../src/ui/fx';
-import { CHIP_SAY_MS, CHIP_SAY_WAIT_MS, Hud, hudAsks, PaidHold, PillWords, sayKeep, sayStep, ScoreRide, SCORE_MS, type SayLine } from '../src/ui/hud';
+import { CHIP_SAY_MS, CHIP_SAY_WAIT_MS, Hud, hudAsks, LEAD_KEY, MANY_KEY, PaidHold, PillWords, sayKeep, sayStep, ScoreRide, SCORE_MS, type SayLine } from '../src/ui/hud';
 import { cardAsk, COMBO_CARD, grudgeCopy, Notices } from '../src/ui/notices';
 import { REVEAL_TIMING } from '../src/ui/timing';
 import { ride } from '../src/ui/presence';
@@ -1395,6 +1395,32 @@ describe("The critics' recheck (q1)", () => {
     watch(4000);
     expect(seen.has(2_220) && seen.has(161)).toBe(true);
     expect([...seen].every((p) => [666, 2_220, 161].includes(p))).toBe(true);
+  });
+
+  // (Round 12, q3: m1's sheet, keys run 1 at 150 to 155 s: "You took the lead" up beside 3rd, "Juno Vale passed you" said
+  // 1.7 s after the step it explained, beside the 3rd it had made.)
+  it('a place step retires the last step\'s words, standing or waiting; other words stay', () => {
+    const s = sit(3);
+    s.warm(2000);
+    s.fx.side({ text: 'You took the lead', tone: 'big', key: LEAD_KEY, step: true });
+    s.warm(300);
+    expect(s.said()).toContain('You took the lead');
+    s.fx.placeStepped();
+    s.warm(50);
+    expect((s.fx as unknown as { items: unknown[] }).items).toEqual([]);
+    // Waiting (here behind the 1.5 s the lead line opened): withdrawn, its fact the place's.
+    s.fx.side({ text: '2 riders passed you', tone: 'normal', key: MANY_KEY, by: true, step: true });
+    s.warm(100);
+    s.fx.placeStepped();
+    expect(voice.drops.some((d) => d.why === 'cut' && d.dest === DEST.place)).toBe(true);
+    s.warm(3000);
+    expect(s.said()).not.toContain('riders passed you');
+    // A pass not a step's reason (a race's result, said as it comes) stays.
+    s.fx.side({ text: 'You held off Mila', tone: 'big', key: 'Mila' });
+    s.warm(300);
+    s.fx.placeStepped();
+    s.warm(50);
+    expect(s.said()).toContain('You held off Mila');
   });
 
   it('a wreck\'s pass rides the crash\'s own line: said under "Combo lost" before the results open, nothing new after it', () => {

@@ -307,8 +307,10 @@ describe('the runs after', () => {
 
   it('waits with the wake while a race to the banner is on, and starts the combo only with time on its clock (round 11, first2)', () => {
     const h: HintCounts = { steer: 1, crouch: 1, pop: 1, dash: 1, charm: 1 };
-    expect(shows(play(new HintCoach(), h, () => ground({ runs: 1, drafting: true, racing: true }), 1))).toEqual([]);
-    expect(shows(play(new HintCoach(), h, () => ground({ runs: 1, drafting: true, racing: false }), 0.5))).toEqual(['draft']);
+    expect(shows(play(new HintCoach(), h, () => ground({ runs: 1, drafting: true, racing: true, near: true }), 1))).toEqual([]);
+    expect(shows(play(new HintCoach(), h, () => ground({ runs: 1, drafting: true, racing: false, near: true }), 0.5))).toEqual(['draft']);
+    // (Round 12, q3: never toward a rider too far to be named, the pill not up for nearness.)
+    expect(shows(play(new HintCoach(), h, () => ground({ runs: 1, drafting: true, racing: false, near: false }), 1))).toEqual([]);
     const hc: HintCounts = { steer: 1, crouch: 1, pop: 1, dash: 1 };
     expect(shows(play(new HintCoach(), hc, () => ground({ runs: 1, timer: 20, combo: true, comboClock: 0.3 }), 1)).filter((k) => k === 'combo')).toEqual([]);
     expect(shows(play(new HintCoach(), hc, () => ground({ runs: 1, timer: 20, combo: true, comboClock: 0.9 }), 1))).toEqual(['combo']);
@@ -318,14 +320,14 @@ describe('the runs after', () => {
     const h: HintCounts = { steer: 1, crouch: 1, pop: 1, dash: 1, charm: 1 };
     expect(shows(play(new HintCoach(), h, () => ground({ runs: 0, timer: 30, drafting: true }), 2))).toEqual([]);
     const c = new HintCoach();
-    const out = play(c, h, () => ground({ runs: 1, drafting: true }), WAKE_HOLD_S + 0.5);
+    const out = play(c, h, () => ground({ runs: 1, drafting: true, near: true }), WAKE_HOLD_S + 0.5);
     expect(shows(out)).toEqual(['draft', null]);
     expect(out[1].st.done).toBe('draft');
     expect(h.draft).toBe(1);
     // Left before it was held: it goes, its moment passed, but not before it can be read (round 11, clear3).
     const c2 = new HintCoach();
     const h2: HintCounts = { steer: 1, crouch: 1, pop: 1, dash: 1, charm: 1 };
-    play(c2, h2, () => ground({ runs: 1, drafting: true }), 0.5);
+    play(c2, h2, () => ground({ runs: 1, drafting: true, near: true }), 0.5);
     expect(c2.step(ground({ runs: 1, drafting: false }), h2).show).toBeUndefined();
     const left = play(c2, h2, () => ground({ runs: 1, drafting: false }), 1);
     expect(shows(left)).toEqual([null]);

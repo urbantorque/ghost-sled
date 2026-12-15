@@ -4,8 +4,11 @@ import { beatenOverRuns } from '../src/game/progress';
 import { hushes, RANK, Voice, type Ask } from '../src/game/voice';
 import { ROW_HUSH_CHIP } from '../src/render/archtags';
 import { tr as tres } from '../src/ui/deck/results';
-import { chipHeld, hudAsks } from '../src/ui/hud';
+import { tr as th } from '../src/ui/deck/hud';
+import { chipHeld, hudAsks, stepSays } from '../src/ui/hud';
 import { momentLine } from '../src/ui/momentcopy';
+import { giftsSaid } from '../src/ui/sequence';
+import { readFileSync } from 'node:fs';
 import { CHARM } from '../src/sim/charms';
 
 // Round 12 (q3): what m1's readers and critics found wrong on the merged build's screen (notes/r12-q3.md).
@@ -94,5 +97,49 @@ describe('the words (items 2, 4 and 7)', () => {
     const lost = momentLine('soar', 'greatgeo', 'lost', 0, 1);
     expect(lost).toBe('Missed');
     expect(lost).not.toMatch(/Leap/);
+  });
+});
+
+describe('race words true to the place seen (item 3)', () => {
+  const pass = (passed: boolean, at = 0) => ({ lead: false, passed, at });
+  it('a step of two or more places says how many, never one name; the lead is the lead', () => {
+    // m1's sheet, keys run 1 at 151.7 s: 1st to 3rd with one pass waiting, said as "Juno Vale passed you".
+    expect(stepSays(1, 3, pass(false), 100, 3500)).toBe('many');
+    expect(stepSays(4, 2, pass(true), 100, 3500)).toBe('many');
+    // With nothing waiting too: "4th" down 2 said nothing (item 9).
+    expect(stepSays(2, 4, null, 100, 3500)).toBe('many');
+    expect(stepSays(3, 1, { lead: true, passed: true, at: 0 }, 100, 3500)).toBe('lead');
+    expect(th('hud.call.passedByN', { n: 2 })).toBe('2 riders passed you');
+    expect(th('hud.call.passedN', { n: 2 })).toBe('You passed 2 riders');
+    expect(th('hud.call.passedByN', { n: 2 }).split(' ').length).toBeLessThanOrEqual(4);
+  });
+  it('a one-place step names its rider only when the pass agrees and is fresh', () => {
+    expect(stepSays(3, 2, pass(true), 100, 3500)).toBe('pass');
+    expect(stepSays(3, 4, pass(true), 100, 3500)).toBe('none');
+    expect(stepSays(3, 2, pass(true), 5000, 3500)).toBe('none');
+    expect(stepSays(3, 2, null, 100, 3500)).toBe('none');
+    expect(stepSays(-1, 2, pass(true), 100, 3500)).toBe('none');
+  });
+});
+
+describe('a figure or a door with nothing to tie it to (items 8 and 9)', () => {
+  it('the results say what gifts buy only where the Garage button is: never on a first finish', () => {
+    expect(giftsSaid(124, 1, false)).toBe(false);
+    expect(giftsSaid(124, 1, true)).toBe(false);
+    expect(giftsSaid(220, 2, true)).toBe(true);
+    expect(giftsSaid(220, 3, true)).toBe(true);
+    expect(giftsSaid(220, 4, true)).toBe(false);
+    expect(giftsSaid(0, 2, true)).toBe(false);
+    expect(giftsSaid(220, 2, false)).toBe(false);
+  });
+
+  it("a paid chip never shows the combo's lantern cell beside its figure", () => {
+    const css = readFileSync('src/ui/teach.css', 'utf8');
+    const lan = css.indexOf('.gs-combo.has-lan .gs-combo-lan');
+    const paid = css.indexOf('.gs-combo.is-paid .gs-combo-lan');
+    expect(lan).toBeGreaterThan(0);
+    // (Later in the file than the rule it overrides, at the same weight.)
+    expect(paid).toBeGreaterThan(lan);
+    expect(css.slice(paid, css.indexOf('}', paid))).toMatch(/display:\s*none/);
   });
 });

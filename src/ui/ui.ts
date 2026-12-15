@@ -310,6 +310,8 @@ export class UI implements GameUI {
     // (Round 10, the hud lane: passes, race news and the HUD's own lines take the one callout line; a thing met for
     // the first time takes the one card slot.)
     run.hud.onSideLine = (w) => run.fx.side(w);
+    // (Round 12, q3: a place step retires the last step's words.)
+    run.hud.onPlaceStep = () => run.fx.placeStepped();
     run.hud.onCallout = (label, tone) => run.fx.pop(label, 0, tone);
     run.hud.onLayout = dirty;
     run.fx.onLayout = dirty;
