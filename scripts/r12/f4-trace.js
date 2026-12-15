@@ -16,7 +16,8 @@
 //   F.order    the arches drawn at this render order (null: as the game draws them)
 //   F.single   the arches' material drawn in one pass (three draws a see-through two-sided material twice, its back
 //              faces then its front, each pass a program change and every uniform uploaded again)
-//   F.alt      the arches drawn with a copy of their material whose fragment shader has no cut (`uClipY`'s discard)
+//   F.alt      the arches drawn with a copy of their material whose fragment shader has no cut (`uClipY`'s discard);
+//              or a name of `alts` ({ name: { vs: [[from, to]], fs: [[from, to]] } }), a copy with its shaders patched
 //   F.noSheet  the Cloud Sea's sheet hidden after lanternworld's update
 //   F.sheetSingle  the sheet's material drawn in one pass
 //   F.noTags   the arch tags not drawn (archTags.draw skipped)
@@ -25,6 +26,8 @@
 // `spans: true` (dev server only): g0's spans on, each probe frame joined to its state (pre, scene, labels by state).
 // `draws: true` (dev server only): after the frame turns, each state is held `turnMs` and g0 times every draw on its
 // own, by label: the draws' table by state.
+// `through` (metres): gates the sim rides through before the holds. A gate's offers are dealt when the one before it is
+// crossed in a tick, so a page held past 575 m without riding through it draws no arch at 1550 m.
 //   playwright-cli -s=r12-f4 eval "window.__f4Cfg = { base: 'http://127.0.0.1:4936/', path: 'b/' }"
 //   playwright-cli -s=r12-f4 --raw run-code --filename=scripts/r12/f4-trace.js > page.json
 async (page) => {
@@ -52,6 +55,8 @@ async (page) => {
       draws: false,
       turnMs: 1500,
       turns: 3,
+      alts: null,
+      through: null,
       q: '',
       fullSnow: true,
       saveFile: 'C:/Users/roger/OneDrive/Desktop/Ghost Sled/shots/r11/perf0/fixtures/mid-50.json',
@@ -85,7 +90,7 @@ async (page) => {
   await p.waitForFunction(() => window.__gs && window.__gs.phase === 'run' && window.__gs.run && window.__gs.world, null, { timeout: 120000, polling: 250 });
   const loadMs = Date.now() - t0;
   const meta = await p.evaluate(
-    ({ tier, speed, fullSnow, period, skip, states }) => {
+    ({ tier, speed, fullSnow, period, skip, states, alts }) => {
       const g = window.__gs;
       const w = g.world;
       if (fullSnow && w.liteSnow && w.liteSnow !== 'off') {
@@ -105,11 +110,17 @@ async (page) => {
         const mesh = cg.mesh;
         if (mesh) {
           if (!cg.__f4alt && cg.mat) {
-            // (The arches' material with no cut: the same uniforms, its fragment shader without the discard.)
-            const alt = cg.mat.clone();
-            alt.uniforms = cg.mat.uniforms;
-            alt.fragmentShader = alt.fragmentShader.replace('if (vWorld.y < uClipY) discard;', '');
-            cg.__f4alt = alt;
+            // (The arches' material with no cut: the same uniforms, its fragment shader without the discard. And each
+            // of `alts`, by name: the same, its shaders patched, each patch [from, to] in turn.)
+            const make = (vs, fs) => {
+              const alt = cg.mat.clone();
+              alt.uniforms = cg.mat.uniforms;
+              for (const [a, b] of vs || []) alt.vertexShader = alt.vertexShader.split(a).join(b);
+              for (const [a, b] of fs || []) alt.fragmentShader = alt.fragmentShader.split(a).join(b);
+              return alt;
+            };
+            cg.__f4alt = { true: make([], [['if (vWorld.y < uClipY) discard;', '']]) };
+            for (const [n, sp] of Object.entries(alts || {})) cg.__f4alt[n] = make(sp.vs, sp.fs);
             mesh.onBeforeRender = () => {
               if (F.burn > 0) {
                 const b0 = performance.now();
@@ -117,7 +128,7 @@ async (page) => {
               }
             };
           }
-          const want = F.alt && cg.__f4alt ? cg.__f4alt : cg.mat;
+          const want = F.alt && cg.__f4alt && cg.__f4alt[String(F.alt)] ? cg.__f4alt[String(F.alt)] : cg.mat;
           if (mesh.material !== want) mesh.material = want;
           mesh.material.forceSinglePass = !!F.single;
           if (F.order !== null && mesh.visible) mesh.renderOrder = F.order;
@@ -217,7 +228,7 @@ async (page) => {
         runs: g.save && g.save.data ? g.save.data.runs : null,
       };
     },
-    { tier: c.tier, speed: c.speed, fullSnow: c.fullSnow, period: c.period, skip: c.skip, states: c.states },
+    { tier: c.tier, speed: c.speed, fullSnow: c.fullSnow, period: c.period, skip: c.skip, states: c.states, alts: c.alts },
   );
   const cdp = await ctx.newCDPSession(p);
   if (c.throttle > 1) await cdp.send('Emulation.setCPUThrottlingRate', { rate: c.throttle });
@@ -239,6 +250,18 @@ async (page) => {
         calls: w.renderer.info.render.calls,
       };
     });
+  // (Each gate of `through` crossed by the sim before the holds, so the next gate's offers are dealt: held 5 m short of it,
+  // then let ride past it. A z put past a gate between two ticks never crosses it: the next gate then stands empty.)
+  for (const gz of c.through || []) {
+    await p.evaluate((z) => {
+      window.__f4F.hold = z;
+    }, gz - 5);
+    await p.waitForTimeout(500);
+    await p.evaluate(() => {
+      window.__f4F.hold = null;
+    });
+    await p.waitForFunction((z) => window.__gs.run.sim.s.z > z, gz + 5, { timeout: 30000 });
+  }
   const holds = [];
   for (const hz of c.holds) {
     await p.evaluate((z) => {
