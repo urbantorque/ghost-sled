@@ -7,7 +7,7 @@ import { isNewsKey, LEAD_KEY, type Hud, type SideWord } from './hud';
 import { tr } from './deck/hud';
 import { styleWords } from './deck/names';
 import { LANDING_RUN, scoreSaid } from '../game/reached';
-import { DEST, NEWS_MS, PLACE_GAP_MS, RACE_WAIT_MS, RANK, voice as theVoice, type Sys, type Voice } from '../game/voice';
+import { DEST, NEWS_MS, RACE_WAIT_MS, RANK, voice as theVoice, type Sys, type Voice } from '../game/voice';
 import { play, reduced, SPRING } from './motion';
 
 // The one callout line (round 10, D2 and D3): what just happened, four words or fewer, under the race pill and the
@@ -84,10 +84,10 @@ export const WARD_WAIT_MS = 600;
 const COMBO_FOLD_MS = 300;
 export const WARD_HOLD_MS = 1000;
 
-/** Round 12 (q3): how long a place step's words wait for their turn (ms): granted later, the next step (PLACE_GAP_MS after
- *  this one, at the soonest) could cut them before their life is read. Waiting RACE_WAIT_MS, the same 2 s, a word granted
- *  at 1.8 s went 0.2 s later and spent the 1.5 s rule (the critic's q3). Dropped past it: the place says it. */
-export const STEP_WAIT_MS = PLACE_GAP_MS - LIFE_MS;
+/** Round 12 (q3): how long your pass back of a rider whose pass of you was shown waits for its turn (ms): past a set
+ *  piece's card, which outlasted RACE_WAIT_MS on m1's sheet ("Your best passed you" the last word said). The next step
+ *  withdraws it if it still waits (Fx.placeStepped). */
+export const OWED_WAIT_MS = RACE_WAIT_MS + 1500;
 /** Round 11 (clear5): a charm's take line's whole life (ms), held against everything but a forced line (Fx.take). Its
  *  line is the longest the HUD says ("Guardian Wisp charm: a save each stage"), so it gets LINE_MAX_MS. */
 export const TAKE_LIFE_MS = LINE_MAX_MS;
@@ -464,11 +464,13 @@ export class Fx {
     // 1.2 s after a "Combo +2,778" cut it, and "You got there first" 1.1 s after a save's line, each read as a second
     // time. The place says it.)
     if (w.by === true || w.key === LEAD_KEY || w.tone === 'big') stepped = true;
-    // (Round 12, q3: a step's words wait only as long as leaves them their life before the next step can come, STEP_WAIT_MS,
-    // a wreck's pass too; and they say so once shown, SideWord.shown.)
+    // (Round 12, q3: a step's words wait out one 1.5 s gap as any race word, RACE_WAIT_MS, an owed pass back OWED_WAIT_MS;
+    // the next step settles them, Fx.placeStepped. They say so once shown, SideWord.shown. Waiting at most 0.85 s, as
+    // ccc26304 had it, they were dropped whenever anything new went up in the 0.65 s before the step: the critics'
+    // recheck r1, run 11 by keys said 2 and dropped 15.)
     if (w.step === true && this.voice.on) {
-      const tag: LineTag = this.tagNext ?? { rank: RANK.raceWord, sys: 'race', wait: STEP_WAIT_MS, dest: DEST.place };
-      this.tagNext = { ...tag, wait: Math.min(tag.wait ?? STEP_WAIT_MS, STEP_WAIT_MS), shown: w.shown };
+      const tag = this.tagNext ?? lineTag(w.tone, w.key, {});
+      this.tagNext = { ...tag, wait: w.owed === true ? Math.max(tag.wait ?? 0, OWED_WAIT_MS) : tag.wait, shown: w.shown };
     }
     if (top && act === 'replace') {
       this.tagNext = null;
@@ -494,16 +496,37 @@ export class Fx {
    * the place's). Each step's words are true of the place beside them: m1's sheet had "You took the lead" up beside 3rd,
    * and "Juno Vale passed you" said 1.7 s after the step it explained.
    */
-  placeStepped(): void {
+  /** Round 12 (q3): the place stepped (Hud.onPlaceStep), with its words `w` (null: the place says it). The last step's
+   *  words go: waiting, withdrawn (their fact the place's); standing on the line, they take the new step's words in place
+   *  (relabel: the same line, its life again, no new thing spent), or with none they go. So a step's words, granted late,
+   *  are never cut to a flash that spends the 1.5 s rule, and never stand beside a later step's place (the critics' q3
+   *  and r1). A rider past your wreck still rides the crash's line (Fx.side). */
+  placeStepped(w: SideWord | null = null): void {
+    const top = this.items[this.items.length - 1];
+    let take: Callout | undefined;
     for (const id of this.stepVids) {
       const c = this.items.find((x) => x.vid === id);
-      if (c) this.leave(c, true);
-      else if (this.voice.waits(id)) {
+      if (c) {
+        if (take === undefined && c === top && w !== null && w.wreck !== true && w.text.trim() !== '' && this.voice.on) take = c;
+        else this.leave(c, true);
+      } else if (this.voice.waits(id)) {
         if (this.voice.log) this.voice.dropped({ id, words: 'pass', dest: DEST.place }, 'cut');
         this.voice.cancel(id);
       }
     }
     this.stepVids.length = 0;
+    if (w === null) return;
+    if (take === undefined) {
+      this.side(w);
+      return;
+    }
+    this.tagNext = null;
+    const now = performance.now();
+    this.relabel(take, w.text.trim(), w.tone, now, w.name, now);
+    take.race = w.key;
+    take.step = true;
+    if (take.vid !== undefined) this.stepVids.push(take.vid);
+    w.shown?.();
   }
 
   /** Round 12 (q1): a wreck's pass's tag: a race word whose fact is the results' crash line, part of the crash's own

@@ -5,7 +5,7 @@ import { hushes, RANK, Voice, type Ask } from '../src/game/voice';
 import { ROW_HUSH_CHIP, tagHits } from '../src/render/archtags';
 import { tr as tres } from '../src/ui/deck/results';
 import { tr as th } from '../src/ui/deck/hud';
-import { chipFrame, chipHeld, hudAsks, PaidHold, PassBook, stepSays, writePaid } from '../src/ui/hud';
+import { chipFrame, chipHeld, hudAsks, PaidHold, PassBook, stepSays, writePaid, type ChipFrame } from '../src/ui/hud';
 import { CHIP_BOX, pushBox, pushRect } from '../src/ui/rects';
 import { Txt } from '../src/ui/dom';
 import type { ScreenRect } from '../src/ui/contract';
@@ -155,6 +155,8 @@ describe('a figure or a door with nothing to tie it to (items 8 and 9)', () => {
 
 // Round 12 (q3): the critic's read of c7be3f03 (shots/r12/critics/q3-code.json, by its "q").
 describe("the chip in Hud.update: held, hushed by the row, and its paid figure (the critic's q1 and q6)", () => {
+  /** A frame of the chip to write into (the Hud owns one: no object a frame, the critics' recheck r2). */
+  const cf0 = (): ChipFrame => ({ live: false, held: false, yields: false, paid: false });
   /** A row standing in the low place that hushes chips, as the arches ask it (archtags.ts). */
   const rowUp = (v: Voice, t: { now: number }, hush: string): Ask => {
     const row: Ask = { id: 'row', place: 'low', rank: RANK.row, words: 'a / b / c', hush };
@@ -172,24 +174,27 @@ describe("the chip in Hud.update: held, hushed by the row, and its paid figure (
     v.start(3);
     const t = { now: 10_000 };
     const st = { stood: false };
+    const out = cf0();
     const hold = new PaidHold(asks.paid);
-    let f = chipFrame(st, hold, asks.combo, true, false, t.now, v);
+    let f = chipFrame(out, st, hold, asks.combo, true, false, t.now, v);
     for (let i = 0; i < 40 && !f.live; i++) {
       v.frame((t.now += 16));
-      f = chipFrame(st, hold, asks.combo, true, false, t.now, v);
+      f = chipFrame(out, st, hold, asks.combo, true, false, t.now, v);
     }
     expect(f).toEqual({ live: true, held: false, yields: false, paid: false });
+    // (Written into the frame given, never a new one.)
+    expect(f).toBe(out);
     // (The row is a new thing: it waits out the 1.5 s since the chip came up, then stands.)
     const row: Ask = { id: 'row', place: 'low', rank: RANK.row, words: 'a / b / c', hush: ROW_HUSH_CHIP };
     for (let i = 0; i < 300 && !v.stands('row'); i++) {
       v.frame((t.now += 16));
       v.state(row);
-      f = chipFrame(st, hold, asks.combo, true, false, t.now, v);
+      f = chipFrame(out, st, hold, asks.combo, true, false, t.now, v);
     }
     for (let i = 0; i < 10; i++) {
       v.frame((t.now += 16));
       v.state(row);
-      f = chipFrame(st, hold, asks.combo, true, false, t.now, v);
+      f = chipFrame(out, st, hold, asks.combo, true, false, t.now, v);
     }
     expect(f).toEqual({ live: false, held: true, yields: true, paid: false });
     // A row that hushes the line alone leaves the chip standing.
@@ -197,20 +202,21 @@ describe("the chip in Hud.update: held, hushed by the row, and its paid figure (
     v2.start(3);
     const t2 = { now: 10_000 };
     const st2 = { stood: false };
+    const out2 = cf0();
     const line = rowUp(v2, t2, 'line');
     const hold2 = new PaidHold(asks.paid);
     // (A new thing after the row: it waits out the 1.5 s, then stands beside it.)
-    let g = chipFrame(st2, hold2, asks.combo, true, false, t2.now, v2);
+    let g = chipFrame(out2, st2, hold2, asks.combo, true, false, t2.now, v2);
     for (let i = 0; i < 200 && !g.live; i++) {
       v2.frame((t2.now += 16));
       v2.state(line);
-      g = chipFrame(st2, hold2, asks.combo, true, false, t2.now, v2);
+      g = chipFrame(out2, st2, hold2, asks.combo, true, false, t2.now, v2);
     }
     expect(g.live).toBe(true);
     // The row gone: the chip is back whole.
     for (let i = 0; i < 200 && !f.live; i++) {
       v.frame((t.now += 16));
-      f = chipFrame(st, hold, asks.combo, true, false, t.now, v);
+      f = chipFrame(out, st, hold, asks.combo, true, false, t.now, v);
     }
     expect(f).toEqual({ live: true, held: false, yields: false, paid: false });
   });
@@ -222,42 +228,50 @@ describe("the chip in Hud.update: held, hushed by the row, and its paid figure (
     const t = { now: 10_000 };
     const row = rowUp(v, t, ROW_HUSH_CHIP);
     const st = { stood: false };
+    const out = cf0();
     const hold = new PaidHold(asks.paid);
     hold.paid(2_220, t.now);
     let paid = false;
     for (let i = 0; i < 60; i++) {
       v.frame((t.now += 16));
       v.state(row);
-      paid = chipFrame(st, hold, asks.combo, false, false, t.now, v).paid || paid;
+      paid = chipFrame(out, st, hold, asks.combo, false, false, t.now, v).paid || paid;
     }
     expect(paid).toBe(false);
     for (let i = 0; i < 60 && !paid; i++) {
       v.frame((t.now += 16));
-      paid = chipFrame(st, hold, asks.combo, false, false, t.now, v).paid;
+      paid = chipFrame(out, st, hold, asks.combo, false, false, t.now, v).paid;
     }
     expect(paid).toBe(true);
   });
 
-  it('the paid figure is written every frame it stands: a second pay while the first stands shows its own', () => {
+  it('the paid figure is written on any frame its figure is not the one shown: a second pay while the first stands shows its own', () => {
     const el = { textContent: '' };
     const txt = new Txt(el as unknown as HTMLElement);
-    expect(writePaid(txt, true, 2_220)).toBe(true);
+    const st = { pts: -1 };
+    expect(writePaid(txt, true, 2_220, st)).toBe(true);
     expect(el.textContent.replace(/\D/g, '')).toBe('2220');
-    expect(writePaid(txt, true, 2_220)).toBe(false);
-    expect(writePaid(txt, true, 161)).toBe(true);
+    // (The same figure: no words made, nothing written.)
+    expect(writePaid(txt, true, 2_220, st)).toBe(false);
+    expect(st.pts).toBe(2_220);
+    expect(writePaid(txt, true, 161, st)).toBe(true);
     expect(el.textContent.replace(/\D/g, '')).toBe('161');
-    // Not paid: nothing written.
-    expect(writePaid(txt, false, 99)).toBe(false);
+    // Not paid: nothing written, and the next paid figure is written again, the same or not (the live chip wrote its
+    // own figure in between).
+    expect(writePaid(txt, false, 99, st)).toBe(false);
+    expect(el.textContent.replace(/\D/g, '')).toBe('161');
+    txt.num(4_270);
+    expect(writePaid(txt, true, 161, st)).toBe(true);
     expect(el.textContent.replace(/\D/g, '')).toBe('161');
   });
 
   it('Hud.update runs the chip by chipFrame and writes the figure each frame, not only as the chip turns paid', () => {
     const src = readFileSync('src/ui/hud.ts', 'utf8');
     const upd = src.slice(src.indexOf('  update(m: HudModel'));
-    expect(upd.indexOf('chipFrame(this.chipStood, this.paidHold')).toBeGreaterThan(0);
+    expect(upd.indexOf('chipFrame(this.chipF, this.chipStood, this.paidHold')).toBeGreaterThan(0);
     const flip = upd.indexOf('if (this.comboPaidF.set(paid)) {');
     const flipEnd = upd.indexOf('\n    }', flip);
-    const write = upd.indexOf('writePaid(this.comboPts, paid, this.paidHold.pts)');
+    const write = upd.indexOf('writePaid(this.comboPts, paid, this.paidHold.pts, this.paidSt)');
     expect(flip).toBeGreaterThan(0);
     expect(write).toBeGreaterThan(flipEnd);
     expect(upd.slice(flip, flipEnd)).not.toMatch(/hud\.combo\.plus|comboPts/);
@@ -336,12 +350,12 @@ describe("a run's passes between the place's steps (the critic's q4 and q7)", ()
     expect(b.owed.size).toBe(0);
   });
 
-  it("the step's hook runs as the place steps, before its words; ui.ts gives it Fx.placeStepped", () => {
+  it("the step's hook carries the step's words, and is their only way out; ui.ts gives it Fx.placeStepped", () => {
     const ui = readFileSync('src/ui/ui.ts', 'utf8');
-    expect(ui).toMatch(/run\.hud\.onPlaceStep = \(\) => run\.fx\.placeStepped\(\);/);
+    expect(ui).toMatch(/run\.hud\.onPlaceStep = \(w\) => run\.fx\.placeStepped\(w\);/);
     const hud = readFileSync('src/ui/hud.ts', 'utf8');
-    const why = hud.slice(hud.indexOf('  private placeWhy('));
-    expect(why.indexOf('this.onPlaceStep();')).toBeGreaterThan(0);
-    expect(why.indexOf('this.onPlaceStep();')).toBeLessThan(why.indexOf('stepSays('));
+    const why = hud.slice(hud.indexOf('  private placeWhy('), hud.indexOf('  private sayPass('));
+    expect(why).toMatch(/this\.onPlaceStep\(this\.stepWord\(stepSays\(/);
+    expect(why).not.toMatch(/onSideLine/);
   });
 });
