@@ -16,7 +16,7 @@ G="C:/Users/roger/OneDrive/Desktop/Ghost Sled/shots/r12"
 HERE="$(cd "$(dirname "$0")" && pwd)"
 ROOT="$(cd "$HERE/../.." && pwd)"
 BEFORE="$G/g6/dist-407353ce"
-AFTER="${J1_AFTER:?set J1_AFTER to this lane's build}"
+AFTER="${J1_AFTER:?set J1_AFTER to the build of this lane}"
 PORT=4944
 cd "$ROOT" || exit 1
 b="${1:?usage: j1-batches.sh <batch>}"
