@@ -56,6 +56,14 @@ const sets = {
       states: [st('sent'), st('glow', ['particles.glow']), st('powder', ['particles.powder']), st('wisps', ['ghosts.wisp', 'ghosts.shadow', 'ghosts.aura']), st('kit', ['marquee.kit']), st('lamplit', ['lamplit.']), st('all', ALL)],
     }),
   ],
+  // The regime (the control's frames split by the state before them: a state holding one sender read as the sent one
+  // after a sent state and as the all-held one after it, 8 frames each). Here 3 s a state, in a plain order, so one
+  // hold-one state always follows the sent state and its twin always follows all held: does each settle where it starts?
+  regime: [
+    page('regime-gtrails-m0', { m: 0, holds: [600], holdMs: 75000, period: 180, skip: 0, abba: false, raw: true, states: [st('sent'), st('gtrails', ['ghosts.trails']), st('all', ALL), st('gtrails after all', ['ghosts.trails'])] }),
+    page('regime-glow-m0', { m: 0, holds: [600], holdMs: 75000, period: 180, skip: 0, abba: false, raw: true, states: [st('sent'), st('glow', ['particles.glow']), st('all', ALL), st('glow after all', ['particles.glow'])] }),
+    page('regime-scarf-m0', { m: 0, holds: [600], holdMs: 75000, period: 180, skip: 0, abba: false, raw: true, states: [st('sent'), st('scarf', ['rider.scarf']), st('all', ALL), st('scarf after all', ['rider.scarf'])] }),
+  ],
   // Lanternfall's own: its sprites, puffs and pools, beside the five.
   lantern: [
     page('always-m4', {
