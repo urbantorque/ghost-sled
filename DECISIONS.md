@@ -7594,8 +7594,8 @@ for each run, set pieces as the peaks, and room on the GPU spent on a sharper pi
 
 475. **`j1`: a bot job past half its work finishes across Run Again, and the Daily comes a run sooner** (merge
      `644ea284`; `notes/r12-j1.md`; `m2`'s finding in 473: at 4x and 6x the jobs never finished between runs).
-     - *The rule.* When a run's hold starts (Ride, Run Again, the reel, the ride home), a job in flight is kept if it has
-       run half its time or more, and its field lands through the same handler as on the results. Under half, the worker
+     - *The rule.* When a run's hold starts (Ride, Run Again, the reel, the ride home), a job in flight is kept if it
+       has run half its time or more, and its field lands through the same handler as on the results. Under half, the worker
        is ended and the job starts again at the next results, as before. Jobs are now posted one at a time. Fields are
        byte-identical, jobs still start at the results' first frame, and the sim is untouched.
      - *Half, read honestly.* The worker reports each step (a bot ride is 2 steps, a replay 1; a Daily or a Cup is 65,
