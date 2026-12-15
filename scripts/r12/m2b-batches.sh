@@ -121,8 +121,8 @@ case "$b" in
     mkdir -p "$D"
     J="$D/pages.txt"
     u="\"base\":\"$U\",\"side\":\"b\",\"q\":\"&trials\""
-    { echo "jobs-t1-d6-1 scripts/playtest/g1/jobsready.js {$u,\"dwell\":6,\"throttle\":1}"
-      echo "jobs-t6-d6-1 scripts/playtest/g1/jobsready.js {$u,\"dwell\":6,\"throttle\":6}"; } > "$J"
+    { echo "b-t1-d6-1 scripts/playtest/g1/jobsready.js {$u,\"dwell\":6,\"throttle\":1}"
+      echo "b-t6-d6-1 scripts/playtest/g1/jobsready.js {$u,\"dwell\":6,\"throttle\":6}"; } > "$J"
     F4_PAGE_S=900 F4_CONF="$ROOT/scripts/r12/g1-noautoplay.json" bash scripts/r12/f4-pages.sh "$J" "$D" "$HEAD" "$HEAD" "r12-m2b-$b" "$PORT" ;;
   *) echo "no batch $b"; exit 1 ;;
 esac
