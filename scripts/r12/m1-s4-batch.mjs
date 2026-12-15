@@ -13,13 +13,19 @@ process.stdout.write(`async (page) => {
   const rows = ${JSON.stringify(rows)};
   const outs = [];
   for (const r of rows) {
-    await page.evaluate((c) => (window.__c0Cfg = c), r).catch(() => {});
     const t0 = Date.now();
     let res;
-    try {
-      res = JSON.parse(await one(page));
-    } catch (e) {
-      res = { m: r.m, demo: r.demo, failed: String(e).slice(0, 300) };
+    // (15 December, 10:45: a page's load past its 30 s left the page mid-navigation, the next rows' configs were not set
+    // and they rode the capture's default base. Now a failed ride goes to a blank page and is tried once more.)
+    for (let k = 0; k < 2; k++) {
+      if (k) await page.goto('about:blank').catch(() => {});
+      await page.evaluate((c) => (window.__c0Cfg = c), r).catch(() => {});
+      try {
+        res = JSON.parse(await one(page));
+        break;
+      } catch (e) {
+        res = { m: r.m, demo: r.demo, failed: String(e).slice(0, 300), tries: k + 1 };
+      }
     }
     res.ms = Date.now() - t0;
     outs.push(res);
