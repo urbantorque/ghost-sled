@@ -7662,8 +7662,8 @@ for each run, set pieces as the peaks, and room on the GPU spent on a sharper pi
      but is still short** (merge `a09bc7f5`; `notes/r12-q3.md`; the faults of 474).
      - *Fixed:*
        - **One figure to a pay.** A waiting "Combo" line folded a later pay into its figure. A paid line no longer
-         folds, a new pay retires the last pay's line, and the paid figure is written on every frame it stands. A live chip
-         that gives way to a pass line or a card keeps its clock in place until it has the top again.
+         folds, a new pay retires the last pay's line, and the paid figure is written on every frame it stands. A live
+         chip that gives way to a pass line or a card keeps its clock in place until it has the top again.
        - **"Now open · N ghosts beaten over your runs"** counts the player's own ghosts, not the mountain's mark.
        - **Race words true to the place.** A place step retires the last step's words. A step of two or more says "2
          riders passed you" or "You passed 2 riders" only when that many went by (a pass book since the last step);
