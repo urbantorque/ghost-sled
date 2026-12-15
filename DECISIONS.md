@@ -7629,9 +7629,9 @@ for each run, set pieces as the peaks, and room on the GPU spent on a sharper pi
      pages** (merge ``f360c294``; `notes/r12-f4.md`; `m2`'s finding in 473: +1.34 ± 0.49 ms GPU at Low over the sheet).
      - *The cause.* `charmgates.ts` re-sent its four instanced buffers (about 1 KB) every frame an arch stood. On this
        laptop (Arc 130V, ANGLE D3D11), a buffer sent and then drawn from in the same frame costs the GPU frame 0.6 to
-       2.4 ms at Low. Each candidate was switched off alone: the sheet hidden, the arches cost the same; the order, the cut,
-       the tags, one pass, the fragment work, none moved it; the buffers not re-sent, about 0. Every charm gate paid it,
-       1550 m's arches with no sea behind them too.
+       2.4 ms at Low. Each candidate was switched off alone: the sheet hidden, the arches cost the same; the order, the
+       cut, the tags, one pass, the fragment work, none moved it; the buffers not re-sent, about 0. Every charm gate
+       paid it, 1550 m's arches with no sea behind them too.
      - *The mend* (`4090e4bd`, render only, every tier): each arch's matrix, inst, state and tint reach the shader as
        uniform arrays (10 slots), read by `gl_InstanceID`. The draw order, the cut, the fade and the burst are
        untouched; no record moves.
