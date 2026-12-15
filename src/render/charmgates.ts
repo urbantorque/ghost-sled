@@ -1,4 +1,4 @@
-import { BufferAttribute, BufferGeometry, CanvasTexture, Color, CustomBlending, AddEquation, OneFactor, OneMinusSrcAlphaFactor, DoubleSide, InstancedMesh, LinearFilter, LinearMipmapLinearFilter, Matrix4, NoColorSpace, Quaternion, ShaderMaterial, Vector3, type Camera, type Scene, type Texture, type WebGLRenderer } from 'three';
+import { BufferAttribute, BufferGeometry, CanvasTexture, Color, CustomBlending, AddEquation, OneFactor, OneMinusSrcAlphaFactor, DoubleSide, InstancedMesh, LinearFilter, LinearMipmapLinearFilter, Matrix4, NoColorSpace, Quaternion, ShaderMaterial, Sphere, Vector3, type Camera, type Scene, type Texture, type WebGLRenderer } from 'three';
 import { type CharmGate, LANE_W, charmFamily, laneX } from '../sim/charms';
 import type { Course } from '../sim/course';
 import { FAMILY_HEX, FAMILY_INDEX, STYLE_DEEP_HEX, GLYPH_COLS, GLYPH_ROWS, drawGlyphAtlas } from './charmglyphs';
@@ -736,6 +736,12 @@ export class CharmGates {
     // (The lowest foot and the highest point drawn, for the draw against the Cloud Sea.)
     let foot = Infinity;
     let crown = -Infinity;
+    // (Where the drawn arches stand, for the mesh's bounding sphere: see the end.)
+    let x0 = Infinity, y0 = Infinity, z0 = Infinity, x1 = -Infinity, y1 = -Infinity, z1 = -Infinity;
+    const at = (x: number, y: number, z: number): void => {
+      x0 = Math.min(x0, x); y0 = Math.min(y0, y); z0 = Math.min(z0, z);
+      x1 = Math.max(x1, x); y1 = Math.max(y1, y); z1 = Math.max(z1, z);
+    };
     if (gates) {
       let next = -1;
       for (const g of gates) {
@@ -762,6 +768,7 @@ export class CharmGates {
           const y = c.ground(x, g.z);
           foot = Math.min(foot, y + FOOT);
           crown = Math.max(crown, archHi(y));
+          at(x, y, -g.z);
           this.m.compose(this.v.set(x, y, -g.z), this.q, this.one).toArray(ms, n * 16);
           inst[n * 4] = FAMILY_INDEX[charmFamily(id)];
           inst[n * 4 + 1] = id;
@@ -793,6 +800,7 @@ export class CharmGates {
       if (mk) {
         const slope = (c.safeX(mk.z + 4) - c.safeX(mk.z - 4)) / 8;
         this.q.setFromAxisAngle(this.up, Math.atan2(-slope, 1));
+        at(xm, ym, -mk.z);
         this.m.compose(this.v.set(xm, ym, -mk.z), this.q, this.one).toArray(ms, n * 16);
         inst[n * 4] = 3;
         inst[n * 4 + 1] = -1;
@@ -813,7 +821,18 @@ export class CharmGates {
     // flag says so in case they ever do not.)
     mesh.count = n;
     mesh.visible = n > 0;
-    if (n > 0) mat.uniformsNeedUpdate = true;
+    if (n > 0) {
+      mat.uniformsNeedUpdate = true;
+      // (three sorts the see-through draws of one order by their bounding sphere's centre, and an instanced mesh's sphere
+      // is worked out once, from its instance matrices, which are no longer written (the header). So it is set here,
+      // round the arches drawn, and each gate sorts against the halos, rings and smoke by where it stands. Nothing is
+      // sent: the sphere is the mesh's own, read on the CPU. Culling is off, so the radius is only for its own sake.)
+      const geo = mesh.geometry;
+      if (!geo.boundingSphere) geo.computeBoundingSphere();
+      const bs = mesh.boundingSphere ?? (mesh.boundingSphere = new Sphere());
+      bs.center.set((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2);
+      bs.radius = Math.hypot(x1 - x0, y1 - y0, z1 - z0) / 2 + (geo.boundingSphere ? geo.boundingSphere.radius : 0);
+    }
   }
 
   /** The world position (three.js) of a lane's arch crown at a gate, for the effects of taking it. */

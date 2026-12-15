@@ -27,6 +27,10 @@ job() {
     high-touch575) echo "touch|mid-1|?debug&m=4&tier=high|outs: [3, 2, 1]" ;;
     low-lip575) echo "keys|mid-1|?debug&m=4&tier=low|marks: [['brow', 540], ['past', 590], ['lip', 615], ['dive', 645]]" ;;
     high-lip575) echo "keys|mid-1|?debug&m=4&tier=high|marks: [['brow', 540], ['past', 590], ['lip', 615], ['dive', 645]]" ;;
+    # (The critic's f1: the first gate at 110 m on Pinecrest and Gablefall at Low, where the arches sort against the
+    # halos, rings and smoke of the same order by where they stand.)
+    low-keys-pine) echo "keys|mid-1|?debug&m=0&tier=low|outs: [3, 2, 1]" ;;
+    low-keys-gable) echo "keys|mid-1|?debug&m=7&tier=low|outs: [3, 2, 1]" ;;
     *) echo "" ;;
   esac
 }
