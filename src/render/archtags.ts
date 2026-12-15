@@ -115,7 +115,7 @@ export function tagHits(x: number, w: number, hh: number, y: number, occ: Readon
 
 /** Round 12 (q3): the row's hush where it meets the combo chip's box (rects.ts CHIP_BOX) and neither step clears it: the
  *  callout line and the chip. Any other box met keeps the tag a trace, HUSHED_A, and the hush the line alone. */
-export const ROW_HUSH_CHIP = 'line chip';
+export const ROW_HUSH_CHIP = 'line|chip';
 
 /** Round 12 (q1): a row that neither the step down nor the move aside clears of a HUD box is drawn at this alpha, a trace
  *  under the box's words, never over them at full strength. */

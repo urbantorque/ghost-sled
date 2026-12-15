@@ -73,7 +73,7 @@ export interface Ask {
   /** What kind of thing it is ('line': a callout line), for a standing thing's hush. */
   kind?: string;
   /** While it stands, nothing new of this kind goes up but right of way (the gate's row keeps the callout line empty).
-   *  Round 12 (q3): or of these kinds, one space between each ('line chip': the row where it meets the combo's chip). */
+   *  Round 12 (q3): or of these kinds, a bar between each ('line|chip': the row where it meets the combo's chip). */
   hush?: string;
   /** ms its hush lasts from when it stands (default: as long as it stands): the first fall's card, 1.5 s. */
   hushMs?: number;
@@ -251,13 +251,14 @@ export const DEST = {
   none: 'dest.none',
 } as const;
 
-/** Round 12 (q3): whether a hush (Ask.hush: one kind, or kinds with a space between) covers `kind`. */
+/** Round 12 (q3): whether a hush (Ask.hush: one kind, or kinds with a bar between, a code token the plain-words scan
+ *  leaves alone) covers `kind`. */
 export function hushes(hush: string | undefined, kind: string | undefined): boolean {
   if (hush === undefined || kind === undefined || kind === '') return false;
   if (hush === kind) return true;
   for (let i = hush.indexOf(kind); i >= 0; i = hush.indexOf(kind, i + 1)) {
     const end = i + kind.length;
-    if ((i === 0 || hush[i - 1] === ' ') && (end === hush.length || hush[end] === ' ')) return true;
+    if ((i === 0 || hush[i - 1] === '|') && (end === hush.length || hush[end] === '|')) return true;
   }
   return false;
 }

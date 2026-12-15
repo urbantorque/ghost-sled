@@ -118,9 +118,9 @@ describe('race words true to the place seen (item 3)', () => {
     expect(stepSays(3, 5, pass(false), 100, 3500, 1)).toBe('none');
     expect(stepSays(5, 2, pass(true), 100, 3500, 2)).toBe('none');
     expect(stepSays(5, 2, pass(true), 100, 3500, 3)).toBe('many');
-    expect(th('hud.call.passedByN', { n: 2 })).toBe('2 riders passed you');
-    expect(th('hud.call.passedN', { n: 2 })).toBe('You passed 2 riders');
-    expect(th('hud.call.passedByN', { n: 2 }).split(' ').length).toBeLessThanOrEqual(4);
+    expect(th('hud.call.passedByN', { n: 2 })).toBe('2\u00a0riders passed you');
+    expect(th('hud.call.passedN', { n: 2 })).toBe('You passed 2\u00a0riders');
+    expect(th('hud.call.passedByN', { n: 2 }).split(/[\s\u00a0]+/).length).toBeLessThanOrEqual(4);
   });
   it('a one-place step names its rider only when the pass agrees and is fresh', () => {
     expect(stepSays(3, 2, pass(true), 100, 3500, 1)).toBe('pass');

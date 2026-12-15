@@ -1546,7 +1546,7 @@ describe("The critics' recheck (q1)", () => {
     p.pass('Old Wren', true);
     p.step(7, 5);
     s.warm(400);
-    expect(s.said()).toContain('You passed 2 riders');
+    expect(s.said()).toContain('You passed 2\u00a0riders');
     s.warm(2000);
     p.pass('Pip Thistle', true);
     p.pass('Pip Thistle', false);
@@ -1597,7 +1597,7 @@ describe("The critics' recheck (q1)", () => {
     p.pass('Mila Hart', true);
     p.step(4, 2);
     s.warm(300);
-    expect(s.said()).toContain('You passed 2 riders');
+    expect(s.said()).toContain('You passed 2\u00a0riders');
     expect(p.h.book.owed.has('Juno Vale')).toBe(false);
     s.warm(2000);
     // Owed again; a race's result answers it, said as it comes.
