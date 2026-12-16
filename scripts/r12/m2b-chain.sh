@@ -53,6 +53,8 @@ for b in "$@"; do
     bash "$SNAP/scripts/r12/m2b-batches.sh" "$b" > "$G/$b.out" 2>&1
     rc=$?
     echo "$(date +%H:%M:%S) $b: exit $rc" >> "$LOG"
+    # (playwright-cli's update box ahead of a page's result: dropped, so the readers parse it.)
+    find "$G" -path "$G/run" -prune -o -path "$G/void" -prune -o -type f -name '*.json' -newer "$mark" -print0 | xargs -0 -r node "$ROOT/scripts/r12/m2b-clean.cjs" >> "$G/$b.out" 2>&1
     now="$(date '+%Y-%m-%d %H:%M:%S')"
     ev="$(crashes "$SINCE")"
     SINCE="$now"
