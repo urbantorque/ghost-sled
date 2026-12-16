@@ -8,6 +8,10 @@
 # the CPU under 50%, no live Playwright browser), up to 6 hours, and a batch that stopped off mains or on an unfit
 # machine is taken again from its start once the machine is fit, four times at most; the stopped try's pages are moved
 # to shots/r12/m2b/void/<batch>-try<n>.
+# After DECISIONS 480 (one lane at a time, after three blue screens on 15 December): free memory under 1.5 GB is unfit;
+# 2 minutes between batches; after each batch the System log is read for events 41, 1001 and 6008 since the chain's
+# last look, and one ends the chain; a machine unfit for `M2B_UNFIT_S` s running (1,800) ends it; and no batch starts
+# after `M2B_HOURS` hours (4) from the chain's start.
 #   bash scripts/r12/m2b-chain.sh <batch> [<batch> ...]
 G="C:/Users/roger/OneDrive/Desktop/Ghost Sled/shots/r12/m2b"
 HERE="$(cd "$(dirname "$0")" && pwd)"
@@ -17,6 +21,10 @@ SNAP="$G/run/$(date +%H%M%S)"
 mkdir -p "$SNAP"
 cp -r "$ROOT/scripts" "$SNAP/scripts"
 echo "$(date +%H:%M:%S) chain $* from $SNAP" >> "$LOG"
+export M2_MIN_FREE_MB=1536
+T0=$SECONDS
+SINCE="$(date '+%Y-%m-%d %H:%M:%S')"
+crashes() { powershell.exe -NoProfile -NonInteractive -Command "@(Get-WinEvent -FilterHashtable @{LogName='System'; Id=41,1001,6008; StartTime=[datetime]'$1'} -ErrorAction SilentlyContinue | ForEach-Object { '' + \$_.TimeCreated.ToString('HH:mm:ss') + ' ' + \$_.Id }) -join ', '" 2>/dev/null | tr -d '\r'; }
 GUARD_PS="$(cygpath -w "$ROOT/scripts/r12/m2-guard.ps1")"
 guard() { powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -File "$GUARD_PS" -MaxBrowsers 0 -MaxCpu 50 2>/dev/null | tr -d '\r'; }
 fit() { [[ "$(guard)" == ok* ]] && sleep 30 && [[ "$(guard)" == ok* ]]; }
@@ -25,7 +33,7 @@ wait_mains() {
   until fit; do
     [ $said = 0 ] && { echo "$(date +%H:%M:%S) the machine is not fit ($(guard)): waiting" >> "$LOG"; said=1; }
     [ -f "$G/STOP" ] && { echo "$(date +%H:%M:%S) STOP file: ending while waiting" >> "$LOG"; return 1; }
-    [ $((SECONDS - t0)) -ge 21600 ] && { echo "$(date +%H:%M:%S) not fit for 6 hours: ending" >> "$LOG"; return 1; }
+    [ $((SECONDS - t0)) -ge "${M2B_UNFIT_S:-1800}" ] && { echo "$(date +%H:%M:%S) not fit for $(((SECONDS - t0) / 60)) minutes running: ending" >> "$LOG"; return 1; }
     sleep 30
   done
   [ $said = 1 ] && { echo "$(date +%H:%M:%S) fit again ($(guard)): 2 minutes' settle" >> "$LOG"; sleep 120; }
@@ -34,7 +42,8 @@ wait_mains() {
 first=1
 for b in "$@"; do
   [ -f "$G/STOP" ] && { echo "$(date +%H:%M:%S) STOP file: ending before $b" >> "$LOG"; exit 0; }
-  [ $first = 1 ] || sleep "${M2B_GAP:-60}"
+  [ $((SECONDS - T0)) -ge $((${M2B_HOURS:-4} * 3600)) ] && { echo "$(date +%H:%M:%S) ${M2B_HOURS:-4} hours: ending before $b" >> "$LOG"; exit 0; }
+  [ $first = 1 ] || sleep "${M2B_GAP:-120}"
   first=0
   for try in 1 2 3 4 5; do
     wait_mains || exit 0
@@ -44,6 +53,11 @@ for b in "$@"; do
     bash "$SNAP/scripts/r12/m2b-batches.sh" "$b" > "$G/$b.out" 2>&1
     rc=$?
     echo "$(date +%H:%M:%S) $b: exit $rc" >> "$LOG"
+    now="$(date '+%Y-%m-%d %H:%M:%S')"
+    ev="$(crashes "$SINCE")"
+    SINCE="$now"
+    [ -n "$ev" ] && { echo "$(date +%H:%M:%S) the System log has crash events ($ev): ending" >> "$LOG"; touch "$G/STOP"; exit 9; }
+    echo "$(date +%H:%M:%S) no crash events since the last look" >> "$LOG"
     grep -q "off mains\|the machine is not fit\|not starting" "$G/$b.out" || break
     echo "$(date +%H:%M:%S) $b: stopped off mains or unfit; again once the laptop is fit" >> "$LOG"
     cp "$G/$b.out" "$G/$b.try$try.out"
