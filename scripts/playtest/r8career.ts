@@ -1412,16 +1412,20 @@ export function barExpression(M: Mods, runs: readonly RunFacts[]): { vocabulary:
   return { vocabulary, seen, bestCombo, bestComboFamilies: bestFam, perRide, medianRide: sorted.length ? sorted[(sorted.length - 1) >> 1] : 0 };
 }
 
-/** First minute: a first-time player's run 1 on Pinecrest with the field the game lays on a first run. */
-export function firstRun(M: Mods, pilot: string, seed: number, mi = 0): RunFacts {
+/** First minute: a first-time player's run 1 on Pinecrest with the field the game lays on a first run.
+ *  (Round 12, p1: `live` rides it on the game's live rules as app.ts runExtra hands a save's first run them, the window
+ *  beside round 11's (windowrules.ts liveRules(0)), with the app's rival probe, as a career's `rules: 'live'` does. Left
+ *  out, as round 8's bars have always ridden it, on no rules of the rounds since.) */
+export function firstRun(M: Mods, pilot: string, seed: number, mi = 0, live = false): RunFacts {
   const d: Any = M.save.defaultSave('Rider');
   const mountain = M.mountains.MOUNTAINS[mi];
   const chaos = M.chaos.rollChaos(seed, 0, 0);
   // (A mountain past Pinecrest is ridden as if it were open, with no duel: the expression bar's rides.)
   const duel = mi === 0 ? M.twelve.duelOn(undefined, 0, (i: number) => M.twelve.mountainOpen(d, M.mountains.MOUNTAINS[i]), 0) : null;
   const entries = fieldFor(M, d, { key: mountain.id, pool: M.pools[mountain.id], chaos, kind: 'pool', duel, promised: null });
-  const extra = M.almanac ? { charmPool: M.almanac.almanacPool(d), charmGates: M.almanac.almanacGates(d), firstRun: true } : undefined;
-  return ride(M, { pilot, pilotSeed: seed, key: mountain.id, mountain, mi, chaos, sled: 0, entries, maxSeconds: 600, extra, coach: true }).facts;
+  let extra: Any = M.almanac ? { charmPool: M.almanac.almanacPool(d), charmGates: M.almanac.almanacGates(d), firstRun: true } : undefined;
+  if (live) extra = { ...(extra ?? {}), ...(M.rules ? M.rules.liveRules(d.runs) : M.mech ? { mech: { lines: d.runs + 1 >= M.mech.LINES_RUN } } : {}) };
+  return ride(M, { pilot, pilotSeed: seed, key: mountain.id, mountain, mi, chaos, sled: 0, entries, maxSeconds: 600, extra, coach: true, live }).facts;
 }
 
 /** The race's floor (round 8, phase 3): each pilot's place on run 1 of every mountain, a fresh save's field, as the
