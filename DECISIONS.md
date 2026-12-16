@@ -7763,3 +7763,29 @@ for each run, set pieces as the peaks, and room on the GPU spent on a sharper pi
        brief credited the old bests' mark to 451 (it is 454 item 2 and 467's). `qa` was told.
      - *The report* (`notes/r12-report.md`) is drafted from 450 to 478. The figures of `m1b`, `m2b`, `qa` and `p1`
        are filled in as each merges.
+
+480. **Three blue screens in one night, and the lanes run one at a time from here** (15 and 16 December; the System
+     log's 41, 1001 and 6008 events).
+     - *What happened:*
+       - At 20:03 the machine was restarted from the Start menu (event 1074, "Other (Unplanned)"). `m1b`'s guard died
+         on a failed fork at that moment and left `slot1` held for 46 minutes with no browser open. `qa` found it, and
+         the main lane gave it back at 20:48, as at 456.
+       - Between about 21:09 and 21:14, a bugcheck 0xD1 at the driver offset `...8ac8` of every crash since November.
+         It came minutes after `p1`'s generate-ghosts wrote the eight pools (21:06 to 21:08), and after `qa` took the
+         browser slot for its first matrix session at 21:09, with two preview servers up. Free memory was near 2 GB,
+         and another project's `song-sweep.mjs` was opening headless_shell browsers.
+       - 0x1E at the same offset within minutes of that reboot, and again at about 23:25. Nothing of ours was running
+         at either.
+     - *What it cost:* every lane and the session died. No commit was lost. Left uncommitted, and kept:
+       - `p1`'s eight new pools;
+       - `qa`'s notes and three of its scripts;
+       - `m1b`'s notes;
+       - `qa`'s orphaned `slot1`, which the main lane gave back on 16 December.
+     - *The call: one lane at a time.* Four lanes alternating the one slot still crashed it. The slot's rules are kept
+       (one browser, one heavy job, 10 s between hand-offs, the guards' counts). On top of them, only one lane runs at
+       a time, and before each heavy job it checks for free memory and other projects' browsers.
+       1. `p1` runs first. It needs no browser, and its pools change the candidate.
+       2. `m1b`, then `m2b`, each finishes on its own build.
+       3. `qa` runs last, on the candidate with `p1` merged.
+     - *For the owner:* the crashes come with our load and without it. The driver at `...8ac8` is unnamed: the
+       minidumps need admin to read. The report says so again.
