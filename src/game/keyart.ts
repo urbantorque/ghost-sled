@@ -134,13 +134,17 @@ export const TITLE_SHOTS: Readonly<Record<string, TitleShot>> = {
   // do too: scripts/r9/wiring-reel.ts, held by tests/wiring.test.ts. And the stretch starts 80 m on, past the stage's
   // market square at the street's level: from 2,040 m the hero opened each loop on the square, 13% of the reel, and is
   // on the roofs 98% of it from 2,120 to 2,480, its first frame included.)
+  // (Round 12, p1, F3: the pools made again on the window, where the bots pop down the market street to its awnings. Of
+  // the riders at 0.6, 0.63 and 0.66 of the new pool, all three rode the street through the stretch (2, 0 and 0% on the
+  // roofs). The field is drawn again from the one run of five pool neighbours who all ride the roofs, 94 to 98%: Kaito
+  // Mori, Juno Vale and femi.glide, 97, 97 and 98%, scripts/r9/wiring-reel.ts, shots/r12/p1/reel-gablefall.txt.)
   gablefall: {
     from: 2120,
     to: 2480,
     light: 2300,
     desk: { r: 6.4, up: 2.8, sweep: 0.4, drift: 0.12, ahead: 40, lift: 0.3, crane: 0.2, hero: [0.08, 0.2] },
     phone: { r: 7.4, up: 2.4, sweep: 0.16, drift: 0.05, ahead: 30, lift: 0.4, crane: 0, hero: [-0.06, -0.06] },
-    field: [0.6, 0.63, 0.66],
+    field: [0.525, 0.545, 0.565],
   },
 };
 

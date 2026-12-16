@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url';
 import { PoolGhost, PoolRun, fallsOf, generatePool } from '../src/bot/pool';
 import { MOUNTAINS } from '../src/sim/mountains';
 import { hashString } from '../src/sim/prng';
-import { recordFromString, replayRecord } from '../src/sim/replay';
+import { isWindowRecord, recordFromString, recordToString, replayRecord } from '../src/sim/replay';
 import { SIM_VERSION, TICK_RATE } from '../src/sim/sim';
 
 // Builds the bundled ghost pools: src/data/ghosts/<mountain>.json for every mountain.
@@ -20,7 +20,14 @@ import { SIM_VERSION, TICK_RATE } from '../src/sim/sim';
 // Round 12 (f2, notes/r12-f2.md "F1's road"): --out <dir> writes the pools there and nowhere else (a scratch run, for
 // timing and measuring: never copied into src/), and --window makes them on round 12's rules, the window's bots riding
 // bit 30 beside round 11's rules and lines, as a Daily's and a Cup's are made in the game. Without it, round 10's rules,
-// as every bundled pool so far.
+// as every bundled pool before F3.
+//
+// Round 12, p1 (F3, DECISIONS 454 item 2, notes/r12-p1.md): the bundled pools are made on the window, all eight:
+//   npx tsx scripts/generate-ghosts.ts --five --window      then      npx tsx scripts/pool-index.ts
+// Every kept rider's record is replayed (for its splits) and must end on the hash its own ride ended on, and on the
+// window carry bit 30, or the pool is not written. The file keeps `hashes`, FNV-1a over those hashes in the pool's
+// order, which tests/ghostpool.test.ts reckons again from the replays. Round 11's pools are kept, byte for byte, in
+// tests/fixtures/pools-r11/, for the tests that replay records without bit 30.
 
 /** The crowd; the twelve signature riders (src/bot/roster.ts) join it, and the fast end's eight (pool.ts
  *  FAST_RIDERS): 50 a mountain. */
@@ -89,9 +96,27 @@ function causes(runs: PoolRun[]): string {
     .join(', ');
 }
 
-/** The tick each ghost crossed each stage line, from a replay: what the race will show of it. */
-function withSplits<G extends Pick<PoolGhost, 'record'>>(ghosts: readonly G[]): Array<G & { stageTicks: number[] }> {
-  return ghosts.map((g) => ({ ...g, stageTicks: [...replayRecord(recordFromString(g.record)).stageTicks] }));
+/** The tick each ghost crossed each stage line, from a replay: what the race will show of it. With `hashes`, the same
+ *  replay's hash at its last tick is pushed there too, in the pool's order. */
+function withSplits<G extends Pick<PoolGhost, 'record'>>(ghosts: readonly G[], hashes?: number[]): Array<G & { stageTicks: number[] }> {
+  return ghosts.map((g) => {
+    const sim = replayRecord(recordFromString(g.record));
+    hashes?.push(sim.hash() >>> 0);
+    return { ...g, stageTicks: [...sim.stageTicks] };
+  });
+}
+
+/** Round 12 (p1, F3): FNV-1a (32 bits) over a pool's hashes in its order, each as four bytes low first, as hex: what the
+ *  pool file keeps as `hashes`, so tests/ghostpool.test.ts (which reckons it the same way) can check every record
+ *  replays to the hash its own ride ended on. */
+function hashDigest(hashes: readonly number[]): string {
+  let h = 0x811c9dc5;
+  for (const v of hashes)
+    for (let k = 0; k < 4; k++) {
+      h ^= (v >>> (8 * k)) & 0xff;
+      h = Math.imul(h, 0x01000193) >>> 0;
+    }
+  return h.toString(16).padStart(8, '0');
 }
 
 if (process.argv.includes('--falls')) {
@@ -115,23 +140,38 @@ if (process.argv.includes('--splits')) {
   process.exit(0);
 }
 
+// (Round 12, p1, after the critic's minor 5: every mountain is made and checked before any file is written, so a refusal
+// leaves the folder as it was, never half a set. Each pool's report is kept as lines, its runs let go.)
 let total = 0;
+const made: { id: string; json: string; lines: string[] }[] = [];
 for (const m of LIST) {
   const t0 = performance.now();
   let runs: PoolRun[] = [];
-  const ghosts = withSplits(generatePool(m.seed, COUNT, hashString('bundled/' + m.id), { budgetRuns: BUDGET, mountain: MOUNTAINS.indexOf(m), report: (r) => (runs = r), window: WINDOW }));
-  const json = JSON.stringify({ version: 1, simVersion: SIM_VERSION, mountain: m.id, seed: m.seed, ghosts });
-  writeFileSync(join(outDir, `${m.id}.json`), json);
-  total += json.length;
+  const hashes: number[] = [];
+  const ghosts = withSplits(generatePool(m.seed, COUNT, hashString('bundled/' + m.id), { budgetRuns: BUDGET, mountain: MOUNTAINS.indexOf(m), report: (r) => (runs = r), window: WINDOW }), hashes);
+  // Round 12 (p1, F3): every kept rider's record replays to the hash its own ride ended on (the live sim's, in the
+  // report), and on the window every one carries bit 30; a pool that does not is not written, nor is any other.
+  const live = new Map<string, number>();
+  for (const r of runs) if (r.selected) live.set(recordToString(r.record), r.sim.hash() >>> 0);
+  const off = ghosts.filter((g, i) => live.get(g.record) !== hashes[i]).map((g) => g.name);
+  const unmarked = WINDOW ? ghosts.filter((g) => !isWindowRecord(g.record)).map((g) => g.name) : [];
+  if (off.length || unmarked.length) {
+    console.error(`${m.name}: not written, and no other pool either. ${off.length} replay to another hash (${off.join(', ')}); ${unmarked.length} without bit 30 (${unmarked.join(', ')})`);
+    process.exit(3);
+  }
+  const json = JSON.stringify({ version: 1, simVersion: SIM_VERSION, mountain: m.id, seed: m.seed, hashes: hashDigest(hashes), ghosts });
+  const lines: string[] = [];
+  const say = (line: string): number => lines.push(line);
   const secs = ((performance.now() - t0) / 1000).toFixed(1);
   const scores = ghosts.map((g) => g.score);
   const picked = runs.filter((r) => r.selected);
-  console.log(`\n${m.name} (${m.id}): ${ghosts.length} ghosts from ${runs.length} runs in ${secs} s, ${(json.length / 1024).toFixed(1)} KB`);
-  console.log(`  scores ${scores[0]} .. ${scores[scores.length - 1]}, median ${scores[Math.floor(scores.length / 2)]}`);
-  console.log(`  scores: ${scores.join(' ')}`);
-  console.log(`  pool crash causes: ${causes(picked)}`);
-  console.log(`  moods/events: ${ghosts.filter((g) => g.mood !== 0).length} with a mood, ${ghosts.filter((g) => g.event !== 0).length} with an event; sleds ${ghosts.map((g) => g.sled).join('')}`);
-  console.log(`  ${'band'.padEnd(9)} ${pad('runs', 4)} ${pad('avg score', 10)} ${pad('avg sec', 8)} ${pad('air s', 6)} ${pad('perfect/min', 11)} ${pad('flips/min', 9)}  crashes`);
+  say(`\n${m.name} (${m.id}): ${ghosts.length} ghosts from ${runs.length} runs in ${secs} s, ${(json.length / 1024).toFixed(1)} KB`);
+  say(`  every record replays to its own ride's hash (digest ${hashDigest(hashes)}); ${WINDOW ? `all ${ghosts.length} carry bit 30` : "round 10's rules, none carries bit 30"}`);
+  say(`  scores ${scores[0]} .. ${scores[scores.length - 1]}, median ${scores[Math.floor(scores.length / 2)]}`);
+  say(`  scores: ${scores.join(' ')}`);
+  say(`  pool crash causes: ${causes(picked)}`);
+  say(`  moods/events: ${ghosts.filter((g) => g.mood !== 0).length} with a mood, ${ghosts.filter((g) => g.event !== 0).length} with an event; sleds ${ghosts.map((g) => g.sled).join('')}`);
+  say(`  ${'band'.padEnd(9)} ${pad('runs', 4)} ${pad('avg score', 10)} ${pad('avg sec', 8)} ${pad('air s', 6)} ${pad('perfect/min', 11)} ${pad('flips/min', 9)}  crashes`);
   for (const b of BANDS) {
     const rs = runs.filter((r) => r.skill >= b.lo && r.skill < b.hi);
     if (!rs.length) continue;
@@ -147,9 +187,16 @@ for (const m of LIST) {
     const air = airN ? airSum / airN : 0;
     const perfects = rs.reduce((a, r) => a + r.sim.stats.perfects, 0);
     const flips = rs.reduce((a, r) => a + r.sim.stats.flips, 0);
-    console.log(
+    say(
       `  ${b.name.padEnd(9)} ${pad(rs.length, 4)} ${pad(Math.round(score), 10)} ${pad((sec / rs.length).toFixed(0), 8)} ${pad(air.toFixed(2), 6)} ${pad(((perfects * 60) / sec).toFixed(1), 11)} ${pad(((flips * 60) / sec).toFixed(1), 9)}  ${causes(rs)}`,
     );
   }
+  made.push({ id: m.id, json, lines });
+  console.log(`${m.id}: made and checked`);
+}
+for (const p of made) {
+  writeFileSync(join(outDir, `${p.id}.json`), p.json);
+  total += p.json.length;
+  for (const line of p.lines) console.log(line);
 }
 console.log(`\nwrote ${LIST.length} pools, ${(total / 1024).toFixed(1)} KB total, to ${outDir}`);

@@ -70,7 +70,8 @@ const AIR_EASE = 8;
  *  OPENER_STEADY of it), and never riding faster than its own record;
  *  once you are past it rides its own record's pace and does not chase. So a first-timer who rides (a dash, a perfect
  *  landing's boost, a quick line) goes past a real rider early, and one who only sits on the sled at a steady speed does
- *  not: the opener is as quick as that. Then it takes its place on the string. */
+ *  not: the opener is as quick as that. Then it takes its place on the string. (Round 12, p1: on a run whose race is held
+ *  past the muted start, a save's run 1, the OPENER_END_T seconds count from the race's arrival: openerEnd.) */
 export const OPENER_HEAD = 100;
 export const OPENER_LEAD = 6;
 export const OPENER_END_T = 20;
@@ -88,6 +89,27 @@ export const OPENER_SLOW = 0.7;
 export const OPENER_WAIT = -3;
 export function openerLead(speed: number, peak: number): number {
   return peak > 0 && speed < OPENER_SLOW * peak ? OPENER_WAIT : OPENER_LEAD;
+}
+
+/** A pass in a run's first seconds is never said, on any run (race.ts START_TICKS, 360 ticks). */
+export const OPENER_MUTED_S = 6;
+
+/** The tick the opener stops answering you. (Round 12, p1: a save's run 1 holds its race, the pill, the names and the
+ *  pass words, until 20 s, voice.ts RACE_FROM_S. The opener stopped answering as that race came in, so the pass it gives
+ *  came in the quiet, unseen, and as the race arrived it left for the front of the string. On a run whose race is held
+ *  past the muted start it answers you for OPENER_END_T seconds once the race is there: 40 s on run 1. Run 2 holds its
+ *  race 6 s, the muted start, and from run 3 it is there from the start: 20 s, as round 8 timed it.) */
+export function openerEnd(raceFromS: number): number {
+  return Math.round((raceFromS > OPENER_MUTED_S ? raceFromS + OPENER_END_T : OPENER_END_T) * 60);
+}
+
+/** The seconds the field's opener takes the run's race to be held, for openerEnd (round 12, p1, the critic's major 3).
+ *  A save's run 1 is Pinecrest's, its field laid for it, unless a friend's link opened the game: that run 1 is on the
+ *  link's mountain, any of the eight, with the friend riding or an old link's target, and its opener keeps round 8's
+ *  20 s from the start, as before. (Until 40 s there, the line pilot's run fell off the podium on the Old Run on 8 of 12
+ *  seeds more, on Lanternfall 4 more, on Frostfang 2: notes/r12-p1.md.) */
+export function openerHeldS(raceFromS: number, linked: boolean): number {
+  return linked ? 0 : raceFromS;
 }
 
 /** The rider of n who is the opener, or -1 with too few to spare one. */

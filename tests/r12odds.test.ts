@@ -64,7 +64,9 @@ describe("round 12: S1's odds, inside the window", () => {
   });
 
   it("Frostfang's two pool records the lab's s1 left short (Yuki Snowfield, Freya Drift) replay as ridden: old records keep old rules", () => {
-    const pool = JSON.parse(readFileSync(join(__dirname, '../src/data/ghosts/frostfang.json'), 'utf8'));
+    // (Round 12, p1: F3 made the bundled pools again on the window; these two are round 11's records, kept byte for byte
+    // in tests/fixtures/pools-r11.)
+    const pool = JSON.parse(readFileSync(join(__dirname, 'fixtures/pools-r11/frostfang.json'), 'utf8'));
     const list: { name: string; finishTick: number; record: string }[] = Array.isArray(pool) ? pool : pool.ghosts;
     for (const name of ['Yuki Snowfield', 'Freya Drift']) {
       const g = list.find((q) => q.name === name)!;

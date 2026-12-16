@@ -101,6 +101,10 @@ export interface Climb {
   stages?: number[];
   /** Your best whole-run medal here. */
   medal?: number;
+  /** Round 12, p1: the mark of the board this Climb was last settled on (ladder.ts boardMark). A Climb without it, or
+   *  with another board's, was placed on a board since made again, and its rung is lifted to where the best ranks now
+   *  once (settleClimb). */
+  b?: string;
 }
 
 /** Records a rule change retired, each exactly as it was saved. Never pruned, never rewritten. */
@@ -466,6 +470,7 @@ function loadClimb(p: unknown, archive: Archive): Record<string, Climb> {
     else delete c.stages;
     if (medalNum(v.medal) > 0) c.medal = medalNum(v.medal);
     else delete c.medal;
+    if (typeof v.b !== 'string') delete c.b;
     out[k] = c;
   }
   return out;

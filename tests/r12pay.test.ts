@@ -1,4 +1,8 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import type { PoolGhostData } from '../src/game/ghostdata';
+import { withSlowRiders } from '../src/game/slowriders';
 import { BEST_PAY_PER_S, bestCredit, bestPay, bestPayBound, bestPayFor, datedKey, doubledGifts, runPay } from '../src/game/progress';
 import { PASS_GIFTS } from '../src/game/race';
 import { EXTRA_GIFTS_CAP } from '../src/game/beats';
@@ -136,10 +140,24 @@ describe('a course’s medals read a rider who did not finish at their pace to t
   });
 
   it('every bundled mountain’s window after the fix: only Pinecrest moves, 80 to 83 (its one rider who did not finish)', () => {
+    // (Round 12, p1: read on round 11's pools as the app held them until F3, kept in tests/fixtures/pools-r11.)
+    const r11 = (id: string): PoolGhostData[] => withSlowRiders((JSON.parse(readFileSync(join(process.cwd(), 'tests', 'fixtures', 'pools-r11', `${id}.json`), 'utf8')) as { ghosts: PoolGhostData[] }).ghosts, id);
     const bound: Record<string, number> = {};
-    for (const m of MOUNTAINS) bound[m.id] = bestPayBound(medalsFor(poolFor(m.id), finishZOfKey(m.id)));
+    for (const m of MOUNTAINS) bound[m.id] = bestPayBound(medalsFor(r11(m.id), finishZOfKey(m.id)));
     expect(bound).toEqual({ pinecrest: 83, frostfang: 76, ember: 69, sakura: 89, lanternfall: 86, oldrun: 96, gullhaven: 85, gablefall: 100 });
-    expect(medalsFor(poolFor('pinecrest'), finishZOfKey('pinecrest'))).toEqual([153.8, 124.6, 112.2]);
-    expect(medalThresholds(poolFor('pinecrest').map(poolTime))).toEqual([150.8, 123.1, 110.5]);
+    expect(medalsFor(r11('pinecrest'), finishZOfKey('pinecrest'))).toEqual([153.8, 124.6, 112.2]);
+    expect(medalThresholds(r11('pinecrest').map(poolTime))).toEqual([150.8, 123.1, 110.5]);
+  });
+
+  it("F3's pools (p1, made on the window): every rider finishes, so the fix moves none; each key's window as the grid priced it", () => {
+    const bound: Record<string, number> = {};
+    for (const m of MOUNTAINS) {
+      const z = finishZOfKey(m.id);
+      bound[m.id] = bestPayBound(medalsFor(poolFor(m.id), z));
+      expect(medalsFor(poolFor(m.id), z), m.id).toEqual(medalThresholds(poolFor(m.id).map((g) => poolTime(g, z))));
+    }
+    // (notes/r12-p1.md "Medal times": every window but Ember's narrower, 684 gifts in all to 645.)
+    expect(bound).toEqual({ pinecrest: 76, frostfang: 73, ember: 72, sakura: 77, lanternfall: 82, oldrun: 94, gullhaven: 75, gablefall: 96 });
+    expect(medalsFor(poolFor('pinecrest'), finishZOfKey('pinecrest'))).toEqual([153.3, 126.5, 114.9]);
   });
 });
