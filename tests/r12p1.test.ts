@@ -9,6 +9,7 @@ import { OPENER_END_T, OPENER_MUTED_S, openerEnd, openerHeldS } from '../src/gam
 import { ChaosEvent, Mood } from '../src/sim/chaos';
 import { poolFor } from '../src/game/pools';
 import { SAVE_KEY, SaveStore, defaultSave } from '../src/game/save';
+import { settleGrudge } from '../src/game/settle';
 import { START_TICKS } from '../src/game/race';
 import { BOT_COAST_TICKS, paceFromSaved, paceOf, withSlowRiders } from '../src/game/slowriders';
 import { withheldRiders } from '../src/game/twelve';
@@ -534,13 +535,41 @@ describe("a first run's opener (field.ts FIRST_CLEAN_M, pacer.ts openerEnd): Pin
   // (The critic's major 3: only a save's run 1 lays riders who read you, and it is Pinecrest's unless a friend's link
   // opened the game, which makes run 1 on the link's mountain, any of the eight. There, until 40 s, the line pilot's run
   // came off the podium on the Old Run on 4 of 12 seeds where it had on 12, Lanternfall 8 where 12, Frostfang 4 where
-  // 6. That run keeps round 8's 20 s, as before; a save's own run 1 has its 40.)
-  it("a run 1 a friend's link opened keeps round 8's opener; a save's own run 1 has its 40 s", () => {
+  // 6. That run keeps round 8's 20 s, as before; a save's own run 1 has its 40. The critic's second read, minor 2: it goes
+  // by the run's mountain, so a link that leaves run 1 on Pinecrest, a friend's there or a stale Daily's, keeps its 40.)
+  it("a run 1 a link put on another mountain keeps round 8's opener; run 1 on Pinecrest has its 40 s", () => {
     expect(openerEnd(openerHeldS(raceFromFor(0), false))).toBe((20 + OPENER_END_T) * 60);
     expect(openerEnd(openerHeldS(raceFromFor(0), true))).toBe(OPENER_END_T * 60);
-    for (const runs of [1, 2, 9]) for (const linked of [false, true]) expect(openerEnd(openerHeldS(raceFromFor(runs), linked)), `${runs} ${linked}`).toBe(OPENER_END_T * 60);
+    for (const runs of [1, 2, 9]) for (const elsewhere of [false, true]) expect(openerEnd(openerHeldS(raceFromFor(runs), elsewhere)), `${runs} ${elsewhere}`).toBe(OPENER_END_T * 60);
     const app = readFileSync(join(process.cwd(), 'src', 'game', 'app.ts'), 'utf8');
-    expect(app.includes('this.ghosts.raceFromS = openerHeldS(raceFromFor(d.runs), this.challenge !== null || this.oldLink !== null);')).toBe(true);
+    expect(app.includes("this.ghosts.raceFromS = openerHeldS(raceFromFor(d.runs), this.mountain.id !== 'pinecrest');")).toBe(true);
+    expect(MOUNTAINS[0].id).toBe('pinecrest');
+  });
+
+  // (The critic's second read, minor 3: the app gives a saved grudge and call their pace, on the bundled mountains only.)
+  it('the app paces a saved grudge and call on the eight bundled mountains, never a Daily, Cup or Trial rider', () => {
+    const app = readFileSync(join(process.cwd(), 'src', 'game', 'app.ts'), 'utf8');
+    expect(app.includes('const bundledPool = POOL_IDS.includes(this.mountain.id) && !this.trialHere();')).toBe(true);
+    expect(app.includes('if (bundledPool && grudge) paceFromSaved(grudge.record, grudge.time);')).toBe(true);
+    expect(app.includes('if (bundledPool && call) paceFromSaved(call.record, call.time);')).toBe(true);
+    expect(app.split('paceFromSaved(').length - 1).toBe(2);
+  });
+
+  // (The critic's second read, minor 1: a grudge saved before F3 that sat out for the promised rider of its name did not
+  // ride, and a grudge that does not ride is taken for stale: the election retired it, and a nemesis lost its streak with
+  // no line. Set aside, it waits unchanged.)
+  it('a grudge that sat out for its namesake keeps its tally; a stale one is still replaced', () => {
+    const rec = (name: string): string => recordToString({ ...recordFromString(oldPool('pinecrest')[0].record), name });
+    const atStart = { name: 'Bram Oakhollow', score: 1200, record: rec('Bram Oakhollow'), them: 4, streak: 4, by: 30, distance: 4500, time: 140 };
+    const ahead = [{ name: 'Tavi Rook', score: 1300, record: rec('Tavi Rook'), distance: 4500, time: 141, kind: 'pool' as const, role: 'pack' as const }];
+    const o = { youDistance: 4500, youTime: 143, rode: null, next: ahead[0], ahead };
+    const aside = settleGrudge(atStart, { ...o, aside: true });
+    expect(aside.grudge).toEqual(atStart);
+    expect(aside.retired).toBeUndefined();
+    expect(aside.line).toBeNull();
+    const stale = settleGrudge(atStart, o);
+    expect(stale.grudge?.name).toBe('Tavi Rook');
+    expect(stale.retired).toEqual(atStart);
   });
 
   // (The critic's note 8: the opener is the last reader (pacer.ts openerOf), and a promised rider or a grudge picked on

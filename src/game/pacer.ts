@@ -107,9 +107,11 @@ export function openerEnd(raceFromS: number): number {
  *  A save's run 1 is Pinecrest's, its field laid for it, unless a friend's link opened the game: that run 1 is on the
  *  link's mountain, any of the eight, with the friend riding or an old link's target, and its opener keeps round 8's
  *  20 s from the start, as before. (Until 40 s there, the line pilot's run fell off the podium on the Old Run on 8 of 12
- *  seeds more, on Lanternfall 4 more, on Frostfang 2: notes/r12-p1.md.) */
-export function openerHeldS(raceFromS: number, linked: boolean): number {
-  return linked ? 0 : raceFromS;
+ *  seeds more, on Lanternfall 4 more, on Frostfang 2: notes/r12-p1.md.) It goes by the run's mountain, not the link:
+ *  a link that leaves run 1 on Pinecrest (a friend's there, or a stale Daily's, which finds no mountain) keeps its 40 s,
+ *  where a friend riding still left the line pilot off the podium on 12 of 12. */
+export function openerHeldS(raceFromS: number, elsewhere: boolean): number {
+  return elsewhere ? 0 : raceFromS;
 }
 
 /** The rider of n who is the opener, or -1 with too few to spare one. */
