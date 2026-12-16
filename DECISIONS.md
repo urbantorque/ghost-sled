@@ -7855,3 +7855,43 @@ for each run, set pieces as the peaks, and room on the GPU spent on a sharper pi
      - *Docs* (`8a2d2c92`): README's generate-ghosts line now names `--five --window` and `SIM_VERSION` 10, and ART.md
        10's card example reads 2:16.4. The F5 page is brought to `8a2d2c92` and adds run 1 on Pinecrest (item 13). The
        build without the landing fix is made again on that head (`211bd977`, branch `r12-f5-nolanding`).
+
+482. **`m1b` reads the merged build again: the gate readers, the sheet and nothing lost are met; the count, the critic
+     and the pairs stay short; the faults go to a fix lane before `qa`** (merge `9e500ad5`, scripts and notes only;
+     `notes/r12-m1b.md`; read on `f7c12c07`, `q3` and its mend merged).
+     - *Met now, short at `m1`:*
+       - **The gate readers:** 10 of 10 as written, 9 as read (reader-08 struck: its first frame had no tags). `m1`: 7.
+         All three readers shown Slipstream Lantern's new words read them (`m1`: 0 of 3).
+       - **The sheet by keys:** 9 and 9 (`m1`: 9 and 8).
+       - **Nothing lost:** How to Ride names the charm held; Details says "Survived"; the title's Trial card names the
+         Trial and its rule before Ride; "Jumped a spire" was seen once in seven runs.
+     - *Met at both:* the place, at most once in 2 s, on runs 1 to 3 and on run 11.
+     - *Short, both ways:*
+       - **The count, runs 1 to 3:** at most two things, 3 to 4 at once as written. As read, 3 on every run, each one
+         thing fading out over 0.03 to 0.07 s while two stand. At most one new thing in 1.5 s: 3 to 4 as written, 2 to
+         3 as read. Run 11 by keys as read meets "at once" (2); its new things are 2, a bank's two voices.
+       - **The new-player critic:** 6 and 6 against 8 (`m1`: 7 and 7; round 11: 6.5). The point lost is in their
+         reasons: the run's biggest combo out of sight for 5.9 s, and a place lost with no reason.
+       - **The blind HUD pairs:** round 12 picked in 2 and 3 of 12 (`m1`: 3 and 2). As at 474, their reasons name
+         things to fix: a bare figure ("Air +70", "+2,440"), no race on screen where round 11 named a rider, the landing
+         ring with no words.
+     - *The faults, each with its still, to a fix lane* (`q4`, `notes/r12-briefs/q4.md`). It runs after `m2b`, alone
+       (480), and before `qa`, so `qa` reads the candidate with them:
+       1. Space after Details does not race: closing Details gives focus back to the Details button, and Space on a
+          focused control is the control's, while the main button shows a Space key cap.
+       2. The run's biggest combo is held under the gate's row for 5.9 s, then paid as a faded figure with no word.
+          The chip held under the row is `q3`'s (`84f05e7c`).
+       3. One bank said twice: the chip's figure over "Combo +N", and the callout's count-up read as a second figure.
+          This is `m1`'s third finding, standing.
+       4. A far gate's row stands 2.66 to 2.95 s out at 1,550 m: `voice.ts rowFrom` leaves nothing for the row's
+          settle or for a sled speeding up under it.
+       5. At 390 wide the gate's row stacks in reverse order, and the upper pointers are hidden.
+       6. Set pieces said after the fact: run 1's Details marks "The First Drop missed" though run 1 never asked it,
+          and run 2's ring card says "Missed a ring", then "No ring flown" a second later.
+       7. Down from 2nd to 6th in 9 s and nothing says why. 474 asked for a word for a place's drop; `q4` builds one if
+          it fits the Voice's budget and the count does not get worse.
+       - Left as small, each written in `m1b`'s notes: race words relabelled in place after 0.37 to 1.08 s (478's
+         rule); a save spent just after "falls never end runs"; "Gold lights fill it" waiting on the ride.
+       - The chip's bare figure and its wait stay the owner's (F5 items 5 and 6). `q4` takes no word away from them.
+     - *The machine:* both of today's takes were first tries, alone, on mains, 3.1 GB free, no other browser.
+     - `m2b` resumes alone, with its remaining work put in order of need and capped at about four hours.
