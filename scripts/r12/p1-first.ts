@@ -26,10 +26,28 @@ const WIDE = Number(opt('wide', '0'));
 /** --live: the run rides the game's live rules for a save's first run, the window beside round 11's (r8career firstRun's
  *  `live`); left out, the rules round 8's bars ride (none of the rounds since). */
 const LIVE = argv.includes('--live');
+/** --race-from S: every mountain's first run holds its race S seconds, as a save's run 1 does wherever a friend's link
+ *  opens it (20 on the live rules); --friend: and the link's rider rides, round 11's pool rider nearest the mountain's
+ *  FIRST_RUN_PACE on its plain runs, under another name (round 12, p1, the critic's major 3). */
+const RACE_FROM = opt('race-from', '');
+const FRIEND = argv.includes('--friend');
 
 const M: Any = await loadMods('.');
 const ids: string[] = M.mountains.MOUNTAINS.map((m: Any) => m.id);
 const t1 = (v: number | null | undefined): string => (v === null || v === undefined ? '-' : v.toFixed(1));
+const friends: Record<string, Any> = {};
+if (FRIEND)
+  for (const id of ids) {
+    const old = (JSON.parse(readFileSync(join('tests', 'fixtures', 'pools-r11', `${id}.json`), 'utf8')) as { ghosts: Any[] }).ghosts;
+    const z = M.standing.finishZOf(M.mountains.MOUNTAINS.find((m: Any) => m.id === id).seed);
+    const pace = M.field.FIRST_RUN_PACE[id];
+    const g = old.filter((r) => !r.mood && !r.event && r.finishTick > 0).sort((a, b) => Math.abs(M.field.poolTime(a, z) - pace) - Math.abs(M.field.poolTime(b, z) - pace))[0];
+    const rec = M.replay.recordFromString(g.record);
+    friends[id] = { name: 'A friend', score: g.score, record: M.replay.recordToString({ ...rec, name: 'A friend' }), time: M.field.poolTime(g, z), was: g.name };
+  }
+if (FRIEND) console.log(`the friend on each mountain: ${ids.map((id) => `${id} ${friends[id].was} ${t1(friends[id].time)} s`).join(', ')}`);
+if (RACE_FROM !== '') console.log(`every first run holds its race ${RACE_FROM} s`);
+const runOpts = (id: string): Any => ({ ...(RACE_FROM !== '' ? { raceFrom: Number(RACE_FROM) } : {}), ...(FRIEND ? { friend: friends[id] } : {}) });
 
 function use(dir: string): void {
   for (const id of ids) {
@@ -49,7 +67,7 @@ for (const [name, dir] of Object.entries(SETS)) {
     const id = ids[mi];
     const row: Any = {};
     for (const pilot of ['line', 'hands-off']) {
-      const f = firstRun(M, pilot, 1234, mi, LIVE);
+      const f = firstRun(M, pilot, 1234, mi, LIVE, runOpts(ids[mi]));
       const you = { time: f.time, distance: f.distance };
       const others = f.field.filter((q: Any) => q.kind !== 'you');
       const ahead = others.filter((q: Any) => M.standing.aheadOf({ time: q.time, distance: q.distance }, you)).length;
@@ -57,7 +75,7 @@ for (const [name, dir] of Object.entries(SETS)) {
     }
     for (const pilot of ['clumsy-prompted', 'novice-prompted'])
       for (const seed of SEEDS) {
-        const b = barFirstMinute(firstRun(M, pilot, seed, mi, LIVE));
+        const b = barFirstMinute(firstRun(M, pilot, seed, mi, LIVE, runOpts(ids[mi])));
         row[`${pilot} ${seed}`] = b;
       }
     out[name][id] = row;
@@ -90,7 +108,7 @@ if (WIDE > 0) {
       const id = ids[mi];
       const w: Any = { first: {}, floor: {}, line: [] as number[] };
       for (const pilot of ['clumsy-prompted', 'novice-prompted']) {
-        const rides = seeds.map((sd) => firstRun(M, pilot, sd, mi, LIVE));
+        const rides = seeds.map((sd) => firstRun(M, pilot, sd, mi, LIVE, runOpts(id)));
         const bars = rides.map((f) => barFirstMinute(f));
         // (The bar as read: the first pass after run 1's 20 s quiet, inside the minute, r8career barFirstMinuteRead.)
         const read = rides.map((f) => barFirstMinuteRead(f));
@@ -102,7 +120,7 @@ if (WIDE > 0) {
       for (const pilot of ['line', 'hands-off']) {
         let off = 0;
         for (const sd of seeds) {
-          const f = firstRun(M, pilot, sd, mi, LIVE);
+          const f = firstRun(M, pilot, sd, mi, LIVE, runOpts(id));
           if (pilot === 'hands-off') {
             const b = barFirstMinute(f);
             const r = barFirstMinuteRead(f);

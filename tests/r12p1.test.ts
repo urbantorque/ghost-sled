@@ -4,15 +4,15 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { FIRST_CLEAN_M, FIRST_RUN_PACE, type FieldInput, finishZOfKey, pickField, poolTime } from '../src/game/field';
 import type { PoolGhostData } from '../src/game/ghostdata';
-import { RUNG_GIFTS, STAGES, TOP_GIFTS, boardOf, medalsHeld, settleClimb, spotOn, stageMedal } from '../src/game/ladder';
-import { OPENER_END_T, OPENER_MUTED_S, openerEnd } from '../src/game/pacer';
+import { RUNG_GIFTS, STAGES, TOP_GIFTS, boardMark, boardOf, medalsHeld, settleClimb, spotOn, stageMedal } from '../src/game/ladder';
+import { OPENER_END_T, OPENER_MUTED_S, openerEnd, openerHeldS } from '../src/game/pacer';
 import { ChaosEvent, Mood } from '../src/sim/chaos';
 import { poolFor } from '../src/game/pools';
 import { SAVE_KEY, SaveStore, defaultSave } from '../src/game/save';
 import { START_TICKS } from '../src/game/race';
-import { withSlowRiders } from '../src/game/slowriders';
+import { BOT_COAST_TICKS, paceFromSaved, paceOf, withSlowRiders } from '../src/game/slowriders';
 import { withheldRiders } from '../src/game/twelve';
-import { RACE_FROM_S } from '../src/game/voice';
+import { RACE_FROM_S, raceFromFor } from '../src/game/voice';
 import { MOUNTAINS } from '../src/sim/mountains';
 import { isWindowRecord, recordFromString, recordToString, replayRecord } from '../src/sim/replay';
 import { SIM_VERSION } from '../src/sim/sim';
@@ -195,6 +195,91 @@ describe('a Climb kept from before, on the board made again (ladder.ts settleCli
     }
     expect(tried).toBeGreaterThan(400);
   });
+
+  // (The critic's minor 4: a best is saved at the crash or the line (app.ts persistRun), the Climb only at the results
+  // (showResults). A tab closed between leaves a best the Climb never settled. On the board the Climb was last settled
+  // on, the next settle pays those rungs, as before F3; only a Climb from another board, or from before boards were
+  // marked (Climb.b), is lifted, and once.)
+  it('a best saved by a run whose results never came is paid at the next settle on the same board, once', () => {
+    let tried = 0;
+    for (const m of MOUNTAINS) {
+      const z = finishZOfKey(m.id);
+      const now = boardOf(poolFor(m.id), z);
+      for (let t = 110; t <= 200; t += 2) {
+        const was = spotOn(now, { time: t + 6, distance: z });
+        const best = { time: t, distance: z };
+        const held = spotOn(now, best);
+        if (was.rank === null || held.rank === null || held.rank >= was.rank) continue;
+        const climb = { v: SIM_VERSION, b: boardMark(now), rung: was.rank, ...(was.top ? { top: true } : {}), medal: 3 };
+        const d = defaultSave('Rider');
+        d.climb = { [m.id]: { ...climb } };
+        // The next run betters nothing: its best is the one the closed tab saved.
+        const run = { standing: { time: 299, distance: z }, best, bestBefore: best, ticks: [], rides: 9 };
+        const o = settleClimb(d, m.id, now, SIM_VERSION, { ...climb }, run);
+        const top = held.top && !was.top;
+        expect(o.credit, `${m.id} ${t}`).toBe((was.rank - held.rank) * RUNG_GIFTS + (top ? TOP_GIFTS : 0));
+        expect(d.climb[m.id].rung, `${m.id} ${t}`).toBe(held.rank);
+        expect(d.climb[m.id].b, `${m.id} ${t}`).toBe(boardMark(now));
+        expect(settleClimb(d, m.id, now, SIM_VERSION, { ...climb }, run).credit, `${m.id} ${t}: once`).toBe(0);
+        tried++;
+      }
+    }
+    expect(tried).toBeGreaterThan(100);
+  });
+
+  it('a Climb from before boards were marked is lifted once and marked; from then its board pays as any other', () => {
+    let tried = 0;
+    for (const m of MOUNTAINS) {
+      const z = finishZOfKey(m.id);
+      const old = boardOf(withSlowRiders(oldPool(m.id), m.id, false), z);
+      const now = boardOf(poolFor(m.id), z);
+      for (let t = 110; t <= 200; t += 2) {
+        const best = { time: t, distance: z };
+        const was = spotOn(old, best);
+        const held = spotOn(now, best);
+        if (was.rank === null || held.rank === null || held.rank >= was.rank) continue;
+        // (A gold on the whole run held, as in the cases above, so a run that betters the best earns rungs alone.)
+        const climb = { v: SIM_VERSION, rung: was.rank, medal: 3 };
+        const d = defaultSave('Rider');
+        d.climb = { [m.id]: { ...climb } };
+        const gifts = d.gifts;
+        const o = settleClimb(d, m.id, now, SIM_VERSION, { ...climb }, { standing: { time: 299, distance: z }, best, bestBefore: best, ticks: [], rides: 9 });
+        expect(o.credit, `${m.id} ${t}`).toBe(0);
+        expect(d.gifts, `${m.id} ${t}`).toBe(gifts);
+        expect(d.climb[m.id].rung, `${m.id} ${t}`).toBe(held.rank);
+        expect(d.climb[m.id].b, `${m.id} ${t}`).toBe(boardMark(now));
+        // The next run, from the marked Climb, betters its best by 4 s: paid for the rungs from where the best stood.
+        const after = { time: t - 4, distance: z };
+        const got = spotOn(now, after);
+        const atStart = { ...d.climb[m.id] };
+        const o2 = settleClimb(d, m.id, now, SIM_VERSION, atStart, { standing: after, best: after, bestBefore: best, ticks: [], rides: 10 });
+        const top = got.top && !held.top;
+        expect(o2.credit, `${m.id} ${t}`).toBe(Math.max(0, held.rank - (got.rank ?? held.rank)) * RUNG_GIFTS + (top ? TOP_GIFTS : 0));
+        tried++;
+      }
+    }
+    expect(tried).toBeGreaterThan(100);
+  });
+
+  it("a board's mark is the same from the pool's index and its loaded chunk, and differs between the boards", () => {
+    for (const m of MOUNTAINS) {
+      const z = finishZOfKey(m.id);
+      const loaded = withSlowRiders((JSON.parse(readFileSync(join(process.cwd(), 'src', 'data', 'ghosts', `${m.id}.json`), 'utf8')) as { ghosts: PoolGhostData[] }).ghosts, m.id, false);
+      expect(boardMark(boardOf(loaded, z)), m.id).toBe(boardMark(boardOf(poolFor(m.id), z)));
+      expect(boardMark(boardOf(withSlowRiders(oldPool(m.id), m.id, false), z)), m.id).not.toBe(boardMark(boardOf(poolFor(m.id), z)));
+    }
+  });
+
+  it("a save's Climb keeps its board's mark through a load, and a mark that is not one is dropped", () => {
+    const d = defaultSave('Rider');
+    d.climb = { pinecrest: { v: SIM_VERSION, rung: 30, b: '1a2b3c4d' }, frostfang: { v: SIM_VERSION, rung: 20, b: 7 as unknown as string }, ember: { v: SIM_VERSION, rung: 10 } };
+    const real = new Map<string, string>([[SAVE_KEY, JSON.stringify(d)]]);
+    const storage = { getItem: (k: string) => real.get(k) ?? null, setItem: (k: string, v: string) => void real.set(k, v), removeItem: (k: string) => void real.delete(k), key: () => null, clear() {}, length: 0 };
+    const back = new SaveStore(storage as unknown as Storage, 'Rider').data;
+    expect(back.climb?.pinecrest).toEqual({ v: SIM_VERSION, rung: 30, b: '1a2b3c4d' });
+    expect(back.climb?.frostfang).toEqual({ v: SIM_VERSION, rung: 20 });
+    expect(back.climb?.ember).toEqual({ v: SIM_VERSION, rung: 10 });
+  });
 });
 
 describe("a grudge or a called rider saved before F3, and the pool's rider of that name (field.ts pickField)", () => {
@@ -238,6 +323,133 @@ describe("a grudge or a called rider saved before F3, and the pool's rider of th
       expect(checked).toBeGreaterThan(300);
       expect(wouldRide).toBeGreaterThan(100);
     });
+
+  // (The critic's major 1: a grudge saved before F3 keeps its old record while the run's goal promises the same name's
+  // new one: a duel of The Twelve, the rung above, a rematch (each the pool's record), or a call saved before, with the
+  // grudge the pool's rider since. One rides: the promised rider, the goal the button named.)
+  it('a grudge and the promised rider of one name on different records: one rides, the promised rider', () => {
+    let checked = 0;
+    for (const m of MOUNTAINS) {
+      const z = finishZOfKey(m.id);
+      const now = bundled(m.id);
+      const before = new Map(oldPool(m.id).map((g) => [g.name, g]));
+      for (const g of now) {
+        const saved = before.get(g.name);
+        if (!g.record || !saved || saved.record === g.record || !(saved.distance > 0) || !(g.distance > 0)) continue;
+        const old = { name: saved.name, score: saved.score, record: saved.record, distance: saved.distance };
+        const fresh = { name: g.name, score: g.score, record: g.record, distance: g.distance };
+        const anchor = poolTime(g, z);
+        for (const [grudge, promised] of [
+          [old, fresh],
+          [fresh, old],
+        ]) {
+          const out = pickField(input(now, z, anchor, { grudge, promised }));
+          const named = out.filter((p) => p.name === g.name);
+          expect(named.length, `${m.id} ${g.name}`).toBe(1);
+          expect(named[0].record, `${m.id} ${g.name}`).toBe(promised.record);
+          expect(named[0].kind, `${m.id} ${g.name}`).toBe('pool');
+          expect(out.some((p) => p.kind === 'grudge'), `${m.id} ${g.name}`).toBe(false);
+        }
+        checked++;
+      }
+    }
+    expect(checked).toBeGreaterThan(300);
+  });
+
+  it("a grudge on the promised rider's own record rides once, as the grudge, as it always did", () => {
+    let checked = 0;
+    for (const m of MOUNTAINS) {
+      const z = finishZOfKey(m.id);
+      const now = bundled(m.id);
+      for (const g of now.filter((q) => q.record && q.distance > 0).slice(0, 12)) {
+        const who = { name: g.name, score: g.score, record: g.record, distance: g.distance };
+        const out = pickField(input(now, z, poolTime(g, z), { grudge: who, promised: who }));
+        const named = out.filter((p) => p.name === g.name);
+        expect(named.length, `${m.id} ${g.name}`).toBe(1);
+        expect(named[0].kind, `${m.id} ${g.name}`).toBe('grudge');
+        checked++;
+      }
+    }
+    expect(checked).toBe(MOUNTAINS.length * 12);
+  });
+});
+
+describe('a slow rider saved as the grudge or the call before F3 (slowriders.ts paceFromSaved, field.ts check)', () => {
+  // (The critic's major 2: a slow rider is a base's record under another name, played slower (slowriders.ts paceOf, by
+  // the exact record). F3 made every base again, so a slow rider saved before has no pace, rode at its base's speed,
+  // about 150 s where it beat you at about 250, and was placed by that. Round 11's slow riders here are rebuilt as the
+  // old build made them: the base's record under the slow rider's name, each its own exact bytes.)
+  const oldSlow = (id: string): Array<{ row: PoolGhostData; record: string }> => {
+    const pool = oldPool(id);
+    const names = new Set(pool.map((g) => g.name));
+    const out: Array<{ row: PoolGhostData; record: string }> = [];
+    for (const row of withSlowRiders(pool, id, false)) {
+      if (names.has(row.name)) continue;
+      const bases = pool.filter((g) => g.score === row.score && g.distance === row.distance && g.mood === row.mood && g.event === row.event && g.sled === row.sled && (g.finishTick ?? 0) > 0);
+      if (bases.length !== 1) continue;
+      out.push({ row, record: recordToString({ ...recordFromString(bases[0].record), name: row.name }) });
+    }
+    return out;
+  };
+  const input = (pool: readonly PoolGhostData[], finishZ: number, anchor: number, p: Partial<FieldInput>): FieldInput => ({ pool, finishZ, kind: 'pool', mood: Mood.None, event: ChaosEvent.None, count: 8, anchor, seed: 7, bestScore: 0, you: null, grudge: null, friend: null, ...p });
+  const bundled = (id: string): PoolGhostData[] => withSlowRiders((JSON.parse(readFileSync(join(process.cwd(), 'src', 'data', 'ghosts', `${id}.json`), 'utf8')) as { ghosts: PoolGhostData[] }).ghosts, id, false);
+
+  it('rides at the pace it beat you at, from its saved time, and the field places it there; its inputs are untouched', () => {
+    let n = 0;
+    let slowest = 0;
+    for (const m of MOUNTAINS) {
+      const z = finishZOfKey(m.id);
+      const now = bundled(m.id);
+      for (const { row, record } of oldSlow(m.id)) {
+        // (Its saved time: its finish at the pace it rode, ghosts.ts realStanding.)
+        const saved = row.finishTick! / 60;
+        const ticks = recordFromString(record).ticks;
+        const own = (ticks - BOT_COAST_TICKS) / 60;
+        expect(paceOf(record), `${m.id} ${row.name}`).toBe(1);
+        expect(own, `${m.id} ${row.name}`).toBeLessThan(saved);
+        const grudge = { name: row.name, score: row.score, record, distance: row.distance, time: saved };
+        const was = pickField(input(now, z, saved, { grudge })).find((p) => p.kind === 'grudge');
+        expect(was?.time, `${m.id} ${row.name}: before, its header's time, the base's and its coast`).toBeCloseTo(ticks / 60, 3);
+        paceFromSaved(record, saved);
+        expect(paceOf(record), `${m.id} ${row.name}`).toBeCloseTo(own / saved, 9);
+        const is = pickField(input(now, z, saved, { grudge })).find((p) => p.kind === 'grudge');
+        expect(Math.abs((is?.time ?? 0) - saved), `${m.id} ${row.name}`).toBeLessThan(0.01);
+        // DECISIONS 201: the record itself, its inputs and its run, is the one saved.
+        expect(is?.record, `${m.id} ${row.name}`).toBe(record);
+        slowest = Math.max(slowest, saved / own);
+        n++;
+      }
+    }
+    expect(n).toBeGreaterThan(80);
+    // (Not a rounding: the slowest rode near twice its base's time.)
+    expect(slowest).toBeGreaterThan(1.5);
+  });
+
+  it('every finisher a bot made rides its whole coast past the line, so its header ends BOT_COAST_TICKS after it finished', () => {
+    let n = 0;
+    for (const m of MOUNTAINS)
+      for (const g of [...oldPool(m.id), ...(JSON.parse(readFileSync(join(process.cwd(), 'src', 'data', 'ghosts', `${m.id}.json`), 'utf8')) as { ghosts: PoolGhostData[] }).ghosts])
+        if ((g.finishTick ?? 0) > 0) {
+          expect(g.ticks - g.finishTick!, `${m.id} ${g.name}`).toBe(BOT_COAST_TICKS);
+          expect(recordFromString(g.record).ticks, `${m.id} ${g.name}`).toBe(g.ticks);
+          n++;
+        }
+    expect(n).toBeGreaterThan(800);
+  });
+
+  it("a real rider's record keeps its own pace, and a record a pool paces keeps the pool's", () => {
+    for (const m of MOUNTAINS) {
+      for (const g of oldPool(m.id).filter((q) => (q.finishTick ?? 0) > 0).slice(0, 6)) {
+        paceFromSaved(g.record, g.finishTick! / 60);
+        expect(paceOf(g.record), `${m.id} ${g.name}`).toBe(1);
+      }
+      const paced = withSlowRiders(oldPool(m.id).map((g) => ({ ...g, record: recordToString({ ...recordFromString(g.record), name: `${g.name} ${m.id}` }) })), `p1-${m.id}`).find((g) => paceOf(g.record) !== 1);
+      if (!paced) continue;
+      const pace = paceOf(paced.record);
+      paceFromSaved(paced.record, (paced.finishTick! / 60) * 1.3);
+      expect(paceOf(paced.record), m.id).toBe(pace);
+    }
+  });
 });
 
 describe("a first run's opener (field.ts FIRST_CLEAN_M, pacer.ts openerEnd): Pinecrest's first minute after F3", () => {
@@ -305,5 +517,57 @@ describe("a first run's opener (field.ts FIRST_CLEAN_M, pacer.ts openerEnd): Pin
     expect(openerEnd(RACE_FROM_S[2])).toBe(OPENER_END_T * 60);
     expect(openerEnd(RACE_FROM_S[3] ?? 0)).toBe(OPENER_END_T * 60);
     expect(openerEnd(0)).toBe(1200);
+  });
+
+  // (The critic's minor 6: the app reads the race's held seconds from the runs a save has finished, at the run's start,
+  // for the director and the field. A new save's next run is its run 1.)
+  it('the seconds a run holds its race, from the runs the save has finished (voice.ts raceFromFor), read once by the app', () => {
+    expect(raceFromFor(0)).toBe(20);
+    expect(raceFromFor(1)).toBe(6);
+    expect(raceFromFor(2)).toBe(0);
+    expect(raceFromFor(49)).toBe(0);
+    const app = readFileSync(join(process.cwd(), 'src', 'game', 'app.ts'), 'utf8');
+    expect(app.includes('RACE_FROM_S')).toBe(false);
+    expect(app.split('raceFromFor(d.runs)').length - 1).toBe(2);
+  });
+
+  // (The critic's major 3: only a save's run 1 lays riders who read you, and it is Pinecrest's unless a friend's link
+  // opened the game, which makes run 1 on the link's mountain, any of the eight. There, until 40 s, the line pilot's run
+  // came off the podium on the Old Run on 4 of 12 seeds where it had on 12, Lanternfall 8 where 12, Frostfang 4 where
+  // 6. That run keeps round 8's 20 s, as before; a save's own run 1 has its 40.)
+  it("a run 1 a friend's link opened keeps round 8's opener; a save's own run 1 has its 40 s", () => {
+    expect(openerEnd(openerHeldS(raceFromFor(0), false))).toBe((20 + OPENER_END_T) * 60);
+    expect(openerEnd(openerHeldS(raceFromFor(0), true))).toBe(OPENER_END_T * 60);
+    for (const runs of [1, 2, 9]) for (const linked of [false, true]) expect(openerEnd(openerHeldS(raceFromFor(runs), linked)), `${runs} ${linked}`).toBe(OPENER_END_T * 60);
+    const app = readFileSync(join(process.cwd(), 'src', 'game', 'app.ts'), 'utf8');
+    expect(app.includes('this.ghosts.raceFromS = openerHeldS(raceFromFor(d.runs), this.challenge !== null || this.oldLink !== null);')).toBe(true);
+  });
+
+  // (The critic's note 8: the opener is the last reader (pacer.ts openerOf), and a promised rider or a grudge picked on
+  // its merits does not read you. The clean pick is one who does, so the opener is still the last role's, clean. No run
+  // 1 has either today.)
+  it("a promised rider or a grudge in the last role's window: the last role's pick still reads you, the opener", () => {
+    let tried = 0;
+    let clean = 0;
+    for (const m of MOUNTAINS) {
+      const pool = full(m.id);
+      const byRecord = new Map(pool.map((g) => [g.record, g]));
+      for (const seed of seeds.slice(0, 4)) {
+        const blind = pickField(first(pool, m.id, seed));
+        const last = blind[blind.length - 1];
+        const who = { name: last.name, score: last.score, record: last.record, distance: last.distance ?? 0 };
+        for (const p of [{ promised: who }, { grudge: who }]) {
+          const out = pickField(first(pool, m.id, seed, p));
+          expect(out.filter((q) => q.name === who.name).length, `${m.id} ${seed}`).toBe(1);
+          const opener = out[out.length - 1];
+          expect(opener.reads, `${m.id} ${seed}`).toBe(true);
+          expect(opener.record, `${m.id} ${seed}`).not.toBe(who.record);
+          if (!fellBy(byRecord.get(opener.record), FIRST_CLEAN_M)) clean++;
+          tried++;
+        }
+      }
+    }
+    expect(tried).toBe(MOUNTAINS.length * 8);
+    expect(clean).toBeGreaterThanOrEqual(tried - 4);
   });
 });

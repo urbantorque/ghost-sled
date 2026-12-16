@@ -1,4 +1,4 @@
-import { withSlowRiders } from './slowriders';
+import { paceFromSaved, withSlowRiders } from './slowriders';
 import { resultsCues } from '../audio/cues';
 import { AudioEngine, AudioFrame, type UiSound } from '../audio/engine';
 import { ghostName } from '../bot/names';
@@ -52,7 +52,7 @@ import type { GarageItemView, GaragePieceShelf, GarageShelfKey, GarageSledView, 
 import { courseFor, eventsFor } from '../sim/course';
 import { rollForVariant } from '../sim/moments';
 import { askLesson, HintCoach, LENS_NEAR_M, lessonAsk, lessonTail } from './hints';
-import { holdGateZ, RACE_FROM_S, voice, voiceClock } from './voice';
+import { holdGateZ, raceFromFor, voice, voiceClock } from './voice';
 import { FIRST_COMBO_POINTS, firstMet, PIECE_LESSON, START_AFTER_GATE_TICKS, START_HOLD_MAX_TICKS, Teacher, taughtRows } from './teach';
 import { intensity } from './intensity';
 import { InputController, QUICK_KEY_RAMP, startsFromMenu } from './input';
@@ -100,7 +100,7 @@ import { feelSave, feelStorage, feelSwitches, feelTag } from './feeldev';
 import { POOL_IDS, loadPool, poolFor, poolReady } from './pools';
 import { later, openLater } from './later';
 import { type GrudgeRow, type SettleResult, Settlement, cupMedalNow, dailyMedalNow, dailyStreakNow, isNemesis, type MedalThresholds, medalFor, medalsFor, settleBest, settleGrudge, settleRun, settleWinTop, oldScore, topScore, winTop } from './settle';
-import { inReach } from './pacer';
+import { inReach, openerHeldS } from './pacer';
 import { PLAIN_SHOT, type TitleShot, devShot, reelField, titleShot } from './keyart';
 import { CROWN_GIFTS, DUEL_GIFTS, type Duel, KING, TWELVE, type TwelveOutcome, duelMountain, duelOn, duelRecord, duelStartLine, finalField, gateLine, hasBeaten, homeTime, lockText, mountainOpen, nextDuel, outcomeLine, poolStanding, readTwelve, settleTwelve, tallyLine, waitingRider, withheldRiders } from './twelve';
 import { type Standing, aheadOf, byStanding, clock, finishZOf, marginPhrase, placeAtFinish, predictedTime, recordStanding } from './standing';
@@ -2025,6 +2025,11 @@ export class App {
     const own = ownRec && validRecord(ownRec.record) ? ownRec : undefined;
     const grudgeRec = d.grudge[key];
     const grudge = grudgeRec && validRecord(grudgeRec.record) ? grudgeRec : undefined;
+    // (Round 12, p1, after F3: a slow rider saved here as the grudge or the call before the pools were made again rides
+    // at the pace it beat you at, from its saved time, slowriders.ts paceFromSaved; the field places it by that pace.)
+    if (grudge) paceFromSaved(grudge.record, grudge.time);
+    const call = this.callOn(key);
+    if (call) paceFromSaved(call.record, call.time);
     const friend = this.challenge && this.challenge.record.seed === this.mountain.seed ? this.challenge.record : null;
     // (The trials lane: a Trial's field is its week's, the same for everyone, as the Cup's is.)
     const trial = this.trialRun !== null;
@@ -2444,8 +2449,9 @@ export class App {
     const field = this.pickField(chaos);
     this.promised = null;
     this.ghosts.setField(field);
-    // (Round 12, p1: a first run's opener answers you until its seconds after the race arrives, pacer.ts openerEnd.)
-    this.ghosts.raceFromS = RACE_FROM_S[d.runs + 1] ?? 0;
+    // (Round 12, p1: a first run's opener answers you until its seconds after the race arrives, pacer.ts openerEnd; on a
+    // run 1 a friend's link opened, as round 8 timed it, openerHeldS.)
+    this.ghosts.raceFromS = openerHeldS(raceFromFor(d.runs), this.challenge !== null || this.oldLink !== null);
     // (Round 11, the smooth4 lane: the world's ghosts are set on the first frame after the click, startNext below.)
     // The mountain's graveyards, from where the whole pool fell (not the field's): cairns on the bank,
     // and a beat for riding past each alive. Set every run ([] clears the last mountain's).
@@ -2766,7 +2772,7 @@ export class App {
       revealLeaveS: reveal && !this.startHold ? REVEAL_TIMING.T_LEAVE / 1000 : 0,
       callHeld: this.startHold !== null,
       // (Round 12, q1: the race arrives on run 2 at 6 s; the start-line call waits for it.)
-      raceFromS: RACE_FROM_S[d.runs + 1] ?? 0,
+      raceFromS: raceFromFor(d.runs),
       bestDistAtStart: d.best[key]?.distance ?? 0,
       bestTimeAtStart: d.best[key]?.time ?? null,
       bestSplitsAtStart: d.best[key]?.splits ?? null,

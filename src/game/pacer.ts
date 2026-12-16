@@ -103,6 +103,15 @@ export function openerEnd(raceFromS: number): number {
   return Math.round((raceFromS > OPENER_MUTED_S ? raceFromS + OPENER_END_T : OPENER_END_T) * 60);
 }
 
+/** The seconds the field's opener takes the run's race to be held, for openerEnd (round 12, p1, the critic's major 3).
+ *  A save's run 1 is Pinecrest's, its field laid for it, unless a friend's link opened the game: that run 1 is on the
+ *  link's mountain, any of the eight, with the friend riding or an old link's target, and its opener keeps round 8's
+ *  20 s from the start, as before. (Until 40 s there, the line pilot's run fell off the podium on the Old Run on 8 of 12
+ *  seeds more, on Lanternfall 4 more, on Frostfang 2: notes/r12-p1.md.) */
+export function openerHeldS(raceFromS: number, linked: boolean): number {
+  return linked ? 0 : raceFromS;
+}
+
 /** The rider of n who is the opener, or -1 with too few to spare one. */
 export function openerOf(n: number): number {
   return n >= 3 ? n - 1 : -1;

@@ -190,6 +190,20 @@ export interface ClimbOutcome {
   credit: number;
 }
 
+/** A board's mark (round 12, p1): FNV-1a over its riders' names and places, the same for a pool's index and its
+ *  loaded chunk (no record goes in). A Climb carries the mark of the board it was last settled on (Climb.b). */
+export function boardMark(board: Board): string {
+  let h = 0x811c9dc5;
+  const put = (text: string): void => {
+    for (let k = 0; k < text.length; k++) {
+      h ^= text.charCodeAt(k) & 0xff;
+      h = Math.imul(h, 0x01000193) >>> 0;
+    }
+  };
+  for (const r of board.riders) put(`${r.name}|${r.standing.time === null ? 'd' + Math.round(r.standing.distance) : Math.round(r.standing.time * 60)};`);
+  return h.toString(16).padStart(8, '0');
+}
+
 /**
  * Credits a run to a mountain's Climb. `atStart` is the Climb as the run started, for what the card
  * says it earned; what it pays is the change from what the save already holds, so a second call with
@@ -207,19 +221,24 @@ export function settleClimb(d: SaveData, key: string, board: Board, version: num
   // (Round 12, p1, F3: the bundled pools were made again at the same sim version, so a Climb kept from before was placed
   // on another board. Where your best as the run started already ranks higher on this board than the Climb's rung, that
   // rank is held as an old save's is: neither paid again nor claimed as this run's. A rung held above where the best
-  // ranks now stays held, as before. On one board the two never differ, so nothing else moves.)
-  const lift = (c: Climb): Climb => (c.rung !== undefined && held.rank !== null && held.rank < c.rung ? { ...c, rung: held.rank, ...(held.top ? { top: true } : {}) } : c);
-  const start: Climb = atStart ? lift(atStart) : { v: version, ...(placed.rank !== null ? { rung: placed.rank } : {}), ...(placed.top ? { top: true } : {}) };
-  const was: Climb = lift(d.climb?.[key] ?? start);
+  // ranks now stays held, as before. Only a Climb last settled on another board, or before boards were marked, is lifted,
+  // and once (the critic's minor 4): on its own board a best saved by a run whose results never came (a tab closed in
+  // the coast) still has its rungs paid at the next settle, as before F3.)
+  const mark = boardMark(board);
+  const lift = (c: Climb): Climb => (c.b !== mark && c.rung !== undefined && held.rank !== null && held.rank < c.rung ? { ...c, rung: held.rank, ...(held.top ? { top: true } : {}) } : c);
+  const start: Climb = atStart ? lift(atStart) : { v: version, b: mark, ...(placed.rank !== null ? { rung: placed.rank } : {}), ...(placed.top ? { top: true } : {}) };
+  const kept = d.climb?.[key];
+  const was: Climb = lift(kept ?? start);
   const stageMedals = stageSeconds(run.ticks).map((s, i) => (run.rides !== undefined && run.rides < 2 ? 0 : stageMedal(s, board.stages[i] ?? null)));
   const runMedal = board.run ? medalFor(run.standing.time, board.run) : 0;
-  const c: Climb = { ...was, v: version };
+  const c: Climb = { ...was, v: version, b: mark };
   c.stages = Array.from({ length: STAGES }, (_, i) => Math.max(was.stages?.[i] ?? 0, stageMedals[i] ?? 0));
   if (Math.max(was.medal ?? 0, runMedal) > 0) c.medal = Math.max(was.medal ?? 0, runMedal);
   if (spot.rank !== null && spot.rank < (was.rung ?? of)) c.rung = spot.rank;
   if (spot.top) c.top = true;
   const credit = Math.max(0, climbValue(c, of) - climbValue(was, of));
-  if (credit > 0) (d.climb ??= {})[key] = c;
+  // (A Climb kept from another board takes this one's mark, and its lift, even on a run that earned nothing: it lifts once.)
+  if (credit > 0 || (kept && kept.b !== mark)) (d.climb ??= {})[key] = c;
   d.gifts += credit;
   d.lifetimeGifts += credit;
   const fresh: number[] = [];

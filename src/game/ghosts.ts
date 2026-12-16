@@ -337,8 +337,9 @@ export class GhostManager {
   private readers = 0;
   /** Your quickest reading this run (the opener sees you slow against it, pacer.ts openerLead). */
   private openerPeak = 0;
-  /** Round 12, p1: the seconds this run holds its race (voice.ts RACE_FROM_S: a save's run 1 until 20 s, run 2 until
-   *  6 s), set by the app as each run starts: on run 1 the opener answers you until 20 s after it (pacer.ts openerEnd). */
+  /** Round 12, p1: the seconds this run holds its race, for its opener (voice.ts raceFromFor: a save's run 1 until 20 s,
+   *  run 2 until 6 s; pacer.ts openerHeldS: none on a run 1 a friend's link opened), set by the app as each run starts:
+   *  on a save's own run 1 the opener answers you until 20 s after it (pacer.ts openerEnd). */
   raceFromS = 0;
   onReady: (() => void) | null = null;
   /** Round 11 (the smooth1 lane): the bot jobs (the Daily's, the Cup's and the Trial's riders) not yet answered, and

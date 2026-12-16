@@ -118,6 +118,12 @@ const DROPS_MAX = 400;
 /** Run 1 holds the race (its pill, pass lines and riders' names) until 20 s; run 2 until 6 s (the start, the field
  *  still bunched: race.ts START_TICKS); from run 3 it is there from the start. */
 export const RACE_FROM_S: Readonly<Record<number, number>> = { 1: 20, 2: 6 };
+/** The seconds a save's next run holds its race, from the runs it has finished (SaveData.runs): RACE_FROM_S of the run
+ *  about to start. The app's one reading of it as a run starts, for the director and the field (round 12, p1, the
+ *  critic's minor 6). */
+export function raceFromFor(runsDone: number): number {
+  return RACE_FROM_S[Math.max(0, Math.floor(runsDone)) + 1] ?? 0;
+}
 /** Chatter, graveyards, markers, "1 km" and "Survived" arrive on run 3, in quiet moments only; from run 4 under the
  *  budget as any other thing. */
 export const WORLD_RUN = 3;

@@ -8,6 +8,8 @@
 # written and skips it on the next try. Nothing may be committed on the branch while it rides: every ride carries the
 # commit it was ridden on, and --price refuses a folder that mixes them.
 #   bash scripts/r12/p1-econ.sh <out folder>      (log: <out folder>.log)
+#   P1_CELLS=d1-alt,d0-alt P1_PARTS=2 bash scripts/r12/p1-econ.sh <out folder>
+# (After the critic's read, minor 7: P1_CELLS rides only those cells, in P1_PARTS parts, four when it is not given.)
 SLOT="C:/Users/roger/OneDrive/Desktop/Ghost Sled/scripts/playtest/browser-slot.sh"
 WT="C:/Users/roger/OneDrive/Desktop/Ghost Sled/.claude/worktrees/r12-p1"
 D="$1"
@@ -53,10 +55,12 @@ step() { # $1 a name, $2.. r1-bestpay's arguments
   say "$name: thirty tries cut"; return 3
 }
 trap 'bash "$SLOT" give-heavy r12-p1 > /dev/null 2>&1' EXIT
-say "the grid from r12-p1 at $(git -C "$WT" rev-parse --short=8 HEAD) into $D"
-step ride-0 --ride --part 0/4 || exit 2
-step ride-1 --ride --part 1/4 || exit 2
-step ride-2 --ride --part 2/4 || exit 2
-step ride-3 --ride --part 3/4 || exit 2
+P=${P1_PARTS:-4}
+CELLS=()
+[ -n "$P1_CELLS" ] && CELLS=(--cells "$P1_CELLS")
+say "the grid from r12-p1 at $(git -C "$WT" rev-parse --short=8 HEAD) into $D; cells ${P1_CELLS:-all}, $P parts"
+for i in $(seq 0 $((P - 1))); do
+  step ride-$i --ride "${CELLS[@]}" --part $i/$P || exit 2
+done
 step price --price || exit 2
 say "grid done"

@@ -53,6 +53,10 @@ describe('round 8 bars', () => {
     const b = barOneRunAway(first30);
     expect(b.primaryNames).toBe(b.runs);
   });
+  // (Round 12, p1, the critic's minor 6: today's figure held as a floor, so a further slide fails.)
+  it('always one run away, as it stands: the one button names a goal reachable next run after at least 27 of 30', () => {
+    expect(barOneRunAway(first30).primaryNames).toBeGreaterThanOrEqual(27);
+  });
 
   // On SIM_VERSION 9: two kinds (a dash, and a fork's channel); a mid run makes about a dozen dashes, so the count
   // passes and the kinds do not. With the sim lane's batch merged and the career riding the field's rival probe as the
@@ -114,6 +118,10 @@ describe('round 8 bars', () => {
   it.fails('first minute: the opener gives nothing to a run that does nothing (no pass by 20 s hands-off)', () => {
     for (const seed of [1234, 1271]) expect(barFirstMinute(firstRun(M, 'hands-off', seed)).pass ?? 99).toBeGreaterThan(20);
   });
+  // (Round 12, p1, the critic's minor 6: today's figure held as a floor: the hands-off pass at 8.65 s on both seeds.)
+  it('first minute, as it stands: a run that does nothing is given no pass before 8.6 s', () => {
+    for (const seed of [1234, 1271]) expect(barFirstMinute(firstRun(M, 'hands-off', seed)).pass ?? 99, `${seed}`).toBeGreaterThanOrEqual(8.6);
+  });
 
   // The race has a floor (phase 3): a first run's field is laid round what a run that only steers rides there
   // (field.ts FIRST_RUN_PACE), and the riders ride their own pace over the last stage. Before: a hands-off run reached
@@ -131,6 +139,17 @@ describe('round 8 bars', () => {
       expect(ahead + 1, `${pilot} on ${M.mountains.MOUNTAINS[m].id}`).toBeGreaterThan(3);
     }
   });
+  // (Round 12, p1, the critic's minor 6: today's figure held as a floor: off the podium on 14 of the 16, the line pilot
+  // third on Frostfang and Sakura.)
+  it('the race has a floor, as it stands: a run that does nothing or only steers is off the podium on 14 of 16 first runs', () => {
+    let off = 0;
+    for (const pilot of ['hands-off', 'line']) for (let m = 0; m < M.mountains.MOUNTAINS.length; m++) {
+      const f = firstRun(M, pilot, 1234, m);
+      const you = { time: f.time, distance: f.distance };
+      if (f.field.filter((q) => q.kind !== 'you' && M.standing.aheadOf({ time: q.time, distance: q.distance }, you)).length + 1 > 3) off++;
+    }
+    expect(off).toBeGreaterThanOrEqual(14);
+  });
 
   // (Round 12, p1, F3: not met on the pools made on the window: on Gullhaven a run that only steers rides 176.9 s, 12.7%
   // over its 157 (before, 158.5 s); over 12 seeds its median 165.7 to 176.9 s on these rules, 162.5 to 177.0 on the live
@@ -143,6 +162,16 @@ describe('round 8 bars', () => {
       const f = firstRun(M, 'line', 1234, m);
       expect(Math.abs((f.time ?? 0) / M.field.FIRST_RUN_PACE[id] - 1), id).toBeLessThan(0.06);
     }
+  });
+  // (Round 12, p1, the critic's minor 6: today's figure held as a floor: seven of eight within 6%, Gullhaven 12.7% over.)
+  it('the race has a floor, as it stands: the steady time is within 6% on seven of eight mountains and 13% on the eighth', () => {
+    const off: number[] = [];
+    for (let m = 0; m < M.mountains.MOUNTAINS.length; m++) {
+      const id = M.mountains.MOUNTAINS[m].id;
+      off.push(Math.abs((firstRun(M, 'line', 1234, m).time ?? 0) / M.field.FIRST_RUN_PACE[id] - 1));
+    }
+    expect(off.filter((x) => x < 0.06).length).toBeGreaterThanOrEqual(M.mountains.MOUNTAINS.length - 1);
+    expect(Math.max(...off)).toBeLessThan(0.13);
   });
 
   // The Hollow King rode as an ordinary ghost on Pinecrest's second run (DECISIONS 367): he is met first in his duel.

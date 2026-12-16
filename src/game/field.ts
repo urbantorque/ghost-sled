@@ -4,6 +4,7 @@ import { recordFromString } from '../sim/replay';
 import type { GhostKind } from '../ui/contract';
 import type { GhostRole } from './beats';
 import type { PoolGhostData } from './ghostdata';
+import { BOT_COAST_TICKS, paceOf } from './slowriders';
 import { MOUNTAINS } from '../sim/mountains';
 import { FINISH_Z, finishZOf, predictedTime, recordStanding } from './standing';
 
@@ -332,7 +333,12 @@ function check(record: string | undefined | null): { distance: number; time: num
   if (!record) return null;
   try {
     const r = recordFromString(record);
-    return { distance: r.distance, time: recordStanding(r).time ?? predictedTime(r.distance, r.ticks / 60, finishZOf(r.seed)) };
+    // (Round 12, p1: a slow rider at the pace it plays at, slowriders.ts paceOf: its record is its base's run, a bot's,
+    // which finished BOT_COAST_TICKS before its header's end, and a grudge or a call on one was placed by its base's
+    // time, about 150 s where it rides about 250. Any other record as before.)
+    const own = recordStanding(r).time ?? predictedTime(r.distance, r.ticks / 60, finishZOf(r.seed));
+    const pace = paceOf(record);
+    return { distance: r.distance, time: pace !== 1 && recordStanding(r).time !== null ? (r.ticks - BOT_COAST_TICKS) / 60 / pace : own };
   } catch {
     return null;
   }
@@ -373,13 +379,18 @@ export function pickField(i: FieldInput): FieldPick[] {
   const you = i.you && youRec ? i.you : null;
   const friendRec = i.friend ? check(i.friend.record) : null;
   const friend = i.friend && friendRec ? i.friend : null;
-  const grudgeRec = i.grudge ? check(i.grudge.record) : null;
-  const grudge = i.grudge && grudgeRec && i.grudge.record !== friend?.record && i.grudge.record !== you?.record ? i.grudge : null;
   // The promised rider rides like a grudge: its own record, in the pack slot nearest its pace (placed below).
   const promisedRec = i.promised ? check(i.promised.record) : null;
   // (Never a withheld rider, whoever promised them: Run Again's promise of the ladder's next rider took The Hollow King
   // into a field before his duel. r1, the recheck's n16, n18.)
   const promised = i.promised && promisedRec && i.promised.record !== you?.record && !i.withheld?.includes(i.promised.name) ? i.promised : null;
+  const grudgeRec = i.grudge ? check(i.grudge.record) : null;
+  // (Round 12, p1, after F3: a grudge saved before F3 keeps its old record while the run's goal (a duel, a call, the rung
+  // above, a rematch) promises the same name's new one. One rides: the promised rider, the goal the button named. The
+  // grudge sits this field out and rides again in the next that promises nobody of its name. A grudge on the promised
+  // rider's own record rides as the grudge, as it always did.)
+  const grudgeAside = !!(i.grudge && promised && i.grudge.name === promised.name && i.grudge.record !== promised.record);
+  const grudge = i.grudge && grudgeRec && !grudgeAside && i.grudge.record !== friend?.record && i.grudge.record !== you?.record ? i.grudge : null;
   // (Round 12, p1, F3: the bundled pools were made again at the same sim version, so a grudge or a called rider saved
   // before keeps its old record, and still rides, while the pool's rider of that name rides a new one. One name rides
   // once: the saved record, never the pool's other one beside it.)
@@ -422,9 +433,13 @@ export function pickField(i: FieldInput): FieldPick[] {
       const w = widen(r, k);
       const any = cands.filter((g) => timeOf(g) >= w.lo && timeOf(g) <= w.hi && fits(g));
       if (!any.length) continue;
-      // (Round 12, p1: a first run's opener with a clean start first, FIRST_CLEAN_M; the window as it was.)
-      const clean = r.clean ? any.filter(cleanStart) : any;
-      const all = clean.length ? clean : any;
+      // (Round 12, p1: a first run's opener with a clean start first, FIRST_CLEAN_M; the window as it was. And one who reads
+      // you, never the promised rider or the grudge on its merits, so the opener, the last reader (pacer.ts openerOf), is
+      // this pick. No run 1 has either today: the critic's note 8.)
+      const reader = (g: PoolGhostData): boolean => g.record !== promised?.record && g.record !== grudge?.record;
+      const clean = r.clean ? any.filter((g) => cleanStart(g) && reader(g)) : any;
+      const readers = r.clean ? any.filter(reader) : any;
+      const all = clean.length ? clean : readers.length ? readers : any;
       // A signature rider in the window rides before the crowd (round 5): the race is people you come to
       // know. Only inside the role's own window, so the pace of the field is unchanged.
       const named = all.filter((g) => riderByName(g.name) !== null);

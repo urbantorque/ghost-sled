@@ -140,35 +140,38 @@ if (process.argv.includes('--splits')) {
   process.exit(0);
 }
 
+// (Round 12, p1, after the critic's minor 5: every mountain is made and checked before any file is written, so a refusal
+// leaves the folder as it was, never half a set. Each pool's report is kept as lines, its runs let go.)
 let total = 0;
+const made: { id: string; json: string; lines: string[] }[] = [];
 for (const m of LIST) {
   const t0 = performance.now();
   let runs: PoolRun[] = [];
   const hashes: number[] = [];
   const ghosts = withSplits(generatePool(m.seed, COUNT, hashString('bundled/' + m.id), { budgetRuns: BUDGET, mountain: MOUNTAINS.indexOf(m), report: (r) => (runs = r), window: WINDOW }), hashes);
   // Round 12 (p1, F3): every kept rider's record replays to the hash its own ride ended on (the live sim's, in the
-  // report), and on the window every one carries bit 30; a pool that does not is not written.
+  // report), and on the window every one carries bit 30; a pool that does not is not written, nor is any other.
   const live = new Map<string, number>();
   for (const r of runs) if (r.selected) live.set(recordToString(r.record), r.sim.hash() >>> 0);
   const off = ghosts.filter((g, i) => live.get(g.record) !== hashes[i]).map((g) => g.name);
   const unmarked = WINDOW ? ghosts.filter((g) => !isWindowRecord(g.record)).map((g) => g.name) : [];
   if (off.length || unmarked.length) {
-    console.error(`${m.name}: not written. ${off.length} replay to another hash (${off.join(', ')}); ${unmarked.length} without bit 30 (${unmarked.join(', ')})`);
+    console.error(`${m.name}: not written, and no other pool either. ${off.length} replay to another hash (${off.join(', ')}); ${unmarked.length} without bit 30 (${unmarked.join(', ')})`);
     process.exit(3);
   }
   const json = JSON.stringify({ version: 1, simVersion: SIM_VERSION, mountain: m.id, seed: m.seed, hashes: hashDigest(hashes), ghosts });
-  writeFileSync(join(outDir, `${m.id}.json`), json);
-  total += json.length;
+  const lines: string[] = [];
+  const say = (line: string): number => lines.push(line);
   const secs = ((performance.now() - t0) / 1000).toFixed(1);
   const scores = ghosts.map((g) => g.score);
   const picked = runs.filter((r) => r.selected);
-  console.log(`\n${m.name} (${m.id}): ${ghosts.length} ghosts from ${runs.length} runs in ${secs} s, ${(json.length / 1024).toFixed(1)} KB`);
-  console.log(`  every record replays to its own ride's hash (digest ${hashDigest(hashes)}); ${WINDOW ? `all ${ghosts.length} carry bit 30` : "round 10's rules, none carries bit 30"}`);
-  console.log(`  scores ${scores[0]} .. ${scores[scores.length - 1]}, median ${scores[Math.floor(scores.length / 2)]}`);
-  console.log(`  scores: ${scores.join(' ')}`);
-  console.log(`  pool crash causes: ${causes(picked)}`);
-  console.log(`  moods/events: ${ghosts.filter((g) => g.mood !== 0).length} with a mood, ${ghosts.filter((g) => g.event !== 0).length} with an event; sleds ${ghosts.map((g) => g.sled).join('')}`);
-  console.log(`  ${'band'.padEnd(9)} ${pad('runs', 4)} ${pad('avg score', 10)} ${pad('avg sec', 8)} ${pad('air s', 6)} ${pad('perfect/min', 11)} ${pad('flips/min', 9)}  crashes`);
+  say(`\n${m.name} (${m.id}): ${ghosts.length} ghosts from ${runs.length} runs in ${secs} s, ${(json.length / 1024).toFixed(1)} KB`);
+  say(`  every record replays to its own ride's hash (digest ${hashDigest(hashes)}); ${WINDOW ? `all ${ghosts.length} carry bit 30` : "round 10's rules, none carries bit 30"}`);
+  say(`  scores ${scores[0]} .. ${scores[scores.length - 1]}, median ${scores[Math.floor(scores.length / 2)]}`);
+  say(`  scores: ${scores.join(' ')}`);
+  say(`  pool crash causes: ${causes(picked)}`);
+  say(`  moods/events: ${ghosts.filter((g) => g.mood !== 0).length} with a mood, ${ghosts.filter((g) => g.event !== 0).length} with an event; sleds ${ghosts.map((g) => g.sled).join('')}`);
+  say(`  ${'band'.padEnd(9)} ${pad('runs', 4)} ${pad('avg score', 10)} ${pad('avg sec', 8)} ${pad('air s', 6)} ${pad('perfect/min', 11)} ${pad('flips/min', 9)}  crashes`);
   for (const b of BANDS) {
     const rs = runs.filter((r) => r.skill >= b.lo && r.skill < b.hi);
     if (!rs.length) continue;
@@ -184,9 +187,16 @@ for (const m of LIST) {
     const air = airN ? airSum / airN : 0;
     const perfects = rs.reduce((a, r) => a + r.sim.stats.perfects, 0);
     const flips = rs.reduce((a, r) => a + r.sim.stats.flips, 0);
-    console.log(
+    say(
       `  ${b.name.padEnd(9)} ${pad(rs.length, 4)} ${pad(Math.round(score), 10)} ${pad((sec / rs.length).toFixed(0), 8)} ${pad(air.toFixed(2), 6)} ${pad(((perfects * 60) / sec).toFixed(1), 11)} ${pad(((flips * 60) / sec).toFixed(1), 9)}  ${causes(rs)}`,
     );
   }
+  made.push({ id: m.id, json, lines });
+  console.log(`${m.id}: made and checked`);
+}
+for (const p of made) {
+  writeFileSync(join(outDir, `${p.id}.json`), p.json);
+  total += p.json.length;
+  for (const line of p.lines) console.log(line);
 }
 console.log(`\nwrote ${LIST.length} pools, ${(total / 1024).toFixed(1)} KB total, to ${outDir}`);

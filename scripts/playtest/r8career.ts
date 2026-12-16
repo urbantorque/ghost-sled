@@ -883,6 +883,8 @@ export function career(M: Mods, o: CareerOptions): CareerRun[] {
     const lostTo = lostToOf(M, rode, you, duel, oc, grudgeAtStart);
     // Milestone 3's spine, on a build that has it (rank.ts settleSpine, as the app calls it on the results).
     let spinePrimary: ResultsView['spinePrimary'] = null;
+    // (Round 12, p1, the critic's item 9: the missions as the button saw them, before the day's swap below.)
+    let missionsAtButton: Any[] | null = null;
     let xp = 0;
     let page = 0;
     if (M.rank?.settleSpine) {
@@ -934,6 +936,7 @@ export function career(M: Mods, o: CareerOptions): CareerRun[] {
       xp = sp.xp;
       page = sp.pageAfter;
       // The player takes the swap a mission held too long offers (one a day).
+      missionsAtButton = d.missions.active.map((a: Any) => ({ ...a }));
       const sw = M.missions.swappable?.(d.missions, today);
       const pushed = sp.primary.kind === 'mission' && sw && (sp.primary.goal?.names ?? []).includes(missionText(M, d, sw));
       if (sw && !pushed) M.missions.swapMission(d.missions, sw, today, { unlockedBiomes: M.missions.unlockedBiomes(d.ghostsPassed) });
@@ -1005,7 +1008,7 @@ export function career(M: Mods, o: CareerOptions): CareerRun[] {
       },
     };
     out.push(cr);
-    cr.goals = nearGoals(M, d, out, { today, week, key, mi, daily: !!o.daily && dayIndex >= 0, cup: !!o.cup });
+    cr.goals = nearGoals(M, d, out, { today, week, key, mi, daily: !!o.daily && dayIndex >= 0, cup: !!o.cup, missions: missionsAtButton });
     o.onRun?.(cr);
     o.onSave?.(cr, d);
 
@@ -1056,7 +1059,7 @@ function raceFromOf(M: Mods, run: number): number {
 }
 
 /** The field the app would lay (app.ts pickField). */
-export function fieldFor(M: Mods, d: Any, o: { key: string; pool: Any[]; chaos: Any; kind: 'pool' | 'daily' | 'cup'; duel: Any; promised: Any }): Any[] {
+export function fieldFor(M: Mods, d: Any, o: { key: string; pool: Any[]; chaos: Any; kind: 'pool' | 'daily' | 'cup'; duel: Any; promised: Any; friend?: { name: string; score: number; record: string } | null }): Any[] {
   const ownRec = d.best[o.key];
   const own = ownRec && M.save.recordOk(ownRec.record) ? ownRec : undefined;
   const grudge = M.save.rideableGrudge(d, o.key);
@@ -1082,7 +1085,7 @@ export function fieldFor(M: Mods, d: Any, o: { key: string; pool: Any[]; chaos: 
     bestScore: ownRec?.score ?? 0,
     you: cup ? null : mine,
     grudge: grudge?.record ? { name: grudge.name, score: grudge.score, record: grudge.record, distance: grudge.distance, nemesis: M.settle.isNemesis(grudge) } : null,
-    friend: null,
+    friend: o.friend ?? null,
     promised,
     key: o.key,
     withheld: M.twelve.withheldRiders?.(d.twelve) ?? [],
@@ -1140,7 +1143,7 @@ function promiseNext(M: Mods, rode: RodeRun, d: Any, key: string, you: Any, spot
 // ---------------------------------------------------------------- what is one run away
 
 /** Every goal results could name after this run, and whether the pilot's recent form puts it in reach. */
-function nearGoals(M: Mods, d: Any, hist: CareerRun[], at: { today: string; week: string; key: string; mi: number; daily: boolean; cup: boolean }): Goal[] {
+function nearGoals(M: Mods, d: Any, hist: CareerRun[], at: { today: string; week: string; key: string; mi: number; daily: boolean; cup: boolean; missions?: Any[] | null }): Goal[] {
   const MOUNTAINS: Any[] = M.mountains.MOUNTAINS;
   const out: Goal[] = [];
   const recent = hist.slice(-REACH_RUNS);
@@ -1151,22 +1154,33 @@ function nearGoals(M: Mods, d: Any, hist: CareerRun[], at: { today: string; week
   };
   const open = (i: number): boolean => M.twelve.mountainOpen(d, MOUNTAINS[i]);
   // Missions: a recent run on the mission's biome came within REACH_MISSION of its target (or one short of a
-  // small count).
-  for (const a of d.missions.active) {
+  // small count). (Round 12, p1, the critic's item 9: the missions the button was made with, before the day's swap.)
+  // On a build with the spine, as goals.ts nextGoals reads them: the save's last runs (d.recent), and a mission one of
+  // them met before it was drawn is not offered.
+  const spine = !!M.rank?.settleSpine;
+  for (const a of at.missions ?? d.missions.active) {
     const def = M.missions.missionDef(a.id);
     if (!def) continue;
     const t = M.missions.missionTier(def, a.tier);
-    const vals = recent.filter((r) => !def.biome || r.facts.sum.biome === def.biome).map((r) => def.metric(r.facts.sum));
+    const sums: Any[] = spine ? (d.recent ?? []).map((r: Any) => r.s) : recent.map((r) => r.facts.sum);
+    const vals = sums.filter((sm) => !def.biome || sm.biome === def.biome).map((sm) => def.metric(sm));
     const top = vals.length ? Math.max(...vals) : 0;
+    if (spine && Math.max(0, t.target - Math.max(top, a.best)) <= 0) continue;
     const reachable = top >= t.target * REACH_MISSION || (def.unit === 'n' && t.target >= 2 && top >= t.target - 1);
     out.push({ kind: 'mission', text: `${t.text} (${M.missions.missionProgressText(def, Math.max(a.best, top), t.target)})`, reachable, gap: t.target > 0 ? 1 - Math.min(1, top / t.target) : 0, names: [t.text] });
   }
-  // The next duel: a recent finish on its home within REACH_DUEL_S of the rider's time.
+  // The next duel: a recent finish on its home within REACH_DUEL_S of the rider's time. (Round 12, p1, the critic's item
+  // 9: on a build with the spine, "recent" as goals.ts nextGoals reads it, the save's last runs of any key (spinesave.ts
+  // RECENT_RUNS), not the last REACH_RUNS on the duel's mountain however long ago.)
+  const savedQuickest = (key: string): number | null => {
+    const ts = (d.recent ?? []).filter((r: Any) => r.k === key && typeof r.t === 'number').map((r: Any) => r.t as number);
+    return ts.length ? Math.min(...ts) : null;
+  };
   const nd = M.twelve.nextDuel(d.twelve, open);
   if (nd?.kind === 'duel') {
     const home = MOUNTAINS[nd.rider.home];
     const rt = M.twelve.homeTime(nd.rider);
-    const q = quickest(home.id);
+    const q = M.rank?.settleSpine ? savedQuickest(home.id) : quickest(home.id);
     const gap = rt !== null && q !== null ? q - rt : Infinity;
     out.push({ kind: 'duel', text: `Duel ${nd.rider.name} (${rt?.toFixed(1)} s)`, reachable: gap <= REACH_DUEL_S, gap, names: [nd.rider.name] });
   }
@@ -1429,19 +1443,26 @@ export function barExpression(M: Mods, runs: readonly RunFacts[]): { vocabulary:
  *  (Round 12, p1: `live` rides it on the game's live rules as app.ts runExtra hands a save's first run them, the window
  *  beside round 11's (windowrules.ts liveRules(0)), with the app's rival probe, as a career's `rules: 'live'` does. Left
  *  out, as round 8's bars have always ridden it, on no rules of the rounds since.) */
-export function firstRun(M: Mods, pilot: string, seed: number, mi = 0, live = false): RunFacts {
+/** A first run's options (round 12, p1): `raceFrom` the seconds its race is held, for every mountain (a save's run 1 is 20 on
+ *  the live rules, whichever mountain a friend's link opens), and `friend` the link's rider in the field. */
+export interface FirstRunOptions {
+  raceFrom?: number;
+  friend?: { name: string; score: number; record: string } | null;
+}
+
+export function firstRun(M: Mods, pilot: string, seed: number, mi = 0, live = false, o: FirstRunOptions = {}): RunFacts {
   const d: Any = M.save.defaultSave('Rider');
   const mountain = M.mountains.MOUNTAINS[mi];
   const chaos = M.chaos.rollChaos(seed, 0, 0);
   // (A mountain past Pinecrest is ridden as if it were open, with no duel: the expression bar's rides.)
   const duel = mi === 0 ? M.twelve.duelOn(undefined, 0, (i: number) => M.twelve.mountainOpen(d, M.mountains.MOUNTAINS[i]), 0) : null;
-  const entries = fieldFor(M, d, { key: mountain.id, pool: M.pools[mountain.id], chaos, kind: 'pool', duel, promised: null });
+  const entries = fieldFor(M, d, { key: mountain.id, pool: M.pools[mountain.id], chaos, kind: 'pool', duel, promised: null, friend: o.friend ?? null });
   let extra: Any = M.almanac ? { charmPool: M.almanac.almanacPool(d), charmGates: M.almanac.almanacGates(d), firstRun: true } : undefined;
   if (live) extra = { ...(extra ?? {}), ...(M.rules ? M.rules.liveRules(d.runs) : M.mech ? { mech: { lines: d.runs + 1 >= M.mech.LINES_RUN } } : {}) };
   // (Round 12, p1: on the live rules Pinecrest's first run is a save's run 1, and its race is held, voice.ts RACE_FROM_S. A
   // mountain past Pinecrest opens on passes, so its first run is a save's run 2 at the soonest (Frostfang, 4 passes) and
   // mostly run 3 or later, with the race from the start; it is ridden here with none held.)
-  return ride(M, { pilot, pilotSeed: seed, key: mountain.id, mountain, mi, chaos, sled: 0, entries, maxSeconds: 600, extra, coach: true, live, raceFrom: live && mi === 0 ? raceFromOf(M, 1) : 0 }).facts;
+  return ride(M, { pilot, pilotSeed: seed, key: mountain.id, mountain, mi, chaos, sled: 0, entries, maxSeconds: 600, extra, coach: true, live, raceFrom: o.raceFrom ?? (live && mi === 0 ? raceFromOf(M, 1) : 0) }).facts;
 }
 
 /** The race's floor (round 8, phase 3): each pilot's place on run 1 of every mountain, a fresh save's field, as the
