@@ -12,7 +12,7 @@ import { rollForVariant } from '../src/sim/moments';
 import { MOUNTAINS, dailySeed } from '../src/sim/mountains';
 import { driftsOf } from '../src/sim/gablefall';
 import { turnsOf } from '../src/sim/oldrun';
-import { type RunRecord, isWindowRecord, recordFromString, recordToString, replayRecord } from '../src/sim/replay';
+import { type RunRecord, isWindowRecord, recordFromString, recordToString, replayRecord, simConfigOf } from '../src/sim/replay';
 import { Sim, type SimConfig } from '../src/sim/sim';
 
 // Round 12, f3 (notes/r12-f3.md, DECISIONS 454, notes/r12-f2.md decisions 9 and 10): wave B's part of the window, the
@@ -327,21 +327,44 @@ describe("Market Day's bot inside the window (bot.ts awningPop; notes/r12-f2.md 
   }, 120_000);
 });
 
-describe("the bundled pools never meet wave B's changes (DECISIONS 467: medals and the best's pay)", () => {
-  // (Until F3's regeneration: when F3 rides the pools again on the window, its records carry bit 30, this test is
-  // turned round, and the medals and the best's pay are read again on them.)
-  it('not one bundled record carries the window, so no pool ghost meets a moved gate, a window line or the window bot', () => {
-    const dir = join(process.cwd(), 'src/data/ghosts');
-    const files = readdirSync(dir).filter((f) => f.endsWith('.json'));
-    expect(files.length).toBeGreaterThanOrEqual(8);
+describe("the bundled pools meet wave B's changes (F3, DECISIONS 454 item 2: medals and the best's pay read on them)", () => {
+  // (Turned round at F3, notes/r12-p1.md: until then not one bundled record carried the window. Now the pools are made
+  // on it, so every pool ghost meets the moved gate, the window's lines and the window's bot, and the medals and the
+  // best's pay are read on them. Round 11's pools are kept in tests/fixtures/pools-r11, and carry none.)
+  const read = (dir: string): Record<string, { record: string }[]> =>
+    Object.fromEntries(
+      readdirSync(dir)
+        .filter((f) => f.endsWith('.json'))
+        .map((f) => [f.replace(/\.json$/, ''), (JSON.parse(readFileSync(join(dir, f), 'utf8')) as { ghosts: { record: string }[] }).ghosts]),
+    );
+
+  it('every bundled record carries the window, so every pool ghost meets the moved gate, the window lines and the window bot', () => {
+    const pools = read(join(process.cwd(), 'src/data/ghosts'));
+    expect(Object.keys(pools).sort()).toEqual(MOUNTAINS.map((m) => m.id).sort());
     let n = 0;
-    for (const f of files) {
-      for (const g of (JSON.parse(readFileSync(join(dir, f), 'utf8')) as { ghosts: { record: string }[] }).ghosts) {
-        expect(isWindowRecord(g.record), f).toBe(false);
+    for (const [id, ghosts] of Object.entries(pools))
+      for (const g of ghosts) {
+        expect(isWindowRecord(g.record), id).toBe(true);
         n++;
       }
-    }
     expect(n).toBeGreaterThan(300);
+  });
+
+  it("every Lanternfall pool record rides its first gate at 575 m, where a window run from a save's run 2 draws its arches", () => {
+    const ghosts = read(join(process.cwd(), 'src/data/ghosts')).lanternfall;
+    expect(ghosts.length).toBeGreaterThan(40);
+    for (const g of ghosts) {
+      const rec = recordFromString(g.record);
+      // (A pool rider is never a save's first run: firstRun is not in its record, so its first gate is the table's.)
+      expect(rec.firstRun).toBeUndefined();
+      expect(new Sim(simConfigOf(rec)).charmGates[0].z).toBe(FIRST_GATE_Z.lanternfall);
+    }
+  });
+
+  it("round 11's pools, kept, carry no record with the window", () => {
+    const pools = read(join(process.cwd(), 'tests/fixtures/pools-r11'));
+    expect(Object.keys(pools).length).toBe(8);
+    for (const [id, ghosts] of Object.entries(pools)) for (const g of ghosts) expect(isWindowRecord(g.record), id).toBe(false);
   });
 });
 

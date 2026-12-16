@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url';
 import { PoolGhost, PoolRun, fallsOf, generatePool } from '../src/bot/pool';
 import { MOUNTAINS } from '../src/sim/mountains';
 import { hashString } from '../src/sim/prng';
-import { recordFromString, replayRecord } from '../src/sim/replay';
+import { isWindowRecord, recordFromString, recordToString, replayRecord } from '../src/sim/replay';
 import { SIM_VERSION, TICK_RATE } from '../src/sim/sim';
 
 // Builds the bundled ghost pools: src/data/ghosts/<mountain>.json for every mountain.
@@ -20,7 +20,14 @@ import { SIM_VERSION, TICK_RATE } from '../src/sim/sim';
 // Round 12 (f2, notes/r12-f2.md "F1's road"): --out <dir> writes the pools there and nowhere else (a scratch run, for
 // timing and measuring: never copied into src/), and --window makes them on round 12's rules, the window's bots riding
 // bit 30 beside round 11's rules and lines, as a Daily's and a Cup's are made in the game. Without it, round 10's rules,
-// as every bundled pool so far.
+// as every bundled pool before F3.
+//
+// Round 12, p1 (F3, DECISIONS 454 item 2, notes/r12-p1.md): the bundled pools are made on the window, all eight:
+//   npx tsx scripts/generate-ghosts.ts --five --window      then      npx tsx scripts/pool-index.ts
+// Every kept rider's record is replayed (for its splits) and must end on the hash its own ride ended on, and on the
+// window carry bit 30, or the pool is not written. The file keeps `hashes`, FNV-1a over those hashes in the pool's
+// order, which tests/ghostpool.test.ts reckons again from the replays. Round 11's pools are kept, byte for byte, in
+// tests/fixtures/pools-r11/, for the tests that replay records without bit 30.
 
 /** The crowd; the twelve signature riders (src/bot/roster.ts) join it, and the fast end's eight (pool.ts
  *  FAST_RIDERS): 50 a mountain. */
@@ -89,9 +96,27 @@ function causes(runs: PoolRun[]): string {
     .join(', ');
 }
 
-/** The tick each ghost crossed each stage line, from a replay: what the race will show of it. */
-function withSplits<G extends Pick<PoolGhost, 'record'>>(ghosts: readonly G[]): Array<G & { stageTicks: number[] }> {
-  return ghosts.map((g) => ({ ...g, stageTicks: [...replayRecord(recordFromString(g.record)).stageTicks] }));
+/** The tick each ghost crossed each stage line, from a replay: what the race will show of it. With `hashes`, the same
+ *  replay's hash at its last tick is pushed there too, in the pool's order. */
+function withSplits<G extends Pick<PoolGhost, 'record'>>(ghosts: readonly G[], hashes?: number[]): Array<G & { stageTicks: number[] }> {
+  return ghosts.map((g) => {
+    const sim = replayRecord(recordFromString(g.record));
+    hashes?.push(sim.hash() >>> 0);
+    return { ...g, stageTicks: [...sim.stageTicks] };
+  });
+}
+
+/** Round 12 (p1, F3): FNV-1a (32 bits) over a pool's hashes in its order, each as four bytes low first, as hex: what the
+ *  pool file keeps as `hashes`, so tests/ghostpool.test.ts (which reckons it the same way) can check every record
+ *  replays to the hash its own ride ended on. */
+function hashDigest(hashes: readonly number[]): string {
+  let h = 0x811c9dc5;
+  for (const v of hashes)
+    for (let k = 0; k < 4; k++) {
+      h ^= (v >>> (8 * k)) & 0xff;
+      h = Math.imul(h, 0x01000193) >>> 0;
+    }
+  return h.toString(16).padStart(8, '0');
 }
 
 if (process.argv.includes('--falls')) {
@@ -119,14 +144,26 @@ let total = 0;
 for (const m of LIST) {
   const t0 = performance.now();
   let runs: PoolRun[] = [];
-  const ghosts = withSplits(generatePool(m.seed, COUNT, hashString('bundled/' + m.id), { budgetRuns: BUDGET, mountain: MOUNTAINS.indexOf(m), report: (r) => (runs = r), window: WINDOW }));
-  const json = JSON.stringify({ version: 1, simVersion: SIM_VERSION, mountain: m.id, seed: m.seed, ghosts });
+  const hashes: number[] = [];
+  const ghosts = withSplits(generatePool(m.seed, COUNT, hashString('bundled/' + m.id), { budgetRuns: BUDGET, mountain: MOUNTAINS.indexOf(m), report: (r) => (runs = r), window: WINDOW }), hashes);
+  // Round 12 (p1, F3): every kept rider's record replays to the hash its own ride ended on (the live sim's, in the
+  // report), and on the window every one carries bit 30; a pool that does not is not written.
+  const live = new Map<string, number>();
+  for (const r of runs) if (r.selected) live.set(recordToString(r.record), r.sim.hash() >>> 0);
+  const off = ghosts.filter((g, i) => live.get(g.record) !== hashes[i]).map((g) => g.name);
+  const unmarked = WINDOW ? ghosts.filter((g) => !isWindowRecord(g.record)).map((g) => g.name) : [];
+  if (off.length || unmarked.length) {
+    console.error(`${m.name}: not written. ${off.length} replay to another hash (${off.join(', ')}); ${unmarked.length} without bit 30 (${unmarked.join(', ')})`);
+    process.exit(3);
+  }
+  const json = JSON.stringify({ version: 1, simVersion: SIM_VERSION, mountain: m.id, seed: m.seed, hashes: hashDigest(hashes), ghosts });
   writeFileSync(join(outDir, `${m.id}.json`), json);
   total += json.length;
   const secs = ((performance.now() - t0) / 1000).toFixed(1);
   const scores = ghosts.map((g) => g.score);
   const picked = runs.filter((r) => r.selected);
   console.log(`\n${m.name} (${m.id}): ${ghosts.length} ghosts from ${runs.length} runs in ${secs} s, ${(json.length / 1024).toFixed(1)} KB`);
+  console.log(`  every record replays to its own ride's hash (digest ${hashDigest(hashes)}); ${WINDOW ? `all ${ghosts.length} carry bit 30` : "round 10's rules, none carries bit 30"}`);
   console.log(`  scores ${scores[0]} .. ${scores[scores.length - 1]}, median ${scores[Math.floor(scores.length / 2)]}`);
   console.log(`  scores: ${scores.join(' ')}`);
   console.log(`  pool crash causes: ${causes(picked)}`);
