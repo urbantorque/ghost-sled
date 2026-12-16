@@ -290,9 +290,9 @@ export interface RunFacts {
   wards: number;
   events: Record<string, number>;
   /** The field as it rode, and where each ghost finished in this race. */
-  field: { name: string; kind: string; reads: boolean; time: number | null; distance: number; passed: boolean }[];
+  field: { name: string; kind: string; reads: boolean; time: number | null; distance: number; passed: boolean; record?: string; role?: string; pace?: number }[];
   ticks: number;
-  /** The first 30 s, a second at a time: [s, your metres, each rider's gap to you in field order]. */
+  /** The first minute (30 s before round 12's p1), a second at a time: [s, your metres, each rider's gap to you in field order]. */
   trace: number[][];
   /** On a coached run (a save's first): how often each hint went up, as hints.ts's coach steps it in the app. */
   hintShows: Record<string, number>;
@@ -449,8 +449,9 @@ function ride(M: Mods, p: PlannedRun): RodeRun {
     const lastStage = sim.course.stages ? sim.course.stages[sim.course.stages.length - 1] : null;
     gm.pace(sim.tick, s.z, !sim.finished && !s.crashed, sim.course.finishZ ?? 4500, lastStage ? lastStage.z1 - lastStage.z0 : undefined);
     if (coach) coachStep(sim);
-    // The first 30 s, a second at a time: your metres and each rider's gap to you (for reading a first run's race).
-    if (sim.tick % 60 === 0 && sim.tick <= 1800) facts.trace.push([sim.tick / 60, Math.round(s.z), ...gm.tracks.map((t: Any) => Math.round(gm.zAt(t, sim.tick) - s.z))]);
+    // The first minute, a second at a time: your metres and each rider's gap to you (for reading a first run's race).
+    // (Round 12, p1: 60 s from 30, so a pass after run 1's quiet start, voice.ts RACE_FROM_S, can be read.)
+    if (sim.tick % 60 === 0 && sim.tick <= 3600) facts.trace.push([sim.tick / 60, Math.round(s.z), ...gm.tracks.map((t: Any) => Math.round(gm.zAt(t, sim.tick) - s.z))]);
     for (const ev of gm.race(sim.tick, s.z)) {
       if (ev.type !== 'pass') continue;
       const muted = sim.tick < START_TICKS;
@@ -531,7 +532,7 @@ function ride(M: Mods, p: PlannedRun): RodeRun {
   for (const t of gm.tracks) if (t.passed) passedIds.add(t.entry.id);
   facts.field = gm.tracks.map((t: Any) => {
     const sd = M.ghosts.trackStanding(t);
-    return { name: t.entry.name, kind: t.entry.kind, reads: !!t.entry.reads, time: sd.time, distance: t.distance, passed: t.passed };
+    return { name: t.entry.name, kind: t.entry.kind, reads: !!t.entry.reads, time: sd.time, distance: t.distance, passed: t.passed, record: t.entry.record, role: t.entry.role, pace: t.pace };
   });
   facts.sum = {
     mountain: p.mountain.id,
@@ -1043,7 +1044,7 @@ export function career(M: Mods, o: CareerOptions): CareerRun[] {
 }
 
 /** The field the app would lay (app.ts pickField). */
-function fieldFor(M: Mods, d: Any, o: { key: string; pool: Any[]; chaos: Any; kind: 'pool' | 'daily' | 'cup'; duel: Any; promised: Any }): Any[] {
+export function fieldFor(M: Mods, d: Any, o: { key: string; pool: Any[]; chaos: Any; kind: 'pool' | 'daily' | 'cup'; duel: Any; promised: Any }): Any[] {
   const ownRec = d.best[o.key];
   const own = ownRec && M.save.recordOk(ownRec.record) ? ownRec : undefined;
   const grudge = M.save.rideableGrudge(d, o.key);
@@ -1450,6 +1451,19 @@ export function barFirstMinute(f: RunFacts): { pass: number | null; perfect: num
   const perfect = s(f.firstPerfect);
   const dash = s(f.firstDash);
   return { pass, perfect, dash, ok: pass !== null && pass <= 20 && perfect !== null && perfect <= 45 && dash !== null && dash <= 60 };
+}
+
+/** Round 12, p1: the first minute as the live game shows a save's run 1 (q1, DECISIONS 458, 462 and 465: voice.ts
+ *  RACE_FROM_S holds the race, its pill, names and pass lines, until 20 s). A pass before then is unseen, so the pass
+ *  read is the first at or after `from` seconds, inside the minute; the perfect by 45 s and the dash by 60 s as round 8
+ *  wrote them. barFirstMinute is the bar as written (a pass by 20 s, after the start's muted 6 s). */
+export function barFirstMinuteRead(f: RunFacts, from = 20): { pass: number | null; name: string | null; perfect: number | null; dash: number | null; ok: boolean } {
+  const s = (t: number | null): number | null => (t === null ? null : t / 60);
+  const p = f.passes.find((q) => q.tick >= from * 60) ?? null;
+  const pass = p ? p.tick / 60 : null;
+  const perfect = s(f.firstPerfect);
+  const dash = s(f.firstDash);
+  return { pass, name: p ? p.name : null, perfect, dash, ok: pass !== null && pass <= 60 && perfect !== null && perfect <= 45 && dash !== null && dash <= 60 };
 }
 
 /** The clumsy pilot's finishes over the lab's thirty: six seeds on each of the five mountains (lab.ts's plan and

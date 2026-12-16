@@ -2,13 +2,14 @@ import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { type FieldInput, finishZOfKey, pickField, poolTime } from '../src/game/field';
+import { FIRST_CLEAN_M, FIRST_RUN_PACE, type FieldInput, finishZOfKey, pickField, poolTime } from '../src/game/field';
 import type { PoolGhostData } from '../src/game/ghostdata';
 import { RUNG_GIFTS, STAGES, TOP_GIFTS, boardOf, medalsHeld, settleClimb, spotOn, stageMedal } from '../src/game/ladder';
 import { ChaosEvent, Mood } from '../src/sim/chaos';
 import { poolFor } from '../src/game/pools';
 import { SAVE_KEY, SaveStore, defaultSave } from '../src/game/save';
 import { withSlowRiders } from '../src/game/slowriders';
+import { withheldRiders } from '../src/game/twelve';
 import { MOUNTAINS } from '../src/sim/mountains';
 import { isWindowRecord, recordFromString, recordToString, replayRecord } from '../src/sim/replay';
 import { SIM_VERSION } from '../src/sim/sim';
@@ -234,4 +235,62 @@ describe("a grudge or a called rider saved before F3, and the pool's rider of th
       expect(checked).toBeGreaterThan(300);
       expect(wouldRide).toBeGreaterThan(100);
     });
+});
+
+describe("a first run's opener (field.ts FIRST_CLEAN_M): Pinecrest's first minute after F3", () => {
+  // (p1, after F3: the opener of a first run is its last reader, the quickest record (pacer.ts openerOf), and for its
+  // first seconds it never rides faster than that record. On the pools made on the window Pinecrest's was Pip Thistle,
+  // whose record falls at 83 m, and every pilot passed it in the start's muted seconds.)
+  const full = (id: string): PoolGhostData[] => withSlowRiders((JSON.parse(readFileSync(join(process.cwd(), 'src', 'data', 'ghosts', `${id}.json`), 'utf8')) as { ghosts: PoolGhostData[] }).ghosts, id);
+  const first = (pool: readonly PoolGhostData[], id: string, seed: number, p: Partial<FieldInput> = {}): FieldInput => ({ pool, finishZ: finishZOfKey(id), kind: 'pool', mood: Mood.None, event: ChaosEvent.None, count: 5, anchor: 0, seed, bestScore: 0, you: null, grudge: null, friend: null, key: id, withheld: withheldRiders(undefined), ...p });
+  const seeds = Array.from({ length: 12 }, (_, k) => 1234 + 37 * k);
+  const fellBy = (g: PoolGhostData | undefined, m: number): boolean => !!g && (g.falls ?? []).some((f) => f < m);
+  const noFalls = (pool: readonly PoolGhostData[]): PoolGhostData[] => pool.map((g) => ({ ...g, falls: [] }));
+
+  it('the opener is taken with a clean start where its window has one; the rest of the field is laid as before', () => {
+    let opened = 0;
+    for (const m of MOUNTAINS) {
+      const pool = full(m.id);
+      const byRecord = new Map(pool.map((g) => [g.record, g]));
+      for (const seed of seeds) {
+        const out = pickField(first(pool, m.id, seed));
+        const readers = out.filter((p) => p.reads);
+        expect(readers.length, m.id).toBeGreaterThanOrEqual(3);
+        const opener = readers[readers.length - 1];
+        // Laid as if no rider had ever fallen: the same field but for the opener.
+        const blind = pickField(first(noFalls(pool), m.id, seed));
+        expect(out.slice(0, -1).map((p) => p.record), `${m.id} ${seed}`).toEqual(blind.slice(0, -1).map((p) => p.record));
+        if (opener.record !== blind[blind.length - 1].record) {
+          // Moved only off a record that fell in its start, onto one that did not.
+          expect(fellBy(byRecord.get(blind[blind.length - 1].record), FIRST_CLEAN_M), `${m.id} ${seed}`).toBe(true);
+          expect(fellBy(byRecord.get(opener.record), FIRST_CLEAN_M), `${m.id} ${seed}`).toBe(false);
+        }
+        if (!fellBy(byRecord.get(opener.record), FIRST_CLEAN_M)) opened++;
+      }
+    }
+    expect(opened).toBe(MOUNTAINS.length * seeds.length);
+  });
+
+  it("Pinecrest's opener is no longer the record that fell at 83 m; it was before the rule", () => {
+    const pool = full('pinecrest');
+    const pip = pool.find((g) => g.name === 'Pip Thistle');
+    expect(pip?.falls?.[0]).toBe(83);
+    for (const seed of seeds) {
+      const out = pickField(first(pool, 'pinecrest', seed));
+      expect(out[out.length - 1].name, `${seed}`).not.toBe('Pip Thistle');
+      const blind = pickField(first(noFalls(pool), 'pinecrest', seed));
+      expect(blind[blind.length - 1].name, `${seed}`).toBe('Pip Thistle');
+    }
+  });
+
+  it('only a first run: a field laid across your runs takes a rider that fell in its start as it did', () => {
+    for (const m of MOUNTAINS) {
+      const pool = full(m.id);
+      const a = FIRST_RUN_PACE[m.id];
+      for (const seed of seeds.slice(0, 4)) {
+        const later = { anchor: a, recent: [a * 1.02, a * 0.98, a] };
+        expect(pickField(first(pool, m.id, seed, later)).map((p) => p.record), `${m.id} ${seed}`).toEqual(pickField(first(noFalls(pool), m.id, seed, later)).map((p) => p.record));
+      }
+    }
+  });
 });

@@ -10,7 +10,7 @@
 // pass, perfect and dash (the first minute: by 20, 45 and 60 s; the opener's pass by 20 s), and who rode beside them.
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { barFirstMinute, firstRun, loadMods } from '../playtest/r8career';
+import { barFirstMinute, barFirstMinuteRead, firstRun, loadMods } from '../playtest/r8career';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Any = any;
@@ -90,13 +90,36 @@ if (WIDE > 0) {
       const id = ids[mi];
       const w: Any = { first: {}, floor: {}, line: [] as number[] };
       for (const pilot of ['clumsy-prompted', 'novice-prompted']) {
-        const bars = seeds.map((sd) => barFirstMinute(firstRun(M, pilot, sd, mi, LIVE)));
-        w.first[pilot] = { ok: bars.filter((b) => b.ok).length, pass: bars.filter((b) => b.pass !== null && b.pass <= 20).length, passes: bars.map((b) => b.pass) };
+        const rides = seeds.map((sd) => firstRun(M, pilot, sd, mi, LIVE));
+        const bars = rides.map((f) => barFirstMinute(f));
+        // (The bar as read: the first pass after run 1's 20 s quiet, inside the minute, r8career barFirstMinuteRead.)
+        const read = rides.map((f) => barFirstMinuteRead(f));
+        w.first[pilot] = { ok: bars.filter((b) => b.ok).length, pass: bars.filter((b) => b.pass !== null && b.pass <= 20).length, passes: bars.map((b) => b.pass), read: read.filter((b) => b.ok).length, readPass: read.filter((b) => b.pass !== null && b.pass <= 60).length, readPasses: read.map((b) => b.pass) };
       }
+      // (Hands-off, round 8's "the opener gives nothing to a run that does nothing": a pass by 20 s as written; as read,
+      // one from run 1's 20 s quiet to 40 s, and whether it is the opener's.)
+      const gift = { written: 0, writtenOpener: 0, read: 0, readOpener: 0, passes: [] as (number | null)[], by: [] as (string | null)[] };
       for (const pilot of ['line', 'hands-off']) {
         let off = 0;
         for (const sd of seeds) {
           const f = firstRun(M, pilot, sd, mi, LIVE);
+          if (pilot === 'hands-off') {
+            const b = barFirstMinute(f);
+            const r = barFirstMinuteRead(f);
+            const readers = f.field.filter((q: Any) => q.kind !== 'you' && q.reads);
+            const opener = readers[readers.length - 1]?.name;
+            const who = f.passes.find((p: Any) => p.tick === f.firstPass)?.name ?? null;
+            if (b.pass !== null && b.pass <= 20) {
+              gift.written++;
+              if (who === opener) gift.writtenOpener++;
+            }
+            gift.by.push(who);
+            if (r.pass !== null && r.pass <= 40) {
+              gift.read++;
+              if (r.name === opener) gift.readOpener++;
+            }
+            gift.passes.push(b.pass);
+          }
           const you = { time: f.time, distance: f.distance };
           const ahead = f.field.filter((q: Any) => q.kind !== 'you' && M.standing.aheadOf({ time: q.time, distance: q.distance }, you)).length;
           if (ahead + 1 > 3) off++;
@@ -104,10 +127,13 @@ if (WIDE > 0) {
         }
         w.floor[pilot] = off;
       }
+      w.gift = gift;
       out.wide[name][id] = w;
       const pace = M.field.FIRST_RUN_PACE[id];
       const lm = med(w.line);
-      console.log(`  ${id.padEnd(12)} first minute clumsy ${w.first['clumsy-prompted'].ok}/${WIDE} (pass ${w.first['clumsy-prompted'].pass}), novice ${w.first['novice-prompted'].ok}/${WIDE} (pass ${w.first['novice-prompted'].pass}); off the podium line ${w.floor.line}/${WIDE}, hands-off ${w.floor['hands-off']}/${WIDE}; line median ${t1(lm)} s, ${((lm / pace - 1) * 100).toFixed(1)}% off ${pace}`);
+      const fc = w.first['clumsy-prompted'];
+      const fn = w.first['novice-prompted'];
+      console.log(`  ${id.padEnd(12)} first minute as written clumsy ${fc.ok}/${WIDE} (pass ${fc.pass}), novice ${fn.ok}/${WIDE} (pass ${fn.pass}); as read clumsy ${fc.read}/${WIDE} (pass ${fc.readPass}), novice ${fn.read}/${WIDE} (pass ${fn.readPass}); off the podium line ${w.floor.line}/${WIDE}, hands-off ${w.floor['hands-off']}/${WIDE}; hands-off given a pass by 20 s ${gift.written}/${WIDE} (the opener's ${gift.writtenOpener}), as read by 40 s ${gift.read}/${WIDE} (the opener's ${gift.readOpener}); line median ${t1(lm)} s, ${((lm / pace - 1) * 100).toFixed(1)}% off ${pace}`);
     }
   }
 }

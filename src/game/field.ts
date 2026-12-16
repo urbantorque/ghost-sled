@@ -141,6 +141,14 @@ export const FIELD_SPACING_S = 1;
 export const FIELD_SPACING = 25;
 /** Candidates this close to a role's target (seconds) tie, and the seeded generator picks. */
 export const FIELD_TIE_S = 1.5;
+/** A first run on a bundled mountain (round 12, p1): its riders read you from the line (pacer.ts), and the quickest of
+ *  them, the opener, leaves a moment before you and never rides faster than its own record while it answers you. An
+ *  opener whose record went down in its start (its first FIRST_CLEAN_M metres, about 7 s) is passed in the start's
+ *  muted seconds and rides on behind: Pinecrest's on the pools made on the window fell at 83 m, and every pilot passed
+ *  it by 5.4 s. Inside its role's window the opener is taken from riders with a clean start first. (A rule reaching to
+ *  600 m, past run 1's 20 s quiet, moved Sakura's opener too, and its first minute as written went from 7 to 2 of 12:
+ *  notes/r12-p1.md "Pinecrest's first minute".) */
+export const FIRST_CLEAN_M = 200;
 
 /**
  * A pool ghost's predicted finish time in seconds: its finish tick when the pool says, else its pace
@@ -247,6 +255,8 @@ interface Role {
   target: number;
   lo: number;
   hi: number;
+  /** A first run's opener (round 12, p1): taken with a clean start first (FIRST_CLEAN_M). */
+  clean?: boolean;
 }
 
 /** The roles in priority order (a field shorter than 5 keeps the first ones). */
@@ -290,7 +300,10 @@ function firstRoles(a: number, count: number): Role[] {
   const more = [1.05, 1.24, 1.12, 1.3];
   for (let k = 0; all.length < count; k++) all.push({ role: 'opener', target: more[k % more.length] * a, lo: 1.02 * a, hi: 1.4 * a });
   const order: Record<GhostRole, number> = { opener: 0, pack: 1, pace: 2 };
-  return all.slice(0, Math.max(0, count)).sort((x, y) => order[x.role] - order[y.role] || y.target - x.target);
+  const out = all.slice(0, Math.max(0, count)).sort((x, y) => order[x.role] - order[y.role] || y.target - x.target);
+  // (Round 12, p1: the last, the quickest, is the pacer's opener, pacer.ts openerOf: the last of the riders who read you.)
+  if (out.length >= 3) out[out.length - 1].clean = true;
+  return out;
 }
 
 /** The window after k widenings: 25% wider each time about its middle. */
@@ -323,6 +336,11 @@ function check(record: string | undefined | null): { distance: number; time: num
   } catch {
     return null;
   }
+}
+
+/** A rider who did not go down in its first FIRST_CLEAN_M metres (a pool from before falls were recorded has none). */
+function cleanStart(g: PoolGhostData): boolean {
+  return !(g.falls ?? []).some((m) => m < FIRST_CLEAN_M);
 }
 
 /** The candidate ladder (see the header): never a ghost of a different non-plain mood. */
@@ -402,8 +420,11 @@ export function pickField(i: FieldInput): FieldPick[] {
     let widened = false;
     for (let k = 0; k <= 3 && !found; k++) {
       const w = widen(r, k);
-      const all = cands.filter((g) => timeOf(g) >= w.lo && timeOf(g) <= w.hi && fits(g));
-      if (!all.length) continue;
+      const any = cands.filter((g) => timeOf(g) >= w.lo && timeOf(g) <= w.hi && fits(g));
+      if (!any.length) continue;
+      // (Round 12, p1: a first run's opener with a clean start first, FIRST_CLEAN_M; the window as it was.)
+      const clean = r.clean ? any.filter(cleanStart) : any;
+      const all = clean.length ? clean : any;
       // A signature rider in the window rides before the crowd (round 5): the race is people you come to
       // know. Only inside the role's own window, so the pace of the field is unchanged.
       const named = all.filter((g) => riderByName(g.name) !== null);
