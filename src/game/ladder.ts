@@ -204,8 +204,13 @@ export function settleClimb(d: SaveData, key: string, board: Board, version: num
   // Where the run set out from, and where the save stands now (the same, on a first settle).
   const firstRide = run.rides !== undefined && run.rides <= 1 && !atStart && !run.bestBefore;
   const placed = firstRide ? spot : held;
-  const start: Climb = atStart ?? { v: version, ...(placed.rank !== null ? { rung: placed.rank } : {}), ...(placed.top ? { top: true } : {}) };
-  const was: Climb = d.climb?.[key] ?? start;
+  // (Round 12, p1, F3: the bundled pools were made again at the same sim version, so a Climb kept from before was placed
+  // on another board. Where your best as the run started already ranks higher on this board than the Climb's rung, that
+  // rank is held as an old save's is: neither paid again nor claimed as this run's. A rung held above where the best
+  // ranks now stays held, as before. On one board the two never differ, so nothing else moves.)
+  const lift = (c: Climb): Climb => (c.rung !== undefined && held.rank !== null && held.rank < c.rung ? { ...c, rung: held.rank, ...(held.top ? { top: true } : {}) } : c);
+  const start: Climb = atStart ? lift(atStart) : { v: version, ...(placed.rank !== null ? { rung: placed.rank } : {}), ...(placed.top ? { top: true } : {}) };
+  const was: Climb = lift(d.climb?.[key] ?? start);
   const stageMedals = stageSeconds(run.ticks).map((s, i) => (run.rides !== undefined && run.rides < 2 ? 0 : stageMedal(s, board.stages[i] ?? null)));
   const runMedal = board.run ? medalFor(run.standing.time, board.run) : 0;
   const c: Climb = { ...was, v: version };
