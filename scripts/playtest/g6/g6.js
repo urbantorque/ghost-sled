@@ -214,6 +214,9 @@ async (page) => {
         };
         const dts = L.dt.slice(1);
         const r = { script1x: sum(L.script, throttle), gpu: sum(L.gpu), dt: sum(dts), fps: dts.length ? +((1000 * dts.length) / dts.reduce((x, y) => x + y, 0)).toFixed(1) : null, over50: dts.filter((x) => x > 50).length, raw: { script: L.script.map((x) => +(x / throttle).toFixed(2)), gpu: L.gpu.map((x) => +x.toFixed(2)), dt: dts.map((x) => +x.toFixed(1)) } };
+        if (L.calls.length) r.draws = { calls: sum(L.calls), tris: sum(L.tris) };
+        L.calls.length = 0;
+        L.tris.length = 0;
         L.script.length = 0;
         L.gpu.length = 0;
         L.dt.length = 0;
@@ -407,12 +410,12 @@ async (page) => {
   p.on('console', (m) => {
     if (m.type() === 'error' || m.type() === 'warning') errors.push(m.type() + ': ' + m.text().slice(0, 300));
   });
-  await p.addInitScript((keep) => {
+  await p.addInitScript(([keep, draws]) => {
     // (Both builds share an origin: each page starts as a first visit, or with the save the session mode put in.)
     try {
       if (!keep) localStorage.clear();
     } catch {}
-    const L = (window.__g6 = { on: false, script: [], gpu: [], dt: [], scale: {}, gs: [], ds: [], hooks: {}, hooked: false });
+    const L = (window.__g6 = { on: false, script: [], gpu: [], dt: [], scale: {}, gs: [], ds: [], hooks: {}, hooked: false, calls: [], tris: [] });
     let last = performance.now();
     const tick = (t) => {
       const a = window.__gs;
@@ -420,11 +423,25 @@ async (page) => {
         L.hooked = true;
         const orig = a.frame;
         a.frame = function (now) {
+          // (Round 12, the m2b lane: `draws: true`, each frame's draw calls and triangles, every render call of the frame
+          // summed (the renderer's count held from the frame's start to its end), so a part's take says what was drawn.)
+          const info = draws && a.world && a.world.renderer ? a.world.renderer.info : null;
+          if (info) {
+            info.autoReset = false;
+            info.reset();
+          }
           const t0 = performance.now();
           try {
             return orig.call(this, now);
           } finally {
             if (L.on) L.script.push(performance.now() - t0);
+            if (info) {
+              if (L.on) {
+                L.calls.push(info.render.calls);
+                L.tris.push(info.render.triangles);
+              }
+              info.autoReset = true;
+            }
           }
         };
         const gt = a.gpuTimer;
@@ -449,7 +466,7 @@ async (page) => {
       requestAnimationFrame(tick);
     };
     requestAnimationFrame(tick);
-  }, c.mode === 'session' || !!c.cruiseSave);
+  }, [c.mode === 'session' || !!c.cruiseSave, !!c.draws]);
   if (c.mode === 'session') return JSON.stringify(await session(p, ctx, c, errors));
   // (Round 12, the m2 lane: `cruiseSave`, the cruise on a returning player's save, as the session puts it in, so the run
   // is a save's next and not a first: from run 2 Lanternfall's first gate stands at 575 m, and the arch tags and their row

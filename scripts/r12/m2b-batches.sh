@@ -66,7 +66,7 @@ case "$b" in
     x="${b#session-}"
     m="${x%-*}"
     r="${x#*-}"
-    G6_R0=$((r - 1)) G6_EXTRA="{ mode: 'session', afterLine: 2.5 }" G6_PAGE_S=900 \
+    G6_R0=$((r - 1)) G6_EXTRA="{ mode: 'session', afterLine: 2.5, draws: true }" G6_PAGE_S=900 \
       bash scripts/playtest/g6/g6.sh "$BASE" "$HEAD" "$G/m2b/session" "$m" 1 "r12-m2b-$b" "$PORT" ;;
   smoke-session)
     # (One head page to check g6.js's afterLine and keepJob: Pinecrest, two runs, the second timed, a short ride.)
@@ -77,7 +77,7 @@ case "$b" in
     F4_PAGE_S=600 bash scripts/r12/f4-pages.sh "$J" "$D" "$HEAD" "$HEAD" "r12-m2b-$b" "$PORT" ;;
   jobsession-*)
     m="${b#jobsession-}"
-    G6_EXTRA="{ mode: 'session', afterLine: 2.5, keepJob: { run: 2, steps: 0.6, max: 6, startS: 5 } }" G6_PAGE_S=900 \
+    G6_EXTRA="{ mode: 'session', afterLine: 2.5, draws: true, keepJob: { run: 2, steps: 0.6, max: 6, startS: 5 } }" G6_PAGE_S=900 \
       bash scripts/playtest/g6/g6.sh "$BASE" "$HEAD" "$G/m2b/jobsession" "$m" 1 "r12-m2b-$b" "$PORT" ;;
   turns)
     # (f4's turns-4090e4bd, m2's lantern-turns2 code: 0.6 s turns, Low reached, 6x. Its ten pages not taken: the second
