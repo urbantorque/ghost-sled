@@ -621,7 +621,7 @@ its colours.
   the results say them, but for the run's one goal, as Ride named it (round 12): from a save's second run, once, a race
   card after the start call, its line four words or fewer ("Beat 2 more ghosts / Frostfang opens", "Beat your best /
   2:16.1", or "2:16.1, before the update" for a best from before it, "Mission / Ride 2,000 m"); when the call names the
-  goal's rider the call is its card ("Beat Bram Oakhollow / 2:23.6"). Dropped, the results name it. An unlock or mission
+  goal's rider the call is its card ("Beat Bram Oakhollow / 2:16.4"). Dropped, the results name it. An unlock or mission
   goal is marked in the run by that card alone. In the last 300 m the goal's rider holds the race pill while within 3 s
   (kept to 4.5 s once held), unless a rider just ahead of you, within 1 s, is the race for the next place. A race
   starting says whom and what ("Beat Juno in 300 m / Reach the pillars first"; with its rider level with you or behind,
