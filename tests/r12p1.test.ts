@@ -5,11 +5,14 @@ import { describe, expect, it } from 'vitest';
 import { FIRST_CLEAN_M, FIRST_RUN_PACE, type FieldInput, finishZOfKey, pickField, poolTime } from '../src/game/field';
 import type { PoolGhostData } from '../src/game/ghostdata';
 import { RUNG_GIFTS, STAGES, TOP_GIFTS, boardOf, medalsHeld, settleClimb, spotOn, stageMedal } from '../src/game/ladder';
+import { OPENER_END_T, OPENER_MUTED_S, openerEnd } from '../src/game/pacer';
 import { ChaosEvent, Mood } from '../src/sim/chaos';
 import { poolFor } from '../src/game/pools';
 import { SAVE_KEY, SaveStore, defaultSave } from '../src/game/save';
+import { START_TICKS } from '../src/game/race';
 import { withSlowRiders } from '../src/game/slowriders';
 import { withheldRiders } from '../src/game/twelve';
+import { RACE_FROM_S } from '../src/game/voice';
 import { MOUNTAINS } from '../src/sim/mountains';
 import { isWindowRecord, recordFromString, recordToString, replayRecord } from '../src/sim/replay';
 import { SIM_VERSION } from '../src/sim/sim';
@@ -237,10 +240,11 @@ describe("a grudge or a called rider saved before F3, and the pool's rider of th
     });
 });
 
-describe("a first run's opener (field.ts FIRST_CLEAN_M): Pinecrest's first minute after F3", () => {
+describe("a first run's opener (field.ts FIRST_CLEAN_M, pacer.ts openerEnd): Pinecrest's first minute after F3", () => {
   // (p1, after F3: the opener of a first run is its last reader, the quickest record (pacer.ts openerOf), and for its
   // first seconds it never rides faster than that record. On the pools made on the window Pinecrest's was Pip Thistle,
-  // whose record falls at 83 m, and every pilot passed it in the start's muted seconds.)
+  // whose record falls at 83 m, and every pilot passed it in the start's muted seconds. And a save's run 1 holds its race
+  // until 20 s (voice.ts RACE_FROM_S), so the pass the opener gives must come after that to be seen.)
   const full = (id: string): PoolGhostData[] => withSlowRiders((JSON.parse(readFileSync(join(process.cwd(), 'src', 'data', 'ghosts', `${id}.json`), 'utf8')) as { ghosts: PoolGhostData[] }).ghosts, id);
   const first = (pool: readonly PoolGhostData[], id: string, seed: number, p: Partial<FieldInput> = {}): FieldInput => ({ pool, finishZ: finishZOfKey(id), kind: 'pool', mood: Mood.None, event: ChaosEvent.None, count: 5, anchor: 0, seed, bestScore: 0, you: null, grudge: null, friend: null, key: id, withheld: withheldRiders(undefined), ...p });
   const seeds = Array.from({ length: 12 }, (_, k) => 1234 + 37 * k);
@@ -292,5 +296,14 @@ describe("a first run's opener (field.ts FIRST_CLEAN_M): Pinecrest's first minut
         expect(pickField(first(pool, m.id, seed, later)).map((p) => p.record), `${m.id} ${seed}`).toEqual(pickField(first(noFalls(pool), m.id, seed, later)).map((p) => p.record));
       }
     }
+  });
+
+  it("run 1's opener answers you for 20 s once its race is there; run 2's and from run 3 as round 8 timed them", () => {
+    expect(OPENER_MUTED_S * 60).toBe(START_TICKS);
+    expect(RACE_FROM_S[1]).toBe(20);
+    expect(openerEnd(RACE_FROM_S[1])).toBe((20 + OPENER_END_T) * 60);
+    expect(openerEnd(RACE_FROM_S[2])).toBe(OPENER_END_T * 60);
+    expect(openerEnd(RACE_FROM_S[3] ?? 0)).toBe(OPENER_END_T * 60);
+    expect(openerEnd(0)).toBe(1200);
   });
 });

@@ -2444,6 +2444,8 @@ export class App {
     const field = this.pickField(chaos);
     this.promised = null;
     this.ghosts.setField(field);
+    // (Round 12, p1: a first run's opener answers you until its seconds after the race arrives, pacer.ts openerEnd.)
+    this.ghosts.raceFromS = RACE_FROM_S[d.runs + 1] ?? 0;
     // (Round 11, the smooth4 lane: the world's ghosts are set on the first frame after the click, startNext below.)
     // The mountain's graveyards, from where the whole pool fell (not the field's): cairns on the bank,
     // and a beat for riding past each alive. Set every run ([] clears the last mountain's).

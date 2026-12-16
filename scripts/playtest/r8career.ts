@@ -71,6 +71,7 @@ export interface Mods {
   /** (Round 12) The game's live rules (windowrules.ts, f2's), null on a build without them, and the sim's mech. */
   rules: Any | null;
   mech: Any | null;
+  voice: Any | null;
   /** Each bundled mountain's pool as the app holds it: with its slow riders (app.ts poolFor). */
   pools: Record<string, Any[]>;
 }
@@ -127,6 +128,7 @@ export async function loadMods(root: string, imp?: (p: string) => Promise<Any>):
     album: existsSync(resolve(at, 'src/game/album.ts')) ? await load('src/game/album.ts') : null,
     rules: existsSync(resolve(at, 'src/game/windowrules.ts')) ? await load('src/game/windowrules.ts') : null,
     mech: existsSync(resolve(at, 'src/sim/mech.ts')) ? await load('src/sim/mech.ts') : null,
+    voice: existsSync(resolve(at, 'src/game/voice.ts')) ? await load('src/game/voice.ts') : null,
     pools: {},
   };
   for (const mt of m.mountains.MOUNTAINS) {
@@ -341,6 +343,9 @@ interface PlannedRun {
   /** (Round 12, r1) The rival probe as the app sets it on the game's live rules: the ghosts' gift with round 11's
    *  rules, and the window's own duels rule where the build has it (windowrules.ts duelsOn). */
   live?: boolean;
+  /** (Round 12, p1) The seconds the run holds its race on the game's live rules (voice.ts RACE_FROM_S: a save's run 1
+   *  until 20 s, run 2 until 6 s), as app.ts startRun gives the field (ghosts.ts raceFromS). Round 8's rules: none. */
+  raceFrom?: number;
 }
 
 interface RodeRun {
@@ -385,6 +390,8 @@ function ride(M: Mods, p: PlannedRun): RodeRun {
   src.spend = made.spend;
   const gm = new M.ghosts.GhostManager();
   gm.setField(p.entries);
+  // (Round 12, p1: when the run's race arrives, as app.ts startRun tells the field: the opener answers from then.)
+  gm.raceFromS = p.raceFrom ?? 0;
   for (const t of gm.tracks) {
     let tr: Traj;
     try {
@@ -786,7 +793,7 @@ export function career(M: Mods, o: CareerOptions): CareerRun[] {
     let extra: Any = M.almanac ? { charmPool: M.almanac.almanacPool(d), charmGates: M.almanac.almanacGates(d), firstRun: d.runs === 0 } : undefined;
     // (Round 12, r1: the game's live rules, as app.ts runExtra hands them.)
     if (o.rules === 'live') extra = { ...(extra ?? {}), ...(M.rules ? M.rules.liveRules(d.runs) : M.mech ? { mech: { lines: d.runs + 1 >= M.mech.LINES_RUN } } : {}) };
-    const rode = ride(M, { pilot: o.pilotAt ? o.pilotAt(n) : o.pilot, pilotSeed, key, mountain, mi, chaos, sled: d.sled, entries, maxSeconds: o.maxSeconds ?? 600, extra, live: o.rules === 'live' });
+    const rode = ride(M, { pilot: o.pilotAt ? o.pilotAt(n) : o.pilot, pilotSeed, key, mountain, mi, chaos, sled: d.sled, entries, maxSeconds: o.maxSeconds ?? 600, extra, live: o.rules === 'live', raceFrom: o.rules === 'live' ? raceFromOf(M, d.runs + 1) : 0 });
     const f = rode.facts;
     const sim = rode.sim;
     const you = { time: f.time, distance: f.distance };
@@ -1041,6 +1048,11 @@ export function career(M: Mods, o: CareerOptions): CareerRun[] {
     }
   }
   return out;
+}
+
+/** The seconds a save's run (1-based) holds its race (voice.ts RACE_FROM_S); none on a build without it. */
+function raceFromOf(M: Mods, run: number): number {
+  return M.voice?.RACE_FROM_S?.[run] ?? 0;
 }
 
 /** The field the app would lay (app.ts pickField). */
@@ -1426,7 +1438,10 @@ export function firstRun(M: Mods, pilot: string, seed: number, mi = 0, live = fa
   const entries = fieldFor(M, d, { key: mountain.id, pool: M.pools[mountain.id], chaos, kind: 'pool', duel, promised: null });
   let extra: Any = M.almanac ? { charmPool: M.almanac.almanacPool(d), charmGates: M.almanac.almanacGates(d), firstRun: true } : undefined;
   if (live) extra = { ...(extra ?? {}), ...(M.rules ? M.rules.liveRules(d.runs) : M.mech ? { mech: { lines: d.runs + 1 >= M.mech.LINES_RUN } } : {}) };
-  return ride(M, { pilot, pilotSeed: seed, key: mountain.id, mountain, mi, chaos, sled: 0, entries, maxSeconds: 600, extra, coach: true, live }).facts;
+  // (Round 12, p1: on the live rules Pinecrest's first run is a save's run 1, and its race is held, voice.ts RACE_FROM_S. A
+  // mountain past Pinecrest opens on passes, so its first run is a save's run 2 at the soonest (Frostfang, 4 passes) and
+  // mostly run 3 or later, with the race from the start; it is ridden here with none held.)
+  return ride(M, { pilot, pilotSeed: seed, key: mountain.id, mountain, mi, chaos, sled: 0, entries, maxSeconds: 600, extra, coach: true, live, raceFrom: live && mi === 0 ? raceFromOf(M, 1) : 0 }).facts;
 }
 
 /** The race's floor (round 8, phase 3): each pilot's place on run 1 of every mountain, a fresh save's field, as the

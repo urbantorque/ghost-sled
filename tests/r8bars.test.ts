@@ -1,7 +1,7 @@
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { barDecisions, barExpression, barFirstMinute, barNoDeadRuns, barOneRunAway, barStillNew, career, clumsyFinishes, firstRun, loadMods } from '../scripts/playtest/r8career';
+import { barDecisions, barExpression, barFirstMinute, barFirstMinuteRead, barNoDeadRuns, barOneRunAway, barStillNew, career, clumsyFinishes, firstRun, loadMods } from '../scripts/playtest/r8career';
 
 // Round 8's bars (prompts/round-8-beauty-and-the-hook.md section 2), at a size the suite can ride: one career of
 // the mid pilot (50 runs, the Daily from its second day and the Cup from its second week), first runs by the
@@ -94,13 +94,23 @@ describe('round 8 bars', () => {
     for (const seed of [1234, 1271]) expect(barFirstMinute(firstRun(M, 'novice-prompted', seed)).pass ?? 99).toBeLessThanOrEqual(20);
   });
 
+  // (Round 12, p1: the first minute as the live game shows a save's run 1. q1 holds the race, its pill, names and pass
+  // words, until 20 s (voice.ts RACE_FROM_S), so the pass that counts is the first after that, inside the minute
+  // (r8career barFirstMinuteRead). The opener had stopped answering as that race came in; on run 1 it now answers until
+  // 20 s after it (pacer.ts openerEnd). Over 12 seeds on Pinecrest, the clumsy pilot 9 on round 11's pools, 9 on the new,
+  // 11 with the opener's two rules; the novice 12, 10, 11 (its miss a dash at 64.8 s). notes/r12-p1.md.)
+  it('first minute as read: on the live rules, a pass after run 1\'s 20 s quiet, a perfect by 45 s, a dash by 60 s', () => {
+    for (const pilot of ['clumsy-prompted', 'novice-prompted']) for (const seed of [1234, 1271]) expect(barFirstMinuteRead(firstRun(M, pilot, seed, 0, true)).ok, `${pilot} ${seed}`).toBe(true);
+  });
+
   // (Round 12, p1: not met once Pinecrest's first-run opener is taken with a clean start (field.ts FIRST_CLEAN_M). A
   // hands-off run passes Nessa Lumen at 8.7 s on all 12 seeds: its record is no quicker off the line than a run that
   // does nothing, and the opener's 6 m lead runs down as it picks up again. The opener it replaced, Pip Thistle, fell at
   // 83 m and was passed in the muted start, so the bar held by an opener that gave no one anything. On the new pools
   // the other seven mountains' openers give this pass already, on 5 to 12 of 12 seeds; on round 11's pools a hands-off
-  // run had one on every mountain but Pinecrest and Ember. As read on run 1 the pass falls in the 20 s quiet.
-  // notes/r12-p1.md.)
+  // run had one on every mountain but Pinecrest and Ember. As read on run 1 the pass falls in the 20 s quiet: the first
+  // a hands-off run sees comes at 20.0 to 22.5 s, the opener's on 6 of 12, where it came at 20.8 to 26.0 s from the
+  // string. notes/r12-p1.md.)
   it.fails('first minute: the opener gives nothing to a run that does nothing (no pass by 20 s hands-off)', () => {
     for (const seed of [1234, 1271]) expect(barFirstMinute(firstRun(M, 'hands-off', seed)).pass ?? 99).toBeGreaterThan(20);
   });
