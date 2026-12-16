@@ -7789,3 +7789,69 @@ for each run, set pieces as the peaks, and room on the GPU spent on a sharper pi
        3. `qa` runs last, on the candidate with `p1` merged.
      - *For the owner:* the crashes come with our load and without it. The driver at `...8ac8` is unnamed: the
        minidumps need admin to read. The report says so again.
+
+481. **F3 made with no handling switch, and Pinecrest's first minute kept** (`p1`, merged at `b6343464`; the critic's
+     second read mended at `9cdd07ef`; `notes/r12-p1.md`).
+     - *The pools.* The eight are made again on the window (`npm run generate-ghosts -- --five --window`): 406 records,
+       each with bit 30, each replaying to its own ride's hash before any file is written. `SIM_VERSION` stays 10.
+       Round 11's pools are kept as fixtures (`tests/fixtures/pools-r11`). The files were checked whole after the blue
+       screens, and were not made twice.
+       - Lanternfall's riders now steer for the arches that are drawn. Every record's first gate is at 575 m, and the
+         lanes there read 4 / 26 / 20 (left, middle, right) where they read 0 / 43 / 7.
+       - The stage medals move by up to 4.8 s: Lanternfall's bronze is harder, Pinecrest's gold 2.7 s kinder. The
+         best-pay bound falls from 684 to 645. The Twelve's first nine places reorder, and its first rung is Bram
+         Oakhollow at 2:16.4 (ART.md 10's card example follows).
+       - Market Day's pool bar reads 12 of 53 (3 before). The Serac and the Horseshoe stand at 85% and 52%.
+     - *Three rules the new pools need:*
+       - One name rides once (`field.ts`). A grudge or a called rider saved before keeps its old record, and the
+         pool's rider of that name is left out of the field. When the run's goal promises that name's new record, the
+         promised rider rides and the grudge sits that field out, kept unchanged (`settle.ts`, the `aside` outcome).
+       - A slow rider saved as a grudge or a call before keeps the pace it beat you at, from its saved time
+         (`slowriders.ts paceFromSaved`), on the eight bundled mountains only. Its inputs replay exactly (201).
+       - A Climb carries the mark of the board it was settled on (`ladder.ts boardMark`). A Climb from another board,
+         or from before marks, is lifted once to where the best ranks now: a run that betters nothing pays nothing,
+         where it paid up to 120 gifts. On its own board, rungs a closed tab left owed are still paid.
+     - *Pinecrest's first minute.* On the new pools Pip Thistle became the first run's opener, and its record falls at
+       83 m. Every pilot passed it in the muted start and then led the field: the clumsy pilot met the first minute on
+       5 of 12 seeds, where it had met it on 11. And on run 1 the opener's 20 s ended just as q1's race arrived, so even
+       a good opener's pass fell in the quiet.
+       - The pick (`field.ts FIRST_CLEAN_M`): a first run's opener is taken from riders who read you and did not fall
+         in their first 200 m, inside the same window. Only Pinecrest's opener moves, to Nessa Lumen.
+       - The placement (`pacer.ts openerEnd` and `openerHeldS`; `ghosts.ts raceFromS`; `voice.ts raceFromFor`): on
+         run 1 on Pinecrest, whose race is held until 20 s, the opener answers you for 20 s from then, until 40 s.
+         Run 2 and later keep round 8's 20 s. So does a run 1 a link puts on another mountain: there, 40 s took the
+         line pilot's run onto the podium on the Old Run on 8 more seeds of 12, on Lanternfall 4 more and on Frostfang
+         2 more.
+       - The brief told `p1` to stop if the fix needed more than the first run's field. The placement is the first
+         run's opener, on run 1 only, and it touches no pool, medal, handling or sim. The pick alone meets the bar as
+         read on 7 and 8 of 12, so both are taken.
+       - On the live rules, 12 seeds, read as run 1 shows it (the first pass after 20 s): 11 of 12 for the clumsy
+         pilot and for the novice, where they were 9 and 10. As written: 7 and 11, where they were 5 and 11. The other
+         seven mountains' figures are unchanged.
+     - *The economy.* Run 1 rides another way through the logged slipstream bit, so the three cells nearest 464's bar
+       were priced again on the final code: d1-alt +9.2% (was +9.0%), d0-alt +8.5%, d2-alt +7.9%. The bar holds. Not
+       priced again: d1-open (+8.0%) and the five lower cells.
+     - *Bars marked, each with why* (`tests/r8bars.test.ts`, `it.fails`). Beside each, an `it` holds today's figure as
+       a floor, so a further slide fails.
+       - Frostfang and Sakura's podium floor and Gullhaven's steering pace: these follow the whole field over the whole
+         run on the new records, not the opener.
+       - "The opener gives nothing to a run that does nothing": a hands-off run passes Nessa Lumen at 8.7 s on every
+         seed, and on the new pools the other seven openers already give that pass. On run 1 it falls in the quiet.
+         The first pass a hands-off run sees comes at 20.0 to 22.5 s, the opener's on 6 of 12 (it waits for a rider
+         who has slowed), about as soon as before. Holding the opener's lead on a run that does nothing is the pacer's
+         lead-keeping on every first run.
+       - "Always one run away", 27 of 30. The career's run 1 is Pinecrest's first run, so every run after it goes
+         another way (30 of 30 with the old opener). The harness now reads goals as the game does. On the three misses
+         the only goals in reach are contracts another mountain serves, which the button never names (round 9).
+       - All four are read again when the pools are made after the owner's pick, if one comes.
+     - *Two critics, fresh and then the same one on the fixes.* The first read found three majors: one name riding
+       twice, old slow riders losing their pace, and the 40 s reaching a link's run 1 on any mountain. `p1` mended all
+       three, with five minors (`1b5e7234`). The second read found no major and three minors, mended here
+       (`9cdd07ef`): the grudge set aside was being retired; the 40 s went by the session's link, not the mountain;
+       and the app's pace calls were untested. Records and the sim are untouched (no change under `src/sim`,
+       `src/bot` or `src/data` past the pools).
+     - *The suite* on round-12 at `9cdd07ef`: 187 files passed, 3,208 tests passed, 4 expected to fail (r8bars),
+       119.0 s; tsc clean (`shots/r12/main/suite-p1.log`).
+     - *Docs* (`8a2d2c92`): README's generate-ghosts line now names `--five --window` and `SIM_VERSION` 10, and ART.md
+       10's card example reads 2:16.4. The F5 page is brought to `8a2d2c92` and adds run 1 on Pinecrest (item 13). The
+       build without the landing fix is made again on that head (`211bd977`, branch `r12-f5-nolanding`).
