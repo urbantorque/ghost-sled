@@ -98,10 +98,16 @@ GIVEUP=0
 # browser slot is free (a browser with the slot free is another project's). The take itself waits while any playwright
 # browser is open and keeps the lanes' turns (browser-slot.sh); after it, the look must show no browser at all, for up
 # to five minutes while the slot is held, or the slot is given back and the try is void.
+# (17 December, DECISIONS 480, after three bugchecks on 15 December: one lane at a time; before each take free memory
+# is read and the take waits while it is under 1.5 GB; and if the machine is not free (memory, another browser, the
+# battery, the heavy slot) for 20 minutes running, the sitting stops so the lane can hand back what it has.)
+free_mb() { powershell.exe -NoProfile -Command "[int]((Get-CimInstance Win32_OperatingSystem).FreePhysicalMemory/1024)" 2>/dev/null | tr -d '\r'; }
 wait_take() {
-  local last="" r
+  local last="" r since=""
   while :; do
     look; r=""
+    MEM=$(free_mb)
+    case "$MEM" in ''|*[!0-9]*) r=" memory unread" ;; *) [ "$MEM" -ge 1536 ] || r=" memory=${MEM} MB" ;; esac
     [ -n "${HS:-}" ] || r=" the look failed"
     [ "${BAT:-x}" = 2 ] || r="$r battery=$BAT"
     [ "${DOTA:-x}" = 0 ] || r="$r dota2=$DOTA"
@@ -111,8 +117,10 @@ wait_take() {
       [ -z "${TOPS:-}" ] || r="$r browsers=$TOPS (slot free)"
     fi
     [ -z "$r" ] && return 0
-    [ "$r" != "$last" ] && say "waiting:$r (cpu $CPU)"
+    [ "$r" != "$last" ] && say "waiting:$r (cpu $CPU, free ${MEM} MB)"
     last="$r"
+    [ -n "$since" ] || since=$(date +%s)
+    [ $(( $(date +%s) - since )) -ge 1200 ] && { say "not free for 20 minutes running:$r: stopping"; return 1; }
     [ "$(date +%s)" -gt "$DEADLINE" ] && { say "past the budget, still waiting:$r"; return 1; }
     sleep 15
   done
@@ -150,7 +158,7 @@ try() {
     [ "$k" = 20 ] && { say "$name: took $w, but after 5 min a browser is still up or the power is off (headless_shell=$HS browsers=$TOPS battery=$BAT): gave it back"; VOID=1; give "$name"; return 1; }
     sleep 15
   done
-  say "$name: took $w (cpu $CPU, battery $BAT)"
+  say "$name: took $w (cpu $CPU, battery $BAT, free $(free_mb) MB, headless_shell $HS, other browsers none)"
   playwright-cli -s="$S" open --config="$CFGS/$cfg" > "$dir/open.log" 2>&1 || { sleep 3; playwright-cli -s="$S" open --config="$CFGS/$cfg" >> "$dir/open.log" 2>&1; }
   look
   mine="$TOPS"
