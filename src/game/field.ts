@@ -357,6 +357,18 @@ export function pickField(i: FieldInput): FieldPick[] {
   const friend = i.friend && friendRec ? i.friend : null;
   const grudgeRec = i.grudge ? check(i.grudge.record) : null;
   const grudge = i.grudge && grudgeRec && i.grudge.record !== friend?.record && i.grudge.record !== you?.record ? i.grudge : null;
+  // The promised rider rides like a grudge: its own record, in the pack slot nearest its pace (placed below).
+  const promisedRec = i.promised ? check(i.promised.record) : null;
+  // (Never a withheld rider, whoever promised them: Run Again's promise of the ladder's next rider took The Hollow King
+  // into a field before his duel. r1, the recheck's n16, n18.)
+  const promised = i.promised && promisedRec && i.promised.record !== you?.record && !i.withheld?.includes(i.promised.name) ? i.promised : null;
+  // (Round 12, p1, F3: the bundled pools were made again at the same sim version, so a grudge or a called rider saved
+  // before keeps its old record, and still rides, while the pool's rider of that name rides a new one. One name rides
+  // once: the saved record, never the pool's other one beside it.)
+  const twins = new Map<string, string>();
+  if (promised) twins.set(promised.name, promised.record);
+  if (grudge) twins.set(grudge.name, grudge.record);
+  const twin = (g: PoolGhostData): boolean => twins.has(g.name) && twins.get(g.name) !== g.record;
 
   // The pool's candidates (your best and the friend never ride twice; the grudge may be picked here),
   // fastest first, each with its predicted time.
@@ -366,7 +378,7 @@ export function pickField(i: FieldInput): FieldPick[] {
   for (const g of i.pool) times.set(g, poolTime(g, fz));
   const timeOf = (g: PoolGhostData): number => times.get(g) ?? 0;
   const cands = fieldCandidates(i.pool, i.mood, i.event, count + 3)
-    .filter((g) => !i.withheld?.includes(g.name) && g.record !== you?.record && g.record !== friend?.record && timeOf(g) > 0)
+    .filter((g) => !i.withheld?.includes(g.name) && g.record !== you?.record && g.record !== friend?.record && !twin(g) && timeOf(g) > 0)
     .sort((x, y) => timeOf(x) - timeOf(y));
   const first = !(Number.isFinite(i.anchor) && i.anchor > 0);
   const recent = runs(i.recent);
@@ -457,11 +469,7 @@ export function pickField(i: FieldInput): FieldPick[] {
       } else tail = g;
     }
   }
-  // The promised rider rides like a grudge: its own record, in the pack slot nearest its pace.
-  const promisedRec = i.promised ? check(i.promised.record) : null;
-  // (Never a withheld rider, whoever promised them: Run Again's promise of the ladder's next rider took The Hollow King
-  // into a field before his duel. r1, the recheck's n16, n18.)
-  const promised = i.promised && promisedRec && i.promised.record !== you?.record && !i.withheld?.includes(i.promised.name) ? i.promised : null;
+  // The promised rider (promised, above) in the pack slot nearest its pace.
   if (promised && !out.some((p) => p.record === promised.record)) {
     let at = -1;
     let best = Infinity;
