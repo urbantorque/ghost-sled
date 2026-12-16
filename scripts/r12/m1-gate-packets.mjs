@@ -8,6 +8,7 @@
 //   node scripts/r12/m1-gate-packets.mjs <count dir> <gates dir> <neutral dir> <key.json> [--seed 12] [--part count|lf]
 //   --part count: the count's eight only, reader-01 to reader-08 (the gates sitting not yet sat); --part lf: Lanternfall's
 //   two only, reader-09 and reader-10, into the same neutral folder (nothing removed), their key in <key.json>.
+//   (m1b: LF_KEYS and LF_TOUCH name the gates jobs Lanternfall is read from; keys and touch390 by default.)
 import { copyFileSync, existsSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { readReport } from './q0-count-digest.mjs';
@@ -35,7 +36,7 @@ const count8 = [];
 if (part !== 'lf') for (let i = 0; i < 4; i++) count8.push(pick[0][i], pick[1][i]);
 
 const lf = [];
-for (const [job, form] of part === 'count' ? [] : [[process.env.LF_KEYS || 'keys', 'keys 1280x720'], ['touch390', 'touch 390x844']]) {
+for (const [job, form] of part === 'count' ? [] : [[process.env.LF_KEYS || 'keys', 'keys 1280x720'], [process.env.LF_TOUCH || 'touch390', 'touch 390x844']]) {
   const R = readReport(join(gatesDir, job, 'result.json'));
   const L = (R.loads || []).find((l) => l.m === 4);
   if (!L) { console.error(`no Lanternfall load in ${job}`); continue; }
