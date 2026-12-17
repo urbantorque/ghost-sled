@@ -2,7 +2,7 @@
 import { readFileSync } from 'node:fs';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { fitRow, keepTags, partTags } from '../src/render/archtags';
-import { NEWS_MS } from '../src/game/voice';
+import { NEWS_MS, NEWS_SETTLE_MS, RANK, ROW_LEAD_S, Voice, type Ask } from '../src/game/voice';
 import { PAID_LINE_WAIT_MS } from '../src/ui/fx';
 import { sheetGivesBack } from '../src/ui/kit9';
 import { Title } from '../src/ui/title';
@@ -196,5 +196,98 @@ describe("item 9 (f): the paid line's ordinary wait is one constant (fx.ts PAID_
     expect(fx).toContain(': PAID_LINE_WAIT_MS, dest: DEST.detailsPoints };');
     // (The definition and the take's line.)
     expect(fx.split('NEWS_MS + 1000').length - 1).toBe(2);
+  });
+});
+
+// ------------------------------------------------------------------------------- item 2: a pill and the row's reserve
+
+describe("item 2: a race's pill just come no longer holds the gate's row back (archtags.ts reserveGate, voice.ts change)", () => {
+  const FRAME = 1000 / 60;
+  const pill: Ask = { id: 'pill', place: 'top', rank: RANK.pill, sys: 'race', words: 'Suki_on_Skis 4 m ahead', settle: 150 };
+  const row: Ask = { id: 'row', place: 'low', rank: RANK.row, words: 'longer combos / a save each stage / faster boosts, no saves', hush: 'line' };
+  const rig = () => {
+    const v = new Voice();
+    v.log = true;
+    v.start(3);
+    let t = 0;
+    return { v, step: (ms = FRAME) => v.frame((t += ms)), now: () => t };
+  };
+
+  /** The trace (shots/r12/q5/looks/trace, Gablefall, a first visit's run 3), on the run's clock: the reckoning asked the
+   *  reserve from 0.53 s on a draft, not from 0.73 s as the draft ended, again from 0.98 s; the race's pill was asked from
+   *  0.55 s, under the reserve (it came up at 0.93 s); the row due at 2.02 s, its gate met ROW_LEAD_S later at the speed reckoned. `held`: as archtags.ts now asks it
+   *  (once begun, to the row's rise, and while the row waits asked). The seconds the row stands before its gate, and when
+   *  the pill came. */
+  const play = (held: boolean): { lead: number; pillAt: number; rowAt: number } => {
+    const { v, step, now } = rig();
+    const due = 2020;
+    const gate = due + ROW_LEAD_S * 1000;
+    let began = false;
+    let rowAt = -1;
+    let pillAt = -1;
+    while (now() < gate) {
+      const t = now();
+      const asked = t >= 530 && (t < 730 || t >= 980);
+      began ||= asked;
+      if (t < due ? asked || (held && began) : held && !v.stands('row')) v.reserve(RANK.row);
+      step();
+      if (now() >= 550) v.state(pill);
+      if (now() >= due) v.state(row);
+      if (pillAt < 0 && v.stands('pill')) pillAt = now();
+      if (rowAt < 0 && v.stands('row')) rowAt = now();
+    }
+    return { lead: (gate - rowAt) / 1000, pillAt, rowAt };
+  };
+
+  it('as it was: the pill came up in the reserve’s gap and its 1.5 s held the row under three seconds', () => {
+    const r = play(false);
+    expect(r.pillAt).toBeGreaterThan(730);
+    expect(r.pillAt).toBeLessThan(980);
+    expect(r.rowAt - r.pillAt).toBeGreaterThanOrEqual(NEWS_MS);
+    expect(r.lead).toBeLessThan(3);
+  });
+
+  it('held: the row is the one new thing at its due and stands three seconds and more; the pill comes 1.5 s after it', () => {
+    const r = play(true);
+    expect(r.rowAt).toBeLessThanOrEqual(2020 + NEWS_SETTLE_MS + 4 * FRAME);
+    expect(r.lead).toBeGreaterThanOrEqual(3);
+    expect(r.pillAt).toBeGreaterThanOrEqual(r.rowAt + NEWS_MS);
+  });
+
+  it('a pill’s change of rider waits under the reserve as a new pill does; a race’s rider (right of way) does not', () => {
+    const { v, step } = rig();
+    for (let i = 0; i < 60; i++) {
+      step();
+      v.state(pill);
+    }
+    expect(v.stands('pill')).toBe(true);
+    step(NEWS_MS);
+    v.state(pill);
+    // (Half a second of frames under the reserve, the change asked in each: it never goes. As it was, it went on its settle.)
+    let early = false;
+    for (let i = 0; i < 30 && !early; i++) {
+      v.reserve(RANK.row);
+      step();
+      v.state(pill);
+      early = v.change('pill', 'Mila 3 m ahead');
+    }
+    expect(early).toBe(false);
+    expect(v.change('pill', 'Mila 3 m ahead', true)).toBe(true);
+    // (Unreserved and 1.5 s on, a change goes, on its settle.)
+    step(NEWS_MS);
+    v.state(pill);
+    let went = false;
+    for (let i = 0; i < 30 && !went; i++) {
+      went = v.change('pill', 'Ravi 5 m ahead');
+      step();
+      v.state(pill);
+    }
+    expect(went).toBe(true);
+  });
+
+  it('archtags.ts holds the reserve from its start to the row’s rise, and while the row waits asked', () => {
+    const src = readFileSync('src/render/archtags.ts', 'utf8');
+    expect(src).toMatch(/if \(!due && \(g === this\.reserveGate \|\| rowReserveDue\(dz, speed, secs\)\)\) \{\s+this\.reserveGate = g;\s+voice\.reserve\(RANK\.row\);/);
+    expect(src).toMatch(/if \(!voice\.state\(this\.rowAsk\)\) \{[^}]*voice\.reserve\(RANK\.row\);\s+continue;/);
   });
 });

@@ -474,7 +474,9 @@ export class Voice {
 
   /**
    * A standing thing asks to change its words in place (the pill's rider): true when it may now. Read as the count
-   * reads it, a change of words is a new thing, so it waits for the 1.5 s rule; right of way never waits.
+   * reads it, a change of words is a new thing, so it waits for the 1.5 s rule; right of way never waits. Round 12 (q5):
+   * and, as any new thing under it, it waits under a lesson's or the gate's row's reserve (right of way does not: a race's
+   * rider is named as it changes).
    */
   change(id: string, words: string, right = false): boolean {
     if (!this.on) return true;
@@ -486,7 +488,7 @@ export class Voice {
     if (key === s.key) return true;
     const fresh = !this.back(key);
     if (!right && fresh) {
-      if (this.t - this.lastNew < NEWS_MS) return false;
+      if (this.t - this.lastNew < NEWS_MS || s.ask.rank < Math.max(this.reserved, this.reservedAsk)) return false;
       // (A change of words is new: it takes its turn in the news settle, by its rank, as any other new thing.)
       if (this.settleNow(this.t) === -1) this.newsOpen = this.t;
       if (this.settleNow(this.t) !== 1) {

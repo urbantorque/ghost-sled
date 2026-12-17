@@ -401,6 +401,11 @@ export class ArchTags {
   private coast: CoastTable | null = null;
   /** Round 12 (q2, e3): the gate whose row has come (the run's own gate object: a new run's gates are new). */
   private dueGate: CharmGate | null = null;
+  /** Round 12 (q5, qa's second fault): the gate whose row's reserve has begun. It holds to the row's rise: a draft's pull
+   *  or a take-off reckoned in and then out again no longer opens a gap a race's pill comes up in, its 1.5 s then holding
+   *  the row (Gablefall, a first visit's run 3: the reserve on at 0.53 s on a draft, off at 0.73 as it ended, the pill up
+   *  at 0.93, the row due at 2.02 and up at 2.62). */
+  private reserveGate: CharmGate | null = null;
   private coastCourse: Course | null = null;
   private coastTo(course: Course, gz: number, riderZ: number, dz: number, speed: number): number {
     if (dz > COAST_REACH_M || dz <= 0) return Infinity;
@@ -449,8 +454,12 @@ export class ArchTags {
       // (Once due it stays due to its gate: a sled slower than the coast's reckoning does not take its row away again.)
       const due = g === this.dueGate || rowDue(dz, speed, secs);
       if (due) this.dueGate = g;
-      // (The 1.5 s before the row: the Voice lets nothing new under it come, so the row is the one new thing.)
-      if (!due && rowReserveDue(dz, speed, secs)) voice.reserve(RANK.row);
+      // (The 1.5 s before the row: the Voice lets nothing new under it come, so the row is the one new thing. Once begun
+      // for a gate, it holds to the row's rise, q5.)
+      if (!due && (g === this.reserveGate || rowReserveDue(dz, speed, secs))) {
+        this.reserveGate = g;
+        voice.reserve(RANK.row);
+      }
       if (!due || dz < GONE_M) continue;
       // (Whole from its first frame; out over the last metres before the arch.)
       const a = Math.min(1, (dz - GONE_M) / (OUT_M - GONE_M));
@@ -497,7 +506,12 @@ export class ArchTags {
       // trace, and the gate did not read: where the row meets the chip's box and cannot clear it, the chip gives way, rank
       // 88 over 50.)
       this.rowAsk.hush = this.blockGate === g ? ROW_HUSH_CHIP : 'line';
-      if (!voice.state(this.rowAsk)) continue;
+      if (!voice.state(this.rowAsk)) {
+        // (Round 12, q5: asked and not yet up, it keeps its reserve: in the frames it waits for its settle, or for a
+        // thing in its place to have stood its turn, nothing new under it comes up first and holds it 1.5 s.)
+        voice.reserve(RANK.row);
+        continue;
+      }
       // (In the arches' order as the player sees them, so a parted row never swaps two.)
       const order = this.order;
       const ox = this.ox;

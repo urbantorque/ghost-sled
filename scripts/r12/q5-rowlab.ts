@@ -9,7 +9,7 @@
 import { writeFileSync } from 'node:fs';
 import { Bot } from '../../src/bot/bot';
 import { RANK, rowDue, rowReserveDue, Voice, type Ask } from '../../src/game/voice';
-import { COAST_REACH_M, rowSpeed } from '../../src/render/archtags';
+import { AIR_READY, COAST_REACH_M, rowSpeed } from '../../src/render/archtags';
 import { MOUNTAINS } from '../../src/sim/mountains';
 import { coastFrom, coastTable } from '../../src/sim/moments';
 import { ACTION_BIT, packInput, SPIRIT_BIT } from '../../src/sim/input';
@@ -58,8 +58,18 @@ interface Reck {
   name: string;
   speed(sim: Any): number;
   reserveSpeed?(sim: Any): number;
+  /** Once on for a gate, the reserve holds this many ticks past the last tick its reckoning asked for it (or to the due). */
+  latch?: number;
 }
-const RECKS: Reck[] = [{ name: 'today', speed: (sim) => rowSpeed(sim) }];
+/** The reserve's reckoning with a flight's headroom on the snow (what a take-off would add to the row's speed). */
+const flightRoom = (sim: Any): number => rowSpeed(sim) + (sim.s.grounded && !(sim.s.tumble > 0) ? AIR_READY : 0);
+const RECKS: Reck[] = [
+  { name: 'today', speed: (sim) => rowSpeed(sim) },
+  { name: 'hold1.5', speed: (sim) => rowSpeed(sim), latch: 90 },
+  { name: 'air', speed: (sim) => rowSpeed(sim), reserveSpeed: flightRoom },
+  { name: 'air+hold1.5', speed: (sim) => rowSpeed(sim), reserveSpeed: flightRoom, latch: 90 },
+  { name: 'air+latch', speed: (sim) => rowSpeed(sim), reserveSpeed: flightRoom, latch: 1e9 },
+];
 
 interface Track {
   v: Voice;
@@ -77,7 +87,7 @@ interface Out {
   pilot: string;
   gz: number;
   gateT: number;
-  recks: Record<string, { dueT: number; dueZ: number; dueV: number; dueAir: boolean; lead: number; minPill: number; minPillFrom: number }>;
+  recks: Record<string, { dueT: number; dueZ: number; dueV: number; dueAir: boolean; lead: number; minPill: number; minPillFrom: number; resT: number }>;
 }
 
 function ride(m: (typeof MOUNTAINS)[number], pilot: string, input: (sim: Any, ms: number) => number, bot?: (sim: Any) => Any): Out | null {
@@ -98,6 +108,8 @@ function ride(m: (typeof MOUNTAINS)[number], pilot: string, input: (sim: Any, ms
     }
   }
   const dueOf: Record<string, number> = {};
+  const resOf: Record<string, number> = {};
+  const resLast: Record<string, number> = {};
   const info: Record<string, { z: number; v: number; air: boolean }> = {};
   let gateT = -1;
   while (sim.tick < gateTicks && !sim.s.crashed) {
@@ -117,7 +129,10 @@ function ride(m: (typeof MOUNTAINS)[number], pilot: string, input: (sim: Any, ms
       }
       const rs = r.reserveSpeed ? r.reserveSpeed(sim) : sp;
       const rsecs = r.reserveSpeed ? (dz <= COAST_REACH_M ? coastFrom(table, sim.s.z, g.z, rs) : Infinity) : secs;
-      const reserve = !due && rowReserveDue(dz, rs, rsecs);
+      const asked = rowReserveDue(dz, rs, rsecs);
+      if (asked) resLast[r.name] = sim.tick;
+      const reserve = !due && (asked || (r.latch !== undefined && resLast[r.name] !== undefined && sim.tick - resLast[r.name] <= r.latch));
+      if (reserve && resOf[r.name] === undefined) resOf[r.name] = sim.tick;
       for (const tr of tracks[r.name]) {
         tr.v.frame(t);
         if (tr.pillFrom >= 0 && sim.tick >= tr.pillFrom && tr.v.state(PILL) && tr.pillAt < 0) tr.pillAt = sim.tick;
@@ -144,7 +159,7 @@ function ride(m: (typeof MOUNTAINS)[number], pilot: string, input: (sim: Any, ms
       }
     }
     const d = info[r.name];
-    out.recks[r.name] = { dueT: (dueOf[r.name] ?? -60) / 60, dueZ: d ? Math.round(d.z) : -1, dueV: d ? Math.round(d.v * 10) / 10 : -1, dueAir: d ? d.air : false, lead: base.standAt < 0 ? 0 : Math.round(((gateT - base.standAt) / 60) * 100) / 100, minPill: Math.round(minPill * 100) / 100, minPillFrom };
+    out.recks[r.name] = { dueT: (dueOf[r.name] ?? -60) / 60, dueZ: d ? Math.round(d.z) : -1, dueV: d ? Math.round(d.v * 10) / 10 : -1, dueAir: d ? d.air : false, lead: base.standAt < 0 ? 0 : Math.round(((gateT - base.standAt) / 60) * 100) / 100, minPill: Math.round(minPill * 100) / 100, minPillFrom , resT: (resOf[r.name] ?? -60) / 60 };
   }
   return out;
 }
@@ -173,8 +188,18 @@ export function main(recks: Reck[] = RECKS): Out[] {
 if (process.argv[1] && process.argv[1].endsWith('q5-rowlab.ts')) {
   const all = main();
   for (const o of all) {
-    const cells = Object.entries(o.recks).map(([k, r]) => `${k}: due ${r.dueT.toFixed(2)} s z ${r.dueZ} v ${r.dueV}${r.dueAir ? ' air' : ''} lead ${r.lead} pill-min ${r.minPill} (from ${r.minPillFrom.toFixed(1)})`);
+    const cells = Object.entries(o.recks).map(([k, r]) => `${k}: due ${r.dueT.toFixed(2)} s z ${r.dueZ} v ${r.dueV}${r.dueAir ? ' air' : ''} lead ${r.lead} pill-min ${r.minPill} (from ${r.minPillFrom.toFixed(1)}) res ${r.resT.toFixed(2)}`);
     console.log(`${o.m.padEnd(10)} ${o.pilot.padEnd(9)} gate ${o.gz} at ${o.gateT.toFixed(2)} s | ${cells.join(' | ')}`);
+  }
+  // (Each reckoning over every ride: the rows a pill can leave under 3 s, the shortest, the leads with no pill, and how
+  // long the reserve holds before the row is due.)
+  for (const name of Object.keys(all[0]?.recks ?? {})) {
+    const rs = all.map((o) => o.recks[name]);
+    const short = rs.filter((r) => r.minPill < 3).length;
+    const hold = rs.filter((r) => r.resT >= 0 && r.dueT >= 0).map((r) => r.dueT - r.resT);
+    const leads = rs.map((r) => r.lead).filter((l) => l > 0);
+    const mean = (xs: number[]): number => (xs.length ? xs.reduce((p, q) => p + q, 0) / xs.length : NaN);
+    console.log(`${name.padEnd(10)} rides ${rs.length}: a pill leaves under 3 s on ${short}, shortest ${Math.min(...rs.map((r) => r.minPill)).toFixed(2)} s; lead with no pill ${Math.min(...leads).toFixed(2)} to ${Math.max(...leads).toFixed(2)} s; the reserve holds ${Math.min(...hold).toFixed(2)} to ${Math.max(...hold).toFixed(2)} s, mean ${mean(hold).toFixed(2)} s`);
   }
   const j = opt('json', '');
   if (j) writeFileSync(j, JSON.stringify(all, null, 1));
