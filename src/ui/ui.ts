@@ -294,6 +294,9 @@ export class UI implements GameUI {
     // Menus are created before title/results for module wiring; keep them stacked on top.
     for (const e of [menus.pause.el, menus.sleds.el, menus.garage.el, menus.settings.el, menus.books.el]) this.el.insertBefore(e, this.menusAt);
     menus.onChange = () => this.syncInert();
+    // (Round 12, q5: Settings opened by a mouse, a tap or a reader's click, from the title: focus to the title's own as it
+    // closes, title.ts focusDefault.)
+    menus.giveDefault = () => this.title.focusDefault('door-settings', this.inputMode === 'touch');
     this.menus = menus;
     this.syncInert();
   }
@@ -380,6 +383,12 @@ export class UI implements GameUI {
     // Without ResizeObserver, measure on demand (still only after a change).
     if (this.occDirty && !this.occRO) this.measureOcc();
     return this.occ;
+  }
+
+  /** Round 12 (q5): the results' words (their moment's box, CSS px, and whether the results stand turned over) while the
+   *  results stand, measured after a layout (results.ts wordsBox), for the finish shot (world.ts FrameView.words). */
+  resultsWords(): Readonly<{ x0: number; x1: number; y1: number }> | null {
+    return this.results?.wordsBox() ?? null;
   }
 
   mirrorRect(): { x: number; y: number; w: number; h: number } | null {

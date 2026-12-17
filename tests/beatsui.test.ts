@@ -1540,6 +1540,33 @@ describe("The critics' recheck (q1)", () => {
     voice.stop();
   });
 
+  // (Round 12, q5, qa's sweep: the step of one said as the crash's is owed its pass back once on the screen, as the same
+  // step said by the rider's name is.)
+  it('q5: a single pass said as "The crash slowed you" leaves that rider owed a pass back, as the named step does', () => {
+    const owes = (p: ReturnType<typeof passHud>, name: string): boolean => (p.h as unknown as { book: { owed: Set<string> } }).book.owed.has(name);
+    const s = sit(3);
+    s.warm(2000);
+    const p = passHud(s);
+    (p.h as unknown as { slowAt: number }).slowAt = performance.now();
+    s.warm(2000);
+    p.pass('Juno Vale', false);
+    p.step(2, 3);
+    s.warm(300);
+    expect(s.said()).toContain('The crash slowed you');
+    expect(owes(p, 'Juno Vale')).toBe(true);
+    voice.stop();
+    // (The same step named, as before.)
+    const n = sit(3);
+    n.warm(2000);
+    const q = passHud(n);
+    q.pass('Juno Vale', false);
+    q.step(2, 3);
+    n.warm(300);
+    expect(says(n, 'Juno Vale')).toBe(true);
+    expect(owes(q, 'Juno Vale')).toBe(true);
+    voice.stop();
+  });
+
   // (The critic of q4, M3, M4 and minor 5.)
   it('q4: a step is the crash\'s only for passes after the save; a reader hears who or how many; a duel\'s rider is named', () => {
     const heard = (p: ReturnType<typeof passHud>): string[] => {
@@ -2755,6 +2782,94 @@ describe("The critics' recheck (q1)", () => {
     expect(u.card()).toContain('gs-first');
     u.notices.yieldToCrash();
     expect(h2[cardKey('lantern')]).toBe(1);
+  });
+
+  // (Round 12, q5, qa's sweep: what a screen reader hears of cards put by unseen, read from the polite line.)
+  const srOf = (n: Notices): string => ((n as unknown as { srEl: FakeEl }).srEl.textContent ?? '').trim();
+  /** A set piece's card standing on the top the whole time (a state, as the avalanche's corner is asked). */
+  const piece = (): Ask => ({ id: 'q5-piece', place: 'top', rank: RANK.piece, words: 'The avalanche' });
+
+  it("a first-time card the Voice drops before it is on stage is not heard: it is asked again and heard as it goes up (q5)", () => {
+    const s = sit(3);
+    const unmet: string[] = [];
+    s.notices.onUnshown = (what) => unmet.push(what);
+    // (A set piece's card standing the whole time: the lantern's card waits under it until the Voice drops it.)
+    s.states.push(piece());
+    s.warm(3000);
+    expect(s.notices.first('lantern')).toBe(true);
+    for (let i = 0; i < 1200 && unmet.length === 0; i++) s.step();
+    expect(unmet).toEqual(['lantern']);
+    expect(voice.drops.some((d) => d.id.includes('first') || /lantern/i.test(d.words))).toBe(true);
+    expect(srOf(s.notices)).toBe('');
+  });
+
+  it("a card once on stage, cut short and queued again, is not heard when it is let go: it was heard as it went up (q5, the critic's m5)", () => {
+    const s = sit(3);
+    s.warm(3000);
+    s.notices.toast('Mission complete', 'mission', 'Pass 3 ghosts');
+    for (let i = 0; i < 60; i++) s.step();
+    type B = { seen?: boolean; spec: unknown };
+    const n = s.notices as unknown as { cur: B | null; lose(q: B, now: number): void };
+    const b = n.cur;
+    expect(b?.seen).toBe(true);
+    // (Let go stale from the queue, lose.)
+    n.lose(b!, performance.now());
+    expect(srOf(s.notices)).toBe('');
+    // (One never on stage, let go, is heard, as before.)
+    n.lose({ ...b!, seen: false }, performance.now());
+    expect(srOf(s.notices)).toContain('Mission complete');
+    voice.stop();
+  });
+
+  it("the Voice's drop of a card once on stage, cut short and asking again, is not heard either (q5, the critic's m5)", () => {
+    const s = sit(3);
+    s.warm(3000);
+    type Hooks = { show?: () => void; cut?: () => void; drop?: () => void };
+    const hooks: Hooks[] = [];
+    const real = voice.event.bind(voice);
+    const spy = vi.spyOn(voice, 'event').mockImplementation((ask: Ask, h?: Hooks) => {
+      if (/Mission complete/.test(ask.words ?? '')) hooks.push(h ?? {});
+      return real(ask, h as never);
+    });
+    s.notices.toast('Mission complete', 'mission', 'Pass 3 ghosts');
+    for (let i = 0; i < 60; i++) s.step();
+    const n = s.notices as unknown as { cur: { seen?: boolean } | null };
+    expect(n.cur?.seen).toBe(true);
+    // (Cut short with time left: it goes back to wait its turn and asks again.)
+    hooks[hooks.length - 1].cut?.();
+    for (let i = 0; i < 30 && hooks.length < 2; i++) s.step();
+    expect(hooks.length).toBeGreaterThanOrEqual(2);
+    // (The Voice drops its second ask: not heard, it was as it went up.)
+    hooks[hooks.length - 1].drop?.();
+    expect(srOf(s.notices)).toBe('');
+    spy.mockRestore();
+    voice.stop();
+  });
+
+  it('the queue put by at the line and at a crash is logged to the Voice, not heard (q5)', () => {
+    // (Two toasts queued under a set piece's card, then the finish: neither is heard.)
+    const s = sit(3);
+    s.states.push(piece());
+    s.warm(3000);
+    s.notices.toast('Mission complete', 'mission', 'Pass 3 ghosts');
+    s.notices.toast('Unlocked', 'unlock', 'Ember Run');
+    s.step();
+    expect(srOf(s.notices)).toBe('');
+    const before = voice.drops.length;
+    s.notices.finish('2:07.0', 1, 6);
+    expect(voice.drops.length).toBeGreaterThan(before);
+    expect(srOf(s.notices)).toBe('');
+    // (And at a crash.)
+    const u = sit(3);
+    u.states.push(piece());
+    u.warm(3000);
+    u.notices.toast('Mission complete', 'mission', 'Pass 3 ghosts');
+    u.step();
+    expect(srOf(u.notices)).toBe('');
+    const was = voice.drops.length;
+    u.notices.yieldToCrash();
+    expect(voice.drops.length).toBeGreaterThan(was);
+    expect(srOf(u.notices)).toBe('');
   });
 });
 

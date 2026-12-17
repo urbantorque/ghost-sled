@@ -419,7 +419,10 @@ under Ride, beside the mirror, each with a swatch of its sky; a ghost rides the 
   0.25 and holds, the lens frames you with the nearest rider beside or ahead (never more than 7 m toward
   it), and the results wait 4.5 s, not 3. The lens then swings round the coasting rider to a three-quarter front, low and wide, the rider low in the frame
   with its arms up and the sky over the slope above it, where the shells burst. It holds there, creeping
-  on, and moves the rider aside for the results card. Reduced motion never swings and never eases.
+  on, and moves the rider aside for the results card. In a wide frame it takes the rider down the frame as far as the
+  results' words over its column ask, so the top of the hat stands clear under them (the tallest hat's, the Braided
+  Chullo's, whichever is worn), by at most 0.4 of the half frame: the sled stays whole (round 12). Reduced motion never
+  swings and never eases.
 - After the crash's held frame the camera watches the pack ride past the wreck: the orbit stops
   drifting and turns toward the passing ghost with the wreck kept in the middle of the frame, or
   cuts to a still shot beside the line the ghost will cross, so the race you just left goes by in
@@ -738,7 +741,9 @@ Round 7:
   Friend). Details, and a room over the title, opened by a mouse, a tap or a screen reader's click, give focus to the
   screen's own default when they close (the results' story, or Run Again by keys; the title's Race), where Space and
   Enter stay the game's, as the main button's key cap says; opened by a key or the pad, focus goes back to the button
-  that opened them. Every other sheet gives focus back to its opener (round 12).
+  that opened them. Every other sheet gives focus back to its opener (round 12). On touch, Details and a room give focus
+  back to the button that opened them (a screen reader's double tap arrives as a press). Settings opened by a click give
+  focus to the title's Ride when they close on a desk, and to the Settings door on touch (round 12).
 - **One system (round 9, `tokens.css`, `kit9.css`):** eight type sizes on one unit, three weights, two radii (full pills
   and 18 px cards), three button ranks with words on every one told apart at a glance (primary a vermillion fill, one a
   screen and always the run; secondary an ink pill ringed in off-white; quiet a thin ink wash with only a faint
@@ -752,9 +757,10 @@ Round 7:
   pills. A frame's edges are the safe-area insets plus the gutter (12 to 28 px), so an iPhone's notch and home bar stay
   clear.
 - **The title on a short frame** (480 px tall or less, as CrazyGames' 800x450): the logo and the chips' skies a step
-  smaller, so the chips stand under the logo, never over it; under 900 px wide the four doors keep one row by their
-  words (the Garage door keeps its gifts' glyph). On a phone held upright narrower than 430 px the eight chips are four
-  equal to a row and the pick is its ring and its heavier name.
+  smaller, so the chips stand under the logo, never over it; up to 960 px wide and 560 px tall the four doors keep one
+  row by their words (the Garage door keeps its gifts' glyph), and a door's "New" is a marigold dot on its corner, off
+  its words; a reader hears it in the door's name (round 12). On a phone held upright narrower than 430 px the eight
+  chips are four equal to a row and the pick is its ring and its heavier name.
 - **A phone held sideways (430 px tall or less).** The title keeps its one column on the logo's side, the logo whole;
   the eight chips are one row that scrolls, each as wide as its name, and opens on the pick. The pause card's three
   buttons share one row; the garage's six shelves are one row in a wider sheet, and on any short frame (520 px or less)
@@ -844,8 +850,12 @@ Round 7:
   trace (round 12). On a screen narrower than the row (an upright phone), on as few lines as fit, the middle tag a line
   up over the outer two, and on the narrowest, one tag a line, the leftmost arch's on top, the stair falling the way the
   arches go, so read down the row is in the arches' order (round 12), each line inside the screen's edges; every tag
-  keeps its words. A parted tag's pointer slides toward its arch inside the tag; one that would stand on a tag below is
-  not drawn (round 12).
+  keeps its words. A landscape row on one line is kept inside the edges tag by tag, each at least 8 px in, a neighbour
+  pushed only as far as the gap between them asks; only from 24 m before the gate, as the arches spread past the edges,
+  does a tag follow its arch out (round 12). From the row's reserve to its rise nothing new comes under it, a pill's
+  change of rider included; once on, the reserve holds while its reckoning would ask for it within a second, and there
+  is none while the rider is down, in a fall or a crash (round 12). A parted tag's pointer slides toward its arch inside
+  the tag; one that would stand on a tag below is not drawn (round 12).
 - **Riders' tags keep to the race as seen (round 11).** A hat's room over the rider's head is kept clear of other
   riders' tags, so no name sits on the player's hat. A rider a live "passed you" names shows its tag at once, before
   every tag but the rival's. A tag never shows a trick in place of a name (the trick shows on the ghost's body). The

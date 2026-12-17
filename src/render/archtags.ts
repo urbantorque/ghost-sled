@@ -5,7 +5,7 @@ import { coastFrom, coastTable, type CoastTable } from '../sim/moments';
 import { charmWords } from '../ui/deck/names';
 import { drawGlyph, FAMILY_HEX } from './charmglyphs';
 import { INK, PAPER, rgb, type LabelBatch, type RGB, type Run } from './labels';
-import { RANK, rowDue, rowReserveDue, voice, type Ask } from '../game/voice';
+import { RANK, rowDue, rowReserveOn, voice, type Ask } from '../game/voice';
 import { CHIP_BOX } from '../ui/rects';
 
 // Round 11 (teach1, T3: DECISIONS 435, notes/r11-teach0.md 7): each charm arch wears what its charm does as a tag over
@@ -37,6 +37,12 @@ export const MEDAL = { half: 0.95, floorPx: 32, cap: 5 } as const;
  *  over 10 m; round 12 stands the row whole from three seconds out at the sled's speed, voice.ts rowFrom.) */
 const OUT_M = 9;
 const GONE_M = 3;
+/** Round 12 (q5): a landscape row's tags follow their arches out past an edge (keepTags) only from KEEP_OUT_FROM_M before
+ *  the gate, by a share that grows to all of it over KEEP_OUT_RAMP_M: the arches spread past the edges from about 15 m
+ *  out (907x510 to 1920x1080, Frostfang, Ember and Pinecrest's first gates); farther out, an arch past an edge is the
+ *  camera's swing, and its tag stays whole at the edge. */
+export const KEEP_OUT_FROM_M = 24;
+export const KEEP_OUT_RAMP_M = 10;
 /** Round 12 (q2, e3): how far before a gate (m) the coast to it is read: past the row's reserve at the top speed (46 m/s,
  *  4.65 s: 214 m). */
 export const COAST_REACH_M = 240;
@@ -254,22 +260,54 @@ const LK: number[] = [];
 const LP: number[] = [];
 
 /**
+ * Round 12 (q5, qa's first fault): a landscape row on one line kept inside the screen's edges tag by tag, in place.
+ * `p` the parted line (partTags, in the arches' order), `arch` each tag's arch, `ws` each tag's width. Each tag stands
+ * at least `margin` inside an edge while its arch's middle stands on the screen; once that has gone past the edge the
+ * tag follows it out at twice its pace, gone whole when it stands half of the tag's width and the margin past the edge,
+ * and from there the tag stands where partTags put it. (`out`, 0 to 1: how far a tag may follow its arch out. Far from
+ * the gate it may not, so a row that rises with its arches past an edge, the camera swung by a jump, stands every tag
+ * whole at that edge; near the gate it ramps to 1 as the arches spread past the edges, KEEP_OUT_FROM_M. The blind critic
+ * of q5: at 800x450 Frostfang's row rose with two arches past the left edge, and its left tag followed them out.)
+ * A tag moved in pushes the next along only as far as the gap
+ * between them asks, so no tag stands off its arch more than the edge makes it, and every move grows and shrinks with
+ * the arches, never a jump. At 907x510 a first gate's arches stood left of the middle as the row rose (the camera swung
+ * by a jump at the start), and the row, one block centred on them, stood its left tag off the screen whole or in part.
+ * The tags side by side fit the screen (fitRow's lines), so both edges hold together.
+ */
+export function keepTags(p: number[], arch: readonly number[], ws: readonly number[], w: number, gap = GAP_PX, margin = EDGE_PX, out = 1): void {
+  const n = p.length;
+  for (let k = 0; k < n; k++) {
+    let lo = margin + ws[k] / 2 + 2 * out * Math.min(0, arch[k]);
+    if (k > 0) lo = Math.max(lo, p[k - 1] + (ws[k - 1] + ws[k]) / 2 + gap);
+    if (p[k] < lo) p[k] = lo;
+  }
+  for (let k = n - 1; k >= 0; k--) {
+    let hi = w - margin - ws[k] / 2 + 2 * out * Math.max(0, arch[k] - w);
+    if (k < n - 1) hi = Math.min(hi, p[k + 1] - (ws[k] + ws[k + 1]) / 2 - gap);
+    if (p[k] > hi) p[k] = hi;
+  }
+}
+
+/**
  * Round 12 (q2): the row fitted to the screen's width `w`. A row whose tags side by side are wider than the screen (an
  * upright phone: three tags of about 170 px on 390) stands on as few lines as fit: every other tag a line up (the outer
  * two under, the middle over, its pointer between them), one a line on the narrowest. Each line is parted as one row
  * (partTags). On more than one line, or on an upright screen (`keepIn`), each line is then moved along as far as it
  * needs to stand `margin` inside the edges, or as far as the other side lets it (no farther: a line wider than the
  * screen stays where it is), a move that grows and shrinks with the arches, never a jump. Writes each tag's x into
- * `out` and its line (0 under) into `up`; returns the lines. A landscape screen's row that fits is today's: one line
- * at its arches (partTags), its arches' spread past the edges near the gate left alone. The lines a row takes hang on its
- * words and the screen's width alone, so a row keeps them from its first frame to its last.
+ * `out` and its line (0 under) into `up`; returns the lines. The lines a row takes hang on its words and the screen's
+ * width alone, so a row keeps them from its first frame to its last.
  *
  * Round 12 (q4, m1b's sixth finding): one tag a line (a stair) stands the leftmost arch's tag on top, so the row reads
  * down as the arches stand across, and the stair falls the way they do. It stood the right arch's on top, and read
  * from the top the row came in reverse (a 390 px phone on Lanternfall; reader 10 of Q6a read it right only by colour and
  * glyph).
+ *
+ * Round 12 (q5, qa's first fault): a landscape screen's row on one line is kept inside the edges tag by tag (keepTags):
+ * at 907x510 it stood at its arches (partTags) whatever the edges, and lost its left tag where a first gate's arches
+ * stood left of the middle. Its arches' spread past the edges near the gate takes each tag out with its arch.
  */
-export function fitRow(xs: readonly number[], ws: readonly number[], w: number, out: number[], up: number[], keepIn = false, gap = GAP_PX, margin = EDGE_PX): number {
+export function fitRow(xs: readonly number[], ws: readonly number[], w: number, out: number[], up: number[], keepIn = false, gap = GAP_PX, margin = EDGE_PX, follow = 1): number {
   const n = xs.length;
   out.length = up.length = 0;
   const room = w - 2 * margin;
@@ -309,6 +347,8 @@ export function fitRow(xs: readonly number[], ws: readonly number[], w: number, 
     }
     let dx = 0;
     if ((keepIn || lines > 1) && lo !== Infinity) dx = Math.min(Math.max(0, margin - lo), Math.max(0, w - margin - hi)) - Math.min(Math.max(0, hi - (w - margin)), Math.max(0, lo - margin));
+    // (Round 12, q5: a landscape row on one line, tag by tag.)
+    else if (lo !== Infinity) keepTags(p, LX, LW, w, gap, margin, follow);
     for (let i = 0; i < p.length; i++) out[LK[i]] = p[i] + dx;
   }
   return lines;
@@ -371,6 +411,14 @@ export class ArchTags {
   private coast: CoastTable | null = null;
   /** Round 12 (q2, e3): the gate whose row has come (the run's own gate object: a new run's gates are new). */
   private dueGate: CharmGate | null = null;
+  /** Round 12 (q5, qa's second fault): the gate whose row's reserve is on. It holds while the reckoning would ask for it
+   *  within a second (voice.ts rowReserveOn): a draft's pull reckoned in and then out again no longer opens a gap a race's
+   *  pill comes up in, its 1.5 s then holding the row (Gablefall, a first visit's run 3: the reserve on at 0.53 s on a
+   *  draft, off at 0.73 as it ended, the pill up at 0.93, the row due at 2.02 and up at 2.62). A fall lets it go, with no
+   *  reserve while the rider is down (the critic's M1: held to the due, a fall in the window held it through the fall and
+   *  the get-up, seconds of race words, relabels and a pill's change of rider let go or refused; and n1), and so does a
+   *  frame with no tags (clear: a crash's results, so a revive asks afresh). */
+  private reserveGate: CharmGate | null = null;
   private coastCourse: Course | null = null;
   private coastTo(course: Course, gz: number, riderZ: number, dz: number, speed: number): number {
     if (dz > COAST_REACH_M || dz <= 0) return Infinity;
@@ -385,6 +433,7 @@ export class ArchTags {
   /** No tags this frame (not a run, a first run, labels off): none kept for join. */
   clear(): void {
     this.nRects = 0;
+    this.reserveGate = null;
   }
 
   /** Round 12 (q1): each arch's charm (its glyph) and family, in the arches' order, for this frame's row. */
@@ -404,8 +453,9 @@ export class ArchTags {
   private readonly byX = (p: number, q: number): number => this.xs[p] - this.xs[q];
 
   /** This frame's tags into the labels' batch (after GhostVisuals.update began it, before it draws). `speed`: the sled's
-   *  (m/s), for the row's three seconds (round 12; the speed it will have, rowSpeed). */
-  draw(b: LabelBatch, cam: PerspectiveCamera, w: number, h: number, gates: readonly CharmGate[] | null, riderZ: number, course: Course, occluders?: ReadonlyArray<{ x0: number; y0: number; x1: number; y1: number }>, speed = 0): void {
+   *  (m/s), for the row's three seconds (round 12; the speed it will have, rowSpeed). `down`: the rider is falling, lying
+   *  in the snow, getting up or crashed (round 12, q5: no reserve then; required, so every call says it, world.ts). */
+  draw(b: LabelBatch, cam: PerspectiveCamera, w: number, h: number, gates: readonly CharmGate[] | null, riderZ: number, course: Course, occluders: ReadonlyArray<{ x0: number; y0: number; x1: number; y1: number }> | undefined, speed: number, down: boolean): void {
     this.nRects = 0;
     if (!gates || !b.ready) return;
     const tanV = Math.tan((cam.fov * Math.PI) / 360);
@@ -419,8 +469,17 @@ export class ArchTags {
       // (Once due it stays due to its gate: a sled slower than the coast's reckoning does not take its row away again.)
       const due = g === this.dueGate || rowDue(dz, speed, secs);
       if (due) this.dueGate = g;
-      // (The 1.5 s before the row: the Voice lets nothing new under it come, so the row is the one new thing.)
-      if (!due && rowReserveDue(dz, speed, secs)) voice.reserve(RANK.row);
+      // (The 1.5 s before the row: the Voice lets nothing new under it come, so the row is the one new thing. Once on for a
+      // gate, it holds while its reckoning would ask for it within a second, q5. Down (falling, lying in the snow, getting
+      // up, crashed) it is off and holds nothing: the coast reckons a sled at 8 m/s at least (moments.ts coastFrom), so from
+      // a standstill it reads the reserve due from about 66 m out on Gablefall's first gate, and asked afresh while down it
+      // stayed on while the rider lay (the critic's n1); the get-up and a revive ask again as the reckoning does.)
+      if (!due) {
+        if (!down && rowReserveOn(g === this.reserveGate, dz, speed, secs)) {
+          this.reserveGate = g;
+          voice.reserve(RANK.row);
+        } else if (g === this.reserveGate) this.reserveGate = null;
+      }
       if (!due || dz < GONE_M) continue;
       // (Whole from its first frame; out over the last metres before the arch.)
       const a = Math.min(1, (dz - GONE_M) / (OUT_M - GONE_M));
@@ -467,7 +526,12 @@ export class ArchTags {
       // trace, and the gate did not read: where the row meets the chip's box and cannot clear it, the chip gives way, rank
       // 88 over 50.)
       this.rowAsk.hush = this.blockGate === g ? ROW_HUSH_CHIP : 'line';
-      if (!voice.state(this.rowAsk)) continue;
+      if (!voice.state(this.rowAsk)) {
+        // (Round 12, q5: asked and not yet up, it keeps its reserve: in the frames it waits for its settle, or for a
+        // thing in its place to have stood its turn, nothing new under it comes up first and holds it 1.5 s.)
+        voice.reserve(RANK.row);
+        continue;
+      }
       // (In the arches' order as the player sees them, so a parted row never swaps two.)
       const order = this.order;
       const ox = this.ox;
@@ -486,7 +550,7 @@ export class ArchTags {
       // (Round 12, q2: on a screen narrower than the row, on two lines, inside the edges: an upright phone's ran off both.)
       const placed = this.placed;
       const up = this.up;
-      const lines = fitRow(ox, ow, w, placed, up, w < h);
+      const lines = fitRow(ox, ow, w, placed, up, w < h, GAP_PX, EDGE_PX, Math.min(1, Math.max(0, (KEEP_OUT_FROM_M - dz) / KEEP_OUT_RAMP_M)));
       // (A tag a line up stands as tall as its line and the one under it, for the HUD's boxes.)
       for (let k = 0; k < order.length; k++) oh.push(ROW_HH * 2 - 6 + up[k] * LINE_PX);
       // (Round 12, q2, the critics' second recheck t2: every line inside the screen's top edge until the row goes.)

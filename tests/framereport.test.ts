@@ -298,8 +298,17 @@ describe('where the card stands on a short frame', () => {
     expect(shortSpot({ w: 800, h: 450 }, b(420, 788, 12, 150), b(12, 380, 150, 438))).toEqual({ side: 'right', x: 12, top: 162, room: 396 });
   });
 
-  it('stands at the top, over the moment but still clear of the column, where too little is left under the moment', () => {
-    expect(shortSpot({ w: 740, h: 360 }, b(12, 380, 12, 200), b(400, 728, 100, 348))).toEqual({ side: 'left', x: 12, top: 12, room: 376 });
+  it('stands at the top, over the moment but still clear of the column, where not even its least is left under the moment', () => {
+    expect(shortSpot({ w: 740, h: 360 }, b(12, 380, 12, 240), b(400, 728, 100, 348))).toEqual({ side: 'left', x: 12, top: 12, room: 376 });
+  });
+
+  it('stands under the moment down to the least it keeps, its rows scrolled (q5: at 844x390 it stood over a verdict)', () => {
+    // (844x390, a verdict's line under the time: the moment ends at 196, and 170 px are left under it. It stood over the
+    // place, the time and the verdict, with less than SPOT_LEAST's 220 under them.)
+    const s = shortSpot({ w: 844, h: 390 }, b(56, 372, 18, 196), b(405, 785, 28, 358));
+    expect(s).toEqual({ side: 'left', x: 56, top: 208, room: 337 });
+    expect(390 - (s?.top ?? 0)).toBeGreaterThanOrEqual(120);
+    expect(shortSpot({ w: 740, h: 360 }, b(12, 380, 12, 200), b(400, 728, 100, 348))?.top).toBe(212);
   });
 });
 
@@ -342,14 +351,34 @@ describe('where the card stands at any size: never over Ride (cardPlace)', () =>
     });
   });
 
-  it('upright, stands in the band under the moment and ends a gap above Ride; from the top where that band is short', () => {
+  it('upright, stands in the band under the moment and ends a gap above Ride; from the top where not even its least fits', () => {
     // (375x667: the moment across the top, the column at the foot; Ride at 525 on a first finish, 471 from run 2.)
     const up = cardPlace({ w: 375, h: 667 }, b(12, 363, 12, 520), b(12, 363, 12, 190), b(12, 363, 330, 655), b(12, 363, 471, 543));
     expect(up).toEqual({ kind: 'band', spot: null, top: 202, maxH: 257 });
-    // (360x560 behind a phone's bars: Ride at 418, the band under the moment 194 px, so from the top.)
+    // (360x560 behind a phone's bars: Ride at 418, the band under the moment 194 px, the card's least 120: under it, q5.
+    // It stood from the top, over the place and the time.)
     const low = cardPlace({ w: 360, h: 560 }, b(12, 348, 12, 520), b(12, 348, 12, 200), b(12, 348, 260, 548), b(12, 348, 418, 490));
-    expect(low).toEqual({ kind: 'band', spot: null, top: 12, maxH: 394 });
+    expect(low).toEqual({ kind: 'band', spot: null, top: 212, maxH: 194 });
     expect((low.top ?? 0) + (low.maxH ?? 0) + 12).toBeLessThanOrEqual(418);
+    // (A band under 120 px: from the top, as before.)
+    const least = cardPlace({ w: 360, h: 560 }, b(12, 348, 12, 520), b(12, 348, 12, 300), b(12, 348, 260, 548), b(12, 348, 418, 490));
+    expect(least).toEqual({ kind: 'band', spot: null, top: 12, maxH: 394 });
+  });
+
+  it('goes beside the column, under the moment, where a mirrored run’s moment stands in its corner (q5: 1920x1080, 1080x607)', () => {
+    // (1920x1080 mirrored, qa's still: the moment top right, the column bottom left, Ride at 866. The corner card stood
+    // over "First down the mountain".)
+    const big = cardPlace({ w: 1920, h: 1080 }, b(1535, 1895, 27, 653), b(1250, 1895, 40, 240), b(26, 486, 666, 1054), b(26, 486, 866, 946));
+    expect(big).toEqual({ kind: 'beside', spot: { side: 'right', x: 25, top: 252, room: 1397 }, top: null, maxH: null });
+    // (1080x607 mirrored.)
+    const mid = cardPlace({ w: 1080, h: 607 }, b(703, 1063, 17, 590), b(640, 1063, 17, 190), b(17, 437, 230, 590), b(17, 437, 420, 492));
+    expect(mid.kind).toBe('beside');
+    expect(mid.spot?.side).toBe('right');
+    expect(mid.spot?.top).toBe(202);
+    // (Its left edge, at its widest, keeps the gap short of the column.)
+    expect(1080 - (mid.spot?.x ?? 0) - Math.min(360, mid.spot?.room ?? 0) - 12).toBeGreaterThanOrEqual(437);
+    // (The plain run's moment stands top left, clear of the corner: the corner, as before.)
+    expect(cardPlace({ w: 1920, h: 1080 }, b(1535, 1895, 27, 653), b(25, 670, 40, 240), b(1434, 1894, 666, 1054), b(1434, 1894, 866, 946)).kind).toBe('corner');
   });
 });
 
@@ -724,6 +753,53 @@ describe('the report card on the page', () => {
     }
     expect(card()).not.toBeNull();
     expect(under).toBe(0);
+  });
+
+  it('closes on Escape or Backspace with focus anywhere, as the top surface, after what the page closes first (q5)', () => {
+    const { doc, win, card, toResults } = rig();
+    const again = doc.createElement('button');
+    again.dataset.fk = 'again';
+    doc.body.append(again);
+    /** A key at the window, as it bubbles there from `target`: the page's own back (ui.ts) first, if given. */
+    const key = (code: string, target: FakeEl, o: { repeat?: boolean; pageBack?: boolean } = {}): FakeEvent & { repeat: boolean } => {
+      const e = { type: 'keydown', code, target, repeat: o.repeat ?? false, defaultPrevented: false, stopped: false, preventDefault: () => void (e.defaultPrevented = true), stopPropagation: () => void (e.stopped = true) };
+      if (o.pageBack) e.preventDefault();
+      for (const f of win.listeners.get('keydown') ?? []) f(e);
+      return e;
+    };
+    for (const code of ['Escape', 'Backspace']) {
+      // (Focus on Ride, as a mirrored run's results leave it: the card takes none as it comes, and keeps it there.)
+      toResults();
+      again.focus();
+      expect(card(), code).not.toBeNull();
+      expect(doc.activeElement, code).toBe(again);
+      const e = key(code, again);
+      expect(card(), code).toBeNull();
+      expect(e.defaultPrevented, code).toBe(true);
+      expect(doc.activeElement, code).toBe(again);
+      // (Focus on the page: to Ride, as the card's own keys give it.)
+      toResults();
+      doc.activeElement = doc.body;
+      key(code, doc.body);
+      expect(card(), code).toBeNull();
+      expect(doc.activeElement, code).toBe(again);
+    }
+    // (A sheet, a room or Details over it closes first and takes the key: the card stays. A held key's repeats, and
+    // other keys, leave it.)
+    toResults();
+    key('Backspace', again, { pageBack: true });
+    key('Escape', again, { repeat: true });
+    key('KeyA', again);
+    expect(card()).not.toBeNull();
+    // (A field being typed in keeps Backspace.)
+    const field = doc.createElement('INPUT');
+    field.type = 'text';
+    key('Backspace', field);
+    expect(card()).not.toBeNull();
+    // (Gone with the card: no key reaches a card that is not up.)
+    key('Escape', again);
+    expect(card()).toBeNull();
+    expect(win.listeners.get('keydown') ?? []).toHaveLength(0);
   });
 
   it('gives focus back to what held it as the card came where the results’ button is not there', () => {
