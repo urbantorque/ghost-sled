@@ -27,8 +27,9 @@ must decide and what needs a person are at the end.
   and on mains, or on battery at 50% or more for the takes that give no time to compare (the laptop was off mains from
   15:48 to 16:35; section 1). 10 s or more between a give and the next take. The owner's OLED Care screensaver ran all
   afternoon and was left alone. The System log's 41, 1001 and 6008: none since 15 December 23:29 when I started at
-  15:16. A plain static server on 4948 (`scripts/playtest/r11-qa-static.cjs`) serves the candidate under `/ghost-sled/`,
-  framed by a host page from another origin, for the stickers.
+  15:16, and none when the sitting ended at 17:24. The screensaver was running again from 16:59. A plain static server
+  on 4948 (`scripts/playtest/r11-qa-static.cjs`) serves the candidate under `/ghost-sled/`, framed by a host page from
+  another origin, for the stickers.
 - **Everything is on the release builds,** with no `?debug` unless a section says so, the mock platform standing for
   the SDK (`?platform=mock&mockAds=1&mockAdDelay=1500`).
 - **The browsers** are the installed Chrome and Edge through Playwright's `chrome` and `msedge` channels, Playwright's
