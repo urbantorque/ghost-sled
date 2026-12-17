@@ -3,7 +3,8 @@
 # (scripts/r12/q4-guard.sh): the release on 4956 (before: the base, after: AFTER_DIST), the dev server on 4957 (this
 # worktree, for the overlay harness). Jobs that share a side and a config ride one take (NEXT).
 #   AFTER_DIST=<dist> bash scripts/r12/q4-looks.sh [job ...]
-#   jobs: held (item 8, both sides), details (item 1, desk and 390), lines (item 7, desk, 390, 320),
+#   jobs: held (item 8, both sides), details (item 1, desk and 390), room (item 1, the title's room, desk), lines (item 7,
+#         desk, 390, 320),
 #         gates (item 5, Lanternfall's first gate at 390x844, 320x568 and 844x390, by touch)
 LANE=${LANE:-r12-q4-looks}
 BUDGET_S=${BUDGET_S:-5400}
@@ -32,7 +33,8 @@ for j in ${*:-held details lines gates}; do
       NEXT="after cg-1280-headless.config.json" look_job after cg-1280-headless.config.json held-b-m0 "base: '$R', mode: 'held', m: 0, z: 600"
       NEXT="" look_job after cg-1280-headless.config.json held-b-m2 "base: '$R', mode: 'held', m: 2, z: 600" ;;
     details)
-      NEXT="" look_job after cg-1280-headless.config.json details-desk "base: '$D', mode: 'details', scenario: 'results-finish'"
+      NEXT="after cg-1280-headless.config.json" look_job after cg-1280-headless.config.json details-desk "base: '$D', mode: 'details', scenario: 'results-finish'"
+      NEXT="" look_job after cg-1280-headless.config.json room-desk "base: '$D', mode: 'room', scenario: 'title-ladder'"
       NEXT="" look_job after mobile-headless.config.json details-390 "base: '$D', mode: 'details', scenario: 'results-finish', touch: true" ;;
     lines)
       NEXT="" look_job after cg-1280-headless.config.json lines-desk "base: '$D', mode: 'line'"

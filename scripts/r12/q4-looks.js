@@ -7,6 +7,9 @@
 // - mode 'details' (item 1): the overlay harness (ui-harness.html) on the dev server, a results scenario; Details opened
 //   and closed by the pointer (or a tap), then Space: whether Run again came (the harness logs onRunAgain) and where
 //   focus stood; then the same by keys (Tab to Details, Enter, Escape): focus back on Details. Stills at each step.
+// - mode 'room' (item 1, the critic's M1 and M2): the harness's title (`scenario`, title-ladder), its Progress door
+//   opened and closed by the pointer, then Space: where focus stood (the title's Ride) and whether a ride came (onRide);
+//   then by keys (Tab to the door, Enter, Escape): focus back on the door.
 // - mode 'line' (item 7): the harness's live HUD, a line put on the callout slot with the real Fx ("The crash slowed
 //   you" and the step words it stands in for), a still of each.
 // The console's errors and warnings are kept.
@@ -79,15 +82,56 @@ async (page) => {
     out.steps.push({ at: 'held', ...(await read()) });
     await shot('held');
     out.steps.push({ at: 'after the still', ...(await read()) });
-  } else if (c.mode === 'details' || c.mode === 'line') {
+  } else if (c.mode === 'details' || c.mode === 'line' || c.mode === 'room') {
     await page.goto(`${c.base}ui-harness.html?s=${c.mode === 'line' ? 'hud-live' : c.scenario}&mode=${c.touch ? 'touch' : 'mouse'}&bare=1`, { timeout: 120000 });
     await wait(c.mode === 'line' ? 3000 : 7000);
+    // (Round 12, q4, the critic's M2: what holds focus, by its tag, class, focus key, role and words.)
     const focus = () => page.evaluate(() => {
       const a = document.activeElement;
-      return a ? (a.tagName + (a.textContent ? ' ' + a.textContent.trim().slice(0, 30) : '')) : 'none';
+      if (!a) return 'none';
+      const cls = String(a.className || '').split(' ').filter(Boolean).slice(0, 2).join('.');
+      const fk = a.dataset && a.dataset.fk ? ' fk=' + a.dataset.fk : '';
+      const role = a.getAttribute && a.getAttribute('role') ? ' role=' + a.getAttribute('role') : '';
+      const vis = a.matches && a.matches(':focus-visible') ? ' ring' : '';
+      return a.tagName + (cls ? '.' + cls : '') + fk + role + vis + (a.textContent ? ' "' + a.textContent.trim().replace(/\s+/g, ' ').slice(0, 30) + '"' : '');
     });
     const calls = () => page.evaluate(() => window.__calls.slice());
-    if (c.mode === 'details') {
+    if (c.mode === 'room') {
+      await shot('title');
+      const door = page.locator('[data-fk="door-progress"]').first();
+      const doors = await page.evaluate(() => Array.from(document.querySelectorAll('[data-fk^="door-"]')).map((d) => d.dataset.fk));
+      out.steps.push({ at: 'doors', doors });
+      await door.click({ timeout: 15000 });
+      await wait(1500);
+      await shot('room-open');
+      out.steps.push({ at: 'room open', focus: await focus() });
+      const close = page.locator('.gs9-room').getByRole('button', { name: /close|back|done/i }).first();
+      await close.click();
+      await wait(900);
+      out.steps.push({ at: 'room closed by pointer', focus: await focus() });
+      await shot('room-closed');
+      const n0 = (await calls()).length;
+      await page.keyboard.press('Space');
+      await wait(700);
+      const after = (await calls()).slice(n0);
+      out.steps.push({ at: 'Space', rode: after.some((x) => /onRide/.test(x)), roomOpen: await page.locator('.gs9-room').first().isVisible().catch(() => false), calls: after.slice(0, 6) });
+      await shot('room-space');
+      await page.reload();
+      await wait(7000);
+      let found = false;
+      for (let i = 0; i < 30 && !found; i++) {
+        await page.keyboard.press('Tab');
+        found = await page.evaluate(() => (document.activeElement && document.activeElement.dataset && document.activeElement.dataset.fk) === 'door-progress');
+      }
+      out.steps.push({ at: 'tabbed to the door', found });
+      await page.keyboard.press('Enter');
+      await wait(1500);
+      out.steps.push({ at: 'room open by key', focus: await focus() });
+      await page.keyboard.press('Escape');
+      await wait(900);
+      out.steps.push({ at: 'room closed by Escape', focus: await focus() });
+      await shot('room-keys-closed');
+    } else if (c.mode === 'details') {
       // (Landed: a tap or a key lands the sequence; a click on the scene's empty middle.)
       await shot('results');
       const det = page.getByRole('button', { name: /^Details/ }).first();
