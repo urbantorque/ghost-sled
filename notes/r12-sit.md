@@ -91,8 +91,14 @@ The entry and its modulepreloads, as round 10 counted it (DECISIONS 446): **roun
   100% falling to 97% by 00:12). Every timed part needs mains, so the chain waited.
 - **From 00:03 another project's Playwright browser was open** (a playwright-cli session `r`, `--config=hl.json`, a
   server from another Claude session's scratchpad; not ours, left alone), the owner's Chrome beside it at 8 to 38% of
-  the CPU, free memory 2.4 to 3.7 GB.
-- The System log: no event 41, 1001 or 6008 from 23:00 on (read at 23:35 and after each batch).
+  the CPU, free memory 2.4 to 3.7 GB. **From 00:47 a second one** (session `p`, also not ours, left alone).
+- **The owner's OLED Care screensaver ran from 00:50** to the end (left alone).
+- The chain waited for a fit machine twice, 00:05 to 00:35 and 00:39 to 01:09 (back on mains by 00:15), and stopped
+  each time at its 30 minutes. At 01:09 the two other browsers and the screensaver were still there.
+- No Ableton Live at any reading from 23:02 to 01:09 (only the owner's `AbletonAudioCpl` and `ableton-mcp`, left
+  alone).
+- The System log: no event 41, 1001 or 6008 from 23:00 on 17 December to 01:10 on 18 December (read at 23:35, after
+  each batch, and at 01:10).
 
 ## Where each bar stands (round 11 at `6cf26432`, round 12 at `84ce6fa4`)
 
@@ -136,8 +142,9 @@ tonight, except where a row says so. Round 12's is this sitting's, on `84ce6fa4`
 
 - **Four of the five bars and every timed row of the table but the room bar were not taken.** From 23:35 the machine
   was unfit for the sitting: first the stall rule's 30 minutes, then off mains (to about 00:15), then another project's
-  Playwright browser, open from 00:03 and still open at 00:38. The chain waited 30 minutes for a fit machine and stopped
-  at 00:35 (its own rule and the brief's). Nothing of the sitting's parts after the room bar ran a probe.
+  Playwright browser from 00:03, a second from 00:47, and the owner's screensaver from 00:50. The chain waited 30
+  minutes for a fit machine twice and stopped at 00:35 and 01:09 (its own rule and the brief's), and the lane handed
+  back with the machine still unfit. Nothing of the sitting's parts after the room bar ran a probe.
 - Round 11's Gablefall room page has no clean try (both stalled); its two stalled medians are given.
 
 ## For the main lane
