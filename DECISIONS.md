@@ -7895,3 +7895,40 @@ for each run, set pieces as the peaks, and room on the GPU spent on a sharper pi
        - The chip's bare figure and its wait stay the owner's (F5 items 5 and 6). `q4` takes no word away from them.
      - *The machine:* both of today's takes were first tries, alone, on mains, 3.1 GB free, no other browser.
      - `m2b` resumes alone, with its remaining work put in order of need and capped at about four hours.
+
+483. **`m2b` on the merged head: the sharp bar met both ways, the results under 0.3 by the mean, and the frame's
+     per-frame sends together 2.3 to 2.7 ms; two small send mends go to `q4`** (merge `8000f43f`, scripts and notes
+     only; `notes/r12-m2b.md`; measured on `5f4286fa`, alone under 480, 17 December 05:23 to 09:12).
+     - *Met:*
+       - **The sharp bar** (Medium, 1920x1080, pinned at 0.85): the frames' p95 16.8 ms and 60 fps on Frostfang,
+         Pinecrest and the Old Run; the GPU's p95 14.2 to 14.4 ms, 1.1 to 2.0 under the base's in the same minutes
+         (`m2`: 17.4 to 18.4).
+       - **G6 by row** (Pinecrest and Frostfang, base `7fd57092`, four blocks): the ride both ways; the results'
+         script (+0.02 ± 0.17).
+       - **f4's mend through the turns:** all sixteen turn pages now taken, the arches under 0.3 in every band by the
+         pairs' medians. At the 1,550 m gate at 1x they cost nothing at 60, 45 and 25 m out (`m2`'s head: +1.8). What
+         is left at 6x reads the same with nothing on screen, so it is not the arches.
+       - **j1's rule:** at 1x the Daily on results 1, ridden on run 2. A kept job costs no frame that shows.
+     - *Under 0.3 by the mean, not yet by the interval:* the results' GPU +0.16 ± 0.14 (every block under 0.3, both
+       rounds +0.16, so the brief's third round was not called); the finish +0.13 ± 0.35; the line's stretch
+       +0.11 ± 0.23. `m2`'s lean on the results (+0.77 ± 0.69 on `407353ce`) is not on this head.
+     - *Edge, kept as built:* j1 at 6x with 6 s stays keeps every job past half and ends the rest, so the Daily came
+       one results later than on j1's page (results 3, run 4). That is the edge j1 named.
+     - *The sends:* held on Pinecrest at 600 m at Low, 24 to 31 sends a frame (72 to 125 KB), together 2.3 to 2.7 ms of
+       the GPU's frame. The frame sits at one of two levels and keeps the one it found, so no sender's own share can be
+       read. None alone is over 0.3 by its interval; the scarf, the ribbons and the particles have means over it at
+       600 m and not at 1,000 m. The scarf and the ribbons have no small mend.
+       - **To `q4` (its item 8):** the particles' empty layer (a `(0, 0)` range sends the whole array, 51.8 KB a frame
+         while the glow layer is empty) and the moment kit's whole arrays (a range of the used count). Both send fewer
+         bytes and draw the same. The lamplit line (120 B) and the fireworks' range are left: nothing measurable.
+       - **The whole-frame cost is a finding for the report**, not a mend this round: lowering it means nearly every
+         per-frame send gone.
+     - *Next for frames:* after `q4` merges and before `qa`, `m2b` takes one session round on the candidate (about 55
+       minutes, Pinecrest and Frostfang against `7fd57092`) and looks for whether `q4`'s two mends move the level. That
+       closes the results' interval on the build that ships, or shows it cannot.
+     - *Not measured:* each sender's own share; a break and the avalanche; the rider's echo (Medium and High only);
+       the Gullhaven and Gablefall census; the cruise rows and the Old Run's session block on the head.
+     - *The machine:* on mains at every page; 1.5 to 2.5 GB free (1.16 GB once at a page's end, recovered before the
+       next take); CPU 1 to 7%; one Playwright browser; no event 41, 1001 or 6008. The screensaver's process ran all
+       day, so no figure is from a quiet machine. Void and kept out: jobsession-0's first try (a `g6.js` fault on the
+       base, fixed), sharp-0's first try of 15 December (beside another project's load, then off mains).
