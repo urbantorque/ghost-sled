@@ -142,6 +142,13 @@ case "$b" in
     r="${x#*-}"
     G6_R0=$((r - 1)) G6_EXTRA="{ mode: 'session', afterLine: 2.5, draws: true }" G6_PAGE_S=900 \
       bash scripts/playtest/g6/g6.sh "$BASE" "$CAND" "$G/m2b/session-c42f4959" "$m" 1 "r12-m2b-$b" "$PORT" ;;
+  cand-results)
+    # (The results, q4 against the head before it: 5f4286fa (a) against c42f4959 (b), Pinecrest, two ABBA rounds in one
+    # take. The session's first run from the mid-50 save, at 6x from its press, timed; its results held 20 s, each
+    # frame's draws and sends (bufferSubData calls and bytes, g6.js `sends`) kept.)
+    [ -f "$CAND/index.html" ] || { echo "no build $CAND"; exit 1; }
+    G6_EXTRA="{ mode: 'session', runs: 1, measureFrom: 1, results: 20, draws: true, sends: true }" G6_PAGE_S=600 \
+      bash scripts/playtest/g6/g6.sh "$HEAD" "$CAND" "$G/m2b/results-q4" 0 2 "r12-m2b-$b" "$PORT" ;;
   cand-sends)
     [ -f "$CAND/index.html" ] || { echo "no build $CAND"; exit 1; }
     D="$G/m2b/cand-sends"
