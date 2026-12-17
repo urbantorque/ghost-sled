@@ -7997,3 +7997,46 @@ for each run, set pieces as the peaks, and room on the GPU spent on a sharper pi
        - The critic's "The crash cost you 2 places" is five words, over section 10's four. Left as built.
        - F5's items 5 and 6 (the chip's bare figure) are still the owner's call.
      - *Next:* `m2b`'s one round on the candidate (483), then `qa` with its brief's addendum, then the sitting.
+
+485. **`m2b` on the candidate: `q4`'s send mends cut the bytes to a quarter and leave the level where it was; the
+     results read +1.25 ± 0.57 against round 11 in the afternoon, and that was the machine's level, not `q4`**
+     (`notes/r12-m2b.md`, "On the candidate, c42f4959" and "The results, q4 against the head before it"; commits
+     `bacfbe22` to `4439ee54`, merge `c478d268`; 17 December 13:35 to 15:15, alone under 480).
+     - *The session round* (base `7fd57092` against `c42f4959`, Pinecrest and Frostfang, one ABBA block each, draws
+       on; B − A for the GPU median):
+       - **The results: +1.25 ± 0.57 by block** (+1.26 ± 1.62 by pair). The script is met (−0.16 ± 0.23). The scene
+         behind is the same on both: draw calls 37 to 40, triangles 154 to 177 thousand.
+       - **The finish −0.09 and the line −0.59**, under 0.3 by the mean only: two blocks give intervals of about ±5.
+       - **A fast level carries the gap.** In the morning's 16 pages on `5f4286fa` no frame of the results, the line
+         or the finish read under 4 ms on either build. In the afternoon the base's own results did, on three of its
+         four pages, for 40 to 45% of their frames; no candidate page did for more than 24%. The slow level's frames
+         alone read +0.48 ± 0.70 by pair. One round could not say whether the candidate or the minutes kept it off
+         the fast level, so it was not folded with the morning's two rounds.
+     - *The sends* (`5f4286fa` against `c42f4959`, held on Pinecrest at 600 m, Low, 1x, eight pages ABBA in one take):
+       - Bytes a frame: 106.9 and 125.7 KB down to 33.5 and 35.0 KB, about a quarter, as `q4` counted (484).
+       - The level did not move: everything sent 6.80 and 6.91 ms against 6.61 and 7.04 (−0.19 and +0.13 by pair);
+         held against sent about −2.9 to −3.0 ms on both. A move under 0.3 cannot be read in this noise (cycle means
+         5.2 to 8.4 ms), and none larger is there. The sends together now cost 2.9 to 3.0 ms (2.3 to 2.7 on
+         15 December): both builds were in the same take, so the comparison holds.
+     - *The results, `q4` against the head before it* (`5f4286fa` against `c42f4959`, Pinecrest, the session's first
+       run from the mid-50 save at 6x, Low, the results held 20 s, two ABBA rounds in one take, four pages a side):
+       - **The GPU median −0.48 ± 0.40 by pair**; the slow level's frames alone −0.41 ± 0.23; the fast level's share
+         +6.7 ± 10.8 points. `q4`'s build is cheaper on the results and finds the fast level as often or more.
+       - Draw calls 34 against 36 to 38; triangles 156 against 151 to 155 thousand; the sends 13 calls and 40 KB a
+         frame against 25 calls and 180 KB.
+       - The level drifted on both sides alike (round 1's pages 26 to 42% fast, round 2's 13 to 25%), in stretches of
+         100 to 200 frames; the pairs are ABBA, so they hold.
+       - **Open: the results' first 3 s**, the stretch the sessions time, read +0.55 ± 1.27 by pair: round 1 leaned
+         (`5f4286fa` on the fast level for 44 to 57% of them, the candidate 4 to 22%), round 2 read level. The
+         rest of the 20 s read −0.58 ± 0.66. `m2b` names, from the code only, the moment kit's ranged sends
+         (`momentkit.ts` `sendFirst`) as what those seconds touch, and the smallest thing to try (the whole arrays
+         while a moment draws). Not measured, not mended.
+     - *Machine:* on mains at every page start and end, free memory 2.8 to 3.9 GB, one browser (the lane's own); the
+       owner's screensaver played beside every page and was left alone. No event 41, 1001 or 6008 through both takes;
+       the last are 15 December's, 23:28 to 23:29.
+     - *So:* `q4` stands as merged: it costs the results nothing and sends a quarter of the bytes. The session's
+       results against round 11 are recorded as the morning's two rounds read them, +0.16 ± 0.14 (483), with this
+       afternoon's +1.25 beside them as the machine's level, both said in the report. The finish and the line hold
+       0.3 by the mean only. The results' first 3 s and the GPU's two levels on this laptop go to round 13 as a
+       finding; the moment kit's sends are not changed on a lean the pairs do not close. Next: `qa` on the
+       candidate, `834ae5a7` in its worktree (`round-12` at `c42f4959` with its scripts), then the sitting.
