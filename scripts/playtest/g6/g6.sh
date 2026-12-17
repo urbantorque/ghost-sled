@@ -20,6 +20,8 @@
 #   G6_GUARD=0: no machine guard (round 12, the m2 lane). By default, before each page scripts/r12/m2-guard.ps1 asks
 #   the machine: on battery, Dota 2 or a second live Playwright browser wait up to G6_GUARD_S s (300) and then stop the
 #   batch (exit 4); a CPU over G6_MAXCPU % (50) waits up to 120 s, then the page runs and its state line says so.
+#   G6_BUSY_GO=0 (round 12, the m2b lane): a busy CPU is waited on as the others are, up to G6_GUARD_S s, and then
+#   stops the batch; no page runs beside a load.
 # Every page's state as it starts and ends goes to <out>/state.log (the slots, the CPU, the battery, other browsers).
 # (After the critics' recheck: it goes on only when the take prints the slot it took (`slot1`), never on the take's exit
 # code alone, which a take killed under Git Bash gives as 0; and it closes its browser session only after a take it won,
@@ -76,6 +78,8 @@ fi
 HELD=1
 log "slot taken ($got)"
 state() { bash "$MAIN/scripts/playtest/g0/state.sh" 2>/dev/null || date '+%F %T'; }
+# (Round 12, the m2b lane: whether the owner's screensaver, a video on the GPU, is playing, on every state line.)
+saver() { powershell.exe -NoProfile -NonInteractive -Command "if (@(Get-CimInstance Win32_Process -Filter \"Name like '%.scr'\").Count) { 'screensaver playing' } else { 'no screensaver' }" 2>/dev/null | tr -d '\r'; }
 GUARD_PS="$(cygpath -w "$ROOT/scripts/r12/m2-guard.ps1" 2>/dev/null)"
 guard() { [ -f "$ROOT/scripts/r12/m2-guard.ps1" ] || { echo "ok | no guard script"; return; }; powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -File "$GUARD_PS" -MaxBrowsers 1 -MaxCpu "${G6_MAXCPU:-50}" 2>/dev/null | tr -d '\r'; }
 # (Round 12, the m2 lane: a page waits for a fit machine. GW holds the last word, for the page's state line.)
@@ -87,7 +91,9 @@ guard_wait() {
     GW=$(guard)
     case "$GW" in
       ok*) return 0 ;;
-      "cpu "*) [ $((SECONDS - t0)) -ge 120 ] && { GW="BUSY $GW"; log "going on beside a busy CPU: $GW"; return 0; } ;;
+      "cpu "*)
+        [ "${G6_BUSY_GO:-1}" = 1 ] && [ $((SECONDS - t0)) -ge 120 ] && { GW="BUSY $GW"; log "going on beside a busy CPU: $GW"; return 0; }
+        [ $((SECONDS - t0)) -ge "$lim" ] && { log "the machine is not fit: $GW: stopping"; return 1; } ;;
       *) [ $((SECONDS - t0)) -ge "$lim" ] && { log "the machine is not fit: $GW: stopping"; return 1; } ;;
     esac
     log "waiting for a fit machine: $GW"
@@ -106,14 +112,14 @@ run_page() {
   local name="$1" side="$2" m="$3"
   [ -f "$OUT/STOP" ] && { log "STOP file: stopping"; exit 0; }
   guard_wait || exit 4
-  echo "$name | start | $(state) | guard: $GW" >> "$OUT/state.log"
+  echo "$name | start | $(state) | guard: $GW | $(saver)" >> "$OUT/state.log"
   local b64
   b64=$(node -e "process.stdout.write(Buffer.from(JSON.stringify(Object.assign({ base: process.argv[1], name: process.argv[2], side: process.argv[3], m: Number(process.argv[4]), flat: process.env.G6_FLAT === '1' }, eval('(' + (process.env.G6_EXTRA || '{}') + ')')))).toString('base64'))" "$BASE" "$name" "$side" "$m")
   playwright-cli -s="$S" eval "window.__g6Cfg = JSON.parse(atob('$b64'))" >/dev/null 2>&1
   (cd "$ROOT" && timeout "$PAGE_S" playwright-cli -s="$S" --raw run-code --filename=scripts/playtest/g6/g6.js) > "$OUT/$name.json" 2>&1
   local st=$?
   [ "$st" = 124 ] && log "$name: killed at its $PAGE_S s limit (G6_PAGE_S)"
-  echo "$name | end | $(state) | guard: $(guard)" >> "$OUT/state.log"
+  echo "$name | end | $(state) | guard: $(guard) | $(saver)" >> "$OUT/state.log"
   log "$name $(node -e "try { const t = require('fs').readFileSync(process.argv[1], 'utf8'); const i = t.indexOf('{\"'); const k = t.indexOf('\"{'); const j = k >= 0 && (i < 0 || k < i) ? JSON.parse(JSON.parse(t.slice(k, t.lastIndexOf('\"') + 1))) : JSON.parse(t.slice(i, t.lastIndexOf('}') + 1)); console.log(j.meta.tier, j.meta.mountain, 'script', j.script1x && j.script1x.p50, 'gpu', j.gpu && j.gpu.p50, 'fps', j.fps, 'errors', j.errors.length); } catch (e) { console.log('unreadable'); }" "$OUT/$name.json")"
 }
 IFS=',' read -r -a list <<< "$MS"

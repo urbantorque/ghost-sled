@@ -2,9 +2,12 @@
 # Prints "ok", or what is wrong, comma-separated: on battery, Dota 2 (it shares the GPU), more live Playwright browsers
 # than -MaxBrowsers (each counted by its own process, as the slot counts them; a script's own browser is one), the CPU
 # over -MaxCpu % over 2 s (load that is not ours). Then " | cpu N% | top: name N%, ..." (the busiest processes) for the
-# batch's state log.
+# batch's state log. (Round 12, the m2b lane, after DECISIONS 480: free memory under -MinFreeMb MB, or under the
+# M2_MIN_FREE_MB environment variable when -MinFreeMb is not given, is unfit too; 0, the default, asks nothing. The
+# free memory is printed after the CPU.)
 #   powershell -NoProfile -File scripts/r12/m2-guard.ps1 -MaxBrowsers 1 -MaxCpu 60
-param([int]$MaxBrowsers = 1, [int]$MaxCpu = 60)
+param([int]$MaxBrowsers = 1, [int]$MaxCpu = 60, [int]$MinFreeMb = -1)
+if ($MinFreeMb -lt 0) { $MinFreeMb = [int]$env:M2_MIN_FREE_MB }
 $bad = @()
 $b = Get-CimInstance Win32_Battery | Select-Object -First 1
 if ($b -and $b.BatteryStatus -ne 2) { $bad += "battery (status $($b.BatteryStatus), $($b.EstimatedChargeRemaining)%)" }
@@ -21,5 +24,7 @@ $top = Get-Process | ForEach-Object { if ($s1.ContainsKey($_.Id)) { [pscustomobj
   Where-Object { $_.n -ne 'Idle' } | Sort-Object d -Descending | Select-Object -First 4
 $tops = ($top | ForEach-Object { "$($_.n) $([int]($_.d / 20 / $n))%" }) -join ', '
 if ($cpu -gt $MaxCpu) { $bad += "cpu $cpu%" }
+$free = [int]((Get-CimInstance Win32_OperatingSystem).FreePhysicalMemory / 1024)
+if ($MinFreeMb -gt 0 -and $free -lt $MinFreeMb) { $bad += "memory $free MB free" }
 $word = if ($bad.Count) { $bad -join ', ' } else { 'ok' }
-"$word | cpu $cpu% | top: $tops"
+"$word | cpu $cpu% | free $free MB | top: $tops"
