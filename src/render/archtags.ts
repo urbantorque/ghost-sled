@@ -240,6 +240,11 @@ const LP: number[] = [];
  * `out` and its line (0 under) into `up`; returns the lines. A landscape screen's row that fits is today's: one line
  * at its arches (partTags), its arches' spread past the edges near the gate left alone. The lines a row takes hang on its
  * words and the screen's width alone, so a row keeps them from its first frame to its last.
+ *
+ * Round 12 (q4, m1b's sixth finding): one tag a line (a stair) stands the leftmost arch's tag on top, so the row reads
+ * down as the arches stand across, and the stair falls the way they do. It stood the right arch's on top, and read
+ * from the top the row came in reverse (a 390 px phone on Lanternfall; reader 10 of Q6a read it right only by colour and
+ * glyph).
  */
 export function fitRow(xs: readonly number[], ws: readonly number[], w: number, out: number[], up: number[], keepIn = false, gap = GAP_PX, margin = EDGE_PX): number {
   const n = xs.length;
@@ -262,7 +267,7 @@ export function fitRow(xs: readonly number[], ws: readonly number[], w: number, 
   }
   for (let k = 0; k < n; k++) {
     out.push(xs[k]);
-    up.push(k % lines);
+    up.push(lines === n ? n - 1 - k : k % lines);
   }
   for (let j = 0; j < lines; j++) {
     LX.length = LW.length = LK.length = 0;

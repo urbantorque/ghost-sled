@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { Bot } from '../src/bot/bot';
 import type { Beat } from '../src/game/beats';
 import { NEWS_SETTLE_MS, RANK, ROW_LEAD_S, ROW_S, rowDue, rowFrom, rowReserveDue, Voice, type Ask } from '../src/game/voice';
-import { AIR_READY, COAST_REACH_M, DASH_COST, DASH_READY, rowSpeed } from '../src/render/archtags';
+import { AIR_READY, COAST_REACH_M, DASH_COST, DASH_READY, fitRow, pointers, rowSpeed } from '../src/render/archtags';
 import { MomentKit, sendFirst } from '../src/render/momentkit';
 import { Particles } from '../src/render/particles';
 import { SPIRIT_BIT } from '../src/sim/input';
@@ -358,5 +358,46 @@ describe('item 6: a piece not asked is not marked missed; a miss is said once', 
     const { r, lines } = router();
     r.handle([enter('gates', 'Ride through every gate'), mo('gates', 'start', 0, 7), mo('gates', 'step', 1, 7), mo('gates', 'miss', 0, 7)]);
     expect(lines()).toEqual(['0\u00a0of\u00a07\u00a0gates', '1\u00a0of\u00a07\u00a0gates', 'Missed a gate']);
+  });
+});
+
+describe('item 5: a stair of tags reads down as the arches stand across (archtags.ts fitRow)', () => {
+  // (m1b's sixth finding, shots/r12/m1b/gates/lf-touch/lf-touch-m4-f148.jpg: Lanternfall's first gate on a 390 px phone,
+  // arches at about 150, 195 and 245 px, tags 225, 185 and 230 px wide. The right arch's tag stood on top.)
+  const cases: Array<[string, number[], number[], number]> = [
+    ['390 upright', [150, 195, 245], [225, 185, 230], 390],
+    ['320 upright', [120, 160, 200], [225, 185, 230], 320],
+    ['two tags on 300', [120, 180], [200, 200], 300],
+  ];
+  for (const [name, xs, ws, w] of cases) {
+    it(name, () => {
+      const out: number[] = [];
+      const up: number[] = [];
+      const lines = fitRow(xs, ws, w, out, up, true);
+      expect(lines).toBe(xs.length);
+      // (Top line first: the arches' order, left to right.)
+      const down = xs.map((_, k) => k).sort((a, b) => up[b] - up[a]);
+      expect(down).toEqual(xs.map((_, k) => k));
+      // (And the stair falls the way the arches go: each tag down the stair stands no further left than the one over it.)
+      for (let k = 1; k < xs.length; k++) expect(out[k]).toBeGreaterThanOrEqual(out[k - 1]);
+      for (let k = 0; k < xs.length; k++) {
+        expect(out[k] - ws[k] / 2).toBeGreaterThanOrEqual(8 - 1e-9);
+        expect(out[k] + ws[k] / 2).toBeLessThanOrEqual(w - 8 + 1e-9);
+      }
+      // (The lowest tag, the right arch's, points at its arch.)
+      const pts: Array<number | null> = [];
+      pointers(xs, out, ws, up, pts);
+      const low = up.indexOf(0);
+      expect(pts[low]).not.toBeNull();
+    });
+  }
+
+  it('leaves a row on two lines (the middle tag over the outer two) and a landscape row as they were', () => {
+    const out: number[] = [];
+    const up: number[] = [];
+    expect(fitRow([110, 195, 280], [167, 167, 167], 390, out, up, true)).toBe(2);
+    expect(up).toEqual([0, 1, 0]);
+    expect(fitRow([300, 450, 600], [190, 190, 190], 844, out, up)).toBe(1);
+    expect(up).toEqual([0, 0, 0]);
   });
 });

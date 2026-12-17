@@ -373,7 +373,8 @@ describe('the gate\'s row on an upright phone (round 12, q2)', () => {
     expect(out[1] + 150 / 2).toBeCloseTo(390 - 8, 6);
     expect(out[1] - out[0]).toBe(400);
     expect(fitRow([100, 160, 220], [200, 200, 200], 300, out, up)).toBe(3);
-    expect(up).toEqual([0, 1, 2]);
+    // (Round 12, q4: a stair reads down as the arches stand across, the leftmost on top.)
+    expect(up).toEqual([2, 1, 0]);
   });
 
   // (Decision 6 at the critics' recheck: c3, c4.)
@@ -399,8 +400,8 @@ describe('the gate\'s row on an upright phone (round 12, q2)', () => {
     expect(uneven[1]).toBeNull();
     expect(uneven[0]).not.toBeNull();
     expect(uneven[2]).not.toBeNull();
-    // (A stair: the upper two stand none; the lowest points at its arch as far as its tag goes.)
-    expect(tips([100, 160, 220], [200, 200, 200], 300)).toEqual([100, null, null]);
+    // (A stair: the upper two stand none; the lowest, the right arch's since q4, points at its arch as far as its tag goes.)
+    expect(tips([100, 160, 220], [200, 200, 200], 300)).toEqual([null, null, 220]);
     // (A landscape row whose arches lie outside their parted tags: each pointer goes to its tag's edge, no further.)
     const wide = tips([300, 330, 360], [167, 167, 167], 907);
     expect(up).toEqual([0, 0, 0]);
