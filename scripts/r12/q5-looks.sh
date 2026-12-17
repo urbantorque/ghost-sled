@@ -38,6 +38,7 @@ for j in ${*:-row1-before row1-dev}; do
       look_job before mobile-headless.config.json phone390-title 600 "base: '$D', mode: 'title', save: '$OLD', sizes: [[390, 844]]"
       look_job before mobile-headless.config.json phone390-settings 600 "base: '$D', mode: 'settings', save: '$MID', sizes: [[390, 844]]"
       look_job before mobile-headless.config.json phone390-fps 900 "base: '$D', mode: 'fps', save: '$MID', sizes: [[390, 844]]" ;;
+    phone390-fps) look_job before mobile-headless.config.json phone390-fps 900 "base: '$D', mode: 'fps', save: '$MID', sizes: [[390, 844]]" ;;
     phone320) look_job before phone320-headless.config.json phone320-results 900 "base: '$D', mode: 'results', sizes: [[320, 568]], runs: 2"
       look_job before phone320-headless.config.json phone320-title 600 "base: '$D', mode: 'title', save: '$OLD', sizes: [[320, 568]]"
       look_job before phone320-headless.config.json phone320-settings 600 "base: '$D', mode: 'settings', save: '$MID', sizes: [[320, 568]]"
