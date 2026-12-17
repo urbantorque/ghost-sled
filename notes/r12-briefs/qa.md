@@ -66,3 +66,39 @@ laptop blue-screens under load: give 10 s between hand-offs.
   - what is still short;
   - for the main lane (faults ranked).
 - Your final message: pass or fail by section, the faults ranked, and what needs a person.
+
+## Since this brief (the main lane, 17 December; DECISIONS 479 to 484)
+
+Your first sitting ended in the blue screens of 15 December (480). Your commits `12a05766` and `9621ebf8` are kept;
+your branch has `round-12` merged in, so the candidate is the head your worktree now stands on. Name that commit on
+every figure. Figures taken before it are void unless you take them again.
+
+- **The candidate now holds:**
+  - `p1`'s pools (481): 406 records on the eight mountains, each with bit 30. Round 11's pools are kept in
+    `tests/fixtures/pools-r11`: item 3's "every record without bit 30 replays byte-exact" reads those and the saves'.
+  - Pinecrest's run 1: Nessa Lumen opens and answers from 20 s to 40 s (481). Lanternfall's ghosts steer for 575 m.
+  - `q4`'s fixes (`notes/r12-q4.md`, 484). These are:
+    - Details, or a room over the title, opened by a pointer gives focus to the screen's default when it closes (the
+      results' story, or Run Again by keys; the title's Race), so Space races. Opened by a key or the pad, focus goes
+      back to its button. Every other sheet gives focus back to its opener.
+    - A combo paid while its chip is out of sight says its pay by name when the top frees.
+    - One bank, one figure on screen.
+    - A gate's row from 3.3 s out, up to about 4.5 s with a dash ready or a flight.
+    - On the narrowest phone, the stair of tags in the arches' order.
+    - Set pieces said once, and a piece never asked never marked missed.
+    - "The crash slowed you" on the first step down whose passes came within 6 s after a save. A screen reader hears
+      who or how many with it.
+    - Two buffers sent in part.
+
+    Bring the session to them. If you count the race words against the place, use `scripts/r12/m1b-race.mjs` as it
+    now stands: `q4` taught it the crash line.
+- **One more still:** the title reel's Gablefall shot. Its three riders (Kaito Mori, Juno Vale, femi.glide) are new and
+  ride the roofs 97 to 98% of the stretch in the sim (`notes/r12-p1.md` item 7). Say whether the still shows them
+  there.
+- **The machine (480) replaces the section above where they differ.** You are the only lane running. Before every
+  take and every heavy job: free memory 1.5 GB or more (`(Get-CimInstance Win32_OperatingSystem).FreePhysicalMemory`),
+  wait while it is under; no other project's Playwright or headless_shell browser (the owner's own Chrome, opened from
+  the Start menu, is not one: leave it alone); on mains for any timed take. 10 s between a give and the next take. If
+  the machine is unfit for 30 minutes running, do the work that needs no browser, and hand back if none is left.
+  After each sitting, read the System log for events 41, 1001 and 6008 and say what you found.
+- Never run `playwright-cli close-all`; close your own session. Stop only what you started.

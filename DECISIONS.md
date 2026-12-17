@@ -7932,3 +7932,68 @@ for each run, set pieces as the peaks, and room on the GPU spent on a sharper pi
        next take); CPU 1 to 7%; one Playwright browser; no event 41, 1001 or 6008. The screensaver's process ran all
        day, so no figure is from a quiet machine. Void and kept out: jobsession-0's first try (a `g6.js` fault on the
        base, fixed), sharp-0's first try of 15 December (beside another project's load, then off mains).
+
+484. **`q4` merged: the screen's faults `m1b` found after `q3`, and `m2b`'s two send mends; a fresh critic found six
+     majors, all fixed and read again** (merge `f7049e56`, branch head `a5add983`; the critic's round `11b02c05`;
+     `notes/r12-q4.md`; ART.md section 10's lines put in by the main lane).
+     - *What a player now sees:*
+       - **Details, and a room over the title, opened by a mouse, a tap or a reader's click:** focus goes to the
+         screen's default on close (the results' story, or Run Again by keys; the title's Race), so Space races. Opened
+         by a key or the pad, focus goes back to the button that opened them. Every other sheet gives focus back as
+         before.
+       - **One bank, one figure:** while its own paid line stands (or the combo's first card, when the card says this
+         pay) the paid chip gives way to it. A combo paid with its chip out of sight keeps its line waiting as long as
+         the chip, so the pay is said by name.
+       - **A gate's row from 3.3 s out**, up to about 4.5 s with a dash ready or a flight (the larger, capped at
+         12 m/s). On the narrowest phone the stair of tags reads down in the arches' order.
+       - **Set pieces said once:** a count piece's miss says no line of its own, and a piece the run never asked is
+         never marked missed in Details.
+       - **"The crash slowed you"** on the first step down whose passes all came within 6 s after a save. A screen
+         reader hears who or how many with it, and a duel's rider is still named.
+       - **Two buffers sent in part** (`m2b`'s item, 483): the particles' empty layer sends nothing, and the moment
+         kit sends its used count.
+     - *The critic (fresh, opus, xhigh, read only) on `22410eb5`:* six majors.
+       - Sheets nested in a room lost focus.
+       - A reader's click dropped focus to the page.
+       - The crash line came for a pass before the save.
+       - A screen reader lost the count.
+       - A chip's figure was stale after a crash cut its line.
+       - A second bank was lost under the combo's card.
+       - Five minors: four fixed (the retire's wait, the row's lead, the run number after a revive, the duel rider's
+         name); two left (a count piece's miss said no times when won; key focus back on Details, where Space opens
+         it again).
+       - Read again on `11b02c05`: all six fixed, nothing new broken, merge. Its one leftover, the set piece's tip
+         reading the save's run count, I fixed on `round-12` (`0fe330a5`).
+     - *Measured (on mains, alone under 480):*
+       - **Bytes a frame (item 8):**
+         - Pinecrest held at 600 m: 91.1 KB down to 25.5 to 29.2 KB. Riding: 90.8 and 94.9 KB down to 38.4 and
+           41.4 KB.
+         - Ember: held, 79.9 KB down to 33.6 KB; riding, 91.0 and 90.4 KB down to 41.6 and 41.1 KB.
+         - The moment kit: 19.7 KB down to 0.2 KB.
+         - The draw reads what it read before: 0 differences over about 845,000 items by GPU readback (on `22410eb5`;
+           the critic's round left both senders alone).
+       - **The count on `11b02c05`, both ways (454, 465):** keys met every bar.
+         - Touch's first sitting missed two: most at once 3 against 2 in run 3, and seconds over two up in runs 1 and
+           3. The cause was five one-frame handovers of 0.07 to 0.08 s, none of them `q4`'s.
+         - A second touch sitting met every bar run by run.
+         - Race words against the place: 0 everywhere, once `m1b-race.mjs` was taught that "The crash slowed you" is
+           a step's words (`q4`'s two-line mend; later counts need it).
+       - **The suite** on `11b02c05`: tsc clean, 188 files, 3,245 passed, 4 expected to fail. On the merge with
+         `0fe330a5`: the same, tsc clean and 3,245 passed (`shots/r12/main/suite-q4.log`).
+     - *What it costs:* the row rises earlier with a dash or a flight. In the sim it rises up to 4.45 s out; q2's
+       reckoning gave 3.65 s. Lanternfall's first gate rises 4.05 s out on phones, against 3.12 s before. The callout
+       line is kept empty about a second longer.
+     - *Not seen:*
+       - No real screen reader or iOS device. A reader's click arrives as a pointer's, so by design it lands on the
+         screen's default.
+       - Lanternfall's row on phones was not shot again after the cap; the cap can only make it sooner.
+       - The census and the readback were not taken again on `11b02c05`.
+     - *Found, not fixed:*
+       - On a save's run 2 at 320x568, the lantern's first card stands over the gate row's upper tags 1 s before the
+         gate.
+       - A 404 for one resource on the release build's first load, on both builds.
+       - One count ride stood about 30 s of wall time; its rates matched the others'.
+     - *For the owner:*
+       - The critic's "The crash cost you 2 places" is five words, over section 10's four. Left as built.
+       - F5's items 5 and 6 (the chip's bare figure) are still the owner's call.
+     - *Next:* `m2b`'s one round on the candidate (483), then `qa` with its brief's addendum, then the sitting.
