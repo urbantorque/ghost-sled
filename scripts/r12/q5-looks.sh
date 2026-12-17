@@ -34,6 +34,12 @@ for j in ${*:-row1-before row1-dev}; do
     title-dev) look_job before cg-907-headless.config.json title-dev 600 "base: '$D', mode: 'title', save: '$OLD', sizes: [[907, 510], [800, 450], [960, 540]]" ;;
     title-mid-before) look_job before cg-907-headless.config.json title-mid-before 600 "base: '$R', mode: 'title', save: '$MID', sizes: [[907, 510]]" ;;
     title-mid-dev) look_job before cg-907-headless.config.json title-mid-dev 600 "base: '$D', mode: 'title', save: '$MID', sizes: [[907, 510]]" ;;
+    title-side-before) look_job before land-844-headless.config.json title-side-before 600 "base: '$R', mode: 'title', save: '$OLD', sizes: [[844, 390]]"
+      look_job before land-740-headless.config.json title-side740-before 600 "base: '$R', mode: 'title', save: '$OLD', sizes: [[740, 360]]" ;;
+    title-side-after) look_job after land-844-headless.config.json title-side-after 600 "base: '$R', mode: 'title', save: '$OLD', sizes: [[844, 390]]"
+      look_job after land-740-headless.config.json title-side740-after 600 "base: '$R', mode: 'title', save: '$OLD', sizes: [[740, 360]]" ;;
+    title-wide-before) look_job before cg-907-headless.config.json title-wide-before 600 "base: '$R', mode: 'title', save: '$OLD', sizes: [[1000, 560], [1024, 576], [960, 540]]" ;;
+    title-wide-after) look_job after cg-907-headless.config.json title-wide-after 600 "base: '$R', mode: 'title', save: '$OLD', sizes: [[1000, 560], [1024, 576], [960, 540]]" ;;
     phone390) look_job before mobile-headless.config.json phone390-results 900 "base: '$D', mode: 'results', sizes: [[390, 844]], runs: 2"
       look_job before mobile-headless.config.json phone390-title 600 "base: '$D', mode: 'title', save: '$OLD', sizes: [[390, 844]]"
       look_job before mobile-headless.config.json phone390-settings 600 "base: '$D', mode: 'settings', save: '$MID', sizes: [[390, 844]]"
