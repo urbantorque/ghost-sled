@@ -301,6 +301,16 @@ export class Title {
     (this.veilBar.firstElementChild as HTMLElement).style.transform = '';
   }
 
+  /** Round 12 (q5, qa's sixth fault): the title's own focus for a sheet over it with none to give back, Settings opened by
+   *  a mouse or a reader's click (ui.ts blurs the door): Ride, as the rooms give, where Space and Enter are the game's, as
+   *  its key cap says; on touch the door that opened it (`door`, its focus key), a reader's place, as the rooms give on
+   *  touch. Nothing while a room stands over the title. */
+  focusDefault(door: string | null = null, touch = false): void {
+    if (!this.layer.open || this.room || !this.main) return;
+    const at = (touch && door ? this.main.querySelector<HTMLElement>(`[data-fk="${door}"]`) : null) ?? this.main.querySelector<HTMLElement>('[data-fk="ride"]');
+    at?.focus({ preventScroll: true });
+  }
+
   /** The last input used changed while the title is up: Ride's prompt follows it (Space, the pad's A, or none). */
   setInputMode(mode: InputMode): void {
     const ride = this.el.querySelector<HTMLElement>('[data-fk="ride"]');
@@ -567,8 +577,9 @@ export class Title {
     if (d === 'settings') return this.hooks.openSettings();
     if (this.room || sheetOpen()) return;
     // (Round 12, q4: read as the door is pressed, before the room's module loads: a key or the pad leaves focus on the door,
-    // and the room gives it back; a mouse, a touch or a reader's click leaves none, and the room gives the title's Ride.)
-    const give = sheetGivesBack(from);
+    // and the room gives it back; a mouse, a touch or a reader's click leaves none, and the room gives the title's Ride.
+    // Round 12, q5, qa's sweep: on touch the room gives it back to the door, a reader's place: kit9.ts sheetGivesBack.)
+    const give = sheetGivesBack(from, m.inputMode === 'touch');
     // (Round 10, DECISIONS 428: a room asks for what it shows: the Daily's room the week's Cup's rivals, which otherwise
     // wait for the session's first results. Its button comes once they are in, as the Daily's does.)
     this.hd.onRoomOpen?.(d);

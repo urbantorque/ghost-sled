@@ -159,6 +159,17 @@ export function rowDue(dz: number, speed: number, secs: number): boolean {
 export function rowReserveDue(dz: number, speed: number, secs: number): boolean {
   return dz <= rowReserveFrom(speed) || secs <= ROW_LEAD_S + NEWS_MS / 1000;
 }
+/** Round 12 (q5, the critic's M1): a gate's reserve, once on, holds while its reckoning would ask for it within this many
+ *  seconds. A draft's end moves the reckoning about a quarter of a second (Gablefall, a first visit's run 3: off at 0.73 s,
+ *  asked again at 0.98, a race's pill up in the gap). A fall is let go by archtags.ts itself, which asks for no reserve
+ *  while the rider is down: the coast from a standstill reads 5.6 s 82 m out, inside this look-ahead. */
+export const ROW_RESERVE_HOLD_S = 1;
+/** Whether a gate's reserve is on this frame: `held`, on last frame for this gate, holds it ROW_RESERVE_HOLD_S ahead of
+ *  rowReserveDue; else it comes on as rowReserveDue asks. */
+export function rowReserveOn(held: boolean, dz: number, speed: number, secs: number): boolean {
+  if (!held) return rowReserveDue(dz, speed, secs);
+  return rowReserveDue(dz - Math.max(0, speed) * ROW_RESERVE_HOLD_S, speed, secs - ROW_RESERVE_HOLD_S);
+}
 
 /** The calm place (Q3): the place steps on a change held PLACE_HOLD_MS, at most once in PLACE_GAP_MS, and not before
  *  PLACE_FROM_MS into the run (run 2 shows its grid slot till then); a place out of date for PLACE_STALE_MS steps to
@@ -474,7 +485,9 @@ export class Voice {
 
   /**
    * A standing thing asks to change its words in place (the pill's rider): true when it may now. Read as the count
-   * reads it, a change of words is a new thing, so it waits for the 1.5 s rule; right of way never waits.
+   * reads it, a change of words is a new thing, so it waits for the 1.5 s rule; right of way never waits. Round 12 (q5):
+   * and, as any new thing under it, it waits under a lesson's or the gate's row's reserve (right of way does not: a race's
+   * rider is named as it changes).
    */
   change(id: string, words: string, right = false): boolean {
     if (!this.on) return true;
@@ -486,7 +499,7 @@ export class Voice {
     if (key === s.key) return true;
     const fresh = !this.back(key);
     if (!right && fresh) {
-      if (this.t - this.lastNew < NEWS_MS) return false;
+      if (this.t - this.lastNew < NEWS_MS || s.ask.rank < Math.max(this.reserved, this.reservedAsk)) return false;
       // (A change of words is new: it takes its turn in the news settle, by its rank, as any other new thing.)
       if (this.settleNow(this.t) === -1) this.newsOpen = this.t;
       if (this.settleNow(this.t) !== 1) {

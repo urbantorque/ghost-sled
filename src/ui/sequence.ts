@@ -540,6 +540,9 @@ export interface StoryHooks {
 export class Story {
   readonly el: HTMLElement;
   readonly again: HTMLButtonElement;
+  /** Round 12 (q5): the moment's block (how you did, the headline, the fact and the verdict), measured by the results for
+   *  the finish shot (results.ts wordsBox). */
+  readonly mo: HTMLElement;
   private timers: number[] = [];
   private anims: Animation[] = [];
   private done = false;
@@ -561,6 +564,7 @@ export class Story {
 
     // Beat one: how you did, at the top of the logo's side, over the scene.
     const moEl = h('div', `gs9-mo is-${mo.kind}`);
+    this.mo = moEl;
     moEl.setAttribute('aria-hidden', 'true');
     const fig = h('div', 'gs9-mo-figrow', h('span', 'gs9-mo-fig gs9-num', mo.figure), mo.of ? h('span', 'gs9-mo-of', mo.of) : null);
     fig.dataset.beat = '0';

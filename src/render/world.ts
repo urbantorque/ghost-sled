@@ -157,6 +157,10 @@ export interface FrameView {
   /** Contract C2: the avalanche mirror's rect (CSS px, top-left origin) from the HUD's own layout,
    *  null while no chase is on. Absent, the renderer falls back to its built-in geometry. */
   mirror?: { x: number; y: number; w: number; h: number } | null;
+  /** Round 12 (q5, qa's eighth fault): the results' words (their moment's box, CSS px, top-left origin, the page's own
+   *  way round, and whether the picture stands turned over) while the results stand; the finish shot keeps the rider's
+   *  head under them (camera.ts finishLow). */
+  words?: Readonly<{ x0: number; x1: number; y1: number }> | null;
   /** The rider is at the head of the field on this frame (absent reads as leading: a run with nobody to
    *  race, the reel). The climax sends its full volley over the line only for a rider who is winning. */
   lead?: boolean;
@@ -491,6 +495,8 @@ export class World {
   private fxT = new Vector3();
   /** Projected screen position of the rider (for UI callouts). */
   readonly riderScreen = { x: 0, y: 0 };
+  /** Round 12 (q5): the results' words in the lens's NDC, reused each frame (FrameView.words). */
+  private readonly wordsNdc = { x0: 0, x1: 0, y1: 0 };
   /** The sun's journey (palette.ts journeyPalette): the weights last applied, -1 to force a refresh. */
   private journeyKey = -1;
   /** When the palette was last re-blended (performance.now, ms): Low re-blends at most every JOURNEY_LOW_MS. */
@@ -2281,6 +2287,16 @@ export class World {
     // the drift around it under a full-screen panel.
     const hero = v.mode === 'results' && !this.moments.finishing && ((this.width > 900 && this.width > this.height) || this.width < this.height);
     if ((hero || this.moments.finishing) && this.width < this.height) this.cam.heroBand = Math.min(0.56, RESULTS_BAND + this.ghosts.safeTop / this.height);
+    // (Round 12, q5: the results' words in the lens's own picture, NDC: measured the lens's way round, turned back over on a
+    // mirrored run, results.ts lensBox.)
+    const wd = v.words;
+    if (wd && this.width > 0 && this.height > 0) {
+      const n = this.wordsNdc;
+      n.x0 = (2 * wd.x0) / this.width - 1;
+      n.x1 = (2 * wd.x1) / this.width - 1;
+      n.y1 = 1 - (2 * wd.y1) / this.height;
+      this.cam.wordsBox = n;
+    } else this.cam.wordsBox = null;
     // (Reduced motion never swings: the chase follows the rider to a stop.)
     this.cam.mode = v.mode === 'title' ? 'orbit' : this.moments.finishing && !feel.reduced ? 'finish' : hero ? 'hero' : this.rider.crashing ? 'crash' : 'chase';
     let chaosShake = 0;
@@ -2370,7 +2386,7 @@ export class World {
     this.ghosts.update(v.ghostPoses, this.cam.camera, this.width, this.height, v.time, focus, (p, c) => this.particles.sparkle(p, c, 16, 2.2, 0.55, 0.2, null, 0.6), this.archTags.join(v.occluders), v.rival);
     // (Round 11, teach1: each charm arch's gist as a tag over it, in the labels' one draw; not on a save's first run.)
     // (Round 12, q1: the row from three seconds out at the sled's speed; q2: the speed it will have, archtags.ts rowSpeed.)
-    if (archTagsOn && v.sim) this.archTags.draw(this.ghosts.batch, this.cam.camera, this.width, this.height, v.sim.charmGates, s.z, this.course, v.occluders, rowSpeed(v.sim));
+    if (archTagsOn && v.sim) this.archTags.draw(this.ghosts.batch, this.cam.camera, this.width, this.height, v.sim.charmGates, s.z, this.course, v.occluders, rowSpeed(v.sim), v.sim.s.tumble > 0 || v.sim.s.crashed);
     this.mirrorView();
     // The slipstream you ride in: motes of the drafted ghost's colour stream back past the runners.
     if (this.ghosts.wakeK > 0.05 && s.grounded && !this.ghostsOff) this.particles.wake(pos, vel, this.ghosts.wakeCol, this.ghosts.wakeK * Math.min(2, dt * 60));

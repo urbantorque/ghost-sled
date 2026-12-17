@@ -362,9 +362,12 @@ describe('the gate\'s row on an upright phone (round 12, q2)', () => {
     // (A row whose arches spread past the edges near the gate is left where its arches are.)
     expect(fitRow([-200, 450, 1100], [167, 167, 167], 907, out, up)).toBe(1);
     expect(out).toEqual([-200, 450, 1100]);
-    // (A landscape row over an edge is today's, at its arches; on an upright screen the same one-line row comes inside.)
+    // (Round 12, q5: a landscape row over an edge comes inside too, tag by tag, as far as the edge makes it: qa's 907x510
+    // row stood its left tag off the screen. It stood at its arches, partTags.)
     fitRow([60, 230, 400], [167, 167, 167], 907, out, up);
-    expect(out).toEqual(partTags([60, 230, 400], [167, 167, 167]));
+    expect(out[0] - 167 / 2).toBeCloseTo(8, 6);
+    expect(out[1] - out[0]).toBeCloseTo(167 + 6, 6);
+    expect(out[2] - out[1]).toBeCloseTo(167 + 6, 6);
     fitRow([20, 120], [150, 150], 390, out, up, true);
     expect(up).toEqual([0, 0]);
     expect(out[0] - 150 / 2).toBeCloseTo(8, 6);

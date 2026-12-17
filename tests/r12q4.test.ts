@@ -258,13 +258,15 @@ describe('item 1: Details and the title’s rooms give focus back only to an ope
     close();
     expect(doc.activeElement).toBe(button);
     const res = readFileSync(new URL('../src/ui/results.ts', import.meta.url), 'utf8');
-    expect(res).toMatch(/if \(fresh\) this\.detGive = sheetGivesBack\(from\);/);
+    // (Round 12, q5: on touch it gives back to the opener, kit9.ts sheetGivesBack's `touch`.)
+    expect(res).toMatch(/if \(fresh\) this\.detGive = sheetGivesBack\(from, this\.inputMode === 'touch'\);/);
     expect(res).toMatch(/this\.detGive,\s*\);/);
     expect(res).toMatch(/if \(!this\.detGive && !this\.detQuiet\) this\.focusDefault\(\);/);
     const title = readFileSync(new URL('../src/ui/title.ts', import.meta.url), 'utf8');
     // (Read in openDoor, before the room's module loads.)
-    expect(title.indexOf('const give = sheetGivesBack(from);')).toBeGreaterThan(-1);
-    expect(title.indexOf('const give = sheetGivesBack(from);')).toBeLessThan(title.indexOf("void import('./rooms')"));
+    const read = "const give = sheetGivesBack(from, m.inputMode === 'touch');";
+    expect(title.indexOf(read)).toBeGreaterThan(-1);
+    expect(title.indexOf(read)).toBeLessThan(title.indexOf("void import('./rooms')"));
     expect(title).toMatch(/if \(!give && this\.layer\.open\) this\.main\?\.querySelector<HTMLElement>\('\[data-fk="ride"\]'\)\?\.focus/);
     const rooms = readFileSync(new URL('../src/ui/rooms.ts', import.meta.url), 'utf8');
     expect(rooms).toMatch(/o\.give \?\? true,\s*\);/);

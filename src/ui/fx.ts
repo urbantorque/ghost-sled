@@ -91,6 +91,9 @@ export const OWED_WAIT_MS = RACE_WAIT_MS + 1500;
 /** Round 11 (clear5): a charm's take line's whole life (ms), held against everything but a forced line (Fx.take). Its
  *  line is the longest the HUD says ("Guardian Wisp charm: a save each stage"), so it gets LINE_MAX_MS. */
 export const TAKE_LIFE_MS = LINE_MAX_MS;
+/** Round 12 (q5, qa's sweep): a paid line's ordinary wait for its turn (ms), and the time after which a new combo's chip
+ *  retires a pay's line still waiting (Fx.bankChip): the two must be one, so they are. */
+export const PAID_LINE_WAIT_MS = NEWS_MS + 1000;
 
 const RANK_OF: Record<StyleTone, number> = { lost: 0, normal: 1, big: 2, best: 2.5, perfect: 3 };
 /**
@@ -355,7 +358,7 @@ export class Fx {
     // out of sight (cashIn), waits that long, and it never comes up late beside the next combo. Inside the ordinary wait it
     // waits on, as before: on a desk the gate's row hushes lines only, the chip stands beside the row, and the line comes
     // once the row goes, the critic's minor 1.)
-    if (this.bankVid !== '' && this.voice.waits(this.bankVid) && performance.now() - this.bankAt > NEWS_MS + 1000) this.retireBank();
+    if (this.bankVid !== '' && this.voice.waits(this.bankVid) && performance.now() - this.bankAt > PAID_LINE_WAIT_MS) this.retireBank();
     const top = this.items[this.items.length - 1];
     if (!top || top.race !== undefined || top.ward === true || top.points <= 0 || top.raf !== 0 || (top.tone !== 'normal' && top.tone !== 'big')) return;
     if (performance.now() - top.born > COMBO_FOLD_MS) return;
@@ -1083,7 +1086,7 @@ export class Fx {
     // the top, keeps its line waiting as long as the chip waits, PAID_WAIT_MS: "×7 6,552 points" went under a gate's row,
     // and its "Combo +8,568" waited 2.5 s under a stage card and a set piece's card and was dropped, so the run's biggest
     // combo came back only as a bare figure 5.9 s later. The line is said as the top frees, and the chip gives way to it.)
-    const tag = this.tagNext ?? { rank: RANK.paid, wait: this.hud.chipUnseen === true ? PAID_WAIT_MS : NEWS_MS + 1000, dest: DEST.detailsPoints };
+    const tag = this.tagNext ?? { rank: RANK.paid, wait: this.hud.chipUnseen === true ? PAID_WAIT_MS : PAID_LINE_WAIT_MS, dest: DEST.detailsPoints };
     this.tagNext = null;
     const wardLeft = this.voice.on ? 0 : Math.max(this.wardAt + WARD_HOLD_MS - performance.now() + (this.wardTimer ? WARD_WAIT_MS : 0), take ? take.due - performance.now() : 0);
     if (wardLeft > 0) {
