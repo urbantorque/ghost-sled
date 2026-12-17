@@ -421,8 +421,11 @@ const FINISH_CREEP = 0.035;
  *  FINISH_WORDS_PAD (NDC) under them, by at most FINISH_LOW_MAX (NDC: the sled stays on the screen, its runners about
  *  0.4 under the aim), eased at FINISH_LOW_EASE a second. At 800x450 "A new best time, 102.1 s quicker" ran over the hat.
  *  (The head's height read off the standing rider at 800x450: two metres over its feet is its face, its highest mesh's box
- *  2.68, the pompom's top about 2.5 in the picture.) */
-const FINISH_HEAD_M = 2.6;
+ *  2.68, the pompom's top about 2.5 in the picture.) The critic's m4: read with the Pom Beanie, the starting hat; the
+ *  tallest in the garage, the Braided Chullo, stands 0.07 m over it (each hat's head as meshes.ts riderHeadGeometry builds
+ *  it, 0.06 at the rider's 1.2 scale), every other one lower (the Long Knit Cap 0.05 under, the Pom Muffs 0.22): the
+ *  tallest's, so whichever is worn stands clear. */
+export const FINISH_HEAD_M = 2.67;
 const FINISH_HEAD_HALF = 0.12;
 const FINISH_WORDS_PAD = 0.04;
 const FINISH_LOW_MAX = 0.4;

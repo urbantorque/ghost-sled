@@ -12,7 +12,7 @@ import { lensBox } from '../src/ui/results';
 import { sheetGivesBack } from '../src/ui/kit9';
 import { Title } from '../src/ui/title';
 import { PerspectiveCamera, Vector3 } from 'three';
-import { ChaseCamera } from '../src/render/camera';
+import { ChaseCamera, FINISH_HEAD_M } from '../src/render/camera';
 
 // ------------------------------------------------------------------------------- item 1: the row inside the edges
 
@@ -304,7 +304,7 @@ describe("item 2: a race's pill just come no longer holds the gate's row back (a
 describe("item 6: in a wide frame the finish shot keeps the rider's hat under the results' words (camera.ts finishLow)", () => {
   type Any = any; // eslint-disable-line @typescript-eslint/no-explicit-any
   /** A lens as the finish shot holds it on the results at 800x450 (FOV 60, the rider 5.2 m off, level with the lens at
-   *  1.5 m), the rider in the left column at NDC x -0.5. Its hat's top (2.6 m) projects at NDC y 0.366. */
+   *  1.5 m), the rider in the left column at NDC x -0.5. Its hat's top (FINISH_HEAD_M, 2.67 m) projects at NDC y 0.39. */
   const lens = (box: { x0: number; x1: number; y1: number } | null, res = 1): Any => {
     const cam = new ChaseCamera() as Any;
     const c = cam.camera;
@@ -320,7 +320,7 @@ describe("item 6: in a wide frame the finish shot keeps the rider's hat under th
   };
   const x = -0.5 * 5.2 * Math.tan(Math.PI / 6) * (800 / 450);
   const t = { pos: new Vector3(x, 0, 0) };
-  const hat = 1.1 / 5.2 / Math.tan(Math.PI / 6);
+  const hat = (FINISH_HEAD_M - 1.5) / 5.2 / Math.tan(Math.PI / 6);
 
   it('words over the hat take the rider down until the hat stands 0.04 under them, eased over about a second', () => {
     const want = hat - (0.25 - 0.04);
@@ -331,7 +331,7 @@ describe("item 6: in a wide frame the finish shot keeps the rider's hat under th
     const cam = lens({ x0: -0.97, x1: -0.01, y1: 0.25 });
     expect(cam.finishLow(t, 10)).toBeCloseTo(want, 5);
     // (Once the aim has taken the rider down by as much, its hat at the words' foot less the pad, it holds there.)
-    const lowered = { pos: new Vector3(x, 1.5 + (0.25 - 0.04) * 5.2 * Math.tan(Math.PI / 6) - 2.6, 0) };
+    const lowered = { pos: new Vector3(x, 1.5 + (0.25 - 0.04) * 5.2 * Math.tan(Math.PI / 6) - FINISH_HEAD_M, 0) };
     expect(cam.finishLow(lowered, 10)).toBeCloseTo(want, 5);
   });
 
