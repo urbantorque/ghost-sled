@@ -22,9 +22,10 @@ must decide and what needs a person are at the end.
 - **Builds, release only,** in the heavy slot with no browser open (`scripts/r12/qa-heavy.sh`, 17 December 15:27): the
   candidate to `dist/r12-qa` in my worktree, served by `vite preview` on 4946; round 11 to `dist/r12-qa-r11` in its
   worktree, on 4947.
-- **The machine (DECISIONS 480):** I was the only lane running. Before every take: free memory 1.5 GB or more, on mains,
-  no other Playwright or headless_shell browser (`shots/r12/qa/batch1.sh` waits for all three; the take counts the
-  browsers itself). 10 s or more between a give and the next take. The owner's OLED Care screensaver ran all afternoon
+- **The machine (DECISIONS 480):** I was the only lane running. Before every take: free memory 1.5 GB or more, no
+  other Playwright or headless_shell browser (`shots/r12/qa/batch1.sh` waits for both; the take counts the browsers
+  itself), and on mains, or on battery at 50% or more for the takes that give no time to compare (the laptop was off
+  mains from 15:48 to 16:35; section 1). 10 s or more between a give and the next take. The owner's OLED Care screensaver ran all afternoon
   and was left alone. The System log's 41, 1001 and 6008: none since 15 December 23:29 when I started at 15:16.
   A plain static server on 4948 (`scripts/playtest/r11-qa-static.cjs`) serves the candidate under `/ghost-sled/`, framed
   by a host page from another origin, for the stickers.
@@ -41,6 +42,118 @@ must decide and what needs a person are at the end.
   - `qa-mkfix.ts`: the fixtures moved to today (`shots/r12/qa/fixtures/`).
   - Round 11's probes, unchanged, for section 4: `r11-qa-audio.cjs`, `r11-qa-audioctl.cjs`, `r11-qa-stickers.cjs`.
 - **Raw output:** `C:/Users/roger/OneDrive/Desktop/Ghost Sled/shots/r12/qa/`.
+
+## 1. The matrix: CrazyGames' QA as they run it
+
+Nine sessions on 8c04eb90, 17 December, one browser at a time through the slot: Chrome at 907x510 (keys), 800x450
+(touch), 1920x1080, 1080x607 and a phone held sideways at 844x390 (touch, with a notch's safe area); Edge at 907x510,
+1920x1080, 800x450 and 1080x607. Each session is a first visit (three runs), a six-run save, the mid-50 save (five runs
+on Lanternfall and Ember, the midgame ad, the rewarded offer, Details, the rooms), `?fps` both ways round, and the
+Gablefall title reel. The phone session also rides the stair at 390x844 and 320x568, held upright.
+
+Times: Chrome 907 15:31 to 15:39 and Chrome 800 15:40 to 15:48, on mains. The laptop came off mains at 15:48 (the
+owner's doing, not mine). Nothing in the matrix is a time to compare, so the sessions went on on battery at 89 to 100%,
+the power written in `shots/r12/qa/batch-rest2.log` beside each take: Chrome 1920, 1080 and the phone, then Edge 907. On
+mains again from 16:35: Edge 1920, 800 and 1080 (to 17:00). Free memory 2.6 to 5.3 GB at every take. No other Playwright
+browser was open at any take. Each session took 443 to 548 s.
+
+What I looked at myself: the stills named below, and every flagged screen's still. The rest is the script's audit (type
+under 12 px, words cut or over words, controls out of sight, touch targets) and its word log. The digest is
+`shots/r12/qa/matrix.md`; each session's stills and JSON are in `shots/r12/qa/matrix/<session>/`.
+
+### What passed
+
+- **The audit flags nothing real on the game's own screens** in eight of nine sessions. The one flag every session
+  shows, the switch veil's "Lanternfall" over "The town of lanterns", is the italic title's box reaching into the line
+  under it; the still is clean (as on 15 December). The phone's and `?fps`'s flags are below.
+- **Backspace closed every surface it should** in all nine: Daily and Cup, Progress, Settings (from the title and over
+  the pause card), How to Ride (back to Settings and back to the pause card), the garage, photo mode, Watch Your Run,
+  Details, the Almanac and The Twelve. It does nothing on the title and the results and leaves the pause card up, as
+  DECISIONS 429 kept it. The one surface it should close and did not is the `?fps` card (below).
+- **Run 1 says no names and no race words before 20 s** in every session (`scripts/r12/qa-digest.mjs`'s run 1 line). The
+  first race word came at 20.2 s at 800 ("You passed Old Wren") and at 1080; at 907 only on the script's carry.
+- **Details' focus (q4):** opened by a pointer, Details gives focus to the results' story (`section.gs9-story`) on
+  close, and Space then raced, in all nine. Opened by keys (Tab to Details, Enter, Escape), focus came back to the
+  Details button in the four sessions that reached it by Tab (Chrome and Edge at 907 and 1920).
+- **The rooms by a pointer (q4):** Daily and Progress, opened by a click and closed by Backspace, give focus to the
+  title's Ride in all nine.
+- **The paid chip never stood beside its own paid line** in any of the nine. But see "the paid line" below: I never saw
+  the line itself.
+- **The stair of tags on the narrowest phone (q4):** at 390x844 and at 320x568 the first gate's three tags stand as a
+  stair, the leftmost arch's tag on top, each whole inside the screen (`chrome-land844-stair-390-row.png`,
+  `chrome-land844-stair-320-row.png`; the tag rows' order and arches in the JSON's `stair`). Read on the stills.
+- **The gate's row from 3.3 s (q4)** holds on the ground. Of 55 rows not carried past by the script, 49 stood 3.17 s or
+  more before their gate (3.17 to 8.33 s; the watch samples every 100 ms). Lanternfall's first gate at 575 m: 3.58 to
+  4.12 s in all nine. The short ones are under "what failed".
+- **The Gablefall title reel shows its three riders on the roofs.** femi.glide is the reel's hero, drawn in the player's
+  red; Kaito Mori and Juno Vale ride with her, 2,060 to 2,330 m down, in all nine sessions. On
+  `matrix/chrome-907/chrome-907-reel-gablefall-1.png` all three are in sight on the snowy roofs: the hero in red at the
+  front, Juno Vale named beside her, the third further up the ridge, the town and the viaduct beyond. At 844x390 two are
+  in frame (`chrome-land844-reel-gablefall-2.png`). Answering p1's item 7: yes.
+- **The hidden page:** a run paused when the page was hidden and the SDK heard nothing, in all nine.
+- **`?fps`'s Copy** says "Copied" in all nine.
+
+### What failed or is short
+
+1. **The arch tag row runs off the left edge at 907x510.** On Frostfang's first gate the left tag is cut whole or in
+   part and the middle one loses its disc. Chrome: `matrix/chrome-907/chrome-907-first-run2-row.png`,
+   `chrome-907-six-run6-hud.png`; Edge: `matrix/edge-907/edge-907-first-run2-row.png` ("lantern refills after boosts"
+   cut at the left edge). Whole at 800x450, 1080x607 and 1920x1080 (`chrome-1920-first-run2-row.png`). The void sitting
+   of 15 December shows it too, so it is not q4's. The family critic named it among its worst three (section 5).
+2. **The gate's row is late when a race pill has just come.** On the first visit's run 3 (first gate at 110 m), when
+   "Ravi_on_Fire 10 m ahead" rose at 2.5 s the row waited until 4.2 s (62 m, in the air) and stood 2.0 s before the gate
+   (Chrome 907) and 2.1 s (Edge 1920). Where no pill came, the same run's row rose at 1.4 to 1.8 s and stood 3.6 to 4.8
+   s. Two of two runs with the pill. No still at the rise; the word log is in each session's JSON (`words`,
+   `first-run3`).
+3. **At 907 by keys, a row that rises in the air stands short.** Chrome 907's rows rose at 2.2 to 2.3 s (37 to 39 m, in
+   the air) on four runs and stood 2.75 to 2.83 s before the 110 m gate; the rider was at 18.5 m/s at the rise and 30 at
+   the gate. The other sessions' rows rose on the ground at 1.3 s and stood 3.2 s or more. One more, Chrome 907 mid-run
+   5, stood 1.73 s, but its speed (48 m/s on average) says the script may have carried it in small steps; I do not count
+   it.
+4. **The `?fps` card covers the results' moment** at 1920x1080 and 1080x607 mirrored, and at 844x390 the plain way
+   round: `matrix/chrome-1920/chrome-1920-fps-mirror-card.png` ("First down the mo..." cut, "Your first finish here"
+   hidden), `matrix/chrome-land844/chrome-land844-fps-card.png` (the whole left column under the card). The plain way at
+   1080 covers the reward card instead (`chrome-1080-fps-card.png`). This is the sweep's B1 (section 6), seen. Only
+   `?fps` shows the card.
+5. **Backspace does not close the mirrored `?fps` card** (all nine). Its key listener is on the card itself
+   (`src/ui/fpscard.ts` 624), and the card takes no focus when it comes; the plain one closed only because the script
+   had pressed Copy first. The comment there says it closes as the top surface.
+6. **The narrowest phone's title cuts the mountains' names.** At 320x568: "Pinecre", "Frostfa", "Gablef", "Old Ru",
+   "Gullhav", "Lante", and "Daily & Cup" and its "13-day streak" run under Progress
+   (`matrix/chrome-land844/chrome-land844-stair-320-title.png`). At 390x844 only the chosen "Lanternfall" is cut
+   (`chrome-land844-stair-390-title.png`). Not compared with round 11.
+7. **Settings opened by a pointer gives focus to the page** (`body`) when Backspace closes it, in all nine; the rooms
+   give it to Ride. Settings opens by round 11's path (`src/ui/title.ts` 567, `ui.ts` 221), which q4 did not touch.
+8. **The paid line.** In the first six sessions there were 53 pays (the chip turning to its paid figure); the word log
+   never read a "Combo +N" line, though it read every other line ("Air +90", "Finish +54,500", the charms). The chip
+   said each figure alone: 41 times a card stood on top (a set piece's, the finish's), 12 times nothing did. On a first
+   visit that is the rule (no line before the combo is taught). On the mid-50 save it is not plain to me why: Chrome
+   800's mid-run 1 paid "+16,840" at 28.1 s with nothing on top, and no line came in the 0.6 s before The Cloud Sea's
+   card. q4's count saw paid lines stand, so this may be my watcher's sampling (every 100 ms, on change). I did not
+   settle it.
+9. **"The crash slowed you" never came** in nine sessions. The script's crashes are its own (a fall, the lantern); none
+   was followed by losing places in the 6 s. Not met, so not checked.
+10. **Today's Daily on run 2:** not offered. The mid-50 save's first results offered "Race Suki Ember (On Ember)", a
+    rung of The Twelve. By the rule that is right: `src/game/goals.ts` `primaryButton` puts a rematch, a near mission
+    and a duel before the Daily. The Daily was ridden on run 5 ("Gold on today's Daily").
+
+Also seen, not faults: the phone's notch is kept (safe area 47 px each side, 21 below); at 844x390 the first run's
+"Crouching is faster" stands over "Release to jump" by 23 px for a moment as one card follows the other; the stair
+part's two runs end in a reload, so the phone's SDK log has two starts without stops.
+
+## 2. The console and the SDK
+
+- **The console:** nothing in all nine sessions. No error, warning or page error, no failed request, and no log, info or
+  debug line either.
+- **The SDK, in order, the same in every session:** loadingStart, init (the mock), reportGameCompletedPercentage,
+  loadingStop on each load; gameplayStart and gameplayStop around every run, paired (12 and 12); happytime 4 times (run
+  1's finish, run 6's, a new best on the mid-50 save, the `?fps` run); the midgame ad once after run 4 (requestAd,
+  adStarted, adFinished, then gameplayStart); the rewarded offer once (requestAd, adStarted, adFinished). The percentage
+  climbs 0, 1, 2, 3 on the first visit and six-run save and reads 31 to 34 on the mid-50 save. Where a session's log
+  opens with a loadingStart and no loadingStop, it is the script's own reload that clears the save (the step
+  `first-clear`).
+- **The page hidden in a run:** paused, and the SDK heard nothing, in all nine.
+- **The stickers' framed page** is in section 4.
 
 ## 5. The family test: the question, written before it was asked
 
