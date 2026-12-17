@@ -8165,3 +8165,49 @@ for each run, set pieces as the peaks, and room on the GPU spent on a sharper pi
      - *So:* merged, with ART.md 8 and 10's lines (`q5`'s, applied at the merge). The sitting is the round's heaviest
        load and its figures are frames, so it waits until the machine runs a take clean; meanwhile the report and README
        are written without it.
+
+488. **The sitting: the room bar at 1280x720 is met on round 12, eight of eight, and on round 11 as well; the other four
+     bars are not taken, the machine unfit from 23:35** (`notes/r12-sit.md`; commits `d0b6678b` to `d2acf72d`, the main
+     lane's `ef9d7d7f` (notes wrapped), merge `6b4013f0`; 17 December 23:01 to 18 December 01:10, alone).
+     - *How:* round 11 is `main` at `6cf26432`, round 12 the candidate `84ce6fa4`; both release builds, served by `vite
+       preview`, taken in turn (which goes first swapping probe by probe) with a fresh headless browser a page, the
+       machine read before and after every probe, and 487's stall check on every try.
+     - *Room* (batch 1, 23:11 to 23:35; on mains, the CPU 1 to 29%, 4.6 to 5.9 GB free, no screensaver, no Ableton
+       Live, our browser alone): the picked tier (Medium on both), the scaler pinned at 1, 600 to 1200 m at 30 m/s, the
+       GPU's frame by the game's own query. Round 12's median runs 8.40 ms (Lanternfall) to 13.09 (Pinecrest), its p95
+       12.70 to 14.81: **met, eight of eight** at 13.5 or less. Round 11's runs 9.06 to 12.78 on seven clean pages, and
+       Gablefall's two tries both stalled (medians 8.50 and 7.94): met, seven of seven clean. Round 12 is lower on seven
+       of eight by 0.15 to 0.66 ms and Pinecrest 0.31 higher; one page a build a mountain, so within a page's spread.
+     - *What that says:* the brief's premise for the bar (round 11's Medium at 15 to 17 ms at 1280x720) does not hold on
+       release builds on a quiet machine; it came from dev-server pages beside a loaded CPU (`notes/r11-perf.md` 1b,
+       `g1`'s batch 2). So the round claims no win in the room at 1280x720 by this bar. Round 12's room shows at
+       1920x1080, the sharp bar (483: Medium pinned at 0.85, the GPU's p95 1.1 to 2.0 ms under the base's).
+     - *Round 11's GPU stall:* three of round 11's four tries on Gullhaven and Gablefall failed the check, and all four
+       had GPU frames of 379 to 846 ms by the game's own query; round 12's pages on the same mountains, minutes apart,
+       had none over 17 ms. Recorded as an observation only: to say round 12 removed a stall would want a GPU trace of
+       both.
+     - *Without a browser:* the script before the title is 2,510.4 KiB over 20 files on round 11 (447's figure to the
+       tenth) and 2,592.5 KiB over 21 on round 12 (+82.1). The sim at 60, 144 and 165 Hz is not taken in a page; on
+       `84ce6fa4` the suite's `determinism.test.ts` (60, 144 with jitter, 37 Hz, hash by hash) and `r11main444.test.ts`
+       (air ticks at 60, 144 and 165) hold it the same to the last digit.
+     - *Not taken, on either build:* no hitch in a session, garbage at 8 MB a second warmed, Low at 6x as a player
+       reaches it, the ride at 4x within 2.5 s, and every other timed row of round 11's table. After batch 1 came the
+       stall rule's 30 minutes (23:35 to 00:05, for round 11's Gablefall), then mains lost from about 23:50 to 00:15,
+       another project's Playwright browser from 00:03 and a second from 00:47, and the owner's screensaver from 00:50;
+       the chain waited 30 minutes twice and stopped at 00:35 and 01:09. At 01:16 the lane's own check still read two
+       live browsers not ours and the screensaver, so the main lane does not start it again tonight (the owner's rule:
+       never a second browser beside another project's; theirs and the screensaver left alone).
+     - *The stall rule, loosened by the lane* (`38901be3`): a pair now stops a part only when both builds stall twice; a
+       build that stalls twice beside a clean try of the other keeps its second try as its figure, labelled the build's
+       own. The rule was the main lane's (after 487's stalls), not the brief's, and the change reads a stall as round
+       8's sittings did (one that repeats on one build and not the other is that build's). Kept; no probe has run under
+       it yet; reverting its `pair` gives the rule as first given.
+     - *Machine:* no event 41, 1001 or 6008 from 23:00 on 17 December to 01:16 on 18 December; no Ableton Live at any
+       reading; the slots free at the hand-back.
+     - *Owed:* the rest of the sitting, about 3 h 15 min on a plugged-in machine with no other browser open: in
+       `.claude/worktrees/r12-sit`, `npx tsx scripts/r12/sit-fixture.ts`, then `bash scripts/r12/sit-chain.sh
+       <deadline> 'load low' 'session garbage' 'load2 low2' 'switch modes hz' 'three sixty' 'memory' 'room'` (the
+       builds stand in `shots/r12/sit/`, a probe done is skipped, and the last `room` takes round 11's Gablefall again).
+     - *So:* merged. Of the frames bars, the room is met on round 12 (and on round 11); the other four are not shown
+       this round. The report and README give round 12's column as measured and "not taken" where so; whether that is
+       enough to release is the owner's call.
