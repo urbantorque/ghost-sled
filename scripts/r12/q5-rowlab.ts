@@ -1,0 +1,182 @@
+// Round 12, q5 (notes/r12-q5.md, items 2 and 3): the gate's row on the run's first and second gates, in the lab. Each
+// mountain ridden from the start by a pattern of inputs (none, the qa session's keys, its taps, and the bot at three
+// skills), the row reckoned each tick as archtags.ts reckons it (rowSpeed, the coast, rowDue, the reserve), and the
+// Voice settled each tick as the game settles it. For each reckoning: the tick the row stands and the tick its gate is
+// met (the row's lead), the speed and the air at its due, and, with a pill (rank 35, its 150 ms settle) asked from
+// every 0.1 s of the ride to the gate, the shortest lead any pill leaves it.
+//
+//   node --import tsx --import ./scripts/r12/f3-viteenv.mjs scripts/r12/q5-rowlab.ts [--gate 0|1] [--json out.json]
+import { writeFileSync } from 'node:fs';
+import { Bot } from '../../src/bot/bot';
+import { RANK, rowDue, rowReserveDue, Voice, type Ask } from '../../src/game/voice';
+import { COAST_REACH_M, rowSpeed } from '../../src/render/archtags';
+import { MOUNTAINS } from '../../src/sim/mountains';
+import { coastFrom, coastTable } from '../../src/sim/moments';
+import { ACTION_BIT, packInput, SPIRIT_BIT } from '../../src/sim/input';
+import { Sim, type SimConfig } from '../../src/sim/sim';
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+type Any = any;
+const argv = process.argv.slice(2);
+const opt = (k: string, d: string): string => {
+  const i = argv.indexOf(`--${k}`);
+  return i >= 0 ? argv[i + 1] : d;
+};
+const GATE = +opt('gate', '0');
+const POOL = (1 << 24) - 1;
+const cfg = (seed: number): SimConfig => ({ seed, chaos: { mood: 0, event: 0, seed: 77 }, sled: 0, charmPool: POOL, mech: { lines: true }, window: true });
+
+/** The qa session's keys (scripts/r12/qa-session.js ride): A or D held 380 ms, then Space held 900 ms every third
+ *  step, else 300 ms of nothing. `lag` ms before the first step (the script's own start). */
+function keysAt(ms: number, lag: number): number {
+  let t = ms - lag;
+  if (t < 0) return packInput(4, false, false);
+  for (let i = 0; ; i++) {
+    const steer = i % 2 ? 8 : 0;
+    if (t < 380) return packInput(t < 100 ? (i % 2 ? 6 : 2) : steer, false, false);
+    t -= 380;
+    const hold = i % 3 === 1 ? 900 : 300;
+    if (t < hold) return packInput(4, i % 3 === 1, false);
+    t -= hold;
+  }
+}
+/** Its taps: a drag left or right 480 ms, then the action held 900 ms every third step, else 300 ms. */
+function tapsAt(ms: number, lag: number): number {
+  let t = ms - lag;
+  if (t < 0) return packInput(4, false, false);
+  for (let i = 0; ; i++) {
+    if (t < 480) return packInput(i % 2 ? 6 : 2, false, false);
+    t -= 480;
+    const hold = i % 3 === 1 ? 900 : 300;
+    if (t < hold) return packInput(4, i % 3 === 1, false);
+    t -= hold;
+  }
+}
+
+/** A reckoning of the row: the speed it is reckoned at, and whether it is due or its reserve is. */
+interface Reck {
+  name: string;
+  speed(sim: Any): number;
+  reserveSpeed?(sim: Any): number;
+}
+const RECKS: Reck[] = [{ name: 'today', speed: (sim) => rowSpeed(sim) }];
+
+interface Track {
+  v: Voice;
+  pillFrom: number;
+  standAt: number;
+  dueAt: number;
+  pillAt: number;
+}
+
+const ROW: Ask = { id: 'row', place: 'low', rank: RANK.row, words: 'a / b / c', hush: 'line' };
+const PILL: Ask = { id: 'pill', place: 'top', rank: RANK.pill, sys: 'race', words: 'Ravi', settle: 150 };
+
+interface Out {
+  m: string;
+  pilot: string;
+  gz: number;
+  gateT: number;
+  recks: Record<string, { dueT: number; dueZ: number; dueV: number; dueAir: boolean; lead: number; minPill: number; minPillFrom: number }>;
+}
+
+function ride(m: (typeof MOUNTAINS)[number], pilot: string, input: (sim: Any, ms: number) => number, bot?: (sim: Any) => Any): Out | null {
+  const sim = new Sim(cfg(m.seed)) as Any;
+  const g = sim.charmGates[GATE];
+  if (!g || g.lane >= 0 || !g.offers.some((o: number) => o >= 0)) return null;
+  const b = bot ? bot(sim) : null;
+  const table = coastTable(sim.course, g.z - COAST_REACH_M, g.z, true);
+  const tracks: Record<string, Track[]> = {};
+  const gateTicks = 60 * 30;
+  for (const r of RECKS) {
+    tracks[r.name] = [];
+    // (One Voice with no pill, then one with a pill asked from each 0.1 s.)
+    for (let f = -1; f < gateTicks; f += f < 0 ? 1 : 6) {
+      const v = new Voice();
+      v.start(3);
+      tracks[r.name].push({ v, pillFrom: f, standAt: -1, dueAt: -1, pillAt: -1 });
+    }
+  }
+  const dueOf: Record<string, number> = {};
+  const info: Record<string, { z: number; v: number; air: boolean }> = {};
+  let gateT = -1;
+  while (sim.tick < gateTicks && !sim.s.crashed) {
+    const dz = g.z - sim.s.z;
+    if (dz <= 0) {
+      gateT = sim.tick;
+      break;
+    }
+    const t = (sim.tick * 1000) / 60;
+    for (const r of RECKS) {
+      const sp = r.speed(sim);
+      const secs = dz <= COAST_REACH_M ? coastFrom(table, sim.s.z, g.z, sp) : Infinity;
+      const due = dueOf[r.name] !== undefined || rowDue(dz, sp, secs);
+      if (due && dueOf[r.name] === undefined) {
+        dueOf[r.name] = sim.tick;
+        info[r.name] = { z: sim.s.z, v: sim.s.speed, air: !sim.s.grounded };
+      }
+      const rs = r.reserveSpeed ? r.reserveSpeed(sim) : sp;
+      const rsecs = r.reserveSpeed ? (dz <= COAST_REACH_M ? coastFrom(table, sim.s.z, g.z, rs) : Infinity) : secs;
+      const reserve = !due && rowReserveDue(dz, rs, rsecs);
+      for (const tr of tracks[r.name]) {
+        tr.v.frame(t);
+        if (tr.pillFrom >= 0 && sim.tick >= tr.pillFrom && tr.v.state(PILL) && tr.pillAt < 0) tr.pillAt = sim.tick;
+        if (reserve) tr.v.reserve(RANK.row);
+        if (due && dz >= 3 && tr.v.state(ROW) && tr.standAt < 0) tr.standAt = sim.tick;
+      }
+    }
+    sim.step(b ? b.input() & ~SPIRIT_BIT : input(sim, t));
+    if (b) b.observe();
+  }
+  if (gateT < 0) return null;
+  const out: Out = { m: m.id, pilot, gz: Math.round(g.z), gateT: gateT / 60, recks: {} };
+  for (const r of RECKS) {
+    const ts = tracks[r.name];
+    const base = ts[0];
+    let minPill = Infinity;
+    let minPillFrom = -1;
+    for (const tr of ts.slice(1)) {
+      if (tr.standAt < 0) continue;
+      const l = (gateT - tr.standAt) / 60;
+      if (l < minPill) {
+        minPill = l;
+        minPillFrom = tr.pillFrom / 60;
+      }
+    }
+    const d = info[r.name];
+    out.recks[r.name] = { dueT: (dueOf[r.name] ?? -60) / 60, dueZ: d ? Math.round(d.z) : -1, dueV: d ? Math.round(d.v * 10) / 10 : -1, dueAir: d ? d.air : false, lead: base.standAt < 0 ? 0 : Math.round(((gateT - base.standAt) / 60) * 100) / 100, minPill: Math.round(minPill * 100) / 100, minPillFrom };
+  }
+  return out;
+}
+
+const pilots: Array<[string, (sim: Any, ms: number) => number, ((sim: Any) => Any)?]> = [['none', () => packInput(4, false, false)]];
+for (const lag of [0, 300, 600, 900]) pilots.push([`keys+${lag}`, (_s, ms) => keysAt(ms, lag)]);
+for (const lag of [0, 400]) pilots.push([`taps+${lag}`, (_s, ms) => tapsAt(ms, lag)]);
+pilots.push(['crouch', () => packInput(4, true, false)]);
+for (const skill of [0.3, 0.6, 0.9]) pilots.push([`bot${skill}`, () => 0, (sim) => new Bot(sim, { skill, seed: 77, sled: 0, name: 'Lab', style: 'racer', charmPool: POOL } as Any)]);
+
+export function main(recks: Reck[] = RECKS): Out[] {
+  if (recks !== RECKS) {
+    RECKS.length = 0;
+    RECKS.push(...recks);
+  }
+  const all: Out[] = [];
+  for (const m of MOUNTAINS) {
+    for (const [name, inp, bot] of pilots) {
+      const o = ride(m, name, inp, bot);
+      if (o) all.push(o);
+    }
+  }
+  return all;
+}
+
+if (process.argv[1] && process.argv[1].endsWith('q5-rowlab.ts')) {
+  const all = main();
+  for (const o of all) {
+    const cells = Object.entries(o.recks).map(([k, r]) => `${k}: due ${r.dueT.toFixed(2)} s z ${r.dueZ} v ${r.dueV}${r.dueAir ? ' air' : ''} lead ${r.lead} pill-min ${r.minPill} (from ${r.minPillFrom.toFixed(1)})`);
+    console.log(`${o.m.padEnd(10)} ${o.pilot.padEnd(9)} gate ${o.gz} at ${o.gateT.toFixed(2)} s | ${cells.join(' | ')}`);
+  }
+  const j = opt('json', '');
+  if (j) writeFileSync(j, JSON.stringify(all, null, 1));
+}
+void ACTION_BIT;

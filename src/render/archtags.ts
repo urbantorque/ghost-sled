@@ -254,20 +254,48 @@ const LK: number[] = [];
 const LP: number[] = [];
 
 /**
+ * Round 12 (q5, qa's first fault): a landscape row on one line kept inside the screen's edges tag by tag, in place.
+ * `p` the parted line (partTags, in the arches' order), `arch` each tag's arch, `ws` each tag's width. Each tag stands
+ * at least `margin` inside an edge while its arch's middle stands on the screen; once that has gone past the edge the
+ * tag follows it out at twice its pace, gone whole when it stands half of the tag's width and the margin past the edge,
+ * and from there the tag stands where partTags put it. A tag moved in pushes the next along only as far as the gap
+ * between them asks, so no tag stands off its arch more than the edge makes it, and every move grows and shrinks with
+ * the arches, never a jump. At 907x510 a first gate's arches stood left of the middle as the row rose (the camera swung
+ * by a jump at the start), and the row, one block centred on them, stood its left tag off the screen whole or in part.
+ * The tags side by side fit the screen (fitRow's lines), so both edges hold together.
+ */
+export function keepTags(p: number[], arch: readonly number[], ws: readonly number[], w: number, gap = GAP_PX, margin = EDGE_PX): void {
+  const n = p.length;
+  for (let k = 0; k < n; k++) {
+    let lo = margin + ws[k] / 2 + 2 * Math.min(0, arch[k]);
+    if (k > 0) lo = Math.max(lo, p[k - 1] + (ws[k - 1] + ws[k]) / 2 + gap);
+    if (p[k] < lo) p[k] = lo;
+  }
+  for (let k = n - 1; k >= 0; k--) {
+    let hi = w - margin - ws[k] / 2 + 2 * Math.max(0, arch[k] - w);
+    if (k < n - 1) hi = Math.min(hi, p[k + 1] - (ws[k] + ws[k + 1]) / 2 - gap);
+    if (p[k] > hi) p[k] = hi;
+  }
+}
+
+/**
  * Round 12 (q2): the row fitted to the screen's width `w`. A row whose tags side by side are wider than the screen (an
  * upright phone: three tags of about 170 px on 390) stands on as few lines as fit: every other tag a line up (the outer
  * two under, the middle over, its pointer between them), one a line on the narrowest. Each line is parted as one row
  * (partTags). On more than one line, or on an upright screen (`keepIn`), each line is then moved along as far as it
  * needs to stand `margin` inside the edges, or as far as the other side lets it (no farther: a line wider than the
  * screen stays where it is), a move that grows and shrinks with the arches, never a jump. Writes each tag's x into
- * `out` and its line (0 under) into `up`; returns the lines. A landscape screen's row that fits is today's: one line
- * at its arches (partTags), its arches' spread past the edges near the gate left alone. The lines a row takes hang on its
- * words and the screen's width alone, so a row keeps them from its first frame to its last.
+ * `out` and its line (0 under) into `up`; returns the lines. The lines a row takes hang on its words and the screen's
+ * width alone, so a row keeps them from its first frame to its last.
  *
  * Round 12 (q4, m1b's sixth finding): one tag a line (a stair) stands the leftmost arch's tag on top, so the row reads
  * down as the arches stand across, and the stair falls the way they do. It stood the right arch's on top, and read
  * from the top the row came in reverse (a 390 px phone on Lanternfall; reader 10 of Q6a read it right only by colour and
  * glyph).
+ *
+ * Round 12 (q5, qa's first fault): a landscape screen's row on one line is kept inside the edges tag by tag (keepTags):
+ * at 907x510 it stood at its arches (partTags) whatever the edges, and lost its left tag where a first gate's arches
+ * stood left of the middle. Its arches' spread past the edges near the gate takes each tag out with its arch.
  */
 export function fitRow(xs: readonly number[], ws: readonly number[], w: number, out: number[], up: number[], keepIn = false, gap = GAP_PX, margin = EDGE_PX): number {
   const n = xs.length;
@@ -309,6 +337,8 @@ export function fitRow(xs: readonly number[], ws: readonly number[], w: number, 
     }
     let dx = 0;
     if ((keepIn || lines > 1) && lo !== Infinity) dx = Math.min(Math.max(0, margin - lo), Math.max(0, w - margin - hi)) - Math.min(Math.max(0, hi - (w - margin)), Math.max(0, lo - margin));
+    // (Round 12, q5: a landscape row on one line, tag by tag.)
+    else if (lo !== Infinity) keepTags(p, LX, LW, w, gap, margin);
     for (let i = 0; i < p.length; i++) out[LK[i]] = p[i] + dx;
   }
   return lines;
