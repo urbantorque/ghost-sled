@@ -47,9 +47,9 @@ must decide and what needs a person are at the end.
 
 ## 1. The matrix: CrazyGames' QA as they run it
 
-Nine sessions on 8c04eb90, 17 December, one browser at a time through the slot: Chrome at 907x510 (keys), 800x450
-(touch), 1920x1080, 1080x607 and a phone held sideways at 844x390 (touch, with a notch's safe area); Edge at 907x510,
-1920x1080, 800x450 and 1080x607. Each session is a first visit (three runs), a six-run save, the mid-50 save (five runs
+Nine sessions on 8c04eb90, 17 December, one browser at a time through the slot: Chrome at 907x510 and 1920x1080 by keys,
+800x450 and 1080x607 by touch, and a phone held sideways at 844x390 (touch, with a notch's safe area); Edge at the same
+four sizes, by the same inputs. Each session is a first visit (three runs), a six-run save, the mid-50 save (five runs
 on Lanternfall and Ember, the midgame ad, the rewarded offer, Details, the rooms), `?fps` both ways round, and the
 Gablefall title reel. The phone session also rides the stair at 390x844 and 320x568, held upright.
 
@@ -104,6 +104,13 @@ under 12 px, words cut or over words, controls out of sight, touch targets) and 
    `chrome-907-six-run6-hud.png`; Edge: `matrix/edge-907/edge-907-first-run2-row.png` ("lantern refills after boosts"
    cut at the left edge). Whole at 800x450, 1080x607 and 1920x1080 (`chrome-1920-first-run2-row.png`). The void sitting
    of 15 December shows it too, so it is not q4's. The family critic named it among its worst three (section 5).
+   When it happens: run 2 of a first visit opens with a jump, the camera swings right, and the first gate's arches
+   stand left of centre as the row rises (in the still they are at about x 230 to 300). The row follows its arches,
+   and `fitRow` keeps a row inside the screen's edges only on an upright screen or when it takes two lines
+   (`src/render/archtags.ts` 489, `fitRow(ox, ow, w, placed, up, w < h)`). The sessions by keys met that moment (907 and
+   1920, both browsers); at 1920 three tags are narrow against the screen and the row stays whole. The 800 and 1080
+   sessions (touch) rose on the ground and never met it. With the arches near the middle the row is whole at
+   907 (`chrome-907-mid-run1-row575.png`). The cause is my reading of the code; not compared with round 11.
 2. **The gate's row is late when a race pill has just come.** On the first visit's run 3 (first gate at 110 m), when
    "Ravi_on_Fire 10 m ahead" rose at 2.5 s the row waited until 4.2 s (62 m, in the air) and stood 2.0 s before the gate
    (Chrome 907) and 2.1 s (Edge 1920). Where no pill came, the same run's row rose at 1.4 to 1.8 s and stood 3.6 to 4.8
@@ -433,3 +440,78 @@ a check at milestone 6, and my brief says the owner's word is asked here first. 
 ran in Safari's engine. What a WebKit pass would look at first, from this round: `?fps`'s card without GPU timing (the
 blank GPU row, section 6), the sound's start under the boot veil, the stickers' fallback encoder (section 4), How to
 Ride's scroll, and the touch controls.
+
+## What is still short
+
+- **"The crash slowed you" was never met.** Nine sessions and the recheck rode no crash that cost places in the 6 s
+  after it. The line is read in the code (section 6, nit 3), not seen.
+- **Today's Daily on run 2 was not offered,** by the rule (section 1, item 10), so its button was not seen on run 2.
+- **Safari:** nothing ran in WebKit (section 7).
+- **The press's sound** was read from the game's output (587 ms after the press), not heard (section 4).
+- **The tag row at 907** is not compared with round 11 at the same moment. The old save's title and Settings' focus
+  are, and are the same on both rounds.
+- **The matrix's mid runs are carried by the script** at a fixed speed, so their words, pays and rows are not a
+  player's. The recheck rode one run by keys with no carry; a longer ridden pass would say more about the paid line and
+  the crash line.
+- **My session's stair** stood the phone upright with the sideways notch kept (94 px less wide). A pass at 390x844 and
+  320x568 with no notch would read the stair in a real phone's frame.
+
+## For the main lane
+
+### Pass or fail by section (all on 8c04eb90)
+
+| section | verdict |
+| --- | --- |
+| 1. The matrix | Passes CrazyGames' checks (console, Backspace, the hidden page, the SDK) in nine sessions. Of q4's items: Details' focus passes both ways; the paid chip never beside its line passes; the stair passes; the row from 3.3 s holds on the ground and falls short in 6 of 55 rows; "The crash slowed you" not met. Faults 1, 2, 4, 6 and 7 below. |
+| 2. The console and the SDK | Pass: nothing in the console, the SDK's calls paired and in order, the ads and happytime as round 11. |
+| 3. Saves and records | Pass: every record without bit 30 byte-exact and riding as on round 11 (405 pool riders, 42 fixtures, 5 old bests); p1's 406 pool riders bit 30 and riding as their pools say; a round 11 save read whole, its bests marked until beaten, new bests written with bit 30. |
+| 4. Sound and stickers | Pass: no autoplay warning, the context made under the veil in 42 ms, running after the press; the stickers' worker loads in a framed page, and both fallbacks write the same. |
+| 5. The family test | 8 of 10 on the candidate: level with round 11's bar, not over it. |
+| 6. The guidelines sweep | No fault a sighted player meets in the second pass; the first pass's three small faults still stand at 8c04eb90. |
+| 7. Safari | Not run: WebKit is not installed and I downloaded nothing. |
+
+### The faults, ranked
+
+1. **The arch tag row runs off the left edge at 907x510**, CrazyGames' usual size, in Chrome and Edge: when run 2 of a
+   first visit opens with a jump, a tag is cut at the edge. Older than q4 (the void sitting has it). The family
+   critic's second worst. Stills: `shots/r12/qa/matrix/chrome-907/chrome-907-first-run2-row.png`,
+   `shots/r12/qa/matrix/edge-907/edge-907-first-run2-row.png`. By my reading `fitRow` keeps a sideways screen's row
+   inside the edges only on two lines (`src/render/archtags.ts` 489).
+2. **The gate's row is held back by a race pill and stands 2.0 to 2.1 s before the gate,** not q4's 3.3 s: Gablefall's
+   first gate on a first visit's run 3, both runs where "Ravi_on_Fire 10 m ahead" had just come (Chrome 907, Edge 1920).
+   No still at the rise; the word logs are in `matrix/chrome-907/chrome-907.json` and `matrix/edge-1920/edge-1920.json`
+   (`words`, `first-run3`), and the HUD after it is `matrix/chrome-907/chrome-907-first-run3-hud.png`.
+3. **The family test's two looks** (the owner's to call): the combo's clock bar standing alone at the top centre
+   (`matrix/chrome-907/chrome-907-mid-run1-held.png`; q3's held chip, the owner's F5 items 5 and 6), and the callout in
+   two styles and faint on bright sky (`matrix/chrome-907/chrome-907-mid-run1-race.png`,
+   `matrix/chrome-800/chrome-800-first-run1-10s.png`). Section 5.
+4. **A row that rises with the rider in the air stands 2.75 to 2.83 s** (four runs, Chrome 907 by keys, the rider at
+   18.5 m/s at the rise and 30 at the gate). No still at the rise; `matrix/chrome-907/chrome-907.json`, `rows`.
+5. **An old save's first title at 907x510 puts the mountain chips over the logo's "SLED"** when the Garage carries its
+   "New" badge and Settings wraps. Round 11 does the same with the same save, so not round 12's; but it is the first
+   screen a returning player meets. Stills: `shots/r12/qa/oldsave/r12-title.png`,
+   `shots/r12/qa/recheck/r11-A-oldsave-title-907.png`.
+6. **`?fps`'s card covers the results' moment** at 1920 and 1080 mirrored (the sweep's B1), and at 844x390 the plain way
+   round as well, where the short frame's "beside" still lands on the moment. Stills:
+   `matrix/chrome-1920/chrome-1920-fps-mirror-card.png`, `matrix/chrome-land844/chrome-land844-fps-card.png`. Only
+   `?fps` shows it.
+7. **Backspace does not close the mirrored `?fps` card** (all nine): its keys are heard on the card only, and it takes
+   no focus when it comes (`src/ui/fpscard.ts` 624). Still, the card as it came:
+   `matrix/chrome-907/chrome-907-fps-mirror-card.png`.
+8. **At 800x450 the results' verdict runs over the rider's hat** ("A new best time, 102.1 s quicker",
+   `matrix/chrome-800/chrome-800-mid-results2.png`). The family critic's note; checked on the still.
+9. **Settings opened by a click leaves focus on the page when Backspace closes it**, and a Tab after leaves it there.
+   Round 11 the same. Low.
+10. **The sweep's touch point and nits** (section 6): a screen reader on touch is put on the screen's default, not on
+    the button it pressed; `kit9.ts` 134 to 138; the crash line's missing `shown` hook; `NEWS_MS + 1000` written twice.
+
+Withdrawn after the recheck: the narrowest phone's cut names (my session's notch) and the paid line never seen (the
+carried runs).
+
+### What needs a person
+
+- Safari on a real iPhone or iPad, or the owner's word to download Playwright's WebKit.
+- Ears on the first press: is the sound heard on the press, about 0.6 s after it, or late?
+- A real screen reader on a phone, for the sweep's touch point.
+- The owner's eye on the family test's two looks (fault 3).
+- A ridden crash that costs places, to see "The crash slowed you".
