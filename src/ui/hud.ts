@@ -300,11 +300,17 @@ export class PaidHold {
   }
 
   /** This frame: true while the chip holds the figure. `live`: the chip is up for a running combo; `fresh`: a new combo
-   *  worth keeping runs (the hold gives way to it). */
+   *  worth keeping runs (the hold gives way to it). Round 12 (q4, m1b's second finding): one bank, one figure on screen.
+   *  While its own paid line stands the line says the figure, and the chip gives way to it; once the line has stood, the
+   *  chip is done. "+120" over "Combo +120", and "+3,192" over "Combo +798" as the line counted up, were one pay said
+   *  twice (8 times a form in runs 1 to 3). The chip still holds the figure, bare, while its line waits or when it is
+   *  dropped: F5's items 5 and 6, its word and its wait, are untouched. */
   frame(now: number, live: boolean, fresh: boolean, v: Voice = voice): boolean {
     if (fresh) this.pts = 0;
     if (live || this.pts <= 0) return false;
-    if (this.at < 0 ? now >= this.due : now >= this.at + PAID_MS) {
+    // (Its own line up: the figure is the line's, and the chip is done.)
+    const line = this.ask.under;
+    if ((this.at < 0 ? now >= this.due : now >= this.at + PAID_MS) || (line !== undefined && v.on && v.stands(line))) {
       this.pts = 0;
       return false;
     }
@@ -1358,6 +1364,12 @@ export class Hud {
    *  rides it. A paid figure is not: it was banked before the landing (the critics' second recheck k1, sayStep). */
   get chipNear(): boolean {
     return (this.comboOn.on && !this.comboPaidF.on) || this.chipWantF;
+  }
+
+  /** Round 12 (q4, m1b's third finding): the live combo's chip is wanted and was not standing last frame (held under a
+   *  higher thing in the top, or out of sight under a gate's row): a pay now comes with no chip in sight (Fx.cashIn). */
+  get chipUnseen(): boolean {
+    return this.chipWantF && !this.chipF.live;
   }
 
   /** True while the combo is up: a trick line of the combo folds into its figure instead of taking the line. */

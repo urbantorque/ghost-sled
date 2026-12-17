@@ -3,7 +3,7 @@ import { CRASH_PACK_MAX_MS, CRASH_RESULTS_MS, CRASH_RESULTS_REDUCED_MS, FINISH_R
 import { ChaosEvent } from '../src/sim/chaos';
 import { BeatRouter, CLOSE_WORDS_MS, CLOSE_WORDS_REDUCED_MS, closeOf, momentPaid, splitWords } from '../src/ui/beatsui';
 import { Fx, OWED_WAIT_MS } from '../src/ui/fx';
-import { CHIP_SAY_MS, CHIP_SAY_WAIT_MS, Hud, hudAsks, LEAD_KEY, MANY_KEY, PaidHold, PillWords, sayKeep, sayStep, ScoreRide, SCORE_MS, writePaid, PassBook, type SayLine, type SideWord } from '../src/ui/hud';
+import { CHIP_SAY_MS, CHIP_SAY_WAIT_MS, Hud, hudAsks, LEAD_KEY, MANY_KEY, PAID_WAIT_MS, PaidHold, PillWords, sayKeep, sayStep, ScoreRide, SCORE_MS, writePaid, PassBook, type SayLine, type SideWord } from '../src/ui/hud';
 import { Txt } from '../src/ui/dom';
 import { cardAsk, COMBO_CARD, grudgeCopy, Notices } from '../src/ui/notices';
 import { REVEAL_TIMING } from '../src/ui/timing';
@@ -1404,13 +1404,23 @@ describe("The critics' recheck (q1)", () => {
     watch(1600);
     expect(items().length).toBe(1);
     // (The chip came up holding the third's figure; the fourth pays while it stands, and the chip says the fourth's from
-    // the next frame: written only as the chip turned paid, it went on saying "+2,220" over "Combo +161", the critic's q1.)
-    expect(s.chip()).toBe(2_220);
+    // the next frame: written only as the chip turned paid, it went on saying "+2,220" over "Combo +161", the critic's q1.
+    // Round 12, q4: one bank, one figure: while the third's line stands the chip has given way to it, m1b's "+120" over
+    // "Combo +120".)
+    expect(s.chip()).toBe(-1);
     s.router.handle([bank(161)]);
     last = 161;
     expect(items()).toEqual([]);
-    s.step();
-    expect(s.chip()).toBe(161);
+    // (Round 12, q4: the fourth's figure comes on the chip or on its own line, whichever the Voice lets in first, never
+    // both: the chip had given way to the third's line, so it comes back as a new thing.)
+    let fourth = false;
+    for (let i = 0; i < 200 && !fourth; i++) {
+      s.step();
+      const onLine = items().some((c) => c.points === 161);
+      expect(onLine && s.chip() > 0).toBe(false);
+      fourth = onLine || s.chip() === 161;
+    }
+    expect(fourth).toBe(true);
     watch(4000);
     expect(seen.has(2_220) && seen.has(161)).toBe(true);
     expect([...seen].every((p) => [666, 2_220, 161].includes(p))).toBe(true);
@@ -1866,7 +1876,9 @@ describe("The critics' recheck (q1)", () => {
         while (s.t() < b + 3000) {
           if (when === 'row' && s.t() - b >= 500 && !s.states.includes(row)) s.states.push(row);
           s.step();
-          const line = s.said().includes('4,284');
+          // (Round 12, q4: the line counts up to the figure from its start, and the rig runs no frames for it; the chip gives
+          // way while its line stands, and takes the figure back if a higher thing cuts the line short.)
+          const line = /Combo\s+\+/.test(s.said());
           const chip = s.chip() === 4284;
           if ((line || chip) && seen < 0) seen = s.t();
           if (line || chip) held += 16;
@@ -2078,8 +2090,9 @@ describe("The critics' recheck (q1)", () => {
   });
 
   // (Seen in the recheck's sitting, run 11 of a save that had not met the combo's card: the bank's card stood with the
-  // chip beside it, and the score, a counted side thing under both, never came up.)
-  it("on run 11 a bank that brings the combo's first-time card shows the score and the chip under the card", () => {
+  // chip beside it, and the score, a counted side thing under both, never came up. Round 12, q4: the card says the figure,
+  // "Combo +4,236", so the chip gives way to it while it stands: one bank, one figure.)
+  it("on run 11 a bank that brings the combo's first-time card shows the score under the card, and its figure once", () => {
     const s = sit(SCORE_RUN + 1);
     s.warm(3000);
     const b = s.t();
@@ -2094,12 +2107,12 @@ describe("The critics' recheck (q1)", () => {
       s.step();
       if (card < 0 && voice.stands(COMBO_CARD)) card = s.t();
       if (up < 0 && s.score() > 0) up = s.t();
-      if (chip < 0 && s.chip() === 4236) chip = s.t();
+      if (chip < 0 && s.chip() === 4236 && voice.stands(COMBO_CARD)) chip = s.t();
       if (up > 0 && gone < 0 && s.score() < 0) gone = s.t();
     }
     expect(card).toBeGreaterThan(0);
     expect(Math.abs(up - card)).toBeLessThanOrEqual(200);
-    expect(Math.abs(chip - card)).toBeLessThanOrEqual(200);
+    expect(chip).toBe(-1);
     expect(s.score()).toBe(-1);
     expect((gone < 0 ? s.t() : gone) - up).toBeGreaterThanOrEqual(1500);
     expect(voice.drops).toEqual([]);
@@ -2254,10 +2267,18 @@ describe("The critics' recheck (q1)", () => {
     // (Keys run 1 at 36.9 s of the recheck's sitting: "+12,448" over "Jumped a pine", the figure and its paid line up
     // 0.2 s before the jump. Now the name is its own line: it waits its 0.6 s under the paid line and drops for room,
     // unmarked, so the next clear of its kind names it; nothing under the figure.)
+    // (Round 12, q4: with its line up the chip has given way to it, one bank, one figure: the jump comes 0.2 s into the line.)
     const q = sit(3);
     q.warm(3000);
     q.router.handle([bank(4200)]);
-    expect(upAt(q, 4200, 200)).toBeGreaterThan(0);
+    let lineAt = -1;
+    while (lineAt < 0 && q.t() < 20_000) {
+      q.step();
+      if (/Combo\s+\+/.test(q.said())) lineAt = q.t();
+    }
+    expect(lineAt).toBeGreaterThan(0);
+    q.warm(200);
+    expect(q.chip()).toBe(-1);
     q.router.handle([jump(['pine'])]);
     let qChip = false;
     for (let i = 0; i < 90; i++) {
@@ -2268,6 +2289,76 @@ describe("The critics' recheck (q1)", () => {
     expect(q.chipSaid()).toBe('');
     voice.stop();
     expect(voice.drops.map((d) => [d.words, d.dest])).toContainEqual(['Jumped a pine', DEST.combo]);
+  });
+
+  // (Round 12, q4, m1b's third finding: "×7 6,552 points" went out of sight under a gate's row and the cards after it, and
+  // its "Combo +8,568" waited 2.5 s under a set piece's card and was dropped: the run's biggest combo came back only as a
+  // bare figure. A pay with its chip out of sight keeps its line waiting as long as the chip waits.)
+  it('q4: a combo paid with its chip out of sight keeps its line waiting PAID_WAIT_MS, said as the top frees, the chip giving way', () => {
+    const piece: Ask = { id: 'card:m', place: 'top', rank: RANK.piece, words: 'Train ridden' };
+    for (const unseen of [false, true]) {
+      const s = sit(3);
+      (s.hud as unknown as { chipUnseen: boolean }).chipUnseen = unseen;
+      s.warm(3000);
+      s.states.push(piece);
+      s.warm(400);
+      expect(voice.stands('card:m')).toBe(true);
+      const b = s.t();
+      s.router.handle([bank(8568)]);
+      let line = -1;
+      let chip = -1;
+      let both = false;
+      while (s.t() < b + 6000) {
+        if (s.t() - b >= 3500 && s.states.includes(piece)) s.states.splice(s.states.indexOf(piece), 1);
+        s.step();
+        const l = /Combo\s+\+/.test(s.said());
+        if (l && line < 0) line = s.t();
+        if (s.chip() === 8568 && chip < 0) chip = s.t();
+        if (l && s.chip() > 0) both = true;
+      }
+      // (The chip holds the figure while its line waits, as before: F5's 5 and 6.)
+      expect(chip - b, `unseen ${unseen}`).toBeLessThan(NEWS_MS + 200);
+      expect(both, `unseen ${unseen}`).toBe(false);
+      if (unseen) {
+        expect(line - b).toBeGreaterThanOrEqual(3500);
+        expect(line - b).toBeLessThan(PAID_WAIT_MS);
+      } else expect(line).toBe(-1);
+      voice.stop();
+    }
+  });
+
+  it('q4: a new combo coming up retires the last pay\'s line still waiting, and a paid line cut short gives the chip its figure back', () => {
+    const piece: Ask = { id: 'card:m', place: 'top', rank: RANK.piece, words: 'Train ridden' };
+    const s = sit(3);
+    (s.hud as unknown as { chipUnseen: boolean }).chipUnseen = true;
+    s.warm(3000);
+    s.states.push(piece);
+    s.warm(400);
+    s.router.handle([bank(8568)]);
+    s.warm(1000);
+    expect(voice.drops.some((d) => d.words.startsWith('Combo'))).toBe(false);
+    (s.hud as unknown as { onComboIn: () => void }).onComboIn();
+    expect(voice.drops.some((d) => d.words.startsWith('Combo') && d.why === 'cut')).toBe(true);
+    voice.stop();
+    // A paid line up, then a gate's row that hushes lines takes it after its 0.6 s: the chip holds the figure on.
+    const r = sit(3);
+    r.warm(3000);
+    r.router.handle([bank(4284)]);
+    let lineAt = -1;
+    while (lineAt < 0 && r.t() < 20_000) {
+      r.step();
+      if (/Combo\s+\+/.test(r.said())) lineAt = r.t();
+    }
+    expect(r.chip()).toBe(-1);
+    r.states.push({ id: 'row', place: 'low', rank: RANK.row, words: 'row', hush: 'line' });
+    let back = -1;
+    while (back < 0 && r.t() < lineAt + 4000) {
+      r.step();
+      if (r.chip() === 4284) back = r.t();
+      if (back > 0) expect(/Combo\s+\+/.test(r.said())).toBe(false);
+    }
+    expect(back).toBeGreaterThan(0);
+    voice.stop();
   });
 
   it('q2: a name is said once a run by its words: a charred pine after a pine is "Jumped over it" (the critics\' second recheck k5)', () => {
