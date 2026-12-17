@@ -3,7 +3,7 @@ import { CRASH_PACK_MAX_MS, CRASH_RESULTS_MS, CRASH_RESULTS_REDUCED_MS, FINISH_R
 import { ChaosEvent } from '../src/sim/chaos';
 import { BeatRouter, CLOSE_WORDS_MS, CLOSE_WORDS_REDUCED_MS, closeOf, momentPaid, splitWords } from '../src/ui/beatsui';
 import { Fx, OWED_WAIT_MS } from '../src/ui/fx';
-import { CHIP_SAY_MS, CHIP_SAY_WAIT_MS, Hud, hudAsks, LEAD_KEY, MANY_KEY, PAID_WAIT_MS, PaidHold, PillWords, sayKeep, sayStep, ScoreRide, SCORE_MS, writePaid, PassBook, type SayLine, type SideWord } from '../src/ui/hud';
+import { CHIP_SAY_MS, CHIP_SAY_WAIT_MS, Hud, hudAsks, LEAD_KEY, MANY_KEY, PAID_WAIT_MS, PaidHold, SLOW_WHY_MS, PillWords, sayKeep, sayStep, ScoreRide, SCORE_MS, writePaid, PassBook, type SayLine, type SideWord } from '../src/ui/hud';
 import { Txt } from '../src/ui/dom';
 import { cardAsk, COMBO_CARD, grudgeCopy, Notices } from '../src/ui/notices';
 import { REVEAL_TIMING } from '../src/ui/timing';
@@ -1492,6 +1492,54 @@ describe("The critics' recheck (q1)", () => {
   };
 
   // (Round 12, q3: the critic's q6, the HUD's own paths: a place step retires the last step's words through the hook.)
+  // (Round 12, q4, m1b's seventh finding: 2nd to 6th in 9 s after "Your lantern saved you", and nothing said why.)
+  it('q4: the first step down inside SLOW_WHY_MS of a save says "The crash slowed you" in place of its words, once', () => {
+    const s = sit(3);
+    s.warm(2000);
+    const p = passHud(s);
+    (p.h as unknown as { slowAt: number }).slowAt = performance.now();
+    s.warm(3000);
+    p.pass('Juno Vale', false);
+    p.step(2, 3);
+    s.warm(300);
+    expect(s.said()).toContain('The crash slowed you');
+    expect(s.said()).not.toContain('Juno Vale');
+    // (The next step down is named as before.)
+    s.warm(2500);
+    p.pass('Mika', false);
+    p.step(3, 4);
+    s.warm(300);
+    expect(says(s, 'Mika')).toBe(true);
+    voice.stop();
+    // (Past SLOW_WHY_MS, a step up, or a step the place alone says: as before.)
+    const late = sit(3);
+    late.warm(2000);
+    const q = passHud(late);
+    (q.h as unknown as { slowAt: number }).slowAt = performance.now();
+    late.warm(SLOW_WHY_MS + 100);
+    q.pass('Juno Vale', false);
+    q.step(2, 3);
+    late.warm(300);
+    expect(says(late, 'Juno Vale')).toBe(true);
+    expect(late.said()).not.toContain('crash');
+    (q.h as unknown as { slowAt: number }).slowAt = performance.now();
+    late.warm(2500);
+    q.pass('Mika', true);
+    q.step(3, 2);
+    late.warm(300);
+    expect(late.said()).not.toContain('crash');
+    voice.stop();
+    // (And the router marks a save, the lantern's or a charm's.)
+    const r = sit(3);
+    let marks = 0;
+    (r.hud as unknown as { slowedNow: () => void }).slowedNow = () => void marks++;
+    r.router.handle([{ type: 'callout', tick: 1, source: 'ward', say: { label: 'Your lantern saved you', points: 0, tone: 'big' } } as Beat]);
+    r.router.handle([{ type: 'callout', tick: 2, source: 'charmWard', say: { label: 'Guardian Wisp saved you', points: 0, tone: 'big' } } as Beat]);
+    r.router.handle([{ type: 'callout', tick: 3, source: 'clean', say: { label: 'Landed', points: 50, tone: 'normal' } } as Beat]);
+    expect(marks).toBe(2);
+    voice.stop();
+  });
+
   it("a place step's hook retires the last step's words before the step's own are said", () => {
     const s = sit(3);
     s.warm(2000);

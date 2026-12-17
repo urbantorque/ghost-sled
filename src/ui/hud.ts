@@ -24,6 +24,10 @@ const LANTERN_PART = 10;
 /** Round 12 (q1, Q3): a pass waits this long (ms) for the place's step it is the reason for; past it, it was undone or
  *  the place said it, and it is dropped to the place. */
 const PASS_WHY_MS = 3500;
+/** Round 12 (q4, m1b's seventh finding): how long after a save (the lantern's or a charm's ward, which keeps the sled
+ *  riding at 84% of its speed, sim.ts WARD_KEEP) a step down is said as the crash's: "The crash slowed you". m1b's run 1
+ *  went from 2nd to 6th 3.6 to 8.5 s after "Your lantern saved you", and nothing said why. */
+export const SLOW_WHY_MS = 8000;
 /** Round 12 (q1, Q3): a showdown's or a duel's result about a rider says what a pass of that rider would, this long
  *  (ms) after: the pass is not said again (the showdown over the duel over the pass). */
 const RIVAL_OVER_PASS_MS = 2500;
@@ -863,6 +867,8 @@ export class Hud {
   /** Round 12 (q1): and with the Voice, only a wreck's pass steps the calm place without its hold (wreckNow): a pass said
    *  in the run waits its 1 s as any change does. */
   private wreckNowF = false;
+  /** Round 12 (q4): when the run's last save came (slowedNow), until a step down has said it (stepWord). */
+  private slowAt = -1e9;
   /** Round 12 (q1): the HUD's asks of the Voice (hudAsks). */
   private readonly asks = hudAsks();
   /** Round 12 (q1): the score's stand with the Voice, riding what pays it (ScoreRide). */
@@ -1156,6 +1162,7 @@ export class Hud {
       this.placeAt = -1;
       this.passWhy = null;
       this.book.reset();
+      this.slowAt = -1e9;
       this.rivalSaid.at = -1e9;
       this.placeReady = false;
       this.ofFirstAt = -1;
@@ -1567,6 +1574,12 @@ export class Hud {
     this.wreckNowF = true;
   }
 
+  /** Round 12 (q4): the lantern or a charm took a crash (a ward): the sled rides on slower, and the next step down inside
+   *  SLOW_WHY_MS says so (stepWord). */
+  slowedNow(): void {
+    this.slowAt = performance.now();
+  }
+
   /** Round 12 (q1): the rider the pill names now ('' with no pill): race news of this rider is the pill's. */
   get pillName(): string {
     return this.nextOn.on ? this.pw.nameShown : '';
@@ -1662,10 +1675,21 @@ export class Hud {
     // (Round 12, q3: the last step's words go with it, waiting or standing, or take this step's words in place: m1's sheet
     // had "You took the lead" up beside 3rd, and "Juno Vale passed you" said 1.7 s after the step it explained, beside
     // the 3rd it had made.)
-    this.onPlaceStep(this.stepWord(stepSays(prev, r, w, now, PASS_WHY_MS, seen), prev, r, w, of, owed));
+    this.onPlaceStep(this.stepWord(stepSays(prev, r, w, now, PASS_WHY_MS, seen), prev, r, w, of, owed, now));
   }
   /** Round 12 (q3): a place step's words, said to screen readers here (null: the place says it, "3rd of 6"). */
-  private stepWord(says: 'lead' | 'pass' | 'many' | 'none', prev: number, r: number, w: PassWhy | null, of: number, owed: boolean): SideWord | null {
+  private stepWord(says: 'lead' | 'pass' | 'many' | 'none', prev: number, r: number, w: PassWhy | null, of: number, owed: boolean, now = performance.now()): SideWord | null {
+    // (Round 12, q4, m1b's seventh finding: the first step down inside SLOW_WHY_MS of a save says why, in place of the
+    // words it had, "The crash slowed you": the same line, so nothing new comes for it. The place's tick says how many;
+    // the riders after it are named as before. Never a wreck's pass, which rides the crash's own line, nor a step the
+    // place alone says.)
+    if (r > prev && (says === 'many' || (says === 'pass' && w !== null && !w.passed && !w.lead)) && !this.wreckNowF && now - this.slowAt <= SLOW_WHY_MS) {
+      this.slowAt = -1e9;
+      if (w && !w.lead && voice.log) voice.dropped({ id: 'pass', words: w.name, dest: DEST.place }, 'room');
+      const t = tr('hud.call.slowed');
+      this.say(t);
+      return { text: t, tone: 'normal', key: MANY_KEY, by: true, step: true };
+    }
     if (says === 'many') {
       // (Round 12, q3: a step of two or more places is never one rider's: it says how many, as the place's tick does.)
       if (w && !w.lead && voice.log) voice.dropped({ id: 'pass', words: w.name, dest: DEST.place }, 'room');

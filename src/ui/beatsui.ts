@@ -200,6 +200,8 @@ export class BeatRouter {
         case 'callout':
           // Round 11 (teach1): a ward's line never loses the slot (fx.ward); the save's first is its card, said once.
           // (Round 11, first2: a charm's save on the same line, never a card.)
+          // (Round 12, q4: either save leaves the sled slower: the next step down says so, Hud.slowedNow.)
+          if (b.source === 'charmWard' || b.source === 'ward') this.hud.slowedNow?.();
           if (b.source === 'charmWard') {
             this.burst();
             this.fx.ward(b.say.label);
