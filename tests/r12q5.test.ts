@@ -1,12 +1,16 @@
 // Round 12, q5 (notes/r12-q5.md): the faults qa found on the round's candidate (notes/r12-qa.md, "For the main lane").
 import { readFileSync } from 'node:fs';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { fitRow, KEEP_OUT_FROM_M, KEEP_OUT_RAMP_M, keepTags, partTags } from '../src/render/archtags';
-import { NEWS_MS, NEWS_SETTLE_MS, RANK, ROW_LEAD_S, Voice, type Ask } from '../src/game/voice';
+import { ArchTags, COAST_REACH_M, fitRow, KEEP_OUT_FROM_M, KEEP_OUT_RAMP_M, keepTags, partTags, rowSpeed } from '../src/render/archtags';
+import { NEWS_MS, NEWS_SETTLE_MS, RANK, ROW_LEAD_S, rowDue, rowReserveDue, rowReserveOn, Voice, voice, type Ask } from '../src/game/voice';
+import { coastFrom, coastTable } from '../src/sim/moments';
+import { MOUNTAINS } from '../src/sim/mountains';
+import { packInput } from '../src/sim/input';
+import { Sim } from '../src/sim/sim';
 import { PAID_LINE_WAIT_MS } from '../src/ui/fx';
 import { sheetGivesBack } from '../src/ui/kit9';
 import { Title } from '../src/ui/title';
-import { Vector3 } from 'three';
+import { PerspectiveCamera, Vector3 } from 'three';
 import { ChaseCamera } from '../src/render/camera';
 
 // ------------------------------------------------------------------------------- item 1: the row inside the edges
@@ -287,9 +291,9 @@ describe("item 2: a race's pill just come no longer holds the gate's row back (a
     expect(went).toBe(true);
   });
 
-  it('archtags.ts holds the reserve from its start to the row’s rise, and while the row waits asked', () => {
+  it('archtags.ts holds the reserve once on (the critic’s M1: a second ahead, not through a fall), and while the row waits asked', () => {
     const src = readFileSync('src/render/archtags.ts', 'utf8');
-    expect(src).toMatch(/if \(!due && \(g === this\.reserveGate \|\| rowReserveDue\(dz, speed, secs\)\)\) \{\s+this\.reserveGate = g;\s+voice\.reserve\(RANK\.row\);/);
+    expect(src).toMatch(/if \(!due\) \{\s+const on = rowReserveOn\(g === this\.reserveGate, dz, speed, secs\);\s+if \(on\) voice\.reserve\(RANK\.row\);\s+if \(on && !down\) this\.reserveGate = g;\s+else if \(g === this\.reserveGate\) this\.reserveGate = null;/);
     expect(src).toMatch(/if \(!voice\.state\(this\.rowAsk\)\) \{[^}]*voice\.reserve\(RANK\.row\);\s+continue;/);
   });
 });
@@ -415,3 +419,109 @@ describe('item 1 (the blind critic): far from the gate a tag stays whole at an e
     expect(readFileSync('src/render/archtags.ts', 'utf8')).toMatch(/fitRow\(ox, ow, w, placed, up, w < h, GAP_PX, EDGE_PX, Math\.min\(1, Math\.max\(0, \(KEEP_OUT_FROM_M - dz\) \/ KEEP_OUT_RAMP_M\)\)\)/);
   });
 });
+
+// ---------------------------------------------------------------- the critic's M1: the reserve's hold, a fall and a revive
+describe("the critic's M1: a row's reserve holds a second ahead of its reckoning, and a fall or a crash lets it go (archtags.ts, voice.ts rowReserveOn)", () => {
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  type Any = any;
+  const POOL = (1 << 24) - 1;
+  /** Gablefall's first gate (110 m), as a first visit's run 3 rides it: the course and the coast's table archtags.ts reads. */
+  const gablefall = (): Any => {
+    const m = MOUNTAINS.find((x) => x.id === 'gablefall')!;
+    return new Sim({ seed: m.seed, chaos: { mood: 0, event: 0, seed: 77 }, sled: 0, charmPool: POOL, mech: { lines: true }, window: true } as Any) as Any;
+  };
+  /** The real draw's reserve, read off the Voice it asks: a batch that is ready and draws no words. */
+  const reserveNow = (tags: ArchTags, sim: Any, down = sim.s.tumble > 0 || sim.s.crashed): boolean => {
+    (voice as Any).reservedAsk = 0;
+    tags.draw({ ready: true, run: () => null } as Any, new PerspectiveCamera(60, 907 / 510, 0.1, 2000), 907, 510, sim.charmGates, sim.s.z, sim.course, undefined, rowSpeed(sim), down);
+    return (voice as Any).reservedAsk === RANK.row;
+  };
+  const dueNow = (sim: Any, table: Any): boolean => {
+    const g = sim.charmGates[0];
+    const sp = rowSpeed(sim);
+    const dz = g.z - sim.s.z;
+    return rowDue(dz, sp, dz <= COAST_REACH_M ? coastFrom(table, sim.s.z, g.z, sp) : Infinity);
+  };
+  const plainNow = (sim: Any, table: Any): boolean => {
+    const g = sim.charmGates[0];
+    const sp = rowSpeed(sim);
+    const dz = g.z - sim.s.z;
+    return rowReserveDue(dz, sp, dz <= COAST_REACH_M ? coastFrom(table, sim.s.z, g.z, sp) : Infinity);
+  };
+
+  it("holds through the trace's draft flicker: the reckoning out from 0.73 s to 0.98 s, held a second ahead", () => {
+    const sim = gablefall();
+    const g = sim.charmGates[0];
+    expect(g.z).toBe(110);
+    const table = coastTable(sim.course, g.z - COAST_REACH_M, g.z, true);
+    const at = (z: number, v: number): { due: boolean; held: boolean } => {
+      const secs = coastFrom(table, z, g.z, v);
+      return { due: rowReserveDue(g.z - z, v, secs), held: rowReserveOn(true, g.z - z, v, secs) };
+    };
+    // (0.70 s, in the draft at 21 m/s: asked. 0.73 to 0.93 s, out of it at 15: not asked, held. 0.98 s: asked again.)
+    expect(at(11.8, 21).due).toBe(true);
+    for (const [z, v] of [[12.3, 15], [13.2, 15.1], [14.7, 15.2], [15.2, 15.2]]) expect(at(z, v)).toEqual({ due: false, held: true });
+    expect(at(15.9, 15.3).due).toBe(true);
+    // (Not held: it does not come on a second early.)
+    expect(rowReserveOn(false, g.z - 12.3, 15, coastFrom(table, 12.3, g.z, 15))).toBe(false);
+  });
+
+  it('a fall inside the window lets the hold go at once; lying in the snow it stays off, and it comes back only as its reckoning asks', () => {
+    const sim = gablefall();
+    const g = sim.charmGates[0];
+    const table = coastTable(sim.course, g.z - COAST_REACH_M, g.z, true);
+    const tags = new ArchTags();
+    let onAt = -1;
+    let fellAt = -1;
+    let heldDown = 0;
+    let offAt = -1;
+    let back = -1;
+    while (sim.tick < 60 * 10 && !dueNow(sim, table)) {
+      const on = reserveNow(tags, sim);
+      if (on && onAt < 0) onAt = sim.tick;
+      // (The fall 40 ticks into the reserve, 84.7 m out at 14.6 m/s: the coast from a standstill there reads 5.6 s, inside
+      // the second's look-ahead, so the hold alone would keep it through the fall.)
+      if (onAt >= 0 && fellAt < 0 && sim.tick === onAt + 40) {
+        sim.wipeout('landing');
+        fellAt = sim.tick;
+      }
+      if (fellAt >= 0 && sim.s.tumble > 0) {
+        if (!on && offAt < 0) offAt = sim.tick;
+        if (on && sim.s.speed < 1) heldDown++;
+        // (While down the draw asks afresh each frame: on only where the reckoning itself asks.)
+        expect(on).toBe(plainNow(sim, table));
+      }
+      if (fellAt >= 0 && sim.s.tumble === 0 && back < 0 && on) {
+        back = sim.tick;
+        expect(plainNow(sim, table)).toBe(true);
+      }
+      sim.step(packInput(4, false, false));
+    }
+    expect(fellAt).toBeGreaterThan(0);
+    expect(heldDown).toBe(0);
+    expect(offAt - fellAt).toBeLessThanOrEqual(12);
+    expect(back).toBeGreaterThan(fellAt);
+    // (As it was, held from its start to the due: through the whole fall.)
+    expect(rowReserveOn(true, 81.7, 0, coastFrom(table, g.z - 81.7, g.z, 0))).toBe(true);
+  });
+
+  it('a crash lets the hold go, so a revive asks afresh; a frame with no tags lets it go too', () => {
+    const sim = gablefall();
+    const table = coastTable(sim.course, sim.charmGates[0].z - COAST_REACH_M, sim.charmGates[0].z, true);
+    const tags = new ArchTags() as Any;
+    while (!reserveNow(tags, sim)) sim.step(packInput(4, false, false));
+    expect(tags.reserveGate).toBe(sim.charmGates[0]);
+    sim.crash('landing');
+    expect(sim.s.crashed).toBe(true);
+    reserveNow(tags, sim);
+    expect(tags.reserveGate).toBe(null);
+    sim.revive();
+    expect(sim.s.crashed).toBe(false);
+    // (The first frame after the revive: on only if its reckoning asks, at the revive's 12 m/s.)
+    expect(reserveNow(tags, sim)).toBe(plainNow(sim, table));
+    tags.reserveGate = sim.charmGates[0];
+    tags.clear();
+    expect(tags.reserveGate).toBe(null);
+  });
+});
+

@@ -5,7 +5,7 @@ import { coastFrom, coastTable, type CoastTable } from '../sim/moments';
 import { charmWords } from '../ui/deck/names';
 import { drawGlyph, FAMILY_HEX } from './charmglyphs';
 import { INK, PAPER, rgb, type LabelBatch, type RGB, type Run } from './labels';
-import { RANK, rowDue, rowReserveDue, voice, type Ask } from '../game/voice';
+import { RANK, rowDue, rowReserveOn, voice, type Ask } from '../game/voice';
 import { CHIP_BOX } from '../ui/rects';
 
 // Round 11 (teach1, T3: DECISIONS 435, notes/r11-teach0.md 7): each charm arch wears what its charm does as a tag over
@@ -411,10 +411,13 @@ export class ArchTags {
   private coast: CoastTable | null = null;
   /** Round 12 (q2, e3): the gate whose row has come (the run's own gate object: a new run's gates are new). */
   private dueGate: CharmGate | null = null;
-  /** Round 12 (q5, qa's second fault): the gate whose row's reserve has begun. It holds to the row's rise: a draft's pull
-   *  or a take-off reckoned in and then out again no longer opens a gap a race's pill comes up in, its 1.5 s then holding
-   *  the row (Gablefall, a first visit's run 3: the reserve on at 0.53 s on a draft, off at 0.73 as it ended, the pill up
-   *  at 0.93, the row due at 2.02 and up at 2.62). */
+  /** Round 12 (q5, qa's second fault): the gate whose row's reserve is on. It holds while the reckoning would ask for it
+   *  within a second (voice.ts rowReserveOn): a draft's pull reckoned in and then out again no longer opens a gap a race's
+   *  pill comes up in, its 1.5 s then holding the row (Gablefall, a first visit's run 3: the reserve on at 0.53 s on a
+   *  draft, off at 0.73 as it ended, the pill up at 0.93, the row due at 2.02 and up at 2.62). A fall lets it go (the
+   *  critic's M1: held to the due, a fall in the window held it through the fall and the get-up, seconds of race words,
+   *  relabels and a pill's change of rider let go or refused), and so does a frame with no tags (clear: a crash's results,
+   *  so a revive asks afresh). */
   private reserveGate: CharmGate | null = null;
   private coastCourse: Course | null = null;
   private coastTo(course: Course, gz: number, riderZ: number, dz: number, speed: number): number {
@@ -430,6 +433,7 @@ export class ArchTags {
   /** No tags this frame (not a run, a first run, labels off): none kept for join. */
   clear(): void {
     this.nRects = 0;
+    this.reserveGate = null;
   }
 
   /** Round 12 (q1): each arch's charm (its glyph) and family, in the arches' order, for this frame's row. */
@@ -449,8 +453,9 @@ export class ArchTags {
   private readonly byX = (p: number, q: number): number => this.xs[p] - this.xs[q];
 
   /** This frame's tags into the labels' batch (after GhostVisuals.update began it, before it draws). `speed`: the sled's
-   *  (m/s), for the row's three seconds (round 12; the speed it will have, rowSpeed). */
-  draw(b: LabelBatch, cam: PerspectiveCamera, w: number, h: number, gates: readonly CharmGate[] | null, riderZ: number, course: Course, occluders?: ReadonlyArray<{ x0: number; y0: number; x1: number; y1: number }>, speed = 0): void {
+   *  (m/s), for the row's three seconds (round 12; the speed it will have, rowSpeed). `down`: the rider is falling, lying
+   *  in the snow, getting up or crashed (round 12, q5: a reserve's hold goes; it is asked afresh each frame). */
+  draw(b: LabelBatch, cam: PerspectiveCamera, w: number, h: number, gates: readonly CharmGate[] | null, riderZ: number, course: Course, occluders?: ReadonlyArray<{ x0: number; y0: number; x1: number; y1: number }>, speed = 0, down = false): void {
     this.nRects = 0;
     if (!gates || !b.ready) return;
     const tanV = Math.tan((cam.fov * Math.PI) / 360);
@@ -464,11 +469,15 @@ export class ArchTags {
       // (Once due it stays due to its gate: a sled slower than the coast's reckoning does not take its row away again.)
       const due = g === this.dueGate || rowDue(dz, speed, secs);
       if (due) this.dueGate = g;
-      // (The 1.5 s before the row: the Voice lets nothing new under it come, so the row is the one new thing. Once begun
-      // for a gate, it holds to the row's rise, q5.)
-      if (!due && (g === this.reserveGate || rowReserveDue(dz, speed, secs))) {
-        this.reserveGate = g;
-        voice.reserve(RANK.row);
+      // (The 1.5 s before the row: the Voice lets nothing new under it come, so the row is the one new thing. Once on for a
+      // gate, it holds while its reckoning would ask for it within a second, q5. Down, it is asked afresh each frame and
+      // holds nothing: the coast from a standstill reads 5.6 s 82 m out, inside the hold's look-ahead, while the rider lies
+      // 1.5 s; so a fall or a crash lets it go, and the get-up or a revive asks again as the reckoning does.)
+      if (!due) {
+        const on = rowReserveOn(g === this.reserveGate, dz, speed, secs);
+        if (on) voice.reserve(RANK.row);
+        if (on && !down) this.reserveGate = g;
+        else if (g === this.reserveGate) this.reserveGate = null;
       }
       if (!due || dz < GONE_M) continue;
       // (Whole from its first frame; out over the last metres before the arch.)

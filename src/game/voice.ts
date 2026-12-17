@@ -159,6 +159,17 @@ export function rowDue(dz: number, speed: number, secs: number): boolean {
 export function rowReserveDue(dz: number, speed: number, secs: number): boolean {
   return dz <= rowReserveFrom(speed) || secs <= ROW_LEAD_S + NEWS_MS / 1000;
 }
+/** Round 12 (q5, the critic's M1): a gate's reserve, once on, holds while its reckoning would ask for it within this many
+ *  seconds. A draft's end moves the reckoning about a quarter of a second (Gablefall, a first visit's run 3: off at 0.73 s,
+ *  asked again at 0.98, a race's pill up in the gap). A fall is let go by archtags.ts itself: the coast from a standstill
+ *  reads 5.6 s 82 m out, inside this look-ahead, while the rider lies in the snow. */
+export const ROW_RESERVE_HOLD_S = 1;
+/** Whether a gate's reserve is on this frame: `held`, on last frame for this gate, holds it ROW_RESERVE_HOLD_S ahead of
+ *  rowReserveDue; else it comes on as rowReserveDue asks. */
+export function rowReserveOn(held: boolean, dz: number, speed: number, secs: number): boolean {
+  if (!held) return rowReserveDue(dz, speed, secs);
+  return rowReserveDue(dz - Math.max(0, speed) * ROW_RESERVE_HOLD_S, speed, secs - ROW_RESERVE_HOLD_S);
+}
 
 /** The calm place (Q3): the place steps on a change held PLACE_HOLD_MS, at most once in PLACE_GAP_MS, and not before
  *  PLACE_FROM_MS into the run (run 2 shows its grid slot till then); a place out of date for PLACE_STALE_MS steps to

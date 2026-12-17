@@ -2388,7 +2388,7 @@ export class World {
     this.ghosts.update(v.ghostPoses, this.cam.camera, this.width, this.height, v.time, focus, (p, c) => this.particles.sparkle(p, c, 16, 2.2, 0.55, 0.2, null, 0.6), this.archTags.join(v.occluders), v.rival);
     // (Round 11, teach1: each charm arch's gist as a tag over it, in the labels' one draw; not on a save's first run.)
     // (Round 12, q1: the row from three seconds out at the sled's speed; q2: the speed it will have, archtags.ts rowSpeed.)
-    if (archTagsOn && v.sim) this.archTags.draw(this.ghosts.batch, this.cam.camera, this.width, this.height, v.sim.charmGates, s.z, this.course, v.occluders, rowSpeed(v.sim));
+    if (archTagsOn && v.sim) this.archTags.draw(this.ghosts.batch, this.cam.camera, this.width, this.height, v.sim.charmGates, s.z, this.course, v.occluders, rowSpeed(v.sim), v.sim.s.tumble > 0 || v.sim.s.crashed);
     this.mirrorView();
     // The slipstream you ride in: motes of the drafted ghost's colour stream back past the runners.
     if (this.ghosts.wakeK > 0.05 && s.grounded && !this.ghostsOff) this.particles.wake(pos, vel, this.ghosts.wakeCol, this.ghosts.wakeK * Math.min(2, dt * 60));
