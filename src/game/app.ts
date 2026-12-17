@@ -5611,8 +5611,9 @@ export class App {
     const mo = sim.mo.active;
     // (From as its card comes up, about three seconds out: the move is taught with the card that asks for it.)
     const p = mo >= 0 ? sim.plays.find((q) => q.index === mo) : sim.plays.find((q) => q.z0 > sim.s.z && q.z0 - sim.s.z <= Math.max(40, sim.s.speed * 3));
-    // (Round 11, first2: a piece not asked on this run, reached.ts pieceAsked, teaches nothing either.)
-    if (p && !pieceAsked(p.verb, this.save.data.runs + 1)) return null;
+    // (Round 11, first2: a piece not asked on this run, reached.ts pieceAsked, teaches nothing either. Round 12: the run's
+    // own number, as the card's, so a revive keeps it; the critic of q4.)
+    if (p && !pieceAsked(p.verb, this.runNoNow)) return null;
     return p ? (PIECE_LESSON[p.verb] ?? null) : null;
   }
 
