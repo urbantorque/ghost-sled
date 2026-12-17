@@ -387,7 +387,7 @@ export class UI implements GameUI {
 
   /** Round 12 (q5): the results' words (their moment's box, CSS px, and whether the results stand turned over) while the
    *  results stand, measured after a layout (results.ts wordsBox), for the finish shot (world.ts FrameView.words). */
-  resultsWords(): Readonly<{ x0: number; x1: number; y1: number; flipped: boolean }> | null {
+  resultsWords(): Readonly<{ x0: number; x1: number; y1: number }> | null {
     return this.results?.wordsBox() ?? null;
   }
 

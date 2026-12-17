@@ -44,16 +44,27 @@ export interface ResultsHooks {
   openGarage(piece?: string): void;
 }
 
+/** Round 12 (q5, the critic's m2): the results' moment's box as the lens sees it (CSS px from the picture's left). A mirrored
+ *  run's canvas is turned over by its style and the lens never is, so there it is the box's distances from the page's right
+ *  edge, where the turned-over moment is anchored (right: var(--sr)): a resize that keeps its size (entering fullscreen) fires
+ *  no ResizeObserver and leaves it right, where the page's own x would go stale against the new width. */
+export function lensBox(r: { left: number; right: number; bottom: number }, vw: number, flipped: boolean, out: { x0: number; x1: number; y1: number }): { x0: number; x1: number; y1: number } {
+  out.x0 = flipped ? vw - r.right : r.left;
+  out.x1 = flipped ? vw - r.left : r.right;
+  out.y1 = r.bottom;
+  return out;
+}
+
 export class Results {
   readonly layer: Layer;
   private readonly el: HTMLElement;
   private prev: ResultsModel | null = null;
   private story: Story | null = null;
-  /** Round 12 (q5, qa's eighth fault): the moment's box (CSS px, the page's own way round, and whether the results stand
-   *  turned over), read in a ResizeObserver's callback once the browser has laid it out, as the occluders are (ui.ts), never
-   *  per frame; for the finish shot to keep the rider's head under the words (wordsBox). Its beats wait unseen but laid out,
-   *  so the box is the whole block's from the first callback. */
-  private moBox: { x0: number; x1: number; y1: number; flipped: boolean } | null = null;
+  /** Round 12 (q5, qa's eighth fault): the moment's box (CSS px, the lens's way round: lensBox), read in a ResizeObserver's
+   *  callback once the browser has laid it out, as the occluders are (ui.ts), never per frame; for the finish shot to keep
+   *  the rider's head under the words (wordsBox). Its beats wait unseen but laid out, so the box is the whole block's from
+   *  the first callback. */
+  private moBox: { x0: number; x1: number; y1: number } | null = null;
   private moRO: ResizeObserver | null = null;
   private det: { el: HTMLElement; close: () => void } | null = null;
   /** Round 12, q4: whether Details gives focus back to its button on close (it was pressed by a key, the pad or a
@@ -294,27 +305,24 @@ export class Results {
     this.watchMoment(story.mo);
   }
 
-  /** Round 12 (q5): measures the moment's block as it is laid out and whenever its size changes (a resize). */
+  /** Round 12 (q5): measures the moment's block as it is laid out and whenever its size changes (a resize). The last box
+   *  stands until the new one is measured (the critic's m12: nulled here, each update gave the lens a frame with no words,
+   *  a bob of a few px); hide() lets it go. */
   private watchMoment(mo: HTMLElement): void {
-    this.moBox = null;
     if (typeof ResizeObserver !== 'function') return;
     this.moRO ??= new ResizeObserver((es) => {
       const el = es[es.length - 1]?.target;
       if (!el || !el.isConnected) return;
       const r = el.getBoundingClientRect();
       if (r.width <= 0 || r.height <= 0) return;
-      const b = (this.moBox ??= { x0: 0, x1: 0, y1: 0, flipped: false });
-      b.x0 = r.left;
-      b.x1 = r.right;
-      b.y1 = r.bottom;
-      b.flipped = this.el.classList.contains('is-flipped');
+      lensBox(r, document.documentElement.clientWidth, this.el.classList.contains('is-flipped'), (this.moBox ??= { x0: 0, x1: 0, y1: 0 }));
     });
     this.moRO.disconnect();
     this.moRO.observe(mo);
   }
 
   /** Round 12 (q5): the moment's box while the results stand (null before it is laid out, and once they go). */
-  wordsBox(): Readonly<{ x0: number; x1: number; y1: number; flipped: boolean }> | null {
+  wordsBox(): Readonly<{ x0: number; x1: number; y1: number }> | null {
     return this.layer.open ? this.moBox : null;
   }
 

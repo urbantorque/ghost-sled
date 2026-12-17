@@ -160,7 +160,7 @@ export interface FrameView {
   /** Round 12 (q5, qa's eighth fault): the results' words (their moment's box, CSS px, top-left origin, the page's own
    *  way round, and whether the picture stands turned over) while the results stand; the finish shot keeps the rider's
    *  head under them (camera.ts finishLow). */
-  words?: Readonly<{ x0: number; x1: number; y1: number; flipped: boolean }> | null;
+  words?: Readonly<{ x0: number; x1: number; y1: number }> | null;
   /** The rider is at the head of the field on this frame (absent reads as leading: a run with nobody to
    *  race, the reel). The climax sends its full volley over the line only for a rider who is winning. */
   lead?: boolean;
@@ -2287,15 +2287,13 @@ export class World {
     // the drift around it under a full-screen panel.
     const hero = v.mode === 'results' && !this.moments.finishing && ((this.width > 900 && this.width > this.height) || this.width < this.height);
     if ((hero || this.moments.finishing) && this.width < this.height) this.cam.heroBand = Math.min(0.56, RESULTS_BAND + this.ghosts.safeTop / this.height);
-    // (Round 12, q5: the results' words in the lens's own picture, NDC, turned back over on a mirrored run: the canvas is
-    // turned over by its style, the lens never is.)
+    // (Round 12, q5: the results' words in the lens's own picture, NDC: measured the lens's way round, turned back over on a
+    // mirrored run, results.ts lensBox.)
     const wd = v.words;
     if (wd && this.width > 0 && this.height > 0) {
       const n = this.wordsNdc;
-      const a = wd.flipped ? this.width - wd.x1 : wd.x0;
-      const b = wd.flipped ? this.width - wd.x0 : wd.x1;
-      n.x0 = (2 * a) / this.width - 1;
-      n.x1 = (2 * b) / this.width - 1;
+      n.x0 = (2 * wd.x0) / this.width - 1;
+      n.x1 = (2 * wd.x1) / this.width - 1;
       n.y1 = 1 - (2 * wd.y1) / this.height;
       this.cam.wordsBox = n;
     } else this.cam.wordsBox = null;

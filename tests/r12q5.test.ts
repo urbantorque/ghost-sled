@@ -8,6 +8,7 @@ import { MOUNTAINS } from '../src/sim/mountains';
 import { packInput } from '../src/sim/input';
 import { Sim } from '../src/sim/sim';
 import { PAID_LINE_WAIT_MS } from '../src/ui/fx';
+import { lensBox } from '../src/ui/results';
 import { sheetGivesBack } from '../src/ui/kit9';
 import { Title } from '../src/ui/title';
 import { PerspectiveCamera, Vector3 } from 'three';
@@ -358,7 +359,8 @@ describe("item 6: in a wide frame the finish shot keeps the rider's hat under th
     expect(res).toMatch(/return this\.layer\.open \? this\.moBox : null;/);
     expect(readFileSync('src/game/app.ts', 'utf8')).toMatch(/words: this\.phase === 'results' \? this\.ui\.resultsWords\(\) : null,/);
     const world = readFileSync('src/render/world.ts', 'utf8');
-    expect(world).toMatch(/const a = wd\.flipped \? this\.width - wd\.x1 : wd\.x0;/);
+    expect(world).toMatch(/n\.x0 = \(2 \* wd\.x0\) \/ this\.width - 1;/);
+    expect(res).toMatch(/lensBox\(r, document\.documentElement\.clientWidth, this\.el\.classList\.contains\('is-flipped'\), \(this\.moBox \?\?= \{ x0: 0, x1: 0, y1: 0 \}\)\);/);
     // (An upright phone's results card leaves the rider its own band: the shot is not lowered there.)
     expect(readFileSync('src/render/camera.ts', 'utf8')).toMatch(/ndc - \(portrait \? 0 : this\.finishLow\(t, dt\)\)/);
   });
@@ -525,3 +527,27 @@ describe("the critic's M1: a row's reserve holds a second ahead of its reckoning
   });
 });
 
+// ------------------------------------------------------- the critic's m2 and m12: the moment's box, the lens's way round
+describe("the critic's m2 and m12: the moment's box holds through a resize that keeps its size, and through an update (results.ts lensBox)", () => {
+  it('a mirrored moment is measured from the right edge it is anchored to, so entering fullscreen leaves it right', () => {
+    // (800 px wide, the turned-over moment anchored 12 px from the right, 300 wide; the lens sees it from its own left.)
+    const b = lensBox({ left: 488, right: 788, bottom: 160 }, 800, true, { x0: 0, x1: 0, y1: 0 });
+    expect(b).toEqual({ x0: 12, x1: 312, y1: 160 });
+    // (Fullscreen at 1000: the moment keeps its size, so no ResizeObserver fires; on the page it now stands 688 to 988.
+    // The lens turns the page over at the new width: 1000 - 988 = 12, as kept. The page's own x, kept, read 212.)
+    const page = { left: 688, right: 988 };
+    expect(b.x0).toBe(1000 - page.right);
+    expect(b.x1).toBe(1000 - page.left);
+    expect(1000 - 788).not.toBe(b.x0);
+    // (Not mirrored: anchored left, kept from the left.)
+    expect(lensBox({ left: 12, right: 312, bottom: 160 }, 800, false, { x0: 0, x1: 0, y1: 0 })).toEqual({ x0: 12, x1: 312, y1: 160 });
+  });
+
+  it('an update keeps the last box until the new one is measured; hiding lets it go', () => {
+    const res = readFileSync('src/ui/results.ts', 'utf8').replace(/\r\n/g, '\n');
+    const watch = res.slice(res.indexOf('private watchMoment('), res.indexOf('wordsBox(): '));
+    expect(watch).not.toMatch(/this\.moBox = null/);
+    const hide = res.slice(res.indexOf('  hide(): void {'), res.indexOf('  hide(): void {') + 200);
+    expect(hide).toMatch(/this\.moBox = null;/);
+  });
+});
