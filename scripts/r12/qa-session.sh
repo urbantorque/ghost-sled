@@ -26,8 +26,9 @@ finish() {
 trap finish EXIT
 for job in "$@"; do
   form="${job%%:*}"; to="${job#*:}"; [ "$to" = "$job" ] && to=Lanternfall
-  touch=false; safe=null; parts="['first', 'six', 'mid', 'fps']"
-  case "$form" in *-800|*-1080) touch=true ;; *-land844) touch=true; safe="{ top: 0, right: 47, bottom: 21, left: 47 }" ;; esac
+  # (8c04eb90: the title reel's Gablefall shot in every session; the stair of tags upright at 390 and 320 on the phone.)
+  touch=false; safe=null; parts="['first', 'six', 'mid', 'fps', 'reel']"
+  case "$form" in *-800|*-1080) touch=true ;; *-land844) touch=true; safe="{ top: 0, right: 47, bottom: 21, left: 47 }"; parts="['first', 'six', 'mid', 'fps', 'reel', 'stair']" ;; esac
   [ -n "$QA_PARTS" ] && parts="$QA_PARTS"
   cfg="$ROOT/.playwright/qa-$form.config.json"
   [ -f "$cfg" ] || { echo "no config $cfg"; continue; }

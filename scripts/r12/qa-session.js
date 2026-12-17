@@ -194,6 +194,13 @@ async (page) => {
     };
     return { mo: tx('.gs9-mo'), vd: tx('.gs9-mo-vd'), try: tx('.gs9-mo-try'), go: tx('.gs9-go-v'), why: tx('.gs9-go-why') };
   };
+  // (8c04eb90: what holds focus, by its key, tag, class and words.)
+  const FOCUS = () => {
+    const a = document.activeElement;
+    if (!a || a === document.body) return 'body';
+    const fkv = a.getAttribute('data-fk');
+    return `${fkv ? 'fk:' + fkv + ' ' : ''}${a.tagName.toLowerCase()}.${String(a.className).split(' ').slice(0, 2).join('.')} ${(a.getAttribute('aria-label') || a.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 40)}`;
+  };
   const audit = async (name) => {
     step = name;
     const file = await shoot(name);
@@ -226,8 +233,27 @@ async (page) => {
           call: txt(vis('.gs-call-wrap')),
           card: txt(vis('.gs-card')),
           chip: combo ? (combo.classList.contains('is-held') ? 'held' : combo.classList.contains('is-paid') ? 'paid' : combo.classList.contains('is-yield') ? 'yield' : 'live') : '',
+          // (8c04eb90, q4: the chip's own figure, so a paid chip beside its own paid line, "Combo +N", is seen.)
+          ct: combo ? combo.innerText.replace(/\s+/g, ' ').trim().slice(0, 40) : '',
           row: tags,
         };
+        // (8c04eb90, q4: the row's lead. The run's time when the row first stands for a gate, and when the sled reaches
+        // that gate: the seconds between are the row's lead, 3.3 s and up by q4's rule. The sled's speed and whether the
+        // lanes' carry held it are kept with it.)
+        const q = r.sim.s;
+        const RW = (window.__qaRow = window.__qaRow || { open: null, done: [] });
+        // (A carry that moves the sled on, toward a line or the finish, makes the lead no lead: kept, marked `jump`.)
+        if (RW.open && RW.lastZ !== undefined && q.z - RW.lastZ > 40) RW.open.jump = true;
+        RW.lastZ = q.z;
+        if (tags > 0 && !RW.open) {
+          const g = (r.sim.charmGates || []).filter((x) => x.z > q.z).sort((a, b) => a.z - b.z)[0];
+          if (g && !RW.done.some((d) => d.gz === Math.round(g.z) && d.label === label)) RW.open = { label, t: r.sim.tick / 60, z: Math.round(q.z), v: Math.round(q.speed * 10) / 10, gz: Math.round(g.z), pin: !!window.__pinOn, dash: q.dash, lantern: q.lantern, air: !q.grounded };
+        }
+        if (RW.open && (q.z >= RW.open.gz || RW.open.label !== label)) {
+          const o = RW.open;
+          RW.open = null;
+          if (o.label === label) RW.done.push({ ...o, lead: Math.round((r.sim.tick / 60 - o.t) * 100) / 100, vAt: Math.round(q.speed * 10) / 10 });
+        }
         window.__qaFlags = f;
         const k = JSON.stringify(f);
         if (k === last) return;
@@ -236,10 +262,12 @@ async (page) => {
       }, 100);
     }, label).catch(() => {});
   const unwatch = async (label) => {
-    const log = await page.evaluate((label) => { clearInterval(window.__qaWI); return (window.__qaW || {})[label] || []; }, label).catch(() => []);
+    const got = await page.evaluate((label) => { clearInterval(window.__qaWI); const RW = window.__qaRow || { done: [] }; return { log: (window.__qaW || {})[label] || [], rows: RW.done.filter((d) => d.label === label) }; }, label).catch(() => ({ log: [], rows: [] }));
     report.words = report.words || {};
-    report.words[label] = log;
-    return log;
+    report.words[label] = got.log;
+    report.rows = report.rows || {};
+    report.rows[label] = got.rows;
+    return got.log;
   };
   // (Round 12: the first race word, held chip and gate row a session meets in a run, each shot and audited once.)
   const met = {};
@@ -759,9 +787,20 @@ async (page) => {
       await wait(400);
       if ((await sig()).startsWith('sheet')) await backspace('mid-details', 1000);
     } else report.notes.push('results: no Details');
+    // (8c04eb90, q4 item 1: Details opened by a press of the mouse or a tap gives focus to the results' default as it
+    // closes, the story or Run Again, so Space races. What holds focus is kept, then Space is pressed for run 2.)
+    report.focus = report.focus || {};
+    report.focus.detailsPointer = await page.evaluate(FOCUS).catch(() => null);
+    let spaced = false;
+    if ((await sig()) === 'results') {
+      step = 'mid-run2-space';
+      await page.keyboard.press('Space');
+      spaced = await phase('run', 8000);
+      report.focus.detailsPointerSpace = spaced ? 'raced' : await sig();
+    }
     await closeAll();
     // Run 2, then Home: the rooms, a book, the garage and settings, each closed by Backspace.
-    await again('mid-run2-again');
+    if (!spaced) await again('mid-run2-again');
     await phase('run', 60000);
     step = 'mid-run2';
     runTag = 'mid-run2';
@@ -770,6 +809,27 @@ async (page) => {
     await ride(c.ride * 0.5, !c.touch);
     await toResults();
     await audit('mid-results2');
+    // (8c04eb90, q4 item 1: Details opened by keys, Tab to it and Enter, gives focus back to its button as it closes.)
+    if (!c.touch) {
+      step = 'mid-details-keys';
+      let on = false;
+      for (let i = 0; i < 16 && !on; i++) {
+        await page.keyboard.press('Tab');
+        await wait(150);
+        on = await page.evaluate(() => { const a = document.activeElement; return !!a && a.getAttribute('data-fk') === 'details'; }).catch(() => false);
+      }
+      report.focus.detailsKeysReached = on;
+      if (on) {
+        await page.keyboard.press('Enter');
+        await wait(1400);
+        const open = (await sig()).startsWith('sheet');
+        if (open) await audit('mid-details-keys');
+        await page.keyboard.press('Escape');
+        await wait(1000);
+        report.focus.detailsKeys = { opened: open, after: await page.evaluate(FOCUS).catch(() => null), on: await sig() };
+      }
+      await closeAll();
+    }
     step = 'mid-home';
     if (await fk('home')) {
       await phase('title', 30000);
@@ -794,6 +854,8 @@ async (page) => {
         }
         await audit(name);
         await backspace(name);
+        // (8c04eb90, q4 item 1: a room over the title opened by a press gives focus to Race as it closes.)
+        if (path.length === 1) report.focus[name] = await page.evaluate(FOCUS).catch(() => null);
       }
       await closeAll();
       if (await fk('door-garage')) {
@@ -935,6 +997,79 @@ async (page) => {
         await wait(1500);
       }
     }
+  }
+
+  // ------------------------------------------------------------ 8c04eb90: the title reel's Gablefall shot (p1 item 7)
+  // The mid-50 save's title switched to Gablefall and its reel shot four times, 3 s apart; with each, where the reel's
+  // riders are (the app's ghost poses) and who they are.
+  if (c.parts.includes('reel') && c.save) {
+    step = 'reel-load';
+    await loadSave(c.save);
+    await ready('reel');
+    await wait(1500);
+    const from = await page.evaluate(() => window.__gs.mountain.id).catch(() => '');
+    if (from !== 'gablefall') {
+      if (await chip('Gablefall')) await page.waitForFunction(() => window.__gs.mountain.id === 'gablefall' && !window.__gs.world.warming && !(window.__gs.ui.title && window.__gs.ui.title.travelling), null, { timeout: 90000, polling: 100 }).catch(() => report.notes.push('reel: Gablefall never ready'));
+      else report.notes.push('reel: no Gablefall chip');
+    }
+    report.reel = [];
+    for (let i = 1; i <= 4; i++) {
+      await wait(i === 1 ? 2500 : 3000);
+      await audit(`reel-gablefall-${i}`);
+      report.reel.push(
+        await page.evaluate(() => {
+          const gs = window.__gs;
+          const names = new Map(((gs.ghosts && gs.ghosts.tracks) || []).map((t) => [t.entry.id, t.entry.name]));
+          const riders = [];
+          for (const [id, p] of gs.ghostPoses || new Map()) if (p) riders.push({ name: names.get(id), z: Math.round(p.z), x: Math.round(p.x * 10) / 10, y: Math.round(p.y * 10) / 10, done: !!p.done });
+          return { m: gs.mountain.id, focus: gs.attract ? names.get(gs.attract.focus) : null, riders };
+        }).catch((e) => ({ error: String(e).slice(0, 120) })),
+      );
+    }
+  }
+
+  // ------------------------------------------------------------ 8c04eb90: the stair of tags on the narrowest phones
+  // (q4 item 5: on one tag a line, the leftmost arch's tag on top and the stair falling the way the arches go.) The
+  // mid-50 save on Lanternfall, upright at 390x844 and 320x568, carried to its first gate's row; the row shot, and the
+  // tags' boxes and the arches' screen x read from the world's arch tags.
+  if (c.parts.includes('stair') && c.save) {
+    report.stair = {};
+    for (const [w, h] of [[390, 844], [320, 568]]) {
+      const tag = `stair-${w}`;
+      step = tag;
+      await page.setViewportSize({ width: w, height: h });
+      await loadSave(c.save);
+      await ready(tag);
+      await wait(1200);
+      if (!(await chip(c.switchTo))) {
+        report.notes.push(`${tag}: no ${c.switchTo} chip`);
+        continue;
+      }
+      await page.waitForFunction((to) => window.__gs.mountain.name === to && !window.__gs.world.warming && !(window.__gs.ui.title && window.__gs.ui.title.travelling), c.switchTo, { timeout: 90000, polling: 100 }).catch(() => {});
+      await wait(1200);
+      await audit(`${tag}-title`);
+      await rideFromTitle(tag);
+      runTag = tag;
+      await watch(tag);
+      await wait(1500);
+      await pin(false, '');
+      const row = await page.waitForFunction(() => window.__qaFlags && window.__qaFlags.row > 0, null, { timeout: 40000, polling: 100 }).then(() => true).catch(() => false);
+      if (row) {
+        await wait(500);
+        await audit(`${tag}-row`);
+        report.stair[tag] = await page.evaluate(() => {
+          const A = window.__gs.world.archTags;
+          const n = A.nRects;
+          const R = (a) => Array.from(a || []).slice(0, 3).map((v) => (typeof v === 'number' ? Math.round(v) : v));
+          return { n, rects: A.rects.slice(0, n).map((r) => [Math.round(r.x0), Math.round(r.y0), Math.round(r.x1), Math.round(r.y1)]), xs: R(A.xs), placed: R(A.placed), up: R(A.up), ids: R(A.ids), order: R(A.order) };
+        }).catch((e) => ({ error: String(e).slice(0, 120) }));
+        await wait(1200);
+        await audit(`${tag}-row-near`);
+      } else report.notes.push(`${tag}: no row`);
+      await unwatch(tag);
+      await unpin();
+    }
+    await page.setViewportSize(vp);
   }
 
   step = 'end';

@@ -28,7 +28,9 @@ rep() { # name, tree tag, tree, list
 }
 for tree in r11 r12; do
   T="$WT"; [ "$tree" = r11 ] && T="$R11"
+  # (8c04eb90: each tree's own bundled pools, and round 11's pools as the candidate keeps them, tests/fixtures/pools-r11.)
   rep pools "$tree" "$T" pools
+  rep poolsr11 "$tree" "$T" "pools=$WT/tests/fixtures/pools-r11"
   rep fixtures "$tree" "$T" "$OUT/fixtures.json"
   [ -f "$OLD/records.json" ] && rep oldsave "$tree" "$T" "$OLD/records.json"
   [ -f "$OLD/snaps.json" ] && rep snaps "$tree" "$T" "$OLD/snaps.json"

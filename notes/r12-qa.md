@@ -5,18 +5,27 @@ must decide and what needs a person are at the end.
 
 ## The candidate and the method
 
-- **The candidate** is `round-12` at 9f215c37: q3, f4, j1 and every earlier lane merged. My branch `r12-qa` is cut there.
-  `round-12` has since moved to 88f53285, which changes only `notes/r12-f5.md`, so the code is the same. Every figure
-  here is on 9f215c37 unless it says otherwise.
+- **The candidate is 8c04eb90**, my branch with `round-12` merged in at c9c76afa: p1's pools, m1b, m2b and q4 on top of
+  q3, f4 and j1. Its `src` and `tests` are exactly `round-12`'s c42f4959. Every figure here is on 8c04eb90 unless it
+  says otherwise.
+- **The first sitting is void.** It started on 9f215c37 on 15 December and ended in that night's blue screens (DECISIONS
+  480), a few minutes into the first matrix session. Its stills are kept apart (`shots/r12/qa/void-15dec-matrix/`) and
+  no figure here comes from them. What it left that still holds: the guidelines sweep of 9f215c37 (section 6, read
+  again against 8c04eb90's diff) and the Safari check (section 7, checked again).
 - **Round 11** is `main` at 6cf26432, checked out detached in a worktree of my own (`.claude/worktrees/r12-qa-r11`, its
   `node_modules` a junction to the main checkout's).
-- **The suite:** the main lane's run at 719440cb (`shots/r12/main/suite-main-q3d.log`: 186 files, 3,155 tests passed)
-  is on the same code. 719440cb to 9f215c37 adds only DECISIONS.md and this brief.
+- **The suite:** not run here. The main lane's on the q4 merge with `0fe330a5` is the same code as 8c04eb90's `src` and
+  `tests`: tsc clean, 188 files, 3,245 passed, 4 expected to fail (`shots/r12/main/suite-q4.log`, DECISIONS 484).
 - **The brief's item 3** cites DECISIONS 451 for the old bests' mark. The main lane corrected it (15 December, about
   20:25): the mark is DECISIONS 454 item 2 and 467 (`save.ts` `oldRules` reads `replay.ts` `isWindowRecord`; a best set
   before the update says so until beaten). The saves are checked against that.
-- **Builds, release only,** in the heavy slot with no browser open (`scripts/r12/qa-heavy.sh`): the candidate to
-  `dist/r12-qa` in my worktree, served by `vite preview` on 4946; round 11 to `dist/r12-qa-r11` in its worktree, on 4947.
+- **Builds, release only,** in the heavy slot with no browser open (`scripts/r12/qa-heavy.sh`, 17 December 15:27): the
+  candidate to `dist/r12-qa` in my worktree, served by `vite preview` on 4946; round 11 to `dist/r12-qa-r11` in its
+  worktree, on 4947.
+- **The machine (DECISIONS 480):** I was the only lane running. Before every take: free memory 1.5 GB or more, on mains,
+  no other Playwright or headless_shell browser (`shots/r12/qa/batch1.sh` waits for all three; the take counts the
+  browsers itself). 10 s or more between a give and the next take. The owner's OLED Care screensaver ran all afternoon
+  and was left alone. The System log's 41, 1001 and 6008: none since 15 December 23:29 when I started at 15:16.
   A plain static server on 4948 (`scripts/playtest/r11-qa-static.cjs`) serves the candidate under `/ghost-sled/`, framed
   by a host page from another origin, for the stickers.
 - **Everything is on the release builds,** with no `?debug` unless a section says so, the mock platform standing for

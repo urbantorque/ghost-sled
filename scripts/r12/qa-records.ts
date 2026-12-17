@@ -5,7 +5,7 @@
 //   - the ride: the tick, the finish and its tick, the score, z and the sim's hash at the record's end.
 // `pools` reads the tree's bundled pools (src/data/ghosts/*.json) and keeps each ghost's own ticks, finish and score
 // beside its replay. The same list through both trees says whether a record rides the same on each.
-//   npx tsx scripts/r12/qa-records.ts <tree root> <records.json | pools> <out.json>
+//   npx tsx scripts/r12/qa-records.ts <tree root> <records.json | pools | pools=<dir>> <out.json>
 import { readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 
@@ -13,9 +13,10 @@ const [tree, file, outFile] = process.argv.slice(2);
 const R = await import(pathToFileURL(`${tree}/src/sim/replay.ts`).href);
 type Item = { label: string; record: string; want?: { ticks?: number; finishTick?: number | null; score?: number }; live?: { hash?: number; tick?: number } };
 let list: Item[];
-if (file === 'pools') {
+if (file === 'pools' || file.startsWith('pools=')) {
   list = [];
-  const dir = `${tree}/src/data/ghosts`;
+  // (8c04eb90: `pools=<dir>` reads another folder of pools, as tests/fixtures/pools-r11, round 11's pools kept.)
+  const dir = file.startsWith('pools=') ? file.slice(6) : `${tree}/src/data/ghosts`;
   for (const f of readdirSync(dir).filter((x) => x.endsWith('.json')).sort()) {
     const pool = JSON.parse(readFileSync(`${dir}/${f}`, 'utf8')) as { mountain: string; ghosts: { name: string; record: string; ticks: number; finishTick?: number | null; score: number }[] };
     pool.ghosts.forEach((g, i) => list.push({ label: `pool ${pool.mountain} ${i} ${g.name}`, record: g.record, want: { ticks: g.ticks, finishTick: g.finishTick ?? null, score: g.score } }));

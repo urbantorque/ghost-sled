@@ -100,6 +100,21 @@ for (const j of jobs) {
   if (all[j].midGate) out.push(`  - the mid-50 save's first gate: ${JSON.stringify(all[j].midGate)}`);
   if (all[j].midRun2) out.push(`  - the mid-50 save's run 2: ${JSON.stringify(all[j].midRun2)}`);
   if (all[j].fps) out.push(`  - fps: ${JSON.stringify(all[j].fps)}`);
+  // (8c04eb90, q4: the row's lead by gate, a paid chip beside its own paid line, "The crash slowed you", focus after
+  // Details and a room, the Gablefall reel's riders and the stair of tags.)
+  for (const [run, rows] of Object.entries(all[j].rows || {})) for (const r of rows) out.push(r.jump ? `  - ${run}: the row for the gate at ${r.gz} m rose at ${r.z} m; the sled was carried past it (no lead)` : `  - ${run}: the row for the gate at ${r.gz} m rose at ${r.z} m, ${r.lead} s before the sled reached it (${r.v} m/s at the rise, ${r.vAt} at the gate${r.pin ? ', carried' : ''}${r.air ? ', in the air' : ''}; dash ${r.dash}, lantern ${r.lantern})`);
+  const both = [];
+  const crash = [];
+  for (const [run, log] of Object.entries(w)) for (const x of log) {
+    const fig = (x.ct || '').match(/\+[\d,]+/);
+    if (x.chip === 'paid' && fig && (x.call || '').includes('Combo ' + fig[0])) both.push(`${run} ${x.t} s "${x.call}" with the chip "${x.ct}"`);
+    if (/crash slowed you/i.test(x.call || '')) crash.push(`${run} ${x.t} s "${x.call}"`);
+  }
+  out.push(`  - a paid chip beside its own paid line: ${both.length ? both.slice(0, 6).join('; ') : 'never'}`);
+  out.push(`  - "The crash slowed you": ${crash.length ? crash.slice(0, 6).join('; ') : 'never'}`);
+  if (all[j].focus) out.push(`  - focus: ${JSON.stringify(all[j].focus)}`);
+  if (all[j].reel) out.push(`  - the Gablefall reel: ${all[j].reel.map((r) => (r.riders ? `${r.focus ?? '?'} in focus; ` + r.riders.map((p) => `${p.name} ${p.z} m y ${p.y}${p.done ? ' done' : ''}`).join(', ') : JSON.stringify(r))).join(' / ')}`);
+  if (all[j].stair) out.push(`  - the stair: ${JSON.stringify(all[j].stair)}`);
 }
 out.push('', '## Notes and timings', '');
 for (const j of jobs) {
