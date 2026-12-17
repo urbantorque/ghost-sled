@@ -1720,7 +1720,10 @@ export class Hud {
       // passed you". The screen's line stays the four words.)
       if (says === 'many') this.say(tr('hud.call.passedByN', { n: r - prev }));
       else if (w) this.say(tr('hud.call.passedBy', { name: shownName(w.name, w.kind) }));
-      return { text: t, tone: 'normal', key: MANY_KEY, by: true, step: true };
+      // (Round 12, q5, qa's sweep: a step of one said so is owed its pass back once on the screen, as the same step said by
+      // the rider's name is, passWord's `shown`: the reader heard the name.)
+      const owedBy = says === 'pass' && w ? w.name : null;
+      return { text: t, tone: 'normal', key: MANY_KEY, by: true, step: true, shown: owedBy !== null ? () => this.book.shown(owedBy) : undefined };
     }
     if (says === 'many') {
       // (Round 12, q3: a step of two or more places is never one rider's: it says how many, as the place's tick does.)

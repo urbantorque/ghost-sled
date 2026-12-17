@@ -92,9 +92,14 @@ export function closeAllSheets(): void {
  *  gives its own default focus instead (results.ts, title.ts), and Space and Enter stay the game's, as the main button's
  *  key cap says. Read for the two sheets opened over a screen whose keys are the game's: Details and the title's rooms.
  *  The screen may have been drawn again since the press (the title's redraw swaps its door for one with the same focus
- *  key), so a control holding focus with the opener's focus key counts as the opener. */
-export function sheetGivesBack(from: HTMLElement | null): boolean {
+ *  key), so a control holding focus with the opener's focus key counts as the opener.
+ *
+ *  Round 12 (q5, qa's sweep): on touch (`touch`) it gives focus back to its opener, held or not. A tap, TalkBack's or
+ *  VoiceOver's double tap included, arrives as a pointer's press, and the screen's default put a reader on the story or
+ *  on Ride, to swipe back to the button they had pressed; on touch there is no Space to keep the game's. */
+export function sheetGivesBack(from: HTMLElement | null, touch = false): boolean {
   if (from === null) return false;
+  if (touch) return true;
   const a = document.activeElement;
   if (a === from) return true;
   const fk = from.dataset.fk;
@@ -132,7 +137,10 @@ export function openSheet(el: HTMLElement, from: HTMLElement | null, behind: HTM
     if (prev && stack[stack.length - 1] === prev && !covered) prev.el.classList.remove('is-covered');
     onClose();
     if (!give) {
-      // (A pointer opened it: `onClose` has given the screen's default focus. A sheet left in the page lets its own go.)
+      // (A pointer opened it: `onClose` has given the screen's default focus. A sheet left in the page, not taken out by
+      // `onClose`, lets its own go; Details and the rooms are taken out, their focus gone with them. Round 12, q5, qa's
+      // sweep: where `onClose` gives none, the results drawing Details again or going (results.ts detQuiet), the screen
+      // drawn next places it.)
       const a = document.activeElement;
       if (a instanceof HTMLElement && el.contains(a)) a.blur();
       return;

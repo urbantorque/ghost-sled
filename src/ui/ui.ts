@@ -294,6 +294,9 @@ export class UI implements GameUI {
     // Menus are created before title/results for module wiring; keep them stacked on top.
     for (const e of [menus.pause.el, menus.sleds.el, menus.garage.el, menus.settings.el, menus.books.el]) this.el.insertBefore(e, this.menusAt);
     menus.onChange = () => this.syncInert();
+    // (Round 12, q5: Settings opened by a mouse, a tap or a reader's click, from the title: focus to the title's own as it
+    // closes, title.ts focusDefault.)
+    menus.giveDefault = () => this.title.focusDefault('door-settings', this.inputMode === 'touch');
     this.menus = menus;
     this.syncInert();
   }

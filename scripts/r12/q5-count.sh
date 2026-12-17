@@ -4,7 +4,7 @@
 # runs 1 to 3 of a fresh save by keys at 907x510 (High) and by touch at 800x450 (Medium), on the release build on 4970
 # with the pilot from this worktree's dev server on 4971.
 #   [AFTER_DIST=<dist>] bash scripts/r12/q5-count.sh <side> [job ...]   side: before or after; jobs: keys touch
-#   (out: shots/r12/q4/count/<side>/<form>)
+#   (out: shots/r12/q5/count/<side>/<form>)
 SIDE="${1:?usage: q5-count.sh before|after [keys] [touch]}"
 shift
 LANE=${LANE:-r12-q5-count-$SIDE}

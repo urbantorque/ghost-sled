@@ -624,7 +624,8 @@ export class Notices {
    *  wait (game/beats.ts finishWaitMs) and its margin. */
   finish(time: string, rank: number, of: number, wait = FINISH_RESULTS_MS, close?: FinishClose): void {
     const now = performance.now();
-    for (const q of this.queue) this.lose(q, now);
+    // (Round 12, q5, qa's sweep: logged to the Voice, not heard: a screen reader heard the last queued card at the line.)
+    for (const q of this.queue) this.lose(q, now, true, false);
     this.queue = [];
     this.push({ spec: { type: 'finish', time, rank, of, close }, pri: P_SET, key: 'finish', ms: wait + FINISH_MARGIN_MS, at: performance.now(), el: null, shown: 0, end: 0 });
     // (Round 12, q2: a close finish's words join the card once the beat's hold is over; a card granted later has them.)
@@ -679,9 +680,10 @@ export class Notices {
     this.crashed = true;
     this.crashedAt = performance.now();
     const now = performance.now();
+    // (Round 12, q5, qa's sweep: the crash's own line is the news: what it puts by is logged to the Voice, not heard.)
     this.queue = this.queue.filter((b) => {
       if (!crashQuiet(b.spec)) return true;
-      this.lose(b, now);
+      this.lose(b, now, true, false);
       return false;
     });
     const cur = this.cur;
@@ -693,7 +695,7 @@ export class Notices {
     window.clearTimeout(this.timer);
     this.cur = null;
     this.unask(cur);
-    if (cur.el === null) this.lose(cur, now);
+    if (cur.el === null) this.lose(cur, now, true, false);
     const out = cur.el ? this.exit(cur.el, cur.spec.type, true) : null;
     cur.el = null;
     this.next(out);
@@ -753,8 +755,9 @@ export class Notices {
       if (cur.el) this.exit(cur.el, cur.spec.type, true);
       cur.el = null;
       // (Under the finish the race has ended: the card it took the slot from does not wait to come back and hurry it.)
+      // (Round 12, q5: logged, not heard, as the queue is at the line, finish: the finish's own card is the news.)
       if (b.spec.type === 'finish') {
-        this.lose(cur, now, cur.seen !== true);
+        this.lose(cur, now, cur.seen !== true, false);
         this.show(b);
         return;
       }
@@ -800,13 +803,18 @@ export class Notices {
   /**
    * Round 12 (q1): a card leaves the queue unseen: with the Voice, a drop, logged and heard; a first-time card never on
    * stage is un-marked so the next moment asks for it again (onUnshown; the critics' recheck n5).
+   *
+   * Round 12 (q5, qa's sweep): `say` false logs the drop and says nothing (the finish and a crash put the queue by: their
+   * own card is the news). A first-time card never on stage is never heard here: it is asked again, and heard as it goes
+   * up (the stage's live region); a reader heard it twice.
    */
-  private lose(q: Banner, now: number, drop = true): void {
+  private lose(q: Banner, now: number, drop = true, say = true): void {
+    const again = q.spec.type === 'first' && q.seen !== true;
     if (drop && this.voice.on) {
       if (this.voice.log) this.voice.dropped({ id: q.key, ...cardAsk(q, now) });
-      this.heard(q.spec);
+      if (say && !again) this.heard(q.spec);
     }
-    if (q.spec.type === 'first' && q.seen !== true) this.onUnshown?.(q.spec.what);
+    if (again && q.spec.type === 'first') this.onUnshown?.(q.spec.what);
   }
 
   /** Round 12 (q1): a first-time card cleared before it was ever on stage (the UI wires it to the teacher, which un-marks
@@ -1004,8 +1012,9 @@ export class Notices {
           b.vid = undefined;
           b.asking = false;
           this.cur = null;
-          this.heard(b.spec);
+          // (Round 12, q5: a first-time card never on stage is asked again and heard then, not here: lose.)
           if (b.spec.type === 'first' && b.seen !== true) this.onUnshown?.(b.spec.what);
+          else this.heard(b.spec);
           this.next();
           this.syncLive();
         },

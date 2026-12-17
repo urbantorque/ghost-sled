@@ -1,6 +1,11 @@
 // Round 12, q5 (notes/r12-q5.md): the faults qa found on the round's candidate (notes/r12-qa.md, "For the main lane").
-import { describe, expect, it } from 'vitest';
+import { readFileSync } from 'node:fs';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { fitRow, keepTags, partTags } from '../src/render/archtags';
+import { NEWS_MS } from '../src/game/voice';
+import { PAID_LINE_WAIT_MS } from '../src/ui/fx';
+import { sheetGivesBack } from '../src/ui/kit9';
+import { Title } from '../src/ui/title';
 
 // ------------------------------------------------------------------------------- item 1: the row inside the edges
 
@@ -106,5 +111,90 @@ describe('item 1: a landscape row keeps every tag on the screen while its arch i
     fitRow([-100, 300], [150, 150], 390, out, up, true);
     expect(out[1] + 75).toBeCloseTo(390 - 8, 6);
     expect(out[1] - out[0]).toBe(400);
+  });
+});
+
+// ------------------------------------------------------------------------------- item 7: Settings' focus on a click
+const src = (f: string): string => readFileSync(new URL(`../src/ui/${f}`, import.meta.url), 'utf8').replace(/\r\n/g, '\n');
+
+describe("item 7: Settings opened by a click give the title's own focus as they close (menus.ts giveDefault)", () => {
+  class El {
+    focused = 0;
+    constructor(readonly fk: string) {}
+    focus(): void {
+      this.focused++;
+    }
+  }
+  const title = (open: boolean, room: unknown = null) => {
+    const ride = new El('ride');
+    const door = new El('door-settings');
+    const main = { querySelector: (q: string) => (q.includes('"ride"') ? ride : q.includes('"door-settings"') ? door : null) };
+    const self = { layer: { open }, room, main };
+    const give = (d: string | null, touch: boolean): void => Title.prototype.focusDefault.call(self as unknown as Title, d, touch);
+    return { ride, door, give };
+  };
+
+  it("by a mouse or a reader's click on a desk: the title's Ride, as a room gives; on touch the Settings door", () => {
+    const a = title(true);
+    a.give('door-settings', false);
+    expect(a.ride.focused).toBe(1);
+    expect(a.door.focused).toBe(0);
+    const b = title(true);
+    b.give('door-settings', true);
+    expect(b.door.focused).toBe(1);
+    expect(b.ride.focused).toBe(0);
+  });
+
+  it('nothing with the title gone or a room over it', () => {
+    const a = title(false);
+    a.give('door-settings', false);
+    const b = title(true, { door: 'progress' });
+    b.give('door-settings', true);
+    expect(a.ride.focused + a.door.focused + b.ride.focused + b.door.focused).toBe(0);
+  });
+
+  it('menus.ts gives it only when Settings close with nothing remembered and no other sheet open; ui.ts wires the title', () => {
+    const m = src('menus.ts');
+    const at = m.indexOf('private closeSheet(l: Layer)');
+    const body = m.slice(at, m.indexOf('\n  }\n', at));
+    // (Read before the hide, which empties nothing, and before restore(), which empties the memory.)
+    expect(body).toMatch(/const none = l === this\.settings && this\.returnFocus === null;\s*l\.hide\(\);/);
+    expect(body).toMatch(/this\.restore\(\);\s*if \(none\) this\.giveDefault\(\);/);
+    // (Over the pause card it is the pause card's Settings, as before.)
+    expect(body.indexOf('this.pauseSettings.focus')).toBeLessThan(body.indexOf('this.giveDefault()'));
+    expect(src('ui.ts')).toMatch(/menus\.giveDefault = \(\) => this\.title\.focusDefault\('door-settings', this\.inputMode === 'touch'\);/);
+  });
+});
+
+// ------------------------------------------------------------------------------- item 9: the sweep's points
+
+describe("item 9 (a): on touch, Details and a title's room give focus back to the button that opened them", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+  it('touch: back to the opener, held or not; on a desk, as q4 chose (only an opener that held focus)', () => {
+    const body = { dataset: {} };
+    vi.stubGlobal('document', { activeElement: body, body });
+    vi.stubGlobal('HTMLElement', Object);
+    const from = { dataset: { fk: 'details' } } as unknown as HTMLElement;
+    expect(sheetGivesBack(from, true)).toBe(true);
+    expect(sheetGivesBack(from, false)).toBe(false);
+    expect(sheetGivesBack(from)).toBe(false);
+    expect(sheetGivesBack(null, true)).toBe(false);
+  });
+  it('the results and the title read the input as the button is pressed', () => {
+    expect(src('results.ts')).toContain("if (fresh) this.detGive = sheetGivesBack(from, this.inputMode === 'touch');");
+    expect(src('title.ts')).toContain("const give = sheetGivesBack(from, m.inputMode === 'touch');");
+  });
+});
+
+describe("item 9 (f): the paid line's ordinary wait is one constant (fx.ts PAID_LINE_WAIT_MS)", () => {
+  it('the wait and the retire read it; the take line keeps its own', () => {
+    expect(PAID_LINE_WAIT_MS).toBe(NEWS_MS + 1000);
+    const fx = src('fx.ts');
+    expect(fx).toContain('performance.now() - this.bankAt > PAID_LINE_WAIT_MS) this.retireBank();');
+    expect(fx).toContain(': PAID_LINE_WAIT_MS, dest: DEST.detailsPoints };');
+    // (The definition and the take's line.)
+    expect(fx.split('NEWS_MS + 1000').length - 1).toBe(2);
   });
 });

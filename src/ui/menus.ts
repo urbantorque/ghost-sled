@@ -433,6 +433,10 @@ export class Menus {
 
   /** Called after any open/close, so the UI can make everything underneath inert. */
   onChange: () => void = () => undefined;
+  /** Round 12 (q5, qa's sixth fault): where focus goes as Settings closes with none to give back, opened by a mouse, a tap
+   *  or a reader's click (ui.ts blurs the pressed door, so nothing was remembered): the screen's own (ui.ts gives the
+   *  title's, title.ts focusDefault). It went to the page. */
+  giveDefault: () => void = () => undefined;
 
   showPause(s: SettingsModel, missions?: MissionView[]): void {
     this.lastSettings = { ...s };
@@ -1009,12 +1013,16 @@ export class Menus {
 
   private closeSheet(l: Layer): void {
     if (l === this.books) this.closeBookPage();
+    const none = l === this.settings && this.returnFocus === null;
     l.hide();
     this.uncover();
     this.onChange();
     // (Settings over the pause card give focus back to its Settings.)
     if (l === this.settings && this.pause.open) this.pauseSettings.focus({ preventScroll: true });
-    else if (!this.sleds.open && !this.settings.open && !this.books.open) this.restore();
+    else if (!this.sleds.open && !this.settings.open && !this.books.open) {
+      this.restore();
+      if (none) this.giveDefault();
+    }
   }
 
   /** Round 9 (U4): what a sheet of this file put out of sight comes back as it closes (the pause card under settings, a

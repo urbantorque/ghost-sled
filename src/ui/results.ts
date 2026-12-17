@@ -293,7 +293,7 @@ export class Results {
     this.story?.finish();
     const from = this.el.querySelector<HTMLElement>('[data-fk="details"]');
     // (Round 12, q4: read as the button is pressed; drawn again in place, the first opening's.)
-    if (fresh) this.detGive = sheetGivesBack(from);
+    if (fresh) this.detGive = sheetGivesBack(from, this.inputMode === 'touch');
     let close = (): void => {};
     const f = sheetFrame(this.ctx, { cls: 'gs9-det is-right', title: td('details.title'), close: td('details.back'), closeIcon: 'back', fk: 'close-details', onClose: () => close() });
     const foot = detailsBody(f.body, m, this.ctx, this.hd, {
