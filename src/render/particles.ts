@@ -594,6 +594,10 @@ class Layer {
       this.alpha[j] = this.a[j] * (t < 0.1 ? t / 0.1 : out * (2 - out));
     }
     this.geo.setDrawRange(0, n);
+    // (Round 12, q4, from m2b's census: a layer with nothing alive sends nothing. Its range would be (0, 0), which
+    // WebGL2's bufferSubData reads as "to the end", so an empty glow layer sent its whole arrays, 51.8 KB, every frame.
+    // An empty draw range reads none of the buffer, and the first frame with something alive sends its range again.)
+    if (n === 0) return;
     for (let k = 0; k < this.attrs.length; k++) {
       const attr = this.attrs[k];
       attr.clearUpdateRanges();

@@ -3,7 +3,7 @@ import { type RiderPoint, type RivalEvent, RivalWatch, draftsOn } from '../sim/r
 import { riderByName } from '../bot/roster';
 import type { GhostKind } from '../ui/contract';
 import type { GhostRole } from './beats';
-import { AIR_RATE, OPENER_END_T, OPENER_HEAD, OPENER_AIR, openerLead, openerOf, openerRate, PACE_AIM, PACE_EVERY, PACE_FROM, easeSpeed, ownOnMap, paceRate, playedOnMap, PACE_OPEN, reading, slowMap, stringOffset } from './pacer';
+import { AIR_RATE, OPENER_HEAD, OPENER_AIR, openerEnd, openerLead, openerOf, openerRate, PACE_AIM, PACE_EVERY, PACE_FROM, easeSpeed, ownOnMap, paceRate, playedOnMap, PACE_OPEN, reading, slowMap, stringOffset } from './pacer';
 import { FINISH_Z, type Standing } from './standing';
 import {
   F_AIRPITCH,
@@ -337,6 +337,10 @@ export class GhostManager {
   private readers = 0;
   /** Your quickest reading this run (the opener sees you slow against it, pacer.ts openerLead). */
   private openerPeak = 0;
+  /** Round 12, p1: the seconds this run holds its race, for its opener (voice.ts raceFromFor: a save's run 1 until 20 s,
+   *  run 2 until 6 s; pacer.ts openerHeldS: none on a run 1 a friend's link opened), set by the app as each run starts:
+   *  on a save's own run 1 the opener answers you until 20 s after it (pacer.ts openerEnd). */
+  raceFromS = 0;
   onReady: (() => void) | null = null;
   /** Round 11 (the smooth1 lane): the bot jobs (the Daily's, the Cup's and the Trial's riders) not yet answered, and
    *  whether a run holds them (holdJobs). Round 12 (the g1 lane, G3): in the order asked, all in one worker of their own
@@ -705,7 +709,7 @@ export class GhostManager {
       const s = Math.max(0, Math.min(t.samples - 1, Math.round(own / SAMPLE_EVERY - 1)));
       // (Round 8: past the readings, each rider eases back to its own record's pace.)
       // (The opener, a first run's first seconds: it answers the rider, pacer.ts openerRate.)
-      const opening = reads && k === openerOf(this.readers) && tick < OPENER_END_T * 60;
+      const opening = reads && k === openerOf(this.readers) && tick < openerEnd(this.raceFromS);
       let waiting = false;
       if (opening) {
         const ahead = this.zAt(t, tick) > z;

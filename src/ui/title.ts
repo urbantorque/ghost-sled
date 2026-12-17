@@ -6,7 +6,7 @@ import { biomeArt } from './art';
 import { h, kbd, Layer, padBtn, sr, type Ctx } from './dom';
 import { fmt, metres, NBSP } from './fmt';
 import { icon, type IconName } from './icons';
-import { b9, ico9, medalDisc, ordinal9, sheetOpen } from './kit9';
+import { b9, ico9, medalDisc, ordinal9, sheetGivesBack, sheetOpen } from './kit9';
 import { EASE_OUT, play, reduced } from './motion';
 import { pushRect } from './rects';
 import { curly } from './words';
@@ -566,6 +566,9 @@ export class Title {
     if (d === 'garage') return this.hooks.openSleds();
     if (d === 'settings') return this.hooks.openSettings();
     if (this.room || sheetOpen()) return;
+    // (Round 12, q4: read as the door is pressed, before the room's module loads: a key or the pad leaves focus on the door,
+    // and the room gives it back; a mouse, a touch or a reader's click leaves none, and the room gives the title's Ride.)
+    const give = sheetGivesBack(from);
     // (Round 10, DECISIONS 428: a room asks for what it shows: the Daily's room the week's Cup's rivals, which otherwise
     // wait for the session's first results. Its button comes once they are in, as the Daily's does.)
     this.hd.onRoomOpen?.(d);
@@ -578,12 +581,16 @@ export class Title {
         hd: this.hd,
         parent: this.el,
         from,
+        give,
         behind: [main],
         intro,
         travel: (id, name, go, line) => this.travel(id, name, go, line),
         onClose: () => {
           this.room = null;
           if (this.main) this.main.inert = false;
+          // (Round 12, q4, the critic's M2: opened by a pointer, focus goes to the title's own default, Ride, where Space is
+          // the game's (its key cap, ui.ts game keys): a reader lands on the title, not on the page.)
+          if (!give && this.layer.open) this.main?.querySelector<HTMLElement>('[data-fk="ride"]')?.focus({ preventScroll: true });
           this.onLayout();
         },
       });

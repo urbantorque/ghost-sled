@@ -395,7 +395,17 @@ export class Notices {
     // (Round 11, clear3: the fall limit's, on the save's first fall that counts: its count and what running out means.)
     const [text, sub] = what === 'lantern' ? [tr('card.lantern.title'), tr('card.lantern.line')] : what === 'ward' ? [tr('card.ward.title'), tr('card.ward.line')] : what === 'falls' ? [tr('hud.call.falls', { n }), tr(n > 0 ? 'card.falls.line' : 'card.falls.last')] : [tr('card.combo.title', { n: fmt(n) }), tr('card.combo.line')];
     this.push({ spec: { type: 'first', what, glyph: what === 'falls' ? 'sled' : 'lantern', text, sub }, pri: P_FIRST, key: `f:${what}`, ms: FIRST_MS, at: performance.now(), el: null, shown: 0, end: 0 }, ward);
+    if (what === 'combo') this.comboN = n;
     return true;
+  }
+
+  /** Round 12 (q4): the figure the combo's first-time card says ("Combo +1,240"), the first bank's. */
+  private comboN = -1;
+
+  /** Round 12 (q4, the critic's M6): whether the combo's first-time card is up or waiting and says this pay: a bank made
+   *  while it stands is another pay, and its chip stands beside the card, not given way to it. */
+  comboCardSays(points: number): boolean {
+    return this.hasFirst('combo') && Math.round(this.comboN) === Math.round(points);
   }
 
   /** Round 11: a first-time card of this kind is up or waiting (its line on the callout would say it twice). */

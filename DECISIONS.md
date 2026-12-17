@@ -7738,3 +7738,262 @@ for each run, set pieces as the peaks, and room on the GPU spent on a sharper pi
      - ART.md 10's race words take the mend and the relabel's rule (`89f51120`, `719440cb`).
      - *Suites:* at `70fd4580`, 186 files and 3,152 tests; at `719440cb`, after the relabel's commit, 186 files and
        3,155 tests (`shots/r12/main/suite-main-q3d.log`); tsc clean on both.
+
+479. **Milestone 6 starts before F5, and the pools are made with no handling switch, as 454 item 2 rules** (the owner's
+     "keep going and finish", 15 December; briefs `9f215c37`, `f7bc2c3a`).
+     - *The order.* The brief puts F5, the owner's ride of the merged build, before milestone 6. The owner has not
+       ridden it, and has asked the round to finish. Milestone 6's parts that need no person start now. Those that
+       need the owner wait for F5: the people pass, the release, and any publish.
+       - `qa` runs CrazyGames' QA as round 11's did, on `9f215c37`: the matrix, the console and the SDK, round 11's
+         saves and records, the sound and the stickers, the family test (D6) and the guidelines sweep.
+       - `m1b` and `m2b`, the second readings, are already running (477, 478).
+     - *The pools.* 454 item 2: "If the owner has not ridden by the end of wave B, they are made with no handling
+       switch, and made again before the release if one is picked later." Wave B ended at 472. The owner's "Not yet"
+       answered whether any switch had been picked from the feel ride. It did not ask to hold the pools, so holding
+       F3 since 467 was my misreading.
+       - `p1` makes the eight pools, The Twelve, the slow riders and the stage medals on the window, with no handling
+         switch. It reads the balance before and after, prices the economy again (464's bar), and reads F3's open
+         items on the new pools: Lanternfall's ghosts at 575 m, Market Day's pool bar, the Serac and the Horseshoe.
+       - This puts no handling change in the game. If a pick comes at F5, F1 builds it into bit 30 and the pools are
+         made once more before the release.
+     - *The F5 page* is brought to `9f215c37`: the chip, the Daily, the race words and the boost tip, as `j1` and `q3`
+       left them. The build without the landing fix is rebuilt on the same commit (`91504911`, branch
+       `r12-f5-nolanding`, never merged).
+     - *Two wrong numbers fixed* (`aa29ebdf`): the F5 page credited the bit-30 rule to 457 (it is 454's), and `qa`'s
+       brief credited the old bests' mark to 451 (it is 454 item 2 and 467's). `qa` was told.
+     - *The report* (`notes/r12-report.md`) is drafted from 450 to 478. The figures of `m1b`, `m2b`, `qa` and `p1`
+       are filled in as each merges.
+
+480. **Three blue screens in one night, and the lanes run one at a time from here** (15 and 16 December; the System
+     log's 41, 1001 and 6008 events).
+     - *What happened:*
+       - At 20:03 the machine was restarted from the Start menu (event 1074, "Other (Unplanned)"). `m1b`'s guard died
+         on a failed fork at that moment and left `slot1` held for 46 minutes with no browser open. `qa` found it, and
+         the main lane gave it back at 20:48, as at 456.
+       - Between about 21:09 and 21:14, a bugcheck 0xD1 at the driver offset `...8ac8` of every crash since November.
+         It came minutes after `p1`'s generate-ghosts wrote the eight pools (21:06 to 21:08), and after `qa` took the
+         browser slot for its first matrix session at 21:09, with two preview servers up. Free memory was near 2 GB,
+         and another project's `song-sweep.mjs` was opening headless_shell browsers.
+       - 0x1E at the same offset within minutes of that reboot, and again at about 23:25. Nothing of ours was running
+         at either.
+     - *What it cost:* every lane and the session died. No commit was lost. Left uncommitted, and kept:
+       - `p1`'s eight new pools;
+       - `qa`'s notes and three of its scripts;
+       - `m1b`'s notes;
+       - `qa`'s orphaned `slot1`, which the main lane gave back on 16 December.
+     - *The call: one lane at a time.* Four lanes alternating the one slot still crashed it. The slot's rules are kept
+       (one browser, one heavy job, 10 s between hand-offs, the guards' counts). On top of them, only one lane runs at
+       a time, and before each heavy job it checks for free memory and other projects' browsers.
+       1. `p1` runs first. It needs no browser, and its pools change the candidate.
+       2. `m1b`, then `m2b`, each finishes on its own build.
+       3. `qa` runs last, on the candidate with `p1` merged.
+     - *For the owner:* the crashes come with our load and without it. The driver at `...8ac8` is unnamed: the
+       minidumps need admin to read. The report says so again.
+
+481. **F3 made with no handling switch, and Pinecrest's first minute kept** (`p1`, merged at `b6343464`; the critic's
+     second read mended at `9cdd07ef`; `notes/r12-p1.md`).
+     - *The pools.* The eight are made again on the window (`npm run generate-ghosts -- --five --window`): 406 records,
+       each with bit 30, each replaying to its own ride's hash before any file is written. `SIM_VERSION` stays 10.
+       Round 11's pools are kept as fixtures (`tests/fixtures/pools-r11`). The files were checked whole after the blue
+       screens, and were not made twice.
+       - Lanternfall's riders now steer for the arches that are drawn. Every record's first gate is at 575 m, and the
+         lanes there read 4 / 26 / 20 (left, middle, right) where they read 0 / 43 / 7.
+       - The stage medals move by up to 4.8 s: Lanternfall's bronze is harder, Pinecrest's gold 2.7 s kinder. The
+         best-pay bound falls from 684 to 645. The Twelve's first nine places reorder, and its first rung is Bram
+         Oakhollow at 2:16.4 (ART.md 10's card example follows).
+       - Market Day's pool bar reads 12 of 53 (3 before). The Serac and the Horseshoe stand at 85% and 52%.
+     - *Three rules the new pools need:*
+       - One name rides once (`field.ts`). A grudge or a called rider saved before keeps its old record, and the
+         pool's rider of that name is left out of the field. When the run's goal promises that name's new record, the
+         promised rider rides and the grudge sits that field out, kept unchanged (`settle.ts`, the `aside` outcome).
+       - A slow rider saved as a grudge or a call before keeps the pace it beat you at, from its saved time
+         (`slowriders.ts paceFromSaved`), on the eight bundled mountains only. Its inputs replay exactly (201).
+       - A Climb carries the mark of the board it was settled on (`ladder.ts boardMark`). A Climb from another board,
+         or from before marks, is lifted once to where the best ranks now: a run that betters nothing pays nothing,
+         where it paid up to 120 gifts. On its own board, rungs a closed tab left owed are still paid.
+     - *Pinecrest's first minute.* On the new pools Pip Thistle became the first run's opener, and its record falls at
+       83 m. Every pilot passed it in the muted start and then led the field: the clumsy pilot met the first minute on
+       5 of 12 seeds, where it had met it on 11. And on run 1 the opener's 20 s ended just as q1's race arrived, so even
+       a good opener's pass fell in the quiet.
+       - The pick (`field.ts FIRST_CLEAN_M`): a first run's opener is taken from riders who read you and did not fall
+         in their first 200 m, inside the same window. Only Pinecrest's opener moves, to Nessa Lumen.
+       - The placement (`pacer.ts openerEnd` and `openerHeldS`; `ghosts.ts raceFromS`; `voice.ts raceFromFor`): on
+         run 1 on Pinecrest, whose race is held until 20 s, the opener answers you for 20 s from then, until 40 s.
+         Run 2 and later keep round 8's 20 s. So does a run 1 a link puts on another mountain: there, 40 s took the
+         line pilot's run onto the podium on the Old Run on 8 more seeds of 12, on Lanternfall 4 more and on Frostfang
+         2 more.
+       - The brief told `p1` to stop if the fix needed more than the first run's field. The placement is the first
+         run's opener, on run 1 only, and it touches no pool, medal, handling or sim. The pick alone meets the bar as
+         read on 7 and 8 of 12, so both are taken.
+       - On the live rules, 12 seeds, read as run 1 shows it (the first pass after 20 s): 11 of 12 for the clumsy
+         pilot and for the novice, where they were 9 and 10. As written: 7 and 11, where they were 5 and 11. The other
+         seven mountains' figures are unchanged.
+     - *The economy.* Run 1 rides another way through the logged slipstream bit, so the three cells nearest 464's bar
+       were priced again on the final code: d1-alt +9.2% (was +9.0%), d0-alt +8.5%, d2-alt +7.9%. The bar holds. Not
+       priced again: d1-open (+8.0%) and the five lower cells.
+     - *Bars marked, each with why* (`tests/r8bars.test.ts`, `it.fails`). Beside each, an `it` holds today's figure as
+       a floor, so a further slide fails.
+       - Frostfang and Sakura's podium floor and Gullhaven's steering pace: these follow the whole field over the whole
+         run on the new records, not the opener.
+       - "The opener gives nothing to a run that does nothing": a hands-off run passes Nessa Lumen at 8.7 s on every
+         seed, and on the new pools the other seven openers already give that pass. On run 1 it falls in the quiet.
+         The first pass a hands-off run sees comes at 20.0 to 22.5 s, the opener's on 6 of 12 (it waits for a rider
+         who has slowed), about as soon as before. Holding the opener's lead on a run that does nothing is the pacer's
+         lead-keeping on every first run.
+       - "Always one run away", 27 of 30. The career's run 1 is Pinecrest's first run, so every run after it goes
+         another way (30 of 30 with the old opener). The harness now reads goals as the game does. On the three misses
+         the only goals in reach are contracts another mountain serves, which the button never names (round 9).
+       - All four are read again when the pools are made after the owner's pick, if one comes.
+     - *Two critics, fresh and then the same one on the fixes.* The first read found three majors: one name riding
+       twice, old slow riders losing their pace, and the 40 s reaching a link's run 1 on any mountain. `p1` mended all
+       three, with five minors (`1b5e7234`). The second read found no major and three minors, mended here
+       (`9cdd07ef`): the grudge set aside was being retired; the 40 s went by the session's link, not the mountain;
+       and the app's pace calls were untested. Records and the sim are untouched (no change under `src/sim`,
+       `src/bot` or `src/data` past the pools).
+     - *The suite* on round-12 at `9cdd07ef`: 187 files passed, 3,208 tests passed, 4 expected to fail (r8bars),
+       119.0 s; tsc clean (`shots/r12/main/suite-p1.log`).
+     - *Docs* (`8a2d2c92`): README's generate-ghosts line now names `--five --window` and `SIM_VERSION` 10, and ART.md
+       10's card example reads 2:16.4. The F5 page is brought to `8a2d2c92` and adds run 1 on Pinecrest (item 13). The
+       build without the landing fix is made again on that head (`211bd977`, branch `r12-f5-nolanding`).
+
+482. **`m1b` reads the merged build again: the gate readers, the sheet and nothing lost are met; the count, the critic
+     and the pairs stay short; the faults go to a fix lane before `qa`** (merge `9e500ad5`, scripts and notes only;
+     `notes/r12-m1b.md`; read on `f7c12c07`, `q3` and its mend merged).
+     - *Met now, short at `m1`:*
+       - **The gate readers:** 10 of 10 as written, 9 as read (reader-08 struck: its first frame had no tags). `m1`: 7.
+         All three readers shown Slipstream Lantern's new words read them (`m1`: 0 of 3).
+       - **The sheet by keys:** 9 and 9 (`m1`: 9 and 8).
+       - **Nothing lost:** How to Ride names the charm held; Details says "Survived"; the title's Trial card names the
+         Trial and its rule before Ride; "Jumped a spire" was seen once in seven runs.
+     - *Met at both:* the place, at most once in 2 s, on runs 1 to 3 and on run 11.
+     - *Short, both ways:*
+       - **The count, runs 1 to 3:** at most two things, 3 to 4 at once as written. As read, 3 on every run, each one
+         thing fading out over 0.03 to 0.07 s while two stand. At most one new thing in 1.5 s: 3 to 4 as written, 2 to
+         3 as read. Run 11 by keys as read meets "at once" (2); its new things are 2, a bank's two voices.
+       - **The new-player critic:** 6 and 6 against 8 (`m1`: 7 and 7; round 11: 6.5). The point lost is in their
+         reasons: the run's biggest combo out of sight for 5.9 s, and a place lost with no reason.
+       - **The blind HUD pairs:** round 12 picked in 2 and 3 of 12 (`m1`: 3 and 2). As at 474, their reasons name
+         things to fix: a bare figure ("Air +70", "+2,440"), no race on screen where round 11 named a rider, the landing
+         ring with no words.
+     - *The faults, each with its still, to a fix lane* (`q4`, `notes/r12-briefs/q4.md`). It runs after `m2b`, alone
+       (480), and before `qa`, so `qa` reads the candidate with them:
+       1. Space after Details does not race: closing Details gives focus back to the Details button, and Space on a
+          focused control is the control's, while the main button shows a Space key cap.
+       2. The run's biggest combo is held under the gate's row for 5.9 s, then paid as a faded figure with no word.
+          The chip held under the row is `q3`'s (`84f05e7c`).
+       3. One bank said twice: the chip's figure over "Combo +N", and the callout's count-up read as a second figure.
+          This is `m1`'s third finding, standing.
+       4. A far gate's row stands 2.66 to 2.95 s out at 1,550 m: `voice.ts rowFrom` leaves nothing for the row's
+          settle or for a sled speeding up under it.
+       5. At 390 wide the gate's row stacks in reverse order, and the upper pointers are hidden.
+       6. Set pieces said after the fact: run 1's Details marks "The First Drop missed" though run 1 never asked it,
+          and run 2's ring card says "Missed a ring", then "No ring flown" a second later.
+       7. Down from 2nd to 6th in 9 s and nothing says why. 474 asked for a word for a place's drop; `q4` builds one if
+          it fits the Voice's budget and the count does not get worse.
+       - Left as small, each written in `m1b`'s notes: race words relabelled in place after 0.37 to 1.08 s (478's
+         rule); a save spent just after "falls never end runs"; "Gold lights fill it" waiting on the ride.
+       - The chip's bare figure and its wait stay the owner's (F5 items 5 and 6). `q4` takes no word away from them.
+     - *The machine:* both of today's takes were first tries, alone, on mains, 3.1 GB free, no other browser.
+     - `m2b` resumes alone, with its remaining work put in order of need and capped at about four hours.
+
+483. **`m2b` on the merged head: the sharp bar met both ways, the results under 0.3 by the mean, and the frame's
+     per-frame sends together 2.3 to 2.7 ms; two small send mends go to `q4`** (merge `8000f43f`, scripts and notes
+     only; `notes/r12-m2b.md`; measured on `5f4286fa`, alone under 480, 17 December 05:23 to 09:12).
+     - *Met:*
+       - **The sharp bar** (Medium, 1920x1080, pinned at 0.85): the frames' p95 16.8 ms and 60 fps on Frostfang,
+         Pinecrest and the Old Run; the GPU's p95 14.2 to 14.4 ms, 1.1 to 2.0 under the base's in the same minutes
+         (`m2`: 17.4 to 18.4).
+       - **G6 by row** (Pinecrest and Frostfang, base `7fd57092`, four blocks): the ride both ways; the results'
+         script (+0.02 ± 0.17).
+       - **f4's mend through the turns:** all sixteen turn pages now taken, the arches under 0.3 in every band by the
+         pairs' medians. At the 1,550 m gate at 1x they cost nothing at 60, 45 and 25 m out (`m2`'s head: +1.8). What
+         is left at 6x reads the same with nothing on screen, so it is not the arches.
+       - **j1's rule:** at 1x the Daily on results 1, ridden on run 2. A kept job costs no frame that shows.
+     - *Under 0.3 by the mean, not yet by the interval:* the results' GPU +0.16 ± 0.14 (every block under 0.3, both
+       rounds +0.16, so the brief's third round was not called); the finish +0.13 ± 0.35; the line's stretch
+       +0.11 ± 0.23. `m2`'s lean on the results (+0.77 ± 0.69 on `407353ce`) is not on this head.
+     - *Edge, kept as built:* j1 at 6x with 6 s stays keeps every job past half and ends the rest, so the Daily came
+       one results later than on j1's page (results 3, run 4). That is the edge j1 named.
+     - *The sends:* held on Pinecrest at 600 m at Low, 24 to 31 sends a frame (72 to 125 KB), together 2.3 to 2.7 ms of
+       the GPU's frame. The frame sits at one of two levels and keeps the one it found, so no sender's own share can be
+       read. None alone is over 0.3 by its interval; the scarf, the ribbons and the particles have means over it at
+       600 m and not at 1,000 m. The scarf and the ribbons have no small mend.
+       - **To `q4` (its item 8):** the particles' empty layer (a `(0, 0)` range sends the whole array, 51.8 KB a frame
+         while the glow layer is empty) and the moment kit's whole arrays (a range of the used count). Both send fewer
+         bytes and draw the same. The lamplit line (120 B) and the fireworks' range are left: nothing measurable.
+       - **The whole-frame cost is a finding for the report**, not a mend this round: lowering it means nearly every
+         per-frame send gone.
+     - *Next for frames:* after `q4` merges and before `qa`, `m2b` takes one session round on the candidate (about 55
+       minutes, Pinecrest and Frostfang against `7fd57092`) and looks for whether `q4`'s two mends move the level. That
+       closes the results' interval on the build that ships, or shows it cannot.
+     - *Not measured:* each sender's own share; a break and the avalanche; the rider's echo (Medium and High only);
+       the Gullhaven and Gablefall census; the cruise rows and the Old Run's session block on the head.
+     - *The machine:* on mains at every page; 1.5 to 2.5 GB free (1.16 GB once at a page's end, recovered before the
+       next take); CPU 1 to 7%; one Playwright browser; no event 41, 1001 or 6008. The screensaver's process ran all
+       day, so no figure is from a quiet machine. Void and kept out: jobsession-0's first try (a `g6.js` fault on the
+       base, fixed), sharp-0's first try of 15 December (beside another project's load, then off mains).
+
+484. **`q4` merged: the screen's faults `m1b` found after `q3`, and `m2b`'s two send mends; a fresh critic found six
+     majors, all fixed and read again** (merge `f7049e56`, branch head `a5add983`; the critic's round `11b02c05`;
+     `notes/r12-q4.md`; ART.md section 10's lines put in by the main lane).
+     - *What a player now sees:*
+       - **Details, and a room over the title, opened by a mouse, a tap or a reader's click:** focus goes to the
+         screen's default on close (the results' story, or Run Again by keys; the title's Race), so Space races. Opened
+         by a key or the pad, focus goes back to the button that opened them. Every other sheet gives focus back as
+         before.
+       - **One bank, one figure:** while its own paid line stands (or the combo's first card, when the card says this
+         pay) the paid chip gives way to it. A combo paid with its chip out of sight keeps its line waiting as long as
+         the chip, so the pay is said by name.
+       - **A gate's row from 3.3 s out**, up to about 4.5 s with a dash ready or a flight (the larger, capped at
+         12 m/s). On the narrowest phone the stair of tags reads down in the arches' order.
+       - **Set pieces said once:** a count piece's miss says no line of its own, and a piece the run never asked is
+         never marked missed in Details.
+       - **"The crash slowed you"** on the first step down whose passes all came within 6 s after a save. A screen
+         reader hears who or how many with it, and a duel's rider is still named.
+       - **Two buffers sent in part** (`m2b`'s item, 483): the particles' empty layer sends nothing, and the moment
+         kit sends its used count.
+     - *The critic (fresh, opus, xhigh, read only) on `22410eb5`:* six majors.
+       - Sheets nested in a room lost focus.
+       - A reader's click dropped focus to the page.
+       - The crash line came for a pass before the save.
+       - A screen reader lost the count.
+       - A chip's figure was stale after a crash cut its line.
+       - A second bank was lost under the combo's card.
+       - Five minors: four fixed (the retire's wait, the row's lead, the run number after a revive, the duel rider's
+         name); two left (a count piece's miss said no times when won; key focus back on Details, where Space opens
+         it again).
+       - Read again on `11b02c05`: all six fixed, nothing new broken, merge. Its one leftover, the set piece's tip
+         reading the save's run count, I fixed on `round-12` (`0fe330a5`).
+     - *Measured (on mains, alone under 480):*
+       - **Bytes a frame (item 8):**
+         - Pinecrest held at 600 m: 91.1 KB down to 25.5 to 29.2 KB. Riding: 90.8 and 94.9 KB down to 38.4 and
+           41.4 KB.
+         - Ember: held, 79.9 KB down to 33.6 KB; riding, 91.0 and 90.4 KB down to 41.6 and 41.1 KB.
+         - The moment kit: 19.7 KB down to 0.2 KB.
+         - The draw reads what it read before: 0 differences over about 845,000 items by GPU readback (on `22410eb5`;
+           the critic's round left both senders alone).
+       - **The count on `11b02c05`, both ways (454, 465):** keys met every bar.
+         - Touch's first sitting missed two: most at once 3 against 2 in run 3, and seconds over two up in runs 1 and
+           3. The cause was five one-frame handovers of 0.07 to 0.08 s, none of them `q4`'s.
+         - A second touch sitting met every bar run by run.
+         - Race words against the place: 0 everywhere, once `m1b-race.mjs` was taught that "The crash slowed you" is
+           a step's words (`q4`'s two-line mend; later counts need it).
+       - **The suite** on `11b02c05`: tsc clean, 188 files, 3,245 passed, 4 expected to fail. On the merge with
+         `0fe330a5`: the same, tsc clean and 3,245 passed (`shots/r12/main/suite-q4.log`).
+     - *What it costs:* the row rises earlier with a dash or a flight. In the sim it rises up to 4.45 s out; q2's
+       reckoning gave 3.65 s. Lanternfall's first gate rises 4.05 s out on phones, against 3.12 s before. The callout
+       line is kept empty about a second longer.
+     - *Not seen:*
+       - No real screen reader or iOS device. A reader's click arrives as a pointer's, so by design it lands on the
+         screen's default.
+       - Lanternfall's row on phones was not shot again after the cap; the cap can only make it sooner.
+       - The census and the readback were not taken again on `11b02c05`.
+     - *Found, not fixed:*
+       - On a save's run 2 at 320x568, the lantern's first card stands over the gate row's upper tags 1 s before the
+         gate.
+       - A 404 for one resource on the release build's first load, on both builds.
+       - One count ride stood about 30 s of wall time; its rates matched the others'.
+     - *For the owner:*
+       - The critic's "The crash cost you 2 places" is five words, over section 10's four. Left as built.
+       - F5's items 5 and 6 (the chip's bare figure) are still the owner's call.
+     - *Next:* `m2b`'s one round on the candidate (483), then `qa` with its brief's addendum, then the sitting.

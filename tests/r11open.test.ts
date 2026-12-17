@@ -25,7 +25,9 @@ const ROUND10: Record<string, [number, number][]> = {
   gablefall: [[0, 2832793348], [1, 3705109732]],
 };
 
-const poolOf = (id: string): { record: string }[] => (JSON.parse(readFileSync(join(process.cwd(), 'src', 'data', 'ghosts', `${id}.json`), 'utf8')) as { ghosts: { record: string }[] }).ghosts;
+// (Round 12, p1: F3 made the bundled pools again on the window, so round 10's records are read from round 11's pools as
+// they were bundled until then, kept byte for byte in tests/fixtures/pools-r11. The records and their hashes are the same.)
+const poolOf = (id: string): { record: string }[] => (JSON.parse(readFileSync(join(process.cwd(), 'tests', 'fixtures', 'pools-r11', `${id}.json`), 'utf8')) as { ghosts: { record: string }[] }).ghosts;
 
 const plain: RunRecord = {
   seed: MOUNTAINS[0].seed,

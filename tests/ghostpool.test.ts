@@ -4,17 +4,22 @@ import { describe, expect, it } from 'vitest';
 import { isValidGhostName } from '../src/bot/names';
 import { PoolGhost, fallsOf } from '../src/bot/pool';
 import { MOUNTAINS } from '../src/sim/mountains';
-import { recordFromString, replayRecord } from '../src/sim/replay';
+import { isWindowRecord, recordFromString, replayRecord } from '../src/sim/replay';
 import { SIM_VERSION } from '../src/sim/sim';
 
 // Bundled pools are produced by scripts/generate-ghosts.ts. Every stored ghost must still replay to
 // exactly the score and distance it claims; if the sim changes, regenerate the pools.
+// (Round 12, p1: turned round at F3. The pools are made on the window, so every record carries bit 30, and each replays
+// to the hash its own ride ended on. Round 11's pools, without the bit, are tests/fixtures/pools-r11: tests/r12p1.test.ts
+// replays every one of them.)
 
 interface PoolFile {
   version: number;
   simVersion: number;
   mountain: string;
   seed: number;
+  /** FNV-1a over the hashes its riders' own rides ended on (round 12, F3: generate-ghosts.ts). */
+  hashes: string;
   ghosts: PoolGhost[];
 }
 
@@ -57,7 +62,8 @@ describe('bundled ghost pools', () => {
         expect(Math.max(...times) / Math.min(...times)).toBeGreaterThan(1.2);
       });
 
-      it('every record decodes and replays to its stored score and distance', () => {
+      it('every record decodes and replays to its stored score and distance, and to the hash its own ride ended on', () => {
+        const hashes: number[] = [];
         for (const g of pool.ghosts) {
           const r = recordFromString(g.record);
           expect(r.seed).toBe(pool.seed);
@@ -74,8 +80,27 @@ describe('bundled ghost pools', () => {
           expect(sim.score, g.name).toBe(g.score);
           expect(sim.s.finishTick, g.name).toBe(g.finishTick);
           expect(Math.round(sim.distance * 10) / 10, g.name).toBe(g.distance);
+          hashes.push(sim.hash() >>> 0);
         }
+        // (Round 12, p1, F3: generate-ghosts.ts keeps the digest of the hashes its riders' own rides ended on, and writes
+        // no pool whose replays end anywhere else. A stale pool fails here as well as above.)
+        expect(digest(hashes), f).toBe(pool.hashes);
+      });
+
+      it("every record carries bit 30: the pool is made on the window, round 12's rules (F3, DECISIONS 454 item 2)", () => {
+        for (const g of pool.ghosts) expect(isWindowRecord(g.record), g.name).toBe(true);
       });
     });
   }
 });
+
+/** FNV-1a (32 bits) over a pool's hashes in its order, each four bytes low first, as hex: generate-ghosts.ts hashDigest. */
+function digest(hashes: readonly number[]): string {
+  let h = 0x811c9dc5;
+  for (const v of hashes)
+    for (let k = 0; k < 4; k++) {
+      h ^= (v >>> (8 * k)) & 0xff;
+      h = Math.imul(h, 0x01000193) >>> 0;
+    }
+  return h.toString(16).padStart(8, '0');
+}

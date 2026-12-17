@@ -202,6 +202,9 @@ export interface GrudgeOutcome {
    *  these, never itself: the grudge you just beat can still be the Next row. Without it, only `next`
    *  is considered. */
   ahead?: ReadonlyArray<GrudgeRow>;
+  /** Round 12, after F3 (the critic's second read, minor 1): the grudge sat this field out for the promised rider of
+   *  its name on the pools made again (field.ts pickField). It did not ride, and it is not stale: it waits, unchanged. */
+  aside?: boolean;
 }
 
 /** Your highest style score on a mountain (0 with no best). */
@@ -368,6 +371,9 @@ export function settleGrudge(atStart: Grudge | null, o: GrudgeOutcome): { grudge
     const line = settled;
     return { grudge: next, settled: true, nemesisDown: streak >= NEMESIS_STREAK, line };
   }
+  // (A grudge that sat out for its namesake keeps its tally, its streak and its place: it rides again in the next field
+  // that promises nobody of its name. Electing over it here took a nemesis's streak away with no line.)
+  if (atStart && !o.rode && o.aside) return { grudge: atStart, settled: false, nemesisDown: false, line: null };
   const p = pick(null);
   const g = elect(p?.row ?? null);
   if (p && g) {

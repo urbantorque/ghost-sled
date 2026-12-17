@@ -235,19 +235,22 @@ npm test
 ## Generate ghosts
 
 ```bash
-npm run generate-ghosts
+npm run generate-ghosts -- --five --window
 ```
 
 Runs the bot (`src/bot`) on the real simulation at a spread of skill levels, with human-like
 mistakes, and writes `src/data/ghosts/<mountain>.json` in race order, with each ghost's stage splits.
 Each pool is 30 crowd runs, one run by each of the twelve signature riders (`src/bot/roster.ts`), ridden
 with its style, and a fast end of up to eight racers (the quickest of 96 more runs, each half a second from the
-next): 49 to 53 riders and 38 to 47 KB a mountain (a new mountain's pool holds its three home riders too),
-eight mountains, about three minutes to generate. `npm run generate-ghosts -- --falls` re-reads where each ghost fell (wards count) without
+next): 50 to 53 riders and 40 to 55 KB a mountain (a new mountain's pool holds its three home riders too),
+eight mountains, about three minutes to generate. `--five --window` is how the bundled pools are made (DECISIONS 454
+item 2 and 481): every record carries the window's bit 30 and replays to its own ride's hash before any file is
+written, all eight are checked before the first is, and each file carries its pool's digest.
+`npm run generate-ghosts -- --falls` re-reads where each ghost fell (wards count) without
 riding anything again.
 The slowest bots finish in about 2:30, so `src/game/slowriders.ts` fills the race down to 5:00 at load
 with real runs played at a slower pace. Re-run it whenever simulation behaviour
-changes (bump `SIM_VERSION` in `src/sim/sim.ts`, now 9; the ghost pool test fails on stale pools). The Daily
+changes (bump `SIM_VERSION` in `src/sim/sim.ts`, now 10; the ghost pool test fails on stale pools). The Daily
 Mountain's and the Cup's pools are generated at load by the same bot in a Web Worker, with two racers each.
 
 ## Build the music

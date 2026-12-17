@@ -1,4 +1,4 @@
-import { withSlowRiders } from './slowriders';
+import { paceFromSaved, withSlowRiders } from './slowriders';
 import { resultsCues } from '../audio/cues';
 import { AudioEngine, AudioFrame, type UiSound } from '../audio/engine';
 import { ghostName } from '../bot/names';
@@ -52,7 +52,7 @@ import type { GarageItemView, GaragePieceShelf, GarageShelfKey, GarageSledView, 
 import { courseFor, eventsFor } from '../sim/course';
 import { rollForVariant } from '../sim/moments';
 import { askLesson, HintCoach, LENS_NEAR_M, lessonAsk, lessonTail } from './hints';
-import { holdGateZ, RACE_FROM_S, voice, voiceClock } from './voice';
+import { holdGateZ, raceFromFor, voice, voiceClock } from './voice';
 import { FIRST_COMBO_POINTS, firstMet, PIECE_LESSON, START_AFTER_GATE_TICKS, START_HOLD_MAX_TICKS, Teacher, taughtRows } from './teach';
 import { intensity } from './intensity';
 import { InputController, QUICK_KEY_RAMP, startsFromMenu } from './input';
@@ -100,7 +100,7 @@ import { feelSave, feelStorage, feelSwitches, feelTag } from './feeldev';
 import { POOL_IDS, loadPool, poolFor, poolReady } from './pools';
 import { later, openLater } from './later';
 import { type GrudgeRow, type SettleResult, Settlement, cupMedalNow, dailyMedalNow, dailyStreakNow, isNemesis, type MedalThresholds, medalFor, medalsFor, settleBest, settleGrudge, settleRun, settleWinTop, oldScore, topScore, winTop } from './settle';
-import { inReach } from './pacer';
+import { inReach, openerHeldS } from './pacer';
 import { PLAIN_SHOT, type TitleShot, devShot, reelField, titleShot } from './keyart';
 import { CROWN_GIFTS, DUEL_GIFTS, type Duel, KING, TWELVE, type TwelveOutcome, duelMountain, duelOn, duelRecord, duelStartLine, finalField, gateLine, hasBeaten, homeTime, lockText, mountainOpen, nextDuel, outcomeLine, poolStanding, readTwelve, settleTwelve, tallyLine, waitingRider, withheldRiders } from './twelve';
 import { type Standing, aheadOf, byStanding, clock, finishZOf, marginPhrase, placeAtFinish, predictedTime, recordStanding } from './standing';
@@ -389,6 +389,12 @@ export class App {
   /** Round 8: what this run did that the spine settles (rank.ts SpineRun), gathered from the sim's events: named
    *  tricks (fresh the first time in the run), charms taken, named pairs found, showdowns won, set pieces met. */
   private spineFacts = { tricks: [] as Array<{ key: string; fresh: boolean }>, charms: [] as string[], synergies: [] as string[], showdownsWon: 0, moments: [] as Array<{ key: string; variant: number; won: boolean }> };
+  /** Round 12, q4: the set pieces this run asked (reached.ts pieceAsked), by key. One not asked had no card, chip or
+   *  result, so Details and the verdict never mark it missed (the spine still settles it, as before). */
+  private piecesAsked = new Set<string>();
+  /** Round 12, q4: this run's own number (1 for a save's first ride), as the HUD has it: a revive's mid-run settle counts
+   *  the run in the save (settle.ts), and the save's count then runs one ahead (the critic's minor 3). */
+  private runNoNow = 1;
   /** What this run's spine settle paid and granted: a revive's second settle takes it back first. */
   private spineSettlement: SpineSettlement | null = null;
   /** The Daily's or the Cup's medal, and whether Lanternfall was open by its Almanac page, as the run started. */
@@ -2025,6 +2031,14 @@ export class App {
     const own = ownRec && validRecord(ownRec.record) ? ownRec : undefined;
     const grudgeRec = d.grudge[key];
     const grudge = grudgeRec && validRecord(grudgeRec.record) ? grudgeRec : undefined;
+    // (Round 12, p1, after F3: a slow rider saved here as the grudge or the call before the pools were made again rides
+    // at the pace it beat you at, from its saved time, slowriders.ts paceFromSaved; the field places it by that pace.
+    // Only on the eight bundled mountains, whose pools F3 made again: a Daily's, a Cup's or a Trial's slow rider has its
+    // pace from its own pool, and a runtime pool's slow finisher, if one ever coasted short, is never paced by mistake.)
+    const bundledPool = POOL_IDS.includes(this.mountain.id) && !this.trialHere();
+    if (bundledPool && grudge) paceFromSaved(grudge.record, grudge.time);
+    const call = this.callOn(key);
+    if (bundledPool && call) paceFromSaved(call.record, call.time);
     const friend = this.challenge && this.challenge.record.seed === this.mountain.seed ? this.challenge.record : null;
     // (The trials lane: a Trial's field is its week's, the same for everyone, as the Cup's is.)
     const trial = this.trialRun !== null;
@@ -2444,6 +2458,10 @@ export class App {
     const field = this.pickField(chaos);
     this.promised = null;
     this.ghosts.setField(field);
+    // (Round 12, p1: a first run's opener answers you until its seconds after the race arrives, pacer.ts openerEnd; on a
+    // run 1 a link put on another mountain, as round 8 timed it, openerHeldS. A link that leaves run 1 on Pinecrest, a
+    // stale Daily's or a friend's there, keeps Pinecrest's 40 s: the critic's second read, minor 2.)
+    this.ghosts.raceFromS = openerHeldS(raceFromFor(d.runs), this.mountain.id !== 'pinecrest');
     // (Round 11, the smooth4 lane: the world's ghosts are set on the first frame after the click, startNext below.)
     // The mountain's graveyards, from where the whole pool fell (not the field's): cairns on the bank,
     // and a beat for riding past each alive. Set every run ([] clears the last mountain's).
@@ -2560,6 +2578,7 @@ export class App {
     this.passedAtStart = d.ghostsPassed;
     this.settlement = null;
     this.spineFacts = { tricks: [], charms: [], synergies: [], showdownsWon: 0, moments: [] };
+    this.piecesAsked.clear();
     this.leavePhoto(false);
     this.beginShots();
     this.spineSettlement = null;
@@ -2618,6 +2637,7 @@ export class App {
     // (Round 11, the smooth4 lane: it comes up at the run's first frameRun, written in the frame it is first shown, not
     // here: here it cost the click's frame 2 to 14 ms and stood over the last picture for the frames before the run's.)
     this.hudDue = d.runs + 1;
+    this.runNoNow = d.runs + 1;
     const moody = (chaos.mood !== Mood.None || chaos.event !== ChaosEvent.None) && d.runs > 0;
     const held = this.startHold;
     if (moody && held) {
@@ -2764,7 +2784,7 @@ export class App {
       revealLeaveS: reveal && !this.startHold ? REVEAL_TIMING.T_LEAVE / 1000 : 0,
       callHeld: this.startHold !== null,
       // (Round 12, q1: the race arrives on run 2 at 6 s; the start-line call waits for it.)
-      raceFromS: RACE_FROM_S[d.runs + 1] ?? 0,
+      raceFromS: raceFromFor(d.runs),
       bestDistAtStart: d.best[key]?.distance ?? 0,
       bestTimeAtStart: d.best[key]?.time ?? null,
       bestSplitsAtStart: d.best[key]?.splits ?? null,
@@ -3812,7 +3832,11 @@ export class App {
     // rival you were racing when you fell, then one within reach (settle.ts).
     const ahead: GrudgeRow[] = [];
     const place = (r: GrudgeRow): Standing => ({ time: r.time ?? null, distance: r.distance });
+    // (Round 12, after F3, the critic's second read, minor 1: a grudge that sat out for the promised rider of its name,
+    // field.ts pickField, did not ride and is not stale: it waits, unchanged, settle.ts settleGrudge.)
+    let namesake = false;
     for (const t of this.ghosts.tracks) {
+      if (g && t.entry.name === g.name && t.entry.record !== g.record && t.entry.kind !== 'you' && t.entry.kind !== 'friend') namesake = true;
       if (!t.ready) continue;
       const st = trackStanding(t);
       if (g && t.entry.kind === 'grudge' && t.entry.record === g.record) rode = { distance: t.distance, time: st.time, passed: this.director.grudgeSettled };
@@ -3830,7 +3854,8 @@ export class App {
       ahead.push(row);
       if (!next || aheadOf(place(next), real)) next = row;
     }
-    return { youDistance: sim.distance, youTime: you.time, rode, next, ahead };
+    const aside = !!g && !rode && namesake && validRecord(g.record);
+    return { youDistance: sim.distance, youTime: you.time, rode, next, ahead, ...(aside ? { aside } : {}) };
   }
 
   private finalizeRun(): void {
@@ -4527,7 +4552,8 @@ export class App {
     const stages = sim.course.stages.map((s, i, all) => (i === all.length - 1 ? td('details.stage.last') : stageName(s)));
     const lost = this.spineFacts.moments.flatMap((m) => {
       const p = m.won ? undefined : sim.plays.find((q) => q.key === m.key);
-      return p ? [{ name: pieceName(p.key), stage: p.stage }] : [];
+      // (Round 12, q4: a piece this run did not ask is not marked missed: m1b, "The First Drop missed" on run 1.)
+      return p && this.piecesAsked.has(p.key) ? [{ name: pieceName(p.key), stage: p.stage }] : [];
     });
     // (Round 12, q2: the honest line ships on a slower run that opened a mountain; r1's dev switch for the soft one is gone.)
     return verdictOf({ time: you.time, last: this.lastAtStart, best: this.bestAtStart, newBest: this.newBestTime, laps: stageSeconds(sim.stageTicks), stages, fallsIn: this.fallsIn, lost });
@@ -5443,8 +5469,12 @@ export class App {
         if ((e.phase === 'won' || e.phase === 'lost') && this.run) {
           const p = this.run.sim.plays.find((q) => q.index === e.index);
           this.spineFacts.moments.push({ key: p?.key ?? String(e.index), variant: p?.variant ?? 0, won: e.phase === 'won' });
-          // (Round 12, R1: the piece's result line, as its chip says it, for Details.)
-          if (p) this.ridden.pieces.push({ name: pieceName(p.key), line: momentLine(p.verb, p.key, e.phase, e.n, e.of) ?? '', won: e.phase === 'won' });
+          // (Round 12, R1: the piece's result line, as its chip says it, for Details. Round 12, q4: only a piece this run
+          // asked, as the chip said it: run 1 asks none.)
+          if (p && pieceAsked(p.verb, this.runNoNow)) {
+            this.piecesAsked.add(p.key);
+            this.ridden.pieces.push({ name: pieceName(p.key), line: momentLine(p.verb, p.key, e.phase, e.n, e.of) ?? '', won: e.phase === 'won' });
+          }
         }
         break;
       case 'comboBank':
@@ -5581,8 +5611,9 @@ export class App {
     const mo = sim.mo.active;
     // (From as its card comes up, about three seconds out: the move is taught with the card that asks for it.)
     const p = mo >= 0 ? sim.plays.find((q) => q.index === mo) : sim.plays.find((q) => q.z0 > sim.s.z && q.z0 - sim.s.z <= Math.max(40, sim.s.speed * 3));
-    // (Round 11, first2: a piece not asked on this run, reached.ts pieceAsked, teaches nothing either.)
-    if (p && !pieceAsked(p.verb, this.save.data.runs + 1)) return null;
+    // (Round 11, first2: a piece not asked on this run, reached.ts pieceAsked, teaches nothing either. Round 12: the run's
+    // own number, as the card's, so a revive keeps it; the critic of q4.)
+    if (p && !pieceAsked(p.verb, this.runNoNow)) return null;
     return p ? (PIECE_LESSON[p.verb] ?? null) : null;
   }
 

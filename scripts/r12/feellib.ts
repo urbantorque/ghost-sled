@@ -41,6 +41,9 @@ export const ROOT = 'C:/Users/roger/OneDrive/Desktop/Ghost Sled/.claude/worktree
 // 11's rules and lines, so the lab reads the bars on f2's window without writing over F0's own output.)
 export const OUT = process.env.FEEL_OUT ?? 'C:/Users/roger/OneDrive/Desktop/Ghost Sled/shots/r12/f0';
 export const WINDOW = process.env.FEEL_WINDOW === '1';
+// (Round 12, p1: FEEL_POOLS names the folder the field's pool records are read from, so the worth table can race the
+// pools before and after F3 makes them again on the same seeds. Absent: F0's worktree's src/data/ghosts, as before.)
+export const POOLS = process.env.FEEL_POOLS ?? join(ROOT, 'src/data/ghosts');
 const KIT: Kit = { gateX, pathX, machineZ, track: { wallYaw, damp: TRACK_DAMP, bank: TRACK_BANK } };
 /** As the course lab rides: plain chaos with the ride's own roll seed, every charm in the pool. */
 export const rollOf = (seed: number): ChaosRoll => ({ mood: Mood.None, event: ChaosEvent.None, seed: (0x1234 + seed * 2654435761) >>> 0 });
@@ -66,7 +69,7 @@ export interface GTrack {
 }
 
 export function poolTracks(id: string): GTrack[] {
-  const pool = JSON.parse(readFileSync(join(ROOT, 'src/data/ghosts', `${id}.json`), 'utf8')) as { ghosts: { name: string; record: string }[] };
+  const pool = JSON.parse(readFileSync(join(POOLS, `${id}.json`), 'utf8')) as { ghosts: { name: string; record: string }[] };
   return pool.ghosts.map((g) => {
     const rec = recordFromString(g.record);
     const cap = rec.ticks + 600;

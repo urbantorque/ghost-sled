@@ -214,6 +214,9 @@ async (page) => {
         };
         const dts = L.dt.slice(1);
         const r = { script1x: sum(L.script, throttle), gpu: sum(L.gpu), dt: sum(dts), fps: dts.length ? +((1000 * dts.length) / dts.reduce((x, y) => x + y, 0)).toFixed(1) : null, over50: dts.filter((x) => x > 50).length, raw: { script: L.script.map((x) => +(x / throttle).toFixed(2)), gpu: L.gpu.map((x) => +x.toFixed(2)), dt: dts.map((x) => +x.toFixed(1)) } };
+        if (L.calls.length) r.draws = { calls: sum(L.calls), tris: sum(L.tris) };
+        L.calls.length = 0;
+        L.tris.length = 0;
         L.script.length = 0;
         L.gpu.length = 0;
         L.dt.length = 0;
@@ -278,6 +281,15 @@ async (page) => {
         await p.waitForTimeout(c.pieceAfter * 1000);
       }
       rec.ride = await take(false);
+      if (c.keepJob && r === c.keepJob.run) {
+        rec.keptJob = await p.evaluate(() => (window.__g6kj ? { had: window.__g6kj.had, goneMs: window.__g6kj.gone, runMs: window.__g6kj.phaseRun } : null));
+        // (The run's first `startS` s, cut from the ride's frames: where a kept job rides beside it.)
+        const S = (c.keepJob.startS || 5) * 1000;
+        const raw = rec.ride.raw;
+        let k = 0;
+        for (let acc = 0; k < raw.dt.length && acc < S; k++) acc += raw.dt[k];
+        rec.start = { raw: { script: raw.script.slice(0, k), gpu: raw.gpu.slice(0, k), dt: raw.dt.slice(0, k) } };
+      }
       const st = await p.evaluate(() => {
         const g = window.__gs;
         const s = g.run ? g.run.sim.s : null;
@@ -290,9 +302,45 @@ async (page) => {
         await p.evaluate(() => (window.__g6s.carry = 30));
       }
       await take(timed);
-      await p.waitForFunction(() => window.__gs.phase === 'results', null, { timeout: 120000, polling: 50 }).catch(() => {});
-      rec.finish = await take(timed);
-      await p.waitForTimeout(c.results * 1000);
+      if (c.afterLine > 0) {
+        // (Round 12, the m2b lane: the finish's fixed stretch. The finish part m2 read was the approach and the wait
+        // after the line together, a few seconds that move with where the pilot fell and how close the field was. Here
+        // it is cut at the line: `line` keeps the first `afterLine` s after the sim crosses it, the same stretch of
+        // every finish on both builds, read run by run (g6-digest.mjs's per-run table). `finish` stays the whole, so
+        // m2's figures still compare.)
+        await p.waitForFunction(() => { const g = window.__gs; return g.phase !== 'run' || !g.run || g.run.sim.s.finished || g.run.sim.s.crashed; }, null, { timeout: 120000, polling: 'raf' }).catch(() => {});
+        // (At the line the app's phase turns 'finished' (app.ts crossedLine) and the results follow finishWaitMs later.)
+        const crossed = await p.evaluate(() => { const g = window.__gs; return g.phase === 'finished' || !!(g.phase === 'run' && g.run && g.run.sim.s.finished); });
+        const approach = await take(timed);
+        let line = null;
+        if (crossed) {
+          await p.waitForTimeout(c.afterLine * 1000);
+          line = await take(timed);
+          line.crossed = true;
+        }
+        await p.waitForFunction(() => window.__gs.phase === 'results', null, { timeout: 120000, polling: 50 }).catch(() => {});
+        const rest = await take(timed);
+        // (The whole finish, as m2 read it: the three takes' frames together.)
+        const parts3 = [approach, line, rest].filter(Boolean);
+        const raw = { script: [], gpu: [], dt: [] };
+        for (const x of parts3) for (const k of ['script', 'gpu', 'dt']) raw[k].push(...x.raw[k]);
+        rec.finish = { raw, merged: true };
+        rec.line = line;
+      } else rec.finish = null;
+      if (!(c.afterLine > 0)) {
+        await p.waitForFunction(() => window.__gs.phase === 'results', null, { timeout: 120000, polling: 50 }).catch(() => {});
+        rec.finish = await take(timed);
+      }
+      // (Round 12, the m2b lane: `keepJob: { run, steps, max }`, a kept job beside run `run` (j1's rule, DECISIONS 475).
+      // The results before it are left as soon as the bots' job in flight has told `steps` of its steps (0.6: past half
+      // its time, notes/r12-j1.md), or after `max` s: on the head that job is let finish beside the run; a build without
+      // the rule ends it. What each side had in flight, and when the kept job was answered, go in the run's record.)
+      const kj = c.keepJob && r + 1 === c.keepJob.run ? Object.assign({ steps: 0.6, max: 6 }, c.keepJob) : null;
+      if (kj) {
+        const t0 = Date.now();
+        await p.waitForFunction(({ steps, max, at }) => { const gm = window.__gs.ghosts; const j = gm && gm.jobs ? Array.from(gm.jobs).find((x) => x.reqId) : null; return (j && j.of > 0 && j.done / j.of >= steps) || Date.now() - at > max * 1000; }, { steps: kj.steps, max: kj.max, at: t0 }, { timeout: (kj.max + 5) * 1000, polling: 50 }).catch(() => {});
+        rec.leftResultsAfter = Date.now() - t0;
+      } else await p.waitForTimeout(c.results * 1000);
       rec.results = await take(false);
       Object.assign(
         rec,
@@ -304,14 +352,32 @@ async (page) => {
         }),
       );
       runs.push(rec);
-      if (r < c.runs) await p.waitForTimeout(Math.max(0, (c.resultsHold - c.results) * 1000));
+      if (kj) {
+        // (The job in flight as Run Again comes, and a watch in the page for when the next run first has none. A build
+        // before j1's rule keeps its jobs in a Set without their progress: there only how many are in flight is read.)
+        rec.jobsAtAgain = await p.evaluate(() => { const gm = window.__gs.ghosts; return gm && gm.jobs ? Array.from(gm.jobs).length : null; });
+        rec.inFlightAtAgain = await p.evaluate(() => {
+          const gm = window.__gs.ghosts;
+          const j = gm && gm.jobs ? Array.from(gm.jobs).find((x) => x.reqId) : null;
+          const w = (window.__g6kj = { at: performance.now(), had: j ? [j.reqId, j.done, j.of] : null, gone: null, phaseRun: null });
+          const watch = () => {
+            const g = window.__gs;
+            if (w.phaseRun === null && g.phase === 'run') w.phaseRun = performance.now() - w.at;
+            const jj = g.ghosts && g.ghosts.jobs ? Array.from(g.ghosts.jobs).find((x) => x.reqId) : null;
+            if (!jj && w.gone === null) w.gone = performance.now() - w.at;
+            if (w.gone === null && performance.now() - w.at < 60000) setTimeout(watch, 20);
+          };
+          watch();
+          return w.had;
+        });
+      } else if (r < c.runs) await p.waitForTimeout(Math.max(0, (c.resultsHold - c.results) * 1000));
     }
     if (c.throttle > 1) await cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 }).catch(() => {});
     await p.close();
     // Each part of the timed runs pooled (the raw frames kept for the digest), and the runs' stories.
-    const pool = (part) => {
+    const pool = (part, list = runs) => {
       const all = { script: [], gpu: [], dt: [] };
-      for (const r of runs) if (r.timed && r[part]) for (const k of ['script', 'gpu', 'dt']) all[k].push(...r[part].raw[k]);
+      for (const r of list) if (r.timed && r[part]) for (const k of ['script', 'gpu', 'dt']) all[k].push(...r[part].raw[k]);
       const sum = (v) => {
         if (!v.length) return null;
         const s = [...v].sort((x, y) => x - y);
@@ -322,7 +388,16 @@ async (page) => {
       return { script1x: sum(all.script), gpu: sum(all.gpu), dt: sum(all.dt), fps, over50: all.dt.filter((x) => x > 50).length, raw: all };
     };
     const parts = { ride: pool('ride'), finish: pool('finish'), results: pool('results') };
-    for (const r of runs) for (const k of ['ride', 'finish', 'results']) if (r[k]) delete r[k].raw;
+    if (c.afterLine > 0) parts.line = pool('line');
+    if (c.keepJob) parts.start = pool('start');
+    for (const r of runs) {
+      // (The whole finish's own summary, from its three takes; each run's line keeps its summary for the per-run table.)
+      if (r.finish && r.finish.merged && r.finish.raw) {
+        const s = pool('finish', [{ ...r, timed: true }]);
+        Object.assign(r.finish, { script1x: s.script1x, gpu: s.gpu, dt: s.dt, fps: s.fps, over50: s.over50 });
+      }
+      for (const k of ['ride', 'finish', 'results', 'line', 'start']) if (r[k]) delete r[k].raw;
+    }
     return { name: c.name, cfg: c, mode: 'session', loadMs, meta, runs, parts, errors: errors.slice(0, 20) };
   };
   const c = Object.assign(
@@ -337,12 +412,12 @@ async (page) => {
   p.on('console', (m) => {
     if (m.type() === 'error' || m.type() === 'warning') errors.push(m.type() + ': ' + m.text().slice(0, 300));
   });
-  await p.addInitScript((keep) => {
+  await p.addInitScript(([keep, draws]) => {
     // (Both builds share an origin: each page starts as a first visit, or with the save the session mode put in.)
     try {
       if (!keep) localStorage.clear();
     } catch {}
-    const L = (window.__g6 = { on: false, script: [], gpu: [], dt: [], scale: {}, gs: [], ds: [], hooks: {}, hooked: false });
+    const L = (window.__g6 = { on: false, script: [], gpu: [], dt: [], scale: {}, gs: [], ds: [], hooks: {}, hooked: false, calls: [], tris: [] });
     let last = performance.now();
     const tick = (t) => {
       const a = window.__gs;
@@ -350,11 +425,25 @@ async (page) => {
         L.hooked = true;
         const orig = a.frame;
         a.frame = function (now) {
+          // (Round 12, the m2b lane: `draws: true`, each frame's draw calls and triangles, every render call of the frame
+          // summed (the renderer's count held from the frame's start to its end), so a part's take says what was drawn.)
+          const info = draws && a.world && a.world.renderer ? a.world.renderer.info : null;
+          if (info) {
+            info.autoReset = false;
+            info.reset();
+          }
           const t0 = performance.now();
           try {
             return orig.call(this, now);
           } finally {
             if (L.on) L.script.push(performance.now() - t0);
+            if (info) {
+              if (L.on) {
+                L.calls.push(info.render.calls);
+                L.tris.push(info.render.triangles);
+              }
+              info.autoReset = true;
+            }
           }
         };
         const gt = a.gpuTimer;
@@ -379,7 +468,7 @@ async (page) => {
       requestAnimationFrame(tick);
     };
     requestAnimationFrame(tick);
-  }, c.mode === 'session' || !!c.cruiseSave);
+  }, [c.mode === 'session' || !!c.cruiseSave, !!c.draws]);
   if (c.mode === 'session') return JSON.stringify(await session(p, ctx, c, errors));
   // (Round 12, the m2 lane: `cruiseSave`, the cruise on a returning player's save, as the session puts it in, so the run
   // is a save's next and not a first: from run 2 Lanternfall's first gate stands at 575 m, and the arch tags and their row

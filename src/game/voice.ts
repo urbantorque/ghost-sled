@@ -118,6 +118,12 @@ const DROPS_MAX = 400;
 /** Run 1 holds the race (its pill, pass lines and riders' names) until 20 s; run 2 until 6 s (the start, the field
  *  still bunched: race.ts START_TICKS); from run 3 it is there from the start. */
 export const RACE_FROM_S: Readonly<Record<number, number>> = { 1: 20, 2: 6 };
+/** The seconds a save's next run holds its race, from the runs it has finished (SaveData.runs): RACE_FROM_S of the run
+ *  about to start. The app's one reading of it as a run starts, for the director and the field (round 12, p1, the
+ *  critic's minor 6). */
+export function raceFromFor(runsDone: number): number {
+  return RACE_FROM_S[Math.max(0, Math.floor(runsDone)) + 1] ?? 0;
+}
 /** Chatter, graveyards, markers, "1 km" and "Survived" arrive on run 3, in quiet moments only; from run 4 under the
  *  budget as any other thing. */
 export const WORLD_RUN = 3;
@@ -127,21 +133,24 @@ export const WORLD_FREE_RUN = 4;
  *  a sled at a crawl still has its time to read it. */
 export const ROW_S = 3;
 export const ROW_MIN_M = 36;
-/** How far out (m) a gate's row stands at this speed (m/s). */
-export function rowFrom(speed: number): number {
-  return Math.max(ROW_MIN_M, speed * ROW_S);
-}
-/** How far out (m) the Voice keeps the news clock clear for a gate's row: its 1.5 s before the row. */
-export function rowReserveFrom(speed: number): number {
-  return rowFrom(speed) + Math.max(0, speed) * (NEWS_MS / 1000);
-}
 /** Round 12 (q2, the critics' second recheck e3): the row's three seconds, reckoned as well by the time the course gives
  *  the sled to the gate from here (archtags.ts, moments.ts coastFrom: the sim's own slope, drag and friction, tucked, the
  *  fastest a sled comes without a boost), with the Voice's news settle on top, so the row stands its whole three seconds.
  *  The speed now under-reckons a sled still gathering it: run 2's start on Gullhaven read three seconds at 21 m/s, 64 m
  *  out, and was at 32 m/s and the gate 2.5 s later. A tenth more for the frames round the settle (the row stands 167 to 183
- *  ms after its due) and the coast's metre steps (a few hundredths): a straight tucked ride was 2.95 s without it. */
-export const ROW_LEAD_S = ROW_S + (NEWS_SETTLE_MS + 100) / 1000;
+ *  ms after its due) and the coast's metre steps (a few hundredths): a straight tucked ride was 2.95 s without it. Round 12
+ *  (q4): and five hundredths more for a takeoff after the due, landed late (a bot on Gablefall's second gate, 2.97 s). */
+export const ROW_LEAD_S = ROW_S + (NEWS_SETTLE_MS + 150) / 1000;
+/** How far out (m) a gate's row stands at this speed (m/s): its three seconds and its settle, ROW_LEAD_S. (Round 12, q4,
+ *  m1b's fifth finding: three seconds at the speed now, with nothing for the settle, stood 2.95 s at a second gate,
+ *  1,550 m, by touch on run 3: the probe's frame three seconds out held no tags.) */
+export function rowFrom(speed: number): number {
+  return Math.max(ROW_MIN_M, speed * ROW_LEAD_S);
+}
+/** How far out (m) the Voice keeps the news clock clear for a gate's row: its 1.5 s before the row. */
+export function rowReserveFrom(speed: number): number {
+  return rowFrom(speed) + Math.max(0, speed) * (NEWS_MS / 1000);
+}
 /** Whether a gate's row is due: `dz` metres out at `speed`, `secs` the coast's seconds to it (Infinity: not reckoned). */
 export function rowDue(dz: number, speed: number, secs: number): boolean {
   return dz <= rowFrom(speed) || secs <= ROW_LEAD_S;
@@ -359,6 +368,9 @@ export class Voice {
   private readonly order: Wait[] = [];
   private readonly out: Stand[] = [];
   private readonly gives: Stand[] = [];
+  /** Round 12 (q4): the thing being granted while what it displaces runs its cut hooks (null otherwise): a speaker can
+   *  tell what cut it short (fx.ts, a paid line cut by a fall). */
+  cutBy: Readonly<Ask> | null = null;
   private readonly riders: Stand[] = [];
 
   /** A run begins: nothing stands. */
@@ -659,7 +671,13 @@ export class Voice {
     const gives = this.gives;
     gives.length = 0;
     for (const s of out) gives.push(s);
-    for (const s of gives) this.displace(s);
+    const by = this.cutBy;
+    this.cutBy = w.ask;
+    try {
+      for (const s of gives) this.displace(s);
+    } finally {
+      this.cutBy = by;
+    }
     gives.length = 0;
     const a = w.ask;
     const fresh = !this.back(w.key) && !this.isPart(a);

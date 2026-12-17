@@ -2,6 +2,7 @@ import { uniqueGhostName } from '../bot/names';
 import { Rng, hashString } from '../sim/prng';
 import { recordFromString, recordToString } from '../sim/replay';
 import type { PoolGhostData } from './ghostdata';
+import { recordStanding } from './standing';
 
 // The slow end of the race. Bots are good: the slowest of them finishes a descent in about 2:30, and a
 // beginner in 3:30 had nobody near them, so the field rode away in the first seconds and the ladder had
@@ -29,6 +30,35 @@ const paces = new Map<string, number>();
 /** The rate a record plays at: 1 for every real run. */
 export function paceOf(record: string): number {
   return paces.get(record) ?? 1;
+}
+
+/** A saved time this far over its record's own is a slow rider's (a real run's saved time is its own, to the tick). */
+const SAVED_SLOW = 1.005;
+/** The ticks a bot rides on past the line (bot.ts COAST_TICKS): its record's header counts them, so a field rider's run
+ *  ends this long after it finished. Every finisher in round 11's pools, the bundled ones and the Daily's and the Cup's
+ *  coasts them whole (tests/r12p1.test.ts). */
+export const BOT_COAST_TICKS = 480;
+
+/**
+ * Round 12, p1, after F3: a slow rider saved as a grudge or a called rider before the pools were made again rides an
+ * old base run that no pool makes now, so no pace is set for its record and it would ride at its base's own speed:
+ * about 150 s where it beat you at about 250 s. Its saved finish time gives the pace back: the record's own finish over
+ * the time saved. A grudge or a call is always a field rider (never you or a friend), a bot's run, which finished
+ * BOT_COAST_TICKS before its header's end, and whose saved time is its finish at the pace it rode (ghosts.ts
+ * realStanding). A real rider's record finishes in its saved time and keeps 1, and a record a pool already paced keeps
+ * the pool's. The record still replays exactly as it always did (DECISIONS 201); only its playback slows.
+ */
+export function paceFromSaved(record: string, time: number | undefined): void {
+  if (!record || paces.has(record) || typeof time !== 'number' || !(time > 0)) return;
+  let own: number | null = null;
+  try {
+    const r = recordFromString(record);
+    own = recordStanding(r).time === null ? null : (r.ticks - BOT_COAST_TICKS) / 60;
+  } catch {
+    return;
+  }
+  if (own === null || !(own > 0) || time < own * SAVED_SLOW) return;
+  paces.set(record, own / time);
 }
 
 const race = (g: PoolGhostData): number => (typeof g.finishTick === 'number' && g.finishTick > 0 ? 1e7 - g.finishTick : g.distance);

@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { ChaosEvent, Mood } from '../src/sim/chaos';
-import { FEEL_NAMES, type FeelConfig } from '../src/sim/feel';
+import { FEEL_NAMES, type FeelConfig, WINDOW_FEEL } from '../src/sim/feel';
 import { InputRecorder, packInput } from '../src/sim/input';
 import { MOUNTAINS } from '../src/sim/mountains';
 import { type RunRecord, recordFromString, replayRecord } from '../src/sim/replay';
@@ -23,7 +23,11 @@ import { STEER_CENTER } from '../src/sim/input';
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Any = any;
 
-const poolOf = (id: string): { record: string }[] => (JSON.parse(readFileSync(join(process.cwd(), 'src', 'data', 'ghosts', `${id}.json`), 'utf8')) as { ghosts: { record: string }[] }).ghosts;
+// (Round 12, p1: F3 made the bundled pools again on the window, so the round 10 records this file has always replayed
+// are read from round 11's pools, kept byte for byte in tests/fixtures/pools-r11; the bundled window records are
+// replayed beside them below.)
+const poolOf = (id: string): { record: string }[] => (JSON.parse(readFileSync(join(process.cwd(), 'tests', 'fixtures', 'pools-r11', `${id}.json`), 'utf8')) as { ghosts: { record: string }[] }).ghosts;
+const bundledOf = (id: string): { record: string }[] => (JSON.parse(readFileSync(join(process.cwd(), 'src', 'data', 'ghosts', `${id}.json`), 'utf8')) as { ghosts: { record: string }[] }).ghosts;
 const OFF: FeelConfig = Object.fromEntries(FEEL_NAMES.map((n) => [n, false]));
 const roll = (k: number) => ({ mood: Mood.None, event: ChaosEvent.None, seed: (0x1234 + k * 2654435761) >>> 0 });
 
@@ -49,6 +53,21 @@ describe('with every candidate off, a record rides as it always did', () => {
       for (const i of [0, 1]) {
         const rec = recordFromString(pool[i].record);
         const want = replayRecord(rec).hash();
+        expect(replayRecord({ ...rec, feel: {} }).hash(), `${m.id} ${i} {}`).toBe(want);
+        expect(replayRecord({ ...rec, feel: OFF }).hash(), `${m.id} ${i} off`).toBe(want);
+      }
+    }, 60_000);
+
+    it(`${m.id}: bundled window records (F3) replay to the same hash with feel absent and with the window's own; naming none, and every one false, while the window names none`, () => {
+      const pool = bundledOf(m.id);
+      for (const i of [0, 1]) {
+        const rec = recordFromString(pool[i].record);
+        expect(rec.window, `${m.id} ${i}`).toBe(true);
+        const want = replayRecord(rec).hash();
+        expect(replayRecord({ ...rec, feel: WINDOW_FEEL }).hash(), `${m.id} ${i} window`).toBe(want);
+        // (A handling the owner picks joins WINDOW_FEEL and bit 30, and the pools are made again with it: then a config
+        // naming none is no longer the window's.)
+        if (FEEL_NAMES.some((n) => WINDOW_FEEL[n])) continue;
         expect(replayRecord({ ...rec, feel: {} }).hash(), `${m.id} ${i} {}`).toBe(want);
         expect(replayRecord({ ...rec, feel: OFF }).hash(), `${m.id} ${i} off`).toBe(want);
       }

@@ -18,7 +18,10 @@ import { Sim, type SimConfig } from '../src/sim/sim';
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Any = any;
 
-const poolOf = (id: string): { record: string }[] => (JSON.parse(readFileSync(join(process.cwd(), 'src', 'data', 'ghosts', `${id}.json`), 'utf8')) as { ghosts: { record: string }[] }).ghosts;
+// (Round 12, p1: F3 made the bundled pools again on the window, so the records without bit 30 this file reads are round
+// 11's pools as they were bundled until then, kept byte for byte in tests/fixtures/pools-r11. r12f3 holds the bundled
+// ones to bit 30.)
+const poolOf = (id: string): { record: string }[] => (JSON.parse(readFileSync(join(process.cwd(), 'tests', 'fixtures', 'pools-r11', `${id}.json`), 'utf8')) as { ghosts: { record: string }[] }).ghosts;
 const roll = (k: number) => ({ mood: Mood.None, event: ChaosEvent.None, seed: (0x1234 + k * 2654435761) >>> 0 });
 
 /** The bot's ride, recorded as the game records a run, with its hash. */
