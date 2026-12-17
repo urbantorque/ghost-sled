@@ -22,13 +22,13 @@ must decide and what needs a person are at the end.
 - **Builds, release only,** in the heavy slot with no browser open (`scripts/r12/qa-heavy.sh`, 17 December 15:27): the
   candidate to `dist/r12-qa` in my worktree, served by `vite preview` on 4946; round 11 to `dist/r12-qa-r11` in its
   worktree, on 4947.
-- **The machine (DECISIONS 480):** I was the only lane running. Before every take: free memory 1.5 GB or more, no
-  other Playwright or headless_shell browser (`shots/r12/qa/batch1.sh` waits for both; the take counts the browsers
-  itself), and on mains, or on battery at 50% or more for the takes that give no time to compare (the laptop was off
-  mains from 15:48 to 16:35; section 1). 10 s or more between a give and the next take. The owner's OLED Care screensaver ran all afternoon
-  and was left alone. The System log's 41, 1001 and 6008: none since 15 December 23:29 when I started at 15:16.
-  A plain static server on 4948 (`scripts/playtest/r11-qa-static.cjs`) serves the candidate under `/ghost-sled/`, framed
-  by a host page from another origin, for the stickers.
+- **The machine (DECISIONS 480):** I was the only lane running. Before every take: free memory 1.5 GB or more, no other
+  Playwright or headless_shell browser (`shots/r12/qa/batch1.sh` waits for both; the take counts the browsers itself),
+  and on mains, or on battery at 50% or more for the takes that give no time to compare (the laptop was off mains from
+  15:48 to 16:35; section 1). 10 s or more between a give and the next take. The owner's OLED Care screensaver ran all
+  afternoon and was left alone. The System log's 41, 1001 and 6008: none since 15 December 23:29 when I started at
+  15:16. A plain static server on 4948 (`scripts/playtest/r11-qa-static.cjs`) serves the candidate under `/ghost-sled/`,
+  framed by a host page from another origin, for the stickers.
 - **Everything is on the release builds,** with no `?debug` unless a section says so, the mock platform standing for
   the SDK (`?platform=mock&mockAds=1&mockAdDelay=1500`).
 - **The browsers** are the installed Chrome and Edge through Playwright's `chrome` and `msedge` channels, Playwright's
@@ -39,6 +39,8 @@ must decide and what needs a person are at the end.
     round 11's session (`scripts/playtest/r11-qa.js`) brought to round 12's screens. See section 1.
   - `qa-digest.mjs`: the matrix, Backspace, the console, the SDK's calls, the HUD's words by run, as markdown.
   - `qa-oldsave.cjs` and `qa-records.ts` (section 3); `qa-run.sh` runs a node probe inside a hold of the slot.
+  - `qa-recheck.cjs` (17:13 to 17:16): what the matrix left open, on round 11 and the candidate: an old save's title
+    at 907x510, the title at 320x568, Settings' focus, and the paid line read every frame (`shots/r12/qa/recheck/`).
   - `qa-mkfix.ts`: the fixtures moved to today (`shots/r12/qa/fixtures/`).
   - Round 11's probes, unchanged, for section 4: `r11-qa-audio.cjs`, `r11-qa-audioctl.cjs`, `r11-qa-stickers.cjs`.
 - **Raw output:** `C:/Users/roger/OneDrive/Desktop/Ghost Sled/shots/r12/qa/`.
@@ -77,11 +79,13 @@ under 12 px, words cut or over words, controls out of sight, touch targets) and 
   Details button in the four sessions that reached it by Tab (Chrome and Edge at 907 and 1920).
 - **The rooms by a pointer (q4):** Daily and Progress, opened by a click and closed by Backspace, give focus to the
   title's Ride in all nine.
-- **The paid chip never stood beside its own paid line** in any of the nine. But see "the paid line" below: I never saw
-  the line itself.
+- **The paid chip never stood beside its own paid line** in any of the nine, and in the recheck the line came on each
+  pay with the chip gone (item 8 below).
 - **The stair of tags on the narrowest phone (q4):** at 390x844 and at 320x568 the first gate's three tags stand as a
   stair, the leftmost arch's tag on top, each whole inside the screen (`chrome-land844-stair-390-row.png`,
   `chrome-land844-stair-320-row.png`; the tag rows' order and arches in the JSON's `stair`). Read on the stills.
+  The session kept the sideways phone's 47 px side insets when it stood the page upright, so the frame was narrower
+  than a real phone's (item 7 below).
 - **The gate's row from 3.3 s (q4)** holds on the ground. Of 55 rows not carried past by the script, 49 stood 3.17 s or
   more before their gate (3.17 to 8.33 s; the watch samples every 100 ms). Lanternfall's first gate at 575 m: 3.58 to
   4.12 s in all nine. The short ones are under "what failed".
@@ -118,19 +122,19 @@ under 12 px, words cut or over words, controls out of sight, touch targets) and 
 5. **Backspace does not close the mirrored `?fps` card** (all nine). Its key listener is on the card itself
    (`src/ui/fpscard.ts` 624), and the card takes no focus when it comes; the plain one closed only because the script
    had pressed Copy first. The comment there says it closes as the top surface.
-6. **The narrowest phone's title cuts the mountains' names.** At 320x568: "Pinecre", "Frostfa", "Gablef", "Old Ru",
-   "Gullhav", "Lante", and "Daily & Cup" and its "13-day streak" run under Progress
-   (`matrix/chrome-land844/chrome-land844-stair-320-title.png`). At 390x844 only the chosen "Lanternfall" is cut
-   (`chrome-land844-stair-390-title.png`). Not compared with round 11.
-7. **Settings opened by a pointer gives focus to the page** (`body`) when Backspace closes it, in all nine; the rooms
-   give it to Ride. Settings opens by round 11's path (`src/ui/title.ts` 567, `ui.ts` 221), which q4 did not touch.
-8. **The paid line.** In the first six sessions there were 53 pays (the chip turning to its paid figure); the word log
-   never read a "Combo +N" line, though it read every other line ("Air +90", "Finish +54,500", the charms). The chip
-   said each figure alone: 41 times a card stood on top (a set piece's, the finish's), 12 times nothing did. On a first
-   visit that is the rule (no line before the combo is taught). On the mid-50 save it is not plain to me why: Chrome
-   800's mid-run 1 paid "+16,840" at 28.1 s with nothing on top, and no line came in the 0.6 s before The Cloud Sea's
-   card. q4's count saw paid lines stand, so this may be my watcher's sampling (every 100 ms, on change). I did not
-   settle it.
+6. **Settings opened by a pointer gives focus to the page** (`body`) when Backspace closes it, in all nine, and a
+   Tab after it leaves focus there; the rooms give it to Ride. Round 11 does the same (`shots/r12/qa/recheck/`, below):
+   Settings opens by round 11's path (`src/ui/title.ts` 567, `ui.ts` 221), which q4 did not touch. Low.
+7. **Withdrawn: the narrowest phone's title.** The phone session's stills at 320x568 cut the mountains' names
+   ("Pinecre", "Frostfa" and four more), and at 390x844 "Lanternfall". That is my session: it keeps the sideways phone's notch,
+   47 px each side, when it stands the page upright. A fresh 320x568 page with no notch has every name whole, on both
+   rounds (`recheck/r12-B-title-320.png`, `recheck/r11-B-title-320.png`). The stair's stills carry the same 94 px
+   less, so the stair passed in a narrower frame than a real phone's.
+8. **Withdrawn: the paid line.** In the matrix the word log never read a "Combo +N" line: 53 pays, the chip saying each
+   figure alone. A recheck that reads every frame, on a mid-50 run ridden by keys for 45 s with no carry
+   (`scripts/r12/qa-recheck.cjs`), saw 3 pays and 3 "Combo" lines, none beside its chip's figure
+   (`recheck/r12-D-combo-line.png`: "Combo +13,182" up, the chip gone). The matrix's mid runs are carried by the script
+   at a fixed speed, and its watch samples every 100 ms on change; one of those hid the lines. q4's rule holds.
 9. **"The crash slowed you" never came** in nine sessions. The script's crashes are its own (a fall, the lantern); none
    was followed by losing places in the 6 s. Not met, so not checked.
 10. **Today's Daily on run 2:** not offered. The mid-50 save's first results offered "Race Suki Ember (On Ember)", a
@@ -200,8 +204,9 @@ on 4947, a run and the Daily ridden there, the save exported, then opened by the
   (`shots/r12/qa/oldsave/r12-title.png`, `r12-title-mtn.png`). This save's Garage button carries a "New" badge and
   "595 gifts", Settings wraps to a row of its own, and the whole column climbs into the logo. The candidate's own mid-50
   save at the same size, with no badge, fits (`matrix/chrome-907/chrome-907-mid-title.png`). The audit does not see
-  it (the logo is not text). This is the first screen a returning round 11 player meets on CrazyGames' usual size. Not
-  compared with round 11's title on the same save.
+  it (the logo is not text). This is the first screen a returning player meets on CrazyGames' usual size. **Round 11
+  does the same** with the same save (`shots/r12/qa/recheck/r11-A-oldsave-title-907.png`; the logo's box 39 px into
+  the chips' on both, `recheck/recheck.json`), so it is not round 12's.
 
 ## 4. The sound before a gesture and the stickers' worker
 
