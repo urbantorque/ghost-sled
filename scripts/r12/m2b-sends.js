@@ -63,6 +63,9 @@ async (page) => {
       fullSnow: true,
       cruiseSave: true,
       saveFile: 'C:/Users/roger/OneDrive/Desktop/Ghost Sled/shots/r11/perf0/fixtures/mid-50.json',
+      // (Round 12, q4: code put in the page before any of its own runs, page.addInitScript: a wrap of the GL context's
+      // prototype that must see the buffers made, scripts/r12/q4-gpu.mjs.)
+      init: null,
       raw: false,
       top: 60,
     },
@@ -70,6 +73,7 @@ async (page) => {
   );
   const ctx = page.context();
   const p = await ctx.newPage();
+  if (c.init) await p.addInitScript({ content: c.init });
   await p.setViewportSize({ width: c.w, height: c.h });
   const errors = [];
   p.on('pageerror', (e) => errors.push('pageerror: ' + String(e).slice(0, 300)));
