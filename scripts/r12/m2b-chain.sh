@@ -11,7 +11,7 @@
 # After DECISIONS 480 (one lane at a time, after three blue screens on 15 December): free memory under 1.5 GB is unfit;
 # 2 minutes between batches; after each batch the System log is read for events 41, 1001 and 6008 since the chain's
 # last look, and one ends the chain; a machine unfit for `M2B_UNFIT_S` s running (1,800) ends it; and no batch starts
-# after `M2B_HOURS` hours (4) from the chain's start.
+# after `M2B_HOURS` hours (4) from the chain's start, or `M2B_LIMIT_S` s when it is given.
 #   bash scripts/r12/m2b-chain.sh <batch> [<batch> ...]
 G="C:/Users/roger/OneDrive/Desktop/Ghost Sled/shots/r12/m2b"
 HERE="$(cd "$(dirname "$0")" && pwd)"
@@ -42,7 +42,7 @@ wait_mains() {
 first=1
 for b in "$@"; do
   [ -f "$G/STOP" ] && { echo "$(date +%H:%M:%S) STOP file: ending before $b" >> "$LOG"; exit 0; }
-  [ $((SECONDS - T0)) -ge $((${M2B_HOURS:-4} * 3600)) ] && { echo "$(date +%H:%M:%S) ${M2B_HOURS:-4} hours: ending before $b" >> "$LOG"; exit 0; }
+  [ $((SECONDS - T0)) -ge "${M2B_LIMIT_S:-$((${M2B_HOURS:-4} * 3600))}" ] && { echo "$(date +%H:%M:%S) the time given is up: ending before $b" >> "$LOG"; exit 0; }
   [ $first = 1 ] || sleep "${M2B_GAP:-120}"
   first=0
   for try in 1 2 3 4 5; do
