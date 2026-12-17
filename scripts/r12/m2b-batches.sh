@@ -17,6 +17,11 @@
 #     sharp-<m>        b5 again: the sharp bar pinned at 0.85, Medium, 1920x1080, whole runs, base against the merged head
 #     jobs             j1's check: jobsready.js at 1x and 6x with 6 s stays (the bots' worker slowed alike), merged head
 #     jobsession-<m>   a session block where a kept job runs beside run 2 (g6.js keepJob), base against the merged head
+# The round on the candidate c42f4959 (DECISIONS 483; shots/r12/m2b/builds/dist-c42f4959, built as 5f4286fa was):
+#     cand-session-<m>-<r>  the session as session-<m>-<r>, base against the candidate, in its own folder
+#     cand-sends            q4's two send mends: the merged head 5f4286fa (/a/) against the candidate (/b/), held on
+#                           Pinecrest at 600 m, Low, 1x; the census held (bytes a frame) and the frame's level in 3 s
+#                           blocks (everything sent against every per-frame sender held), the pages ABBA
 set -u
 G="C:/Users/roger/OneDrive/Desktop/Ghost Sled/shots/r12"
 HERE="$(cd "$(dirname "$0")" && pwd)"
@@ -24,6 +29,7 @@ ROOT="$(cd "$HERE/../.." && pwd)"
 BASE="$G/g6/dist-7fd57092"
 M2HEAD="$G/g6/dist-407353ce"
 HEAD="$G/m2b/builds/dist-5f4286fa"
+CAND="$G/m2b/builds/dist-c42f4959"
 PORT=4926
 U="http://127.0.0.1:$PORT/"
 cd "$ROOT" || exit 1
@@ -129,5 +135,38 @@ case "$b" in
     { echo "b-t1-d6-1 scripts/playtest/g1/jobsready.js {$u,\"dwell\":6,\"throttle\":1}"
       echo "b-t6-d6-1 scripts/playtest/g1/jobsready.js {$u,\"dwell\":6,\"throttle\":6}"; } > "$J"
     F4_PAGE_S=900 F4_CONF="$ROOT/scripts/r12/g1-noautoplay.json" bash scripts/r12/f4-pages.sh "$J" "$D" "$HEAD" "$HEAD" "r12-m2b-$b" "$PORT" ;;
+  cand-session-*)
+    [ -f "$CAND/index.html" ] || { echo "no build $CAND"; exit 1; }
+    x="${b#cand-session-}"
+    m="${x%-*}"
+    r="${x#*-}"
+    G6_R0=$((r - 1)) G6_EXTRA="{ mode: 'session', afterLine: 2.5, draws: true }" G6_PAGE_S=900 \
+      bash scripts/playtest/g6/g6.sh "$BASE" "$CAND" "$G/m2b/session-c42f4959" "$m" 1 "r12-m2b-$b" "$PORT" ;;
+  cand-results)
+    # (The results, q4 against the head before it: 5f4286fa (a) against c42f4959 (b), Pinecrest, two ABBA rounds in one
+    # take. The session's first run from the mid-50 save, at 6x from its press, timed; its results held 20 s, each
+    # frame's draws and sends (bufferSubData calls and bytes, g6.js `sends`) kept.)
+    [ -f "$CAND/index.html" ] || { echo "no build $CAND"; exit 1; }
+    G6_EXTRA="{ mode: 'session', runs: 1, measureFrom: 1, results: 20, draws: true, sends: true }" G6_PAGE_S=600 \
+      bash scripts/playtest/g6/g6.sh "$HEAD" "$CAND" "$G/m2b/results-q4" 0 2 "r12-m2b-$b" "$PORT" ;;
+  cand-sends)
+    [ -f "$CAND/index.html" ] || { echo "no build $CAND"; exit 1; }
+    D="$G/m2b/cand-sends"
+    mkdir -p "$D"
+    J="$D/pages.txt"
+    # (The census held 10 s, as census-0's; the level as the regime pages, scripts/r12/m2b-sets.cjs: 3 s states in a
+    # plain order, raw frames kept. Its ALL is the per-frame senders by the world's own names, the same on both builds.)
+    node -e '
+      const U = process.argv[1];
+      const ALL = ["rider.scarf", "ghosts.batch", "particles.", "trailForms.", "ghosts.trails", "ghosts.wisp", "ghosts.shadow", "ghosts.aura", "marquee.kit", "lamplit.", "lantern."];
+      const st = (name, keys) => ({ name, code: keys ? "F.noUpload = " + JSON.stringify(keys) : "F.noUpload = null" });
+      const page = (name, side, cfg) => console.log(name + " scripts/r12/m2b-sends.js " + JSON.stringify(Object.assign({ name, base: U, path: side + "/", m: 0 }, cfg)));
+      const census = (s, k) => page(s + "-census-" + k, s, { mode: "census", held: true, holds: [600], seconds: 10, top: 120 });
+      const level = (s, k) => page(s + "-level-" + k, s, { mode: "trace", holds: [600], holdMs: 75000, period: 180, skip: 0, abba: false, raw: true, states: [st("sent"), st("all", ALL)] });
+      census("a", 1); census("b", 1);
+      level("b", 1); level("a", 1); level("a", 2); level("b", 2);
+      census("b", 2); census("a", 2);
+    ' "$U" > "$J"
+    F4_PAGE_S=600 bash scripts/r12/f4-pages.sh "$J" "$D" "$HEAD" "$CAND" "r12-m2b-$b" "$PORT" ;;
   *) echo "no batch $b"; exit 1 ;;
 esac
