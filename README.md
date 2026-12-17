@@ -1220,6 +1220,53 @@ was 0.9; from the click on it is the quicker of the two. What is left is Ride ar
 a bigger first script, and a title that builds more. Round 12 has both. What this does not show: a person's hands on
 any of it; Safari or Firefox; a real phone; a low-end device rather than this laptop throttled.
 
+## Round 12: say less, feel more
+
+The round's report is `notes/r12-report.md` (what changed, what was measured, what is still short, what needs a person,
+the owner's decisions and a play route); its decisions are DECISIONS 450 to 488. In short: every speaker in a run asks
+one voice for its turn, so beside the HUD's four things at most two more stand and a new one waits 1.5 s behind the
+last. Run 1 opens on the ride, with the race from 20 s and one rider named. The place steps calmly, race words agree
+with it, and your own crash goes first. Each charm gate's row says what every arch gives from three seconds out. Ride
+names the run's one goal, a close finish has its own beat, and the results set the run against the last one with one
+thing to try. A set piece lost close pays part of a lantern, and a win strikes at the rider. The charm arches no longer
+re-send their buffers each frame, and the sharp bar is met at 1920x1080. No handling change is in the game: the owner
+has not yet ridden the merged build (F5), so no pick from the feel build went in, and the pools were made again on the
+window with no switch. QA as CrazyGames runs it passes in Chrome and Edge with a clean console, every round 11 save and
+record still plays, and the family test holds round 11's 8 of 10, not over it. The arch row keeps every tag on screen at
+CrazyGames' 907x510, and a short frame keeps the title's doors in one row. Still short: the count is met as read but not
+as written where the gate rows stand, the new-player critic and the blind HUD pairs fall below their marks, and a row
+that rises in the air can stand under three seconds. The room at 1280x720 is met too, as round 11's is on a quiet
+machine, so it is not counted a win; the sitting's other four bars are not yet taken, as the machine was not free.
+
+### Round 12 performance
+
+One sitting on this laptop on mains power, held awake, nothing else of ours running: `scripts/r12/sit.sh` on release
+builds of round 11 (`main`, `6cf26432`) and round 12's candidate (`84ce6fa4`) served by `vite preview`, a fresh browser
+per probe, the build that goes first swapping probe by probe, and a stall check on every try (DECISIONS 488 has every
+figure; raw output in `shots/r12/sit/`). It took the room bar, and then the machine was no longer free: another
+project's browsers opened beside it, and the rest of the sitting is owed. Medians.
+
+| | Round 11 | Round 12 |
+| --- | --- | --- |
+| Script before the title (the entry and its preloads) | 2,510.4 KiB (after DECISIONS 447) | 2,592.5 KiB |
+| The room at 1280x720: the picked tier's GPU frame on all eight, the scaler pinned at 1 | 9.1 to 12.8 ms on seven; Gablefall's two tries stalled | 8.4 to 13.1 ms, eight of eight under 13.5 |
+| The sharp picture at 1920x1080: Medium pinned at 0.85, Frostfang, Pinecrest and the Old Run (DECISIONS 483) | the GPU's p95 1.1 to 2.0 ms above round 12's | the GPU's p95 14.2 to 14.4 ms; the frame's p95 16.8 ms at 60 fps |
+| The same run at 60, 144 and 165 Hz | the sim the same to the last digit | the same, by the suite (`tests/determinism.test.ts`, `tests/r11main444.test.ts`) |
+
+On release builds on a quiet machine round 11 meets the room bar too, so round 12 claims no win in the room at 1280x720;
+its gain shows at 1920x1080, where the sharp bar is met both ways. Round 11's GPU stalled on Gullhaven and Gablefall in
+this probe and round 12's did not, minutes apart; without a GPU trace that is an observation, not a claim. Not taken on
+either build: the first frame, Ride at 1x and 4x, three minutes from a first run, the switch, the modes, 60 fps on all
+eight, Low at 6x, forty runs, and the brief's bars for no hitch in a session, garbage under 8 MB a second and Ride at 4x
+within 2.5 s. Lane pages beside other work read no hitch (9 to 12 frames over 50 ms a session) and garbage (12.5 to 13.9
+MB a second) short on both builds alike (DECISIONS 468). The rest of the sitting, about 3 h 15 min, and how to run it
+are in `notes/r12-report.md`. What this does not show: a person's hands on any of it; Safari or Firefox; a real phone; a
+low-end device rather than this laptop throttled.
+
+The release (`npm run release` on `84ce6fa4`: the suite, the build and the zip): `dist/ghost-sled.zip` is 90.22 MB
+(round 11: 90.15); the whole build 94.93 MB of 110, 108 files of 1,500, and the initial download 11.95 MB of 20 (94.75,
+103 and 11.78).
+
 ## Layout
 
 | Path | Contents |
