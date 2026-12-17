@@ -155,6 +155,94 @@ part's two runs end in a reload, so the phone's SDK log has two starts without s
 - **The page hidden in a run:** paused, and the SDK heard nothing, in all nine.
 - **The stickers' framed page** is in section 4.
 
+## 3. Saves and records: every round 11 save and record still plays
+
+### The records (`shots/r12/qa/records/`)
+
+Each list replayed by each tree's own sim (`scripts/r12/qa-records.ts`), round 11's (6cf26432) and the candidate's,
+in one hold of the heavy slot with no browser open (`scripts/r12/qa-heavy-records.sh`, 17 December 17:10 to 17:11).
+"Byte-exact" is the record read and written again by the tree's own codec giving the same string. "The same ride" is
+the same end tick, finish tick, score, z and sim hash on both trees.
+
+| list | on round 11 | on the candidate |
+| --- | --- | --- |
+| round 11's pools, kept in `tests/fixtures/pools-r11` (405) | 405 byte-exact, none with bit 30, all as the pool says | 405 byte-exact, none with bit 30, all as the pool says; the same ride as round 11, 405 of 405 |
+| each tree's bundled pools | round 11's 405: byte-exact, no bit 30 | p1's 406 (50 a mountain, 53 on Gablefall and Gullhaven): byte-exact, bit 30 on all 406 and decoded so, each riding to the ticks, finish and score its pool says |
+| the fixtures' bests and grudges (42) | byte-exact, no bit 30 | byte-exact, no bit 30; the same ride, 42 of 42 |
+| the old save's bests (5, below) | byte-exact, no bit 30 | byte-exact, no bit 30; the same ride, 5 of 5 |
+| two live runs, 20 s by keys (below) | each replays to the live sim's hash at its tick | the same; the candidate's own run carries bit 30 |
+
+- **Every record without bit 30 replays byte-exact** on the candidate, and rides as it did on round 11: 405 pool
+  riders, 42 fixture records, 5 bests from a save round 11 wrote. No errors.
+- **The live runs:** a run ridden 20 s by keys in round 11's build, and one in the candidate's, each snapshotted with
+  the live sim's tick and hash. Each tree writes the run's record with its own codec and replays it to the same hash at
+  the same tick (round 11's 1,228 ticks, the candidate's 1,220), on both trees. The candidate's record has bit 30 and
+  decodes as a window record; round 11's has none.
+- Two of the old save's five bests end short (Ember at 620 m, the Daily at 272 m). Both are runs my probe carried to
+  the line in round 11's build, so their inputs alone do not reach it. They end at the same place on both trees.
+
+### A round 11 save in the candidate (`shots/r12/qa/oldsave/`)
+
+`scripts/r12/qa-oldsave.cjs`, Chrome 907x510, 17:01 to 17:04: the mid-50 fixture loaded into round 11's release build
+on 4947, a run and the Daily ridden there, the save exported, then opened by the candidate on 4946.
+
+- **The candidate reads it whole.** Its save object is round 11's key for key; the one difference is the order of
+  two fields inside `contracts` (the same values).
+- **The old bests are marked, as DECISIONS 454 item 2 and 467 say.** On the title each chip with a round 11 best reads
+  "Your best is 1:48.1, set before the update" (Pinecrest, Frostfang, Ember, Sakura), and Ride says "Beat your best
+  from before the update: 0:30.4" (`r12-title.png`). In the race the old best rides as "Your best, before the update"
+  (`r12-run1-details.png`). Once beaten the mark goes: "Your best is 0:16.4", "Beat your best: 0:16.4".
+- **A new best is written as a window record (bit 30)**: the beaten Ember best and a first best on Gablefall both read
+  as window records by the candidate's codec, byte-exact; the old Ember best read as none. The Gablefall best's ghost
+  rides in the next race.
+- **The console:** nothing from either build.
+- **Seen on the old save's first title, at 907x510:** the mountain chips stand over the logo's "SLED"
+  (`shots/r12/qa/oldsave/r12-title.png`, `r12-title-mtn.png`). This save's Garage button carries a "New" badge and
+  "595 gifts", Settings wraps to a row of its own, and the whole column climbs into the logo. The candidate's own mid-50
+  save at the same size, with no badge, fits (`matrix/chrome-907/chrome-907-mid-title.png`). The audit does not see
+  it (the logo is not text). This is the first screen a returning round 11 player meets on CrazyGames' usual size. Not
+  compared with round 11's title on the same save.
+
+## 4. The sound before a gesture and the stickers' worker
+
+On 8c04eb90's release build, 17 December 17:04 to 17:10, on mains, one browser at a time through the slot. Round 11's
+probes unchanged (`scripts/playtest/r11-qa-audio.cjs`, `r11-qa-audioctl.cjs`, `r11-qa-stickers.cjs`). Real Chrome
+159.0.8154.59 and Edge 159.0.4402.55, each origin warmed first, nothing touching the page before the press (a real
+mouse click on Ride found through the DOM).
+
+### The sound (`shots/r12/qa/audio/`, `shots/r12/qa/audioctl/`)
+
+- **No autoplay warning in either browser.** Before the press the log holds only the platform's four debug lines
+  (loadingStart, init, reportGameCompletedPercentage 0, loadingStop); after it, gameplayStart. As round 11.
+- **The context is made under the veil, suspended, and quickly.** Chrome made it 2.3 s into the load, Edge 2.1 s, both
+  suspended until the press. The constructor took 41.7 ms (Chrome) and 41.8 ms (Edge) on the page's thread. Round 11's
+  one watch item was 1,224 ms and 738 ms on a failing device; on a healthy one it is 42 ms, so that was the machine.
+- **After the press the game's context runs** in both: its clock at 2.52 s (Chrome) and 2.48 s (Edge) three seconds
+  after the press, 4.53 and 4.49 at five. Round 11 read 2.51 and 2.55, 4.52 and 4.57. A bare page on the same browsers
+  has its tone through at -29 dB and its clock 0.31 and 0.36 s behind its click, so the device works.
+- **The first sound comes 587 ms after the press (Chrome) and 585 ms (Edge)**, read from the game's own output: silent
+  (-200 dB) to 571 ms, then -34.8 dB at 587 ms and about -34 dB after. About 0.3 s of that is the device opening, as the
+  bare page shows. Whether the press's sound is heard to land on the press still needs a person with ears.
+
+### The stickers' worker (`shots/r12/qa/stickers/`)
+
+Chrome 907x510. The release build served under `/ghost-sled/` by `r11-qa-static.cjs` on `localhost:4948`, framed by a
+host page on another origin (`127.0.0.1:4948/host.html`), as CrazyGames frames it. Three fresh contexts, each a first
+visit's run 1 ridden by keys and carried to the line: as built, with `Worker` deleted, with `OffscreenCanvas` deleted.
+
+| | the worker's chunk | stickers written | each one |
+| --- | --- | --- | --- |
+| as built | `ghost-sled/assets/thumb.worker-g_jxXd26.js`; 14 frames handed to it, 14 back | 14 | WebP, 320x200, 9.3 to 13.0 KB |
+| no `Worker` | none made; the page's encoder | 15 (the same and a backflip this ride did) | WebP, 320x200, 9.0 to 13.0 KB |
+| no `OffscreenCanvas` | none made; the page's encoder | 14 | WebP, 320x200, 9.2 to 13.0 KB |
+
+- **The chunk loads under the release's base path, in a frame on another origin,** and writes the album's stickers; the
+  ghosts' and the samples' workers load beside it. Every request the game made returned 200.
+- **The console:** in all three, only my host page's two lines ("Allow attribute will take precedence over
+  'allowfullscreen'", and a 404 for its missing `/favicon.ico`). Round 11's one warning with `Worker` deleted
+  ("[ghosts] worker unavailable") is gone.
+- Same chunk name as round 11 (`thumb.worker-g_jxXd26.js`): the worker did not change.
+
 ## 5. The family test: the question, written before it was asked
 
 Written 15 December, 20:30, before the critic was asked. The critic is a fresh subagent (opus, extra effort) that has
