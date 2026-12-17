@@ -182,6 +182,8 @@ try() {
     kill -0 $rp 2>/dev/null || break
     look
     [ -z "$HS" ] && continue
+    # (17 December: a look with no "top:" field, its "auto:" read as a browser, voided four pages; such a look is skipped.)
+    case "$TOPS" in *auto:*) continue ;; esac
     local t other=""
     for t in ${TOPS//,/ }; do [ "$t" = "$mine" ] || other="$other $t"; done
     if [ -n "$other" ] || [ -n "$AUTOS" ] || ! bat_ok || [ "$DOTA" != 0 ]; then
