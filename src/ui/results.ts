@@ -3,7 +3,7 @@ import type { InputMode } from '../game/input';
 import { type Standing, aheadOf, byStanding, clock, gapSeconds, splitGap, timeGap } from '../game/standing';
 import { h, kbd, Layer, padBtn, type Ctx } from './dom';
 import { fmt, metres, ordinal, progFigures, seconds } from './fmt';
-import { b9, closeTopSheet, ico9, medalDisc, openSheet, sheetFrame, topSheet } from './kit9';
+import { b9, closeTopSheet, ico9, medalDisc, openSheet, sheetFrame, sheetGivesBack, topSheet } from './kit9';
 import { reduced } from './motion';
 import { paidLines, paidTotal } from './paid';
 import { GIFTS_SAID_RUNS, LONG_LABEL, SettleOnce, Story, eventMedal, rivalOffers, storyButton } from './sequence';
@@ -50,6 +50,9 @@ export class Results {
   private prev: ResultsModel | null = null;
   private story: Story | null = null;
   private det: { el: HTMLElement; close: () => void } | null = null;
+  /** Round 12, q4: whether Details gives focus back to its button on close (it was pressed by a key, the pad or a
+   *  screen reader, not a pointer: kit9.ts sheetGivesBack), kept when it is drawn again in place. */
+  private detGive = false;
   /** Round 9 (U4): Details' Watch Your Run or Save Clip was pressed (its focus key): the reel hides the results, and
    *  they come back to Details. */
   private backTo: string | null = null;
@@ -287,6 +290,8 @@ export class Results {
     if (!m || this.det) return;
     this.story?.finish();
     const from = this.el.querySelector<HTMLElement>('[data-fk="details"]');
+    // (Round 12, q4: read as the button is pressed; drawn again in place, the first opening's.)
+    if (fresh) this.detGive = sheetGivesBack(from);
     let close = (): void => {};
     const f = sheetFrame(this.ctx, { cls: 'gs9-det is-right', title: td('details.title'), close: td('details.back'), closeIcon: 'back', fk: 'close-details', onClose: () => close() });
     const foot = detailsBody(f.body, m, this.ctx, this.hd, {
@@ -318,12 +323,18 @@ export class Results {
     if (!fresh) f.el.classList.add('is-static');
     this.el.append(f.el);
     this.el.dataset.view = 'details';
-    const shut = openSheet(f.el, from, this.story ? [this.story.el] : [], () => {
-      f.el.remove();
-      this.det = null;
-      this.el.dataset.view = 'story';
-      this.seatLive();
-    });
+    const shut = openSheet(
+      f.el,
+      from,
+      this.story ? [this.story.el] : [],
+      () => {
+        f.el.remove();
+        this.det = null;
+        this.el.dataset.view = 'story';
+        this.seatLive();
+      },
+      this.detGive,
+    );
     close = shut;
     this.det = { el: f.el, close: shut };
     this.seatLive();

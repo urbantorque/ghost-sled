@@ -6,7 +6,7 @@ import type { GhostKind } from './contract';
 import type { RunGoal } from '../game/goals';
 import { callName, type Hud } from './hud';
 import { COMBO_CARD, FINISH_CARD, type FinishClose, type Notices } from './notices';
-import { momentLine, type MomentPaid } from './momentcopy';
+import { momentLine, missSaid, type MomentPaid } from './momentcopy';
 import { tr } from './deck/hud';
 import { tp } from './deck/pieces';
 import { overWords, styleWords } from './deck/names';
@@ -120,8 +120,9 @@ export class BeatRouter {
   /** The set piece being ridden (its card's name), and whether its verb's result has been shown. (Round 11, first2:
    *  quiet, one not asked on this run, game/reached.ts pieceAsked: nothing of it is said.) */
   /** The set piece being ridden. Round 11 (clear3): `held`, its order waiting for the thing it names to be in sight;
-   *  `missed`, a gate missed, after which its count (the sim's, from 0 again) is not said. */
-  private mq: { key: string; name: string; decided: boolean; quiet: boolean; held?: string; missed?: boolean } | null = null;
+   *  `missed`, a gate missed, after which its count (the sim's, from 0 again) is not said. Round 12 (q4): `n`, the count
+   *  its chip says, so a miss that leaves it standing is not said (momentcopy.ts missSaid). */
+  private mq: { key: string; name: string; decided: boolean; quiet: boolean; held?: string; missed?: boolean; n?: number } | null = null;
   /**
    * The riders passed this run and not passed back (ids), so a start-line call never names a rider already behind you
    * ("Catch Old Wren" with Old Wren 11 m back, after the start-line jostle). A run's ticks start again from 0: a beat
@@ -502,8 +503,13 @@ export class BeatRouter {
           mq.held = undefined;
           // (Round 11, clear3: after a gate missed the sim counts from 0 again; "Gate 1 of 7" after "Gate 5 of 7" read as
           // the count going back. The miss stands until the result.)
+          // (Round 12, q4: a miss is said once. "Missed a ring", then "No ring flown" a second on, was the one loss said
+          // twice: a miss that only says so, its count standing, is told by its note and the ring, and the result says
+          // how far short. A miss that says why, or why the count went back, is said as before: momentcopy.ts missSaid.)
+          if (b.phase === 'miss' && !missSaid(b.verb, b.n, mq.n ?? 0)) break;
           if (b.verb === 'gates' && b.phase === 'miss') mq.missed = true;
           else if (b.verb === 'gates' && b.phase === 'step' && mq.missed) break;
+          if (b.phase === 'start' || b.phase === 'step' || b.phase === 'miss') mq.n = b.n;
           // (Round 12, q2: a decision on a window run carries what it paid. The lantern is named only when a cell lit, a
           // part credit's on a loss too, and from run 2 as before; "Lantern lit" on every win, lit or not, is retired.)
           const paid = momentPaid(b, this.hud.runNo);

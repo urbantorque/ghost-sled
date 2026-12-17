@@ -42,14 +42,28 @@ const GONE_M = 3;
 export const COAST_REACH_M = 240;
 /** Round 12 (q2, e3, the sixth sitting): the most a wake's slingshot pays (m/s; sim.ts draft: 2.5 + 3.5 at a full charge). */
 const SLING_MAX = 6;
+/** Round 12 (q4, m1b's fifth finding): what a dash may add to the row's speed (m/s; sim.ts startDash: DASH_BOOST's 7, and
+ *  the air's drag mostly lifted while it runs). Touch run 2 dashed 0.56 s after its second gate's row rose, went from 29
+ *  to 37 m/s under it, and the row stood 2.66 s. A dash is the rider's to spend at any frame, so a row reckoned without it
+ *  is short whenever it is spent under the row. */
+export const DASH_READY = 8;
+/** Round 12 (q4): and what a landing to come may add in the air (m/s; sim.ts land: a falling slope turns the drop into up to
+ *  8 m/s, a perfect landing pays 2.5 and more into the boost pool). Bots on every mountain's second gate, in the air as the
+ *  row came due, met the gate 2.70 to 2.97 s after it rose: 38 m/s at the due and 42.5 a frame after the landing. */
+export const AIR_READY = 6;
+/** One lantern, what a dash spends (sim.ts LANTERN, a number here: world.ts reads the sim as a type only, so this file
+ *  stays in the first chunk; tests/r12q4.test.ts holds them equal). */
+export const DASH_COST = 100;
 /** Round 12 (q2, e3, the sixth sitting): the speed the row is reckoned at, the speed the sled will have: its own, the boost
  *  pool still to pay, and in a wake the slingshot the wake can give it, the most a wake gives (it is paid as the wake is
  *  left, any frame: the sixth sitting's Gullhaven start by touch sat in a ghost's wake to 88 m, left it with 26 m/s and
- *  met the gate at 32, the row up 2.65 s before it). */
-export function rowSpeed(sim: { s: { speed: number; boostPool: number; drafting: boolean }; mood: { draft: number }; has(id: number): boolean }): number {
+ *  met the gate at 32, the row up 2.65 s before it). Round 12 (q4): and with a lantern full and no dash running, the dash
+ *  the rider may spend under the row (DASH_READY); in the air, what its landing may pay (AIR_READY). */
+export function rowSpeed(sim: { s: { speed: number; boostPool: number; drafting: boolean; lantern: number; dash: number; grounded: boolean }; mood: { draft: number }; has(id: number): boolean }): number {
   const s = sim.s;
   const sling = s.drafting ? SLING_MAX * sim.mood.draft * (sim.has(CHARM.kite) ? 1.5 : 1) : 0;
-  return s.speed + Math.max(0, s.boostPool) + sling;
+  const dash = s.dash <= 0 && s.lantern >= DASH_COST ? DASH_READY : 0;
+  return s.speed + Math.max(0, s.boostPool) + sling + dash + (s.grounded ? 0 : AIR_READY);
 }
 /** Round 11 (clear3): a tag at this alpha or more keeps the riders' tags off it (ArchTags.join). */
 const KEEP_A = 0.3;

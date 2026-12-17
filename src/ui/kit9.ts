@@ -86,12 +86,24 @@ export function closeAllSheets(): void {
   while (stack.length > 0) stack[stack.length - 1].close();
 }
 
+/** Whether a sheet opened now from `from` gives focus back to it on close: only when `from` holds focus as it opens,
+ *  that is when a key, the pad or a screen reader pressed it (round 12, q4). A mouse or touch press on the title or the
+ *  results leaves no focus on a control (ui.ts), so Space and Enter stay the game's, as the main button's key cap says. */
+export function sheetGivesBack(from: HTMLElement | null): boolean {
+  return from !== null && document.activeElement === from;
+}
+
 /**
  * Opens a sheet: it takes focus (its `[data-first]`, else its heading, else its first control), keeps Tab inside it,
- * makes `behind` inert (the screen under it, and a sheet under this one), and on close gives focus back to `from`.
- * Returns its close, which runs `onClose` once.
+ * makes `behind` inert (the screen under it, and a sheet under this one), and on close gives focus back to where it
+ * was. Returns its close, which runs `onClose` once.
+ *
+ * Round 12, q4 (m1b's fourth finding): focus goes back to `from` only when `give` (by default `sheetGivesBack`, read as
+ * the sheet opens). A sheet a mouse or touch press opened gives none back, and its own focus is let go, so the next
+ * Space is the game's: before, closing Details gave focus to the Details button, and Space opened Details again instead
+ * of racing. A sheet drawn again in place (Details after an update, or back from the reel) passes the first one's.
  */
-export function openSheet(el: HTMLElement, from: HTMLElement | null, behind: HTMLElement[], onClose: () => void): () => void {
+export function openSheet(el: HTMLElement, from: HTMLElement | null, behind: HTMLElement[], onClose: () => void, give = sheetGivesBack(from)): () => void {
   const prev = stack[stack.length - 1];
   const under = prev ? [...behind, prev.el] : behind;
   for (const b of under) b.inert = true;
@@ -108,6 +120,12 @@ export function openSheet(el: HTMLElement, from: HTMLElement | null, behind: HTM
     for (const b of under) if (!stack.some((s) => s.behind.includes(b))) b.inert = false;
     if (prev && stack[stack.length - 1] === prev && !covered) prev.el.classList.remove('is-covered');
     onClose();
+    if (!give) {
+      // (A pointer opened it: focus goes back to where it was, nowhere. A sheet left in the page lets its own go.)
+      const a = document.activeElement;
+      if (a instanceof HTMLElement && el.contains(a)) a.blur();
+      return;
+    }
     // (The screen under it may have been drawn again meanwhile: the control with the same focus key takes it.)
     const fk = from?.dataset.fk;
     const back = from?.isConnected ? from : fk ? document.querySelector<HTMLElement>(`[data-fk="${CSS.escape(fk)}"]`) : null;
