@@ -338,7 +338,7 @@ async (page) => {
       const kj = c.keepJob && r + 1 === c.keepJob.run ? Object.assign({ steps: 0.6, max: 6 }, c.keepJob) : null;
       if (kj) {
         const t0 = Date.now();
-        await p.waitForFunction(({ steps, max, at }) => { const gm = window.__gs.ghosts; const j = gm && gm.jobs ? gm.jobs.find((x) => x.reqId) : null; return (j && j.of > 0 && j.done / j.of >= steps) || Date.now() - at > max * 1000; }, { steps: kj.steps, max: kj.max, at: t0 }, { timeout: (kj.max + 5) * 1000, polling: 50 }).catch(() => {});
+        await p.waitForFunction(({ steps, max, at }) => { const gm = window.__gs.ghosts; const j = gm && gm.jobs ? Array.from(gm.jobs).find((x) => x.reqId) : null; return (j && j.of > 0 && j.done / j.of >= steps) || Date.now() - at > max * 1000; }, { steps: kj.steps, max: kj.max, at: t0 }, { timeout: (kj.max + 5) * 1000, polling: 50 }).catch(() => {});
         rec.leftResultsAfter = Date.now() - t0;
       } else await p.waitForTimeout(c.results * 1000);
       rec.results = await take(false);
@@ -353,15 +353,17 @@ async (page) => {
       );
       runs.push(rec);
       if (kj) {
-        // (The job in flight as Run Again comes, and a watch in the page for when the next run first has none.)
+        // (The job in flight as Run Again comes, and a watch in the page for when the next run first has none. A build
+        // before j1's rule keeps its jobs in a Set without their progress: there only how many are in flight is read.)
+        rec.jobsAtAgain = await p.evaluate(() => { const gm = window.__gs.ghosts; return gm && gm.jobs ? Array.from(gm.jobs).length : null; });
         rec.inFlightAtAgain = await p.evaluate(() => {
           const gm = window.__gs.ghosts;
-          const j = gm && gm.jobs ? gm.jobs.find((x) => x.reqId) : null;
+          const j = gm && gm.jobs ? Array.from(gm.jobs).find((x) => x.reqId) : null;
           const w = (window.__g6kj = { at: performance.now(), had: j ? [j.reqId, j.done, j.of] : null, gone: null, phaseRun: null });
           const watch = () => {
             const g = window.__gs;
             if (w.phaseRun === null && g.phase === 'run') w.phaseRun = performance.now() - w.at;
-            const jj = g.ghosts && g.ghosts.jobs ? g.ghosts.jobs.find((x) => x.reqId) : null;
+            const jj = g.ghosts && g.ghosts.jobs ? Array.from(g.ghosts.jobs).find((x) => x.reqId) : null;
             if (!jj && w.gone === null) w.gone = performance.now() - w.at;
             if (w.gone === null && performance.now() - w.at < 60000) setTimeout(watch, 20);
           };
