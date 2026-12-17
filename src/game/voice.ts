@@ -161,8 +161,8 @@ export function rowReserveDue(dz: number, speed: number, secs: number): boolean 
 }
 /** Round 12 (q5, the critic's M1): a gate's reserve, once on, holds while its reckoning would ask for it within this many
  *  seconds. A draft's end moves the reckoning about a quarter of a second (Gablefall, a first visit's run 3: off at 0.73 s,
- *  asked again at 0.98, a race's pill up in the gap). A fall is let go by archtags.ts itself: the coast from a standstill
- *  reads 5.6 s 82 m out, inside this look-ahead, while the rider lies in the snow. */
+ *  asked again at 0.98, a race's pill up in the gap). A fall is let go by archtags.ts itself, which asks for no reserve
+ *  while the rider is down: the coast from a standstill reads 5.6 s 82 m out, inside this look-ahead. */
 export const ROW_RESERVE_HOLD_S = 1;
 /** Whether a gate's reserve is on this frame: `held`, on last frame for this gate, holds it ROW_RESERVE_HOLD_S ahead of
  *  rowReserveDue; else it comes on as rowReserveDue asks. */

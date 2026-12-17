@@ -414,7 +414,7 @@ export class ArchTags {
   /** Round 12 (q5, qa's second fault): the gate whose row's reserve is on. It holds while the reckoning would ask for it
    *  within a second (voice.ts rowReserveOn): a draft's pull reckoned in and then out again no longer opens a gap a race's
    *  pill comes up in, its 1.5 s then holding the row (Gablefall, a first visit's run 3: the reserve on at 0.53 s on a
-   *  draft, off at 0.73 as it ended, the pill up at 0.93, the row due at 2.02 and up at 2.62). A fall lets it go (the
+   *  draft, off at 0.73 as it ended, the pill up at 0.93, the row due at 2.02 and up at 2.62). A fall lets it go, no reserve while the rider is down (the
    *  critic's M1: held to the due, a fall in the window held it through the fall and the get-up, seconds of race words,
    *  relabels and a pill's change of rider let go or refused), and so does a frame with no tags (clear: a crash's results,
    *  so a revive asks afresh). */
@@ -454,8 +454,8 @@ export class ArchTags {
 
   /** This frame's tags into the labels' batch (after GhostVisuals.update began it, before it draws). `speed`: the sled's
    *  (m/s), for the row's three seconds (round 12; the speed it will have, rowSpeed). `down`: the rider is falling, lying
-   *  in the snow, getting up or crashed (round 12, q5: a reserve's hold goes; it is asked afresh each frame). */
-  draw(b: LabelBatch, cam: PerspectiveCamera, w: number, h: number, gates: readonly CharmGate[] | null, riderZ: number, course: Course, occluders?: ReadonlyArray<{ x0: number; y0: number; x1: number; y1: number }>, speed = 0, down = false): void {
+   *  in the snow, getting up or crashed (round 12, q5: no reserve then; required, so every call says it, world.ts). */
+  draw(b: LabelBatch, cam: PerspectiveCamera, w: number, h: number, gates: readonly CharmGate[] | null, riderZ: number, course: Course, occluders: ReadonlyArray<{ x0: number; y0: number; x1: number; y1: number }> | undefined, speed: number, down: boolean): void {
     this.nRects = 0;
     if (!gates || !b.ready) return;
     const tanV = Math.tan((cam.fov * Math.PI) / 360);
@@ -470,14 +470,15 @@ export class ArchTags {
       const due = g === this.dueGate || rowDue(dz, speed, secs);
       if (due) this.dueGate = g;
       // (The 1.5 s before the row: the Voice lets nothing new under it come, so the row is the one new thing. Once on for a
-      // gate, it holds while its reckoning would ask for it within a second, q5. Down, it is asked afresh each frame and
-      // holds nothing: the coast from a standstill reads 5.6 s 82 m out, inside the hold's look-ahead, while the rider lies
-      // 1.5 s; so a fall or a crash lets it go, and the get-up or a revive asks again as the reckoning does.)
+      // gate, it holds while its reckoning would ask for it within a second, q5. Down (falling, lying in the snow, getting
+      // up, crashed) it is off and holds nothing: the coast reckons a sled at 8 m/s at least (moments.ts coastFrom), so from
+      // a standstill it reads the reserve due from about 66 m out on Gablefall's first gate, and asked afresh while down it
+      // stayed on while the rider lay (the critic's n1); the get-up and a revive ask again as the reckoning does.)
       if (!due) {
-        const on = rowReserveOn(g === this.reserveGate, dz, speed, secs);
-        if (on) voice.reserve(RANK.row);
-        if (on && !down) this.reserveGate = g;
-        else if (g === this.reserveGate) this.reserveGate = null;
+        if (!down && rowReserveOn(g === this.reserveGate, dz, speed, secs)) {
+          this.reserveGate = g;
+          voice.reserve(RANK.row);
+        } else if (g === this.reserveGate) this.reserveGate = null;
       }
       if (!due || dz < GONE_M) continue;
       // (Whole from its first frame; out over the last metres before the arch.)

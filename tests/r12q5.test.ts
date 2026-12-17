@@ -294,7 +294,7 @@ describe("item 2: a race's pill just come no longer holds the gate's row back (a
 
   it('archtags.ts holds the reserve once on (the critic’s M1: a second ahead, not through a fall), and while the row waits asked', () => {
     const src = readFileSync('src/render/archtags.ts', 'utf8');
-    expect(src).toMatch(/if \(!due\) \{\s+const on = rowReserveOn\(g === this\.reserveGate, dz, speed, secs\);\s+if \(on\) voice\.reserve\(RANK\.row\);\s+if \(on && !down\) this\.reserveGate = g;\s+else if \(g === this\.reserveGate\) this\.reserveGate = null;/);
+    expect(src).toMatch(/if \(!due\) \{\s+if \(!down && rowReserveOn\(g === this\.reserveGate, dz, speed, secs\)\) \{\s+this\.reserveGate = g;\s+voice\.reserve\(RANK\.row\);\s+\} else if \(g === this\.reserveGate\) this\.reserveGate = null;/);
     expect(src).toMatch(/if \(!voice\.state\(this\.rowAsk\)\) \{[^}]*voice\.reserve\(RANK\.row\);\s+continue;/);
   });
 });
@@ -468,7 +468,7 @@ describe("the critic's M1: a row's reserve holds a second ahead of its reckoning
     expect(rowReserveOn(false, g.z - 12.3, 15, coastFrom(table, 12.3, g.z, 15))).toBe(false);
   });
 
-  it('a fall inside the window lets the hold go at once; lying in the snow it stays off, and it comes back only as its reckoning asks', () => {
+  it('a fall inside the window lets the reserve go at once; down it stays off, and it comes back only as its reckoning asks', () => {
     const sim = gablefall();
     const g = sim.charmGates[0];
     const table = coastTable(sim.course, g.z - COAST_REACH_M, g.z, true);
@@ -487,11 +487,12 @@ describe("the critic's M1: a row's reserve holds a second ahead of its reckoning
         sim.wipeout('landing');
         fellAt = sim.tick;
       }
-      if (fellAt >= 0 && sim.s.tumble > 0) {
+      // (The draw ran before the fall on its own tick: from the next frame on.)
+      if (fellAt >= 0 && sim.tick > fellAt && sim.s.tumble > 0) {
         if (!on && offAt < 0) offAt = sim.tick;
         if (on && sim.s.speed < 1) heldDown++;
-        // (While down the draw asks afresh each frame: on only where the reckoning itself asks.)
-        expect(on).toBe(plainNow(sim, table));
+        // (Down, no reserve at all: the critic's n1.)
+        expect(on).toBe(false);
       }
       if (fellAt >= 0 && sim.s.tumble === 0 && back < 0 && on) {
         back = sim.tick;
@@ -501,10 +502,55 @@ describe("the critic's M1: a row's reserve holds a second ahead of its reckoning
     }
     expect(fellAt).toBeGreaterThan(0);
     expect(heldDown).toBe(0);
-    expect(offAt - fellAt).toBeLessThanOrEqual(12);
+    expect(offAt).toBe(fellAt + 1);
     expect(back).toBeGreaterThan(fellAt);
     // (As it was, held from its start to the due: through the whole fall.)
     expect(rowReserveOn(true, 81.7, 0, coastFrom(table, g.z - 81.7, g.z, 0))).toBe(true);
+  });
+
+  it("a fall in the window's last ticks keeps no reserve while the rider is down (the critic's n1: Gablefall's and Pinecrest's first gates)", () => {
+    for (const id of ['gablefall', 'pinecrest']) {
+      const ride = (): Any => {
+        const m = MOUNTAINS.find((x) => x.id === id)!;
+        return new Sim({ seed: m.seed, chaos: { mood: 0, event: 0, seed: 77 }, sled: 0, charmPool: POOL, mech: { lines: true }, window: true } as Any) as Any;
+      };
+      // (With no fall: the tick the reserve comes on and the tick the row is due.)
+      const free = ride();
+      const table = coastTable(free.course, free.charmGates[0].z - COAST_REACH_M, free.charmGates[0].z, true);
+      const tags = new ArchTags();
+      let on0 = -1;
+      while (free.tick < 60 * 12 && !dueNow(free, table)) {
+        if (reserveNow(tags, free) && on0 < 0) on0 = free.tick;
+        free.step(packInput(4, false, false));
+      }
+      const due0 = free.tick;
+      expect(on0).toBeGreaterThan(0);
+      expect(due0 - on0).toBeGreaterThan(60);
+      // (A fall at each of the window's last 30 ticks, the coast from a standstill inside its 4.8 s there.)
+      let falls = 0;
+      for (let at = due0 - 30; at < due0; at++) {
+        const sim = ride();
+        const t2 = new ArchTags();
+        let fell = false;
+        while (sim.tick < 60 * 14 && !dueNow(sim, table)) {
+          const on = reserveNow(t2, sim);
+          if (sim.tick === at) {
+            sim.wipeout('landing');
+            fell = sim.s.tumble > 0;
+          }
+          if (fell && sim.tick > at && (sim.s.tumble > 0 || sim.s.crashed)) expect(on).toBe(false);
+          sim.step(packInput(4, false, false));
+        }
+        if (fell) falls++;
+      }
+      expect(falls).toBe(30);
+    }
+  });
+
+  it("world.ts tells the draw when the rider is down (the critic's n2: the argument is required, and the call passes it)", () => {
+    const world = readFileSync('src/render/world.ts', 'utf8');
+    expect(world).toMatch(/v\.sim\.charmGates, s\.z, this\.course, v\.occluders, rowSpeed\(v\.sim\), v\.sim\.s\.tumble > 0 \|\| v\.sim\.s\.crashed\);/);
+    expect(readFileSync('src/render/archtags.ts', 'utf8')).toMatch(/occluders: ReadonlyArray<\{ x0: number; y0: number; x1: number; y1: number \}> \| undefined, speed: number, down: boolean\): void \{/);
   });
 
   it('a crash lets the hold go, so a revive asks afresh; a frame with no tags lets it go too', () => {
