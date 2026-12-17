@@ -2803,6 +2803,49 @@ describe("The critics' recheck (q1)", () => {
     expect(srOf(s.notices)).toBe('');
   });
 
+  it("a card once on stage, cut short and queued again, is not heard when it is let go: it was heard as it went up (q5, the critic's m5)", () => {
+    const s = sit(3);
+    s.warm(3000);
+    s.notices.toast('Mission complete', 'mission', 'Pass 3 ghosts');
+    for (let i = 0; i < 60; i++) s.step();
+    type B = { seen?: boolean; spec: unknown };
+    const n = s.notices as unknown as { cur: B | null; lose(q: B, now: number): void };
+    const b = n.cur;
+    expect(b?.seen).toBe(true);
+    // (Let go stale from the queue, lose.)
+    n.lose(b!, performance.now());
+    expect(srOf(s.notices)).toBe('');
+    // (One never on stage, let go, is heard, as before.)
+    n.lose({ ...b!, seen: false }, performance.now());
+    expect(srOf(s.notices)).toContain('Mission complete');
+    voice.stop();
+  });
+
+  it("the Voice's drop of a card once on stage, cut short and asking again, is not heard either (q5, the critic's m5)", () => {
+    const s = sit(3);
+    s.warm(3000);
+    type Hooks = { show?: () => void; cut?: () => void; drop?: () => void };
+    const hooks: Hooks[] = [];
+    const real = voice.event.bind(voice);
+    const spy = vi.spyOn(voice, 'event').mockImplementation((ask: Ask, h?: Hooks) => {
+      if (/Mission complete/.test(ask.words)) hooks.push(h ?? {});
+      return real(ask, h as never);
+    });
+    s.notices.toast('Mission complete', 'mission', 'Pass 3 ghosts');
+    for (let i = 0; i < 60; i++) s.step();
+    const n = s.notices as unknown as { cur: { seen?: boolean } | null };
+    expect(n.cur?.seen).toBe(true);
+    // (Cut short with time left: it goes back to wait its turn and asks again.)
+    hooks[hooks.length - 1].cut?.();
+    for (let i = 0; i < 30 && hooks.length < 2; i++) s.step();
+    expect(hooks.length).toBeGreaterThanOrEqual(2);
+    // (The Voice drops its second ask: not heard, it was as it went up.)
+    hooks[hooks.length - 1].drop?.();
+    expect(srOf(s.notices)).toBe('');
+    spy.mockRestore();
+    voice.stop();
+  });
+
   it('the queue put by at the line and at a crash is logged to the Voice, not heard (q5)', () => {
     // (Two toasts queued under a set piece's card, then the finish: neither is heard.)
     const s = sit(3);

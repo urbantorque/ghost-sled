@@ -806,13 +806,14 @@ export class Notices {
    *
    * Round 12 (q5, qa's sweep): `say` false logs the drop and says nothing (the finish and a crash put the queue by: their
    * own card is the news). A first-time card never on stage is never heard here: it is asked again, and heard as it goes
-   * up (the stage's live region); a reader heard it twice.
+   * up (the stage's live region); a reader heard it twice. Nor is any card once on stage (the critic's m5: cut short and
+   * queued again, it keeps seen, and was heard as it went up).
    */
   private lose(q: Banner, now: number, drop = true, say = true): void {
     const again = q.spec.type === 'first' && q.seen !== true;
     if (drop && this.voice.on) {
       if (this.voice.log) this.voice.dropped({ id: q.key, ...cardAsk(q, now) });
-      if (say && !again) this.heard(q.spec);
+      if (say && !again && q.seen !== true) this.heard(q.spec);
     }
     if (again && q.spec.type === 'first') this.onUnshown?.(q.spec.what);
   }
@@ -1012,9 +1013,10 @@ export class Notices {
           b.vid = undefined;
           b.asking = false;
           this.cur = null;
-          // (Round 12, q5: a first-time card never on stage is asked again and heard then, not here: lose.)
+          // (Round 12, q5: a first-time card never on stage is asked again and heard then, not here: lose. One once on stage,
+          // cut short and asking again, was heard as it went up: the critic's m5.)
           if (b.spec.type === 'first' && b.seen !== true) this.onUnshown?.(b.spec.what);
-          else this.heard(b.spec);
+          else if (b.seen !== true) this.heard(b.spec);
           this.next();
           this.syncLive();
         },
