@@ -1,7 +1,7 @@
 // Round 12, q5 (notes/r12-q5.md): the faults qa found on the round's candidate (notes/r12-qa.md, "For the main lane").
 import { readFileSync } from 'node:fs';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { fitRow, keepTags, partTags } from '../src/render/archtags';
+import { fitRow, KEEP_OUT_FROM_M, KEEP_OUT_RAMP_M, keepTags, partTags } from '../src/render/archtags';
 import { NEWS_MS, NEWS_SETTLE_MS, RANK, ROW_LEAD_S, Voice, type Ask } from '../src/game/voice';
 import { PAID_LINE_WAIT_MS } from '../src/ui/fx';
 import { sheetGivesBack } from '../src/ui/kit9';
@@ -369,5 +369,49 @@ describe("item 8: a short frame up to 960 px keeps the four doors in one row by 
     expect(m).not.toBeNull();
     expect(m![1]).toMatch(/\.gs9-door > \.gs9-i \{\s+display: none;/);
     expect(m![1]).toMatch(/\.gs9-new \{\s+position: absolute;/);
+  });
+});
+
+// ------------------------------------------------------------------------------- item 1, the blind critic: a rise past an edge
+
+describe('item 1 (the blind critic): far from the gate a tag stays whole at an edge its arch has gone past (fitRow follow)', () => {
+  // (At 800x450, Frostfang's first gate on run 2 at 2.85 s, 71 m out: the camera swung by a jump, two arches past the left
+  // edge; the tags as the stills measured them.)
+  const xs = [-57, -10, 36];
+  const ws = [161, 184, 230];
+  const share = (dz: number): number => Math.min(1, Math.max(0, (KEEP_OUT_FROM_M - dz) / KEEP_OUT_RAMP_M));
+
+  it('as the row rises far out every tag stands whole inside the edges; at the gate the left one goes out with its arch', () => {
+    const out: number[] = [];
+    const up: number[] = [];
+    fitRow(xs, ws, 800, out, up, false, undefined, undefined, share(71));
+    for (let k = 0; k < 3; k++) {
+      expect(out[k] - ws[k] / 2).toBeGreaterThanOrEqual(8 - 1e-9);
+      expect(out[k] + ws[k] / 2).toBeLessThanOrEqual(800 - 8 + 1e-9);
+    }
+    fitRow(xs, ws, 800, out, up, false, undefined, undefined, share(5));
+    expect(out[0] - ws[0] / 2).toBeLessThan(0);
+  });
+
+  it('the share grows with the metres to the gate, so no tag jumps as it does', () => {
+    const out: number[] = [];
+    const up: number[] = [];
+    let last: number[] | null = null;
+    let most = 0;
+    for (let dz = 40; dz >= 0; dz -= 0.1) {
+      fitRow(xs, ws, 800, out, up, false, undefined, undefined, share(dz));
+      if (last) for (let k = 0; k < 3; k++) most = Math.max(most, Math.abs(out[k] - last[k]));
+      last = out.slice();
+    }
+    expect(most).toBeLessThan(3);
+    expect(share(KEEP_OUT_FROM_M)).toBe(0);
+    expect(share(KEEP_OUT_FROM_M - KEEP_OUT_RAMP_M)).toBe(1);
+  });
+
+  it('keepTags with no share holds a tag in whatever its arch; the draw gives the share from the distance', () => {
+    const p = [-60, 120, 330];
+    keepTags(p, xs, ws, 800, undefined, undefined, 0);
+    expect(p[0] - ws[0] / 2).toBeGreaterThanOrEqual(8 - 1e-9);
+    expect(readFileSync('src/render/archtags.ts', 'utf8')).toMatch(/fitRow\(ox, ow, w, placed, up, w < h, GAP_PX, EDGE_PX, Math\.min\(1, Math\.max\(0, \(KEEP_OUT_FROM_M - dz\) \/ KEEP_OUT_RAMP_M\)\)\)/);
   });
 });

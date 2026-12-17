@@ -37,6 +37,12 @@ export const MEDAL = { half: 0.95, floorPx: 32, cap: 5 } as const;
  *  over 10 m; round 12 stands the row whole from three seconds out at the sled's speed, voice.ts rowFrom.) */
 const OUT_M = 9;
 const GONE_M = 3;
+/** Round 12 (q5): a landscape row's tags follow their arches out past an edge (keepTags) only from KEEP_OUT_FROM_M before
+ *  the gate, by a share that grows to all of it over KEEP_OUT_RAMP_M: the arches spread past the edges from about 15 m
+ *  out (907x510 to 1920x1080, Frostfang, Ember and Pinecrest's first gates); farther out, an arch past an edge is the
+ *  camera's swing, and its tag stays whole at the edge. */
+export const KEEP_OUT_FROM_M = 24;
+export const KEEP_OUT_RAMP_M = 10;
 /** Round 12 (q2, e3): how far before a gate (m) the coast to it is read: past the row's reserve at the top speed (46 m/s,
  *  4.65 s: 214 m). */
 export const COAST_REACH_M = 240;
@@ -258,21 +264,25 @@ const LP: number[] = [];
  * `p` the parted line (partTags, in the arches' order), `arch` each tag's arch, `ws` each tag's width. Each tag stands
  * at least `margin` inside an edge while its arch's middle stands on the screen; once that has gone past the edge the
  * tag follows it out at twice its pace, gone whole when it stands half of the tag's width and the margin past the edge,
- * and from there the tag stands where partTags put it. A tag moved in pushes the next along only as far as the gap
+ * and from there the tag stands where partTags put it. (`out`, 0 to 1: how far a tag may follow its arch out. Far from
+ * the gate it may not, so a row that rises with its arches past an edge, the camera swung by a jump, stands every tag
+ * whole at that edge; near the gate it ramps to 1 as the arches spread past the edges, KEEP_OUT_FROM_M. The blind critic
+ * of q5: at 800x450 Frostfang's row rose with two arches past the left edge, and its left tag followed them out.)
+ * A tag moved in pushes the next along only as far as the gap
  * between them asks, so no tag stands off its arch more than the edge makes it, and every move grows and shrinks with
  * the arches, never a jump. At 907x510 a first gate's arches stood left of the middle as the row rose (the camera swung
  * by a jump at the start), and the row, one block centred on them, stood its left tag off the screen whole or in part.
  * The tags side by side fit the screen (fitRow's lines), so both edges hold together.
  */
-export function keepTags(p: number[], arch: readonly number[], ws: readonly number[], w: number, gap = GAP_PX, margin = EDGE_PX): void {
+export function keepTags(p: number[], arch: readonly number[], ws: readonly number[], w: number, gap = GAP_PX, margin = EDGE_PX, out = 1): void {
   const n = p.length;
   for (let k = 0; k < n; k++) {
-    let lo = margin + ws[k] / 2 + 2 * Math.min(0, arch[k]);
+    let lo = margin + ws[k] / 2 + 2 * out * Math.min(0, arch[k]);
     if (k > 0) lo = Math.max(lo, p[k - 1] + (ws[k - 1] + ws[k]) / 2 + gap);
     if (p[k] < lo) p[k] = lo;
   }
   for (let k = n - 1; k >= 0; k--) {
-    let hi = w - margin - ws[k] / 2 + 2 * Math.max(0, arch[k] - w);
+    let hi = w - margin - ws[k] / 2 + 2 * out * Math.max(0, arch[k] - w);
     if (k < n - 1) hi = Math.min(hi, p[k + 1] - (ws[k] + ws[k + 1]) / 2 - gap);
     if (p[k] > hi) p[k] = hi;
   }
@@ -297,7 +307,7 @@ export function keepTags(p: number[], arch: readonly number[], ws: readonly numb
  * at 907x510 it stood at its arches (partTags) whatever the edges, and lost its left tag where a first gate's arches
  * stood left of the middle. Its arches' spread past the edges near the gate takes each tag out with its arch.
  */
-export function fitRow(xs: readonly number[], ws: readonly number[], w: number, out: number[], up: number[], keepIn = false, gap = GAP_PX, margin = EDGE_PX): number {
+export function fitRow(xs: readonly number[], ws: readonly number[], w: number, out: number[], up: number[], keepIn = false, gap = GAP_PX, margin = EDGE_PX, follow = 1): number {
   const n = xs.length;
   out.length = up.length = 0;
   const room = w - 2 * margin;
@@ -338,7 +348,7 @@ export function fitRow(xs: readonly number[], ws: readonly number[], w: number, 
     let dx = 0;
     if ((keepIn || lines > 1) && lo !== Infinity) dx = Math.min(Math.max(0, margin - lo), Math.max(0, w - margin - hi)) - Math.min(Math.max(0, hi - (w - margin)), Math.max(0, lo - margin));
     // (Round 12, q5: a landscape row on one line, tag by tag.)
-    else if (lo !== Infinity) keepTags(p, LX, LW, w, gap, margin);
+    else if (lo !== Infinity) keepTags(p, LX, LW, w, gap, margin, follow);
     for (let i = 0; i < p.length; i++) out[LK[i]] = p[i] + dx;
   }
   return lines;
@@ -530,7 +540,7 @@ export class ArchTags {
       // (Round 12, q2: on a screen narrower than the row, on two lines, inside the edges: an upright phone's ran off both.)
       const placed = this.placed;
       const up = this.up;
-      const lines = fitRow(ox, ow, w, placed, up, w < h);
+      const lines = fitRow(ox, ow, w, placed, up, w < h, GAP_PX, EDGE_PX, Math.min(1, Math.max(0, (KEEP_OUT_FROM_M - dz) / KEEP_OUT_RAMP_M)));
       // (A tag a line up stands as tall as its line and the one under it, for the HUD's boxes.)
       for (let k = 0; k < order.length; k++) oh.push(ROW_HH * 2 - 6 + up[k] * LINE_PX);
       // (Round 12, q2, the critics' second recheck t2: every line inside the screen's top edge until the row goes.)
