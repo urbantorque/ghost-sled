@@ -414,10 +414,10 @@ export class ArchTags {
   /** Round 12 (q5, qa's second fault): the gate whose row's reserve is on. It holds while the reckoning would ask for it
    *  within a second (voice.ts rowReserveOn): a draft's pull reckoned in and then out again no longer opens a gap a race's
    *  pill comes up in, its 1.5 s then holding the row (Gablefall, a first visit's run 3: the reserve on at 0.53 s on a
-   *  draft, off at 0.73 as it ended, the pill up at 0.93, the row due at 2.02 and up at 2.62). A fall lets it go, no reserve while the rider is down (the
-   *  critic's M1: held to the due, a fall in the window held it through the fall and the get-up, seconds of race words,
-   *  relabels and a pill's change of rider let go or refused), and so does a frame with no tags (clear: a crash's results,
-   *  so a revive asks afresh). */
+   *  draft, off at 0.73 as it ended, the pill up at 0.93, the row due at 2.02 and up at 2.62). A fall lets it go, with no
+   *  reserve while the rider is down (the critic's M1: held to the due, a fall in the window held it through the fall and
+   *  the get-up, seconds of race words, relabels and a pill's change of rider let go or refused; and n1), and so does a
+   *  frame with no tags (clear: a crash's results, so a revive asks afresh). */
   private reserveGate: CharmGate | null = null;
   private coastCourse: Course | null = null;
   private coastTo(course: Course, gz: number, riderZ: number, dz: number, speed: number): number {
