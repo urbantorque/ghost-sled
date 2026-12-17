@@ -39,6 +39,7 @@ must decide and what needs a person are at the end.
     round 11's session (`scripts/playtest/r11-qa.js`) brought to round 12's screens. See section 1.
   - `qa-digest.mjs`: the matrix, Backspace, the console, the SDK's calls, the HUD's words by run, as markdown.
   - `qa-oldsave.cjs` and `qa-records.ts` (section 3); `qa-run.sh` runs a node probe inside a hold of the slot.
+  - `qa-stair2.cjs` (17:20): q4's stair on fresh upright pages with no notch (`shots/r12/qa/stair2/`).
   - `qa-recheck.cjs` (17:13 to 17:16): what the matrix left open, on round 11 and the candidate: an old save's title
     at 907x510, the title at 320x568, Settings' focus, and the paid line read every frame (`shots/r12/qa/recheck/`).
   - `qa-mkfix.ts`: the fixtures moved to today (`shots/r12/qa/fixtures/`).
@@ -81,11 +82,13 @@ under 12 px, words cut or over words, controls out of sight, touch targets) and 
   title's Ride in all nine.
 - **The paid chip never stood beside its own paid line** in any of the nine, and in the recheck the line came on each
   pay with the chip gone (item 8 below).
-- **The stair of tags on the narrowest phone (q4):** at 390x844 and at 320x568 the first gate's three tags stand as a
-  stair, the leftmost arch's tag on top, each whole inside the screen (`chrome-land844-stair-390-row.png`,
-  `chrome-land844-stair-320-row.png`; the tag rows' order and arches in the JSON's `stair`). Read on the stills.
-  The session kept the sideways phone's 47 px side insets when it stood the page upright, so the frame was narrower
-  than a real phone's (item 7 below).
+- **The stair of tags on the narrowest phone (q4):** Lanternfall's first gate, each tag whole inside the screen, read on
+  the stills. In fresh upright pages with no notch (`scripts/r12/qa-stair2.cjs`, 17:20, `shots/r12/qa/stair2/`): at
+  320x568 the three tags stand as a stair of three lines, the leftmost arch's tag on top (`stair-320-row.png`); at
+  390x844 they take two lines, the middle arch's tag above and the outer two below, each over its own side
+  (`stair-390-row.png`). Every box inside the screen as the row rises and 1.2 s on (`stair2.json`). The phone
+  session's stills (`chrome-land844-stair-390-row.png`, `-320-row.png`) show three-line stairs at both sizes, but
+  that session kept the sideways phone's 47 px side insets when it stood the page upright (item 7 below).
 - **The gate's row from 3.3 s (q4)** holds on the ground. Of 55 rows not carried past by the script, 49 stood 3.17 s or
   more before their gate (3.17 to 8.33 s; the watch samples every 100 ms). Lanternfall's first gate at 575 m: 3.58 to
   4.12 s in all nine. The short ones are under "what failed".
@@ -135,8 +138,8 @@ under 12 px, words cut or over words, controls out of sight, touch targets) and 
 7. **Withdrawn: the narrowest phone's title.** The phone session's stills at 320x568 cut the mountains' names
    ("Pinecre", "Frostfa" and four more), and at 390x844 "Lanternfall". That is my session: it keeps the sideways phone's notch,
    47 px each side, when it stands the page upright. A fresh 320x568 page with no notch has every name whole, on both
-   rounds (`recheck/r12-B-title-320.png`, `recheck/r11-B-title-320.png`). The stair's stills carry the same 94 px
-   less, so the stair passed in a narrower frame than a real phone's.
+   rounds (`recheck/r12-B-title-320.png`, `recheck/r11-B-title-320.png`). The stair's stills carried the same 94 px
+   less; a pass with no notch is in "what passed" above.
 8. **Withdrawn: the paid line.** In the matrix the word log never read a "Combo +N" line: 53 pays, the chip saying each
    figure alone. A recheck that reads every frame, on a mid-50 run ridden by keys for 45 s with no carry
    (`scripts/r12/qa-recheck.cjs`), saw 3 pays and 3 "Combo" lines, none beside its chip's figure
@@ -453,8 +456,7 @@ Ride's scroll, and the touch controls.
 - **The matrix's mid runs are carried by the script** at a fixed speed, so their words, pays and rows are not a
   player's. The recheck rode one run by keys with no carry; a longer ridden pass would say more about the paid line and
   the crash line.
-- **My session's stair** stood the phone upright with the sideways notch kept (94 px less wide). A pass at 390x844 and
-  320x568 with no notch would read the stair in a real phone's frame.
+- **The stair** was read at 390x844 and 320x568 on Lanternfall's first gate only, carried at 30 m/s.
 
 ## For the main lane
 
