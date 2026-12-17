@@ -234,14 +234,22 @@ export function shortSpot(view: { w: number; h: number }, mo: Box | null, col: B
   return besideSpot(view, mo, col);
 }
 
-/** The card's place on the moment's side, clear of the column (shortSpot's, on any frame held sideways). */
+/** The card's place on the moment's side, clear of the column (shortSpot's, on any frame held sideways). Under the
+ *  moment, its height what is left (fpscard.css), down to the least it keeps (CARD_LEAST); over it only where not even
+ *  that is left. (Round 12, q5, qa's fault 4: at 844x390 a verdict's line left 171 px under the moment, under
+ *  SPOT_LEAST, and the card stood over the place, the time and the verdict.) */
 export function besideSpot(view: { w: number; h: number }, mo: Box | null, col: Box | null): Spot {
   const right = col !== null && col.left + col.right < view.w;
   const x = mo ? (right ? view.w - mo.right : mo.left) : SPOT_GAP;
   const top = mo ? mo.top : SPOT_GAP;
   const under = mo ? mo.bottom + SPOT_GAP : top;
   const room = (col ? (right ? view.w - x - col.right : col.left - x) : view.w - 2 * x) - SPOT_GAP;
-  return { side: right ? 'right' : 'left', x: Math.round(x), top: Math.round(view.h - under - top >= SPOT_LEAST ? under : top), room: Math.max(0, Math.floor(room)) };
+  return { side: right ? 'right' : 'left', x: Math.round(x), top: Math.round(view.h - under - top >= CARD_LEAST ? under : top), room: Math.max(0, Math.floor(room)) };
+}
+
+/** Whether two boxes meet. */
+function meets(a: Box, b: Box): boolean {
+  return a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
 }
 
 /** Where the card stands: `beside` the column (`spot`); in its `corner`, top right, its height kept to `maxH` where
@@ -264,6 +272,12 @@ const CARD_LEAST = 120;
  * a second row of buttons, and Send it back a third, each lifting Ride about 52 px); with too little room there it goes
  * beside the column. Upright, the moment stands across the top and the column at the foot: the card stands in the band
  * between them, under the moment, down to a gap above Ride, or from the top over the moment where that band is short.
+ *
+ * Round 12 (q5, qa's fault 4): the card never stands over the moment (the place, the word, the time and the verdict)
+ * where the least it keeps fits under it. A mirrored run's moment stands top right, in the card's corner, and the corner
+ * was tried against Ride alone (1920x1080 and 1080x607 mirrored: "First down the mo..." cut); there the card goes beside
+ * the column, under the moment. Under the moment, on a short frame or upright, it stands down to CARD_LEAST, its rows
+ * scrolled (844x390: over the moment, the place and the verdict under it).
  */
 export function cardPlace(view: { w: number; h: number }, corner: Box, mo: Box | null, col: Box | null, ride: Box | null): Place {
   const short = shortSpot(view, mo, col);
@@ -272,9 +286,10 @@ export function cardPlace(view: { w: number; h: number }, corner: Box, mo: Box |
   if (view.w <= view.h) {
     const foot = limit ?? view.h - SPOT_GAP;
     const under = mo ? mo.bottom + SPOT_GAP : corner.top;
-    const top = foot - under >= SPOT_LEAST ? under : corner.top;
+    const top = foot - under >= CARD_LEAST ? under : corner.top;
     return { kind: 'band', spot: null, top: Math.round(top), maxH: Math.max(CARD_LEAST, Math.floor(foot - top)) };
   }
+  if (mo !== null && meets(mo, corner)) return { kind: 'beside', spot: besideSpot(view, mo, col), top: null, maxH: null };
   const shares = ride !== null && ride.left < corner.right && ride.right > corner.left;
   if (!shares || limit === null) return { kind: 'corner', spot: null, top: null, maxH: null };
   const room = limit - corner.top;
@@ -354,6 +369,19 @@ export class FpsCard {
   /** What had focus as the card came (the results' own). */
   private before: HTMLElement | null = null;
   private readonly onResize = (): void => this.place();
+  /** (Round 12, q5, qa's fault 5: Escape and Backspace close the card as the top surface wherever focus is. The card's
+   *  own keys reached it only with focus inside it, and it takes none as it comes: on a mirrored run's results, focus
+   *  on Ride or on the page, Backspace left it up. On the window's bubbling phase, after the page's own back (ui.ts,
+   *  whose listener comes first): a sheet, a room or Details over the card closes first and takes the key; the card
+   *  then stands under nothing.) */
+  private readonly onKey = (e: KeyboardEvent): void => {
+    if ((e.code !== 'Escape' && e.code !== 'Backspace') || e.repeat || e.defaultPrevented || !this.card) return;
+    // (A field being typed in keeps Backspace, as ui.ts's back has it.)
+    const t = e.target as HTMLInputElement | null;
+    if (e.code === 'Backspace' && t && (t.isContentEditable || (t.tagName === 'INPUT' && t.type !== 'range' && t.type !== 'checkbox'))) return;
+    e.preventDefault();
+    this.close();
+  };
   /** (A frame taken across a hidden tab is no frame of the run, nor of the corner's: framereport.ts RunWatch.gap.) */
   private readonly onVisibility = (): void => {
     this.watch.gap();
@@ -467,6 +495,7 @@ export class FpsCard {
     document.body.appendChild(this.card);
     this.place();
     window.addEventListener('resize', this.onResize);
+    window.addEventListener('keydown', this.onKey);
     if (this.said) this.said.textContent = tf('fps.arrived');
   }
 
@@ -507,6 +536,7 @@ export class FpsCard {
     this.card.remove();
     this.card = null;
     window.removeEventListener('resize', this.onResize);
+    window.removeEventListener('keydown', this.onKey);
     if (this.said) this.said.textContent = '';
   }
 }
