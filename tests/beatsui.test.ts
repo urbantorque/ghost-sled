@@ -2828,7 +2828,7 @@ describe("The critics' recheck (q1)", () => {
     const hooks: Hooks[] = [];
     const real = voice.event.bind(voice);
     const spy = vi.spyOn(voice, 'event').mockImplementation((ask: Ask, h?: Hooks) => {
-      if (/Mission complete/.test(ask.words)) hooks.push(h ?? {});
+      if (/Mission complete/.test(ask.words ?? '')) hooks.push(h ?? {});
       return real(ask, h as never);
     });
     s.notices.toast('Mission complete', 'mission', 'Pass 3 ghosts');
