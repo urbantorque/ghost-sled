@@ -54,11 +54,11 @@ four sizes, by the same inputs. Each session is a first visit (three runs), a si
 on Lanternfall and Ember, the midgame ad, the rewarded offer, Details, the rooms), `?fps` both ways round, and the
 Gablefall title reel. The phone session also rides the stair at 390x844 and 320x568, held upright.
 
-Times: Chrome 907 15:31 to 15:39 and Chrome 800 15:40 to 15:48, on mains. The laptop came off mains at 15:48 (the
-owner's doing, not mine). Nothing in the matrix is a time to compare, so the sessions went on on battery at 89 to 100%,
-the power written in `shots/r12/qa/batch-rest2.log` beside each take: Chrome 1920, 1080 and the phone, then Edge 907. On
-mains again from 16:35: Edge 1920, 800 and 1080 (to 17:00). Free memory 2.6 to 5.3 GB at every take. No other Playwright
-browser was open at any take. Each session took 443 to 548 s.
+Times: Chrome 907 15:31 to 15:39 and Chrome 800 15:40 to 15:48, on mains. The laptop came off mains at 15:48. Nothing in
+the matrix is a time to compare, so the sessions went on on battery at 89 to 100%, the power written in
+`shots/r12/qa/batch-rest2.log` beside each take: Chrome 1920, 1080 and the phone, then Edge 907. On mains again from
+16:35: Edge 1920, 800 and 1080 (to 17:00). Free memory 2.6 to 5.3 GB at every take. No other Playwright browser was open
+at any take. Each session took 443 to 548 s.
 
 What I looked at myself: the stills named below, and every flagged screen's still. The rest is the script's audit (type
 under 12 px, words cut or over words, controls out of sight, touch targets) and its word log. The digest is
@@ -66,9 +66,11 @@ under 12 px, words cut or over words, controls out of sight, touch targets) and 
 
 ### What passed
 
-- **The audit flags nothing real on the game's own screens** in eight of nine sessions. The one flag every session
-  shows, the switch veil's "Lanternfall" over "The town of lanterns", is the italic title's box reaching into the line
-  under it; the still is clean (as on 15 December). The phone's and `?fps`'s flags are below.
+- **The audit flags nothing real on the game's own screens,** in all nine. The one flag every session shows, the switch
+  veil's "Lanternfall" over "The town of lanterns", is the italic title's box reaching into the line under it; the still
+  is clean (as on 15 December). The `?fps` card's flags are item 4 below; the phone's title flags at 320 are my
+  session's (item 7); its "Crouching is faster" over "Release to jump" at 5 s is one lesson leaving under the next (the
+  still shows only the new one, `chrome-land844-first-run1-5s.png`).
 - **Backspace closed every surface it should** in all nine: Daily and Cup, Progress, Settings (from the title and over
   the pause card), How to Ride (back to Settings and back to the pause card), the garage, photo mode, Watch Your Run,
   Details, the Almanac and The Twelve. It does nothing on the title and the results and leaves the pause card up, as
