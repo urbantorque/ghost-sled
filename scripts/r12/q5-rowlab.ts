@@ -6,10 +6,14 @@
 // every 0.1 s of the ride to the gate, the shortest lead any pill leaves it.
 //
 //   node --import tsx --import ./scripts/r12/f3-viteenv.mjs scripts/r12/q5-rowlab.ts [--gate 0|1] [--json out.json]
+//        [--recks air] [--nopill] [--secs 30]
+// `--recks air`: the critic's item 3 question, the flight's allowance (AIR_READY) at 4 (today), 6 and 7: each row's lead
+// with no pill, the rows due in the air apart. `--nopill`: no pill asked (the leads only). `--secs`: how long a ride may
+// run to its gate (the second gate needs about 60 to 100 s).
 import { writeFileSync } from 'node:fs';
 import { Bot } from '../../src/bot/bot';
 import { RANK, rowDue, rowReserveDue, Voice, type Ask } from '../../src/game/voice';
-import { AIR_READY, COAST_REACH_M, rowSpeed } from '../../src/render/archtags';
+import { AIR_READY, COAST_REACH_M, DASH_READY, ROW_EXTRA_MAX, rowSpeed } from '../../src/render/archtags';
 import { MOUNTAINS } from '../../src/sim/mountains';
 import { coastFrom, coastTable } from '../../src/sim/moments';
 import { ACTION_BIT, packInput, SPIRIT_BIT } from '../../src/sim/input';
@@ -63,6 +67,23 @@ interface Reck {
 }
 /** The reserve's reckoning with a flight's headroom on the snow (what a take-off would add to the row's speed). */
 const flightRoom = (sim: Any): number => rowSpeed(sim) + (sim.s.grounded && !(sim.s.tumble > 0) ? AIR_READY : 0);
+/** The row's speed with a flight's allowance of `a` m/s for its landing (rowSpeed's, AIR_READY there): the same sum, the
+ *  allowance only changed. A dash ready (8) is the larger at any allowance up to 8, and a pool and wake of 12 or more
+ *  leave no room; Ember Step's cheaper dash in the air is read as on the snow (a lab's approximation). */
+const airAs = (a: number) => (sim: Any): number => {
+  const s = sim.s;
+  if (s.grounded || s.tumble > 0) return rowSpeed(sim);
+  const like = (o: Any): Any => ({ s: { ...s, grounded: true, tumble: 0, ...o }, mood: sim.mood, has: (id: number) => sim.has(id), hasPair: () => false, tick: sim.tick, perfectTick: sim.perfectTick });
+  const was = rowSpeed(like({ lantern: 0 })) - s.speed;
+  const withDash = rowSpeed(like({})) - s.speed;
+  if (was >= ROW_EXTRA_MAX) return s.speed + was;
+  return s.speed + Math.max(was, Math.min(was + (withDash > was ? Math.max(DASH_READY, a) : a), ROW_EXTRA_MAX));
+};
+const AIR_RECKS: Reck[] = [
+  { name: 'air4', speed: airAs(AIR_READY) },
+  { name: 'air6', speed: airAs(6) },
+  { name: 'air7', speed: airAs(7) },
+];
 const RECKS: Reck[] = [
   { name: 'today', speed: (sim) => rowSpeed(sim) },
   { name: 'hold1.5', speed: (sim) => rowSpeed(sim), latch: 90 },
@@ -93,15 +114,16 @@ interface Out {
 function ride(m: (typeof MOUNTAINS)[number], pilot: string, input: (sim: Any, ms: number) => number, bot?: (sim: Any) => Any): Out | null {
   const sim = new Sim(cfg(m.seed)) as Any;
   const g = sim.charmGates[GATE];
-  if (!g || g.lane >= 0 || !g.offers.some((o: number) => o >= 0)) return null;
+  // (A second gate's offers are drawn as the first is taken: its row's timing is read all the same.)
+  if (!g || g.lane >= 0 || (GATE === 0 && !g.offers.some((o: number) => o >= 0))) return null;
   const b = bot ? bot(sim) : null;
   const table = coastTable(sim.course, g.z - COAST_REACH_M, g.z, true);
   const tracks: Record<string, Track[]> = {};
-  const gateTicks = 60 * 30;
+  const gateTicks = 60 * +opt('secs', '30');
   for (const r of RECKS) {
     tracks[r.name] = [];
     // (One Voice with no pill, then one with a pill asked from each 0.1 s.)
-    for (let f = -1; f < gateTicks; f += f < 0 ? 1 : 6) {
+    for (let f = -1; f < (argv.includes('--nopill') ? 0 : gateTicks); f += f < 0 ? 1 : 6) {
       const v = new Voice();
       v.start(3);
       tracks[r.name].push({ v, pillFrom: f, standAt: -1, dueAt: -1, pillAt: -1 });
@@ -186,7 +208,7 @@ export function main(recks: Reck[] = RECKS): Out[] {
 }
 
 if (process.argv[1] && process.argv[1].endsWith('q5-rowlab.ts')) {
-  const all = main();
+  const all = main(opt('recks', '') === 'air' ? AIR_RECKS : RECKS);
   for (const o of all) {
     const cells = Object.entries(o.recks).map(([k, r]) => `${k}: due ${r.dueT.toFixed(2)} s z ${r.dueZ} v ${r.dueV}${r.dueAir ? ' air' : ''} lead ${r.lead} pill-min ${r.minPill} (from ${r.minPillFrom.toFixed(1)}) res ${r.resT.toFixed(2)}`);
     console.log(`${o.m.padEnd(10)} ${o.pilot.padEnd(9)} gate ${o.gz} at ${o.gateT.toFixed(2)} s | ${cells.join(' | ')}`);
@@ -200,6 +222,16 @@ if (process.argv[1] && process.argv[1].endsWith('q5-rowlab.ts')) {
     const leads = rs.map((r) => r.lead).filter((l) => l > 0);
     const mean = (xs: number[]): number => (xs.length ? xs.reduce((p, q) => p + q, 0) / xs.length : NaN);
     console.log(`${name.padEnd(10)} rides ${rs.length}: a pill leaves under 3 s on ${short}, shortest ${Math.min(...rs.map((r) => r.minPill)).toFixed(2)} s; lead with no pill ${Math.min(...leads).toFixed(2)} to ${Math.max(...leads).toFixed(2)} s; the reserve holds ${Math.min(...hold).toFixed(2)} to ${Math.max(...hold).toFixed(2)} s, mean ${mean(hold).toFixed(2)} s`);
+  }
+  // (The critic's item 3: each allowance's leads, the rows due in the air apart from those on the snow.)
+  if (opt('recks', '') === 'air') {
+    for (const name of Object.keys(all[0]?.recks ?? {})) {
+      const rs = all.map((o) => ({ o, r: o.recks[name] })).filter((x) => x.r.lead > 0);
+      const air = rs.filter((x) => x.r.dueAir).map((x) => x.r.lead).sort((p, q) => p - q);
+      const gnd = rs.filter((x) => !x.r.dueAir).map((x) => x.r.lead).sort((p, q) => p - q);
+      const fmt = (xs: number[]): string => (xs.length ? `${xs.length} rows, ${xs[0].toFixed(2)} to ${xs[xs.length - 1].toFixed(2)} s, under 3 s ${xs.filter((l) => l < 3).length}, over 5 s ${xs.filter((l) => l > 5).length}` : 'none');
+      console.log(`${name}: in the air ${fmt(air)} [${air.map((l) => l.toFixed(2)).join(' ')}]; on the snow ${fmt(gnd)}`);
+    }
   }
   const j = opt('json', '');
   if (j) writeFileSync(j, JSON.stringify(all, null, 1));
