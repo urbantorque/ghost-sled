@@ -416,6 +416,17 @@ const FINISH_FOV = 60;
 const FINISH_NDC = -0.38;
 /** Held on the rider, it creeps on round this fast (radians per second), so the hold is never a still. */
 const FINISH_CREEP = 0.035;
+/** Round 12 (q5, qa's eighth fault): in a wide frame, the results' words over the rider's column (ChaseCamera.wordsBox)
+ *  take the rider lower in the frame until the top of its hat (FINISH_HEAD_M over its feet, arms up beside it) stands
+ *  FINISH_WORDS_PAD (NDC) under them, by at most FINISH_LOW_MAX (NDC: the sled stays on the screen, its runners about
+ *  0.4 under the aim), eased at FINISH_LOW_EASE a second. At 800x450 "A new best time, 102.1 s quicker" ran over the hat.
+ *  (The head's height read off the standing rider at 800x450: two metres over its feet is its face, its highest mesh's box
+ *  2.68, the pompom's top about 2.5 in the picture.) */
+const FINISH_HEAD_M = 2.6;
+const FINISH_HEAD_HALF = 0.12;
+const FINISH_WORDS_PAD = 0.04;
+const FINISH_LOW_MAX = 0.4;
+const FINISH_LOW_EASE = 3;
 /** Section entrances: the kind of course RISE_AHEAD metres ahead changing (into anything but a
  *  cruise) lifts the lens RISE_UP metres and back RISE_OUT over RISE_S seconds, then settles. */
 const RISE_AHEAD = 34;
@@ -645,6 +656,11 @@ export class ChaseCamera {
   private finUp = 0;
   private finSide = 1;
   private finRes = 0;
+  /** Round 12 (q5): how far the results' words have taken the rider down the frame (NDC), eased (finishLow). */
+  private finLow = 0;
+  private readonly headProbe = new Vector3();
+  /** Round 12 (q5): the results' words (NDC, the lens's own way round), set by the world each frame, null with none. */
+  wordsBox: Readonly<{ x0: number; x1: number; y1: number }> | null = null;
   /** Section entrances: the section ahead last seen (its start, sim z) and the rise's seconds left. */
   private riseFrom = NaN;
   private riseLeft = 0;
@@ -1556,6 +1572,7 @@ export class ChaseCamera {
     if (!this.finSeeded) {
       this.finSeeded = true;
       this.finT = 0;
+      this.finLow = 0;
       this.photoK = this.photoA = 0;
       const dx = this.pos.x - t.pos.x;
       const dz = this.pos.z - t.pos.z;
@@ -1637,7 +1654,21 @@ export class ChaseCamera {
     const off = portrait ? 0 : Math.atan(0.5 * tanHalfW) * this.finRes;
     const elev = Math.atan2(t.pos.y + 0.7 - desired.y, Math.hypot(focus.x - desired.x, focus.z - desired.z));
     const ndc = portrait ? MathUtils.lerp(-0.2, 1 - this.heroBand * BAND_AIM, this.finRes) : MathUtils.lerp(FINISH_NDC, -0.14, this.finRes);
-    this.aimAt(lookAt, desired, toward + off, elev, ndc);
+    this.aimAt(lookAt, desired, toward + off, elev, ndc - (portrait ? 0 : this.finishLow(t, dt)));
+  }
+
+  /** Round 12 (q5): how far down the frame the results' words take the rider (NDC), eased: the top of its hat, read off
+   *  last frame's picture, under the words' foot wherever they stand over it. A wide frame only (a phone's results card
+   *  leaves the rider its own band, heroBand). */
+  private finishLow(t: CamTarget, dt: number): number {
+    const b = this.wordsBox;
+    let want = 0;
+    if (b !== null && this.finRes > 0.5) {
+      const p = this.headProbe.set(t.pos.x, t.pos.y + FINISH_HEAD_M, t.pos.z).project(this.camera);
+      if (p.z < 1 && p.x > b.x0 - FINISH_HEAD_HALF && p.x < b.x1 + FINISH_HEAD_HALF) want = MathUtils.clamp(this.finLow + p.y - (b.y1 - FINISH_WORDS_PAD), 0, FINISH_LOW_MAX);
+    }
+    this.finLow += (want - this.finLow) * (1 - Math.exp(-Math.max(0, dt) * FINISH_LOW_EASE));
+    return this.finLow;
   }
 
   /** The section entrance lift's weight: a quick rise and a slow settle over RISE_S seconds. */

@@ -143,11 +143,15 @@ async (page) => {
       await page.setViewportSize({ width: w, height: h });
       await fresh();
       await run1();
+      out.sizes[key] = {};
+      for (let n = 2; n <= 4; n++) {
       await again();
+      await wait(100);
       const info = await page.evaluate(() => { const r = window.__gs.run; return { m: window.__gs.mountain.id, gates: r.sim.charmGates.map((g) => Math.round(g.z)) }; }).catch(() => null);
       const up = await page.waitForFunction(() => window.__gs.world.archTags.nRects > 0, null, { timeout: 12000, polling: 16 }).then(() => true).catch(() => false);
       const frames = [];
-      if (!up) out.notes.push(`${key}: no row in 12 s`);
+      const run = `run${n}-${info ? info.m : ''}`;
+      if (!up) out.notes.push(`${key} ${run}: no row in 12 s`);
       else {
         const t0 = Date.now();
         let k = 0;
@@ -161,7 +165,7 @@ async (page) => {
           }).catch(() => null);
           if (!f) break;
           frames.push(f);
-          if (k % 2 === 0) f.still = await shot(`${key}-row-${String(k).padStart(2, '0')}-${f.t.toFixed(2)}s`);
+          f.still = await shot(`${key}-${run}-row-${String(k).padStart(2, '0')}-${f.t.toFixed(2)}s`);
           k++;
           if (f.gz !== null && f.z >= f.gz - 0.5) break;
           if (f.n === 0 && k > 3) break;
@@ -170,7 +174,11 @@ async (page) => {
       }
       // (Each frame's tags: any whose box leaves the screen while its arch is on it.)
       const off = frames.filter((f) => f.rects.some(([x0, x1]) => x0 < 0 || x1 > f.w)).map((f) => ({ t: f.t, rects: f.rects, xs: f.xs }));
-      out.sizes[key] = { info, frames, off };
+      out.sizes[key][run] = { info, frames, off };
+      if (info && info.m === (c.mtn || 'frostfang')) break;
+      step = `${key} ${run}-finish`;
+      await toResults();
+      }
     }
   }
 
@@ -252,7 +260,7 @@ async (page) => {
       step = `pass${pass}`;
       await fresh();
       await run1();
-      for (const n of [2, 3]) {
+      for (const n of [2, 3, 4]) {
         await again();
         const label = `p${pass}-run${n}`;
         await hook(label);
@@ -266,6 +274,7 @@ async (page) => {
         out.sizes[label].trace = await page.evaluate((l) => (window.__q5T || {})[l] || [], label).catch(() => []);
         step = `${label}-finish`;
         await toResults();
+        if (out.sizes[label].m === (c.mtn || 'gablefall')) break;
       }
     }
   }
@@ -367,9 +376,12 @@ async (page) => {
           return [Math.round(q.left), Math.round(q.top), Math.round(q.right), Math.round(q.bottom)];
         };
         const vis = (s) => Array.from(document.querySelectorAll(s)).filter((e) => e.checkVisibility());
-        const logo = vis('[class*=logo]').map(r);
-        const chips = vis('.gs9-chip').map(r);
-        return { logo, chips };
+        const logo = vis('.gs9-t > .gs-logo').map(r);
+        const chips = vis('.gs9-t .gs9-chip').map(r);
+        const doors = vis('.gs9-t .gs9-door').map((e) => [e.getAttribute('data-fk'), ...r(e)]);
+        // (The chips' top against the logo's foot: over it when the first is less.)
+        const gap = logo[0] && chips.length ? Math.min(...chips.map((q) => q[1])) - logo[0][3] : null;
+        return { logo, chips, doors, gap, doorRows: new Set(doors.map((d) => d[2])).size };
       }).catch(() => null);
       out.sizes[key] = { ...b, still: await shot(`${key}-title`) };
     }
@@ -399,7 +411,32 @@ async (page) => {
             return [Math.round(q.left), Math.round(q.top), Math.round(q.right), Math.round(q.bottom)];
           };
           const rs = window.__gs.world.riderScreen;
-          return { mo: r('.gs9-mo'), vd: r('.gs9-mo-vd'), col: r('.gs9-col'), rider: rs ? [Math.round(rs.x), Math.round(rs.y)] : null, text: (document.querySelector('.gs9-mo')?.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 120) };
+          // (The lens's own reading: its mode, how far the words took the rider down, the words' box and the head's
+          // point as it projected them (NDC); and the rider's highest mesh corner over its root, projected, for the
+          // head's true height.)
+          const w = window.__gs.world;
+          const cam = w.cam;
+          let top = -Infinity;
+          let topP = null;
+          try {
+            w.rider.root.updateMatrixWorld(true);
+            w.rider.root.traverse((o) => {
+              if (!o.isMesh || !o.visible || !o.geometry) return;
+              const g = o.geometry;
+              if (!g.boundingBox) g.computeBoundingBox();
+              const bb = g.boundingBox.clone().applyMatrix4(o.matrixWorld);
+              if (bb.max.y > top) {
+                top = bb.max.y;
+                const c = bb.getCenter(o.position.clone());
+                c.y = bb.max.y;
+                topP = c.project(cam.camera);
+              }
+            });
+          } catch (e) { top = String(e); }
+          const root = w.rider.root.position;
+          const nd = (p) => (p ? [Math.round(p.x * 1000) / 1000, Math.round(p.y * 1000) / 1000] : null);
+          const lens = { mode: cam.mode, finLow: cam.finLow, finRes: cam.finRes, box: cam.wordsBox ? { ...cam.wordsBox } : null, head: nd(cam.headProbe), rootY: root.y, top, topNdc: nd(topP), topPx: topP ? Math.round(((1 - topP.y) / 2) * innerHeight) : null };
+          return { mo: r('.gs9-mo'), vd: r('.gs9-mo-vd'), col: r('.gs9-col'), rider: rs ? [Math.round(rs.x), Math.round(rs.y)] : null, lens, text: (document.querySelector('.gs9-mo')?.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 120) };
         }).catch(() => null);
         runs.push({ n, ...b, still: await shot(`${key}-results${n}`) });
       }
@@ -410,4 +447,4 @@ async (page) => {
   out.console = msgs;
   out.shots = shots.length;
   return JSON.stringify(out);
-};
+}

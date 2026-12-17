@@ -385,6 +385,12 @@ export class UI implements GameUI {
     return this.occ;
   }
 
+  /** Round 12 (q5): the results' words (their moment's box, CSS px, and whether the results stand turned over) while the
+   *  results stand, measured after a layout (results.ts wordsBox), for the finish shot (world.ts FrameView.words). */
+  resultsWords(): Readonly<{ x0: number; x1: number; y1: number; flipped: boolean }> | null {
+    return this.results?.wordsBox() ?? null;
+  }
+
   mirrorRect(): { x: number; y: number; w: number; h: number } | null {
     if (this.occDirty && !this.occRO) this.measureOcc();
     return this.hud ? this.hud.mirrorRect() : null;

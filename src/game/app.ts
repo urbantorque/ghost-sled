@@ -5309,6 +5309,8 @@ export class App {
       occluders: this.ui.occluders(),
       // Where the HUD hung the avalanche mirror (top-centre, over its danger meter); null with no chase.
       mirror: this.ui.mirrorRect(),
+      // (Round 12, q5: the results' words, for the finish shot to keep the rider's head under them.)
+      words: this.phase === 'results' ? this.ui.resultsWords() : null,
       // The ghost the rival pill names.
       rival: this.phase === 'run' ? out.rival : null,
       // At the head of the field on this frame: the town saves its biggest shells for a rider who is winning.

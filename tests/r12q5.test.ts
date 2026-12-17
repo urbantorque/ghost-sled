@@ -6,6 +6,8 @@ import { NEWS_MS, NEWS_SETTLE_MS, RANK, ROW_LEAD_S, Voice, type Ask } from '../s
 import { PAID_LINE_WAIT_MS } from '../src/ui/fx';
 import { sheetGivesBack } from '../src/ui/kit9';
 import { Title } from '../src/ui/title';
+import { Vector3 } from 'three';
+import { ChaseCamera } from '../src/render/camera';
 
 // ------------------------------------------------------------------------------- item 1: the row inside the edges
 
@@ -289,5 +291,83 @@ describe("item 2: a race's pill just come no longer holds the gate's row back (a
     const src = readFileSync('src/render/archtags.ts', 'utf8');
     expect(src).toMatch(/if \(!due && \(g === this\.reserveGate \|\| rowReserveDue\(dz, speed, secs\)\)\) \{\s+this\.reserveGate = g;\s+voice\.reserve\(RANK\.row\);/);
     expect(src).toMatch(/if \(!voice\.state\(this\.rowAsk\)\) \{[^}]*voice\.reserve\(RANK\.row\);\s+continue;/);
+  });
+});
+
+// ------------------------------------------------------------------------------- item 6: the results' words and the hat
+
+describe("item 6: in a wide frame the finish shot keeps the rider's hat under the results' words (camera.ts finishLow)", () => {
+  type Any = any; // eslint-disable-line @typescript-eslint/no-explicit-any
+  /** A lens as the finish shot holds it on the results at 800x450 (FOV 60, the rider 5.2 m off, level with the lens at
+   *  1.5 m), the rider in the left column at NDC x -0.5. Its hat's top (2.6 m) projects at NDC y 0.366. */
+  const lens = (box: { x0: number; x1: number; y1: number } | null, res = 1): Any => {
+    const cam = new ChaseCamera() as Any;
+    const c = cam.camera;
+    c.fov = 60;
+    c.aspect = 800 / 450;
+    c.position.set(0, 1.5, 5.2);
+    c.lookAt(0, 1.5, 0);
+    c.updateProjectionMatrix();
+    c.updateMatrixWorld(true);
+    cam.finRes = res;
+    cam.wordsBox = box;
+    return cam;
+  };
+  const x = -0.5 * 5.2 * Math.tan(Math.PI / 6) * (800 / 450);
+  const t = { pos: new Vector3(x, 0, 0) };
+  const hat = 1.1 / 5.2 / Math.tan(Math.PI / 6);
+
+  it('words over the hat take the rider down until the hat stands 0.04 under them, eased over about a second', () => {
+    const want = hat - (0.25 - 0.04);
+    // (Eased: a frame's step is a twentieth of the way.)
+    const first = lens({ x0: -0.97, x1: -0.01, y1: 0.25 }).finishLow(t, 1 / 60);
+    expect(first).toBeGreaterThan(0);
+    expect(first).toBeLessThan(want * 0.1);
+    const cam = lens({ x0: -0.97, x1: -0.01, y1: 0.25 });
+    expect(cam.finishLow(t, 10)).toBeCloseTo(want, 5);
+    // (Once the aim has taken the rider down by as much, its hat at the words' foot less the pad, it holds there.)
+    const lowered = { pos: new Vector3(x, 1.5 + (0.25 - 0.04) * 5.2 * Math.tan(Math.PI / 6) - 2.6, 0) };
+    expect(cam.finishLow(lowered, 10)).toBeCloseTo(want, 5);
+  });
+
+  it('by at most 0.4: the sled stays on the screen', () => {
+    const cam = lens({ x0: -0.97, x1: -0.01, y1: -0.3 });
+    expect(cam.finishLow(t, 10)).toBeCloseTo(0.4, 5);
+  });
+
+  it('not when the words end over the hat, stand beside it, are gone, or the shot is still swinging to its column', () => {
+    expect(lens({ x0: -0.97, x1: -0.01, y1: 0.6 }).finishLow(t, 10)).toBe(0);
+    expect(lens({ x0: 0.2, x1: 0.9, y1: 0.25 }).finishLow(t, 10)).toBe(0);
+    expect(lens(null).finishLow(t, 10)).toBe(0);
+    expect(lens({ x0: -0.97, x1: -0.01, y1: 0.25 }, 0.4).finishLow(t, 10)).toBe(0);
+    // (Gone, it eases back.)
+    const cam = lens({ x0: -0.97, x1: -0.01, y1: 0.25 });
+    const low = cam.finishLow(t, 10);
+    cam.wordsBox = null;
+    expect(cam.finishLow(t, 1 / 60)).toBeLessThan(low);
+    expect(cam.finishLow(t, 10)).toBeCloseTo(0, 5);
+  });
+
+  it('the results measure the words once laid out, never per frame; the app sends them on the results only; the world turns them for a mirrored run', () => {
+    const res = readFileSync('src/ui/results.ts', 'utf8');
+    expect(res).toMatch(/new ResizeObserver\(/);
+    expect(res).toMatch(/return this\.layer\.open \? this\.moBox : null;/);
+    expect(readFileSync('src/game/app.ts', 'utf8')).toMatch(/words: this\.phase === 'results' \? this\.ui\.resultsWords\(\) : null,/);
+    const world = readFileSync('src/render/world.ts', 'utf8');
+    expect(world).toMatch(/const a = wd\.flipped \? this\.width - wd\.x1 : wd\.x0;/);
+    // (An upright phone's results card leaves the rider its own band: the shot is not lowered there.)
+    expect(readFileSync('src/render/camera.ts', 'utf8')).toMatch(/ndc - \(portrait \? 0 : this\.finishLow\(t, dt\)\)/);
+  });
+});
+
+// ------------------------------------------------------------------------------- item 8: the title's doors at 907x510
+
+describe("item 8: a short frame up to 960 px keeps the four doors in one row by their words (screens.css)", () => {
+  it('the doors drop their glyphs and wear the New badge on their corner up to 960 px wide and 560 px tall', () => {
+    const css = readFileSync('src/ui/screens.css', 'utf8');
+    const m = css.match(/@media \(min-aspect-ratio: 1\/1\) and \(max-height: 560px\) and \(max-width: 960px\) \{([\s\S]*?)\n\}/);
+    expect(m).not.toBeNull();
+    expect(m![1]).toMatch(/\.gs9-door > \.gs9-i \{\s+display: none;/);
+    expect(m![1]).toMatch(/\.gs9-new \{\s+position: absolute;/);
   });
 });

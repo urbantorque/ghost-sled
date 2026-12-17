@@ -1025,15 +1025,24 @@
   }
 }
 
-/* A short frame narrower than 900 px: the four doors keep one row by their words alone (their glyphs come back on a
-   wider frame; the Garage door keeps its gifts' glyph). Two rows of doors did not fit under the column at 800x450. */
-@media (min-aspect-ratio: 1/1) and (max-height: 520px) and (max-width: 900px) {
+/* A short frame up to 960 px wide: the four doors keep one row by their words alone (their glyphs come back on a wider
+   or taller frame; the Garage door keeps its gifts' glyph). Two rows of doors did not fit under the column at 800x450.
+   (Round 12, q5, qa's fifth fault: nor at 907x510, CrazyGames' usual frame, or 960x540, once the Garage door carried its
+   "New" and "595 gifts": the doors went to two rows and the column climbed into the logo, the chips over its "SLED". The
+   Garage's "New" rides on its door's corner, as on a phone on its side, so at 800x450 too the four keep one row.) */
+@media (min-aspect-ratio: 1/1) and (max-height: 560px) and (max-width: 960px) {
   .gs9-door > .gs9-i {
     display: none;
   }
 
   .gs9-door {
     padding: 0 0.85em;
+  }
+
+  .gs9-new {
+    position: absolute;
+    top: -6px;
+    right: -2px;
   }
 }
 
