@@ -8099,3 +8099,69 @@ for each run, set pieces as the peaks, and room on the GPU spent on a sharper pi
        Safari (the owner's word on WebKit), and "The crash slowed you" seen (a ridden crash that costs places). A fresh
        critic reads `q5`'s diff before its merge, and the sitting runs on what is merged. Round 11's worktree
        `r12-qa-r11` stays for the sitting, which builds round 11 from it (`notes/r12-briefs/sit.md`).
+
+487. **`q5` merged: every arch tag stays on screen at 907x510, a race pill no longer holds a gate's row back, and `qa`'s
+     smaller faults are mended; a row that rises in the air is left as it stands, on the lab's figures; the sitting
+     waits for a quiet machine** (`notes/r12-q5.md`; commits `93ee64ef` to `ccb046b2`, merge `3d871fe9`; 17 December
+     17:31 to 22:47, alone under 480, the lane stopped four times: by the 19:36 blue screen and by three ends of the
+     main session, none a crash).
+     - *Item 1, the row at the edge* (`archtags.ts` `keepTags`): a landscape row on one line is kept inside the edges
+       tag by tag, each 8 px in, a neighbour pushed only as far as the gap asks; a tag follows its arch out only from
+       24 m before the gate (14 m by its ramp's end). Before, a tag was off the screen in 22 of 23 frames at 907x510, 13
+       of 25 at 800x450 and 8 of 18 at 1080x607; after, every tag is whole from the rise at every size, the first off at
+       14.0 m (907), 7.2 (800), 9.0 (1080), 14.6 and 10.3 (844), never at 1920. A blind critic picked the new frame in 8
+       of 9 pairs; its one old pick, a tag held at an edge its arch had passed 71 m out, is what the ramp mends
+       (`cf0de868`).
+     - *Item 2, the pill* (`voice.ts`, `archtags.ts`): the row's reserve flickered as a draft moved the reckoning, and
+       the pill came up in the gap. The reserve now holds while its reckoning would ask for it within 1 s, and
+       `change()` waits under it. The fresh critic's major (a fall held it 3 to 6 s, dropping race words and freezing
+       the pill's name and gap) is closed, and so is its re-read's n1 (a fall in the window's last ticks still held it
+       about 0.4 s): there is no reserve while the rider is down (`2db4a939`), tested at each of the window's last 30
+       ticks on Gablefall's and Pinecrest's first gates; `draw` must now be told whether the rider is down (n2).
+     - *Item 3, a row that rises in the air* (2.75 to 2.83 s in `qa`'s matrix): not changed. The row lab at a flight's
+       allowance of 4, 6 and 7 m/s puts no air row under 3 s on either gate (first 3.47 to 6.43 s, second 3.37 to
+       9.05 s); the long flights do not move, as a ready dash outweighs the allowance; no value holds every air row
+       between 3 and 5 s, and the lab never makes `qa`'s 2.75 s. A landing's pay is not yet predicted.
+     - *The rest:* `?fps`'s card stands clear of the results' moment and closes on Escape or Backspace wherever focus
+       is; the results' words clear the rider's hat at 800x450 (the finish lowers the rider by at most 0.4 of the half
+       frame, to the tallest hat's top, 2.67 m); a round 11 save's title at 907x510, 800x450, 960x540 and 740x360 keeps
+       one row of doors and the logo clear of the chips (the short-frame rule to 960 by 560); Settings closed after a
+       click gives focus to Ride on a desk and the door on touch; on touch, Details and a room give focus back to their
+       opener; a card is not heard twice, and the queue's dropped cards are not heard at the finish or a crash; one
+       constant for the paid line's wait.
+     - *A door's "New" on a short frame* (the re-read's n4): as a word on the door's corner it stood over the end of
+       "Garage" and over all of "Cup" on the Daily and Cup door, whose words run to its edge, and no wider door keeps
+       the four in one row. Up to 960 by 560 it is now a marigold dot on the corner, 23 px clear of "Garage" and 2.9 px
+       clear of "Cup" at all five short sizes; a reader hears "with something new" in the door's name. The upright phone
+       and wider frames keep the word. On CrazyGames' usual frame a returning player sees the dot, not the word.
+     - *The count* (runs 1 to 3, keys at 907x510 and touch at 800x450, against `3cd1620f`, on mains). On `77c9cbf1`,
+       before the critic's round, both forms ran clean and stood within 454 and 465: at most 3 at once, 0.1 s or less
+       over two, the place at most once in 2 s (the base's touch run 2 twice), nothing in the last 12 s, no race word
+       against the place, every row's lead 3.11 to 4.10 s; each most-new-in-1.5 s 3 is a combo, a card or Frostfang's
+       first gate taken (3 in the base too), away from the rows. After the critic's round, touch on `f7a5f2f7` ran clean
+       and held the same (one lead 5.26 s, a rock under the row, the reckoning's own); no keys take after about 20:36
+       ran clean: `f7a5f2f7`'s (measured over sim 1.04 to 1.17), the head's two (to 1.39) and a control on the base
+       itself (1.10 to 1.26), all beside the owner's Ableton session. Read on the sim's clock, the head's takes stay
+       within the base's but for two moments away from any reserve, and every lead stands 3.03 to 4.26 s; the stalled
+       5.43 s was 3.95. A clean keys re-take on the head is owed (`shots/r12/q5/builds/dist-7f63e52e`), and the
+       sitting's own runs are on the merge.
+     - *The fresh critic* (read-only, twice): merge, with no major left once the first read's M1 was mended. Of the
+       first read's minors, m2, m4, m5, m7 and half of m12 are mended and m1, m3, m6, m9, m10, m11 and m12's other half
+       recorded below; of the re-read's, n1, n2 and n4 are mended and n3 is read above.
+     - *The suite:* `q5`'s on `300e6dae` (tsc clean; 189 files, 3,283 passed, 4 expected to fail), and the main lane's
+       on the merge `3d871fe9` (heavy, 22:48 to 22:54): tsc clean; 189 files, 3,283 passed, 4 expected to fail.
+     - *Not mended, recorded:* the title at 1000x560 and 1024x576 still takes two rows of doors with the chips over the
+       logo, as before (the rule would need about 1030 by 580); at 320x568 the results' moment stands over the hat, as
+       before; the hero shot and reduced motion keep the old framing (m3); a tag following its arch out slides from 24 m
+       to about 19 m, 0.8 s before the gate (m11); the crash line's step logs a pass both dropped and shown (m12's other
+       half); a pill whose rider changes on a gate's approach keeps its old name and gap for up to about 3.2 s (m1, the
+       owner's to judge); a touch screen with a keyboard gets `q4`'s Space after Details back (m6); `force()` and news
+       with right of way still move the Voice's clock under a reserve (m9); `?fps`'s card covers the rider at 1080x607
+       mirrored (m10); `qa`'s one ground row at 1.73 s is not explained.
+     - *Machine:* the blue screen at 19:36 (0xD1, the same driver) came with one headless browser at 18% CPU, 4.6 GB
+       free, on mains and nothing else of ours running, after two days clean; one lane at a time lowers the odds and
+       cannot end it. The laptop ran on battery from the reboot until between 20:05 and 20:41 (untimed looks only), then
+       on mains. No event 41, 1001 or 6008 since, read at 22:47.
+     - *So:* merged, with ART.md 8 and 10's lines (`q5`'s, applied at the merge). The sitting is the round's heaviest
+       load and its figures are frames, so it waits until the machine runs a take clean; meanwhile the report and README
+       are written without it.
