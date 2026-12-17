@@ -8098,4 +8098,4 @@ for each run, set pieces as the peaks, and room on the GPU spent on a sharper pi
        and its halo (a look since round 10, the owner's to call), the sweep's word nits (the main lane's word pass),
        Safari (the owner's word on WebKit), and "The crash slowed you" seen (a ridden crash that costs places). A fresh
        critic reads `q5`'s diff before its merge, and the sitting runs on what is merged. Round 11's worktree
-       `r12-qa-r11` is removed by the main lane, its `node_modules` junction first.
+       `r12-qa-r11` stays for the sitting, which builds round 11 from it (`notes/r12-briefs/sit.md`).
