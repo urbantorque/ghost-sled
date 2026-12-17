@@ -25,6 +25,7 @@ const okLine = (f) => {
   if (!existsSync(k)) return 'NOT OK';
   const t = readFileSync(k, 'utf8');
   const lab = [];
+  if (/STALLED TWICE/.test(t)) lab.push("STALLED TWICE, the build's own");
   if (/ABLETON LIVE/.test(t)) lab.push('beside Ableton Live');
   if (/PLAYING/.test(t)) lab.push('beside the screensaver');
   const cpu = [...t.matchAll(/cpu (\d+)%/g)].map((m) => +m[1]);

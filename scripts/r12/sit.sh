@@ -163,14 +163,35 @@ probe() {
 }
 # The build that goes first swaps probe by probe across the whole sitting (K is kept in OUT, so batches carry it on).
 K=$(cat "$OUT/k" 2>/dev/null || echo 0)
+# (After batch 1: round 11's Gablefall room page stalled twice while round 12's pages either side of it ran clean, and
+# the 30 minutes were waited. A stall that repeats on one build while the other build's try beside it, in the same pair,
+# runs clean is that build's own, not the machine's (the memory of round 8's sittings: "only a stall that repeats on one
+# build and not the other is the game's"). So a pair stops the part (8) only when both builds stall twice; a build that
+# stalls twice beside a clean one keeps its second try as its figure, labelled, and the sitting goes on.)
 pair() { # <dir-r11> <dir-r12> <name> <runner> <conf> <cfg> [limit]
-  local order
+  local order rc stalled="" clean=""
   if [ $((K % 2)) = 0 ]; then order="r11 r12"; else order="r12 r11"; fi
   K=$((K + 1)); echo "$K" > "$OUT/k"
   for b in $order; do
     local d=$1; [ "$b" = r12 ] && d=$2
-    probe "$b" "$d" "$3" "$4" "$5" "$6" "${7:-900}" || return $?
+    probe "$b" "$d" "$3" "$4" "$5" "$6" "${7:-900}"
+    rc=$?
+    case $rc in
+      0) clean="$clean $b" ;;
+      8) stalled="$stalled $b" ;;
+      *) return $rc ;;
+    esac
   done
+  if [ -n "$stalled" ]; then
+    [ -z "$clean" ] && { say "$3 stalled twice on both builds: the machine is unfit"; return 8; }
+    for b in $stalled; do
+      local d=$1; [ "$b" = r12 ] && d=$2
+      cp "$d/$3.stall2.json" "$d/$3.json"
+      echo "STALLED TWICE, the build's own (the other build clean beside it) | $(node "$HERE/sit-stall.mjs" "$d/$3.json")" > "$d/$3.ok"
+      say "$b $3 stalled twice beside a clean$clean: the build's own; its second try kept, labelled; going on"
+    done
+  fi
+  return 0
 }
 FX50="$FX/mid-50.json"; FX100="$FX/mid-100.json"
 TIMERS="['showResults','runAgain','startRun','ride','selectMountain','showMountain','refreshTitle','world.setCourse','world.beginRun','ghosts.holdJobs','audio.unlock','generateDaily','generateCup','generateTrial','world.stageDress.setCourse','world.warm','world.render','audio.prepare','audio.buildCore','audio.earlyContext']"
