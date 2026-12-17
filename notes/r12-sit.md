@@ -47,7 +47,8 @@ Nothing. This lane changes scripts and notes only.
 `g6.js`' cruise on each build, a fresh browser a page: the tier the page picks (Medium on both, at 1280x720, the canvas
 1280x720 with no MSAA), the scaler pinned at 1, a first visit's run 1 with a returning player's full snow put in, the
 sled held on the safe line at 30 m/s from 390 m, 7 s to warm, then 20 s kept (600 to 1200 m); the GPU's whole frame by
-the game's own query, as the scaler reads it. This is G0's stretch, as `g1` took the bar (its batch 2), on release builds.
+the game's own query, as the scaler reads it. This is G0's stretch, as `g1` took the bar (its batch 2), on release
+builds.
 On mains at every page, the CPU 1 to 29% at the pages' starts and ends, 4.6 to 5.9 GB free, no screensaver, no Ableton
 Live, this lane's browser alone.
 
@@ -73,8 +74,9 @@ Live, this lane's browser alone.
   the two mountains failed the check: 6 to 53 frames over 50 ms, the longest 365 to 1,038 ms, and the sled 12 to 21%
   short of its 600 m. All four had GPU frames of 379 to 846 ms inside the kept window (by the game's own query, so the
   GPU's own time). Gullhaven's second try passed the check (one 650 ms frame, the sled 4% short) and is the one used.
-  Round 12's pages on the same mountains, taken between them (23:29 and 23:31), have no GPU frame over 17 ms. The CPU was 5 to 22%. Not explained here (what the GPU waits on would need a
-  GPU trace); likely the game's (one build, repeated, the other build clean minutes either side).
+  Round 12's pages on the same mountains, taken between them (23:29 and 23:31), have no GPU frame over 17 ms. The
+  CPU was 5 to 22%. Not explained here (what the GPU waits on would need a GPU trace); likely the game's (one build,
+  repeated, the other build clean minutes either side).
 - **The stall rule stopped the batch here** (round 11's Gablefall stalled twice, 23:34). The main lane's rule says the
   machine is then unfit for 30 minutes: timed work waited from 23:35 to 00:05, though the stall looks like round 11's
   own. Round 11's Gablefall room page is taken again at the end of the sitting.
@@ -181,8 +183,6 @@ tonight, except where a row says so. Round 12's is this sitting's, on `84ce6fa4`
   build is not in these frames.
 - One page a build a mountain for the room bar, two sessions and two garbage profiles a build: enough to say met or
   short where the margin is wide, not to rank two builds a few tenths apart.
-
-## For the main lane
 
 ## Shared-file hunks
 
