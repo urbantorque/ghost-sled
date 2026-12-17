@@ -1029,8 +1029,11 @@
    or taller frame; the Garage door keeps its gifts' glyph). Two rows of doors did not fit under the column at 800x450.
    (Round 12, q5, qa's fifth fault: nor at 907x510, CrazyGames' usual frame, or 960x540, once the Garage door carried its
    "New" and "595 gifts": the doors went to two rows and the column climbed into the logo, the chips over its "SLED". The
-   Garage's "New" rides on its door's corner, as on an upright phone, so at 800x450 too the four keep one row; a phone
-   held sideways, 844x390 and 740x360, is under this rule too and wears it there as well.) */
+   "New" rides on its door's corner, so at 800x450 too the four keep one row; a phone held sideways, 844x390 and
+   740x360, is under this rule too. The critic's n4: as a word on the corner it stood over the door's own first line, the
+   end of "Garage" and all of "Cup" on the Daily and Cup door, whose words run to its edge; a door here is only as wide
+   as its words, and the line over the doors leaves no room above them. So here it is a marigold dot on the corner, off
+   every word; a reader still hears it in the door's name, "with something new" (title.door.newAria).) */
 @media (min-aspect-ratio: 1/1) and (max-height: 560px) and (max-width: 960px) {
   .gs9-door > .gs9-i {
     display: none;
@@ -1042,8 +1045,14 @@
 
   .gs9-new {
     position: absolute;
-    top: -6px;
-    right: -2px;
+    top: -1px;
+    right: -1px;
+    width: 10px;
+    min-height: 0;
+    height: 10px;
+    padding: 0;
+    font-size: 0;
+    box-shadow: 0 0 0 2px var(--c-ink);
   }
 }
 

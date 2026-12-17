@@ -13,6 +13,10 @@ L="$OUT/looks/"
 mkdir -p "$L"
 MID="$MAIN/shots/r12/qa/fixtures/mid-50.json"
 OLD="$MAIN/shots/r12/qa/oldsave/r11-save.json"
+# (The critic's n4: the round 11 save with the Daily and Cup door's "New" in place of the Garage's.)
+DAILY="$MAIN/shots/r12/q5/fixtures/r11-daily-new.json"
+BT="${BADGE_TAG:-pre}"
+BADGES="saves: [['$OLD', '-garage'], ['$DAILY', '-daily']]"
 look_job() { # side cfg tag timeout fields-without-braces
   local side="$1" cfg="$2" tag="$3" tmo="$4"
   QF="$5"
@@ -40,6 +44,10 @@ for j in ${*:-row1-before row1-dev}; do
       look_job after land-740-headless.config.json title-side740-after 600 "base: '$R', mode: 'title', save: '$OLD', sizes: [[740, 360]]" ;;
     title-wide-before) look_job before cg-907-headless.config.json title-wide-before 600 "base: '$R', mode: 'title', save: '$OLD', sizes: [[1000, 560], [1024, 576], [960, 540]]" ;;
     title-wide-after) look_job after cg-907-headless.config.json title-wide-after 600 "base: '$R', mode: 'title', save: '$OLD', sizes: [[1000, 560], [1024, 576], [960, 540]]" ;;
+    badges) look_job after cg-907-headless.config.json badges-$BT-desk 900 "base: '$R', mode: 'title', $BADGES, sizes: [[907, 510], [800, 450], [960, 540]]"
+      look_job after land-844-headless.config.json badges-$BT-844 600 "base: '$R', mode: 'title', $BADGES, sizes: [[844, 390]]"
+      look_job after land-740-headless.config.json badges-$BT-740 600 "base: '$R', mode: 'title', $BADGES, sizes: [[740, 360]]"
+      look_job after mobile-headless.config.json badges-$BT-390 600 "base: '$R', mode: 'title', $BADGES, sizes: [[390, 844]]" ;;
     phone390) look_job before mobile-headless.config.json phone390-results 900 "base: '$D', mode: 'results', sizes: [[390, 844]], runs: 2"
       look_job before mobile-headless.config.json phone390-title 600 "base: '$D', mode: 'title', save: '$OLD', sizes: [[390, 844]]"
       look_job before mobile-headless.config.json phone390-settings 600 "base: '$D', mode: 'settings', save: '$MID', sizes: [[390, 844]]"

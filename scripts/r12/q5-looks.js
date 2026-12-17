@@ -363,11 +363,12 @@ async (page) => {
 
   // ---------------------------------------------------------------- item 8: a save's first title
   if (c.mode === 'title') {
-    for (const [w, h] of c.sizes) {
-      const key = `${w}x${h}`;
+    // (Round 12, q5, the critic's n4: `saves`, [path, tag] pairs, each taken at each size; a door's "New" measured.)
+    for (const [w, h] of c.sizes) for (const [sv, st] of c.saves || [[c.save, '']]) {
+      const key = `${w}x${h}${st}`;
       step = key;
       await page.setViewportSize({ width: w, height: h });
-      await putSave(c.save);
+      await putSave(sv);
       await wait(1500);
       const b = await page.evaluate(() => {
         const r = (e) => {
@@ -381,7 +382,41 @@ async (page) => {
         const doors = vis('.gs9-t .gs9-door').map((e) => [e.getAttribute('data-fk'), ...r(e)]);
         // (The chips' top against the logo's foot: over it when the first is less.)
         const gap = logo[0] && chips.length ? Math.min(...chips.map((q) => q[1])) - logo[0][3] : null;
-        return { logo, chips, doors, gap, doorRows: new Set(doors.map((d) => d[2])).size };
+        // (Each "New": its box, its door's, its door's words as text boxes (a Range's line boxes, not the padding), the
+        // overlap with each, and with the next door's box and the line over the doors.)
+        const textBoxes = (el) => {
+          const out = [];
+          for (const s of el.querySelectorAll('.gs9-door-l, .gs9-door-s')) {
+            if (!s.checkVisibility()) continue;
+            for (const part of s.querySelectorAll('.gs9-door-long, .gs9-door-short').length ? Array.from(s.children).filter((x) => x.checkVisibility()) : [s]) {
+              const rg = document.createRange();
+              rg.selectNodeContents(part);
+              for (const q of rg.getClientRects()) if (q.width > 0 && q.height > 0) out.push([q.left, q.top, q.right, q.bottom].map((v) => Math.round(v * 10) / 10));
+            }
+          }
+          return out;
+        };
+        const over = (a, b) => [Math.round((Math.min(a[2], b[2]) - Math.max(a[0], b[0])) * 10) / 10, Math.round((Math.min(a[3], b[3]) - Math.max(a[1], b[1])) * 10) / 10];
+        const all = vis('.gs9-t .gs9-door');
+        // (The line over the doors, as text boxes: the doors' row's previous block.)
+        const prev = document.querySelector('.gs9-t .gs9-doors')?.previousElementSibling;
+        const above = [];
+        if (prev && prev.checkVisibility()) {
+          const rg = document.createRange();
+          rg.selectNodeContents(prev);
+          for (const q of rg.getClientRects()) if (q.width > 0 && q.height > 0) above.push([q.left, q.top, q.right, q.bottom].map((v) => Math.round(v * 10) / 10));
+        }
+        const badges = vis('.gs9-t .gs9-door .gs9-new').map((n) => {
+          const door = n.closest('.gs9-door');
+          const q = n.getBoundingClientRect();
+          const bx = [q.left, q.top, q.right, q.bottom].map((v) => Math.round(v * 10) / 10);
+          const text = textBoxes(door);
+          const hits = text.map((tb) => over(bx, tb)).filter(([x, y]) => x > 0 && y > 0);
+          const next = all[all.indexOf(door) + 1];
+          const nb = next ? r(next) : null;
+          return { door: door.getAttribute('data-fk'), badge: bx, doorBox: r(door), text, overText: hits, nextDoor: nb, overNext: nb ? over(bx, nb) : null, overAbove: above.map((a) => over(bx, a)).filter(([x, y]) => x > 0 && y > 0) };
+        });
+        return { logo, chips, doors, gap, doorRows: new Set(doors.map((d) => d[2])).size, badges, above };
       }).catch(() => null);
       out.sizes[key] = { ...b, still: await shot(`${key}-title`) };
     }
