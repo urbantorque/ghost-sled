@@ -368,6 +368,9 @@ export class Voice {
   private readonly order: Wait[] = [];
   private readonly out: Stand[] = [];
   private readonly gives: Stand[] = [];
+  /** Round 12 (q4): the thing being granted while what it displaces runs its cut hooks (null otherwise): a speaker can
+   *  tell what cut it short (fx.ts, a paid line cut by a fall). */
+  cutBy: Readonly<Ask> | null = null;
   private readonly riders: Stand[] = [];
 
   /** A run begins: nothing stands. */
@@ -668,7 +671,13 @@ export class Voice {
     const gives = this.gives;
     gives.length = 0;
     for (const s of out) gives.push(s);
-    for (const s of gives) this.displace(s);
+    const by = this.cutBy;
+    this.cutBy = w.ask;
+    try {
+      for (const s of gives) this.displace(s);
+    } finally {
+      this.cutBy = by;
+    }
     gives.length = 0;
     const a = w.ask;
     const fresh = !this.back(w.key) && !this.isPart(a);

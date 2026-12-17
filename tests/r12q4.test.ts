@@ -5,13 +5,14 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { Bot } from '../src/bot/bot';
 import type { Beat } from '../src/game/beats';
 import { NEWS_SETTLE_MS, RANK, ROW_LEAD_S, ROW_S, rowDue, rowFrom, rowReserveDue, Voice, type Ask } from '../src/game/voice';
-import { AIR_READY, COAST_REACH_M, DASH_COST, DASH_READY, fitRow, pointers, rowSpeed } from '../src/render/archtags';
+import { AIR_READY, COAST_REACH_M, DASH_COST, DASH_READY, EMBER_TICKS, fitRow, pointers, ROW_EXTRA_MAX, rowSpeed, STEP_COST, STONE_COST } from '../src/render/archtags';
 import { MomentKit, sendFirst } from '../src/render/momentkit';
 import { Particles } from '../src/render/particles';
 import { SPIRIT_BIT } from '../src/sim/input';
 import { coastFrom, coastTable } from '../src/sim/moments';
 import { MOUNTAINS } from '../src/sim/mountains';
-import { LANTERN, Sim, type SimConfig } from '../src/sim/sim';
+import { EMBER_STEP_TICKS, LANTERN, Sim, type SimConfig } from '../src/sim/sim';
+import { CHARM } from '../src/sim/charms';
 import { BeatRouter } from '../src/ui/beatsui';
 import type { Fx } from '../src/ui/fx';
 import type { Hud } from '../src/ui/hud';
@@ -166,7 +167,7 @@ class El {
   }
 }
 
-describe('item 1: a sheet gives focus back only to an opener that held it (kit9.ts openSheet, sheetGivesBack)', () => {
+describe('item 1: Details and the title’s rooms give focus back only to an opener that held it (kit9.ts openSheet, sheetGivesBack)', () => {
   const page = () => {
     const doc: { activeElement: El | null; body: El | null; querySelector: () => null } = { activeElement: null, body: null, querySelector: () => null };
     const body = new El(doc);
@@ -191,30 +192,82 @@ describe('item 1: a sheet gives focus back only to an opener that held it (kit9.
     const { doc, button, sheet } = page();
     button.focus();
     expect(sheetGivesBack(button as unknown as HTMLElement)).toBe(true);
-    const close = openSheet(sheet as unknown as HTMLElement, button as unknown as HTMLElement, [], () => undefined);
+    const close = openSheet(sheet as unknown as HTMLElement, button as unknown as HTMLElement, [], () => undefined, sheetGivesBack(button as unknown as HTMLElement));
     expect(doc.activeElement).toBe(sheet);
     close();
     expect(doc.activeElement).toBe(button);
   });
 
-  it('pressed by a pointer (ui.ts let its focus go): closed by Back or Escape, nothing holds focus, so Space is the game’s', () => {
+  // (The critic of q4, M2: a reader's click (NVDA and JAWS in browse mode, iOS VoiceOver) arrives as a pointer's, and left
+  // focus on the page, the reader's place lost. The screen's default takes it: Space is still the game's there.)
+  it('pressed by a pointer or a reader’s click: closed by Back or Escape, focus goes to the screen’s default, never the button', () => {
     const { doc, body, button, sheet, back } = page();
+    const story = new El(doc);
     expect(sheetGivesBack(button as unknown as HTMLElement)).toBe(false);
-    const close = openSheet(sheet as unknown as HTMLElement, button as unknown as HTMLElement, [], () => undefined);
+    const close = openSheet(sheet as unknown as HTMLElement, button as unknown as HTMLElement, [], () => story.focus(), sheetGivesBack(button as unknown as HTMLElement));
     back.focus();
     close();
-    expect(doc.activeElement).toBe(body);
+    expect(doc.activeElement).toBe(story);
+    expect(doc.activeElement).not.toBe(body);
     expect(button.focused).toBe(0);
+    // (With no default given, the sheet's own focus is let go.)
+    const { doc: d2, body: b2, button: k2, sheet: s2, back: x2 } = page();
+    const c2 = openSheet(s2 as unknown as HTMLElement, k2 as unknown as HTMLElement, [], () => undefined, false);
+    x2.focus();
+    c2();
+    expect(d2.activeElement).toBe(b2);
   });
 
-  it('drawn again in place, it keeps the first opening’s choice (results.ts openDetails passes it)', () => {
+  // (The critic of q4, M1: Safari and Firefox on a Mac, and iOS, give a pressed button no focus, and a view in a room, How
+  // to Ride and an album page open from inside a sheet or a menu, where keys are never the game's.)
+  it('any other sheet gives focus back to its opener, held or not (openSheet gives by default)', () => {
+    const { doc, button, sheet } = page();
+    expect(doc.activeElement).not.toBe(button);
+    const close = openSheet(sheet as unknown as HTMLElement, button as unknown as HTMLElement, [], () => undefined);
+    close();
+    expect(doc.activeElement).toBe(button);
+    let calls = 0;
+    for (const f of ['menus.ts', 'rooms.ts']) {
+      const src = readFileSync(new URL(`../src/ui/${f}`, import.meta.url), 'utf8').replace(/\r\n/g, '\n');
+      // (How to Ride, the album page, a view in a room: four arguments, the default.)
+      for (const m of src.matchAll(/shut = openSheet\(([\s\S]*?)\n {4}\}\);/g)) {
+        calls++;
+        expect(m[1]).not.toMatch(/give|GivesBack/);
+      }
+    }
+    expect(calls).toBe(3);
+  });
+
+  // (The critic's M1: the title's room opens after its module loads; a redraw of the title meanwhile swaps the door for
+  // one with the same focus key, and a key's press read as a pointer's.)
+  it('a control holding focus with the opener’s focus key counts as the opener (the title drawn again)', () => {
+    const { doc, button } = page();
+    const again = new El(doc);
+    again.dataset.fk = 'details';
+    again.focus();
+    expect(sheetGivesBack(button as unknown as HTMLElement)).toBe(true);
+    const other = new El(doc);
+    other.dataset.fk = 'ride';
+    other.focus();
+    expect(sheetGivesBack(button as unknown as HTMLElement)).toBe(false);
+  });
+
+  it('Details and the title’s rooms read it as pressed, and give their own default on a pointer’s close', () => {
     const { doc, button, sheet } = page();
     const close = openSheet(sheet as unknown as HTMLElement, button as unknown as HTMLElement, [], () => undefined, true);
     close();
     expect(doc.activeElement).toBe(button);
-    const src = readFileSync(new URL('../src/ui/results.ts', import.meta.url), 'utf8');
-    expect(src).toMatch(/if \(fresh\) this\.detGive = sheetGivesBack\(from\);/);
-    expect(src).toMatch(/this\.detGive,\s*\);/);
+    const res = readFileSync(new URL('../src/ui/results.ts', import.meta.url), 'utf8');
+    expect(res).toMatch(/if \(fresh\) this\.detGive = sheetGivesBack\(from\);/);
+    expect(res).toMatch(/this\.detGive,\s*\);/);
+    expect(res).toMatch(/if \(!this\.detGive && !this\.detQuiet\) this\.focusDefault\(\);/);
+    const title = readFileSync(new URL('../src/ui/title.ts', import.meta.url), 'utf8');
+    // (Read in openDoor, before the room's module loads.)
+    expect(title.indexOf('const give = sheetGivesBack(from);')).toBeGreaterThan(-1);
+    expect(title.indexOf('const give = sheetGivesBack(from);')).toBeLessThan(title.indexOf("void import('./rooms')"));
+    expect(title).toMatch(/if \(!give && this\.layer\.open\) this\.main\?\.querySelector<HTMLElement>\('\[data-fk="ride"\]'\)\?\.focus/);
+    const rooms = readFileSync(new URL('../src/ui/rooms.ts', import.meta.url), 'utf8');
+    expect(rooms).toMatch(/o\.give \?\? true,\s*\);/);
   });
 });
 
@@ -233,12 +286,37 @@ describe('item 4: a gate’s row stands three seconds, its settle and a dash spe
 
   it('a lantern full and no dash running reckons the dash it may spend, and the air its landing (archtags.ts rowSpeed)', () => {
     expect(DASH_COST).toBe(LANTERN);
-    const sim = (lantern: number, dash: number, grounded = true) => ({ s: { speed: 30, boostPool: 0, drafting: false, lantern, dash, grounded }, mood: { draft: 0 }, has: () => false });
+    expect(STONE_COST).toBe(1.5 * LANTERN);
+    expect(STEP_COST).toBe(0.7 * LANTERN);
+    expect(EMBER_TICKS).toBe(EMBER_STEP_TICKS);
+    const sim = (lantern: number, dash: number, grounded = true, o: { pool?: number; charm?: number; pair?: number; tumble?: number; since?: number } = {}) => ({
+      s: { speed: 30, boostPool: o.pool ?? 0, drafting: false, lantern, dash, grounded, tumble: o.tumble ?? 0 },
+      mood: { draft: 0 },
+      has: (id: number) => id === o.charm,
+      hasPair: (id: number) => id === o.pair,
+      tick: 1000,
+      perfectTick: 1000 - (o.since ?? 1000),
+    });
     expect(rowSpeed(sim(LANTERN - 1, 0))).toBe(30);
     expect(rowSpeed(sim(LANTERN, 0))).toBe(30 + DASH_READY);
     // (A dash running is in its boost pool and its speed already.)
     expect(rowSpeed(sim(3 * LANTERN, 40))).toBe(30);
     expect(rowSpeed(sim(0, 0, false))).toBe(30 + AIR_READY);
+    // (The critic of q4, minor 2: a dash or a landing, never both, and the two over the pool at most ROW_EXTRA_MAX.)
+    expect(rowSpeed(sim(LANTERN, 0, false))).toBe(30 + DASH_READY);
+    expect(rowSpeed(sim(LANTERN, 0, true, { pool: 6 }))).toBe(30 + ROW_EXTRA_MAX);
+    expect(rowSpeed(sim(LANTERN, 0, true, { pool: 2 }))).toBe(30 + 2 + DASH_READY);
+    // (A pool over the most is reckoned whole, as q2 had it.)
+    expect(rowSpeed(sim(LANTERN, 0, true, { pool: 14 }))).toBe(30 + 14);
+    // (A Stone Lantern's dash spends one and a half; Ember Step's 0.7, in the air or just after a perfect landing.)
+    expect(rowSpeed(sim(LANTERN, 0, true, { charm: CHARM.stone }))).toBe(30);
+    expect(rowSpeed(sim(STONE_COST, 0, true, { charm: CHARM.stone }))).toBe(30 + DASH_READY);
+    expect(rowSpeed(sim(STEP_COST, 0, true, { charm: CHARM.step }))).toBe(30);
+    expect(rowSpeed(sim(STEP_COST, 0, true, { charm: CHARM.step, since: EMBER_TICKS }))).toBe(30 + DASH_READY);
+    expect(rowSpeed(sim(STEP_COST, 0, false, { charm: CHARM.step }))).toBe(30 + DASH_READY);
+    // (Phoenix: down, half a dash comes with the get-up; down without it, none, and no lantern's dash while down.)
+    expect(rowSpeed(sim(0, 0, true, { tumble: 30, pair: 2 }))).toBe(30 + DASH_READY / 2);
+    expect(rowSpeed(sim(LANTERN, 0, false, { tumble: 30 }))).toBe(30);
   });
 
   /** A bot's ride to a run's second gate with a lantern kept full, the Voice settled each frame as the game does; with
@@ -262,8 +340,7 @@ describe('item 4: a gate’s row stands three seconds, its settle and a dash spe
       if (!fill) sim.s.lantern = 0;
       else if (dueAt < 0 || dashAt === null) sim.s.lantern = Math.max(sim.s.lantern, LANTERN);
       // (`old`: as the game reckoned it before, three seconds at the speed now and no dash or landing, its lead 3.25 s.)
-      const ready = sim.s.dash <= 0 && sim.s.lantern >= DASH_COST;
-      const ahead = rowSpeed(sim) - (old && ready ? DASH_READY : 0) - (old && !sim.s.grounded ? AIR_READY : 0);
+      const ahead = old ? rowSpeed({ s: { ...sim.s, lantern: 0, grounded: true, tumble: 0 }, mood: sim.mood, has: (id: number) => sim.has(id) }) : rowSpeed(sim);
       const secs = dz <= COAST_REACH_M ? coastFrom(table, sim.s.z, g.z, ahead) : Infinity;
       const due = dueAt >= 0 || (old ? dz <= Math.max(36, ahead * ROW_S) || secs <= 3.25 : rowDue(dz, ahead, secs));
       if (!due && rowReserveDue(dz, ahead, secs)) v.reserve(RANK.row);
@@ -276,15 +353,20 @@ describe('item 4: a gate’s row stands three seconds, its settle and a dash spe
     return null;
   };
 
+  // (The critic of q4, minor 2: and not far past three seconds. Measured on the final reckoning, every mountain: 3.02 to
+  // 4.45 s, the longest a ride with a dash reckoned and never spent; the two added, a dash's and a landing's, stood 4.73.)
+  const ROW_MAX_S = 4.5;
   for (const m of MOUNTAINS) {
-    it(`${m.id}: the second gate’s row stands three seconds, a dash spent as it rises or none, a lantern or none`, () => {
+    it(`${m.id}: the second gate’s row stands three seconds and not far past, a dash spent as it rises or none, a lantern or none`, () => {
       let rides = 0;
       for (const skill of [0.3, 0.6, 0.9]) {
         for (const [dashAt, fill] of [[null, false], [null, true], [0, true], [12, true], [30, true]] as const) {
           const r = lead(m.seed, skill, dashAt, false, fill);
           if (r === null || !r.due) continue;
           rides++;
-          expect(r.lead, `${m.id} bot ${skill} dash ${dashAt ?? 'none'}${fill ? '' : ', no lantern'}`).toBeGreaterThanOrEqual(ROW_S);
+          const what = `${m.id} bot ${skill} dash ${dashAt ?? 'none'}${fill ? '' : ', no lantern'}`;
+          expect(r.lead, what).toBeGreaterThanOrEqual(ROW_S);
+          expect(r.lead, what).toBeLessThanOrEqual(ROW_MAX_S);
         }
       }
       expect(rides).toBeGreaterThan(0);
@@ -310,7 +392,9 @@ describe('item 4: a gate’s row stands three seconds, its settle and a dash spe
 describe('item 6: a piece not asked is not marked missed; a miss is said once', () => {
   it('Details and the verdict mark only the pieces this run asked (app.ts piecesAsked)', () => {
     const src = readFileSync(new URL('../src/game/app.ts', import.meta.url), 'utf8');
-    expect(src).toMatch(/if \(p && pieceAsked\(p\.verb, this\.save\.data\.runs \+ 1\)\) \{\s*this\.piecesAsked\.add\(p\.key\);\s*this\.ridden\.pieces\.push/);
+    // (The run's own number, as the HUD's: a revive's settle counts the run in the save mid-run, the critic of q4's minor 3.)
+    expect(src).toMatch(/if \(p && pieceAsked\(p\.verb, this\.runNoNow\)\) \{\s*this\.piecesAsked\.add\(p\.key\);\s*this\.ridden\.pieces\.push/);
+    expect(src).toMatch(/this\.hudDue = d\.runs \+ 1;\s*this\.runNoNow = d\.runs \+ 1;/);
     expect(src).toMatch(/return p && this\.piecesAsked\.has\(p\.key\) \?/);
     expect(src).toMatch(/this\.piecesAsked\.clear\(\);/);
   });

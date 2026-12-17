@@ -49,21 +49,44 @@ const SLING_MAX = 6;
 export const DASH_READY = 8;
 /** Round 12 (q4): and what a landing to come may add in the air (m/s; sim.ts land: a falling slope turns the drop into up to
  *  8 m/s, a perfect landing pays 2.5 and more into the boost pool). Bots on every mountain's second gate, in the air as the
- *  row came due, met the gate 2.70 to 2.97 s after it rose: 38 m/s at the due and 42.5 a frame after the landing. */
-export const AIR_READY = 6;
+ *  row came due, met the gate 2.70 to 2.97 s after it rose: 38 m/s at the due and 42.5 a frame after the landing. Four is
+ *  the least that keeps those rows at three seconds (the critic of q4, minor 2: six, added to a dash's eight, latched an
+ *  airborne reckoning, and at 30 m/s a row stood up to 4.8 s). */
+export const AIR_READY = 4;
+/** Round 12 (q4, the critic's minor 2): the most the row's speed is reckoned over the sled's own for a dash or a landing
+ *  to come (m/s), the boost pool and a wake's slingshot included: a dash spent with a boost still paying (sim.ts: its 7 into
+ *  the pool) reaches the pool's and the dash's together. A pool and a wake over it are reckoned whole, as q2 had them. */
+export const ROW_EXTRA_MAX = 12;
 /** One lantern, what a dash spends (sim.ts LANTERN, a number here: world.ts reads the sim as a type only, so this file
- *  stays in the first chunk; tests/r12q4.test.ts holds them equal). */
+ *  stays in the first chunk; tests/r12q4.test.ts holds them equal). A Stone Lantern's dash spends one and a half; Ember
+ *  Step's half of one, 0.7, inside EMBER_TICKS of a perfect landing (sim.ts startDash, EMBER_STEP_TICKS). */
 export const DASH_COST = 100;
+export const STONE_COST = 150;
+export const STEP_COST = 70;
+export const EMBER_TICKS = 24;
+/** Phoenix, the pair whose get-up is a short dash (charms.ts SYNERGIES id 2; sim.ts getUp: half a dash's boost). */
+const PHOENIX = 2;
 /** Round 12 (q2, e3, the sixth sitting): the speed the row is reckoned at, the speed the sled will have: its own, the boost
  *  pool still to pay, and in a wake the slingshot the wake can give it, the most a wake gives (it is paid as the wake is
  *  left, any frame: the sixth sitting's Gullhaven start by touch sat in a ghost's wake to 88 m, left it with 26 m/s and
- *  met the gate at 32, the row up 2.65 s before it). Round 12 (q4): and with a lantern full and no dash running, the dash
- *  the rider may spend under the row (DASH_READY); in the air, what its landing may pay (AIR_READY). */
-export function rowSpeed(sim: { s: { speed: number; boostPool: number; drafting: boolean; lantern: number; dash: number; grounded: boolean }; mood: { draft: number }; has(id: number): boolean }): number {
+ *  met the gate at 32, the row up 2.65 s before it). Round 12 (q4): and with a dash's lantern held and no dash running,
+ *  the dash the rider may spend under the row (DASH_READY); in the air, what its landing may pay (AIR_READY); the larger
+ *  of the two, never both (a dash and a landing under one row are seldom both), and all of it over the sled's own speed
+ *  at most ROW_EXTRA_MAX unless the pool and the wake are more. Phoenix's get-up dash, half a dash, is reckoned while the
+ *  rider is down. Bots on every mountain's second gate, a dash spent as the row rose or none, a lantern or none: the row
+ *  stood 3.02 to 4.45 s (tests/r12q4.test.ts), where the two added stood it to 4.73. */
+export function rowSpeed(sim: { s: { speed: number; boostPool: number; drafting: boolean; lantern: number; dash: number; grounded: boolean; tumble?: number }; mood: { draft: number }; has(id: number): boolean; hasPair?(id: number): boolean; tick?: number; perfectTick?: number }): number {
   const s = sim.s;
   const sling = s.drafting ? SLING_MAX * sim.mood.draft * (sim.has(CHARM.kite) ? 1.5 : 1) : 0;
-  const dash = s.dash <= 0 && s.lantern >= DASH_COST ? DASH_READY : 0;
-  return s.speed + Math.max(0, s.boostPool) + sling + dash + (s.grounded ? 0 : AIR_READY);
+  const was = Math.max(0, s.boostPool) + sling;
+  // (What a dash costs now: a Stone Lantern's more; Ember Step's less, in the air (its landing may be perfect) and just after
+  // a perfect landing.)
+  const step = sim.has(CHARM.step) && (!s.grounded || (sim.tick ?? 0) - (sim.perfectTick ?? -1e9) <= EMBER_TICKS);
+  const cost = sim.has(CHARM.stone) ? STONE_COST : step ? STEP_COST : DASH_COST;
+  const down = (s.tumble ?? 0) > 0;
+  const dash = down ? (sim.hasPair?.(PHOENIX) === true ? DASH_READY / 2 : 0) : s.dash <= 0 && s.lantern >= cost ? DASH_READY : 0;
+  const ready = Math.max(dash, s.grounded || down ? 0 : AIR_READY);
+  return s.speed + Math.max(was, Math.min(was + ready, ROW_EXTRA_MAX));
 }
 /** Round 11 (clear3): a tag at this alpha or more keeps the riders' tags off it (ArchTags.join). */
 const KEEP_A = 0.3;

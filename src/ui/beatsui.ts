@@ -280,7 +280,8 @@ export class BeatRouter {
             // on run 11 of a save that had not met the card: the score was refused beside the card and the chip.)
             const host = voice.on && this.notices.hasFirst('combo') ? COMBO_CARD : undefined;
             this.hud.showScore(false, undefined, host, true);
-            this.hud.paid?.(b.points, host);
+            // (Round 12, q4, the critic's M6: the card says the first pay's figure; a later pay under it keeps its chip.)
+            this.hud.paid?.(b.points, host, host === undefined || this.notices.comboCardSays(b.points));
           } else this.fx.cashIn(b);
           // The combo is over: its flow goes with it (the next combo earns its own 'In the flow').
           this.hud.flowState('off');

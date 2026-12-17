@@ -1295,7 +1295,7 @@ describe("The critics' recheck (q1)", () => {
       showScore: (_best = false, ms = SCORE_MS, join?: string, chip = false) => {
         if (scoreSaid(run, voice.points)) ride.show(performance.now(), ms, join, chip ? asks.paid.id : undefined);
       },
-      paid: (points: number, under?: string) => hold.paid(points, performance.now(), under),
+      paid: (points: number, under?: string, own?: boolean) => hold.paid(points, performance.now(), under, own),
       // (Hud.chipNear: the live chip, `comboShown` here, or one due; a paid figure standing is not, k1.)
       get chipNear(): boolean {
         return (this as unknown as { comboShown: boolean }).comboShown;
@@ -1537,6 +1537,79 @@ describe("The critics' recheck (q1)", () => {
     r.router.handle([{ type: 'callout', tick: 2, source: 'charmWard', say: { label: 'Guardian Wisp saved you', points: 0, tone: 'big' } } as Beat]);
     r.router.handle([{ type: 'callout', tick: 3, source: 'clean', say: { label: 'Landed', points: 50, tone: 'normal' } } as Beat]);
     expect(marks).toBe(2);
+    voice.stop();
+  });
+
+  // (The critic of q4, M3, M4 and minor 5.)
+  it('q4: a step is the crash\'s only for passes after the save; a reader hears who or how many; a duel\'s rider is named', () => {
+    const heard = (p: ReturnType<typeof passHud>): string[] => {
+      const out: string[] = [];
+      (p.h as unknown as { say: (t: string) => void }).say = (t: string) => void out.push(t);
+      return out;
+    };
+    // (M3: Juno passes you, then the crash and its save, then the step: Juno's pass, named.)
+    const a = sit(3);
+    a.warm(2000);
+    const pa = passHud(a);
+    pa.pass('Juno Vale', false);
+    a.warm(300);
+    (pa.h as unknown as { slowAt: number }).slowAt = performance.now();
+    a.warm(700);
+    pa.step(2, 3);
+    a.warm(300);
+    expect(says(a, 'Juno Vale')).toBe(true);
+    expect(a.said()).not.toContain('crash');
+    voice.stop();
+    // (A step of two, one pass before the save and one after: the count, as before; both after: the crash's.)
+    const b = sit(3);
+    b.warm(2000);
+    const pb = passHud(b);
+    const hb = heard(pb);
+    pb.pass('Juno Vale', false);
+    b.warm(200);
+    (pb.h as unknown as { slowAt: number }).slowAt = performance.now();
+    b.warm(1000);
+    pb.pass('Mika', false);
+    pb.step(2, 4);
+    b.warm(300);
+    expect(b.said()).not.toContain('crash');
+    expect(hb.join(' ').replace(/\u00a0/g, ' ')).toContain('2 riders passed you');
+    b.warm(2500);
+    pb.pass('Tess', false);
+    b.warm(100);
+    pb.pass('Old Wren', false);
+    pb.step(4, 6);
+    b.warm(300);
+    expect(b.said()).toContain('The crash slowed you');
+    // (M4: the reader hears the count with it.)
+    expect(hb.slice(-2).map((t) => t.replace(/\u00a0/g, ' '))).toEqual(['The crash slowed you', '2 riders passed you']);
+    voice.stop();
+    // (A step of one: the reader hears the rider with it; the screen, the four words.)
+    const c = sit(3);
+    c.warm(2000);
+    const pc = passHud(c);
+    const hc = heard(pc);
+    (pc.h as unknown as { slowAt: number }).slowAt = performance.now();
+    c.warm(2000);
+    pc.pass('Juno Vale', false);
+    pc.step(2, 3);
+    c.warm(300);
+    expect(c.said()).toContain('The crash slowed you');
+    expect(c.said()).not.toContain('Juno Vale');
+    expect(hc).toEqual(['The crash slowed you', 'Juno Vale passed you']);
+    voice.stop();
+    // (Minor 5: in a duel, its rider passing you is named.)
+    const d = sit(3);
+    d.warm(2000);
+    const pd = passHud(d);
+    (pd.h as unknown as { duelName: string }).duelName = 'Juno Vale';
+    (pd.h as unknown as { slowAt: number }).slowAt = performance.now();
+    d.warm(2000);
+    pd.pass('Juno Vale', false);
+    pd.step(2, 3);
+    d.warm(300);
+    expect(says(d, 'Juno Vale')).toBe(true);
+    expect(d.said()).not.toContain('crash');
     voice.stop();
   });
 
@@ -2375,7 +2448,9 @@ describe("The critics' recheck (q1)", () => {
     }
   });
 
-  it('q4: a new combo coming up retires the last pay\'s line still waiting, and a paid line cut short gives the chip its figure back', () => {
+  // (The critic of q4, minor 1: retired as soon as the next combo's chip came up, a line inside its ordinary 2.5 s wait was
+  // lost too; on a desk the row hushes lines only, and the chip stands beside it.)
+  it('q4: a new combo coming up retires the last pay\'s line waiting past its ordinary wait, and a paid line cut short gives the chip its figure back', () => {
     const piece: Ask = { id: 'card:m', place: 'top', rank: RANK.piece, words: 'Train ridden' };
     const s = sit(3);
     (s.hud as unknown as { chipUnseen: boolean }).chipUnseen = true;
@@ -2385,10 +2460,16 @@ describe("The critics' recheck (q1)", () => {
     s.router.handle([bank(8568)]);
     s.warm(1000);
     expect(voice.drops.some((d) => d.words.startsWith('Combo'))).toBe(false);
+    // (Inside NEWS_MS and a second it waits on.)
+    (s.hud as unknown as { onComboIn: () => void }).onComboIn();
+    expect(voice.drops.some((d) => d.words.startsWith('Combo'))).toBe(false);
+    s.warm(NEWS_MS + 100);
     (s.hud as unknown as { onComboIn: () => void }).onComboIn();
     expect(voice.drops.some((d) => d.words.startsWith('Combo') && d.why === 'cut')).toBe(true);
     voice.stop();
-    // A paid line up, then a gate's row that hushes lines takes it after its 0.6 s: the chip holds the figure on.
+    // A paid line up, then a danger card (right of way, so no 1.5 s to wait) takes it 0.7 s in, before it has stood NEWS_MS:
+    // the chip holds the figure on. (A new thing waits out the line's 1.5 s and finds it said, and a fall's line or a loss
+    // line is the crash's, the critic's M5: those give nothing back, below.)
     const r = sit(3);
     r.warm(3000);
     r.router.handle([bank(4284)]);
@@ -2397,8 +2478,10 @@ describe("The critics' recheck (q1)", () => {
       r.step();
       if (/Combo\s+\+/.test(r.said())) lineAt = r.t();
     }
+    expect(lineAt).toBeGreaterThan(0);
     expect(r.chip()).toBe(-1);
-    r.states.push({ id: 'row', place: 'low', rank: RANK.row, words: 'row', hush: 'line' });
+    while (r.t() < lineAt + 700) r.step();
+    voice.event({ id: 'card:danger', place: 'top', rank: RANK.danger, right: true, words: 'Avalanche close', wait: 1000, dest: DEST.details }, { show: () => undefined });
     let back = -1;
     while (back < 0 && r.t() < lineAt + 4000) {
       r.step();
@@ -2406,7 +2489,73 @@ describe("The critics' recheck (q1)", () => {
       if (back > 0) expect(/Combo\s+\+/.test(r.said())).toBe(false);
     }
     expect(back).toBeGreaterThan(0);
+    expect(back - lineAt).toBeLessThan(NEWS_MS);
     voice.stop();
+  });
+
+  // (The critic of q4, M5: a paid line cut by a fall, a save or a loss line, or one that had stood its 1.5 s and said its
+  // figure, gives nothing back: "+8,568" came up beside the wipeout or "Combo lost 2,300".)
+  it('q4: a paid line cut by a fall, or after it has stood NEWS_MS, gives the chip nothing back', () => {
+    const up = (s: ReturnType<typeof sit>): number => {
+      let at = -1;
+      while (at < 0 && s.t() < 30_000) {
+        s.step();
+        if (/Combo\s+\+/.test(s.said())) at = s.t();
+      }
+      return at;
+    };
+    // (A fall's line takes the top 0.7 s into the paid line.)
+    const f = sit(3);
+    f.warm(3000);
+    f.router.handle([bank(8568)]);
+    const at = up(f);
+    expect(at).toBeGreaterThan(0);
+    f.warm(700);
+    voice.event({ id: 'fall', place: 'top', rank: RANK.fall, right: true, words: 'Wipeout', wait: 600, dest: DEST.results }, { show: () => undefined });
+    for (let i = 0; i < 300; i++) {
+      f.step();
+      expect(f.chip()).toBe(-1);
+    }
+    voice.stop();
+    // (A gate's row takes the top once the paid line has stood 1.55 s, inside its 1.75 s life: it had said its figure.)
+    const r = sit(3);
+    r.warm(3000);
+    r.router.handle([bank(4284)]);
+    const lineAt = up(r);
+    r.warm(1550);
+    r.states.push({ id: 'row', place: 'low', rank: RANK.row, words: 'row', hush: 'line' });
+    for (let i = 0; i < 300; i++) {
+      r.step();
+      expect(r.chip()).toBe(-1);
+    }
+    expect(lineAt).toBeGreaterThan(0);
+    voice.stop();
+  });
+
+  // (The critic of q4, M6: run 2, the card "Combo +1,240" up, a small combo banks +300 under it: before q4 the chip said
+  // "+300" beside the card; given way to the card, it never showed.)
+  it("q4: a second pay under the combo's first-time card keeps its chip beside the card, the card saying the first", () => {
+    const s = sit(3);
+    s.warm(3000);
+    expect(s.notices.first('combo', 1240)).toBe(true);
+    s.router.handle([bank(1240)]);
+    let card = -1;
+    while (card < 0 && s.t() < 20_000) {
+      s.step();
+      if (voice.stands(COMBO_CARD)) card = s.t();
+      // (The card says the first pay: its chip gives way to it.)
+      if (voice.stands(COMBO_CARD)) expect(s.chip()).toBe(-1);
+    }
+    expect(card).toBeGreaterThan(0);
+    s.warm(300);
+    expect(voice.stands(COMBO_CARD)).toBe(true);
+    s.router.handle([bank(300)]);
+    let second = false;
+    for (let i = 0; i < 120 && !second; i++) {
+      s.step();
+      if (voice.stands(COMBO_CARD) && s.chip() === 300) second = true;
+    }
+    expect(second).toBe(true);
   });
 
   it('q2: a name is said once a run by its words: a charred pine after a pine is "Jumped over it" (the critics\' second recheck k5)', () => {

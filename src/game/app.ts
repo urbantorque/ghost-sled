@@ -392,6 +392,9 @@ export class App {
   /** Round 12, q4: the set pieces this run asked (reached.ts pieceAsked), by key. One not asked had no card, chip or
    *  result, so Details and the verdict never mark it missed (the spine still settles it, as before). */
   private piecesAsked = new Set<string>();
+  /** Round 12, q4: this run's own number (1 for a save's first ride), as the HUD has it: a revive's mid-run settle counts
+   *  the run in the save (settle.ts), and the save's count then runs one ahead (the critic's minor 3). */
+  private runNoNow = 1;
   /** What this run's spine settle paid and granted: a revive's second settle takes it back first. */
   private spineSettlement: SpineSettlement | null = null;
   /** The Daily's or the Cup's medal, and whether Lanternfall was open by its Almanac page, as the run started. */
@@ -2634,6 +2637,7 @@ export class App {
     // (Round 11, the smooth4 lane: it comes up at the run's first frameRun, written in the frame it is first shown, not
     // here: here it cost the click's frame 2 to 14 ms and stood over the last picture for the frames before the run's.)
     this.hudDue = d.runs + 1;
+    this.runNoNow = d.runs + 1;
     const moody = (chaos.mood !== Mood.None || chaos.event !== ChaosEvent.None) && d.runs > 0;
     const held = this.startHold;
     if (moody && held) {
@@ -5467,7 +5471,7 @@ export class App {
           this.spineFacts.moments.push({ key: p?.key ?? String(e.index), variant: p?.variant ?? 0, won: e.phase === 'won' });
           // (Round 12, R1: the piece's result line, as its chip says it, for Details. Round 12, q4: only a piece this run
           // asked, as the chip said it: run 1 asks none.)
-          if (p && pieceAsked(p.verb, this.save.data.runs + 1)) {
+          if (p && pieceAsked(p.verb, this.runNoNow)) {
             this.piecesAsked.add(p.key);
             this.ridden.pieces.push({ name: pieceName(p.key), line: momentLine(p.verb, p.key, e.phase, e.n, e.of) ?? '', won: e.phase === 'won' });
           }

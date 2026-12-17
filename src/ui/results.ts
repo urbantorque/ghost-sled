@@ -53,6 +53,8 @@ export class Results {
   /** Round 12, q4: whether Details gives focus back to its button on close (it was pressed by a key, the pad or a
    *  screen reader, not a pointer: kit9.ts sheetGivesBack), kept when it is drawn again in place. */
   private detGive = false;
+  /** Round 12, q4: Details is being closed by the results themselves (drawn again, or the results going): no default focus. */
+  private detQuiet = false;
   /** Round 9 (U4): Details' Watch Your Run or Save Clip was pressed (its focus key): the reel hides the results, and
    *  they come back to Details. */
   private backTo: string | null = null;
@@ -332,6 +334,10 @@ export class Results {
         this.det = null;
         this.el.dataset.view = 'story';
         this.seatLive();
+        // (Round 12, q4, the critic's M2: opened by a pointer, or a screen reader's click, Details gives no focus back to its
+        // button, where Space would open it again: focus goes to the results' own default, the story in pointer mode, Run
+        // Again in keys mode, so a reader lands inside the results, not on the page, and Space still races.)
+        if (!this.detGive && !this.detQuiet) this.focusDefault();
       },
       this.detGive,
     );
@@ -344,8 +350,13 @@ export class Results {
   closeDetails(focusBack = true): void {
     const d = this.det;
     if (!d) return;
-    if (focusBack && topSheet() === d.el) closeTopSheet();
-    else d.close();
+    this.detQuiet = true;
+    try {
+      if (focusBack && topSheet() === d.el) closeTopSheet();
+      else d.close();
+    } finally {
+      this.detQuiet = false;
+    }
   }
 
   /**

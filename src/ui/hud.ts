@@ -25,9 +25,14 @@ const LANTERN_PART = 10;
  *  the place said it, and it is dropped to the place. */
 const PASS_WHY_MS = 3500;
 /** Round 12 (q4, m1b's seventh finding): how long after a save (the lantern's or a charm's ward, which keeps the sled
- *  riding at 84% of its speed, sim.ts WARD_KEEP) a step down is said as the crash's: "The crash slowed you". m1b's run 1
- *  went from 2nd to 6th 3.6 to 8.5 s after "Your lantern saved you", and nothing said why. */
-export const SLOW_WHY_MS = 8000;
+ *  riding at 84% of its speed, sim.ts WARD_KEEP) a rider's pass of you is the crash's: a step down made of such passes
+ *  says "The crash slowed you". m1b's run 1 went from 2nd to 6th 3.6 to 8.5 s after "Your lantern saved you", and
+ *  nothing said why. Six seconds, on the pass, not the step (the critic of q4, M3): in 48 bot rides cut to 84% at 40,
+ *  70 and 100 s on every mountain, the speed lost came back to within 1 m/s of the same ride uncut at a median 6.0 s
+ *  (quartiles 3.7 and 8.7 s); a rider passing after that passes for their own speed. The step that says it comes up to
+ *  PASS_WHY_MS after its pass, as any step does. Eight seconds on the step, as before, said it for a pass made before
+ *  the crash. */
+export const SLOW_WHY_MS = 6000;
 /** Round 12 (q1, Q3): a showdown's or a duel's result about a rider says what a pass of that rider would, this long
  *  (ms) after: the pass is not said again (the showdown over the duel over the pass). */
 const RIVAL_OVER_PASS_MS = 2500;
@@ -283,13 +288,17 @@ export class PaidHold {
   pts = 0;
   private due = -1e9;
   private at = -1;
+  /** Round 12 (q4): the thing it rides under says this pay's figure (its paid line, or the combo's card that this pay
+   *  brought): the chip gives way while that stands. */
+  private own = true;
   constructor(readonly ask: Ask) {}
 
-  paid(points: number, now: number, under?: string): void {
+  paid(points: number, now: number, under?: string, own = true): void {
     if (points <= 0) return;
     this.pts = Math.round(points);
     this.due = now + PAID_WAIT_MS;
     this.at = -1;
+    this.own = own;
     this.ask.under = under;
     this.ask.part = under !== undefined ? true : undefined;
   }
@@ -312,9 +321,10 @@ export class PaidHold {
   frame(now: number, live: boolean, fresh: boolean, v: Voice = voice): boolean {
     if (fresh) this.pts = 0;
     if (live || this.pts <= 0) return false;
-    // (Its own line up: the figure is the line's, and the chip is done.)
+    // (Its own line up: the figure is the line's, and the chip is done. Under the combo's card that says another pay's
+    // figure, it stands beside the card as before, the critic's M6: "+300" under "Combo +1,240".)
     const line = this.ask.under;
-    if ((this.at < 0 ? now >= this.due : now >= this.at + PAID_MS) || (line !== undefined && v.on && v.stands(line))) {
+    if ((this.at < 0 ? now >= this.due : now >= this.at + PAID_MS) || (line !== undefined && this.own && v.on && v.stands(line))) {
       this.pts = 0;
       return false;
     }
@@ -596,8 +606,9 @@ type PassWhy = { name: string; kind: GhostKind; passed: boolean; lead: boolean; 
  *  the pill's rider, Hud.flashPass). */
 export class PassBook {
   readonly owed = new Set<string>();
-  private readonly past = new Set<string>();
-  private readonly by = new Set<string>();
+  /** (Each rider by when the pass came: round 12, q4, a step's passes since a save, bySince.) */
+  private readonly past = new Map<string, number>();
+  private readonly by = new Map<string, number>();
 
   reset(): void {
     this.owed.clear();
@@ -607,10 +618,10 @@ export class PassBook {
 
   /** A pass in the run, plain or a race's result: `passed`, you passed them. A pass undone before the step cancels its
    *  rider's: the count is the passes that stood. */
-  pass(name: string, passed: boolean): void {
+  pass(name: string, passed: boolean, at = performance.now()): void {
     const back = passed ? this.by : this.past;
     if (back.has(name)) back.delete(name);
-    else (passed ? this.past : this.by).add(name);
+    else (passed ? this.past : this.by).set(name, at);
   }
 
   /** A rider's pass of you is on the screen (its step's words shown): they are owed your pass back. */
@@ -628,10 +639,18 @@ export class PassBook {
     return up ? this.past.size : this.by.size;
   }
 
+  /** Round 12 (q4): how many riders the passes of you since the last step account for that came from `t0` to `t1` (a
+   *  save and SLOW_WHY_MS after it): a step down is the crash's only when all its passes came after the save. */
+  bySince(t0: number, t1: number): number {
+    let n = 0;
+    for (const at of this.by.values()) if (at >= t0 && at <= t1) n++;
+    return n;
+  }
+
   /** The place stepped: every rider you passed since the last is answered (by name, in a count, or by the place alone),
    *  and the count starts again. */
   stepped(): void {
-    for (const n of this.past) this.owed.delete(n);
+    for (const n of this.past.keys()) this.owed.delete(n);
     this.past.clear();
     this.by.clear();
   }
@@ -869,6 +888,9 @@ export class Hud {
   private wreckNowF = false;
   /** Round 12 (q4): when the run's last save came (slowedNow), until a step down has said it (stepWord). */
   private slowAt = -1e9;
+  /** Round 12 (q4, the critic's minor 5): the rider of a duel or a race to a line now, by name ('' none): a pass by them is
+   *  named, never said as the crash's. */
+  private duelName = '';
   /** Round 12 (q1): the HUD's asks of the Voice (hudAsks). */
   private readonly asks = hudAsks();
   /** Round 12 (q1): the score's stand with the Voice, riding what pays it (ScoreRide). */
@@ -1386,9 +1408,9 @@ export class Hud {
 
   /** Round 12 (q1): a combo paid `points`: the chip leaves holding the figure (DECISIONS 462), on every run, taught or not:
    *  the trace of a paid combo never waits on the top or the score. */
-  paid(points: number, under?: string): void {
-    // (Under the paid line while that stands, part of it: one payout, one new thing.)
-    this.paidHold.paid(points, performance.now(), under);
+  paid(points: number, under?: string, own = true): void {
+    // (Under the paid line while that stands, part of it: one payout, one new thing. `own`: that host says this figure.)
+    this.paidHold.paid(points, performance.now(), under, own);
   }
 
   /** True while an avalanche chases you: the callout slot keeps to one line above the mirror. */
@@ -1670,24 +1692,34 @@ export class Hud {
     const seen = this.book.seen(r < prev);
     // (Your pass back of a rider whose pass of you was shown waits longer for its turn, read before the step answers it.)
     const owed = w !== null && w.passed && !w.lead && this.book.owed.has(w.name);
+    // (Round 12, q4: the passes of you from the save on, read before the step answers them.)
+    const bySave = this.slowAt > -1e8 ? this.book.bySince(this.slowAt, this.slowAt + SLOW_WHY_MS) : 0;
     this.book.stepped();
     if (prev < 0) return;
     // (Round 12, q3: the last step's words go with it, waiting or standing, or take this step's words in place: m1's sheet
     // had "You took the lead" up beside 3rd, and "Juno Vale passed you" said 1.7 s after the step it explained, beside
     // the 3rd it had made.)
-    this.onPlaceStep(this.stepWord(stepSays(prev, r, w, now, PASS_WHY_MS, seen), prev, r, w, of, owed, now));
+    this.onPlaceStep(this.stepWord(stepSays(prev, r, w, now, PASS_WHY_MS, seen), prev, r, w, of, owed, bySave));
   }
   /** Round 12 (q3): a place step's words, said to screen readers here (null: the place says it, "3rd of 6"). */
-  private stepWord(says: 'lead' | 'pass' | 'many' | 'none', prev: number, r: number, w: PassWhy | null, of: number, owed: boolean, now = performance.now()): SideWord | null {
-    // (Round 12, q4, m1b's seventh finding: the first step down inside SLOW_WHY_MS of a save says why, in place of the
-    // words it had, "The crash slowed you": the same line, so nothing new comes for it. The place's tick says how many;
-    // the riders after it are named as before. Never a wreck's pass, which rides the crash's own line, nor a step the
-    // place alone says.)
-    if (r > prev && (says === 'many' || (says === 'pass' && w !== null && !w.passed && !w.lead)) && !this.wreckNowF && now - this.slowAt <= SLOW_WHY_MS) {
+  private stepWord(says: 'lead' | 'pass' | 'many' | 'none', prev: number, r: number, w: PassWhy | null, of: number, owed: boolean, bySave = 0): SideWord | null {
+    // (Round 12, q4, m1b's seventh finding: the first step down after a save made of passes that came inside SLOW_WHY_MS
+    // of it says why, in place of the words it had, "The crash slowed you": the same line, so nothing new comes for it.
+    // The place's tick says how many; the riders after it are named as before. Never a pass made before the save (the
+    // critic's M3: Juno passing you, then the crash, then the step), a wreck's pass, which rides the crash's own line, a
+    // duel's or a race's rider, named as before (minor 5), nor a step the place alone says.)
+    const slow = this.slowAt > -1e8;
+    const late = (at: number): boolean => at >= this.slowAt && at - this.slowAt <= SLOW_WHY_MS;
+    const crash = slow && r > prev && !this.wreckNowF && (says === 'many' ? bySave >= r - prev : says === 'pass' && w !== null && !w.passed && !w.lead && late(w.at) && w.name !== this.duelName);
+    if (crash) {
       this.slowAt = -1e9;
       if (w && !w.lead && voice.log) voice.dropped({ id: 'pass', words: w.name, dest: DEST.place }, 'room');
       const t = tr('hud.call.slowed');
       this.say(t);
+      // (The critic's M4: a reader hears how many, or who, as the step said it before: "The crash slowed you. 3 riders
+      // passed you". The screen's line stays the four words.)
+      if (says === 'many') this.say(tr('hud.call.passedByN', { n: r - prev }));
+      else if (w) this.say(tr('hud.call.passedBy', { name: shownName(w.name, w.kind) }));
       return { text: t, tone: 'normal', key: MANY_KEY, by: true, step: true };
     }
     if (says === 'many') {
@@ -2092,6 +2124,9 @@ export class Hud {
     }
     const showPlace = field && this.placeReady;
     if (this.placeOn.set(showPlace)) moved = true;
+    // (Round 12, q4: a duel's or a race's rider passing you is named, never said as the crash's, stepWord.)
+    const ng = m.nextGhost;
+    this.duelName = ng !== null && (ng.duel === true || (this.raceTo.name !== '' && ng.name === this.raceTo.name)) ? ng.name : '';
     if (showPlace) {
       const r = m.place.rank;
       if (r !== this.wantRank) {

@@ -87,10 +87,18 @@ export function closeAllSheets(): void {
 }
 
 /** Whether a sheet opened now from `from` gives focus back to it on close: only when `from` holds focus as it opens,
- *  that is when a key, the pad or a screen reader pressed it (round 12, q4). A mouse or touch press on the title or the
- *  results leaves no focus on a control (ui.ts), so Space and Enter stay the game's, as the main button's key cap says. */
+ *  that is when a key or the pad pressed it (round 12, q4). A mouse or touch press on the title or the results leaves no
+ *  focus on a control (ui.ts; Safari and Firefox on a Mac, and iOS, never give a pressed button focus), so the screen
+ *  gives its own default focus instead (results.ts, title.ts), and Space and Enter stay the game's, as the main button's
+ *  key cap says. Read for the two sheets opened over a screen whose keys are the game's: Details and the title's rooms.
+ *  The screen may have been drawn again since the press (the title's redraw swaps its door for one with the same focus
+ *  key), so a control holding focus with the opener's focus key counts as the opener. */
 export function sheetGivesBack(from: HTMLElement | null): boolean {
-  return from !== null && document.activeElement === from;
+  if (from === null) return false;
+  const a = document.activeElement;
+  if (a === from) return true;
+  const fk = from.dataset.fk;
+  return fk !== undefined && fk !== '' && a instanceof HTMLElement && a.dataset.fk === fk;
 }
 
 /**
@@ -98,12 +106,15 @@ export function sheetGivesBack(from: HTMLElement | null): boolean {
  * makes `behind` inert (the screen under it, and a sheet under this one), and on close gives focus back to where it
  * was. Returns its close, which runs `onClose` once.
  *
- * Round 12, q4 (m1b's fourth finding): focus goes back to `from` only when `give` (by default `sheetGivesBack`, read as
- * the sheet opens). A sheet a mouse or touch press opened gives none back, and its own focus is let go, so the next
- * Space is the game's: before, closing Details gave focus to the Details button, and Space opened Details again instead
- * of racing. A sheet drawn again in place (Details after an update, or back from the reel) passes the first one's.
+ * Round 12, q4 (m1b's fourth finding): focus goes back to `from` unless `give` is false. Details and the title's rooms
+ * pass `sheetGivesBack`, read as they are pressed: opened by a mouse or touch press, they give none back, their own
+ * focus is let go, and their `onClose` gives the screen's own default focus (the results' story or Run Again, the
+ * title's Ride), where Space is the game's: before, closing Details gave focus to the Details button, and Space opened
+ * Details again instead of racing. A sheet drawn again in place (Details after an update, or back from the reel) passes
+ * the first one's. Every other sheet opens from inside a sheet or a menu, where keys are never the game's, and gives
+ * focus back as before (the critic of q4, M1: a view in a room, How to Ride, an album page).
  */
-export function openSheet(el: HTMLElement, from: HTMLElement | null, behind: HTMLElement[], onClose: () => void, give = sheetGivesBack(from)): () => void {
+export function openSheet(el: HTMLElement, from: HTMLElement | null, behind: HTMLElement[], onClose: () => void, give = true): () => void {
   const prev = stack[stack.length - 1];
   const under = prev ? [...behind, prev.el] : behind;
   for (const b of under) b.inert = true;
@@ -121,7 +132,7 @@ export function openSheet(el: HTMLElement, from: HTMLElement | null, behind: HTM
     if (prev && stack[stack.length - 1] === prev && !covered) prev.el.classList.remove('is-covered');
     onClose();
     if (!give) {
-      // (A pointer opened it: focus goes back to where it was, nowhere. A sheet left in the page lets its own go.)
+      // (A pointer opened it: `onClose` has given the screen's default focus. A sheet left in the page lets its own go.)
       const a = document.activeElement;
       if (a instanceof HTMLElement && el.contains(a)) a.blur();
       return;
