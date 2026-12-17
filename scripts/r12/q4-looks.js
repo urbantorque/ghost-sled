@@ -146,4 +146,4 @@ async (page) => {
   out.shots = shots;
   out.console = msgs.slice(0, 30);
   return JSON.stringify(out);
-};
+}

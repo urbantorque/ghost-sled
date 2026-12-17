@@ -8,6 +8,8 @@
 SIDE="${1:?usage: q4-count.sh before|after [keys] [touch]}"
 shift
 LANE=${LANE:-r12-q4-count-$SIDE}
+# (The count is a timed take: it waits for mains, q4-guard.sh bat_ok.)
+Q4_BATTERY_OK=0
 BUDGET_S=${BUDGET_S:-5400}
 source "C:/Users/roger/OneDrive/Desktop/Ghost Sled/.claude/worktrees/r12-q4/scripts/r12/q4-guard.sh"
 BEATS="beats: ['^callout:Jumped', '^goal', '^raceCall', '^finish', '^tumble', '^bank']"

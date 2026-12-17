@@ -96,6 +96,10 @@ servers() { # side: before or after
   say "servers up for $1: 4956 ($dir, built $(stat -c %y "$dir/index.html" | cut -c1-19)), 4957 (dev, $(git -C "$tree" rev-parse --short HEAD))"
 }
 GIVEUP=0
+# (17 December, 10:28: the laptop came off mains for good during the after count. DECISIONS 480 asks mains for a timed
+# take; a still, a census of bytes or a GPU readback times nothing, so with Q4_BATTERY_OK=1 the battery is no reason to
+# wait or to void. The count is never run so: it waits for mains, as the before count had.)
+bat_ok() { [ "${BAT:-x}" = 2 ] || [ "${Q4_BATTERY_OK:-0}" = 1 ]; }
 # Before a take (15 December, 02:07: four calm looks before the take starved this lane while m2 took the slot by turns
 # within the minute): the machine's own state only (mains, no Dota 2, the heavy slot free), and no browser while the
 # browser slot is free (a browser with the slot free is another project's). The take itself waits while any playwright
@@ -112,7 +116,7 @@ wait_take() {
     MEM=$(free_mb)
     case "$MEM" in ''|*[!0-9]*) r=" memory unread" ;; *) [ "$MEM" -ge 1536 ] || r=" memory=${MEM} MB" ;; esac
     [ -n "${HS:-}" ] || r=" the look failed"
-    [ "${BAT:-x}" = 2 ] || r="$r battery=$BAT"
+    bat_ok || r="$r battery=$BAT"
     [ "${DOTA:-x}" = 0 ] || r="$r dota2=$DOTA"
     bash "$SLOT" who 2>/dev/null | grep -q '^heavy: free' || r="$r heavy held"
     if bash "$SLOT" who 2>/dev/null | grep -q '^slot1: free'; then
@@ -140,7 +144,7 @@ try() {
   VOID=0
   if [ "$HELD" = 1 ] && [ "$OPEN" = "$side $cfg" ] && [ -n "${MINE:-}" ]; then
     look
-    if [ "$TOPS" = "$MINE" ] && [ -z "$AUTOS" ] && [ "$BAT" = 2 ] && [ "$DOTA" = 0 ]; then
+    if [ "$TOPS" = "$MINE" ] && [ -z "$AUTOS" ] && bat_ok && [ "$DOTA" = 0 ]; then
       say "$name: kept slot1 and the browser from the job before (cpu $CPU, battery $BAT)"
       mine="$MINE"
     else
@@ -157,7 +161,7 @@ try() {
   case "$w" in slot1) HELD=1 ;; *) say "$name: no browser slot: $w"; VOID=1; return 1 ;; esac
   for k in $(seq 1 20); do
     look
-    [ "$HS" = 0 ] && [ -z "$TOPS" ] && [ -z "$AUTOS" ] && [ "$BAT" = 2 ] && [ "$DOTA" = 0 ] && break
+    [ "$HS" = 0 ] && [ -z "$TOPS" ] && [ -z "$AUTOS" ] && bat_ok && [ "$DOTA" = 0 ] && break
     [ "$k" = 20 ] && { say "$name: took $w, but after 5 min a browser is still up or the power is off (headless_shell=$HS browsers=$TOPS battery=$BAT): gave it back"; VOID=1; give "$name"; return 1; }
     sleep 15
   done
@@ -180,7 +184,7 @@ try() {
     [ -z "$HS" ] && continue
     local t other=""
     for t in ${TOPS//,/ }; do [ "$t" = "$mine" ] || other="$other $t"; done
-    if [ -n "$other" ] || [ -n "$AUTOS" ] || [ "$BAT" != 2 ] || [ "$DOTA" != 0 ]; then
+    if [ -n "$other" ] || [ -n "$AUTOS" ] || ! bat_ok || [ "$DOTA" != 0 ]; then
       say "$name: another browser or the power changed (browsers$other, automation '$AUTOS', battery $BAT, dota2 $DOTA): void, stopped"
       VOID=1
       playwright-cli -s="$S" close >/dev/null 2>&1
