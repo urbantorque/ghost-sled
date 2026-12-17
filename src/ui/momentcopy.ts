@@ -46,6 +46,18 @@ const SHORT: Partial<Record<MomentVerb, string>> = {
   washing: 'washing',
 };
 
+/** Round 12 (q4, m1b's eighth finding): the verbs whose miss only says "Missed a ring" (a bell, a gap, a line). Their
+ *  count does not move on a miss and goes on counting true, and a loss's result says how far short, so the miss said
+ *  as well was the one loss said twice ("Missed a ring", then "No ring flown" a second on). Its note and the thing
+ *  missed tell it. A miss that says why (a rough landing, "That lit nothing") or why the count went back (a gate, a row
+ *  of stomps) is said as before. */
+const MISS_IN_COUNT = new Set<MomentVerb>(['rings', 'shatter', 'peal', 'stacks', 'washing']);
+
+/** Whether a set piece's miss is said on its chip: `n` the miss's count, `shown` the count the chip says (round 12, q4). */
+export function missSaid(verb: MomentVerb, n: number, shown: number): boolean {
+  return !MISS_IN_COUNT.has(verb) || n < shown;
+}
+
 /** Gates and the beam count again from 0 after a miss, so only the sim's own shortfall says how far short they came. */
 const RECOUNTED = new Set<MomentVerb>(['gates', 'beam']);
 

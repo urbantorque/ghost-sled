@@ -71,6 +71,8 @@ export const HUD = {
   // (Round 12, q3: a place step of two or more is never one rider's; by how many, as the place's tick says it.)
   'hud.call.passedN': 'You passed {n} riders',
   'hud.call.passedByN': '{n} riders passed you',
+  /** Round 12 (q4): the first step down soon after a save, in place of its words: the save kept you riding, slower. */
+  'hud.call.slowed': 'The crash slowed you',
   /** The finish: you crossed the line before them (the grudge beaten to it). */
   'hud.call.beat': 'You beat {name}',
   /** A duel won: you pulled clear of them (or they fell while you fought it out). */

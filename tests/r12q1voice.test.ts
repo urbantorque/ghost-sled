@@ -4,7 +4,7 @@ import { lessonAsk, lessonTail } from '../src/game/hints';
 import { doneTailMs, REVEAL_TIMING } from '../src/ui/timing';
 import { dropClear, HUSHED_A, rowHits, SIDE_PX, sideClear } from '../src/render/archtags';
 import { callAtS } from '../src/game/director';
-import { arrived, DEST, HOLD_GATE_M, holdGateZ, PLACE_FROM_MS, PLACE_GAP_MS, PLACE_HOLD_MS, PLACE_STALE_MS, placeSteps, MAX_THINGS, NEWS_MS, RACE_FROM_S, RANK, ROW_S, rowFrom, rowReserveFrom, TAKE_MS, Voice, type Ask } from '../src/game/voice';
+import { arrived, DEST, HOLD_GATE_M, holdGateZ, PLACE_FROM_MS, PLACE_GAP_MS, PLACE_HOLD_MS, PLACE_STALE_MS, placeSteps, MAX_THINGS, NEWS_MS, RACE_FROM_S, RANK, ROW_LEAD_S, ROW_S, rowFrom, rowReserveFrom, TAKE_MS, Voice, type Ask } from '../src/game/voice';
 
 // Round 12 (q1): the Voice, Q0's speaking order (notes/r12-q0.md "One speaking order"), on its own clock. A frame is
 // 1/60 s; `run` steps the settle and has each speaker ask as it would in the game.
@@ -345,11 +345,13 @@ describe('the start hold and the gate row', () => {
     expect(callAtS({ hasReveal: false, revealLeaveS: 0, callFromS: 9, raceFromS: 6 })).toBe(9);
   });
 
+  // (Round 12, q4: and its settle, ROW_LEAD_S: three seconds at the speed now stood 2.95 s at a far gate, m1b's fifth.)
   it('stands the row from three seconds out at the sled\u2019s speed, never nearer than 36 m', () => {
-    expect(rowFrom(45)).toBe(45 * ROW_S);
-    expect(rowFrom(30)).toBe(90);
+    expect(rowFrom(45)).toBeCloseTo(45 * ROW_LEAD_S);
+    expect(rowFrom(30)).toBeCloseTo(30 * ROW_LEAD_S);
     expect(rowFrom(5)).toBe(36);
-    expect(rowReserveFrom(40)).toBeCloseTo(40 * ROW_S + 40 * (NEWS_MS / 1000));
+    expect(ROW_LEAD_S).toBeGreaterThan(ROW_S);
+    expect(rowReserveFrom(40)).toBeCloseTo(40 * ROW_LEAD_S + 40 * (NEWS_MS / 1000));
   });
 
   it('clears the callout line for the row, and holds lines off while it stands', () => {

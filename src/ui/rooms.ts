@@ -39,6 +39,9 @@ export interface RoomOpts {
   /** Where the room is drawn (the title's section) and the door that opened it. */
   parent: HTMLElement;
   from: HTMLElement;
+  /** Round 12, q4: whether the room gives focus back to its door on close (kit9.ts sheetGivesBack, read as it was
+   *  pressed); false, the title gives its own default (title.ts). A view pushed in the room always gives it back. */
+  give?: boolean;
   /** The title's screen under it, inert while it is open. */
   behind: HTMLElement[];
   /** The door's one line of what is new, once. */
@@ -102,11 +105,17 @@ export function openRoom(door: TitleDoor, m: TitleModel, o: RoomOpts): Room {
   };
   fill(m);
   o.parent.append(f.el);
-  close = openSheet(f.el, o.from, o.behind, () => {
-    for (const p of [...pushed].reverse()) p();
-    f.el.remove();
-    o.onClose();
-  });
+  close = openSheet(
+    f.el,
+    o.from,
+    o.behind,
+    () => {
+      for (const p of [...pushed].reverse()) p();
+      f.el.remove();
+      o.onClose();
+    },
+    o.give ?? true,
+  );
   return {
     el: f.el,
     close: () => {

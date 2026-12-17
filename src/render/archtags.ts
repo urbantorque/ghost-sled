@@ -42,14 +42,51 @@ const GONE_M = 3;
 export const COAST_REACH_M = 240;
 /** Round 12 (q2, e3, the sixth sitting): the most a wake's slingshot pays (m/s; sim.ts draft: 2.5 + 3.5 at a full charge). */
 const SLING_MAX = 6;
+/** Round 12 (q4, m1b's fifth finding): what a dash may add to the row's speed (m/s; sim.ts startDash: DASH_BOOST's 7, and
+ *  the air's drag mostly lifted while it runs). Touch run 2 dashed 0.56 s after its second gate's row rose, went from 29
+ *  to 37 m/s under it, and the row stood 2.66 s. A dash is the rider's to spend at any frame, so a row reckoned without it
+ *  is short whenever it is spent under the row. */
+export const DASH_READY = 8;
+/** Round 12 (q4): and what a landing to come may add in the air (m/s; sim.ts land: a falling slope turns the drop into up to
+ *  8 m/s, a perfect landing pays 2.5 and more into the boost pool). Bots on every mountain's second gate, in the air as the
+ *  row came due, met the gate 2.70 to 2.97 s after it rose: 38 m/s at the due and 42.5 a frame after the landing. Four is
+ *  the least that keeps those rows at three seconds (the critic of q4, minor 2: six, added to a dash's eight, latched an
+ *  airborne reckoning, and at 30 m/s a row stood up to 4.8 s). */
+export const AIR_READY = 4;
+/** Round 12 (q4, the critic's minor 2): the most the row's speed is reckoned over the sled's own for a dash or a landing
+ *  to come (m/s), the boost pool and a wake's slingshot included: a dash spent with a boost still paying (sim.ts: its 7 into
+ *  the pool) reaches the pool's and the dash's together. A pool and a wake over it are reckoned whole, as q2 had them. */
+export const ROW_EXTRA_MAX = 12;
+/** One lantern, what a dash spends (sim.ts LANTERN, a number here: world.ts reads the sim as a type only, so this file
+ *  stays in the first chunk; tests/r12q4.test.ts holds them equal). A Stone Lantern's dash spends one and a half; Ember
+ *  Step's half of one, 0.7, inside EMBER_TICKS of a perfect landing (sim.ts startDash, EMBER_STEP_TICKS). */
+export const DASH_COST = 100;
+export const STONE_COST = 150;
+export const STEP_COST = 70;
+export const EMBER_TICKS = 24;
+/** Phoenix, the pair whose get-up is a short dash (charms.ts SYNERGIES id 2; sim.ts getUp: half a dash's boost). */
+const PHOENIX = 2;
 /** Round 12 (q2, e3, the sixth sitting): the speed the row is reckoned at, the speed the sled will have: its own, the boost
  *  pool still to pay, and in a wake the slingshot the wake can give it, the most a wake gives (it is paid as the wake is
  *  left, any frame: the sixth sitting's Gullhaven start by touch sat in a ghost's wake to 88 m, left it with 26 m/s and
- *  met the gate at 32, the row up 2.65 s before it). */
-export function rowSpeed(sim: { s: { speed: number; boostPool: number; drafting: boolean }; mood: { draft: number }; has(id: number): boolean }): number {
+ *  met the gate at 32, the row up 2.65 s before it). Round 12 (q4): and with a dash's lantern held and no dash running,
+ *  the dash the rider may spend under the row (DASH_READY); in the air, what its landing may pay (AIR_READY); the larger
+ *  of the two, never both (a dash and a landing under one row are seldom both), and all of it over the sled's own speed
+ *  at most ROW_EXTRA_MAX unless the pool and the wake are more. Phoenix's get-up dash, half a dash, is reckoned while the
+ *  rider is down. Bots on every mountain's second gate, a dash spent as the row rose or none, a lantern or none: the row
+ *  stood 3.02 to 4.45 s (tests/r12q4.test.ts), where the two added stood it to 4.73. */
+export function rowSpeed(sim: { s: { speed: number; boostPool: number; drafting: boolean; lantern: number; dash: number; grounded: boolean; tumble?: number }; mood: { draft: number }; has(id: number): boolean; hasPair?(id: number): boolean; tick?: number; perfectTick?: number }): number {
   const s = sim.s;
   const sling = s.drafting ? SLING_MAX * sim.mood.draft * (sim.has(CHARM.kite) ? 1.5 : 1) : 0;
-  return s.speed + Math.max(0, s.boostPool) + sling;
+  const was = Math.max(0, s.boostPool) + sling;
+  // (What a dash costs now: a Stone Lantern's more; Ember Step's less, in the air (its landing may be perfect) and just after
+  // a perfect landing.)
+  const step = sim.has(CHARM.step) && (!s.grounded || (sim.tick ?? 0) - (sim.perfectTick ?? -1e9) <= EMBER_TICKS);
+  const cost = sim.has(CHARM.stone) ? STONE_COST : step ? STEP_COST : DASH_COST;
+  const down = (s.tumble ?? 0) > 0;
+  const dash = down ? (sim.hasPair?.(PHOENIX) === true ? DASH_READY / 2 : 0) : s.dash <= 0 && s.lantern >= cost ? DASH_READY : 0;
+  const ready = Math.max(dash, s.grounded || down ? 0 : AIR_READY);
+  return s.speed + Math.max(was, Math.min(was + ready, ROW_EXTRA_MAX));
 }
 /** Round 11 (clear3): a tag at this alpha or more keeps the riders' tags off it (ArchTags.join). */
 const KEEP_A = 0.3;
@@ -226,6 +263,11 @@ const LP: number[] = [];
  * `out` and its line (0 under) into `up`; returns the lines. A landscape screen's row that fits is today's: one line
  * at its arches (partTags), its arches' spread past the edges near the gate left alone. The lines a row takes hang on its
  * words and the screen's width alone, so a row keeps them from its first frame to its last.
+ *
+ * Round 12 (q4, m1b's sixth finding): one tag a line (a stair) stands the leftmost arch's tag on top, so the row reads
+ * down as the arches stand across, and the stair falls the way they do. It stood the right arch's on top, and read
+ * from the top the row came in reverse (a 390 px phone on Lanternfall; reader 10 of Q6a read it right only by colour and
+ * glyph).
  */
 export function fitRow(xs: readonly number[], ws: readonly number[], w: number, out: number[], up: number[], keepIn = false, gap = GAP_PX, margin = EDGE_PX): number {
   const n = xs.length;
@@ -248,7 +290,7 @@ export function fitRow(xs: readonly number[], ws: readonly number[], w: number, 
   }
   for (let k = 0; k < n; k++) {
     out.push(xs[k]);
-    up.push(k % lines);
+    up.push(lines === n ? n - 1 - k : k % lines);
   }
   for (let j = 0; j < lines; j++) {
     LX.length = LW.length = LK.length = 0;

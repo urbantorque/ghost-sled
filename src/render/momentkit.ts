@@ -84,6 +84,14 @@ export class Pool {
   }
 }
 
+/** Sends the first `n` instances of an instanced buffer this frame and no more (`particles.ts` and `labels.ts` send the
+ *  same way). The draw reads only those: the count stops it there. */
+export function sendFirst(a: InstancedBufferAttribute, n: number): void {
+  a.clearUpdateRanges();
+  a.addUpdateRange(0, n * a.itemSize);
+  a.needsUpdate = true;
+}
+
 /** The brightest a lit form may be drawn: Low has no bloom and no film curve, so a colour over 1 clips to a
  *  white block there. Capped by its brightest channel, it keeps its hue. */
 const LIT_CAP = { value: 8 };
@@ -397,28 +405,29 @@ export class MomentKit {
     this.dKind.setX(i, kind);
   }
 
-  /** End a frame: every draw that holds nothing is hidden. */
+  /** End a frame: every draw that holds nothing is hidden, and each that holds some sends only the instances it put
+   *  (round 12, q4, from m2b's census: the whole 440-glow and 240-decal arrays went every frame a moment drew). */
   end(): void {
     this.gGeo.instanceCount = this.nGlow;
     this.glows.visible = this.nGlow > 0;
     if (this.nGlow > 0) {
-      this.gCenter.needsUpdate = true;
-      this.gTint.needsUpdate = true;
-      this.gShape.needsUpdate = true;
+      sendFirst(this.gCenter, this.nGlow);
+      sendFirst(this.gTint, this.nGlow);
+      sendFirst(this.gShape, this.nGlow);
     }
     this.decals.count = this.nDecal;
     this.decals.visible = this.nDecal > 0;
     if (this.nDecal > 0) {
-      this.decals.instanceMatrix.needsUpdate = true;
-      if (this.decals.instanceColor) this.decals.instanceColor.needsUpdate = true;
-      this.dKind.needsUpdate = true;
+      sendFirst(this.decals.instanceMatrix, this.nDecal);
+      if (this.decals.instanceColor) sendFirst(this.decals.instanceColor, this.nDecal);
+      sendFirst(this.dKind, this.nDecal);
     }
     for (const p of this.pools) {
       p.mesh.count = p.n;
       p.mesh.visible = p.n > 0;
       if (p.n > 0) {
-        p.mesh.instanceMatrix.needsUpdate = true;
-        if (p.mesh.instanceColor) p.mesh.instanceColor.needsUpdate = true;
+        sendFirst(p.mesh.instanceMatrix, p.n);
+        if (p.mesh.instanceColor) sendFirst(p.mesh.instanceColor, p.n);
       }
     }
   }

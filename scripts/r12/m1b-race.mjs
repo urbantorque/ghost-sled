@@ -12,7 +12,9 @@ import { readReport, runsOf } from './q0-count-digest.mjs';
 
 const args = process.argv.slice(2);
 const list = args.includes('--list');
-const RACE = /passed you$|^You passed |^You took the lead$/;
+// (Round 12, q4: "The crash slowed you" is a step down's words too, put in place of "... passed you" after a save;
+// without it, a relabel to it reads as the old words still standing.)
+const RACE = /passed you$|^You passed |^You took the lead$|^The crash slowed you$/;
 for (const f of args.filter((a) => !a.startsWith('--'))) {
   const R = readReport(f);
   console.log(`\n${f}`);
@@ -43,7 +45,7 @@ for (const f of args.filter((a) => !a.startsWith('--'))) {
       const why = [];
       const last = [...steps].reverse().find((s) => s.t <= w.t + 0.05 && w.t - s.t <= 2.5);
       if (last) {
-        if (/passed you$/.test(w.x) && last.p < last.was) why.push(`"passed you" on a step up (${last.was} to ${last.p} at ${last.t.toFixed(2)})`);
+        if (/passed you$|^The crash slowed you$/.test(w.x) && last.p < last.was) why.push(`"${w.x}" on a step up (${last.was} to ${last.p} at ${last.t.toFixed(2)})`);
         if (/^You passed /.test(w.x) && last.p > last.was) why.push(`"You passed" on a step down (${last.was} to ${last.p} at ${last.t.toFixed(2)})`);
       }
       const placeAt = (t) => { const s = [...steps].reverse().find((x) => x.t <= t); return s ? s.p : null; };

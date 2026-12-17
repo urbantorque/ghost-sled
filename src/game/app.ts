@@ -389,6 +389,12 @@ export class App {
   /** Round 8: what this run did that the spine settles (rank.ts SpineRun), gathered from the sim's events: named
    *  tricks (fresh the first time in the run), charms taken, named pairs found, showdowns won, set pieces met. */
   private spineFacts = { tricks: [] as Array<{ key: string; fresh: boolean }>, charms: [] as string[], synergies: [] as string[], showdownsWon: 0, moments: [] as Array<{ key: string; variant: number; won: boolean }> };
+  /** Round 12, q4: the set pieces this run asked (reached.ts pieceAsked), by key. One not asked had no card, chip or
+   *  result, so Details and the verdict never mark it missed (the spine still settles it, as before). */
+  private piecesAsked = new Set<string>();
+  /** Round 12, q4: this run's own number (1 for a save's first ride), as the HUD has it: a revive's mid-run settle counts
+   *  the run in the save (settle.ts), and the save's count then runs one ahead (the critic's minor 3). */
+  private runNoNow = 1;
   /** What this run's spine settle paid and granted: a revive's second settle takes it back first. */
   private spineSettlement: SpineSettlement | null = null;
   /** The Daily's or the Cup's medal, and whether Lanternfall was open by its Almanac page, as the run started. */
@@ -2572,6 +2578,7 @@ export class App {
     this.passedAtStart = d.ghostsPassed;
     this.settlement = null;
     this.spineFacts = { tricks: [], charms: [], synergies: [], showdownsWon: 0, moments: [] };
+    this.piecesAsked.clear();
     this.leavePhoto(false);
     this.beginShots();
     this.spineSettlement = null;
@@ -2630,6 +2637,7 @@ export class App {
     // (Round 11, the smooth4 lane: it comes up at the run's first frameRun, written in the frame it is first shown, not
     // here: here it cost the click's frame 2 to 14 ms and stood over the last picture for the frames before the run's.)
     this.hudDue = d.runs + 1;
+    this.runNoNow = d.runs + 1;
     const moody = (chaos.mood !== Mood.None || chaos.event !== ChaosEvent.None) && d.runs > 0;
     const held = this.startHold;
     if (moody && held) {
@@ -4544,7 +4552,8 @@ export class App {
     const stages = sim.course.stages.map((s, i, all) => (i === all.length - 1 ? td('details.stage.last') : stageName(s)));
     const lost = this.spineFacts.moments.flatMap((m) => {
       const p = m.won ? undefined : sim.plays.find((q) => q.key === m.key);
-      return p ? [{ name: pieceName(p.key), stage: p.stage }] : [];
+      // (Round 12, q4: a piece this run did not ask is not marked missed: m1b, "The First Drop missed" on run 1.)
+      return p && this.piecesAsked.has(p.key) ? [{ name: pieceName(p.key), stage: p.stage }] : [];
     });
     // (Round 12, q2: the honest line ships on a slower run that opened a mountain; r1's dev switch for the soft one is gone.)
     return verdictOf({ time: you.time, last: this.lastAtStart, best: this.bestAtStart, newBest: this.newBestTime, laps: stageSeconds(sim.stageTicks), stages, fallsIn: this.fallsIn, lost });
@@ -5460,8 +5469,12 @@ export class App {
         if ((e.phase === 'won' || e.phase === 'lost') && this.run) {
           const p = this.run.sim.plays.find((q) => q.index === e.index);
           this.spineFacts.moments.push({ key: p?.key ?? String(e.index), variant: p?.variant ?? 0, won: e.phase === 'won' });
-          // (Round 12, R1: the piece's result line, as its chip says it, for Details.)
-          if (p) this.ridden.pieces.push({ name: pieceName(p.key), line: momentLine(p.verb, p.key, e.phase, e.n, e.of) ?? '', won: e.phase === 'won' });
+          // (Round 12, R1: the piece's result line, as its chip says it, for Details. Round 12, q4: only a piece this run
+          // asked, as the chip said it: run 1 asks none.)
+          if (p && pieceAsked(p.verb, this.runNoNow)) {
+            this.piecesAsked.add(p.key);
+            this.ridden.pieces.push({ name: pieceName(p.key), line: momentLine(p.verb, p.key, e.phase, e.n, e.of) ?? '', won: e.phase === 'won' });
+          }
         }
         break;
       case 'comboBank':

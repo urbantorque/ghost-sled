@@ -3,7 +3,7 @@ import { BANK_CHIP_MS, BANK_ROLL_MS, BANK_TICKS, rollValue } from '../game/stake
 import type { StyleTone } from './contract';
 import { h } from './dom';
 import { fmt } from './fmt';
-import { isNewsKey, LEAD_KEY, type Hud, type SideWord } from './hud';
+import { isNewsKey, LEAD_KEY, PAID_WAIT_MS, type Hud, type SideWord } from './hud';
 import { tr } from './deck/hud';
 import { styleWords } from './deck/names';
 import { LANDING_RUN, scoreSaid } from '../game/reached';
@@ -327,6 +327,8 @@ export class Fx {
   private lastVid = '';
   /** Round 12 (q3): the Voice id of the last paid combo's line, standing or waiting (cashIn retires it). */
   private bankVid = '';
+  /** Round 12 (q4): when the last paid line was asked (foldIntoCombo retires it only past its ordinary wait). */
+  private bankAt = -1e9;
   /** Round 12 (q3): the Voice ids of the place's last step's words, standing or waiting (placeStepped retires them). */
   private readonly stepVids: string[] = [];
   /** Round 12 (q1): the Voice id of the last loss line asked ("Combo lost"): a wreck's pass rides it (wreckTag). */
@@ -348,6 +350,12 @@ export class Fx {
   /** Round 11 (clear4): the combo has come up: the line that started it, just up, gives its points to the combo's figure.
    *  "Jumped over it +150" beside "x2 900 points" read as two sums that disagree. */
   private foldIntoCombo(): void {
+    // (Round 12, q4: a new combo's chip has come up: the last pay's line, still waiting past the ordinary wait, NEWS_MS and a
+    // second, goes, its figure to Details, as a new pay retires it (retireBank). Only a line given PAID_WAIT_MS, its chip
+    // out of sight (cashIn), waits that long, and it never comes up late beside the next combo. Inside the ordinary wait it
+    // waits on, as before: on a desk the gate's row hushes lines only, the chip stands beside the row, and the line comes
+    // once the row goes, the critic's minor 1.)
+    if (this.bankVid !== '' && this.voice.waits(this.bankVid) && performance.now() - this.bankAt > NEWS_MS + 1000) this.retireBank();
     const top = this.items[this.items.length - 1];
     if (!top || top.race !== undefined || top.ward === true || top.points <= 0 || top.raf !== 0 || (top.tone !== 'normal' && top.tone !== 'big')) return;
     if (performance.now() - top.born > COMBO_FOLD_MS) return;
@@ -764,6 +772,13 @@ export class Fx {
         cut: () => {
           const c = this.items.find((x) => x.vid === id);
           if (c) this.leave(c, true);
+          // (Round 12, q4: a paid line cut short by a higher thing gives its figure back to the chip, which gave way to it
+          // while it stood, hud.ts PaidHold: the figure stays on screen, one at a time. Not a line that has stood its
+          // NEWS_MS, which has said it, nor one cut by a fall, a save or a loss line: after the crash "+8,568" came back
+          // beside the wipeout or "Combo lost", the critic's M5.)
+          const by = this.voice.cutBy;
+          const fell = by !== null && (by.rank === RANK.fall || (this.lostVid !== '' && by.id === this.lostVid));
+          if (c && o.bank === true && !fell && performance.now() - c.born < NEWS_MS) this.hud.paid?.(points);
         },
         drop: () => {
           if (tone === 'normal') this.remember(text, points, 1, performance.now());
@@ -1064,7 +1079,11 @@ export class Fx {
     // (Round 12, q1: a paid combo's line waits out a 1.5 s gap and a second more on every run: on the first ten it is the
     // combo's word, the score hidden; from run 11 the score rides it, so a line dropped is a bank with no score. In the
     // recheck's sitting, run 11 waiting 1 s, four of five paid lines were dropped.)
-    const tag = this.tagNext ?? { rank: RANK.paid, wait: NEWS_MS + 1000, dest: DEST.detailsPoints };
+    // (Round 12, q4, m1b's third finding: a combo paid with its chip out of sight, held under the cards and lines that took
+    // the top, keeps its line waiting as long as the chip waits, PAID_WAIT_MS: "×7 6,552 points" went under a gate's row,
+    // and its "Combo +8,568" waited 2.5 s under a stage card and a set piece's card and was dropped, so the run's biggest
+    // combo came back only as a bare figure 5.9 s later. The line is said as the top frees, and the chip gives way to it.)
+    const tag = this.tagNext ?? { rank: RANK.paid, wait: this.hud.chipUnseen === true ? PAID_WAIT_MS : NEWS_MS + 1000, dest: DEST.detailsPoints };
     this.tagNext = null;
     const wardLeft = this.voice.on ? 0 : Math.max(this.wardAt + WARD_HOLD_MS - performance.now() + (this.wardTimer ? WARD_WAIT_MS : 0), take ? take.due - performance.now() : 0);
     if (wardLeft > 0) {
@@ -1105,6 +1124,7 @@ export class Fx {
     // "+666", then go up under it. Its points are in the run's, on Details.)
     this.retireBank();
     const was = this.lastVid;
+    this.bankAt = performance.now();
     // (From run 11 the score rides it: it stands BANK_LIFE_MS, so the score does its 1.5 s and more, the critics' recheck n4.)
     const life = b.tier > 0 || scoreSaid(this.hud.runNo, this.voice.points) ? BANK_LIFE_MS : LIFE_MS;
     this.line(tr(best ? 'hud.call.bestCombo' : 'hud.call.combo'), b.points, best ? 'best' : 'big', { force: true, life, tag, made: roll, bank: true });
