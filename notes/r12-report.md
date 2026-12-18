@@ -8,7 +8,7 @@ goal a run, a finish worth the ride, and results that judge what the player did.
 part credit and a win that is felt. Frames to spare: room on the GPU, spent on a sharper picture, and no hitch in a
 session. The round had one stop, at the end of milestone 0. At it the owner said "merge and then keep going" (DECISIONS
 454), and then rode milestone 0's feel build, with no picks given yet (456). Milestone 0, waves A and B, the measuring
-lanes and the fix lanes after them are merged on `round-12` (454, 461 to 490). Nothing is merged to `main`, pushed or
+lanes and the fix lanes after them are merged on `round-12` (454, 461 to 491). Nothing is merged to `main`, pushed or
 published (450, 454). The owner has not ridden the merged build: F5 is still owed (454, 472), so no handling pick (F1)
 is in and no handling change is in the game. On the owner's "keep going and finish", the pools, The Twelve, the slow
 riders and the stage medals were made again on the window with no handling switch, as 454 item 2 rules, to be made once
@@ -548,9 +548,11 @@ and every reader, marker and critic was a fresh model. These need a person:
   December. It wants a paired take on a quiet machine before anything is said of high refresh; the sim's sameness at
   those rates is held by the suite either way (488, 489).
 
-**The machine** (480, 487, 488, 489, 490): a clean keys count waits for a night the machine is free: on mains, with no
-other project's browser open. Round 11's Gablefall room page, the one page of the sitting left, was taken on 18
-December at 23:31 on such a machine (490).
+**The machine** (480, 487, 488 to 491): a clean keys count waits for a night the machine is free: on mains, with no
+other project's browser open. A try on 18 December at 23:36 was voided a minute in, when another project's browser
+opened and stood for twenty minutes (491); from `.claude/worktrees/r12-q5`,
+`AFTER_DIST=<root>/shots/r12/q5/builds/dist-7f63e52e bash scripts/r12/q5-count.sh after keys touch` takes it. Round 11's
+Gablefall room page, the one page of the sitting left, was taken on 18 December at 23:31 on such a machine (490).
 
 The blue screens are decision 12 below.
 
@@ -730,7 +732,7 @@ F5 is its own ride, on the dev server, by `notes/r12-f5.md`.
 
 ## Where things are
 
-- **The decisions:** DECISIONS 450 to 490. 454 is the owner's word after the stop and how the round took it, 479 starts
+- **The decisions:** DECISIONS 450 to 491. 454 is the owner's word after the stop and how the round took it, 479 starts
   milestone 6 before F5, and 480 puts the lanes one at a time. **The look and the voice:** ART.md 8 (time bent at the
   edges, the rewards' body, the finish), 9 (the tiers' anti-aliasing), 10 (the Voice, the HUD and its words, the gate's
   row, the title on a short frame, the results' focus), 14 (a set piece's line and its lantern) and 15 ("Tiers,

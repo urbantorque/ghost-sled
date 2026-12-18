@@ -1223,7 +1223,7 @@ any of it; Safari or Firefox; a real phone; a low-end device rather than this la
 ## Round 12: say less, feel more
 
 The round's report is `notes/r12-report.md` (what changed, what was measured, what is still short, what needs a person,
-the owner's decisions and a play route); its decisions are DECISIONS 450 to 490. In short: every speaker in a run asks
+the owner's decisions and a play route); its decisions are DECISIONS 450 to 491. In short: every speaker in a run asks
 one voice for its turn, so beside the HUD's four things at most two more stand and a new one waits 1.5 s behind the
 last. Run 1 opens on the ride, with the race from 20 s and one rider named. The place steps calmly, race words agree
 with it, and your own crash goes first. Each charm gate's row says what every arch gives from three seconds out. Ride

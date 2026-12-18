@@ -8293,3 +8293,23 @@ for each run, set pieces as the peaks, and room on the GPU spent on a sharper pi
        ports 4960 and 4961 free, the slots free and no Playwright browser of ours open.
      - *So:* merged. The sitting has every page it planned but those 489 names as not taken (High, Ultra and the phone
        in the sixty row; round 11 at 60, 144 and 165 Hz). The report and README give round 11's room as eight of eight.
+
+491. **The clean keys re-take of the count on `q5`'s head (487) is tried and voided: another project's browser opened a
+     minute in and stood for twenty; nothing is kept, and the take still waits for a free machine** (18 December 23:36
+     to 23:57, the main lane).
+     - *How:* on the owner's "keep going", with the machine fit at 23:36 (mains, the CPU 18%, 5.1 GB free, no
+       screensaver, no Ableton Live, no other browser), the lane's own command in `.claude/worktrees/r12-q5`:
+       `AFTER_DIST=<root>/shots/r12/q5/builds/dist-7f63e52e bash scripts/r12/q5-count.sh after keys touch`, under its
+       guard (a look every 4 s; a take is void and stopped if another browser opens or the power changes).
+     - *What happened:* the keys take had the slot at 23:36:32. At 23:36:51 another project's `playwright-cli` daemon
+       (its own `hl.json`) opened a Chrome; the guard voided the take at 23:37:06, 9 s into its ride, and gave the slot
+       back. It then waited twenty minutes for a free machine (that browser all through, a second one twice for under a
+       minute, the power off mains once near 23:48) and stopped at 23:57, as its rule says (480). Touch was not begun.
+       The other browser was left alone.
+     - *Kept:* nothing. The void take's frames are set aside in `shots/r12/q5/count/after-7f63e52e-void-2336/`, so a
+       later take writes a fresh `after/`.
+     - *Machine:* no event 41, 1001 or 6008 in the System log from 22:00; afterwards the ports 4970 and 4971 free, the
+       slots free and no browser of ours open; at 23:58 the other project's browser still up.
+     - *So:* the count stands as 487 left it: touch clean on `f7a5f2f7`, the head's keys figures only as read on the
+       sim's clock. The re-take wants a night with no other project's browser. The same command takes it, and each run
+       is kept only if it reads about 1.0 measured over the sim (`q5-simtime.mjs`).
