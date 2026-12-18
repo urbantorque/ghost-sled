@@ -8272,3 +8272,24 @@ for each run, set pieces as the peaks, and room on the GPU spent on a sharper pi
        11 too, Low not). The ride at 4x within 2.5 s is short on round 12 by 0.12 s on one pass of two, though ahead of
        round 11 on every pass. The session and garbage bars are short on both builds. The report and README carry these;
        whether to release with three bars short is the owner's call (the report's decision 11).
+
+490. **Round 11's Gablefall room page, the last the sitting planned, is taken: clean at 12.73 ms, so round 11 meets the
+     room bar on all eight mountains as round 12 does; no verdict for round 12 changes** (`notes/r12-sit.md`; the main
+     lane's `824f16a8`, merge `4dc9fc87`; 18 December 23:31 to 23:32, alone).
+     - *How:* on the owner's "keep going" after 489. At 23:30 the machine read fit (mains at 98%, the CPU 8%, 5.7 GB
+       free, no screensaver, no Ableton Live, no live Playwright browser) and the slots were free. `bash
+       scripts/r12/sit.sh room` in the lane's worktree served both builds from `shots/r12/sit/`, skipped the fifteen
+       pages done and took round 11's Gablefall once, in the browser slot.
+     - *The page:* clean on its first try: the GPU median 12.73 ms and p95 15.00, 1,199 frames, the longest 33.3 ms; the
+       machine fit before and after it (the CPU 9 and 11%). Round 11 is 8 of 8 at 13.5 ms or less, 9.06 to 12.78;
+       `sit-digest.mjs` reads the same.
+     - *Not a pair:* round 12's Gablefall (8.51) ran the night before, the last page of 17 December's session. GPU
+       levels a day apart are not compared, so the Gablefall difference is not read. 488's observation (round 11's GPU
+       stalled on Gullhaven and Gablefall that night and round 12's did not) stays an observation of that night.
+     - *Considered:* taking round 12's Gablefall again beside it, to make a pair. Not done: the bar is a level, not a
+       difference; the round claims no win in the room either way (488); and it would set aside a clean page of the
+       sitting for one taken alone.
+     - *Machine:* no event 41, 1001 or 6008 in the System log from 22:00; afterwards nothing of the lane's running,
+       ports 4960 and 4961 free, the slots free and no Playwright browser of ours open.
+     - *So:* merged. The sitting has every page it planned but those 489 names as not taken (High, Ultra and the phone
+       in the sixty row; round 11 at 60, 144 and 165 Hz). The report and README give round 11's room as eight of eight.
