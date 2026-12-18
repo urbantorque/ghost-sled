@@ -3,7 +3,8 @@
 #   bash scripts/r12/sit-chain.sh <deadline HH:MM> "<parts of batch 1>" "<parts of batch 2>" ...
 # After each batch: events 41, 1001 and 6008 in the System log since the chain began end the chain (exit 5); a batch
 # that stopped (sit.sh's 8 or 9: the machine unfit) ends it with that code, for the lane to wait 30 minutes and start the
-# rest again (a probe already done is skipped). No batch starts after the deadline (the brief's four hours).
+# rest again (a probe already done is skipped). No batch starts after the deadline (the brief's four hours): exit 6
+# when batches were left at it, 0 when every batch ran.
 set -u
 HERE="$(cd "$(dirname "$0")" && pwd)"
 OUT="${OUT:-C:/Users/roger/OneDrive/Desktop/Ghost Sled/shots/r12/sit}"
@@ -18,7 +19,7 @@ syslog() {
 DL=$(date -d "$DEADLINE" +%s)
 [ "$DL" -le "$(date +%s)" ] && DL=$(date -d "tomorrow $DEADLINE" +%s)
 for batch in "$@"; do
-  [ "$(date +%s)" -ge "$DL" ] && { say "the deadline $DEADLINE has passed: not starting \"$batch\""; exit 0; }
+  [ "$(date +%s)" -ge "$DL" ] && { say "the deadline $DEADLINE has passed: not starting \"$batch\""; exit 6; }
   say "batch \"$batch\" begins"
   # shellcheck disable=SC2086
   bash "$HERE/sit.sh" $batch
