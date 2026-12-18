@@ -148,6 +148,12 @@ tonight, except where a row says so. Round 12's is this sitting's, on `84ce6fa4`
   minutes for a fit machine twice and stopped at 00:35 and 01:09 (its own rule and the brief's), and the lane handed
   back with the machine still unfit. Nothing of the sitting's parts after the room bar ran a probe.
 - Round 11's Gablefall room page has no clean try (both stalled); its two stalled medians are given.
+- **The rest was not run on 18 December either.** The owner's word ("run it when free") reached the lane at 10:20,
+  after the 09:00 limit the main lane set for it (the owner's day, and Ableton Live made every take stall on 17
+  December). So no wait and no chain were started. At 10:21 the machine read unfit anyway: on battery (91%), another
+  project's Playwright browser open from 09:40 (not ours, left alone), 3.4 GB free, CPU 14%, no screensaver, no Ableton
+  Live (`ableton-mcp` running from 08:05, left alone). No sleep or wake and no event 41, 1001 or 6008 in the System log
+  from 01:00 to 10:21.
 
 ## For the main lane
 
