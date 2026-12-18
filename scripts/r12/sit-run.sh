@@ -12,12 +12,12 @@ MAIN="C:/Users/roger/OneDrive/Desktop/Ghost Sled"
 R11="${R11:-$MAIN/.claude/worktrees/r12-qa-r11}"
 OUT="${OUT:-$MAIN/shots/r12/sit}"
 LOG="$OUT/sit.log"
-CAP_AT="$1"; BUDGET=$(($2 * 60)); shift 2
+CAP_AT="$1"; MIN="$2"; BUDGET=$((MIN * 60)); shift 2
 say() { echo "$(date '+%m-%d %H:%M:%S') run: $*" | tee -a "$LOG"; }
 oks() { find "$OUT" -name '*.ok' | wc -l | tr -d ' '; }
 used=0
 atunfit=""   # the count of probes done at the last unfit stop
-say "begins: the cap $CAP_AT, $2 minutes of batches, $(oks) probes done so far"
+say "begins: the cap $CAP_AT, $MIN minutes of batches, $(oks) probes done so far"
 while :; do
   bash "$HERE/sit-wait.sh" "$CAP_AT"
   rc=$?
