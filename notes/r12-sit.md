@@ -150,7 +150,7 @@ Each page starts on the tier it picks (Medium at 1280x720, no MSAA) and is moved
 | mountain | round 11 pass 1 / 2 (median / p95 ms) | round 12 pass 1 / 2 |
 |---|---|---|
 | Pinecrest | 16.8 / 50 short; 33.1 / 33.6 | 16.7 / 33.4; 16.7 / 33.4 |
-| Frostfang | 33.3 / 66.7 short; 16.7 / 33.4 | 16.7 / 33.5; 16.7 / 33.4 |
+| Frostfang | 33.3 / 66.7 short, set aside (below); 16.7 / 33.4 | 16.7 / 33.5; 16.7 / 33.4 |
 | Ember Ridge | 16.8 / 33.5; 16.8 / 49.9 short | 16.7 / 33.4; 16.7 / 33.4 |
 | Sakura | 33.0 / 33.5; 33.2 / 33.5 | 16.8 / 33.5; 16.8 / 33.5 |
 | Lanternfall | 33.2 / 49.9 short; 16.8 / 33.5 | 16.7 / 33.4; 16.7 / 33.4 |
@@ -159,8 +159,14 @@ Each page starts on the tier it picks (Medium at 1280x720, no MSAA) and is moved
 | Gablefall | 16.7 / 33.4; 16.7 / 33.4 | 16.7 / 33.4; 16.7 / 33.4 |
 
 **Met on round 12, 8 of 8 on both passes. Round 11 is short: 5 of 8, then 7 of 8.** Round 12 drew 12% and 9% more
-frames over the eight (14,413 and 14,687 against 12,833 and 13,482). Pass 1's Pinecrest and Frostfang were quiet
-(11:04 to 11:09); the rest were beside the screensaver.
+frames over the eight (14,413 and 14,687 against 12,833 and 13,482). Pass 1's Pinecrest and round 12's Frostfang were
+quiet (11:04 to 11:08); the rest were beside the screensaver.
+
+**Round 11's Frostfang on pass 1 is set aside** (the main lane, at the merge). Its page ran 11:08:40 to about 11:09:55,
+and its `.ok` line's after-reading has "browsers 1": another project's browser started during it, which the digest's
+label does not read. It drew 1,115 frames, the fewest of any Low page by 400, and 2.47% past the clamp. Without it,
+round 11 meets on 5 of the 7 other mountains on pass 1 (Pinecrest and Lanternfall short), so the bar is still short on
+round 11 and the verdict stands. Over those seven, round 12 drew 9% more frames (12,748 against 11,718), as on pass 2.
 
 #### Ride works at 4x (in the page, and the run going once clicked)
 
@@ -191,7 +197,8 @@ screensaver, nothing else of note running).
 | Three minutes from a first run, desk and phone: over 100 ms; the longest | 0; 33 ms | 0; 50 ms |
 | Medium on all eight: frames a second, p95 | 59.9 to 60.0, 16.8 | 59.9 to 60.0, 16.8 to 16.9 |
 
-Only Medium was taken for the sixty row (`SIXTY_TIERS`' default). High, Ultra and the phone were not.
+Only Medium was taken for the sixty row (`SIXTY_TIERS`' default). High, Ultra and the phone were not. Round 11's
+Sakura sixty page ended off mains (17:10); it met (p95 16.8 ms, the longest 50), so the row is unchanged.
 
 **GPU levels beside the screensaver (labelled; they do not stand).** The modes' GPU median, minutes apart:
 
@@ -231,7 +238,7 @@ both.
 | Room at 1280x720 (the picked tier's GPU median 13.5 ms or less, all eight) | **met**, 8 of 8 (8.40 to 13.09 ms) | met, 7 of 7 clean (9.06 to 12.78); Gablefall has no clean try (its stalled tries 8.50 and 7.94) | quiet: 17 December 23:11 to 23:35, mains, CPU 1 to 29%, no screensaver, no Ableton Live |
 | No hitch in a session (no frame over 50 ms once the first title is up) | **short**: 3 and 4 frames over 50 ms, the longest 100 and 117 ms, at a Ride press | short: 3 and 3, the longest 100 ms, at a Ride press | beside the screensaver, mains, CPU 4 to 15%, no Ableton Live |
 | Garbage, 8 MB a second or less warmed | **short**: 14.08 and 16.22 | short: 14.89 and 12.39 | beside the screensaver, as above |
-| Low at 6x, as a player reaches it (30 fps median, p95 45 ms or less, all eight, two passes) | **met**: 8 of 8 and 8 of 8 | short: 5 of 8 and 7 of 8 | pass 1's Pinecrest and Frostfang quiet; the rest beside the screensaver |
+| Low at 6x, as a player reaches it (30 fps median, p95 45 ms or less, all eight, two passes) | **met**: 8 of 8 and 8 of 8 | short: 5 of 8 and 7 of 8 (5 of 7 on pass 1 without its Frostfang, set aside) | pass 1's Pinecrest quiet, round 12's Frostfang quiet and round 11's beside another browser; the rest beside the screensaver |
 | Ride at 4x within 2.5 s of load (two passes) | **short**: 2.45 s (pass 1, quiet), 2.62 s (pass 2, labelled: its two tries stalled, the second kept) | short: 2.65 s (quiet), 2.92 s (beside the screensaver) | as in the row |
 
 The sim at 60, 144 and 165 Hz, from the suite (no browser): on round 12's tree the main lane's suite on `84ce6fa4` is
@@ -258,7 +265,7 @@ with it.
 | A switch, once the run starts: over 100 ms, the longest (labelled) | 0, 50 to 67 ms | 0, 33 to 67 ms |
 | The Daily, a Trial, a Long Night leg and Run Again, desk and phone (labelled) | 0, 17 to 50 ms | 0, 17 to 50 ms |
 | Medium on all eight: frames a second (labelled) | 59.9 to 60.0 | 59.9 to 60.0 |
-| Low at 6x as a player reaches it: mountains meeting the bar (mostly labelled) | 5 and 7 of 8 | 8 and 8 of 8 |
+| Low at 6x as a player reaches it: mountains meeting the bar (mostly labelled) | 5 of 7 and 7 of 8 | 8 and 8 of 8 |
 | Forty runs in one session: heap after GC, run 1 to run 40 (labelled) | 28.9 to 45.2 MB | 28.8 to 46.3 MB |
 | The same run at 60, 144 and 165 Hz | the sim the same to the last digit (5 December) | the same: the suite, and the probe where its runs started |
 
@@ -279,9 +286,9 @@ way. I recommend README takes both columns from one sitting, this one.
 
 ## For the main lane
 
-- **Low at 6x is where round 12 is clearly ahead tonight**: 8 of 8 on both passes against round 11's 5 and 7, and 9 to
-  12% more frames over the eight. Ride at 4x is ahead on every pass too, by 0.20 to 0.99 s, though round 12 meets 2.5 s
-  on one pass of two.
+- **Low at 6x is where round 12 is clearly ahead tonight**: 8 of 8 on both passes against round 11's 5 (of 7, its
+  disturbed Frostfang set aside) and 7, and 9% more frames on both passes. Ride at 4x is ahead on every pass too, by
+  0.20 to 0.99 s, though round 12 meets 2.5 s on one pass of two.
 - **The room bar is met on round 12, and round 11 meets it too** on release builds on a quiet machine. The brief's
   premise for G1 (Medium's GPU frame 15 to 17 ms at 1280x720) does not hold on this page for either build. `g1`'s
   savings were measured on the dev server beside a loaded CPU. My recommendation: README gives both columns as measured
