@@ -35,7 +35,8 @@ Nothing. This lane changes scripts and notes only.
   was spent in WebGL's program waits is the game's own and is named, not counted. A ride's first 5 s are left out, as
   round 11's readers leave them out of Low and the 60 fps rows (its quiet sitting's Low pages had up to 700 ms there).
   On round 11's quiet sitting's Low pages the check reads 0.0 to 0.5% past the clamp and no gap. A stalled try is taken
-  once more; a second stall stops the part, and timed work waits 30 minutes.
+  once more. From `38901be3` a part stops only when both builds stall twice in one pair; a build that stalls twice
+  beside a clean try of the other keeps its second try, labelled. A stopped part waits for a fit machine.
 - **Held awake** by the session's keep-awake hold. After each batch the System log is read for events 41, 1001 and 6008.
 - **Fixtures** (`scripts/r12/sit-fixture.ts`): the mid-50 and mid-100 saves moved to the day they were made, by round
   11's own devsave, so both builds read a save a round 11 player has.
@@ -102,74 +103,215 @@ The entry and its modulepreloads, as round 10 counted it (DECISIONS 446): **roun
 - The System log: no event 41, 1001 or 6008 from 23:00 on 17 December to 01:10 on 18 December (read at 23:35, after
   each batch, and at 01:10).
 
+### The rest of the sitting (18 December, 10:39 to 22:08)
+
+The main lane passed on the owner's word, "run it when free". `scripts/r12/sit-run.sh` waited for two readings 5 minutes
+apart that were fit and had no Ableton Live (`sit-wait.sh`), made the fixtures for the UTC day (18 December), ran the
+chain, and went back to waiting after an unfit stop. (The word first reached the lane at 10:20, past a 09:00 limit
+since lifted.) Five chains:
+
+| chain | ran | what it took | the machine |
+|---|---|---|---|
+| 1 | 10:39 to 10:43 | load-4x stalled twice on both builds: stopped (8) | mains, CPU 2 to 9%, 5.9 to 6.0 GB free, no screensaver |
+| 2 | 10:58 to 11:39 | load pass 1; Low pass 1 on Pinecrest and Frostfang; then another project's browser from about 11:09: 30 minutes, stopped (9) | mains, CPU 1 to 8%, 4.4 to 6.2 GB, no screensaver |
+| 3 | 14:41 to 15:34 | Low pass 1 on the other six; the session; garbage; load pass 2 until load-4x-phone stalled twice on both builds: stopped (8) | mains, CPU 4 to 15%, 7.6 to 7.8 GB, the screensaver at every probe |
+| 4 | 15:39 to 17:40 | load-4x-phone pass 2; Low pass 2; switch; modes; hz; three minutes; sixty to Sakura; off mains at about 17:10, then two other projects' browsers: stopped (9) | mains to 17:10, CPU 3 to 9%, 7.4 to 7.8 GB, the screensaver at every probe |
+| 5 | 21:14 to 22:08 | sixty on the last four; forty runs; the deadline passed before the room retake | mains, CPU 2 to 6%, 8.3 to 8.5 GB, the screensaver at every probe |
+
+- No Ableton Live at any reading on 18 December. The owner's `ableton-mcp` and `AbletonAudioCpl` ran; left alone, as
+  were the screensaver and the other projects' browsers.
+- The System log: no event 41, 1001 or 6008 from 23:00 on 17 December to 22:10 on 18 December (read after every
+  batch and at 22:10), and no sleep or wake from 10:00.
+- The batches took 4 h 32 min in all: the forty runs started at 21:28, inside the four hours, and ran 39 minutes. The
+  room part (round 11's Gablefall again) did not start.
+- **A probe beside the screensaver is labelled** in `sit.log` and its `.ok` line. Frame and time rows stand with the
+  label. GPU levels beside it do not stand (DECISIONS 473); they are given below as labelled pairs.
+
+#### No hitch in a session (five runs from a first visit with results, Run Again and the Daily as the switch)
+
+| | frames over 50 ms after the title (without the probe's own carry) | the longest, and where |
+|---|---|---|
+| round 11, s1 / s2 | 3 / 3 | 100 ms / 100 ms, at the press |
+| round 12, s1 / s2 | 3 / 4 (s1 has one more, the probe's carry) | 100 ms / 117 ms, at the press |
+
+**Short on both builds.** Two or three of each session's long frames are at a Ride press, one at the results. All four
+beside the screensaver, 15:02 to 15:14.
+
+#### Garbage (run 5 warmed, MiB a second as `r11-perf2-alloc.mjs` counts it)
+
+Round 11 14.89 and 12.39; round 12 14.08 and 16.22. **Short on both** (8 the bar). Two profiles of one build differ by
+2.1 to 2.5 MB a second, wider than `g1`'s (12.47 to 12.55 on the dev server). Not ranked. Beside the screensaver.
+
+#### Low at 6x, on the Low a player reaches (two passes)
+
+Each page starts on the tier it picks (Medium at 1280x720, no MSAA) and is moved to Low as the tier ladder moves it
+(`tiers.force('low', from)`), so the antialias is the start's. A run's first 5 s are left out, as round 11's readers do.
+
+| mountain | round 11 pass 1 / 2 (median / p95 ms) | round 12 pass 1 / 2 |
+|---|---|---|
+| Pinecrest | 16.8 / 50 short; 33.1 / 33.6 | 16.7 / 33.4; 16.7 / 33.4 |
+| Frostfang | 33.3 / 66.7 short, set aside (below); 16.7 / 33.4 | 16.7 / 33.5; 16.7 / 33.4 |
+| Ember Ridge | 16.8 / 33.5; 16.8 / 49.9 short | 16.7 / 33.4; 16.7 / 33.4 |
+| Sakura | 33.0 / 33.5; 33.2 / 33.5 | 16.8 / 33.5; 16.8 / 33.5 |
+| Lanternfall | 33.2 / 49.9 short; 16.8 / 33.5 | 16.7 / 33.4; 16.7 / 33.4 |
+| the Old Run | 16.7 / 33.4; 16.7 / 33.4 | 16.7 / 33.4; 16.7 / 33.4 |
+| Gullhaven | 16.8 / 33.4; 16.7 / 33.4 | 16.7 / 33.4; 16.7 / 33.4 |
+| Gablefall | 16.7 / 33.4; 16.7 / 33.4 | 16.7 / 33.4; 16.7 / 33.4 |
+
+**Met on round 12, 8 of 8 on both passes. Round 11 is short: 5 of 8, then 7 of 8.** Round 12 drew 12% and 9% more
+frames over the eight (14,413 and 14,687 against 12,833 and 13,482). Pass 1's Pinecrest and round 12's Frostfang were
+quiet (11:04 to 11:08); the rest were beside the screensaver.
+
+**Round 11's Frostfang on pass 1 is set aside** (the main lane, at the merge). Its page ran 11:08:40 to about 11:09:55,
+and its `.ok` line's after-reading has "browsers 1": another project's browser started during it, which the digest's
+label does not read. It drew 1,115 frames, the fewest of any Low page by 400, and 2.47% past the clamp. Without it,
+round 11 meets on 5 of the 7 other mountains on pass 1 (Pinecrest and Lanternfall short), so the bar is still short on
+round 11 and the verdict stands. Over those seven, round 12 drew 9% more frames (12,748 against 11,718), as on pass 2.
+
+#### Ride works at 4x (in the page, and the run going once clicked)
+
+| pass | probe | round 11 (median of the rounds) | round 12 | the machine |
+|---|---|---|---|---|
+| 1 | desk, 5 rounds | 2.65 s | **2.45 s** | quiet (10:59) |
+| 1 | phone, 3 rounds | 3.39 s (both tries stalled; the second kept, labelled) | 2.40 s | quiet (11:01 to 11:03) |
+| 2 | desk, 5 rounds | 2.92 s | 2.62 s (both tries stalled; the second kept, labelled) | the screensaver (15:28 to 15:30) |
+| 2 | phone, 3 rounds | 2.86 s | 2.52 s | the screensaver (15:41) |
+
+**The 2.5 s bar: round 12 short, met on pass 1 (2.45 s) and 0.12 s over on pass 2. Round 11 short on both** (2.65 and
+2.92 s). Round 12 is ahead on every pass, by 0.20 to 0.99 s.
+
+**The stall check and this probe.** All twelve stalled tries on 18 December were the 4x load probes, on both builds. At
+4x the game's own longest frame after Ride is 883 to 1,000 ms on clean tries. So the 1 s gap rule trips when that frame
+grows by a few per cent. The stalled tries were mostly slower (their Ride works medians 2.58 to 3.57 s, against 2.40 to
+2.92 clean), so setting them aside is right. But a 1.0 to 1.3 s frame there is the game's own frame grown, not a frozen
+machine. The first chain's four stalled tries (10:40 to 10:43, both builds) came on a quiet machine (CPU 2 to 9%, no
+screensaver, nothing else of note running).
+
+#### Switch, modes, three minutes, sixty (beside the screensaver)
+
+| | round 11 | round 12 |
+|---|---|---|
+| A switch, four pairs: frames over 100 ms once the run starts; the longest | 0; 50 to 67 ms | 0; 33 to 67 ms |
+| (the title's longest frame after the switch, both: round 10's stricter reading) | 183 to 233 ms | 183 to 217 ms |
+| The Daily, a Trial, a Long Night leg and Run Again, desk and phone: over 100 ms; the longest | 0; 17 to 50 ms | 0; 17 to 50 ms |
+| Three minutes from a first run, desk and phone: over 100 ms; the longest | 0; 33 ms | 0; 50 ms |
+| Medium on all eight: frames a second, p95 | 59.9 to 60.0, 16.8 | 59.9 to 60.0, 16.8 to 16.9 |
+
+Only Medium was taken for the sixty row (`SIXTY_TIERS`' default). High, Ultra and the phone were not. Round 11's
+Sakura sixty page ended off mains (17:10); it met (p95 16.8 ms, the longest 50), so the row is unchanged.
+
+**GPU levels beside the screensaver (labelled; they do not stand).** The modes' GPU median, minutes apart:
+
+| mode | desk: round 11 / round 12 (B − A) | phone: round 11 / round 12 (B − A) |
+|---|---|---|
+| the Daily (Ember) | 9.11 / 8.32 (−0.79) | 9.28 / 7.02 (−2.26) |
+| a Trial (Lanternfall, mood 6) | 8.89 / 8.83 (−0.06) | 8.16 / 7.84 (−0.32) |
+| a Long Night leg (Frostfang) | 9.15 / 8.13 (−1.02) | 8.72 / 8.12 (−0.60) |
+| Run Again | 9.21 on Pinecrest / 8.51 on Ember | 8.93 on Pinecrest / 8.69 on Ember |
+
+The probe's Run Again landed on Pinecrest on round 11 and Ember on round 12, so that row is not a pair.
+
+#### Forty runs in one session (beside the screensaver)
+
+Heap after GC, run 1 to run 40: **round 11 28.9 to 45.2 MB** (41.8 to 45.8 from run 21); **round 12 28.8 to 46.3 MB**
+(42.3 to 46.8 from run 21). Both level from run 21 within 4 to 4.5 MB. Frame p50 16.7, p95 16.8 at run 1 and run 40 on
+both.
+
+#### 60, 144 and 165 Hz (round 12 only, beside the screensaver)
+
+- **The virtual clock** (a pool rider; `hz-m0`, `hz-m7`). Where the probe's runs started, the sim is the same to the
+  last digit: Pinecrest 60 against 144 Hz at 300, 900 and 1,500 m; Gablefall 60 against 165 Hz at 900 and 1,500 m.
+  The 165 Hz run on Pinecrest and the 144 Hz run on Gablefall never left the start line in the probe (tick 0, 14 m/s,
+  the start screen's HUD), and on Gablefall no rate had started by the 300 m sample. That is the probe's start on round
+  12, not the sim. The suite proves the rest (above).
+- **Real time** (no vsync, a rAF shim at the rate, the pilot on Medium): 60.0, 121.4 and 128.4 frames a second. At 144
+  and 165 Hz, **9 and 17 frames over 100 ms** (the longest 227 ms), 546 and 788 ms lost to the 100 ms clamp, and the sim
+  at 58.1 and 57.5 ticks a second. Round 11 on 5 December: 135.2 and 140.5 frames a second, no frame over 50 ms, and
+  60.0 and 59.7 ticks. Not a pair (round 11 not taken tonight), and beside the screensaver, which shares the GPU. A
+  lead, not a finding.
+
+
 ## Where each bar stands (round 11 at `6cf26432`, round 12 at `84ce6fa4`)
 
-| bar | round 12 | round 11 | taken |
+| bar | round 12 | round 11 | the machine |
 |---|---|---|---|
-| Room at 1280x720 (the picked tier's GPU median 13.5 ms or less, all eight) | **met**, 8 of 8 (8.40 to 13.09) | met, 7 of 7 clean (7.94 to 12.78 with Gablefall's stalled tries) | batch 1, quiet, on mains |
-| No hitch in a session | not taken | not taken | the machine (below) |
-| Garbage, 8 MB a second warmed | not taken | not taken | the machine |
-| Low at 6x as reached, two passes | not taken | not taken | the machine |
-| Ride at 4x within 2.5 s, two passes | not taken | not taken | the machine |
+| Room at 1280x720 (the picked tier's GPU median 13.5 ms or less, all eight) | **met**, 8 of 8 (8.40 to 13.09 ms) | met, 7 of 7 clean (9.06 to 12.78); Gablefall has no clean try (its stalled tries 8.50 and 7.94) | quiet: 17 December 23:11 to 23:35, mains, CPU 1 to 29%, no screensaver, no Ableton Live |
+| No hitch in a session (no frame over 50 ms once the first title is up) | **short**: 3 and 4 frames over 50 ms, the longest 100 and 117 ms, at a Ride press | short: 3 and 3, the longest 100 ms, at a Ride press | beside the screensaver, mains, CPU 4 to 15%, no Ableton Live |
+| Garbage, 8 MB a second or less warmed | **short**: 14.08 and 16.22 | short: 14.89 and 12.39 | beside the screensaver, as above |
+| Low at 6x, as a player reaches it (30 fps median, p95 45 ms or less, all eight, two passes) | **met**: 8 of 8 and 8 of 8 | short: 5 of 8 and 7 of 8 (5 of 7 on pass 1 without its Frostfang, set aside) | pass 1's Pinecrest quiet, round 12's Frostfang quiet and round 11's beside another browser; the rest beside the screensaver |
+| Ride at 4x within 2.5 s of load (two passes) | **short**: 2.45 s (pass 1, quiet), 2.62 s (pass 2, labelled: its two tries stalled, the second kept) | short: 2.65 s (quiet), 2.92 s (beside the screensaver) | as in the row |
 
-### The sim at 60, 144 and 165 Hz (no browser)
-
-Not taken in a browser (the machine). On round 12's tree the main lane's suite on `84ce6fa4` is green (189 files, 3,283
-passed), and in it `tests/determinism.test.ts` drives the fixed-step loop at 60 Hz, at 144 Hz with jitter and at 37 Hz
-on five mountains' 90 s scripted runs, and asks for the same state hash tick by tick, the same score and the same
-distance; `tests/r11main444.test.ts` counts the app's air ticks the same at 60, 144 and 165 Hz. So the sim is the same
-to the last digit at those rates on round 12, as a test proves it. Round 11's row (the in-page virtual clock at 300,
-900 and 1,500 m, and real time at each rate) is not taken again.
+The sim at 60, 144 and 165 Hz, from the suite (no browser): on round 12's tree the main lane's suite on `84ce6fa4` is
+green (189 files, 3,283 passed). In it `tests/determinism.test.ts` drives the fixed-step loop at 60 Hz, at 144 Hz with
+jitter and at 37 Hz on five mountains' 90 s scripted runs, and asks for the same state hash tick by tick, the same score
+and the same distance. `tests/r11main444.test.ts` counts the app's air ticks the same at 60, 144 and 165 Hz.
 
 ## The table for README (round 11 | round 12, medians)
 
-Round 11's column is README's "Round 11 performance" (DECISIONS 446, 5 December's quiet sitting), not taken again
-tonight, except where a row says so. Round 12's is this sitting's, on `84ce6fa4`.
+Both columns are this sitting's, interleaved, on release builds, except the last row's round 11 (5 December). Two
+passes give both figures. "Labelled" marks a figure taken beside the owner's screensaver; frame and time rows stand
+with it.
 
 | | Round 11 | Round 12 |
 | --- | --- | --- |
-| Script before the title (the entry and its preloads) | 2,510.4 KiB (after 447) | 2,592.5 KiB |
-| Room at 1280x720: the picked tier's GPU median, all eight (taken tonight on both) | 7.9 to 12.8 ms, 8 of 8 under 13.5 | 8.4 to 13.1 ms, 8 of 8 under 13.5 |
-| First frame at 1x, at 4x CPU throttle (two passes) | 416 and 419 ms, 1,602 and 1,564 | not taken |
-| Ride works (in the page and clicked at once) at 1x, at 4x | 1.15 and 1.35 s, 3.89 and 3.95 (after 447: 3.09 and 3.03 at 4x) | not taken |
-| Three minutes from a first run: frames over 100 ms, the longest | 0, 33 to 50 ms | not taken |
-| A switch, once the run starts: over 100 ms, the longest | 0, 33 to 83 ms | not taken |
-| The Daily, a Trial, a Long Night leg and Run Again, desk and phone | 0, 33 to 83 ms | not taken |
-| High, Medium, the phone and Ultra on all eight: frames a second | 59.9 to 60.0 | not taken |
-| Low at 6x: mountains meeting the bar (two passes) | 1 and 1 of 8 (forced Low) | not taken |
-| Forty runs in one session: heap after GC, run 1 to run 40 | 29.4 to 45.3 MB | not taken |
-| The same run at 60, 144 and 165 Hz | the sim the same to the last digit | the same, by `tests/determinism.test.ts` (no browser) |
+| Script before the title (the entry and its preloads) | 2,510.4 KiB | 2,592.5 KiB |
+| Room at 1280x720: the picked tier's GPU median, all eight | 7.9 to 12.8 ms | 8.4 to 13.1 ms |
+| First frame at 1x; at 4x CPU throttle | 372 and 498 ms; 1,256 and 1,366 | 376 and 437 ms; 1,255 and 1,467 |
+| Ride works at 1x; at 4x | 0.97 and 1.32 s; 2.65 and 2.92 | 1.08 and 1.26 s; 2.45 and 2.62 |
+| Ride works at 4x, the phone | 3.39 and 2.86 s | 2.40 and 2.52 s |
+| A session from a first visit: frames over 50 ms after the title (labelled) | 3 and 3 | 3 and 4 |
+| Garbage, warmed (labelled) | 14.9 and 12.4 MB/s | 14.1 and 16.2 MB/s |
+| Three minutes from a first run: over 100 ms, the longest (labelled) | 0, 33 ms | 0, 50 ms |
+| A switch, once the run starts: over 100 ms, the longest (labelled) | 0, 50 to 67 ms | 0, 33 to 67 ms |
+| The Daily, a Trial, a Long Night leg and Run Again, desk and phone (labelled) | 0, 17 to 50 ms | 0, 17 to 50 ms |
+| Medium on all eight: frames a second (labelled) | 59.9 to 60.0 | 59.9 to 60.0 |
+| Low at 6x as a player reaches it: mountains meeting the bar (mostly labelled) | 5 of 7 and 7 of 8 | 8 and 8 of 8 |
+| Forty runs in one session: heap after GC, run 1 to run 40 (labelled) | 28.9 to 45.2 MB | 28.8 to 46.3 MB |
+| The same run at 60, 144 and 165 Hz | the sim the same to the last digit (5 December) | the same: the suite, and the probe where its runs started |
+
+README's round 11 column today (5 December's quiet sitting) differs from tonight's on the same build: first frame 416
+and 419 ms, 1,602 and 1,564 at 4x; Ride works 1.15 and 1.35 s, 3.89 and 3.95 at 4x (3.09 and 3.03 after DECISIONS 447);
+Low at 6x forced from the start, 1 and 1 of 8; heap 29.4 to 45.3 MB. Same build, another day, and Low was taken another
+way. I recommend README takes both columns from one sitting, this one.
 
 ## What is still short
 
-- **Four of the five bars and every timed row of the table but the room bar were not taken.** From 23:35 the machine
-  was unfit for the sitting: first the stall rule's 30 minutes, then off mains (to about 00:15), then another project's
-  Playwright browser from 00:03, a second from 00:47, and the owner's screensaver from 00:50. The chain waited 30
-  minutes for a fit machine twice and stopped at 00:35 and 01:09 (its own rule and the brief's), and the lane handed
-  back with the machine still unfit. Nothing of the sitting's parts after the room bar ran a probe.
-- Round 11's Gablefall room page has no clean try (both stalled); its two stalled medians are given.
+- **Round 11's Gablefall room page has no clean try.** Its two tries on 17 December stalled. The retake (the `room`
+  part, one page) was the chain's last batch and did not start: the four hours were spent (the last chain's deadline
+  was 21:35, and the forty runs before it ended at 22:07).
+- **Ride at 4x within 2.5 s is short on round 12** by 0.12 s on pass 2 (labelled), though met on pass 1.
+- **The session and garbage bars are short on both builds.**
+- **Not taken:** High, Ultra and the phone in the sixty row (Medium only); round 11 at 60, 144 and 165 Hz (the brief
+  takes the row on round 12 only); item 3's sharp bar at 1920x1080 (it is `m2b`'s, DECISIONS 483, cited, not retaken).
 
 ## For the main lane
 
-- **The room bar is met on round 12, and round 11 meets it too** on release builds on a quiet machine (above). The
-  brief's premise for G1 (Medium's GPU frame 15 to 17 ms at 1280x720) does not hold on tonight's page for either build.
-  `g1`'s savings were measured on the dev server beside a loaded CPU. My recommendation: README gives both columns as
-  measured and does not credit round 12 with winning the room at 1280x720 by this bar; the sharp bar at 1920x1080
-  (`m2b`, DECISIONS 483: the GPU's p95 1.1 to 2.0 ms under the base's at 0.85) is where round 12's room shows.
+- **Low at 6x is where round 12 is clearly ahead tonight**: 8 of 8 on both passes against round 11's 5 (of 7, its
+  disturbed Frostfang set aside) and 7, and 9% more frames on both passes. Ride at 4x is ahead on every pass too, by
+  0.20 to 0.99 s, though round 12 meets 2.5 s on one pass of two.
+- **The room bar is met on round 12, and round 11 meets it too** on release builds on a quiet machine. The brief's
+  premise for G1 (Medium's GPU frame 15 to 17 ms at 1280x720) does not hold on this page for either build. `g1`'s
+  savings were measured on the dev server beside a loaded CPU. My recommendation: README gives both columns as measured
+  and does not credit round 12 with winning the room at 1280x720 by this bar. The sharp bar at 1920x1080 (`m2b`,
+  DECISIONS 483: the GPU's p95 1.1 to 2.0 ms under the base's at 0.85) is where round 12's room shows.
 - **Round 11 stalls the GPU on Gullhaven and Gablefall in the cruise; round 12 does not** (379 to 846 ms GPU frames on
-  all four of round 11's tries; none over 17 ms on round 12's, minutes apart). Not explained. If the report is to say
-  round 12 removed a GPU stall, it wants a GPU trace on both; I recommend it is left as an observation.
-- **The stall rule, as I applied it.** Round 11's Gablefall page stalled twice in batch 1 while round 12's pages either
-  side ran clean, and the 30 minutes were waited (23:35 to 00:05). After it, `sit.sh` stops a part only when both
-  builds stall twice; a build that stalls twice beside a clean try of the other keeps its second try, labelled "the
-  build's own" (`38901be3`). That loosens the rule you gave me; no probe has yet run under it. If you want the rule as
-  given, revert `38901be3`'s `pair`.
-- **The rest of the sitting is owed, and is ready to run** on a plugged-in machine with no other project's browser:
-  `bash scripts/r12/sit-chain.sh <deadline> 'load low' 'session garbage' 'load2 low2' 'switch modes hz' 'three sixty'
-  'memory' 'room'` from this worktree (the builds are in `shots/r12/sit/dist-r11` and `dist-r12`; a probe already done
-  is skipped). About 3 h 15 min by round 11's timings: load and Low a pass 35 minutes, the session and garbage 30,
-  switch, modes and hz 45, three and sixty (Medium only) 35, forty runs 45. Make the fixtures again first if the UTC day
-  has turned (`sit-fixture.ts`).
+  all four of round 11's tries; none over 17 ms on round 12's, minutes apart). Not explained. I recommend it stays an
+  observation unless a GPU trace on both says more.
+- **The stall rule as run.** `38901be3` (kept, DECISIONS 488) stops a part only when both builds stall twice. Under it
+  two figures were kept and labelled "the build's own": round 11's phone load at 4x on pass 1 and round 12's desk load
+  at 4x on pass 2. Both are in the tables above with the label.
+- **The stall check is tight for the 4x load probe.** The game's own longest frame after Ride at 4x is 0.88 to 1.0 s on
+  clean tries, so the 1 s gap rule fires when it grows a little. All twelve stalled tries on 18 December were these
+  probes, on both builds. For a later sitting I recommend the gap rule leaves out the frame that holds the Ride click at
+  4x, or reads that probe by its own wall clock only.
+- **A lead: round 12 at 144 and 165 Hz in real time** (beside the screensaver, not paired): 9 and 17 frames over 100 ms
+  and the sim at 58.1 and 57.5 ticks a second, where round 11 had none and 60.0 and 59.7 on 5 December. Worth a paired
+  take on a quiet machine before README says anything about high refresh in real time. The sim's sameness at those rates
+  is proven by the suite either way.
+- **The modes probe's Run Again lands on another mountain on each build** (round 11 Pinecrest, round 12 Ember, from the
+  same save). Not looked into. It changes no figure here but the GPU pair, which is not used.
+- **To finish the sitting**: `bash scripts/r12/sit.sh room` from this worktree on a fit machine takes round 11's
+  Gablefall room page alone (about a minute; every other probe is done and skipped).
 
 ## What this does not show
 
@@ -183,8 +325,10 @@ tonight, except where a row says so. Round 12's is this sitting's, on `84ce6fa4`
   build is not in these frames.
 - One page a build a mountain for the room bar, two sessions and two garbage profiles a build: enough to say met or
   short where the margin is wide, not to rank two builds a few tenths apart.
+- Most of 18 December's figures were taken beside the owner's OLED Care screensaver, which runs on the GPU. Frame
+  and time rows are labelled and stand; GPU levels beside it do not (DECISIONS 473).
 
 ## Shared-file hunks
 
-None. New files only: `scripts/r12/sit.sh`, `sit-chain.sh`, `sit-smooth.js`, `sit-stall.mjs`, `sit-state.ps1`,
-`sit-fixture.ts`, `sit-digest.mjs`.
+None. New files only: `scripts/r12/sit.sh`, `sit-chain.sh`, `sit-run.sh`, `sit-wait.sh`, `sit-smooth.js`,
+`sit-stall.mjs`, `sit-state.ps1`, `sit-fixture.ts`, `sit-digest.mjs`.
