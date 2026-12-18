@@ -8,7 +8,7 @@ goal a run, a finish worth the ride, and results that judge what the player did.
 part credit and a win that is felt. Frames to spare: room on the GPU, spent on a sharper picture, and no hitch in a
 session. The round had one stop, at the end of milestone 0. At it the owner said "merge and then keep going" (DECISIONS
 454), and then rode milestone 0's feel build, with no picks given yet (456). Milestone 0, waves A and B, the measuring
-lanes and the fix lanes after them are merged on `round-12` (454, 461 to 488). Nothing is merged to `main`, pushed or
+lanes and the fix lanes after them are merged on `round-12` (454, 461 to 489). Nothing is merged to `main`, pushed or
 published (450, 454). The owner has not ridden the merged build: F5 is still owed (454, 472), so no handling pick (F1)
 is in and no handling change is in the game. On the owner's "keep going and finish", the pools, The Twelve, the slow
 riders and the stage medals were made again on the window with no handling switch, as 454 item 2 rules, to be made once
@@ -17,11 +17,13 @@ more if a pick comes (479, 481). The second readings of the count and the reader
 candidate's frames show no cost from them (485). QA as CrazyGames runs it passes on the candidate (the console, the SDK,
 every round 11 save and record, the sound and the stickers), and the family test holds round 11's 8 of 10, not over it
 (486). The arch row it found cut off at 907x510, and all but one of its smaller faults, are mended by `q5`, read twice
-by a fresh critic and merged (487). The quiet sitting met the room bar at 1280x720 on round 12, and on round 11 as well;
-its other four bars were not taken, as the machine was not free (488). Every figure below is a script's or a critic's:
-no person has played the merged round. Three blue screens in one night on 15 December put the lanes one at a time from
-then on (480). The decisions are DECISIONS 450 onward (454 is the owner's word after the stop, and how the round took
-it). The look and the voice are ART.md 8, 9, 10, 14 and 15.
+by a fresh critic and merged (487). The quiet sitting met the room bar at 1280x720 on round 12, and on round 11 as well
+(488). Its other four bars, taken the next day as the machine came free, are met on round 12 for Low at 6x (round 11
+short), and short on both builds for the ride at 4x within 2.5 s, a session with no hitch and garbage; round 12 is ahead
+on the ride at every pass (489). Every figure below is a script's or a critic's: no person has played the merged round.
+Three blue screens in one night on 15 December put the lanes one at a time from then on (480). The decisions are
+DECISIONS 450 onward (454 is the owner's word after the stop, and how the round took it). The look and the voice are
+ART.md 8, 9, 10, 14 and 15.
 
 ## What changed for a player
 
@@ -369,8 +371,9 @@ both readings are given.
   the Caldera Leap and Petal Steps read right in 5 of 9 (474). Counted short.
 
 **Frames to spare** (this laptop and headless Chrome; `g1`'s pages ran beside other lanes' work and the owner's
-screensaver ran beside every page from 15 December, so no lane's figure is a quiet machine's: 468, 473, 483; the
-sitting's room bar is, 488)
+screensaver ran beside every page from 15 December, so no lane's figure is a quiet machine's: 468, 473, 483. The
+sitting's room bar is (488); its other bars were taken mostly beside the screensaver, where frame and time figures stand
+and GPU levels do not: 473, 489)
 
 - **Room at 1280x720:** met on round 12 in the quiet sitting, on release builds: eight of eight at 13.5 ms or less, 8.40
   to 13.09 (Pinecrest the highest). Round 11 met it there too, seven of seven clean pages at 9.06 to 12.78, Gablefall's
@@ -379,12 +382,19 @@ sitting's room bar is, 488)
   its room shows at 1920x1080, the next bar.
 - **Sharp at 1920x1080:** met both ways on `5f4286fa` (Medium, pinned at 0.85): the frame's p95 16.8 ms at 60 fps and
   the GPU's p95 14.2 to 14.4 ms, on Frostfang, Pinecrest and the Old Run (483).
-- **No hitch in a session:** 9 to 12 frames over 50 ms in five runs, on both builds, in `g1`'s pages beside other work
-  (468). Not taken in the sitting (488).
-- **Garbage:** 12.5 to 13.9 MB a second on both builds, against 8 (468). Not taken in the sitting (488).
-- **Low at 6x:** a 30 fps median on all eight, on the vsync step; a p95 of 45 ms on none (468). Not taken in the sitting
-  (488).
-- **Ride at 4x:** not taken, by a lane or by the sitting (468, 488).
+- **No hitch in a session:** short on both builds in the sitting, five runs from a first visit: round 12 3 and 4 frames
+  over 50 ms once the first title is up (the longest 100 and 117 ms), round 11 3 and 3 (100 ms), two or three of each at
+  a Ride press (489). `g1`'s pages beside other work read 9 to 12 on both (468).
+- **Garbage:** short on both builds in the sitting, warmed: round 12 14.1 and 16.2 MB a second, round 11 14.9 and 12.4,
+  against 8. Two profiles of one build differ by 2.1 to 2.5, so the builds are not ranked (489); `g1` read 12.5 to 13.9
+  on both (468).
+- **Low at 6x, as a player reaches it:** met on round 12 in the sitting, eight of eight on both passes, every p95 33.4
+  or 33.5 ms. Round 11 is short, 5 of 7 and 7 of 8 (its Frostfang on pass 1 set aside: another project's browser started
+  beside it). Round 12 drew 9% more frames on both passes (489). `g1`'s pages beside other work met the median on all
+  eight and the p95 on none (468).
+- **Ride at 4x within 2.5 s:** short on round 12, 2.45 s on pass 1 (quiet) and 2.62 on pass 2 (beside the screensaver;
+  its two tries stalled and the second is kept). Round 11 is short, 2.65 and 2.92. Round 12 is ahead on every pass, desk
+  and phone, by 0.20 to 0.99 s (489).
 - **The look holds:** round 11's draw order picked in 0 of 20 held pairs, round 11's build in 1 of 6 (468;
   `notes/r12-g1.md`); the rails' gold at 0.6 met blind (469). Met.
 - **G6, the new within 0.3 ms a frame at Low:** the cruise of all eight, met on `407353ce` (473). The session on
@@ -408,13 +418,16 @@ sitting's room bar is, 488)
   player meets, and its points mended by `q5` (486, 487). `q5`'s blind critic picked the new arch row in 8 of 9 pairs
   (487). The pairs, the sheet and the count are above.
 - **The quiet sitting** (`notes/r12-sit.md`; round 11 at `6cf26432` against the candidate `84ce6fa4`, release builds, a
-  fresh browser a page in turn; 488): 17 December 23:11 to 23:35, on mains, the CPU 1 to 29%, no screensaver, no Ableton
-  Live, its browser alone. The room bar is met on both builds, as above. Round 11's GPU stalled on Gullhaven and
+  fresh browser a page in turn; 488, 489). The room bar on 17 December 23:11 to 23:35, on mains, the CPU 1 to 29%, no
+  screensaver, no Ableton Live, its browser alone: met on both builds, as above. Round 11's GPU stalled on Gullhaven and
   Gablefall (frames of 379 to 846 ms) where round 12's pages minutes apart did not: an observation, not a claim, without
-  a GPU trace. The other four bars and round 11's timed rows were not taken: after 23:35 came the stall rule's half hour
-  (round 11's Gablefall stalled twice), mains lost for about 25 minutes, another project's two Playwright browsers from
-  00:03 and 00:47, and the owner's screensaver from 00:50. The lane waited for a free machine twice and stopped at
-  01:09; at 01:16 it was still not free. The rest is ready to run (What is still short).
+  a GPU trace. After 23:35 the machine was not free (the stall rule's half hour, mains lost, another project's two
+  browsers, the owner's screensaver), so the rest waited, and ran on 18 December, 10:39 to 22:08 in five chains: on
+  mains as each probe began, no Ableton Live, and the owner's screensaver beside every probe from 14:41, so labelled
+  (489). Its bars are above. The table's other rows hold on both builds: no frame over 100 ms in three minutes from a
+  first run, a switch or the modes; Medium at 59.9 to 60.0 frames a second on all eight; and forty runs' heap after GC
+  level from run 21 (28.8 to 46.3 MB on round 12, 28.9 to 45.2 on round 11). Round 11's Gablefall room page was not
+  retaken, as the four hours ran out (What is still short).
 - **The release** (`npm run release` on `84ce6fa4`, 22:55 to 23:00: the suite again, the build and the zip): passes
   every cap. `dist/ghost-sled.zip` is 90.22 MB (round 11: 90.15); the whole build 94.93 MB of 110, 108 files of 1,500,
   and the initial download 11.95 MB of 20 (94.75, 103 and 11.78). The log is `shots/r12/main/release-r12-487.log`.
@@ -518,25 +531,29 @@ and every reader, marker and critic was a fresh model. These need a person:
 - Room at 1280x720 on Pinecrest, Frostfang and the Old Run: what would close it is the run's snow's own shading or the
   composite, one draw of 1.8 to 2.6 ms. The lighter snow saves 0.8 to 1.4 ms but lost its blind pair 6 to 1, and a
   first visit rides it until the full snow compiles (459, 468).
-- No hitch: 9 to 12 frames over 50 ms a session on both builds; the eight hitches left are named in
-  `notes/r12-g1.md` (468).
-- Garbage, 12.5 to 13.9 MB a second: the largest parts are `noise2` under `Course.ground` (1.3), three's uniform setters
-  (1.1) and the terrain's row builder (1.0) (`notes/r12-g1.md`).
-- Low at 6x: the app's frame callback takes 23 to 31 ms of a 33 ms frame, and the p95 wants about a fifth of it back
-  (`notes/r12-g1.md`).
+- No hitch: 3 to 4 frames over 50 ms a session on both builds in the sitting, most at a Ride press (489), and 9 to 12 in
+  `g1`'s busier pages; the eight hitches left are named in `notes/r12-g1.md` (468).
+- Garbage, 12.4 to 16.2 MB a second warmed on both builds (468, 489): the largest parts are `noise2` under
+  `Course.ground` (1.3), three's uniform setters (1.1) and the terrain's row builder (1.0) (`notes/r12-g1.md`).
+- Low at 6x is met on round 12 as a player reaches it (489). In `g1`'s pages the app's frame callback took 23 to 31 ms
+  of a 33 ms frame, and the p95 wanted about a fifth of it back (`notes/r12-g1.md`).
 - The sharp bar's stricter reading, the GPU's own p95, can fail by the scaler's own rule (468, 473), and its GPU level
   has not been taken on a quiet machine (483).
-- The sitting's other four bars (no hitch, garbage, Low at 6x, the ride at 4x) and round 11's timed table are not taken
-  on either build this round; for those, only `g1`'s lane pages above stand (488).
+- The ride at 4x within 2.5 s: round 12 met it on one pass of two (2.45 and 2.62 s), and is ahead of round 11 on every
+  pass (489). The sitting's stall check trips on that probe's own frame at the Ride click at 4x (0.88 to 1.0 s on clean
+  tries, against a 1 s rule); a later sitting reads the probe without that frame (489).
+- A lead, not a finding: round 12 at 144 and 165 Hz in real time, beside the screensaver and not paired, had 9 and 17
+  frames over 100 ms and the sim at 58.1 and 57.5 ticks a second, where round 11 had none and 60.0 and 59.7 on 5
+  December. It wants a paired take on a quiet machine before anything is said of high refresh; the sim's sameness at
+  those rates is held by the suite either way (488, 489).
 
-**The machine** (480, 487, 488): the rest of the sitting and a clean keys count wait for a night the machine is free: on
-mains, with no other project's browser open. The sitting's rest takes about 3 h 15 min, from `.claude/worktrees/r12-sit`
-(the builds stand in `shots/r12/sit/`, and a probe already done is skipped):
+**The machine** (480, 487, 488, 489): a clean keys count waits for a night the machine is free: on mains, with no other
+project's browser open. So does round 11's Gablefall room page, the one page of the sitting not taken, which wants no
+screensaver too; it changes no verdict for round 12. From `.claude/worktrees/r12-sit` (the builds stand in
+`shots/r12/sit/`, and every other probe is done and skipped) it takes about a minute:
 
 ```bash
-npx tsx scripts/r12/sit-fixture.ts
-bash scripts/r12/sit-chain.sh <deadline> 'load low' 'session garbage' 'load2 low2' \
-  'switch modes hz' 'three sixty' 'memory' 'room'
+bash scripts/r12/sit.sh room
 ```
 
 The blue screens are decision 12 below.
@@ -620,15 +637,19 @@ going"; the round took section 8 in three kinds, DECISIONS 454):
 9. **"A personal best always pays more"** (460, 464, 467). The brief's bar cannot be met by a pay that cannot be
    farmed: a bounded pay cannot outrun a slower run's passes, missions and levels. It is reported short, not
    redefined. The brief is yours (454): keep the bar, or change it.
-10. **The machine for the quiet sitting** (451, 473, 488). Milestone 6's before-and-after sitting is taken alone on the
-    machine (451). Your OLED Care screensaver played a video on the GPU from 00:41 to about 09:00 on 15 December, beside
-    every lane's pages. It is yours and was not stopped, and a GPU level taken beside it does not stand (473). Its
-    process ran beside every frame page of 17 December too (483). From about 20:36 that evening your Ableton session ran
-    too, and every timed take after it stalled, a control on the old build among them (487). The sitting began at 23:01,
-    once Ableton Live had closed, and took the room bar clean by 23:35; from 00:03 another project's Playwright browsers
-    (two from 00:47) stood beside the machine, and the rest was not taken (488). It wants a night with the machine on
-    mains and no other project's browser open.
-11. **The short bars.** Whether to release with what is left short; four of the sitting's bars are not read (488).
+10. **The machine for the quiet sitting** (451, 473, 488, 489). Milestone 6's before-and-after sitting is taken alone on
+    the machine (451). Your OLED Care screensaver played a video on the GPU from 00:41 to about 09:00 on 15 December,
+    beside every lane's pages. It is yours and was not stopped, and a GPU level taken beside it does not stand (473).
+    Its process ran beside every frame page of 17 December too (483). From about 20:36 that evening your Ableton session
+    ran too, and every timed take after it stalled, a control on the old build among them (487). The sitting began at
+    23:01, once Ableton Live had closed, and took the room bar clean by 23:35; from 00:03 another project's Playwright
+    browsers (two from 00:47) stood beside the machine, and the rest was not taken that night (488). It ran the next day
+    as the machine came free, 10:39 to 22:08 in five chains, with your screensaver beside every probe from 14:41
+    (labelled: frame and time figures stand beside it, GPU levels do not), and stopped four times for a stall on both
+    builds or an unfit machine (489). One page is left, round 11's Gablefall room page; it wants the machine on mains
+    with no other project's browser and no screensaver.
+11. **The short bars.** Whether to release with what is left short, three of the sitting's five frames bars among them
+    (488, 489).
     - The count: as read, met by keys on `q4`'s build, and by touch in one sitting of two; as written, short where
       the gate rows stand; far nearer the bar than round 11 either way (482, 484). The gate readers and the sheet by
       keys: met. The new-player critic: 6 and 6 against 8. The blind HUD pairs: round 12 picked in 2 and 3 of 12
@@ -648,9 +669,12 @@ going"; the round took section 8 in three kinds, DECISIONS 454):
     - `qa`'s faults (487): mended but one. A row that rises with the rider in the air can stand 2.75 to 2.83 s, under
       the three seconds; no flight allowance holds every air row between 3 and 5 s, as a landing's pay is not yet
       foreseen. On CrazyGames' usual frame a door's "New" is now a dot on its corner, not the word.
-    - The sitting (488): the room at 1280x720 is met on round 12 and on round 11 alike, so no win is claimed there; no
-      hitch, garbage, Low at 6x and the ride at 4x are not taken on either build. `g1`'s lane pages read no hitch and
-      garbage short on both builds alike, and Low's p95 at 6x short (468).
+    - The sitting (488, 489): the room at 1280x720 is met on round 12 and on round 11 alike, so no win is claimed there.
+      Low at 6x as a player reaches it is met on round 12, 8 of 8 on both passes, where round 11 is short. The ride at
+      4x within 2.5 s is short on round 12 by 0.12 s on one pass of two (2.45 and 2.62 s), though ahead of round 11's
+      2.65 and 2.92. No hitch in a session (3 and 4 frames over 50 ms) and garbage (14.1 and 16.2 MB a second) are short
+      on both builds alike. A lead to settle before any claim for high refresh: round 12 at 144 and 165 Hz in real time,
+      beside the screensaver and not paired, lost frames where round 11 had not on 5 December (489).
 12. **This laptop's blue screens** (480). Three in one night on 15 December, two of them with nothing of ours
     running: 0xD1 and 0x1E, every one at the same offset in one driver, as with every crash since November. The
     minidumps need an administrator to read, so the driver is not named here. Updating the graphics, network and
@@ -709,7 +733,7 @@ F5 is its own ride, on the dev server, by `notes/r12-f5.md`.
 
 ## Where things are
 
-- **The decisions:** DECISIONS 450 to 488. 454 is the owner's word after the stop and how the round took it, 479 starts
+- **The decisions:** DECISIONS 450 to 489. 454 is the owner's word after the stop and how the round took it, 479 starts
   milestone 6 before F5, and 480 puts the lanes one at a time. **The look and the voice:** ART.md 8 (time bent at the
   edges, the rewards' body, the finish), 9 (the tiers' anti-aliasing), 10 (the Voice, the HUD and its words, the gate's
   row, the title on a short frame, the results' focus), 14 (a set piece's line and its lantern) and 15 ("Tiers,
@@ -744,8 +768,8 @@ F5 is its own ride, on the dev server, by `notes/r12-f5.md`.
   `shots/r12/sit/`.
 - **New tools:** `scripts/r12/`, each lane's probes, labs and captures under its name: the feel lab (`feel-lab.ts`,
   `feel-worth.ts`, `feellib.ts`), S0's odds (`s0-odds.ts`, `s0-pool.ts`), the best's pay (`r1-bestpay.ts`), the count
-  (`q0-count.js`, `m1-count.sh`, `m1b-race.mjs`, `q5-simtime.mjs`), the gate row's lab (`q5-rowlab.ts`) and qa's matrix
-  (`qa-session.js`, `qa-digest.mjs`). In `scripts/playtest/`: `g0/` (where the GPU's time goes), `g1/` (g1's batches
-  and stills), `g6/` (G6's yardstick), and `r12-b1-*` and `r12-r0-*` (the close finish's and the run's arc's
-  captures). The slot scripts, `browser-slot.sh` and `slot-take.sh`, count live browsers and take under one lock (451,
-  452, 466).
+  (`q0-count.js`, `m1-count.sh`, `m1b-race.mjs`, `q5-simtime.mjs`), the gate row's lab (`q5-rowlab.ts`), qa's matrix
+  (`qa-session.js`, `qa-digest.mjs`) and the sitting (`sit.sh`, `sit-run.sh`, `sit-digest.mjs`). In `scripts/playtest/`:
+  `g0/` (where the GPU's time goes), `g1/` (g1's batches and stills), `g6/` (G6's yardstick), and `r12-b1-*` and
+  `r12-r0-*` (the close finish's and the run's arc's captures). The slot scripts, `browser-slot.sh` and `slot-take.sh`,
+  count live browsers and take under one lock (451, 452, 466).
