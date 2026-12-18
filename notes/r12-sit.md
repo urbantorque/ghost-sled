@@ -62,7 +62,7 @@ Live, this lane's browser alone.
 | Lanternfall | 9.06 / 13.22 | 8.40 / 13.04 | −0.66 |
 | the Old Run | 10.79 / 14.40 | 10.45 / 13.34 | −0.34 |
 | Gullhaven | 9.78 / 14.89 (second try) | 9.18 / 13.15 | −0.60 |
-| Gablefall | 8.50 and 7.94 (both tries stalled) | 8.51 / 12.70 | about 0 |
+| Gablefall | 12.73 / 15.00 (18 December, alone; 17 December's two tries stalled at 8.50 and 7.94) | 8.51 / 12.70 | not a pair |
 
 - **The room bar is met on round 12: eight of eight at 13.5 ms or less**, the highest Pinecrest at 13.09 (0.41 under).
 - **Round 11 meets it too, on this page, tonight**: seven of seven clean pages under 13.5, and Gablefall's two stalled
@@ -80,7 +80,13 @@ Live, this lane's browser alone.
   repeated, the other build clean minutes either side).
 - **The stall rule stopped the batch here** (round 11's Gablefall stalled twice, 23:34). The main lane's rule says the
   machine is then unfit for 30 minutes: timed work waited from 23:35 to 00:05, though the stall looks like round 11's
-  own. Round 11's Gablefall room page is taken again at the end of the sitting.
+  own. Round 11's Gablefall room page was taken again on 18 December at 23:31, alone, and ran clean (the next bullet).
+- **Round 11's Gablefall, retaken** (the main lane, 18 December 23:31 to 23:32, `sit.sh room` with every other page
+  skipped as done): clean on its first try, 12.73 / 15.00 ms, 1,199 frames, the longest 33.3 ms, 59.9 frames a second;
+  on mains, the CPU 9 to 11%, 5.6 GB free, no screensaver, no Ableton Live, no other browser, before and after; no event
+  41, 1001 or 6008 in the System log from 22:00. So round 11 meets the room bar on all eight mountains, as round 12
+  does. It is not a pair with round 12's Gablefall (8.51, a day earlier, the last page of 17 December's session): GPU
+  levels a day apart are not compared, so that row's B − A is not read.
 
 ### The script before the title (no browser: each build's `index.html`)
 
@@ -123,7 +129,7 @@ since lifted.) Five chains:
 - The System log: no event 41, 1001 or 6008 from 23:00 on 17 December to 22:10 on 18 December (read after every
   batch and at 22:10), and no sleep or wake from 10:00.
 - The batches took 4 h 32 min in all: the forty runs started at 21:28, inside the four hours, and ran 39 minutes. The
-  room part (round 11's Gablefall again) did not start.
+  room part (round 11's Gablefall again) did not start; the main lane took it alone at 23:31 (Room at 1280x720, above).
 - **A probe beside the screensaver is labelled** in `sit.log` and its `.ok` line. Frame and time rows stand with the
   label. GPU levels beside it do not stand (DECISIONS 473); they are given below as labelled pairs.
 
@@ -235,7 +241,7 @@ both.
 
 | bar | round 12 | round 11 | the machine |
 |---|---|---|---|
-| Room at 1280x720 (the picked tier's GPU median 13.5 ms or less, all eight) | **met**, 8 of 8 (8.40 to 13.09 ms) | met, 7 of 7 clean (9.06 to 12.78); Gablefall has no clean try (its stalled tries 8.50 and 7.94) | quiet: 17 December 23:11 to 23:35, mains, CPU 1 to 29%, no screensaver, no Ableton Live |
+| Room at 1280x720 (the picked tier's GPU median 13.5 ms or less, all eight) | **met**, 8 of 8 (8.40 to 13.09 ms) | met, 8 of 8 (9.06 to 12.78; Gablefall 12.73, taken alone on 18 December at 23:31 after its two stalled tries on 17 December) | quiet: 17 December 23:11 to 23:35, mains, CPU 1 to 29%, no screensaver, no Ableton Live; round 11's Gablefall 18 December 23:31, mains, CPU 9 to 11%, no screensaver |
 | No hitch in a session (no frame over 50 ms once the first title is up) | **short**: 3 and 4 frames over 50 ms, the longest 100 and 117 ms, at a Ride press | short: 3 and 3, the longest 100 ms, at a Ride press | beside the screensaver, mains, CPU 4 to 15%, no Ableton Live |
 | Garbage, 8 MB a second or less warmed | **short**: 14.08 and 16.22 | short: 14.89 and 12.39 | beside the screensaver, as above |
 | Low at 6x, as a player reaches it (30 fps median, p95 45 ms or less, all eight, two passes) | **met**: 8 of 8 and 8 of 8 | short: 5 of 8 and 7 of 8 (5 of 7 on pass 1 without its Frostfang, set aside) | pass 1's Pinecrest quiet, round 12's Frostfang quiet and round 11's beside another browser; the rest beside the screensaver |
@@ -255,7 +261,7 @@ with it.
 | | Round 11 | Round 12 |
 | --- | --- | --- |
 | Script before the title (the entry and its preloads) | 2,510.4 KiB | 2,592.5 KiB |
-| Room at 1280x720: the picked tier's GPU median, all eight | 7.9 to 12.8 ms | 8.4 to 13.1 ms |
+| Room at 1280x720: the picked tier's GPU median, all eight | 9.1 to 12.8 ms | 8.4 to 13.1 ms |
 | First frame at 1x; at 4x CPU throttle | 372 and 498 ms; 1,256 and 1,366 | 376 and 437 ms; 1,255 and 1,467 |
 | Ride works at 1x; at 4x | 0.97 and 1.32 s; 2.65 and 2.92 | 1.08 and 1.26 s; 2.45 and 2.62 |
 | Ride works at 4x, the phone | 3.39 and 2.86 s | 2.40 and 2.52 s |
@@ -276,9 +282,6 @@ way. I recommend README takes both columns from one sitting, this one.
 
 ## What is still short
 
-- **Round 11's Gablefall room page has no clean try.** Its two tries on 17 December stalled. The retake (the `room`
-  part, one page) was the chain's last batch and did not start: the four hours were spent (the last chain's deadline
-  was 21:35, and the forty runs before it ended at 22:07).
 - **Ride at 4x within 2.5 s is short on round 12** by 0.12 s on pass 2 (labelled), though met on pass 1.
 - **The session and garbage bars are short on both builds.**
 - **Not taken:** High, Ultra and the phone in the sixty row (Medium only); round 11 at 60, 144 and 165 Hz (the brief
@@ -310,8 +313,6 @@ way. I recommend README takes both columns from one sitting, this one.
   is proven by the suite either way.
 - **The modes probe's Run Again lands on another mountain on each build** (round 11 Pinecrest, round 12 Ember, from the
   same save). Not looked into. It changes no figure here but the GPU pair, which is not used.
-- **To finish the sitting**: `bash scripts/r12/sit.sh room` from this worktree on a fit machine takes round 11's
-  Gablefall room page alone (about a minute; every other probe is done and skipped).
 
 ## What this does not show
 
