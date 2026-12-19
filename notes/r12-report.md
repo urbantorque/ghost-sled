@@ -8,7 +8,7 @@ goal a run, a finish worth the ride, and results that judge what the player did.
 part credit and a win that is felt. Frames to spare: room on the GPU, spent on a sharper picture, and no hitch in a
 session. The round had one stop, at the end of milestone 0. At it the owner said "merge and then keep going" (DECISIONS
 454), and then rode milestone 0's feel build, with no picks given yet (456). Milestone 0, waves A and B, the measuring
-lanes and the fix lanes after them are merged on `round-12` (454, 461 to 491). Nothing is merged to `main`, pushed or
+lanes and the fix lanes after them are merged on `round-12` (454, 461 to 492). Nothing is merged to `main`, pushed or
 published (450, 454). The owner has not ridden the merged build: F5 is still owed (454, 472), so no handling pick (F1)
 is in and no handling change is in the game. On the owner's "keep going and finish", the pools, The Twelve, the slow
 riders and the stage medals were made again on the window with no handling switch, as 454 item 2 rules, to be made once
@@ -319,9 +319,10 @@ both readings are given.
   - `q5` on `77c9cbf1`, both forms, against its base `3cd1620f`: within 454's and 465's readings, at most 3 at once and
     0.1 s or less over two, no race word against the place, every row's lead 3.11 to 4.10 s. Each time 3 came new in
     1.5 s it was a combo, a card or Frostfang's first gate taken, away from the rows, as in the base (487).
-  - After `q5`'s critic, touch on `f7a5f2f7` held the same. No keys take after about 20:36 ran clean, the base's own
-    control among them, beside the owner's Ableton session. Read on the sim's clock, the head's keys takes stay within
-    the base's but for two moments away from any reserve, every lead 3.03 to 4.26 s. A clean keys take is owed (487).
+  - On `q5`'s head `7f63e52e`, the candidate's code, taken clean both ways on 19 December: as read, 3 at once in run 1
+    for 3 frames by keys and 7 by touch (the base 4 and 8), 2 in runs 2 and 3; 2 to 3 new in 1.5 s, as in the base; the
+    place at most once in 2 s, no race word against it, every row's lead 3.11 to 4.26 s (492). It stands in place of 17
+    December's stalled keys takes (487).
 - **The charm gate reads** (9 of 10): 10 of 10 as written, 9 as read, on `f7c12c07` (482; `m1` 7, round 11 8). Met. Not
   read again since `q4` raised the row to 3.3 s and `q5` kept it inside the edges.
 - **The new-player critic** (at least 8): 6 and 6 on `f7c12c07` (482; `m1` 7 and 7, round 11 6.5). Short.
@@ -473,7 +474,8 @@ and every reader, marker and critic was a fresh model. These need a person:
 **The first three runs** (482, 484, 486, 487):
 
 - The count as written, each gate tag a thing: short wherever a row stands. As read: met by keys on `q4`'s build and on
-  `q5`'s before its critic; by touch a one-frame handover can still make three. A clean keys take on the head is owed.
+  `q5`'s before its critic; by touch a one-frame handover can still make three. On the candidate's code run 1 stands
+  three for 3 frames by keys and 7 by touch, no more than the base (492).
 - The new-player critic (6 and 6) and the blind HUD pairs (2 and 3 of 12) are short, and not read again since `q4`
   mended what they named (482, 484). What the pairs took round 11 for, and no lane has mended: a bare figure ("Air +70",
   "+2,440"), the landing ring with no words, and no race on screen where round 11 named a rider (482). The bare figure
@@ -548,11 +550,9 @@ and every reader, marker and critic was a fresh model. These need a person:
   December. It wants a paired take on a quiet machine before anything is said of high refresh; the sim's sameness at
   those rates is held by the suite either way (488, 489).
 
-**The machine** (480, 487, 488 to 491): a clean keys count waits for a night the machine is free: on mains, with no
-other project's browser open. A try on 18 December at 23:36 was voided a minute in, when another project's browser
-opened and stood for twenty minutes (491); from `.claude/worktrees/r12-q5`,
-`AFTER_DIST=<root>/shots/r12/q5/builds/dist-7f63e52e bash scripts/r12/q5-count.sh after keys touch` takes it. Round 11's
-Gablefall room page, the one page of the sitting left, was taken on 18 December at 23:31 on such a machine (490).
+**The machine** (480, 487 to 492): the two takes that waited for a free machine are in: round 11's Gablefall room page
+on 18 December (490), and the clean count by keys and by touch on 19 December, after a try the night before was voided
+by another project's browser (491, 492). No take the round owed is left; the high-refresh lead above is round 13's.
 
 The blue screens are decision 12 below.
 
@@ -732,7 +732,7 @@ F5 is its own ride, on the dev server, by `notes/r12-f5.md`.
 
 ## Where things are
 
-- **The decisions:** DECISIONS 450 to 491. 454 is the owner's word after the stop and how the round took it, 479 starts
+- **The decisions:** DECISIONS 450 to 492. 454 is the owner's word after the stop and how the round took it, 479 starts
   milestone 6 before F5, and 480 puts the lanes one at a time. **The look and the voice:** ART.md 8 (time bent at the
   edges, the rewards' body, the finish), 9 (the tiers' anti-aliasing), 10 (the Voice, the HUD and its words, the gate's
   row, the title on a short frame, the results' focus), 14 (a set piece's line and its lantern) and 15 ("Tiers,

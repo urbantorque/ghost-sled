@@ -8313,3 +8313,29 @@ for each run, set pieces as the peaks, and room on the GPU spent on a sharper pi
      - *So:* the count stands as 487 left it: touch clean on `f7a5f2f7`, the head's keys figures only as read on the
        sim's clock. The re-take wants a night with no other project's browser. The same command takes it, and each run
        is kept only if it reads about 1.0 measured over the sim (`q5-simtime.mjs`).
+
+492. **The count on `q5`'s head is taken clean both ways, keys and touch: it stands within the base's readings, and the
+     re-take 487 owed is closed** (19 December 21:41 to 22:08, the main lane; `notes/r12-q5.md`).
+     - *How:* on the owner's "Run it when free" after 491. The other project's browser was gone. Two fit readings 5
+       minutes apart came before each form (mains, no Playwright browser, no screensaver, no Ableton Live, the slots
+       free); then the lane's guarded `q5-count.sh after` on `dist-7f63e52e`, keys 21:47 to 21:55 and touch 22:00 to
+       22:08, one browser. That build's code is the candidate `84ce6fa4`'s but for one comment, so the count is the
+       candidate's too.
+     - *The rule, set before the takes:* a form is kept only if all three runs read 1.02 or less, measured over the
+       sim's clock. Both were kept at their first try: keys 1.012, 1.014 and 1.005; touch 1.011, 1.003 and 1.006.
+     - *As read, a gate's row as one (runs 1, 2, 3):* most at once 3, 2, 2 on both forms (the base 3, 3, 2 on both).
+       Most new in 1.5 s by m1's sort, the exempt aside: keys 2, 2, 2 (the base 2, 2, 3), touch 2, 2, 3 (2, 2, 2). The
+       place steps at most once in 2 s (the base's touch run 2 twice); nothing over two in the last 12 s; no race word
+       against the place; every row's lead 3.11 to 4.26 s.
+     - *Still not two at most:* run 1 stands three for 3 frames by keys and 7 by touch (the base 4 and 8), each a
+       handover as one thing leaves: "Close call +120", a lesson and the combo's chip at 20.76 s on both forms, and on
+       touch one card taking another's place at 41.18 s. As written, each gate tag a thing, the count is short wherever
+       a row stands, as before.
+     - *One figure reads higher than the base:* with every change in place counted, run 3's most new in 1.5 s is 6 on
+       both forms against 5 (and keys run 1's 4 against 3). By keys that is two things of their own, the combo's chip
+       and the mountain's card, and four changes to them. Touch run 3's 3 by m1's sort is the moment the base's keys run
+       3 has: a rider alongside, the card and a bank at Frostfang's first gate.
+     - *Machine:* no event 41, 1001 or 6008 from 23:58 on 18 December to 22:08; nothing of ours left running.
+     - *So:* the stalled keys figures in 487 are superseded by these. No take the round owed is left. What is still to
+       measure is round 13's (the high-refresh lead, 489) or a person's; the ride, the people pass and the release are
+       the owner's.
