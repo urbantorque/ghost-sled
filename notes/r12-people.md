@@ -3,9 +3,8 @@
 Milestone 6's people pass (the brief's section 7, "Before the release"). The owner and up to three others each ride for
 fifteen minutes on the release candidate and answer on this page. No critic stands in for this.
 
-**The candidate:** `a18feb90` on `round-12` (DECISIONS 493), built into `dist/game` on 20 December. To serve it, from the
-main checkout: `npx vite preview --port 4173 --host`. It prints one address for this laptop and one for a phone on the
-same network. Round 12 is not published, so ride it from there, not from the live game.
+**The candidate:** `a18feb90` on `round-12` (DECISIONS 493), built and published on 20 December (DECISIONS 495). Share
+and ride it at **https://urbantorque.github.io/ghost-sled/**, on any computer or phone.
 
 **How to ride:**
 - Use a private window, so the game starts as a new player's would.

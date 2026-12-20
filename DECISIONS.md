@@ -8385,3 +8385,18 @@ for each run, set pieces as the peaks, and room on the GPU spent on a sharper pi
        had only the dev server's own. A challenge or reel link made in the game takes the address of the page it was
        made on (`src/platform/mock.ts`), so one made there opens for a friend.
      - *Publishing* is a step past merging and pushing (408, 448), asked for separately.
+
+495. **Round 12 published on the owner's word** ("Publish round 12", 20 December, asked after 494's push).
+     - *Published:* the release build of 493 (`a18feb90`'s code, unchanged on `main` at d9827d52; every file byte for
+       byte `dist/game`, 109 with `.nojekyll`) to `gh-pages` (e9be10c to 27d38ca), live at
+       https://urbantorque.github.io/ghost-sled/ 47 s after the push, its entry script the release's.
+     - *Checked live, with no browser:* all 108 files answer, the 79 of code and page byte for byte the release's and
+       the 29 of music at their sizes. The ride in a browser waits for a free machine: at 08:30 another project had
+       three browsers open, the CPU at 100% and 1.3 GB free.
+     - *What it fixes:* bit 30 has shipped, so the window's sim stands for good, the landing fix (470), the save's
+       heading and grace (457) and Lanternfall's first gate (471) among it. A change to any of them now needs a bit of
+       its own.
+     - *Known and shipped, on the owner's word:* the short bars (489) and Safari never run (486).
+     - *The Trials:* the release week is 2026-W51. `EIGHT_FROM` is still the placeholder, so the Trials turn over the
+       five until it is set and published again; 454's call was the week after the release (2026-W52). The owner's word.
+     - *Still the owner's:* the people pass, now on the public address, and the CrazyGames upload.

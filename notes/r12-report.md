@@ -8,22 +8,23 @@ goal a run, a finish worth the ride, and results that judge what the player did.
 part credit and a win that is felt. Frames to spare: room on the GPU, spent on a sharper picture, and no hitch in a
 session. The round had one stop, at the end of milestone 0. At it the owner said "merge and then keep going" (DECISIONS
 454), and then rode milestone 0's feel build, with no picks given yet (456). Milestone 0, waves A and B, the measuring
-lanes and the fix lanes after them are merged on `round-12` (454, 461 to 493), and `round-12` is merged to `main` and
-pushed on the owner's word (494). Offered the merged build to ride (F5), the owner answered "Keep today's handling"
-(493): no handling change is in the game, and none is owed. On the owner's "keep going and finish", the pools, The
-Twelve, the slow riders and the stage medals were made again on the window with no handling switch, as 454 item 2 rules;
-with no pick to come they stand as made (479, 481, 493). The second readings of the count and the readers (`m1b`, 482)
-and of the frames (`m2b`, 483) are in. The faults they found on the screen are fixed, read again by a fresh critic and
-merged (`q4`, 484), and the candidate's frames show no cost from them (485). QA as CrazyGames runs it passes on the
-candidate (the console, the SDK, every round 11 save and record, the sound and the stickers), and the family test holds
-round 11's 8 of 10, not over it (486). The arch row it found cut off at 907x510, and all but one of its smaller faults,
-are mended by `q5`, read twice by a fresh critic and merged (487). The quiet sitting met the room bar at 1280x720 on
-round 12, and on round 11 as well, eight of eight each (488, 490). Its other four bars, taken the next day as the
-machine came free, are met on round 12 for Low at 6x (round 11 short), and short on both builds for the ride at 4x
-within 2.5 s, a session with no hitch and garbage; round 12 is ahead on the ride at every pass (489). Every figure below
-is a script's or a critic's: the owner's one word on the merged round is on its handling (493). Three blue screens in
-one night on 15 December put the lanes one at a time from then on (480). The decisions are DECISIONS 450 onward (454 is
-the owner's word after the stop, and how the round took it). The look and the voice are ART.md 8, 9, 10, 14 and 15.
+lanes and the fix lanes after them are merged on `round-12` (454, 461 to 493), and `round-12` is merged to `main`,
+pushed (494) and published at https://urbantorque.github.io/ghost-sled/ (495), each on the owner's word. Offered the
+merged build to ride (F5), the owner answered "Keep today's handling" (493): no handling change is in the game, and none
+is owed. On the owner's "keep going and finish", the pools, The Twelve, the slow riders and the stage medals were made
+again on the window with no handling switch, as 454 item 2 rules; with no pick to come they stand as made (479, 481,
+493). The second readings of the count and the readers (`m1b`, 482) and of the frames (`m2b`, 483) are in. The faults
+they found on the screen are fixed, read again by a fresh critic and merged (`q4`, 484), and the candidate's frames show
+no cost from them (485). QA as CrazyGames runs it passes on the candidate (the console, the SDK, every round 11 save and
+record, the sound and the stickers), and the family test holds round 11's 8 of 10, not over it (486). The arch row it
+found cut off at 907x510, and all but one of its smaller faults, are mended by `q5`, read twice by a fresh critic and
+merged (487). The quiet sitting met the room bar at 1280x720 on round 12, and on round 11 as well, eight of eight each
+(488, 490). Its other four bars, taken the next day as the machine came free, are met on round 12 for Low at 6x (round
+11 short), and short on both builds for the ride at 4x within 2.5 s, a session with no hitch and garbage; round 12 is
+ahead on the ride at every pass (489). Every figure below is a script's or a critic's: the owner's one word on the
+merged round is on its handling (493). Three blue screens in one night on 15 December put the lanes one at a time from
+then on (480). The decisions are DECISIONS 450 onward (454 is the owner's word after the stop, and how the round took
+it). The look and the voice are ART.md 8, 9, 10, 14 and 15.
 
 ## What changed for a player
 
@@ -147,8 +148,8 @@ the owner's word after the stop, and how the round took it). The look and the vo
   centimetres from a house front or a step no longer reads the wall as ground and is thrown up; once, a pool run was
   thrown 6.8 km. It is kept as a fault fix, not a handling change: no ground a sled rides by feel slopes enough for it
   to act.
-  - It stands: the owner's answer named no difference (493). It can be taken out in one commit only until bit 30 ships
-    (470; `notes/r12-f5.md` item 4).
+  - It stands: the owner's answer named no difference (493). Bit 30 has shipped with it (495), so taking it out now
+    needs a record bit of its own (470).
 
 ### C. A reason, a climax and a verdict
 
@@ -509,8 +510,8 @@ and every reader, marker and critic was a fresh model. These need a person:
 
 - The worth bar is short by its intervals (the tuck, the drift), the pay on the tick is short (a drift 1 to 2.5 s, a
   boost in the air 77 ticks), and the best pilot is not 8% quicker than the middling one. The switches aimed at them
-  were not picked (493), and nothing else in the window was meant to make them, so they close the round short. Once
-  round 12 ships, a handling change needs a record bit of its own.
+  were not picked (493), and nothing else in the window was meant to make them, so they close the round short. Round 12
+  has shipped (495), so a handling change needs a record bit of its own.
 - A won piece ranks over a perfect landing no more often than round 11's does, 10 of 18 (463).
 - A personal best always pays more: short both ways, and no pay that cannot be farmed can meet it (464, 467).
 - Fair odds 11 of 24 as written and 17 as read: Petal Steps and six split pieces (the First Drop, Mirror Lake, Ash
@@ -598,8 +599,8 @@ going"; the round took section 8 in three kinds, DECISIONS 454):
      and its wait (465, 477); the run-2 Daily (468, 475); Lanternfall's first gate (471); the line cards on Gablefall's
      street and roofs (471, 474); the first gate's tags and Gullhaven's beacon smoke (472, 474); the race words (477,
      478); the boost's tip (477); run 1's opener on Pinecrest, 40 s or 20 (481).
-   - What is in the sim can change only until round 12 ships: the landing fix on Gablefall's street (470), the save's
-     heading and grace, and Lanternfall's first gate. Once bit 30 ships, the window's sim is fixed.
+   - What is in the sim is fixed since round 12 was published (495): the landing fix on Gablefall's street (470), the
+     save's heading and grace, and Lanternfall's first gate. A change to one needs a record bit of its own.
 2. **The pools stand as made** (454, 479, 481, 493): on the window, with no handling switch. No pick is coming, so they
    are not made again and the best's pay is not priced again.
 3. **The people pass** (454; `notes/r12-people.md`). You and up to three others, fifteen minutes each on the
@@ -611,11 +612,12 @@ going"; the round took section 8 in three kinds, DECISIONS 454):
 4. **Safari** (454). Download Playwright's WebKit for a check at milestone 6, or no Safari check this round.
    - Playwright's WebKit is not installed on this machine and nothing was downloaded, so no Safari check ran this
      round (486). A real iPhone or iPad would do as well.
-5. **EIGHT_FROM's week** (454). The ISO week after the release week, with EIGHT_START chosen with it, so the Trials
-   turn over all eight and a Trial ridden in the release week keeps its mountain. `src/game/trial.ts` still holds the
-   placeholder '2028-W01'. The release week is yours.
-6. **Publishing** (450, 454). The merge to `main` and the push are done on your word (494). The CrazyGames upload is
-   yours too: the release zip is built and checked here, and sent nowhere.
+5. **EIGHT_FROM's week** (454). The ISO week after the release week, with EIGHT_START chosen with it, so the Trials turn
+   over all eight and a Trial ridden in the release week keeps its mountain. Round 12 was published in 2026-W51 (495)
+   with the placeholder '2028-W01' still in `src/game/trial.ts`, so the Trials turn over the five until a week is set
+   and published.
+6. **The CrazyGames upload** (450, 454). The merge, the push and the public site are done on your word (494, 495). The
+   upload is yours: the release zip is built and checked here, and sent nowhere.
 7. **The calls taken for now** (454). Each changes on your word:
    - the speaking order, Q0's, with the charm gate's row;
    - points off the results' headline, not a style medal;
@@ -680,12 +682,12 @@ going"; the round took section 8 in three kinds, DECISIONS 454):
 
 ## The fifteen-minute route
 
-The brief's "Before the release", on the release build. Build it with no browser open, as the lanes do (480):
-`npm run build` (tsc, then Vite into `dist/game`), then `npx vite preview`, and open the address it prints in Chrome;
-`npx vite preview --host` also prints an address a phone on the same network can open. Or upload
-`dist/ghost-sled.zip` (from `npm run release`) to the CrazyGames developer portal and open it in their QA tool; the
-addresses below are the preview's. Keep the sound on. A private window is a first visit, and keeps its save until it is
-closed.
+The brief's "Before the release", on the release build, which is live at https://urbantorque.github.io/ghost-sled/
+(495): the addresses below go on the end of that one, on any device. To ride it from this computer instead, build it
+with no browser open, as the lanes do (480): `npm run build` (tsc, then Vite into `dist/game`), then `npx vite preview`,
+and open the address it prints in Chrome; `npx vite preview --host` also prints an address a phone on the same network
+can open. Or upload `dist/ghost-sled.zip` (from `npm run release`) to the CrazyGames developer portal and open it in
+their QA tool. Keep the sound on. A private window is a first visit, and keeps its save until it is closed.
 
 On the release build `?debug&m=N` picks a mountain, open or not (0 Pinecrest, 1 Frostfang, 2 Ember, 3 Sakura, 4
 Lanternfall, 5 the Old Run, 6 Gullhaven, 7 Gablefall), and `&tier=low` forces Low. `?fps`, with or without `debug`, puts
@@ -718,7 +720,7 @@ uses them. A Pinecrest run takes about 2.5 minutes; the Old Run is the shortest,
    keys.** The Old Run is one of the sharp bar's three mountains. Ride it to the line; the card on the results gives the
    tier, the scale, the frame's median and p95, the longest frame and the GPU's name. Answer: is the picture sharp, and
    smooth?
-4. **Low on the cheapest device you have (2 minutes): `?debug&m=5&fps` at the network address; Settings, Quality, Low;
+4. **Low on the cheapest device you have (2 minutes): `?debug&m=5&fps` at the public address; Settings, Quality, Low;
    Ride.** On the results press Copy and paste the card into `notes/r12-people.md`. Copy works over the network's plain
    http too, by the page's own copy (`src/ui/fpscard.ts` `copyText`). The card's tier line says "picked in Settings",
    "set by the link" or "guessed for this device"; `&tier=low` would force it, but the bar is the Low a player reaches.
@@ -728,7 +730,7 @@ uses them. A Pinecrest run takes about 2.5 minutes; the Old Run is the shortest,
 
 ## Where things are
 
-- **The decisions:** DECISIONS 450 to 494. 454 is the owner's word after the stop and how the round took it, 479 starts
+- **The decisions:** DECISIONS 450 to 495. 454 is the owner's word after the stop and how the round took it, 479 starts
   milestone 6 before F5, 480 puts the lanes one at a time, and 493 is the owner's answer on the handling. **The look and
   the voice:** ART.md 8 (time bent at the edges, the rewards' body, the finish), 9 (the tiers' anti-aliasing), 10 (the
   Voice, the HUD and its words, the gate's row, the title on a short frame, the results' focus), 14 (a set piece's line
