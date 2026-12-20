@@ -165,7 +165,7 @@ describe('the config a record rides on', () => {
     expect(simConfigOf({ ...base, window: true }).window).toBeUndefined();
   });
 
-  it('a window run rides the switches the owner picked, and none is picked yet (re-pin when F1 lands)', () => {
+  it('a window run rides the switches the owner picked, and the owner picked none (DECISIONS 493)', () => {
     expect(WINDOW_FEEL).toEqual({});
     const sim = new Sim({ seed: MOUNTAINS[0].seed, chaos: roll(0), sled: 0, mech: { lines: true }, window: true });
     expect(sim.w).toBe(true);

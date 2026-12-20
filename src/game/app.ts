@@ -61,8 +61,7 @@ import { type MissionCtx, type MissionResult, type MissionState, RunSummary, mis
 import { beatenOverRuns, bestPayFor, challengeShareTitle, crashLine, dailyHook, doubledGifts, ellipsize, friendLine, liveMissionViews, missionsCrossed, nextUnlock, resultsRaceLine, runAgainLabel, runPay, titleGreeting } from './progress';
 import { ResolutionScaler, TierController, deviceClimbCeiling, guessTier } from './quality';
 import { Rumble } from './rumble';
-import { wardPickOf, wardTime } from './wardab';
-import { WARD_CURVE, type TimeChannel, type TimeKey } from './timescale';
+import { WARD_CURVE } from './timescale';
 import { type InputSource, Run, type RunExtra, copySnap, emptySnap, lerpSnap } from './run';
 import { charmGatesOf, charmPoolOf, firstRunOf } from './charmpool';
 import { lanternSignals } from './charmsignals';
@@ -133,9 +132,6 @@ const DEV = new URLSearchParams(location.search);
 const DEV_ON = import.meta.env.DEV || DEV.has('debug');
 /** Round 12, the feel lab (feeldev.ts): the dev server's feel build, `?debug&feel=airBoost,softCap`. Null in a release. */
 const FEEL = import.meta.env.DEV ? feelSwitches(DEV.get('feel'), DEV.get('sens')) : null;
-/** Round 12 (b1): the ward's time for the owner's A/B (wardab.ts), `?ward=short` or `?ward=render` on the dev server; in a
- *  release today's, written out here, so the build carries nothing of the A/B (its curves and its reader fold away). */
-const WARD: { keys: readonly TimeKey[]; channel: TimeChannel } = import.meta.env.DEV ? wardTime(wardPickOf(DEV.get('ward'))) : { keys: WARD_CURVE, channel: 'both' };
 /** The attract reel starts at least 6 s into the replays: before that its riders sit on top of each
  *  other at the start line, where the ghost layer fades them, so the title showed no race at all.
  *  Within the first 30 s it starts where two riders duel side by side (pickAttractHero). */
@@ -5162,10 +5158,10 @@ export class App {
     const events = drained.map((p) => p.e);
     for (const e of events) {
       if (e.type === 'skyGate') this.gatesThisRun.push(e.id);
-      // A ward cracks the lantern open with a beat of slow motion (round 6). Today's, which ships, plays on both channels:
-      // the sim's feed and the picture slow together under the hands. (Round 12, b1: the dev server's A/B, wardab.ts, can
-      // play a shorter one, or one on the picture's clock only.)
-      else if (e.type === 'ward') time.curve(WARD.keys, WARD.channel);
+      // A ward cracks the lantern open with a beat of slow motion (round 6), on both channels: the sim's feed and the
+      // picture slow together under the hands. (Round 12 tried a shorter one, and one on the picture's clock only; the
+      // owner kept this one: DECISIONS 493.)
+      else if (e.type === 'ward') time.curve(WARD_CURVE, 'both');
     }
     // (Round 11, the main lane at qa's merge, DECISIONS 444: ticks in the air, not frames. Every reader takes it as ticks
     // (airTicks / 60 s), so at 144 and 165 Hz a flight read 2.4 and 2.75 times as long: every hop rang, the lens swung out

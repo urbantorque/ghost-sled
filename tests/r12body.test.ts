@@ -10,8 +10,7 @@ import { ChaosEvent, Mood } from '../src/sim/chaos';
 import type { SimEvent } from '../src/sim/sim';
 import { VERBS } from '../src/sim/moments';
 import { winFamily } from '../src/game/winbeat';
-import { wardPickOf, wardTime } from '../src/game/wardab';
-import { LAMPLIT_HOLD_S, STOMP_HOLD_SCALE, WARD_CURVE, WARD_SHORT_CURVE, WIN_CURVE, sampleCurve, stompHoldS } from '../src/game/timescale';
+import { LAMPLIT_HOLD_S, STOMP_HOLD_SCALE, WARD_CURVE, WIN_CURVE, sampleCurve, stompHoldS } from '../src/game/timescale';
 import { buzzFor, CLOSE_FINISH_BUZZ, CLOSE_FINISH_RUMBLE, Rumble, rumbleFor, rumbleLength } from '../src/game/rumble';
 import { IDLE_FEEL, type Beat, type Feel } from '../src/game/beats';
 import { ChaseCamera } from '../src/render/camera';
@@ -382,23 +381,11 @@ describe('the win\'s family (winbeat.ts)', () => {
   });
 });
 
-describe('the ward\'s A/B (wardab.ts): today\'s ships', () => {
-  it('reads the switch, and anything else is today\'s', () => {
-    expect(wardPickOf(null)).toBe('today');
-    expect(wardPickOf('')).toBe('today');
-    expect(wardPickOf('SHORT')).toBe('short');
-    expect(wardPickOf('render')).toBe('render');
-    expect(wardPickOf('both')).toBe('today');
-    expect(wardTime('today')).toEqual({ keys: WARD_CURVE, channel: 'both' });
-    expect(wardTime('short')).toEqual({ keys: WARD_SHORT_CURVE, channel: 'both' });
-    expect(wardTime('render')).toEqual({ keys: WARD_CURVE, channel: 'render' });
-  });
-
-  it('the short ward is today\'s, a third shorter', () => {
-    const end = (k: readonly { at: number }[]) => k[k.length - 1].at;
-    expect(end(WARD_SHORT_CURVE)).toBeCloseTo(0.35, 9);
-    expect(end(WARD_CURVE)).toBeCloseTo(0.52, 9);
-    expect(Math.min(...WARD_SHORT_CURVE.map((k) => k.scale))).toBe(Math.min(...WARD_CURVE.map((k) => k.scale)));
+describe('the ward\'s time (DECISIONS 493: the owner kept round 11\'s)', () => {
+  it('dips to 0.3 and is back by 0.52 s', () => {
+    expect(WARD_CURVE[WARD_CURVE.length - 1].at).toBeCloseTo(0.52, 9);
+    expect(WARD_CURVE[WARD_CURVE.length - 1].scale).toBe(1);
+    expect(Math.min(...WARD_CURVE.map((k) => k.scale))).toBeCloseTo(0.3, 9);
   });
 });
 

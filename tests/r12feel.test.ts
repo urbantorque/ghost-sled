@@ -65,9 +65,7 @@ describe('with every candidate off, a record rides as it always did', () => {
         expect(rec.window, `${m.id} ${i}`).toBe(true);
         const want = replayRecord(rec).hash();
         expect(replayRecord({ ...rec, feel: WINDOW_FEEL }).hash(), `${m.id} ${i} window`).toBe(want);
-        // (A handling the owner picks joins WINDOW_FEEL and bit 30, and the pools are made again with it: then a config
-        // naming none is no longer the window's.)
-        if (FEEL_NAMES.some((n) => WINDOW_FEEL[n])) continue;
+        // (The owner kept today's handling, DECISIONS 493: WINDOW_FEEL names none, so a config naming none is the window's.)
         expect(replayRecord({ ...rec, feel: {} }).hash(), `${m.id} ${i} {}`).toBe(want);
         expect(replayRecord({ ...rec, feel: OFF }).hash(), `${m.id} ${i} off`).toBe(want);
       }

@@ -240,8 +240,6 @@ function takeAway(take: Take | null | undefined, sim: Any): ((b: number) => numb
     const kind = take === 'carve' ? 'carve' : 'wallRide';
     const own = sim.style.bind(sim);
     sim.style = (k: string, base: number, extra?: unknown) => (k === kind ? undefined : own(k, base, extra));
-    // (Round 12: the carve's candidate pays speed, not through its style: taken with it.)
-    if (take === 'carve' && sim.fe?.carvePay) sim.fe = { ...sim.fe, carvePay: false };
     return null;
   }
   if (take === 'perfect') {

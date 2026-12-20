@@ -104,20 +104,6 @@ export const LAMPLIT_HOLD_S = 0.05;
 export const FALL_STOP_S = 0.1;
 export const FALL_HOLD_S = 0.06;
 
-/** Round 12 (b1): F0's shortened ward (notes/r12-f0.md "Rewards with a body"): today's dip to 0.3 by 50 ms, held to 0.15 s
- *  and back by 0.35 s, a third shorter. One of the ward's three for the owner's A/B (game/wardab.ts), never shipped
- *  until the owner has ridden it. */
-export const WARD_SHORT_CURVE: readonly TimeKey[] = [
-  { at: 0, scale: 1 },
-  { at: 0.025, scale: 0.55 },
-  { at: 0.05, scale: 0.3 },
-  { at: 0.15, scale: 0.3 },
-  { at: 0.2, scale: 0.406 },
-  { at: 0.25, scale: 0.65 },
-  { at: 0.3, scale: 0.894 },
-  { at: 0.35, scale: 1 },
-];
-
 /** The finish's render-time ease (round 6, moved here from render/moments.ts in round 12 by the b1 lane, so the sled's
  *  picture and the ghosts' pose clock read one clock): full speed over the line, down to FINISH_SLOW by a third of a
  *  second, held to 1.1 s, and back to full by 2.2 s. `t` is the eased clock's own seconds since the line, as it always

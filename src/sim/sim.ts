@@ -714,7 +714,7 @@ export class Sim {
     // (Round 11: the new rules, on a run whose record says so; their lines laid from a stream of their own.)
     this.mx = config.mech ? new MechState(this.course, config.mech, this.legend, config.mechTune, this.gate0, this.w) : null;
     // (Round 12: the feel lab's candidates, null unless the config names one. A window run rides the switches the owner
-    // picked, WINDOW_FEEL, which names none until F1 lands.)
+    // picked, WINDOW_FEEL, which names none: DECISIONS 493.)
     this.fe = feelOn(config.feel ?? (this.w ? WINDOW_FEEL : undefined));
   }
 
@@ -1472,8 +1472,6 @@ export class Sim {
       s.carveDir = s.steer > 0 ? 1 : -1;
       s.carveTicks++;
       if (s.carveTicks === 66) this.style('carve', 120);
-      // (Round 12, the carve's candidate, feel.ts carvePay, off: the carve held pays a little speed, and again each second.)
-      if (this.fe !== null && this.fe.carvePay && s.carveTicks >= 66 && (s.carveTicks - 66) % 60 === 0) s.boostPool += this.fe.t.carveBoost;
     } else {
       s.carveTicks = 0;
       s.carveDir = 0;

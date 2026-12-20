@@ -1,4 +1,4 @@
-import { FEEL_SWITCHES, type FeelConfig, type FeelName } from '../sim/feel';
+import { FEEL_NAMES, type FeelConfig, type FeelName } from '../sim/feel';
 import { SAVE_KEY } from './save';
 
 // Round 12, milestone 0 (notes/r12-f0.md, notes/r12-feel-route.md): the owner's feel build. On the dev server only,
@@ -46,20 +46,20 @@ export function feelSwitches(feel: string | null, sens: string | null = null): F
     const k = raw.trim().toLowerCase();
     if (!k || k === 'off' || k === 'none') continue;
     // (Matched here, not in a table built at load: nothing of this file runs at a release's load.)
-    const name = [...FEEL_SWITCHES, 'quickKeys' as const].find((n) => n.toLowerCase() === k);
+    const name = [...FEEL_NAMES, 'quickKeys' as const].find((n) => n.toLowerCase() === k);
     if (k === 'all') FEEL_ALL.forEach((n) => want.add(n));
     else if (name) want.add(name);
     else unknown.push(raw);
   }
   const sim: FeelConfig = {};
-  for (const n of FEEL_SWITCHES) if (want.has(n)) sim[n] = true;
+  for (const n of FEEL_NAMES) if (want.has(n)) sim[n] = true;
   out.sim = Object.keys(sim).length ? sim : null;
   out.quickKeys = want.has('quickKeys');
   const s = Number(sens);
   if (sens !== null && Number.isFinite(s) && s >= 0.5 && s <= 3) out.sens = s;
-  out.names = [...FEEL_SWITCHES, 'quickKeys'].filter((n) => want.has(n as FeelName));
+  out.names = [...FEEL_NAMES, 'quickKeys'].filter((n) => want.has(n as FeelName));
   if (out.sens !== 1) out.names.push(`sens ${out.sens}`);
-  if (unknown.length) console.info(`[feel] not a switch: ${unknown.join(', ')} (src/sim/feel.ts FEEL_SWITCHES, quickKeys)`);
+  if (unknown.length) console.info(`[feel] not a switch: ${unknown.join(', ')} (src/sim/feel.ts FEEL_NAMES, quickKeys)`);
   return out;
 }
 
