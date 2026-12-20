@@ -8403,3 +8403,34 @@ for each run, set pieces as the peaks, and room on the GPU spent on a sharper pi
      - *The Trials:* the release week is 2026-W51. `EIGHT_FROM` is still the placeholder, so the Trials turn over the
        five until it is set and published again; 454's call was the week after the release (2026-W52). The owner's word.
      - *Still the owner's:* the people pass, now on the public address, and the CrazyGames upload.
+
+496. **The Trials turn over all eight mountains from 2026-W52, published on the owner's word** ("Yes, next week", 20
+     December, to "open the weekly Trials to all eight mountains next week and republish").
+     - *Set:* `EIGHT_FROM` '2026-W52', the week after the release (454), which begins on Monday 21 December at 00:00
+       UTC, 07:00 for the owner. `EIGHT_START` stays 5: the eight open on Gablefall, the newest, after Lanternfall's
+       week, and the Old Run, which has no landings, never falls on a perfect-landing week. 2026-W51 and every week
+       before it keep the five's turn, so no Trial already ridden changes.
+     - *The first eight weeks:* Gablefall, Pinecrest, Sakura Ridge, the Old Run, Frostfang, Lanternfall, Gullhaven and
+       Ember Peak. `tests/eight.test.ts` now pins 2026-W48 to 2027-W07, as a published week must not move.
+     - *The lab* (`scripts/playtest/r8-trials.ts`, four seeds of the mid and the expert pilot on each of those weeks):
+       every week's field sets three targets in order, and at least one ride takes a medal. By the lab's field
+       Gablefall's gold is soft: all eight rides took it. The game's own field asks more, 16 perfect landings for gold
+       where the lab's asked 14, and the lab's eight landed 17 to 22. Nothing is tuned by hand per week, so it stands.
+     - *Known, for round 13:* eight mountains and four measures turn in step, so each of the eight keeps one measure for
+       good (Gablefall always perfect landings, the Old Run always the clock). It shows from the ninth week, 15 February
+       2027. The sky, the mirror and the charms still change.
+     - *Checked:* tsc clean; the suite green, 3,281 tests and 4 expected fails (two new). The release built and packed:
+       90.22 MB zipped, 94.93 MB whole, 108 files, 11.95 MB at first. Against the published build every file is the same
+       but for the week and the names' hashes. On that build in headless Chrome with the page's clock a day ahead, at
+       1280x720 and as a phone held sideways: this week is still Lanternfall; next week's Trial is picked in its room,
+       ridden mirrored at day's end, and at 1280x720 ridden to the line by a rider of its field for gold, 16 landings,
+       kept in the save. The console clean (`shots/r12/main/trials/`).
+     - *Published:* `main` pushed at e55f2abf; `gh-pages` 27d38ca to eb0014a, live 45 s after the push. All 108 files
+       answer, 79 byte for byte the release's and the 29 of music at their sizes. The same rides on the live site, desk
+       and phone, work with the console clean, after two takes set aside: the laptop went into standby during one, and
+       one logged a single 503 from the host for a file the script did not name. The Trial ran in that take too, and
+       neither of the two takes after it, with every response read, had one.
+     - *A new field is made when its room opens:* the Trial's button comes 3 to 15 s after the Daily and Cup room is
+       first opened in a session, as before this change (412, 428).
+     - *Machine:* on battery until about 12:40, one job at a time; no event 41, 1001 or 6008 from 08:00 to 12:37.
+     - *Still the owner's:* the people pass, Safari and iPhones, and the CrazyGames upload, now of this zip.

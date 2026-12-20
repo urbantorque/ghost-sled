@@ -1282,8 +1282,9 @@ quiet, paired take, so nothing is claimed for high refresh in real time. What th
 any of it; Safari or Firefox; a real phone; a low-end device rather than this laptop throttled.
 
 The release (`npm run release` on `84ce6fa4`: the suite, the build and the zip; the same on `a18feb90`, with the refused
-handling candidates out of the code, DECISIONS 493): `dist/ghost-sled.zip` is 90.22 MB (round 11: 90.15); the whole
-build 94.93 MB of 110, 108 files of 1,500, and the initial download 11.95 MB of 20 (94.75, 103 and 11.78).
+handling candidates out of the code, DECISIONS 493, and on `e55f2abf`, with the Trials' week set, DECISIONS 496):
+`dist/ghost-sled.zip` is 90.22 MB (round 11: 90.15); the whole build 94.93 MB of 110, 108 files of 1,500,
+and the initial download 11.95 MB of 20 (94.75, 103 and 11.78).
 
 ## Layout
 

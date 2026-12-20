@@ -3,8 +3,9 @@
 Milestone 6's people pass (the brief's section 7, "Before the release"). The owner and up to three others each ride for
 fifteen minutes on the release candidate and answer on this page. No critic stands in for this.
 
-**The candidate:** `a18feb90` on `round-12` (DECISIONS 493), built and published on 20 December (DECISIONS 495). Share
-and ride it at **https://urbantorque.github.io/ghost-sled/**, on any computer or phone.
+**The candidate:** `a18feb90` on `round-12` (DECISIONS 493), built and published on 20 December (DECISIONS 495), and
+again the same day as `e55f2abf`, the same but for the week the Trials take in all eight mountains (DECISIONS 496).
+Share and ride it at **https://urbantorque.github.io/ghost-sled/**, on any computer or phone.
 
 **How to ride:**
 - Use a private window, so the game starts as a new player's would.
