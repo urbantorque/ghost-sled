@@ -88,11 +88,11 @@ Every mountain has a second hour to earn (Pinecrest at Dusk, Frostfang at Noon, 
 Lanternfall at First Light, the Old Run by Lamplight, Gullhaven at Moonrise, Gablefall at Evensong), picked
 under Ride. With eight mountains the Long Night is sixteen legs, the eight and then the eight mirrored.
 
-**Trials (from Almanac page 35, or the crown).** Every week a twist on a named mountain, the same for everyone:
-mirrored, a mood, the other hour or an event, one charm family, and what counts (the clock, the clock without a
-get-up, style points or perfect landings). Its bronze, silver and gold are set by the week's own field of riders; pick
-it on the Cup's card. Dev: `?debug&trials`, `?debug&week=2026-W50` (another week's Cup and Trial), `&demo=N` rides
-the Nth rider of the Trial's field.
+**Trials (from Almanac page 35, or the crown).** Every week a twist on a named mountain, all eight by turns since
+the week of 21 December 2026, the same for everyone: mirrored, a mood, the other hour or an event, one charm family,
+and what counts (the clock, the clock without a get-up, style points or perfect landings). Its bronze, silver and
+gold are set by the week's own field of riders; pick it on the Cup's card. Dev: `?debug&trials`,
+`?debug&week=2026-W50` (another week's Cup and Trial), `&demo=N` rides the Nth rider of the Trial's field.
 
 **Photos and the album.** Pause, or open the results, and the camera beside Home holds the run where it is: turn the
 lens round the rider, set the focal length and save a PNG, with or without a run card. The album's stickers are

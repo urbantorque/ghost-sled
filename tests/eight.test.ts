@@ -30,10 +30,10 @@ describe('the Trials turn', () => {
   });
 });
 
-// Round 12 (r1): EIGHT_FROM and EIGHT_START are arguments, today's by default, so the turn holds for whatever pair the
-// main lane sets at release: today's, R0's example ('2026-W53' with 5, which failed tests/trials.test.ts's four-week
+// Round 12 (r1): EIGHT_FROM and EIGHT_START are arguments, today's by default, so the turn holds for whatever pair is
+// set: today's, R0's example ('2026-W53' with 5, which failed tests/trials.test.ts's four-week
 // measure check in 16 of 37 windows when set as the constants), and others.
-const PAIRS: ReadonlyArray<[string, number]> = [[EIGHT_FROM ?? '2028-W01', EIGHT_START], ['2026-W53', 5], ['2027-W02', 6], ['2027-W27', 7]];
+const PAIRS: ReadonlyArray<[string, number]> = [[EIGHT_FROM ?? '2026-W52', EIGHT_START], ['2026-W53', 5], ['2027-W02', 6], ['2027-W27', 7]];
 const weekAt = (i: number): string => {
   // (The ISO week whose index is i: walk from a known week.)
   const base = weekIndex('2026-W01');
@@ -45,7 +45,22 @@ const weekAt = (i: number): string => {
   throw new Error(`no week ${i}`);
 };
 
-describe('the Trials turn, for any EIGHT_FROM and EIGHT_START the main lane sets', () => {
+// DECISIONS 496: the switch is published, so the weeks around it are fixed: a Trial ridden or linked keeps its mountain.
+describe('the Trials turn, as published', () => {
+  it('rides the five to 2026-W51, then the eight from Gablefall on', () => {
+    const at = ['2026-W48', '2026-W49', '2026-W50', '2026-W51', '2026-W52', '2026-W53', '2027-W01', '2027-W02', '2027-W03', '2027-W04', '2027-W05', '2027-W06', '2027-W07'];
+    const was = at.slice(0, 4).map((w) => trialFor(w, null).mountain);
+    expect(at.map((w) => trialFor(w).mountain)).toEqual([...was, 'gablefall', 'pinecrest', 'sakura', 'oldrun', 'frostfang', 'lanternfall', 'gullhaven', 'ember', 'gablefall']);
+    expect(was[3]).toBe('lanternfall');
+  });
+
+  it('never brings the Old Run, which has no landings, to a perfect-landing week', () => {
+    const from = weekIndex('2026-W52');
+    for (let i = from; i < from + 208; i++) if (trialMountainId(i) === 'oldrun') expect(MEASURES[i % 4], `week ${i}`).not.toBe('perfects');
+  });
+});
+
+describe('the Trials turn, for any EIGHT_FROM and EIGHT_START', () => {
   for (const [from, start] of PAIRS) {
     it(`${from} from ${start}: the five before it, the eight from it, never the same mountain two weeks running`, () => {
       const at = weekIndex(from);

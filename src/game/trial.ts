@@ -107,18 +107,18 @@ const FAMILIES: readonly CharmFamily[] = ['speed', 'style', 'survival'];
  *  9). Written out, not read off MOUNTAINS, so what a build registers never moves a week. */
 export const FIVE_TURN: readonly string[] = ['pinecrest', 'frostfang', 'ember', 'sakura', 'lanternfall'];
 export const EIGHT_TURN: readonly string[] = [...FIVE_TURN, 'gablefall', 'oldrun', 'gullhaven'];
-/** The ISO week from which the Trial turns over all eight. Set by the commit that registers the last of the three new
- *  mountains (Gablefall's) to a placeholder week well after the round, past every week tests/five.test.ts folds in (to
- *  2027-W40): the main lane sets it at release to a week after that build ships, with EIGHT_START. Every week before it
- *  keeps the five's turn, so no Trial already ridden changes. */
-export const EIGHT_FROM: string | null = '2028-W01';
-/** Where the eight's turn starts, chosen with EIGHT_FROM so its first week is not the last five week's mountain (2027-W52
- *  is Ember's; the eight open on Gablefall, the newest). */
+/** The ISO week from which the Trial turns over all eight: the week after round 12 was published (DECISIONS 495, 496), so
+ *  every week before it keeps the five's turn and no Trial already ridden changes. Published, so it never moves: a moved
+ *  week would give riders and their links another mountain (tests/eight.test.ts pins the weeks around it). */
+export const EIGHT_FROM: string | null = '2026-W52';
+/** Where the eight's turn starts, chosen with EIGHT_FROM so its first week is not the last five week's mountain (2026-W51
+ *  is Lanternfall's; the eight open on Gablefall, the newest) and the Old Run, which has no landings, never falls on a
+ *  perfect-landing week. */
 export const EIGHT_START = 5;
 
 /** The week's mountain, by its week index: the five's turn (2 a week, never the same twice running), then the eight's
  *  (3 a week, the same). Round 12 (r1): the eight's first week and its start are arguments, today's by default, so a
- *  test or a digest can pin the five's turn (`from` null) or try the pair the main lane sets at release. */
+ *  test or a digest can pin the five's turn (`from` null) or try another pair. */
 export function trialMountainId(i: number, from: string | null = EIGHT_FROM, start: number = EIGHT_START): string {
   const at = from === null ? Infinity : weekIndex(from);
   return i >= at ? EIGHT_TURN[((((i - at) * 3 + start) % 8) + 8) % 8] : FIVE_TURN[(((i * 2) % 5) + 5) % 5];
@@ -144,8 +144,8 @@ export function familyPool(f: CharmFamily): number {
 
 /**
  * The week's Trial: fixed, whoever rides and however often. The mountain turns over every week (never the same two
- * weeks running) and so does the measure, every four weeks the same order, out of step with the mountain; the mirror, the sky and the family are the week's
- * own draws. A Trial is never a second Cup: its mood is never the Cup's, and a week raced on the clock always has a
+ * weeks running) and so does the measure, every four weeks the same order: out of step with the five's turn, in step with
+ * the eight's (each of the eight keeps one measure); the mirror, the sky and the family are the week's own draws. A Trial is never a second Cup: its mood is never the Cup's, and a week raced on the clock always has a
  * twist of its own as well (the mirror, a sky or one family).
  */
 export function trialFor(week: string, eightFrom: string | null = EIGHT_FROM, eightStart: number = EIGHT_START): Trial {

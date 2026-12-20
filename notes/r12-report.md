@@ -555,6 +555,11 @@ and every reader, marker and critic was a fresh model. These need a person:
   December. It wants a paired take on a quiet machine before anything is said of high refresh; the sim's sameness at
   those rates is held by the suite either way (488, 489).
 
+**The Trials, for round 13** (496): on the eight's turn each mountain keeps one measure for good, as eight mountains and
+four measures turn in step: Gablefall and Frostfang perfect landings, Pinecrest and Lanternfall no get-up, Sakura Ridge
+and Gullhaven style points, the Old Run and Ember Peak the clock. The sky, the mirror and the charms still change. It
+shows from the ninth week, 15 February 2027; a measure that steps on once every eight weeks would mend it.
+
 **The machine** (480, 487 to 492): the two takes that waited for a free machine are in: round 11's Gablefall room page
 on 18 December (490), and the clean count by keys and by touch on 19 December, after a try the night before was voided
 by another project's browser (491, 492). No take the round owed is left; the high-refresh lead above is round 13's.
@@ -589,7 +594,7 @@ going"; the round took section 8 in three kinds, DECISIONS 454):
 10. **The people pass.** As the default: you and up to three others, with the set pieces' first tries on the tuned
     build (454). Not yet ridden; its page is `notes/r12-people.md`.
 11. **Carried from round 11.** EIGHT_FROM: not the release week but the week after it, with EIGHT_START chosen with
-    it, a call taken for now (454). Safari: WebKit is not downloaded; your word is asked at milestone 6 (454).
+    it (454), set on the owner's word (496). Safari: WebKit is not downloaded; your word is asked at milestone 6 (454).
 
 **What still needs your word:**
 
@@ -612,16 +617,14 @@ going"; the round took section 8 in three kinds, DECISIONS 454):
 4. **Safari** (454). Download Playwright's WebKit for a check at milestone 6, or no Safari check this round.
    - Playwright's WebKit is not installed on this machine and nothing was downloaded, so no Safari check ran this
      round (486). A real iPhone or iPad would do as well.
-5. **EIGHT_FROM's week** (454). The ISO week after the release week, with EIGHT_START chosen with it, so the Trials turn
-   over all eight and a Trial ridden in the release week keeps its mountain. Round 12 was published in 2026-W51 (495)
-   with the placeholder '2028-W01' still in `src/game/trial.ts`, so the Trials turn over the five until a week is set
-   and published.
+5. **EIGHT_FROM's week: answered, "Yes, next week"** (496). The Trials turn over all eight from 2026-W52, which begins
+   on Monday 21 December, opening on Gablefall; a Trial ridden in the release week, 2026-W51, keeps its mountain. The
+   weeks are fixed now that they are published.
 6. **The CrazyGames upload** (450, 454). The merge, the push and the public site are done on your word (494, 495). The
    upload is yours: the release zip is built and checked here, and sent nowhere.
 7. **The calls taken for now** (454). Each changes on your word:
    - the speaking order, Q0's, with the charm gate's row;
    - points off the results' headline, not a style medal;
-   - EIGHT_FROM the week after the release, not the release week;
    - the working readings that loosen a bar (a gate's row counts as one thing; words that change in place are not
      new; your own fall or save and the avalanche under 20 m are exempt from the 1.5 s rule; and the rest in 454).
      Every lane reports each such bar both ways.
