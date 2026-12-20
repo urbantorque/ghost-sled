@@ -1223,22 +1223,22 @@ any of it; Safari or Firefox; a real phone; a low-end device rather than this la
 ## Round 12: say less, feel more
 
 The round's report is `notes/r12-report.md` (what changed, what was measured, what is still short, what needs a person,
-the owner's decisions and a play route); its decisions are DECISIONS 450 to 492. In short: every speaker in a run asks
+the owner's decisions and a play route); its decisions are DECISIONS 450 to 493. In short: every speaker in a run asks
 one voice for its turn, so beside the HUD's four things at most two more stand and a new one waits 1.5 s behind the
 last. Run 1 opens on the ride, with the race from 20 s and one rider named. The place steps calmly, race words agree
 with it, and your own crash goes first. Each charm gate's row says what every arch gives from three seconds out. Ride
 names the run's one goal, a close finish has its own beat, and the results set the run against the last one with one
 thing to try. A set piece lost close pays part of a lantern, and a win strikes at the rider. The charm arches no longer
-re-send their buffers each frame, and the sharp bar is met at 1920x1080. No handling change is in the game: the owner
-has not yet ridden the merged build (F5), so no pick from the feel build went in, and the pools were made again on the
-window with no switch. QA as CrazyGames runs it passes in Chrome and Edge with a clean console, every round 11 save and
-record still plays, and the family test holds round 11's 8 of 10, not over it. The arch row keeps every tag on screen at
-CrazyGames' 907x510, and a short frame keeps the title's doors in one row. Still short: the count is met as read but not
-as written where the gate rows stand, the new-player critic and the blind HUD pairs fall below their marks, and a row
-that rises in the air can stand under three seconds. The room at 1280x720 is met too, as round 11's is on a quiet
-machine, so it is not counted a win. At a 6x CPU slowdown Low holds the bar on all eight mountains where round 11 does
-not, and at 4x Ride works sooner on every pass, though within 2.5 s on one pass of two; a session with no hitch and
-garbage under 8 MB a second are short on both builds.
+re-send their buffers each frame, and the sharp bar is met at 1920x1080. No handling change is in the game: the owner,
+offered each candidate by switch, kept today's (493), and the pools were made again on the window with none. QA as
+CrazyGames runs it passes in Chrome and Edge with a clean console, every round 11 save and record still plays, and the
+family test holds round 11's 8 of 10, not over it. The arch row keeps every tag on screen at CrazyGames' 907x510, and a
+short frame keeps the title's doors in one row. Still short: the count is met as read but not as written where the gate
+rows stand, the new-player critic and the blind HUD pairs fall below their marks, and a row that rises in the air can
+stand under three seconds. The room at 1280x720 is met too, as round 11's is on a quiet machine, so it is not counted a
+win. At a 6x CPU slowdown Low holds the bar on all eight mountains where round 11 does not, and at 4x Ride works sooner
+on every pass, though within 2.5 s on one pass of two; a session with no hitch and garbage under 8 MB a second are short
+on both builds.
 
 ### Round 12 performance
 
@@ -1278,9 +1278,9 @@ in real time, beside the screensaver and not paired, dropped frames that round 1
 quiet, paired take, so nothing is claimed for high refresh in real time. What this does not show: a person's hands on
 any of it; Safari or Firefox; a real phone; a low-end device rather than this laptop throttled.
 
-The release (`npm run release` on `84ce6fa4`: the suite, the build and the zip): `dist/ghost-sled.zip` is 90.22 MB
-(round 11: 90.15); the whole build 94.93 MB of 110, 108 files of 1,500, and the initial download 11.95 MB of 20 (94.75,
-103 and 11.78).
+The release (`npm run release` on `84ce6fa4`: the suite, the build and the zip; the same on `a18feb90`, with the refused
+handling candidates out of the code, DECISIONS 493): `dist/ghost-sled.zip` is 90.22 MB (round 11: 90.15); the whole
+build 94.93 MB of 110, 108 files of 1,500, and the initial download 11.95 MB of 20 (94.75, 103 and 11.78).
 
 ## Layout
 

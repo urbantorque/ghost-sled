@@ -8339,3 +8339,38 @@ for each run, set pieces as the peaks, and room on the GPU spent on a sharper pi
      - *So:* the stalled keys figures in 487 are superseded by these. No take the round owed is left. What is still to
        measure is round 13's (the high-refresh lead, 489) or a person's; the ride, the people pass and the release are
        the owner's.
+
+493. **The owner keeps today's handling: no switch goes into the game, the refused candidates come out of the code, and
+     the pools stand as made** (20 December; the owner's "Keep today's handling"; the main lane's `a18feb90`).
+     - *The question it answers:* the dev server of the merged build was started on the owner's "Start it", with the
+       links for F0's four switches together, the carve's pay, the ward's short and picture-only timings and a first
+       run. Asked how the ride went, to keep today's handling or name picks, the owner kept today's. The answer does not
+       say what was ridden, so it is recorded as the owner's choice, not as a ride of each switch.
+     - *What it settles:*
+       - F1 has nothing to build. `WINDOW_FEEL` names none, and once a bit-30 record ships it must never name one: a
+         later handling change needs a record bit of its own.
+       - The carve's pay (457) is deleted with its test, and the ward's short and picture-only timings (463) with
+         `src/game/wardab.ts`, as F5's page said a refusal would. The ward keeps round 11's time.
+       - F0's seven switches and `sens=` stay in the dev server's lab, off, as round 12's lab scripts ride them. None
+         can be turned on in a release.
+       - The pools, The Twelve, the slow riders and the stage medals stand as made on the window with no switch (479,
+         481). They are not made again, and the best's pay is not priced again.
+     - *What it leaves:* the answer names nothing else on F5's page, so the save's heading and grace, the camera's
+       follow, the landing fix and the looks (items 3 to 13) stand as built, the default when the owner says nothing.
+       The three of them inside the sim (the heading and grace, the landing fix, Lanternfall's first gate) can change
+       only until round 12 ships.
+     - *The bars it closes:* "the owner's hands choose" is kept, as nothing unpicked ships. The worth table by its
+       intervals, the pay on the tick and the best pilot's 8% end the round short: the switches aimed at them were not
+       picked. They go to round 13's list as they stand.
+     - *Checked:* tsc clean; the whole suite green, 3,279 tests and 4 expected fails (four tests fewer, the deleted
+       candidates' own); every bit-30 print and bundled record as pinned. The release built and packed again: 90.22 MB
+       zipped, 94.93 MB whole, 108 files, 11.95 MB at first, every cap met. Against the candidate `84ce6fa4`'s build,
+       names' hashes aside, three files of 106 differ (the sim, its copy in the ghosts' worker and the entry), each
+       smaller by the deleted code, and the ward's call plays the same curve on the same clocks. Thirty seconds of an
+       autoride on that build in headless Chrome: in the window, no switch on, the console clean. No ward came in it.
+     - *Not taken again:* the sitting, the count and QA. The deleted lines never acted in a release, so `84ce6fa4`'s
+       figures stand for this build.
+     - *Machine:* on battery, the suite and the build one at a time, one browser after them; no event 41, 1001 or 6008
+       from 22:00 on 19 December to 08:02; the slots free and nothing of ours left running.
+     - *So:* the candidate is `a18feb90`. What is left is the owner's: the people pass, the release with its short bars
+       (489), Safari, EIGHT_FROM's week, and the merge to `main`, the push and the upload.

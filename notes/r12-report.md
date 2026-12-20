@@ -8,22 +8,22 @@ goal a run, a finish worth the ride, and results that judge what the player did.
 part credit and a win that is felt. Frames to spare: room on the GPU, spent on a sharper picture, and no hitch in a
 session. The round had one stop, at the end of milestone 0. At it the owner said "merge and then keep going" (DECISIONS
 454), and then rode milestone 0's feel build, with no picks given yet (456). Milestone 0, waves A and B, the measuring
-lanes and the fix lanes after them are merged on `round-12` (454, 461 to 492). Nothing is merged to `main`, pushed or
-published (450, 454). The owner has not ridden the merged build: F5 is still owed (454, 472), so no handling pick (F1)
-is in and no handling change is in the game. On the owner's "keep going and finish", the pools, The Twelve, the slow
-riders and the stage medals were made again on the window with no handling switch, as 454 item 2 rules, to be made once
-more if a pick comes (479, 481). The second readings of the count and the readers (`m1b`, 482) and of the frames (`m2b`,
-483) are in. The faults they found on the screen are fixed, read again by a fresh critic and merged (`q4`, 484), and the
-candidate's frames show no cost from them (485). QA as CrazyGames runs it passes on the candidate (the console, the SDK,
-every round 11 save and record, the sound and the stickers), and the family test holds round 11's 8 of 10, not over it
-(486). The arch row it found cut off at 907x510, and all but one of its smaller faults, are mended by `q5`, read twice
-by a fresh critic and merged (487). The quiet sitting met the room bar at 1280x720 on round 12, and on round 11 as well,
-eight of eight each (488, 490). Its other four bars, taken the next day as the machine came free, are met on round 12
-for Low at 6x (round 11 short), and short on both builds for the ride at 4x within 2.5 s, a session with no hitch and
-garbage; round 12 is ahead on the ride at every pass (489). Every figure below is a script's or a critic's: no person
-has played the merged round. Three blue screens in one night on 15 December put the lanes one at a time from then on
-(480). The decisions are DECISIONS 450 onward (454 is the owner's word after the stop, and how the round took it). The
-look and the voice are ART.md 8, 9, 10, 14 and 15.
+lanes and the fix lanes after them are merged on `round-12` (454, 461 to 493). Nothing is merged to `main`, pushed or
+published (450, 454). Offered the merged build to ride (F5), the owner answered "Keep today's handling" (493): no
+handling change is in the game, and none is owed. On the owner's "keep going and finish", the pools, The Twelve, the
+slow riders and the stage medals were made again on the window with no handling switch, as 454 item 2 rules; with no
+pick to come they stand as made (479, 481, 493). The second readings of the count and the readers (`m1b`, 482) and of
+the frames (`m2b`, 483) are in. The faults they found on the screen are fixed, read again by a fresh critic and merged
+(`q4`, 484), and the candidate's frames show no cost from them (485). QA as CrazyGames runs it passes on the candidate
+(the console, the SDK, every round 11 save and record, the sound and the stickers), and the family test holds round 11's
+8 of 10, not over it (486). The arch row it found cut off at 907x510, and all but one of its smaller faults, are mended
+by `q5`, read twice by a fresh critic and merged (487). The quiet sitting met the room bar at 1280x720 on round 12, and
+on round 11 as well, eight of eight each (488, 490). Its other four bars, taken the next day as the machine came free,
+are met on round 12 for Low at 6x (round 11 short), and short on both builds for the ride at 4x within 2.5 s, a session
+with no hitch and garbage; round 12 is ahead on the ride at every pass (489). Every figure below is a script's or a
+critic's: the owner's one word on the merged round is on its handling (493). Three blue screens in one night on 15
+December put the lanes one at a time from then on (480). The decisions are DECISIONS 450 onward (454 is the owner's word
+after the stop, and how the round took it). The look and the voice are ART.md 8, 9, 10, 14 and 15.
 
 ## What changed for a player
 
@@ -117,11 +117,10 @@ look and the voice are ART.md 8, 9, 10, 14 and 15.
 
 ### B. The ride in the hands
 
-- **No handling change yet** (454, 456). The sled steers, tucks, drifts, pops, boosts, falls and gets up as in round
-  11. The owner rode milestone 0's feel build, but no pick is in (456), and no handling change goes in before the
-  owner has ridden it and picked it by hand (454). Every candidate waits on F5: F0's switches and the `sens=` setting
-  line (454), the carve's pay (457) and the ward's time (463).
-  - On the owner's ride: every pick (`notes/r12-f5.md`, "The handling picks" and items 1 and 2).
+- **No handling change** (454, 456, 493). The sled steers, tucks, drifts, pops, boosts, falls and gets up as it did in
+  round 11. Offered each candidate by switch on the merged build, the owner kept today's handling (493). F0's seven
+  switches and the `sens=` line stay in the dev server's lab and out of the game (454). The carve's pay (457) and the
+  ward's two other timings (463) are deleted, and the ward keeps round 11's time.
 - **The sim opened once, behind one bit** (454, 457, 461). Every run now rides the window, behind the record's bit
   30. Old records replay as they were ridden, and a window run replays to its own hash. Beside part credit, the odds
   and the first gates (D and A above), a player meets three things:
@@ -129,7 +128,7 @@ look and the voice are ART.md 8, 9, 10, 14 and 15.
     decided on the line is still paid (454, 457).
   - A save turns the sled back down the course, with 2 s of grace (457).
   - A save's first run starts no showdown, so its lessons are not raced (454).
-  - On the owner's ride: the save's heading and grace, judged with the ward (457, 463).
+  - The save's heading and grace stand as built: the owner's answer named neither (457, 463, 493).
 - **Rewards with a body** (454, 463; ART.md 8). Time bends only at the edges, never in the sim, and never takes the
   world from a rider who is steering. Reduced motion drops every kick, hold and pulse.
   - A cell lit: a small kick of the lens, a marigold light round the sled for half a second, and a tick on the pad
@@ -142,12 +141,14 @@ look and the voice are ART.md 8, 9, 10, 14 and 15.
   - On a phone whose browser can vibrate, the rewards tick the phone too, under the "Vibration" setting (463).
   - The chase lens follows the sled at the sim's pace through every slow of the picture alone, so it no longer falls
     metres behind (457, 463).
-  - On the owner's ride: the camera's follow, with the one line in `b1`'s notes that gives round 11's lens back (463).
+  - The camera's follow stands as built: the owner's answer did not name it (493). One line in `b1`'s notes gives round
+    11's lens back (463).
 - **A landing by a step on Gablefall's street stays on the street** (470). Inside the window, a sled that lands a few
   centimetres from a house front or a step no longer reads the wall as ground and is thrown up; once, a pool run was
   thrown 6.8 km. It is kept as a fault fix, not a handling change: no ground a sled rides by feel slopes enough for it
   to act.
-  - On the owner's ride, against a build without it (470, 472; `notes/r12-f5.md` item 4).
+  - It stands: the owner's answer named no difference (493). It can be taken out in one commit only until bit 30 ships
+    (470; `notes/r12-f5.md` item 4).
 
 ### C. A reason, a climax and a verdict
 
@@ -332,9 +333,10 @@ both readings are given.
 - **Nothing lost:** met on `f7c12c07`. How to Ride names the charm held, Details says "Survived", the title's Trial card
   names its rule, and "Jumped a spire" came once in seven runs (482).
 
-**Feel more** (no handling pick is in, so this is round 11's handling on the window)
+**Feel more** (the owner kept today's handling, 493, so this is round 11's handling on the window)
 
-- **The owner's hands choose:** not met. F5 is not ridden, so nothing is picked (454, 456, 479).
+- **The owner's hands choose:** kept. "Keep today's handling" (493): no change was picked, so none ships. The answer
+  does not say which switches were ridden, so it is recorded as the owner's choice, not as a ride of each.
 - **The worth table** on the remade pools (481; `notes/r12-p1.md`), the middling pilot: the boost 11.39 s, the draft
   5.95, the perfect landing 4.28 and the pop 2.71 clear 0.3 s; the tuck 0.99 and the drift 0.48 clear it on the mean,
   with intervals that reach zero; the carve (0.14) is judged on its candidate and the wall ride is too rare to count
@@ -432,20 +434,21 @@ and GPU levels do not: 473, 489)
   when the four hours ran out, was taken alone at 23:31 on a fit machine and ran clean at 12.73 ms (490).
 - **The release** (`npm run release` on `84ce6fa4`, 22:55 to 23:00: the suite again, the build and the zip): passes
   every cap. `dist/ghost-sled.zip` is 90.22 MB (round 11: 90.15); the whole build 94.93 MB of 110, 108 files of 1,500,
-  and the initial download 11.95 MB of 20 (94.75, 103 and 11.78). The log is `shots/r12/main/release-r12-487.log`.
+  and the initial download 11.95 MB of 20 (94.75, 103 and 11.78). The log is `shots/r12/main/release-r12-487.log`. Built
+  and packed again on `a18feb90`, with the refused candidates out of the code: the same sizes and files, the suite green
+  at 3,279 tests (493).
 
 ## What needs a person
 
 Every ride so far was a pilot's, a bot's or a script's, every screen was seen in headless Chrome and Edge on Windows,
 and every reader, marker and critic was a fresh model. These need a person:
 
-- **F5, your ride of the merged build** (`notes/r12-f5.md`; 454, 472, 479), on the dev server, before the release. The
-  handling picks: F0's switches each by hand and the `sens=` line (454); the carve's pay (457); the ward's time, with
-  the save's heading and grace (457, 463); the camera's follow (463); the landing fix against a build without it (470).
-  What to look at: the chip's bare figure and its wait (465, 477), the run-2 Daily (468, 475), Lanternfall's first gate
-  (471), Gablefall's line cards (471), the first gate's tags and Gullhaven's beacon smoke (472, 474), the race words
-  (477, 478), the boost's tip (477) and run 1's opener on Pinecrest (481). A pick means the pools are made once more
-  (479, 481).
+- **F5's looks** (`notes/r12-f5.md` items 3 to 13). The handling is settled (493). What the answer did not name stands
+  as built and is still unseen by a person, as far as the round knows: the save's heading and grace (457, 463); the
+  camera's follow (463); the landing fix (470); the chip's bare figure and its wait (465, 477), the run-2 Daily (468,
+  475), Lanternfall's first gate (471), Gablefall's line cards (471), the first gate's tags and Gullhaven's beacon smoke
+  (472, 474), the race words (477, 478), the boost's tip (477) and run 1's opener on Pinecrest (481). The people pass
+  meets most of them.
 - **The people pass** (`notes/r12-people.md`; 454): you and up to three others, fifteen minutes each on the candidate,
   by the route below. It also reads what the lab could not: the Serac Gate's first try, left easy (461, 470, 481); Ash
   Market, the Caldera Leap and Petal Steps, which the critics still misread (474); the ghosts' dots on the middle arch's
@@ -504,9 +507,10 @@ and every reader, marker and critic was a fresh model. These need a person:
 
 **The feel and the window** (454, 461, 463, 464, 467, 470, 481):
 
-- No handling pick is in. The worth bar is short by its intervals (the tuck, the drift), the pay on the tick is short (a
-  drift 1 to 2.5 s, a boost in the air 77 ticks), and the best pilot is not 8% quicker than the middling one. Each waits
-  on F5 and F1; nothing in the window was meant to make them.
+- The worth bar is short by its intervals (the tuck, the drift), the pay on the tick is short (a drift 1 to 2.5 s, a
+  boost in the air 77 ticks), and the best pilot is not 8% quicker than the middling one. The switches aimed at them
+  were not picked (493), and nothing else in the window was meant to make them, so they close the round short. Once
+  round 12 ships, a handling change needs a record bit of its own.
 - A won piece ranks over a perfect landing no more often than round 11's does, 10 of 18 (463).
 - A personal best always pays more: short both ways, and no pay that cannot be farmed can meet it (464, 467).
 - Fair odds 11 of 24 as written and 17 as read: Petal Steps and six split pieces (the First Drop, Mirror Lake, Ash
@@ -563,12 +567,12 @@ going"; the round took section 8 in three kinds, DECISIONS 454):
 
 1. **Open the sim for feel.** The default was one window behind a new record bit, each change picked by hand at the
    stop. The window is open (bit 30), with round 11's sim list, part credit, the odds, the bot's fixes and the first
-   gates. It opened without waiting on a handling pick, a call taken for now (454). No handling change is in it, as
-   none has been picked (454, 456).
+   gates. It opened without waiting on a handling pick, a call taken for now (454). No handling change is in it: the
+   owner kept today's (493).
 2. **Saved bests.** As the default: a best from before the update is kept, and marked until beaten (467, 472). The
-   pools, The Twelve, the slow riders and the stage medals are to be made again under the new rules after F5, with
-   whatever handling is picked by then; "none" is an answer (454). With no pick by the end of wave B, they are made
-   with no switch, as 454 item 2 rules, to be made again if a pick comes (479, 481).
+   pools, The Twelve, the slow riders and the stage medals were made again under the new rules with no handling switch,
+   as 454 item 2 rules when no pick is in by the end of wave B (479, 481). "None" was then the owner's answer, so they
+   stand (493).
 3. **The first charm gate.** Run 1 keeps 110 m with no tags (454). From run 2 every gate is readable three seconds out
    (465, 472). "Where the field has spread" holds on Lanternfall alone, at 575 m (471). The other seven keep 110 m, as
    no place there was both fair ground and clear of the start's pack (461, 470). Today's 110 m fails the fair-ground
@@ -588,23 +592,16 @@ going"; the round took section 8 in three kinds, DECISIONS 454):
 
 **What still needs your word:**
 
-1. **F5, your ride of the merged build** (454, 472). `notes/r12-f5.md` lists it item by item, with the address that
-   shows each one and what each answer does. It comes before milestone 6 (454).
-   - The handling picks (F1): F0's switches, each by hand, and the `sens=` setting line (454). A pick joins bit 30
-     before the pools are made (454).
-   - The new candidates: the carve's pay (457); the ward's time (round 11's, F0's short one, or one on the picture
-     only), judged with the save's heading and grace (457, 463); the camera's follow through the picture's slows
-     (463); the landing fix on Gablefall's street, against a build without it (470).
-   - What to look at: the combo chip's bare figure and its wait (465, 477); the run-2 Daily (468, 475); Lanternfall's
-     first gate (471); the line cards on Gablefall's street and roofs (471, 474); the first gate's tags and
-     Gullhaven's beacon smoke (472, 474); the race words (477, 478); the boost's tip (477).
-   - Run 1 on Pinecrest: the opener's 40 s, kept or set back to 20 in one line (481; item 13).
-   - After it, F1 builds each pick into bit 30 with its tests, and the pools are made once more and the best's pay
-     priced again (454, 467, 481). The landing fix is settled before round 12 ships: once bit 30 ships, the window's
-     sim is fixed (470).
-2. **The pools are made with no handling switch** (454, 479, 481). Wave B ended with no pick, so, as 454 rules, they
-   are made on the window with none. Holding them from 467 was a misreading of your "Not yet" (479). A pick at F5 means
-   they are made once more before the release, with the four bars `p1` marked read again.
+1. **The handling: answered, "Keep today's handling"** (493). F1 has nothing to build.
+   - Anything else F5's page asks stands as built, and changes on your word, most of it in a line or two: the save's
+     heading and grace (457, 463); the camera's follow through the picture's slows (463); the combo chip's bare figure
+     and its wait (465, 477); the run-2 Daily (468, 475); Lanternfall's first gate (471); the line cards on Gablefall's
+     street and roofs (471, 474); the first gate's tags and Gullhaven's beacon smoke (472, 474); the race words (477,
+     478); the boost's tip (477); run 1's opener on Pinecrest, 40 s or 20 (481).
+   - What is in the sim can change only until round 12 ships: the landing fix on Gablefall's street (470), the save's
+     heading and grace, and Lanternfall's first gate. Once bit 30 ships, the window's sim is fixed.
+2. **The pools stand as made** (454, 479, 481, 493): on the window, with no handling switch. No pick is coming, so they
+   are not made again and the best's pay is not priced again.
 3. **The people pass** (454; `notes/r12-people.md`). You and up to three others, fifteen minutes each on the
    candidate, by the brief's route: a private window, the screen held sideways, keys or touch, the answers on one
    page. No critic stands in for it. It also reads what the lab could not: the Serac's first try, left easy for it
@@ -621,7 +618,6 @@ going"; the round took section 8 in three kinds, DECISIONS 454):
    yours too: the release zip is built and checked here, and sent nowhere.
 7. **The calls taken for now** (454). Each changes on your word:
    - the speaking order, Q0's, with the charm gate's row;
-   - the window opening without a handling pick;
    - points off the results' headline, not a style medal;
    - EIGHT_FROM the week after the release, not the release week;
    - the working readings that loosen a bar (a gate's row counts as one thing; words that change in place are not
@@ -692,11 +688,11 @@ addresses below are the preview's. Keep the sound on. A private window is a firs
 closed.
 
 On the release build `?debug&m=N` picks a mountain, open or not (0 Pinecrest, 1 Frostfang, 2 Ember, 3 Sakura, 4
-Lanternfall, 5 the Old Run, 6 Gullhaven, 7 Gablefall), and `&tier=low` forces Low. `?fps`, with or without `debug`,
-puts a readout in the corner and a report card on each run's results, with a Copy button. The test saves (`save=`),
-`roll=`, the feel switches (`feel=`, `sens=`, `ward=`), `gate1=` and `gifts=` work only on the dev server
-(`npm run dev`), as F5's page uses them. A Pinecrest run takes about 2.5 minutes; the Old Run is the shortest, 78 to
-106 s for its pool's riders (`notes/r12-p1.md`).
+Lanternfall, 5 the Old Run, 6 Gullhaven, 7 Gablefall), and `&tier=low` forces Low. `?fps`, with or without `debug`, puts
+a readout in the corner and a report card on each run's results, with a Copy button. The test saves (`save=`), `roll=`,
+the feel switches (`feel=`, `sens=`), `gate1=` and `gifts=` work only on the dev server (`npm run dev`), as F5's page
+uses them. A Pinecrest run takes about 2.5 minutes; the Old Run is the shortest, 78 to 106 s for its pool's riders
+(`notes/r12-p1.md`).
 
 1. **Runs 1 to 3 as a new player (8 minutes): a private window at 907x510 in Chrome's device toolbar, by keys, no
    switches. Ride, then Run Again twice.** Run 1 opens on the ride: for 20 s no race, no names and the riders dots; then
@@ -728,15 +724,15 @@ puts a readout in the corner and a report card on each run's results, with a Cop
    "set by the link" or "guessed for this device"; `&tier=low` would force it, but the bar is the Low a player reaches.
    Does it look made, and does it run smoothly?
 
-F5 is its own ride, on the dev server, by `notes/r12-f5.md`.
+`notes/r12-f5.md` has an address on the dev server for each look F5 asked about, with its answer at the top.
 
 ## Where things are
 
-- **The decisions:** DECISIONS 450 to 492. 454 is the owner's word after the stop and how the round took it, 479 starts
-  milestone 6 before F5, and 480 puts the lanes one at a time. **The look and the voice:** ART.md 8 (time bent at the
-  edges, the rewards' body, the finish), 9 (the tiers' anti-aliasing), 10 (the Voice, the HUD and its words, the gate's
-  row, the title on a short frame, the results' focus), 14 (a set piece's line and its lantern) and 15 ("Tiers,
-  designed": Low's anti-aliasing).
+- **The decisions:** DECISIONS 450 to 493. 454 is the owner's word after the stop and how the round took it, 479 starts
+  milestone 6 before F5, 480 puts the lanes one at a time, and 493 is the owner's answer on the handling. **The look and
+  the voice:** ART.md 8 (time bent at the edges, the rewards' body, the finish), 9 (the tiers' anti-aliasing), 10 (the
+  Voice, the HUD and its words, the gate's row, the title on a short frame, the results' focus), 14 (a set piece's line
+  and its lantern) and 15 ("Tiers, designed": Low's anti-aliasing).
 - **Each lane's notes**, `notes/r12-*.md`. Milestone 0: `r12-q0.md`, `r12-g0.md` (its frame bars in `r12-perf.md`),
   `r12-f0.md` (the feel build's route in `r12-feel-route.md`), `r12-r0.md` and `r12-s0.md`; the stop, `r12-stop.md`, and
   its checks, `r12-checks.md`. Wave A: `r12-q1.md`, `r12-g1.md`, `r12-f2.md`, `r12-r1.md` (with `r12-r1-art10.patch`)
@@ -751,8 +747,7 @@ F5 is its own ride, on the dev server, by `notes/r12-f5.md`.
   `src/ui/fx.ts` (the paid line).
 - **The window:** `src/game/windowrules.ts` (the rules a run is handed, bit 30), `src/sim/partcredit.ts`,
   `src/sim/charms.ts` (`FIRST_GATE_Z`, Lanternfall's 575 m), `src/sim/moments.ts` (S0's odds) and `src/bot/bot.ts`. On
-  the dev server only: F0's candidates in `src/sim/feel.ts` and `src/game/feeldev.ts`, the ward's A/B in
-  `src/game/wardab.ts`.
+  the dev server only: F0's candidates in `src/sim/feel.ts` and `src/game/feeldev.ts`.
 - **Rewards and the finish:** `src/render/rewards.ts` (the rewards' light), `src/game/winbeat.ts` (a win by its verb's
   family), `src/game/timescale.ts`, `src/render/camera.ts` and `src/game/director.ts`.
 - **The goal and the verdict:** `src/game/goals.ts` (`runGoal`, the called rival), `src/game/verdict.ts`,
