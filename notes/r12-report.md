@@ -8,22 +8,22 @@ goal a run, a finish worth the ride, and results that judge what the player did.
 part credit and a win that is felt. Frames to spare: room on the GPU, spent on a sharper picture, and no hitch in a
 session. The round had one stop, at the end of milestone 0. At it the owner said "merge and then keep going" (DECISIONS
 454), and then rode milestone 0's feel build, with no picks given yet (456). Milestone 0, waves A and B, the measuring
-lanes and the fix lanes after them are merged on `round-12` (454, 461 to 493). Nothing is merged to `main`, pushed or
-published (450, 454). Offered the merged build to ride (F5), the owner answered "Keep today's handling" (493): no
-handling change is in the game, and none is owed. On the owner's "keep going and finish", the pools, The Twelve, the
-slow riders and the stage medals were made again on the window with no handling switch, as 454 item 2 rules; with no
-pick to come they stand as made (479, 481, 493). The second readings of the count and the readers (`m1b`, 482) and of
-the frames (`m2b`, 483) are in. The faults they found on the screen are fixed, read again by a fresh critic and merged
-(`q4`, 484), and the candidate's frames show no cost from them (485). QA as CrazyGames runs it passes on the candidate
-(the console, the SDK, every round 11 save and record, the sound and the stickers), and the family test holds round 11's
-8 of 10, not over it (486). The arch row it found cut off at 907x510, and all but one of its smaller faults, are mended
-by `q5`, read twice by a fresh critic and merged (487). The quiet sitting met the room bar at 1280x720 on round 12, and
-on round 11 as well, eight of eight each (488, 490). Its other four bars, taken the next day as the machine came free,
-are met on round 12 for Low at 6x (round 11 short), and short on both builds for the ride at 4x within 2.5 s, a session
-with no hitch and garbage; round 12 is ahead on the ride at every pass (489). Every figure below is a script's or a
-critic's: the owner's one word on the merged round is on its handling (493). Three blue screens in one night on 15
-December put the lanes one at a time from then on (480). The decisions are DECISIONS 450 onward (454 is the owner's word
-after the stop, and how the round took it). The look and the voice are ART.md 8, 9, 10, 14 and 15.
+lanes and the fix lanes after them are merged on `round-12` (454, 461 to 493), and `round-12` is merged to `main` and
+pushed on the owner's word (494). Offered the merged build to ride (F5), the owner answered "Keep today's handling"
+(493): no handling change is in the game, and none is owed. On the owner's "keep going and finish", the pools, The
+Twelve, the slow riders and the stage medals were made again on the window with no handling switch, as 454 item 2 rules;
+with no pick to come they stand as made (479, 481, 493). The second readings of the count and the readers (`m1b`, 482)
+and of the frames (`m2b`, 483) are in. The faults they found on the screen are fixed, read again by a fresh critic and
+merged (`q4`, 484), and the candidate's frames show no cost from them (485). QA as CrazyGames runs it passes on the
+candidate (the console, the SDK, every round 11 save and record, the sound and the stickers), and the family test holds
+round 11's 8 of 10, not over it (486). The arch row it found cut off at 907x510, and all but one of its smaller faults,
+are mended by `q5`, read twice by a fresh critic and merged (487). The quiet sitting met the room bar at 1280x720 on
+round 12, and on round 11 as well, eight of eight each (488, 490). Its other four bars, taken the next day as the
+machine came free, are met on round 12 for Low at 6x (round 11 short), and short on both builds for the ride at 4x
+within 2.5 s, a session with no hitch and garbage; round 12 is ahead on the ride at every pass (489). Every figure below
+is a script's or a critic's: the owner's one word on the merged round is on its handling (493). Three blue screens in
+one night on 15 December put the lanes one at a time from then on (480). The decisions are DECISIONS 450 onward (454 is
+the owner's word after the stop, and how the round took it). The look and the voice are ART.md 8, 9, 10, 14 and 15.
 
 ## What changed for a player
 
@@ -614,7 +614,7 @@ going"; the round took section 8 in three kinds, DECISIONS 454):
 5. **EIGHT_FROM's week** (454). The ISO week after the release week, with EIGHT_START chosen with it, so the Trials
    turn over all eight and a Trial ridden in the release week keeps its mountain. `src/game/trial.ts` still holds the
    placeholder '2028-W01'. The release week is yours.
-6. **Merging `round-12` to `main`, pushing, and publishing** (450, 453, 454). None is done. The CrazyGames upload is
+6. **Publishing** (450, 454). The merge to `main` and the push are done on your word (494). The CrazyGames upload is
    yours too: the release zip is built and checked here, and sent nowhere.
 7. **The calls taken for now** (454). Each changes on your word:
    - the speaking order, Q0's, with the charm gate's row;
@@ -728,7 +728,7 @@ uses them. A Pinecrest run takes about 2.5 minutes; the Old Run is the shortest,
 
 ## Where things are
 
-- **The decisions:** DECISIONS 450 to 493. 454 is the owner's word after the stop and how the round took it, 479 starts
+- **The decisions:** DECISIONS 450 to 494. 454 is the owner's word after the stop and how the round took it, 479 starts
   milestone 6 before F5, 480 puts the lanes one at a time, and 493 is the owner's answer on the handling. **The look and
   the voice:** ART.md 8 (time bent at the edges, the rewards' body, the finish), 9 (the tiers' anti-aliasing), 10 (the
   Voice, the HUD and its words, the gate's row, the title on a short frame, the results' focus), 14 (a set piece's line

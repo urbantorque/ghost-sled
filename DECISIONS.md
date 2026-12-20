@@ -8374,3 +8374,14 @@ for each run, set pieces as the peaks, and room on the GPU spent on a sharper pi
        from 22:00 on 19 December to 08:02; the slots free and nothing of ours left running.
      - *So:* the candidate is `a18feb90`. What is left is the owner's: the people pass, the release with its short bars
        (489), Safari, EIGHT_FROM's week, and the merge to `main`, the push and the upload.
+
+494. **Round 12 merged to `main` and pushed on the owner's word** ("Update and push into the main on github. Revise the
+     links so I can share with friends", 20 December).
+     - *Merged:* `main` fast-forwarded from 6cf26432 to `round-12`, as rounds 7 to 11 were, and pushed. Only `main` was
+       named, so the `round-12` branch itself is not pushed; every commit of it is in `main`.
+     - *The release check* is 493's, on the same code (`a18feb90`): only notes and README have changed since.
+     - *Read before the push, as the repository is public:* what the push adds holds no key, token or email address.
+     - *The links:* README opens with the address to play and share, https://urbantorque.github.io/ghost-sled/, where it
+       had only the dev server's own. A challenge or reel link made in the game takes the address of the page it was
+       made on (`src/platform/mock.ts`), so one made there opens for a friend.
+     - *Publishing* is a step past merging and pushing (408, 448), asked for separately.
