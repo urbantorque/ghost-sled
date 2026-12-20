@@ -8390,9 +8390,12 @@ for each run, set pieces as the peaks, and room on the GPU spent on a sharper pi
      - *Published:* the release build of 493 (`a18feb90`'s code, unchanged on `main` at d9827d52; every file byte for
        byte `dist/game`, 109 with `.nojekyll`) to `gh-pages` (e9be10c to 27d38ca), live at
        https://urbantorque.github.io/ghost-sled/ 47 s after the push, its entry script the release's.
-     - *Checked live, with no browser:* all 108 files answer, the 79 of code and page byte for byte the release's and
-       the 29 of music at their sizes. The ride in a browser waits for a free machine: at 08:30 another project had
-       three browsers open, the CPU at 100% and 1.3 GB free.
+     - *Checked live:* all 108 files answer, the 79 of code and page byte for byte the release's and the 29 of music at
+       their sizes. Then in headless Chrome at 1280x720 and as a phone held sideways (844x390), 09:00 to 09:03, once
+       another project's browsers had closed (`shots/r12/main/live/`): a first visit untouched for 15 s, Ride and 166
+       and 165 m ridden with the sound running, then Gablefall fetched on demand and ridden 140 and 142 m, and a
+       challenge link opened on its rider (a bundled record, "Racing ida_runs's ghost"). No console line and no failed
+       request on either. The owner's screensaver was playing, so nothing here is a frame figure.
      - *What it fixes:* bit 30 has shipped, so the window's sim stands for good, the landing fix (470), the save's
        heading and grace (457) and Lanternfall's first gate (471) among it. A change to any of them now needs a bit of
        its own.
