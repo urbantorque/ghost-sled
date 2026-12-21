@@ -51,12 +51,12 @@ describe('settling a run (revive guard)', () => {
     const first = settleRun(d, summary({ distance: 900, ghostsPassed: 2, perfects: 1, yetiHop: true }), null);
     expect(d.runs).toBe(1);
     expect(d.ghostsPassed).toBe(2);
-    expect(first.passedBefore).toBe(0);
+    expect(first.markBefore).toBe(0);
     // Revived, rode on and crashed again: the summary covers the whole run.
     const second = settleRun(d, summary({ distance: 2100, ghostsPassed: 3, perfects: 2, yetiHop: true }), first.settlement);
     expect(d.runs).toBe(1);
     expect(d.ghostsPassed).toBe(3);
-    expect(second.passedBefore).toBe(2);
+    expect(second.markBefore).toBe(2);
     expect(d.stats.perfects).toBe(2);
     expect(d.stats.yetiHops).toBe(1);
   });

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { challengeShareTitle, crashLine, ellipsize, eventNote, friendBeatenText, friendLine, liveMissionViews, livePassed, nextUnlock, resultsRaceLine, revealGoal, runAgainLabel, titleGreeting, unlockCrossed, unlockTease } from '../src/game/progress';
+import { challengeShareTitle, crashLine, ellipsize, eventNote, friendBeatenText, friendLine, liveMissionViews, livePassed, nextUnlock, resultsRaceLine, revealGoal, runAgainLabel, titleGreeting } from '../src/game/progress';
 import type { MissionState, RunSummary } from '../src/game/missions';
 import { defaultSave } from '../src/game/save';
 import { progFigures } from '../src/ui/fmt';
@@ -32,10 +32,10 @@ describe('title greeting', () => {
     expect(titleGreeting(d, 'daily:2026-10-26', 'Daily Mountain')).toBe('Tess beat you and waits on the Daily Mountain');
   });
 
-  it('then the next mountain when 2 ghosts or fewer open it', () => {
-    expect(titleGreeting(returning({ ghostsPassed: 2 }), 'pinecrest', 'Pinecrest')).toBe('Beat 2\u00a0more ghosts to open Frostfang Glacier');
-    expect(titleGreeting(returning({ ghostsPassed: 3 }), 'pinecrest', 'Pinecrest')).toBe('Beat 1\u00a0more ghost to open Frostfang Glacier');
-    expect(titleGreeting(returning({ ghostsPassed: 11 }), 'pinecrest', 'Pinecrest')).toBe('Beat 1\u00a0more ghost to open Ember Peak');
+  it('then the next mountain, on the one whose finish opens it and nowhere else', () => {
+    expect(titleGreeting(returning(), 'pinecrest', 'Pinecrest')).toBe('Finish Pinecrest to open Frostfang Glacier');
+    expect(titleGreeting(returning({ opened: 4 }), 'frostfang', 'Frostfang Glacier')).toBe('Finish Frostfang Glacier to open Gablefall');
+    expect(titleGreeting(returning({ opened: 4 }), 'pinecrest', 'Pinecrest') ?? '').not.toContain('to open');
   });
 
   it('then the closest open mission, with how far along it is', () => {
@@ -213,10 +213,10 @@ describe('live missions (the pause card)', () => {
 
 describe('next unlock', () => {
   it('moves from the next mountain to the next sled to nothing', () => {
-    expect(nextUnlock({ ...defaultSave('A'), ghostsPassed: 2 })).toEqual({ kind: 'mountain', name: 'Frostfang Glacier', biome: 'glacier', have: 2, need: 4 });
-    // (Round 9: the Old Run opens at 18, before Sakura's 24.)
-    expect(nextUnlock({ ...defaultSave('A'), ghostsPassed: 13 })).toEqual({ kind: 'mountain', name: 'The Old Run', biome: 'oldrun', have: 13, need: 18 });
-    expect(nextUnlock({ ...defaultSave('A'), ghostsPassed: 19 })).toEqual({ kind: 'mountain', name: 'Sakura Ridge', biome: 'blossom', have: 19, need: 24 });
+    expect(nextUnlock({ ...defaultSave('A'), ghostsPassed: 2 })).toEqual({ kind: 'mountain', name: 'Frostfang Glacier', biome: 'glacier', from: 'pinecrest' });
+    // (Round 9: the Old Run opens before Sakura.)
+    expect(nextUnlock({ ...defaultSave('A'), ghostsPassed: 13 })).toEqual({ kind: 'mountain', name: 'The Old Run', biome: 'oldrun', from: 'ember' });
+    expect(nextUnlock({ ...defaultSave('A'), ghostsPassed: 19 })).toEqual({ kind: 'mountain', name: 'Sakura Ridge', biome: 'blossom', from: 'oldrun' });
     // (Round 9: the garage's prices, and the Whirl Saucer is the Almanac's, never the shop's.)
     expect(nextUnlock({ ...defaultSave('A'), ghostsPassed: 60, gifts: 50 })).toEqual({ kind: 'sled', name: 'Lodge Toboggan', gifts: 250, price: 300, piece: 'sled:2' });
     expect(nextUnlock({ ...defaultSave('A'), ghostsPassed: 60, gifts: 500, ownedSleds: [0, 1] })).toEqual({ kind: 'sled', name: 'Lodge Toboggan', gifts: 0, price: 300, piece: 'sled:2' });
@@ -252,20 +252,6 @@ describe('mid-run unlocks and event notes', () => {
     expect(livePassed(5, 2, 2)).toBe(5);
     expect(livePassed(5, 3, 2)).toBe(6);
     expect(livePassed(5, 0, 2)).toBe(5);
-  });
-
-  it('pops the mountain a pass just opened, once', () => {
-    expect(unlockCrossed(3, 4)).toEqual({ id: 'frostfang', name: 'Frostfang Glacier', biome: 'glacier' });
-    expect(unlockCrossed(4, 5)).toBeNull();
-    expect(unlockCrossed(4, 4)).toBeNull();
-    expect(unlockCrossed(11, 13)?.name).toBe('Ember Peak');
-  });
-
-  it('teases the next mountain with one ghost to go', () => {
-    expect(unlockTease(3)).toBe('1\u00a0more opens Frostfang Glacier');
-    expect(unlockTease(2)).toBeNull();
-    expect(unlockTease(23)).toBe('1\u00a0more opens Sakura Ridge');
-    expect(unlockTease(30)).toBeNull();
   });
 
   it('names an event the run never reached, with its distance', () => {

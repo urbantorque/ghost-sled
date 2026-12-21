@@ -11,6 +11,7 @@ import { readLit } from './lanterns';
 import { type TrialSave, readTrials } from './trial';
 import { dailyKey } from '../sim/mountains';
 import { hashString } from '../sim/prng';
+import { UNLOCK_ORDER, type UnlockSave, openByFinish, unlockMark } from './unlock';
 import { isWindowRecord, recordFromString } from '../sim/replay';
 import { SIM_VERSION } from '../sim/sim';
 
@@ -142,6 +143,8 @@ export interface SaveData {
   gifts: number;
   lifetimeGifts: number;
   ghostsPassed: number;
+  /** The mark on the unlock ladder this save's finishes have reached (unlock.ts); absent until one has. */
+  opened?: number;
   runs: number;
   sled: number;
   ownedSleds: number[];
@@ -500,7 +503,7 @@ const RENAMED: Readonly<Record<string, string>> = { gifts20: 'lights20' };
 /** Missions: unknown ids (retired missions) and duplicates dropped, a renamed one carried to its successor,
  *  bad tiers read as I, the shuffle seed captured now if the save predates it (from the save's name, once),
  *  and free slots refilled. */
-function loadMissions(p: unknown, fallback: MissionState, name: string, ghostsPassed: number, runs: number): MissionState {
+function loadMissions(p: unknown, fallback: MissionState, name: string, mark: number, runs: number): MissionState {
   if (!isObj(p) || !Array.isArray(p.active)) return fallback;
   const seen = new Set<string>();
   const active: MissionState['active'] = [];
@@ -522,7 +525,7 @@ function loadMissions(p: unknown, fallback: MissionState, name: string, ghostsPa
     seed: isNum(p.seed) ? p.seed >>> 0 : hashString(name),
   };
   if (typeof p.swapDay === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(p.swapDay)) s.swapDay = p.swapDay;
-  if (s.active.length < missionSlots(runs)) topUp(s, { unlockedBiomes: unlockedBiomes(ghostsPassed), slots: missionSlots(runs) });
+  if (s.active.length < missionSlots(runs)) topUp(s, { unlockedBiomes: unlockedBiomes(mark), slots: missionSlots(runs) });
   return s;
 }
 
@@ -576,6 +579,10 @@ export function merge(base: SaveData, p: Partial<SaveData>, today: string): Save
   const name = typeof p.name === 'string' && p.name ? p.name : base.name;
   const ghostsPassed = isNum(p.ghostsPassed) ? p.ghostsPassed : base.ghostsPassed;
   const archive = loadArchive(p.archive);
+  const best = loadBest(p.best, archive);
+  // (A save from before finishes opened mountains is given the ones its finishes had earned.)
+  const ladder: UnlockSave = { ghostsPassed, opened: isNum(p.opened) ? Math.max(0, p.opened as number) : 0 };
+  for (const m of UNLOCK_ORDER) if ([best[m.id]?.time, archive.best[m.id]?.time].some((t) => isNum(t) && t > 0)) openByFinish(ladder, m.id);
   const d: SaveData = {
     ...base,
     ...p,
@@ -584,8 +591,8 @@ export function merge(base: SaveData, p: Partial<SaveData>, today: string): Save
     ghostsPassed,
     settings: loadSettings(base.settings, p.settings),
     stats: { ...base.stats, ...(isObj(p.stats) ? p.stats : {}) },
-    missions: loadMissions(p.missions, base.missions, name, ghostsPassed, isNum(p.runs) ? p.runs : 0),
-    best: loadBest(p.best, archive),
+    missions: loadMissions(p.missions, base.missions, name, unlockMark(ladder), isNum(p.runs) ? p.runs : 0),
+    best,
     grudge: loadGrudges(p.grudge, archive),
     hints: isObj(p.hints) ? (p.hints as Record<string, number>) : {},
     hintsSeen: isObj(p.hintsSeen) ? (p.hintsSeen as Record<string, number>) : {},
@@ -595,6 +602,8 @@ export function merge(base: SaveData, p: Partial<SaveData>, today: string): Save
     runDists: loadRunList(p.runDists),
     runTimes: loadRunList(p.runTimes),
   };
+  if (ladder.opened) d.opened = ladder.opened;
+  else delete d.opened;
   // (Written only when it holds something: a save with nothing retired keeps its shape.)
   const climb = loadClimb(p.climb, archive);
   if (Object.keys(archive.best).length > 0 || Object.keys(archive.grudge).length > 0 || Object.keys(archive.climb ?? {}).length > 0) d.archive = archive;

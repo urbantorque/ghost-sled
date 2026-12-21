@@ -16,7 +16,7 @@ const bodyOf = (head: string): string => {
 
 describe("a run's start, frame by frame", () => {
   it('brings the HUD up on the first frameRun, before the frame writes it, and never on the click', () => {
-    const start = bodyOf('  private startRun(): boolean {');
+    const start = bodyOf('  private startRun(again = false): boolean {');
     expect(start).not.toContain('this.ui.showHud(');
     expect(start).toContain('this.hudDue = d.runs + 1;');
     const fr = bodyOf('  private frameRun(dt: number): void {');
@@ -29,7 +29,7 @@ describe("a run's start, frame by frame", () => {
   });
 
   it("sets the world's ghosts on the chain's first frame, before the mood's rebuild and the bodies", () => {
-    const start = bodyOf('  private startRun(): boolean {');
+    const start = bodyOf('  private startRun(again = false): boolean {');
     const field = start.lastIndexOf('this.world.setGhostField(this.ghostField());');
     expect(field).toBeGreaterThan(start.indexOf('this.startNext = () => {'));
     expect(start.indexOf('this.world.ghosts.resetRun();')).toBeGreaterThan(field);

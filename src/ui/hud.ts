@@ -181,6 +181,8 @@ export const PILL_LINGER_MS = 2000;
 export const PILL_SETTLE_S = 0.6;
 /** The last stretch (m): the line to the finish joins the time, and the pill keeps its rider to the line. */
 export const FINISH_M = 300;
+/** How often the course strip's dots move (ms): under a pixel a step at the pace of a run. */
+const COURSE_MS = 250;
 /** The combo shows once it is worth keeping: this many moves, or this much at stake. */
 export const COMBO_MOVES = 3;
 export const COMBO_STAKE = 1500;
@@ -701,6 +703,12 @@ export class Hud {
   private readonly tc: HTMLElement;
   private readonly clockT: Txt;
   private readonly clockEl: HTMLElement;
+  /** The course strip (the greenlight review): how far down you are, the stage ends, and a dot a ghost. */
+  private readonly courseEl: HTMLElement;
+  private readonly courseTrack = h('span', 'gs-course-track');
+  private courseDots: HTMLElement[] = [];
+  private courseMarks: readonly number[] | null = null;
+  private courseAt = 0;
   private readonly score: Txt;
   private readonly scoreOn: Flag;
   private readonly scoreBest: Flag;
@@ -979,7 +987,9 @@ export class Hud {
     const lineWords = tr('hud.line', { m: '\u0000' }).split('\u0000');
     this.lineEl = h('div', 'gs-toline', icon('flag', 'gs-toline-ico'), lineWords[0] || null, lineN, lineWords[1] ?? null);
     this.lineOn = new Flag(this.lineEl);
-    this.tl = h('div', 'gs-hud-tl', this.placeEl, sr(tr('hud.clock.sr')), this.clockEl, this.scoreEl, this.lineEl);
+    this.courseEl = h('div', 'gs-course', this.courseTrack, icon('flag', 'gs-course-flag'));
+    this.courseEl.setAttribute('aria-hidden', 'true');
+    this.tl = h('div', 'gs-hud-tl', this.placeEl, sr(tr('hud.clock.sr')), this.clockEl, this.courseEl, this.scoreEl, this.lineEl);
 
     // Top right: the lantern, pause. The pause button never keeps focus, even after a keyboard press: on resume, focus
     // must not come back to it, or Space (the action key) would press it again instead of reaching the game.
@@ -1214,6 +1224,7 @@ export class Hud {
       this.drafting = false;
       this.flowState('off');
       this.figured = false;
+      this.courseAt = 0;
       this.fit();
       // The corners slide in from their edges (style.css): the rects are read again once they rest.
       window.clearTimeout(this.inTimer);
@@ -2035,6 +2046,27 @@ export class Hud {
     return moved;
   }
 
+  /** The strip's dots, a few times a second: transforms alone, each on a row as wide as the strip (style.css). */
+  private course(c: NonNullable<HudModel['course']>, you: number, now: number): void {
+    if (now < this.courseAt) return;
+    this.courseAt = now + COURSE_MS;
+    if (c.marks !== this.courseMarks || this.courseDots.length !== c.ghosts.length + 1) {
+      this.courseMarks = c.marks;
+      const row = (cls: string): HTMLElement => h('i', `gs-course-at ${cls}`);
+      const marks = c.marks.map((x) => {
+        const el = row('is-mark');
+        el.style.transform = `translateX(${(x * 100).toFixed(1)}%)`;
+        return el;
+      });
+      this.courseDots = [...c.ghosts.map(() => row('is-ghost')), row('is-you')];
+      this.courseTrack.replaceChildren(...marks, ...this.courseDots);
+    }
+    this.courseDots.forEach((el, i) => {
+      const at = `translateX(${((i < c.ghosts.length ? c.ghosts[i] : you) * 100).toFixed(1)}%)`;
+      if (el.style.transform !== at) el.style.transform = at;
+    });
+  }
+
   update(m: HudModel): void {
     let moved = false;
     this.lastScore = m.score;
@@ -2072,6 +2104,8 @@ export class Hud {
       this.scoreBest.set(false);
       moved = true;
     }
+
+    if (m.course && m.stage) this.course(m.course, m.stage.progress, now);
 
     // The last 300 m: the line to the finish joins the time, in 10 m steps.
     const toLine = m.stage ? metresToLine(m.distance, m.stage.progress) : null;

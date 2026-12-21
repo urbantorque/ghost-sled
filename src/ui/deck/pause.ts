@@ -5,6 +5,7 @@ import { type Deck, deckOf } from './index';
 export const PAUSE = {
   'pause.title': 'Paused',
   'pause.resume': 'Resume',
+  'pause.restart': 'Restart',
   'pause.settings': 'Settings',
   'pause.photo': 'Photo',
   'pause.home': 'Home',

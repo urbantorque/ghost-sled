@@ -158,10 +158,10 @@ export function missionSlots(runs: number): number {
   return Math.max(1, Math.min(3, runs + 1));
 }
 
-/** The biomes of every mountain open at this many lifetime passes. */
-export function unlockedBiomes(ghostsPassed: number): Set<string> {
+/** The biomes of every mountain open at this mark on the unlock ladder (unlock.ts unlockMark). */
+export function unlockedBiomes(mark: number): Set<string> {
   const out = new Set<string>();
-  for (const m of MOUNTAINS) if (ghostsPassed >= m.unlockGhosts) out.add(biomeForSeed(m.seed));
+  for (const m of MOUNTAINS) if (mark >= m.unlockGhosts) out.add(biomeForSeed(m.seed));
   return out;
 }
 

@@ -6,6 +6,9 @@ import { rankBar } from '../src/game/spineview';
 import { factText, resultsMoment, storyButton, storyGifts, storyReward } from '../src/ui/sequence';
 import { pickerOrder, shortName, titleAim, titleRide } from '../src/ui/title';
 
+/** The quiet line, where it must say something. */
+const aimOf = (...a: Parameters<typeof titleAim>): NonNullable<ReturnType<typeof titleAim>> => titleAim(...a)!;
+
 // Round 9 (the ui lane): the words the new title and results say, held to section 2's copy bars without a browser.
 // Ride's reason is the run's purpose, never a duel the run is not and never the rider's time (DECISIONS 391); the
 // quiet line is one goal in words; the results' beats and button carry no "+1", no "Page N", no "done before" and no
@@ -28,7 +31,7 @@ function twelve(rides: boolean, here = true): TitleTwelve {
 
 function title(over: Partial<TitleModel> = {}): TitleModel {
   return {
-    mountains: [card('pinecrest', 'Pinecrest', { bestTime: 124 }), card('frostfang', 'Frostfang Glacier'), card('ember', 'Ember Peak'), card('sakura', 'Sakura Ridge', { locked: true, unlockText: 'Pass 3 more ghosts to unlock' }), card('lanternfall', 'Lanternfall', { locked: true, unlockText: 'Reach level 22 or beat 6 more of The Twelve to unlock' })],
+    mountains: [card('pinecrest', 'Pinecrest', { bestTime: 124 }), card('frostfang', 'Frostfang Glacier'), card('ember', 'Ember Peak'), card('sakura', 'Sakura Ridge', { locked: true, unlockText: 'Finish Old Run to unlock' }), card('lanternfall', 'Lanternfall', { locked: true, unlockText: 'Reach level 22 or beat 6 more of The Twelve to unlock' })],
     selected: 'pinecrest',
     daily: { key: '2026-11-23', best: 0, ready: true },
     best: 0,
@@ -79,11 +82,11 @@ describe('the picker of eight', () => {
     card('pinecrest', 'Pinecrest', { unlockGhosts: 0 }),
     card('frostfang', 'Frostfang Glacier', { unlockGhosts: 4 }),
     card('ember', 'Ember Peak', { unlockGhosts: 12 }),
-    card('sakura', 'Sakura Ridge', { unlockGhosts: 24, locked: true, unlockText: 'Pass 6 more ghosts to unlock' }),
+    card('sakura', 'Sakura Ridge', { unlockGhosts: 24, locked: true, unlockText: 'Finish Old Run to unlock' }),
     card('lanternfall', 'Lanternfall', { unlockGhosts: 48, finale: true, biome: 'lantern', locked: true, unlockText: 'Reach level 22 or beat 9 more of The Twelve to unlock' }),
     card('gablefall', 'Gablefall', { unlockGhosts: 8 }),
     card('oldrun', 'The Old Run', { unlockGhosts: 18 }),
-    card('gullhaven', 'Gullhaven', { unlockGhosts: 32, locked: true, unlockText: 'Pass 14 more ghosts to unlock' }),
+    card('gullhaven', 'Gullhaven', { unlockGhosts: 32, locked: true, unlockText: 'Finish Sakura to unlock' }),
   ];
 
   it('orders the chips on the unlock path, the finale last, whatever their index', () => {
@@ -99,32 +102,32 @@ describe('the picker of eight', () => {
   it('says what opens the nearest locked one in the quiet line', () => {
     // (Round 10: the reader test asked what to do with the ghosts; the line says it, "Overtake 6 more ghosts to open".
     // Wave B: "Overtake", the results' verb for the same count.)
-    expect(titleAim(title({ mountains: eight })).text).toBe('Beat 6\u00a0more ghosts to open Sakura Ridge');
+    expect(aimOf(title({ mountains: eight })).text).toBe('Finish Old Run to open Sakura Ridge');
   });
 });
 
 describe('the quiet line', () => {
-  it('is one goal in words: the next mountain by ghosts first', () => {
-    expect(titleAim(title()).text).toBe('Beat 3\u00a0more ghosts to open Sakura Ridge');
+  it('is one goal in words: the next mountain first', () => {
+    expect(aimOf(title()).text).toBe('Finish Old Run to open Sakura Ridge');
   });
 
   it('then Lanternfall by The Twelve, then the next Rider Rank named as a prize', () => {
     const open = title().mountains.map((c) => (c.id === 'sakura' ? { ...c, locked: false, unlockText: '' } : c));
     // (Round 10, wave B, DECISIONS 425: Lanternfall's two ways in, named together.)
-    expect(titleAim(title({ mountains: open })).text).toBe('Lanternfall: level\u00a022 or 6\u00a0more of The Twelve');
+    expect(aimOf(title({ mountains: open })).text).toBe('Lanternfall: level\u00a022 or 6\u00a0more of The Twelve');
     const all = open.map((c) => ({ ...c, locked: false, unlockText: '' }));
     const bar = rankBar(31299);
     const spine = { bar } as unknown as NonNullable<TitleModel['spine']>;
-    const t = plain(titleAim(title({ mountains: all, spine })).text);
+    const t = plain(aimOf(title({ mountains: all, spine })).text);
     expect(t).toMatch(/^[\d,]+ XP to the /);
     expect(bare(t)).toBe(0);
   });
 
   it('a locked chip pressed says what opens it, as the line says it', () => {
     const m = title();
-    expect(titleAim(m, m.mountains[3]).text).toBe('Beat 3\u00a0more ghosts to open Sakura Ridge');
-    expect(titleAim(m, m.mountains[4]).text).toBe('Lanternfall: level\u00a022 or 6\u00a0more of The Twelve');
-    expect(titleAim(m, card('oldrun', 'The Old Run', { locked: true, unlockText: 'Pass 1 more ghost to unlock' })).text).toBe('Beat 1\u00a0more ghost to open The Old Run');
+    expect(aimOf(m, m.mountains[3]).text).toBe('Finish Old Run to open Sakura Ridge');
+    expect(aimOf(m, m.mountains[4]).text).toBe('Lanternfall: level\u00a022 or 6\u00a0more of The Twelve');
+    expect(aimOf(m, card('oldrun', 'The Old Run', { locked: true, unlockText: 'Finish Ember to unlock' })).text).toBe('Finish Ember to open The Old Run');
   });
 
   // Round 9, the polish lane: ART.md 10 gives the line a glyph and at most nine words. "1,281 XP to Rider Rank 26: the
@@ -136,11 +139,11 @@ describe('the quiet line', () => {
     let most = 0;
     for (let p = 0; p < 50; p++) {
       const bar = rankBar(xp);
-      most = Math.max(most, count(titleAim(title({ mountains: open, spine: { bar } as unknown as NonNullable<TitleModel['spine']> })).text));
+      most = Math.max(most, count(aimOf(title({ mountains: open, spine: { bar } as unknown as NonNullable<TitleModel['spine']> })).text));
       xp += bar.need + 1;
     }
-    const locked = [card('oldrun', 'The Old Run', { locked: true, unlockText: 'Pass 18 more ghosts to unlock' }), card('lanternfall', 'Lanternfall', { locked: true, unlockText: 'Reach level 22 or beat 12 more of The Twelve to unlock' })];
-    for (const c of locked) most = Math.max(most, count(titleAim(title(), c).text));
+    const locked = [card('oldrun', 'The Old Run', { locked: true, unlockText: 'Finish Ember to unlock' }), card('lanternfall', 'Lanternfall', { locked: true, unlockText: 'Reach level 22 or beat 12 more of The Twelve to unlock' })];
+    for (const c of locked) most = Math.max(most, count(aimOf(title(), c).text));
     console.log(`  the quiet line's longest: ${most} words`);
     expect(most).toBeLessThanOrEqual(9);
   });

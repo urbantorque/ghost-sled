@@ -6,7 +6,7 @@ import { type Deck, deckOf } from './index';
 
 export const BOOT = {
   'boot.title': 'Ghost Sled',
-  'boot.description': 'Ghost Sled: race the ghosts of other players’ best runs down the mountain.',
+  'boot.description': 'Ghost Sled: race ghosts down the mountain, then send yours to a friend.',
   'boot.logo.1': 'Ghost',
   'boot.logo.2': 'Sled',
   'boot.loading': 'Loading Ghost Sled…',

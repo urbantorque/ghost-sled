@@ -10,7 +10,7 @@ import { EASE_OUT, reduced } from './motion';
 import { curly, keepLast, nb, prize, RIVAL_REWARD, SAYS } from './words';
 import { paidTotal } from './paid';
 import { tr } from './deck/results';
-import { medalWord } from './deck/names';
+import { medalWord, mountainShort } from './deck/names';
 import { tn } from './deck/night';
 import { prizeWords } from './deck/books';
 import { firstFinish, goalRider, levelOf, runGoalWords, shortMountain } from '../game/goals';
@@ -370,7 +370,7 @@ export type StoryReward =
   | { kind: 'prize'; reward: RewardCard; kicker: string; name: string; line: string | null; own: boolean }
   | { kind: 'sled'; name: string }
   /** Round 10: a first finish's card, the next mountain and the ghosts passed toward it. */
-  | { kind: 'next'; name: string; biome: UnlockedMountain['biome']; have: number; need: number };
+  | { kind: 'next'; name: string; biome: UnlockedMountain['biome']; from: string };
 
 /** Round 11 (clear4): what else a run that opened a mountain opened, as Details lists it (the other mountains by their
  *  short names, then the rest), or null. "Gablefall" and a charm were said only in Details. */
@@ -387,7 +387,7 @@ export function storyReward(m: ResultsModel): StoryReward | null {
   // passed toward it, never a prize of a system not met yet: "A second charm gate" waits.)
   if (firstFinish(m.runs)) {
     const u = m.nextUnlock;
-    return u?.kind === 'mountain' ? { kind: 'next', name: u.name, biome: u.biome, have: Math.min(u.have, u.need), need: u.need } : null;
+    return u?.kind === 'mountain' ? { kind: 'next', name: u.name, biome: u.biome, from: u.from } : null;
   }
   const sp = m.spine;
   // (A prize of gifts is not turned over: it joins the run's own on the bar, one figure, "+124 gifts". A card of "70
@@ -627,9 +627,7 @@ export class Story {
       // "Frostfang Glacier" on run 2 read as two mountains.)
       const n = h('span', 'gs9-got-n', shortMountain(reward.mountain.name));
       n.setAttribute('translate', 'no');
-      // (Round 11, clear4: opened by the ghosts beaten, it says how many, as run 1's card counted them.)
-      const g = reward.mountain.ghosts ?? 0;
-      got.append(art, h('span', 'gs9-got-k', keepLast(g > 0 ? tr('results.card.newBy', { n: g }) : tr('results.card.new'))), n);
+      got.append(art, h('span', 'gs9-got-k', keepLast(tr('results.card.new'))), n);
       const also = alsoOpened(m);
       if (also) got.append(h('span', 'gs9-got-l', also));
     } else if (reward?.kind === 'prize') {
@@ -643,21 +641,17 @@ export class Story {
       n.setAttribute('translate', 'no');
       got.append(h('span', 'gs9-got-art is-gift', ico9('sledBold')), h('span', 'gs9-got-k', tr('results.card.ready')), n);
     } else if (reward?.kind === 'next') {
-      // (Round 10: a first finish's card. The next mountain's picture and name, and the ghosts passed toward it as
-      // pips in mint, the ghosts' colour, with their words.)
+      // (Round 10: the card of a first run that did not reach the line. The next mountain's picture and name, and what
+      // opens it.)
       const sky = h('span', 'gs-mtn-sky');
       sky.innerHTML = biomeArt(reward.biome);
       const art = h('span', `gs9-got-art b-${reward.biome}`, sky);
       // (Its short name, as the title's chips and the button say it: "Frostfang".)
       const n = h('span', 'gs9-got-n', shortMountain(reward.name));
       n.setAttribute('translate', 'no');
-      const pips = h('span', 'gs10-pips');
-      pips.setAttribute('aria-hidden', 'true');
-      // (A pip a ghost while they fit; past eight the words say it alone.)
-      if (reward.need <= 8) for (let i = 0; i < reward.need; i++) pips.append(h('i', i < reward.have ? 'is-lit' : ''));
-      const passed = h('span', 'gs10-passed', pips, h('span', 'gs10-passed-w', tr('results.card.passed', { have: reward.have, n: reward.need })));
+      const how = h('span', 'gs9-got-l', tr('results.card.finish', { from: mountainShort(reward.from) }));
       got.classList.add('is-next');
-      got.append(art, h('span', 'gs9-got-k', tr('results.card.next')), n, passed);
+      got.append(art, h('span', 'gs9-got-k', tr('results.card.next')), n, how);
     }
     const sp = m.spine ?? null;
     const all = storyGifts(m);
@@ -708,7 +702,7 @@ export class Story {
       garage ? b9(ctx, 'secondary', tr('results.foot.garage'), { icon: 'gift', fk: 'garage', aria: tr('results.aria.garage'), onClick: () => garage() }) : null,
       // (Photo is secondary, as on the pause card. Round 9, the polish lane.)
       photo ? b9(ctx, 'secondary', tr('results.foot.photo'), { icon: 'camera', fk: 'photo', onClick: () => photo() }) : null,
-      send ? b9(ctx, 'secondary', tr('results.foot.send'), { icon: 'link', fk: 'send', aria: tr('results.aria.send'), onClick: () => send() }) : null,
+      send ? b9(ctx, 'secondary', tr(m.sendItBack ? 'results.foot.send' : 'results.foot.challenge'), { icon: 'link', fk: 'send', aria: tr(m.sendItBack ? 'results.aria.send' : 'results.aria.challenge'), onClick: () => send() }) : null,
       b9(ctx, 'quiet', tr('results.foot.home'), { icon: 'back', fk: 'home', sound: 'back', onClick: () => this.hooks.home() }),
       b9(ctx, 'quiet', tr('results.foot.details'), { icon: 'chevR', fk: 'details', aria: tr('results.aria.details'), onClick: () => this.hooks.details() }),
     );

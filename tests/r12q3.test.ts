@@ -1,9 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { charmTakeLine } from '../src/game/charmcopy';
-import { beatenOverRuns } from '../src/game/progress';
 import { hushes, RANK, Voice, type Ask } from '../src/game/voice';
 import { ROW_HUSH_CHIP, tagHits } from '../src/render/archtags';
-import { tr as tres } from '../src/ui/deck/results';
 import { tr as th } from '../src/ui/deck/hud';
 import { chipFrame, chipHeld, hudAsks, PaidHold, PassBook, stepSays, writePaid, type ChipFrame } from '../src/ui/hud';
 import { CHIP_BOX, pushBox, pushRect } from '../src/ui/rects';
@@ -81,14 +79,6 @@ describe("the gate's row where it meets the chip (item 5)", () => {
 });
 
 describe('the words (items 2, 4 and 7)', () => {
-  it("a mountain opened says your own count over your runs, never the mountain's mark", () => {
-    expect(beatenOverRuns(6, 4)).toBe(6);
-    expect(beatenOverRuns(4, 4)).toBe(4);
-    // (A count read before the settle credited it is never under the mark that opened it.)
-    expect(beatenOverRuns(3, 4)).toBe(4);
-    expect(tres('results.card.newBy', { n: 6 }).replace(/ /g, ' ')).toBe('Now open · 6 ghosts beaten over your runs');
-  });
-
   it("Slipstream Lantern's tag says what to do and what it gives, in four words or fewer", () => {
     const line = charmTakeLine(CHARM.slip);
     expect(line).toBe('Slipstream Lantern charm: lantern fills behind ghosts');

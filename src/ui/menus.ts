@@ -1,4 +1,4 @@
-import type { AlbumModel, AlmanacModel, GarageCard, GarageShelf, GarageShelfId, LanternTownView, MissionView, PaintCard, SettingsModel, SledCard, UIHandlers } from './contract';
+import type { AlbumModel, AlmanacModel, GarageCard, GarageShelf, GarageShelfId, LanternTownView, MissionView, PaintCard, PauseRestart, SettingsModel, SledCard, UIHandlers } from './contract';
 import type { RideMode } from './almanac';
 import { sledById } from '../sim/sleds';
 import { sledArt, sledTint } from './art';
@@ -224,6 +224,7 @@ export class Menus {
   private readonly setHowTo: HTMLButtonElement;
   private readonly sheetPanel: SettingsPanel;
   private readonly resumeBtn: HTMLButtonElement;
+  private readonly restartBtn: HTMLButtonElement;
   private readonly sledsBody: HTMLElement;
   private readonly sledsWallet: HTMLElement;
   private readonly settingsSheet: HTMLElement;
@@ -264,6 +265,11 @@ export class Menus {
       },
     });
     this.resumeBtn.setAttribute('aria-keyshortcuts', 'P');
+    // Restart (the greenlight review): one press here, for the card was already asked for. R brings it up and R takes it.
+    const again = h('span', 'gs-kbd-only gs-key-keys', kbd(tk('key.r')));
+    again.setAttribute('aria-hidden', 'true');
+    this.restartBtn = b9(ctx, 'secondary', [tp('pause.restart'), again], { icon: 'reset', sound: 'confirm', fk: 'p-restart', onClick: () => hd.onRestart?.() });
+    this.restartBtn.setAttribute('aria-keyshortcuts', 'R');
     // Home throws the run away (no results, missions or rewards), so it is two taps like Buy: the first
     // arms it for a few seconds, the second quits.
     const home = b9(ctx, 'quiet', tp('pause.home'), {
@@ -299,7 +305,7 @@ export class Menus {
     // (Round 11, teach1: "How to ride" beside Settings, so a card that wraps keeps Photo and Home together under them.)
     this.pauseHowTo = b9(ctx, 'secondary', th2('howto.open'), { icon: 'sled', fk: 'p-howto', onClick: () => this.openHowTo(this.pauseHowTo, this.pause.el, this.pauseCard) });
     this.pauseHowTo.hidden = true;
-    const card = h('section', 'gs9-sheet is-fit gs9-pause', h('header', 'gs9-sheet-head', title), h('div', 'gs9-sheet-body', this.pauseMis, this.resumeBtn, h('div', 'gs9-pause-acts', this.pauseSettings, this.pauseHowTo, photo, home)));
+    const card = h('section', 'gs9-sheet is-fit gs9-pause', h('header', 'gs9-sheet-head', title), h('div', 'gs9-sheet-body', this.pauseMis, h('div', 'gs9-pause-go', this.resumeBtn, this.restartBtn), h('div', 'gs9-pause-acts', this.pauseSettings, this.pauseHowTo, photo, home)));
     card.setAttribute('role', 'dialog');
     card.setAttribute('aria-modal', 'true');
     card.setAttribute('aria-labelledby', title.id);
@@ -421,6 +427,11 @@ export class Menus {
     return this.pause.open || this.sleds.open || this.settings.open || this.books.open || this.garage.open;
   }
 
+  /** The pause card stands with no menu over it (its Settings, the books, the garage). */
+  get pauseOnTop(): boolean {
+    return this.pause.open && this.topEl === this.pause.el;
+  }
+
   /** The open menu surface on top (settings over sleds over pause), or null. */
   get topEl(): HTMLElement | null {
     if (this.settings.open) return this.settings.el;
@@ -438,8 +449,9 @@ export class Menus {
    *  title's, title.ts focusDefault). It went to the page. */
   giveDefault: () => void = () => undefined;
 
-  showPause(s: SettingsModel, missions?: MissionView[]): void {
+  showPause(s: SettingsModel, missions?: MissionView[], restart: PauseRestart = 'on'): void {
     this.lastSettings = { ...s };
+    this.restartBtn.hidden = restart === 'off';
     this.pauseHowTo.hidden = !s.taught?.length;
     const list = (missions ?? []).slice(0, PAUSE_MISSIONS);
     this.pauseMis.replaceChildren();
@@ -457,7 +469,7 @@ export class Menus {
     this.pauseMis.hidden = list.length === 0;
     if (this.pause.show()) {
       this.rememberFocus();
-      this.resumeBtn.focus({ preventScroll: true });
+      (restart === 'first' ? this.restartBtn : this.resumeBtn).focus({ preventScroll: true });
     }
     this.onChange();
   }

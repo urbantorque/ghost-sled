@@ -27,8 +27,7 @@ describe('the first finish', () => {
     const goals = nextGoals(d, ctx());
     expect(goals.map((g) => g.kind)).toEqual(['unlock']);
     const p = primaryButton(goals);
-    // (Round 11, clear3: "beat", the ghosts behind you at the line, as the count now is.)
-    expect(p).toMatchObject({ kind: 'again', text: 'Run Again', sub: 'Beat 2\u00a0more ghosts to open Frostfang' });
+    expect(p).toMatchObject({ kind: 'again', text: 'Run Again', sub: 'Finish Pinecrest to open Frostfang' });
   });
 
   it('offers the Daily from the third run, and a rematch from the second', () => {
@@ -42,9 +41,9 @@ describe('the first finish', () => {
     }
   });
 
-  it('turns over the next mountain and the ghosts passed, not a prize the player has not met', () => {
-    const m = model({ runs: 1, nextUnlock: { kind: 'mountain', name: 'Frostfang Glacier', biome: 'glacier', have: 2, need: 4 }, spine: { ticks: [{ source: 'ride', label: 'Finished', xp: 110 }], before: rankBar(0), after: rankBar(700), opened: [{ kind: 'gate', name: 'A second charm gate', page: 1, chapter: null }], stickers: [], flame: { lit: true, streak: 1, calendarDay: 1, embered: false, emberEarned: false }, contracts: { met: [], bonus: false, form: null, today: [], formNext: null }, league: null, primary: { kind: 'again', text: 'Run Again', sub: 'Overtake 2 more ghosts to open Frostfang', aria: 'Run again' }, swap: null } });
-    expect(storyReward(m)).toEqual({ kind: 'next', name: 'Frostfang Glacier', biome: 'glacier', have: 2, need: 4 });
+  it('turns over the next mountain and what opens it, not a prize the player has not met', () => {
+    const m = model({ runs: 1, nextUnlock: { kind: 'mountain', name: 'Frostfang Glacier', biome: 'glacier', from: 'pinecrest' }, spine: { ticks: [{ source: 'ride', label: 'Finished', xp: 110 }], before: rankBar(0), after: rankBar(700), opened: [{ kind: 'gate', name: 'A second charm gate', page: 1, chapter: null }], stickers: [], flame: { lit: true, streak: 1, calendarDay: 1, embered: false, emberEarned: false }, contracts: { met: [], bonus: false, form: null, today: [], formNext: null }, league: null, primary: { kind: 'again', text: 'Run Again', sub: 'Overtake 2 more ghosts to open Frostfang', aria: 'Run again' }, swap: null } });
+    expect(storyReward(m)).toEqual({ kind: 'next', name: 'Frostfang Glacier', biome: 'glacier', from: 'pinecrest' });
     expect(storyButton({ ...m, runAgainLabel: { text: 'Run Again', aria: 'Run again' } })).toMatchObject({ label: 'Run Again', why: 'Overtake 2 more ghosts to open Frostfang' });
     // From the second run, the prize is the card again, named by the level from 1.
     // (Round 10, wave B, DECISIONS 425: the level whose reward it is. Page 1's prize comes with level 2; the bar stands at

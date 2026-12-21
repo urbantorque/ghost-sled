@@ -79,7 +79,7 @@ describe('a run started from the results', () => {
 
   it('is what startRun does, right after hiding the results, and the HUD clears the pill as it comes up', () => {
     const app = readFileSync(resolve(process.cwd(), 'src/game/app.ts'), 'utf8');
-    const start = app.indexOf('  private startRun(): boolean {');
+    const start = app.indexOf('  private startRun(again = false): boolean {');
     const body = app.slice(start, app.indexOf('\n  }\n', start));
     const hide = body.indexOf('this.hideResults();');
     expect(hide).toBeGreaterThan(0);

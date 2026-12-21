@@ -504,7 +504,8 @@ export class Title {
 
   private aim(m: TitleModel): HTMLElement {
     const a = titleAim(m, this.locked);
-    const el = h('p', `gs9-t-aim is-${a.tone}`, ico9(a.icon), h('span', '', curly(a.text)));
+    const el = a ? h('p', `gs9-t-aim is-${a.tone}`, ico9(a.icon), h('span', '', curly(a.text))) : h('p', 'gs9-t-aim');
+    el.hidden = !a;
     el.setAttribute('aria-live', 'polite');
     return el;
   }
@@ -640,13 +641,11 @@ export class Title {
   }
 }
 
-/** What opens a locked mountain, read from its card's words (game/twelve.ts lockText says them from the deck): so
- *  many ghosts, so many of The Twelve, or another way. */
-function lockOf(c: Pick<MountainCard, 'unlockText'>): { ghosts: number } | { twelve: number; level: number } | null {
-  // (Round 10, wave B: the deck joins a figure to its word with a non-breaking space, and the verb is the results' own,
-  // so the figure is read by what follows it.)
-  const g = /(\d+)\s+more\s+ghosts?\s+to unlock$/.exec(c.unlockText);
-  if (g) return { ghosts: Number(g[1]) };
+/** What opens a locked mountain, read from its card's words (game/twelve.ts lockText says them from the deck): a
+ *  finish on the one before it, so many of The Twelve, or another way. */
+function lockOf(c: Pick<MountainCard, 'unlockText'>): { from: string } | { twelve: number; level: number } | null {
+  const f = /^Finish\s+(.+)\s+to unlock$/.exec(c.unlockText);
+  if (f) return { from: f[1] };
   // (Round 10, wave B, DECISIONS 425: Lanternfall's lock names its level too, the other way in.)
   const tw = /^Reach level\s+(\d+)\s+or beat (\d+)\s+more\s+of\s+The Twelve\s+to unlock$/.exec(c.unlockText);
   return tw ? { twelve: Number(tw[2]), level: Number(tw[1]) } : null;
@@ -711,38 +710,29 @@ export function titleRide(m: TitleModel): { verb: string; why: string; aria: str
 }
 
 /** The one quiet line: the nearest thing you are working toward, in words, and never what Ride already says. A
- *  locked chip just pressed (what opens it); the next mountain by ghosts; Lanternfall by The Twelve; the next level,
+ *  locked chip just pressed (what opens it); the next mountain; Lanternfall by The Twelve; the next level,
  *  named by its prize once that prize's system is named (reached.ts), else by the level. Nine words at most (ART.md 10):
- *  each says the goal and how far, in the same words whichever way it comes ("3 more ghosts open The Old Run"). */
-export function titleAim(m: TitleModel, locked: MountainCard | null = null): { icon: IconName; text: string; tone: 'ghost' | 'plain' } {
-  // (Round 12, r1, n52: Ride names the ghosts to beat on a first visit, so this line counts them, never says it again.)
-  const g = m.goal;
-  const soFar = g?.kind === 'unlock' && (g.of ?? 0) > 0 ? { icon: 'ghost' as const, text: tt('title.aim.ghostsSoFar', { have: Math.max(0, (g.of ?? 0) - (g.n ?? 0)), of: g.of ?? 0 }), tone: 'ghost' as const } : null;
-  if (m.firstVisit) return soFar ?? { icon: 'ghost', text: tt('title.aim.first'), tone: 'ghost' };
+ *  each says the goal and how far, in the same words whichever way it comes ("Finish Frostfang to open Gablefall"). Null when Ride has said it all: a first
+ *  visit, whose one goal is Ride's own, and the next run while its goal is still the only one named. */
+export function titleAim(m: TitleModel, locked: MountainCard | null = null): { icon: IconName; text: string; tone: 'ghost' | 'plain' } | null {
+  if (m.firstVisit) return null;
   const r = reachIn(m);
   const c = locked;
   if (c) {
-    // (Round 9, the polish lane: "The Old Run: pass 3 more ghosts to open it" was ten words; the line's own sentence
-    // for that mountain is six.)
     const l = lockOf(c);
-    if (l && 'ghosts' in l) return { icon: 'lock', text: tt('title.aim.ghosts', { n: l.ghosts, name: c.name }), tone: 'plain' };
+    if (l && 'from' in l) return { icon: 'lock', text: tt('title.aim.finish', { from: l.from, name: c.name }), tone: 'plain' };
     if (l) return { icon: 'lock', text: twelveAim(l.twelve, l.level, c.name, r), tone: 'plain' };
-    const what = c.unlockText.replace(/ to unlock$/, '').replace(/^Pass/, 'pass').replace(/^Beat/, 'beat');
+    const what = c.unlockText.replace(/ to unlock$/, '').replace(/^Beat/, 'beat');
     return { icon: 'lock', text: tt('title.aim.other', { name: c.name, what }), tone: 'plain' };
   }
-  // (Round 12, R1: Ride names the ghosts to beat, so the line says how many are beaten so far, over every run.)
-  if (soFar) return soFar;
-  const byGhosts = m.mountains
-    .map((x) => ({ c: x, l: x.locked ? lockOf(x) : null }))
-    .flatMap((x) => (x.l && 'ghosts' in x.l ? [{ c: x.c, n: x.l.ghosts }] : []))
-    .sort((a, b) => a.n - b.n)[0];
-  // (Round 12, r1, n52: with another goal on Ride, the next mountain is said as progress, never a second order: "Beat
-  // BorealLantern, who beat you here" over "Beat 3 more ghosts to open The Old Run" read as two goals.)
-  const of = byGhosts?.c.unlockGhosts ?? 0;
-  if (byGhosts && g && of > byGhosts.n) return { icon: 'ghost', text: tt('title.aim.ghostsToward', { have: of - byGhosts.n, of, name: byGhosts.c.name }), tone: 'ghost' };
-  if (byGhosts) return { icon: 'ghost', text: tt('title.aim.ghosts', { n: byGhosts.n, name: byGhosts.c.name }), tone: 'ghost' };
+  // The next mountain, unless Ride is already the run that opens it.
+  const shut = [...m.mountains].sort((a, b) => (a.unlockGhosts ?? 0) - (b.unlockGhosts ?? 0)).find((x) => x.locked && 'from' in (lockOf(x) ?? {}));
+  const by = shut ? lockOf(shut) : null;
+  if (shut && by && 'from' in by && m.goal?.kind !== 'unlock') return { icon: 'lock', text: tt('title.aim.finish', { from: by.from, name: shut.name }), tone: 'plain' };
   const lf = m.mountains.map((x) => ({ c: x, l: x.locked ? lockOf(x) : null })).find((x) => x.l && 'twelve' in x.l);
-  if (lf?.l && 'twelve' in lf.l) return { icon: 'trophy', text: twelveAim(lf.l.twelve, lf.l.level, lf.c.name, r), tone: 'plain' };
+  // (Before The Twelve are named, the line would only say it opens later: nothing to do, so not said.)
+  if (lf?.l && 'twelve' in lf.l && r.twelve) return { icon: 'trophy', text: twelveAim(lf.l.twelve, lf.l.level, lf.c.name, r), tone: 'plain' };
+  if (lf && !r.twelve) return null;
   const bar = m.spine?.bar;
   const next = bar?.next?.[0];
   // (How far, then the prize: "1,281 XP to the Crane's Memory charm". Round 9, the polish lane: with the rank between

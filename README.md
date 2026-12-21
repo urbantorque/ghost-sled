@@ -6,7 +6,7 @@ A downhill sled race for the browser. You carve, drift, pop and trick your way d
 through ravines, frozen lakes, village streets and off real cliffs, racing the translucent ghosts of
 twelve signature riders and a crowd of others to a finish town. Spirit lights on the brave lines, and
 your skill, fill a lantern you either spend on a dash (through trees, faster) or keep as a ward that
-takes the next hit. There are eight mountains: the first five, Lanternfall their finale, opened by beating
+takes the next hit. There are eight mountains, and finishing one opens the next: the first five, Lanternfall their finale, opened by beating
 The Twelve one duel at a time, and three added in round 9 that ride like none of them (the Old Run, an old ice
 track ridden high on its banked glaze; Gullhaven, a sea cape where the wind over each gully holds a rider who
 pops off its lip; Gablefall, a snowed-in hill town ridden down its roofs). Each mountain's three biggest places
@@ -44,11 +44,11 @@ Hollow King's home.
 
 **The three new mountains (round 9).** Each has its own world, score, set pieces, legends, three home riders
 (never a duel: The Twelve stay twelve) and a garage set opened by its mastery board, and stays out of the Daily
-and the Cup. **The Old Run** (from 18 ghosts) is a grand hotel's ice track: its walls carry a sled round each bend at
+and the Cup. **The Old Run** (after Ember Peak) is a grand hotel's ice track: its walls carry a sled round each bend at
 the height its speed settles it, and the glaze high on the outside wall is the fast line, the slush in the floor
-the safe one. **Gullhaven** (from 32) runs along a sea cliff: at each of nine gullies the path swings inland round
+the safe one. **Gullhaven** (after Sakura Ridge) runs along a sea cliff: at each of nine gullies the path swings inland round
 the gully's head, and a rider who pops off the corniced lip instead is held over the mouth by the sea wind and paid
-for the landing. **Gablefall** (from 8) is a hill town so snowed in that its roofs are the way down: each roof a
+for the landing. **Gablefall** (after Frostfang) is a hill town so snowed in that its roofs are the way down: each roof a
 step under the last, the alleys hopped, the street below the slow way and its corner drifts the way back up. Each
 new mountain's other hour opens on an Almanac page of its own, and its mirror when its home riders are beaten.
 
@@ -173,7 +173,7 @@ Hold the action to crouch (deeper carve, tuck); hold it while steering hard to d
 pop. In the air, steer to spin; press with the steer to a side to grab that side, or with it centred and
 hold to flip (press, then steer, for a flip that spins). Let go of a grab, or tap the action, just before
 touchdown (when the ring on the snow flashes gold) for a perfect landing. A deep grab warns with a ring round
-the sled's shadow: still held at touchdown on a big flight, it is a fall. P pauses.
+the sled's shadow: still held at touchdown on a big flight, it is a fall. P pauses; R holds the run to restart it, and R again restarts.
 
 Gamepad: either stick or the d-pad steers; A or the right trigger is the button; X, B, a bumper or the left
 trigger spends the lantern; Start pauses. The menus follow the stick and the d-pad, A chooses, B goes back. The

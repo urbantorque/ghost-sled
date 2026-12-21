@@ -8434,3 +8434,31 @@ for each run, set pieces as the peaks, and room on the GPU spent on a sharper pi
        first opened in a session, as before this change (412, 428).
      - *Machine:* on battery until about 12:40, one job at a time; no event 41, 1001 or 6008 from 08:00 to 12:37.
      - *Still the owner's:* the people pass, Safari and iPhones, and the CrazyGames upload, now of this zip.
+497. **The greenlight review: five changes to the first ten minutes** (21 December, branch `greenlight-review`, not merged
+     or published). An outside read of the live game: it looks far better than its category and loses a new player
+     where it matters, in the first run and just after it.
+     - *A finish opens the next mountain* (`unlock.ts`). It was ghosts beaten alone, 4 for Frostfang, so a rider who took
+       five minutes to reach the line last was told "0 of 4". Ghosts beaten still open mountains as before, unsaid, and
+       an old save is credited with its past finishes. The Twelve still open Lanternfall. Replaces the ghosts' count on
+       the title, the results and Details (round 10, and 12's goal line).
+     - *The pitch says what the ghosts are.* The tagline called them other players' runs; they are bots' records. Now
+       "Race the mountain's ghosts. Send yours to a friend."
+     - *Restart*, on the pause card and on R (R holds the run, R again takes it). The same mood, event and field. No ad,
+       no reveal, nothing settled. Never in a Long Night, nor from under a sheet over the card.
+     - *The course under the clock*: a strip with the stage ends, a dot a ghost and yours. A run said nothing of how far
+       was left until its last 300 m.
+     - *Challenge a Friend on the front of the results* after a new best over the line, a first finish too. It was two
+       levels down, and it is the only way one player meets another.
+     - *The lab* (`scripts/playtest/gl-career.ts`, three seeds each of the novice and the clumsy pilot): all six open
+       Frostfang on run 1, where the ghosts' count alone would have opened it for one. Six runs open every mountain but
+       Lanternfall: about 13 minutes for the novice, 29 to 30 for the clumsy.
+     - *In the browser*, headless Chrome, the built game: a cold first run to the line by a weak rider, the link copied
+       and opened in a fresh tab, Frostfang ridden; Restart by key and by button, through a mood and an event; the pause
+       card at 800x450, 907x510, 1920x1080 and a phone both ways; the results' foot at nine sizes. Found and fixed: R
+       restarting from under Settings, and the foot's words running over their button on a phone 320 px wide.
+     - *Checked:* tsc clean; the suite green, 3,284 tests and 4 expected fails. The console clean but for the SDK's own
+       notice that a start within a second of a stop is held back a second. Not done: the release packed, a real phone,
+       Safari or Firefox.
+     - *Known:* a weak rider's first run is still about five minutes; seven mountains now open in as little as 13 minutes,
+       so the medals and the ladder must carry the rest; the director's mid-run unlock tease (`unlockLadder`) is still
+       there and still never fed. Not in this lane: no person has played it, and nobody has judged the sound.

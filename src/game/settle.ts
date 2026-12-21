@@ -7,6 +7,7 @@ import type { GhostRole } from './beats';
 import { medalWord } from '../ui/deck/names';
 import { poolTime } from './field';
 import type { PoolGhostData } from './ghostdata';
+import { openByFinish, unlockMark } from './unlock';
 import { tr } from '../ui/deck/results';
 
 // Settling a run into the save: the run count, ghosts passed, lifetime stats, missions and the
@@ -36,8 +37,8 @@ export interface SettleResult {
   missions: MissionResult[];
   /** Gifts newly credited for missions by this call (0 on a re-settle that finished nothing new). */
   missionReward: number;
-  /** Lifetime ghosts passed before this call credited its passes (for unlock checks). */
-  passedBefore: number;
+  /** How far up the unlock ladder the save stood before this call (unlock.ts unlockMark). */
+  markBefore: number;
   /** A Daily Mountain run: the medal it earned, today's best medal, the day streak and the results
    *  line ("Daily: Silver. Gold at 2:31.4.", null without thresholds). */
   daily?: DailyOutcome;
@@ -399,12 +400,14 @@ export function settleGrudge(atStart: Grudge | null, o: GrudgeOutcome): { grudge
  */
 export function settleRun(d: SaveData, sum: RunSummary, prior: Settlement | null, key?: string, medals?: MedalThresholds | null): SettleResult {
   if (!prior) d.runs++;
-  const passedBefore = d.ghostsPassed;
+  const markBefore = unlockMark(d);
   d.ghostsPassed += Math.max(0, sum.ghostsPassed - (prior?.passed ?? 0));
+  // A finish opens the next mountain (unlock.ts), whatever place it took.
+  if (sum.finished) openByFinish(d, key ?? sum.mountain);
   // Missions refill from the biomes open now, so a mountain this run unlocked joins the rotation.
   const missionsBefore = prior ? prior.missionsBefore : clone(d.missions);
   d.missions = clone(missionsBefore);
-  const m = applyRun(d.missions, sum, { unlockedBiomes: unlockedBiomes(d.ghostsPassed), slots: missionSlots(d.runs) });
+  const m = applyRun(d.missions, sum, { unlockedBiomes: unlockedBiomes(unlockMark(d)), slots: missionSlots(d.runs) });
   const missionReward = Math.max(0, m.reward - (prior?.missionReward ?? 0));
   d.gifts += missionReward;
   d.lifetimeGifts += missionReward;
@@ -445,7 +448,7 @@ export function settleRun(d: SaveData, sum: RunSummary, prior: Settlement | null
     },
     missions: m.views,
     missionReward,
-    passedBefore,
+    markBefore,
     daily,
     cup,
   };

@@ -1085,11 +1085,11 @@ describe('run 2’s set pieces read', () => {
     const ghost = { id: 1, name: 'Bram Oakhollow', kind: 'pool', dx: 0 };
     r.router.handle([
       { tick: 3, type: 'raceCall', ghost, word: 'rematch', sr: '', goal: { time: 143.6 } } as unknown as Beat,
-      { tick: 4, type: 'goal', goal: { kind: 'unlock', key: 'k', n: 2, of: 4, text: 'Frostfang' }, kind: 'pool' } as unknown as Beat,
+      { tick: 4, type: 'goal', goal: { kind: 'unlock', key: 'k', name: 'Pinecrest', text: 'Frostfang' }, kind: 'pool' } as unknown as Beat,
     ]);
     expect(r.of('notices.race')).toEqual([
       ['notices.race', 'Beat Bram Oakhollow', 'pool', '2:23.6', 'Bram Oakhollow', true],
-      ['notices.race', 'Beat 2\u00a0more ghosts', 'pool', 'Frostfang opens', undefined, true],
+      ['notices.race', 'Reach the finish', 'pool', 'Frostfang opens', undefined, true],
     ]);
     // (No pay carried, a run without the window: the result alone, no "Lantern lit" of the router's own.)
     expect(done(2, [mo('rings', 'won', 3, 3)])).toEqual(['All three rings']);
@@ -2690,7 +2690,7 @@ describe("The critics' recheck (q1)", () => {
   });
 
   // Round 12 (q2, the critics' recheck v7): the goal's card through the real router, Notices and Voice.
-  const goalBeat = (): Beat => ({ type: 'goal', tick: ++tick, goal: { kind: 'unlock', key: 'k', n: 2, of: 4, text: 'Frostfang' }, kind: 'pool' }) as unknown as Beat;
+  const goalBeat = (): Beat => ({ type: 'goal', tick: ++tick, goal: { kind: 'unlock', key: 'k', name: 'Pinecrest', text: 'Frostfang' }, kind: 'pool' }) as unknown as Beat;
   const cardText = (s: ReturnType<typeof sit>): string => {
     const c = s.notices.current as unknown as FakeEl | null;
     return c ? text(c) : '';
@@ -2706,7 +2706,7 @@ describe("The critics' recheck (q1)", () => {
     s2.step();
     // (It holds the slot while it asks: Notices.cur, with no element.)
     const cur = (s2.notices as unknown as { cur: { spec: Parameters<typeof cardAsk>[0]['spec']; pri: number; key: string; at: number; asking?: boolean } | null }).cur;
-    const item = cur && cur.asking === true && /Beat 2\s+more ghosts/.test(cur.key + JSON.stringify(cur.spec)) ? cur : undefined;
+    const item = cur && cur.asking === true && /Reach the finish/.test(cur.key + JSON.stringify(cur.spec)) ? cur : undefined;
     expect(item).toBeTruthy();
     const ask = cardAsk(item as NonNullable<typeof item>, (item as NonNullable<typeof item>).at);
     expect([ask.rank, ask.wait, ask.dest]).toEqual([RANK.raceCard, 3000, DEST.results]);
@@ -2714,13 +2714,13 @@ describe("The critics' recheck (q1)", () => {
     let droppedAt = -1;
     while (s2.t() < at + 3600) {
       s2.step();
-      if (/Beat 2\s+more ghosts/.test(cardText(s2))) seen = true;
-      if (droppedAt < 0 && voice.drops.some((d) => /Beat 2\s+more ghosts/.test(d.words))) droppedAt = s2.t() - at;
+      if (/Reach the finish/.test(cardText(s2))) seen = true;
+      if (droppedAt < 0 && voice.drops.some((d) => /Reach the finish/.test(d.words))) droppedAt = s2.t() - at;
     }
     expect(seen).toBe(false);
     expect(droppedAt).toBeGreaterThanOrEqual(2950);
     expect(droppedAt).toBeLessThan(3200);
-    expect(voice.drops.find((d) => /Beat 2\s+more ghosts/.test(d.words))?.dest).toBe(DEST.results);
+    expect(voice.drops.find((d) => /Reach the finish/.test(d.words))?.dest).toBe(DEST.results);
   });
 
   // Round 12 (q2, the critics' recheck v5): a start call naming another rider, then the goal's card, after the reveal and
@@ -2744,7 +2744,7 @@ describe("The critics' recheck (q1)", () => {
         s.step();
         const w = cardText(s);
         if (callAt < 0 && /Catch Old Wren/.test(w)) callAt = s.t() - t0;
-        if (goalAt < 0 && /Beat 2\s+more ghosts/.test(w)) goalAt = s.t() - t0;
+        if (goalAt < 0 && /Reach the finish/.test(w)) goalAt = s.t() - t0;
       }
       expect(callAt, String(tail)).toBeGreaterThan(0);
       expect(goalAt, String(tail)).toBeGreaterThan(0);

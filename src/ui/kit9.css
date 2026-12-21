@@ -693,10 +693,24 @@
 }
 
 .gs9-pause .gs9-b-primary {
-  width: 100%;
   min-height: 56px;
   justify-content: flex-start;
   font-size: var(--fs-l);
+}
+
+/* Resume, and Restart beside it (the greenlight review); where both do not fit, Restart takes its own row. */
+.gs9-pause-go {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-3);
+}
+
+.gs9-pause-go > .gs9-b-primary {
+  flex: 3 1 auto;
+}
+
+.gs9-pause-go > .gs9-b-secondary {
+  flex: 1 1 auto;
 }
 
 .gs9-pause-acts {

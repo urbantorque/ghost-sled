@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { ROSTER, riderByKey } from '../src/bot/roster';
 import { type FieldInput, pickField } from '../src/game/field';
 import type { PoolGhostData } from '../src/game/ghostdata';
-import { nextUnlock, unlockCrossed, unlockTease } from '../src/game/progress';
+import { nextUnlock } from '../src/game/progress';
 import { type SaveData, defaultSave, merge } from '../src/game/save';
 
 /** A stored blob read back the way SaveStore reads one. */
@@ -188,25 +188,20 @@ describe('Lanternfall opens by The Twelve, not by ghosts passed', () => {
     expect(lockText({ ghostsPassed: 0, twelve: everyoneBut('crown') }, lantern)).toBe('');
   });
 
-  it('the other mountains still open by ghosts passed', () => {
+  it('the other mountains open by a finish on the one before, and still by ghosts passed', () => {
+    expect(mountainOpen({ ghostsPassed: 0, opened: 4 }, MOUNTAINS[1])).toBe(true);
     expect(mountainOpen({ ghostsPassed: 3 }, MOUNTAINS[1])).toBe(false);
     expect(mountainOpen({ ghostsPassed: 4 }, MOUNTAINS[1])).toBe(true);
-    // (Round 10, wave B: "Overtake", the results' verb for the same count.) (Round 11, clear4: "Beat", the results'
-    // word since round 11, "You beat 2 ghosts to the line".)
-    expect(lockText({ ghostsPassed: 3 }, MOUNTAINS[1])).toBe('Beat 1\u00a0more ghost to unlock');
-    expect(lockText({ ghostsPassed: 1 }, MOUNTAINS[1])).toBe('Beat 3\u00a0more ghosts to unlock');
+    // (The lock says the finish alone: one rule to read.)
+    expect(lockText({ ghostsPassed: 3 }, MOUNTAINS[1])).toBe('Finish Pinecrest to unlock');
+    expect(lockText({ ghostsPassed: 0 }, MOUNTAINS.find((m) => m.id === 'gullhaven')!)).toBe('Finish Sakura to unlock');
   });
 
-  it('the ghost ladder never names the finale: no "next unlock", no mid-run pop, no tease', () => {
+  it('the ladder never names the finale as the next unlock', () => {
     // (Round 9: past every mountain the ladder opens, Gullhaven's 32 the last before the finale.)
     const d = { ...defaultSave('Rider'), runs: 9, ghostsPassed: 34 };
     d.ownedSleds = [0, 1, 2, 3, 4, 5];
     expect(nextUnlock(d)?.kind).not.toBe('mountain');
-    expect(unlockCrossed(40, 60)).toBeNull();
-    expect(unlockTease(47)).toBeNull();
-    // The four it does name are untouched.
-    expect(unlockCrossed(3, 4)?.id).toBe('frostfang');
-    expect(unlockTease(23)).toBe('1\u00a0more opens Sakura Ridge');
   });
 });
 

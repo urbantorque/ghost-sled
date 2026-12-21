@@ -38,15 +38,15 @@ function board(times: Array<[string, number]>): Board {
 }
 
 describe('the run’s one goal', () => {
-  it('a fresh save’s first run: the ghosts that open Frostfang, all four to beat', () => {
+  it('a fresh save’s first run: finish Pinecrest, which opens Frostfang', () => {
     const g = runGoal(save(), input());
-    expect(g).toMatchObject({ kind: 'unlock', id: 'frostfang', n: 4, of: 4, text: 'Frostfang' });
+    expect(g).toMatchObject({ kind: 'unlock', id: 'frostfang', name: 'Pinecrest', text: 'Frostfang' });
   });
 
-  it('a first finish names only what the run showed: the next mountain’s ghosts, never a grudge (D1)', () => {
+  it('a first run names only what it showed: the next mountain, never a grudge (D1)', () => {
     const d = save({ runs: 1, ghostsPassed: 1 });
     const g = runGoal(d, input({ grudge: { name: 'Snowdrop', time: null } }));
-    expect(g).toMatchObject({ kind: 'unlock', n: 3, of: 4 });
+    expect(g).toMatchObject({ kind: 'unlock', id: 'frostfang' });
   });
 
   it('a rider the player called, then a rematch, then the grudge', () => {
@@ -66,7 +66,7 @@ describe('the run’s one goal', () => {
   });
 
   it('the rider above you on the ladder, within reach, is the goal, by name, and is the one the field must ride', () => {
-    const d = save({ runs: 8, ghostsPassed: 9, best: { pinecrest: { score: 1, distance: 4560, record: '', time: 130 } }, recent: [recent('pinecrest', 130)] });
+    const d = save({ runs: 8, best: { pinecrest: { score: 1, distance: 4560, record: '', time: 130 } }, recent: [recent('pinecrest', 130)] });
     const b = board([
       ['Quick', 120],
       ['Swift Kenji', 128.8],
@@ -80,13 +80,13 @@ describe('the run’s one goal', () => {
     expect(goalPromiseOf(g, 'pinecrest', { rematch: null, called: null, rung })).toEqual({ key: 'pinecrest', name: 'Swift Kenji', score: 1000, record: 'rec-Swift Kenji' });
     expect(goalPromiseOf(g, 'pinecrest', { rematch: null, called: null, rung, withheld: ['Swift Kenji'] })).toBeNull();
     expect(runGoal(d, input({ board: b, withheld: ['Swift Kenji'] }))?.kind).not.toBe('rider');
-    // (Out of reach, 2 s or more: not the goal. The next mountain's ghosts are.)
+    // (Out of reach, 2 s or more: not the goal. The next mountain is.)
     const far = board([['Quick', 120]]);
     expect(runGoal(d, input({ board: far }))?.kind).toBe('unlock');
   });
 
   it('a mission close to done from the save’s fourth run, on a mountain that serves it', () => {
-    const base = save({ ghostsPassed: 9 });
+    const base = save();
     base.missions = { ...base.missions, active: [{ id: 'dist800', tier: 0, best: 750 } as never] };
     const d = (runs: number): SaveData => ({ ...base, runs, recent: [{ ...recent('pinecrest', null), s: { finished: false, distance: 750, ghostsPassed: 0 } }] });
     // (50 m short of 800: within 15%, and a recent run came that close.)
@@ -125,7 +125,7 @@ function card(id: string, name: string, over: Partial<MountainCard> = {}): Mount
 
 function title(over: Partial<TitleModel> = {}): TitleModel {
   return {
-    mountains: [card('pinecrest', 'Pinecrest'), card('frostfang', 'Frostfang Glacier', { locked: true, unlockText: 'Beat 3 more ghosts to unlock' })],
+    mountains: [card('pinecrest', 'Pinecrest'), card('frostfang', 'Frostfang Glacier', { locked: true, unlockText: 'Finish Pinecrest to unlock' })],
     selected: 'pinecrest',
     daily: { key: DAY, best: 0, ready: true },
     best: 0,
@@ -213,15 +213,17 @@ describe('a rival called here, and the results’ rematch', () => {
 });
 
 describe('Ride names the goal', () => {
-  it('on a first visit: the ghosts that open Frostfang, never the mountain alone', () => {
-    const r = titleRide(title({ firstVisit: true, ghostsPassed: 0, goal: { kind: 'unlock', key: 'pinecrest', id: 'frostfang', n: 4, of: 4, text: 'Frostfang' } }));
-    expect(plain(r.why)).toBe('Beat 4 ghosts to open Frostfang');
+  it('on a first visit: the finish that opens Frostfang, said once', () => {
+    const r = titleRide(title({ firstVisit: true, ghostsPassed: 0, goal: { kind: 'unlock', key: 'pinecrest', id: 'frostfang', name: 'Pinecrest', text: 'Frostfang' } }));
+    expect(plain(r.why)).toBe('Finish Pinecrest to open Frostfang');
+    expect(titleAim(title({ firstVisit: true }))).toBeNull();
   });
 
-  it('the ghosts still to beat, and the quiet line says how many are beaten so far', () => {
-    const m = title({ goal: { kind: 'unlock', key: 'pinecrest', id: 'frostfang', n: 3, of: 4, text: 'Frostfang' } });
-    expect(plain(titleRide(m).why)).toBe('Beat 3 more ghosts to open Frostfang');
-    expect(plain(titleAim(m).text)).toBe('1 of 4 ghosts beaten so far');
+  it('the quiet line leaves the next mountain to Ride when Ride opens it, and names it when it does not', () => {
+    const m = title({ goal: { kind: 'unlock', key: 'pinecrest', id: 'frostfang', name: 'Pinecrest', text: 'Frostfang' } });
+    expect(plain(titleRide(m).why)).toBe('Finish Pinecrest to open Frostfang');
+    expect(titleAim(m)?.text ?? '').not.toContain('Frostfang');
+    expect(titleAim(title())?.text).toBe('Finish Pinecrest to open Frostfang Glacier');
   });
 
   it('a grudge, by what to do (the old pattern never matched the greeting and never fired)', () => {

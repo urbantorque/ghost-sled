@@ -174,8 +174,7 @@ export const DETAILS = {
   'details.league': 'Your league place: {place}.',
   'details.streak': '{n} days in a row.',
   'details.spare': 'You earned a spare day. It saves your streak if you miss one.',
-  // (Round 11, clear3: beaten to the line, as the results count it.)
-  'details.next.mountain': { one: 'Beat 1 more ghost to the line to open {mountain}.', other: 'Beat {n} more ghosts to the line to open {mountain}.' },
+  'details.next.mountain': 'Finish {from} to open {mountain}.',
   'details.next.sled': 'The {sled} costs {price} gifts. {left} more to go.',
   'details.next.sledLeft': 'The {sled}: {left} gifts to go.',
   // (Round 10, wave B: "ready in the garage" read as given; three reader rounds asked.)

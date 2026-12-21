@@ -11,6 +11,7 @@ import { tr } from '../ui/deck/results';
 import { tt } from '../ui/deck/title';
 import { nb } from '../ui/words';
 import { clock } from './standing';
+import { nextMountain, openerOf } from './unlock';
 import { mountainName, mountainShort, nm } from '../ui/deck/names';
 import { raceName } from '../ui/deck/twelve';
 
@@ -63,7 +64,7 @@ export interface NextGoal {
   /** Round 9: a contract another mountain serves (false): Run Again rides this one, so the button names one served here
    *  first. Absent: served wherever you ride. */
   here?: boolean;
-  /** Round 10: a level's number (a page's goal), for the reason's words. Round 12: an unlock's ghosts still to beat. */
+  /** Round 10: a level's number (a page's goal), for the reason's words. */
   n?: number;
   /** Round 11 (teach1): XP is not named yet (game/reached.ts XP_RUN): the reason says the level alone. */
   bare?: boolean;
@@ -137,6 +138,9 @@ function contractInReach(c: Contract, recent: readonly RecentRun[]): boolean {
   });
 }
 
+/** How near the next mountain reads beside the other goals (a gap of 0 is there, 1 far off): one finish away. */
+const UNLOCK_GAP = 0.1;
+
 /** Every goal the card could name after a run, with its reach. */
 export function nextGoals(d: SaveData, ctx: GoalContext): NextGoal[] {
   const out: NextGoal[] = [];
@@ -147,14 +151,12 @@ export function nextGoals(d: SaveData, ctx: GoalContext): NextGoal[] {
     const ts = recent.filter((r) => r.k === key && r.t !== null).map((r) => r.t as number);
     return ts.length ? Math.min(...ts) : null;
   };
-  // (Round 10: the next mountain by ghosts passed, a goal every run serves: in reach when a recent run passed as many as
-  // are left, as the career harness judges it (scripts/playtest/r8career.ts, its 'unlock'). On a first finish it is the
-  // only goal, and always the reason.)
-  const nextMtn = MOUNTAINS.filter((m) => !m.finale && m.unlockGhosts > d.ghostsPassed).sort((a, b) => a.unlockGhosts - b.unlockGhosts)[0];
-  if (nextMtn) {
-    const left = nextMtn.unlockGhosts - Math.max(0, d.ghostsPassed);
-    const most = Math.max(0, ...sums.map((s) => (typeof s.ghostsPassed === 'number' ? s.ghostsPassed : 0)));
-    out.push({ kind: 'unlock', text: tr('results.reason.ghosts', { n: left, mountain: mountainShort(nextMtn.id) }), short: '', reachable: firstFinish(d.runs) || left <= most, gap: left / Math.max(1, nextMtn.unlockGhosts) / 2, names: [mountainName(nextMtn.id)], n: left, id: nextMtn.id });
+  // (The next mountain, a goal only on the one whose finish opens it: unlock.ts. Always in reach: any finish does it. On a
+  // first finish it is the only goal, and always the reason.)
+  const next = nextMountain(d);
+  if (next && MOUNTAINS[ctx.mi]?.id === next.from.id) {
+    const { mountain: to, from } = next;
+    out.push({ kind: 'unlock', text: tr('results.reason.finish', { from: mountainShort(from.id), mountain: mountainShort(to.id) }), short: '', reachable: true, gap: UNLOCK_GAP, names: [mountainName(to.id)], id: to.id });
   }
   if (firstFinish(d.runs)) return out;
   // 1. A rematch.
@@ -346,17 +348,14 @@ export interface RunGoal {
   kind: RunGoalKind;
   /** The run's key ('pinecrest', a mirror's): a goal belongs to the mountain it was chosen for. */
   key: string;
-  /** A rider goal's rider; why they ride (the player called them, a rematch, the ladder's rung above). */
+  /** An unlock's mountain to finish; a rider goal's rider; why they ride (the player called them, a rematch, the ladder's rung above). */
   name?: string;
   why?: 'called' | 'rematch' | 'rung';
   /** The time to beat, seconds: the rider's here, or your best. */
   time?: number;
   /** A mission's id; the mountain an unlock opens. */
   id?: string;
-  /** An unlock's ghosts still to beat, and all it takes. */
-  n?: number;
-  of?: number;
-  /** A mission's words ("Ride 2,000 m in one run"); how far from it ("12 m short"). */
+  /** An unlock's mountain that opens; a mission's words ("Ride 2,000 m in one run"); how far from it ("12 m short"). */
   text?: string;
   short?: string;
   /** A best set under the rules before round 12's window (save.ts oldRules), marked until beaten. */
@@ -402,7 +401,8 @@ export function runGoal(d: SaveData, i: RunGoalInput): RunGoal | null {
   const unlock = goals.find((g) => g.kind === 'unlock');
   const unlockGoal = (g: NextGoal): RunGoal => {
     const m = MOUNTAINS.find((x) => x.id === g.id);
-    return { kind: 'unlock', key: k, id: g.id, n: g.n ?? 0, of: m?.unlockGhosts ?? g.n ?? 0, text: g.id ? mountainShort(g.id) : '' };
+    const from = m ? openerOf(m) : null;
+    return { kind: 'unlock', key: k, id: g.id, name: from ? mountainShort(from.id) : '', text: g.id ? mountainShort(g.id) : '' };
   };
   // (D1: a save's first finish names only what the run showed: the next mountain's ghosts.)
   if (firstFinish(d.runs) && unlock) return unlockGoal(unlock);
@@ -498,8 +498,7 @@ export function runGoalWords(g: RunGoal): string | null {
     case 'mission':
       return g.text ? tt('title.ride.goalMission', { text: g.text.charAt(0).toLowerCase() + g.text.slice(1) }) : null;
     case 'unlock':
-      // ("more" once some are beaten: a fresh save's first run beats its first four.)
-      return tt((g.of ?? 0) > (g.n ?? 0) ? 'title.ride.goalGhosts' : 'title.ride.goalGhostsFirst', { n: g.n ?? 0, mountain: g.text ?? '' });
+      return tt('title.ride.goalFinish', { from: g.name ?? '', mountain: g.text ?? '' });
     case 'best':
       return g.time ? tt(g.old ? 'title.ride.goalBestOld' : 'title.ride.goalBest', { time: clock(g.time) }) : null;
     case 'first':

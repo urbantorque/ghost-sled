@@ -13,7 +13,7 @@ import { tr as trAd } from './deck/platform';
 import { DETAILS, td } from './deck/details';
 import { prizeWords } from './deck/books';
 import { tr } from './deck/results';
-import { medalWord } from './deck/names';
+import { medalWord, mountainShort } from './deck/names';
 import { tm } from './deck/missions';
 import { DAILY_FROM_RUNS, firstFinish, shortMountain } from '../game/goals';
 import { LANDING_RUN, reachAt, xpNamed } from '../game/reached';
@@ -283,7 +283,8 @@ export class Results {
         },
         paid: () => this.pay(m),
         photo: this.hd.onPhoto ? () => this.hd.onPhoto?.() : undefined,
-        sendBack: m.canChallenge && m.sendItBack === true ? () => this.hd.onChallenge() : undefined,
+        // (The greenlight review: and a new best over the line, a first finish with it, is the run worth sending.)
+        sendBack: m.canChallenge && (m.sendItBack === true || m.finish?.newBest === true) ? () => this.hd.onChallenge() : undefined,
         // (Round 10: the garage from the second run, until an offer of gifts stands where it would. Once one has stood on
         // these results, its answer keeps the slot and the garage waits for the next results: the foot keeps its four
         // buttons and the card does not jump, DECISIONS 423.)
@@ -697,7 +698,7 @@ function detailsBody(body: HTMLElement, m: ResultsModel, ctx: Ctx, hd: UIHandler
   const u = m.nextUnlock ?? null;
   // (Round 11, clear3: by the name the results and the title give it: "Frostfang Glacier" here beside "Frostfang opened" read as
   // two places.)
-  if (u?.kind === 'mountain') lines.push(notP(td('details.next.mountain', { n: Math.max(1, u.need - Math.min(u.have, u.need)), mountain: shortMountain(u.name) })));
+  if (u?.kind === 'mountain') lines.push(notP(td('details.next.mountain', { from: mountainShort(u.from), mountain: shortMountain(u.name) })));
   else if (u?.kind === 'sled' && !first) {
     // (The garage's price, which nextUnlock carries since the shop lane; sim/sleds.ts keeps an older one.)
     // (The garage's price, which nextUnlock carries for a sled.)

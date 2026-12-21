@@ -4,9 +4,10 @@ import { MOUNTAINS, type MountainDef } from '../sim/mountains';
 import type { FieldPick } from './field';
 import type { PoolGhostData } from './ghostdata';
 import { type Standing, aheadOf, clock, marginPhrase } from './standing';
+import { type UnlockSave, openerOf, unlockMark } from './unlock';
 import { tt } from '../ui/deck/title';
 import { tw } from '../ui/deck/twelve';
-import { mountainName as nameOf } from '../ui/deck/names';
+import { mountainName as nameOf, mountainShort } from '../ui/deck/names';
 // (Round 10, the load lane: the times below are read from the pools' index, every rider without the record, not the
 // eight pool files: those are a chunk each now, fetched for a run (pools.ts). Round 9's new mountains are in it for
 // the album's rival stickers there, riderTimeOn; none of The Twelve calls one home.)
@@ -130,20 +131,22 @@ export function lanternfallOpen(t: TwelveSave | undefined): boolean {
 }
 
 /** Whether a named mountain is open to ride: the finale by The Twelve or by its Almanac page (round 8, almanac.ts
- *  LANTERNFALL_PAGE: a rider stuck on the eleventh duel still sees the finale's world), the others by ghosts passed.
+ *  LANTERNFALL_PAGE: a rider stuck on the eleventh duel still sees the finale's world), the others by a finish on the
+ *  mountain before them (unlock.ts), or by ghosts passed.
  *  Riding it is not the King's duel: that still waits for eleven of The Twelve (nextDuel). */
-export function mountainOpen(d: { ghostsPassed: number; twelve?: TwelveSave; rank?: { xp: number; claimed: number } }, m: Pick<MountainDef, 'unlockGhosts' | 'finale'>): boolean {
-  return m.finale ? lanternfallOpen(d.twelve) || almanacOpens(d, 'lanternfall') : d.ghostsPassed >= m.unlockGhosts;
+export function mountainOpen(d: UnlockSave & { twelve?: TwelveSave; rank?: { xp: number; claimed: number } }, m: Pick<MountainDef, 'unlockGhosts' | 'finale'>): boolean {
+  return m.finale ? lanternfallOpen(d.twelve) || almanacOpens(d, 'lanternfall') : unlockMark(d) >= m.unlockGhosts;
 }
 
 /** What a locked mountain's card says ("to unlock" is the card's own word for the lock). */
-export function lockText(d: { ghostsPassed: number; twelve?: TwelveSave }, m: Pick<MountainDef, 'unlockGhosts' | 'finale'>): string {
+export function lockText(d: UnlockSave & { twelve?: TwelveSave }, m: Pick<MountainDef, 'id' | 'unlockGhosts' | 'finale'>): string {
   if (mountainOpen(d, m)) return '';
   if (m.finale) {
     return tt('title.lock.twelve', { n: TWELVE_GATE - gateCount(d.twelve), lvl: LANTERNFALL_LEVEL });
   }
   // (ui/title.ts reads these words back for the quiet line: the deck's title.lock entries.)
-  return tt('title.lock.ghosts', { n: m.unlockGhosts - d.ghostsPassed });
+  const from = openerOf(m);
+  return from ? tt('title.lock.finish', { from: mountainShort(from.id) }) : '';
 }
 
 /** What rides next in the campaign. */

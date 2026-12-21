@@ -9,6 +9,7 @@ export const KEYS = {
   'key.enter': 'Enter',
   'key.backspace': 'Backspace',
   'key.p': 'P',
+  'key.r': 'R',
   'key.start': 'Start',
   'key.a': 'A',
   'key.b': 'B',

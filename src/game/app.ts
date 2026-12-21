@@ -31,12 +31,13 @@ import { reduced } from '../ui/motion';
 import { RESULTS_TIMING, REVEAL_TIMING } from '../ui/timing';
 import { TRAVEL_TIMING } from '../ui/title';
 import { forgetSeatedPortraits, prewarmSledPortraits, setSledPortraits } from '../ui/portraits';
-import type { AlmanacModel, GarageShelf, GhostKind, HintKind, HudModel, MountainCard, PaintCard, ResultsModel, ResultsSpine, TitleDoor, TitleIntro, TitleSpine, LanternTownView, SettingsModel, TitleModel, TitleTrial, TitleTwelve, TwelveRung } from '../ui/contract';
+import type { AlmanacModel, GarageShelf, GhostKind, HintKind, HudModel, MountainCard, PaintCard, PauseRestart, ResultsModel, ResultsSpine, TitleDoor, TitleIntro, TitleSpine, LanternTownView, SettingsModel, TitleModel, TitleTrial, TitleTwelve, TwelveRung } from '../ui/contract';
 import { CRASH_PACK_MAX_MS, CRASH_PACK_NEAR_M, CRASH_RESULTS_MS, CRASH_RESULTS_REDUCED_MS, FINISH_SKIP_MS, IDLE_FEEL, finishWaitMs } from './beats';
 import { type OldLink, linkLine, linkMountain, readChallengeLink, targetZ } from './challenge';
 import type { Director } from './director';
 import { anchorFor, fieldCount, finishZOfKey, pickField, recentFor } from './field';
 import { duelsOn, liveRules, recordRules, trialRules } from './windowrules';
+import { unlockMark } from './unlock';
 import { PoolGhostData } from './ghostdata';
 import { GhostEntry, GhostManager, GhostPose, RaceEvent, emptyPose, jobsMayFinish, jobsWait, realStanding, trackStanding } from './ghosts';
 import { type CupMountain, type RideMountain, cupChaos, cupMountain, weekKey, weekNumber } from './cup';
@@ -58,7 +59,7 @@ import { intensity } from './intensity';
 import { InputController, QUICK_KEY_RAMP, startsFromMenu } from './input';
 import { FixedLoop } from './loop';
 import { type MissionCtx, type MissionResult, type MissionState, RunSummary, missionViews, swapMission, unlockedBiomes } from './missions';
-import { beatenOverRuns, bestPayFor, challengeShareTitle, crashLine, dailyHook, doubledGifts, ellipsize, friendLine, liveMissionViews, missionsCrossed, nextUnlock, resultsRaceLine, runAgainLabel, runPay, titleGreeting } from './progress';
+import { bestPayFor, challengeShareTitle, crashLine, dailyHook, doubledGifts, ellipsize, friendLine, liveMissionViews, missionsCrossed, nextUnlock, resultsRaceLine, runAgainLabel, runPay, titleGreeting } from './progress';
 import { ResolutionScaler, TierController, deviceClimbCeiling, guessTier } from './quality';
 import { Rumble } from './rumble';
 import { WARD_CURVE } from './timescale';
@@ -456,7 +457,7 @@ export class App {
   /** This mountain's graveyards (graveyards.ts): the cairns the world places and the director's beat. */
   private graves: Graveyard[] = [];
   /** Lifetime ghosts passed as the run started (the results' unlocks are this run's, revive or not). */
-  private passedAtStart = 0;
+  private markAtStart = 0;
   /** Held the button through a kicker's lip: the boosted-pop hint shows on the next approach. */
   private heldLip = false;
   /** Presentation time for shader bobs and wisps: scaled by the director's render scale in a run. */
@@ -593,6 +594,7 @@ export class App {
       onWatchReel: () => this.watchReel(),
       onHome: () => this.home(),
       onPause: (p) => this.setPaused(p),
+      onRestart: () => this.restart(),
       onSpirit: () => this.input.spiritTap(),
       onSelectMountain: (id) => this.selectMountain(id),
       // (Round 10: the travel veil holds while the new mountain compiles behind it, world.warm.)
@@ -1035,6 +1037,12 @@ export class App {
       this.askRide();
       this.audio.unlock();
       if (e.code === 'KeyP' && (this.phase === 'run' || this.paused)) this.setPaused(!this.paused);
+      // R holds the run with Restart in hand, and R again takes it: two presses, for it stands beside E, the boost.
+      if (e.code === 'KeyR' && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey && this.phase === 'run' && !this.photo && !this.night) {
+        // (Never from under a sheet over the card, its Settings or How to Ride: the run would go unseen.)
+        if (!this.paused) this.setPaused(true, true, 'first');
+        else if (this.ui.pauseOnTop) this.restart();
+      }
       // Riding home: Backspace, P (or Escape) goes straight back to the card. (Round 10: Backspace too, so nothing
       // needs Escape, which leaves fullscreen first on CrazyGames.)
       if ((e.code === 'Escape' || e.code === 'KeyP' || e.code === 'Backspace') && this.phase === 'home') this.endHome();
@@ -2389,8 +2397,8 @@ export class App {
   /** The beat between legs going on to the next (its own timer, a tap on it, or Run Again's key). */
   private nightGo: (() => void) | null = null;
 
-  /** Starts a run; returns whether a reveal card opens it. */
-  private startRun(): boolean {
+  /** Starts a run; returns whether a reveal card opens it. `again`: a Restart, under the sky the last one had. */
+  private startRun(again = false): boolean {
     const d = this.save.data;
     // ('go' belongs to a Ride: only ride() sets it, just before this.)
     const go = this.goAfterReveal;
@@ -2436,6 +2444,8 @@ export class App {
     if (leg) chaos = leg.chaos;
     // A Trial is its week's sky, whoever rides and however often (trial.ts trialFor).
     if (trial) chaos = trial.chaos;
+    // (A Restart is the same run: its mood, its event and, by the roll's seed, its field. pickField.)
+    if (again) chaos = this.chaos;
     this.chaos = chaos;
     if (chaos.mood !== Mood.None) this.lastMood = chaos.mood;
     this.sessionRuns++;
@@ -2571,7 +2581,7 @@ export class App {
     this.gatesThisRun = [];
     this.masteryFresh = [];
     this.grudgeBeaten = false;
-    this.passedAtStart = d.ghostsPassed;
+    this.markAtStart = unlockMark(d);
     this.settlement = null;
     this.spineFacts = { tricks: [], charms: [], synergies: [], showdownsWon: 0, moments: [] };
     this.piecesAsked.clear();
@@ -2634,7 +2644,8 @@ export class App {
     // here: here it cost the click's frame 2 to 14 ms and stood over the last picture for the frames before the run's.)
     this.hudDue = d.runs + 1;
     this.runNoNow = d.runs + 1;
-    const moody = (chaos.mood !== Mood.None || chaos.event !== ChaosEvent.None) && d.runs > 0;
+    // (A Restart's reveal has been read.)
+    const moody = (chaos.mood !== Mood.None || chaos.event !== ChaosEvent.None) && d.runs > 0 && !again;
     const held = this.startHold;
     if (moody && held) {
       // (Round 11, first2: the reveal waits for the run's first gate, liftStart; its sounds come with it.)
@@ -2789,8 +2800,8 @@ export class App {
       grudgeAtStart: g ? { name: g.name, record: g.record, them: g.them ?? 1, streak: g.streak ?? 1 } : null,
       friend: goal ? { name: goal.name, distance: goal.standing.distance, time: goal.standing.time } : null,
       lifetimePassed: d.ghostsPassed,
-      // (Round 9: in the order they open, now that the Old Run opens at 18 after Sakura's 24 in MOUNTAINS.)
-      unlockLadder: MOUNTAINS.filter((m) => !m.finale && m.unlockGhosts > d.ghostsPassed).map((m) => ({ id: m.id, name: mountainName(m.id), biome: biomeForSeed(m.seed), need: m.unlockGhosts })).sort((a, b) => a.need - b.need),
+      // (A mountain opens at the line now, unlock.ts, so none is announced mid-run: the results say it.)
+      unlockLadder: [],
       missionsCrossed: () => this.missionsCrossedNow(),
       graveyards: this.graves,
       // A named mountain's authored set pieces; a Daily's or a Cup's biggest places.
@@ -2827,7 +2838,22 @@ export class App {
     const sum = this.summary();
     // (Round 11, clear3: passes kept, the ghost still behind you now, as the results will count them.)
     sum.ghostsPassed = Math.min(this.run ? this.keptPasses(this.run.sim, true) : 0, this.director.shownPasses.size);
-    return { state: this.settlement ? this.settlement.missionsBefore : d.missions, sum, ctx: { unlockedBiomes: unlockedBiomes(d.ghostsPassed) } };
+    return { state: this.settlement ? this.settlement.missionsBefore : d.missions, sum, ctx: { unlockedBiomes: unlockedBiomes(unlockMark(d)) } };
+  }
+
+  /** The course strip's feed (HudModel.course): the stage ends once a course, the ghosts read each frame into one array. */
+  private readonly strip: { marks: number[]; ghosts: number[] } = { marks: [], ghosts: [] };
+  private stripOf: Sim['course'] | null = null;
+
+  private courseStrip(sim: Sim): { marks: number[]; ghosts: number[] } {
+    const { stages, finishZ } = sim.course;
+    if (this.stripOf !== sim.course) {
+      this.stripOf = sim.course;
+      this.strip.marks = stages.slice(0, -1).map((s) => s.z1 / finishZ);
+    }
+    this.strip.ghosts.length = 0;
+    for (const t of this.ghosts.tracks) if (t.ready) this.strip.ghosts.push(Math.min(1, Math.max(0, this.ghosts.zAt(t, sim.tick) / finishZ)));
+    return this.strip;
   }
 
   private runAgain(): void {
@@ -2891,7 +2917,8 @@ export class App {
     const then = (): void => {
       this.againWaits = false;
       // (From the results or the crash beat, which may have turned into the results meanwhile; from the title, the title.)
-      const still = phase === 'title' ? this.phase === 'title' : this.phase === 'results' || this.phase === 'crashed';
+      // (A Restart, from the run it leaves.)
+      const still = phase === 'title' || phase === 'run' ? this.phase === phase : this.phase === 'results' || this.phase === 'crashed';
       if (still && this.run === run) this.startNext = go;
     };
     void ready.then(then, then);
@@ -2914,6 +2941,18 @@ export class App {
     return this.world.whenStartReady();
   }
 
+  /** The run you are in, from its start again (the greenlight review): left as Home leaves it, with nothing settled, and
+   *  with no ad. Never a Long Night's leg, whose lantern the legs before it filled. */
+  private restart(): void {
+    if (this.phase !== 'run' || this.night || this.photo || this.startNext || this.againWaits || this.ads.busy) return;
+    this.finalizeRun();
+    // (Held as it stands until the new run's first frame.)
+    this.paused = true;
+    this.ui.hidePause();
+    this.ui.hideHud();
+    this.startWhenReady(this.prepareCourse(this.mountain, false), () => this.startRun(true));
+  }
+
   private home(): void {
     if (this.ads.busy) return;
     this.finalizeRun();
@@ -2922,14 +2961,14 @@ export class App {
   }
 
   /** userInitiated=false means the tab was hidden: pause locally but leave the SDK state alone. */
-  private setPaused(p: boolean, userInitiated = true): void {
-    if (this.phase !== 'run') return;
+  private setPaused(p: boolean, userInitiated = true, restart: PauseRestart = 'on'): void {
+    if (this.phase !== 'run' || this.againWaits) return;
     this.paused = p;
     if (this.run) this.run.paused = p;
     this.input.releaseAll();
     if (p) {
       if (userInitiated) this.platform.gameplayStop();
-      this.ui.showPause(this.settingsModel(), this.missionsNow());
+      this.ui.showPause(this.settingsModel(), this.missionsNow(), this.night ? 'off' : restart);
     } else {
       this.ui.hidePause();
       this.last = performance.now();
@@ -3219,7 +3258,7 @@ export class App {
     this.input.enabled = true;
     this.input.releaseAll();
     this.last = performance.now();
-    if (show && p.from === 'pause' && this.phase === 'run' && this.paused) this.ui.showPause(this.settingsModel(), this.missionsNow());
+    if (show && p.from === 'pause' && this.phase === 'run' && this.paused) this.ui.showPause(this.settingsModel(), this.missionsNow(), this.night ? 'off' : 'on');
   }
 
   /** The run's card for a photo's corner: the mountain, the time (or how far the run has come), the place, the rider. */
@@ -3931,13 +3970,12 @@ export class App {
     const unlocked: string[] = [];
     const unlockedMountains: NonNullable<ResultsModel['unlockedMountains']> = [];
     // What this run unlocked, counted from the run's start: a revive's re-settle has already credited
-    // the first crash's passes (its passedBefore), and the card still belongs to this run's results.
-    const before = Math.min(settled.passedBefore, this.passedAtStart);
+    // the first crash's passes (its markBefore), and the card still belongs to this run's results.
+    const before = Math.min(settled.markBefore, this.markAtStart);
     for (const m of MOUNTAINS) {
-      if (!m.finale && before < m.unlockGhosts && d.ghostsPassed >= m.unlockGhosts) {
+      if (!m.finale && before < m.unlockGhosts && unlockMark(d) >= m.unlockGhosts) {
         unlocked.push(mountainName(m.id));
-        // (Round 11, clear4: and the ghosts that opened it, for the results card.)
-        unlockedMountains.push({ id: m.id, name: mountainName(m.id), biome: this.cardArt(m), tagline: mountainLine(m.id), ghosts: beatenOverRuns(d.ghostsPassed, m.unlockGhosts) });
+        unlockedMountains.push({ id: m.id, name: mountainName(m.id), biome: this.cardArt(m), tagline: mountainLine(m.id) });
       }
     }
     // The Twelve: a duel settles on every card of the run (a revive's second finish may win it), and the
@@ -4386,7 +4424,7 @@ export class App {
     const r = this.results;
     if (this.phase !== 'results' || !r?.spine?.swap || r.spine.swap.id !== id) return;
     const d = this.save.data;
-    if (!swapMission(d.missions, id, this.daily.tagline, { unlockedBiomes: unlockedBiomes(d.ghostsPassed) })) return;
+    if (!swapMission(d.missions, id, this.daily.tagline, { unlockedBiomes: unlockedBiomes(unlockMark(d)) })) return;
     this.save.flush();
     const was = r.spine.swap.text;
     const fresh = missionViews(d.missions).find((v) => !r.missions.some((o) => o.text === v.text));
@@ -5333,6 +5371,7 @@ export class App {
         distance: sim.distance,
         clock: (sim.finished ? sim.s.finishTick : sim.tick) / 60,
         stage: { index: Math.min(sim.stageTicks.length, stages.length - 1), of: stages.length, progress: Math.min(1, sim.distance / sim.course.finishZ), words: this.trialRun ? this.trialStage(sim) : undefined },
+        course: this.courseStrip(sim),
         // Get-ups: shown from the run's first fall (a free one too: it shows the three you have), with how far
         // the next has come back.
         wipeouts: sim.s.getUps < GET_UPS || this.tumbles > 0 ? { left: sim.s.getUps, of: GET_UPS, back: sim.s.getUps < GET_UPS ? Math.min(1, Math.max(0, (sim.s.z - sim.s.getUpZ) / GET_UP_BACK_M)) : 0 } : null,

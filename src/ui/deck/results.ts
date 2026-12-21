@@ -14,11 +14,7 @@ export const RESULTS = {
   'results.button.rematch': 'Rematch {rider}',
   'results.button.rematchShort': 'Rematch',
   'results.button.daily': 'Today’s Daily',
-  // ("Overtake", not "pass": a winner read "passed" as "beaten" and asked which ghost it had not passed. A ghost
-  // overtaken is one that started ahead of you.)
-  // (Round 11, clear3: "beat", as the count now is: the ghosts behind you at the line. Two readers took "You passed Old
-  // Wren" on the callout line for the overtaking the results counted, and read "0 of 4" after 6th of 6 as the game lying.)
-  'results.reason.ghosts': { one: 'Beat 1 more ghost to open {mountain}', other: 'Beat {n} more ghosts to open {mountain}' },
+  'results.reason.finish': 'Finish {from} to open {mountain}',
   'results.reason.daily': 'A new mountain every day',
   'results.reason.duel': 'On {mountain}',
   'results.reason.level': '{xp} XP to level {level}',
@@ -35,18 +31,7 @@ export const RESULTS = {
   'results.card.next': 'Next mountain',
   // (Round 12, R1: "New mountain · Frostfang" read to three readers in ten as the mountain just ridden. It opens.)
   'results.card.new': 'Now open',
-  // (Round 11, clear4: a mountain the ghosts opened says so: both readers of run 2's results asked why Frostfang opened,
-  // where run 1's card had counted "1 of 4 ghosts beaten to open it".)
-  // (Round 11, clear5: counted as run 1's card counts toward it, "4 of 4": "4 ghosts beaten" beside "You beat 5 ghosts to
-  // the line", and beside a 6th of 9, read as a wrong count.)
-  // (Round 12, R1: "4 of 4 ghosts beaten" beside "7th of 9" read as this race's ghosts. The count is over every run.)
-  'results.card.newBy': { one: 'Now open · 1 ghost beaten over your runs', other: 'Now open · {n} ghosts beaten over your runs' },
-  // (Counted over every race; a ghost that started behind you is not overtaken however far you beat it.)
-  // (Round 10, wave B: the count is toward the next mountain, all runs together, so it says what it is for: two reader
-  // tests read "3 of 4 ghosts overtaken" as this race's ghosts, of five.)
-  // (Round 10, wave B, the fifth reader round: "it needs", who is it? The mountain named above.)
-  // (Round 11, clear3: beaten to the line, as the reason line says it.)
-  'results.card.passed': { one: '{have} of 1 ghost beaten to open it', other: '{have} of {n} ghosts beaten to open it' },
+  'results.card.finish': 'Finish {from} to open it',
   'results.card.level': 'Level {n}',
   // (Round 10, wave B, DECISIONS 425: a reward from a level before the one the bar stands at, sequence.ts storyReward.)
   'results.card.levelReward': 'Level {n} reward',
@@ -72,8 +57,10 @@ export const RESULTS = {
   'results.foot.photo': 'Photo',
   'results.foot.details': 'Details',
   'results.foot.send': 'Send It Back',
+  'results.foot.challenge': 'Challenge a Friend',
   'results.aria.details': 'Details of the race and what it paid',
   'results.aria.send': 'Send your run back to your friend',
+  'results.aria.challenge': 'Challenge a friend with a link that races your ghost',
   'results.aria.garage': 'Open the garage',
   // What a reader hears for the card.
   'results.sr.level': 'Level {n}, {xp} XP this run.',

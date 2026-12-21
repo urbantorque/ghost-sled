@@ -250,8 +250,7 @@ export const HUD = {
   'card.goal.best': 'Beat your best',
   // (The critics' recheck s8: a best from before the update says so on the card, as Ride said it: title.ride.goalBestOld.)
   'card.goal.bestOld': '{time}, before the update',
-  'card.goal.ghosts': { one: 'Beat 1 more ghost', other: 'Beat {n} more ghosts' },
-  'card.goal.ghostsFirst': { one: 'Beat 1 ghost', other: 'Beat {n} ghosts' },
+  'card.goal.finish': 'Reach the finish',
   'card.goal.opens': '{mountain} opens',
   'card.goal.mission': 'Mission',
   'card.race.beat': 'Beat {name} in {m}',

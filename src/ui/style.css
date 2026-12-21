@@ -1574,6 +1574,64 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* The course, under the time (the greenlight review): a thin line from the start to the flag, the stage ends notched in
+   it, a mint dot a ghost and yours in gold, the largest. Each dot stands at the left of a row as wide as the line and the
+   row slides, so a move is a transform alone. */
+.gs-course {
+  display: flex;
+  align-items: center;
+  gap: 0.35em;
+  height: 1.2em;
+  margin-top: 0.1em;
+}
+
+.gs-course-track {
+  position: relative;
+  width: 9em;
+  height: 0.3em;
+  border-radius: var(--r-pill);
+  background: rgba(245, 243, 255, 0.78);
+  box-shadow: 0 0 0 2px rgba(18, 25, 51, 0.62);
+}
+
+.gs-course-at {
+  position: absolute;
+  inset: 0;
+}
+
+.gs-course-at::before {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 0;
+  width: 0.7em;
+  height: 0.7em;
+  border-radius: 50%;
+  background: var(--ghost);
+  box-shadow: 0 0 0 2px rgba(18, 25, 51, 0.86);
+  translate: -50% -50%;
+}
+
+.gs-course-at.is-mark::before {
+  width: 0.18em;
+  height: 0.3em;
+  border-radius: 0;
+  background: rgba(18, 25, 51, 0.9);
+  box-shadow: none;
+}
+
+.gs-course-at.is-you::before {
+  width: 0.96em;
+  height: 0.96em;
+  background: var(--you);
+}
+
+.gs-course-flag {
+  width: 1.1em;
+  height: 1.1em;
+  filter: drop-shadow(0 0 2px rgba(18, 25, 51, 0.9));
+}
+
 /* The score, for the 2 s after a combo pays into it ("15,942 points"); gold-white on a mid-run new best. */
 .gs-score {
   display: none;

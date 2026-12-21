@@ -1,10 +1,11 @@
 import type { ResultsNextUnlock } from '../ui/contract';
 import { ChaosEvent, EVENTS } from '../sim/chaos';
-import { MOUNTAINS, biomeForSeed, type BiomeId } from '../sim/mountains';
+import { biomeForSeed } from '../sim/mountains';
 import { MissionCtx, MissionResult, MissionState, RunSummary, missionDef, missionProgressText, missionTier } from './missions';
 import { isNemesis } from './settle';
 import type { SaveData } from './save';
 import { type Standing, aheadOf, figure, marginPhrase } from './standing';
+import { nextMountain } from './unlock';
 
 import { SLED_SHOP } from './tracks';
 import { eventWords, mountainName } from '../ui/deck/names';
@@ -20,9 +21,6 @@ import { tl } from '../ui/deck/reel';
 // number carries its label, no em dashes.
 
 export type { MissionCtx };
-
-/** The mountains ghosts passed open, nearest first. The finale opens by The Twelve (twelve.ts), not by this count. */
-const GHOST_LADDER = MOUNTAINS.filter((x) => !x.finale).sort((a, b) => a.unlockGhosts - b.unlockGhosts);
 
 const NF = new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 });
 const num = (v: number): string => NF.format(Math.round(v));
@@ -127,18 +125,11 @@ export function liveMissionViews(s: MissionState, sum: RunSummary, ctx: MissionC
   return out;
 }
 
-/** Round 12 (q3): the ghosts a mountain opened on this settle says were beaten over your runs: your own count, never
- *  the mountain's mark (m1's R6d, 10 of 10 readers: run 2's card said 4, run 3's 12 and 18, each the mark, under the
- *  words "over your runs"). */
-export function beatenOverRuns(passed: number, need: number): number {
-  return Math.max(need, Math.round(passed));
-}
-
-/** The next unlock to work toward: the next mountain by lifetime ghosts passed, then the cheapest
+/** The next unlock to work toward: the next mountain and the one to finish for it (unlock.ts), then the cheapest
  *  sled you do not own (gifts to go, 0 once affordable), then null. */
 export function nextUnlock(d: SaveData): ResultsNextUnlock | null {
-  const mtn = GHOST_LADDER.find((x) => x.unlockGhosts > d.ghostsPassed);
-  if (mtn) return { kind: 'mountain', name: mountainName(mtn.id), biome: biomeForSeed(mtn.seed), have: Math.max(0, d.ghostsPassed), need: mtn.unlockGhosts };
+  const next = nextMountain(d);
+  if (next) return { kind: 'mountain', name: mountainName(next.mountain.id), biome: biomeForSeed(next.mountain.seed), from: next.from.id };
   // (Round 9, the shop lane: the garage's prices, tracks.ts SLED_SHOP; the Saucer is found on Almanac page 5.)
   const sled = SLED_SHOP.filter((s) => s.from === 'shop' && !d.ownedSleds.includes(s.index)).sort((a, b) => a.price - b.price)[0];
   if (sled) return { kind: 'sled', name: sled.name, gifts: Math.max(0, sled.price - d.gifts), price: sled.price, piece: `sled:${sled.index}` };
@@ -154,19 +145,6 @@ export function livePassed(lifetime: number, passedThisRun: number, settledPasse
   return lifetime + Math.max(0, passedThisRun - settledPassed);
 }
 
-/** The mountain a live pass count just opened (its unlockGhosts in (before, now]), or null. */
-export function unlockCrossed(before: number, now: number): { id: string; name: string; biome: BiomeId } | null {
-  if (now <= before) return null;
-  const mtn = GHOST_LADDER.find((x) => x.unlockGhosts > before && x.unlockGhosts <= now);
-  return mtn ? { id: mtn.id, name: mountainName(mtn.id), biome: biomeForSeed(mtn.seed) } : null;
-}
-
-/** The raceNews 'unlockTease' line once a pass leaves one ghost to go, else null. */
-export function unlockTease(live: number): string | null {
-  const mtn = GHOST_LADDER.find((x) => x.unlockGhosts > live);
-  return mtn && mtn.unlockGhosts - live === 1 ? trH('say.tease', { mountain: mountainName(mtn.id) }) : null;
-}
-
 /**
  * The results event note for a rolled event the run never reached (it ended at phase 0): "The yeti
  * was 220 m away." Feeds resultsRaceLine at event priority. Null for no event or no distance left.
@@ -179,7 +157,7 @@ export function eventNote(event: ChaosEvent, metresAway: number): string | null 
 
 /**
  * A one-line title greeting for a returning player, or null. First match wins: a grudge waiting on
- * this mountain (a nemesis says so), the next mountain when 2 ghosts or fewer open it, then the
+ * this mountain (a nemesis says so), the next mountain when a finish here opens it, then the
  * closest open mission with how far along it is. `key` is the mountain's save key (a Daily Mountain
  * is `daily:<day>`).
  */
@@ -189,7 +167,7 @@ export function titleGreeting(d: SaveData, key: string, mountainName: string): s
   const g = d.grudge[key];
   if (g && g.name && g.record) return isNemesis(g) ? tt('title.greet.nemesis', { name: g.name, where }) : tt('title.greet.waiting', { name: g.name, where });
   const u = nextUnlock(d);
-  if (u && u.kind === 'mountain' && u.need - u.have <= 2) return tt('title.greet.opens', { n: u.need - u.have, mountain: u.name });
+  if (u && u.kind === 'mountain' && u.from === key) return tt('title.greet.opens', { from: mountainName, mountain: u.name });
   let best: { text: string; frac: number } | null = null;
   for (const a of d.missions.active) {
     const def = missionDef(a.id);

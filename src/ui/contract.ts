@@ -24,7 +24,7 @@ export interface MountainCard {
   /** The card's art: the course's biome, or 'lantern' for the finale (its own night and lights). */
   biome: 'alpine' | 'glacier' | 'volcanic' | 'blossom' | 'lantern' | 'oldrun' | 'gullhaven' | 'gablefall';
   locked: boolean;
-  /** e.g. "Pass 4 ghosts to unlock" */
+  /** e.g. "Finish Pinecrest to unlock" */
   unlockText: string;
   best: number;
   /** Your best finish time here, seconds (0 for none): the card reads it before the score. */
@@ -258,6 +258,9 @@ export interface TitleModel {
   spine?: TitleSpine | null;
 }
 
+/** Whether the pause card offers Restart, and whether it opens on it. */
+export type PauseRestart = 'off' | 'on' | 'first';
+
 export interface HudModel {
   score: number;
   distance: number;
@@ -266,6 +269,9 @@ export interface HudModel {
   /** The stage you are riding (0 based), of how many, and how far down the whole descent (0..1). */
   /** words: what the line says in place of "Stage 2 of 3" (round 8, the trials lane: a Trial's next medal target). */
   stage: { index: number; of: number; progress: number; words?: string } | null;
+  /** The course strip under the clock (the greenlight review): where each stage ends and where each ghost rides, as
+   *  shares of the way to the finish. The arrays are reused: never kept. */
+  course?: { marks: readonly number[]; ghosts: readonly number[] };
   /** Get-ups (round 7): how many are left of how many, and how far the next one has come back (0 to 1); null
    *  until the run's first fall. */
   wipeouts: { left: number; of: number; back?: number } | null;
@@ -358,9 +364,6 @@ export interface UnlockedMountain {
   name: string;
   biome: MountainCard['biome'];
   tagline: string;
-  /** Round 11 (clear4): the ghosts beaten to the line that opened it, when they did (results card: "4 ghosts beaten").
-   *  Round 12 (q3): your own count over your runs, as the card says it (progress.ts beatenOverRuns). */
-  ghosts?: number;
 }
 
 export interface ResultsModel {
@@ -527,7 +530,8 @@ export interface ResultsStages {
 
 /** The next unlock on the results card: a mountain by ghosts passed, else a sled by gifts. */
 export type ResultsNextUnlock =
-  | { kind: 'mountain'; name: string; biome: MountainCard['biome']; have: number; need: number }
+  /** `from`: the mountain (its id) whose finish opens it. */
+  | { kind: 'mountain'; name: string; biome: MountainCard['biome']; from: string }
   /** Round 9 (the shop lane): the garage's price, and the piece to open the garage at ('sled:2'). */
   | { kind: 'sled'; name: string; gifts: number; price?: number; piece?: string };
 
@@ -565,6 +569,8 @@ export interface UIHandlers {
   onRideHome?(): void;
   onHome(): void;
   onPause(paused: boolean): void;
+  /** The pause card's Restart (the greenlight review): this run again from its start, the same sky and field. */
+  onRestart?(): void;
   /** The lantern button (touch, or a click on it): a dash, if one is lit. */
   onSpirit?(): void;
   onSelectMountain(id: string): void;
@@ -750,8 +756,9 @@ export interface GameUI {
   showAlbum?(m: AlbumModel): void;
   updateResults(m: ResultsModel): void;
   hideResults(): void;
-  /** missions: the run's live mission progress, shown on the pause card (at most 3 rows). */
-  showPause(settings: SettingsModel, missions?: MissionView[]): void;
+  /** missions: the run's live mission progress, shown on the pause card (at most 3 rows). restart: 'off' where a run
+   *  cannot start again (a Long Night's leg), 'first' with focus on it (R pressed in the run). */
+  showPause(settings: SettingsModel, missions?: MissionView[], restart?: PauseRestart): void;
   hidePause(): void;
   /** The garage: sleds, then (when given) paints and the round 6 shelves. */
   /** lanterns (round 8): the Lantern Row's towns, listed in the garage until the screens lane draws them. */

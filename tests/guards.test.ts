@@ -67,13 +67,24 @@ describe('app guards', () => {
     expect(asks[0] > between.start && asks[0] < between.end).toBe(true);
   });
 
-  it('every way into a run goes through ride() or runAgain()', () => {
+  it('every way into a run goes through ride(), runAgain() or restart()', () => {
     const calls = indexes(app, 'this.startRun(');
     expect(calls.length).toBeGreaterThan(0);
     const ride = method(app, 'ride');
     const again = method(app, 'runAgain');
-    for (const i of calls) expect((i > ride.start && i < ride.end) || (i > again.start && i < again.end), `startRun at ${i}`).toBe(true);
-    // The UI's start handlers are those two.
+    // (The greenlight review: Restart, from the pause card or R. Held to what the other two are: nothing while an ad or a
+    // start is under way; and never from a Long Night's leg, whose lantern the legs before it filled. It asks for no ad:
+    // ads.between is runAgain's alone, above.)
+    const restart = method(app, 'restart');
+    expect(restart.start).toBeGreaterThan(0);
+    for (const i of calls) expect([ride, again, restart].some((m) => i > m.start && i < m.end), `startRun at ${i}`).toBe(true);
+    const guard = app.slice(restart.start, restart.end);
+    for (const held of ["this.phase !== 'run'", 'this.night', 'this.startNext', 'this.againWaits', 'this.ads.busy']) expect(guard.slice(0, guard.indexOf('return;')), held).toContain(held);
+    expect(guard).toContain('this.startRun(true)');
+    // (R takes it only with the pause card on top, never from under its Settings or How to Ride.)
+    expect(app).toContain('else if (this.ui.pauseOnTop) this.restart();');
+    // The UI's start handlers are those three.
+    expect(app).toMatch(/onRestart:\s*\(\)\s*=>\s*this\.restart\(\)/);
     expect(app).toMatch(/onRide:\s*\(\)\s*=>\s*this\.ride\(\)/);
     expect(app).toMatch(/onRunAgain:\s*\(\)\s*=>\s*this\.runAgain\(\)/);
   });

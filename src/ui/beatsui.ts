@@ -797,9 +797,7 @@ export function goalCard(g: RunGoal): { title: string; sub: string | null; chase
     case 'best':
       return g.time ? { title: tr('card.goal.best'), sub: g.old ? tr('card.goal.bestOld', { time: clock(g.time) }) : clock(g.time) } : null;
     case 'unlock': {
-      const n = g.n ?? 0;
-      if (n <= 0 || !g.text) return null;
-      return { title: tr((g.of ?? 0) > n ? 'card.goal.ghosts' : 'card.goal.ghostsFirst', { n }), sub: tr('card.goal.opens', { mountain: g.text }) };
+      return g.text ? { title: tr('card.goal.finish'), sub: tr('card.goal.opens', { mountain: g.text }) } : null;
     }
     // ("Mission" over its words: a mission's words are six or seven, over a card line's four; the critic's n3. Under it, its
     // short form, four words or fewer: the critics' recheck s5.)

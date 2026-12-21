@@ -9,8 +9,10 @@ export const TITLE = {
   /** The logo's two lines. */
   'title.logo.1': 'Ghost',
   'title.logo.2': 'Sled',
-  // ---- a first visit: the one line under the logo is the ghosts' own (the word list's first term)
-  'title.tagline': 'Ghosts are other players’ runs. Race them.',
+  // ---- a first visit: the one line under the logo is the ghosts' own (the word list's first term). It says only what
+  // is true: the riders on the mountain are the game's own, and the ghost a player can send a friend is theirs. (Until
+  // the greenlight review it said "Ghosts are other players’ runs", which nothing in the game made so.)
+  'title.tagline': 'Race the mountain’s ghosts. Send yours to a friend.',
   'title.sound.on': 'Sound On',
   'title.sound.off': 'Sound Off',
   'title.sound.aria': 'Sound',
@@ -27,9 +29,7 @@ export const TITLE = {
   'title.chip.place': '{place} of {of} here',
   'title.chip.placeLadder': '{place} of {of} on its ladder',
   // (What opens a locked mountain, game/twelve.ts lockText. The quiet line below reads these words back.)
-  // (Round 10, wave B: "overtake", as the results count them, so the title and the results say one verb.)
-  // (Round 11, clear4, DECISIONS 439: "beat", as the results now count the ghosts behind you at the line.)
-  'title.lock.ghosts': { one: 'Beat 1 more ghost to unlock', other: 'Beat {n} more ghosts to unlock' },
+  'title.lock.finish': 'Finish {from} to unlock',
   // (Round 10, wave B, DECISIONS 425: Lanternfall's two ways in are named together, the level first.)
   'title.lock.twelve': { one: 'Reach level {lvl} or beat 1 more of The Twelve to unlock', other: 'Reach level {lvl} or beat {n} more of The Twelve to unlock' },
   'title.lock.later': 'Opens later in the game',
@@ -82,9 +82,8 @@ export const TITLE = {
   'title.ride.goalRider': 'Beat {name}’s {time} here',
   'title.ride.goalRiderBare': 'Beat {name} here',
   'title.ride.goalMission': 'Mission: {text}',
-  // (The count to beat: "more" once some are beaten. The quiet line under it says how many so far.)
-  'title.ride.goalGhosts': { one: 'Beat 1 more ghost to open {mountain}', other: 'Beat {n} more ghosts to open {mountain}' },
-  'title.ride.goalGhostsFirst': { one: 'Beat 1 ghost to open {mountain}', other: 'Beat {n} ghosts to open {mountain}' },
+  // (The one rule that opens a mountain, game/unlock.ts.)
+  'title.ride.goalFinish': 'Finish {from} to open {mountain}',
   'title.ride.goalBest': 'Beat your best: {time}',
   // (Round 12: a best kept from before the window's rules, marked until beaten; never "Old best", which is a best
   // archived and cleared.)
@@ -107,12 +106,7 @@ export const TITLE = {
   'title.veil.trial': 'Week {week} Trial',
 
   // ---- the quiet line: the nearest thing you are working toward
-  'title.aim.first': 'Beat ghosts to open new mountains',
-  'title.aim.ghosts': { one: 'Beat 1 more ghost to open {name}', other: 'Beat {n} more ghosts to open {name}' },
-  // (Round 12, R1: under a Ride that names the ghosts to beat. R0's readers asked whether "3 more" must come in one run.)
-  'title.aim.ghostsSoFar': '{have} of {of} ghosts beaten so far',
-  // (Round 12, r1, n52: beside another goal on Ride, the next mountain as progress, not an order.)
-  'title.aim.ghostsToward': '{have} of {of} ghosts beaten toward {name}',
+  'title.aim.finish': 'Finish {from} to open {name}',
   // (Both ways in, nine words at most: "Lanternfall: level 22 or 6 more of The Twelve".)
   'title.aim.twelve': { one: '{name}: level {lvl} or 1 more of The Twelve', other: '{name}: level {lvl} or {n} more of The Twelve' },
   'title.aim.later': '{name} opens later in the game',
@@ -203,7 +197,7 @@ export const TITLE = {
   'title.greet.cup': 'the Weekly Cup',
   'title.greet.nemesis': '{name} beat you 3 times and waits on {where}',
   'title.greet.waiting': '{name} beat you and waits on {where}',
-  'title.greet.opens': { one: 'Beat 1 more ghost to open {mountain}', other: 'Beat {n} more ghosts to open {mountain}' },
+  'title.greet.opens': 'Finish {from} to open {mountain}',
   'title.new.mirror': 'New: mirrored. The same mountain, turned around. Switch it on under Ride.',
   'title.new.longNight': 'New: the Long Night. Mountains back to back, in one run.',
   'title.new.sled': 'New: a sled of your own, in the garage.',

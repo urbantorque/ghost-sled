@@ -3,7 +3,7 @@
   "private": true,
   "version": "1.0.0",
   "type": "module",
-  "description": "Ghost Sled - an endless downhill sled run racing the ghosts of other players' best runs.",
+  "description": "Ghost Sled - a downhill sled race against the mountain's ghosts, in the browser.",
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",

@@ -688,11 +688,10 @@ Round 7:
   flame", marigold), Progress, Garage (wearing the gifts as the results and the garage draw them, the glyph and "90
   gifts" in marigold) and Settings, on a phone the same pills two by two. No mountain name or feeling line under the
   logo: the picked chip names the place and the veil says its feeling while travelling. A first visit keeps the logo,
-  its tagline, Ride (its reason the ghosts to beat, "Beat 4 ghosts to open Frostfang"), the line under it counting
-  them ("0 of 4 ghosts beaten so far"; "Beat ghosts to open new mountains" where Ride names no count) and a labelled
-  Sound On (where the doors will stand, at the column's foot). The line under the mountain card never gives a second
-  order beside Ride's: with another goal on Ride, the next mountain is said as progress ("5 of 8 ghosts beaten toward
-  Gablefall").
+  its tagline, Ride (its reason the one goal, "Finish Pinecrest to open Frostfang", with no second line under it) and a
+  labelled Sound On (where the doors will stand, at the column's foot). The line under the mountain card never gives a second
+  order beside Ride's: with another goal on Ride, the next mountain is said there instead
+  ("Finish Frostfang to open Gablefall").
 - **Ride's reason is the run's one goal (round 12)**, always a thing to beat, chosen by one rule on the title and again
   at the press (`goals.ts` `runGoal`), first that applies: a friend's challenge (Accept); the duel with the next of
   The Twelve on the picked ground, said as the duel ("Race Suki Ember"), never with the rider's time, which set beside a
@@ -700,13 +699,13 @@ Round 7:
   here ("Beat Mila Frost's 2:10.7 here", the time only while your best has not beaten it); the rider the last results
   promised a rematch with; your grudge waiting there ("Beat BorealLantern, who beat you here"); the rung above you on
   the mountain's ladder, in reach ("Beat Pip Thistle's best time here: 2.1 s faster than yours"); a mission in reach
-  from the save's fourth run, one the course can serve ("Mission: ride 2,000 m in one run"); the next mountain's
-  ghosts ("Beat 3 more ghosts to open Frostfang"); your best ("Beat your best: 1:58.3", or "Beat your best from before
+  from the save's fourth run, one the course can serve ("Mission: ride 2,000 m in one run"); the next mountain
+  ("Finish Pinecrest to open Frostfang"); your best ("Beat your best: 1:58.3", or "Beat your best from before
   the update: 1:58.3" for a best set under the old rules); else a first time here ("Set your first time here"). A
-  save's first finish names only the ghosts. The Daily, the Cup or the Trial when chosen say themselves. On a mirrored
+  save's first finish names only the next mountain. The Daily, the Cup or the Trial when chosen say themselves. On a mirrored
   mountain or at another hour, how it rides comes first ("Mirrored · Beat your best: 2:11.4"). The rider Ride names
   always rides. It wraps in its pill rather than run past it. (Round 12 moved the called rider and the rematch above
-  the grudge, and added the mission, the ghosts and the best, so Ride never names only a place.)
+  the grudge, and added the mission, the next mountain and the best, so Ride never names only a place.)
 - **A door opens a room** from the logo's side (the bottom on a phone): an ink sheet of blocks, each its words and its
   one action. Daily and Cup holds the flame and its seven days, today's Daily, the day's contracts and the form, this
   week's Cup with its league place and table, and the week's Trial once open; Progress holds Rider Rank and the next
@@ -931,8 +930,8 @@ Round 7:
   ever shows in a run, on a menu, settings or the garage.
 - **Words (round 10).** Every word a player reads lives in the copy deck (`src/ui/deck/`), one file a screen, under
   ids; code asks for an id and fills its slots, and the closed data's names are shown only through it. The voice:
-  - **Plain words**, the ones a 12-year-old uses. "Pass 2 more ghosts to open Frostfang", never "The glass waits on
-    two more passes".
+  - **Plain words**, the ones a 12-year-old uses. "Finish Pinecrest to open Frostfang", never "The glass waits on
+    one more line".
   - **Short.** One idea a sentence, none over 14 words. A HUD line 4 words or fewer, a button 3 (a figure is a word:
     "Buy: 600 gifts"), a sled part 5.
   - **You, now.** The player is "you", in the present tense: "You beat Suki Ember".
@@ -958,17 +957,15 @@ Round 7:
     first** ("Ride 0.4 s faster for gold in stage 1").
   - **The results agree with the run (round 11).** The ghosts counted are the ghosts beaten to the line, every ghost
     behind you at the end in the results' order, and the word is "beat": "You beat 2 ghosts to the line" at 4th of 6,
-    "Beat 2 more ghosts to open Frostfang", "2 of 4 ghosts beaten to open it". "Passed" is the live line's alone. The
-    next mountain's count and the pass missions read the same number. A new best is "A new best time". Details says a
+    and the pass missions read the same number. "Passed" is the live line's alone. A new best is "A new best time". Details says a
     medal's gifts as "for your times here" before the ladder names medals, and the run's total as "this run in all". A
     stage's gold waits for the ladder (run 11) and is never asked of a stage already ridden under it. A level, contracts
     and a prize whose system is not yet named are not shown before their run. A mountain has one name on every card and
     in Details (its short name). The results set a run against the last run on its mountain, never its points. Run 2's
     results say the level the first time it shows ("Level 3, from your runs"). A new mountain's card says the rest of
-    what the run opened under its name ("Also opened: Gablefall, The Ember Step charm"), and one the ghosts opened says
-    it opens and how many you have beaten over your runs, your own count, not the mark ("Now open · 6 ghosts beaten over
-    your runs"). A reward owed from an earlier level says "A new reward"; The Twelve's fact says its set ("beaten: 3 of
-    The Twelve so far"). The title says "Beat ghosts to open new mountains"; Details says "Land 2 good landings" before
+    what the run opened under its name ("Also opened: Gablefall, The Ember Step charm"), under "Now open"; a run that did not
+    reach the line shows the next mountain and what opens it ("Finish Pinecrest to open it"). A reward owed from an earlier level says "A new reward"; The Twelve's fact says its set ("beaten: 3 of
+    The Twelve so far"). Details says "Land 2 good landings" before
     run 3.
   - **Say what it does, not what it is like.** "Spins 20% faster", never "burns with your scarf in the flow"; plain
     words over a metaphor even when short ("a little", not "a whisker").

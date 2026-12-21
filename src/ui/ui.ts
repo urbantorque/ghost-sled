@@ -24,6 +24,7 @@ import type {
   TitleModel,
   ToastTone,
   UIHandlers,
+  PauseRestart,
 } from './contract';
 import { ChaosEvent } from '../sim/chaos';
 import type { Beat } from '../game/beats';
@@ -416,6 +417,11 @@ export class UI implements GameUI {
     return !!this.results?.layer.open || !!this.menus?.anyOpen || sheetOpen();
   }
 
+  /** The pause card is what the player sees: nothing over it, its Settings and How to Ride included. */
+  get pauseOnTop(): boolean {
+    return !!this.menus?.pauseOnTop && !sheetOpen();
+  }
+
   private setMode(mode: InputMode): void {
     if (mode === this.inputMode && this.modeSet) return;
     this.modeSet = true;
@@ -689,9 +695,9 @@ export class UI implements GameUI {
     this.syncInert();
   }
 
-  showPause(settings: SettingsModel, missions?: MissionView[]): void {
+  showPause(settings: SettingsModel, missions?: MissionView[], restart?: PauseRestart): void {
     // (Round 10, the load2 lane: only in a run, and a Ride waits for the sheets.)
-    this.menus?.showPause(settings, missions);
+    this.menus?.showPause(settings, missions, restart);
   }
 
   hidePause(): void {

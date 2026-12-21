@@ -785,7 +785,7 @@ export function career(M: Mods, o: CareerOptions): CareerRun[] {
     const bestAtStart = d.best[key] ? { ...d.best[key] } : null;
     const climbAtStart = d.climb?.[key] ? JSON.parse(JSON.stringify(d.climb[key])) : null;
     const grudgeAtStart = d.grudge[key] ? JSON.parse(JSON.stringify(d.grudge[key])) : null;
-    const passedAtStart = d.ghostsPassed;
+    const openAtStart = MOUNTAINS.map((mt) => M.twelve.mountainOpen(d, mt));
     const streakBefore = M.settle.dailyStreakNow(d.daily, today);
     const dailyMedalBefore = M.settle.dailyMedalNow(d.daily, today);
     const cupMedalBefore = M.settle.cupMedalNow(d.cup, week);
@@ -863,7 +863,7 @@ export function career(M: Mods, o: CareerOptions): CareerRun[] {
       }
       for (const s of fresh) gains.push({ kind: 'star', text: s, durable: true });
     }
-    for (const mt of MOUNTAINS) if (!mt.finale && passedAtStart < mt.unlockGhosts && d.ghostsPassed >= mt.unlockGhosts) gains.push({ kind: 'unlock', text: mt.name, durable: true });
+    for (const mt of MOUNTAINS) if (!mt.finale && !openAtStart[MOUNTAINS.indexOf(mt)] && M.twelve.mountainOpen(d, mt)) gains.push({ kind: 'unlock', text: mt.name, durable: true });
     if (duel) {
       const t = (d.twelve = M.twelve.readTwelve(d.twelve));
       const standings = new Map<string, Any>();
@@ -939,7 +939,7 @@ export function career(M: Mods, o: CareerOptions): CareerRun[] {
       missionsAtButton = d.missions.active.map((a: Any) => ({ ...a }));
       const sw = M.missions.swappable?.(d.missions, today);
       const pushed = sp.primary.kind === 'mission' && sw && (sp.primary.goal?.names ?? []).includes(missionText(M, d, sw));
-      if (sw && !pushed) M.missions.swapMission(d.missions, sw, today, { unlockedBiomes: M.missions.unlockedBiomes(d.ghostsPassed) });
+      if (sw && !pushed) M.missions.swapMission(d.missions, sw, today, { unlockedBiomes: M.missions.unlockedBiomes(Math.max(d.ghostsPassed, d.opened ?? 0)) });
     }
     const bought = spendGifts(M, d, today, shop);
 
@@ -1214,15 +1214,9 @@ function nearGoals(M: Mods, d: Any, hist: CareerRun[], at: { today: string; week
       out.push({ kind: 'grudge', text: `Rematch ${g.name}`, reachable: gap <= 2, gap, names: [g.name] });
     }
   }
-  // The next mountain by passes.
+  // The next mountain, on the one whose finish opens it (the greenlight review, game/unlock.ts).
   const nu = M.progress.nextUnlock(d);
-  if (nu?.kind === 'mountain') {
-    const need = nu.need - nu.have;
-    const most = Math.max(0, ...recent.map((r) => r.facts.sum.ghostsPassed));
-    // (Round 10, the first lane: a first finish's one button is Run Again with the next mountain as its reason, the goal
-    // a first run serves whatever it passed; game/goals.ts nextGoals.)
-    out.push({ kind: 'unlock', text: `${need} more ghosts open ${nu.name}`, reachable: need <= most || d.runs === 1, gap: need, names: [nu.name] });
-  }
+  if (nu?.kind === 'mountain') out.push({ kind: 'unlock', text: `Finish ${nu.from} to open ${nu.name}`, reachable: nu.from === MOUNTAINS[at.mi]?.id, gap: 0, names: [nu.name] });
   // Today's Daily, not yet ridden: a streak day is one run away.
   if (at.daily && d.daily.last !== at.today) out.push({ kind: 'daily', text: "Today's Daily", reachable: true, gap: 0, names: ['Daily'] });
   // Milestone 3's rank page, on a build that has it: in reach when the XP still to go is no more than the median run

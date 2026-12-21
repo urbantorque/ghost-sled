@@ -62,8 +62,8 @@ describe("the lantern's job, and what fills it", () => {
     // (After reading 1: the boost's done words say what it cost; a stage card carries its number.)
     expect(th('hint.boost.done')).toBe('Costs one save');
     expect(tr('card.stage.k', { n: 2 })).toBe('Stage 2');
-    // (After reading 2: a mountain the ghosts opened says how many.)
-    expect(tres('results.card.newBy', { n: 4 }).replace(/ /g, ' ')).toBe('Now open · 4 ghosts beaten over your runs');
+    // (The greenlight review: a mountain a finish opened says so, with no count.)
+    expect(tres('results.card.new')).toBe('Now open');
   });
 
   it("the lights' tip comes at a gold light taken with the lantern on the HUD, and is done once read", () => {
