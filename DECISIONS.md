@@ -8557,3 +8557,23 @@ for each run, set pieces as the peaks, and room on the GPU spent on a sharper pi
        person watched.
      - *Known:* the clumsy pilot is still last on one first ride in six, and on most second ones. A bot that plays the
        Daily well is not caught by the board.
+503. **The greenlight review merged and published on the owner's word** ("Merge to main and publish it", 22 December).
+     - *Merged:* `greenlight-review` into `main` by fast-forward, cb71b8fc to f577f2d3 (497 to 502), and pushed.
+     - *Published:* the release build of f577f2d3 to `gh-pages`, eb0014a2 to aff4aff4, live at
+       https://urbantorque.github.io/ghost-sled/ within 61 s of the push. Built without `VITE_GHOST_SERVICE`, so 502's
+       links and board are off: no file holds an address.
+     - *Checked before:* tsc clean; the suite green on `main`, 3,344 tests and 4 expected fails; packed at 90.23 MB
+       zipped, 94.95 MB whole, 111 files, 11.98 MB at first. Byte for byte the build ridden on the evening of 21
+       December (`dist/next`). No music file changed.
+     - *Checked live:* all 111 files answer, the 82 of code and page byte for byte the release's and the 29 of music at
+       their sizes.
+     - *Not yet ridden at the live address:* another project's Chrome has held the machine's one browser since 07:27,
+       and it is not ours to close. The ride waits its turn (`shots/first-run/rel/ride.sh`): a first visit, the first
+       run to its results, a returning save of 20 runs, Gablefall, the log and a link from the build before, on a desk
+       and a phone.
+     - *On the way:* the first site commit lacked `.nojekyll`, which Git Bash had made a Windows path of
+       (`origin/gh-pages:.nojekyll`); counted at 111 where 112 were due, and made again before any push. The suite took
+       13 min where it takes 2.5: the laptop was on battery, with another project's browser open.
+     - *No bit needed:* the first run's ramp and get-up are in no record (`SimConfig.starter`), so 454 stands.
+     - *Still the owner's:* people watched (`?log` shows where each left), a real iPhone, Safari and Firefox, the sound,
+       whether to host 502's service, and the CrazyGames upload, now of this zip.
