@@ -8578,7 +8578,7 @@ for each run, set pieces as the peaks, and room on the GPU spent on a sharper pi
      - *Still the owner's:* people watched (`?log` shows where each left), a real iPhone, Safari and Firefox, the sound,
        whether to host 502's service, and the CrazyGames upload, now of this zip.
 504. **The core ride: the designer's review of 22 December, built on the owner's word** ("Agree with all your
-     suggestions, implement all of these recommendations"). On the branch `core-ride`; not merged or published.
+     suggestions, implement all of these recommendations"). On the branch `core-ride`; merged and published in 506.
      - *Hands-off comes last* (reverses 493's "Keep today's handling"): a sled left alone drags more, and turning,
        drifting, tucking, walls and clean landings build a drive that drags less (`src/sim/core.ts`). A sled nobody
        steered beat the lab's novice on four mountains of eight. Now, over two first runs on each, it is 6th of 6 on
@@ -8633,3 +8633,15 @@ for each run, set pieces as the peaks, and room on the GPU spent on a sharper pi
        and the speed keep the text face (`tokens.css` --display-fig).
      - *Found by looking:* the old font's tight tracking ran Kanit's letters into each other; loosened at the four places
        that had it.
+506. **The core ride merged and published on the owner's word** ("Push and commit to the main and update the public github
+     link so i can share with friends", 22 December).
+     - *Merged:* `core-ride` into `main` by fast-forward, af58aaff to 343308bc (504 and 505), and pushed.
+     - *Published:* the release build of 343308bc to `gh-pages`, aff4aff4 to 0f97dfed, live at
+       https://urbantorque.github.io/ghost-sled/ within 44 s of the push. Online racing (502) is still off.
+     - *Checked before:* tsc clean; the whole suite on 343308bc, 3,375 tests and 2 expected fails; 90.46 MB zipped,
+       95.19 MB whole, 120 files, 12.22 MB at first.
+     - *Checked live:* all 120 files answer, the 91 of code, page, font and pictures byte for byte and the 29 of music at
+       their sizes. A first visit ridden to its results at 1280x720 and 390x844 in headless Chrome, and the full run
+       started from the phone's results: console clean.
+     - *Seen:* held upright, an arch's name runs off the screen's edge as the sled comes close to it.
+     - *Still the owner's:* people watched (`PLAYTEST.md`), a real phone, Safari and Firefox, the sound.
